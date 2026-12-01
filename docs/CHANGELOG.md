@@ -5,6 +5,10 @@ on every push to `main`. Newest entries at the top.
 
 ## Unreleased
 
+## 2026-12-01
+
+_Dependencies: 4 automated bumps (#2845, #2844, #2843, #2842)._
+
 ## 2026-11-30
 
 ### Fixed
