@@ -203,6 +203,27 @@ function err(code) {
       threw && threw.code === "internal");
   }
 
+  // 8. Every rung of the default ladder must accept what tool mode sends.
+  // callClaude's "tool" mode forces `tool_choice: {type: "tool"}`, and the
+  // lesson-plan runners send `thinking: {type: "disabled"}`. A 5.5-generation
+  // model answers both with a 400, so a rung on one is a second failure rather
+  // than a safety net — and nothing but the API would say so. When the ladder
+  // moves to such a model, tool mode has to stop forcing first (see the policy
+  // module); this list is where that decision is recorded. Models verified to
+  // take the ladder's body: the 4.x generation the studios already run on.
+  console.log("\nanthropicClient (default ladder rungs accept forced tool use)");
+  {
+    const ACCEPTS_FORCED_TOOL_USE = new Set([
+      "claude-sonnet-4-6",
+      "claude-opus-4-6", "claude-opus-4-7", "claude-opus-4-8",
+      "claude-haiku-4-5", "claude-haiku-4-5-20251001",
+    ]);
+    for (const m of buildModelLadder(undefined)) {
+      ok(`default ladder rung ${m} is verified to accept forced tool use`,
+        ACCEPTS_FORCED_TOOL_USE.has(m));
+    }
+  }
+
   console.log(`\nAll ${passed} assertions passed.`);
 })().catch((e) => {
   console.error("\nTEST FAILURE:", e && e.message);

@@ -32,7 +32,13 @@ const DEFAULT_MODEL = process.env.ANTHROPIC_MODEL || "claude-sonnet-4-6";
 // model so the teacher still receives the generation they paid a quota slot for
 // — rather than refunding the credit and leaving them empty-handed. Override per
 // runtime with ANTHROPIC_FALLBACK_MODEL.
-const FALLBACK_MODEL = process.env.ANTHROPIC_FALLBACK_MODEL || "claude-sonnet-4-5";
+//
+// It must be LIVE and must accept the primary's body once anthropicRequestPolicy
+// has shaped it: forced tool use (mode "tool"), `thinking: disabled` and
+// `output_config.effort`. Opus 4.8 does (the policy strips the sampling fields
+// it refuses); a 5.5-generation Sonnet does not — it rejects forced tool_choice
+// and `disabled` thinking, so the rung would 400 on every request.
+const FALLBACK_MODEL = process.env.ANTHROPIC_FALLBACK_MODEL || "claude-opus-4-8";
 
 function buildHeaders(apiKey) {
   return {

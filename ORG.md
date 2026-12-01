@@ -90,7 +90,7 @@ budget governor (below) is the company's CFO.
   but never auto-applies them.
 - **Inputs:** Aligned draft.
 - **Outputs:** `{ verdict: 'approve' | 'revise' | 'reject', edits, severity }`.
-- **Wraps:** `functions/aiService.js` `callAnthropic()` (Sonnet 4.5).
+- **Wraps:** `functions/aiService.js` `callAnthropic()` (Sonnet 4.6).
 - **Escalates to:** sets parent job status to `awaiting_approval` so the
   human owner can decide in `/admin/agents`.
 
