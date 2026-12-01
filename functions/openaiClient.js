@@ -1,28 +1,38 @@
 /**
- * Thin REST client for OpenAI's image-generation API (gpt-image-1).
+ * Thin REST client for OpenAI's image-generation API (the GPT Image models).
  *
- * Used as a photoreal style toggle on generateDiagram. Recraft remains
- * the default for B&W line-art (cleaner on photocopiers, smaller files);
- * gpt-image-1 is preferred when teachers want a realistic photo — maps,
- * real-world objects, biology specimens, lab apparatus, etc.
+ * Every picture route renders through here — Recraft and Kie are decommissioned,
+ * so generateDiagram's style selectors all land on this client.
  *
- * No SDK dep — same approach as the Recraft and Gemini integrations.
+ * No SDK dep — same approach as the Gemini integration.
  *
  * Public API: callOpenAIImage(apiKey, opts)
  *   - opts.prompt     — image prompt (already-sanitized by caller)
  *   - opts.size       — '1024x1024' | '1536x1024' | '1024x1536' (OpenAI sizes)
  *   - opts.quality    — 'low' | 'medium' | 'high' (default 'medium')
- *   - opts.model      — defaults to 'gpt-image-1'
+ *   - opts.model      — defaults to the first model in the ladder below
  *   Returns a base64-encoded PNG so the caller can stream it into
  *   Firebase Storage with the same downloadToStorage helper. We use b64
- *   rather than the URL response because gpt-image-1 URL is short-lived
- *   and the byte-pipeline matches the Recraft flow.
+ *   rather than the URL response because the URL form is short-lived.
+ *
+ * MODEL LADDER. OpenAI retires image models on a schedule, and a retired one is
+ * answered with 400 "The model '…' does not exist" — every call fails, not some
+ * (gpt-image-1 went on 2026-10-23). So the client tries OPENAI_IMAGE_MODEL, then
+ * OPENAI_IMAGE_FALLBACK_MODEL, moving on ONLY for that specific answer (never
+ * for a policy refusal, a bad key, a rate limit or a timeout), and remembers a
+ * dead model for the life of the instance so later calls skip it. Both models
+ * must have a row in IMAGE_PRICE_USD (aiCostTracking.js): an unpriced model is
+ * metered at $0, which silently drops image spend out of the monthly budget.
  */
 
 const {HttpsError} = require("firebase-functions/v2/https");
 
 const OPENAI_ENDPOINT = "https://api.openai.com/v1/images/generations";
-const DEFAULT_MODEL = process.env.OPENAI_IMAGE_MODEL || "gpt-image-1";
+// Flare and Sunburst bill at the same per-token rate (OpenAI's pricing page), so
+// the primary is the fast everyday tier and the fallback the more detailed one.
+const DEFAULT_MODEL = process.env.OPENAI_IMAGE_MODEL || "gpt-image-2.5-flare";
+const FALLBACK_MODEL =
+  process.env.OPENAI_IMAGE_FALLBACK_MODEL || "gpt-image-2.5-sunburst";
 
 const ALLOWED_OPENAI_SIZES = new Set([
   "1024x1024",
@@ -31,12 +41,53 @@ const ALLOWED_OPENAI_SIZES = new Set([
 ]);
 const ALLOWED_OPENAI_QUALITIES = new Set(["low", "medium", "high"]);
 
-// gpt-image-1 generation is slow but bounded — cap it so a hung request throws
-// a clean deadline-exceeded instead of blocking the caller's await until the
-// 300s function timeout kills the instance (which the SDK surfaces to the
-// client as the bare code "internal"). 120s leaves room for the image download
-// + Storage upload that follow within the function's window.
+// Image generation is slow but bounded — cap it so a hung request throws a clean
+// deadline-exceeded instead of blocking the caller's await until the 300s
+// function timeout kills the instance (which the SDK surfaces to the client as
+// the bare code "internal"). 120s leaves room for the image download + Storage
+// upload that follow within the function's window.
 const OPENAI_IMAGE_TIMEOUT_MS = 120000;
+
+const IMAGE_MODEL_UNAVAILABLE_MESSAGE =
+  "Picture generation is unavailable right now — the image service has " +
+  "changed and needs updating. Please try again later or contact support.";
+
+// Models OpenAI has answered "does not exist" for. Per instance, so a retired
+// model costs one failed request per cold start rather than one per generation.
+const deadModels = new Set();
+
+/**
+ * True when OpenAI says the MODEL is gone (retired, or never existed) — as
+ * opposed to a policy refusal, a bad size or any other 400. Only this answer
+ * moves the client down the ladder.
+ */
+function isModelMissing(status, errBody) {
+  if (status !== 400 && status !== 404) return false;
+  let code = "";
+  let message = "";
+  try {
+    const e = (JSON.parse(errBody) || {}).error || {};
+    code = String(e.code || "");
+    message = String(e.message || "");
+  } catch {
+    message = String(errBody || ""); // non-JSON body — match on the raw text
+  }
+  // Not `[^.]*` between the two phrases: model IDs contain full stops
+  // ("gpt-image-2.5-flare"), and that pattern then misses the very models this
+  // ladder is made of.
+  return code === "model_not_found" ||
+    /\bmodel\b[\s\S]{0,120}?\bdoes not exist\b/i.test(message);
+}
+
+/** The models to try, in order, skipping any already known to be gone. */
+function modelLadder(requested) {
+  const all = [...new Set([requested || DEFAULT_MODEL, FALLBACK_MODEL])]
+      .filter(Boolean);
+  const live = all.filter((m) => !deadModels.has(m));
+  // Every rung looks dead: try them all again — a model can come back, and an
+  // empty ladder would fail without ever asking OpenAI.
+  return live.length ? live : all;
+}
 
 async function callOpenAIImage(apiKey, opts = {}) {
   if (!apiKey) {
@@ -50,17 +101,17 @@ async function callOpenAIImage(apiKey, opts = {}) {
   const quality = ALLOWED_OPENAI_QUALITIES.has(opts.quality)
     ? opts.quality
     : "medium";
-  const model = opts.model || DEFAULT_MODEL;
+  const ladder = modelLadder(opts.model);
 
-  // Monthly spend ceiling — images are the priciest per-call spend (~$0.06
+  // Monthly spend ceiling — images are the priciest per-call spend (~$0.05
   // each) and historically bypassed the gate entirely. Reservation-based hard
   // gate: hold the flat per-image price up front (token rates would misprice
-  // gpt-image-1), settle after, release on failure. Fails open so an
+  // the GPT Image models), settle after, release on failure. Fails open so an
   // accounting glitch never blocks a generation.
   const budgetGate = require("./aiCostTracking");
   const gate = await budgetGate.beginAiImageCall({
     generationId: opts.track && opts.track.generationId,
-    model, quality, size,
+    model: ladder[0], quality, size,
     provider: "openai",
   });
   if (!gate.allowed) {
@@ -69,41 +120,61 @@ async function callOpenAIImage(apiKey, opts = {}) {
   const releaseGate = () => budgetGate.releaseAiCall({reservation: gate.reservation})
       .catch((e) => console.warn("[openaiClient] budget release failed", e));
 
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), OPENAI_IMAGE_TIMEOUT_MS);
   let res;
-  try {
-    res = await fetch(OPENAI_ENDPOINT, {
-      method: "POST",
-      headers: {
-        "Authorization": `Bearer ${apiKey}`,
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        model,
-        prompt,
-        size,
-        quality,
-        n: 1,
-      }),
-      signal: controller.signal,
-    });
-  } catch (err) {
-    releaseGate();
-    if (err && err.name === "AbortError") {
-      throw new HttpsError(
-        "deadline-exceeded",
-        "Image generation took too long. Please try again.",
-      );
+  let errBody = "";
+  let model = ladder[0];
+  for (let i = 0; i < ladder.length; i += 1) {
+    model = ladder[i];
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), OPENAI_IMAGE_TIMEOUT_MS);
+    try {
+      res = await fetch(OPENAI_ENDPOINT, {
+        method: "POST",
+        headers: {
+          "Authorization": `Bearer ${apiKey}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          model,
+          prompt,
+          size,
+          quality,
+          n: 1,
+        }),
+        signal: controller.signal,
+      });
+    } catch (err) {
+      releaseGate();
+      if (err && err.name === "AbortError") {
+        throw new HttpsError(
+          "deadline-exceeded",
+          "Image generation took too long. Please try again.",
+        );
+      }
+      throw err;
+    } finally {
+      clearTimeout(timer);
     }
-    throw err;
-  } finally {
-    clearTimeout(timer);
+
+    if (res.ok) break;
+    errBody = await res.text().catch(() => "");
+    if (!isModelMissing(res.status, errBody)) break;
+
+    deadModels.add(model);
+    console.error("OpenAI image model unavailable", {
+      model,
+      status: res.status,
+      next: ladder[i + 1] || null,
+      body: errBody.slice(0, 300),
+    });
+    if (i === ladder.length - 1) {
+      releaseGate();
+      throw new HttpsError("failed-precondition", IMAGE_MODEL_UNAVAILABLE_MESSAGE);
+    }
   }
 
   if (!res.ok) {
     releaseGate();
-    const errBody = await res.text().catch(() => "");
     console.error("OpenAI image error", {status: res.status, model, body: errBody.slice(0, 400)});
     if (res.status === 401) {
       throw new HttpsError(
@@ -112,12 +183,12 @@ async function callOpenAIImage(apiKey, opts = {}) {
       );
     }
     if (res.status === 403) {
-      // gpt-image-1 needs the OpenAI organisation to be verified; a 403
+      // The GPT Image models need the OpenAI organisation to be verified; a 403
       // here is an account-level problem, not a prompt problem.
       throw new HttpsError(
         "failed-precondition",
         "OpenAI rejected the image request (403) — the OpenAI account may " +
-        "need organisation verification for gpt-image-1.",
+        "need organisation verification for the GPT Image models.",
       );
     }
     if (res.status === 429) {
@@ -164,8 +235,12 @@ async function callOpenAIImage(apiKey, opts = {}) {
   return {b64, model, size, quality};
 }
 
+// `_resetDeadModels` is for tests only: the memo outlives a single call.
 module.exports = {
   callOpenAIImage,
   ALLOWED_OPENAI_SIZES,
   DEFAULT_OPENAI_IMAGE_MODEL: DEFAULT_MODEL,
+  FALLBACK_OPENAI_IMAGE_MODEL: FALLBACK_MODEL,
+  isModelMissing,
+  _resetDeadModels: () => deadModels.clear(),
 };

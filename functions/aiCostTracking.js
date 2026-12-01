@@ -157,16 +157,30 @@ function pickRates(model) {
   return id.startsWith("claude") ? PRICE_PER_MTOK.default : ZERO_RATES;
 }
 
-// Flat per-image pricing in USD. gpt-image-1 bills per image by
-// quality × size (the repo's default is medium 1536x1024 ≈ $0.063 — the
-// "~$0.06/image" noted in generateDiagram). Gemini 2.5 Flash Image is a
-// flat per-image rate (≈1290 image-output tokens at $30/MTok). Keyed by
-// longest model-id prefix like PRICE_PER_MTOK.
+// Flat per-image pricing in USD. gpt-image-1 billed per image by quality × size
+// (medium 1536x1024 ≈ $0.063); it is retired, and its row stays only so a
+// historical figure can still be recomputed. Gemini 2.5 Flash Image is a flat
+// per-image rate (≈1290 image-output tokens at $30/MTok). Keyed by longest
+// model-id prefix like PRICE_PER_MTOK — and a model with NO row here is metered
+// at $0, so every model openaiClient can call must be listed.
 const IMAGE_PRICE_USD = {
   "gpt-image-1": {
     low: {"1024x1024": 0.011, "1024x1536": 0.016, "1536x1024": 0.016},
     medium: {"1024x1024": 0.042, "1024x1536": 0.063, "1536x1024": 0.063},
     high: {"1024x1024": 0.167, "1024x1536": 0.250, "1536x1024": 0.250},
+  },
+  // GPT Image 2.5 — Flare and Sunburst (and their dated snapshots) share one
+  // rate, so one prefix row covers them. ESTIMATE, not a price list: OpenAI
+  // bills these by token ($30 per 1M image-output tokens) and publishes no
+  // per-image table for them. These are the per-image figures OpenAI publishes
+  // for chatgpt-image-latest, which should sit slightly ABOVE what $30/M
+  // implies at these sizes, so the budget gate errs toward over-counting.
+  // Compare with the OpenAI usage dashboard after a few generations and replace
+  // with a measured figure.
+  "gpt-image-2.5": {
+    low: {"1024x1024": 0.009, "1024x1536": 0.013, "1536x1024": 0.013},
+    medium: {"1024x1024": 0.034, "1024x1536": 0.050, "1536x1024": 0.050},
+    high: {"1024x1024": 0.133, "1024x1536": 0.200, "1536x1024": 0.200},
   },
   "gemini-2.5-flash-image": 0.039,
 };

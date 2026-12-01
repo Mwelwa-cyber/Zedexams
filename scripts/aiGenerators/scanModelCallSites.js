@@ -100,6 +100,9 @@ export const NOT_A_MODEL_CALL = Object.freeze({
   // openaiClient.js / geminiImageClient.js / geminiClient.js — config
   ALLOWED_OPENAI_SIZES: 'config constant',
   DEFAULT_OPENAI_IMAGE_MODEL: 'config constant',
+  FALLBACK_OPENAI_IMAGE_MODEL: 'config constant',
+  isModelMissing: 'classifies an OpenAI error body; makes no call',
+  _resetDeadModels: 'test hook that clears the dead-model memo; makes no call',
   DEFAULT_IMAGE_MODEL: 'config constant',
   DEFAULT_MODEL: 'config constant',
   EMBED_MODEL: 'config constant',
