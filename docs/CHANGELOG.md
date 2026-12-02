@@ -5,6 +5,16 @@ on every push to `main`. Newest entries at the top.
 
 ## Unreleased
 
+## 2026-12-02
+
+### Fixed
+
+- Stop studios losing work on refresh; make Autosave drafts a real setting (#2849)
+
+### Changed
+
+- Add a daily check that every configured AI model still exists (#2848)
+
 ## 2026-12-01
 
 _Dependencies: 4 automated bumps (#2845, #2844, #2843, #2842)._
