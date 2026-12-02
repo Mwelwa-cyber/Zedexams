@@ -28,6 +28,7 @@ import {
   DRAFT_TTL,
 } from './draftCore.js'
 import {
+  writeLocalMirror,
   idbGetDraft,
   idbPutDraft,
   idbDeleteDraft,
@@ -41,6 +42,8 @@ import {
 import { createTabLock } from './draftTabLock.js'
 import { useNetworkStatus } from '../useNetworkStatus.js'
 import { beginCriticalWork } from '../../utils/criticalWork.js'
+import { normalizeAdvancedPreferences } from '../../utils/teacherSettingsCore.js'
+import { useAuth } from '../../contexts/AuthContext.jsx'
 
 const EMPTY_RECOVERY = { available: false, payload: null, source: null }
 
@@ -63,7 +66,16 @@ export function useDraftManager({
   const [versions, setVersions] = useState([])
   const [tabStatus, setTabStatus] = useState('owner')
 
-  const active = Boolean(enabled && uid && draftId && descriptor)
+  // The teacher's "Autosave drafts" switch (Settings → Advanced). Read HERE, once,
+  // rather than in each studio, so every studio that connects to the draft
+  // manager honours it without a line of its own. Absent/unset means ON (the
+  // normalizer's default) — a teacher who never opened Settings keeps the safety
+  // net. Off means off all the way down: nothing is written, nothing is offered
+  // back, and no unload warning is held for edits that will not be saved.
+  const { userProfile } = useAuth() || {}
+  const autosavePref = normalizeAdvancedPreferences(userProfile?.teacherPreferences?.advanced).autosave
+
+  const active = Boolean(enabled && autosavePref && uid && draftId && descriptor)
 
   // Refs so the persist path reads live values without re-subscribing effects.
   const lastFingerprintRef = useRef(null)
@@ -169,12 +181,53 @@ export function useDraftManager({
     setStatus('saving')
     pendingRef.current = { payload, fingerprint }
 
-    const timer = setTimeout(() => { persist(payload, fingerprint) }, debounceMs)
+    const timer = setTimeout(() => {
+      pendingRef.current = null // handed to persist — nothing is waiting any more
+      persist(payload, fingerprint)
+    }, debounceMs)
     return () => clearTimeout(timer)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [active, state, debounceMs, persist])
 
   useEffect(() => () => releaseCritical(), [releaseCritical])
+
+  /* ── never lose an edit that is still inside the debounce window ──
+     The debounce means the newest keystrokes exist only in React state for up to
+     `debounceMs`. A refresh, a tab switch on a phone, or leaving the studio inside
+     that window used to discard them — the store's synchronous localStorage
+     mirror (the one thing that survives a sudden unload) was only ever written
+     AFTER the debounce. So on any "this page may be going away" signal, write the
+     pending payload to the mirror NOW, synchronously, and start the full persist
+     (IndexedDB + cloud) on a best-effort basis. */
+  const activeRef = useRef(active)
+  activeRef.current = active
+  const flushOnLeaveRef = useRef(null)
+  flushOnLeaveRef.current = () => {
+    const pending = pendingRef.current
+    if (!pending || !activeRef.current) return
+    pendingRef.current = null
+    writeLocalMirror({ studioId, uid, draftId }, pending.payload)
+    persist(pending.payload, pending.fingerprint)
+  }
+
+  useEffect(() => {
+    if (!active) return undefined
+    const onPageHide = () => flushOnLeaveRef.current?.()
+    // `visibilitychange` → hidden is the only signal mobile browsers reliably
+    // deliver when the user switches apps (pagehide often never fires there).
+    const onVisibility = () => {
+      if (document.visibilityState === 'hidden') flushOnLeaveRef.current?.()
+    }
+    window.addEventListener('pagehide', onPageHide)
+    document.addEventListener('visibilitychange', onVisibility)
+    return () => {
+      window.removeEventListener('pagehide', onPageHide)
+      document.removeEventListener('visibilitychange', onVisibility)
+    }
+  }, [active])
+
+  // Leaving the studio inside the SPA (route change) is the same hazard.
+  useEffect(() => () => flushOnLeaveRef.current?.(), [])
 
   /* ── public actions ── */
   const flush = useCallback(async () => {

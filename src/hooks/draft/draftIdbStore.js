@@ -9,14 +9,14 @@
  *   • localStorage (synchronous mirror) — a compact copy of the latest payload
  *     ONLY. IndexedDB writes are async and cannot complete during a
  *     `beforeunload`; the synchronous localStorage mirror is what actually
- *     captures the final keystrokes before the tab dies. On load we read both
- *     and the caller merges by `savedAt`.
+ *     captures the final keystrokes before the tab dies. On load `idbGetDraft` reads both
+ *     and keeps the fresher by `savedAt` (pickFresherLocal).
  *
  * Everything degrades to a no-op / empty result when IndexedDB (or storage) is
  * unavailable — private mode, quota, old WebView — so callers never guard.
  */
 
-import { draftKey } from './draftCore.js'
+import { draftKey, pickFresherLocal } from './draftCore.js'
 
 const DB_NAME = 'zedexams-drafts'
 const DB_VERSION = 1
@@ -112,21 +112,23 @@ export async function idbPutDraft({ studioId, uid, draftId, payload, versions })
 
 export async function idbGetDraft({ studioId, uid, draftId }) {
   const ident = { studioId, uid, draftId }
+  let record = null
   try {
     const db = await openDb()
-    const record = await new Promise((resolve, reject) => {
+    record = await new Promise((resolve, reject) => {
       const tx = db.transaction(STORE, 'readonly')
       const req = tx.objectStore(STORE).get(entryKey(ident))
       req.onsuccess = () => resolve(req.result)
       req.onerror = () => reject(req.error)
     })
     db.close()
-    if (record?.payload) return record
   } catch {
-    // fall through to the mirror
+    // IndexedDB unavailable or failed — the mirror may still hold the draft.
   }
-  const mirror = readLocalMirror(ident)
-  return mirror ? { payload: mirror, versions: [] } : null
+  // Read BOTH and keep the fresher: the page-leave flush writes the mirror
+  // synchronously while its IndexedDB write may never finish, so the mirror can
+  // be the newer copy. See pickFresherLocal.
+  return pickFresherLocal(record, readLocalMirror(ident))
 }
 
 export async function idbDeleteDraft({ studioId, uid, draftId }) {

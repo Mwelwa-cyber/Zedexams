@@ -111,6 +111,33 @@ export function pickFreshestDraft(local, remote) {
   return { draft: null, source: null }
 }
 
+/**
+ * Pure picker between the two ON-DEVICE copies of one draft: the IndexedDB
+ * record (rich — carries the version ring) and the synchronous localStorage
+ * mirror (lean — just the payload, but written last on a sudden unload).
+ *
+ * The mirror can be NEWER than IndexedDB: a page-leave flush writes the mirror
+ * synchronously while the async IndexedDB write may never complete. Reading
+ * IndexedDB first and treating the mirror as a mere fallback therefore returned
+ * the stale copy and silently dropped the newest edits. The fresher payload
+ * wins; the version ring is kept from IndexedDB either way (the mirror has none).
+ * A tie keeps IndexedDB, the richer record.
+ *
+ * @returns {{payload: object, versions: object[]}|null}
+ */
+export function pickFresherLocal(idbRecord, mirrorPayload) {
+  const idbPayload = idbRecord?.payload || null
+  const versions = Array.isArray(idbRecord?.versions) ? idbRecord.versions : []
+  if (idbPayload && mirrorPayload) {
+    return (mirrorPayload.savedAt || 0) > (idbPayload.savedAt || 0)
+      ? { payload: mirrorPayload, versions }
+      : { payload: idbPayload, versions }
+  }
+  if (idbPayload) return { payload: idbPayload, versions }
+  if (mirrorPayload) return { payload: mirrorPayload, versions }
+  return null
+}
+
 /* ───────────────────────── version ring buffer ───────────────────────── */
 
 // Cheap, stable 32-bit fingerprint of a payload's *content* (savedAt excluded,
