@@ -34,6 +34,7 @@ import StudioOutputBoundary from '../../../shared/components/StudioOutputBoundar
 import { useFlashcardProgress } from '../hooks/useFlashcardProgress'
 import FlashcardStudyOverlay from '../components/FlashcardStudyOverlay'
 import { useStudioInputDraft } from '../../../hooks/draft/useStudioInputDraft'
+import { useGenerationInUrl } from '../../../hooks/useGenerationInUrl'
 import { flashcardsInputDescriptor } from '../../../hooks/draft/descriptors'
 import DraftStatusIndicator from '../../../shared/components/DraftStatusIndicator'
 import DraftRecoveryPrompt from '../../../shared/components/DraftRecoveryPrompt'
@@ -83,6 +84,19 @@ export default function FlashcardGenerator() {
   const { masteredCards, markMastered, markReview } = useFlashcardProgress(generationId)
   // Live Generation Canvas hand-off (see WorksheetGenerator for the pattern).
   const [handedOff, setHandedOff] = useState(false)
+
+  // Keep the finished result reachable across a refresh: the id rides in the URL
+  // (?gen=…) and a page that loads with one shows that generation as done.
+  const { rememberGeneration, forgetGeneration } = useGenerationInUrl({
+    tool: 'flashcards',
+    uid: currentUser?.uid,
+    onRestore: (output, gen) => {
+      setFlashcards(output)
+      setGenerationId(gen.id)
+      setStatus('success')
+      setHandedOff(true)
+    },
+  })
   // Per-run token: stops a resolved callable from hijacking the UI if Stop was
   // clicked before the response landed. Bump in onStop + capture before await.
   const runRef = useRef(0)
@@ -180,6 +194,7 @@ export default function FlashcardGenerator() {
     setErrorMessage('')
     setWarning('')
     setFlashcards(null)
+    forgetGeneration()
     setStudyIndex(0)
     setIsFlipped(false)
 
@@ -218,6 +233,7 @@ export default function FlashcardGenerator() {
     }
     setFlashcards(res.data.flashcards)
     setGenerationId(res.data.generationId)
+    rememberGeneration(res.data.generationId)
     setUsage(res.data.usage)
     setWarning(res.data.warning || '')
     setStatus('success')

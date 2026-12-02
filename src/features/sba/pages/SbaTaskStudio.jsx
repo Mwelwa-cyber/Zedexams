@@ -38,6 +38,7 @@ import StudioPageHeader from '../../../shared/components/StudioPageHeader'
 import StudioOutputBoundary from '../../../shared/components/StudioOutputBoundary'
 import SeoHelmet from '../../../shared/components/SeoHelmet'
 import { useDraftManager } from '../../../hooks/draft/useDraftManager'
+import { useGenerationInUrl } from '../../../hooks/useGenerationInUrl'
 import { sbaTaskInputDescriptor } from '../../../hooks/draft/descriptors'
 import { usePlatformSettings } from '../../../contexts/PlatformSettingsContext'
 import DraftStatusIndicator from '../../../shared/components/DraftStatusIndicator'
@@ -82,6 +83,19 @@ export default function SbaTaskStudio() {
   // Live Generation Canvas hand-off: watch the task build section by section,
   // then click through to the full editable/export view (see HomeworkStudio).
   const [handedOff, setHandedOff] = useState(false)
+
+  // Keep the finished result reachable across a refresh: the id rides in the URL
+  // (?gen=…) and a page that loads with one shows that generation as done.
+  const { rememberGeneration, forgetGeneration } = useGenerationInUrl({
+    tool: 'sba_task',
+    uid: currentUser?.uid,
+    onRestore: (output, gen) => {
+      setTask(output)
+      setGenerationId(gen.id)
+      setStatus('success')
+      setHandedOff(true)
+    },
+  })
   // Per-run token: stops a resolved callable from hijacking the UI if Stop was
   // clicked before the response landed.
   const runRef = useRef(0)
@@ -202,6 +216,7 @@ export default function SbaTaskStudio() {
     setErrorDetail('')
     setWarning('')
     setTask(null)
+    forgetGeneration()
     setGenerationId(null)
     const lockResult = await runGenerateLocked({
       fingerprint: stableFingerprint(form),
@@ -241,6 +256,7 @@ export default function SbaTaskStudio() {
     }
     setTask(res.data.task)
     setGenerationId(res.data.generationId)
+    rememberGeneration(res.data.generationId)
     setUsage(res.data.usage)
     setWarning(res.data.warning || '')
     setStatus('success')
