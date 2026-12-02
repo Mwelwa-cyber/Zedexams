@@ -26,6 +26,7 @@ const {
   isStaffRole,
 } = require("../aiService");
 const {callClaude} = require("./anthropicClient");
+const {describeAiError} = require("./aiErrorDetail");
 
 const {resolveCbcContext} = require("./cbcKnowledge");
 const {validateWorksheet} = require("./worksheetSchema");
@@ -382,7 +383,7 @@ async function runWorksheet({uid, rawInputs, apiKey, onProgress, idempotencyKey}
     await reservePromise;
     await genRef.set({
       status: "failed",
-      errorMessage: String(err && err.message || err).slice(0, 500),
+      errorMessage: describeAiError(err),
     }, {merge: true}).catch(() => {});
     // Hard throw from the AI call — no usable worksheet was returned. Refund the
     // credit / roll back the counter so the teacher is not charged for a

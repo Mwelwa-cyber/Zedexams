@@ -23,6 +23,7 @@ const {
   isStaffRole,
 } = require("../aiService");
 const {callClaude} = require("./anthropicClient");
+const {describeAiError} = require("./aiErrorDetail");
 
 const {resolveCbcContext} = require("./cbcKnowledge");
 const {validateLessonPlan} = require("./lessonPlanSchema");
@@ -339,7 +340,7 @@ async function runLessonPlan({uid, rawInputs, apiKey, onProgress}) {
     await reservePromise;
     await genRef.set({
       status: "failed",
-      errorMessage: String(err && err.message || err).slice(0, 500),
+      errorMessage: describeAiError(err),
     }, {merge: true}).catch(() => {});
     // The quota was charged before the model call; a generation that produced
     // nothing must not cost the teacher one (as studioLessonPlan.js does).

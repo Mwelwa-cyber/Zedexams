@@ -32,6 +32,7 @@ const {
   isStaffRole,
 } = require("../aiService");
 const {callClaude} = require("./anthropicClient");
+const {describeAiError} = require("./aiErrorDetail");
 
 const {resolveCbcContext} = require("./cbcKnowledge");
 const {validateSlideNotes, forEachImageTarget} = require("./slideNotesSchema");
@@ -308,7 +309,7 @@ async function runSlideNotes({uid, rawInputs, apiKey, openaiKey}) {
   } catch (err) {
     await genRef.update({
       status: "failed",
-      errorMessage: String(err && err.message || err).slice(0, 500),
+      errorMessage: describeAiError(err),
     });
     throw err;
   }

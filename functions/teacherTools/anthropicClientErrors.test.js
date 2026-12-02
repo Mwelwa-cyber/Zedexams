@@ -1,0 +1,110 @@
+/**
+ * Node test: how anthropicClient reports a reply cut off by max_tokens and an
+ * Anthropic API error, and what describeAiError stores for ops.
+ *
+ * Run: node functions/teacherTools/anthropicClientErrors.test.js
+ */
+const assert = require("node:assert");
+const Module = require("node:module");
+
+class HttpsError extends Error {
+  constructor(code, message, details) {
+    super(message);
+    this.code = code;
+    this.details = details;
+  }
+}
+const origLoad = Module._load;
+Module._load = function (request, ...rest) {
+  if (request === "firebase-functions/v2/https") return {HttpsError};
+  // callClaude loads the budget gate lazily; a no-op gate keeps this test off
+  // Firestore (the gate has its own tests).
+  if (request === "../aiCostTracking") {
+    return {
+      beginAiCall: async () => ({allowed: true, reservation: {}}),
+      releaseAiCall: async () => {},
+      settleAiCall: async () => {},
+    };
+  }
+  return origLoad.call(this, request, ...rest);
+};
+const {callClaude, isDeliverableRetry} = require("./anthropicClient");
+const {describeAiError} = require("./aiErrorDetail");
+let passed = 0;
+function ok(name, cond) {
+  assert.ok(cond, name);
+  passed += 1;
+  console.log(`  ok  ${name}`);
+}
+
+const base = {
+  systemPrompt: "s", messages: [{role: "user", content: "x"}],
+  maxTokens: 100, temperature: 0, model: "claude-sonnet-4-6",
+  toolName: "emit", toolInputSchema: {type: "object"},
+};
+const toolCall = () => callClaude("k", {...base, mode: "tool"});
+const streamCall = () => callClaude("k", {...base, mode: "stream", onToken() {}});
+const json = (status, body) => ({
+  ok: status < 400, status, json: async () => body,
+});
+const sse = (events) => {
+  const bytes = new TextEncoder().encode(
+      events.map((e) => `data: ${JSON.stringify(e)}\n`).join(""));
+  let sent = false;
+  return {ok: true, status: 200, body: {getReader: () => ({
+    read: async () => sent ? {done: true} : (sent = true, {done: false, value: bytes}),
+  })}};
+};
+const realFetch = global.fetch;
+const quiet = console.error;
+console.error = () => {};
+
+(async () => {
+  console.log("anthropicClient errors");
+
+  global.fetch = async () => json(200, {
+    stop_reason: "max_tokens", usage: {output_tokens: 100},
+    content: [{type: "tool_use", name: "emit", input: {partial: true}}],
+  });
+  let e = await toolCall().catch((x) => x);
+  ok("tool: max_tokens is its own error, even with a partial tool_use block",
+    e.details && e.details.reason === "max_tokens");
+  ok("tool: truncation says what to do and is a re-rollable 'shape' error",
+    /fewer topics|shorter/i.test(e.message) && isDeliverableRetry(e) === "shape");
+
+  global.fetch = async () => sse([
+    {type: "content_block_delta", delta: {type: "input_json_delta", partial_json: "{\"a\":"}},
+    {type: "message_delta", delta: {stop_reason: "max_tokens"}, usage: {output_tokens: 100}},
+  ]);
+  e = await streamCall().catch((x) => x);
+  ok("stream: max_tokens is its own error, not 'malformed'",
+    e.details && e.details.reason === "max_tokens" && !/malformed/.test(e.message));
+
+  global.fetch = async () => json(404, {error: {type: "not_found_error", message: "model: x"}});
+  e = await toolCall().catch((x) => x);
+  ok("API error keeps the friendly message", /temporarily unavailable/.test(e.message));
+  ok("API error carries status + type for ops",
+    e.details.status === 404 && e.details.type === "not_found_error");
+  const stored = describeAiError(e);
+  ok("describeAiError appends the real cause", /status 404/.test(stored) &&
+    /not_found_error/.test(stored) && /temporarily unavailable/.test(stored));
+
+  ok("a fetch failure's reason is stored",
+    /fetch_failed.*socket hang up/.test(describeAiError(new HttpsError(
+        "unavailable", "AI is temporarily unavailable.",
+        {reason: "fetch_failed", apiMessage: "socket hang up"}))));
+
+  ok("describeAiError tolerates plain errors and strings",
+    describeAiError(new Error("boom")) === "boom" && describeAiError("x") === "x");
+  ok("describeAiError caps length",
+    describeAiError(new Error("y".repeat(900))).length === 500);
+
+  console.error = quiet;
+  global.fetch = realFetch;
+  Module._load = origLoad;
+  console.log(`\nAll ${passed} assertions passed.`);
+})().catch((x) => {
+  console.error = quiet;
+  console.error("\nTEST FAILURE:", x && x.message);
+  process.exit(1);
+});
