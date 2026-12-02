@@ -11,6 +11,9 @@
  */
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useAutosavePreference } from '../../../hooks/useAutosavePreference'
+import { useDebouncedDraftWrite } from '../../../hooks/useDebouncedDraftWrite'
+import { visualDraftKey, canvasSignature, buildVisualDraftPayload } from '../lib/visualDraftCore'
 import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../../../contexts/AuthContext'
 import { bakeVisual, downloadBlob } from '../lib/visualCanvasRaster'
@@ -78,25 +81,28 @@ function withLetters(objects) {
   })
 }
 
-export default function VisualCanvas({ visual, onBack, onToast }) {
+// `resume` is a parsed canvas draft (visualDraftCore.parseVisualDraft) when the
+// teacher is picking up unsaved work; its state seeds everything below and its
+// `visual` arrives as the `visual` prop.
+export default function VisualCanvas({ visual, resume = null, onBack, onToast }) {
   const { currentUser, userProfile } = useAuth()
   const navigate = useNavigate()
   const uid = currentUser?.uid
 
-  const [objects, setObjects] = useState(visual?.labels || [])
+  const [objects, setObjects] = useState(resume?.state.objects ?? (visual?.labels || []))
   const [past, setPast] = useState([])
   const [future, setFuture] = useState([])
   const [selectedId, setSelectedId] = useState(null)
   const [tool, setTool] = useState('select')
   const [color, setColor] = useState('#111111')
-  const [version, setVersion] = useState(visual?.outputType ? outputTypeToVersion(visual.outputType) : 'teacher')
+  const [version, setVersion] = useState(resume?.state.version ?? (visual?.outputType ? outputTypeToVersion(visual.outputType) : 'teacher'))
   const [locked, setLocked] = useState(false)
-  const [title, setTitle] = useState(visual?.title || 'Untitled visual')
-  const [instruction, setInstruction] = useState(DEFAULT_DIAGRAM_INSTRUCTION)
+  const [title, setTitle] = useState(resume?.state.title ?? (visual?.title || 'Untitled visual'))
+  const [instruction, setInstruction] = useState(resume?.state.instruction ?? DEFAULT_DIAGRAM_INSTRUCTION)
   // Assessment Diagram mode: free-text follow-up questions printed BELOW the
   // diagram ("State the function of part Q." …). The "Name the parts P, Q, R"
   // question is generated from the labels by buildAssessmentDiagramHandoff.
-  const [followUps, setFollowUps] = useState([])
+  const [followUps, setFollowUps] = useState(resume?.state.followUps ?? [])
   // The working image. Starts as the generated/selected picture; "Adjust image"
   // (crop/rotate/B&W via the shared ImageEditorModal) replaces it in place.
   const [imageUrl, setImageUrl] = useState(visual?.imageUrl || '')
@@ -108,6 +114,32 @@ export default function VisualCanvas({ visual, onBack, onToast }) {
 
   const canvasRef = useRef(null)
   const dragRef = useRef(null)
+
+  // Edits live in React state until Save, and a refresh drops the page back to
+  // Home — so a draft of the canvas is kept locally (one per user) and the Studio
+  // offers to resume it. "Unchanged since open" files nothing; the baseline is
+  // captured once, or carried over from the draft being resumed.
+  const autosaveOn = useAutosavePreference()
+  const baselineRef = useRef(
+    resume
+      ? resume.baselineSignature
+      : canvasSignature({
+        objects, title, version, instruction, followUps,
+      }),
+  )
+  const draftPayload = useMemo(() => buildVisualDraftPayload({
+    uid,
+    visual,
+    imageUrl,
+    state: { objects, title, version, instruction, followUps },
+    baselineSignature: baselineRef.current,
+  }), [uid, visual, imageUrl, objects, title, version, instruction, followUps])
+  const { cancel: cancelDraftWrite } = useDebouncedDraftWrite({
+    enabled: autosaveOn,
+    delay: 1000,
+    payload: draftPayload,
+    write: (p) => { try { localStorage.setItem(p.key, JSON.stringify(p.draft)) } catch { /* quota / private mode */ } },
+  })
 
   const lettered = useMemo(() => withLetters(objects), [objects])
   const labelObjs = useMemo(
@@ -403,6 +435,10 @@ export default function VisualCanvas({ visual, onBack, onToast }) {
         status: 'draft',
         visibility: 'private',
       })
+      // The work is saved for real — drop the draft (cancel FIRST, or the unmount
+      // flush would write it straight back).
+      cancelDraftWrite()
+      try { localStorage.removeItem(visualDraftKey(uid)) } catch { /* nothing to clean */ }
       onToast?.(`Saved ${VERSION_LABELS.find((v) => v.id === version)?.label || ''} to My Visuals (${(sizeBytes / 1024).toFixed(0)} KB)`)
     } catch (e) {
       setError(e?.message || 'Could not save the visual.')

@@ -5,7 +5,7 @@
  * src/features/visualStudio/ so it can later be lifted into a standalone
  * web/desktop/mobile app with only the Firebase glue swapped out. */
 
-import { useCallback, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { useAuth } from '../../../contexts/AuthContext'
 import PageHeader from '../../../shared/components/PageHeader'
 import Button from '../../../shared/components/Button'
@@ -16,6 +16,8 @@ import TemplatesPanel from '../components/TemplatesPanel'
 import BlankPanel from '../components/BlankPanel'
 import MyVisualsGrid from '../components/MyVisualsGrid'
 import VisualCanvas from '../components/VisualCanvas'
+import { useAutosavePreference } from '../../../hooks/useAutosavePreference'
+import { visualDraftKey, parseVisualDraft } from '../lib/visualDraftCore'
 import '../styles/visual-studio.css'
 
 const TABS = [
@@ -37,6 +39,31 @@ export default function VisualStudioPage() {
   const [toast, setToast] = useState('')
   const toastTimer = useRef(null)
 
+  // Unsaved canvas work from a previous visit (or from leaving the editor without
+  // saving). Offered on Home; resuming reopens the canvas exactly as it was left.
+  const { currentUser } = useAuth()
+  const autosaveOn = useAutosavePreference()
+  const [pendingDraft, setPendingDraft] = useState(null)
+  const [resume, setResume] = useState(null)
+  useEffect(() => {
+    if (!currentUser?.uid || !autosaveOn || view !== 'home') return
+    try {
+      setPendingDraft(parseVisualDraft(localStorage.getItem(visualDraftKey(currentUser.uid))))
+    } catch { setPendingDraft(null) }
+  }, [currentUser?.uid, autosaveOn, view])
+
+  function resumeDraft() {
+    if (!pendingDraft) return
+    setResume(pendingDraft)
+    setVisual(pendingDraft.visual)
+    setPendingDraft(null)
+    setView('editor')
+  }
+  function discardDraft() {
+    try { localStorage.removeItem(visualDraftKey(currentUser?.uid)) } catch { /* nothing to clean */ }
+    setPendingDraft(null)
+  }
+
   const notify = useCallback((msg) => {
     setToast(msg)
     if (toastTimer.current) clearTimeout(toastTimer.current)
@@ -44,6 +71,7 @@ export default function VisualStudioPage() {
   }, [])
 
   const openEditor = useCallback((v) => {
+    setResume(null)
     setVisual(v)
     setPrevView((cur) => (cur === 'editor' ? prevView : cur))
     setView('editor')
@@ -56,6 +84,7 @@ export default function VisualStudioPage() {
   }, [])
 
   function goHome() {
+    setResume(null)
     setVisual(null)
     setSeed(null)
     setView('home')
@@ -98,6 +127,16 @@ export default function VisualStudioPage() {
           </div>
         )}
 
+        {view === 'home' && pendingDraft && (
+          <div className="vs-hint" role="status" style={{ display: 'flex', flexWrap: 'wrap', gap: 10, alignItems: 'center', margin: '0 0 14px' }}>
+            <span style={{ flex: '1 1 220px' }}>
+              You have an unsaved visual: <strong>{pendingDraft.state.title || 'Untitled visual'}</strong>
+              {' '}— last edited {new Date(pendingDraft.savedAt).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })}.
+            </span>
+            <Button size="sm" onClick={resumeDraft}>Resume</Button>
+            <Button size="sm" variant="secondary" onClick={discardDraft}>Discard</Button>
+          </div>
+        )}
         {view === 'home' && <VisualStudioHome onPick={(id) => { if (id === 'generate') setSeed(null); setView(id) }} />}
         {view === 'generate' && <GeneratePanel key={`gen-${seedKey}`} seed={seed} onEdit={openEditor} onToast={notify} />}
         {view === 'templates' && <TemplatesPanel onUseTemplate={useTemplate} onEdit={openEditor} />}
@@ -105,7 +144,7 @@ export default function VisualStudioPage() {
         {view === 'saved' && <MyVisualsGrid mode="mine" onEdit={openEditor} onToast={notify} />}
         {view === 'blank' && <BlankPanel onEdit={openEditor} onToast={notify} />}
         {view === 'editor' && visual && (
-          <VisualCanvas visual={visual} onBack={() => setView(prevView || 'home')} onToast={notify} />
+          <VisualCanvas key={resume ? `resume-${resume.savedAt}` : undefined} visual={visual} resume={resume} onBack={() => setView(prevView || 'home')} onToast={notify} />
         )}
       </div>
 
