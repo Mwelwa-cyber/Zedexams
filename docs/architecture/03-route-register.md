@@ -158,7 +158,7 @@ learners and admins get the standalone page), `/subscription` → `/my-subscript
 | `/admin/results` | `AdminResults` |
 | `/admin/payments` | `PaymentsPanel` |
 | `/admin/demo-trials` | `BulkGrantTrialsPanel` |
-| `/admin/generate/{worksheet,flashcards,scheme-of-work,class-timetable,notes}` | Admin-side reuse of teacher generator studios (worksheet rides the same feature flag as the teacher route; the rubric route was removed with the studio, 2026-08) |
+| `/admin/generate/{worksheet,flashcards,scheme-of-work,class-timetable,notes}` | **Redirects** (2026-12) to the teacher studio of the same name under `/teacher/generate/*`, behind `ProtectedRoute requiredRole="admin"`. They were admin-side copies of the teacher studios that nothing linked to; an admin resolves to the top teacher plan, so the teacher route opens them unlocked, and the worksheet studio keeps its feature flag there. The rubric route was removed with the studio, 2026-08 |
 | `/admin/company` | `CompanyHQ` (Marshal fleet-health HQ) |
 | `/admin/agents` (+ `/jobs`, `/jobs/:jobId`, `/:agentId`) | `AgentsHome`, `AgentsAllJobs`, `AgentJobDetail`, `AgentProfile` |
 
@@ -266,11 +266,11 @@ Fallback: `path="*"` → `NotFound`.
   `/dashboard-preview`. `MySubscriptionPage` reachable as `/my-subscription`
   (via `MySubscriptionRoute`) and `/teacher/subscription` (`inShell`).
   `LibraryItemDetail` mounted at both `/admin/generations/:id` and `/teacher/library/:id`.
-- **Admin ↔ teacher studio reuse:** `WorksheetGenerator`, `FlashcardGenerator`,
-  `SchemeOfWorkGenerator`, `ClassTimetableStudio`, `NotesStudio` are
-  mounted under both `/admin/generate/*` and `/teacher/generate/*` — same components,
-  different chrome/gating. The admin mounts carry no `StudioGate`. Confirm both entry
-  points stay in sync when changing a studio.
+- **Admin ↔ teacher studio reuse — resolved 2026-12:** `WorksheetGenerator`,
+  `FlashcardGenerator`, `SchemeOfWorkGenerator`, `ClassTimetableStudio` and
+  `NotesStudio` used to be mounted under both `/admin/generate/*` and
+  `/teacher/generate/*`. The admin copies are now redirects to the teacher routes,
+  so each studio has one mount.
 - **Unguarded routes that render teacher chrome:** the four preview routes
   (`/teacher/dashboard-preview`, `/teacher/register-preview{,/capture,/review}`) are
   deliberately unauthenticated because they read mock data only. Any change that gives

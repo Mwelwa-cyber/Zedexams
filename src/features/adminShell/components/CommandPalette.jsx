@@ -173,7 +173,10 @@ export default function CommandPalette({ open, onClose, sections, badges = {}, o
                     isActive ? 'theme-accent-bg theme-accent-text' : 'theme-text hover:theme-bg-subtle'
                   }`}
                 >
-                  <span className="text-[10px] uppercase tracking-wider opacity-70 w-20 shrink-0 truncate">{cmd.section}</span>
+                  {/* Where the page lives in the sidebar — for a grouped page
+                      that is its entry ("Learner practice"), hence the room
+                      and the title for anything that still truncates. */}
+                  <span className="text-[10px] uppercase tracking-wider opacity-70 w-28 shrink-0 truncate" title={cmd.section}>{cmd.section}</span>
                   <span className={`flex-1 truncate ${cmd.danger && !isActive ? 'text-danger' : ''}`}>{cmd.label}</span>
                   {/* Pending counts follow the destination into the palette —
                       an admin jumping to "Content queue" should see there are

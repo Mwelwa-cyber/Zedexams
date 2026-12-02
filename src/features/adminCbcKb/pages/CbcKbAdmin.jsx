@@ -2307,7 +2307,7 @@ function SyllabiStudioStyles() {
   box-shadow: 0 10px 40px rgba(15, 23, 42, 0.08);
   display: flex;
   flex-direction: column;
-  min-height: calc(100vh - 160px);
+  min-height: calc(100vh - 160px - var(--admin-section-tabs-space, 0px));
 }
 .ss-root *, .ss-root *::before, .ss-root *::after { box-sizing: border-box; }
 .ss-root mark { background: #FFE082; border-radius: 2px; padding: 0 2px; color: inherit; }
@@ -2378,7 +2378,7 @@ function SyllabiStudioStyles() {
   display: flex; flex-direction: column; flex-shrink: 0;
   padding: 16px 0 24px;
   overflow-y: auto;
-  max-height: calc(100vh - 160px);
+  max-height: calc(100vh - 160px - var(--admin-section-tabs-space, 0px));
   position: sticky; top: 0;
 }
 .ss-root .ss-sidebar-placeholder { padding: 16px 20px; font-size: 12px; color: var(--ss-muted); }
@@ -2420,7 +2420,7 @@ function SyllabiStudioStyles() {
   flex: 1; min-width: 0;
   padding: 28px 32px;
   overflow-y: auto;
-  max-height: calc(100vh - 160px);
+  max-height: calc(100vh - 160px - var(--admin-section-tabs-space, 0px));
 }
 
 .ss-root .ss-loading, .ss-root .ss-error {
@@ -2643,7 +2643,7 @@ function SyllabiStudioStyles() {
 
 .ss-root .ss-tbl-container {
   overflow-x: auto;
-  max-height: calc(100vh - 380px);
+  max-height: calc(100vh - 380px - var(--admin-section-tabs-space, 0px));
 }
 .ss-root .ss-table { width: 100%; border-collapse: collapse; font-size: 13px; }
 .ss-root .ss-table thead th {

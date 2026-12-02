@@ -11,7 +11,7 @@ import { AnnouncementBanner } from '../features/announcements'
 import { SubscriptionStatusBanner } from '../features/subscription'
 import PortalRouteGuard from './guards/PortalRouteGuard'
 import ProtectedRoute from './guards/ProtectedRoute'
-import { TEACHER_ROUTES, FlaggedStudioRoute } from './routes/teacherRoutes'
+import { TEACHER_ROUTES } from './routes/teacherRoutes'
 import AdminMfaGate from './guards/AdminMfaGate'
 import LearnerOnlyRoute from './guards/LearnerOnlyRoute'
 import LearnerSetupGate from './guards/LearnerSetupGate'
@@ -272,14 +272,9 @@ const GuardianRequestPage = lazy(() => import('../features/parentPortal/pages/Gu
 // role-branched Settings page below, which is a /settings route.
 const TeacherLayout = lazy(() => import('../features/teacherShell/pages/TeacherLayout'))
 // Class List + Register preview — mock data only, intentionally unguarded.
-// Teacher — AI Generators
-const WorksheetGenerator = lazy(() => import('../features/worksheet/pages/WorksheetGenerator'))
-const FlashcardGenerator = lazy(() => import('../features/flashcards/pages/FlashcardGenerator'))
-const SchemeOfWorkGenerator = lazy(() => import('../features/schemeOfWork/pages/SchemeOfWorkGenerator'))
-const ClassTimetableStudio = lazy(() => import('../features/classTimetable/pages/ClassTimetableStudio'))
-// Rubric Studio is retired (2026-08); no admin route mounts it either. Saved
-// rubrics still render in My Library via features/rubric's RubricView.
-const NotesStudio = lazy(() => import('../features/teacherNotes/pages/NotesStudio'))
+// Teacher — AI Generators. Mounted by app/routes/teacherRoutes.jsx; the
+// admin copies that used to be imported here are redirects now (see the
+// /admin/generate/* routes below).
 // Teacher — Visual Studio (ZedExams Picture & Diagram Studio). Self-contained
 // feature module under src/features/visualStudio/.
 
@@ -947,18 +942,18 @@ export default function App() {
           <Route path="/admin/results"                  element={<AdminRoute><AdminResults /></AdminRoute>} />
           <Route path="/admin/payments"                 element={<AdminRoute><PaymentsPanel /></AdminRoute>} />
           <Route path="/admin/demo-trials"              element={<AdminRoute><BulkGrantTrialsPanel /></AdminRoute>} />
-          {/* Worksheet Studio rides the same feature flag as the teacher route
-              — the admin copy of a withdrawn studio is still the withdrawn
-              studio, and leaving it open would be a second door into output
-              we have said is not fit to print. */}
-          <Route path="/admin/generate/worksheet"       element={<AdminRoute><FlaggedStudioRoute tool="worksheet"><WorksheetGenerator /></FlaggedStudioRoute></AdminRoute>} />
-          <Route path="/admin/generate/flashcards"      element={<AdminRoute><FlashcardGenerator /></AdminRoute>} />
-          <Route path="/admin/generate/scheme-of-work"  element={<AdminRoute><SchemeOfWorkGenerator /></AdminRoute>} />
-          <Route path="/admin/generate/class-timetable" element={<AdminRoute><ClassTimetableStudio /></AdminRoute>} />
-          {/* /admin/generate/rubric is gone with the studio — an admin path is
-              internal, so there is no bookmark to preserve and no teacher-facing
-              notice to route an admin through. */}
-          <Route path="/admin/generate/notes"           element={<AdminRoute><NotesStudio /></AdminRoute>} />
+          {/* The admin copies of five teacher studios were removed (2026-12):
+              nothing linked to them, and "Teacher view" opens the same
+              studios. Each old address now redirects to its teacher studio,
+              where an admin resolves to the top plan, so the studio opens
+              unlocked. The worksheet studio keeps its feature flag there — a
+              withdrawn studio stays withdrawn whichever address opens it.
+              /admin/generate/rubric went with the Rubric Studio itself. */}
+          <Route path="/admin/generate/worksheet"       element={<ProtectedRoute requiredRole="admin"><Navigate to="/teacher/generate/worksheet" replace /></ProtectedRoute>} />
+          <Route path="/admin/generate/flashcards"      element={<ProtectedRoute requiredRole="admin"><Navigate to="/teacher/generate/flashcards" replace /></ProtectedRoute>} />
+          <Route path="/admin/generate/scheme-of-work"  element={<ProtectedRoute requiredRole="admin"><Navigate to="/teacher/generate/scheme-of-work" replace /></ProtectedRoute>} />
+          <Route path="/admin/generate/class-timetable" element={<ProtectedRoute requiredRole="admin"><Navigate to="/teacher/generate/class-timetable" replace /></ProtectedRoute>} />
+          <Route path="/admin/generate/notes"           element={<ProtectedRoute requiredRole="admin"><Navigate to="/teacher/generate/notes" replace /></ProtectedRoute>} />
           <Route path="/admin/company"                  element={<AdminRoute><CompanyHQ /></AdminRoute>} />
           <Route path="/admin/agents"                   element={<AdminRoute><AgentsHome /></AdminRoute>} />
           <Route path="/admin/agents/jobs"              element={<AdminRoute><AgentsAllJobs /></AdminRoute>} />

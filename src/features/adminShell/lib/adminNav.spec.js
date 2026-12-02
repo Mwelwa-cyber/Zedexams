@@ -1,0 +1,267 @@
+/**
+ * The REAL admin menu, end to end.
+ *
+ * The sidebar went from 36 rows to 16 entries (2026-12): pages that do one
+ * job became TABS of one entry, shown as a row at the top of the page. The
+ * promise was that nothing becomes harder to reach, and this file is what
+ * makes that a checked claim rather than a promise:
+ *
+ *   • every page the old menu listed is still in the menu, under the label
+ *     admins learned it by — as an entry of its own or as a tab;
+ *   • typing that label into ⌘K still puts the page first;
+ *   • every /admin route declared in App.jsx resolves to a menu entry, so no
+ *     admin page opens with nothing highlighted and no way to its siblings;
+ *   • the five retired studio copies under /admin/generate/* redirect to
+ *     teacher studios that exist.
+ *
+ * The resolver's own rules (longest match, exact Dashboard, look-alike
+ * prefixes) are tested on fixtures in `adminNavActive.test.js`; this file
+ * runs them over the registry that actually ships. It is a Vitest spec rather
+ * than a node script because the registry imports icon components, which
+ * only resolve through the bundler.
+ */
+import { readFileSync } from 'node:fs'
+import { fileURLToPath } from 'node:url'
+import { describe, it, expect } from 'vitest'
+import {
+  ADMIN_NAV_SECTIONS,
+  ADMIN_PALETTE_SECTIONS,
+  flattenAdminCommands,
+} from './adminNav'
+import { normalizePath, resolveAdminNav } from './adminNavActive'
+import { searchAdminCommands } from './adminNavSearch'
+
+const read = (relative) => readFileSync(fileURLToPath(new URL(relative, import.meta.url)), 'utf8')
+const APP_JSX = read('../../../app/App.jsx')
+const TEACHER_ROUTES_JSX = read('../../../app/routes/teacherRoutes.jsx')
+
+// The 36 rows the sidebar listed before the regrouping, copied from the
+// registry as it stood at de308ad. Frozen on purpose: it is the promise being
+// checked, so it must not be regenerated from the code it checks.
+const OLD_MENU = [
+  ['/admin', 'Dashboard'],
+  ['/admin/company', 'AI Company'],
+  ['/admin/analytics', 'Analytics'],
+  ['/admin/users', 'All users'],
+  ['/admin/learners', 'Learners'],
+  ['/admin/teachers', 'Teachers'],
+  ['/admin/admins', 'Admins'],
+  ['/admin/content', 'Manage content'],
+  ['/admin/quizzes/new', 'Create quiz'],
+  ['/admin/lessons', 'Notes Studio'],
+  ['/admin/lessons/new', 'Create note'],
+  ['/admin/papers', 'Past papers'],
+  ['/admin/import/csv', 'CSV import'],
+  ['/admin/cbc-kb', 'CBC KB'],
+  ['/admin/curriculum/replace', 'Replace syllabus'],
+  ['/admin/curriculum-upload', 'Curriculum uploads'],
+  ['/admin/games-seed', 'Games seed'],
+  ['/admin/spelling', 'Spelling content'],
+  ['/admin/spelling-ride', 'Spelling Ride'],
+  ['/admin/daily-quiz', 'Daily quiz'],
+  ['/admin/approvals', 'Content queue'],
+  ['/admin/question-review', 'Question review'],
+  ['/admin/import-questions', 'Import questions'],
+  ['/admin/agents', 'AI agents'],
+  ['/admin/generations', 'AI generations'],
+  ['/admin/feedback', 'Suggestions'],
+  ['/admin/visitors', 'Website visitors'],
+  ['/admin/results', 'Results'],
+  ['/admin/ai-costs', 'AI costs'],
+  ['/admin/voice', 'Voice & speech'],
+  ['/admin/payments', 'Payments'],
+  ['/admin/demo-trials', 'Demo trials'],
+  ['/admin/settings', 'Settings'],
+  ['/admin/announcements', 'Announcements'],
+  ['/admin/activity', 'Activity log'],
+  ['/admin/app-check', 'App Check'],
+]
+
+// Real admin pages the old menu never listed — reachable only from a
+// dashboard tile and a link on the CBC KB page. The regrouping added them.
+const ADDED_TO_MENU = [
+  ['/admin/visuals', 'Visual Studio'],
+  ['/admin/picture-bank', 'Picture bank'],
+]
+
+// The decision the regrouping recorded. A 17th row is allowed — but as a
+// choice, not an accident: put a new page under the entry it belongs to as a
+// tab, or raise this number on purpose.
+const MAX_SIDEBAR_ENTRIES = 16
+
+/** Every page the menu reaches: entries without tabs, and every tab. */
+function menuPages() {
+  const pages = []
+  for (const section of ADMIN_NAV_SECTIONS) {
+    for (const entry of section.items) {
+      if (Array.isArray(entry.tabs) && entry.tabs.length) {
+        for (const tab of entry.tabs) pages.push({ to: tab.to, label: tab.label, entry, tab })
+      } else {
+        pages.push({ to: entry.to, label: entry.label, entry, tab: null })
+      }
+    }
+  }
+  return pages
+}
+
+const entries = () => ADMIN_NAV_SECTIONS.flatMap((section) => section.items)
+
+/** `<Route path="/admin…">` declarations in App.jsx, with the line each sits on. */
+function declaredAdminRoutes() {
+  return APP_JSX.split('\n').flatMap((line) => {
+    const m = line.match(/<Route\s+path="(\/admin(?:\/[^"]*)?)"/)
+    return m ? [{ path: m[1], line }] : []
+  })
+}
+
+describe('admin menu registry', () => {
+  it('still has every page the old menu listed, under the same label', () => {
+    const pages = menuPages()
+    const missing = []
+    for (const [to, label] of OLD_MENU) {
+      const page = pages.find((p) => p.to === to)
+      if (!page) missing.push(`${label} (${to}) is not in the menu`)
+      else if (page.label !== label) missing.push(`${to} is labelled "${page.label}", was "${label}"`)
+    }
+    expect(missing).toEqual([])
+    expect(OLD_MENU).toHaveLength(36)
+  })
+
+  it('now lists the visual pages the old menu left out', () => {
+    const pages = menuPages()
+    for (const [to, label] of ADDED_TO_MENU) {
+      expect(pages.find((p) => p.to === to)?.label).toBe(label)
+    }
+  })
+
+  it('keeps the sidebar to at most 16 entries', () => {
+    expect(entries().length).toBeLessThanOrEqual(MAX_SIDEBAR_ENTRIES)
+  })
+
+  it('gives every grouped entry at least two tabs, one of them on the entry\'s own route', () => {
+    for (const entry of entries()) {
+      if (!entry.tabs) continue
+      expect(entry.tabs.length, entry.label).toBeGreaterThanOrEqual(2)
+      expect(entry.tabs.map((t) => t.to), entry.label).toContain(entry.to)
+      const labels = entry.tabs.map((t) => t.label)
+      expect(new Set(labels).size, `${entry.label} has two tabs with one name`).toBe(labels.length)
+    }
+  })
+
+  it('only lends a tab routes App.jsx actually declares', () => {
+    // `test:route-targets` sees a `match` on a `to:` line; this holds wherever
+    // the entry is written.
+    const declared = new Set(declaredAdminRoutes().map((r) => r.path))
+    const lent = entries().flatMap((e) => [...(e.match || []), ...(e.tabs || []).flatMap((t) => t.match || [])])
+    expect(lent.length).toBeGreaterThan(0)
+    expect(lent.filter((route) => !declared.has(route))).toEqual([])
+  })
+
+  it('lists each page once', () => {
+    const routes = menuPages().map((p) => normalizePath(p.to))
+    const dupes = routes.filter((r, i) => routes.indexOf(r) !== i)
+    expect(dupes).toEqual([])
+  })
+
+  it('keeps every pending count on a sidebar entry, and on the tab it belongs to', () => {
+    const entryKeys = entries().map((e) => e.badgeKey).filter(Boolean).sort()
+    expect(entryKeys).toEqual(['agents', 'content', 'feedback', 'payments'])
+    for (const entry of entries()) {
+      for (const tab of entry.tabs || []) {
+        if (tab.badgeKey) expect(entry.badgeKey, `${entry.label} › ${tab.label}`).toBe(tab.badgeKey)
+      }
+    }
+  })
+})
+
+describe('where am I — the shipped registry', () => {
+  it('lights up the owning entry, and the tab, for every page in the menu', () => {
+    for (const page of menuPages()) {
+      const { entry, tab } = resolveAdminNav(ADMIN_NAV_SECTIONS, page.to)
+      expect(entry, page.to).toBe(page.entry)
+      expect(tab, page.to).toBe(page.tab)
+    }
+  })
+
+  it('resolves every /admin route App.jsx declares to a menu entry', () => {
+    // The two exceptions are not pages of the admin area: MFA enrolment runs
+    // full-screen outside the shell on purpose (an admin who has not enrolled
+    // must be able to reach it), and /admin/generate/* are redirects.
+    const routes = declaredAdminRoutes()
+      .map((r) => r.path)
+      .filter((p) => p !== '/admin/security/mfa-setup' && !p.startsWith('/admin/generate/'))
+    // A parser that silently matched nothing would pass the check below.
+    expect(routes.length).toBeGreaterThan(40)
+    const homeless = routes.filter((path) => {
+      const concrete = path.split('/').map((seg) => (seg.startsWith(':') ? 'x' : seg)).join('/')
+      return !resolveAdminNav(ADMIN_NAV_SECTIONS, concrete).entry
+    })
+    expect(homeless).toEqual([])
+  })
+
+  it('opens editing a quiz under Library › Manage content, not nowhere', () => {
+    const { entry, tab } = resolveAdminNav(ADMIN_NAV_SECTIONS, '/admin/quizzes/abc/edit')
+    expect(entry?.label).toBe('Library')
+    expect(tab?.label).toBe('Manage content')
+  })
+})
+
+describe('the retired /admin/generate/* studio copies', () => {
+  const SLUGS = ['worksheet', 'flashcards', 'scheme-of-work', 'class-timetable', 'notes']
+
+  it('redirect, admin-only, to the teacher studio of the same name', () => {
+    const routes = declaredAdminRoutes().filter((r) => r.path.startsWith('/admin/generate/'))
+    expect(routes.map((r) => r.path).sort()).toEqual(SLUGS.map((s) => `/admin/generate/${s}`).sort())
+    for (const { path, line } of routes) {
+      const slug = path.slice('/admin/generate/'.length)
+      expect(line, path).toContain('<ProtectedRoute requiredRole="admin">')
+      expect(line, path).toContain(`<Navigate to="/teacher/generate/${slug}" replace />`)
+    }
+  })
+
+  it('point at teacher studios that are still declared', () => {
+    for (const slug of SLUGS) {
+      expect(TEACHER_ROUTES_JSX, slug).toContain(`studio('/teacher/generate/${slug}'`)
+    }
+  })
+})
+
+describe('⌘K over the shipped registry', () => {
+  const commands = flattenAdminCommands(ADMIN_PALETTE_SECTIONS)
+
+  it('still puts each old page first when its old name is typed', () => {
+    const wrong = []
+    for (const [to, label] of [...OLD_MENU, ...ADDED_TO_MENU]) {
+      const top = searchAdminCommands(commands, label)[0]
+      if (top?.to !== to) wrong.push(`"${label}" → ${top ? `${top.label} (${top.to})` : 'nothing'}, expected ${to}`)
+    }
+    expect(wrong).toEqual([])
+  })
+
+  it('finds a grouped entry\'s pages by the entry\'s name', () => {
+    const found = searchAdminCommands(commands, 'learner practice').map((c) => c.to)
+    expect(found).toEqual(['/admin/daily-quiz', '/admin/games-seed', '/admin/spelling', '/admin/spelling-ride'])
+  })
+
+  it('shows a tab under its entry, so the palette says where the page now lives', () => {
+    const ride = commands.find((c) => c.to === '/admin/spelling-ride')
+    expect(ride.section).toBe('Learner practice')
+    const papers = commands.find((c) => c.to === '/admin/papers')
+    expect(papers.section).toBe('Content')
+  })
+
+  it('keeps one row per destination, plus the view switches and Sign out', () => {
+    const ids = commands.map((c) => c.id)
+    expect(new Set(ids).size).toBe(ids.length)
+    expect(commands.map((c) => c.label)).toEqual(expect.arrayContaining(['Teacher view', 'Learner view', 'Sign out']))
+    expect(commands.find((c) => c.label === 'Sign out')?.command).toBe('logout')
+  })
+
+  it('carries each pending count to the row that has it', () => {
+    const badge = (to) => commands.find((c) => c.to === to)?.badgeKey
+    expect(badge('/admin/approvals')).toBe('content')
+    expect(badge('/admin/agents')).toBe('agents')
+    expect(badge('/admin/payments')).toBe('payments')
+    expect(badge('/admin/feedback')).toBe('feedback')
+  })
+})

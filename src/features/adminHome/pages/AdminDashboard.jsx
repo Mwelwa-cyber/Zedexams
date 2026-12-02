@@ -1,14 +1,8 @@
 import { useState, useEffect } from 'react'
 import { Link } from 'react-router-dom'
-import { Sprout } from '../../../shared/components/icons'
 import { useFirestore } from '../../../hooks/useFirestore'
-import { useAuth } from '../../../contexts/AuthContext'
-import { clearSeededQuizzes, seedSampleQuizzes } from '../services/seedDataService'
 import { getGenerationsSummary } from '../../../utils/adminGenerationsService'
-import Button from '../../../shared/components/Button'
-import Icon from '../../../shared/components/Icon'
 import Skeleton from '../../../shared/components/Skeleton'
-import ConfirmDialog from '../../../shared/components/ConfirmDialog'
 import EmptyState from '../../../shared/components/EmptyState'
 import SeoHelmet from '../../../shared/components/SeoHelmet'
 import OpsAlertTester from '../components/OpsAlertTester'
@@ -87,41 +81,11 @@ const QUICK_ACTIONS = [
 ]
 
 export default function AdminDashboard() {
-  const { currentUser } = useAuth()
   const { getDashboardCounts, getRecentResults, getPendingPayments } = useFirestore()
 
   const [stats, setStats]     = useState({ lessons: 0, quizzes: 0, learners: 0, results: 0, pending: 0, gens: 0, gensFlagged: 0, gensFailed: 0, gensCostUsd: '0.00', pendingPayments: 0, lowScores: 0 })
   const [recent, setRecent]   = useState([])
   const [loading, setLoading] = useState(true)
-  const [seeding, setSeeding] = useState(false)
-  const [clearingSeed, setClearingSeed] = useState(false)
-  const [seedMsg, setSeedMsg] = useState('')
-  // Which seed action awaits ConfirmDialog approval — 'seed' | 'clear' | null.
-  const [pendingSeed, setPendingSeed] = useState(null)
-
-  async function handleSeed() {
-    setSeeding(true); setSeedMsg('')
-    try {
-      await seedSampleQuizzes(currentUser.uid)
-      setSeedMsg('✅ Sample data seeded successfully!')
-    } catch (e) {
-      setSeedMsg('❌ ' + e.message)
-    } finally { setSeeding(false) }
-  }
-
-  async function handleClearSeed() {
-    setClearingSeed(true); setSeedMsg('')
-    try {
-      const result = await clearSeededQuizzes(currentUser.uid)
-      setSeedMsg(
-        result.quizzesDeleted > 0
-          ? `✅ Cleared ${result.quizzesDeleted} seeded sample quiz${result.quizzesDeleted === 1 ? '' : 'zes'}.`
-          : 'ℹ️ No seeded sample quizzes were found for your account.',
-      )
-    } catch (e) {
-      setSeedMsg('❌ ' + e.message)
-    } finally { setClearingSeed(false) }
-  }
 
   useEffect(() => {
     async function load() {
@@ -305,9 +269,11 @@ export default function AdminDashboard() {
         </div>
       </section>
 
-      {/* Developer tools — collapsed by default so the seed + parent-digest
-          test panels stay out of the way on every dashboard load. Wrapped in
-          a sticker card to match the rest of the game theme. */}
+      {/* Developer tools — collapsed by default so the alarm tester stays
+          out of the way on every dashboard load. Wrapped in a sticker card to
+          match the rest of the game theme. The "Sample data" seeder that used
+          to sit here was removed (2026-12): one click wrote seven PUBLISHED
+          sample quizzes into the live database. */}
       <details className="admin-game-card rounded-[22px] bg-white">
         <summary className="cursor-pointer select-none flex items-center justify-between gap-3 px-5 py-4">
           <span className="flex items-center gap-2">
@@ -315,56 +281,13 @@ export default function AdminDashboard() {
             <span className="admin-game-eyebrow">Developer tools</span>
           </span>
           <span className="text-[11px] font-semibold normal-case tracking-normal" style={{ color: 'var(--zt-text-muted)' }}>
-            Seed data &amp; alarm testers
+            Alarm tester
           </span>
         </summary>
         <div className="px-5 pb-5 pt-1 space-y-4">
 
           {/* OBS-004 — prove the two alert channels actually reach a human. */}
           <OpsAlertTester />
-
-          {/* Seed Data */}
-          <div className="admin-game-card rounded-[18px] p-5" style={{ background: '#FFF7E6' }}>
-            <div className="flex flex-col sm:flex-row sm:items-center gap-3">
-              <div className="flex-1">
-                <p className="admin-game-eyebrow">Seed</p>
-                <h2 className="admin-game-display text-[18px] mt-1" style={{ color: 'var(--zt-text)' }}>Sample data</h2>
-                <p className="mt-1 text-[12px] font-medium" style={{ color: 'var(--zt-text-muted)' }}>
-                  Load the sample quizzes into Firestore, or clear the seeded set created by your account.
-                  Clearing removes the matching seeded quiz docs and their question subcollections.
-                </p>
-              </div>
-              <div className="flex flex-col sm:flex-row gap-2 shrink-0">
-                <Button
-                  variant="primary"
-                  size="md"
-                  onClick={() => setPendingSeed('seed')}
-                  loading={seeding}
-                  disabled={clearingSeed}
-                  leadingIcon={<Icon as={Sprout} size="sm" />}
-                  className="shrink-0"
-                  style={{ backgroundColor: '#D97757', color: 'white' }}
-                >
-                  {seeding ? 'Seeding…' : 'Run seed'}
-                </Button>
-                <Button
-                  variant="secondary"
-                  size="md"
-                  onClick={() => setPendingSeed('clear')}
-                  loading={clearingSeed}
-                  disabled={seeding}
-                  className="shrink-0"
-                >
-                  {clearingSeed ? 'Clearing…' : 'Clear seed'}
-                </Button>
-              </div>
-            </div>
-            {seedMsg && (
-              <p className="mt-3 text-[12px] font-bold rounded-xl px-4 py-2" style={{ background: '#F8EADF', color: '#83372C' }}>
-                {seedMsg}
-              </p>
-            )}
-          </div>
         </div>
       </details>
 
@@ -450,23 +373,6 @@ export default function AdminDashboard() {
           </div>
         )}
       </section>
-
-      <ConfirmDialog
-        open={Boolean(pendingSeed)}
-        title={pendingSeed === 'seed' ? 'Add sample quizzes?' : 'Remove seeded sample quizzes?'}
-        message={pendingSeed === 'seed'
-          ? 'This will add sample quizzes to Firestore.'
-          : 'This will remove the seeded sample quizzes created by your account.'}
-        confirmLabel={pendingSeed === 'seed' ? 'Run seed' : 'Clear seed'}
-        variant={pendingSeed === 'seed' ? 'primary' : 'danger'}
-        onConfirm={() => {
-          const action = pendingSeed
-          setPendingSeed(null)
-          if (action === 'seed') handleSeed()
-          else if (action === 'clear') handleClearSeed()
-        }}
-        onCancel={() => setPendingSeed(null)}
-      />
     </div>
   )
 }

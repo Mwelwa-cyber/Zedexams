@@ -1,6 +1,7 @@
 /**
  * Public surface of the teacher Notes studio — the teaching-notes generator at
- * `/teacher/generate/notes` (and `/admin/generate/notes`) and its renderer.
+ * `/teacher/generate/notes` and its renderer. (`/admin/generate/notes`
+ * redirects there since 2026-12; it no longer mounts the studio itself.)
  *
  * Migrated under docs/architecture.md Phase 4, following
  * docs/MIGRATION_TEMPLATE.md. A move: same components, same routes, same
