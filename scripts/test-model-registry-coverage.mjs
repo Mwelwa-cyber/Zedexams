@@ -211,8 +211,10 @@ test('SCANNER: does not look at tests, descriptive files or vendored code', () =
 
 test('GUARD: a model added to the code without a registry row FAILS, and a stale row FAILS', () => {
   const registryIds = MODEL_REGISTRY.map((e) => e.model)
-  const withNew = [...scanTree(), ...declaredModels('const NEW_MODEL = process.env.X || "claude-opus-9-9";', 'functions/new.js')]
-  assert.deepStrictEqual(coverageGaps({ declared: withNew, registryIds }).unregistered, ['claude-opus-9-9'])
+  // A fixture ID, not a real one: test:retired-models rejects any versioned
+  // Claude family ID it has not been told about, tests included.
+  const withNew = [...scanTree(), ...declaredModels('const NEW_MODEL = process.env.X || "claude-brand-new-model";', 'functions/new.js')]
+  assert.deepStrictEqual(coverageGaps({ declared: withNew, registryIds }).unregistered, ['claude-brand-new-model'])
   const withoutOne = scanTree().filter((d) => d.id !== 'gpt-4o-mini')
   assert.deepStrictEqual(coverageGaps({ declared: withoutOne, registryIds }).stale, ['gpt-4o-mini'])
 })

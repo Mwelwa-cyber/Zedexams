@@ -35,6 +35,15 @@ const DAY = 24 * HOUR;
 const T0 = Date.UTC(2030, 0, 2, 5, 11);
 const iso = (ms) => new Date(ms).toISOString();
 
+// A retired Claude model, as a FIXTURE. It is deliberately not a real
+// family-versioned ID: test:retired-models scans every tracked file for those,
+// so a real retired ID in a test would be a line someone has to opt out of the
+// very guard this check complements. Nothing here depends on the spelling past
+// the `claude-` prefix that routes it to Anthropic — the verdict is the
+// `lifecycle` field the fixtures carry.
+const RETIRED_FIXTURE = "claude-fixture-retired";
+const RETIRED_FIXTURE_DATED = "claude-fixture-retired-20250929";
+
 const tests = [];
 const test = (name, fn) => tests.push([name, fn]);
 
@@ -71,7 +80,7 @@ test("model IDs are routed to the provider that serves them", () => {
 test("an environment override is discovered, and a non-model value is ignored", () => {
   const {found, unrecognised} = discoverEnvOverrides({
     OPENAI_IMAGE_MODEL: "gpt-image-1",
-    ANTHROPIC_MODEL: " claude-sonnet-4-5 ",
+    ANTHROPIC_MODEL: ` ${RETIRED_FIXTURE} `,
     GEMINI_MODEL: "",
     MODEL_RETIREMENTS_CLOCK: "1",
     NODE_ENV: "production",
@@ -79,7 +88,7 @@ test("an environment override is discovered, and a non-model value is ignored", 
     ELEVEN_MODEL: "eleven_multilingual_v2",
   });
   assert.deepStrictEqual(found.map((f) => `${f.name}=${f.model}`).sort(),
-    ["ANTHROPIC_MODEL=claude-sonnet-4-5", "OPENAI_IMAGE_MODEL=gpt-image-1"]);
+    [`ANTHROPIC_MODEL=${RETIRED_FIXTURE}`, "OPENAI_IMAGE_MODEL=gpt-image-1"]);
   assert.deepStrictEqual(unrecognised, [{name: "ELEVEN_MODEL", value: "eleven_multilingual_v2"}],
     "a model-looking value for a provider we do not probe is reported, not alerted");
 });
@@ -92,10 +101,10 @@ test("targets merge the registry with the environment and ask about each model o
   ];
   const {targets} = buildProbeTargets({
     registry,
-    env: {OPENAI_IMAGE_MODEL: "gpt-image-2.5-flare", LESSON_PLAN_MODEL: "claude-sonnet-4-5"},
+    env: {OPENAI_IMAGE_MODEL: "gpt-image-2.5-flare", LESSON_PLAN_MODEL: RETIRED_FIXTURE},
   });
   assert.deepStrictEqual(targets.map((t) => t.key),
-    ["anthropic:claude-sonnet-4-5", "anthropic:claude-sonnet-4-6", "openai:gpt-image-2.5-flare"],
+    [`anthropic:${RETIRED_FIXTURE}`, "anthropic:claude-sonnet-4-6", "openai:gpt-image-2.5-flare"],
     "sorted, de-duplicated, and the override-only model is included");
   const flare = targets.find((t) => t.model === "gpt-image-2.5-flare");
   assert.deepStrictEqual(flare.envNames, ["OPENAI_IMAGE_MODEL"]);
@@ -109,10 +118,10 @@ test("targets merge the registry with the environment and ask about each model o
 
 test("ANTHROPIC: a RETIRED model answers HTTP 200 — and is RETIRED, not OK", () => {
   const r = classifyLookup("anthropic", anthropic200({
-    id: "claude-sonnet-4-5-20250929", lifecycle: "retired", deprecated_at: "2026-09-01T00:00:00Z", retires_at: "2026-11-30T00:00:00Z",
+    id: RETIRED_FIXTURE_DATED, lifecycle: "retired", deprecated_at: "2026-09-01T00:00:00Z", retires_at: "2026-11-30T00:00:00Z",
   }));
   assert.strictEqual(r.outcome, OUTCOME.RETIRED);
-  assert.strictEqual(r.resolvedId, "claude-sonnet-4-5-20250929");
+  assert.strictEqual(r.resolvedId, RETIRED_FIXTURE_DATED);
 });
 
 test("ANTHROPIC: an active model is OK and its alias resolves to the dated ID", () => {
@@ -447,7 +456,7 @@ test("an undelivered recovery notice is retried, and a delivered first report st
 
 test("an alert names the model, where it is used, what failed and what to do", () => {
   const observations = [obs({
-    model: "claude-sonnet-4-5", key: "anthropic:claude-sonnet-4-5", outcome: OUTCOME.RETIRED, detail: "retired: calls to it fail",
+    model: RETIRED_FIXTURE, key: `anthropic:${RETIRED_FIXTURE}`, outcome: OUTCOME.RETIRED, detail: "retired: calls to it fail",
     usedBy: ["teacher tools (aiService.js)"],
   })];
   const d = decideAlerts({observations, state: {firstRunReportedAt: iso(T0 - DAY)}, now: T0});
@@ -455,7 +464,7 @@ test("an alert names the model, where it is used, what failed and what to do", (
   const text = m.lines.join("\n");
   assert.strictEqual(m.severity, "critical");
   assert.ok(/1 problem/.test(m.title));
-  assert.ok(text.includes("claude-sonnet-4-5") && text.includes("Anthropic"));
+  assert.ok(text.includes(RETIRED_FIXTURE) && text.includes("Anthropic"));
   assert.ok(text.includes("RETIRED"));
   assert.ok(text.includes("teacher tools (aiService.js)"), "where it is used");
   assert.ok(/Ask Claude Code/.test(text), "what the owner can do about it");

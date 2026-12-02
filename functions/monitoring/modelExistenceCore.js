@@ -10,7 +10,7 @@
  *
  * 1. **For Anthropic the status code is not the verdict — `lifecycle` is.** The
  *    Models API keeps a retired model in the catalogue "as the historical record
- *    of its retirement", so `GET /v1/models/claude-sonnet-4-5` answers 200 with
+ *    of its retirement", so a lookup of a retired model's ID answers 200 with
  *    `lifecycle: "retired"`. A check that read "200 = exists" would have called
  *    Sonnet 4.5 healthy on the day it stopped working. A 200 with no readable
  *    `lifecycle` is therefore INCONCLUSIVE, never OK.
