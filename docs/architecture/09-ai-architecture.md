@@ -13,7 +13,7 @@ ZedExams runs AI on **three provider surfaces**, all server-side except one clie
 | Client | File | Default model | Env override | Used for |
 |---|---|---|---|---|
 | `callAnthropic` + chat builders | `functions/aiService.js:13` | `claude-sonnet-4-6` | `ANTHROPIC_MODEL` | explainAnswer, editQuizQuestion, generateQuiz, structureImportedQuiz, verifyQuiz, markAnswer, note insights/smart, studyPlan, Bonga + agent crons |
-| `callClaude` (teacher ladder) | `functions/teacherTools/anthropicClient.js:29` | `claude-sonnet-4-6` | `ANTHROPIC_MODEL` (primary) + `ANTHROPIC_FALLBACK_MODEL` (default `claude-opus-4-8`) | all teacher `generate*` studios, scanned-quiz import, note OCR |
+| `callClaude` (teacher ladder) | `functions/teacherTools/anthropicClient.js:29` | `claude-sonnet-4-6` | `ANTHROPIC_MODEL` (primary) + `ANTHROPIC_FALLBACK_MODEL` (default `claude-sonnet-5`) | all teacher `generate*` studios, scanned-quiz import, note OCR |
 
 - **Vex** `verifyQuiz` = Haiku 4.5. `visualSafety` `SAFETY_MODEL` = `claude-haiku-4-5` (`visualSafetyCore.js:7`, env `VISUAL_SAFETY_MODEL`).
 - **Divergence (resolved 2026-12-01):** both stacks now default to `sonnet-4-6` and read the same `ANTHROPIC_MODEL`. They had split — `aiService` on Sonnet 4.5, which was retired 2026-11-30 — which left the `aiService` stack on a dead model while the teacher studios kept working.

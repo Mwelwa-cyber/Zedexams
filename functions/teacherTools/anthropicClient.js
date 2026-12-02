@@ -33,12 +33,31 @@ const DEFAULT_MODEL = process.env.ANTHROPIC_MODEL || "claude-sonnet-4-6";
 // — rather than refunding the credit and leaving them empty-handed. Override per
 // runtime with ANTHROPIC_FALLBACK_MODEL.
 //
-// It must be LIVE and must accept the primary's body once anthropicRequestPolicy
-// has shaped it: forced tool use (mode "tool"), `thinking: disabled` and
-// `output_config.effort`. Opus 4.8 does (the policy strips the sampling fields
-// it refuses); a 5.5-generation Sonnet does not — it rejects forced tool_choice
-// and `disabled` thinking, so the rung would 400 on every request.
-const FALLBACK_MODEL = process.env.ANTHROPIC_FALLBACK_MODEL || "claude-opus-4-8";
+// A rung has to clear three bars, and the third is the easy one to miss:
+//   1. LIVE. A retired id is a 404 on every attempt: the previous default,
+//      Sonnet 4.5, retired 2026-11-30 and left this rung dead.
+//   2. It accepts the primary's body once anthropicRequestPolicy has shaped it:
+//      forced tool use (mode "tool"), `thinking: disabled` and
+//      `output_config.effort`. The 5.5 generation rejects the first two with a
+//      400, so a rung on one is a second failure rather than a safety net.
+//   3. It is not BOOKED above the primary. callClaude reserves budget once,
+//      before the ladder runs, sized for the primary (this file's DEFAULT_MODEL,
+//      or the caller's own). Whichever rung answers is then settled at its own
+//      rate, and settling is bookkeeping: settleReservation never re-checks the
+//      bucket cap, so a dearer fallback spends past its hold and, near the
+//      monthly ceiling, past the cap. aiCostTracking books every claude-sonnet*
+//      id at one rate, so a Sonnet-class sibling is covered exactly. An Opus
+//      rung is booked at 5x a Sonnet primary, and at 15x for the tools that run
+//      a claude-haiku-4-5 primary (flashcards, worksheet, rubric, and others).
+//
+// claude-sonnet-5 clears all three: Anthropic lists it Active (legacy) with
+// retirement not sooner than 2027-06-30; its 5.5 migration guide shows
+// `thinking: disabled` and forced tool_choice accepted on it and removed in 5.5;
+// and it is a Sonnet, so the gate books it at the primary's rate. Its real price
+// is $2/$10 per MTok against the primary's $3/$15. A Haiku-primary tool still
+// falls back to a dearer model than it reserved for; that predates this default
+// and is a property of sizing the hold for the primary alone.
+const FALLBACK_MODEL = process.env.ANTHROPIC_FALLBACK_MODEL || "claude-sonnet-5";
 
 function buildHeaders(apiKey) {
   return {
