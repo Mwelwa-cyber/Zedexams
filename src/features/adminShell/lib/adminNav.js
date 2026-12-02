@@ -75,8 +75,10 @@ import {
  *             them. Each tab is `{ to, label, keywords, badgeKey?, match? }`.
  *             A tab keeps the label its page had as a sidebar row, so ⌘K
  *             still finds "Spelling Ride" by the name admins learned.
- *   match     extra route prefixes that count as being on a tab, for pages
- *             with no tab of their own (editing a quiz is "Manage content").
+ *   match     extra routes that count as being on a tab, for pages with no
+ *             tab of their own (editing a quiz is "Manage content"). Written
+ *             exactly as App.jsx declares them — `:param` matches any one
+ *             segment — so `test:route-targets` can check each is a real page.
  */
 export const ADMIN_NAV_SECTIONS = [
   {
@@ -115,7 +117,7 @@ export const ADMIN_NAV_SECTIONS = [
         icon: FolderOpen,
         label: 'Library',
         tabs: [
-          { to: '/admin/content', label: 'Manage content', keywords: 'library edit delete publish quizzes', match: ['/admin/quizzes'] },
+          { to: '/admin/content', label: 'Manage content', keywords: 'library edit delete publish quizzes', match: ['/admin/quizzes/:quizId/edit'] },
           { to: '/admin/quizzes/new', label: 'Create quiz', keywords: 'new test questions author' },
           { to: '/admin/import/csv', label: 'CSV import', keywords: 'bulk upload spreadsheet' },
         ],

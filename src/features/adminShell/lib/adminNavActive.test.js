@@ -32,7 +32,7 @@ const SECTIONS = [
       {
         to: '/admin/content', label: 'Library',
         tabs: [
-          { to: '/admin/content', label: 'Manage content', match: ['/admin/quizzes'] },
+          { to: '/admin/content', label: 'Manage content', match: ['/admin/quizzes/:quizId/edit'] },
           { to: '/admin/quizzes/new', label: 'Create quiz' },
           { to: '/admin/import/csv', label: 'CSV import' },
         ],
@@ -46,6 +46,13 @@ const SECTIONS = [
         ],
       },
       { to: '/admin/papers', label: 'Past papers' },
+      {
+        to: '/admin/lessons', label: 'Notes Studio',
+        tabs: [
+          { to: '/admin/lessons', label: 'Notes Studio' },
+          { to: '/admin/lessons/new', label: 'Create note' },
+        ],
+      },
     ],
   },
   {
@@ -94,6 +101,14 @@ test('a route claims itself and what is below it, never a sibling sharing a pref
   assert.equal(routeMatches('', '/admin'), false)
 })
 
+test('a :param segment matches any one segment, and only one', () => {
+  assert.equal(routeMatches('/admin/quizzes/:quizId/edit', '/admin/quizzes/abc123/edit'), true)
+  assert.equal(routeMatches('/admin/quizzes/:quizId/edit', '/admin/quizzes/new'), false)
+  assert.equal(routeMatches('/admin/quizzes/:quizId/edit', '/admin/quizzes/abc123'), false)
+  assert.equal(routeMatches('/admin/users/:userId', '/admin/users/u1', { exact: true }), true)
+  assert.equal(routeMatches('/admin/users/:userId', '/admin/users/u1/x', { exact: true }), false)
+})
+
 test('the Dashboard is exact: it never lights up for the pages beneath it', () => {
   assert.deepEqual(where('/admin'), ['Dashboard', null])
   assert.deepEqual(where('/admin/'), ['Dashboard', null])
@@ -110,9 +125,17 @@ test('a sibling page in a group lights up the group AND its own tab', () => {
   assert.deepEqual(where('/admin/company'), ['AI agents', 'AI Company'])
 })
 
-test('the longest matching route wins, so "Create quiz" beats the Manage content prefix', () => {
+test('the longest matching route wins: a new note is "Create note", not the Notes Studio it sits under', () => {
+  assert.deepEqual(where('/admin/lessons/new'), ['Notes Studio', 'Create note'])
+  assert.deepEqual(where('/admin/lessons/n1/edit'), ['Notes Studio', 'Notes Studio'])
+})
+
+test('a new quiz is "Create quiz"; an edited one is "Manage content", through its match route', () => {
   assert.deepEqual(where('/admin/quizzes/new'), ['Library', 'Create quiz'])
   assert.deepEqual(where('/admin/quizzes/abc123/edit'), ['Library', 'Manage content'], 'editing a quiz is managing content')
+  // The match names the edit route only, so a quiz address that is not one
+  // of the two declared routes claims nothing.
+  assert.deepEqual(where('/admin/quizzes'), [null, null])
 })
 
 test('detail pages under a tab resolve to that tab', () => {

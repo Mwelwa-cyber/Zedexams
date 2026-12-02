@@ -148,6 +148,15 @@ describe('admin menu registry', () => {
     }
   })
 
+  it('only lends a tab routes App.jsx actually declares', () => {
+    // `test:route-targets` sees a `match` on a `to:` line; this holds wherever
+    // the entry is written.
+    const declared = new Set(declaredAdminRoutes().map((r) => r.path))
+    const lent = entries().flatMap((e) => [...(e.match || []), ...(e.tabs || []).flatMap((t) => t.match || [])])
+    expect(lent.length).toBeGreaterThan(0)
+    expect(lent.filter((route) => !declared.has(route))).toEqual([])
+  })
+
   it('lists each page once', () => {
     const routes = menuPages().map((p) => normalizePath(p.to))
     const dupes = routes.filter((r, i) => routes.indexOf(r) !== i)

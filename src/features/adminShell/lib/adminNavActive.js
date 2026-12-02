@@ -20,9 +20,15 @@
  *     `/admin/import-questions`).
  *   • `end: true` means exact only — the Dashboard is `/admin`, and must not
  *     light up for every page beneath it.
- *   • `match: [...]` lends a tab extra prefixes for pages that have no tab of
- *     their own (editing a quiz, `/admin/quizzes/:id/edit`, is "Manage
- *     content").
+ *   • `match: [...]` lends a tab extra ROUTES for pages that have no tab of
+ *     their own: editing a quiz is "Manage content", so that tab carries
+ *     `/admin/quizzes/:quizId/edit`. Routes are written exactly as App.jsx
+ *     declares them, and a `:param` segment matches any one segment. That is
+ *     on purpose: `test:route-targets` checks every route-shaped string on a
+ *     `to:` line against the declared routes, so a `match` entry naming a
+ *     page that does not exist fails the build instead of quietly matching
+ *     nothing. (A bare prefix such as `/admin/quizzes` is not a page, and the
+ *     guard rightly refused it.)
  *   • The LONGEST matching route wins, so `/admin/quizzes/new` is "Create
  *     quiz" even though "Manage content" also claims `/admin/quizzes`. Ties
  *     keep registry order.
@@ -37,13 +43,20 @@ export function normalizePath(pathname) {
   return path
 }
 
-/** Does `route` claim `pathname`? Exact, or a path segment boundary below it. */
+const segments = (path) => normalizePath(path).split('/').filter(Boolean)
+
+/**
+ * Does `route` claim `pathname`? Segment by segment: the path must start with
+ * every segment of the route — exactly, or anywhere for a `:param` segment —
+ * and with `exact`, have no segments beyond them. Comparing whole segments is
+ * what keeps `/admin/curriculum-upload` out of `/admin/curriculum`.
+ */
 export function routeMatches(route, pathname, { exact = false } = {}) {
   if (!route) return false
-  const r = normalizePath(route)
-  const p = normalizePath(pathname)
-  if (exact) return p === r
-  return p === r || p.startsWith(`${r}/`)
+  const r = segments(route)
+  const p = segments(pathname)
+  if (p.length < r.length || (exact && p.length !== r.length)) return false
+  return r.every((seg, i) => seg.startsWith(':') || seg === p[i])
 }
 
 /**
