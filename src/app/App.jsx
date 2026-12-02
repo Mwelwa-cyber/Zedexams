@@ -948,12 +948,17 @@ export default function App() {
               where an admin resolves to the top plan, so the studio opens
               unlocked. The worksheet studio keeps its feature flag there — a
               withdrawn studio stays withdrawn whichever address opens it.
+              The redirect keeps the SAME gates the old admin page had —
+              admin role AND AdminMfaGate, i.e. AdminRoute without the
+              AdminLayout it would only mount to leave — so an admin who has
+              not enrolled MFA lands on MFA setup from these addresses, exactly
+              as before. (The teacher route alone checks only the role.)
               /admin/generate/rubric went with the Rubric Studio itself. */}
-          <Route path="/admin/generate/worksheet"       element={<ProtectedRoute requiredRole="admin"><Navigate to="/teacher/generate/worksheet" replace /></ProtectedRoute>} />
-          <Route path="/admin/generate/flashcards"      element={<ProtectedRoute requiredRole="admin"><Navigate to="/teacher/generate/flashcards" replace /></ProtectedRoute>} />
-          <Route path="/admin/generate/scheme-of-work"  element={<ProtectedRoute requiredRole="admin"><Navigate to="/teacher/generate/scheme-of-work" replace /></ProtectedRoute>} />
-          <Route path="/admin/generate/class-timetable" element={<ProtectedRoute requiredRole="admin"><Navigate to="/teacher/generate/class-timetable" replace /></ProtectedRoute>} />
-          <Route path="/admin/generate/notes"           element={<ProtectedRoute requiredRole="admin"><Navigate to="/teacher/generate/notes" replace /></ProtectedRoute>} />
+          <Route path="/admin/generate/worksheet"       element={<ProtectedRoute requiredRole="admin"><AdminMfaGate><Navigate to="/teacher/generate/worksheet" replace /></AdminMfaGate></ProtectedRoute>} />
+          <Route path="/admin/generate/flashcards"      element={<ProtectedRoute requiredRole="admin"><AdminMfaGate><Navigate to="/teacher/generate/flashcards" replace /></AdminMfaGate></ProtectedRoute>} />
+          <Route path="/admin/generate/scheme-of-work"  element={<ProtectedRoute requiredRole="admin"><AdminMfaGate><Navigate to="/teacher/generate/scheme-of-work" replace /></AdminMfaGate></ProtectedRoute>} />
+          <Route path="/admin/generate/class-timetable" element={<ProtectedRoute requiredRole="admin"><AdminMfaGate><Navigate to="/teacher/generate/class-timetable" replace /></AdminMfaGate></ProtectedRoute>} />
+          <Route path="/admin/generate/notes"           element={<ProtectedRoute requiredRole="admin"><AdminMfaGate><Navigate to="/teacher/generate/notes" replace /></AdminMfaGate></ProtectedRoute>} />
           <Route path="/admin/company"                  element={<AdminRoute><CompanyHQ /></AdminRoute>} />
           <Route path="/admin/agents"                   element={<AdminRoute><AgentsHome /></AdminRoute>} />
           <Route path="/admin/agents/jobs"              element={<AdminRoute><AgentsAllJobs /></AdminRoute>} />

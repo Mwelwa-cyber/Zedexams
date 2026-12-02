@@ -158,7 +158,7 @@ learners and admins get the standalone page), `/subscription` → `/my-subscript
 | `/admin/results` | `AdminResults` |
 | `/admin/payments` | `PaymentsPanel` |
 | `/admin/demo-trials` | `BulkGrantTrialsPanel` |
-| `/admin/generate/{worksheet,flashcards,scheme-of-work,class-timetable,notes}` | **Redirects** (2026-12) to the teacher studio of the same name under `/teacher/generate/*`, behind `ProtectedRoute requiredRole="admin"`. They were admin-side copies of the teacher studios that nothing linked to; an admin resolves to the top teacher plan, so the teacher route opens them unlocked, and the worksheet studio keeps its feature flag there. The rubric route was removed with the studio, 2026-08 |
+| `/admin/generate/{worksheet,flashcards,scheme-of-work,class-timetable,notes}` | **Redirects** (2026-12) to the teacher studio of the same name under `/teacher/generate/*`, behind the same gates the old admin page had: `ProtectedRoute requiredRole="admin"` + `AdminMfaGate` (an admin who has not enrolled MFA still lands on MFA setup from these addresses; the teacher route alone checks only the role). They were admin-side copies of the teacher studios that nothing linked to; an admin resolves to the top teacher plan, so the teacher route opens them unlocked, and the worksheet studio keeps its feature flag there. The rubric route was removed with the studio, 2026-08 |
 | `/admin/company` | `CompanyHQ` (Marshal fleet-health HQ) |
 | `/admin/agents` (+ `/jobs`, `/jobs/:jobId`, `/:agentId`) | `AgentsHome`, `AgentsAllJobs`, `AgentJobDetail`, `AgentProfile` |
 
