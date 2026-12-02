@@ -23,7 +23,9 @@
  * `features/adminHome` (Wave 4 slice 4)**, together with the three components
  * that had it as their only consumer — `ParentDigestTester`, `OpsAlertTester`
  * (+ its spec) and `AdminSetupBanner` — and `seedData.js`, which became that
- * feature's `services/seedDataService.js`.
+ * feature's `services/seedDataService.js`. (That service and its "seed /
+ * clear sample data" buttons were deleted in 2026-12, so the dashboard no
+ * longer creates or destroys quiz documents.)
  *
  * The finding above is left standing rather than deleted: the reasoning was
  * correct, the rollout flags have NOT reached 100%, and the dashboard moved

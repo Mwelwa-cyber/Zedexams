@@ -1,7 +1,7 @@
 /**
  * Public surface of the Worksheet studio — the worksheet generator at
- * `/teacher/generate/worksheet` (and `/admin/generate/worksheet`) and its
- * renderer.
+ * `/teacher/generate/worksheet` and its renderer. (`/admin/generate/worksheet`
+ * redirects there since 2026-12; it no longer mounts the studio itself.)
  *
  * **The studio is WITHDRAWN, not deleted** (2026-08). Its picture-dependent
  * output — tracing sheets, labelled diagrams, story-with-picture — is

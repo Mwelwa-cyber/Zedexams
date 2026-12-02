@@ -31,7 +31,10 @@
  * rather than neighbours of it — the distinction `RevenueTrendCard`
  * established. `seedData.js` came for the same reason and landed in
  * `services/` as `seedDataService.js`, since §14.2 puts every Firebase touch
- * there.
+ * there. (Deleted 2026-12 together with the dashboard's "Sample data" box:
+ * one click wrote seven PUBLISHED sample quizzes into the live database, and
+ * a setup tool does not belong on the production dashboard. The dashboard no
+ * longer writes to `quizzes` at all, and the feature has no `services/`.)
  *
  * `utils/deleteQuizWithQuestions.js` did NOT come, and the rule is the same
  * one read the other way: `hooks/useFirestore` also calls it, so it is shared

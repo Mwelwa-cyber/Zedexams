@@ -1,5 +1,5 @@
-import { useCallback, useState, useEffect } from 'react'
-import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom'
+import { useCallback, useState, useEffect, useMemo } from 'react'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
 import {
   Menu,
   X,
@@ -11,6 +11,7 @@ import {
   ADMIN_PALETTE_SECTIONS,
   ADMIN_SWITCH_ITEMS,
 } from '../lib/adminNav'
+import { resolveAdminNav } from '../lib/adminNavActive'
 import { useAuth } from '../../../contexts/AuthContext'
 import Icon from '../../../shared/components/Icon'
 import ErrorBoundary from '../../../shared/components/ErrorBoundary'
@@ -18,6 +19,8 @@ import ThemeSelector from '../../../shared/components/ThemeSelector'
 import { collection, getCountFromServer, query, where } from 'firebase/firestore'
 import { db } from '../../../firebase/config'
 import CommandPalette from '../components/CommandPalette'
+import AdminSectionTabs, { SECTION_TABS_SPACE, showsSectionTabs } from '../components/AdminSectionTabs'
+import NavBadge from '../components/NavBadge'
 
 function AdminBrand({ compact = false }) {
   return (
@@ -103,18 +106,6 @@ function useAdminBadges() {
   return badges
 }
 
-function NavBadge({ count }) {
-  if (!count) return null
-  return (
-    <span
-      className="ml-auto inline-flex items-center justify-center min-w-[22px] h-[22px] px-1.5 rounded-full text-[10px] font-black"
-      style={{ background: '#D97757', color: '#fff', border: '2px solid #0F1B2D', boxShadow: '0 2px 0 #0F1B2D' }}
-    >
-      {count > 99 ? '99+' : count}
-    </span>
-  )
-}
-
 export default function AdminLayout({ children }) {
   const { logout, userProfile } = useAuth()
   const navigate = useNavigate()
@@ -122,6 +113,11 @@ export default function AdminLayout({ children }) {
   const [mobileOpen, setMobileOpen] = useState(false)
   const [paletteOpen, setPaletteOpen] = useState(false)
   const badges = useAdminBadges()
+  // Which menu entry — and which of its tabs — this page belongs to. One
+  // answer for the sidebar, the drawer and the tab row: a NavLink only knows
+  // its own `to`, so on /admin/teachers the "Users" entry would read as
+  // inactive. See lib/adminNavActive.js.
+  const active = useMemo(() => resolveAdminNav(ADMIN_NAV_SECTIONS, location.pathname), [location.pathname])
 
   const handleLogout = useCallback(async () => {
     await logout()
@@ -187,37 +183,41 @@ export default function AdminLayout({ children }) {
       <p className="px-3 pt-3 pb-1 text-[10px] font-black uppercase tracking-[0.14em] theme-text-muted">
         {section.label}
       </p>
-      {section.items.map(item => (
-        item.external ? (
+      {section.items.map(item => {
+        // One answer drives both the highlight and aria-current, so what a
+        // sighted admin sees and what a screen reader announces cannot drift.
+        const isActive = active.entry === item
+        return item.external ? (
           // External preview links open in a new tab so admins keep
-          // their admin context. Plain <a> instead of NavLink because
-          // NavLink doesn't support target.
+          // their admin context. Plain <a>: an external page is not a route.
+          // (The class builders are functions, so they are CALLED here — a
+          // function handed straight to a DOM className renders no class.)
           <a
             key={item.to}
             href={item.to}
             target="_blank"
             rel="noopener noreferrer"
             onClick={isMobile ? () => setMobileOpen(false) : undefined}
-            className={isMobile ? mobileNavClass : navClass}
+            className={(isMobile ? mobileNavClass : navClass)({ isActive: false })}
           >
             <Icon as={item.icon} size="sm" />
             <span className="flex-1">{item.label}</span>
             <span className="text-[10px] theme-text-muted">↗</span>
           </a>
         ) : (
-          <NavLink
+          <Link
             key={item.to}
             to={item.to}
-            end={item.end}
+            aria-current={isActive ? 'page' : undefined}
             onClick={isMobile ? () => setMobileOpen(false) : undefined}
-            className={isMobile ? mobileNavClass : navClass}
+            className={(isMobile ? mobileNavClass : navClass)({ isActive })}
           >
             <Icon as={item.icon} size="sm" />
             <span className="flex-1">{item.label}</span>
             <NavBadge count={item.badgeKey ? badges[item.badgeKey] : 0} />
-          </NavLink>
+          </Link>
         )
-      ))}
+      })}
     </div>
   )
 
@@ -354,7 +354,16 @@ export default function AdminLayout({ children }) {
         >
           <ThemeSelector />
         </div>
-        <div className="studio-shell py-6 pb-28">
+        <div
+          className="studio-shell py-6 pb-28"
+          // The room the tab row takes, for pages that size themselves to the
+          // window (CBC KB's panes). Unset — so 0px — where there is no row.
+          style={showsSectionTabs(active.entry) ? { '--admin-section-tabs-space': SECTION_TABS_SPACE } : undefined}
+        >
+          {/* The current entry's pages, one click apart. Outside the error
+              boundary on purpose: a page that crashes still shows its
+              siblings, which is the quickest way off it. */}
+          <AdminSectionTabs entry={active.entry} activeTab={active.tab} badges={badges} />
           <ErrorBoundary inline resetKey={location.pathname}>
             {children}
           </ErrorBoundary>
