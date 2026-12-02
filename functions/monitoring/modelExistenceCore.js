@@ -80,11 +80,25 @@ const CONFIG = Object.freeze({
 
 // ── Model IDs ─────────────────────────────────────────────────────────────
 
-const ID_SHAPES = Object.freeze({
-  anthropic: /^claude-[a-z0-9.-]+$/,
-  openai: /^(?:gpt-|chatgpt-|text-embedding-|dall-e-|omni-|whisper-|tts-)[a-z0-9.-]+$|^o\d[a-z0-9.-]*$/,
-  gemini: /^gemini-[a-z0-9.-]+$/,
+/**
+ * What a model ID looks like, per provider — UNANCHORED, so a scanner can find
+ * one inside source text. `ID_SHAPES` below is the same patterns anchored, and
+ * `scripts/test-model-registry-coverage.mjs` builds its scan from these, so "a
+ * model this check can look up" and "a model the code declares" cannot drift
+ * apart. They did once: that guard carried its own, shorter list of prefixes and
+ * left out `omni-`, so the moderation model that screens a learner's short
+ * answer was declared in code, missing from the registry, and invisible to the
+ * very guard built to notice.
+ */
+const MODEL_ID_BODY = Object.freeze({
+  anthropic: "claude-[a-z0-9.-]+",
+  openai: "(?:(?:gpt-|chatgpt-|text-embedding-|dall-e-|omni-|whisper-|tts-)[a-z0-9.-]+|o\\d[a-z0-9.-]*)",
+  gemini: "gemini-[a-z0-9.-]+",
 });
+
+const ID_SHAPES = Object.freeze(Object.fromEntries(
+    PROVIDERS.map((provider) => [provider, new RegExp(`^${MODEL_ID_BODY[provider]}$`)]),
+));
 
 /** Which provider serves this model ID, or null when it matches none we probe. */
 function providerForModelId(id) {
@@ -118,8 +132,11 @@ function discoverEnvOverrides(env = {}) {
       found.push({provider, model: value, name});
     } else if (/^[a-z][a-z0-9._-]*[-_][a-z0-9._-]+$/i.test(value) && value.length <= 80) {
       // Looks like a model ID for a provider we do not probe. Reported, never
-      // alerted on: it is a gap in the check's coverage, not a finding.
-      unrecognised.push({name, value});
+      // alerted on: it is a gap in the check's coverage, not a finding. The NAME
+      // only — a value that merely looks like a model ID can be anything someone
+      // pasted into the wrong variable, a token included, and this goes out by
+      // email and to a chat webhook. The name is enough to find it.
+      unrecognised.push({name});
     }
   }
   return {found, unrecognised};
@@ -710,8 +727,8 @@ function buildAlertMessage({alerts = [], recoveries = [], summary, observations 
     lines.push("");
   }
   if (unrecognised.length && firstRun) {
-    lines.push("Not checked (an environment variable names a model from a provider this check does not look up):");
-    for (const u of unrecognised) lines.push(`  ${u.name} = ${u.value}`);
+    lines.push("Not checked (these environment variables look like model IDs from a provider this check does not look up; their values are not shown):");
+    for (const u of unrecognised) lines.push(`  ${u.name}`);
     lines.push("");
   }
 
@@ -730,6 +747,7 @@ module.exports = {
   PROVIDER_SECRET,
   OUTCOME,
   CONFIG,
+  MODEL_ID_BODY,
   ID_SHAPES,
   providerForModelId,
   discoverEnvOverrides,

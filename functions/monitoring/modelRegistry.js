@@ -92,6 +92,14 @@ const MODEL_REGISTRY = Object.freeze([
     model: "text-embedding-3-small",
     usedBy: "question de-duplication and the curriculum ingester (openaiEmbeddings.js)",
   },
+  {
+    provider: "openai",
+    model: "omni-moderation-latest",
+    usedBy: "learner-text moderation: screens a learner's short answer before it is " +
+      "marked (contentModeration.js, quizAiHandlers.js). If it goes, the screen " +
+      "fails OPEN unless MODERATION_FAIL_CLOSED=true — answers are marked " +
+      "unscreened, and only an error log says so",
+  },
 
   // ── Google Gemini ──────────────────────────────────────────────────────
   {

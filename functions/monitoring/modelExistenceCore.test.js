@@ -14,8 +14,11 @@
  */
 const assert = require("node:assert");
 const {
+  PROVIDERS,
   OUTCOME,
   CONFIG,
+  MODEL_ID_BODY,
+  ID_SHAPES,
   providerForModelId,
   discoverEnvOverrides,
   buildProbeTargets,
@@ -89,8 +92,8 @@ test("an environment override is discovered, and a non-model value is ignored", 
   });
   assert.deepStrictEqual(found.map((f) => `${f.name}=${f.model}`).sort(),
     [`ANTHROPIC_MODEL=${RETIRED_FIXTURE}`, "OPENAI_IMAGE_MODEL=gpt-image-1"]);
-  assert.deepStrictEqual(unrecognised, [{name: "ELEVEN_MODEL", value: "eleven_multilingual_v2"}],
-    "a model-looking value for a provider we do not probe is reported, not alerted");
+  assert.deepStrictEqual(unrecognised, [{name: "ELEVEN_MODEL"}],
+    "a model-looking value for a provider we do not probe is reported by name, not alerted");
 });
 
 test("targets merge the registry with the environment and ask about each model once", () => {
@@ -519,10 +522,43 @@ test("the overall severity is the worst one", () => {
 test("the first report lists what could not be checked, and never prints a key", () => {
   const observations = [obs({outcome: OUTCOME.INCONCLUSIVE, detail: "HTTP 503"})];
   const d = decideAlerts({observations, state: {}, now: T0});
-  const m = buildAlertMessage({...d, observations, unrecognised: [{name: "ELEVEN_MODEL", value: "eleven_multilingual_v2"}]});
+  const m = buildAlertMessage({...d, observations, unrecognised: [{name: "ELEVEN_MODEL"}]});
   const text = m.lines.join("\n");
   assert.ok(text.includes("cannot verify"));
-  assert.ok(text.includes("ELEVEN_MODEL = eleven_multilingual_v2"), "coverage gaps are admitted");
+  assert.ok(text.includes("ELEVEN_MODEL") && /values are not shown/.test(text), "coverage gaps are admitted, by name");
+});
+
+test("an unrecognised variable is reported by NAME only — what was pasted into it never reaches an alert", () => {
+  // Not a real credential shape on purpose (a scanner would rightly object to
+  // one in a test). What matters is that it satisfies the "looks like a model
+  // ID" heuristic, which is the only gate between an environment variable and
+  // the first-run email.
+  const pasted = "leaked_token_do_not_print_0042";
+  const {targets, unrecognised} = buildProbeTargets({
+    registry: [],
+    env: {SOME_MODEL_TOKEN: pasted, ELEVEN_MODEL: "eleven_multilingual_v2"},
+  });
+  assert.deepStrictEqual(targets, []);
+  assert.deepStrictEqual(unrecognised, [{name: "SOME_MODEL_TOKEN"}, {name: "ELEVEN_MODEL"}],
+    "nothing but the name is carried past discovery, so nothing downstream can print more");
+  const observations = [obs()];
+  const d = decideAlerts({observations, state: {}, now: T0});
+  const text = buildAlertMessage({...d, observations, unrecognised}).lines.join("\n");
+  assert.ok(text.includes("SOME_MODEL_TOKEN") && text.includes("ELEVEN_MODEL"), "the owner can still find the variable");
+  assert.ok(!text.includes(pasted) && !text.includes("eleven_multilingual_v2"), "and no value is printed");
+});
+
+test("MODEL_ID_BODY is the one definition of a model ID: ID_SHAPES is exactly its anchored form", () => {
+  for (const provider of PROVIDERS) {
+    assert.strictEqual(ID_SHAPES[provider].source, `^${MODEL_ID_BODY[provider]}$`, provider);
+  }
+  // The prefixes the check can route are the prefixes a scanner must be able to find.
+  for (const id of ["omni-moderation-latest", "whisper-1", "tts-1", "dall-e-3", "chatgpt-4o-latest", "o3-mini",
+    "text-embedding-3-small", "gpt-4o", "gemini-2.5-flash", RETIRED_FIXTURE]) {
+    assert.ok(providerForModelId(id), `${id} should route to a provider`);
+    const provider = providerForModelId(id);
+    assert.ok(new RegExp(`^${MODEL_ID_BODY[provider]}$`).test(id), `${id} should match its provider's body`);
+  }
 });
 
 (async () => {

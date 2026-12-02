@@ -39,7 +39,7 @@ import assert from 'node:assert'
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const require = createRequire(import.meta.url)
 const { MODEL_REGISTRY } = require(join(ROOT, 'functions/monitoring/modelRegistry.js'))
-const { PROVIDERS, providerForModelId } = require(join(ROOT, 'functions/monitoring/modelExistenceCore.js'))
+const { PROVIDERS, MODEL_ID_BODY, providerForModelId } = require(join(ROOT, 'functions/monitoring/modelExistenceCore.js'))
 
 /** Where model defaults live. The browser's Gemini default is in src/firebase. */
 const SCAN_ROOTS = ['functions', 'src/firebase']
@@ -51,13 +51,21 @@ const SCAN_ROOTS = ['functions', 'src/firebase']
 const DESCRIPTIVE = new Map([
   ['functions/aiValidation/operationRegistry.js',
     'documents AI operations ("descriptive, not executive"); its defaultModel values drift from the call sites'],
+  // The registry is the CLAIM this guard checks, so it cannot also be the evidence. Scanned, its own
+  // `model: "..."` rows count as declarations, every registered model is "declared" by its own row,
+  // and the stale direction — a row nothing calls any more — can never fire.
+  ['functions/monitoring/modelRegistry.js',
+    'it is the claim being checked: counting its own rows as evidence makes a stale row impossible to find'],
 ])
 
 const SKIP_DIR = /(^|\/)(node_modules|coverage|testFixtures|\.firebase)(\/|$)/
 const SKIP_FILE = /\.(test|spec)\.[cm]?jsx?$/
 const SOURCE_FILE = /\.(?:[cm]?js|jsx)$/
 
-const ID = '(?:claude-[a-z0-9.-]+|gpt-[a-z0-9.-]+|gemini-[a-z0-9.-]+|text-embedding-[a-z0-9.-]+)'
+// The SAME shapes the check routes by (modelExistenceCore.MODEL_ID_BODY), not a list of this file's own.
+// It had its own once, and it left out `omni-`: the moderation model that screens a learner's short answer
+// was declared in code, absent from the registry, and invisible to the guard built to notice.
+const ID = `(?:${PROVIDERS.map((provider) => MODEL_ID_BODY[provider]).join('|')})`
 const DECLARATION = new RegExp(
   String.raw`\b\w*model\w*\s*[:=]\s*(?:(?:process\.env|import\.meta\.env)\.\w+\s*\|\|\s*)*["'\`](${ID})["'\`]`,
   'gi',
@@ -207,6 +215,32 @@ test('SCANNER: does not look at tests, descriptive files or vendored code', () =
   assert.strictEqual(isScannable('functions/testFixtures/modularAdminStub.js'), false)
   assert.strictEqual(isScannable('functions/aiValidation/operationRegistry.js'), false)
   assert.strictEqual(isScannable('functions/README.md'), false)
+})
+
+test('SCANNER: the registry is the claim, never the evidence — its own rows are not declarations', () => {
+  // Scanned, every registered model is "declared" by its own row, so the stale direction (a row nothing
+  // calls any more) could never fire. The "stale row FAILS" self-test below filters by model ID and so
+  // hides this: it removes the registry's declaration along with the code's.
+  assert.strictEqual(isScannable('functions/monitoring/modelRegistry.js'), false)
+  const fromRegistry = scanTree().filter((d) => d.file === 'functions/monitoring/modelRegistry.js')
+  assert.deepStrictEqual(fromRegistry, [], 'the real scan reads no declaration out of the registry file')
+})
+
+test('SCANNER: finds every model ID the check can look up — the same shapes it routes by', () => {
+  const routable = [
+    'claude-sonnet-4-6', 'gpt-4o-mini', 'gpt-image-2.5-flare', 'text-embedding-3-small', 'gemini-2.5-flash',
+    // The prefixes this scan used to omit: a model declared with one of these was invisible to the guard.
+    'omni-moderation-latest', 'whisper-1', 'tts-1', 'dall-e-3', 'chatgpt-4o-latest', 'o3-mini',
+  ]
+  for (const id of routable) {
+    assert.ok(providerForModelId(id), `${id} should route to a provider`)
+    assert.deepStrictEqual(
+      declaredModels(`const X_MODEL = process.env.Y || "${id}";`).map((d) => d.id), [id],
+      `${id} is a model the check can look up, so a declaration of it must be found`)
+  }
+  // And a model from a provider the check cannot look up is not found — it could not be registered.
+  assert.strictEqual(providerForModelId('eleven_multilingual_v2'), null)
+  assert.deepStrictEqual(declaredModels('const TTS_MODEL = "eleven_multilingual_v2";'), [])
 })
 
 test('GUARD: a model added to the code without a registry row FAILS, and a stale row FAILS', () => {

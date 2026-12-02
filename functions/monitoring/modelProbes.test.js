@@ -12,17 +12,23 @@
  * an answer of its own kind for the core to file.
  */
 const assert = require("node:assert");
+const fs = require("node:fs");
+const path = require("node:path");
 const {
   ANTHROPIC_MODELS_API_VERSION,
   ANTHROPIC_MODELS_URL,
   OPENAI_MODELS_URL,
   GEMINI_MODELS_URL,
+  REQUEST_TIMEOUT_MS,
+  PROBE_BUDGET_MS,
+  OUT_OF_TIME,
   keysFromEnv,
   readAnswer,
   fetchWithRetry,
   probeModel,
   probeAll,
 } = require("./modelProbes");
+const {classifyLookup, OUTCOME} = require("./modelExistenceCore");
 
 const tests = [];
 const test = (name, fn) => tests.push([name, fn]);
@@ -167,6 +173,122 @@ test("every attempt carries its own deadline", async () => {
   await fetchWithRetry("https://x", {method: "GET"}, {fetchImpl: doFetch, retryDelaysMs: [1], sleepFn: noSleep});
   assert.ok(doFetch.calls.every((c) => c.init.signal), "each attempt has a signal");
   assert.notStrictEqual(doFetch.calls[0].init.signal, doFetch.calls[1].init.signal, "a fresh deadline per attempt");
+});
+
+/**
+ * A provider that never answers, on a clock the test owns: every attempt "takes"
+ * fifteen seconds and then times out, and sleeping advances the clock too. No
+ * real time passes, so the property under test — a RUN is bounded — is checked
+ * exactly instead of by waiting and hoping.
+ */
+function stalledProvider() {
+  const clock = {t: 0, starts: []};
+  return {
+    clock,
+    nowFn: () => clock.t,
+    sleepFn: async (ms) => { clock.t += ms; },
+    fetchImpl: async () => {
+      clock.starts.push(clock.t);
+      clock.t += 15_000;
+      throw new Error("The operation was aborted due to timeout");
+    },
+  };
+}
+
+test("RUN BUDGET: retries stop at the deadline, no attempt starts after it, and the last real error is what is reported", async () => {
+  const {clock, nowFn, sleepFn, fetchImpl} = stalledProvider();
+  const r = await fetchWithRetry("https://x", {method: "GET"}, {fetchImpl, nowFn, sleepFn, deadlineAtMs: 20_000});
+  // With no deadline this is three attempts, at 0, 16 000 and 35 000 — fifty seconds for one model.
+  assert.deepStrictEqual(clock.starts, [0, 16_000]);
+  assert.ok(clock.starts.every((t) => t < 20_000), "nothing is started after the deadline");
+  assert.deepStrictEqual(r, {networkError: "The operation was aborted due to timeout"},
+    "what the last attempt saw, not a bare 'ran out of time'");
+});
+
+test("RUN BUDGET: an attempt's own timeout is clipped to the time that is left", async () => {
+  const realTimeout = AbortSignal.timeout;
+  const asked = [];
+  AbortSignal.timeout = (ms) => { asked.push(ms); return realTimeout.call(AbortSignal, ms); };
+  try {
+    const {nowFn, sleepFn, fetchImpl} = stalledProvider();
+    await fetchWithRetry("https://x", {method: "GET"}, {fetchImpl, nowFn, sleepFn, deadlineAtMs: 20_000});
+  } finally {
+    AbortSignal.timeout = realTimeout;
+  }
+  assert.deepStrictEqual(asked, [15_000, 4_000], "the second attempt was given only the 4 s that were left");
+});
+
+test("RUN BUDGET: half a millisecond left is still a legal timeout — AbortSignal.timeout throws on a fraction", async () => {
+  const doFetch = scriptedFetch([response(200, {id: "z"})]);
+  const r = await fetchWithRetry("https://x", {method: "GET"}, {
+    fetchImpl: doFetch, nowFn: () => 19_999.5, sleepFn: noSleep, deadlineAtMs: 20_000,
+  });
+  assert.strictEqual(r.status, 200, JSON.stringify(r));
+});
+
+test("RUN BUDGET: a transient answer at the deadline is reported as that answer, not discarded", async () => {
+  const clock = {t: 0};
+  const doFetch = scriptedFetch([() => { clock.t += 30_000; return response(503, {error: "busy"}); }]);
+  const r = await fetchWithRetry("https://x", {method: "GET"}, {
+    fetchImpl: doFetch, nowFn: () => clock.t, sleepFn: async (ms) => { clock.t += ms; }, deadlineAtMs: 20_000,
+  });
+  assert.strictEqual(doFetch.calls.length, 1, "no retry once the time is gone");
+  assert.strictEqual(r.status, 503);
+});
+
+test("RUN BUDGET: a budget that is already spent means no request at all, for every provider", async () => {
+  const doFetch = scriptedFetch([response(200, {})]);
+  for (const provider of ["anthropic", "openai", "gemini"]) {
+    const r = await probeModel({
+      provider, model: "m", key: "k",
+      deps: {fetchImpl: doFetch, anthropicFetchImpl: doFetch, nowFn: () => 10, deadlineAtMs: 5},
+    });
+    assert.deepStrictEqual(r, {networkError: OUT_OF_TIME}, provider);
+  }
+  assert.strictEqual(doFetch.calls.length, 0);
+  const verdict = classifyLookup("openai", {networkError: OUT_OF_TIME});
+  assert.strictEqual(verdict.outcome, OUTCOME.INCONCLUSIVE, "not asked is neither healthy nor missing");
+  assert.ok(/time budget/.test(verdict.detail), verdict.detail);
+});
+
+test("RUN BUDGET: probeAll is bounded — a provider that never answers cannot starve the others, and every target is still answered", async () => {
+  const {clock, nowFn, sleepFn, fetchImpl: stalled} = stalledProvider();
+  const fetchImpl = async (url, init) => (String(url).startsWith(OPENAI_MODELS_URL)
+    ? stalled(url, init)
+    : response(200, {name: "models/g"}));
+  const anthropicFetchImpl = async () => response(200, {id: "a", lifecycle: "active"});
+  const targets = [
+    {key: "gemini:g1", provider: "gemini", model: "g1"},
+    {key: "gemini:g2", provider: "gemini", model: "g2"},
+    {key: "anthropic:a1", provider: "anthropic", model: "a1"},
+    ...["o1", "o2", "o3", "o4", "o5", "o6"].map((m) => ({key: `openai:${m}`, provider: "openai", model: m})),
+  ];
+  const results = await probeAll({
+    targets,
+    keys: {anthropic: "ka", openai: "ko", gemini: "kg"},
+    deps: {fetchImpl, anthropicFetchImpl, nowFn, sleepFn},
+  });
+  assert.deepStrictEqual(Object.keys(results).sort(), targets.map((t) => t.key).sort(), "every target has an answer");
+  // Unbounded, six models at fifty seconds each is 300 s against a 180 s function timeout.
+  assert.ok(clock.starts.length > 0 && clock.starts.every((t) => t < PROBE_BUDGET_MS),
+    `no attempt started after the budget: ${clock.starts}`);
+  assert.ok(clock.t <= PROBE_BUDGET_MS + REQUEST_TIMEOUT_MS, `the run ended inside budget + one attempt (${clock.t} ms)`);
+  const unreached = Object.keys(results).filter((k) => results[k].networkError === OUT_OF_TIME);
+  assert.ok(unreached.length >= 1, "some lookups never got their turn, and say so");
+  assert.ok(unreached.every((k) => k.startsWith("openai:")), `only the stalled provider is cut short: ${unreached}`);
+  for (const k of ["gemini:g1", "gemini:g2", "anthropic:a1"]) assert.strictEqual(results[k].status, 200, k);
+});
+
+test("RUN BUDGET: the budget leaves the function at least a minute for everything after the lookups", () => {
+  const indexSource = fs.readFileSync(path.join(__dirname, "..", "index.js"), "utf8");
+  const options = indexSource.match(/exports\.modelExistenceCheck\s*=\s*onSchedule\(\s*\{([\s\S]*?)\n\s*\},/);
+  assert.ok(options, "modelExistenceCheck is declared in index.js");
+  const timeoutSeconds = Number((options[1].match(/timeoutSeconds:\s*(\d+)/) || [])[1]);
+  assert.ok(timeoutSeconds > 0, "its timeoutSeconds is readable");
+  const headroomMs = timeoutSeconds * 1000 - PROBE_BUDGET_MS;
+  assert.ok(headroomMs >= 60_000,
+    `${timeoutSeconds} s function timeout less a ${PROBE_BUDGET_MS} ms probe budget leaves ${headroomMs} ms ` +
+    "to classify, read and write state, send the alert and stamp the heartbeat");
 });
 
 test("a probe cannot throw, whatever the transport does", async () => {
