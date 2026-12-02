@@ -19,6 +19,7 @@
 exports.buildScheduledOpsHandlers = (deps) => {
   const {
     runFunctionErrorWatch,
+    runModelExistenceCheck,
   } = deps;
 
   return {
@@ -33,5 +34,9 @@ exports.buildScheduledOpsHandlers = (deps) => {
     functionErrorWatch: async () => {
     await runFunctionErrorWatch();
   },
+
+    modelExistenceCheck: async () => {
+      await runModelExistenceCheck();
+    },
   };
 };

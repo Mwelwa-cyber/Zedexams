@@ -47,6 +47,12 @@ const HEARTBEATS = Object.freeze([
   // never pages anyone.
   {name: "function-error-watch", collection: "opsMonitorState", doc: "functionErrorsHeartbeat",
     kind: "doc", maxAgeHours: 1, cron: "functionErrorWatch (every 5 minutes)"},
+  // The model-existence check is the same shape: it speaks only when a model is
+  // gone or going, so a run that never happens reads exactly like a quiet day.
+  // 30h against a daily cadence (the backups' figure) — one missed run is not
+  // an outage, two is.
+  {name: "model-existence-check", collection: "opsMonitorState", doc: "modelExistenceHeartbeat",
+    kind: "doc", maxAgeHours: 30, cron: "modelExistenceCheck (daily, 05:11 Lusaka)"},
 ]);
 
 /**

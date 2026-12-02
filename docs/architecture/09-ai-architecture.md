@@ -40,6 +40,7 @@ ZedExams runs AI on **three provider surfaces**, all server-side except one clie
 - Provider is **caller-hardcoded** per function — there is no runtime router.
 - **Retry:** only Anthropic (`functions/anthropicFetch.js` — 429/529/5xx, retry-after, exp backoff 1.5–8s, 4 retries, 60s cap). OpenAI + Gemini are single-fetch, **no HTTP retry**.
 - **Model fallback:** only `callClaude` (`buildModelLadder`/`attemptWithFallback`): primary → same-model re-roll → `ANTHROPIC_FALLBACK_MODEL`; never retries an already-streamed stream.
+- **Model lifecycle:** `modelExistenceCheck` (`functions/monitoring/modelExistenceWatch.js`, daily) looks up every model in `monitoring/modelRegistry.js` plus any `*MODEL*` environment override against the provider's own catalogue. Anthropic's Models API reports `lifecycle` and `retires_at` — a retired model still answers HTTP 200, so `lifecycle`, not the status code, is the verdict — which gives a deprecation a countdown; OpenAI and Gemini report existence only, so for them the alert comes when the model is gone.
 - **Streaming:** `callOpenAIStream` + `callClaudeStream` (text + tool `input_json_delta`); both capture usage for settlement.
 - `maxTokens` defaults: callAnthropic 800, callOpenAI 500, callOpenAIStream 1000, callClaude 4000, callGemini clamp 200–8000. callAnthropic JSON output cap 60K chars.
 - **Timeouts:** callOpenAIImage explicit 120s AbortController; others rely on function `timeoutSeconds`; client Gemini 15s.

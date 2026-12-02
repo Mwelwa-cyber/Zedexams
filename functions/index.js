@@ -542,6 +542,7 @@ const ZED_CHAT_MODEL = process.env.ZED_CHAT_MODEL || undefined;
 // ReferenceError at module load — which fails EVERY function in the
 // deployment, not just its own.
 const {runFunctionErrorWatch} = require("./monitoring/functionErrorWatch");
+const {runModelExistenceCheck} = require("./monitoring/modelExistenceWatch");
 
 // Hoisted from further down the file for the same reason: apiAiChat closes
 // over this, and batch 3's deps object below reads it.
@@ -624,6 +625,7 @@ const batch2HandlerDeps = {
   runFromCala,
   runFunctionErrorWatch,
   runGenerateNoteSmart,
+  runModelExistenceCheck,
   runNamePictures,
   runNoteImport,
   runNoteInsights,
@@ -2161,6 +2163,31 @@ exports.functionErrorWatch = onSchedule(
 },
   scheduledOpsHandlers.functionErrorWatch,
 );;
+
+// Daily check that every AI model the app depends on still exists
+// (monitoring/modelExistenceWatch.js). Providers retire models by email and web
+// page, and nothing here read either: OpenAI's gpt-image-1 (retired 2026-10-23)
+// failed every generated picture for about six weeks before a person saw the
+// error. This asks each provider directly, with the production keys and the
+// production environment, and speaks only when something is wrong — plus once,
+// on its first run, to prove the keys, the lookups and the alert channel work.
+// Anthropic reports a retirement date, so a deprecation arrives with a countdown.
+// The three provider keys are used for catalogue lookups only: no generation,
+// no cost. 05:11 Lusaka keeps it off the :00/:30 marks the other crons share.
+// Built here, like functionErrorWatch, so the frozen-surface guard reads the
+// options.
+exports.modelExistenceCheck = onSchedule(
+  {
+    maxInstances: 1,
+    schedule: "11 5 * * *",
+    timeZone: "Africa/Lusaka",
+    region: "us-central1",
+    timeoutSeconds: 180,
+    memory: "256MiB",
+    secrets: opsAlertSecrets([anthropicApiKey, openaiApiKey, geminiApiKey, emailSmtpUser, emailSmtpPassword]),
+  },
+  scheduledOpsHandlers.modelExistenceCheck,
+);
 
 // Admin-only drill: injects a synthetic memory kill and runs the REAL watch,
 // so what is proven is the whole path (classifier → thresholds → channel →
