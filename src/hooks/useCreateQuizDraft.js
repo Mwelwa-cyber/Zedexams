@@ -97,6 +97,9 @@ export function saveCreateQuizDraft(userId, payload) {
       form: payload.form,
       sections: stripSectionsRuntime(payload.sections),
       creationMode: payload.creationMode,
+      // Parts were always READ back on restore but never WRITTEN here, so every
+      // refresh silently dropped the quiz's part structure.
+      parts: Array.isArray(payload.parts) ? payload.parts : [],
       savedAt: Date.now(),
     }
     localStorage.setItem(draftKey(userId), JSON.stringify(toSave))

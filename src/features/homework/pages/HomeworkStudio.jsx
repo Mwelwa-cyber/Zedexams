@@ -36,6 +36,7 @@ import HomeworkView from '../components/HomeworkView'
 import { useAiOperationLock } from '../../../hooks/useAiOperationLock'
 import { stableFingerprint } from '../../../hooks/aiOperationLockCore'
 import { useStudioInputDraft } from '../../../hooks/draft/useStudioInputDraft'
+import { useGenerationInUrl } from '../../../hooks/useGenerationInUrl'
 import { homeworkInputDescriptor } from '../../../hooks/draft/descriptors'
 import { curriculumSeedFromProfile, preferredDifficulty, preferredTermYear } from '../../../utils/teacherDefaults'
 import { readActiveAssignmentSeed, resolveStudioSeed } from '../../../utils/activeAssignmentSeed'
@@ -92,6 +93,19 @@ export default function HomeworkStudio() {
   const [showAnswers, setShowAnswers] = useState(false)
   // Live Generation Canvas hand-off (see WorksheetGenerator for the pattern).
   const [handedOff, setHandedOff] = useState(false)
+
+  // Keep the finished result reachable across a refresh: the id rides in the URL
+  // (?gen=…) and a page that loads with one shows that generation as done.
+  const { rememberGeneration, forgetGeneration } = useGenerationInUrl({
+    tool: 'homework',
+    uid: currentUser?.uid,
+    onRestore: (output, gen) => {
+      setHomework(output)
+      setGenerationId(gen.id)
+      setStatus('success')
+      setHandedOff(true)
+    },
+  })
   // Per-run token: stops a resolved callable from hijacking the UI if Stop was
   // clicked before the response landed.
   const runRef = useRef(0)
@@ -215,6 +229,7 @@ export default function HomeworkStudio() {
     setErrorMessage('')
     setWarning('')
     setHomework(null)
+    forgetGeneration()
     // Teacher Settings → My AI → homework difficulty rides along inside
     // buildPayload() as an extra instruction line (server caps at 500 chars).
     const payload = buildPayload()
@@ -252,6 +267,7 @@ export default function HomeworkStudio() {
     }
     setHomework(res.data.homework)
     setGenerationId(res.data.generationId)
+    rememberGeneration(res.data.generationId)
     setUsage(res.data.usage)
     setWarning(res.data.warning || '')
     setStatus('success')

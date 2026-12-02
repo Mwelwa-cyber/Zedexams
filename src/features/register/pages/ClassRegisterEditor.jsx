@@ -25,7 +25,7 @@
  * them, so nothing new is created wrong while the migration is validated.
  */
 
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { useAuth } from '../../../contexts/AuthContext'
 import { createRegister, getRegister, updateRegister } from '../../../utils/classRegister'
@@ -37,6 +37,9 @@ import {
   suggestClassName,
 } from '../../../shared/schemas/classRegister'
 import { normalizeCurriculum } from '../../../config/paperTerminology'
+import { useAutosavePreference } from '../../../hooks/useAutosavePreference'
+import { useDebouncedDraftWrite } from '../../../hooks/useDebouncedDraftWrite'
+import { registerDraftKey, buildRegisterDraftPayload, parseRegisterDraft } from '../lib/registerDraftCore'
 import { useToast } from '../../../shared/components/Toast'
 import Button from '../../../shared/components/Button'
 import SeoHelmet from '../../../shared/components/SeoHelmet'
@@ -90,6 +93,34 @@ export default function ClassRegisterEditor() {
   // tracking rather than fighting the teacher for the field.
   const [nameIsAuto, setNameIsAuto] = useState(!editing)
   const [loading, setLoading] = useState(editing)
+
+  // A NEW class keeps a local draft, so a refresh does not empty the form. Written
+  // after a short pause AND synchronously when the page is hidden / left; an
+  // existing class never drafts (its saved document is the source of truth).
+  const autosaveOn = useAutosavePreference()
+  const draftPayload = useMemo(
+    () => buildRegisterDraftPayload({ uid: currentUser?.uid, editing, form, nameIsAuto }),
+    [currentUser?.uid, editing, form, nameIsAuto],
+  )
+  const { cancel: cancelDraftWrite } = useDebouncedDraftWrite({
+    enabled: autosaveOn,
+    delay: 800,
+    payload: draftPayload,
+    write: (p) => { try { localStorage.setItem(p.key, JSON.stringify(p.draft)) } catch { /* quota / private mode */ } },
+  })
+  const draftCheckedRef = useRef(false)
+  useEffect(() => {
+    if (draftCheckedRef.current || editing || !currentUser?.uid || !autosaveOn) return
+    draftCheckedRef.current = true
+    try {
+      const draft = parseRegisterDraft(localStorage.getItem(registerDraftKey(currentUser.uid)))
+      if (!draft) return
+      setForm((f) => ({ ...f, ...draft.form }))
+      setNameIsAuto(Boolean(draft.nameIsAuto))
+      toast.success('Restored your unsaved class.')
+    } catch { /* storage unavailable — start fresh */ }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [editing, currentUser?.uid, autosaveOn])
   // null = no error; 'notfound' = register resolved null; 'error' = load rejected
   const [loadError, setLoadError] = useState(null)
   const [saving, setSaving] = useState(false)
@@ -197,6 +228,9 @@ export default function ClassRegisterEditor() {
         navigate(`/teacher/register/${classId}`)
       } else {
         const newId = await createRegister({ teacherUid: currentUser.uid, fields })
+        // Cancel BEFORE removing, or the unmount flush would write the draft back.
+        cancelDraftWrite()
+        try { localStorage.removeItem(registerDraftKey(currentUser.uid)) } catch { /* nothing to clean */ }
         toast.success('Class created. Now build its class list.')
         navigate(`/teacher/register/${newId}`)
       }

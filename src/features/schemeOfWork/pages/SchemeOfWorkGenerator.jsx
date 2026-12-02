@@ -46,6 +46,7 @@ import {
 } from '../../../shared/components/studioFields'
 import StudioOutputBoundary from '../../../shared/components/StudioOutputBoundary'
 import { useStudioInputDraft } from '../../../hooks/draft/useStudioInputDraft'
+import { useGenerationInUrl } from '../../../hooks/useGenerationInUrl'
 import { schemeInputDescriptor } from '../../../hooks/draft/descriptors'
 import DraftStatusIndicator from '../../../shared/components/DraftStatusIndicator'
 import DraftRecoveryPrompt from '../../../shared/components/DraftRecoveryPrompt'
@@ -137,6 +138,19 @@ export default function SchemeOfWorkGenerator() {
   const [curriculumSource, setCurriculumSource] = useState('')
   const [qualityChecks, setQualityChecks] = useState(null)
   const [handedOff, setHandedOff] = useState(false)
+
+  // Keep the finished result reachable across a refresh: the id rides in the URL
+  // (?gen=…) and a page that loads with one shows that generation as done.
+  const { rememberGeneration, forgetGeneration } = useGenerationInUrl({
+    tool: 'scheme_of_work',
+    uid: currentUser?.uid,
+    onRestore: (output, gen) => {
+      setScheme(output)
+      setGenerationId(gen.id)
+      setStatus('success')
+      setHandedOff(true)
+    },
+  })
   // Per-run token: stops a resolved callable from hijacking the UI if Stop was
   // clicked before the response landed.
   const runRef = useRef(0)
@@ -446,6 +460,7 @@ export default function SchemeOfWorkGenerator() {
     setCurriculumSource('')
     setQualityChecks(null)
     setScheme(null)
+    forgetGeneration()
     setStep('form')
 
     const genTerm = overrides.term || form.term
@@ -484,6 +499,7 @@ export default function SchemeOfWorkGenerator() {
     }
     setScheme(res.data.schemeOfWork)
     setGenerationId(res.data.generationId)
+    rememberGeneration(res.data.generationId)
     setUsage(res.data.usage)
     // Server-stamped free-preview marker (first N weeks only) — drives the
     // post-generation upgrade prompt in the editor header.

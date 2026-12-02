@@ -31,6 +31,7 @@ import LiveGenerationCanvas from '../../../shared/components/LiveGenerationCanva
 import { useAiOperationLock } from '../../../hooks/useAiOperationLock'
 import { stableFingerprint } from '../../../hooks/aiOperationLockCore'
 import { useStudioInputDraft } from '../../../hooks/draft/useStudioInputDraft'
+import { useGenerationInUrl } from '../../../hooks/useGenerationInUrl'
 import { worksheetInputDescriptor } from '../../../hooks/draft/descriptors'
 import {
   FieldTextarea,
@@ -106,6 +107,19 @@ export default function WorksheetGenerator() {
   // built section by section; "Continue editing" flips it true to reveal the
   // full editable/exportable view below.
   const [handedOff, setHandedOff] = useState(false)
+
+  // Keep the finished result reachable across a refresh: the id rides in the URL
+  // (?gen=…) and a page that loads with one shows that generation as done.
+  const { rememberGeneration, forgetGeneration } = useGenerationInUrl({
+    tool: 'worksheet',
+    uid: currentUser?.uid,
+    onRestore: (output, gen) => {
+      setWorksheet(output)
+      setGenerationId(gen.id)
+      setStatus('success')
+      setHandedOff(true)
+    },
+  })
   const cancelRef = useRef(null)
 
   // Both actions on this screen are locked, and the MAIN generate is the one
@@ -198,6 +212,7 @@ export default function WorksheetGenerator() {
     setErrorMessage('')
     setWarning('')
     setWorksheet(null)
+    forgetGeneration()
     setProgress({ phase: 'queued', elapsedMs: 0 })
 
     const inputs = buildInputs()
@@ -213,6 +228,7 @@ export default function WorksheetGenerator() {
             settleStreamRef.current = null
             setWorksheet(data.worksheet)
             setGenerationId(data.generationId)
+            rememberGeneration(data.generationId)
             setUsage(data.usage)
             setWarning(data.warning || '')
             setStatus('success')

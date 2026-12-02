@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useLocation, useNavigate, useParams } from 'react-router-dom'
 import { getDownloadURL, ref as storageRef } from 'firebase/storage'
 import { uploadBytes } from '../../../firebase/attestedStorage'
@@ -32,6 +32,16 @@ import {
   normalizeSlideForSave,
   slidesToPlainText,
 } from '../lib/lessonConstants'
+import {
+  lessonDraftKey,
+  lessonSignature,
+  buildLessonDraftPayload,
+  parseLessonDraft,
+  shouldRestoreLessonDraft,
+  legacyLessonDraftKeys,
+} from '../lib/lessonDraftCore'
+import { useAutosavePreference } from '../../../hooks/useAutosavePreference'
+import { useDebouncedDraftWrite } from '../../../hooks/useDebouncedDraftWrite'
 
 const PPTX_MIME = 'application/vnd.openxmlformats-officedocument.presentationml.presentation'
 const INPUT = 'w-full rounded-xl border-2 border-gray-200 bg-white px-3 py-2.5 text-sm font-bold text-gray-800 outline-none transition-colors focus:border-emerald-500'
@@ -564,7 +574,15 @@ export default function LessonEditor() {
   const [presentationAnswersText, setPresentationAnswersText] = useState('')
 
   const activeSlide = form.slides?.[activeIndex] || form.slides?.[0]
-  const draftKey = `zedexams-lesson-draft-${lessonId || selectedMode || 'new'}`
+  const autosaveOn = useAutosavePreference()
+  const draftKey = lessonDraftKey(currentUser?.uid, lessonId)
+  // Signature of an EXISTING lesson as it finished loading — "unchanged since
+  // load" is what keeps an untouched edit session from filing a draft.
+  const [loadedSignature, setLoadedSignature] = useState(null)
+  const uidRef = useRef(currentUser?.uid)
+  uidRef.current = currentUser?.uid
+  const autosaveOnRef = useRef(autosaveOn)
+  autosaveOnRef.current = autosaveOn
 
   function show(message, error = false) {
     setToast({ message, error })
@@ -610,6 +628,33 @@ export default function LessonEditor() {
       })
       setPresentationAnswersText(answersToText(lesson.answers || []))
       setSelectedMode(mode)
+      const loadedForm = {
+        ...createEmptyLesson(mode),
+        ...lesson,
+        schemaVersion: lesson.schemaVersion || LESSON_SCHEMA_VERSION,
+        creationMode: mode,
+        mode: lesson.mode || mode,
+        presentation: { ...createEmptyPresentation(), ...(lesson.presentation || {}) },
+        slides,
+      }
+      setLoadedSignature(lessonSignature(loadedForm, ''))
+      // Unsaved edits from a previous visit — restored only if they are NEWER
+      // than the saved lesson, so a later save from another device is never
+      // silently overwritten.
+      const uid = uidRef.current
+      if (uid && autosaveOnRef.current) {
+        try {
+          const draft = parseLessonDraft(localStorage.getItem(lessonDraftKey(uid, lessonId)))
+          const updated = lesson.updatedAt
+          const serverMs = typeof updated?.toMillis === 'function' ? updated.toMillis()
+            : (Number(updated?.seconds) || 0) * 1000
+          if (draft && shouldRestoreLessonDraft(draft, { isEditing: true, serverUpdatedAtMs: serverMs })) {
+            setForm({ ...draft.form, slides: draft.form.slides || slides })
+            setQuickNotes(draft.quickNotes || '')
+            show('Restored your unsaved changes.')
+          }
+        } catch { /* a bad draft must never block opening the lesson */ }
+      }
       setLoading(false)
     }
     loadLesson()
@@ -624,18 +669,51 @@ export default function LessonEditor() {
     loadQuizzes()
   }, [currentUser, isTeacherArea, getAllQuizzes, getMyQuizzes])
 
-  useEffect(() => {
-    if (!selectedMode || loading) return undefined
-    const timer = setTimeout(() => {
+  // Local draft: written after a short pause AND synchronously when the page is
+  // hidden / closed / left, so an edit made in the last second survives a
+  // refresh. `null` means "nothing worth saving" (an untouched editor).
+  const draftPayload = useMemo(() => buildLessonDraftPayload({
+    uid: currentUser?.uid,
+    lessonId,
+    selectedMode,
+    loading,
+    form,
+    quickNotes,
+    baselineSignature: loadedSignature,
+  }), [currentUser?.uid, lessonId, selectedMode, loading, form, quickNotes, loadedSignature])
+  const { cancel: cancelDraftWrite } = useDebouncedDraftWrite({
+    enabled: autosaveOn,
+    delay: 900,
+    payload: draftPayload,
+    write: (p) => {
       try {
-        localStorage.setItem(draftKey, JSON.stringify({ form, quickNotes, savedAt: new Date().toISOString() }))
+        localStorage.setItem(p.key, JSON.stringify(p.draft))
         setAutoSavedAt(new Date())
       } catch (error) {
         console.warn('Lesson draft auto-save failed:', error)
       }
-    }, 900)
-    return () => clearTimeout(timer)
-  }, [draftKey, form, loading, quickNotes, selectedMode])
+    },
+  })
+
+  // A NEW lesson: offer back the draft left by a previous visit, once. (An
+  // existing lesson restores inside loadLesson, where the saved copy is known.)
+  const newDraftCheckedRef = useRef(false)
+  useEffect(() => {
+    if (newDraftCheckedRef.current || isEditing || !currentUser?.uid) return
+    newDraftCheckedRef.current = true
+    try {
+      // The old un-namespaced drafts were never restorable; drop the orphans.
+      legacyLessonDraftKeys(localStorage).forEach((k) => localStorage.removeItem(k))
+      if (!autosaveOn) return
+      const draft = parseLessonDraft(localStorage.getItem(lessonDraftKey(currentUser.uid, null)))
+      if (!draft || !shouldRestoreLessonDraft(draft, { isEditing: false })) return
+      setSelectedMode(draft.selectedMode)
+      setForm(draft.form)
+      setQuickNotes(draft.quickNotes || '')
+      show('Restored your unsaved lesson.')
+    } catch { /* storage unavailable — start fresh */ }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isEditing, currentUser?.uid])
 
   const lessonForPreview = useMemo(() => {
     const isPresentationLesson = form.mode === 'pptx_viewer' || form.creationMode === 'pptx_viewer'
@@ -1054,7 +1132,9 @@ export default function LessonEditor() {
         await createLesson({ ...payload, createdBy: currentUser.uid })
       }
 
-      localStorage.removeItem(draftKey)
+      // Cancel BEFORE removing, or the unmount flush would write the draft back.
+      cancelDraftWrite()
+      if (draftKey) localStorage.removeItem(draftKey)
       setPendingImageAssets({})
       setPendingPresentation(null)
       show(publish ? 'Lesson published.' : submit ? 'Lesson submitted for approval.' : 'Lesson saved.')

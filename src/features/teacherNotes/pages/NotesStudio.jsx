@@ -72,6 +72,7 @@ import { Download, ImageIcon, RefreshCw } from '../../../shared/components/icons
 import { NotebookText } from 'lucide-react'
 import StudioOutputBoundary from '../../../shared/components/StudioOutputBoundary'
 import { useDraftManager } from '../../../hooks/draft/useDraftManager'
+import { useGenerationInUrl } from '../../../hooks/useGenerationInUrl'
 import { useAiOperationLock } from '../../../hooks/useAiOperationLock'
 import { stableFingerprint } from '../../../hooks/aiOperationLockCore'
 import { notesInputDescriptor } from '../../../hooks/draft/descriptors'
@@ -162,6 +163,19 @@ export default function NotesStudio() {
   const [warning, setWarning] = useState('')
   // Live Generation Canvas hand-off (see WorksheetGenerator for the pattern).
   const [handedOff, setHandedOff] = useState(false)
+
+  // Keep the finished result reachable across a refresh: the id rides in the URL
+  // (?gen=…) and a page that loads with one shows that generation as done.
+  const { rememberGeneration, forgetGeneration } = useGenerationInUrl({
+    tool: 'notes',
+    uid: currentUser?.uid,
+    onRestore: (output, gen) => {
+      setNotes(output)
+      setGenerationId(gen.id)
+      setStatus('success')
+      setHandedOff(true)
+    },
+  })
   // Per-run token: stops a resolved callable from hijacking the UI if Stop was
   // clicked before the response landed.
   const runRef = useRef(0)
@@ -378,6 +392,7 @@ export default function NotesStudio() {
     setErrorMessage('')
     setWarning('')
     setNotes(null)
+    forgetGeneration()
 
     const payload = buildInputs()
     const lockResult = await runGenerateLocked({
@@ -414,6 +429,7 @@ export default function NotesStudio() {
     }
     setNotes(res.data.notes)
     setGenerationId(res.data.generationId)
+    rememberGeneration(res.data.generationId)
     setUsage(res.data.usage)
     setWarning(res.data.warning || '')
     setStatus('success')

@@ -14,6 +14,7 @@ import {
   buildDraftPayload,
   isLiveDraft,
   pickFreshestDraft,
+  pickFresherLocal,
   computeDirtyFingerprint,
   pushVersion,
 } from './draftCore.js'
@@ -139,6 +140,26 @@ console.log('\nresolveTabStatus — earliest claim owns the draft')
     resolveTabStatus({ myTabId: 'b', myClaimedAt: 100, peers: [{ tabId: 'a', claimedAt: 100, lastSeen: now }], now }) === 'shadow',
     'exact claim tie breaks on tabId',
   )
+}
+
+// ── pickFresherLocal: IndexedDB record vs the last-gasp localStorage mirror ──
+{
+  console.log('pickFresherLocal')
+  const idb = { payload: { savedAt: 100, form: { topic: 'old' } }, versions: [{ savedAt: 50 }] }
+  const newerMirror = { savedAt: 200, form: { topic: 'typed just before the refresh' } }
+  const olderMirror = { savedAt: 10, form: { topic: 'ancient' } }
+
+  const a = pickFresherLocal(idb, newerMirror)
+  assert(a.payload.form.topic === 'typed just before the refresh', 'a NEWER mirror beats a stale IndexedDB record')
+  assert(a.versions.length === 1, '…and the version ring still comes from IndexedDB')
+  assert(pickFresherLocal(idb, olderMirror).payload.form.topic === 'old', 'an older mirror loses to IndexedDB')
+  assert(pickFresherLocal(idb, { savedAt: 100, form: { topic: 'tie' } }).payload.form.topic === 'old', 'a tie keeps the richer IndexedDB record')
+  assert(pickFresherLocal(null, newerMirror).payload.savedAt === 200, 'mirror alone is used when IndexedDB has nothing')
+  assert(pickFresherLocal(null, newerMirror).versions.length === 0, 'mirror alone carries no versions')
+  assert(pickFresherLocal(idb, null).payload.savedAt === 100, 'IndexedDB alone is used when there is no mirror')
+  assert(pickFresherLocal(null, null) === null, 'nothing anywhere → null')
+  assert(pickFresherLocal({ payload: null, versions: [] }, null) === null, 'an empty IndexedDB record is treated as nothing')
+  assert(pickFresherLocal({ payload: { savedAt: 5 } }, null).versions.length === 0, 'a record with no ring yields an empty ring, not undefined')
 }
 
 if (failures > 0) {
