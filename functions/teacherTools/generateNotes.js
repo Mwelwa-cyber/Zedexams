@@ -33,6 +33,7 @@ const {
   isStaffRole,
 } = require("../aiService");
 const {callClaude} = require("./anthropicClient");
+const {describeAiError} = require("./aiErrorDetail");
 
 const {resolveCbcContext} = require("./cbcKnowledge");
 const {validateNotes} = require("./notesSchema");
@@ -318,7 +319,7 @@ async function runLearnerNotes({uid, inputs, apiKey, idempotencyKey, sourcePlan}
   } catch (err) {
     await genRef.update({
       status: "failed",
-      errorMessage: String(err && err.message || err).slice(0, 500),
+      errorMessage: describeAiError(err),
     });
     // Nothing usable came back — do not charge for a transient failure.
     try {
@@ -519,7 +520,7 @@ async function runNotes({uid, rawInputs, apiKey, idempotencyKey}) {
   } catch (err) {
     await genRef.update({
       status: "failed",
-      errorMessage: String(err && err.message || err).slice(0, 500),
+      errorMessage: describeAiError(err),
     });
     // No usable notes were returned — roll the counter back so the teacher is
     // not charged for a transient failure. Best-effort: must not mask the

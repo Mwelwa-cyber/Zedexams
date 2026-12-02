@@ -82,6 +82,28 @@ function unwrapApiError(res, errBody) {
   return new HttpsError(
     "unavailable",
     "AI is temporarily unavailable. Please try again.",
+    // Real cause for ops (stored by describeAiError, never shown to a teacher):
+    // a retired model (404), a bad key (401) and a rejected body (400) all share
+    // the friendly message above.
+    {
+      status: res.status,
+      type: errBody?.error?.type || null,
+      apiMessage: errBody?.error?.message || null,
+    },
+  );
+}
+
+/**
+ * A reply cut off by max_tokens is not "malformed" — the model was still
+ * writing. Say so, because the fix (a smaller paper) is the teacher's, and the
+ * old "unexpected response shape" wording sent everyone looking for a bug.
+ */
+function truncatedOutputError() {
+  return new HttpsError(
+    "internal",
+    "The AI ran out of room before finishing. Try fewer topics or a shorter " +
+    "paper, then try again.",
+    {reason: "max_tokens"},
   );
 }
 
@@ -372,6 +394,12 @@ async function callClaudeTool({
   const toolUse = blocks.find(
     (b) => b?.type === "tool_use" && b?.name === toolName,
   );
+  if (data?.stop_reason === "max_tokens") {
+    console.error("Claude tool-use reply truncated by max_tokens", {
+      maxTokens, outputTokens: data?.usage?.output_tokens,
+    });
+    throw truncatedOutputError();
+  }
   if (!toolUse || !toolUse.input || typeof toolUse.input !== "object") {
     console.error("Claude tool-use response missing tool_use block", {
       stopReason: data?.stop_reason,
@@ -436,6 +464,7 @@ async function callClaudeStream({
     throw new HttpsError(
       "unavailable",
       "AI is temporarily unavailable. Please try again.",
+      {reason: "fetch_failed", apiMessage: String(err && err.message || err)},
     );
   }
 
@@ -462,7 +491,18 @@ async function callClaudeStream({
   let modelOut = model;
 
   while (true) {
-    const {done, value} = await reader.read();
+    let chunk;
+    try {
+      chunk = await reader.read();
+    } catch (err) {
+      console.error("Claude stream dropped mid-response", err);
+      throw new HttpsError(
+        "unavailable",
+        "AI is temporarily unavailable. Please try again.",
+        {reason: "stream_dropped", apiMessage: String(err && err.message || err)},
+      );
+    }
+    const {done, value} = chunk;
     if (done) break;
     buffer += decoder.decode(value, {stream: true});
     const lines = buffer.split("\n");
@@ -514,6 +554,12 @@ async function callClaudeStream({
   // through to the caller for the same handling as a non-streaming tool call.
   let parsedTool = null;
   if (wantsTool) {
+    if (stopReason === "max_tokens") {
+      console.error("Tool stream truncated by max_tokens", {
+        maxTokens, bufferLen: toolJsonBuffer.length,
+      });
+      throw truncatedOutputError();
+    }
     if (!toolJsonBuffer.trim()) {
       console.error("Tool stream produced no input_json_delta", {stopReason});
       throw new HttpsError(
@@ -557,6 +603,7 @@ async function postAnthropic(apiKey, body) {
     throw new HttpsError(
       "unavailable",
       "AI is temporarily unavailable. Please try again.",
+      {reason: "fetch_failed", apiMessage: String(err && err.message || err)},
     );
   }
   if (!res.ok) {
@@ -568,6 +615,9 @@ async function postAnthropic(apiKey, body) {
 
 module.exports = {
   callClaude,
+  // Exported for unit tests of the tool/stream error mapping.
+  callClaudeTool,
+  callClaudeStream,
   DEFAULT_MODEL,
   FALLBACK_MODEL,
   // Exported for unit tests of the deliver-the-product retry/fallback logic.
