@@ -17,13 +17,19 @@ class HttpsError extends Error {
 const origLoad = Module._load;
 Module._load = function (request, ...rest) {
   if (request === "firebase-functions/v2/https") return {HttpsError};
+  // callClaude loads the budget gate lazily; a no-op gate keeps this test off
+  // Firestore (the gate has its own tests).
+  if (request === "../aiCostTracking") {
+    return {
+      beginAiCall: async () => ({allowed: true, reservation: {}}),
+      releaseAiCall: async () => {},
+      settleAiCall: async () => {},
+    };
+  }
   return origLoad.call(this, request, ...rest);
 };
-const {callClaudeTool, callClaudeStream, isDeliverableRetry} =
-  require("./anthropicClient");
+const {callClaude, isDeliverableRetry} = require("./anthropicClient");
 const {describeAiError} = require("./aiErrorDetail");
-Module._load = origLoad;
-
 let passed = 0;
 function ok(name, cond) {
   assert.ok(cond, name);
@@ -31,11 +37,13 @@ function ok(name, cond) {
   console.log(`  ok  ${name}`);
 }
 
-const args = {
-  apiKey: "k", systemPrompt: "s", messages: [{role: "user", content: "x"}],
+const base = {
+  systemPrompt: "s", messages: [{role: "user", content: "x"}],
   maxTokens: 100, temperature: 0, model: "claude-sonnet-4-6",
   toolName: "emit", toolInputSchema: {type: "object"},
 };
+const toolCall = () => callClaude("k", {...base, mode: "tool"});
+const streamCall = () => callClaude("k", {...base, mode: "stream", onToken() {}});
 const json = (status, body) => ({
   ok: status < 400, status, json: async () => body,
 });
@@ -58,7 +66,7 @@ console.error = () => {};
     stop_reason: "max_tokens", usage: {output_tokens: 100},
     content: [{type: "tool_use", name: "emit", input: {partial: true}}],
   });
-  let e = await callClaudeTool(args).catch((x) => x);
+  let e = await toolCall().catch((x) => x);
   ok("tool: max_tokens is its own error, even with a partial tool_use block",
     e.details && e.details.reason === "max_tokens");
   ok("tool: truncation says what to do and is a re-rollable 'shape' error",
@@ -68,12 +76,12 @@ console.error = () => {};
     {type: "content_block_delta", delta: {type: "input_json_delta", partial_json: "{\"a\":"}},
     {type: "message_delta", delta: {stop_reason: "max_tokens"}, usage: {output_tokens: 100}},
   ]);
-  e = await callClaudeStream({...args, onToken() {}}).catch((x) => x);
+  e = await streamCall().catch((x) => x);
   ok("stream: max_tokens is its own error, not 'malformed'",
     e.details && e.details.reason === "max_tokens" && !/malformed/.test(e.message));
 
   global.fetch = async () => json(404, {error: {type: "not_found_error", message: "model: x"}});
-  e = await callClaudeTool(args).catch((x) => x);
+  e = await toolCall().catch((x) => x);
   ok("API error keeps the friendly message", /temporarily unavailable/.test(e.message));
   ok("API error carries status + type for ops",
     e.details.status === 404 && e.details.type === "not_found_error");
@@ -93,6 +101,7 @@ console.error = () => {};
 
   console.error = quiet;
   global.fetch = realFetch;
+  Module._load = origLoad;
   console.log(`\nAll ${passed} assertions passed.`);
 })().catch((x) => {
   console.error = quiet;

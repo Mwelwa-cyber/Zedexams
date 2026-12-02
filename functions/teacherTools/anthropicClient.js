@@ -615,9 +615,6 @@ async function postAnthropic(apiKey, body) {
 
 module.exports = {
   callClaude,
-  // Exported for unit tests of the tool/stream error mapping.
-  callClaudeTool,
-  callClaudeStream,
   DEFAULT_MODEL,
   FALLBACK_MODEL,
   // Exported for unit tests of the deliver-the-product retry/fallback logic.
