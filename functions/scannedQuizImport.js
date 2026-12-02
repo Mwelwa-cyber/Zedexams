@@ -57,7 +57,7 @@ const VISION_MODEL =
   process.env.SCANNED_IMPORT_MODEL ||
   process.env.ANTHROPIC_VISION_MODEL ||
   process.env.ANTHROPIC_MODEL ||
-  "claude-sonnet-4-5";
+  "claude-sonnet-4-6";
 
 // The OpenAI model used ONLY for the FALLBACK recall assist (list the printed
 // question numbers off the page images) when Gemini is unavailable. A small

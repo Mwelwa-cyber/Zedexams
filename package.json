@@ -477,6 +477,7 @@
     "test:ai-error-reasons": "node functions/aiErrorReasons.test.js",
     "test:rate-limit-error": "node functions/rateLimit.test.js",
     "test:ai-provider-inventory": "node functions/aiProviderCallInventory.test.js",
+    "test:openai-image-client": "node functions/openaiClient.test.js",
     "test:retired-models": "node scripts/test-retired-anthropic-models.mjs",
     "test:ai-endpoint-discovery": "node functions/aiEndpointDiscovery.test.js",
     "test:restore-firestore": "node scripts/test-restore-firestore.mjs",

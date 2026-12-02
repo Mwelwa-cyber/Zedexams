@@ -125,7 +125,7 @@ console.log("aiUsageShards");
     installStub(db);
     const N = 200;
     await Promise.all(Array.from({length: N}, (_, i) =>
-      recordAiUsage({uid: `u${i % 5}`, model: "claude-sonnet-4-5", usage: sonnetUsage(), tool: "generateQuiz"})));
+      recordAiUsage({uid: `u${i % 5}`, model: "claude-sonnet-4-6", usage: sonnetUsage(), tool: "generateQuiz"})));
 
     const dayShards = childDocs(db, `aiUsage/${DATE}/shards`);
     ok("day writes spread across multiple shards (no hot doc)", dayShards.length >= 2);
@@ -146,8 +146,8 @@ console.log("aiUsageShards");
     installStub(db);
     // 120 calls to the dominant tool, 12 to another.
     await Promise.all([
-      ...Array.from({length: 120}, () => recordAiUsage({uid: "u1", model: "claude-sonnet-4-5", usage: sonnetUsage(), tool: "zedChat"})),
-      ...Array.from({length: 12}, () => recordAiUsage({uid: "u2", model: "claude-sonnet-4-5", usage: sonnetUsage(), tool: "generateNotes"})),
+      ...Array.from({length: 120}, () => recordAiUsage({uid: "u1", model: "claude-sonnet-4-6", usage: sonnetUsage(), tool: "zedChat"})),
+      ...Array.from({length: 12}, () => recordAiUsage({uid: "u2", model: "claude-sonnet-4-6", usage: sonnetUsage(), tool: "generateNotes"})),
     ]);
     const toolShardDocs = childDocs(db, `aiUsage/${DATE}/toolShards`);
     const dominantShards = toolShardDocs.filter((d) => d.tool === "zedChat");
@@ -168,7 +168,7 @@ console.log("aiUsageShards");
 
     // 50 calls this month.
     await Promise.all(Array.from({length: 50}, () =>
-      recordAiUsage({uid: "u1", model: "claude-sonnet-4-5", usage: sonnetUsage(), tool: "generateQuiz"})));
+      recordAiUsage({uid: "u1", model: "claude-sonnet-4-6", usage: sonnetUsage(), tool: "generateQuiz"})));
 
     // Seed a DIFFERENT month's shards — must NOT leak into this month's read.
     await db.collection("aiUsageMonthly").doc("2000-01")

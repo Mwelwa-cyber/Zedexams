@@ -1,6 +1,8 @@
 # 09 — AI Architecture
 
 > Snapshot as of 2026-07-17 — verify before acting. Audited commit `0cd4c49`.
+>
+> Updated 2026-12-01: the Anthropic default-model rows and AI-6 now describe the state after Sonnet 4.5 was retired (2026-11-30), and the OpenAI image rows describe the model ladder that replaced the retired gpt-image-1; everything else is as audited.
 
 ZedExams runs AI on **three provider surfaces**, all server-side except one client-side Gemini path. Every server model client wraps calls in a **reserve → settle → release** budget gate; per-user caps are enforced separately per caller.
 
@@ -10,11 +12,11 @@ ZedExams runs AI on **three provider surfaces**, all server-side except one clie
 
 | Client | File | Default model | Env override | Used for |
 |---|---|---|---|---|
-| `callAnthropic` + chat builders | `functions/aiService.js:10` | `claude-sonnet-4-5` | `ANTHROPIC_MODEL` | explainAnswer, editQuizQuestion, generateQuiz, structureImportedQuiz, verifyQuiz, markAnswer, note insights/smart, studyPlan, Bonga + agent crons |
-| `callClaude` (teacher ladder) | `functions/teacherTools/anthropicClient.js:29` | `claude-sonnet-4-6` | `ANTHROPIC_MODEL` (primary) + `ANTHROPIC_FALLBACK_MODEL` (default `claude-sonnet-4-5`) | all teacher `generate*` studios, scanned-quiz import, note OCR |
+| `callAnthropic` + chat builders | `functions/aiService.js:13` | `claude-sonnet-4-6` | `ANTHROPIC_MODEL` | explainAnswer, editQuizQuestion, generateQuiz, structureImportedQuiz, verifyQuiz, markAnswer, note insights/smart, studyPlan, Bonga + agent crons |
+| `callClaude` (teacher ladder) | `functions/teacherTools/anthropicClient.js:29` | `claude-sonnet-4-6` | `ANTHROPIC_MODEL` (primary) + `ANTHROPIC_FALLBACK_MODEL` (default `claude-sonnet-5`) | all teacher `generate*` studios, scanned-quiz import, note OCR |
 
 - **Vex** `verifyQuiz` = Haiku 4.5. `visualSafety` `SAFETY_MODEL` = `claude-haiku-4-5` (`visualSafetyCore.js:7`, env `VISUAL_SAFETY_MODEL`).
-- **Divergence (config risk):** `aiService` defaults to `sonnet-4-5`, `teacherTools` to `sonnet-4-6`, both reading the same `ANTHROPIC_MODEL`. When unset, the two stacks run different models.
+- **Divergence (resolved 2026-12-01):** both stacks now default to `sonnet-4-6` and read the same `ANTHROPIC_MODEL`. They had split — `aiService` on Sonnet 4.5, which was retired 2026-11-30 — which left the `aiService` stack on a dead model while the teacher studios kept working.
 - System prompt sent as an ephemeral cache block (prompt caching). `callClaude` supports thinking/output_config + tool-forced JSON.
 
 ### OpenAI
@@ -22,7 +24,7 @@ ZedExams runs AI on **three provider surfaces**, all server-side except one clie
 | Client | File | Default | Env | Use |
 |---|---|---|---|---|
 | `callOpenAI`/`Stream` | `aiService.js:7` | `gpt-4o-mini` | `OPENAI_MODEL`; Zed also `ZED_CHAT_MODEL` (`index.js:1011`) | Zed chat, markAnswer |
-| `callOpenAIImage` | `openaiClient.js:25` | `gpt-image-1` | `OPENAI_IMAGE_MODEL` | generateDiagram, generateNotePictures |
+| `callOpenAIImage` | `openaiClient.js:33` | `gpt-image-2.5-flare`, then `gpt-image-2.5-sunburst` if OpenAI answers that a model does not exist (`gpt-image-1` was retired 2026-10-23) | `OPENAI_IMAGE_MODEL` + `OPENAI_IMAGE_FALLBACK_MODEL` | generateDiagram, generateNotePictures |
 | `embedText` | `openaiEmbeddings.js:14` | `text-embedding-3-small` | `OPENAI_EMBED_MODEL` | Qix semantic dedup |
 
 ### Gemini
@@ -106,7 +108,7 @@ sequenceDiagram
 | `ocrNotePages` (importNote) | Anthropic | verified | assertDailyLimit | yes | uid |
 | `checkShortAnswer`/`markAnswer` | Anthropic | verified | assertDailyLimit | yes | uid+tool |
 | teacher `generate*` studios | Anthropic callClaude | staff | assertAndIncrement | yes | uid+tool |
-| `generateDiagram` | OpenAI gpt-image-1 | staff | assertAndIncrement | yes (image) | uid+tool |
+| `generateDiagram` | OpenAI GPT Image (2.5 Flare → Sunburst) | staff | assertAndIncrement | yes (image) | uid+tool |
 | `generateNotePictures` | Gemini/OpenAI image | staff | assertAndIncrement | yes | uid+tool |
 | `questionReviewOnWrite` (Qix) | OpenAI embed + Anthropic Haiku | Firestore trigger | none (by design) | yes | tool-only |
 | Bonga WhatsApp | Anthropic Haiku | webhook (no auth) | none | yes | tool-only |
@@ -120,4 +122,4 @@ sequenceDiagram
 | AI-3 | Medium (fragility) | Per-user caps live in each callable, not the model clients — no central chokepoint. A new function that forgets `assertDailyLimit`/`assertAndIncrement` bypasses per-user caps while still hitting the budget gate. No current function found missing them. |
 | AI-4 | Low | OpenAI + Gemini have **no HTTP retry** (Anthropic-only). A 429 fails immediately. |
 | AI-5 | Info | `visualSafety` is **opt-in** ("Check image"), NOT an automatic pre-Storage gate — contradicts CLAUDE.md's "outputs flow through visualSafety before landing in Storage." Only `sanitizePrompt` runs pre-gen. |
-| AI-6 | Info | Default-model divergence sonnet-4-5 vs sonnet-4-6 across the two Anthropic clients when `ANTHROPIC_MODEL` is unset. |
+| AI-6 | Resolved 2026-12-01 | Default-model divergence sonnet-4-5 vs sonnet-4-6 across the two Anthropic clients (Sonnet 4.5 was retired 2026-11-30). Both default to sonnet-4-6 now. |

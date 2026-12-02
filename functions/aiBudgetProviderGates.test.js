@@ -384,16 +384,39 @@ const ORIG_FETCH = global.fetch;
   }
 
   // ── openaiClient.callOpenAIImage wiring ──────────────────────────────────
-  const {callOpenAIImage} = require("./openaiClient");
+  const {
+    callOpenAIImage, ALLOWED_OPENAI_SIZES,
+    DEFAULT_OPENAI_IMAGE_MODEL, FALLBACK_OPENAI_IMAGE_MODEL,
+  } = require("./openaiClient");
   {
     tracking._resetBudgetCache();
     const db = installDb();
     stubFetch([jsonRes({data: [{b64_json: "aW1n"}]})]);
     const out = await callOpenAIImage("k", {prompt: "a cell diagram"});
     await flush();
+    // The default call is medium 1536x1024 on the default model. The expected
+    // figure comes from the price table, not a literal, so changing the model
+    // can't quietly turn this into a $0 assertion — it must also be above zero.
+    const flat = tracking.imageCostUsd(DEFAULT_OPENAI_IMAGE_MODEL, {quality: "medium", size: "1536x1024"});
     ok("callOpenAIImage returns the image", out.b64 === "aW1n");
-    ok("callOpenAIImage settles to the flat per-image actual (0.063)",
-      approx(totalReserved(db, month), 0.063));
+    ok("the default image model has a flat price for the default call", flat > 0);
+    ok(`callOpenAIImage settles to the flat per-image actual (${flat})`,
+      approx(totalReserved(db, month), flat));
+  }
+  {
+    // A model with no row in IMAGE_PRICE_USD prices at $0, so its spend would
+    // silently leave the monthly budget. Every model the client can call, at
+    // every quality and size it allows, must be priced.
+    const unpriced = [];
+    for (const model of [DEFAULT_OPENAI_IMAGE_MODEL, FALLBACK_OPENAI_IMAGE_MODEL]) {
+      for (const quality of ["low", "medium", "high"]) {
+        for (const size of ALLOWED_OPENAI_SIZES) {
+          if (!(tracking.imageCostUsd(model, {quality, size}) > 0)) unpriced.push(`${model} ${quality} ${size}`);
+        }
+      }
+    }
+    ok(`every default image model/quality/size is priced (${unpriced.join(", ") || "none missing"})`,
+      unpriced.length === 0);
   }
   {
     tracking._resetBudgetCache();

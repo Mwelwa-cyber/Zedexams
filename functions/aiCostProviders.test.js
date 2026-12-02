@@ -92,6 +92,19 @@ ok("gpt-image-1 low square → $0.011",
   Math.abs(imageCostUsd("gpt-image-1", {quality: "low", size: "1024x1024"}) - 0.011) < 1e-9);
 ok("gpt-image-1 high portrait → $0.25",
   Math.abs(imageCostUsd("gpt-image-1", {quality: "high", size: "1024x1536"}) - 0.25) < 1e-9);
+// GPT Image 2.5 — the default diagram call (medium, 1536x1024). These pin the
+// ESTIMATE in IMAGE_PRICE_USD; replace both together once measured.
+ok("gpt-image-2.5-flare medium landscape → $0.05 (the default diagram call)",
+  Math.abs(imageCostUsd("gpt-image-2.5-flare", {quality: "medium", size: "1536x1024"}) - 0.05) < 1e-9);
+ok("gpt-image-2.5-flare low square → $0.009",
+  Math.abs(imageCostUsd("gpt-image-2.5-flare", {quality: "low", size: "1024x1024"}) - 0.009) < 1e-9);
+ok("gpt-image-2.5-flare high portrait → $0.20",
+  Math.abs(imageCostUsd("gpt-image-2.5-flare", {quality: "high", size: "1024x1536"}) - 0.2) < 1e-9);
+ok("gpt-image-2.5-sunburst bills at the same rate as flare",
+  imageCostUsd("gpt-image-2.5-sunburst", {quality: "medium", size: "1536x1024"}) ===
+  imageCostUsd("gpt-image-2.5-flare", {quality: "medium", size: "1536x1024"}));
+ok("a dated 2.5 snapshot prices through the family prefix",
+  imageCostUsd("gpt-image-2.5-flare-2026-09-08", {quality: "low", size: "1024x1024"}) === 0.009);
 ok("gemini image model → flat rate, quality/size ignored",
   imageCostUsd("gemini-2.5-flash-image", {}) === 0.039);
 ok("unknown image model → $0",

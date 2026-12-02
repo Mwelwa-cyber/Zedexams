@@ -33,8 +33,7 @@ const {LEARNING_ENVIRONMENT_VALUES} = require("./learningEnvironments");
 const {SCHOOL_RESOURCE_VALUES} = require("./schoolResources");
 
 // Override at deploy-time without a code change. Set LESSON_PLAN_MODEL=claude-haiku-4-5
-// to drop generation time roughly in half at the cost of some reasoning depth,
-// or LESSON_PLAN_MODEL=claude-sonnet-4-5 to roll back this migration.
+// to drop generation time roughly in half at the cost of some reasoning depth.
 //
 // Hard-coded default (rather than DEFAULT_MODEL fallthrough) keeps this
 // migration scoped to the lesson plan tool — generateNotes still gets its

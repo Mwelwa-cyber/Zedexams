@@ -7,7 +7,7 @@
  * policy, setting ANTHROPIC_MODEL=claude-sonnet-5 would fail every generator.
  * The other half of the contract is just as important: a model the policy does
  * not target must go out BYTE-IDENTICAL, or this change would silently alter
- * today's Sonnet 4.5 / Haiku output.
+ * today's Sonnet 4.6 / Haiku output.
  *
  * Plain `node` script. Run: node functions/anthropicRequestPolicy.test.js
  */
@@ -48,8 +48,8 @@ async function main() {
   });
 
   await test("today's models keep sampling and their thinking default", () => {
-    for (const m of ["claude-sonnet-4-5", "claude-sonnet-4-6", "claude-haiku-4-5",
-      "claude-haiku-4-5-20251001", "claude-opus-4-6", "claude-opus-4-5"]) {
+    for (const m of ["claude-sonnet-4-6", "claude-haiku-4-5",
+      "claude-haiku-4-5-20251001", "claude-opus-4-6"]) {
       assert.deepStrictEqual(requestPolicyFor(m),
           {rejectsSampling: false, pinThinkingDisabled: false}, m);
     }
@@ -101,8 +101,8 @@ async function main() {
     return {ok: true, status: 200, headers: {get: () => null}};
   };
   try {
-    await test("a Sonnet 4.5 request goes out as the very same body string", async () => {
-      const init = {method: "POST", body: JSON.stringify(baseBody("claude-sonnet-4-5"))};
+    await test("a Sonnet 4.6 request goes out as the very same body string", async () => {
+      const init = {method: "POST", body: JSON.stringify(baseBody("claude-sonnet-4-6"))};
       await anthropicFetch(MESSAGES_URL, init);
       assert.strictEqual(sent.at(-1).init, init);
     });

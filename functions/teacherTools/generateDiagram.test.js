@@ -4,7 +4,7 @@
  * Recraft and Kie were both decommissioned (2026-06/07): their provider
  * branches, HTTP clients, and API-key secrets were removed. Every request —
  * whether the caller asks for "recraft" (B&W line art) or "kie" (colour
- * illustration) — is now served by gpt-image-1 with a style-appropriate prompt,
+ * illustration) — is now served by the OpenAI image client with a style-appropriate prompt,
  * so neither the Recraft HTTP endpoint nor any Kie client is ever called.
  * Explicit `openai` (photoreal) is unchanged.
  *
@@ -59,6 +59,7 @@ Module._load = function (request, ...rest) {
 };
 
 const {runGenerateDiagram} = require("./generateDiagram");
+const {DEFAULT_OPENAI_IMAGE_MODEL} = require("../openaiClient");
 
 // ── fetch stub: routes by endpoint, records every call ───────────────────
 const calls = [];
@@ -107,7 +108,7 @@ function ok(name, cond) {
 async function main() {
   console.log("generateDiagram provider routing");
 
-  // ── 1. Recraft disabled: a line-art request is served by gpt-image-1, and
+  // ── 1. Recraft disabled: a line-art request is served by the OpenAI image client, and
   //       the Recraft endpoint is NEVER called even with a key present ───────
   calls.length = 0;
   recraftResponse = () => {
@@ -119,7 +120,10 @@ async function main() {
     openaiKey: "ok",
   });
   ok("line-art request → provider openai", out.provider === "openai");
-  ok("line-art request → model gpt-image-1", out.model === "gpt-image-1");
+  // Whatever the image client defaults to — a literal here is what broke when
+  // gpt-image-1 was retired and replaced.
+  ok("line-art request → the image client's default model",
+    Boolean(DEFAULT_OPENAI_IMAGE_MODEL) && out.model === DEFAULT_OPENAI_IMAGE_MODEL);
   ok("line-art request → no Recraft HTTP call (disabled, key ignored)",
     calls.every((c) => c.provider !== "recraft" && c.provider !== "recraft-cdn"));
   // Anchored: the URL must BE a Firebase Storage URL, not merely mention the
@@ -160,7 +164,7 @@ async function main() {
     Boolean(threw) && threw.code === "failed-precondition" &&
     /Image generation is not configured/.test(threw.message));
 
-  // ── 4. A default (line-art) request is served straight by gpt-image-1 ──────
+  // ── 4. A default (line-art) request is served straight by the OpenAI image client ──────
   calls.length = 0;
   recraftResponse = () => {
     throw new Error("Recraft must not be called — it is decommissioned");
@@ -241,7 +245,7 @@ async function main() {
   ok("both time out → deadline-exceeded (not bare internal)",
     Boolean(threw) && threw.code === "deadline-exceeded");
 
-  // ── 9. Kie decommissioned: a colour request is served by gpt-image-1 with
+  // ── 9. Kie decommissioned: a colour request is served by the OpenAI image client with
   //       the colour-illustration guard, and no Kie client is ever called ─────
   calls.length = 0;
   openaiResponse = () => ok200({data: [{b64_json: FAKE_PNG_B64}]});
