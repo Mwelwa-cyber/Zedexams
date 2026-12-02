@@ -910,6 +910,7 @@
     "test:learner-notes-schema": "node functions/teacherTools/learnerNotesSchema.test.js",
     "test:learner-notes-printable": "node src/utils/learnerNotesPrintable.test.js",
     "contrast:routes": "node scripts/test-route-contrast.mjs",
+    "test:route-settle": "node scripts/test-route-settle.mjs",
     "test:functions-manifest": "node scripts/test-functions-manifest.mjs",
     "test:function-memory-floor": "node scripts/test-function-memory-floor.mjs",
     "test:function-error-watch-core": "node functions/monitoring/functionErrorWatchCore.test.js",

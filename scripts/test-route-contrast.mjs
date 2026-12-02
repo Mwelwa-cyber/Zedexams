@@ -37,6 +37,7 @@ import { existsSync, readFileSync, readdirSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { MEASURE } from './lib/contrastMeasure.mjs'
+import { settleByMeasurement } from './lib/settleByMeasurement.mjs'
 
 const __dirname = dirname(fileURLToPath(import.meta.url))
 const ROOT = resolve(__dirname, '..')
@@ -252,50 +253,6 @@ async function main() {
     root: ROOT,
     preview: { port: 0, strictPort: false, host: '127.0.0.1' },
   })
-/**
- * Wait until the page's measurable text stops growing.
- *
- * Two consecutive equal readings, ~150ms apart, mean React has stopped
- * committing — which is the fact the old fixed delay was guessing at. The
- * loop also exits early once the count is comfortably past the minimum,
- * because a page with plenty of measured text has plainly settled and
- * there is no reason to spend another poll on it.
- *
- * Bounded by SETTLE_DEADLINE_MS. Returning on the deadline is deliberate:
- * the CALLER decides pass or fail from the final measurement, so a page
- * that never settles still fails on MIN_MEASURED_PAIRS rather than
- * throwing here with a different message.
- */
-const SETTLE_POLL_MS = 150
-const SETTLE_DEADLINE_MS = 6_000
-async function settleByMeasurement(page) {
-  const started = Date.now()
-  let previous = -1
-  let stableFor = 0
-  while (Date.now() - started < SETTLE_DEADLINE_MS) {
-    await new Promise((r) => setTimeout(r, SETTLE_POLL_MS))
-    let count = 0
-    try {
-      count = (await page.evaluate(MEASURE)).pairs.length
-    } catch {
-      // A navigation mid-evaluate (a route that redirects) invalidates the
-      // context. Treat it as "not settled yet" and let the next poll read
-      // the page we landed on.
-      previous = -1
-      continue
-    }
-    if (count === previous) {
-      stableFor += 1
-      // Two agreeing reads, or a page already well past the bar.
-      if (stableFor >= 1 && count >= MIN_MEASURED_PAIRS) return
-      if (stableFor >= 2) return
-    } else {
-      stableFor = 0
-    }
-    previous = count
-  }
-}
-
   const base = server.resolvedUrls.local[0].replace(/\/$/, '')
   console.log(`[route-contrast] live pass (Midnight) at ${base}`)
   try {
@@ -343,7 +300,15 @@ async function settleByMeasurement(page) {
         // mask a genuinely under-rendering route: MIN_MEASURED_PAIRS below
         // is unchanged and still fails, and the deadline is bounded — a
         // route that never fills in simply fails a little later.
-        await settleByMeasurement(page)
+        //
+        // "Stops growing" is not enough on its own, though: a route waiting
+        // for its lazy chunk is perfectly still at 8-10 pairs. Agreement only
+        // counts once the page is past the floor — see lib/settleByMeasurement.mjs
+        // for the flake that rule replaced, and test:route-settle for the pin.
+        await settleByMeasurement({
+          measureCount: async () => (await page.evaluate(MEASURE)).pairs.length,
+          minPairs: MIN_MEASURED_PAIRS,
+        })
         // The saved theme must actually be showing — this is the regression
         // where navigation reset the body class to the default palette.
         const bodyTheme = await page.evaluate(() => document.body.className)
