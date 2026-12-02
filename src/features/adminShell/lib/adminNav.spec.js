@@ -209,13 +209,17 @@ describe('where am I — the shipped registry', () => {
 describe('the retired /admin/generate/* studio copies', () => {
   const SLUGS = ['worksheet', 'flashcards', 'scheme-of-work', 'class-timetable', 'notes']
 
-  it('redirect, admin-only, to the teacher studio of the same name', () => {
+  it('redirect, behind the gates the old admin page had (admin role AND admin MFA), to the teacher studio of the same name', () => {
     const routes = declaredAdminRoutes().filter((r) => r.path.startsWith('/admin/generate/'))
     expect(routes.map((r) => r.path).sort()).toEqual(SLUGS.map((s) => `/admin/generate/${s}`).sort())
     for (const { path, line } of routes) {
       const slug = path.slice('/admin/generate/'.length)
-      expect(line, path).toContain('<ProtectedRoute requiredRole="admin">')
-      expect(line, path).toContain(`<Navigate to="/teacher/generate/${slug}" replace />`)
+      // The teacher route checks only the role, so without the MFA gate here
+      // an admin who never enrolled MFA would get through an address that
+      // used to stop them (AdminRoute = ProtectedRoute + AdminMfaGate).
+      expect(line, path).toContain(
+        `<ProtectedRoute requiredRole="admin"><AdminMfaGate><Navigate to="/teacher/generate/${slug}" replace /></AdminMfaGate></ProtectedRoute>`,
+      )
     }
   })
 

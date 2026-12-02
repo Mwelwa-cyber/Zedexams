@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { render, screen } from '@testing-library/react'
-import { MemoryRouter, Routes, Route } from 'react-router-dom'
+import { MemoryRouter, Navigate, Routes, Route } from 'react-router-dom'
 
 vi.mock('../../contexts/AuthContext', () => ({ useAuth: vi.fn() }))
 
@@ -38,5 +38,36 @@ describe('AdminMfaGate', () => {
   it('does NOT loop on the setup route: renders it even without MFA', () => {
     renderAt('/admin/security/mfa-setup', { mfaEnrolled: false })
     expect(screen.getByText('SETUP PAGE')).toBeInTheDocument()
+  })
+
+  // The retired /admin/generate/* studio copies are redirects to the teacher
+  // studios now (App.jsx), and the teacher route checks only the role. So the
+  // gate wrapped around the redirect is what still stops an admin who has not
+  // enrolled MFA at those addresses — it must decide BEFORE the redirect fires.
+  function renderRedirectAt(auth) {
+    useAuth.mockReturnValue(auth)
+    return render(
+      <MemoryRouter initialEntries={['/admin/generate/notes']}>
+        <Routes>
+          <Route
+            path="/admin/generate/notes"
+            element={<AdminMfaGate><Navigate to="/teacher/generate/notes" replace /></AdminMfaGate>}
+          />
+          <Route path="/teacher/generate/notes" element={<div>TEACHER STUDIO</div>} />
+          <Route path="/admin/security/mfa-setup" element={<div>SETUP PAGE</div>} />
+        </Routes>
+      </MemoryRouter>,
+    )
+  }
+
+  it('stops an admin WITHOUT MFA before a redirect it wraps can fire', () => {
+    renderRedirectAt({ mfaEnrolled: false })
+    expect(screen.getByText('SETUP PAGE')).toBeInTheDocument()
+    expect(screen.queryByText('TEACHER STUDIO')).not.toBeInTheDocument()
+  })
+
+  it('lets an admin WITH MFA through the redirect it wraps', () => {
+    renderRedirectAt({ mfaEnrolled: true })
+    expect(screen.getByText('TEACHER STUDIO')).toBeInTheDocument()
   })
 })
