@@ -29,8 +29,8 @@
  *     page that does not exist fails the build instead of quietly matching
  *     nothing. (A bare prefix such as `/admin/quizzes` is not a page, and the
  *     guard rightly refused it.)
- *   • The LONGEST matching route wins, so `/admin/quizzes/new` is "Create
- *     quiz" even though "Manage content" also claims `/admin/quizzes`. Ties
+ *   • The LONGEST matching route wins, so `/admin/lessons/new` is "Create
+ *     note" even though "Notes Studio" also claims `/admin/lessons`. Ties
  *     keep registry order.
  */
 
