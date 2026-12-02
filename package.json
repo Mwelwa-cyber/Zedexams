@@ -508,6 +508,7 @@
     "test:rich-formatting": "node src/utils/richTextFormatting.test.js",
     "test:exam-paper-library": "node functions/teacherTools/examPaperLibraryHelpers.test.js",
     "test:anthropic-client": "node functions/teacherTools/anthropicClient.test.js",
+    "test:lesson-draft": "node src/features/lessons/lib/lessonDraftCore.test.js",
     "test:lesson-count": "node functions/teacherTools/lessonCount.test.js",
     "test:notes-plan-source": "node functions/teacherTools/notesPlanSource.test.js",
     "test:bloom-taxonomy": "node functions/teacherTools/bloomTaxonomy.test.js",

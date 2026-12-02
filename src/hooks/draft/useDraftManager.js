@@ -42,8 +42,7 @@ import {
 import { createTabLock } from './draftTabLock.js'
 import { useNetworkStatus } from '../useNetworkStatus.js'
 import { beginCriticalWork } from '../../utils/criticalWork.js'
-import { normalizeAdvancedPreferences } from '../../utils/teacherSettingsCore.js'
-import { useAuth } from '../../contexts/AuthContext.jsx'
+import { useAutosavePreference } from '../useAutosavePreference.js'
 
 const EMPTY_RECOVERY = { available: false, payload: null, source: null }
 
@@ -72,8 +71,7 @@ export function useDraftManager({
   // normalizer's default) — a teacher who never opened Settings keeps the safety
   // net. Off means off all the way down: nothing is written, nothing is offered
   // back, and no unload warning is held for edits that will not be saved.
-  const { userProfile } = useAuth() || {}
-  const autosavePref = normalizeAdvancedPreferences(userProfile?.teacherPreferences?.advanced).autosave
+  const autosavePref = useAutosavePreference()
 
   const active = Boolean(enabled && autosavePref && uid && draftId && descriptor)
 

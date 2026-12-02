@@ -37,6 +37,27 @@ describe('saveCreateQuizDraft', () => {
     expect(typeof saved.savedAt).toBe('number')
   })
 
+  it('persists parts, so the quiz structure survives a refresh (they were read on restore but never written)', () => {
+    const parts = [{ id: 'p1', title: 'Part A' }, { id: 'p2', title: 'Part B' }]
+    saveCreateQuizDraft('u1', {
+      form: { title: 'My quiz' },
+      sections: [{ kind: 'single', question: { text: 'Q1' } }],
+      parts,
+      creationMode: 'manual',
+    })
+    expect(JSON.parse(localStorage.getItem(KEY('u1'))).parts).toEqual(parts)
+    expect(loadCreateQuizDraft('u1').parts).toEqual(parts)
+  })
+
+  it('writes an empty parts list rather than omitting it when there are none', () => {
+    saveCreateQuizDraft('u1', {
+      form: { title: 'x' },
+      sections: [{ kind: 'single', question: { text: 'Q1' } }],
+      creationMode: 'manual',
+    })
+    expect(JSON.parse(localStorage.getItem(KEY('u1'))).parts).toEqual([])
+  })
+
   it('strips a blob: URL off a question image', () => {
     saveCreateQuizDraft('u1', {
       sections: [{ kind: 'single', question: { text: 'Q', imageUrl: 'blob:abc' } }],

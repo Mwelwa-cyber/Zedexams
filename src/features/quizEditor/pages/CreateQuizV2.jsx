@@ -5,6 +5,8 @@ import { uploadBytes } from '../../../firebase/attestedStorage'
 import { useFirestore } from '../../../hooks/useFirestore'
 import { useAuth } from '../../../contexts/AuthContext'
 import { useRequestLock } from '../../../hooks/useRequestLock'
+import { useAutosavePreference } from '../../../hooks/useAutosavePreference'
+import { useDebouncedDraftWrite } from '../../../hooks/useDebouncedDraftWrite'
 import {
   clearCreateQuizDraft,
   loadCreateQuizDraft,
@@ -417,11 +419,14 @@ export default function CreateQuizV2() {
 
   // Draft auto-save: restore any previously typed work on mount so a page
   // refresh no longer wipes the editor clean.
+  const autosaveOn = useAutosavePreference()
   const draftRestoredRef = useRef(false)
   useEffect(() => {
     if (draftRestoredRef.current) return
     if (!currentUser?.uid) return
     draftRestoredRef.current = true
+    // "Autosave drafts" off: nothing is written, so nothing is offered back.
+    if (!autosaveOn) return
 
     const draft = loadCreateQuizDraft(currentUser.uid)
     if (!draft) return
@@ -442,19 +447,22 @@ export default function CreateQuizV2() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [currentUser?.uid])
 
-  // Debounced write-through so typing stays cheap.
-  useEffect(() => {
-    if (!currentUser?.uid) return
-    if (!draftRestoredRef.current) return
-    if (hasOnlyEmptyStarterSection(sections) && !form.title.trim()) {
-      // Nothing worth saving yet.
-      return
-    }
-    const timer = setTimeout(() => {
-      saveCreateQuizDraft(currentUser.uid, { form, sections, parts, creationMode })
-    }, 800)
-    return () => clearTimeout(timer)
-  }, [form, sections, parts, creationMode, currentUser?.uid])
+  // Debounced write-through so typing stays cheap — and a synchronous write when
+  // the page is hidden / closed / left, so an edit in the last second survives a
+  // refresh. `null` = nothing worth saving yet.
+  const draftUid = currentUser?.uid
+  const draftPayload = useMemo(() => {
+    if (!draftUid) return null
+    if (!draftRestoredRef.current) return null
+    if (hasOnlyEmptyStarterSection(sections) && !form.title.trim()) return null
+    return { uid: draftUid, form, sections, parts, creationMode }
+  }, [draftUid, form, sections, parts, creationMode])
+  const { cancel: cancelDraftWrite } = useDebouncedDraftWrite({
+    enabled: autosaveOn,
+    delay: 800,
+    payload: draftPayload,
+    write: (p) => saveCreateQuizDraft(p.uid, p),
+  })
 
   // True once the admin explicitly picks a grade. Lets an import that couldn't
   // detect a grade tell an admin-chosen grade apart from the untouched default,
@@ -519,6 +527,7 @@ export default function CreateQuizV2() {
     setImportSummary(null)
     setChecklistOpen(false)
     checklistAutoOpenedRef.current = false
+    cancelDraftWrite() // before clearing, or the unmount flush rewrites it
     clearCreateQuizDraft(currentUser?.uid)
     show('Cleared. Starting fresh.')
     window.scrollTo({ top: 0, behavior: 'smooth' })
@@ -1427,6 +1436,7 @@ export default function CreateQuizV2() {
 
       await saveQuestions(quizId, questionsForSave)
       setImportedAssets({})
+      cancelDraftWrite() // before clearing, or the unmount flush rewrites it
       clearCreateQuizDraft(currentUser.uid)
 
       show(publish ? 'Quiz published!' : submit ? 'Submitted for approval!' : 'Saved as draft!')
