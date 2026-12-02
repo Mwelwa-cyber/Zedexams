@@ -87,9 +87,19 @@ ok("recentUtcDateKeys returns N newest-first UTC dates",
   (() => { const k = recentUtcDateKeys(new Date("2030-03-02T01:00:00Z"), 3);
     return k.length === 3 && k[0] === "2030-03-02" && k[2] === "2030-02-28"; })());
 
-ok("HEARTBEATS registry covers the four ops subsystems",
-  HEARTBEATS.length === 4 && HEARTBEATS.map((h) => h.name).sort().join(",") ===
-    "firestore-backup,function-error-watch,ratelimit-health,storage-backup");
+ok("HEARTBEATS registry covers the five ops subsystems",
+  HEARTBEATS.length === 5 && HEARTBEATS.map((h) => h.name).sort().join(",") ===
+    "firestore-backup,function-error-watch,model-existence-check,ratelimit-health,storage-backup");
+
+// The model check speaks only when a model is gone or going, so — like the error
+// watch — a run that never happens reads as a quiet day until a heartbeat says
+// otherwise. Daily cadence, so the backups' 30h slack rather than the watch's 1h.
+ok("the model-existence heartbeat matches a daily cadence and the doc the check writes",
+  (() => {
+    const hb = HEARTBEATS.find((h) => h.name === "model-existence-check");
+    return hb.kind === "doc" && hb.collection === "opsMonitorState" &&
+      hb.doc === "modelExistenceHeartbeat" && hb.maxAgeHours === 30;
+  })());
 
 // The error watch is the one entry guarding a MONITOR rather than a job, and it
 // is here because that monitor's healthy output is silence — "no alerts" and
@@ -112,7 +122,7 @@ ok("the error-watch heartbeat is tighter than the backup ones, matching its cade
   // Ages in HOURS. The error watch runs every 5 minutes with a 1h maxAge, so a
   // fresh value for it is well under an hour — 0.1 is six minutes.
   const allFresh = {"firestore-backup": 5, "storage-backup": 3, "ratelimit-health": 1,
-    "function-error-watch": 0.1};
+    "function-error-watch": 0.1, "model-existence-check": 6};
 
   // ── all heartbeats fresh → healthy, no alert ─────────────────────────────
   {

@@ -2038,6 +2038,26 @@
       "classification": "mechanical",
       "batch": null
     },
+    "modelExistenceCheck": {
+      "kind": "onSchedule",
+      "inline": false,
+      "options": {
+        "maxInstances": "1",
+        "schedule": "\"11 5 * * *\"",
+        "timeZone": "\"Africa/Lusaka\"",
+        "region": "\"us-central1\"",
+        "timeoutSeconds": "180",
+        "memory": "\"256MiB\"",
+        "secrets": "opsAlertSecrets([anthropicApiKey, openaiApiKey, geminiApiKey, emailSmtpUser, emailSmtpPassword])"
+      },
+      "optionsFrom": "index.js",
+      "optionsUnresolved": null,
+      "target": null,
+      "rewritePath": null,
+      "rewriteRegion": null,
+      "classification": "secrets-bound",
+      "batch": null
+    },
     "nameBankPictures": {
       "kind": "onCall",
       "inline": false,
