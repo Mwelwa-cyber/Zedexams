@@ -1,3 +1,4 @@
+import { hasReadablePaperSource } from '../../../shared/utils/publishedPaperAssets'
 import { isEmptyQuiz, gradeMismatch, classificationTitle } from '../lib/quizHealth'
 import { useState, useEffect, useMemo, useRef, useCallback } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
@@ -314,6 +315,11 @@ function Row({ tab, item, selected, onSelect, menuOpen, onMenu, actions, busy })
         {item.year && <Pill color="bg-blue-100 text-blue-700">{item.year}</Pill>}
         {item.paperNumber && <Pill color="bg-gray-100 text-gray-600">Paper {item.paperNumber}</Pill>}
         <StatusPill status={status} />
+        {!hasReadablePaperSource(item) && (
+          <Pill color="bg-red-100 text-red-700" title="This paper has no file a learner could open. It cannot be published until one is uploaded.">
+            No file
+          </Pill>
+        )}
         <Pill color={ms ? 'bg-emerald-100 text-emerald-700' : 'bg-gray-100 text-gray-400'}>
           {ms ? '✓ Mark scheme' : 'No scheme'}
         </Pill>
@@ -684,6 +690,7 @@ export default function ManageContent() {
   }
 
   async function bulkPublish() {
+    let skipped = 0
     setBulkBusy(true)
     try {
       if (tab === 'quizzes') {
@@ -695,11 +702,18 @@ export default function ManageContent() {
         await Promise.all(targets.map(l => updateLesson(l.id, { isPublished: true, status: 'published' })))
         setLessons(ls => ls.map(l => selected.has(l.id) ? { ...l, isPublished: true, status: 'published' } : l))
       } else {
-        const targets = papers.filter(p => selected.has(p.id) && p.status !== 'published')
+        // Same rule as the Studio's publish(): a paper with nothing to open must
+        // not go live (it would list in the archive and be blank to learners).
+        const pending = papers.filter(p => selected.has(p.id) && p.status !== 'published')
+        const targets = pending.filter(hasReadablePaperSource)
+        skipped = pending.length - targets.length
         await Promise.all(targets.map(p => updatePaper(p.id, { status: PAPER_STATUSES.PUBLISHED })))
-        setPapers(ps => ps.map(p => selected.has(p.id) ? { ...p, status: PAPER_STATUSES.PUBLISHED } : p))
+        const done = new Set(targets.map(p => p.id))
+        setPapers(ps => ps.map(p => done.has(p.id) ? { ...p, status: PAPER_STATUSES.PUBLISHED } : p))
       }
-      show(`✅ Published ${selected.size} item${selected.size === 1 ? '' : 's'}`)
+      show(skipped
+        ? `⚠ Published ${selected.size - skipped}; skipped ${skipped} paper${skipped === 1 ? '' : 's'} with no file`
+        : `✅ Published ${selected.size} item${selected.size === 1 ? '' : 's'}`, skipped > 0)
       clearSelection()
     } catch (e) {
       show('❌ ' + (e?.message || 'Publish failed'), true)

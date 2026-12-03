@@ -109,7 +109,7 @@ const importPastPaperQuestionsCallable = httpsCallable(
 )
 import SeoHelmet from '../../../shared/components/SeoHelmet'
 import { ImportReportCard } from '../components/pastPaperReport'
-import { canRemovePaperAsset } from '../lib/publishedPaperAssets'
+import { canRemovePaperAsset } from '../../../shared/utils/publishedPaperAssets'
 
 const CURRENT_YEAR = new Date().getFullYear()
 const YEARS = Array.from({ length: 25 }, (_, i) => CURRENT_YEAR - i)

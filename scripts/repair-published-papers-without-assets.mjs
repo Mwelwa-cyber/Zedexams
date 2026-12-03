@@ -10,7 +10,7 @@
  * This finds the papers already in that state and takes them back to `draft`.
  *
  * WHAT COUNTS AS BROKEN is decided by `isPublishedWithoutReadableSource` in
- * src/features/adminPastPapers/lib/publishedPaperAssets.js — the SAME module
+ * src/shared/utils/publishedPaperAssets.js — the SAME module
  * the Studio guard uses, imported rather than restated, so the repair and the
  * guard cannot drift into disagreeing about what a broken paper is.
  *
@@ -45,7 +45,7 @@ import {
   hasReadablePaperSource,
   isPublishedWithoutReadableSource,
   paperRoleAssets,
-} from '../src/features/adminPastPapers/lib/publishedPaperAssets.js'
+} from '../src/shared/utils/publishedPaperAssets.js'
 
 const COLLECTION = 'pastPapers'
 
