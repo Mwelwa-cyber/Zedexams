@@ -23,7 +23,7 @@ import {
   isPublishedWithoutReadableSource,
   paperRoleAssets,
   PUBLISHED_PAPER_NEEDS_A_FILE,
-} from '../src/features/adminPastPapers/lib/publishedPaperAssets.js'
+} from '../src/shared/utils/publishedPaperAssets.js'
 
 let passed = 0
 function test(name, fn) {
