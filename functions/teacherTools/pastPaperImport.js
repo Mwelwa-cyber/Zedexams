@@ -35,6 +35,9 @@ const {onCall, HttpsError} = require("firebase-functions/v2/https");
 const {assertVerifiedAuth} = require("../authGuard");
 const {assertCallableRateLimit} = require("../rateLimit");
 const {inspectDocxBuffer, safeUserError} = require("./docxArchiveInspect");
+const {claimImportLease, releaseImportLease} = require("./pastPaperImportLock");
+const {IMPORT_ALREADY_RUNNING, alreadyRunningMessage} =
+  require("./pastPaperImportLockCore");
 
 const {
   getAnthropicApiKey,
@@ -1660,9 +1663,32 @@ function createImportPastPaperQuestions(anthropicApiKeySecret) {
       }
       const quizId = request.data && request.data.quizId ?
         String(request.data.quizId) : null;
-      return runPastPaperImport({
-        uid, paperId, quizId, apiKey, isAdmin: role === "admin",
-      });
+      // No paper id: let the runner refuse it exactly as before. There is
+      // nothing to lock, and a lease keyed on "" is not a document path.
+      if (!paperId) {
+        return runPastPaperImport({
+          uid, paperId, quizId, apiKey, isAdmin: role === "admin",
+        });
+      }
+      // One full import per paper at a time (pastPaperImportLockCore.js). The
+      // lease is claimed BEFORE anything is spent, and refused while another
+      // import of this paper is still running — a double-click or a refresh
+      // mid-import used to start a second fully paid run writing the same
+      // quiz. Released when this run finishes or fails; expires on its own if
+      // the function is killed.
+      const lease = await claimImportLease({paperId});
+      if (!lease.ok) {
+        throw new HttpsError("failed-precondition",
+            alreadyRunningMessage({startedAtMs: lease.startedAtMs, now: Date.now()}),
+            {code: IMPORT_ALREADY_RUNNING, startedAtMs: lease.startedAtMs});
+      }
+      try {
+        return await runPastPaperImport({
+          uid, paperId, quizId, apiKey, isAdmin: role === "admin",
+        });
+      } finally {
+        await releaseImportLease({paperId, leaseId: lease.leaseId});
+      }
     },
   );
 }

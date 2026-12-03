@@ -378,6 +378,13 @@ export default function PastPaperStudio() {
   const [pdfPath, setPdfPath] = useState('')
   const [uploading, setUploading] = useState(false)
   const [importing, setImporting] = useState(false)
+  // Synchronous twin of `importing`. React state lands on the next render, and
+  // importQuestionsWithAi awaits ensureLinkedQuiz() before runImport ever sets
+  // it — so two quick clicks both got through and started two paid imports.
+  // A ref is set before the first await. (The server also refuses a second
+  // import of a paper while one runs; this stops the click from getting there.)
+  const importLockRef = useRef(false)
+  const releaseImportLock = () => { importLockRef.current = false }
   const [linkingQuiz, setLinkingQuiz] = useState(false)
   // AI import over a non-empty quiz waits on ConfirmDialog — { quizId }.
   const [pendingImport, setPendingImport] = useState(null)
@@ -832,12 +839,20 @@ export default function PastPaperStudio() {
   }
 
   async function importQuestionsWithAi() {
-    if (!paperId || importing) return
+    if (!paperId || importing || importLockRef.current) return
     if (!assets.length) {
       setError('Upload at least one file before running the AI importer.')
       return
     }
-    const quizId = await ensureLinkedQuiz()
+    importLockRef.current = true
+    let quizId
+    try {
+      quizId = await ensureLinkedQuiz()
+    } finally {
+      // Released synchronously right before runImport re-takes it, so there is
+      // no await between the two in which a second click could slip through.
+      releaseImportLock()
+    }
     if (!quizId) return
     if (quizCount > 0) {
       setPendingImport({ quizId })
@@ -847,6 +862,8 @@ export default function PastPaperStudio() {
   }
 
   async function runImport(quizId) {
+    if (importLockRef.current) return
+    importLockRef.current = true
     setError('')
     setInfo('')
     setImportReport(null)
@@ -909,6 +926,7 @@ export default function PastPaperStudio() {
       console.error('[PastPaperStudio] import failed', err)
       setError(err?.message || 'AI import failed.')
     } finally {
+      releaseImportLock()
       setImporting(false)
       setPendingImport(null)
     }

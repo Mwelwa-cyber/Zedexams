@@ -176,7 +176,10 @@ export const INVENTORY = Object.freeze([
     tier: 2,
     state: 'unmigrated',
     entryPoint: 'generateQuiz (callable)',
-    clientSurface: 'Admin CreateQuizV2.jsx',
+    // Corrected 2026-12: nothing in src/ calls this. Admin Create Quiz, the CBC
+    // KB bulk publish and the Assessment Studio call generateQuizQuestions
+    // (quizAiHandlers.js); src/utils/teacherTools.js keeps an unused wrapper.
+    clientSurface: 'None — no caller in src/ (the deployed export is unused)',
     produces: 'Quiz questions written into the quiz editor',
     incompleteResultSaveable: true,
   }),
@@ -331,10 +334,15 @@ export const INVENTORY = Object.freeze([
     state: 'unmigrated',
     entryPoint: 'importPastPaperQuestions (callable)',
     clientSurface: 'PastPaperStudio (admin)',
-    produces: 'Questions written into the Central Question Bank',
+    produces: 'Questions written into the paper\'s linked quiz (fixed doc ids, overwritten on re-import)',
     incompleteResultSaveable: true,
-    note: 'A duplicate import writes duplicate questions into the Master Bank, '
-      + 'where Qix then reviews both.',
+    note: 'Not request-id protected, deliberately for now: the Android build '
+      + 'bundles its own web app and sends no key, so an enforced reservation '
+      + 'would refuse every installed copy. What stops a duplicate instead is a '
+      + 'per-paper lease (pastPaperImportLock.js, 2026-12): a second full import '
+      + 'of a paper is refused while one is running, and the Studio button locks '
+      + 'before its first await. A repeat AFTER a run finishes is a deliberate '
+      + 're-import and overwrites the same question docs, so nothing duplicates.',
   }),
   g('functions/scannedQuizImport.js', {
     tier: 4,

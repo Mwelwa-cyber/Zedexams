@@ -18,7 +18,7 @@
  * through the `?step=` deep link the admin list uses.
  */
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { render, screen, within } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 
 // The Upload step renders the asset previews, and the PDF preview constructs a
 // ResizeObserver, which jsdom does not implement. Without this the removal
@@ -50,9 +50,11 @@ vi.mock('../../../firebase/config', () => ({
     initialized: true,
   }),
 }))
+// One mock per callable name, so a test can reach the one the Studio holds.
+const mockCallables = vi.hoisted(() => ({}))
 vi.mock('firebase/functions', () => ({
   getFunctions: () => ({}),
-  httpsCallable: () => vi.fn().mockResolvedValue({ data: {} }),
+  httpsCallable: (_fns, name) => (mockCallables[name] ??= vi.fn().mockResolvedValue({ data: {} })),
 }))
 
 // The linked quiz exists and holds `quizQuestionCount` questions.
@@ -556,5 +558,40 @@ describe('PastPaperStudio — a paper cannot publish without a source', () => {
 
     expect(await screen.findByText(/already exists/i)).toBeInTheDocument()
     expect(mockUpdatePaper.mock.calls.filter(([, f]) => 'status' in f)).toHaveLength(0)
+  })
+})
+
+describe('PastPaperStudio — Import with AI runs once per press', () => {
+  // An import runs for minutes and is the most expensive AI call there is.
+  // The button used to check `importing` only after awaiting the linked-quiz
+  // lookup, so two quick clicks both started a full, paid import.
+  it('starts ONE import when the button is clicked twice before anything re-renders', async () => {
+    searchQuery = 'step=quiz'
+    mockGetPaper.mockResolvedValue(savedPaper({ quizId: 'quiz-1' }))
+    const importCall = mockCallables.importPastPaperQuestions
+    let finish
+    importCall.mockImplementationOnce(() => new Promise((resolve) => { finish = resolve }))
+    renderStudio()
+
+    const button = await screen.findByRole('button', { name: /Import with AI/ })
+    fireEvent.click(button)
+    fireEvent.click(button)
+    await waitFor(() => expect(importCall).toHaveBeenCalledTimes(1))
+    await new Promise((r) => setTimeout(r, 25))
+    expect(importCall).toHaveBeenCalledTimes(1)
+    finish({ data: { questionsWritten: 0 } })
+  })
+
+  it('shows the server\'s "already running" refusal in plain words', async () => {
+    searchQuery = 'step=quiz'
+    mockGetPaper.mockResolvedValue(savedPaper({ quizId: 'quiz-1' }))
+    mockCallables.importPastPaperQuestions.mockRejectedValueOnce(Object.assign(
+      new Error('An import is already running for this paper (started 3 minutes ago). Wait for it to finish, then refresh the page to see the questions.'),
+      { code: 'functions/failed-precondition' },
+    ))
+    renderStudio()
+
+    fireEvent.click(await screen.findByRole('button', { name: /Import with AI/ }))
+    expect(await screen.findByText(/already running for this paper \(started 3 minutes ago\)/)).toBeInTheDocument()
   })
 })
