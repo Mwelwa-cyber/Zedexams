@@ -895,6 +895,7 @@
     "audit:storage:orphans": "node scripts/audit-storage.mjs --orphans",
     "audit:paper-quiz-access": "node scripts/audit-past-paper-quiz-access.mjs",
     "audit:paper-quiz-access:live": "node scripts/audit-past-paper-quiz-access.mjs --live",
+    "test:quiz-health": "node src/features/adminContent/lib/quizHealth.test.js",
     "test:quiz-paper-link": "node src/features/adminContent/lib/quizPaperLink.test.js",
     "test:glass-tokens": "node scripts/test-glass-tokens.mjs",
     "test:engine-flag-resolution": "node src/engines/assessment-engine/flags.test.js",

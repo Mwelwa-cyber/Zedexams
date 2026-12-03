@@ -1,3 +1,4 @@
+import { isEmptyQuiz, gradeMismatch, classificationTitle } from '../lib/quizHealth'
 import { useState, useEffect, useMemo, useRef, useCallback } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import {
@@ -263,6 +264,7 @@ function Row({ tab, item, selected, onSelect, menuOpen, onMenu, actions, busy })
     const passageSignal = Number(item.passageCount) || 0
     const countOutOfSync =
       (Number(item.questionCount) || 0) === 0 && (reviewSignal > 0 || passageSignal > 0)
+    const mismatch = gradeMismatch(item)
     editTo = id ? `/admin/quizzes/${id}/edit` : '/admin/content'
     preview = id ? { href: `/quiz/${id}`, label: item.isPublished ? 'Preview' : 'Test draft' } : null
     meta = countOutOfSync
@@ -273,6 +275,16 @@ function Row({ tab, item, selected, onSelect, menuOpen, onMenu, actions, busy })
         {countOutOfSync && (
           <Pill color="bg-red-100 text-red-700" title="questionCount is 0 but this paper still has questions/passages saved. Run scripts/repair-quiz-passages-and-counts.mjs to fix the counts and restore passages — it never deletes anything.">
             Needs repair
+          </Pill>
+        )}
+        {isEmptyQuiz(item) && (
+          <Pill color="bg-red-100 text-red-700" title="This quiz holds no questions, so learners would open an empty paper. Re-import the paper or delete the quiz.">
+            No questions
+          </Pill>
+        )}
+        {mismatch && (
+          <Pill color="bg-amber-100 text-amber-800" title={`The title says Grade ${mismatch.titleGrade} but the quiz is filed under Grade ${mismatch.fieldGrade}, so Grade ${mismatch.titleGrade} learners will not find it.`}>
+            Grade mismatch
           </Pill>
         )}
         {quizType === 'daily_exam' && <Pill color="bg-amber-100 text-amber-700">🏆 Daily · {item.dailyExamDate}</Pill>}
@@ -989,7 +1001,7 @@ export default function ManageContent() {
         <StatusBanner
           tone="warning"
           icon={AlertTriangle}
-          title={`${legacyQuizzes.length} quiz${legacyQuizzes.length !== 1 ? 'zes' : ''} need classification`}
+          title={classificationTitle(legacyQuizzes.length)}
           desc="Tag each as Practice or Exam-only — or select them below and use the bulk bar."
           action={
             <button
