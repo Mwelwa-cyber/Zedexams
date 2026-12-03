@@ -5,6 +5,20 @@ on every push to `main`. Newest entries at the top.
 
 ## Unreleased
 
+## 2026-12-03
+
+### Fixed
+
+- Don't bulk-publish past papers that have no file (#2856)
+- Flag empty and grade-mismatched quizzes, fix 'need classification' grammar (#2855)
+
+### Changed
+
+- One past-paper import per paper at a time (#2854)
+- Say why an AI generation failed (max_tokens error, real API cause stored) (#2853)
+- Keep the admin MFA gate on the retired /admin/generate/* redirects (#2852)
+- Claude/youthful tesla bu5slu (#2851)
+
 ## 2026-12-02
 
 ### Fixed
