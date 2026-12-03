@@ -500,6 +500,9 @@ async function main() {
       costUsd: 0.5, callCount: 2,
     })
     await setDoc(doc(db, 'aiDailyLimits', `${LEARNER_A}_${DAY}`), { calls: 5 })
+    await setDoc(doc(db, 'pastPaperImportLocks', 'paper_1'), {
+      leaseId: 'lease_1', startedAtMs: 1, expiresAtMs: 2,
+    })
     await setDoc(doc(db, 'aiUsageDaily', DAY), { totalCostUsd: 1.23 })
     await setDoc(doc(db, 'newsletterSignupRateLimit', 'ip_hash_1'), { count: 2 })
 
@@ -2582,6 +2585,14 @@ async function main() {
   await test('even an admin CANNOT read or reset aiDailyLimits from the client', async () => {
     await assertFails(getDoc(doc(admin, 'aiDailyLimits', `${LEARNER_A}_${DAY}`)))
     await assertFails(setDoc(doc(admin, 'aiDailyLimits', `${LEARNER_A}_${DAY}`), { calls: 0 }))
+  })
+
+  await test('even an admin CANNOT read, take or free a pastPaperImportLock from the client', async () => {
+    await assertFails(getDoc(doc(admin, 'pastPaperImportLocks', 'paper_1')))
+    await assertFails(setDoc(doc(admin, 'pastPaperImportLocks', 'paper_2'), {
+      leaseId: 'forged', startedAtMs: 1, expiresAtMs: 9e15,
+    }))
+    await assertFails(deleteDoc(doc(admin, 'pastPaperImportLocks', 'paper_1')))
   })
 
   await test('the ticket owner CANNOT read a downloadTicket (bearer id is server-only)', async () => {

@@ -187,6 +187,9 @@ function architectureClaims(archSrc) {
  * so it must not drift behind reality in either direction.
  */
 const COVERED = [
+  // The one-import-per-paper lease (2026-12). Server-only both ways, admins
+  // included: a client that could delete a lease could unlock a paper mid-import.
+  'pastPaperImportLocks',
   // Past-paper quiz (spec §4). All three are server-written and owner-read;
   // the emulator suite pins both directions, admins included — the write rules
   // are `if false` and that is the integrity model, not a simplification.

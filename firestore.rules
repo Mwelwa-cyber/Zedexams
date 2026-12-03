@@ -2866,6 +2866,18 @@ service cloud.firestore {
       allow read, write: if false;
     }
 
+    // ── pastPaperImportLocks (one past-paper import per paper at a time) ──
+    // {paperId} lease docs written and deleted exclusively by the
+    // importPastPaperQuestions callable (functions/teacherTools/
+    // pastPaperImportLock.js, admin SDK) so a double-click or a mid-import
+    // refresh cannot start a second paid import of the same paper. Leases
+    // expire on their own (10 min). No client read or write: a client that
+    // could delete one could unlock the paper, and one that could write one
+    // could lock any paper out of importing.
+    match /pastPaperImportLocks/{paperId} {
+      allow read, write: if false;
+    }
+
     // ── rateLimits (per-user / per-IP burst throttle) ────────────────
     // Fixed-window counter docs ("{scope}_{windowStart}") written
     // exclusively by functions/rateLimit.js (Cloud Functions, admin SDK)
