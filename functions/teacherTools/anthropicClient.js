@@ -130,6 +130,10 @@ function extractUsage(data) {
  */
 function isDeliverableRetry(err) {
   if (!err) return null;
+  // A reply cut off by max_tokens is deterministic: the same prompt and the
+  // same cap truncate again on a re-roll and on the fallback model. Retrying
+  // only burns up to four calls of the function's time budget.
+  if (err.details && err.details.reason === "max_tokens") return null;
   const code = err.code;
   if (code === "resource-exhausted" || code === "unavailable") return "unavailable";
   if (code === "internal") return "shape";

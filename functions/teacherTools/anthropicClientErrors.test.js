@@ -62,15 +62,21 @@ console.error = () => {};
 (async () => {
   console.log("anthropicClient errors");
 
-  global.fetch = async () => json(200, {
+  let calls = 0;
+  global.fetch = async () => (calls++, json(200, {
     stop_reason: "max_tokens", usage: {output_tokens: 100},
     content: [{type: "tool_use", name: "emit", input: {partial: true}}],
-  });
+  }));
   let e = await toolCall().catch((x) => x);
+  ok("truncation costs ONE provider call, not a re-roll plus a fallback", calls === 1);
   ok("tool: max_tokens is its own error, even with a partial tool_use block",
     e.details && e.details.reason === "max_tokens");
-  ok("tool: truncation says what to do and is a re-rollable 'shape' error",
-    /fewer topics|shorter/i.test(e.message) && isDeliverableRetry(e) === "shape");
+  ok("tool: truncation says what to do",
+    /fewer topics|shorter/i.test(e.message));
+  ok("truncation is NOT retried (re-roll and fallback would truncate again)",
+    isDeliverableRetry(e) === null);
+  ok("a plain internal error is still a re-rollable 'shape' error",
+    isDeliverableRetry(new HttpsError("internal", "x")) === "shape");
 
   global.fetch = async () => sse([
     {type: "content_block_delta", delta: {type: "input_json_delta", partial_json: "{\"a\":"}},
