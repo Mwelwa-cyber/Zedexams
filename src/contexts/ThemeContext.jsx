@@ -228,7 +228,7 @@ export function resetReadingThemePersister() {
  *
  * Each entry is the theme's own `--bg`, because that is the strip of page the
  * chrome sits against. A fixed navy was close enough to be missed on Midnight
- * (#0F1B2D against #0F172A reads as a seam, not as a different colour) and
+ * (#0F1B2D against the old navy #0F172A read as a seam, not as a different colour) and
  * plainly wrong on the three light palettes, where a dark bar sat above a
  * cream page.
  *
@@ -241,7 +241,7 @@ const THEME_META_COLORS = {
   oatmeal:  '#FDF6EC',
   sky:      '#F0F9FF',
   solar:    '#FFFBEB',
-  midnight: '#0F172A',
+  midnight: '#1C1C1E',
 }
 
 /**

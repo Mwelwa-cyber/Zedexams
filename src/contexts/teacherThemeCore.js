@@ -177,18 +177,18 @@ export const TEACHER_THEMES = Object.freeze([
     label: 'Night',
     hint: 'Dark workspace for low-light marking.',
     tokens: Object.freeze({
-      'sidebar-bg': '#10161F',
+      'sidebar-bg': '#161617',
       'sidebar-text': 'rgba(255, 255, 255, 0.80)',
       'sidebar-muted': 'rgba(255, 255, 255, 0.50)',
-      surface: '#1A222E',
-      card: '#232D3B',
-      // Lightened from the source #3B4757, which was only 1.47:1 against
+      surface: '#1C1C1E',
+      card: '#2A2A2C',
+      // Lightened from the source #444447, which was only 1.47:1 against
       // the card — below the 3:1 WCAG 1.4.11 bar that a form-input outline
       // has to clear to be perceivable at all. This is also where Night's
       // outline and hairline stop being the same value: the outline has to
       // be seen, the hairline only has to separate.
-      'card-border': '#6B7A8D',
-      line: '#3B4757',
+      'card-border': '#7A7A80',
+      line: '#444447',
       accent: '#D9784F',
       'accent-deep': '#C0602F',
       // Lifted slightly off --accent so it clears AA as TEXT against the
@@ -197,9 +197,9 @@ export const TEACHER_THEMES = Object.freeze([
       // Same reasoning as Miombo: the coral is light enough that white on it
       // is 3.11:1. Near-black gives 6.28:1 / 4.61:1.
       'on-accent': '#120B04',
-      text: '#EDE7DC',
-      'text-muted': '#94A0AF',
-      'banner-bg': '#2A2F26',
+      text: '#F2F2F4',
+      'text-muted': '#AEAEB4',
+      'banner-bg': '#2C2C2E',
       'banner-border': '#4A4F3A',
       'banner-text': '#D9D3A8',
     }),
