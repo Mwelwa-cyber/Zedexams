@@ -78,19 +78,19 @@
 
 /* Night — same triggers as the learner shell and the papers surfaces. */
 :is(body.theme-midnight, html[data-theme='night'] body) .quiz-proto {
-  --bg: #171929;
-  --bg-subtle: #2a2d4a;
-  --card: #232640;
-  --card-hover: #2a2d4a;
-  --text: #e9ebff;
-  --text-muted: #9aa0c8;
-  --border: #32365a;
+  --bg: #1C1C1E;
+  --bg-subtle: #3a3a3d;
+  --card: #2A2A2C;
+  --card-hover: #3a3a3d;
+  --text: #f2f2f4;
+  --text-muted: #b0b0b6;
+  --border: #3d3d40;
 
   --accent-bg: rgba(255, 154, 107, 0.16);
   --accent-fg: #ff9a6b;
 
-  --input-bg: #232640;
-  --input-border: #32365a;
+  --input-bg: #2A2A2C;
+  --input-border: #3d3d40;
 
   --shadow-sm: 0 4px 12px rgba(0, 0, 0, 0.3);
   --shadow-md: 0 8px 24px rgba(0, 0, 0, 0.3);
@@ -100,7 +100,7 @@
   --success-bg: #173327; --success-fg: #7bd9a3;
   --warning-bg: #332c18; --warning-fg: #e6c473;
   --danger-bg: rgba(239, 90, 95, 0.16); --danger-fg: #f4a5a8;
-  --info-bg: #2a2d4a; --info-fg: #aab2f0;
+  --info-bg: #3a3a3d; --info-fg: #b9c2ff;
 }
 
 /* ── The card ─────────────────────────────────────────────────────

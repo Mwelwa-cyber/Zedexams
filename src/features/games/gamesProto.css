@@ -843,18 +843,18 @@
 
 /* ── Night mode (prototype #phone.night cases that don't token-flip) ── */
 
-:is(body.theme-midnight, html[data-theme='night'] body) .lhx .lhx-badge.is-locked .lhx-badge-ic { background: #2a2d4a; }
-:is(body.theme-midnight, html[data-theme='night'] body) .lhx .lhx-stk.is-locked .lhx-stk-art { background: #2a2d4a; }
-:is(body.theme-midnight, html[data-theme='night'] body) .lhx .lhx-gc-bar { background: #2a2d4a; }
-:is(body.theme-midnight, html[data-theme='night'] body) .lhx .lhx-nt-tile { box-shadow: 0 5px 0 #171929; }
-:is(body.theme-midnight, html[data-theme='night'] body) .lhx .lhx-wb-tile { box-shadow: 0 5px 0 #171929; }
+:is(body.theme-midnight, html[data-theme='night'] body) .lhx .lhx-badge.is-locked .lhx-badge-ic { background: #3a3a3d; }
+:is(body.theme-midnight, html[data-theme='night'] body) .lhx .lhx-stk.is-locked .lhx-stk-art { background: #3a3a3d; }
+:is(body.theme-midnight, html[data-theme='night'] body) .lhx .lhx-gc-bar { background: #3a3a3d; }
+:is(body.theme-midnight, html[data-theme='night'] body) .lhx .lhx-nt-tile { box-shadow: 0 5px 0 #1C1C1E; }
+:is(body.theme-midnight, html[data-theme='night'] body) .lhx .lhx-wb-tile { box-shadow: 0 5px 0 #1C1C1E; }
 :is(body.theme-midnight, html[data-theme='night'] body) .lhx .lhx-mm-chip.is-wrong { background: #3a2024; border-color: #8a4046; color: #f4a5a8; }
 :is(body.theme-midnight, html[data-theme='night'] body) .lhx .lhx-pn-opt.is-no { background: #3a2024; border-color: #8a4046; color: #f4a5a8; }
-:is(body.theme-midnight, html[data-theme='night'] body) .lhx .lhx-quiz-bar { background: #2a2d4a; }
+:is(body.theme-midnight, html[data-theme='night'] body) .lhx .lhx-quiz-bar { background: #3a3a3d; }
 :is(body.theme-midnight, html[data-theme='night'] body) .lhx .lhx-opt.is-wrong { background: #3a2024; border-color: #8a4046; color: #f4a5a8; }
-:is(body.theme-midnight, html[data-theme='night'] body) .lhx .lhx-node.is-locked { background: #2a2d4a; box-shadow: 0 5px 0 #1d1f36; color: #565b85; }
-:is(body.theme-midnight, html[data-theme='night'] body) .lhx .lhx-start-bubble { background: #232640; color: #ff8a5c; }
-:is(body.theme-midnight, html[data-theme='night'] body) .lhx .lhx-start-bubble::after { background: #232640; }
+:is(body.theme-midnight, html[data-theme='night'] body) .lhx .lhx-node.is-locked { background: #3a3a3d; box-shadow: 0 5px 0 #1d1f36; color: #565b85; }
+:is(body.theme-midnight, html[data-theme='night'] body) .lhx .lhx-start-bubble { background: #2A2A2C; color: #ff8a5c; }
+:is(body.theme-midnight, html[data-theme='night'] body) .lhx .lhx-start-bubble::after { background: #2A2A2C; }
 
 /* ── Know Zambia (map_place) ─────────────────────────────────────────────
  *

@@ -78,22 +78,22 @@ body.theme-sky,
 
 body.theme-midnight,
 .reading-swatch[data-reading-theme='midnight'] {
-  --bg:           #0F172A;
-  --bg-subtle:    #1E293B;
-  --card:         #1E293B;
-  --card-hover:   #263449;
-  --text:         #F1F5F9;
-  --text-muted:   #94A3B8;
-  --border:       #334155;
-  --accent:       #38BDF8;
-  --accent-text:  #0F172A;
-  --accent-bg:    rgba(56,189,248,0.12);
-  --accent-fg:    #7DD3FC;
-  --input-bg:     #0F172A;
-  --input-border: #334155;
+  --bg:           #1C1C1E;
+  --bg-subtle:    #2A2A2C;
+  --card:         #2A2A2C;
+  --card-hover:   #353538;
+  --text:         #F2F2F4;
+  --text-muted:   #AEAEB4;
+  --border:       #48484B;
+  --accent:       #5AA9FF;
+  --accent-text:  #0B0B0C;
+  --accent-bg:    rgba(90,169,255,0.14);
+  --accent-fg:    #7DBBFF;
+  --input-bg:     #1C1C1E;
+  --input-border: #5A5A5E;
   --shadow:       rgba(0,0,0,0.30);
-  --hero-gradient: linear-gradient(135deg, #020617 0%, #1E293B 100%);
-  --hero-muted:   #94A3B8;
+  --hero-gradient: linear-gradient(135deg, #111112 0%, #2A2A2C 100%);
+  --hero-muted:   #AEAEB4;
   /* Deeper shadows for dark mode — dominated by ambient, not drop */
   --shadow-sm:    0 1px 2px rgba(0,0,0,0.40);
   --shadow-md:    0 2px 6px rgba(0,0,0,0.40), 0 8px 16px rgba(0,0,0,0.30);
@@ -222,22 +222,22 @@ body.theme-solar,
  * a lesson should get the dark reading palette that already exists and is
  * already contrast-tested, not a near-miss of it. */
 html[data-theme='night'] body {
-  --bg:           #0F172A;
-  --bg-subtle:    #1E293B;
-  --card:         #1E293B;
-  --card-hover:   #263449;
-  --text:         #F1F5F9;
-  --text-muted:   #94A3B8;
-  --border:       #334155;
-  --accent:       #38BDF8;
-  --accent-text:  #0F172A;
-  --accent-bg:    rgba(56,189,248,0.12);
-  --accent-fg:    #7DD3FC;
-  --input-bg:     #0F172A;
-  --input-border: #334155;
+  --bg:           #1C1C1E;
+  --bg-subtle:    #2A2A2C;
+  --card:         #2A2A2C;
+  --card-hover:   #353538;
+  --text:         #F2F2F4;
+  --text-muted:   #AEAEB4;
+  --border:       #48484B;
+  --accent:       #5AA9FF;
+  --accent-text:  #0B0B0C;
+  --accent-bg:    rgba(90,169,255,0.14);
+  --accent-fg:    #7DBBFF;
+  --input-bg:     #1C1C1E;
+  --input-border: #5A5A5E;
   --shadow:       rgba(0,0,0,0.30);
-  --hero-gradient: linear-gradient(135deg, #020617 0%, #1E293B 100%);
-  --hero-muted:   #94A3B8;
+  --hero-gradient: linear-gradient(135deg, #111112 0%, #2A2A2C 100%);
+  --hero-muted:   #AEAEB4;
   --shadow-sm:    0 1px 2px rgba(0,0,0,0.40);
   --shadow-md:    0 2px 6px rgba(0,0,0,0.40), 0 8px 16px rgba(0,0,0,0.30);
   --shadow-lg:    0 6px 16px rgba(0,0,0,0.50), 0 16px 32px rgba(0,0,0,0.35);
@@ -313,16 +313,16 @@ html[data-theme='night'] body {
    shell paints and a fully light calendar beside it — the component is
    completely tokenised, it was just listening for the wrong person's choice. */
 :is(body.theme-midnight, html[data-theme='night'] body) .moe-calendar {
-  --moe-page-bg:       #0F172A;
-  --moe-surface:       #1E293B;
-  --moe-surface-2:     #263449;
-  --moe-strong-bg:     #020617;
+  --moe-page-bg:       #1C1C1E;
+  --moe-surface:       #2A2A2C;
+  --moe-surface-2:     #353538;
+  --moe-strong-bg:     #111112;
   --moe-strong-bg-2:   #0F1B2D;
-  --moe-fg:            #F1F5F9;
-  --moe-fg-on-strong:  #F1F5F9;
-  --moe-fg-muted:      #94A3B8;
-  --moe-border:        #334155;
-  --moe-divider:       #263449;
+  --moe-fg:            #F2F2F4;
+  --moe-fg-on-strong:  #F2F2F4;
+  --moe-fg-muted:      #AEAEB4;
+  --moe-border:        #48484B;
+  --moe-divider:       #353538;
   --moe-soft-warn-bg:  rgba(201,168,76,0.18);
   --moe-soft-soon-bg:  rgba(248,113,113,0.16);
   --moe-soft-soon-bd:  rgba(248,113,113,0.40);
@@ -332,10 +332,10 @@ html[data-theme='night'] body {
   --moe-term-ink-1:    #5AC2A7;
   --moe-term-ink-2:    #8FB8F2;
   --moe-term-ink-3:    #D09BE8;
-  --moe-past-bg:       #263449;
-  --moe-past-fg:       #94A3B8;
-  --moe-past-card-bg:  #1E293B;
-  --moe-progress-track:#334155;
+  --moe-past-bg:       #353538;
+  --moe-past-fg:       #AEAEB4;
+  --moe-past-card-bg:  #2A2A2C;
+  --moe-progress-track:#48484B;
 }
 
 /* ── My Library folder cards — scoped tokens ───────────────────
@@ -450,20 +450,20 @@ html[data-theme='night'] .zx-folder-card {
 }
 
 [data-theme='night'] {
-  --zt-sidebar-bg: #10161F;
+  --zt-sidebar-bg: #161617;
   --zt-sidebar-text: rgba(255, 255, 255, 0.80);
   --zt-sidebar-muted: rgba(255, 255, 255, 0.50);
-  --zt-surface: #1A222E;
-  --zt-card: #232D3B;
-  --zt-card-border: #6B7A8D;
-  --zt-line: #3B4757;
+  --zt-surface: #1C1C1E;
+  --zt-card: #2A2A2C;
+  --zt-card-border: #7A7A80;
+  --zt-line: #444447;
   --zt-accent: #D9784F;
   --zt-accent-deep: #C0602F;
   --zt-accent-text: #E08A61;
   --zt-on-accent: #120B04;
-  --zt-text: #EDE7DC;
-  --zt-text-muted: #94A0AF;
-  --zt-banner-bg: #2A2F26;
+  --zt-text: #F2F2F4;
+  --zt-text-muted: #AEAEB4;
+  --zt-banner-bg: #2C2C2E;
   --zt-banner-border: #4A4F3A;
   --zt-banner-text: #D9D3A8;
 }

@@ -224,33 +224,33 @@
  * One token flip; component-level cases that don't invert on their own
  * are collected at the foot of the file. */
 :is(body.theme-midnight, html[data-theme='night'] body) .lhx {
-  --lhx-bg: #171929;
-  --lhx-card: #232640;
-  --lhx-ink: #e9ebff;
-  --lhx-muted: #9aa0c8;
+  --lhx-bg: #1C1C1E;
+  --lhx-card: #2A2A2C;
+  --lhx-ink: #f2f2f4;
+  --lhx-muted: #b0b0b6;
   /* Same two tiers, same division of labour as the light look — see the
      comment on the day tokens. Night's faint was #565b85, which is
      2.27:1 on the card: a chevron nobody can find. */
-  --lhx-faint: #7f85b0;
-  --lhx-line: #32365a;
-  --lhx-track: #2a2d4a;
+  --lhx-faint: #8e8e94;
+  --lhx-line: #3d3d40;
+  --lhx-track: #3a3a3d;
   /* Night keeps the BRIGHT coral as ink. On a dark card #ff6b3d is
      5.22:1 — the deepened day value would be 2.7:1 here, so the two
      looks genuinely want different colours rather than one compromise.
      Same reasoning as --lhx-red-ink / --lhx-red-btn further down. */
   --lhx-coral-text: #ff6b3d;
-  --lhx-link: #949bf2;
+  --lhx-link: #6cb2ff;
 
-  --lhx-indigo-soft: #2a2d4a;
-  --lhx-indigo-text: #aab2f0;
+  --lhx-indigo-soft: #333336;
+  --lhx-indigo-text: #b9c2ff;
   /* The two subject INKS whose day values are dark by design and so
      cannot carry over. Without these, a Grade 7 learner reading Home in
      Night saw the Purple and Orange subject percentages at 2.3:1 and
      3.7:1 — the exact failure mode a dark palette has and a light one
      does not. */
-  --lhx-purple-deep: #aab2f0;
+  --lhx-purple-deep: #b9c2ff;
   --lhx-orange-deep: #ff9a6b;
-  --lhx-purple-wash: #20223c;
+  --lhx-purple-wash: #262628;
   --lhx-green-soft: #173327;
   --lhx-green-wash: #1d3328;
   --lhx-green-dark: #7bd9a3;
@@ -280,16 +280,16 @@
 
   --lhx-shadow: 0 8px 24px rgba(0, 0, 0, 0.3);
   --lhx-shadow-sm: 0 4px 12px rgba(0, 0, 0, 0.3);
-  --lhx-glass: rgba(24, 26, 44, 0.86);
-  --lhx-glass-solid: #1b1d31;
-  --lhx-glass-nav: rgba(31, 34, 56, 0.88);
-  --lhx-glass-nav-solid: #202339;
+  --lhx-glass: rgba(28, 28, 30, 0.88);
+  --lhx-glass-solid: #1f1f21;
+  --lhx-glass-nav: rgba(38, 38, 40, 0.9);
+  --lhx-glass-nav-solid: #262628;
   /* On a dark pane the lit edge is a faint white sheen, not a white
      line, and the hairline stops being a shadow and becomes a
      highlight — the same two jobs, inverted. */
   --lhx-glass-edge: rgba(255, 255, 255, 0.1);
   --lhx-glass-hairline: rgba(255, 255, 255, 0.09);
-  --lhx-nav-ink: #a9afd8;
+  --lhx-nav-ink: #b4b4ba;
   --lhx-nav-ink-active: #ff9a6b;
   --lhx-nav-active-wash: rgba(255, 92, 57, 0.16);
 }
@@ -1573,30 +1573,30 @@ button.lhx-tt-altpill { cursor: pointer; }
 .lhx-notif-time { font-size: 11px; color: var(--lhx-muted); font-weight: 800; margin-top: 4px; }
 
 /* ══ Night mode — component cases (prototype `#phone.night …`) ═══ */
-:is(body.theme-midnight, html[data-theme='night'] body) .lhx .lhx-notif-dot { border-color: #171929; }
-:is(body.theme-midnight, html[data-theme='night'] body) .lhx .lhx-set-ic { background: #2a2d4a; }
-:is(body.theme-midnight, html[data-theme='night'] body) .lhx .lhx-prof-xp-bar { background: #2a2d4a; }
-:is(body.theme-midnight, html[data-theme='night'] body) .lhx .lhx-badge-medal.is-locked { background: #2a2d4a; }
-:is(body.theme-midnight, html[data-theme='night'] body) .lhx .lhx-ask-zed-inline { color: #aab2f0; border-color: #363a5e; }
+:is(body.theme-midnight, html[data-theme='night'] body) .lhx .lhx-notif-dot { border-color: #1C1C1E; }
+:is(body.theme-midnight, html[data-theme='night'] body) .lhx .lhx-set-ic { background: #3a3a3d; }
+:is(body.theme-midnight, html[data-theme='night'] body) .lhx .lhx-prof-xp-bar { background: #3a3a3d; }
+:is(body.theme-midnight, html[data-theme='night'] body) .lhx .lhx-badge-medal.is-locked { background: #3a3a3d; }
+:is(body.theme-midnight, html[data-theme='night'] body) .lhx .lhx-ask-zed-inline { color: #b9c2ff; border-color: #48484b; }
 :is(body.theme-midnight, html[data-theme='night'] body) .lhx .lhx-ask-zed-inline img { background: #3a3f66; }
 :is(body.theme-midnight, html[data-theme='night'] body) .lhx .lhx-tt-alt { background: #332c18; color: #e6c473; }
-:is(body.theme-midnight, html[data-theme='night'] body) .lhx .lhx-tt-altpill { background: #232640; color: #e6c473; }
+:is(body.theme-midnight, html[data-theme='night'] body) .lhx .lhx-tt-altpill { background: #2A2A2C; color: #e6c473; }
 :is(body.theme-midnight, html[data-theme='night'] body) .lhx .lhx-tt-altpill[aria-pressed='true'] { background: linear-gradient(135deg, var(--lhx-indigo1), var(--lhx-indigo2)); color: #fff; }
-:is(body.theme-midnight, html[data-theme='night'] body) .lhx .lhx-tt-remind { background: #33301f; color: #e9ebff; }
-:is(body.theme-midnight, html[data-theme='night'] body) .lhx .lhx-switch { background: #2a2d4a; }
-:is(body.theme-midnight, html[data-theme='night'] body) .lhx .lhx-gz-input { border-color: #363a5e; }
+:is(body.theme-midnight, html[data-theme='night'] body) .lhx .lhx-tt-remind { background: #33301f; color: #f2f2f4; }
+:is(body.theme-midnight, html[data-theme='night'] body) .lhx .lhx-switch { background: #3a3a3d; }
+:is(body.theme-midnight, html[data-theme='night'] body) .lhx .lhx-gz-input { border-color: #48484b; }
 :is(body.theme-midnight, html[data-theme='night'] body) .lhx .lhx-switch[aria-checked='true'] { background: linear-gradient(135deg, #7c8bf5, #5b63dd); }
 
 :is(body.theme-midnight, html[data-theme='night'] body) .lhx .lhx-logo,
-:is(body.theme-midnight, html[data-theme='night'] body) .lhx .lhx-nav-brand { color: #aab2f0; }
+:is(body.theme-midnight, html[data-theme='night'] body) .lhx .lhx-nav-brand { color: #b9c2ff; }
 :is(body.theme-midnight, html[data-theme='night'] body) .lhx .lhx-pill { box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3); }
-:is(body.theme-midnight, html[data-theme='night'] body) .lhx :is(.lhx-terms, .lhx-seg) { background: #2a2d4a; }
+:is(body.theme-midnight, html[data-theme='night'] body) .lhx :is(.lhx-terms, .lhx-seg) { background: #3a3a3d; }
 :is(body.theme-midnight, html[data-theme='night'] body) .lhx .lhx-term-tab[aria-selected='true'],
-:is(body.theme-midnight, html[data-theme='night'] body) .lhx .lhx-seg-btn[aria-selected='true'] { background: #3a3e63; color: #e9ebff; }
-:is(body.theme-midnight, html[data-theme='night'] body) .lhx .lhx-skel { background: #2a2d4a; }
+:is(body.theme-midnight, html[data-theme='night'] body) .lhx .lhx-seg-btn[aria-selected='true'] { background: #3a3e63; color: #f2f2f4; }
+:is(body.theme-midnight, html[data-theme='night'] body) .lhx .lhx-skel { background: #3a3a3d; }
 :is(body.theme-midnight, html[data-theme='night'] body) .lhx .lhx-skel::after { background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.08), transparent); }
 :is(body.theme-midnight, html[data-theme='night'] body) .lhx .lhx-offline { background: #33301f; color: #e6c473; }
-:is(body.theme-midnight, html[data-theme='night'] body) .lhx .lhx-soon-badge { background: #2a2d4a; }
+:is(body.theme-midnight, html[data-theme='night'] body) .lhx .lhx-soon-badge { background: #3a3a3d; }
 :is(body.theme-midnight, html[data-theme='night'] body) .lhx .lhx-streak-pill,
 :is(body.theme-midnight, html[data-theme='night'] body) .lhx .lhx-streak-chip { background: #33301f; color: #ffce7a; box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3); }
 :is(body.theme-midnight, html[data-theme='night'] body) .lhx .lhx-exams-next { background: #1d3328; }
