@@ -3273,6 +3273,35 @@
 /* The handful of rules that reached past the tokens for a flat light fill. */
 [data-theme='night'] .studio-v2 .sv-block.is-incomplete { background: #26221A; }
 [data-theme='night'] .studio-v2 .sv-chip.sv-chip-warn:hover { background: rgba(200, 146, 61, 0.32); }
+
+/* The floating dock and the auto-diagram toast paint their ground with
+   --sv-ink and write on it in a FIXED light colour. In the day look --sv-ink is
+   a deep teal, so that is light-on-dark; in Night --sv-ink flips to a light
+   ink, which left light labels on a light pill — "Home / Preview / Key / Bank"
+   vanished. Night gets a raised dark surface instead, the active chip inverts
+   (light chip, dark label), and nothing here is a new palette: the greys are
+   the shared dark ladder. */
+[data-theme='night'] .studio-v2 .sv-dock {
+  background: #3A3A3C;
+  color: #F2F2F4;
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.5), 0 0 0 1px rgba(255, 255, 255, 0.08);
+}
+[data-theme='night'] .studio-v2 .sv-dock-btn { color: rgba(242, 242, 244, 0.82); }
+[data-theme='night'] .studio-v2 .sv-dock-btn:hover {
+  background: rgba(255, 255, 255, 0.10);
+  color: #FFFFFF;
+}
+[data-theme='night'] .studio-v2 .sv-dock-btn.active {
+  background: #F2F2F4;
+  color: #1C1C1E;
+}
+[data-theme='night'] .studio-v2 .sv-autodiagram-toast {
+  background: #3A3A3C;
+  color: #F2F2F4;
+}
+/* The count on the floating + button: amber ground that does not change, ink
+   that does — so in Night it was light text on yellow. */
+[data-theme='night'] .studio-v2 .sv-fab-badge { color: #1C1C1E; }
 [data-theme='night'] .studio-v2 .sv-cpm-input,
 [data-theme='night'] .studio-v2 .sv-cpm-checklist,
 [data-theme='night'] .studio-v2 .sv-cpm-pill,
