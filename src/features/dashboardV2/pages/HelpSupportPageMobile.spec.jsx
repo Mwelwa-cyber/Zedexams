@@ -29,6 +29,7 @@ vi.mock('../../../contexts/NotificationContext', () => ({
 }))
 // Not part of the chrome under test, and it boots Firebase.
 vi.mock('../../teacherShell/components/TeacherTopBar', () => ({ default: () => <div data-testid="topbar" /> }))
+vi.mock('../../teacherShell/hooks/useLoginSessionRecorder', () => ({ default: () => {} }))
 
 function renderPage() {
   return render(

@@ -34,6 +34,7 @@ vi.mock('../../../contexts/AuthContext', () => ({
 }))
 // Reads Firestore; not under test here.
 vi.mock('../../teacherShell/components/TeacherTopBar', () => ({ default: () => <div data-testid="topbar" /> }))
+vi.mock('../../teacherShell/hooks/useLoginSessionRecorder', () => ({ default: () => {} }))
 
 const hookData = {
   teacher: {
