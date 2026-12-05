@@ -58,13 +58,13 @@ export default function TeacherTopBar() {
   // transparent. Declared in CSS, the cascade carries a fallback.
   return (
     <div
-      className="tdv2-topbar lg:sticky lg:top-0 z-30 -mx-4 sm:-mx-6 px-4 sm:px-6 py-2.5 mb-4 hidden lg:flex items-center justify-end gap-2 backdrop-blur"
+      className="tdv2-topbar md:sticky md:top-0 z-30 -mx-4 sm:-mx-6 px-4 sm:px-6 py-2.5 mb-4 hidden md:flex items-center justify-end gap-2 backdrop-blur"
     >
       {/* Tier 0 — the ambient plan chip. Beside the bell, never blocking,
           never animating. It makes the limit legible before it is hit. */}
-      <PlanChip surface="teacher" className="flex-shrink-0 hidden lg:inline-flex" />
-      {/* Notifications — desktop only (below lg the shell's MobileChrome carries the mobile chrome) */}
-      <div ref={bellRef} className="relative flex-shrink-0 hidden lg:block">
+      <PlanChip surface="teacher" className="flex-shrink-0 hidden md:inline-flex" />
+      {/* Notifications — desktop and tablet (below md, 768px — the shell's MobileChrome carries the mobile chrome) */}
+      <div ref={bellRef} className="relative flex-shrink-0 hidden md:block">
         <button
           type="button"
           onClick={() => { setBellOpen(o => !o); setCreateOpen(false) }}

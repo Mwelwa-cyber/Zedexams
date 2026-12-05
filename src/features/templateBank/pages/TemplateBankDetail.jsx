@@ -116,7 +116,7 @@ export default function TemplateBankDetail() {
 
   return (
     <div className="mx-auto max-w-5xl px-4 py-6">
-      <SeoHelmet title={`${template.title} — Template Bank`} noindex />
+      <SeoHelmet title={`${template.title} — Template Bank`} noIndex />
 
       <Link to="/teacher/templates" className="text-sm font-medium text-orange-700">← Template Bank</Link>
 

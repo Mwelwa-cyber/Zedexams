@@ -196,6 +196,21 @@ describe('DailyQuizPage', () => {
     fireEvent.click(await screen.findByText('See your result'))
     expect(await screen.findByText(/doesn’t count towards the board/)).toBeInTheDocument()
     expect(screen.queryByText(/points added to this week/)).toBeNull()
+    // Never marked, so never shown as wrong.
+    expect(screen.queryByText('❌')).toBeNull()
+    expect(screen.queryByText(/out of/)).toBeNull()
+    expect(screen.getAllByText(/You chose:/).length).toBeGreaterThan(0)
+  })
+
+  it('an answer that fails to send says so and can be retried', async () => {
+    mocks.getTodaysQuiz.mockResolvedValue(ranked())
+    mocks.answerDailyQuizQuestion.mockRejectedValueOnce(new Error('offline'))
+    renderPage()
+    fireEvent.click(await screen.findByText(/^Start/))
+    fireEvent.click(await screen.findByText('32'))
+    expect(await screen.findByText(/That answer didn’t send/)).toBeInTheDocument()
+    // The option is tappable again.
+    expect(screen.getByText('32').closest('button')).not.toBeDisabled()
   })
 
   it('a failed load is honest and offers a way out — never "no quiz today"', async () => {

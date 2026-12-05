@@ -26,10 +26,11 @@ import {
 } from '../../../shared/components/icons'
 import {
   normalizeLearningPrefs, DAILY_GOAL_OPTIONS, LANGUAGE_OPTIONS,
-  normalizeReminderPrefs, normalizePersonalisation, ACCENT_OPTIONS,
+  normalizePersonalisation, ACCENT_OPTIONS,
 } from '../lib/learnerPrefs'
 import { useA11y, updateA11y } from '../lib/useA11y'
 import useProgressData from '../lib/useProgressData'
+import { normalizeNotificationPrefs } from '../../../engines/notification-engine/notificationPrefs'
 
 // Small local icon helper so the cards stay terse.
 function Icon2({ as }) { return <Icon as={as} size="sm" strokeWidth={2.2} /> }
@@ -177,24 +178,23 @@ export function ProgressCard({ onOpen }) {
 }
 
 /* ── 4. Notifications ─────────────────────────────────────────── */
+// Reads and writes `users.notificationPrefs` — the field the server's
+// notification gate reads. This card used to toggle eight switches on
+// `learnerSettings.notifications`, which nothing on the server read, so every
+// switch here changed nothing. Only categories with a sender behind them stay.
 const NOTIF_ROWS = [
-  { key: 'dailyPractice', label: 'Daily quiz available' },
-  { key: 'homework', label: 'Homework reminders' },
-  { key: 'assignedWork', label: 'Assignment reminders' },
-  { key: 'weeklyStudy', label: 'Weekly progress report' },
-  { key: 'upcomingExams', label: 'Exam reminders' },
-  { key: 'results', label: 'New results' },
-  { key: 'badges', label: 'Achievement badges' },
-  { key: 'leaderboard', label: 'Leaderboard updates' },
+  { key: 'learning', label: 'Study reminders' },
+  { key: 'assessments', label: 'Exam reminders' },
+  { key: 'announcements', label: 'App news' },
 ]
 export function NotificationsCard({ onOpen }) {
   const { userProfile } = useAuth()
   const { commit } = useSettingsSave()
-  const n = normalizeReminderPrefs(userProfile?.learnerSettings?.notifications)
+  const n = normalizeNotificationPrefs(userProfile?.notificationPrefs)
   const setItem = (key, value) => {
-    const next = normalizeReminderPrefs(userProfile?.learnerSettings?.notifications)
-    next.items[key] = value
-    commit({ 'learnerSettings.notifications': next })
+    const next = normalizeNotificationPrefs(userProfile?.notificationPrefs)
+    next.categories[key] = value
+    commit({ notificationPrefs: next })
   }
   return (
     <SectionCard
@@ -203,7 +203,7 @@ export function NotificationsCard({ onOpen }) {
       more="Manage all notifications" onMore={() => onOpen('notifications')}
     >
       {NOTIF_ROWS.map((row) => (
-        <Toggle key={row.key} title={row.label} checked={n.items[row.key]} onChange={(v) => setItem(row.key, v)} />
+        <Toggle key={row.key} title={row.label} checked={n.categories[row.key]} onChange={(v) => setItem(row.key, v)} />
       ))}
     </SectionCard>
   )

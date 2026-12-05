@@ -213,6 +213,8 @@ export default function NotesStudio() {
   const [diagramStatus, setDiagramStatus] = useState('idle') // idle | generating | done | error
   const [diagramProgress, setDiagramProgress] = useState({ done: 0, total: 0 })
   const [diagramError, setDiagramError] = useState('')
+  // The handed-off view's Save to library result: idle | saving | saved | error.
+  const [librarySave, setLibrarySave] = useState({ state: 'idle', message: '' })
 
   // Back-fill teacher name + school once the profile resolves. The lazy
   // initializer above runs before the async profile loads, so on a cold load
@@ -334,8 +336,16 @@ export default function NotesStudio() {
     return null
   }
 
-  function saveToLibrary() {
-    if (!generationId) return
+  // Writes the CURRENT notes (teacher edits and generated diagrams included)
+  // and files them, and says whether it worked. It used to fire the filing
+  // call and drop the result, so the button did nothing a teacher could see.
+  async function saveToLibrary() {
+    if (!generationId) {
+      setLibrarySave({ state: 'error', message: 'Generate the notes first, then save them.' })
+      return
+    }
+    setLibrarySave({ state: 'saving', message: '' })
+    const outputSaved = notes ? await updateGenerationOutput(generationId, notes) : true
     const sourcePlan = mode === MODE_FROM_PLAN ? selectedPlan : null
     const grade   = notes?.header?.grade   || curr.grade   || sourcePlan?.inputs?.grade
     const subject = notes?.header?.subject || curr.subject || sourcePlan?.inputs?.subject
@@ -345,7 +355,7 @@ export default function NotesStudio() {
     // CBC/OBC folder as their source.
     const syllabusHint = sourcePlan?.library?.syllabus ||
       (curr.curriculum === 'previous' ? 'OBC' : 'CBC')
-    attachLibraryToGeneration(generationId, {
+    const filed = await attachLibraryToGeneration(generationId, {
       libraryType: LIBRARY_TYPES.NOTES,
       syllabusHint,
       grade,
@@ -355,7 +365,12 @@ export default function NotesStudio() {
       // without opening the document (§6).
       audience,
       noteFormat: isLearnerMode ? form.format : null,
-    }).catch((err) => console.error('[library attach]', err))
+    }).catch((err) => { console.error('[library attach]', err); return null })
+    if (outputSaved && filed) {
+      setLibrarySave({ state: 'saved', message: 'Saved to My Library.' })
+    } else {
+      setLibrarySave({ state: 'error', message: 'Couldn’t save to your library. Check your connection and try again.' })
+    }
   }
 
   async function onGenerate(e) {
@@ -390,6 +405,7 @@ export default function NotesStudio() {
     setHandedOff(false)
     setStatus('generating')
     setErrorMessage('')
+    setLibrarySave({ state: 'idle', message: '' })
     setWarning('')
     setNotes(null)
     forgetGeneration()
@@ -484,7 +500,15 @@ export default function NotesStudio() {
     } else {
       setDiagramStatus('done')
       if (generationId) {
-        updateGenerationOutput(generationId, updated).catch(() => {})
+        // The diagrams are on screen either way; if the library copy did not
+        // take them, say so where the Save button can retry it.
+        void updateGenerationOutput(generationId, updated).then((ok) => {
+          if (ok) return
+          setLibrarySave({
+            state: 'error',
+            message: 'Diagrams were added here but not to your library copy. Tap Save to library to try again.',
+          })
+        }).catch(() => {})
       }
     }
   }
@@ -779,8 +803,12 @@ export default function NotesStudio() {
                     </p>
                   </div>
                   <div className="flex gap-2 flex-wrap">
-                    <button onClick={saveToLibrary} className="studio-btn-primary">
-                      Save to library
+                    <button
+                      onClick={saveToLibrary}
+                      className="studio-btn-primary"
+                      disabled={librarySave.state === 'saving'}
+                    >
+                      {librarySave.state === 'saving' ? 'Saving…' : librarySave.state === 'saved' ? '✓ Saved' : 'Save to library'}
                     </button>
                     <button onClick={onExportDocx} className="studio-btn-ghost">
                       <Icon as={Download} size="sm" /> Word
@@ -803,6 +831,15 @@ export default function NotesStudio() {
                     </button>
                   </div>
                 </div>
+                {librarySave.message && (
+                  <p
+                    role={librarySave.state === 'error' ? 'alert' : 'status'}
+                    className={`text-xs -mt-3 mb-4 ${librarySave.state === 'error' ? 'text-red-600' : ''}`}
+                    style={librarySave.state === 'error' ? undefined : { color: 'var(--zt-text-muted)' }}
+                  >
+                    {librarySave.message}
+                  </p>
+                )}
                 {isLearnerDocument && (
                   <div className="mb-4">
                     <GroundingChip grounding={notes.grounding} checks={notes.checks} />

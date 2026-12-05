@@ -34,7 +34,7 @@ const freshDoc = (overall = STATUS.OPERATIONAL, generatedAt = 1_000_000) => ({
     firebase: {label: 'Database & storage', core: true, status: STATUS.OPERATIONAL, raw: STATUS.OPERATIONAL},
     quizzes: {label: 'Quiz content', core: false, status: STATUS.OPERATIONAL, raw: STATUS.OPERATIONAL},
     images: {label: 'Images & diagrams', core: false, status: STATUS.OPERATIONAL, raw: STATUS.OPERATIONAL},
-    dailyExams: {label: 'Daily exams', core: false, status: STATUS.OPERATIONAL, raw: STATUS.OPERATIONAL},
+    dailyQuiz: {label: 'Daily quiz', core: false, status: STATUS.OPERATIONAL, raw: STATUS.OPERATIONAL},
     playBilling: {label: 'Payments (Android billing)', core: false, status: STATUS.OPERATIONAL, raw: STATUS.OPERATIONAL},
   },
 })

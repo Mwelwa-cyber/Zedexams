@@ -411,7 +411,7 @@ export default function CurriculumReplaceStudio() {
 
   return (
     <div className="p-4 sm:p-6 w-full space-y-5 theme-text">
-      <SeoHelmet title="Curriculum Replace · Admin · ZedExams" noindex />
+      <SeoHelmet title="Curriculum Replace · Admin" path="/admin/curriculum/replace" noIndex />
 
       {/* Header */}
       <header className="space-y-1">

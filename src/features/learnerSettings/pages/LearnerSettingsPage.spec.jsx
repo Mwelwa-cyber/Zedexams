@@ -24,6 +24,11 @@ vi.mock('../../../contexts/ThemeContext', () => ({
   DEFAULT_THEME: 'oatmeal',
 }))
 
+const requestPushPermission = vi.fn()
+vi.mock('../../../services/notifications/fcm', () => ({
+  requestPushPermission: (...a) => requestPushPermission(...a),
+}))
+
 import LearnerSettingsPage from './LearnerSettingsPage'
 
 function renderSettings() {
@@ -109,6 +114,27 @@ describe('LearnerSettingsPage (prototype-v6)', () => {
     expect(patch.categories.assessments).toBe(false)
     // Untouched categories survive the write.
     expect(patch.categories.learning).toBe(true)
+  })
+
+  it('turning Push ON asks for OS permission and puts the switch back if refused', async () => {
+    mockProfile = { ...mockProfile, notificationPrefs: { channels: { push: false } } }
+    requestPushPermission.mockResolvedValueOnce('denied')
+    renderSettings()
+    fireEvent.click(screen.getByLabelText('Push notifications'))
+    expect(requestPushPermission).toHaveBeenCalledWith('u1')
+    await vi.waitFor(() => expect(updateProfileFields).toHaveBeenCalledTimes(2))
+    expect(updateProfileFields.mock.calls[0][0].notificationPrefs.channels.push).toBe(true)
+    expect(updateProfileFields.mock.calls[1][0].notificationPrefs.channels.push).toBe(false)
+  })
+
+  it('a granted push permission leaves the switch on', async () => {
+    mockProfile = { ...mockProfile, notificationPrefs: { channels: { push: false } } }
+    requestPushPermission.mockResolvedValueOnce('granted')
+    renderSettings()
+    fireEvent.click(screen.getByLabelText('Push notifications'))
+    await vi.waitFor(() => expect(requestPushPermission).toHaveBeenCalled())
+    await Promise.resolve()
+    expect(updateProfileFields).toHaveBeenCalledTimes(1)
   })
 
   it('the daily goal cycles through the real options', () => {

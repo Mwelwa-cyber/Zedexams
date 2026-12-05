@@ -231,12 +231,14 @@ exports.buildMessagingHandlers = (deps) => {
     const futureCutoff = new Date(now.getTime() + REMIND_FUTURE_DAYS * 24 * 60 * 60 * 1000);
     const lapsedCutoff = new Date(now.getTime() - REMIND_LAPSED_DAYS * 24 * 60 * 60 * 1000);
 
-    // We query for premium=true and subscriptionExpiry <= futureCutoff,
-    // then filter the bottom of the range (lapsedCutoff) client-side.
-    // A single inequality is the cheapest server-side filter that still
-    // shrinks the result set; this avoids needing a composite index.
+    // Both ends of the window go to the server. With only the upper bound,
+    // the range scan returns the OLDEST expiries first, so once more than 200
+    // premium accounts had lapsed beyond the window, the page held nothing
+    // but out-of-window rows and nobody in the window was ever reminded.
+    // Two inequalities on the SAME field need no extra composite index.
     const snap = await db.collection("users")
       .where("premium", "==", true)
+      .where("subscriptionExpiry", ">=", Timestamp.fromDate(lapsedCutoff))
       .where("subscriptionExpiry", "<=", Timestamp.fromDate(futureCutoff))
       .limit(200)
       .get();

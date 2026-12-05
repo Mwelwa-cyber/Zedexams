@@ -45,6 +45,7 @@ import { ProgressBar, SectionSkeleton } from '../components/LearnerPrimitives'
 import SeoHelmet from '../../../shared/components/SeoHelmet'
 import { capture } from '../../../utils/analytics'
 import { termLabelShort } from '../../../utils/learnerCalendar'
+import { GuardianConsentBanner } from '../../auth'
 
 const CHILDLINE = '116'
 
@@ -298,7 +299,7 @@ function GuardianDashboard({ onExit }) {
           </span>
           <span className="lhx-set-chev" aria-hidden="true">›</span>
         </button>
-        <button type="button" className="lhx-set-row lhx-set-tap lhx-set-danger" onClick={() => navigate('/settings?section=account')}>
+        <button type="button" className="lhx-set-row lhx-set-tap lhx-set-danger" onClick={() => navigate('/settings/delete')}>
           <span className="lhx-set-ic" aria-hidden="true">🗑️</span>
           <span className="lhx-set-txt">
             <span className="lhx-set-title">Delete account</span>
@@ -340,7 +341,7 @@ export default function GuardianZonePage() {
   return (
     <div className="lhx">
       <div className="lhx-page">
-        <SeoHelmet title="Guardian Zone · ZedExams" noindex />
+        <SeoHelmet title="Guardian Zone" path="/guardian" noIndex />
         {!guardianApproved ? (
           <>
             <div className="lhx-back-row">
@@ -353,10 +354,11 @@ export default function GuardianZonePage() {
                 Guardian Zone to open.
               </p>
               <p>
-                Tap the banner on the home screen to send an approval message — the
-                zone unlocks as soon as it is accepted.
+                Send your parent or guardian an approval message below — the zone
+                unlocks as soon as they accept it.
               </p>
             </div>
+            <GuardianConsentBanner />
           </>
         ) : open ? (
           <GuardianDashboard onExit={() => navigate('/dashboard')} />

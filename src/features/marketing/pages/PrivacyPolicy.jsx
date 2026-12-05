@@ -144,7 +144,8 @@ export default function PrivacyPolicy() {
         When someone under 18 signs up, we ask for a parent or guardian&apos;s contact
         details and send them a link to approve the account. Until they approve it, the
         account runs in a limited mode: the learner can read lessons and past papers, but
-        cannot appear on a leaderboard or buy anything. The guardian&apos;s link also lets them refuse and have the account
+        cannot appear on a leaderboard. A payment a parent confirms on their own phone also
+        counts as their approval (see &ldquo;Payment providers&rdquo; below). The guardian&apos;s link also lets them refuse and have the account
         removed.
       </P>
       <P>
@@ -167,8 +168,7 @@ export default function PrivacyPolicy() {
           marketing.
         </li>
         <li>
-          The same protections apply to parent and guardian accounts, because the parent
-          portal shows a learner's progress.
+          The same protections apply to parent and guardian accounts.
         </li>
         <li>
           Learners cannot converse with an AI on ZedExams. The AI features that remain
@@ -201,8 +201,8 @@ export default function PrivacyPolicy() {
         <li>
           <strong>AI providers</strong> — when you use an AI feature (the teacher
           generators, answer explanations, or short-answer marking),
-          your prompts are sent to the AI model provider (currently Anthropic Claude and/or
-          Google Gemini) so they can generate a response. They process the prompts as a
+          your prompts are sent to the AI model provider (currently Anthropic Claude, OpenAI
+          and/or Google Gemini) so they can generate a response. They process the prompts as a
           processor only and do not use them to train their models for other customers.
         </li>
         <li>

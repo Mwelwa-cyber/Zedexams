@@ -76,7 +76,11 @@ vi.mock('../../../shared/components/DraftRecoveryPrompt', () => ({ default: () =
 vi.mock('../../../shared/components/SeoHelmet', () => ({ default: () => null }))
 
 // Presentational bits with no bearing on the generate path.
-vi.mock('../../../shared/components/LiveGenerationCanvas', () => ({ default: () => null }))
+vi.mock('../../../shared/components/LiveGenerationCanvas', () => ({
+  default: ({ onContinueEditing }) => (onContinueEditing
+    ? <button type="button" onClick={onContinueEditing}>continue-editing</button>
+    : null),
+}))
 vi.mock('../components/NotesView', () => ({ default: () => null }))
 vi.mock('../../../shared/components/StudioPageHeader', () => ({ default: () => null }))
 vi.mock('../../../shared/components/StudioOutputBoundary', () => ({ default: ({ children }) => children }))
@@ -178,5 +182,42 @@ describe('NotesStudio — AI idempotency lock wiring', () => {
       })
     })
     expect(generateNotes).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('NotesStudio — Save to library says what happened', () => {
+  async function generateAndHandOff() {
+    const { generateNotes } = await import('../../../utils/teacherTools')
+    generateNotes.mockResolvedValue({
+      ok: true,
+      data: { notes: { header: { topic: 'Fractions' } }, generationId: 'gen-1', usage: null, warning: '' },
+    })
+    renderStudio()
+    const generateBtn = seedCurriculumAndGetGenerate()
+    await act(async () => { fireEvent.click(generateBtn) })
+    fireEvent.click(await screen.findByRole('button', { name: 'continue-editing' }))
+  }
+
+  it('writes the current notes and confirms the save', async () => {
+    const svc = await import('../../../utils/teacherLibraryService')
+    svc.updateGenerationOutput.mockResolvedValue(true)
+    svc.attachLibraryToGeneration.mockResolvedValue({ libraryType: 'notes' })
+    await generateAndHandOff()
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Save to library' }))
+    })
+    expect(svc.updateGenerationOutput).toHaveBeenCalledWith('gen-1', expect.objectContaining({ header: expect.any(Object) }))
+    expect(await screen.findByText('Saved to My Library.')).toBeInTheDocument()
+  })
+
+  it('a failed save is reported, never silent', async () => {
+    const svc = await import('../../../utils/teacherLibraryService')
+    svc.updateGenerationOutput.mockResolvedValue(false)
+    svc.attachLibraryToGeneration.mockResolvedValue(null)
+    await generateAndHandOff()
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Save to library' }))
+    })
+    expect(await screen.findByRole('alert')).toHaveTextContent(/Couldn’t save to your library/)
   })
 })

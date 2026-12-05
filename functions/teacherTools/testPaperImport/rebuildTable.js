@@ -207,13 +207,12 @@ function createRebuildTableFromImage(anthropicApiKeySecret) {
 
         const deps = {
           fetchImage: async () => {
-            const url = data.imageUrl;
-            if (!url || typeof url !== "string" || !/^https?:\/\//i.test(url)) return null;
-            const resp = await fetch(url);
-            if (!resp.ok) return null;
-            const buf = Buffer.from(await resp.arrayBuffer());
-            if (!buf.length) return null;
-            let mediaType = (resp.headers.get("content-type") || "").split(";")[0].trim();
+            // Our own Storage only, no redirects, timeout + size cap.
+            const {fetchTrustedImage} = require("../../safeImageFetch");
+            const got = await fetchTrustedImage(data.imageUrl);
+            if (!got) return null;
+            const buf = got.buffer;
+            let mediaType = got.contentType.split(";")[0].trim();
             if (!/^image\/(png|jpeg|webp)$/.test(mediaType)) mediaType = "image/png";
             return {data: buf.toString("base64"), mediaType};
           },

@@ -36,6 +36,7 @@ import '../../../shared/styles/learnerTheme.css'
 import { useAuth } from '../../../contexts/AuthContext'
 import { useTheme } from '../../../contexts/ThemeContext'
 import { normalizeNotificationPrefs } from '../../../engines/notification-engine/notificationPrefs'
+import { requestPushPermission } from '../../../services/notifications/fcm'
 import {
   normalizeLearningPrefs, DAILY_GOAL_OPTIONS,
 } from '../lib/learnerPrefs'
@@ -121,7 +122,7 @@ const SECTION_ANCHORS = {
 
 export default function LearnerSettingsPage() {
   const navigate = useNavigate()
-  const { userProfile, updateProfileFields } = useAuth()
+  const { userProfile, currentUser, updateProfileFields } = useAuth()
   const { theme, setThemeMode } = useTheme()
 
   // Optimistic local mirror: the switch moves at once and the write
@@ -159,6 +160,19 @@ export default function LearnerSettingsPage() {
   const setNotif = (patch) => save({ notificationPrefs: { ...notif, ...patch } })
   const setCategory = (key, on) => setNotif({ categories: { ...notif.categories, [key]: on } })
 
+  // A push channel that is "on" with no FCM token on this device has nowhere
+  // to deliver, so turning it on asks the OS for permission and registers the
+  // token; anything short of 'granted' puts the switch back off.
+  const setPush = async (on) => {
+    setNotif({ channels: { ...notif.channels, push: on } })
+    if (!on) return
+    let result = null
+    try { result = await requestPushPermission(currentUser?.uid) } catch { result = null }
+    if (result !== 'granted') {
+      save({ notificationPrefs: { ...notif, channels: { ...notif.channels, push: false } } })
+    }
+  }
+
   const goalLabel = DAILY_GOAL_OPTIONS.find((o) => o.value === learning.dailyGoal)?.label
     || `${learning.dailyGoal} min`
   const cycleGoal = () => {
@@ -195,7 +209,7 @@ export default function LearnerSettingsPage() {
         <ToggleRow
           icon="📲" title="Push notifications" desc="Alerts on your phone"
           checked={notif.channels.push}
-          onChange={(on) => setNotif({ channels: { ...notif.channels, push: on } })}
+          onChange={setPush}
         />
         <ToggleRow
           icon="⏰" title="Study reminders" desc="Daily practice and your streak"

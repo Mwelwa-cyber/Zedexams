@@ -166,13 +166,17 @@ function buildReviewWrite({action, edited, reviewerUid, now}) {
     // pressed save. There is no "edited but unapproved" state to get stuck in.
     return {
       ...base,
-      why: String(edited?.why || "").trim(),
+      why: String(edited?.why || "").trim().slice(0, EDITED_TEXT_MAX),
       distractors: sanitizeDistractors(edited?.distractors),
-      example: String(edited?.example || "").trim(),
+      example: String(edited?.example || "").trim().slice(0, EDITED_TEXT_MAX),
     };
   }
   return base;
 }
+
+// Hand-written explanation text is capped like each distractor note below; an
+// uncapped field is written straight onto a learner-read question document.
+const EDITED_TEXT_MAX = 4000;
 
 function sanitizeDistractors(value) {
   const out = {};

@@ -129,6 +129,16 @@ test('a practice result says it does not count instead of showing zero points', 
   assert.equal(s.bonus, false)
 })
 
+test('a practice result never reads as a score of zero', () => {
+  const s = buildResultSummary({
+    credited: 0, total: 5, points: 0, ranked: false,
+    perQuestion: [{ chosen: 1 }, { chosen: 0 }, { chosen: null }, { chosen: 2 }, { chosen: 3 }],
+  })
+  assert.doesNotMatch(s.headline, /0 out of 5/)
+  assert.match(s.headline, /4 of 5 answered/)
+  assert.notEqual(s.emoji, '💪')
+})
+
 test('no result yields null rather than a zeroed summary', () => {
   assert.equal(buildResultSummary(null), null)
 })

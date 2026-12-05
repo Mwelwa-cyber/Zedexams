@@ -73,7 +73,7 @@ export function ParentBody() {
               autoComplete="tel"
             />
           </Field>
-          <Field label="Parent email" hint="Used for the weekly digest (optional)" htmlFor="lset-parent-email">
+          <Field label="Parent email" hint="So we can reach them about your account (optional)" htmlFor="lset-parent-email">
             <TextInput
               id="lset-parent-email"
               type="email"
@@ -84,7 +84,7 @@ export function ParentBody() {
             />
           </Field>
         </div>
-        <Note>These details help us reach your parent or guardian and personalise the digest we send them.</Note>
+        <Note>These details help us reach your parent or guardian about your account.</Note>
       </Section>
 
       {/* Who is linked comes FIRST, above the code that creates a link.

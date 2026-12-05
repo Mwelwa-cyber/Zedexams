@@ -153,6 +153,26 @@ test("an edit is approved by definition — there is no stuck middle state", () 
   assert.equal(w.approvedBy, "u1");
 });
 
+test("hand-edited why/example are length-capped like distractor notes", () => {
+  const long = "x".repeat(20000);
+  const w = core.buildReviewWrite({action: "edit", edited: {why: long, example: long}, reviewerUid: "u1", now: "TS"});
+  assert.ok(w.why.length > 0 && w.why.length <= 4000, "why capped");
+  assert.ok(w.example.length > 0 && w.example.length <= 4000, "example capped");
+});
+
+test("the explanation callables are admin-only, not merely staff", () => {
+  // "teacher" is self-assignable at signup; these handlers publish
+  // learner-read text on any paper and return draft answer keys.
+  const src = require("node:fs").readFileSync(require("node:path").join(__dirname, "explanationFns.js"), "utf8");
+  const guard = src.slice(src.indexOf("async function assertStaff"));
+  assert.match(guard.slice(0, 400), /isAdminRole\(role\)/);
+  assert.doesNotMatch(src, /isStaffRole/);
+  for (const h of ["draftPaperExplanationsHandler", "reviewPaperExplanationHandler", "bulkApproveExplanationsHandler", "paperExplanationQueueHandler"]) {
+    const body = src.slice(src.indexOf(`exports.${h}`), src.indexOf(`exports.${h}`) + 200);
+    assert.match(body, /await assertStaff\(request\)/, `${h} must run the admin guard first`);
+  }
+});
+
 test("reject CLEARS the prose rather than leaving it a draft", () => {
   // A rejected explanation that stays on the document is one accidental
   // bulk-approve away from a child reading the thing a reviewer refused.

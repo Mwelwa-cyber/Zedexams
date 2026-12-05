@@ -4,6 +4,7 @@ import { VitePWA } from 'vite-plugin-pwa'
 import { readFileSync, writeFileSync, readdirSync, rmSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { NAVIGATE_FALLBACK_DENYLIST } from './scripts/lib/swNavigateFallback.mjs'
+import { PRECACHE_GLOB_IGNORES } from './scripts/lib/swPrecacheIgnores.mjs'
 
 import { buildReleaseName } from './src/utils/releaseName.js'
 
@@ -258,28 +259,12 @@ export default defineConfig(async ({ mode }) => {
           // dist/ at build time, not the public/ directory at runtime.
           globPatterns: ['**/*.{js,css,html,svg,woff,woff2,ttf,png,webmanifest,ico}'],
           // Keep the precache to the shell + core learner experience. Anything
-          // here is downloaded on first install for EVERY visitor, so heavy
-          // chunks that only a teacher (or a learner opening a past paper) ever
-          // reaches are excluded and instead runtime-cached on first use (see
-          // the same-origin app-assets rule in runtimeCaching below — that keeps
-          // them working offline after the first online load, without taxing the
-          // install for everyone).
-          //   • pdfjs-* (~1.74 MB — legacy PDF.js core + its worker in one
-          //     lazy chunk, see src/utils/pdfjsLoader.js) — PDF viewers only.
-          //     No separate pdf.worker asset ships anymore; its pattern stays
-          //     as a guard in case a workerSrc path ever comes back.
-          //   • docx-vendor-* (~369 kB) — teacher Word export only
-          //   • pdf-vendor-*  (~540 kB) — jsPDF/html2canvas, teacher PDF export only
-          //   • notes/*.png — study-note diagrams, runtime-cached on first view
-          //   • studio/vendor/** — vendored html-docx converter, fetched on demand
-          globIgnores: [
-            '**/pdf.worker*.{js,mjs}',
-            '**/pdfjs-*.js',
-            '**/docx-vendor-*.js',
-            '**/pdf-vendor-*.js',
-            '**/notes/*.png',
-            '**/studio/vendor/**',
-          ],
+          // here is downloaded on first install for EVERY visitor, so files
+          // most installs never use are excluded — see the list and the reason
+          // for each in scripts/lib/swPrecacheIgnores.mjs. Excluded scripts and
+          // styles still work offline after first use, via the same-origin
+          // app-assets rule in runtimeCaching below.
+          globIgnores: PRECACHE_GLOB_IGNORES,
           // Default is 2 MB. Bump so our largest hashed chunks (vendor,
           // index, react-vendor) all fit under the cache-eligible cap.
           maximumFileSizeToCacheInBytes: 4 * 1024 * 1024,

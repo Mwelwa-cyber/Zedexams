@@ -16,7 +16,7 @@ import {
  * TRUTHFUL by construction: it renders the server-written `publicStatus/current`
  * document produced hourly by Vigil (functions/agents/publicStatusCore.js) from
  * its REAL health checks — website, database/storage, quiz content, images,
- * daily exams, Android billing — with per-component streaks and states
+ * the daily quiz, Android billing — with per-component streaks and states
  * (operational / degraded / partial / major outage). The previous version ran
  * three shallow in-browser probes and claimed "all systems operational" whenever
  * they passed, even while backend services were failing; that is gone.
@@ -68,7 +68,7 @@ const HINTS = {
   firebase: 'Cloud Firestore + Storage — quizzes, results, files.',
   quizzes: 'Published quiz content integrity.',
   images: 'Generated question / passage diagrams.',
-  dailyExams: 'Daily exam scheduling.',
+  dailyQuiz: "Each grade's five-question Daily Quiz.",
   playBilling: 'Android in-app subscription verification.',
 }
 
@@ -128,7 +128,7 @@ export default function StatusPage() {
     <main className="min-h-screen theme-bg flex flex-col items-center px-4 py-12">
       <SeoHelmet
         title="Service status"
-        description="Live health of ZedExams — website, database, quizzes, images, daily exams, and payments. If something seems broken, check here first."
+        description="Live health of ZedExams — website, database, quizzes, images, the daily quiz, and payments. If something seems broken, check here first."
         path="/status"
       />
       <div className="w-full max-w-2xl">

@@ -3,7 +3,6 @@ import { useLocation, useNavigate } from 'react-router-dom'
 import {
   ArrowRight,
   BookOpen,
-  ChartNoAxesColumnIncreasing,
   Compass,
   LayoutGrid,
   Lightbulb,
@@ -22,7 +21,7 @@ import {
  * dashboard's TeacherOnboardingTour. Instead of a generic emoji modal it
  * spotlights the real dashboard: each step dims the page, cuts a copper-ringed
  * window around the element it describes ([data-tour="…"] anchors on the hero,
- * Quick Create, AI recommendations, class performance and the navigation), and
+ * Quick Create, AI recommendations and the navigation), and
  * docks an explainer card beside it. Steps without a resolvable target fall
  * back to a centred card, so the tour degrades safely if an anchor moves.
  *
@@ -66,18 +65,11 @@ const STEPS = [
     body: 'ZedExams reads your Teaching Profile and the school calendar to suggest what to prepare next. Each suggestion generates in one tap.',
   },
   {
-    id: 'performance',
-    icon: ChartNoAxesColumnIncreasing,
-    target: 'performance',
-    title: 'Your class at a glance',
-    body: 'Once your learners take assigned quizzes, this chart tracks your class against the platform average, week by week.',
-  },
-  {
     id: 'nav',
     icon: Compass,
     target: 'nav',
     title: 'Find everything else',
-    body: 'The sidebar holds the rest — your classes, library, calendar and settings. Help & Support is always one click away.',
+    body: 'The sidebar holds the rest — your Class Register, library, calendar and settings. Help & Support is always one click away.',
     bodyMobile:
       'The dock jumps between Home, your Class Register, Library and Assessments. Settings, help and your profile live behind the menu, top-left.',
   },

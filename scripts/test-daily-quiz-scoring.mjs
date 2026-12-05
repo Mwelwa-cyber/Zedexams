@@ -143,10 +143,32 @@ test('the leaderboard is only written for a finalised, consented attempt', () =>
   )
   assert.match(body, /if \(outcome\.finalised\)/)
   assert.match(body, /ranked = await mayRank\(db, uid\)/)
-  assert.match(body, /if \(ranked && outcome\.score\.points > 0\)/)
+  assert.match(body, /if \(ranked && !boardHidden && outcome\.score\.points > 0\)/)
   // mayRank fails CLOSED — an unreadable consent state must not rank a child.
   const gate = fns.slice(fns.indexOf('async function mayRank'), fns.indexOf('// ── §1'))
   assert.match(gate, /return false/)
+})
+
+test('"Only me" (hidden from leaderboards) keeps a learner off this board too', () => {
+  // Settings › Privacy labels it "Hidden from leaderboards"; the games board
+  // honours it and so must the daily-quiz board, including a void re-credit.
+  const hidden = fns.slice(fns.indexOf('function hiddenFromBoards'), fns.indexOf('function hiddenFromBoards') + 200)
+  assert.match(hidden, /profileVisibility === "private"/)
+  const body = fns.slice(
+    fns.indexOf('exports.answerDailyQuizQuestionHandler'),
+    fns.indexOf('// ── §3  the nightly cron'),
+  )
+  assert.match(body, /const boardHidden = hiddenFromBoards\(user\)/)
+  assert.match(fns, /if \(delta !== 0 && data\.ranked && !data\.boardHidden\)/)
+})
+
+test('the board name is the public-name policy, never the raw profile string', () => {
+  const body = fns.slice(
+    fns.indexOf('exports.answerDailyQuizQuestionHandler'),
+    fns.indexOf('// ── §3  the nightly cron'),
+  )
+  assert.match(body, /displayName: publicLearnerName\(/)
+  assert.doesNotMatch(body, /displayName: user\.displayName \|\|/)
 })
 
 test('a practice set is refused by the scorer rather than scored as zero', () => {

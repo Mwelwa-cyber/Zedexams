@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import {
   getGeneration,
@@ -705,8 +705,12 @@ export default function LibraryItemDetail() {
 
   // Edit-details is currently supported for tools with an editable `output.header`
   // — and only while the tool is still on offer, since a retired document is
-  // read-only (render + export).
+  // read-only (render + export). A Lesson Plan Studio save carries `data` +
+  // `html` and no `output` at all: saving a header onto it would create a
+  // header-only `output` that then outranks the real plan for view, share and
+  // export, so such a doc is not offered the edit.
   const canEditDetails = item
+    && item.output && typeof item.output === 'object'
     && ['lesson_plan', 'scheme_of_work', 'worksheet', 'sba_task'].includes(item.tool)
     && isAvailable(item.tool)
 
@@ -1458,15 +1462,24 @@ function DocEditBar({ saving, onSave, onCancel, children }) {
 }
 
 /**
- * Render a legacy Lesson Plan Studio doc (pre-PR-403 saves only had a
- * pre-rendered `html` string + the studio's CSS bundle, never an `output`
- * tree). We mount it inside a sandboxed iframe so the studio's global
- * stylesheet doesn't leak into the React app, and resize the frame to
- * fit its content.
+ * Render a Lesson Plan Studio doc saved as a pre-rendered `html` string with
+ * the studio's CSS bundle and no `output` tree. It is mounted in an iframe so
+ * the studio's global stylesheet doesn't leak into the React app.
+ *
+ * The sandbox grants allow-same-origin and NOT allow-scripts, and that pairing
+ * is the security property: `html` comes from an aiGenerations doc any
+ * verified user can write, and this page also renders at
+ * /admin/generations/:id, so with scripts allowed a planted <script> would run
+ * on zedexams.com in an admin's session (allow-scripts + allow-same-origin is
+ * no sandbox at all). Without scripts nothing in the document executes, and
+ * same-origin access lets the parent read the frame's height itself instead of
+ * the frame posting it.
  */
+const LEGACY_FRAME_SANDBOX = 'allow-same-origin'
+
 function LegacyStudioFrame({ html }) {
   const [height, setHeight] = useState(800)
-  const safeHtml = String(html || '')
+  const frameRef = useRef(null)
   const srcDoc = `<!doctype html><html><head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
@@ -1480,37 +1493,37 @@ function LegacyStudioFrame({ html }) {
         #view-plans .doc-head .school{font-size:15pt}
       }
     </style>
-  </head><body><div id="view-plans"><div class="workspace">${safeHtml}</div></div>
-    <script>
-      function reportHeight() {
-        const h = document.documentElement.scrollHeight
-        parent.postMessage({ __legacyStudioFrameHeight: h }, '*')
-      }
-      window.addEventListener('load', reportHeight)
-      window.addEventListener('resize', reportHeight)
-      setTimeout(reportHeight, 250)
-      setTimeout(reportHeight, 1000)
-    </script>
+  </head><body><div id="view-plans"><div class="workspace">${String(html || '')}</div></div>
   </body></html>`
 
   useEffect(() => {
-    function onMessage(e) {
-      // The height reports come from our own srcDoc iframe, which (with
-      // sandbox="allow-same-origin") posts with this page's origin. Ignore
-      // messages from any other origin — anyone can postMessage a window.
-      if (e.origin !== window.location.origin) return
-      const h = e?.data?.__legacyStudioFrameHeight
+    const timers = []
+    const measure = () => {
+      const doc = frameRef.current?.contentDocument
+      const h = doc?.documentElement?.scrollHeight
       if (typeof h === 'number' && h > 200) setHeight(h + 24)
     }
-    window.addEventListener('message', onMessage)
-    return () => window.removeEventListener('message', onMessage)
-  }, [])
+    const onLoad = () => {
+      measure()
+      // The stylesheet and web fonts can land after `load` and grow the page.
+      timers.push(setTimeout(measure, 250), setTimeout(measure, 1000))
+    }
+    const frame = frameRef.current
+    frame?.addEventListener('load', onLoad)
+    window.addEventListener('resize', measure)
+    return () => {
+      frame?.removeEventListener('load', onLoad)
+      window.removeEventListener('resize', measure)
+      timers.forEach(clearTimeout)
+    }
+  }, [srcDoc])
 
   return (
     <iframe
+      ref={frameRef}
       title="Lesson plan"
       srcDoc={srcDoc}
-      sandbox="allow-same-origin allow-scripts"
+      sandbox={LEGACY_FRAME_SANDBOX}
       style={{ width: '100%', height, border: 0, display: 'block' }}
     />
   )

@@ -388,6 +388,9 @@
     "test:public-routes": "node scripts/test-public-routes.mjs",
     "test:sitemap-sync": "node scripts/test-sitemap-sync.mjs",
     "test:sw-navigate-fallback": "node scripts/test-sw-navigate-fallback.mjs",
+    "test:sw-precache-ignores": "node scripts/test-sw-precache-ignores.mjs",
+    "test:no-self-init": "node scripts/test-no-self-init.mjs",
+    "test:seo-helmet-props": "node scripts/test-seo-helmet-props.mjs",
     "test:prerender-title-dedup": "node scripts/test-prerender-title-dedup.mjs",
     "test:prerender-retry": "node scripts/test-prerender-retry.mjs",
     "test:codeql-scope": "node scripts/test-codeql-scope.mjs",
@@ -529,6 +532,7 @@
     "test:ops-alert-recipients": "node functions/opsAlertRecipients.test.js",
     "test:admin-bootstrap": "node functions/security/adminBootstrapCore.test.js",
     "test:self-target-guard": "node functions/security/selfTargetGuardCore.test.js",
+    "test:super-admin-guard": "node functions/security/superAdminGuardCore.test.js",
     "test:ops-alert-secrets": "node functions/opsAlertSecrets.test.js",
     "test:ops-alert-test": "node functions/opsAlertTestCore.test.js",
     "test:deploy-timeouts": "node scripts/test-deploy-timeouts.mjs",
@@ -1005,7 +1009,11 @@
     "test:payment-link-tag": "node functions/paymentHandlers.linkTag.test.js",
     "test:lesson-competence": "node src/features/lessonPlanStudio/lib/competenceChoice.test.js",
     "test:lesson-activity-focus": "node src/features/lessonPlanStudio/lib/activityFocus.test.js",
-    "test:lesson-rationale": "node src/features/lessonPlanStudio/lib/rationale.test.js"
+    "test:lesson-rationale": "node src/features/lessonPlanStudio/lib/rationale.test.js",
+    "test:safe-image-fetch": "node functions/safeImageFetch.test.js",
+    "test:expiry-reminder-window": "node functions/messagingHandlers.expiryWindow.test.js",
+    "test:teacher-topbar-breakpoint": "node scripts/test-teacher-topbar-breakpoint.mjs",
+    "test:payment-input-labels": "node scripts/test-payment-input-labels.mjs"
   },
   "lint-staged": {
     "src/**/*.{js,jsx}": "eslint --fix",

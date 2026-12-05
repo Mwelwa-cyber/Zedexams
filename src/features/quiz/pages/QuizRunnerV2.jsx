@@ -1962,7 +1962,7 @@ export default function QuizRunnerV2() {
           // options). Show a clear notice instead of crashing on .map of an
           // empty array or rendering a blank, unanswerable option grid.
           <div className="rounded-2xl border-2 border-dashed quiz-state-wrong theme-accent-bg p-4 text-sm font-bold quiz-ink-wrong">
-            ⚠️ This question can’t be displayed right now. Please let your teacher know so they can fix it.
+            ⚠️ This question can’t be displayed right now. Skip it for now, and tell us in Settings → Help → Report a problem so we can fix it.
           </div>
         ) : (
           <div className="space-y-4">

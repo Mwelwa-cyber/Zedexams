@@ -271,9 +271,14 @@ export function normalizePersonalisation(input) {
 
 /* ── Privacy ──────────────────────────────────────────────────────────────── */
 
+// Two choices, because the server honours exactly two: 'private' keeps a
+// learner off every leaderboard (games + daily quiz); anything else lists them
+// by first name and initial. A third 'My class' option was the DEFAULT while
+// promising "only people in your classes" — but classes were removed and the
+// boards are grade-wide, so it quietly meant Everyone. A stored 'class' reads
+// as 'public' because that is what it has always done.
 export const PROFILE_VISIBILITY_OPTIONS = Object.freeze([
-  { value: 'public', label: 'Everyone', hint: 'Classmates can see your name & badges' },
-  { value: 'class', label: 'My class', hint: 'Only people in your classes' },
+  { value: 'public', label: 'Everyone in my grade', hint: 'Your first name and initial can appear on leaderboards' },
   { value: 'private', label: 'Only me', hint: 'Hidden from leaderboards' },
 ])
 
@@ -283,7 +288,7 @@ export function normalizePrivacyPrefs(input) {
     dataSharing: bool(p.dataSharing, dflt(true)),
     analyticsParticipation: bool(p.analyticsParticipation, dflt(true)),
     personalisedRecommendations: bool(p.personalisedRecommendations, dflt(true)),
-    profileVisibility: str(p.profileVisibility, ['public', 'class', 'private'], 'class'),
+    profileVisibility: p.profileVisibility === 'private' ? 'private' : 'public',
   }
 }
 

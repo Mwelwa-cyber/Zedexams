@@ -287,8 +287,10 @@ export async function moveLibraryDocument(row, library) {
 export async function attachLibraryToGeneration(generationId, classification) {
   const lib = classifyForLibrary(classification)
   if (!generationId || !lib) return null
-  await setGenerationLibrary(generationId, lib)
-  return lib
+  // setGenerationLibrary reports failure by returning false rather than
+  // throwing; returning `lib` regardless told a caller a failed write worked.
+  const ok = await setGenerationLibrary(generationId, lib)
+  return ok ? lib : null
 }
 
 /**

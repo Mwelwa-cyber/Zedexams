@@ -19,6 +19,7 @@ import {
   Sparkles,
 } from 'lucide-react'
 import { usePlatformSettings } from '../../../contexts/PlatformSettingsContext'
+import { PLAN_LIMITS, FREE_PREVIEW_LIMITS, TEACHER_TRIAL_DAYS } from '../../../engines/payment-engine/teacherPlans'
 import { ContactDialog } from '../../marketing'
 import { FeedbackDialog } from '../../feedback'
 import SeoHelmet from '../../../shared/components/SeoHelmet'
@@ -52,7 +53,10 @@ const FAQS = [
   {
     id: 'free-plan',
     q: 'What can I do on the Free plan?',
-    a: 'Free teachers get the Lesson Plan Studio; the other studios show read-only samples so you can see what they produce. Upgrading unlocks every studio and export.',
+    // Built from the plan constants the server mirrors, so the answer cannot
+    // drift from what the meter enforces. It used to say "Lesson Plan Studio
+    // only" while Free carried worksheets, homework, tests and schemes too.
+    a: `Every month the Free plan includes ${PLAN_LIMITS.free.lesson_plan} lesson plans, ${PLAN_LIMITS.free.worksheet} worksheets, ${PLAN_LIMITS.free.homework} homework sets, ${PLAN_LIMITS.free.assessment} short tests (up to ${FREE_PREVIEW_LIMITS.maxShortTestQuestions} questions) and a ${FREE_PREVIEW_LIMITS.schemePreviewWeeks}-week scheme of work preview. Studios not on Free show read-only samples. New teachers also get a ${TEACHER_TRIAL_DAYS}-day Pro trial, and upgrading unlocks every studio and full-length papers.`,
   },
   {
     id: 'pay',

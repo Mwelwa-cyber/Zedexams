@@ -891,6 +891,7 @@ function LencoUpgradeModal({ onClose, portal, planIds, defaultPlanId }) {
                     type="text"
                     inputMode="numeric"
                     autoComplete="one-time-code"
+                    aria-label="Verification code"
                     value={otp}
                     onChange={(e) => setOtp(e.target.value.replace(/[^\d]/g, ''))}
                     placeholder="123456"

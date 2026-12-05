@@ -36,6 +36,17 @@ const {
   selectQuestions,
 } = require("./dailyQuizCore");
 const svc = require("./dailyQuizService");
+const {publicLearnerName} = require("../gamesLeaderboard/gamesLeaderboardCore");
+
+/**
+ * Settings › Privacy › "Only me" is labelled "Hidden from leaderboards". The
+ * games board honours it (gamesLeaderboardCore.resolveBoardEligibility); this
+ * board must too. The learner keeps their quiz, score and feedback — only the
+ * public row is withheld.
+ */
+function hiddenFromBoards(user) {
+  return user?.learnerSettings?.privacy?.profileVisibility === "private";
+}
 
 // ── Handlers, not builders ───────────────────────────────────────────
 //
@@ -312,8 +323,9 @@ exports.answerDailyQuizQuestionHandler = async (request) => {
   let ranked = false;
   if (outcome.finalised) {
     ranked = await mayRank(db, uid);
-    await attemptRef.update({ranked});
-    if (ranked && outcome.score.points > 0) {
+    const boardHidden = hiddenFromBoards(user);
+    await attemptRef.update({ranked, boardHidden});
+    if (ranked && !boardHidden && outcome.score.points > 0) {
       try {
         weekId = await svc.bumpLeaderboard(db, {
           grade,
@@ -321,7 +333,9 @@ exports.answerDailyQuizQuestionHandler = async (request) => {
           date,
           points: outcome.score.points,
           elapsedMs,
-          displayName: user.displayName || user.name || null,
+          // Same public-name policy as the games board: never the raw,
+          // client-written profile string (it has carried email addresses).
+          displayName: publicLearnerName(user.displayName || user.name),
         });
       } catch (err) {
         // A failed board write must not cost the learner their attempt — the
@@ -697,7 +711,7 @@ exports.adminVoidDailyQuizQuestionHandler = async (request) => {
       points: rescored.points,
       allCorrect: rescored.allCorrect,
     });
-    if (delta !== 0 && data.ranked) {
+    if (delta !== 0 && data.ranked && !data.boardHidden) {
       try {
         await svc.bumpLeaderboard(db, {
           grade, uid: data.uid, date, points: delta, elapsedMs: 0,

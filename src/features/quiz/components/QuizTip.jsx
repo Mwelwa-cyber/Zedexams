@@ -123,10 +123,12 @@ export default function QuizTip({ isCorrect, tipText, onDismiss, visible }) {
                 <p className={`text-xs font-bold ${cfg.header}`}>{cfg.headerText}</p>
               </div>
               <button
+                type="button"
                 onClick={dismiss}
+                aria-label="Dismiss tip"
                 className={`text-xs font-bold ${cfg.header} hover:opacity-70 min-h-0 bg-transparent shadow-none p-1`}
               >
-                ✕
+                <span aria-hidden="true">✕</span>
               </button>
             </div>
             <p className={`text-sm leading-relaxed font-medium ${cfg.text}`}>

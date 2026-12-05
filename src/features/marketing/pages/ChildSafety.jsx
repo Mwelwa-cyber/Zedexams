@@ -119,18 +119,19 @@ export default function ChildSafety() {
           </li>
           <li>
             <strong>A guardian sees what a child is working on, not what they
-            typed.</strong> A linked parent or guardian sees subject progress, a
-            streak, a weekly report and the topics their child finds hard. They do
-            not see the child's password. If a learner says something suggesting
+            typed.</strong> A linked parent or guardian can approve or withdraw
+            consent for the account and answer a request to delete it. They do not
+            see the child's password, and a learner can send a summary of their own
+            results to a parent whenever they choose. If a learner says something suggesting
             they are being hurt, that message is not forwarded to a guardian — it
             is answered with the helpline below and reviewed by a person, because
             the adult a child is disclosing may be the adult who is linked.
           </li>
           <li>
             <strong>The child can see who is linked to them, and say no.</strong>{' '}
-            Linking is never silent. A guardian who enters a family code is not
-            connected until the learner confirms them by name on their own device,
-            and the learner's Guardian screen always lists who is linked, exactly
+            Linking is never silent: a guardian is connected only through the
+            address the learner gave, or once the learner confirms them by name on
+            their own device, and the learner's Guardian screen always lists who is linked, exactly
             what they can see, and a way to report an adult they do not recognise.
             Childline Zambia is one tap away from that screen and needs no
             guardian's permission.

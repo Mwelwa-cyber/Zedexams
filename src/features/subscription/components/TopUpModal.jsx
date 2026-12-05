@@ -209,6 +209,7 @@ export default function TopUpModal({ onClose, feature }) {
                 type="text"
                 inputMode="numeric"
                 autoComplete="one-time-code"
+                aria-label="Verification code"
                 value={otp}
                 onChange={(e) => setOtp(e.target.value.replace(/[^\d]/g, ''))}
                 placeholder="123456"
@@ -247,10 +248,11 @@ export default function TopUpModal({ onClose, feature }) {
             <div className="space-y-3">
               <MobileMoneyBrands className="rounded-2xl bg-white border border-gray-100 p-3" />
               <div>
-                <label className="block text-xs uppercase tracking-wider text-gray-500 font-bold mb-1">
+                <label htmlFor="topup-number" className="block text-xs uppercase tracking-wider text-gray-500 font-bold mb-1">
                   Mobile number
                 </label>
                 <input
+                  id="topup-number"
                   type="tel"
                   inputMode="tel"
                   autoComplete="tel"

@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import { readFileSync } from 'node:fs'
 /**
  * scripts/test-setup-wizard.mjs
  *
@@ -115,6 +116,21 @@ test('the reminder answer lands on the EXISTING preference shape', () => {
   assert.equal(no.notificationPrefs.channels.push, false)
   // Unanswered writes nothing rather than writing a default.
   assert.equal('notificationPrefs' in buildSetupPatch({ grade: 7, currentPrefs }), false)
+})
+
+test('a device that refused push permission keeps reminders but not push', () => {
+  const currentPrefs = normalizeNotificationPrefs({})
+  const refused = buildSetupPatch({ grade: 7, wantsReminders: true, currentPrefs, pushGranted: false })
+  assert.equal(refused.notificationPrefs.categories.learning, true)
+  assert.equal(refused.notificationPrefs.channels.push, false, 'push recorded on with no token to deliver to')
+  const granted = buildSetupPatch({ grade: 7, wantsReminders: true, currentPrefs, pushGranted: true })
+  assert.equal(granted.notificationPrefs.channels.push, true)
+})
+
+test('the setup page asks for push permission before saving', () => {
+  const src = readFileSync(new URL('../src/features/learnerOnboarding/pages/LearnerSetupPage.jsx', import.meta.url), 'utf8')
+  assert.match(src, /requestPushPermission\(/)
+  assert.match(src, /pushGranted/)
 })
 
 test('the whole prefs object is written — updateDoc replaces maps, it does not merge', () => {
