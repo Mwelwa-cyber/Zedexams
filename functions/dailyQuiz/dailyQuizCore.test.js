@@ -27,6 +27,7 @@ const {
   selectQuestions,
   buildQuizDoc,
   scoreAttempt,
+  planVoidRecredit,
   canEditQuiz,
   runwayFor,
   runwayLevel,
@@ -440,5 +441,62 @@ it("a cyclic option is empty rather than \"[object Object]\"", () => {
   cyclic.self = cyclic;
   assert.strictEqual(optionForClient(cyclic), "");
 });
+
+
+/* ── voiding a question: re-credit ─────────────────────────────────── */
+{
+  const rowsOf = (spec) => spec.map(([id, correct]) => ({questionId: id, correct, voided: false}));
+  const submitted = (spec, extra = {}) => ({
+    status: "submitted", total: 5, ranked: true, boardHidden: false, perQuestion: rowsOf(spec), ...extra,
+  });
+
+  it("void: a learner who got it wrong is re-scored and the board gets the difference", () => {
+    const a = submitted([["a", true], ["b", false], ["c", true], ["d", true], ["e", false]], {points: 30, elapsedMs: 9000});
+    const plan = planVoidRecredit(a, "b");
+    assert.strictEqual(plan.skip, false);
+    assert.strictEqual(plan.scoreFields.points, 40);
+    assert.deepStrictEqual(plan.board, {points: 10, addDay: false, elapsedMs: 0});
+    const row = plan.perQuestion.find((r) => r.questionId === "b");
+    assert.ok(row.voided && row.correct);
+  });
+
+  it("void: a ZERO-point finisher gets their first board entry with the day counted (credit was lost)", () => {
+    const a = submitted([["a", false], ["b", false], ["c", false], ["d", false], ["e", false]], {points: 0, elapsedMs: 42000});
+    const plan = planVoidRecredit(a, "c");
+    assert.strictEqual(plan.scoreFields.points, 10);
+    assert.deepStrictEqual(plan.board, {points: 10, addDay: true, elapsedMs: 42000});
+  });
+
+  it("void: the bonus is paid when the void completes a perfect set", () => {
+    const a = submitted([["a", true], ["b", true], ["c", true], ["d", true], ["e", false]], {points: 40});
+    const plan = planVoidRecredit(a, "e");
+    assert.strictEqual(plan.scoreFields.points, 60);
+    assert.strictEqual(plan.board.points, 20);
+  });
+
+  it("void: nothing to do when right already, already voided, or never answered", () => {
+    const a = submitted([["a", true], ["b", false]], {points: 10});
+    assert.strictEqual(planVoidRecredit(a, "a").skip, true);
+    assert.strictEqual(planVoidRecredit(a, "zz").skip, true);
+    const v = submitted([["a", true]]);
+    v.perQuestion[0] = {questionId: "a", correct: true, voided: true};
+    assert.strictEqual(planVoidRecredit(v, "a").skip, true);
+  });
+
+  it("void: an in-progress attempt only has its row changed — finalisation scores it once", () => {
+    const a = {status: "in_progress", perQuestion: rowsOf([["a", false]])};
+    const plan = planVoidRecredit(a, "a");
+    assert.strictEqual(plan.skip, false);
+    assert.strictEqual(plan.scoreFields, null);
+    assert.strictEqual(plan.board, null);
+  });
+
+  it("void: unranked and hidden learners are re-scored but never put on the board", () => {
+    const spec = [["a", false], ["b", true]];
+    assert.strictEqual(planVoidRecredit(submitted(spec, {ranked: false, points: 10}), "a").board, null);
+    assert.strictEqual(planVoidRecredit(submitted(spec, {boardHidden: true, points: 10}), "a").board, null);
+    assert.ok(planVoidRecredit(submitted(spec, {ranked: false, points: 10}), "a").scoreFields);
+  });
+}
 
 console.log(`✓ dailyQuizCore — ${passed} assertions passed`);
