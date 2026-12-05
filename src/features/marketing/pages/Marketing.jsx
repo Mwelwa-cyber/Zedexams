@@ -88,7 +88,7 @@ const HERO_CHIPS = [
 ]
 
 // Teacher generation studios, grouped for the "what you can make" grid.
-// Counts are the real AI-studio totals per bucket (5 / 5 / 7 / 1 = 18),
+// Counts are the real AI-studio totals per bucket (5 / 4 / 6 / 1 = 16),
 // verified against the teacher routes in App.jsx + TeacherDashboard groups.
 const STUDIO_BUCKETS = [
   {
@@ -107,7 +107,7 @@ const STUDIO_BUCKETS = [
     icon: ClipboardCheckList,
     title: 'Assessment',
     count: '6 studios',
-    body: 'Tests, exam papers, mark schedules and SBA task, tracker and planner.',
+    body: 'Tests and examinations in one Assessment Paper Studio, mark schedules, and SBA task, tracker and planner.',
   },
   {
     icon: BookMarked,
@@ -150,8 +150,8 @@ const PRICING = [
     priceNative: 'Free demo',
     note: `or K${LEARNER_MONTHLY}/month for full access`,
     noteNative: 'Upgrade anytime — priced in Google Play',
-    bullets: ['Daily exams & the full quiz library', 'All games & leaderboards', 'Every lesson and study note'],
-    upgradeIncludes: `Full access unlocks every daily exam, the whole quiz & lesson library and all games. The Grade 7 ECZ exam pack is also available at K${GRADE7_MONTHLY}/month or K${GRADE7_TERMLY} a term.`,
+    bullets: ['The Daily Quiz & the full quiz library', 'All games & leaderboards', 'Every lesson and study note'],
+    upgradeIncludes: `Full access unlocks the whole quiz & lesson library and all games. The Grade 7 ECZ exam pack is also available at K${GRADE7_MONTHLY}/month or K${GRADE7_TERMLY} a term.`,
     cta: { label: 'Create account', to: '/register' },
     primary: true,
   },
@@ -170,19 +170,19 @@ const PRICING = [
 const FAQ = [
   {
     q: 'What is included in the free demo?',
-    a: "A taste of daily exams, selected quizzes and lessons, and a few curriculum games. Sign up and you'll see exactly what's available for your grade.",
+    a: "The Daily Quiz every day, plus a taste of the quiz library, lessons and curriculum games. Sign up and you'll see exactly what's available for your grade.",
   },
   {
     q: 'What does upgrading unlock?',
-    a: 'Full access to all daily exams, every quiz and lesson, and all curriculum games and leaderboards.',
+    a: 'Full access to every quiz, lesson, past paper and study note, and all curriculum games and leaderboards.',
   },
   {
     q: 'How much does it cost?',
-    a: `Learners start with a free demo, then K${LEARNER_WEEKLY}/week or K${LEARNER_MONTHLY}/month for full access to every daily exam, quiz, lesson and game (the Grade 7 ECZ exam pack is K${GRADE7_MONTHLY}/month or K${GRADE7_TERMLY} a term). Teachers get the AI toolset free — 2 generations a day — with Pro at K${PRO_MONTHLY}/month for 10 a day and Max at K${MAX_MONTHLY}/month for heavy users. Pay with Airtel Money, MTN MoMo or card on the ZedExams website and your account unlocks instantly. In the Android app, payment goes through Google Play.`,
+    a: `Learners start with a free demo, then K${LEARNER_WEEKLY}/week or K${LEARNER_MONTHLY}/month for full access to every quiz, lesson and game (the Grade 7 ECZ exam pack is K${GRADE7_MONTHLY}/month or K${GRADE7_TERMLY} a term). Teachers get the AI toolset free — 2 generations a day — with Pro at K${PRO_MONTHLY}/month for 10 a day and Max at K${MAX_MONTHLY}/month for heavy users. Pay with Airtel Money, MTN MoMo or card on the ZedExams website and your account unlocks instantly. In the Android app, payment goes through Google Play.`,
   },
   {
     q: 'Is ZedExams safe for children?',
-    a: 'Yes. Accounts use email and password, idle sessions sign out automatically, and we never sell or share learner data. See our Privacy Policy for the full detail.',
+    a: 'Yes. Learners under 18 need a parent or guardian\'s approval before they appear on a leaderboard, we never sell or share learner data, and Childline Zambia (116) is linked from every learner\'s settings. See our Privacy Policy for the full detail.',
   },
   {
     q: 'Do teachers get verified?',
@@ -198,7 +198,7 @@ const FAQ = [
   },
   {
     q: 'What grades are supported?',
-    a: "Learners study Grades 4 to 7 with full CBC alignment. Teachers can generate material far wider — Nursery through Form 4 on the 2023 CBC, plus the 2013 Outcome-Based Curriculum for Grades 1 to 12. More learner grades are on the roadmap — WhatsApp us if you'd like to be notified when your grade is ready.",
+    a: "Learners study Grade 7 today, with full CBC alignment — Grades 4 to 6 open next, as their content is finished. Teachers can generate material far wider — Nursery through Form 4 on the 2023 CBC, plus the 2013 Outcome-Based Curriculum for Grades 1 to 12. More learner grades are on the roadmap — WhatsApp us if you'd like to be notified when your grade is ready.",
   },
 ]
 
@@ -303,7 +303,10 @@ function PastPaperPreviewSection() {
   )
 }
 
-// Mock learner Daily Exam preview - grounded product proof under the hero.
+// Mock learner week preview - grounded product proof under the hero. Mirrors
+// what the learner app really shows: Grade 7 (the only open learner grade),
+// days played out of seven (never a streak that resets), and the per-grade
+// weekly games board.
 function DailyExamPreview() {
   return (
     <Card variant="elevated" size="lg" className="marketing-exam-preview">
@@ -311,12 +314,12 @@ function DailyExamPreview() {
         <div>
           <p className="text-eyebrow">Learner dashboard preview</p>
           <h2 className="font-display font-black text-2xl sm:text-3xl mt-1">
-            Today's Grade 5 exam plan
+            Your Grade 7 week
           </h2>
         </div>
         <span className="marketing-exam-pill">
           <Icon as={Sparkles} size="xs" />
-          3-day streak
+          5 of 7 days played
         </span>
       </div>
 
@@ -341,7 +344,7 @@ function DailyExamPreview() {
           </div>
           <p className="text-eyebrow">Weekly position</p>
           <strong>#4</strong>
-          <span>in Grade 5 this week</span>
+          <span>in Grade 7 this week</span>
           <div className="marketing-rank-bars" aria-hidden="true">
             <i />
             <i />
@@ -486,7 +489,7 @@ export default function Marketing() {
     <div className="marketing-page min-h-screen theme-bg theme-text font-body">
       <SeoHelmet
         title="Zambian CBC exam prep that fits the classroom"
-        description="Daily CBC exams, quizzes, lessons, games and AI study help for Grade 7 learners. Printable lesson tools for Zambian teachers, all in one place."
+        description="A daily CBC quiz, past papers, lessons and games for Grade 7 learners. Printable lesson tools for Zambian teachers, all in one place."
         path="/"
       />
       {/* Top nav */}
@@ -544,8 +547,8 @@ export default function Marketing() {
               <span style={{ color: '#F9A825' }}>Learners</span>
             </h1>
             <p className="marketing-hero-copy">
-              AI lesson plans, homework, quizzes, exams and notes for teachers — plus daily CBC
-              exams, quizzes and study help for Grade 7 learners, with Grades 4–6 coming next.
+              AI lesson plans, homework, quizzes, exams and notes for teachers — plus a daily CBC
+              quiz, past papers and games for Grade 7 learners, with Grades 4–6 coming next.
               All aligned to the CBC (2023) and OBC (2013) curricula.
             </p>
             <div className="flex flex-wrap gap-3">
@@ -575,7 +578,7 @@ export default function Marketing() {
           <div className="mt-10 lg:hidden">
             <img
               src="/images/characters/zed-hero-team.webp"
-              alt="A ZedExams teacher and a Grade 7 learner studying together with the Zed AI assistant"
+              alt="A ZedExams teacher and a Grade 7 learner studying together with Zed, the ZedExams mascot"
               className="w-full rounded-3xl shadow-elev-lg ring-1 ring-white/15"
               width="1536"
               height="1024"
@@ -890,7 +893,7 @@ export default function Marketing() {
             Ready to start studying smarter?
           </h2>
           <p className="text-white/90 text-lg max-w-xl mx-auto mb-7">
-            Create a free ZedExams account and jump straight into today's daily exam.
+            Create a free ZedExams account and jump straight into today's Daily Quiz.
           </p>
           <div className="flex flex-wrap justify-center gap-3">
             <Link

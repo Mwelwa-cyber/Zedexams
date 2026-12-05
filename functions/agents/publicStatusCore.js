@@ -6,7 +6,7 @@
  * (a logo HEAD, one `scores` read, a no-cors Auth ping) and reported "All
  * systems operational" whenever those passed — completely disconnected from
  * Vigil, the real backend monitor that already probes pages / Firestore /
- * Storage / images / quizzes / daily-exams / Play billing hourly. So the app
+ * Storage / images / quizzes / the daily quiz / Play billing hourly. So the app
  * could be failing end-to-end while the page stayed green. This module turns
  * Vigil's real results into an honest, component-level public status.
  *
@@ -31,6 +31,10 @@ const FAILURE_THRESHOLD = 1;
 const RECOVERY_THRESHOLD = 2;
 
 // The public components, in display order, mapped from Vigil's check keys.
+// Every key MUST be one runVigilChecks() returns under `checks`: a key with no
+// check reads as not-ok, so a stale key pins its row (and the headline) at
+// "degraded" forever while hiding the real check's failures. That is what
+// "dailyExams" did after the Daily Exam rotation became the Daily Quiz.
 // `core` components (the website + the data/auth platform) escalate an outage
 // to "major"; the rest escalate to "partial".
 const COMPONENTS = [
@@ -38,7 +42,7 @@ const COMPONENTS = [
   {key: "firebase", label: "Database & storage", core: true},
   {key: "quizzes", label: "Quiz content", core: false},
   {key: "images", label: "Images & diagrams", core: false},
-  {key: "dailyExams", label: "Daily exams", core: false},
+  {key: "dailyQuiz", label: "Daily quiz", core: false},
   {key: "playBilling", label: "Payments (Android billing)", core: false},
 ];
 

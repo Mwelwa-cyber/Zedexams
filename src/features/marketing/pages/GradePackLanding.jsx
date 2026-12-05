@@ -80,7 +80,7 @@ const WHAT_YOU_GET = [
 const FAQ = [
   {
     q: 'How do I pay?',
-    a: 'Pick a plan, then send the amount to our Mobile Money number (Airtel Money or MTN MoMo). Use your email as the reference, then tap the WhatsApp button to send us your confirmation. We activate your account within 30 minutes, 7 days a week.',
+    a: 'Pick a plan and pay through our secure checkout with Airtel Money, MTN MoMo, Zamtel or a card. Approve the prompt on your phone and your account unlocks instantly — no sending money to a number, no waiting. In the Android app, payment goes through Google Play.',
   },
   {
     q: 'Is this all the subjects?',
@@ -88,7 +88,7 @@ const FAQ = [
   },
   {
     q: 'What happens after 30 days?',
-    a: 'Your access expires unless you renew. We send a WhatsApp reminder before that happens, and you can renew for K75 to keep going. There\'s no auto-renewal — you only pay for the periods you actually want.',
+    a: 'Your access expires unless you renew. We send a WhatsApp reminder before that happens, and you can renew from your account to keep going. There\'s no auto-renewal — you only pay for the periods you actually want.',
   },
   {
     q: 'Can multiple children share one account?',
@@ -204,7 +204,7 @@ export default function GradePackLanding({ gradeSlug: gradeSlugProp } = {}) {
     <>
       <SeoHelmet
         title={`${pack.title} — K${monthly.priceZMW}/month`}
-        description={`Grade ${pack.grade} ECZ revision pack — notes, past papers, practice quizzes & exam strategy. Pay K${monthly.priceZMW} via Mobile Money, confirm on WhatsApp, activated in 30 minutes.`}
+        description={`Grade ${pack.grade} ECZ revision pack — notes, past papers, practice quizzes & exam strategy. Pay K${monthly.priceZMW} by Mobile Money or card — unlocks instantly.`}
         path={`/grade-${pack.grade}`}
       />
       <div className="marketing-page min-h-screen theme-bg theme-text font-body">

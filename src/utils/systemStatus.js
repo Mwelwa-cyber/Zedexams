@@ -30,7 +30,7 @@ export const STATUS = {
 export const STALE_AFTER_MS = 135 * 60 * 1000
 
 // Display order mirrors publicStatusCore.COMPONENTS.
-const COMPONENT_ORDER = ['pages', 'firebase', 'quizzes', 'images', 'dailyExams', 'playBilling']
+const COMPONENT_ORDER = ['pages', 'firebase', 'quizzes', 'images', 'dailyQuiz', 'playBilling']
 
 const LABELS = {
   [STATUS.OPERATIONAL]: 'Operational',

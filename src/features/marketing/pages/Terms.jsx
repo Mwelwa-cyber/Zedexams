@@ -75,7 +75,7 @@ export default function Terms() {
 
       <H2>5. AI-generated content</H2>
       <P>
-        ZedExams uses third-party AI models (e.g. Anthropic Claude, Google Gemini) to power
+        ZedExams uses third-party AI models (e.g. Anthropic Claude, OpenAI, Google Gemini) to power
         the teacher generators, answer explanations and marking. AI output can be inaccurate, biased, or out of date.
         Always review AI-generated lesson plans, worksheets, and answers before using them
         in a classroom or relying on them for important decisions. ZedExams is not

@@ -24,8 +24,8 @@ Disallow: /profile
 Disallow: /settings
 Disallow: /register
 Disallow: /login
-Disallow: /ask-zed
-Disallow: /classes
+Disallow: /progress
+Disallow: /for-guardians
 
 # Primary sitemap.
 Sitemap: https://zedexams.com/sitemap.xml

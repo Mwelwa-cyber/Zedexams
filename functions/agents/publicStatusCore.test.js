@@ -25,7 +25,7 @@ console.log("publicStatusCore");
 
 const allOkChecks = {
   pages: {ok: true}, firebase: {ok: true}, quizzes: {ok: true},
-  images: {ok: true}, dailyExams: {ok: true}, playBilling: {ok: true},
+  images: {ok: true}, dailyQuiz: {ok: true}, playBilling: {ok: true},
 };
 const report = (overrides = {}) => ({
   ranAt: "2026-07-20T10:00:00Z",
@@ -104,6 +104,37 @@ const report = (overrides = {}) => ({
   const b = buildPublicStatus(r, a, {nowMs: 9000});
   ok("repeated failure accumulates streak", b.components.firebase.consecutiveFail === 2);
   ok("repeated failure stays down", b.components.firebase.status === STATUS.MAJOR_OUTAGE);
+}
+
+// 7. Every public component reads a check Vigil actually reports. A key with
+//    no check reads as not-ok, which pinned "Daily exams" — and the page's
+//    headline — at "degraded" for good once the monitor started reporting
+//    `dailyQuiz` instead, while real daily-quiz failures never reached the page.
+{
+  const fs = require("node:fs");
+  const path = require("node:path");
+  const {COMPONENTS} = require("./publicStatusCore");
+  const monitorSrc = fs.readFileSync(path.join(__dirname, "runners", "monitor.js"), "utf8");
+  const checksBlock = monitorSrc.match(/\n {4}checks: \{([\s\S]*?)\n {4}\},/);
+  ok("found the checks block in runMonitorChecks", Boolean(checksBlock));
+  const emitted = new Set([...checksBlock[1].matchAll(/^\s+(\w+):/gm)].map((m) => m[1]));
+  for (const comp of COMPONENTS) {
+    ok(`component "${comp.key}" is a check the monitor emits`, emitted.has(comp.key));
+  }
+
+  // The client renders components in its own fixed order; a key missing from
+  // it would drop that row from /status.
+  const clientSrc = fs.readFileSync(path.join(__dirname, "..", "..", "src", "utils", "systemStatus.js"), "utf8");
+  const order = clientSrc.match(/COMPONENT_ORDER = \[([^\]]*)\]/);
+  const clientKeys = [...order[1].matchAll(/'(\w+)'/g)].map((m) => m[1]);
+  ok("client COMPONENT_ORDER mirrors COMPONENTS", JSON.stringify(clientKeys) === JSON.stringify(COMPONENTS.map((c) => c.key)));
+
+  // Behaviour: a daily-quiz failure now reaches the public page.
+  const doc = buildPublicStatus(report({
+    checks: {dailyQuiz: {ok: false}},
+    failures: [{check: "dailyQuiz", severity: "critical"}],
+  }), null, {nowMs: 10000});
+  ok("daily quiz critical → partial outage", doc.components.dailyQuiz.status === STATUS.PARTIAL_OUTAGE);
 }
 
 console.log(`\n${passed} assertions passed.`);

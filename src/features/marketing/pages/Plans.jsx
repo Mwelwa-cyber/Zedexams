@@ -195,7 +195,7 @@ const PLANS = [
     key: 'free', name: 'Free', mascot: '🐢', meta: 'For trying things out',
     note: 'No card required.', cta: 'Start free',
     feats: [
-      <><strong>2</strong> lesson plans / month</>,
+      <><strong>8</strong> lesson plans / month</>,
       <>Preview a <strong>sample</strong> of every other studio</>,
       <>Daily cap of <strong>2</strong> generations</>,
       'HTML export only',
@@ -211,7 +211,7 @@ const PLANS = [
       <><strong>30</strong> homework activities</>,
       <><strong>25</strong> teacher notes</>,
       <><strong>6</strong> schemes of work / month</>,
-      <><strong>1</strong> free assessment + exam paper to try</>,
+      <><strong>3</strong> assessment papers / month</>,
       <>Daily cap of <strong>10</strong> generations</>,
       'DOCX + PDF export',
       'Library kept forever',
@@ -222,8 +222,7 @@ const PLANS = [
     key: 'max', name: 'Max', mascot: '🦅', meta: 'For heavy users',
     note: 'Or K1,490 / year — two months free.', cta: 'Go Max',
     feats: [
-      <><strong>Unlimited</strong> assessments &amp; exam papers</>,
-      <>The Assessment &amp; Exam Paper studios — <strong>Max only</strong></>,
+      <><strong>Unlimited</strong> assessment papers — tests &amp; examinations*</>,
       <><strong>Unlimited</strong> plans, notes &amp; homework*</>,
       <>Daily cap of <strong>30</strong> generations</>,
       'Bulk export (whole term in one click)',
@@ -398,7 +397,7 @@ export default function Plans() {
     <>
       <SeoHelmet
         title="Pricing — Free, Pro and Max plans"
-        description="ZedExams plans for Zambian teachers (Pro and Max) and for learners and families. Pay with Airtel Money or MTN MoMo, confirm on WhatsApp."
+        description="ZedExams plans for Zambian teachers (Pro and Max) and for learners and families. Pay with Airtel Money, MTN MoMo or card — your account unlocks instantly."
         path="/pricing"
       />
       <div className="marketing-page min-h-screen theme-bg theme-text font-body">
@@ -437,18 +436,17 @@ export default function Plans() {
             <p className="text-lg text-white/80 max-w-xl">
               {native
                 ? 'Start free. Upgrade when your week gets busy — billed securely through Google Play, active in seconds.'
-                : "Start free. Upgrade when your week gets busy. Pay with Airtel Money or MTN MoMo, confirm on WhatsApp, and you're live within 30 minutes."}
+                : 'Start free. Upgrade when your week gets busy. Pay with Airtel Money, MTN MoMo or card through our secure checkout — your account unlocks instantly.'}
             </p>
           </Card>
         </Section>
 
         {/* Billing toggle */}
         <Section className="flex justify-center pb-8">
-          <div className="inline-flex gap-1 rounded-full theme-card border theme-border p-1.5 shadow-elev-sm" role="tablist">
+          <div className="inline-flex gap-1 rounded-full theme-card border theme-border p-1.5 shadow-elev-sm" role="group" aria-label="Billing period">
             <button
               type="button"
-              role="tab"
-              aria-selected={billing === 'monthly'}
+              aria-pressed={billing === 'monthly'}
               onClick={() => setBilling('monthly')}
               className={`rounded-full px-5 py-2 text-sm font-black transition-all ${
                 billing === 'monthly' ? 'theme-accent-fill theme-on-accent' : 'theme-text-muted hover:theme-text'
@@ -456,8 +454,7 @@ export default function Plans() {
             >Monthly</button>
             <button
               type="button"
-              role="tab"
-              aria-selected={billing === 'annual'}
+              aria-pressed={billing === 'annual'}
               onClick={() => setBilling('annual')}
               className={`inline-flex items-center gap-2 rounded-full px-5 py-2 text-sm font-black transition-all ${
                 billing === 'annual' ? 'theme-accent-fill theme-on-accent' : 'theme-text-muted hover:theme-text'
