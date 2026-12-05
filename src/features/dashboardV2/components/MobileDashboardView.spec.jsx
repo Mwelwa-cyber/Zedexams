@@ -31,6 +31,7 @@ beforeEach(() => {
 vi.mock('../../../shared/hooks/useIsMobile', () => ({ default: () => true }))
 // Not part of the mobile IA under test, and it boots Firebase.
 vi.mock('../../teacherShell/components/TeacherTopBar', () => ({ default: () => <div data-testid="topbar" /> }))
+vi.mock('../../teacherShell/hooks/useLoginSessionRecorder', () => ({ default: () => {} }))
 // The drawer's profile card belongs to the shell, so it shows the SIGNED-IN
 // teacher (auth) — not mockData's TEACHER, which only drives the page content.
 vi.mock('../../../contexts/AuthContext', () => ({
