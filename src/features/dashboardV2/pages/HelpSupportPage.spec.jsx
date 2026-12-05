@@ -90,4 +90,15 @@ describe('HelpSupportPage', () => {
     expect(q).toHaveAttribute('aria-expanded', 'true')
     expect(screen.getByText(/mobile money/)).toBeInTheDocument()
   })
+
+  it('the Free-plan answer states the allowances the meter actually enforces', async () => {
+    const { PLAN_LIMITS, TEACHER_TRIAL_DAYS } = await import('../../../engines/payment-engine/teacherPlans')
+    const user = userEvent.setup()
+    renderPage()
+    await user.click(screen.getByRole('button', { name: /What can I do on the Free plan\?/ }))
+    const answer = screen.getByText(/Every month the Free plan includes/)
+    expect(answer.textContent).toContain(`${PLAN_LIMITS.free.lesson_plan} lesson plans`)
+    expect(answer.textContent).toContain(`${PLAN_LIMITS.free.worksheet} worksheets`)
+    expect(answer.textContent).toContain(`${TEACHER_TRIAL_DAYS}-day Pro trial`)
+  })
 })
