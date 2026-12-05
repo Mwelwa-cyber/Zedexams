@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../../../contexts/AuthContext'
-import { resolveTeacherPlan } from '../../../engines/payment-engine/teacherPlans'
+import { resolveTeacherPlan, TEACHER_TRIAL_DAYS } from '../../../engines/payment-engine/teacherPlans'
 import { activateExistingTeacherTrialOffer } from '../services/existingTeacherTrialOfferService'
 import { capture } from '../../../utils/analytics'
 import Icon from '../../../shared/components/Icon'
@@ -200,7 +200,7 @@ export default function TeacherTrialOfferCard({ dismissible = true, hideActive =
         </div>
         <div className="min-w-0">
           <p className="text-xs font-black uppercase tracking-widest text-[#C65A24]">Teacher Pro</p>
-          <h2 className="mt-0.5 text-xl font-black text-slate-900">Enjoy 7 days free</h2>
+          <h2 className="mt-0.5 text-xl font-black text-slate-900">Enjoy {TEACHER_TRIAL_DAYS} days free</h2>
         </div>
       </div>
 
@@ -251,7 +251,7 @@ export default function TeacherTrialOfferCard({ dismissible = true, hideActive =
       </div>
 
       <p className="mt-3 text-xs font-bold text-slate-500">
-        Your 7 days begin when you activate the trial.
+        Your {TEACHER_TRIAL_DAYS} days begin when you activate the trial.
       </p>
     </section>
   )

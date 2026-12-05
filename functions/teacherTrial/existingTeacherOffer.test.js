@@ -132,6 +132,7 @@ Module._load = function (request, ...rest) {
 // "../auditLog" LAZILY, inside the handler body, so the mock must still be
 // active on every call, not just at require-time. Restored at the very end.
 const {activateExistingTeacherTrialOffer} = require("./existingTeacherOffer");
+const {TEACHER_TRIAL_DAYS} = require("../teacherTools/teacherPlans");
 
 async function main() {
   const NOW_MS = Date.parse("2026-09-03T09:00:00Z");
@@ -154,8 +155,8 @@ async function main() {
     ok("grants the trial", res.ok === true && res.alreadyActive === false);
     ok("teacherPlan is written as trial", store["users/t1"].teacherPlan === "trial");
     ok(
-        "expiry is ~7 days out, computed server-side (not from any client input)",
-        res.teacherTrialEndsAtMs >= before + 7 * DAY_MS && res.teacherTrialEndsAtMs <= after + 7 * DAY_MS,
+        "expiry is TEACHER_TRIAL_DAYS out, computed server-side (not from any client input)",
+        res.teacherTrialEndsAtMs >= before + TEACHER_TRIAL_DAYS * DAY_MS && res.teacherTrialEndsAtMs <= after + TEACHER_TRIAL_DAYS * DAY_MS,
     );
     ok("teacherTrialOffer is written with status active + the offer source", (() => {
       const offer = store["users/t1"].teacherTrialOffer;

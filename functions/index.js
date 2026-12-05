@@ -2810,7 +2810,7 @@ exports.resolveGuardianPayLink = onCall({
 exports.learnerAgeOnUserCreated =
   require('./guardianConsent/onUserCreated').learnerAgeOnUserCreated;
 
-// Grants the free 7-day teacher trial once, on the creation of a `teacher`
+// Grants the free TEACHER_TRIAL_DAYS (3-day) teacher trial once, on the creation of a `teacher`
 // role user doc — same onCreate pattern as learnerAgeOnUserCreated above
 // (and the reason the two live in separate files under functions/teacherTrial/
 // rather than one growing "onUserCreated" is that they answer unrelated

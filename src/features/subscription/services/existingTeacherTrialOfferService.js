@@ -15,7 +15,7 @@ function fns() {
  * functions/teacherTrial/existingTeacherOffer.js.
  *
  * Sends no eligibility claim, no dates, nothing from `userProfile` at all:
- * the server re-derives eligibility and the 7-day expiry itself, from the
+ * the server re-derives eligibility and the trial-length expiry itself, from the
  * caller's uid and its own clock. This call is atomic and idempotent on the
  * server — repeating it (a double-tap, a retried request) returns the same
  * grant rather than creating or extending anything.
