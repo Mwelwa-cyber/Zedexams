@@ -47,21 +47,28 @@ const SESSION_KEY = 'zedexams:login-session'
 const sessionsRef = (uid) => collection(db, 'users', uid, 'loginSessions')
 const sessionRef = (uid, sessionId) => doc(db, 'users', uid, 'loginSessions', sessionId)
 
+// Session and device ids identify a record and are the handle another device
+// uses to sign this one out, so they come from the platform CSPRNG or not at
+// all — there is deliberately no Math.random fallback. Returns null when no
+// secure source exists, and the callers then record nothing.
 function randomId() {
   try {
-    if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
-      return crypto.randomUUID()
+    if (typeof crypto !== 'undefined') {
+      if (typeof crypto.randomUUID === 'function') return crypto.randomUUID()
+      if (typeof crypto.getRandomValues === 'function') {
+        const bytes = crypto.getRandomValues(new Uint8Array(16))
+        return Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('')
+      }
     }
-  } catch { /* fall through */ }
-  // Not secret — an identifier, never a credential — so a weak source is fine.
-  return `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 12)}`.slice(0, 40)
+  } catch { /* no secure source */ }
+  return null
 }
 
 export function getDeviceId() {
   const existing = readString(DEVICE_KEY)
   if (isValidSessionId(existing)) return existing
   const fresh = randomId()
-  writeString(DEVICE_KEY, fresh)
+  if (fresh) writeString(DEVICE_KEY, fresh)
   return fresh
 }
 
@@ -129,6 +136,7 @@ export async function syncLoginSession(user, { now = Date.now() } = {}) {
 
   const sessionId = randomId()
   const deviceId = getDeviceId()
+  if (!sessionId || !deviceId) return null // no secure randomness: record nothing
   const info = await describeSignIn(user)
   await setDoc(sessionRef(uid, sessionId), {
     deviceId,
