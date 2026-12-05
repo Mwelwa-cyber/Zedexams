@@ -15,11 +15,13 @@ import {
   BorderStyle,
   Document,
   HeadingLevel,
+  LevelFormat,
   Packer,
   PageOrientation,
   Paragraph,
   Table,
   TableCell,
+  TableLayoutType,
   TableRow,
   TextRun,
   WidthType,
@@ -34,6 +36,57 @@ const CELL_BORDER = {
   left:   { style: BorderStyle.SINGLE, size: 4, color: '888888' },
   right:  { style: BorderStyle.SINGLE, size: 4, color: '888888' },
 }
+
+/* ── Page geometry ───────────────────────────────────────────────────────
+ * A4 landscape, in twips (1/20 pt). Word's default 25mm margins left only
+ * 247mm for a nine-column grid, so narrow columns broke words mid-way
+ * ("WEE/K", "denominations") and the table looked small on the sheet. 12mm
+ * margins give the grid 273mm — the full printable width. The table is laid
+ * out FIXED with explicit column widths so Word, Google Docs, LibreOffice and
+ * Word mobile all draw the same columns instead of auto-fitting their own. */
+const PAGE_W = 16838
+const PAGE_H = 11906
+const MARGIN = 680 // ≈ 12mm
+export const CONTENT_WIDTH = PAGE_W - MARGIN * 2
+
+const PAGE_PROPS = {
+  page: {
+    // docx swaps width/height itself for LANDSCAPE, so hand it the PORTRAIT
+    // A4 size (short edge first). Passing 16838×11906 here produced a
+    // portrait-shaped page flagged "landscape".
+    size: { width: PAGE_H, height: PAGE_W, orientation: PageOrientation.LANDSCAPE },
+    margin: { top: MARGIN, bottom: MARGIN, left: MARGIN, right: MARGIN },
+  },
+}
+
+/** Percent column spec → twip widths that sum EXACTLY to `total`. */
+export function columnTwips(columns, total = CONTENT_WIDTH) {
+  const pctSum = columns.reduce((n, c) => n + c.width, 0) || 1
+  const widths = columns.map((c) => Math.floor((c.width / pctSum) * total))
+  widths[widths.length - 1] += total - widths.reduce((n, w) => n + w, 0)
+  return widths
+}
+
+// Bullets are a custom list with a real "•" in the body font. docx's built-in
+// `bullet` uses the Symbol font, which Word mobile / Google Docs / LibreOffice
+// without it draw as an empty box ("▯") in every cell.
+const BULLET_REF = 'sow-bullets'
+const NUMBERING = {
+  config: [{
+    reference: BULLET_REF,
+    levels: [{
+      level: 0,
+      format: LevelFormat.BULLET,
+      text: '•',
+      alignment: AlignmentType.LEFT,
+      style: {
+        paragraph: { indent: { left: 200, hanging: 200 } },
+        run: { font: 'Times New Roman' },
+      },
+    }],
+  }],
+}
+const CELL_MARGINS = { top: 50, bottom: 50, left: 80, right: 80 }
 
 function text(str, opts = {}) {
   return new TextRun({ text: sanitizeXmlText(str), ...opts })
@@ -52,7 +105,7 @@ function bulletLines(items = []) {
   return items.map((line) =>
     new Paragraph({
       children: [text(line, { size: 18 })],
-      bullet: { level: 0 },
+      numbering: { reference: BULLET_REF, level: 0 },
       spacing: { after: 40 },
     }),
   )
@@ -193,24 +246,31 @@ function officialBullets(items = []) {
   if (!list.length) return [para(text('—', { size: 18 }))]
   return list.map((line) => new Paragraph({
     children: [text(line, { size: 18 })],
-    bullet: { level: 0 },
+    numbering: { reference: BULLET_REF, level: 0 },
     spacing: { after: 30 },
   }))
 }
 
-function officialHeadCell(label, widthPct) {
+function officialHeadCell(label, twips) {
   return new TableCell({
-    children: [para(text(label, { bold: true, size: 18 }), { alignment: AlignmentType.CENTER })],
-    width: { size: widthPct, type: WidthType.PERCENTAGE },
+    children: [para(text(label, { bold: true, size: 16 }), { alignment: AlignmentType.CENTER })],
+    width: { size: twips, type: WidthType.DXA },
+    margins: CELL_MARGINS,
     borders: BLACK_BORDER,
+    shading: { fill: 'E8EDF2' },
   })
 }
 
-function officialCell(content, { bold = false, center = false, bullets = false, size = 18 } = {}) {
+function officialCell(content, twips, { bold = false, center = false, bullets = false, size = 18 } = {}) {
   const children = bullets
     ? officialBullets(content)
     : [para(text(content == null || content === '' ? '—' : content, { bold, size }), center ? { alignment: AlignmentType.CENTER } : {})]
-  return new TableCell({ children, borders: BLACK_BORDER })
+  return new TableCell({
+    children,
+    width: { size: twips, type: WidthType.DXA },
+    margins: CELL_MARGINS,
+    borders: BLACK_BORDER,
+  })
 }
 
 export function buildOfficialSchemeOfWorkDocument(scheme, opts = {}) {
@@ -222,20 +282,27 @@ export function buildOfficialSchemeOfWorkDocument(scheme, opts = {}) {
   // view + PDF export, so the printed page never diverges between formats.
   const columns = schemeColumns(schemeCurriculum(scheme))
 
+  const widths = columnTwips(columns)
+
+  // Header repeats on every page; neither it nor a week may split across a
+  // page break (a row taller than a page still flows — Word has no choice).
   const headerRow = new TableRow({
     tableHeader: true,
-    children: columns.map((col) => officialHeadCell(col.label, col.width)),
+    cantSplit: true,
+    children: columns.map((col, i) => officialHeadCell(col.label, widths[i])),
   })
 
-  const officialCellFor = (w, col) => {
-    if (col.type === 'week') return officialCell(String(w.week ?? ''), { bold: true, center: true })
-    if (col.key === 'topic') return officialCell(cleanCellText(w.topic) || '—', { bold: true })
-    if (col.type === 'list') return officialCell(w[col.key], { bullets: true })
-    return officialCell(cleanCellText(w[col.key]) || '—', col.key === 'references' ? { size: 16 } : {})
+  const officialCellFor = (w, col, i) => {
+    const tw = widths[i]
+    if (col.type === 'week') return officialCell(String(w.week ?? ''), tw, { bold: true, center: true })
+    if (col.key === 'topic') return officialCell(cleanCellText(w.topic) || '—', tw, { bold: true })
+    if (col.type === 'list') return officialCell(w[col.key], tw, { bullets: true })
+    return officialCell(cleanCellText(w[col.key]) || '—', tw, col.key === 'references' ? { size: 16 } : {})
   }
 
   const weekRows = (scheme.weeks || []).map((w) => new TableRow({
-    children: columns.map((col) => officialCellFor(w, col)),
+    cantSplit: true,
+    children: columns.map((col, i) => officialCellFor(w, col, i)),
   }))
 
   const children = [
@@ -258,10 +325,12 @@ export function buildOfficialSchemeOfWorkDocument(scheme, opts = {}) {
     children.push(para([
       text('NAME OF SCHOOL: ', { bold: true }), text(h.school || '____________________'),
       text('    TEACHER’S NAME: ', { bold: true }), text(h.teacherName || '____________________'),
-    ], { spacing: { after: 160 } }))
+    ], { spacing: { before: 60, after: 160 } }))
   }
   children.push(new Table({
-    width: { size: 100, type: WidthType.PERCENTAGE },
+    width: { size: CONTENT_WIDTH, type: WidthType.DXA },
+    columnWidths: widths,
+    layout: TableLayoutType.FIXED,
     rows: [headerRow, ...weekRows],
   }))
 
@@ -276,14 +345,11 @@ export function buildOfficialSchemeOfWorkDocument(scheme, opts = {}) {
         document: { run: { font: 'Times New Roman', size: 20 } },
       },
     },
+    numbering: NUMBERING,
     sections: [{
       ...attributionSection(opts),
-      properties: {
-        page: {
-          // Landscape — nine columns never fit portrait A4.
-          size: { orientation: PageOrientation.LANDSCAPE },
-        },
-      },
+      // Landscape — nine columns never fit portrait A4.
+      properties: PAGE_PROPS,
       children,
     }],
   })
@@ -329,14 +395,11 @@ export function buildSchemeOfWorkDocument(scheme, opts = {}) {
         document: { run: { font: 'Calibri', size: 20 } },
       },
     },
+    numbering: NUMBERING,
     sections: [{
       ...attributionSection(opts),
-      properties: {
-        page: {
-          // Landscape — schemes of work are always wide in CDC format.
-          size: { orientation: PageOrientation.LANDSCAPE },
-        },
-      },
+      // Landscape — schemes of work are always wide in CDC format.
+      properties: PAGE_PROPS,
       children,
     }],
   })

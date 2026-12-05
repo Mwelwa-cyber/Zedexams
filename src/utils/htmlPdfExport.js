@@ -38,10 +38,13 @@ export const withWatermark = (html, attribution) =>
  *     falling back to print() if rendering fails.
  *   print(data, opts) — opens a popup, writes the document, calls print().
  *
+ * `orientation` ('portrait' | 'landscape') sets the A4 canvas the real PDF is
+ * rendered and paginated on; the print fallback reads `@page` from the HTML.
+ *
  * `opts` is passed straight through to `buildHtml(data, opts)`; the one key
  * this shell reads itself is `opts.attribution` (watermark on/off).
  */
-export function makePdfExporter(buildHtml, { emptyMessage = 'Nothing to export.' } = {}) {
+export function makePdfExporter(buildHtml, { emptyMessage = 'Nothing to export.', orientation = 'portrait' } = {}) {
   const render = (data, opts) => withWatermark(buildHtml(data, opts), opts.attribution)
 
   function print(data, opts = {}) {
@@ -64,6 +67,9 @@ export function makePdfExporter(buildHtml, { emptyMessage = 'Nothing to export.'
   async function download(data, filename, opts = {}) {
     if (!data) throw new Error(emptyMessage)
     return downloadHtmlAsPdf(render(data, opts), filename, {
+      // The rasteriser lays the HTML out at the page's own width, so a wide
+      // grid must say it is landscape or it is squeezed into 210mm.
+      orientation,
       onFallback: () => print(data, opts),
     })
   }

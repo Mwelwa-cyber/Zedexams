@@ -37,7 +37,7 @@ export default function SchemeOfWorkView({ scheme }) {
 // real printed page. One consistent size across the whole grid — no cell is
 // bigger or smaller than another.
 const DOC_FONT = { fontFamily: "'Times New Roman', Georgia, 'Nimbus Roman', serif" }
-const TD = 'border border-black px-2 py-1.5 align-top text-left text-[12px] leading-snug'
+const TD = 'border border-black px-2.5 py-2 align-top text-left text-[13.5px] leading-snug'
 
 /* Provenance of a scheme's topics. The source badges/legend were removed from
  * the printed page so it reads as a clean official document; SOURCE_META stays
@@ -82,12 +82,15 @@ function OfficialScheme({ scheme }) {
   // exporters + the editable table so the printed page never diverges.
   const curriculum = schemeCurriculum(scheme)
   const columns = schemeColumns(curriculum)
-  // 9-column CBC only fits landscape; OBC's 7 columns are narrower.
-  const minWidth = curriculum === 'obc' ? 640 : 860
+  // 9-column CBC only fits landscape; OBC's 7 columns are narrower. Below
+  // these widths the narrow columns wrap one word per line (the "too small /
+  // cramped" look), so the grid keeps a readable floor and scrolls sideways
+  // on a phone or a narrow window instead of squeezing.
+  const minWidth = curriculum === 'obc' ? 760 : 1120
 
   return (
     <article
-      className="bg-white text-black rounded-xl border theme-border px-4 py-5 sm:px-6 text-[12px] leading-snug"
+      className="bg-white text-black rounded-xl border theme-border px-4 py-5 sm:px-6 text-[13.5px] leading-snug"
       style={DOC_FONT}
     >
       {/* Document head */}
@@ -107,14 +110,17 @@ function OfficialScheme({ scheme }) {
       {/* School / teacher line — generated schemes carry these; the
           marketing sample doesn't, so the line only prints when present. */}
       {(h.school || h.teacherName) && (
-        <div className="mt-3.5 border-y-[1.5px] border-black py-2 grid grid-cols-1 sm:grid-cols-2 gap-x-8 gap-y-1 text-[12.5px]">
+        <div className="mt-3.5 border-y-[1.5px] border-black py-2 grid grid-cols-1 sm:grid-cols-2 gap-x-8 gap-y-1 text-[14px]">
           <div><strong className="font-bold">NAME OF SCHOOL:</strong> {h.school || '_______________________'}</div>
           <div><strong className="font-bold">TEACHER&#x2019;S NAME:</strong> {h.teacherName || '_______________________'}</div>
         </div>
       )}
 
       {/* Scheme grid */}
-      <div className="mt-4 overflow-x-auto">
+      <p className="mt-3 text-[11px] text-slate-500 print:hidden" style={{ fontFamily: 'system-ui, sans-serif' }}>
+        Tip: scroll sideways to see every column. Exports (.docx / PDF) print on full A4 landscape.
+      </p>
+      <div className="mt-1.5 overflow-x-auto">
         <table className="w-full border-collapse border border-black" style={{ minWidth }}>
           <thead>
             <tr className="align-bottom">
