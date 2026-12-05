@@ -469,3 +469,40 @@ describe('LibraryItemDetail — documents of a studio that is no longer offered'
     expect(screen.getByText(/Create Homework/)).toBeInTheDocument()
   })
 })
+
+/* ── a studio-saved lesson plan's raw html never runs as script ───────────── */
+
+/**
+ * Lesson plans saved as a pre-rendered `html` string are mounted in an iframe.
+ * That html comes from an aiGenerations doc any verified user can write, and
+ * this page also renders at /admin/generations/:id — so the frame must never
+ * be allowed to run script with this page's origin.
+ */
+describe('LibraryItemDetail — html lesson plan frame', () => {
+  it('sandboxes the html without allow-scripts and adds no script of its own', async () => {
+    mockItem.current = {
+      ...TEST_ITEM,
+      tool: 'lesson_plan',
+      output: null,
+      html: '<div class="doc">Plan</div><script>window.__pwned = true</script>',
+    }
+    const { container } = renderDetail()
+    const frame = await waitFor(() => {
+      const f = container.querySelector('iframe[title="Lesson plan"]')
+      expect(f).not.toBeNull()
+      return f
+    })
+    const sandbox = frame.getAttribute('sandbox') || ''
+    expect(sandbox.split(/\s+/)).not.toContain('allow-scripts')
+    // The stored html is carried verbatim, but the wrapper adds no script.
+    const srcdoc = frame.getAttribute('srcdoc') || ''
+    expect(srcdoc.match(/<script/g)).toHaveLength(1)
+  })
+
+  it('offers no "Edit details" for an html-only plan, which has no output to edit', async () => {
+    mockItem.current = { ...TEST_ITEM, tool: 'lesson_plan', output: null, data: { header: {} }, html: '<div>Plan</div>' }
+    const { container } = renderDetail()
+    await waitFor(() => expect(container.querySelector('iframe[title="Lesson plan"]')).not.toBeNull())
+    expect(screen.queryByText(/Edit details/)).toBeNull()
+  })
+})

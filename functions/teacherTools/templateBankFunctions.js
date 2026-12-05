@@ -180,7 +180,6 @@ async function processGeneration(genId, gen, apiKey) {
 
   const db = getFirestore();
   const dedupeKey = templateDedupeKey(coords);
-  const FieldValue = FieldValue;
   const curriculumVersion = await getActiveKbVersion().catch(() => "");
 
   const existingSnap = await db.collection(TEMPLATES_COLLECTION)
@@ -322,7 +321,6 @@ function createRecordTemplateInteraction() {
 
     const db = getFirestore();
     const ref = db.collection(TEMPLATES_COLLECTION).doc(templateId);
-    const FieldValue = FieldValue;
 
     if (action === "use") {
       await ref.update({usageCount: FieldValue.increment(1)})

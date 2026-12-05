@@ -42,7 +42,7 @@ const {IMPORT_ALREADY_RUNNING, alreadyRunningMessage} =
 const {
   getAnthropicApiKey,
   getUserRole,
-  isStaffRole,
+  isAdminRole,
 } = require("../aiService");
 const {callClaude} = require("./anthropicClient");
 const {
@@ -1640,8 +1640,11 @@ function createImportPastPaperQuestions(anthropicApiKeySecret) {
     async (request) => {
       const uid = await assertVerifiedAuth(request, "Please sign in.");
       const role = await getUserRole(uid);
-      // Only admins can import — past papers are admin-curated content.
-      if (role !== "admin" && !isStaffRole(role)) {
+      // Only admins can import — past papers are admin-curated content, the
+      // only caller is the admin Past Paper Studio, and the cover-only path
+      // writes printedSpec (the learner exam clock) onto ANY paper id.
+      // "teacher" is self-assignable at signup, so isStaffRole is no gate here.
+      if (!isAdminRole(role)) {
         throw new HttpsError("permission-denied",
           "Admin access is required to import past-paper questions.");
       }
@@ -1667,7 +1670,7 @@ function createImportPastPaperQuestions(anthropicApiKeySecret) {
       // nothing to lock, and a lease keyed on "" is not a document path.
       if (!paperId) {
         return runPastPaperImport({
-          uid, paperId, quizId, apiKey, isAdmin: role === "admin",
+          uid, paperId, quizId, apiKey, isAdmin: isAdminRole(role),
         });
       }
       // One full import per paper at a time (pastPaperImportLockCore.js). The
@@ -1684,7 +1687,7 @@ function createImportPastPaperQuestions(anthropicApiKeySecret) {
       }
       try {
         return await runPastPaperImport({
-          uid, paperId, quizId, apiKey, isAdmin: role === "admin",
+          uid, paperId, quizId, apiKey, isAdmin: isAdminRole(role),
         });
       } finally {
         await releaseImportLease({paperId, leaseId: lease.leaseId});

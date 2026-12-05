@@ -1082,6 +1082,15 @@ test('normaliseImportedQuestion moves a prose picture-description out of the ste
   assert.equal(n.hasFigure, true, 'a stripped description is itself a figure signal');
 });
 
+test('importPastPaperQuestions is admin-only (teacher is self-assignable)', () => {
+  const src = require('node:fs').readFileSync(require('node:path').join(__dirname, 'pastPaperImport.js'), 'utf8');
+  const handler = src.slice(src.indexOf('function createImportPastPaperQuestions'));
+  const gate = handler.slice(0, handler.indexOf('assertCallableRateLimit'));
+  assert.match(gate, /if \(!isAdminRole\(role\)\)/);
+  assert.doesNotMatch(gate, /isStaffRole\(role\)/);
+  assert.doesNotMatch(handler, /isAdmin: role === "admin"/, 'superAdmin must count as admin');
+});
+
 // ── Report ──────────────────────────────────────────────────────────────────
 if (failures.length) {
   console.log(`\n✗ ${failures.length} failed of ${pass + failures.length}`);

@@ -5,6 +5,7 @@ const {writeAuditLog} = require("./auditLog");
 const {requireAdminMfa} = require("./security/requireAdminMfa");
 const {syncUserRoleClaims} = require("./security/adminClaims");
 const {isSelfTargeted, SELF_TARGET_MESSAGES} = require("./security/selfTargetGuardCore");
+const {refusesSuperAdminChange, SUPER_ADMIN_MESSAGE} = require("./security/superAdminGuardCore");
 const {
   writeSecurityAudit,
   SECURITY_EVENTS,
@@ -55,6 +56,27 @@ async function assertNotSelfTargeted(actor, targetUid, field, request) {
 }
 
 /**
+ * Refuse a non-superAdmin touching the superAdmin tier (see
+ * security/superAdminGuardCore.js). Recorded before it is thrown, like the
+ * self-target refusal: neither admin screen offers this, so reaching it means
+ * a direct callable invocation.
+ */
+async function assertMayTouchSuperAdmin(actor, targetUid, targetRole, newRole, request) {
+  if (!refusesSuperAdminChange({actorIsSuperAdmin: actor.isSuperAdmin, targetRole, newRole})) return;
+  await writeSecurityAudit({
+    eventType: SECURITY_EVENTS.ADMIN_SUPER_ADMIN_CHANGE_DENIED,
+    actorUid: actor.uid,
+    targetUid,
+    actorRole: "admin",
+    outcome: "denied",
+    reason: "super-admin-change-by-admin",
+    metadata: {targetRole: targetRole || null, newRole: newRole || null},
+    ...requestMetaFrom(request),
+  });
+  throw new HttpsError("permission-denied", SUPER_ADMIN_MESSAGE);
+}
+
+/**
  * adminSetUserStatus — flip a user's lifecycle status.
  *
  * status: 'active' | 'suspended' | 'deleted'
@@ -83,6 +105,7 @@ exports.adminSetUserStatus = onCall(
       throw new HttpsError("not-found", "User not found.");
     }
     const before = beforeSnap.data();
+    await assertMayTouchSuperAdmin(actor, uid, before.role, undefined, request);
 
     const update = {
       status,
@@ -147,6 +170,7 @@ exports.adminSetUserRole = onCall(
       throw new HttpsError("not-found", "User not found.");
     }
     const before = beforeSnap.data();
+    await assertMayTouchSuperAdmin(actor, uid, before.role, role, request);
     await userRef.update({role});
 
     // Keep the Auth custom claims in step with the role (fixes the long-standing

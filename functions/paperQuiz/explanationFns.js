@@ -29,7 +29,7 @@ const {FieldValue, getFirestore} = require("firebase-admin/firestore");
 const {HttpsError} = require("firebase-functions/v2/https");
 
 const {assertVerifiedAuth} = require("../authGuard");
-const {getUserRole, isStaffRole, getAnthropicApiKey} = require("../aiService");
+const {getUserRole, isAdminRole, getAnthropicApiKey} = require("../aiService");
 const {callClaude} = require("../teacherTools/anthropicClient");
 const {resolveCbcContext} = require("../teacherTools/cbcKnowledge");
 const {assertGeneratorRateLimit} = require("../teacherTools/generatorRateLimit");
@@ -70,11 +70,15 @@ function db() {
   return getFirestore();
 }
 
+// Admin-only. Every caller is the admin explanation review screen, and these
+// handlers act on ANY paper: they publish learner-read explanations, return the
+// answer key of draft papers and spend AI budget. "teacher" is a role any user
+// can give themselves at signup, so it is not a gate for any of that.
 async function assertStaff(request) {
   const uid = await assertVerifiedAuth(request);
   const role = await getUserRole(uid);
-  if (!isStaffRole(role)) {
-    throw new HttpsError("permission-denied", "Only staff can author explanations.");
+  if (!isAdminRole(role)) {
+    throw new HttpsError("permission-denied", "Only admins can author explanations.");
   }
   return uid;
 }

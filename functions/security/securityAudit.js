@@ -34,6 +34,9 @@ const SECURITY_EVENTS = Object.freeze({
   // screens disable the control, so this only fires for a stale client or a
   // direct callable invocation. See security/selfTargetGuardCore.js.
   ADMIN_SELF_TARGET_DENIED: "admin.self_target.denied",
+  // A non-superAdmin tried to grant superAdmin, or to change the role or
+  // status of a superAdmin. See security/superAdminGuardCore.js.
+  ADMIN_SUPER_ADMIN_CHANGE_DENIED: "admin.super_admin_change.denied",
 });
 
 // Keys that must never be written even if a caller passes them by mistake.
