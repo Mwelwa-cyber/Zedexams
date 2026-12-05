@@ -151,8 +151,13 @@ export async function getTemplate(id) {
     if (!snap.exists()) return null
     return normaliseTemplate({ id: snap.id, ...snap.data() })
   } catch (err) {
+    // A template this teacher may not read IS "not found" to them. Anything
+    // else (offline, a network error) is a failed load and is rethrown, so
+    // the page can say it couldn't load rather than that the template
+    // doesn't exist.
+    if (err?.code === 'permission-denied' || err?.code === 'firestore/permission-denied') return null
     console.error('getTemplate failed', err)
-    return null
+    throw err
   }
 }
 

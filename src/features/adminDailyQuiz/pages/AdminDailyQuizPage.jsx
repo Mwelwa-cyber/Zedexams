@@ -94,7 +94,9 @@ export default function AdminDailyQuizPage() {
     setBusy(true)
     try {
       const res = await voidCall(args)
-      setNotice(`Question voided — ${res?.data?.recredited ?? 0} attempt(s) re-credited.`)
+      const failedCount = res?.data?.failed ?? 0
+      setNotice(`Question voided — ${res?.data?.recredited ?? 0} attempt(s) re-credited.` +
+        (failedCount ? ` ${failedCount} could not be updated — press "Voided · re-credit" to retry them.` : ''))
       await load()
     } catch (err) {
       setNotice(`Void failed: ${err?.message || err}`)
@@ -304,10 +306,13 @@ function PreviewTab({ data, onVoid, busy }) {
                   <button
                     type="button"
                     className="adq-btn adq-btn-ghost adq-btn-sm"
-                    disabled={busy || voided}
+                    disabled={busy}
+                    // Re-running a void is safe: it only re-credits attempts
+                    // not yet credited, which is how a partial failure is retried.
+                    title={voided ? 'Already voided — re-run the re-credit for anyone missed' : undefined}
                     onClick={() => onVoid({ grade: row.grade, date: row.date, questionId: q.id })}
                   >
-                    {voided ? 'Voided' : 'Void'}
+                    {voided ? 'Voided · re-credit' : 'Void'}
                   </button>
                 </div>
               )

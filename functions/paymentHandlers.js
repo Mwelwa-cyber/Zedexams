@@ -869,6 +869,7 @@ exports.buildPaymentHandlers = (deps) => {
 
     bulkGrantDemoTrials: async (request) => {
       const callerUid = await assertVerifiedAuth(request, "Sign in required.");
+      const {buildDemoTrialResultRow} = require("./demoTrialResultCore");
 
       const db = getFirestore();
       const callerSnap = await db.collection("users").doc(callerUid).get();
@@ -1026,17 +1027,13 @@ exports.buildPaymentHandlers = (deps) => {
           if (!createdAuth) {
             const existingSnap = await db.doc(`users/${uid}`).get();
             if (existingSnap.exists && existingSnap.data()?.demo !== true) {
-              results.push({
-                name: row.name,
-                email: row.email,
-                uid: "",
-                password: row.password,
+              results.push(buildDemoTrialResultRow(row, {
                 status: "error",
                 error:
                   "Refused: an existing non-demo account already uses this " +
                   "email (possible staff/teacher/paying user). Provide a " +
                   "unique explicit email for this entry.",
-              });
+              }));
               continue;
             }
           }
@@ -1071,22 +1068,17 @@ exports.buildPaymentHandlers = (deps) => {
             subscriptionProvider: "manual_grant",
           }, {merge: true});
 
-          results.push({
-            name: row.name,
-            email: row.email,
-            uid,
-            password: row.password,
+          // Only a password this run actually set is returned: a reused
+          // demo account keeps its existing password (createUser never ran).
+          results.push(buildDemoTrialResultRow(row, {
             status: createdAuth ? "created" : "reused",
-          });
+            uid,
+          }));
         } catch (err) {
-          results.push({
-            name: row.name,
-            email: row.email,
-            uid: "",
-            password: row.password,
+          results.push(buildDemoTrialResultRow(row, {
             status: "error",
             error: err?.message || String(err),
-          });
+          }));
         }
       }
 

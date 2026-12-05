@@ -506,3 +506,24 @@ describe('LibraryItemDetail — html lesson plan frame', () => {
     expect(screen.queryByText(/Edit details/)).toBeNull()
   })
 })
+
+describe('LibraryItemDetail — copying a share link says whether it worked', () => {
+  async function renderWithShare() {
+    const share = await import('../../../utils/shareService')
+    share.listSharesForGeneration.mockResolvedValueOnce([{ token: 't1', url: 'https://x.com/s/t1', createdAt: null }])
+    renderDetail()
+    return screen.findByRole('button', { name: 'Copy' })
+  }
+
+  it('confirms a successful copy', async () => {
+    Object.defineProperty(navigator, 'clipboard', { value: { writeText: vi.fn(async () => {}) }, configurable: true })
+    fireEvent.click(await renderWithShare())
+    await waitFor(() => expect(mockToast.success).toHaveBeenCalledWith('Link copied.'))
+  })
+
+  it('says so when the copy fails (it used to do nothing)', async () => {
+    Object.defineProperty(navigator, 'clipboard', { value: { writeText: vi.fn(async () => { throw new Error('denied') }) }, configurable: true })
+    fireEvent.click(await renderWithShare())
+    await waitFor(() => expect(mockToast.error).toHaveBeenCalledWith(expect.stringMatching(/Couldn't copy/)))
+  })
+})

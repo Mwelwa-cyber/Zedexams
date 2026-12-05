@@ -53,6 +53,14 @@ describe('LearnerSearch', () => {
     expect(screen.getByText(/2 results for/i)).toBeInTheDocument()
   })
 
+  it('a failed search says it failed, not "No results"', () => {
+    mockSearch = { loading: false, error: new Error('offline'), total: 0, groups: { quiz: [], note: [], paper: [], game: [] } }
+    renderPage()
+    fireEvent.change(screen.getByLabelText('Search all content'), { target: { value: 'fractions' } })
+    expect(screen.getByRole('alert')).toHaveTextContent(/Search couldn’t load/)
+    expect(screen.queryByText(/No results for/i)).not.toBeInTheDocument()
+  })
+
   it('shows the no-results state when a query matches nothing', () => {
     mockSearch = { loading: false, total: 0, groups: { quiz: [], note: [], paper: [], game: [] } }
     renderPage()

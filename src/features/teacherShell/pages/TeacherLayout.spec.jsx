@@ -100,6 +100,17 @@ describe('TeacherLayout (V2 shell sidebar)', () => {
     expect(logout).toHaveBeenCalledTimes(1)
   })
 
+  it('a failed log out says so and stays on the page (it used to do nothing)', async () => {
+    const user = userEvent.setup()
+    logout.mockRejectedValueOnce(new Error('network'))
+    renderLayout()
+    await user.click(screen.getByRole('button', { name: /Bwalya Chanda/ }))
+    await user.click(screen.getByRole('menuitem', { name: 'Log out' }))
+    await user.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: /Log out/ }))
+    expect(await screen.findByRole('alert')).toHaveTextContent(/still signed in/)
+    expect(screen.getByText('Page content')).toBeInTheDocument()
+  })
+
   it('admins get the Admin Panel shortcut at the top', () => {
     auth.isAdmin = true
     renderLayout()

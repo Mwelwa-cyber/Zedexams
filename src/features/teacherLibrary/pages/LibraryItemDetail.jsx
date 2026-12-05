@@ -214,11 +214,15 @@ export default function LibraryItemDetail() {
     }
   }
 
+  // Copy used to give no sign either way — and on a browser without the
+  // Clipboard API (or with it blocked) it silently did nothing at all.
   function copyShareUrl(url) {
     if (!url) return
-    if (navigator?.clipboard?.writeText) {
-      navigator.clipboard.writeText(url).catch(() => {})
-    }
+    const failed = () => toast.error("Couldn't copy the link — select it and copy it yourself.")
+    if (!navigator?.clipboard?.writeText) { failed(); return }
+    navigator.clipboard.writeText(url)
+      .then(() => toast.success('Link copied.'))
+      .catch(failed)
   }
 
   async function onRevokeShare(token) {

@@ -159,7 +159,13 @@ test('"Only me" (hidden from leaderboards) keeps a learner off this board too', 
     fns.indexOf('// ── §3  the nightly cron'),
   )
   assert.match(body, /const boardHidden = hiddenFromBoards\(user\)/)
-  assert.match(fns, /if \(delta !== 0 && data\.ranked && !data\.boardHidden\)/)
+  // A void re-credit goes through planVoidRecredit, which only touches the
+  // board for a ranked, not-hidden attempt (behaviour pinned in
+  // dailyQuizCore.test.js).
+  assert.match(fns, /const plan = planVoidRecredit\(data, questionId\)/)
+  const core = readFileSync(new URL('../functions/dailyQuiz/dailyQuizCore.js', import.meta.url), 'utf8')
+  const planFn = core.slice(core.indexOf('function planVoidRecredit'), core.indexOf('function canEditQuiz'))
+  assert.match(planFn, /Boolean\(attempt\.ranked\) && !attempt\.boardHidden/)
 })
 
 test('the board name is the public-name policy, never the raw profile string', () => {
