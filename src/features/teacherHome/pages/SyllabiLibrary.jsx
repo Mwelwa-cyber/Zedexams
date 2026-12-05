@@ -2219,13 +2219,13 @@ function SyllabiStudioStyles() {
    --ss-ink-strong and inverts (see the base block). */
 [data-theme='night'] .ss-root,
 [data-theme='night'] .ss-root.is-legacy {
-  --ss-cream:  #1A222E;
-  --ss-cream2: #3B4757;
+  --ss-cream:  #222222;
+  --ss-cream2: #464646;
   --ss-teal:   #16303F;
   --ss-orange: #D9784F;
-  --ss-white:  #232D3B;
+  --ss-white:  #2C2C2C;
   --ss-text:   #EDE7DC;
-  --ss-muted:  #94A0AF;
+  --ss-muted:  #9F9F9F;
   --ss-ink-strong: #CFE3EE;
   --ss-accent-ink: #E58A62;
   --ss-orange-solid: #AE5A39;
@@ -2245,8 +2245,8 @@ function SyllabiStudioStyles() {
 
 /* Table chrome: every one of these was a literal light tint. */
 [data-theme='night'] .ss-root .ss-topic-header-row td {
-  background: #223543;
-  border-bottom-color: #3E5A6B;
+  background: #333333;
+  border-bottom-color: #565656;
 }
 [data-theme='night'] .ss-root.is-legacy .ss-topic-header-row td {
   background: #33280A;
@@ -2254,26 +2254,26 @@ function SyllabiStudioStyles() {
   border-top-color: #6B5410;
   border-bottom-color: #8A6D14;
 }
-[data-theme='night'] .ss-root .ss-data-row { border-bottom-color: #313D4C; }
-[data-theme='night'] .ss-root .ss-data-row:hover { background: #2A3646; }
-[data-theme='night'] .ss-root .ss-data-row.ss-odd-row { background: #1F2836; }
-[data-theme='night'] .ss-root .ss-data-row.ss-odd-row:hover { background: #2A3646; }
-[data-theme='night'] .ss-root .ss-table td { border-right-color: #313D4C; }
-[data-theme='night'] .ss-root .ss-subtopic-cell.ss-first-in-group { border-left-color: #3E5A6B; }
-[data-theme='night'] .ss-root .ss-standard-cell { color: #AEB8C4; }
+[data-theme='night'] .ss-root .ss-data-row { border-bottom-color: #3C3C3C; }
+[data-theme='night'] .ss-root .ss-data-row:hover { background: #353535; }
+[data-theme='night'] .ss-root .ss-data-row.ss-odd-row { background: #282828; }
+[data-theme='night'] .ss-root .ss-data-row.ss-odd-row:hover { background: #353535; }
+[data-theme='night'] .ss-root .ss-table td { border-right-color: #3C3C3C; }
+[data-theme='night'] .ss-root .ss-subtopic-cell.ss-first-in-group { border-left-color: #565656; }
+[data-theme='night'] .ss-root .ss-standard-cell { color: #B7B7B7; }
 
 /* The pinned phone column repeats those tints as opaque backgrounds and
    redraws the row separator as an inset shadow — both need the dark twin or
    the first column scrolls as a bright stripe. */
 @media (max-width: 700px) {
   [data-theme='night'] .ss-root .ss-table td.ss-topic-cell-dim { color: rgba(237,231,220,0.55); }
-  [data-theme='night'] .ss-root .ss-data-row td:first-child { box-shadow: inset 0 -1px 0 #313D4C; }
+  [data-theme='night'] .ss-root .ss-data-row td:first-child { box-shadow: inset 0 -1px 0 #3C3C3C; }
   [data-theme='night'] .ss-root .ss-data-row td.ss-subtopic-cell.ss-first-in-group:first-child {
-    box-shadow: inset 3px 0 0 #3E5A6B, inset 0 -1px 0 #313D4C;
+    box-shadow: inset 3px 0 0 #565656, inset 0 -1px 0 #3C3C3C;
   }
-  [data-theme='night'] .ss-root .ss-data-row.ss-odd-row td:first-child { background: #1F2836; }
-  [data-theme='night'] .ss-root .ss-data-row:hover td:first-child { background: #2A3646; }
-  [data-theme='night'] .ss-root .ss-data-row.ss-odd-row:hover td:first-child { background: #2A3646; }
+  [data-theme='night'] .ss-root .ss-data-row.ss-odd-row td:first-child { background: #282828; }
+  [data-theme='night'] .ss-root .ss-data-row:hover td:first-child { background: #353535; }
+  [data-theme='night'] .ss-root .ss-data-row.ss-odd-row:hover td:first-child { background: #353535; }
   [data-theme='night'] .ss-root .ss-table thead th:first-child::after,
   [data-theme='night'] .ss-root .ss-data-row td:first-child::after {
     background: linear-gradient(to right, rgba(0,0,0,0.35), transparent);

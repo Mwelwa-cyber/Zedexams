@@ -2977,13 +2977,13 @@ function SyllabiStudioStyles() {
    active tab, which are dark in both themes. Ink drawn in teal reads
    --ss-ink-strong and inverts. */
 [data-theme='night'] .ss-root {
-  --ss-cream:  #1A222E;
-  --ss-cream2: #3B4757;
+  --ss-cream:  #222222;
+  --ss-cream2: #464646;
   --ss-teal:   #16303F;
   --ss-orange: #D9784F;
-  --ss-white:  #232D3B;
+  --ss-white:  #2C2C2C;
   --ss-text:   #EDE7DC;
-  --ss-muted:  #94A0AF;
+  --ss-muted:  #9F9F9F;
   --ss-ink-strong: #CFE3EE;
   --ss-accent-ink: #E58A62;
   --ss-orange-solid: #AE5A39;
@@ -3000,20 +3000,20 @@ function SyllabiStudioStyles() {
 
 /* Table chrome + the row-state tints the editor adds on top of it. */
 [data-theme='night'] .ss-root .ss-topic-header-row td {
-  background: #223543;
-  border-bottom-color: #3E5A6B;
+  background: #333333;
+  border-bottom-color: #565656;
 }
-[data-theme='night'] .ss-root .ss-data-row { border-bottom-color: #313D4C; }
-[data-theme='night'] .ss-root .ss-data-row:hover { background: #2A3646; }
-[data-theme='night'] .ss-root .ss-data-row.ss-odd-row { background: #1F2836; }
-[data-theme='night'] .ss-root .ss-data-row.ss-odd-row:hover { background: #2A3646; }
+[data-theme='night'] .ss-root .ss-data-row { border-bottom-color: #3C3C3C; }
+[data-theme='night'] .ss-root .ss-data-row:hover { background: #353535; }
+[data-theme='night'] .ss-root .ss-data-row.ss-odd-row { background: #282828; }
+[data-theme='night'] .ss-root .ss-data-row.ss-odd-row:hover { background: #353535; }
 [data-theme='night'] .ss-root .ss-data-row.ss-ov-edited { background: #3A3116; }
 [data-theme='night'] .ss-root .ss-data-row.ss-ov-edited:hover { background: #4A3E1B; }
 [data-theme='night'] .ss-root .ss-data-row.ss-ov-inserted { background: #16332A; }
 [data-theme='night'] .ss-root .ss-data-row.ss-ov-inserted:hover { background: #1D4335; }
-[data-theme='night'] .ss-root .ss-table td { border-right-color: #313D4C; }
-[data-theme='night'] .ss-root .ss-subtopic-cell.ss-first-in-group { border-left-color: #3E5A6B; }
-[data-theme='night'] .ss-root .ss-standard-cell { color: #AEB8C4; }
+[data-theme='night'] .ss-root .ss-table td { border-right-color: #3C3C3C; }
+[data-theme='night'] .ss-root .ss-subtopic-cell.ss-first-in-group { border-left-color: #565656; }
+[data-theme='night'] .ss-root .ss-standard-cell { color: #B7B7B7; }
 [data-theme='night'] .ss-root .ss-row-delete { color: #F1A08C; }
 [data-theme='night'] .ss-root .ss-row-restore { color: #E7B268; }
 
@@ -3021,31 +3021,31 @@ function SyllabiStudioStyles() {
    .ss-root, so the token restatement above never reaches them — they carry
    their own literals and need naming one by one. */
 [data-theme='night'] .ss-modal {
-  background: #232D3B;
+  background: #2C2C2C;
   color: #EDE7DC;
 }
-[data-theme='night'] .ss-modal-head { border-bottom-color: #3B4757; }
+[data-theme='night'] .ss-modal-head { border-bottom-color: #464646; }
 [data-theme='night'] .ss-modal-head h2 { color: #CFE3EE; }
 [data-theme='night'] .ss-modal-head p,
-[data-theme='night'] .ss-ct-hint { color: #94A0AF; }
+[data-theme='night'] .ss-ct-hint { color: #9F9F9F; }
 [data-theme='night'] .ss-field label { color: #CFE3EE; }
 [data-theme='night'] .ss-field textarea,
 [data-theme='night'] .ss-field select,
 [data-theme='night'] .ss-ct-row input {
-  background: #1A222E;
-  border-color: #3B4757;
+  background: #222222;
+  border-color: #464646;
   color: #EDE7DC;
 }
 [data-theme='night'] .ss-modal-note {
-  background: #1F2836;
-  color: #94A0AF;
+  background: #282828;
+  color: #9F9F9F;
 }
-[data-theme='night'] .ss-modal-foot { border-top-color: #3B4757; }
+[data-theme='night'] .ss-modal-foot { border-top-color: #464646; }
 [data-theme='night'] .ss-btn-ghost {
-  border-color: #3B4757;
+  border-color: #464646;
   color: #CFE3EE;
 }
-[data-theme='night'] .ss-btn-ghost:hover { background: #2A3646; }
+[data-theme='night'] .ss-btn-ghost:hover { background: #353535; }
 [data-theme='night'] .ss-ct-add { color: #6EE7B7; }
 `}</style>
   )

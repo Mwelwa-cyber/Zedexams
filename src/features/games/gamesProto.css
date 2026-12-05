@@ -852,7 +852,7 @@
 :is(body.theme-midnight, html[data-theme='night'] body) .lhx .lhx-pn-opt.is-no { background: #3a2024; border-color: #8a4046; color: #f4a5a8; }
 :is(body.theme-midnight, html[data-theme='night'] body) .lhx .lhx-quiz-bar { background: #3a3a3d; }
 :is(body.theme-midnight, html[data-theme='night'] body) .lhx .lhx-opt.is-wrong { background: #3a2024; border-color: #8a4046; color: #f4a5a8; }
-:is(body.theme-midnight, html[data-theme='night'] body) .lhx .lhx-node.is-locked { background: #3a3a3d; box-shadow: 0 5px 0 #1d1f36; color: #565b85; }
+:is(body.theme-midnight, html[data-theme='night'] body) .lhx .lhx-node.is-locked { background: #3a3a3d; box-shadow: 0 5px 0 #212121; color: #8e8e94; }
 :is(body.theme-midnight, html[data-theme='night'] body) .lhx .lhx-start-bubble { background: #2A2A2C; color: #ff8a5c; }
 :is(body.theme-midnight, html[data-theme='night'] body) .lhx .lhx-start-bubble::after { background: #2A2A2C; }
 
@@ -1334,13 +1334,13 @@ html[data-theme='night'] .lhx-fw-head,
 html[data-theme='night'] .lhx-fw-step,
 html[data-theme='night'] .lhx-fp-answer,
 html[data-theme='night'] .lhx-fp-key {
-  background: #1e2233; color: #e9ecf6; border-color: #33384f;
+  background: #232323; color: #e9ecf6; border-color: #393939;
 }
 html[data-theme='night'] .lhx-fl-text b,
 html[data-theme='night'] .lhx-fl-q,
 html[data-theme='night'] .lhx-fl-levelcard h2,
 html[data-theme='night'] .lhx-fp-box { color: #e9ecf6; }
-html[data-theme='night'] .lhx-fp-box { background: #171a28; border-color: #3d4360; }
+html[data-theme='night'] .lhx-fp-box { background: #1B1B1B; border-color: #444444; }
 html[data-theme='night'] .lhx-fp-bar { background: #e9ecf6; }
 
 /* ── The "break it up" coach, shown after a miss ─────────────────────── */

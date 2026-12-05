@@ -3192,16 +3192,16 @@
    token) is the general CARD surface and is remapped below; `.sv-paper` (the
    class) is the printed sheet and is not. Same word, opposite decisions. */
 [data-theme='night'] .studio-v2 {
-  --sv-paper: #232D3B;
-  --sv-canvas: #1A222E;
-  --sv-canvas-2: #151C27;
-  --sv-tinted: #1F2836;
+  --sv-paper: #2C2C2C;
+  --sv-canvas: #222222;
+  --sv-canvas-2: #1C1C1C;
+  --sv-tinted: #282828;
 
   --sv-ink: #EDE7DC;
-  --sv-ink-soft: #CFD8E2;
+  --sv-ink-soft: #D7D7D7;
   --sv-text: #EDE7DC;
-  --sv-muted: #94A0AF;
-  --sv-muted-2: #7A8694;
+  --sv-muted: #9F9F9F;
+  --sv-muted-2: #858585;
 
   /* The accent HUES are unchanged — they are the studio's identity and they
      read on a dark surface. What changes is the `-soft` tints: those are pale
@@ -3216,7 +3216,7 @@
   --sv-sage: #6BB08C;
   --sv-sage-soft: rgba(62, 123, 90, 0.26);
   --sv-indigo: #8091D0;
-  --sv-indigo-soft: rgba(63, 79, 139, 0.30);
+  --sv-indigo-soft: rgba(82, 82, 82, 0.30);
   --sv-plum: #B07BD8;
   --sv-plum-soft: rgba(110, 43, 160, 0.28);
 

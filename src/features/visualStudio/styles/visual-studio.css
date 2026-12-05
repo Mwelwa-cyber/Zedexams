@@ -199,8 +199,8 @@
  * tool rail — is chrome and follows the theme. */
 [data-theme='night'] .vstudio {
   --vs-ink: #EDE7DC;
-  --vs-muted: #94A0AF;
-  --vs-line: #3B4757;
+  --vs-muted: #9F9F9F;
+  --vs-line: #464646;
   --vs-brand: #4FA895;
   --vs-brand-d: #3D8A79;
   --vs-accent: #E08A61;
@@ -212,22 +212,22 @@
 [data-theme='night'] .vs-bankcard,
 [data-theme='night'] .vs-iconbtn,
 [data-theme='night'] .vs-chip {
-  background: #232D3B;
+  background: #2C2C2C;
   color: var(--vs-ink);
 }
 [data-theme='night'] .vs-field select,
 [data-theme='night'] .vs-field input,
 [data-theme='night'] .vs-field textarea {
-  background: #1A222E;
+  background: #222222;
   color: var(--vs-ink);
   border-color: var(--vs-line);
 }
-[data-theme='night'] .vs-inspector { background: #1F2836; }
-[data-theme='night'] .vs-tools { background: #1F2836; }
-[data-theme='night'] .vs-tool:hover { background: #2A3646; }
-[data-theme='night'] .vs-tool.active { background: #33414F; }
+[data-theme='night'] .vs-inspector { background: #282828; }
+[data-theme='night'] .vs-tools { background: #282828; }
+[data-theme='night'] .vs-tool:hover { background: #353535; }
+[data-theme='night'] .vs-tool.active { background: #404040; }
 [data-theme='night'] .vs-chip.active { background: rgba(79, 168, 149, 0.24); }
-[data-theme='night'] .vs-hint { background: #1F2836; }
+[data-theme='night'] .vs-hint { background: #282828; }
 [data-theme='night'] .vs-note-warn {
   background: rgba(200, 146, 61, 0.20);
   color: #E5B55F;
