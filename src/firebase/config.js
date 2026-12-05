@@ -643,6 +643,9 @@ export function getAppCheckClientState() {
  * @returns {Promise<{initialized:boolean, native?:boolean, recaptchaKeyConfigured?:boolean}>}
  */
 export function whenAppCheckReady(timeoutMs = 3000) {
+  // Someone is waiting on attestation right now — start it instead of leaving
+  // it parked behind the idle callback. Idempotent (see runAppCheckInit).
+  if (typeof window !== 'undefined') runAppCheckInit()
   return Promise.race([
     appCheckReadyPromise,
     new Promise((resolve) => {
@@ -674,10 +677,22 @@ export function whenAppCheckReady(timeoutMs = 3000) {
 // WRITE paths await whenAppCheckReady() through assertStorageWriteAttested().
 // A Storage READ needs no such gate: the download URL it produces carries its
 // own token and App Check is not consulted on that path.
+// Run init at most once and resolve the readiness promise when it settles,
+// whatever path it takes (initAppCheck never rejects — every failure is caught
+// internally). Shared by the deferred idle schedule AND by whenAppCheckReady():
+// a caller that is about to WAIT for attestation must not also wait for the idle
+// slot — that stacked up to 2.5s of idle deferral on top of the wait, which is
+// the cold-load delay signed-out visitors saw on /papers and the paper quiz.
+let appCheckRunPromise = null
+function runAppCheckInit() {
+  if (!appCheckRunPromise) {
+    appCheckRunPromise = Promise.resolve(initAppCheck()).finally(markAppCheckReady)
+  }
+  return appCheckRunPromise
+}
+
 function scheduleAppCheckInit() {
-  // Resolve the readiness promise once init settles, whatever path it takes
-  // (initAppCheck never rejects — every failure is caught internally).
-  const run = () => Promise.resolve(initAppCheck()).finally(markAppCheckReady)
+  const run = runAppCheckInit
   if (typeof window === 'undefined') { run(); return }
   // ── A DEVICE THAT HOLDS A SESSION CANNOT AFFORD THE DEFERRAL ────────────
   //
