@@ -21,6 +21,7 @@ const FEATURE_LABELS = {
   PAPER_OFFLINE: 'to save papers for offline',
   AUTO_MARKING: 'full marking and review',
   NOTES_OTHER_TERMS: 'notes for the other terms',
+  NOTES_CONTINUE: 'to finish reading a note',
   LIVE_CHALLENGE: 'live challenges',
 }
 

@@ -31,6 +31,12 @@ vi.mock('../hooks/useOfflineNote', () => ({
 vi.mock('../hooks/useRecordNoteProgress', () => ({
   useRecordNoteProgress: (note) => recordProgress(note),
 }))
+// Paid by default; individual tests flip it to exercise the free preview.
+let mockUnlocked = true
+vi.mock('../../../services/entitlements', () => ({
+  useEntitlements: () => ({ planState: { unlocked: mockUnlocked } }),
+  useUnlockFlow: () => ({ requestUnlock: vi.fn(), showsPrice: true }),
+}))
 vi.mock('../components/SaveOfflineButton', () => ({
   SaveOfflineButton: () => null,
 }))
@@ -53,6 +59,22 @@ describe('LearnerNoteRead — one note, two doorways', () => {
   beforeEach(() => {
     recordProgress.mockClear()
     window.localStorage.clear()
+    mockUnlocked = true
+  })
+
+  it('a non-paying learner reads the free sections, meets the lock, and is not recorded as completing', () => {
+    mockUnlocked = false
+    renderAt('/notes/note-1')
+    expect(trackedNote()).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: /let's begin/i }))
+    fireEvent.click(screen.getByRole('button', { name: /continue/i }))
+    expect(screen.getByRole('region', { name: /unlock the rest of this note/i })).toBeInTheDocument()
+    expect(screen.queryByText(/Conjunction pairs — words that work as a team/)).toBeNull()
+  })
+
+  it('a paying learner sees no lock', () => {
+    renderAt('/notes/note-1')
+    expect(screen.queryByRole('region', { name: /unlock the rest of this note/i })).toBeNull()
   })
 
   it('records reading progress in Learn mode', () => {

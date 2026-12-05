@@ -82,9 +82,17 @@ export default function ReaderEngine({
   // Called whenever the learner flips doorway, so the page can keep the
   // URL honest and stop writing reading progress in Revise.
   onModeChange = null,
+  // Free-preview limit: the highest section step a non-paying learner may
+  // see (lib/notePreview.js). null = the whole note. `lockSlot` is what
+  // renders where the preview ends (the page owns the paywall, not this
+  // engine). Past the limit nothing is rendered at all — hiding is not
+  // enough, the lock must be the end of the page.
+  previewLimit = null,
+  lockSlot = null,
 }) {
   const [mode, setMode] = useState(initialMode === 'revise' ? 'revise' : 'learn')
-  const [shown, setShown] = useState(initialMode === 'revise' ? 0 : resumeStep)
+  const cap = (n) => (previewLimit == null ? n : Math.min(n, previewLimit))
+  const [shown, setShown] = useState(initialMode === 'revise' ? 0 : cap(resumeStep))
   const [word, setWord] = useState(null) // glossary entry in the sheet
   const [practiceOpen, setPracticeOpen] = useState(false)
   const continueRef = useRef(null)
@@ -92,11 +100,14 @@ export default function ReaderEngine({
   const glossary = useMemo(() => buildGlossary(blocks), [blocks])
   const meta = useMemo(() => readerMeta(blocks), [blocks])
   const plan = useMemo(() => planNoteView(blocks, mode), [blocks, mode])
-  const { maxStep } = plan
+  const { maxStep: fullMaxStep } = plan
+  // A locked note is paced only as far as its free sections.
+  const maxStep = cap(fullMaxStep)
+  const previewEnded = previewLimit != null && fullMaxStep > previewLimit
   const paced = mode === 'learn' && maxStep > 0
   // The Learn pass is finished once its last section has been revealed —
   // on this visit or on an earlier one (resumeStep).
-  const learnDone = Math.max(shown, resumeStep) >= maxStep
+  const learnDone = Math.max(shown, cap(resumeStep)) >= maxStep
 
   // Reading-progress bar driven by window scroll (the app scrolls the body).
   const [progress, setProgress] = useState(0)
@@ -132,7 +143,7 @@ export default function ReaderEngine({
     setMode(m)
     setWord(null)
     setPracticeOpen(false)
-    if (m === 'learn') setShown(resumeStep)
+    if (m === 'learn') setShown(cap(resumeStep))
     onModeChange?.(m)
     window.scrollTo?.({ top: 0, behavior: 'smooth' })
   }
@@ -148,7 +159,10 @@ export default function ReaderEngine({
   )
 
   // Learn paces the body one section at a time; Revise renders it whole.
-  const body = (paced ? plan.main.filter((e) => e.step <= shown) : plan.main).map(renderEntry)
+  const inPreview = (entries) => (
+    previewLimit == null ? entries : entries.filter((e) => e.step <= previewLimit)
+  )
+  const body = (paced ? plan.main.filter((e) => e.step <= shown) : inPreview(plan.main)).map(renderEntry)
 
   const hasKeywords = glossary.size > 0
 
@@ -191,7 +205,7 @@ export default function ReaderEngine({
           {/* Revise hoists the key points above the note body. They are
               POSITIONED here, never re-entered — the same keypoints
               block the author wrote once. */}
-          {plan.top.map(renderEntry)}
+          {inPreview(plan.top).map(renderEntry)}
 
           {body}
 
@@ -199,7 +213,7 @@ export default function ReaderEngine({
               Children stay unmounted until the accordion is opened, so a
               closed panel cannot answer a question the learner never
               saw, and revision stays a reading pass. */}
-          {mode === 'revise' && plan.practice.length > 0 && (
+          {mode === 'revise' && inPreview(plan.practice).length > 0 && (
             <div className="lhx-revise-practice">
               <button
                 type="button"
@@ -209,11 +223,11 @@ export default function ReaderEngine({
               >
                 <span>✏️ Practice these later</span>
                 <span className="lhx-revise-practice-count">
-                  {plan.practice.length} {plan.practice.length === 1 ? 'exercise' : 'exercises'}
+                  {inPreview(plan.practice).length} {inPreview(plan.practice).length === 1 ? 'exercise' : 'exercises'}
                   <i aria-hidden="true">{practiceOpen ? '▴' : '▾'}</i>
                 </span>
               </button>
-              {practiceOpen && <div>{plan.practice.map(renderEntry)}</div>}
+              {practiceOpen && <div>{inPreview(plan.practice).map(renderEntry)}</div>}
             </div>
           )}
 
@@ -230,10 +244,17 @@ export default function ReaderEngine({
             </>
           )}
 
+          {/* The free preview ends here: the lock replaces everything that
+              would have followed — the "saved" card and the footer too,
+              because both announce a finished note. In Learn it appears
+              once the last free section is revealed; Revise shows the whole
+              preview at once, so it appears straight away. */}
+          {previewEnded && (mode === 'revise' || shown >= maxStep) && lockSlot}
+
           {/* End of the Learn pass: the note is already in the Notes tab
               — say so, and open the revision doorway onto the same note
               rather than leaving the learner to find it. */}
-          {mode === 'learn' && shown >= maxStep && (
+          {mode === 'learn' && shown >= maxStep && !previewEnded && (
             <div className="lhx-saved-note">
               <div className="lhx-saved-note-line">📌 Saved to your Notes for revision</div>
               <button type="button" className="lhx-btn lhx-btn-block" onClick={() => switchMode('revise')}>
@@ -242,7 +263,7 @@ export default function ReaderEngine({
             </div>
           )}
 
-          {(!paced || shown >= maxStep) && footer}
+          {(!paced || shown >= maxStep) && !previewEnded && footer}
         </div>
       </div>
 

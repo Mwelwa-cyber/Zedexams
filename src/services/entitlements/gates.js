@@ -135,6 +135,18 @@ export const FEATURE_GATES = {
     body: 'Your current term stays free. Unlock the rest of the year to revise everything at once.',
   },
 
+  // Rendered INLINE at the end of a note's free preview by <NoteContinueLock />,
+  // never as a sheet that interrupts: the learner reaches it by finishing the
+  // last free section, which is a boundary and not mid-read. No `quota` —
+  // nothing counts down; the free sections are a property of the note.
+  NOTES_CONTINUE: {
+    tier: TIER.CONTEXTUAL,
+    surface: 'note-inline',
+    icon: '🔒',
+    title: 'Keep reading this note',
+    body: 'Unlock the rest of this note and every other note for your grade.',
+  },
+
   LIVE_CHALLENGE: {
     tier: TIER.CONTEXTUAL,
     icon: '⚡',
