@@ -30,7 +30,7 @@ export default function LearnerSearch() {
     return () => clearTimeout(id)
   }, [query, setParams])
 
-  const { loading, groups, total } = useLearnerSearch(query, grade)
+  const { loading, error, groups, total } = useLearnerSearch(query, grade)
   const hasQuery = query.length > 0
   const nonEmptyTypes = useMemo(
     () => RESULT_TYPES.filter((t) => groups[t]?.length > 0),
@@ -66,6 +66,10 @@ export default function LearnerSearch() {
           <div className="space-y-3">
             {[1, 2, 3, 4].map((i) => <Skeleton key={i} height={64} className="!rounded-2xl" />)}
           </div>
+        ) : error && total === 0 ? (
+          // A failed load used to fall through to "No results", telling the
+          // learner the content doesn't exist when it simply didn't load.
+          <SearchFailed />
         ) : total === 0 ? (
           <NoResults query={query} grade={grade} />
         ) : (
@@ -124,6 +128,18 @@ function EmptyPrompt() {
       <p className="text-sm font-black theme-text">Find anything in ZedExams</p>
       <p className="mx-auto mt-1 max-w-sm text-xs font-bold theme-text-muted">
         Search across your quizzes, notes, past papers and games — all in one place.
+      </p>
+    </div>
+  )
+}
+
+function SearchFailed() {
+  return (
+    <div role="alert" className="theme-card rounded-2xl border theme-border p-8 text-center">
+      <div className="mb-2 text-4xl">📡</div>
+      <p className="text-sm font-black theme-text">Search couldn’t load</p>
+      <p className="mx-auto mt-1 max-w-sm text-xs font-bold theme-text-muted">
+        Check your connection, then try searching again.
       </p>
     </div>
   )

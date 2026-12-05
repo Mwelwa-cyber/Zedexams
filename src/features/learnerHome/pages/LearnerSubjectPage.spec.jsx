@@ -25,11 +25,12 @@ vi.mock('../../../contexts/AuthContext', () => ({ useAuth: () => mockAuth }))
 
 let mockQuizzes = []
 let mockResults = []
+let mockReadsFail = false
 // The page reads through the scoped learner hook (its own module, so the
 // authoring + admin data modules stay out of this route's chunk).
 vi.mock('../../../hooks/useLearnerFirestore', () => ({
   useLearnerFirestore: () => ({
-    getQuizzes: vi.fn(async () => mockQuizzes),
+    getQuizzes: vi.fn(async () => { if (mockReadsFail) throw new Error('offline'); return mockQuizzes }),
     getUserResults: vi.fn(async () => mockResults),
   }),
 }))
@@ -40,9 +41,10 @@ vi.mock('firebase/firestore', () => ({
   query: vi.fn(),
   where: vi.fn(),
   limit: vi.fn(),
-  getDocs: vi.fn(async () => ({
-    docs: mockMaterials.map((m) => ({ id: m.id, data: () => m })),
-  })),
+  getDocs: vi.fn(async () => {
+    if (mockReadsFail) throw new Error('offline')
+    return { docs: mockMaterials.map((m) => ({ id: m.id, data: () => m })) }
+  }),
   doc: vi.fn(),
   getDoc: vi.fn(async () => ({ exists: () => false })),
   setDoc: vi.fn(async () => {}),
@@ -70,10 +72,19 @@ beforeEach(() => {
   mockQuizzes = []
   mockResults = []
   mockMaterials = []
+  mockReadsFail = false
   window.localStorage.clear()
 })
 
 describe('LearnerSubjectPage', () => {
+  it('shows the error state when the content cannot be read, not an empty subject', async () => {
+    // Every read used to be swallowed into an empty list, so an outage read as
+    // "nothing published for this subject" and the error state was unreachable.
+    mockReadsFail = true
+    renderSubject()
+    expect(await screen.findByRole('alert')).toHaveTextContent(/Something went wrong/)
+  })
+
   it('renders accessible term tabs and the subject title', async () => {
     renderSubject()
     expect(screen.getByText('Integrated Science')).toBeInTheDocument()
