@@ -790,13 +790,13 @@
    remapped by the classes that actually carry them, below. This is the same
    trap the games remap documents for .zx-card. */
 [data-theme='night'] .lps-soft-shadow {
-  border-color: #6B7A8D;
-  box-shadow: 0 2px 0 #6B7A8D;
+  border-color: #797979;
+  box-shadow: 0 2px 0 #797979;
 }
 [data-theme='night'] .lps-soft-shadow-lg {
-  background-color: #232D3B;
-  border-color: #6B7A8D;
-  box-shadow: 0 3px 0 #6B7A8D, 0 18px 34px -22px rgba(0, 0, 0, 0.55);
+  background-color: #2C2C2C;
+  border-color: #797979;
+  box-shadow: 0 3px 0 #797979, 0 18px 34px -22px rgba(0, 0, 0, 0.55);
 }
 
 /* The fills the studio's call sites actually carry. Grouped by what they are
@@ -804,41 +804,41 @@
    the wizard uses for its summary blocks. */
 [data-theme='night'] .lps-game .bg-white,
 [data-theme='night'] .lps-game .bg-\[\#f9f5ef\],
-[data-theme='night'] .lps-game .bg-\[\#fdfbf7\] { background-color: #232D3B; }
+[data-theme='night'] .lps-game .bg-\[\#fdfbf7\] { background-color: #2C2C2C; }
 [data-theme='night'] .lps-game .bg-\[\#f5f0e8\],
 [data-theme='night'] .lps-game .bg-\[\#f5f0ea\],
 [data-theme='night'] .lps-game .bg-\[\#f0ebe2\],
 [data-theme='night'] .lps-game .bg-\[\#f0ebe4\],
-[data-theme='night'] .lps-game .bg-\[\#F5EFE1\] { background-color: #1F2836; }
-[data-theme='night'] .lps-game .bg-\[\#c9c0b0\] { background-color: #3B4757; }
+[data-theme='night'] .lps-game .bg-\[\#F5EFE1\] { background-color: #282828; }
+[data-theme='night'] .lps-game .bg-\[\#c9c0b0\] { background-color: #464646; }
 [data-theme='night'] .lps-game .bg-\[\#FFF4E8\],
-[data-theme='night'] .lps-game .bg-\[\#EEF4FF\] { background-color: #2A3646; }
+[data-theme='night'] .lps-game .bg-\[\#EEF4FF\] { background-color: #353535; }
 [data-theme='night'] .lps-game .border-\[\#d9cfbe\],
 [data-theme='night'] .lps-game .border-\[\#e5ddd0\],
 [data-theme='night'] .lps-game .border-\[\#e0d7c8\],
-[data-theme='night'] .lps-game .border-\[\#d9cfc3\] { border-color: #3B4757; }
-[data-theme='night'] .lps-game .border-\[\#0F1B2D\] { border-color: #6B7A8D; }
+[data-theme='night'] .lps-game .border-\[\#d9cfc3\] { border-color: #464646; }
+[data-theme='night'] .lps-game .border-\[\#0F1B2D\] { border-color: #797979; }
 /* .lps-eyebrow reads var(--zt-text) in its base rule now — no remap needed. */
 [data-theme='night'] .lps-btn-ghost {
-  background: #232D3B;
+  background: #2C2C2C;
   color: #EDE7DC;
-  border-color: #6B7A8D;
-  box-shadow: 0 2px 0 #6B7A8D;
+  border-color: #797979;
+  box-shadow: 0 2px 0 #797979;
 }
 [data-theme='night'] .lps-btn-ghost:hover:not(:disabled) {
-  background: #2A3646;
-  box-shadow: 0 1px 0 #6B7A8D;
+  background: #353535;
+  box-shadow: 0 1px 0 #797979;
 }
-[data-theme='night'] .lps-btn-ghost:active:not(:disabled) { box-shadow: 0 0 0 #6B7A8D; }
+[data-theme='night'] .lps-btn-ghost:active:not(:disabled) { box-shadow: 0 0 0 #797979; }
 [data-theme='night'] .lps-btn-primary:disabled {
-  background: #2E3847;
-  color: #9BA4B1;
-  border-color: #4A5566;
+  background: #373737;
+  color: #A3A3A3;
+  border-color: #545454;
 }
 [data-theme='night'] .lps-tile {
   background: #3A2B24;
   color: #E9A78F;
-  border-color: #6B7A8D;
+  border-color: #797979;
 }
 /* The step-1 inputs. These were white with dark ink while the rest of the
    form system around them was dark — the reported "inconsistent inputs on
@@ -853,14 +853,14 @@
 [data-theme='night'] .lps-game select,
 [data-theme='night'] .lps-game textarea,
 [data-theme='night'] .lps-game input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='file']) {
-  background-color: #1A222E;
+  background-color: #222222;
   color: #EDE7DC;
-  border-color: #6B7A8D;
+  border-color: #797979;
 }
 [data-theme='night'] .lps-game select:focus,
 [data-theme='night'] .lps-game textarea:focus,
 [data-theme='night'] .lps-game input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='file']):focus { border-color: #D9784F; }
-[data-theme='night'] .lps-game ::placeholder { color: #94A0AF; }
+[data-theme='night'] .lps-game ::placeholder { color: #9F9F9F; }
 
 /* The blue/indigo accent utilities the section components still carry, which
    the light skin repaints orange. Same repaint, darker. */
@@ -869,29 +869,29 @@
 [data-theme='night'] .lps-game .text-blue-500 { color: #E9A78F; }
 [data-theme='night'] .lps-game .text-blue-900 { color: #F0BFA5; }
 [data-theme='night'] .lps-game .bg-white\/60,
-[data-theme='night'] .lps-game .bg-white\/70 { background-color: #232D3B; }
+[data-theme='night'] .lps-game .bg-white\/70 { background-color: #2C2C2C; }
 
 /* The wizard sheet and the live-generation strip along the bottom — the
    reported "sticky bottom action bar" that stayed cream. */
-[data-theme='night'] .lpw-sheet { background: #1A222E; }
+[data-theme='night'] .lpw-sheet { background: #222222; }
 /* .lpw-nav is the OTHER bar along the bottom, and it stayed cream too: the
    fix above named `.lpw-sheet`, so the wizard's action bar kept its parchment
    fill and its dark-ink progress track over a dark page. Same treatment —
    the surface token, the night line colour, and a track light enough to be
    seen against it. */
 [data-theme='night'] .lpw-nav {
-  background: rgba(26, 34, 46, 0.96);
-  border-top-color: #6B7A8D;
+  background: rgba(34, 34, 34, 0.96);
+  border-top-color: #797979;
 }
 [data-theme='night'] .lpw-nav-track { background: rgba(255, 255, 255, 0.16); }
 [data-theme='night'] .lp-live-label { color: #EDE7DC; }
 [data-theme='night'] .lp-live-stop {
-  background: #232D3B;
+  background: #2C2C2C;
   color: #EDE7DC;
-  border-color: #6B7A8D;
+  border-color: #797979;
 }
-[data-theme='night'] .lp-live-track { background: #3B4757; }
-[data-theme='night'] .lp-live-foot { color: #94A0AF; }
+[data-theme='night'] .lp-live-track { background: #464646; }
+[data-theme='night'] .lp-live-foot { color: #9F9F9F; }
 
 /* ── Date control: the field shows the date the way a teacher reads it ──────
  *
@@ -958,5 +958,5 @@
   color: #EDE7DC;
 }
 [data-theme='night'] .lps-game .ldf-date-display--empty {
-  color: #94A0AF;
+  color: #9F9F9F;
 }

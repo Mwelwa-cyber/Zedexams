@@ -33,7 +33,7 @@
    the lighter desk, and a teacher on Terracotta with a dark OS got the darker
    one. It is the only `prefers-color-scheme` rule left in the app's CSS. */
 :is(body.theme-midnight, html[data-theme='night'] body) .pp-preview {
-  background: #1f2937;
+  background: #282828;
 }
 
 /* ── Toolbar ─────────────────────────────────────────────────────────────── */

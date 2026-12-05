@@ -364,8 +364,8 @@ html[data-theme='night'] .zx-folder-card {
   --folder-border: color-mix(in srgb, var(--folder-tint-to) 34%, var(--zt-card));
   --folder-tab:    color-mix(in srgb, var(--folder-tint-to) 20%, var(--zt-card));
   --folder-ink:       var(--zt-text);
-  --folder-ink-soft:  #C2CBD6;
-  --folder-ink-faint: #C2CBD6;
+  --folder-ink-soft:  #CACACA;
+  --folder-ink-faint: #CACACA;
   --folder-chip:      rgba(255, 255, 255, 0.12);
 }
 
@@ -853,7 +853,7 @@ body {
   [data-theme='night'] .studio-theme .studio-label { color: var(--zt-text-muted); }
   /* #0e2a32 is very nearly the Night surface itself — the badge disappeared. */
   [data-theme='night'] .studio-theme .studio-badge {
-    background: #33414F;
+    background: #404040;
     color: #FDE9B8;
   }
   [data-theme='night'] .studio-theme .teacher-dashboard-surface { color: var(--zt-text); }
@@ -882,22 +882,22 @@ body {
   [data-theme='night'] .studio-theme .teacher-studio-card__text,
   [data-theme='night'] .studio-theme .teacher-studio-card__meta { color: var(--zt-text-muted); }
   [data-theme='night'] .studio-theme .teacher-studio-card__badge--saved {
-    background: #33414F;
+    background: #404040;
     color: #FDE9B8;
   }
   [data-theme='night'] .studio-theme .teacher-studio-card__badge--muted {
-    background: #3B4757;
+    background: #464646;
     color: #D6CBAE;
   }
   [data-theme='night'] .studio-theme .studio-next-steps {
     background: color-mix(in srgb, #3B82F6 12%, var(--zt-card));
-    border-color: #3E5A78;
+    border-color: #585858;
   }
   [data-theme='night'] .studio-theme .studio-next-steps__title { color: var(--zt-text); }
   [data-theme='night'] .studio-theme .studio-next-steps__facts { color: #9EC2E8; }
   [data-theme='night'] .studio-theme .studio-next-steps__btn {
     background: var(--zt-card);
-    border-color: #3E5A78;
+    border-color: #585858;
     color: var(--zt-text);
   }
 
@@ -5686,7 +5686,7 @@ select {
       transparent
     );
   }
-  :is(body.theme-midnight, html[data-theme='night'] body) .zx-nav-pill-idle { color: #e2e8f0; }
+  :is(body.theme-midnight, html[data-theme='night'] body) .zx-nav-pill-idle { color: #E7E7E7; }
   :is(body.theme-midnight, html[data-theme='night'] body) .zx-logo-pill {
     background: transparent;
   }
@@ -5953,7 +5953,7 @@ select {
  * hairline, solid form fields) expressed in its own direction. */
 html:not([data-theme='night']) body:not(.theme-midnight) .marketing-page {
   --text:         #1F1F1F;   /* main text — was #1C1917 */
-  --text-muted:   #4B5563;   /* secondary copy — was #78716C (too faint) */
+  --text-muted:   #545454;   /* secondary copy — was #78716C (too faint) */
   --border:       #E2D6C0;   /* firmer hairline on cream */
   --card:         #FFFFFF;   /* true-white cards, not the cream #FFFDF7 */
   --card-hover:   #FFFBF3;
@@ -5981,11 +5981,11 @@ html:not([data-theme='night']) body:not(.theme-midnight) .marketing-page {
    as inputs. Everything else — ink, muted copy, the accent ramp — comes from
    the Midnight palette, which is already tuned for this background. */
 :is(body.theme-midnight, html[data-theme='night'] body) .marketing-page {
-  --card:         #1B2436;
-  --card-hover:   #232E44;
-  --border:       #37455C;
+  --card:         #242424;
+  --card-hover:   #2E2E2E;
+  --border:       #444444;
   --input-bg:     #0B1220;
-  --input-border: #3B4A63;
+  --input-border: #494949;
   /* Dark surfaces are separated by ambient depth, not by a cast shadow. */
   --shadow-sm:    0 1px 2px rgba(0,0,0,0.45);
   --shadow-md:    0 2px 8px rgba(0,0,0,0.45), 0 10px 24px rgba(0,0,0,0.35);
@@ -6024,11 +6024,11 @@ html:not([data-theme='night']) body:not(.theme-midnight) .auth-page {
 /* Muted/help fine print — the one tier lighter than secondary copy. Kept dark
    enough to clear WCAG AA on the cream --bg-subtle (#FEF3C7) preview cards,
    where the old #6B7280 only reached 4.34:1. #586273 lands at ~5.5:1. */
-html:not([data-theme='night']) body:not(.theme-midnight) .marketing-page .theme-text-help { color: #586273; }
+html:not([data-theme='night']) body:not(.theme-midnight) .marketing-page .theme-text-help { color: #616161; }
 /* The same tier on Midnight, read from the other side: #586273 is 2.9:1 on the
    navy page — the light-theme value is not merely suboptimal there, it is
    below AA for any text at all. #A9B4C6 lands at ~7.6:1 on --bg. */
-:is(body.theme-midnight, html[data-theme='night'] body) .marketing-page .theme-text-help { color: #A9B4C6; }
+:is(body.theme-midnight, html[data-theme='night'] body) .marketing-page .theme-text-help { color: #B3B3B3; }
 
 /* Flat feature/pricing cards ship with no shadow; give them a subtle one
  * so they still read as cards on cream. Elevated/hero cards already carry
@@ -6629,8 +6629,8 @@ body.data-saver [data-bg-gradient] {
   --shadow-inner-hl: inset 0 1px 0 rgba(255, 255, 255, 0.08);
   --ink: #f8fafc;
   --ink-2: #eef5ff;
-  --muted: #a8b6c9;
-  --muted-2: #7f8da3;
+  --muted: #B5B5B5;
+  --muted-2: #8C8C8C;
   --line-medium: var(--learner-shell-line-medium);
   --line-faint: var(--learner-shell-line-faint);
   --surface: var(--learner-shell-card);
@@ -6697,14 +6697,14 @@ body.data-saver [data-bg-gradient] {
  */
 :is(body.theme-midnight, html[data-theme='night'] body) .force-light-theme {
   --bg:              #0F172A;
-  --bg-subtle:       #1E293B;
-  --card:            #1E293B;
-  --card-hover:      #263449;
+  --bg-subtle:       #292929;
+  --card:            #292929;
+  --card-hover:      #333333;
   --input-bg:        #0F172A;
-  --input-border:    #334155;
+  --input-border:    #404040;
   --text:            #F1F5F9;
-  --text-muted:      #94A3B8;
-  --border:          #334155;
+  --text-muted:      #A2A2A2;
+  --border:          #404040;
   /* The shell's page gradient is an arbitrary Tailwind value on this very
      element, so it is overridden here rather than by class. Same three-stop
      shape, walked down instead of up. */
@@ -6743,7 +6743,7 @@ body.data-saver [data-bg-gradient] {
 :is(body.theme-midnight, html[data-theme='night'] body) .force-light-theme .bg-slate-800,
 :is(body.theme-midnight, html[data-theme='night'] body) .force-light-theme .zx-card-dark,
 :is(body.theme-midnight, html[data-theme='night'] body) .force-light-theme .zx-sticker-btn-dark {
-  background-color: #334155;
+  background-color: #404040;
   color: #F8FAFC;
 }
 /* The frosted sticky nav: translucent white over a cream page becomes
@@ -6798,27 +6798,27 @@ body.data-saver [data-bg-gradient] {
    as an outline and not as a second row of type. */
 :is(body.theme-midnight, html[data-theme='night'] body) .force-light-theme .zx-card,
 :is(body.theme-midnight, html[data-theme='night'] body) .force-light-theme .zx-chip {
-  border-color: #7C8CA5;
-  box-shadow: 0 2px 0 #7C8CA5;
+  border-color: #8B8B8B;
+  box-shadow: 0 2px 0 #8B8B8B;
 }
 :is(body.theme-midnight, html[data-theme='night'] body) .force-light-theme .zx-sticker-btn {
-  border-color: #7C8CA5;
-  box-shadow: 0 3px 0 #7C8CA5;
+  border-color: #8B8B8B;
+  box-shadow: 0 3px 0 #8B8B8B;
 }
-:is(body.theme-midnight, html[data-theme='night'] body) .force-light-theme .zx-sticker-btn:hover { box-shadow: 0 2px 0 #7C8CA5; }
-:is(body.theme-midnight, html[data-theme='night'] body) .force-light-theme .zx-sticker-btn:active { box-shadow: 0 0 0 #7C8CA5; }
-:is(body.theme-midnight, html[data-theme='night'] body) .force-light-theme .zx-sticker-btn:disabled { box-shadow: 0 3px 0 #7C8CA5; }
+:is(body.theme-midnight, html[data-theme='night'] body) .force-light-theme .zx-sticker-btn:hover { box-shadow: 0 2px 0 #8B8B8B; }
+:is(body.theme-midnight, html[data-theme='night'] body) .force-light-theme .zx-sticker-btn:active { box-shadow: 0 0 0 #8B8B8B; }
+:is(body.theme-midnight, html[data-theme='night'] body) .force-light-theme .zx-sticker-btn:disabled { box-shadow: 0 3px 0 #8B8B8B; }
 :is(body.theme-midnight, html[data-theme='night'] body) .force-light-theme .border-slate-900,
 :is(body.theme-midnight, html[data-theme='night'] body) .force-light-theme .border-slate-800,
 :is(body.theme-midnight, html[data-theme='night'] body) .force-light-theme .border-slate-300,
 :is(body.theme-midnight, html[data-theme='night'] body) .force-light-theme .border-slate-200,
 :is(body.theme-midnight, html[data-theme='night'] body) .force-light-theme .border-slate-100,
 :is(body.theme-midnight, html[data-theme='night'] body) .force-light-theme .ring-slate-200 {
-  border-color: #7C8CA5;
+  border-color: #8B8B8B;
 }
 :is(body.theme-midnight, html[data-theme='night'] body) .force-light-theme .border-white\/60,
 :is(body.theme-midnight, html[data-theme='night'] body) .force-light-theme .border-white\/40 {
-  border-color: rgba(148, 163, 184, 0.28);
+  border-color: rgba(162, 162, 162, 0.28);
 }
 
 /* Heavy slate shadow + translucent subtle bg only in Midnight; light
@@ -6829,7 +6829,7 @@ body.data-saver [data-bg-gradient] {
 }
 
 :is(body.theme-midnight, html[data-theme='night'] body) .learner-game-theme .theme-bg-subtle {
-  background-color: rgba(148, 163, 184, 0.1);
+  background-color: rgba(162, 162, 162, 0.1);
 }
 
 .learner-game-theme .learner-bottom-nav {
@@ -6927,7 +6927,7 @@ body.data-saver [data-bg-gradient] {
 
 :is(body.theme-midnight, html[data-theme='night'] body) .learner-chrome-label,
 :is(body.theme-midnight, html[data-theme='night'] body) .learner-chrome-icon {
-  color: #e2e8f0;
+  color: #E7E7E7;
 }
 
 body.theme-oatmeal .learner-page-heading {
@@ -6961,7 +6961,7 @@ body.theme-sky .learner-game-theme {
   background-image:
     radial-gradient(circle at 10% 0%, rgba(59, 130, 246, 0.16), transparent 24rem),
     radial-gradient(circle at 88% 8%, rgba(14, 165, 233, 0.12), transparent 24rem),
-    linear-gradient(180deg, #020617 0%, #0f172a 52%, #111827 100%);
+    linear-gradient(180deg, #020617 0%, #0f172a 52%, #181818 100%);
 }
 
 body.theme-oatmeal .learner-game-theme {
@@ -6989,7 +6989,7 @@ body.theme-sky .learner-game-theme .learner-bottom-nav {
 :is(body.theme-midnight, html[data-theme='night'] body) .learner-dashboard-header,
 :is(body.theme-midnight, html[data-theme='night'] body) .learner-game-theme .learner-bottom-nav {
   background: rgba(10, 16, 31, 0.72);
-  border-color: rgba(71, 85, 105, 0.58);
+  border-color: rgba(84, 84, 84, 0.58);
 }
 
 body.theme-oatmeal .learner-dashboard-header,
@@ -7015,7 +7015,7 @@ body.theme-sky .learner-dashboard-header {
 }
 :is(body.theme-midnight, html[data-theme='night'] body) .learner-dashboard-header {
   background: rgba(10, 16, 31, 0.34);
-  border-bottom-color: rgba(71, 85, 105, 0.4);
+  border-bottom-color: rgba(84, 84, 84, 0.4);
 }
 body.theme-oatmeal .learner-dashboard-header {
   background: rgba(255, 247, 237, 0.2);
@@ -7541,8 +7541,8 @@ body[data-a11y-contrast="high"] textarea {
 }
 /* Dark twin — the learner tokens, for Midnight AND the teacher-Night bridge. */
 :is(body.theme-midnight, html[data-theme='night'] body)[data-a11y-contrast="high"] {
-  --border:       #94A3B8;
-  --text-muted:   #CBD5E1;
+  --border:       #A2A2A2;
+  --text-muted:   #D4D4D4;
   --shadow:       rgba(0,0,0,0.6);
 }
 :is(body.theme-midnight, html[data-theme='night'] body)[data-a11y-contrast="high"] .zx-card,
@@ -7551,15 +7551,15 @@ body[data-a11y-contrast="high"] textarea {
 :is(body.theme-midnight, html[data-theme='night'] body)[data-a11y-contrast="high"] input,
 :is(body.theme-midnight, html[data-theme='night'] body)[data-a11y-contrast="high"] select,
 :is(body.theme-midnight, html[data-theme='night'] body)[data-a11y-contrast="high"] textarea {
-  border-color: #94A3B8 !important;
+  border-color: #A2A2A2 !important;
 }
 /* The teacher workspace tokens, only when the WORKSPACE theme is Night — a
    learner on Midnight with a light workspace theme must not get light --zt-*
    ink on the light teacher pages. Declared on <body> so it outranks the
    theme block on <html>. */
 html[data-theme='night'] body[data-a11y-contrast="high"] {
-  --zt-line:       #7688A0;
-  --zt-text-muted: #B9C4D2;
+  --zt-line:       #868686;
+  --zt-text-muted: #C3C3C3;
 }
 
 /* Dyslexia-friendly reading mode (accessibility panel). No bundled font file,
@@ -7686,5 +7686,16 @@ body[data-a11y-colorblind="tritanopia"]   #root { filter: url(#cb-tritanopia); }
     .text-gray-700, .text-gray-600, .text-gray-500, .text-slate-700,
     .text-slate-600, .text-slate-500, .text-neutral-700, .text-neutral-600,
     .text-neutral-500) {
-  color: #64748B;
+  color: #737373;
 }
+
+/* ── Tailwind `dark:` slate utilities → the shared neutral dark palette ──
+ * A handful of components (draft indicator, lesson/worksheet/homework views,
+ * referral card, offline library) use Tailwind's own slate scale under
+ * `dark:`, which is blue-tinted. Pointed at the same greys as the theme
+ * tokens so every surface reads as one dark mode. Only fires under the
+ * reading-theme `dark` class, exactly as the utilities themselves do. */
+html.dark .dark\:bg-slate-900 { background-color: #1C1C1E; }
+html.dark .dark\:bg-slate-800 { background-color: #2A2A2C; }
+html.dark .dark\:text-slate-300 { color: #D0D0D5; }
+html.dark .dark\:text-slate-400 { color: #AEAEB4; }

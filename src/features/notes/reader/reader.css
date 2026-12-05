@@ -60,7 +60,7 @@
 }
 .lhx-tipbox b { color: var(--lhx-indigo2); }
 .lhx-tip-zed { width: 44px; height: 56px; object-fit: contain; flex-shrink: 0; border-radius: 10px; }
-:is(body.theme-midnight, html[data-theme='night'] body) .lhx .lhx-tipbox { background: linear-gradient(135deg, #2d2d30, #20223c); }
+:is(body.theme-midnight, html[data-theme='night'] body) .lhx .lhx-tipbox { background: linear-gradient(135deg, #2d2d30, #242424); }
 :is(body.theme-midnight, html[data-theme='night'] body) .lhx .lhx-tipbox b { color: #b9c2ff; }
 
 .lhx-ex-card {
@@ -157,7 +157,7 @@
 .lhx-lbl-slot.is-ok { background: var(--lhx-green-soft); border-color: #3fbf74; color: var(--lhx-green-dark); }
 .lhx-lbl-slot.is-no { background: #fdeaea; border-color: #ef6a6f; color: var(--lhx-red); }
 :is(body.theme-midnight, html[data-theme='night'] body) .lhx .lhx-lbl-slot { background: #2A2A2C; color: #a8a8ae; }
-:is(body.theme-midnight, html[data-theme='night'] body) .lhx .lhx-lbl-slot.is-filled { background: #2f3358; color: #f2f2f4; }
+:is(body.theme-midnight, html[data-theme='night'] body) .lhx .lhx-lbl-slot.is-filled { background: #363636; color: #f2f2f4; }
 :is(body.theme-midnight, html[data-theme='night'] body) .lhx .lhx-lbl-slot.is-ok { background: #173327; color: #7bd9a3; }
 :is(body.theme-midnight, html[data-theme='night'] body) .lhx .lhx-lbl-slot.is-no { background: #3a2024; color: #f4a5a8; }
 .lhx-lbl-bank { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; min-height: 40px; }
