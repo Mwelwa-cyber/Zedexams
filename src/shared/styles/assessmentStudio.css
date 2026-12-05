@@ -3299,6 +3299,9 @@
   background: #3A3A3C;
   color: #F2F2F4;
 }
+/* The count on the floating + button: amber ground that does not change, ink
+   that does — so in Night it was light text on yellow. */
+[data-theme='night'] .studio-v2 .sv-fab-badge { color: #1C1C1E; }
 [data-theme='night'] .studio-v2 .sv-cpm-input,
 [data-theme='night'] .studio-v2 .sv-cpm-checklist,
 [data-theme='night'] .studio-v2 .sv-cpm-pill,
