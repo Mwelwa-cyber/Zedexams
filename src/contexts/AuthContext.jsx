@@ -54,6 +54,7 @@ import {
   WEDGED as WEDGED_PLAN,
 } from '../hooks/authInitRetryPolicy'
 import { markAuthReady } from '../utils/authReadyGate'
+import { endCurrentSession } from '../services/loginSessions'
 import { AUTH_HINT_KEY, hasAuthSessionHint, setAuthSessionHint } from '../firebase/authSessionHint'
 import { disarmAuthSessionGuard } from '../firebase/authSessionGuard'
 import {
@@ -549,6 +550,10 @@ export function AuthProvider({ children }) {
   }, [])
 
   const logout = useCallback(async () => {
+    // Mark this browser's login session as signed out while the token is still
+    // good (Settings › Security reads it). Best-effort and time-boxed: signing
+    // out must never wait on, or fail because of, the sign-in record.
+    await endCurrentSession(auth.currentUser?.uid).catch(() => null)
     setUserProfile(null)
     setProfileIssue(null)
     return signOut(auth)

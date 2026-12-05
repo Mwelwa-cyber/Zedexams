@@ -16,6 +16,7 @@ import useDashboardTheme from '../hooks/useDashboardTheme'
 import useIsMobile from '../../../shared/hooks/useIsMobile'
 import useSidebarCollapsed from '../hooks/useSidebarCollapsed'
 import useRecordStudioVisit from '../hooks/useRecordStudioVisit'
+import useLoginSessionRecorder from '../hooks/useLoginSessionRecorder'
 import '../../../shared/styles/dashboardV2.css'
 
 /**
@@ -64,6 +65,10 @@ export default function TeacherLayout({ children, variant = 'studio' }) {
   // Every route into a studio (sidebar, bottom nav, deep link) counts as a
   // "recently used" visit — not only taps on the dashboard launcher.
   useRecordStudioVisit()
+
+  // Feeds Settings › Security (Active devices, Login history) and honours a
+  // remote "sign out this device".
+  useLoginSessionRecorder()
 
   // A page (currently the Class Register) can register an unsaved-changes gate
   // via the module-scope shell-nav registry. The shell's own nav lives outside

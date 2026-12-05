@@ -19,6 +19,8 @@ function LocationSink() {
 
 // The shell's page-level chrome is exercised elsewhere; stub it so the spec
 // focuses on the navigation.
+// Sign-in recording touches Firebase and is not under test here.
+vi.mock('../hooks/useLoginSessionRecorder', () => ({ default: () => {} }))
 vi.mock('../components/TeacherTopBar', () => ({ default: () => <div data-testid="topbar" /> }))
 // Exactly one navigation system is MOUNTED at a time (not CSS-hidden), so a
 // spec has to say which viewport it is testing. jsdom reports no viewport, so

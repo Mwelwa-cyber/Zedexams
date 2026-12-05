@@ -662,6 +662,73 @@ async function main() {
     await assertSucceeds(getDoc(doc(admin, 'users', LEARNER_A)))
   })
 
+  // ── users/{uid}/loginSessions ────────────────────────────────
+  // Settings › Security's Active devices + Login history. A SECURITY LOG:
+  // owner-only, no delete, set-once endedAt/revokedAt.
+  section('users/{uid}/loginSessions — owner-only security log')
+  {
+    const session = (extra = {}) => ({
+      deviceId: 'device-abcdef12', browser: 'Chrome', os: 'Windows', deviceKind: 'desktop',
+      native: false, method: 'password',
+      signedInAt: serverTimestamp(), lastSeenAt: serverTimestamp(), endedAt: null, revokedAt: null,
+      ...extra,
+    })
+    const sref = (ctx, uid = TEACHER_A, id = 's1') => doc(ctx, 'users', uid, 'loginSessions', id)
+
+    await test('owner can record a sign-in', async () => {
+      await assertSucceeds(setDoc(sref(teacherA), session()))
+    })
+    await test('owner can read and list their own sessions', async () => {
+      await assertSucceeds(getDoc(sref(teacherA)))
+      await assertSucceeds(getDocs(collection(teacherA, 'users', TEACHER_A, 'loginSessions')))
+    })
+    await test('another user can neither read nor write a session', async () => {
+      await assertFails(getDoc(sref(learnerA)))
+      await assertFails(getDocs(collection(learnerA, 'users', TEACHER_A, 'loginSessions')))
+      await assertFails(setDoc(sref(learnerA, TEACHER_A, 's2'), session()))
+    })
+    await test('admin can read (support) but not write', async () => {
+      await assertSucceeds(getDoc(sref(admin)))
+      await assertFails(updateDoc(sref(admin), { lastSeenAt: serverTimestamp() }))
+    })
+    await test('a session with an unknown field (e.g. an IP address) is refused', async () => {
+      await assertFails(setDoc(sref(teacherA, TEACHER_A, 's3'), session({ ip: '41.0.0.1' })))
+    })
+    await test('a session with a backdated sign-in time is refused', async () => {
+      await assertFails(setDoc(sref(teacherA, TEACHER_A, 's4'), session({ signedInAt: new Date('2020-01-01') })))
+    })
+    await test('a session born already revoked/ended is refused', async () => {
+      await assertFails(setDoc(sref(teacherA, TEACHER_A, 's5'), session({ revokedAt: serverTimestamp() })))
+      await assertFails(setDoc(sref(teacherA, TEACHER_A, 's6'), session({ endedAt: serverTimestamp() })))
+    })
+    await test('a bad deviceKind or method is refused', async () => {
+      await assertFails(setDoc(sref(teacherA, TEACHER_A, 's7'), session({ deviceKind: 'toaster' })))
+      await assertFails(setDoc(sref(teacherA, TEACHER_A, 's8'), session({ method: 'carrier-pigeon' })))
+    })
+    await test('heartbeat, sign-out and remote removal each succeed once', async () => {
+      await assertSucceeds(updateDoc(sref(teacherA), { lastSeenAt: serverTimestamp() }))
+      await assertSucceeds(updateDoc(sref(teacherA), { endedAt: serverTimestamp() }))
+      await assertSucceeds(updateDoc(sref(teacherA), { revokedAt: serverTimestamp() }))
+    })
+    await test('endedAt / revokedAt are set-once — they cannot be rewritten or cleared', async () => {
+      await assertFails(updateDoc(sref(teacherA), { revokedAt: null }))
+      await assertFails(updateDoc(sref(teacherA), { revokedAt: serverTimestamp() }))
+      await assertFails(updateDoc(sref(teacherA), { endedAt: null }))
+    })
+    await test('identity fields cannot be changed after the fact', async () => {
+      await assertFails(updateDoc(sref(teacherA), { deviceId: 'someone-else-1' }))
+      await assertFails(updateDoc(sref(teacherA), { browser: 'Firefox' }))
+      await assertFails(updateDoc(sref(teacherA), { signedInAt: serverTimestamp() }))
+    })
+    await test('lastSeenAt must be the server clock', async () => {
+      await assertFails(updateDoc(sref(teacherA), { lastSeenAt: new Date('2020-01-01') }))
+    })
+    await test('NOBODY can delete a session — not the owner, not an admin', async () => {
+      await assertFails(deleteDoc(sref(teacherA)))
+      await assertFails(deleteDoc(sref(admin)))
+    })
+  }
+
   // Safe signup defaults, shared by the age-answer tests below so each one
   // only varies the field it is actually about.
   const SIGNUP_DEFAULTS = {
