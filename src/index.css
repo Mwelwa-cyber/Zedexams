@@ -5744,7 +5744,7 @@ select {
      see which option they selected). These accents read well on dark as-is. */
   :is(body.theme-midnight, html[data-theme='night'] body) .zx-sb-primary { background: #D97757; color: #fff; }
   :is(body.theme-midnight, html[data-theme='night'] body) .zx-sb-amber   { background: #FBBF24; color: #0F1B2D; }
-  :is(body.theme-midnight, html[data-theme='night'] body) .zx-sb-dark    { background: #0F172A; color: #fff; }
+  :is(body.theme-midnight, html[data-theme='night'] body) .zx-sb-dark    { background: #1C1C1E; color: #fff; }
   :is(body.theme-midnight, html[data-theme='night'] body) .zx-opt[data-selected="true"] { background: #D97757; color: #fff; border-color: #D97757; }
   :is(body.theme-midnight, html[data-theme='night'] body) .zx-opt[data-selected="true"] .zx-opt-letter { background: #fff; color: #0F1B2D; }
   :is(body.theme-midnight, html[data-theme='night'] body) .zx-opt[data-correct="true"] { background: var(--success); color: #fff; border-color: var(--success); }
@@ -6589,14 +6589,14 @@ body.data-saver [data-bg-gradient] {
 /* Learner dashboard game-style dark shell. Scoped so other app areas keep
    their existing theme behavior. */
 .learner-game-theme {
-  --learner-shell-bg: #070b18;
-  --learner-shell-bg-subtle: #1e293b;
-  --learner-shell-card: #334155;
-  --learner-shell-card-hover: #475569;
+  --learner-shell-bg: #111112;
+  --learner-shell-bg-subtle: #2A2A2C;
+  --learner-shell-card: #48484B;
+  --learner-shell-card-hover: #5A5A5E;
   --learner-shell-text: #f8fafc;
-  --learner-shell-text-muted: #cbd5e1;
+  --learner-shell-text-muted: #D0D0D5;
   --learner-shell-border: rgba(148, 163, 184, 0.32);
-  --learner-shell-input-bg: #1e293b;
+  --learner-shell-input-bg: #2A2A2C;
   --learner-shell-input-border: rgba(148, 163, 184, 0.4);
   --learner-shell-shadow: rgba(0, 0, 0, 0.45);
   --learner-shell-line-medium: rgba(148, 163, 184, 0.24);
@@ -6696,19 +6696,19 @@ body.data-saver [data-bg-gradient] {
  * terracotta CTA, the mascot tiles), which are unchanged in the dark.
  */
 :is(body.theme-midnight, html[data-theme='night'] body) .force-light-theme {
-  --bg:              #0F172A;
-  --bg-subtle:       #292929;
-  --card:            #292929;
-  --card-hover:      #333333;
-  --input-bg:        #0F172A;
-  --input-border:    #404040;
-  --text:            #F1F5F9;
-  --text-muted:      #A2A2A2;
-  --border:          #404040;
+  --bg:              #1C1C1E;
+  --bg-subtle:       #2A2A2C;
+  --card:            #2A2A2C;
+  --card-hover:      #353538;
+  --input-bg:        #1C1C1E;
+  --input-border:    #48484B;
+  --text:            #F2F2F4;
+  --text-muted:      #AEAEB4;
+  --border:          #48484B;
   /* The shell's page gradient is an arbitrary Tailwind value on this very
      element, so it is overridden here rather than by class. Same three-stop
      shape, walked down instead of up. */
-  background-image: linear-gradient(180deg, #131C2E 0%, #0F172A 38%, #0B1220 100%) !important;
+  background-image: linear-gradient(180deg, #1F1F21 0%, #1C1C1E 38%, #151516 100%) !important;
   color: var(--text);
 }
 
@@ -6743,7 +6743,7 @@ body.data-saver [data-bg-gradient] {
 :is(body.theme-midnight, html[data-theme='night'] body) .force-light-theme .bg-slate-800,
 :is(body.theme-midnight, html[data-theme='night'] body) .force-light-theme .zx-card-dark,
 :is(body.theme-midnight, html[data-theme='night'] body) .force-light-theme .zx-sticker-btn-dark {
-  background-color: #404040;
+  background-color: #48484B;
   color: #F8FAFC;
 }
 /* The frosted sticky nav: translucent white over a cream page becomes
