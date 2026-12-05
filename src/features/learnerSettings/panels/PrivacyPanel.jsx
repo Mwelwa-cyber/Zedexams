@@ -47,7 +47,7 @@ export function PrivacyBody() {
         <AnalyticsConsentToggle />
       </Section>
 
-      <Section title="Profile visibility" hint="Who can see your name and badges on leaderboards and in classes.">
+      <Section title="Profile visibility" hint="Whether your name appears on the games and Daily Quiz leaderboards.">
         <OptionCards
           options={PROFILE_VISIBILITY_OPTIONS}
           value={pv.profileVisibility}

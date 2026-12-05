@@ -10,6 +10,7 @@ import {
   normalizeLearningPrefs,
   normalizePersonalisation,
   normalizePrivacyPrefs,
+  PROFILE_VISIBILITY_OPTIONS,
   normalizeReminderPrefs,
   normalizeParentContact,
   normalizeLearnerSettings,
@@ -121,7 +122,12 @@ test('normalizePersonalisation defaults are theme-neutral', () => {
 
 test('normalizePrivacyPrefs defaults + visibility enum', () => {
   const pv = normalizePrivacyPrefs({ profileVisibility: 'invalid' })
-  assert.equal(pv.profileVisibility, 'class')
+  assert.equal(pv.profileVisibility, 'public')
+  // 'class' promised "only people in your classes"; classes no longer exist
+  // and every board is grade-wide, so it reads as what it always did.
+  assert.equal(normalizePrivacyPrefs({ profileVisibility: 'class' }).profileVisibility, 'public')
+  assert.equal(normalizePrivacyPrefs({ profileVisibility: 'private' }).profileVisibility, 'private')
+  assert.deepEqual(PROFILE_VISIBILITY_OPTIONS.map((o) => o.value), ['public', 'private'])
   assert.equal(pv.analyticsParticipation, true)
 })
 
