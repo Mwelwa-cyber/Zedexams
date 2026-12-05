@@ -132,7 +132,7 @@ export function buildSchemeOfWorkPrintableHtml(scheme) {
   @page { size: A4 landscape; margin: 10mm; }
   *{box-sizing:border-box;margin:0;padding:0}
   html,body{font-family:"Times New Roman",Georgia,serif;color:#0f172a;background:#fff;font-size:10pt;line-height:1.4}
-  body{padding:20px 24px;margin:0 auto}
+  body{padding:20px 28px;margin:0 auto}
 
   h1{font-size:14pt;font-weight:800;text-align:center;margin:0 0 4px}
   .meta-line{text-align:center;font-weight:700;font-size:10.5pt;margin-bottom:8px}
@@ -145,8 +145,9 @@ export function buildSchemeOfWorkPrintableHtml(scheme) {
   table.meta th{background:#f3f4f6;font-weight:700;width:35%}
 
   table.grid{margin-top:8px}
-  table.grid th,table.grid td{border:1px solid #64748b;padding:4px 6px;text-align:left;vertical-align:top;font-size:8.5pt}
-  table.grid th{background:#e2e8f0;font-weight:700;text-align:center}
+  table.grid{table-layout:fixed}
+  table.grid th,table.grid td{border:1px solid #64748b;padding:4px 6px;text-align:left;vertical-align:top;font-size:9pt;overflow-wrap:break-word;word-wrap:break-word}
+  table.grid th{background:#e2e8f0;font-weight:700;text-align:center;font-size:8pt;letter-spacing:.02em}
   table.grid.official th,table.grid.official td{border-color:#000}
   td.wk{text-align:center}
   td.ref{font-size:7.5pt}
@@ -171,7 +172,13 @@ export function buildSchemeOfWorkPrintableHtml(scheme) {
 </html>`
 }
 
-const exporter = makePdfExporter(buildSchemeOfWorkPrintableHtml, { emptyMessage: 'No scheme of work to export.' })
+const exporter = makePdfExporter(buildSchemeOfWorkPrintableHtml, {
+  emptyMessage: 'No scheme of work to export.',
+  // The grid is designed for A4 LANDSCAPE (see @page below). Without this the
+  // real-PDF path rasterised it on a 210mm portrait canvas and the right-hand
+  // columns were clipped.
+  orientation: 'landscape',
+})
 
 /**
  * Download the scheme of work as a real .pdf file. Falls back to the browser

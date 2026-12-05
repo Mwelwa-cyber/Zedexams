@@ -1233,6 +1233,69 @@ body {
   }
   .studio-theme .studio-btn-ghost:hover { background: #f5efe1; transform: translateY(-1px); }
   .studio-theme .studio-btn-ghost:active { transform: translateY(0); }
+  /* Document action bar (library detail page). The plain ghost button is a
+   * flat outline that reads as a label, not a control. Inside the action bar
+   * every button gets a solid "key" edge underneath: it sits proud of the
+   * page, lifts on hover and physically presses in on tap — the cues that say
+   * "this is pressable". Scoped to the bar so the other studios' ghost
+   * buttons are untouched. */
+  .studio-theme .studio-action-bar { gap: 12px 10px; align-items: center; }
+  .studio-theme .studio-action-bar .studio-btn-ghost,
+  .studio-theme .studio-action-bar .studio-btn-primary,
+  .studio-theme .studio-action-bar .studio-btn-danger {
+    min-height: 44px; padding: 9px 18px; font-size: 14px; line-height: 1.2;
+    cursor: pointer; user-select: none; -webkit-tap-highlight-color: transparent;
+    transition: transform .12s ease, box-shadow .12s ease, background .12s ease;
+  }
+  .studio-theme .studio-action-bar .studio-btn-ghost {
+    background: linear-gradient(180deg, #ffffff 0%, #f6f0e2 100%);
+    box-shadow: 0 3px 0 #0e2a32, 0 8px 14px -8px rgba(14,42,50,.45);
+  }
+  .studio-theme .studio-action-bar .studio-btn-ghost:hover:not(:disabled) {
+    background: linear-gradient(180deg, #fffdf6 0%, #f1e6cb 100%);
+    transform: translateY(-2px);
+    box-shadow: 0 5px 0 #0e2a32, 0 12px 18px -8px rgba(14,42,50,.45);
+  }
+  .studio-theme .studio-action-bar .studio-btn-primary {
+    box-shadow: 0 3px 0 #b4533a, 0 8px 14px -8px rgba(197,97,63,.6);
+  }
+  .studio-theme .studio-action-bar .studio-btn-primary:hover:not(:disabled) {
+    transform: translateY(-2px);
+    box-shadow: 0 5px 0 #b4533a, 0 12px 18px -8px rgba(197,97,63,.65);
+  }
+  .studio-theme .studio-action-bar .studio-btn-ghost:active:not(:disabled) {
+    transform: translateY(3px); box-shadow: 0 0 0 #0e2a32;
+  }
+  .studio-theme .studio-action-bar .studio-btn-primary:active:not(:disabled) {
+    transform: translateY(3px); box-shadow: 0 0 0 #b4533a;
+  }
+  .studio-theme .studio-action-bar button:disabled {
+    cursor: not-allowed; box-shadow: none; transform: none; opacity: .5;
+  }
+  /* Destructive action: same key shape, red edge, so it is clearly a button
+   * but never mistaken for a download. */
+  .studio-theme .studio-btn-danger {
+    display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+    background: #fff; color: #b91c1c; border: 2px solid #fca5a5;
+    font-weight: 700; border-radius: 14px; padding: 9px 16px;
+    box-shadow: 0 3px 0 #fca5a5;
+  }
+  .studio-theme .studio-btn-danger:hover { background: #fef2f2; transform: translateY(-2px); box-shadow: 0 5px 0 #fca5a5; }
+  .studio-theme .studio-btn-danger:active { transform: translateY(3px); box-shadow: 0 0 0 #fca5a5; }
+  .studio-theme .studio-btn-danger:focus-visible { outline: 3px solid rgba(185,28,28,.35); outline-offset: 2px; }
+  @media (prefers-reduced-motion: reduce) {
+    .studio-theme .studio-action-bar button { transition: none; }
+  }
+  [data-theme='night'] .studio-theme .studio-action-bar .studio-btn-ghost {
+    background: #1b3a44; color: #f1ece0; border-color: #6ea3b0;
+    box-shadow: 0 3px 0 #6ea3b0, 0 8px 14px -8px rgba(0,0,0,.6);
+  }
+  [data-theme='night'] .studio-theme .studio-btn-danger {
+    background: #2a1517; color: #fca5a5; border-color: #7f1d1d; box-shadow: 0 3px 0 #7f1d1d;
+  }
+  [data-theme='night'] .studio-theme .studio-btn-danger:hover {
+    background: #3a1b1e; box-shadow: 0 5px 0 #7f1d1d;
+  }
   .studio-theme .studio-btn-primary:focus-visible,
   .studio-theme .studio-btn-ghost:focus-visible {
     outline: 3px solid rgba(217,119,87,.45); outline-offset: 2px;

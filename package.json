@@ -328,6 +328,7 @@
     "test:import-boundaries": "node scripts/test-import-boundaries.mjs",
     "test:bundle-graph": "node scripts/test-bundle-graph.mjs",
     "test:mock-paths": "node scripts/test-mock-paths.mjs",
+    "test:scheme-export-layout": "node src/engines/export-engine/schemeOfWorkLayout.test.js",
     "test:exporter-home": "node scripts/test-exporter-home.mjs",
     "test:route-mounts": "node scripts/test-route-mounts.mjs",
     "test:curriculum-canon": "node scripts/test-curriculum-canon.mjs",

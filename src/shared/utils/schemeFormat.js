@@ -77,20 +77,20 @@ export function templateLabel(curriculum) {
 // Column descriptors. `key` maps to a week field; `type` drives the renderer:
 //   'week' → the week number, 'text' → a single string, 'list' → string[].
 // `width` is the printed-table percentage (columns sum to ~100 for each set).
-const WEEK_COL = { key: 'week', label: 'WEEK', type: 'week', width: 4 }
+const WEEK_COL = { key: 'week', label: 'WEEK', type: 'week', width: 5 }
 const TOPIC_COL = { key: 'topic', label: 'TOPIC', type: 'text', width: 11 }
-const SUBTOPIC_COL = { key: 'subtopic', label: 'SUBTOPIC', type: 'text', width: 12 }
-const METHODS_COL = { key: 'methods', label: 'METHODS', type: 'list', width: 9 }
-const TLAIDS_COL = { key: 'tlAids', label: 'T/L AIDS', type: 'list', width: 9 }
-const REF_COL = { key: 'references', label: 'REF', type: 'text', width: 6 }
+const SUBTOPIC_COL = { key: 'subtopic', label: 'SUBTOPIC', type: 'text', width: 10 }
+const METHODS_COL = { key: 'methods', label: 'METHODS', type: 'list', width: 10 }
+const TLAIDS_COL = { key: 'tlAids', label: 'T/L AIDS', type: 'list', width: 10 }
+const REF_COL = { key: 'references', label: 'REF', type: 'text', width: 8 }
 
 const CBC_COLUMNS = [
   WEEK_COL,
   TOPIC_COL,
   SUBTOPIC_COL,
-  { key: 'specificCompetences', label: 'SPECIFIC COMPETENCES', type: 'list', width: 17 },
-  { key: 'learningActivities', label: 'LEARNING ACTIVITIES', type: 'list', width: 20 },
-  { key: 'expectedStandard', label: 'EXPECTED STANDARD', type: 'text', width: 13 },
+  { key: 'specificCompetences', label: 'SPECIFIC COMPETENCES', type: 'list', width: 16 },
+  { key: 'learningActivities', label: 'LEARNING ACTIVITIES', type: 'list', width: 19 },
+  { key: 'expectedStandard', label: 'EXPECTED STANDARD', type: 'text', width: 11 },
   METHODS_COL,
   TLAIDS_COL,
   REF_COL,

@@ -24,6 +24,7 @@ import {
 } from 'docx'
 import { attributionSection } from '../../utils/docxAttribution.js'
 import { forecastColumns, forecastCurriculum } from '../../shared/utils/schemeFormat.js'
+import { BULLET_REF, BULLET_NUMBERING } from '../../utils/docxBullets.js'
 
 const CELL_BORDER = {
   top:    { style: BorderStyle.SINGLE, size: 4, color: '000000' },
@@ -43,7 +44,7 @@ function bulletParas(items = []) {
   if (!items.length) return [para(text('—'))]
   return items.map((line) => new Paragraph({
     children: [text(line)],
-    bullet: { level: 0 },
+    numbering: { reference: BULLET_REF, level: 0 },
     spacing: { after: 30 },
   }))
 }
@@ -100,11 +101,16 @@ export function buildWeeklyForecastDocument(forecast, opts = {}) {
   }))
 
   return new Document({
+    numbering: BULLET_NUMBERING,
     sections: [{
       ...attributionSection(opts),
       properties: {
         // Landscape — nine columns never fit portrait A4.
-        page: { size: { orientation: PageOrientation.LANDSCAPE } },
+        page: {
+          size: { orientation: PageOrientation.LANDSCAPE },
+          // 12mm margins (Word's 25mm default wastes a quarter of the grid's width).
+          margin: { top: 680, bottom: 680, left: 680, right: 680 },
+        },
       },
       children: [
         new Paragraph({

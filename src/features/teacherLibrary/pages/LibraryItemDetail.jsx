@@ -851,7 +851,7 @@ export default function LibraryItemDetail() {
           </div>
 
           {/* Actions */}
-          <div className="flex flex-wrap gap-2">
+          <div className="studio-action-bar flex flex-wrap">
             {(item.tool === 'worksheet' || item.tool === 'lesson_activities' ||
               item.tool === 'homework' ||
               item.tool === 'assessment' || item.tool === 'exam_paper') && (
@@ -1037,8 +1037,7 @@ export default function LibraryItemDetail() {
             )}
             <button
               onClick={onDelete}
-              className="px-4 py-2 rounded-xl text-sm font-bold transition"
-              style={{ color: '#b91c1c', border: '2px solid #fecaca', background: 'var(--zt-card)' }}
+              className="studio-btn-danger"
             >
               🗑️ Delete
             </button>
