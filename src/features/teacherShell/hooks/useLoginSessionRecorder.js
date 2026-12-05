@@ -1,10 +1,5 @@
 import { useEffect } from 'react'
 import { useAuth } from '../../../contexts/AuthContext'
-import {
-  forgetStoredSession,
-  syncLoginSession,
-  watchSessionRevocation,
-} from '../../../services/loginSessions'
 import { HEARTBEAT_MS } from '../../../shared/utils/loginSessionCore'
 
 // Mounted once by TeacherLayout: records this sign-in for Settings › Security's
@@ -12,6 +7,11 @@ import { HEARTBEAT_MS } from '../../../shared/utils/loginSessionCore'
 // open, and signs this device out if another of the teacher's devices removes
 // it. Everything is best-effort — a failure here is a missing row in a list,
 // never a broken session — so nothing is surfaced and nothing is thrown.
+//
+// The service is imported lazily, inside the same try/catch as everything else,
+// so that merely RENDERING the teacher shell never loads Firebase: a spec (or a
+// build) without a Firebase config degrades to "no record" instead of crashing
+// every page that mounts the layout.
 export default function useLoginSessionRecorder() {
   const { currentUser, logout } = useAuth()
   const uid = currentUser?.uid || null
@@ -25,14 +25,15 @@ export default function useLoginSessionRecorder() {
 
     const sync = async () => {
       try {
-        const sessionId = await syncLoginSession(currentUser)
+        const svc = await import('../../../services/loginSessions')
+        const sessionId = await svc.syncLoginSession(currentUser)
         if (cancelled || !sessionId || sessionId === watchedId) return
         unwatch()
         watchedId = sessionId
-        unwatch = watchSessionRevocation(uid, sessionId, () => {
+        unwatch = svc.watchSessionRevocation(uid, sessionId, () => {
           // Removed from another device. Forget the record first so the next
           // sign-in here starts a new one rather than resuming a dead id.
-          forgetStoredSession()
+          svc.forgetStoredSession()
           logout()
         })
       } catch { /* best-effort */ }
