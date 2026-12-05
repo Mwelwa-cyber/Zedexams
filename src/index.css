@@ -4141,6 +4141,16 @@ body {
  * (`[data-theme='night'] .studio-theme`, declared with the studio palette
  * earlier in this file). */
 html.dark { color-scheme: dark; }
+/* A LIGHT palette opts out of browser force-darkening.
+   index.html declares `color-scheme: light dark`, which tells a browser the
+   page can handle both — and Chrome's "Auto Dark Mode for Web Contents" /
+   Android "Darken websites" still repaints a light page dark under that
+   declaration. The result is the report this answers: the learner Night
+   toggle flips its own state and the page never follows. `only light` is the
+   documented opt-out. It is scoped to the light palettes (neither the dark
+   reading class nor the Night workspace attribute is present), so Midnight
+   and Night keep `dark` exactly as above. */
+html:not(.dark):not([data-theme='night']) { color-scheme: only light; }
 /* The workspace twin. `html.dark` is toggled from the READING theme only, so a
    teacher on Night — whose reading theme is still the light default — got the
    dark surfaces the bridge above gives them and light native dropdowns,
