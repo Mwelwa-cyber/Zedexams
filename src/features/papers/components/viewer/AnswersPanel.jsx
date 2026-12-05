@@ -13,7 +13,7 @@ import { PdfPageStream } from './lazyOverlays'
  * canvas viewer; image-based answers stack vertically like the question
  * paper, with the same clean error handling per page.
  */
-function AnswersPanel({ source, paperTitle, onDownload, downloading = false }) {
+function AnswersPanel({ source, paperTitle, onDownload, downloading = false, saved = false }) {
   const [url, setUrl] = useState(null)
   const [imageUrls, setImageUrls] = useState([])
   const [loading, setLoading] = useState(true)
@@ -108,7 +108,7 @@ function AnswersPanel({ source, paperTitle, onDownload, downloading = false }) {
             disabled={downloading}
             className="theme-card border theme-border rounded-full px-4 py-2 text-xs font-black hover:theme-bg-subtle disabled:opacity-60"
           >
-            {downloading ? '⏳ Preparing…' : '⬇️ Download answers'}
+            {downloading ? '⏳ Saving…' : saved ? '✓ Saved offline' : 'Save offline'}
           </button>
         </div>
         <FullBleed>
@@ -134,7 +134,7 @@ function AnswersPanel({ source, paperTitle, onDownload, downloading = false }) {
           disabled={downloading}
           className="theme-card border theme-border rounded-full px-4 py-2 text-xs font-black hover:theme-bg-subtle disabled:opacity-60"
         >
-          {downloading ? '⏳ Preparing…' : '⬇️ Download answers'}
+          {downloading ? '⏳ Saving…' : saved ? '✓ Saved offline' : 'Save offline'}
         </button>
       </div>
       <FullBleed>

@@ -151,7 +151,7 @@ describe('PastPaperViewer — PDF preview resolve failure', () => {
     renderViewer()
     const retry = await screen.findByRole('button', { name: 'Try again' })
     retry.click()
-    expect(await screen.findByRole('button', { name: /Download paper/ })).toBeInTheDocument()
+    expect((await screen.findAllByRole('button', { name: /Save offline/ })).length).toBeGreaterThan(0)
     expect(screen.queryByText("Couldn't load this paper")).not.toBeInTheDocument()
   })
 })
