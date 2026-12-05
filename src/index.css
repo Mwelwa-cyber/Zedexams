@@ -1293,6 +1293,9 @@ body {
   [data-theme='night'] .studio-theme .studio-btn-danger {
     background: #2a1517; color: #fca5a5; border-color: #7f1d1d; box-shadow: 0 3px 0 #7f1d1d;
   }
+  [data-theme='night'] .studio-theme .studio-btn-danger:hover {
+    background: #3a1b1e; box-shadow: 0 5px 0 #7f1d1d;
+  }
   .studio-theme .studio-btn-primary:focus-visible,
   .studio-theme .studio-btn-ghost:focus-visible {
     outline: 3px solid rgba(217,119,87,.45); outline-offset: 2px;
