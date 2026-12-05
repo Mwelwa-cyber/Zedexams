@@ -96,6 +96,7 @@ export default function DailyQuizPage() {
     // One answer per question, and it is final — the same contract the
     // server enforces. Re-answering would let a learner walk the options.
     if (feedback || busy) return
+    setError(null)
     setChosen((prev) => ({ ...prev, [question.id]: optionIndex }))
 
     // A practice set is never scored server-side (the server refuses), so
@@ -221,6 +222,12 @@ export default function DailyQuizPage() {
           ))}
         </div>
 
+        {error && started && !feedback && (
+          <div className="dq-fb is-wrong" role="alert">
+            <div className="dq-fb-title">That answer didn’t send</div>
+            Check your connection, then tap your answer again.
+          </div>
+        )}
         {feedback && !feedback.practice && (
           <div className={`dq-fb ${feedback.correct ? 'is-correct' : 'is-wrong'}`} role="status">
             <div className="dq-fb-title">
@@ -375,7 +382,9 @@ function ResultView({ summary, result, questions, navigate }) {
             : row.correctAnswer
           return (
             <div key={row.questionId || i} className="dq-review-row">
-              <span aria-hidden="true">{row.voided ? '➖' : row.correct ? '✅' : '❌'}</span>
+              {/* Practice is never marked: a ❌ on every row would tell a
+                  child they got everything wrong. Show what they chose. */}
+              <span aria-hidden="true">{!result.ranked ? '📝' : row.voided ? '➖' : row.correct ? '✅' : '❌'}</span>
               <div>
                 <b>{row.subject || q?.subject}</b>
                 {row.voided ? (
@@ -389,7 +398,12 @@ function ResultView({ summary, result, questions, navigate }) {
                     <div style={{ fontSize: 13 }}>
                       <RichContent value={q?.text} fallback={<span />} />
                     </div>
-                    {!row.correct && hasRichText(correctText) && (
+                    {!result.ranked && q && Number.isInteger(row.chosen) && hasRichText(q.options?.[row.chosen]) && (
+                      <div style={{ fontSize: 12.8, marginTop: 2 }}>
+                        You chose: <RichContent value={q.options[row.chosen]} className="dq-answer" fallback={<span />} />
+                      </div>
+                    )}
+                    {result.ranked && !row.correct && hasRichText(correctText) && (
                       <div style={{ fontSize: 12.8, marginTop: 2 }}>
                         {/* The bold sits on RichContent's own element rather than
                             wrapping it: a rendered rich value is a <div>, and a

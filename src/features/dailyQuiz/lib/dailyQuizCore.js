@@ -109,6 +109,19 @@ export function buildPips(total, marks, currentIndex) {
 export function buildResultSummary(result) {
   if (!result) return null
   const { credited = 0, total = 0, points = 0, allCorrect = false, ranked = false } = result
+  // Practice is never marked, so "0 out of 5" under a 💪 would tell a child
+  // they got every one wrong. Count what they answered instead.
+  if (!ranked) {
+    const answered = (result.perQuestion || []).filter((r) => r?.chosen != null).length
+    return {
+      emoji: '📝',
+      headline: `Practice done · ${answered} of ${total} answered`,
+      points: 0,
+      pointsLine: 'Practice — this one doesn’t count towards the board',
+      bonus: false,
+      ranked: false,
+    }
+  }
   return {
     emoji: credited >= Math.ceil(total * 0.8) ? '🎉' : '💪',
     headline: `${credited} out of ${total}`,
