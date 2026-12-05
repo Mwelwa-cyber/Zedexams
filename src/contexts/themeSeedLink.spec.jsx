@@ -219,3 +219,35 @@ describe('a CHOSEN workspace theme', () => {
     expect(workspaceTheme()).toBe('night')
   })
 })
+
+describe('the explicit Light mode control against a SAVED Night workspace', () => {
+  it('takes the workspace out of Night, so the page actually follows the toggle', () => {
+    setOsDark(false)
+    localStorage.setItem(WORKSPACE_KEY, 'night')
+    render(<ThemeProvider><Probe /></ThemeProvider>)
+    expect(workspaceTheme()).toBe('night')
+
+    act(() => api.setThemeMode('light'))
+
+    expect(api.theme).not.toBe('midnight')
+    expect(workspaceTheme()).toBe('terracotta')
+  })
+
+  it('leaves a LIGHT workspace theme alone', () => {
+    setOsDark(false)
+    localStorage.setItem(WORKSPACE_KEY, 'miombo')
+    render(<ThemeProvider><Probe /></ThemeProvider>)
+    act(() => api.setThemeMode('light'))
+
+    expect(workspaceTheme()).toBe('miombo')
+  })
+
+  it('does not touch a saved Night when the answer is Dark', () => {
+    setOsDark(false)
+    localStorage.setItem(WORKSPACE_KEY, 'night')
+    render(<ThemeProvider><Probe /></ThemeProvider>)
+    act(() => api.setThemeMode('dark'))
+
+    expect(workspaceTheme()).toBe('night')
+  })
+})

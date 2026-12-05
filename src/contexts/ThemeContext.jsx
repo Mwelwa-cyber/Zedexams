@@ -1,7 +1,13 @@
 import { createContext, useContext, useCallback, useEffect, useState } from 'react'
-import { TEACHER_THEMES, isTeacherThemeId } from './teacherThemeCore'
+import {
+  DARK_TEACHER_THEME_IDS,
+  DEFAULT_TEACHER_THEME,
+  TEACHER_THEMES,
+  isTeacherThemeId,
+} from './teacherThemeCore'
 import {
   applyTeacherThemeAttribute,
+  getTeacherThemeSnapshot,
   hydrateTeacherTheme as hydrateTeacherThemeValue,
   registerTeacherThemePersister,
   syncSeededTeacherTheme,
@@ -433,6 +439,20 @@ export function ThemeProvider({ children }) {
     if (!READING_THEME_MODES.includes(next)) return
     const applied = commit(next, lightTheme)
     readingThemePersister?.({ theme: applied, mode: next, light: lightTheme })
+    /*
+     * An explicit light answer also takes a SAVED Night workspace theme back to
+     * the default. `html[data-theme='night'] body` restates every reading token
+     * in dark and outranks `body.theme-<id>`, so with Night saved (a teacher or
+     * admin who once chose it — and the theme travels with the account) this
+     * control flipped its own state, the body class went light, and the page
+     * stayed dark. Scoped to THIS control on purpose: picking a reading
+     * PALETTE (setTheme) still leaves a chosen workspace theme alone, which
+     * themeSeedLink.spec pins.
+     */
+    if (!isDarkReadingThemeId(applied)
+      && DARK_TEACHER_THEME_IDS.includes(getTeacherThemeSnapshot())) {
+      writeTeacherTheme(DEFAULT_TEACHER_THEME)
+    }
   }, [commit, lightTheme])
 
   /**
