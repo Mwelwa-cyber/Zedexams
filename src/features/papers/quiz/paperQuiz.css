@@ -817,3 +817,8 @@
   .pq-cover-grid .pq-section-label { margin-top: 18px; }
   .pq-cover-grid .pq-tip-hand { max-width: 86px; }
 }
+
+/* Simplified cover: one facts line and one feature line replace the notepad
+   card and the four icon columns. */
+.pq-facts { margin: 14px 0 0; font-size: 14px; font-weight: 700; color: var(--pq-ink-2); }
+.pq-mode-line { display: block; margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--pq-line); font-size: 12.5px; line-height: 1.4; font-weight: 700; color: var(--pq-ink-2); }
