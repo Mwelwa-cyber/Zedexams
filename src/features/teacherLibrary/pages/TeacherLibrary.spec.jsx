@@ -44,7 +44,7 @@ vi.mock('../../../lib/library/studios.js', async (importOriginal) => {
 })
 
 const { STUDIOS: REAL_STUDIOS } = await import('../../../lib/library/studios.js')
-const TeacherLibrary = (await import('./TeacherLibrary')).default
+const { default: TeacherLibrary, resetLibraryCache } = await import('./TeacherLibrary')
 
 const renderLibrary = () => render(
   <MemoryRouter initialEntries={['/teacher/library']}>
@@ -54,6 +54,7 @@ const renderLibrary = () => render(
 
 describe('TeacherLibrary home grid', () => {
   beforeEach(() => {
+    resetLibraryCache()
     delete globalThis.__libraryStudiosOverride
     mockGetMyAssessments.mockResolvedValue([])
   })
@@ -128,6 +129,7 @@ describe('TeacherLibrary home grid', () => {
 
 describe('TeacherLibrary — assessment read failure', () => {
   beforeEach(() => {
+    resetLibraryCache()
     delete globalThis.__libraryStudiosOverride
     mockGetMyAssessments.mockResolvedValue([])
   })

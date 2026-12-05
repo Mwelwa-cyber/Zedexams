@@ -77,11 +77,32 @@ export function reportRead(label, e) {
 // full `quizzes` collection, so the migration can never blank the catalogue.
 // Cached for the session because the flag only flips once, at cutover.
 let _useQuizSummariesPromise
+const QUIZ_SUMMARIES_FLAG_KEY = 'zedexams:quizLibrary:useSummaries'
+
+function readStoredSummariesFlag() {
+  try {
+    const v = typeof localStorage !== 'undefined' ? localStorage.getItem(QUIZ_SUMMARIES_FLAG_KEY) : null
+    return v === '1' ? true : v === '0' ? false : null
+  } catch { return null }
+}
+
 export function shouldUseQuizSummaries() {
   if (!_useQuizSummariesPromise) {
-    _useQuizSummariesPromise = getDoc(doc(db, 'settings', 'quizLibrary'))
+    // The flag read used to sit in FRONT of the library query, so every cold
+    // load paid two serial round trips before the first quiz appeared. The
+    // flag flips once, at cutover, so a remembered value is safe to act on
+    // right away; the live read still runs and refreshes it for next time.
+    // A wrong remembered `true` is covered by getQuizzes' own fall-through to
+    // `quizzes`, and a wrong `false` only reads the full collection once more.
+    const live = getDoc(doc(db, 'settings', 'quizLibrary'))
       .then(s => (s.exists() ? s.data()?.useSummaries === true : false))
+      .then((flag) => {
+        try { localStorage.setItem(QUIZ_SUMMARIES_FLAG_KEY, flag ? '1' : '0') } catch { /* private mode */ }
+        return flag
+      })
       .catch(() => false)
+    const remembered = readStoredSummariesFlag()
+    _useQuizSummariesPromise = remembered === null ? live : Promise.resolve(remembered)
   }
   return _useQuizSummariesPromise
 }

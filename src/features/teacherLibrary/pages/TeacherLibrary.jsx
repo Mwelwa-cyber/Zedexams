@@ -213,6 +213,12 @@ function singularLabel(label) {
 // Folder grids: 2 compact columns on phones, 3 when there's room.
 const FOLDER_GRID_CLASS = 'grid grid-cols-2 lg:grid-cols-3 gap-x-3 gap-y-4 sm:gap-x-4 sm:gap-y-5'
 
+// Per-teacher last-loaded library, module scope so it survives navigation.
+const libraryCache = new Map()
+
+/** Test seam: drop remembered libraries so specs start cold. */
+export function resetLibraryCache() { libraryCache.clear() }
+
 export default function TeacherLibrary() {
   const { currentUser } = useAuth()
   const { getMyAssessments } = useFirestore()
@@ -227,9 +233,13 @@ export default function TeacherLibrary() {
     assess:   searchParams.get('assess')   || '',
   }), [searchParams])
 
-  const [generations, setGenerations] = useState([])
-  const [assessments, setAssessments] = useState([])
-  const [status, setStatus] = useState('loading')
+  // Seed from the last result for this teacher so a return visit paints the
+  // library at once and refreshes quietly (stale-while-revalidate) instead of
+  // sitting on a skeleton for two Firestore round trips every time.
+  const seeded = currentUser ? libraryCache.get(currentUser.uid) : null
+  const [generations, setGenerations] = useState(() => seeded?.generations || [])
+  const [assessments, setAssessments] = useState(() => seeded?.assessments || [])
+  const [status, setStatus] = useState(() => (seeded ? 'ready' : 'loading'))
   const [errorMessage, setErrorMessage] = useState('')
   // Bumped by the Retry button — re-triggers the data-load effect.
   const [reloadKey, setReloadKey] = useState(0)
@@ -273,7 +283,14 @@ export default function TeacherLibrary() {
   useEffect(() => {
     if (!currentUser) return
     let cancelled = false
-    setStatus('loading')
+    const cached = libraryCache.get(currentUser.uid)
+    if (cached) {
+      setGenerations(cached.generations)
+      setAssessments(cached.assessments)
+      setStatus('ready')
+    } else {
+      setStatus('loading')
+    }
     // Both reads must succeed — if either throws (network blip, permission
     // failure) the entire library cannot be trusted to be complete, so we
     // show an error with retry rather than a silently incomplete view.
@@ -282,6 +299,7 @@ export default function TeacherLibrary() {
       getMyAssessments(currentUser.uid),
     ])
       .then(([gens, asmts]) => {
+        libraryCache.set(currentUser.uid, { generations: gens, assessments: asmts })
         if (cancelled) return
         setGenerations(gens)
         setAssessments(asmts)
@@ -289,6 +307,8 @@ export default function TeacherLibrary() {
       })
       .catch((err) => {
         if (cancelled) return
+        // A failed background refresh must not wipe a library we already show.
+        if (libraryCache.has(currentUser.uid)) return
         setErrorMessage(err?.message || 'Could not load your library.')
         setStatus('error')
       })
