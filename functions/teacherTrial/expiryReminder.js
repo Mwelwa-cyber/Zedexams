@@ -20,7 +20,7 @@
  *
  * The query is a single equality filter (teacherPlan == 'trial'), which
  * needs no composite index — Firestore's automatic single-field index
- * covers it. The trial population is small by construction (a 7-day window
+ * covers it. The trial population is small by construction (a 3-day window
  * of recent teacher signups), so filtering the window + already-sent state
  * in memory costs nothing and avoids a firestore.indexes.json change for a
  * query this narrow.

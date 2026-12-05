@@ -133,9 +133,9 @@ DAILY_LIMITS.trial = DAILY_LIMITS.pro
 
 // Length of the free teacher trial granted on signup. Canonical value lives
 // server-side (functions/teacherTools/teacherPlans.js TEACHER_TRIAL_DAYS);
-// mirrored here so UI copy ("Your 7-day trial ends in…") never hand-types
+// mirrored here so UI copy ("Your 3-day trial ends in…") never hand-types
 // the number. Guarded by scripts/test-teacher-plan-resolution.mjs.
-export const TEACHER_TRIAL_DAYS = 7
+export const TEACHER_TRIAL_DAYS = 3
 
 // Studios that stay Max-anchored: locked below Max to a single Pro taster,
 // so the next attempt routes to the "Upgrade to Max" paywall. Only Exam

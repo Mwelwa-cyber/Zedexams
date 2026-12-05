@@ -132,7 +132,7 @@ DAILY_LIMITS.trial = DAILY_LIMITS.pro;
 // Length of the free teacher trial granted on signup (functions/teacherTrial/).
 // Canonical value — the client mirror (src/engines/payment-engine/teacherPlans.js)
 // and the grant trigger both read this one number.
-const TEACHER_TRIAL_DAYS = 7;
+const TEACHER_TRIAL_DAYS = 3;
 
 // Tools that count as a "generation" for the daily cap. Micro actions
 // (per-question answer suggestions / revisions) and sub-counters

@@ -13,7 +13,7 @@
  *
  * ── Why this exists ──────────────────────────────────────────────────────
  *
- * The 7-day trial has, since its launch, been granted automatically on
+ * The free teacher trial has, since its launch, been granted automatically on
  * signup (functions/teacherTrial/onUserCreated.js). Every teacher account
  * created BEFORE that shipped — and any created since whose grant trigger
  * failed — never received one. This script is the one-time (and safe to

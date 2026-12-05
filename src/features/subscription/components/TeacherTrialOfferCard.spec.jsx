@@ -31,10 +31,10 @@ describe('TeacherTrialOfferCard — visibility', () => {
   it('an eligible existing teacher sees the offer', () => {
     useAuth.mockReturnValue({ userProfile: profile({ teacherTrialOffer: { status: 'available' } }) })
     render(<TeacherTrialOfferCard />)
-    expect(screen.getByText('Enjoy 7 days free')).toBeInTheDocument()
+    expect(screen.getByText('Enjoy 3 days free')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: /Start Free Trial/ })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Maybe Later' })).toBeInTheDocument()
-    expect(screen.getByText(/Your 7 days begin when you activate the trial\./)).toBeInTheDocument()
+    expect(screen.getByText(/Your 3 days begin when you activate the trial\./)).toBeInTheDocument()
     // No countdown before activation.
     expect(screen.queryByText(/day.*left/i)).not.toBeInTheDocument()
   })
@@ -91,7 +91,7 @@ describe('TeacherTrialOfferCard — Maybe Later', () => {
     await user.click(screen.getByRole('button', { name: 'Maybe Later' }))
     expect(activateExistingTeacherTrialOffer).not.toHaveBeenCalled()
     rerender(<TeacherTrialOfferCard />)
-    expect(screen.queryByText('Enjoy 7 days free')).not.toBeInTheDocument()
+    expect(screen.queryByText('Enjoy 3 days free')).not.toBeInTheDocument()
   })
 
   it('is not dismissible on My Subscription (dismissible=false) — no Maybe Later button at all', () => {
