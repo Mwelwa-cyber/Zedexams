@@ -25,6 +25,7 @@ import '../onboarding.css'
 import { useAuth } from '../../../contexts/AuthContext'
 import { LEARNER_GRADES, getGradeSubjects } from '../../../config/curriculum'
 import { normalizeNotificationPrefs } from '../../../engines/notification-engine/notificationPrefs'
+import { requestPushPermission } from '../../../services/notifications/fcm'
 import SeoHelmet from '../../../shared/components/SeoHelmet'
 import { capture } from '../../../utils/analytics'
 import {
@@ -33,7 +34,7 @@ import {
 } from '../lib/setupWizardCore'
 
 export default function LearnerSetupPage() {
-  const { userProfile, updateProfileFields } = useAuth()
+  const { userProfile, currentUser, updateProfileFields } = useAuth()
   const navigate = useNavigate()
   const [params, setParams] = useSearchParams()
 
@@ -65,6 +66,14 @@ export default function LearnerSetupPage() {
   const finish = useCallback(async (wantsReminders) => {
     setSaving(true)
     setError('')
+    // Ask the OS FIRST, while the tap is still a user gesture, and register
+    // this device's token. Recording push "on" without a token left reminders
+    // with nowhere to go. A refusal still keeps the study-reminder category
+    // (in-app and email reminders work without it).
+    let pushGranted = false
+    if (wantsReminders) {
+      try { pushGranted = (await requestPushPermission(currentUser?.uid)) === 'granted' } catch { pushGranted = false }
+    }
     try {
       const patch = buildSetupPatch({
         grade,
@@ -74,6 +83,7 @@ export default function LearnerSetupPage() {
         subjects: subjects.length === gradeSubjects.length ? [] : subjects,
         wantsReminders,
         currentPrefs: normalizeNotificationPrefs(userProfile?.notificationPrefs),
+        pushGranted,
       })
       await updateProfileFields(patch)
       capture('learner_setup_completed', {
@@ -88,7 +98,7 @@ export default function LearnerSetupPage() {
       setError('We couldn’t save that. Check your connection and try again.')
       setSaving(false)
     }
-  }, [grade, subjects, gradeSubjects.length, userProfile, updateProfileFields, navigate])
+  }, [grade, subjects, gradeSubjects.length, userProfile, currentUser, updateProfileFields, navigate])
 
   const back = prevStep(step)
   const index = stepIndex(step)

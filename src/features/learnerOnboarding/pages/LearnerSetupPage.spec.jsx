@@ -16,7 +16,12 @@ vi.mock('../../../shared/components/SeoHelmet', () => ({ default: () => null }))
 const mockUpdate = vi.fn()
 let mockProfile
 vi.mock('../../../contexts/AuthContext', () => ({
-  useAuth: () => ({ userProfile: mockProfile, updateProfileFields: mockUpdate, isLearner: true }),
+  useAuth: () => ({ currentUser: { uid: 'u1' }, userProfile: mockProfile, updateProfileFields: mockUpdate, isLearner: true }),
+}))
+
+const mockRequestPush = vi.fn().mockResolvedValue('granted')
+vi.mock('../../../services/notifications/fcm', () => ({
+  requestPushPermission: (...a) => mockRequestPush(...a),
 }))
 
 import LearnerSetupPage from './LearnerSetupPage'
@@ -170,5 +175,20 @@ describe('LearnerSetupPage', () => {
     const { container } = mount()
     expect(container.querySelector('.lhx-nav')).toBeNull()
     expect(container.querySelector('.lhx-topbar')).toBeNull()
+  })
+
+  it('"Yes, remind me" asks the device for push, and a refusal keeps push off', async () => {
+    mockRequestPush.mockResolvedValueOnce('denied')
+    mount()
+    fireEvent.click(screen.getByRole('button', { name: `Grade ${OPEN_GRADE}` }))
+    fireEvent.click(cont())
+    fireEvent.click(cont())
+    fireEvent.click(screen.getByRole('button', { name: /nice to meet you/i }))
+    fireEvent.click(screen.getByRole('button', { name: /yes, remind me/i }))
+    await waitFor(() => expect(mockUpdate).toHaveBeenCalled())
+    expect(mockRequestPush).toHaveBeenCalledWith('u1')
+    const patch = mockUpdate.mock.calls.at(-1)[0]
+    expect(patch.notificationPrefs.categories.learning).toBe(true)
+    expect(patch.notificationPrefs.channels.push).toBe(false)
   })
 })

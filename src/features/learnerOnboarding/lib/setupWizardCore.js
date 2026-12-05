@@ -144,7 +144,7 @@ export function canAdvance(step, draft = {}) {
  * every other category and both quiet-hours settings. Writing the full
  * normalized object is what the Settings page already does.
  */
-export function buildSetupPatch({ grade, subjects, wantsReminders, currentPrefs } = {}) {
+export function buildSetupPatch({ grade, subjects, wantsReminders, currentPrefs, pushGranted } = {}) {
   const patch = {
     grade: String(grade),
     learnerSetup: { version: 1 },
@@ -155,7 +155,9 @@ export function buildSetupPatch({ grade, subjects, wantsReminders, currentPrefs 
     patch.notificationPrefs = {
       ...currentPrefs,
       categories: { ...currentPrefs.categories, learning: wantsReminders },
-      channels: { ...currentPrefs.channels, push: wantsReminders },
+      // Push is on only where this device actually granted it. A caller that
+      // never asked (pushGranted undefined) keeps the old behaviour.
+      channels: { ...currentPrefs.channels, push: wantsReminders && pushGranted !== false },
     }
   }
   return patch
