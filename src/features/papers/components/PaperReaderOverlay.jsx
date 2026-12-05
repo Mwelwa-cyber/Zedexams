@@ -35,6 +35,7 @@ export default function PaperReaderOverlay({
   onClose,
   onDownload,
   downloading = false,
+  saved = false,
   onStartQuiz = null,
   children,
 }) {
@@ -113,7 +114,7 @@ export default function PaperReaderOverlay({
         {children}
       </div>
 
-      {/* Bottom action bar (prototype .pv-bot): Download (view offline in the app) + Start Quiz. */}
+      {/* Bottom action bar (prototype .pv-bot): Save offline + Start Quiz. */}
       {(onDownload || onStartQuiz) && (
         <div
           className="papers-reader-botbar flex-shrink-0 flex flex-wrap items-center gap-2.5 px-4 pt-5"
@@ -121,7 +122,7 @@ export default function PaperReaderOverlay({
         >
           {onDownload && (
             <p className="basis-full text-center text-[11.5px] font-bold opacity-80">
-              Once you download it, you can view it offline in the app.
+              Save it to open this paper in the app without internet.
             </p>
           )}
           {onDownload && (
@@ -129,10 +130,10 @@ export default function PaperReaderOverlay({
               type="button"
               onClick={onDownload}
               disabled={downloading}
-              aria-label="Download paper"
+              aria-label={saved ? 'Remove offline copy' : 'Save paper offline'}
               className="papers-reader-ghost flex-1 inline-flex items-center justify-center gap-1.5 rounded-2xl px-3 py-3 text-[13px] font-black active:scale-95 transition disabled:opacity-60"
             >
-              <Download size={15} strokeWidth={2.4} /> {downloading ? 'Preparing…' : 'Download'}
+              <Download size={15} strokeWidth={2.4} /> {downloading ? 'Saving…' : saved ? 'Saved offline' : 'Save offline'}
             </button>
           )}
           {onStartQuiz && (

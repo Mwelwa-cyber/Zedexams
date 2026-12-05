@@ -65,14 +65,14 @@ describe('PaperReaderOverlay', () => {
         <div>body</div>
       </PaperReaderOverlay>,
     )
-    expect(screen.queryByRole('button', { name: /download paper/i })).toBeNull()
+    expect(screen.queryByRole('button', { name: /save paper offline/i })).toBeNull()
 
     rerender(
       <PaperReaderOverlay title="Paper" onClose={() => {}} onDownload={onDownload}>
         <div>body</div>
       </PaperReaderOverlay>,
     )
-    fireEvent.click(screen.getByRole('button', { name: /download paper/i }))
+    fireEvent.click(screen.getByRole('button', { name: /save paper offline/i }))
     expect(onDownload).toHaveBeenCalledTimes(1)
   })
 
@@ -82,8 +82,8 @@ describe('PaperReaderOverlay', () => {
         <div>body</div>
       </PaperReaderOverlay>,
     )
-    const btn = screen.getByRole('button', { name: /download paper/i })
+    const btn = screen.getByRole('button', { name: /save paper offline/i })
     expect(btn).toBeDisabled()
-    expect(btn).toHaveTextContent(/preparing/i)
+    expect(btn).toHaveTextContent(/saving/i)
   })
 })

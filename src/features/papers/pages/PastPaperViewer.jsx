@@ -23,11 +23,17 @@ import {
   resolvePaperUrl,
 } from '../../../utils/pastPapers'
 import { paperQuizIsAttached } from '../../../utils/pastPaperQuizStatus'
-import { saveBlob } from '../../../utils/saveBlob'
 import usePaperResumeSync from '../lib/paperResumeSync'
 import { readArray, writeJson } from '../../../shared/utils/safeStorage'
 import { PAPER_BOOKMARKS_KEY } from '../lib/paperStorageKeys'
-import { buildDownloadName } from '../../../utils/downloadFilename'
+import {
+  getPaperFileUrl,
+  isPaperSavedOffline,
+  offlineSaveSupported,
+  putPaperFile,
+  removePaperOffline,
+  sourcePaths,
+} from '../lib/paperOfflineStore'
 import { siblingPapers } from '../lib/paperNav'
 import { isOfficialSource, paperNumberLabel, paperSourceLabel } from '../../../config/paperSources'
 import { PaperSourceBadge } from '../components/PaperTitle'
@@ -43,7 +49,7 @@ import MobileQuizFab from '../components/viewer/MobileQuizFab'
 import PageImageList from '../components/viewer/PageImageList'
 import PaperPanels from '../components/viewer/PaperPanels'
 import SubjectNav from '../components/viewer/SubjectNav'
-import { extFromPath, formatBytes } from '../components/viewer/paperFormat'
+import { formatBytes } from '../components/viewer/paperFormat'
 import { PaperReaderOverlay, PdfPageStream } from '../components/viewer/lazyOverlays'
 
 /** Fetch a Storage URL as a Blob. Storage CORS is configured (see CLAUDE.md
@@ -111,6 +117,16 @@ export default function PastPaperViewer() {
   const [downloadError, setDownloadError] = useState('')
   const [downloadFallbackUrl, setDownloadFallbackUrl] = useState('')
   const [downloading, setDownloading] = useState(false)
+  // "Save offline": whether this paper's files are held in the app's own
+  // cache, and a counter that re-runs the URL resolution after a save/remove
+  // so the viewer switches to (or off) the saved copy.
+  const [savedOffline, setSavedOffline] = useState(false)
+  const [offlineVersion, setOfflineVersion] = useState(0)
+  useEffect(() => {
+    let cancelled = false
+    isPaperSavedOffline(paperId).then((v) => { if (!cancelled) setSavedOffline(v) }).catch(() => {})
+    return () => { cancelled = true }
+  }, [paperId])
   const [immersive, setImmersive] = useState(false)
   const [activeTab, setActiveTab] = useState('questionPaper')
   const [answersConfirmOpen, setAnswersConfirmOpen] = useState(false)
@@ -208,6 +224,13 @@ export default function PastPaperViewer() {
         // under Storage enforcement, and this is the primary content of
         // the page — worth the same bounded wait rather than eating a 401
         // on the first attempt.
+        // A copy saved with "Save offline" is read first: it needs no
+        // network and no App Check, which is the point of saving it.
+        const saved = await getPaperFileUrl(paperId, previewSource.path)
+        if (saved) {
+          if (!cancelled) setPaperUrl(saved)
+          return
+        }
         await whenAppCheckReady()
         const url = await resolvePaperUrl(previewSource.path)
         if (!cancelled) setPaperUrl(url)
@@ -219,7 +242,7 @@ export default function PastPaperViewer() {
       }
     })()
     return () => { cancelled = true }
-  }, [paper, currentUser, previewSource?.kind, previewSource?.path, paperUrlAttempt])
+  }, [paper, paperId, currentUser, previewSource?.kind, previewSource?.path, paperUrlAttempt, offlineVersion])
 
   useEffect(() => {
     if (!paper || !currentUser || previewSource?.kind !== 'images') {
@@ -247,7 +270,8 @@ export default function PastPaperViewer() {
     // instead of spinning forever).
     let settled = 0
     assets.forEach((a, idx) => {
-      resolvePaperUrl(a.path)
+      getPaperFileUrl(paperId, a.path)
+        .then((saved) => saved || resolvePaperUrl(a.path))
         .then((url) => {
           if (cancelled || !url) return
           setImageAssetUrls((prev) => {
@@ -266,7 +290,7 @@ export default function PastPaperViewer() {
         })
     })
     return () => { cancelled = true }
-  }, [paper, currentUser, previewSource])
+  }, [paper, paperId, currentUser, previewSource, offlineVersion])
 
   const handleImageLoad = useCallback((pageKey) => {
     setLoadedPages((prev) => ({ ...prev, [pageKey]: true }))
@@ -338,71 +362,45 @@ export default function PastPaperViewer() {
     setActiveTab('answers')
   }, [paperId])
 
-  // Human filename for a saved paper, e.g. "Grade 7 Mathematics Paper 1 -
-  // 2023.pdf" (mark scheme → "… (Mark Scheme).pdf"). Uses the shared builder
-  // so the name is consistent with every other download in the app.
-  const buildPaperFilename = useCallback((kind, ext) => buildDownloadName({
-    docType: paper?.paperNumber ? `Paper ${paper.paperNumber}` : 'Past Paper',
-    grade: paper?.grade,
-    subject: paper?.subject,
-    year: paper?.year,
-    variant: kind === 'mark-scheme' ? 'Mark Scheme' : null,
-    ext,
-  }), [paper])
-
-  // Save a paper/mark-scheme as a real file. Unlike the old `window.open`
-  // (blocked by mobile popup blockers after the `await`, and never an actual
-  // download), this fetches the bytes and hands them to the shared saveBlob
-  // helper — which works on desktop, mobile browsers, and the Capacitor app.
-  // A multi-page scanned paper is zipped so the learner gets every page, not
-  // just page 1.
-  const downloadSource = useCallback(async (source, kind) => {
-    if (!source || downloading) return
+  // "Save offline" — copies the paper's files into the app's own cache so
+  // it opens with no connection. It deliberately does NOT hand the learner a
+  // file (no Downloads folder, no share sheet). Tapping it again on a saved
+  // paper removes the copy. The mark scheme travels with the paper, so the
+  // Answers tab works offline too.
+  const toggleSaveOffline = useCallback(async () => {
+    if (downloading) return
     setDownloadError('')
     setDownloadFallbackUrl('')
+    if (savedOffline) {
+      await removePaperOffline(paperId)
+      setSavedOffline(false)
+      setOfflineVersion((v) => v + 1)
+      return
+    }
+    if (!offlineSaveSupported()) {
+      setDownloadError("This browser can't save papers for offline use.")
+      return
+    }
     setDownloading(true)
     try {
-      if (source.kind === 'pdf') {
-        const url = await resolvePaperUrl(source.path)
-        const blob = await fetchAsBlob(url)
-        await saveBlob(blob, buildPaperFilename(kind, extFromPath(source.path) || 'pdf'))
-      } else if (source.kind === 'images' && Array.isArray(source.assets) && source.assets.length) {
-        if (source.assets.length === 1) {
-          const url = await resolvePaperUrl(source.assets[0].path)
-          const blob = await fetchAsBlob(url)
-          await saveBlob(blob, buildPaperFilename(kind, extFromPath(source.assets[0].path) || 'jpg'))
-        } else {
-          const { default: JSZip } = await import('jszip')
-          const zip = new JSZip()
-          const files = await Promise.all(source.assets.map(async (asset, idx) => {
-            const url = await resolvePaperUrl(asset.path)
-            const blob = await fetchAsBlob(url)
-            return { idx, blob, ext: extFromPath(asset.path) || 'jpg' }
-          }))
-          files
-            .sort((a, b) => a.idx - b.idx)
-            .forEach(({ idx, blob, ext }) => {
-              zip.file(`page-${String(idx + 1).padStart(2, '0')}.${ext}`, blob)
-            })
-          const zipBlob = await zip.generateAsync({ type: 'blob' })
-          await saveBlob(zipBlob, buildPaperFilename(kind, 'zip'))
-        }
-      } else {
-        throw new Error('No downloadable file for this paper.')
+      const paths = [...sourcePaths(previewSource), ...sourcePaths(markSchemeSource)]
+      if (!paths.length) throw new Error('No file to save for this paper.')
+      for (const path of paths) {
+        const url = await resolvePaperUrl(path)
+        await putPaperFile(paperId, path, await fetchAsBlob(url))
       }
+      setSavedOffline(true)
+      setOfflineVersion((v) => v + 1)
       recordPaperEvent(paperId, 'download').catch(() => {})
     } catch (err) {
-      console.warn('[PastPaperViewer] download failed', { kind, err })
-      setDownloadError('Could not save the file automatically.')
-      // Give the learner a direct link as a fallback (CORS / offline case).
-      try {
-        const firstPath = source.kind === 'pdf' ? source.path : source.assets?.[0]?.path
-        if (firstPath) setDownloadFallbackUrl(await resolvePaperUrl(firstPath))
-      } catch { /* nothing more we can do */ }
+      console.warn('[PastPaperViewer] save offline failed', err)
+      await removePaperOffline(paperId)
+      setSavedOffline(false)
+      setDownloadError('Could not save this paper for offline use. Check your connection and try again.')
     } finally {
       setDownloading(false)
     }
-  }, [paperId, downloading, buildPaperFilename])
+  }, [paperId, downloading, savedOffline, previewSource, markSchemeSource])
 
   // Build a clean, validated list of pages for the image renderer.
   // Filters empty/invalid URLs and sorts deterministically by page index.
@@ -678,11 +676,11 @@ export default function PastPaperViewer() {
             {canDownloadPaper && (
               <button
                 type="button"
-                onClick={() => downloadSource(previewSource, 'paper')}
+                onClick={toggleSaveOffline}
                 disabled={downloading}
                 className="flex-shrink-0 inline-flex items-center gap-1.5 rounded-full theme-bg-subtle theme-text px-4 py-2 text-xs font-black active:scale-95 transition hover:theme-card disabled:opacity-60"
               >
-                <Download size={15} strokeWidth={2.4} /> {downloading ? 'Preparing…' : 'Download'}
+                <Download size={15} strokeWidth={2.4} /> {downloading ? 'Saving…' : savedOffline ? 'Saved offline' : 'Save offline'}
               </button>
             )}
             <button
@@ -714,7 +712,7 @@ export default function PastPaperViewer() {
           </div>
           {canDownloadPaper && (
             <p className="pb-2 text-[11.5px] font-bold theme-text-muted">
-              Once you download it, you can view it offline in the app.
+              Save it to open this paper in the app without internet.
             </p>
           )}
         </div>
@@ -888,11 +886,11 @@ export default function PastPaperViewer() {
                         </button>
                         <button
                           type="button"
-                          onClick={() => downloadSource(previewSource, 'paper')}
+                          onClick={toggleSaveOffline}
                           disabled={downloading}
                           className="theme-card border theme-border rounded-full px-4 py-2 text-xs font-black hover:theme-bg-subtle disabled:opacity-60"
                         >
-                          {downloading ? '⏳ Preparing…' : `⬇️ Download paper${previewSource.size ? ` (${formatBytes(previewSource.size)})` : ''}`}
+                          {downloading ? '⏳ Saving…' : savedOffline ? '✓ Saved offline' : `Save offline${previewSource.size ? ` (${formatBytes(previewSource.size)})` : ''}`}
                         </button>
                       </div>
                       <FullBleed>
@@ -940,8 +938,9 @@ export default function PastPaperViewer() {
                   <AnswersPanel
                     source={markSchemeSource}
                     paperTitle={paper.title}
-                    onDownload={downloadSource}
+                    onDownload={toggleSaveOffline}
                     downloading={downloading}
+                    saved={savedOffline}
                   />
                 ) : (
                   <div className="theme-card border theme-border rounded-radius-md p-8 text-center">
@@ -1011,8 +1010,9 @@ export default function PastPaperViewer() {
             title={`Grade ${paper.grade} ${subjectLabel} · ${paper.year}`}
             subtitle={[paperSourceLabel(paper.source), paper.examBoard || 'ECZ'].filter(Boolean).join(' · ')}
             onClose={closeReader}
-            onDownload={canDownloadPaper ? () => downloadSource(previewSource, 'paper') : null}
+            onDownload={canDownloadPaper ? toggleSaveOffline : null}
             downloading={downloading}
+            saved={savedOffline}
             /* Close first so the overlay's throwaway history entry is
                unwound before navigating to the quiz. */
             onStartQuiz={quizAvailable ? () => { closeReader(); navigate(`/papers/${paperId}/quiz`) } : null}
