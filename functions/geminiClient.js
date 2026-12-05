@@ -156,30 +156,20 @@ module.exports = {callGemini, DEFAULT_MODEL};
 // shape: {mime_type, data: base64}. Returns null if the fetch fails so
 // the caller can decide whether to bail or proceed text-only.
 async function fetchImageAsInlineData(imageUrl) {
-  try {
-    const res = await fetch(imageUrl);
-    if (!res.ok) {
-      console.warn("Gemini image fetch failed", {status: res.status});
-      return null;
-    }
-    // Gemini accepts the common web image MIMEs. Default to image/jpeg
-    // when the server doesn't tell us — Firebase Storage URLs sometimes
-    // return application/octet-stream for legacy uploads.
-    let mimeType = res.headers.get("content-type") || "image/jpeg";
-    if (!/^image\//i.test(mimeType)) mimeType = "image/jpeg";
-    // Strip any charset suffix Gemini doesn't accept ("image/jpeg; ...").
-    mimeType = mimeType.split(";")[0].trim();
-    const buffer = await res.arrayBuffer();
-    // Cap at 4 MB to stay well inside Gemini's per-request limit and
-    // avoid runaway costs from someone uploading a huge image.
-    if (buffer.byteLength > 4 * 1024 * 1024) {
-      console.warn("Gemini image too large", {bytes: buffer.byteLength});
-      return null;
-    }
-    const data = Buffer.from(buffer).toString("base64");
-    return {mime_type: mimeType, data};
-  } catch (err) {
-    console.warn("Gemini image fetch threw", {message: err?.message?.slice(0, 200)});
+  // Trusted Storage hosts only, no redirects, a timeout and a 4 MB cap
+  // (stays well inside Gemini's per-request limit) — see safeImageFetch.js.
+  const {fetchTrustedImage} = require("./safeImageFetch");
+  const got = await fetchTrustedImage(imageUrl);
+  if (!got) {
+    console.warn("Gemini image fetch refused or failed");
     return null;
   }
+  // Gemini accepts the common web image MIMEs. Default to image/jpeg
+  // when the server doesn't tell us — Firebase Storage URLs sometimes
+  // return application/octet-stream for legacy uploads.
+  let mimeType = got.contentType || "image/jpeg";
+  if (!/^image\//i.test(mimeType)) mimeType = "image/jpeg";
+  // Strip any charset suffix Gemini doesn't accept ("image/jpeg; ...").
+  mimeType = mimeType.split(";")[0].trim();
+  return {mime_type: mimeType, data: got.buffer.toString("base64")};
 }
