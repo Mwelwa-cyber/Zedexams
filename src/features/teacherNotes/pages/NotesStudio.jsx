@@ -502,14 +502,13 @@ export default function NotesStudio() {
       if (generationId) {
         // The diagrams are on screen either way; if the library copy did not
         // take them, say so where the Save button can retry it.
-        updateGenerationOutput(generationId, updated).then((ok) => {
-          if (!ok) {
-            setLibrarySave({
-              state: 'error',
-              message: 'Diagrams were added here but not to your library copy. Tap Save to library to try again.',
-            })
-          }
-        })
+        void updateGenerationOutput(generationId, updated).then((ok) => {
+          if (ok) return
+          setLibrarySave({
+            state: 'error',
+            message: 'Diagrams were added here but not to your library copy. Tap Save to library to try again.',
+          })
+        }).catch(() => {})
       }
     }
   }
