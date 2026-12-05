@@ -53,12 +53,9 @@ function renderCover(overrides = {}) {
 describe('PaperQuizCover', () => {
   it('states the paper\'s own facts, not a template\'s', () => {
     renderCover()
-    expect(screen.getByText('English')).toBeInTheDocument()
-    expect(screen.getByText('Grade 7')).toBeInTheDocument()
-    expect(screen.getByText('2026')).toBeInTheDocument()
-    expect(screen.getByText('60')).toBeInTheDocument()
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(/Grade 7 English/)
+    expect(screen.getByText('PRISCA mock 2026 · 60 questions · 90 min')).toBeInTheDocument()
     // The duration is the PAPER's, and it reaches the exam card's copy too.
-    expect(screen.getByText('90')).toBeInTheDocument()
     expect(screen.getByText(/90 minutes on the clock/)).toBeInTheDocument()
   })
 
@@ -69,13 +66,13 @@ describe('PaperQuizCover', () => {
     // like a fact about the paper.
     renderCover({ durationMin: 75, durationExact: false })
     expect(screen.getByText(/About 75 minutes on the clock/)).toBeInTheDocument()
-    expect(screen.getByText('Minutes (about)')).toBeInTheDocument()
+    expect(screen.getByText(/· about 75 min$/)).toBeInTheDocument()
   })
 
   it('states an exact duration plainly, with no hedge', () => {
     renderCover({ durationMin: 60, durationExact: true })
     expect(screen.getByText('60 minutes on the clock.')).toBeInTheDocument()
-    expect(screen.getByText('Minutes')).toBeInTheDocument()
+    expect(screen.getByText(/· 60 min$/)).toBeInTheDocument()
     expect(screen.queryByText(/About 60 minutes/)).not.toBeInTheDocument()
   })
 
@@ -113,9 +110,9 @@ describe('PaperQuizCover', () => {
   it('offers the exam settings only in exam mode', async () => {
     renderCover({ mode: QUIZ_MODE.EXAM })
     expect(screen.getByText('Strict order')).toBeInTheDocument()
-    // The reassurance panel — a child about to give up ninety minutes is told,
-    // BEFORE they start, that a refresh will not take it away.
-    expect(screen.getByText('Safe from reloads')).toBeInTheDocument()
+    // The reload promise survives as a footnote — a child about to give up an
+    // hour is told BEFORE they start that a refresh will not take it away.
+    expect(screen.getByText(/come straight back with the time you had left/)).toBeInTheDocument()
   })
 
   it('does not offer exam settings in practice mode', () => {
