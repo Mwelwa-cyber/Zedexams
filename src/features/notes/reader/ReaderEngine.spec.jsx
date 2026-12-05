@@ -258,3 +258,41 @@ describe('LabelDiagram', () => {
     expect(screen.getByText('🎉 Perfect! All 2 labelled correctly.')).toBeInTheDocument()
   })
 })
+
+
+describe('ReaderEngine — free preview (previewLimit)', () => {
+  const LOCK = <div data-testid="lock">locked</div>
+  const SECTION_3 = /Conjunction pairs — words that work as a team/
+
+  it('Learn: stops after the free sections and shows the lock instead of Continue', () => {
+    renderEngine({ previewLimit: 2, lockSlot: LOCK })
+    expect(screen.queryByTestId('lock')).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: /let's begin/i }))
+    fireEvent.click(screen.getByRole('button', { name: /continue/i }))
+    expect(screen.getByText(/Subordinating — one idea/)).toBeInTheDocument()
+    expect(screen.getByTestId('lock')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /continue/i })).toBeNull()
+    expect(screen.queryByText(SECTION_3)).toBeNull()
+    // A finished note's "saved" card must not announce completion.
+    expect(screen.queryByText(/Saved to your Notes/)).toBeNull()
+  })
+
+  it('Revise: renders only the free sections, then the lock', () => {
+    renderEngine({ previewLimit: 2, lockSlot: LOCK, initialMode: 'revise' })
+    expect(screen.getByText(/Subordinating — one idea/)).toBeInTheDocument()
+    expect(screen.queryByText(SECTION_3)).toBeNull()
+    expect(screen.getByTestId('lock')).toBeInTheDocument()
+  })
+
+  it('a stored resume step beyond the limit cannot reopen locked sections', () => {
+    renderEngine({ previewLimit: 2, lockSlot: LOCK, resumeStep: 3 })
+    expect(screen.queryByText(SECTION_3)).toBeNull()
+    expect(screen.getByTestId('lock')).toBeInTheDocument()
+  })
+
+  it('no limit: behaves exactly as before — whole note, no lock', () => {
+    renderEngine({ previewLimit: null, lockSlot: LOCK, initialMode: 'revise' })
+    expect(screen.getByText(SECTION_3)).toBeInTheDocument()
+    expect(screen.queryByTestId('lock')).toBeNull()
+  })
+})

@@ -361,3 +361,31 @@
   padding-left: 0;
   min-height: 0;
 }
+
+/* ── Free-preview lock (NOTES_CONTINUE) ─────────────────────────────── */
+.lhx-note-lock {
+  margin-top: 18px;
+  padding: 16px;
+  border: 2px dashed var(--lhx-indigo-text, #4f46e5);
+  border-radius: 16px;
+  background: var(--lhx-card);
+}
+.lhx-note-lock-head { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
+.lhx-note-lock-ico { font-size: 20px; }
+.lhx-note-lock-title { display: block; font-weight: 800; font-size: 14px; }
+.lhx-note-lock-sub { display: block; font-size: 12px; opacity: 0.75; }
+.lhx-note-lock-price { margin: 0 0 12px; font-size: 13px; font-weight: 700; line-height: 1.4; }
+.lhx-note-lock-plans { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.lhx-note-lock-plan {
+  min-height: 44px;
+  padding: 10px 6px;
+  border: 2px solid var(--lhx-indigo-text, #4f46e5);
+  border-radius: 12px;
+  background: transparent;
+  color: inherit;
+  text-align: center;
+  cursor: pointer;
+}
+.lhx-note-lock-plan-label { display: block; font-size: 10px; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; opacity: 0.75; }
+.lhx-note-lock-plan-price { display: block; font-size: 18px; font-weight: 900; }
+.lhx-note-lock-plan-period { display: block; font-size: 10px; opacity: 0.75; }

@@ -199,6 +199,7 @@
     "test:draft-restore": "node src/hooks/draft/restoreLessonPlan.test.js",
     "test:draft-descriptors": "node src/hooks/draft/descriptors/handBuilt.test.js",
     "test:learner-grades": "node scripts/test-learner-grades.mjs",
+    "test:note-preview": "node scripts/test-note-preview.mjs",
     "test:login-sessions": "node scripts/test-login-sessions.mjs",
     "test:learner-grade-games": "node scripts/test-learner-grade-games.mjs",
     "test:daily-quiz-core": "node functions/dailyQuiz/dailyQuizCore.test.js",

@@ -18,7 +18,10 @@ import { useOfflineNote } from '../hooks/useOfflineNote'
 import { useRecordNoteProgress } from '../hooks/useRecordNoteProgress'
 import { NOTE_FORMAT } from '../../../config/curriculum'
 import ReaderEngine from '../reader/ReaderEngine'
-import { isReaderNote } from '../reader/readerCore'
+import { assignRevealSteps, isReaderNote } from '../reader/readerCore'
+import { useEntitlements } from '../../../services/entitlements'
+import { resolveNotePreview } from '../lib/notePreview'
+import NoteContinueLock from '../components/NoteContinueLock'
 import { coerceStudyBlocks } from '../lib/studySchema'
 import { SaveOfflineButton } from '../components/SaveOfflineButton'
 import { readLearnStep, writeLearnStep } from '../lib/learnStep'
@@ -46,17 +49,12 @@ export function LearnerNoteRead() {
   const navigate = useNavigate()
   const [searchParams, setSearchParams] = useSearchParams()
   const { note, loading, error } = useOfflineNote(id)
+  const { planState } = useEntitlements()
 
   // Which doorway the learner is standing in. Seeded from `?mode=` (the
   // Notes tab deep-links to Revise) and then owned by the reader's own
   // segment control, which reports back through onModeChange.
   const [mode, setMode] = useState(searchParams.get('mode') === 'revise' ? 'revise' : 'learn')
-
-  // Records opened / scroll-% / completed for the signed-in learner —
-  // in LEARN mode only. Revising is not re-learning: a scroll to the
-  // bottom of the flat revise view is not evidence the guided pass was
-  // made, and counting it would mark a never-taught topic complete.
-  useRecordNoteProgress(mode === 'learn' && note?.noteFormat ? note : null)
 
   // Furthest Learn section reached on this device — what Revise's
   // "Learn this properly" resumes at.
@@ -82,6 +80,26 @@ export function LearnerNoteRead() {
     () => (note?.noteFormat === NOTE_FORMAT.STUDY ? coerceStudyBlocks(note.blocks) : null),
     [note],
   )
+
+  // Free preview: a learner without a paid plan reads the first sections and
+  // meets the lock at the end of them (NOTES_CONTINUE). `planState.unlocked`
+  // already covers paid, grace, lifetime and staff accounts.
+  const preview = useMemo(
+    () => resolveNotePreview(
+      studyData ? assignRevealSteps(studyData).maxStep : 0,
+      planState?.unlocked,
+    ),
+    [studyData, planState?.unlocked],
+  )
+
+  // Records opened / scroll-% / completed for the signed-in learner —
+  // in LEARN mode only. Revising is not re-learning: a scroll to the
+  // bottom of the flat revise view is not evidence the guided pass was
+  // made, and counting it would mark a never-taught topic complete.
+  // The same reasoning holds for a locked note: scrolling to the bottom of
+  // the free preview is not having read the note, so a locked learner is
+  // never recorded as completing it.
+  useRecordNoteProgress(mode === 'learn' && !preview.locked && note?.noteFormat ? note : null)
 
   if (loading) {
     // A skeleton of the note rather than a 20px spinner in the middle of a
@@ -153,6 +171,8 @@ export function LearnerNoteRead() {
           onStepReached={handleStepReached}
           onModeChange={handleModeChange}
           onBack={() => navigate('/notes')}
+          previewLimit={preview.limit}
+          lockSlot={preview.locked ? <NoteContinueLock noteId={id} lockedSections={preview.lockedSections} /> : null}
           footer={<div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}><SaveOfflineButton note={note} /></div>}
         />
       </>
