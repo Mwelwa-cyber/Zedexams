@@ -61,6 +61,8 @@ export async function downloadClassTimetablePdf(
   if (!timetable) throw new Error('No timetable to export.')
   const html = withWatermark(buildPrintableHtml(timetable, attribution, paper, { template }), attribution)
   return downloadHtmlAsPdf(html, filename, {
+    // The timetable is laid out for landscape (see @page below).
+    orientation: 'landscape',
     onFallback: () => printClassTimetableAsPdf(timetable, { attribution, paper, template }),
   })
 }

@@ -155,7 +155,11 @@ export function buildRubricPrintableHtml(rubric) {
 </html>`
 }
 
-const exporter = makePdfExporter(buildRubricPrintableHtml, { emptyMessage: 'No rubric to export.' })
+const exporter = makePdfExporter(buildRubricPrintableHtml, {
+  emptyMessage: 'No rubric to export.',
+  // Print CSS is A4 landscape; the real-PDF canvas must match or the grid clips.
+  orientation: 'landscape',
+})
 
 /**
  * Download the rubric as a real .pdf file. Falls back to the browser print

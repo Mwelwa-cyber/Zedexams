@@ -36,6 +36,7 @@ import {
   WidthType,
 } from 'docx'
 import { sanitizeXmlText } from './xmlText.js'
+import { BULLET_REF, BULLET_NUMBERING } from './docxBullets.js'
 
 // ── helpers ────────────────────────────────────────────────────────────────
 
@@ -241,7 +242,7 @@ function walkNode(node) {
     // Fallback: li outside ul/ol
     return [new Paragraph({
       children: inlineRuns(node),
-      bullet: { level: 0 },
+      numbering: { reference: BULLET_REF, level: 0 },
       spacing: { after: 60 },
     })]
   }
@@ -330,7 +331,7 @@ function buildList(listEl, ordered) {
     }
     return new Paragraph({
       children: runs,
-      bullet: { level: 0 },
+      numbering: { reference: BULLET_REF, level: 0 },
       spacing: { after: 60 },
     })
   })
@@ -433,6 +434,7 @@ export async function htmlToDocxBlob(html, opts = {}) {
     : undefined
 
   const doc = new Document({
+    numbering: BULLET_NUMBERING,
     sections: [{
       ...(sectionHeaders ? { headers: sectionHeaders } : {}),
       properties: {},

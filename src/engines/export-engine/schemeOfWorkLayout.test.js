@@ -48,4 +48,11 @@ assert.match(
   /orientation:\s*'landscape'/,
   'the real-PDF path renders on a landscape canvas',
 )
+for (const f of ['rubricToPdf.js', 'classTimetableToPdf.js']) {
+  assert.match(readFileSync(new URL(`./${f}`, import.meta.url), 'utf8'), /orientation:\s*'landscape'/, `${f}: landscape canvas`)
+}
+for (const f of ['sbaTaskToDocx', 'recordOfWorkToDocx', 'weeklyForecastToDocx', 'lessonPlanToDocx', 'notesToDocx']) {
+  const src = readFileSync(new URL(`./${f}.js`, import.meta.url), 'utf8')
+  assert.ok(!/^\s*bullet:\s*\{\s*level/m.test(src), `${f}: no Symbol-font bullets`)
+}
 console.log('scheme-of-work export layout: all checks passed')
