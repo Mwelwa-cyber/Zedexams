@@ -23,6 +23,7 @@ beforeEach(() => {
 // part of the navigation under test and never renders in the dashboard
 // variant anyway, so stub the module rather than boot Firebase.
 vi.mock('../../teacherShell/components/TeacherTopBar', () => ({ default: () => <div data-testid="topbar" /> }))
+vi.mock('../../teacherShell/hooks/useLoginSessionRecorder', () => ({ default: () => {} }))
 // The mobile header bell reads the app-wide NotificationProvider (main.jsx);
 // specs mount without it, so stub the hook.
 vi.mock('../../../contexts/AuthContext', () => ({
