@@ -38,6 +38,8 @@ vi.mock('../../contexts/PlatformSettingsContext', () => ({
 // (useTeacherReminders / useTeacherUsage). Neither has any bearing on whether
 // a route is inside the shell, and StudioGate — which pulls the second — sits
 // INSIDE TeacherRoute, so stubbing it cannot mask a missing shell.
+// Sign-in recording touches Firebase and is not under test here.
+vi.mock('../../features/teacherShell/hooks/useLoginSessionRecorder', () => ({ default: () => {} }))
 vi.mock('../../features/teacherShell/components/TeacherTopBar', () => ({ default: () => <div data-testid="topbar" /> }))
 vi.mock('../../features/subscription', () => ({ UsageReminderBanner: () => null }))
 vi.mock('../../contexts/NotificationContext', () => ({

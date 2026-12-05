@@ -861,6 +861,59 @@ service cloud.firestore {
             || tokenEmailVerified());
       allow update: if isAdmin();
       allow delete: if isAdmin();
+
+      // ── users/{uid}/loginSessions/{sessionId} ──────────────────────
+      // Settings › Security's "Active devices" and "Login history": one
+      // document per sign-in, written by the signed-in browser itself
+      // (src/services/loginSessions). Firebase Auth keeps no such list.
+      //
+      // Owner-only in both directions (admins read, for support). It is a
+      // SECURITY LOG, so:
+      //   • there is no delete — an attacker holding a session must not be
+      //     able to tidy their own sign-in out of the record. The account
+      //     purge removes the lot (recursiveDelete on users/{uid}).
+      //   • a later write may change only lastSeenAt / endedAt / revokedAt,
+      //     and endedAt / revokedAt are set-once: a revoked session cannot be
+      //     un-revoked, and neither timestamp can be backdated — each must be
+      //     the server's request.time.
+      // `revokedAt` is how one device asks another to sign out. It is
+      // cooperative (the other device honours it on its next open) and the
+      // rules do not pretend it is more than that; Firebase can only revoke
+      // every session at once.
+      // No IP and no location are stored — a browser cannot see its own
+      // public IP, so any such field would be a guess.
+      match /loginSessions/{sessionId} {
+        allow read: if isAuthed() && (isOwner(userId) || isAdmin());
+        allow create: if isVerified() && isOwner(userId)
+          && incoming().keys().hasOnly([
+            'deviceId', 'browser', 'os', 'deviceKind', 'native', 'method',
+            'signedInAt', 'lastSeenAt', 'endedAt', 'revokedAt'
+          ])
+          && incoming().keys().hasAll([
+            'deviceId', 'browser', 'os', 'deviceKind', 'native', 'method',
+            'signedInAt', 'lastSeenAt', 'endedAt', 'revokedAt'
+          ])
+          && incoming().deviceId is string
+          && incoming().deviceId.size() >= 8 && incoming().deviceId.size() <= 64
+          && incoming().browser is string && incoming().browser.size() <= 40
+          && incoming().os is string && incoming().os.size() <= 40
+          && incoming().deviceKind in ['desktop', 'phone', 'tablet']
+          && incoming().native is bool
+          && incoming().method in ['password', 'google', 'other']
+          && incoming().signedInAt == request.time
+          && incoming().lastSeenAt == request.time
+          && incoming().endedAt == null
+          && incoming().revokedAt == null;
+        allow update: if isVerified() && isOwner(userId)
+          && changedKeys().hasOnly(['lastSeenAt', 'endedAt', 'revokedAt'])
+          && (!changedKeys().hasAny(['lastSeenAt'])
+              || incoming().lastSeenAt == request.time)
+          && (!changedKeys().hasAny(['endedAt'])
+              || (resource.data.endedAt == null && incoming().endedAt == request.time))
+          && (!changedKeys().hasAny(['revokedAt'])
+              || (resource.data.revokedAt == null && incoming().revokedAt == request.time));
+        allow delete: if false;
+      }
     }
 
     // ── settings/* (platform-wide configuration) ──────────────────

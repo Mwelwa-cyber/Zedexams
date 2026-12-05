@@ -10,22 +10,19 @@ import { canSubmitDeletion, deletionErrorMessage } from '../../../utils/accountR
 import { MIN_PASSWORD_LENGTH, passwordIssue } from '../../../utils/passwordPolicy'
 import SettingsDetailShell from '../components/SettingsDetailShell'
 import FieldRow from '../components/fields/FieldRow'
+import LoginActivitySections from '../components/LoginActivitySections'
 import Icon from '../../../shared/components/Icon'
 import {
   ShieldCheck,
-  Clock,
-  Users,
   Lock,
   Mail,
 } from '../../../shared/components/icons'
 
 // Real security features only; everything the platform can't honestly do yet
-// (2FA, device lists, remote sign-out, backup codes) sits in a muted
-// "Coming soon" cluster instead of pretending.
+// (2FA, backup codes) sits in a muted "Coming soon" cluster instead of
+// pretending. Active devices + Login history are real: LoginActivitySections.
 const COMING_SOON = [
   { icon: ShieldCheck, title: 'Two-factor authentication', desc: 'An extra sign-in step with your phone' },
-  { icon: Users, title: 'Active devices', desc: 'See and manage where you are signed in' },
-  { icon: Clock, title: 'Login history', desc: 'A record of recent sign-ins' },
   { icon: Lock, title: 'Backup codes', desc: 'One-time codes for account recovery' },
 ]
 
@@ -236,6 +233,8 @@ export default function SecurityPanel() {
           </button>
         </div>
       </section>
+
+      <LoginActivitySections />
 
       <section className="tset-group">
         <p className="teacher-dashboard-eyebrow">Coming soon</p>
