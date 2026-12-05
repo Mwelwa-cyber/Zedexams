@@ -117,7 +117,7 @@ export default function TemplateBank() {
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-6">
-      <SeoHelmet title="Template Bank — ZedExams" noindex />
+      <SeoHelmet title="Template Bank" noIndex />
 
       <header className="mb-5">
         <h1 className="text-2xl font-bold text-gray-900">Template Bank</h1>

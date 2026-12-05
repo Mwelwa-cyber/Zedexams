@@ -339,7 +339,7 @@ export default function NameAvatarPage() {
             maxLength={80}
             autoComplete="name"
           />
-          <span className="lhx-av-fhint">Only your guardian and your teacher see this</span>
+          <span className="lhx-av-fhint">Only you and your guardian see this</span>
         </label>
       </div>
 

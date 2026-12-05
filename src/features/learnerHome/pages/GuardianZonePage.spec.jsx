@@ -46,6 +46,7 @@ function renderZone() {
       <Routes>
         <Route path="/guardian" element={<GuardianZonePage />} />
         <Route path="/settings" element={<div>SETTINGS ROUTE</div>} />
+        <Route path="/settings/delete" element={<div>DELETE ROUTE</div>} />
         <Route path="/dashboard" element={<div>HOME ROUTE</div>} />
       </Routes>
     </MemoryRouter>,
@@ -99,6 +100,20 @@ describe('GuardianZonePage', () => {
     expect(screen.getByText(/no approved parent or guardian yet/i)).toBeInTheDocument()
     // Not even the gate: there would be nobody behind it.
     expect(screen.queryByRole('textbox')).toBeNull()
+  })
+
+  it('offers the approval message right there, not on a banner that is not mounted', () => {
+    mockProfile = { ...mockProfile, guardian: null }
+    renderZone()
+    expect(screen.queryByText(/banner on the home screen/i)).toBeNull()
+    expect(screen.getByRole('button', { name: 'Add a parent or guardian' })).toBeInTheDocument()
+  })
+
+  it('"Delete account" opens the delete page, not Name & avatar', () => {
+    renderZone()
+    passGate()
+    fireEvent.click(screen.getByText('Delete account'))
+    expect(screen.getByText('DELETE ROUTE')).toBeInTheDocument()
   })
 
   it('shows the adult check before anything about the child', () => {

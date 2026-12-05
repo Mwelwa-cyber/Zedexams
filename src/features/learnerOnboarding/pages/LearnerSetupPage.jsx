@@ -165,8 +165,8 @@ export default function LearnerSetupPage() {
               </div>
               <h1 className="lhx-ob-title" style={{ textAlign: 'center' }}>Meet Zed 👋</h1>
               <p className="lhx-ob-sub" style={{ textAlign: 'center' }}>
-                I’m your study buddy! I host your daily quiz, cheer you on, and explain
-                anything you’re stuck on. Tap me any time you need help.
+                I’m your study buddy! I host your daily quiz, cheer you on, and show you
+                why an answer is right after every question.
               </p>
             </>
           )}

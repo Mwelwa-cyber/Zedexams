@@ -1,33 +1,47 @@
-// Notifications panel — learner-friendly reminder channels + granular reminders.
+// Notifications panel — /settings/notifications.
 //
-// Everything persists under learnerSettings.notifications (normalized with
-// normalizeReminderPrefs) so it syncs across devices via Firestore. The master
-// Push channel also mirrors to the real notification centre: turning it on
-// requests OS permission + registers an FCM token via src/services/notifications/fcm.js.
+// Reads and writes `users.notificationPrefs`, the one field the server's
+// notification gate reads (functions/notifications/notificationPrefsCore.js),
+// through the same normalizer the Settings index uses. This screen used to
+// keep a parallel `learnerSettings.notifications` object — twenty per-item
+// switches and an SMS channel — that nothing on the server read, so every
+// switch here changed nothing. Only switches with a sender behind them remain.
+//
+// Turning Push on asks the OS for permission and registers an FCM token on
+// this device; a channel that is "on" with no token has nowhere to deliver.
 
 import { useAuth } from '../../../contexts/AuthContext'
 import { useSettingsSave } from '../components/SaveContext'
 import { Panel, Section, Toggle, Note } from '../components/ui'
-import { normalizeReminderPrefs, REMINDER_GROUPS } from '../lib/learnerPrefs'
+import { normalizeNotificationPrefs } from '../../../engines/notification-engine/notificationPrefs'
 import { isPushSupported, pushPermission, requestPushPermission } from '../../../services/notifications/fcm'
+
+// The learner-facing categories, in the words the Settings index uses.
+// Payments, account and system notices are critical (always delivered in-app)
+// and lesson plans are a teacher category, so none of them is offered here.
+const LEARNER_CATEGORIES = Object.freeze([
+  { key: 'learning', title: 'Study reminders', hint: 'Daily practice and your streak' },
+  { key: 'assessments', title: 'Exam reminders', hint: 'Alerts as your exams get near' },
+  { key: 'announcements', title: 'App news', hint: 'New features and updates' },
+])
 
 export default function NotificationsPanel({ section, pushToast }) {
   const { userProfile, currentUser } = useAuth()
   const { commit } = useSettingsSave()
 
-  const normalized = normalizeReminderPrefs(userProfile?.learnerSettings?.notifications)
+  const prefs = normalizeNotificationPrefs(userProfile?.notificationPrefs)
   const pushSupported = isPushSupported()
   const permission = pushPermission()
 
   // Commit a whole normalized copy so no other key is ever dropped.
   const save = (mutate) => {
-    const next = normalizeReminderPrefs(userProfile?.learnerSettings?.notifications)
+    const next = normalizeNotificationPrefs(userProfile?.notificationPrefs)
     mutate(next)
-    commit({ 'learnerSettings.notifications': next })
+    commit({ notificationPrefs: next })
   }
 
   const setChannel = (key, value) => save((next) => { next.channels[key] = value })
-  const setItem = (key, value) => save((next) => { next.items[key] = value })
+  const setCategory = (key, value) => save((next) => { next.categories[key] = value })
 
   const onPushToggle = async (value) => {
     setChannel('push', value)
@@ -45,8 +59,6 @@ export default function NotificationsPanel({ section, pushToast }) {
       if (result === 'denied') {
         pushToast?.('error', 'Push permission was blocked. Enable it in your browser settings.')
       } else {
-        // 'error' (granted but no token) / 'unsupported' — permission wasn't the
-        // blocker, so don't tell the learner to change browser settings.
         pushToast?.('error', "Couldn't enable push on this device right now. Please try again later.")
       }
     } catch {
@@ -65,9 +77,9 @@ export default function NotificationsPanel({ section, pushToast }) {
           hint={
             !pushSupported ? 'Not available on this device.'
               : permission === 'denied' ? 'Blocked — allow notifications in your browser settings.'
-                : 'Alerts on this device, even when the tab is closed.'
+                : 'Alerts on this device, even when the app is closed.'
           }
-          checked={normalized.channels.push}
+          checked={prefs.channels.push}
           onChange={onPushToggle}
           disabled={!pushSupported}
         />
@@ -76,30 +88,31 @@ export default function NotificationsPanel({ section, pushToast }) {
         )}
         <Toggle
           title="Email"
-          hint="A summary and reminders to your inbox."
-          checked={normalized.channels.email}
+          hint="Reminders and receipts to your inbox."
+          checked={prefs.channels.email}
           onChange={(v) => setChannel('email', v)}
-        />
-        <Toggle
-          title="SMS"
-          hint="optional — standard rates may apply"
-          checked={normalized.channels.sms}
-          onChange={(v) => setChannel('sms', v)}
         />
       </Section>
 
-      {REMINDER_GROUPS.map((group) => (
-        <Section key={group.id} title={group.label}>
-          {group.items.map((item) => (
-            <Toggle
-              key={item.key}
-              title={item.label}
-              checked={normalized.items[item.key]}
-              onChange={(v) => setItem(item.key, v)}
-            />
-          ))}
-        </Section>
-      ))}
+      <Section title="What to hear about">
+        {LEARNER_CATEGORIES.map((c) => (
+          <Toggle
+            key={c.key}
+            title={c.title}
+            hint={c.hint}
+            checked={prefs.categories[c.key]}
+            onChange={(v) => setCategory(c.key, v)}
+          />
+        ))}
+      </Section>
+
+      <Section title="Quiet hours" hint={`No alerts ${prefs.quietHours.start} – ${prefs.quietHours.end}`}>
+        <Toggle
+          title="Quiet hours"
+          checked={prefs.quietHours.enabled}
+          onChange={(v) => save((next) => { next.quietHours.enabled = v })}
+        />
+      </Section>
     </Panel>
   )
 }
