@@ -1012,7 +1012,8 @@
     "test:lesson-rationale": "node src/features/lessonPlanStudio/lib/rationale.test.js",
     "test:safe-image-fetch": "node functions/safeImageFetch.test.js",
     "test:expiry-reminder-window": "node functions/messagingHandlers.expiryWindow.test.js",
-    "test:teacher-topbar-breakpoint": "node scripts/test-teacher-topbar-breakpoint.mjs"
+    "test:teacher-topbar-breakpoint": "node scripts/test-teacher-topbar-breakpoint.mjs",
+    "test:payment-input-labels": "node scripts/test-payment-input-labels.mjs"
   },
   "lint-staged": {
     "src/**/*.{js,jsx}": "eslint --fix",

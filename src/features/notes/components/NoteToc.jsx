@@ -7,7 +7,7 @@
 // Active section is highlighted (driven by useActiveSection). Hidden entirely
 // for notes with fewer than 2 sections. Pure presentational + local open state.
 
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { List, X } from '../../../shared/components/icons'
 
 function jumpTo(id, after) {
@@ -45,6 +45,23 @@ function TocList({ toc, activeKey, onJump, summaryByKey }) {
 
 export function NoteToc({ toc, activeKey, summaryByKey }) {
   const [open, setOpen] = useState(false)
+  const closeRef = useRef(null)
+  const pillRef = useRef(null)
+
+  // A modal drawer must close on Escape and move focus into itself, then
+  // hand focus back to the pill that opened it.
+  useEffect(() => {
+    if (!open) return undefined
+    closeRef.current?.focus?.()
+    const pill = pillRef.current
+    const onKey = (e) => { if (e.key === 'Escape') setOpen(false) }
+    document.addEventListener('keydown', onKey)
+    return () => {
+      document.removeEventListener('keydown', onKey)
+      pill?.focus?.()
+    }
+  }, [open])
+
   if (!Array.isArray(toc) || toc.length < 2) return null
 
   const onJump = (id) => jumpTo(id, () => setOpen(false))
@@ -62,8 +79,10 @@ export function NoteToc({ toc, activeKey, summaryByKey }) {
       {/* < xl: floating Contents pill */}
       <button
         type="button"
+        ref={pillRef}
         onClick={() => setOpen(true)}
         aria-label="Open contents"
+        aria-expanded={open}
         className="xl:hidden fixed bottom-5 right-4 z-30 notes-chip notes-chip-shadow inline-flex items-center gap-1.5 rounded-full px-4 py-2.5 bg-[#0F1B2D] text-white text-sm font-semibold"
       >
         <List size={15} /> Contents
@@ -76,7 +95,7 @@ export function NoteToc({ toc, activeKey, summaryByKey }) {
           <div className="absolute right-0 top-0 h-full w-[82%] max-w-xs bg-[#F5EFE1] border-l-2 border-[#0F1B2D] p-4 overflow-auto">
             <div className="flex items-center justify-between mb-3">
               <span className="font-display text-xl text-[#0F1B2D]">Contents</span>
-              <button type="button" onClick={() => setOpen(false)} aria-label="Close contents" className="w-8 h-8 grid place-items-center rounded-lg border-2 border-[#0F1B2D] bg-white">
+              <button ref={closeRef} type="button" onClick={() => setOpen(false)} aria-label="Close contents" className="w-8 h-8 grid place-items-center rounded-lg border-2 border-[#0F1B2D] bg-white">
                 <X size={15} />
               </button>
             </div>
