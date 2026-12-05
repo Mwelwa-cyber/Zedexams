@@ -315,11 +315,14 @@ export default function PaymentsPanel() {
       const plan = PLANS[planId]
       // Audited server callable; falls back to the direct client write
       // only if the function isn't deployed yet (functions/not-found).
-      await adminConfirmPayment(
+      const res = await adminConfirmPayment(
         { paymentId: p.id },
         () => confirmPayment(p.id, p.userId, planId, plan?.durationDays ?? 30, currentUser.uid),
       )
-      show(`✅ Activated ${plan?.name} for ${p.displayName}`)
+      // The server refuses to activate a payment twice (double-click, or a
+      // payment Lenco already settled) and says so rather than re-running it.
+      if (res?.data?.alreadyConfirmed) show(`Already confirmed — ${p.displayName} was not charged or activated again.`)
+      else show(`✅ Activated ${plan?.name} for ${p.displayName}`)
       load()
     } catch (e) { show('❌ ' + e.message) }
     setActionId(null)
@@ -338,8 +341,8 @@ export default function PaymentsPanel() {
   async function doReject(p) {
     setActionId(p.id)
     try {
-      await adminRejectPayment({ paymentId: p.id }, () => rejectPayment(p.id, currentUser.uid))
-      show('Rejected.'); load()
+      const res = await adminRejectPayment({ paymentId: p.id }, () => rejectPayment(p.id, currentUser.uid))
+      show(res?.data?.alreadyRejected ? 'Already rejected.' : 'Rejected.'); load()
     } catch (e) { show('❌ ' + e.message) }
     setActionId(null)
   }

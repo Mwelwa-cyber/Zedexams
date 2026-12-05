@@ -10,6 +10,7 @@ const {
   computeExpiry,
   buildActivationFields,
   buildRevokeFields,
+  decideAdminPaymentAction,
 } = require("./adminPaymentsCore");
 
 let passed = 0;
@@ -156,6 +157,47 @@ test("revoke clears every field a grant sets that grants access", () => {
   for (const key of Object.keys(grant)) {
     assert.ok(key in revoke, `revoke leaves ${key} as the grant set it`);
   }
+});
+
+test("confirm refuses a payment that already granted access (no double activation)", () => {
+  for (const status of ["successful", "confirmed"]) {
+    const d = decideAdminPaymentAction(status, "confirm");
+    assert.strictEqual(d.allowed, false, status);
+    assert.strictEqual(d.alreadyDone, true, status);
+  }
+});
+
+test("confirm allows every unsettled status, including reversing a rejection", () => {
+  for (const status of ["pending", "failed", "error", "amount_mismatch", "rejected", undefined]) {
+    assert.strictEqual(decideAdminPaymentAction(status, "confirm").allowed, true, String(status));
+  }
+});
+
+test("reject refuses a settled payment with a reason pointing at Revoke", () => {
+  const d = decideAdminPaymentAction("successful", "reject");
+  assert.strictEqual(d.allowed, false);
+  assert.strictEqual(d.alreadyDone, false);
+  assert.match(d.reason, /Revoke/);
+});
+
+test("rejecting twice is an idempotent no-op", () => {
+  const d = decideAdminPaymentAction("rejected", "reject");
+  assert.deepStrictEqual([d.allowed, d.alreadyDone], [false, true]);
+  assert.strictEqual(decideAdminPaymentAction("pending", "reject").allowed, true);
+});
+
+test("adminConfirmPayment checks status inside a transaction before writing", () => {
+  // Shape guard: the check must sit in the same transaction as the writes,
+  // or two concurrent confirms both pass it.
+  const src = require("node:fs").readFileSync(require("node:path").join(__dirname, "adminPayments.js"), "utf8");
+  const start = src.indexOf("exports.adminConfirmPayment");
+  const body = src.slice(start, src.indexOf("exports.adminRejectPayment"));
+  const txAt = body.indexOf("db.runTransaction");
+  assert.ok(txAt > 0, "confirm must run in a transaction");
+  const inTx = body.slice(txAt);
+  assert.ok(inTx.indexOf('decideAdminPaymentAction(pay.status, "confirm")') > 0, "status decision inside the transaction");
+  assert.ok(inTx.indexOf("decideAdminPaymentAction") < inTx.indexOf("tx.update("), "decision before any write");
+  assert.ok(!/batch\.commit|payRef\.get\(\)/.test(body), "no non-transactional read/write path left");
 });
 
 console.log(`\n${passed} passed`);
