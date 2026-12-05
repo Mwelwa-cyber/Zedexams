@@ -712,6 +712,11 @@ export default function PastPaperViewer() {
               </button>
             )}
           </div>
+          {canDownloadPaper && (
+            <p className="pb-2 text-[11.5px] font-bold theme-text-muted">
+              Once you download it, you can view it offline in the app.
+            </p>
+          )}
         </div>
       </div>
 
