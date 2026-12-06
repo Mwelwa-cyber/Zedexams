@@ -32,10 +32,35 @@ function canonType(q) {
   return t;
 }
 
+// Early-years levels are stored by curriculum code; the title prints the name.
+const LEVEL_NAMES = {ECE: "NURSERY", ECE_N: "NURSERY", ECE_R: "RECEPTION"};
+
+/**
+ * "GRADE FOUR" for a numbered grade, the level's name otherwise ("RECEPTION",
+ * "FORM 1") — never "GRADE ECE_R". Mirrors src/utils/paperMetadata.js
+ * paperLevelHeading (this side keeps its historical word form for numbers).
+ */
+function levelHeading(grade) {
+  const raw = String(grade ?? "").trim();
+  if (!raw) return "";
+  if (/^\d{1,2}$/.test(raw)) return `GRADE ${GRADE_WORDS[Number(raw)] || raw}`;
+  // A stored level code: G1–G7 are grades, G8–G12 are Forms 1–5 (as
+  // paperTaxonomy.paperGradeLabel names them in the studio).
+  const coded = raw.match(/^(?:g|grade)\s*(\d{1,2})$/i);
+  if (coded) {
+    const n = Number(coded[1]);
+    return n >= 8 && n <= 12 ? `FORM ${n - 7}` : `GRADE ${GRADE_WORDS[n] || n}`;
+  }
+  const code = raw.toUpperCase().replace(/\s+/g, "_");
+  if (LEVEL_NAMES[code]) return LEVEL_NAMES[code];
+  const form = raw.match(/^(?:f|form)\s*(\d)$/i);
+  if (form) return `FORM ${form[1]}`;
+  return raw.toUpperCase();
+}
+
 /** Build the paper title, mirroring src buildPaperTitle. */
 function buildPaperTitle(a = {}) {
-  const grade = a.grade ?? "";
-  const gradeWord = GRADE_WORDS[grade] || String(grade).toUpperCase();
+  const level = levelHeading(a.grade);
   const type = a.assessmentType;
   const term = a.term ?? "";
   const year = a.year || a.assessmentYear ||
@@ -46,7 +71,7 @@ function buildPaperTitle(a = {}) {
   else if (type !== "mock_exam" && type !== "examination" && type !== "final_exam" && term) {
     typeBit = `TERM ${term} ${typeBit}`;
   }
-  return `GRADE ${gradeWord} ${typeBit} - ${year}`;
+  return `${level ? `${level} ` : ""}${typeBit} - ${year}`;
 }
 
 /** Number of ruled answer lines for a written-answer question. */

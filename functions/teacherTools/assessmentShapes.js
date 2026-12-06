@@ -161,6 +161,23 @@ function earlyYearsDirective() {
       "says in \"teacherScript\" (e.g. \"Point to each number and count aloud from 1 to 20.\"). " +
       "The teacher ticks it; nothing is written. Every item that is not oral still gets a " +
       "\"teacherScript\" when the child cannot read its instruction alone.",
+    "RULES FOR THIS LEVEL:",
+    "- A question whose wording mentions a picture, a shape or something \"below\" MUST carry a " +
+      "visual. Use an early_* figure; for any other picture (a body part, an animal, a fruit not " +
+      "in the list) use {kind:\"stem_figure\", prompt:\"a simple black line drawing of …\"}. A " +
+      "colouring task needs the thing to colour: early_picture for one thing, early_picture_row " +
+      "or early_draw_boxes for several. Never write \"Colour the circle\" without printing it.",
+    "- The children cannot write words. Never ask them to write a name, a word or a sentence. " +
+      "They circle, tick, colour, trace, draw, match, or write a NUMBER in a box. A naming task " +
+      "(\"What is this?\") is an oral item.",
+    "- early_pattern prints EMPTY boxes for what comes next, so its instruction is \"Draw what " +
+      "comes next\" — never \"Colour the shape that comes next\".",
+    "- A section's title and instruction must fit EVERY question in it. Group the questions by " +
+      "what the child does (Circle the answer / Trace and draw / Count / Listen and answer), or " +
+      "title the section \"Answer all the questions\". Never \"Circle the correct answer\" over " +
+      "tracing or counting.",
+    "- The cover instructions are one short sentence. Never put Name, Date or Total marks in " +
+      "them — the paper already prints those lines.",
   ].join("\n");
 }
 

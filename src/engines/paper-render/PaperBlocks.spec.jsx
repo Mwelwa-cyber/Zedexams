@@ -41,15 +41,17 @@ function findImageOptionGrid(container) {
 describe('PaperBlocks — image MCQ options', () => {
   afterEach(cleanup)
 
-  it('caps each option image at a fixed 140px track (never 1fr / quarter-width)', () => {
+  it('lays image options out as the print stylesheet does: four equal columns, capped at A4 width', () => {
     const { container } = render(<PaperBlock block={imageMcqBlock} />)
     const grid = findImageOptionGrid(container)
     expect(grid).toBeTruthy()
-    // Fixed-width tracks, not a stretch-to-fit fraction.
-    expect(grid.style.gridTemplateColumns).toContain('140px')
-    expect(grid.style.gridTemplateColumns).not.toContain('1fr')
-    // Centred so a short row of options doesn't hug the left margin.
-    expect(grid.style.justifyContent).toBe('center')
+    // The print renderer's `.options-image` is four equal columns, and the page
+    // count is measured from print — a preview that wrapped 3 + 1 (the old
+    // fixed 140px tracks on a narrow early-years sheet) overflowed its measured
+    // page and clipped option d.
+    expect(grid.style.gridTemplateColumns).toBe('repeat(4, minmax(0, 1fr))')
+    // Never wider than an A4 content box, so a sheetless view cannot balloon.
+    expect(grid.style.maxWidth).toBe('170mm')
   })
 
   it('renders one image per option', () => {

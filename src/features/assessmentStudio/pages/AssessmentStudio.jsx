@@ -54,6 +54,7 @@ import { assertNoBlobImageUrls, applyUploadedImageUrls } from '../../../utils/im
 import {
   shouldAutosaveToLibrary, shouldAutosaveOnDownload, paperSignature, isUntouchedPaper,
 } from '../lib/assessmentAutosave.js'
+import { useAutosavePreference } from '../../../hooks/useAutosavePreference'
 import {
   buildAssessmentDocumentTitle, buildAssessmentHeaderTitle, isGeneratedAssessmentTitle,
 } from '../lib/assessmentTitle.js'
@@ -1209,6 +1210,11 @@ export default function AssessmentStudio() {
   // baseline: the initial state here, the School-Profile seeding, "New paper",
   // and the edit-mode hydration of a saved paper. A teacher edit is then the
   // only thing that can make the paper differ from its baseline.
+  // Settings → Advanced → "Autosave drafts". Off: no device draft, no cloud
+  // draft and no library autosave — the paper is kept only when the teacher
+  // presses Save (or downloads, which saves first). The one switch every other
+  // studio already honours through useDraftManager / useDebouncedDraftWrite.
+  const autosaveEnabled = useAutosavePreference()
   const pristineBaselineRef = useRef(null)
   // Latches on the first real edit, so a long paper is not re-serialised on
   // every keystroke for an answer that cannot change back. Re-arming clears it.
@@ -1258,6 +1264,14 @@ export default function AssessmentStudio() {
       return
     }
     draftRestoredRef.current = true
+    // Autosave drafts is off: no draft is kept, so none is offered back either —
+    // the same rule useDraftManager applies in every other studio. A draft left
+    // from before the switch was turned off stays where it is, untouched, for
+    // the day it is turned back on.
+    if (!autosaveEnabled) {
+      setDraftSettled(true)
+      return
+    }
 
     let cancelled = false
     // Pull the freshest draft across this device + the cloud. A 'remote' win
@@ -1329,6 +1343,7 @@ export default function AssessmentStudio() {
     // that down leaves a draft row behind for a visit in which the teacher did
     // nothing at all.
     if (paperIsUntouched) return
+    if (!autosaveEnabled) return
     const timer = setTimeout(() => {
       const payload = { form, sections, parts, view }
       saveAssessmentDraft(currentUser.uid, payload)
@@ -1342,7 +1357,7 @@ export default function AssessmentStudio() {
       setDirty(false)
     }, 800)
     return () => clearTimeout(timer)
-  }, [form, sections, parts, view, currentUser?.uid, isEditing, paperIsUntouched])
+  }, [form, sections, parts, view, currentUser?.uid, isEditing, paperIsUntouched, autosaveEnabled])
 
   // ── Continuous autosave to the durable library ──────────────────────────
   // Files the paper in the teacher's library — and keeps it updated as they
@@ -1356,6 +1371,7 @@ export default function AssessmentStudio() {
   useEffect(() => {
     const ok = shouldAutosaveToLibrary({
       uid: currentUser?.uid,
+      autosaveEnabled,
       // Questions with something in them — NOT the raw count, which includes
       // the blank starter question a new paper is seeded with.
       authoredQuestionCount,
@@ -1386,7 +1402,7 @@ export default function AssessmentStudio() {
     return () => clearTimeout(timer)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [form, sections, parts, libraryDirty, authoredQuestionCount, saving, exporting,
-    editLoading, importingDocument, aiGenerating, currentUser?.uid])
+    editLoading, importingDocument, aiGenerating, currentUser?.uid, autosaveEnabled])
 
   // ── Deletion guard: stop autosaving a paper the teacher just deleted ──
   // If THIS paper is deleted from the library (in this tab or another), latch it
@@ -3583,6 +3599,7 @@ export default function AssessmentStudio() {
         draftSavedAt={draftSavedAt}
         savedToLibrary={savedToLibrary}
         autosaveFailed={autosaveFailed}
+        autosaveOff={!autosaveEnabled}
         onBack={() => navigate(cfg.routeBase)}
         onSave={view === 'home' ? null : handleSave}
         canSave={questionCount > 0}

@@ -2296,6 +2296,23 @@
   display: grid;
   place-items: center;
 }
+/* A library figure (imageDiagram) — the print renderer's `.q-diagram`, sized
+   and spaced the same, because the page count is measured from print. It used
+   the dashed placeholder box above, which added ~60px a figure the
+   measurement never saw: on an early-years paper (a figure on most
+   questions) the preview's pages overflowed and clipped the bottom question. */
+.studio-v2 .sv-paper-figure {
+  text-align: center;
+  margin: 6pt 0;
+  page-break-inside: avoid;
+  break-inside: avoid;
+}
+.studio-v2 .sv-paper-figure svg {
+  max-width: 100%;
+  max-height: 280pt;
+  height: auto;
+  display: inline-block;
+}
 .studio-v2 .sv-paper-diagram img {
   max-width: 100%;
   max-height: 320px;

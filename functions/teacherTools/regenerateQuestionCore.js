@@ -148,13 +148,50 @@ const QUESTION_TOOL_SCHEMA = {
 };
 
 /**
+ * The tool schema for one question ON AN EARLY-YEARS PAPER: the same contract
+ * plus the three fields those papers are made of — the activity figure
+ * (tracing, counting, a picture sum…), and the oral item with what the teacher
+ * says. Without them a Baby Class / Nursery / Reception question rewritten on
+ * its own came back as plain words: the strict schema had nowhere to put the
+ * figure the whole paper was generated with.
+ *
+ * `visual` is loose on purpose — validateAssessment's normalizeVisual is the
+ * one place that knows which figures exist, and it drops anything it cannot
+ * draw. A second allowlist here would drift from it.
+ */
+function buildQuestionToolSchema({earlyYears = false} = {}) {
+  if (!earlyYears) return QUESTION_TOOL_SCHEMA;
+  return {
+    ...QUESTION_TOOL_SCHEMA,
+    properties: {
+      ...QUESTION_TOOL_SCHEMA.properties,
+      visual: {
+        type: "object",
+        description:
+          "The figure: {kind:\"shape\", libraryKey:\"early_…\", params:{…}} for an " +
+          "early-years activity, or {kind:\"stem_figure\", prompt:\"…\"} for any other picture.",
+      },
+      oral: {
+        type: "boolean",
+        description:
+          "True when the child answers by speaking or doing and the teacher ticks it.",
+      },
+      teacherScript: {
+        type: "string", maxLength: 300,
+        description: "The exact words the teacher says to set this item.",
+      },
+    },
+  };
+}
+
+/**
  * The instruction for one replacement question.
  *
  * Deliberately narrow. The model is not being asked to write a paper, or to
  * decide what this question should be worth, or what it should assess — all of
  * that is settled. It is being asked for a different question in a fixed slot.
  */
-function buildRegeneratePrompt(inputs, {gradeLabel = "", subjectLabel = ""} = {}) {
+function buildRegeneratePrompt(inputs, {gradeLabel = "", subjectLabel = "", levelDirective = ""} = {}) {
   const {slot} = inputs;
   const lines = [];
   lines.push(
@@ -213,6 +250,13 @@ function buildRegeneratePrompt(inputs, {gradeLabel = "", subjectLabel = ""} = {}
       `Divide the ${slot.marks} mark${slot.marks === 1 ? "" : "s"} in ` +
     "\"markingPoints\", one point per mark.",
   );
+  // The level's own authoring rules (early years: the activity figures, oral
+  // items, no written words) — the same block the full paper was written under,
+  // so a question rewritten on its own belongs on the paper around it.
+  if (levelDirective) {
+    lines.push("");
+    lines.push(levelDirective);
+  }
   return lines.join("\n");
 }
 
@@ -279,4 +323,5 @@ module.exports = {
   buildRegeneratePrompt,
   extractSingleQuestion,
   QUESTION_TOOL_SCHEMA,
+  buildQuestionToolSchema,
 };

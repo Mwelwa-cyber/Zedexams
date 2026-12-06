@@ -20,8 +20,9 @@ import { parsePaperContent } from './paperContentModel.js'
 import { orderPaperGroups } from './quizSections.js'
 import { seedBandForLevel } from './assessmentBandService.js'
 import { minFigureMm, mmToPx } from './figureSizing.js'
-import { assessmentTypeLabel } from '../shared/utils/paperTaxonomy.js'
-import { formatGradeToken, resolveLearnerFields } from './paperMetadata.js'
+import { assessmentTypeLabel, paperGradeLabel } from '../shared/utils/paperTaxonomy.js'
+import { paperLevelHeading, resolveLearnerFields } from './paperMetadata.js'
+import { figureMentionWarnings } from './paperFigureMentions.js'
 import { resolveConfiguredChoiceCount, paperChoiceSettings } from './mcqChoices.js'
 import { computeMarksModel, resolveQuestionMarks, showMarksFor } from './paperMarksModel.js'
 import { normalizeFigureSpec, resolveFigureBox } from './figureLayoutModel.js'
@@ -49,7 +50,7 @@ export function buildPaperTitle(assessment = {}) {
   // unless the paper has selected the written-number style. This used to be an
   // unconditional word lookup, so a studio that showed "Grade 4" everywhere
   // produced a download whose header said something else (§9).
-  const gradeWord = formatGradeToken(assessment.grade, assessment.gradeNumberStyle)
+  const levelHeading = paperLevelHeading(assessment.grade, assessment.gradeNumberStyle)
   const type = assessment.assessmentType
   const term = assessment.term ?? ''
   const year = assessment.year ?? assessment.assessmentYear ?? (assessment.assessmentDate
@@ -67,7 +68,19 @@ export function buildPaperTitle(assessment = {}) {
   else if (type !== 'mock_exam' && type !== 'examination' && type !== 'final_exam' && term) {
     typeBit = `TERM ${term} ${typeBit}`
   }
-  return `GRADE ${gradeWord} ${typeBit} - ${year}`
+  return `${levelHeading ? `${levelHeading} ` : ''}${typeBit} - ${year}`
+}
+
+// "G4" for a numbered grade; the level's name ("Reception", "Form 1") for
+// anything else — never "GECE_R", which is what gluing a G onto a stored
+// curriculum code printed on early-years papers.
+function footerLevelCode(grade) {
+  const raw = String(grade ?? '').trim()
+  if (!raw) return ''
+  const heading = paperLevelHeading(raw)
+  const numbered = heading.match(/^GRADE (\d+)$/)
+  if (numbered) return `G${numbered[1]}`
+  return paperGradeLabel(raw)
 }
 
 export function buildFooterCode(assessment = {}) {
@@ -75,7 +88,7 @@ export function buildFooterCode(assessment = {}) {
     ? new Date(assessment.assessmentDate).getFullYear()
     : new Date().getFullYear())
   return [
-    `G${assessment.grade || ''}`,
+    footerLevelCode(assessment.grade),
     assessment.subject || '',
     `Term ${assessment.term || ''}`,
     String(year),
@@ -382,6 +395,9 @@ export function computeSmartWarnings(assessment, questions = []) {
   if (missingAltQs > 0) {
     warnings.push({ key: 'option-alt', severity: 'warn', message: `${missingAltQs} question${missingAltQs === 1 ? ' has an' : 's have'} image option${missingAltQs === 1 ? '' : 's'} missing alt text — add a description so it can be saved.` })
   }
+  // Wording that promises a picture the question does not carry, and early-years
+  // questions that ask a child to write words (paperFigureMentions.js).
+  warnings.push(...figureMentionWarnings(assessment, questions))
   // Timing budget: compare the estimated completion time to the duration set
   // on the paper. Only fires when a duration is set and questions exist.
   if (questions.length > 0) {

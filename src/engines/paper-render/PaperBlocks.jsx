@@ -258,7 +258,7 @@ function PaperPassageBlock({ block }) {
         </div>
       )}
       {block.imageDiagram?.libraryKey && (
-        <div className="sv-paper-diagram" style={{ textAlign: 'center', margin: '8px 0 2px' }}>
+        <div className="sv-paper-figure">
           <DiagramSvg
             libraryKey={block.imageDiagram.libraryKey}
             params={block.imageDiagram.params}
@@ -439,7 +439,7 @@ function PaperQuestionBlock({ block }) {
         ) : null
       ))}
       {block.imageDiagram?.libraryKey && (
-        <div className="sv-paper-diagram" style={{ textAlign: 'center', margin: '6px 0' }}>
+        <div className="sv-paper-figure">
           <DiagramSvg
             libraryKey={block.imageDiagram.libraryKey}
             params={block.imageDiagram.params}
@@ -657,16 +657,15 @@ function PaperMcqOptions({ block }) {
     ? <RichPaperHtml className="sv-opt-rich" html={block.optionsHtml[i]} />
     : optText(i))
   if (block.optionsMode === 'image') {
-    // Fixed-width option cells (140px) instead of `repeat(4, 1fr)`: a 1fr grid
-    // stretches each picture to a quarter of the paper width, so on a wide
-    // preview (or any render where `.sv-paper` isn't width-capped) the option
-    // images balloon to 300px+ and overflow the page. A fixed 140px track
-    // pins them to the SAME size the DOCX exporter uses for image options
-    // (see loadImageRun width:140 in assessmentToDocx.js) so the studio
-    // preview and the downloaded Word file agree, and `auto-fit` + centering
-    // keeps them tidy for any option count and wraps on a narrow screen.
+    // Four equal columns — the print stylesheet's `.options-image` grid
+    // (assessmentToPdf.js), which is also what the page count is MEASURED
+    // from. This used fixed 140px cells, which wrapped to 3 + 1 on a sheet
+    // with wider margins (early years) while the print renderer fitted all
+    // four in one row: the measured page held the question, the preview's
+    // taller version did not, and the sheet clipped option d. Capped at an A4
+    // content width so the library's wider, sheetless view cannot balloon them.
     return (
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, 140px)', gap: 8, margin: '8px 0', justifyContent: 'center' }}>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, minmax(0, 1fr))', gap: '8pt', margin: '6pt auto 8pt', maxWidth: '170mm' }}>
         {(block.options || []).map((opt, i) => {
           const media = block.optionMedia?.[i]
           const isCorrect = block.showAnswer && correct === i

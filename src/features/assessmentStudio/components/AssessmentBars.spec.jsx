@@ -26,4 +26,11 @@ describe('describeSaveStatus — badge precedence', () => {
     expect(describeSaveStatus({ draftSavedAt: Date.now() }).cls).toBe('is-local')
     expect(describeSaveStatus({}).cls).toBe('is-idle')
   })
+
+  it('with Autosave drafts off, unsaved edits say so instead of promising an autosave', () => {
+    const off = describeSaveStatus({ dirty: true, autosaveOff: true })
+    expect(off.cls).toBe('is-unsaved')
+    expect(off.title).toMatch(/Autosave is off/)
+    expect(describeSaveStatus({ dirty: true }).title).not.toMatch(/Autosave is off/)
+  })
 })

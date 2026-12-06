@@ -27,6 +27,10 @@ function gradeToken(grade) {
   const g = String(grade ?? "").trim();
   if (!g) return "";
   if (/^\d+$/.test(g)) return `GRADE_${g}`;
+  // Early-years levels are stored by code (ECE_R) — the file is named for the
+  // level, never "GRADE_ECE_R".
+  const ece = {ECE: "NURSERY", ECE_N: "NURSERY", ECE_R: "RECEPTION"}[g.toUpperCase()];
+  if (ece) return ece;
   // e.g. "G8" → "FORM_1" is out of scope; keep the raw label slugged.
   return slugUpper(g.toLowerCase().startsWith("grade") ? g : `GRADE_${g}`);
 }

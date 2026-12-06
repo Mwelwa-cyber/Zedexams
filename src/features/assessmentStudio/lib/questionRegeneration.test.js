@@ -298,4 +298,25 @@ test('a blank question stem contributes nothing to the avoid list', () => {
   assert.deepEqual(avoidList(sections, 'question-9'), [])
 })
 
+test('an early-years rewrite carries its figure, oral flag and script onto the paper', () => {
+  const existing = question(3, { text: 'Count the suns.', imageDiagram: { libraryKey: 'early_count', params: { count: '4' } } })
+  const next = mergeRegeneratedQuestion(existing, {
+    text: 'Count the balls.', type: 'diagram', answerFormat: 'none', imageWidth: 'full',
+    imageDiagram: { libraryKey: 'early_count', params: { picture: 'ball', count: '5' } },
+    teacherScript: 'Count the balls.',
+  })
+  assert.equal(next.imageDiagram.params.picture, 'ball')
+  assert.equal(next.answerFormat, 'none')
+  assert.equal(next.imageWidth, 'full')
+  assert.equal(next.teacherScript, 'Count the balls.')
+})
+
+test('a rewrite that is not oral clears the old oral flag and script', () => {
+  const existing = question(2, { oral: true, teacherScript: 'Say the sounds.', diagramBrief: 'a cat' })
+  const next = mergeRegeneratedQuestion(existing, { text: 'Circle the cat.' })
+  assert.equal('oral' in next, false)
+  assert.equal('teacherScript' in next, false)
+  assert.equal('diagramBrief' in next, false)
+})
+
 console.log(`✓ question regeneration — ${passed} tests passed`)
