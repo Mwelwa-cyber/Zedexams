@@ -158,6 +158,13 @@ describe('LearnerNotificationsPage (prototype-v6)', () => {
     expect(screen.queryByText('TIMETABLE ROUTE')).not.toBeInTheDocument()
   })
 
+  it('a feed that failed to load says so instead of "all caught up"', () => {
+    mockValue = { ...mockValue, notifications: [], unreadCount: 0, feedError: true }
+    renderPage()
+    expect(screen.getByRole('alert')).toHaveTextContent(/couldn.t load/i)
+    expect(screen.queryByText(/all caught up/i)).not.toBeInTheDocument()
+  })
+
   it('shows the all-caught-up empty state when the feed is empty', () => {
     mockValue = { ...mockValue, notifications: [], unreadCount: 0 }
     renderPage()

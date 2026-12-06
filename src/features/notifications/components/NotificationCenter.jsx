@@ -107,6 +107,7 @@ export default function NotificationCenter() {
   const {
     notifications,
     loading,
+    feedError,
     hasMore,
     setOpen,
     loadMore,
@@ -280,6 +281,11 @@ export default function NotificationCenter() {
         <div className="flex-1 overflow-y-auto overscroll-contain">
           {loading && notifications.length === 0 ? (
             <div className="px-4 py-10 text-center text-body-sm theme-text-muted">Loading…</div>
+          ) : feedError && notifications.length === 0 ? (
+            <div role="alert" className="px-6 py-14 text-center">
+              <p className="text-body-sm font-bold theme-text">Notifications couldn&rsquo;t load</p>
+              <p className="mt-1 text-xs theme-text-muted">Check your connection — they&rsquo;ll appear here once you&rsquo;re back online.</p>
+            </div>
           ) : filtered.length === 0 ? (
             <div className="flex flex-col items-center justify-center gap-3 px-6 py-14 text-center">
               <span className="flex h-14 w-14 items-center justify-center rounded-full theme-bg-subtle theme-text-muted">

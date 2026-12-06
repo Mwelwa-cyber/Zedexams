@@ -80,19 +80,34 @@ export default function LearnerSubjectPage() {
   useEffect(() => {
     if (!uid || !grade || !subject) { setState((s) => ({ ...s, loading: false })); return undefined }
     let stale = false
-    const safe = (p, fb) => p.catch(() => fb)
+    // Each read is allowed to fail on its own, so one bad read never blanks
+    // the page. But when BOTH content reads fail (offline, permissions) there
+    // is nothing to show, and that must read as an error — before, every
+    // failure was swallowed into an empty list, so the error state below was
+    // unreachable and an outage looked like "no materials for this subject".
+    const FAILED = Symbol('failed')
+    const safe = (p) => p.catch(() => FAILED)
     Promise.all([
       safe(getDocs(query(
         collection(db, 'lessons'),
         where('isPublished', '==', true),
         where('grade', '==', grade),
         fsLimit(300),
-      )), null),
-      safe(getQuizzes({ grade }), []),
-      safe(getUserResults(uid, 50), []),
-      safe(getDocs(query(collection(db, 'noteProgress'), where('uid', '==', uid), fsLimit(100))), null),
-    ]).then(([materialsSnap, quizzes, results, npSnap]) => {
+      ))),
+      safe(getQuizzes({ grade })),
+      safe(getUserResults(uid, 50)),
+      safe(getDocs(query(collection(db, 'noteProgress'), where('uid', '==', uid), fsLimit(100)))),
+    ]).then(([rawMaterials, rawQuizzes, rawResults, rawNp]) => {
       if (stale) return
+      if (rawMaterials === FAILED && rawQuizzes === FAILED) {
+        setState((s) => ({ ...s, loading: false, error: new Error('subject content could not be loaded') }))
+        return
+      }
+      const ok = (v) => (v === FAILED ? null : v)
+      const materialsSnap = ok(rawMaterials)
+      const quizzes = ok(rawQuizzes)
+      const results = ok(rawResults)
+      const npSnap = ok(rawNp)
       setState({
         loading: false,
         error: null,

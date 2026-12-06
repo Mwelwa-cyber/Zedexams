@@ -1013,7 +1013,8 @@
     "test:safe-image-fetch": "node functions/safeImageFetch.test.js",
     "test:expiry-reminder-window": "node functions/messagingHandlers.expiryWindow.test.js",
     "test:teacher-topbar-breakpoint": "node scripts/test-teacher-topbar-breakpoint.mjs",
-    "test:payment-input-labels": "node scripts/test-payment-input-labels.mjs"
+    "test:payment-input-labels": "node scripts/test-payment-input-labels.mjs",
+    "test:demo-trial-results": "node functions/demoTrialResultCore.test.js"
   },
   "lint-staged": {
     "src/**/*.{js,jsx}": "eslint --fix",

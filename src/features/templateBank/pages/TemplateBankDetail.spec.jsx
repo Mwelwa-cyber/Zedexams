@@ -84,6 +84,23 @@ beforeEach(() => {
   service.createLessonPlanFromTemplate.mockClear().mockResolvedValue('new-plan-id')
 })
 
+describe('TemplateBankDetail — load failure', () => {
+  it('a failed load says it could not load and offers a retry, not "not found"', async () => {
+    service.getTemplate.mockRejectedValueOnce(new Error('offline')).mockResolvedValueOnce(TEMPLATE)
+    renderPage()
+    expect(await screen.findByRole('alert')).toHaveTextContent(/couldn.t load/i)
+    expect(screen.queryByText(/could not be found/i)).not.toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Try again' }))
+    expect(await screen.findByTestId('studio-document-preview')).toBeInTheDocument()
+  })
+
+  it('a template that does not exist still reads as not found', async () => {
+    service.getTemplate.mockResolvedValueOnce(null)
+    renderPage()
+    expect(await screen.findByText(/could not be found/i)).toBeInTheDocument()
+  })
+})
+
 describe('TemplateBankDetail — preview', () => {
   it('draws the template through the shared studio document renderer', async () => {
     renderPage()

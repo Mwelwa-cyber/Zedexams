@@ -213,7 +213,11 @@ export default function BulkGrantTrialsPanel() {
                     <td className="px-3 py-2 text-gray-400 text-xs">{i + 1}</td>
                     <td className="px-3 py-2 font-bold text-gray-800">{r.name}</td>
                     <td className="px-3 py-2 font-mono text-xs">{r.email}</td>
-                    <td className="px-3 py-2 font-mono text-xs">{r.password || '—'}</td>
+                    <td className="px-3 py-2 font-mono text-xs">
+                      {r.password || (r.status === 'reused'
+                        ? <span className="font-sans text-gray-500">unchanged (existing account)</span>
+                        : '—')}
+                    </td>
                     <td className="px-3 py-2">
                       <span className={`px-2 py-0.5 rounded-full text-xs font-bold ${STATUS_BADGE[r.status] || 'bg-gray-100 text-gray-700'}`}>
                         {STATUS_ICON[r.status] || '•'} {r.status}

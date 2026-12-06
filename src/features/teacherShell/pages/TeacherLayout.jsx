@@ -50,6 +50,7 @@ export default function TeacherLayout({ children, variant = 'studio' }) {
   const navigate = useNavigate()
   const { pathname } = useLocation()
   const [logoutOpen, setLogoutOpen] = useState(false)
+  const [logoutFailed, setLogoutFailed] = useState(false)
   const [drawerOpen, setDrawerOpen] = useState(false)
   const { dark, toggleTheme } = useDashboardTheme()
   // ONE navigation system is mounted at a time — the other is absent from the
@@ -143,11 +144,15 @@ export default function TeacherLayout({ children, variant = 'studio' }) {
 
   async function confirmLogout() {
     setLogoutOpen(false)
+    setLogoutFailed(false)
     try {
       await logout()
     } catch {
       // A failed sign-out must not send the teacher to /login while still
-      // signed in — that reads as "logged out" and isn't.
+      // signed in — that reads as "logged out" and isn't. It must not be
+      // silent either: the dialog has closed, so without this notice the
+      // button simply appears to do nothing.
+      setLogoutFailed(true)
       return
     }
     navigate('/login')
@@ -237,6 +242,22 @@ export default function TeacherLayout({ children, variant = 'studio' }) {
       {logoutOpen ? (
         <div className={`tdv2 tdv2-bare ${dark ? 'is-dark' : ''}`}>
           <LogoutDialog onCancel={() => setLogoutOpen(false)} onConfirm={confirmLogout} />
+        </div>
+      ) : null}
+      {logoutFailed ? (
+        <div
+          role="alert"
+          className="fixed bottom-24 left-1/2 z-50 flex w-[min(92vw,26rem)] -translate-x-1/2 items-start gap-3 rounded-2xl border border-red-200 bg-white p-4 text-sm font-bold text-red-700 shadow-lg md:bottom-6"
+        >
+          <span className="flex-1">You're still signed in — logging out didn't work. Check your connection and try again.</span>
+          <button
+            type="button"
+            onClick={() => setLogoutFailed(false)}
+            className="rounded-lg px-2 text-red-700 hover:bg-red-50"
+            aria-label="Dismiss"
+          >
+            ×
+          </button>
         </div>
       ) : null}
     </div>

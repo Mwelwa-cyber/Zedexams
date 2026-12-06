@@ -46,6 +46,8 @@ export default function TemplateBankDetail() {
 
   const [template, setTemplate] = useState(null)
   const [loading, setLoading] = useState(true)
+  const [loadFailed, setLoadFailed] = useState(false)
+  const [reloadKey, setReloadKey] = useState(0)
   const [showUseForm, setShowUseForm] = useState(false)
   const [header, setHeader] = useState(EMPTY_HEADER)
   const [busy, setBusy] = useState(false)
@@ -56,11 +58,13 @@ export default function TemplateBankDetail() {
   useEffect(() => {
     let alive = true
     setLoading(true)
+    setLoadFailed(false)
     getTemplate(id)
       .then((t) => { if (alive) setTemplate(t) })
+      .catch(() => { if (alive) { setTemplate(null); setLoadFailed(true) } })
       .finally(() => { if (alive) setLoading(false) })
     return () => { alive = false }
-  }, [id])
+  }, [id, reloadKey])
 
   // A template is previewed as the finished document — same renderer, same
   // stylesheets, same A4 sheets as the Lesson Plan Studio's Preview tab — with
@@ -100,6 +104,25 @@ export default function TemplateBankDetail() {
 
   if (loading) {
     return <div className="mx-auto max-w-4xl px-4 py-10 text-sm text-gray-500">Loading template…</div>
+  }
+  if (!template && loadFailed) {
+    return (
+      <div className="mx-auto max-w-4xl px-4 py-10" role="alert">
+        <p className="text-sm text-gray-700">This template couldn&rsquo;t load. Check your connection and try again.</p>
+        <div className="mt-3 flex gap-3">
+          <button
+            type="button"
+            onClick={() => setReloadKey((k) => k + 1)}
+            className="rounded-lg bg-orange-600 px-3 py-1.5 text-sm font-semibold text-white hover:bg-orange-700"
+          >
+            Try again
+          </button>
+          <Link to="/teacher/templates" className="self-center text-sm font-medium text-orange-700">
+            ← Back to Template Bank
+          </Link>
+        </div>
+      </div>
+    )
   }
   if (!template) {
     return (

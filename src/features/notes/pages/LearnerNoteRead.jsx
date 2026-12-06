@@ -135,7 +135,32 @@ export function LearnerNoteRead() {
     )
   }
 
-  if (error || !note) {
+  if (error && !note) {
+    // A read that FAILED (offline and never saved for offline, a network
+    // error) is not a removed note. It used to share the "Note not found /
+    // may have been removed" screen below, which told an offline learner
+    // their note was gone.
+    return (
+      <HubShell title="Note couldn't load">
+        <div className="lhx-card" role="alert" style={{ padding: 20, textAlign: 'center' }}>
+          <h1 className="lhx-back-title" style={{ marginBottom: 6 }}>This note couldn&rsquo;t load</h1>
+          <p className="lhx-back-sub">
+            Check your connection and try again. Notes you save for offline open without a connection.
+          </p>
+          <div style={{ height: 14 }} />
+          <button type="button" className="lhx-btn lhx-btn-primary lhx-btn-block" onClick={() => window.location.reload()}>
+            Try again
+          </button>
+          <div style={{ height: 8 }} />
+          <button type="button" className="lhx-btn lhx-btn-soft lhx-btn-block" onClick={() => navigate('/notes')}>
+            Back to Notes
+          </button>
+        </div>
+      </HubShell>
+    )
+  }
+
+  if (!note) {
     return (
       <HubShell title="Note not found">
         <div className="lhx-card" style={{ padding: 20, textAlign: 'center' }}>

@@ -30,6 +30,7 @@ const {
   DAILY_QUIZ_QUESTION_COUNT,
   RUNWAY_ALERT_DAYS,
   scoreAttempt,
+  planVoidRecredit,
   canEditQuiz,
   seedFor,
   seedHex,
@@ -219,7 +220,8 @@ exports.answerDailyQuizQuestionHandler = async (request) => {
   const chosen = request.data?.chosen;
   const elapsedMs = Math.max(0, Math.min(Number(request.data?.elapsedMs) || 0, 6 * 60 * 60 * 1000));
 
-  const quizSnap = await db.collection(svc.QUIZZES).doc(svc.quizDocId(grade, date)).get();
+  const quizRef = db.collection(svc.QUIZZES).doc(svc.quizDocId(grade, date));
+  const quizSnap = await quizRef.get();
   if (!quizSnap.exists) {
     throw new HttpsError("failed-precondition", "There is no ranked quiz for today.");
   }
@@ -243,15 +245,22 @@ exports.answerDailyQuizQuestionHandler = async (request) => {
   ]);
   const entry = key.get(questionId);
   const subject = pool.find((q) => q.id === questionId)?.subject || "";
-  const voided = new Set((quiz.voidedQuestionIds || []).map(String));
-  const isVoid = voided.has(questionId);
-  // A question whose bank row has gone missing is credited rather than marked
-  // wrong: the learner answered what they were shown, and we can no longer
-  // prove what the right answer was.
-  const correct = isVoid || !entry ? true : choiceEquals(chosen, entry.correctAnswer);
 
   const attemptRef = db.collection(svc.ATTEMPTS).doc(svc.attemptDocId(uid, date));
   const outcome = await db.runTransaction(async (tx) => {
+    // The voided list is read INSIDE the transaction. Read outside it, an
+    // answer racing an admin void could be marked wrong against the old list
+    // and committed after the void's re-credit sweep had already passed this
+    // attempt — the learner then kept a wrong mark on a removed question.
+    // Reading the quiz doc here serialises the two.
+    const liveQuiz = await tx.get(quizRef);
+    const voided = new Set(((liveQuiz.exists ? liveQuiz.data() : quiz).voidedQuestionIds || []).map(String));
+    const isVoid = voided.has(questionId);
+    // A question whose bank row has gone missing is credited rather than marked
+    // wrong: the learner answered what they were shown, and we can no longer
+    // prove what the right answer was.
+    const correct = isVoid || !entry ? true : choiceEquals(chosen, entry.correctAnswer);
+
     const snap = await tx.get(attemptRef);
     const existing = snap.exists ? snap.data() : null;
     const rows = existing?.perQuestion ? [...existing.perQuestion] : [];
@@ -689,49 +698,72 @@ exports.adminVoidDailyQuizQuestionHandler = async (request) => {
     lastEditedAt: FieldValue.serverTimestamp(),
   });
 
-  // Re-credit everyone who already played. Batched, and bounded by the
-  // grade-day, which is at most one attempt per learner.
+  // Re-credit everyone who already played. Bounded by the grade-day, which
+  // is at most one attempt per learner.
+  //
+  // Each attempt is re-read and rewritten in its OWN transaction together
+  // with its leaderboard entry. The old loop updated the attempt from a
+  // query snapshot and wrote the board in two further writes, which could:
+  // overwrite answers a learner submitted between the query and the update;
+  // pay a zero-point finisher onto the board with no day and no name; and,
+  // if a board write failed after the attempt was marked voided, lose the
+  // points for good (a retry skips a voided row). The rules are
+  // planVoidRecredit's (dailyQuizCore.js), unit-tested there.
   const attempts = await db.collection(svc.ATTEMPTS)
       .where("grade", "==", grade).where("date", "==", date).get();
+  const weekId = svc.weekIdFor(date);
   let recredited = 0;
+  let failed = 0;
   for (const doc of attempts.docs) {
-    const data = doc.data();
-    const row = (data.perQuestion || []).find((r) => String(r.questionId) === questionId);
-    if (!row || row.voided || row.correct) continue; // already credited
-    const perQuestion = (data.perQuestion || []).map((r) =>
-      String(r.questionId) === questionId ? {...r, voided: true, correct: true} : r);
-    const marks = perQuestion.filter((r) => !r.voided).map((r) => (r.correct ? 1 : 0));
-    const voidedCount = perQuestion.filter((r) => r.voided).length;
-    const rescored = scoreAttempt({marks, voidedCount, count: data.total || DAILY_QUIZ_QUESTION_COUNT});
-    const delta = rescored.points - (data.points || 0);
-    await doc.ref.update({
-      perQuestion,
-      correct: rescored.correct,
-      credited: rescored.credited,
-      points: rescored.points,
-      allCorrect: rescored.allCorrect,
-    });
-    if (delta !== 0 && data.ranked && !data.boardHidden) {
-      try {
-        await svc.bumpLeaderboard(db, {
-          grade, uid: data.uid, date, points: delta, elapsedMs: 0,
-        });
-        // bumpLeaderboard counts a day played; a re-credit is not a new day.
-        await db.collection(svc.LEADERBOARDS).doc(grade)
-            .collection("weeks").doc(svc.weekIdFor(date))
-            .collection("entries").doc(String(data.uid))
-            .update({daysPlayed: FieldValue.increment(-1)});
-      } catch (err) {
-        console.error("[dailyQuiz] re-credit board write failed:", err?.message || err);
-      }
+    try {
+      const learnerUid = String(doc.data().uid || "");
+      const entryRef = db.collection(svc.LEADERBOARDS).doc(grade)
+          .collection("weeks").doc(weekId)
+          .collection("entries").doc(learnerUid);
+      const userRef = db.collection("users").doc(learnerUid);
+      const changed = await db.runTransaction(async (tx) => {
+        const snap = await tx.get(doc.ref);
+        if (!snap.exists) return false;
+        const data = snap.data();
+        const plan = planVoidRecredit(data, questionId);
+        if (plan.skip) return false;
+        let userSnap = null;
+        if (plan.board && plan.board.addDay && learnerUid) userSnap = await tx.get(userRef);
+
+        tx.update(doc.ref, {perQuestion: plan.perQuestion, ...(plan.scoreFields || {})});
+        if (plan.board && learnerUid) {
+          const entry = {
+            uid: learnerUid,
+            grade,
+            weekId,
+            points: FieldValue.increment(plan.board.points),
+            updatedAt: FieldValue.serverTimestamp(),
+          };
+          if (plan.board.addDay) {
+            // First time this day reaches the board: count the day, its
+            // tie-break time and the public name, as the finalising write does.
+            const user = userSnap && userSnap.exists ? userSnap.data() : {};
+            entry.daysPlayed = FieldValue.increment(1);
+            entry.totalElapsedMs = FieldValue.increment(plan.board.elapsedMs);
+            entry.displayName = publicLearnerName(user.displayName || user.name);
+          }
+          tx.set(entryRef, entry, {merge: true});
+        }
+        return true;
+      });
+      if (changed) recredited += 1;
+    } catch (err) {
+      failed += 1;
+      console.error("[dailyQuiz] void re-credit failed for", doc.id, err?.message || err);
     }
-    recredited += 1;
   }
 
   await svc.logEvent(db, {
-    type: "admin_void", grade, date, questionId, actorUid: uid, reason, recredited,
+    type: "admin_void", grade, date, questionId, actorUid: uid, reason, recredited, failed,
   });
-  return {questionId, recredited};
+  // A failed attempt is safe to retry: voiding again re-credits exactly the
+  // attempts whose row is not voided yet, and nothing else.
+  return {questionId, recredited, failed};
 };
 
 module.exports.DAILY_QUIZ_GRADES = DAILY_QUIZ_GRADES;

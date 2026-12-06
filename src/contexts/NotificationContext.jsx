@@ -83,6 +83,9 @@ export function NotificationProvider({ children }) {
   const [olderPages, setOlderPages] = useState([])
   const [unreadCount, setUnreadCount] = useState(0)
   const [loading, setLoading] = useState(true)
+  // The live feed failed to load (offline, permissions). Without this an
+  // unreadable feed looked exactly like an empty one: "You're all caught up!".
+  const [feedError, setFeedError] = useState(false)
   const [hasMore, setHasMore] = useState(false)
   const [open, setOpen] = useState(false)
 
@@ -108,12 +111,14 @@ export function NotificationProvider({ children }) {
       setOlderPages([])
       setUnreadCount(0)
       setLoading(false)
+      setFeedError(false)
       setHasMore(false)
       liveCursorRef.current = null
       olderCursorRef.current = null
       return undefined
     }
     setLoading(true)
+    setFeedError(false)
     const q = query(
       collection(db, 'notifications', uid, 'feed'),
       orderBy('createdAt', 'desc'),
@@ -127,10 +132,12 @@ export function NotificationProvider({ children }) {
         // Only the first page can grow the "load more" affordance until the
         // user paginates; once they do, olderCursorRef drives it.
         if (!olderCursorRef.current) setHasMore(snap.size === PAGE_SIZE)
+        setFeedError(false)
         setLoading(false)
       },
       (err) => {
         console.warn('[notifications] feed subscribe failed:', err)
+        setFeedError(true)
         setLoading(false)
       },
     )
@@ -344,6 +351,7 @@ export function NotificationProvider({ children }) {
       notifications,
       unreadCount,
       loading,
+      feedError,
       hasMore,
       open,
       setOpen,
@@ -353,7 +361,7 @@ export function NotificationProvider({ children }) {
       remove,
       removeAll,
     }),
-    [notifications, unreadCount, loading, hasMore, open, loadMore, markRead, markAllRead, remove, removeAll],
+    [notifications, unreadCount, loading, feedError, hasMore, open, loadMore, markRead, markAllRead, remove, removeAll],
   )
 
   return <NotificationContext.Provider value={value}>{children}</NotificationContext.Provider>
