@@ -2498,6 +2498,24 @@
       "classification": "mechanical",
       "batch": null
     },
+    "questionBankImagesOnWrite": {
+      "kind": "factory",
+      "inline": false,
+      "options": {
+        "document": "\"questionBank/{bankId}\"",
+        "region": "\"africa-south1\"",
+        "timeoutSeconds": "120",
+        "memory": "\"256MiB\"",
+        "retry": "true"
+      },
+      "optionsFrom": "./questionBankImages/bankImageOwnership (factory createQuestionBankImagesOnWrite)",
+      "optionsUnresolved": null,
+      "target": "require('./questionBankImages/bankImageOwnership').createQuestionBankImagesOnWrite({ onDocumentWritten: require('firebase-functions/v2/firestore').onDocumentWritten, getFirestore, getStorage, })",
+      "rewritePath": null,
+      "rewriteRegion": null,
+      "classification": "mechanical",
+      "batch": null
+    },
     "questionReviewOnWrite": {
       "kind": "factory",
       "inline": false,

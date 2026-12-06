@@ -25,6 +25,23 @@ export function questionDocPaths(data, bucketName) {
   return collectQuestionImagePaths(data || {}, bucketName);
 }
 
+/**
+ * Paths a question-bank row shows. A bank row stores its question as a JSON
+ * STRING in `data` (buildBankRow), so its pictures are not top-level fields —
+ * read as a question doc, a bank row shows nothing, and every picture only the
+ * bank holds would look like an orphan.
+ */
+export function bankRowPaths(row, bucketName) {
+  let q = null
+  try {
+    q = typeof row?.data === 'string' ? JSON.parse(row.data) : null
+  } catch { q = null }
+  return [
+    ...collectQuestionImagePaths(row || {}, bucketName),
+    ...(q && typeof q === 'object' ? collectQuestionImagePaths(q, bucketName) : []),
+  ]
+}
+
 /** Paths a parent document (a paper or a quiz) shows on itself. */
 export function parentDocPaths(data, bucketName) {
   const out = [];
@@ -40,5 +57,5 @@ export function parentDocPaths(data, bucketName) {
 export const LIVE_REF_SOURCES = Object.freeze({
   questionGroups: ["questions"],
   parentCollections: ["assessments", "quizzes"],
-  questionCollections: ["questionBank"],
+  bankCollections: ["questionBank"],
 });

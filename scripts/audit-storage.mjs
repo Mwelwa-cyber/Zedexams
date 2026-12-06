@@ -36,7 +36,7 @@
 import { loadAdminSdk } from './lib/adminSdk.mjs'
 import process from "node:process";
 import {paperStoragePaths} from "./lib/paperStoragePaths.mjs";
-import {questionDocPaths, parentDocPaths, LIVE_REF_SOURCES} from "./lib/liveImageRefs.mjs";
+import {questionDocPaths, parentDocPaths, bankRowPaths, LIVE_REF_SOURCES} from "./lib/liveImageRefs.mjs";
 const admin = await loadAdminSdk()
 
 const argv = process.argv.slice(2);
@@ -83,6 +83,11 @@ const PREFIXES = [
   "papers/",
   "invoices/",
   "syllabi/",
+  // Pictures owned by question-bank rows (functions/questionBankImages/).
+  // Nothing deletes these on the request path — a deleted bank row leaves
+  // them, because a paper question inserted from it may still show them —
+  // so this audit is what reclaims the ones nothing references any more.
+  "question-bank-images/",
 ];
 
 const cutoffMs = Date.now() - MIN_AGE_DAYS * 24 * 60 * 60 * 1000;
@@ -171,9 +176,9 @@ async function liveQuestionImagePaths() {
     const snap = await db.collectionGroup(group).get();
     for (const d of snap.docs) add(questionDocPaths(d.data(), null));
   }
-  for (const name of LIVE_REF_SOURCES.questionCollections) {
+  for (const name of LIVE_REF_SOURCES.bankCollections) {
     const snap = await db.collection(name).get();
-    for (const d of snap.docs) add(questionDocPaths(d.data(), null));
+    for (const d of snap.docs) add(bankRowPaths(d.data(), null));
   }
   for (const name of LIVE_REF_SOURCES.parentCollections) {
     const snap = await db.collection(name).get();
@@ -278,7 +283,7 @@ async function findOrphans(summaries) {
   // --- quiz-images / assessment-images: any path not referenced by a
   // question doc is an orphan.
   const livePaths = await liveQuestionImagePaths();
-  for (const prefix of ["quiz-images/", "assessment-images/"]) {
+  for (const prefix of ["quiz-images/", "assessment-images/", "question-bank-images/"]) {
     const s = summaries.get(prefix);
     if (!s) continue;
     for (const f of s.files) {
