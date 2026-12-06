@@ -7762,3 +7762,27 @@ html.dark .dark\:bg-slate-900 { background-color: #1C1C1E; }
 html.dark .dark\:bg-slate-800 { background-color: #2A2A2C; }
 html.dark .dark\:text-slate-300 { color: #D0D0D5; }
 html.dark .dark\:text-slate-400 { color: #AEAEB4; }
+
+/* ── Translucent-white and amber surfaces, teacher Night (2026-12-06) ──────
+ * `bg-white/60` over a dark page is mid-grey, and the cream `#faf6ee` panels
+ * were inline styles: both left light-on-light or grey-on-grey text in the SBA
+ * hub, Notes Studio's Format panel and the Weekly Focus forecast. The learner
+ * remap above deliberately skips opacity variants (washes over artwork); on the
+ * studio surfaces they ARE the card, so they get the card token here. */
+.studio-tint-panel { background: #faf6ee; }
+html[data-theme='night'] .studio-tint-panel { background: #2C2C2E; }
+html[data-theme='night'] body .bg-white\/60,
+html[data-theme='night'] body .bg-white\/70,
+html[data-theme='night'] body .bg-white\/80,
+html[data-theme='night'] body .hover\:bg-white:hover { background-color: #2A2A2C; }
+html[data-theme='night'] body .bg-amber-50 { background-color: #3A3426; }
+html[data-theme='night'] body .bg-amber-100,
+html[data-theme='night'] body .hover\:bg-amber-100:hover { background-color: #4A402A; }
+html[data-theme='night'] body .text-amber-700,
+html[data-theme='night'] body .text-amber-800,
+html[data-theme='night'] body .text-amber-900 { color: #F2D58A; }
+html[data-theme='night'] body .border-amber-200,
+html[data-theme='night'] body .border-amber-300,
+html[data-theme='night'] body .border-amber-400 { border-color: #7A6A3A; }
+html[data-theme='night'] body .sba-accent-link { color: #5CC8E0 !important; }
+html[data-theme='night'] body .sba-accent-chip { background: #1F3B44 !important; color: #8FDDF0 !important; }

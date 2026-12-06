@@ -77,7 +77,7 @@ export default function SbaHub() {
                   <li key={j} className="flex gap-2 text-xs leading-snug" style={{ color: 'var(--zt-text-muted)' }}>
                     <span
                       aria-hidden="true"
-                      className="flex-none grid place-items-center rounded-full text-[10px] font-black"
+                      className="sba-accent-chip flex-none grid place-items-center rounded-full text-[10px] font-black"
                       style={{ width: 18, height: 18, background: '#e0f2f7', color: '#0e7490' }}
                     >
                       {j + 1}
@@ -88,7 +88,7 @@ export default function SbaHub() {
               </ol>
               <Link
                 to={step.to}
-                className="mt-3 inline-block text-xs font-black no-underline"
+                className="sba-accent-link mt-3 inline-block text-xs font-black no-underline"
                 style={{ color: '#0e7490' }}
               >
                 Open {step.tool || step.title} →
