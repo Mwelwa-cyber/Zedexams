@@ -327,7 +327,7 @@
         {
           "type": "data",
           "cells": {
-            "TOPIC": "3.1",
+            "TOPIC": "3.1 Soil Science",
             "SUB-TOPIC": "3.1.1 Soil Fertility",
             "SPECIFIC COMPETENCES": "3.1.1.1 Determine radicals in a sample of fertiliser",
             "LEARNING ACTIVITIES": "• Analysing the absorption of nutrients by plants (carbonate ions, nitrate ions, sulphate ions, calcium ions, ammonium ions, phosphate ions)\n• Determining the availability of carbonate ions, nitrate ions, sulphate ions, calcium ions, ammonium ions, phosphate ions by carrying out wet tests\n• Determining suitable combination of fertilisers that would improve Soil fertility",
@@ -338,7 +338,7 @@
           "type": "data",
           "cells": {
             "TOPIC": "3.2 Climate-Smart Agriculture",
-            "SUB-TOPIC": "3.2.1 Soil Fertility",
+            "SUB-TOPIC": "3.2.1 Climate-Smart Agriculture Practices",
             "SPECIFIC COMPETENCES": "3.2.1.1 Practise Climate-Smart Agriculture",
             "LEARNING ACTIVITIES": "• Exploring the importance of sustainable agriculture practices for long-term food security\n• Practicing the strategies through which farmers can use to enhance productivity, strengthen resilience and mitigating the effects of climate change (crop rotation, zero tillage/conservation farming…)\n• Enhancing productivity: 9 Zero tillage or no tillage, improved feed management, adoption of nitrogen efficient varieties, livestock manure management, water harvesting irrigation, greenhouse crop production (description,",
             "EXPECTED STANDARD": "Climate-Smart Agriculture practices practised correctly value and construction of greenhouses) 9 Adapting (use short duration cultivars, adopting varieties resistance to heat and drought, change irrigation practices, early sowing or planting, improve genetics and production of livestock) 9 Mitigating effects of climate change: (Refer to Agroforestry, aquaponics, reduced use of nitrogenous fertilisers, use of clean and green renewable energy such as a biogas, solar and wind…)"
@@ -348,7 +348,7 @@
           "type": "data",
           "cells": {
             "TOPIC": "3.3 Farm Structures And Machinery",
-            "SUB-TOPIC": "3.3.1 Climate Smart Agriculture Practices",
+            "SUB-TOPIC": "3.3.1 Farm Power",
             "SPECIFIC COMPETENCES": "3.3.1.1 Use different sources of power on the farm",
             "LEARNING ACTIVITIES": "• Exploring different sources of farm power (human, animal, internal combustion engine, biomass, solar, water, wind…)\n• Applying different sources of farm power",
             "EXPECTED STANDARD": "Different sources of power on the farm used correctly"
@@ -378,7 +378,7 @@
           "type": "data",
           "cells": {
             "TOPIC": "3.4 Crop Production",
-            "SUB-TOPIC": "3.4.1 Farm Power",
+            "SUB-TOPIC": "3.4.1 Fruit and Tuber Crop Production",
             "SPECIFIC COMPETENCES": "3.4.1.1 Grow fruit crops",
             "LEARNING ACTIVITIES": "• Describing a fruit crop\n• Exploring varieties of the common fruit crops found a local area\n• Investigating the nutritive and economical value of fruits\n• Selecting a site suitable for fruit crop production\n• Carrying out routine management practices on a fruit crop being studied from nursery/in’situ to harvesting (seedbed preparation, sowing/planting-propagation, irrigation, weeding, fertilizer application, pest and disease control, harvesting…)\n• Adding value, storing and marketing fruits\n• Analysing yields and quality of the produce for possible improvement\n• Exploring innovative ways of increasing productivity",
             "EXPECTED STANDARD": "Fruit crops grown successfully"
@@ -388,7 +388,7 @@
           "type": "data",
           "cells": {
             "TOPIC": "",
-            "SUB-TOPIC": "3.4.1 Farm Power",
+            "SUB-TOPIC": "3.4.1 Fruit and Tuber Crop Production",
             "SPECIFIC COMPETENCES": "3.4.1.2 Grow tuber crops",
             "LEARNING ACTIVITIES": "• Describing a tuber crop\n• Exploring varieties of the common tuber crops found in a local area\n• Tuber crops grown successfully\n• Investigating the nutritive and economical value of tubers\n• Selecting a site suitable for fruit crop production\n• Carrying out routine management practices on a tuber crop being studied from planting to harvesting (seedbed preparation, planting- propagation, irrigation, weeding, fertilizer application, pest and disease control, harvesting…)\n• Adding value, storing and marketing tubers\n• Analysing yields and quality of the produce for possible improvement",
             "EXPECTED STANDARD": "Exploring innovative ways of increasing productivity"
@@ -398,7 +398,7 @@
           "type": "data",
           "cells": {
             "TOPIC": "3.5 Livestock Production",
-            "SUB-TOPIC": "3.5.1 Fruit and Tuber Crop Production.",
+            "SUB-TOPIC": "3.5.1 Pasture Management",
             "SPECIFIC COMPETENCES": "3.5.1.1 Manage different pastures for livestock",
             "LEARNING ACTIVITIES": "• Describing pasture management\n• Exploring types of pastures (grasses/legumes/fodder)\n• Carrying out routine management of natural and improved pastures (include ley farming)\n• Illustrating different grazing management systems\n• Calculating carrying capacity and stocking rate\n• Preserving pastures in the form of hay and silage\n• Different Pastures for livestock managed correctly",
             "EXPECTED STANDARD": "Exploring innovative ways of improving yield and nutritive value of pastures"
@@ -428,7 +428,7 @@
           "type": "data",
           "cells": {
             "TOPIC": "3.6 Farm Management",
-            "SUB-TOPIC": "3.6.1 Pasture Management",
+            "SUB-TOPIC": "3.6.1 Agricultural Economics",
             "SPECIFIC COMPETENCES": "3.6.1.1 Demonstrate understanding of agricultural economics",
             "LEARNING ACTIVITIES": "• Describing agricultural economics\n• Applying opportunity cost in agricultural production\n• Analysing the law of supply and demand\n• Investigating the effects of controlling prices of agricultural inputs and products on demand and supply\n• Investigating risks in agriculture (production or yield risks, price or market risks, institution risks, human risks,\n• Understanding agricultural economics demonstrated accordingly financial risks, asset risks) and uncertainties in agriculture and ways of mitigating them such as insurance, diversification, input rationing, vertical integration, production and marketing contracts",
             "EXPECTED STANDARD": "Practising insurance policies in agricultural enterprise FORM"
@@ -2145,6 +2145,26 @@
         {
           "type": "data",
           "cells": {
+            "TOPIC": "",
+            "SUB-TOPIC": "2.1.2 Limits of Science",
+            "SPECIFIC COMPETENCES": "2.1.2.1 Identify the limits of science",
+            "LEARNING ACTIVITIES": "• Explaining the limits of science (laws, language, tools, dynamic nature of elements, inconsistence of elements)\n• Classifying limits of science (beliefs, natural laws, ecological laws)",
+            "EXPECTED STANDARD": "Limits of science identified accordingly"
+          }
+        },
+        {
+          "type": "data",
+          "cells": {
+            "TOPIC": "",
+            "SUB-TOPIC": "2.1.3 Scientific Ethics",
+            "SPECIFIC COMPETENCES": "2.1.3.1 Evaluate ethics of scientific research",
+            "LEARNING ACTIVITIES": "• Determining scientific ethics of a given research (consent, no discrimination, honesty, confidentiality)\n• Applying the ethics of scientific research",
+            "EXPECTED STANDARD": "Scientific ethics evaluated appropriately"
+          }
+        },
+        {
+          "type": "data",
+          "cells": {
             "TOPIC": "2.2 Principles of Cellular Life",
             "SUB-TOPIC": "2.2.1 Micrographs",
             "SPECIFIC COMPETENCES": "2.2.1.1 Interpret micrographs",
@@ -2225,7 +2245,7 @@
         {
           "type": "data",
           "cells": {
-            "TOPIC": "2.4",
+            "TOPIC": "2.4 Continuity of Life",
             "SUB-TOPIC": "2.4.1 Reproduction in plants",
             "SPECIFIC COMPETENCES": "2.4.1.1 Propagate different plants using asexual reproduction modes",
             "LEARNING ACTIVITIES": "• Explaining the different modes of asexual reproduction in plants\n• Analysing the advantages and disadvantages of vegetative propagation (advantages: increase yields, genetic stability, increased rate in maturity; disadvantages: no genetic variation, plants prone to diseases, overcrowding, undesirable characteristics maintained)\n• Applying different modes of asexual reproduction to propagate different plants (grafting, budding, layering: - vegetative structures, runners, suckers, stems, corms, stem tubers, root tubers, bulbs, rhizomes)",
@@ -2265,7 +2285,7 @@
         {
           "type": "data",
           "cells": {
-            "TOPIC": "2.5 Coordination",
+            "TOPIC": "2.5 Coordination and Response",
             "SUB-TOPIC": "2.5.2 Health and Disease",
             "SPECIFIC COMPETENCES": "2.5.2.1 Explore infectious diseases that affect human beings",
             "LEARNING ACTIVITIES": "• Describing health and disease\n• Identifying infectious diseases (TB, cholera, COVID-19, influenza, HIV and AIDS and STIs…)\n• Categorising infectious diseases (airborne: TB, COVID-19, influenza …; waterborne: cholera, dysentery, typhoid, bilharzia...; foodborne: cholera…)\n• Exploring the causative agents, signs and symptoms, methods of transmission, prevention and treatment.\n• Dispelling myths and misconceptions of infectious diseases such as TB, AIDS and COVID-19\n• Evaluating the economic importance of infectious diseases\n• Infectious diseases that affect human beings explored accordingly Explore non- infectious diseases that affect human beings\n• Describing non-infectious diseases\n• Categorising non-infectious diseases: parasitic (malaria, bilharzia); genetic (asthma, sickle cell anaemia); mental illness; dietary diseases (type 2 diabetes, hypertension, hypotension)\n• Exploring causative agents, signs and symptoms, management and treatment of non-infectious diseases.\n• Investigating life cycles of a housefly and a mosquito (egg, larva, pupa, adult)\n• Identifying the role of houseflies and mosquitoes in disease transmission\n• Relating the control of malaria to the life cycle of the mosquito (biological and chemical control)\n• Relating the control of waterborne\n• Non-infectious diseases effectively explored accordingly SUB-TOPICS diseases to the life cycle of a housefly\n• Devising home-made remedies to eliminate or control causative agents of diseases (refer to houseflies and mosquitoes)",
@@ -2276,6 +2296,26 @@
           "type": "data",
           "cells": {
             "TOPIC": "2.6 Ecological Relationships and Evolution",
+            "SUB-TOPIC": "2.6.1 Classification of Organisms",
+            "SPECIFIC COMPETENCES": "2.6.1.1 Classify different organisms into kingdoms",
+            "LEARNING ACTIVITIES": "• Exploring the local environment to collect different living organisms\n• Grouping organisms into specific kingdoms-(Archea-bacteria, Eubacteria, Fungi, Protista, Plantae and Animalia)\n• Analysing characteristics of organisms in each kingdom\n• Evaluating the importance of classifying organisms",
+            "EXPECTED STANDARD": "Different organisms classified into kingdoms accordingly"
+          }
+        },
+        {
+          "type": "data",
+          "cells": {
+            "TOPIC": "",
+            "SUB-TOPIC": "2.6.2 Feeding Relationships and Energy Flow",
+            "SPECIFIC COMPETENCES": "2.6.2.1 Demonstrate understanding of feeding relationships and energy flow in the ecosystem",
+            "LEARNING ACTIVITIES": "• Illustrating the flow of energy along food chains and food webs (ultimate source of energy- the sun, non-cyclical nature of energy flow)\n• Designing a food chain based on living organisms in the local environment\n• Designing a food web based on living organisms in the local environment\n• Distinguishing a food chain from a food web\n• Predicting effects of a disturbance in food chains and food webs (decrease/increase in population of predators/ prey ….)",
+            "EXPECTED STANDARD": "Understanding of feeding relationships and energy flow in the ecosystem demonstrated accordingly"
+          }
+        },
+        {
+          "type": "data",
+          "cells": {
+            "TOPIC": "",
             "SUB-TOPIC": "2.6.3 Pollution",
             "SPECIFIC COMPETENCES": "2.6.3.1 Analyse the undesirable effects of pollution on the environment",
             "LEARNING ACTIVITIES": "• Describing pollution\n• Categorizing types of pollution (air, water, land pollution)\n• Analysing the undesirable effects of pollution on the environment (Green house effects, global warming leading to climate change, acid rain, eutrophication…)\n• Undesirable effects of pollution on the environment analysed appropriately SUB-TOPICS",
