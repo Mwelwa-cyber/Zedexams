@@ -711,7 +711,7 @@ export default function NotesStudio() {
             {/* Learner presentation (§5). Shown in BOTH tabs: a note built from a
                 lesson plan is still a handout or a board sheet. */}
             {isLearnerMode && (
-              <div className="space-y-4 rounded-xl p-3" style={{ background: '#faf6ee', border: '1.5px solid var(--zt-line)' }}>
+              <div className="studio-tint-panel space-y-4 rounded-xl p-3" style={{ border: '1.5px solid var(--zt-line)' }}>
                 <SegmentedControl
                   label="Format"
                   value={form.format}
@@ -869,8 +869,8 @@ export default function NotesStudio() {
                     offering an image generator beside it would be offering a
                     worse picture at a cost. */}
                 {!isLearnerDocument && notes.keyConcepts?.length > 0 && diagramStatus !== 'done' && (
-                  <div className="mt-6 rounded-2xl border-2 border-dashed p-4 flex flex-wrap items-center justify-between gap-3"
-                    style={{ borderColor: 'var(--zt-line)', background: '#faf6ee' }}>
+                  <div className="studio-tint-panel mt-6 rounded-2xl border-2 border-dashed p-4 flex flex-wrap items-center justify-between gap-3"
+                    style={{ borderColor: 'var(--zt-line)' }}>
                     <div>
                       <p className="text-sm font-black" style={{ color: 'var(--zt-text)' }}>
                         🎨 Add AI diagrams to key concepts
