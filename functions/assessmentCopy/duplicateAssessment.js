@@ -18,17 +18,28 @@ const core = require("./duplicateAssessmentCore");
 const COPY_CONCURRENCY = 5;
 const BATCH_LIMIT = 450;
 
+/**
+ * Run `fn` over `items`, `limit` at a time. On the first failure no NEW item
+ * is started, and the call waits for every item already running before it
+ * rejects — so whoever cleans up afterwards sees every copy that landed.
+ * (Promise.all over the workers would reject while one was still mid-copy,
+ * and that copy would land after the clean-up had run.)
+ */
 async function mapLimit(items, limit, fn) {
-  const out = new Array(items.length);
   let next = 0;
+  let firstError = null;
   async function worker() {
-    while (next < items.length) {
+    while (!firstError && next < items.length) {
       const i = next++;
-      out[i] = await fn(items[i], i);
+      try {
+        await fn(items[i], i);
+      } catch (err) {
+        if (!firstError) firstError = err;
+      }
     }
   }
   await Promise.all(Array.from({length: Math.min(limit, items.length)}, worker));
-  return out;
+  if (firstError) throw firstError;
 }
 
 function isNotFound(err) {

@@ -1593,14 +1593,25 @@ caller owns. It runs on the server because a copy must OWN its Storage
 objects: the `onAssessmentQuestion*` cleanup triggers delete a removed
 question's blobs and spare only those a SIBLING in the same paper still shows,
 so a copy sharing the original's files would lose its pictures when the
-original was deleted. Every question and passage image in our bucket is copied
-to `assessment-images/{uid}/copies/{newId}/…` with a fresh download token (the
-school logo is a profile asset and stays shared). Blobs first, questions next,
-the paper document LAST; any failure removes what was written and leaves the
-original untouched. A teacher-named title gains " (copy)"; a generated one
+original was deleted. Every QUESTION image in our bucket is copied to
+`assessment-images/{uid}/copies/{newId}/…` with a fresh download token. Images
+on the paper document itself — passage pictures and the school logo — stay
+SHARED: nothing ever deletes those, so sharing cannot blank either paper, while
+a copied passage picture would be orphaned when the copy was deleted. Blobs
+first, questions next, the paper document LAST; on any failure no new copy is
+started, the ones already running are waited for, and everything written is
+removed, leaving the original untouched. A teacher-named title gains " (copy)"; a generated one
 stays `auto` so a copy retargeted to another term renames itself, and the
 library marks it with a Copy chip (`copiedFrom`). Owner-only: someone else's
 paper reads as not found.
+
+**The orphan audit counts all of these as live** (`scripts/lib/liveImageRefs.mjs`,
+`test:live-image-refs`). `audit-storage.mjs --orphans --delete` used to keep a
+short field list of its own that missed stacked figures (`images[].url`),
+passage pictures on paper/quiz documents and question-bank rows, so after the
+7-day cutoff it would have deleted live pictures. It now takes question fields
+from the triggers' own collector and also scans `assessments`, `quizzes` and
+`questionBank`.
 
 **Known, not fixed:** the question bank has the sharing problem this avoids.
 `captureQuestionsToBank` / bank inserts copy a question's image URL verbatim,

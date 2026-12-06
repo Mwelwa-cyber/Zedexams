@@ -10,6 +10,13 @@
  * Storage object a copied paper shows is copied to a path the copy owns, and
  * the copy's fields are rewritten to the new URLs. Nothing is shared.
  *
+ * What is NOT copied: images on the paper document itself — passage pictures
+ * (`passages[].imageUrl`) and the school logo. No trigger ever deletes those,
+ * so sharing them cannot blank either paper, and a copied passage picture
+ * would be left behind when the copy was deleted (nothing cleans a parent
+ * document's images). Shared, they stay referenced for as long as either
+ * paper exists.
+ *
  * Everything here is deterministic and free of Firebase so it runs under
  * plain `node`.
  */
@@ -46,15 +53,6 @@ function questionImageUrls(q) {
   return out;
 }
 
-/** Every image URL on the paper doc that belongs to the paper (not the school logo). */
-function assessmentImageUrls(a) {
-  const out = [];
-  if (a && Array.isArray(a.passages)) {
-    for (const p of a.passages) if (p && p.imageUrl) out.push(p.imageUrl);
-  }
-  return out;
-}
-
 /**
  * The Storage objects to copy, de-duplicated. Each entry is
  * { url, path } for a URL that resolves into OUR bucket. External URLs and
@@ -62,7 +60,7 @@ function assessmentImageUrls(a) {
  */
 function planBlobCopies(assessment, questions, bucketName) {
   const byUrl = new Map();
-  const urls = [...assessmentImageUrls(assessment)];
+  const urls = [];
   for (const q of questions || []) urls.push(...questionImageUrls(q));
   for (const url of urls) {
     if (byUrl.has(url)) continue;
@@ -122,9 +120,6 @@ function buildCopiedAssessment(assessment, {uid, map}) {
   if (out.libraryMeta && typeof out.libraryMeta === "object") {
     out.libraryMeta = {...out.libraryMeta, createdBy: uid};
   }
-  if (Array.isArray(out.passages)) {
-    out.passages = out.passages.map((p) => (p && p.imageUrl ? {...p, imageUrl: swap(p.imageUrl, map)} : p));
-  }
   out.copiedFrom = assessment.id;
   out.copiedFromTitle = String(assessment.title || "").slice(0, TITLE_MAX);
   return out;
@@ -155,7 +150,6 @@ module.exports = {
   TITLE_MAX,
   copyTitle,
   questionImageUrls,
-  assessmentImageUrls,
   planBlobCopies,
   destinationPath,
   downloadUrl,

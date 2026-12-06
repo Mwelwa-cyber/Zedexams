@@ -1,4 +1,3 @@
-/* eslint-disable no-console */
 const assert = require("node:assert");
 const core = require("./duplicateAssessmentCore");
 const {duplicateAssessmentWith} = require("./duplicateAssessment");
@@ -135,12 +134,15 @@ const deps = (db, bucket, extra = {}) => ({db, bucket, uid: "u1", role: "teacher
     const plan = core.planBlobCopies({...seed["assessments/A1"], id: "A1"}, qs, BUCKET);
     assert.deepStrictEqual(plan.map((p) => p.path).sort(), [
       "assessment-images/u1/a.png", "assessment-images/u1/b.png",
-      "assessment-images/u1/missing.png", "assessment-images/u1/passage.png",
+      "assessment-images/u1/missing.png",
     ]);
   });
 
-  await test("the school logo is not the paper's to copy", () => {
-    const plan = core.planBlobCopies({schoolLogoUrl: url("school-logos/u1/logo.png")}, [], BUCKET);
+  await test("pictures on the paper document (passages, school logo) are shared, not copied", () => {
+    const plan = core.planBlobCopies({
+      schoolLogoUrl: url("school-logos/u1/logo.png"),
+      passages: [{imageUrl: url("assessment-images/u1/passage.png")}],
+    }, [], BUCKET);
     assert.strictEqual(plan.length, 0);
   });
 
@@ -152,21 +154,23 @@ const deps = (db, bucket, extra = {}) => ({db, bucket, uid: "u1", role: "teacher
 
   console.log("\nduplicateAssessment — the copy owns its pictures");
 
-  await test("every picture the copy shows is a NEW object; none points at the original's files", async () => {
+  await test("every question picture the copy shows is a NEW object it owns", async () => {
     const db = fakeDb(seedPaper()); const bucket = fakeBucket(seedBlobs());
     const res = await duplicateAssessmentWith(deps(db, bucket));
-    assert.ok(res.assessmentId && res.assessmentId !== "A1");
-    const paper = db.docs.get(`assessments/${res.assessmentId}`);
     const qs = [...db.docs.entries()].filter(([k]) => k.startsWith(`assessments/${res.assessmentId}/questions/`)).map(([, v]) => v);
-    const shown = [...core.assessmentImageUrls(paper), ...qs.flatMap(core.questionImageUrls)];
-    const original = new Set([
-      url("assessment-images/u1/a.png"), url("assessment-images/u1/b.png"), url("assessment-images/u1/passage.png"),
-    ]);
+    const shown = qs.flatMap(core.questionImageUrls);
+    const original = new Set([url("assessment-images/u1/a.png"), url("assessment-images/u1/b.png")]);
     for (const u of shown) assert.ok(!original.has(u), `shared URL survived: ${u}`);
-    assert.strictEqual(res.copiedImages, 3);
+    assert.strictEqual(res.copiedImages, 2);
     for (const p of bucket.store.keys()) {
       if (p.includes("/copies/")) assert.ok(p.startsWith(`assessment-images/u1/copies/${res.assessmentId}/`), p);
     }
+  });
+
+  await test("a passage picture stays shared — nothing deletes it, so nothing is orphaned", async () => {
+    const db = fakeDb(seedPaper()); const bucket = fakeBucket(seedBlobs());
+    const res = await duplicateAssessmentWith(deps(db, bucket));
+    assert.strictEqual(db.docs.get(`assessments/${res.assessmentId}`).passages[0].imageUrl, url("assessment-images/u1/passage.png"));
   });
 
   await test("a picture shared by two questions is copied once and both use the copy", async () => {
@@ -224,6 +228,29 @@ const deps = (db, bucket, extra = {}) => ({db, bucket, uid: "u1", role: "teacher
     fakeBucket.failCopy = true;
     await assert.rejects(duplicateAssessmentWith(deps(db, bucket)));
     fakeBucket.failCopy = false;
+    assert.strictEqual(db.writes.length, 0);
+  });
+
+  await test("a copy still running when another fails is waited for, then removed", async () => {
+    const db = fakeDb(seedPaper()); const bucket = fakeBucket(seedBlobs());
+    const realFile = bucket.file.bind(bucket);
+    bucket.file = (path) => {
+      const f = realFile(path);
+      if (path === "assessment-images/u1/a.png") {
+        return {...f, copy: async (dest, opts) => {
+          await new Promise((r) => setTimeout(r, 30)); return f.copy(dest, opts);
+        }};
+      }
+      if (path === "assessment-images/u1/b.png") {
+        return {...f, copy: async () => {
+          throw new Error("copy failed");
+        }};
+      }
+      return f;
+    };
+    await assert.rejects(duplicateAssessmentWith(deps(db, bucket)));
+    await new Promise((r) => setTimeout(r, 60));
+    assert.ok(![...bucket.store.keys()].some((k) => k.includes("/copies/")), "a late copy was left behind");
     assert.strictEqual(db.writes.length, 0);
   });
 
