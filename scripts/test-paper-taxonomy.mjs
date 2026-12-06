@@ -72,6 +72,10 @@ for (const k of ['english', 'mathematics', 'integrated_science', 'social_studies
 eq(subjectLabel('numeracy'), 'Mathematics and Science', 'numeracy label')
 eq(subjectLabel('numeracy', 'ECE_R'), 'Pre-Mathematics and Science',
   'numeracy label at Reception')
+eq(subjectLabel('expressive_arts', 'ECE_R'), 'Creative & Technology Studies', 'ECE names expressive_arts as CTS')
+eq(subjectLabel('zambian_language', 'ECE_N'), 'Zambian Languages', 'ECE zambian_language label')
+eq(subjectLabel('english', 'ECE_R'), 'English Language', 'ECE english label')
+eq(subjectLabel('expressive_arts', 'G4'), 'Expressive Arts', 'Grade 4 keeps Expressive Arts')
 eq(subjectLabel('integrated_science'), 'Integrated Science', 'integrated_science label')
 ok(subjectLabel('some_new_subject') === 'Some New Subject', 'unknown key title-cased')
 for (const k of FALLBACK_SUBJECT_KEYS) {

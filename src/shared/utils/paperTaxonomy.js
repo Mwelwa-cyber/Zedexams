@@ -21,7 +21,7 @@ import {
 } from '../../config/educationLevels.js'
 import {
   MATHS_SCIENCE_LABEL, MATHS_SCIENCE_SUBJECT_KEY, mathsScienceLabelForGrade,
-  isMathsScienceName,
+  isMathsScienceName, isEarlyChildhoodLevel,
 } from '../../config/mathsScienceArea.js'
 
 // ── Grades ─────────────────────────────────────────────────────────────────
@@ -431,6 +431,20 @@ const SUBJECT_LABELS = {
   music_and_creative_arts: 'Music & Creative Arts',
 }
 
+// Nursery / Reception have FOUR learning areas, named as the ECE syllabus names
+// them (the same labels as ECE_SUBJECTS in src/config/teacherTaxonomy.js, which
+// cannot be imported here without a cycle). The area stored under
+// `expressive_arts` is "Creative & Technology Studies" at these levels, not
+// "Expressive Arts"; the general labels above are for Grade 1 upward.
+const ECE_SUBJECT_LABELS = {
+  english: 'English Language',
+  zambian_language: 'Zambian Languages',
+  expressive_arts: 'Creative & Technology Studies',
+}
+
+/** Syllabus order of the four ECE learning areas (for dropdowns). */
+export const ECE_SUBJECT_ORDER = ['english', 'zambian_language', 'numeracy', 'expressive_arts']
+
 /**
  * Teacher-facing label for a canonical subject key.
  *
@@ -444,6 +458,7 @@ export function subjectLabel(key, grade) {
   const k = String(key || '').trim()
   if (!k) return ''
   if (k === MATHS_SCIENCE_SUBJECT_KEY) return mathsScienceLabelForGrade(grade)
+  if (isEarlyChildhoodLevel(grade) && declares(ECE_SUBJECT_LABELS, k)) return ECE_SUBJECT_LABELS[k]
   // `declares`, not `SUBJECT_LABELS[k] ||`: a subject key of 'constructor'
   // returned the Object CONSTRUCTOR from this lookup, so a paper header and
   // every subject dropdown got a function where they print a string.
