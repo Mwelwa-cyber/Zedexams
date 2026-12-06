@@ -24,7 +24,8 @@ import {
 } from '../../../shared/utils/syllabusTopicOptions'
 import { LEVEL_STAGE_LABELS, assessmentCategory } from '../../../shared/utils/paperTaxonomy'
 import { CHOICE_COUNT_OPTIONS, recommendedChoiceCount, resolveChoiceCount } from '../../../utils/mcqChoices'
-import { PAGE_SIZES, MARGIN_PRESETS } from '../../../config/paperLayoutTokens'
+import { fullStyleFooterCode, FOOTER_CODE_MAX_LENGTH } from '../lib/paperFooter.js'
+import { PAGE_SIZES, MARGIN_PRESETS, FONT_FAMILIES } from '../../../config/paperLayoutTokens'
 import { GRADE_NUMBER_STYLES, LEARNER_NAME_LABELS } from '../../../utils/paperMetadata'
 import { paperHeaderSummarySegments } from '../lib/assessmentHeaderSummary'
 import { MoreHorizontal } from 'lucide-react'
@@ -504,6 +505,18 @@ export function HeaderBlock({
             <select value={form.gradeNumberStyle || 'numeral'} onChange={e => setF('gradeNumberStyle', e.target.value)}>
               {GRADE_NUMBER_STYLES.map(style => (
                 <option key={style.id} value={style.id}>{style.label}</option>
+              ))}
+            </select>
+          </div>
+        </div>
+        <div className="sv-row-2">
+          <div className="sv-field">
+            <label>Paper font</label>
+            {/* One choice for the preview, Print/PDF and the Word download.
+                Headings keep their own face. */}
+            <select value={form.bodyFont || 'serif'} onChange={e => setF('bodyFont', e.target.value)}>
+              {Object.values(FONT_FAMILIES).map(font => (
+                <option key={font.id} value={font.id}>{font.label}</option>
               ))}
             </select>
           </div>
@@ -1209,8 +1222,35 @@ export function FooterBlock({ form, setF, footerCode }) {
       </div>
       <div className="sv-field-grid two">
         <div className="sv-field">
-          <label>Footer code (auto-generated)</label>
-          <input type="text" value={footerCode} readOnly style={{ background: 'var(--sv-canvas-2)', color: 'var(--sv-muted)' }} />
+          <label htmlFor="sv-footer-code">
+            Footer code {form.customFooterCode ? '(your own)' : '(automatic)'}
+          </label>
+          {/* Empty = the automatic code, shown as the placeholder and printed.
+              Typing replaces it on every page; it is saved as the teacher's own
+              and no longer follows the paper's grade, subject or term. */}
+          <input
+            id="sv-footer-code"
+            type="text"
+            value={form.customFooterCode || ''}
+            onChange={e => setF('customFooterCode', e.target.value)}
+            placeholder={footerCode}
+            maxLength={FOOTER_CODE_MAX_LENGTH}
+          />
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginTop: 6 }}>
+            <button
+              type="button"
+              className="sv-btn sv-btn-outline sv-btn-sm"
+              onClick={() => setF('customFooterCode', fullStyleFooterCode(form))}
+              title="GRADE 4/INTEGRATED SCIENCE/TERM 3/2026"
+            >
+              Use full words
+            </button>
+            {form.customFooterCode ? (
+              <button type="button" className="sv-btn sv-btn-outline sv-btn-sm" onClick={() => setF('customFooterCode', '')}>
+                Back to automatic
+              </button>
+            ) : null}
+          </div>
         </div>
         <div className="sv-field">
           <label>End-of-paper text</label>
