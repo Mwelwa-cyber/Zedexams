@@ -11,6 +11,7 @@
  * the order and copy stay in sync with the in-tool "You're here" banner.
  */
 
+import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import StudioPageHeader from '../../../shared/components/StudioPageHeader'
 import SeoHelmet from '../../../shared/components/SeoHelmet'
@@ -21,23 +22,47 @@ import {
   secondaryCodeFor,
 } from '../../../config/sbaSecondary'
 
+const LEVELS = [
+  { id: 'primary', label: 'Primary · Grades 5–7' },
+  { id: 'secondary', label: 'Secondary · Forms 2–3' },
+]
+
 export default function SbaHub() {
+  const [level, setLevel] = useState('primary')
   return (
     <div className="studio-page">
       <SeoHelmet title="SBA Studio" noIndex />
       <StudioPageHeader
-        eyebrow="Grades 5–7"
+        eyebrow="Primary and secondary"
         title="SBA Studio"
-        subtitle="ECZ School Based Assessment, end to end — create tasks, record marks, and track coverage from one place."
+        subtitle="ECZ School Based Assessment — choose your level, then create tasks and (for primary) record marks and track coverage."
         emoji="🎓"
       />
+
+      <div role="tablist" aria-label="School level" className="flex flex-wrap gap-2 mb-5">
+        {LEVELS.map((l) => (
+          <button
+            key={l.id}
+            type="button"
+            role="tab"
+            aria-selected={level === l.id}
+            onClick={() => setLevel(l.id)}
+            className={level === l.id ? 'studio-btn-primary' : 'studio-btn-ghost'}
+          >
+            {l.label}
+          </button>
+        ))}
+      </div>
+
+      {level === 'primary' && (
+      <>
 
       <section
         aria-label="How School Based Assessment works"
         className="studio-card p-4 sm:p-5 mb-5 border-l-4"
         style={{ borderLeftColor: '#0e7490' }}
       >
-        <h2 className="text-sm font-black theme-text">How SBA works</h2>
+        <h2 className="text-sm font-black theme-text">How primary SBA works</h2>
         <p className="text-xs mt-1" style={{ color: 'var(--zt-text-muted)' }}>
           School Based Assessment runs across <strong>Grades 5–7</strong> and is{' '}
           <strong>30% of the final Grade 7 mark</strong> — 10% banked per grade. Tasks come from the
@@ -103,15 +128,19 @@ export default function SbaHub() {
         </div>
       </section>
 
+      </>
+      )}
+
       {/* Secondary: a separate studio over the same output shape. Honest about
           what exists — tasks are generated; the planner and mark tracker are
           still Grades 5–7 only. */}
-      <section aria-label="Secondary School Based Assessment" className="mt-8">
+      {level === 'secondary' && (
+      <section aria-label="Secondary School Based Assessment">
         <h2 className="text-sm font-black theme-text">Secondary — Forms 2 and 3</h2>
         <p className="text-xs mt-1" style={{ color: 'var(--zt-text-muted)' }}>
           For the ECSEOL <strong>language subjects</strong>, from the ECZ Assessment Schemes for 2026. Pick a
           task from the form's plan and generate it with its marking scheme. The year planner and mark
-          tracker above are for Grades 5–7 only — they are not built for Forms yet.
+          tracker are on the Primary tab and cover Grades 5–7 only — they are not built for Forms yet.
         </p>
         <Link
           to="/teacher/generate/sba-secondary"
@@ -141,6 +170,7 @@ export default function SbaHub() {
           </table>
         </div>
       </section>
+      )}
     </div>
   )
 }

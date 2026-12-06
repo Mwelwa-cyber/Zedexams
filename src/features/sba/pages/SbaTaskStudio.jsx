@@ -321,13 +321,20 @@ export default function SbaTaskStudio() {
       <SeoHelmet title="SBA Studio" noIndex />
       <div className="w-full">
         <StudioPageHeader
-          eyebrow="SBA Studio"
+          eyebrow="Primary SBA Studio · Grades 5–7"
           title="School Based Assessment tasks, the ECZ way"
           subtitle="One compliant task at a time — the right task type, Bloom level and marking scheme for Grades 5–7. No multiple choice."
           emoji="🏫"
         />
 
         <SbaWorkflowNote current="studio" />
+
+        <p className="text-xs mb-3" style={{ color: 'var(--zt-text-muted)' }}>
+          Teaching Forms 2–3 (language subjects)?{' '}
+          <Link to="/teacher/generate/sba-secondary" className="font-bold underline">
+            Use the Secondary SBA Studio →
+          </Link>
+        </p>
 
         <div className="flex flex-wrap gap-2 mb-4 text-xs">
           <Link to="/teacher/generate/sba-tracker" className="studio-btn-ghost">
