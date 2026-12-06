@@ -135,6 +135,13 @@ export function defaultDiagramLabels(labels) {
   })
 }
 
+// The Early Years catalogue figures (functions/shared/assessment/
+// earlyYearsDiagramsCore.js) all carry this prefix; scripts/test-assessment-
+// shapes.mjs fails if one in that category does not.
+function isEarlyYearsFigureKey(key) {
+  return /^early_/.test(String(key || ''))
+}
+
 function mapType(aiType) {
   switch (aiType) {
     case 'multiple_choice': return 'mcq'
@@ -365,6 +372,18 @@ export function mapAiQuestion(q, { partId = null } = {}) {
   if (visual && visual.kind === 'shape' && visual.libraryKey) {
     // Exact library figure on the stem — renders straight away, no generation.
     overrides.imageDiagram = { libraryKey: visual.libraryKey, params: visual.params || {} }
+    if (isEarlyYearsFigureKey(visual.libraryKey)) {
+      // An early-years activity sheet (tracing, a picture sum, a number chart)
+      // IS the work area: print it full width with no ruled lines under it,
+      // and make it the studio's figure question so its card shows and edits
+      // the figure — the same shape the block picker's presets produce.
+      if (overrides.type === 'short_answer' && !overrides.subParts) {
+        overrides.type = 'diagram'
+        overrides.detectedType = 'diagram'
+      }
+      overrides.answerFormat = 'none'
+      overrides.imageWidth = 'full'
+    }
   } else if (visual && (visual.kind === 'stem_figure' || visual.kind === 'labelled_figure')) {
     // Drawn figures carry a first-class diagramBrief so the auto-generator +
     // DiagramFixupPanel can find the question and generate/attach the figure;
@@ -380,6 +399,12 @@ export function mapAiQuestion(q, { partId = null } = {}) {
       reviewNotes.push(`Diagram needed: ${brief} — attach it from the picture bank or generate one.`)
     }
   }
+
+  // Early years: an item the child answers aloud (the teacher ticks it), and
+  // the words the teacher says to set any item.
+  if (q?.oral === true) overrides.oral = true
+  const script = String(q?.teacherScript || '').trim()
+  if (script) overrides.teacherScript = script.slice(0, 500)
 
   if (reviewNotes.length > 0) {
     overrides.requiresReview = true

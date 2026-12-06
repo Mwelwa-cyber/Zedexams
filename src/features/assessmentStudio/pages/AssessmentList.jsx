@@ -1,12 +1,13 @@
 import { useState, useMemo, useEffect, useRef } from 'react'
 import { where } from 'firebase/firestore'
 import { Link, useNavigate } from 'react-router-dom'
-import { ClipboardList, Search, FileText, Download, MoreHorizontal, Trash2 } from 'lucide-react'
+import { ClipboardList, Search, FileText, Download, MoreHorizontal, Trash2, Copy } from 'lucide-react'
 import { useAuth } from '../../../contexts/AuthContext'
 import { useFirestore } from '../../../hooks/useFirestore'
 import { db } from '../../../firebase/config'
 import { usePaginatedQuery } from '../../../hooks/usePaginatedQuery'
 import { createFirestorePageFetcher } from '../services/firestorePage'
+import { duplicateAssessment } from '../services/duplicateAssessment'
 import { createPaginationKey } from '../lib/queryKeys'
 import { PAGE_SIZES } from '../../../utils/pagination/cursors'
 import { buildAssessmentName } from '../../../utils/downloadFilename'
@@ -52,7 +53,7 @@ function assessmentFileName(assessment, variant, ext = 'docx') {
   })
 }
 
-function AssessmentRow({ assessment, onDelete, onExport, busy, routeBase, fallbackLabel }) {
+function AssessmentRow({ assessment, onDelete, onCopy, onExport, busy, routeBase, fallbackLabel }) {
   const id = assessment.id
   const typeLabel = ASSESSMENT_TYPE_LABELS[assessment.assessmentType] || fallbackLabel
   const term = readPaperTerm(assessment)
@@ -101,6 +102,7 @@ function AssessmentRow({ assessment, onDelete, onExport, busy, routeBase, fallba
           </p>
           <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
             <Chip variant="neutral">{typeLabel}{term ? ` · T${term}` : ''}</Chip>
+            {assessment.copiedFrom && <Chip variant="neutral" title={assessment.copiedFromTitle ? `Copied from ${assessment.copiedFromTitle}` : undefined}>Copy</Chip>}
             {assessment.totalMarks != null && <Chip variant="amber">{assessment.totalMarks} marks</Chip>}
             {assessment.duration != null && <Chip variant="blue">{assessment.duration} min</Chip>}
             <Chip variant="neutral">{assessment.questionCount ?? 0} questions</Chip>
@@ -149,6 +151,7 @@ function AssessmentRow({ assessment, onDelete, onExport, busy, routeBase, fallba
             disabled={busy}
             buttonClassName="studio-btn-ghost !px-2.5 !py-2 text-xs"
             items={[
+              { label: busy ? 'Copying…' : 'Make a copy', icon: Copy, onSelect: () => onCopy(assessment) },
               { label: 'Delete', icon: Trash2, danger: true, onSelect: () => onDelete(assessment) },
             ]}
           />
@@ -387,6 +390,23 @@ export default function AssessmentList() {
     }
   }
 
+  // "Make a copy": the server copies the paper AND its pictures (so the two
+  // papers never share a file the clean-up could delete), then we open the
+  // copy — the usual reason to copy is to change it for another class or term.
+  async function handleCopy(assessment) {
+    if (busyId) return
+    setBusyId(assessment.id)
+    try {
+      const newId = await duplicateAssessment(assessment.id)
+      toast.success('Copy made. Opening it now.')
+      navigate(`${cfg.routeBase}/${newId}/edit`)
+    } catch (err) {
+      toast.error(err?.message || 'The copy could not be made.')
+    } finally {
+      setBusyId(null)
+    }
+  }
+
   async function handleExport(assessment, format, mode, win = null) {
     try {
       const questions = await getAssessmentQuestions(assessment.id)
@@ -579,6 +599,7 @@ export default function AssessmentList() {
                   key={a.id}
                   assessment={a}
                   onDelete={setPendingDelete}
+                  onCopy={handleCopy}
                   onExport={handleExport}
                   busy={busyId === a.id}
                   routeBase={cfg.routeBase}

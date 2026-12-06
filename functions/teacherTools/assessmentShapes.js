@@ -78,10 +78,35 @@ const SHAPE_LIBRARY = {
   venn3elements: {params: ["a", "b", "c", "onlyA", "onlyB", "onlyC", "aAndB", "aAndC", "bAndC", "all", "outside", "notToScale", "cap"], desc: "three-set Venn with all seven regions written in, plus the outside — use this rather than venn3 when a question needs A∩B∩C"},
 };
 
-const SHAPE_KEYS = new Set(Object.keys(SHAPE_LIBRARY));
+/**
+ * EARLY YEARS figures (Baby Class, Nursery, Reception) — the activity sheets
+ * those papers are made of, from functions/shared/assessment/
+ * earlyYearsDiagramsCore.js. Kept OUT of SHAPE_LIBRARY so the reference block
+ * every paper's prompt carries is unchanged; only an early-childhood paper is
+ * told about them (earlyYearsDirective below), but the schema accepts them on
+ * any paper so a teacher's own request is never silently dropped.
+ */
+const EARLY_PICTURES = "apple, ball, star, heart, sun, moon, fish, tree, house, flower, cup, car, pencil, leaf, egg, carrot, banana, book, chair, cat, dog, bird, stone, key, circle, square, triangle, rectangle, oval";
+const EARLY_YEARS_SHAPES = {
+  early_trace_lines: {params: ["kinds", "cap"], desc: "dotted lines to trace; kinds is a comma list in order from: straight, slant, zigzag, wavy, loops, curves, steps"},
+  early_trace_text: {params: ["text", "copies", "size", "cap"], desc: "dotted letters, numbers or short words to trace on writing lines; text like 'a b c' or '1 2 3'; copies 1-6; size big|medium"},
+  early_number_chart: {params: ["from", "to", "cols", "hide", "cap"], desc: "number chart; hide '3, 7, 12-15' leaves empty boxes for the child to fill (missing numbers), or 'all' for an empty chart"},
+  early_count: {params: ["picture", "count", "box", "cap"], desc: "a group of pictures to count with an answer box; count 1-20"},
+  early_picture_sum: {params: ["picture", "first", "sign", "second", "cap"], desc: "picture addition/subtraction: pictures + pictures = empty box; first/second 0-10; sign + or -"},
+  early_pattern: {params: ["items", "shown", "blanks", "cap"], desc: "repeating pattern with empty boxes for what comes next; items is the repeating part as a comma list of pictures or numbers"},
+  early_draw_boxes: {params: ["labels", "height", "cap"], desc: "labelled empty boxes for the child to draw in; labels is a comma list"},
+  early_picture: {params: ["picture", "size", "label", "cap"], desc: "one large picture (to name, colour or talk about)"},
+  early_picture_row: {params: ["pictures", "letters", "cap"], desc: "a row of pictures to circle the right one; pictures like 'ball:big, ball:small' or 'cat, dog, cup'; letters yes|no"},
+};
+
+const SHAPE_KEYS = new Set([...Object.keys(SHAPE_LIBRARY), ...Object.keys(EARLY_YEARS_SHAPES)]);
 
 function isAllowedShape(key) {
   return typeof key === "string" && SHAPE_KEYS.has(key);
+}
+
+function isEarlyYearsShape(key) {
+  return typeof key === "string" && Object.prototype.hasOwnProperty.call(EARLY_YEARS_SHAPES, key);
 }
 
 /**
@@ -111,8 +136,39 @@ function shapeLibraryReference() {
       .join("\n");
 }
 
+/**
+ * The early-years authoring block — added to the band rules for an
+ * early-childhood paper only. It names the figures, and says how an oral item
+ * is written, because these papers are mostly pictures and things said aloud.
+ */
+function earlyYearsDirective() {
+  const keys = Object.entries(EARLY_YEARS_SHAPES)
+      .map(([key, {params, desc}]) => `  - ${key} — ${desc} (params: ${params.join(", ")})`)
+      .join("\n");
+  return [
+    "EARLY YEARS FIGURES — this paper is for young children, so tracing, counting, picture sums, " +
+      "patterns, missing numbers and drawing tasks MUST use these exact figures as the question's " +
+      "visual: {kind:\"shape\", libraryKey:\"...\", params:{...}}. The figure IS the work area — " +
+      "do not also ask for written lines. Pictures available: " + EARLY_PICTURES + ". Any other " +
+      "word is printed as a word in a box, so prefer these.",
+    keys,
+    "Examples — tracing: {kind:\"shape\", libraryKey:\"early_trace_text\", params:{text:\"a b c d\"}}. " +
+      "\"How many balls?\": {kind:\"shape\", libraryKey:\"early_count\", params:{picture:\"ball\", count:\"4\"}}. " +
+      "\"Add\": {kind:\"shape\", libraryKey:\"early_picture_sum\", params:{picture:\"apple\", first:\"2\", sign:\"+\", second:\"3\"}}. " +
+      "Missing numbers: {kind:\"shape\", libraryKey:\"early_number_chart\", params:{from:\"1\", to:\"20\", cols:\"10\", hide:\"4, 9, 13, 18\"}}.",
+    "ORAL ITEMS — a task the child answers by speaking or doing (count aloud, say the sounds, " +
+      "name the colours, hop on one leg) sets \"oral\": true and puts the exact words the teacher " +
+      "says in \"teacherScript\" (e.g. \"Point to each number and count aloud from 1 to 20.\"). " +
+      "The teacher ticks it; nothing is written. Every item that is not oral still gets a " +
+      "\"teacherScript\" when the child cannot read its instruction alone.",
+  ].join("\n");
+}
+
 module.exports = {
   SHAPE_LIBRARY,
+  EARLY_YEARS_SHAPES,
+  isEarlyYearsShape,
+  earlyYearsDirective,
   isAllowedShape,
   clampShapeParams,
   shapeLibraryReference,

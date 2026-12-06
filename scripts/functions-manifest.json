@@ -1105,6 +1105,22 @@
       "classification": "mechanical",
       "batch": null
     },
+    "duplicateAssessment": {
+      "kind": "factory",
+      "inline": false,
+      "options": {
+        "region": "\"us-central1\"",
+        "timeoutSeconds": "120",
+        "memory": "\"512MiB\""
+      },
+      "optionsFrom": "./assessmentCopy/duplicateAssessment (factory createDuplicateAssessment)",
+      "optionsUnresolved": null,
+      "target": "require('./assessmentCopy/duplicateAssessment').createDuplicateAssessment({ onCall, HttpsError, getFirestore, FieldValue, getStorage, assertVerifiedAuth, getUserRole, })",
+      "rewritePath": null,
+      "rewriteRegion": null,
+      "classification": "mechanical",
+      "batch": null
+    },
     "editQuizQuestion": {
       "kind": "onCall",
       "inline": false,

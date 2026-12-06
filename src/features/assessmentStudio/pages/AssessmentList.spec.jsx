@@ -28,6 +28,10 @@ import { MemoryRouter } from 'react-router-dom'
 vi.mock('../../../firebase/config', () => ({ db: {} }))
 vi.mock('firebase/firestore', () => ({ where: vi.fn(() => ({})) }))
 vi.mock('../services/firestorePage', () => ({ createFirestorePageFetcher: () => vi.fn() }))
+const copySpy = vi.hoisted(() => vi.fn())
+vi.mock('../services/duplicateAssessment', () => ({ duplicateAssessment: copySpy }))
+const navigateSpy = vi.hoisted(() => vi.fn())
+vi.mock('react-router-dom', async (orig) => ({ ...(await orig()), useNavigate: () => navigateSpy }))
 vi.mock('../lib/queryKeys', () => ({ createPaginationKey: () => 'key' }))
 vi.mock('../../../utils/pagination/cursors', () => ({ PAGE_SIZES: { DESKTOP_LIST: 20 } }))
 
@@ -411,5 +415,35 @@ describe('AssessmentList — toolbar', () => {
     // The old emoji action buttons are gone too — actions are Open/Download/⋯.
     expect(document.body.textContent).not.toContain('📝')
     expect(document.body.textContent).not.toContain('🗑')
+  })
+})
+
+describe('AssessmentList — make a copy', () => {
+  function copyViaMenu(rowIndex = 0) {
+    fireEvent.click(screen.getAllByRole('button', { name: 'More actions' })[rowIndex])
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Make a copy' }))
+  }
+
+  it('copies on the server and opens the copy', async () => {
+    copySpy.mockResolvedValueOnce('copy-9')
+    renderList()
+    copyViaMenu(0)
+    await waitFor(() => expect(copySpy).toHaveBeenCalledWith('a1'))
+    await waitFor(() => expect(navigateSpy).toHaveBeenCalledWith('/teacher/assessment-papers/copy-9/edit'))
+    expect(toast.success).toHaveBeenCalled()
+  })
+
+  it('a failed copy says so and goes nowhere', async () => {
+    copySpy.mockRejectedValueOnce(new Error('The copy could not be made. Your paper is unchanged — please try again.'))
+    renderList()
+    copyViaMenu(0)
+    await waitFor(() => expect(toast.error).toHaveBeenCalledWith(expect.stringMatching(/unchanged/)))
+    expect(navigateSpy).not.toHaveBeenCalled()
+  })
+
+  it('a copied paper is marked as a copy in the library', () => {
+    paginated.items = [{ ...paginated.items[0], copiedFrom: 'a0', copiedFromTitle: 'Original' }]
+    renderList()
+    expect(screen.getByText('Copy')).toBeTruthy()
   })
 })

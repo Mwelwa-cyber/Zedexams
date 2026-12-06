@@ -36,6 +36,7 @@
 import { loadAdminSdk } from './lib/adminSdk.mjs'
 import process from "node:process";
 import {paperStoragePaths} from "./lib/paperStoragePaths.mjs";
+import {questionDocPaths, parentDocPaths, LIVE_REF_SOURCES} from "./lib/liveImageRefs.mjs";
 const admin = await loadAdminSdk()
 
 const argv = process.argv.slice(2);
@@ -153,48 +154,32 @@ async function liveLessonBatches(uid) {
 }
 
 async function liveQuestionImagePaths() {
-  // collectionGroup("questions") returns every question subcollection
-  // across quizzes/ AND assessments/ in one walk, which is all we need.
+  // Every document that can show a quiz/assessment image: question docs
+  // (collectionGroup reaches quizzes/ AND assessments/ in one walk), the
+  // paper and quiz documents themselves (passage pictures), and question-bank
+  // rows (which share the paper's files). Field lists live in
+  // lib/liveImageRefs.mjs, beside the triggers' own collector. No bucket
+  // name is passed: a URL naming any bucket still marks its path live, as the
+  // audit always did — a delete tool should err towards keeping a file.
   // Expensive on big datasets but unavoidable for bucket-wide orphan
   // detection.
   const paths = new Set();
-  const qSnap = await db.collectionGroup("questions").get();
-  for (const q of qSnap.docs) {
-    const data = q.data() || {};
-    const collect = (url) => {
-      const p = parsePathFromUrl(url);
-      if (p) paths.add(p);
-    };
-    collect(data.imageUrl);
-    if (Array.isArray(data.optionMedia)) {
-      for (const slot of data.optionMedia) collect(slot && slot.imageUrl);
-    }
-    if (data.passage && typeof data.passage === "object") {
-      collect(data.passage.imageUrl);
-    }
+  const add = (list) => {
+    for (const p of list) paths.add(p);
+  };
+  for (const group of LIVE_REF_SOURCES.questionGroups) {
+    const snap = await db.collectionGroup(group).get();
+    for (const d of snap.docs) add(questionDocPaths(d.data(), null));
+  }
+  for (const name of LIVE_REF_SOURCES.questionCollections) {
+    const snap = await db.collection(name).get();
+    for (const d of snap.docs) add(questionDocPaths(d.data(), null));
+  }
+  for (const name of LIVE_REF_SOURCES.parentCollections) {
+    const snap = await db.collection(name).get();
+    for (const d of snap.docs) add(parentDocPaths(d.data(), null));
   }
   return paths;
-}
-
-function parsePathFromUrl(url) {
-  if (!url) return null;
-  const str = String(url);
-  if (str.startsWith("gs://")) {
-    const rest = str.slice("gs://".length);
-    const slash = rest.indexOf("/");
-    return slash > 0 ? rest.slice(slash + 1) : null;
-  }
-  const fb = str.match(
-    /^https:\/\/firebasestorage\.googleapis\.com\/v0\/b\/[^/]+\/o\/([^?]+)/,
-  );
-  if (fb) {
-    try { return decodeURIComponent(fb[1]); } catch { return null; }
-  }
-  const sg = str.match(/^https:\/\/storage\.googleapis\.com\/[^/]+\/([^?]+)/);
-  if (sg) {
-    try { return decodeURIComponent(sg[1]); } catch { return null; }
-  }
-  return null;
 }
 
 /** Paper docs holding an asset entry with no readable path — see below. */

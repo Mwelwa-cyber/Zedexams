@@ -263,6 +263,8 @@
     "test:early-years-print": "node src/utils/earlyYearsPrint.test.js",
     "test:early-years-blocks": "node src/features/assessmentStudio/lib/earlyYearsBlocks.test.js",
     "test:teacher-script": "node src/utils/teacherScriptCore.test.js",
+    "test:duplicate-assessment": "node functions/assessmentCopy/duplicateAssessment.test.js",
+    "test:live-image-refs": "node scripts/test-live-image-refs.mjs",
     "test:shell-nav-guard": "node src/shared/utils/shellNavGuardCore.test.js",
     "test:file-signature": "node src/utils/fileSignature.test.js",
     "test:logger": "node functions/logger.test.js",

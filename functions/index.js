@@ -2869,6 +2869,14 @@ exports.prewarmAssessmentExports = assessmentExports.prewarmAssessmentExports;
 exports.apiAssessmentDownload = assessmentExports.apiAssessmentDownload;
 exports.reapAssessmentExportsOnDelete = assessmentExports.reapAssessmentExportsOnDelete;
 
+// "Make a copy" of an assessment paper. Server-side because a copy must own
+// its pictures: the storage-cleanup triggers delete a deleted question's
+// blobs, so a copy sharing the original's files would lose them when the
+// original went. See functions/assessmentCopy/.
+exports.duplicateAssessment = require('./assessmentCopy/duplicateAssessment').createDuplicateAssessment({
+  onCall, HttpsError, getFirestore, FieldValue, getStorage, assertVerifiedAuth, getUserRole,
+});
+
 // Same-origin image proxy: fetches a Storage image's bytes server-side (where
 // CORS doesn't apply) so the Word/PDF exporters can embed diagrams even when the
 // bucket's CORS config is missing/misapplied. See functions/imageProxy.js.
