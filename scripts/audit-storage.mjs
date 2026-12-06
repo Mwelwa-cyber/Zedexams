@@ -83,6 +83,11 @@ const PREFIXES = [
   "papers/",
   "invoices/",
   "syllabi/",
+  // Pictures owned by question-bank rows (functions/questionBankImages/).
+  // Nothing deletes these on the request path — a deleted bank row leaves
+  // them, because a paper question inserted from it may still show them —
+  // so this audit is what reclaims the ones nothing references any more.
+  "question-bank-images/",
 ];
 
 const cutoffMs = Date.now() - MIN_AGE_DAYS * 24 * 60 * 60 * 1000;
@@ -278,7 +283,7 @@ async function findOrphans(summaries) {
   // --- quiz-images / assessment-images: any path not referenced by a
   // question doc is an orphan.
   const livePaths = await liveQuestionImagePaths();
-  for (const prefix of ["quiz-images/", "assessment-images/"]) {
+  for (const prefix of ["quiz-images/", "assessment-images/", "question-bank-images/"]) {
     const s = summaries.get(prefix);
     if (!s) continue;
     for (const f of s.files) {

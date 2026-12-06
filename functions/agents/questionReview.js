@@ -223,9 +223,10 @@ function createQuestionReviewOnWrite(anthropicApiKeySecret, openaiApiKeySecret) 
     {...TRIGGER_OPTS, secrets},
     async (event) => {
       const after = event.data && event.data.after && event.data.after.data();
+      const before = event.data && event.data.before && event.data.before.exists ? event.data.before.data() : null;
       // Only review questions explicitly queued for review and not yet judged
-      // (deletions and already-reviewed docs are skipped).
-      if (!shouldReviewQuestion(after)) return;
+      // (deletions, already-reviewed docs and picture-only rewrites are skipped).
+      if (!shouldReviewQuestion(after, before)) return;
 
       const db = getFirestore();
       const control = await qixControl(db);

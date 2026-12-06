@@ -1613,10 +1613,37 @@ passage pictures on paper/quiz documents and question-bank rows, so after the
 from the triggers' own collector and also scans `assessments`, `quizzes` and
 `questionBank`.
 
-**Known, not fixed:** the question bank has the sharing problem this avoids.
-`captureQuestionsToBank` / bank inserts copy a question's image URL verbatim,
-so deleting the paper question it came from deletes the bank row's picture
-(and a Master Bank row's, for every teacher).
+### Question-bank rows own their pictures (2026-12)
+
+A bank row used to keep the image URL of the paper question it was captured
+from, so deleting that question — or the author's account (`onUserDeleted`
+sweeps `assessment-images/{uid}/`) — deleted the bank row's picture, a Master
+Bank row's for every teacher; and a bank question inserted into a second paper
+shared it too, so deleting it there took it from the bank and the first paper.
+Now `questionBankImagesOnWrite` (`functions/questionBankImages/`, africa-south1,
+pure rules in `bankImageOwnershipCore.js`, `test:bank-image-ownership`) copies
+every picture a row shows into `question-bank-images/{bankId}/` and swaps the
+URLs inside the row's `data`, in a transaction so a concurrent edit is kept. It
+reuses `duplicateAssessment`'s `copyBlobs`. Four rules hold it together:
+
+- **Nothing deletes that prefix on the request path.** The paper/quiz cleanup
+  triggers filter through `deletablePaths`, the prefix is not in
+  `USER_KEYED_PREFIXES`, and a deleted bank row leaves its files — a paper
+  question inserted from it may still show them. The orphan audit
+  (`audit-storage.mjs`) scans the prefix and is what reclaims the unused ones.
+- **The rewrite is not re-reviewed.** Qix reviews any write to a pending row,
+  so `shouldReviewQuestion(after, before)` skips a write
+  `isImageOwnershipRewrite` proves only moved pictures (new `imagesOwnedAt`
+  stamp, nothing else changed, `data` equal once Storage URLs are blanked).
+  Anything it cannot prove is reviewed — a second review costs money, a skipped
+  one would leave an edit unchecked.
+- **Rows saved before this need the backfill**:
+  `npm run backfill:bank-images:dry`, then `:live` (typed `OWN`). It runs the
+  trigger's own function. A row whose original file is already gone keeps its
+  broken URL and is counted.
+- **Not covered:** a row captured and its source question deleted within the
+  seconds before the trigger copies — the copy finds nothing and the URL stays
+  broken.
 
 ### The Question Bank is a view of the Assessment Paper Studio, not a page
 

@@ -48,11 +48,13 @@ function isNotFound(err) {
 }
 
 /**
- * Copy the blobs. Returns { map: Map<oldUrl,newUrl>, written: [paths] }.
+ * Copy the blobs (to `destinationFor(index, srcPath)`, or the paper-copy
+ * folder by default — the question bank reuses this). Returns { map: Map<oldUrl,newUrl>, written: [paths] }.
  * A source object that no longer exists keeps its old URL: there is nothing
  * to share, and nothing a trigger could delete out from under the copy.
  */
-async function copyBlobs({bucket, uid, newId, plan, newToken}) {
+async function copyBlobs({bucket, uid, newId, plan, newToken, destinationFor}) {
+  const dest = destinationFor || ((i, path) => core.destinationPath(uid, newId, i, path));
   const map = new Map();
   const written = [];
   try {
@@ -65,17 +67,17 @@ async function copyBlobs({bucket, uid, newId, plan, newToken}) {
         if (isNotFound(err)) return;
         throw err;
       }
-      const dest = core.destinationPath(uid, newId, i + 1, path);
+      const target = dest(i + 1, path);
       const token = newToken();
-      await src.copy(bucket.file(dest), {
+      await src.copy(bucket.file(target), {
         metadata: {
           contentType: meta && meta.contentType,
           cacheControl: meta && meta.cacheControl,
           metadata: {firebaseStorageDownloadTokens: token, copiedFrom: path},
         },
       });
-      written.push(dest);
-      map.set(url, core.downloadUrl(bucket.name, dest, token));
+      written.push(target);
+      map.set(url, core.downloadUrl(bucket.name, target, token));
     });
   } catch (err) {
     await removeBlobs(bucket, written);
@@ -176,4 +178,4 @@ function createDuplicateAssessment({onCall, HttpsError, getFirestore, FieldValue
   );
 }
 
-module.exports = {createDuplicateAssessment, duplicateAssessmentWith, copyBlobs};
+module.exports = {createDuplicateAssessment, duplicateAssessmentWith, copyBlobs, removeBlobs};
