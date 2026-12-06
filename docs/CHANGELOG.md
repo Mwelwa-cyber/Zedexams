@@ -5,6 +5,32 @@ on every push to `main`. Newest entries at the top.
 
 ## Unreleased
 
+## 2026-12-06
+
+### Added
+
+- Free preview of a note for unpaid learners, then a pay prompt (#2873)
+- Real Active devices and Login history in Security (#2864)
+
+### Fixed
+
+- Full-width A4 landscape exports, readable view, … (#2871)
+- Bottom dock unreadable in dark mode (#2868)
+- Learner Light toggle takes a saved Night workspace theme out of Night (#2867)
+- Clear root npm audit findings (cross-spawn, tar, terser, minimatch) (#2865)
+
+### Changed
+
+- Shorten the free teacher trial from 7 to 3 days (#2875)
+- Site-wide improvement pass: security, learner settings, teacher shell, status page (#2874)
+- Papers: replace Download with in-app Save offline (#2872)
+- Cut cold-load waits on papers, quiz library and teacher library (#2870)
+- Claude/trusting cannon 3ohdv6 (#2869)
+
+### Internal
+
+- One dark mode everywhere (studios, admin, games, learner, teacher) (#2863)
+
 ## 2026-12-05
 
 ### Fixed
