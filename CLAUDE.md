@@ -1537,6 +1537,42 @@ only a `'manual'` one returns to the form on reopen), and the paper font
 Page setup and reaches Word — `assessmentToDocx` used a fixed Times New Roman
 whatever the preview and PDF printed.
 
+### Early-years papers print like early-years papers (2026-12)
+
+Baby Class, Nursery and Reception (`levelBandId(grade) === 'early_childhood'`)
+used to print exactly like a Grade 7 paper. Four things now differ, and every
+one is an `'auto'` that resolves ONLY for that band — so a primary or secondary
+paper's output is byte-identical and the visual baselines are untouched.
+
+- **Big, round type and a/b letters.** `src/config/earlyYearsPrint.js`:
+  `applyEarlyYearsDefaults` fills an unset `bodySize` (`large`) and `bodyFont`
+  (`rounded`, Century Gothic); `resolveOptionLetterCase` letters choices
+  `a.`/`b.`. Page setup has Text size (now with `xlarge`, 16pt) and Answer
+  letters controls; an explicit choice always wins. Word scales every sized run
+  by `bodySizePt / normal` (`withTextScale` in `assessmentToDocx.js`, which
+  SERIALISES builds — two overlapping exports would otherwise read each
+  other's scale). Two-choice MCQs (A–B) are offered for this band only.
+- **Activity figures, not new question types.** Tracing lines/letters,
+  number chart, count-the-pictures, picture sums, patterns, draw-in-the-box,
+  picture rows (`functions/shared/assessment/earlyYearsDiagramsCore.js`,
+  category "Early Years") are catalogue diagrams, so they reach preview, print,
+  Word and the export gate with no renderer change. The block picker leads with
+  them on an early-years paper (`lib/earlyYearsBlocks.js`).
+- **Oral items.** A question can be `oral` with a `teacherScript` (both in
+  `questionWriteSchema` + `normalizeQuestionPayload`); it prints no answer
+  space and a `teacherCheck` line ("Can do / Not yet") — a block kind all three
+  renderers handle (`test:paper-renderers-sync`).
+- **Teacher's script.** `teacherScriptCore.js` + `teacherScriptDocx.js` export
+  what to read aloud plus a class tick-sheet; offered when a paper is early
+  years or has an oral item.
+
+Not done: the tracing/Sassoon fonts (text tracing is drawn as dashed SVG text —
+Word's rendering of it is untested; the PNG fallback exists), and the AI
+generator does not yet produce oral items or activity figures itself. Tests:
+`test:early-years-diagrams`, `test:early-years-print`, `test:early-years-blocks`,
+`test:teacher-script`, `test:paper-renderers-sync`, plus
+`EarlyYearsBlocks.spec.jsx`.
+
 ### The Question Bank is a view of the Assessment Paper Studio, not a page
 
 There is no `/teacher/question-bank` page any more (2026-08). A bank you could

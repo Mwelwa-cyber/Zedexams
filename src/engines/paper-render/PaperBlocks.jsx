@@ -23,6 +23,13 @@ import { DEFAULT_ANSWER_LINES } from '../../utils/assessmentPaperLayout'
 import '../../shared/styles/assessmentStudio.css'
 
 const SECTION_LETTERS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('')
+// The letter printed before answer choice `i` — lower case on a paper whose
+// block says so (early years, or a teacher who chose a / b / c).
+function optLetter(block, i) {
+  const letter = SECTION_LETTERS[i] || '?'
+  return block && block.letterCase === 'lower' ? letter.toLowerCase() : letter
+}
+
 
 /**
  * An editor paragraph with nothing in it. `richTextToPaperHtml` returns this
@@ -111,6 +118,11 @@ export function PaperBlock({ block }) {
       </div>
     )
     case 'footerCode': return <div className="sv-paper-footer-code">{block.code}</div>
+    case 'teacherCheck': return (
+      <div className="sv-paper-teacher-check" style={{ margin: '2px 0 10px 28px', fontSize: '0.9em', fontStyle: 'italic' }}>
+        {block.text}
+      </div>
+    )
     case 'schoolFooter': return (
       <div style={{ textAlign: 'center', marginTop: 10, fontSize: 11, color: '#555' }}>
         {block.text}
@@ -668,7 +680,7 @@ function PaperMcqOptions({ block }) {
                     : <span style={{ fontSize: 24, color: '#888' }}>?</span>}
               </div>
               <div style={{ fontSize: 12, fontWeight: 700, color: isCorrect ? '#047857' : undefined }}>
-                {SECTION_LETTERS[i]}.{optText(i) ? <> {optBody(i)}</> : ''}{isCorrect ? ' ✓' : ''}
+                {optLetter(block, i)}.{optText(i) ? <> {optBody(i)}</> : ''}{isCorrect ? ' ✓' : ''}
               </div>
             </div>
           )
@@ -684,7 +696,7 @@ function PaperMcqOptions({ block }) {
           const isCorrect = block.showAnswer && correct === i
           return (
             <div key={i} style={{ display: 'grid', gridTemplateColumns: 'auto auto 1fr', gap: 6, alignItems: 'center', padding: '4px 6px', border: '1px solid #888', borderRadius: 3 }}>
-              <strong style={{ color: isCorrect ? '#047857' : undefined }}>{SECTION_LETTERS[i]}.</strong>
+              <strong style={{ color: isCorrect ? '#047857' : undefined }}>{optLetter(block, i)}.</strong>
               {media?.diagram?.libraryKey
                 ? <span style={{ width: 40, height: 40, display: 'inline-block' }}><DiagramSvg libraryKey={media.diagram.libraryKey} params={media.diagram.params} color="#1c1612" alt={media.alt || ''} /></span>
                 : media?.imageUrl
@@ -717,7 +729,7 @@ function PaperMcqOptions({ block }) {
         const isCorrect = block.showAnswer && correct === i
         return (
           <div key={i} style={isCorrect ? { color: '#047857', fontWeight: 700 } : undefined}>
-            <span className="sv-opt-letter">{SECTION_LETTERS[i]}.</span> {optBody(i)}{isCorrect ? '  ✓' : ''}
+            <span className="sv-opt-letter">{optLetter(block, i)}.</span> {optBody(i)}{isCorrect ? '  ✓' : ''}
           </div>
         )
       })}
@@ -836,7 +848,7 @@ function PaperAnswerBlock({ block }) {
   let body = null
   if (block.type === 'mcq' || block.type === 'tf') {
     const i = Number(block.correctAnswer)
-    const letter = SECTION_LETTERS[i] || '?'
+    const letter = optLetter(block, i)
     // Plain mirror first so a rich fraction option reads as "1/3" instead of
     // its literal `<span class="math-frac">` HTML.
     const opt = block.optionsPlain?.[i] ?? block.options?.[i] ?? ''

@@ -33,6 +33,7 @@
  * accessible placeholder; the data is preserved so a later restore works.
  */
 
+import { EARLY_YEARS_DIAGRAMS } from './earlyYearsDiagramsCore.js'
 import {
   CURRICULUM_DIAGRAMS,
   diagramLabelAnchors,
@@ -2431,6 +2432,11 @@ export const DIAGRAM_CATALOG = {
 
   // ============ CURRICULUM (§4b) ============
   ...curriculumCatalogEntries(),
+
+  // ============ EARLY YEARS ============
+  // Baby Class / Nursery / Reception activities — tracing, number charts,
+  // picture sums, patterns. Black line art only; see earlyYearsDiagramsCore.js.
+  ...EARLY_YEARS_DIAGRAMS,
 }
 
 const DEFAULT_COLOR = '#7c2d12'

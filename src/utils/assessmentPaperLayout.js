@@ -26,6 +26,7 @@ import { resolveConfiguredChoiceCount, paperChoiceSettings } from './mcqChoices.
 import { computeMarksModel, resolveQuestionMarks, showMarksFor } from './paperMarksModel.js'
 import { normalizeFigureSpec, resolveFigureBox } from './figureLayoutModel.js'
 import { resolvePaperLayout } from '../config/paperLayoutTokens.js'
+import { applyEarlyYearsDefaults, resolveOptionLetterCase } from '../config/earlyYearsPrint.js'
 
 const SECTION_LETTERS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('')
 
@@ -415,7 +416,7 @@ export function buildPaperLayout(assessment = {}, questions = [], { mode = 'pape
   // thing built here, so there is never a code path that renders without one.
   const band = seedBandForLevel(assessment.grade)
   const ctx = context || {
-    layout: resolvePaperLayout(assessment.layout || assessment),
+    layout: resolvePaperLayout(applyEarlyYearsDefaults({ ...(assessment.layout || assessment) }, assessment.grade)),
     marks: computeMarksModel(assessment, sortedQs),
     choices: paperChoiceSettings(assessment),
   }
@@ -593,6 +594,7 @@ export function buildPaperLayout(assessment = {}, questions = [], { mode = 'pape
         for (const q of passageQuestions) {
           runningNumber += 1
           blocks.push(buildQuestionBlock(q, runningNumber, includeAnswers, mcqOpts, section))
+          if (q.oral) blocks.push(teacherCheckBlock(runningNumber))
         }
         const footer = passageTotalFooter(item.passage, passageQuestions)
         if (footer) blocks.push(footer)
@@ -601,6 +603,7 @@ export function buildPaperLayout(assessment = {}, questions = [], { mode = 'pape
       } else {
         runningNumber += 1
         blocks.push(buildQuestionBlock(item.q, runningNumber, includeAnswers, mcqOpts, section))
+        if (item.q.oral) blocks.push(teacherCheckBlock(runningNumber))
       }
     }
   })
@@ -665,6 +668,18 @@ function passageTotalFooter(passage, questions) {
   const show = STIMULUS_PASSAGE_KINDS.has(kind) || manualMarks != null
   if (!show || totalMarks <= 0) return null
   return { kind: 'passageTotal', totalMarks }
+}
+
+/**
+ * The tick line printed under an ORAL item — one the teacher asks aloud (or
+ * watches the child do) and marks on the paper: "Sound out the alphabet",
+ * "Show me how you hold a pencil". Early-years assessment is mostly this, and a
+ * written answer space under it would be a line nobody can fill.
+ */
+export const TEACHER_CHECK_TEXT = 'Teacher:  ☐ Can do      ☐ Not yet'
+
+function teacherCheckBlock(number) {
+  return { kind: 'teacherCheck', number, text: TEACHER_CHECK_TEXT }
 }
 
 function buildQuestionBlock(q, number, includeAnswer, mcqOpts = {}, section = null) {
@@ -793,6 +808,9 @@ function buildQuestionBlock(q, number, includeAnswer, mcqOpts = {}, section = nu
     // Paper-level layout hint for text MCQ options ('vertical' | 'horizontal'
     // | null). Null means "use the renderer's auto behaviour".
     mcqLayout: type === 'mcq' ? mcqLayout : null,
+    // 'upper' (A, B, C) or 'lower' (a, b, c). Early-years papers letter their
+    // choices in lower case unless the teacher chose otherwise (earlyYearsPrint).
+    letterCase: resolveOptionLetterCase(assessment),
     correctAnswer: q.correctAnswer,
     explanation: includeAnswer ? plain(q.explanation) : '',
     // The marking key's own mathematics (§4, §9). An expected answer and a
@@ -848,7 +866,10 @@ function buildQuestionBlock(q, number, includeAnswer, mcqOpts = {}, section = nu
     answerLines: typeof q.answerLines === 'number' ? q.answerLines : null,
     // Answer-space format: 'lines' (default), 'none', or 'labelled_blanks'.
     // 'labelled_blanks' prints one "Label: ____" row per blankLabels entry.
-    answerFormat: q.answerFormat === 'none' || q.answerFormat === 'labelled_blanks' ? q.answerFormat : 'lines',
+    // An oral item is asked and watched by the teacher, so the learner gets no
+    // answer lines — the tick line under it (teacherCheckBlock) is the record.
+    answerFormat: q.oral ? 'none' : (q.answerFormat === 'none' || q.answerFormat === 'labelled_blanks' ? q.answerFormat : 'lines'),
+    oral: Boolean(q.oral),
     blankLabels: Array.isArray(q.blankLabels)
       ? q.blankLabels.map(l => plain(l)).map(l => l.trim()).filter(Boolean)
       : [],

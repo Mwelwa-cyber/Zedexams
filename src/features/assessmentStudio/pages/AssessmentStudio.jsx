@@ -115,6 +115,9 @@ import {
 } from '../lib/topicSpread.js'
 import { resolveConfiguredChoiceCount } from '../../../utils/mcqChoices.js'
 import { resolveFooterCode, footerCodeSource, footerFormFields } from '../lib/paperFooter.js'
+import { offersTeacherScript } from '../../../utils/teacherScriptCore.js'
+import { isEarlyYearsBlockKey, earlyYearsQuestion } from '../lib/earlyYearsBlocks.js'
+import { isEarlyYearsLevel } from '../../../config/earlyYearsPrint.js'
 import { buildExportValidationReport } from '../lib/assessmentValidationReport'
 import { blockingIssuesByLocalId } from '../../../utils/assessmentExportGate'
 import { buildAssessmentExportReadiness } from '../../../utils/assessmentExportReadiness'
@@ -333,12 +336,14 @@ function mapAssessmentToForm(a = {}) {
     if (a.layout.orientation) out.orientation = a.layout.orientation
     if (a.layout.margins) out.margins = a.layout.margins
     if (a.layout.bodyFont) out.bodyFont = a.layout.bodyFont
+    if (a.layout.bodySize) out.bodySize = a.layout.bodySize
   } else {
     copy('pageSize')
     copy('orientation')
     copy('margins')
   }
   copy('ungroupedOrder')
+  copy('optionLetterCase')
   // A footer the teacher typed comes back; a generated one keeps following
   // the paper's own fields.
   Object.assign(out, footerFormFields(a))
@@ -446,10 +451,13 @@ function makeDefaultForm() {
     pageSize: 'a4',
     orientation: 'portrait',
     margins: 'normal',
-    // The body typeface for the preview, Print/PDF and Word alike
-    // (paperLayoutTokens.FONT_FAMILIES). Times New Roman is what every paper
-    // has always printed in.
-    bodyFont: 'serif',
+    // The body typeface, text size and answer-letter style for the preview,
+    // Print/PDF and Word alike. 'auto' resolves by level (earlyYearsPrint.js):
+    // an early-years paper prints big, round and lettered a / b; every other
+    // paper prints exactly as it always has (Times, 11.5pt, A / B).
+    bodyFont: 'auto',
+    bodySize: 'auto',
+    optionLetterCase: 'auto',
     // '' = the automatic footer code (buildFooterCode). Anything typed here is
     // printed instead and saved as the teacher's own (paperFooter.js).
     customFooterCode: '',
@@ -748,8 +756,10 @@ export default function AssessmentStudio() {
       pageSize: form.pageSize || 'a4',
       orientation: form.orientation || 'portrait',
       margins: form.margins || 'normal',
-      bodyFont: form.bodyFont || 'serif',
+      bodyFont: form.bodyFont || 'auto',
+      bodySize: form.bodySize || 'auto',
     },
+    optionLetterCase: form.optionLetterCase || 'auto',
     ungroupedOrder: form.ungroupedOrder ?? 0,
     passages: serializedPreview.passages,
     pagebreaks: serializedPreview.pagebreaks,
@@ -2629,8 +2639,10 @@ export default function AssessmentStudio() {
         pageSize: form.pageSize || 'a4',
         orientation: form.orientation || 'portrait',
         margins: form.margins || 'normal',
-        bodyFont: form.bodyFont || 'serif',
+        bodyFont: form.bodyFont || 'auto',
+        bodySize: form.bodySize || 'auto',
       },
+      optionLetterCase: form.optionLetterCase || 'auto',
       ungroupedOrder: form.ungroupedOrder ?? 0,
       endOfPaperText: form.endOfPaperText,
       footerCode,
@@ -2933,6 +2945,12 @@ export default function AssessmentStudio() {
       const { downloadAssessmentDocx, downloadAnswerSheetDocx } = await import('../../../utils/assessmentToDocx')
       // Standalone answer sheet (bubble grid) — its own builder, not the
       // full-paper layout.
+      if (mode === 'teacherscript') {
+        const { downloadTeacherScriptDocx } = await import('../../../utils/teacherScriptDocx')
+        await downloadTeacherScriptDocx(assessmentDoc, serializedPreview.questions, docName("Teacher's Script"))
+        showToast("Teacher's script download started.")
+        return
+      }
       if (mode === 'answersheet') {
         await downloadAnswerSheetDocx(assessmentDoc, serializedPreview.questions, docName('Answer Sheet'), { attribution: isFreePlanTeacher({ userProfile, isAdmin }) })
         showToast('Answer sheet download started.')
@@ -2995,6 +3013,14 @@ export default function AssessmentStudio() {
       ...overrides,
     })
     let newSection = null
+    // Early-years presets (trace, count, picture sum, …) — each is a question
+    // carrying an 'Early Years' catalogue figure, editable like any other.
+    if (isEarlyYearsBlockKey(blockKey)) {
+      insertSectionAfter(insertAfterIndex, baseQuestion('diagram', earlyYearsQuestion(blockKey)))
+      showToast('Block added. Use “Edit shape” on the question to change the picture.')
+      closeSlide()
+      return
+    }
     switch (blockKey) {
       case 'mcq':
         newSection = baseQuestion('mcq', { options: ['', '', '', ''], correctAnswer: 0, marks: 1 })
@@ -3713,6 +3739,9 @@ export default function AssessmentStudio() {
             changeView={changeView}
             onExport={(kind) => handleExport(kind, 'paper')}
             onExportAnswerSheet={(kind) => handleExport(kind, 'answersheet')}
+            onExportTeacherScript={offersTeacherScript({ questions: serializedPreview.questions, earlyYears: isEarlyYearsLevel(form.grade) })
+              ? () => handleExport('docx', 'teacherscript')
+              : undefined}
             exportGate={exportGate}
             printGate={printGate}
             onSave={handleSave}
@@ -3777,6 +3806,7 @@ export default function AssessmentStudio() {
         open={slideover === 'blocks'}
         onClose={closeSlide}
         onPick={handleBlockPick}
+        earlyYears={isEarlyYearsLevel(form.grade)}
       />
       <AiSlide
         open={slideover === 'ai'}

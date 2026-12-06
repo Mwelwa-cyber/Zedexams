@@ -171,6 +171,14 @@ export const questionSchema = z
     // from the curriculum module, not chosen from an enum — but bounded, and
     // optional so every existing question stays valid under .strict().
     learningOutcome: z.string().max(300).optional(),
+    // An ORAL item — the teacher asks it aloud or watches the child do it and
+    // ticks the paper ("Sound out the alphabet"). Early-years papers are mostly
+    // these. Optional and only ever written as true, so every existing question
+    // stays valid under .strict().
+    oral: z.literal(true).optional(),
+    // What the teacher says aloud for this item, when it differs from the
+    // printed wording. Printed in the Teacher's script, never on the paper.
+    teacherScript: z.string().max(500).optional(),
     // ── CBC curriculum tagging + import provenance ──
     // These sit alongside `topic` (already above) so an imported past-paper
     // question can carry its full CBC placement, and the shared Document
