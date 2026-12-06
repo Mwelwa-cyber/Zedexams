@@ -1486,6 +1486,22 @@
       "classification": "secrets-bound",
       "batch": null
     },
+    "generateSecondarySbaTask": {
+      "kind": "factory",
+      "inline": false,
+      "options": {
+        "secrets": "[anthropicApiKeySecret]",
+        "timeoutSeconds": "120",
+        "memory": "\"512MiB\""
+      },
+      "optionsFrom": "./teacherTools/generateSecondarySbaTask (factory createGenerateSecondarySbaTask)",
+      "optionsUnresolved": null,
+      "target": "createGenerateSecondarySbaTask(anthropicApiKey)",
+      "rewritePath": null,
+      "rewriteRegion": null,
+      "classification": "secrets-bound",
+      "batch": null
+    },
     "generateSpellingAudio": {
       "kind": "onCall",
       "inline": false,

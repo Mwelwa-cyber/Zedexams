@@ -132,4 +132,14 @@ test('school name is blank by default (renderer supplies the placeholder)', () =
   assert.equal(h2.schoolName, 'Jemareen Academy')
 })
 
+test('a Form task reads FORM TWO / F2, never GRADE TWO / G2', () => {
+  const task = { header: { grade: 'Form 2', subject: 'French', term: 'Term 2', title: 'Role play' } }
+  const blocks = buildSbaPaperBlocks(task, { year: 2026 })
+  assert.equal(byKind(blocks, 'header').title, 'FORM TWO TERM 2 SCHOOL BASED ASSESSMENT - 2026')
+  assert.equal(byKind(blocks, 'footerCode').code, 'F2/French/Term 2/2026')
+  const f3 = buildSbaPaperBlocks({ header: { grade: 'F3', subject: 'French' } }, { year: 2026 })
+  assert.equal(byKind(f3, 'header').title, 'FORM THREE SCHOOL BASED ASSESSMENT - 2026')
+  assert.equal(byKind(f3, 'footerCode').code, 'F3/French/2026')
+})
+
 console.log(`\n${passed} tests passed.`)

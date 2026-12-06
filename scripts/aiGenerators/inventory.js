@@ -193,6 +193,19 @@ export const INVENTORY = Object.freeze([
     produces: 'A saved SBA task document',
     incompleteResultSaveable: true,
   }),
+  g('functions/teacherTools/generateSecondarySbaTask.js', {
+    clientModule: 'src/features/sba/pages/SbaSecondaryStudio.jsx',
+    clientLockKey: 'sba-secondary-studio:generate',
+    tier: 2,
+    state: 'migrated',
+    entryPoint: 'generateSecondarySbaTask (callable)',
+    clientSurface: '/teacher/generate/sba-secondary — SbaSecondaryStudio.jsx',
+    produces: 'A saved SBA task document (Form 2/3 language subjects)',
+    incompleteResultSaveable: true,
+    curriculumPinnedBy: 'shared-spec',
+    note: 'Born migrated: the secondary sibling of generateSbaTask, reserving '
+      + 'unconditionally from its first commit.',
+  }),
   g('functions/teacherTools/regenerateAssessmentQuestion.js', {
     clientModule: 'src/features/assessmentStudio/pages/AssessmentStudio.jsx',
     clientLockKey: 'assessment-studio:regenerate-question',

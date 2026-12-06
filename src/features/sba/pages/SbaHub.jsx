@@ -15,6 +15,11 @@ import { Link } from 'react-router-dom'
 import StudioPageHeader from '../../../shared/components/StudioPageHeader'
 import SeoHelmet from '../../../shared/components/SeoHelmet'
 import { SBA_WORKFLOW_STEPS } from '../components/SbaWorkflowNote'
+import {
+  SEC_SUBJECTS,
+  secondaryWeightingLabel,
+  secondaryCodeFor,
+} from '../../../config/sbaSecondary'
 
 export default function SbaHub() {
   return (
@@ -95,6 +100,45 @@ export default function SbaHub() {
               </Link>
             </div>
           ))}
+        </div>
+      </section>
+
+      {/* Secondary: a separate studio over the same output shape. Honest about
+          what exists — tasks are generated; the planner and mark tracker are
+          still Grades 5–7 only. */}
+      <section aria-label="Secondary School Based Assessment" className="mt-8">
+        <h2 className="text-sm font-black theme-text">Secondary — Forms 2 and 3</h2>
+        <p className="text-xs mt-1" style={{ color: 'var(--zt-text-muted)' }}>
+          For the ECSEOL <strong>language subjects</strong>, from the ECZ Assessment Schemes for 2026. Pick a
+          task from the form's plan and generate it with its marking scheme. The year planner and mark
+          tracker above are for Grades 5–7 only — they are not built for Forms yet.
+        </p>
+        <Link
+          to="/teacher/generate/sba-secondary"
+          className="mt-3 inline-block studio-btn-primary no-underline"
+        >
+          🏫 Open the Secondary SBA Studio →
+        </Link>
+        <div className="overflow-x-auto mt-4 rounded-2xl border theme-border bg-white/60">
+          <table className="w-full text-xs">
+            <thead>
+              <tr className="text-left" style={{ color: 'var(--zt-text-muted)' }}>
+                <th className="p-3">Subject</th><th className="p-3">Code</th>
+                <th className="p-3">Form 2</th><th className="p-3">Form 3</th><th className="p-3">SBA : Exam</th>
+              </tr>
+            </thead>
+            <tbody>
+              {SEC_SUBJECTS.map((s) => (
+                <tr key={s.value} className="border-t theme-border">
+                  <td className="p-3 font-bold theme-text">{s.label}</td>
+                  <td className="p-3">{s.variants ? `${s.variants[0].code}–${s.variants[s.variants.length - 1].code}` : secondaryCodeFor(s)}</td>
+                  <td className="p-3">{s.forms.F2.tasks} tasks · {s.forms.F2.marks} marks</td>
+                  <td className="p-3">{s.forms.F3.tasks} tasks · {s.forms.F3.marks} marks</td>
+                  <td className="p-3">{secondaryWeightingLabel(s)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
         </div>
       </section>
     </div>

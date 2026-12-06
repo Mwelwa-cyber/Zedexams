@@ -67,6 +67,7 @@ const ClassTimetableStudio = lazy(() => import('../../features/classTimetable/pa
 // to render the rubrics teachers already saved.
 const NotesStudio = lazy(() => import('../../features/teacherNotes/pages/NotesStudio'))
 const SbaTaskStudio = lazy(() => import('../../features/sba/pages/SbaTaskStudio'))
+const SbaSecondaryStudio = lazy(() => import('../../features/sba/pages/SbaSecondaryStudio'))
 const SbaMarkTracker = lazy(() => import('../../features/sba/pages/SbaMarkTracker'))
 const SbaYearPlanner = lazy(() => import('../../features/sba/pages/SbaYearPlanner'))
 const SbaHub = lazy(() => import('../../features/sba/pages/SbaHub'))
@@ -286,6 +287,7 @@ export const TEACHER_ROUTES = [
   redirect('/teacher/generate/rubric', <UnavailableStudioRedirect tool="rubric" />),
   studio('/teacher/generate/notes', 'notes', <NotesStudio />),
   studio('/teacher/generate/sba', 'sba_task', <SbaTaskStudio />),
+  studio('/teacher/generate/sba-secondary', 'sba_task', <SbaSecondaryStudio />),
   studio('/teacher/generate/sba-tracker', 'sba_tracker', <SbaMarkTracker />),
   studio('/teacher/generate/sba-planner', 'sba_planner', <SbaYearPlanner />),
   page('/teacher/sba', <SbaHub />),

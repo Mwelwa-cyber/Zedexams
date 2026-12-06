@@ -31,6 +31,12 @@ function gradeNumber(grade) {
   return m ? Number(m[0]) : null
 }
 
+// Secondary levels: 'F2' / 'Form 2' / 'Form Two'-style codes. Checked before the
+// digit match, because 'F2' has a digit and would otherwise print as GRADE TWO.
+function isForm(grade) {
+  return /^\s*(f|form)\s*\d/i.test(String(grade || ''))
+}
+
 function gradeWord(grade) {
   const n = gradeNumber(grade)
   return n != null ? (GRADE_WORDS[n] || String(n)) : String(grade || '').toUpperCase()
@@ -51,6 +57,7 @@ function subjectLabel(subject) {
 
 function gradeLabel(grade) {
   const n = gradeNumber(grade)
+  if (isForm(grade)) return `F${n}`
   const hit = SBA_GRADES.find((g) => g.value === `G${n}`)
   return hit ? hit.value : `G${n ?? ''}`
 }
@@ -59,7 +66,8 @@ function paperTitle(header, year) {
   const word = gradeWord(header.grade)
   const term = String(header.term || '').trim()
   const termBit = term ? ` ${term.toUpperCase()}` : ''
-  return `GRADE ${word}${termBit} SCHOOL BASED ASSESSMENT - ${year}`
+  const level = isForm(header.grade) ? 'FORM' : 'GRADE'
+  return `${level} ${word}${termBit} SCHOOL BASED ASSESSMENT - ${year}`
 }
 
 function footerCode(header, year) {

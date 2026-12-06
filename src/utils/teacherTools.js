@@ -56,6 +56,9 @@ const regenerateAssessmentQuestionCallable = httpsCallable(
 const generateSbaTaskCallable = httpsCallable(functions, 'generateSbaTask', {
   timeout: 120_000, // server: 120s — single SBA task with its marking scheme
 })
+const generateSecondarySbaTaskCallable = httpsCallable(functions, 'generateSecondarySbaTask', {
+  timeout: 120_000, // server: 120s — one Form 2/3 SBA task with its marking scheme
+})
 const generateQuizCallable = httpsCallable(functions, 'generateQuiz', {
   timeout: 130_000, // server: 120s
 })
@@ -874,6 +877,41 @@ export async function generateSbaTask(inputs) {
     return { ok: true, data: result.data }
   } catch (error) {
     console.error('[zedexams] generateSbaTask ← FAILED after',
+      Date.now() - startedAt, 'ms',
+      { code: error?.code, message: error?.message },
+    )
+    return {
+      ok: false,
+      error: messageFromError(error, 'SBA task'),
+      code: error?.code || 'unknown',
+      rawMessage: error?.message || '',
+    }
+  }
+}
+
+/**
+ * Generate ONE secondary (Form 2 / Form 3) School Based Assessment task for an
+ * ECSEOL language subject. The sibling of generateSbaTask above — same result
+ * shape ({ generationId, task, usage, warning }), different callable, because
+ * the primary one is wired to Grades 5–7 and the 2013 curriculum.
+ */
+export async function generateSecondarySbaTask(inputs) {
+  console.info('[zedexams] generateSecondarySbaTask →', {
+    form: inputs?.form, subject: inputs?.subject, taskType: inputs?.taskType,
+  })
+  const startedAt = Date.now()
+  try {
+    const result = await withTimeout(
+      generateSecondarySbaTaskCallable(inputs),
+      125_000,
+      'generateSecondarySbaTask',
+    )
+    console.info('[zedexams] generateSecondarySbaTask ← ok in',
+      Date.now() - startedAt, 'ms',
+      { generationId: result?.data?.generationId, warning: result?.data?.warning })
+    return { ok: true, data: result.data }
+  } catch (error) {
+    console.error('[zedexams] generateSecondarySbaTask ← FAILED after',
       Date.now() - startedAt, 'ms',
       { code: error?.code, message: error?.message },
     )

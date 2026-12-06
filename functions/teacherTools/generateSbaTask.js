@@ -362,4 +362,4 @@ function createGenerateSbaTask(anthropicApiKeySecret) {
   );
 }
 
-module.exports = {createGenerateSbaTask, runSbaTask, sanitizeInputs};
+module.exports = {createGenerateSbaTask, runSbaTask, sanitizeInputs, SBA_MODEL};

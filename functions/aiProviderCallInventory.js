@@ -34,6 +34,7 @@ const LIMITED = [
   {name: "generateLessonActivities", file: "teacherTools/generateLessonActivities.js", check: 'assertGeneratorRateLimit(request, "lesson_activities")'},
   {name: "generateAssessment", file: "teacherTools/generateAssessment.js", check: 'assertGeneratorRateLimit(request, "assessment")'},
   {name: "generateSbaTask", file: "teacherTools/generateSbaTask.js", check: 'assertGeneratorRateLimit(request, "sba_task")'},
+  {name: "generateSecondarySbaTask", file: "teacherTools/generateSecondarySbaTask.js", check: 'assertGeneratorRateLimit(request, "sba_task")'},
   {name: "generateQuiz", file: "teacherTools/generateQuiz.js", check: 'assertGeneratorRateLimit(request, "quiz")'},
   {name: "generateDiagram", file: "teacherTools/generateDiagram.js", check: 'assertGeneratorRateLimit(request, "diagram")'},
   {name: "generateNotePictures", file: "teacherTools/generateNotePictures.js", check: 'assertGeneratorRateLimit(request, "note_pictures")'},

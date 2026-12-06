@@ -1431,6 +1431,43 @@ Every teacher generate-studio output panel is `src/components/ui/LiveGenerationC
 
 The AI generator studios (Homework, Worksheet, Flashcards, Scheme of Work, Notes, SBA Task) save their output to `aiGenerations` the moment the model returns, but used to keep that document's id in React state only — a refresh landed the teacher on an empty form with the finished result stranded in My Library. `src/hooks/useGenerationInUrl.js` writes `?gen=<id>` (REPLACE, so Back doesn't walk through it) after a generation and, when a page loads with one, reads it back through `getGeneration` and hands `output` to the studio's `onRestore`. A `gen` that is unreadable, another tool's, not `complete`, or output-less is dropped from the URL so a dead id is not retried on every refresh; ownership is `firestore.rules`' job. **Restore shows the result, not the inputs** — input drafts are the Universal Draft Manager's (`src/hooks/draft/`), which also flushes pending edits on `pagehide` / `visibilitychange` / unmount and is governed by Settings → Advanced → "Autosave drafts" (`teacherPreferences.advanced.autosave`, default ON, read once inside `useDraftManager`). Wire a new generator by calling `rememberGeneration(id)` on success and `forgetGeneration()` when it starts over. **Create Quiz and the classic Lesson Editor** keep one localStorage draft each, written through `useDebouncedDraftWrite` (debounced, plus a synchronous write on `pagehide` / `visibilitychange` / unmount; call its `cancel()` BEFORE deleting a draft or the unmount flush writes it back) and gated by `useAutosavePreference` — the single reader of the switch, which `useDraftManager` uses too. The Lesson Editor's draft used to be written but **never read back**, under a toolbar reading "Auto-saved"; its rules now live in `features/lessons/lib/lessonDraftCore.js` (key carries the uid, 7-day TTL, "untouched" judged on content with the random slide ids stripped, an existing lesson restores only if the draft is newer than the saved copy). Create Quiz persisted `form`/`sections`/`creationMode` but dropped `parts`, which its restore then read. **The New Class form** (`features/register/lib/registerDraftCore.js`; a NEW class only — an existing one's saved document is the source of truth; "work" is class name / grade / stream, never what the editor seeds) and **Visual Studio canvas edits** (`features/visualStudio/lib/visualDraftCore.js`) use the same hook. The canvas keeps ONE draft per user — labels, title, version, instructions, follow-ups plus a whitelisted copy of the visual's metadata — and `VisualStudioPage` offers "You have an unsaved visual — Resume / Discard" on Home, because a refresh drops the Studio back to Home. **No draft is written when the working image is a `blob:` URL or a large inline image** (a cropped photo would blow the localStorage quota; a draft that cannot be restored is worse than none), so editing after "Adjust image" is not protected. A real Save to My Visuals `cancel()`s then deletes the draft. **Still not covered:** the Assessment Paper Studio (its own device + Firestore draft and library autosave — ignores the switch, since it also files library documents). Tests: `test:visual-draft`, `test:register-draft`, `VisualStudio.draft.spec.jsx`, `ClassRegisterEditor.draft.spec.jsx`, `useGenerationInUrl.spec.jsx`, `HomeworkStudio.restore.spec.jsx`, `useDraftManager.spec.js`, `useDebouncedDraftWrite.spec.jsx`, `LessonEditor.draft.spec.jsx`, `CreateQuizV2.draft.spec.jsx`, `test:lesson-draft`.
 
+### Secondary SBA (Forms 2–3, language subjects) is its own studio over the same output (2026-12)
+
+`/teacher/generate/sba-secondary` serves the ECZ "Assessment Schemes for ECSEOL
+2026" for the six language subjects — English, Literature in English, French,
+Chinese, Zambian Languages, Literature in Zambian Languages (variants for the
+seven Zambian languages). It is deliberately **not** merged into the Grades 5–7
+SBA Studio: that one is hard-wired to the 2013 OBC syllabus, three grades and six
+subjects, and bending it to Forms, Elements of Construct and the revised Bloom's
+Taxonomy would have put a branch on every line. What the two SHARE is the output —
+`validateSbaTask`, `tool: 'sba_task'`, `SbaTaskView`, the docx/pdf exporters, the
+library type and the `sba_task` quota — so a secondary task is filed and printed
+like any other (`sbaTaskToPaper` prints FORM TWO / `F2/…` for a Form).
+
+- **One spec, two readers.** `functions/shared/sbaSecondary/spec.js` (plain ESM,
+  `test:sba-secondary-spec`) holds every figure the scheme gives: tasks and marks
+  per form, task types per subject and the marking style each carries, EoCs,
+  weighting. The studio reads it through `src/config/sbaSecondary.js` (re-export
+  only); the callable loads it with `await import(...)` inside the handler and
+  runs the same `resolveSecondaryRequest` gate. Add a rule THERE.
+- **The scheme's gaps are not invented.** Per-task mark splits and most term
+  spreads are suggestions (`termsStated: false`) the teacher edits; its
+  contradictions (Literature in Zambian Languages 30%/15 tasks vs 40:60/12 tasks;
+  how the Form 3 project counts) are surfaced to the teacher via `discrepancies`.
+- **Not grounded on a stored syllabus** (`kbGrounded: false`): the secondary CDC
+  syllabi are not in the knowledge base. The inventory contract accepts this only
+  through the explicit `curriculumPinnedBy: 'shared-spec'` record flag, which
+  holds only while the source calls `resolveSecondaryRequest`.
+- **Rubrics are drafts.** The ECZ scoring rubrics live in the separate "SBA
+  Guidelines for ECSEOL — Literature and Languages", which is not in the product.
+  The studio, the prompt and `markingScheme.notes` all say to confirm against it.
+  Zambian-language output needs review by a competent speaker.
+- **Not built:** a Form-level year planner and mark tracker (the primary ones are
+  Grades 5–7 only; the hub says so).
+
+Tests: `test:sba-secondary-spec`, `test:generate-secondary-sba-task`,
+`test:sba-paper`, `test:ai-generator-inventory`, plus `SbaSecondaryStudio.spec.jsx`.
+
 ### Blueprint-driven assessment generation
 
 The Assessment Paper Studio plans a paper BEFORE the model writes it, rather than
@@ -1878,9 +1915,9 @@ The shared service that stops one intentional AI generation from becoming two pr
 - **Frontend lock** — `src/hooks/useAiOperationLock.js` (pure decision logic in `aiOperationLockCore.js`). A synchronous `useRef` claims a module-level lock keyed by an operation-specific `lockKey` (e.g. `assessment-studio:create-paper:generate-full`) *before* any `await`, so a second click in the same tick is refused — React `status` state alone updates too late to catch this. It also mints a `crypto.randomUUID()` idempotency key per logical request, persisted in `sessionStorage` so a page refresh mid-request reuses the SAME key (never mint a fresh one just because the client timed out) while a genuinely different request (changed inputs → different fingerprint) gets a fresh one. Cross-tab awareness is advisory only (`BroadcastChannel`), never load-bearing.
 - **Backend service** — `functions/aiOperations.js` (pure decision logic in `aiOperationsCore.js`), modelled on `subscriptionActivation.js`'s status-guarded transaction and the `paymentLocks/{uid}` lock-doc pattern in `paymentInitiationCore.js`. `reserveAiOperation()` atomically `tx.create()`s `aiOperations/{idempotencyKey}` (userId server-derived, never client-supplied); a duplicate reservation resumes a `completed` result, refuses to restart a `processing` one, retries a `failed`+`retryable` one with backoff, and rejects the same key reused with a different input fingerprint (`IDEMPOTENCY_KEY_REUSED_WITH_DIFFERENT_INPUT`). `completeAiOperation`/`failAiOperation` settle the record; usage (`usageMeter.assertAndIncrement`/`refundGeneration`) is called at most once per key because those early-return paths short-circuit before it's ever reached.
 
-**Rollout status** (2026-12-01). The authoritative count is `npm run test:ai-generator-inventory`, which fails if this section drifts from the source — read its output, not this paragraph. **13 of 29 generators are migrated, none partial, 16 unmigrated.**
+**Rollout status** (2026-12-01). The authoritative count is `npm run test:ai-generator-inventory`, which fails if this section drifts from the source — read its output, not this paragraph. **14 of 30 generators are migrated, none partial, 16 unmigrated.**
 
-- **Migrated** means the reservation is unconditional, so a request with no idempotency key is *refused*, and the result document is `aiGenerations/{idempotencyKey}`: `studioLessonPlan` (the Lesson Plan Studio's own callable), `reviseLessonSection`, `generateAssessment`, `regenerateAssessmentQuestion`, `generateSbaTask`, `generateWorksheet`, `generateHomework`, `generateRubric`, `generateSchemeOfWork`, `generateNotes`, `generateFlashcards`, `reviseQuestion`, `suggestAnswer`. The older "partial" state — a reservation guarded by `isValidIdempotencyKey`, so a keyless request silently took the unprotected path — no longer exists, and the inventory test fails if it comes back.
+- **Migrated** means the reservation is unconditional, so a request with no idempotency key is *refused*, and the result document is `aiGenerations/{idempotencyKey}`: `studioLessonPlan` (the Lesson Plan Studio's own callable), `reviseLessonSection`, `generateAssessment`, `regenerateAssessmentQuestion`, `generateSbaTask`, `generateSecondarySbaTask`, `generateWorksheet`, `generateHomework`, `generateRubric`, `generateSchemeOfWork`, `generateNotes`, `generateFlashcards`, `reviseQuestion`, `suggestAnswer`. The older "partial" state — a reservation guarded by `isValidIdempotencyKey`, so a keyless request silently took the unprotected path — no longer exists, and the inventory test fails if it comes back.
 - **Unmigrated (16)**, by tier — these sit behind the pre-existing `status === 'generating'` button-disable guard alone, so a double-click or a second tab can still buy two generations: (1) the legacy `generateLessonPlan` callable and `generateLessonActivities`; (2) `generateQuiz`, `paperQuiz/explanationFns`; (3) `generateSlideNotes`, `noteInsights`, `noteSmart`, `studentAgents`; (4) the imports and OCR — `pastPaperImport`, `scannedQuizImport`, `noteImport`, `classList/extractClassList`; (5) the images — `generateDiagram`, `generateNotePictures`, `autoLabelDiagram`; (6) `suggestQuizAnswers`.
 - **Out of scope for the contract:** 6 agents and 11 helpers (the inventory classifies each; they are not generators a user triggers).
 
