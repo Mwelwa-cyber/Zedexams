@@ -107,6 +107,14 @@ import { buildAssessmentDocument } from '../../../utils/assessmentDocument'
 import { sanitizePaperStems } from '../lib/inlineOptionStem'
 import { usePaperPagination } from '../hooks/usePaperPagination'
 import { computePaperHealth } from '../lib/paperHealth'
+import {
+  analyseAnswerKey, answerKeyWarnings, planAnswerSpread, describeSpreadResult,
+} from '../lib/answerKeyBalance.js'
+import {
+  analyseTopicSpread, topicSpreadWarnings, planTopicMix, describeTopicMixResult,
+} from '../lib/topicSpread.js'
+import { resolveConfiguredChoiceCount } from '../../../utils/mcqChoices.js'
+import { resolveFooterCode, footerCodeSource, footerFormFields } from '../lib/paperFooter.js'
 import { buildExportValidationReport } from '../lib/assessmentValidationReport'
 import { blockingIssuesByLocalId } from '../../../utils/assessmentExportGate'
 import { buildAssessmentExportReadiness } from '../../../utils/assessmentExportReadiness'
@@ -324,12 +332,16 @@ function mapAssessmentToForm(a = {}) {
     if (a.layout.pageSize) out.pageSize = a.layout.pageSize
     if (a.layout.orientation) out.orientation = a.layout.orientation
     if (a.layout.margins) out.margins = a.layout.margins
+    if (a.layout.bodyFont) out.bodyFont = a.layout.bodyFont
   } else {
     copy('pageSize')
     copy('orientation')
     copy('margins')
   }
   copy('ungroupedOrder')
+  // A footer the teacher typed comes back; a generated one keeps following
+  // the paper's own fields.
+  Object.assign(out, footerFormFields(a))
   copy('mode')
   copy('importStatus')
   copy('sourceFileName')
@@ -434,6 +446,13 @@ function makeDefaultForm() {
     pageSize: 'a4',
     orientation: 'portrait',
     margins: 'normal',
+    // The body typeface for the preview, Print/PDF and Word alike
+    // (paperLayoutTokens.FONT_FAMILIES). Times New Roman is what every paper
+    // has always printed in.
+    bodyFont: 'serif',
+    // '' = the automatic footer code (buildFooterCode). Anything typed here is
+    // printed instead and saved as the teacher's own (paperFooter.js).
+    customFooterCode: '',
     // Where the block of loose / ungrouped questions sits relative to the
     // sections: the number of sections that print before it. 0 = the loose
     // questions lead the paper (the historical default); the teacher can push
@@ -665,7 +684,7 @@ export default function AssessmentStudio() {
     [serializedPreview.questions],
   )
   const autoTitle = form.title.trim() || buildTitleFromForm(form)
-  const footerCode = buildFooterCode(form)
+  const footerCode = resolveFooterCode(form, buildFooterCode(form))
 
   // How the Paper Header renders. A paper that has been filed at least once
   // (opened from the library, or saved from here) AND whose required details
@@ -729,6 +748,7 @@ export default function AssessmentStudio() {
       pageSize: form.pageSize || 'a4',
       orientation: form.orientation || 'portrait',
       margins: form.margins || 'normal',
+      bodyFont: form.bodyFont || 'serif',
     },
     ungroupedOrder: form.ungroupedOrder ?? 0,
     passages: serializedPreview.passages,
@@ -787,9 +807,29 @@ export default function AssessmentStudio() {
   )
   const paperBlocks = paperDocument.blocks
   const markingKeyBlocks = markingKeyDocument.blocks
+  // The answer key and the topic order. The generator is asked to spread both,
+  // but hand-typed, bank and scanned questions never pass through it, so the
+  // finished paper is what gets checked. Each question's key is read against
+  // the choice count that actually PRINTS for it (paper → section → question),
+  // so a fix can never move an answer onto a hidden option.
+  const choiceCountFor = useCallback((question, partId) => resolveConfiguredChoiceCount({
+    paper: form,
+    section: parts.find((p) => p.id === partId) || null,
+    question,
+    allowPerQuestion: Boolean(form.allowPerQuestionChoiceCount),
+  }), [form, parts])
+  const answerKey = useMemo(
+    () => analyseAnswerKey(sections, { choiceCountFor }),
+    [sections, choiceCountFor],
+  )
+  const topicSpread = useMemo(() => analyseTopicSpread(sections), [sections])
   const warnings = useMemo(
-    () => computeSmartWarnings(assessmentDoc, serializedPreview.questions),
-    [assessmentDoc, serializedPreview.questions],
+    () => [
+      ...computeSmartWarnings(assessmentDoc, serializedPreview.questions),
+      ...answerKeyWarnings(answerKey),
+      ...topicSpreadWarnings(topicSpread),
+    ],
+    [assessmentDoc, serializedPreview.questions, answerKey, topicSpread],
   )
 
   // Pre-publish validation — every blocking issue at once, folded into the
@@ -1037,6 +1077,20 @@ export default function AssessmentStudio() {
     window.clearTimeout(showToast._t)
     showToast._t = window.setTimeout(() => setToast(null), 2500)
   }, [])
+
+  // The two one-tap fixes in Paper health. Each is planned against the paper
+  // the teacher is looking at and lands as ONE sections change, so Undo takes
+  // the whole fix back in one step.
+  function handleSpreadAnswers() {
+    const result = planAnswerSpread(sections, { choiceCountFor })
+    if (result.sections !== sections) setSections(result.sections)
+    showToast(describeSpreadResult(result), result.changes.length === 0 && !result.before.balanced)
+  }
+  function handleMixTopics() {
+    const result = planTopicMix(sections)
+    if (result.sections !== sections) setSections(result.sections)
+    showToast(describeTopicMixResult(result), result.moved.length === 0 && !result.before.mixed)
+  }
 
   // Visual Studio handoff (src/features/visualStudio): when this studio is
   // opened via "Send to Assessment Paper Studio" (?from=visual-studio), pull the
@@ -2575,10 +2629,12 @@ export default function AssessmentStudio() {
         pageSize: form.pageSize || 'a4',
         orientation: form.orientation || 'portrait',
         margins: form.margins || 'normal',
+        bodyFont: form.bodyFont || 'serif',
       },
       ungroupedOrder: form.ungroupedOrder ?? 0,
       endOfPaperText: form.endOfPaperText,
       footerCode,
+      footerCodeSource: footerCodeSource(form),
       passages: passagesForSave,
       pagebreaks: serialized.pagebreaks,
       parts: serialized.parts,
@@ -3807,6 +3863,12 @@ export default function AssessmentStudio() {
         health={paperHealth}
         onClose={() => setHealthOpen(false)}
         onVerify={() => { setHealthOpen(false); setVerifyOpen(true) }}
+        patterns={{
+          answerKey,
+          topics: topicSpread,
+          onSpreadAnswers: handleSpreadAnswers,
+          onMixTopics: handleMixTopics,
+        }}
         primaryAction={{
           label: 'Save to library',
           icon: 'save',

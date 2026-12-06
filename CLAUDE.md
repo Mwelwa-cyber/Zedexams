@@ -1507,6 +1507,36 @@ Two data-integrity rules the Assessment Paper Studio now holds to.
   `isGeneratedAssessmentTitle` recognises (including one stamped with the wrong term)
   and never one a human chose.
 
+### The answer key and the topic order are checked on the finished paper (2026-12)
+
+The generator is ASKED to spread the MCQ key and the topics (`assessmentPromptV10`),
+but hand-typed, bank and scanned questions never pass through it, so Paper health
+now checks the paper itself and offers a one-tap fix for each
+(`PaperPatternsPanel` inside `PaperHealthModal`; findings also fold into the
+smart warnings).
+
+- **`lib/answerKeyBalance.js`** (`test:answer-key-balance`) flags a run of more
+  than two of one letter and a letter far over (or never at) its share. The fix
+  **swaps** the correct option with the one at the target letter — never a
+  shuffle — and reads each question against the choice count that actually
+  PRINTS for it (`resolveConfiguredChoiceCount`: paper → section → question), so
+  a key can never land on a hidden option. It leaves alone, and names: locked
+  questions, scanned ones (`sourcePage` — kept as printed), true/false, options
+  in number order, an option that points at another ("All of the above",
+  "A and B"), and any stem or explanation that names a letter.
+- **`lib/topicSpread.js`** (`test:topic-spread`) flags neighbours on one topic.
+  The fix re-orders only blocks of consecutive standalone questions sharing a
+  Part and a type; passages, page breaks and locked questions are fixed points,
+  untagged questions keep their slot, and a block with no repeat is not touched.
+- Both land as ONE `setSections`, so Undo takes a fix back in one step.
+
+Two smaller gaps closed beside them: the footer code is editable
+(`lib/paperFooter.js`, `test:paper-footer` — saved with `footerCodeSource`, and
+only a `'manual'` one returns to the form on reopen), and the paper font
+(`layout.bodyFont`, now including Century Gothic as `rounded`) has a control in
+Page setup and reaches Word — `assessmentToDocx` used a fixed Times New Roman
+whatever the preview and PDF printed.
+
 ### The Question Bank is a view of the Assessment Paper Studio, not a page
 
 There is no `/teacher/question-bank` page any more (2026-08). A bank you could

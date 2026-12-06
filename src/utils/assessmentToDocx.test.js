@@ -701,6 +701,26 @@ console.log('\nNo logo URL → output unchanged (no regression for papers withou
   assert(!headerXmls.includes('blip'), 'no logo → header XML carries no image relationship')
 }
 
+console.log('\nThe paper font reaches Word')
+{
+  // It used to be a fixed 'Times New Roman' whatever the paper was set in, so
+  // the preview and the PDF could say Arial while the download said Times.
+  const fontOf = async (layout) => {
+    const built = await buildDocxDocument(
+      { title: 'Font Test', subject: 'English', ...(layout ? { layout } : {}) },
+      [{ id: 'q1', order: 1, type: 'short_answer', text: 'Answer.', marks: 1 }],
+      { mode: 'paper' },
+    )
+    const files = unzipSync(new Uint8Array(await Packer.toBuffer(built)))
+    const styles = strFromU8(files['word/styles.xml'])
+    const match = styles.match(/<w:docDefaults>[\s\S]*?<w:rFonts[^>]*w:ascii="([^"]+)"/)
+    return match ? match[1] : null
+  }
+  assert(await fontOf(null) === 'Times New Roman', 'a paper with no font set stays in Times New Roman')
+  assert(await fontOf({ bodyFont: 'sans' }) === 'Arial', 'a paper set in Arial downloads in Arial')
+  assert(await fontOf({ bodyFont: 'rounded' }) === 'Century Gothic', 'an early-years paper downloads in Century Gothic')
+}
+
 if (failures > 0) {
   console.error(`\n${failures} assertion(s) failed.`)
   process.exit(1)

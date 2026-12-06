@@ -10,7 +10,7 @@
 
 import assert from 'node:assert/strict'
 import {
-  PAGE_SIZES, DEFAULT_PAPER_LAYOUT, MIN_MARGIN_MM, MAX_MARGIN_MM,
+  FONT_FAMILIES, PAGE_SIZES, DEFAULT_PAPER_LAYOUT, MIN_MARGIN_MM, MAX_MARGIN_MM,
   mmToEmu, mmToPt, mmToPx, mmToTwip, normalizeFontFamily, normalizeOrientation,
   normalizePageSize, pageDimensionsMm, resolveBodySizePt, resolveMarginsMm,
   resolveOptionIndentMm, resolvePaperLayout, resolveSpacingScale,
@@ -128,6 +128,16 @@ test('Word gets half-points and a single family name, never a stack', () => {
   assert.equal(t.bodyFontWord, 'Times New Roman')
   assert.ok(!t.bodyFontWord.includes(','), 'Word takes one name and substitutes silently')
   assert.ok(t.bodyFontCss.includes('Liberation Serif'), 'the CSS stack keeps the metric-compatible clone')
+})
+
+test('every font a teacher can pick names one Word family and a CSS stack', () => {
+  for (const id of Object.keys(FONT_FAMILIES)) {
+    const t = resolvePaperLayout({ bodyFont: id }).typography
+    assert.equal(t.bodyFont, id)
+    assert.ok(t.bodyFontWord && !t.bodyFontWord.includes(','), `${id}: one Word name`)
+    assert.ok(t.bodyFontCss.includes(','), `${id}: a CSS stack with fallbacks`)
+  }
+  assert.equal(resolvePaperLayout({ bodyFont: 'rounded' }).typography.bodyFontWord, 'Century Gothic')
 })
 
 test('headings scale with the body so a large-print paper stays coherent', () => {

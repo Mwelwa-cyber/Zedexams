@@ -17,6 +17,7 @@
 import { useEffect } from 'react'
 import Icon from './studioIcons'
 import { HEALTH_STATUS, paperHealthHeadline } from '../lib/paperHealth'
+import PaperPatternsPanel from './PaperPatternsPanel'
 
 const STATUS_META = {
   [HEALTH_STATUS.READY]: { label: 'Ready', tone: 'ready', icon: 'checkCircle' },
@@ -45,6 +46,10 @@ export default function PaperHealthModal({
   onClose,
   onVerify,
   primaryAction,
+  // { answerKey, topics, onSpreadAnswers, onMixTopics } — the answer key and
+  // topic order with their one-tap fixes. Optional: the panel renders nothing
+  // without it.
+  patterns = null,
   title = 'Paper health',
 }) {
   // Escape closes — standard dialog affordance, mounted only while open.
@@ -152,6 +157,8 @@ export default function PaperHealthModal({
               </ul>
             </section>
           )}
+
+          {patterns && <PaperPatternsPanel {...patterns} />}
 
           {checks.length > 0 && (
             <section className="sv-health-group checks">

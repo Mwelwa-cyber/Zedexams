@@ -3948,3 +3948,40 @@
    block. Hiding it until hover was right when it was one of eight buttons;
    it is not right when it is the only one. Quiet at rest, full on hover. */
 .studio-v2 .sv-block-head .sv-tools { opacity: 0.55; }
+
+/* Paper health → answer key and topic order (PaperPatternsPanel). */
+.studio-v2 .sv-patterns h4 { color: var(--sv-muted); }
+.studio-v2 .sv-pattern-row {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sv-s2);
+  padding: var(--sv-s3);
+  border: 1px solid var(--sv-border);
+  border-radius: var(--sv-r);
+  margin-bottom: var(--sv-s2);
+}
+.studio-v2 .sv-pattern-text { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px var(--sv-s3); font-size: 13px; color: var(--sv-text); }
+.studio-v2 .sv-pattern-counts { font-size: 12px; color: var(--sv-muted); font-variant-numeric: tabular-nums; }
+.studio-v2 .sv-pattern-action { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sv-s2); }
+.studio-v2 .sv-pattern-action small { flex: 1 1 200px; font-size: 11.5px; line-height: 1.4; color: var(--sv-muted); }
+.studio-v2 .sv-key-strip {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.studio-v2 .sv-key-strip li {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 26px;
+  padding: 2px 3px;
+  border-radius: 6px;
+  background: var(--sv-tinted);
+  line-height: 1.15;
+}
+.studio-v2 .sv-key-strip li.in-run { background: var(--sv-gold-soft); outline: 1px solid #C8923D; }
+.studio-v2 .sv-key-num { font-size: 9.5px; color: var(--sv-muted); }
+.studio-v2 .sv-key-letter { font-size: 13px; font-weight: 700; color: var(--sv-text); }
