@@ -23,6 +23,8 @@
  * ruled line beside it in three renderers.
  */
 
+import { paperGradeLabel } from '../shared/utils/paperTaxonomy.js'
+
 const GRADE_WORDS = Object.freeze({
   1: 'ONE', 2: 'TWO', 3: 'THREE', 4: 'FOUR', 5: 'FIVE', 6: 'SIX',
   7: 'SEVEN', 8: 'EIGHT', 9: 'NINE', 10: 'TEN', 11: 'ELEVEN', 12: 'TWELVE',
@@ -62,6 +64,27 @@ export function formatGradeToken(grade, style = DEFAULT_GRADE_NUMBER_STYLE) {
   const n = Number(raw)
   if (Number.isInteger(n) && GRADE_WORDS[n]) return GRADE_WORDS[n]
   return raw.toUpperCase()
+}
+
+/**
+ * The level as the paper's title opens with it: "GRADE 4", "GRADE FOUR",
+ * "FORM 1", "RECEPTION", "NURSERY".
+ *
+ * A numbered grade gets "GRADE" in front of its token. Anything else prints its
+ * level NAME — the studio stores an early-years level by its curriculum code
+ * (ECE_R), and "GRADE ECE_R" is what reached a printed Reception paper when
+ * the title glued "GRADE" onto whatever the field held.
+ */
+export function paperLevelHeading(grade, style = DEFAULT_GRADE_NUMBER_STYLE) {
+  const raw = String(grade ?? '').trim()
+  if (!raw) return ''
+  const numbered = raw.match(/^(?:g|grade)?\s*(\d{1,2})$/i)
+  if (numbered) return `GRADE ${formatGradeToken(numbered[1], style)}`
+  const label = paperGradeLabel(raw)
+  if (/^grade\s+\d+$/i.test(label)) {
+    return `GRADE ${formatGradeToken(label.replace(/^grade\s+/i, ''), style)}`
+  }
+  return label.toUpperCase()
 }
 
 /* ── Learner fields ──────────────────────────────────────────────────────── */

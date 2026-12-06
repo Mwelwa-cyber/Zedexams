@@ -60,6 +60,14 @@ test('does not fire without a signed-in user', () => {
   assert.equal(shouldAutosaveToLibrary({ ...baseAutosave, uid: '' }), false)
 })
 
+test('does not fire when the teacher switched Autosave drafts off in Settings', () => {
+  assert.equal(shouldAutosaveToLibrary({ ...baseAutosave, autosaveEnabled: false }), false)
+})
+
+test('a caller that does not pass the setting keeps the default (on)', () => {
+  assert.equal(shouldAutosaveToLibrary({ ...baseAutosave, autosaveEnabled: undefined }), true)
+})
+
 test('does not fire when nothing changed since the last library write', () => {
   assert.equal(shouldAutosaveToLibrary({ ...baseAutosave, libraryDirty: false }), false)
 })

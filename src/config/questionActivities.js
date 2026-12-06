@@ -25,9 +25,12 @@
  *                printed — as a figure plus a work area — but the UI must say
  *                so rather than imply a finished worksheet experience
  *
- * The `unsupported` three (tracing, colouring, sorting) are what the Phase 4
- * rendering contract is for: stroke guides, closed-shape artwork to colour, and
- * grouped drop areas. Until then they are labelled, not hidden.
+ * Tracing, colouring and sorting were `unsupported` until the early-years
+ * figures landed (2026-12, functions/shared/assessment/earlyYearsDiagramsCore.js):
+ * dotted tracing lines and letters, large line pictures to colour, labelled
+ * boxes to sort into. They are `mapped` now — carried by a structured question
+ * whose figure IS the work area. Nothing is `unsupported` today; the label and
+ * the "basic" tag stay for the next activity that has no layout yet.
  *
  * Pure — no React, no Firebase. Mirrored to functions/ through the generated
  * functions/data/assessmentBands.json (see scripts/sync-assessment-bands.mjs).
@@ -90,22 +93,22 @@ export const QUESTION_ACTIVITIES = [
     id: 'tracing',
     label: 'Tracing',
     renderType: 'structured',
-    support: 'unsupported',
-    note: 'Prints as a figure with a work area. Dotted stroke guides are not drawn yet.',
+    support: 'mapped',
+    note: 'Dotted lines, letters or numbers to trace, printed on writing lines.',
   },
   {
     id: 'colouring',
     label: 'Colouring',
     renderType: 'structured',
-    support: 'unsupported',
-    note: 'Prints as a figure with a work area. Closed-shape artwork made for colouring is not drawn yet.',
+    support: 'mapped',
+    note: 'Line pictures and shapes printed large enough to colour in.',
   },
   {
     id: 'sorting',
     label: 'Sorting',
     renderType: 'structured',
-    support: 'unsupported',
-    note: 'Prints as a figure with a work area. Labelled group boxes to sort into are not drawn yet.',
+    support: 'mapped',
+    note: 'Labelled boxes to draw or sort pictures into.',
   },
 
   // ── Upper bands ──

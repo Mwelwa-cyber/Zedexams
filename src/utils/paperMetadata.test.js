@@ -12,7 +12,7 @@
 import assert from 'node:assert/strict'
 import {
   DEFAULT_GRADE_NUMBER_STYLE, LEARNER_NAME_LABELS,
-  buildPaperMetadata, formatGradeToken, normalizeGradeNumberStyle,
+  buildPaperMetadata, formatGradeToken, normalizeGradeNumberStyle, paperLevelHeading,
   resolveLearnerFields, resolveNameFieldLabel,
 } from './paperMetadata.js'
 
@@ -126,6 +126,25 @@ test('a paper with nothing on it still produces a complete block', () => {
   assert.equal(meta.schoolName, '')
   assert.equal(typeof meta.year, 'number')
   assert.ok(meta.learnerFields.name)
+})
+
+test('the title names an early-years level, never its stored code (GRADE ECE_R)', () => {
+  assert.equal(paperLevelHeading('ECE_R'), 'RECEPTION')
+  assert.equal(paperLevelHeading('ECE_N'), 'NURSERY')
+  assert.equal(paperLevelHeading('Reception'), 'RECEPTION')
+})
+
+test('a numbered grade keeps GRADE and the chosen number style', () => {
+  assert.equal(paperLevelHeading('4'), 'GRADE 4')
+  assert.equal(paperLevelHeading('G4'), 'GRADE 4')
+  assert.equal(paperLevelHeading('Grade 7'), 'GRADE 7')
+  assert.equal(paperLevelHeading('4', 'word'), 'GRADE FOUR')
+})
+
+test('a form level prints as a form, and nothing prints for no level', () => {
+  assert.equal(paperLevelHeading('F1'), 'FORM 1')
+  assert.equal(paperLevelHeading(''), '')
+  assert.equal(paperLevelHeading(null), '')
 })
 
 console.log(`\n✓ paper metadata — ${passed} tests passed`)

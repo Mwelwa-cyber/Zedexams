@@ -306,4 +306,23 @@ function build(overrides = {}) {
       value.schemaVersion === "1.6");
 }
 
+// Cover instructions: name/date/marks fields are dropped wherever they sit, and
+// so is a leading "Instructions:" label (a Reception paper printed all four
+// inside a box already headed INSTRUCTIONS, below a header printing the fields).
+{
+  const {cleanCoverInstructions} = require("./assessmentSchema");
+  ok("fields AFTER the instruction are dropped",
+      cleanCoverInstructions("INSTRUCTIONS: Answer all the questions.\nNAME: ______ DATE: ____\nTOTAL MARKS: ____") ===
+      "Answer all the questions.");
+  ok("fields BEFORE the instruction are dropped",
+      cleanCoverInstructions("NAME: ___ DATE: ___ TOTAL MARKS: ___ INSTRUCTIONS: Answer ALL questions.") ===
+      "Answer ALL questions.");
+  ok("a field with a value is prose and stays",
+      cleanCoverInstructions("Time: 1 hour 30 minutes. Answer all questions.") ===
+      "Time: 1 hour 30 minutes. Answer all questions.");
+  ok("prose that mentions a name stays",
+      cleanCoverInstructions("Write your name at the top of the paper.") ===
+      "Write your name at the top of the paper.");
+}
+
 console.log(`\nassessmentSchema: ${passed} assertions passed`);

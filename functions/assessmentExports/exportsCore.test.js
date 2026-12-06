@@ -242,4 +242,16 @@ test("filename never empty / never contains path chars", () => {
   assert.ok(!/[\\/]/.test(f));
 });
 
+test("an early-years paper is named for its level, never GRADE_ECE_R", () => {
+  const f = buildExportFilename({...baseAssessment, grade: "ECE_R"}, "docx", "paper");
+  assert.ok(f.startsWith("RECEPTION_"), f);
+});
+test("the server title names an early-years level, never GRADE ECE_R", () => {
+  const {buildPaperTitle} = require("./renderModel");
+  assert.strictEqual(buildPaperTitle({grade: "ECE_R", assessmentType: "end_of_term", term: 1, year: 2026}),
+      "RECEPTION END OF TERM 1 TEST - 2026");
+  assert.strictEqual(buildPaperTitle({grade: 4, assessmentType: "end_of_term", term: 1, year: 2026}),
+      "GRADE FOUR END OF TERM 1 TEST - 2026");
+});
+
 console.log(`\nexportsCore: ${passed} tests passed`);

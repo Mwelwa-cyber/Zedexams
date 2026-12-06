@@ -125,6 +125,7 @@
     "test:inline-option-stem": "node src/features/assessmentStudio/lib/inlineOptionStem.test.js",
     "test:paper-layout-tokens": "node src/config/paperLayoutTokens.test.js",
     "test:paper-metadata": "node src/utils/paperMetadata.test.js",
+    "test:paper-figure-mentions": "node src/utils/paperFigureMentions.test.js",
     "test:figure-layout": "node src/utils/figureLayoutModel.test.js",
     "test:assessment-document": "node src/utils/assessmentDocument.test.js",
     "test:paper-page-plan": "node src/features/assessmentStudio/lib/paperPagePlan.test.js",
