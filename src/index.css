@@ -7786,3 +7786,66 @@ html[data-theme='night'] body .border-amber-300,
 html[data-theme='night'] body .border-amber-400 { border-color: #7A6A3A; }
 html[data-theme='night'] body .sba-accent-link { color: #5CC8E0 !important; }
 html[data-theme='night'] body .sba-accent-chip { background: #1F3B44 !important; color: #8FDDF0 !important; }
+
+/* Pastel status surfaces (bg-{hue}-50/100) with their coloured ink, teacher Night (2026-12-06).
+ * Generated per hue; a pastel fill carrying a token-coloured or tinted label went light-on-light. */
+html[data-theme='night'] body .bg-red-50 { background-color: #3B2326; }
+html[data-theme='night'] body .bg-red-100 { background-color: #4A2A2E; }
+html[data-theme='night'] body .text-red-600, html[data-theme='night'] body .text-red-700, html[data-theme='night'] body .text-red-800, html[data-theme='night'] body .text-red-900 { color: #FCA5A5; }
+html[data-theme='night'] body .border-red-200, html[data-theme='night'] body .border-red-300 { border-color: #7F3A40; }
+html[data-theme='night'] body .bg-rose-50 { background-color: #3B2328; }
+html[data-theme='night'] body .bg-rose-100 { background-color: #4A2A31; }
+html[data-theme='night'] body .text-rose-600, html[data-theme='night'] body .text-rose-700, html[data-theme='night'] body .text-rose-800, html[data-theme='night'] body .text-rose-900 { color: #FDA4AF; }
+html[data-theme='night'] body .border-rose-200, html[data-theme='night'] body .border-rose-300 { border-color: #7F3A47; }
+html[data-theme='night'] body .bg-orange-50 { background-color: #3B2D20; }
+html[data-theme='night'] body .bg-orange-100 { background-color: #4A3724; }
+html[data-theme='night'] body .text-orange-600, html[data-theme='night'] body .text-orange-700, html[data-theme='night'] body .text-orange-800, html[data-theme='night'] body .text-orange-900 { color: #FDBA74; }
+html[data-theme='night'] body .border-orange-200, html[data-theme='night'] body .border-orange-300 { border-color: #7A5530; }
+html[data-theme='night'] body .bg-yellow-50 { background-color: #3A3420; }
+html[data-theme='night'] body .bg-yellow-100 { background-color: #4A4224; }
+html[data-theme='night'] body .text-yellow-600, html[data-theme='night'] body .text-yellow-700, html[data-theme='night'] body .text-yellow-800, html[data-theme='night'] body .text-yellow-900 { color: #FDE68A; }
+html[data-theme='night'] body .border-yellow-200, html[data-theme='night'] body .border-yellow-300 { border-color: #7A6A30; }
+html[data-theme='night'] body .bg-green-50 { background-color: #203A2A; }
+html[data-theme='night'] body .bg-green-100 { background-color: #264A33; }
+html[data-theme='night'] body .text-green-600, html[data-theme='night'] body .text-green-700, html[data-theme='night'] body .text-green-800, html[data-theme='night'] body .text-green-900 { color: #86EFAC; }
+html[data-theme='night'] body .border-green-200, html[data-theme='night'] body .border-green-300 { border-color: #3A7A50; }
+html[data-theme='night'] body .bg-emerald-50 { background-color: #1F3A31; }
+html[data-theme='night'] body .bg-emerald-100 { background-color: #254A3D; }
+html[data-theme='night'] body .text-emerald-600, html[data-theme='night'] body .text-emerald-700, html[data-theme='night'] body .text-emerald-800, html[data-theme='night'] body .text-emerald-900 { color: #6EE7B7; }
+html[data-theme='night'] body .border-emerald-200, html[data-theme='night'] body .border-emerald-300 { border-color: #3A7A66; }
+html[data-theme='night'] body .bg-teal-50 { background-color: #1F3A3A; }
+html[data-theme='night'] body .bg-teal-100 { background-color: #254A4A; }
+html[data-theme='night'] body .text-teal-600, html[data-theme='night'] body .text-teal-700, html[data-theme='night'] body .text-teal-800, html[data-theme='night'] body .text-teal-900 { color: #5EEAD4; }
+html[data-theme='night'] body .border-teal-200, html[data-theme='night'] body .border-teal-300 { border-color: #3A7A7A; }
+html[data-theme='night'] body .bg-cyan-50 { background-color: #1F3844; }
+html[data-theme='night'] body .bg-cyan-100 { background-color: #254755; }
+html[data-theme='night'] body .text-cyan-600, html[data-theme='night'] body .text-cyan-700, html[data-theme='night'] body .text-cyan-800, html[data-theme='night'] body .text-cyan-900 { color: #67E8F9; }
+html[data-theme='night'] body .border-cyan-200, html[data-theme='night'] body .border-cyan-300 { border-color: #3A6F80; }
+html[data-theme='night'] body .bg-sky-50 { background-color: #1F3444; }
+html[data-theme='night'] body .bg-sky-100 { background-color: #254256; }
+html[data-theme='night'] body .text-sky-600, html[data-theme='night'] body .text-sky-700, html[data-theme='night'] body .text-sky-800, html[data-theme='night'] body .text-sky-900 { color: #7DD3FC; }
+html[data-theme='night'] body .border-sky-200, html[data-theme='night'] body .border-sky-300 { border-color: #3A6A8A; }
+html[data-theme='night'] body .bg-blue-50 { background-color: #202E4A; }
+html[data-theme='night'] body .bg-blue-100 { background-color: #263A5E; }
+html[data-theme='night'] body .text-blue-600, html[data-theme='night'] body .text-blue-700, html[data-theme='night'] body .text-blue-800, html[data-theme='night'] body .text-blue-900 { color: #93C5FD; }
+html[data-theme='night'] body .border-blue-200, html[data-theme='night'] body .border-blue-300 { border-color: #3A5A90; }
+html[data-theme='night'] body .bg-indigo-50 { background-color: #262B4A; }
+html[data-theme='night'] body .bg-indigo-100 { background-color: #2F355E; }
+html[data-theme='night'] body .text-indigo-600, html[data-theme='night'] body .text-indigo-700, html[data-theme='night'] body .text-indigo-800, html[data-theme='night'] body .text-indigo-900 { color: #A5B4FC; }
+html[data-theme='night'] body .border-indigo-200, html[data-theme='night'] body .border-indigo-300 { border-color: #4A55A0; }
+html[data-theme='night'] body .bg-violet-50 { background-color: #2E2548; }
+html[data-theme='night'] body .bg-violet-100 { background-color: #3A2E5A; }
+html[data-theme='night'] body .text-violet-600, html[data-theme='night'] body .text-violet-700, html[data-theme='night'] body .text-violet-800, html[data-theme='night'] body .text-violet-900 { color: #C4B5FD; }
+html[data-theme='night'] body .border-violet-200, html[data-theme='night'] body .border-violet-300 { border-color: #5A4A90; }
+html[data-theme='night'] body .bg-purple-50 { background-color: #32244A; }
+html[data-theme='night'] body .bg-purple-100 { background-color: #3F2E5C; }
+html[data-theme='night'] body .text-purple-600, html[data-theme='night'] body .text-purple-700, html[data-theme='night'] body .text-purple-800, html[data-theme='night'] body .text-purple-900 { color: #D8B4FE; }
+html[data-theme='night'] body .border-purple-200, html[data-theme='night'] body .border-purple-300 { border-color: #6A4A90; }
+html[data-theme='night'] body .bg-fuchsia-50 { background-color: #3A2444; }
+html[data-theme='night'] body .bg-fuchsia-100 { background-color: #482E54; }
+html[data-theme='night'] body .text-fuchsia-600, html[data-theme='night'] body .text-fuchsia-700, html[data-theme='night'] body .text-fuchsia-800, html[data-theme='night'] body .text-fuchsia-900 { color: #F0ABFC; }
+html[data-theme='night'] body .border-fuchsia-200, html[data-theme='night'] body .border-fuchsia-300 { border-color: #7A4A88; }
+html[data-theme='night'] body .bg-pink-50 { background-color: #3B2333; }
+html[data-theme='night'] body .bg-pink-100 { background-color: #4A2A3F; }
+html[data-theme='night'] body .text-pink-600, html[data-theme='night'] body .text-pink-700, html[data-theme='night'] body .text-pink-800, html[data-theme='night'] body .text-pink-900 { color: #F9A8D4; }
+html[data-theme='night'] body .border-pink-200, html[data-theme='night'] body .border-pink-300 { border-color: #7F3A62; }
