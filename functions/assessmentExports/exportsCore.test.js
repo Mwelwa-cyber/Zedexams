@@ -252,6 +252,10 @@ test("the server title names an early-years level, never GRADE ECE_R", () => {
       "RECEPTION END OF TERM 1 TEST - 2026");
   assert.strictEqual(buildPaperTitle({grade: 4, assessmentType: "end_of_term", term: 1, year: 2026}),
       "GRADE FOUR END OF TERM 1 TEST - 2026");
+  assert.strictEqual(buildPaperTitle({grade: "G8", assessmentType: "end_of_term", term: 1, year: 2026}),
+      "FORM 1 END OF TERM 1 TEST - 2026");
+  assert.strictEqual(buildPaperTitle({grade: "G4", assessmentType: "end_of_term", term: 1, year: 2026}),
+      "GRADE FOUR END OF TERM 1 TEST - 2026");
 });
 
 console.log(`\nexportsCore: ${passed} tests passed`);

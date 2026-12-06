@@ -143,6 +143,9 @@ test('a numbered grade keeps GRADE and the chosen number style', () => {
 
 test('a form level prints as a form, and nothing prints for no level', () => {
   assert.equal(paperLevelHeading('F1'), 'FORM 1')
+  // A canonical G-code above Grade 7 is a form, as everywhere else in the studio.
+  assert.equal(paperLevelHeading('G8'), 'FORM 1')
+  assert.equal(paperLevelHeading('G12'), 'FORM 5')
   assert.equal(paperLevelHeading(''), '')
   assert.equal(paperLevelHeading(null), '')
 })

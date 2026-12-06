@@ -78,8 +78,10 @@ export function formatGradeToken(grade, style = DEFAULT_GRADE_NUMBER_STYLE) {
 export function paperLevelHeading(grade, style = DEFAULT_GRADE_NUMBER_STYLE) {
   const raw = String(grade ?? '').trim()
   if (!raw) return ''
-  const numbered = raw.match(/^(?:g|grade)?\s*(\d{1,2})$/i)
-  if (numbered) return `GRADE ${formatGradeToken(numbered[1], style)}`
+  // A bare number is what the teacher typed: "GRADE 8" stays "GRADE 8".
+  if (/^\d{1,2}$/.test(raw)) return `GRADE ${formatGradeToken(raw, style)}`
+  // Anything else is a stored level and is NAMED by the taxonomy — "G8" is
+  // Form 1, not "GRADE 8", and "ECE_R" is Reception.
   const label = paperGradeLabel(raw)
   if (/^grade\s+\d+$/i.test(label)) {
     return `GRADE ${formatGradeToken(label.replace(/^grade\s+/i, ''), style)}`

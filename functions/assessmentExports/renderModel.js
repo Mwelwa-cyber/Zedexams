@@ -43,10 +43,13 @@ const LEVEL_NAMES = {ECE: "NURSERY", ECE_N: "NURSERY", ECE_R: "RECEPTION"};
 function levelHeading(grade) {
   const raw = String(grade ?? "").trim();
   if (!raw) return "";
-  const numbered = raw.match(/^(?:g|grade)?\s*(\d{1,2})$/i);
-  if (numbered) {
-    const n = Number(numbered[1]);
-    return `GRADE ${GRADE_WORDS[n] || n}`;
+  if (/^\d{1,2}$/.test(raw)) return `GRADE ${GRADE_WORDS[Number(raw)] || raw}`;
+  // A stored level code: G1–G7 are grades, G8–G12 are Forms 1–5 (as
+  // paperTaxonomy.paperGradeLabel names them in the studio).
+  const coded = raw.match(/^(?:g|grade)\s*(\d{1,2})$/i);
+  if (coded) {
+    const n = Number(coded[1]);
+    return n >= 8 && n <= 12 ? `FORM ${n - 7}` : `GRADE ${GRADE_WORDS[n] || n}`;
   }
   const code = raw.toUpperCase().replace(/\s+/g, "_");
   if (LEVEL_NAMES[code]) return LEVEL_NAMES[code];

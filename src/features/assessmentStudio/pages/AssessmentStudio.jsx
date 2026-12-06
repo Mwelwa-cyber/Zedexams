@@ -1264,6 +1264,14 @@ export default function AssessmentStudio() {
       return
     }
     draftRestoredRef.current = true
+    // Autosave drafts is off: no draft is kept, so none is offered back either —
+    // the same rule useDraftManager applies in every other studio. A draft left
+    // from before the switch was turned off stays where it is, untouched, for
+    // the day it is turned back on.
+    if (!autosaveEnabled) {
+      setDraftSettled(true)
+      return
+    }
 
     let cancelled = false
     // Pull the freshest draft across this device + the cloud. A 'remote' win
