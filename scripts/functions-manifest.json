@@ -2505,7 +2505,8 @@
         "document": "\"questionBank/{bankId}\"",
         "region": "\"africa-south1\"",
         "timeoutSeconds": "120",
-        "memory": "\"256MiB\""
+        "memory": "\"256MiB\"",
+        "retry": "true"
       },
       "optionsFrom": "./questionBankImages/bankImageOwnership (factory createQuestionBankImagesOnWrite)",
       "optionsUnresolved": null,

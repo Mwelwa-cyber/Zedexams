@@ -36,7 +36,7 @@
 import { loadAdminSdk } from './lib/adminSdk.mjs'
 import process from "node:process";
 import {paperStoragePaths} from "./lib/paperStoragePaths.mjs";
-import {questionDocPaths, parentDocPaths, LIVE_REF_SOURCES} from "./lib/liveImageRefs.mjs";
+import {questionDocPaths, parentDocPaths, bankRowPaths, LIVE_REF_SOURCES} from "./lib/liveImageRefs.mjs";
 const admin = await loadAdminSdk()
 
 const argv = process.argv.slice(2);
@@ -176,9 +176,9 @@ async function liveQuestionImagePaths() {
     const snap = await db.collectionGroup(group).get();
     for (const d of snap.docs) add(questionDocPaths(d.data(), null));
   }
-  for (const name of LIVE_REF_SOURCES.questionCollections) {
+  for (const name of LIVE_REF_SOURCES.bankCollections) {
     const snap = await db.collection(name).get();
-    for (const d of snap.docs) add(questionDocPaths(d.data(), null));
+    for (const d of snap.docs) add(bankRowPaths(d.data(), null));
   }
   for (const name of LIVE_REF_SOURCES.parentCollections) {
     const snap = await db.collection(name).get();

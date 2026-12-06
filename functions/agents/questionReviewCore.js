@@ -231,11 +231,11 @@ function embedTextFor(question) {
  * Whether a questionBank doc snapshot should be reviewed at all: only review
  * questions explicitly queued for review and not yet judged.
  */
-function shouldReviewQuestion(after, before) {
+function shouldReviewQuestion(after, before, questionId) {
   if (!after) return false; // deletion
   // The bank-image trigger only moved this row's pictures into bank-owned
   // copies — no content changed, so reviewing again would bill a second review.
-  if (isImageOwnershipRewrite(before, after)) return false;
+  if (isImageOwnershipRewrite(before, after, questionId)) return false;
   if (after.reviewStatus !== "pending_review") return false;
   if (after.aiReview) return false;
   if (!after.ownerId) return false;

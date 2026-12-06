@@ -1622,21 +1622,32 @@ Bank row's for every teacher; and a bank question inserted into a second paper
 shared it too, so deleting it there took it from the bank and the first paper.
 Now `questionBankImagesOnWrite` (`functions/questionBankImages/`, africa-south1,
 pure rules in `bankImageOwnershipCore.js`, `test:bank-image-ownership`) copies
-every picture a row shows into `question-bank-images/{bankId}/` and swaps the
-URLs inside the row's `data`, in a transaction so a concurrent edit is kept. It
-reuses `duplicateAssessment`'s `copyBlobs`. Four rules hold it together:
+every picture a row shows into `question-bank-images/{bankId}/{attemptId}/` and
+swaps the URLs inside the row's `data`, in a transaction so a concurrent edit is
+kept. It reuses `duplicateAssessment`'s `copyBlobs`. **Each attempt copies into
+its own folder** because Firestore may deliver one write twice: two runs on one
+path would each think they owned the file, and the loser would delete the
+picture the winner had just pointed the row at. It runs with `retry: true` and
+gives up (logged) after a day — a failure must not be acknowledged, since until
+the row owns its pictures, deleting the source question still blanks them. Four
+rules hold it together:
 
 - **Nothing deletes that prefix on the request path.** The paper/quiz cleanup
   triggers filter through `deletablePaths`, the prefix is not in
   `USER_KEYED_PREFIXES`, and a deleted bank row leaves its files — a paper
   question inserted from it may still show them. The orphan audit
-  (`audit-storage.mjs`) scans the prefix and is what reclaims the unused ones.
+  (`audit-storage.mjs`) scans the prefix and is what reclaims the unused ones —
+  reading a bank row's pictures out of its JSON `data` (`bankRowPaths`), or every
+  bank-only picture would look orphaned.
 - **The rewrite is not re-reviewed.** Qix reviews any write to a pending row,
-  so `shouldReviewQuestion(after, before)` skips a write
-  `isImageOwnershipRewrite` proves only moved pictures (new `imagesOwnedAt`
-  stamp, nothing else changed, `data` equal once Storage URLs are blanked).
-  Anything it cannot prove is reviewed — a second review costs money, a skipped
-  one would leave an edit unchecked.
+  so `shouldReviewQuestion(after, before, id)` skips a write
+  `isImageOwnershipRewrite` proves only moved pictures. **The `imagesOwnedAt`
+  stamp is not the proof** — an owner may write any key on their own row, so a
+  teacher could stamp an edit and slip a new picture past review. The proof is
+  the change itself, position by position: every changed picture went from a
+  path the row did not own into `question-bank-images/{thisRowId}/`, a folder
+  only the server writes, and nothing else changed. Anything it cannot prove is
+  reviewed — a second review costs money, a skipped one leaves an edit unchecked.
 - **Rows saved before this need the backfill**:
   `npm run backfill:bank-images:dry`, then `:live` (typed `OWN`). It runs the
   trigger's own function. A row whose original file is already gone keeps its

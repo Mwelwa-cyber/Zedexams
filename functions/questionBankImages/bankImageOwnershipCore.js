@@ -74,10 +74,22 @@ function planBankImageCopies(row, bucketName) {
   return [...seen.entries()].map(([url, path]) => ({url, path}));
 }
 
-function destinationPath(bankId, index, srcPath) {
+/**
+ * Where an attempt copies a picture. The ATTEMPT id is in the path because
+ * Firestore may deliver one write to the trigger more than once: two runs
+ * writing the same path would each believe it owned the file, and the run
+ * that lost the race would delete the picture the winner had just pointed
+ * the row at.
+ */
+function destinationPath(bankId, attemptId, index, srcPath) {
   const base = String(srcPath).split("/").pop() || "image";
   const safe = base.replace(/[^A-Za-z0-9._-]/g, "_").slice(-80) || "image";
-  return `${BANK_IMAGE_PREFIX}${bankId}/${index}-${safe}`;
+  return `${BANK_IMAGE_PREFIX}${bankId}/${attemptId}/${index}-${safe}`;
+}
+
+/** Is this path inside THIS row's own folder? */
+function isOwnedByRow(path, bankId) {
+  return Boolean(bankId) && typeof path === "string" && path.startsWith(`${BANK_IMAGE_PREFIX}${bankId}/`);
 }
 
 function swap(url, map) {
@@ -125,16 +137,22 @@ function stableJson(v) {
 }
 
 /**
- * Was this write ONLY the ownership trigger moving pictures? True when the
- * write stamped a new `imagesOwnedAt`, nothing outside {data, imagesOwnedAt,
- * updatedAt} changed, and `data` differs only in its Storage URLs. The review
- * agent (Qix) re-reviews any write to a still-pending row, so without this a
- * bank question with a picture would be reviewed — and billed — twice.
- * Anything it cannot prove is a pure rewrite returns false: a second review
- * costs money, a skipped one would leave a real edit unreviewed.
+ * Was this write ONLY the ownership trigger moving pictures? The review agent
+ * (Qix) re-reviews any write to a still-pending row, so without this a bank
+ * question with a picture would be reviewed — and billed — twice.
+ *
+ * The `imagesOwnedAt` stamp alone proves nothing: an owner may write any key
+ * on their own row, so a teacher could stamp an edit of their own and slip a
+ * new picture past review. So it is the CHANGE that must match what the
+ * trigger does, position by position: every picture that changed went from a
+ * path the row did not own to a path inside `question-bank-images/{bankId}/`
+ * — a folder only the server can write — and nothing outside
+ * {data, imagesOwnedAt, updatedAt} and those URLs changed at all. Anything it
+ * cannot prove returns false: a second review costs money, a skipped one
+ * would leave a real edit unchecked.
  */
-function isImageOwnershipRewrite(before, after) {
-  if (!before || !after) return false;
+function isImageOwnershipRewrite(before, after, bankId) {
+  if (!before || !after || !bankId) return false;
   const stamp = (d) => stableJson(d.imagesOwnedAt === undefined ? null : d.imagesOwnedAt);
   if (after.imagesOwnedAt == null || stamp(before) === stamp(after)) return false;
   const keys = new Set([...Object.keys(before), ...Object.keys(after)]);
@@ -143,7 +161,19 @@ function isImageOwnershipRewrite(before, after) {
     if (stableJson(before[k]) !== stableJson(after[k])) return false;
   }
   const strip = (s) => String(s || "").replace(STORAGE_URL, "<img>");
-  return strip(before.data) === strip(after.data);
+  if (strip(before.data) !== strip(after.data)) return false;
+  const was = questionImageUrls(parseData(before.data));
+  const now = questionImageUrls(parseData(after.data));
+  if (was.length !== now.length) return false;
+  let moved = 0;
+  for (let i = 0; i < was.length; i++) {
+    if (was[i] === now[i]) continue;
+    const from = parseStoragePathFromUrl(was[i], null);
+    const to = parseStoragePathFromUrl(now[i], null);
+    if (!from || isBankOwnedPath(from) || !isOwnedByRow(to, bankId)) return false;
+    moved++;
+  }
+  return moved > 0;
 }
 
 module.exports = {
@@ -155,4 +185,5 @@ module.exports = {
   destinationPath,
   rewriteBankData,
   isImageOwnershipRewrite,
+  isOwnedByRow,
 };
