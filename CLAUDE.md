@@ -1566,12 +1566,46 @@ paper's output is byte-identical and the visual baselines are untouched.
   what to read aloud plus a class tick-sheet; offered when a paper is early
   years or has an oral item.
 
-Not done: the tracing/Sassoon fonts (text tracing is drawn as dashed SVG text —
-Word's rendering of it is untested; the PNG fallback exists), and the AI
-generator does not yet produce oral items or activity figures itself. Tests:
-`test:early-years-diagrams`, `test:early-years-print`, `test:early-years-blocks`,
-`test:teacher-script`, `test:paper-renderers-sync`, plus
-`EarlyYearsBlocks.spec.jsx`.
+- **The generator writes them too.** An early-childhood paper's prompt gets
+  `assessmentShapes.earlyYearsDirective()` beside the band rules: the nine
+  figure keys (`EARLY_YEARS_SHAPES`, kept OUT of `SHAPE_LIBRARY` so every other
+  paper's prompt is unchanged) and the oral contract (`oral` +
+  `teacherScript`, both in the tool schema and kept by `assessmentSchema` only
+  when set). `aiPaperToSections` turns an `early_*` stem figure into the
+  studio's figure question with no ruled lines — it relies on the `early_`
+  prefix, which `test:assessment-shapes` pins. `regenerateAssessmentQuestion`
+  does not carry either yet.
+
+Tracing text is dashed OUTLINE text (`fill="none"` + `stroke-dasharray`), not
+a single-stroke tracing font. Checked 2026-12-06 in Chrome and LibreOffice's
+vector SVG path, both drawn correctly; Microsoft Word itself has not been
+checked (the PNG fallback covers a Word that cannot draw it). The YBShadowTracer
+and Sassoon fonts are not used. Tests: `test:early-years-diagrams`,
+`test:early-years-print`, `test:early-years-blocks`, `test:teacher-script`,
+`test:paper-renderers-sync`, `test:assessment-shapes`, `test:ai-paper-blocks`,
+plus `EarlyYearsBlocks.spec.jsx`.
+
+### "Make a copy" copies the pictures too (2026-12)
+
+`duplicateAssessment` (callable, `functions/assessmentCopy/`, pure rules in
+`duplicateAssessmentCore.js`, `test:duplicate-assessment`) copies a paper the
+caller owns. It runs on the server because a copy must OWN its Storage
+objects: the `onAssessmentQuestion*` cleanup triggers delete a removed
+question's blobs and spare only those a SIBLING in the same paper still shows,
+so a copy sharing the original's files would lose its pictures when the
+original was deleted. Every question and passage image in our bucket is copied
+to `assessment-images/{uid}/copies/{newId}/…` with a fresh download token (the
+school logo is a profile asset and stays shared). Blobs first, questions next,
+the paper document LAST; any failure removes what was written and leaves the
+original untouched. A teacher-named title gains " (copy)"; a generated one
+stays `auto` so a copy retargeted to another term renames itself, and the
+library marks it with a Copy chip (`copiedFrom`). Owner-only: someone else's
+paper reads as not found.
+
+**Known, not fixed:** the question bank has the sharing problem this avoids.
+`captureQuestionsToBank` / bank inserts copy a question's image URL verbatim,
+so deleting the paper question it came from deletes the bank row's picture
+(and a Master Bank row's, for every teacher).
 
 ### The Question Bank is a view of the Assessment Paper Studio, not a page
 

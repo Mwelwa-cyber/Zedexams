@@ -64,6 +64,7 @@ const {
 const {buildProvenance} = require("../aiValidation/operationRegistry");
 const {validateCurriculumContext} = require("../aiValidation/curriculumGuard");
 const {buildTerminologyDirective} = require("./paperTerminology");
+const {earlyYearsDirective} = require("./assessmentShapes");
 const {deriveAcceptanceState} = require("../aiValidation/validationResult");
 
 // The assessment types the Master Bank can supply (the rest — structured,
@@ -449,7 +450,14 @@ async function runAssessment({uid, rawInputs, apiKey, idempotencyKey}) {
   // changes what the model is told with no deploy and no prompt version bump. A
   // level with no band (an unrecognised grade token) contributes nothing and
   // the paper generates exactly as it did before.
-  const bandDirective = buildBandDirective(band, gradeLabelFor(inputs.grade));
+  // An early-childhood paper also gets the early-years figures and the oral
+  // item contract (assessmentShapes.earlyYearsDirective) — those papers are
+  // mostly pictures and things said aloud, which the base band rules can ask
+  // for but give the model no way to express.
+  const bandDirective = [
+    buildBandDirective(band, gradeLabelFor(inputs.grade)),
+    band && band.id === "early_childhood" ? earlyYearsDirective() : "",
+  ].filter(Boolean).join("\n");
 
   // The words the paper may use, rendered from the terminology config the same
   // way (§4.1). Graded twice over: the instruction register by the band's

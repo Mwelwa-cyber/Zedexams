@@ -447,6 +447,12 @@ function validateAssessment(input) {
                     markingPoints: strList(q.markingPoints, 12, 240),
                     // [] for single-answer questions; populated for "(a)(b)(c)".
                     parts,
+                    // Early years (2026-12): an item the child answers aloud or
+                    // by doing, ticked by the teacher, and the words the teacher
+                    // says to set it. Absent rather than false/"" so a payload
+                    // from any other level is byte-identical to before.
+                    ...(q.oral === true ? {oral: true} : {}),
+                    ...(str(q.teacherScript, 300) ? {teacherScript: str(q.teacherScript, 300)} : {}),
                   };
                 }) :
             [];

@@ -132,6 +132,17 @@ const QUESTION_SCHEMA = {
       type: "string", maxLength: 500,
       description: "A brief of the figure this question needs, if it needs one.",
     },
+    oral: {
+      type: "boolean",
+      description:
+        "Early years: true when the child answers by speaking or doing and the " +
+        "teacher ticks it — nothing is written.",
+    },
+    teacherScript: {
+      type: "string", maxLength: 300,
+      description:
+        "Early years: the exact words the teacher says to set this item.",
+    },
   },
 };
 
