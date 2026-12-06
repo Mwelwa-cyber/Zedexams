@@ -232,6 +232,8 @@ export const BODY_SIZE_PT = Object.freeze({
   normal: 11.5,
   comfortable: 12.5,
   large: 14,
+  // Early-years papers — a four-year-old reads (or is read) one big word at a time.
+  xlarge: 16,
 })
 
 export const DEFAULT_BODY_SIZE = 'normal'

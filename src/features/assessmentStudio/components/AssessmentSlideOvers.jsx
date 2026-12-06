@@ -7,6 +7,7 @@
 // parent's `.studio-v2` CSS scope and reach the extracted analysis widgets
 // and question-type editors via sibling imports.
 
+import { EARLY_YEARS_BLOCKS } from '../lib/earlyYearsBlocks.js'
 import { useState, useMemo, useRef, useEffect, useCallback } from 'react'
 import { parsePastedQuestions } from '../lib/pasteQuestionParser.js'
 import RichEditor from '../../../editor/components/RichEditor.jsx'
@@ -50,7 +51,7 @@ import '../../../shared/styles/lessonStudio.css'
  * switches between the printable paper and the marking key.
  * ================================================================== */
 export function PaperRenderView({
-  mode, blocks, assessment, changeView, onExport, onExportAnswerSheet, onSave, saving,
+  mode, blocks, assessment, changeView, onExport, onExportAnswerSheet, onExportTeacherScript, onSave, saving,
   exporting, showSave, exportGate, printGate, document: paperDocument = null, pagination = null,
 }) {
   const isKey = mode === 'scheme'
@@ -155,6 +156,16 @@ export function PaperRenderView({
               <Icon name="answerSheet" size={15} /> Answer sheet
             </button>
           )}
+          {onExportTeacherScript && (
+            <button
+              className="sv-btn sv-btn-outline"
+              onClick={onExportTeacherScript}
+              disabled={exporting}
+              title="What to read aloud for every item, plus a class checklist for the items the teacher watches and ticks (Word)"
+            >
+              <Icon name="instructions" size={15} /> Teacher's script
+            </button>
+          )}
           {showSave && (
             <button className="sv-btn sv-btn-primary sv-export-save" onClick={onSave} disabled={saving}>
               <Icon name={saving ? 'spinner' : 'save'} size={15} spin={saving} /> {saving ? 'Saving…' : `Save · ${assessment.totalMarks || 0} marks`}
@@ -169,10 +180,31 @@ export function PaperRenderView({
   )
 }
 
+const EARLY_ICONS = {
+  early_trace_lines: 'drawLabel', early_trace_letters: 'drawLabel', early_trace_numbers: 'drawLabel',
+  early_count_chart: 'numeric', early_missing_numbers: 'numeric', early_how_many: 'numeric',
+  early_picture_sum: 'numeric', early_pattern: 'sequence', early_circle_picture: 'shape',
+  early_draw_boxes: 'drawLabel', early_oral: 'instructions',
+}
+
+function EarlyYearsPickerGroup({ onPick }) {
+  return (
+    <>
+      <div className="sv-block-cat">Early years (Baby Class · Nursery · Reception)</div>
+      <div className="sv-block-picker-grid">
+        {EARLY_YEARS_BLOCKS.map((b) => (
+          <BlockPickerItem key={b.key} icon={EARLY_ICONS[b.key] || 'shape'} title={b.title} hint={b.hint} onClick={() => onPick(b.key)} />
+        ))}
+      </div>
+    </>
+  )
+}
+
 /* ==================================================================
  * BLOCK PICKER SLIDE-OVER
  * ================================================================== */
-export function BlockPickerSlide({ open, onClose, onPick }) {
+export function BlockPickerSlide({ open, onClose, onPick, earlyYears = false }) {
+  const earlyGroup = <EarlyYearsPickerGroup onPick={onPick} />
   return (
     <aside className={`sv-slideover ${open ? 'open' : ''}`}>
       <div className="sv-slideover-head">
@@ -180,6 +212,9 @@ export function BlockPickerSlide({ open, onClose, onPick }) {
         <h3 className="serif">Add a block<small>Drop into the document at the chosen position</small></h3>
       </div>
       <div className="sv-slideover-body">
+        {/* Early-years papers lead with their own activities; every other paper
+            still finds them, last, for a Grade 1 class that traces too. */}
+        {earlyYears && earlyGroup}
         <div className="sv-block-cat">Structure</div>
         <div className="sv-block-picker-grid">
           <BlockPickerItem icon="section" title="Section" hint="Container with title & instructions" onClick={() => onPick('section')} />
@@ -215,6 +250,8 @@ export function BlockPickerSlide({ open, onClose, onPick }) {
           <BlockPickerItem icon="table" title="Data / Table" hint="Attach a data table to a question" onClick={() => onPick('data_table')} />
           <BlockPickerItem icon="imageIdentify" title="Image Identify" hint="Numbered hotspots — students name each part" onClick={() => onPick('image_identify')} />
         </div>
+
+        {!earlyYears && earlyGroup}
 
         <div className="sv-block-cat">Reusable</div>
         <div className="sv-block-picker-grid">

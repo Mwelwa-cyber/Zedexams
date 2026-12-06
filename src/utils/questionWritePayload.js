@@ -266,6 +266,12 @@ export async function normalizeQuestionPayload(q, order) {
     // curriculum by the blueprint. Persisted so a saved paper can be checked
     // against what it set out to assess.
     learningOutcome: q.learningOutcome || undefined,
+    // Oral / teacher-marked item and its read-aloud wording (early years).
+    // Written only when set, so a plain question never carries them.
+    ...(q.oral ? { oral: true } : {}),
+    ...(String(q.teacherScript ?? '').trim()
+      ? { teacherScript: String(q.teacherScript).trim().slice(0, 500) }
+      : {}),
     imageUrl:      q.imageUrl || null,
     imageAlt:      String(q.imageAlt ?? '').trim(),
     imageDiagram,

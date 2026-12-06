@@ -482,8 +482,26 @@ describe('HeaderBlock — paper font', () => {
     renderHeader({ setF, form: { ...baseForm, bodyFont: 'serif' } })
     const select = screen.queryByDisplayValue('Times New Roman (serif)')
     expect(select).toBeTruthy()
-    expect([...select.options].map((o) => o.value)).toEqual(['serif', 'sans', 'humanist', 'rounded'])
+    expect([...select.options].map((o) => o.value)).toEqual(['auto', 'serif', 'sans', 'humanist', 'rounded'])
     fireEvent.change(select, { target: { value: 'rounded' } })
     expect(setF).toHaveBeenCalledWith('bodyFont', 'rounded')
+  })
+})
+
+
+describe('HeaderBlock — early-years print settings', () => {
+  it('offers text size and answer letters, and says what Automatic means for the level', () => {
+    const setF = vi.fn()
+    renderHeader({ setF, form: { ...baseForm, grade: 'ECE_R', bodySize: 'auto', optionLetterCase: 'auto', bodyFont: 'auto' } })
+    expect(screen.getByDisplayValue('Automatic (large for early years)')).toBeTruthy()
+    expect(screen.getByDisplayValue('Automatic (a, b, c for early years)')).toBeTruthy()
+    fireEvent.change(screen.getByDisplayValue('Automatic (a, b, c for early years)'), { target: { value: 'upper' } })
+    expect(setF).toHaveBeenCalledWith('optionLetterCase', 'upper')
+  })
+
+  it('a primary paper says Automatic means what it always printed', () => {
+    renderHeader({ form: { ...baseForm, grade: '4', bodySize: 'auto', optionLetterCase: 'auto', bodyFont: 'auto' } })
+    expect(screen.getByDisplayValue('Automatic (normal)')).toBeTruthy()
+    expect(screen.getByDisplayValue('Automatic (A, B, C)')).toBeTruthy()
   })
 })

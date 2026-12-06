@@ -41,6 +41,7 @@
  * tested: teacher content is never rewritten on read.
  */
 
+import { applyEarlyYearsDefaults } from '../config/earlyYearsPrint.js'
 import { buildPaperLayout, buildPaperTitle, buildFooterCode } from './assessmentPaperLayout.js'
 import { resolvePaperLayout } from '../config/paperLayoutTokens.js'
 import { buildPaperMetadata } from './paperMetadata.js'
@@ -80,7 +81,9 @@ export function resolvePageNumbering(assessment = {}) {
  */
 export function readLayoutPreferences(assessment = {}) {
   const nested = assessment.layout && typeof assessment.layout === 'object' ? assessment.layout : {}
-  return {
+  // 'auto' (or absent) text size and font resolve by level: an early-years
+  // paper prints big and round, every other paper exactly as it always has.
+  return applyEarlyYearsDefaults({
     pageSize: nested.pageSize ?? assessment.pageSize,
     orientation: nested.orientation ?? assessment.orientation,
     margins: nested.margins ?? assessment.margins ?? assessment.marginPreset,
@@ -90,7 +93,7 @@ export function readLayoutPreferences(assessment = {}) {
     lineSpacing: nested.lineSpacing ?? assessment.lineSpacing,
     spacing: nested.spacing ?? assessment.questionSpacing,
     optionIndent: nested.optionIndent ?? assessment.optionIndent,
-  }
+  }, assessment.grade)
 }
 
 /**

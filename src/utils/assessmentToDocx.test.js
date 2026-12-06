@@ -721,6 +721,27 @@ console.log('\nThe paper font reaches Word')
   assert(await fontOf({ bodyFont: 'rounded' }) === 'Century Gothic', 'an early-years paper downloads in Century Gothic')
 }
 
+console.log('\nAn early-years paper reaches Word big, round and lettered a / b')
+{
+  const pack = async (assessment, questions) => {
+    const built = await buildDocxDocument(assessment, questions, { mode: 'paper' })
+    const files = unzipSync(new Uint8Array(await Packer.toBuffer(built)))
+    return { doc: strFromU8(files['word/document.xml']), styles: strFromU8(files['word/styles.xml']) }
+  }
+  const qs = [
+    { id: 'q1', order: 1, type: 'mcq', text: 'Where does a car move?', options: ['In the sky', 'On the road'], correctAnswer: 1, marks: 1 },
+    { id: 'q2', order: 2, type: 'short_answer', text: 'Sound out the alphabet.', oral: true, marks: 2 },
+  ]
+  const ece = await pack({ title: 'Reception Literacy', subject: 'Literacy', grade: 'ECE_R', answerChoiceCount: 2 }, qs)
+  const g4 = await pack({ title: 'Grade 4 English', subject: 'English', grade: '4', answerChoiceCount: 2 }, qs)
+  assert(/w:ascii="Century Gothic"/.test(ece.styles), 'early years: Century Gothic by default')
+  const sizes = (xml) => [...xml.matchAll(/<w:sz w:val="(\d+)"/g)].map((m) => Number(m[1]))
+  assert(Math.max(...sizes(ece.doc)) > Math.max(...sizes(g4.doc)), 'early years: text is larger than the same paper at Grade 4')
+  assert(ece.doc.includes('>a.<') || ece.doc.includes('a. <'), 'early years: choices lettered a.')
+  assert(!g4.doc.includes('>a.<'), 'Grade 4: choices stay A.')
+  assert(ece.doc.includes('Can do'), 'oral item: the teacher tick line reaches Word')
+}
+
 if (failures > 0) {
   console.error(`\n${failures} assertion(s) failed.`)
   process.exit(1)
