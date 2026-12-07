@@ -31,6 +31,7 @@ import {
 import Icon from '../../../shared/components/Icon'
 import { Download, Key } from '../../../shared/components/icons'
 import StudioCurriculumSelector from '../../../shared/components/StudioCurriculumSelector'
+import { focusOf } from '../../../shared/utils/syllabusSelection.js'
 import StudioOutputBoundary from '../../../shared/components/StudioOutputBoundary'
 import HomeworkView from '../components/HomeworkView'
 import { useAiOperationLock } from '../../../hooks/useAiOperationLock'
@@ -142,6 +143,7 @@ export default function HomeworkStudio() {
   const set = (k, v) => setForm((f) => ({ ...f, [k]: v }))
 
   function buildPayload() {
+    const focus = focusOf(curr.syllabusSelection)
     const difficulty = preferredDifficulty(userProfile, 'homework')
     const difficultyLine =
       difficulty === 'easy'
@@ -159,6 +161,10 @@ export default function HomeworkStudio() {
       subject: curr.subject,
       topic: curr.topic,
       subtopic: curr.subtopic,
+      // What the teacher narrowed to in the syllabus picker; '' / [] = the
+      // whole sub-topic.
+      focusCompetence: focus.competence,
+      focusActivities: focus.activities,
       curriculum: curr.curriculum,
       framework: curr.framework,
       // Link back to the source lesson plan (Lesson Plan → Homework
@@ -360,6 +366,7 @@ export default function HomeworkStudio() {
             onChange={setCurr}
             curriculumPickerVariant="segmented"
             defaultCurriculumMode="cbc"
+            showCompetenceDetail
           />
         </div>
       }

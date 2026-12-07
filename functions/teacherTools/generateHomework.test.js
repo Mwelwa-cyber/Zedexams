@@ -497,6 +497,24 @@ function reset() {
     ok("resume-flagged: carries the review warning", res2.resumed === true && /review/i.test(res2.warning || ""));
   }
 
+  // Syllabus focus: sanitised and part of the reservation fingerprint.
+  reset();
+  {
+    await runHomework({
+      uid: "u1", apiKey: "k", idempotencyKey: IDK,
+      rawInputs: {...INPUTS, focusCompetence: "  1.1.1 Add  ", focusActivities: ["a1", "", 5, "a2"]},
+    });
+    const fp = calls.reserve[0].fingerprintInput;
+    ok("focus: competence trimmed", fp.focusCompetence === "1.1.1 Add");
+    ok("focus: activities cleaned", JSON.stringify(fp.focusActivities) === '["a1","a2"]');
+  }
+  reset();
+  {
+    await runHomework({uid: "u1", rawInputs: INPUTS, apiKey: "k", idempotencyKey: IDK});
+    const fp = calls.reserve[0].fingerprintInput;
+    ok("focus: absent means empty", fp.focusCompetence === "" && fp.focusActivities.length === 0);
+  }
+
   Module._load = origLoad;
   console.log(`\nAll generateHomework tests passed (${passed} assertions).`);
 })().catch((err) => {

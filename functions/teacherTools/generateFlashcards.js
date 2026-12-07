@@ -28,6 +28,7 @@ const {validateFlashcards} = require("./flashcardSchema");
 const {PROMPT_VERSION, pickSystemPrompt, buildUserPrompt} =
   require("./flashcardPrompt");
 const {assertAndIncrement, refundGeneration} = require("./usageMeter");
+const {sanitizeFocus} = require("./syllabusFocus");
 const {requireAndReserveAiOperation, completeAiOperation, failAiOperation} =
   require("../aiOperations");
 
@@ -97,6 +98,7 @@ function sanitizeInputs(raw = {}) {
     subject,
     topic: str(raw.topic, 120),
     subtopic: str(raw.subtopic, 160),
+    ...sanitizeFocus(raw),
     count: Math.min(40, Math.max(5, Math.round(num(raw.count, 15)))),
     difficulty: ALLOWED_DIFFICULTIES.has(difficulty) ? difficulty : "mixed",
     language: ALLOWED_LANGUAGES.has(language) ? language : "english",
