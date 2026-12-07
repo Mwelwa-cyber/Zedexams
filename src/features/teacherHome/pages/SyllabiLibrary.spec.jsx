@@ -38,6 +38,27 @@ vi.mock('../../../utils/syllabusKbService', () => ({
               'EXPECTED STANDARD': 'Forces described correctly',
             },
           },
+          {
+            type: 'data',
+            cells: {
+              'TOPIC': 'Energy',
+              'SUB-TOPIC': 'Sources of energy',
+              'SPECIFIC COMPETENCES': 'Identify sources of energy',
+              'LEARNING ACTIVITIES': '• Listing sources',
+              'EXPECTED STANDARD': 'Sources identified',
+            },
+          },
+          // Page-break continuation of the Energy row: blank structure cells.
+          {
+            type: 'data',
+            cells: {
+              'TOPIC': '',
+              'SUB-TOPIC': '',
+              'SPECIFIC COMPETENCES': '',
+              'LEARNING ACTIVITIES': '• Building a solar cooker',
+              'EXPECTED STANDARD': '',
+            },
+          },
         ],
       },
     },
@@ -219,5 +240,28 @@ describe('SyllabiLibrary (Syllabus Studio)', () => {
     } finally {
       rect.mockRestore()
     }
+  })
+
+  it('filtering never merges a continuation row into an unrelated row', async () => {
+    const { container } = await openPhysics()
+    fireEvent.click(screen.getByRole('tab', { name: 'Form 2' }))
+    const input = container.querySelector('.ss-tbl-search')
+    // Matches ONLY the continuation text; its parent (Energy) must come with it.
+    fireEvent.change(input, { target: { value: 'solar cooker' } })
+    const rows = container.querySelectorAll('tr.ss-data-row')
+    expect(rows).toHaveLength(1)
+    expect(rows[0].textContent).toContain('Sources of energy')
+    expect(rows[0].textContent).not.toContain('Types of forces')
+  })
+
+  it('says so when a filter matches nothing', async () => {
+    const { container } = await openPhysics()
+    fireEvent.change(container.querySelector('.ss-tbl-search'), { target: { value: 'zzzz' } })
+    expect(screen.getByText(/match/i, { selector: '.ss-empty' })).toBeInTheDocument()
+  })
+
+  it('home copy reports the real subject count', async () => {
+    renderStudio()
+    expect(await screen.findByText(/Browse all 1 subjects/)).toBeInTheDocument()
   })
 })
