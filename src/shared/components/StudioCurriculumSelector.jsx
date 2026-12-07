@@ -36,6 +36,12 @@
  *                      the subtopic where EACH specific outcome is
  *                      independently selectable (selecting one never selects
  *                      its siblings). '' = whole subtopic.
+ *   showCompetenceDetail default false; true adds, under the subtopic, a
+ *                      competence choice (when the subtopic has several) and
+ *                      tick-boxes for that competence's learning activities
+ *                      (CBC). The result is `syllabusSelection` in the payload;
+ *                      see syllabusSelection.js (`focusOf` gives what to send a
+ *                      generator). Nothing ticked/chosen = whole subtopic.
  *   showCurriculumPicker default true.
  *   curriculumPickerVariant  'cards' (default — the reference two-card
  *                      picker) or 'segmented' (the compact CurriculumToggle
@@ -67,13 +73,16 @@
  *     curriculum: 'cbc'|'previous',
  *     gradeLabel, subjectKey, subjectLabel, topic, subtopic,
  *     subtopicRow,                 // CBC {specificCompetence,…}|Previous {specificOutcomes[]}
+ *     syllabusSelection,           // resolved competence/activities (see
+ *                                  // syllabusSelection.js), or null when the
+ *                                  // subtopic has none / showCompetenceDetail is off
  *     specificOutcome,             // '' or the single independently-chosen outcome
  *                                  // (only user-settable when showSpecificOutcome)
  *     grade, subject,              // server-ready shapes (G5 / mathematics)
  *   }
  */
 
-import { useEffect, useId, useRef, useState } from 'react'
+import { useEffect, useId, useMemo, useRef, useState } from 'react'
 import { CurriculumPicker } from './CurriculumPicker.jsx'
 import CurriculumToggle from './CurriculumToggle.jsx'
 import { useAvailableGrades } from '../hooks/useAvailableGrades.js'
@@ -82,6 +91,7 @@ import { useSubjectTopics } from '../hooks/useSubjectTopics.js'
 import { useSubtopicDetail } from '../hooks/useSubtopicDetail.js'
 import { cleanSubjectName } from '../utils/subjectName.js'
 import { splitSpecificOutcomes } from '../../utils/curriculum2013Parser.js'
+import { resolveSelection, toggleActivity } from '../utils/syllabusSelection.js'
 import {
   gradeListFor,
   gradeValuesFor,
@@ -94,12 +104,15 @@ import {
 // once makes them styled wherever this shared component is mounted.
 import '../styles/lessonStudio.css'
 
+const NO_PICK = Object.freeze({ key: null, competence: null, activities: null })
+
 export default function StudioCurriculumSelector({
   value = null,
   onChange,
   showTopicSubtopic = true,
   showSubject = true,
   showSpecificOutcome = false,
+  showCompetenceDetail = false,
   showCurriculumPicker = true,
   curriculumPickerVariant = 'cards',
   defaultCurriculumMode = null,
@@ -124,6 +137,9 @@ export default function StudioCurriculumSelector({
   // Selecting one outcome never selects its siblings — the value is the single
   // chosen outcome string; '' means "whole subtopic" (the legacy behaviour).
   const [specificOutcome, setSpecificOutcome] = useState('')
+  // Competence / learning-activity picks, tied to the subtopic they were made
+  // under: a pick from another subtopic is ignored rather than carried over.
+  const [detailPick, setDetailPick] = useState(null)
 
   const hasCustomGrades = Array.isArray(gradeOptions) && gradeOptions.length > 0
 
@@ -156,6 +172,13 @@ export default function StudioCurriculumSelector({
     topic,
     subtopic,
     curriculumMode,
+  )
+
+  const detailKey = [curriculumMode, gradeLabel, subjectKey, topic, subtopic].join('|')
+  const activePick = detailPick && detailPick.key === detailKey ? detailPick : NO_PICK
+  const syllabusSelection = useMemo(
+    () => (showCompetenceDetail ? resolveSelection(subtopicRow, activePick) : null),
+    [showCompetenceDetail, subtopicRow, activePick],
   )
 
   // Syllabi empty for this grade → offer the host's fallback subjects (roster
@@ -264,11 +287,12 @@ export default function StudioCurriculumSelector({
       topic,
       subtopic,
       subtopicRow: subtopicRow ?? null,
+      syllabusSelection,
       specificOutcome: specificOutcome || '',
       grade: server.grade,
       subject: server.subject,
     })
-  }, [curriculumMode, gradeLabel, subjectKey, topic, subtopic, subtopicRow, specificOutcome])
+  }, [curriculumMode, gradeLabel, subjectKey, topic, subtopic, subtopicRow, specificOutcome, syllabusSelection])
 
   // Grades to render: the host's own list verbatim, or the curriculum's list
   // filtered to grades with data once availability is known (falling back to
@@ -451,6 +475,59 @@ export default function StudioCurriculumSelector({
                   <option key={o} value={o}>{o}</option>
                 ))}
               </select>
+            </div>
+          )}
+
+          {/* Competence + learning activities (opt-in) */}
+          {showCompetenceDetail && syllabusSelection && (
+            <div className="space-y-3">
+              {syllabusSelection.competences.length > 1 && (
+                <fieldset>
+                  <legend className={labelClassName}>Specific competence</legend>
+                  {syllabusSelection.competences.map((c) => (
+                    <label key={c.text} className="flex items-start gap-2 py-1 text-sm">
+                      <input
+                        type="radio"
+                        name={`${uid}-competence`}
+                        checked={c.text === syllabusSelection.competence.text}
+                        disabled={disabled}
+                        onChange={() => setDetailPick({ key: detailKey, competence: c.text, activities: null })}
+                      />
+                      <span>{c.text}</span>
+                    </label>
+                  ))}
+                </fieldset>
+              )}
+              {syllabusSelection.allActivities.length > 0 && (
+                <fieldset>
+                  <legend className={labelClassName}>
+                    Learning activities ({syllabusSelection.activities.length}/{syllabusSelection.allActivities.length})
+                  </legend>
+                  {syllabusSelection.allActivities.map((a) => (
+                    <label key={a} className="flex items-start gap-2 py-1 text-sm">
+                      <input
+                        type="checkbox"
+                        checked={syllabusSelection.activities.includes(a)}
+                        disabled={disabled}
+                        onChange={() => setDetailPick({
+                          key: detailKey,
+                          competence: activePick.competence,
+                          activities: toggleActivity(activePick.activities, syllabusSelection.allActivities, a),
+                        })}
+                      />
+                      <span>{a}</span>
+                    </label>
+                  ))}
+                  <button
+                    type="button"
+                    className="mt-1 text-xs underline"
+                    disabled={disabled}
+                    onClick={() => setDetailPick({ key: detailKey, competence: activePick.competence, activities: null })}
+                  >
+                    Select all
+                  </button>
+                </fieldset>
+              )}
             </div>
           )}
         </>

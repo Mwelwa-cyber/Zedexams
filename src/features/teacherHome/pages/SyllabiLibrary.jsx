@@ -216,6 +216,11 @@ function renderCell(val, q) {
     }
     return highlight(lines[0] || '', q)
   }
+  // A single printed bullet is still ONE list item: render it as a bulleted
+  // list rather than leaking a literal "• " into the text.
+  if (/^•\s*/.test(val)) {
+    return <ul><li>{highlight(val.replace(/^•\s*/, ''), q)}</li></ul>
+  }
   return highlight(val, q)
 }
 
@@ -1825,8 +1830,9 @@ function SyllabiStudioStyles() {
   font-style: italic;
   font-size: 14px;
 }
-.ss-root .ss-table td ul { padding-left: 16px; margin: 3px 0; }
-.ss-root .ss-table td ul li { margin: 4px 0; }
+.ss-root .ss-table td ul { padding-left: 18px; margin: 3px 0; list-style: disc outside; }
+.ss-root .ss-table td ul li { margin: 4px 0; display: list-item; list-style: inherit; }
+.ss-root .ss-table td ul li::marker { color: #B5532F; }
 
 /* 2013 curriculum: each specific outcome is its own list item with its code
    badged, so joined outcomes never render as one blob or a false heading. */
