@@ -90,20 +90,36 @@ async function countRecentGenerations(db, now) {
   return snap ? snap.size : null;
 }
 
+// Mirror of ACTIVE_KB_DOC_PATH in teacherTools/cbcKnowledge.js — the runtime
+// pointer the generators actually read. It lives INSIDE cbcKnowledgeBase, so
+// it must never be mistaken for a version document.
+const KB_META_ID = "_meta";
+
 async function kbHealthCheck(db) {
-  const versions = await db.collection("cbcKnowledgeBase").select().get()
+  // listDocuments (not .get()) because a version doc may hold only a
+  // `topics` subcollection and no fields of its own; .get() skips those.
+  const refs = await db.collection("cbcKnowledgeBase").listDocuments()
     .catch(() => null);
-  if (!versions || versions.empty) {
+  if (!refs) {
+    return {versions: 0, topicsLatest: 0, ok: false, note: "Could not list KB versions."};
+  }
+  const ids = refs.map((r) => r.id).filter((id) => id !== KB_META_ID).sort();
+  if (ids.length === 0) {
     return {versions: 0, topicsLatest: 0, ok: false, note: "No KB versions found."};
   }
-  const latest = versions.docs[versions.docs.length - 1];
-  const topics = await db.collection(`cbcKnowledgeBase/${latest.id}/topics`)
+  // Check the version generators really use; fall back to the newest id only
+  // when there is no usable pointer.
+  const meta = await db.doc(`cbcKnowledgeBase/${KB_META_ID}`).get()
+    .catch(() => null);
+  const pointer = meta && meta.exists ? (meta.data() || {}).version : null;
+  const active = typeof pointer === "string" && pointer ? pointer : ids[ids.length - 1];
+  const topics = await db.collection(`cbcKnowledgeBase/${active}/topics`)
     .select()
     .get()
     .catch(() => null);
   return {
-    versions: versions.size,
-    latestVersion: latest.id,
+    versions: ids.length,
+    latestVersion: active,
     topicsLatest: topics ? topics.size : 0,
     ok: Boolean(topics && topics.size > 0),
   };
