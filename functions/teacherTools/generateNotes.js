@@ -40,6 +40,7 @@ const {validateNotes} = require("./notesSchema");
 const {PROMPT_VERSION, pickSystemPrompt, buildUserPrompt} =
   require("./notesPrompt");
 const {assertAndIncrement, refundGeneration} = require("./usageMeter");
+const {sanitizeFocus} = require("./syllabusFocus");
 const {requireAndReserveAiOperation, completeAiOperation, failAiOperation} =
   require("../aiOperations");
 const {LEARNING_ENVIRONMENT_VALUES} = require("./learningEnvironments");
@@ -147,6 +148,7 @@ function sanitizeInputs(raw = {}) {
     subject,
     topic: str(raw.topic, 160),
     subtopic: str(raw.subtopic, 200),
+    ...sanitizeFocus(raw),
     date: formatLessonDate(raw.date),
     term: term >= 1 && term <= 3 ? term : null,
     lessonNumber: lessonNumber >= 1 ? lessonNumber : null,

@@ -52,6 +52,7 @@
     "test:comprehension-grouping": "node scripts/test-comprehension-grouping.mjs",
     "test:quiz-import-parts": "node scripts/test-quiz-import-parts.mjs",
     "test:smart-import-gate": "node scripts/test-smart-import-gate.mjs",
+    "test:syllabus-focus": "node functions/teacherTools/syllabusFocus.test.js",
     "test:syllabus-selection": "node src/shared/utils/syllabusSelection.test.js",
     "test:import-rich-text": "node src/shared/utils/importRichText.test.js",
     "test:import-rich-text-roundtrip": "node scripts/test-import-rich-text-roundtrip.mjs",
