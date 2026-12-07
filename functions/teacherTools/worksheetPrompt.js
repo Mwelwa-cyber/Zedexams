@@ -67,6 +67,8 @@ function buildUserPrompt(inputs) {
     subject,
     topic,
     subtopic = "",
+    focusCompetence = "",
+    focusActivities = [],
     term = null,
     lessonNumber = null,
     totalLessons = null,
@@ -126,6 +128,12 @@ function buildUserPrompt(inputs) {
     `- Subject: ${subjectNameForGrade(subject, grade)}`,
     `- Topic: ${topic}`,
     subtopic ? `- Sub-topic: ${subtopic}` : "",
+    focusCompetence ?
+      `- Focus ${previous ? "outcome" : "competence"} (chosen by the teacher; ` +
+      `assess this one, not the sub-topic's others): ${focusCompetence}` : "",
+    Array.isArray(focusActivities) && focusActivities.length > 0 ?
+      "- Focus learning activities (chosen by the teacher; base the questions " +
+      `on these only): ${focusActivities.join(" | ")}` : "",
     term ? `- Term: ${term}` : "",
     lessonNumber && totalLessons ?
       `- This is Lesson ${lessonNumber} of ${totalLessons} for this ` +

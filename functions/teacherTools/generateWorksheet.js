@@ -188,6 +188,13 @@ function sanitizeInputs(raw = {}) {
     subject,
     topic: str(raw.topic, 120),
     subtopic: str(raw.subtopic, 160),
+    // Optional narrowing the teacher made in the syllabus picker. Both are
+    // free text from the client and are only ever quoted into the prompt, so
+    // they are length-bounded here; absent means "the whole sub-topic".
+    focusCompetence: str(raw.focusCompetence, 500),
+    focusActivities: Array.isArray(raw.focusActivities) ?
+      raw.focusActivities.map((a) => str(a, 300)).filter(Boolean).slice(0, 12) :
+      [],
     term: term >= 1 && term <= 3 ? term : null,
     lessonNumber: lessonNumber >= 1 ? lessonNumber : null,
     totalLessons: totalLessons >= 1 ? totalLessons : null,

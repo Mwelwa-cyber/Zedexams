@@ -20,6 +20,7 @@
  *   topic:string, subtopic:string, curriculumMode:'cbc'|'previous',
  *   competences:SyllabusCompetence[], competence:SyllabusCompetence|null,
  *   activities:string[], standard:string, allActivities:string[],
+ *   competencePicked:boolean,
  * }} SyllabusSelection
  */
 
@@ -61,7 +62,8 @@ export function competencesOf(detail) {
 export function resolveSelection(detail, pick = {}) {
   const competences = competencesOf(detail)
   if (!detail || competences.length === 0) return null
-  const competence = competences.find((c) => c.text === pick.competence) ?? competences[0]
+  const picked = competences.find((c) => c.text === pick.competence)
+  const competence = picked ?? competences[0]
   const chosen = Array.isArray(pick.activities)
     ? competence.activities.filter((a) => pick.activities.includes(a))
     : competence.activities
@@ -75,6 +77,9 @@ export function resolveSelection(detail, pick = {}) {
     activities: chosen,
     allActivities: competence.activities,
     standard: competence.standard,
+    // True only when the teacher chose this competence. The first competence is
+    // the default, not a choice, and must never narrow a generator.
+    competencePicked: Boolean(picked),
   }
 }
 
@@ -100,4 +105,27 @@ export function toggleActivity(current, all, activity) {
   return base.includes(activity)
     ? base.filter((a) => a !== activity)
     : all.filter((a) => base.includes(a) || a === activity)
+}
+
+/**
+ * What the teacher actually NARROWED, in the shape a generator sends to its
+ * server. Empty means "no focus chosen" — the generator draws on the whole
+ * sub-topic, exactly as it did before there was a choice.
+ *
+ * - `competence` is set only when the sub-topic has several and the teacher
+ *   picked one (a sole competence, or the default first one, is not a choice).
+ * - `activities` is set only when a strict, non-empty subset of the chosen
+ *   competence's activities is ticked. All ticked, or none ticked, is no focus.
+ *
+ * @param {SyllabusSelection|null} selection
+ * @returns {{competence:string, activities:string[]}}
+ */
+export function focusOf(selection) {
+  if (!selection) return { competence: '', activities: [] }
+  const competence = selection.competences.length > 1 && selection.competencePicked
+    ? selection.competence.text
+    : ''
+  const narrowed = selection.activities.length > 0
+    && selection.activities.length < selection.allActivities.length
+  return { competence, activities: narrowed ? selection.activities : [] }
 }
