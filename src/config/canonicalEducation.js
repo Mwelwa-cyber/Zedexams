@@ -344,6 +344,7 @@ const SUBJECT_RECORDS = [
     id: 'zambian_language', name: 'Zambian Languages', group: 'Languages',
     namesByCurriculum: { cbc: 'Zambian Languages', obc: 'Zambian Language' },
     syllabusDocuments: [
+      'Zambian Languages Syllabus (Grades 4-6)',
       'Zambian Languages Syllabus (Forms 1-4)',
       'Zambian Language Syllabus (Grades 5-7, 2013)',
     ],
