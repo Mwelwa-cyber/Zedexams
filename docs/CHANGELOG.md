@@ -5,6 +5,24 @@ on every push to `main`. Newest entries at the top.
 
 ## Unreleased
 
+## 2026-12-07
+
+### Added
+
+- Early-years papers — big round type, a/b letters, activity figures, oral items, teacher's script (#2879)
+
+### Fixed
+
+- Show the four ECE learning areas in the Nursery/Reception subjec… (#2884)
+- Dark-mode panels in SBA hub, Notes format panel, weekly forecast (#2883)
+
+### Changed
+
+- Early-years papers: fix what a real Reception test showed; autosave switch; regenerate keeps figures (#2882)
+- Question bank: bank rows own their pictures (#2881)
+- Assessment Studio: Make a copy + AI-generated early-years activities (#2880)
+- Assessment Studio: check the answer key and topic order, editable footer, paper font in Word (#2878)
+
 ## 2026-12-06
 
 ### Added
