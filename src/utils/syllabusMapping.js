@@ -53,6 +53,7 @@ export const STUDIO_SUBJECT_TO_KB = {
   'Home Economics & Hospitality Syllabus (Grades 4-6)': 'home_economics',
   'Technology Studies Syllabus (Grades 4-6)':      'technology_studies',
   'Expressive Arts Syllabus (Grades 4-6)':         'expressive_arts',
+  'Zambian Languages Syllabus (Grades 4-6)':       'zambian_language',
   'Mathematics Syllabus (Forms 1-4)':              'mathematics',
   // Mathematics II is its own Forms 1-4 syllabus, numbered from 1.1 like
   // Mathematics is — Form 1 alone has 13 topics against Mathematics' 9, and
