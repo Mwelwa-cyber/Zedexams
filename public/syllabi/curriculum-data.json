@@ -10583,6 +10583,1084 @@
       ]
     }
   },
+  "Expressive Arts Syllabus (Grades 4-6)": {
+    "Grade 4": {
+      "title": "EXPRESSIVE ARTS SYLLABUS  —  GRADE 4",
+      "columns": [
+        "TOPIC",
+        "SUB-TOPIC",
+        "SPECIFIC COMPETENCES",
+        "LEARNING ACTIVITIES",
+        "EXPECTED STANDARD"
+      ],
+      "rows": [
+        {
+          "type": "data",
+          "cells": {
+            "TOPIC": "4.1 SAFETY AND HEALTH",
+            "SUB-TOPIC": "4.1.1 Basic Safety Rules",
+            "SPECIFIC COMPETENCES": "4.1.1.1 Use appropriate attire and tools",
+            "LEARNING ACTIVITIES": "• Identifying correct attire and tools\n• Using appropriate attire in specialised rooms",
+            "EXPECTED STANDARD": "• Appropriate attire and tools used correctly"
+          }
+        },
+        {
+          "type": "data",
+          "cells": {
+            "TOPIC": "",
+            "SUB-TOPIC": "4.1.2 Health",
+            "SPECIFIC COMPETENCES": "4.1.2.1 Compose health-related songs",
+            "LEARNING ACTIVITIES": "• Singing existing health-related songs\n• Composing health-related songs",
+            "EXPECTED STANDARD": "• Health-related songs composed accordingly"
+          }
+        },
+        {
+          "type": "data",
+          "cells": {
+            "TOPIC": "4.2 MOVEMENT",
+            "SUB-TOPIC": "4.2.1 Structured Movements",
+            "SPECIFIC COMPETENCES": "4.2.1.1 Perform structured movements",
+            "LEARNING ACTIVITIES": "• Performing structured movements (dumbbells, climbing ropes, skipping ropes…)",
+            "EXPECTED STANDARD": "• Structured movements performed accurately"
+          }
+        },
+        {
+          "type": "data",
+          "cells": {
+            "TOPIC": "",
+            "SUB-TOPIC": "",
+            "SPECIFIC COMPETENCES": "4.2.1.2 Display balancing skills using various equipment",
+            "LEARNING ACTIVITIES": "• Displaying balancing skills using various equipment (bottle race, hula hoop…)",
+            "EXPECTED STANDARD": "• Balancing skills using various equipment displayed skilfully"
+          }
+        },
+        {
+          "type": "data",
+          "cells": {
+            "TOPIC": "4.3 DRAWING AND PAINTING",
+            "SUB-TOPIC": "4.3.1 Elements of Art",
+            "SPECIFIC COMPETENCES": "4.3.1.1 Draw different lines",
+            "LEARNING ACTIVITIES": "• Identifying types of lines\n• Drawing lines (straight, curved, diagonal, centre…)",
+            "EXPECTED STANDARD": "• Lines drawn correctly"
+          }
+        },
+        {
+          "type": "data",
+          "cells": {
+            "TOPIC": "",
+            "SUB-TOPIC": "",
+            "SPECIFIC COMPETENCES": "4.3.1.2 Draw different objects",
+            "LEARNING ACTIVITIES": "• Drawing different objects (fruits, pots, cups, flowers…)",
+            "EXPECTED STANDARD": "• Different objects drawn correctly"
+          }
+        },
+        {
+          "type": "data",
+          "cells": {
+            "TOPIC": "",
+            "SUB-TOPIC": "4.3.2 Colour",
+            "SPECIFIC COMPETENCES": "4.3.2.1 Mix two primary colours",
+            "LEARNING ACTIVITIES": "• Mixing any two primary colours",
+            "EXPECTED STANDARD": "• Primary colours mixed correctly"
+          }
+        },
+        {
+          "type": "data",
+          "cells": {
+            "TOPIC": "",
+            "SUB-TOPIC": "",
+            "SPECIFIC COMPETENCES": "4.3.2.2 Identify secondary colours",
+            "LEARNING ACTIVITIES": "• Identifying secondary colours (orange, violet and green)",
+            "EXPECTED STANDARD": "• Secondary colours identified correctly"
+          }
+        },
+        {
+          "type": "data",
+          "cells": {
+            "TOPIC": "",
+            "SUB-TOPIC": "4.3.3 Painting from Observation",
+            "SPECIFIC COMPETENCES": "4.3.3.1 Paint from nature",
+            "LEARNING ACTIVITIES": "• Painting objects from observation (fruits, trees, flowers…)",
+            "EXPECTED STANDARD": "• Observed objects painted accordingly"
+          }
+        },
+        {
+          "type": "data",
+          "cells": {
+            "TOPIC": "",
+            "SUB-TOPIC": "4.3.4 Imaginative Composition",
+            "SPECIFIC COMPETENCES": "4.3.4.1 Create imaginative composition in colour",
+            "LEARNING ACTIVITIES": "• Creating imaginative compositions in colour (extended family, climate change…)",
+            "EXPECTED STANDARD": "• Imaginative composition in colour created appropriately"
+          }
+        },
+        {
+          "type": "data",
+          "cells": {
+            "TOPIC": "4.4 NOTATION",
+            "SUB-TOPIC": "4.4.1 Musical Notes",
+            "SPECIFIC COMPETENCES": "4.4.1.1 Perform musical notes",
+            "LEARNING ACTIVITIES": "• Identifying musical notes (semibreve, minim, crotchet and quaver)\n• Performing musical notes (semibreve, minim, crotchet and quaver)",
+            "EXPECTED STANDARD": "• Musical notes performed correctly"
+          }
+        },
+        {
+          "type": "data",
+          "cells": {
+            "TOPIC": "",
+            "SUB-TOPIC": "4.4.2 Simple Rhythmic Patterns",
+            "SPECIFIC COMPETENCES": "4.4.2.1 Compose simple rhythmic patterns",
+            "LEARNING ACTIVITIES": "• Composing simple rhythmic patterns",
+            "EXPECTED STANDARD": "• Simple rhythmic patterns composed creatively"
+          }
+        },
+        {
+          "type": "data",
+          "cells": {
+            "TOPIC": "",
+            "SUB-TOPIC": "4.4.3 Tonic Solfa",
+            "SPECIFIC COMPETENCES": "4.4.3.1 Perform tonic solfa (singing only)",
+            "LEARNING ACTIVITIES": "• Performing the tonic solfa (singing only)",
+            "EXPECTED STANDARD": "• Tonic solfa performed correctly"
+          }
+        },
+        {
+          "type": "data",
+          "cells": {
+            "TOPIC": "4.5 ZAMBIAN MUSIC",
+            "SUB-TOPIC": "4.5.1 Introduction to Zambian Authentic Traditional Music",
+            "SPECIFIC COMPETENCES": "4.5.1.1 Perform Zambian authentic traditional music",
+            "LEARNING ACTIVITIES": "• Performing Zambian authentic traditional music (singing and dancing)",
+            "EXPECTED STANDARD": "• Zambian authentic traditional music performed appropriately"
+          }
+        },
+        {
+          "type": "data",
+          "cells": {
+            "TOPIC": "4.6 HEALTH AND FITNESS MANAGEMENT",
+            "SUB-TOPIC": "4.6.1 Health and Fitness",
+            "SPECIFIC COMPETENCES": "4.6.1.1 Demonstrate developmental activities",
+            "LEARNING ACTIVITIES": "• Demonstrating developmental activities (obstacles, parallel bars, mats, muscle…)",
+            "EXPECTED STANDARD": "• Developmental activities demonstrated appropriately"
+          }
+        },
+        {
+          "type": "data",
+          "cells": {
+            "TOPIC": "",
+            "SUB-TOPIC": "4.6.2 Gymnastics",
+            "SPECIFIC COMPETENCES": "4.6.2.1 Perform tumbling activities",
+            "LEARNING ACTIVITIES": "• Performing tumbling activities (frog jumps, backward roll, crouch balance…)",
+            "EXPECTED STANDARD": "• Tumbling activities performed correctly"
+          }
+        },
+        {
+          "type": "data",
+          "cells": {
+            "TOPIC": "",
+            "SUB-TOPIC": "",
+            "SPECIFIC COMPETENCES": "4.6.2.2 Perform stunt activities",
+            "LEARNING ACTIVITIES": "• Performing stunt activities (pyramids)",
+            "EXPECTED STANDARD": "• Stunt activities performed correctly"
+          }
+        },
+        {
+          "type": "data",
+          "cells": {
+            "TOPIC": "4.7 SPORTS SKILLS DEVELOPMENT",
+            "SUB-TOPIC": "4.7.1 Ball Games",
+            "SPECIFIC COMPETENCES": "4.7.1.1 Practise ball games",
+            "LEARNING ACTIVITIES": "• Practising sport exercises (football, netball, volleyball, basketball exercises)",
+            "EXPECTED STANDARD": "• Ball games practised appropriately"
+          }
+        },
+        {
+          "type": "data",
+          "cells": {
+            "TOPIC": "4.8 SWIMMING",
+            "SUB-TOPIC": "4.8.1 Water Orientation",
+            "SPECIFIC COMPETENCES": "4.8.1.1 Demonstrate simple swimming skills",
+            "LEARNING ACTIVITIES": "• Demonstrating simple swimming skills (side strokes)",
+            "EXPECTED STANDARD": "• Simple swimming skills demonstrated skilfully"
+          }
+        },
+        {
+          "type": "data",
+          "cells": {
+            "TOPIC": "",
+            "SUB-TOPIC": "4.8.2 Water Games",
+            "SPECIFIC COMPETENCES": "4.8.2.1 Perform unskilled strokes",
+            "LEARNING ACTIVITIES": "• Performing unskilled strokes",
+            "EXPECTED STANDARD": "• Unskilled strokes performed accordingly"
+          }
+        },
+        {
+          "type": "data",
+          "cells": {
+            "TOPIC": "",
+            "SUB-TOPIC": "",
+            "SPECIFIC COMPETENCES": "4.8.2.2 Play group games",
+            "LEARNING ACTIVITIES": "• Playing group games (volleyball, netball…)",
+            "EXPECTED STANDARD": "• Group games played accordingly"
+          }
+        },
+        {
+          "type": "data",
+          "cells": {
+            "TOPIC": "4.9 PATTERNS",
+            "SUB-TOPIC": "4.9.1 Simple Patterns",
+            "SPECIFIC COMPETENCES": "4.9.1.1 Design motifs",
+            "LEARNING ACTIVITIES": "• Designing motifs (circle, semicircle, wavy line…)",
+            "EXPECTED STANDARD": "• Motifs designed creatively"
+          }
+        },
+        {
+          "type": "data",
+          "cells": {
+            "TOPIC": "",
+            "SUB-TOPIC": "",
+            "SPECIFIC COMPETENCES": "4.9.1.2 Make repeat patterns",
+            "LEARNING ACTIVITIES": "• Making repeat patterns (shapes…)",
+            "EXPECTED STANDARD": "• Repeat patterns made accurately"
+          }
+        },
+        {
+          "type": "data",
+          "cells": {
+            "TOPIC": "",
+            "SUB-TOPIC": "",
+            "SPECIFIC COMPETENCES": "4.9.1.3 Create patterns using natural motifs",
+            "LEARNING ACTIVITIES": "• Exploring natural motifs (leaf, foot…)\n• Creating patterns using natural motifs (leaf, foot…)",
+            "EXPECTED STANDARD": "• Patterns using natural motifs created skilfully"
+          }
+        },
+        {
+          "type": "data",
+          "cells": {
+            "TOPIC": "4.10 CRAFTS",
+            "SUB-TOPIC": "4.10.1 Paper Work",
+            "SPECIFIC COMPETENCES": "4.10.1.1 Make various paper items",
+            "LEARNING ACTIVITIES": "• Making various paper items (envelopes, paper houses, festive decorations…)",
+            "EXPECTED STANDARD": "• Various paper items made creatively"
+          }
+        },
+        {
+          "type": "data",
+          "cells": {
+            "TOPIC": "",
+            "SUB-TOPIC": "4.10.2 Weaving",
+            "SPECIFIC COMPETENCES": "4.10.2.1 Produce items using weaving techniques",
+            "LEARNING ACTIVITIES": "• Identifying weaving materials (fibre, plastics, sisal, banana fibre, paper…)\n• Producing items using weaving techniques (table mats, door mats, baskets, fishing nets, brooms…)",
+            "EXPECTED STANDARD": "• Items using weaving techniques produced creatively"
+          }
+        },
+        {
+          "type": "data",
+          "cells": {
+            "TOPIC": "",
+            "SUB-TOPIC": "4.10.3 Plaiting",
+            "SPECIFIC COMPETENCES": "4.10.3.1 Demonstrate various plaiting techniques",
+            "LEARNING ACTIVITIES": "• Discussing various plaiting materials in the environment\n• Demonstrating various plaiting techniques (belts, ropes…)",
+            "EXPECTED STANDARD": "• Various plaiting techniques demonstrated creatively"
+          }
+        },
+        {
+          "type": "data",
+          "cells": {
+            "TOPIC": "",
+            "SUB-TOPIC": "4.10.4 Knotting",
+            "SPECIFIC COMPETENCES": "4.10.4.1 Make items using knotting techniques",
+            "LEARNING ACTIVITIES": "• Making various items using knotting techniques (ropes, shoelaces, bags…)",
+            "EXPECTED STANDARD": "• Items made using knotting techniques creatively"
+          }
+        },
+        {
+          "type": "data",
+          "cells": {
+            "TOPIC": "",
+            "SUB-TOPIC": "4.10.5 Modelling",
+            "SPECIFIC COMPETENCES": "4.10.5.1 Make objects using clay/plasticine",
+            "LEARNING ACTIVITIES": "• Making objects using clay/plasticine (bowls, ashtrays, cups, pots…)",
+            "EXPECTED STANDARD": "• Objects made using clay/plasticine creatively"
+          }
+        },
+        {
+          "type": "data",
+          "cells": {
+            "TOPIC": "",
+            "SUB-TOPIC": "",
+            "SPECIFIC COMPETENCES": "4.10.5.2 Make objects using papier-mâché pulp",
+            "LEARNING ACTIVITIES": "• Making objects using papier-mâché pulp (balls, fruits, plates, animals, people…)",
+            "EXPECTED STANDARD": "• Objects using papier-mâché pulp made skilfully"
+          }
+        },
+        {
+          "type": "data",
+          "cells": {
+            "TOPIC": "",
+            "SUB-TOPIC": "4.10.6 Construction",
+            "SPECIFIC COMPETENCES": "4.10.6.1 Construct objects",
+            "LEARNING ACTIVITIES": "• Constructing various objects (houses, wire cars, bicycles, animals…)",
+            "EXPECTED STANDARD": "• Objects constructed accordingly"
+          }
+        },
+        {
+          "type": "data",
+          "cells": {
+            "TOPIC": "",
+            "SUB-TOPIC": "4.10.7 Picture Making",
+            "SPECIFIC COMPETENCES": "4.10.7.1 Make pictures using mosaic technique",
+            "LEARNING ACTIVITIES": "• Making pictures using mosaic technique",
+            "EXPECTED STANDARD": "• Pictures made using mosaic technique creatively"
+          }
+        },
+        {
+          "type": "data",
+          "cells": {
+            "TOPIC": "4.11 LETTERING AND POSTER WORK",
+            "SUB-TOPIC": "4.11.1 Lettering",
+            "SPECIFIC COMPETENCES": "4.11.1.1 Design letters",
+            "LEARNING ACTIVITIES": "• Designing letters (forms of letters, typefaces, bold letters…)",
+            "EXPECTED STANDARD": "• Letters designed correctly"
+          }
+        },
+        {
+          "type": "data",
+          "cells": {
+            "TOPIC": "",
+            "SUB-TOPIC": "4.11.2 Poster Work",
+            "SPECIFIC COMPETENCES": "4.11.2.1 Design posters based on different themes",
+            "LEARNING ACTIVITIES": "• Designing posters based on different themes (environmental education, child rights…)",
+            "EXPECTED STANDARD": "• Posters designed based on different themes accordingly"
+          }
+        }
+      ]
+    },
+    "Grade 5": {
+      "title": "EXPRESSIVE ARTS SYLLABUS  —  GRADE 5",
+      "columns": [
+        "TOPIC",
+        "SUB-TOPIC",
+        "SPECIFIC COMPETENCES",
+        "LEARNING ACTIVITIES",
+        "EXPECTED STANDARD"
+      ],
+      "rows": [
+        {
+          "type": "data",
+          "cells": {
+            "TOPIC": "5.1 SAFETY AND HEALTH",
+            "SUB-TOPIC": "5.1.1 Safety",
+            "SPECIFIC COMPETENCES": "5.1.1.1 Demonstrate storage of tools, equipment and artefacts",
+            "LEARNING ACTIVITIES": "• Caring for tools, equipment and artefacts\n• Storing tools, equipment and artefacts",
+            "EXPECTED STANDARD": "• Storage of tools, equipment and artefacts demonstrated carefully"
+          }
+        },
+        {
+          "type": "data",
+          "cells": {
+            "TOPIC": "",
+            "SUB-TOPIC": "",
+            "SPECIFIC COMPETENCES": "5.1.1.2 Show care of space",
+            "LEARNING ACTIVITIES": "• Showing care of space (levelling of fields, cleaning of playground, art room, music room)",
+            "EXPECTED STANDARD": "• Care of space shown accordingly"
+          }
+        },
+        {
+          "type": "data",
+          "cells": {
+            "TOPIC": "",
+            "SUB-TOPIC": "",
+            "SPECIFIC COMPETENCES": "5.1.1.3 Compose songs on safety",
+            "LEARNING ACTIVITIES": "• Composing songs on safety",
+            "EXPECTED STANDARD": "• Songs on safety composed creatively"
+          }
+        },
+        {
+          "type": "data",
+          "cells": {
+            "TOPIC": "",
+            "SUB-TOPIC": "",
+            "SPECIFIC COMPETENCES": "5.1.1.4 Draw pictures on safety",
+            "LEARNING ACTIVITIES": "• Drawing pictures on safety",
+            "EXPECTED STANDARD": "• Pictures on safety drawn accordingly"
+          }
+        },
+        {
+          "type": "data",
+          "cells": {
+            "TOPIC": "5.2 MOVEMENT",
+            "SUB-TOPIC": "5.2.1 Sport Skills Movements",
+            "SPECIFIC COMPETENCES": "5.2.1.1 Use movement patterns for specific sports",
+            "LEARNING ACTIVITIES": "• Using movement patterns for specific sports (volleyball, football, netball, basketball skills…)",
+            "EXPECTED STANDARD": "• Movement patterns for specific sports used skilfully"
+          }
+        },
+        {
+          "type": "data",
+          "cells": {
+            "TOPIC": "5.3 DRAWING AND PAINTING",
+            "SUB-TOPIC": "5.3.1 Tonal Gradation",
+            "SPECIFIC COMPETENCES": "5.3.1.1 Apply tonal gradation",
+            "LEARNING ACTIVITIES": "• Applying tonal gradation (light and shade)",
+            "EXPECTED STANDARD": "• Tonal gradation applied accordingly"
+          }
+        },
+        {
+          "type": "data",
+          "cells": {
+            "TOPIC": "",
+            "SUB-TOPIC": "5.3.2 Shading Techniques",
+            "SPECIFIC COMPETENCES": "5.3.2.1 Demonstrate shading techniques",
+            "LEARNING ACTIVITIES": "• Demonstrating shading techniques (cross-hatching, dotting, hatching, doodling)",
+            "EXPECTED STANDARD": "• Shading techniques demonstrated correctly"
+          }
+        },
+        {
+          "type": "data",
+          "cells": {
+            "TOPIC": "",
+            "SUB-TOPIC": "5.3.3 Imaginative Composition",
+            "SPECIFIC COMPETENCES": "5.3.3.1 Compose pictures showing light and shade",
+            "LEARNING ACTIVITIES": "• Composing pictures showing light and shade (market place, an argument, bus stop)\n• Evaluating composed pictures",
+            "EXPECTED STANDARD": "• Pictures showing light and shade composed creatively"
+          }
+        },
+        {
+          "type": "data",
+          "cells": {
+            "TOPIC": "",
+            "SUB-TOPIC": "5.3.4 Colour",
+            "SPECIFIC COMPETENCES": "5.3.4.1 Identify types of colour",
+            "LEARNING ACTIVITIES": "• Identifying types of colour (tertiary colour)\n• Creating tints and shades\n• Analysing quality of tints and shades",
+            "EXPECTED STANDARD": "• Types of colour identified correctly"
+          }
+        },
+        {
+          "type": "data",
+          "cells": {
+            "TOPIC": "",
+            "SUB-TOPIC": "5.3.5 Figure Drawing",
+            "SPECIFIC COMPETENCES": "5.3.5.1 Draw human figures",
+            "LEARNING ACTIVITIES": "• Drawing human figures in action (effects of drugs on people, people planting, campaign meeting…)",
+            "EXPECTED STANDARD": "• Human figures drawn appropriately"
+          }
+        },
+        {
+          "type": "data",
+          "cells": {
+            "TOPIC": "5.4 NOTATION",
+            "SUB-TOPIC": "5.4.1 Musical Notes",
+            "SPECIFIC COMPETENCES": "5.4.1.1 Demonstrate rhythm and tonic solfa",
+            "LEARNING ACTIVITIES": "• Demonstrating rhythm and tonic solfa",
+            "EXPECTED STANDARD": "• Rhythm and tonic solfa demonstrated correctly"
+          }
+        },
+        {
+          "type": "data",
+          "cells": {
+            "TOPIC": "",
+            "SUB-TOPIC": "",
+            "SPECIFIC COMPETENCES": "5.4.1.2 Perform rhythmic patterns using learnt musical notes",
+            "LEARNING ACTIVITIES": "• Performing rhythmic patterns using learnt musical notes (semiquaver, dotted notes introduced…)",
+            "EXPECTED STANDARD": "• Rhythmic patterns using learnt musical notes performed correctly"
+          }
+        },
+        {
+          "type": "data",
+          "cells": {
+            "TOPIC": "",
+            "SUB-TOPIC": "5.4.2 Simple Time Signature",
+            "SPECIFIC COMPETENCES": "5.4.2.1 Perform simple time signature",
+            "LEARNING ACTIVITIES": "• Practising simple triple and quadruple time signature",
+            "EXPECTED STANDARD": "• Simple time signature performed correctly"
+          }
+        },
+        {
+          "type": "data",
+          "cells": {
+            "TOPIC": "5.5 ZAMBIAN MUSIC",
+            "SUB-TOPIC": "5.5.1 Zambian Contemporary Music",
+            "SPECIFIC COMPETENCES": "5.5.1.1 Perform Zambian contemporary music",
+            "LEARNING ACTIVITIES": "• Identifying Zambian contemporary music\n• Performing Zambian contemporary music (compose, mime, dance…)",
+            "EXPECTED STANDARD": "• Zambian contemporary music performed correctly"
+          }
+        },
+        {
+          "type": "data",
+          "cells": {
+            "TOPIC": "",
+            "SUB-TOPIC": "5.5.2 Zambian Traditional Music",
+            "SPECIFIC COMPETENCES": "5.5.2.1 Perform various styles and forms of Zambian traditional music",
+            "LEARNING ACTIVITIES": "• Performing various styles and forms of Zambian traditional music (call and response, repetition)\n• Analysing various styles and forms of Zambian traditional music\n• Evaluating various dances performed",
+            "EXPECTED STANDARD": "• Various styles and forms of Zambian traditional music performed accordingly"
+          }
+        },
+        {
+          "type": "data",
+          "cells": {
+            "TOPIC": "5.6 AFRICAN MUSIC",
+            "SUB-TOPIC": "5.6.1 Traditional Instruments",
+            "SPECIFIC COMPETENCES": "5.6.1.1 Make simple African traditional instruments",
+            "LEARNING ACTIVITIES": "• Making simple African traditional instruments",
+            "EXPECTED STANDARD": "• Simple African traditional instruments made accordingly"
+          }
+        },
+        {
+          "type": "data",
+          "cells": {
+            "TOPIC": "",
+            "SUB-TOPIC": "",
+            "SPECIFIC COMPETENCES": "5.6.1.2 Play traditional instruments",
+            "LEARNING ACTIVITIES": "• Playing African traditional musical instruments (African drums, silimba, banjo, kalumbu…)",
+            "EXPECTED STANDARD": "• Traditional instruments played appropriately"
+          }
+        },
+        {
+          "type": "data",
+          "cells": {
+            "TOPIC": "5.7 HEALTH AND FITNESS MANAGEMENT",
+            "SUB-TOPIC": "5.7.1 Health Performances",
+            "SPECIFIC COMPETENCES": "5.7.1.1 Perform a series of developmental activities",
+            "LEARNING ACTIVITIES": "• Performing a series of developmental activities using obstacles, parallel bars, mats and hurdles",
+            "EXPECTED STANDARD": "• Series of developmental activities performed accordingly"
+          }
+        },
+        {
+          "type": "data",
+          "cells": {
+            "TOPIC": "",
+            "SUB-TOPIC": "5.7.2 Fitness",
+            "SPECIFIC COMPETENCES": "5.7.2.1 Practise fitness activities",
+            "LEARNING ACTIVITIES": "• Practising fitness activities (press-ups, sit-ups, push-ups…)",
+            "EXPECTED STANDARD": "• Fitness activities practised correctly"
+          }
+        },
+        {
+          "type": "data",
+          "cells": {
+            "TOPIC": "",
+            "SUB-TOPIC": "5.7.3 Gymnastics",
+            "SPECIFIC COMPETENCES": "5.7.3.1 Perform tumbling activities",
+            "LEARNING ACTIVITIES": "• Performing tumbling activities using ladder, horizontal bar, beams…",
+            "EXPECTED STANDARD": "• Tumbling activities performed skilfully"
+          }
+        },
+        {
+          "type": "data",
+          "cells": {
+            "TOPIC": "",
+            "SUB-TOPIC": "",
+            "SPECIFIC COMPETENCES": "5.7.3.2 Demonstrate stunt activities",
+            "LEARNING ACTIVITIES": "• Demonstrating stunt activities (pyramid building)",
+            "EXPECTED STANDARD": "• Stunt activities demonstrated skilfully"
+          }
+        },
+        {
+          "type": "data",
+          "cells": {
+            "TOPIC": "5.8 SPORTS SKILLS DEVELOPMENT",
+            "SUB-TOPIC": "5.8.1 Conventional Games",
+            "SPECIFIC COMPETENCES": "5.8.1.1 Practise modified conventional games",
+            "LEARNING ACTIVITIES": "• Practising modified conventional games (mini football, mini netball, volleyball, basketball)",
+            "EXPECTED STANDARD": "• Modified conventional games practised skilfully"
+          }
+        },
+        {
+          "type": "data",
+          "cells": {
+            "TOPIC": "5.9 RECREATION",
+            "SUB-TOPIC": "5.9.1 Dances",
+            "SPECIFIC COMPETENCES": "5.9.1.1 Perform Zambian dances",
+            "LEARNING ACTIVITIES": "• Performing various Zambian dances (steps, clap, space, sequence)",
+            "EXPECTED STANDARD": "• Zambian dances performed skilfully"
+          }
+        },
+        {
+          "type": "data",
+          "cells": {
+            "TOPIC": "",
+            "SUB-TOPIC": "5.9.2 Instrument Playing",
+            "SPECIFIC COMPETENCES": "5.9.2.1 Demonstrate playing instruments",
+            "LEARNING ACTIVITIES": "• Demonstrating playing various instruments",
+            "EXPECTED STANDARD": "• Playing instruments demonstrated creatively"
+          }
+        },
+        {
+          "type": "data",
+          "cells": {
+            "TOPIC": "5.10 SWIMMING",
+            "SUB-TOPIC": "5.10.1 Swimming Pool Management",
+            "SPECIFIC COMPETENCES": "5.10.1.1 Practise pool hygiene",
+            "LEARNING ACTIVITIES": "• Practising pool hygiene (chlorination, filtering…)",
+            "EXPECTED STANDARD": "• Pool hygiene practised accordingly"
+          }
+        },
+        {
+          "type": "data",
+          "cells": {
+            "TOPIC": "",
+            "SUB-TOPIC": "5.10.2 Water Games",
+            "SPECIFIC COMPETENCES": "5.10.2.1 Perform swimming activities",
+            "LEARNING ACTIVITIES": "• Performing various swimming activities (water polo, tag, metre races, floating, side stroke…)",
+            "EXPECTED STANDARD": "• Swimming activities performed skilfully"
+          }
+        },
+        {
+          "type": "data",
+          "cells": {
+            "TOPIC": "5.11 PATTERNS",
+            "SUB-TOPIC": "5.11.1 Types of Patterns",
+            "SPECIFIC COMPETENCES": "5.11.1.1 Design patterns",
+            "LEARNING ACTIVITIES": "• Designing different patterns (free brush, repeat, border and all-over, alternating, contrasting, geometrical, block…)",
+            "EXPECTED STANDARD": "• Patterns designed creatively"
+          }
+        },
+        {
+          "type": "data",
+          "cells": {
+            "TOPIC": "5.12 CRAFTS",
+            "SUB-TOPIC": "5.12.1 Weaving",
+            "SPECIFIC COMPETENCES": "5.12.1.1 Make items using weaving techniques",
+            "LEARNING ACTIVITIES": "• Making items using weaving techniques (baskets, bags, reed mats…)",
+            "EXPECTED STANDARD": "• Items made using weaving techniques creatively"
+          }
+        },
+        {
+          "type": "data",
+          "cells": {
+            "TOPIC": "",
+            "SUB-TOPIC": "5.12.2 Knotting",
+            "SPECIFIC COMPETENCES": "5.12.2.1 Make items using knotting techniques",
+            "LEARNING ACTIVITIES": "• Making simple items using knotting techniques (fishing nets, belts, ropes…)",
+            "EXPECTED STANDARD": "• Items made using knotting techniques creatively"
+          }
+        },
+        {
+          "type": "data",
+          "cells": {
+            "TOPIC": "",
+            "SUB-TOPIC": "5.12.3 Modelling",
+            "SPECIFIC COMPETENCES": "5.12.3.1 Demonstrate modelling using materials",
+            "LEARNING ACTIVITIES": "• Making tiles, birds, insects… using appropriate materials",
+            "EXPECTED STANDARD": "• Modelling using various materials demonstrated skilfully"
+          }
+        },
+        {
+          "type": "data",
+          "cells": {
+            "TOPIC": "",
+            "SUB-TOPIC": "5.12.4 Papier-mâché",
+            "SPECIFIC COMPETENCES": "5.12.4.1 Make items using paper pulp",
+            "LEARNING ACTIVITIES": "• Making items using paper pulp (cups, masks, hats, plates…)",
+            "EXPECTED STANDARD": "• Items made using paper pulp creatively"
+          }
+        },
+        {
+          "type": "data",
+          "cells": {
+            "TOPIC": "",
+            "SUB-TOPIC": "5.12.5 Construction",
+            "SPECIFIC COMPETENCES": "5.12.5.1 Construct objects",
+            "LEARNING ACTIVITIES": "• Constructing various objects (dolls, soft toys, puppets)",
+            "EXPECTED STANDARD": "• Objects constructed creatively"
+          }
+        },
+        {
+          "type": "data",
+          "cells": {
+            "TOPIC": "",
+            "SUB-TOPIC": "5.12.6 Picture Making",
+            "SPECIFIC COMPETENCES": "5.12.6.1 Create pictures using various picture-making techniques",
+            "LEARNING ACTIVITIES": "• Creating pictures using various picture-making techniques (appliqué, montage, collage)",
+            "EXPECTED STANDARD": "• Pictures created using various picture-making techniques creatively"
+          }
+        },
+        {
+          "type": "data",
+          "cells": {
+            "TOPIC": "",
+            "SUB-TOPIC": "5.12.7 Carving",
+            "SPECIFIC COMPETENCES": "5.12.7.1 Make carved items",
+            "LEARNING ACTIVITIES": "• Making various carved items (spoons, toys, cooking sticks…)\n• Decorating carved items",
+            "EXPECTED STANDARD": "• Carved items made creatively"
+          }
+        },
+        {
+          "type": "data",
+          "cells": {
+            "TOPIC": "",
+            "SUB-TOPIC": "5.12.8 General Crafts",
+            "SPECIFIC COMPETENCES": "5.12.8.1 Make items",
+            "LEARNING ACTIVITIES": "• Making various items (necklaces, seed decorations, twig decorations)",
+            "EXPECTED STANDARD": "• Items made creatively"
+          }
+        },
+        {
+          "type": "data",
+          "cells": {
+            "TOPIC": "5.13 LETTERING AND POSTER WORK",
+            "SUB-TOPIC": "5.13.1 Poster Designing",
+            "SPECIFIC COMPETENCES": "5.13.1.1 Design posters based on different themes",
+            "LEARNING ACTIVITIES": "• Describing types of posters\n• Designing posters based on different themes (drug abuse, human rights…)",
+            "EXPECTED STANDARD": "• Posters designed based on different themes creatively"
+          }
+        },
+        {
+          "type": "data",
+          "cells": {
+            "TOPIC": "",
+            "SUB-TOPIC": "",
+            "SPECIFIC COMPETENCES": "5.13.1.2 Practise calligraphy",
+            "LEARNING ACTIVITIES": "• Practising calligraphy",
+            "EXPECTED STANDARD": "• Calligraphy practised skilfully"
+          }
+        }
+      ]
+    },
+    "Grade 6": {
+      "title": "EXPRESSIVE ARTS SYLLABUS  —  GRADE 6",
+      "columns": [
+        "TOPIC",
+        "SUB-TOPIC",
+        "SPECIFIC COMPETENCES",
+        "LEARNING ACTIVITIES",
+        "EXPECTED STANDARD"
+      ],
+      "rows": [
+        {
+          "type": "data",
+          "cells": {
+            "TOPIC": "6.1 SAFETY AND HEALTH",
+            "SUB-TOPIC": "6.1.1 Safety",
+            "SPECIFIC COMPETENCES": "6.1.1.1 Use appropriate attire and tools",
+            "LEARNING ACTIVITIES": "• Using appropriate attire and tools during different activities",
+            "EXPECTED STANDARD": "• Appropriate attire and tools used accordingly"
+          }
+        },
+        {
+          "type": "data",
+          "cells": {
+            "TOPIC": "",
+            "SUB-TOPIC": "",
+            "SPECIFIC COMPETENCES": "6.1.1.2 Practise safety rules",
+            "LEARNING ACTIVITIES": "• Practising safety rules in various activities",
+            "EXPECTED STANDARD": "• Safety rules practised correctly"
+          }
+        },
+        {
+          "type": "data",
+          "cells": {
+            "TOPIC": "6.2 MOVEMENT",
+            "SUB-TOPIC": "6.2.1 Movement",
+            "SPECIFIC COMPETENCES": "6.2.1.1 Demonstrate perceptual motor learning skills",
+            "LEARNING ACTIVITIES": "• Demonstrating perceptual motor learning skills (traffic lights game, follow the leader, dribble and feint)",
+            "EXPECTED STANDARD": "• Perceptual motor skills demonstrated accordingly"
+          }
+        },
+        {
+          "type": "data",
+          "cells": {
+            "TOPIC": "6.3 DRAWING AND PAINTING",
+            "SUB-TOPIC": "6.3.1 Imaginative Composition",
+            "SPECIFIC COMPETENCES": "6.3.1.1 Draw pictures depicting different themes",
+            "LEARNING ACTIVITIES": "• Drawing pictures depicting different themes (market place, climate change, population…)",
+            "EXPECTED STANDARD": "• Pictures depicting different themes drawn creatively"
+          }
+        },
+        {
+          "type": "data",
+          "cells": {
+            "TOPIC": "",
+            "SUB-TOPIC": "6.3.2 Colour",
+            "SPECIFIC COMPETENCES": "6.3.2.1 Design colour wheel",
+            "LEARNING ACTIVITIES": "• Designing colour wheel on paper",
+            "EXPECTED STANDARD": "• Colour wheel designed correctly"
+          }
+        },
+        {
+          "type": "data",
+          "cells": {
+            "TOPIC": "6.4 NOTATION",
+            "SUB-TOPIC": "6.4.1 Rhythm",
+            "SPECIFIC COMPETENCES": "6.4.1.1 Practise rhythmic patterns",
+            "LEARNING ACTIVITIES": "• Practising various rhythmic patterns",
+            "EXPECTED STANDARD": "• Rhythmic patterns practised correctly"
+          }
+        },
+        {
+          "type": "data",
+          "cells": {
+            "TOPIC": "",
+            "SUB-TOPIC": "6.4.2 Time Signature",
+            "SPECIFIC COMPETENCES": "6.4.2.1 Apply time signature",
+            "LEARNING ACTIVITIES": "• Applying time signature on various rhythms",
+            "EXPECTED STANDARD": "• Time signature applied correctly"
+          }
+        },
+        {
+          "type": "data",
+          "cells": {
+            "TOPIC": "",
+            "SUB-TOPIC": "6.4.3 Pitch",
+            "SPECIFIC COMPETENCES": "6.4.3.1 Construct the treble staff",
+            "LEARNING ACTIVITIES": "• Constructing the treble staff (C major only)",
+            "EXPECTED STANDARD": "• The treble staff constructed correctly"
+          }
+        },
+        {
+          "type": "data",
+          "cells": {
+            "TOPIC": "6.5 AFRICAN MUSIC",
+            "SUB-TOPIC": "6.5.1 Style and Form",
+            "SPECIFIC COMPETENCES": "6.5.1.1 Perform style and form",
+            "LEARNING ACTIVITIES": "• Performing style and form (call and response, repetition, harmony)\n• Distinguishing various styles and forms of African music",
+            "EXPECTED STANDARD": "• Style and form performed correctly"
+          }
+        },
+        {
+          "type": "data",
+          "cells": {
+            "TOPIC": "",
+            "SUB-TOPIC": "6.5.2 Dancing",
+            "SPECIFIC COMPETENCES": "6.5.2.1 Perform African dances",
+            "LEARNING ACTIVITIES": "• Identifying various African dances\n• Performing African music and dance",
+            "EXPECTED STANDARD": "• African dances performed appropriately"
+          }
+        },
+        {
+          "type": "data",
+          "cells": {
+            "TOPIC": "",
+            "SUB-TOPIC": "6.5.3 Instrument Playing",
+            "SPECIFIC COMPETENCES": "6.5.3.1 Demonstrate instrument playing",
+            "LEARNING ACTIVITIES": "• Demonstrating instrument playing (drum, strum, rattle…)",
+            "EXPECTED STANDARD": "• Instrument playing demonstrated skilfully"
+          }
+        },
+        {
+          "type": "data",
+          "cells": {
+            "TOPIC": "",
+            "SUB-TOPIC": "6.5.4 Music Composition",
+            "SPECIFIC COMPETENCES": "6.5.4.1 Compose songs",
+            "LEARNING ACTIVITIES": "• Composing songs (cross-cutting issues)",
+            "EXPECTED STANDARD": "• Songs composed creatively"
+          }
+        },
+        {
+          "type": "data",
+          "cells": {
+            "TOPIC": "6.6 HEALTH AND FITNESS MANAGEMENT",
+            "SUB-TOPIC": "6.6.1 Health Performances",
+            "SPECIFIC COMPETENCES": "6.6.1.1 Perform developmental activities",
+            "LEARNING ACTIVITIES": "• Identifying developmental activities (obstacles, parallel bars, circuit training stations)\n• Performing developmental sporting activities in parallel (shooting, dribbling, passing…)",
+            "EXPECTED STANDARD": "• Developmental activities performed correctly"
+          }
+        },
+        {
+          "type": "data",
+          "cells": {
+            "TOPIC": "",
+            "SUB-TOPIC": "6.6.2 Fitness",
+            "SPECIFIC COMPETENCES": "6.6.2.1 Perform a series of fitness activities",
+            "LEARNING ACTIVITIES": "• Performing a series of fitness activities (push-ups, sit-ups, ladder runs, squats…)",
+            "EXPECTED STANDARD": "• Series of fitness activities performed correctly"
+          }
+        },
+        {
+          "type": "data",
+          "cells": {
+            "TOPIC": "",
+            "SUB-TOPIC": "6.6.3 Gymnastics",
+            "SPECIFIC COMPETENCES": "6.6.3.1 Demonstrate tumbling activities",
+            "LEARNING ACTIVITIES": "• Demonstrating tumbling activities (rope, horse, headstand, hand-belly support, take-off, safe landing…)",
+            "EXPECTED STANDARD": "• Tumbling activities demonstrated skilfully"
+          }
+        },
+        {
+          "type": "data",
+          "cells": {
+            "TOPIC": "6.7 SPORTS SKILLS DEVELOPMENT",
+            "SUB-TOPIC": "6.7.1 Track Events",
+            "SPECIFIC COMPETENCES": "6.7.1.1 Perform track events",
+            "LEARNING ACTIVITIES": "• Performing track events (60 m, 100 m, 200 m, 400 m and relay races: 4 × 100 m and 4 × 400 m)",
+            "EXPECTED STANDARD": "• Track events performed correctly"
+          }
+        },
+        {
+          "type": "data",
+          "cells": {
+            "TOPIC": "",
+            "SUB-TOPIC": "6.7.2 Field Events",
+            "SPECIFIC COMPETENCES": "6.7.2.1 Perform field events",
+            "LEARNING ACTIVITIES": "• Performing field events: throws (discus, shot put and javelin)\n• Jumps (high jump, long jump and triple jump)",
+            "EXPECTED STANDARD": "• Field events performed correctly"
+          }
+        },
+        {
+          "type": "data",
+          "cells": {
+            "TOPIC": "6.8 RECREATION",
+            "SUB-TOPIC": "6.8.1 Dances",
+            "SPECIFIC COMPETENCES": "6.8.1.1 Perform dances",
+            "LEARNING ACTIVITIES": "• Performing various dances (steps, clap, space, sequence)",
+            "EXPECTED STANDARD": "• Dances performed accordingly"
+          }
+        },
+        {
+          "type": "data",
+          "cells": {
+            "TOPIC": "",
+            "SUB-TOPIC": "6.8.2 Songs",
+            "SPECIFIC COMPETENCES": "6.8.2.1 Sing regulated songs on various themes",
+            "LEARNING ACTIVITIES": "• Singing regulated songs on various themes",
+            "EXPECTED STANDARD": "• Regulated songs sung on various themes accordingly"
+          }
+        },
+        {
+          "type": "data",
+          "cells": {
+            "TOPIC": "6.9 SWIMMING",
+            "SUB-TOPIC": "6.9.1 Swimming Activities",
+            "SPECIFIC COMPETENCES": "6.9.1.1 Practise swimming activities",
+            "LEARNING ACTIVITIES": "• Practising swimming activities (backstroke, breaststroke, butterfly, freestyle…)",
+            "EXPECTED STANDARD": "• Swimming activities practised skilfully"
+          }
+        },
+        {
+          "type": "data",
+          "cells": {
+            "TOPIC": "",
+            "SUB-TOPIC": "6.9.2 Survival Skills",
+            "SPECIFIC COMPETENCES": "6.9.2.1 Exhibit survival skills",
+            "LEARNING ACTIVITIES": "• Exhibiting survival skills (diving, buoyancy, life jackets/aids for swimming…)",
+            "EXPECTED STANDARD": "• Survival skills exhibited correctly"
+          }
+        },
+        {
+          "type": "data",
+          "cells": {
+            "TOPIC": "6.10 PATTERNS",
+            "SUB-TOPIC": "6.10.1 Patterns",
+            "SPECIFIC COMPETENCES": "6.10.1.1 Design different patterns",
+            "LEARNING ACTIVITIES": "• Designing different patterns (monochrome, horizontal, vertical, rhythmic, traditional symbol…)",
+            "EXPECTED STANDARD": "• Different patterns designed creatively"
+          }
+        },
+        {
+          "type": "data",
+          "cells": {
+            "TOPIC": "6.11 CRAFTS",
+            "SUB-TOPIC": "6.11.1 Plaiting",
+            "SPECIFIC COMPETENCES": "6.11.1.1 Practise plaiting techniques",
+            "LEARNING ACTIVITIES": "• Practising various plaiting techniques (belts, ropes…)",
+            "EXPECTED STANDARD": "• Plaiting techniques practised creatively"
+          }
+        },
+        {
+          "type": "data",
+          "cells": {
+            "TOPIC": "",
+            "SUB-TOPIC": "6.11.2 Knotting",
+            "SPECIFIC COMPETENCES": "6.11.2.1 Make items using knotting techniques",
+            "LEARNING ACTIVITIES": "• Making various items using knotting techniques (ropes, belts…)",
+            "EXPECTED STANDARD": "• Items made using knotting techniques creatively"
+          }
+        },
+        {
+          "type": "data",
+          "cells": {
+            "TOPIC": "",
+            "SUB-TOPIC": "6.11.3 Modelling",
+            "SPECIFIC COMPETENCES": "6.11.3.1 Make objects using clay/plasticine",
+            "LEARNING ACTIVITIES": "• Making objects using clay/plasticine (flower vases, figures, fish, bowls, coil pots)",
+            "EXPECTED STANDARD": "• Objects using clay/plasticine made appropriately"
+          }
+        },
+        {
+          "type": "data",
+          "cells": {
+            "TOPIC": "",
+            "SUB-TOPIC": "6.11.4 Toy Making",
+            "SPECIFIC COMPETENCES": "6.11.4.1 Make toys",
+            "LEARNING ACTIVITIES": "• Making toys of their choice",
+            "EXPECTED STANDARD": "• Toys made creatively"
+          }
+        },
+        {
+          "type": "data",
+          "cells": {
+            "TOPIC": "",
+            "SUB-TOPIC": "6.11.5 Puppets",
+            "SPECIFIC COMPETENCES": "6.11.5.1 Produce puppets",
+            "LEARNING ACTIVITIES": "• Producing puppets (glove puppets, marionettes)",
+            "EXPECTED STANDARD": "• Puppets produced creatively"
+          }
+        },
+        {
+          "type": "data",
+          "cells": {
+            "TOPIC": "",
+            "SUB-TOPIC": "6.11.6 Book Crafts",
+            "SPECIFIC COMPETENCES": "6.11.6.1 Reconstruct library paper materials",
+            "LEARNING ACTIVITIES": "• Reconstructing library paper materials (books, files)",
+            "EXPECTED STANDARD": "• Library paper materials reconstructed accordingly"
+          }
+        },
+        {
+          "type": "data",
+          "cells": {
+            "TOPIC": "",
+            "SUB-TOPIC": "6.11.7 Picture Making",
+            "SPECIFIC COMPETENCES": "6.11.7.1 Make pictures using various techniques",
+            "LEARNING ACTIVITIES": "• Making pictures using various techniques (frieze, collage, montage, mosaic…)",
+            "EXPECTED STANDARD": "• Pictures using various techniques made skilfully"
+          }
+        },
+        {
+          "type": "data",
+          "cells": {
+            "TOPIC": "",
+            "SUB-TOPIC": "6.11.8 General Crafts",
+            "SPECIFIC COMPETENCES": "6.11.8.1 Create crafts using different materials",
+            "LEARNING ACTIVITIES": "• Making crafts using different materials (gourd cutting and decorations, egg decorations, junk sculpture…)",
+            "EXPECTED STANDARD": "• Crafts using different materials generated skilfully"
+          }
+        },
+        {
+          "type": "data",
+          "cells": {
+            "TOPIC": "6.12 LETTERING AND POSTER WORK",
+            "SUB-TOPIC": "6.12.1 Letter Designing",
+            "SPECIFIC COMPETENCES": "6.12.1.1 Design different types of letters",
+            "LEARNING ACTIVITIES": "• Designing different types of letters (block lettering and letter cutting…)",
+            "EXPECTED STANDARD": "• Different types of letters designed correctly"
+          }
+        },
+        {
+          "type": "data",
+          "cells": {
+            "TOPIC": "",
+            "SUB-TOPIC": "6.12.2 Poster Design",
+            "SPECIFIC COMPETENCES": "6.12.2.1 Design posters depicting various themes",
+            "LEARNING ACTIVITIES": "• Designing posters depicting various themes (riding a bicycle, planting trees, sports day, safety, initiation ceremony…)",
+            "EXPECTED STANDARD": "• Posters depicting various themes designed accordingly"
+          }
+        },
+        {
+          "type": "data",
+          "cells": {
+            "TOPIC": "6.13 ENTREPRENEURSHIP",
+            "SUB-TOPIC": "6.13.1 Business Plan",
+            "SPECIFIC COMPETENCES": "6.13.1.1 Develop a business plan",
+            "LEARNING ACTIVITIES": "• Developing a business plan (business description, business name, business location)\n• Developing a financial plan (start-up capital, sources of capital, expected profit)\n• Demonstrating marketing skills (goods and services, customers, pricing, methods of selling)",
+            "EXPECTED STANDARD": "• Business plan developed accordingly"
+          }
+        }
+      ]
+    }
+  },
   "Fashion & Fabrics Syllabus (Forms 1-4)": {
     "Form 1": {
       "title": "FASHION AND FABRICS SYLLABUS  —  FORM 1",
