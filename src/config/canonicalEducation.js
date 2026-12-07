@@ -445,7 +445,7 @@ const SUBJECT_RECORDS = [
   { id: 'fashion_and_fabrics', name: 'Fashion & Fabrics', group: 'Technical & Creative', syllabusDocuments: ['Fashion & Fabrics Syllabus (Forms 1-4)'] },
   { id: 'hospitality_management', name: 'Hospitality Management', group: 'Technical & Creative', syllabusDocuments: ['Hospitality Management Syllabus (Forms 1-4)'] },
   { id: 'travel_tourism', name: 'Travel & Tourism', group: 'Technical & Creative', syllabusDocuments: ['Travel & Tourism Syllabus (Forms 1-4)'] },
-  { id: 'expressive_arts', name: 'Expressive Arts', group: 'Technical & Creative', syllabusDocuments: ['Expressive Arts Syllabus (Grades 5-7, 2013)'] },
+  { id: 'expressive_arts', name: 'Expressive Arts', group: 'Technical & Creative', syllabusDocuments: ['Expressive Arts Syllabus (Grades 4-6)', 'Expressive Arts Syllabus (Grades 5-7, 2013)'] },
   { id: 'physical_education', name: 'Physical Education', group: 'Technical & Creative', syllabusDocuments: ['Physical Education Syllabus (Forms 1-4)', 'Physical Education Syllabus (Grades 8-9, 2013)', 'Physical Education Syllabus (Grades 10-12, 2013)'] },
 ]
 
