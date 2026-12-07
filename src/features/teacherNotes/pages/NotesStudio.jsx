@@ -53,6 +53,7 @@ import { buildAnswerPageBlocks } from '../../../utils/learnerNotesPrintable'
 import StudioPageHeader from '../../../shared/components/StudioPageHeader'
 import LiveGenerationCanvas from '../../../shared/components/LiveGenerationCanvas'
 import StudioCurriculumSelector from '../../../shared/components/StudioCurriculumSelector'
+import { focusOf } from '../../../shared/utils/syllabusSelection.js'
 import { curriculumSeedFromProfile } from '../../../utils/teacherDefaults'
 import { readActiveAssignmentSeed, resolveStudioSeed } from '../../../utils/activeAssignmentSeed'
 import StudioAssignmentChangeNotice from '../../../shared/components/StudioAssignmentChangeNotice'
@@ -269,6 +270,7 @@ export default function NotesStudio() {
   // Reproduce whichever payload the current mode uses (from-plan vs standalone),
   // so onGenerate and regenerateSection stay in lock-step.
   function buildInputs() {
+    const focus = focusOf(curr.syllabusSelection)
     // The presentation options travel in BOTH modes. A note built from a lesson
     // plan is still a handout or a board sheet, still half a page or two, and
     // still written at the level the teacher chose — the plan supplies the
@@ -303,6 +305,10 @@ export default function NotesStudio() {
           subject: curr.subject,
           topic: curr.topic,
           subtopic: curr.subtopic,
+          // What the teacher narrowed to in the syllabus picker; '' / [] = the
+          // whole sub-topic.
+          focusCompetence: focus.competence,
+          focusActivities: focus.activities,
           curriculum: curr.curriculum,
           framework: curr.framework,
           ...presentation,
@@ -653,6 +659,7 @@ export default function NotesStudio() {
                   key={selectorKey}
                   value={selectorSeed}
                   onChange={setCurr}
+                  showCompetenceDetail
                 />
                 <FieldGrid>
                   {/* Lesson duration is a property of a LESSON. Study notes are

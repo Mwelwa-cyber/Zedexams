@@ -9,6 +9,7 @@
  */
 
 const {subjectNameForGrade} = require("./subjectNaming");
+const {focusPromptLines} = require("./syllabusFocus");
 
 const PROMPT_VERSION = "flashcards.v2";
 
@@ -69,6 +70,7 @@ function buildUserPrompt(inputs) {
     `- Subject: ${subjectNameForGrade(subject, grade)}`,
     `- Topic: ${topic}`,
     subtopic ? `- Sub-topic: ${subtopic}` : "",
+    ...focusPromptLines(inputs, previous),
     `- Number of cards (approx): ${count}`,
     `- Difficulty: ${difficulty}`,
     `- Language: ${language}`,

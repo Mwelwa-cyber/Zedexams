@@ -17,6 +17,7 @@ import { useGenerationGate } from '../../../hooks/useGenerationGate'
 import { useIsMounted } from '../../../hooks/useIsMounted'
 import { LIBRARY_TYPES } from '../../../config/library'
 import StudioCurriculumSelector from '../../../shared/components/StudioCurriculumSelector'
+import { focusOf } from '../../../shared/utils/syllabusSelection.js'
 import { curriculumSeedFromProfile } from '../../../utils/teacherDefaults'
 import { readActiveAssignmentSeed, resolveStudioSeed } from '../../../utils/activeAssignmentSeed'
 import StudioAssignmentChangeNotice from '../../../shared/components/StudioAssignmentChangeNotice'
@@ -122,12 +123,17 @@ export default function FlashcardGenerator() {
   }
 
   function buildInputs() {
+    const focus = focusOf(curr.syllabusSelection)
     return {
       ...form,
       grade: curr.grade,
       subject: curr.subject,
       topic: curr.topic,
       subtopic: curr.subtopic,
+      // What the teacher narrowed to in the syllabus picker; '' / [] = the
+      // whole sub-topic.
+      focusCompetence: focus.competence,
+      focusActivities: focus.activities,
       curriculum: curr.curriculum,
       framework: curr.framework,
     }
@@ -319,6 +325,7 @@ export default function FlashcardGenerator() {
               key={selectorKey}
               value={selectorSeed}
               onChange={setCurr}
+              showCompetenceDetail
             />
             <FieldGrid>
               <FieldSelect

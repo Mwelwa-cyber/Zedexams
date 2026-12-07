@@ -24,6 +24,7 @@ const {validateHomework} = require("./homeworkSchema");
 const {PROMPT_VERSION, pickSystemPrompt, buildUserPrompt} =
   require("./homeworkPrompt");
 const {assertAndIncrement, refundGeneration} = require("./usageMeter");
+const {sanitizeFocus} = require("./syllabusFocus");
 const {requireAndReserveAiOperation, completeAiOperation, failAiOperation} =
   require("../aiOperations");
 const {LEARNING_ENVIRONMENT_VALUES} = require("./learningEnvironments");
@@ -97,6 +98,7 @@ function sanitizeInputs(raw = {}) {
     subject,
     topic: str(raw.topic, 160),
     subtopic: str(raw.subtopic, 200),
+    ...sanitizeFocus(raw),
     term: term >= 1 && term <= 3 ? term : null,
     lessonNumber: lessonNumber >= 1 ? lessonNumber : null,
     totalLessons: totalLessons >= 1 ? totalLessons : null,
