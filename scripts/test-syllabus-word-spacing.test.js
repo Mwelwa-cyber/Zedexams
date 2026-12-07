@@ -296,3 +296,15 @@ for (const rel of FILES) {
 }
 
 console.log(`\nAll ${passed} syllabus word-spacing checks passed.`)
+
+// ── Second-pass repairs (longer shards + words run together) ──────────────
+console.log('\nsecond-pass repairs')
+check('longer shard: "Demonstrat ing" -> "Demonstrating"', () => {
+  assert.strictEqual(fixSpacing('• Demonstrat ing the skill'), '• Demonstrating the skill')
+})
+check('missing space: "foodspoilage" -> "food spoilage"', () => {
+  assert.strictEqual(fixSpacing('reduce foodspoilage now'), 'reduce food spoilage now')
+})
+check('leaves "Dar es Salaam" alone', () => {
+  assert.strictEqual(fixSpacing('rail to Dar es Salaam'), 'rail to Dar es Salaam')
+})
