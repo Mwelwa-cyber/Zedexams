@@ -16,6 +16,7 @@ import { normalizeMarks, MARKS_BOUNDS, canonicalizeQuestionType } from './questi
 import { normalizeSubParts } from './questionParts.js'
 import { normaliseImageWidth } from './imageWidth.js'
 import { serializeTableData } from './tableData.js'
+import { normalizeTickPage } from './tickPageCore.js'
 
 /**
  * The rich-text write pipeline — `migrateContent` (HTML/legacy → Tiptap JSON)
@@ -414,6 +415,12 @@ export async function normalizeQuestionPayload(q, order) {
     // Central Question Bank (keeps the .strict() schema lean for every other
     // question). See questionWriteSchema.sourceBankId.
     ...(q.sourceBankId ? { sourceBankId: String(q.sourceBankId).slice(0, 64) } : {}),
+    // Tick-on-the-paper geometry (see tickPageCore). Rides through every save
+    // so opening such a quiz in the editor and saving cannot strip the circles.
+    ...((() => {
+      const tp = normalizeTickPage(q.tickPage)
+      return tp ? { tickPage: tp } : {}
+    })()),
     // CBC curriculum tagging + import provenance. Always written (the schema
     // defaults them) so a teacher-cleared field actually clears in Firestore.
     subtopic:        String(q.subtopic ?? '').trim().slice(0, 200),

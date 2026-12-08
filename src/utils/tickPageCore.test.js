@@ -1,0 +1,90 @@
+/**
+ * Tick-on-the-paper questions — the pure rules, and the property the whole
+ * design rests on: a tick-page question is marked by the ordinary MCQ path.
+ *
+ * `markSubmission` / `stripForExam` are the SERVER's own modules
+ * (functions/shared/paperQuiz/marking.js), imported here so "the key is not in
+ * the exam payload" and "tapping the right circle scores" are proven against
+ * the real marker rather than a copy of it.
+ */
+import assert from 'node:assert/strict'
+import {
+  TICK_MAX_ZONES, normalizeTickPage, hasTickPage, tickDraftProblems,
+  buildTickPageQuestion, tickLetter,
+} from './tickPageCore.js'
+import { stripForExam, markSubmission } from '../../functions/shared/paperQuiz/marking.js'
+
+const zones = [{ x: 0.68, y: 0.2 }, { x: 0.83, y: 0.2 }, { x: 0.68, y: 0.38 }, { x: 0.83, y: 0.38 }]
+const base = { number: 8, imageUrl: 'https://x/p4.jpg', page: 4, zones, correctIndex: 1 }
+
+let checks = 0
+const t = (name, fn) => { fn(); checks += 1; console.log('  ok', name) }
+
+t('letters', () => { assert.equal(tickLetter(0), 'A'); assert.equal(tickLetter(3), 'D'); assert.equal(tickLetter(-1), '') })
+
+t('normalize: clamps, rounds, defaults the size', () => {
+  const n = normalizeTickPage({ imageUrl: ' u ', zones: [{ x: -1, y: 2 }, { x: '0.5', y: 0.25 }], zoneSize: 9 })
+  assert.deepEqual(n.zones, [{ x: 0, y: 1 }, { x: 0.5, y: 0.25 }])
+  assert.equal(n.zoneSize, 0.14, 'size capped')
+  assert.equal(n.imageUrl, 'u')
+  assert.equal(normalizeTickPage({ imageUrl: 'u', zones }).zoneSize, 0.062, 'default size')
+})
+
+t('normalize: null when it cannot draw a usable question', () => {
+  assert.equal(normalizeTickPage(null), null)
+  assert.equal(normalizeTickPage({ zones }), null, 'no image')
+  assert.equal(normalizeTickPage({ imageUrl: 'u', zones: [{ x: 0.1, y: 0.1 }] }), null, 'one circle is not a choice')
+  assert.equal(normalizeTickPage({ imageUrl: 'u', zones: [{ x: 'a', y: 1 }, { x: 0, y: 0 }] }), null, 'junk dropped, leaving one')
+  assert.equal(hasTickPage({ tickPage: { imageUrl: 'u', zones: [] } }), false)
+  assert.equal(hasTickPage({}), false)
+})
+
+t('normalize: never more than the maximum circles', () => {
+  const many = Array.from({ length: 20 }, (_, i) => ({ x: i / 20, y: 0.5 }))
+  assert.equal(normalizeTickPage({ imageUrl: 'u', zones: many }).zones.length, TICK_MAX_ZONES)
+})
+
+t('draft problems say what is left to do', () => {
+  assert.equal(tickDraftProblems({ placed: 4, correctIndex: 1 }).length, 0)
+  assert.match(tickDraftProblems({ placed: 2, correctIndex: 1 })[0], /2 more circles/)
+  assert.match(tickDraftProblems({ placed: 3, correctIndex: 1 })[0], /1 more circle\b/)
+  assert.match(tickDraftProblems({ placed: 4, correctIndex: null })[0], /correct answer/)
+  assert.equal(tickDraftProblems({ placed: 4, correctIndex: 4 }).length, 1, 'index past the letters')
+})
+
+t('built question is an ordinary MCQ keyed by index', () => {
+  const q = buildTickPageQuestion(base)
+  assert.equal(q.type, 'mcq')
+  assert.deepEqual(q.options, ['A', 'B', 'C', 'D'])
+  assert.equal(q.correctAnswer, 1)
+  assert.equal(q.sourceQuestionNumber, 8)
+  assert.match(q.text, /Question 8/)
+  assert.equal(q.tickPage.page, 4)
+})
+
+t('building refuses an unusable draft rather than saving a dead question', () => {
+  assert.throws(() => buildTickPageQuestion({ ...base, correctIndex: null }), /correct answer/)
+  assert.throws(() => buildTickPageQuestion({ ...base, zones: [zones[0]] }), /two circles/)
+  assert.throws(() => buildTickPageQuestion({ ...base, imageUrl: '' }), /page image/)
+  assert.equal(buildTickPageQuestion({ ...base, number: null }).sourceQuestionNumber, null)
+})
+
+t('exam payload carries geometry but NOT the answer', () => {
+  const stored = { id: 'q8', ...buildTickPageQuestion(base) }
+  const sent = stripForExam(stored)
+  assert.ok(sent.tickPage, 'circles still travel')
+  assert.equal(sent.correctAnswer, undefined, 'key stripped')
+  assert.equal(JSON.stringify(sent).includes('"correctAnswer"'), false)
+  // The only place the right circle could leak is the zones themselves: they must not mark it.
+  assert.deepEqual(Object.keys(sent.tickPage.zones[1]).sort(), ['x', 'y'])
+})
+
+t('the server marker scores a tap on the right / wrong circle', () => {
+  const q8 = { id: 'q8', ...buildTickPageQuestion(base) }
+  const q9 = { id: 'q9', ...buildTickPageQuestion({ ...base, number: 9, correctIndex: 1 }) }
+  const out = markSubmission({ questions: [q8, q9], answers: { q8: 1, q9: 2 } })
+  assert.equal(out.right, 1)
+  assert.equal(out.total, 2)
+})
+
+console.log(`tickPageCore: ${checks} checks passed`)

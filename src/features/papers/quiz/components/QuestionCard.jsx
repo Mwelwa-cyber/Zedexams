@@ -22,6 +22,8 @@ import TextToSpeechButton from '../../../../shared/components/TextToSpeechButton
 import { resolveQuestionFigure } from '../../../../utils/questionFigure'
 import { optionLetter, optionText, questionText } from '../lib/answerKey'
 import { IconCheck, IconX } from './QuizIcons'
+import TickPageQuestion from './TickPageQuestion'
+import { hasTickPage } from '../../../../utils/tickPageCore'
 
 /**
  * The value to hand <RichContent> for an option, so it renders with real
@@ -162,6 +164,9 @@ export default function QuestionCard({
 }) {
   if (!question) return null
   const options = Array.isArray(question.options) ? question.options : []
+  // A question answered on the printed page: same key, same callbacks, drawn
+  // as rings over the scan instead of an option list. See tickPageCore.js.
+  const tickPage = hasTickPage(question)
   return (
     <div className="pq-qwrap">
       <QuestionStimulus question={question} />
@@ -192,6 +197,16 @@ export default function QuestionCard({
         )}
       </div>
 
+      {tickPage ? (
+        <TickPageQuestion
+          question={question}
+          chosen={chosen}
+          revealed={revealed}
+          correctIndex={correctIndex}
+          onChoose={onChoose}
+          shakingIndex={shakingIndex}
+        />
+      ) : (
       <div className="pq-opts">
         {options.map((_, i) => (
           <Option
@@ -209,6 +224,7 @@ export default function QuestionCard({
           <p className="pq-hint-foot">This question has no options configured yet.</p>
         )}
       </div>
+      )}
     </div>
   )
 }

@@ -46,6 +46,7 @@ import ProgressRing from './ProgressRing'
 import ZedReaction from './ZedReaction'
 import { IconBolt, IconBook, IconChevronDown, IconPlay } from './QuizIcons'
 import { QuestionStimulus, QuestionFigure } from './QuestionCard'
+import TickPageQuestion from './TickPageQuestion'
 
 function AnswerRow({ row, question, onOpenNote, onOpenGame }) {
   const [open, setOpen] = useState(false)
@@ -78,6 +79,14 @@ function AnswerRow({ row, question, onOpenNote, onOpenGame }) {
         <div className="pq-ans-detail">
           <QuestionStimulus question={question} />
           <QuestionFigure question={question} />
+          {/* A question answered on the printed page is reviewed on the page:
+              their ring, and the right one, drawn over the same scan. */}
+          <TickPageQuestion
+            question={question}
+            chosen={row.blank ? null : row.selectedIndex}
+            revealed
+            correctIndex={row.correctIndex}
+          />
           <div className="pq-ans-line">
             <span className="pq-lab">You put</span>
             <span className={`pq-v ${row.correct ? 'is-ok' : 'is-no'}`}>
