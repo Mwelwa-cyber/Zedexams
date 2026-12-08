@@ -47,6 +47,7 @@ import ZedReaction from './ZedReaction'
 import { IconBolt, IconBook, IconChevronDown, IconPlay } from './QuizIcons'
 import { QuestionStimulus, QuestionFigure } from './QuestionCard'
 import TickPageQuestion from './TickPageQuestion'
+import { hasTickPage } from '../../../../utils/tickPageCore'
 
 function AnswerRow({ row, question, onOpenNote, onOpenGame }) {
   const [open, setOpen] = useState(false)
@@ -78,7 +79,7 @@ function AnswerRow({ row, question, onOpenNote, onOpenGame }) {
       {open && (
         <div className="pq-ans-detail">
           <QuestionStimulus question={question} />
-          <QuestionFigure question={question} />
+          {!hasTickPage(question) && <QuestionFigure question={question} />}
           {/* A question answered on the printed page is reviewed on the page:
               their ring, and the right one, drawn over the same scan. */}
           <TickPageQuestion

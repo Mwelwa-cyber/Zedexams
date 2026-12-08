@@ -11,7 +11,7 @@
  */
 
 import { describe, expect, it, vi } from 'vitest'
-import { render, screen } from '@testing-library/react'
+import { render, screen, fireEvent } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 
 const requestUnlock = vi.fn()
@@ -178,5 +178,28 @@ describe('a paper whose questions name no topic (a picture paper)', () => {
     renderTopicless({ t1: 0, t2: 0, t3: 0, t4: 0 })
     expect(screen.getByText(/got every question right/i)).toBeTruthy()
     expect(screen.getByText(/All correct/i)).toBeTruthy()
+  })
+})
+
+describe('reviewing a tick-on-the-paper answer', () => {
+  it('opens the row and shows the page once (the fallback figure is not drawn twice)', () => {
+    const url = 'https://example.com/p2.jpg'
+    const QS = [{
+      id: 't1', n: 1, text: 'Question 1 — tick the correct answer on the paper.',
+      options: ['A', 'B', 'C', 'D'], correctAnswer: 0, imageUrl: url,
+      tickPage: { imageUrl: url, zones: [{ x: 0.1, y: 0.1 }, { x: 0.1, y: 0.2 }, { x: 0.1, y: 0.3 }, { x: 0.1, y: 0.4 }], zoneSize: 0.03 },
+    }]
+    const marked = markPaper({ questions: QS, answers: { t1: 2 } })
+    const { container } = render(
+      <MemoryRouter>
+        <QuizResults
+          paper={{ id: 'p3', title: 'Special Paper' }} mode={QUIZ_MODE.PRACTICE} marked={marked}
+          questions={QS} timeUsedSec={10} flagCount={0} reason="completed"
+          onFixup={vi.fn()} onRetry={vi.fn()} onDone={vi.fn()} onOpenNote={vi.fn()} onOpenGame={vi.fn()}
+        />
+      </MemoryRouter>,
+    )
+    fireEvent.click(screen.getByText(/Question 1 — tick the correct answer/i))
+    expect(container.querySelectorAll(`img[src="${url}"]`)).toHaveLength(1)
   })
 })

@@ -179,7 +179,9 @@ export default function QuestionCard({
         </div>
       )}
 
-      <QuestionFigure question={question} />
+      {/* A tick-page question draws its own page (with the rings on it); its
+          `imageUrl` is only a fallback for apps that cannot. */}
+      {!tickPage && <QuestionFigure question={question} />}
       <ExtraQuestionImages question={question} />
 
       <div className="pq-stem">

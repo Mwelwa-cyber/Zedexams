@@ -9,7 +9,7 @@
  */
 import assert from 'node:assert/strict'
 import {
-  TICK_MAX_ZONES, alignAxis, snapPoint, tidyZones, upcomingTickPageUrls, normalizeTickPage, hasTickPage, tickDraftProblems,
+  TICK_MAX_ZONES, alignAxis, snapPoint, tidyZones, upcomingTickPageUrls, tickFigureFallback, normalizeTickPage, hasTickPage, tickDraftProblems,
   buildTickPageQuestion, tickLetter,
 } from './tickPageCore.js'
 import { stripForExam, markSubmission } from '../../functions/shared/paperQuiz/marking.js'
@@ -137,6 +137,15 @@ t('look-ahead: the next few DISTINCT tick pages, nothing else', () => {
   assert.deepEqual(upcomingTickPageUrls(qs, 5, 3), ['d'])
   assert.deepEqual(upcomingTickPageUrls(null, 0), [])
   assert.deepEqual(upcomingTickPageUrls([{ tickPage: { imageUrl: '', zones } }], 0), [], 'a corrupt page is not fetched')
+})
+
+t('older apps still get the page: a tick question carries it as an ordinary figure', () => {
+  const q = buildTickPageQuestion({ ...base, imageUrl: 'https://x/p2.jpg' })
+  assert.equal(q.imageUrl, 'https://x/p2.jpg')
+  assert.ok(q.imageAlt)
+  assert.deepEqual(tickFigureFallback({ tickPage: q.tickPage, imageUrl: 'https://own/pic.png' }), {}, 'an existing figure is never replaced')
+  assert.deepEqual(tickFigureFallback({ text: 'plain' }), {}, 'ordinary questions untouched')
+  assert.deepEqual(tickFigureFallback({ tickPage: { imageUrl: '', zones } }), {}, 'corrupt: nothing')
 })
 
 console.log(`tickPageCore: ${checks} checks passed`)

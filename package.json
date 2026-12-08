@@ -810,6 +810,8 @@
     "cleanup:phantom-assessments:live": "node scripts/cleanup-phantom-assessments.mjs --live",
     "backfill:assessment-titles:dry": "node scripts/backfill-assessment-titles.mjs",
     "backfill:assessment-titles:live": "node scripts/backfill-assessment-titles.mjs --live",
+    "backfill:tick-figure:dry": "node scripts/backfill-tick-page-figure.mjs",
+    "backfill:tick-figure:live": "node scripts/backfill-tick-page-figure.mjs --live",
     "backfill:bank-images:dry": "node scripts/backfill-bank-image-ownership.mjs",
     "backfill:bank-images:live": "node scripts/backfill-bank-image-ownership.mjs --live",
     "backfill:existing-teacher-trial-offer:dry": "node scripts/backfill-existing-teacher-trial-offer.mjs",
