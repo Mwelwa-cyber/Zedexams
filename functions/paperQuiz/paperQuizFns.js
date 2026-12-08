@@ -88,6 +88,51 @@ async function loadQuestions(paper) {
 }
 
 /**
+ * The quiz's shared stimuli (maps, diagrams, comprehension passages), keyed by
+ * passage id. A question inside one carries only a `passageId`; the map image
+ * itself lives on `quizzes/{id}.passages[]`, so a payload built from the
+ * questions subcollection alone shows the questions and never the map.
+ * Best-effort: a failed read yields no stimuli rather than blocking the paper.
+ */
+async function loadPassages(quizId) {
+  try {
+    const snap = await db().collection("quizzes").doc(quizId).get();
+    const list = snap.exists && Array.isArray(snap.data().passages) ? snap.data().passages : [];
+    const byId = new Map();
+    list.forEach((p) => {
+      if (p && typeof p === "object" && p.id) byId.set(String(p.id), p);
+    });
+    return byId;
+  } catch (err) {
+    console.warn("[paperQuiz] could not read quiz passages", quizId, err?.message || err);
+    return new Map();
+  }
+}
+
+/** Learner-safe copy of a passage: what to show, never anything key-bearing. */
+function toStimulus(p) {
+  return {
+    id: String(p.id),
+    kind: String(p.passageKind || "comprehension"),
+    title: String(p.title || ""),
+    instructions: p.instructions ?? "",
+    passageText: p.passageText ?? "",
+    imageUrl: String(p.imageUrl || ""),
+    imageAlt: String(p.imageAlt || ""),
+    diagram: p.imageDiagram && p.imageDiagram.libraryKey ? p.imageDiagram : null,
+  };
+}
+
+/** Attach each question's passage as `stimulus`; others pass through untouched. */
+function withStimuli(questions, passages) {
+  if (!passages.size) return questions;
+  return questions.map((q) => {
+    const p = q?.passageId ? passages.get(String(q.passageId)) : null;
+    return p ? {...q, stimulus: toStimulus(p)} : q;
+  });
+}
+
+/**
  * May this learner sit the paper as an exam?
  *
  * Re-derived here from the learner's own profile — never read from the
@@ -207,9 +252,10 @@ exports.startAttemptHandler = async (request) => {
   // §5.1 / §5.4. The exam gets the key stripped; practice gets the whole
   // question because it reveals on tap and works offline. BOTH pass the
   // explanation gate, so an unapproved draft never travels either way.
+  const stimulated = withStimuli(questions, await loadPassages(quizId));
   const payload = mode === "exam"
-    ? questions.map((q) => gate.applyExplanationGate(marking.stripForExam(q)))
-    : questions.map((q) => marking.forPractice(q));
+    ? stimulated.map((q) => gate.applyExplanationGate(marking.stripForExam(q)))
+    : stimulated.map((q) => marking.forPractice(q));
 
   return {
     attempt: core.attemptSummary({...attempt, attemptId}, {serverNowMs: nowMs}),

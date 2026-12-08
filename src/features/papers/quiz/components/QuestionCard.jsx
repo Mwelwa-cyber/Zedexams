@@ -102,9 +102,39 @@ export default function QuestionCard({
   if (!question) return null
   const options = Array.isArray(question.options) ? question.options : []
   const figure = resolveQuestionFigure(question)
+  const raw = question.stimulus
+  const stimulus = raw && (raw.imageUrl || raw.diagram || raw.instructions || raw.passageText || raw.title)
+    ? raw
+    : null
 
   return (
     <div className="pq-qwrap">
+      {/* The shared map / diagram / passage this question belongs to. Shown on
+          every question of the group so a learner never has to scroll back. */}
+      {stimulus && (
+        <div className="pq-stimulus">
+          {stimulus.title ? <h3 className="pq-stimulus-title">{stimulus.title}</h3> : null}
+          {stimulus.instructions ? (
+            <div className="pq-passage"><RichContent value={stimulus.instructions} /></div>
+          ) : null}
+          {stimulus.imageUrl ? (
+            <div className="pq-figure">
+              <ZoomableImage
+                src={stimulus.imageUrl}
+                alt={stimulus.imageAlt || (stimulus.kind === 'map' ? 'Map' : 'Illustration')}
+                fallbackText={stimulus.title || ''}
+              />
+            </div>
+          ) : stimulus.diagram ? (
+            <div className="pq-figure">
+              <DiagramSvg libraryKey={stimulus.diagram.libraryKey} params={stimulus.diagram.params || {}} alt="Diagram" />
+            </div>
+          ) : null}
+          {stimulus.passageText && !(question.passage || question.passageJSON) ? (
+            <div className="pq-passage"><RichContent value={stimulus.passageText} /></div>
+          ) : null}
+        </div>
+      )}
       {(question.passage || question.passageJSON) && (
         <div className="pq-passage">
           <RichContent
