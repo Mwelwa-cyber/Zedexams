@@ -815,6 +815,9 @@
 }
 .pq-tick-page { position: relative; width: 100%; }
 .pq-tick-scroll.is-enlarged .pq-tick-page { width: 190%; }
+.pq-tick-page.is-loading { min-height: 240px; background: linear-gradient(90deg, #f1f1f6, #fafafd, #f1f1f6); }
+.pq-tick-page.is-loading .pq-tick-zone { visibility: hidden; }
+.pq-tick-loading { position: absolute; inset: 0; display: grid; place-items: center; margin: 0; font-size: 13px; font-weight: 700; color: var(--pq-ink-2); }
 .pq-tick-page img { display: block; width: 100%; height: auto; user-select: none; -webkit-user-drag: none; }
 .pq-tick-zone {
   position: absolute; transform: translate(-50%, -50%); aspect-ratio: 1; min-width: 12px; padding: 0;

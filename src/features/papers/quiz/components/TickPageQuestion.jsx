@@ -27,8 +27,10 @@ export default function TickPageQuestion({
 }) {
   const tick = normalizeTickPage(question?.tickPage)
   const [enlarged, setEnlarged] = useState(false)
+  const [loadedUrl, setLoadedUrl] = useState('')
   if (!tick) return null
   const interactive = typeof onChoose === 'function' && !revealed
+  const loaded = loadedUrl === tick.imageUrl
   const diameter = `${(tick.zoneSize * 100).toFixed(2)}%`
 
   return (
@@ -45,8 +47,15 @@ export default function TickPageQuestion({
         </button>
       </div>
       <div className={`pq-tick-scroll ${enlarged ? 'is-enlarged' : ''}`}>
-        <div className="pq-tick-page">
+        <div className={`pq-tick-page ${loaded ? '' : 'is-loading'}`}>
+          {!loaded && <p className="pq-tick-loading" role="status">Loading the page…</p>}
           <img
+            // A cached page is already complete when it mounts, and its load event
+            // can fire before React attaches onLoad — so ask the element too.
+            ref={(el) => { if (el && el.complete && el.naturalWidth > 0 && loadedUrl !== tick.imageUrl) setLoadedUrl(tick.imageUrl) }}
+            onLoad={() => setLoadedUrl(tick.imageUrl)}
+            decoding="async"
+            fetchPriority="high"
             src={tick.imageUrl}
             alt={tick.imageAlt || 'The question as printed in the paper'}
             draggable={false}

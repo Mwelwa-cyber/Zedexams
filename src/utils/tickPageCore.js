@@ -221,3 +221,20 @@ export function tidyZones(zones, aspect = 1) {
   const y = round4(ys.reduce((a, b) => a + b, 0) / zones.length)
   return zones.map((z, i) => ({ x: round4(xs[0] + ((xs[last] - xs[0]) * i) / last), y }))
 }
+
+/**
+ * The page pictures worth fetching ahead of the learner: the current question
+ * and the next few that are tick-page questions, each URL once. A page is a
+ * large image and every question shows one, so waiting for it AFTER the learner
+ * taps Next is the delay.
+ */
+export function upcomingTickPageUrls(questions, fromIndex = 0, ahead = 3) {
+  const list = Array.isArray(questions) ? questions : []
+  const urls = []
+  const start = Math.max(0, Number.isInteger(fromIndex) ? fromIndex : 0)
+  for (let i = start; i < list.length && i <= start + ahead; i += 1) {
+    const tp = normalizeTickPage(list[i]?.tickPage)
+    if (tp && !urls.includes(tp.imageUrl)) urls.push(tp.imageUrl)
+  }
+  return urls
+}
