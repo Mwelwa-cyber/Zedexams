@@ -9,7 +9,7 @@
  */
 import assert from 'node:assert/strict'
 import {
-  TICK_MAX_ZONES, alignAxis, snapPoint, tidyZones, normalizeTickPage, hasTickPage, tickDraftProblems,
+  TICK_MAX_ZONES, alignAxis, snapPoint, tidyZones, upcomingTickPageUrls, normalizeTickPage, hasTickPage, tickDraftProblems,
   buildTickPageQuestion, tickLetter,
 } from './tickPageCore.js'
 import { stripForExam, markSubmission } from '../../functions/shared/paperQuiz/marking.js'
@@ -127,6 +127,16 @@ t('tidy: straight and evenly spaced, in placed order', () => {
   const row = tidyZones([{ x: 0.2, y: 0.40 }, { x: 0.3, y: 0.41 }, { x: 0.4, y: 0.39 }])
   assert.ok(row.every((z) => z.y === row[0].y), 'one row')
   assert.deepEqual(tidyZones([{ x: 0.1, y: 0.1 }]), [{ x: 0.1, y: 0.1 }])
+})
+
+t('look-ahead: the next few DISTINCT tick pages, nothing else', () => {
+  const tick = (u) => ({ tickPage: { imageUrl: u, zones } })
+  const qs = [tick('a'), tick('a'), { text: 'plain' }, tick('b'), tick('c'), tick('d')]
+  assert.deepEqual(upcomingTickPageUrls(qs, 0, 3), ['a', 'b'], 'same page once; plain question skipped; window is current + 3')
+  assert.deepEqual(upcomingTickPageUrls(qs, 3, 3), ['b', 'c', 'd'])
+  assert.deepEqual(upcomingTickPageUrls(qs, 5, 3), ['d'])
+  assert.deepEqual(upcomingTickPageUrls(null, 0), [])
+  assert.deepEqual(upcomingTickPageUrls([{ tickPage: { imageUrl: '', zones } }], 0), [], 'a corrupt page is not fetched')
 })
 
 console.log(`tickPageCore: ${checks} checks passed`)

@@ -71,3 +71,14 @@ describe('QuestionCard with a tick-page question', () => {
     expect(container.querySelector('.pq-tick')).toBeNull()
   })
 })
+
+describe('the page picture loading', () => {
+  it('says it is loading and hides the rings until the picture arrives', () => {
+    const { container } = render(<TickPageQuestion question={question()} onChoose={() => {}} />)
+    expect(screen.getByText('Loading the page…')).toBeTruthy()
+    expect(container.querySelector('.pq-tick-page').className).toContain('is-loading')
+    fireEvent.load(container.querySelector('.pq-tick-page img'))
+    expect(screen.queryByText('Loading the page…')).toBeNull()
+    expect(container.querySelector('.pq-tick-page').className).not.toContain('is-loading')
+  })
+})

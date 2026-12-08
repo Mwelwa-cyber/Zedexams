@@ -17,8 +17,29 @@ import { buildTickPageQuestion } from '../../../utils/tickPageCore.js'
 /** Upload one rendered page and return its download URL. */
 export async function uploadTickPage({ uid, paperId, page, blob }) {
   const path = `papers/${uid}/${paperId}/tick-pages/p${page}-${Date.now().toString(36)}.jpg`
-  await uploadBytes(storageRef(storage, path), blob, { contentType: 'image/jpeg' })
+  // The name carries a timestamp, so this file never changes: let every
+  // learner's browser keep it instead of re-downloading it per question.
+  await uploadBytes(storageRef(storage, path), blob, { contentType: 'image/jpeg', cacheControl: 'public, max-age=31536000, immutable' })
   return getDownloadURL(storageRef(storage, path))
+}
+
+/**
+ * The page pictures a quiz's tick-page questions already use, by page number.
+ *
+ * Saving in several sittings used to upload the same page again each time, so
+ * questions on one page ended up with different URLs and a learner downloaded
+ * that page once PER QUESTION. Reusing the first upload means one URL, one
+ * download, then the browser's cache.
+ */
+export async function existingTickPageUrls(quizId) {
+  const out = {}
+  if (!quizId) return out
+  const snap = await getDocs(collection(db, 'quizzes', quizId, 'questions'))
+  snap.forEach((d) => {
+    const tp = d.data()?.tickPage
+    if (tp?.imageUrl && Number.isInteger(tp.page) && !out[tp.page]) out[tp.page] = tp.imageUrl
+  })
+  return out
 }
 
 /**

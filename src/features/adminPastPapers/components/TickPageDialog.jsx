@@ -18,7 +18,7 @@ import {
   alignAxis, snapPoint, tickDraftProblems, tickLetter, tidyZones,
 } from '../../../utils/tickPageCore'
 import { openPaperPages } from '../lib/paperFigureAttach'
-import { appendTickQuestions, uploadTickPage } from '../services/tickPageService'
+import { appendTickQuestions, existingTickPageUrls, uploadTickPage } from '../services/tickPageService'
 
 const btn = 'rounded-full px-4 py-2 text-sm font-black disabled:opacity-50 disabled:cursor-not-allowed'
 const btnPrimary = `${btn} theme-accent-fill theme-on-accent hover:opacity-90`
@@ -169,9 +169,12 @@ export default function TickPageDialog({ paperId, quizId, uid, assets, localFile
     setSaving(true)
     setError('')
     try {
-      const urls = {}
+      const known = await existingTickPageUrls(quizId).catch(() => ({}))
+      const urls = { ...known }
       for (const p of [...new Set(drafts.map((d) => d.page))]) {
-        urls[p] = await uploadTickPage({ uid, paperId, page: p, blob: blobs.current[p] })
+        if (known[p]) continue         // this page is already uploaded for the quiz
+        const uploaded = await uploadTickPage({ uid, paperId, page: p, blob: blobs.current[p] })
+        Object.assign(urls, { [p]: uploaded })
       }
       const res = await appendTickQuestions({
         quizId,
