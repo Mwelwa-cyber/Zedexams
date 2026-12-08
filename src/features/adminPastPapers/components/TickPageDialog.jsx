@@ -37,6 +37,7 @@ export default function TickPageDialog({ paperId, quizId, uid, assets, localFile
   const [zones, setZones] = useState([])
   const [correctIndex, setCorrectIndex] = useState(null)
   const [zoneSize, setZoneSize] = useState(TICK_DEFAULT_ZONE_SIZE)
+  const [showLetters, setShowLetters] = useState(false)   // off: the marks sit on the page with nothing written beside them
   const [zoneShape, setZoneShape] = useState('box')   // a small box beside the letter hides nothing
   const [number, setNumber] = useState('')
   const [topic, setTopic] = useState('')            // kept between questions — a page is usually one topic
@@ -220,6 +221,10 @@ export default function TickPageDialog({ paperId, quizId, uid, assets, localFile
                   <option value="circle">Circle</option>
                 </select>
               </label>
+              <label className="text-xs font-black theme-text flex items-center gap-2 pb-2">
+                <input type="checkbox" checked={showLetters} onChange={(e) => setShowLetters(e.target.checked)} />
+                Show A/B/C/D beside marks
+              </label>
               <label className="text-xs font-black theme-text">
                 Mark size
                 <input
@@ -245,10 +250,10 @@ export default function TickPageDialog({ paperId, quizId, uid, assets, localFile
                 )}
                 {/* Already-added questions on this page, faint, so you can see what is done. */}
                 {onThisPage.flatMap((d, di) => d.zones.map((z, i) => (
-                  <Ring key={`d${di}-${i}`} z={z} size={d.zoneSize} shape={d.zoneShape} letter={tickLetter(i)} tone={i === d.correctIndex ? 'done-right' : 'done'} />
+                  <Ring key={`d${di}-${i}`} z={z} size={d.zoneSize} shape={d.zoneShape} letter="" tone={i === d.correctIndex ? 'done-right' : 'done'} />
                 )))}
                 {zones.map((z, i) => (
-                  <Ring key={i} z={z} size={zoneSize} shape={zoneShape} letter={tickLetter(i)} tone={i === correctIndex ? 'right' : 'draft'} />
+                  <Ring key={i} z={z} size={zoneSize} shape={zoneShape} letter={showLetters ? tickLetter(i) : ''} tone={i === correctIndex ? 'right' : 'draft'} />
                 ))}
               </div>
               {rendering && <p className="p-2 text-xs theme-text-muted">Drawing the page…</p>}
@@ -335,9 +340,9 @@ function Ring({ z, size, shape = 'circle', letter, tone }) {
         minWidth: 8, border: `2px solid ${palette.border}`, background: 'transparent',
       }}
     >
-      <span style={{ position: 'absolute', top: -15, left: '100%', marginLeft: 1, font: '700 10px system-ui', color: palette.ink, background: '#fff', padding: '0 3px', borderRadius: 3 }}>
+      {letter ? <span style={{ position: 'absolute', top: -15, left: '100%', marginLeft: 1, font: '700 10px system-ui', color: palette.ink, background: '#fff', padding: '0 3px', borderRadius: 3 }}>
         {letter}
-      </span>
+      </span> : null}
     </span>
   )
 }
