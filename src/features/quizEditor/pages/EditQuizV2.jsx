@@ -743,8 +743,10 @@ export default function EditQuizV2() {
   }, [])
   const openSourcePageCrop = useCallback(async function openSourcePageCrop(kind, sectionIndex, source, pageOverride) {
     if (!sourcePaperId || pageCropLoading) return
+    // No known page (a map the admin added by hand) opens on page 1; the crop
+    // modal's Prev/Next buttons take them to the page the map is printed on.
     const page = Number.parseInt(
-      pageOverride ?? source?.figureMeta?.sourcePage ?? source?.sourcePage,
+      pageOverride ?? source?.figureMeta?.sourcePage ?? source?.sourcePage ?? 1,
       10,
     )
     if (!Number.isInteger(page) || page < 1) return
