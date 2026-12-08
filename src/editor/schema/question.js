@@ -567,6 +567,23 @@ export const questionSchema = z
     // usage analytics and future de-dup trace a paper question back to its source.
     sourceBankId: z.string().max(64).optional(),
 
+    // "Tick on the paper": the printed page this question is answered ON, and
+    // where each option's circle sits (0–1 fractions of the page). Carries NO
+    // answer — the key stays in `correctAnswer`, so the exam strip and marking
+    // treat this as an ordinary MCQ. Written only by the Past Paper Studio's
+    // tick-page tool; optional so every other question is unchanged.
+    // See src/utils/tickPageCore.js.
+    tickPage: z
+      .object({
+        imageUrl: z.string().min(1).max(2000),
+        imageAlt: z.string().max(300),
+        zones: z.array(z.object({ x: z.number().min(0).max(1), y: z.number().min(0).max(1) }).strict()).min(2).max(6),
+        zoneSize: z.number().min(0.03).max(0.14),
+        page: z.number().int().min(1).max(9999).optional(),
+      })
+      .strict()
+      .optional(),
+
     // ── Versioning ──
     contentVersion: z.literal(3),
   })

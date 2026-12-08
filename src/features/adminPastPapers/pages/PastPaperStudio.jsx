@@ -96,6 +96,8 @@ import {
 // PDF.js viewer is ~400 kB gzipped — only load it once the admin
 // actually reaches step 1 with a PDF asset on screen.
 const PdfJsViewer = lazy(() => import('../../../shared/components/PdfJsViewer'))
+// Tick-on-the-paper authoring: pulls pdf.js + the question write pipeline, so it loads only when opened.
+const TickPageDialog = lazy(() => import('../components/TickPageDialog'))
 
 const fns = getFunctions(undefined, 'us-central1')
 // A long paper runs several vision/extraction calls in sequence (one per page
@@ -386,6 +388,7 @@ export default function PastPaperStudio() {
   const importLockRef = useRef(false)
   const releaseImportLock = () => { importLockRef.current = false }
   const [linkingQuiz, setLinkingQuiz] = useState(false)
+  const [tickDialogQuizId, setTickDialogQuizId] = useState(null)
   // AI import over a non-empty quiz waits on ConfirmDialog — { quizId }.
   const [pendingImport, setPendingImport] = useState(null)
   // Structured report from the last AI import (pages, counts, confidence,
@@ -773,6 +776,13 @@ export default function PastPaperStudio() {
     } catch (err) {
       console.warn('[PastPaperStudio] refreshQuizCount failed', err)
     }
+  }
+
+  /** Tick-on-the-paper: make sure there is a quiz to add to, then open the placement dialog. */
+  async function openTickPageDialog() {
+    setError('')
+    const quizId = await ensureLinkedQuiz()
+    if (quizId) setTickDialogQuizId(quizId)
   }
 
   async function openQuizEditor() {
@@ -1193,9 +1203,26 @@ export default function PastPaperStudio() {
             importing={importing}
             onOpenEditor={openQuizEditor}
             onImportWithAi={importQuestionsWithAi}
+            onTickPage={openTickPageDialog}
             onRefreshCount={refreshQuizCount}
             onSkip={skipQuizStep}
           />
+          {tickDialogQuizId && (
+            <Suspense fallback={null}>
+              <TickPageDialog
+                paperId={paperId}
+                quizId={tickDialogQuizId}
+                uid={currentUser?.uid}
+                assets={assets}
+                localFiles={localFiles}
+                onClose={() => setTickDialogQuizId(null)}
+                onSaved={(res) => {
+                  setQuizCount(res.total)
+                  setInfo(`Added ${res.written} tick-on-the-paper question${res.written === 1 ? '' : 's'}. Preview as learner to try them.`)
+                }}
+              />
+            </Suspense>
+          )}
           {importReport && <ImportReportCard report={importReport} />}
         </>
       )}
@@ -1777,7 +1804,7 @@ function DetailsStep({
 
 function QuizStep({
   paperId, quizId, quizCount, hasAssets, linkingQuiz, importing,
-  onOpenEditor, onImportWithAi, onRefreshCount, onSkip,
+  onOpenEditor, onImportWithAi, onTickPage, onRefreshCount, onSkip,
 }) {
   return (
     <section className="space-y-4">
@@ -1810,6 +1837,16 @@ function QuizStep({
             className="theme-card border-2 theme-border rounded-full px-4 py-2 text-sm font-black theme-text hover:theme-bg-subtle disabled:opacity-50 disabled:cursor-not-allowed"
           >
             {importing ? 'Importing… reading every page' : '✨ Import with AI'}
+          </button>
+          {/* For picture papers (Special Papers): the learner ticks circles on
+              the page as printed, so no option picture is ever re-drawn. */}
+          <button
+            type="button"
+            onClick={onTickPage}
+            disabled={linkingQuiz || !hasAssets}
+            className="theme-card border-2 theme-border rounded-full px-4 py-2 text-sm font-black theme-text hover:theme-bg-subtle disabled:opacity-50 disabled:cursor-not-allowed"
+          >
+            ◯ Tick on the paper
           </button>
           {/* §6 — the explanations. Its own screen: reviewing sixty drafts is
               not a wizard step, and the drafter only has anything to work with

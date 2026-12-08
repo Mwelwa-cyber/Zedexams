@@ -794,3 +794,44 @@
 /* A map / diagram / passage shared by a group of questions. */
 .pq-stimulus { margin-bottom: 14px; }
 .pq-stimulus-title { margin: 0 0 8px; font-weight: 800; font-size: 1rem; }
+
+/* ── tick on the paper ──────────────────────────────────────────────────
+   The page as scanned, with one ring per printed option letter. Rings are
+   positioned in percentages of the page box, so they stay on their letters at
+   any width — including when the learner enlarges the page, which scrolls
+   sideways inside .pq-tick-scroll rather than reflowing. */
+.pq-tick { margin: 0 0 16px; }
+.pq-tick-bar {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  font-size: calc(13px * var(--pq-fs)); font-weight: 700; color: var(--pq-ink-2); margin-bottom: 8px;
+}
+.pq-tick-zoom {
+  flex: none; border: 1.5px solid var(--pq-line-strong); background: var(--pq-surface); color: var(--pq-ink);
+  border-radius: 999px; padding: 7px 13px; font-size: 13px; font-weight: 800; min-height: 36px;
+}
+.pq-tick-scroll {
+  overflow-x: auto; -webkit-overflow-scrolling: touch;
+  border: 1px solid var(--pq-line); border-radius: var(--pq-r-md); background: #fff;
+}
+.pq-tick-page { position: relative; width: 100%; }
+.pq-tick-scroll.is-enlarged .pq-tick-page { width: 190%; }
+.pq-tick-page img { display: block; width: 100%; height: auto; user-select: none; -webkit-user-drag: none; }
+.pq-tick-zone {
+  position: absolute; transform: translate(-50%, -50%); aspect-ratio: 1; min-width: 40px; padding: 0;
+  border-radius: 50%; border: 3px solid var(--pq-indigo); background: rgba(91, 75, 232, .08);
+  display: grid; place-items: center; color: var(--pq-on-brand); touch-action: manipulation;
+  transition: background .12s, border-color .12s;
+}
+.pq-tick-zone:not([disabled]):hover { background: rgba(91, 75, 232, .22); }
+.pq-tick-zone.is-chosen { background: var(--pq-indigo); box-shadow: 0 0 0 3px rgba(91, 75, 232, .35); }
+.pq-tick-zone.is-correct { border-color: var(--pq-green); background: var(--pq-green); box-shadow: 0 0 0 3px rgba(18, 161, 80, .35); }
+.pq-tick-zone.is-wrong { border-color: var(--pq-red); background: var(--pq-red); box-shadow: 0 0 0 3px rgba(224, 59, 59, .35); }
+.pq-tick-zone.is-dim { opacity: .35; }
+.pq-tick-zone[disabled] { cursor: default; }
+.pq-tick-zone.is-shake { animation: pq-tick-shake .45s; }
+@keyframes pq-tick-shake {
+  10%, 90% { transform: translate(calc(-50% - 2px), -50%); }
+  30%, 70% { transform: translate(calc(-50% - 5px), -50%); }
+  50% { transform: translate(calc(-50% + 5px), -50%); }
+}
+@media (prefers-reduced-motion: reduce) { .pq-tick-zone.is-shake { animation: none; } }

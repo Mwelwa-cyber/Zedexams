@@ -121,6 +121,35 @@ async function renderFigureCrop(item, localFiles, pdfCache, paperId) {
 }
 
 /**
+ * Open the paper's question pages for whole-page rendering (no crop).
+ *
+ * A paper uploaded as one PDF has `numPages` pages; one uploaded as photos has
+ * one page per paper-role image, in upload order — the same mapping
+ * `planFigureAttachments` uses, so "page 4" means the same page everywhere.
+ * `render(n)` resolves to a JPEG Blob at the figure pass's own resolution.
+ * Mark-scheme assets are never pages.
+ */
+export async function openPaperPages({ assets, localFiles, paperId }) {
+  const paperAssets = (assets || []).filter(a => a?.role !== 'mark-scheme')
+  const pdfAsset = paperAssets.find(a => String(a?.contentType || '').toLowerCase() === 'application/pdf')
+  const cache = {}
+  if (pdfAsset) {
+    const file = await fileForAsset(pdfAsset, localFiles, paperId)
+    const { pdf } = await loadPdfDocument(file)
+    cache.promise = Promise.resolve(pdf)
+    return {
+      numPages: pdf.numPages,
+      render: (page) => renderFigureCrop({ source: { kind: 'pdf', asset: pdfAsset }, page, box: null }, localFiles || {}, cache, paperId),
+    }
+  }
+  const images = paperAssets.filter(a => String(a?.contentType || '').toLowerCase().startsWith('image/'))
+  return {
+    numPages: images.length,
+    render: (page) => renderFigureCrop({ source: { kind: 'image', asset: images[page - 1] }, page, box: null }, localFiles || {}, cache, paperId),
+  }
+}
+
+/**
  * Crop + upload + persist every located figure onto its quiz passage.
  * Best-effort per figure; returns {attached, failed, skipped} counts so the
  * studio can tell the admin exactly what happened (never silent).

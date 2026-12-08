@@ -1409,6 +1409,33 @@ Tests: `test:paper-exam-spec`, `test:paper-exam-spec-mirror`,
 `test:paper-quiz-zero-write`, plus the `durationExact` arms in
 `PaperQuizCover.spec.jsx`.
 
+### Picture papers are answered ON the page — tick-on-the-paper (2026-12)
+
+ECZ Special Papers ("which one comes next?") are all pictures, and re-drawing
+every option in the quiz editor defeats the point of having the scan. A
+**tick-page question** keeps the printed page as the question and lays one ring
+over each printed option letter; the learner taps a ring.
+
+- **It is an ordinary MCQ with one extra field.** Options are the letters
+  (`A`..`D`), `correctAnswer` is the index, and `tickPage {imageUrl, zones[{x,y}],
+  zoneSize, page?}` says where to draw the rings (0–1 fractions of the page).
+  Because of that the exam strip, `markSubmission`, practice reveal, results rows
+  and weak-topic maths needed NO change — only the card that draws the question
+  does (`features/papers/quiz/components/TickPageQuestion.jsx`, used by
+  `QuestionCard` and the results review). `tickPage` carries no answer, so it is
+  safe in the exam payload; `test:tick-page` proves that against the real marker.
+- **Rules live once in `src/utils/tickPageCore.js`** (`normalizeTickPage`
+  returns null for anything that cannot draw, so a corrupt document falls back to
+  the plain option list). **`tickPage` is in `questionWriteSchema` and
+  `normalizeQuestionPayload`** — without that, the strict write path would strip
+  the rings on the next Quiz Editor autosave (`tickPage.write.spec.js`).
+- **Authoring** is Past Paper Studio → Quiz step → "Tick on the paper"
+  (`features/adminPastPapers/components/TickPageDialog.jsx`): pick a page, click
+  each printed letter in order, choose the correct one, add. The page is uploaded
+  once (`papers/{uid}/{paperId}/tick-pages/`) and shared by every question on it.
+  New questions are appended after existing ones in printed-number order; the
+  Quiz Editor reorders. The editor itself does not yet show or edit the rings.
+
 ### Three AI surfaces, each on a different model
 
 - **Generators (lesson plan, worksheet, flashcards, scheme of work, rubric, notes, homework, assessment, quiz)** — Cloud Functions in `functions/teacherTools/*`. Each tool is a pair of `<tool>Prompt.js` + `<tool>Schema.js` plus a `generate<Tool>.js` runner. They run through `teacherTools/anthropicClient.callClaude` — Sonnet 4.6 by default (`ANTHROPIC_MODEL`), with a fallback rung (`ANTHROPIC_FALLBACK_MODEL`, default `claude-sonnet-5` — the 5.0 release, not the 5.5 generation) so a transient failure still delivers the artifact the teacher spent a quota slot on. **A fallback rung must not be booked above the primary:** `callClaude` reserves budget once, sized for the primary, before the ladder runs, and settling books the answering rung's actual cost without re-checking the cap, so a dearer rung spends past its hold (Opus is booked at 5× a Sonnet in `aiCostTracking`, 15× for the tools that run a `claude-haiku-4-5` primary). `test:anthropic-client` pins the default ladder; a tool with its own cheaper primary still falls back to a dearer rung than it reserved for, which predates this default. The quiz, import and notes helpers go through `aiService.callAnthropic` instead (Sonnet 4.6 by default, no fallback rung). Two-layer caching: Anthropic prompt caching for the system prompt + CBC-context caching via `teacherTools/cbcKnowledge.js`'s `resolveCbcContext()`. Per-user daily caps live in `usageMeter.js` and write to `aiUsage/{uid}_{day}` / `usageMeters/`. Super-admins bypass the meter (see PR #512).
