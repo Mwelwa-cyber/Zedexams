@@ -5,6 +5,24 @@ on every push to `main`. Newest entries at the top.
 
 ## Unreleased
 
+## 2026-12-08
+
+### Fixed
+
+- Repair ~200 more extraction-broken words in the syllabus data (#2898)
+- Row filter merge bug, empty state, stale subject count (#2895)
+- Check the active KB version, not the last doc id (#2888)
+
+### Changed
+
+- Homework, Flashcards and Notes studios: pick competence and learning activities (#2901)
+- Syllabus Studio: visible activity bullets + competence/activity selection layer (#2900)
+- Add Grades 4-6 syllabi for six subjects to Syllabus Studio (#2899)
+- Add English Language Syllabus (Grades 4-6) to Syllabi Studio (#2897)
+- Add Expressive Arts Syllabus (Grades 4-6) to Syllabi Studio (#2896)
+
+_Dependencies: 6 automated bumps (#2894, #2893, #2892, #2891, #2890, #2889)._
+
 ## 2026-12-07
 
 ### Added
