@@ -9,7 +9,7 @@
  */
 import assert from 'node:assert/strict'
 import {
-  TICK_MAX_ZONES, normalizeTickPage, hasTickPage, tickDraftProblems,
+  TICK_MAX_ZONES, alignAxis, snapPoint, tidyZones, normalizeTickPage, hasTickPage, tickDraftProblems,
   buildTickPageQuestion, tickLetter,
 } from './tickPageCore.js'
 import { stripForExam, markSubmission } from '../../functions/shared/paperQuiz/marking.js'
@@ -95,6 +95,38 @@ t('a small box beside small print: tiny size and the box shape survive', () => {
   assert.equal(normalizeTickPage({ imageUrl: 'u', zones }).zoneShape, 'circle', 'old documents are circles')
   assert.equal(normalizeTickPage({ imageUrl: 'u', zones, zoneShape: 'star' }).zoneShape, 'circle', 'unknown shape falls back')
   assert.equal(buildTickPageQuestion({ ...base, zoneShape: 'box', zoneSize: 0.02 }).tickPage.zoneShape, 'box')
+})
+
+t('snap: the second mark falls into line with the first, vertical or horizontal', () => {
+  const first = [{ x: 0.30, y: 0.40 }]
+  const col = snapPoint({ x: 0.305, y: 0.44 }, first)
+  assert.equal(col.x, 0.30); assert.equal(col.snappedX, true); assert.equal(col.y, 0.44, 'y is left alone')
+  const row = snapPoint({ x: 0.36, y: 0.404 }, first)
+  assert.equal(row.y, 0.40); assert.equal(row.snappedY, true); assert.equal(row.x, 0.36)
+  const far = snapPoint({ x: 0.36, y: 0.46 }, first)
+  assert.deepEqual([far.x, far.y, far.snappedX, far.snappedY], [0.36, 0.46, false, false], 'out of range: untouched')
+})
+
+t('snap: once a column is established only x snaps', () => {
+  const col = [{ x: 0.3, y: 0.40 }, { x: 0.3, y: 0.44 }]
+  assert.equal(alignAxis(col), 'x')
+  const p = snapPoint({ x: 0.307, y: 0.401 }, col, { axis: alignAxis(col) })
+  assert.equal(p.x, 0.3)
+  assert.equal(p.y, 0.401, 'must not jump onto the first mark\'s row')
+  assert.equal(alignAxis([{ x: 0.2, y: 0.4 }, { x: 0.3, y: 0.4 }]), 'y')
+  assert.equal(alignAxis([{ x: 0.2, y: 0.4 }, { x: 0.3, y: 0.5 }]), null)
+  assert.equal(alignAxis([{ x: 0.2, y: 0.4 }]), null)
+})
+
+t('tidy: straight and evenly spaced, in placed order', () => {
+  const t1 = tidyZones([{ x: 0.30, y: 0.40 }, { x: 0.305, y: 0.43 }, { x: 0.298, y: 0.50 }, { x: 0.302, y: 0.52 }])
+  assert.ok(t1.every((z) => z.x === t1[0].x), 'one column')
+  const gaps = t1.slice(1).map((z, i) => Math.round((z.y - t1[i].y) * 10000) / 10000)
+  assert.ok(gaps.every((g) => Math.abs(g - gaps[0]) < 0.0002), 'even gaps')
+  assert.equal(t1[0].y, 0.4); assert.equal(t1[3].y, 0.52, 'ends stay where they were put')
+  const row = tidyZones([{ x: 0.2, y: 0.40 }, { x: 0.3, y: 0.41 }, { x: 0.4, y: 0.39 }])
+  assert.ok(row.every((z) => z.y === row[0].y), 'one row')
+  assert.deepEqual(tidyZones([{ x: 0.1, y: 0.1 }]), [{ x: 0.1, y: 0.1 }])
 })
 
 console.log(`tickPageCore: ${checks} checks passed`)
