@@ -11,6 +11,7 @@ const assert = require("node:assert");
 const {
   MODEL,
   CANDIDATE_LIMIT,
+  DEDUP_CANDIDATE_FIELDS,
   SYSTEM_PROMPT,
   REVIEW_TOOL,
   clampInt,
@@ -44,6 +45,17 @@ const serverTimestamp = () => TS;
 // ── constants the shim's model call depends on ─────────────────────────────
 ok("MODEL is a non-empty string", typeof MODEL === "string" && MODEL.length > 0);
 ok("CANDIDATE_LIMIT bounds the sibling scan", Number.isInteger(CANDIDATE_LIMIT) && CANDIDATE_LIMIT > 0);
+{
+  // The field mask must cover every field collectDedupCandidates reads, or the
+  // masked query silently drops dedup signal. Prove it by masking a full row.
+  const full = {reviewStatus: "approved", fingerprint: "fp", simhashTokens: ["a"], embedding: [0.1], stem: "big", options: ["x"]};
+  const masked = Object.fromEntries(DEDUP_CANDIDATE_FIELDS.map((k) => [k, full[k]]));
+  ok("dedup field mask loses no dedup signal",
+    JSON.stringify(collectDedupCandidates([{id: "s", data: full}], "self")) ===
+    JSON.stringify(collectDedupCandidates([{id: "s", data: masked}], "self")));
+  ok("rejected siblings still excluded under the mask",
+    collectDedupCandidates([{id: "s", data: {...masked, reviewStatus: "rejected"}}], "self").length === 0);
+}
 ok("SYSTEM_PROMPT tells the model to fail toward needs_admin", SYSTEM_PROMPT.includes("needs_admin"));
 ok("REVIEW_TOOL is the forced submit_review tool", REVIEW_TOOL.name === "submit_review");
 ok("REVIEW_TOOL only allows the three verdicts",
