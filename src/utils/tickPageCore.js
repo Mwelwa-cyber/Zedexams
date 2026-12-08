@@ -148,3 +148,76 @@ export function buildTickPageQuestion({
     tickPage,
   }
 }
+
+// ── Alignment while authoring ──────────────────────────────────────────────
+// Printed option lists are straight columns (or rows), and a hand-placed mark
+// is never exactly on the line. These keep the marks straight with each other
+// without the admin measuring anything. All in page fractions; `aspect` is
+// imageWidth / imageHeight so a snap distance feels the same on both axes.
+
+/** How close (fraction of page width) a mark must be to a line to snap to it. */
+export const TICK_SNAP_DISTANCE = 0.012
+/** Marks this close on an axis already count as one line when reading direction. */
+const SAME_LINE = 0.006
+
+/**
+ * 'x' = the marks form a vertical COLUMN (same x), 'y' = a horizontal ROW
+ * (same y), null = not decided yet (fewer than two marks, or neither).
+ */
+export function alignAxis(zones, aspect = 1) {
+  if (!Array.isArray(zones) || zones.length < 2) return null
+  const dx = Math.abs(zones[1].x - zones[0].x)
+  const dy = Math.abs(zones[1].y - zones[0].y) / (aspect || 1)
+  if (dx <= SAME_LINE && dx <= dy) return 'x'
+  if (dy <= SAME_LINE && dy < dx) return 'y'
+  return null
+}
+
+/**
+ * Pull a point onto the line of the marks already placed.
+ *
+ * With the direction known (a column or a row) only that axis is snapped, to
+ * the line the others share. With one other mark the direction is not known
+ * yet, so the axis that is already closest to it wins, if within range.
+ * Returns the point plus which axis snapped, for drawing a guide.
+ */
+export function snapPoint(point, others, { aspect = 1, distance = TICK_SNAP_DISTANCE, axis = null } = {}) {
+  const out = { x: point.x, y: point.y, snappedX: false, snappedY: false }
+  if (!Array.isArray(others) || !others.length) return out
+  const ty = distance * (aspect || 1)
+  const nearest = (key, tol) => {
+    let best = null
+    others.forEach((o) => {
+      const d = Math.abs(o[key] - point[key])
+      if (d <= tol && (best === null || d < best.d)) best = { d, v: o[key] }
+    })
+    return best
+  }
+  const nx = nearest('x', distance)
+  const ny = nearest('y', ty)
+  const useX = axis === 'x' || (axis == null && nx && (!ny || nx.d / distance <= ny.d / ty))
+  const useY = axis === 'y' || (axis == null && ny && !useX)
+  if (useX && nx) { out.x = nx.v; out.snappedX = true }
+  if (useY && ny) { out.y = ny.v; out.snappedY = true }
+  return out
+}
+
+/**
+ * Make the marks perfectly straight and evenly spaced, in the order placed.
+ * The line runs along the axis they already lean towards (the one with the
+ * smaller spread is the one that gets flattened).
+ */
+export function tidyZones(zones, aspect = 1) {
+  if (!Array.isArray(zones) || zones.length < 2) return zones || []
+  const xs = zones.map((z) => z.x)
+  const ys = zones.map((z) => z.y)
+  const spreadX = Math.max(...xs) - Math.min(...xs)
+  const spreadY = (Math.max(...ys) - Math.min(...ys)) / (aspect || 1)
+  const last = zones.length - 1
+  if (spreadX <= spreadY) {
+    const x = round4(xs.reduce((a, b) => a + b, 0) / zones.length)
+    return zones.map((z, i) => ({ x, y: round4(ys[0] + ((ys[last] - ys[0]) * i) / last) }))
+  }
+  const y = round4(ys.reduce((a, b) => a + b, 0) / zones.length)
+  return zones.map((z, i) => ({ x: round4(xs[0] + ((xs[last] - xs[0]) * i) / last), y }))
+}

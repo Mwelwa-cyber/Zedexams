@@ -15,7 +15,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import {
   TICK_DEFAULT_ZONES, TICK_DEFAULT_ZONE_SIZE, TICK_MAX_ZONES, TICK_MIN_ZONES,
-  tickDraftProblems, tickLetter,
+  alignAxis, snapPoint, tickDraftProblems, tickLetter, tidyZones,
 } from '../../../utils/tickPageCore'
 import { openPaperPages } from '../lib/paperFigureAttach'
 import { appendTickQuestions, uploadTickPage } from '../services/tickPageService'
@@ -41,6 +41,8 @@ export default function TickPageDialog({ paperId, quizId, uid, assets, localFile
   const [zoneShape, setZoneShape] = useState('box')   // a small box beside the letter hides nothing
   const [number, setNumber] = useState('')
   const [topic, setTopic] = useState('')            // kept between questions — a page is usually one topic
+  const [guide, setGuide] = useState(null)             // { x, y } fractions while a snap is showing
+  const drag = useRef(null)
   const [drafts, setDrafts] = useState([])          // [{ number, page, zones, zoneSize, correctIndex }]
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
@@ -91,14 +93,56 @@ export default function TickPageDialog({ paperId, quizId, uid, assets, localFile
   )
   const onThisPage = drafts.filter((d) => d.page === page)
 
+  /** The pointer's place on the page as 0–1 fractions, plus the page's shape. */
+  function pageFraction(e) {
+    const img = imgRef.current
+    if (!img) return null
+    const r = img.getBoundingClientRect()
+    if (!r.width || !r.height) return null
+    return {
+      x: Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)),
+      y: Math.max(0, Math.min(1, (e.clientY - r.top) / r.height)),
+      inside: e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom,
+      aspect: r.width / r.height,
+    }
+  }
+
+  // Marks fall into line with the ones already placed. Hold Alt to place freely.
+  function snapped(pt, others, e) {
+    if (e.altKey) return { x: pt.x, y: pt.y, snappedX: false, snappedY: false }
+    return snapPoint(pt, others, { aspect: pt.aspect, axis: alignAxis(others, pt.aspect) })
+  }
+
   function placeCircle(e) {
-    if (zones.length >= count || !imgRef.current) return
-    const r = imgRef.current.getBoundingClientRect()
-    if (!r.width || !r.height) return
-    const x = (e.clientX - r.left) / r.width
-    const y = (e.clientY - r.top) / r.height
-    if (x < 0 || x > 1 || y < 0 || y > 1) return
-    setZones((z) => [...z, { x, y }])
+    if (zones.length >= count) return
+    const pt = pageFraction(e)
+    if (!pt || !pt.inside) return
+    const sn = snapped(pt, zones, e)
+    setZones((z) => [...z, { x: sn.x, y: sn.y }])
+  }
+
+  function startDrag(e, index) {
+    e.preventDefault()
+    e.stopPropagation()
+    e.currentTarget.setPointerCapture?.(e.pointerId)
+    drag.current = { index }
+  }
+  function moveDrag(e) {
+    if (!drag.current) return
+    const pt = pageFraction(e)
+    if (!pt) return
+    const { index } = drag.current
+    const sn = snapped(pt, zones.filter((_, k) => k !== index), e)
+    setZones((z) => z.map((m, k) => (k === index ? { x: sn.x, y: sn.y } : m)))
+    setGuide({ x: sn.snappedX ? sn.x : null, y: sn.snappedY ? sn.y : null })
+  }
+  function endDrag() {
+    drag.current = null
+    setGuide(null)
+  }
+  function tidyUp() {
+    const r = imgRef.current?.getBoundingClientRect()
+    setZones((z) => tidyZones(z, r?.width && r?.height ? r.width / r.height : 1))
   }
 
   function changeCount(n) {
@@ -252,8 +296,19 @@ export default function TickPageDialog({ paperId, quizId, uid, assets, localFile
                 {onThisPage.flatMap((d, di) => d.zones.map((z, i) => (
                   <Ring key={`d${di}-${i}`} z={z} size={d.zoneSize} shape={d.zoneShape} letter="" tone={i === d.correctIndex ? 'done-right' : 'done'} />
                 )))}
+                {guide?.x != null && (
+                  <span aria-hidden="true" style={{ position: 'absolute', top: 0, bottom: 0, left: `${guide.x * 100}%`, borderLeft: '1px dashed #7c3aed', pointerEvents: 'none' }} />
+                )}
+                {guide?.y != null && (
+                  <span aria-hidden="true" style={{ position: 'absolute', left: 0, right: 0, top: `${guide.y * 100}%`, borderTop: '1px dashed #7c3aed', pointerEvents: 'none' }} />
+                )}
                 {zones.map((z, i) => (
-                  <Ring key={i} z={z} size={zoneSize} shape={zoneShape} letter={showLetters ? tickLetter(i) : ''} tone={i === correctIndex ? 'right' : 'draft'} />
+                  <Ring
+                    key={i} z={z} size={zoneSize} shape={zoneShape}
+                    letter={showLetters ? tickLetter(i) : ''}
+                    tone={i === correctIndex ? 'right' : 'draft'}
+                    grab={{ onDown: (e) => startDrag(e, i), onMove: moveDrag, onUp: endDrag }}
+                  />
                 ))}
               </div>
               {rendering && <p className="p-2 text-xs theme-text-muted">Drawing the page…</p>}
@@ -273,6 +328,7 @@ export default function TickPageDialog({ paperId, quizId, uid, assets, localFile
                 </button>
               ))}
               <span className="flex-1" />
+              <button type="button" className={btnGhost} onClick={tidyUp} disabled={zones.length < 2} title="Make the marks perfectly straight and evenly spaced">Tidy up</button>
               <button type="button" className={btnGhost} onClick={() => setZones((z) => z.slice(0, -1))} disabled={!zones.length}>Undo last circle</button>
               <button type="button" className={btnGhost} onClick={() => { setZones([]); setCorrectIndex(null) }} disabled={!zones.length}>Clear</button>
               <button type="button" className={btnPrimary} onClick={addQuestion} disabled={problems.length > 0}>Add question</button>
@@ -280,8 +336,11 @@ export default function TickPageDialog({ paperId, quizId, uid, assets, localFile
             {problems.length > 0 && zones.length > 0 && (
               <p className="text-xs font-bold text-amber-700">{problems[0]}</p>
             )}
+            {zones.length > 0 && (
+              <p className="text-xs theme-text-muted">Drag a mark to move it. It snaps in line with the others (hold Alt to move freely).</p>
+            )}
             {!zones.length && (
-              <p className="text-xs theme-text-muted">Click just beside the printed letter “{tickLetter(0)}” to put its mark there (the letter stays visible), then the next letter in order.</p>
+              <p className="text-xs theme-text-muted">Click just beside the printed letter “{tickLetter(0)}” to put its mark there (the letter stays visible), then the next letter in order. Each new mark snaps in line with the one before it (hold Alt to place freely). Drag any mark to move it; “Tidy up” makes them all straight and evenly spaced.</p>
             )}
 
             {drafts.length > 0 && (
@@ -324,7 +383,7 @@ export default function TickPageDialog({ paperId, quizId, uid, assets, localFile
   )
 }
 
-function Ring({ z, size, shape = 'circle', letter, tone }) {
+function Ring({ z, size, shape = 'circle', letter, tone, grab = null }) {
   const palette = {
     draft: { border: '#7c3aed', bg: 'rgba(124,58,237,.12)', ink: '#7c3aed' },
     right: { border: '#0a7d4b', bg: 'rgba(10,125,75,.25)', ink: '#0a7d4b' },
@@ -340,6 +399,15 @@ function Ring({ z, size, shape = 'circle', letter, tone }) {
         minWidth: 8, border: `2px solid ${palette.border}`, background: 'transparent',
       }}
     >
+      {grab && (
+        <span
+          onPointerDown={grab.onDown}
+          onPointerMove={grab.onMove}
+          onPointerUp={grab.onUp}
+          onPointerCancel={grab.onUp}
+          style={{ position: 'absolute', inset: -9, cursor: 'grab', pointerEvents: 'auto', touchAction: 'none' }}
+        />
+      )}
       {letter ? <span style={{ position: 'absolute', top: -15, left: '100%', marginLeft: 1, font: '700 10px system-ui', color: palette.ink, background: '#fff', padding: '0 3px', borderRadius: 3 }}>
         {letter}
       </span> : null}
