@@ -175,24 +175,20 @@ that never declared `display: block`, so the mode card read
 
 Both screens were drawn for a phone and stayed phone-shaped at every width.
 
-**The cover** ran one narrow column down the middle of the window, so a learner
-on a laptop scrolled past a screenful of empty page to reach the button that
-starts the exam, and the two mode cards — the one decision this screen exists
-to ask for — sat below the fold. At `min-width: 1040px` it is a two-track grid
-(`.pq-cover-grid`): left is what the paper **is** (title, the notepad's facts,
-the best score so far), right is what the learner has to **decide** (mode,
-settings, start). The DOM order is unchanged, so the reading order, the tab
-order and the phone layout are exactly what they were, and the loading and
-error states — which reuse `.pq-cover-inner` — do not carry the grid class and
-are untouched.
-
-Two mechanics worth keeping: the illustration moved inside `.pq-cover-inner`,
-so its `right` offset is a plain distance from a column edge instead of a
-`calc(50% - 380px)` tied by hand to a max-width it cannot see; and the column
-is centred vertically by `margin: auto`, never by `justify-content: center`,
-because an auto margin resolves to zero when there is no free space and
-`.pq-cover` is `overflow: hidden` — centring a cover taller than the window
-would clip its head with no way to scroll back to it.
+**The cover** (redesigned 2026-12 as a "setup" screen) is one centred card
+under a full-width top bar — Back · "Grade 7 Quiz Setup" · day/night · save ·
+text size — at every width, so there is no phone-versus-desktop reflow left to
+get wrong. Inside the card: the source pill, the title, one facts line, the
+best-score card (only once there is one), **Step 1** (the two mode cards side by
+side from 560px, stacked below), **Step 2** (the strict-order switch, Exam only —
+the heading goes with its content in Practice) and the Start button, which takes
+the chosen mode's colour. It is top-aligned on purpose: the old two-track grid
+centred itself with `margin: auto` in a 100dvh column and left a void above the
+content on a tall window. The illustration (`CoverArt`) and the notepad card are
+gone. The loading and error states still reuse `.pq-cover` / `.pq-cover-inner`
+and are untouched. Day/night is the same call the learner header makes —
+`setThemeMode('dark' | 'light')`, reading the palette actually on screen — and
+the toggle renders nothing outside a `ThemeProvider` rather than throwing.
 
 **The runner** is `position: fixed; inset: 0`, so its chrome is nailed to the
 viewport's own corners: on a tall window four options sat at the top and the
