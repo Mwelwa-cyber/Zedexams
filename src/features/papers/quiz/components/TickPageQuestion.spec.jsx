@@ -82,3 +82,12 @@ describe('the page picture loading', () => {
     expect(container.querySelector('.pq-tick-page').className).not.toContain('is-loading')
   })
 })
+
+describe('the page is drawn once', () => {
+  it('a tick question that also carries the fallback figure shows ONE page, not two', () => {
+    const q = { ...question(), imageUrl: 'https://example.com/p4.jpg' }
+    const { container } = render(<QuestionCard question={q} index={0} chosen={null} revealed={false} correctIndex={null} onChoose={() => {}} />)
+    expect(container.querySelectorAll('img[src="https://example.com/p4.jpg"]')).toHaveLength(1)
+    expect(container.querySelector('.pq-tick')).toBeTruthy()
+  })
+})

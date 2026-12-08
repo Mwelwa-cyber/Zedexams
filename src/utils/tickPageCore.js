@@ -146,6 +146,7 @@ export function buildTickPageQuestion({
     topic: String(topic || '').trim(),
     sourceQuestionNumber: hasNumber ? n : null,
     tickPage,
+    ...tickFigureFallback({ tickPage }),
   }
 }
 
@@ -237,4 +238,23 @@ export function upcomingTickPageUrls(questions, fromIndex = 0, ahead = 3) {
     if (tp && !urls.includes(tp.imageUrl)) urls.push(tp.imageUrl)
   }
   return urls
+}
+
+/**
+ * The page as an ORDINARY question figure, for apps that predate this feature.
+ *
+ * The Android app bundles its web code and only updates when a new build is
+ * installed, so a phone on an older build draws a tick-page question as a bare
+ * A/B/C/D list — a question about a picture it cannot see. Carrying the same
+ * page in the standard `imageUrl` field makes such an app show the picture
+ * above the letters, so the question is still answerable (read the page, tap
+ * the letter) until the learner updates. Apps that know tick pages draw the
+ * rings over the page themselves and skip this figure (QuestionCard,
+ * QuizResults), so nothing is shown twice. Null when it would change nothing.
+ */
+export function tickFigureFallback(question) {
+  const tp = normalizeTickPage(question?.tickPage)
+  if (!tp) return {}
+  if (typeof question?.imageUrl === 'string' && question.imageUrl.trim()) return {}
+  return { imageUrl: tp.imageUrl, imageAlt: tp.imageAlt || 'The question as printed in the paper' }
 }
