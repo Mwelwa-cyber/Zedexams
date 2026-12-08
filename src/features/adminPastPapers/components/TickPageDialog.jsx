@@ -38,6 +38,7 @@ export default function TickPageDialog({ paperId, quizId, uid, assets, localFile
   const [correctIndex, setCorrectIndex] = useState(null)
   const [zoneSize, setZoneSize] = useState(TICK_DEFAULT_ZONE_SIZE)
   const [number, setNumber] = useState('')
+  const [topic, setTopic] = useState('')            // kept between questions — a page is usually one topic
   const [drafts, setDrafts] = useState([])          // [{ number, page, zones, zoneSize, correctIndex }]
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
@@ -110,6 +111,7 @@ export default function TickPageDialog({ paperId, quizId, uid, assets, localFile
     setDrafts((d) => [...d, {
       number: Number.isInteger(n) && n >= 1 ? n : null,
       page, zones, zoneSize, correctIndex,
+      topic: topic.trim(),
     }])
     setZones([])
     setCorrectIndex(null)
@@ -174,6 +176,15 @@ export default function TickPageDialog({ paperId, quizId, uid, assets, localFile
                     <option key={n} value={n}>Page {n}</option>
                   ))}
                 </select>
+              </label>
+              <label className="text-xs font-black theme-text">
+                Topic (optional)
+                <input
+                  value={topic}
+                  onChange={(e) => setTopic(e.target.value.slice(0, 80))}
+                  placeholder="e.g. Patterns"
+                  className="block mt-1 w-40 rounded-lg border theme-border theme-card px-2 py-2 text-sm"
+                />
               </label>
               <label className="text-xs font-black theme-text">
                 Question number

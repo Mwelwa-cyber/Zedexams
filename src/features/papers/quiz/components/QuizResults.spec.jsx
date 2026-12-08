@@ -134,3 +134,49 @@ describe('the free-set lock on the live results screen', () => {
     expect(screen.queryByText(/more questions in this paper/i)).toBeNull()
   })
 })
+
+describe('a paper whose questions name no topic (a picture paper)', () => {
+  // Reported on a tick-on-the-paper quiz: 20/50, thirty wrong, and the screen
+  // said "You got every question right" — because it read "no weak TOPICS" as
+  // "no wrong answers". The verdict has to come from the marks.
+  const QS = [1, 2, 3, 4].map((n) => ({
+    id: `t${n}`, n, text: `Question ${n}`, options: ['A', 'B', 'C', 'D'], correctAnswer: 0,
+  }))
+
+  function renderTopicless(answers) {
+    const marked = markPaper({ questions: QS, answers })
+    return render(
+      <MemoryRouter>
+        <QuizResults
+          paper={{ id: 'p2', title: 'Special Paper 2' }}
+          mode={QUIZ_MODE.PRACTICE}
+          marked={marked}
+          questions={QS}
+          timeUsedSec={60}
+          flagCount={0}
+          reason="completed"
+          onFixup={vi.fn()}
+          onRetry={vi.fn()}
+          onDone={vi.fn()}
+          onOpenNote={vi.fn()}
+          onOpenGame={vi.fn()}
+        />
+      </MemoryRouter>,
+    )
+  }
+
+  it('never says every question was right when some were wrong', () => {
+    renderTopicless({ t1: 0, t2: 1, t3: 2, t4: 0 })
+    expect(screen.queryByText(/got every question right/i)).toBeNull()
+    expect(screen.queryByText(/All correct/i)).toBeNull()
+    expect(screen.getByText('2 missed in this part.')).toBeTruthy()
+    expect(screen.getByText('Questions to fix')).toBeTruthy()
+    expect(screen.getByRole('button', { name: /Fix these 2 questions/i })).toBeTruthy()
+  })
+
+  it('still congratulates a genuinely perfect paper', () => {
+    renderTopicless({ t1: 0, t2: 0, t3: 0, t4: 0 })
+    expect(screen.getByText(/got every question right/i)).toBeTruthy()
+    expect(screen.getByText(/All correct/i)).toBeTruthy()
+  })
+})

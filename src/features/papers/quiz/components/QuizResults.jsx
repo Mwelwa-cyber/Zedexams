@@ -135,6 +135,19 @@ function AnswerRow({ row, question, onOpenNote, onOpenGame }) {
   )
 }
 
+/**
+ * The line under a part's bar. "All correct" is a claim about the MARKS, so it
+ * is decided by right === total and never by whether a topic was recorded: a
+ * paper whose questions name no topic (a picture paper) has no "most missed"
+ * for any part, and used to read as perfect with thirty wrong.
+ */
+function partNote(s) {
+  if (s.mostMissed) return `Most missed: ${s.mostMissed}`
+  if (s.total > 0 && s.right === s.total) return 'All correct — nothing to fix here.'
+  const missed = s.total - s.right
+  return `${missed} missed in this part.`
+}
+
 export default function QuizResults({
   paper,
   mode,
@@ -232,16 +245,20 @@ export default function QuizResults({
                   <div className={`pq-bar-fill is-${barTone(s.percent)}`} style={{ width: `${s.percent}%` }} />
                 </div>
                 <div className="pq-bar-note">
-                  {s.mostMissed ? `Most missed: ${s.mostMissed}` : 'All correct — nothing to fix here.'}
+                  {partNote(s)}
                 </div>
               </div>
             ))}
           </div>
 
-          {marked.weakTopics.length > 0 ? (
+          {wrongCount > 0 ? (
             <div className="pq-card">
-              <h3>What to work on next</h3>
-              <p className="pq-sub">Ranked by how many marks it cost you in this paper.</p>
+              <h3>{marked.weakTopics.length > 0 ? 'What to work on next' : 'Questions to fix'}</h3>
+              <p className="pq-sub">
+                {marked.weakTopics.length > 0
+                  ? 'Ranked by how many marks it cost you in this paper.'
+                  : `You missed ${wrongCount} question${wrongCount === 1 ? '' : 's'}. This paper does not name a topic for ${wrongCount === 1 ? 'it' : 'them'}, so go through ${wrongCount === 1 ? 'it' : 'them'} one by one.`}
+              </p>
               {marked.weakTopics.slice(0, 3).map((t, i) => (
                 <div className="pq-focus" key={t.topicId}>
                   <div className="pq-focus-rank">{i + 1}</div>
