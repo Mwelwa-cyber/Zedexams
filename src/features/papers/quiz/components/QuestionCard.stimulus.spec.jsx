@@ -29,3 +29,18 @@ describe('QuestionCard stimulus', () => {
     expect(container.querySelector('.pq-stimulus')).toBeNull()
   })
 })
+
+describe('QuestionStimulus / QuestionFigure (results review)', () => {
+  it('review rows can draw the map and the question figure', async () => {
+    const { QuestionStimulus, QuestionFigure } = await import('./QuestionCard')
+    const q = {
+      ...base,
+      imageUrl: 'https://example.com/fig.png',
+      stimulus: { id: 'p', kind: 'map', title: '', instructions: '', passageText: '', imageUrl: 'https://example.com/map.png', imageAlt: '', diagram: null },
+    }
+    const { container } = render(<><QuestionStimulus question={q} /><QuestionFigure question={q} /></>)
+    const srcs = [...container.querySelectorAll('img')].map((i) => i.getAttribute('src'))
+    expect(srcs).toContain('https://example.com/map.png')
+    expect(srcs).toContain('https://example.com/fig.png')
+  })
+})

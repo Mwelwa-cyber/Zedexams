@@ -45,6 +45,7 @@ import PaperContinueLock from '../../components/PaperContinueLock'
 import ProgressRing from './ProgressRing'
 import ZedReaction from './ZedReaction'
 import { IconBolt, IconBook, IconChevronDown, IconPlay } from './QuizIcons'
+import { QuestionStimulus, QuestionFigure } from './QuestionCard'
 
 function AnswerRow({ row, question, onOpenNote, onOpenGame }) {
   const [open, setOpen] = useState(false)
@@ -75,6 +76,8 @@ function AnswerRow({ row, question, onOpenNote, onOpenGame }) {
       </button>
       {open && (
         <div className="pq-ans-detail">
+          <QuestionStimulus question={question} />
+          <QuestionFigure question={question} />
           <div className="pq-ans-line">
             <span className="pq-lab">You put</span>
             <span className={`pq-v ${row.correct ? 'is-ok' : 'is-no'}`}>

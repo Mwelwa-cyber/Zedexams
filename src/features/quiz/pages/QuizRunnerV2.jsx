@@ -2218,6 +2218,13 @@ export default function QuizRunnerV2() {
                 tts={readAloud}
                 showLineNumbers={quizDisplayPrefs.showPassageLineNumbers}
                 keepOpen={quizDisplayPrefs.keepPassageOpen}
+                diagramSlot={activeSection.passage?.imageDiagram?.libraryKey ? (
+                  <DiagramSvg
+                    libraryKey={activeSection.passage.imageDiagram.libraryKey}
+                    params={activeSection.passage.imageDiagram.params || {}}
+                    alt="Passage diagram"
+                  />
+                ) : null}
               />
             </div>
             <div className="min-w-0 space-y-4">

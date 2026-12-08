@@ -1331,6 +1331,8 @@ export function buildQuizDisplaySections(questions = [], passages = []) {
         instructions: passage.instructions ?? '',
         passageText: passage.passageText ?? '',
         imageUrl: passage.imageUrl ?? '',
+        imageAlt: passage.imageAlt ?? '',
+        imageDiagram: passage.imageDiagram && passage.imageDiagram.libraryKey ? passage.imageDiagram : null,
         passageKind: normalizePassageKind(passage.passageKind),
       },
       questions: [],
