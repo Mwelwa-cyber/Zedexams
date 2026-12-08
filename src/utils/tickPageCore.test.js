@@ -87,4 +87,14 @@ t('the server marker scores a tap on the right / wrong circle', () => {
   assert.equal(out.total, 2)
 })
 
+t('a small box beside small print: tiny size and the box shape survive', () => {
+  const n = normalizeTickPage({ imageUrl: 'u', zones, zoneSize: 0.02, zoneShape: 'box' })
+  assert.equal(n.zoneSize, 0.02, 'a small mark is allowed')
+  assert.equal(n.zoneShape, 'box')
+  assert.equal(normalizeTickPage({ imageUrl: 'u', zones, zoneSize: 0.001 }).zoneSize, 0.015, 'floor')
+  assert.equal(normalizeTickPage({ imageUrl: 'u', zones }).zoneShape, 'circle', 'old documents are circles')
+  assert.equal(normalizeTickPage({ imageUrl: 'u', zones, zoneShape: 'star' }).zoneShape, 'circle', 'unknown shape falls back')
+  assert.equal(buildTickPageQuestion({ ...base, zoneShape: 'box', zoneSize: 0.02 }).tickPage.zoneShape, 'box')
+})
+
 console.log(`tickPageCore: ${checks} checks passed`)

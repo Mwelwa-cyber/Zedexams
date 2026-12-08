@@ -16,8 +16,6 @@ import { useState } from 'react'
 import { normalizeTickPage, tickLetter } from '../../../../utils/tickPageCore'
 import { IconCheck, IconX } from './QuizIcons'
 
-/** Smallest a ring may render, whatever the page width — a finger needs ~44px. */
-export const TICK_MIN_PX = 40
 
 export default function TickPageQuestion({
   question,
@@ -36,7 +34,7 @@ export default function TickPageQuestion({
   return (
     <div className="pq-tick">
       <div className="pq-tick-bar">
-        <span>Tap the circle on your answer</span>
+        <span>{`Tap the ${tick.zoneShape === 'box' ? 'box' : 'circle'} next to your answer`}</span>
         <button
           type="button"
           className="pq-tick-zoom"
@@ -56,7 +54,7 @@ export default function TickPageQuestion({
           {tick.zones.map((z, i) => {
             const isCorrect = revealed && correctIndex === i
             const isWrong = revealed && chosen === i && correctIndex !== i
-            let cls = 'pq-tick-zone'
+            let cls = `pq-tick-zone is-${tick.zoneShape}`
             if (isCorrect) cls += ' is-correct'
             else if (isWrong) cls += ' is-wrong'
             else if (revealed) cls += ' is-dim'
@@ -76,7 +74,7 @@ export default function TickPageQuestion({
                   : `Option ${letter}`}
                 onClick={() => onChoose(i)}
               >
-                {isCorrect ? <IconCheck size={20} /> : isWrong ? <IconX size={20} /> : (chosen === i ? <IconCheck size={20} /> : null)}
+                {isCorrect ? <IconCheck size={14} /> : isWrong ? <IconX size={14} /> : null}
               </button>
             )
           })}
