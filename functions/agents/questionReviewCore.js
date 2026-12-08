@@ -27,6 +27,13 @@ const MODEL = "claude-haiku-4-5-20251001";
 // hot (subject, grade, topic) bucket would be wasteful.
 const CANDIDATE_LIMIT = 200;
 
+/**
+ * The only fields collectDedupCandidates reads from a sibling row. The trigger
+ * passes this to Firestore's select() so a dedup scan never loads whole docs.
+ * Add a field here if collectDedupCandidates starts reading it.
+ */
+const DEDUP_CANDIDATE_FIELDS = Object.freeze(["reviewStatus", "fingerprint", "simhashTokens", "embedding"]);
+
 const SYSTEM_PROMPT = [
   "You are Qix, ZedExams' Question Bank reviewer. You judge a single exam",
   "question written for the Zambian CBC curriculum and decide whether it is",
@@ -354,6 +361,7 @@ function buildFailClosedUpdate(summary, serverTimestamp) {
 module.exports = {
   MODEL,
   CANDIDATE_LIMIT,
+  DEDUP_CANDIDATE_FIELDS,
   SYSTEM_PROMPT,
   REVIEW_TOOL,
   clampInt,
