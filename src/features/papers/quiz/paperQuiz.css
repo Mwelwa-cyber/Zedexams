@@ -817,13 +817,18 @@
 .pq-tick-scroll.is-enlarged .pq-tick-page { width: 190%; }
 .pq-tick-page img { display: block; width: 100%; height: auto; user-select: none; -webkit-user-drag: none; }
 .pq-tick-zone {
-  position: absolute; transform: translate(-50%, -50%); aspect-ratio: 1; min-width: 40px; padding: 0;
-  border-radius: 50%; border: 3px solid var(--pq-indigo); background: rgba(91, 75, 232, .08);
+  position: absolute; transform: translate(-50%, -50%); aspect-ratio: 1; min-width: 12px; padding: 0;
+  border-radius: 50%; border: 2.5px solid var(--pq-indigo); background: rgba(91, 75, 232, .06);
   display: grid; place-items: center; color: var(--pq-on-brand); touch-action: manipulation;
   transition: background .12s, border-color .12s;
 }
+.pq-tick-zone.is-box { border-radius: 4px; }
+/* The mark can be small (it sits BESIDE a small printed letter), but a finger
+   cannot be: this invisible ring around it is part of the button, so the tap
+   target stays ~34px without the mark growing over the print. */
+.pq-tick-zone::after { content: ''; position: absolute; inset: -11px; border-radius: inherit; }
 .pq-tick-zone:not([disabled]):hover { background: rgba(91, 75, 232, .22); }
-.pq-tick-zone.is-chosen { background: var(--pq-indigo); box-shadow: 0 0 0 3px rgba(91, 75, 232, .35); }
+.pq-tick-zone.is-chosen { background: rgba(91, 75, 232, .38); border-width: 3.5px; box-shadow: 0 0 0 3px rgba(91, 75, 232, .3); }
 .pq-tick-zone.is-correct { border-color: var(--pq-green); background: var(--pq-green); box-shadow: 0 0 0 3px rgba(18, 161, 80, .35); }
 .pq-tick-zone.is-wrong { border-color: var(--pq-red); background: var(--pq-red); box-shadow: 0 0 0 3px rgba(224, 59, 59, .35); }
 .pq-tick-zone.is-dim { opacity: .35; }

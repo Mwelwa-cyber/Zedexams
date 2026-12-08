@@ -33,6 +33,19 @@ describe('tickPage through the write path', () => {
     expect(second.tickPage).toEqual(first.tickPage)
   })
 
+  it('keeps a small box and its size through the strict schema', async () => {
+    const q = buildTickPageQuestion({
+      number: 1, imageUrl: 'https://example.com/p2.jpg', page: 2, zoneSize: 0.02, zoneShape: 'box',
+      zones: [{ x: 0.1, y: 0.2 }, { x: 0.1, y: 0.25 }, { x: 0.1, y: 0.3 }, { x: 0.1, y: 0.35 }],
+      correctIndex: 3,
+    })
+    const first = await normalizeQuestionPayload(q, 1)
+    expect(first.tickPage.zoneShape).toBe('box')
+    expect(first.tickPage.zoneSize).toBe(0.02)
+    const second = await normalizeQuestionPayload(coerceQuestion({ id: 'q1', ...first }), 1)
+    expect(second.tickPage).toEqual(first.tickPage)
+  })
+
   it('is absent on an ordinary question', async () => {
     const out = await normalizeQuestionPayload(
       { type: 'mcq', text: 'x', options: ['a', 'b'], correctAnswer: 0, marks: 1 }, 1)

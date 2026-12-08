@@ -578,7 +578,8 @@ export const questionSchema = z
         imageUrl: z.string().min(1).max(2000),
         imageAlt: z.string().max(300),
         zones: z.array(z.object({ x: z.number().min(0).max(1), y: z.number().min(0).max(1) }).strict()).min(2).max(6),
-        zoneSize: z.number().min(0.03).max(0.14),
+        zoneSize: z.number().min(0.015).max(0.14),
+        zoneShape: z.enum(['circle', 'box']).optional(),
         page: z.number().int().min(1).max(9999).optional(),
       })
       .strict()

@@ -32,7 +32,14 @@ export const TICK_MAX_ZONES = 6
 export const TICK_DEFAULT_ZONES = 4
 /** Circle diameter as a fraction of the page width. 6% ≈ 44px on a 740px column. */
 export const TICK_DEFAULT_ZONE_SIZE = 0.062
-export const TICK_ZONE_SIZE_BOUNDS = Object.freeze({ min: 0.03, max: 0.14 })
+export const TICK_ZONE_SIZE_BOUNDS = Object.freeze({ min: 0.015, max: 0.14 })
+/**
+ * The mark's shape. Both are drawn HOLLOW, so the printed letter under or beside
+ * it stays readable. Small print (ECZ English papers) wants a small box placed
+ * next to the letter rather than a ring around it.
+ */
+export const TICK_ZONE_SHAPES = Object.freeze(['circle', 'box'])
+export const TICK_DEFAULT_ZONE_SHAPE = 'circle'
 
 const clamp01 = (n) => Math.max(0, Math.min(1, n))
 
@@ -68,6 +75,7 @@ export function normalizeTickPage(raw) {
     imageAlt: String(raw.imageAlt ?? '').trim().slice(0, 300),
     zones,
     zoneSize: round4(zoneSize),
+    zoneShape: TICK_ZONE_SHAPES.includes(raw.zoneShape) ? raw.zoneShape : TICK_DEFAULT_ZONE_SHAPE,
   }
   const page = Number(raw.page)
   if (Number.isInteger(page) && page >= 1 && page <= 9999) out.page = page
@@ -114,11 +122,12 @@ export function buildTickPageQuestion({
   page = null,
   zones,
   zoneSize = TICK_DEFAULT_ZONE_SIZE,
+  zoneShape = TICK_DEFAULT_ZONE_SHAPE,
   correctIndex,
   topic = '',
   marks = 1,
 }) {
-  const tickPage = normalizeTickPage({ imageUrl, imageAlt, page, zones, zoneSize })
+  const tickPage = normalizeTickPage({ imageUrl, imageAlt, page, zones, zoneSize, zoneShape })
   if (!tickPage) throw new Error('A tick-page question needs the page image and at least two circles.')
   const count = tickPage.zones.length
   if (!Number.isInteger(correctIndex) || correctIndex < 0 || correctIndex >= count) {

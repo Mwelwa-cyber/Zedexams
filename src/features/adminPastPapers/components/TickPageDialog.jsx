@@ -37,6 +37,7 @@ export default function TickPageDialog({ paperId, quizId, uid, assets, localFile
   const [zones, setZones] = useState([])
   const [correctIndex, setCorrectIndex] = useState(null)
   const [zoneSize, setZoneSize] = useState(TICK_DEFAULT_ZONE_SIZE)
+  const [zoneShape, setZoneShape] = useState('box')   // a small box beside the letter hides nothing
   const [number, setNumber] = useState('')
   const [topic, setTopic] = useState('')            // kept between questions — a page is usually one topic
   const [drafts, setDrafts] = useState([])          // [{ number, page, zones, zoneSize, correctIndex }]
@@ -110,7 +111,7 @@ export default function TickPageDialog({ paperId, quizId, uid, assets, localFile
     const n = Number(number)
     setDrafts((d) => [...d, {
       number: Number.isInteger(n) && n >= 1 ? n : null,
-      page, zones, zoneSize, correctIndex,
+      page, zones, zoneSize, zoneShape, correctIndex,
       topic: topic.trim(),
     }])
     setZones([])
@@ -209,9 +210,20 @@ export default function TickPageDialog({ paperId, quizId, uid, assets, localFile
                 </select>
               </label>
               <label className="text-xs font-black theme-text">
-                Ring size
+                Mark shape
+                <select
+                  value={zoneShape}
+                  onChange={(e) => setZoneShape(e.target.value)}
+                  className="block mt-1 rounded-lg border theme-border theme-card px-2 py-2 text-sm"
+                >
+                  <option value="box">Small box (beside the letter)</option>
+                  <option value="circle">Circle</option>
+                </select>
+              </label>
+              <label className="text-xs font-black theme-text">
+                Mark size
                 <input
-                  type="range" min="3" max="14" step="0.5"
+                  type="range" min="1.5" max="14" step="0.5"
                   value={Math.round(zoneSize * 1000) / 10}
                   onChange={(e) => setZoneSize(Number(e.target.value) / 100)}
                   className="block mt-2"
@@ -233,10 +245,10 @@ export default function TickPageDialog({ paperId, quizId, uid, assets, localFile
                 )}
                 {/* Already-added questions on this page, faint, so you can see what is done. */}
                 {onThisPage.flatMap((d, di) => d.zones.map((z, i) => (
-                  <Ring key={`d${di}-${i}`} z={z} size={d.zoneSize} letter={tickLetter(i)} tone={i === d.correctIndex ? 'done-right' : 'done'} />
+                  <Ring key={`d${di}-${i}`} z={z} size={d.zoneSize} shape={d.zoneShape} letter={tickLetter(i)} tone={i === d.correctIndex ? 'done-right' : 'done'} />
                 )))}
                 {zones.map((z, i) => (
-                  <Ring key={i} z={z} size={zoneSize} letter={tickLetter(i)} tone={i === correctIndex ? 'right' : 'draft'} />
+                  <Ring key={i} z={z} size={zoneSize} shape={zoneShape} letter={tickLetter(i)} tone={i === correctIndex ? 'right' : 'draft'} />
                 ))}
               </div>
               {rendering && <p className="p-2 text-xs theme-text-muted">Drawing the page…</p>}
@@ -264,7 +276,7 @@ export default function TickPageDialog({ paperId, quizId, uid, assets, localFile
               <p className="text-xs font-bold text-amber-700">{problems[0]}</p>
             )}
             {!zones.length && (
-              <p className="text-xs theme-text-muted">Click the printed letter “{tickLetter(0)}” on the page to start.</p>
+              <p className="text-xs theme-text-muted">Click just beside the printed letter “{tickLetter(0)}” to put its mark there (the letter stays visible), then the next letter in order.</p>
             )}
 
             {drafts.length > 0 && (
@@ -307,7 +319,7 @@ export default function TickPageDialog({ paperId, quizId, uid, assets, localFile
   )
 }
 
-function Ring({ z, size, letter, tone }) {
+function Ring({ z, size, shape = 'circle', letter, tone }) {
   const palette = {
     draft: { border: '#7c3aed', bg: 'rgba(124,58,237,.12)', ink: '#7c3aed' },
     right: { border: '#0a7d4b', bg: 'rgba(10,125,75,.25)', ink: '#0a7d4b' },
@@ -319,11 +331,11 @@ function Ring({ z, size, letter, tone }) {
       aria-hidden="true"
       style={{
         position: 'absolute', left: `${z.x * 100}%`, top: `${z.y * 100}%`, width: `${size * 100}%`,
-        aspectRatio: '1', transform: 'translate(-50%, -50%)', borderRadius: '50%', pointerEvents: 'none',
-        border: `3px solid ${palette.border}`, background: palette.bg,
+        aspectRatio: '1', transform: 'translate(-50%, -50%)', borderRadius: shape === 'box' ? 3 : '50%', pointerEvents: 'none',
+        minWidth: 8, border: `2px solid ${palette.border}`, background: 'transparent',
       }}
     >
-      <span style={{ position: 'absolute', top: -16, left: '50%', transform: 'translateX(-50%)', font: '700 11px system-ui', color: palette.ink, background: '#fff', padding: '0 3px', borderRadius: 3 }}>
+      <span style={{ position: 'absolute', top: -15, left: '100%', marginLeft: 1, font: '700 10px system-ui', color: palette.ink, background: '#fff', padding: '0 3px', borderRadius: 3 }}>
         {letter}
       </span>
     </span>
