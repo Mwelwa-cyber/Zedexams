@@ -34,6 +34,67 @@ function richOptionValue(opt) {
   return String(opt)
 }
 
+/**
+ * The shared map / diagram / passage a question belongs to (`question.stimulus`,
+ * attached server-side from the quiz's passages[]). Shown on every question of
+ * the group so a learner never has to scroll back. Also used by the results
+ * review, so a map question is reviewed beside its map.
+ */
+export function QuestionStimulus({ question }) {
+  const stimulus = question?.stimulus
+  if (!stimulus || !(stimulus.imageUrl || stimulus.diagram || stimulus.instructions || stimulus.passageText || stimulus.title)) {
+    return null
+  }
+  return (
+    <div className="pq-stimulus">
+      {stimulus.title ? <h3 className="pq-stimulus-title">{stimulus.title}</h3> : null}
+      {stimulus.instructions ? (
+        <div className="pq-passage"><RichContent value={stimulus.instructions} /></div>
+      ) : null}
+      {stimulus.imageUrl ? (
+        <div className="pq-figure">
+          <ZoomableImage
+            src={stimulus.imageUrl}
+            alt={stimulus.imageAlt || (stimulus.kind === 'map' ? 'Map' : 'Illustration')}
+            fallbackText={stimulus.title || ''}
+          />
+        </div>
+      ) : stimulus.diagram ? (
+        <div className="pq-figure">
+          <DiagramSvg libraryKey={stimulus.diagram.libraryKey} params={stimulus.diagram.params || {}} alt="Diagram" />
+        </div>
+      ) : null}
+      {stimulus.passageText && !(question.passage || question.passageJSON) ? (
+        <div className="pq-passage"><RichContent value={stimulus.passageText} /></div>
+      ) : null}
+    </div>
+  )
+}
+
+/** The question's own figure: a library diagram, an uploaded image, or the described fallback. */
+export function QuestionFigure({ question }) {
+  const figure = resolveQuestionFigure(question)
+  return (
+    <>
+      {figure.kind === 'diagram' && (
+        <div className="pq-figure">
+          <DiagramSvg libraryKey={figure.libraryKey} params={figure.params} alt="Question diagram" />
+        </div>
+      )}
+      {figure.kind === 'image' && (
+        <div className="pq-figure">
+          <ZoomableImage src={figure.imageUrl} alt="Question illustration" fallbackText={question.diagramText} />
+        </div>
+      )}
+      {/* The described-diagram fallback: a figure we could not draw. Mutually
+          exclusive with an image, so it never needs a place beside one. */}
+      {figure.kind === 'none' && question.diagramText && (
+        <div className="pq-passage">{question.diagramText}</div>
+      )}
+    </>
+  )
+}
+
 function Option({ question, index, chosen, revealed, correctIndex, onChoose, shaking }) {
   const options = Array.isArray(question?.options) ? question.options : []
   const opt = options[index]
@@ -101,10 +162,9 @@ export default function QuestionCard({
 }) {
   if (!question) return null
   const options = Array.isArray(question.options) ? question.options : []
-  const figure = resolveQuestionFigure(question)
-
   return (
     <div className="pq-qwrap">
+      <QuestionStimulus question={question} />
       {(question.passage || question.passageJSON) && (
         <div className="pq-passage">
           <RichContent
@@ -114,21 +174,7 @@ export default function QuestionCard({
         </div>
       )}
 
-      {figure.kind === 'diagram' && (
-        <div className="pq-figure">
-          <DiagramSvg libraryKey={figure.libraryKey} params={figure.params} alt="Question diagram" />
-        </div>
-      )}
-      {figure.kind === 'image' && (
-        <div className="pq-figure">
-          <ZoomableImage src={figure.imageUrl} alt="Question illustration" fallbackText={question.diagramText} />
-        </div>
-      )}
-      {/* The described-diagram fallback: a figure we could not draw. Mutually
-          exclusive with an image, so it never needs a place beside one. */}
-      {figure.kind === 'none' && question.diagramText && (
-        <div className="pq-passage">{question.diagramText}</div>
-      )}
+      <QuestionFigure question={question} />
       <ExtraQuestionImages question={question} />
 
       <div className="pq-stem">

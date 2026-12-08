@@ -28,6 +28,7 @@ export default function PassageViewer({
   tts,
   showLineNumbers = false,
   keepOpen = false,
+  diagramSlot = null,
 }) {
   const [open, setOpen] = useState(true)
   const [sizeStep, setSizeStep] = useState(1)
@@ -106,12 +107,15 @@ export default function PassageViewer({
             <div className="border-b-2 border-slate-900 bg-slate-50 p-3 sm:p-4">
               <ZoomableImage
                 src={passage.imageUrl}
-                alt="Passage illustration"
+                alt={passage.imageAlt || (passage.passageKind === 'map' ? 'Map' : 'Passage illustration')}
                 fallbackText={passage.diagramText || passage.title || ''}
                 priority
                 className="mx-auto max-h-[80vh] w-full rounded-2xl object-contain"
               />
             </div>
+          )}
+          {!passage.imageUrl && diagramSlot && (
+            <div className="border-b-2 border-slate-900 bg-slate-50 p-3 sm:p-4">{diagramSlot}</div>
           )}
           <div
             id={bodyId}
