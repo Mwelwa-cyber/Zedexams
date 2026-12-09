@@ -340,7 +340,11 @@ function toMillis(value) {
  * "absent"), so legacy/in-flight purchases keep working.
  */
 function enforceAccountBindingFromEnv() {
-  return process.env.PLAY_ENFORCE_ACCOUNT_BINDING === "1";
+  // ON unless explicitly disabled with "0". A purchase that Google says was
+  // bound to a DIFFERENT ZedExams uid must never be granted to the caller:
+  // restore enumerates the whole Google account, so without this a second
+  // ZedExams account on the same phone inherits the first one's paid plan.
+  return process.env.PLAY_ENFORCE_ACCOUNT_BINDING !== "0";
 }
 
 /**
@@ -639,6 +643,24 @@ async function verifyAndApplyPurchase({
       beneficiaryName,
       guardianRequestId,
     });
+
+    // Token-level ownership. The payment doc below is keyed on (token,
+    // period), so on its own it only stops a replay of the SAME period: when
+    // the owner's subscription renews, the new period has no doc yet and a
+    // second account restoring from the same Google account would create one
+    // and be granted the owner's paid plan. Any earlier payment for this
+    // token that belongs to another payer settles it.
+    const tokenOwners = await firestore.collection("payments")
+        .where("googlePlayPurchaseToken", "==", purchaseToken)
+        .limit(5)
+        .get();
+    if (tokenOwners.docs.some((d) => {
+      const owner = (d.data() || {}).userId;
+      return owner && owner !== uid;
+    })) {
+      console.warn(`[googlePlayBilling] token already owned by another account (uid ${uid})`);
+      return {status: "wrong_user", productId: parsed.productId, planId};
+    }
 
     // Create the pending payment doc exactly once; if another account
     // already owns this token+period, refuse (cross-account replay guard).
