@@ -42,7 +42,19 @@ const makeRef = (col, id) => ({
   },
 });
 const db = {
-  collection: (col) => ({doc: (id) => makeRef(col, id)}),
+  collection: (col) => ({
+    doc: (id) => makeRef(col, id),
+    where: (field, _op, value) => ({
+      limit: () => ({
+        get: async () => {
+          const docs = Object.keys(store)
+              .filter((key) => key.startsWith(`${col}/`) && (store[key] || {})[field] === value)
+              .map((key) => snapFor(col, key.slice(col.length + 1)));
+          return {empty: !docs.length, docs};
+        },
+      }),
+    }),
+  }),
   runTransaction: async (fn) => fn({
     get: async (ref) => snapFor(ref.__col, ref.__id),
     set: (ref, data) => { store[k(ref.__col, ref.__id)] = {...data}; },
@@ -178,6 +190,18 @@ function reset() {
   ok("token already granted to another uid → wrong_user", r.status === "wrong_user");
   ok("wrong_user → zero activations", activateCalls.length === 0);
   ok("wrong_user → original doc untouched", store[`payments/${payId}`].userId === "u1");
+
+  // ── Renewal period nobody has a doc for yet: still the owner's token ─
+  reset();
+  store["users/u2"] = {};
+  store[`payments/${payId}`] = {userId: "u1", provider: "google_play", status: "successful",
+    googlePlayPurchaseToken: TOKEN};
+  r = await runVerify({uid: "u2", body: playBody({expiryMs: FUT_RENEWED})});
+  ok("another account restoring a renewed period of u1's token → wrong_user",
+      r.status === "wrong_user");
+  ok("renewed period → no payment doc minted for u2, no activation",
+      activateCalls.length === 0 &&
+      !store[`payments/${derivePaymentId(TOKEN, FUT_RENEWED)}`]);
 
   // ── Expire path: Play-managed user lapses to Google's past expiry ────
   reset();
