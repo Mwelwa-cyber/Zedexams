@@ -41,7 +41,8 @@
     },
     "gaxios": {
       "rimraf": "^6.1.4"
-    }
+    },
+    "unzipper": "^0.12.5"
   },
   "private": true
 }
