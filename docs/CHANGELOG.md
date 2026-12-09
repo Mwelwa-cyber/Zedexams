@@ -5,6 +5,30 @@ on every push to `main`. Newest entries at the top.
 
 ## Unreleased
 
+## 2026-12-09
+
+### Added
+
+- Hide letter badges; drag, snap and tidy tick marks (#2908)
+- Small hollow boxes for tick-on-the-paper marks (#2907)
+- Tick-on-the-paper questions for picture papers (#2905)
+
+### Fixed
+
+- A Play purchase token belongs to the first account that paid with it (#2912)
+- Read only dedup fields so questionReviewOnWrite stays under 512 MiB (#2911)
+- Tick questions stay answerable on app builds that predate them (#2910)
+- Results no longer say "every question right" when topics are blank (#2906)
+
+### Changed
+
+- Tick-page questions no longer wait on the page image (#2909)
+- Redesign the past-paper quiz cover as a centred setup card with working day/night (#2904)
+
+### Internal
+
+- Clear unzipper advisory in functions, refresh CI action pins (#2913)
+
 ## 2026-12-08
 
 ### Fixed
