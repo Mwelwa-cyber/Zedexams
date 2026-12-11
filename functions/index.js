@@ -1961,6 +1961,22 @@ exports.onQuizWritten = quizSummary.onQuizWritten;
 const pastPapersIndex = require("./pastPapersIndex");
 exports.pastPapersIndexOnWrite = pastPapersIndex.pastPapersIndexOnWrite;
 exports.rebuildPastPapersIndexCron = pastPapersIndex.rebuildPastPapersIndexCron;
+// Topic quizzes: an index of which past-paper questions carry each topic.
+// Reads questions, writes only the topicQuizIndex collection. See functions/topicQuiz/.
+const topicQuizIndex = require("./topicQuiz/topicQuizIndex");
+exports.rebuildTopicQuizIndexCron = onSchedule({
+  maxInstances: 1,
+  // 01:15 Lusaka, after the 00:05 daily quiz build and before learners wake.
+  schedule: "15 1 * * *",
+  timeZone: "Africa/Lusaka",
+  region: "us-central1",
+  timeoutSeconds: 300,
+  memory: "512MiB",
+}, () => topicQuizIndex.runTopicQuizIndexCron());
+exports.adminRebuildTopicQuizIndex = onCall(
+    {region: "us-central1", timeoutSeconds: 300, memory: "512MiB"},
+    (request) => topicQuizIndex.adminRebuildTopicQuizIndexHandler(request),
+);
 
 // Quill — nightly QA smoke (Africa/Lusaka 02:00). Writes a summary
 // agentJobs doc the /admin/agents dashboard surfaces in QA / Eng.

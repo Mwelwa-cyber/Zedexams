@@ -195,6 +195,9 @@ export default function DailyQuizPage() {
           <span className="dq-subject">{q.subject}</span>
           <span className="dq-qnum">Question {index + 1} of {questions.length}</span>
         </div>
+        {/* Where a past-paper question came from — "From the 2019 past paper".
+            A bank question has no source and shows nothing here. */}
+        {q.source && <div className="dq-source">From the {q.source}</div>}
         <div className="dq-stem">
           <RichContent value={q.text} fallback={<span />} />
         </div>

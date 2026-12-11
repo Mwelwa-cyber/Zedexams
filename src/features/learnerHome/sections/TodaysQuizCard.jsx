@@ -24,17 +24,35 @@ import { useNavigate } from 'react-router-dom'
 import { getTodaysQuiz, buildDailyCard, DAILY_CARD_STATE } from '../../dailyQuiz'
 import { capture } from '../../../utils/analytics'
 
+const SLOW_AFTER_MS = 6000
+const RETRY_DELAY_MS = 1500
+
 export default function TodaysQuizCard() {
   const navigate = useNavigate()
   const [payload, setPayload] = useState(null)
   const [loading, setLoading] = useState(true)
+  const [slow, setSlow] = useState(false)
   const [error, setError] = useState(null)
 
   useEffect(() => {
     let cancelled = false
+    // After a few seconds the card says it is still working, so a slow first
+    // load of the day does not read as a frozen page.
+    const slowTimer = setTimeout(() => { if (!cancelled) setSlow(true) }, SLOW_AFTER_MS)
     ;(async () => {
       try {
-        const data = await getTodaysQuiz()
+        let data
+        try {
+          data = await getTodaysQuiz()
+        } catch (first) {
+          // One quiet retry. The usual cause is the first call of the day
+          // waiting on a server start; by the second call it is up.
+          if (cancelled) return
+          console.warn('today’s quiz card: first load failed, retrying', first)
+          await new Promise((r) => setTimeout(r, RETRY_DELAY_MS))
+          if (cancelled) return
+          data = await getTodaysQuiz()
+        }
         if (!cancelled) setPayload(data)
       } catch (err) {
         // Never rendered as "no quiz today" — a failed read is not evidence
@@ -42,13 +60,14 @@ export default function TodaysQuizCard() {
         console.warn('today’s quiz card: load failed', err)
         if (!cancelled) setError(err)
       } finally {
+        clearTimeout(slowTimer)
         if (!cancelled) setLoading(false)
       }
     })()
-    return () => { cancelled = true }
+    return () => { cancelled = true; clearTimeout(slowTimer) }
   }, [])
 
-  const card = buildDailyCard(payload, { loading, error })
+  const card = buildDailyCard(payload, { loading, slow, error })
 
   const go = () => {
     if (card.state === DAILY_CARD_STATE.DONE && payload?.result?.ranked) {

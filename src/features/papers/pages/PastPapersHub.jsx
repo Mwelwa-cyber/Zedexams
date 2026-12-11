@@ -748,6 +748,13 @@ export default function PastPapersHub() {
               <Clock size={14} strokeWidth={2.4} className="theme-accent-text" />
               My runs
             </Link>
+            {/* Topic quizzes: ten questions on one topic, across years. */}
+            <Link
+              to="/topics"
+              className="mt-3 ml-2 inline-flex items-center gap-1.5 rounded-full theme-bg-subtle theme-text text-xs font-bold px-3 min-h-[44px] py-2 active:scale-95 transition"
+            >
+              Quiz by topic
+            </Link>
           </div>
           <HeaderArt />
         </div>

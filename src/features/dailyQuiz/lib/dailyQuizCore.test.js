@@ -45,6 +45,21 @@ test('a ready day offers Play', () => {
   assert.match(card.sub, /5 questions/)
 })
 
+test('a slow load says it is still working, with nothing to tap', () => {
+  const quick = buildDailyCard(null, { loading: true })
+  const slow = buildDailyCard(null, { loading: true, slow: true })
+  assert.equal(quick.state, DAILY_CARD_STATE.LOADING)
+  assert.equal(slow.state, DAILY_CARD_STATE.LOADING)
+  assert.equal(quick.sub, 'Loading…')
+  assert.match(slow.sub, /Still loading/)
+  assert.equal(slow.cta, null)
+})
+
+test('slow is ignored once the load has finished', () => {
+  const card = buildDailyCard(READY, { loading: false, slow: true })
+  assert.equal(card.state, DAILY_CARD_STATE.READY)
+})
+
 test('a played day shows the score and points to the ranks', () => {
   const card = buildDailyCard({
     ...READY,

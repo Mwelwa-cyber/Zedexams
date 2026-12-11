@@ -151,6 +151,22 @@
       "classification": "payment-webhook",
       "batch": null
     },
+    "adminRebuildTopicQuizIndex": {
+      "kind": "onCall",
+      "inline": true,
+      "options": {
+        "region": "\"us-central1\"",
+        "timeoutSeconds": "300",
+        "memory": "\"512MiB\""
+      },
+      "optionsFrom": "index.js",
+      "optionsUnresolved": null,
+      "target": null,
+      "rewritePath": null,
+      "rewriteRegion": null,
+      "classification": "mechanical",
+      "batch": 1
+    },
     "adminRejectPayment": {
       "kind": "delegated",
       "inline": false,
@@ -2636,6 +2652,25 @@
       "rewriteRegion": null,
       "classification": "secrets-bound",
       "batch": null
+    },
+    "rebuildTopicQuizIndexCron": {
+      "kind": "onSchedule",
+      "inline": true,
+      "options": {
+        "maxInstances": "1",
+        "schedule": "\"15 1 * * *\"",
+        "timeZone": "\"Africa/Lusaka\"",
+        "region": "\"us-central1\"",
+        "timeoutSeconds": "300",
+        "memory": "\"512MiB\""
+      },
+      "optionsFrom": "index.js",
+      "optionsUnresolved": null,
+      "target": null,
+      "rewritePath": null,
+      "rewriteRegion": null,
+      "classification": "mechanical",
+      "batch": 1
     },
     "reclaimAiBudgetReservations": {
       "kind": "delegated",

@@ -249,6 +249,7 @@ const COVERED = [
   'passkeyAuditLog', 'passkeyCredentials', 'passkeyUserHandles', 'pastPapers',
   'processedWebhookEvents',
   'pastPapersIndex', 'payments', 'platformStats', 'progressShares', 'publicStats', 'questionBank',
+  'topicQuizIndex',
   'quizzes', 'rateLimits', 'referralCodes', 'results', 'schoolLicences', 'schools',
   'scores', 'securityAuditLogs', 'settings', 'shares', 'subscriptionEvents',
   // Cleared by the Phase 3 games cutover: a finished `timed_quiz` round writes

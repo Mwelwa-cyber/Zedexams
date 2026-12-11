@@ -239,7 +239,9 @@ describe('LearnerHomePage', () => {
     mockDaily.payload = null
     mockDaily.error = new Error('offline')
     renderHome()
-    expect(await screen.findByText(/We could not load it just now/)).toBeInTheDocument()
+    // The card retries once, 1.5 s after the first failure, before it says
+    // it could not load — so the honest failure state arrives after that.
+    expect(await screen.findByText(/We could not load it just now/, {}, { timeout: 4000 })).toBeInTheDocument()
     expect(screen.queryByText(/No quiz today/)).toBeNull()
     fireEvent.click(screen.getByText('Today’s Quiz'))
     expect(screen.getByText('DAILY ROUTE')).toBeInTheDocument()

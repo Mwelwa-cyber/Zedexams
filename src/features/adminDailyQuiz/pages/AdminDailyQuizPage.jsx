@@ -40,6 +40,7 @@ const overviewCall = httpsCallable(fns, 'adminDailyQuizOverview')
 const funnelCall = httpsCallable(fns, 'adminDailyQuizFunnel')
 const runNowCall = httpsCallable(fns, 'adminRunDailyQuizNow')
 const voidCall = httpsCallable(fns, 'adminVoidDailyQuizQuestion')
+const topicRebuildCall = httpsCallable(fns, 'adminRebuildTopicQuizIndex', { timeout: 300_000 })
 
 const TABS = [
   ['run', 'Tonight’s run'],
@@ -230,6 +231,16 @@ function FunnelTab({ grades, date }) {
             </div>
           ))}
 
+          {funnel.sources && (
+            <div className="adq-card adq-prose">
+              {funnel.sources.bank} from the approved bank · {funnel.sources.pastPapers} from published
+              past papers (self-contained multiple-choice questions in each paper&apos;s free set)
+              {funnel.sources.pastPaperError && (
+                <><br />Past papers could not be read just now, so the pick used the bank alone.</>
+              )}
+            </div>
+          )}
+
           <div className="adq-card">
             <div className="adq-kicker">Seeded pick</div>
             <div className="adq-prose" style={{ marginBottom: 8 }}>
@@ -241,6 +252,7 @@ function FunnelTab({ grades, date }) {
                 <b>{i + 1}.</b>
                 <div>
                   <span className="adq-subject">{q.subject}</span>{' '}
+                  {q.source && <small>({q.source}) </small>}
                   <span>{getRichPlainText(q.text)}</span>
                 </div>
               </div>
@@ -252,7 +264,52 @@ function FunnelTab({ grades, date }) {
           </div>
         </>
       )}
+      <TopicQuizRebuildCard />
     </>
+  )
+}
+
+/**
+ * Topic quizzes (/topics) are built from each past-paper question's Topic
+ * field, re-read every night. This rebuilds the list now, so topics tagged
+ * in the Quiz Editor show without waiting for the night. It only reads
+ * questions; it writes the topicQuizIndex docs and nothing else.
+ */
+function TopicQuizRebuildCard() {
+  const [busy, setBusy] = useState(false)
+  const [out, setOut] = useState(null)
+  const [err, setErr] = useState(null)
+  const run = async () => {
+    setBusy(true); setErr(null)
+    try {
+      const res = await topicRebuildCall({})
+      setOut(res?.data || null)
+    } catch (e) {
+      console.error('topic quiz rebuild failed', e)
+      setErr(e)
+    } finally {
+      setBusy(false)
+    }
+  }
+  const skipped = out?.skipped || {}
+  return (
+    <div className="adq-card">
+      <div className="adq-kicker">Topic quizzes</div>
+      <p className="adq-prose">
+        Built from the Topic on each past-paper question (set it in the Quiz Editor). A topic needs
+        five tagged questions to appear. Rebuilt every night at 01:15.
+      </p>
+      <button type="button" className="adq-btn" onClick={run} disabled={busy}>
+        {busy ? 'Rebuilding…' : 'Rebuild topic quizzes now'}
+      </button>
+      {err && <p className="adq-prose" role="status">The rebuild failed. Try again in a minute.</p>}
+      {out && (
+        <p className="adq-prose" role="status">
+          {out.topics} topics from {out.papers} papers.
+          {skipped.no_topic ? ` ${skipped.no_topic} questions have no topic yet.` : ''}
+        </p>
+      )}
+    </div>
   )
 }
 

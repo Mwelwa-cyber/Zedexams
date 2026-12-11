@@ -561,10 +561,11 @@ exports.adminDailyQuizFunnelHandler = async (request) => {
   const grade = String(request.data?.grade || DAILY_QUIZ_GRADES[0]);
   const date = String(request.data?.date || svc.today());
 
-  const [pool, recentDocs] = await Promise.all([
-    svc.fetchEligiblePool(db, grade),
+  const [daily, recentDocs] = await Promise.all([
+    svc.fetchDailyPool(db, grade),
     svc.fetchRecentQuizDocs(db, grade, date),
   ]);
+  const pool = daily.pool;
   const stale = new Set(recentDocs.flatMap((d) => d.questionIds || []).map(String));
   const fresh = pool.filter((p) => !stale.has(String(p.id)));
   const selection = selectQuestions({pool, grade, date, recentDocs});
@@ -575,7 +576,7 @@ exports.adminDailyQuizFunnelHandler = async (request) => {
     date,
     seed: seedHex(seedFor(grade, date)),
     steps: [
-      {key: "approved", label: "Approved bank", count: pool.length, unit: "questions"},
+      {key: "approved", label: "Approved bank + past papers", count: pool.length, unit: "questions"},
       {key: "fresh", label: "Not served in 30 days", count: fresh.length, unit: "remain"},
       {key: "slots", label: "Subject spread", count: DAILY_QUIZ_QUESTION_COUNT, unit: "slots"},
       {key: "mix", label: "Difficulty mix", count: "2·2·1", unit: "mix"},
@@ -583,6 +584,11 @@ exports.adminDailyQuizFunnelHandler = async (request) => {
     ],
     rulesRelaxed: selection.rulesRelaxed,
     status: selection.status,
+    sources: {
+      bank: daily.bankCount,
+      pastPapers: daily.pastPaperCount,
+      pastPaperError: daily.pastPaperError,
+    },
     questions,
   };
 };
