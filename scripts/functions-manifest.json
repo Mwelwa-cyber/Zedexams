@@ -155,6 +155,7 @@
       "kind": "onCall",
       "inline": true,
       "options": {
+        "maxInstances": "2",
         "region": "\"us-central1\"",
         "timeoutSeconds": "300",
         "memory": "\"512MiB\""
@@ -3579,6 +3580,7 @@
       "kind": "onCall",
       "inline": false,
       "options": {
+        "maxInstances": "3",
         "secrets": "[anthropicApiKey]",
         "region": "\"us-central1\"",
         "timeoutSeconds": "60",

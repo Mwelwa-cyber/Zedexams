@@ -36,6 +36,8 @@ export const ADMIN_CAPPED = [
   // Built by factories in agents/platformHealth.js (`function createX() { return onCall(`).
   // initializeAgentPipeline is the function deploy #852 failed on for CPU quota.
   'getPlatformHealth', 'initializeAgentPipeline', 'runSampleAgentJob',
+  // Its first deploy, uncapped, tipped the CPU quota on 2026-12-11.
+  'adminRebuildTopicQuizIndex',
 ]
 
 // Text of the balanced {...} starting at `open` (which must index a "{").
