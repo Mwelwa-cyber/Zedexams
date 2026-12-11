@@ -73,37 +73,58 @@ import {
 const RERENDER_SETTLE_MS = 200
 
 const NO_TRIM = { l: 0, r: 0 }
-/** Breathing room kept outside the outermost text, as a fraction of page width. */
-const TRIM_PAD = 0.05
+/** Breathing room kept outside the outermost ink, as a fraction of page width. */
+const TRIM_PAD = 0.04
+/** Width of the throwaway render used to find the ink (px). */
+const PROBE_WIDTH = 240
 /** Never crop more than this from either side. */
 const TRIM_MAX = 0.2
 /** Below this combined margin the crop is not worth the risk. */
 const TRIM_MIN_TOTAL = 0.08
 
 /**
- * Margins of one page's text, as fractions of the page width, or null when the
- * page carries too little text to judge (cover sheets, full-page figures).
- * Read from the text layer, so it costs no rasterising and only applies to
- * text-based PDFs — a scan has no text and is never cropped.
+ * Margins of one page's INK, as fractions of the page width, or null when the
+ * page is blank or cannot be measured.
+ *
+ * Measured from a small throwaway render rather than the text layer: a page
+ * of pictures, rules or a figure wider than its text has little or no text,
+ * and cropping to the text clips the artwork. Anything drawn counts.
  */
-async function measureTextMargins(page, vp) {
+async function measureInkMargins(page, vp) {
+  if (typeof document === 'undefined' || !vp.width) return null
+  const canvas = document.createElement('canvas')
   try {
-    const content = await page.getTextContent()
-    let min = Infinity
-    let max = -Infinity
-    let count = 0
-    for (const item of content?.items || []) {
-      if (!item.str || !item.str.trim() || !Array.isArray(item.transform)) continue
-      const [x0] = vp.convertToViewportPoint(item.transform[4], item.transform[5])
-      const [x1] = vp.convertToViewportPoint(item.transform[4] + (item.width || 0), item.transform[5])
-      min = Math.min(min, x0, x1)
-      max = Math.max(max, x0, x1)
-      count += 1
+    const scale = PROBE_WIDTH / vp.width
+    const view = page.getViewport({ scale })
+    canvas.width = Math.max(1, Math.round(view.width))
+    canvas.height = Math.max(1, Math.round(view.height))
+    const ctx = canvas.getContext('2d', { willReadFrequently: true })
+    if (!ctx) return null
+    ctx.fillStyle = '#fff'
+    ctx.fillRect(0, 0, canvas.width, canvas.height)
+    await page.render({ canvasContext: ctx, viewport: view }).promise
+    const { data, width, height } = ctx.getImageData(0, 0, canvas.width, canvas.height)
+    let left = -1
+    let right = -1
+    for (let x = 0; x < width; x += 1) {
+      let ink = 0
+      for (let y = 0; y < height; y += 1) {
+        const i = (y * width + x) * 4
+        if (data[i] + data[i + 1] + data[i + 2] < 3 * 225) ink += 1
+        if (ink >= 2) break
+      }
+      if (ink >= 2) {
+        if (left < 0) left = x
+        right = x
+      }
     }
-    if (count < 5 || !vp.width) return null
-    return { l: min / vp.width, r: 1 - max / vp.width }
+    if (left < 0) return null
+    return { l: left / width, r: 1 - (right + 1) / width }
   } catch {
     return null
+  } finally {
+    canvas.width = 0
+    canvas.height = 0
   }
 }
 
@@ -276,7 +297,7 @@ export default function PdfPageStream({
           sizes[n - 1] = { w: vp.width, h: vp.height }
           // Only portrait pages vote: a landscape map sheet keeps its margins.
           if (vp.width <= vp.height) {
-            const m = await measureTextMargins(page, vp)
+            const m = await measureInkMargins(page, vp)
             if (m) {
               minL = Math.min(minL, m.l)
               minR = Math.min(minR, m.r)
