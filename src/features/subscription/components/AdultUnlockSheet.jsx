@@ -41,7 +41,11 @@ export default function AdultUnlockSheet({ gate, context = {}, onClose }) {
   const copy = resolveGateCopy(gate, context)
   const { userProfile } = useAuth()
   const guardianPays = isGuardianPayer(userProfile)
-  const plans = availablePlans()
+  // On Android the purchase must go through Google Play Billing, which owns
+  // the price display. Showing our own Kwacha figures there would put two
+  // prices on one screen and breach Play's payments policy.
+  const native = isNativePlatform()
+  const plans = availablePlans(new Date(), { native })
   // A caller that already knows the plan (the inline cards on a paper's results
   // screen) passes its checkout id and lands straight in the checkout.
   const requested = context?.planId
@@ -54,10 +58,6 @@ export default function AdultUnlockSheet({ gate, context = {}, onClose }) {
   const [checkingOut, setCheckingOut] = useState(Boolean(requested))
 
   const selected = getPlan(selectedId)
-  // On Android the purchase must go through Google Play Billing, which owns
-  // the price display. Showing our own Kwacha figures there would put two
-  // prices on one screen and breach Play's payments policy.
-  const native = isNativePlatform()
 
   function handlePay() {
     capture('plan_selected', { plan: selectedId, surface: 'contextual-sheet' })
@@ -116,7 +116,7 @@ export default function AdultUnlockSheet({ gate, context = {}, onClose }) {
       )}
 
       {!native && (
-        <div className="mt-3 grid grid-cols-2 gap-2">
+        <div className={`mt-3 grid gap-2 ${plans.length === 3 ? 'grid-cols-3' : 'grid-cols-2'}`}>
           {plans.map((plan) => {
             const active = plan.id === selectedId
             const saving = savingLabel(plan)

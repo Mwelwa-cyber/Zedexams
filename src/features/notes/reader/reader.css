@@ -375,7 +375,7 @@
 .lhx-note-lock-title { display: block; font-weight: 800; font-size: 14px; }
 .lhx-note-lock-sub { display: block; font-size: 12px; opacity: 0.75; }
 .lhx-note-lock-price { margin: 0 0 12px; font-size: 13px; font-weight: 700; line-height: 1.4; }
-.lhx-note-lock-plans { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.lhx-note-lock-plans { display: grid; grid-template-columns: repeat(auto-fit, minmax(88px, 1fr)); gap: 8px; }
 .lhx-note-lock-plan {
   min-height: 44px;
   padding: 10px 6px;

@@ -30,7 +30,7 @@ export const PLAN_LIMITS = {
   // server-side inside the generators. Studios still at 0 render as read-only
   // samples (StudioGate / LockedStudio).
   free: {
-    lesson_plan: 8,
+    lesson_plan: 2,
     worksheet: 4,
     flashcards: 0,
     quiz: 0,
@@ -107,7 +107,7 @@ PLAN_LIMITS.trial = PLAN_LIMITS.pro
 // explain the preview before the teacher generates.
 // Bumped whenever plan allowances change — mirror of the server constant so
 // client analytics can stamp which catalogue revision a teacher saw.
-export const PLAN_CATALOG_VERSION = '2026-07-14-free-preview'
+export const PLAN_CATALOG_VERSION = '2026-12-free-lesson-plans-2'
 
 export const FREE_PREVIEW_LIMITS = {
   schemePreviewWeeks: 2,

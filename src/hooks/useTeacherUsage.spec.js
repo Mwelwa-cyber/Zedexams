@@ -79,7 +79,7 @@ describe('useTeacherUsage', () => {
     expect(data.planLabel).toBe('Free')
     expect(data.used.plans).toBe(2)
     expect(data.used.worksheets).toBe(1)
-    expect(data.caps.plans).toBe(8) // free lesson_plan allowance
+    expect(data.caps.plans).toBe(2) // free lesson_plan allowance
     // The free-preview tier (dashboard redesign §12) opens the weekly loop
     // in limited form: worksheets/homework/short tests carry small monthly
     // caps and schemes a 2-week preview. Studios outside the loop stay

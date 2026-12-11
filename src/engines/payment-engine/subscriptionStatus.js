@@ -242,5 +242,6 @@ export function upgradePortal(audience) {
       defaultPlanId: 'pro_monthly',
     }
   }
-  return { portal: 'learner', planIds: ['weekly', 'monthly'], defaultPlanId: 'monthly' }
+  // day_pass is web-only; the Android Play panel drops it (resolveNativePlanIds).
+  return { portal: 'learner', planIds: ['day_pass', 'weekly', 'monthly'], defaultPlanId: 'monthly' }
 }

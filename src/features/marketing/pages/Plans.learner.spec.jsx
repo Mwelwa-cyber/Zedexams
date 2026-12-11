@@ -30,6 +30,7 @@ vi.mock('../../../shared/components/SeoHelmet', () => ({ default: () => null }))
 
 import Plans from './Plans'
 import { getPlan } from '../../../config/plans'
+import { PLAN_LIMITS } from '../../../engines/payment-engine/teacherPlans'
 
 function renderPage() {
   return render(
@@ -51,11 +52,28 @@ beforeEach(() => {
 })
 
 describe('/pricing — learner plans', () => {
-  it('offers the weekly and monthly rungs', () => {
+  it('offers the day pass, weekly and monthly rungs', () => {
     renderPage()
     const section = learnerSection()
+    expect(within(section).getByText('Day pass')).toBeInTheDocument()
     expect(within(section).getByText('Weekly')).toBeInTheDocument()
     expect(within(section).getByText('Monthly')).toBeInTheDocument()
+  })
+
+  it('prices the day pass at K5 from the ladder and opens the checkout on it', async () => {
+    expect(getPlan('day').price).toBe(5)
+    mockAuth = { currentUser: { uid: 'u1' }, isTeacher: false, userProfile: { role: 'learner', isMinor: false } }
+    renderPage()
+    const section = learnerSection()
+    expect(within(section).getByText(String(getPlan('day').price))).toBeInTheDocument()
+    await userEvent.click(within(section).getByRole('button', { name: /Get Day pass/i }))
+    expect(navigate).toHaveBeenCalledWith('/my-subscription', { state: { planId: 'day_pass' } })
+  })
+
+  it('leaves the web-only day pass off the Android build', () => {
+    mockNative = true
+    renderPage()
+    expect(within(learnerSection()).queryByText('Day pass')).not.toBeInTheDocument()
   })
 
   it('prints the prices the ladder declares, not hard-coded ones', () => {
@@ -104,6 +122,18 @@ describe('/pricing — learner plans', () => {
     // so assert on the CTA buttons, which only the cards render.
     expect(screen.getByRole('button', { name: /^Go Pro$/ })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: /^Go Max$/ })).toBeInTheDocument()
+  })
+
+  it('states ONE free lesson-plan allowance, the one the server meters', () => {
+    // The card once said 8, the comparison table said 2, and the server
+    // enforced 8. Both now read PLAN_LIMITS, which mirrors the server.
+    const free = PLAN_LIMITS.free.lesson_plan
+    expect(free).toBe(2)
+    renderPage()
+    expect(document.body.textContent).toContain(`${free} lesson plans / month`)
+    const row = screen.getByText('Lesson plans').closest('tr')
+    expect(within(row).getAllByRole('cell')[1].textContent).toBe(String(free))
+    expect(document.body.textContent).not.toMatch(/\b8\s*lesson plans/)
   })
 
   it('scopes the comparison table to the teacher plans now that the page is shared', () => {
