@@ -93,7 +93,7 @@ export function SeedImportPanel() {
               {!result && (
                 <p className="text-sm text-neutral-700 leading-relaxed">
                   {summary
-                    ? <>This creates <strong>{summary.notes} study notes</strong> + <strong>{summary.quizzes} practice quizzes</strong> ({summary.questions} questions), published for Grade&nbsp;7. Notes already imported are <strong>skipped</strong>, so it's safe to run again.</>
+                    ? <>This creates <strong>{summary.notes} study notes</strong> + <strong>{summary.quizzes} practice quizzes</strong> ({summary.questions} questions), published for Grade&nbsp;7. Notes already imported are <strong>skipped</strong>, so it's safe to run again.{summary.oldNotes ? <> The {summary.oldNotes} old-style notes are <strong>left as they are</strong>, so notes you took offline stay offline.</> : ''}</>
                     : 'Loading…'}
                 </p>
               )}
@@ -127,7 +127,7 @@ export function SeedImportPanel() {
                       <Check size={14} className="inline text-emerald-600" /> Done — <strong>{result.created}</strong> created
                       {result.updated ? <>, <strong>{result.updated}</strong> updated</> : ''}
                       {result.published ? <>, <strong>{result.published}</strong> published</> : ''}
-                      {', '}{result.skipped} skipped{result.failed ? <>, <span className="text-red-600">{result.failed} failed</span></> : ''}
+                      {', '}{result.skipped} skipped{result.old ? <>, {result.old} old-style left as they are</> : ''}{result.failed ? <>, <span className="text-red-600">{result.failed} failed</span></> : ''}
                       {result.quizzes ? <> · {result.quizzes} quizzes created{result.repaired ? <> ({result.repaired} relinked)</> : ''}</> : ''}.
                     </p>
                   )}

@@ -118,5 +118,27 @@ test('digestive label diagram: Small intestine is the LEFT slot, Large the RIGHT
   assert(large.x > 0.5, `Large intestine slot must sit in the right column (x=${large?.x})`)
 })
 
+test('every [[tap word]] in a reader note has a glossary entry', () => {
+  // A [[word]] with no entry renders as a tappable word that opens nothing.
+  for (const n of bundle.notes) {
+    const gloss = new Set(n.blocks.filter((b) => b.type === 'glossary').flatMap((b) => b.entries.map((e) => e.word.toLowerCase())))
+    if (gloss.size === 0) continue
+    for (const m of JSON.stringify(n.blocks).matchAll(/\[\[(.+?)\]\]/g)) {
+      assert(gloss.has(m[1].toLowerCase()), `${n.seedKey}: [[${m[1]}]] has no glossary entry`)
+    }
+  }
+})
+
+test('2.1 Diseases is a reader-format note with its exercises at the end', () => {
+  const n = bundle.notes.find((x) => x.seedKey === 'g7sci_n_2_1')
+  assert(n && n.title === '2.1 Diseases', 'Diseases note missing or retitled (the term plan opens it by this title)')
+  const types = n.blocks.map((b) => b.type)
+  assert(types.includes('tapexplore') && types.includes('glossary'), 'not in the reader format')
+  const lastHeading = types.lastIndexOf('heading')
+  const after = types.slice(lastHeading + 1)
+  assert(after.filter((t) => t === 'sectioncheck').length >= 3, 'expected section checks after the last heading')
+  assert(after.includes('quiz'), 'practice quiz link should close the note')
+})
+
 console.log(`\n─── ${pass + fail} tests · ${pass} passed · ${fail} failed ───`)
 if (fail > 0) { for (const f of failures) console.error(`\n✖ ${f.name}\n  ${f.e.stack || f.e.message}`); process.exit(1) }

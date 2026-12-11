@@ -19,6 +19,9 @@ import { describe, it, expect, vi } from 'vitest'
 import { importGrade7Seed } from './seedImport'
 
 const DIGESTION = 'g7sci_n_1_1'
+const DISEASES = 'g7sci_n_2_1'
+// Still the first, flat version — retired from the learner app.
+const OLD_FLAT = 'g7sci_n_4_3'
 
 /** Fake deps. `existing` maps seedKey → the note doc findBySeedKey returns. */
 function deps(existing = {}) {
@@ -107,8 +110,48 @@ describe('importGrade7Seed — learner visibility', () => {
     const d = deps({})
     const summary = await importGrade7Seed(d)
 
-    expect(summary.created).toBe(summary.total)
+    // Every reader-format note is created; the old flat ones are not.
+    expect(summary.created).toBe(summary.total - summary.old)
+    expect(summary.created).toBeGreaterThanOrEqual(3)
     expect(d.publishNote).toHaveBeenCalledWith('note-new')
     expect(eventFor(d, DIGESTION)).toMatchObject({ status: 'created' })
+    expect(eventFor(d, DISEASES)).toMatchObject({ status: 'created' })
+  })
+})
+
+/**
+ * The bug pinned here: the old flat notes were taken offline on purpose
+ * (`cleanup:odd-notes`), and the importer — which publishes any note it
+ * finds unpublished — put every one of them back online in one click.
+ */
+describe('importGrade7Seed — old flat notes stay as they are', () => {
+  it('never looks up, updates or publishes an old flat note, even an unpublished stale one', async () => {
+    const offline = { id: 'old-1', seedKey: OLD_FLAT, isPublished: false, blocks: [{ type: 'paragraph', text: 'an older version' }] }
+    const d = deps({ [OLD_FLAT]: offline })
+
+    const summary = await importGrade7Seed(d)
+
+    expect(d.findBySeedKey).not.toHaveBeenCalledWith(OLD_FLAT)
+    expect(d.updateNote).not.toHaveBeenCalledWith('old-1', expect.anything())
+    expect(d.publishNote).not.toHaveBeenCalledWith('old-1')
+    expect(eventFor(d, OLD_FLAT)).toBeUndefined()
+    expect(summary.old).toBeGreaterThan(0)
+  })
+
+  it('creates no note and no quiz for an old flat note that was never imported', async () => {
+    const d = deps({})
+    await importGrade7Seed(d)
+
+    const createdTitles = d.createNote.mock.calls.map((c) => c[0].seedKey)
+    expect(createdTitles).not.toContain(OLD_FLAT)
+    expect(createdTitles).toContain(DIGESTION)
+  })
+
+  it('counts only the new notes and their quizzes in the confirmation summary', async () => {
+    const { seedSummary } = await import('./seedImport')
+    const s = seedSummary()
+    expect(s.notes).toBeGreaterThanOrEqual(3)
+    expect(s.oldNotes).toBeGreaterThan(0)
+    expect(s.notes + s.oldNotes).toBe(43)
   })
 })
