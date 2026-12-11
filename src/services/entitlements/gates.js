@@ -107,6 +107,16 @@ export const FEATURE_GATES = {
     body: 'Finish the whole {paperYear} paper and get it marked like the real exam.',
   },
 
+  // Exam mode on a paper the free set does not cover. Opened by a TAP on the
+  // locked Exam card on the quiz cover — a boundary, before any work has begun,
+  // never during a sitting. No quota: the lock is the plan, not a count.
+  PAPER_EXAM: {
+    tier: TIER.CONTEXTUAL,
+    icon: '⏱️',
+    title: 'Unlock exam mode',
+    body: "You're on the free plan. Sitting the whole {paperYear} paper on the clock needs a paid plan — choose one below.",
+  },
+
   PAPER_OFFLINE: {
     tier: TIER.CONTEXTUAL,
     icon: '⬇️',

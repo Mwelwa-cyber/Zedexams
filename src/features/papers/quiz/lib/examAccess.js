@@ -93,5 +93,5 @@ export const EXAM_ACCESS_COPY = Object.freeze({
  * unlock for either would be charging for something that would not help.
  */
 export function unlockGateFor(reason) {
-  return reason === EXAM_ACCESS.NEEDS_FULL_PAPER ? 'PAPER_CONTINUE' : null
+  return reason === EXAM_ACCESS.NEEDS_FULL_PAPER ? 'PAPER_EXAM' : null
 }

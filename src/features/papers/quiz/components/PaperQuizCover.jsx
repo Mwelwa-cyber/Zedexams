@@ -65,17 +65,25 @@ function ThemeToggle() {
   )
 }
 
-function ModeCard({ mode, selected, disabled, lockCopy, durationMin, durationExact, onSelect }) {
+function ModeCard({
+  mode, selected, disabled, lockCopy, durationMin, durationExact, onSelect, onLockedTap,
+}) {
   const copy = MODE_COPY[mode]
   const isExam = mode === QUIZ_MODE.EXAM
   const Icon = isExam ? IconClock : IconBolt
+  // A locked card that the learner can still TAP (to be shown how to unlock it)
+  // must stay in the tab order and receive clicks, so it is `aria-disabled`
+  // rather than `disabled`. It looks identical (`.is-locked` = the same grey)
+  // and never becomes the selected mode.
+  const tappable = disabled && typeof onLockedTap === 'function'
   return (
     <button
       type="button"
-      className={`pq-mode ${isExam ? 'is-exam' : 'is-practice'}`}
+      className={`pq-mode ${isExam ? 'is-exam' : 'is-practice'}${tappable ? ' is-locked' : ''}`}
       aria-pressed={selected}
-      disabled={disabled}
-      onClick={() => onSelect(mode)}
+      aria-disabled={tappable ? true : undefined}
+      disabled={disabled && !tappable}
+      onClick={() => (tappable ? onLockedTap() : onSelect(mode))}
     >
       <span className="pq-mode-top">
         <span className={`pq-mode-ico ${isExam ? 'is-exam' : 'is-practice'}`}>
@@ -115,6 +123,7 @@ function ModeCard({ mode, selected, disabled, lockCopy, durationMin, durationExa
           <span>
             <b>{lockCopy.title}</b>
             <span>{lockCopy.body}</span>
+            {tappable && <span className="pq-mode-unlock-hint">Tap to see how to unlock exam mode</span>}
           </span>
         </span>
       )}
@@ -136,6 +145,11 @@ export default function PaperQuizCover({
   examAccess,
   mode,
   onModeChange,
+  // Called when the learner taps the LOCKED Exam card. The page wires it to the
+  // entitlements unlock sheet; the cover itself knows no price (§8). Omit it
+  // and the locked card is a plain disabled button, as it is for a signed-out
+  // visitor, whom a purchase would not help.
+  onLockedExamTap,
   strictForward,
   onStrictForwardChange,
   onStart,
@@ -259,6 +273,7 @@ export default function PaperQuizCover({
                   durationMin={durationMin}
                   durationExact={durationExact}
                   onSelect={onModeChange}
+                  onLockedTap={m === QUIZ_MODE.EXAM ? onLockedExamTap : undefined}
                 />
               ))}
             </div>
