@@ -41,6 +41,7 @@ exports.buildQuizAiHandlers = (deps) => {
     geminiApiKey,
     getAnthropicApiKey,
     getApiKey,
+    getFirestore,
     getUserRole,
     isEditQuestionAction,
     isStaffRole,
@@ -115,6 +116,74 @@ exports.buildQuizAiHandlers = (deps) => {
       });
 
       return {action, patch: parseEditedQuestion(raw)};
+    },
+
+    // AI-suggested topics for the Quiz Editor. Suggest only: the editor shows
+    // each one unticked and writes a topic only when staff tick it. Prefers
+    // topics already in use for the grade and subject (the topic quiz index
+    // plus the quiz's own topics), so a suggestion joins an existing topic
+    // quiz rather than starting a near-copy. Writes nothing.
+    suggestQuestionTopics: async (request) => {
+      await assertVerifiedAuth(request);
+      await assertCallableRateLimit(request, {action: "suggestQuestionTopics", userPerMin: 6});
+      recordAppCheckCallable(request, "suggestQuestionTopics");
+
+      const role = await getUserRole(request.auth.uid);
+      if (!isStaffRole(role)) {
+        throw new HttpsError(
+          "permission-denied",
+          "Only teachers and admins can use AI topic suggestions.",
+        );
+      }
+      const topicSuggest = require("./topicQuiz/topicSuggestCore");
+      const {indexDocId} = require("./topicQuiz/topicQuizIndexCore");
+      const {normalizeSubject} = require("./dailyQuiz/dailyQuizCore");
+
+      const questions = topicSuggest.cleanQuestionsInput(request.data?.questions);
+      if (!questions.length) {
+        throw new HttpsError("invalid-argument", "There are no questions with text to tag yet.");
+      }
+      const subject = cleanAiString(request.data?.subject, LIMITS.subject);
+      const grade = cleanAiString(request.data?.grade, LIMITS.grade);
+      await assertDailyLimit(request.auth.uid, role, "suggestQuestionTopics");
+
+      let indexTopics = [];
+      const docId = indexDocId(grade, normalizeSubject(subject));
+      if (docId) {
+        try {
+          const snap = await getFirestore().collection("topicQuizIndex").doc(docId).get();
+          if (snap.exists) indexTopics = topicSuggest.topicsFromIndexDoc(snap.data());
+        } catch (err) {
+          // The index only improves consistency; suggestions still work without it.
+          console.warn("[suggestQuestionTopics] index unreadable:", err?.message || err);
+        }
+      }
+      const knownTopics = topicSuggest.mergeKnownTopics(
+          indexTopics,
+          Array.isArray(request.data?.knownTopics) ? request.data.knownTopics.slice(0, 200) : [],
+      );
+
+      const {systemPrompt, messages} = topicSuggest.buildSuggestMessages({
+        subject, grade, knownTopics, questions,
+      });
+      const raw = await callAnthropic(getAnthropicApiKey(anthropicApiKey), {
+        systemPrompt,
+        messages,
+        maxTokens: 1500,
+        temperature: 0.1,
+        json: true,
+        track: {uid: request.auth.uid, tool: "suggestQuestionTopics"},
+      });
+      let suggestions;
+      try {
+        suggestions = topicSuggest.parseSuggestions(raw, {
+          ids: questions.map((q) => q.id),
+          knownTopics,
+        });
+      } catch {
+        throw new HttpsError("internal", "The AI reply could not be read. Please try again.");
+      }
+      return {suggestions, knownTopicCount: knownTopics.length};
     },
 
     generateQuizQuestions: async (request) => {

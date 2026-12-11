@@ -889,6 +889,17 @@ Editor (per question, or with the bulk Topic tool). The importer leaves it
 blank, so an untagged paper adds nothing. Names are grouped case- and
 space-insensitively.
 
+**AI suggests topics, staff decide.** In the Quiz Editor, select questions and
+press "✨ Suggest topics". `suggestQuestionTopics` (body in
+`quizAiHandlers.js`, pure prompt and parse in
+`functions/topicQuiz/topicSuggestCore.js`) suggests one topic per question,
+preferring a topic already in `topicQuizIndex/{grade}_{subject}` or in the
+quiz, copied letter for letter, so suggestions join existing topic quizzes.
+It writes nothing. `AiTopicSuggestModal` shows every suggestion UNTICKED and
+editable; only ticked rows go through `onStandaloneChange(idx, 'topic', …)`,
+and the quiz saves as usual. Never pre-tick a suggestion or write a topic
+from the callable: an AI topic counts only once a person has confirmed it.
+
 **The index holds references, never questions.** `topicQuizIndex/catalog`
 and `topicQuizIndex/{grade}_{subject}` are rebuilt nightly at 01:15 Lusaka by
 `rebuildTopicQuizIndexCron` and on demand by `adminRebuildTopicQuizIndex`
@@ -904,9 +915,11 @@ only on each paper's free run. Questions leaning on a passage, shared
 instruction, tick page or sub-parts are left out; pictures and tables stay,
 because `QuizRunner` draws them.
 
-Tests: `test:topic-quiz-index`, `test:topic-quiz-pick`, `test:rules-emulator`,
+Tests: `test:topic-quiz-index`, `test:topic-quiz-pick`, `test:topic-suggest`,
+`test:topic-suggest-review`, `test:rules-emulator`,
 `test:rules-collection-coverage`, `test:account-deletion-drift`, plus
-`TopicQuizPage.spec.jsx`.
+`TopicQuizPage.spec.jsx`, `AiTopicSuggestModal.spec.jsx` and the topic test in
+`QuizSectionsEditor.spec.jsx`.
 
 ### The games leaderboard is weekly, per grade, and server-written (2026-08-20)
 

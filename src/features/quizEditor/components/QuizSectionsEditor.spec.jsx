@@ -28,6 +28,16 @@ vi.mock('./QuizRichField', () => ({
   ),
 }))
 vi.mock('./QuestionAiAssistant.jsx', () => ({ default: () => null }))
+// The topic review has its own spec; here it is a stub that applies one
+// ticked topic so the editor's wiring (selection → onStandaloneChange) shows.
+vi.mock('./AiTopicSuggestModal.jsx', () => ({
+  default: ({ items, onApply }) => (
+    <div role="dialog" aria-label="Suggested topics">
+      {items.length} to review
+      <button type="button" onClick={() => onApply([{ id: items[0].id, topic: 'Fractions' }])}>Use ticked</button>
+    </div>
+  ),
+}))
 vi.mock('../../../curriculum/diagrams/DiagramSvg.jsx', () => ({ default: () => null }))
 vi.mock('../../../curriculum/diagrams/DiagramPicker.jsx', () => ({ default: () => null }))
 vi.mock('../../../editor/RichContent', () => ({ default: () => null }))
@@ -280,5 +290,23 @@ describe('QuizSectionsEditor — cropping a map from the source paper', () => {
   it('offers no paper crop when the quiz is not linked to a paper', () => {
     renderEditor({ sections: [mapSection()] })
     expect(screen.queryByRole('button', { name: /Crop from paper/ })).toBeNull()
+  })
+})
+
+describe('QuizSectionsEditor — AI topic suggestions', () => {
+  it('opens the review for the selected questions and writes only what is applied', () => {
+    const onStandaloneChange = vi.fn()
+    renderEditor({
+      sections: [standaloneSection('a'), standaloneSection('b')],
+      totalQuestions: 2,
+      onStandaloneChange,
+    })
+    fireEvent.click(screen.getByLabelText('Select question 2'))
+    fireEvent.click(screen.getByRole('button', { name: /Suggest topics/ }))
+    expect(screen.getByRole('dialog', { name: 'Suggested topics' })).toHaveTextContent('1 to review')
+    expect(onStandaloneChange).not.toHaveBeenCalled()
+    fireEvent.click(screen.getByRole('button', { name: 'Use ticked' }))
+    expect(onStandaloneChange).toHaveBeenCalledWith(1, 'topic', 'Fractions')
+    expect(screen.queryByRole('dialog', { name: 'Suggested topics' })).not.toBeInTheDocument()
   })
 })

@@ -3575,6 +3575,23 @@
       "classification": "secrets-bound",
       "batch": null
     },
+    "suggestQuestionTopics": {
+      "kind": "onCall",
+      "inline": false,
+      "options": {
+        "secrets": "[anthropicApiKey]",
+        "region": "\"us-central1\"",
+        "timeoutSeconds": "60",
+        "enforceAppCheck": "shouldEnforceAppCheck(\"suggestQuestionTopics\")"
+      },
+      "optionsFrom": "index.js",
+      "optionsUnresolved": null,
+      "target": null,
+      "rewritePath": null,
+      "rewriteRegion": null,
+      "classification": "secrets-bound",
+      "batch": null
+    },
     "suggestQuizAnswers": {
       "kind": "onCall",
       "inline": false,
