@@ -240,7 +240,7 @@
             },
             {
               "key": "esophagus",
-              "name": "Gullet (Esophagus)",
+              "name": "Gullet (Oesophagus)",
               "url": "/notes/g7-sci-1-1-esophagus.jpg",
               "role": "A muscular tube (the gullet) that pushes the swallowed food down from the mouth into the stomach."
             },
@@ -339,7 +339,7 @@
               "note": "teeth chew, saliva softens"
             },
             {
-              "text": "Esophagus",
+              "text": "Oesophagus",
               "note": "pushes food down to the stomach"
             },
             {
@@ -576,232 +576,750 @@
       "grade": "7",
       "blocks": [
         {
-          "type": "objectives",
-          "items": [
-            "Distinguish between a virus and a bacterium.",
-            "Explain how viruses and bacteria affect health.",
-            "Identify common diseases of the skin.",
-            "Explain how health services affect how common diseases are."
+          "id": "gl",
+          "type": "glossary",
+          "entries": [
+            {
+              "word": "disease",
+              "meaning": "An illness that stops the body working well 🤒",
+              "how": "Many diseases are caused by tiny living things called germs.",
+              "examples": [
+                "Cholera is a **disease** spread by dirty water."
+              ]
+            },
+            {
+              "word": "virus",
+              "meaning": "A very tiny germ that can only grow inside living cells 🦠",
+              "how": "Viruses are smaller than bacteria and cannot live on their own.",
+              "examples": [
+                "Measles is caused by a **virus**."
+              ]
+            },
+            {
+              "word": "bacteria",
+              "meaning": "Tiny living things with one cell 🔬 (one is a bacterium)",
+              "how": "Some bacteria cause disease, but many are useful.",
+              "examples": [
+                "Cholera and TB are caused by **bacteria**."
+              ]
+            },
+            {
+              "word": "viral disease",
+              "meaning": "A disease caused by a virus",
+              "how": "Most viral diseases have no cure, so we prevent them.",
+              "examples": [
+                "Measles, chicken pox and the common cold are **viral diseases**."
+              ]
+            },
+            {
+              "word": "bacterial disease",
+              "meaning": "A disease caused by bacteria",
+              "how": "Most bacterial diseases can be treated with antibiotics.",
+              "examples": [
+                "Cholera, typhoid and TB are **bacterial diseases**."
+              ]
+            },
+            {
+              "word": "contagious",
+              "meaning": "Spreads easily from person to person 🤝",
+              "how": "A contagious disease passes on through touch, air, food or water.",
+              "examples": [
+                "Measles is very **contagious**."
+              ]
+            },
+            {
+              "word": "airborne",
+              "meaning": "Spread through the air 💨",
+              "how": "Germs travel in tiny droplets when a sick person coughs or sneezes.",
+              "examples": [
+                "TB is an **airborne** disease."
+              ]
+            },
+            {
+              "word": "antibiotics",
+              "meaning": "Medicines that kill bacteria 💊",
+              "how": "They work on bacteria, not on viruses.",
+              "examples": [
+                "Typhoid is treated with **antibiotics**."
+              ]
+            },
+            {
+              "word": "vaccine",
+              "meaning": "Medicine that teaches the body to fight a germ before it arrives 💉",
+              "how": "Given by injection or as drops in the mouth. Getting one is called immunisation.",
+              "examples": [
+                "Children get a measles **vaccine** at about 9 months."
+              ]
+            },
+            {
+              "word": "dehydrated",
+              "meaning": "When the body has lost too much water 💧",
+              "how": "Heavy vomiting and diarrhoea can make a person dehydrated.",
+              "examples": [
+                "Cholera can make a person **dehydrated** very quickly."
+              ]
+            },
+            {
+              "word": "immune system",
+              "meaning": "The body's defence system 🛡️",
+              "how": "White blood cells fight germs that get into the body.",
+              "examples": [
+                "HIV makes the **immune system** weak."
+              ]
+            },
+            {
+              "word": "ARVs",
+              "meaning": "Antiretroviral drugs",
+              "how": "They do not cure HIV, but they control it and help a person live a longer, healthier life.",
+              "examples": [
+                "**ARVs** are given free in government clinics."
+              ]
+            },
+            {
+              "word": "fungus",
+              "meaning": "A living thing like mould that can grow on skin",
+              "how": "Ringworm and athlete's foot are caused by a fungus, not by bacteria.",
+              "examples": [
+                "Ringworm is caused by a **fungus**."
+              ]
+            }
           ]
         },
         {
+          "id": "p1",
+          "type": "paragraph",
+          "text": "We are healthy when we are not sick. Good **hygiene** (keeping our bodies and surroundings clean) and a **balanced diet** help us stay healthy, so we can go to school and do our work."
+        },
+        {
+          "id": "p2",
+          "type": "paragraph",
+          "text": "Most [[disease]]s are caused by tiny living things in our environment called germs. Two kinds of germs are [[virus]]es and [[bacteria]]. They are so small that you can only see them with a very powerful microscope, and they multiply very fast."
+        },
+        {
+          "id": "t1",
+          "type": "tip",
+          "lines": [
+            "**The big question for every disease:** is it caused by a virus or by bacteria? That tells you how it is treated."
+          ]
+        },
+        {
+          "id": "h1",
+          "type": "heading",
+          "level": 2,
+          "text": "Viruses and bacteria"
+        },
+        {
+          "id": "kp1",
+          "type": "keypoints",
+          "items": [
+            "Viral diseases: HIV and AIDS, measles, chicken pox, common cold, mumps, flu, polio",
+            "Bacterial diseases: cholera, typhoid, tuberculosis (TB), diphtheria",
+            "Antibiotics treat bacteria. Most viral diseases have no cure, so we prevent them."
+          ]
+        },
+        {
+          "id": "img1",
+          "type": "image",
+          "url": "/notes/g7-sci-2-1-virus-bacterium.jpg",
+          "caption": "🔬 A bacterium and a virus, made much bigger. A real virus is far smaller than a bacterium."
+        },
+        {
+          "id": "p3",
+          "type": "paragraph",
+          "text": "A disease caused by a virus is a [[viral disease]]. Examples are HIV and AIDS, measles, chicken pox, the common cold and mumps."
+        },
+        {
+          "id": "p4",
+          "type": "paragraph",
+          "text": "A disease caused by bacteria is a [[bacterial disease]]. Examples are cholera, tuberculosis (TB), typhoid, diphtheria, syphilis and gonorrhoea."
+        },
+        {
+          "id": "tb1",
+          "type": "table",
+          "headers": [
+            "Virus 🦠",
+            "Bacteria 🔬"
+          ],
+          "rows": [
+            {
+              "cells": [
+                "Usually smaller",
+                "Slightly larger"
+              ]
+            },
+            {
+              "cells": [
+                "Cannot live on its own",
+                "Can live on its own"
+              ]
+            },
+            {
+              "cells": [
+                "Thought to be non-living",
+                "Living things"
+              ]
+            },
+            {
+              "cells": [
+                "Usually spreads disease more easily",
+                "Not all cause disease; some are useful"
+              ]
+            },
+            {
+              "cells": [
+                "Hard to control; most viral diseases have no cure",
+                "Most can be controlled with vaccines and antibiotics"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "n1",
+          "type": "note",
+          "lines": [
+            "**Not all bacteria are bad!** The bacteria in our digestive system help us, and bacteria that make dead plants and animals rot (decomposition) keep the soil rich."
+          ]
+        },
+        {
+          "id": "h2",
+          "type": "heading",
+          "level": 2,
+          "text": "How germs get into the body 🚪"
+        },
+        {
+          "id": "te1",
+          "type": "tapexplore",
+          "prompt": "Tap each way in to see how germs enter.",
+          "items": [
+            {
+              "key": "bites",
+              "name": "Insect bites",
+              "role": "Some insects carry germs and pass them into the blood when they bite. This mostly applies to bacteria."
+            },
+            {
+              "key": "nose",
+              "name": "Through the nose",
+              "role": "Breathing in dirty (contaminated) air with germs in it, for example near a sick person who is coughing or sneezing."
+            },
+            {
+              "key": "mouth",
+              "name": "Through the mouth",
+              "role": "Eating food or drinking water that has germs in it."
+            },
+            {
+              "key": "skin",
+              "name": "Through the skin",
+              "role": "Touching the body of an infected person, or using things they have used."
+            }
+          ]
+        },
+        {
+          "id": "h3",
+          "type": "heading",
+          "level": 2,
+          "text": "Diseases caused by bacteria 🔬"
+        },
+        {
+          "id": "p5",
+          "type": "paragraph",
+          "text": "Many of these diseases are [[contagious]]: they spread easily from one person to another. Some, like TB, are [[airborne]]. Cholera makes the body [[dehydrated]]. **Tap each disease** to see how it spreads, its signs, and how to treat and prevent it."
+        },
+        {
+          "id": "te2",
+          "type": "tapexplore",
+          "items": [
+            {
+              "key": "cholera",
+              "name": "Cholera",
+              "role": "Spread by drinking dirty water or eating food touched by houseflies, cockroaches or unwashed hands. Signs: a lot of vomiting and diarrhoea, so the body loses water and becomes dehydrated; the person feels weak and tired. Without quick treatment it can kill.",
+              "parts": "Treatment: strong antibiotics, and oral rehydration solution (ORS) to put water back. Prevention: clean or boiled water, sewage treatment, washing hands after the toilet, and bleach (such as Jik) poured on vomit or faeces before cleaning up."
+            },
+            {
+              "key": "typhoid",
+              "name": "Typhoid",
+              "role": "Spread by dirty water and food, like cholera. Signs: vomiting and weakness, constipation that turns into diarrhoea, high fever, dry cough, strong stomach pains and red spots on the chest and stomach.",
+              "parts": "Treatment: antibiotics. Prevention: a vaccine, good hygiene, safe sewage disposal, boiling or treating drinking water, clean food and pasteurised milk."
+            },
+            {
+              "key": "tb",
+              "name": "Tuberculosis (TB)",
+              "role": "An airborne disease that attacks and damages the lungs. It spreads through droplets in the air, and also through milk from infected cows. Signs: a long-lasting cough with sputum (phlegm), swollen glands in the neck, body and chest pains, tiredness, fever, loss of appetite and weight loss.",
+              "parts": "Treatment: antibiotics, but it takes a long time, and the sick person may be kept apart in hospital. Prevention: a vaccine at birth, airy rooms, avoiding crowded places, boiling milk, and not sharing cups and plates with a sick person."
+            }
+          ]
+        },
+        {
+          "id": "fl1",
+          "type": "flow",
+          "steps": [
+            {
+              "text": "Dirty water or food",
+              "note": "carries cholera bacteria"
+            },
+            {
+              "text": "Germs swallowed",
+              "note": "they multiply in the gut"
+            },
+            {
+              "text": "Vomiting and diarrhoea",
+              "note": "the body loses a lot of water"
+            },
+            {
+              "text": "Dehydration",
+              "note": "the person becomes weak and tired"
+            },
+            {
+              "text": "Treatment",
+              "note": "ORS to replace water, antibiotics to kill the bacteria"
+            }
+          ]
+        },
+        {
+          "id": "t2",
+          "type": "tip",
+          "lines": [
+            "**Cholera and typhoid** both come from dirty water and food. **TB** comes through the air and attacks the **lungs**."
+          ]
+        },
+        {
+          "id": "h4",
+          "type": "heading",
+          "level": 2,
+          "text": "Diseases caused by viruses 🦠"
+        },
+        {
+          "id": "p6",
+          "type": "paragraph",
+          "text": "Most viral diseases have **no cure**, and [[antibiotics]] do not work on viruses. That is why we prevent them, mostly with a [[vaccine]], good hygiene and clean surroundings. HIV attacks the [[immune system]], and [[ARVs]] help to control it."
+        },
+        {
+          "id": "te3",
+          "type": "tapexplore",
+          "items": [
+            {
+              "key": "hiv",
+              "name": "HIV and AIDS",
+              "role": "HIV is the virus that causes AIDS. In the blood it destroys the white blood cells that fight germs, so the immune system becomes weak and the person falls sick easily, for example with TB or pneumonia. Signs include weight loss, tiredness, night sweats, a long dry cough, long diarrhoea, fever, itchy rashes and oral thrush (a white coating in the mouth).",
+              "parts": "HIV spreads through blood and body fluids: unprotected sex with an infected person, sharing needles, a transfusion of infected blood, or from a mother to her baby at birth or through breastfeeding. There is no cure and no vaccine yet, but ARVs control it and help people live longer, healthier lives. Clinics also help parents protect unborn babies."
+            },
+            {
+              "key": "measles",
+              "name": "Measles",
+              "url": "/notes/g7-sci-2-1-measles.jpg",
+              "role": "Very contagious and airborne, spread by coughing and sneezing. It mostly attacks children. Signs: fever, a bad cold, runny nose, dry cough, itchy red eyes and a rash that starts behind the ears.",
+              "parts": "There is no medicine that cures it. Prevention: a vaccine at about 9 months, and avoiding crowded places."
+            },
+            {
+              "key": "flu",
+              "name": "Influenza (flu)",
+              "role": "Signs: fever, headache, dizziness, weakness and painful muscles, then a dry cough, sore eyes and difficulty breathing. It can harm the heart and is common in the cold season.",
+              "parts": "There is no cure. Prevention: a vaccine before winter, especially for old and sickly people."
+            },
+            {
+              "key": "polio",
+              "name": "Polio (poliomyelitis)",
+              "role": "A childhood killer disease, airborne through coughing and sneezing. Signs: fever, cold, sore muscles and paralysis of one or both legs that does not go away.",
+              "parts": "There is no cure. Prevention: oral vaccine (drops in the mouth), and good hygiene and sanitation."
+            }
+          ]
+        },
+        {
+          "id": "nt2",
+          "type": "note",
+          "lines": [
+            "HIV and AIDS hurt families and the whole country: sick people often cannot work, carers lose time and money, and children can lose their parents.",
+            "You **cannot** get HIV from hugging, playing, or sharing a desk or a plate with someone. Treat people living with HIV with kindness."
+          ]
+        },
+        {
+          "id": "mk1",
+          "type": "mistake",
+          "wrong": "Antibiotics will cure flu or measles.",
+          "correct": "Antibiotics only kill bacteria. Flu and measles are caused by viruses, so we prevent them with vaccines."
+        },
+        {
+          "id": "h5",
+          "type": "heading",
+          "level": 2,
+          "text": "Common skin diseases 🖐️"
+        },
+        {
+          "id": "p7",
+          "type": "paragraph",
+          "text": "The skin is the **largest organ** of the body. It covers and protects the tissues inside, but it can be attacked by diseases too. Some are caused by germs, one by a [[fungus]], and one by a poor diet. **Tap each one** to learn about it."
+        },
+        {
+          "id": "te4",
+          "type": "tapexplore",
+          "items": [
+            {
+              "key": "ringworm",
+              "name": "Ringworm",
+              "role": "Caused by a fungus, not a worm. It makes a red, itchy patch that spreads outwards in a ring. On the head it causes round bald patches; between the toes it causes cracks (athlete's foot). It spreads by touch and by shared clothes, combs, towels and shoes.",
+              "parts": "Treatment: antifungal cream or powder; for athlete's foot, soaking the feet in potassium permanganate solution. Prevention: do not share towels, clothes, combs, hairbrushes or shoes."
+            },
+            {
+              "key": "measles-skin",
+              "name": "Measles rash",
+              "url": "/notes/g7-sci-2-1-measles.jpg",
+              "role": "Measles (a virus) causes a rash of small pimples that starts behind the ears and spreads quickly over the whole body, with fever, a bad cold, runny nose, dry cough and itchy red eyes."
+            },
+            {
+              "key": "scabies",
+              "name": "Scabies",
+              "url": "/notes/g7-sci-2-1-scabies.jpg",
+              "role": "Caused by tiny mites that burrow into the skin. It makes a red, bumpy, very itchy rash on the wrists, between the fingers, in the armpits and around the waist. It spreads through touch and through infected clothes and bedding."
+            },
+            {
+              "key": "scurvy",
+              "name": "Scurvy",
+              "url": "/notes/g7-sci-2-1-scurvy.jpg",
+              "role": "Not caused by a germ: it comes from too little vitamin C in the diet. The gums swell and bleed, teeth may loosen or fall out, and there may be bleeding under the skin.",
+              "parts": "Prevention and treatment: eat foods with vitamin C, such as oranges, lemons, guavas, tomatoes, carrots, cabbage, spinach and potatoes."
+            },
+            {
+              "key": "warts",
+              "name": "Warts",
+              "role": "Caused by a virus that enters through a cut in the skin and makes the top layer grow into a bump. Warts can grow anywhere and spread by touch or by sharing towels and razors. They do not hurt.",
+              "parts": "Most go away on their own as the immune system fights them. Creams or a doctor can also remove them."
+            },
+            {
+              "key": "chickenpox",
+              "name": "Chicken pox",
+              "role": "A very contagious virus that mostly attacks children. It causes itchy rashes all over the body, even in the mouth, with fever, headache, loss of appetite and body aches.",
+              "parts": "Prevention: a vaccine for children and teenagers who have never had it."
+            },
+            {
+              "key": "skin-cancer",
+              "name": "Skin cancer",
+              "role": "Abnormal cells grow in the skin and can spread to other parts of the body. Most skin cancer comes from too much ultraviolet (UV) light from the sun.",
+              "parts": "Prevention: stay out of strong sun and use sunscreen. Treatment: a doctor usually removes it, and most skin cancers can be treated."
+            }
+          ]
+        },
+        {
+          "id": "t3",
+          "type": "tip",
+          "lines": [
+            "**Skin disease causes to remember:** ringworm = fungus, scabies = mites, scurvy = no vitamin C, warts and chicken pox = virus, skin cancer = sun."
+          ]
+        },
+        {
+          "id": "h6",
+          "type": "heading",
+          "level": 2,
+          "text": "Diseases and health services in Zambia 🏥"
+        },
+        {
+          "id": "p8",
+          "type": "paragraph",
+          "text": "Zambia's population is growing fast, so more people get sick and the clinics, hospitals, nurses, doctors and medicines are not always enough. People may wait for hours, or not get the medicine they need, so some diseases keep coming back."
+        },
+        {
+          "id": "b1",
+          "type": "bullets",
+          "items": [
+            "The government is building more clinics and hospitals.",
+            "More training centres for health workers are being opened.",
+            "ARVs and many other medicines are free in government clinics.",
+            "Children get their vaccines (immunisation) free of charge."
+          ]
+        },
+        {
+          "id": "th1",
           "type": "think",
           "lines": [
-            "Have you or someone you know ever had cholera or measles?",
-            "Do you think all tiny germs are harmful?"
+            "Find out: how many clinics or health centres are near your home? Are there enough nurses and medicines? Write short notes on what you find."
           ]
         },
         {
+          "id": "h7",
+          "type": "heading",
+          "level": 2,
+          "text": "Words to know 📖"
+        },
+        {
+          "id": "kt1",
           "type": "keyterms",
           "rows": [
             {
-              "term": "Virus",
-              "def": "A tiny, non-living germ that causes disease; most have no cure."
+              "term": "Viral disease",
+              "def": "a disease caused by a virus"
             },
             {
-              "term": "Bacteria",
-              "def": "Tiny living germs; some cause disease, many can be treated with antibiotics."
+              "term": "Bacterial disease",
+              "def": "a disease caused by bacteria"
             },
             {
-              "term": "Immunisation",
-              "def": "Giving a vaccine to protect against a disease."
+              "term": "Contagious",
+              "def": "spreads easily from one person to another"
+            },
+            {
+              "term": "Airborne",
+              "def": "spread through droplets in the air"
             },
             {
               "term": "Antibiotics",
-              "def": "Medicines that treat diseases caused by bacteria."
+              "def": "medicines that kill bacteria"
+            },
+            {
+              "term": "Vaccine",
+              "def": "medicine that protects you before you catch a disease"
+            },
+            {
+              "term": "ORS",
+              "def": "oral rehydration solution: puts water back into a dehydrated body"
+            },
+            {
+              "term": "ARVs",
+              "def": "antiretroviral drugs that control HIV"
             }
           ]
         },
         {
-          "type": "paragraph",
-          "text": "We stay healthy through good hygiene, a balanced diet and clean surroundings. Many diseases are caused by tiny **micro-organisms**. Two important ones are **viruses** and **bacteria**. Both can only be seen with a powerful microscope and both multiply very fast. (Remember: bacterium = one; bacteria = many.)"
-        },
-        {
+          "id": "h8",
           "type": "heading",
-          "level": 3,
-          "text": "Differences between a virus and a bacterium"
+          "level": 2,
+          "text": "Check yourself ✏️"
         },
         {
-          "type": "table",
-          "headers": [
-            "Virus",
-            "Bacterium"
+          "id": "sc1",
+          "type": "sectioncheck",
+          "q": "Which disease is caused by a virus?",
+          "options": [
+            {
+              "text": "Cholera",
+              "correct": false
+            },
+            {
+              "text": "Measles",
+              "correct": true
+            },
+            {
+              "text": "Tuberculosis",
+              "correct": false
+            }
           ],
-          "rows": [
+          "remediation": {
+            "explain": "**Cholera** and **TB** are caused by **bacteria**. **Measles** is caused by a **virus**, which is why antibiotics cannot cure it.",
+            "example": "Viruses: HIV, measles, chicken pox, flu, polio. Bacteria: cholera, typhoid, TB.",
+            "retryQ": "Try again: Which of these is a BACTERIAL disease?",
+            "retryOptions": [
+              {
+                "text": "Typhoid",
+                "correct": true
+              },
+              {
+                "text": "Chicken pox",
+                "correct": false
+              },
+              {
+                "text": "Polio",
+                "correct": false
+              }
+            ],
+            "retryHint": "Hint: it spreads through dirty water and food, like cholera."
+          }
+        },
+        {
+          "id": "sc2",
+          "type": "sectioncheck",
+          "q": "A person with cholera has lost a lot of water. What should they be given first?",
+          "options": [
             {
-              "cells": [
-                "Usually smaller.",
-                "Usually slightly larger."
-              ]
+              "text": "Oral rehydration solution (ORS)",
+              "correct": true
             },
             {
-              "cells": [
-                "Cannot live on their own.",
-                "Can live and survive on their own."
-              ]
+              "text": "Sunscreen",
+              "correct": false
             },
             {
-              "cells": [
-                "Thought to be non-living.",
-                "Living organisms."
-              ]
-            },
-            {
-              "cells": [
-                "Most viral diseases have no cure.",
-                "Not all bacteria cause disease — some are useful."
-              ]
-            },
-            {
-              "cells": [
-                "Hard to control.",
-                "Many controlled by immunisation and antibiotics."
-              ]
+              "text": "A measles vaccine",
+              "correct": false
             }
-          ]
-        },
-        {
-          "type": "heading",
-          "level": 3,
-          "text": "How germs get into the body"
-        },
-        {
-          "type": "bullets",
-          "items": [
-            "Bites from insects (mostly bacteria).",
-            "Through the nose, by breathing contaminated air.",
-            "Through the mouth, by eating or drinking contaminated food or water.",
-            "Through the skin, or by body-to-body contact with an infected person."
-          ]
-        },
-        {
-          "type": "heading",
-          "level": 3,
-          "text": "Common diseases"
-        },
-        {
-          "type": "table",
-          "headers": [
-            "Disease (cause)",
-            "Spread / symptoms",
-            "Treatment / prevention"
           ],
-          "rows": [
+          "remediation": {
+            "explain": "Cholera causes heavy **vomiting and diarrhoea**, so the body becomes **dehydrated**. **ORS** puts the water back, and antibiotics kill the bacteria.",
+            "example": "Lost water → ORS. Bacteria → antibiotics.",
+            "retryQ": "Try again: Losing too much water from the body is called …",
+            "retryOptions": [
+              {
+                "text": "dehydration",
+                "correct": true
+              },
+              {
+                "text": "immunisation",
+                "correct": false
+              },
+              {
+                "text": "digestion",
+                "correct": false
+              }
+            ],
+            "retryHint": "Hint: 'hydro' means water."
+          }
+        },
+        {
+          "id": "sc3",
+          "type": "sectioncheck",
+          "q": "Which skin disease is caused by a lack of vitamin C?",
+          "options": [
             {
-              "cells": [
-                "Cholera (bacteria)",
-                "Waterborne. Vomiting, diarrhoea, dehydration; can kill.",
-                "Antibiotics; oral rehydration; clean water, hygiene."
-              ]
+              "text": "Ringworm",
+              "correct": false
             },
             {
-              "cells": [
-                "Typhoid (bacteria)",
-                "Dirty food and water. Fever, stomach pains, red spots.",
-                "Antibiotics; vaccination, hygiene, boil water."
-              ]
+              "text": "Scurvy",
+              "correct": true
             },
             {
-              "cells": [
-                "Tuberculosis, TB (bacteria)",
-                "Airborne. Attacks lungs: cough with sputum, weight loss.",
-                "Antibiotics; immunisation at birth; ventilation."
-              ]
-            },
-            {
-              "cells": [
-                "HIV and AIDS (virus)",
-                "Unprotected sex, infected blood, needles, mother to child.",
-                "No cure/vaccine. ARVs control it; safe behaviour."
-              ]
-            },
-            {
-              "cells": [
-                "Measles (virus)",
-                "Airborne. Fever, cough, red eyes, rash behind ears.",
-                "No cure; vaccinate at about 9 months."
-              ]
-            },
-            {
-              "cells": [
-                "Polio (virus)",
-                "Airborne. Fever, sore muscles, paralysis of legs.",
-                "No cure; oral polio vaccine; good sanitation."
-              ]
-            },
-            {
-              "cells": [
-                "Chicken pox (virus)",
-                "Very infectious, children. Itchy rash, fever.",
-                "Vaccination."
-              ]
+              "text": "Warts",
+              "correct": false
             }
-          ]
+          ],
+          "remediation": {
+            "explain": "**Scurvy** is not caused by a germ. It comes from too little **vitamin C**, found in oranges, lemons, guavas and tomatoes. Ringworm is a **fungus** and warts are a **virus**.",
+            "example": "Bleeding gums + no fruit and vegetables → scurvy.",
+            "retryQ": "Try again: Ringworm is caused by a …",
+            "retryOptions": [
+              {
+                "text": "fungus",
+                "correct": true
+              },
+              {
+                "text": "worm",
+                "correct": false
+              },
+              {
+                "text": "lack of vitamin C",
+                "correct": false
+              }
+            ],
+            "retryHint": "Hint: it is not a worm at all, despite its name."
+          }
         },
         {
-          "type": "heading",
-          "level": 3,
-          "text": "Common skin diseases"
+          "id": "sc4",
+          "type": "sectioncheck",
+          "q": "Which is a way HIV can spread?",
+          "options": [
+            {
+              "text": "Sharing needles with an infected person",
+              "correct": true
+            },
+            {
+              "text": "Hugging a friend",
+              "correct": false
+            },
+            {
+              "text": "Sharing a desk",
+              "correct": false
+            }
+          ],
+          "remediation": {
+            "explain": "HIV lives in **blood and body fluids**. It spreads through sharing needles, infected blood, unprotected sex, and from a mother to her baby. It does **not** spread by hugging, playing or sharing a desk.",
+            "example": "Blood → yes. Hugs and handshakes → no.",
+            "retryQ": "Try again: Which drugs help control HIV?",
+            "retryOptions": [
+              {
+                "text": "ARVs",
+                "correct": true
+              },
+              {
+                "text": "Antibiotics",
+                "correct": false
+              },
+              {
+                "text": "Vitamin C",
+                "correct": false
+              }
+            ],
+            "retryHint": "Hint: they are given free in government clinics."
+          }
         },
         {
-          "type": "bullets",
-          "items": [
-            "**Ringworm** — caused by a fungus; inflamed patch, spread by contact.",
-            "**Scabies** — contagious rash caused by mites that burrow into the skin.",
-            "**Scurvy** — deficiency disease from lack of Vitamin C; gums swell and bleed.",
-            "**Chicken pox & warts** — caused by viruses.",
-            "**Skin cancer** — from too much UV radiation from the sun; prevent with sunscreen."
-          ]
-        },
-        {
-          "type": "note",
-          "lines": [
-            "Most viral diseases cannot be cured but can be prevented by immunisation. Most bacterial diseases can be treated with antibiotics. AIDS = Acquired Immune Deficiency Syndrome, caused by HIV."
-          ]
-        },
-        {
-          "type": "tip",
-          "lines": [
-            "First decide if a disease is viral (usually no cure, prevented by vaccine) or bacterial (often treated with antibiotics) — it answers many questions.",
-            "Learn which diseases are waterborne (cholera, typhoid) and which are airborne (TB, measles, flu, polio)."
-          ]
-        },
-        {
+          "id": "qc1",
           "type": "quickcheck",
-          "q": "Name the virus that causes AIDS.",
-          "a": "HIV (Human Immunodeficiency Virus).",
-          "level": "Easy"
+          "level": "Easy",
+          "q": "Fill in: Health is a state of not having a …",
+          "a": "disease (not being sick)."
         },
         {
+          "id": "qc2",
           "type": "quickcheck",
-          "q": "Is cholera caused by a virus or by bacteria?",
-          "a": "Bacteria.",
-          "level": "Medium"
+          "level": "Easy",
+          "q": "Fill in: Bacteria and … are examples of disease-causing micro-organisms.",
+          "a": "viruses."
         },
         {
-          "type": "mistake",
-          "wrong": "Antibiotics can cure viral diseases like measles.",
-          "correct": "Antibiotics treat bacterial diseases; most viral diseases are prevented by immunisation, not cured by antibiotics."
+          "id": "qc3",
+          "type": "quickcheck",
+          "level": "Easy",
+          "q": "Fill in: Cholera, tuberculosis and typhoid are examples of diseases caused by …",
+          "a": "bacteria."
         },
         {
-          "type": "exam",
-          "q": "State two ways HIV can be transmitted.",
-          "a": "Through unprotected sex with an infected person and through infected blood transfusion. (Also sharing needles, or mother to child.)"
+          "id": "qc4",
+          "type": "quickcheck",
+          "level": "Medium",
+          "q": "Fill in: Antiretrovirals are drugs given to … patients so that they live longer.",
+          "a": "HIV and AIDS patients."
         },
         {
-          "type": "summary",
-          "items": [
-            "Viruses are non-living and mostly have no cure; bacteria are living and many are treatable.",
-            "Cholera and typhoid are waterborne; TB, measles, flu and polio are airborne.",
-            "Skin diseases: ringworm (fungus), scabies (mites), scurvy (lack of Vitamin C).",
-            "More health facilities reduce the spread of disease."
-          ]
+          "id": "qc5",
+          "type": "quickcheck",
+          "level": "Easy",
+          "q": "Fill in: … is a disease that attacks and damages the lungs.",
+          "a": "Tuberculosis (TB)."
         },
         {
+          "id": "qc6",
+          "type": "quickcheck",
+          "level": "Medium",
+          "q": "Give two differences between a virus and a bacterium.",
+          "a": "A virus is smaller and cannot live on its own; bacteria are larger and can live on their own. (Also: viruses are thought to be non-living, bacteria are living; most viral diseases have no cure.)"
+        },
+        {
+          "id": "qc7",
+          "type": "quickcheck",
+          "level": "Medium",
+          "q": "Name two ways viruses and bacteria can enter the body.",
+          "a": "Any two: insect bites, breathing in dirty air through the nose, eating or drinking dirty food or water, touching an infected person."
+        },
+        {
+          "id": "qc8",
+          "type": "quickcheck",
+          "level": "Easy",
+          "q": "List two symptoms of cholera.",
+          "a": "Any two: a lot of vomiting, diarrhoea, dehydration, weakness and tiredness."
+        },
+        {
+          "id": "qc9",
+          "type": "quickcheck",
+          "level": "Easy",
+          "q": "Name two diseases of the skin.",
+          "a": "Any two: ringworm, measles, scabies, scurvy, warts, chicken pox, skin cancer."
+        },
+        {
+          "id": "qc10",
+          "type": "quickcheck",
+          "level": "Medium",
+          "q": "Give two things the Zambian government is doing to fight diseases.",
+          "a": "Any two: building more clinics and hospitals, opening training centres for health workers, giving ARVs and other medicines free, giving free vaccines to children."
+        },
+        {
+          "id": "qz1",
           "type": "quiz",
           "quizKey": "2.1 Diseases",
           "quizTitle": "2.1 Diseases — Practice Quiz",
           "questionCount": 15
+        },
+        {
+          "id": "ex1",
+          "type": "exam",
+          "q": "Exam alert: when a question asks how to treat or prevent a disease, first decide what causes it.",
+          "a": "Bacteria → antibiotics can treat it. Virus → no cure for most, so prevention with vaccines and hygiene. Scurvy → vitamin C foods."
         }
       ]
     },
