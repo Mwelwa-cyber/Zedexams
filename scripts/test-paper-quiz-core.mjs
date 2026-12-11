@@ -532,7 +532,7 @@ test('signed out and empty are their own reasons, and neither is a paywall', () 
   // Offering an unlock for either would charge for something that would not help.
   assert.equal(unlockGateFor(EXAM_ACCESS.SIGNED_OUT), null)
   assert.equal(unlockGateFor(EXAM_ACCESS.NO_QUESTIONS), null)
-  assert.equal(unlockGateFor(EXAM_ACCESS.NEEDS_FULL_PAPER), 'PAPER_CONTINUE')
+  assert.equal(unlockGateFor(EXAM_ACCESS.NEEDS_FULL_PAPER), 'PAPER_EXAM')
 })
 
 test('every refusal names what the learner CAN do (§8: never a dead end)', () => {

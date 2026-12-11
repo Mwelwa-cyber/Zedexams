@@ -55,7 +55,8 @@ import { PAPER_BOOKMARKS_KEY } from '../../lib/paperStorageKeys'
 import { QUIZ_MODE, isExam } from '../lib/quizModes'
 import { resolveExamSpec } from '../../../../utils/paperExamSpec'
 import { QUIZ_EVENT, buildEventProps } from '../lib/quizAnalytics'
-import { resolveExamAccess } from '../lib/examAccess'
+import { resolveExamAccess, unlockGateFor } from '../lib/examAccess'
+import { useUnlockFlow } from '../../../../services/entitlements'
 import { clockOffset } from '../lib/examClock'
 import { fromServerRows, markPaper } from '../lib/attemptMarking'
 import { correctIndexOf } from '../lib/answerKey'
@@ -209,6 +210,21 @@ export default function PaperQuizPage() {
     try { window.localStorage.setItem(PAPER_BOOKMARKS_KEY, JSON.stringify([...next])) } catch { /* private mode */ }
     setBookmarked(next.has(paperId))
   }, [paperId])
+
+  // A tap on the locked Exam card opens the same unlock sheet every other
+  // padlock does (prices + checkout). Only a reason a purchase can fix gets a
+  // handler: signed-out and empty-paper cards stay plain disabled buttons.
+  const { requestUnlock } = useUnlockFlow()
+  const unlockGate = unlockGateFor(examAccess.reason)
+  const handleLockedExamTap = useCallback(() => {
+    if (!unlockGate) return
+    requestUnlock(unlockGate, {
+      screen: 'paper-quiz-cover',
+      paperId,
+      paperYear: paper?.year || '',
+      paperTitle: paper?.title || '',
+    })
+  }, [unlockGate, requestUnlock, paperId, paper])
 
   const handleStart = useCallback(async () => {
     const started = await attempt.start({ mode, strictForward, questions: catalogueQuestions, freeSet, unlocked })
@@ -405,6 +421,7 @@ export default function PaperQuizPage() {
         examAccess={examAccess}
         mode={mode}
         onModeChange={setMode}
+        onLockedExamTap={unlockGate ? handleLockedExamTap : undefined}
         strictForward={strictForward}
         onStrictForwardChange={setStrictForward}
         onStart={handleStart}

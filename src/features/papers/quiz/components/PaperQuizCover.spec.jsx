@@ -153,6 +153,31 @@ describe('PaperQuizCover', () => {
     expect(text).not.toMatch(/kwacha|ZMW|premium|subscri|upgrade|\bpay\b/i)
   })
 
+  it('tapping the locked Exam card asks for the unlock, and does not select Exam', async () => {
+    const onLockedExamTap = vi.fn()
+    const props = renderCover({
+      mode: QUIZ_MODE.PRACTICE,
+      examAccess: { allowed: false, reason: EXAM_ACCESS.NEEDS_FULL_PAPER },
+      onLockedExamTap,
+    })
+    const card = screen.getByRole('button', { name: /Exam mode needs the whole paper/ })
+    expect(card).toHaveAttribute('aria-disabled', 'true')
+    await userEvent.click(card)
+    expect(onLockedExamTap).toHaveBeenCalledTimes(1)
+    expect(props.onModeChange).not.toHaveBeenCalled()
+  })
+
+  it('without an unlock handler the locked Exam card is inert (signed out, empty paper)', async () => {
+    const props = renderCover({
+      mode: QUIZ_MODE.PRACTICE,
+      examAccess: { allowed: false, reason: EXAM_ACCESS.SIGNED_OUT },
+    })
+    const card = screen.getByRole('button', { name: /Sign in to sit this as an exam/ })
+    expect(card).toBeDisabled()
+    await userEvent.click(card)
+    expect(props.onModeChange).not.toHaveBeenCalled()
+  })
+
   it('refuses to start an exam the learner may not sit', () => {
     renderCover({ examAccess: { allowed: false, reason: EXAM_ACCESS.NEEDS_FULL_PAPER } })
     expect(screen.getByRole('button', { name: /Start the exam/ })).toBeDisabled()

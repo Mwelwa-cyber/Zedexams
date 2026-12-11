@@ -354,6 +354,10 @@
 }
 .pq-mode.is-practice[aria-pressed="true"] .pq-radio { border-color: var(--pq-coral); background: var(--pq-coral); }
 .pq-mode[disabled] { opacity: .62; cursor: default; }
+/* Locked but tappable: same grey as a disabled card, but it answers a tap. */
+.pq-mode.is-locked { opacity: .62; cursor: pointer; }
+.pq-mode.is-locked:hover, .pq-mode.is-locked:focus-visible { opacity: .85; }
+.pq-mode-locked .pq-mode-unlock-hint { color: var(--pq-indigo); font-weight: 900; margin-top: 6px; }
 
 .pq-mode-top { display: flex; gap: 13px; align-items: flex-start; padding: 15px; }
 .pq-mode-ico { width: 52px; height: 52px; border-radius: 16px; flex: none; display: grid; place-items: center; color: var(--pq-on-brand); }
