@@ -120,22 +120,22 @@
       "id": "tracing",
       "label": "Tracing",
       "renderType": "structured",
-      "support": "unsupported",
-      "note": "Prints as a figure with a work area. Dotted stroke guides are not drawn yet."
+      "support": "mapped",
+      "note": "Dotted lines, letters or numbers to trace, printed on writing lines."
     },
     {
       "id": "colouring",
       "label": "Colouring",
       "renderType": "structured",
-      "support": "unsupported",
-      "note": "Prints as a figure with a work area. Closed-shape artwork made for colouring is not drawn yet."
+      "support": "mapped",
+      "note": "Line pictures and shapes printed large enough to colour in."
     },
     {
       "id": "sorting",
       "label": "Sorting",
       "renderType": "structured",
-      "support": "unsupported",
-      "note": "Prints as a figure with a work area. Labelled group boxes to sort into are not drawn yet."
+      "support": "mapped",
+      "note": "Labelled boxes to draw or sort pictures into."
     },
     {
       "id": "diagram_labelling",

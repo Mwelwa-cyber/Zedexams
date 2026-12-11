@@ -710,6 +710,19 @@ async function caught(promise) {
       /ALLOWED QUESTION TYPES[^\n]*short answer/.test(ecePrompt));
   ok("no early-years task leaks out as a raw schema type",
       !/"type"\s*:\s*"counting"/.test(ecePrompt));
+  // Early years (2026-12): the figures those papers are made of, and the oral
+  // item contract, reach an early-childhood prompt — and ONLY that one.
+  ok("an early-years paper is told about the early-years figures",
+      ecePrompt.includes("EARLY YEARS FIGURES") && ecePrompt.includes("early_trace_text") &&
+      ecePrompt.includes("early_picture_sum"));
+  ok("an early-years paper is told how to write an oral item",
+      ecePrompt.includes("ORAL ITEMS") && ecePrompt.includes("teacherScript"));
+  reset();
+  claudeImpl = async () => validPaper();
+  await runAssessment({uid: "t1", rawInputs: {...INPUTS}, apiKey: "k", idempotencyKey: "00000000-0000-4000-8000-0000000000a7"});
+  const upperPrompt = calls.claude[0].opts.messages[0].content;
+  ok("a primary paper's prompt carries none of it",
+      !upperPrompt.includes("EARLY YEARS FIGURES") && !upperPrompt.includes("early_trace_text"));
 
   // ── Paper terminology (§4.1) ────────────────────────────────────────────
   // The words the paper may use are graded by level, and offering a term to the

@@ -110,6 +110,66 @@ export function looksLikeTopicFragment(label) {
   return false
 }
 
+// ── Hygiene: rows that are not curriculum topics at all ────────────────────
+// Some source sheets leak things into the TOPIC / SUB-TOPIC columns that are not
+// headings: a second "competences" table (bullet text under names like "Major
+// Theme"), column titles ("TOPICS", "FORM 1"), empty cells, and a run of coded
+// items joined into one cell. They are removed BEFORE the tree is restored so
+// the picker never offers them. Content is never rewritten: a row is dropped
+// whole, or a concatenated cell is split at its own codes.
+const JUNK_TOPIC_NAME_RE = /^(?:topics?|major\s+themes?|sub-?topics?|form\s*\d+|grade\s*\d+|competenc(?:e|ie)s?)$|\(\s*competenc(?:e|ie)s\s*\)/i
+const BULLET_RE = /^\s*[•●▪◦‣∙]\s*/
+const COLUMN_TITLE_SUB_RE = /^(?:form|grade)\s*\d+$|^topics?$/i
+// A dotted code that starts a new item inside one cell: "… 12.1.2 Irrigation".
+const INLINE_CODE_SPLIT_RE = /\s+(?=\d+(?:\.\d+)+\s+\S)/
+
+function isBulletText(s) { return BULLET_RE.test(s) || /\n\s*[•●▪◦‣∙]/.test(s) }
+
+/**
+ * Remove non-topic rows from ONE grade+subject's topic → sub-topics map.
+ * @returns {{topics: Map<string, string[]>, dropped: Array<{topic:string, reason:string}>}}
+ */
+export function cleanTopicEntries(inner) {
+  const source = inner instanceof Map ? inner : new Map(Object.entries(inner || {}))
+  const dropped = []
+  const staged = []
+  const sheetHasCodes = Array.from(source.keys()).some((t) => parseTopicCode(t))
+  for (const [rawTopic, rawSubs] of source) {
+    const topic = String(rawTopic ?? '')
+    const allSubs = Array.from(rawSubs || []).map((s) => String(s ?? '').trim()).filter(Boolean)
+    const bullets = allSubs.filter(isBulletText)
+    const subs = allSubs.filter((s) => !isBulletText(s) && !COLUMN_TITLE_SUB_RE.test(s) && s !== topic)
+    if (!topic.trim()) { dropped.push({ topic, reason: 'empty name' }); continue }
+    if (JUNK_TOPIC_NAME_RE.test(topic)) { dropped.push({ topic, reason: 'column title' }); continue }
+    // Competence bullets and nothing else, on an UNCODED row of a sheet that
+    // also carries coded topics → a row of the second table. On a sheet with no
+    // codes the bullets ARE the content and are kept.
+    if (bullets.length > 0 && subs.length === 0 && sheetHasCodes && !parseTopicCode(topic)) { dropped.push({ topic, reason: 'competence bullets' }); continue }
+    // Several coded items run together in one cell → one topic per item.
+    const parts = repairCodeSpacing(topic).split(INLINE_CODE_SPLIT_RE)
+    if (parts.length >= 2 && parts.every((p) => parseTopicCode(p)?.title)) {
+      for (const p of parts) staged.push({ topic: p.trim(), subs: [] })
+      dropped.push({ topic, reason: 'split concatenated cell' })
+      continue
+    }
+    staged.push({ topic, subs })
+  }
+  // In a catalogue that carries codes, an UNCODED row with no sub-topics is a
+  // stray cell ("Productivity Tools" from the competences table). A wholly
+  // uncoded sheet (ECE strands) has no codes to compare against and is kept.
+  const anyCoded = staged.some((e) => parseTopicCode(e.topic))
+  const topics = new Map()
+  for (const e of staged) {
+    if (anyCoded && !parseTopicCode(e.topic) && e.subs.length === 0) {
+      dropped.push({ topic: e.topic, reason: 'uncoded and empty in a coded sheet' })
+      continue
+    }
+    const prev = topics.get(e.topic)
+    topics.set(e.topic, prev ? Array.from(new Set([...prev, ...e.subs])) : e.subs)
+  }
+  return { topics, dropped }
+}
+
 // Below this share of numbered entries a catalogue is treated as un-numbered
 // (ECE / Lower Primary strand sheets), and fragment folding is skipped so a
 // code-free sheet can never collapse into its first entry.
@@ -133,7 +193,7 @@ const NUMBERED_SHARE_FOR_FRAGMENT_FOLDING = 0.6
  */
 export function normalizeTopicTree(inner) {
   const entries = []
-  for (const [topic, subs] of inner instanceof Map ? inner : new Map(Object.entries(inner || {}))) {
+  for (const [topic, subs] of cleanTopicEntries(inner).topics) {
     entries.push({
       topic: String(topic),
       subs: Array.from(subs || []),

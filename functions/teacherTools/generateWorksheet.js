@@ -33,6 +33,7 @@ const {validateWorksheet} = require("./worksheetSchema");
 const {PROMPT_VERSION, pickSystemPrompt, buildUserPrompt} =
   require("./worksheetPrompt");
 const {assertAndIncrement, refundGeneration} = require("./usageMeter");
+const {sanitizeFocus} = require("./syllabusFocus");
 const {requireAndReserveAiOperation, completeAiOperation, failAiOperation} =
   require("../aiOperations");
 const {LEARNING_ENVIRONMENT_VALUES} = require("./learningEnvironments");
@@ -188,6 +189,7 @@ function sanitizeInputs(raw = {}) {
     subject,
     topic: str(raw.topic, 120),
     subtopic: str(raw.subtopic, 160),
+    ...sanitizeFocus(raw),
     term: term >= 1 && term <= 3 ? term : null,
     lessonNumber: lessonNumber >= 1 ? lessonNumber : null,
     totalLessons: totalLessons >= 1 ? totalLessons : null,

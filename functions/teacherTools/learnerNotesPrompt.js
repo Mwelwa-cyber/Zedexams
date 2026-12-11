@@ -23,6 +23,7 @@
  */
 
 const {subjectNameForGrade} = require("./subjectNaming");
+const {focusPromptLines} = require("./syllabusFocus");
 
 const PROMPT_VERSION = "learner-notes.v1";
 
@@ -354,6 +355,7 @@ function buildLearnerUserPrompt(inputs = {}) {
     `- Subject: ${subjectNameForGrade(subject, grade)}`,
     `- Topic: ${topic}`,
     subtopic ? `- Sub-topic: ${subtopic}` : "",
+    ...focusPromptLines(inputs, previous),
     `- Medium of instruction: ${language}`,
     date ? `- Date: ${date}` : "",
     school ? `- School: ${school}` : "",

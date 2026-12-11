@@ -465,7 +465,11 @@ export default function QuizResultsV2() {
                       {section.passage.instructions && (
                         <RichContent value={section.passage.instructions} className="theme-accent-text mt-1 text-sm font-bold" />
                       )}
-                      {section.passage.imageUrl && <img src={section.passage.imageUrl} alt="Passage illustration" className="mt-3 max-h-72 w-full rounded-2xl object-contain" />}
+                      {section.passage.imageUrl
+                        ? <img src={section.passage.imageUrl} alt={section.passage.imageAlt || 'Passage illustration'} className="mt-3 max-h-72 w-full rounded-2xl object-contain" />
+                        : section.passage.imageDiagram?.libraryKey
+                          ? <div className="mt-3"><DiagramSvg libraryKey={section.passage.imageDiagram.libraryKey} params={section.passage.imageDiagram.params || {}} alt="Passage diagram" /></div>
+                          : null}
                       <RichContent value={section.passage.passageText} className="mt-3 text-sm leading-7" />
                     </div>
                     {section.questions.map(renderQuestion)}

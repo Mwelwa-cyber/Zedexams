@@ -106,6 +106,18 @@ const REGENERABLE_FIELDS = [
   'detectedType', 'subtype', 'topic', 'subtopic', 'competency',
   'specificOutcome', 'diagramText', 'sharedInstruction', 'numericTolerance',
   'numericUnit', 'matchingPairs', 'sequenceItems', 'subParts',
+  // The shapes mapAiQuestion actually emits for matching and fill-in-the-blank.
+  'matchingLeft', 'matchingRight', 'matchingAnswer', 'statements', 'wordBank',
+  'wordBankReuse', 'answerFormat', 'imageWidth',
+]
+
+// Fields that belong to the QUESTION, not to the slot or the teacher's layout:
+// a replacement either brings its own or has none. Copying only what arrives
+// would leave a rewritten question still marked oral, still carrying the old
+// teacher's script, or still asking for a figure brief that described the
+// question it replaced.
+const REPLACED_FIELDS = [
+  'oral', 'teacherScript', 'diagramBrief', 'diagramMode', 'diagramLabels', 'optionMedia',
 ]
 
 /**
@@ -138,6 +150,10 @@ export function mergeRegeneratedQuestion(existing = {}, incoming = {}, options =
   for (const field of REGENERABLE_FIELDS) {
     if (incoming[field] === undefined) continue
     next[field] = incoming[field]
+  }
+  for (const field of REPLACED_FIELDS) {
+    if (incoming[field] === undefined) delete next[field]
+    else next[field] = incoming[field]
   }
 
   // The slot is the authority on what this position is worth and what it

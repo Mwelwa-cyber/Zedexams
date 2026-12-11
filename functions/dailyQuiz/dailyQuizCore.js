@@ -488,6 +488,62 @@ function scoreAttempt({marks, voidedCount = 0, count = DAILY_QUIZ_QUESTION_COUNT
 }
 
 /**
+ * What voiding `questionId` does to ONE attempt. Pure; the handler applies it
+ * inside a transaction together with the leaderboard write.
+ *
+ * Returns `{skip: true}` when nothing changes: the learner never saw the
+ * question, it is already voided, or they already got it right.
+ *
+ * Otherwise the row becomes `voided + correct`. A SUBMITTED attempt is
+ * re-scored now and carries the board change; an IN-PROGRESS one only gets
+ * the row changed, because its finalising answer scores from the rows (and
+ * writes the board) itself — scoring it here as well would count it twice.
+ *
+ * The board change is what used to lose credit:
+ *  - a learner who finished on ZERO points was never written to the board
+ *    (the finalising write requires points > 0), so the old "bump, then take
+ *    the day back" pair left them with daysPlayed 0 and no name. Here the day
+ *    is counted only when it was not already (`addDay`), and the caller
+ *    supplies the name and the tie-break time for that first write;
+ *  - the two writes were separate and non-transactional, so a failure between
+ *    them inflated daysPlayed or, worse, failed after the attempt was already
+ *    marked voided — which a retry then skipped, so the points were never paid.
+ */
+function planVoidRecredit(attempt, questionId) {
+  const rows = (attempt && attempt.perQuestion) || [];
+  const row = rows.find((r) => String(r.questionId) === String(questionId));
+  if (!row || row.voided || row.correct) return {skip: true};
+  const perQuestion = rows.map((r) =>
+    String(r.questionId) === String(questionId) ? {...r, voided: true, correct: true} : r);
+  if (attempt.status !== "submitted") {
+    return {skip: false, perQuestion, scoreFields: null, board: null};
+  }
+  const marks = perQuestion.filter((r) => !r.voided).map((r) => (r.correct ? 1 : 0));
+  const voidedCount = perQuestion.filter((r) => r.voided).length;
+  const rescored = scoreAttempt({marks, voidedCount, count: attempt.total || DAILY_QUIZ_QUESTION_COUNT});
+  const before = Number(attempt.points) || 0;
+  const delta = rescored.points - before;
+  const onBoard = Boolean(attempt.ranked) && !attempt.boardHidden && delta !== 0;
+  return {
+    skip: false,
+    perQuestion,
+    scoreFields: {
+      correct: rescored.correct,
+      credited: rescored.credited,
+      points: rescored.points,
+      allCorrect: rescored.allCorrect,
+    },
+    board: onBoard ? {
+      points: delta,
+      // The finalising write only happened for points > 0, so a zero-point
+      // finish has no day (and no elapsed time) on the board yet.
+      addDay: before <= 0,
+      elapsedMs: before <= 0 ? (Number(attempt.elapsedMs) || 0) : 0,
+    } : null,
+  };
+}
+
+/**
  * Whether an admin may still change tomorrow's quiz.
  *
  * Two independent locks, and both matter. The clock lock (23:00) gives the
@@ -558,6 +614,7 @@ module.exports = {
   selectQuestions,
   buildQuizDoc,
   scoreAttempt,
+  planVoidRecredit,
   canEditQuiz,
   runwayFor,
   runwayLevel,

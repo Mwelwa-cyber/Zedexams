@@ -21,6 +21,11 @@ const {
   collectLivePathsFromQuestions,
   safeDelete,
 } = require("./helpers");
+// A picture under question-bank-images/ belongs to a question-bank row (it
+// arrived by inserting a bank question into this paper), so removing it from
+// the paper must never remove it from the bank, or from the other papers it is
+// in. See functions/questionBankImages/.
+const {deletablePaths} = require("../questionBankImages/bankImageOwnershipCore");
 
 /**
  * Build the set of Storage paths still referenced by the OTHER questions in
@@ -62,7 +67,7 @@ function makeDeletedTrigger(documentPath) {
         const data = event.data && event.data.data();
         if (!data) return;
         const bucket = getStorage().bucket();
-        const paths = collectQuestionImagePaths(data, bucket.name);
+        const paths = deletablePaths(collectQuestionImagePaths(data, bucket.name));
         if (paths.length === 0) return;
         // Don't delete a blob a sibling question still references. If the
         // sibling read throws it bubbles to the catch below and NOTHING is
@@ -97,8 +102,8 @@ function makeUpdatedTrigger(documentPath) {
         // Candidates: paths this question dropped (on the OLD doc, gone from
         // the NEW one). An unchanged image is in newPaths, so a plain autosave
         // produces an empty list and skips the sibling read entirely.
-        const removed = collectQuestionImagePaths(before, bucket.name)
-          .filter((path) => !newPaths.has(path));
+        const removed = deletablePaths(collectQuestionImagePaths(before, bucket.name)
+          .filter((path) => !newPaths.has(path)));
         if (removed.length === 0) return;
         // A dropped image may still be referenced by a sibling question (shared
         // figure / leftover duplicate). Keep it if so — same conservative rule

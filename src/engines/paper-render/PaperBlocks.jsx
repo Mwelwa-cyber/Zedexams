@@ -23,6 +23,13 @@ import { DEFAULT_ANSWER_LINES } from '../../utils/assessmentPaperLayout'
 import '../../shared/styles/assessmentStudio.css'
 
 const SECTION_LETTERS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('')
+// The letter printed before answer choice `i` — lower case on a paper whose
+// block says so (early years, or a teacher who chose a / b / c).
+function optLetter(block, i) {
+  const letter = SECTION_LETTERS[i] || '?'
+  return block && block.letterCase === 'lower' ? letter.toLowerCase() : letter
+}
+
 
 /**
  * An editor paragraph with nothing in it. `richTextToPaperHtml` returns this
@@ -111,6 +118,11 @@ export function PaperBlock({ block }) {
       </div>
     )
     case 'footerCode': return <div className="sv-paper-footer-code">{block.code}</div>
+    case 'teacherCheck': return (
+      <div className="sv-paper-teacher-check" style={{ margin: '2px 0 10px 28px', fontSize: '0.9em', fontStyle: 'italic' }}>
+        {block.text}
+      </div>
+    )
     case 'schoolFooter': return (
       <div style={{ textAlign: 'center', marginTop: 10, fontSize: 11, color: '#555' }}>
         {block.text}
@@ -246,7 +258,7 @@ function PaperPassageBlock({ block }) {
         </div>
       )}
       {block.imageDiagram?.libraryKey && (
-        <div className="sv-paper-diagram" style={{ textAlign: 'center', margin: '8px 0 2px' }}>
+        <div className="sv-paper-figure">
           <DiagramSvg
             libraryKey={block.imageDiagram.libraryKey}
             params={block.imageDiagram.params}
@@ -427,7 +439,7 @@ function PaperQuestionBlock({ block }) {
         ) : null
       ))}
       {block.imageDiagram?.libraryKey && (
-        <div className="sv-paper-diagram" style={{ textAlign: 'center', margin: '6px 0' }}>
+        <div className="sv-paper-figure">
           <DiagramSvg
             libraryKey={block.imageDiagram.libraryKey}
             params={block.imageDiagram.params}
@@ -645,16 +657,15 @@ function PaperMcqOptions({ block }) {
     ? <RichPaperHtml className="sv-opt-rich" html={block.optionsHtml[i]} />
     : optText(i))
   if (block.optionsMode === 'image') {
-    // Fixed-width option cells (140px) instead of `repeat(4, 1fr)`: a 1fr grid
-    // stretches each picture to a quarter of the paper width, so on a wide
-    // preview (or any render where `.sv-paper` isn't width-capped) the option
-    // images balloon to 300px+ and overflow the page. A fixed 140px track
-    // pins them to the SAME size the DOCX exporter uses for image options
-    // (see loadImageRun width:140 in assessmentToDocx.js) so the studio
-    // preview and the downloaded Word file agree, and `auto-fit` + centering
-    // keeps them tidy for any option count and wraps on a narrow screen.
+    // Four equal columns — the print stylesheet's `.options-image` grid
+    // (assessmentToPdf.js), which is also what the page count is MEASURED
+    // from. This used fixed 140px cells, which wrapped to 3 + 1 on a sheet
+    // with wider margins (early years) while the print renderer fitted all
+    // four in one row: the measured page held the question, the preview's
+    // taller version did not, and the sheet clipped option d. Capped at an A4
+    // content width so the library's wider, sheetless view cannot balloon them.
     return (
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, 140px)', gap: 8, margin: '8px 0', justifyContent: 'center' }}>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, minmax(0, 1fr))', gap: '8pt', margin: '6pt auto 8pt', maxWidth: '170mm' }}>
         {(block.options || []).map((opt, i) => {
           const media = block.optionMedia?.[i]
           const isCorrect = block.showAnswer && correct === i
@@ -668,7 +679,7 @@ function PaperMcqOptions({ block }) {
                     : <span style={{ fontSize: 24, color: '#888' }}>?</span>}
               </div>
               <div style={{ fontSize: 12, fontWeight: 700, color: isCorrect ? '#047857' : undefined }}>
-                {SECTION_LETTERS[i]}.{optText(i) ? <> {optBody(i)}</> : ''}{isCorrect ? ' ✓' : ''}
+                {optLetter(block, i)}.{optText(i) ? <> {optBody(i)}</> : ''}{isCorrect ? ' ✓' : ''}
               </div>
             </div>
           )
@@ -684,7 +695,7 @@ function PaperMcqOptions({ block }) {
           const isCorrect = block.showAnswer && correct === i
           return (
             <div key={i} style={{ display: 'grid', gridTemplateColumns: 'auto auto 1fr', gap: 6, alignItems: 'center', padding: '4px 6px', border: '1px solid #888', borderRadius: 3 }}>
-              <strong style={{ color: isCorrect ? '#047857' : undefined }}>{SECTION_LETTERS[i]}.</strong>
+              <strong style={{ color: isCorrect ? '#047857' : undefined }}>{optLetter(block, i)}.</strong>
               {media?.diagram?.libraryKey
                 ? <span style={{ width: 40, height: 40, display: 'inline-block' }}><DiagramSvg libraryKey={media.diagram.libraryKey} params={media.diagram.params} color="#1c1612" alt={media.alt || ''} /></span>
                 : media?.imageUrl
@@ -717,7 +728,7 @@ function PaperMcqOptions({ block }) {
         const isCorrect = block.showAnswer && correct === i
         return (
           <div key={i} style={isCorrect ? { color: '#047857', fontWeight: 700 } : undefined}>
-            <span className="sv-opt-letter">{SECTION_LETTERS[i]}.</span> {optBody(i)}{isCorrect ? '  ✓' : ''}
+            <span className="sv-opt-letter">{optLetter(block, i)}.</span> {optBody(i)}{isCorrect ? '  ✓' : ''}
           </div>
         )
       })}
@@ -836,7 +847,7 @@ function PaperAnswerBlock({ block }) {
   let body = null
   if (block.type === 'mcq' || block.type === 'tf') {
     const i = Number(block.correctAnswer)
-    const letter = SECTION_LETTERS[i] || '?'
+    const letter = optLetter(block, i)
     // Plain mirror first so a rich fraction option reads as "1/3" instead of
     // its literal `<span class="math-frac">` HTML.
     const opt = block.optionsPlain?.[i] ?? block.options?.[i] ?? ''

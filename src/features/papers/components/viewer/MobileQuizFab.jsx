@@ -27,7 +27,7 @@ function MobileQuizFab({ paperId, available, aboveDock = false }) {
           : 'calc(20px + env(safe-area-inset-bottom))',
       }}
       className={`lg:hidden fixed left-4 z-30 inline-flex items-center justify-center gap-2 rounded-full theme-accent-fill theme-on-accent min-h-[52px] text-sm font-black shadow-elev-lg active:scale-95 transition-all duration-300 ease-out ${
-        collapsed ? 'w-[52px] px-0' : 'px-5 py-3'
+        collapsed ? 'w-[52px] px-0 opacity-0 pointer-events-none' : 'px-5 py-3'
       }`}
     >
       <PencilLine size={collapsed ? 22 : 17} strokeWidth={2.4} />

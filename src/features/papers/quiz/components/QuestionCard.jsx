@@ -22,6 +22,8 @@ import TextToSpeechButton from '../../../../shared/components/TextToSpeechButton
 import { resolveQuestionFigure } from '../../../../utils/questionFigure'
 import { optionLetter, optionText, questionText } from '../lib/answerKey'
 import { IconCheck, IconX } from './QuizIcons'
+import TickPageQuestion from './TickPageQuestion'
+import { hasTickPage } from '../../../../utils/tickPageCore'
 
 /**
  * The value to hand <RichContent> for an option, so it renders with real
@@ -32,6 +34,67 @@ function richOptionValue(opt) {
   if (typeof opt === 'string') return opt
   if (typeof opt === 'object') return opt.textJSON ?? opt.text ?? ''
   return String(opt)
+}
+
+/**
+ * The shared map / diagram / passage a question belongs to (`question.stimulus`,
+ * attached server-side from the quiz's passages[]). Shown on every question of
+ * the group so a learner never has to scroll back. Also used by the results
+ * review, so a map question is reviewed beside its map.
+ */
+export function QuestionStimulus({ question }) {
+  const stimulus = question?.stimulus
+  if (!stimulus || !(stimulus.imageUrl || stimulus.diagram || stimulus.instructions || stimulus.passageText || stimulus.title)) {
+    return null
+  }
+  return (
+    <div className="pq-stimulus">
+      {stimulus.title ? <h3 className="pq-stimulus-title">{stimulus.title}</h3> : null}
+      {stimulus.instructions ? (
+        <div className="pq-passage"><RichContent value={stimulus.instructions} /></div>
+      ) : null}
+      {stimulus.imageUrl ? (
+        <div className="pq-figure">
+          <ZoomableImage
+            src={stimulus.imageUrl}
+            alt={stimulus.imageAlt || (stimulus.kind === 'map' ? 'Map' : 'Illustration')}
+            fallbackText={stimulus.title || ''}
+          />
+        </div>
+      ) : stimulus.diagram ? (
+        <div className="pq-figure">
+          <DiagramSvg libraryKey={stimulus.diagram.libraryKey} params={stimulus.diagram.params || {}} alt="Diagram" />
+        </div>
+      ) : null}
+      {stimulus.passageText && !(question.passage || question.passageJSON) ? (
+        <div className="pq-passage"><RichContent value={stimulus.passageText} /></div>
+      ) : null}
+    </div>
+  )
+}
+
+/** The question's own figure: a library diagram, an uploaded image, or the described fallback. */
+export function QuestionFigure({ question }) {
+  const figure = resolveQuestionFigure(question)
+  return (
+    <>
+      {figure.kind === 'diagram' && (
+        <div className="pq-figure">
+          <DiagramSvg libraryKey={figure.libraryKey} params={figure.params} alt="Question diagram" />
+        </div>
+      )}
+      {figure.kind === 'image' && (
+        <div className="pq-figure">
+          <ZoomableImage src={figure.imageUrl} alt="Question illustration" fallbackText={question.diagramText} />
+        </div>
+      )}
+      {/* The described-diagram fallback: a figure we could not draw. Mutually
+          exclusive with an image, so it never needs a place beside one. */}
+      {figure.kind === 'none' && question.diagramText && (
+        <div className="pq-passage">{question.diagramText}</div>
+      )}
+    </>
+  )
 }
 
 function Option({ question, index, chosen, revealed, correctIndex, onChoose, shaking }) {
@@ -101,10 +164,12 @@ export default function QuestionCard({
 }) {
   if (!question) return null
   const options = Array.isArray(question.options) ? question.options : []
-  const figure = resolveQuestionFigure(question)
-
+  // A question answered on the printed page: same key, same callbacks, drawn
+  // as rings over the scan instead of an option list. See tickPageCore.js.
+  const tickPage = hasTickPage(question)
   return (
     <div className="pq-qwrap">
+      <QuestionStimulus question={question} />
       {(question.passage || question.passageJSON) && (
         <div className="pq-passage">
           <RichContent
@@ -114,21 +179,9 @@ export default function QuestionCard({
         </div>
       )}
 
-      {figure.kind === 'diagram' && (
-        <div className="pq-figure">
-          <DiagramSvg libraryKey={figure.libraryKey} params={figure.params} alt="Question diagram" />
-        </div>
-      )}
-      {figure.kind === 'image' && (
-        <div className="pq-figure">
-          <ZoomableImage src={figure.imageUrl} alt="Question illustration" fallbackText={question.diagramText} />
-        </div>
-      )}
-      {/* The described-diagram fallback: a figure we could not draw. Mutually
-          exclusive with an image, so it never needs a place beside one. */}
-      {figure.kind === 'none' && question.diagramText && (
-        <div className="pq-passage">{question.diagramText}</div>
-      )}
+      {/* A tick-page question draws its own page (with the rings on it); its
+          `imageUrl` is only a fallback for apps that cannot. */}
+      {!tickPage && <QuestionFigure question={question} />}
       <ExtraQuestionImages question={question} />
 
       <div className="pq-stem">
@@ -146,6 +199,16 @@ export default function QuestionCard({
         )}
       </div>
 
+      {tickPage ? (
+        <TickPageQuestion
+          question={question}
+          chosen={chosen}
+          revealed={revealed}
+          correctIndex={correctIndex}
+          onChoose={onChoose}
+          shakingIndex={shakingIndex}
+        />
+      ) : (
       <div className="pq-opts">
         {options.map((_, i) => (
           <Option
@@ -163,6 +226,7 @@ export default function QuestionCard({
           <p className="pq-hint-foot">This question has no options configured yet.</p>
         )}
       </div>
+      )}
     </div>
   )
 }

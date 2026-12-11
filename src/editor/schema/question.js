@@ -171,6 +171,14 @@ export const questionSchema = z
     // from the curriculum module, not chosen from an enum — but bounded, and
     // optional so every existing question stays valid under .strict().
     learningOutcome: z.string().max(300).optional(),
+    // An ORAL item — the teacher asks it aloud or watches the child do it and
+    // ticks the paper ("Sound out the alphabet"). Early-years papers are mostly
+    // these. Optional and only ever written as true, so every existing question
+    // stays valid under .strict().
+    oral: z.literal(true).optional(),
+    // What the teacher says aloud for this item, when it differs from the
+    // printed wording. Printed in the Teacher's script, never on the paper.
+    teacherScript: z.string().max(500).optional(),
     // ── CBC curriculum tagging + import provenance ──
     // These sit alongside `topic` (already above) so an imported past-paper
     // question can carry its full CBC placement, and the shared Document
@@ -558,6 +566,24 @@ export const questionSchema = z
     // copies (hand-authored / imported / AI questions omit it). Lets the bank's
     // usage analytics and future de-dup trace a paper question back to its source.
     sourceBankId: z.string().max(64).optional(),
+
+    // "Tick on the paper": the printed page this question is answered ON, and
+    // where each option's circle sits (0–1 fractions of the page). Carries NO
+    // answer — the key stays in `correctAnswer`, so the exam strip and marking
+    // treat this as an ordinary MCQ. Written only by the Past Paper Studio's
+    // tick-page tool; optional so every other question is unchanged.
+    // See src/utils/tickPageCore.js.
+    tickPage: z
+      .object({
+        imageUrl: z.string().min(1).max(2000),
+        imageAlt: z.string().max(300),
+        zones: z.array(z.object({ x: z.number().min(0).max(1), y: z.number().min(0).max(1) }).strict()).min(2).max(6),
+        zoneSize: z.number().min(0.015).max(0.14),
+        zoneShape: z.enum(['circle', 'box']).optional(),
+        page: z.number().int().min(1).max(9999).optional(),
+      })
+      .strict()
+      .optional(),
 
     // ── Versioning ──
     contentVersion: z.literal(3),

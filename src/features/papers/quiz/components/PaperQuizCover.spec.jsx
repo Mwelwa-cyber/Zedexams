@@ -14,12 +14,18 @@
  *     guardrail: the leave path is never a dead end.
  */
 
-import { describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
 
+// The cover reads the theme to draw its day/night toggle. The provider is not
+// mounted here, so the hook is stubbed per test (default: no provider, which
+// throws exactly as the real one does and must leave the page intact).
+vi.mock('../../../../contexts/ThemeContext', () => ({ useTheme: vi.fn() }))
+
 import PaperQuizCover from './PaperQuizCover'
+import { useTheme } from '../../../../contexts/ThemeContext'
 import { EXAM_ACCESS } from '../lib/examAccess'
 import { QUIZ_MODE } from '../lib/quizModes'
 
@@ -50,11 +56,16 @@ function renderCover(overrides = {}) {
   return props
 }
 
+beforeEach(() => {
+  useTheme.mockImplementation(() => { throw new Error('useTheme must be used inside ThemeProvider') })
+})
+
 describe('PaperQuizCover', () => {
   it('states the paper\'s own facts, not a template\'s', () => {
     renderCover()
-    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(/Grade 7 English/)
-    expect(screen.getByText('PRISCA mock 2026 · 60 questions · 90 min')).toBeInTheDocument()
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Grade 7: English')
+    expect(screen.getByText('Past-paper quiz · PRISCA mock 2026')).toBeInTheDocument()
+    expect(screen.getByText('60 questions · 90 min')).toBeInTheDocument()
     // The duration is the PAPER's, and it reaches the exam card's copy too.
     expect(screen.getByText(/90 minutes on the clock/)).toBeInTheDocument()
   })
@@ -150,5 +161,43 @@ describe('PaperQuizCover', () => {
   it('surfaces a start failure rather than swallowing it', () => {
     renderCover({ startError: 'You need a connection to start an exam.' })
     expect(screen.getByText(/You need a connection/)).toBeInTheDocument()
+  })
+
+  it('renders without a theme provider, just without the day/night toggle', () => {
+    renderCover()
+    expect(screen.queryByRole('button', { name: /day mode|night mode/i })).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /Start the exam/ })).toBeInTheDocument()
+  })
+
+  it('offers night mode on a light page and writes a MODE, not a palette', async () => {
+    // Same contract as the learner header's pill: what it REPORTS is the
+    // palette on screen, what it WRITES is a mode, so tapping it is an answer.
+    const setThemeMode = vi.fn()
+    useTheme.mockReturnValue({ theme: 'oatmeal', setThemeMode })
+    renderCover()
+    await userEvent.click(screen.getByRole('button', { name: 'Switch to night mode' }))
+    expect(setThemeMode).toHaveBeenCalledWith('dark')
+  })
+
+  it('offers day mode on a dark page', async () => {
+    const setThemeMode = vi.fn()
+    useTheme.mockReturnValue({ theme: 'midnight', setThemeMode })
+    renderCover()
+    await userEvent.click(screen.getByRole('button', { name: 'Switch to day mode' }))
+    expect(setThemeMode).toHaveBeenCalledWith('light')
+  })
+
+  it('puts both modes side by side under Step 1 and the settings under Step 2', () => {
+    renderCover({ mode: QUIZ_MODE.EXAM })
+    expect(screen.getByRole('heading', { name: 'Step 1: Choose your mode' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Step 2: Settings' })).toBeInTheDocument()
+  })
+
+  it('drops the Step 2 heading with its content in practice mode', () => {
+    renderCover({ mode: QUIZ_MODE.PRACTICE })
+    expect(screen.queryByRole('heading', { name: /Step 2/ })).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /Start practising/ })).toBeInTheDocument()
+    // The expanded Practice card already says it; a note would repeat it.
+    expect(screen.queryByText(/Leaving early/)).not.toBeInTheDocument()
   })
 })

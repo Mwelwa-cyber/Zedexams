@@ -2049,13 +2049,14 @@ const PassageSectionCard = memo(function PassageSectionCard({
                 onFileSelect={file => onPassageImageUpload(sectionIndex, file)}
                 onRemove={() => onPassageImageRemove(sectionIndex)}
                 onCrop={onPassageImageCrop && passage.imageUrl ? () => onPassageImageCrop(sectionIndex, passage.imageUrl, passage) : undefined}
-                onCropFromPage={(() => {
-                  if (!onPassageCropFromPage) return undefined
-                  const page = Number(passage.figureMeta?.sourcePage)
-                  return Number.isInteger(page) && page >= 1
-                    ? () => onPassageCropFromPage(sectionIndex, passage)
-                    : undefined
-                })()}
+                // Offered on EVERY map/passage of a paper-linked quiz, not only
+                // ones the importer located: a map added by hand has no
+                // figureMeta.sourcePage, and gating on it hid the only way to
+                // crop it from the paper. With no known page the modal opens
+                // on page 1 and its Prev/Next buttons find the right one.
+                onCropFromPage={onPassageCropFromPage
+                  ? () => onPassageCropFromPage(sectionIndex, passage)
+                  : undefined}
                 cropFromPageNumber={Number(passage.figureMeta?.sourcePage) || null}
                 theme={theme}
               />

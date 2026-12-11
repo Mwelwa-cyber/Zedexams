@@ -54,6 +54,7 @@ import { assertNoBlobImageUrls, applyUploadedImageUrls } from '../../../utils/im
 import {
   shouldAutosaveToLibrary, shouldAutosaveOnDownload, paperSignature, isUntouchedPaper,
 } from '../lib/assessmentAutosave.js'
+import { useAutosavePreference } from '../../../hooks/useAutosavePreference'
 import {
   buildAssessmentDocumentTitle, buildAssessmentHeaderTitle, isGeneratedAssessmentTitle,
 } from '../lib/assessmentTitle.js'
@@ -107,6 +108,17 @@ import { buildAssessmentDocument } from '../../../utils/assessmentDocument'
 import { sanitizePaperStems } from '../lib/inlineOptionStem'
 import { usePaperPagination } from '../hooks/usePaperPagination'
 import { computePaperHealth } from '../lib/paperHealth'
+import {
+  analyseAnswerKey, answerKeyWarnings, planAnswerSpread, describeSpreadResult,
+} from '../lib/answerKeyBalance.js'
+import {
+  analyseTopicSpread, topicSpreadWarnings, planTopicMix, describeTopicMixResult,
+} from '../lib/topicSpread.js'
+import { resolveConfiguredChoiceCount } from '../../../utils/mcqChoices.js'
+import { resolveFooterCode, footerCodeSource, footerFormFields } from '../lib/paperFooter.js'
+import { offersTeacherScript } from '../../../utils/teacherScriptCore.js'
+import { isEarlyYearsBlockKey, earlyYearsQuestion } from '../lib/earlyYearsBlocks.js'
+import { isEarlyYearsLevel } from '../../../config/earlyYearsPrint.js'
 import { buildExportValidationReport } from '../lib/assessmentValidationReport'
 import { blockingIssuesByLocalId } from '../../../utils/assessmentExportGate'
 import { buildAssessmentExportReadiness } from '../../../utils/assessmentExportReadiness'
@@ -324,12 +336,18 @@ function mapAssessmentToForm(a = {}) {
     if (a.layout.pageSize) out.pageSize = a.layout.pageSize
     if (a.layout.orientation) out.orientation = a.layout.orientation
     if (a.layout.margins) out.margins = a.layout.margins
+    if (a.layout.bodyFont) out.bodyFont = a.layout.bodyFont
+    if (a.layout.bodySize) out.bodySize = a.layout.bodySize
   } else {
     copy('pageSize')
     copy('orientation')
     copy('margins')
   }
   copy('ungroupedOrder')
+  copy('optionLetterCase')
+  // A footer the teacher typed comes back; a generated one keeps following
+  // the paper's own fields.
+  Object.assign(out, footerFormFields(a))
   copy('mode')
   copy('importStatus')
   copy('sourceFileName')
@@ -434,6 +452,16 @@ function makeDefaultForm() {
     pageSize: 'a4',
     orientation: 'portrait',
     margins: 'normal',
+    // The body typeface, text size and answer-letter style for the preview,
+    // Print/PDF and Word alike. 'auto' resolves by level (earlyYearsPrint.js):
+    // an early-years paper prints big, round and lettered a / b; every other
+    // paper prints exactly as it always has (Times, 11.5pt, A / B).
+    bodyFont: 'auto',
+    bodySize: 'auto',
+    optionLetterCase: 'auto',
+    // '' = the automatic footer code (buildFooterCode). Anything typed here is
+    // printed instead and saved as the teacher's own (paperFooter.js).
+    customFooterCode: '',
     // Where the block of loose / ungrouped questions sits relative to the
     // sections: the number of sections that print before it. 0 = the loose
     // questions lead the paper (the historical default); the teacher can push
@@ -665,7 +693,7 @@ export default function AssessmentStudio() {
     [serializedPreview.questions],
   )
   const autoTitle = form.title.trim() || buildTitleFromForm(form)
-  const footerCode = buildFooterCode(form)
+  const footerCode = resolveFooterCode(form, buildFooterCode(form))
 
   // How the Paper Header renders. A paper that has been filed at least once
   // (opened from the library, or saved from here) AND whose required details
@@ -729,7 +757,10 @@ export default function AssessmentStudio() {
       pageSize: form.pageSize || 'a4',
       orientation: form.orientation || 'portrait',
       margins: form.margins || 'normal',
+      bodyFont: form.bodyFont || 'auto',
+      bodySize: form.bodySize || 'auto',
     },
+    optionLetterCase: form.optionLetterCase || 'auto',
     ungroupedOrder: form.ungroupedOrder ?? 0,
     passages: serializedPreview.passages,
     pagebreaks: serializedPreview.pagebreaks,
@@ -787,9 +818,29 @@ export default function AssessmentStudio() {
   )
   const paperBlocks = paperDocument.blocks
   const markingKeyBlocks = markingKeyDocument.blocks
+  // The answer key and the topic order. The generator is asked to spread both,
+  // but hand-typed, bank and scanned questions never pass through it, so the
+  // finished paper is what gets checked. Each question's key is read against
+  // the choice count that actually PRINTS for it (paper → section → question),
+  // so a fix can never move an answer onto a hidden option.
+  const choiceCountFor = useCallback((question, partId) => resolveConfiguredChoiceCount({
+    paper: form,
+    section: parts.find((p) => p.id === partId) || null,
+    question,
+    allowPerQuestion: Boolean(form.allowPerQuestionChoiceCount),
+  }), [form, parts])
+  const answerKey = useMemo(
+    () => analyseAnswerKey(sections, { choiceCountFor }),
+    [sections, choiceCountFor],
+  )
+  const topicSpread = useMemo(() => analyseTopicSpread(sections), [sections])
   const warnings = useMemo(
-    () => computeSmartWarnings(assessmentDoc, serializedPreview.questions),
-    [assessmentDoc, serializedPreview.questions],
+    () => [
+      ...computeSmartWarnings(assessmentDoc, serializedPreview.questions),
+      ...answerKeyWarnings(answerKey),
+      ...topicSpreadWarnings(topicSpread),
+    ],
+    [assessmentDoc, serializedPreview.questions, answerKey, topicSpread],
   )
 
   // Pre-publish validation — every blocking issue at once, folded into the
@@ -1038,6 +1089,20 @@ export default function AssessmentStudio() {
     showToast._t = window.setTimeout(() => setToast(null), 2500)
   }, [])
 
+  // The two one-tap fixes in Paper health. Each is planned against the paper
+  // the teacher is looking at and lands as ONE sections change, so Undo takes
+  // the whole fix back in one step.
+  function handleSpreadAnswers() {
+    const result = planAnswerSpread(sections, { choiceCountFor })
+    if (result.sections !== sections) setSections(result.sections)
+    showToast(describeSpreadResult(result), result.changes.length === 0 && !result.before.balanced)
+  }
+  function handleMixTopics() {
+    const result = planTopicMix(sections)
+    if (result.sections !== sections) setSections(result.sections)
+    showToast(describeTopicMixResult(result), result.moved.length === 0 && !result.before.mixed)
+  }
+
   // Visual Studio handoff (src/features/visualStudio): when this studio is
   // opened via "Send to Assessment Paper Studio" (?from=visual-studio), pull the
   // pending diagram out of sessionStorage and drop it onto the first question
@@ -1145,6 +1210,11 @@ export default function AssessmentStudio() {
   // baseline: the initial state here, the School-Profile seeding, "New paper",
   // and the edit-mode hydration of a saved paper. A teacher edit is then the
   // only thing that can make the paper differ from its baseline.
+  // Settings → Advanced → "Autosave drafts". Off: no device draft, no cloud
+  // draft and no library autosave — the paper is kept only when the teacher
+  // presses Save (or downloads, which saves first). The one switch every other
+  // studio already honours through useDraftManager / useDebouncedDraftWrite.
+  const autosaveEnabled = useAutosavePreference()
   const pristineBaselineRef = useRef(null)
   // Latches on the first real edit, so a long paper is not re-serialised on
   // every keystroke for an answer that cannot change back. Re-arming clears it.
@@ -1194,6 +1264,14 @@ export default function AssessmentStudio() {
       return
     }
     draftRestoredRef.current = true
+    // Autosave drafts is off: no draft is kept, so none is offered back either —
+    // the same rule useDraftManager applies in every other studio. A draft left
+    // from before the switch was turned off stays where it is, untouched, for
+    // the day it is turned back on.
+    if (!autosaveEnabled) {
+      setDraftSettled(true)
+      return
+    }
 
     let cancelled = false
     // Pull the freshest draft across this device + the cloud. A 'remote' win
@@ -1265,6 +1343,7 @@ export default function AssessmentStudio() {
     // that down leaves a draft row behind for a visit in which the teacher did
     // nothing at all.
     if (paperIsUntouched) return
+    if (!autosaveEnabled) return
     const timer = setTimeout(() => {
       const payload = { form, sections, parts, view }
       saveAssessmentDraft(currentUser.uid, payload)
@@ -1278,7 +1357,7 @@ export default function AssessmentStudio() {
       setDirty(false)
     }, 800)
     return () => clearTimeout(timer)
-  }, [form, sections, parts, view, currentUser?.uid, isEditing, paperIsUntouched])
+  }, [form, sections, parts, view, currentUser?.uid, isEditing, paperIsUntouched, autosaveEnabled])
 
   // ── Continuous autosave to the durable library ──────────────────────────
   // Files the paper in the teacher's library — and keeps it updated as they
@@ -1292,6 +1371,7 @@ export default function AssessmentStudio() {
   useEffect(() => {
     const ok = shouldAutosaveToLibrary({
       uid: currentUser?.uid,
+      autosaveEnabled,
       // Questions with something in them — NOT the raw count, which includes
       // the blank starter question a new paper is seeded with.
       authoredQuestionCount,
@@ -1322,7 +1402,7 @@ export default function AssessmentStudio() {
     return () => clearTimeout(timer)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [form, sections, parts, libraryDirty, authoredQuestionCount, saving, exporting,
-    editLoading, importingDocument, aiGenerating, currentUser?.uid])
+    editLoading, importingDocument, aiGenerating, currentUser?.uid, autosaveEnabled])
 
   // ── Deletion guard: stop autosaving a paper the teacher just deleted ──
   // If THIS paper is deleted from the library (in this tab or another), latch it
@@ -2575,10 +2655,14 @@ export default function AssessmentStudio() {
         pageSize: form.pageSize || 'a4',
         orientation: form.orientation || 'portrait',
         margins: form.margins || 'normal',
+        bodyFont: form.bodyFont || 'auto',
+        bodySize: form.bodySize || 'auto',
       },
+      optionLetterCase: form.optionLetterCase || 'auto',
       ungroupedOrder: form.ungroupedOrder ?? 0,
       endOfPaperText: form.endOfPaperText,
       footerCode,
+      footerCodeSource: footerCodeSource(form),
       passages: passagesForSave,
       pagebreaks: serialized.pagebreaks,
       parts: serialized.parts,
@@ -2877,6 +2961,12 @@ export default function AssessmentStudio() {
       const { downloadAssessmentDocx, downloadAnswerSheetDocx } = await import('../../../utils/assessmentToDocx')
       // Standalone answer sheet (bubble grid) — its own builder, not the
       // full-paper layout.
+      if (mode === 'teacherscript') {
+        const { downloadTeacherScriptDocx } = await import('../../../utils/teacherScriptDocx')
+        await downloadTeacherScriptDocx(assessmentDoc, serializedPreview.questions, docName("Teacher's Script"))
+        showToast("Teacher's script download started.")
+        return
+      }
       if (mode === 'answersheet') {
         await downloadAnswerSheetDocx(assessmentDoc, serializedPreview.questions, docName('Answer Sheet'), { attribution: isFreePlanTeacher({ userProfile, isAdmin }) })
         showToast('Answer sheet download started.')
@@ -2939,6 +3029,14 @@ export default function AssessmentStudio() {
       ...overrides,
     })
     let newSection = null
+    // Early-years presets (trace, count, picture sum, …) — each is a question
+    // carrying an 'Early Years' catalogue figure, editable like any other.
+    if (isEarlyYearsBlockKey(blockKey)) {
+      insertSectionAfter(insertAfterIndex, baseQuestion('diagram', earlyYearsQuestion(blockKey)))
+      showToast('Block added. Use “Edit shape” on the question to change the picture.')
+      closeSlide()
+      return
+    }
     switch (blockKey) {
       case 'mcq':
         newSection = baseQuestion('mcq', { options: ['', '', '', ''], correctAnswer: 0, marks: 1 })
@@ -3501,6 +3599,7 @@ export default function AssessmentStudio() {
         draftSavedAt={draftSavedAt}
         savedToLibrary={savedToLibrary}
         autosaveFailed={autosaveFailed}
+        autosaveOff={!autosaveEnabled}
         onBack={() => navigate(cfg.routeBase)}
         onSave={view === 'home' ? null : handleSave}
         canSave={questionCount > 0}
@@ -3657,6 +3756,9 @@ export default function AssessmentStudio() {
             changeView={changeView}
             onExport={(kind) => handleExport(kind, 'paper')}
             onExportAnswerSheet={(kind) => handleExport(kind, 'answersheet')}
+            onExportTeacherScript={offersTeacherScript({ questions: serializedPreview.questions, earlyYears: isEarlyYearsLevel(form.grade) })
+              ? () => handleExport('docx', 'teacherscript')
+              : undefined}
             exportGate={exportGate}
             printGate={printGate}
             onSave={handleSave}
@@ -3721,6 +3823,7 @@ export default function AssessmentStudio() {
         open={slideover === 'blocks'}
         onClose={closeSlide}
         onPick={handleBlockPick}
+        earlyYears={isEarlyYearsLevel(form.grade)}
       />
       <AiSlide
         open={slideover === 'ai'}
@@ -3807,6 +3910,12 @@ export default function AssessmentStudio() {
         health={paperHealth}
         onClose={() => setHealthOpen(false)}
         onVerify={() => { setHealthOpen(false); setVerifyOpen(true) }}
+        patterns={{
+          answerKey,
+          topics: topicSpread,
+          onSpreadAnswers: handleSpreadAnswers,
+          onMixTopics: handleMixTopics,
+        }}
         primaryAction={{
           label: 'Save to library',
           icon: 'save',

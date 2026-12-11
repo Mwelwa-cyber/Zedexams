@@ -72,6 +72,62 @@ import {
  */
 const RERENDER_SETTLE_MS = 200
 
+const NO_TRIM = { l: 0, r: 0 }
+/** Breathing room kept outside the outermost ink, as a fraction of page width. */
+const TRIM_PAD = 0.04
+/** Width of the throwaway render used to find the ink (px). */
+const PROBE_WIDTH = 240
+/** Never crop more than this from either side. */
+const TRIM_MAX = 0.2
+/** Below this combined margin the crop is not worth the risk. */
+const TRIM_MIN_TOTAL = 0.08
+
+/**
+ * Margins of one page's INK, as fractions of the page width, or null when the
+ * page is blank or cannot be measured.
+ *
+ * Measured from a small throwaway render rather than the text layer: a page
+ * of pictures, rules or a figure wider than its text has little or no text,
+ * and cropping to the text clips the artwork. Anything drawn counts.
+ */
+async function measureInkMargins(page, vp) {
+  if (typeof document === 'undefined' || !vp.width) return null
+  const canvas = document.createElement('canvas')
+  try {
+    const scale = PROBE_WIDTH / vp.width
+    const view = page.getViewport({ scale })
+    canvas.width = Math.max(1, Math.round(view.width))
+    canvas.height = Math.max(1, Math.round(view.height))
+    const ctx = canvas.getContext('2d', { willReadFrequently: true })
+    if (!ctx) return null
+    ctx.fillStyle = '#fff'
+    ctx.fillRect(0, 0, canvas.width, canvas.height)
+    await page.render({ canvasContext: ctx, viewport: view }).promise
+    const { data, width, height } = ctx.getImageData(0, 0, canvas.width, canvas.height)
+    let left = -1
+    let right = -1
+    for (let x = 0; x < width; x += 1) {
+      let ink = 0
+      for (let y = 0; y < height; y += 1) {
+        const i = (y * width + x) * 4
+        if (data[i] + data[i + 1] + data[i + 2] < 3 * 225) ink += 1
+        if (ink >= 2) break
+      }
+      if (ink >= 2) {
+        if (left < 0) left = x
+        right = x
+      }
+    }
+    if (left < 0) return null
+    return { l: left / width, r: 1 - (right + 1) / width }
+  } catch {
+    return null
+  } finally {
+    canvas.width = 0
+    canvas.height = 0
+  }
+}
+
 /**
  * Ceiling on the bitmap behind one page, in device pixels.
  *
@@ -165,6 +221,9 @@ export default function PdfPageStream({
   const contentWidth = columnWidth ? Math.max(220, columnWidth) * zoom : 0
   // What the page is RASTERISED at — the settled width (see RERENDER_SETTLE_MS).
   const [renderWidth, setRenderWidth] = useState(0)
+  // Blank left/right margin of the document, as fractions of the page width
+  // (see measureTrim). Cropped away so the print fills the column.
+  const [trim, setTrim] = useState(NO_TRIM)
 
   // ---------------------------------------------------------------- load
 
@@ -228,18 +287,34 @@ export default function PdfPageStream({
     let cancelled = false
     ;(async () => {
       const sizes = []
+      let minL = Infinity
+      let minR = Infinity
       for (let n = 1; n <= pdf.numPages; n += 1) {
         if (cancelled) return
         try {
           const page = await pdf.getPage(n)
           const vp = page.getViewport({ scale: 1 })
           sizes[n - 1] = { w: vp.width, h: vp.height }
+          // Only portrait pages vote: a landscape map sheet keeps its margins.
+          if (vp.width <= vp.height) {
+            const m = await measureInkMargins(page, vp)
+            if (m) {
+              minL = Math.min(minL, m.l)
+              minR = Math.min(minR, m.r)
+            }
+          }
         } catch {
           sizes[n - 1] = null
         }
         if (n % 4 === 0) await new Promise((r) => setTimeout(r, 0))
       }
-      if (!cancelled) setPageSizes(sizes)
+      if (cancelled) return
+      setPageSizes(sizes)
+      if (Number.isFinite(minL) && Number.isFinite(minR)) {
+        const l = Math.min(TRIM_MAX, Math.max(0, minL - TRIM_PAD))
+        const r = Math.min(TRIM_MAX, Math.max(0, minR - TRIM_PAD))
+        setTrim(l + r >= TRIM_MIN_TOTAL ? { l, r } : NO_TRIM)
+      }
     })()
     return () => {
       cancelled = true
@@ -300,7 +375,7 @@ export default function PdfPageStream({
     })
   }, [])
 
-  const renderPage = useCallback(async (doc, pageNumber, scaleKey, width, dpr) => {
+  const renderPage = useCallback(async (doc, pageNumber, scaleKey, width, dpr, pageTrim = NO_TRIM) => {
     const canvas = canvasRefs.current.get(pageNumber)
     if (!canvas) return
     const existing = renderTasksRef.current.get(pageNumber)
@@ -311,16 +386,23 @@ export default function PdfPageStream({
     try {
       const page = await doc.getPage(pageNumber)
       const unit = page.getViewport({ scale: 1, rotation })
-      const scale = width / unit.width
+      // Margin crop applies to upright pages only (rotation keeps the full page).
+      const t = rotation === 0 && unit.width <= unit.height ? pageTrim : NO_TRIM
+      const keep = 1 - t.l - t.r
+      const scale = width / (unit.width * keep)
       // Trade device pixels away rather than the zoom itself: the page still
       // gets as wide as the reader asked for, the bitmap behind it just stops
       // growing. See MAX_CANVAS_PIXELS.
-      const wanted = (unit.width * scale * dpr) * (unit.height * scale * dpr)
+      const wanted = (unit.width * keep * scale * dpr) * (unit.height * scale * dpr)
       const density = wanted > MAX_CANVAS_PIXELS
         ? dpr * Math.sqrt(MAX_CANVAS_PIXELS / wanted)
         : dpr
-      const viewport = page.getViewport({ scale: scale * density, rotation })
-      canvas.width = viewport.width
+      const viewport = page.getViewport({
+        scale: scale * density,
+        rotation,
+        offsetX: -t.l * unit.width * scale * density,
+      })
+      canvas.width = Math.round(unit.width * keep * scale * density)
       canvas.height = viewport.height
       canvas.style.width = '100%'
       canvas.style.height = 'auto'
@@ -377,7 +459,7 @@ export default function PdfPageStream({
   useEffect(() => {
     if (!pdf || !renderWidth) return undefined
     let cancelled = false
-    const scaleKey = `${Math.round(renderWidth)}:${rotation}`
+    const scaleKey = `${Math.round(renderWidth)}:${rotation}:${trim.l.toFixed(3)}:${trim.r.toFixed(3)}`
     const dpr = Math.min(window.devicePixelRatio || 1, 2)
 
     Array.from(renderedKeyRef.current.keys()).forEach((pageNumber) => {
@@ -397,14 +479,14 @@ export default function PdfPageStream({
       for (const pageNumber of queue) {
         if (cancelled) return
         if (renderedKeyRef.current.get(pageNumber) === scaleKey) continue
-        await renderPage(pdf, pageNumber, scaleKey, renderWidth, dpr)
+        await renderPage(pdf, pageNumber, scaleKey, renderWidth, dpr, trim)
       }
     })()
 
     return () => {
       cancelled = true
     }
-  }, [pdf, activePage, renderWidth, rotation, renderNonce, renderPage, releasePage])
+  }, [pdf, activePage, renderWidth, rotation, trim, renderNonce, renderPage, releasePage])
 
   // ------------------------------------------------------ active page
 
@@ -594,8 +676,9 @@ export default function PdfPageStream({
     const flipped = rotation % 180 !== 0
     const w = flipped ? size.h : size.w
     const h = flipped ? size.w : size.h
-    return w / h
-  }, [pageSizes, baseSize, rotation])
+    const keep = rotation === 0 && size.w <= size.h ? 1 - trim.l - trim.r : 1
+    return (w * keep) / h
+  }, [pageSizes, baseSize, rotation, trim])
 
   const boxWidth = contentWidth ? `${Math.round(contentWidth)}px` : '100%'
 
@@ -676,7 +759,7 @@ export default function PdfPageStream({
           the browser's half does not exist at all. */}
       <div
         ref={rootRef}
-        className="w-full flex flex-col gap-5 relative"
+        className="w-full flex flex-col gap-2 sm:gap-4 relative"
         style={{ touchAction: 'pan-y', overscrollBehaviorY: 'auto' }}
       >
         {loading && (
@@ -749,7 +832,7 @@ export default function PdfPageStream({
               // Clear the viewer's sticky top chrome when jumping to a page.
               style={{ scrollMarginTop: '72px' }}
             >
-              <p className="text-center text-xs font-bold theme-text-muted mb-2">
+              <p className="text-center text-[11px] font-bold theme-text-muted mb-1">
                 Page {pageNumber} of {pageCount}
               </p>
               {/* Per-page horizontal strip: a zoomed page pans inside its own
@@ -771,7 +854,7 @@ export default function PdfPageStream({
                   // this box before and after, and scrolls by the difference
                   // so the question under the reader's fingers stays there.
                   data-zoom-anchor=""
-                  className="relative mx-auto bg-white rounded-radius-md overflow-hidden shadow-elev-sm"
+                  className="relative mx-auto bg-white sm:rounded-radius-md overflow-hidden sm:shadow-elev-sm"
                   style={{ width: boxWidth, aspectRatio: aspectFor(pageNumber) }}
                 >
                   <canvas

@@ -34,11 +34,12 @@ const {resolveCbcContext} = require("./cbcKnowledge");
 const {validateAssessment} = require("./assessmentSchema");
 const {SYSTEM_PROMPT} = require("./assessmentPromptV10");
 const {bandForGrade, bandPermitsActivity} = require("./assessmentBands");
+const {earlyYearsDirective} = require("./assessmentShapes");
 const {gradeLabelFor, subjectLabelFor} = require("./assessmentLabels");
 const {buildMisconceptionContext} = require("./misconceptions");
 const {
   sanitizeRegenerateInputs, validateRegenerateInputs, buildRegeneratePrompt,
-  extractSingleQuestion, QUESTION_TOOL_SCHEMA,
+  extractSingleQuestion, buildQuestionToolSchema,
 } = require("./regenerateQuestionCore");
 
 const REGENERATE_MODEL =
@@ -78,6 +79,9 @@ async function runRegenerateQuestion({uid, rawInputs, apiKey, idempotencyKey}) {
   // must not quietly re-author that activity — the same ceiling the full
   // generator enforces applies to one question.
   const band = await bandForGrade(inputs.grade);
+  // Baby Class / Nursery / Reception: the replacement is written under the same
+  // early-years rules as the paper (figures, oral items, no written words).
+  const earlyYears = Boolean(band && band.id === "early_childhood");
   if (band && !bandPermitsActivity(band, slot.activityType || slot.renderType)) {
     throw new HttpsError(
         "failed-precondition",
@@ -164,6 +168,7 @@ async function runRegenerateQuestion({uid, rawInputs, apiKey, idempotencyKey}) {
       messages: [{role: "user", content: buildRegeneratePrompt(inputs, {
         gradeLabel: gradeLabelFor(inputs.grade),
         subjectLabel: subjectLabelFor(inputs.subject, inputs.grade),
+        levelDirective: earlyYears ? earlyYearsDirective() : "",
       }) + (misconceptionDirective ? `\n\n${misconceptionDirective}` : "")}],
       // One question with options, answer and marking guide: ~120 tokens per
       // mark plus a floor for the wording, capped well below a paper's budget.
@@ -173,7 +178,7 @@ async function runRegenerateQuestion({uid, rawInputs, apiKey, idempotencyKey}) {
       toolDescription:
         "Emit the ONE replacement question as a structured object. No prose " +
         "outside this tool call.",
-      toolInputSchema: QUESTION_TOOL_SCHEMA,
+      toolInputSchema: buildQuestionToolSchema({earlyYears}),
     });
     parsed = response.parsed;
     modelUsed = response.model || modelUsed;

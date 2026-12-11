@@ -61,7 +61,7 @@ function NotifCard({ n, onOpen }) {
 export default function LearnerNotificationsPage() {
   const navigate = useNavigate()
   const {
-    notifications, loading, hasMore, loadMore, markRead, removeAll,
+    notifications, loading, feedError, hasMore, loadMore, markRead, removeAll,
   } = useNotifications()
 
   // "Clear all" DELETES the feed, and there is no undo. The prototype
@@ -127,6 +127,13 @@ export default function LearnerNotificationsPage() {
           {Array.from({ length: 4 }).map((_, i) => (
             <Skeleton key={i} height={76} className="lhx-skel" style={{ borderRadius: 24 }} />
           ))}
+        </div>
+      ) : empty && feedError ? (
+        // A feed that failed to load is not an empty one — never tell a
+        // learner they are "all caught up" when we simply couldn't look.
+        <div className="lhx-card" role="alert" style={{ padding: 24, textAlign: 'center' }}>
+          <p className="lhx-back-title" style={{ fontSize: 16 }}>Notifications couldn&rsquo;t load</p>
+          <p className="lhx-notif-text">Check your connection — they&rsquo;ll appear here once you&rsquo;re back online.</p>
         </div>
       ) : empty ? (
         <div className="lhx-card" style={{ padding: 24, textAlign: 'center' }}>

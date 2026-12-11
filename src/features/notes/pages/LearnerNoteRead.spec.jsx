@@ -8,7 +8,7 @@
  * guided pass they never made — and the hub would then tell them they
  * had learned a topic nobody taught them.
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { afterEach, describe, it, expect, vi, beforeEach } from 'vitest'
 import { render, screen, fireEvent } from '@testing-library/react'
 import { MemoryRouter, Routes, Route } from 'react-router-dom'
 import { CONJUNCTIONS_BLOCKS } from '../reader/fixtures/conjunctionsDemo'
@@ -24,8 +24,9 @@ const NOTE = {
 
 const recordProgress = vi.fn()
 
+let mockNoteState = null
 vi.mock('../hooks/useOfflineNote', () => ({
-  useOfflineNote: () => ({ note: NOTE, loading: false, error: null }),
+  useOfflineNote: () => mockNoteState || ({ note: NOTE, loading: false, error: null }),
   fetchNoteForCache: vi.fn(),
 }))
 vi.mock('../hooks/useRecordNoteProgress', () => ({
@@ -54,6 +55,23 @@ function renderAt(path) {
 
 /** The note passed to the progress recorder on the latest render. */
 const trackedNote = () => recordProgress.mock.calls.at(-1)?.[0]
+
+describe('LearnerNoteRead — load failure vs a removed note', () => {
+  afterEach(() => { mockNoteState = null })
+
+  it('a note that failed to load says so — it is not "removed"', () => {
+    mockNoteState = { note: null, loading: false, error: new Error('offline') }
+    renderAt('/notes/note-1')
+    expect(screen.getByRole('alert')).toHaveTextContent(/couldn.t load/i)
+    expect(screen.queryByText(/unpublished or removed/i)).not.toBeInTheDocument()
+  })
+
+  it('a note that does not exist still reads as not found', () => {
+    mockNoteState = { note: null, loading: false, error: null }
+    renderAt('/notes/note-1')
+    expect(screen.getByText(/unpublished or removed/i)).toBeInTheDocument()
+  })
+})
 
 describe('LearnerNoteRead — one note, two doorways', () => {
   beforeEach(() => {

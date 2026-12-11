@@ -43,6 +43,8 @@ const STUDIO_SUBJECT_TO_KB = {
   "Social Studies Syllabus (Grades 4-6)": "social_studies",
   "Home Economics & Hospitality Syllabus (Grades 4-6)": "home_economics",
   "Technology Studies Syllabus (Grades 4-6)": "technology_studies",
+  "Expressive Arts Syllabus (Grades 4-6)": "expressive_arts",
+  "Zambian Languages Syllabus (Grades 4-6)": "zambian_language",
   "Mathematics Syllabus (Forms 1-4)": "mathematics",
   // Own Forms 1-4 syllabus, numbered from 1.1 like Mathematics is — see
   // src/utils/syllabusMapping.js.

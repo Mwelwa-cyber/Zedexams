@@ -1409,6 +1409,33 @@ Tests: `test:paper-exam-spec`, `test:paper-exam-spec-mirror`,
 `test:paper-quiz-zero-write`, plus the `durationExact` arms in
 `PaperQuizCover.spec.jsx`.
 
+### Picture papers are answered ON the page — tick-on-the-paper (2026-12)
+
+ECZ Special Papers ("which one comes next?") are all pictures, and re-drawing
+every option in the quiz editor defeats the point of having the scan. A
+**tick-page question** keeps the printed page as the question and lays one ring
+over each printed option letter; the learner taps a ring.
+
+- **It is an ordinary MCQ with one extra field.** Options are the letters
+  (`A`..`D`), `correctAnswer` is the index, and `tickPage {imageUrl, zones[{x,y}],
+  zoneSize, page?}` says where to draw the rings (0–1 fractions of the page).
+  Because of that the exam strip, `markSubmission`, practice reveal, results rows
+  and weak-topic maths needed NO change — only the card that draws the question
+  does (`features/papers/quiz/components/TickPageQuestion.jsx`, used by
+  `QuestionCard` and the results review). `tickPage` carries no answer, so it is
+  safe in the exam payload; `test:tick-page` proves that against the real marker.
+- **Rules live once in `src/utils/tickPageCore.js`** (`normalizeTickPage`
+  returns null for anything that cannot draw, so a corrupt document falls back to
+  the plain option list). **`tickPage` is in `questionWriteSchema` and
+  `normalizeQuestionPayload`** — without that, the strict write path would strip
+  the rings on the next Quiz Editor autosave (`tickPage.write.spec.js`).
+- **Authoring** is Past Paper Studio → Quiz step → "Tick on the paper"
+  (`features/adminPastPapers/components/TickPageDialog.jsx`): pick a page, click
+  each printed letter in order, choose the correct one, add. The page is uploaded
+  once (`papers/{uid}/{paperId}/tick-pages/`) and shared by every question on it.
+  New questions are appended after existing ones in printed-number order; the
+  Quiz Editor reorders. The editor itself does not yet show or edit the rings.
+
 ### Three AI surfaces, each on a different model
 
 - **Generators (lesson plan, worksheet, flashcards, scheme of work, rubric, notes, homework, assessment, quiz)** — Cloud Functions in `functions/teacherTools/*`. Each tool is a pair of `<tool>Prompt.js` + `<tool>Schema.js` plus a `generate<Tool>.js` runner. They run through `teacherTools/anthropicClient.callClaude` — Sonnet 4.6 by default (`ANTHROPIC_MODEL`), with a fallback rung (`ANTHROPIC_FALLBACK_MODEL`, default `claude-sonnet-5` — the 5.0 release, not the 5.5 generation) so a transient failure still delivers the artifact the teacher spent a quota slot on. **A fallback rung must not be booked above the primary:** `callClaude` reserves budget once, sized for the primary, before the ladder runs, and settling books the answering rung's actual cost without re-checking the cap, so a dearer rung spends past its hold (Opus is booked at 5× a Sonnet in `aiCostTracking`, 15× for the tools that run a `claude-haiku-4-5` primary). `test:anthropic-client` pins the default ladder; a tool with its own cheaper primary still falls back to a dearer rung than it reserved for, which predates this default. The quiz, import and notes helpers go through `aiService.callAnthropic` instead (Sonnet 4.6 by default, no fallback rung). Two-layer caching: Anthropic prompt caching for the system prompt + CBC-context caching via `teacherTools/cbcKnowledge.js`'s `resolveCbcContext()`. Per-user daily caps live in `usageMeter.js` and write to `aiUsage/{uid}_{day}` / `usageMeters/`. Super-admins bypass the meter (see PR #512).
@@ -1429,7 +1456,7 @@ Every teacher generate-studio output panel is `src/components/ui/LiveGenerationC
 
 ### A generator's result survives a refresh because its id is in the URL (2026-12)
 
-The AI generator studios (Homework, Worksheet, Flashcards, Scheme of Work, Notes, SBA Task) save their output to `aiGenerations` the moment the model returns, but used to keep that document's id in React state only — a refresh landed the teacher on an empty form with the finished result stranded in My Library. `src/hooks/useGenerationInUrl.js` writes `?gen=<id>` (REPLACE, so Back doesn't walk through it) after a generation and, when a page loads with one, reads it back through `getGeneration` and hands `output` to the studio's `onRestore`. A `gen` that is unreadable, another tool's, not `complete`, or output-less is dropped from the URL so a dead id is not retried on every refresh; ownership is `firestore.rules`' job. **Restore shows the result, not the inputs** — input drafts are the Universal Draft Manager's (`src/hooks/draft/`), which also flushes pending edits on `pagehide` / `visibilitychange` / unmount and is governed by Settings → Advanced → "Autosave drafts" (`teacherPreferences.advanced.autosave`, default ON, read once inside `useDraftManager`). Wire a new generator by calling `rememberGeneration(id)` on success and `forgetGeneration()` when it starts over. **Create Quiz and the classic Lesson Editor** keep one localStorage draft each, written through `useDebouncedDraftWrite` (debounced, plus a synchronous write on `pagehide` / `visibilitychange` / unmount; call its `cancel()` BEFORE deleting a draft or the unmount flush writes it back) and gated by `useAutosavePreference` — the single reader of the switch, which `useDraftManager` uses too. The Lesson Editor's draft used to be written but **never read back**, under a toolbar reading "Auto-saved"; its rules now live in `features/lessons/lib/lessonDraftCore.js` (key carries the uid, 7-day TTL, "untouched" judged on content with the random slide ids stripped, an existing lesson restores only if the draft is newer than the saved copy). Create Quiz persisted `form`/`sections`/`creationMode` but dropped `parts`, which its restore then read. **The New Class form** (`features/register/lib/registerDraftCore.js`; a NEW class only — an existing one's saved document is the source of truth; "work" is class name / grade / stream, never what the editor seeds) and **Visual Studio canvas edits** (`features/visualStudio/lib/visualDraftCore.js`) use the same hook. The canvas keeps ONE draft per user — labels, title, version, instructions, follow-ups plus a whitelisted copy of the visual's metadata — and `VisualStudioPage` offers "You have an unsaved visual — Resume / Discard" on Home, because a refresh drops the Studio back to Home. **No draft is written when the working image is a `blob:` URL or a large inline image** (a cropped photo would blow the localStorage quota; a draft that cannot be restored is worse than none), so editing after "Adjust image" is not protected. A real Save to My Visuals `cancel()`s then deletes the draft. **Still not covered:** the Assessment Paper Studio (its own device + Firestore draft and library autosave — ignores the switch, since it also files library documents). Tests: `test:visual-draft`, `test:register-draft`, `VisualStudio.draft.spec.jsx`, `ClassRegisterEditor.draft.spec.jsx`, `useGenerationInUrl.spec.jsx`, `HomeworkStudio.restore.spec.jsx`, `useDraftManager.spec.js`, `useDebouncedDraftWrite.spec.jsx`, `LessonEditor.draft.spec.jsx`, `CreateQuizV2.draft.spec.jsx`, `test:lesson-draft`.
+The AI generator studios (Homework, Worksheet, Flashcards, Scheme of Work, Notes, SBA Task) save their output to `aiGenerations` the moment the model returns, but used to keep that document's id in React state only — a refresh landed the teacher on an empty form with the finished result stranded in My Library. `src/hooks/useGenerationInUrl.js` writes `?gen=<id>` (REPLACE, so Back doesn't walk through it) after a generation and, when a page loads with one, reads it back through `getGeneration` and hands `output` to the studio's `onRestore`. A `gen` that is unreadable, another tool's, not `complete`, or output-less is dropped from the URL so a dead id is not retried on every refresh; ownership is `firestore.rules`' job. **Restore shows the result, not the inputs** — input drafts are the Universal Draft Manager's (`src/hooks/draft/`), which also flushes pending edits on `pagehide` / `visibilitychange` / unmount and is governed by Settings → Advanced → "Autosave drafts" (`teacherPreferences.advanced.autosave`, default ON, read once inside `useDraftManager`). Wire a new generator by calling `rememberGeneration(id)` on success and `forgetGeneration()` when it starts over. **Create Quiz and the classic Lesson Editor** keep one localStorage draft each, written through `useDebouncedDraftWrite` (debounced, plus a synchronous write on `pagehide` / `visibilitychange` / unmount; call its `cancel()` BEFORE deleting a draft or the unmount flush writes it back) and gated by `useAutosavePreference` — the single reader of the switch, which `useDraftManager` uses too. The Lesson Editor's draft used to be written but **never read back**, under a toolbar reading "Auto-saved"; its rules now live in `features/lessons/lib/lessonDraftCore.js` (key carries the uid, 7-day TTL, "untouched" judged on content with the random slide ids stripped, an existing lesson restores only if the draft is newer than the saved copy). Create Quiz persisted `form`/`sections`/`creationMode` but dropped `parts`, which its restore then read. **The New Class form** (`features/register/lib/registerDraftCore.js`; a NEW class only — an existing one's saved document is the source of truth; "work" is class name / grade / stream, never what the editor seeds) and **Visual Studio canvas edits** (`features/visualStudio/lib/visualDraftCore.js`) use the same hook. The canvas keeps ONE draft per user — labels, title, version, instructions, follow-ups plus a whitelisted copy of the visual's metadata — and `VisualStudioPage` offers "You have an unsaved visual — Resume / Discard" on Home, because a refresh drops the Studio back to Home. **No draft is written when the working image is a `blob:` URL or a large inline image** (a cropped photo would blow the localStorage quota; a draft that cannot be restored is worse than none), so editing after "Adjust image" is not protected. A real Save to My Visuals `cancel()`s then deletes the draft. **The Assessment Paper Studio honours the switch too (2026-12)**: off stops its device draft, its cloud draft AND its library autosave (`shouldAutosaveToLibrary({autosaveEnabled})`), the status chip says autosave is off, and the paper is kept only by Save or a download. Tests: `test:visual-draft`, `test:register-draft`, `VisualStudio.draft.spec.jsx`, `ClassRegisterEditor.draft.spec.jsx`, `useGenerationInUrl.spec.jsx`, `HomeworkStudio.restore.spec.jsx`, `useDraftManager.spec.js`, `useDebouncedDraftWrite.spec.jsx`, `LessonEditor.draft.spec.jsx`, `CreateQuizV2.draft.spec.jsx`, `test:lesson-draft`.
 
 ### Secondary SBA (Forms 2–3, language subjects) is its own studio over the same output (2026-12)
 
@@ -1543,6 +1570,175 @@ Two data-integrity rules the Assessment Paper Studio now holds to.
   `npm run backfill:assessment-titles:dry` — it rewrites only a title
   `isGeneratedAssessmentTitle` recognises (including one stamped with the wrong term)
   and never one a human chose.
+
+### The answer key and the topic order are checked on the finished paper (2026-12)
+
+The generator is ASKED to spread the MCQ key and the topics (`assessmentPromptV10`),
+but hand-typed, bank and scanned questions never pass through it, so Paper health
+now checks the paper itself and offers a one-tap fix for each
+(`PaperPatternsPanel` inside `PaperHealthModal`; findings also fold into the
+smart warnings).
+
+- **`lib/answerKeyBalance.js`** (`test:answer-key-balance`) flags a run of more
+  than two of one letter and a letter far over (or never at) its share. The fix
+  **swaps** the correct option with the one at the target letter — never a
+  shuffle — and reads each question against the choice count that actually
+  PRINTS for it (`resolveConfiguredChoiceCount`: paper → section → question), so
+  a key can never land on a hidden option. It leaves alone, and names: locked
+  questions, scanned ones (`sourcePage` — kept as printed), true/false, options
+  in number order, an option that points at another ("All of the above",
+  "A and B"), and any stem or explanation that names a letter.
+- **`lib/topicSpread.js`** (`test:topic-spread`) flags neighbours on one topic.
+  The fix re-orders only blocks of consecutive standalone questions sharing a
+  Part and a type; passages, page breaks and locked questions are fixed points,
+  untagged questions keep their slot, and a block with no repeat is not touched.
+- Both land as ONE `setSections`, so Undo takes a fix back in one step.
+
+Two smaller gaps closed beside them: the footer code is editable
+(`lib/paperFooter.js`, `test:paper-footer` — saved with `footerCodeSource`, and
+only a `'manual'` one returns to the form on reopen), and the paper font
+(`layout.bodyFont`, now including Century Gothic as `rounded`) has a control in
+Page setup and reaches Word — `assessmentToDocx` used a fixed Times New Roman
+whatever the preview and PDF printed.
+
+### Early-years papers print like early-years papers (2026-12)
+
+Baby Class, Nursery and Reception (`levelBandId(grade) === 'early_childhood'`)
+used to print exactly like a Grade 7 paper. Four things now differ, and every
+one is an `'auto'` that resolves ONLY for that band — so a primary or secondary
+paper's output is byte-identical and the visual baselines are untouched.
+
+- **Big, round type and a/b letters.** `src/config/earlyYearsPrint.js`:
+  `applyEarlyYearsDefaults` fills an unset `bodySize` (`large`) and `bodyFont`
+  (`rounded`, Century Gothic); `resolveOptionLetterCase` letters choices
+  `a.`/`b.`. Page setup has Text size (now with `xlarge`, 16pt) and Answer
+  letters controls; an explicit choice always wins. Word scales every sized run
+  by `bodySizePt / normal` (`withTextScale` in `assessmentToDocx.js`, which
+  SERIALISES builds — two overlapping exports would otherwise read each
+  other's scale). Two-choice MCQs (A–B) are offered for this band only.
+- **Activity figures, not new question types.** Tracing lines/letters,
+  number chart, count-the-pictures, picture sums, patterns, draw-in-the-box,
+  picture rows (`functions/shared/assessment/earlyYearsDiagramsCore.js`,
+  category "Early Years") are catalogue diagrams, so they reach preview, print,
+  Word and the export gate with no renderer change. The block picker leads with
+  them on an early-years paper (`lib/earlyYearsBlocks.js`).
+- **Oral items.** A question can be `oral` with a `teacherScript` (both in
+  `questionWriteSchema` + `normalizeQuestionPayload`); it prints no answer
+  space and a `teacherCheck` line ("Can do / Not yet") — a block kind all three
+  renderers handle (`test:paper-renderers-sync`).
+- **Teacher's script.** `teacherScriptCore.js` + `teacherScriptDocx.js` export
+  what to read aloud plus a class tick-sheet; offered when a paper is early
+  years or has an oral item.
+
+- **The generator writes them too.** An early-childhood paper's prompt gets
+  `assessmentShapes.earlyYearsDirective()` beside the band rules: the nine
+  figure keys (`EARLY_YEARS_SHAPES`, kept OUT of `SHAPE_LIBRARY` so every other
+  paper's prompt is unchanged) and the oral contract (`oral` +
+  `teacherScript`, both in the tool schema and kept by `assessmentSchema` only
+  when set). `aiPaperToSections` turns an `early_*` stem figure into the
+  studio's figure question with no ruled lines — it relies on the `early_`
+  prefix, which `test:assessment-shapes` pins. `regenerateAssessmentQuestion`
+  carries both (see below).
+
+**What a real Reception paper showed (2026-12-06), and what now stops it.**
+The title read "GRADE ECE_R" — `buildPaperTitle` glued GRADE onto the stored
+curriculum code; `paperMetadata.paperLevelHeading` now prints the level's name
+(RECEPTION, NURSERY, FORM 1) and keeps GRADE only for a number (the server's
+`renderModel`/`exportFilename` mirror it). The preview clipped the bottom
+question of two pages because it drew library figures in the dashed
+placeholder box and option pictures in fixed 140px cells, both taller than
+the print renderer the page count is MEASURED from; the preview now uses
+print's `.q-diagram` sizing (`.sv-paper-figure`) and four equal option columns.
+`cleanCoverInstructions` drops Name/Date/Total-marks blanks wherever they sit in
+generated cover instructions. `paperFigureMentions.js` warns (never blocks) when
+a stem talks about a picture it does not have, or asks an early-years child to
+write words. The early-years prompt now states those rules, the
+pattern-box wording and section titles that fit every question. Tracing,
+colouring and sorting are `mapped`, not `unsupported`, so the Create window no
+longer calls them "basic … still being built". Rewriting one question on an
+early-years paper (`regenerateAssessmentQuestion`) carries the same directive
+and a schema with `visual`/`oral`/`teacherScript`, and the client merge carries
+those fields (and clears them when the rewrite has none).
+
+Tracing text is dashed OUTLINE text (`fill="none"` + `stroke-dasharray`), not
+a single-stroke tracing font. Checked 2026-12-06 in Chrome and LibreOffice's
+vector SVG path, both drawn correctly; Microsoft Word itself has not been
+checked (the PNG fallback covers a Word that cannot draw it). The YBShadowTracer
+and Sassoon fonts are not used. Tests: `test:early-years-diagrams`,
+`test:early-years-print`, `test:early-years-blocks`, `test:teacher-script`,
+`test:paper-renderers-sync`, `test:assessment-shapes`, `test:ai-paper-blocks`,
+plus `EarlyYearsBlocks.spec.jsx`.
+
+### "Make a copy" copies the pictures too (2026-12)
+
+`duplicateAssessment` (callable, `functions/assessmentCopy/`, pure rules in
+`duplicateAssessmentCore.js`, `test:duplicate-assessment`) copies a paper the
+caller owns. It runs on the server because a copy must OWN its Storage
+objects: the `onAssessmentQuestion*` cleanup triggers delete a removed
+question's blobs and spare only those a SIBLING in the same paper still shows,
+so a copy sharing the original's files would lose its pictures when the
+original was deleted. Every QUESTION image in our bucket is copied to
+`assessment-images/{uid}/copies/{newId}/…` with a fresh download token. Images
+on the paper document itself — passage pictures and the school logo — stay
+SHARED: nothing ever deletes those, so sharing cannot blank either paper, while
+a copied passage picture would be orphaned when the copy was deleted. Blobs
+first, questions next, the paper document LAST; on any failure no new copy is
+started, the ones already running are waited for, and everything written is
+removed, leaving the original untouched. A teacher-named title gains " (copy)"; a generated one
+stays `auto` so a copy retargeted to another term renames itself, and the
+library marks it with a Copy chip (`copiedFrom`). Owner-only: someone else's
+paper reads as not found.
+
+**The orphan audit counts all of these as live** (`scripts/lib/liveImageRefs.mjs`,
+`test:live-image-refs`). `audit-storage.mjs --orphans --delete` used to keep a
+short field list of its own that missed stacked figures (`images[].url`),
+passage pictures on paper/quiz documents and question-bank rows, so after the
+7-day cutoff it would have deleted live pictures. It now takes question fields
+from the triggers' own collector and also scans `assessments`, `quizzes` and
+`questionBank`.
+
+### Question-bank rows own their pictures (2026-12)
+
+A bank row used to keep the image URL of the paper question it was captured
+from, so deleting that question — or the author's account (`onUserDeleted`
+sweeps `assessment-images/{uid}/`) — deleted the bank row's picture, a Master
+Bank row's for every teacher; and a bank question inserted into a second paper
+shared it too, so deleting it there took it from the bank and the first paper.
+Now `questionBankImagesOnWrite` (`functions/questionBankImages/`, africa-south1,
+pure rules in `bankImageOwnershipCore.js`, `test:bank-image-ownership`) copies
+every picture a row shows into `question-bank-images/{bankId}/{attemptId}/` and
+swaps the URLs inside the row's `data`, in a transaction so a concurrent edit is
+kept. It reuses `duplicateAssessment`'s `copyBlobs`. **Each attempt copies into
+its own folder** because Firestore may deliver one write twice: two runs on one
+path would each think they owned the file, and the loser would delete the
+picture the winner had just pointed the row at. It runs with `retry: true` and
+gives up (logged) after a day — a failure must not be acknowledged, since until
+the row owns its pictures, deleting the source question still blanks them. Four
+rules hold it together:
+
+- **Nothing deletes that prefix on the request path.** The paper/quiz cleanup
+  triggers filter through `deletablePaths`, the prefix is not in
+  `USER_KEYED_PREFIXES`, and a deleted bank row leaves its files — a paper
+  question inserted from it may still show them. The orphan audit
+  (`audit-storage.mjs`) scans the prefix and is what reclaims the unused ones —
+  reading a bank row's pictures out of its JSON `data` (`bankRowPaths`), or every
+  bank-only picture would look orphaned.
+- **The rewrite is not re-reviewed.** Qix reviews any write to a pending row,
+  so `shouldReviewQuestion(after, before, id)` skips a write
+  `isImageOwnershipRewrite` proves only moved pictures. **The `imagesOwnedAt`
+  stamp is not the proof** — an owner may write any key on their own row, so a
+  teacher could stamp an edit and slip a new picture past review. The proof is
+  the change itself, position by position: every changed picture went from a
+  path the row did not own into `question-bank-images/{thisRowId}/`, a folder
+  only the server writes, and nothing else changed. Anything it cannot prove is
+  reviewed — a second review costs money, a skipped one leaves an edit unchecked.
+- **Rows saved before this need the backfill**:
+  `npm run backfill:bank-images:dry`, then `:live` (typed `OWN`). It runs the
+  trigger's own function. A row whose original file is already gone keeps its
+  broken URL and is counted.
+- **Not covered:** a row captured and its source question deleted within the
+  seconds before the trigger copies — the copy finds nothing and the URL stays
+  broken.
 
 ### The Question Bank is a view of the Assessment Paper Studio, not a page
 

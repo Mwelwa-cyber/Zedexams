@@ -503,6 +503,33 @@ function reset() {
     ok("resume-flagged: carries the review warning", res2.resumed === true && /review/i.test(res2.warning || ""));
   }
 
+  // Syllabus focus: sanitised, bounded, and part of the reservation fingerprint
+  // (so replaying one key with a different focus is rejected).
+  reset();
+  {
+    await runWorksheet({
+      uid: "u1", apiKey: "k", idempotencyKey: IDK,
+      rawInputs: {
+        ...INPUTS,
+        focusCompetence: "  1.1.1 Add  ",
+        focusActivities: ["a1", "", 5, "x".repeat(400), ...Array(20).fill("b")],
+      },
+    });
+    const fp = calls.reserve[0].fingerprintInput;
+    ok("focus: competence trimmed", fp.focusCompetence === "1.1.1 Add");
+    ok("focus: activities cleaned and capped",
+        fp.focusActivities.length === 12 && fp.focusActivities[0] === "a1" &&
+        fp.focusActivities[1].length === 300);
+    // (The prompt wording itself is covered in worksheetPrompt.test.js — this
+    // suite stubs buildUserPrompt.)
+  }
+  reset();
+  {
+    await runWorksheet({uid: "u1", rawInputs: INPUTS, apiKey: "k", idempotencyKey: IDK});
+    const fp = calls.reserve[0].fingerprintInput;
+    ok("focus: absent means empty", fp.focusCompetence === "" && fp.focusActivities.length === 0);
+  }
+
   Module._load = origLoad;
   console.log(`\nAll generateWorksheet tests passed (${passed} assertions).`);
 })().catch((err) => {

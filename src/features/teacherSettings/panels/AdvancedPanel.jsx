@@ -15,8 +15,10 @@ import {
   Download,
 } from '../../../shared/components/icons'
 
-// Power-user options. "Autosave drafts" is real: it is read by useDraftManager
-// (src/hooks/draft), which every studio connects to, so one switch governs all of
+// Power-user options. "Autosave drafts" is real: it is read through
+// useAutosavePreference by useDraftManager (src/hooks/draft), the quiz and
+// lesson editors, the register, Visual Studio and the Assessment Paper Studio
+// (its device draft AND its library autosave), so one switch governs all of
 // them. The other three are presented HONESTLY as coming soon: their toggles
 // used to live here, saved to teacherPreferences.advanced, with nothing
 // consuming them — a switch that controls nothing is worse than a roadmap. The

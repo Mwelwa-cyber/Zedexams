@@ -1843,6 +1843,13 @@ exports.agentJobsOnApproved = createAgentJobsOnApproved(
 // review degrades gracefully without it).
 exports.questionReviewOnWrite = createQuestionReviewOnWrite(anthropicApiKey, openaiApiKey);
 
+// A bank row owns its pictures: copies them into question-bank-images/{id}/
+// so deleting the paper question they came from — or the author's account —
+// can no longer take the picture out of the bank. See functions/questionBankImages/.
+exports.questionBankImagesOnWrite = require('./questionBankImages/bankImageOwnership').createQuestionBankImagesOnWrite({
+  onDocumentWritten: require('firebase-functions/v2/firestore').onDocumentWritten, getFirestore, getStorage,
+});
+
 // Live challenge (PROMPT 9) — server-authoritative learner-vs-learner race.
 // The trigger pairs queued players and creates the match (africa-south1,
 // colocated with the database); the callable grades raw answers against the
@@ -2875,6 +2882,14 @@ exports.getAssessmentExportStatus = assessmentExports.getAssessmentExportStatus;
 exports.prewarmAssessmentExports = assessmentExports.prewarmAssessmentExports;
 exports.apiAssessmentDownload = assessmentExports.apiAssessmentDownload;
 exports.reapAssessmentExportsOnDelete = assessmentExports.reapAssessmentExportsOnDelete;
+
+// "Make a copy" of an assessment paper. Server-side because a copy must own
+// its pictures: the storage-cleanup triggers delete a deleted question's
+// blobs, so a copy sharing the original's files would lose them when the
+// original went. See functions/assessmentCopy/.
+exports.duplicateAssessment = require('./assessmentCopy/duplicateAssessment').createDuplicateAssessment({
+  onCall, HttpsError, getFirestore, FieldValue, getStorage, assertVerifiedAuth, getUserRole,
+});
 
 // Same-origin image proxy: fetches a Storage image's bytes server-side (where
 // CORS doesn't apply) so the Word/PDF exporters can embed diagrams even when the

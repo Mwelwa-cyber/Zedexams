@@ -1105,6 +1105,22 @@
       "classification": "mechanical",
       "batch": null
     },
+    "duplicateAssessment": {
+      "kind": "factory",
+      "inline": false,
+      "options": {
+        "region": "\"us-central1\"",
+        "timeoutSeconds": "120",
+        "memory": "\"512MiB\""
+      },
+      "optionsFrom": "./assessmentCopy/duplicateAssessment (factory createDuplicateAssessment)",
+      "optionsUnresolved": null,
+      "target": "require('./assessmentCopy/duplicateAssessment').createDuplicateAssessment({ onCall, HttpsError, getFirestore, FieldValue, getStorage, assertVerifiedAuth, getUserRole, })",
+      "rewritePath": null,
+      "rewriteRegion": null,
+      "classification": "mechanical",
+      "batch": null
+    },
     "editQuizQuestion": {
       "kind": "onCall",
       "inline": false,
@@ -2493,6 +2509,24 @@
       "optionsFrom": "./assessmentExports/exportService",
       "optionsUnresolved": null,
       "target": "assessmentExports.prewarmAssessmentExports",
+      "rewritePath": null,
+      "rewriteRegion": null,
+      "classification": "mechanical",
+      "batch": null
+    },
+    "questionBankImagesOnWrite": {
+      "kind": "factory",
+      "inline": false,
+      "options": {
+        "document": "\"questionBank/{bankId}\"",
+        "region": "\"africa-south1\"",
+        "timeoutSeconds": "120",
+        "memory": "\"256MiB\"",
+        "retry": "true"
+      },
+      "optionsFrom": "./questionBankImages/bankImageOwnership (factory createQuestionBankImagesOnWrite)",
+      "optionsUnresolved": null,
+      "target": "require('./questionBankImages/bankImageOwnership').createQuestionBankImagesOnWrite({ onDocumentWritten: require('firebase-functions/v2/firestore').onDocumentWritten, getFirestore, getStorage, })",
       "rewritePath": null,
       "rewriteRegion": null,
       "classification": "mechanical",

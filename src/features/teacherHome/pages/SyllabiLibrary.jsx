@@ -13,12 +13,14 @@ import { splitConcatenatedTopicCell } from '../../../utils/curriculumTopicCell'
 const META = {
   'Early Childhood Education Syllabi (3-5 Years)':       { icon: '🌱', cat: 'Early Childhood', short: 'Early Childhood Ed.' },
   'Lower Primary Syllabi (Grades 1-3)':                  { icon: '📚', cat: 'Lower Primary',   short: 'Lower Primary' },
-  'English Language Syllabus (Grades 4-6)':              { icon: '📖', cat: 'Upper Primary',   short: 'English (Gr. 4)' },
-  'Mathematics Syllabus (Grades 4-6)':                   { icon: '➗', cat: 'Upper Primary',   short: 'Mathematics (Gr. 4)' },
-  'Science Syllabus (Grades 4-6)':                       { icon: '🔬', cat: 'Upper Primary',   short: 'Science (Gr. 4)' },
-  'Social Studies Syllabus (Grades 4-6)':                { icon: '🌍', cat: 'Upper Primary',   short: 'Social Studies (Gr. 4)' },
-  'Home Economics & Hospitality Syllabus (Grades 4-6)':  { icon: '🏠', cat: 'Upper Primary',   short: 'Home Economics (Gr. 4)' },
-  'Technology Studies Syllabus (Grades 4-6)':            { icon: '⚙️', cat: 'Upper Primary',   short: 'Technology Studies (Gr. 4)' },
+  'English Language Syllabus (Grades 4-6)':              { icon: '📖', cat: 'Upper Primary',   short: 'English (Gr. 4-6)' },
+  'Mathematics Syllabus (Grades 4-6)':                   { icon: '➗', cat: 'Upper Primary',   short: 'Mathematics (Gr. 4-6)' },
+  'Science Syllabus (Grades 4-6)':                       { icon: '🔬', cat: 'Upper Primary',   short: 'Science (Gr. 4-6)' },
+  'Social Studies Syllabus (Grades 4-6)':                { icon: '🌍', cat: 'Upper Primary',   short: 'Social Studies (Gr. 4-6)' },
+  'Home Economics & Hospitality Syllabus (Grades 4-6)':  { icon: '🏠', cat: 'Upper Primary',   short: 'Home Economics (Gr. 4-6)' },
+  'Technology Studies Syllabus (Grades 4-6)':            { icon: '⚙️', cat: 'Upper Primary',   short: 'Technology Studies (Gr. 4-6)' },
+  'Expressive Arts Syllabus (Grades 4-6)':               { icon: '🎨', cat: 'Upper Primary',   short: 'Expressive Arts (Gr. 4-6)' },
+  'Zambian Languages Syllabus (Grades 4-6)':             { icon: '🗣️', cat: 'Upper Primary',   short: 'Zambian Languages (Gr. 4-6)' },
   'Mathematics Syllabus (Forms 1-4)':                    { icon: '📐', cat: 'Secondary',       short: 'Mathematics' },
   'Mathematics II Syllabus (Forms 1-4)':                 { icon: '📏', cat: 'Secondary',       short: 'Mathematics II' },
   'Physics Syllabus (Forms 1-4)':                        { icon: '⚡', cat: 'Secondary',       short: 'Physics' },
@@ -213,6 +215,11 @@ function renderCell(val, q) {
       )
     }
     return highlight(lines[0] || '', q)
+  }
+  // A single printed bullet is still ONE list item: render it as a bulleted
+  // list rather than leaking a literal "• " into the text.
+  if (/^•\s*/.test(val)) {
+    return <ul><li>{highlight(val.replace(/^•\s*/, ''), q)}</li></ul>
   }
   return highlight(val, q)
 }
@@ -747,7 +754,7 @@ function HomeView({ stats, grouped, onSelectSubject, era }) {
             <>
               <h1 className="ss-hero-title">Zambian National<br />Curriculum</h1>
               <p className="ss-hero-blurb">
-                Browse all 20 subjects across Early Childhood,<br />
+                Browse all {stats.subjects} subjects across Early Childhood,<br />
                 Primary and Secondary levels.
               </p>
             </>
@@ -857,17 +864,15 @@ function SubjectDetail({ meta, currentSheet, onSelectSheet, rowFilter, onRowFilt
   // surfaced verbatim.
   const renderedRows = useMemo(() => {
     if (!sheet) return { rows: [], shown: 0 }
-    const out = []
-    const q = rowFilter.trim().toLowerCase()
-    let lastTopic = ''
-    let groupOddCounter = 0
-    let shown = 0
-    let idx = 0
+    // Pass 1 rebuilds the sheet's logical rows (repairs + continuation merges)
+    // with NO filter applied. Pass 2 filters them. The order matters: filtering
+    // first dropped a parent row that didn't match while keeping its
+    // continuation row, which then merged into whatever unrelated row happened
+    // to be previous in the output.
+    const items = []
     for (const row of sheet.rows) {
       if (row.type === 'section') {
-        out.push({ kind: 'section', key: `s-${idx++}`, label: row.label })
-        lastTopic = ''
-        groupOddCounter = 0
+        items.push({ kind: 'section', label: row.label })
         continue
       }
       if (row.type !== 'data') continue
@@ -906,9 +911,8 @@ function SubjectDetail({ meta, currentSheet, onSelectSheet, rowFilter, onRowFilt
         shiftedRow = repaired.shifted
       }
       const cells = sheet.columns.map(c => (cellsObj[c] || ''))
-      if (q && !cells.some(c => c.toLowerCase().includes(q))) continue
 
-      const prevData = out.length && out[out.length - 1].kind === 'data' ? out[out.length - 1] : null
+      const prevData = items.length && items[items.length - 1].kind === 'data' ? items[items.length - 1] : null
       // A repaired shifted row is the second half of the previous physical row
       // (split at a PDF page break). A plain continuation row (blank topic +
       // sub-topic + outcomes/competences but carrying activities/content) is
@@ -925,8 +929,25 @@ function SubjectDetail({ meta, currentSheet, onSelectSheet, rowFilter, onRowFilt
         prevData.cells = prevData.cells.map((v, i) => joinCellText(v, cells[i]))
         continue
       }
-      shown++
+      items.push({ kind: 'data', cells })
+    }
 
+    const out = []
+    const q = rowFilter.trim().toLowerCase()
+    let lastTopic = ''
+    let groupOddCounter = 0
+    let shown = 0
+    let idx = 0
+    for (const item of items) {
+      if (item.kind === 'section') {
+        out.push({ kind: 'section', key: `s-${idx++}`, label: item.label })
+        lastTopic = ''
+        groupOddCounter = 0
+        continue
+      }
+      const { cells } = item
+      if (q && !cells.some(c => c.toLowerCase().includes(q))) continue
+      shown++
       const rawTopic = (cells[0] || '').trim()
       if (rawTopic && rawTopic !== lastTopic) {
         out.push({ kind: 'topic', key: `t-${idx++}`, label: rawTopic })
@@ -1051,6 +1072,13 @@ function SubjectDetail({ meta, currentSheet, onSelectSheet, rowFilter, onRowFilt
               </tr>
             </thead>
             <tbody>
+              {renderedRows.shown === 0 && showTopicCell && (
+                <tr className="ss-data-row">
+                  <td colSpan={columnCount} className="ss-empty">
+                    No rows in {activeSheetName} match &ldquo;{rowFilter.trim()}&rdquo;.
+                  </td>
+                </tr>
+              )}
               {renderedRows.rows.map(row => {
                 if (row.kind === 'section') {
                   return (
@@ -1802,8 +1830,9 @@ function SyllabiStudioStyles() {
   font-style: italic;
   font-size: 14px;
 }
-.ss-root .ss-table td ul { padding-left: 16px; margin: 3px 0; }
-.ss-root .ss-table td ul li { margin: 4px 0; }
+.ss-root .ss-table td ul { padding-left: 18px; margin: 3px 0; list-style: disc outside; }
+.ss-root .ss-table td ul li { margin: 4px 0; display: list-item; list-style: inherit; }
+.ss-root .ss-table td ul li::marker { color: #B5532F; }
 
 /* 2013 curriculum: each specific outcome is its own list item with its code
    badged, so joined outcomes never render as one blob or a false heading. */

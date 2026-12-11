@@ -24,7 +24,9 @@ import {
 } from '../../../shared/utils/syllabusTopicOptions'
 import { LEVEL_STAGE_LABELS, assessmentCategory } from '../../../shared/utils/paperTaxonomy'
 import { CHOICE_COUNT_OPTIONS, recommendedChoiceCount, resolveChoiceCount } from '../../../utils/mcqChoices'
-import { PAGE_SIZES, MARGIN_PRESETS } from '../../../config/paperLayoutTokens'
+import { fullStyleFooterCode, FOOTER_CODE_MAX_LENGTH } from '../lib/paperFooter.js'
+import { PAGE_SIZES, MARGIN_PRESETS, FONT_FAMILIES, BODY_SIZE_PT } from '../../../config/paperLayoutTokens'
+import { isEarlyYearsLevel } from '../../../config/earlyYearsPrint.js'
 import { GRADE_NUMBER_STYLES, LEARNER_NAME_LABELS } from '../../../utils/paperMetadata'
 import { paperHeaderSummarySegments } from '../lib/assessmentHeaderSummary'
 import { MoreHorizontal } from 'lucide-react'
@@ -196,6 +198,7 @@ export function HeaderBlock({
   mode = 'form', onOpenHeader, onCloseHeader, timingNote,
 }) {
   const docInputRef = useRef(null)
+  const earlyYears = isEarlyYearsLevel(form.grade)
   // Escape closes the drawer. It is `role="dialog" aria-modal="true"`, and
   // dismissing a modal with Escape is the one interaction a keyboard user
   // expects without being told — the scrim is only discoverable with a pointer,
@@ -442,10 +445,17 @@ export function HeaderBlock({
           label="Number of answer choices"
           value={resolveChoiceCount({ paper: form })}
           onChange={v => setF('mcqAnswerChoiceCount', v)}
-          options={CHOICE_COUNT_OPTIONS.map(o => ({ value: o.value, label: o.label }))}
+          options={[
+            // Two choices ("a. … b. …") is how early-years papers ask; above
+            // early years a two-choice item is a True/False question instead.
+            ...(earlyYears ? [{ value: 2, label: 'A–B' }] : []),
+            ...CHOICE_COUNT_OPTIONS.map(o => ({ value: o.value, label: o.label })),
+          ]}
         />
         <p style={{ fontSize: 11, color: 'var(--sv-muted)', margin: '4px 0 0' }}>
-          {recommendedChoiceCount(form.grade) === 4
+          {earlyYears
+            ? 'Early-years papers usually give two choices (a, b). A section can override this.'
+            : recommendedChoiceCount(form.grade) === 4
             ? 'A–D is recommended from Grade 4 up. A section can override this, and your choice is never changed for you.'
             : 'A–C is recommended below Grade 4 — five options is a reading test. A section can override this.'}
         </p>
@@ -505,6 +515,39 @@ export function HeaderBlock({
               {GRADE_NUMBER_STYLES.map(style => (
                 <option key={style.id} value={style.id}>{style.label}</option>
               ))}
+            </select>
+          </div>
+        </div>
+        <div className="sv-row-2">
+          <div className="sv-field">
+            <label>Paper font</label>
+            {/* One choice for the preview, Print/PDF and the Word download.
+                Headings keep their own face. */}
+            <select value={form.bodyFont || 'auto'} onChange={e => setF('bodyFont', e.target.value)}>
+              <option value="auto">Automatic ({earlyYears ? 'Century Gothic for early years' : 'Times New Roman'})</option>
+              {Object.values(FONT_FAMILIES).map(font => (
+                <option key={font.id} value={font.id}>{font.label}</option>
+              ))}
+            </select>
+          </div>
+          <div className="sv-field">
+            <label>Text size</label>
+            <select value={form.bodySize || 'auto'} onChange={e => setF('bodySize', e.target.value)}>
+              <option value="auto">Automatic ({earlyYears ? 'large for early years' : 'normal'})</option>
+              <option value="normal">Normal · {BODY_SIZE_PT.normal} pt</option>
+              <option value="comfortable">Comfortable · {BODY_SIZE_PT.comfortable} pt</option>
+              <option value="large">Large · {BODY_SIZE_PT.large} pt</option>
+              <option value="xlarge">Extra large · {BODY_SIZE_PT.xlarge} pt</option>
+            </select>
+          </div>
+        </div>
+        <div className="sv-row-2">
+          <div className="sv-field">
+            <label>Answer letters</label>
+            <select value={form.optionLetterCase || 'auto'} onChange={e => setF('optionLetterCase', e.target.value)}>
+              <option value="auto">Automatic ({earlyYears ? 'a, b, c for early years' : 'A, B, C'})</option>
+              <option value="upper">A, B, C</option>
+              <option value="lower">a, b, c</option>
             </select>
           </div>
         </div>
@@ -1209,8 +1252,35 @@ export function FooterBlock({ form, setF, footerCode }) {
       </div>
       <div className="sv-field-grid two">
         <div className="sv-field">
-          <label>Footer code (auto-generated)</label>
-          <input type="text" value={footerCode} readOnly style={{ background: 'var(--sv-canvas-2)', color: 'var(--sv-muted)' }} />
+          <label htmlFor="sv-footer-code">
+            Footer code {form.customFooterCode ? '(your own)' : '(automatic)'}
+          </label>
+          {/* Empty = the automatic code, shown as the placeholder and printed.
+              Typing replaces it on every page; it is saved as the teacher's own
+              and no longer follows the paper's grade, subject or term. */}
+          <input
+            id="sv-footer-code"
+            type="text"
+            value={form.customFooterCode || ''}
+            onChange={e => setF('customFooterCode', e.target.value)}
+            placeholder={footerCode}
+            maxLength={FOOTER_CODE_MAX_LENGTH}
+          />
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginTop: 6 }}>
+            <button
+              type="button"
+              className="sv-btn sv-btn-outline sv-btn-sm"
+              onClick={() => setF('customFooterCode', fullStyleFooterCode(form))}
+              title="GRADE 4/INTEGRATED SCIENCE/TERM 3/2026"
+            >
+              Use full words
+            </button>
+            {form.customFooterCode ? (
+              <button type="button" className="sv-btn sv-btn-outline sv-btn-sm" onClick={() => setF('customFooterCode', '')}>
+                Back to automatic
+              </button>
+            ) : null}
+          </div>
         </div>
         <div className="sv-field">
           <label>End-of-paper text</label>

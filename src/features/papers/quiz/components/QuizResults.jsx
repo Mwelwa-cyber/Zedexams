@@ -45,6 +45,9 @@ import PaperContinueLock from '../../components/PaperContinueLock'
 import ProgressRing from './ProgressRing'
 import ZedReaction from './ZedReaction'
 import { IconBolt, IconBook, IconChevronDown, IconPlay } from './QuizIcons'
+import { QuestionStimulus, QuestionFigure } from './QuestionCard'
+import TickPageQuestion from './TickPageQuestion'
+import { hasTickPage } from '../../../../utils/tickPageCore'
 
 function AnswerRow({ row, question, onOpenNote, onOpenGame }) {
   const [open, setOpen] = useState(false)
@@ -75,6 +78,16 @@ function AnswerRow({ row, question, onOpenNote, onOpenGame }) {
       </button>
       {open && (
         <div className="pq-ans-detail">
+          <QuestionStimulus question={question} />
+          {!hasTickPage(question) && <QuestionFigure question={question} />}
+          {/* A question answered on the printed page is reviewed on the page:
+              their ring, and the right one, drawn over the same scan. */}
+          <TickPageQuestion
+            question={question}
+            chosen={row.blank ? null : row.selectedIndex}
+            revealed
+            correctIndex={row.correctIndex}
+          />
           <div className="pq-ans-line">
             <span className="pq-lab">You put</span>
             <span className={`pq-v ${row.correct ? 'is-ok' : 'is-no'}`}>
@@ -121,6 +134,19 @@ function AnswerRow({ row, question, onOpenNote, onOpenGame }) {
       )}
     </div>
   )
+}
+
+/**
+ * The line under a part's bar. "All correct" is a claim about the MARKS, so it
+ * is decided by right === total and never by whether a topic was recorded: a
+ * paper whose questions name no topic (a picture paper) has no "most missed"
+ * for any part, and used to read as perfect with thirty wrong.
+ */
+function partNote(s) {
+  if (s.mostMissed) return `Most missed: ${s.mostMissed}`
+  if (s.total > 0 && s.right === s.total) return 'All correct — nothing to fix here.'
+  const missed = s.total - s.right
+  return `${missed} missed in this part.`
 }
 
 export default function QuizResults({
@@ -220,16 +246,20 @@ export default function QuizResults({
                   <div className={`pq-bar-fill is-${barTone(s.percent)}`} style={{ width: `${s.percent}%` }} />
                 </div>
                 <div className="pq-bar-note">
-                  {s.mostMissed ? `Most missed: ${s.mostMissed}` : 'All correct — nothing to fix here.'}
+                  {partNote(s)}
                 </div>
               </div>
             ))}
           </div>
 
-          {marked.weakTopics.length > 0 ? (
+          {wrongCount > 0 ? (
             <div className="pq-card">
-              <h3>What to work on next</h3>
-              <p className="pq-sub">Ranked by how many marks it cost you in this paper.</p>
+              <h3>{marked.weakTopics.length > 0 ? 'What to work on next' : 'Questions to fix'}</h3>
+              <p className="pq-sub">
+                {marked.weakTopics.length > 0
+                  ? 'Ranked by how many marks it cost you in this paper.'
+                  : `You missed ${wrongCount} question${wrongCount === 1 ? '' : 's'}. This paper does not name a topic for ${wrongCount === 1 ? 'it' : 'them'}, so go through ${wrongCount === 1 ? 'it' : 'them'} one by one.`}
+              </p>
               {marked.weakTopics.slice(0, 3).map((t, i) => (
                 <div className="pq-focus" key={t.topicId}>
                   <div className="pq-focus-rank">{i + 1}</div>

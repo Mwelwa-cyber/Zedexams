@@ -41,8 +41,8 @@ import {
 } from 'docx'
 import { attributionSection, attributionFooter, attributionWatermarkParagraph } from './docxAttribution.js'
 import { DEFAULT_ANSWER_LINES } from './assessmentPaperLayout.js'
-import { buildAssessmentDocument } from './assessmentDocument.js'
-import { mmToTwip } from '../config/paperLayoutTokens.js'
+import { buildAssessmentDocument, readLayoutPreferences } from './assessmentDocument.js'
+import { mmToTwip, resolvePaperLayout, BODY_SIZE_PT } from '../config/paperLayoutTokens.js'
 import { resolveImageWidthPercent } from './imageWidth.js'
 import { figureBox, embedBox } from './figureSizing.js'
 import {
@@ -69,12 +69,51 @@ import { fetchImageBytes } from './fetchImageBytes.js'
 const ANSWER_SHEET_LETTERS = 'ABCDEFGH'.split('')
 
 const SECTION_LETTERS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('')
+// The letter printed before answer choice `i` — lower case on a paper whose
+// block says so (early years, or a teacher who chose a / b / c).
+function optLetter(block, i) {
+  const letter = SECTION_LETTERS[i] || '?'
+  return block && block.letterCase === 'lower' ? letter.toLowerCase() : letter
+}
+
 
 // Re-exported from the shared xmlText.js so every exporter sanitises identically
 // and the existing call sites / tests that import it from this module keep working.
 export { sanitizeXmlText }
 
+// Every run's size is written in half-points at the studio's normal 11.5pt
+// body. A paper set larger (an early-years paper, or a teacher's "Large text")
+// scales them all by the same factor, so Word grows with the preview and the
+// PDF instead of staying at Form 4 size. 1 for every paper at the normal size,
+// which is byte-identical to the output before this existed.
+let docxTextScale = 1
+// Builds are SERIALISED while the scale is set: a build awaits images, and two
+// overlapping builds (paper + marking key exported together) would otherwise
+// each read the other's scale. Queueing costs nothing a teacher can see.
+let docxBuildQueue = Promise.resolve()
+function withTextScale(scale, build) {
+  const run = docxBuildQueue.then(async () => {
+    docxTextScale = scale
+    try {
+      return await build()
+    } finally {
+      docxTextScale = 1
+    }
+  })
+  docxBuildQueue = run.catch(() => {})
+  return run
+}
+
+function textScaleFor(layout) {
+  const pt = Number(layout?.typography?.bodySizePt)
+  if (!Number.isFinite(pt) || pt <= 0) return 1
+  return pt / BODY_SIZE_PT.normal
+}
+
 function runText(str, opts = {}) {
+  if (docxTextScale !== 1 && typeof opts.size === 'number') {
+    return new TextRun({ text: sanitizeXmlText(str), ...opts, size: Math.round(opts.size * docxTextScale) })
+  }
   return new TextRun({ text: sanitizeXmlText(str), ...opts })
 }
 
@@ -1099,6 +1138,7 @@ async function renderBlock(block, stats = null) {
       spacing: { before: 200 },
     })]
     // School footer line (Teacher Settings → My School → Branding).
+    case 'teacherCheck': return [para(runText(block.text, { italics: true, size: 20 }), { spacing: { before: 40, after: 160 }, indent: { left: 400 } })]
     case 'schoolFooter': return [centeredPara(runText(block.text, { size: 18, color: '555555' }), { spacing: { before: 120 } })]
     default: return []
   }
@@ -1652,7 +1692,7 @@ async function renderQuestion(b, stats = null) {
           const runOpts = { size: 20, color: isCorrect ? '047857' : undefined, bold: isCorrect }
           const optRunsList = optionRuns(optNodes[i] || optsHtml[i], runOpts, optsPlain[i] || opts[i] || '')
           cellChildren.push(centeredPara([
-            runText(`${SECTION_LETTERS[i]}.`, labelOpts),
+            runText(`${optLetter(b, i)}.`, labelOpts),
             ...(optsPlain[i] || opts[i] ? [runText(' ', runOpts), ...optRunsList] : []),
             isCorrect ? runText(' ✓', { bold: true, color: '047857', size: 20 }) : runText(''),
           ]))
@@ -1675,7 +1715,7 @@ async function renderQuestion(b, stats = null) {
         const isCorrect = b.showAnswer && Number(b.correctAnswer) === i
         const labelOpts = { bold: true, size: 20, color: isCorrect ? '047857' : undefined }
         const runOpts = { size: 20, color: isCorrect ? '047857' : undefined, bold: isCorrect }
-        const runs = [runText(`   ${SECTION_LETTERS[i]}. `, labelOpts)]
+        const runs = [runText(`   ${optLetter(b, i)}. `, labelOpts)]
         if (media?.diagram?.libraryKey) {
           const { run, unresolved } = await diagramImageRun(media.diagram, { maxWidth: 60, maxHeight: 60 })
           if (run) {
@@ -1713,7 +1753,7 @@ async function renderQuestion(b, stats = null) {
         const isCorrect = b.showAnswer && Number(b.correctAnswer) === i
         const labelOpts = { bold: true, size: 20, color: isCorrect ? '047857' : undefined }
         const runOpts = { size: 20, color: isCorrect ? '047857' : undefined, bold: isCorrect }
-        runs.push(runText(`${i === 0 ? '   ' : '      '}${SECTION_LETTERS[i]}. `, labelOpts))
+        runs.push(runText(`${i === 0 ? '   ' : '      '}${optLetter(b, i)}. `, labelOpts))
         runs.push(...optionRuns(optNodes[i] || optsHtml[i], runOpts, optsPlain[i] ?? opt ?? ''))
         if (isCorrect) runs.push(runText(' ✓', { bold: true, color: '047857', size: 20 }))
       })
@@ -1725,7 +1765,7 @@ async function renderQuestion(b, stats = null) {
         const runOpts = { size: 20, color: isCorrect ? '047857' : undefined, bold: isCorrect }
         out.push(new Paragraph({
           children: [
-            runText(`   ${SECTION_LETTERS[i]}. `, labelOpts),
+            runText(`   ${optLetter(b, i)}. `, labelOpts),
             ...optionRuns(optNodes[i] || optsHtml[i], runOpts, optsPlain[i] ?? opt ?? ''),
             isCorrect ? runText('  ✓', { bold: true, color: '047857', size: 20 }) : runText(''),
           ],
@@ -1835,7 +1875,7 @@ async function renderQuestion(b, stats = null) {
       ]))
     } else if (b.type === 'mcq' || b.type === 'truefalse' || b.type === 'true_false' || b.type === 'tf') {
       const i = Number(b.correctAnswer)
-      const letter = SECTION_LETTERS[i] || '?'
+      const letter = optLetter(b, i)
       // Plain mirror first so a rich fraction option reads as "1/3" rather than
       // its literal `<span class="math-frac">` HTML.
       const opt = b.optionsPlain?.[i] ?? b.options?.[i] ?? ''
@@ -1931,7 +1971,14 @@ function schemeNotesParagraphs(b) {
  * `assessmentDocument.js` — the thing all four renderers consume. This function
  * is one of those renderers, and it returns a Word file, not a model.
  */
-export async function buildDocxDocument(assessment, questions, { mode = 'paper', attribution = false, stats = null } = {}) {
+export async function buildDocxDocument(assessment, questions, opts = {}) {
+  return withTextScale(
+    textScaleFor(resolvePaperLayout(readLayoutPreferences(assessment || {}))),
+    () => buildDocxDocumentAtScale(assessment, questions, opts),
+  )
+}
+
+async function buildDocxDocumentAtScale(assessment, questions, { mode = 'paper', attribution = false, stats = null } = {}) {
   // The level's band governs the figures in the PAPER (§4.2). Scoping it to the
   // block render rather than the whole function also keeps it off the school
   // logo below — a logo is a mark on the letterhead, not a figure a learner has
@@ -1965,8 +2012,12 @@ export async function buildDocxDocument(assessment, questions, { mode = 'paper',
     title,
     description: 'Generated by ZedExams Assessment Paper Studio',
     styles: {
+      // The paper's body font, from the same layout tokens the preview and the
+      // print window read. This was a fixed 'Times New Roman' — so a paper set
+      // in Arial printed in Arial and downloaded in Times. Size stays 11pt:
+      // Word's sizes are set run by run below, not from the tokens.
       default: {
-        document: { run: { font: 'Times New Roman', size: 22 } },
+        document: { run: { font: paperDocument.layout?.typography?.bodyFontWord || 'Times New Roman', size: Math.round(22 * docxTextScale) } },
       },
     },
     sections: [{
@@ -1998,7 +2049,14 @@ const NO_BORDER = {
   right: { style: BorderStyle.NONE, size: 0, color: 'FFFFFF' },
 }
 
-export async function buildAnswerSheetDocument(assessment, questions, { attribution = false } = {}) {
+export async function buildAnswerSheetDocument(assessment, questions, opts = {}) {
+  return withTextScale(
+    textScaleFor(resolvePaperLayout(readLayoutPreferences(assessment || {}))),
+    () => buildAnswerSheetAtScale(assessment, questions, opts),
+  )
+}
+
+async function buildAnswerSheetAtScale(assessment, questions, { attribution = false } = {}) {
   const sheet = buildAnswerSheet(assessment, questions)
   const children = []
   children.push(centeredPara(runText((sheet.schoolName || 'YOUR SCHOOL NAME').toUpperCase(), { bold: true, size: 30 })))
@@ -2033,7 +2091,7 @@ export async function buildAnswerSheetDocument(assessment, questions, { attribut
     creator: 'zedexams.com',
     title: sanitizeXmlText(`${sheet.title} — Answer Sheet`),
     description: 'Answer sheet generated by ZedExams Assessment Paper Studio',
-    styles: { default: { document: { run: { font: 'Times New Roman', size: 22 } } } },
+    styles: { default: { document: { run: { font: resolvePaperLayout(readLayoutPreferences(assessment || {})).typography.bodyFontWord, size: Math.round(22 * docxTextScale) } } } },
     sections: [{ ...attributionSection({ attribution }), children }],
   })
 }

@@ -178,7 +178,7 @@ Module._load = function (request, ...rest) {
       extractSingleQuestion: () => (extractOk ?
         {ok: true, question: {id: "q1", text: "new question", marks: 2}} :
         {ok: false, errors: ["schema error"]}),
-      QUESTION_TOOL_SCHEMA: {type: "object"},
+      buildQuestionToolSchema: () => ({type: "object"}),
     };
   }
   if (request === "./usageMeter") {

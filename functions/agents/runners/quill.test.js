@@ -32,7 +32,7 @@ const toMs = (v) => (v && typeof v.toMillis === "function" ? v.toMillis() : v);
  * cbcKnowledgeBase reads. Collections listed in `failing` reject from get()
  * to exercise the .catch(() => null) fallbacks.
  */
-function fakeDb({agentJobs = [], generations = 0, kbVersions = [], kbTopics = {}, failing = []} = {}) {
+function fakeDb({agentJobs = [], generations = 0, kbVersions = [], kbTopics = {}, kbMeta = null, failing = []} = {}) {
   function query(name, filters) {
     return {
       orderBy() {
@@ -46,6 +46,13 @@ function fakeDb({agentJobs = [], generations = 0, kbVersions = [], kbTopics = {}
       },
       where(field, op, value) {
         return query(name, [...filters, {field, op, value}]);
+      },
+      async listDocuments() {
+        if (name !== "cbcKnowledgeBase") throw new Error(`unexpected list: ${name}`);
+        if (failing.includes(name)) throw new Error(`unavailable: ${name}`);
+        // Like the real call: includes _meta when it exists, and phantom docs.
+        const ids = kbMeta ? [...kbVersions, "_meta"] : kbVersions;
+        return ids.map((id) => ({id}));
       },
       async get() {
         if (failing.includes(name)) throw new Error(`unavailable: ${name}`);
@@ -74,7 +81,17 @@ function fakeDb({agentJobs = [], generations = 0, kbVersions = [], kbTopics = {}
       },
     };
   }
-  return {collection: (name) => query(name, [])};
+  return {
+    collection: (name) => query(name, []),
+    doc(path) {
+      return {
+        async get() {
+          if (path !== "cbcKnowledgeBase/_meta") throw new Error(`unexpected doc: ${path}`);
+          return kbMeta ? {exists: true, data: () => kbMeta} : {exists: false, data: () => undefined};
+        },
+      };
+    },
+  };
 }
 
 async function run() {
@@ -164,6 +181,35 @@ async function run() {
     const report = await runQuill({db, now: NOW});
     assert.deepStrictEqual(report.kb, {versions: 0, topicsLatest: 0, ok: false, note: "No KB versions found."});
     assert.ok(report.regressions.includes("CBC knowledge base is empty or unreachable."));
+  });
+
+  await test("the _meta pointer doc is never mistaken for a version", async () => {
+    // "_meta" sorts after "2026-…" ids; the old check took it as "latest"
+    // and reported 0 topics under it.
+    const kb = await kbHealthCheck(fakeDb({
+      kbVersions: ["2026-01"],
+      kbMeta: {version: "2026-01"},
+      kbTopics: {"2026-01": 40},
+    }));
+    assert.strictEqual(kb.latestVersion, "2026-01");
+    assert.strictEqual(kb.versions, 1);
+    assert.strictEqual(kb.topicsLatest, 40);
+    assert.strictEqual(kb.ok, true);
+  });
+
+  await test("checks the version the pointer names, not the newest id", async () => {
+    const kb = await kbHealthCheck(fakeDb({
+      kbVersions: ["v1", "v2"],
+      kbMeta: {version: "v1"},
+      kbTopics: {v1: 7, v2: 0},
+    }));
+    assert.strictEqual(kb.latestVersion, "v1");
+    assert.strictEqual(kb.ok, true);
+  });
+
+  await test("a failed version listing is reported, not read as healthy", async () => {
+    const kb = await kbHealthCheck(fakeDb({kbVersions: ["v1"], kbTopics: {v1: 3}, failing: ["cbcKnowledgeBase"]}));
+    assert.strictEqual(kb.ok, false);
   });
 
   await test("latest KB version with zero topics is not ok", async () => {

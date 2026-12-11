@@ -129,7 +129,44 @@ function buildRevokeFields() {
   };
 }
 
+/**
+ * May an admin confirm / reject a payment that is currently in `status`?
+ *
+ * A payment that already granted access ("successful" from Lenco/Play, or
+ * "confirmed" by an earlier admin action) is settled:
+ *  - confirming it again would re-run the activation, resetting the buyer's
+ *    expiry from NOW (shortening or stretching what they paid for) and
+ *    double-counting the sale — the double-click / two-admins case;
+ *  - rejecting it would stamp "rejected" on a payment whose access stays
+ *    granted, so the record would lie. Taking access away is Revoke.
+ * Everything else (pending, failed, error, amount_mismatch, rejected) may be
+ * confirmed: a manual override exists for exactly the payment the provider
+ * path did not settle. A rejected payment may be confirmed (reversing a
+ * mistaken rejection); rejecting one twice is a harmless no-op.
+ *
+ * @returns {{allowed: boolean, alreadyDone: boolean, reason: string|null}}
+ */
+const SETTLED_PAYMENT_STATUSES = new Set(["successful", "confirmed"]);
+function decideAdminPaymentAction(status, action) {
+  const settled = SETTLED_PAYMENT_STATUSES.has(status);
+  if (action === "confirm") {
+    if (settled) return {allowed: false, alreadyDone: true, reason: "This payment is already confirmed."};
+    return {allowed: true, alreadyDone: false, reason: null};
+  }
+  if (action === "reject") {
+    if (settled) {
+      return {allowed: false, alreadyDone: false,
+        reason: "This payment already activated the subscription. Use Revoke to remove access."};
+    }
+    if (status === "rejected") return {allowed: false, alreadyDone: true, reason: "This payment is already rejected."};
+    return {allowed: true, alreadyDone: false, reason: null};
+  }
+  throw new Error(`unknown admin payment action: ${action}`);
+}
+
 module.exports = {
+  decideAdminPaymentAction,
+  SETTLED_PAYMENT_STATUSES,
   teacherTierForPlan,
   resolveDurationDays,
   computeExpiry,

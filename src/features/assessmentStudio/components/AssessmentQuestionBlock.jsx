@@ -60,6 +60,39 @@ const AI_CONFIDENCE_META = {
 // Inline notice rendered below a question's answer area when Claude has
 // suggested the correct answer. Stays visible until the teacher either
 // edits anything answer-related (auto-cleared) or hits "Confirm".
+/**
+ * "Oral item" — the teacher asks it aloud or watches the child do it and ticks
+ * the paper, so no answer lines print under it. Early-years papers are mostly
+ * these. The optional wording goes to the Teacher's script, never the paper.
+ */
+export function OralItemControl({ question, onUpdate }) {
+  const oral = Boolean(question.oral)
+  return (
+    <div className="sv-oral-item" style={{ marginTop: 'var(--sv-s2)', padding: '8px 10px', border: '1px dashed var(--sv-border)', borderRadius: 'var(--sv-r-sm)' }}>
+      <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 12.5, cursor: 'pointer' }}>
+        <input type="checkbox" checked={oral} onChange={e => onUpdate('oral', e.target.checked)} />
+        <span>
+          Oral item — the teacher asks or watches, and ticks
+          <small style={{ display: 'block', color: 'var(--sv-muted)' }}>
+            No answer lines print. The paper shows “Teacher: ☐ Can do ☐ Not yet” instead.
+          </small>
+        </span>
+      </label>
+      <div className="sv-field" style={{ marginTop: 6, marginBottom: 0 }}>
+        <label htmlFor={`q:${question.localId}:say`}>What the teacher says (optional — for the Teacher’s script)</label>
+        <input
+          id={`q:${question.localId}:say`}
+          type="text"
+          maxLength={500}
+          value={question.teacherScript || ''}
+          onChange={e => onUpdate('teacherScript', e.target.value)}
+          placeholder="Leave empty to read the question as printed"
+        />
+      </div>
+    </div>
+  )
+}
+
 function AiSuggestionNotice({ rationale, confidence, routedTo, onConfirm }) {
   const m = AI_CONFIDENCE_META[confidence] || AI_CONFIDENCE_META.low
   const isVision = routedTo === 'gemini-vision'
@@ -1058,6 +1091,8 @@ export function QuestionBlock({ section, sectionIndex, parts, questionNumbers, q
           onConfirm={() => setAiSuggestion(null)}
         />
       )}
+
+      <OralItemControl question={question} onUpdate={updateQuestion} />
 
       <div className="sv-q-footer">
         {question.topic && <span className="sv-q-mapping-tag"><Icon name="target" size={12} /> {question.topic}</span>}

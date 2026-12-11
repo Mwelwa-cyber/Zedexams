@@ -13,7 +13,7 @@ import { DocTitle } from './DocTitle'
 // deliberately keeps `saving` true through the post-save navigation delay
 // (to keep the button disabled) — at that point the save is already done,
 // so we show the success state.
-export function describeSaveStatus({ saving, dirty, draftSavedAt, savedToLibrary, autosaveFailed }) {
+export function describeSaveStatus({ saving, dirty, draftSavedAt, savedToLibrary, autosaveFailed, autosaveOff = false }) {
   if (autosaveFailed) {
     return {
       text: '⚠ Autosave failed',
@@ -27,6 +27,16 @@ export function describeSaveStatus({ saving, dirty, draftSavedAt, savedToLibrary
   }
   if (saving) {
     return { text: 'Saving…', short: 'Saving…', title: 'Saving to your library…', cls: 'is-saving', dot: 'var(--sv-muted-2)', ring: 'rgba(163,157,142,0.18)' }
+  }
+  if (dirty && autosaveOff) {
+    // Settings → Advanced → "Autosave drafts" is off, so nothing saves until
+    // Save is pressed. Saying "a moment after you stop typing" would be a lie.
+    return {
+      text: '● Unsaved changes',
+      short: 'Unsaved',
+      title: 'Autosave is off in Settings, so these changes are not saved yet — press Save to keep them.',
+      cls: 'is-unsaved', dot: 'var(--sv-gold)', ring: 'rgba(200,146,61,0.20)',
+    }
   }
   if (dirty) {
     return {
@@ -58,7 +68,7 @@ export function describeSaveStatus({ saving, dirty, draftSavedAt, savedToLibrary
  * a two-letter state is not a state a teacher can act on.
  */
 export function TopBar({
-  paper, saving, dirty, draftSavedAt, savedToLibrary, autosaveFailed,
+  paper, saving, dirty, draftSavedAt, savedToLibrary, autosaveFailed, autosaveOff = false,
   onBack, onSave, canSave = true, onOpenDetails, titleWidth,
 }) {
   // Distinct, honest states so the teacher always knows where their
@@ -68,7 +78,7 @@ export function TopBar({
   //   • Unsaved changes   — edits not yet captured by the autosave debounce
   //   • Saved on device   — auto-saved locally + to the cloud draft
   //   • Saved to library  — the durable, shareable library copy exists
-  const status = describeSaveStatus({ saving, dirty, draftSavedAt, savedToLibrary, autosaveFailed })
+  const status = describeSaveStatus({ saving, dirty, draftSavedAt, savedToLibrary, autosaveFailed, autosaveOff })
   return (
     <header className="sv-app-bar">
       <button className="sv-icon-btn" onClick={onBack} aria-label="Back"><Icon name="back" size={18} /></button>

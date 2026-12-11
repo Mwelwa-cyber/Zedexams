@@ -27,6 +27,7 @@ import { useAuth } from '../../../contexts/AuthContext'
 import { useGenerationGate } from '../../../hooks/useGenerationGate'
 import { LIBRARY_TYPES } from '../../../config/library'
 import StudioCurriculumSelector from '../../../shared/components/StudioCurriculumSelector'
+import { focusOf } from '../../../shared/utils/syllabusSelection.js'
 import LiveGenerationCanvas from '../../../shared/components/LiveGenerationCanvas'
 import { useAiOperationLock } from '../../../hooks/useAiOperationLock'
 import { stableFingerprint } from '../../../hooks/aiOperationLockCore'
@@ -172,12 +173,17 @@ export default function WorksheetGenerator() {
   }
 
   function buildInputs() {
+    const focus = focusOf(curr.syllabusSelection)
     return {
       ...form,
       grade: curr.grade,
       subject: curr.subject,
       topic: curr.topic,
       subtopic: curr.subtopic,
+      // What the teacher narrowed to in the syllabus picker; '' / [] = the
+      // whole sub-topic.
+      focusCompetence: focus.competence,
+      focusActivities: focus.activities,
       curriculum: curr.curriculum,
       framework: curr.framework,
       // Link back to the source lesson plan (Lesson Plan → Worksheet
@@ -414,6 +420,7 @@ export default function WorksheetGenerator() {
             onChange={setCurr}
             curriculumPickerVariant="segmented"
             defaultCurriculumMode="cbc"
+            showCompetenceDetail
           />
         </div>
       }

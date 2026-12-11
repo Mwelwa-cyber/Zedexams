@@ -33,6 +33,8 @@ import QuestionCard from './QuestionCard'
 import CoachingPanel from './CoachingPanel'
 import { Confetti, StreakPop } from './Celebration'
 import { ExitSheet, ReviewGridSheet, SubmitSheet } from './QuizSheets'
+import { preloadImages } from '../lib/preloadImages'
+import { upcomingTickPageUrls } from '../../../../utils/tickPageCore'
 import { IconAa, IconBack, IconClock, IconFlag, IconGrid, IconNext, IconPrev } from './QuizIcons'
 
 const FONT_STEPS = [1, 1.15, 1.3, 0.9]
@@ -151,6 +153,12 @@ export default function QuizRunner({
     const t = setTimeout(() => setShowResumed(false), 4200)
     return () => clearTimeout(t)
   }, [resumed])
+
+  // Fetch the next few picture pages while the learner is answering this one,
+  // so Next shows the page at once instead of waiting for the download.
+  useEffect(() => {
+    preloadImages(upcomingTickPageUrls(questions, currentIndex, 3))
+  }, [questions, currentIndex])
 
   // Scroll to the top of the question on every move. Without it a learner who
   // scrolled to the bottom of question 12's options lands at the bottom of

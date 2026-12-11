@@ -47,6 +47,11 @@
   --pq-grad-hero: linear-gradient(135deg, #5b4be8 0%, #8b5cf6 58%, #a78bfa 100%);
   --pq-grad-exam: linear-gradient(135deg, #3f35a8 0%, #5b4be8 100%);
   --pq-grad-practice: linear-gradient(135deg, #ff6b4a, #ff9a6b);
+  /* The Start button's fill when the chosen mode is Exam. A flat token rather
+     than `--pq-indigo`: that one is the LIGHT-on-dark indigo in Night (#8b7bff)
+     and white text on it is 3.2:1; this one stays dark enough in both looks. */
+  --pq-exam-fill: #5b4be8;
+  --pq-exam-fill-600: #4b3cd6;
 
   --pq-coral: #ff6b4a;
   --pq-coral-600: #f0522f;
@@ -107,6 +112,8 @@
   --pq-indigo-100: #252055;
   --pq-grad-hero: linear-gradient(135deg, #3b2fa6 0%, #6d4fd8 58%, #8b5cf6 100%);
   --pq-grad-exam: linear-gradient(135deg, #241c69 0%, #4033ae 100%);
+  --pq-exam-fill: #5646e0;
+  --pq-exam-fill-600: #4a3ad2;
 
   --pq-coral: #ff7d5e;
   --pq-coral-600: #ff6b4a;
@@ -176,8 +183,6 @@
 }
 .pq-cover-inner { position: relative; z-index: 2; }
 
-.pq-nav { display: flex; align-items: center; gap: 9px; position: relative; z-index: 3; }
-.pq-nav-spacer { flex: 1; }
 .pq-icon-btn {
   width: 42px; height: 42px; border-radius: 14px; display: grid; place-items: center;
   background: var(--pq-surface); color: var(--pq-ink); flex: none;
@@ -189,62 +194,12 @@
 }
 .pq-icon-btn.is-on { background: var(--pq-indigo); color: var(--pq-on-brand); border-color: var(--pq-indigo); }
 
-.pq-head { position: relative; z-index: 2; margin-top: 18px; padding-right: 36%; }
-.pq-eyebrow {
-  font-size: 11.5px; font-weight: 900; letter-spacing: .13em; text-transform: uppercase;
-  color: var(--pq-indigo); margin: 0 0 3px;
-}
-.pq-eyebrow-rule { width: 34px; height: 3px; border-radius: 2px; background: var(--pq-coral); margin-bottom: 11px; }
 .pq-title {
   font-size: 24px; line-height: 1.12; font-weight: 900; margin: 0;
   color: var(--pq-ink); letter-spacing: -.015em;
 }
-.pq-title .pq-title-2 { color: var(--pq-indigo); display: block; }
 .pq-tagline { margin: 9px 0 0; font-size: 14px; color: var(--pq-ink-2); font-weight: 600; }
-/* Positioned against `.pq-cover-inner`, NOT against `.pq-cover` — so `top` is
-   measured from the top of the column rather than from the page, and the safe
-   area is already spent by `.pq-cover`'s own padding. `right: -8px` still puts
-   the drawing 8px into that padding, exactly where it sat before. */
-.pq-art {
-  position: absolute; top: 28px; right: -8px;
-  width: 40%; max-width: 230px; z-index: 1; pointer-events: none;
-}
 @media (min-width: 400px) { .pq-title { font-size: 29px; } }
-
-/* ── notepad meta card ── */
-.pq-notepad {
-  position: relative; z-index: 2; margin-top: 20px; background: var(--pq-surface-2);
-  border: 1px solid var(--pq-line); border-bottom: 0;
-  border-radius: var(--pq-r-lg) var(--pq-r-lg) 0 0;
-  padding: 26px 6px 4px; box-shadow: var(--pq-shadow-sm);
-}
-.pq-holes { position: absolute; top: 9px; left: 12px; right: 12px; display: flex; justify-content: space-between; }
-.pq-holes i {
-  width: 13px; height: 13px; border-radius: 50%; background: var(--pq-bg);
-  box-shadow: inset 0 1.5px 2px rgba(27, 23, 64, .18); display: block;
-}
-:is(body.theme-midnight, html[data-theme='night'] body) .pq .pq-holes i { box-shadow: inset 0 1.5px 2px rgba(0, 0, 0, .5); }
-.pq-np-grid { display: grid; grid-template-columns: repeat(4, 1fr); }
-.pq-np-cell { text-align: center; padding: 4px; position: relative; }
-.pq-np-cell + .pq-np-cell::before {
-  content: ""; position: absolute; left: 0; top: 12%; bottom: 12%; width: 1px; background: var(--pq-line);
-}
-.pq-np-cell .pq-ic { color: var(--pq-indigo); margin-bottom: 5px; display: block; }
-.pq-np-cell .pq-lab {
-  font-size: 9.5px; font-weight: 900; letter-spacing: .1em; text-transform: uppercase;
-  color: var(--pq-ink-3); display: block; margin-bottom: 2px;
-}
-.pq-np-cell .pq-val { font-size: 13.5px; font-weight: 900; color: var(--pq-ink); display: block; line-height: 1.2; }
-.pq-np-rule { height: 1px; background: var(--pq-line); margin: 12px 10px; }
-.pq-np-row2 { display: flex; align-items: center; justify-content: center; }
-.pq-np-stat { display: flex; align-items: center; gap: 10px; padding: 2px 16px 6px; position: relative; }
-.pq-np-stat + .pq-np-stat::before {
-  content: ""; position: absolute; left: 0; top: 14%; bottom: 14%; width: 1px; background: var(--pq-line);
-}
-.pq-np-stat .pq-ic { color: var(--pq-indigo); flex: none; }
-.pq-np-stat b { display: block; font-size: 22px; font-weight: 900; line-height: 1; color: var(--pq-indigo); }
-.pq-np-stat span { display: block; font-size: 12.5px; font-weight: 700; color: var(--pq-ink-2); margin-top: 1px; }
-.pq-tear { display: block; width: 100%; height: 14px; margin-top: -1px; position: relative; z-index: 2; }
 
 /* ── best score ── */
 .pq-best {
@@ -263,6 +218,112 @@
 .pq-weak-pill svg { color: var(--pq-coral); flex: none; }
 .pq-best .pq-chev { color: var(--pq-ink-3); flex: none; }
 
+/* ── The setup screen (the cover, redesigned 2026-12) ─────────────────────
+ *
+ * One centred card on the page backdrop, under a full-width top bar. The old
+ * cover was drawn for a phone, left-aligned, and became a two-track grid on a
+ * desktop whose vertical centring (`margin: auto` in a 100dvh flex column)
+ * left a void above it on a tall window. This one is a single column at every
+ * width — nothing to reflow — and is top-aligned, so there is no void to leave.
+ *
+ * Both looks come from the tokens above and nothing here names a colour, so
+ * Night is not a second stylesheet: it is the same rules reading the other
+ * block of tokens.
+ */
+.pq-setup { min-height: 100dvh; display: flex; flex-direction: column; background: var(--pq-bg); }
+
+.pq-setup-bar {
+  position: sticky; top: 0; z-index: 5;
+  display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 8px;
+  padding: calc(var(--pq-safe-t) + 10px) 16px 10px;
+  background: var(--pq-surface); border-bottom: 1px solid var(--pq-line);
+}
+.pq-setup-bar-title {
+  font-size: 17px; font-weight: 900; color: var(--pq-ink); text-align: center;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0;
+}
+.pq-setup-bar-tools { display: flex; align-items: center; justify-content: flex-end; gap: 8px; }
+.pq-back {
+  display: inline-flex; align-items: center; gap: 4px; justify-self: start;
+  min-height: 42px; padding: 0 12px 0 6px; border-radius: 12px;
+  font-size: 15px; font-weight: 800; color: var(--pq-ink-2);
+}
+.pq-back:hover { color: var(--pq-ink); background: var(--pq-sunk); }
+/* Room for Back + three tools on a 320px phone: the title is the h1 right
+   below, so the bar gives it up rather than squeeze the controls. */
+@media (max-width: 479px) {
+  .pq-setup-bar { grid-template-columns: 1fr auto; }
+  .pq-setup-bar-title { display: none; }
+}
+
+.pq-setup-main {
+  flex: 1; display: flex; justify-content: center; align-items: flex-start;
+  padding: 20px 14px calc(32px + var(--pq-safe-b));
+}
+.pq-setup-card {
+  width: 100%; max-width: 760px; background: var(--pq-surface);
+  border: 1px solid var(--pq-line); border-radius: var(--pq-r-xl);
+  box-shadow: var(--pq-shadow-md); padding: 24px 16px 20px;
+}
+@media (min-width: 640px) {
+  .pq-setup-main { padding-top: 40px; }
+  .pq-setup-card { padding: 36px 40px 32px; }
+}
+
+.pq-setup-head { text-align: center; }
+.pq-pill {
+  display: inline-block; max-width: 100%; margin: 0 0 14px; padding: 7px 14px;
+  border: 1px solid var(--pq-line-strong); border-radius: 999px; background: var(--pq-surface-2);
+  font-size: 11.5px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; color: var(--pq-ink-2);
+}
+.pq-setup .pq-title {
+  font-size: clamp(25px, 6vw, 38px); line-height: 1.12; text-align: center; text-wrap: balance;
+}
+.pq-sub { margin: 10px 0 0; font-size: 15.5px; font-weight: 600; color: var(--pq-ink-2); }
+
+.pq-setup .pq-best { margin-top: 22px; box-shadow: var(--pq-shadow-sm); background: var(--pq-surface-2); }
+
+.pq-step { margin-top: 28px; }
+.pq-step-h { margin: 0 0 12px; font-size: 17px; font-weight: 900; color: var(--pq-ink); }
+
+.pq-modes { display: grid; grid-template-columns: 1fr; gap: 12px; }
+@media (min-width: 560px) { .pq-modes { grid-template-columns: 1fr 1fr; } }
+.pq-modes .pq-mode { margin-bottom: 0; height: 100%; display: flex; flex-direction: column; justify-content: flex-start; }
+.pq-modes .pq-mode-ico { width: 46px; height: 46px; border-radius: 14px; }
+.pq-modes .pq-mode-ico svg { width: 24px; height: 24px; }
+
+/* The selected card's bullets. Each is a <span> in a <button>, so both declare
+   `display` — left inline they would run together on one line, the same
+   failure `.pq-mode-h` records above. */
+.pq-mode-list {
+  display: flex; flex-direction: column; gap: 8px;
+  margin: 0 15px 15px; padding-top: 12px; border-top: 1px solid var(--pq-line);
+}
+.pq-mode-li {
+  position: relative; display: block; padding-left: 16px;
+  font-size: calc(13.5px * var(--pq-fs)); line-height: 1.35; font-weight: 600; color: var(--pq-ink-2);
+}
+.pq-mode-li::before {
+  content: ""; position: absolute; left: 2px; top: .5em; width: 6px; height: 6px;
+  border-radius: 50%; background: var(--pq-indigo);
+}
+.pq-mode.is-practice .pq-mode-li::before { background: var(--pq-coral); }
+
+.pq-step .pq-opt-row { margin-bottom: 0; }
+
+.pq-note {
+  display: flex; align-items: flex-start; gap: 11px; margin: 22px 0 0; padding: 13px 15px;
+  background: var(--pq-indigo-100); border: 1px solid var(--pq-line-strong); border-radius: var(--pq-r-md);
+  font-size: 14px; line-height: 1.45; font-weight: 600; color: var(--pq-ink-2);
+}
+.pq-note b { color: var(--pq-ink); font-weight: 800; }
+.pq-note svg { flex: none; margin-top: 1px; color: var(--pq-indigo); }
+
+.pq-setup .pq-cta { margin-top: 20px; }
+.pq-cta.is-exam { background: var(--pq-exam-fill); box-shadow: 0 8px 20px rgba(91, 75, 232, .3); }
+.pq-cta.is-exam:active { background: var(--pq-exam-fill-600); }
+.pq-cta.is-exam[disabled] { box-shadow: none; }
+
 /* ── progress ring (cover + results share it, so the two read as one) ── */
 .pq-ring { position: relative; flex: none; }
 .pq-ring-value {
@@ -277,12 +338,6 @@
 .pq-ring-track { stroke: var(--pq-sunk); }
 
 /* ── divider + mode cards ── */
-.pq-divider {
-  display: flex; align-items: center; gap: 12px; margin: 24px 0 12px;
-  font-size: 11.5px; font-weight: 900; letter-spacing: .11em; text-transform: uppercase; color: var(--pq-indigo);
-}
-.pq-divider::before, .pq-divider::after { content: ""; flex: 1; height: 1px; background: var(--pq-line-strong); }
-
 .pq-mode {
   width: 100%; text-align: left; background: var(--pq-surface); border: 1.5px solid var(--pq-line);
   border-radius: var(--pq-r-lg); padding: 0; box-shadow: var(--pq-shadow-sm); margin-bottom: 12px;
@@ -320,23 +375,6 @@
   content: ""; width: 9px; height: 9px; border-radius: 50%;
   background: var(--pq-on-brand); transform: scale(0); transition: .15s;
 }
-.pq-mode-feats {
-  display: grid; grid-template-columns: repeat(4, 1fr); border-top: 1px solid var(--pq-line);
-  padding: 12px 4px 13px; margin: 0 11px;
-}
-.pq-feat { padding: 0 7px; position: relative; display: flex; flex-direction: column; gap: 6px; }
-.pq-feat + .pq-feat::before { content: ""; position: absolute; left: 0; top: 2px; bottom: 2px; width: 1px; background: var(--pq-line); }
-.pq-feat .pq-ic { color: var(--pq-indigo); }
-.pq-mode.is-practice .pq-feat .pq-ic { color: var(--pq-coral); }
-.pq-feat span { font-size: 11px; line-height: 1.3; color: var(--pq-ink-2); font-weight: 700; }
-/* Under 360px the four columns become a 2×2 grid rather than shrinking the
-   type — this is a 4.5" phone and 9px labels are not a design, they are a
-   surrender. */
-@media (max-width: 359px) {
-  .pq-mode-feats { grid-template-columns: repeat(2, 1fr); row-gap: 12px; }
-  .pq-feat:nth-child(odd)::before { display: none; }
-}
-
 .pq-mode-locked {
   border-top: 1px solid var(--pq-line); margin: 0 11px; padding: 12px 4px 13px;
   display: flex; gap: 10px; align-items: flex-start;
@@ -346,24 +384,6 @@
 .pq-mode-locked span { display: block; font-size: 12.5px; color: var(--pq-ink-2); line-height: 1.45; margin-top: 2px; }
 .pq-mode-locked a { color: var(--pq-indigo); font-weight: 900; text-decoration: underline; }
 
-/* ── tip bar ── */
-.pq-tip {
-  display: flex; align-items: center; gap: 11px; background: var(--pq-indigo-100);
-  border-radius: var(--pq-r-md); padding: 13px 14px; margin-top: 14px;
-}
-.pq-tip .pq-ic { color: var(--pq-amber); flex: none; }
-.pq-tip p { margin: 0; font-size: 13px; line-height: 1.45; color: var(--pq-ink-2); font-weight: 600; flex: 1; }
-.pq-tip p b { color: var(--pq-ink); font-weight: 900; }
-.pq-tip-hand {
-  flex: none; text-align: center; color: var(--pq-coral); font-size: 12.5px; font-weight: 700;
-  font-style: italic; line-height: 1.15; max-width: 74px;
-}
-.pq-tip-hand u { display: block; height: 3px; background: var(--pq-coral); border-radius: 2px; margin-top: 3px; opacity: .6; text-decoration: none; }
-
-.pq-section-label {
-  font-size: 12px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase;
-  color: var(--pq-ink-3); margin: 22px 4px 10px;
-}
 .pq-opt-row {
   display: flex; align-items: center; gap: 12px; background: var(--pq-surface);
   border: 1px solid var(--pq-line); border-radius: var(--pq-r-md); padding: 13px 14px; margin-bottom: 10px;
@@ -728,10 +748,6 @@
   .pq-cover { padding-left: 0; padding-right: 0; }
   .pq-cover-inner { max-width: 760px; margin: 0 auto; padding: 0 20px; }
   .pq-title { font-size: 38px; }
-  .pq-head { padding-right: 42%; }
-  .pq-art { max-width: 290px; right: 4px; top: 42px; }
-  .pq-np-cell .pq-val { font-size: 15px; }
-  .pq-feat span { font-size: 12px; }
   .pq-stem { font-size: calc(23px * var(--pq-fs)); }
   .pq-score-card, .pq-res-body { max-width: 720px; margin-left: auto; margin-right: auto; }
   .pq-score-card { margin-top: -48px; }
@@ -775,50 +791,55 @@
   }
 }
 
-/* ── Two columns once there is room for two ────────────────────────────────
- *
- * The cover was drawn for a phone and stayed one narrow column at every width,
- * so on a desktop the learner scrolled past a screenful of empty page to reach
- * the button that starts the exam — and the two mode cards, which are the ONE
- * decision this screen exists to ask for, sat below the fold.
- *
- * Left is what the paper IS (title, the notepad's facts, the best score so
- * far); right is what the learner has to DECIDE (mode, settings, start). The
- * order is unchanged in the DOM, so the reading order, the tab order and the
- * phone layout are all exactly what they were.
- */
-@media (min-width: 1040px) {
-  /* Vertical centring by auto margin, never by `justify-content: center`: an
-     auto margin resolves to zero when there is no free space, so a cover
-     taller than the window still starts at the top instead of having its head
-     clipped by `.pq-cover`'s `overflow: hidden`. */
-  .pq-cover { display: flex; flex-direction: column; }
+/* A map / diagram / passage shared by a group of questions. */
+.pq-stimulus { margin-bottom: 14px; }
+.pq-stimulus-title { margin: 0 0 8px; font-weight: 800; font-size: 1rem; }
 
-  .pq-cover-grid {
-    --pq-col-b: 420px;
-    --pq-col-gap: 36px;
-    width: 100%;
-    max-width: 1080px;
-    margin: auto;
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) var(--pq-col-b);
-    column-gap: var(--pq-col-gap);
-    align-items: start;
-  }
-  .pq-cover-grid .pq-nav { grid-column: 1 / -1; margin-bottom: 6px; }
-  .pq-cover-grid .pq-head { margin-top: 12px; padding-right: 256px; }
-  /* Measured from the right edge of the grid's padding box, so it lands on the
-     right edge of the LEFT column — the column the title is in. */
-  .pq-cover-grid .pq-art { max-width: 240px; right: calc(var(--pq-col-b) + var(--pq-col-gap) + 20px); top: 34px; }
-  /* Matches `.pq-head`'s own top margin, so the divider and the eyebrow
-     start on the same line rather than a dozen pixels apart. */
-  .pq-cover-grid .pq-divider { margin-top: 12px; margin-bottom: 14px; }
-  .pq-cover-grid .pq-notepad { margin-top: 24px; }
-  .pq-cover-grid .pq-section-label { margin-top: 18px; }
-  .pq-cover-grid .pq-tip-hand { max-width: 86px; }
+/* ── tick on the paper ──────────────────────────────────────────────────
+   The page as scanned, with one ring per printed option letter. Rings are
+   positioned in percentages of the page box, so they stay on their letters at
+   any width — including when the learner enlarges the page, which scrolls
+   sideways inside .pq-tick-scroll rather than reflowing. */
+.pq-tick { margin: 0 0 16px; }
+.pq-tick-bar {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  font-size: calc(13px * var(--pq-fs)); font-weight: 700; color: var(--pq-ink-2); margin-bottom: 8px;
 }
-
-/* Simplified cover: one facts line and one feature line replace the notepad
-   card and the four icon columns. */
-.pq-facts { margin: 14px 0 0; font-size: 14px; font-weight: 700; color: var(--pq-ink-2); }
-.pq-mode-line { display: block; margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--pq-line); font-size: 12.5px; line-height: 1.4; font-weight: 700; color: var(--pq-ink-2); }
+.pq-tick-zoom {
+  flex: none; border: 1.5px solid var(--pq-line-strong); background: var(--pq-surface); color: var(--pq-ink);
+  border-radius: 999px; padding: 7px 13px; font-size: 13px; font-weight: 800; min-height: 36px;
+}
+.pq-tick-scroll {
+  overflow-x: auto; -webkit-overflow-scrolling: touch;
+  border: 1px solid var(--pq-line); border-radius: var(--pq-r-md); background: #fff;
+}
+.pq-tick-page { position: relative; width: 100%; }
+.pq-tick-scroll.is-enlarged .pq-tick-page { width: 190%; }
+.pq-tick-page.is-loading { min-height: 240px; background: linear-gradient(90deg, #f1f1f6, #fafafd, #f1f1f6); }
+.pq-tick-page.is-loading .pq-tick-zone { visibility: hidden; }
+.pq-tick-loading { position: absolute; inset: 0; display: grid; place-items: center; margin: 0; font-size: 13px; font-weight: 700; color: var(--pq-ink-2); }
+.pq-tick-page img { display: block; width: 100%; height: auto; user-select: none; -webkit-user-drag: none; }
+.pq-tick-zone {
+  position: absolute; transform: translate(-50%, -50%); aspect-ratio: 1; min-width: 12px; padding: 0;
+  border-radius: 50%; border: 2.5px solid var(--pq-indigo); background: rgba(91, 75, 232, .06);
+  display: grid; place-items: center; color: var(--pq-on-brand); touch-action: manipulation;
+  transition: background .12s, border-color .12s;
+}
+.pq-tick-zone.is-box { border-radius: 4px; }
+/* The mark can be small (it sits BESIDE a small printed letter), but a finger
+   cannot be: this invisible ring around it is part of the button, so the tap
+   target stays ~34px without the mark growing over the print. */
+.pq-tick-zone::after { content: ''; position: absolute; inset: -11px; border-radius: inherit; }
+.pq-tick-zone:not([disabled]):hover { background: rgba(91, 75, 232, .22); }
+.pq-tick-zone.is-chosen { background: rgba(91, 75, 232, .38); border-width: 3.5px; box-shadow: 0 0 0 3px rgba(91, 75, 232, .3); }
+.pq-tick-zone.is-correct { border-color: var(--pq-green); background: var(--pq-green); box-shadow: 0 0 0 3px rgba(18, 161, 80, .35); }
+.pq-tick-zone.is-wrong { border-color: var(--pq-red); background: var(--pq-red); box-shadow: 0 0 0 3px rgba(224, 59, 59, .35); }
+.pq-tick-zone.is-dim { opacity: .35; }
+.pq-tick-zone[disabled] { cursor: default; }
+.pq-tick-zone.is-shake { animation: pq-tick-shake .45s; }
+@keyframes pq-tick-shake {
+  10%, 90% { transform: translate(calc(-50% - 2px), -50%); }
+  30%, 70% { transform: translate(calc(-50% - 5px), -50%); }
+  50% { transform: translate(calc(-50% + 5px), -50%); }
+}
+@media (prefers-reduced-motion: reduce) { .pq-tick-zone.is-shake { animation: none; } }

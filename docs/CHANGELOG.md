@@ -5,6 +5,92 @@ on every push to `main`. Newest entries at the top.
 
 ## Unreleased
 
+## 2026-12-09
+
+### Added
+
+- Hide letter badges; drag, snap and tidy tick marks (#2908)
+- Small hollow boxes for tick-on-the-paper marks (#2907)
+- Tick-on-the-paper questions for picture papers (#2905)
+
+### Fixed
+
+- A Play purchase token belongs to the first account that paid with it (#2912)
+- Read only dedup fields so questionReviewOnWrite stays under 512 MiB (#2911)
+- Tick questions stay answerable on app builds that predate them (#2910)
+- Results no longer say "every question right" when topics are blank (#2906)
+
+### Changed
+
+- Tick-page questions no longer wait on the page image (#2909)
+- Redesign the past-paper quiz cover as a centred setup card with working day/night (#2904)
+
+### Internal
+
+- Clear unzipper advisory in functions, refresh CI action pins (#2913)
+
+## 2026-12-08
+
+### Fixed
+
+- Repair ~200 more extraction-broken words in the syllabus data (#2898)
+- Row filter merge bug, empty state, stale subject count (#2895)
+- Check the active KB version, not the last doc id (#2888)
+
+### Changed
+
+- Homework, Flashcards and Notes studios: pick competence and learning activities (#2901)
+- Syllabus Studio: visible activity bullets + competence/activity selection layer (#2900)
+- Add Grades 4-6 syllabi for six subjects to Syllabus Studio (#2899)
+- Add English Language Syllabus (Grades 4-6) to Syllabi Studio (#2897)
+- Add Expressive Arts Syllabus (Grades 4-6) to Syllabi Studio (#2896)
+
+_Dependencies: 6 automated bumps (#2894, #2893, #2892, #2891, #2890, #2889)._
+
+## 2026-12-07
+
+### Added
+
+- Early-years papers — big round type, a/b letters, activity figures, oral items, teacher's script (#2879)
+
+### Fixed
+
+- Show the four ECE learning areas in the Nursery/Reception subjec… (#2884)
+- Dark-mode panels in SBA hub, Notes format panel, weekly forecast (#2883)
+
+### Changed
+
+- Early-years papers: fix what a real Reception test showed; autosave switch; regenerate keeps figures (#2882)
+- Question bank: bank rows own their pictures (#2881)
+- Assessment Studio: Make a copy + AI-generated early-years activities (#2880)
+- Assessment Studio: check the answer key and topic order, editable footer, paper font in Word (#2878)
+
+## 2026-12-06
+
+### Added
+
+- Free preview of a note for unpaid learners, then a pay prompt (#2873)
+- Real Active devices and Login history in Security (#2864)
+
+### Fixed
+
+- Full-width A4 landscape exports, readable view, … (#2871)
+- Bottom dock unreadable in dark mode (#2868)
+- Learner Light toggle takes a saved Night workspace theme out of Night (#2867)
+- Clear root npm audit findings (cross-spawn, tar, terser, minimatch) (#2865)
+
+### Changed
+
+- Shorten the free teacher trial from 7 to 3 days (#2875)
+- Site-wide improvement pass: security, learner settings, teacher shell, status page (#2874)
+- Papers: replace Download with in-app Save offline (#2872)
+- Cut cold-load waits on papers, quiz library and teacher library (#2870)
+- Claude/trusting cannon 3ohdv6 (#2869)
+
+### Internal
+
+- One dark mode everywhere (studios, admin, games, learner, teacher) (#2863)
+
 ## 2026-12-05
 
 ### Fixed

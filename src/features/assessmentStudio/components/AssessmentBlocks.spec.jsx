@@ -5,7 +5,7 @@
 import { describe, it, expect, vi } from 'vitest'
 import { render, screen, fireEvent } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
-import { HeaderBlock, PassageBlock } from './AssessmentBlocks.jsx'
+import { HeaderBlock, PassageBlock, FooterBlock } from './AssessmentBlocks.jsx'
 
 // Stub heavy sub-imports so only HeaderBlock's own logic is under test.
 vi.mock('./AssessmentQuestionEditors', () => ({
@@ -445,5 +445,63 @@ describe('HeaderBlock — collapse-when-valid', () => {
     unmount()
     const summary = renderHeader({ mode: 'summary' })
     expect(summary.container.querySelector('[data-paper-header-form]')).toBeNull()
+  })
+})
+
+
+describe('FooterBlock — the footer code is the teacher’s to set', () => {
+  it('shows the automatic code until something is typed', () => {
+    const setF = vi.fn()
+    render(<FooterBlock form={{ ...baseForm, customFooterCode: '' }} setF={setF} footerCode="G4/Mathematics/Term 1/2026" />)
+    const input = screen.getByLabelText(/Footer code \(automatic\)/)
+    expect(input.value).toBe('')
+    expect(input.getAttribute('placeholder')).toBe('G4/Mathematics/Term 1/2026')
+    fireEvent.change(input, { target: { value: 'GRADE 4/MATHS' } })
+    expect(setF).toHaveBeenCalledWith('customFooterCode', 'GRADE 4/MATHS')
+  })
+
+  it('fills the full-word style in one click', () => {
+    const setF = vi.fn()
+    render(<FooterBlock form={{ ...baseForm, customFooterCode: '' }} setF={setF} footerCode="" />)
+    fireEvent.click(screen.getByRole('button', { name: 'Use full words' }))
+    expect(setF).toHaveBeenCalledWith('customFooterCode', 'GRADE 4/MATHEMATICS/TERM 1/2026')
+  })
+
+  it('goes back to automatic', () => {
+    const setF = vi.fn()
+    render(<FooterBlock form={{ ...baseForm, customFooterCode: 'MY CODE' }} setF={setF} footerCode="MY CODE" />)
+    expect(screen.getByLabelText(/Footer code \(your own\)/).value).toBe('MY CODE')
+    fireEvent.click(screen.getByRole('button', { name: 'Back to automatic' }))
+    expect(setF).toHaveBeenCalledWith('customFooterCode', '')
+  })
+})
+
+describe('HeaderBlock — paper font', () => {
+  it('offers every font the renderers know and saves the choice', () => {
+    const setF = vi.fn()
+    renderHeader({ setF, form: { ...baseForm, bodyFont: 'serif' } })
+    const select = screen.queryByDisplayValue('Times New Roman (serif)')
+    expect(select).toBeTruthy()
+    expect([...select.options].map((o) => o.value)).toEqual(['auto', 'serif', 'sans', 'humanist', 'rounded'])
+    fireEvent.change(select, { target: { value: 'rounded' } })
+    expect(setF).toHaveBeenCalledWith('bodyFont', 'rounded')
+  })
+})
+
+
+describe('HeaderBlock — early-years print settings', () => {
+  it('offers text size and answer letters, and says what Automatic means for the level', () => {
+    const setF = vi.fn()
+    renderHeader({ setF, form: { ...baseForm, grade: 'ECE_R', bodySize: 'auto', optionLetterCase: 'auto', bodyFont: 'auto' } })
+    expect(screen.getByDisplayValue('Automatic (large for early years)')).toBeTruthy()
+    expect(screen.getByDisplayValue('Automatic (a, b, c for early years)')).toBeTruthy()
+    fireEvent.change(screen.getByDisplayValue('Automatic (a, b, c for early years)'), { target: { value: 'upper' } })
+    expect(setF).toHaveBeenCalledWith('optionLetterCase', 'upper')
+  })
+
+  it('a primary paper says Automatic means what it always printed', () => {
+    renderHeader({ form: { ...baseForm, grade: '4', bodySize: 'auto', optionLetterCase: 'auto', bodyFont: 'auto' } })
+    expect(screen.getByDisplayValue('Automatic (normal)')).toBeTruthy()
+    expect(screen.getByDisplayValue('Automatic (A, B, C)')).toBeTruthy()
   })
 })

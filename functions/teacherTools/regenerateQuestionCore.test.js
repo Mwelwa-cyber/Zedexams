@@ -13,6 +13,7 @@ const assert = require("node:assert");
 const {
   sanitizeSlot, sanitizeRegenerateInputs, validateRegenerateInputs,
   buildRegeneratePrompt, extractSingleQuestion, QUESTION_TOOL_SCHEMA,
+  buildQuestionToolSchema,
 } = require("./regenerateQuestionCore");
 const {validateAssessment} = require("./assessmentSchema");
 
@@ -234,6 +235,31 @@ console.log("\n— the replacement —");
   }, slot({renderType: "structured", activityType: "structured", marks: 3}));
   ok("a replacement with sub-parts still carries the slot's total marks",
       question.marks === 3);
+}
+
+{
+  // Early years: a question rewritten on its own on a Reception paper may carry
+  // the activity figure and the oral fields the paper was generated with.
+  const plain = buildQuestionToolSchema();
+  const early = buildQuestionToolSchema({earlyYears: true});
+  ok("a non-early paper keeps the strict schema unchanged", plain === QUESTION_TOOL_SCHEMA);
+  ok("an early-years schema accepts a figure and the oral fields",
+      Boolean(early.properties.visual && early.properties.oral && early.properties.teacherScript));
+  ok("the early-years schema is still strict", early.additionalProperties === false);
+  ok("building it does not widen the shared schema", !("visual" in QUESTION_TOOL_SCHEMA.properties));
+
+  const prompt = buildRegeneratePrompt(sanitizeRegenerateInputs({grade: "ECE_R", subject: "x", slot: slot()}),
+      {levelDirective: "EARLY YEARS FIGURES — rules"});
+  ok("the level's rules reach the prompt", /EARLY YEARS FIGURES/.test(prompt));
+
+  const {question} = extractSingleQuestion(validateAssessment, {
+    prompt: "Count the balls. Write the number in the box.", answer: "4", markingGuide: "4",
+    visual: {kind: "shape", libraryKey: "early_count", params: {picture: "ball", count: "4"}},
+    oral: false, teacherScript: "Count the balls.",
+  }, slot({renderType: "short_answer", activityType: "short_answer", marks: 2}));
+  ok("an early-years figure survives validation",
+      question.visual && question.visual.libraryKey === "early_count");
+  ok("the teacher's script survives validation", question.teacherScript === "Count the balls.");
 }
 
 console.log(`\n${passed} passed`);

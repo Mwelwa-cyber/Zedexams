@@ -22,6 +22,13 @@ import { FOOTER_MM, FOOTER_RESERVE_MM } from '../config/paperPageGeometry.js'
 import { buildAssessmentDocument } from './assessmentDocument.js'
 
 const SECTION_LETTERS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('')
+// The letter printed before answer choice `i` — lower case on a paper whose
+// block says so (early years, or a teacher who chose a / b / c).
+function optLetter(block, i) {
+  const letter = SECTION_LETTERS[i] || '?'
+  return block && block.letterCase === 'lower' ? letter.toLowerCase() : letter
+}
+
 
 function escapeHtml(s) {
   return String(s ?? '')
@@ -869,6 +876,7 @@ function renderBlock(block) {
     case 'pagebreak': return '<div class="pagebreak"></div>'
     case 'endOfPaper': return `<div class="end-of-paper">${escapeHtml(block.text)}</div>`
     case 'footerCode': return `<div class="footer-code">${escapeHtml(block.code)}</div>`
+    case 'teacherCheck': return `<div class="teacher-check" style="margin:2px 0 10px 7mm;font-style:italic;font-size:0.92em;">${escapeHtml(block.text)}</div>`
     case 'schoolFooter': return `<div class="end-of-paper" style="border-top:none;font-style:normal;">${escapeHtml(block.text)}</div>`
     default: return ''
   }
@@ -1185,7 +1193,7 @@ function renderOptionsHtml(b) {
           : ''
         return `<div class="item">
           <div class="img-box">${img}</div>
-          <div class="lbl">${SECTION_LETTERS[i]}.${labelInner}${correctMark}</div>
+          <div class="lbl">${optLetter(b, i)}.${labelInner}${correctMark}</div>
         </div>`
       }).join('')}
     </div>`
@@ -1207,7 +1215,7 @@ function renderOptionsHtml(b) {
         }
         const correctMark = (b.showAnswer && correct === i) ? ' <span class="correct-mark">✓</span>' : ''
         return `<div class="item">
-          <span class="letter">${SECTION_LETTERS[i]}.</span>
+          <span class="letter">${optLetter(b, i)}.</span>
           ${img}
           <span class="opt-rich">${optHtml(i)}${correctMark}</span>
         </div>`
@@ -1218,7 +1226,7 @@ function renderOptionsHtml(b) {
   return `<div class="options-text ${long ? 'stacked' : ''}">
     ${opts.map((opt, i) => {
       const correctMark = (b.showAnswer && correct === i) ? ' <span class="correct-mark">✓</span>' : ''
-      return `<div><span class="letter">${SECTION_LETTERS[i]}.</span> <span class="opt-rich">${optHtml(i)}</span>${correctMark}</div>`
+      return `<div><span class="letter">${optLetter(b, i)}.</span> <span class="opt-rich">${optHtml(i)}</span>${correctMark}</div>`
     }).join('')}
   </div>`
 }
@@ -1410,7 +1418,7 @@ function renderAnswerBlock(b) {
   let body = ''
   if (b.type === 'mcq' || b.type === 'truefalse' || b.type === 'true_false' || b.type === 'tf') {
     const i = Number(b.correctAnswer)
-    const letter = SECTION_LETTERS[i] || '?'
+    const letter = optLetter(b, i)
     // The PLAIN mirror, not the raw option. A rich option is a Tiptap doc, and
     // `String(doc)` is "[object Object]" — which is what the printed marking
     // key said for a fraction answer. The Word export already read

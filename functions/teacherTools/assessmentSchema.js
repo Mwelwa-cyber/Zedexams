@@ -170,24 +170,34 @@ function stripSectionLabel(title) {
 }
 
 // Some generations stuffed a whole name/date/marks header into the cover
-// instructions ("NAME: ___ DATE: ___ TOTAL MARKS: ___ INSTRUCTIONS: Answer
-// ALL questions."), which then printed twice because the paper already draws
-// those fields. When the text before an "Instructions:" marker is just field
-// labels, drop it and keep the real instruction prose.
+// instructions — before the instruction ("NAME: ___ DATE: ___ TOTAL MARKS: ___
+// INSTRUCTIONS: Answer ALL questions.") or after it ("INSTRUCTIONS: Answer all
+// the questions. NAME: ___ DATE: ___ TOTAL MARKS: ___", seen on a Reception
+// paper in 2026-12). Either way they printed twice, because the paper already
+// draws those fields, and a leading "Instructions:" label printed inside a box
+// that is already headed INSTRUCTIONS. So: drop every field label that is
+// followed only by a blank (underscores, dots or nothing), then drop a leading
+// "Instructions:" label. Prose is never touched — "Write your name at the top"
+// has no colon-and-blank, so it stays.
+const FIELD_LABEL =
+  "(?:(?:pupil|learner|candidate)'?s?\\s+)?(?:name|date|class|grade|school|total\\s+marks|marks|score|stream)";
+// A label, its colon, and a BLANK: a run of underscores/dots (optionally
+// "/ 20" after it), or nothing at all before the next label or the end.
+const FIELD_BLANK_RE = new RegExp(
+    `\\b${FIELD_LABEL}\\s*:\\s*(?:[_.…]{2,}(?:\\s*\\/\\s*\\d+)?|(?=\\s*${FIELD_LABEL}\\s*:)|$)`,
+    "gi",
+);
+
 function cleanCoverInstructions(text) {
-  const t = String(text || "").trim();
+  let t = String(text || "").trim();
   if (!t) return "";
-  const m = t.match(/^(.*?)\binstructions?\b\s*[:\-–—]\s*(.+)$/is);
-  if (m) {
-    const preamble = m[1];
-    const rest = m[2].trim();
-    if (rest &&
-        /\b(?:pupil'?s?\s*name|name|date|class|total\s*marks|marks)\b\s*[:_]/i
-            .test(preamble)) {
-      return rest;
-    }
-  }
-  return t;
+  t = t.replace(FIELD_BLANK_RE, " ");
+  // Leading "Instructions:" label — the box is already headed INSTRUCTIONS.
+  t = t.replace(/^\s*instructions?\s*[:\-–—]\s*/i, "");
+  // And one that is left mid-text once the fields before it are gone.
+  t = t.replace(/^\s*instructions?\s*[:\-–—]\s*/i, "");
+  return t.split("\n").map((line) => line.replace(/[ \t]{2,}/g, " ").trim())
+      .filter(Boolean).join("\n");
 }
 
 // Normalise a question's visual spec. Prefers the structured `visual`, falls
@@ -447,6 +457,12 @@ function validateAssessment(input) {
                     markingPoints: strList(q.markingPoints, 12, 240),
                     // [] for single-answer questions; populated for "(a)(b)(c)".
                     parts,
+                    // Early years (2026-12): an item the child answers aloud or
+                    // by doing, ticked by the teacher, and the words the teacher
+                    // says to set it. Absent rather than false/"" so a payload
+                    // from any other level is byte-identical to before.
+                    ...(q.oral === true ? {oral: true} : {}),
+                    ...(str(q.teacherScript, 300) ? {teacherScript: str(q.teacherScript, 300)} : {}),
                   };
                 }) :
             [];
@@ -491,4 +507,4 @@ function validateAssessment(input) {
     {ok: false, errors, value};
 }
 
-module.exports = {SCHEMA_VERSION, validateAssessment};
+module.exports = {cleanCoverInstructions, SCHEMA_VERSION, validateAssessment};

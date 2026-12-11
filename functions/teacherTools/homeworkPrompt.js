@@ -15,6 +15,7 @@
 const {learningEnvironmentLabel} = require("./learningEnvironments");
 const {subjectNameForGrade} = require("./subjectNaming");
 const {MATHS_NOTATION_BLOCK} = require("./notationPromptBlock");
+const {focusPromptLines} = require("./syllabusFocus");
 
 // v3 (edited in place): the only change is the shared MATHS NOTATION block
 // joining the user prompt. Edited in place because the version string is
@@ -98,6 +99,7 @@ function buildUserPrompt(inputs) {
     `- Subject: ${subjectNameForGrade(subject, grade)}`,
     `- Topic: ${topic}`,
     subtopic ? `- Sub-topic: ${subtopic}` : "",
+    ...focusPromptLines(inputs, previous),
     term ? `- Term: ${term}` : "",
     lessonNumber && totalLessons ?
       `- This is the homework for Lesson ${lessonNumber} of ${totalLessons} ` +

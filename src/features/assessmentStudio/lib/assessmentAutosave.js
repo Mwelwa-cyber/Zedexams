@@ -79,6 +79,10 @@ export function isUntouchedPaper(current, baselineSignature) {
 // library. Counting is countAuthoredQuestions() in quizSections.js.
 export function shouldAutosaveToLibrary({
   uid,
+  // Settings → Advanced → "Autosave drafts" (teacherPreferences.advanced.autosave).
+  // Off means nothing is filed until the teacher presses Save. Defaults ON, as
+  // the setting does, so a caller that does not pass it behaves as before.
+  autosaveEnabled = true,
   authoredQuestionCount,
   libraryDirty,
   saving,
@@ -89,6 +93,7 @@ export function shouldAutosaveToLibrary({
   deleted,
 }) {
   if (!uid) return false
+  if (autosaveEnabled === false) return false
   // The paper was deleted (here or in another tab). Never re-persist a deleted
   // assessment — that is exactly the resurrection bug this guard exists to stop.
   if (deleted) return false

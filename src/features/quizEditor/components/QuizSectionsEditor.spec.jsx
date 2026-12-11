@@ -254,3 +254,31 @@ describe('QuizSectionsEditor — editing passage questions', () => {
     expect(onPassageQuestionChange).toHaveBeenCalledWith(0, 0, 'subtype', null)
   })
 })
+
+describe('QuizSectionsEditor — cropping a map from the source paper', () => {
+  function mapSection(imageUrl = '') {
+    const s = passageSection('m1')
+    s.passage = { ...s.passage, passageKind: 'map', passageText: '', imageUrl }
+    return s
+  }
+
+  it('offers "Crop from paper" on a hand-added map that has no known source page', () => {
+    const onPassageCropFromPage = vi.fn()
+    renderEditor({ sections: [mapSection()], onPassageCropFromPage })
+    fireEvent.click(screen.getByRole('button', { name: /Crop from paper/ }))
+    expect(onPassageCropFromPage).toHaveBeenCalledTimes(1)
+    expect(onPassageCropFromPage.mock.calls[0][0]).toBe(0)
+  })
+
+  it('offers "From page" to re-crop a map that already has an image', () => {
+    const onPassageCropFromPage = vi.fn()
+    renderEditor({ sections: [mapSection('https://example.com/map.png')], onPassageCropFromPage })
+    fireEvent.click(screen.getByRole('button', { name: /From page/ }))
+    expect(onPassageCropFromPage).toHaveBeenCalledTimes(1)
+  })
+
+  it('offers no paper crop when the quiz is not linked to a paper', () => {
+    renderEditor({ sections: [mapSection()] })
+    expect(screen.queryByRole('button', { name: /Crop from paper/ })).toBeNull()
+  })
+})

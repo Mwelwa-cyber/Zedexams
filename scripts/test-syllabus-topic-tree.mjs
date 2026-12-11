@@ -17,6 +17,7 @@ import assert from 'node:assert/strict'
 import { createRequire } from 'node:module'
 import {
   parseTopicCode, looksLikeTopicFragment, normalizeTopicTree, normalizeTopicLookup,
+  cleanTopicEntries,
 } from '../src/utils/syllabusTopicTree.js'
 
 const require = createRequire(import.meta.url)
@@ -246,6 +247,56 @@ test('the server mirror parses codes identically', () => {
   for (const label of labels) {
     assert.deepEqual(server.parseTopicCode(label), parseTopicCode(label), label)
     assert.equal(server.looksLikeTopicFragment(label), looksLikeTopicFragment(label), label)
+  }
+})
+
+
+// ── Hygiene: rows that are not topics ─────────────────────────────────────
+const HYGIENE_FIXTURES = [
+  // CBC Form 4 Technology Studies: a second "competences" table leaked in.
+  new Map([
+    ['4.1 COMPUTER NETWORKING', new Set(['4.1.1 Introduction to Computer Networks'])],
+    ['Major Theme', new Set(['Form 1 (Competences)', '• Apply basic online safety practices'])],
+    ['Introduction of ICT', new Set(['• Identify various ICT tools\n• Apply ICT concepts'])],
+    ['Productivity Tools', new Set()],
+  ]),
+  // 2013 Geography: a run of coded items joined into one cell.
+  new Map([
+    ['12.1.1 Land tenure systems 12.1.2 Irrigation farming 12.2.1 Exploitation of timber',
+      new Set(['12.1.1 Land tenure systems 12.1.2 Irrigation farming 12.2.1 Exploitation of timber'])],
+  ]),
+  // Column titles and empty cells.
+  new Map([
+    ['TOPICS', new Set(['FORM 1'])], ['', new Set(['x'])], ['2.1 Real topic', new Set(['2.1.1 Real sub-topic'])],
+  ]),
+  // A sheet with NO codes keeps bullet-only rows: there they ARE the content.
+  new Map([['Gymnastics', new Set(['• Gymnastic activities'])]]),
+  // A spaced code is one code, not two.
+  new Map([['6. 4.0 Plants and Animals', new Set(['6.4.1 The flower'])]]),
+]
+
+test('hygiene drops competence rows, column titles and empty cells', () => {
+  const [tech, , cols] = HYGIENE_FIXTURES.map((f) => cleanTopicEntries(f).topics)
+  assert.deepEqual([...tech.keys()], ['4.1 COMPUTER NETWORKING'])
+  assert.deepEqual([...cols.keys()], ['2.1 Real topic'])
+})
+
+test('hygiene splits a concatenated cell into one topic per code', () => {
+  const geo = cleanTopicEntries(HYGIENE_FIXTURES[1]).topics
+  assert.deepEqual([...geo.keys()], [
+    '12.1.1 Land tenure systems', '12.1.2 Irrigation farming', '12.2.1 Exploitation of timber',
+  ])
+})
+
+test('hygiene leaves un-coded sheets and spaced codes alone', () => {
+  assert.deepEqual([...cleanTopicEntries(HYGIENE_FIXTURES[3]).topics.keys()], ['Gymnastics'])
+  assert.deepEqual([...cleanTopicEntries(HYGIENE_FIXTURES[4]).topics.keys()], ['6. 4.0 Plants and Animals'])
+})
+
+test('the server mirror cleans identically', () => {
+  for (const f of HYGIENE_FIXTURES) {
+    assert.deepEqual(asObject(server.cleanTopicEntries(f).topics), asObject(cleanTopicEntries(f).topics))
+    assert.deepEqual(asObject(server.normalizeTopicTree(f).topics), asObject(normalizeTopicTree(f).topics))
   }
 })
 

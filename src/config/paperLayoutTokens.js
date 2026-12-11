@@ -200,6 +200,15 @@ export const FONT_FAMILIES = Object.freeze({
     css: "Calibri, 'Carlito', 'Liberation Sans', sans-serif",
     word: 'Calibri',
   }),
+  // Round, single-storey a and g — the letter shapes early readers are taught
+  // to write, which is why Reception and Grade 1 papers are often set in it.
+  // Ships with Microsoft Office; URW Gothic is its metric-alike on Linux.
+  rounded: Object.freeze({
+    id: 'rounded',
+    label: 'Century Gothic (early years)',
+    css: "'Century Gothic', 'URW Gothic', 'URW Gothic L', 'TeX Gyre Adventor', sans-serif",
+    word: 'Century Gothic',
+  }),
 })
 
 export const DEFAULT_BODY_FONT = 'serif'
@@ -223,6 +232,8 @@ export const BODY_SIZE_PT = Object.freeze({
   normal: 11.5,
   comfortable: 12.5,
   large: 14,
+  // Early-years papers — a four-year-old reads (or is read) one big word at a time.
+  xlarge: 16,
 })
 
 export const DEFAULT_BODY_SIZE = 'normal'

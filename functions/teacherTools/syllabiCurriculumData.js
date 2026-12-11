@@ -26,7 +26,7 @@ const {
   STUDIO_SUBJECT_TO_KB_2013,
   FORM_TO_GRADE,
 } = require("./kbLookupCandidates");
-const {normalizeTopicTree} = require("./syllabusTopicTree");
+const {normalizeTopicTree, cleanTopicEntries} = require("./syllabusTopicTree");
 // Documents carrying two independently-numbered syllabi under one title
 // (Commerce & Principles of Accounts) are cut into their sections so each half
 // grounds generation under its own canonical subject key.
@@ -698,9 +698,24 @@ function foldLeakedSubtopics(entries) {
     ]));
     const {demoted, folded} = normalizeTopicTree(inner);
 
+    // Rows that are not topics at all (a second "competences" table, column
+    // titles, empty cells) are dropped so the generator is never grounded on
+    // them — the picker no longer offers them either. A concatenated cell that
+    // hygiene splits is left as the entry it was: this function only ever
+    // removes or merges whole entries, it does not mint new ones.
+    const cleaned = cleanTopicEntries(inner);
+    const splitAway = new Set(cleaned.dropped
+        .filter((d) => d.reason === "split concatenated cell")
+        .map((d) => d.topic));
+    for (const e of group) {
+      if (!cleaned.topics.has(e.topic) && !splitAway.has(e.topic)) {
+        dropped.add(e);
+      }
+    }
+
     const mergeInto = (parentTopic, child, keepHeading) => {
       const parent = byTopic.get(parentTopic);
-      if (!parent || parent === child) return;
+      if (!parent || !child || parent === child) return;
       const names = new Set((parent.subtopics || []).map((s) => s.name));
       // The demoted heading itself becomes a sub-topic of its parent; a prose
       // fragment has no heading worth keeping, only its content.

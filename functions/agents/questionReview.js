@@ -34,6 +34,7 @@ const {embedText} = require("../openaiEmbeddings");
 const {
   MODEL,
   CANDIDATE_LIMIT,
+  DEDUP_CANDIDATE_FIELDS,
   SYSTEM_PROMPT,
   REVIEW_TOOL,
   clampStr,
@@ -69,6 +70,11 @@ async function fetchDedupCandidates(db, docData, selfId) {
     .where("subject", "==", String(docData.subject || ""))
     .where("grade", "==", String(docData.grade || ""));
   if (docData.topic) q = q.where("topic", "==", String(docData.topic));
+  // Read ONLY the fields collectDedupCandidates uses. Without the mask this
+  // pulled up to CANDIDATE_LIMIT whole questionBank docs (stems, options,
+  // images, stored aiReview, ...) into memory on every review, and the
+  // trigger was killed at its 512 MiB limit (2026-12-08 ops alert).
+  q = q.select(...DEDUP_CANDIDATE_FIELDS);
   let snap;
   try {
     snap = await q.limit(CANDIDATE_LIMIT).get();
@@ -223,9 +229,10 @@ function createQuestionReviewOnWrite(anthropicApiKeySecret, openaiApiKeySecret) 
     {...TRIGGER_OPTS, secrets},
     async (event) => {
       const after = event.data && event.data.after && event.data.after.data();
+      const before = event.data && event.data.before && event.data.before.exists ? event.data.before.data() : null;
       // Only review questions explicitly queued for review and not yet judged
-      // (deletions and already-reviewed docs are skipped).
-      if (!shouldReviewQuestion(after)) return;
+      // (deletions, already-reviewed docs and picture-only rewrites are skipped).
+      if (!shouldReviewQuestion(after, before, event.params.questionId)) return;
 
       const db = getFirestore();
       const control = await qixControl(db);

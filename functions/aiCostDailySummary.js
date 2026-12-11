@@ -19,6 +19,7 @@
  */
 
 const {FieldValue, getFirestore} = require("firebase-admin/firestore");
+const {getAuth} = require("firebase-admin/auth");
 const {onSchedule} = require("firebase-functions/v2/scheduler");
 const {defineSecret} = require("firebase-functions/params");
 // nodemailer is required lazily in getTransporter() — see the note there.
@@ -90,6 +91,51 @@ async function readTopTools(db, date, limit) {
   legacy.docs.forEach((d) => docs.push({tool: d.id, ...d.data()}));
   shards.docs.forEach((d) => docs.push(d.data()));
   return groupToolShards(docs).slice(0, limit);
+}
+
+/**
+ * Resolve uids to a display name + email for the email body, so an admin
+ * reads "Jane Banda (jane@…)" rather than a bare Firebase uid. Reads
+ * users/{uid} and falls back to Firebase Auth when the profile carries no
+ * name. Never throws — an unresolved uid simply stays a uid.
+ */
+async function resolveUserLabels(db, uids) {
+  const out = new Map();
+  await Promise.all([...new Set(uids.filter(Boolean))].map(async (uid) => {
+    let name = "";
+    let email = "";
+    try {
+      const snap = await db.collection("users").doc(uid).get();
+      const d = snap.exists ? snap.data() : {};
+      name = String(d.displayName || d.name || "").trim();
+      email = String(d.email || "").trim();
+    } catch (err) {
+      console.warn("[aiCostDailySummary] user profile read failed", uid);
+    }
+    if (!name || !email) {
+      try {
+        const rec = await getAuth().getUser(uid);
+        name = name || String(rec.displayName || "").trim();
+        email = email || String(rec.email || "").trim();
+      } catch (err) {
+        // Deleted account or Auth unavailable — keep what we have.
+      }
+    }
+    if (name || email) out.set(uid, {name, email});
+  }));
+  return out;
+}
+
+function escapeHtml(v) {
+  return String(v).replace(/&/g, "&amp;").replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+}
+
+/** "Jane Banda (jane@x.com) · uid" — name first, uid kept for lookups. */
+function describeUser(u) {
+  const who = [u.name, u.email && (u.name ? `(${u.email})` : u.email)]
+      .filter(Boolean).join(" ");
+  return who ? `${who} · ${u.uid}` : u.uid;
 }
 
 let cachedTransporter = null;
@@ -272,6 +318,8 @@ const aiCostDailySummary = onSchedule({
     }
   }
 
+  const userLabels = await resolveUserLabels(db, topUsers.map((u) => u.id));
+
   const summary = {
     date: yesterday,
     totalCostUsd: yesterdayCost,
@@ -286,6 +334,8 @@ const aiCostDailySummary = onSchedule({
     })),
     topUsers: topUsers.map((u) => ({
       uid: u.id,
+      name: userLabels.get(u.id)?.name || "",
+      email: userLabels.get(u.id)?.email || "",
       costUsd: Number(u.costUsd || 0),
       callCount: Number(u.callCount || 0),
     })),
@@ -325,7 +375,7 @@ const aiCostDailySummary = onSchedule({
       .map((t) => `  · ${t.tool}: ${fmtUsd(t.costUsd)} (${t.callCount} calls)`)
       .join("\n") || "  · (no tool breakdown available)";
   const userLines = summary.topUsers
-      .map((u) => `  · ${u.uid}: ${fmtUsd(u.costUsd)} (${u.callCount} calls)`)
+      .map((u) => `  · ${describeUser(u)}: ${fmtUsd(u.costUsd)} (${u.callCount} calls)`)
       .join("\n") || "  · (no per-user breakdown available)";
 
   const text = [
@@ -339,7 +389,7 @@ const aiCostDailySummary = onSchedule({
     "Top tools yesterday:",
     toolLines,
     "",
-    "Top consumers yesterday (uids):",
+    "Top consumers yesterday:",
     userLines,
     "",
     "Pull the live dashboard at /admin/ai-costs.",
@@ -358,9 +408,9 @@ const aiCostDailySummary = onSchedule({
 <ul style="margin:0;padding-left:18px;font-size:14px;">
   ${summary.topTools.map((t) => `<li>${t.tool}: <strong>${fmtUsd(t.costUsd)}</strong> (${t.callCount} calls)</li>`).join("") || "<li><em>No tool breakdown available</em></li>"}
 </ul>
-<p style="margin-top:16px;"><strong>Top consumers (uids):</strong></p>
-<ul style="margin:0;padding-left:18px;font-size:14px;font-family:ui-monospace,monospace;">
-  ${summary.topUsers.map((u) => `<li>${u.uid}: <strong>${fmtUsd(u.costUsd)}</strong> (${u.callCount} calls)</li>`).join("") || "<li><em>No per-user breakdown available</em></li>"}
+<p style="margin-top:16px;"><strong>Top consumers:</strong></p>
+<ul style="margin:0;padding-left:18px;font-size:14px;">
+  ${summary.topUsers.map((u) => `<li>${escapeHtml(describeUser(u))}: <strong>${fmtUsd(u.costUsd)}</strong> (${u.callCount} calls)</li>`).join("") || "<li><em>No per-user breakdown available</em></li>"}
 </ul>
 <p style="margin-top:16px;">Pull the live dashboard at <a href="https://zedexams.com/admin/ai-costs">/admin/ai-costs</a>.</p>
 <p style="color:#4B6280;">— ZedExams ops</p>`;

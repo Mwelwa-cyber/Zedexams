@@ -651,4 +651,34 @@ console.log('aiPaperToSections')
   ok('fill_blanks in a full assessment converts to a standalone fill_blanks block', true)
 }
 
+// ── Early years: activity figures and oral items (2026-12) ──────────────
+{
+  const { overrides } = mapAiQuestion({
+    type: 'structured', prompt: 'Trace the letters.', marks: 2, answer: '',
+    visual: { kind: 'shape', libraryKey: 'early_trace_text', params: { text: 'a b c' } },
+  })
+  ok('an early-years figure becomes the question\'s own figure', overrides.imageDiagram?.libraryKey === 'early_trace_text' && overrides.imageDiagram.params.text === 'a b c')
+  ok('…on the studio\'s figure question type', overrides.type === 'diagram')
+  ok('…printed full width with no ruled lines (the figure is the work area)', overrides.answerFormat === 'none' && overrides.imageWidth === 'full')
+
+  const mcq = mapAiQuestion({
+    type: 'multiple_choice', prompt: 'Which is the small ball?', marks: 1, answer: 'B', options: ['big', 'small'],
+    visual: { kind: 'shape', libraryKey: 'early_picture_row', params: { pictures: 'ball:big, ball:small' } },
+  }).overrides
+  ok('a circling MCQ keeps its type', mcq.type === 'mcq')
+
+  const maths = mapAiQuestion({
+    type: 'short_answer', prompt: 'Find the area.', marks: 2, answer: '48 cm²',
+    visual: { kind: 'shape', libraryKey: 'rectangle', params: { l: '8 cm', w: '6 cm' } },
+  }).overrides
+  ok('an ordinary maths figure is untouched', maths.type === 'short_answer' && maths.answerFormat === undefined && maths.imageWidth === undefined)
+
+  const oral = mapAiQuestion({
+    type: 'short_answer', prompt: 'Count aloud to 20.', marks: 2, answer: 'Counts 1–20 in order',
+    oral: true, teacherScript: 'Point to each number and count aloud from 1 to 20.',
+  }).overrides
+  ok('an oral item stays oral and keeps the teacher\'s words', oral.oral === true && oral.teacherScript === 'Point to each number and count aloud from 1 to 20.')
+  ok('an item from any other level carries neither', !('oral' in maths) && !('teacherScript' in maths))
+}
+
 console.log(`aiPaperToSections: ${passed} checks passed`)

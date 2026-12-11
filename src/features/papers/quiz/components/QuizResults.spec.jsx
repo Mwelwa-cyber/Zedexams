@@ -11,7 +11,7 @@
  */
 
 import { describe, expect, it, vi } from 'vitest'
-import { render, screen } from '@testing-library/react'
+import { render, screen, fireEvent } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 
 const requestUnlock = vi.fn()
@@ -132,5 +132,74 @@ describe('the free-set lock on the live results screen', () => {
   it('shows no lock when the free set covers the whole paper', () => {
     renderResults({ freeSet: { ...FREE_SET, remaining: 0, coversWholePaper: true }, unlocked: false })
     expect(screen.queryByText(/more questions in this paper/i)).toBeNull()
+  })
+})
+
+describe('a paper whose questions name no topic (a picture paper)', () => {
+  // Reported on a tick-on-the-paper quiz: 20/50, thirty wrong, and the screen
+  // said "You got every question right" — because it read "no weak TOPICS" as
+  // "no wrong answers". The verdict has to come from the marks.
+  const QS = [1, 2, 3, 4].map((n) => ({
+    id: `t${n}`, n, text: `Question ${n}`, options: ['A', 'B', 'C', 'D'], correctAnswer: 0,
+  }))
+
+  function renderTopicless(answers) {
+    const marked = markPaper({ questions: QS, answers })
+    return render(
+      <MemoryRouter>
+        <QuizResults
+          paper={{ id: 'p2', title: 'Special Paper 2' }}
+          mode={QUIZ_MODE.PRACTICE}
+          marked={marked}
+          questions={QS}
+          timeUsedSec={60}
+          flagCount={0}
+          reason="completed"
+          onFixup={vi.fn()}
+          onRetry={vi.fn()}
+          onDone={vi.fn()}
+          onOpenNote={vi.fn()}
+          onOpenGame={vi.fn()}
+        />
+      </MemoryRouter>,
+    )
+  }
+
+  it('never says every question was right when some were wrong', () => {
+    renderTopicless({ t1: 0, t2: 1, t3: 2, t4: 0 })
+    expect(screen.queryByText(/got every question right/i)).toBeNull()
+    expect(screen.queryByText(/All correct/i)).toBeNull()
+    expect(screen.getByText('2 missed in this part.')).toBeTruthy()
+    expect(screen.getByText('Questions to fix')).toBeTruthy()
+    expect(screen.getByRole('button', { name: /Fix these 2 questions/i })).toBeTruthy()
+  })
+
+  it('still congratulates a genuinely perfect paper', () => {
+    renderTopicless({ t1: 0, t2: 0, t3: 0, t4: 0 })
+    expect(screen.getByText(/got every question right/i)).toBeTruthy()
+    expect(screen.getByText(/All correct/i)).toBeTruthy()
+  })
+})
+
+describe('reviewing a tick-on-the-paper answer', () => {
+  it('opens the row and shows the page once (the fallback figure is not drawn twice)', () => {
+    const url = 'https://example.com/p2.jpg'
+    const QS = [{
+      id: 't1', n: 1, text: 'Question 1 — tick the correct answer on the paper.',
+      options: ['A', 'B', 'C', 'D'], correctAnswer: 0, imageUrl: url,
+      tickPage: { imageUrl: url, zones: [{ x: 0.1, y: 0.1 }, { x: 0.1, y: 0.2 }, { x: 0.1, y: 0.3 }, { x: 0.1, y: 0.4 }], zoneSize: 0.03 },
+    }]
+    const marked = markPaper({ questions: QS, answers: { t1: 2 } })
+    const { container } = render(
+      <MemoryRouter>
+        <QuizResults
+          paper={{ id: 'p3', title: 'Special Paper' }} mode={QUIZ_MODE.PRACTICE} marked={marked}
+          questions={QS} timeUsedSec={10} flagCount={0} reason="completed"
+          onFixup={vi.fn()} onRetry={vi.fn()} onDone={vi.fn()} onOpenNote={vi.fn()} onOpenGame={vi.fn()}
+        />
+      </MemoryRouter>,
+    )
+    fireEvent.click(screen.getByText(/Question 1 — tick the correct answer/i))
+    expect(container.querySelectorAll(`img[src="${url}"]`)).toHaveLength(1)
   })
 })

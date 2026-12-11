@@ -162,4 +162,22 @@ const base = {
   );
 }
 
+// ── teacher-chosen syllabus focus ─────────────────────────────────────────
+{
+  const none = buildUserPrompt(base);
+  assert.ok(!none.includes("Focus competence") && !none.includes("Focus learning activities"),
+    "no focus chosen must leave the prompt without focus lines");
+  const focused = buildUserPrompt({
+    ...base,
+    focusCompetence: "1.2.3.4 Add decimals",
+    focusActivities: ["Using number lines", "Playing a shop game"],
+  });
+  assert.ok(focused.includes("Focus competence") && focused.includes("1.2.3.4 Add decimals"));
+  assert.ok(focused.includes("Using number lines | Playing a shop game"));
+  assert.ok(
+    buildUserPrompt({...base, curriculum: "previous", focusCompetence: "x"}).includes("Focus outcome"),
+    "the previous curriculum says outcome, not competence",
+  );
+}
+
 console.log("worksheetPrompt.test.js — all assertions passed");

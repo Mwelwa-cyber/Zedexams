@@ -77,7 +77,7 @@ assert(
 
 // A comprehensive paper that exercises EVERY block kind buildPaperLayout can
 // emit (header, learnerFields, instructions, sectionHeader, passage, question,
-// passageTotal, pagebreak, endOfPaper, footerCode, schoolFooter). The set of
+// passageTotal, pagebreak, endOfPaper, footerCode, schoolFooter, teacherCheck). The set of
 // kinds actually produced must match what both renderers handle — so a kind
 // can never be emitted-but-unrendered.
 const assessment = {
@@ -95,9 +95,11 @@ const assessment = {
 const questions = [
   { id: 'q1', order: 2, partId: 'pA', passageId: 'ps1', type: 'short_answer', marks: 3, text: 'Name the part labelled P.' },
   { id: 'q2', order: 4, partId: 'pA', type: 'mcq', marks: 1, text: 'Pick one', options: ['Lungs', 'Heart'], correctAnswer: 0 },
+  // An oral item emits the teacherCheck tick line beneath it.
+  { id: 'q3', order: 5, partId: 'pA', type: 'diagram', marks: 1, text: 'Say the colours.', oral: true },
 ]
 const layoutKinds = new Set(buildPaperLayout(assessment, questions, { mode: 'paper' }).map((b) => b.kind))
-const expected = new Set(['header', 'learnerFields', 'instructions', 'sectionHeader', 'passage', 'question', 'passageTotal', 'pagebreak', 'endOfPaper', 'footerCode', 'schoolFooter'])
+const expected = new Set(['header', 'learnerFields', 'instructions', 'sectionHeader', 'passage', 'question', 'passageTotal', 'pagebreak', 'endOfPaper', 'footerCode', 'schoolFooter', 'teacherCheck'])
 assert(eqSet(layoutKinds, expected), `buildPaperLayout emits every expected block kind ${showSet(layoutKinds)}`)
 // Both renderer sets are equal (asserted above), so checking the layout against
 // the DOCX set is enough to prove no kind is emitted-but-unrendered.

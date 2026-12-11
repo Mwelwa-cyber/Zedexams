@@ -31,6 +31,7 @@ const {
   computeExpiry,
   buildActivationFields,
   buildRevokeFields,
+  decideAdminPaymentAction,
 } = require("./adminPaymentsCore");
 
 // Money actions (confirm/reject payments, grant/revoke premium) are privileged:
@@ -80,40 +81,55 @@ exports.adminConfirmPayment = onCall(
 
       const db = getFirestore();
       const payRef = db.collection("payments").doc(paymentId);
-      const paySnap = await payRef.get();
-      if (!paySnap.exists) {
-        throw new HttpsError("not-found", "Payment not found.");
-      }
-      const pay = paySnap.data() || {};
-      const userId = pay.userId;
-      if (!userId) {
-        throw new HttpsError("failed-precondition", "Payment has no userId.");
-      }
-      const planId = pay.planId || pay.plan;
-      const plan = getPlan(planId);
-      const durationDays = resolveDurationDays(plan, plan && plan.durationDays);
-      const expiry = computeExpiry(new Date(), durationDays);
 
-      const userUpdate = finalizeActivationFields(
-          buildActivationFields({
-            planId,
-            expiry,
-            adminId: actor.uid,
-            provider: "manual_override",
-            paymentId,
-          }),
-      );
+      // The status check and both writes run in ONE transaction, so a
+      // double-click or two admins confirming at once cannot both pass the
+      // check and activate the buyer twice (each activation resets the
+      // expiry from now). A payment the provider or an earlier confirm
+      // already settled is answered idempotently and left untouched.
+      const outcome = await db.runTransaction(async (tx) => {
+        const paySnap = await tx.get(payRef);
+        if (!paySnap.exists) {
+          throw new HttpsError("not-found", "Payment not found.");
+        }
+        const pay = paySnap.data() || {};
+        const decision = decideAdminPaymentAction(pay.status, "confirm");
+        if (!decision.allowed) return {alreadyDone: true, pay};
 
-      const batch = db.batch();
-      batch.update(db.collection("users").doc(userId), userUpdate);
-      batch.update(payRef, {
-        status: "confirmed",
-        mtnStatus: "MANUAL_OVERRIDE",
-        reason: "",
-        confirmedBy: actor.uid,
-        confirmedAt: FieldValue.serverTimestamp(),
+        const userId = pay.userId;
+        if (!userId) {
+          throw new HttpsError("failed-precondition", "Payment has no userId.");
+        }
+        const planId = pay.planId || pay.plan;
+        const plan = getPlan(planId);
+        const durationDays = resolveDurationDays(plan, plan && plan.durationDays);
+        const expiry = computeExpiry(new Date(), durationDays);
+
+        const userUpdate = finalizeActivationFields(
+            buildActivationFields({
+              planId,
+              expiry,
+              adminId: actor.uid,
+              provider: "manual_override",
+              paymentId,
+            }),
+        );
+
+        tx.update(db.collection("users").doc(userId), userUpdate);
+        tx.update(payRef, {
+          status: "confirmed",
+          mtnStatus: "MANUAL_OVERRIDE",
+          reason: "",
+          confirmedBy: actor.uid,
+          confirmedAt: FieldValue.serverTimestamp(),
+        });
+        return {alreadyDone: false, pay, userId, planId};
       });
-      await batch.commit();
+
+      if (outcome.alreadyDone) {
+        return {ok: true, status: outcome.pay.status, alreadyConfirmed: true};
+      }
+      const {pay, userId, planId} = outcome;
 
       await writeAuditLog({
         actorUid: actor.uid,
@@ -150,6 +166,11 @@ exports.adminRejectPayment = onCall(
         throw new HttpsError("not-found", "Payment not found.");
       }
       const pay = paySnap.data() || {};
+      const decision = decideAdminPaymentAction(pay.status, "reject");
+      if (!decision.allowed) {
+        if (decision.alreadyDone) return {ok: true, status: "rejected", alreadyRejected: true};
+        throw new HttpsError("failed-precondition", decision.reason);
+      }
 
       await payRef.update({
         status: "rejected",

@@ -5,7 +5,8 @@
  *
  * Constraints:
  *   - No firebase-admin / firebase-functions / provider-client imports. The
- *     only dependency is ./trustedImageHost, itself pure + dependency-free.
+ *     only dependencies are ./trustedImageHost and
+ *     ../questionBankImages/bankImageOwnershipCore, both pure.
  *   - No Firestore sentinels: the update builders take a `serverTimestamp`
  *     function so the trigger shim can pass the real FieldValue sentinel and
  *     tests can pass a stub.
@@ -16,6 +17,8 @@
  *     needs_admin (buildFailClosedUpdate), never to approve.
  */
 
+const {isImageOwnershipRewrite} = require("../questionBankImages/bankImageOwnershipCore");
+
 const {isTrustedImageUrl} = require("./trustedImageHost");
 
 const MODEL = "claude-haiku-4-5-20251001";
@@ -23,6 +26,13 @@ const MODEL = "claude-haiku-4-5-20251001";
 // Bound the sibling scan. Dedup compares cheaply, but an unbounded read of a
 // hot (subject, grade, topic) bucket would be wasteful.
 const CANDIDATE_LIMIT = 200;
+
+/**
+ * The only fields collectDedupCandidates reads from a sibling row. The trigger
+ * passes this to Firestore's select() so a dedup scan never loads whole docs.
+ * Add a field here if collectDedupCandidates starts reading it.
+ */
+const DEDUP_CANDIDATE_FIELDS = Object.freeze(["reviewStatus", "fingerprint", "simhashTokens", "embedding"]);
 
 const SYSTEM_PROMPT = [
   "You are Qix, ZedExams' Question Bank reviewer. You judge a single exam",
@@ -228,8 +238,11 @@ function embedTextFor(question) {
  * Whether a questionBank doc snapshot should be reviewed at all: only review
  * questions explicitly queued for review and not yet judged.
  */
-function shouldReviewQuestion(after) {
+function shouldReviewQuestion(after, before, questionId) {
   if (!after) return false; // deletion
+  // The bank-image trigger only moved this row's pictures into bank-owned
+  // copies — no content changed, so reviewing again would bill a second review.
+  if (isImageOwnershipRewrite(before, after, questionId)) return false;
   if (after.reviewStatus !== "pending_review") return false;
   if (after.aiReview) return false;
   if (!after.ownerId) return false;
@@ -348,6 +361,7 @@ function buildFailClosedUpdate(summary, serverTimestamp) {
 module.exports = {
   MODEL,
   CANDIDATE_LIMIT,
+  DEDUP_CANDIDATE_FIELDS,
   SYSTEM_PROMPT,
   REVIEW_TOOL,
   clampInt,

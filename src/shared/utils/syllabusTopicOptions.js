@@ -11,7 +11,9 @@ import { extract2013TopicLookup } from '../../utils/syllabus2013Topics'
 import { normalizeTopicLookup } from '../../utils/syllabusTopicTree'
 import {
   studioGradeToKbGrade, toKbSubjectKey, subjectLabel, getLevelCatalogue, paperLevel,
+  ECE_SUBJECT_ORDER,
 } from './paperTaxonomy'
+import { isEarlyChildhoodLevel } from '../../config/mathsScienceArea'
 import {
   applyFrameworkLevelLabel, levelLabelForFramework,
 } from './frameworkLevelLabels'
@@ -197,7 +199,13 @@ export function useSyllabusSubjectOptions(grade, framework = '2023') {
   // under the one `numeracy` slug.
   const subjects = Array.from(keys)
     .map((key) => ({ key, label: subjectLabel(key, g) }))
-    .sort((a, b) => a.label.localeCompare(b.label))
+    .sort((a, b) => {
+      if (isEarlyChildhoodLevel(g)) {
+        const ra = ECE_SUBJECT_ORDER.indexOf(a.key), rb = ECE_SUBJECT_ORDER.indexOf(b.key)
+        if (ra !== rb) return (ra < 0 ? 99 : ra) - (rb < 0 ? 99 : rb)
+      }
+      return a.label.localeCompare(b.label)
+    })
   return { subjects, loading }
 }
 
