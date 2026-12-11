@@ -5,6 +5,12 @@ on every push to `main`. Newest entries at the top.
 
 ## Unreleased
 
+## 2026-12-11
+
+### Added
+
+- Crop blank page margins, tighten page stack, stop quiz FAB covering text (#2915)
+
 ## 2026-12-09
 
 ### Added
