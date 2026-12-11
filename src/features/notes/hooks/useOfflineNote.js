@@ -33,6 +33,12 @@ export function useOfflineNote(id) {
     type: 'note',
     id,
     version: null,
+    // A note has no cheap version marker to send, so every open re-checks the
+    // server behind the cached copy. Without this a note rewritten on the
+    // server (an old note rebuilt into the reader format) kept opening as its
+    // old cached copy, on the "being rebuilt" screen, on any device that had
+    // read it before.
+    revalidate: true,
     fetcher: () => fetchNoteForCache(id),
     enabled: !!id,
   })

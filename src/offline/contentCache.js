@@ -38,18 +38,27 @@ export function approxSize(value) {
  * @param {() => Promise<*>} opts.fetcher network fetch, only called on miss/staleness
  * @param {(data:*) => void} [opts.onFresh] callback when a bg refresh replaces the copy
  * @param {boolean} [opts.pin] mark as a user download (never auto-evicted)
+ * @param {boolean} [opts.revalidate] with no version marker, still re-check the
+ *   server in the background on every open (stale-while-revalidate). Without
+ *   it, a copy cached with no marker is served forever: a note rewritten on the
+ *   server kept opening as its old cached copy on every device that had read it.
  * @returns {Promise<*>} the content (cached copy returned immediately when present)
  */
-export async function getOrFetch({ type, id, version = null, fetcher, onFresh, pin = false }) {
+export async function getOrFetch({ type, id, version = null, fetcher, onFresh, pin = false, revalidate = false }) {
   const cached = await getContent(type, id)
 
   if (cached && cached.payload != null) {
     // Update LRU standing without blocking the caller.
     putContent(touchEntry(cached.entry), cached.payload).catch(() => {})
 
-    if (needsRefresh(cached.entry, version) && typeof fetcher === 'function') {
+    const recheck = revalidate && version == null
+    if ((recheck || needsRefresh(cached.entry, version)) && typeof fetcher === 'function') {
       // Background refresh: fetch the changed copy, cache it, notify the UI.
-      refreshInBackground({ type, id, version, fetcher, onFresh, pinned: cached.entry.pinned || pin })
+      refreshInBackground({
+        type, id, version, fetcher, onFresh,
+        pinned: cached.entry.pinned || pin,
+        previous: recheck ? cached.payload : undefined,
+      })
     }
     return cached.payload
   }
@@ -60,9 +69,16 @@ export async function getOrFetch({ type, id, version = null, fetcher, onFresh, p
   return data
 }
 
-async function refreshInBackground({ type, id, version, fetcher, onFresh, pinned }) {
+async function refreshInBackground({ type, id, version, fetcher, onFresh, pinned, previous }) {
   try {
     const data = await fetcher()
+    if (previous !== undefined) {
+      // A revalidation: nothing is known to have changed, so only act on a
+      // real change. An unchanged copy must not re-render the reader mid-read,
+      // and a null (not found / no access just now) must not wipe a copy the
+      // learner may be relying on offline.
+      if (data == null || JSON.stringify(data) === JSON.stringify(previous)) return
+    }
     await write({ type, id, version, data, pin: pinned })
     if (typeof onFresh === 'function') onFresh(data)
   } catch {

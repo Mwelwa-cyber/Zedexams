@@ -12,7 +12,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { getOrFetch } from './contentCache.js'
 
-export function useOfflineContent({ type, id, version = null, fetcher, enabled = true }) {
+export function useOfflineContent({ type, id, version = null, fetcher, enabled = true, revalidate = false }) {
   const [state, setState] = useState({ data: null, loading: true, fromCache: false, error: null })
   const fetcherRef = useRef(fetcher)
   fetcherRef.current = fetcher
@@ -30,6 +30,7 @@ export function useOfflineContent({ type, id, version = null, fetcher, enabled =
       id,
       version,
       fetcher: () => fetcherRef.current(),
+      revalidate,
       onFresh: (fresh) => { if (alive) setState({ data: fresh, loading: false, fromCache: false, error: null }) },
     })
       .then((data) => { if (alive) setState((s) => ({ data, loading: false, fromCache: s.loading ? true : s.fromCache, error: null })) })
@@ -38,7 +39,7 @@ export function useOfflineContent({ type, id, version = null, fetcher, enabled =
     return () => { alive = false }
     // version drives a re-check; fetcher is held in a ref so its identity
     // changing every render doesn't thrash the effect.
-  }, [type, id, version, enabled])
+  }, [type, id, version, enabled, revalidate])
 
   return state
 }
