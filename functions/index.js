@@ -1955,7 +1955,7 @@ const pastPapersIndex = require("./pastPapersIndex");
 exports.pastPapersIndexOnWrite = pastPapersIndex.pastPapersIndexOnWrite;
 exports.rebuildPastPapersIndexCron = pastPapersIndex.rebuildPastPapersIndexCron;
 // Topic quizzes: an index of which past-paper questions carry each topic.
-// Reads questions, writes only topicQuizIndex/*. See functions/topicQuiz/.
+// Reads questions, writes only the topicQuizIndex collection. See functions/topicQuiz/.
 const topicQuizIndex = require("./topicQuiz/topicQuizIndex");
 exports.rebuildTopicQuizIndexCron = onSchedule({
   maxInstances: 1,

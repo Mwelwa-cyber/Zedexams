@@ -102,8 +102,16 @@ function hasContent(value) {
         return true;
       }
     }
-    return trimmed.replace(/<[^>]*>/g, "").replace(/&nbsp;/g, " ").trim().length > 0 ||
-      /<img\b/i.test(trimmed);
+    if (/<img\b/i.test(trimmed)) return true;
+    // Only asks "is there any text?"; the result is never rendered. Strip tags
+    // until nothing changes so a nested "<<b>p>" can't leave a tag behind.
+    let text = trimmed;
+    let previous;
+    do {
+      previous = text;
+      text = text.replace(/<[^>]*>/g, "");
+    } while (text !== previous);
+    return text.replace(/&nbsp;/g, " ").trim().length > 0;
   }
   if (typeof value === "object") {
     if (typeof value.text === "string" && value.text.trim()) return true;
