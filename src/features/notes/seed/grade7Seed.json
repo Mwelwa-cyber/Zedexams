@@ -718,6 +718,12 @@
           ]
         },
         {
+          "id": "img1",
+          "type": "image",
+          "url": "/notes/g7-sci-2-1-virus-bacterium.jpg",
+          "caption": "🔬 A bacterium and a virus, made much bigger. A real virus is far smaller than a bacterium."
+        },
+        {
           "id": "p3",
           "type": "paragraph",
           "text": "A disease caused by a virus is a [[viral disease]]. Examples are HIV and AIDS, measles, chicken pox, the common cold and mumps."
