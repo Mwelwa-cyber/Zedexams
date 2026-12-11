@@ -179,7 +179,7 @@ function PageImageList({ pages, totalPages, loading, loadedPages, failedPages, r
   return (
     <div
       ref={stackRef}
-      className="flex flex-col gap-5 relative"
+      className="flex flex-col gap-2 sm:gap-4 relative"
       // The page stack is a normal-flow surface: the document/body owns
       // vertical scrolling (no inner scroll container). `pan-y` guarantees a
       // one-finger swipe anywhere on the paper scrolls the page;
@@ -245,7 +245,7 @@ function PageImageList({ pages, totalPages, loading, loadedPages, failedPages, r
                 // before and after the change and scrolls by the difference, so
                 // the question under the reader's fingers stays under them.
                 data-zoom-anchor=""
-                className="bg-white rounded-radius-md overflow-hidden shadow-elev-sm"
+                className="bg-white sm:rounded-radius-md overflow-hidden sm:shadow-elev-sm"
                 style={{ width: zoomWidth }}
               >
                 {hasFailed ? (
