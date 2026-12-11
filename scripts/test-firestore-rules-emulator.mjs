@@ -2314,6 +2314,18 @@ async function main() {
     await assertSucceeds(getDoc(doc(guest, 'pastPapersIndex', 'published')))
   })
 
+  await test('anonymous CAN read the topic quiz index', async () => {
+    await assertSucceeds(getDoc(doc(guest, 'topicQuizIndex', 'catalog')))
+  })
+
+  await test('anonymous CANNOT write the topic quiz index (server-only)', async () => {
+    await assertFails(setDoc(doc(guest, 'topicQuizIndex', 'catalog'), { grades: ['forged'] }))
+  })
+
+  await test('a signed-in learner CANNOT write the topic quiz index', async () => {
+    await assertFails(setDoc(doc(learnerA, 'topicQuizIndex', '7_mathematics'), { topics: [] }))
+  })
+
   await test('anonymous CAN read public marketing stats', async () => {
     await assertSucceeds(getDoc(doc(guest, 'publicStats', 'global')))
   })

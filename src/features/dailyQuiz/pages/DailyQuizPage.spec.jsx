@@ -77,6 +77,26 @@ describe('DailyQuizPage', () => {
     expect(screen.getByText('Question 1 of 2')).toBeInTheDocument()
   })
 
+  it('names the past paper a question came from, and says nothing for a bank question', async () => {
+    mocks.getTodaysQuiz.mockResolvedValue(ranked({
+      questions: [
+        { ...QUESTIONS[0], id: 'pp~quizA~q7', source: '2019 past paper' },
+        QUESTIONS[1],
+      ],
+    }))
+    const { container } = renderPage()
+    fireEvent.click(await screen.findByText('Start today’s quiz'))
+    expect(await screen.findByText('From the 2019 past paper')).toBeInTheDocument()
+    expect(container.querySelectorAll('.dq-source')).toHaveLength(1)
+  })
+
+  it('renders a bank question with no source line', async () => {
+    const { container } = renderPage()
+    fireEvent.click(await screen.findByText('Start today’s quiz'))
+    await screen.findByText('What is ¾ of 48?')
+    expect(container.querySelector('.dq-source')).toBeNull()
+  })
+
   it('shows the SERVER’s verdict, not one the client worked out', async () => {
     // The client never holds the answer key, so the only thing it may render
     // is what the server sent back for the question just answered.

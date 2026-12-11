@@ -30,7 +30,12 @@ export { weekIdFor } from '../lib/dailyQuizCore'
 // Same region as every other callable in the project (functions/index.js).
 const fns = getFunctions(app, 'us-central1')
 
-const getTodaysQuizCallable = httpsCallable(fns, 'getTodaysQuiz')
+// A bounded wait. The SDK's default is 70 seconds, and Home's card shows
+// "Loading…" for every one of them; a learner on a slow phone line has given
+// up long before that. Twenty seconds covers a cold server start, and the
+// card retries once on its own before it says it could not load.
+export const TODAYS_QUIZ_TIMEOUT_MS = 20_000
+const getTodaysQuizCallable = httpsCallable(fns, 'getTodaysQuiz', { timeout: TODAYS_QUIZ_TIMEOUT_MS })
 const answerCallable = httpsCallable(fns, 'answerDailyQuizQuestion')
 
 /**

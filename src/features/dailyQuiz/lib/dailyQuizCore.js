@@ -34,9 +34,17 @@ export const DAILY_CARD_STATE = Object.freeze({
  * questions that do not count, clearly labelled) and a failed read becomes
  * UNAVAILABLE (an honest "we could not load it"). Neither is a dead end.
  */
-export function buildDailyCard(payload, { loading = false, error = null } = {}) {
+export function buildDailyCard(payload, { loading = false, slow = false, error = null } = {}) {
   if (loading) {
-    return { state: DAILY_CARD_STATE.LOADING, title: 'Today’s Quiz', sub: 'Loading…', cta: null }
+    // `slow` is set by the card after a few seconds. The first call of the
+    // day can wait on a server start in another region, and a bare
+    // "Loading…" that sits there for twenty seconds reads as a frozen page.
+    return {
+      state: DAILY_CARD_STATE.LOADING,
+      title: 'Today’s Quiz',
+      sub: slow ? 'Still loading, nearly there…' : 'Loading…',
+      cta: null,
+    }
   }
   if (error || !payload) {
     return {

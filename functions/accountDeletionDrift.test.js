@@ -225,6 +225,7 @@ const RETAINED = new Map([
   ["noteSmart", "AI highlight layer keyed by noteId; about a note, not a user"],
   ["pastPapers", "published ECZ past-paper archive; admin-authored"],
   ["pastPapersIndex", "denormalised published-papers index; server-only"],
+  ["topicQuizIndex", "topic quiz index of past-paper question references; server-only, no user data"],
   ["promptTemplates", "prompt templates; admin-only"],
   ["publicStats", "marketing social-proof aggregate; public-read"],
   ["publicStatus", "/status page health doc; public-read"],

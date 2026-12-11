@@ -3746,6 +3746,18 @@ service cloud.firestore {
       allow create, update, delete: if false;
     }
 
+    // ── topicQuizIndex (topic quizzes) ─────────────────────────────────
+    // topicQuizIndex/catalog and topicQuizIndex/{grade}_{subject}, rebuilt
+    // nightly and on an admin's request by functions/topicQuiz (admin SDK).
+    // They hold only topic names, counts and question references (quiz id,
+    // question id, year) — never a question, an option or a key, which stay
+    // behind the quizzes/{quizId}/questions rules above. Public-read to
+    // match pastPapersIndex; no client writes.
+    match /topicQuizIndex/{docId} {
+      allow read: if true;
+      allow create, update, delete: if false;
+    }
+
     // ── publicStats (audit C4 — marketing-page social proof) ──────────
     // One document (publicStats/global) refreshed every 30 minutes by
     // the updatePublicStats Cloud Function (admin SDK). Public-read so

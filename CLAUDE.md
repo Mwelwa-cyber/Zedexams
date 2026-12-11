@@ -214,6 +214,7 @@ functions/                      — Cloud Functions v2, Node 22, codebase=defaul
   teacherTools/                 — one folder per generator (prompt + schema + generate*/run* runner) + cbcKnowledge.js + cbcTopics.js (KB resolver), usageMeter.js (per-user + per-agent daily caps), privateCurriculum.js, assessment/exam-paper/SBA schemas + format seeds
   agents/                       — Internal agent pipeline. dispatcher.js drives Aria → Cala → Reva → awaiting_approval → Pubo via Firestore triggers on agentJobs/{id} (pinned to africa-south1). agents/runners/ holds the content agents (aria, cala, reva, pubo, vex) AND the ops/growth agents driven by agents/cron.js (monitor=Vigil, till, echo, compass, anchor, gate, dawn, quill). agentControl/{agentId}.paused is a circuit breaker; agentControl/content.autoPublish gates Gate. learnerAi/ holds the curriculum-ingester runner.
   dailyQuiz/                    — the Daily Quiz: pure selection rules (dailyQuizCore), the Firestore layer (dailyQuizService) and the handlers (dailyQuizFns). See "The daily quiz is five questions" below
+  topicQuiz/                    — topic quizzes: the pure index builder (topicQuizIndexCore) and its nightly/admin rebuild (topicQuizIndex). See "Topic quizzes are ten past-paper questions" below
   grading/                      — daily-exam grading (HISTORY ONLY — the daily-exam rotation was retired 2026-08; the grader stays so past attempts remain readable)
   parentPortal.js — parent portal data (retired; `weeklyParentDigest` removed 2026-10)
   invoiceGenerator.js / lencoService.js / subscriptionActivation.js / subscriptionLifecycle.js / subscriptionUpgrade.js — Lenco payments (MTN/Airtel/Zamtel mobile money + cards, ZMW), idempotent activation, invoices, expiry/cancellation lifecycle, upgrades
@@ -854,9 +855,58 @@ the retired cron's demote half went with it, so whatever was pinned on its last
 morning is pinned forever, and a `daily_exam` quiz's questions are unreadable
 by clients.
 
+**Past papers are a second source (2026-12-11).** The pool is the approved
+bank PLUS past-paper questions (`functions/dailyQuiz/pastPaperPoolCore.js`).
+A past-paper question's id is `pp~{quizId}~{questionId}`, so voiding,
+freshness and attempt rows treat it like any other id. Only self-contained
+MCQs qualify (no passage, picture, table, tick page or shared instruction,
+because the daily runner draws none of them), and only from inside each
+paper's free set, so a free learner is never handed a premium question. The
+question goes out as stored, never reworded; the learner sees "From the 2019
+past paper" under the subject. The past-paper half is best effort: if it
+fails, the day is built from the bank alone and `pastPaperError` is logged.
+`buildPracticeSet` and the runway alert still count the bank only.
+
+**Home's card has a bounded wait.** `getTodaysQuiz` is called with a
+20-second timeout (the SDK default is 70), the card says "Still loading" after
+six seconds and retries once on its own before showing the failure state. A
+cold start in us-central1 is the usual cause of a slow first load.
+
 Tests: `test:daily-quiz-core`, `test:daily-quiz-view`, `test:daily-quiz-week`,
-`test:daily-quiz-scoring`, `test:admin-daily-quiz`, `test:learner-grades`,
-`test:rules-text`, `test:rules-emulator`, plus `DailyQuizPage.spec.jsx`.
+`test:daily-quiz-scoring`, `test:daily-quiz-past-papers`, `test:admin-daily-quiz`,
+`test:learner-grades`, `test:rules-text`, `test:rules-emulator`, plus
+`DailyQuizPage.spec.jsx` and `TodaysQuizCard.spec.jsx`.
+
+### Topic quizzes are ten past-paper questions on one topic (2026-12-11)
+
+`/topics` lists, per grade and subject, every topic with at least five usable
+tagged questions; `/topics/:grade/:subject/:topic` runs ten of them through
+the paper quiz's own `QuizRunner` in practice mode, marked in the browser by
+`markPaper`, writing nothing.
+
+**A question's topic is its `topic` field**, set by an admin in the Quiz
+Editor (per question, or with the bulk Topic tool). The importer leaves it
+blank, so an untagged paper adds nothing. Names are grouped case- and
+space-insensitively.
+
+**The index holds references, never questions.** `topicQuizIndex/catalog`
+and `topicQuizIndex/{grade}_{subject}` are rebuilt nightly at 01:15 Lusaka by
+`rebuildTopicQuizIndexCron` and on demand by `adminRebuildTopicQuizIndex`
+(the button on `/admin/daily-quiz`'s funnel tab). Each ref is
+`{quizId, id, n, free, year, source}`; the browser then reads the question
+itself from `quizzes/{quizId}/questions/{id}`, exactly as printed. Only
+published `publicAccess` quizzes are indexed, so every ref is readable by any
+visitor. Public-read, no client writes, no user data.
+
+**The pick** (`src/features/papers/topics/topicQuizCore.js`) takes one question
+per paper in turn so a quiz mixes years, and a learner without premium draws
+only on each paper's free run. Questions leaning on a passage, shared
+instruction, tick page or sub-parts are left out; pictures and tables stay,
+because `QuizRunner` draws them.
+
+Tests: `test:topic-quiz-index`, `test:topic-quiz-pick`, `test:rules-emulator`,
+`test:rules-collection-coverage`, `test:account-deletion-drift`, plus
+`TopicQuizPage.spec.jsx`.
 
 ### The games leaderboard is weekly, per grade, and server-written (2026-08-20)
 

@@ -192,6 +192,9 @@ const PastPapersHub = lazy(() => import('../features/papers/pages/PastPapersHub'
 const PastPaperViewer = lazy(() => import('../features/papers/pages/PastPaperViewer'))
 const PastPaperPractice = lazy(() => import('../features/papers/pages/PastPaperPractice'))
 const PaperQuizPage = lazy(() => import('../features/papers/quiz/pages/PaperQuizPage'))
+// Topic quizzes: ten past-paper questions on one topic, across years.
+const TopicQuizHubPage = lazy(() => import('../features/papers/topics/TopicQuizHubPage'))
+const TopicQuizPage = lazy(() => import('../features/papers/topics/TopicQuizPage'))
 const MyPapersHistory = lazy(() => import('../features/papers/pages/MyPapersHistory'))
 const AdminPastPapers = lazy(() => import('../features/adminPastPapers/pages/AdminPastPapers'))
 const PastPaperStudio = lazy(() => import('../features/adminPastPapers/pages/PastPaperStudio'))
@@ -613,6 +616,9 @@ export default function App() {
               bar over one is what /notes/:id was fixed for (L-09). */}
           <Route element={<LearnerLayout />}>
             <Route path="/papers"          element={<PastPapersHub />} />
+            {/* Topic quizzes' list sits in the shell like the hub; the quiz
+                itself is a runner, so it stays outside with the others. */}
+            <Route path="/topics"          element={<TopicQuizHubPage />} />
           </Route>
           <Route path="/papers/:paperId"   element={<PastPaperViewer />} />
           {/* SEO-friendly slug URL (/papers/:id/grade-7-mathematics-2023).
@@ -632,6 +638,9 @@ export default function App() {
               the paper's free set; exam mode needs an account and the whole
               paper, and the cover says so rather than hiding the card. */}
           <Route path="/papers/:paperId/quiz"     element={<PaperQuizPage />} />
+          {/* Topic quiz — public like the paper quiz, practice only, the free
+              set respected for learners without premium. */}
+          <Route path="/topics/:grade/:subject/:topic" element={<TopicQuizPage />} />
           {/* Audit A2 PR 4 — learner's history of past-paper runs. */}
           <Route path="/my-papers"          element={<ProtectedRoute><MyPapersHistory /></ProtectedRoute>} />
           {/* Audit C5 — SEO blog. Public, indexable. */}

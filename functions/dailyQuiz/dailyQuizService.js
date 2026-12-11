@@ -22,6 +22,15 @@
  * that keeps it, and nothing it returns is ever put in a callable response.
  * Both parse the bank row's `data` field, which is a JSON STRING (the bank
  * stores questions that way to sidestep Firestore's no-nested-arrays limit).
+ *
+ * ── Two sources, one shape ───────────────────────────────────────────
+ *
+ * The pool is the approved bank PLUS the self-contained questions of every
+ * published past paper for the grade (`pastPaperPoolCore.js` says which ones
+ * and why). A past-paper question's id is `pp~{quizId}~{questionId}`;
+ * `fetchQuestionRows` reads either kind back into the bank row's
+ * `{raw, question}` shape, so the loaders below — and the key-stripping they
+ * do — are the same code for both.
  */
 
 const {FieldValue} = require("firebase-admin/firestore");
@@ -36,6 +45,7 @@ const {
   normalizeSubject,
   optionForClient,
 } = require("./dailyQuizCore");
+const pastPapers = require("./pastPaperPoolCore");
 
 const QUIZZES = "dailyQuizzes";
 const ATTEMPTS = "dailyAttempts";
@@ -43,6 +53,9 @@ const EVENTS = "dailyQuizEvents";
 const ALERTS = "dailyQuizAlerts";
 const BANK = "questionBank";
 const LEADERBOARDS = "leaderboards";
+const PAST_PAPERS = "pastPapers";
+const PAST_PAPERS_INDEX_DOC = "pastPapersIndex/published";
+const QUIZ_DOCS = "quizzes";
 
 /** Answer-key fields, mirroring grading/dailyExamGrading.js#ANSWER_KEY_FIELDS. */
 const ANSWER_KEY_FIELDS = ["correctAnswer", "tolerance", "correctRegion", "explanation"];
@@ -132,6 +145,78 @@ async function fetchEligiblePool(db, grade) {
 }
 
 /**
+ * The grade's published past-paper questions that the daily runner can draw.
+ *
+ * Read once per grade per day — by the cron, or by the first learner's
+ * self-heal — and by the console's read-only funnel. The paper list comes from
+ * the one small `pastPapersIndex/published` doc; each paper's own doc is read
+ * for its free set and to confirm it is still published, and its quiz doc to
+ * confirm the quiz is published and is the paper's subject (the same
+ * fail-closed check `PaperQuizPage` makes before rendering a paper).
+ */
+async function fetchPastPaperPool(db, grade) {
+  const indexSnap = await db.doc(PAST_PAPERS_INDEX_DOC).get();
+  const listed = pastPapers.papersForGrade(indexSnap.exists ? indexSnap.data()?.papers : [], grade);
+  if (!listed.length) return [];
+
+  const paperSnaps = await db.getAll(...listed.map((p) => db.collection(PAST_PAPERS).doc(String(p.id))));
+  const papers = paperSnaps
+      .filter((s) => s.exists)
+      .map((s) => ({id: s.id, ...s.data()}))
+      .filter((p) => p.status === "published" && p.quizId);
+  if (!papers.length) return [];
+
+  const quizSnaps = await db.getAll(...papers.map((p) => db.collection(QUIZ_DOCS).doc(String(p.quizId))));
+  const quizById = new Map(quizSnaps.filter((s) => s.exists).map((s) => [s.id, s.data() || {}]));
+
+  const perPaper = await Promise.all(papers.map(async (paper) => {
+    const quiz = quizById.get(String(paper.quizId));
+    if (!quiz || quiz.isPublished !== true) return [];
+    if (quiz.subject && normalizeSubject(quiz.subject) !== normalizeSubject(paper.subject)) return [];
+    try {
+      const snap = await db.collection(QUIZ_DOCS).doc(String(paper.quizId))
+          .collection("questions").orderBy("order", "asc").get();
+      return pastPapers.poolRowsForPaper({
+        paper,
+        quizId: paper.quizId,
+        questions: snap.docs.map((d) => ({id: d.id, ...d.data()})),
+        normalizeSubject,
+      });
+    } catch (err) {
+      // One unreadable paper costs its own questions, never the day's quiz.
+      console.warn("[dailyQuiz] past-paper questions unreadable:", paper.id, err?.message || err);
+      return [];
+    }
+  }));
+  return perPaper.flat();
+}
+
+/**
+ * The whole pool the day's quiz is picked from: the approved bank and the
+ * grade's past papers. The past-paper half is best-effort — if it cannot be
+ * read, the quiz is built from the bank exactly as it was before past papers
+ * were a source, and `pastPaperError` says so for the event log.
+ */
+async function fetchDailyPool(db, grade) {
+  const [bank, pastPaper] = await Promise.all([
+    fetchEligiblePool(db, grade),
+    fetchPastPaperPool(db, grade).then(
+        (rows) => ({rows, error: null}),
+        (err) => {
+          console.warn("[dailyQuiz] past-paper pool unreadable:", err?.message || err);
+          return {rows: [], error: err?.message || "unreadable"};
+        },
+    ),
+  ]);
+  return {
+    pool: [...bank, ...pastPaper.rows],
+    bankCount: bank.length,
+    pastPaperCount: pastPaper.rows.length,
+    pastPaperError: pastPaper.error,
+  };
+}
+
+/**
  * The grade's quizzes inside the freshness window, for the "not served in
  * the last 30 days" rule. Bounded by the window, so this is ~30 documents.
  */
@@ -175,10 +260,11 @@ async function ensureDailyQuiz(db, {grade, date, createdBy, actorUid = null}) {
   // incident. The seed makes doing this outside safe: two builders reading
   // slightly different pools still agree on the five, unless the bank
   // changed mid-flight, and the transaction's create() settles that.
-  const [pool, recentDocs] = await Promise.all([
-    fetchEligiblePool(db, grade),
+  const [daily, recentDocs] = await Promise.all([
+    fetchDailyPool(db, grade),
     fetchRecentQuizDocs(db, grade, date),
   ]);
+  const pool = daily.pool;
 
   const selection = selectQuestions({pool, grade, date, recentDocs});
   const payload = buildQuizDoc({grade, date, selection, createdBy});
@@ -190,6 +276,8 @@ async function ensureDailyQuiz(db, {grade, date, createdBy, actorUid = null}) {
     tx.create(ref, {
       ...payload,
       poolSize: pool.length,
+      bankPoolSize: daily.bankCount,
+      pastPaperPoolSize: daily.pastPaperCount,
       createdAt: FieldValue.serverTimestamp(),
     });
     created = true;
@@ -215,6 +303,9 @@ async function ensureDailyQuiz(db, {grade, date, createdBy, actorUid = null}) {
       status: payload.status,
       rulesRelaxed: payload.rulesRelaxed,
       poolSize: pool.length,
+      bankPoolSize: daily.bankCount,
+      pastPaperPoolSize: daily.pastPaperCount,
+      pastPaperError: daily.pastPaperError,
     });
   }
   return {doc: written, created};
@@ -234,18 +325,62 @@ function parseBankRow(docSnap) {
 }
 
 /**
- * Fetch the question documents for a list of ids, in the order given.
+ * Read a list of question ids — bank rows and past-paper questions alike —
+ * back as `{id, raw, question}`, in the order given. An id whose question is
+ * gone (or a bank row that will not parse) is dropped.
  *
  * `getAll` rather than a loop of gets: five round trips for a screen a child
- * is waiting on is three too many.
+ * is waiting on is three too many. A past-paper question costs two more reads
+ * — its quiz and its paper — for the subject and the "2019 past paper" label,
+ * shared across every question from the same paper.
  */
-async function fetchBankDocs(db, questionIds) {
+async function fetchQuestionRows(db, questionIds) {
   const ids = (questionIds || []).map(String).filter(Boolean);
   if (!ids.length) return [];
-  const refs = ids.map((id) => db.collection(BANK).doc(id));
-  const snaps = await db.getAll(...refs);
   const byId = new Map();
-  for (const s of snaps) if (s.exists) byId.set(s.id, s);
+
+  const bankIds = ids.filter((id) => !pastPapers.isPastPaperQuestionId(id));
+  if (bankIds.length) {
+    const snaps = await db.getAll(...bankIds.map((id) => db.collection(BANK).doc(id)));
+    for (const snap of snaps) {
+      if (!snap.exists) continue;
+      const parsed = parseBankRow(snap);
+      if (parsed) byId.set(snap.id, {id: snap.id, ...parsed});
+    }
+  }
+
+  const ppIds = ids.map((id) => ({id, ref: pastPapers.parsePastPaperQuestionId(id)})).filter((x) => x.ref);
+  if (ppIds.length) {
+    const {mayShowProse} = await import("../shared/paperQuiz/explanationGate.js");
+    const quizIds = [...new Set(ppIds.map((x) => x.ref.quizId))];
+    const [questionSnaps, quizSnaps] = await Promise.all([
+      db.getAll(...ppIds.map((x) => db.collection(QUIZ_DOCS).doc(x.ref.quizId)
+          .collection("questions").doc(x.ref.questionId))),
+      db.getAll(...quizIds.map((id) => db.collection(QUIZ_DOCS).doc(id))),
+    ]);
+    const quizzes = new Map(quizSnaps.filter((s) => s.exists).map((s) => [s.id, s.data() || {}]));
+    const paperIds = [...new Set([...quizzes.values()]
+        .map((q) => q.linkedPaperId || q.sourcePastPaperId).filter(Boolean).map(String))];
+    const paperSnaps = paperIds.length
+      ? await db.getAll(...paperIds.map((id) => db.collection(PAST_PAPERS).doc(id)))
+      : [];
+    const papers = new Map(paperSnaps.filter((s) => s.exists).map((s) => [s.id, s.data() || {}]));
+
+    ppIds.forEach((x, i) => {
+      const snap = questionSnaps[i];
+      if (!snap || !snap.exists) return;
+      const quiz = quizzes.get(x.ref.quizId) || {};
+      const paper = papers.get(String(quiz.linkedPaperId || quiz.sourcePastPaperId || "")) ||
+        {subject: quiz.subject};
+      const shaped = pastPapers.toBankShape({
+        question: {id: snap.id, ...snap.data()},
+        paper: {...paper, subject: paper.subject || quiz.subject},
+        mayShowProse,
+      });
+      byId.set(x.id, {id: x.id, ...shaped});
+    });
+  }
+
   return ids.map((id) => byId.get(id)).filter(Boolean);
 }
 
@@ -257,16 +392,14 @@ async function fetchBankDocs(db, questionIds) {
  * card, and the count the client displays comes from this array's length.
  */
 async function loadLearnerQuestions(db, questionIds) {
-  const snaps = await fetchBankDocs(db, questionIds);
+  const rows = await fetchQuestionRows(db, questionIds);
   const out = [];
-  for (const snap of snaps) {
-    const parsed = parseBankRow(snap);
-    if (!parsed) continue;
-    const {raw, question} = parsed;
+  for (const row of rows) {
+    const {raw, question} = row;
     const clean = {...question};
     for (const f of ANSWER_KEY_FIELDS) delete clean[f];
     out.push({
-      id: snap.id,
+      id: row.id,
       subject: normalizeSubject(raw.subject),
       difficulty: String(raw.difficulty || "") || null,
       topic: raw.topic || "",
@@ -274,6 +407,8 @@ async function loadLearnerQuestions(db, questionIds) {
       text: clean.text || clean.question || "",
       options: Array.isArray(clean.options) ? clean.options.map(optionForClient) : [],
       marks: Number(question.marks) > 0 ? Number(question.marks) : 1,
+      // "2019 past paper" for a past-paper question; empty for a bank row.
+      source: String(raw.source || ""),
     });
   }
   return out;
@@ -285,17 +420,15 @@ async function loadLearnerQuestions(db, questionIds) {
  * attempt is marked — which is the one moment it is safe to send.
  */
 async function loadAnswerKey(db, questionIds) {
-  const snaps = await fetchBankDocs(db, questionIds);
+  const rows = await fetchQuestionRows(db, questionIds);
   const key = new Map();
-  for (const snap of snaps) {
-    const parsed = parseBankRow(snap);
-    if (!parsed) continue;
-    key.set(snap.id, {
-      type: parsed.question.type || "mcq",
-      correctAnswer: parsed.question.correctAnswer,
-      explanation: parsed.question.explanation || "",
-      options: Array.isArray(parsed.question.options)
-        ? parsed.question.options.map(optionForClient)
+  for (const row of rows) {
+    key.set(row.id, {
+      type: row.question.type || "mcq",
+      correctAnswer: row.question.correctAnswer,
+      explanation: optionForClient(row.question.explanation || ""),
+      options: Array.isArray(row.question.options)
+        ? row.question.options.map(optionForClient)
         : [],
     });
   }
@@ -480,6 +613,8 @@ module.exports = {
   lusakaNowParts,
   logEvent,
   fetchEligiblePool,
+  fetchPastPaperPool,
+  fetchDailyPool,
   fetchRecentQuizDocs,
   ensureDailyQuiz,
   loadLearnerQuestions,
