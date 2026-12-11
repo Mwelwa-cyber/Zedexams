@@ -87,9 +87,14 @@ export const CLAUSES = Object.freeze([
       + 'in another curriculum\'s material. A blanket exemption for '
       + 'transformations was refused precisely because it would let exactly that '
       + 'drift through — the requirement is preservation, not absence.',
+    // `curriculumPinnedBy: 'shared-spec'` is a reviewable, per-record exception
+    // for a generation with no knowledge base to ground on (the secondary SBA
+    // schemes). It is honoured only when the source actually calls the shared
+    // spec's resolver — and the record must say so, so it cannot be inherited.
     holds: (scan, record) => (record.operationClass === 'transformation'
       ? scan.preservesSourceCurriculum
-      : scan.curriculumGrounded),
+      : scan.curriculumGrounded
+        || (record.curriculumPinnedBy === 'shared-spec' && scan.pinnedBySharedSpec)),
   },
   {
     id: 'usage-metered',

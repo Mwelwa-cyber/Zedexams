@@ -22,8 +22,12 @@ const ALLOWED_MARKING_STYLES = new Set([
   "experiment_rubric", "project_rubric", "competence_rubric", "criteria_rubric",
 ]);
 
+// Two vocabularies, one field: the primary (Grades 5–7) tasks use the original
+// Bloom names; the secondary (Forms 2–3) tasks use the REVISED taxonomy the
+// ECSEOL schemes are written in. A level from either is kept.
 const ALLOWED_BLOOM = new Set([
   "Knowledge", "Comprehension", "Application", "Analysis", "Synthesis", "Evaluation",
+  "Remembering", "Understanding", "Applying", "Analysing", "Evaluating", "Creating",
 ]);
 
 function str(v) { return typeof v === "string" ? v.trim() : ""; }
@@ -97,6 +101,11 @@ function validateSbaTask(input) {
   const outcomeRefs = Array.isArray(h.outcomeRefs) ?
     h.outcomeRefs.map(str).filter(Boolean).slice(0, 12) : [];
 
+  // Secondary tasks name the Element of Construct they assess and the key
+  // competences they exercise; primary tasks leave both empty.
+  const keyCompetences = Array.isArray(h.keyCompetences) ?
+    h.keyCompetences.map(str).filter(Boolean).slice(0, 6) : [];
+
   const header = {
     title: str(h.title),
     schoolName: str(h.schoolName),
@@ -110,6 +119,8 @@ function validateSbaTask(input) {
     totalMarks: nonNegInt(h.totalMarks),
     bloomLevels,
     outcomeRefs,
+    eoc: str(h.eoc),
+    keyCompetences,
   };
   if (!header.title) errors.push("header.title is required");
   if (!header.taskType) errors.push("header.taskType is required");

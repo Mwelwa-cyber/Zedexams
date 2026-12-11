@@ -149,6 +149,9 @@ const {
   createGenerateSbaTask,
 } = require("./teacherTools/generateSbaTask");
 const {
+  createGenerateSecondarySbaTask,
+} = require("./teacherTools/generateSecondarySbaTask");
+const {
   createGenerateQuiz,
 } = require("./teacherTools/generateQuiz");
 // Teacher Tools — Diagram Generator (gpt-image-1, B&W line art for assessments).
@@ -1643,6 +1646,10 @@ exports.regenerateAssessmentQuestion =
 
 // Teacher Tools — SBA Studio (ECZ School Based Assessment task, Grades 5–7).
 exports.generateSbaTask = createGenerateSbaTask(anthropicApiKey);
+
+// Teacher Tools — SBA Studio, secondary (ECSEOL language subjects, Forms 2–3).
+// Its own callable: the primary one is wired to the 2013 OBC and Grades 5–7.
+exports.generateSecondarySbaTask = createGenerateSecondarySbaTask(anthropicApiKey);
 
 // Teacher Tools — Quiz (short curriculum-grounded formative quiz).
 exports.generateQuiz = createGenerateQuiz(anthropicApiKey);

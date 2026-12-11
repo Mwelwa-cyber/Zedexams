@@ -243,6 +243,11 @@ export function scanFile(absPath, root) {
     meteredUsage: text.includes(MARKERS.usageMeter),
     refundsUsage: text.includes(MARKERS.usageRefund),
     curriculumGrounded: text.includes(MARKERS.curriculum),
+    // A generator whose curriculum has no KB to resolve against may instead be
+    // pinned by a shared spec that refuses anything it does not define. Only
+    // counts when the record DECLARES it (see the contract clause) — the marker
+    // alone never satisfies it.
+    pinnedBySharedSpec: text.includes('resolveSecondaryRequest'),
     // A TRANSFORMATION op (revise/suggest/explain) does not originate curriculum
     // content, so it cannot resolveCbcContext against a fresh topic. Instead it
     // must PRESERVE the source item's curriculum via the shared fail-closed gate
