@@ -7,7 +7,16 @@ import {
   acceptedChanges,
 } from './topicSuggest.js'
 
-const strip = (v) => String(v ?? '').replace(/<[^>]+>/g, '')
+// Test stand-in for getRichPlainText: drop tags until nothing changes.
+function strip(v) {
+  let text = String(v ?? '')
+  let previous
+  do {
+    previous = text
+    text = text.replace(/<[^>]*>/g, '')
+  } while (text !== previous)
+  return text
+}
 
 test('buildSuggestBatches sends plain text, skips empty questions, batches', () => {
   const items = [

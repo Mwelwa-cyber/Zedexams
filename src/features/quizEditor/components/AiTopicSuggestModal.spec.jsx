@@ -2,8 +2,17 @@ import { describe, it, expect, vi } from 'vitest'
 import { render, screen, fireEvent, waitFor } from '@testing-library/react'
 
 vi.mock('../../../utils/aiAssistant', () => ({ aiSuggestQuestionTopics: vi.fn() }))
+// Stand-in for getRichPlainText: drop tags until nothing changes.
 vi.mock('../../../editor/RichContent.jsx', () => ({
-  getRichPlainText: (v) => String(v ?? '').replace(/<[^>]+>/g, ''),
+  getRichPlainText: (v) => {
+    let text = String(v ?? '')
+    let previous
+    do {
+      previous = text
+      text = text.replace(/<[^>]*>/g, '')
+    } while (text !== previous)
+    return text
+  },
 }))
 
 import AiTopicSuggestModal from './AiTopicSuggestModal.jsx'
