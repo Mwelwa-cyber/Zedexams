@@ -88,6 +88,8 @@ function yearlySavingsPct(item) {
 function billingUnit(item) {
   if (item?.billing === 'yearly') return '/ year'
   if (item?.billing === 'monthly') return '/ month'
+  // A one-day pass runs 24 hours from payment; "/ 1 days" read as a typo.
+  if (item?.durationDays === 1) return '/ 24 hours'
   if (item?.durationDays) return `/ ${item.durationDays} days`
   return ''
 }

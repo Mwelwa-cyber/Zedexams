@@ -82,7 +82,7 @@ export default function PaperContinueLock({
   // Android build the price belongs to Google Play's sheet, so the cards name
   // the plan and the period and print no Kwacha figure.
   const native = isNativePlatform()
-  const plans = showsPrice ? availablePlans() : []
+  const plans = showsPrice ? availablePlans(new Date(), { native }) : []
 
   function handleUnlock(plan) {
     capture('paper_continue_lock_tapped', {
@@ -132,7 +132,7 @@ export default function PaperContinueLock({
       </p>
 
       {plans.length > 0 ? (
-        <div className="mt-3 grid grid-cols-2 gap-2">
+        <div className={`mt-3 grid gap-2 ${plans.length === 3 ? 'grid-cols-3' : 'grid-cols-2'}`}>
           {plans.map((plan) => (
             <button
               key={plan.id}

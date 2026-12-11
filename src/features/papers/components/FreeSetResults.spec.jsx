@@ -195,14 +195,15 @@ describe('ACCEPTANCE 15 — the lock always states its reset date', () => {
 })
 
 describe('ACCEPTANCE 10 — the lock is rendered and tappable', () => {
-  it('states what finishing the paper costs, and lists Weekly and Monthly, straight away', () => {
+  it('states what finishing the paper costs, and lists the Day pass, Weekly and Monthly, straight away', () => {
     renderResults()
     const lock = screen.getByText(/40 more questions/i).closest('section')
-    expect(lock.textContent).toMatch(/to continue and finish this paper you need to pay K15 for a week or K50 for a month/i)
+    expect(lock.textContent).toMatch(/to continue and finish this paper you need to pay K5 for 24 hours or K15 for a week or K50 for a month/i)
+    expect(screen.getByRole('button', { name: /day pass/i })).toBeTruthy()
     expect(screen.getByRole('button', { name: /weekly/i })).toBeTruthy()
     expect(screen.getByRole('button', { name: /monthly/i })).toBeTruthy()
-    // Day, Term and Exam are not offered.
-    expect(lock.textContent).not.toMatch(/K120|K99|K5\b/)
+    // Term and Exam are not offered.
+    expect(lock.textContent).not.toMatch(/K120|K99/)
   })
 
   it('opens the checkout on the plan that was tapped — a parent pays on the web', async () => {

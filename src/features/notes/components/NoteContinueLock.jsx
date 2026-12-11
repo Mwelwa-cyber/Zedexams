@@ -21,7 +21,7 @@ import { capture } from '../../../utils/analytics'
 export default function NoteContinueLock({ noteId, lockedSections = 0 }) {
   const { requestUnlock, showsPrice } = useUnlockFlow()
   const native = isNativePlatform()
-  const plans = showsPrice ? availablePlans() : []
+  const plans = showsPrice ? availablePlans(new Date(), { native }) : []
 
   useEffect(() => {
     capture('note_continue_lock_shown', { note_id: noteId, locked_sections: lockedSections })

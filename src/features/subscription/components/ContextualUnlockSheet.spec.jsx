@@ -102,12 +102,13 @@ describe('the sheet for an under-18 learner on the web', () => {
     return screen.getByRole('dialog')
   }
 
-  it('shows Weekly and Monthly only, and says a parent pays with their own number', () => {
+  it('shows the Day pass, Weekly and Monthly, and says a parent pays with their own number', () => {
     mockProfile.current = { role: 'learner', isMinor: true }
     const dialog = openCheckoutSheet()
+    expect(dialog.textContent).toMatch(/Day pass\s*K5\s*24 hours/)
     expect(dialog.textContent).toMatch(/K15/)
     expect(dialog.textContent).toMatch(/K50/)
-    expect(dialog.textContent).not.toMatch(/K120|K99|K5\b/)
+    expect(dialog.textContent).not.toMatch(/K120|K99/)
     expect(dialog.textContent).toMatch(/A parent pays for this/i)
     expect(screen.getByRole('button', { name: /pay with a parent.s number/i })).toBeTruthy()
   })

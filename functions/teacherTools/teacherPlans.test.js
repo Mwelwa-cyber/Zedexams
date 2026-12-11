@@ -171,7 +171,7 @@ test("every Max-only tool is a registered, daily-counted tool", () => {
 test("free runs the weekly loop in limited form; everything else stays locked", () => {
   // The limited free tier (dashboard redesign §12): the weekly teaching loop
   // in preview form. Weekly-feeling allowances expressed monthly (~4 weeks).
-  assert.strictEqual(PLAN_LIMITS.free.lesson_plan, 8);
+  assert.strictEqual(PLAN_LIMITS.free.lesson_plan, 2);
   assert.strictEqual(PLAN_LIMITS.free.worksheet, 4);
   assert.strictEqual(PLAN_LIMITS.free.homework, 4);
   assert.strictEqual(PLAN_LIMITS.free.assessment, 2); // 5-question previews

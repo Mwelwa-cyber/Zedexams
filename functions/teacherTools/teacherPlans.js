@@ -36,7 +36,7 @@ const PLAN_LIMITS = {
   // closed (0) and render as read-only samples (StudioGate); this catalogue
   // remains the authoritative server gate for direct calls.
   free: {
-    lesson_plan: 8,
+    lesson_plan: 2,
     worksheet: 4,
     flashcards: 0,
     quiz: 0,
@@ -204,7 +204,7 @@ function normalizeTeacherPlan(raw) {
 // explain the preview before the teacher generates.
 // Bumped whenever plan allowances change, so a rollout can be traced from
 // analytics/support reports back to the exact catalogue revision.
-const PLAN_CATALOG_VERSION = "2026-07-14-free-preview";
+const PLAN_CATALOG_VERSION = "2026-12-free-lesson-plans-2";
 
 const FREE_PREVIEW_LIMITS = {
   schemePreviewWeeks: 2,

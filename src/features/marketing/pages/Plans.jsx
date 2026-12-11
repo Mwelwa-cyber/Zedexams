@@ -14,6 +14,10 @@ import { PLAN_PRICES } from '../../../config/teacherPlanPricing'
 // charge for — a hard-coded "K15" on a marketing page is a number nobody
 // reconciles until a learner taps it and pays the wrong amount.
 import { getPlan } from '../../../config/plans'
+// The free lesson-plan allowance is read from the catalogue the server meters
+// against, so the card and the comparison table cannot print two different
+// numbers again (they did: 8 on the card, 2 in the table, 8 enforced).
+import { PLAN_LIMITS } from '../../../engines/payment-engine/teacherPlans'
 import { isNativePlatform } from '../../../utils/runtime'
 
 const UpgradeModal = lazy(() => import('../../subscription').then(m => ({ default: m.UpgradeModal })))
@@ -195,7 +199,7 @@ const PLANS = [
     key: 'free', name: 'Free', mascot: '🐢', meta: 'For trying things out',
     note: 'No card required.', cta: 'Start free',
     feats: [
-      <><strong>8</strong> lesson plans / month</>,
+      <><strong>{PLAN_LIMITS.free.lesson_plan}</strong> lesson plans / month</>,
       <>Preview a <strong>sample</strong> of every other studio</>,
       <>Daily cap of <strong>2</strong> generations</>,
       'HTML export only',
@@ -233,15 +237,24 @@ const PLANS = [
   },
 ]
 
-// The two learner rungs /pricing advertises. `week` and `month` are ladder
+// The learner rungs /pricing advertises. `day`, `week` and `month` are ladder
 // ids; their prices and the checkout products behind them live in
 // src/config/plans.js, which is why nothing below states a figure.
 //
-// Deliberately the weekly + monthly pair and not the whole five-rung ladder:
-// the day pass and the seasonal Exam Pass are contextual offers made at a
-// lock, and a marketing page that lists all five turns a clear choice into a
-// price list.
+// Not the whole ladder: the Term and seasonal Exam passes stay contextual
+// offers. The day pass is web-only (see its rung in src/config/plans.js), so
+// the Android build drops it here the same way `availablePlans` does.
 const LEARNER_RUNGS = [
+  {
+    ladderId: 'day',
+    mascot: '\u{1F319}',
+    meta: 'For tonight\u2019s revision',
+    feats: [
+      'Everything unlocked for 24 hours',
+      'Unlimited quizzes and exam mode',
+      'Every past paper for your grade',
+    ],
+  },
   {
     ladderId: 'week',
     mascot: '⚡',
@@ -350,6 +363,7 @@ export default function Plans() {
   const native = isNativePlatform()
 
   const faqItems = native ? FAQ_NATIVE : FAQ
+  const learnerRungs = LEARNER_RUNGS.filter((rung) => !(native && getPlan(rung.ladderId)?.webOnly))
 
   function handleFreeCta() {
     navigate(currentUser ? '/' : '/register')
@@ -499,10 +513,10 @@ export default function Plans() {
           <p className="theme-text-muted mb-9 max-w-xl">
             {native
               ? 'Unlimited quizzes, timed exam mode and every past paper for your grade. Pay by the week or by the month \u2014 whichever suits.'
-              : 'Unlimited quizzes, timed exam mode and every past paper for your grade. Pay by the week or by the month \u2014 no auto-renewal, so you only pay for the period you choose.'}
+              : 'Unlimited quizzes, timed exam mode and every past paper for your grade. Pay for a day, a week or a month \u2014 no auto-renewal, so you only pay for the period you choose.'}
           </p>
-          <div className="grid gap-5 md:grid-cols-2 items-start max-w-3xl">
-            {LEARNER_RUNGS.map((rung) => (
+          <div className={`grid gap-5 items-start ${learnerRungs.length === 3 ? 'md:grid-cols-3 max-w-5xl' : 'md:grid-cols-2 max-w-3xl'}`}>
+            {learnerRungs.map((rung) => (
               <LearnerPlanCard
                 key={rung.ladderId}
                 rung={rung}
@@ -539,7 +553,7 @@ export default function Plans() {
                 </thead>
                 <tbody>
                   <tr><td colSpan={4} className="px-5 py-2.5 bg-[color:var(--bg-subtle)] text-xs font-black uppercase tracking-wider theme-accent-text">Generations / month</td></tr>
-                  <Row label="Lesson plans" cells={['2', '40', 'Unlimited']} />
+                  <Row label="Lesson plans" cells={[String(PLAN_LIMITS.free.lesson_plan), '40', 'Unlimited']} />
                   <Row label="Homework" cells={['4', '30', 'Unlimited']} />
                   <Row label="Teacher notes" cells={['Sample', '25', 'Unlimited']} />
                   <Row label="Schemes of work" cells={['Sample', '6', 'Unlimited']} />

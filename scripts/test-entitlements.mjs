@@ -707,18 +707,32 @@ test('the highlighted rung is Monthly', () => {
   assert.equal(highlighted[0].id, 'month')
 })
 
-test('only Weekly and Monthly are listed; Day, Term and Exam stay in the catalogue', () => {
+test('the web lists Day, Weekly and Monthly; Term and Exam stay in the catalogue', () => {
   const listed = availablePlans(new Date('2026-09-15')).map((p) => p.id)
-  assert.deepEqual(listed, ['week', 'month'])
-  for (const id of ['day', 'term', 'exam']) {
+  assert.deepEqual(listed, ['day', 'week', 'month'])
+  for (const id of ['term', 'exam']) {
     assert.ok(PLANS.some((p) => p.id === id), `${id} must stay in PLANS`)
   }
+})
+
+test('the K5 day pass is a web-only rung: the Android build lists Weekly and Monthly', () => {
+  const day = PLANS.find((p) => p.id === 'day')
+  assert.equal(day.price, 5)
+  assert.equal(day.checkoutPlanId, 'day_pass')
+  assert.equal(CHECKOUT_PLANS.day_pass.durationDays, 1)
+  // The learner's own Play panel sells subscriptions only, so a native rung
+  // for the pass would be a button whose checkout does not offer it.
+  const native = availablePlans(new Date('2026-09-15'), { native: true }).map((p) => p.id)
+  assert.deepEqual(native, ['week', 'month'])
+  // Sold as 24 hours from payment, never as "today".
+  assert.equal(day.period, '24 hours')
 })
 
 test('the seasonal Exam Pass is not listed in or out of season while it is unlisted', () => {
   const inSeason = availablePlans(new Date('2026-09-15')).map((p) => p.id)
   assert.ok(!inSeason.includes('exam'))
-  assert.equal(cheapestPlan(new Date('2026-02-15')).id, 'week')
+  assert.equal(cheapestPlan(new Date('2026-02-15')).id, 'day')
+  assert.equal(cheapestPlan(new Date('2026-02-15'), { native: true }).id, 'week')
 })
 
 // ── Exam countdown ──────────────────────────────────────────────────────

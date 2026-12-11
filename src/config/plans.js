@@ -42,11 +42,18 @@
 export const PLANS = [
   {
     id: 'day',
-    listed: false,
+    // Web only. The Play one-off product exists (learner_premium_day_pass,
+    // sold to guardians on /family/plan), but the learner's own Play panel
+    // sells subscriptions only — so inside the Android build this rung would
+    // be a button whose checkout does not offer it. `availablePlans` drops it
+    // there when the caller says it is native.
+    webOnly: true,
     checkoutPlanId: 'day_pass',
     price: 5,
     label: 'Day pass',
-    period: 'today',
+    // 24 hours from payment (durationDays: 1), not "until midnight" — a pass
+    // bought at 22:00 must not be sold as "today".
+    period: '24 hours',
     blurb: "Tonight's revision",
   },
   {
@@ -115,13 +122,15 @@ function toDate(value) {
  * A seasonal rung outside its window is omitted rather than disabled: a greyed
  * "Exam Pass — not yet" rung spends a row of a five-row sheet saying nothing.
  */
-export function availablePlans(now = new Date()) {
+export function availablePlans(now = new Date(), { native = false } = {}) {
   const at = toDate(now) || new Date()
   return PLANS.filter((plan) => {
     // `listed: false` hides a rung from the learner-facing ladder without
-    // removing it from the catalogue: Day, Term and Exam stay purchasable by id
+    // removing it from the catalogue: Term and Exam stay purchasable by id
     // and in every historical record, and come back by deleting the flag.
     if (plan.listed === false) return false
+    // A web-only rung has no checkout in the Android build (see `day`).
+    if (native && plan.webOnly) return false
     const from = toDate(plan.availableFrom)
     const to = toDate(plan.availableTo)
     if (from && at < from) return false
@@ -167,8 +176,8 @@ export function savingLabel(plan) {
 }
 
 /** The cheapest rung on offer — the "from K5" the lock card quotes. */
-export function cheapestPlan(now = new Date()) {
-  const offered = availablePlans(now)
+export function cheapestPlan(now = new Date(), { native = false } = {}) {
+  const offered = availablePlans(now, { native })
   if (!offered.length) return null
   return offered.reduce((min, p) => (p.price < min.price ? p : min), offered[0])
 }

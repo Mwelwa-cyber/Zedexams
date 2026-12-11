@@ -47,7 +47,7 @@ export const PLANS = {
     weaknessAnalysis: true,
     examMode: true,
     badge: '⚡',
-    features: ['Everything unlocked for today', 'Full past papers', 'Auto-marking'],
+    features: ['Everything unlocked for 24 hours', 'Full past papers', 'Auto-marking'],
     locked: [],
   },
   weekly: {
