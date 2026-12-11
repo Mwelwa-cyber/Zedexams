@@ -899,6 +899,7 @@
             {
               "key": "measles",
               "name": "Measles",
+              "url": "/notes/g7-sci-2-1-measles.jpg",
               "role": "Very contagious and airborne, spread by coughing and sneezing. It mostly attacks children. Signs: fever, a bad cold, runny nose, dry cough, itchy red eyes and a rash that starts behind the ears.",
               "parts": "There is no medicine that cures it. Prevention: a vaccine at about 9 months, and avoiding crowded places."
             },
@@ -954,16 +955,19 @@
             {
               "key": "measles-skin",
               "name": "Measles rash",
+              "url": "/notes/g7-sci-2-1-measles.jpg",
               "role": "Measles (a virus) causes a rash of small pimples that starts behind the ears and spreads quickly over the whole body, with fever, a bad cold, runny nose, dry cough and itchy red eyes."
             },
             {
               "key": "scabies",
               "name": "Scabies",
+              "url": "/notes/g7-sci-2-1-scabies.jpg",
               "role": "Caused by tiny mites that burrow into the skin. It makes a red, bumpy, very itchy rash on the wrists, between the fingers, in the armpits and around the waist. It spreads through touch and through infected clothes and bedding."
             },
             {
               "key": "scurvy",
               "name": "Scurvy",
+              "url": "/notes/g7-sci-2-1-scurvy.jpg",
               "role": "Not caused by a germ: it comes from too little vitamin C in the diet. The gums swell and bleed, teeth may loosen or fall out, and there may be bleeding under the skin.",
               "parts": "Prevention and treatment: eat foods with vitamin C, such as oranges, lemons, guavas, tomatoes, carrots, cabbage, spinach and potatoes."
             },
