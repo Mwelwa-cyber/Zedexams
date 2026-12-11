@@ -22,8 +22,7 @@
 "use strict";
 
 const {FieldValue, getFirestore} = require("firebase-admin/firestore");
-const {HttpsError, onCall} = require("firebase-functions/v2/https");
-const {onSchedule} = require("firebase-functions/v2/scheduler");
+const {HttpsError} = require("firebase-functions/v2/https");
 const {assertVerifiedAuth} = require("../authGuard");
 const {getUserRole, isAdminRole} = require("../aiService");
 const {normalizeSubject} = require("../dailyQuiz/dailyQuizCore");
@@ -99,22 +98,15 @@ async function rebuildTopicQuizIndex(db) {
   return {docs: docs.size, topics, papers: entries.length, skipped};
 }
 
-const rebuildTopicQuizIndexCron = onSchedule({
-  maxInstances: 1,
-  // 01:15 Lusaka — after the 00:05 daily quiz build, before learners wake.
-  schedule: "15 1 * * *",
-  timeZone: "Africa/Lusaka",
-  region: "us-central1",
-  timeoutSeconds: 300,
-  memory: "512MiB",
-}, async () => {
+/** Body of the nightly cron; the builder lives in functions/index.js. */
+async function runTopicQuizIndexCron() {
   try {
     const out = await rebuildTopicQuizIndex(getFirestore());
     console.log("[topicQuizIndex] cron rebuilt", out);
   } catch (err) {
     console.error("[topicQuizIndex] cron rebuild failed", err?.message || err);
   }
-});
+}
 
 async function adminRebuildTopicQuizIndexHandler(request) {
   const uid = await assertVerifiedAuth(request);
@@ -124,15 +116,9 @@ async function adminRebuildTopicQuizIndexHandler(request) {
   return rebuildTopicQuizIndex(getFirestore());
 }
 
-const adminRebuildTopicQuizIndex = onCall(
-    {region: "us-central1", timeoutSeconds: 300, memory: "512MiB"},
-    adminRebuildTopicQuizIndexHandler,
-);
-
 module.exports = {
   INDEX_COLLECTION,
   rebuildTopicQuizIndex,
-  rebuildTopicQuizIndexCron,
-  adminRebuildTopicQuizIndex,
+  runTopicQuizIndexCron,
   adminRebuildTopicQuizIndexHandler,
 };

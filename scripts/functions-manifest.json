@@ -152,20 +152,20 @@
       "batch": null
     },
     "adminRebuildTopicQuizIndex": {
-      "kind": "delegated",
-      "inline": false,
+      "kind": "onCall",
+      "inline": true,
       "options": {
         "region": "\"us-central1\"",
         "timeoutSeconds": "300",
         "memory": "\"512MiB\""
       },
-      "optionsFrom": "./topicQuiz/topicQuizIndex",
+      "optionsFrom": "index.js",
       "optionsUnresolved": null,
-      "target": "topicQuizIndex.adminRebuildTopicQuizIndex",
+      "target": null,
       "rewritePath": null,
       "rewriteRegion": null,
       "classification": "mechanical",
-      "batch": null
+      "batch": 1
     },
     "adminRejectPayment": {
       "kind": "delegated",
@@ -2638,8 +2638,8 @@
       "batch": null
     },
     "rebuildTopicQuizIndexCron": {
-      "kind": "delegated",
-      "inline": false,
+      "kind": "onSchedule",
+      "inline": true,
       "options": {
         "maxInstances": "1",
         "schedule": "\"15 1 * * *\"",
@@ -2648,13 +2648,13 @@
         "timeoutSeconds": "300",
         "memory": "\"512MiB\""
       },
-      "optionsFrom": "./topicQuiz/topicQuizIndex",
+      "optionsFrom": "index.js",
       "optionsUnresolved": null,
-      "target": "topicQuizIndex.rebuildTopicQuizIndexCron",
+      "target": null,
       "rewritePath": null,
       "rewriteRegion": null,
       "classification": "mechanical",
-      "batch": null
+      "batch": 1
     },
     "reclaimAiBudgetReservations": {
       "kind": "delegated",
