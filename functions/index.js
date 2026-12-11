@@ -1276,6 +1276,9 @@ exports.editQuizQuestion = onCall(
 // one before it is written. Body in quizAiHandlers.js.
 exports.suggestQuestionTopics = onCall(
   {
+    // Staff-only and low traffic; a cap keeps it from claiming up to 100
+    // vCPUs of the region's Cloud Run CPU quota.
+    maxInstances: 3,
     secrets: [anthropicApiKey],
     region: "us-central1",
     timeoutSeconds: 60,
@@ -1985,8 +1988,10 @@ exports.rebuildTopicQuizIndexCron = onSchedule({
   timeoutSeconds: 300,
   memory: "512MiB",
 }, () => topicQuizIndex.runTopicQuizIndexCron());
+// Admin-only, so capped like the rest of ADMIN_CAPPED: uncapped it may claim
+// up to 100 vCPUs of the us-central1 Cloud Run CPU quota.
 exports.adminRebuildTopicQuizIndex = onCall(
-    {region: "us-central1", timeoutSeconds: 300, memory: "512MiB"},
+    {maxInstances: 2, region: "us-central1", timeoutSeconds: 300, memory: "512MiB"},
     (request) => topicQuizIndex.adminRebuildTopicQuizIndexHandler(request),
 );
 
