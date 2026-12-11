@@ -13,6 +13,7 @@ const structureImportedNoteCallable = httpsCallable(functions, 'structureImporte
 const ocrNotePagesCallable = httpsCallable(functions, 'ocrNotePages')
 const suggestQuizAnswersCallable = httpsCallable(functions, 'suggestQuizAnswers')
 const editQuizQuestionCallable = httpsCallable(functions, 'editQuizQuestion')
+const suggestQuestionTopicsCallable = httpsCallable(functions, 'suggestQuestionTopics')
 // Client timeouts are intentionally a bit longer than the matching Cloud
 // Function timeoutSeconds — so the server's own error surfaces rather than
 // the client giving up first. Claude Sonnet can easily take 15–25s on a
@@ -24,6 +25,7 @@ const AI_STUDY_PLAN_TIMEOUT_MS = 50000 // server: 45s
 const AI_SCANNED_IMPORT_TIMEOUT_MS = 310000 // server: 300s (vision OCR over a page batch)
 const AI_SUGGEST_ANSWERS_TIMEOUT_MS = 125000 // server: 120s (batch of MCQs in one call)
 const AI_EDIT_TIMEOUT_MS = 50000       // server: 45s (single-question edit)
+const AI_TOPIC_SUGGEST_TIMEOUT_MS = 65000 // server: 60s (topics for up to 30 questions)
 
 function messageFromError(error) {
   const code = error?.code || ''
@@ -308,6 +310,27 @@ export async function aiEditQuizQuestion(payload) {
       action: data.action || payload.action,
       patch: data.patch && typeof data.patch === 'object' ? data.patch : {},
     }
+  } catch (error) {
+    throw new Error(messageFromError(error))
+  }
+}
+
+/**
+ * AI-suggested topics for up to 30 questions. Suggest only: the caller shows
+ * each suggestion for staff to tick, and writes nothing on its own.
+ * Returns [{ id, topic, known }]; `known` means the topic is already in use.
+ */
+export async function aiSuggestQuestionTopics(payload) {
+  try {
+    const response = await withTimeout(
+      suggestQuestionTopicsCallable(payload),
+      AI_TOPIC_SUGGEST_TIMEOUT_MS,
+      'The topic suggestions are taking too long. Please try again.',
+    )
+    const list = Array.isArray(response.data?.suggestions) ? response.data.suggestions : []
+    return list
+      .filter(s => s && typeof s.id === 'string' && typeof s.topic === 'string' && s.topic.trim())
+      .map(s => ({ id: s.id, topic: s.topic.trim(), known: s.known === true }))
   } catch (error) {
     throw new Error(messageFromError(error))
   }

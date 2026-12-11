@@ -209,6 +209,8 @@
     "test:daily-quiz-past-papers": "node functions/dailyQuiz/pastPaperPoolCore.test.js",
     "test:topic-quiz-index": "node functions/topicQuiz/topicQuizIndexCore.test.js",
     "test:topic-quiz-pick": "node src/features/papers/topics/topicQuizCore.test.js",
+    "test:topic-suggest": "node functions/topicQuiz/topicSuggestCore.test.js",
+    "test:topic-suggest-review": "node src/features/quizEditor/lib/topicSuggest.test.js",
     "test:daily-quiz-view": "node src/features/dailyQuiz/lib/dailyQuizCore.test.js",
     "test:daily-quiz-week": "node scripts/test-daily-quiz-week.mjs",
     "test:daily-quiz-scoring": "node scripts/test-daily-quiz-scoring.mjs",

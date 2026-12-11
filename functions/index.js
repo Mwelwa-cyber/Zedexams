@@ -1272,6 +1272,18 @@ exports.editQuizQuestion = onCall(
   quizAiHandlers.editQuizQuestion,
 );;
 
+// AI-suggested topics for the Quiz Editor: suggest only, staff tick each
+// one before it is written. Body in quizAiHandlers.js.
+exports.suggestQuestionTopics = onCall(
+  {
+    secrets: [anthropicApiKey],
+    region: "us-central1",
+    timeoutSeconds: 60,
+    enforceAppCheck: shouldEnforceAppCheck("suggestQuestionTopics"),
+  },
+  quizAiHandlers.suggestQuestionTopics,
+);
+
 exports.generateQuizQuestions = onCall(
   {
     secrets: [anthropicApiKey],

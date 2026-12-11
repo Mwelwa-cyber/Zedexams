@@ -369,6 +369,7 @@ function FillBlanksFields({ question, theme, set }) {
 // the JSON straight through to Firestore.
 import QuizRichField from './QuizRichField'
 import QuestionAiAssistant from './QuestionAiAssistant.jsx'
+import AiTopicSuggestModal from './AiTopicSuggestModal.jsx'
 // RichContent is format-aware — handles both legacy HTML and Tiptap JSON.
 // Used wherever we previously showed RichTextContent.
 import RichContent from '../../../editor/RichContent'
@@ -2130,7 +2131,7 @@ const PassageSectionCard = memo(function PassageSectionCard({
 // and correctAnswer in ways a teacher needs to see one question at a time.
 const BULK_INPUT_CLASS = 'rounded-lg border-2 border-amber-300 bg-white px-2 py-1 text-sm font-bold text-amber-900 placeholder:text-amber-400 outline-none focus:border-amber-600'
 
-function BulkActionBar({ count, theme, onClear, onDelete, onSetMarks, onApplyPatch, onMerge }) {
+function BulkActionBar({ count, theme, onClear, onDelete, onSetMarks, onApplyPatch, onMerge, onSuggestTopics }) {
   const [marksInput, setMarksInput] = useState('')
   // "Tag all" form state — applied together via one sanitized patch so a
   // half-filled form only touches the fields the teacher actually set.
@@ -2197,6 +2198,16 @@ function BulkActionBar({ count, theme, onClear, onDelete, onSetMarks, onApplyPat
             aria-expanded={showTags}
           >
             🏷 Tag all{showTags ? ' ▲' : ' ▼'}
+          </button>
+        )}
+        {onSuggestTopics && (
+          <button
+            type="button"
+            onClick={onSuggestTopics}
+            title="AI suggests a topic for each selected question. You tick the ones to keep."
+            className="rounded-lg border-2 border-amber-400 px-3 py-1 text-xs font-black text-amber-900 transition-colors hover:bg-amber-100"
+          >
+            ✨ Suggest topics
           </button>
         )}
         {onMerge && count >= 2 && (
@@ -2730,6 +2741,36 @@ export default function QuizSectionsEditor({
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [sections, selectedIds, onStandaloneChange, clearSelection])
 
+  // "✨ Suggest topics": the AI suggests, staff tick. Opening snapshots the
+  // selection; applying routes each ticked topic through the same per-field
+  // onStandaloneChange as typing in the Topic box.
+  const [topicSuggestItems, setTopicSuggestItems] = useState(null)
+  function openTopicSuggest() {
+    const items = selectedStandaloneIndexes()
+      .map(idx => sections[idx])
+      .filter(section => section?.question)
+      .map((section, i) => ({
+        id: section.id,
+        number: questionNumbers?.[section.question.localId] || i + 1,
+        question: section.question,
+      }))
+    if (items.length) setTopicSuggestItems(items)
+  }
+  function applySuggestedTopics(changes) {
+    if (onStandaloneChange) {
+      changes.forEach(({ id, topic }) => {
+        const idx = sections.findIndex(section => section.id === id)
+        if (idx >= 0) onStandaloneChange(idx, 'topic', topic)
+      })
+    }
+    setTopicSuggestItems(null)
+    clearSelection()
+  }
+  const allEditorQuestions = useMemo(
+    () => sections.filter(section => section?.question).map(section => section.question),
+    [sections],
+  )
+
   const bulkMerge = useCallback(function bulkMerge() {
     if (!onMergeSections) return
     if (selectedStandaloneIndexes().length < 2) return
@@ -2798,8 +2839,19 @@ export default function QuizSectionsEditor({
         onDelete={bulkDelete}
         onSetMarks={bulkSetMarks}
         onApplyPatch={onStandaloneChange ? bulkApplyPatch : undefined}
+        onSuggestTopics={onStandaloneChange ? openTopicSuggest : undefined}
         onMerge={onMergeSections ? bulkMerge : undefined}
       />
+      {topicSuggestItems && (
+        <AiTopicSuggestModal
+          items={topicSuggestItems}
+          allQuestions={allEditorQuestions}
+          subject={quizContext.subject || ''}
+          grade={quizContext.grade || ''}
+          onApply={applySuggestedTopics}
+          onClose={() => setTopicSuggestItems(null)}
+        />
+      )}
       {(sections.length > 0 || sortedParts.length > 0) && (canShuffle || canAutoGroup) && (
         <div className="theme-card theme-border flex flex-wrap items-center justify-between gap-2 rounded-2xl border px-4 py-3 shadow-sm">
           <div>
