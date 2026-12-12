@@ -1,9 +1,16 @@
 import { memo, useCallback, useMemo, useRef, useState } from 'react'
-import { QUESTION_LETTERS } from '../../../utils/quizSections.js'
 import { countBlanks, statementLabel, BLANK_TOKEN } from '../../../utils/fillBlanks.js'
 import { clampInt } from '../../../utils/inputs.js'
 import { questionValidationStatus } from '../../../utils/quizEngineAdapter.js'
 import { sanitizeBulkPatch } from '../lib/bulkQuestionOps.js'
+import {
+  MAX_OPTIONS,
+  OPTION_LETTERS as QUESTION_LETTERS,
+  canAddOption,
+  removeOptionBlocker,
+  addOptionPatch,
+  removeOptionPatch,
+} from '../lib/mcqOptions.js'
 import { safeImageSrc } from '../../../shared/utils/safeImageSrc.js'
 import DiagramSvg from '../../../curriculum/diagrams/DiagramSvg.jsx'
 import DiagramPicker from '../../../curriculum/diagrams/DiagramPicker.jsx'
@@ -761,6 +768,49 @@ function OptionImageUpload({
   )
 }
 
+// Add / remove an answer option on a multiple-choice question. The rules
+// (2–6 options, the answer follows its option, the correct option stays) live
+// in lib/mcqOptions.js; these two buttons only ask it for a patch and hand
+// that to the card.
+const REMOVE_OPTION_BLOCKED_TITLE = {
+  correct: 'Mark another option as correct before removing this one',
+  uploading: 'Wait for the option picture to finish uploading',
+}
+
+function RemoveOptionButton({ question, optionIndex, onApply }) {
+  const blocker = removeOptionBlocker(question, optionIndex)
+  // Not a plain MCQ, or already at the minimum: no button at all.
+  if (blocker === 'not-mcq' || blocker === 'min' || blocker === 'range') return null
+  const letter = QUESTION_LETTERS[optionIndex]
+  return (
+    <button
+      type="button"
+      onClick={() => onApply(removeOptionPatch(question, optionIndex), { removed: true })}
+      disabled={Boolean(blocker)}
+      aria-label={`Remove option ${letter}`}
+      title={blocker ? REMOVE_OPTION_BLOCKED_TITLE[blocker] : `Remove option ${letter}`}
+      className="min-h-0 flex-shrink-0 rounded-lg bg-transparent px-2 py-1 text-xs font-bold text-red-500 shadow-none hover:bg-red-50 hover:text-red-600 disabled:cursor-not-allowed disabled:opacity-30 disabled:hover:bg-transparent"
+    >
+      ✕
+    </button>
+  )
+}
+
+function AddOptionButton({ question, theme, onApply }) {
+  if (!canAddOption(question)) return null
+  const count = Array.isArray(question.options) ? question.options.length : 0
+  return (
+    <button
+      type="button"
+      onClick={() => onApply(addOptionPatch(question))}
+      className={joinClasses('min-h-0 rounded-lg border px-3 py-1.5 text-xs font-bold', theme.button)}
+    >
+      + Add option {QUESTION_LETTERS[count]}
+      <span className="theme-text-muted ml-1.5 font-bold">({count} of up to {MAX_OPTIONS})</span>
+    </button>
+  )
+}
+
 const IMAGE_POSITION_OPTIONS = [
   { value: 'above', label: 'Image above text (default)' },
   { value: 'below', label: 'Image below text' },
@@ -820,6 +870,16 @@ const StandaloneQuestionCard = memo(function StandaloneQuestionCard({
     const nextOptions = [...question.options]
     nextOptions[optionIndex] = value
     onChange(sectionIndex, 'options', nextOptions)
+  }
+
+  // Apply an add/remove-option patch from lib/mcqOptions. After a removal the
+  // options below it move up a row, and a rich option editor only re-reads its
+  // value when remounted — so bump the reset key or row B keeps showing the
+  // text of the option that was just removed.
+  function applyOptionPatch(patch, { removed = false } = {}) {
+    if (!patch) return
+    Object.entries(patch).forEach(([field, value]) => set(field, value))
+    if (removed) setAiResetKey(k => k + 1)
   }
 
   // Patch one slot of the parallel optionMedia array. Pads with `null` so the
@@ -1385,6 +1445,7 @@ const StandaloneQuestionCard = memo(function StandaloneQuestionCard({
                   {question.correctAnswer === optionIndex && (
                     <span className={joinClasses('flex-shrink-0 text-xs font-black', optionsAsTextarea && 'mt-2', theme.accentText)}>✓ Correct</span>
                   )}
+                  <RemoveOptionButton question={question} optionIndex={optionIndex} onApply={applyOptionPatch} />
                 </div>
                 {showOptionImage && onOptionImageUpload && (
                   <div className="pl-12 space-y-1.5">
@@ -1424,6 +1485,7 @@ const StandaloneQuestionCard = memo(function StandaloneQuestionCard({
               </div>
             )
           })}
+          <AddOptionButton question={question} theme={theme} onApply={applyOptionPatch} />
         </div>
       )}
 
@@ -1542,6 +1604,13 @@ const PassageQuestionCard = memo(function PassageQuestionCard({
     const nextOptions = [...question.options]
     nextOptions[optionIndex] = value
     onChange(sectionIndex, questionIndex, 'options', nextOptions)
+  }
+
+  // See StandaloneQuestionCard.applyOptionPatch.
+  function applyOptionPatch(patch, { removed = false } = {}) {
+    if (!patch) return
+    Object.entries(patch).forEach(([field, value]) => set(field, value))
+    if (removed) setAiResetKey(k => k + 1)
   }
 
   function setOptionMedia(optionIndex, mediaPatch) {
@@ -1752,6 +1821,7 @@ const PassageQuestionCard = memo(function PassageQuestionCard({
                     />
                   </div>
                 )}
+                <RemoveOptionButton question={question} optionIndex={optionIndex} onApply={applyOptionPatch} />
               </div>
               {showOptionImage && onOptionImageUpload && (
                 <div className="pl-12 space-y-1.5">
@@ -1790,6 +1860,7 @@ const PassageQuestionCard = memo(function PassageQuestionCard({
             </div>
           )
         })}
+        <AddOptionButton question={question} theme={theme || THEMES.create} onApply={applyOptionPatch} />
       </div>
 
       <DiagramPicker
