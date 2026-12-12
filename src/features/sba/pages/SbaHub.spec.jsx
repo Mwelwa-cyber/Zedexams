@@ -1,7 +1,10 @@
-import { describe, it, expect } from 'vitest'
+import { describe, it, expect, vi } from 'vitest'
 import { render, screen, fireEvent } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import SbaHub from './SbaHub.jsx'
+
+// The curriculum hook scopes its saved choice to the signed-in teacher.
+vi.mock('../../../contexts/AuthContext', () => ({ useAuth: () => ({ currentUser: { uid: 'uid1' } }) }))
 
 const renderHub = () => render(<MemoryRouter><SbaHub /></MemoryRouter>)
 

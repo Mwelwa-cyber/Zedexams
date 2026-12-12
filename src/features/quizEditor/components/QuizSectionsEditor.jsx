@@ -450,7 +450,7 @@ function ImageUpload({
   onRemove,
   onCrop,
   // "Crop from the source paper's page" — renders a third empty-state action
-  // (and a "From page" button on an existing image) that opens the crop modal
+  // (and a "Re-crop from paper" button on an existing image) that opens the crop modal
   // on the page of the uploaded paper this question/passage is printed on.
   // Optional; only wired for quizzes linked to an uploaded past paper.
   onCropFromPage,
@@ -465,6 +465,31 @@ function ImageUpload({
     const file = event.target.files?.[0]
     if (file) onFileSelect(file)
     event.target.value = ''
+  }
+
+  // Replacing a picture that is already there (Replace, or a re-crop from the
+  // paper): the current one stays on screen until the new one has uploaded —
+  // see lib/imageUploadPatches.js. No buttons while it is in flight.
+  if (uploading && imageUrl && !diagram) {
+    return (
+      <div
+        className={joinClasses('theme-bg-subtle relative overflow-hidden rounded-xl border-2', theme.cardBorder)}
+        aria-busy="true"
+      >
+        <img
+          src={safeImageSrc(imageUrl)}
+          alt={label}
+          className="mx-auto max-h-[60vh] w-full object-contain py-2 opacity-50"
+        />
+        <div className="flex items-center justify-center gap-2 pb-2" role="status">
+          <div className="h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent text-current" />
+          <p className={joinClasses('text-xs font-bold', theme.accentText)}>
+            {uploadStep === 'compressing' ? 'Preparing the new picture…' : 'Uploading the new picture…'}
+            {' '}This one stays until it is ready.
+          </p>
+        </div>
+      </div>
+    )
   }
 
   if (uploading) {
@@ -549,7 +574,7 @@ function ImageUpload({
               title={cropFromPageNumber ? `Re-crop from page ${cropFromPageNumber} of the source paper` : 'Re-crop from the source paper'}
               className="theme-card theme-border theme-text hover:theme-card-hover min-h-0 rounded-lg border px-3 py-1.5 text-xs font-bold shadow"
             >
-              From page
+              Re-crop from paper
             </button>
           )}
           <button

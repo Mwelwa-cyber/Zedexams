@@ -1,8 +1,11 @@
-import { describe, it, expect, beforeEach } from 'vitest'
+import { describe, it, expect, beforeEach, vi } from 'vitest'
 import { render, screen, fireEvent } from '@testing-library/react'
 import { MemoryRouter, useLocation } from 'react-router-dom'
 import SbaCurriculumSwitch from './SbaCurriculumSwitch.jsx'
 import { useSbaCurriculum } from '../../../hooks/useSbaCurriculum'
+
+// The curriculum hook scopes its saved choice to the signed-in teacher.
+vi.mock('../../../contexts/AuthContext', () => ({ useAuth: () => ({ currentUser: { uid: 'uid1' } }) }))
 
 function Harness() {
   const { curriculum, setCurriculum, autoOld, config } = useSbaCurriculum()
@@ -38,11 +41,11 @@ describe('SbaCurriculumSwitch + useSbaCurriculum', () => {
     fireEvent.click(screen.getByRole('radio', { name: /Old curriculum/i }))
     expect(screen.getByTestId('grades').textContent).toBe('G5,G6,G7')
     expect(screen.getByTestId('search').textContent).toBe('?curriculum=obc')
-    expect(localStorage.getItem('examprep:sba:curriculum')).toBe('obc')
+    expect(localStorage.getItem('examprep:sba:curriculum:uid1')).toBe('obc')
   })
 
   it('falls back to the remembered choice when the URL has none', () => {
-    localStorage.setItem('examprep:sba:curriculum', 'obc')
+    localStorage.setItem('examprep:sba:curriculum:uid1', 'obc')
     renderAt()
     expect(screen.getByTestId('grades').textContent).toBe('G5,G6,G7')
   })
@@ -86,5 +89,11 @@ describe('SbaCurriculumSwitch + useSbaCurriculum', () => {
     fireEvent.click(screen.getByRole('radio', { name: /New curriculum/i }))
     expect(screen.getByTestId('grades').textContent).toBe('G4,G5')
     expect(screen.queryByText(/earlier SBA work/i)).not.toBeInTheDocument()
+  })
+
+  it('can be disabled while a save is running', () => {
+    render(<SbaCurriculumSwitch curriculum="cbc" onChange={() => {}} disabled />)
+    expect(screen.getByRole('radio', { name: /Old curriculum/i })).toBeDisabled()
+    expect(screen.getByText(/Saving to your library/i)).toBeInTheDocument()
   })
 })

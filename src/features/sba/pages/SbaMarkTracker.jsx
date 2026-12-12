@@ -212,9 +212,14 @@ export default function SbaMarkTracker() {
 
   async function onSaveToLibrary({ silent = false } = {}) {
     if (!named.length || saving) return
+    const startedFor = `${curriculum}:${subject}:${grade}`
     setSaving(true)
     try {
       const id = await saveSbaMarkSheetGeneration({ uid, existingId: generationId, artifact })
+      // The sheet was saved, but if the teacher has since moved to another
+      // curriculum, subject or grade this id belongs to the OLD sheet — don't adopt it here, or the
+      // next edit would overwrite the old library item with the new sheet.
+      if (comboKeyRef.current !== startedFor) return
       setGenerationId(id)
       setDirtySinceSave(false)
       if (!silent) toast.success(generationId ? 'Library copy updated.' : 'Saved to your library.')
@@ -224,6 +229,16 @@ export default function SbaMarkTracker() {
     } finally {
       setSaving(false)
     }
+  }
+
+  // Switching re-keys the draft manager, which would drop an edit still inside
+  // its debounce window. Write the outgoing snapshot first (under its own key),
+  // and push a pending library edit before the sheet is swapped out.
+  function switchCurriculum(next) {
+    if (next === curriculum) return
+    Promise.resolve(draft.flush?.()).catch(() => {})
+    if (dirtySinceSave && generationId) onSaveToLibrary({ silent: true })
+    setCurriculum(next)
   }
 
   // Auto-save to the library so a hand-built SBA mark sheet is never lost.
@@ -279,7 +294,7 @@ export default function SbaMarkTracker() {
           emoji="🧮"
         />
 
-        <SbaCurriculumSwitch curriculum={curriculum} onChange={setCurriculum} autoOld={autoOld} />
+        <SbaCurriculumSwitch curriculum={curriculum} onChange={switchCurriculum} autoOld={autoOld} disabled={saving} />
 
         <SbaWorkflowNote current="tracker" curriculum={curriculum} />
 
@@ -294,7 +309,16 @@ export default function SbaMarkTracker() {
             <div className="grid grid-cols-2 lg:grid-cols-5 gap-3">
               <div>
                 <label className="studio-label">Subject</label>
-                <select value={subject} onChange={(e) => setSubject(e.target.value)} className="studio-input">
+                <select
+                  value={subject}
+                  onChange={(e) => {
+                    setSubject(e.target.value)
+                    // New curriculum: the Grade 4/5 combined totals belong to ONE
+                    // subject's schedule; the old combiner isn't subject-specific.
+                    if (isCbc) setCombo((c) => ({ ...c, g4: '', g5: '' }))
+                  }}
+                  className="studio-input"
+                >
                   {config.subjects.map((s) => <option key={s.value} value={s.value}>{s.label}</option>)}
                 </select>
               </div>

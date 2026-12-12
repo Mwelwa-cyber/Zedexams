@@ -293,6 +293,14 @@ export function getSbaCbcTaskTypes(subject) {
   return SBA_CBC_CATALOGUE[subject] || []
 }
 
+/** Task types a grade's schedule actually has (e.g. no project in Grade 4 Maths). */
+export function getSbaCbcTaskTypesForGrade(subject, grade) {
+  const bp = getSbaCbcBlueprint(subject, grade)
+  if (!bp) return getSbaCbcTaskTypes(subject)
+  const inGrade = new Set(bp.columns.map((c) => c.type))
+  return getSbaCbcTaskTypes(subject).filter((t) => inGrade.has(t.value))
+}
+
 export function getSbaCbcTaskType(subject, value) {
   return getSbaCbcTaskTypes(subject).find((t) => t.value === value) || null
 }
