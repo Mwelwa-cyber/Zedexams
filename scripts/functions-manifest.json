@@ -2556,7 +2556,7 @@
         "document": "\"questionBank/{questionId}\"",
         "region": "\"africa-south1\"",
         "timeoutSeconds": "120",
-        "memory": "\"512MiB\"",
+        "memory": "\"1GiB\"",
         "secrets": "secrets"
       },
       "optionsFrom": "./agents/questionReview (factory createQuestionReviewOnWrite)",
