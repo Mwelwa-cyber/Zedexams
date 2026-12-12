@@ -21,7 +21,7 @@ import { importGrade7Seed } from './seedImport'
 const DIGESTION = 'g7sci_n_1_1'
 const DISEASES = 'g7sci_n_2_1'
 // Still the first, flat version — retired from the learner app.
-const OLD_FLAT = 'g7sci_n_4_3'
+const OLD_FLAT = 'g7sci_n_5_1'
 
 /** Fake deps. `existing` maps seedKey → the note doc findBySeedKey returns. */
 function deps(existing = {}) {
