@@ -45,6 +45,7 @@ export default function LearnerHomePage() {
           <ExamCountdownCard timetables={timetables} />
           <ContinueLearningCard
             resume={data?.learningResume}
+            startHere={data?.startHere ?? null}
             activeTerm={activeTerm}
             loading={loading}
           />

@@ -167,7 +167,46 @@ const RESUME_PRIORITY = ['note', 'lesson', 'recommended']
 /** Kinds this card will never resume into. See above. */
 const RESUME_EXCLUDED_KINDS = new Set(['quiz', 'assignment'])
 
-export function pickLearningResume(candidates, { grade } = {}) {
+// "Left off" has to mean the learner actually READ something (2026-12-12).
+// Opening a note writes an in-progress record at 0% before a single line is
+// read, so a stray tap — or a note that fits on one screen — used to become
+// "Continue where you left off". Three rules close that:
+//   • real progress: at least this much scrolled/viewed (a bare open is not it)
+//   • real content:  a note with nothing in it has nothing to continue into
+//   • recent:        a record untouched for a month is history, not a thread
+// `recommended` candidates are suggestions, not resumes, so none of the
+// engagement rules apply to them.
+export const MIN_RESUME_PERCENT = 5
+export const RESUME_MAX_AGE_MS = 30 * 24 * 60 * 60 * 1000
+
+/**
+ * Does a catalogue document hold anything a learner can read? Mirrors the
+ * body field each note format actually stores (see features/notes/lib/
+ * firestore.js). Unknown shapes return true: refusing to resume a note we
+ * merely failed to recognise would hide real work, whereas an empty note is
+ * caught by its own format's field being blank.
+ */
+export function noteHasReadableContent(doc) {
+  if (!doc || typeof doc !== 'object') return false
+  // Visible text = a non-space character at the start or straight after a
+  // tag's `>`; or an embedded figure. Tests only, never rewrites the string.
+  const nonBlank = (v) => typeof v === 'string'
+    && (/(^|>)\s*[^<\s]/.test(v) || /<(img|svg|video|iframe|table)\b/i.test(v))
+  switch (doc.noteFormat) {
+    case 'rich_text': return nonBlank(doc.content)
+    case 'study': return Array.isArray(doc.blocks) && doc.blocks.length > 0
+    case 'visual_slides': return Boolean(doc.deck)
+      && (Array.isArray(doc.deck.slides) ? doc.deck.slides.length > 0 : true)
+    case 'file': return Boolean(doc.fileUrl)
+    case 'slides':
+    case undefined:
+    case null:
+      return Array.isArray(doc.slides) ? doc.slides.length > 0 : nonBlank(doc.content) || Boolean(doc.deck) || Array.isArray(doc.blocks)
+    default: return true
+  }
+}
+
+export function pickLearningResume(candidates, { grade, now } = {}) {
   if (!Array.isArray(candidates)) return null
   const eligible = candidates.filter((c) => {
     if (!c || !c.kind || !c.id) return false
@@ -175,6 +214,13 @@ export function pickLearningResume(candidates, { grade } = {}) {
     if (c.status === 'completed' || (Number(c.percent) || 0) >= 100) return false
     if (c.unpublished) return false
     if (grade != null && c.grade != null && String(c.grade) !== String(grade)) return false
+    if (c.kind !== 'recommended') {
+      if (c.empty) return false
+      if ((Number(c.percent) || 0) < MIN_RESUME_PERCENT) return false
+      // Staleness is judged only when the caller supplies a clock, so a
+      // pure call with synthetic timestamps stays deterministic.
+      if (Number.isFinite(now) && c.openedAt && now - c.openedAt > RESUME_MAX_AGE_MS) return false
+    }
     return true
   })
   if (!eligible.length) return null
@@ -188,6 +234,77 @@ export function pickLearningResume(candidates, { grade } = {}) {
     return (b.openedAt || 0) - (a.openedAt || 0)
   })
   return eligible[0]
+}
+
+// ── Start here / Up next ────────────────────────────────────────────
+//
+// When there is nothing honest to RESUME, the card still has a job: point at
+// the next thing worth reading. It is never labelled "continue" — the learner
+// was not there — and it is drawn only from the same per-subject term topic
+// lists the subject screen renders (`subjectProgressCore.buildSubjectTopics`),
+// so the card and the subject page cannot disagree about which topic is next.
+//
+// A topic qualifies when:
+//   • it has a note, and that note has readable content (never an empty stub)
+//   • the learner has not done it: note not read to the end, no quiz attempt
+//     on it. A note merely OPENED still qualifies — opening is not reading,
+//     which is the same rule the resume pick now follows.
+//
+// Which subject:
+//   1. subjects the learner is already working in (something done or in
+//      progress), most recently active first — "Up next" continues a journey;
+//   2. then untouched subjects in the grade's own subject order — "Start here".
+// Within a subject, the first qualifying topic in the term's order.
+
+/**
+ * @param {Array<{id: string, label: string, topics: Array, lastActivityAt?: number}>} subjects
+ *   in the grade's display order; `topics` from computeSubjectProgress.
+ * @returns {null | {kind: 'start', reason: 'next'|'first', id: string, title: string,
+ *   topicName: string, subjectId: string, subjectLabel: string, position: number, total: number}}
+ */
+export function pickStartHere(subjects) {
+  if (!Array.isArray(subjects)) return null
+  const startable = (t) => Boolean(t)
+    && t.status !== 'completed'
+    && !t.noteRead
+    && !(t.attemptedQuizCount > 0)
+    && !(Number.isFinite(t.bestScore))
+    && Boolean(t.noteTarget?.id)
+    && noteHasReadableContent(t.noteTarget)
+
+  const withIndex = subjects
+    .map((s, order) => ({ s, order }))
+    .filter(({ s }) => s && Array.isArray(s.topics) && s.topics.length > 0)
+  const engaged = (s) => s.topics.some((t) => t.status === 'completed' || t.status === 'in-progress')
+  withIndex.sort((a, b) => {
+    const ea = engaged(a.s) ? 1 : 0
+    const eb = engaged(b.s) ? 1 : 0
+    if (ea !== eb) return eb - ea
+    if (ea && eb) {
+      const byRecent = (Number(b.s.lastActivityAt) || 0) - (Number(a.s.lastActivityAt) || 0)
+      if (byRecent !== 0) return byRecent
+    }
+    return a.order - b.order
+  })
+
+  for (const { s } of withIndex) {
+    const index = s.topics.findIndex(startable)
+    if (index < 0) continue
+    const topic = s.topics[index]
+    const doneBefore = s.topics.slice(0, index).some((t) => t.status === 'completed')
+    return {
+      kind: 'start',
+      reason: doneBefore ? 'next' : 'first',
+      id: topic.noteTarget.id,
+      title: topic.noteTarget.title || topic.name,
+      topicName: topic.name,
+      subjectId: s.id,
+      subjectLabel: s.label,
+      position: Number(topic.position) || index + 1,
+      total: s.topics.length,
+    }
+  }
+  return null
 }
 
 // ── Recent activity ─────────────────────────────────────────────────

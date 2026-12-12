@@ -4,11 +4,11 @@
  * OFF" label, the topic, its subject · term line, a gold progress bar
  * and one coral "Continue learning" button.
  *
- * One intelligent resume drives it (pickLearningResume: in-progress
- * quiz → in-progress/recent notes → next current-term material).
- * Hidden values are never faked: with no signal the card invites the
- * learner to pick a subject from the list below rather than inventing
- * a topic to resume.
+ * One intelligent resume drives it (pickLearningResume: a note or lesson
+ * the learner actually read, recently). With nothing to resume it becomes
+ * "Start here" / "Up next" (pickStartHere: the next unread topic with real
+ * content). Hidden values are never faked: with neither, the card invites
+ * the learner to pick a subject from the list below.
  *
  * The second "Open Notes" button the old card carried is gone — the
  * mockup's card has exactly one action, and Notes is a tab plus an
@@ -18,13 +18,41 @@ import { useNavigate } from 'react-router-dom'
 import { EmptyState, SectionSkeleton } from '../components/LearnerPrimitives'
 import { capture } from '../../../utils/analytics'
 
-export default function ContinueLearningCard({ resume, activeTerm, loading }) {
+export default function ContinueLearningCard({ resume, startHere = null, activeTerm, loading }) {
   const navigate = useNavigate()
 
   if (loading) {
     return (
       <section className="lhx-card lhx-continue" aria-label="Continue learning">
         <SectionSkeleton lines={3} />
+      </section>
+    )
+  }
+
+  // Nothing to resume, but something worth reading next (pickStartHere).
+  // Never labelled "continue": the learner has not been here. "Up next" when
+  // earlier topics in the subject are done, "Start here" when it is the first.
+  if (!resume && startHere) {
+    const kicker = startHere.reason === 'next' ? 'UP NEXT' : 'START HERE'
+    const subLine = [
+      startHere.subjectLabel,
+      activeTerm ? `Term ${activeTerm}` : null,
+      startHere.total > 1 ? `Topic ${startHere.position} of ${startHere.total}` : null,
+    ].filter(Boolean).join(' · ')
+    const start = () => {
+      capture('start_here_opened', { id: startHere.id, subject: startHere.subjectId, reason: startHere.reason })
+      navigate(`/notes/${startHere.id}`)
+    }
+    return (
+      <section className="lhx-continue-hero" aria-labelledby="lhx-continue-title">
+        <span className="lhx-cc-emoji" aria-hidden="true">🎒</span>
+        <span className="lhx-cc-emoji2" aria-hidden="true">✨</span>
+        <p id="lhx-continue-title" className="lhx-cc-label">{kicker}</p>
+        <p className="lhx-cc-title">{startHere.title}</p>
+        {subLine && <p className="lhx-cc-sub">{subLine}</p>}
+        <button type="button" className="lhx-btn lhx-btn-primary lhx-btn-block" onClick={start}>
+          ▶&nbsp; Start learning
+        </button>
       </section>
     )
   }

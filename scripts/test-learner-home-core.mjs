@@ -207,6 +207,118 @@ test('resume skips completed, wrong-grade and unpublished items', () => {
   assert.equal(picked.id, 'n3')
 })
 
+test('resume refuses a bare open: a note at 0% is not "where you left off"', () => {
+  // Reported 2026-12-12: "5.4 The Solar System" showed on a learner who had
+  // never read it. Opening writes in-progress at 0% before anything is read.
+  assert.equal(pickLearningResume([
+    { kind: 'note', id: 'solar', grade: '7', percent: 0, status: 'in-progress', openedAt: 900 },
+  ], { grade: '7' }), null)
+  // …and the real thread wins over the idle tap, whichever is more recent.
+  const picked = pickLearningResume([
+    { kind: 'note', id: 'tapped', grade: '7', percent: 0, openedAt: 900 },
+    { kind: 'note', id: 'read', grade: '7', percent: 45, openedAt: 100 },
+  ], { grade: '7' })
+  assert.equal(picked.id, 'read')
+})
+
+test('resume refuses an empty note, but keeps recommendations', () => {
+  assert.equal(pickLearningResume([
+    { kind: 'note', id: 'stub', grade: '7', percent: 60, empty: true, openedAt: 900 },
+  ], { grade: '7' }), null)
+  // A recommendation is a suggestion, not a resume: no progress needed.
+  assert.equal(pickLearningResume([
+    { kind: 'recommended', id: 'next', grade: '7', percent: 0 },
+  ], { grade: '7' }).id, 'next')
+})
+
+test('resume lets a month-old thread go, only when a clock is supplied', () => {
+  const now = 1_000_000_000_000
+  const old = { kind: 'note', id: 'old', grade: '7', percent: 50, openedAt: now - 31 * 86400000 }
+  const fresh = { kind: 'note', id: 'fresh', grade: '7', percent: 50, openedAt: now - 2 * 86400000 }
+  assert.equal(pickLearningResume([old], { grade: '7', now }), null)
+  assert.equal(pickLearningResume([old, fresh], { grade: '7', now }).id, 'fresh')
+  // No clock → deterministic, age is not judged.
+  assert.equal(pickLearningResume([old], { grade: '7' }).id, 'old')
+})
+
+test('noteHasReadableContent reads each format\'s own body field', () => {
+  const has = core.noteHasReadableContent
+  assert.equal(has({ noteFormat: 'rich_text', content: '<p> </p>' }), false)
+  assert.equal(has({ noteFormat: 'rich_text', content: '<p>Planets orbit the Sun.</p>' }), true)
+  assert.equal(has({ noteFormat: 'rich_text', content: '<p></p><p>&nbsp;</p>' }), true) // entity text is visible text; blank-by-markup only
+  assert.equal(has({ noteFormat: 'rich_text', content: '<p><img src="x.png"></p>' }), true)
+  assert.equal(has({ noteFormat: 'rich_text', content: 'Plain words' }), true)
+  assert.equal(has({ noteFormat: 'study', blocks: [] }), false)
+  assert.equal(has({ noteFormat: 'study', blocks: [{ type: 'text' }] }), true)
+  assert.equal(has({ noteFormat: 'file', fileUrl: null }), false)
+  assert.equal(has({ noteFormat: 'file', fileUrl: 'https://x/y.pdf' }), true)
+  assert.equal(has({ noteFormat: 'visual_slides', deck: null }), false)
+  assert.equal(has({ noteFormat: 'mystery', foo: 1 }), true) // unknown ≠ empty
+  assert.equal(has(null), false)
+})
+
+// ── Start here / Up next ────────────────────────────────────────────
+const note = (id, title) => ({ id, title, noteFormat: 'rich_text', content: `<p>${title}</p>` })
+const topic = (position, name, extra = {}) => ({
+  name, position, status: 'available', noteRead: false, attemptedQuizCount: 0, bestScore: null,
+  noteTarget: note(`n-${position}-${name}`, `${position}. ${name}`), ...extra,
+})
+
+test('start here: a fresh learner gets the first topic of the first subject with content', () => {
+  const picked = core.pickStartHere([
+    { id: 'english', label: 'English', topics: [topic(1, 'Nouns', { noteTarget: null })] },
+    { id: 'science', label: 'Integrated Science', topics: [topic(1, 'Cells'), topic(2, 'Plants')] },
+  ])
+  assert.equal(picked.subjectId, 'science')
+  assert.equal(picked.title, '1. Cells')
+  assert.equal(picked.reason, 'first')
+  assert.equal(picked.position, 1)
+  assert.equal(picked.total, 2)
+})
+
+test('start here never points at an empty note, a read note, or a quizzed topic', () => {
+  const picked = core.pickStartHere([{ id: 'science', label: 'Science', topics: [
+    topic(1, 'Empty', { noteTarget: { id: 'stub', noteFormat: 'rich_text', content: '<p></p>' } }),
+    topic(2, 'Read', { status: 'completed', noteRead: true }),
+    topic(3, 'Quizzed', { status: 'in-progress', attemptedQuizCount: 1, bestScore: 40 }),
+    topic(4, 'Solar System'),
+  ] }])
+  assert.equal(picked.topicName, 'Solar System')
+  // A done topic sits before it, so this is "Up next", not "Start here".
+  assert.equal(picked.reason, 'next')
+})
+
+test('start here: an opened-but-unread note is still a start, not a resume', () => {
+  const picked = core.pickStartHere([{ id: 's', label: 'S', topics: [
+    topic(1, 'Tapped', { status: 'in-progress', noteOpened: true }),
+  ] }])
+  assert.equal(picked.topicName, 'Tapped')
+})
+
+test('start here follows the subject the learner is working in, most recent first', () => {
+  const picked = core.pickStartHere([
+    { id: 'maths', label: 'Maths', lastActivityAt: 0, topics: [topic(1, 'Sets')] },
+    { id: 'english', label: 'English', lastActivityAt: 100, topics: [
+      topic(1, 'Nouns', { status: 'completed', noteRead: true }), topic(2, 'Verbs')] },
+    { id: 'science', label: 'Science', lastActivityAt: 900, topics: [
+      topic(1, 'Cells', { status: 'completed', noteRead: true }), topic(2, 'Plants')] },
+  ])
+  assert.equal(picked.subjectId, 'science')
+  assert.equal(picked.topicName, 'Plants')
+  assert.equal(picked.reason, 'next')
+})
+
+test('start here falls through a finished subject and returns null with nothing readable', () => {
+  const picked = core.pickStartHere([
+    { id: 'science', label: 'Science', lastActivityAt: 900, topics: [topic(1, 'Cells', { status: 'completed', noteRead: true })] },
+    { id: 'maths', label: 'Maths', topics: [topic(1, 'Sets')] },
+  ])
+  assert.equal(picked.subjectId, 'maths')
+  assert.equal(core.pickStartHere([{ id: 'x', label: 'X', topics: [topic(1, 'A', { noteTarget: null })] }]), null)
+  assert.equal(core.pickStartHere([]), null)
+  assert.equal(core.pickStartHere(null), null)
+})
+
 test('resume returns null with no eligible candidates', () => {
   assert.equal(pickLearningResume([], { grade: '7' }), null)
   assert.equal(pickLearningResume([{ kind: 'note', id: 'x', grade: '4', percent: 5 }], { grade: '7' }), null)
