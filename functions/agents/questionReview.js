@@ -55,7 +55,10 @@ const TRIGGER_OPTS = {
   document: "questionBank/{questionId}",
   region: "africa-south1",
   timeoutSeconds: 120,
-  memory: "512MiB",
+  // 1 GiB, not 512 MiB: even with the dedup field mask (#2911) the review was
+  // killed at 512 MiB on 2026-12-12 (522 and 538 MiB used). The CPU stays at
+  // the 1 vCPU default, so this adds nothing to the Cloud Run CPU quota.
+  memory: "1GiB",
 };
 
 /** The Firestore server-timestamp sentinel, as the Core builders expect it. */
