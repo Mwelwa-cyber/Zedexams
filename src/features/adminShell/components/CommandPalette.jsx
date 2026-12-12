@@ -182,10 +182,7 @@ export default function CommandPalette({ open, onClose, sections, badges = {}, o
                       an admin jumping to "Content queue" should see there are
                       twelve waiting without opening it first. */}
                   {count > 0 && (
-                    <span
-                      className="inline-flex items-center justify-center min-w-[20px] h-[20px] px-1.5 rounded-full text-[10px] font-black"
-                      style={{ background: '#D97757', color: '#fff', border: '2px solid #0F1B2D' }}
-                    >
+                    <span className="adm-badge">
                       {count > 99 ? '99+' : count}
                     </span>
                   )}

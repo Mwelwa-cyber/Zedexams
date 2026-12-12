@@ -19,8 +19,6 @@ vi.mock('../../../contexts/AuthContext', () => ({
     userProfile: { displayName: 'Ada Admin', email: 'ada@example.com' },
   }),
 }))
-// The theme picker reads ThemeContext; it is chrome, not what is under test.
-vi.mock('../../../shared/components/ThemeSelector', () => ({ default: () => null }))
 vi.mock('../../../firebase/config', () => ({ db: {} }))
 
 // Five aggregate count queries feed the badges. Each returns `count`, so the
@@ -54,7 +52,7 @@ const tabRow = (entryLabel) => screen.queryByRole('navigation', { name: `${entry
 // The class that paints the highlight. Asserted alongside aria-current: the
 // two are separate attributes, and a highlight on the wrong row is exactly
 // the failure a sighted admin would see while a screen reader heard nothing.
-const HIGHLIGHT = 'admin-game-nav-active'
+const HIGHLIGHT = 'is-active'
 /** Every sidebar link currently painted as the current page. */
 const highlighted = () => [...sidebar().querySelectorAll(`a.${HIGHLIGHT}`)].map((a) => a.textContent.trim())
 

@@ -1,0 +1,330 @@
+/* ────────────────────────────────────────────────────────────────────────
+   Admin shell chrome — the parts of /admin that are the admin's own.
+
+   The sidebar, the mobile header and the drawer are NOT styled here: they
+   are drawn with the teacher shell's own classes (`tdv2-*` / `tdv2m-*` in
+   shared/styles/dashboardV2.css), so the two areas cannot drift apart. This
+   file holds only what the teacher shell has no equivalent for: the search
+   pill, the theme swatches, the page tab row, the count badge — and the
+   Night bridge for admin pages still written in fixed grey utilities.
+
+   Every colour is a workspace token (--zt-*) or an admin glass token
+   (--adm-glass-*, declared on .admin-game-theme in index.css). Nothing here
+   is per-theme except the Night bridge at the end.
+
+   Real blur (`backdrop-filter`) is used on the sticky top bar only — the
+   same exception the glass brief grants the teacher chrome.
+   ──────────────────────────────────────────────────────────────────────── */
+
+/* ── Desktop top bar ─────────────────────────────────────────────────── */
+/* Tint and bottom rule come from `.tdv2-topbar` (dashboardV2.css). */
+.adm-topbar {
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  display: none;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 24px;
+  backdrop-filter: blur(14px) saturate(150%);
+  -webkit-backdrop-filter: blur(14px) saturate(150%);
+}
+
+@media (min-width: 768px) {
+  .adm-topbar { display: flex; }
+}
+
+.adm-crumbs {
+  min-width: 0;
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--zt-text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+}
+
+.adm-crumbs > span:last-child {
+  color: var(--zt-text);
+  font-weight: 700;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.adm-crumb-sep { opacity: 0.55; }
+
+/* ── Search pill (opens the command palette) ─────────────────────────── */
+.adm-search {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  height: 40px;
+  min-width: 220px;
+  padding: 0 12px 0 14px;
+  border-radius: 12px;
+  border: 1px solid var(--zt-line);
+  background: var(--adm-glass-bg);
+  box-shadow: var(--adm-glass-inset);
+  color: var(--zt-text-muted);
+  font-size: 13.5px;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 160ms ease, color 160ms ease, background 160ms ease;
+}
+
+.adm-search:hover {
+  border-color: var(--zt-accent);
+  color: var(--zt-text);
+  background: var(--adm-glass-bg-hover);
+}
+
+.adm-search > span:first-of-type { flex: 1; }
+
+.adm-kbd {
+  padding: 2px 7px;
+  border-radius: 7px;
+  border: 1px solid var(--zt-line);
+  background: var(--adm-soft-bg);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: var(--zt-text-muted);
+}
+
+/* ── Theme swatches ──────────────────────────────────────────────────── */
+/* Each swatch carries its own `data-theme`, so the two halves below resolve
+   to THAT theme's sidebar and accent colours — no palette repeated here. */
+.adm-themes {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 40px;
+  padding: 0 8px;
+  border-radius: 12px;
+  border: 1px solid var(--zt-line);
+  background: var(--adm-glass-bg);
+  box-shadow: var(--adm-glass-inset);
+}
+
+.adm-theme-swatch {
+  position: relative;
+  width: 26px;
+  height: 26px;
+  min-height: 0;
+  padding: 0;
+  border-radius: 50%;
+  border: 2px solid transparent;
+  background: none;
+  cursor: pointer;
+  transition: transform 140ms ease, border-color 140ms ease;
+}
+
+.adm-theme-swatch::before {
+  content: '';
+  position: absolute;
+  inset: 2px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, var(--zt-sidebar-bg) 0 50%, var(--zt-accent) 50% 100%);
+  box-shadow: inset 0 0 0 1px rgba(127, 127, 127, 0.35);
+}
+
+.adm-theme-swatch:hover { transform: scale(1.08); }
+
+.adm-theme-swatch[aria-checked='true'] { border-color: var(--adm-swatch-ring, currentColor); }
+
+.adm-themes { color: var(--zt-text); }
+
+/* On the dark drawer the row sits on the sidebar colour, not on glass. */
+.adm-themes.is-on-dark {
+  width: 100%;
+  justify-content: space-between;
+  height: 44px;
+  padding: 0 12px;
+  margin-top: 8px;
+  border-color: rgba(255, 255, 255, 0.18);
+  background: rgba(255, 255, 255, 0.07);
+  box-shadow: none;
+  color: #ffffff;
+}
+
+.adm-themes-label {
+  font-size: 13px;
+  font-weight: 600;
+  color: rgba(255, 255, 255, 0.72);
+}
+
+.adm-themes-row {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* ── Count badge ─────────────────────────────────────────────────────── */
+.adm-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 22px;
+  height: 22px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--zt-accent);
+  color: var(--zt-on-accent);
+  font-size: 10.5px;
+  font-weight: 800;
+  line-height: 1;
+}
+
+/* On the sidebar the row may itself be accent-filled (the current page), so
+   an accent badge would vanish into it. White reads on both. */
+.tdv2-sidebar .adm-badge,
+.tdv2m-drawer .adm-badge,
+.adm-tab.is-active .adm-badge {
+  background: #ffffff;
+  color: #1f2328;
+}
+
+.tdv2-sidebar .tdv2-nav-item,
+.tdv2m-drawer .tdv2-nav-item { position: relative; }
+
+.tdv2-nav-item .adm-badge { margin-left: auto; }
+
+.tdv2-nav-item .adm-external {
+  margin-left: auto;
+  font-size: 11px;
+  opacity: 0.6;
+}
+
+/* On the 76px rail the badge has no row to sit in — it pins to the icon. */
+.tdv2-sidebar.is-collapsed .tdv2-nav-item .adm-badge {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 4px;
+  font-size: 9.5px;
+}
+
+.tdv2-sidebar.is-collapsed .tdv2-nav-item .adm-external { display: none; }
+
+/* ── Page tab row ────────────────────────────────────────────────────── */
+/* Height is set inline from AdminSectionTabs' ROW_HEIGHT — pages that size
+   themselves to the window subtract it (see that file). */
+.adm-tabs {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 7px;
+  overflow-x: auto;
+  overflow-y: hidden;
+  border-radius: 18px;
+  background: var(--adm-glass-bg);
+  border: 1px solid var(--adm-glass-border);
+  box-shadow: var(--adm-glass-inset), 0 0 0 1px var(--adm-glass-edge), var(--adm-glass-shadow);
+  scrollbar-width: none;
+}
+
+.adm-tabs::-webkit-scrollbar { display: none; }
+
+.adm-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 15px;
+  border-radius: 12px;
+  border: 1px solid transparent;
+  white-space: nowrap;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--zt-text-muted);
+  text-decoration: none;
+  transition: background 180ms ease, color 180ms ease;
+}
+
+.adm-tab:hover {
+  background: var(--adm-soft-bg);
+  color: var(--zt-text);
+}
+
+/* The same pill the sidebar paints for the current page. */
+.adm-tab.is-active {
+  background: linear-gradient(180deg, var(--zt-accent) 0%, var(--zt-accent-deep) 100%);
+  color: var(--zt-on-accent);
+  box-shadow: 0 6px 14px rgba(0, 0, 0, 0.16), inset 0 1px 0 rgba(255, 255, 255, 0.36);
+}
+
+/* ── Mobile header: the search button sits where the teacher has a bell ── */
+.tdv2m-header .adm-header-spacer { flex: 1; min-width: 0; }
+
+@media (prefers-reduced-motion: reduce) {
+  .adm-search,
+  .adm-tab,
+  .adm-theme-swatch { transition: none; }
+  .adm-theme-swatch:hover { transform: none; }
+}
+
+/* ── Night bridge for admin pages written in fixed greys ──────────────
+   Most admin pages predate the workspace themes and paint with Tailwind's
+   literal neutrals (`bg-white`, `text-gray-700`, `border-gray-200` …). On
+   the three light themes those are right. On Night they are a white box
+   with the theme's pale ink inherited into it, or dark ink on a dark page.
+
+   This maps the neutrals those pages actually use onto the theme tokens, on
+   Night only, inside the admin shell only. It is a bridge, not the design:
+   a page that moves to `theme-*` classes or --zt-* tokens stops needing it.
+   Coloured utilities (emerald, amber, red …) are deliberately left alone —
+   a status chip keeps its own pale fill and dark ink, which stays legible.
+
+   Unlayered on purpose: Tailwind's utilities live in a cascade layer, and
+   an unlayered rule outranks every layer. */
+[data-theme='night'] .admin-game-theme {
+  color-scheme: dark;
+}
+
+[data-theme='night'] .admin-game-theme :is(.bg-white, .bg-white\/70) {
+  background-color: var(--zt-card);
+}
+
+[data-theme='night'] .admin-game-theme :is(.bg-gray-50, .bg-slate-50, .bg-slate-50\/60, .bg-gray-100, .bg-slate-100) {
+  background-color: rgba(255, 255, 255, 0.06);
+}
+
+[data-theme='night'] .admin-game-theme :is(.bg-gray-200, .bg-slate-200) {
+  background-color: rgba(255, 255, 255, 0.12);
+}
+
+[data-theme='night'] .admin-game-theme :is(.hover\:bg-gray-50, .hover\:bg-slate-50, .hover\:bg-slate-50\/50, .hover\:bg-gray-100, .hover\:bg-gray-200, .hover\:bg-\[\#FBF7EF\]):hover {
+  background-color: rgba(255, 255, 255, 0.09);
+}
+
+[data-theme='night'] .admin-game-theme :is(.text-gray-900, .text-gray-800, .text-gray-700, .text-slate-900, .text-slate-800, .text-slate-700, .text-\[\#0F1B2D\]) {
+  color: var(--zt-text);
+}
+
+[data-theme='night'] .admin-game-theme :is(.text-gray-600, .text-gray-500, .text-gray-400, .text-slate-600, .text-slate-500, .text-slate-400, .text-\[\#4A5A6E\]) {
+  color: var(--zt-text-muted);
+}
+
+[data-theme='night'] .admin-game-theme :is(.hover\:text-gray-700, .hover\:text-gray-800, .hover\:text-slate-700, .hover\:text-slate-800):hover {
+  color: var(--zt-text);
+}
+
+[data-theme='night'] .admin-game-theme :is(.border-gray-100, .border-gray-200, .border-slate-200, .border-slate-300) {
+  border-color: var(--zt-line);
+}
+
+[data-theme='night'] .admin-game-theme .divide-gray-50 > :not([hidden]) ~ :not([hidden]) {
+  border-color: var(--zt-line);
+}
+
+/* A deliberately dark chip or bar (`bg-slate-900 text-white`) must keep its
+   white ink: on Night it would otherwise sit dark-on-dark against the page. */
+[data-theme='night'] .admin-game-theme :is(.bg-slate-900, .bg-gray-800) {
+  background-color: rgba(255, 255, 255, 0.14);
+}

@@ -144,7 +144,7 @@ function ModeToggle({ mode, setMode, hasLive }) {
           type="button"
           onClick={() => setMode(m)}
           className={`rounded-lg px-3 py-1.5 capitalize transition-colors ${
-            mode === m ? 'bg-[#0F1B2D] text-white' : 'text-gray-500 hover:text-gray-800'
+            mode === m ? 'theme-accent-fill theme-on-accent' : 'text-gray-500 hover:text-gray-800'
           }`}
         >
           {m === 'live' && !hasLive ? 'live (no data)' : m}
@@ -459,10 +459,10 @@ export function CompanyHQ() {
   return (
     <div className="space-y-6">
       {/* ── Hero ─────────────────────────────────────────────── */}
-      <header className="rounded-2xl border-2 p-5" style={{ background: '#0F1B2D', borderColor: '#0F1B2D', color: '#fff' }}>
+      <header className="rounded-2xl border-2 p-5" style={{ background: 'var(--hero-gradient)', borderColor: 'transparent', color: '#fff' }}>
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="flex items-start gap-3">
-            <span className="grid h-12 w-12 place-items-center rounded-2xl" style={{ background: '#D97757' }}>
+            <span className="grid h-12 w-12 place-items-center rounded-2xl" style={{ background: 'var(--zt-accent)' }}>
               <Bot size={26} />
             </span>
             <div>
