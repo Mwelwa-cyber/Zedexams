@@ -9,11 +9,12 @@ import {
   readHistoryIdx, hasInAppHistory, recordHistoryEntry, previousPathFor, resetNavHistory,
   upAction, backAction, tabNavAction, TAB_FROM_HOME,
   rememberScroll, recallScroll, resetScrollMemory, scrollTargetFor,
+  declarePageParent, declaredPageParent, resetPageParents, noHistoryBackAction, EXIT_CONFIRM_WINDOW_MS,
 } from '../src/shared/utils/navHistoryCore.js'
 
 let passed = 0
 function test(name, fn) {
-  resetNavHistory(); resetScrollMemory()
+  resetNavHistory(); resetScrollMemory(); resetPageParents()
   fn()
   passed += 1
   console.log(`  ✓ ${name}`)
@@ -127,6 +128,58 @@ test('scroll memory is bounded and ignores junk', () => {
   for (let n = 0; n < 80; n += 1) rememberScroll(`k${n}`, n + 1)
   assert.equal(recallScroll('k0'), 0)   // oldest evicted
   assert.equal(recallScroll('k79'), 80) // newest kept
+})
+
+// ── Android back with nothing behind the page ───────────────────────────────
+
+test('a declared parent: latest mounted wins, and unmounting takes it back', () => {
+  assert.equal(declaredPageParent(), null)
+  const offA = declarePageParent('/dashboard')
+  const offB = declarePageParent('/notes')
+  assert.equal(declaredPageParent(), '/notes')
+  offA() // the older one leaving does not disturb the newer
+  assert.equal(declaredPageParent(), '/notes')
+  offB(); offB() // disposing twice is harmless
+  assert.equal(declaredPageParent(), null)
+  declarePageParent('')() // nothing to declare
+  declarePageParent(undefined)()
+  assert.equal(declaredPageParent(), null)
+})
+
+const noHistory = (args) => noHistoryBackAction({ idx: 0, pathname: '/notes/n1', now: 10_000, ...args })
+
+test('with history behind the page, the fallback stays out of the way', () => {
+  assert.deepEqual(noHistory({ idx: 2, parent: '/notes' }), { type: 'pass' })
+  // No router index to go on: do not override what the shell already does.
+  assert.deepEqual(noHistory({ idx: null, parent: '/notes' }), { type: 'pass' })
+})
+
+test('no history + a declared parent: go to the parent', () => {
+  assert.deepEqual(noHistory({ parent: '/notes' }), { type: 'replace', to: '/notes' })
+  // …even mid exit-confirmation: a parent always outranks leaving.
+  assert.deepEqual(noHistory({ parent: '/notes', lastExitPressAt: 9_500 }), { type: 'replace', to: '/notes' })
+})
+
+test('no history + nowhere up: first press warns, a second inside the window exits', () => {
+  assert.deepEqual(noHistory({ pathname: '/dashboard' }), { type: 'confirm-exit' })
+  assert.deepEqual(noHistory({ pathname: '/dashboard', lastExitPressAt: 9_000 }), { type: 'exit' })
+  assert.deepEqual(
+    noHistory({ pathname: '/dashboard', lastExitPressAt: 10_000 - EXIT_CONFIRM_WINDOW_MS }),
+    { type: 'exit' },
+  )
+})
+
+test('a slow second press, or a clock that went backwards, only warns again', () => {
+  assert.deepEqual(
+    noHistory({ pathname: '/dashboard', lastExitPressAt: 10_000 - EXIT_CONFIRM_WINDOW_MS - 1 }),
+    { type: 'confirm-exit' },
+  )
+  assert.deepEqual(noHistory({ pathname: '/dashboard', lastExitPressAt: 11_000 }), { type: 'confirm-exit' })
+})
+
+test('a parent that IS this page is no parent — never a replace onto itself', () => {
+  assert.deepEqual(noHistory({ pathname: '/dashboard', parent: '/dashboard' }), { type: 'confirm-exit' })
+  assert.deepEqual(noHistory({ pathname: '/dashboard/', parent: '/dashboard' }), { type: 'confirm-exit' })
 })
 
 console.log(`\nnav-history-core: ${passed} tests passed`)

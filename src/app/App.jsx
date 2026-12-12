@@ -29,6 +29,7 @@ import UpdatePrompt from '../shared/components/UpdatePrompt'
 import CookieConsentBanner from '../components/ui/CookieConsentBanner'
 import ErrorBoundary from '../shared/components/ErrorBoundary'
 import ScrollToTop from '../shared/components/ScrollToTop'
+import NativeBackFallback from './NativeBackFallback'
 import VisitorTracker from '../components/ui/VisitorTracker'
 import { ActiveAssignmentSync } from '../hooks/useActiveAssignmentSync'
 
@@ -547,6 +548,9 @@ export default function App() {
       {/* Reset scroll to the top on every client-side navigation so new
           pages don't inherit the previous page's scroll offset. */}
       <ScrollToTop />
+      {/* Android back with no history behind the page: go to the page's
+          parent, or ask for a second press before closing the app. */}
+      <NativeBackFallback />
       {/* Records a first-party page-view on every route change for the
           /admin/visitors dashboard (consent-aware, best-effort). */}
       <VisitorTracker />

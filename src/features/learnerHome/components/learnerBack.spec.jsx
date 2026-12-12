@@ -15,7 +15,9 @@ vi.mock('../../../hooks/useHideOnScroll', () => ({ default: () => false }))
 import ScrollToTop from '../../../shared/components/ScrollToTop'
 import LearnerBottomNav from './LearnerBottomNav'
 import { useGoUp } from '../../../shared/hooks/useGoBack'
-import { readHistoryIdx, resetNavHistory, resetScrollMemory } from '../../../shared/utils/navHistoryCore'
+import {
+  readHistoryIdx, resetNavHistory, resetScrollMemory, declaredPageParent, resetPageParents,
+} from '../../../shared/utils/navHistoryCore'
 
 function Where() {
   const { pathname } = useLocation()
@@ -57,6 +59,7 @@ beforeEach(() => {
   })
   resetNavHistory()
   resetScrollMemory()
+  resetPageParents()
   window.history.replaceState(null, '', '/dashboard')
 })
 
@@ -112,6 +115,16 @@ describe('back, against the real router', () => {
     expect(readHistoryIdx()).toBe(start + 1) // took the note's place
     await back()
     await waitFor(() => expect(where()).toBe('/dashboard'))
+  })
+
+  it('declares where "up" is for the Android back button: Home for a tab, the arrow\'s parent for a page', () => {
+    render(<App />)
+    expect(declaredPageParent()).toBeNull() // Home: nowhere up
+    tapTab('Papers')
+    expect(declaredPageParent()).toBe('/dashboard')
+    tapTab('Notes')
+    fireEvent.click(screen.getByText('open-note'))
+    expect(declaredPageParent()).toBe('/notes') // the note's own arrow, not the nav
   })
 
   it('a new page opens at the top; going back restores the saved position', async () => {
