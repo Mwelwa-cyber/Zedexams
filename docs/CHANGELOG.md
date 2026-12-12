@@ -5,6 +5,20 @@ on every push to `main`. Newest entries at the top.
 
 ## Unreleased
 
+## 2026-12-12
+
+### Added
+
+- Tapping the locked Exam card opens the unlock sheet (#2924)
+
+### Changed
+
+- Notes: re-check a cached note against the server so rebuilt notes reach phones (#2925)
+- Cap the two new topic functions so deploys fit the CPU quota (#2923)
+- Learner notes: 2.1 Diseases in the interactive layout; import leaves old notes offline (#2921)
+- Quiz Editor: AI suggests question topics, staff tick each one (#2922)
+- Daily quiz draws on past papers; add topic quizzes; steady the Today's Quiz card (#2920)
+
 ## 2026-12-11
 
 ### Added
