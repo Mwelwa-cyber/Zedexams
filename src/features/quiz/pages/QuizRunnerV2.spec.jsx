@@ -15,7 +15,7 @@
  * ErrorState are kept so the tests exercise genuine wiring rather than mocks.
  */
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { render, screen, waitFor, fireEvent } from '@testing-library/react'
+import { render, screen, waitFor, fireEvent, act } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import { ThemeProvider } from '../../../contexts/ThemeContext'
 
@@ -624,5 +624,33 @@ describe('QuizRunnerV2 — exam short-answers are never lost to a dropped connec
     expect(payload.scoreStatus).toBe('provisional')
     expect(payload.pendingQuestionIds).toEqual(['q1'])
     expect(payload.finalScore).toBeNull()
+  })
+
+  it('Android back during a run asks "Leave this quiz?" instead of leaving', async () => {
+    // The native shell offers each press to handleBackPress() before history
+    // moves (src/utils/nativeShell.js). Before the quiz starts it is not
+    // taken; once started it opens the prompt, and a second press cancels it.
+    const { handleBackPress, __resetBackHandlers } = await import('../../../shared/utils/backHandlerCore')
+    __resetBackHandlers()
+    mockGetQuizById.mockResolvedValue(quizDoc())
+    mockGetQuestions.mockResolvedValue([mcq()])
+    renderRunner()
+
+    const startBtn = await screen.findByRole('button', { name: /Start Practice/i })
+    expect(handleBackPress()).toBe(false)
+
+    fireEvent.click(startBtn)
+    await screen.findByText('What is 2 + 2?')
+
+    let taken
+    act(() => { taken = handleBackPress() })
+    expect(taken).toBe(true)
+    const dialog = await screen.findByRole('alertdialog', { name: /Leave this quiz\?/ })
+    expect(dialog.textContent).toMatch(/saved on this device/)
+    expect(mockNavigate).not.toHaveBeenCalled()
+
+    act(() => { handleBackPress() })
+    await waitFor(() => expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument())
+    expect(mockNavigate).not.toHaveBeenCalled()
   })
 })

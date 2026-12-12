@@ -23,6 +23,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 
+import useBackHandler from '../../../../shared/hooks/useBackHandler'
 import { QUIZ_MODE, isExam } from '../lib/quizModes'
 import { formatClock, remainingSeconds, timerTone } from '../lib/examClock'
 import { buildGrid, gridSummary, isLastQuestion, nextIndex, prevIndex, submitSheetLines } from '../lib/reviewGrid'
@@ -211,6 +212,12 @@ export default function QuizRunner({
     if (exam) setSheet('exit')
     else onExit()
   }, [exam, onExit])
+
+  // Android back in an exam opens the exit sheet rather than leaving — the
+  // same question the on-screen arrow asks. Only asked when no sheet is open
+  // (an open sheet takes the press first; see backHandlerCore.js). Practice
+  // has nothing to lose, so its back is left alone.
+  useBackHandler(exam && sheet === null, () => { setSheet('exit') })
 
   const pct = total > 0 ? (currentIndex / total) * 100 : 0
 
