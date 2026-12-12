@@ -75,6 +75,33 @@ describe('MarkEntryGrid', () => {
     expect(screen.getAllByText('26').length).toBeGreaterThan(0) // total
   })
 
+  it('shows a Percent column, not /10, for new-curriculum SBA records', () => {
+    const cbc = { ...record, type: 'sba', curriculum: 'cbc', marks: { a: { maths: 40, eng: 30 } } } // 70/100
+    render(<MarkEntryGrid classId="c1" record={cbc} onClose={() => {}} onSaved={() => {}} />)
+    expect(screen.getByText('Percent')).toBeInTheDocument()
+    expect(screen.queryByText('SBA /10')).not.toBeInTheDocument()
+    expect(screen.getByText(/raw total to ECZ/i)).toBeInTheDocument()
+  })
+
+  it('weights a new-curriculum Final SBA to 30 from the raw Grade 4 + 5 totals', () => {
+    const cbcFinal = {
+      id: 'f2',
+      title: 'Final SBA',
+      type: 'sba_final',
+      curriculum: 'cbc',
+      columns: [
+        { key: 'g4', label: 'Grade 4 (raw /100)', max: 100 },
+        { key: 'g5', label: 'Grade 5 (raw /100)', max: 100 },
+      ],
+      rosterSnapshot: [{ rosterId: 'a', fullName: 'Mary Banda', learnerNumber: '1' }],
+      marks: { a: { g4: 80, g5: 70 } }, // 150/200 -> 22.5/30
+    }
+    render(<MarkEntryGrid classId="c1" record={cbcFinal} onClose={() => {}} onSaved={() => {}} />)
+    expect(screen.getByText('Final /30')).toBeInTheDocument()
+    expect(screen.getByText('Total')).toBeInTheDocument()
+    expect(screen.getByText('22.5')).toBeInTheDocument()
+  })
+
   it('saves the entered marks', async () => {
     render(<MarkEntryGrid classId="c1" record={record} onClose={() => {}} onSaved={() => {}} />)
     fireEvent.change(screen.getByLabelText('Maths mark for Mary Banda'), { target: { value: '40' } })

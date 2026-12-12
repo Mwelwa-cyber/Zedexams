@@ -12,7 +12,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { computeRecord, maxTotalOf } from '../../../utils/classRecordMath'
 import { saveRecordMarks } from '../../../utils/classRecords'
-import { convertSbaMark } from '../../../config/sba'
+import { sbaYearFigure, sbaYearLabel, sbaFinalOutOf30, recordCurriculum } from '../lib/sbaRecordConversion'
 import { useToast } from '../../../shared/components/Toast'
 import Button from '../../../shared/components/Button'
 import { useMarkUnsaved } from './registerUnsavedGuard'
@@ -54,7 +54,9 @@ export default function MarkEntryGrid({ classId, record, onClose, onSaved }) {
   const isSba = record.type === 'sba'
   const isSbaFinal = record.type === 'sba_final'
   const sbaMax = useMemo(() => maxTotalOf(columns), [columns])
-  const sba10 = (total) => convertSbaMark(total, sbaMax).rounded
+  const isCbcSba = recordCurriculum(record) === 'cbc'
+  const sbaLabel = sbaYearLabel(record)
+  const sba10 = (total) => sbaYearFigure(record, total, sbaMax)
   const sbaClassAvg = useMemo(() => {
     if (!isSba || rows.length === 0) return 0
     return Math.round(rows.reduce((sum, r) => sum + sba10(r.total), 0) / rows.length)
@@ -134,12 +136,13 @@ export default function MarkEntryGrid({ classId, record, onClose, onSaved }) {
         <Stat label="Highest" value={stats.highest} />
         <Stat label="Lowest" value={stats.lowest} />
         <Stat label="Pass rate" value={stats.passRate} suffix="%" />
-        {isSba && <Stat label="SBA avg" value={sbaClassAvg} suffix="/10" />}
+        {isSba && <Stat label={isCbcSba ? 'Avg %' : 'SBA avg'} value={sbaClassAvg} suffix={isCbcSba ? '%' : '/10'} />}
       </div>
       {isSba && (
         <p className="theme-text-muted text-xs -mt-1">
-          ECZ School-Based Assessment — each learner&apos;s total converts to a mark out of 10
-          (their 10% for this grade), ready for the OMES portal.
+          {isCbcSba ?
+            'New-curriculum SBA — submit each learner\u2019s raw total to ECZ; the Percent column is for your own use. The 30% weighting is applied to the Grade 4 + 5 total.' :
+            'ECZ School-Based Assessment — each learner\u2019s total converts to a mark out of 10 (their 10% for this grade), ready for the OMES portal.'}
         </p>
       )}
 
@@ -159,9 +162,10 @@ export default function MarkEntryGrid({ classId, record, onClose, onSaved }) {
                     {c.label}<span className="theme-text-muted font-normal"> /{c.max}</span>
                   </th>
                 ))}
-                <th className="px-2 py-2 text-center whitespace-nowrap">{isSbaFinal ? 'Final /30' : 'Total'}</th>
+                <th className="px-2 py-2 text-center whitespace-nowrap">{isSbaFinal && !isCbcSba ? 'Final /30' : 'Total'}</th>
                 <th className="px-2 py-2 text-center">%</th>
-                {isSba && <th className="px-2 py-2 text-center whitespace-nowrap">SBA /10</th>}
+                {isSba && <th className="px-2 py-2 text-center whitespace-nowrap">{sbaLabel.column}</th>}
+                {isSbaFinal && isCbcSba && <th className="px-2 py-2 text-center whitespace-nowrap">Final /30</th>}
                 {!isSbaFinal && <th className="px-2 py-2 text-center">Grade</th>}
                 <th className="px-2 py-2 text-center">Pos</th>
               </tr>
@@ -190,6 +194,7 @@ export default function MarkEntryGrid({ classId, record, onClose, onSaved }) {
                     <td className="px-2 py-1.5 text-center theme-text font-black">{r.total}</td>
                     <td className="px-2 py-1.5 text-center theme-text-muted">{r.percentage}%</td>
                     {isSba && <td className="px-2 py-1.5 text-center theme-accent-text font-black">{sba10(r.total)}</td>}
+                    {isSbaFinal && isCbcSba && <td className="px-2 py-1.5 text-center theme-accent-text font-black">{sbaFinalOutOf30(record, r.total)}</td>}
                     {!isSbaFinal && (
                       <td className={`px-2 py-1.5 text-center text-xs font-black ${GRADE_TONE[r.gradeLabel] || 'theme-text-muted'}`}>
                         {r.gradeLabel}

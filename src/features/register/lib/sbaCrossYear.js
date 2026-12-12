@@ -17,8 +17,24 @@
 import { computeRecordRows, maxTotalOf } from '../../../utils/classRecordMath.js'
 import { convertSbaMark } from '../../../config/sba.js'
 import { rosterNameKey } from '../../../utils/rosterImport.js'
+import { recordCurriculum } from './sbaRecordConversion.js'
+import { getSbaCbcGradeTotal } from '../../../config/sbaCbc.js'
 
-const GRADE_COL = { 5: 'g5', 6: 'g6', 7: 'g7' }
+// Old curriculum: Grades 5–7, each a mark out of 10. New curriculum: Grades
+// 4–5, each the learner's RAW task total (the Final SBA weights the sum to 30).
+const GRADE_COLS = {
+  obc: { 5: 'g5', 6: 'g6', 7: 'g7' },
+  cbc: { 4: 'g4', 5: 'g5' },
+}
+const colsFor = (curriculum) => GRADE_COLS[curriculum === 'cbc' ? 'cbc' : 'obc']
+
+// A custom-column Grade 4/5 record may not add up to the official grade total;
+// scale the learner's raw total so it fits the Final record's column.
+function scaleToBlueprint(total, max, subject, grade) {
+  const official = getSbaCbcGradeTotal(subject, `G${grade}`)
+  if (!(official > 0) || !(max > 0) || max === official) return total
+  return Math.round((total / max) * official * 10) / 10
+}
 
 function matchKeys({ linkedUid, fullName }) {
   const keys = []
@@ -33,13 +49,16 @@ function matchKeys({ linkedUid, fullName }) {
  * `registers` = [{ grade, sbaRecords: [record…] }] (each record is a year-long
  * 'sba' record with columns/rosterSnapshot/marks). Returns { 5|6|7: Map(key→/10) }.
  */
-export function buildCrossYearIndex(registers, subject) {
-  const index = { 5: new Map(), 6: new Map(), 7: new Map() }
+export function buildCrossYearIndex(registers, subject, curriculum = 'obc') {
+  const index = Object.fromEntries(Object.keys(colsFor(curriculum)).map((g) => [g, new Map()]))
+  const isCbc = curriculum === 'cbc'
   for (const reg of registers || []) {
     const grade = Number(reg.grade)
     if (!index[grade]) continue
     for (const rec of reg.sbaRecords || []) {
       if (rec.type !== 'sba') continue
+      // Grade 5 exists in both curricula: only count records of this one.
+      if (recordCurriculum(rec) !== (isCbc ? 'cbc' : 'obc')) continue
       if (subject && rec.subject !== subject) continue
       const max = maxTotalOf(rec.columns || [])
       const rows = computeRecordRows({ snapshot: rec.rosterSnapshot || [], columns: rec.columns || [], marks: rec.marks || {} })
@@ -47,10 +66,10 @@ export function buildCrossYearIndex(registers, subject) {
       for (const snap of rec.rosterSnapshot || []) {
         const row = rowById.get(snap.rosterId)
         if (!row) continue
-        const ten = convertSbaMark(row.total, max).rounded
+        const figure = isCbc ? scaleToBlueprint(row.total, max, subject, grade) : convertSbaMark(row.total, max).rounded
         for (const k of matchKeys(snap)) {
           const prev = index[grade].get(k)
-          if (prev == null || ten > prev) index[grade].set(k, ten) // keep the best
+          if (prev == null || figure > prev) index[grade].set(k, figure) // keep the best
         }
       }
     }
@@ -63,18 +82,38 @@ export function buildCrossYearIndex(registers, subject) {
  * Returns { [rosterEntryId]: { g5?, g6?, g7? } } — only learners with at least
  * one match are included.
  */
-export function matchLearnerMarks(index, rosterEntries) {
+export function matchLearnerMarks(index, rosterEntries, curriculum = 'obc') {
+  const gradeCols = colsFor(curriculum)
   const out = {}
   for (const e of rosterEntries || []) {
     const keys = matchKeys({ linkedUid: e.linkedUid, fullName: e.fullName })
     const marks = {}
-    for (const grade of [5, 6, 7]) {
+    for (const [grade, col] of Object.entries(gradeCols)) {
       for (const k of keys) {
         const v = index[grade]?.get(k)
-        if (v != null) { marks[GRADE_COL[grade]] = v; break }
+        if (v != null) { marks[col] = v; break }
       }
     }
     if (Object.keys(marks).length) out[e.id] = marks
+  }
+  return out
+}
+
+/**
+ * Which learners will have an empty column in a Final SBA built from `marks`
+ * (the auto-fill result, keyed by roster entry id). Only the class's own grade
+ * and earlier grades are expected — a Grade 4 class has nothing from Grade 5.
+ * Returns [{ col, grade, names }] for each column with at least one gap.
+ */
+export function findMissingFinalMarks(marks, rosterEntries, curriculum, registerGrade) {
+  const current = Number(registerGrade)
+  const out = []
+  for (const [grade, col] of Object.entries(colsFor(curriculum))) {
+    if (Number.isFinite(current) && Number(grade) > current) continue
+    const names = (rosterEntries || [])
+      .filter((e) => marks?.[e.id]?.[col] == null)
+      .map((e) => e.fullName || 'Unnamed learner')
+    if (names.length) out.push({ col, grade: Number(grade), names })
   }
   return out
 }
@@ -92,15 +131,16 @@ export function matchLearnerMarks(index, rosterEntries) {
  * are statically imported across the register tab, so a lazy import() here
  * could never split them into another chunk anyway).
  */
-export async function gatherCrossYearSbaMarks(teacherUid, subject, rosterEntries, deps) {
+export async function gatherCrossYearSbaMarks(teacherUid, subject, rosterEntries, deps, curriculum = 'obc') {
   const { listTeacherRegisters, listRecords } = deps
   const registers = await listTeacherRegisters(teacherUid, { status: null, limit: 200 })
+  const grades = Object.keys(colsFor(curriculum)).map(Number)
   const withRecords = []
   for (const reg of registers) {
-    if (![5, 6, 7].includes(Number(reg.grade))) continue
+    if (!grades.includes(Number(reg.grade))) continue
     const sbaRecords = await listRecords(reg.id, { type: 'sba' })
     withRecords.push({ grade: reg.grade, sbaRecords })
   }
-  const index = buildCrossYearIndex(withRecords, subject)
-  return matchLearnerMarks(index, rosterEntries)
+  const index = buildCrossYearIndex(withRecords, subject, curriculum)
+  return matchLearnerMarks(index, rosterEntries, curriculum)
 }
