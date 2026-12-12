@@ -19,8 +19,12 @@
  * The result is clamped to 5–180 whole minutes because that is what the
  * `quizzes` rule accepts for `duration` (validQuizFields in firestore.rules);
  * a value outside it would make the create write fail.
+ *
+ * Lives in src/utils because two features read it: the Past Paper Studio
+ * (when it creates the linked quiz) and the Quiz Editor (the "this paper is
+ * 75 minutes — use that?" hint for quizzes made before the Studio set it).
  */
-import { resolveExamSpec, EXAM_SPEC_SOURCE } from '../../../utils/paperExamSpec.js'
+import { resolveExamSpec, EXAM_SPEC_SOURCE } from './paperExamSpec.js'
 
 export const QUIZ_DURATION_MIN = 5
 export const QUIZ_DURATION_MAX = 180

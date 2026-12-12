@@ -1,7 +1,7 @@
 /**
  * Tests for the starting time limit of a past paper's quiz.
  *
- * Run: node src/features/adminPastPapers/lib/paperQuizDuration.test.js
+ * Run: node src/utils/paperQuizDuration.test.js
  */
 
 import assert from 'node:assert'
