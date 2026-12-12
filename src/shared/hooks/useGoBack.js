@@ -4,10 +4,14 @@
  * Both read the rules in `shared/utils/navHistoryCore.js`; see that file for
  * why an arrow must never simply push its destination.
  *
- *   useGoUp('/notes')      → "‹ Back to Notes": pop if Notes is the page
- *                            behind this one, otherwise replace with Notes.
- *   useGoBack('/dashboard')→ "‹ Go back": step back if the app has history,
- *                            otherwise land on the fallback, never outside.
+ *   useGoUp(parent)    → "‹ Back to Notes": pop if the parent is the page
+ *                        behind this one, otherwise replace with the parent.
+ *   useGoBack(fallback)→ "‹ Go back": step back if the app has history,
+ *                        otherwise land on the fallback, never outside.
+ *
+ * Pass the destination as a plain string literal at the call site:
+ * `test:learner-link-audience` reads these calls as links, exactly as it
+ * reads `navigate(...)`, and it cannot classify a computed one.
  */
 import { useCallback } from 'react'
 import { useNavigate } from 'react-router-dom'

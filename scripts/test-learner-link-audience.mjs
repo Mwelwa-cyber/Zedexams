@@ -128,8 +128,12 @@ function* sourceFiles(dir) {
   }
 }
 
-// `to="/x"`, `to={'/x'}`, `href="/x"`, `navigate('/x')`, `navigate("/x")`.
-const LINK = /(?:\bto=|\bhref=|\bnavigate\()\s*[{(]?\s*['"](\/[A-Za-z0-9\-_/]*)['"]/g
+// `to="/x"`, `to={'/x'}`, `href="/x"`, `navigate('/x')`, `navigate("/x")`,
+// and the back-arrow hooks `useGoUp('/x')` / `useGoBack('/x')`
+// (src/shared/hooks/useGoBack.js). Those two are destinations exactly as a
+// `navigate('/x')` is — they replaced fifteen of them — so leaving them out
+// would have shrunk what this guard reads while it went on reporting green.
+const LINK = /(?:\bto=|\bhref=|\bnavigate\(|\buseGoUp\(|\buseGoBack\()\s*[{(]?\s*['"](\/[A-Za-z0-9\-_/]*)['"]/g
 // A destination the parser cannot resolve to a literal.
 const DYNAMIC = /(?:\bto=\{(?!\s*['"])|\bnavigate\(\s*`)/g
 
