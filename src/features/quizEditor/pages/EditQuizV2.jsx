@@ -72,6 +72,8 @@ import {
   resolveInitialCropBox,
   figureMetaForCrop,
 } from '../lib/paperCropDefaults'
+import { paperDurationHint, OLD_DEFAULT_DURATION } from '../lib/paperDurationHint.js'
+import { loadLinkedPaperTiming } from '../lib/linkedPaper.js'
 import { uploadStartPatch, uploadStepPatch, uploadSuccessPatch, uploadFailurePatch } from '../lib/imageUploadPatches.js'
 import { collectAnswerableQuestions, applyAnswerKeyToSections, collectAiAnswerTargets } from '../lib/answerKeyUtils'
 import ReviewPanel from '../components/ReviewPanel'
@@ -748,6 +750,32 @@ export default function EditQuizV2() {
   // Studio (linkedPaperId) and by the legacy converter (sourcePastPaperId),
   // including papers imported before this feature existed.
   const sourcePaperId = form.sourcePastPaperId || form.linkedPaperId || null
+  // "This paper is 75 minutes — use that?" A quiz made before the Studio set
+  // the time sits on the editor's default of 30. The paper is read once, only
+  // for a linked quiz still on that default; the time is NEVER changed for the
+  // admin — the hint is a button they may tap. Rules: lib/paperDurationHint.js.
+  const [linkedPaperTiming, setLinkedPaperTiming] = useState(null)
+  const [durationHintDismissed, setDurationHintDismissed] = useState(false)
+  const onDefaultDuration = Number(form.duration) === OLD_DEFAULT_DURATION
+  useEffect(() => {
+    if (loading || !sourcePaperId || !onDefaultDuration) return undefined
+    let cancelled = false
+    // loadLinkedPaperTiming never rejects (an unreadable paper is null); the
+    // catch is for the promise chain's own sake.
+    loadLinkedPaperTiming(sourcePaperId)
+      .then((timing) => {
+        if (!cancelled) setLinkedPaperTiming(timing ? { paperId: sourcePaperId, ...timing } : null)
+      })
+      .catch(() => {})
+    return () => { cancelled = true }
+  }, [loading, sourcePaperId, onDefaultDuration])
+  const durationHint = paperDurationHint({
+    paperId: sourcePaperId,
+    duration: form.duration,
+    // A timing loaded for a different paper is not this quiz's.
+    paper: linkedPaperTiming?.paperId === sourcePaperId ? linkedPaperTiming : null,
+    dismissed: durationHintDismissed,
+  })
   // Holds a Promise<provider>, not the provider, so the ref can be claimed
   // SYNCHRONOUSLY before the dynamic import's await — see openSourcePageCrop.
   const paperPageProviderRef = useRef(null)
@@ -2274,6 +2302,30 @@ export default function EditQuizV2() {
             <select value={form.subject} onChange={event => setF('subject', event.target.value)} className={SELECT}>{subjectOptions.map(subject => <option key={subject} value={subject}>{subject}</option>)}</select>
             <select value={Number(form.duration) || 30} onChange={event => setF('duration', clampInt(event.target.value, 5, 180, 30))} className={SELECT} aria-label="Quiz duration in minutes">{durationOptions.map(mins => <option key={mins} value={mins}>⏱️ {mins} minutes</option>)}</select>
           </div>
+          {durationHint && (
+            <div
+              role="status"
+              className="flex flex-wrap items-center justify-between gap-2 rounded-xl border-2 border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-900"
+            >
+              <p className="font-bold">⏱️ {durationHint.message}</p>
+              <div className="flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  onClick={() => setF('duration', durationHint.minutes)}
+                  className="min-h-0 rounded-lg bg-amber-500 px-3 py-1.5 text-xs font-black text-white hover:bg-amber-600"
+                >
+                  {durationHint.actionLabel}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setDurationHintDismissed(true)}
+                  className="min-h-0 rounded-lg border border-amber-400 px-3 py-1.5 text-xs font-black text-amber-900 hover:bg-amber-100"
+                >
+                  Keep {OLD_DEFAULT_DURATION} minutes
+                </button>
+              </div>
+            </div>
+          )}
         </div>
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex flex-wrap gap-2">
