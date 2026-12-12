@@ -12,6 +12,9 @@ import {
   addOptionPatch,
   removeOptionPatch,
 } from '../lib/mcqOptions.js'
+import TickPagePreview from './TickPagePreview'
+import { hasTickPage } from '../../../utils/tickPageCore.js'
+import { figureIsTickPageFallback } from '../lib/tickPageEditor.js'
 import { safeImageSrc } from '../../../shared/utils/safeImageSrc.js'
 import DiagramSvg from '../../../curriculum/diagrams/DiagramSvg.jsx'
 import DiagramPicker from '../../../curriculum/diagrams/DiagramPicker.jsx'
@@ -1002,6 +1005,10 @@ const StandaloneQuestionCard = memo(function StandaloneQuestionCard({
           />
           <select
             value={question.type}
+            // A tick-on-the-paper question stays multiple choice: another
+            // type would leave rings on the page with no options behind them.
+            disabled={hasTickPage(question)}
+            title={hasTickPage(question) ? 'Answered on the printed page — the type cannot be changed here' : undefined}
             onChange={event => {
               applyQuestionTypeChange(question, event.target.value, (field, value) => onChange(sectionIndex, field, value))
             }}
@@ -1104,7 +1111,12 @@ const StandaloneQuestionCard = memo(function StandaloneQuestionCard({
         />
       </div>
 
-      <ImageUpload
+      {/* A "tick on the paper" question: the page with its rings. Its own
+          figure is only that page repeated for older apps, so the figure
+          control is hidden rather than offering to remove it. */}
+      <TickPagePreview question={question} onPickAnswer={index => set('correctAnswer', index)} />
+
+      {!figureIsTickPageFallback(question) && <ImageUpload
         label="Upload Question Image"
         hint="Optional · JPG, PNG, WEBP · max 5 MB — or pick a diagram from the library"
         imageUrl={question.imageUrl}
@@ -1128,9 +1140,9 @@ const StandaloneQuestionCard = memo(function StandaloneQuestionCard({
         onPickDiagram={() => setDiagramTarget({ kind: 'question' })}
         onRemoveDiagram={() => set('imageDiagram', null)}
         theme={theme}
-      />
+      />}
 
-      {(question.imageUrl || question.imageDiagram) && (
+      {(question.imageUrl || question.imageDiagram) && !figureIsTickPageFallback(question) && (
         <div className="flex flex-wrap items-center gap-2">
           <span className="theme-text-muted text-xs font-black uppercase tracking-wide">Image position</span>
           <select
@@ -1686,6 +1698,10 @@ const PassageQuestionCard = memo(function PassageQuestionCard({
           />
           <select
             value={question.type}
+            // A tick-on-the-paper question stays multiple choice: another
+            // type would leave rings on the page with no options behind them.
+            disabled={hasTickPage(question)}
+            title={hasTickPage(question) ? 'Answered on the printed page — the type cannot be changed here' : undefined}
             onChange={event => {
               applyQuestionTypeChange(question, event.target.value, set)
             }}
@@ -1761,6 +1777,8 @@ const PassageQuestionCard = memo(function PassageQuestionCard({
           resetKey={aiResetKey}
         />
       </div>
+
+      <TickPagePreview question={question} onPickAnswer={index => set('correctAnswer', index)} />
 
       <div className="space-y-2">
         <p className="theme-text-muted text-xs font-bold">
