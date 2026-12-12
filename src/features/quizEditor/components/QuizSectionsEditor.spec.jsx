@@ -10,7 +10,7 @@
  * heavy per-question leaves (rich editor, AI assistant, diagrams) are stubbed.
  */
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { render, screen, fireEvent } from '@testing-library/react'
+import { render, screen, fireEvent, within } from '@testing-library/react'
 import { emptyQuestion } from '../../../utils/quizSections.js'
 
 // Heavy per-card leaves — stub so the editor mounts fast and self-contained.
@@ -355,11 +355,48 @@ describe('QuizSectionsEditor — cropping a map from the source paper', () => {
     expect(onPassageCropFromPage.mock.calls[0][0]).toBe(0)
   })
 
-  it('offers "From page" to re-crop a map that already has an image', () => {
+  it('offers "Re-crop from paper" to re-crop a map that already has an image', () => {
     const onPassageCropFromPage = vi.fn()
     renderEditor({ sections: [mapSection('https://example.com/map.png')], onPassageCropFromPage })
-    fireEvent.click(screen.getByRole('button', { name: /From page/ }))
+    fireEvent.click(screen.getByRole('button', { name: /Re-crop from paper/ }))
     expect(onPassageCropFromPage).toHaveBeenCalledTimes(1)
+  })
+
+  it('offers "Re-crop from paper" beside Replace and Remove on a question picture', () => {
+    const onStandaloneCropFromPage = vi.fn()
+    const section = standaloneSection('with-pic')
+    section.question = { ...section.question, imageUrl: 'https://example.com/fig.png' }
+    const { container } = renderEditor({ sections: [section], onStandaloneCropFromPage })
+    const frame = container.querySelector('img[src="https://example.com/fig.png"]').parentElement
+    expect(within(frame).getByRole('button', { name: 'Replace' })).toBeInTheDocument()
+    expect(within(frame).getByRole('button', { name: 'Remove' })).toBeInTheDocument()
+    fireEvent.click(within(frame).getByRole('button', { name: 'Re-crop from paper' }))
+    expect(onStandaloneCropFromPage).toHaveBeenCalledTimes(1)
+    expect(onStandaloneCropFromPage.mock.calls[0][0]).toBe(0)
+  })
+
+  it('keeps the current picture on screen while its replacement uploads', () => {
+    const section = standaloneSection('swapping')
+    section.question = {
+      ...section.question,
+      imageUrl: 'https://example.com/old.png',
+      imageUploading: true,
+      imageUploadStep: 'uploading',
+    }
+    const { container } = renderEditor({ sections: [section], onStandaloneCropFromPage: vi.fn() })
+    const frame = container.querySelector('img[src="https://example.com/old.png"]').parentElement
+    expect(within(frame).getByRole('status')).toHaveTextContent(/Uploading the new picture/)
+    // Nothing to press on the picture while the swap is in flight.
+    expect(within(frame).queryAllByRole('button')).toHaveLength(0)
+    expect(screen.queryByRole('button', { name: 'Re-crop from paper' })).toBeNull()
+  })
+
+  it('shows the plain progress card when a first picture uploads', () => {
+    const section = standaloneSection('first-pic')
+    section.question = { ...section.question, imageUrl: '', imageUploading: true, imageUploadStep: 'uploading' }
+    renderEditor({ sections: [section] })
+    expect(screen.getByText('Uploading...')).toBeInTheDocument()
+    expect(screen.queryByText(/This one stays/)).toBeNull()
   })
 
   it('offers no paper crop when the quiz is not linked to a paper', () => {
