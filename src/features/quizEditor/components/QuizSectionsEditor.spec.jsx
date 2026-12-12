@@ -19,11 +19,16 @@ import { emptyQuestion } from '../../../utils/quizSections.js'
 // fire. The rich editor's real onChange hands back its value; we forward the
 // textarea value, which is all the card's setOption/set() paths need.
 vi.mock('./QuizRichField', () => ({
-  default: ({ value, placeholder, onChange }) => (
+  default: ({ value, placeholder, onChange, onPastePlainText }) => (
     <textarea
       placeholder={placeholder || ''}
       value={typeof value === 'string' ? value : ''}
       onChange={(event) => onChange?.(event.target.value)}
+      // The real editor hands the clipboard's plain text to onPastePlainText
+      // and inserts nothing when it answers true (RichEditor.paste.spec.jsx).
+      onPaste={(event) => {
+        if (onPastePlainText?.(event.clipboardData.getData('text/plain')) === true) event.preventDefault()
+      }}
     />
   ),
 }))
@@ -565,5 +570,69 @@ describe('QuizSectionsEditor — AI topic suggestions', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Use ticked' }))
     expect(onStandaloneChange).toHaveBeenCalledWith(1, 'topic', 'Fractions')
     expect(screen.queryByRole('dialog', { name: 'Suggested topics' })).not.toBeInTheDocument()
+  })
+})
+
+describe('QuizSectionsEditor — pasting a whole question into Question Text', () => {
+  const PASTED = '12. Which gas do plants take in?\nA. Oxygen\nB. Carbon dioxide\nC. Nitrogen\nAnswer: B'
+  const blankMcq = (overrides = {}) => ({
+    id: 's1',
+    kind: 'standalone',
+    question: emptyQuestion({ type: 'mcq', text: '', options: ['', '', '', ''], correctAnswer: 0, ...overrides }),
+  })
+  const paste = (text) => fireEvent.paste(screen.getByPlaceholderText('Write your question here...'), {
+    clipboardData: { getData: () => text },
+  })
+
+  it('fills the stem and the options, marks the answer, and offers Undo', () => {
+    const onStandaloneChange = vi.fn()
+    renderEditor({ sections: [blankMcq()], totalQuestions: 1, onStandaloneChange })
+
+    paste(PASTED)
+
+    expect(onStandaloneChange).toHaveBeenCalledWith(0, 'text', 'Which gas do plants take in?')
+    expect(onStandaloneChange).toHaveBeenCalledWith(0, 'options', ['Oxygen', 'Carbon dioxide', 'Nitrogen'])
+    expect(onStandaloneChange).toHaveBeenCalledWith(0, 'correctAnswer', 1)
+    expect(screen.getByRole('status').textContent).toContain('Split into the question and 3 options.')
+
+    onStandaloneChange.mockClear()
+    fireEvent.click(screen.getByRole('button', { name: 'Undo' }))
+    expect(onStandaloneChange).toHaveBeenCalledWith(0, 'text', '')
+    expect(onStandaloneChange).toHaveBeenCalledWith(0, 'options', ['', '', '', ''])
+    expect(onStandaloneChange).toHaveBeenCalledWith(0, 'correctAnswer', 0)
+    expect(screen.queryByRole('status')).toBeNull()
+  })
+
+  it('leaves a question that already has something in it alone', () => {
+    const onStandaloneChange = vi.fn()
+    renderEditor({
+      sections: [blankMcq({ text: '', options: ['', 'Ndola', '', ''] })],
+      totalQuestions: 1,
+      onStandaloneChange,
+    })
+
+    paste(PASTED)
+
+    expect(onStandaloneChange).not.toHaveBeenCalled()
+    expect(screen.queryByRole('status')).toBeNull()
+  })
+
+  it('leaves ordinary text to the editor', () => {
+    const onStandaloneChange = vi.fn()
+    renderEditor({ sections: [blankMcq()], totalQuestions: 1, onStandaloneChange })
+
+    paste('Plants make food in their leaves.')
+
+    expect(onStandaloneChange).not.toHaveBeenCalled()
+  })
+
+  it('drops the Undo offer once the teacher edits the question', () => {
+    const onStandaloneChange = vi.fn()
+    renderEditor({ sections: [blankMcq()], totalQuestions: 1, onStandaloneChange })
+
+    paste(PASTED)
+    fireEvent.change(screen.getByPlaceholderText('Option A'), { target: { value: 'Air' } })
+
+    expect(screen.queryByRole('button', { name: 'Undo' })).toBeNull()
   })
 })

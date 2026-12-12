@@ -79,6 +79,10 @@ export default function RichEditor({
   // Nothing is hidden at any grade, and an absent grade gets the full
   // ordering, so a caller that does not know the grade loses nothing.
   grade,
+  // Optional. Called with the clipboard's plain text on every paste; return
+  // true to say "handled" and the editor inserts nothing. The Quiz Editor
+  // uses it to split a pasted question into the stem and option boxes.
+  onPastePlainText,
 }) {
   // ── Modals ────────────────────────────────────────────────────
   const [showMath,  setShowMath]  = useState(false)
@@ -103,6 +107,9 @@ export default function RichEditor({
   // editor instance every time the parent re-renders.
   const onChangeRef = useRef(onChange)
   useEffect(() => { onChangeRef.current = onChange }, [onChange])
+  // Same reason: the paste hook is read at paste time, never at creation.
+  const onPastePlainTextRef = useRef(onPastePlainText)
+  useEffect(() => { onPastePlainTextRef.current = onPastePlainText }, [onPastePlainText])
 
   // ── Migrate initial content ───────────────────────────────────
   // migrateContent() handles: null, Tiptap JSON, HTML strings, plain text.
@@ -129,6 +136,14 @@ export default function RichEditor({
       },
       // Paste sanitization: strips dangerous HTML from pasted content
       transformPastedHTML: sanitizePastedHTML,
+      // Returning true tells ProseMirror the paste is dealt with (it then
+      // prevents the default insert). Anything else pastes as usual.
+      handlePaste(_view, event) {
+        const handler = onPastePlainTextRef.current
+        if (!handler) return false
+        const text = event?.clipboardData?.getData('text/plain') || ''
+        return text ? handler(text) === true : false
+      },
     },
 
     // Emit Tiptap JSON upward on every content change.
