@@ -199,7 +199,7 @@ describe('QuizSectionsEditor — tick on the paper questions', () => {
     expect(region.querySelector('img').getAttribute('src')).toBe(tickPage.imageUrl)
     expect(within(region).getByText('Answered on the page (page 4)')).toBeInTheDocument()
     expect(within(region).getByText('Correct answer: B')).toBeInTheDocument()
-    const rings = within(region).getAllByRole('button')
+    const rings = within(region).getAllByRole('button', { name: /^Option / })
     expect(rings.map(r => r.getAttribute('aria-label'))).toEqual([
       'Option A', 'Option B, correct answer', 'Option C', 'Option D',
     ])
@@ -213,7 +213,7 @@ describe('QuizSectionsEditor — tick on the paper questions', () => {
     renderEditor({ sections: [tickSection()], totalQuestions: 1, onStandaloneChange })
     fireEvent.click(within(preview()).getByRole('button', { name: 'Option D' }))
     expect(onStandaloneChange).toHaveBeenCalledWith(0, 'correctAnswer', 3)
-    // The rings themselves are never rewritten from the editor.
+    // Choosing the answer never rewrites the rings.
     expect(onStandaloneChange.mock.calls.some(call => call[1] === 'tickPage')).toBe(false)
   })
 
@@ -239,6 +239,109 @@ describe('QuizSectionsEditor — tick on the paper questions', () => {
     renderEditor({ sections: [standaloneSection('plain')], totalQuestions: 1 })
     expect(screen.queryByRole('region', { name: 'Tick on the paper question' })).toBeNull()
     expect(screen.getByDisplayValue('MCQ (4 options)')).not.toBeDisabled()
+  })
+
+  describe('editing the rings', () => {
+    const patchesOf = mock => Object.fromEntries(mock.mock.calls.map(call => [call[1], call[2]]))
+    function openEdit(props = {}) {
+      const onStandaloneChange = vi.fn()
+      renderEditor({ sections: [tickSection(props)], totalQuestions: 1, onStandaloneChange })
+      fireEvent.click(within(preview()).getByRole('button', { name: 'Edit rings' }))
+      return onStandaloneChange
+    }
+
+    it('is off until "Edit rings" is pressed, and Done turns it off again', () => {
+      renderEditor({ sections: [tickSection()], totalQuestions: 1 })
+      expect(within(preview()).queryByRole('button', { name: /Add ring/ })).toBeNull()
+      fireEvent.click(within(preview()).getByRole('button', { name: 'Edit rings' }))
+      expect(within(preview()).getByRole('button', { name: /Add ring/ })).toBeInTheDocument()
+      expect(within(preview()).getByRole('button', { name: 'Move ring B, correct answer' })).toHaveTextContent('B')
+      fireEvent.click(within(preview()).getByRole('button', { name: 'Done' }))
+      expect(within(preview()).getByRole('button', { name: 'Option A' })).toBeInTheDocument()
+    })
+
+    it('an arrow key moves the selected ring one step and nothing else', () => {
+      const onChange = openEdit()
+      fireEvent.keyDown(within(preview()).getByRole('button', { name: 'Move ring A' }), { key: 'ArrowRight' })
+      expect(onChange).toHaveBeenCalledTimes(1)
+      const [, field, value] = onChange.mock.calls[0]
+      expect(field).toBe('tickPage')
+      expect(value.zones).toEqual([{ x: 0.685, y: 0.2 }, ...tickPage.zones.slice(1)])
+    })
+
+    it('in edit mode a click on a ring does not change the correct answer', () => {
+      const onChange = openEdit()
+      fireEvent.click(within(preview()).getByRole('button', { name: 'Move ring D' }))
+      expect(onChange).not.toHaveBeenCalled()
+    })
+
+    it('dragging a ring writes its new place once, on release', () => {
+      const onChange = openEdit()
+      const ring = within(preview()).getByRole('button', { name: 'Move ring A' })
+      ring.parentElement.getBoundingClientRect = () => ({ left: 0, top: 0, width: 400, height: 800 })
+      fireEvent.pointerDown(ring, { clientX: 272, clientY: 160, pointerId: 1 })
+      fireEvent.pointerMove(ring, { clientX: 150, clientY: 300, pointerId: 1 })
+      fireEvent.pointerMove(ring, { clientX: 100, clientY: 400, pointerId: 1 })
+      expect(onChange).not.toHaveBeenCalled()
+      fireEvent.pointerUp(ring, { clientX: 100, clientY: 400, pointerId: 1 })
+      expect(onChange).toHaveBeenCalledTimes(1)
+      expect(onChange.mock.calls[0][2].zones[0]).toEqual({ x: 0.25, y: 0.5 })
+    })
+
+    it('adding a ring adds its letter and keeps the answer', () => {
+      const onChange = openEdit()
+      fireEvent.click(within(preview()).getByRole('button', { name: /Add ring/ }))
+      const patch = patchesOf(onChange)
+      expect(patch.tickPage.zones).toHaveLength(5)
+      expect(patch.options).toEqual(['A', 'B', 'C', 'D', 'E'])
+      expect('correctAnswer' in patch).toBe(false)
+    })
+
+    it('removing a ring above the answer moves the answer with it', () => {
+      const onChange = openEdit()
+      fireEvent.click(within(preview()).getByRole('button', { name: 'Remove A' }))
+      const patch = patchesOf(onChange)
+      expect(patch.tickPage.zones).toEqual(tickPage.zones.slice(1))
+      expect(patch.options).toEqual(['A', 'B', 'C'])
+      expect(patch.correctAnswer).toBe(0)
+    })
+
+    it('the correct ring cannot be removed, and says why', () => {
+      openEdit()
+      const button = within(preview()).getByRole('button', { name: 'Remove B' })
+      expect(button).toBeDisabled()
+      expect(button).toHaveAttribute('title', expect.stringContaining('Choose another correct answer first'))
+    })
+
+    it('stops at six rings and at two', () => {
+      const six = [...tickPage.zones, { x: 0.3, y: 0.3 }, { x: 0.3, y: 0.5 }]
+      openEdit({ tickPage: { ...tickPage, zones: six }, options: ['A', 'B', 'C', 'D', 'E', 'F'] })
+      expect(within(preview()).getByRole('button', { name: /Add ring/ })).toBeDisabled()
+    })
+
+    it('keeps two rings at least', () => {
+      openEdit({ tickPage: { ...tickPage, zones: tickPage.zones.slice(0, 2) }, options: ['A', 'B'], correctAnswer: 0 })
+      expect(within(preview()).getByRole('button', { name: 'Remove B' })).toBeDisabled()
+    })
+
+    it('changes the shape and the size', () => {
+      const onChange = openEdit()
+      fireEvent.change(within(preview()).getByLabelText('Ring shape'), { target: { value: 'box' } })
+      expect(onChange.mock.calls[0][2].zoneShape).toBe('box')
+      fireEvent.change(within(preview()).getByLabelText('Ring size'), { target: { value: '0.1' } })
+      expect(onChange.mock.calls[1][2].zoneSize).toBe(0.1)
+    })
+
+    it('works on a tick question inside a passage', () => {
+      const onPassageQuestionChange = vi.fn()
+      const question = { ...tickSection().question, localId: 'p-tick' }
+      renderEditor({ sections: [passageSection('p', [question])], totalQuestions: 1, onPassageQuestionChange })
+      fireEvent.click(within(preview()).getByRole('button', { name: 'Edit rings' }))
+      fireEvent.keyDown(within(preview()).getByRole('button', { name: 'Move ring A' }), { key: 'ArrowDown' })
+      const [s, q, field, value] = onPassageQuestionChange.mock.calls[0]
+      expect([s, q, field]).toEqual([0, 0, 'tickPage'])
+      expect(value.zones[0]).toEqual({ x: 0.68, y: 0.205 })
+    })
   })
 
   it('shows the page on a tick question that sits inside a passage', () => {

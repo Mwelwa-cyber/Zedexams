@@ -1512,9 +1512,15 @@ over each printed option letter; the learner taps a ring.
   bare A/B/C/D list) and the save hands it back unchanged. The card draws the
   page with its rings (`features/quizEditor/components/TickPagePreview.jsx`,
   rules in `lib/tickPageEditor.js`, `test:tick-page-editor`); tapping a ring
-  sets `correctAnswer`. The editor never moves a ring, and on such a question
-  it locks the type, offers no add/remove option, and hides the figure control
-  while the figure is only the page repeated for older apps.
+  sets `correctAnswer`. On such a question the editor locks the type, offers no
+  add/remove option, and hides the figure control while the figure is only the
+  page repeated for older apps.
+- **"Edit rings" on that card moves, adds and removes rings**
+  (`lib/tickRingEdits.js`, `test:tick-ring-edits`): drag or arrow keys to move,
+  2–6 rings, size, shape, Straighten. Every count change rewrites `options` to
+  the ring letters, the answer follows its ring, and the correct ring cannot be
+  removed. A drag is written once, on release. The page image itself is still
+  chosen only in Past Paper Studio.
 
 ### Three AI surfaces, each on a different model
 

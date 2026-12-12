@@ -8,10 +8,9 @@
  * the learner answers on the page. It is now carried through load and save,
  * and the card draws the page with its rings.
  *
- * What the editor may change is the KEY: tapping a ring marks that letter as
- * the correct answer, exactly as picking a letter in the option list does.
- * Where the rings sit is authored in Past Paper Studio → Quiz → "Tick on the
- * paper"; the editor shows them and leaves them alone.
+ * Tapping a ring marks that letter as the correct answer, exactly as picking
+ * a letter in the option list does. Moving, adding and removing rings is
+ * lib/tickRingEdits.js; this module is only the view.
  */
 import { normalizeTickPage, tickLetter } from '../../../utils/tickPageCore.js'
 
@@ -46,7 +45,7 @@ export function tickPageEditorModel(question) {
     // The learner taps a ring per option, so the two counts must agree.
     mismatch: optionCount === tick.zones.length
       ? null
-      : `This question has ${optionCount} option${optionCount === 1 ? '' : 's'} but ${tick.zones.length} rings on the page. Re-make it in Past Paper Studio → Tick on the paper.`,
+      : `This question has ${optionCount} option${optionCount === 1 ? '' : 's'} but ${tick.zones.length} rings on the page. Add or remove a ring to make them match.`,
   }
 }
 

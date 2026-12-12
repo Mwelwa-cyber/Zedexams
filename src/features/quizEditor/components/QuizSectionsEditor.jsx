@@ -1114,7 +1114,11 @@ const StandaloneQuestionCard = memo(function StandaloneQuestionCard({
       {/* A "tick on the paper" question: the page with its rings. Its own
           figure is only that page repeated for older apps, so the figure
           control is hidden rather than offering to remove it. */}
-      <TickPagePreview question={question} onPickAnswer={index => set('correctAnswer', index)} />
+      <TickPagePreview
+        question={question}
+        onPickAnswer={index => set('correctAnswer', index)}
+        onEditRings={patch => applyOptionPatch(patch, { removed: Boolean(patch?.options) })}
+      />
 
       {!figureIsTickPageFallback(question) && <ImageUpload
         label="Upload Question Image"
@@ -1778,7 +1782,11 @@ const PassageQuestionCard = memo(function PassageQuestionCard({
         />
       </div>
 
-      <TickPagePreview question={question} onPickAnswer={index => set('correctAnswer', index)} />
+      <TickPagePreview
+        question={question}
+        onPickAnswer={index => set('correctAnswer', index)}
+        onEditRings={patch => applyOptionPatch(patch, { removed: Boolean(patch?.options) })}
+      />
 
       <div className="space-y-2">
         <p className="theme-text-muted text-xs font-bold">
