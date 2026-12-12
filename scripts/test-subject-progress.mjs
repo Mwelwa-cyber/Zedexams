@@ -21,23 +21,25 @@ const test = (name, fn) => tests.push([name, fn])
 // ── The denominator is the term's own rows ──────────────────────────
 
 test('the term rows are what the screen lists, for an authored plan', () => {
-  // Grade 7 Integrated Science Term 1 is three rows in the owner's plan.
-  const { rows, planSource } = buildSubjectTermRows({ subjectId: 'science', grade: 7, term: 1 })
+  // Grade 7 Integrated Science Term 1 is five rows in the owner's plan:
+  // the textbook's topics 1 to 3.
+  const { rows, planSource, unplacedCount } = buildSubjectTermRows({ subjectId: 'science', grade: 7, term: 1 })
   assert.equal(planSource, 'authored')
-  const planned = rows.filter((r) => r.planned)
-  assert.equal(planned.length, 3)
-  assert.deepEqual(planned.map((r) => r.name), [
+  assert.equal(unplacedCount, 0)
+  assert.deepEqual(rows.map((r) => r.name), [
     'The Digestive System', 'Diseases — Viruses & Bacteria', 'Fruits & Seeds as Food',
+    'Separating Substances', 'Water Supply System',
   ])
+  assert.ok(rows.every((r) => r.planned))
 })
 
-test('catalogue content the plan does not place shows on every term', () => {
-  const t1 = buildSubjectTermRows({ subjectId: 'science', grade: 7, term: 1 })
-  const t3 = buildSubjectTermRows({ subjectId: 'science', grade: 7, term: 3 })
-  assert.ok(t1.unplacedCount > 0, 'Grade 7 Science has unplaced sub-topics')
-  assert.equal(t1.unplacedCount, t3.unplacedCount)
-  const unplacedIn = (r) => r.rows.filter((x) => !x.planned).map((x) => x.name)
-  assert.deepEqual(unplacedIn(t1), unplacedIn(t3))
+test('a fully placed plan repeats nothing across terms', () => {
+  // Grade 7 Science places every catalogue sub-topic, so no row is on more
+  // than one tab (the Solar System used to show on all three).
+  const names = [1, 2, 3].flatMap((term) =>
+    buildSubjectTermRows({ subjectId: 'science', grade: 7, term }).rows.map((r) => r.name))
+  assert.equal(new Set(names).size, names.length)
+  assert.equal(names.length, 16)
 })
 
 test('a subject with no authored plan gets the divided catalogue', () => {
@@ -294,7 +296,7 @@ test('the home row and the subject screen measure the same topics', () => {
 })
 
 test('the percentage divides by the topic count the row prints', () => {
-  const { topics, summary } = computeSubjectProgress({ subjectId: 'science', grade: 7, term: 1 })
+  const { topics, summary } = computeSubjectProgress({ subjectId: 'science', grade: 7, term: 3 })
   // The old model printed the term rows and divided by the 5 all-year
   // catalogue topics. Same list, one number.
   assert.equal(summary.total, topics.length)

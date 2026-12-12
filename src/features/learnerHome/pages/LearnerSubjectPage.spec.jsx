@@ -207,15 +207,17 @@ describe('LearnerSubjectPage', () => {
     expect(screen.queryByText('Nouns')).toBeNull()
   })
 
-  it('says that unplaced topics are on every tab, rather than hiding them', async () => {
-    // Three Grade 7 Science sub-topics are not in the owner's plan. They are
-    // real syllabus content, so they show — and the screen explains why they
-    // repeat instead of letting it read as a duplication bug.
+  it('every Science topic has one term, so none repeats on every tab', async () => {
+    // The owner placed all sixteen sub-topics by the textbook: Separating
+    // Substances is Term 1, and The Solar System is Term 3 only. Nothing is
+    // left unplaced, so the "not yet placed" line does not show.
     renderSubject('/subjects/science?term=1')
-    await waitFor(() => expect(screen.getByText('The Solar System')).toBeInTheDocument())
-    expect(screen.getByText(/3 topics not\s+yet placed in a term/)).toBeInTheDocument()
+    await waitFor(() => expect(screen.getByText('Separating Substances')).toBeInTheDocument())
+    expect(screen.queryByText('The Solar System')).toBeNull()
+    expect(screen.queryByText(/not\s+yet placed in a term/)).toBeNull()
     fireEvent.click(screen.getByRole('tab', { name: 'Term 3' }))
     await waitFor(() => expect(screen.getByText('The Solar System')).toBeInTheDocument())
+    expect(screen.queryByText('Separating Substances')).toBeNull()
   })
 
   it('opens the seeded note even when its title is worded differently', async () => {
@@ -238,7 +240,7 @@ describe('LearnerSubjectPage', () => {
 
   it('the two Fruits topics open their OWN notes, not each other’s', async () => {
     // "Fruits & Seeds as Food" (Term 1, Health) and "Fruits & Seeds"
-    // (Term 3, Plants) share every meaningful word. Title similarity alone
+    // (Term 2, Plants) share every meaningful word. Title similarity alone
     // sent both to whichever note came first in the array.
     mockMaterials = [
       { id: 'nA', noteFormat: 'study', isPublished: true, grade: '7', subject: 'science', title: '2.2 Fruits' },
@@ -306,17 +308,17 @@ describe('LearnerSubjectPage', () => {
   // what that measurement is allowed to SAY.
 
   it('reports how many of THIS term\u2019s topics are done, not the year\u2019s', async () => {
-    // Grade 7 Science Term 1 is three planned rows plus the unplaced ones.
+    // Grade 7 Science Term 3 is the six rows the plan places there.
     // The old page divided by the five all-year catalogue topics.
     mockQuizzes = [
-      { id: 'q1', subject: 'science', grade: '7', topic: 'The Digestive System' },
-      { id: 'q2', subject: 'science', grade: '7', topic: 'Fruits & Seeds as Food' },
+      { id: 'q1', subject: 'science', grade: '7', topic: 'Energy' },
+      { id: 'q2', subject: 'science', grade: '7', topic: 'Lightning' },
     ]
     mockResults = [
       { id: 'r1', quizId: 'q1', subject: 'Integrated Science', percentage: 95, topicScores: {} },
     ]
-    renderSubject('/subjects/science?term=1')
-    await waitFor(() => expect(screen.getByText('The Digestive System')).toBeInTheDocument())
+    renderSubject('/subjects/science?term=3')
+    await waitFor(() => expect(screen.getByText('Energy')).toBeInTheDocument())
     const rowCount = document.querySelectorAll('.lhx-topic-row').length
     // Not the five all-year catalogue topics the old page divided by.
     expect(rowCount).not.toBe(5)

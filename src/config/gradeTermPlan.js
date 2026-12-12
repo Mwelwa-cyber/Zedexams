@@ -22,9 +22,12 @@
  * runs 7.1 Human Body → 7.6 Materials and Energy across the year, and every
  * planned title matches a real sub-topic in the catalogue).
  *
- * WHAT IS DELIBERATELY ABSENT. The other five Grade 7 subjects, and three
- * Science sub-topics the prototype's plan does not list (The Solar System,
- * Metals and Non-metals, Mining). They are not guessed into a term HERE:
+ * Science was later re-allocated by the owner against the textbook's
+ * contents page: topics 1 to 3 in Term 1, topic 4 in Term 2, topic 5 in
+ * Term 3, so every Science sub-topic now has a term.
+ *
+ * WHAT IS DELIBERATELY ABSENT. The other five Grade 7 subjects. They are
+ * not guessed into a term HERE:
  * this file is the owner's stated allocation, and anything added to it
  * inherits that authority. Sub-topics this plan leaves unplaced show on every
  * tab and the screen says how many there are. Subjects with no plan at all
@@ -90,29 +93,36 @@ const ENGLISH_7 = [
 //
 // It is stated rather than guessed because guessing is genuinely
 // ambiguous here: "Fruits & Seeds as Food" (Term 1, Health — fruit as
-// food) and "Fruits & Seeds" (Term 3, Plants — dispersal) are different
+// food) and "Fruits & Seeds" (Term 2, Plants — dispersal) are different
 // topics whose titles share every meaningful word, and no title-similarity
 // score can separate them. Left to the matcher, both rows opened the same
 // note and one of them was the wrong one. A `seedKey` would be tighter
 // still; the title is what a teacher publishing through the admin tools
 // actually controls, so the matcher stays as the fallback.
 const SCIENCE_7 = [
-  // Term 1 — syllabus 7.1 The human body, 7.2 Health
+  // The owner's allocation, by the textbook's five topics (Dec 2026): Term 1
+  // is topics 1 to 3, Term 2 is topic 4, Term 3 is topic 5. Rows run in the
+  // book's order. The prototype's earlier plan put Topic 3 in Term 2 and
+  // left Topic 5's last three sub-topics out, so they showed on every tab.
+  // Term 1 — 1 The human body, 2 Health, 3 The environment
   { term: 1, title: 'The Digestive System', icon: '🍽️', strand: 'human-body', note: '1.1 The Digestive System' },
   { term: 1, title: 'Diseases — Viruses & Bacteria', icon: '🦠', strand: 'health', note: '2.1 Diseases' },
   { term: 1, title: 'Fruits & Seeds as Food', icon: '🍊', strand: 'health', note: '2.2 Fruits' },
-  // Term 2
-  { term: 2, title: 'Separating Substances', icon: '⚗️', strand: 'environment', note: '3.1 Separating Substances' },
-  { term: 2, title: 'Water Supply System', icon: '💧', strand: 'environment', note: '3.2 Water Supply Systems' },
+  { term: 1, title: 'Separating Substances', icon: '⚗️', strand: 'environment', note: '3.1 Separating Substances' },
+  { term: 1, title: 'Water Supply System', icon: '💧', strand: 'environment', note: '3.2 Water Supply Systems' },
+  // Term 2 — 4 Plants and animals
   { term: 2, title: 'The Flower', icon: '🌸', strand: 'plants-animals', note: '4.1 The Flower' },
   { term: 2, title: 'Pollination & Fertilisation', icon: '🐝', strand: 'plants-animals', note: '4.2 Pollination and Fertilisation' },
-  // Term 3
-  { term: 3, title: 'Fruits & Seeds', icon: '🍎', strand: 'plants-animals', note: '4.3 Fruits and Seeds' },
-  { term: 3, title: 'Seed Dispersal', icon: '🌬️', strand: 'plants-animals', note: '4.4 Seed Dispersal' },
-  { term: 3, title: 'Plant Propagation', icon: '🌱', strand: 'plants-animals', note: '4.5 Propagation' },
+  { term: 2, title: 'Fruits & Seeds', icon: '🍎', strand: 'plants-animals', note: '4.3 Fruits and Seeds' },
+  { term: 2, title: 'Seed Dispersal', icon: '🌬️', strand: 'plants-animals', note: '4.4 Seed Dispersal' },
+  { term: 2, title: 'Plant Propagation', icon: '🌱', strand: 'plants-animals', note: '4.5 Propagation' },
+  // Term 3 — 5 Materials and energy
   { term: 3, title: 'Energy', icon: '⚡', strand: 'materials-energy', note: '5.1 Energy' },
   { term: 3, title: 'Electric Circuits', icon: '🔌', strand: 'materials-energy', note: '5.2 Electric Current and Circuits' },
   { term: 3, title: 'Lightning', icon: '🌩️', strand: 'materials-energy', note: '5.3 Lightning' },
+  { term: 3, title: 'The Solar System', icon: '🪐', strand: 'materials-energy', note: '5.4 The Solar System' },
+  { term: 3, title: 'Metals and Non-metals', icon: '🔩', strand: 'materials-energy', note: '5.5 Metals and Non-metals' },
+  { term: 3, title: 'Mining', icon: '⛏️', strand: 'materials-energy', note: '5.6 Mining' },
 ]
 
 /**
@@ -175,8 +185,8 @@ export function strandTone(strand) {
 /**
  * Catalogue entries the plan does not place in any term.
  *
- * Returned rather than hidden: these are real syllabus content (three Grade 7
- * Science sub-topics today), and dropping them to make the tabs look tidy
+ * Returned rather than hidden: these are real syllabus content (none for
+ * Grade 7 today, but a plan can fall behind the catalogue), and dropping them to make the tabs look tidy
  * would remove curriculum from a child's screen. The caller shows them on
  * every tab and says how many there are.
  *
@@ -216,7 +226,7 @@ export function titlesMatch(a, b) {
 /**
  * The BEST title match among candidates, not the first.
  *
- * First-match is not good enough here and the failure is subtle: Term 3's
+ * First-match is not good enough here and the failure is subtle: Term 2's
  * "Fruits & Seeds" (a Plants and Animals topic about dispersal) matches
  * both "4.3 Fruits and Seeds" and "2.2 Fruits" — the latter being the
  * Health note about fruit as food — and array order decided which the
