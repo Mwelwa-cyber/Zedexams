@@ -12,6 +12,7 @@
  */
 
 import { saveBlob } from './saveBlob.js'
+import { sheetConversion, sheetFormula, SBA_CURRICULUM_OBC } from '../config/sbaCurriculum.js'
 
 const XML_HEAD = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n'
 
@@ -113,6 +114,8 @@ function scheduleSheet(artifact) {
   const columns = artifact.columns || []
   const pupils = artifact.pupils || []
   const total = Number(artifact.total) || 0
+  const curriculum = h.curriculum === 'cbc' ? 'cbc' : SBA_CURRICULUM_OBC
+  const conv = sheetConversion(curriculum)
   const n = columns.length
   const firstTaskIdx = 2 // A=SN, B=NAME, tasks start at C
   const totalCol = colLetter(firstTaskIdx + n)
@@ -132,7 +135,7 @@ function scheduleSheet(artifact) {
         strCell('B3', "PUPIL'S NAME", S.HEAD),
         ...columns.map((c, i) => strCell(`${colLetter(firstTaskIdx + i)}3`, c.label, S.HEAD)),
         strCell(`${totalCol}3`, `TOTAL /${total}`, S.HEAD),
-        strCell(`${sbaCol}3`, 'SBA /10', S.HEAD),
+        strCell(`${sbaCol}3`, conv.column.toUpperCase(), S.HEAD),
       ],
     },
     {
@@ -142,7 +145,7 @@ function scheduleSheet(artifact) {
         strCell('B4', 'Out of', S.CELL),
         ...columns.map((c, i) => numCell(`${colLetter(firstTaskIdx + i)}4`, Number(c.max) || 0, S.CELL_C)),
         numCell(`${totalCol}4`, total, S.CELL_BC),
-        strCell(`${sbaCol}4`, '10', S.CELL_BC),
+        strCell(`${sbaCol}4`, conv.outOf, S.CELL_BC),
       ],
     },
     ...pupils.map((p, pi) => {
@@ -160,14 +163,10 @@ function scheduleSheet(artifact) {
           }),
           // Live total — edit a mark and the row re-totals.
           formulaCell(totalRef, `SUM(${firstTaskCol}${r}:${lastTaskCol}${r})`, S.CELL_BC),
-          // ECZ conversion: round(total / grade-max × 10), clamped to 10.
+          // Old curriculum: round(total / grade-max × 10), clamped to 10; new curriculum: percent.
           // Excel ROUND is half-away-from-zero = half-up for positives, matching
           // the guidelines' conversion table.
-          formulaCell(`${sbaCol}${r}`,
-            total > 0
-              ? `IFERROR(MIN(10,ROUND(${totalRef}/${total}*10,0)),0)`
-              : '0',
-            S.CELL_BC),
+          formulaCell(`${sbaCol}${r}`, sheetFormula(curriculum, totalRef, total), S.CELL_BC),
         ],
       }
     }),

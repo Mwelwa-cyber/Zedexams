@@ -14,6 +14,8 @@ vi.mock('../../../utils/syllabusMapping', () => ({
   syllabiToKbTopics: () => [
     { grade: 'G4', subject: 'mathematics', topic: 'Fractions', subtopics: [] },
     { grade: 'G1', subject: 'numeracy', topic: 'Exploring Materials', subtopics: [] },
+    // New-curriculum Grade 5 — only reachable when the caller locks the framework.
+    { grade: 'G5', subject: 'mathematics', topic: 'Decimals (CBC)', subtopics: [] },
     // zambian_language is the KB-canonical key for the 'cinyanja' teacher-taxonomy value.
     // The picker must normalise 'cinyanja' → 'zambian_language' before looking up
     // topics; without the fix the dropdown was always empty for Cinyanja.
@@ -126,5 +128,24 @@ describe('TopicSubtopicPicker — grade/subject normalisation', () => {
     await waitFor(() =>
       expect(screen.getByRole('option', { name: 'Reading Strategies' })).toBeInTheDocument(),
     )
+  })
+})
+
+describe('TopicSubtopicPicker — lockFramework (SBA old/new curriculum switch)', () => {
+  it('uses the 2023 syllabus for Grade 5 when the framework is locked to 2023', async () => {
+    render(
+      <TopicSubtopicPicker
+        grade="G5"
+        subject="mathematics"
+        framework="2023"
+        lockFramework
+        topic=""
+        subtopic=""
+        onChangeTopic={() => {}}
+        onChangeSubtopic={() => {}}
+      />,
+    )
+    await waitFor(() =>
+      expect(screen.getByRole('option', { name: 'Decimals (CBC)' })).toBeInTheDocument())
   })
 })

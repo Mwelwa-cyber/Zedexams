@@ -31,6 +31,21 @@ describe('SbaWorkflowNote', () => {
     expect(screen.getByRole('link', { name: /Track coverage/i })).toHaveAttribute('href', '/teacher/generate/sba-planner')
   })
 
+  it('describes the new curriculum (Grades 4–5, no Grade 6) and carries it on the links', () => {
+    renderNote({ curriculum: 'cbc' })
+    expect(screen.getByText(/Grades 4 and 5 only/i)).toBeInTheDocument()
+    expect(screen.getByText(/none in Grade 6/i)).toBeInTheDocument()
+    expect(screen.queryByText(/final Grade 7 mark/i)).not.toBeInTheDocument()
+    expect(screen.getByRole('link', { name: /Create tasks/i })).toHaveAttribute('href', '/teacher/generate/sba?curriculum=cbc')
+    expect(screen.getByRole('link', { name: /Record marks/i })).toHaveAttribute('href', '/teacher/generate/sba-tracker?curriculum=cbc')
+  })
+
+  it('keeps the old Grades 5–7 text for the old curriculum', () => {
+    renderNote({ curriculum: 'obc' })
+    expect(screen.getByText(/30% of the final Grade 7 mark/i)).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: /Track coverage/i })).toHaveAttribute('href', '/teacher/generate/sba-planner?curriculum=obc')
+  })
+
   it('marks the current step with "You’re here" and aria-current', () => {
     renderNote({ current: 'tracker' })
     expect(screen.getByText(/you’re here/i)).toBeInTheDocument()

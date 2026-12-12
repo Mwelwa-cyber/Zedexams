@@ -83,7 +83,7 @@ export function buildSbaPlannerDocument(plan, header = {}, opts = {}) {
   children.push(para([
     text('Progress: ', { bold: true, size: 18 }),
     text(`${summary.done || 0} of ${summary.total || 0} tasks marked (${summary.percentComplete || 0}%). `, { size: 18 }),
-    text(`Maximum ${total} marks for this grade → converted to 10%.`, { italics: true, size: 16, color: '6b7280' }),
+    text(`Maximum ${total} marks for this grade${header.curriculum === 'cbc' ? '.' : ' → converted to 10%.'}`, { italics: true, size: 16, color: '6b7280' }),
   ], { spacing: { after: 160 } }))
 
   groups.forEach((g) => {

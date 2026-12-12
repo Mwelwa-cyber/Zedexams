@@ -7,7 +7,7 @@
  * Side-effect free (imports only the pure config/sba taxonomy).
  */
 
-import { getSbaBlueprint } from '../config/sba.js'
+import { getSbaCurriculum, SBA_CURRICULUM_OBC } from '../config/sbaCurriculum.js'
 
 /**
  * The lifecycle stages an SBA task moves through. Only `marked` counts as
@@ -63,8 +63,8 @@ export function summarizeSbaPlan(columns = [], statuses = {}) {
  * Speaking / …) and attach a per-group progress summary. Convenience wrapper
  * used by the planner to render grouped sections with their own progress.
  */
-export function buildSbaPlan(subject, grade, statuses = {}) {
-  const blueprint = getSbaBlueprint(subject, grade)
+export function buildSbaPlan(subject, grade, statuses = {}, curriculum = SBA_CURRICULUM_OBC) {
+  const blueprint = getSbaCurriculum(curriculum).getBlueprint(subject, grade)
   if (!blueprint) return null
   const groups = []
   for (const col of blueprint.columns) {

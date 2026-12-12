@@ -11,18 +11,13 @@
  * (/teacher/generate/sba-tracker).
  */
 
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { generateSbaTask, TEACHER_LANGUAGES } from '../../../utils/teacherTools'
-import {
-  SBA_GRADES,
-  SBA_SUBJECTS,
-  SBA_CTS_COMPONENTS,
-  SBA_BLOOM_LEVELS,
-  getSbaSubject,
-  getSbaTaskTypes,
-  getSbaTaskType,
-} from '../../../config/sba'
+import { SBA_CTS_COMPONENTS, SBA_BLOOM_LEVELS } from '../../../config/sba'
+import { getSbaCbcMarkOptions } from '../../../config/sbaCbc'
+import { SBA_CURRICULUM_CBC } from '../../../config/sbaCurriculum'
+import { useSbaCurriculum, withSbaCurriculum } from '../../../hooks/useSbaCurriculum'
 import { downloadSbaTaskDocx } from '../../../utils/sbaTaskToDocx'
 import { buildDownloadName } from '../../../utils/downloadFilename'
 import { checkDownload } from '../../../utils/downloadGuard'
@@ -35,6 +30,7 @@ import SeoHelmet from '../../seo/SeoHelmet'
 import AiGenerationProgress from '../../ui/AiGenerationProgress'
 import SbaTaskView from '../views/SbaTaskView'
 import SbaWorkflowNote from '../SbaWorkflowNote'
+import SbaCurriculumSwitch from '../SbaCurriculumSwitch'
 import TopicSubtopicPicker from './TopicSubtopicPicker'
 
 const TERMS = [
@@ -44,13 +40,15 @@ const TERMS = [
   { value: 'Term 3', label: 'Term 3' },
 ]
 
-export default function SbaTaskStudio() {
-  const { currentUser, userProfile, isAdmin } = useAuth()
-  const { ensureCanGenerate } = useGenerationGate(currentUser?.uid)
-  const [form, setForm] = useState({
-    grade: 'G5',
+// A fresh form for a curriculum: its first grade, English, and that subject's
+// first task type (the catalogues differ between the two instruments).
+function blankForm(config) {
+  return {
+    grade: config.defaultGrade,
     subject: 'english',
-    taskType: 'reading_comprehension',
+    // Old curriculum keeps its original starting task; new starts at the first.
+    taskType: config.getTaskType('english', 'reading_comprehension')?.value || config.getTaskTypes('english')[0]?.value || '',
+    marks: '',
     component: '',
     term: '',
     topic: '',
@@ -58,7 +56,18 @@ export default function SbaTaskStudio() {
     bloomLevel: '',
     language: 'english',
     instructions: '',
-  })
+  }
+}
+
+// CBC KB subject keys differ from the SBA ones for Science.
+const CBC_SYLLABUS_SUBJECT = { science: 'integrated_science' }
+
+export default function SbaTaskStudio() {
+  const { currentUser, userProfile, isAdmin } = useAuth()
+  const { ensureCanGenerate } = useGenerationGate(currentUser?.uid)
+  const { curriculum, setCurriculum, autoOld, config } = useSbaCurriculum()
+  const isCbc = curriculum === SBA_CURRICULUM_CBC
+  const [form, setForm] = useState(() => blankForm(config))
   const [status, setStatus] = useState('idle')
   const [errorMessage, setErrorMessage] = useState('')
   const [task, setTask] = useState(null)
@@ -76,31 +85,59 @@ export default function SbaTaskStudio() {
     setSchoolName((prev) => prev || userProfile?.school || userProfile?.schoolName || '')
   }, [userProfile?.school, userProfile?.schoolName])
 
-  const subjectMeta = getSbaSubject(form.subject)
-  const taskTypeOptions = useMemo(() => getSbaTaskTypes(form.subject), [form.subject])
-  const currentTaskType = getSbaTaskType(form.subject, form.taskType)
+  const subjectMeta = config.getSubject(form.subject)
+  const taskTypeOptions = useMemo(() => config.getTaskTypes(form.subject), [config, form.subject])
+  const currentTaskType = config.getTaskType(form.subject, form.taskType)
   const needsComponent = Boolean(currentTaskType?.needsComponent)
+  // New curriculum: the same task type carries different marks at different
+  // points in the schedule (e.g. Maths assignment 10 or 20) — let the teacher pick.
+  const markOptions = useMemo(
+    () => (isCbc ? getSbaCbcMarkOptions(form.subject, form.grade, form.taskType) : []),
+    [isCbc, form.subject, form.grade, form.taskType],
+  )
 
-  // Which 2013 syllabus to draw topics/outcomes from. SBA is the Grade 5–7
-  // School Based Assessment instrument, which sits on the 2013 OBC curriculum.
-  // CTS has no syllabus of its own — its components are the KB subjects, so
-  // route the picker through the chosen component. The 2013 OBC names the
-  // technical strand "Design & Technology" (not "Technology Studies"); the
-  // other components map 1:1. (Where the syllabus has no rows, the picker
-  // degrades to free text on its own.)
-  const syllabusSubject = form.subject === 'creative_and_technology_studies' && form.component
-    ? (form.component === 'technology_studies' ? 'design_and_technology' : form.component)
-    : form.subject
+  // Switching curriculum swaps the grades, subjects and task catalogue, so
+  // start the form afresh rather than carrying over values that don't exist.
+  const lastCurriculumRef = useRef(curriculum)
+  useEffect(() => {
+    if (lastCurriculumRef.current === curriculum) return
+    lastCurriculumRef.current = curriculum
+    setForm(blankForm(config))
+    setTask(null)
+    setGenerationId(null)
+    setStatus('idle')
+    setWarning('')
+  }, [curriculum, config])
+
+  // Which syllabus to draw topics/outcomes from. The old SBA sits on the 2013
+  // OBC curriculum; the new one on the 2023 CBC. In the old SBA, CTS has no
+  // syllabus of its own — its components are the KB subjects, so route the
+  // picker through the chosen component (the 2013 OBC names the technical
+  // strand "Design & Technology"). (Where the syllabus has no rows, the
+  // picker degrades to free text on its own.)
+  const syllabusSubject = isCbc
+    ? (CBC_SYLLABUS_SUBJECT[form.subject] || form.subject)
+    : form.subject === 'creative_and_technology_studies' && form.component
+      ? (form.component === 'technology_studies' ? 'design_and_technology' : form.component)
+      : form.subject
 
   const set = (k, v) => setForm((f) => ({ ...f, [k]: v }))
 
   // Keep task type valid when the subject changes.
   useEffect(() => {
-    if (!getSbaTaskType(form.subject, form.taskType)) {
-      const first = getSbaTaskTypes(form.subject)[0]
+    if (!config.getTaskType(form.subject, form.taskType)) {
+      const first = config.getTaskTypes(form.subject)[0]
       if (first) setForm((f) => ({ ...f, taskType: first.value }))
     }
-  }, [form.subject, form.taskType])
+  }, [config, form.subject, form.taskType])
+
+  // Keep the marks choice valid for the task type (new curriculum only).
+  useEffect(() => {
+    if (!isCbc) return
+    if (markOptions.length && !markOptions.includes(Number(form.marks))) {
+      setForm((f) => ({ ...f, marks: String(markOptions[0]) }))
+    }
+  }, [isCbc, markOptions, form.marks])
 
   // Default a CTS component when one is required, clear it otherwise.
   useEffect(() => {
@@ -119,7 +156,11 @@ export default function SbaTaskStudio() {
     setWarning('')
     setTask(null)
     setGenerationId(null)
-    const res = await generateSbaTask(form)
+    const res = await generateSbaTask({
+      ...form,
+      curriculum,
+      marks: isCbc ? Number(form.marks) || undefined : undefined,
+    })
     if (!res.ok) {
       setStatus('error')
       setErrorMessage(res.error || 'Generation failed.')
@@ -132,7 +173,7 @@ export default function SbaTaskStudio() {
     if (res.data.generationId) {
       attachLibraryToGeneration(res.data.generationId, {
         libraryType: LIBRARY_TYPES.SBA_TASKS,
-        syllabusHint: 'OBC',
+        syllabusHint: config.libraryHint,
         grade: form.grade,
         subject: form.subject,
         term: form.term ? Number(form.term.replace(/\D/g, '')) : null,
@@ -171,17 +212,21 @@ export default function SbaTaskStudio() {
         <StudioPageHeader
           eyebrow="SBA Studio"
           title="School Based Assessment tasks, the ECZ way"
-          subtitle="One compliant task at a time — the right task type, Bloom level and marking scheme for Grades 5–7. No multiple choice."
+          subtitle={isCbc
+            ? 'One compliant task at a time — the right task type and marking scheme for Grades 4–5 under the new curriculum. No multiple choice.'
+            : 'One compliant task at a time — the right task type, Bloom level and marking scheme for Grades 5–7. No multiple choice.'}
           emoji="🏫"
         />
 
-        <SbaWorkflowNote current="studio" />
+        <SbaCurriculumSwitch curriculum={curriculum} onChange={setCurriculum} autoOld={autoOld} />
+
+        <SbaWorkflowNote current="studio" curriculum={curriculum} />
 
         <div className="flex flex-wrap gap-2 mb-4 text-xs">
-          <Link to="/teacher/generate/sba-tracker" className="studio-btn-ghost">
+          <Link to={withSbaCurriculum('/teacher/generate/sba-tracker', curriculum)} className="studio-btn-ghost">
             🧮 Open the SBA Mark Tracker →
           </Link>
-          <Link to="/teacher/generate/sba-planner" className="studio-btn-ghost">
+          <Link to={withSbaCurriculum('/teacher/generate/sba-planner', curriculum)} className="studio-btn-ghost">
             🗂️ Open the SBA Year Planner →
           </Link>
         </div>
@@ -195,7 +240,7 @@ export default function SbaTaskStudio() {
                 <select value={form.grade}
                   onChange={(e) => setForm((f) => ({ ...f, grade: e.target.value, topic: '', outcome: '' }))}
                   className="studio-input">
-                  {SBA_GRADES.map((g) => <option key={g.value} value={g.value}>{g.label}</option>)}
+                  {config.grades.map((g) => <option key={g.value} value={g.value}>{g.label}</option>)}
                 </select>
               </div>
               <div>
@@ -203,7 +248,7 @@ export default function SbaTaskStudio() {
                 <select value={form.subject}
                   onChange={(e) => setForm((f) => ({ ...f, subject: e.target.value, topic: '', outcome: '' }))}
                   className="studio-input">
-                  {SBA_SUBJECTS.map((s) => <option key={s.value} value={s.value}>{s.label}</option>)}
+                  {config.subjects.map((s) => <option key={s.value} value={s.value}>{s.label}</option>)}
                 </select>
               </div>
             </div>
@@ -213,11 +258,23 @@ export default function SbaTaskStudio() {
               <select value={form.taskType} onChange={(e) => set('taskType', e.target.value)} className="studio-input">
                 {taskTypeOptions.map((t) => (
                   <option key={t.value} value={t.value}>
-                    {t.group && subjectMeta?.kind === 'language' ? `${t.group} · ` : ''}{t.label} ({t.defaultMarks})
+                    {t.group && subjectMeta?.kind === 'language' ? `${t.group} · ` : ''}{t.label}{t.defaultMarks ? ` (${t.defaultMarks})` : ''}
                   </option>
                 ))}
               </select>
             </div>
+
+            {isCbc && markOptions.length > 0 && (
+              <div>
+                <label className="studio-label">Marks</label>
+                <select value={form.marks} onChange={(e) => set('marks', e.target.value)} className="studio-input">
+                  {markOptions.map((m) => <option key={m} value={m}>{m} marks</option>)}
+                </select>
+                <p className="text-[11px] mt-1" style={{ color: '#7a8e94' }}>
+                  As allocated in the ECZ 2026 assessment schedule for this task type.
+                </p>
+              </div>
+            )}
 
             {needsComponent && (
               <div>
@@ -249,7 +306,8 @@ export default function SbaTaskStudio() {
             <TopicSubtopicPicker
               grade={form.grade}
               subject={syllabusSubject}
-              framework="2013"
+              framework={config.framework}
+              lockFramework
               topic={form.topic}
               subtopic={form.outcome}
               onChangeTopic={(v) => set('topic', v)}
@@ -262,7 +320,9 @@ export default function SbaTaskStudio() {
               subtopicMaxLength={200}
             />
             <p className="text-[11px] -mt-2" style={{ color: '#7a8e94' }}>
-              Topics come from the <strong>2013 (OBC)</strong> syllabus — the curriculum SBA is assessed against.
+              {isCbc
+                ? <>Topics come from the <strong>2023 (CBC)</strong> syllabus — the curriculum this SBA is assessed against.</>
+                : <>Topics come from the <strong>2013 (OBC)</strong> syllabus — the curriculum this SBA is assessed against.</>}
             </p>
 
             <div className="grid grid-cols-2 gap-3">

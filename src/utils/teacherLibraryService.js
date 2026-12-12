@@ -391,7 +391,7 @@ export async function saveSbaMarkSheetGeneration({ uid, existingId, artifact }) 
     },
     classification: {
       libraryType: LIBRARY_TYPES.SBA_MARK_SHEETS,
-      syllabusHint: 'OBC',
+      syllabusHint: header.curriculum === 'cbc' ? 'CBC' : 'OBC',
       grade: header.grade,
       subject: header.subject,
     },
@@ -416,7 +416,7 @@ export async function saveSbaPlanGeneration({ uid, existingId, artifact }) {
     },
     classification: {
       libraryType: LIBRARY_TYPES.SBA_PLANS,
-      syllabusHint: 'OBC',
+      syllabusHint: header.curriculum === 'cbc' ? 'CBC' : 'OBC',
       grade: header.grade,
       subject: header.subject,
     },

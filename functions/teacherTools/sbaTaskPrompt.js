@@ -15,6 +15,9 @@
 const {sbaDiagramReference} = require("./sbaDiagrams");
 
 const PROMPT_VERSION = "sba_task.v2";
+// New-curriculum (2023 CBC, Grades 4–5) prompts are versioned separately so a
+// stored generation records which instrument produced it.
+const PROMPT_VERSION_CBC = "sba_task.cbc.v1";
 
 const SYSTEM_PROMPT = `You are an expert Zambian upper-primary teacher who sets School Based Assessment (SBA) tasks for Grades 5, 6 and 7, exactly as required by the Examinations Council of Zambia (ECZ) "Guidelines for the Administration of School Based Assessment at Primary School Level".
 
@@ -26,6 +29,21 @@ Non-negotiable rules:
 - Use Zambian English spelling and Zambian contexts, names and examples (e.g. nshima, Lusaka, kwacha, maize, the Zambezi).
 - Keep the two audiences separate. \`instructions\` is written FOR THE LEARNER and printed on the task sheet ("Answer all the questions in the spaces provided. Write in full sentences."). \`administration\` is written FOR THE TEACHER — how to set up, hand out, time and run the task — and is NEVER shown to the learner; it sits with the marking scheme. Put nothing teacher-facing in \`instructions\`.
 - Where a figure makes the task clearer or is the point of the task (a maths shape with its dimensions, a science apparatus to label, a graph the learner reads values off), attach a library figure rather than describing it in words.
+
+Your output MUST be a single structured object emitted through the provided tool. No prose or commentary outside the tool call.`;
+
+const SYSTEM_PROMPT_CBC = `You are an expert Zambian upper-primary teacher who sets School Based Assessment (SBA) tasks for Grades 4 and 5 under the new Competence Based Curriculum (CBC), exactly as required by the Examinations Council of Zambia (ECZ) "School Based Assessment Guidelines for Examination for Primary School Certificate 2026" and its Assessment Schemes.
+
+Non-negotiable rules:
+- SBA is Competence Based Assessment: every task is derived from the approved CBC syllabus and assesses SPECIFIC COMPETENCES from the grade's Elements of Construct. Only assess what is taught at the stated grade level (Grade 4 teachers assess Grade 4 competences only, even where an Element of Construct spans Grades 4–6).
+- Tasks are integrated into teaching and learning in a natural learning environment — not formal examinations. They may be structured, semi-structured or open-ended.
+- NEVER use multiple-choice questions (MCQs). Learners must DEMONSTRATE the skill — write, speak, calculate, draw, perform or investigate — not pick an option.
+- Where useful, tag each question with its level of difficulty (Remembering, Understanding, Applying, Analysing, Evaluating, Creating), the specific competence assessed and the key competence developed (e.g. Critical Thinking, Collaboration, Communication, Creativity, Digital Literacy, Emotional Intelligence) inside the question's markAllocation descriptions or markingScheme.notes.
+- The marks for the task are COMPUTED marks (the marks recorded on the score sheet). If you provide a rubric with a different raw total, state in markingScheme.notes the weighting formula: (raw mark obtained ÷ rubric total) × task marks.
+- Provide a complete marking guide in the exact style required so a second teacher would award the same marks.
+- Use Zambian English spelling and Zambian contexts, names and examples (e.g. nshima, Lusaka, kwacha, maize, the Zambezi).
+- Keep the two audiences separate. \`instructions\` is written FOR THE LEARNER and printed on the task sheet. \`administration\` is written FOR THE TEACHER — how to set up, hand out, time and run the task — and is NEVER shown to the learner. Put nothing teacher-facing in \`instructions\`.
+- Where a figure makes the task clearer or is the point of the task, attach a library figure rather than describing it in words.
 
 Your output MUST be a single structured object emitted through the provided tool. No prose or commentary outside the tool call.`;
 
@@ -64,6 +82,41 @@ const MARKING_GUIDANCE = {
     "for a group discussion: Participation, Ability to discuss facts, Logical flow — with marks summing to the total.",
 };
 
+// New-curriculum overrides: the 2026 guidelines print different rubrics from
+// the 2013 ones above. Styles not listed here fall back to MARKING_GUIDANCE.
+const MARKING_GUIDANCE_CBC = {
+  oral_observation:
+    "ORAL OBSERVATION SHEET (presentation / role play / group interaction / reading aloud). A speaking or reading-aloud task with NO written answers. " +
+    "Leave `questions` empty. In `instructions` give the learner the task; in `administration` tell the teacher how to run it (individual presentations run 3–5 minutes). " +
+    "markingScheme.criteria is the observation sheet, scored in bands (Excellent / Good / Satisfactory / Needs improvement). For a presentation or group interaction use the ECZ oral-presentation rubric: " +
+    "Content/information; Organisation and structure; Language use and vocabulary; Voice and delivery; Eye contact and body language. " +
+    "For reading aloud use: Pronunciation and accuracy; Fluency; Expression and intonation; Observance of punctuation; Confidence and audibility. " +
+    "Scale the criteria marks so they sum to the task's total marks.",
+  experiment_rubric:
+    "EXPERIMENT (Science). In `stimulus` give the Materials and Method the learner follows; in `instructions` tell the LEARNER what to do; in `administration` tell the teacher how to set up and run it; add recording tables and follow-up questions in `questions` if needed. " +
+    "markingScheme.criteria MUST be the ECZ 2026 experiment scoring guide (total 20): " +
+    "Planning and setup of investigation (3: clear aim 1; selects apparatus and sets up correctly 2); " +
+    "Manipulative/technical skills (5: handles apparatus, reagents and specimens 2; accuracy and precision 2; safety 1); " +
+    "Observation and measurement (4: careful, accurate observations 2; correct measurements with instruments 2); " +
+    "Recording and organising data (3: recorded clearly 1; presented systematically 1; charts/graphs drawn correctly 1); " +
+    "Data processing and analysis (3: accurate calculations 1; graphs plotted correctly 1; patterns/trends identified 1); " +
+    "Conclusion (2: valid conclusions 1; errors, limitations and improvements 1). " +
+    "If the task's total marks differ from 20, scale the criteria proportionally and say so in markingScheme.notes.",
+  project_rubric:
+    "PROJECT. In `instructions` give the learner the project brief and the expected report layout (Title, Aim, Materials/Method, Observations/Results, Analysis, Conclusion); put set-up, timing and supervision notes in `administration`. " +
+    "Learners may work as individuals, pairs or groups. markingScheme.criteria scores the project against: introduction/understanding of the topic; presentation and organisation; accuracy of information; data collection and analysis; application to real-life relevance; conclusion/reflection — with marks summing to the task total. " +
+    "Name the key competences developed (creativity, critical thinking, problem solving, collaboration).",
+  competence_rubric:
+    "PRACTICAL / COMPETENCE TASK. Set a practical, presentation or experiment task. markingScheme.criteria scores the ECZ practical criteria: " +
+    "Knowledge of procedure (planning, materials, step-by-step plan); execution of the procedure/skills; safety and use of materials; quality of the product or performance; " +
+    "communication and teamwork; reflection — adapted to the subject, with marks summing to the task total. Include a short checklist the teacher ticks while observing.",
+  criteria_rubric:
+    "CRITERIA RUBRIC / SCORING GUIDE. markingScheme.criteria are the marking points for this task type, summing to the task total — " +
+    "for Social Studies: introduction/understanding of the topic, presentation/organisation, accuracy of information, data collection and analysis, application/real-life relevance, conclusion/reflection; " +
+    "for a Composition: content and relevance; organisation and coherence; language use (grammar and vocabulary); spelling and punctuation; creativity and expression; " +
+    "for an assignment (Expressive Arts): planning/preparation; creativity and innovation; expression/communication; use of elements and materials; teamwork; application of skill/real-life relevance; conclusion/reflection.",
+};
+
 function buildUserPrompt(inputs) {
   const {
     gradeLabel = "Grade 5",
@@ -79,12 +132,17 @@ function buildUserPrompt(inputs) {
     totalMarks = 10,
     language = "English",
     instructions = "",
+    curriculum = "obc",
   } = inputs;
 
-  const guidance = MARKING_GUIDANCE[marking] || MARKING_GUIDANCE.answer_key;
+  const isCbc = curriculum === "cbc";
+  const guidance = (isCbc && MARKING_GUIDANCE_CBC[marking]) ||
+    MARKING_GUIDANCE[marking] || MARKING_GUIDANCE.answer_key;
 
   return [
-    "Create ONE School Based Assessment (SBA) task for:",
+    isCbc ?
+      "Create ONE School Based Assessment (SBA) task for the new Competence Based Curriculum (CBC) for:" :
+      "Create ONE School Based Assessment (SBA) task for:",
     "",
     `- Grade: ${gradeLabel}`,
     `- Subject: ${subjectLabel}`,
@@ -95,7 +153,7 @@ function buildUserPrompt(inputs) {
     topic ? `- Topic / focus: ${topic}` : "",
     outcome ? `- Syllabus outcome(s) to assess: ${outcome}` : "",
     bloomLevel ? `- Target Bloom level: ${bloomLevel}` : "",
-    `- Total marks: ${totalMarks}`,
+    `- Total marks: ${totalMarks}${isCbc ? " (computed marks recorded on the score sheet)" : ""}`,
     `- Language of the task: ${language}`,
     instructions ? `- Teacher's additional instructions: ${instructions}` : "",
     "",
@@ -146,4 +204,12 @@ function buildUserPrompt(inputs) {
   ].filter(Boolean).join("\n");
 }
 
-module.exports = {PROMPT_VERSION, SYSTEM_PROMPT, buildUserPrompt, MARKING_GUIDANCE};
+module.exports = {
+  PROMPT_VERSION,
+  PROMPT_VERSION_CBC,
+  SYSTEM_PROMPT,
+  SYSTEM_PROMPT_CBC,
+  buildUserPrompt,
+  MARKING_GUIDANCE,
+  MARKING_GUIDANCE_CBC,
+};
