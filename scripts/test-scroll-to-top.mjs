@@ -92,6 +92,15 @@ test('ScrollToTop returns null (render-nothing component)', () => {
   )
 })
 
+test('ScrollToTop restores the position on back instead of resetting it', () => {
+  // Scrolling to the top on EVERY navigation, back included, lost the
+  // learner's place in a long list. The decision is navHistoryCore's.
+  assert(
+    /useNavigationType/.test(componentSrc) && /scrollTargetFor/.test(componentSrc),
+    'ScrollToTop.jsx no longer asks scrollTargetFor/useNavigationType — back would reset scroll to the top again',
+  )
+})
+
 // ── 2. App.jsx wires the component ───────────────────────────────────
 console.log('\nApp.jsx integration')
 

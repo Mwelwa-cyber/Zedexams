@@ -31,6 +31,7 @@ import { NOTE_FORMAT, getGradeSubjects } from '../../../config/curriculum'
 import { reportClientError } from '../../../utils/clientErrorReporting'
 import SeoHelmet from '../../../shared/components/SeoHelmet'
 import Skeleton from '../../../shared/components/Skeleton'
+import { useGoUp } from '../../../shared/hooks/useGoBack.js'
 
 // Per-subject row icon (the prototype gives each topic a small emoji
 // tile; per-note art is a content field the pipeline can add later).
@@ -66,6 +67,7 @@ const DEMO_ROW = {
 
 export function LearnerNotesList() {
   const navigate = useNavigate()
+  const goUp = useGoUp('/dashboard')
   const { profile } = useLearnerProfile()
   const grade = profile?.grade
 
@@ -187,7 +189,7 @@ export function LearnerNotesList() {
     <>
       <SeoHelmet title="Notes" path="/notes" noIndex />
       <div className="lhx-back-row">
-        <button type="button" className="lhx-back-btn" aria-label="Back to Home" onClick={() => navigate('/dashboard')}>‹</button>
+        <button type="button" className="lhx-back-btn" aria-label="Back to Home" onClick={goUp}>‹</button>
         <div>
           <div className="lhx-back-title">Notes</div>
           <div className="lhx-back-sub">Quick revision{grade ? ` · Grade ${grade}` : ''}</div>

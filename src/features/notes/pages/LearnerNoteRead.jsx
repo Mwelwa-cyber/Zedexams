@@ -27,15 +27,16 @@ import { SaveOfflineButton } from '../components/SaveOfflineButton'
 import { readLearnStep, writeLearnStep } from '../lib/learnStep'
 import SeoHelmet from '../../../shared/components/SeoHelmet'
 import TopLine from '../../../shared/components/TopLine'
+import { useGoUp } from '../../../shared/hooks/useGoBack.js'
 
 function HubShell({ title, children }) {
-  const navigate = useNavigate()
+  const goUp = useGoUp('/notes')
   return (
     <div className="lhx">
       <SeoHelmet title={title} noIndex />
       <div className="lhx-page">
         <div className="lhx-back-row">
-          <button type="button" className="lhx-back-btn" aria-label="Back to Notes" onClick={() => navigate('/notes')}>‹</button>
+          <button type="button" className="lhx-back-btn" aria-label="Back to Notes" onClick={goUp}>‹</button>
           <div className="lhx-back-sub">Back to Notes</div>
         </div>
         {children}
@@ -47,6 +48,7 @@ function HubShell({ title, children }) {
 export function LearnerNoteRead() {
   const { id } = useParams()
   const navigate = useNavigate()
+  const goUp = useGoUp('/notes')
   const [searchParams, setSearchParams] = useSearchParams()
   const { note, loading, error } = useOfflineNote(id)
   const { planState } = useEntitlements()
@@ -195,7 +197,7 @@ export function LearnerNoteRead() {
           resumeStep={resumeStep}
           onStepReached={handleStepReached}
           onModeChange={handleModeChange}
-          onBack={() => navigate('/notes')}
+          onBack={goUp}
           previewLimit={preview.limit}
           lockSlot={preview.locked ? <NoteContinueLock noteId={id} lockedSections={preview.lockedSections} /> : null}
           footer={<div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}><SaveOfflineButton note={note} /></div>}

@@ -31,7 +31,7 @@
  */
 
 import { useEffect, useMemo, useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link } from 'react-router-dom'
 import { useAuth } from '../../../contexts/AuthContext'
 import useExamTimetables from '../../../hooks/useExamTimetables'
 import { isNativePlatform } from '../../../utils/runtime'
@@ -54,6 +54,7 @@ import {
   getDueReminders,
   lusakaDateString,
 } from '../../../utils/examTimetableLogic'
+import { useGoUp } from '../../../shared/hooks/useGoBack.js'
 
 // localStorage guards — a blocked or full storage (Safari private mode)
 // must never break the page.
@@ -496,7 +497,7 @@ function PastTimetables({ archived, nowMs }) {
 // ── Page ───────────────────────────────────────────────────────────
 
 export default function ExamTimetablePage() {
-  const navigate = useNavigate()
+  const goUp = useGoUp('/papers')
   const { currentUser, userProfile } = useAuth()
   // Grade-agnostic page; learners without a grade set get the Grade-7
   // PSLE timetable, matching the Home chip's gate.
@@ -553,7 +554,7 @@ export default function ExamTimetablePage() {
     <>
       <SeoHelmet title="Exam Timetable" path="/timetable" noIndex />
       <div className="lhx-back-row">
-        <button type="button" className="lhx-back-btn" aria-label="Back to Papers" onClick={() => navigate('/papers')}>
+        <button type="button" className="lhx-back-btn" aria-label="Back to Papers" onClick={goUp}>
           ‹
         </button>
         <div>

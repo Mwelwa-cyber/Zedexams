@@ -1,0 +1,134 @@
+/**
+ * Back behaviour against the REAL router and the real history object.
+ *
+ * `test:nav-history-core` proves the rules. What it cannot prove is the one
+ * thing they all rest on: that React Router's BrowserRouter writes an `idx`
+ * into `history.state` and keeps it across replace. If a router upgrade ever
+ * drops that, every arrow silently degrades to "replace" — these fail instead.
+ */
+import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { render, screen, fireEvent, act, waitFor } from '@testing-library/react'
+import { BrowserRouter, Routes, Route, Link, useLocation } from 'react-router-dom'
+
+vi.mock('../../../hooks/useHideOnScroll', () => ({ default: () => false }))
+
+import ScrollToTop from '../../../shared/components/ScrollToTop'
+import LearnerBottomNav from './LearnerBottomNav'
+import { useGoUp } from '../../../shared/hooks/useGoBack'
+import { readHistoryIdx, resetNavHistory, resetScrollMemory } from '../../../shared/utils/navHistoryCore'
+
+function Where() {
+  const { pathname } = useLocation()
+  return <p data-testid="where">{pathname}</p>
+}
+function Note() {
+  const goUp = useGoUp('/notes')
+  return <button type="button" onClick={goUp}>up-to-notes</button>
+}
+function App() {
+  return (
+    <BrowserRouter>
+      <ScrollToTop />
+      <Where />
+      <Routes>
+        <Route path="/dashboard" element={<Link to="/notes/n1">home-card</Link>} />
+        <Route path="/notes" element={<Link to="/notes/n1">open-note</Link>} />
+        <Route path="/notes/:id" element={<Note />} />
+        <Route path="*" element={null} />
+      </Routes>
+      <LearnerBottomNav homePath="/dashboard" learnerRoutesOpen />
+    </BrowserRouter>
+  )
+}
+
+const where = () => screen.getByTestId('where').textContent
+const tapTab = (name) => fireEvent.click(screen.getByRole('link', { name }))
+async function back() {
+  await act(async () => { window.history.back() })
+}
+
+beforeEach(() => {
+  // jsdom implements no scrolling: stand in a window whose scrollY follows
+  // scrollTo, which is all the restore loop needs to settle.
+  Object.defineProperty(window, 'scrollY', { value: 0, configurable: true })
+  window.scrollTo = vi.fn((arg, y) => {
+    const top = typeof arg === 'object' ? arg.top : y
+    Object.defineProperty(window, 'scrollY', { value: top ?? 0, configurable: true })
+  })
+  resetNavHistory()
+  resetScrollMemory()
+  window.history.replaceState(null, '', '/dashboard')
+})
+
+describe('back, against the real router', () => {
+  it('the router writes the history index these rules depend on', () => {
+    render(<App />)
+    const start = readHistoryIdx()
+    expect(start).not.toBeNull()
+    tapTab('Papers')
+    expect(readHistoryIdx()).toBe(start + 1)
+  })
+
+  it('a tour of every tab leaves one step back to Home', async () => {
+    render(<App />)
+    const start = readHistoryIdx()
+    tapTab('Papers'); tapTab('Notes'); tapTab('Games')
+    expect(where()).toBe('/games')
+    // Three tabs visited, ONE entry added.
+    expect(readHistoryIdx()).toBe(start + 1)
+    await back()
+    await waitFor(() => expect(where()).toBe('/dashboard'))
+    expect(readHistoryIdx()).toBe(start)
+  })
+
+  it('tapping Home from a tab pops back instead of stacking a second Home', async () => {
+    render(<App />)
+    const start = readHistoryIdx()
+    tapTab('Papers'); tapTab('Games')
+    tapTab('Home')
+    await waitFor(() => expect(where()).toBe('/dashboard'))
+    expect(readHistoryIdx()).toBe(start)
+  })
+
+  it('Notes → note → "‹" pops, so hardware back does not return into the note', async () => {
+    render(<App />)
+    tapTab('Notes')
+    const atNotes = readHistoryIdx()
+    fireEvent.click(screen.getByText('open-note'))
+    expect(where()).toBe('/notes/n1')
+    fireEvent.click(screen.getByText('up-to-notes'))
+    await waitFor(() => expect(where()).toBe('/notes'))
+    expect(readHistoryIdx()).toBe(atNotes) // popped, not pushed
+    await back()
+    await waitFor(() => expect(where()).toBe('/dashboard')) // not the note
+  })
+
+  it('Home card → note → "‹ Back to Notes" replaces the note with Notes', async () => {
+    render(<App />)
+    const start = readHistoryIdx()
+    fireEvent.click(screen.getByText('home-card'))
+    fireEvent.click(screen.getByText('up-to-notes'))
+    await waitFor(() => expect(where()).toBe('/notes'))
+    expect(readHistoryIdx()).toBe(start + 1) // took the note's place
+    await back()
+    await waitFor(() => expect(where()).toBe('/dashboard'))
+  })
+
+  it('a new page opens at the top; going back restores the saved position', async () => {
+    const scrollTo = window.scrollTo
+    render(<App />)
+    tapTab('Notes')
+    // The learner scrolls the list…
+    Object.defineProperty(window, 'scrollY', { value: 900, configurable: true })
+    fireEvent.scroll(window)
+    // …opens a note (new page → top)…
+    scrollTo.mockClear()
+    fireEvent.click(screen.getByText('open-note'))
+    expect(scrollTo).toHaveBeenLastCalledWith({ top: 0, behavior: 'instant' })
+    // …and comes back to where they were.
+    scrollTo.mockClear()
+    await back()
+    await waitFor(() => expect(where()).toBe('/notes'))
+    expect(scrollTo).toHaveBeenCalledWith({ top: 900, behavior: 'instant' })
+  })
+})

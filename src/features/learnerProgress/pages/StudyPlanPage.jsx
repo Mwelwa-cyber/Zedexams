@@ -25,6 +25,7 @@ import { capture } from '../../../utils/analytics'
 import { termLabelShort } from '../../../utils/learnerCalendar'
 import { listSessions } from '../../../utils/examTimetableLogic'
 import { buildStudyPlan, focusReason, daysUntil, toMillis } from '../lib/progressCore'
+import { useGoUp } from '../../../shared/hooks/useGoBack.js'
 
 const TOPIC_ICON = '🎯'
 
@@ -38,6 +39,7 @@ function finishedToday(activity, kinds, now = Date.now()) {
 
 export default function StudyPlanPage() {
   const navigate = useNavigate()
+  const goUp = useGoUp('/progress')
   // `grade` is no longer read — it only ever scoped the retired practise
   // deep link below.
   const { loading, error, data, timetables, refresh } = useLearnerDashboard({ extras: true })
@@ -97,7 +99,7 @@ export default function StudyPlanPage() {
     <div>
       <SeoHelmet title="Study Plan" path="/study-plan" noIndex />
       <div className="lhx-back-row">
-        <button type="button" className="lhx-back-btn" aria-label="Back to My Progress" onClick={() => navigate('/progress')}>‹</button>
+        <button type="button" className="lhx-back-btn" aria-label="Back to My Progress" onClick={goUp}>‹</button>
         <div>
           <div className="lhx-back-title">Study Plan</div>
           {data?.activeTerm?.term && <div className="lhx-back-sub">{termLabelShort(data.calendar, data.activeTerm.term)}</div>}

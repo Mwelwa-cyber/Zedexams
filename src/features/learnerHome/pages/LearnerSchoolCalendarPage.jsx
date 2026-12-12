@@ -23,7 +23,6 @@
  * the screen is shorter for leaving them on the teacher's side.
  */
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
 import '../../../shared/styles/learnerTheme.css'
 import SeoHelmet from '../../../shared/components/SeoHelmet'
 import LearnerIcon from '../components/LearnerIcon'
@@ -37,6 +36,7 @@ import {
   upcomingLearnerHolidays,
   whenPhrase,
 } from '../../../utils/learnerCalendar'
+import { useGoBack } from '../../../shared/hooks/useGoBack.js'
 
 const STATUS_BADGE = {
   active: { label: 'Now', cls: 'is-now' },
@@ -116,7 +116,7 @@ function BreakRow({ row }) {
 }
 
 export default function LearnerSchoolCalendarPage() {
-  const navigate = useNavigate()
+  const goBack = useGoBack('/dashboard')
 
   // One reading of the calendar for the whole screen, re-taken when the local
   // date changes. Keying on `dayKey` rather than `[]` is what stops a phone
@@ -162,7 +162,7 @@ export default function LearnerSchoolCalendarPage() {
       <SeoHelmet title="School Calendar" path="/school-calendar" noIndex />
 
       <div className="lhx-back-row">
-        <button type="button" className="lhx-back-btn" aria-label="Go back" onClick={() => navigate(-1)}>‹</button>
+        <button type="button" className="lhx-back-btn" aria-label="Go back" onClick={goBack}>‹</button>
         <div style={{ flex: 1, minWidth: 0 }}>
           <div className="lhx-back-title">School Calendar</div>
           <div className="lhx-back-sub">Zambia Ministry of Education</div>

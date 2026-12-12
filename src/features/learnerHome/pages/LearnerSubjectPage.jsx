@@ -55,6 +55,7 @@ import {
 import { computeSubjectProgress, subjectRowMeta, TOPIC_PASS_MARK } from '../lib/subjectProgressCore'
 import { readJson, writeJson, preferredTermKey } from '../lib/learnerLocal'
 import { capture } from '../../../utils/analytics'
+import { useGoBack } from '../../../shared/hooks/useGoBack.js'
 
 const TERMS = [1, 2, 3]
 
@@ -66,6 +67,7 @@ function subjectMatches(value, subjectId, subjectLabel) {
 export default function LearnerSubjectPage() {
   const { subjectId } = useParams()
   const navigate = useNavigate()
+  const goBack = useGoBack('/dashboard')
   const [params, setParams] = useSearchParams()
   const { currentUser, userProfile } = useAuth()
   const { getQuizzes, getUserResults } = useLearnerFirestore()
@@ -225,7 +227,7 @@ export default function LearnerSubjectPage() {
   return (
     <>
       <div className="lhx-back-row">
-        <button type="button" className="lhx-back-btn" aria-label="Go back" onClick={() => navigate(-1)}>‹</button>
+        <button type="button" className="lhx-back-btn" aria-label="Go back" onClick={goBack}>‹</button>
         <div style={{ flex: 1, minWidth: 0 }}>
           <div className="lhx-back-title">{subjectLabel}</div>
           <div className="lhx-back-sub">

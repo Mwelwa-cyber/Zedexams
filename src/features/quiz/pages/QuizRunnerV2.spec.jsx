@@ -475,7 +475,7 @@ describe('QuizRunnerV2 — answering', () => {
       ),
     )
     // …and we route to the results page for the returned id.
-    await waitFor(() => expect(mockNavigate).toHaveBeenCalledWith('/results/result-99'))
+    await waitFor(() => expect(mockNavigate).toHaveBeenCalledWith('/results/result-99', { replace: true }))
   })
 })
 
@@ -527,7 +527,7 @@ describe('QuizRunnerV2 — session resume', () => {
     expect(mockSaveResult).toHaveBeenCalledWith(
       expect.objectContaining({ quizId: 'quiz-1', mode: 'exam', answers: expect.objectContaining({ q1: 1 }) }),
     )
-    await waitFor(() => expect(mockNavigate).toHaveBeenCalledWith('/results/result-9'))
+    await waitFor(() => expect(mockNavigate).toHaveBeenCalledWith('/results/result-9', { replace: true }))
   })
 })
 

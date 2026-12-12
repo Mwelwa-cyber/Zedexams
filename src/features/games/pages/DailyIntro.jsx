@@ -22,6 +22,7 @@ import { getTodaysChallenge, getMyStreak } from '../../../utils/dailyChallengeSe
 import { resolveLearnerGrade } from '../lib/gamesHubCore'
 import { SectionSkeleton } from '../../learnerHome'
 import SeoHelmet from '../../../shared/components/SeoHelmet'
+import { useGoUp } from '../../../shared/hooks/useGoBack.js'
 
 function todayLabel(d = new Date()) {
   return d.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' })
@@ -29,6 +30,7 @@ function todayLabel(d = new Date()) {
 
 export default function DailyIntro() {
   const navigate = useNavigate()
+  const goUp = useGoUp('/games')
   const { currentUser, userProfile } = useAuth()
   // The SAME grade the hub scoped its daily card to. If these two ever
   // disagreed, the card would open on a different quiz than the one it
@@ -56,7 +58,7 @@ export default function DailyIntro() {
     <div>
       <SeoHelmet title="Today's Challenge" path="/games/daily" noIndex />
       <div className="lhx-back-row">
-        <button type="button" className="lhx-back-btn" aria-label="Back to Games" onClick={() => navigate('/games')}>‹</button>
+        <button type="button" className="lhx-back-btn" aria-label="Back to Games" onClick={goUp}>‹</button>
         <div className="lhx-back-title">Today’s Challenge</div>
       </div>
 

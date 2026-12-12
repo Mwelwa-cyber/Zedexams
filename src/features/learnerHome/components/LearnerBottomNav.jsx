@@ -17,11 +17,14 @@
  * drawn for teachers and guardians too; `resolveLearnerTabs` is what stops
  * it offering them a tab the app would then refuse.
  */
-import { NavLink } from 'react-router-dom'
+import { NavLink, useLocation, useNavigate } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import LearnerIcon from './LearnerIcon'
 import useHideOnScroll from '../../../hooks/useHideOnScroll'
 import { resolveLearnerTabs } from '../../../shared/constants/learnerTabs.js'
+import {
+  tabNavAction, previousPathFor, readHistoryIdx, TAB_FROM_HOME,
+} from '../../../shared/utils/navHistoryCore.js'
 
 export default function LearnerBottomNav({ homePath, learnerRoutesOpen }) {
   // LinkedIn-style auto-hide, in step with the topbar: the bar folds down
@@ -33,6 +36,25 @@ export default function LearnerBottomNav({ homePath, learnerRoutesOpen }) {
   // the legacy-chrome pages and an English one everywhere else.
   const { t } = useTranslation()
   const tabs = resolveLearnerTabs({ homePath, learnerRoutesOpen })
+  // Tabs do not pile up in history (navHistoryCore.tabNavAction): Home → tab
+  // adds one entry, tab → tab replaces it, tab → Home pops back. So from any
+  // tab, back goes Home and then out, however many tabs were visited.
+  const location = useLocation()
+  const navigate = useNavigate()
+  const tabPaths = tabs.map((tab) => tab.to)
+  const homeTo = tabs.find((tab) => tab.id === 'home')?.to ?? homePath
+  const actionFor = (to) => {
+    const idx = readHistoryIdx()
+    return tabNavAction({
+      from: location.pathname,
+      to,
+      tabPaths,
+      homePath: homeTo,
+      fromHome: Boolean(location.state?.[TAB_FROM_HOME]),
+      idx,
+      previousPath: previousPathFor(idx),
+    })
+  }
   return (
     <nav className={`lhx-nav ${hidden ? 'lhx-nav-hidden' : ''}`} aria-label="Learner navigation">
       <div className="lhx-nav-brand" aria-hidden="true">
@@ -41,11 +63,25 @@ export default function LearnerBottomNav({ homePath, learnerRoutesOpen }) {
       <div className="lhx-nav-inner">
         {tabs.map((tab) => {
           const label = t(tab.labelKey, tab.label)
+          // Decided at render for the link's own replace/state, and again at
+          // click for the pop — the history index is only current at click.
+          const planned = actionFor(tab.to)
           return (
             <NavLink
               key={tab.to}
               to={tab.to}
               end={tab.end}
+              replace={planned.type === 'replace' || planned.type === 'pop'}
+              state={planned.state}
+              onClick={(event) => {
+                // Leave modified clicks (new tab, etc.) to the browser.
+                if (event.defaultPrevented || event.button !== 0
+                  || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
+                if (actionFor(tab.to).type === 'pop') {
+                  event.preventDefault()
+                  navigate(-1)
+                }
+              }}
               aria-label={label}
               className={({ isActive }) => `lhx-nav-item ${isActive ? 'is-active' : ''}`}
             >

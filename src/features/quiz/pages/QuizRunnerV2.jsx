@@ -899,7 +899,9 @@ export default function QuizRunnerV2() {
       const resultId = await saveResult(payload)
       // Clear saved session now that results are safely in Firestore
       clearQuizSession(quizId, currentUser.uid)
-      navigate(`/results/${resultId}`)
+      // REPLACE, not push: with the runner left in history, back from the
+      // results page landed inside a quiz that was already submitted.
+      navigate(`/results/${resultId}`, { replace: true })
     } catch (error) {
       console.error(error)
       // Allow a retry after a genuine save failure. The submit button is

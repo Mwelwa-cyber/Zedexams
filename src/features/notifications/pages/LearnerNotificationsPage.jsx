@@ -18,6 +18,7 @@ import { useNotifications } from '../../../contexts/NotificationContext'
 import { relativeTime } from '../lib/notificationIcons'
 import SeoHelmet from '../../../shared/components/SeoHelmet'
 import Skeleton from '../../../shared/components/Skeleton'
+import { useGoUp } from '../../../shared/hooks/useGoBack.js'
 
 // Per-category tile: emoji + the mockup's soft radial gradients.
 const CATEGORY_TILE = {
@@ -60,6 +61,7 @@ function NotifCard({ n, onOpen }) {
 
 export default function LearnerNotificationsPage() {
   const navigate = useNavigate()
+  const goUp = useGoUp('/dashboard')
   const {
     notifications, loading, feedError, hasMore, loadMore, markRead, removeAll,
   } = useNotifications()
@@ -118,7 +120,7 @@ export default function LearnerNotificationsPage() {
     <div>
       <SeoHelmet title="Notifications" path="/notifications" noIndex />
       <div className="lhx-back-row">
-        <button type="button" className="lhx-back-btn" aria-label="Back to Home" onClick={() => navigate('/dashboard')}>‹</button>
+        <button type="button" className="lhx-back-btn" aria-label="Back to Home" onClick={goUp}>‹</button>
         <div className="lhx-back-title">Notifications</div>
       </div>
 
