@@ -4193,61 +4193,61 @@
             {
               "key": "stigma",
               "label": "Stigma",
-              "x": 0.692,
+              "x": 0.703,
               "y": 0.053
             },
             {
               "key": "style",
               "label": "Style",
-              "x": 0.749,
-              "y": 0.136
+              "x": 0.248,
+              "y": 0.217
             },
             {
               "key": "anther",
               "label": "Anther",
-              "x": 0.783,
+              "x": 0.801,
               "y": 0.224
             },
             {
               "key": "petal",
               "label": "Petal",
-              "x": 0.873,
+              "x": 0.89,
               "y": 0.348
             },
             {
               "key": "filament",
               "label": "Filament",
-              "x": 0.873,
+              "x": 0.89,
               "y": 0.455
             },
             {
               "key": "sepal",
               "label": "Sepal",
-              "x": 0.873,
-              "y": 0.624
+              "x": 0.89,
+              "y": 0.576
             },
             {
               "key": "recep",
               "label": "Receptacle",
-              "x": 0.873,
+              "x": 0.89,
               "y": 0.703
             },
             {
               "key": "stalk",
               "label": "Flower stalk",
-              "x": 0.873,
-              "y": 0.79
+              "x": 0.89,
+              "y": 0.83
             },
             {
               "key": "ovary",
               "label": "Ovary",
-              "x": 0.124,
+              "x": 0.113,
               "y": 0.54
             },
             {
               "key": "ovule",
               "label": "Ovule",
-              "x": 0.155,
+              "x": 0.143,
               "y": 0.664
             }
           ]
