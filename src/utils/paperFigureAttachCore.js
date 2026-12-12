@@ -23,7 +23,7 @@ function isImageAsset(asset) {
 // a fraction of the box's own width/height — generous enough that an
 // arrowhead or axis label sitting right at the reported edge doesn't get cut
 // off, small enough not to pull in the neighbouring question's text.
-const DEFAULT_CROP_PADDING = 0.025
+export const DEFAULT_CROP_PADDING = 0.025
 
 /**
  * Pad a figure box outward by `paddingFrac` (relative to the box's own size)
