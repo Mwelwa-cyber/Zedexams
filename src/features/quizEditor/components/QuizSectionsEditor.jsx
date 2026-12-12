@@ -12,6 +12,7 @@ import {
   addOptionPatch,
   removeOptionPatch,
 } from '../lib/mcqOptions.js'
+import { pastedQuestionPatch } from '../lib/pastedQuestion.js'
 import TickPagePreview from './TickPagePreview'
 import { hasTickPage } from '../../../utils/tickPageCore.js'
 import { figureIsTickPageFallback } from '../lib/tickPageEditor.js'
@@ -881,8 +882,34 @@ const StandaloneQuestionCard = memo(function StandaloneQuestionCard({
   // editors remount and re-read the patched value (see QuizRichField.resetKey).
   const [aiResetKey, setAiResetKey] = useState(0)
 
+  // Set after a pasted question was split into the boxes: what the boxes held
+  // before, so the notice under Question Text can put it back.
+  const [pasteSplit, setPasteSplit] = useState(null)
+
   function set(field, value) {
+    // Any edit after a split makes "Undo" unsafe (it would wipe that edit).
+    if (pasteSplit) setPasteSplit(null)
     onChange(sectionIndex, field, value)
+  }
+
+  // A paste into Question Text that is a whole question ("stem, A. …, B. …")
+  // fills the stem and the option boxes instead. Only into a question that is
+  // still empty — the rules are in lib/pastedQuestion. Returning true tells
+  // the editor not to insert the text itself.
+  function splitPastedQuestionIntoBoxes(plainText) {
+    const split = pastedQuestionPatch(question, plainText)
+    if (!split) return false
+    Object.entries(split.patch).forEach(([field, value]) => onChange(sectionIndex, field, value))
+    setPasteSplit({ undo: split.undo, optionCount: split.optionCount })
+    setAiResetKey(k => k + 1)
+    return true
+  }
+
+  function undoPasteSplit() {
+    if (!pasteSplit) return
+    Object.entries(pasteSplit.undo).forEach(([field, value]) => onChange(sectionIndex, field, value))
+    setPasteSplit(null)
+    setAiResetKey(k => k + 1)
   }
 
   // Apply an editor-ready patch from the AI assistant, then force the rich
@@ -898,7 +925,7 @@ const StandaloneQuestionCard = memo(function StandaloneQuestionCard({
   function setOption(optionIndex, value) {
     const nextOptions = [...question.options]
     nextOptions[optionIndex] = value
-    onChange(sectionIndex, 'options', nextOptions)
+    set('options', nextOptions)
   }
 
   // Apply an add/remove-option patch from lib/mcqOptions. After a removal the
@@ -928,7 +955,7 @@ const StandaloneQuestionCard = memo(function StandaloneQuestionCard({
         alt: mediaPatch.alt ?? prev.alt ?? '',
       }
     }
-    onChange(sectionIndex, 'optionMedia', next)
+    set('optionMedia', next)
   }
 
   // Accept both the canonical 'tf' (what the schema stores + the runner reads)
@@ -1108,7 +1135,20 @@ const StandaloneQuestionCard = memo(function StandaloneQuestionCard({
           placeholder={question.imageUrl ? 'Describe what is shown in the image below, or ask your question...' : 'Write your question here...'}
           minHeight={144}
           resetKey={aiResetKey}
+          onPastePlainText={splitPastedQuestionIntoBoxes}
         />
+        {pasteSplit && (
+          <p role="status" className="theme-text-muted flex flex-wrap items-center gap-x-2 gap-y-1 text-xs font-bold">
+            <span>Split into the question and {pasteSplit.optionCount} options.</span>
+            <button
+              type="button"
+              onClick={undoPasteSplit}
+              className={joinClasses('min-h-0 rounded-lg bg-transparent px-1 py-0.5 text-xs font-black underline shadow-none', theme.accentText)}
+            >
+              Undo
+            </button>
+          </p>
+        )}
       </div>
 
       {/* A "tick on the paper" question: the page with its rings. Its own

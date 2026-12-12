@@ -25,6 +25,8 @@
  *   placeholder  — placeholder text
  *   minHeight    — pixel min-height (default matches the old RichTextEditor)
  *   compact      — match the old RichTextEditor compact chrome (no shadow)
+ *   onPastePlainText — optional function(plainText) → true when the paste was
+ *                  handled and nothing should be inserted (see RichEditor).
  *   resetKey     — optional external key; when the parent needs to force
  *                  a clean remount (e.g. "Clear" button) bump this value.
  */
@@ -44,6 +46,7 @@ export default function QuizRichField({
   // legacy callers keep their existing toolbar.
   toolbarVariant,
   resetKey,
+  onPastePlainText,
 }) {
   // When the value object identity changes (parent switched to a different
   // question), remount RichEditor so it re-reads initialContent. We don't
@@ -74,6 +77,7 @@ export default function QuizRichField({
         placeholder={placeholder}
         minHeight={minHeight}
         toolbarVariant={toolbarVariant || 'full'}
+        onPastePlainText={onPastePlainText}
       />
     </div>
   )
