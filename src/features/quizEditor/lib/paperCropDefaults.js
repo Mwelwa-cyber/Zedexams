@@ -35,6 +35,15 @@
  *    so the box stored for a hand crop is the slightly smaller one whose
  *    padded form is the region the admin drew — otherwise each re-crop would
  *    open a little larger than the last.
+ *
+ * 4. AN OPTION'S PICTURE cropped from the paper.
+ *    The choices of one question are printed side by side, so once option A
+ *    has been cropped, option B's crop opens on the same page with the box
+ *    where A's was: the admin slides it across instead of redrawing it. That
+ *    memory is for ONE question and lasts only while the editor is open —
+ *    nothing is stored on the quiz for it. The first option of a question
+ *    opens where the question's own picture was cut from (the choices are
+ *    printed right under it), else on the page last cropped from.
  */
 import { DEFAULT_CROP_PADDING, padAndClampBox } from '../../../utils/paperFigureAttachCore.js'
 
@@ -100,6 +109,52 @@ export function figureMetaForCrop({ fromPaper, page, rect } = {}) {
   const box = boxForDrawnRegion(rect)
   if (sourcePage == null || !box) return null
   return { sourcePage, box }
+}
+
+/**
+ * What to remember after an option's picture is cropped from the paper, or
+ * null when there is nothing usable to remember.
+ */
+export function rememberOptionCrop({ questionKey, page, rect } = {}) {
+  const key = questionKey == null ? '' : String(questionKey)
+  const sourcePage = pageNumber(page)
+  const box = boxForDrawnRegion(rect)
+  if (!key || sourcePage == null || !box) return null
+  return { questionKey: key, page: sourcePage, box }
+}
+
+function rememberedForQuestion(remembered, questionKey) {
+  if (!remembered || questionKey == null || String(questionKey) === '') return null
+  return remembered.questionKey === String(questionKey) ? remembered : null
+}
+
+/**
+ * The page an option crop opens on: where this question's previous option was
+ * cropped, else the question's recorded page, else the page last cropped from,
+ * else page 1.
+ */
+export function resolveOptionCropStartPage({ questionKey, source, remembered, rememberedPage } = {}) {
+  const own = rememberedForQuestion(remembered, questionKey)
+  return resolveCropStartPage({
+    sourcePage: pageNumber(own?.page) ?? recordedFigurePage(source),
+    rememberedPage,
+  })
+}
+
+/**
+ * The box an option crop opens on, for the page being shown: this question's
+ * previous option region when it was cut from that page, else the region of
+ * the question's own picture, else null (the modal's centred default).
+ */
+export function resolveOptionCropBox({ questionKey, source, remembered, page } = {}) {
+  const shown = pageNumber(page)
+  if (shown == null) return null
+  const own = rememberedForQuestion(remembered, questionKey)
+  if (own && pageNumber(own.page) === shown) {
+    const box = finiteBox(own.box)
+    if (box) return box
+  }
+  return resolveInitialCropBox({ source, page: shown, fromPaper: true })
 }
 
 export { padAndClampBox }

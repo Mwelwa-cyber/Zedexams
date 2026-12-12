@@ -70,6 +70,9 @@ import {
   resolveCropStartPage,
   imagePositionForUpload,
   resolveInitialCropBox,
+  rememberOptionCrop,
+  resolveOptionCropBox,
+  resolveOptionCropStartPage,
   figureMetaForCrop,
 } from '../lib/paperCropDefaults'
 import { paperDurationHint, OLD_DEFAULT_DURATION } from '../lib/paperDurationHint.js'
@@ -787,16 +790,34 @@ export default function EditQuizV2() {
   // hand has no recorded page, and papers are cropped front to back, so the
   // last page used is the best place to start the next crop.
   const lastCropPageRef = useRef(null)
-  const openSourcePageCrop = useCallback(async function openSourcePageCrop(kind, sectionIndex, source, pageOverride) {
+  // The last OPTION picture cropped from the paper: { questionKey, page, box }.
+  // One question's choices are printed side by side, so the next option of
+  // the same question opens on that page with the box where the last one was.
+  // Kept only while the editor is open; nothing is saved on the quiz for it.
+  const lastOptionCropRef = useRef(null)
+  // `option` is set when the crop is for an answer option's picture:
+  // { optionIndex, questionIndex } (questionIndex null for a standalone
+  // question, the index inside the passage otherwise).
+  const openSourcePageCrop = useCallback(async function openSourcePageCrop(kind, sectionIndex, source, pageOverride, option = null) {
     if (!sourcePaperId || pageCropLoading) return
     // No known page (a question or map added by hand) opens on the page last
     // cropped from, else page 1; the modal's Prev/Next buttons do the rest.
-    const page = pageOverride != null
-      ? Number.parseInt(pageOverride, 10)
-      : resolveCropStartPage({
-          sourcePage: source?.figureMeta?.sourcePage ?? source?.sourcePage,
-          rememberedPage: lastCropPageRef.current,
-        })
+    let page
+    if (pageOverride != null) {
+      page = Number.parseInt(pageOverride, 10)
+    } else if (option) {
+      page = resolveOptionCropStartPage({
+        questionKey: source?.localId,
+        source,
+        remembered: lastOptionCropRef.current,
+        rememberedPage: lastCropPageRef.current,
+      })
+    } else {
+      page = resolveCropStartPage({
+        sourcePage: source?.figureMeta?.sourcePage ?? source?.sourcePage,
+        rememberedPage: lastCropPageRef.current,
+      })
+    }
     if (!Number.isInteger(page) || page < 1) return
     setPageCropLoading(true)
     try {
@@ -821,7 +842,12 @@ export default function EditQuizV2() {
         provider.getPageImage(page),
         provider.getPageCount().catch(() => null),
       ])
-      setCropTarget({ kind, sectionIndex, imageUrl, source, fromPaper: true, page, pageCount })
+      // An option's starting box is worked out here, not while rendering: it
+      // comes from a ref, which a render must not read.
+      const optionBox = option
+        ? resolveOptionCropBox({ questionKey: source?.localId, source, remembered: lastOptionCropRef.current, page })
+        : null
+      setCropTarget({ kind, sectionIndex, imageUrl, source, fromPaper: true, page, pageCount, option, optionBox })
     } catch (error) {
       show(`Could not open page ${page} of the source paper — ${error?.message || 'try re-uploading the paper.'}`, true)
     } finally {
@@ -834,11 +860,39 @@ export default function EditQuizV2() {
   const requestPassageCropFromPage = useCallback(function requestPassageCropFromPage(sectionIndex, passage) {
     openSourcePageCrop('passage', sectionIndex, passage)
   }, [openSourcePageCrop])
+  // Crop an answer option's picture from the paper — (sectionIndex,
+  // optionIndex, question) and, inside a passage, (sectionIndex,
+  // questionIndex, optionIndex, question).
+  const requestStandaloneOptionCropFromPage = useCallback(function requestStandaloneOptionCropFromPage(sectionIndex, optionIndex, question) {
+    openSourcePageCrop('standalone-option', sectionIndex, question, null, { optionIndex, questionIndex: null })
+  }, [openSourcePageCrop])
+  const requestPassageQuestionOptionCropFromPage = useCallback(function requestPassageQuestionOptionCropFromPage(sectionIndex, questionIndex, optionIndex, question) {
+    openSourcePageCrop('passage-option', sectionIndex, question, null, { optionIndex, questionIndex })
+  }, [openSourcePageCrop])
   async function handleCroppedImage(blob, rect) {
     const target = cropTarget
     setCropTarget(null)
     if (!target || !blob) return
     if (target.fromPaper && Number.isInteger(target.page)) lastCropPageRef.current = target.page
+    // An option's picture: uploaded exactly like a file the admin picked for
+    // that option. Nothing is recorded on the question — its figureMeta is
+    // the region of the QUESTION's picture — only where the next option of
+    // this question should start.
+    if (target.option) {
+      const remembered = rememberOptionCrop({ questionKey: target.source?.localId, page: target.page, rect })
+      if (remembered) lastOptionCropRef.current = remembered
+      const optionFile = new File([blob], 'cropped.png', { type: blob.type || 'image/png' })
+      try {
+        if (target.kind === 'standalone-option') {
+          await uploadStandaloneOptionImage(target.sectionIndex, target.option.optionIndex, optionFile)
+        } else if (target.kind === 'passage-option') {
+          await uploadPassageQuestionOptionImage(target.sectionIndex, target.option.questionIndex, target.option.optionIndex, optionFile)
+        }
+      } catch (error) {
+        show(uploadErrorMessage(error, appCheckStateSafe()), true)
+      }
+      return
+    }
     // A crop from the paper records its page + region on the question, so the
     // next crop of it opens on the same spot. Written with the new picture,
     // only once that picture has uploaded.
@@ -2507,6 +2561,7 @@ export default function EditQuizV2() {
             onStandaloneCropFromPage={sourcePaperId ? requestStandaloneCropFromPage : undefined}
             onStandaloneOptionImageUpload={uploadStandaloneOptionImage}
             onStandaloneOptionImageRemove={removeStandaloneOptionImage}
+            onStandaloneOptionCropFromPage={sourcePaperId ? requestStandaloneOptionCropFromPage : undefined}
             onPassageChange={updatePassage}
             onPassageToggle={togglePassage}
             onPassageRemove={removePassageSection}
@@ -2520,6 +2575,7 @@ export default function EditQuizV2() {
             onPassageQuestionMove={movePassageQuestion}
             onPassageQuestionOptionImageUpload={uploadPassageQuestionOptionImage}
             onPassageQuestionOptionImageRemove={removePassageQuestionOptionImage}
+            onPassageQuestionOptionCropFromPage={sourcePaperId ? requestPassageQuestionOptionCropFromPage : undefined}
             onPassageAddQuestion={addPassageQuestion}
             onInsertStandalone={insertStandaloneAt}
             onAddStandalone={addStandaloneSectionHandler}
@@ -2636,11 +2692,13 @@ export default function EditQuizV2() {
           // The recorded region (importer-located, or the last hand crop)
           // only means anything on the page it was recorded for; anywhere
           // else the modal opens on its centred default.
-          initialBox={resolveInitialCropBox({
-            source: cropTarget.source,
-            page: cropTarget.page,
-            fromPaper: Boolean(cropTarget.fromPaper),
-          })}
+          initialBox={cropTarget.option
+            ? cropTarget.optionBox
+            : resolveInitialCropBox({
+                source: cropTarget.source,
+                page: cropTarget.page,
+                fromPaper: Boolean(cropTarget.fromPaper),
+              })}
           pageNumber={
             cropTarget.page ??
             cropTarget.source?.figureMeta?.sourcePage ??
@@ -2649,12 +2707,12 @@ export default function EditQuizV2() {
           questionNumber={Number.isFinite(cropTarget.source?.sourceQuestionNumber) ? cropTarget.source.sourceQuestionNumber : null}
           onPrevPage={
             cropTarget.fromPaper && cropTarget.page > 1
-              ? () => openSourcePageCrop(cropTarget.kind, cropTarget.sectionIndex, cropTarget.source, cropTarget.page - 1)
+              ? () => openSourcePageCrop(cropTarget.kind, cropTarget.sectionIndex, cropTarget.source, cropTarget.page - 1, cropTarget.option)
               : undefined
           }
           onNextPage={
             cropTarget.fromPaper && (cropTarget.pageCount == null || cropTarget.page < cropTarget.pageCount)
-              ? () => openSourcePageCrop(cropTarget.kind, cropTarget.sectionIndex, cropTarget.source, cropTarget.page + 1)
+              ? () => openSourcePageCrop(cropTarget.kind, cropTarget.sectionIndex, cropTarget.source, cropTarget.page + 1, cropTarget.option)
               : undefined
           }
         />

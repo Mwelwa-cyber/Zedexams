@@ -669,9 +669,16 @@ function OptionImageUpload({
   onRemove,
   onPickDiagram,
   onRemoveDiagram,
+  // Cut this option's picture out of a page of the source paper. Optional —
+  // only wired on a quiz linked to an uploaded past paper.
+  onCropFromPage,
+  optionLetter = '',
   theme,
 }) {
   const inputRef = useRef(null)
+  const cropLabel = optionLetter
+    ? `Crop option ${optionLetter} picture from the paper`
+    : 'Crop this option picture from the paper'
 
   function handleChange(event) {
     const file = event.target.files?.[0]
@@ -742,6 +749,17 @@ function OptionImageUpload({
           >
             Replace
           </button>
+          {onCropFromPage && (
+            <button
+              type="button"
+              onClick={onCropFromPage}
+              aria-label={cropLabel}
+              title="Replace this picture with one cut from the source paper"
+              className="theme-card theme-border theme-text hover:theme-card-hover min-h-0 rounded-md border px-2 py-0.5 text-[10px] font-bold shadow"
+            >
+              ✂️ From paper
+            </button>
+          )}
           <button
             type="button"
             onClick={onRemove}
@@ -774,6 +792,21 @@ function OptionImageUpload({
         <span className="mr-1.5">🖼️</span>
         Add image
       </button>
+      {onCropFromPage && (
+        <button
+          type="button"
+          onClick={onCropFromPage}
+          aria-label={cropLabel}
+          title="Cut this option's picture out of the source paper"
+          className={joinClasses(
+            'group min-h-0 flex-1 rounded-lg border-2 border-dashed px-3 py-2 text-xs font-bold transition-all bg-transparent shadow-none',
+            theme.uploadBorder,
+          )}
+        >
+          <span className="mr-1.5">✂️</span>
+          Crop from paper
+        </button>
+      )}
       {onPickDiagram && (
         <button
           type="button"
@@ -870,6 +903,7 @@ const StandaloneQuestionCard = memo(function StandaloneQuestionCard({
   onCropFromPage,
   onOptionImageUpload,
   onOptionImageRemove,
+  onOptionCropFromPage,
   onAssignToPart,
   quizContext = {},
   theme,
@@ -1547,6 +1581,10 @@ const StandaloneQuestionCard = memo(function StandaloneQuestionCard({
                       }}
                       onPickDiagram={() => setDiagramTarget({ kind: 'option', optionIndex })}
                       onRemoveDiagram={() => setOptionMedia(optionIndex, null)}
+                      onCropFromPage={onOptionCropFromPage
+                        ? () => onOptionCropFromPage(sectionIndex, optionIndex, question)
+                        : undefined}
+                      optionLetter={QUESTION_LETTERS[optionIndex]}
                       theme={theme}
                     />
                     {(optionMedia?.imageUrl || optionMedia?.diagram) && (
@@ -1657,6 +1695,7 @@ const PassageQuestionCard = memo(function PassageQuestionCard({
   onMove,
   onOptionImageUpload,
   onOptionImageRemove,
+  onOptionCropFromPage,
   passageOptions = null,
   currentSectionId = null,
   onMoveToPassage,
@@ -1932,6 +1971,10 @@ const PassageQuestionCard = memo(function PassageQuestionCard({
                     }}
                     onPickDiagram={() => setDiagramTarget({ kind: 'option', optionIndex })}
                     onRemoveDiagram={() => setOptionMedia(optionIndex, null)}
+                    onCropFromPage={onOptionCropFromPage
+                      ? () => onOptionCropFromPage(sectionIndex, questionIndex, optionIndex, question)
+                      : undefined}
+                    optionLetter={letter}
                     theme={cardTheme}
                   />
                   {(optionMedia?.imageUrl || optionMedia?.diagram) && (
@@ -2035,6 +2078,7 @@ const PassageSectionCard = memo(function PassageSectionCard({
   onPassageQuestionMove,
   onPassageQuestionOptionImageUpload,
   onPassageQuestionOptionImageRemove,
+  onPassageQuestionOptionCropFromPage,
   onPassageAddQuestion,
   onAssignToPart,
   comprehensionPassages = null,
@@ -2268,6 +2312,7 @@ const PassageSectionCard = memo(function PassageSectionCard({
                     onMove={onPassageQuestionMove}
                     onOptionImageUpload={onPassageQuestionOptionImageUpload}
                     onOptionImageRemove={onPassageQuestionOptionImageRemove}
+                    onOptionCropFromPage={onPassageQuestionOptionCropFromPage}
                     passageOptions={isMap ? null : comprehensionPassages}
                     currentSectionId={section.id}
                     onMoveToPassage={isMap ? null : onMoveQuestionToPassage}
@@ -2733,6 +2778,9 @@ export default function QuizSectionsEditor({
   onStandaloneCropFromPage,
   onStandaloneOptionImageUpload,
   onStandaloneOptionImageRemove,
+  // Crop an option's picture from the source paper — (sectionIndex,
+  // optionIndex, question). Optional, like onStandaloneCropFromPage.
+  onStandaloneOptionCropFromPage,
   onPassageChange,
   onPassageToggle,
   onPassageRemove,
@@ -2747,6 +2795,8 @@ export default function QuizSectionsEditor({
   onPassageQuestionMove,
   onPassageQuestionOptionImageUpload,
   onPassageQuestionOptionImageRemove,
+  // Passage twin — (sectionIndex, questionIndex, optionIndex, question).
+  onPassageQuestionOptionCropFromPage,
   onPassageAddQuestion,
   // Insert a blank standalone question at a chosen slot (between two cards or
   // at the top of a group). Called with { anchorId, mode: 'after'|'before',
@@ -2891,6 +2941,7 @@ export default function QuizSectionsEditor({
           onPassageQuestionMove={onPassageQuestionMove}
           onPassageQuestionOptionImageUpload={onPassageQuestionOptionImageUpload}
           onPassageQuestionOptionImageRemove={onPassageQuestionOptionImageRemove}
+          onPassageQuestionOptionCropFromPage={onPassageQuestionOptionCropFromPage}
           onPassageAddQuestion={onPassageAddQuestion}
           onAssignToPart={onAssignSectionToPart}
           comprehensionPassages={comprehensionPassages}
@@ -2922,6 +2973,7 @@ export default function QuizSectionsEditor({
         onCropFromPage={onStandaloneCropFromPage}
         onOptionImageUpload={onStandaloneOptionImageUpload}
         onOptionImageRemove={onStandaloneOptionImageRemove}
+        onOptionCropFromPage={onStandaloneOptionCropFromPage}
         onAssignToPart={onAssignSectionToPart}
         quizContext={quizContext}
         theme={theme}

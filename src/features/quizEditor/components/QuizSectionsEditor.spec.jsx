@@ -657,6 +657,55 @@ describe('QuizSectionsEditor — cropping a map from the source paper', () => {
     expect(screen.queryByText(/This one stays/)).toBeNull()
   })
 
+  it('offers "Crop from paper" under each option and says which option was asked for', () => {
+    const onStandaloneOptionCropFromPage = vi.fn()
+    const section = standaloneSection('pic-options')
+    renderEditor({
+      sections: [section],
+      onStandaloneOptionImageUpload: vi.fn(),
+      onStandaloneOptionCropFromPage,
+    })
+    expect(screen.getAllByRole('button', { name: /Crop option [A-D] picture from the paper/ })).toHaveLength(4)
+    fireEvent.click(screen.getByRole('button', { name: 'Crop option C picture from the paper' }))
+    expect(onStandaloneOptionCropFromPage).toHaveBeenCalledTimes(1)
+    expect(onStandaloneOptionCropFromPage.mock.calls[0].slice(0, 2)).toEqual([0, 2])
+    expect(onStandaloneOptionCropFromPage.mock.calls[0][2]).toBe(section.question)
+  })
+
+  it('offers it beside Replace on an option that already has a picture', () => {
+    const onStandaloneOptionCropFromPage = vi.fn()
+    const section = standaloneSection('pic-set')
+    section.question = {
+      ...section.question,
+      optionMedia: [null, { imageUrl: 'https://example.com/opt-b.png', alt: 'B' }, null, null],
+    }
+    const { container } = renderEditor({
+      sections: [section],
+      onStandaloneOptionImageUpload: vi.fn(),
+      onStandaloneOptionCropFromPage,
+    })
+    const frame = container.querySelector('img[src="https://example.com/opt-b.png"]').parentElement
+    expect(within(frame).getByRole('button', { name: 'Replace' })).toBeInTheDocument()
+    fireEvent.click(within(frame).getByRole('button', { name: 'Crop option B picture from the paper' }))
+    expect(onStandaloneOptionCropFromPage.mock.calls[0].slice(0, 2)).toEqual([0, 1])
+  })
+
+  it('offers it on a question under a passage, with the question index', () => {
+    const onPassageQuestionOptionCropFromPage = vi.fn()
+    renderEditor({
+      sections: [passageSection('story')],
+      onPassageQuestionOptionImageUpload: vi.fn(),
+      onPassageQuestionOptionCropFromPage,
+    })
+    fireEvent.click(screen.getByRole('button', { name: 'Crop option B picture from the paper' }))
+    expect(onPassageQuestionOptionCropFromPage.mock.calls[0].slice(0, 3)).toEqual([0, 0, 1])
+  })
+
+  it('offers no option crop when the quiz is not linked to a paper', () => {
+    renderEditor({ sections: [standaloneSection('unlinked')], onStandaloneOptionImageUpload: vi.fn() })
+    expect(screen.queryByRole('button', { name: /picture from the paper/ })).toBeNull()
+  })
+
   it('offers no paper crop when the quiz is not linked to a paper', () => {
     renderEditor({ sections: [mapSection()] })
     expect(screen.queryByRole('button', { name: /Crop from paper/ })).toBeNull()
