@@ -6,14 +6,16 @@
  * reportCardsToDocx) expect. Pure + dependency-free so it's node-testable.
  *
  * SBA records export as a clean ECZ results sheet: a single "SBA Mark" column
- * holding each learner's converted mark out of 10 (their 10% for the grade) —
- * the figure submitted to OMES — rather than the raw per-task marks. Other
- * record types export their raw mark columns as-is.
+ * rather than the raw per-task marks. Old-curriculum records hold each learner's
+ * converted mark out of 10 (their 10% for the grade) — the figure submitted to
+ * OMES. New-curriculum records hold the RAW total, because ECZ takes raw task
+ * marks and applies the 30% weighting itself. Other record types export their
+ * raw mark columns as-is.
  */
 
 import { buildSchedule } from '../../../shared/utils/markSchedule.js'
 import { computeRecordRows, maxTotalOf } from '../../../utils/classRecordMath.js'
-import { convertSbaMark } from '../../../config/sba.js'
+import { sbaYearFigure, sbaFinalOutOf30, recordCurriculum } from './sbaRecordConversion.js'
 import { classGradeShortLabel, formatClassGrade } from '../../../shared/schemas/classRegister.js'
 
 function header(record, register) {
@@ -36,21 +38,37 @@ function header(record, register) {
  */
 export function recordToSchedule(record, register) {
   if (record.type === 'sba') {
-    // Convert each learner's task total to the ECZ /10 and present that as the
-    // single mark column.
+    // One mark column: the ECZ /10 (old curriculum) or the raw total (new).
     const rawMax = maxTotalOf(record.columns || [])
     const rows = computeRecordRows({
       snapshot: record.rosterSnapshot || [],
       columns: record.columns || [],
       marks: record.marks || {},
     })
-    const subjects = [{ key: 'sba10', label: 'SBA Mark', max: 10 }]
+    const isCbc = recordCurriculum(record) === 'cbc'
+    const subjects = [{ key: 'sba10', label: 'SBA Mark', max: isCbc ? rawMax : 10 }]
     const pupils = buildSchedule(
       rows.map((r, i) => ({
         sn: i + 1,
         name: r.fullName || '',
-        marks: { sba10: convertSbaMark(r.total, rawMax).rounded },
+        marks: { sba10: isCbc ? r.total : sbaYearFigure(record, r.total, rawMax) },
       })),
+      subjects,
+    )
+    return { header: header(record, register), subjects, pupils }
+  }
+
+  if (record.type === 'sba_final' && recordCurriculum(record) === 'cbc') {
+    // New curriculum: the grades' columns are raw totals of different sizes, so
+    // export the one figure that matters — the weighted mark out of 30.
+    const subjects = [{ key: 'final30', label: 'Final SBA /30', max: 30 }]
+    const rows = computeRecordRows({
+      snapshot: record.rosterSnapshot || [],
+      columns: record.columns || [],
+      marks: record.marks || {},
+    })
+    const pupils = buildSchedule(
+      rows.map((r, i) => ({ sn: i + 1, name: r.fullName || '', marks: { final30: sbaFinalOutOf30(record, r.total) } })),
       subjects,
     )
     return { header: header(record, register), subjects, pupils }

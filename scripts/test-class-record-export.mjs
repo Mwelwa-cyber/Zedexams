@@ -52,6 +52,42 @@ test('converts each learner total to /10', () => {
   eq(john.marks.sba10, 5)
 })
 
+test('a record with no curriculum stays the old /10 (legacy)', () => {
+  const s = recordToSchedule({ ...sbaRecord, curriculum: undefined }, register)
+  eq(s.subjects[0].max, 10)
+})
+
+test('new-curriculum records export the RAW total, not a /10', () => {
+  const cbc = { ...sbaRecord, curriculum: 'cbc' }
+  const s = recordToSchedule(cbc, register)
+  eq(s.subjects[0].max, 200)
+  eq(s.pupils.find((p) => p.name === 'Mary Banda').marks.sba10, 180)
+  eq(s.pupils.find((p) => p.name === 'John Phiri').marks.sba10, 100)
+})
+
+test('new-curriculum Final SBA exports one weighted /30 column', () => {
+  const fin = {
+    type: 'sba_final', curriculum: 'cbc',
+    columns: [{ key: 'g4', label: 'G4', max: 100 }, { key: 'g5', label: 'G5', max: 100 }],
+    rosterSnapshot: [{ rosterId: 'a', fullName: 'Mary Banda' }],
+    marks: { a: { g4: 80, g5: 70 } }, // 150/200 -> 22.5
+  }
+  const s = recordToSchedule(fin, register)
+  eq(s.subjects.length, 1)
+  eq(s.subjects[0].max, 30)
+  eq(s.pupils[0].marks.final30, 22.5)
+})
+
+test('old Final SBA still exports its raw /10 columns', () => {
+  const fin = {
+    type: 'sba_final',
+    columns: [{ key: 'g5', label: 'G5', max: 10 }, { key: 'g6', label: 'G6', max: 10 }],
+    rosterSnapshot: [{ rosterId: 'a', fullName: 'Mary Banda' }],
+    marks: { a: { g5: 8, g6: 9 } },
+  }
+  eq(recordToSchedule(fin, register).subjects.length, 2)
+})
+
 test('ranks by the /10 mark', () => {
   const s = recordToSchedule(sbaRecord, register)
   eq(s.pupils.find((p) => p.name === 'Mary Banda').position, 1)

@@ -6,7 +6,7 @@
  * Run: npm run test:sba-cross-year  (also via npm run test:all)
  */
 
-const { buildCrossYearIndex, matchLearnerMarks, gatherCrossYearSbaMarks } =
+const { buildCrossYearIndex, matchLearnerMarks, gatherCrossYearSbaMarks, findMissingFinalMarks } =
   await import('../src/features/register/lib/sbaCrossYear.js')
 
 let pass = 0
@@ -52,6 +52,18 @@ const g7 = {
     marks: { m7: { t: 100 } }, // Mary 10/10
   })],
 }
+
+// New-curriculum (CBC) records: Grades 4–5, RAW totals, tagged curriculum:'cbc'.
+function cbcRecord({ subject = 'english', snapshot, marks }) {
+  // columns add up to the official English grade total (50) so nothing is scaled
+  return { ...sbaRecord({ subject, snapshot, marks }), columns: [{ key: 't', label: 'Task', max: 50 }], curriculum: 'cbc' }
+}
+const cbc4 = { grade: '4', sbaRecords: [cbcRecord({
+  snapshot: [{ rosterId: 'm4', fullName: 'Mary Banda', linkedUid: null }], marks: { m4: { t: 40 } },
+})] }
+const cbc5 = { grade: '5', sbaRecords: [cbcRecord({
+  snapshot: [{ rosterId: 'm5c', fullName: 'Mary Banda', linkedUid: null }], marks: { m5c: { t: 35 } },
+})] }
 
 console.log('\nbuildCrossYearIndex + matchLearnerMarks')
 
@@ -116,6 +128,75 @@ await testAsync('gatherCrossYearSbaMarks wires the services + filters grades', a
   const out = await gatherCrossYearSbaMarks('teacher-1', 'english', [{ id: 'cur', fullName: 'Mary Banda', linkedUid: 'uid-mary' }], deps)
   eq(out.cur.g5, 8)
   eq(out.cur.g6, 9)
+})
+
+console.log('\nnew curriculum (Grades 4-5, raw totals)')
+
+test('cbc index holds raw totals for G4 and G5 only', () => {
+  const index = buildCrossYearIndex([cbc4, cbc5, g6], 'english', 'cbc')
+  eq(index[4].get('name:mary banda'), 40)
+  eq(index[5].get('name:mary banda'), 35)
+  eq(index[6], undefined)
+})
+
+test('cbc matching fills g4/g5 and ignores the old grades', () => {
+  const index = buildCrossYearIndex([cbc4, cbc5], 'english', 'cbc')
+  const out = matchLearnerMarks(index, [{ id: 'x', fullName: 'Mary Banda' }], 'cbc')
+  eq(out.x.g4, 40)
+  eq(out.x.g5, 35)
+  eq(out.x.g6, undefined)
+})
+
+test('Grade 5 records of the two curricula never mix', () => {
+  const oldIndex = buildCrossYearIndex([g5, cbc5], 'english', 'obc')
+  eq(oldIndex[5].get('name:mary banda'), 8) // the old /10, not the CBC raw 35
+  const newIndex = buildCrossYearIndex([g5, cbc5], 'english', 'cbc')
+  eq(newIndex[5].get('name:mary banda'), 35)
+})
+
+await testAsync('gather for cbc reads only Grade 4 and 5 registers', async () => {
+  const asked = []
+  const regs = [{ id: 'r4', grade: '4' }, { id: 'r5', grade: '5' }, { id: 'r6', grade: '6' }]
+  const out = await gatherCrossYearSbaMarks('t1', 'english', [{ id: 'x', fullName: 'Mary Banda' }], {
+    listTeacherRegisters: async () => regs,
+    listRecords: async (id) => { asked.push(id); return (id === 'r4' ? cbc4 : cbc5).sbaRecords },
+  }, 'cbc')
+  eq(asked.join(','), 'r4,r5')
+  eq(out.x.g4, 40)
+})
+
+
+test('cbc auto-fill scales a custom-column record to the official grade total', () => {
+  // english G4 is /50 in the blueprint; this record only adds up to /100
+  const custom = { grade: '4', sbaRecords: [{ ...cbcRecord({
+    snapshot: [{ rosterId: 'z', fullName: 'Zed Mwale', linkedUid: null }], marks: { z: { t: 80 } },
+  }), columns: [{ key: 't', label: 'Task', max: 100 }] }] }
+  const index = buildCrossYearIndex([custom], 'english', 'cbc')
+  eq(index[4].get('name:zed mwale'), 40) // 80/100 of 50
+})
+
+test('findMissingFinalMarks lists learners with no earlier-grade mark', () => {
+  const roster = [{ id: 'a', fullName: 'Mary Banda' }, { id: 'b', fullName: 'John Phiri' }]
+  const marks = { a: { g4: 40, g5: 35 }, b: { g5: 30 } }
+  const gaps = findMissingFinalMarks(marks, roster, 'cbc', '5')
+  eq(gaps.length, 1)
+  eq(gaps[0].col, 'g4')
+  eq(gaps[0].names.join(), 'John Phiri')
+})
+
+test('findMissingFinalMarks expects only the class grade and earlier', () => {
+  const roster = [{ id: 'a', fullName: 'Mary Banda' }]
+  // A Grade 4 class has no Grade 5 yet — only g4 is expected.
+  eq(findMissingFinalMarks({ a: { g4: 10 } }, roster, 'cbc', '4').length, 0)
+  eq(findMissingFinalMarks({}, roster, 'cbc', '4').map((g) => g.col).join(), 'g4')
+  // Old curriculum Grade 7 expects g5, g6 and g7.
+  eq(findMissingFinalMarks({}, roster, 'obc', '7').map((g) => g.col).join(), 'g5,g6,g7')
+  eq(findMissingFinalMarks({ a: { g5: 1, g6: 2, g7: 3 } }, roster, 'obc', '7').length, 0)
+})
+
+test('a zero mark is a mark, not a gap', () => {
+  const roster = [{ id: 'a', fullName: 'Mary Banda' }]
+  eq(findMissingFinalMarks({ a: { g4: 0 } }, roster, 'cbc', '4').length, 0)
 })
 
 console.log(`\n${pass} passed, ${fail} failed`)

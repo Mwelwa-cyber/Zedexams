@@ -46,3 +46,5 @@
 export { default as SbaTaskView } from './components/SbaTaskView'
 export { default as SbaTrackerView } from './components/SbaTrackerView'
 export { default as SbaPlanView } from './components/SbaPlanView'
+// The old/new curriculum picker, also used by the class register's SBA tab.
+export { default as SbaCurriculumSwitch } from './components/SbaCurriculumSwitch'

@@ -47,6 +47,9 @@ export async function createRecordFromRoster({
   // Optional pre-seeded marks keyed by rosterId (e.g. the Final SBA G7 column
   // pre-filled from this class's year-long SBA record).
   marks = {},
+  // SBA records only: 'cbc' (new curriculum) or 'obc'. Older records have no
+  // field and count as the old curriculum.
+  curriculum = null,
 }) {
   const snapshot = snapshotFromRoster(roster)
   const { stats } = computeRecord({ snapshot, columns, marks })
@@ -54,6 +57,7 @@ export async function createRecordFromRoster({
     classId, teacherUid, type, title, subject, term, year,
     assessmentType, sourceAssessmentId, columns,
     rosterSnapshot: snapshot, marks, stats,
+    ...(curriculum ? { curriculum } : {}),
   })
   const now = serverTimestamp()
   const ref = await addDoc(recordsCol(classId), { ...payload, createdAt: now, updatedAt: now })

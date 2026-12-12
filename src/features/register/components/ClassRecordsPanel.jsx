@@ -30,6 +30,8 @@ export default function ClassRecordsPanel({
   emptyText = 'Create one — every learner on the class list is added automatically.',
   describeRecord,
   renderCreate,
+  // Optional overview drawn above the list; receives the class's records.
+  renderSummary = null,
   // SBA records span the whole year, so that tab opts out of term filtering.
   periodScoped = true,
 }) {
@@ -129,6 +131,8 @@ export default function ClassRecordsPanel({
           {!creating && <Button size="sm" onClick={() => setCreating(true)}>{newLabel}</Button>}
         </div>
       </div>
+
+      {renderSummary && !loading && !loadError && renderSummary(records)}
 
       {creating && renderCreate({
         register,
