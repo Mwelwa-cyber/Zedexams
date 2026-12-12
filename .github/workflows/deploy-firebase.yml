@@ -47,6 +47,11 @@ on:
           - firestore
           - functions
           - storage
+      functions:
+        description: "Optional: force-deploy ONLY these functions (comma-separated names, e.g. getUpgradeQuote,setLinkPermission). Overrides target."
+        required: false
+        default: ""
+        type: string
 
 # Prevent two deploys running over each other.
 concurrency:
@@ -168,10 +173,36 @@ jobs:
             exit 1
           fi
 
+      # A named-function run exists for one case: a function left on older
+      # code by a failed update (e.g. the Cloud Run CPU quota, Dec 2026).
+      # firebase-tools records the new source hash even when Cloud Run refuses
+      # the revision, so a plain re-run says "Skipped (No changes detected)"
+      # and never touches it. Naming a function in --only functions:<name>
+      # makes firebase-tools deploy it regardless of the hash. The names arrive
+      # through env (never interpolated into the script) and are validated.
       - name: Resolve deploy target
         id: target
+        env:
+          DISPATCH_FUNCTIONS: ${{ github.event.inputs.functions }}
         run: |
-          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ] && [ -n "${DISPATCH_FUNCTIONS// /}" ]; then
+            only=""
+            IFS=',' read -ra names <<< "${DISPATCH_FUNCTIONS// /}"
+            for name in "${names[@]}"; do
+              [ -z "${name}" ] && continue
+              if ! printf '%s' "${name}" | grep -Eq '^[A-Za-z][A-Za-z0-9_]{0,62}$'; then
+                echo "::error::'${name}' is not a valid function name."
+                exit 1
+              fi
+              only="${only:+${only},}functions:${name}"
+            done
+            if [ -z "${only}" ]; then
+              echo "::error::The functions input held no function names."
+              exit 1
+            fi
+            echo "Force-deploying named functions only: ${only}"
+            echo "only=${only}" >> "$GITHUB_OUTPUT"
+          elif [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
             case "${{ github.event.inputs.target }}" in
               all)        echo "only=firestore,storage,functions" >> "$GITHUB_OUTPUT" ;;
               firestore)  echo "only=firestore"                    >> "$GITHUB_OUTPUT" ;;

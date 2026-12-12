@@ -157,6 +157,13 @@ stays: its first attempt hit a transient `HTTP Error: 503` uploading rules and
 the retry released them cleanly — a non-function failure is not automatically a
 deterministic one.
 
+**A function Cloud Run refused stays stale through a re-run.** firebase-tools
+records the new source hash even when the revision is refused, so a plain
+re-run reports `Skipped (No changes detected)` for it. To refresh one, run
+Deploy Firebase by hand with the `functions` input set to its name(s)
+(comma-separated): `--only functions:<name>` deploys a named function
+regardless of the hash.
+
 ### Off-limits
 
 - `firebase deploy --only hosting` (any flavor) — production hosting goes through CI only. Also enforced via `permissions.deny` in [`.claude/settings.json`](.claude/settings.json).
