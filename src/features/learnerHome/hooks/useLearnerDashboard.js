@@ -50,7 +50,7 @@ import { getTodaysExamsBySubject, checkTodaysLocks } from '../../../utils/examSe
 import { resolveLearnerCalendar } from '../../../utils/learnerCalendar'
 import { SUBJECTS, SUBJECT_MAP, getGradeSubjects, normalizeSubject } from '../../../config/curriculum'
 import {
-  resolveActiveTerm, calendarTermInputs, normalizeTerm, pickLearningResume,
+  resolveActiveTerm, calendarTermInputs, normalizeTerm, pickLearningResume, noteHasReadableContent,
   buildRecentActivity, extractWeakTopics,
 } from '../lib/learnerHomeCore'
 import { computeSubjectProgress } from '../lib/subjectProgressCore'
@@ -217,9 +217,11 @@ export default function useLearnerDashboard({ extras = false } = {}) {
           // If the grade's materials loaded and this doc isn't among
           // them, it was unpublished/removed — never resume into it.
           unpublished: materialsSnap != null && !material,
+          // A note with nothing in it has nothing to continue into.
+          empty: Boolean(material) && !noteHasReadableContent(material),
         })
       }
-      const learningResume = pickLearningResume(candidates, { grade })
+      const learningResume = pickLearningResume(candidates, { grade, now: Date.now() })
 
       // ── Subjects + progress (current-term scoped) ──────────────
       //

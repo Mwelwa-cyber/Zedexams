@@ -167,7 +167,43 @@ const RESUME_PRIORITY = ['note', 'lesson', 'recommended']
 /** Kinds this card will never resume into. See above. */
 const RESUME_EXCLUDED_KINDS = new Set(['quiz', 'assignment'])
 
-export function pickLearningResume(candidates, { grade } = {}) {
+// "Left off" has to mean the learner actually READ something (2026-12-12).
+// Opening a note writes an in-progress record at 0% before a single line is
+// read, so a stray tap — or a note that fits on one screen — used to become
+// "Continue where you left off". Three rules close that:
+//   • real progress: at least this much scrolled/viewed (a bare open is not it)
+//   • real content:  a note with nothing in it has nothing to continue into
+//   • recent:        a record untouched for a month is history, not a thread
+// `recommended` candidates are suggestions, not resumes, so none of the
+// engagement rules apply to them.
+export const MIN_RESUME_PERCENT = 5
+export const RESUME_MAX_AGE_MS = 30 * 24 * 60 * 60 * 1000
+
+/**
+ * Does a catalogue document hold anything a learner can read? Mirrors the
+ * body field each note format actually stores (see features/notes/lib/
+ * firestore.js). Unknown shapes return true: refusing to resume a note we
+ * merely failed to recognise would hide real work, whereas an empty note is
+ * caught by its own format's field being blank.
+ */
+export function noteHasReadableContent(doc) {
+  if (!doc || typeof doc !== 'object') return false
+  const nonBlank = (v) => typeof v === 'string' && v.replace(/<[^>]*>/g, '').trim().length > 0
+  switch (doc.noteFormat) {
+    case 'rich_text': return nonBlank(doc.content)
+    case 'study': return Array.isArray(doc.blocks) && doc.blocks.length > 0
+    case 'visual_slides': return Boolean(doc.deck)
+      && (Array.isArray(doc.deck.slides) ? doc.deck.slides.length > 0 : true)
+    case 'file': return Boolean(doc.fileUrl)
+    case 'slides':
+    case undefined:
+    case null:
+      return Array.isArray(doc.slides) ? doc.slides.length > 0 : nonBlank(doc.content) || Boolean(doc.deck) || Array.isArray(doc.blocks)
+    default: return true
+  }
+}
+
+export function pickLearningResume(candidates, { grade, now } = {}) {
   if (!Array.isArray(candidates)) return null
   const eligible = candidates.filter((c) => {
     if (!c || !c.kind || !c.id) return false
@@ -175,6 +211,13 @@ export function pickLearningResume(candidates, { grade } = {}) {
     if (c.status === 'completed' || (Number(c.percent) || 0) >= 100) return false
     if (c.unpublished) return false
     if (grade != null && c.grade != null && String(c.grade) !== String(grade)) return false
+    if (c.kind !== 'recommended') {
+      if (c.empty) return false
+      if ((Number(c.percent) || 0) < MIN_RESUME_PERCENT) return false
+      // Staleness is judged only when the caller supplies a clock, so a
+      // pure call with synthetic timestamps stays deterministic.
+      if (Number.isFinite(now) && c.openedAt && now - c.openedAt > RESUME_MAX_AGE_MS) return false
+    }
     return true
   })
   if (!eligible.length) return null
