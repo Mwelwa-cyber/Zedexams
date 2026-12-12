@@ -112,6 +112,7 @@ const importPastPaperQuestionsCallable = httpsCallable(
 import SeoHelmet from '../../../shared/components/SeoHelmet'
 import { ImportReportCard } from '../components/pastPaperReport'
 import { canRemovePaperAsset } from '../../../shared/utils/publishedPaperAssets'
+import { paperQuizDuration } from '../lib/paperQuizDuration'
 
 const CURRENT_YEAR = new Date().getFullYear()
 const YEARS = Array.from({ length: 25 }, (_, i) => CURRENT_YEAR - i)
@@ -752,6 +753,15 @@ export default function PastPaperStudio() {
       if (['4', '5', '6', '7'].includes(details.grade)) {
         fields.grade = details.grade
       }
+      // Start the quiz on the paper's own time (typed, printed on the cover,
+      // or the official ECZ length) instead of the editor's generic 30.
+      const duration = paperQuizDuration({
+        grade: details.grade,
+        subject: details.subject,
+        durationMinutes: details.durationMinutes ? Number(details.durationMinutes) : null,
+        printedSpec,
+      })
+      if (duration) fields.duration = duration
       await setDoc(doc(db, 'quizzes', quizId), fields)
       // Park the id, don't attach it. This quiz has zero questions right now;
       // `quizId` is what every learner surface routes on, so it is only

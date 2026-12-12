@@ -65,6 +65,7 @@ import QuizVerifyModal from '../components/QuizVerifyModal'
 import ConfirmDialog from '../../../shared/components/ConfirmDialog'
 import Skeleton from '../../../shared/components/Skeleton'
 import BulkAnswerKey from '../components/BulkAnswerKey'
+import { resolveCropStartPage, imagePositionForUpload } from '../lib/paperCropDefaults'
 import { collectAnswerableQuestions, applyAnswerKeyToSections, collectAiAnswerTargets } from '../lib/answerKeyUtils'
 import ReviewPanel from '../components/ReviewPanel'
 import { collectReviewItems } from '../lib/reviewUtils'
@@ -741,14 +742,20 @@ export default function EditQuizV2() {
   useEffect(() => () => {
     paperPageProviderRef.current?.then((provider) => provider.dispose?.()).catch(() => {})
   }, [])
+  // The page an admin last cropped from in this session. A question added by
+  // hand has no recorded page, and papers are cropped front to back, so the
+  // last page used is the best place to start the next crop.
+  const lastCropPageRef = useRef(null)
   const openSourcePageCrop = useCallback(async function openSourcePageCrop(kind, sectionIndex, source, pageOverride) {
     if (!sourcePaperId || pageCropLoading) return
-    // No known page (a map the admin added by hand) opens on page 1; the crop
-    // modal's Prev/Next buttons take them to the page the map is printed on.
-    const page = Number.parseInt(
-      pageOverride ?? source?.figureMeta?.sourcePage ?? source?.sourcePage ?? 1,
-      10,
-    )
+    // No known page (a question or map added by hand) opens on the page last
+    // cropped from, else page 1; the modal's Prev/Next buttons do the rest.
+    const page = pageOverride != null
+      ? Number.parseInt(pageOverride, 10)
+      : resolveCropStartPage({
+          sourcePage: source?.figureMeta?.sourcePage ?? source?.sourcePage,
+          rememberedPage: lastCropPageRef.current,
+        })
     if (!Number.isInteger(page) || page < 1) return
     setPageCropLoading(true)
     try {
@@ -790,6 +797,7 @@ export default function EditQuizV2() {
     const target = cropTarget
     setCropTarget(null)
     if (!target || !blob) return
+    if (target.fromPaper && Number.isInteger(target.page)) lastCropPageRef.current = target.page
     // The crop modal returns a lossless PNG; keep it PNG through the upload path.
     const file = new File([blob], 'cropped.png', { type: blob.type || 'image/png' })
     // The upload helpers catch internally, but wrap defensively so a future
@@ -1175,6 +1183,13 @@ export default function EditQuizV2() {
           imageAssetId: '',
           imageUploading: false,
           imageUploadStep: '',
+          // A past paper prints the figure below the question, so a
+          // question's FIRST picture defaults there; a chosen position stays.
+          imagePosition: imagePositionForUpload({
+            isPastPaperQuiz: Boolean(sourcePaperId),
+            previousImageUrl: prevImageUrl,
+            currentPosition: section.question.imagePosition,
+          }),
         },
       }))
       show(`Image uploaded (${Math.round(compressed.size / 1024)} KB)`)
@@ -1192,7 +1207,7 @@ export default function EditQuizV2() {
       }))
       show(uploadErrorMessage(error, appCheckStateSafe()), true)
     }
-  }, [show, updateSectionById, currentUser])
+  }, [show, updateSectionById, currentUser, sourcePaperId])
 
   const removeStandaloneQuestionImage = useCallback(function removeStandaloneQuestionImage(sectionIndex) {
     updateSection(sectionIndex, section => ({
