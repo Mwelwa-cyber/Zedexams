@@ -15,6 +15,7 @@
  */
 
 import { SBA_GRADES, SBA_SUBJECTS } from '../../config/sba.js'
+import { SBA_CBC_SUBJECTS } from '../../config/sbaCbc.js'
 
 const GRADE_WORDS = {
   1: 'ONE', 2: 'TWO', 3: 'THREE', 4: 'FOUR', 5: 'FIVE', 6: 'SIX',
@@ -49,7 +50,7 @@ function subjectLabel(subject) {
   const raw = String(subject || '').trim()
   if (!raw) return ''
   const lower = raw.toLowerCase()
-  const hit = SBA_SUBJECTS.find(
+  const hit = [...SBA_SUBJECTS, ...SBA_CBC_SUBJECTS].find(
     (s) => s.value === lower || s.label.toLowerCase() === lower,
   )
   return hit ? hit.label : raw

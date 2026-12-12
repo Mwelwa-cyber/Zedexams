@@ -4,12 +4,14 @@
  * term/skill, raw total, converted 10%-per-grade SBA mark) without the inputs.
  */
 
-import { convertSbaMark } from '../../../config/sba'
+import { convertSheetMark } from '../../../config/sbaCurriculum'
 
 export default function SbaTrackerView({ sheet }) {
   if (!sheet) return null
   const header = sheet.header || {}
   const columns = sheet.columns || []
+  // Sheets saved before the new curriculum existed carry no curriculum → old.
+  const curriculum = header.curriculum === 'cbc' ? 'cbc' : 'obc'
   const total = Number(sheet.total) || 0
   const pupils = sheet.pupils || []
 
@@ -29,7 +31,7 @@ export default function SbaTrackerView({ sheet }) {
         </h2>
         <p className="text-xs mt-0.5 theme-text-secondary">
           {[header.school, header.className, header.year].filter(Boolean).join(' · ')}
-          {' '}· maximum {total} marks → 10%
+          {' '}· maximum {total} marks{curriculum === 'cbc' ? '' : ' → 10%'}
         </p>
       </div>
 
@@ -43,7 +45,9 @@ export default function SbaTrackerView({ sheet }) {
                 <th key={i} colSpan={g.span} className="py-1 px-1 text-center border-b theme-border">{g.group}</th>
               ))}
               <th className="py-1.5 px-2 text-center" rowSpan={2}>Total<br />/{total}</th>
-              <th className="py-1.5 px-2 text-center text-emerald-700" rowSpan={2}>SBA<br />/10</th>
+              <th className="py-1.5 px-2 text-center text-emerald-700" rowSpan={2}>
+                {curriculum === 'cbc' ? <>Percent<br />%</> : <>SBA<br />/10</>}
+              </th>
             </tr>
             <tr className="text-[10px] font-bold" style={{ color: '#7a8e94' }}>
               {columns.map((c) => (
@@ -57,7 +61,7 @@ export default function SbaTrackerView({ sheet }) {
           <tbody>
             {pupils.map((p, idx) => {
               const raw = columns.reduce((s, c) => s + (Number(p.marks?.[c.key]) || 0), 0)
-              const conv = convertSbaMark(raw, total).rounded
+              const converted = convertSheetMark(curriculum, raw, total)
               return (
                 <tr key={idx} className="border-t theme-border">
                   <td className="py-1.5 pr-2 text-xs theme-text-secondary">{idx + 1}</td>
@@ -68,7 +72,7 @@ export default function SbaTrackerView({ sheet }) {
                     </td>
                   ))}
                   <td className="py-1.5 px-2 text-center font-bold theme-text">{raw}</td>
-                  <td className="py-1.5 px-2 text-center font-black text-emerald-700">{conv}</td>
+                  <td className="py-1.5 px-2 text-center font-black text-emerald-700">{converted}</td>
                 </tr>
               )
             })}

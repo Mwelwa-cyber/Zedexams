@@ -52,7 +52,10 @@ const lookupCache = createAsyncCache(loadFrameworkLookup, { name: 'topic-subtopi
 // The rest remain on OBC until their grade is transitioned.
 const GRADES_2013 = new Set(['G3', 'G5', 'G6', 'G7', 'G10', 'G11', 'G12'])
 
-function resolveFramework(grade, frameworkProp) {
+function resolveFramework(grade, frameworkProp, lockFramework = false) {
+  // The caller has chosen the curriculum explicitly (e.g. the SBA studios'
+  // old/new switch) — obey it whatever the grade's roll-out status.
+  if (lockFramework && frameworkProp) return frameworkProp
   // Normalize to KB grade code first so bare numbers ('7') and G-prefixed
   // values ('G7') both hit the GRADES_2013 set correctly.
   if (grade && GRADES_2013.has(studioGradeToKbGrade(grade))) return '2013'
@@ -112,6 +115,9 @@ export default function TopicSubtopicPicker({
   // Grade 7 and Grades 10-12 always use '2013' regardless of this prop —
   // those syllabuses have not yet been revised under the new CBC.
   framework = '2023',
+  // When true, `framework` is used as given instead of the grade-based
+  // roll-out rule above (the SBA studios let the teacher pick the curriculum).
+  lockFramework = false,
   topicLabel = 'Topic *',
   subtopicLabel = 'Sub-topic (optional)',
   topicPlaceholder = 'e.g. Fractions',
@@ -127,7 +133,7 @@ export default function TopicSubtopicPicker({
   warnClassName = 'text-xs text-amber-700 mt-1',
   fieldWrapperClassName = '',
 }) {
-  const effectiveFramework = resolveFramework(grade, framework)
+  const effectiveFramework = resolveFramework(grade, framework, lockFramework)
 
   const [lookup, setLookup] = useState(() => lookupCache.peek(effectiveFramework) || null)
   // 'pick' = choose from the syllabus drop-down, 'write' = free text.

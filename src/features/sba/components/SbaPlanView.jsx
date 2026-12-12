@@ -18,7 +18,7 @@ export default function SbaPlanView({ plan: saved }) {
   if (!saved) return null
   const header = saved.header || {}
   const statuses = saved.statuses || {}
-  const plan = buildSbaPlan(header.subject, header.grade, statuses)
+  const plan = buildSbaPlan(header.subject, header.grade, statuses, header.curriculum === 'cbc' ? 'cbc' : 'obc')
   if (!plan) return null
   const summary = plan.summary
 
@@ -30,7 +30,7 @@ export default function SbaPlanView({ plan: saved }) {
         </h2>
         <p className="text-xs mt-0.5 theme-text-secondary">
           {[header.school, header.className, header.year].filter(Boolean).join(' · ')}
-          {' '}· {plan.total} marks max → 10% · {summary.total} required tasks
+          {' '}· {plan.total} marks max{header.curriculum === 'cbc' ? '' : ' → 10%'} · {summary.total} required tasks
         </p>
       </div>
 

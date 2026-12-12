@@ -9,7 +9,10 @@ const assert = require("node:assert");
 const {validateSbaTask} = require("./sbaTaskSchema");
 const {
   resolveSbaTaskMeta, isSbaSubject, isSbaGrade, ctsComponentToKbSubject,
+  CBC_TASK_META, CBC_SUBJECT_LABELS, normalizeCurriculum, subjectLabelFor,
+  gradeLabelFor, cbcSubjectToKbSubject, CBC_ALLOWED_MARKS,
 } = require("./sbaTaxonomy");
+const {buildUserPrompt, SYSTEM_PROMPT_CBC} = require("./sbaTaskPrompt");
 
 let passed = 0;
 function ok(name, cond) {
@@ -163,6 +166,31 @@ console.log("sbaTaskSchema — off-allowlist diagram keys are dropped");
   });
   ok("bad question diagram dropped", value.questions[0].diagram === undefined);
   ok("bad stimulus diagram dropped", value.stimulusDiagram === undefined);
+}
+
+console.log("sbaTaxonomy — new curriculum (2023 CBC, Grades 4–5)");
+{
+  ok("curriculum defaults to the old one", normalizeCurriculum(undefined) === "obc" && normalizeCurriculum("x") === "obc");
+  ok("cbc recognised", normalizeCurriculum("cbc") === "cbc");
+  ok("cbc grades are G4 and G5 only", isSbaGrade("G4", "cbc") && isSbaGrade("G5", "cbc") && !isSbaGrade("G6", "cbc") && !isSbaGrade("G7", "cbc"));
+  ok("old grades unchanged (G7 ok, G4 not)", isSbaGrade("G7") && !isSbaGrade("G4"));
+  ok("cbc subjects split CTS", isSbaSubject("technology_studies", "cbc") && isSbaSubject("home_economics", "cbc") && isSbaSubject("expressive_arts", "cbc") && !isSbaSubject("creative_and_technology_studies", "cbc"));
+  ok("old subjects unchanged", isSbaSubject("creative_and_technology_studies") && !isSbaSubject("science"));
+  ok("cbc science experiment → experiment_rubric, 20", (() => {
+    const m = resolveSbaTaskMeta("science", "experiment", "cbc");
+    return m && m.marking === "experiment_rubric" && m.defaultMarks === 20;
+  })());
+  ok("cbc english presentation → oral_observation", resolveSbaTaskMeta("english", "presentation", "cbc").marking === "oral_observation");
+  ok("cbc tasks never need a CTS component", Object.keys(CBC_SUBJECT_LABELS).every((subj) => Object.keys(CBC_TASK_META[subj]).every((t) => resolveSbaTaskMeta(subj, t, "cbc").needsComponent === false)));
+  ok("old task types are not valid in cbc", resolveSbaTaskMeta("english", "prepared_speech", "cbc") === null);
+  ok("labels per curriculum", subjectLabelFor("science", "cbc") === "Science" && gradeLabelFor("G4", "cbc") === "Grade 4" && subjectLabelFor("integrated_science") === "Integrated Science");
+  ok("cbc science grounds on the integrated_science KB subject", cbcSubjectToKbSubject("science") === "integrated_science" && cbcSubjectToKbSubject("english") === "english");
+  ok("allowed marks mirror the schedule", CBC_ALLOWED_MARKS.mathematics.assignment.join() === "20,10" && CBC_ALLOWED_MARKS.science.class_test.join() === "10" && !CBC_ALLOWED_MARKS.technology_studies.presentation.includes(100));
+  ok("every cbc task type has allowed marks", Object.keys(CBC_TASK_META).every((subj) => Object.keys(CBC_TASK_META[subj]).every((t) => CBC_ALLOWED_MARKS[subj][t] && CBC_ALLOWED_MARKS[subj][t].length > 0)));
+  const p = buildUserPrompt({curriculum: "cbc", marking: "experiment_rubric", totalMarks: 20, gradeLabel: "Grade 4", subjectLabel: "Science", taskTypeLabel: "Experiment"});
+  ok("cbc prompt names the new curriculum and the 20-mark experiment guide", /Competence Based Curriculum/.test(p) && /total 20/.test(p));
+  ok("cbc system prompt is Grades 4 and 5", /Grades 4 and 5/.test(SYSTEM_PROMPT_CBC) && /NEVER use multiple-choice/.test(SYSTEM_PROMPT_CBC));
+  ok("old prompt keeps the 10-mark experiment rubric", /total 10/.test(buildUserPrompt({marking: "experiment_rubric", totalMarks: 10})));
 }
 
 console.log(`\n✓ sbaTask — all ${passed} assertions passed.`);

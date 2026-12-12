@@ -1,8 +1,10 @@
 /**
  * generateSbaTask — HTTPS callable Cloud Function.
  *
- * Generates ONE ECZ-compliant School Based Assessment task (Grades 5–7) with
- * its marking scheme, grounded on the verified syllabus context. Persists to
+ * Generates ONE ECZ-compliant School Based Assessment task with
+ * its marking scheme — old curriculum (2013 OBC, Grades 5–7) or new curriculum
+ * (2023 CBC, Grades 4–5, `curriculum: 'cbc'`) — grounded on the verified
+ * syllabus context. Persists to
  * `aiGenerations` with `tool: 'sba_task'`. The marking artefact follows the
  * task's marking style (answer key / oral observation / method marks /
  * experiment / project / competence / criteria rubric).
@@ -28,19 +30,28 @@ const {describeAiError} = require("./aiErrorDetail");
 
 const {resolveCbcContext} = require("./cbcKnowledge");
 const {validateSbaTask} = require("./sbaTaskSchema");
-const {PROMPT_VERSION, SYSTEM_PROMPT, buildUserPrompt} = require("./sbaTaskPrompt");
+const {
+  PROMPT_VERSION,
+  PROMPT_VERSION_CBC,
+  SYSTEM_PROMPT,
+  SYSTEM_PROMPT_CBC,
+  buildUserPrompt,
+} = require("./sbaTaskPrompt");
 const {assertAndIncrement, refundGeneration} = require("./usageMeter");
 const {requireAndReserveAiOperation, completeAiOperation, failAiOperation} =
   require("../aiOperations");
 const {
-  SUBJECT_LABELS,
-  GRADE_LABELS,
   CTS_COMPONENT_LABELS,
   BLOOM_LEVELS,
   isSbaSubject,
   isSbaGrade,
   resolveSbaTaskMeta,
   ctsComponentToKbSubject,
+  normalizeCurriculum,
+  subjectLabelFor,
+  gradeLabelFor,
+  cbcSubjectToKbSubject,
+  CBC_ALLOWED_MARKS,
 } = require("./sbaTaxonomy");
 
 const SBA_MODEL = process.env.SBA_MODEL || "claude-sonnet-4-6";
@@ -71,8 +82,18 @@ function sanitizeInputs(raw = {}) {
   const component = s(raw.component, 48).toLowerCase().replace(/[^a-z_]/g, "_");
   const language = s(raw.language || "english", 20).toLowerCase();
   const bloomLevel = s(raw.bloomLevel, 20);
+  // Which SBA instrument: the new 2023 CBC one (Grades 4–5) or the old 2013
+  // OBC one (Grades 5–7). Unknown values mean the old one, as before.
+  const curriculum = normalizeCurriculum(s(raw.curriculum, 8).toLowerCase());
+  const isCbc = curriculum === "cbc";
+  // New curriculum: the exact marks of the schedule slot the teacher picked.
+  const marksNum = Number(raw.marks);
+  const marks = isCbc && Number.isInteger(marksNum) && marksNum >= 1 && marksNum <= 100 ?
+    marksNum : 0;
 
   return {
+    curriculum,
+    marks,
     grade,
     subject,
     taskType,
@@ -84,23 +105,25 @@ function sanitizeInputs(raw = {}) {
     bloomLevel: BLOOM_LEVELS.has(bloomLevel) ? bloomLevel : "",
     language: ALLOWED_LANGUAGES.has(language) ? language : "english",
     instructions: s(raw.instructions, 500),
-    // SBA is the Grade 5–7 School Based Assessment instrument, which sits on
-    // the 2013 outcome-based (OBC) curriculum — NOT the 2023 CBC. Always
-    // ground on the 2013 framework.
-    framework: "2013",
+    // The old SBA (Grades 5–7) sits on the 2013 outcome-based (OBC) curriculum;
+    // the new SBA (Grades 4–5) on the 2023 CBC. Ground on the matching one.
+    framework: isCbc ? "2023" : "2013",
   };
 }
 
 function validateInputs(inputs) {
   const errs = [];
-  if (!isSbaGrade(inputs.grade)) {
-    errs.push("SBA tasks are for Grades 5, 6 and 7 only.");
+  const isCbc = inputs.curriculum === "cbc";
+  if (!isSbaGrade(inputs.grade, inputs.curriculum)) {
+    errs.push(isCbc ?
+      "New-curriculum SBA tasks are for Grades 4 and 5 only." :
+      "SBA tasks are for Grades 5, 6 and 7 only.");
   }
-  if (!isSbaSubject(inputs.subject)) {
+  if (!isSbaSubject(inputs.subject, inputs.curriculum)) {
     errs.push("Please select a supported SBA subject.");
   }
-  const meta = isSbaSubject(inputs.subject) ?
-    resolveSbaTaskMeta(inputs.subject, inputs.taskType) : null;
+  const meta = isSbaSubject(inputs.subject, inputs.curriculum) ?
+    resolveSbaTaskMeta(inputs.subject, inputs.taskType, inputs.curriculum) : null;
   if (!meta) {
     errs.push("Please select a valid task type for this subject.");
   } else if (meta.needsComponent && !inputs.component) {
@@ -159,9 +182,14 @@ async function runSbaTask({uid, rawInputs, apiKey, idempotencyKey}) {
   // "created" or "retrying" — exactly one provider call happens below.
   // "failed" and "cancelled" already threw inside the helper.
 
-  const totalMarks = meta.defaultMarks;
-  const subjectLabel = SUBJECT_LABELS[inputs.subject];
-  const gradeLabel = GRADE_LABELS[inputs.grade];
+  const isCbc = inputs.curriculum === "cbc";
+  // New curriculum: honour `marks` only if it is a real schedule value for
+  // this task type, otherwise fall back to the default slot.
+  const allowed = isCbc ?
+    ((CBC_ALLOWED_MARKS[inputs.subject] || {})[inputs.taskType] || []) : [];
+  const totalMarks = allowed.includes(inputs.marks) ? inputs.marks : meta.defaultMarks;
+  const subjectLabel = subjectLabelFor(inputs.subject, inputs.curriculum);
+  const gradeLabel = gradeLabelFor(inputs.grade, inputs.curriculum);
   const componentLabel = inputs.component ?
     CTS_COMPONENT_LABELS[inputs.component] : "";
 
@@ -170,8 +198,12 @@ async function runSbaTask({uid, rawInputs, apiKey, idempotencyKey}) {
   // Arts / Home Economics / Design & Technology) are the KB subjects, so
   // ground on the chosen component — matching the topic/outcome the studio's
   // 2013 picker drew from it.
-  const groundingSubject = inputs.subject === "creative_and_technology_studies" &&
-    inputs.component ? ctsComponentToKbSubject(inputs.component) : inputs.subject;
+  let groundingSubject = inputs.subject;
+  if (isCbc) {
+    groundingSubject = cbcSubjectToKbSubject(inputs.subject);
+  } else if (inputs.subject === "creative_and_technology_studies" && inputs.component) {
+    groundingSubject = ctsComponentToKbSubject(inputs.component);
+  }
   const [{contextBlock, kbMatch, kbWarning, kbVersion}, usage] = await Promise.all([
     resolveCbcContext({
       grade: inputs.grade,
@@ -197,7 +229,7 @@ async function runSbaTask({uid, rawInputs, apiKey, idempotencyKey}) {
     output: null,
     outputText: "",
     modelUsed: SBA_MODEL,
-    promptVersion: PROMPT_VERSION,
+    promptVersion: isCbc ? PROMPT_VERSION_CBC : PROMPT_VERSION,
     kbVersion,
     tokensIn: 0,
     tokensOut: 0,
@@ -225,6 +257,7 @@ async function runSbaTask({uid, rawInputs, apiKey, idempotencyKey}) {
     totalMarks,
     language: inputs.language,
     instructions: inputs.instructions,
+    curriculum: inputs.curriculum,
   });
 
   let parsed = null;
@@ -234,7 +267,7 @@ async function runSbaTask({uid, rawInputs, apiKey, idempotencyKey}) {
   try {
     const response = await callClaude(apiKey, {
       track: {uid, tool: "sbaTask"},
-      systemPrompt: SYSTEM_PROMPT,
+      systemPrompt: isCbc ? SYSTEM_PROMPT_CBC : SYSTEM_PROMPT,
       cbcContextBlock: contextBlock,
       messages: [{role: "user", content: userPrompt}],
       maxTokens: 4000,

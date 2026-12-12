@@ -110,8 +110,10 @@ describe('SbaTaskStudio — AI idempotency lock wiring', () => {
     expect(typeof payload.idempotencyKey).toBe('string')
     expect(payload.idempotencyKey).toBeTruthy()
     expect(payload.idempotencyKey).toMatch(UUID_RE)
-    // Sanity: the form defaults rode along in the payload.
-    expect(payload.grade).toBe('G5')
+    // Sanity: the form defaults rode along in the payload. A teacher with no
+    // saved choice and no old drafts starts on the new curriculum (Grades 4–5).
+    expect(payload.curriculum).toBe('cbc')
+    expect(payload.grade).toBe('G4')
     expect(payload.subject).toBe('english')
   })
 

@@ -16,6 +16,9 @@ import { Link } from 'react-router-dom'
 import StudioPageHeader from '../../../shared/components/StudioPageHeader'
 import SeoHelmet from '../../../shared/components/SeoHelmet'
 import { SBA_WORKFLOW_STEPS } from '../components/SbaWorkflowNote'
+import SbaCurriculumSwitch from '../components/SbaCurriculumSwitch'
+import { useSbaCurriculum, withSbaCurriculum } from '../../../hooks/useSbaCurriculum'
+import { SBA_CURRICULUM_CBC } from '../../../config/sbaCurriculum'
 import {
   SEC_SUBJECTS,
   secondaryWeightingLabel,
@@ -23,12 +26,14 @@ import {
 } from '../../../config/sbaSecondary'
 
 const LEVELS = [
-  { id: 'primary', label: 'Primary · Grades 5–7' },
+  { id: 'primary', label: 'Primary · Grades 4–7' },
   { id: 'secondary', label: 'Secondary · Forms 2–3' },
 ]
 
 export default function SbaHub() {
   const [level, setLevel] = useState('primary')
+  const { curriculum, setCurriculum, autoOld } = useSbaCurriculum()
+  const isCbc = curriculum === SBA_CURRICULUM_CBC
   return (
     <div className="studio-page">
       <SeoHelmet title="SBA Studio" noIndex />
@@ -57,6 +62,8 @@ export default function SbaHub() {
       {level === 'primary' && (
       <>
 
+      <SbaCurriculumSwitch curriculum={curriculum} onChange={setCurriculum} autoOld={autoOld} />
+
       <section
         aria-label="How School Based Assessment works"
         className="studio-card p-4 sm:p-5 mb-5 border-l-4"
@@ -64,8 +71,13 @@ export default function SbaHub() {
       >
         <h2 className="text-sm font-black theme-text">How primary SBA works</h2>
         <p className="text-xs mt-1" style={{ color: 'var(--zt-text-muted)' }}>
-          School Based Assessment runs across <strong>Grades 5–7</strong> and is{' '}
-          <strong>30% of the final Grade 7 mark</strong> — 10% banked per grade. Tasks come from the
+          {isCbc ? (
+            <>School Based Assessment runs in <strong>Grades 4 and 5 only</strong> and is{' '}
+              <strong>30% of the final mark</strong>.</>
+          ) : (
+            <>School Based Assessment runs across <strong>Grades 5–7</strong> and is{' '}
+              <strong>30% of the final Grade 7 mark</strong> — 10% banked per grade.</>
+          )}{' '}Tasks come from the
           syllabus, are <strong>never multiple-choice</strong>, and the marked evidence must be kept
           for ECZ verification.
         </p>
@@ -75,7 +87,7 @@ export default function SbaHub() {
         {SBA_WORKFLOW_STEPS.map((step, i) => (
           <li key={step.id}>
             <Link
-              to={step.to}
+              to={withSbaCurriculum(step.to, curriculum)}
               className="block h-full rounded-2xl border theme-border bg-white/60 p-4 transition-colors hover:bg-white no-underline"
             >
               <div className="flex items-center gap-2">
@@ -117,7 +129,7 @@ export default function SbaHub() {
                 ))}
               </ol>
               <Link
-                to={step.to}
+                to={withSbaCurriculum(step.to, curriculum)}
                 className="sba-accent-link mt-3 inline-block text-xs font-black no-underline"
                 style={{ color: '#0e7490' }}
               >
@@ -133,14 +145,14 @@ export default function SbaHub() {
 
       {/* Secondary: a separate studio over the same output shape. Honest about
           what exists — tasks are generated; the planner and mark tracker are
-          still Grades 5–7 only. */}
+          still primary only. */}
       {level === 'secondary' && (
       <section aria-label="Secondary School Based Assessment">
         <h2 className="text-sm font-black theme-text">Secondary — Forms 2 and 3</h2>
         <p className="text-xs mt-1" style={{ color: 'var(--zt-text-muted)' }}>
           For the ECSEOL <strong>language subjects</strong>, from the ECZ Assessment Schemes for 2026. Pick a
           task from the form's plan and generate it with its marking scheme. The year planner and mark
-          tracker are on the Primary tab and cover Grades 5–7 only — they are not built for Forms yet.
+          tracker are on the Primary tab and cover primary grades only — they are not built for Forms yet.
         </p>
         <Link
           to="/teacher/generate/sba-secondary"

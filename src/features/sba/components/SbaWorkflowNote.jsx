@@ -6,11 +6,13 @@
  *
  * Dismissal is remembered in localStorage so it shows once, not on every visit.
  *
- * @param {{ current?: 'studio' | 'tracker' | 'planner' }} props
+ * @param {{ current?: 'studio' | 'tracker' | 'planner', curriculum?: 'cbc' | 'obc' }} props
  */
 
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
+import { withSbaCurriculum } from '../../../hooks/useSbaCurriculum'
+import { SBA_CURRICULUM_CBC } from '../../../config/sbaCurriculum'
 
 const STORAGE_KEY = 'examprep:sba:workflow-note-dismissed'
 
@@ -34,10 +36,10 @@ export const SBA_WORKFLOW_STEPS = [
     title: 'Record marks',
     tool: 'SBA Mark Tracker',
     to: '/teacher/generate/sba-tracker',
-    desc: 'Enter each pupil’s task marks; the 10%-per-grade SBA mark is converted for you, ready for the ECZ OMES portal.',
+    desc: 'Enter each pupil’s task marks against the official ECZ schedule; totals and the SBA mark are worked out for you.',
     how: [
       'Choose the grade and subject — the official ECZ task blueprint loads automatically as the mark columns.',
-      'Type each pupil’s raw mark per task; the running total converts to the mark out of 10 (their 10% for the grade) as you go.',
+      'Type each pupil’s raw mark per task; the running total and the converted SBA mark update as you go.',
       'Export the mark sheet to Excel or Word for your records and the ECZ OMES portal.',
     ],
   },
@@ -60,7 +62,7 @@ function readDismissed() {
   try { return localStorage.getItem(STORAGE_KEY) === '1' } catch { return false }
 }
 
-export default function SbaWorkflowNote({ current }) {
+export default function SbaWorkflowNote({ current, curriculum }) {
   const [dismissed, setDismissed] = useState(readDismissed)
   if (dismissed) return null
 
@@ -79,8 +81,18 @@ export default function SbaWorkflowNote({ current }) {
         <div>
           <h2 className="text-sm font-black theme-text">New to SBA? Here’s the workflow</h2>
           <p className="text-xs mt-1" style={{ color: 'var(--zt-text-muted)' }}>
-            School Based Assessment runs across <strong>Grades 5–7</strong> and is <strong>30% of the final Grade 7 mark</strong>
-            {' '}— 10% banked per grade. Tasks come from the syllabus, are <strong>never multiple-choice</strong>, and the marked
+            {curriculum !== SBA_CURRICULUM_CBC ? (
+              <>
+                School Based Assessment runs across <strong>Grades 5–7</strong> and is <strong>30% of the final Grade 7 mark</strong>
+                {' '}— 10% banked per grade.
+              </>
+            ) : (
+              <>
+                School Based Assessment runs in <strong>Grades 4 and 5 only</strong> (none in Grade 6) and is{' '}
+                <strong>30% of the final mark</strong>; scores go to ECZ by 31 January of the following year.
+              </>
+            )}
+            {' '}Tasks come from the syllabus, are <strong>never multiple-choice</strong>, and the marked
             evidence must be kept for ECZ verification.
           </p>
         </div>
@@ -100,7 +112,7 @@ export default function SbaWorkflowNote({ current }) {
           return (
             <li key={step.id}>
               <Link
-                to={step.to}
+                to={curriculum ? withSbaCurriculum(step.to, curriculum) : step.to}
                 aria-current={isCurrent ? 'page' : undefined}
                 className={`block h-full rounded-xl border p-3 transition-colors ${
                   isCurrent

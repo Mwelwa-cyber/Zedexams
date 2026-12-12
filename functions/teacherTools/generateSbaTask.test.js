@@ -174,7 +174,9 @@ Module._load = function (request, ...rest) {
   if (request === "./sbaTaskPrompt") {
     return {
       PROMPT_VERSION: "sba-test",
+      PROMPT_VERSION_CBC: "sba-cbc-test",
       SYSTEM_PROMPT: "SYSTEM",
+      SYSTEM_PROMPT_CBC: "SYSTEM_CBC",
       buildUserPrompt: () => "USER",
     };
   }
@@ -194,6 +196,11 @@ Module._load = function (request, ...rest) {
         needsComponent: false,
       }),
       ctsComponentToKbSubject: (c) => c,
+      normalizeCurriculum: (c) => (c === "cbc" ? "cbc" : "obc"),
+      subjectLabelFor: (s) => ({english: "English"})[s] || s,
+      gradeLabelFor: (g) => ({G5: "Grade 5"})[g] || g,
+      cbcSubjectToKbSubject: (s) => s,
+      CBC_ALLOWED_MARKS: {},
     };
   }
   if (request === "./usageMeter") {
@@ -381,6 +388,11 @@ function reset() {
           isSbaGrade: () => false,
           resolveSbaTaskMeta: () => null,
           ctsComponentToKbSubject: (c) => c,
+          normalizeCurriculum: (c) => (c === "cbc" ? "cbc" : "obc"),
+          subjectLabelFor: (s) => s,
+          gradeLabelFor: (g) => g,
+          cbcSubjectToKbSubject: (s) => s,
+          CBC_ALLOWED_MARKS: {},
         };
       }
       return origLoad2.call(this, request, ...rest);

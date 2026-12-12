@@ -51,20 +51,23 @@ function baseRoute(studioId) {
  * The route that resumes a draft. Navigating to a studio auto-offers recovery
  * on mount (draftIds are stable). SBA tracker/planner key by (subject, grade),
  * so we deep-link those two coordinates from the composite draftId
- * (`<studioId>-<subject>-<grade>`, subject may contain hyphens → split on the
- * LAST hyphen) so the studio opens on the right combo.
+ * (`<studioId>-[cbc-]<subject>-<grade>`, subject may contain hyphens → split on
+ * the LAST hyphen) so the studio opens on the right combo and curriculum.
  */
 export function resumeRoute(studioId, draftId) {
   const base = baseRoute(studioId)
   if (SBA_COMBO_STUDIOS.has(studioId) && typeof draftId === 'string') {
     const prefix = `${studioId}-`
     if (draftId.startsWith(prefix)) {
-      const rest = draftId.slice(prefix.length) // "<subject>-<grade>"
+      let rest = draftId.slice(prefix.length) // "[cbc-]<subject>-<grade>"
+      // New-curriculum (2023 CBC) sheets carry a `cbc-` segment; old ones none.
+      const curriculum = rest.startsWith('cbc-') ? 'cbc' : 'obc'
+      if (curriculum === 'cbc') rest = rest.slice('cbc-'.length)
       const cut = rest.lastIndexOf('-')
       if (cut > 0) {
         const subject = rest.slice(0, cut)
         const grade = rest.slice(cut + 1)
-        const qs = new URLSearchParams({ subject, grade }).toString()
+        const qs = new URLSearchParams({ subject, grade, curriculum }).toString()
         return `${base}?${qs}`
       }
     }

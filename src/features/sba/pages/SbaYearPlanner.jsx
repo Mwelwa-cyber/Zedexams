@@ -12,7 +12,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { useAuth } from '../../../contexts/AuthContext'
-import { SBA_GRADES, SBA_SUBJECTS, getSbaSubject } from '../../../config/sba'
+import { SBA_CURRICULUM_CBC, sbaComboDraftId } from '../../../config/sbaCurriculum'
+import { useSbaCurriculum, withSbaCurriculum } from '../../../hooks/useSbaCurriculum'
 import {
   SBA_TASK_STATUSES,
   buildSbaPlan,
@@ -26,6 +27,7 @@ import { useLibraryAutoSave } from '../../../hooks/useLibraryAutoSave'
 import StudioPageHeader from '../../../shared/components/StudioPageHeader'
 import SeoHelmet from '../../../shared/components/SeoHelmet'
 import SbaWorkflowNote from '../components/SbaWorkflowNote'
+import SbaCurriculumSwitch from '../components/SbaCurriculumSwitch'
 import { useToast } from '../../../shared/components/Toast'
 import { useDraftManager } from '../../../hooks/draft/useDraftManager'
 import { sbaPlannerDescriptor } from '../../../hooks/draft/descriptors/handBuilt'
@@ -45,16 +47,19 @@ export default function SbaYearPlanner() {
   const toast = useToast()
   const uid = currentUser?.uid
 
+  const { curriculum, setCurriculum, autoOld, config } = useSbaCurriculum()
+  const isCbc = curriculum === SBA_CURRICULUM_CBC
   // Deep-link support: the Recovery Centre resumes a per-combo draft with
-  // ?subject=&grade=. Seed from the URL when the values are valid, else default.
+  // ?subject=&grade= (and ?curriculum=). Seed from the URL when the values are
+  // valid for the active curriculum, else default.
   const [searchParams] = useSearchParams()
   const [subject, setSubject] = useState(() => {
     const s = searchParams.get('subject')
-    return s && SBA_SUBJECTS.some((x) => x.value === s) ? s : 'mathematics'
+    return s && config.getSubject(s) ? s : 'mathematics'
   })
   const [grade, setGrade] = useState(() => {
     const g = searchParams.get('grade')
-    return g && SBA_GRADES.some((x) => x.value === g) ? g : 'G5'
+    return g && config.grades.some((x) => x.value === g) ? g : config.defaultGrade
   })
   const [header, setHeader] = useState(() => ({
     school: userProfile?.school || userProfile?.schoolName || '',
@@ -68,18 +73,31 @@ export default function SbaYearPlanner() {
   const [saving, setSaving] = useState(false)
   const [dirtySinceSave, setDirtySinceSave] = useState(false)
 
-  const subjectMeta = getSbaSubject(subject)
-  const plan = useMemo(() => buildSbaPlan(subject, grade, statuses), [subject, grade, statuses])
+  // Switching curriculum swaps the grade list — reset to that curriculum's first.
+  const lastCurriculumRef = useRef(curriculum)
+  useEffect(() => {
+    if (lastCurriculumRef.current === curriculum) return
+    lastCurriculumRef.current = curriculum
+    setGrade(config.defaultGrade)
+    setSubject((cur) => (config.getSubject(cur) ? cur : 'mathematics'))
+  }, [curriculum, config])
 
-  // Universal Draft Manager: one cross-device draft per (subject, grade) combo.
-  // The composite draftId re-keys on switch; that combo's saved plan is
-  // auto-accepted below to keep today's silent per-combo load. The library copy
-  // (aiGenerations) is saved separately by useLibraryAutoSave.
+  const subjectMeta = config.getSubject(subject)
+  const plan = useMemo(
+    () => buildSbaPlan(subject, grade, statuses, curriculum),
+    [subject, grade, statuses, curriculum],
+  )
+
+  // Universal Draft Manager: one cross-device draft per (curriculum, subject,
+  // grade) combo. The composite draftId re-keys on switch; that combo's saved
+  // plan is auto-accepted below to keep today's silent per-combo load.
+  // Old-curriculum ids are unchanged so existing plans survive. The library
+  // copy (aiGenerations) is saved separately by useLibraryAutoSave.
   const { featureFlags } = usePlatformSettings().settings
   const draft = useDraftManager({
     studioId: 'sba_planner',
     uid,
-    draftId: `sba_planner-${subject}-${grade}`,
+    draftId: sbaComboDraftId('sba_planner', curriculum, subject, grade),
     descriptor: sbaPlannerDescriptor,
     state: { header, statuses, generationId },
     enabled: Boolean(uid && featureFlags?.universalDrafts !== false),
@@ -102,15 +120,15 @@ export default function SbaYearPlanner() {
   // Switching to a combo with NO saved draft clears the previous combo's
   // statuses (the manager does nothing for an empty combo). Skips the first
   // mount; header is kept (matches the old behaviour).
-  const comboKeyRef = useRef(`${subject}:${grade}`)
+  const comboKeyRef = useRef(`${curriculum}:${subject}:${grade}`)
   useEffect(() => {
-    const key = `${subject}:${grade}`
+    const key = `${curriculum}:${subject}:${grade}`
     if (comboKeyRef.current === key) return
     comboKeyRef.current = key
     setStatuses({})
     setGenerationId(null)
     setDirtySinceSave(false)
-  }, [subject, grade])
+  }, [curriculum, subject, grade])
 
   // Mark the saved library copy stale on a genuine *user* edit. (Driven from
   // the mutators below rather than a [header, statuses] effect: that effect
@@ -135,13 +153,14 @@ export default function SbaYearPlanner() {
     schemaVersion: 'sba-plan-1.0',
     header: {
       ...header,
+      curriculum,
       subject,
       grade,
       subjectLabel: subjectMeta?.label || subject,
-      gradeLabel: SBA_GRADES.find((g) => g.value === grade)?.label || grade,
+      gradeLabel: config.grades.find((g) => g.value === grade)?.label || grade,
     },
     statuses,
-  }), [header, subject, grade, subjectMeta, statuses])
+  }), [header, curriculum, config, subject, grade, subjectMeta, statuses])
 
   const setH = (field, value) => { markDirty(); setHeader((h) => ({ ...h, [field]: value })) }
 
@@ -193,8 +212,9 @@ export default function SbaYearPlanner() {
         { ...plan, statuses },
         {
           ...header,
+          curriculum,
           subjectLabel: subjectMeta?.label || subject,
-          gradeLabel: SBA_GRADES.find((g) => g.value === grade)?.label || grade,
+          gradeLabel: config.grades.find((g) => g.value === grade)?.label || grade,
         },
         name,
         { attribution: isFreePlanTeacher({ userProfile, isAdmin }) },
@@ -219,11 +239,13 @@ export default function SbaYearPlanner() {
           emoji="🗂️"
         />
 
-        <SbaWorkflowNote current="planner" />
+        <SbaCurriculumSwitch curriculum={curriculum} onChange={setCurriculum} autoOld={autoOld} />
+
+        <SbaWorkflowNote current="planner" curriculum={curriculum} />
 
         <div className="flex flex-wrap gap-2 mb-4 text-xs">
-          <Link to="/teacher/generate/sba" className="studio-btn-ghost">🏫 Create SBA tasks →</Link>
-          <Link to="/teacher/generate/sba-tracker" className="studio-btn-ghost">🧮 Open the Mark Tracker →</Link>
+          <Link to={withSbaCurriculum('/teacher/generate/sba', curriculum)} className="studio-btn-ghost">🏫 Create SBA tasks →</Link>
+          <Link to={withSbaCurriculum('/teacher/generate/sba-tracker', curriculum)} className="studio-btn-ghost">🧮 Open the Mark Tracker →</Link>
         </div>
 
         <div className="space-y-6">
@@ -233,13 +255,13 @@ export default function SbaYearPlanner() {
               <div>
                 <label className="studio-label">Subject</label>
                 <select value={subject} onChange={(e) => setSubject(e.target.value)} className="studio-input">
-                  {SBA_SUBJECTS.map((s) => <option key={s.value} value={s.value}>{s.label}</option>)}
+                  {config.subjects.map((s) => <option key={s.value} value={s.value}>{s.label}</option>)}
                 </select>
               </div>
               <div>
                 <label className="studio-label">Grade</label>
                 <select value={grade} onChange={(e) => setGrade(e.target.value)} className="studio-input">
-                  {SBA_GRADES.map((g) => <option key={g.value} value={g.value}>{g.label}</option>)}
+                  {config.grades.map((g) => <option key={g.value} value={g.value}>{g.label}</option>)}
                 </select>
               </div>
               <div>
@@ -266,10 +288,10 @@ export default function SbaYearPlanner() {
               <div className="flex flex-wrap items-center justify-between gap-3 mb-3">
                 <div>
                   <h2 className="studio-display" style={{ fontSize: 20, margin: 0 }}>
-                    {subjectMeta?.label} · {SBA_GRADES.find((g) => g.value === grade)?.label}
+                    {subjectMeta?.label} · {config.grades.find((g) => g.value === grade)?.label}
                   </h2>
                   <p className="text-xs mt-0.5" style={{ color: 'var(--zt-text-muted)' }}>
-                    {plan.total} marks max → 10% · {summary.total} required tasks
+                    {plan.total} marks max{isCbc ? '' : ' → 10%'} · {summary.total} required tasks
                   </p>
                 </div>
                 <div className="flex gap-2 flex-wrap items-center">

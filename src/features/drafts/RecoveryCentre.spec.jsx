@@ -94,7 +94,7 @@ describe('RecoveryCentre', () => {
     render(<RecoveryCentre />)
     await waitFor(() => expect(screen.getByText('SBA Mark Tracker')).toBeInTheDocument())
     await userEvent.click(screen.getByText('Continue editing'))
-    expect(navigate).toHaveBeenCalledWith('/teacher/generate/sba-tracker?subject=mathematics&grade=G5')
+    expect(navigate).toHaveBeenCalledWith('/teacher/generate/sba-tracker?subject=mathematics&grade=G5&curriculum=obc')
   })
 
   it('discards a draft (both stores) and removes the row', async () => {

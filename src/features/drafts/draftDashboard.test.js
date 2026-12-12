@@ -33,12 +33,16 @@ console.log('\nresumeRoute — path derivation + SBA deep-link')
   assert(resumeRoute('lesson_plan', 'lesson_plan-current') === '/teacher/lesson-plans/new', 'lesson plan route')
   assert(resumeRoute('sba_task', 'sba_task-current') === '/teacher/generate/sba', 'sba_task route override (…/sba)')
   assert(
-    resumeRoute('sba_tracker', 'sba_tracker-mathematics-G5') === '/teacher/generate/sba-tracker?subject=mathematics&grade=G5',
+    resumeRoute('sba_tracker', 'sba_tracker-mathematics-G5') === '/teacher/generate/sba-tracker?subject=mathematics&grade=G5&curriculum=obc',
     'SBA tracker deep-links subject + grade from the composite draftId',
   )
   assert(
-    resumeRoute('sba_planner', 'sba_planner-social-studies-G6') === '/teacher/generate/sba-planner?subject=social-studies&grade=G6',
+    resumeRoute('sba_planner', 'sba_planner-social-studies-G6') === '/teacher/generate/sba-planner?subject=social-studies&grade=G6&curriculum=obc',
     'hyphenated subject split on the LAST hyphen (grade is the tail)',
+  )
+  assert(
+    resumeRoute('sba_tracker', 'sba_tracker-cbc-mathematics-G4') === '/teacher/generate/sba-tracker?subject=mathematics&grade=G4&curriculum=cbc',
+    'new-curriculum SBA draft deep-links with curriculum=cbc',
   )
 }
 

@@ -14,15 +14,10 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { useAuth } from '../../../contexts/AuthContext'
-import {
-  SBA_GRADES,
-  SBA_SUBJECTS,
-  getSbaSubject,
-  getSbaBlueprint,
-  convertSbaMark,
-  combineFinalSbaMark,
-  SBA_MAX_FINAL_MARK,
-} from '../../../config/sba'
+import { combineFinalSbaMark, SBA_MAX_FINAL_MARK } from '../../../config/sba'
+import { combineSbaCbcMarks, getSbaCbcGradeTotal, SBA_CBC_WEIGHT } from '../../../config/sbaCbc'
+import { SBA_CURRICULUM_CBC, convertSheetMark, sbaComboDraftId } from '../../../config/sbaCurriculum'
+import { useSbaCurriculum, withSbaCurriculum } from '../../../hooks/useSbaCurriculum'
 import { clampInt } from '../../../utils/inputs.js'
 import { downloadSbaTrackerDocx } from '../../../engines/export-engine/sbaTrackerToDocx'
 import { downloadSbaTrackerXlsx } from '../../../engines/export-engine/sbaTrackerToXlsx'
@@ -33,6 +28,7 @@ import StudioPageHeader from '../../../shared/components/StudioPageHeader'
 import SeoHelmet from '../../../shared/components/SeoHelmet'
 import ConfirmDialog from '../../../shared/components/ConfirmDialog'
 import SbaWorkflowNote from '../components/SbaWorkflowNote'
+import SbaCurriculumSwitch from '../components/SbaCurriculumSwitch'
 import { useToast } from '../../../shared/components/Toast'
 import { useDraftManager } from '../../../hooks/draft/useDraftManager'
 import { sbaTrackerDescriptor } from '../../../hooks/draft/descriptors/handBuilt'
@@ -48,16 +44,19 @@ export default function SbaMarkTracker() {
   const toast = useToast()
   const uid = currentUser?.uid
 
+  const { curriculum, setCurriculum, autoOld, config } = useSbaCurriculum()
+  const isCbc = curriculum === SBA_CURRICULUM_CBC
   // Deep-link support: the Recovery Centre resumes a per-combo draft with
-  // ?subject=&grade=. Seed from the URL when the values are valid, else default.
+  // ?subject=&grade= (and ?curriculum=). Seed from the URL when the values are
+  // valid for the active curriculum, else default.
   const [searchParams] = useSearchParams()
   const [subject, setSubject] = useState(() => {
     const s = searchParams.get('subject')
-    return s && SBA_SUBJECTS.some((x) => x.value === s) ? s : 'mathematics'
+    return s && config.getSubject(s) ? s : 'mathematics'
   })
   const [grade, setGrade] = useState(() => {
     const g = searchParams.get('grade')
-    return g && SBA_GRADES.some((x) => x.value === g) ? g : 'G5'
+    return g && config.grades.some((x) => x.value === g) ? g : config.defaultGrade
   })
   const [header, setHeader] = useState(() => ({
     school: userProfile?.school || userProfile?.schoolName || '',
@@ -73,10 +72,20 @@ export default function SbaMarkTracker() {
   const [dirtySinceSave, setDirtySinceSave] = useState(false)
 
   // Cumulative combiner (decoupled — the three grades are different years).
-  const [combo, setCombo] = useState({ g5: '', g6: '', g7: '' })
+  const [combo, setCombo] = useState({ g4: '', g5: '', g6: '', g7: '' })
 
-  const subjectMeta = getSbaSubject(subject)
-  const blueprint = useMemo(() => getSbaBlueprint(subject, grade), [subject, grade])
+  // Switching curriculum swaps the grade list — reset to that curriculum's first.
+  const lastCurriculumRef = useRef(curriculum)
+  useEffect(() => {
+    if (lastCurriculumRef.current === curriculum) return
+    lastCurriculumRef.current = curriculum
+    setGrade(config.defaultGrade)
+    setSubject((cur) => (config.getSubject(cur) ? cur : 'mathematics'))
+    setCombo({ g4: '', g5: '', g6: '', g7: '' })
+  }, [curriculum, config])
+
+  const subjectMeta = config.getSubject(subject)
+  const blueprint = useMemo(() => config.getBlueprint(subject, grade), [config, subject, grade])
   const columns = useMemo(() => blueprint?.columns || [], [blueprint])
   const total = blueprint?.total || 0
 
@@ -91,15 +100,16 @@ export default function SbaMarkTracker() {
     return out
   }, [columns])
 
-  // Universal Draft Manager: one cross-device draft per (subject, grade) combo.
-  // The composite draftId re-keys the manager on switch, which re-offers that
-  // combo's saved sheet; auto-accepted below to preserve today's silent per-combo
-  // load. The library copy (aiGenerations) is saved separately by useLibraryAutoSave.
+  // Universal Draft Manager: one cross-device draft per (curriculum, subject,
+  // grade) combo. The composite draftId re-keys the manager on switch, which
+  // re-offers that combo's saved sheet; auto-accepted below to preserve today's
+  // silent per-combo load. Old-curriculum ids are unchanged so existing sheets
+  // survive. The library copy (aiGenerations) is saved separately by useLibraryAutoSave.
   const { featureFlags } = usePlatformSettings().settings
   const draft = useDraftManager({
     studioId: 'sba_tracker',
     uid,
-    draftId: `sba_tracker-${subject}-${grade}`,
+    draftId: sbaComboDraftId('sba_tracker', curriculum, subject, grade),
     descriptor: sbaTrackerDescriptor,
     state: { header, pupils, generationId },
     enabled: Boolean(uid && featureFlags?.universalDrafts !== false),
@@ -126,15 +136,15 @@ export default function SbaMarkTracker() {
   // rows (the manager does nothing when a combo is empty). Skips the first mount
   // (comboKeyRef seeded with the initial combo). Header is intentionally kept
   // (matches the old behaviour); auto-accept overlays a saved sheet a tick later.
-  const comboKeyRef = useRef(`${subject}:${grade}`)
+  const comboKeyRef = useRef(`${curriculum}:${subject}:${grade}`)
   useEffect(() => {
-    const key = `${subject}:${grade}`
+    const key = `${curriculum}:${subject}:${grade}`
     if (comboKeyRef.current === key) return
     comboKeyRef.current = key
     setPupils(blankPupils(5))
     setGenerationId(null)
     setDirtySinceSave(false)
-  }, [subject, grade])
+  }, [curriculum, subject, grade])
 
   // Mark the saved library copy stale on a genuine *user* edit. (Driven from
   // the mutators below rather than a [header, pupils] effect: that effect also
@@ -181,15 +191,16 @@ export default function SbaMarkTracker() {
     schemaVersion: 'sba-mark-sheet-1.0',
     header: {
       ...header,
+      curriculum,
       subject,
       grade,
       subjectLabel: subjectMeta?.label || subject,
-      gradeLabel: SBA_GRADES.find((g) => g.value === grade)?.label || grade,
+      gradeLabel: config.grades.find((g) => g.value === grade)?.label || grade,
     },
     columns,
     total,
     pupils: named.map((p) => ({ name: p.name, marks: p.marks })),
-  }), [header, subjectMeta, subject, grade, columns, total, named])
+  }), [header, curriculum, config, subjectMeta, subject, grade, columns, total, named])
 
   function clearAll() {
     markDirty()
@@ -252,6 +263,8 @@ export default function SbaMarkTracker() {
     g6: Number(combo.g6) || 0,
     g7: Number(combo.g7) || 0,
   })
+  // New curriculum: raw marks from both grades, weighted to the 30% share.
+  const cbcFinal = combineSbaCbcMarks(subject, { g4: Number(combo.g4) || 0, g5: Number(combo.g5) || 0 })
 
   return (
     <div className="studio-page">
@@ -259,16 +272,20 @@ export default function SbaMarkTracker() {
       <div className="w-full">
         <StudioPageHeader
           eyebrow="SBA Mark Tracker"
-          title="Raw marks in — the ECZ 10% out"
-          subtitle="Enter each pupil's task marks against the official ECZ blueprint. The converted SBA mark is calculated for you, ready for the OMES portal."
+          title={isCbc ? 'Raw marks in — the ECZ record out' : 'Raw marks in — the ECZ 10% out'}
+          subtitle={isCbc
+            ? "Enter each pupil's task marks against the official ECZ 2026 schedule. Totals are worked out for you, and the combined Grade 4 + 5 SBA share is below."
+            : "Enter each pupil's task marks against the official ECZ blueprint. The converted SBA mark is calculated for you, ready for the OMES portal."}
           emoji="🧮"
         />
 
-        <SbaWorkflowNote current="tracker" />
+        <SbaCurriculumSwitch curriculum={curriculum} onChange={setCurriculum} autoOld={autoOld} />
+
+        <SbaWorkflowNote current="tracker" curriculum={curriculum} />
 
         <div className="flex flex-wrap gap-2 mb-4 text-xs">
-          <Link to="/teacher/generate/sba" className="studio-btn-ghost">🏫 Create SBA tasks →</Link>
-          <Link to="/teacher/generate/sba-planner" className="studio-btn-ghost">🗂️ Year Planner →</Link>
+          <Link to={withSbaCurriculum('/teacher/generate/sba', curriculum)} className="studio-btn-ghost">🏫 Create SBA tasks →</Link>
+          <Link to={withSbaCurriculum('/teacher/generate/sba-planner', curriculum)} className="studio-btn-ghost">🗂️ Year Planner →</Link>
         </div>
 
         <div className="space-y-6">
@@ -278,13 +295,13 @@ export default function SbaMarkTracker() {
               <div>
                 <label className="studio-label">Subject</label>
                 <select value={subject} onChange={(e) => setSubject(e.target.value)} className="studio-input">
-                  {SBA_SUBJECTS.map((s) => <option key={s.value} value={s.value}>{s.label}</option>)}
+                  {config.subjects.map((s) => <option key={s.value} value={s.value}>{s.label}</option>)}
                 </select>
               </div>
               <div>
                 <label className="studio-label">Grade</label>
                 <select value={grade} onChange={(e) => setGrade(e.target.value)} className="studio-input">
-                  {SBA_GRADES.map((g) => <option key={g.value} value={g.value}>{g.label}</option>)}
+                  {config.grades.map((g) => <option key={g.value} value={g.value}>{g.label}</option>)}
                 </select>
               </div>
               <div>
@@ -304,8 +321,8 @@ export default function SbaMarkTracker() {
               </div>
             </div>
             <p className="text-xs" style={{ color: 'var(--zt-text-muted)' }}>
-              {subjectMeta?.label} · {SBA_GRADES.find((g) => g.value === grade)?.label}: <strong>{columns.length} tasks</strong>,
-              maximum <strong>{total} marks</strong> → converted to 10%.
+              {subjectMeta?.label} · {config.grades.find((g) => g.value === grade)?.label}: <strong>{columns.length} tasks</strong>,
+              maximum <strong>{total} marks</strong>{isCbc ? ' — raw marks are what you submit to ECZ.' : ' → converted to 10%.'}
             </p>
           </section>
 
@@ -355,7 +372,9 @@ export default function SbaMarkTracker() {
                       <th key={i} colSpan={g.span} className="py-1 px-1 text-center border-b theme-border">{g.group}</th>
                     ))}
                     <th className="py-1.5 px-2 text-center" rowSpan={2}>Total<br />/{total}</th>
-                    <th className="py-1.5 px-2 text-center text-emerald-700" rowSpan={2}>SBA<br />/10</th>
+                    <th className="py-1.5 px-2 text-center text-emerald-700" rowSpan={2}>
+                      {isCbc ? <>Percent<br />%</> : <>SBA<br />/10</>}
+                    </th>
                     <th className="w-8" rowSpan={2} />
                   </tr>
                   <tr className="text-[10px] font-bold" style={{ color: 'var(--zt-text-muted)' }}>
@@ -370,7 +389,7 @@ export default function SbaMarkTracker() {
                 <tbody>
                   {pupils.map((p, idx) => {
                     const raw = rowTotal(p)
-                    const conv = convertSbaMark(raw, total).rounded
+                    const converted = convertSheetMark(curriculum, raw, total)
                     const hasMarks = Object.keys(p.marks || {}).length > 0
                     return (
                       <tr key={p.id} className="border-t theme-border align-middle">
@@ -392,7 +411,7 @@ export default function SbaMarkTracker() {
                         ))}
                         <td className="py-1.5 px-2 text-center font-bold theme-text">{p.name.trim() ? raw : ''}</td>
                         <td className="py-1.5 px-2 text-center font-black text-emerald-700">
-                          {p.name.trim() && hasMarks ? conv : ''}
+                          {p.name.trim() && hasMarks ? converted : ''}
                         </td>
                         <td className="py-1.5 text-center">
                           <button type="button" onClick={() => removePupil(p.id)}
@@ -407,7 +426,32 @@ export default function SbaMarkTracker() {
             </div>
           </section>
 
-          {/* ── Final cumulative combiner ── */}
+          {/* ── Final combiner ── */}
+          {isCbc ? (
+            <section className="studio-card p-5">
+              <h2 className="studio-display" style={{ fontSize: 18, margin: 0 }}>
+                Combined SBA mark (Grades 4 + 5)
+              </h2>
+              <p className="text-xs mt-0.5 mb-3" style={{ color: 'var(--zt-text-muted)' }}>
+                Enter a pupil's raw {subjectMeta?.label} total for each grade (out of {getSbaCbcGradeTotal(subject, 'G4')} and{' '}
+                {getSbaCbcGradeTotal(subject, 'G5')}). SBA counts for {SBA_CBC_WEIGHT}% of the final mark; ECZ receives the raw
+                scores by 31 January of the following year.
+              </p>
+              <div className="flex flex-wrap items-end gap-3">
+                {[['g4', 'Grade 4', 'G4'], ['g5', 'Grade 5', 'G5']].map(([k, label, g]) => (
+                  <div key={k}>
+                    <label className="studio-label">{label} /{getSbaCbcGradeTotal(subject, g)}</label>
+                    <input type="number" min={0} max={getSbaCbcGradeTotal(subject, g)} value={combo[k]}
+                      onChange={(e) => setCombo((c) => ({ ...c, [k]: e.target.value === '' ? '' : clampInt(e.target.value, 0, getSbaCbcGradeTotal(subject, g)) }))}
+                      className="studio-input w-28 text-center" />
+                  </div>
+                ))}
+                <div className="rounded-xl px-4 py-2 font-black text-emerald-800 bg-emerald-50 border border-emerald-200">
+                  Raw: {cbcFinal.raw} / {cbcFinal.max} · SBA share: {cbcFinal.weighted} / {SBA_CBC_WEIGHT}
+                </div>
+              </div>
+            </section>
+          ) : (
           <section className="studio-card p-5">
             <h2 className="studio-display" style={{ fontSize: 18, margin: 0 }}>
               Final SBA mark (entered in Grade 7)
@@ -430,6 +474,7 @@ export default function SbaMarkTracker() {
               </div>
             </div>
           </section>
+          )}
         </div>
       </div>
 

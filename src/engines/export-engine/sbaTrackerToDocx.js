@@ -22,7 +22,7 @@ import {
   WidthType,
 } from 'docx'
 import { attributionSection } from '../../utils/docxAttribution.js'
-import { convertSbaMark } from '../../config/sba.js'
+import { convertSheetMark, sheetConversion, SBA_CURRICULUM_OBC } from '../../config/sbaCurriculum.js'
 
 const BORDER = {
   top:    { style: BorderStyle.SINGLE, size: 4, color: '999999' },
@@ -60,9 +60,13 @@ export function buildSbaTrackerDocument(artifact, opts = {}) {
   if (sub) {
     children.push(para(text(sub, { size: 18, color: '555555' }), { alignment: AlignmentType.CENTER, spacing: { after: 160 } }))
   }
+  const curriculum = header.curriculum === 'cbc' ? 'cbc' : SBA_CURRICULUM_OBC
+  const conv = sheetConversion(curriculum)
   children.push(para(text(
-    `School Based Assessment (ECZ). Maximum for ${header.gradeLabel || 'this grade'} = ${total} marks → converted to 10%. ` +
-    'Final mark entered on the ECZ portal in Grade 7 = G5 + G6 + G7.',
+    `School Based Assessment (ECZ). Maximum for ${header.gradeLabel || 'this grade'} = ${total} marks${curriculum === SBA_CURRICULUM_OBC ? ' → ' : '; '}${conv.note}. ` +
+    (curriculum === SBA_CURRICULUM_OBC ?
+      'Final mark entered on the ECZ portal in Grade 7 = G5 + G6 + G7.' :
+      'New curriculum: SBA is done in Grades 4 and 5 only; scores are submitted by 31 January of the following year.'),
     { italics: true, size: 16, color: '6b7280' },
   ), { spacing: { after: 160 } }))
 
@@ -75,14 +79,14 @@ export function buildSbaTrackerDocument(artifact, opts = {}) {
         para(text(`${c.label} /${c.max}`, { bold: true, size: 12 })), { shading: 'EEF2F7' },
       )),
       cell(para(text(`Total /${total}`, { bold: true, size: 14 })), { shading: 'E2E8F0' }),
-      cell(para(text('SBA /10', { bold: true, size: 14 })), { shading: 'DCFCE7' }),
+      cell(para(text(conv.column, { bold: true, size: 14 })), { shading: 'DCFCE7' }),
     ],
   })
 
   const bodyRows = pupils.map((p, i) => {
     const marks = p.marks || {}
     const raw = columns.reduce((s, c) => s + (Number(marks[c.key]) || 0), 0)
-    const converted = convertSbaMark(raw, total).rounded
+    const converted = convertSheetMark(curriculum, raw, total)
     return new TableRow({
       children: [
         cell(para(text(String(i + 1), { size: 14 }))),
