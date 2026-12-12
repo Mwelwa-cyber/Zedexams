@@ -252,6 +252,44 @@ export function insertStandaloneSection(sections = [], { anchorId = null, mode =
   }
 }
 
+// The most blank questions one "Add N multiple-choice questions" action may
+// add. A full ECZ paper is 50–60 questions, so 100 covers two papers' worth
+// while keeping a mistyped "1000" from freezing the editor.
+export const MAX_BULK_ADD_QUESTIONS = 100
+
+/**
+ * Append `count` blank multiple-choice questions in ONE pass, so a teacher
+ * typing up a 50-question paper gets all fifty cards from one action (and one
+ * state update) instead of fifty clicks.
+ *
+ * - `count` is clamped to 1..MAX_BULK_ADD_QUESTIONS; anything that is not a
+ *   number adds nothing.
+ * - `partId` puts every new question in that Part / Section group (null =
+ *   ungrouped). They are appended at the end of sections[], which is the end
+ *   of their group, because a group keeps sections[] order.
+ * - A paper holding only the untouched, never-saved starter question has that
+ *   starter REPLACED: asking for 40 questions should give 40, not 41. A saved
+ *   starter (it has a Firestore id) is kept, since dropping it here would
+ *   skip the editor's delete bookkeeping.
+ *
+ * Pure: returns a NEW { sections, addedCount, firstAddedQuestionId }.
+ */
+export function appendStandaloneSections(sections = [], { count = 1, partId = null } = {}) {
+  const list = Array.isArray(sections) ? sections : []
+  const n = Number(count)
+  if (!Number.isFinite(n) || Math.trunc(n) < 1) {
+    return { sections: list, addedCount: 0, firstAddedQuestionId: null }
+  }
+  const addedCount = Math.min(MAX_BULK_ADD_QUESTIONS, Math.trunc(n))
+  const added = Array.from({ length: addedCount }, () => createStandaloneSection({ partId: partId ?? null }))
+  const replaceStarter = hasOnlyEmptyStarterSection(list) && !list[0].question?._id
+  return {
+    sections: replaceStarter ? added : [...list, ...added],
+    addedCount,
+    firstAddedQuestionId: added[0].question.localId,
+  }
+}
+
 // A "Part" is a numbered grouping (e.g. "QUESTIONS 1-15") that wraps any
 // number of standalone or passage sections. Parts live in a parallel array
 // alongside `sections[]`; section membership is tracked via `question.partId`,

@@ -10,7 +10,7 @@
  * heavy per-question leaves (rich editor, AI assistant, diagrams) are stubbed.
  */
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { render, screen, fireEvent } from '@testing-library/react'
+import { render, screen, fireEvent, cleanup } from '@testing-library/react'
 import { emptyQuestion } from '../../../utils/quizSections.js'
 
 // Heavy per-card leaves — stub so the editor mounts fast and self-contained.
@@ -114,6 +114,57 @@ describe('QuizSectionsEditor — Add Question menu', () => {
     fireEvent.click(screen.getByRole('button', { name: /Add Question/i }))
     fireEvent.click(screen.getByText('Comprehension Passage'))
     expect(onAddPassage).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('QuizSectionsEditor — add many multiple-choice questions', () => {
+  function openMenu(props) {
+    renderEditor(props)
+    fireEvent.click(screen.getByRole('button', { name: /Add Question/i }))
+  }
+
+  it('asks the parent ONCE for the whole run, with the count typed', () => {
+    const onAddManyStandalone = vi.fn()
+    openMenu({ onAddManyStandalone })
+    fireEvent.change(screen.getByLabelText('Add many at once'), { target: { value: '40' } })
+    fireEvent.click(screen.getByRole('button', { name: '+ Add 40 questions' }))
+    expect(onAddManyStandalone).toHaveBeenCalledTimes(1)
+    expect(onAddManyStandalone).toHaveBeenCalledWith({ count: 40, partId: null })
+    // The menu closes, like every other Add Question choice.
+    expect(screen.queryByLabelText('Add many at once')).toBeNull()
+  })
+
+  it('caps the count at 100 and refuses an empty or non-numeric one', () => {
+    const onAddManyStandalone = vi.fn()
+    openMenu({ onAddManyStandalone })
+    const input = screen.getByLabelText('Add many at once')
+    fireEvent.change(input, { target: { value: '' } })
+    expect(screen.getByRole('button', { name: '+ Add questions' })).toBeDisabled()
+    fireEvent.change(input, { target: { value: '0' } })
+    expect(screen.getByRole('button', { name: '+ Add 1 question' })).toBeEnabled()
+    fireEvent.change(input, { target: { value: '750' } })
+    fireEvent.click(screen.getByRole('button', { name: '+ Add 100 questions' }))
+    expect(onAddManyStandalone).toHaveBeenCalledWith({ count: 100, partId: null })
+  })
+
+  it('offers the quiz\'s Parts and sends the one chosen', () => {
+    const onAddManyStandalone = vi.fn()
+    openMenu({
+      onAddManyStandalone,
+      onAssignSectionToPart: vi.fn(),
+      parts: [{ id: 'partA', title: 'QUESTIONS 1-15', order: 0 }, { id: 'partB', title: '', order: 1 }],
+    })
+    fireEvent.change(screen.getByLabelText('Where to add the questions'), { target: { value: 'partA' } })
+    fireEvent.click(screen.getByRole('button', { name: '+ Add 10 questions' }))
+    expect(onAddManyStandalone).toHaveBeenCalledWith({ count: 10, partId: 'partA' })
+  })
+
+  it('shows no Part picker without Parts, and no row at all when the parent has not wired it', () => {
+    openMenu({ onAddManyStandalone: vi.fn() })
+    expect(screen.queryByLabelText('Where to add the questions')).toBeNull()
+    cleanup()
+    openMenu({})
+    expect(screen.queryByLabelText('Add many at once')).toBeNull()
   })
 })
 

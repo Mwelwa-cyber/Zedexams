@@ -3,6 +3,7 @@ import { countBlanks, statementLabel, BLANK_TOKEN } from '../../../utils/fillBla
 import { clampInt } from '../../../utils/inputs.js'
 import { questionValidationStatus } from '../../../utils/quizEngineAdapter.js'
 import { sanitizeBulkPatch } from '../lib/bulkQuestionOps.js'
+import { MAX_BULK_ADD_QUESTIONS } from '../../../utils/quizSections.js'
 import {
   MAX_OPTIONS,
   OPTION_LETTERS as QUESTION_LETTERS,
@@ -2373,7 +2374,82 @@ function InsertQuestionDivider({ onInsert }) {
   )
 }
 
-function AddQuestionMenu({ onAddStandalone, onAddPassage, onAddMap, variant }) {
+// "Add N multiple-choice questions" — the row under the Add Question choices.
+// Typing up a 50-question paper by hand used to mean fifty trips through the
+// menu; this hands the parent ONE call with the count (and the Part to put
+// them in, when the quiz has Parts) so they land in one state update.
+function AddManyQuestionsRow({ parts, theme, onAddMany }) {
+  const [countInput, setCountInput] = useState('10')
+  const [partId, setPartId] = useState('')
+  const count = clampInt(countInput, 1, MAX_BULK_ADD_QUESTIONS, NaN)
+  const valid = Number.isFinite(count) && countInput.trim() !== ''
+  // A Part removed while the menu is open must not receive questions.
+  const livePartId = parts.some(part => part.id === partId) ? partId : ''
+
+  function submit(event) {
+    event.preventDefault()
+    if (!valid) return
+    onAddMany({ count, partId: livePartId || null })
+  }
+
+  return (
+    <form
+      onSubmit={submit}
+      // Our own clamp decides, and the button states the number it will add;
+      // the browser's min/max check would block "750" with a tooltip instead.
+      noValidate
+      className="theme-bg-subtle theme-border flex flex-wrap items-center gap-2 rounded-2xl border-2 p-4 md:col-span-3"
+    >
+      <label htmlFor="add-many-count" className="theme-text text-sm font-black">
+        Add many at once
+      </label>
+      <input
+        id="add-many-count"
+        type="number"
+        inputMode="numeric"
+        min={1}
+        max={MAX_BULK_ADD_QUESTIONS}
+        step={1}
+        value={countInput}
+        onChange={event => setCountInput(event.target.value)}
+        onBlur={() => { if (valid) setCountInput(String(count)) }}
+        aria-describedby="add-many-hint"
+        className={joinClasses('theme-input w-20 rounded-xl border-2 px-3 py-2 text-sm font-black outline-none transition-colors', theme.focus)}
+      />
+      <span className="theme-text-muted text-xs font-bold">blank multiple-choice questions</span>
+      {parts.length > 0 && (
+        <select
+          value={livePartId}
+          onChange={event => setPartId(event.target.value)}
+          aria-label="Where to add the questions"
+          className={joinClasses('theme-input min-w-0 max-w-full rounded-xl border-2 px-3 py-2 text-xs font-bold outline-none transition-colors', theme.focus)}
+        >
+          <option value="">Not in a Part</option>
+          {parts.map((part, index) => (
+            <option key={part.id} value={part.id}>
+              {partLabel(index)}{part.title ? ` — ${part.title}` : ''}
+            </option>
+          ))}
+        </select>
+      )}
+      <button
+        type="submit"
+        disabled={!valid}
+        className={joinClasses(
+          'min-h-0 rounded-xl border-2 px-4 py-2 text-sm font-black transition-all disabled:cursor-not-allowed disabled:opacity-50',
+          theme.button,
+        )}
+      >
+        {valid ? `+ Add ${count} question${count === 1 ? '' : 's'}` : '+ Add questions'}
+      </button>
+      <p id="add-many-hint" className="theme-text-muted w-full text-xs font-bold">
+        1 to {MAX_BULK_ADD_QUESTIONS}. They are added at the end{parts.length > 0 ? ' of the place you choose' : ''}, numbered on from the last question.
+      </p>
+    </form>
+  )
+}
+
+function AddQuestionMenu({ onAddStandalone, onAddPassage, onAddMap, onAddManyStandalone, parts = EMPTY_PARTS, variant }) {
   const [open, setOpen] = useState(false)
   const theme = THEMES[variant] || THEMES.create
 
@@ -2427,6 +2503,13 @@ function AddQuestionMenu({ onAddStandalone, onAddPassage, onAddMap, variant }) {
                 Upload one map image, then attach multiple questions that refer to it. Same layout as a passage.
               </p>
             </button>
+          )}
+          {onAddManyStandalone && (
+            <AddManyQuestionsRow
+              parts={parts}
+              theme={theme}
+              onAddMany={request => choose(() => onAddManyStandalone(request))}
+            />
           )}
         </div>
       )}
@@ -2579,6 +2662,10 @@ export default function QuizSectionsEditor({
   // partId }. Optional — the between-card insert affordances only render when
   // the parent wires this in.
   onInsertStandalone,
+  // Add several blank multiple-choice questions in one go. Called with
+  // { count, partId } (partId null = not in a Part). Optional — the "Add many
+  // at once" row only renders when the parent wires this in.
+  onAddManyStandalone,
   onAddStandalone,
   onAddPassage,
   onAddMap,
@@ -2998,6 +3085,8 @@ export default function QuizSectionsEditor({
         onAddStandalone={onAddStandalone}
         onAddPassage={onAddPassage}
         onAddMap={onAddMap}
+        onAddManyStandalone={onAddManyStandalone}
+        parts={sortedParts}
         variant={variant}
       />
 

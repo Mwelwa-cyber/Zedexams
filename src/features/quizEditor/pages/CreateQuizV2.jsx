@@ -20,6 +20,7 @@ import AiGenerationProgress from '../../../shared/components/AiGenerationProgres
 import {
   createPartGroup,
   createPassageSection,
+  appendStandaloneSections,
   createStandaloneSection,
   emptyPassageQuestion,
   getQuestionKey,
@@ -733,6 +734,12 @@ export default function CreateQuizV2() {
 
   function addStandaloneSectionHandler() {
     setSections(currentSections => [...currentSections, createStandaloneSection()])
+    scrollToBottom()
+  }
+
+  // "Add N multiple-choice questions": one setSections call for the whole run.
+  function addManyStandaloneHandler({ count, partId = null } = {}) {
+    setSections(currentSections => appendStandaloneSections(currentSections, { count, partId }).sections)
     scrollToBottom()
   }
 
@@ -1675,6 +1682,7 @@ export default function CreateQuizV2() {
         onPassageQuestionOptionImageRemove={removePassageQuestionOptionImage}
         onPassageAddQuestion={addPassageQuestion}
         onAddStandalone={addStandaloneSectionHandler}
+        onAddManyStandalone={addManyStandaloneHandler}
         onAddPassage={addPassageSectionHandler}
         onAddMap={addMapSectionHandler}
         onAddPart={addPart}
