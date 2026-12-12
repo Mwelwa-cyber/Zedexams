@@ -142,6 +142,8 @@ describe('back, against the real router', () => {
     scrollTo.mockClear()
     await back()
     await waitFor(() => expect(where()).toBe('/notes'))
-    expect(scrollTo).toHaveBeenCalledWith({ top: 900, behavior: 'instant' })
+    // Inside waitFor: jsdom delivers popstate outside act(), so the path can
+    // be on screen a tick before ScrollToTop's effect has run.
+    await waitFor(() => expect(scrollTo).toHaveBeenCalledWith({ top: 900, behavior: 'instant' }))
   })
 })
