@@ -129,6 +129,7 @@ test('an empty multiple-choice question, in any stored form', () => {
   assert.strictEqual(canSplitInto(blank()), true)
   assert.strictEqual(canSplitInto(blank({ type: undefined })), true)
   assert.strictEqual(canSplitInto(blank({ text: '<p></p>', options: ['<p> </p>', '', null] })), true)
+  assert.strictEqual(canSplitInto(blank({ text: '<p>&nbsp;</p><p><br></p>' })), true)
   const emptyDoc = { type: 'doc', content: [{ type: 'paragraph' }] }
   assert.strictEqual(canSplitInto(blank({ text: emptyDoc, options: [emptyDoc, emptyDoc] })), true)
 })
@@ -136,6 +137,8 @@ test('an empty multiple-choice question, in any stored form', () => {
 test('anything already typed or attached blocks it', () => {
   assert.strictEqual(canSplitInto(blank({ text: 'Which gas?' })), false)
   assert.strictEqual(canSplitInto(blank({ options: ['', 'Ndola', '', ''] })), false)
+  assert.strictEqual(canSplitInto(blank({ text: '<p><strong>x</strong></p>' })), false)
+  assert.strictEqual(canSplitInto(blank({ text: '<p></p><p>second line</p>' })), false)
   const typed = { type: 'doc', content: [{ type: 'paragraph', content: [{ type: 'text', text: 'x' }] }] }
   assert.strictEqual(canSplitInto(blank({ text: typed })), false)
   const fraction = { type: 'doc', content: [{ type: 'paragraph', content: [{ type: 'mathFraction', attrs: { n: 1, d: 2 } }] }] }

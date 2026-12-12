@@ -179,7 +179,9 @@ function hasContent(value) {
   if (value == null) return false
   if (typeof value === 'string') {
     if (/<(img|table|svg|math)\b/i.test(value)) return true
-    return value.replace(/<[^>]*>/g, '').replace(/&nbsp;/gi, ' ').trim().length > 0
+    // Any visible character outside a tag. This only ANSWERS "is it empty";
+    // the string is never cleaned and handed on as HTML.
+    return /(?:^|>)[^<]*[^\s<][^<]*(?:<|$)/.test(value.replace(/&nbsp;/gi, ' '))
   }
   if (Array.isArray(value)) return value.some(hasContent)
   if (typeof value === 'object') {
