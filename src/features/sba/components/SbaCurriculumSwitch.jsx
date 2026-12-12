@@ -6,7 +6,7 @@
 
 import { SBA_CURRICULA } from '../../../config/sbaCurriculum'
 
-export default function SbaCurriculumSwitch({ curriculum, onChange, autoOld = false }) {
+export default function SbaCurriculumSwitch({ curriculum, onChange, autoOld = false, disabled = false }) {
   const current = SBA_CURRICULA.find((c) => c.value === curriculum) || SBA_CURRICULA[0]
   return (
     <section aria-label="SBA curriculum" className="studio-card p-3 sm:p-4 mb-4">
@@ -19,8 +19,9 @@ export default function SbaCurriculumSwitch({ curriculum, onChange, autoOld = fa
               type="button"
               role="radio"
               aria-checked={active}
+              disabled={disabled}
               onClick={() => onChange(c.value)}
-              className={`rounded-xl border px-3 py-2 text-xs font-black transition-colors ${
+              className={`rounded-xl border px-3 py-2 text-xs font-black transition-colors disabled:opacity-60 disabled:cursor-not-allowed ${
                 active ? 'border-cyan-500 bg-cyan-50 text-cyan-900' : 'theme-border bg-white/60 theme-text hover:bg-white'
               }`}
             >
@@ -30,6 +31,11 @@ export default function SbaCurriculumSwitch({ curriculum, onChange, autoOld = fa
         })}
       </div>
       <p className="text-[11px] mt-2" style={{ color: 'var(--zt-text-muted)' }}>{current.blurb}</p>
+      {disabled && (
+        <p className="text-[11px] mt-1 font-bold" style={{ color: 'var(--zt-text-muted)' }} role="status">
+          Saving to your library — you can switch in a moment.
+        </p>
+      )}
       {autoOld && (
         <p className="text-[11px] mt-1 font-bold text-amber-800" role="status">
           Showing the old curriculum because you have earlier SBA work here. Choose “New curriculum” above to work in the 2026 Grades 4–5 SBA.

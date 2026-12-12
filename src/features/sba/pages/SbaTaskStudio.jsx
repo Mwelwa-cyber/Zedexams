@@ -148,7 +148,7 @@ export default function SbaTaskStudio() {
   })
 
   const subjectMeta = config.getSubject(form.subject)
-  const taskTypeOptions = useMemo(() => config.getTaskTypes(form.subject), [config, form.subject])
+  const taskTypeOptions = useMemo(() => config.getTaskTypes(form.subject, form.grade), [config, form.subject, form.grade])
   const currentTaskType = config.getTaskType(form.subject, form.taskType)
   const needsComponent = Boolean(currentTaskType?.needsComponent)
   // New curriculum: the same task type carries different marks at different
@@ -164,6 +164,9 @@ export default function SbaTaskStudio() {
   useEffect(() => {
     if (lastCurriculumRef.current === curriculum) return
     lastCurriculumRef.current = curriculum
+    // A generation still in flight belongs to the OLD curriculum: bump the run
+    // token so its completion (success or failure) is discarded on arrival.
+    runRef.current += 1
     setForm(blankForm(config))
     setTask(null)
     setGenerationId(null)
@@ -185,13 +188,14 @@ export default function SbaTaskStudio() {
 
   const set = (k, v) => setForm((f) => ({ ...f, [k]: v }))
 
-  // Keep task type valid when the subject changes.
+  // Keep task type valid when the subject or grade changes.
   useEffect(() => {
-    if (!config.getTaskType(form.subject, form.taskType)) {
-      const first = config.getTaskTypes(form.subject)[0]
+    // Valid means: exists for the subject AND has a slot in this grade's schedule.
+    if (!taskTypeOptions.some((t) => t.value === form.taskType)) {
+      const first = taskTypeOptions[0]
       if (first) setForm((f) => ({ ...f, taskType: first.value }))
     }
-  }, [config, form.subject, form.taskType])
+  }, [taskTypeOptions, form.taskType])
 
   // Keep the marks choice valid for the task type (new curriculum only).
   useEffect(() => {
@@ -230,6 +234,7 @@ export default function SbaTaskStudio() {
   // that key on the current task, leaving the rest of the reveal in place.
   async function regenerateSection(sectionId) {
     if (!ensureCanGenerate('sba_task')) return null
+    const run = runRef.current
     const lockResult = await runRegenerateLocked({
       // Section-scoped fingerprint so a regenerate mints its own key rather
       // than resuming the full-generate result.
@@ -245,6 +250,8 @@ export default function SbaTaskStudio() {
       },
     })
     if (lockResult.reason === 'locked') return null
+    // The curriculum changed (or a new full generation started) meanwhile.
+    if (run !== runRef.current) return null
     const res = lockResult.ok ? lockResult.data : (lockResult.error?.response || { ok: false })
     if (res.ok && res.data?.task) {
       const fresh = res.data.task
