@@ -28,6 +28,7 @@
     "test:paper-crop-defaults": "node src/features/quizEditor/lib/paperCropDefaults.test.js",
     "test:mcq-options": "node src/features/quizEditor/lib/mcqOptions.test.js",
     "test:tick-page-editor": "node src/features/quizEditor/lib/tickPageEditor.test.js",
+    "test:tick-ring-edits": "node src/features/quizEditor/lib/tickRingEdits.test.js",
     "test:paper-duration-hint": "node src/features/quizEditor/lib/paperDurationHint.test.js",
     "test:image-upload-patches": "node src/features/quizEditor/lib/imageUploadPatches.test.js",
     "test:paper-quiz-duration": "node src/utils/paperQuizDuration.test.js",
