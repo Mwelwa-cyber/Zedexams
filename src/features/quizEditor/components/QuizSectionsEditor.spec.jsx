@@ -168,6 +168,92 @@ describe('QuizSectionsEditor — add many multiple-choice questions', () => {
   })
 })
 
+describe('QuizSectionsEditor — tick on the paper questions', () => {
+  const tickPage = {
+    imageUrl: 'https://example.com/p4.jpg',
+    imageAlt: '',
+    page: 4,
+    zones: [{ x: 0.68, y: 0.2 }, { x: 0.83, y: 0.2 }, { x: 0.68, y: 0.38 }, { x: 0.83, y: 0.38 }],
+    zoneSize: 0.062,
+    zoneShape: 'circle',
+  }
+  function tickSection(extra = {}) {
+    const section = standaloneSection('tick')
+    section.question = {
+      ...section.question,
+      text: 'Question 8 — tick the correct answer on the paper.',
+      type: 'mcq',
+      options: ['A', 'B', 'C', 'D'],
+      correctAnswer: 1,
+      imageUrl: tickPage.imageUrl,
+      tickPage,
+      ...extra,
+    }
+    return section
+  }
+  const preview = () => screen.getByRole('region', { name: 'Tick on the paper question' })
+
+  it('shows the page with one ring per option and marks the correct one', () => {
+    renderEditor({ sections: [tickSection()], totalQuestions: 1 })
+    const region = preview()
+    expect(region.querySelector('img').getAttribute('src')).toBe(tickPage.imageUrl)
+    expect(within(region).getByText('Answered on the page (page 4)')).toBeInTheDocument()
+    expect(within(region).getByText('Correct answer: B')).toBeInTheDocument()
+    const rings = within(region).getAllByRole('button')
+    expect(rings.map(r => r.getAttribute('aria-label'))).toEqual([
+      'Option A', 'Option B, correct answer', 'Option C', 'Option D',
+    ])
+    expect(rings[1]).toHaveAttribute('aria-pressed', 'true')
+    expect(rings[0].style.left).toBe('68%')
+    expect(rings[0].style.top).toBe('20%')
+  })
+
+  it('tapping a ring makes that letter the correct answer', () => {
+    const onStandaloneChange = vi.fn()
+    renderEditor({ sections: [tickSection()], totalQuestions: 1, onStandaloneChange })
+    fireEvent.click(within(preview()).getByRole('button', { name: 'Option D' }))
+    expect(onStandaloneChange).toHaveBeenCalledWith(0, 'correctAnswer', 3)
+    // The rings themselves are never rewritten from the editor.
+    expect(onStandaloneChange.mock.calls.some(call => call[1] === 'tickPage')).toBe(false)
+  })
+
+  it('hides the figure control while the figure is only the page repeated', () => {
+    renderEditor({ sections: [tickSection()], totalQuestions: 1, onStandaloneCropFromPage: vi.fn() })
+    expect(screen.queryByRole('button', { name: 'Replace' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Re-crop from paper' })).toBeNull()
+  })
+
+  it('offers no add/remove option and locks the question type', () => {
+    renderEditor({ sections: [tickSection()], totalQuestions: 1 })
+    expect(screen.queryByRole('button', { name: /Add option/ })).toBeNull()
+    expect(screen.queryByRole('button', { name: /Remove option/ })).toBeNull()
+    expect(screen.getByDisplayValue('MCQ (4 options)')).toBeDisabled()
+  })
+
+  it('says so when options and rings no longer agree', () => {
+    renderEditor({ sections: [tickSection({ options: ['A', 'B', 'C'] })], totalQuestions: 1 })
+    expect(within(preview()).getByRole('alert')).toHaveTextContent('3 options but 4 rings')
+  })
+
+  it('draws nothing extra on an ordinary question', () => {
+    renderEditor({ sections: [standaloneSection('plain')], totalQuestions: 1 })
+    expect(screen.queryByRole('region', { name: 'Tick on the paper question' })).toBeNull()
+    expect(screen.getByDisplayValue('MCQ (4 options)')).not.toBeDisabled()
+  })
+
+  it('shows the page on a tick question that sits inside a passage', () => {
+    const onPassageQuestionChange = vi.fn()
+    const question = { ...tickSection().question, localId: 'p-tick' }
+    renderEditor({
+      sections: [passageSection('p', [question])],
+      totalQuestions: 1,
+      onPassageQuestionChange,
+    })
+    fireEvent.click(within(preview()).getByRole('button', { name: 'Option A' }))
+    expect(onPassageQuestionChange).toHaveBeenCalledWith(0, 0, 'correctAnswer', 0)
+  })
+})
+
 describe('QuizSectionsEditor — populated', () => {
   it('renders question cards instead of the empty state when sections exist', () => {
     renderEditor({

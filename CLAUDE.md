@@ -1506,7 +1506,15 @@ over each printed option letter; the learner taps a ring.
   each printed letter in order, choose the correct one, add. The page is uploaded
   once (`papers/{uid}/{paperId}/tick-pages/`) and shared by every question on it.
   New questions are appended after existing ones in printed-number order; the
-  Quiz Editor reorders. The editor itself does not yet show or edit the rings.
+  Quiz Editor reorders.
+- **The Quiz Editor shows the rings and keeps them.** `hydrateQuizSections`
+  carries `tickPage` into editor state (it used to drop it, so the card was a
+  bare A/B/C/D list) and the save hands it back unchanged. The card draws the
+  page with its rings (`features/quizEditor/components/TickPagePreview.jsx`,
+  rules in `lib/tickPageEditor.js`, `test:tick-page-editor`); tapping a ring
+  sets `correctAnswer`. The editor never moves a ring, and on such a question
+  it locks the type, offers no add/remove option, and hides the figure control
+  while the figure is only the page repeated for older apps.
 
 ### Three AI surfaces, each on a different model
 

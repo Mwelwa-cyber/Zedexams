@@ -4,6 +4,7 @@
 
 import { normalizeSubParts, sumSubPartMarks } from './questionParts.js'
 import { hydrateTableData } from './tableData.js'
+import { normalizeTickPage } from './tickPageCore.js'
 
 let localIdCounter = 0
 
@@ -935,6 +936,11 @@ function hydrateImagePosition(raw) {
 // paper ({ sourcePage, box }) — importer-written, read back on hydrate so
 // "Crop from page" still opens on the right page with the AI-detected box
 // after a save → reload. Returns null unless at least one half is usable.
+function hydrateTickPage(raw) {
+  const tickPage = normalizeTickPage(raw)
+  return tickPage ? { tickPage } : {}
+}
+
 function hydrateFigureMeta(raw) {
   if (!raw || typeof raw !== 'object') return null
   const page = Number(raw.sourcePage)
@@ -1032,6 +1038,9 @@ function hydrateStandaloneQuestion(question = {}) {
     importWarnings: question.importWarnings ?? [],
     sourcePage: question.sourcePage ?? null,
     figureMeta: hydrateFigureMeta(question.figureMeta),
+    // "Tick on the paper" geometry. Carried so the editor can draw the page
+    // with its rings and hand it back on save; absent on every other question.
+    ...hydrateTickPage(question.tickPage),
     passageId: question.passageId ?? null,
     imageUploading: false,
     imageUploadStep: '',
@@ -1145,6 +1154,9 @@ function hydratePassageQuestion(question = {}, passageId, partId = null) {
     importWarnings: question.importWarnings ?? [],
     sourcePage: question.sourcePage ?? null,
     figureMeta: hydrateFigureMeta(question.figureMeta),
+    // "Tick on the paper" geometry. Carried so the editor can draw the page
+    // with its rings and hand it back on save; absent on every other question.
+    ...hydrateTickPage(question.tickPage),
     passageId,
     imageUploading: false,
     imageUploadStep: '',
