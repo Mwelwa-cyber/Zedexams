@@ -1,7 +1,10 @@
-import { describe, it, expect, beforeEach } from 'vitest'
+import { describe, it, expect, beforeEach, vi } from 'vitest'
 import { render, screen, fireEvent } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import SbaWorkflowNote, { SBA_WORKFLOW_STEPS } from './SbaWorkflowNote.jsx'
+
+// The curriculum hook scopes its saved choice to the signed-in teacher.
+vi.mock('../../../contexts/AuthContext', () => ({ useAuth: () => ({ currentUser: { uid: 'uid1' } }) }))
 
 const STORAGE_KEY = 'examprep:sba:workflow-note-dismissed'
 

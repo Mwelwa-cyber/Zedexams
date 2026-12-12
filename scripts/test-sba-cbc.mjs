@@ -9,11 +9,13 @@
  */
 
 import assert from 'node:assert'
+import { createRequire } from 'node:module'
 import {
   SBA_CBC_GRADES,
   SBA_CBC_SUBJECTS,
   SBA_CBC_WEIGHT,
   getSbaCbcTaskTypes,
+  getSbaCbcTaskTypesForGrade,
   getSbaCbcBlueprint,
   getSbaCbcMarkOptions,
   getSbaCbcGradeTotal,
@@ -146,6 +148,36 @@ console.log('sbaTrackerToXlsx — new-curriculum sheet')
   ok('cbc sheet formula is out of 100', /\/100\*100/.test(cbc))
   const legacy = sheetXml({ subjectLabel: 'Mathematics', gradeLabel: 'Grade 5', year: '2024' })
   ok('a sheet with no curriculum is still the old /10 sheet', /SBA \/10/.test(legacy) && /\*10,0/.test(legacy))
+}
+
+{
+  // ── Review fixes: grade schedules, rounding, client/server parity ─────
+  const g4Maths = getSbaCbcTaskTypesForGrade('mathematics', 'G4').map((t) => t.value)
+  ok('Grade 4 Maths offers no project (its schedule has none)', !g4Maths.includes('project'))
+  ok('Grade 5 Maths keeps the project', getSbaCbcTaskTypesForGrade('mathematics', 'G5').some((t) => t.value === 'project'))
+  ok('facade filters by grade when given one', getSbaCurriculum('cbc').getTaskTypes('mathematics', 'G4').every((t) => g4Maths.includes(t.value)))
+  ok('facade without a grade still lists the subject\'s types', getSbaCurriculum('cbc').getTaskTypes('mathematics').length > g4Maths.length)
+  ok('every type a grade offers has marks in that grade\'s blueprint',
+    SBA_CBC_GRADES.every((g) => SBA_CBC_SUBJECTS.every((s) =>
+      getSbaCbcTaskTypesForGrade(s.value, g.value).every((t) => getSbaCbcMarkOptions(s.value, g.value, t.value).length > 0))))
+
+  // 23/40 is exactly 57.5 -> 58 (the naive o/t*100 gives 57.4999…)
+  ok('percent rounds half up: 23/40 -> 58', convertSheetMark('cbc', 23, 40) === 58)
+  ok('percent neighbours unchanged: 22/40 -> 55, 24/40 -> 60', convertSheetMark('cbc', 22, 40) === 55 && convertSheetMark('cbc', 24, 40) === 60)
+  ok('percent stays bounded', convertSheetMark('cbc', 50, 40) === 100 && convertSheetMark('cbc', -1, 40) === 0 && convertSheetMark('cbc', 5, 0) === 0)
+
+  // The server keeps its own copy of the per-grade schedule (functions/ cannot
+  // import src/). It must agree with the client blueprints, exactly.
+  const { CBC_GRADE_SCHEDULE } = createRequire(import.meta.url)('../functions/teacherTools/sbaTaxonomy.js')
+  for (const g of SBA_CBC_GRADES) {
+    for (const s of SBA_CBC_SUBJECTS) {
+      const bp = getSbaCbcBlueprint(s.value, g.value)
+      const fromClient = {}
+      for (const c of bp.columns) (fromClient[c.type] ||= []).includes(c.max) || fromClient[c.type].push(c.max)
+      assert.deepStrictEqual(CBC_GRADE_SCHEDULE[g.value][s.value], fromClient, `${g.value} ${s.value} server schedule drifted from the client blueprint`)
+    }
+  }
+  ok('server per-grade schedule matches the client blueprints (all grades, all subjects)', true)
 }
 
 console.log(`\n${passed} assertions passed`)

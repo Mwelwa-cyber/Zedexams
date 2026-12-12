@@ -10,6 +10,7 @@
 
 import { useCallback } from 'react'
 import { useSearchParams } from 'react-router-dom'
+import { useAuth } from '../contexts/AuthContext'
 import {
   DEFAULT_SBA_CURRICULUM,
   normalizeSbaCurriculum,
@@ -18,8 +19,21 @@ import {
 
 const STORAGE_KEY = 'examprep:sba:curriculum'
 
-function readStored() {
-  try { return normalizeSbaCurriculum(localStorage.getItem(STORAGE_KEY)) } catch { return null }
+// The choice is remembered PER TEACHER: on a shared device one teacher's pick
+// must not become the next teacher's. Signed-out use falls back to the bare key.
+const keyFor = (uid) => (uid ? `${STORAGE_KEY}:${uid}` : STORAGE_KEY)
+
+function readStored(uid) {
+  try { return normalizeSbaCurriculum(localStorage.getItem(keyFor(uid))) } catch { return null }
+}
+
+// The signed-in teacher's uid, or null outside an AuthProvider (tests, previews).
+function useTeacherUid() {
+  try {
+    return useAuth().currentUser?.uid || null
+  } catch {
+    return null
+  }
 }
 
 // Mark-sheet / plan drafts live in the Universal Draft Manager, whose local
@@ -31,11 +45,14 @@ const MANAGED_DRAFT_STUDIOS = ['sba_tracker', 'sba_planner']
 const LEGACY_DRAFT_PREFIXES = ['examprep:sba-tracker:draft:', 'examprep:sba-planner:draft:']
 
 /** True when this device holds an old-curriculum SBA draft. */
-export function hasOldSbaDraft() {
+export function hasOldSbaDraft(uid = null) {
   try {
     for (let i = 0; i < localStorage.length; i += 1) {
       const key = localStorage.key(i) || ''
-      const studio = MANAGED_DRAFT_STUDIOS.find((id) => key.startsWith(`examprep:draft:${id}:`))
+      // Managed drafts carry the owner's uid, so another teacher's don't count.
+      const studio = MANAGED_DRAFT_STUDIOS.find((id) => key.startsWith(
+        uid ? `examprep:draft:${id}:${uid}:` : `examprep:draft:${id}:`,
+      ))
       if (studio && !key.includes(`:${studio}-cbc-`)) return true
       const legacy = LEGACY_DRAFT_PREFIXES.find((p) => key.startsWith(p))
       if (legacy && !key.slice(legacy.length).startsWith('cbc:')) return true
@@ -46,19 +63,20 @@ export function hasOldSbaDraft() {
 
 export function useSbaCurriculum() {
   const [params, setParams] = useSearchParams()
-  const explicit = normalizeSbaCurriculum(params.get('curriculum')) || readStored()
-  const autoOld = !explicit && hasOldSbaDraft()
+  const uid = useTeacherUid()
+  const explicit = normalizeSbaCurriculum(params.get('curriculum')) || readStored(uid)
+  const autoOld = !explicit && hasOldSbaDraft(uid)
   const curriculum = explicit || (autoOld ? 'obc' : DEFAULT_SBA_CURRICULUM)
 
   const setCurriculum = useCallback((next) => {
     const value = normalizeSbaCurriculum(next) || DEFAULT_SBA_CURRICULUM
-    try { localStorage.setItem(STORAGE_KEY, value) } catch { /* private mode */ }
+    try { localStorage.setItem(keyFor(uid), value) } catch { /* private mode */ }
     setParams((prev) => {
       const out = new URLSearchParams(prev)
       out.set('curriculum', value)
       return out
     }, { replace: true })
-  }, [setParams])
+  }, [setParams, uid])
 
   // `autoOld`: showing the old curriculum only because of earlier drafts, not
   // because the teacher picked it — the pages say so and offer the switch.

@@ -66,6 +66,7 @@ import ConfirmDialog from '../../../shared/components/ConfirmDialog'
 import Skeleton from '../../../shared/components/Skeleton'
 import BulkAnswerKey from '../components/BulkAnswerKey'
 import { resolveCropStartPage, imagePositionForUpload, resolveInitialCropBox, figureMetaAfterPaperCrop } from '../lib/paperCropDefaults'
+import { uploadStartPatch, uploadStepPatch, uploadSuccessPatch, uploadFailurePatch } from '../lib/imageUploadPatches.js'
 import { collectAnswerableQuestions, applyAnswerKeyToSections, collectAiAnswerTargets } from '../lib/answerKeyUtils'
 import ReviewPanel from '../components/ReviewPanel'
 import { collectReviewItems } from '../lib/reviewUtils'
@@ -1166,12 +1167,11 @@ export default function EditQuizV2() {
       return
     }
 
-    // Capture the existing image so a failed upload can restore it instead of
-    // silently dropping the diagram the teacher already had. We clear the
-    // preview while uploading, but on error the old image must come back.
-    const prevQuestion = sectionsRef.current?.[sectionIndex]?.question || {}
-    const prevImageUrl = prevQuestion.imageUrl || ''
-    const prevImageAssetId = prevQuestion.imageAssetId || ''
+    // The picture already on the question STAYS until its replacement has
+    // uploaded (imageUploadPatches.js) — nothing is cleared up front, so a
+    // failed upload has nothing to restore. Only "was there one" is read,
+    // for the first-picture position default below.
+    const prevImageUrl = sectionsRef.current?.[sectionIndex]?.question?.imageUrl || ''
     // Resolve the section by stable id so reordering/deleting a section mid
     // upload can't strand its `imageUploading` flag on the wrong card.
     const sectionId = sectionsRef.current?.[sectionIndex]?.id
@@ -1180,10 +1180,7 @@ export default function EditQuizV2() {
       ...section,
       question: {
         ...section.question,
-        imageUploading: true,
-        imageUploadStep: 'compressing',
-        imageUrl: '',
-        imageAssetId: '',
+        ...uploadStartPatch(),
       },
     }))
 
@@ -1192,7 +1189,7 @@ export default function EditQuizV2() {
       const { ext, contentType } = uploadFormat(compressed)
       updateSectionById(sectionId, section => ({
         ...section,
-        question: { ...section.question, imageUploadStep: 'uploading' },
+        question: { ...section.question, ...uploadStepPatch() },
       }))
       const path = `quiz-images/${currentUser.uid}/${Date.now()}-standalone-${sectionIndex}.${ext}`
       const snapshot = await uploadBytes(storageRef(storage, path), compressed, { contentType })
@@ -1201,10 +1198,7 @@ export default function EditQuizV2() {
         ...section,
         question: {
           ...section.question,
-          imageUrl,
-          imageAssetId: '',
-          imageUploading: false,
-          imageUploadStep: '',
+          ...(uploadSuccessPatch(imageUrl, { isQuestion: true }) || uploadFailurePatch()),
           // A past paper prints the figure below the question, so a
           // question's FIRST picture defaults there; a chosen position stays.
           imagePosition: imagePositionForUpload({
@@ -1221,11 +1215,8 @@ export default function EditQuizV2() {
         ...section,
         question: {
           ...section.question,
-          // Restore the prior image — a failed upload must not erase it.
-          imageUrl: prevImageUrl,
-          imageAssetId: prevImageAssetId,
-          imageUploading: false,
-          imageUploadStep: '',
+          // The old picture was never cleared, so it is still there.
+          ...uploadFailurePatch(),
         },
       }))
       show(uploadErrorMessage(error, appCheckStateSafe()), true)
@@ -1260,9 +1251,8 @@ export default function EditQuizV2() {
       return
     }
 
-    // Preserve the existing passage image so a failed upload restores it
-    // rather than dropping the diagram/map the teacher already attached.
-    const prevPassageImageUrl = sectionsRef.current?.[sectionIndex]?.passage?.imageUrl || ''
+    // As for a question: the passage's current picture stays until the new
+    // one has uploaded, so a failure leaves it exactly as it was.
     // Resolve by stable id so a mid-upload reorder/delete can't strand the flag.
     const sectionId = sectionsRef.current?.[sectionIndex]?.id
 
@@ -1270,9 +1260,7 @@ export default function EditQuizV2() {
       ...section,
       passage: {
         ...section.passage,
-        imageUploading: true,
-        imageUploadStep: 'compressing',
-        imageUrl: '',
+        ...uploadStartPatch(),
       },
     }))
 
@@ -1282,7 +1270,7 @@ export default function EditQuizV2() {
         ...section,
         passage: {
           ...section.passage,
-          imageUploadStep: 'uploading',
+          ...uploadStepPatch(),
         },
       }))
       const { ext, contentType } = uploadFormat(compressed)
@@ -1293,9 +1281,7 @@ export default function EditQuizV2() {
         ...section,
         passage: {
           ...section.passage,
-          imageUrl,
-          imageUploading: false,
-          imageUploadStep: '',
+          ...(uploadSuccessPatch(imageUrl) || uploadFailurePatch()),
         },
       }))
       show(`Passage image uploaded (${Math.round(compressed.size / 1024)} KB)`)
@@ -1305,10 +1291,8 @@ export default function EditQuizV2() {
         ...section,
         passage: {
           ...section.passage,
-          // Restore the prior image — a failed upload must not erase it.
-          imageUrl: prevPassageImageUrl,
-          imageUploading: false,
-          imageUploadStep: '',
+          // The old picture was never cleared, so it is still there.
+          ...uploadFailurePatch(),
         },
       }))
       show(uploadErrorMessage(error, appCheckStateSafe()), true)

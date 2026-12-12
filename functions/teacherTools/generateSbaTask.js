@@ -51,7 +51,7 @@ const {
   subjectLabelFor,
   gradeLabelFor,
   cbcSubjectToKbSubject,
-  CBC_ALLOWED_MARKS,
+  cbcScheduleMarks,
 } = require("./sbaTaxonomy");
 
 const SBA_MODEL = process.env.SBA_MODEL || "claude-sonnet-4-6";
@@ -126,6 +126,15 @@ function validateInputs(inputs) {
     resolveSbaTaskMeta(inputs.subject, inputs.taskType, inputs.curriculum) : null;
   if (!meta) {
     errs.push("Please select a valid task type for this subject.");
+  } else if (isCbc && isSbaGrade(inputs.grade, "cbc") && cbcScheduleMarks &&
+      !cbcScheduleMarks(inputs.grade, inputs.subject, inputs.taskType)) {
+    // The task type exists for the subject, but not in THIS grade's schedule
+    // (e.g. a Grade 4 Mathematics project) — it could never be recorded.
+    errs.push("That task type is not in this grade's SBA schedule for the subject.");
+  } else if (inputs.marks && isCbc && cbcScheduleMarks &&
+      cbcScheduleMarks(inputs.grade, inputs.subject, inputs.taskType) &&
+      !cbcScheduleMarks(inputs.grade, inputs.subject, inputs.taskType).includes(inputs.marks)) {
+    errs.push("Those marks are not in this grade's SBA schedule for the task.");
   } else if (meta.needsComponent && !inputs.component) {
     errs.push("Please choose a CTS component (Expressive Arts, Home Economics or Technology Studies).");
   }
@@ -186,7 +195,7 @@ async function runSbaTask({uid, rawInputs, apiKey, idempotencyKey}) {
   // New curriculum: honour `marks` only if it is a real schedule value for
   // this task type, otherwise fall back to the default slot.
   const allowed = isCbc ?
-    ((CBC_ALLOWED_MARKS[inputs.subject] || {})[inputs.taskType] || []) : [];
+    (cbcScheduleMarks(inputs.grade, inputs.subject, inputs.taskType) || []) : [];
   const totalMarks = allowed.includes(inputs.marks) ? inputs.marks : meta.defaultMarks;
   const subjectLabel = subjectLabelFor(inputs.subject, inputs.curriculum);
   const gradeLabel = gradeLabelFor(inputs.grade, inputs.curriculum);
@@ -309,6 +318,14 @@ async function runSbaTask({uid, rawInputs, apiKey, idempotencyKey}) {
 
   const validation = validateSbaTask(parsed);
   const task = validation.value;
+  // New curriculum: the task's COMPUTED marks (the schedule slot) are what the
+  // tracker records, saved and printed. A rubric task whose raw rubric total
+  // differs keeps that total in header.rubricTotal for the weighting note.
+  if (isCbc && task.header && task.questions.length === 0 &&
+      totalMarks > 0 && Number(task.header.totalMarks) !== totalMarks) {
+    task.header.rubricTotal = Number(task.header.totalMarks) || 0;
+    task.header.totalMarks = totalMarks;
+  }
 
   const tokensIn = Number(usageInfo.inputTokens || 0);
   const tokensOut = Number(usageInfo.outputTokens || 0);

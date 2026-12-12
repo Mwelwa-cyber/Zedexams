@@ -279,6 +279,144 @@ const CBC_ALLOWED_MARKS = {
   },
 };
 
+// The same schedule, per grade: which task types a grade actually has and the
+// marks each carries there. A task the grade's schedule has no slot for cannot
+// be recorded in that grade's tracker, so the generator refuses it. Mirrors
+// src/config/sbaCbc.js blueprints (scripts/test-sba-cbc.mjs checks they agree).
+const CBC_GRADE_SCHEDULE = {
+  G4: {
+    english: {
+      reading_aloud: [5],
+      listening_comprehension: [5],
+      structure: [5],
+      dictation: [5],
+      presentation: [5],
+      reading_comprehension: [5],
+      sequencing: [5],
+      summary: [5],
+      composition: [5],
+    },
+    zambian_language: {
+      group_work_debate: [10],
+      class_test: [5],
+      role_play: [10],
+      assignment_composition: [5],
+      end_of_term_test: [10],
+    },
+    mathematics: {
+      assignment: [20, 10],
+      practical_activity: [20],
+      class_activity: [10],
+      end_of_year_test: [20],
+    },
+    science: {
+      experiment: [20],
+      class_test: [10],
+      assignment: [20],
+      end_of_year_test: [20],
+    },
+    social_studies: {
+      group_discussion: [20],
+      class_test: [20],
+      role_play: [20],
+      homework_field_trip: [20],
+      end_of_month_test: [20],
+    },
+    technology_studies: {
+      presentation: [5, 10],
+      class_exercise: [5],
+      experiment: [5, 10],
+      project: [15],
+      termly_test: [10],
+    },
+    home_economics: {
+      written_assessment: [10],
+      practical_assessment: [25],
+      project: [20],
+    },
+    expressive_arts: {
+      artwork_activity: [10],
+      sports_activity: [15],
+      class_test: [15],
+      assignment_musical: [20],
+      end_of_year_test: [20],
+      project_artwork: [20],
+    },
+  },
+  G5: {
+    english: {
+      summary: [5],
+      reading_comprehension: [5],
+      dictation: [5],
+      interpretation_of_information: [5],
+      structure: [5],
+      group_interaction: [5],
+      skimming_scanning: [5],
+      presentation: [5],
+      project_report: [5],
+      composition: [5],
+    },
+    zambian_language: {
+      class_test: [5],
+      oral_presentation: [10],
+      project_introduction: [5],
+      homework_composition: [5],
+      reading_aloud: [5],
+      listening_comprehension: [5],
+      project_development: [10],
+      end_of_term_test: [10],
+      project_presentation: [5],
+    },
+    mathematics: {
+      class_activity: [10],
+      project: [20],
+      assignment: [10, 20],
+      practical_activity: [20],
+      end_of_year_test: [20],
+    },
+    science: {
+      assignment: [20],
+      experiment: [20],
+      class_test: [10],
+      project: [20],
+      end_of_year_test: [20],
+    },
+    social_studies: {
+      presentation: [20],
+      debate_quiz: [20],
+      field_trip_project: [20],
+      homework: [20],
+      end_of_month_test: [20],
+    },
+    technology_studies: {
+      presentation: [5, 10],
+      class_exercise: [5],
+      experiment: [5, 10],
+      project: [15],
+      termly_test: [10],
+    },
+    home_economics: {
+      written_assessment: [10],
+      practical_assessment: [25],
+      project: [20],
+    },
+    expressive_arts: {
+      quiz: [15],
+      presentation: [10],
+      homework_musical: [15],
+      assignment_sports: [20],
+      project_artwork: [20],
+      end_of_year_test: [20],
+    },
+  },
+};
+
+/** Marks a CBC task type carries in a grade's schedule, or null if it has no slot. */
+function cbcScheduleMarks(grade, subject, taskType) {
+  const marks = (((CBC_GRADE_SCHEDULE[grade] || {})[subject] || {})[taskType]);
+  return Array.isArray(marks) && marks.length ? marks : null;
+}
+
 const CURRICULA = new Set(["obc", "cbc"]);
 
 function normalizeCurriculum(value) {
@@ -351,6 +489,8 @@ module.exports = {
   CBC_GRADE_LABELS,
   CBC_TASK_META,
   CBC_ALLOWED_MARKS,
+  CBC_GRADE_SCHEDULE,
+  cbcScheduleMarks,
   CURRICULA,
   normalizeCurriculum,
   subjectLabelFor,
