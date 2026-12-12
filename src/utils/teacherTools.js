@@ -6,10 +6,11 @@
  */
 
 import { getFunctions, httpsCallable } from 'firebase/functions'
-import app, { auth } from '../firebase/config'
+import app, { auth, getAppCheckToken } from '../firebase/config'
 import { apiUrl, isNativePlatform } from './runtime'
 import { LEARNING_ENVIRONMENTS } from '../config/learningEnvironments'
 import { TEACHER_GRADES, TEACHER_SUBJECTS } from '../config/teacherTaxonomy'
+import { friendlyMessage, friendlyTemplate } from './friendlyErrors'
 
 // Re-exported so existing `import { TEACHER_GRADES } from './teacherTools'`
 // callers keep working. The canonical definitions live in the pure,
@@ -36,26 +37,30 @@ const generateRubricCallable = httpsCallable(functions, 'generateRubric', {
 const generateNotesCallable = httpsCallable(functions, 'generateNotes', {
   timeout: 130_000, // server: 120s
 })
-const generateFullLessonCallable = httpsCallable(functions, 'generateFullLesson', {
-  timeout: 130_000, // server: 120s
-})
 const generateHomeworkCallable = httpsCallable(functions, 'generateHomework', {
   timeout: 130_000, // server: 120s
-})
-const generateLessonActivitiesCallable = httpsCallable(functions, 'generateLessonActivities', {
-  timeout: 185_000, // server: 180s — can produce a class exercise AND homework
 })
 const generateAssessmentCallable = httpsCallable(functions, 'generateAssessment', {
   timeout: 250_000, // server: 240s — big mocks stream for several minutes
 })
+// The plan step (§3.1) — no model call, so a short budget is right; if it is
+// slow something is wrong with Firestore, not with a generation.
+const planAssessmentCallable = httpsCallable(functions, 'planAssessment', {
+  timeout: 45_000, // server: 60s
+})
+// One question, bound to its slot in the paper's plan (§3.6). Haiku + a single
+// item, so this is fast; a long wait means something is wrong.
+const regenerateAssessmentQuestionCallable = httpsCallable(
+  functions, 'regenerateAssessmentQuestion', { timeout: 60_000 }, // server: 60s
+)
 const generateSbaTaskCallable = httpsCallable(functions, 'generateSbaTask', {
   timeout: 120_000, // server: 120s — single SBA task with its marking scheme
 })
+const generateSecondarySbaTaskCallable = httpsCallable(functions, 'generateSecondarySbaTask', {
+  timeout: 120_000, // server: 120s — one Form 2/3 SBA task with its marking scheme
+})
 const generateQuizCallable = httpsCallable(functions, 'generateQuiz', {
   timeout: 130_000, // server: 120s
-})
-const generateExamPaperCallable = httpsCallable(functions, 'generateExamPaper', {
-  timeout: 185_000, // server: 180s — up to 60 questions
 })
 const getTermModuleOutlineCallable = httpsCallable(functions, 'getTermModuleOutline', {
   timeout: 35_000, // server: 30s — a couple of small Firestore reads
@@ -220,11 +225,19 @@ export const RUBRIC_CRITERIA_COUNTS = [
   { value: 6, label: '6 criteria' },
 ]
 
-function messageFromError(error) {
+// Every teacher-facing generator routes its failures through here, so this is
+// the one place that decides what a teacher reads when something breaks. Two
+// constraints: never surface a Firebase code or a developer instruction, and
+// never name a tool the teacher isn't using.
+//
+// `label` is the human noun for the thing being generated ('worksheet',
+// 'scheme of work'). It defaults to the generic wording so a call site that
+// doesn't pass one still reads correctly.
+function messageFromError(error, label = 'document') {
   const code = error?.code || ''
   const detail = error?.message || ''
   if (code.includes('unauthenticated')) {
-    return 'Please sign in to generate a lesson plan.'
+    return `Please sign in to generate a ${label}.`
   }
   if (code.includes('permission-denied')) {
     return 'Teacher tools are available to approved teachers only. Apply to become a verified teacher to continue.'
@@ -241,7 +254,21 @@ function messageFromError(error) {
   if (code.includes('invalid-argument')) {
     return detail || 'Please check your inputs and try again.'
   }
-  return detail || 'The lesson plan generator is unavailable right now. Please try again.'
+  // Timeouts — ours (`client-timeout`) and the callable's
+  // (`deadline-exceeded`). On Zambian mobile data these are the NORMAL failure
+  // mode, and they used to surface either our own deploy checklist or the bare
+  // string "deadline-exceeded". Both take the shared friendly copy instead.
+  if (code.includes('client-timeout') || code.includes('deadline-exceeded')) {
+    return friendlyTemplate('aiTimeout').message
+  }
+  // Anything left: map real infrastructure failures (offline, 5xx, network) to
+  // calm copy rather than echoing a raw technical string. friendlyMessage falls
+  // back to our sentence only when it can't classify the error, so a genuine
+  // server-authored message still reaches the teacher.
+  return friendlyMessage(
+    error,
+    `The ${label} generator is unavailable right now. Please try again.`,
+  )
 }
 
 // Safety net — if the httpsCallable promise hasn't resolved in 130s, we
@@ -254,14 +281,22 @@ const HARD_CLIENT_TIMEOUT_MS = 130_000
 function withTimeout(promise, ms, label = 'request') {
   return new Promise((resolve, reject) => {
     const t = setTimeout(() => {
+      // The diagnostic goes to the console for us. It used to BE the rejection
+      // message, and messageFromError had no `client-timeout` branch, so every
+      // slow-connection timeout rendered our deploy checklist — secret names
+      // and all — to the teacher verbatim.
+      console.error(
+        `[zedexams] client-side timeout: ${label} did not respond within ` +
+        `${Math.round(ms / 1000)}s. Check that the Cloud Function is deployed ` +
+        `and reachable, the ANTHROPIC_API_KEY secret is set, and the caller ` +
+        `has a teacher/admin role.`,
+      )
       const err = new Error(
-        `Client-side timeout: ${label} did not respond within ${Math.round(ms / 1000)}s. ` +
-        `This usually means the Cloud Function is not deployed or not reachable. ` +
-        `Check: (1) 'firebase functions:list' includes generateLessonPlan, ` +
-        `(2) ANTHROPIC_API_KEY secret is set, (3) you are signed in as a teacher/admin. ` +
-        `See DEBUG_LESSON_PLAN.md.`
+        'This is taking longer than usual — your connection may be slow. ' +
+        'Please wait a moment and try again.',
       )
       err.code = 'client-timeout'
+      err.timeoutLabel = label
       reject(err)
     }, ms)
     promise
@@ -295,7 +330,7 @@ export async function generateRubric(inputs) {
     )
     return {
       ok: false,
-      error: messageFromError(error),
+      error: messageFromError(error, 'rubric'),
       code: error?.code || 'unknown',
       rawMessage: error?.message || '',
     }
@@ -327,7 +362,7 @@ export async function generateSchemeOfWork(inputs) {
     )
     return {
       ok: false,
-      error: messageFromError(error),
+      error: messageFromError(error, 'scheme of work'),
       code: error?.code || 'unknown',
       rawMessage: error?.message || '',
     }
@@ -351,7 +386,7 @@ export async function getTermModuleOutline({ grade, subject, term }) {
   } catch (error) {
     return {
       ok: false,
-      error: messageFromError(error),
+      error: messageFromError(error, 'term outline'),
       code: error?.code || 'unknown',
     }
   }
@@ -382,7 +417,7 @@ export async function generateFlashcards(inputs) {
     )
     return {
       ok: false,
-      error: messageFromError(error),
+      error: messageFromError(error, 'flashcard set'),
       code: error?.code || 'unknown',
       rawMessage: error?.message || '',
     }
@@ -414,7 +449,7 @@ export async function generateWorksheet(inputs) {
     )
     return {
       ok: false,
-      error: messageFromError(error),
+      error: messageFromError(error, 'worksheet'),
       code: error?.code || 'unknown',
       rawMessage: error?.message || '',
     }
@@ -446,7 +481,7 @@ export async function generateNotes(inputs) {
     )
     return {
       ok: false,
-      error: messageFromError(error),
+      error: messageFromError(error, 'set of notes'),
       code: error?.code || 'unknown',
       rawMessage: error?.message || '',
     }
@@ -520,7 +555,7 @@ function runStreamingGenerator({
         }
       } catch (err) {
         if (!cancelled) {
-          onError?.(new Error(messageFromError(err)))
+          onError?.(new Error(messageFromError(err, 'worksheet')))
         }
       }
     })()
@@ -533,7 +568,7 @@ function runStreamingGenerator({
       token = await auth.currentUser?.getIdToken()
       if (!token) throw new Error('Please sign in before generating.')
     } catch (err) {
-      onError?.(new Error(messageFromError(err)))
+      onError?.(new Error(messageFromError(err, 'worksheet')))
       return
     }
 
@@ -543,6 +578,7 @@ function runStreamingGenerator({
       grade: inputs?.grade, subject: inputs?.subject, topic: inputs?.topic,
     })
 
+    const appCheckToken = await getAppCheckToken()
     let response
     try {
       response = await fetch(apiUrl(streamPath), {
@@ -550,6 +586,7 @@ function runStreamingGenerator({
         headers: {
           'Content-Type': 'application/json',
           Authorization: `Bearer ${token}`,
+          ...(appCheckToken ? { 'X-Firebase-AppCheck': appCheckToken } : {}),
         },
         body: JSON.stringify(inputs || {}),
         signal: abortController.signal,
@@ -563,7 +600,7 @@ function runStreamingGenerator({
         const result = await callableFallback(inputs)
         if (!cancelled) onResult?.(result.data)
       } catch (fallbackErr) {
-        if (!cancelled) onError?.(new Error(messageFromError(fallbackErr)))
+        if (!cancelled) onError?.(new Error(messageFromError(fallbackErr, 'worksheet')))
       }
       return
     }
@@ -671,50 +708,13 @@ export async function generateLessonPlan(inputs) {
     )
     return {
       ok: false,
-      error: messageFromError(error),
+      error: messageFromError(error, 'lesson plan'),
       code: error?.code || 'unknown',
       rawMessage: error?.message || '',
     }
   }
 }
 
-/**
- * Generate a complete, ready-to-deliver CBC lesson. Grounded on the stored
- * curriculum module when grade+subject+topic+sub-topic+term resolve one.
- */
-export async function generateFullLesson(inputs) {
-  console.info('[zedexams] generateFullLesson →', {
-    grade: inputs?.grade,
-    subject: inputs?.subject,
-    topic: inputs?.topic,
-    subtopic: inputs?.subtopic,
-  })
-  const startedAt = Date.now()
-  try {
-    const result = await withTimeout(
-      generateFullLessonCallable(inputs),
-      HARD_CLIENT_TIMEOUT_MS,
-      'generateFullLesson',
-    )
-    console.info(
-      '[zedexams] generateFullLesson ← ok in',
-      Date.now() - startedAt, 'ms',
-      { generationId: result?.data?.generationId, warning: result?.data?.warning },
-    )
-    return { ok: true, data: result.data }
-  } catch (error) {
-    console.error('[zedexams] generateFullLesson ← FAILED after',
-      Date.now() - startedAt, 'ms',
-      { code: error?.code, message: error?.message },
-    )
-    return {
-      ok: false,
-      error: messageFromError(error),
-      code: error?.code || 'unknown',
-      rawMessage: error?.message || '',
-    }
-  }
-}
 
 /**
  * Generate short take-home homework. Grounded on the stored curriculum
@@ -743,45 +743,7 @@ export async function generateHomework(inputs) {
     )
     return {
       ok: false,
-      error: messageFromError(error),
-      code: error?.code || 'unknown',
-      rawMessage: error?.message || '',
-    }
-  }
-}
-
-/**
- * Generate follow-up assessment activities (a class exercise and/or homework)
- * straight from a lesson in the Lesson Plan Studio. Grounded on the same
- * curriculum module the lesson plan used (grade + subject + topic + sub-topic).
- *
- * `inputs.activities` is 'exercise' | 'homework' | 'both'. Returns
- * { ok, data: { generationId, activities: { exercise, homework }, usage, warning } }.
- */
-export async function generateLessonActivities(inputs) {
-  console.info('[zedexams] generateLessonActivities →', {
-    grade: inputs?.grade, subject: inputs?.subject,
-    topic: inputs?.topic, activities: inputs?.activities,
-  })
-  const startedAt = Date.now()
-  try {
-    const result = await withTimeout(
-      generateLessonActivitiesCallable(inputs),
-      185_000,
-      'generateLessonActivities',
-    )
-    console.info('[zedexams] generateLessonActivities ← ok in',
-      Date.now() - startedAt, 'ms',
-      { generationId: result?.data?.generationId, warning: result?.data?.warning })
-    return { ok: true, data: result.data }
-  } catch (error) {
-    console.error('[zedexams] generateLessonActivities ← FAILED after',
-      Date.now() - startedAt, 'ms',
-      { code: error?.code, message: error?.message },
-    )
-    return {
-      ok: false,
-      error: messageFromError(error),
+      error: messageFromError(error, 'homework'),
       code: error?.code || 'unknown',
       rawMessage: error?.message || '',
     }
@@ -819,11 +781,74 @@ export async function generateAssessment(inputs) {
     )
     return {
       ok: false,
-      error: messageFromError(error),
+      error: messageFromError(error, 'paper'),
       code: error?.code || 'unknown',
       rawMessage: error?.message || '',
       // Structured quota context (e.g. { reason: 'max-only' }) so studios can
       // route the right paywall — see functions/teacherTools/usageMeter.js.
+      details: error?.details || null,
+    }
+  }
+}
+
+/**
+ * Work out the plan for an assessment WITHOUT generating it: the sections, and
+ * for each question its topic, syllabus outcome, thinking level, difficulty,
+ * marks and whether it needs a figure.
+ *
+ * Cheap and side-effect free — no model call, no credit spent — so the studio can
+ * show the teacher what it is about to write and let them adjust it first. The
+ * plan that comes back is sent along with generateAssessment(), which re-checks
+ * it server-side before it is allowed to constrain anything.
+ */
+export async function planAssessment(inputs) {
+  const startedAt = Date.now()
+  try {
+    const result = await withTimeout(
+      planAssessmentCallable(inputs), 45_000, 'planAssessment',
+    )
+    console.info('[zedexams] planAssessment ← ok in', Date.now() - startedAt, 'ms',
+      { questions: result?.data?.blueprint?.itemCount })
+    return { ok: true, data: result.data }
+  } catch (error) {
+    console.error('[zedexams] planAssessment ← FAILED after',
+      Date.now() - startedAt, 'ms', { code: error?.code, message: error?.message })
+    return {
+      ok: false,
+      error: messageFromError(error, 'paper plan'),
+      code: error?.code || 'unknown',
+      rawMessage: error?.message || '',
+      details: error?.details || null,
+    }
+  }
+}
+
+/**
+ * Rewrite ONE question of an assessment, bound to the slot it occupies in the
+ * paper's plan — same marks, same topic, same outcome, same thinking level, same
+ * structure — so the paper stays balanced and every other question is untouched.
+ *
+ * Metered on the cheap per-question allowance, not the paper allowance: fixing
+ * one question must not cost a whole paper.
+ */
+export async function regenerateAssessmentQuestion(inputs) {
+  const startedAt = Date.now()
+  try {
+    const result = await withTimeout(
+      regenerateAssessmentQuestionCallable(inputs), 60_000,
+      'regenerateAssessmentQuestion',
+    )
+    console.info('[zedexams] regenerateAssessmentQuestion ← ok in',
+      Date.now() - startedAt, 'ms')
+    return { ok: true, data: result.data }
+  } catch (error) {
+    console.error('[zedexams] regenerateAssessmentQuestion ← FAILED after',
+      Date.now() - startedAt, 'ms', { code: error?.code, message: error?.message })
+    return {
+      ok: false,
+      error: messageFromError(error, 'question'),
+      code: error?.code || 'unknown',
+      rawMessage: error?.message || '',
       details: error?.details || null,
     }
   }
@@ -857,7 +882,42 @@ export async function generateSbaTask(inputs) {
     )
     return {
       ok: false,
-      error: messageFromError(error),
+      error: messageFromError(error, 'SBA task'),
+      code: error?.code || 'unknown',
+      rawMessage: error?.message || '',
+    }
+  }
+}
+
+/**
+ * Generate ONE secondary (Form 2 / Form 3) School Based Assessment task for an
+ * ECSEOL language subject. The sibling of generateSbaTask above — same result
+ * shape ({ generationId, task, usage, warning }), different callable, because
+ * the primary one is wired to Grades 5–7 and the 2013 curriculum.
+ */
+export async function generateSecondarySbaTask(inputs) {
+  console.info('[zedexams] generateSecondarySbaTask →', {
+    form: inputs?.form, subject: inputs?.subject, taskType: inputs?.taskType,
+  })
+  const startedAt = Date.now()
+  try {
+    const result = await withTimeout(
+      generateSecondarySbaTaskCallable(inputs),
+      125_000,
+      'generateSecondarySbaTask',
+    )
+    console.info('[zedexams] generateSecondarySbaTask ← ok in',
+      Date.now() - startedAt, 'ms',
+      { generationId: result?.data?.generationId, warning: result?.data?.warning })
+    return { ok: true, data: result.data }
+  } catch (error) {
+    console.error('[zedexams] generateSecondarySbaTask ← FAILED after',
+      Date.now() - startedAt, 'ms',
+      { code: error?.code, message: error?.message },
+    )
+    return {
+      ok: false,
+      error: messageFromError(error, 'SBA task'),
       code: error?.code || 'unknown',
       rawMessage: error?.message || '',
     }
@@ -892,50 +952,10 @@ export async function generateQuiz(inputs) {
     )
     return {
       ok: false,
-      error: messageFromError(error),
+      error: messageFromError(error, 'quiz'),
       code: error?.code || 'unknown',
       rawMessage: error?.message || '',
     }
   }
 }
 
-// Exam papers can run to ~60 items, so allow longer than the shared 130s cap.
-const EXAM_PAPER_CLIENT_TIMEOUT_MS = 190_000
-
-/**
- * Generate fresh ECZ Grade 7 PSLE-style practice questions ("Exam Studio").
- * Grounded on the stored curriculum module when grade+subject(+topic) resolve
- * one. Returns { ok, data: { generationId, examPaper, usage, warning } }.
- */
-export async function generateExamPaper(inputs) {
-  console.info('[zedexams] generateExamPaper →', {
-    grade: inputs?.grade, subject: inputs?.subject,
-    topic: inputs?.topic, count: inputs?.count,
-  })
-  const startedAt = Date.now()
-  try {
-    const result = await withTimeout(
-      generateExamPaperCallable(inputs),
-      EXAM_PAPER_CLIENT_TIMEOUT_MS,
-      'generateExamPaper',
-    )
-    console.info('[zedexams] generateExamPaper ← ok in',
-      Date.now() - startedAt, 'ms',
-      { generationId: result?.data?.generationId, warning: result?.data?.warning })
-    return { ok: true, data: result.data }
-  } catch (error) {
-    console.error('[zedexams] generateExamPaper ← FAILED after',
-      Date.now() - startedAt, 'ms',
-      { code: error?.code, message: error?.message },
-    )
-    return {
-      ok: false,
-      error: messageFromError(error),
-      code: error?.code || 'unknown',
-      rawMessage: error?.message || '',
-      // Structured quota context (e.g. { reason: 'max-only' }) so studios can
-      // route the right paywall — see functions/teacherTools/usageMeter.js.
-      details: error?.details || null,
-    }
-  }
-}

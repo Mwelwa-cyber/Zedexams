@@ -2,13 +2,25 @@
  * Vigil — hourly site monitoring agent.
  *
  * Every hour a scheduled Cloud Function (functions/agents/cron.js
- * `hourlyMonitor`) calls runMonitorChecks() to sweep four surfaces:
+ * `hourlyMonitor`) calls runMonitorChecks() to sweep six surfaces:
  *
- *   - pages     : the public hosting origin + key routes respond (not 5xx)
- *   - firebase  : Firestore reads + the Storage bucket are reachable
- *   - images    : a sample of content image URLs resolve (no 404s)
- *   - quizzes   : a sample of published quizzes pass the same structural
- *                 checks Vex enforces (options, duplicates, valid answer)
+ *   - pages      : the public hosting origin + key routes respond (not 5xx)
+ *   - firebase   : Firestore reads + the Storage bucket are reachable
+ *   - images     : a sample of content image URLs resolve (no 404s)
+ *   - quizzes    : a sample of published quizzes pass the same structural
+ *                  checks Vex enforces (options, duplicates, valid answer)
+ *   - dailyQuiz  : today's (Lusaka) daily quiz exists for every live grade
+ *                  once the 00:05 buildDailyQuizzes cron should have run.
+ *                  Builds a missing one so no learner pays the self-heal,
+ *                  and still reports it so the missed cron gets looked at.
+ *                  A THIN bank is the critical case — a self-healing system
+ *                  would otherwise hide the one thing it cannot fix.
+ *   - playBilling: the Google Play purchase-verification wiring (SA secret →
+ *                  OAuth token → Play Developer API auth) answers a probe.
+ *                  A broken config here is REVENUE-CRITICAL: Android buyers
+ *                  pay, verifyGooglePlayPurchase throws, and Google refunds
+ *                  the unacknowledged purchase after 3 days — without this
+ *                  probe the first detector is a paying customer.
  *
  * On failure the cron asks Anthropic (Haiku) for likely causes + fixes
  * (suggestFixes), then notifyFailures() reports them — de-duplicated so an
@@ -21,7 +33,9 @@
  * test directly — see monitor.test.js.
  */
 
-const admin = require("firebase-admin");
+const {getStorage} = require("firebase-admin/storage");
+const {lusakaDayString, lusakaNowParts} = require("../../lusakaTime");
+const {optionDedupeKey} = require("./optionDedupeKey");
 
 const HAIKU_MODEL = "claude-haiku-4-5-20251001";
 const ORIGIN = "https://zedexams.com";
@@ -29,8 +43,20 @@ const ORIGIN = "https://zedexams.com";
 // Bound the work so an hourly run stays cheap and fast.
 const QUIZ_SAMPLE = 10;        // published quizzes to structurally validate
 const IMAGE_SAMPLE = 20;       // image URLs to HEAD-check per run
-const QUESTIONS_PER_QUIZ = 30; // cap questions read per sampled quiz
+// Ceiling on questions read per sampled quiz — a runaway-collection backstop,
+// NOT a sample. Every question of a quiz has to be read or the reported
+// question number is wrong: the report numbers a problem by its position after
+// sorting, which only equals the number an admin sees in the editor when the
+// whole collection is in hand. A 60-question past paper read 30-at-a-time
+// reported its broken question 43 as "Question 23" — see checkQuizzes.
+const MAX_QUESTIONS_PER_QUIZ = 200;
 const FETCH_TIMEOUT_MS = 8000;
+// The public origin is served through a CDN/SPA shell that can be slower than
+// a bare API call, so give the page probe a more forgiving budget than the
+// generic fetch and retry once — a single transient stall (edge cold-hit,
+// undici connect blip) must not raise a false "site is down" critical.
+const PAGE_TIMEOUT_MS = 15000;
+const PAGE_ATTEMPTS = 2;
 const MAX_ISSUES_PER_RUN = 3;  // ceiling on bug issues filed in one run
 // Only code/infra failures are plausibly fixable by a code-fixer agent;
 // content/data failures (images, quizzes) are reported but not routed to Mendi.
@@ -39,10 +65,19 @@ const MENDI_CHECKS = new Set(["pages", "firebase"]);
 // ── small helpers ────────────────────────────────────────────────────
 
 async function fetchWithTimeout(url, opts = {}) {
+  const {timeoutMs = FETCH_TIMEOUT_MS, ...fetchOpts} = opts;
   const ctrl = new AbortController();
-  const t = setTimeout(() => ctrl.abort(), FETCH_TIMEOUT_MS);
+  const t = setTimeout(() => ctrl.abort(), timeoutMs);
   try {
-    return await fetch(url, {...opts, signal: ctrl.signal});
+    return await fetch(url, {...fetchOpts, signal: ctrl.signal});
+  } catch (err) {
+    // undici surfaces our own AbortController firing as the opaque
+    // "This operation was aborted." — rewrite it to an honest timeout so the
+    // monitor report says *why* the request failed instead of that string.
+    if (err?.name === "AbortError" || ctrl.signal.aborted) {
+      throw new Error(`timed out after ${timeoutMs}ms`);
+    }
+    throw err;
   } finally {
     clearTimeout(t);
   }
@@ -145,11 +180,13 @@ function runStructuralChecks(questions) {
     }
     const seen = new Map();
     options.forEach((o, idx) => {
-      // Options can be rich-text (TipTap doc objects / JSON-encoded docs), not
-      // just plain strings. Compare their flattened text — a raw String(o) on a
-      // doc object yields "[object Object]" for every option, which collapses
-      // distinct options into false "duplicate" reports.
-      const key = extractPlainText(o).trim().toLowerCase();
+      // Compare a CASE- and MARK-preserving key (optionDedupeKey), not the
+      // learner-facing flattened text: an English capitalisation question
+      // ("My" vs "my") or an underline/bold question has options that are
+      // distinct answers but flatten+lowercase to the same string, producing
+      // false "duplicate options" reports. Two options collide only when their
+      // text, case, and formatting marks all match.
+      const key = optionDedupeKey(o);
       if (!key) return;
       if (seen.has(key)) {
         problems.push({questionIndex: i, field: "options", message: `Question ${i + 1} has duplicate options (${seen.get(key) + 1} and ${idx + 1}).`});
@@ -178,6 +215,32 @@ function isMendiEligible(failure) {
 
 // ── individual checks ────────────────────────────────────────────────
 
+/**
+ * Probe one route, retrying on a network/timeout error. A bare `fetch` with no
+ * User-Agent can be slow-walked or refused by edge protections, so send
+ * browser-like headers. Returns the successful Response or throws the last
+ * error after PAGE_ATTEMPTS tries.
+ */
+async function fetchPage(url) {
+  let lastErr;
+  for (let attempt = 1; attempt <= PAGE_ATTEMPTS; attempt++) {
+    try {
+      return await fetchWithTimeout(url, {
+        method: "GET",
+        redirect: "follow",
+        timeoutMs: PAGE_TIMEOUT_MS,
+        headers: {
+          "User-Agent": "zedexams-vigil/1.0 (+https://zedexams.com)",
+          "Accept": "text/html,application/xhtml+xml",
+        },
+      });
+    } catch (err) {
+      lastErr = err;
+    }
+  }
+  throw lastErr;
+}
+
 async function checkPages() {
   const routes = ["/", "/login"];
   const results = [];
@@ -185,7 +248,7 @@ async function checkPages() {
   for (const route of routes) {
     const url = ORIGIN + route;
     try {
-      const res = await fetchWithTimeout(url, {method: "GET", redirect: "follow"});
+      const res = await fetchPage(url);
       results.push({url, status: res.status});
       if (res.status >= 500) {
         failures.push({check: "pages", id: route, severity: "critical", message: `${url} returned ${res.status}.`});
@@ -194,7 +257,7 @@ async function checkPages() {
       }
     } catch (err) {
       results.push({url, status: null, error: String(err?.message || err)});
-      failures.push({check: "pages", id: route, severity: "critical", message: `${url} is unreachable: ${String(err?.message || err)}.`});
+      failures.push({check: "pages", id: route, severity: "critical", message: `${url} is unreachable after ${PAGE_ATTEMPTS} attempts: ${String(err?.message || err)}.`});
     }
   }
   return {ok: failures.length === 0, results, failures};
@@ -211,7 +274,7 @@ async function checkFirebase(db) {
     failures.push({check: "firebase", id: "firestore", severity: "critical", message: `Firestore read failed: ${String(err?.message || err)}.`});
   }
   try {
-    await admin.storage().bucket().getMetadata();
+    await getStorage().bucket().getMetadata();
     results.storage = "ok";
   } catch (err) {
     results.storage = "error";
@@ -269,18 +332,38 @@ async function checkQuizzes(db) {
       if (checked >= QUIZ_SAMPLE) break;
       if (!doc.data()?.isPublished) continue;
       checked += 1;
-      const qs = await doc.ref.collection("questions").limit(QUESTIONS_PER_QUIZ).get().catch(() => null);
+      // Read one MORE than the ceiling so a collection that exceeds it is
+      // detectable rather than silently truncated.
+      const qs = await doc.ref.collection("questions").limit(MAX_QUESTIONS_PER_QUIZ + 1).get().catch(() => null);
+      const title = doc.data()?.title || doc.id;
       // Sort by the `order` field so "Question N" in a failure matches the
       // editor's numbering. Without this the docs arrive in document-id order,
       // so the reported question number points an admin at the wrong question.
+      //
+      // The sort is only half of it: the POSITION is the number, so the sort
+      // has to see every question. This read used to be capped at 30, which on
+      // a 60-question past paper sorted an arbitrary 30-document slice and
+      // numbered problems within the slice — quiz q2WGapKWzsxvTkIaw7mG's
+      // genuinely duplicated question 43 was reported as "Question 23", where
+      // an admin found four perfectly distinct options, concluded the checker
+      // was broken, and left the real fault in place to be re-escalated every
+      // 24h. `order` itself is NOT usable as the number: past-paper import
+      // writes it 0-based (pastPaperImportHelpers.js) while the editor writes
+      // it 1-based, so only the position is meaningful.
       const questions = qs ? qs.docs.map((d) => d.data()).sort((a, b) => (Number(a?.order ?? 0)) - (Number(b?.order ?? 0))) : [];
       if (questions.length === 0) {
-        failures.push({check: "quizzes", id: `${doc.id}:empty`, severity: "warning", message: `Published quiz "${doc.data()?.title || doc.id}" has no questions.`, ref: doc.id});
+        failures.push({check: "quizzes", id: `${doc.id}:empty`, severity: "warning", message: `Published quiz "${title}" has no questions.`, ref: doc.id});
+        continue;
+      }
+      if (questions.length > MAX_QUESTIONS_PER_QUIZ) {
+        // Past the ceiling the numbering would be wrong again. Report that the
+        // quiz went unchecked — a number nobody can act on is worse than none.
+        failures.push({check: "quizzes", id: `${doc.id}:oversized`, severity: "warning", message: `Published quiz "${title}" has more than ${MAX_QUESTIONS_PER_QUIZ} questions, so its questions were not checked.`, ref: doc.id});
         continue;
       }
       const problems = runStructuralChecks(questions);
       problems.forEach((p) => {
-        failures.push({check: "quizzes", id: `${doc.id}:${p.questionIndex}:${p.field}`, severity: "warning", message: `Quiz "${doc.data()?.title || doc.id}": ${p.message}`, ref: doc.id});
+        failures.push({check: "quizzes", id: `${doc.id}:${p.questionIndex}:${p.field}`, severity: "warning", message: `Quiz "${title}": ${p.message}`, ref: doc.id});
       });
     }
   } catch (err) {
@@ -289,19 +372,189 @@ async function checkQuizzes(db) {
   return {ok: failures.length === 0, checked, failures};
 }
 
+// buildDailyQuizzes fires at 00:05 Lusaka. Give it a grace window before
+// treating a missing day as a failure, so a slow-but-successful run is never
+// raced by the monitor.
+const DAILY_QUIZ_GRACE_MIN = 60; // 01:00 Lusaka
+
+/**
+ * Whether the daily-quiz check should enforce yet (past 01:00 Lusaka), and
+ * which Lusaka calendar day counts as "today". Pure — unit tested directly.
+ */
+function dailyQuizCheckWindow(now = new Date()) {
+  const p = lusakaNowParts(now);
+  return {
+    active: p.hour * 60 + p.minute >= DAILY_QUIZ_GRACE_MIN,
+    today: lusakaDayString(now),
+  };
+}
+
+/**
+ * Verify today's daily quiz exists for every live grade.
+ *
+ * ── What this check IS and IS NOT, since the daily quiz self-heals ────
+ *
+ * `getTodaysQuiz` builds the day's document on the spot when it is missing,
+ * so a missing document is NOT a learner-visible outage the way a missing
+ * daily-exam pick used to be — the first learner to open the app creates it
+ * and the seed guarantees they get the same five the cron would have
+ * written. This check therefore exists for two narrower reasons:
+ *
+ *   1. Build it BEFORE a learner has to. The self-heal costs that first
+ *      child a whole-bank read while they wait, and there is no reason to
+ *      make them pay it once the cron is known to have missed.
+ *   2. Catch what the self-heal CANNOT fix. A `thin` document means the
+ *      approved bank cannot yield five questions for that grade, and no
+ *      amount of rebuilding changes that — every learner in the grade gets
+ *      the practice fallback instead of a ranked quiz until someone
+ *      authors more content. That is the critical case, and it is the one
+ *      a self-healing system would otherwise hide completely.
+ *
+ * `build` is injectable for plain-node tests; the default lazy-requires the
+ * service so loading this module never drags in the Firestore-backed builder.
+ */
+async function checkDailyQuiz(db, {now = new Date(), build} = {}) {
+  const {active, today} = dailyQuizCheckWindow(now);
+  if (!active) {
+    return {ok: true, skipped: true, today, scheduled: 0, failures: []};
+  }
+  const {DAILY_QUIZ_GRADES} = require("../../dailyQuiz/dailyQuizCore");
+  try {
+    const snap = await db.collection("dailyQuizzes").where("date", "==", today).get();
+    const docs = Array.isArray(snap.docs) ? snap.docs : [];
+    const byGrade = new Map(docs.map((d) => [String(d.data().grade), d.data()]));
+
+    const missing = DAILY_QUIZ_GRADES.filter((g) => !byGrade.has(String(g)));
+    const failures = [];
+    let healed = 0;
+
+    // 1. Build any grade the cron did not reach, so no learner pays for it.
+    if (missing.length > 0) {
+      const ensure = build || require("../../dailyQuiz/dailyQuizService").ensureDailyQuiz;
+      const stillMissing = [];
+      for (const grade of missing) {
+        try {
+          const {doc} = await ensure(db, {grade, date: today, createdBy: "monitor"});
+          byGrade.set(String(grade), doc);
+          healed += 1;
+        } catch (err) {
+          stillMissing.push(String(grade));
+          console.error("[Vigil] daily-quiz heal failed", {grade, err: err?.message || err});
+        }
+      }
+      if (healed > 0) {
+        failures.push({
+          check: "dailyQuiz",
+          id: `${today}:cronMissed`,
+          severity: "warning",
+          message: `No daily quiz existed for grade(s) ${missing.join(", ")} on ${today} after ` +
+            `01:00 — the buildDailyQuizzes cron did not run. Vigil built ${healed} of them. ` +
+            `Learners were never blocked (getTodaysQuiz self-heals), but check the scheduler job.`,
+        });
+      }
+      if (stillMissing.length > 0) {
+        failures.push({
+          check: "dailyQuiz",
+          // Stable id (no grade list): recurs every hourly run while the gap
+          // persists, and the notification state doc de-dups it.
+          id: `${today}:buildFailed`,
+          severity: "critical",
+          message: `The daily quiz for grade(s) ${stillMissing.join(", ")} could not be built for ` +
+            `${today}. Every read will retry the same failing build, so learners see an error ` +
+            `rather than a quiz.`,
+        });
+      }
+    }
+
+    // 2. A thin bank. Rebuilding cannot fix this — only authoring can.
+    const thin = DAILY_QUIZ_GRADES.filter((g) => byGrade.get(String(g))?.status === "thin");
+    if (thin.length > 0) {
+      failures.push({
+        check: "dailyQuiz",
+        id: `${today}:thinBank`,
+        severity: "critical",
+        message: `The approved question bank cannot fill a five-question quiz for grade(s) ` +
+          `${thin.join(", ")} on ${today}. Those learners get the labelled practice set instead ` +
+          `of a ranked quiz, and the weekly board has nothing to rank. Author more approved ` +
+          `questions — see /admin/daily-quiz → Bank health.`,
+      });
+    }
+
+    return {
+      ok: failures.length === 0,
+      skipped: false,
+      today,
+      scheduled: byGrade.size,
+      healed,
+      failures,
+    };
+  } catch (err) {
+    // A failed query is reported as a failed CHECK, never as a healthy day.
+    // A tool that cannot see a failure reporting silence is the bug.
+    return {
+      ok: false, skipped: false, today, scheduled: 0,
+      failures: [{
+        check: "dailyQuiz",
+        id: today,
+        severity: "critical",
+        message: `Daily-quiz check failed: ${String(err?.message || err)}.`,
+      }],
+    };
+  }
+}
+
+/**
+ * Prove the Google Play purchase-verification wiring end-to-end without a
+ * real purchase (docs/GOOGLE-PLAY-BILLING.md runbook step 6, hourly): the
+ * probe asks the Play Developer API about a garbage token — a "token doesn't
+ * exist" answer means the credentials were accepted, i.e. the wiring works.
+ *
+ * `probe` is injectable for plain-node tests; the default lazy-requires
+ * googlePlayBilling so loading this module never drags in google-auth-library.
+ * Config failures are critical (buyers are paying and getting nothing);
+ * transient Play/network errors are warnings the next run retries.
+ */
+async function checkPlayBilling({saJson, probe} = {}) {
+  let result;
+  try {
+    const runProbe = probe || require("../../googlePlayBilling").probePlayConfig;
+    result = await runProbe({saJson});
+  } catch (err) {
+    result = {ok: false, reason: "transient", message: String(err?.message || err)};
+  }
+  if (result.ok) return {ok: true, status: "ok", failures: []};
+  if (result.reason === "transient") {
+    return {ok: false, status: result.reason, failures: [{
+      check: "playBilling", id: "probe", severity: "warning",
+      message: `Play verification probe hit a transient error (re-checked next run): ${result.message}.`,
+    }]};
+  }
+  return {ok: false, status: result.reason, failures: [{
+    check: "playBilling", id: result.reason, severity: "critical",
+    message: `Google Play purchase verification is BROKEN (${result.reason}): ${result.message}. ` +
+      "Android buyers pay, get no access, and Google auto-refunds after 3 days. " +
+      "Fix per docs/GOOGLE-PLAY-BILLING.md step 1: GOOGLE_PLAY_SA_JSON secret holds the full " +
+      "SA JSON (and is bound to hourlyMonitor + verifyGooglePlayPurchase), the SA is invited " +
+      "in Play Console with View financial data + Manage orders, and the Google Play Android " +
+      "Developer API is enabled on the Cloud project.",
+  }]};
+}
+
 // ── orchestration ────────────────────────────────────────────────────
 
-/** Run all four checks. Pure of secrets/Anthropic — safe to unit test. */
-async function runMonitorChecks(db) {
+/** Run all six checks. Pure of secrets/Anthropic — safe to unit test. */
+async function runMonitorChecks(db, {playSaJson, playProbe} = {}) {
   const ranAt = new Date().toISOString();
-  const [pages, firebase, images, quizzes] = await Promise.all([
+  const [pages, firebase, images, quizzes, dailyQuiz, playBilling] = await Promise.all([
     checkPages(),
     checkFirebase(db),
     checkImages(db),
     checkQuizzes(db),
+    checkDailyQuiz(db),
+    checkPlayBilling({saJson: playSaJson, probe: playProbe}),
   ]);
 
-  const failures = [...pages.failures, ...firebase.failures, ...images.failures, ...quizzes.failures];
+  const failures = [...pages.failures, ...firebase.failures, ...images.failures, ...quizzes.failures, ...dailyQuiz.failures, ...playBilling.failures];
   const critical = failures.filter((f) => f.severity === "critical");
 
   return {
@@ -318,6 +571,8 @@ async function runMonitorChecks(db) {
       firebase: {ok: firebase.ok, results: firebase.results},
       images: {ok: images.ok, checked: images.checked},
       quizzes: {ok: quizzes.ok, checked: quizzes.checked},
+      dailyQuiz: {ok: dailyQuiz.ok, skipped: dailyQuiz.skipped, scheduled: dailyQuiz.scheduled, healed: dailyQuiz.healed ?? 0},
+      playBilling: {ok: playBilling.ok, status: playBilling.status},
     },
     failures,
   };
@@ -329,8 +584,8 @@ async function suggestFixes(apiKey, report) {
   const failures = report.failures.slice(0, 30);
   const systemPrompt =
     "You are Vigil, ZedExams' site reliability engineer. You are handed a JSON " +
-    "list of failures from an hourly health check across four surfaces: pages, " +
-    "firebase, images, quizzes. Group your answer by surface. For each distinct " +
+    "list of failures from an hourly health check across six surfaces: pages, " +
+    "firebase, images, quizzes, dailyQuiz, playBilling. Group your answer by surface. For each distinct " +
     "problem give a one-line likely root cause and a concrete, minimal fix an " +
     "engineer can act on. Flag anything that looks transient (e.g. a single 5xx " +
     "or one slow image) as 'likely transient — re-check next run'. Be terse and " +
@@ -368,6 +623,37 @@ function buildTransporter(smtpUser, smtpPass) {
 const crypto = require("node:crypto");
 
 /**
+ * Coerce whatever a secret store handed us into a PEM OpenSSL 3 will decode.
+ *
+ * The GitHub App key routinely arrives mangled: literal "\n"/"\r\n" escape
+ * sequences (dotenv / `firebase functions:secrets:set` from a single-line
+ * value), a wrapping pair of quotes, or — the one that produces
+ * `error:1E08010C:DECODER routines::unsupported` from crypto.sign — the whole
+ * key collapsed onto one line so the base64 body carries interior spaces.
+ * Rebuilding the PEM from its BEGIN/END markers and re-wrapping the stripped
+ * body at 64 chars fixes all three; a correctly-formatted PEM round-trips
+ * unchanged.
+ */
+function normalizePem(raw) {
+  let pem = String(raw || "").trim();
+  // Strip one layer of wrapping quotes a secret store may have added.
+  if ((pem.startsWith("\"") && pem.endsWith("\"")) || (pem.startsWith("'") && pem.endsWith("'"))) {
+    pem = pem.slice(1, -1).trim();
+  }
+  // Turn literal escape sequences back into real newlines.
+  pem = pem.replace(/\\r\\n|\\n|\\r/g, "\n");
+  // Rebuild from the header + base64 body, dropping any interior whitespace.
+  const match = pem.match(/-----BEGIN ([A-Z0-9 ]+?)-----([\s\S]*?)-----END \1-----/);
+  if (match) {
+    const label = match[1].trim();
+    const body = match[2].replace(/\s+/g, "");
+    const wrapped = body.match(/.{1,64}/g) || [];
+    pem = `-----BEGIN ${label}-----\n${wrapped.join("\n")}\n-----END ${label}-----\n`;
+  }
+  return pem;
+}
+
+/**
  * Mint a short-lived RS256 JWT for a GitHub App (built-in crypto, no dep).
  * `iat` is backdated 60s to tolerate clock skew; `exp` stays under GitHub's
  * 10-minute ceiling.
@@ -378,10 +664,15 @@ function makeAppJwt(appId, privateKey) {
   const header = b64({alg: "RS256", typ: "JWT"});
   const payload = b64({iat: now - 60, exp: now + 9 * 60, iss: String(appId)});
   const signingInput = `${header}.${payload}`;
-  // Secret Manager often stores the PEM with literal "\n" — normalise back.
-  const pem = String(privateKey).replace(/\\n/g, "\n");
-  const signature = crypto.sign("RSA-SHA256", Buffer.from(signingInput), pem).toString("base64url");
-  return `${signingInput}.${signature}`;
+  const pem = normalizePem(privateKey);
+  try {
+    const signature = crypto.sign("RSA-SHA256", Buffer.from(signingInput), pem).toString("base64url");
+    return `${signingInput}.${signature}`;
+  } catch (err) {
+    // A malformed key surfaces as an opaque OpenSSL DECODER error — make the
+    // monitor report point at the actual secret to fix.
+    throw new Error(`GitHub App private key could not be parsed (${String(err?.code || err?.message || err)}); check the GITHUB_APP_PRIVATE_KEY secret format.`);
+  }
 }
 
 /** Exchange the App JWT for a 1-hour installation token scoped to the repo. */
@@ -533,7 +824,7 @@ async function notifyFailures({db, report, smtpUser, smtpPass, adminEmails, gith
       out.skipped.email = String(err?.message || err);
     }
   } else if (newlyEscalated.length && (!transporter || !adminEmails.length)) {
-    out.skipped.email = "SMTP or ADMIN_EMAILS not configured";
+    out.skipped.email = "SMTP or OPS_ALERT_EMAILS not configured";
   }
 
   await stateRef.set({failures: next, updatedAt: now}, {merge: false}).catch(() => {});
@@ -542,6 +833,10 @@ async function notifyFailures({db, report, smtpUser, smtpPass, adminEmails, gith
 
 module.exports = {
   runMonitorChecks,
+  checkQuizzes,
+  checkDailyQuiz,
+  checkPlayBilling,
+  dailyQuizCheckWindow,
   runStructuralChecks,
   extractPlainText,
   failureKey,
@@ -549,5 +844,6 @@ module.exports = {
   suggestFixes,
   notifyFailures,
   makeAppJwt,
+  normalizePem,
   resolveGithubToken,
 };

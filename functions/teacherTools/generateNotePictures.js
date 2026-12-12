@@ -20,8 +20,11 @@
  */
 
 const crypto = require("crypto");
-const admin = require("firebase-admin");
+const {FieldValue, getFirestore} = require("firebase-admin/firestore");
+const {getStorage} = require("firebase-admin/storage");
 const {onCall, HttpsError} = require("firebase-functions/v2/https");
+const {assertVerifiedAuth} = require("../authGuard");
+const {assertGeneratorRateLimit} = require("./generatorRateLimit");
 
 const {getUserRole} = require("../aiService");
 const {callGeminiImage} = require("../geminiImageClient");
@@ -44,7 +47,7 @@ function buildIllustrationPrompt(rawPrompt) {
 // but always writes to `note-pictures/{uid}/{noteId}/<timestamp>-<hex>.png`
 // so the admin can audit + clean up by note. Returns { url, sizeBytes }.
 async function uploadToStorage(uid, noteId, buffer, mimeType, sourcePrompt) {
-  const bucket = admin.storage().bucket();
+  const bucket = getStorage().bucket();
   const ext = (mimeType || "image/png").includes("jpeg") ? "jpg" : "png";
   const filename =
     `note-pictures/${uid}/${noteId}/${Date.now()}-${crypto.randomBytes(4).toString("hex")}.${ext}`;
@@ -90,7 +93,10 @@ async function generateAndUpload({uid, noteId, prompt, geminiKey, openaiKey}) {
   // --- Gemini attempt ---
   if (geminiKey) {
     try {
-      const {b64, mimeType} = await callGeminiImage(geminiKey, {prompt: finalPrompt});
+      const {b64, mimeType} = await callGeminiImage(geminiKey, {
+        prompt: finalPrompt,
+        track: {uid, tool: "notePictures"},
+      });
       const buffer = Buffer.from(b64, "base64");
       const {url, sizeBytes} = await uploadToStorage(uid, noteId, buffer, mimeType, prompt);
       return {url, sizeBytes, provider: "gemini"};
@@ -108,6 +114,7 @@ async function generateAndUpload({uid, noteId, prompt, geminiKey, openaiKey}) {
     );
   }
   const {b64, model: usedModel} = await callOpenAIImage(openaiKey, {
+    track: {uid, tool: "notePictures"},
     prompt: finalPrompt,
     size: "1024x1024",
     quality: "medium",
@@ -132,7 +139,7 @@ function resolvePrompt(block) {
 }
 
 async function runGenerateNotePictures({uid, noteId, geminiKey, openaiKey}) {
-  const db = admin.firestore();
+  const db = getFirestore();
   const noteRef = db.collection("lessons").doc(noteId);
   const snap = await noteRef.get();
   if (!snap.exists) {
@@ -196,7 +203,7 @@ async function runGenerateNotePictures({uid, noteId, geminiKey, openaiKey}) {
       });
       await noteRef.update({
         blocks: updatedBlocks,
-        updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+        updatedAt: FieldValue.serverTimestamp(),
       });
       results.push({idx, status: "ok", provider, url});
     } else {
@@ -226,10 +233,8 @@ function createGenerateNotePictures(geminiApiKeySecret, openaiApiKeySecret) {
       memory: "512MiB",
     },
     async (request) => {
-      const uid = request.auth && request.auth.uid;
-      if (!uid) {
-        throw new HttpsError("unauthenticated", "Please sign in.");
-      }
+      const uid = await assertVerifiedAuth(request, "Please sign in.");
+      await assertGeneratorRateLimit(request, "note_pictures");
 
       // Admin-only: this tool generates images for every note at once and
       // can be expensive. isStaffRole (teacher + admin) is intentionally

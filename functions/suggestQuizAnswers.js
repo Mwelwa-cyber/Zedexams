@@ -34,7 +34,7 @@ function httpsError(code, message) {
 const SUGGEST_MODEL =
   process.env.SUGGEST_ANSWERS_MODEL ||
   process.env.ANTHROPIC_MODEL ||
-  "claude-sonnet-4-5";
+  "claude-sonnet-4-6";
 
 const MAX_QUESTIONS = 100;
 const MAX_STEM = 1200;

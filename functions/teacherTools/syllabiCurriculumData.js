@@ -14,61 +14,23 @@
 
 const fs = require("fs");
 const path = require("path");
-const admin = require("firebase-admin");
+const {getFirestore} = require("firebase-admin/firestore");
 
-const STUDIO_SUBJECT_TO_KB = {
-  "Early Childhood Education Syllabi (3-5 Years)": "expressive_arts",
-  "Lower Primary Syllabi (Grades 1-3)": "english",
-  "English Language Syllabus (Grades 4-6)": "english",
-  "Mathematics Syllabus (Grades 4-6)": "mathematics",
-  "Science Syllabus (Grades 4-6)": "integrated_science",
-  "Social Studies Syllabus (Grades 4-6)": "social_studies",
-  "Home Economics & Hospitality Syllabus (Grades 4-6)": "home_economics",
-  "Technology Studies Syllabus (Grades 4-6)": "technology_studies",
-  "Mathematics Syllabus (Forms 1-4)": "mathematics",
-  "Mathematics II Syllabus (Forms 1-4)": "mathematics",
-  "Physics Syllabus (Forms 1-4)": "physics",
-  "History Syllabus (Forms 1-4)": "history",
-  "Geography Syllabus (Forms 1-4)": "geography",
-  "ICT Syllabus (Forms 1-4)": "technology_studies",
-  "Literature in English Syllabus (Forms 1-4)": "english",
-  "Religious Education Syllabus (Forms 1-4)": "religious_education",
-  "Physical Education Syllabus (Forms 1-4)": "physical_education",
-  "Food & Nutrition Syllabus (Forms 1-4)": "home_economics",
-  "Fashion & Fabrics Syllabus (Forms 1-4)": "home_economics",
-  "Hospitality Management Syllabus (Forms 1-4)": "home_economics",
-  "Travel & Tourism Syllabus (Forms 1-4)": "social_studies",
-};
-
-// Legacy 2013-curriculum subject → KB key map. Names mirror exactly the
-// top-level keys in /public/syllabi/curriculum-data-2013.json, so a new
-// 2013 syllabus shows up in the AI knowledge base as soon as it's added to
-// the data file + listed here.
-const STUDIO_SUBJECT_TO_KB_2013 = {
-  "Integrated Science Syllabus (Grades 1-7, 2013)": "integrated_science",
-  "Mathematics Syllabus (Grades 1-7, 2013)": "mathematics",
-  "Social Studies Syllabus (Grades 1-7, 2013)": "social_studies",
-  "English Language Syllabus (Grades 2-7, 2013)": "english",
-  "Creative & Technology Studies Syllabus (2013)": "creative_and_technology_studies",
-  "Home Economics Syllabus (Grades 5-7, 2013)": "home_economics",
-  "Technology Studies Syllabus (Grades 5-7, 2013)": "technology_studies",
-  "Expressive Arts Syllabus (Grades 5-7, 2013)": "expressive_arts",
-  "Zambian Language Syllabus (Grades 5-7, 2013)": "zambian_language",
-  "Physical Education Syllabus (Grades 8-9, 2013)": "physical_education",
-  "Agricultural Science Syllabus (Grades 10-12, 2013)": "agricultural_science",
-  "Art & Design Syllabus (Grades 10-12, 2013)": "art_and_design",
-  "Biology Syllabus (Grades 10-12, 2013)": "biology",
-  "Chemistry Syllabus (Grades 10-12, 2013)": "chemistry",
-  "Civic Education Syllabus (Grades 10-12, 2013)": "civic_education",
-  "Food & Nutrition Syllabus (Grades 10-12, 2013)": "home_economics",
-  "Geography Syllabus (Grades 10-12, 2013)": "geography",
-  "History Syllabus (Senior Secondary, 2013)": "history",
-  "Home Management Syllabus (Grades 10-12, 2013)": "home_economics",
-  "Mathematics Syllabus (Grades 10-12, 2013)": "mathematics",
-  "Physical Education Syllabus (Grades 10-12, 2013)": "physical_education",
-  "Religious Education 2044 Syllabus (Grades 10-12, 2013)": "religious_education",
-  "Religious Education 2046 Syllabus (Grades 10-12, 2013)": "religious_education",
-};
+// The studio-subject → KB-subject tables + the "form N" → grade map live in
+// kbLookupCandidates.js (a firebase-free module) so the KB grade/subject
+// candidate helpers and their plain-node tests can share them without
+// pulling in firebase-admin. Re-exported from this module below, so
+// existing consumers keep importing them from here.
+const {
+  STUDIO_SUBJECT_TO_KB,
+  STUDIO_SUBJECT_TO_KB_2013,
+  FORM_TO_GRADE,
+} = require("./kbLookupCandidates");
+const {normalizeTopicTree, cleanTopicEntries} = require("./syllabusTopicTree");
+// Documents carrying two independently-numbered syllabi under one title
+// (Commerce & Principles of Accounts) are cut into their sections so each half
+// grounds generation under its own canonical subject key.
+const {resolveSplitSubjects} = require("./syllabusSubjectSplit");
 
 // Filenames for each curriculum framework — used by locateDataFile().
 const FRAMEWORK_FILES = {
@@ -84,15 +46,6 @@ function normalizeFramework(framework) {
   const s = String(framework).trim();
   return VALID_FRAMEWORKS.includes(s) ? s : DEFAULT_FRAMEWORK;
 }
-
-const FORM_TO_GRADE = {
-  "form 1": "G8",
-  "form 2": "G9",
-  "form 3": "G10",
-  "form 4": "G11",
-  "form 3 - 4": "G10",
-  "form 5": "G12",
-};
 
 // ECE age bands map to distinct grade codes (Nursery 3-4 → ECE_N,
 // Reception 4-5 → ECE_R) so KB topics are scoped per band. Mirrors
@@ -214,6 +167,87 @@ const COLUMN_HEADER_NAMES = new Set([
   "LEARNING ACTIVITIES", "EXPECTED STANDARD",
 ]);
 
+// ── Concatenated TOPIC-cell splitter ─────────────────────────────────────────
+// Lock-step copy of splitConcatenatedTopicCell in src/utils/curriculumTopicCell.js
+// (kept self-contained so this module has no cross-package src/ import). Splits a
+// TOPIC cell that glued a topic + its first sub-topic ("1.2.1 COMPREHENSION
+// 1.2.1.1. Listening Comprehension") with an empty SUB-TOPIC cell. Only splits
+// two codes in a genuine parent-child relationship — never guesses. Keep in sync.
+const CODE_TOKEN_SRV = /\d+(?:\.\d+)+\.?/g;
+
+function repairOcrCodeDigitsSrv(text) {
+  return String(text == null ? "" : text)
+      .replace(/(\d\.)[Il](?=[.\s]|$)/g, "$11")
+      .replace(/(\d\.)O(?=[.\s]|$)/g, "$10");
+}
+
+function repairCodePunctuationSrv(text) {
+  return String(text == null ? "" : text)
+      .replace(/(\d)\s*\.\s*\.+\s*(\d)/g, "$1.$2")
+      .replace(/(\d)\s+\.(\d)/g, "$1.$2");
+}
+
+function cleanStatementSrv(text) {
+  let s = String(text == null ? "" : text);
+  s = s.replace(/\s+/g, " ").trim();
+  s = s.replace(/^[•●·▪◦*\-–—\s.,;:]+/, "");
+  s = s.replace(/\.{2,}/g, ".");
+  return s.trim();
+}
+
+function titleCaseIfAllCapsSrv(title) {
+  const s = String(title == null ? "" : title);
+  const letters = s.replace(/[^A-Za-z]/g, "");
+  if (!letters || letters !== letters.toUpperCase()) return s;
+  return s.toLowerCase().replace(/\b[a-z]/g, (c) => c.toUpperCase());
+}
+
+function parseCodedFragmentSrv(fragment) {
+  const cleaned = cleanStatementSrv(fragment);
+  const m = cleaned.match(/^(\d+(?:\.\d+)+)\.?\s*(.*)$/);
+  if (!m) return {code: null, title: cleaned};
+  return {code: m[1], title: cleanStatementSrv(m[2])};
+}
+
+function splitConcatenatedTopicCell(topicCell, subtopicCell) {
+  const rawTopic = String(topicCell == null ? "" : topicCell).trim();
+  const rawSub = String(subtopicCell == null ? "" : subtopicCell).trim();
+  const result = {topic: rawTopic, subtopic: rawSub, split: false, ambiguous: false};
+  if (!rawTopic) return result;
+  const norm = repairOcrCodeDigitsSrv(repairCodePunctuationSrv(rawTopic));
+  const codes = [];
+  CODE_TOKEN_SRV.lastIndex = 0;
+  let m;
+  while ((m = CODE_TOKEN_SRV.exec(norm)) !== null) {
+    const idx = m.index;
+    const prev = idx > 0 ? norm[idx - 1] : "";
+    if (prev && /[\d.]/.test(prev)) continue;
+    codes.push({idx, code: m[0].replace(/\.$/, "")});
+  }
+  if (codes.length < 2) return result;
+  if (codes.length > 2) { result.ambiguous = true; return result; }
+  const [c1, c2] = codes;
+  if (!c2.code.startsWith(c1.code + ".")) { result.ambiguous = true; return result; }
+  const topicPart = parseCodedFragmentSrv(norm.slice(c1.idx, c2.idx));
+  const subPart = parseCodedFragmentSrv(norm.slice(c2.idx));
+  if (!topicPart.code || !topicPart.title || !subPart.code || !subPart.title) {
+    result.ambiguous = true;
+    return result;
+  }
+  // Data-loss guard: only truncate the embedded child when the child cell is
+  // empty or already carries the SAME code (see src/utils/curriculumTopicCell.js).
+  const childMatch = String(rawSub).match(/^(\d+(?:\.\d+)*)/);
+  const childCode = childMatch ? childMatch[1] : null;
+  if (rawSub && childCode !== subPart.code) {
+    result.ambiguous = true;
+    return result;
+  }
+  result.topic = `${topicPart.code} ${titleCaseIfAllCapsSrv(topicPart.title)}`.trim();
+  result.split = true;
+  if (!rawSub) result.subtopic = `${subPart.code} ${subPart.title}`.trim();
+  return result;
+}
+
 // True when a data row is just the sheet's column-header line repeated in the
 // body (captured at PDF page breaks). These would otherwise surface as a bogus
 // "TOPIC" topic with a "SUB-TOPIC" sub-topic.
@@ -236,15 +270,43 @@ function rowsWithPropagatedTopic(rows) {
     if (row.type !== "data") continue;
     const cells = row.cells || {};
     if (isHeaderEchoRow(cells)) continue;
-    const raw = String(cells.TOPIC || "").trim();
-    if (raw) topic = raw;
+    // Drop garbled "revision recap" rows: a leaked "SUB-TOPIC" header in the
+    // TOPIC cell is a scrambled multi-column recap, never a real topic
+    // (mirror of the guard in src/utils/syllabusMapping.js).
+    if (/sub\s*-?\s*topic/i.test(String(cells.TOPIC || ""))) continue;
+    // Split a concatenated TOPIC cell before reading either column. A
+    // well-formed cell returns unchanged (no-op on already-repaired data).
+    const rawTopicCell = String(cells.TOPIC || "").trim();
+    const rawSubCell = String(cells["SUB-TOPIC"] || cells.SUBTOPIC || "").trim();
+    const fixed = splitConcatenatedTopicCell(rawTopicCell, rawSubCell);
+    const raw = rawTopicCell;
+    if (fixed.topic) topic = fixed.topic;
+    const rawCompetence = String(cells["SPECIFIC COMPETENCES"] || "").trim();
+    // Same split one tier down: a SUB-TOPIC cell that glued a sub-topic + its
+    // first specific competence. The recovered competence backfills an empty
+    // SPECIFIC COMPETENCES cell.
+    const subFixed = splitConcatenatedTopicCell(fixed.subtopic, rawCompetence);
+    const subtopic = subFixed.topic;
+    const specificCompetence = subFixed.subtopic;
+    const learningActivities = String(cells["LEARNING ACTIVITIES"] || "").trim();
+    const expectedStandard = String(cells["EXPECTED STANDARD"] || "").trim();
+    // Page-break continuation row (no sub-topic/competence, only the tail of
+    // the previous row's activities/standard, often cut mid-phrase): join it
+    // back onto the previous row — mirror of rowsWithPropagatedTopic in
+    // src/utils/syllabusMapping.js.
+    const prev = out.length ? out[out.length - 1] : null;
+    if (prev && !raw && !subtopic && !specificCompetence && (learningActivities || expectedStandard)) {
+      prev.learningActivities = joinCellTextSrv(prev.learningActivities, learningActivities);
+      prev.expectedStandard = joinCellTextSrv(prev.expectedStandard, expectedStandard);
+      continue;
+    }
     out.push({
       topic,
       section,
-      subtopic: String(cells["SUB-TOPIC"] || cells.SUBTOPIC || "").trim(),
-      specificCompetence: String(cells["SPECIFIC COMPETENCES"] || "").trim(),
-      learningActivities: String(cells["LEARNING ACTIVITIES"] || "").trim(),
-      expectedStandard: String(cells["EXPECTED STANDARD"] || "").trim(),
+      subtopic,
+      specificCompetence,
+      learningActivities,
+      expectedStandard,
     });
   }
 
@@ -277,7 +339,7 @@ function buildTopicId(grade, subject, topic) {
  */
 async function loadOverrides(version) {
   try {
-    const db = admin.firestore();
+    const db = getFirestore();
     const snap = await db
         .collection("cbcKnowledgeBase")
         .doc(version)
@@ -359,64 +421,126 @@ function applyOverridesToRaw(raw, overrides) {
 }
 
 // ── 2013 schema parser ───────────────────────────────────────────────────
-// Legacy sheets use a different column layout to the current 2023 sheets:
-//   2023: TOPIC, SUB-TOPIC, SPECIFIC COMPETENCES, LEARNING ACTIVITIES, EXPECTED STANDARD
-//   2013: <topic-code column>, TOPIC, SPECIFIC OUTCOMES, KNOWLEDGE, SKILLS, VALUES
-// The "topic-code column" is named after the first topic on the sheet
-// (e.g. "4.1 SETS") and contains all topic codes for that sheet, so we
-// detect it dynamically.
+// Legacy sheets use a different column layout to the current 2023 sheets AND
+// vary wildly among themselves (~28 header spellings incl. OCR artefacts and
+// leading THEME/COMPONENT/UNIT columns). The single hardcoded read this used to
+// do (TOPIC + KNOWLEDGE-as-subtopics) DROPPED the real SUB-TOPIC + CONTENT
+// columns on most sheets and mis-filed content as sub-topics. We now resolve
+// each column's ROLE and split joined outcomes the same way the client-side
+// canonical parser (src/utils/curriculum2013Parser.js) does — keep the two in
+// lock-step.
 
-const _2013_KNOWN_COLS = new Set([
-  "TOPIC", "SPECIFIC OUTCOMES", "KNOWLEDGE", "SKILLS", "VALUES",
+const _2013_norm = (c) => String(c == null ? "" : c).toLowerCase().replace(/[^a-z]/g, "");
+const _2013_HEADER_WORDS = new Set([
+  "knowledge", "skills", "skill", "values", "value", "content", "contents",
+  "specificoutcomes", "specificoutcome", "activities", "activity", "topic",
+  "topics", "subtopic", "subtopics", "theme", "component", "unit", "strand",
 ]);
 
-function detect2013TopicColumn(sheet) {
-  const cols = Array.isArray(sheet?.columns) ? sheet.columns : [];
-  const dataRows = (sheet?.rows || []).filter((r) => r.type === "data");
-  const hasData = (col) => dataRows.some((r) => String(r.cells?.[col] || "").trim());
-  // A properly-headed sheet keeps its topic under a real "TOPIC" column — use
-  // it when it actually carries values.
-  if (cols.includes("TOPIC") && hasData("TOPIC")) return "TOPIC";
-  // Legacy mis-headed sheets (the data-value-as-header bug): the topic lives in
-  // a column whose header is itself a stray data value, not a known column name.
-  for (const c of cols) {
-    if (c && !_2013_KNOWN_COLS.has(c)) return c;
+// Map a 2013 sheet's actual headers to canonical roles (mirror of
+// resolveColumnRoles in the client parser).
+function resolve2013ColumnRoles(columns) {
+  const cols = (Array.isArray(columns) ? columns : []).filter(Boolean);
+  const roles = {theme: null, topic: null, subtopic: null, outcomes: null, content: [], skills: null, values: null, activities: null};
+  for (const col of cols) {
+    const n = _2013_norm(col);
+    if (!n) continue;
+    if (/^(theme|component|unit|strand)/.test(n)) { if (!roles.theme) roles.theme = col; }
+    else if (n.includes("subtopic")) { if (!roles.subtopic) roles.subtopic = col; }
+    else if (n === "topic" || n === "topics") { if (!roles.topic) roles.topic = col; }
+    else if (n.includes("specificout") || n.includes("outcome")) { if (!roles.outcomes) roles.outcomes = col; }
+    else if (n.includes("content") || n.includes("knowledge")) { roles.content.push(col); }
+    else if (n.includes("activit")) { if (!roles.activities) roles.activities = col; }
+    else if (n.includes("skill")) { if (!roles.skills) roles.skills = col; }
+    else if (n.includes("value")) { if (!roles.values) roles.values = col; }
   }
-  // Last resort: a "TOPIC" column even if we couldn't confirm values.
-  return cols.includes("TOPIC") ? "TOPIC" : null;
+  if (!roles.topic && roles.theme) { roles.topic = roles.theme; roles.theme = null; }
+  return roles;
 }
 
-function rows2013WithPropagatedTopic(rows, topicColumn) {
+function is2013HeaderEchoRow(cells) {
+  const values = Object.values(cells || {}).map((v) => String(v || "").trim()).filter(Boolean);
+  if (values.length === 0) return false;
+  return values.every((v) => _2013_HEADER_WORDS.has(_2013_norm(v)) || /^(sub\s*-?\s*topic|specific\s+outcomes?)$/i.test(v.trim()));
+}
+
+// Re-align a page-break row whose cells shifted left (outcome text lands in
+// the TOPIC column). The tell: a real TOPIC cell never starts with a 4+-segment
+// outcome code. Mirrors repairColumnShiftedRow in the client parser.
+function repair2013ColumnShiftedRow(cells, columns, roles) {
+  const src = cells || {};
+  const cols = Array.isArray(columns) ? columns : [];
+  if (!roles || !roles.topic || !roles.outcomes) return src;
+  const topicRaw = String(src[roles.topic] || "").trim();
+  const m = topicRaw.match(/^(\d+(?:\.\d+)*)/);
+  if (!m || m[1].split(".").length < 4) return src;
+  const from = cols.indexOf(roles.topic);
+  const to = cols.indexOf(roles.outcomes);
+  if (from < 0 || to <= from) return src;
+  const offset = to - from;
+  const out = {};
+  for (let j = 0; j < cols.length; j++) {
+    const srcIdx = j - offset;
+    out[cols[j]] = srcIdx >= 0 ? String(src[cols[srcIdx]] || "") : "";
+  }
+  return out;
+}
+
+function rows2013WithPropagatedTopic(rows, roles, columns) {
   const out = [];
   let topic = "";
+  let subtopic = "";
   for (const row of rows || []) {
     if (row.type !== "data") continue;
-    const cells = row.cells || {};
-    const codeRaw = topicColumn ? String(cells[topicColumn] || "").trim() : "";
-    if (codeRaw) topic = codeRaw;
-    if (!topic) continue;
+    let cells = row.cells || {};
+    if (is2013HeaderEchoRow(cells)) continue;
+    cells = repair2013ColumnShiftedRow(cells, columns, roles);
+    const topicRaw = roles.topic ? String(cells[roles.topic] || "").trim() : "";
+    const subRaw = roles.subtopic ? String(cells[roles.subtopic] || "").trim() : "";
+    if (topicRaw) { topic = topicRaw; subtopic = ""; }         // new topic resets subtopic scope
+    if (subRaw) subtopic = subRaw;                              // else inherit merged cell
+    if (!topic && !subtopic) continue;
     out.push({
-      topic,
-      specificOutcomes: String(cells["SPECIFIC OUTCOMES"] || "").trim(),
-      knowledge: String(cells.KNOWLEDGE || "").trim(),
-      skills: String(cells.SKILLS || "").trim(),
-      values: String(cells.VALUES || "").trim(),
+      topic: topic || subtopic,
+      subtopic,
+      specificOutcomes: roles.outcomes ? String(cells[roles.outcomes] || "").trim() : "",
+      content: (roles.content || []).map((c) => String(cells[c] || "").trim()).filter(Boolean).join(" "),
+      skills: roles.skills ? String(cells[roles.skills] || "").trim() : "",
+      values: roles.values ? String(cells[roles.values] || "").trim() : "",
     });
   }
   return out;
 }
 
-// Split a "4.1.1 Foo. 4.1.2 Bar. 4.1.3 Baz" string into discrete outcomes.
-// Codes have 2–4 dotted segments (e.g. "10.1.1" or the primary "5.1.1.1").
-// The code must start at the beginning or right after whitespace, otherwise
-// a 4-segment code like "5.1.1.1" would itself be split on its inner ".1.1"
-// boundaries into "5.", "1.", "1.1 …" fragments.
+// Split a joined SPECIFIC OUTCOMES cell into discrete outcome strings. Outcome
+// depth is detected PER CELL (3 segments for primary Maths, 4 for Integrated
+// Science / secondary) and the split is driven by the code structure, never
+// punctuation — so a statement's own decimals never break it (mirror of the
+// client parser's splitSpecificOutcomes).
 function splitNumberedOutcomes(s) {
-  const str = String(s || "").trim();
+  const str = String(s || "")
+      .replace(/(\d)\s*\.\s*\.+\s*(\d)/g, "$1.$2")  // OCR double-dots "10.1.3..5"
+      .replace(/(\d)\s+\.(\d)/g, "$1.$2")            // stray space before dot
+      .trim();
   if (!str) return [];
-  const parts = str.split(/(?=(?:^|(?<=\s))\d+(?:\.\d+){1,3}\.?\s)/g)
-      .map((p) => p.trim()).filter(Boolean);
-  return parts.length ? parts : [str];
+  const re = /\d+(?:\.\d+)+/g;
+  const cand = [];
+  let m;
+  while ((m = re.exec(str)) !== null) {
+    const prev = m.index > 0 ? str[m.index - 1] : "";
+    if (prev && /[\d.]/.test(prev)) continue;
+    cand.push({idx: m.index, depth: m[0].split(".").length});
+  }
+  const anchor = cand.find((c) => c.depth >= 3);
+  if (!anchor) return [str];
+  const starts = cand.filter((c) => c.depth === anchor.depth).map((c) => c.idx);
+  if (starts[0] !== anchor.idx) starts.unshift(anchor.idx);
+  const out = [];
+  for (let i = 0; i < starts.length; i++) {
+    const seg = str.slice(starts[i], i + 1 < starts.length ? starts[i + 1] : str.length).trim();
+    if (seg) out.push(seg);
+  }
+  return out.length ? out : [str];
 }
 
 // Split bullet-led lists (• Foo • Bar) into discrete items. Falls back to
@@ -424,8 +548,49 @@ function splitNumberedOutcomes(s) {
 function splitBulletList(s) {
   const str = String(s || "").trim();
   if (!str) return [];
-  const parts = str.split(/[•●·•]\s*/g).map((p) => p.trim()).filter(Boolean);
+  const parts = str.split(/[•●·▪◦]\s*/g).map((p) => p.trim()).filter(Boolean);
   return parts.length ? parts : [str];
+}
+
+// True when two adjacent fragments were split MID-PHRASE by a page break
+// (mirror of isMidPhraseBreak in the client parser): unclosed bracket, or no
+// sentence-terminal punctuation + lowercase/connector boundary.
+function is2013MidPhraseBreak(prev, next) {
+  const a = String(prev || "").trim();
+  const b = String(next || "").trim();
+  if (!a || !b) return false;
+  const opens = (a.match(/\(/g) || []).length;
+  const closes = (a.match(/\)/g) || []).length;
+  if (opens > closes) return true;
+  if (/[.!?;:]$/.test(a)) return false;
+  if (/^[a-z(]/.test(b)) return true;
+  if (/,$/.test(a) || /\b(and|or|of|in|on|for|to|the|a|an|with|by|from|such as|e\.g)$/i.test(a)) return true;
+  return false;
+}
+
+// Join two raw cell strings across a page break: glued with a space when the
+// break was mid-phrase, otherwise as separate bullet points (mirror of
+// joinCellText in the client parser). Era-agnostic despite the 2013-named
+// break detector — the CBC sheets have the same page-break artefacts.
+function joinCellTextSrv(prevRaw, nextRaw) {
+  const a = String(prevRaw || "").trim();
+  const b = String(nextRaw || "").trim();
+  if (!a) return b;
+  if (!b) return a;
+  return is2013MidPhraseBreak(a, b) ? `${a} ${b}` : `${a} • ${b}`;
+}
+
+// Push items onto a list, healing a mid-phrase page-break fragment by merging
+// it into the previous item ("Comparing" + "urban and rural environment").
+function pushJoined(arr, items) {
+  for (const it of items) {
+    const last = arr.length ? arr[arr.length - 1] : "";
+    if (last && is2013MidPhraseBreak(last, it)) {
+      arr[arr.length - 1] = `${last} ${it}`;
+    } else {
+      arr.push(it);
+    }
+  }
 }
 
 function get2013CurriculumDataTopics() {
@@ -437,8 +602,8 @@ function get2013CurriculumDataTopics() {
     for (const [sheetName, sheet] of Object.entries(sheets || {})) {
       const grade = sheetNameToGrade(sheetName);
       if (!grade) continue;
-      const topicCol = detect2013TopicColumn(sheet);
-      const parsed = rows2013WithPropagatedTopic(sheet?.rows || [], topicCol);
+      const roles = resolve2013ColumnRoles(sheet?.columns);
+      const parsed = rows2013WithPropagatedTopic(sheet?.rows || [], roles, sheet?.columns);
       for (const r of parsed) {
         const key = `${grade}|${subject}|${r.topic.toLowerCase()}`;
         let entry = byKey.get(key);
@@ -458,27 +623,131 @@ function get2013CurriculumDataTopics() {
           };
           byKey.set(key, entry);
         }
-        for (const o of splitNumberedOutcomes(r.specificOutcomes)) {
+        // Real sub-topics come from the SUB-TOPIC column (deduped), NOT from
+        // the content/knowledge bullets as before. Sheets with no sub-topic
+        // column at all (schema E, e.g. primary Mathematics) synthesise one
+        // selectable sub-topic per split outcome so the subject stays usable —
+        // mirroring propagatePreviousRows in the client data service.
+        const outcomes = splitNumberedOutcomes(r.specificOutcomes);
+        if (r.subtopic) {
+          if (!entry.subtopics.some((st) => st.name === r.subtopic)) {
+            entry.subtopics.push({
+              name: r.subtopic,
+              specificCompetence: "",
+              learningActivities: "",
+              expectedStandard: "",
+            });
+          }
+        } else if (!roles.subtopic) {
+          for (const o of outcomes) {
+            if (!entry.subtopics.some((st) => st.name === o)) {
+              entry.subtopics.push({
+                name: o,
+                specificCompetence: o,
+                learningActivities: "",
+                expectedStandard: "",
+              });
+            }
+          }
+        }
+        for (const o of outcomes) {
           entry.specificOutcomes.push(o);
         }
-        for (const k of splitBulletList(r.knowledge)) {
-          entry.subtopics.push({
-            name: k,
-            specificCompetence: "",
-            learningActivities: "",
-            expectedStandard: "",
-          });
-        }
-        for (const sk of splitBulletList(r.skills)) {
-          entry.keyCompetencies.push(sk);
-        }
-        for (const v of splitBulletList(r.values)) {
-          entry.values.push(v);
-        }
+        pushJoined(entry.keyCompetencies, splitBulletList(r.skills));
+        pushJoined(entry.values, splitBulletList(r.values));
+        pushJoined(entry.suggestedMaterials, splitBulletList(r.content));
       }
     }
   }
-  return Array.from(byKey.values());
+  return foldLeakedSubtopics(Array.from(byKey.values()));
+}
+
+/**
+ * Re-derive the real TOPIC → SUB-TOPIC hierarchy across a list of KB-topic
+ * entries, in place of the flat list the row walk can produce.
+ *
+ * The walk above can only propagate whatever the TOPIC column holds, and at a
+ * PDF page break that is often a SUB-topic code ("7.4.3 Fruits and seeds") or a
+ * scrap of the previous row's prose. Those surface as sibling topics, so the
+ * generator gets grounded on a curriculum module that is missing most of its
+ * content while a separate, near-empty module claims the rest.
+ *
+ * A demoted entry is never discarded: its heading becomes a sub-topic of its
+ * parent and all its sub-topics, outcomes, competences, values and materials
+ * are merged up. This is the server half of the fix — the picker half lives in
+ * src/utils/syllabusTopicTree.js and the two share one normaliser so a teacher
+ * can never pick a topic the AI's curriculum module has never heard of.
+ *
+ * @param {Array<object>} entries KB-topic entries (grade, subject, topic, …)
+ * @returns {Array<object>} the same entries with leaked sub-topics folded in
+ */
+function foldLeakedSubtopics(entries) {
+  const byGradeSubject = new Map();
+  for (const entry of entries) {
+    const key = `${entry.grade}|${entry.subject}`;
+    if (!byGradeSubject.has(key)) byGradeSubject.set(key, []);
+    byGradeSubject.get(key).push(entry);
+  }
+
+  const dropped = new Set();
+  for (const group of byGradeSubject.values()) {
+    const byTopic = new Map(group.map((e) => [e.topic, e]));
+    const inner = new Map(group.map((e) => [
+      e.topic,
+      new Set((e.subtopics || []).map((s) => s.name).filter(Boolean)),
+    ]));
+    const {demoted, folded} = normalizeTopicTree(inner);
+
+    // Rows that are not topics at all (a second "competences" table, column
+    // titles, empty cells) are dropped so the generator is never grounded on
+    // them — the picker no longer offers them either. A concatenated cell that
+    // hygiene splits is left as the entry it was: this function only ever
+    // removes or merges whole entries, it does not mint new ones.
+    const cleaned = cleanTopicEntries(inner);
+    const splitAway = new Set(cleaned.dropped
+        .filter((d) => d.reason === "split concatenated cell")
+        .map((d) => d.topic));
+    for (const e of group) {
+      if (!cleaned.topics.has(e.topic) && !splitAway.has(e.topic)) {
+        dropped.add(e);
+      }
+    }
+
+    const mergeInto = (parentTopic, child, keepHeading) => {
+      const parent = byTopic.get(parentTopic);
+      if (!parent || !child || parent === child) return;
+      const names = new Set((parent.subtopics || []).map((s) => s.name));
+      // The demoted heading itself becomes a sub-topic of its parent; a prose
+      // fragment has no heading worth keeping, only its content.
+      if (keepHeading && !names.has(child.topic)) {
+        parent.subtopics.push({
+          name: child.topic,
+          specificCompetence: "",
+          learningActivities: "",
+          expectedStandard: "",
+        });
+        names.add(child.topic);
+      }
+      for (const sub of (child.subtopics || [])) {
+        if (sub && sub.name && !names.has(sub.name)) {
+          parent.subtopics.push(sub);
+          names.add(sub.name);
+        }
+      }
+      for (const field of
+        ["specificOutcomes", "keyCompetencies", "values", "suggestedMaterials"]) {
+        for (const value of (child[field] || [])) {
+          if (!parent[field].includes(value)) parent[field].push(value);
+        }
+      }
+      dropped.add(child);
+    };
+
+    for (const d of demoted) mergeInto(d.parent, byTopic.get(d.topic), true);
+    for (const f of folded) mergeInto(f.parent, byTopic.get(f.fragment), false);
+  }
+
+  return entries.filter((e) => !dropped.has(e));
 }
 
 /**
@@ -489,6 +758,19 @@ function get2013CurriculumDataTopics() {
  * its own schema parser. Every topic returned carries a `framework` field
  * so downstream filters can pick the right era cleanly.
  */
+/** Topic labels in first-appearance order — what the section split reads. */
+function distinctTopicsInOrder(rows) {
+  const seen = new Set();
+  const out = [];
+  for (const row of rows || []) {
+    const topic = String((row && row.topic) || "").trim();
+    if (!topic || seen.has(topic)) continue;
+    seen.add(topic);
+    out.push(topic);
+  }
+  return out;
+}
+
 async function getCurriculumDataTopics(version, opts = {}) {
   const framework = normalizeFramework(opts.framework);
   if (framework === "2013") return get2013CurriculumDataTopics();
@@ -500,11 +782,17 @@ async function getCurriculumDataTopics(version, opts = {}) {
   for (const [studioSubject, sheets] of Object.entries(merged || {})) {
     for (const [sheetName, sheet] of Object.entries(sheets || {})) {
       const grade = sheetNameToGrade(sheetName);
-      const subject = resolveKbSubject(studioSubject, sheetName);
-      if (!grade || !subject) continue;
+      const sheetSubject = resolveKbSubject(studioSubject, sheetName);
+      if (!grade || !sheetSubject) continue;
       const rows = rowsWithPropagatedTopic(sheet?.rows || []);
+      // Per-sheet, before any row is read, so every row of a section lands on
+      // the same subject. An ambiguous sheet reassigns nothing.
+      const split = resolveSplitSubjects(
+          studioSubject, distinctTopicsInOrder(rows),
+      );
       for (const r of rows) {
         if (!r.topic) continue;
+        const subject = (split && split.byTopic.get(r.topic)) || sheetSubject;
         const key = `${grade}|${subject}|${r.topic.toLowerCase()}`;
         let entry = byKey.get(key);
         if (!entry) {
@@ -531,13 +819,17 @@ async function getCurriculumDataTopics(version, opts = {}) {
             expectedStandard: r.expectedStandard || "",
           });
           if (r.specificCompetence) {
-            entry.specificOutcomes.push(r.specificCompetence);
+            // A cell can hold SEVERAL coded competences (the ECE sheets join
+            // "0.1.1.6.1 Name… 0.1.1.6.2 Use…") — one outcome per code.
+            for (const o of splitNumberedOutcomes(r.specificCompetence)) {
+              entry.specificOutcomes.push(o);
+            }
           }
         }
       }
     }
   }
-  return Array.from(byKey.values());
+  return foldLeakedSubtopics(Array.from(byKey.values()));
 }
 
 /**

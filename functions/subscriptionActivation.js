@@ -20,7 +20,7 @@
  * count) keeps working unchanged.
  */
 
-const admin = require("firebase-admin");
+const {FieldValue, Timestamp, getFirestore} = require("firebase-admin/firestore");
 
 const {getPlan} = require("./plans");
 
@@ -31,6 +31,46 @@ function toDate(value) {
   return Number.isNaN(parsed.getTime()) ? null : parsed;
 }
 
+// Tolerance (ZMW) that absorbs rounding between our integer charge and Lenco's
+// reported amount. Both are in ZMW major units — `initiateLencoPayment` sends
+// `amount` = `amountZMW` to Lenco, and the webhook/status reports the same.
+const AMOUNT_TOLERANCE_ZMW = 1;
+
+/**
+ * Verify the amount Lenco actually collected against the amount we charged.
+ * Pure — unit-tested without Firebase.
+ *
+ * Policy (decided with the product owner): block ONLY on under-collection or a
+ * currency mismatch. Over-collection still activates (we never deny a buyer the
+ * plan they paid for) but is flagged. When no collected amount is supplied
+ * (legacy callers / poll), the check is skipped so nothing regresses.
+ *
+ * @returns {{ok:boolean, checked:boolean, reason?:string, over?:boolean,
+ *   collected?:number, charged?:number}}
+ */
+function checkCollectedAmount({chargedZMW, chargedCurrency, collectedAmount, collectedCurrency}) {
+  const collected = Number(collectedAmount);
+  const charged = Number(chargedZMW);
+  if (!Number.isFinite(collected) || collected <= 0) return {ok: true, checked: false};
+  if (!Number.isFinite(charged) || charged <= 0) return {ok: true, checked: false};
+
+  const curCharged = String(chargedCurrency || "ZMW").toUpperCase();
+  const curCollected = String(collectedCurrency || curCharged).toUpperCase();
+  if (curCollected !== curCharged) {
+    return {
+      ok: false, checked: true, collected, charged,
+      reason: `currency mismatch: charged ${curCharged}, collected ${curCollected}`,
+    };
+  }
+  if (collected < charged - AMOUNT_TOLERANCE_ZMW) {
+    return {
+      ok: false, checked: true, collected, charged,
+      reason: `under-collection: charged ${charged} ${curCharged}, collected ${collected} ${curCollected}`,
+    };
+  }
+  return {ok: true, checked: true, over: collected > charged + AMOUNT_TOLERANCE_ZMW, collected, charged};
+}
+
 /**
  * Activate the subscription for a successful payment. Idempotent.
  *
@@ -38,18 +78,36 @@ function toDate(value) {
  * @param {string} args.paymentId           payments/{id} to activate.
  * @param {string} [args.lencoStatus]       Raw Lenco status to record.
  * @param {Object} [args.emailSecrets]      { senderEmail, senderPassword } for the receipt email.
- * @returns {Promise<{ok:boolean, activated?:boolean, alreadyActive?:boolean, reason?:string}>}
+ * @param {number} [args.collectedAmount]   Amount Lenco actually collected (ZMW). When
+ *   supplied, activation is blocked on under-collection / currency mismatch.
+ * @param {string} [args.collectedCurrency] Currency Lenco collected in.
+ * @returns {Promise<{ok:boolean, activated?:boolean, alreadyActive?:boolean,
+ *   reason?:string, amountMismatch?:object, overCollected?:object}>}
  */
-async function activateSubscriptionFromPayment({paymentId, lencoStatus = "successful", emailSecrets = {}}) {
+async function activateSubscriptionFromPayment({
+  paymentId,
+  lencoStatus = "successful",
+  emailSecrets = {},
+  collectedAmount = null,
+  collectedCurrency = null,
+}) {
   if (!paymentId) return {ok: false, reason: "no-payment-id"};
 
-  const db = admin.firestore();
+  const db = getFirestore();
   const payRef = db.collection("payments").doc(paymentId);
 
   let activated = false;
   let isTopUp = false;
   let planForInvoice = null;
   let payloadForInvoice = null;
+  let amountMismatch = null;
+  // Carried OUT of the transaction so the guardian entitlement cascade can
+  // run post-commit. `pay`, `expiry` and `grantUid` are all transaction-
+  // scoped; the cascade must not be, because it writes other users'
+  // documents and a failure there must never roll back the activation the
+  // buyer paid for.
+  let cascadeInput = null;
+  let overCollected = null;
 
   await db.runTransaction(async (tx) => {
     const snap = await tx.get(payRef);
@@ -64,6 +122,37 @@ async function activateSubscriptionFromPayment({paymentId, lencoStatus = "succes
       return;
     }
 
+    // Verify Lenco actually collected what we charged BEFORE granting anything
+    // (subscription or top-up). Blocks only on under-collection / currency
+    // mismatch; the payment is parked as 'amount_mismatch' (not 'successful',
+    // so a retry re-checks and an admin can resolve it) and the caller alerts.
+    const amountCheck = checkCollectedAmount({
+      chargedZMW: pay.amountZMW,
+      chargedCurrency: pay.currency,
+      collectedAmount,
+      collectedCurrency,
+    });
+    if (!amountCheck.ok) {
+      tx.update(payRef, {
+        status: "amount_mismatch",
+        lencoStatus,
+        amountMismatchReason: amountCheck.reason,
+        collectedAmount: amountCheck.collected,
+        amountMismatchAt: FieldValue.serverTimestamp(),
+      });
+      amountMismatch = {
+        paymentId,
+        userId: pay.userId || null,
+        reason: amountCheck.reason,
+        collected: amountCheck.collected,
+        charged: amountCheck.charged,
+      };
+      return;
+    }
+    if (amountCheck.over) {
+      overCollected = {paymentId, collected: amountCheck.collected, charged: amountCheck.charged};
+    }
+
     const plan = getPlan(pay.planId);
     if (!plan) {
       throw new Error(`unknown plan "${pay.planId}" on payment ${paymentId}`);
@@ -72,10 +161,29 @@ async function activateSubscriptionFromPayment({paymentId, lencoStatus = "succes
       throw new Error(`payment ${paymentId} has no userId`);
     }
 
-    const userRef = db.collection("users").doc(pay.userId);
+    // WHICH ACCOUNT THIS CREDITS. Ordinarily the payer; for a guardian
+    // buying for a child, the child. `creditedUid` is the one place that
+    // precedence is written down (functions/guardianBillingCore.js), and
+    // `beneficiaryUid` only ever reaches a payment doc through the
+    // authorisation in initiateLencoPayment — a client cannot set it.
+    //
+    // Everything downstream in this transaction reads `user` and writes
+    // `userRef`, so switching them here moves the grant, the expiry
+    // stacking, the teacher-tier mapping and the reminder reset together.
+    // That is deliberate: the alternative — crediting some fields to one
+    // account and some to the other — is the failure that would be
+    // invisible until a renewal.
+    const {creditedUid, isGuardianPayment} = require("./guardianBillingCore");
+    const grantUid = creditedUid(pay);
+    const guardianPayment = isGuardianPayment(pay);
+    if (!grantUid) {
+      throw new Error(`payment ${paymentId} names no account to credit`);
+    }
+
+    const userRef = db.collection("users").doc(grantUid);
     const userSnap = await tx.get(userRef);
     if (!userSnap.exists) {
-      throw new Error(`user ${pay.userId} not found for payment ${paymentId}`);
+      throw new Error(`user ${grantUid} not found for payment ${paymentId}`);
     }
     const user = userSnap.data() || {};
 
@@ -90,12 +198,12 @@ async function activateSubscriptionFromPayment({paymentId, lencoStatus = "succes
       tx.update(payRef, {
         status: "successful",
         lencoStatus,
-        confirmedAt: admin.firestore.FieldValue.serverTimestamp(),
+        confirmedAt: FieldValue.serverTimestamp(),
       });
       tx.update(userRef, {
-        generationCredits: admin.firestore.FieldValue.increment(credits),
-        generationCreditsUpdatedAt: admin.firestore.FieldValue.serverTimestamp(),
-        lastTopUpAt: admin.firestore.FieldValue.serverTimestamp(),
+        generationCredits: FieldValue.increment(credits),
+        generationCreditsUpdatedAt: FieldValue.serverTimestamp(),
+        lastTopUpAt: FieldValue.serverTimestamp(),
       });
       activated = true;
       isTopUp = true;
@@ -106,30 +214,61 @@ async function activateSubscriptionFromPayment({paymentId, lencoStatus = "succes
         currency: pay.currency || "ZMW",
         planId: pay.planId,
         phoneNumber: pay.phoneNumber || null,
-        provider: "lenco",
+        provider: pay.provider || "lenco",
+        // The PAYER, always — the receipt is their money, their email and
+        // their invoices/{uid}/ path, even when the access went to a child.
         userId: pay.userId,
+        // Set by the guardian checkout, absent on every other payment. Carried
+        // out of the transaction because `pay` is scoped to it.
+        guardianRequestId: pay.guardianRequestId || null,
+        beneficiaryUid: pay.beneficiaryUid || null,
+        beneficiaryName: pay.beneficiaryName || null,
       };
       return;
     }
 
     // Expiry policy:
-    //  • Tier upgrade (Pro → Max, pay.isUpgrade): keep the SAME renewal date.
-    //    The buyer only paid the prorated difference for the days they had
-    //    left, so we must NOT add a fresh period — just flip the tier.
+    //  • Tier upgrade (Pro → Max, pay.isUpgrade): the buyer paid ONLY the
+    //    prorated tier difference, not a full period, so we pin the renewal
+    //    date to the one captured when they were quoted (pay.intendedExpiry).
+    //    We never add a fresh period — even if the sub has since lapsed by the
+    //    time the webhook lands — so a late-arriving upgrade can't mint a full
+    //    month for a near-zero price. Falls back to the live expiry, then to
+    //    now, when the captured date is absent (pre-field payments).
     //  • Early renewal of an active sub: stack onto the days already paid for.
     //  • Otherwise (new / expired): start a fresh period from today.
     const currentExpiry = toDate(user.subscriptionExpiry) || toDate(user.teacherPlanExpiresAt);
     const hasActiveExpiry = !!currentExpiry && currentExpiry > new Date();
-    const isUpgrade = pay.isUpgrade === true && hasActiveExpiry;
-    const days = isUpgrade ? 0 : Number(plan.durationDays || 30);
-    const baseDate = hasActiveExpiry ? currentExpiry : new Date();
-    const expiry = new Date(baseDate);
-    expiry.setDate(expiry.getDate() + days);
+    const isUpgrade = pay.isUpgrade === true;
+
+    // Provider-authoritative expiry (Google Play): the store owns the
+    // renewal date, so a Play payment doc carries `grantExpiryAt` (Google's
+    // expiryTime) and we pin to it — no durationDays stacking. Lenco docs
+    // never carry this field, so the branch is inert for the web flow.
+    const overrideExpiry = toDate(pay.grantExpiryAt);
+
+    let expiry;
+    let invoiceDays;
+    if (overrideExpiry) {
+      expiry = new Date(overrideExpiry);
+      invoiceDays = Number(plan.durationDays || 30);
+    } else if (isUpgrade) {
+      const intended = toDate(pay.intendedExpiry) || currentExpiry || new Date();
+      expiry = new Date(intended);
+      // Receipt reads the plan's nominal length, not "0 days".
+      invoiceDays = Number(plan.durationDays || 30);
+    } else {
+      const days = Number(plan.durationDays || 30);
+      const baseDate = hasActiveExpiry ? currentExpiry : new Date();
+      expiry = new Date(baseDate);
+      expiry.setDate(expiry.getDate() + days);
+      invoiceDays = days;
+    }
 
     tx.update(payRef, {
       status: "successful",
       lencoStatus,
-      confirmedAt: admin.firestore.FieldValue.serverTimestamp(),
+      confirmedAt: FieldValue.serverTimestamp(),
     });
 
     const userUpdate = {
@@ -138,18 +277,36 @@ async function activateSubscriptionFromPayment({paymentId, lencoStatus = "succes
       isPremium: true,
       paymentStatus: "active",
       subscriptionStatus: "active",
-      premiumActivatedAt: admin.firestore.FieldValue.serverTimestamp(),
+      premiumActivatedAt: FieldValue.serverTimestamp(),
       subscriptionPlan: pay.planId,
-      subscriptionExpiry: admin.firestore.Timestamp.fromDate(expiry),
-      subscriptionActivatedAt: admin.firestore.FieldValue.serverTimestamp(),
-      subscriptionProvider: "lenco",
+      subscriptionExpiry: Timestamp.fromDate(expiry),
+      subscriptionActivatedAt: FieldValue.serverTimestamp(),
+      subscriptionProvider: pay.provider || "lenco",
       subscriptionPaymentId: paymentId,
       // Reset the reminder cooldown so the next near-expiry window can
       // send a renewal nudge.
       expiryReminderSentAt: null,
+      notifyExpiryReminderAt: null,
+      // Who to remind at renewal (PAY-001, Limit 2 — BUG_REPORT.md). A
+      // guardian-funded child cannot pay, so both expiry-reminder paths
+      // (functions/notifications/reminderCrons.js,
+      // functions/messagingHandlers.js) read this field to redirect the
+      // nudge to the guardian instead. Set on every activation, not just a
+      // guardian one, so a later SELF-purchase correctly clears a stale
+      // guardian stamp from a previous grant rather than leaving the next
+      // renewal reminder pointed at an adult who no longer pays for it.
+      subscriptionGrantedByGuardian: guardianPayment ?
+        pay.userId : FieldValue.delete(),
     };
     if (pay.phoneNumber) {
       userUpdate.subscriptionPhoneNumber = pay.phoneNumber;
+    }
+    // Google Play purchases: record which token/product owns this grant so
+    // the verify path can tell "this user's premium is managed by THIS Play
+    // subscription" apart from web/Lenco grants (never-downgrade guard).
+    if (pay.provider === "google_play") {
+      userUpdate.googlePlayPurchaseToken = pay.googlePlayPurchaseToken || null;
+      userUpdate.googlePlayProductId = pay.googlePlayProductId || null;
     }
     // Teacher studio quotas are gated by a SEPARATE field that the usage
     // meter reads (functions/teacherTools/usageMeter.js → users.teacherPlan),
@@ -162,25 +319,50 @@ async function activateSubscriptionFromPayment({paymentId, lencoStatus = "succes
       null;
     if (teacherTier) {
       userUpdate.teacherPlan = teacherTier;
-      userUpdate.teacherPlanExpiresAt = admin.firestore.Timestamp.fromDate(expiry);
-      userUpdate.teacherPlanActivatedAt = admin.firestore.FieldValue.serverTimestamp();
+      userUpdate.teacherPlanExpiresAt = Timestamp.fromDate(expiry);
+      userUpdate.teacherPlanActivatedAt = FieldValue.serverTimestamp();
     }
     tx.update(userRef, userUpdate);
 
+    // Who to cascade from, and who has already been credited. The PAYER is
+    // the guardian; `grantUid` is whoever this payment credited, which is
+    // the payer for an ordinary purchase and the named child for a
+    // guardian checkout. Both are excluded from the cascade so nobody is
+    // written twice.
+    cascadeInput = {
+      guardianUid: pay.userId,
+      planId: pay.planId,
+      expiry,
+      alreadyCredited: [grantUid, pay.userId].filter(Boolean),
+    };
+
     activated = true;
-    // An upgrade adds 0 days, but the receipt should still read the plan's
-    // nominal length rather than "0 days".
-    planForInvoice = {id: pay.planId, name: plan.name, durationDays: isUpgrade ? Number(plan.durationDays || 30) : days};
+    planForInvoice = {id: pay.planId, name: plan.name, durationDays: invoiceDays};
     payloadForInvoice = {
       id: paymentId,
       amount: pay.amountZMW,
       currency: pay.currency || "ZMW",
       planId: pay.planId,
       phoneNumber: pay.phoneNumber || null,
-      provider: "lenco",
+      operator: pay.operator || null,
+      provider: pay.provider || "lenco",
+      // The PAYER, always — the receipt is their money, their email and
+      // their invoices/{uid}/ path, even when the access went to a child.
       userId: pay.userId,
+      // Set by the guardian checkout, absent on every other payment. Carried
+      // out of the transaction because `pay` is scoped to it.
+      guardianRequestId: pay.guardianRequestId || null,
+      beneficiaryUid: pay.beneficiaryUid || null,
+      beneficiaryName: pay.beneficiaryName || null,
     };
   });
+
+  // Blocked on a short / wrong-currency collection — the payment is parked as
+  // 'amount_mismatch'. Signal the caller so it can alert an admin (the buyer
+  // was NOT granted access).
+  if (amountMismatch) {
+    return {ok: false, reason: "amount-mismatch", amountMismatch};
+  }
 
   if (!activated) {
     return {ok: true, alreadyActive: true};
@@ -204,7 +386,11 @@ async function activateSubscriptionFromPayment({paymentId, lencoStatus = "succes
 
   // Referral credits reward subscriptions, not one-off top-ups — skip them
   // for a top-up so a K25 credit purchase can't redeem/consume a free month.
-  if (!isTopUp) {
+  // Google Play purchases are skipped too: the store owns the renewal date
+  // (grantExpiryAt pins expiry on every renewal), so bonus days appended here
+  // would be silently overwritten at the next renewal — consuming the credit
+  // without delivering it. Referral credits stay redeemable on web payments.
+  if (!isTopUp && payloadForInvoice.provider !== "google_play") {
     try {
       const {redeemReferralCredit, consumeReferralCredits} = require("./referralRedemption");
       await redeemReferralCredit({userId: payloadForInvoice.userId, paymentId, planId: planForInvoice.id});
@@ -214,7 +400,114 @@ async function activateSubscriptionFromPayment({paymentId, lencoStatus = "succes
     }
   }
 
-  return {ok: true, activated: true, topUp: isTopUp};
+  // A payment that carries a guardian request id came from the link in a
+  // guardian's message. Mark that request paid and tell the LEARNER — the
+  // buyer already knows, and the learner is the one waiting. Best-effort and
+  // after activation, so a failure here cannot undo access somebody paid for.
+  if (payloadForInvoice.guardianRequestId) {
+    try {
+      const {settleGuardianRequest} = require("./guardianUnlock");
+      await settleGuardianRequest({requestId: payloadForInvoice.guardianRequestId});
+    } catch (err) {
+      console.error("[subscriptionActivation] guardian request settle failed", err);
+    }
+  }
+
+  // ── The entitlement cascade ───────────────────────────────────────────
+  //
+  // A paid plan on a guardian unlocks every learner with an APPROVED link
+  // to them, to the same expiry. A parent with three children does not
+  // expect to buy three plans, and a parent who bought one and found it
+  // covered only one child would experience that as being overcharged.
+  //
+  // It runs HERE — post-commit, from the confirmed-payment path — for the
+  // reason every other side effect in this block does: there is no route
+  // from "a parent tapped pay" to a child being unlocked, only from money
+  // actually arriving. Best-effort; see functions/guardianEntitlement.js
+  // for the four rules it holds to, including that it never shortens an
+  // entitlement a child already has and never revokes one when a guardian
+  // later unlinks.
+  if (!isTopUp && cascadeInput) {
+    try {
+      const {cascadeGuardianEntitlement} = require("./guardianEntitlement");
+      const result = await cascadeGuardianEntitlement(db, {...cascadeInput, paymentId});
+      if (result.cascaded.length > 0) {
+        console.log(
+            `[subscriptionActivation] cascaded ${cascadeInput.planId} to ` +
+            `${result.cascaded.length} linked learner(s)`,
+            {paymentId},
+        );
+      }
+    } catch (err) {
+      console.error("[subscriptionActivation] guardian cascade failed", err);
+    }
+  }
+
+  // ── A parent's payment is a parent's approval ─────────────────────────
+  //
+  // A learner under 18 pays with a PARENT's mobile-money number, and the
+  // parent approving that prompt on their own phone is recorded as the
+  // guardian's approval of the account — so a parent who cannot work the
+  // emailed link is not left holding a child who is paying but still limited.
+  //
+  // Only a learner paying for THEIR OWN account: `beneficiaryUid` is set when
+  // a guardian buys for a child through the guardian flows, and those already
+  // carry their own consent route. It runs HERE, post-commit, for the reason
+  // the cascade above does — money must have arrived — and it never overrides
+  // a guardian's decline. See guardianConsent/paymentConsentCore.js.
+  if (!isTopUp && payloadForInvoice && !payloadForInvoice.beneficiaryUid) {
+    try {
+      const {recordPaymentConsent} = require("./guardianConsent/paymentConsent");
+      await recordPaymentConsent(db, {
+        learnerUid: payloadForInvoice.userId,
+        paymentId,
+        phoneNumber: payloadForInvoice.phoneNumber,
+        operator: payloadForInvoice.operator,
+      });
+    } catch (err) {
+      console.error("[subscriptionActivation] payment consent failed", err);
+    }
+  }
+
+  // Notify the buyer in-app + push (best-effort).
+  try {
+    const {createNotification} = require("./notifications/createNotification");
+    await createNotification({
+      uid: payloadForInvoice.userId,
+      category: "payments",
+      type: "payment_success",
+      title: isTopUp ? "Top-up successful" : "Payment successful",
+      body: isTopUp
+        ? "Your generation credits have been added. Happy creating!"
+        : "Your subscription is now active. Enjoy full access to ZedExams.",
+      priority: "medium",
+      icon: "credit-card",
+      action: {label: "View account", url: "/my-subscription"},
+      dedupeKey: `payment-success-${paymentId}`,
+      source: "subscription-activation",
+    });
+  } catch (err) {
+    console.error("[subscriptionActivation] success notification failed", err);
+  }
+
+  // Tell the admins a payment landed (in-app complement to the receipt email).
+  // Subscriptions only — a K25 top-up isn't worth an admin ping.
+  if (!isTopUp) {
+    try {
+      const {notifyAdmins} = require("./notifications/notifyAudience");
+      await notifyAdmins("payment_received", {
+        paymentId,
+        amount: payloadForInvoice.amount ?
+          `${payloadForInvoice.amount} ${payloadForInvoice.currency || "ZMW"}` : "",
+        plan: (planForInvoice && planForInvoice.name) || "",
+        phone: payloadForInvoice.phoneNumber || "",
+      });
+    } catch (err) {
+      console.error("[subscriptionActivation] admin payment notify failed", err);
+    }
+  }
+
+  return {ok: true, activated: true, topUp: isTopUp, overCollected};
 }
 
 /**
@@ -224,21 +517,53 @@ async function activateSubscriptionFromPayment({paymentId, lencoStatus = "succes
  */
 async function markPaymentFailed({paymentId, lencoStatus = "failed", reason = ""}) {
   if (!paymentId) return {ok: false, reason: "no-payment-id"};
-  const db = admin.firestore();
+  const db = getFirestore();
   const payRef = db.collection("payments").doc(paymentId);
   try {
+    let notifyUserId = null;
     await db.runTransaction(async (tx) => {
       const snap = await tx.get(payRef);
       if (!snap.exists) return;
       const pay = snap.data() || {};
       if (pay.status === "successful" || pay.status === "confirmed") return;
+      notifyUserId = pay.userId || null;
       tx.update(payRef, {
         status: "failed",
         lencoStatus,
         failureReason: String(reason || "").slice(0, 300),
-        failedAt: admin.firestore.FieldValue.serverTimestamp(),
+        failedAt: FieldValue.serverTimestamp(),
       });
     });
+    // Notify the buyer their payment didn't go through (best-effort).
+    if (notifyUserId) {
+      try {
+        const {createNotification} = require("./notifications/createNotification");
+        await createNotification({
+          uid: notifyUserId,
+          category: "payments",
+          type: "payment_failed",
+          title: "Payment didn't go through",
+          body: "We couldn't confirm your payment. Please try again to activate your plan.",
+          priority: "high",
+          icon: "credit-card",
+          action: {label: "Try again", url: "/pricing"},
+          dedupeKey: `payment-failed-${paymentId}`,
+          source: "subscription-activation",
+        });
+      } catch (err) {
+        console.error("[subscriptionActivation] failure notification failed", err);
+      }
+      // Surface the failure to admins in-app too.
+      try {
+        const {notifyAdmins} = require("./notifications/notifyAudience");
+        await notifyAdmins("payment_failed", {
+          paymentId,
+          reason: String(reason || "").slice(0, 120),
+        });
+      } catch (err) {
+        console.error("[subscriptionActivation] admin failure notify failed", err);
+      }
+    }
     return {ok: true};
   } catch (err) {
     console.error("[subscriptionActivation] markPaymentFailed error", err);
@@ -246,4 +571,4 @@ async function markPaymentFailed({paymentId, lencoStatus = "failed", reason = ""
   }
 }
 
-module.exports = {activateSubscriptionFromPayment, markPaymentFailed};
+module.exports = {activateSubscriptionFromPayment, markPaymentFailed, checkCollectedAmount};

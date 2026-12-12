@@ -104,172 +104,468 @@
       "grade": "7",
       "blocks": [
         {
-          "type": "objectives",
-          "items": [
-            "Describe digestion.",
-            "Identify the organs of the digestive system.",
-            "Identify where digested food is absorbed.",
-            "Explain what happens to undigested food."
+          "id": "gl",
+          "type": "glossary",
+          "entries": [
+            {
+              "word": "digestion",
+              "meaning": "Breaking food into tiny bits 🍽️",
+              "how": "The body turns food into nutrients small enough to pass into the blood.",
+              "examples": [
+                "**Digestion** starts in the mouth when you chew."
+              ]
+            },
+            {
+              "word": "alimentary canal",
+              "meaning": "The food tube 🚇",
+              "how": "The whole tube from the mouth to the anus that food travels through.",
+              "examples": [
+                "The **alimentary canal** runs from the mouth to the anus."
+              ]
+            },
+            {
+              "word": "gut",
+              "meaning": "Another name for the food tube",
+              "how": "An everyday word for the alimentary canal.",
+              "examples": [
+                "Food passes along the **gut**."
+              ]
+            },
+            {
+              "word": "nutrients",
+              "meaning": "The goodness in food ⚡",
+              "how": "The useful parts your cells take in for energy and growth.",
+              "examples": [
+                "The small intestine absorbs **nutrients** into the blood."
+              ]
+            },
+            {
+              "word": "helper organs",
+              "meaning": "Organs that help but food never enters 🤝",
+              "how": "They make juices that help digestion, but food does not pass through them.",
+              "examples": [
+                "The liver and pancreas are **helper organs**."
+              ]
+            },
+            {
+              "word": "ingestion",
+              "meaning": "Taking food into the mouth",
+              "how": "The very first step of digestion.",
+              "examples": [
+                "**Ingestion** happens when you put food in your mouth."
+              ]
+            },
+            {
+              "word": "gastric juice",
+              "meaning": "Stomach juice",
+              "how": "It breaks down proteins in the stomach.",
+              "examples": [
+                "**Gastric juice** breaks down the proteins in meat."
+              ]
+            },
+            {
+              "word": "bile",
+              "meaning": "A juice that breaks down fats",
+              "how": "Made by the liver and stored in the gall bladder.",
+              "examples": [
+                "**Bile** breaks down fats and oils."
+              ]
+            },
+            {
+              "word": "egestion",
+              "meaning": "Getting rid of the waste",
+              "how": "Releasing faeces through the anus.",
+              "examples": [
+                "**Egestion** removes what the body could not digest."
+              ]
+            }
           ]
         },
         {
-          "type": "think",
-          "lines": [
-            "What happens to the food you eat after you swallow it?",
-            "Why can't the body use food without changing it first?"
-          ]
-        },
-        {
+          "id": "p1",
           "type": "paragraph",
-          "text": "We eat food so that our bodies can stay healthy and strong, but food cannot help the body directly — it first has to be broken down. **Digestion** is the chemical breaking down of food into simple substances the body can absorb. It takes place in the **digestive system** (also called the alimentary canal or gut), a long tube from the mouth to the anus."
+          "text": "[[digestion]] is the breaking down of food into tiny **nutrients** that your body cells can use for energy and growth."
         },
         {
+          "id": "p2",
+          "type": "paragraph",
+          "text": "The digestive system is also called the [[alimentary canal]] or [[gut]]. It runs all the way from the **mouth** to the **anus**."
+        },
+        {
+          "id": "img1",
+          "type": "image",
+          "url": "/notes/g7-sci-1-1-body.jpg",
+          "caption": "👆 The food’s journey — top to bottom"
+        },
+        {
+          "id": "se1",
+          "type": "startend",
+          "start": "👄 Mouth",
+          "end": "🌀 Small intestine"
+        },
+        {
+          "id": "p3",
+          "type": "paragraph",
+          "text": "Digestion **starts** in the mouth (chewing) and is **completed** in the small intestine, where the nutrients are taken into the blood. The large intestine after it only takes back **water** — the food is already digested by then."
+        },
+        {
+          "id": "t1",
+          "type": "tip",
+          "lines": [
+            "**Tap any organ below** to see a real picture and find out what it does! 🔍"
+          ]
+        },
+        {
+          "id": "h1",
+          "type": "heading",
+          "level": 2,
+          "text": "The organs of digestion"
+        },
+        {
+          "id": "kp1",
+          "type": "keypoints",
+          "items": [
+            "The food tube: mouth → gullet → stomach → small intestine → large intestine → anus"
+          ]
+        },
+        {
+          "id": "te1",
+          "type": "tapexplore",
+          "items": [
+            {
+              "key": "mouth",
+              "name": "Mouth (teeth & tongue)",
+              "url": "/notes/g7-sci-1-1-mouth.jpg",
+              "role": "Putting food in the mouth is called ingestion. Teeth mash the food, the tongue rolls and turns it, and starch is broken down into glucose. Digestion STARTS here!"
+            },
+            {
+              "key": "esophagus",
+              "name": "Gullet (Oesophagus)",
+              "url": "/notes/g7-sci-1-1-esophagus.jpg",
+              "role": "A muscular tube (the gullet) that pushes the swallowed food down from the mouth into the stomach."
+            },
+            {
+              "key": "stomach",
+              "name": "Stomach",
+              "url": "/notes/g7-sci-1-1-stomach.jpg",
+              "role": "Food mixes with gastric juices that break down proteins. Hydrochloric acid is also made here to kill germs in the food."
+            },
+            {
+              "key": "liver",
+              "name": "Liver",
+              "url": "/notes/g7-sci-1-1-liver.jpg",
+              "role": "Produces bile juice, which breaks down fats and oils. The bile is then stored in the gall bladder."
+            },
+            {
+              "key": "gallbladder",
+              "name": "Gall bladder",
+              "url": "/notes/g7-sci-1-1-gallbladder.jpg",
+              "role": "A small green bag that stores the bile juice made by the liver until it is needed for digestion."
+            },
+            {
+              "key": "pancreas",
+              "name": "Pancreas",
+              "url": "/notes/g7-sci-1-1-pancreas.jpg",
+              "role": "Makes pancreatic juice and releases it into the small intestine to break down proteins and carbohydrates."
+            },
+            {
+              "key": "small",
+              "name": "Small intestine",
+              "url": "/notes/g7-sci-1-1-small-intestine.jpg",
+              "role": "A long, coiled tube where nutrients from food are absorbed into the blood.",
+              "parts": "2 parts: ① Duodenum — food mixes with bile & pancreatic juice; ② Ileum — digested food is absorbed into the bloodstream."
+            },
+            {
+              "key": "large",
+              "name": "Large intestine",
+              "url": "/notes/g7-sci-1-1-large-intestine.jpg",
+              "role": "Absorbs water and minerals from the undigested food, then stores the waste until it leaves the body.",
+              "parts": "2 parts: ① Colon — absorbs water & minerals; ② Rectum — stores the waste (faeces) until it leaves through the anus."
+            }
+          ]
+        },
+        {
+          "id": "h2",
+          "type": "heading",
+          "level": 2,
+          "text": "Helper organs 🤝"
+        },
+        {
+          "id": "p4",
+          "type": "paragraph",
+          "text": "Some organs are **not part of the food tube** — food never passes through them — but they still help digestion by making special juices. We call them [[helper organs]]."
+        },
+        {
+          "id": "kt1",
           "type": "keyterms",
           "rows": [
             {
-              "term": "Digestion",
-              "def": "The chemical break-down of food into simple substances the body can absorb."
+              "term": "Salivary glands",
+              "def": "make saliva in the mouth"
             },
             {
-              "term": "Ingestion",
-              "def": "Taking food into the mouth."
+              "term": "Liver",
+              "def": "makes bile to break down fats"
             },
             {
-              "term": "Absorption",
-              "def": "Passing of digested food into the bloodstream."
+              "term": "Gall bladder",
+              "def": "stores the bile until it is needed"
             },
             {
-              "term": "Egestion (voiding)",
-              "def": "Removing undigested food as faeces through the anus."
-            },
-            {
-              "term": "Alimentary canal",
-              "def": "The long tube from the mouth to the anus where digestion happens."
+              "term": "Pancreas",
+              "def": "makes juices (enzymes) for the small intestine"
             }
           ]
         },
         {
-          "type": "heading",
-          "level": 3,
-          "text": "Organs of the alimentary canal and what they do"
-        },
-        {
-          "type": "table",
-          "headers": [
-            "Organ",
-            "What happens there"
-          ],
-          "rows": [
-            {
-              "cells": [
-                "Mouth",
-                "Teeth mash food; the tongue rolls it for swallowing. Starch begins to be broken into glucose."
-              ]
-            },
-            {
-              "cells": [
-                "Oesophagus (gullet)",
-                "Carries swallowed food to the stomach. No digestion here."
-              ]
-            },
-            {
-              "cells": [
-                "Stomach",
-                "Gastric juices begin to break down proteins; hydrochloric acid kills germs."
-              ]
-            },
-            {
-              "cells": [
-                "Small intestine",
-                "Made of the duodenum and ileum. Digestion is completed and food is absorbed into the blood."
-              ]
-            },
-            {
-              "cells": [
-                "Large intestine",
-                "Made of the colon and rectum. Water and mineral salts are absorbed; the rectum stores faeces."
-              ]
-            },
-            {
-              "cells": [
-                "Anus",
-                "Undigested food (faeces) leaves the body here — egestion."
-              ]
-            }
-          ]
-        },
-        {
-          "type": "heading",
-          "level": 3,
-          "text": "Helper organs (make juices but food does not pass through them)"
-        },
-        {
-          "type": "bullets",
-          "items": [
-            "**Liver** — produces bile, which breaks down fats and oils. Bile is stored in the gall bladder.",
-            "**Pancreas** — produces pancreatic juice that further breaks down proteins and carbohydrates."
-          ]
-        },
-        {
-          "type": "heading",
-          "level": 3,
-          "text": "Diagram of the digestive system"
-        },
-        {
-          "type": "image",
-          "url": "/notes/q_digestive_system.png",
-          "caption": "The human digestive system (labelled A–H)"
-        },
-        {
+          "id": "n1",
           "type": "note",
           "lines": [
-            "Path of food: Mouth → Oesophagus → Stomach → Small intestine → Large intestine → Anus.",
-            "Undigested food (mostly fibre) is stored in the rectum, then removed through the anus as faeces."
+            "The food tube itself is: mouth → gullet → stomach → small intestine → large intestine → anus."
           ]
         },
         {
+          "id": "h3",
+          "type": "heading",
+          "level": 2,
+          "text": "The journey of food"
+        },
+        {
+          "id": "fl1",
+          "type": "flow",
+          "steps": [
+            {
+              "text": "Mouth",
+              "note": "teeth chew, saliva softens"
+            },
+            {
+              "text": "Oesophagus",
+              "note": "pushes food down to the stomach"
+            },
+            {
+              "text": "Stomach",
+              "note": "churns food into a paste"
+            },
+            {
+              "text": "Small intestine",
+              "note": "digestion completed; food absorbed into blood"
+            },
+            {
+              "text": "Large intestine",
+              "note": "water & minerals absorbed"
+            },
+            {
+              "text": "Undigested food",
+              "note": "leaves the body as waste"
+            }
+          ]
+        },
+        {
+          "id": "t2",
           "type": "tip",
           "lines": [
-            "Remember the order of the gut with a sentence you invent, e.g. 'My Old Stomach Slowly Lets Air' = Mouth, Oesophagus, Stomach, Small intestine, Large intestine, Anus.",
-            "Be ready to point to the stomach, small intestine and liver on a diagram."
+            "**Remember the two jobs:** the **small** intestine grabs the **nutrients**; the **large** intestine grabs the **water**."
           ]
         },
         {
-          "type": "quickcheck",
-          "q": "Where does the digestion of starch begin?",
-          "a": "In the mouth.",
-          "level": "Easy"
+          "id": "h4",
+          "type": "heading",
+          "level": 2,
+          "text": "Label the diagram ✏️"
         },
         {
-          "type": "quickcheck",
-          "q": "In which organ is digestion completed and food absorbed?",
-          "a": "The small intestine.",
-          "level": "Medium"
-        },
-        {
-          "type": "mistake",
-          "wrong": "Food is absorbed in the stomach.",
-          "correct": "Most digested food is absorbed in the small intestine."
-        },
-        {
-          "type": "exam",
-          "q": "State where the digestion of proteins begins.",
-          "a": "Proteins are first digested in the stomach, where gastric juices act on them."
-        },
-        {
-          "type": "summary",
+          "id": "ld1",
+          "type": "labeldiagram",
+          "url": "/notes/g7-sci-1-1-label.jpg",
+          "alt": "The digestive system, unlabelled",
+          "instructions": "Drag each word onto the right box — or tap a word, then tap a box. Just like the exam!",
           "items": [
-            "Digestion breaks food into substances the body can absorb.",
-            "Starch digestion begins in the mouth; protein digestion begins in the stomach.",
-            "Food is absorbed in the small intestine; water in the large intestine.",
-            "The liver makes bile (stored in the gall bladder); the pancreas makes pancreatic juice."
+            {
+              "key": "mouth",
+              "label": "Mouth",
+              "x": 0.187,
+              "y": 0.188
+            },
+            {
+              "key": "saliv",
+              "label": "Salivary glands",
+              "x": 0.796,
+              "y": 0.179
+            },
+            {
+              "key": "oeso",
+              "label": "Oesophagus",
+              "x": 0.844,
+              "y": 0.352
+            },
+            {
+              "key": "liver",
+              "label": "Liver",
+              "x": 0.143,
+              "y": 0.489
+            },
+            {
+              "key": "stomach",
+              "label": "Stomach",
+              "x": 0.845,
+              "y": 0.53
+            },
+            {
+              "key": "gall",
+              "label": "Gall bladder",
+              "x": 0.143,
+              "y": 0.594
+            },
+            {
+              "key": "pancreas",
+              "label": "Pancreas",
+              "x": 0.845,
+              "y": 0.591
+            },
+            {
+              "key": "small",
+              "label": "Small intestine",
+              "x": 0.131,
+              "y": 0.726
+            },
+            {
+              "key": "large",
+              "label": "Large intestine",
+              "x": 0.841,
+              "y": 0.733
+            },
+            {
+              "key": "rectum",
+              "label": "Rectum",
+              "x": 0.848,
+              "y": 0.849
+            },
+            {
+              "key": "anus",
+              "label": "Anus",
+              "x": 0.846,
+              "y": 0.913
+            }
           ]
         },
         {
+          "id": "h5",
+          "type": "heading",
+          "level": 2,
+          "text": "Words to know 📖"
+        },
+        {
+          "id": "kt2",
+          "type": "keyterms",
+          "rows": [
+            {
+              "term": "Ingestion",
+              "def": "taking food into the mouth"
+            },
+            {
+              "term": "Gastric juice",
+              "def": "stomach juice that breaks down proteins"
+            },
+            {
+              "term": "Bile juice",
+              "def": "from the liver; breaks down fats & oils"
+            },
+            {
+              "term": "Egestion",
+              "def": "releasing faeces through the anus (voiding)"
+            }
+          ]
+        },
+        {
+          "id": "sc1",
+          "type": "sectioncheck",
+          "q": "Which organ absorbs the nutrients from food?",
+          "options": [
+            {
+              "text": "Stomach",
+              "correct": false
+            },
+            {
+              "text": "Small intestine",
+              "correct": true
+            },
+            {
+              "text": "Liver",
+              "correct": false
+            }
+          ],
+          "remediation": {
+            "explain": "The **small intestine** is a long coiled tube. As food passes through it slowly, the **nutrients** soak into the blood. The **large** intestine comes after, and it takes the **water**.",
+            "example": "Small intestine → nutrients. Large intestine → water.",
+            "retryQ": "Try again: The large intestine mainly absorbs ……",
+            "retryOptions": [
+              {
+                "text": "water & minerals",
+                "correct": true
+              },
+              {
+                "text": "nutrients",
+                "correct": false
+              },
+              {
+                "text": "air",
+                "correct": false
+              }
+            ],
+            "retryHint": "Hint: the nutrients were already taken by the small intestine."
+          }
+        },
+        {
+          "id": "sc2",
+          "type": "sectioncheck",
+          "q": "Which of these is a HELPER organ (food does not pass through it)?",
+          "options": [
+            {
+              "text": "Stomach",
+              "correct": false
+            },
+            {
+              "text": "Liver",
+              "correct": true
+            },
+            {
+              "text": "Gullet",
+              "correct": false
+            }
+          ],
+          "remediation": {
+            "explain": "Food travels **through** the stomach and gullet — they are part of the food tube. But it never passes through the **liver**; the liver just sends in **bile** to help. That makes it a helper organ.",
+            "example": "Helper organs: salivary glands, liver, gall bladder, pancreas.",
+            "retryQ": "Try again: The pancreas is a helper organ because it ……",
+            "retryOptions": [
+              {
+                "text": "makes juices to help",
+                "correct": true
+              },
+              {
+                "text": "food passes through it",
+                "correct": false
+              },
+              {
+                "text": "stores faeces",
+                "correct": false
+              }
+            ],
+            "retryHint": "Hint: a helper organ sends juices IN; food stays in the tube."
+          }
+        },
+        {
+          "id": "qz1",
           "type": "quiz",
           "quizKey": "1.1 The Digestive System",
           "quizTitle": "1.1 The Digestive System — Practice Quiz",
           "questionCount": 12
+        },
+        {
+          "id": "ex1",
+          "type": "exam",
+          "q": "The digestive system is asked about in almost every Grade 7 Integrated Science paper — usually as a labelled diagram.",
+          "a": "Learn the order of the tube and which organ absorbs what, and those marks are yours."
         }
       ]
     },
@@ -280,232 +576,750 @@
       "grade": "7",
       "blocks": [
         {
-          "type": "objectives",
-          "items": [
-            "Distinguish between a virus and a bacterium.",
-            "Explain how viruses and bacteria affect health.",
-            "Identify common diseases of the skin.",
-            "Explain how health services affect how common diseases are."
+          "id": "gl",
+          "type": "glossary",
+          "entries": [
+            {
+              "word": "disease",
+              "meaning": "An illness that stops the body working well 🤒",
+              "how": "Many diseases are caused by tiny living things called germs.",
+              "examples": [
+                "Cholera is a **disease** spread by dirty water."
+              ]
+            },
+            {
+              "word": "virus",
+              "meaning": "A very tiny germ that can only grow inside living cells 🦠",
+              "how": "Viruses are smaller than bacteria and cannot live on their own.",
+              "examples": [
+                "Measles is caused by a **virus**."
+              ]
+            },
+            {
+              "word": "bacteria",
+              "meaning": "Tiny living things with one cell 🔬 (one is a bacterium)",
+              "how": "Some bacteria cause disease, but many are useful.",
+              "examples": [
+                "Cholera and TB are caused by **bacteria**."
+              ]
+            },
+            {
+              "word": "viral disease",
+              "meaning": "A disease caused by a virus",
+              "how": "Most viral diseases have no cure, so we prevent them.",
+              "examples": [
+                "Measles, chicken pox and the common cold are **viral diseases**."
+              ]
+            },
+            {
+              "word": "bacterial disease",
+              "meaning": "A disease caused by bacteria",
+              "how": "Most bacterial diseases can be treated with antibiotics.",
+              "examples": [
+                "Cholera, typhoid and TB are **bacterial diseases**."
+              ]
+            },
+            {
+              "word": "contagious",
+              "meaning": "Spreads easily from person to person 🤝",
+              "how": "A contagious disease passes on through touch, air, food or water.",
+              "examples": [
+                "Measles is very **contagious**."
+              ]
+            },
+            {
+              "word": "airborne",
+              "meaning": "Spread through the air 💨",
+              "how": "Germs travel in tiny droplets when a sick person coughs or sneezes.",
+              "examples": [
+                "TB is an **airborne** disease."
+              ]
+            },
+            {
+              "word": "antibiotics",
+              "meaning": "Medicines that kill bacteria 💊",
+              "how": "They work on bacteria, not on viruses.",
+              "examples": [
+                "Typhoid is treated with **antibiotics**."
+              ]
+            },
+            {
+              "word": "vaccine",
+              "meaning": "Medicine that teaches the body to fight a germ before it arrives 💉",
+              "how": "Given by injection or as drops in the mouth. Getting one is called immunisation.",
+              "examples": [
+                "Children get a measles **vaccine** at about 9 months."
+              ]
+            },
+            {
+              "word": "dehydrated",
+              "meaning": "When the body has lost too much water 💧",
+              "how": "Heavy vomiting and diarrhoea can make a person dehydrated.",
+              "examples": [
+                "Cholera can make a person **dehydrated** very quickly."
+              ]
+            },
+            {
+              "word": "immune system",
+              "meaning": "The body's defence system 🛡️",
+              "how": "White blood cells fight germs that get into the body.",
+              "examples": [
+                "HIV makes the **immune system** weak."
+              ]
+            },
+            {
+              "word": "ARVs",
+              "meaning": "Antiretroviral drugs",
+              "how": "They do not cure HIV, but they control it and help a person live a longer, healthier life.",
+              "examples": [
+                "**ARVs** are given free in government clinics."
+              ]
+            },
+            {
+              "word": "fungus",
+              "meaning": "A living thing like mould that can grow on skin",
+              "how": "Ringworm and athlete's foot are caused by a fungus, not by bacteria.",
+              "examples": [
+                "Ringworm is caused by a **fungus**."
+              ]
+            }
           ]
         },
         {
+          "id": "p1",
+          "type": "paragraph",
+          "text": "We are healthy when we are not sick. Good **hygiene** (keeping our bodies and surroundings clean) and a **balanced diet** help us stay healthy, so we can go to school and do our work."
+        },
+        {
+          "id": "p2",
+          "type": "paragraph",
+          "text": "Most [[disease]]s are caused by tiny living things in our environment called germs. Two kinds of germs are [[virus]]es and [[bacteria]]. They are so small that you can only see them with a very powerful microscope, and they multiply very fast."
+        },
+        {
+          "id": "t1",
+          "type": "tip",
+          "lines": [
+            "**The big question for every disease:** is it caused by a virus or by bacteria? That tells you how it is treated."
+          ]
+        },
+        {
+          "id": "h1",
+          "type": "heading",
+          "level": 2,
+          "text": "Viruses and bacteria"
+        },
+        {
+          "id": "kp1",
+          "type": "keypoints",
+          "items": [
+            "Viral diseases: HIV and AIDS, measles, chicken pox, common cold, mumps, flu, polio",
+            "Bacterial diseases: cholera, typhoid, tuberculosis (TB), diphtheria",
+            "Antibiotics treat bacteria. Most viral diseases have no cure, so we prevent them."
+          ]
+        },
+        {
+          "id": "img1",
+          "type": "image",
+          "url": "/notes/g7-sci-2-1-virus-bacterium.jpg",
+          "caption": "🔬 A bacterium and a virus, made much bigger. A real virus is far smaller than a bacterium."
+        },
+        {
+          "id": "p3",
+          "type": "paragraph",
+          "text": "A disease caused by a virus is a [[viral disease]]. Examples are HIV and AIDS, measles, chicken pox, the common cold and mumps."
+        },
+        {
+          "id": "p4",
+          "type": "paragraph",
+          "text": "A disease caused by bacteria is a [[bacterial disease]]. Examples are cholera, tuberculosis (TB), typhoid, diphtheria, syphilis and gonorrhoea."
+        },
+        {
+          "id": "tb1",
+          "type": "table",
+          "headers": [
+            "Virus 🦠",
+            "Bacteria 🔬"
+          ],
+          "rows": [
+            {
+              "cells": [
+                "Usually smaller",
+                "Slightly larger"
+              ]
+            },
+            {
+              "cells": [
+                "Cannot live on its own",
+                "Can live on its own"
+              ]
+            },
+            {
+              "cells": [
+                "Thought to be non-living",
+                "Living things"
+              ]
+            },
+            {
+              "cells": [
+                "Usually spreads disease more easily",
+                "Not all cause disease; some are useful"
+              ]
+            },
+            {
+              "cells": [
+                "Hard to control; most viral diseases have no cure",
+                "Most can be controlled with vaccines and antibiotics"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "n1",
+          "type": "note",
+          "lines": [
+            "**Not all bacteria are bad!** The bacteria in our digestive system help us, and bacteria that make dead plants and animals rot (decomposition) keep the soil rich."
+          ]
+        },
+        {
+          "id": "h2",
+          "type": "heading",
+          "level": 2,
+          "text": "How germs get into the body 🚪"
+        },
+        {
+          "id": "te1",
+          "type": "tapexplore",
+          "prompt": "Tap each way in to see how germs enter.",
+          "items": [
+            {
+              "key": "bites",
+              "name": "Insect bites",
+              "role": "Some insects carry germs and pass them into the blood when they bite. This mostly applies to bacteria."
+            },
+            {
+              "key": "nose",
+              "name": "Through the nose",
+              "role": "Breathing in dirty (contaminated) air with germs in it, for example near a sick person who is coughing or sneezing."
+            },
+            {
+              "key": "mouth",
+              "name": "Through the mouth",
+              "role": "Eating food or drinking water that has germs in it."
+            },
+            {
+              "key": "skin",
+              "name": "Through the skin",
+              "role": "Touching the body of an infected person, or using things they have used."
+            }
+          ]
+        },
+        {
+          "id": "h3",
+          "type": "heading",
+          "level": 2,
+          "text": "Diseases caused by bacteria 🔬"
+        },
+        {
+          "id": "p5",
+          "type": "paragraph",
+          "text": "Many of these diseases are [[contagious]]: they spread easily from one person to another. Some, like TB, are [[airborne]]. Cholera makes the body [[dehydrated]]. **Tap each disease** to see how it spreads, its signs, and how to treat and prevent it."
+        },
+        {
+          "id": "te2",
+          "type": "tapexplore",
+          "items": [
+            {
+              "key": "cholera",
+              "name": "Cholera",
+              "role": "Spread by drinking dirty water or eating food touched by houseflies, cockroaches or unwashed hands. Signs: a lot of vomiting and diarrhoea, so the body loses water and becomes dehydrated; the person feels weak and tired. Without quick treatment it can kill.",
+              "parts": "Treatment: strong antibiotics, and oral rehydration solution (ORS) to put water back. Prevention: clean or boiled water, sewage treatment, washing hands after the toilet, and bleach (such as Jik) poured on vomit or faeces before cleaning up."
+            },
+            {
+              "key": "typhoid",
+              "name": "Typhoid",
+              "role": "Spread by dirty water and food, like cholera. Signs: vomiting and weakness, constipation that turns into diarrhoea, high fever, dry cough, strong stomach pains and red spots on the chest and stomach.",
+              "parts": "Treatment: antibiotics. Prevention: a vaccine, good hygiene, safe sewage disposal, boiling or treating drinking water, clean food and pasteurised milk."
+            },
+            {
+              "key": "tb",
+              "name": "Tuberculosis (TB)",
+              "role": "An airborne disease that attacks and damages the lungs. It spreads through droplets in the air, and also through milk from infected cows. Signs: a long-lasting cough with sputum (phlegm), swollen glands in the neck, body and chest pains, tiredness, fever, loss of appetite and weight loss.",
+              "parts": "Treatment: antibiotics, but it takes a long time, and the sick person may be kept apart in hospital. Prevention: a vaccine at birth, airy rooms, avoiding crowded places, boiling milk, and not sharing cups and plates with a sick person."
+            }
+          ]
+        },
+        {
+          "id": "fl1",
+          "type": "flow",
+          "steps": [
+            {
+              "text": "Dirty water or food",
+              "note": "carries cholera bacteria"
+            },
+            {
+              "text": "Germs swallowed",
+              "note": "they multiply in the gut"
+            },
+            {
+              "text": "Vomiting and diarrhoea",
+              "note": "the body loses a lot of water"
+            },
+            {
+              "text": "Dehydration",
+              "note": "the person becomes weak and tired"
+            },
+            {
+              "text": "Treatment",
+              "note": "ORS to replace water, antibiotics to kill the bacteria"
+            }
+          ]
+        },
+        {
+          "id": "t2",
+          "type": "tip",
+          "lines": [
+            "**Cholera and typhoid** both come from dirty water and food. **TB** comes through the air and attacks the **lungs**."
+          ]
+        },
+        {
+          "id": "h4",
+          "type": "heading",
+          "level": 2,
+          "text": "Diseases caused by viruses 🦠"
+        },
+        {
+          "id": "p6",
+          "type": "paragraph",
+          "text": "Most viral diseases have **no cure**, and [[antibiotics]] do not work on viruses. That is why we prevent them, mostly with a [[vaccine]], good hygiene and clean surroundings. HIV attacks the [[immune system]], and [[ARVs]] help to control it."
+        },
+        {
+          "id": "te3",
+          "type": "tapexplore",
+          "items": [
+            {
+              "key": "hiv",
+              "name": "HIV and AIDS",
+              "role": "HIV is the virus that causes AIDS. In the blood it destroys the white blood cells that fight germs, so the immune system becomes weak and the person falls sick easily, for example with TB or pneumonia. Signs include weight loss, tiredness, night sweats, a long dry cough, long diarrhoea, fever, itchy rashes and oral thrush (a white coating in the mouth).",
+              "parts": "HIV spreads through blood and body fluids: unprotected sex with an infected person, sharing needles, a transfusion of infected blood, or from a mother to her baby at birth or through breastfeeding. There is no cure and no vaccine yet, but ARVs control it and help people live longer, healthier lives. Clinics also help parents protect unborn babies."
+            },
+            {
+              "key": "measles",
+              "name": "Measles",
+              "url": "/notes/g7-sci-2-1-measles.jpg",
+              "role": "Very contagious and airborne, spread by coughing and sneezing. It mostly attacks children. Signs: fever, a bad cold, runny nose, dry cough, itchy red eyes and a rash that starts behind the ears.",
+              "parts": "There is no medicine that cures it. Prevention: a vaccine at about 9 months, and avoiding crowded places."
+            },
+            {
+              "key": "flu",
+              "name": "Influenza (flu)",
+              "role": "Signs: fever, headache, dizziness, weakness and painful muscles, then a dry cough, sore eyes and difficulty breathing. It can harm the heart and is common in the cold season.",
+              "parts": "There is no cure. Prevention: a vaccine before winter, especially for old and sickly people."
+            },
+            {
+              "key": "polio",
+              "name": "Polio (poliomyelitis)",
+              "role": "A childhood killer disease, airborne through coughing and sneezing. Signs: fever, cold, sore muscles and paralysis of one or both legs that does not go away.",
+              "parts": "There is no cure. Prevention: oral vaccine (drops in the mouth), and good hygiene and sanitation."
+            }
+          ]
+        },
+        {
+          "id": "nt2",
+          "type": "note",
+          "lines": [
+            "HIV and AIDS hurt families and the whole country: sick people often cannot work, carers lose time and money, and children can lose their parents.",
+            "You **cannot** get HIV from hugging, playing, or sharing a desk or a plate with someone. Treat people living with HIV with kindness."
+          ]
+        },
+        {
+          "id": "mk1",
+          "type": "mistake",
+          "wrong": "Antibiotics will cure flu or measles.",
+          "correct": "Antibiotics only kill bacteria. Flu and measles are caused by viruses, so we prevent them with vaccines."
+        },
+        {
+          "id": "h5",
+          "type": "heading",
+          "level": 2,
+          "text": "Common skin diseases 🖐️"
+        },
+        {
+          "id": "p7",
+          "type": "paragraph",
+          "text": "The skin is the **largest organ** of the body. It covers and protects the tissues inside, but it can be attacked by diseases too. Some are caused by germs, one by a [[fungus]], and one by a poor diet. **Tap each one** to learn about it."
+        },
+        {
+          "id": "te4",
+          "type": "tapexplore",
+          "items": [
+            {
+              "key": "ringworm",
+              "name": "Ringworm",
+              "role": "Caused by a fungus, not a worm. It makes a red, itchy patch that spreads outwards in a ring. On the head it causes round bald patches; between the toes it causes cracks (athlete's foot). It spreads by touch and by shared clothes, combs, towels and shoes.",
+              "parts": "Treatment: antifungal cream or powder; for athlete's foot, soaking the feet in potassium permanganate solution. Prevention: do not share towels, clothes, combs, hairbrushes or shoes."
+            },
+            {
+              "key": "measles-skin",
+              "name": "Measles rash",
+              "url": "/notes/g7-sci-2-1-measles.jpg",
+              "role": "Measles (a virus) causes a rash of small pimples that starts behind the ears and spreads quickly over the whole body, with fever, a bad cold, runny nose, dry cough and itchy red eyes."
+            },
+            {
+              "key": "scabies",
+              "name": "Scabies",
+              "url": "/notes/g7-sci-2-1-scabies.jpg",
+              "role": "Caused by tiny mites that burrow into the skin. It makes a red, bumpy, very itchy rash on the wrists, between the fingers, in the armpits and around the waist. It spreads through touch and through infected clothes and bedding."
+            },
+            {
+              "key": "scurvy",
+              "name": "Scurvy",
+              "url": "/notes/g7-sci-2-1-scurvy.jpg",
+              "role": "Not caused by a germ: it comes from too little vitamin C in the diet. The gums swell and bleed, teeth may loosen or fall out, and there may be bleeding under the skin.",
+              "parts": "Prevention and treatment: eat foods with vitamin C, such as oranges, lemons, guavas, tomatoes, carrots, cabbage, spinach and potatoes."
+            },
+            {
+              "key": "warts",
+              "name": "Warts",
+              "role": "Caused by a virus that enters through a cut in the skin and makes the top layer grow into a bump. Warts can grow anywhere and spread by touch or by sharing towels and razors. They do not hurt.",
+              "parts": "Most go away on their own as the immune system fights them. Creams or a doctor can also remove them."
+            },
+            {
+              "key": "chickenpox",
+              "name": "Chicken pox",
+              "role": "A very contagious virus that mostly attacks children. It causes itchy rashes all over the body, even in the mouth, with fever, headache, loss of appetite and body aches.",
+              "parts": "Prevention: a vaccine for children and teenagers who have never had it."
+            },
+            {
+              "key": "skin-cancer",
+              "name": "Skin cancer",
+              "role": "Abnormal cells grow in the skin and can spread to other parts of the body. Most skin cancer comes from too much ultraviolet (UV) light from the sun.",
+              "parts": "Prevention: stay out of strong sun and use sunscreen. Treatment: a doctor usually removes it, and most skin cancers can be treated."
+            }
+          ]
+        },
+        {
+          "id": "t3",
+          "type": "tip",
+          "lines": [
+            "**Skin disease causes to remember:** ringworm = fungus, scabies = mites, scurvy = no vitamin C, warts and chicken pox = virus, skin cancer = sun."
+          ]
+        },
+        {
+          "id": "h6",
+          "type": "heading",
+          "level": 2,
+          "text": "Diseases and health services in Zambia 🏥"
+        },
+        {
+          "id": "p8",
+          "type": "paragraph",
+          "text": "Zambia's population is growing fast, so more people get sick and the clinics, hospitals, nurses, doctors and medicines are not always enough. People may wait for hours, or not get the medicine they need, so some diseases keep coming back."
+        },
+        {
+          "id": "b1",
+          "type": "bullets",
+          "items": [
+            "The government is building more clinics and hospitals.",
+            "More training centres for health workers are being opened.",
+            "ARVs and many other medicines are free in government clinics.",
+            "Children get their vaccines (immunisation) free of charge."
+          ]
+        },
+        {
+          "id": "th1",
           "type": "think",
           "lines": [
-            "Have you or someone you know ever had cholera or measles?",
-            "Do you think all tiny germs are harmful?"
+            "Find out: how many clinics or health centres are near your home? Are there enough nurses and medicines? Write short notes on what you find."
           ]
         },
         {
+          "id": "h7",
+          "type": "heading",
+          "level": 2,
+          "text": "Words to know 📖"
+        },
+        {
+          "id": "kt1",
           "type": "keyterms",
           "rows": [
             {
-              "term": "Virus",
-              "def": "A tiny, non-living germ that causes disease; most have no cure."
+              "term": "Viral disease",
+              "def": "a disease caused by a virus"
             },
             {
-              "term": "Bacteria",
-              "def": "Tiny living germs; some cause disease, many can be treated with antibiotics."
+              "term": "Bacterial disease",
+              "def": "a disease caused by bacteria"
             },
             {
-              "term": "Immunisation",
-              "def": "Giving a vaccine to protect against a disease."
+              "term": "Contagious",
+              "def": "spreads easily from one person to another"
+            },
+            {
+              "term": "Airborne",
+              "def": "spread through droplets in the air"
             },
             {
               "term": "Antibiotics",
-              "def": "Medicines that treat diseases caused by bacteria."
+              "def": "medicines that kill bacteria"
+            },
+            {
+              "term": "Vaccine",
+              "def": "medicine that protects you before you catch a disease"
+            },
+            {
+              "term": "ORS",
+              "def": "oral rehydration solution: puts water back into a dehydrated body"
+            },
+            {
+              "term": "ARVs",
+              "def": "antiretroviral drugs that control HIV"
             }
           ]
         },
         {
-          "type": "paragraph",
-          "text": "We stay healthy through good hygiene, a balanced diet and clean surroundings. Many diseases are caused by tiny **micro-organisms**. Two important ones are **viruses** and **bacteria**. Both can only be seen with a powerful microscope and both multiply very fast. (Remember: bacterium = one; bacteria = many.)"
-        },
-        {
+          "id": "h8",
           "type": "heading",
-          "level": 3,
-          "text": "Differences between a virus and a bacterium"
+          "level": 2,
+          "text": "Check yourself ✏️"
         },
         {
-          "type": "table",
-          "headers": [
-            "Virus",
-            "Bacterium"
+          "id": "sc1",
+          "type": "sectioncheck",
+          "q": "Which disease is caused by a virus?",
+          "options": [
+            {
+              "text": "Cholera",
+              "correct": false
+            },
+            {
+              "text": "Measles",
+              "correct": true
+            },
+            {
+              "text": "Tuberculosis",
+              "correct": false
+            }
           ],
-          "rows": [
+          "remediation": {
+            "explain": "**Cholera** and **TB** are caused by **bacteria**. **Measles** is caused by a **virus**, which is why antibiotics cannot cure it.",
+            "example": "Viruses: HIV, measles, chicken pox, flu, polio. Bacteria: cholera, typhoid, TB.",
+            "retryQ": "Try again: Which of these is a BACTERIAL disease?",
+            "retryOptions": [
+              {
+                "text": "Typhoid",
+                "correct": true
+              },
+              {
+                "text": "Chicken pox",
+                "correct": false
+              },
+              {
+                "text": "Polio",
+                "correct": false
+              }
+            ],
+            "retryHint": "Hint: it spreads through dirty water and food, like cholera."
+          }
+        },
+        {
+          "id": "sc2",
+          "type": "sectioncheck",
+          "q": "A person with cholera has lost a lot of water. What should they be given first?",
+          "options": [
             {
-              "cells": [
-                "Usually smaller.",
-                "Usually slightly larger."
-              ]
+              "text": "Oral rehydration solution (ORS)",
+              "correct": true
             },
             {
-              "cells": [
-                "Cannot live on their own.",
-                "Can live and survive on their own."
-              ]
+              "text": "Sunscreen",
+              "correct": false
             },
             {
-              "cells": [
-                "Thought to be non-living.",
-                "Living organisms."
-              ]
-            },
-            {
-              "cells": [
-                "Most viral diseases have no cure.",
-                "Not all bacteria cause disease — some are useful."
-              ]
-            },
-            {
-              "cells": [
-                "Hard to control.",
-                "Many controlled by immunisation and antibiotics."
-              ]
+              "text": "A measles vaccine",
+              "correct": false
             }
-          ]
-        },
-        {
-          "type": "heading",
-          "level": 3,
-          "text": "How germs get into the body"
-        },
-        {
-          "type": "bullets",
-          "items": [
-            "Bites from insects (mostly bacteria).",
-            "Through the nose, by breathing contaminated air.",
-            "Through the mouth, by eating or drinking contaminated food or water.",
-            "Through the skin, or by body-to-body contact with an infected person."
-          ]
-        },
-        {
-          "type": "heading",
-          "level": 3,
-          "text": "Common diseases"
-        },
-        {
-          "type": "table",
-          "headers": [
-            "Disease (cause)",
-            "Spread / symptoms",
-            "Treatment / prevention"
           ],
-          "rows": [
+          "remediation": {
+            "explain": "Cholera causes heavy **vomiting and diarrhoea**, so the body becomes **dehydrated**. **ORS** puts the water back, and antibiotics kill the bacteria.",
+            "example": "Lost water → ORS. Bacteria → antibiotics.",
+            "retryQ": "Try again: Losing too much water from the body is called …",
+            "retryOptions": [
+              {
+                "text": "dehydration",
+                "correct": true
+              },
+              {
+                "text": "immunisation",
+                "correct": false
+              },
+              {
+                "text": "digestion",
+                "correct": false
+              }
+            ],
+            "retryHint": "Hint: 'hydro' means water."
+          }
+        },
+        {
+          "id": "sc3",
+          "type": "sectioncheck",
+          "q": "Which skin disease is caused by a lack of vitamin C?",
+          "options": [
             {
-              "cells": [
-                "Cholera (bacteria)",
-                "Waterborne. Vomiting, diarrhoea, dehydration; can kill.",
-                "Antibiotics; oral rehydration; clean water, hygiene."
-              ]
+              "text": "Ringworm",
+              "correct": false
             },
             {
-              "cells": [
-                "Typhoid (bacteria)",
-                "Dirty food and water. Fever, stomach pains, red spots.",
-                "Antibiotics; vaccination, hygiene, boil water."
-              ]
+              "text": "Scurvy",
+              "correct": true
             },
             {
-              "cells": [
-                "Tuberculosis, TB (bacteria)",
-                "Airborne. Attacks lungs: cough with sputum, weight loss.",
-                "Antibiotics; immunisation at birth; ventilation."
-              ]
-            },
-            {
-              "cells": [
-                "HIV and AIDS (virus)",
-                "Unprotected sex, infected blood, needles, mother to child.",
-                "No cure/vaccine. ARVs control it; safe behaviour."
-              ]
-            },
-            {
-              "cells": [
-                "Measles (virus)",
-                "Airborne. Fever, cough, red eyes, rash behind ears.",
-                "No cure; vaccinate at about 9 months."
-              ]
-            },
-            {
-              "cells": [
-                "Polio (virus)",
-                "Airborne. Fever, sore muscles, paralysis of legs.",
-                "No cure; oral polio vaccine; good sanitation."
-              ]
-            },
-            {
-              "cells": [
-                "Chicken pox (virus)",
-                "Very infectious, children. Itchy rash, fever.",
-                "Vaccination."
-              ]
+              "text": "Warts",
+              "correct": false
             }
-          ]
+          ],
+          "remediation": {
+            "explain": "**Scurvy** is not caused by a germ. It comes from too little **vitamin C**, found in oranges, lemons, guavas and tomatoes. Ringworm is a **fungus** and warts are a **virus**.",
+            "example": "Bleeding gums + no fruit and vegetables → scurvy.",
+            "retryQ": "Try again: Ringworm is caused by a …",
+            "retryOptions": [
+              {
+                "text": "fungus",
+                "correct": true
+              },
+              {
+                "text": "worm",
+                "correct": false
+              },
+              {
+                "text": "lack of vitamin C",
+                "correct": false
+              }
+            ],
+            "retryHint": "Hint: it is not a worm at all, despite its name."
+          }
         },
         {
-          "type": "heading",
-          "level": 3,
-          "text": "Common skin diseases"
+          "id": "sc4",
+          "type": "sectioncheck",
+          "q": "Which is a way HIV can spread?",
+          "options": [
+            {
+              "text": "Sharing needles with an infected person",
+              "correct": true
+            },
+            {
+              "text": "Hugging a friend",
+              "correct": false
+            },
+            {
+              "text": "Sharing a desk",
+              "correct": false
+            }
+          ],
+          "remediation": {
+            "explain": "HIV lives in **blood and body fluids**. It spreads through sharing needles, infected blood, unprotected sex, and from a mother to her baby. It does **not** spread by hugging, playing or sharing a desk.",
+            "example": "Blood → yes. Hugs and handshakes → no.",
+            "retryQ": "Try again: Which drugs help control HIV?",
+            "retryOptions": [
+              {
+                "text": "ARVs",
+                "correct": true
+              },
+              {
+                "text": "Antibiotics",
+                "correct": false
+              },
+              {
+                "text": "Vitamin C",
+                "correct": false
+              }
+            ],
+            "retryHint": "Hint: they are given free in government clinics."
+          }
         },
         {
-          "type": "bullets",
-          "items": [
-            "**Ringworm** — caused by a fungus; inflamed patch, spread by contact.",
-            "**Scabies** — contagious rash caused by mites that burrow into the skin.",
-            "**Scurvy** — deficiency disease from lack of Vitamin C; gums swell and bleed.",
-            "**Chicken pox & warts** — caused by viruses.",
-            "**Skin cancer** — from too much UV radiation from the sun; prevent with sunscreen."
-          ]
-        },
-        {
-          "type": "note",
-          "lines": [
-            "Most viral diseases cannot be cured but can be prevented by immunisation. Most bacterial diseases can be treated with antibiotics. AIDS = Acquired Immune Deficiency Syndrome, caused by HIV."
-          ]
-        },
-        {
-          "type": "tip",
-          "lines": [
-            "First decide if a disease is viral (usually no cure, prevented by vaccine) or bacterial (often treated with antibiotics) — it answers many questions.",
-            "Learn which diseases are waterborne (cholera, typhoid) and which are airborne (TB, measles, flu, polio)."
-          ]
-        },
-        {
+          "id": "qc1",
           "type": "quickcheck",
-          "q": "Name the virus that causes AIDS.",
-          "a": "HIV (Human Immunodeficiency Virus).",
-          "level": "Easy"
+          "level": "Easy",
+          "q": "Fill in: Health is a state of not having a …",
+          "a": "disease (not being sick)."
         },
         {
+          "id": "qc2",
           "type": "quickcheck",
-          "q": "Is cholera caused by a virus or by bacteria?",
-          "a": "Bacteria.",
-          "level": "Medium"
+          "level": "Easy",
+          "q": "Fill in: Bacteria and … are examples of disease-causing micro-organisms.",
+          "a": "viruses."
         },
         {
-          "type": "mistake",
-          "wrong": "Antibiotics can cure viral diseases like measles.",
-          "correct": "Antibiotics treat bacterial diseases; most viral diseases are prevented by immunisation, not cured by antibiotics."
+          "id": "qc3",
+          "type": "quickcheck",
+          "level": "Easy",
+          "q": "Fill in: Cholera, tuberculosis and typhoid are examples of diseases caused by …",
+          "a": "bacteria."
         },
         {
-          "type": "exam",
-          "q": "State two ways HIV can be transmitted.",
-          "a": "Through unprotected sex with an infected person and through infected blood transfusion. (Also sharing needles, or mother to child.)"
+          "id": "qc4",
+          "type": "quickcheck",
+          "level": "Medium",
+          "q": "Fill in: Antiretrovirals are drugs given to … patients so that they live longer.",
+          "a": "HIV and AIDS patients."
         },
         {
-          "type": "summary",
-          "items": [
-            "Viruses are non-living and mostly have no cure; bacteria are living and many are treatable.",
-            "Cholera and typhoid are waterborne; TB, measles, flu and polio are airborne.",
-            "Skin diseases: ringworm (fungus), scabies (mites), scurvy (lack of Vitamin C).",
-            "More health facilities reduce the spread of disease."
-          ]
+          "id": "qc5",
+          "type": "quickcheck",
+          "level": "Easy",
+          "q": "Fill in: … is a disease that attacks and damages the lungs.",
+          "a": "Tuberculosis (TB)."
         },
         {
+          "id": "qc6",
+          "type": "quickcheck",
+          "level": "Medium",
+          "q": "Give two differences between a virus and a bacterium.",
+          "a": "A virus is smaller and cannot live on its own; bacteria are larger and can live on their own. (Also: viruses are thought to be non-living, bacteria are living; most viral diseases have no cure.)"
+        },
+        {
+          "id": "qc7",
+          "type": "quickcheck",
+          "level": "Medium",
+          "q": "Name two ways viruses and bacteria can enter the body.",
+          "a": "Any two: insect bites, breathing in dirty air through the nose, eating or drinking dirty food or water, touching an infected person."
+        },
+        {
+          "id": "qc8",
+          "type": "quickcheck",
+          "level": "Easy",
+          "q": "List two symptoms of cholera.",
+          "a": "Any two: a lot of vomiting, diarrhoea, dehydration, weakness and tiredness."
+        },
+        {
+          "id": "qc9",
+          "type": "quickcheck",
+          "level": "Easy",
+          "q": "Name two diseases of the skin.",
+          "a": "Any two: ringworm, measles, scabies, scurvy, warts, chicken pox, skin cancer."
+        },
+        {
+          "id": "qc10",
+          "type": "quickcheck",
+          "level": "Medium",
+          "q": "Give two things the Zambian government is doing to fight diseases.",
+          "a": "Any two: building more clinics and hospitals, opening training centres for health workers, giving ARVs and other medicines free, giving free vaccines to children."
+        },
+        {
+          "id": "qz1",
           "type": "quiz",
           "quizKey": "2.1 Diseases",
           "quizTitle": "2.1 Diseases — Practice Quiz",
           "questionCount": 15
+        },
+        {
+          "id": "ex1",
+          "type": "exam",
+          "q": "Exam alert: when a question asks how to treat or prevent a disease, first decide what causes it.",
+          "a": "Bacteria → antibiotics can treat it. Virus → no cure for most, so prevention with vaccines and hygiene. Scurvy → vitamin C foods."
         }
       ]
     },
@@ -516,132 +1330,782 @@
       "grade": "7",
       "blocks": [
         {
-          "type": "objectives",
-          "items": [
-            "Identify fruits and seeds used as food.",
-            "State the importance of fruits in improving health."
-          ]
-        },
-        {
-          "type": "think",
-          "lines": [
-            "Which fruits grow naturally near your home?",
-            "Why do you feel healthier when you eat fruit?"
-          ]
-        },
-        {
-          "type": "keyterms",
-          "rows": [
+          "id": "gl",
+          "type": "glossary",
+          "entries": [
             {
-              "term": "Indigenous fruit",
-              "def": "A fruit that grows naturally in the wild."
+              "word": "fruit",
+              "meaning": "The part of a plant that holds the seeds 🍊",
+              "how": "It grows from the ovary of a flower after fertilisation.",
+              "examples": [
+                "A mango is a **fruit** with one big seed inside."
+              ]
             },
             {
-              "term": "Exotic fruit",
-              "def": "A fruit brought from another country but grown locally."
+              "word": "ovary",
+              "meaning": "The female part of a flower that holds the ovules 🌸",
+              "how": "After fertilisation its walls grow bigger and it becomes the fruit.",
+              "examples": [
+                "The **ovary** of a flower becomes the fruit."
+              ]
             },
             {
-              "term": "Legume",
-              "def": "A crop with seeds in pods, rich in protein (e.g. beans)."
+              "word": "ovules",
+              "meaning": "Tiny parts inside the ovary that become seeds",
+              "how": "Each fertilised ovule grows into one seed.",
+              "examples": [
+                "The **ovules** inside a pawpaw flower become its many black seeds."
+              ]
             },
             {
-              "term": "Cereal",
-              "def": "A grain crop rich in carbohydrates (e.g. maize)."
+              "word": "indigenous",
+              "meaning": "Grows naturally in the wild in our country 🌳",
+              "how": "Nobody has to plant indigenous fruit trees; they were here from long ago.",
+              "examples": [
+                "Masuku and baobab are **indigenous** fruits."
+              ]
+            },
+            {
+              "word": "exotic",
+              "meaning": "First came from another country, but is now grown here 🚢",
+              "how": "Exotic fruits are planted on farms and in gardens.",
+              "examples": [
+                "Mangoes and oranges are **exotic** fruits."
+              ]
+            },
+            {
+              "word": "legume",
+              "meaning": "A plant whose seeds grow in pods 🫛",
+              "how": "Legumes belong to the pea and bean families.",
+              "examples": [
+                "Beans, groundnuts and soya beans are **legumes**."
+              ]
+            },
+            {
+              "word": "cereal",
+              "meaning": "A grass plant grown for its grains (seeds) that we eat 🌽",
+              "how": "Cereal grains are often dried, and some are ground into meal or flour.",
+              "examples": [
+                "Maize, millet and rice are **cereals**."
+              ]
+            },
+            {
+              "word": "root nodules",
+              "meaning": "Small lumps on the roots of legumes",
+              "how": "They take nitrogen from the air and turn it into nitrates that make the soil richer.",
+              "examples": [
+                "Pull up a bean plant and you can see its **root nodules**."
+              ]
+            },
+            {
+              "word": "staple food",
+              "meaning": "The food that is the main part of a person's diet 🍽️",
+              "how": "In Zambia it is nshima, made from maize meal.",
+              "examples": [
+                "Nshima is our **staple food**."
+              ]
+            },
+            {
+              "word": "proteins",
+              "meaning": "Nutrients that build and repair the body 💪",
+              "how": "They are the building blocks of body cells, tissues and muscles.",
+              "examples": [
+                "Beans and soya beans are rich in **proteins**."
+              ]
+            },
+            {
+              "word": "carbohydrates",
+              "meaning": "Nutrients that give the body energy ⚡",
+              "how": "Cereals have a lot of them; fruits have them as fruit sugars.",
+              "examples": [
+                "Nshima gives us **carbohydrates**."
+              ]
+            },
+            {
+              "word": "vitamins",
+              "meaning": "Substances in food that keep the body healthy",
+              "how": "We need them in small amounts, and each one has its own job.",
+              "examples": [
+                "Oranges are rich in **vitamins**, especially vitamin C."
+              ]
+            },
+            {
+              "word": "minerals",
+              "meaning": "Simple nutrients the body needs in very small amounts",
+              "how": "Iron, calcium and magnesium are minerals.",
+              "examples": [
+                "Beans give us the **minerals** iron and calcium."
+              ]
+            },
+            {
+              "word": "fibre",
+              "meaning": "The rough part of food that we cannot digest",
+              "how": "It helps food move through the gut and prevents constipation.",
+              "examples": [
+                "Fruits and green beans give us **fibre**."
+              ]
             }
           ]
         },
         {
+          "id": "p1",
           "type": "paragraph",
-          "text": "After a flower's ovary is fertilised it becomes a **fruit**; the ovules inside become seeds. Fruits are an important part of our diet because they contain many useful nutrients. Most are eaten raw, so we get all the minerals."
+          "text": "In lower grades we learnt the parts of a flower. The [[ovary]] is the female part. After it is fertilised, its walls grow bigger and it becomes a [[fruit]], and the [[ovules]] inside become seeds. So a fruit is the part of a plant that holds the seeds."
         },
         {
-          "type": "heading",
-          "level": 3,
-          "text": "Fruits used as food"
+          "id": "img1",
+          "type": "image",
+          "url": "/notes/g7-sci-2-2-fruits.jpg",
+          "caption": "🍇 Different types of fruits"
         },
         {
-          "type": "bullets",
-          "items": [
-            "**Indigenous fruits** grow naturally in the wild — e.g. masuku, murula, mawi (monkey orange), manego (snot apple), mubuyu (baobab).",
-            "**Exotic fruits** come from other countries but are grown locally — e.g. mangoes, avocados, oranges, pawpaws, bananas, pineapples."
-          ]
+          "id": "p2",
+          "type": "paragraph",
+          "text": "Fruits are a very important part of our diet. They have many useful nutrients for growth, and they keep the body healthy. Most fruits are eaten raw, so we get all their minerals. We also eat dried fruits, canned fruits and fresh fruit juice. Dieticians say every meal should include some fruit."
         },
         {
-          "type": "heading",
-          "level": 3,
-          "text": "Seeds used as food"
-        },
-        {
-          "type": "bullets",
-          "items": [
-            "**Legumes** bear seeds in pods and have root nodules that fix nitrogen into the soil. Examples: beans, cowpeas, groundnuts, soya beans. Rich in **proteins**.",
-            "**Cereals (grain crops)** are grown for grains rich in **carbohydrates**. Examples: maize, sorghum, millet, rice, wheat."
-          ]
-        },
-        {
-          "type": "heading",
-          "level": 3,
-          "text": "Why fruits keep us healthy"
-        },
-        {
-          "type": "bullets",
-          "items": [
-            "Carbohydrates (fruit sugars) give energy.",
-            "Vitamins and minerals protect the body from disease.",
-            "Proteins build and repair cells.",
-            "Fibre helps digestion and prevents constipation.",
-            "Citrus fruits (oranges) are rich in Vitamin C, which prevents scurvy.",
-            "They are low in fat and contain a lot of water."
-          ]
-        },
-        {
-          "type": "note",
-          "lines": [
-            "Sick people, especially those who are HIV positive, should eat plenty of fruit — it tastes nice and is easy to eat even with a poor appetite."
-          ]
-        },
-        {
+          "id": "t1",
           "type": "tip",
           "lines": [
-            "Learn one clear example for each group: an indigenous fruit, an exotic fruit, a legume and a cereal — questions often ask you to pick the odd one out."
+            "**Two big groups to remember:** fruits are **indigenous** (wild) or **exotic** (from other countries). Seeds we eat are **legumes** or **cereals**."
           ]
         },
         {
-          "type": "quickcheck",
-          "q": "Which vitamin in oranges prevents scurvy?",
-          "a": "Vitamin C.",
-          "level": "Easy"
+          "id": "h1",
+          "type": "heading",
+          "level": 2,
+          "text": "Fruits used as food 🍊"
         },
         {
-          "type": "quickcheck",
-          "q": "Name the two main groups of seeds eaten as food.",
-          "a": "Legumes and cereals.",
-          "level": "Medium"
+          "id": "p3",
+          "type": "paragraph",
+          "text": "Many different fruits grow in Zambia. There are two groups: [[indigenous]] fruits and [[exotic]] fruits. Fruits have different flavours and textures, and most of them taste good."
         },
         {
-          "type": "mistake",
-          "wrong": "An orange is a cereal.",
-          "correct": "An orange is a fruit; cereals are grain crops like maize and millet."
+          "id": "tb1",
+          "type": "table",
+          "headers": [
+            "Indigenous fruits 🌳",
+            "Exotic fruits 🚢"
+          ],
+          "rows": [
+            {
+              "cells": [
+                "Grow naturally in the wild",
+                "First came from other countries"
+              ]
+            },
+            {
+              "cells": [
+                "Nobody needs to plant them",
+                "Planted on farms and in gardens"
+              ]
+            },
+            {
+              "cells": [
+                "Masuku, muzilili, murula, muchinga-chinga",
+                "Mangoes, avocados, oranges, pawpaws"
+              ]
+            },
+            {
+              "cells": [
+                "Mawi (monkey orange), manego (snot apple)",
+                "Passion fruits, bananas, grapes"
+              ]
+            },
+            {
+              "cells": [
+                "Mubuyu (baobab), mpundu, black plum",
+                "Pineapples"
+              ]
+            }
+          ]
         },
         {
-          "type": "exam",
-          "q": "State the main nutrient found in legumes.",
-          "a": "Legumes are a good source of proteins, which build and repair the body."
+          "id": "n1",
+          "type": "note",
+          "lines": [
+            "Some exotic fruits grow on **huge farms in Zambia**, for example mangoes and pineapples."
+          ]
         },
         {
-          "type": "summary",
+          "id": "n2",
+          "type": "note",
+          "lines": [
+            "**Did you know?** Every year, from the end of October to mid-November, about **ten million** straw-coloured fruit bats fly to **Kasanka National Park**. Most come from the Congolese forest. At sunset they fly out to eat the ripe fruits around the park, such as mangoes, waterberries and mpundu."
+          ]
+        },
+        {
+          "id": "th1",
+          "type": "think",
+          "lines": [
+            "Name four fruits that you can eat. Which are indigenous and which are exotic?",
+            "Draw each fruit you named. Which wild fruits grow near your home?"
+          ]
+        },
+        {
+          "id": "h2",
+          "type": "heading",
+          "level": 2,
+          "text": "Seeds used as food 🌱"
+        },
+        {
+          "id": "p4",
+          "type": "paragraph",
+          "text": "Plants store food in their seeds. The seed uses this food when it germinates and a new plant starts to grow. When we eat seeds, we use this stored food too. The seeds we eat are in two main groups: [[legume]]s and [[cereal]]s. **Tap each group** to learn about it."
+        },
+        {
+          "id": "te1",
+          "type": "tapexplore",
           "items": [
-            "A fruit develops from the ovary; seeds develop from ovules.",
-            "Indigenous fruits grow in the wild; exotic fruits come from other countries.",
-            "Legumes give mainly proteins; cereals give mainly carbohydrates.",
-            "Fruits supply energy, vitamins, minerals, proteins, fibre and water."
+            {
+              "key": "legumes",
+              "name": "Legumes 🫛",
+              "url": "/notes/g7-sci-2-2-legumes.jpg",
+              "role": "Plants in the pea and bean families that bear their seeds in pods. Examples: beans, peas, cowpeas, groundnuts, soya beans and lentils. Legume seeds are a very good source of [[proteins]], which build and repair body cells, tissues and muscles.",
+              "parts": "Groundnuts and soya beans also give fats and oils for energy. Groundnuts are made into cooking oil, peanut butter and sweets, eaten raw, boiled or roasted, or ground into sauces. Beans are baked or dried, cowpeas are usually eaten green, and green beans give fibre."
+            },
+            {
+              "key": "cereals",
+              "name": "Cereals 🌽",
+              "url": "/notes/g7-sci-2-2-cereals.jpg",
+              "role": "Grass plants grown for their grains (seeds), so they are also called grain crops. Examples: maize, sorghum, millet, rice, wheat, oats and barley. Their grains have a lot of [[carbohydrates]], so they give us a lot of energy.",
+              "parts": "Grains are often dried, and some are ground into meal or flour. Products include maize meal, sorghum meal, bread flour, pasta, cornflakes and puffed rice."
+            }
           ]
         },
         {
+          "id": "h3",
+          "type": "heading",
+          "level": 3,
+          "text": "How legumes make the soil richer"
+        },
+        {
+          "id": "p5",
+          "type": "paragraph",
+          "text": "Legumes have [[root nodules]] on their roots. Farmers plant beans and groundnuts partly because they feed the soil."
+        },
+        {
+          "id": "fl1",
+          "type": "flow",
+          "steps": [
+            {
+              "text": "Nitrogen in the air",
+              "note": "plants cannot use it as it is"
+            },
+            {
+              "text": "Root nodules capture it",
+              "note": "on the roots of beans, groundnuts and soya beans"
+            },
+            {
+              "text": "It is changed into nitrates",
+              "note": "a plant food"
+            },
+            {
+              "text": "Nitrates go into the soil",
+              "note": "the soil becomes more fertile for the next crop"
+            }
+          ]
+        },
+        {
+          "id": "tb2",
+          "type": "table",
+          "headers": [
+            "Legumes 🫛",
+            "Cereals 🌽"
+          ],
+          "rows": [
+            {
+              "cells": [
+                "Seeds grow in pods",
+                "Grains grow on a grass plant"
+              ]
+            },
+            {
+              "cells": [
+                "Rich in **proteins** (body building)",
+                "Rich in **carbohydrates** (energy)"
+              ]
+            },
+            {
+              "cells": [
+                "Root nodules make the soil richer",
+                "No root nodules"
+              ]
+            },
+            {
+              "cells": [
+                "Beans, peas, groundnuts, soya beans",
+                "Maize, sorghum, millet, rice, wheat"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "mk1",
+          "type": "mistake",
+          "wrong": "A groundnut is a nut, so it is a cereal.",
+          "correct": "A groundnut grows in a pod, so it is a **legume**. Cereals are grains like maize and millet."
+        },
+        {
+          "id": "n3",
+          "type": "note",
+          "lines": [
+            "**Did you know?** Soya flour has **twice** as much protein as lean meat."
+          ]
+        },
+        {
+          "id": "h4",
+          "type": "heading",
+          "level": 2,
+          "text": "Cereals in Zambia 🇿🇲"
+        },
+        {
+          "id": "p6",
+          "type": "paragraph",
+          "text": "Many [[staple food]]s around the world come from cereals such as maize, rice, sorghum, millet and wheat. Our staple food in Zambia is **nshima**, made from maize meal. We also make porridge from sorghum, millet, oats and wheat."
+        },
+        {
+          "id": "b1",
+          "type": "bullets",
+          "items": [
+            "**Katata** is a drink made from millet. It has no alcohol.",
+            "**Munkoyo** is made from maize meal or sorghum meal and dried munkoyo roots.",
+            "**Chibwantu** is also made from cereals."
+          ]
+        },
+        {
+          "id": "n4",
+          "type": "note",
+          "lines": [
+            "**Did you know?** Teff is an old North African cereal with the smallest grain in the world. It is rich in protein, iron, vitamin C, calcium and fibre, and in Ethiopia it is still used to bake a flat bread."
+          ]
+        },
+        {
+          "id": "h5",
+          "type": "heading",
+          "level": 2,
+          "text": "Fruits and seeds for good health 💪"
+        },
+        {
+          "id": "p7",
+          "type": "paragraph",
+          "text": "It is important to eat a variety of fruits and seeds, because they give us the nutrients we need to stay healthy. Fruits help us in many ways:"
+        },
+        {
+          "id": "nm1",
+          "type": "numbers",
+          "items": [
+            "**Energy:** fruits have carbohydrates as fruit sugars, which give us energy to work.",
+            "**Protection:** their [[vitamins]] and [[minerals]] protect the body from diseases.",
+            "**Building:** they give some proteins that build and repair cells and tissues.",
+            "**Healing:** they help the body get better faster when we are sick.",
+            "**Digestion:** they give [[fibre]], which helps digestion and prevents constipation.",
+            "**Immune system:** they make it stronger. Citrus fruits like oranges are rich in vitamin C, which protects us from **scurvy**.",
+            "**Low in fat:** this makes fruit a healthy snack.",
+            "**Water:** most fruits contain a lot of water, and water makes up about 60 percent of the body."
+          ]
+        },
+        {
+          "id": "n5",
+          "type": "note",
+          "lines": [
+            "Sick people, especially those who are HIV positive, should eat enough fruit. Fruits taste nice, so they are easy to eat even when a person does not feel hungry.",
+            "Eating plenty of fruit regularly is also believed to lower the risk of high blood pressure and heart disease."
+          ]
+        },
+        {
+          "id": "h6",
+          "type": "heading",
+          "level": 3,
+          "text": "Vitamins in fruits and seeds"
+        },
+        {
+          "id": "p8",
+          "type": "paragraph",
+          "text": "**Tap each vitamin** to see where we find it and what it does in the body."
+        },
+        {
+          "id": "te2",
+          "type": "tapexplore",
+          "items": [
+            {
+              "key": "vit-a",
+              "name": "Vitamin A",
+              "role": "Found in orange fruits such as apricots, peaches, pawpaws and mangoes.",
+              "parts": "Prevents eye problems, strengthens the immune system, helps cells grow and keeps the skin healthy."
+            },
+            {
+              "key": "vit-b1",
+              "name": "Vitamin B1 (thiamine)",
+              "role": "Found in whole grains of cereals, soya beans, peas, beans and pineapple.",
+              "parts": "Helps change carbohydrates into energy, and is needed for the heart, muscles and nervous system to work well."
+            },
+            {
+              "key": "vit-b2",
+              "name": "Vitamin B2 (riboflavin)",
+              "role": "Found in peas, beans and lentils.",
+              "parts": "Needed for growth, helps change carbohydrates into energy, and helps make red blood cells."
+            },
+            {
+              "key": "vit-b3",
+              "name": "Vitamin B3 (niacin)",
+              "role": "Found in peanuts and whole grains of cereals.",
+              "parts": "Helps change food into energy, keeps the skin healthy and is important for the nerves."
+            },
+            {
+              "key": "vit-b6",
+              "name": "Vitamin B6",
+              "role": "Found in soya beans, lentils, peanuts, sunflower seeds and pineapple.",
+              "parts": "Important for the brain and nerves, helps break down proteins and helps make red blood cells."
+            },
+            {
+              "key": "vit-b9",
+              "name": "Vitamin B9 (folic acid)",
+              "role": "Found in dried beans, whole grains of cereals and avocados.",
+              "parts": "Helps make red blood cells, and is needed to make the material in our cells that carries our features from parents."
+            },
+            {
+              "key": "vit-c",
+              "name": "Vitamin C",
+              "role": "Found in citrus fruits (oranges, lemons), strawberries, kiwi fruit, guavas and pineapples.",
+              "parts": "Keeps bones, teeth, gums and blood vessels healthy, helps the body take in iron, helps wounds heal and helps the brain work. Too little vitamin C causes scurvy."
+            }
+          ]
+        },
+        {
+          "id": "h7",
+          "type": "heading",
+          "level": 3,
+          "text": "Minerals in fruits and seeds"
+        },
+        {
+          "id": "tb3",
+          "type": "table",
+          "headers": [
+            "Mineral",
+            "Found in",
+            "What it does"
+          ],
+          "rows": [
+            {
+              "cells": [
+                "**Iron**",
+                "Beans, lentils, chickpeas, avocados, pears",
+                "Carries oxygen in the blood, helps build muscles, controls the growth of cells"
+              ]
+            },
+            {
+              "cells": [
+                "**Calcium**",
+                "Beans, raw lentils, soya beans",
+                "Builds strong bones and teeth, controls muscles, helps blood clot, keeps blood pressure steady"
+              ]
+            },
+            {
+              "cells": [
+                "**Magnesium**",
+                "Soya beans, peanuts, avocados, pears",
+                "Helps nerves and muscles work, helps form teeth and bones, helps the body use carbohydrates"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "t2",
+          "type": "tip",
+          "lines": [
+            "**Quick link:** vitamin C → oranges and guavas → no scurvy. Legumes → proteins. Cereals → carbohydrates (energy)."
+          ]
+        },
+        {
+          "id": "h8",
+          "type": "heading",
+          "level": 2,
+          "text": "Words to know 📖"
+        },
+        {
+          "id": "kt1",
+          "type": "keyterms",
+          "rows": [
+            {
+              "term": "Fruit",
+              "def": "the part of a plant that holds the seeds; it grows from the ovary"
+            },
+            {
+              "term": "Indigenous fruit",
+              "def": "a fruit that grows naturally in the wild"
+            },
+            {
+              "term": "Exotic fruit",
+              "def": "a fruit that came from another country but is grown here"
+            },
+            {
+              "term": "Legume",
+              "def": "a plant whose seeds grow in pods; rich in proteins"
+            },
+            {
+              "term": "Cereal",
+              "def": "a grass plant grown for its grains; rich in carbohydrates"
+            },
+            {
+              "term": "Root nodules",
+              "def": "lumps on legume roots that make the soil richer"
+            },
+            {
+              "term": "Staple food",
+              "def": "the main food in a person's diet (nshima in Zambia)"
+            },
+            {
+              "term": "Vitamins and minerals",
+              "def": "nutrients needed in small amounts to keep the body healthy"
+            }
+          ]
+        },
+        {
+          "id": "h9",
+          "type": "heading",
+          "level": 2,
+          "text": "Check yourself ✏️"
+        },
+        {
+          "id": "sc1",
+          "type": "sectioncheck",
+          "q": "Which of these is an indigenous fruit?",
+          "options": [
+            {
+              "text": "Mango",
+              "correct": false
+            },
+            {
+              "text": "Masuku",
+              "correct": true
+            },
+            {
+              "text": "Orange",
+              "correct": false
+            }
+          ],
+          "remediation": {
+            "explain": "**Masuku** grows naturally in the wild, so it is **indigenous**. Mangoes and oranges first came from other countries, so they are **exotic**.",
+            "example": "Indigenous: masuku, mawi, mubuyu. Exotic: mango, orange, banana.",
+            "retryQ": "Try again: Which of these is an EXOTIC fruit?",
+            "retryOptions": [
+              {
+                "text": "Mubuyu (baobab)",
+                "correct": false
+              },
+              {
+                "text": "Pineapple",
+                "correct": true
+              },
+              {
+                "text": "Mawi (monkey orange)",
+                "correct": false
+              }
+            ],
+            "retryHint": "Hint: it grows on big farms after it was brought from other countries."
+          }
+        },
+        {
+          "id": "sc2",
+          "type": "sectioncheck",
+          "q": "Legume seeds are a very good source of …",
+          "options": [
+            {
+              "text": "proteins",
+              "correct": true
+            },
+            {
+              "text": "carbohydrates",
+              "correct": false
+            },
+            {
+              "text": "water",
+              "correct": false
+            }
+          ],
+          "remediation": {
+            "explain": "Legumes like beans and soya beans are rich in **proteins**, which build and repair the body. **Cereals** are the ones rich in carbohydrates.",
+            "example": "Beans → proteins. Maize → carbohydrates.",
+            "retryQ": "Try again: Which seed is a CEREAL?",
+            "retryOptions": [
+              {
+                "text": "Soya beans",
+                "correct": false
+              },
+              {
+                "text": "Groundnuts",
+                "correct": false
+              },
+              {
+                "text": "Millet",
+                "correct": true
+              }
+            ],
+            "retryHint": "Hint: it is a grass plant grown for its grains."
+          }
+        },
+        {
+          "id": "sc3",
+          "type": "sectioncheck",
+          "q": "How do legumes make the soil richer?",
+          "options": [
+            {
+              "text": "Their root nodules turn nitrogen from the air into nitrates",
+              "correct": true
+            },
+            {
+              "text": "Their leaves fall and rot",
+              "correct": false
+            },
+            {
+              "text": "They use up the water in the soil",
+              "correct": false
+            }
+          ],
+          "remediation": {
+            "explain": "Legumes have **root nodules**. These capture **nitrogen** from the air and change it into **nitrates**, which make the soil fertile.",
+            "example": "Air nitrogen → root nodules → nitrates → richer soil.",
+            "retryQ": "Try again: The lumps on the roots of a bean plant are called …",
+            "retryOptions": [
+              {
+                "text": "root hairs",
+                "correct": false
+              },
+              {
+                "text": "root nodules",
+                "correct": true
+              },
+              {
+                "text": "pods",
+                "correct": false
+              }
+            ],
+            "retryHint": "Hint: the word starts with 'root n…'."
+          }
+        },
+        {
+          "id": "sc4",
+          "type": "sectioncheck",
+          "q": "Which vitamin in oranges protects us from scurvy?",
+          "options": [
+            {
+              "text": "Vitamin A",
+              "correct": false
+            },
+            {
+              "text": "Vitamin C",
+              "correct": true
+            },
+            {
+              "text": "Vitamin B1",
+              "correct": false
+            }
+          ],
+          "remediation": {
+            "explain": "Citrus fruits such as oranges are rich in **vitamin C**, which keeps gums and blood vessels healthy and prevents **scurvy**.",
+            "example": "Bleeding gums? Eat oranges, guavas and pineapples for vitamin C.",
+            "retryQ": "Try again: Which vitamin, found in mangoes and pawpaws, prevents eye problems?",
+            "retryOptions": [
+              {
+                "text": "Vitamin A",
+                "correct": true
+              },
+              {
+                "text": "Vitamin C",
+                "correct": false
+              },
+              {
+                "text": "Vitamin B6",
+                "correct": false
+              }
+            ],
+            "retryHint": "Hint: look for it in orange-coloured fruits."
+          }
+        },
+        {
+          "id": "qc1",
+          "type": "quickcheck",
+          "level": "Easy",
+          "q": "What is a fruit?",
+          "a": "The part of a plant that holds the seeds. It grows from the ovary of a flower after fertilisation."
+        },
+        {
+          "id": "qc2",
+          "type": "quickcheck",
+          "level": "Easy",
+          "q": "Name any two exotic fruits.",
+          "a": "Any two: mangoes, avocados, oranges, pawpaws, passion fruits, bananas, grapes, pineapples."
+        },
+        {
+          "id": "qc3",
+          "type": "quickcheck",
+          "level": "Medium",
+          "q": "What are the functions of (a) proteins and (b) carbohydrates found in fruits?",
+          "a": "(a) Proteins build and repair body cells and tissues. (b) Carbohydrates give us energy to do work."
+        },
+        {
+          "id": "qc4",
+          "type": "quickcheck",
+          "level": "Medium",
+          "q": "(a) What are the two main classes of seeds used as food? (b) Apart from groundnuts, give one example of a seed in each class.",
+          "a": "(a) Legumes and cereals. (b) Legume: beans, peas, cowpeas or soya beans. Cereal: maize, sorghum, millet, rice or wheat."
+        },
+        {
+          "id": "qc5",
+          "type": "quickcheck",
+          "level": "Easy",
+          "q": "Name any two products of groundnuts.",
+          "a": "Any two: cooking oil, peanut butter, sweets, groundnut sauce."
+        },
+        {
+          "id": "qc6",
+          "type": "quickcheck",
+          "level": "Easy",
+          "q": "Which seed can be processed into cornflakes?",
+          "a": "Maize."
+        },
+        {
+          "id": "qc7",
+          "type": "quickcheck",
+          "level": "Easy",
+          "q": "What is our staple food in Zambia, and which cereal is it made from?",
+          "a": "Nshima, made from maize meal."
+        },
+        {
+          "id": "qc8",
+          "type": "quickcheck",
+          "level": "Medium",
+          "q": "Name two cereals that we use to make porridge.",
+          "a": "Any two: sorghum, millet, oats, wheat."
+        },
+        {
+          "id": "qc9",
+          "type": "quickcheck",
+          "level": "Medium",
+          "q": "Name a cereal that is made into flour, and a food made from flour.",
+          "a": "Wheat is made into flour; bread and pasta are made from flour. (Maize meal is also a flour.)"
+        },
+        {
+          "id": "qc10",
+          "type": "quickcheck",
+          "level": "Medium",
+          "q": "Name a cereal used for making a traditional drink.",
+          "a": "Millet (katata), or maize or sorghum (munkoyo)."
+        },
+        {
+          "id": "qz1",
           "type": "quiz",
           "quizKey": "2.2 Fruits",
           "quizTitle": "2.2 Fruits — Practice Quiz",
           "questionCount": 10
+        },
+        {
+          "id": "ex1",
+          "type": "exam",
+          "q": "Exam alert: questions often ask you to pick the odd one out.",
+          "a": "Know one group for each food: masuku = indigenous fruit, mango = exotic fruit, beans = legume (proteins), maize = cereal (carbohydrates), orange = vitamin C."
         }
       ]
     },
@@ -6078,6 +7542,527 @@
           "quizKey": "6.5 Safe Cycling",
           "quizTitle": "6.5 Safe Cycling — Practice Quiz",
           "questionCount": 6
+        }
+      ]
+    },
+    {
+      "seedKey": "g7eng_n_conjunctions",
+      "title": "Conjunctions — the joining words 🔗",
+      "subject": "English",
+      "grade": "7",
+      "blocks": [
+        {
+          "id": "g1",
+          "type": "glossary",
+          "entries": [
+            {
+              "word": "conjunction",
+              "meaning": "A joining word 🔗",
+              "how": "It sticks two words or two sentences together to make one longer, smoother sentence.",
+              "examples": [
+                "Mutale went to the market **and** bought tomatoes."
+              ]
+            },
+            {
+              "word": "and",
+              "meaning": "Adds information ➕",
+              "how": "Use it to add one more idea of the same kind.",
+              "examples": [
+                "We bought bread **and** milk.",
+                "Chipo sings **and** dances."
+              ]
+            },
+            {
+              "word": "but",
+              "meaning": "Shows contrast ↔️",
+              "how": "Use it when the second idea goes against the first one.",
+              "examples": [
+                "The bag is small **but** heavy.",
+                "He ran fast **but** missed the bus."
+              ]
+            },
+            {
+              "word": "or",
+              "meaning": "Shows a choice 🤔",
+              "how": "Use it when there are two options and only one will happen.",
+              "examples": [
+                "Do you want tea **or** milk?",
+                "We can walk **or** take the bus."
+              ]
+            },
+            {
+              "word": "so",
+              "meaning": "Shows a result ➡️",
+              "how": "The first part is the reason; what comes after so is the result. Careful — because gives the reason, so gives the result.",
+              "examples": [
+                "It was hot, **so** we opened the windows.",
+                "Bwalya studied hard, **so** he passed."
+              ]
+            },
+            {
+              "word": "yet",
+              "meaning": "A surprising contrast 😮",
+              "how": "Like but, only stronger — the second idea is really unexpected.",
+              "examples": [
+                "It rained all day, **yet** the match continued.",
+                "She is young, **yet** very wise."
+              ]
+            },
+            {
+              "word": "because",
+              "meaning": "Gives the reason — WHY 🎯",
+              "how": "Use it when the second part explains why the first part happened.",
+              "examples": [
+                "Chipo stayed home **because** she was sick.",
+                "We hurried **because** the bus was leaving."
+              ]
+            },
+            {
+              "word": "although",
+              "meaning": "A surprise between two ideas 🎭",
+              "how": "The second part is surprising after the first. It can even start the sentence — then add a comma.",
+              "examples": [
+                "**Although** it was raining, we played.",
+                "He smiled **although** he lost the game."
+              ]
+            },
+            {
+              "word": "if",
+              "meaning": "Sets a condition 🔑",
+              "how": "One thing will only happen when the other happens first.",
+              "examples": [
+                "**If** you study, you will pass.",
+                "**If** it rains, we will stay inside."
+              ]
+            },
+            {
+              "word": "unless",
+              "meaning": "Means 'if you do not' 🚫",
+              "how": "A negative condition — the first thing happens except when the second is done.",
+              "examples": [
+                "You will miss the bus **unless** you hurry.",
+                "**Unless** you water it, the plant will die."
+              ]
+            },
+            {
+              "word": "when",
+              "meaning": "Tells the time ⏰",
+              "how": "Use it to say at what moment something happened.",
+              "examples": [
+                "The learners became quiet **when** the teacher entered."
+              ]
+            },
+            {
+              "word": "while",
+              "meaning": "Two things at the same time ⏳",
+              "how": "Both actions are happening together.",
+              "examples": [
+                "Mother cooked **while** I swept the floor."
+              ]
+            },
+            {
+              "word": "before",
+              "meaning": "Order of events — first this ⬅️",
+              "how": "The action after before happens later in time.",
+              "examples": [
+                "Wash your hands **before** you eat."
+              ]
+            },
+            {
+              "word": "after",
+              "meaning": "Order of events — then this ➡️",
+              "how": "The action after after happened first.",
+              "examples": [
+                "We played **after** we finished homework."
+              ]
+            },
+            {
+              "word": "since",
+              "meaning": "From that time, or a reason 📅",
+              "how": "It can mean from a past moment, or work as a softer because.",
+              "examples": [
+                "I have lived here **since** 2020.",
+                "**Since** you are ready, let us go."
+              ]
+            },
+            {
+              "word": "either … or",
+              "meaning": "A choice pair 🤝",
+              "how": "Either opens the choice; or must follow with the second option.",
+              "examples": [
+                "**Either** you come now, **or** we leave."
+              ]
+            },
+            {
+              "word": "neither … nor",
+              "meaning": "A negative pair 🚫",
+              "how": "Neither means not one; nor brings the second not. Never pair neither with or!",
+              "examples": [
+                "**Neither** Bwalya **nor** Chipo was late."
+              ]
+            },
+            {
+              "word": "both … and",
+              "meaning": "A together pair 👥",
+              "how": "Both announces that two things are included; and joins them.",
+              "examples": [
+                "**Both** Chanda **and** Mutale passed."
+              ]
+            },
+            {
+              "word": "not only … but also",
+              "meaning": "An emphasis pair ⭐",
+              "how": "It mentions two things, and the second is even more impressive.",
+              "examples": [
+                "**Not only** did it rain, **but** it **also** hailed."
+              ]
+            }
+          ]
+        },
+        {
+          "id": "p1",
+          "type": "paragraph",
+          "text": "A [[conjunction]] is a **joining word**. It works like glue — it sticks two words or two sentences together to make one longer, smoother sentence."
+        },
+        {
+          "id": "t1",
+          "type": "tip",
+          "lines": [
+            "There are **3 families** of joining words. Let’s meet them one by one — with a little game in each! 🎮"
+          ]
+        },
+        {
+          "id": "h1",
+          "type": "heading",
+          "level": 2,
+          "text": "Coordinating — joining equals"
+        },
+        {
+          "id": "kp1",
+          "type": "keypoints",
+          "items": [
+            "[[and]] adds · [[but]] contrast · [[or]] choice · [[so]] result · [[yet]] surprise contrast",
+            "Both sides of the sentence are **equal**"
+          ]
+        },
+        {
+          "id": "p2",
+          "type": "paragraph",
+          "text": "These join words or sentences of **equal importance** — two ideas that could each stand on their own."
+        },
+        {
+          "id": "kt1",
+          "type": "keyterms",
+          "rows": [
+            {
+              "term": "and",
+              "def": "adds information"
+            },
+            {
+              "term": "but",
+              "def": "shows contrast"
+            },
+            {
+              "term": "or",
+              "def": "shows a choice"
+            },
+            {
+              "term": "so",
+              "def": "shows a result"
+            },
+            {
+              "term": "yet",
+              "def": "an unexpected contrast"
+            }
+          ]
+        },
+        {
+          "id": "ex1",
+          "type": "picture",
+          "caption": "Watch the glue work",
+          "lines": [
+            "Mutale went to the market. **+** She bought tomatoes.",
+            "→ Mutale went to the market **and** bought tomatoes. ✨"
+          ]
+        },
+        {
+          "id": "qc1",
+          "type": "quickcheck",
+          "q": "Bwalya was tired. He kept on studying. Which joining word fits best?",
+          "a": "Bwalya was tired **but** he kept on studying. 💪 The two ideas fight each other — so we use **but**."
+        },
+        {
+          "id": "pr1",
+          "type": "practice",
+          "q": "I like mangoes …… I do not like lemons.",
+          "options": [
+            {
+              "text": "but",
+              "correct": true
+            },
+            {
+              "text": "because",
+              "correct": false
+            },
+            {
+              "text": "so",
+              "correct": false
+            }
+          ],
+          "correctNote": "✓ Correct! The two ideas pull against each other."
+        },
+        {
+          "id": "sc1",
+          "type": "sectioncheck",
+          "label": "SECTION CHECK — Coordinating",
+          "q": "It started raining, …… we ran inside.",
+          "options": [
+            {
+              "text": "or",
+              "correct": false
+            },
+            {
+              "text": "so",
+              "correct": true
+            },
+            {
+              "text": "yet",
+              "correct": false
+            }
+          ],
+          "remediation": {
+            "explain": "[[so]] shows a **result**. The rain is the reason — running inside is what happened **because of it**.",
+            "example": "I was hungry, **so** I ate my nshima. The sun was hot, **so** we sat under the mango tree.",
+            "retryQ": "Try a similar one: The test was easy, …… everyone passed.",
+            "retryOptions": [
+              {
+                "text": "yet",
+                "correct": false
+              },
+              {
+                "text": "so",
+                "correct": true
+              },
+              {
+                "text": "or",
+                "correct": false
+              }
+            ],
+            "retryHint": "Hint: which word shows a RESULT?"
+          }
+        },
+        {
+          "id": "h2",
+          "type": "heading",
+          "level": 2,
+          "text": "Subordinating — one idea depends on the other"
+        },
+        {
+          "id": "kp2",
+          "type": "keypoints",
+          "items": [
+            "Join a **main clause** to a **dependent clause**",
+            "[[because]] = why · [[if]]/[[unless]] = condition · [[when]]/[[while]]/[[before]]/[[after]]/[[since]] = time · [[although]] = surprise"
+          ]
+        },
+        {
+          "id": "p3",
+          "type": "paragraph",
+          "text": "These join a **main clause** to a **dependent clause** — one part of the sentence leans on the other, telling us **why**, **when** or **on what condition**."
+        },
+        {
+          "id": "p4",
+          "type": "paragraph",
+          "text": "[[because]] [[although]] [[if]] [[when]] [[while]] [[before]] [[after]] [[since]] [[unless]]"
+        },
+        {
+          "id": "ex2",
+          "type": "picture",
+          "caption": "Hear them in real sentences",
+          "lines": [
+            "Chipo stayed at home **because** she was sick.",
+            "**Although** it was raining, we continued playing.",
+            "Wash your hands **before** you eat."
+          ]
+        },
+        {
+          "id": "pr2",
+          "type": "practice",
+          "q": "Zacheus climbed a tree …… he was short.",
+          "options": [
+            {
+              "text": "and",
+              "correct": false
+            },
+            {
+              "text": "because",
+              "correct": true
+            },
+            {
+              "text": "but",
+              "correct": false
+            }
+          ],
+          "correctNote": "✓ Yes! because tells us WHY he climbed."
+        },
+        {
+          "id": "pr3",
+          "type": "practice",
+          "q": "The learners became quiet …… the teacher entered.",
+          "options": [
+            {
+              "text": "when",
+              "correct": true
+            },
+            {
+              "text": "or",
+              "correct": false
+            },
+            {
+              "text": "yet",
+              "correct": false
+            }
+          ],
+          "correctNote": "✓ Right! when tells us the TIME it happened."
+        },
+        {
+          "id": "sc2",
+          "type": "sectioncheck",
+          "label": "SECTION CHECK — Subordinating",
+          "q": "…… you study hard, you will pass the exam.",
+          "options": [
+            {
+              "text": "But",
+              "correct": false
+            },
+            {
+              "text": "If",
+              "correct": true
+            },
+            {
+              "text": "So",
+              "correct": false
+            }
+          ],
+          "remediation": {
+            "explain": "[[if]] sets a **condition** — the passing **depends** on the studying. One part of the sentence leans on the other.",
+            "example": "**If** you water the plant, it will grow. You will be late **unless** you hurry. (unless = if you do not)",
+            "retryQ": "Try a similar one: You will miss the bus …… you run.",
+            "retryOptions": [
+              {
+                "text": "unless",
+                "correct": true
+              },
+              {
+                "text": "although",
+                "correct": false
+              },
+              {
+                "text": "when",
+                "correct": false
+              }
+            ],
+            "retryHint": "Hint: unless means 'if you do not'."
+          }
+        },
+        {
+          "id": "h3",
+          "type": "heading",
+          "level": 2,
+          "text": "Conjunction pairs — words that work as a team"
+        },
+        {
+          "id": "kp3",
+          "type": "keypoints",
+          "items": [
+            "[[either … or]] · [[neither … nor]] · [[both … and]] · [[not only … but also]]",
+            "Pairs always travel together — see one, expect its partner"
+          ]
+        },
+        {
+          "id": "p5",
+          "type": "paragraph",
+          "text": "Some conjunctions are always used **in pairs**. If you see the first one, its partner must follow!"
+        },
+        {
+          "id": "p6",
+          "type": "paragraph",
+          "text": "[[either … or]] [[neither … nor]] [[both … and]] [[not only … but also]]"
+        },
+        {
+          "id": "ex3",
+          "type": "picture",
+          "caption": "Pairs in action",
+          "lines": [
+            "**Both** Chanda **and** Mutale passed the test.",
+            "**Not only** did it rain, **but** it **also** hailed."
+          ]
+        },
+        {
+          "id": "pr4",
+          "type": "practice",
+          "q": "Neither Bwalya …… Chipo was late for class.",
+          "options": [
+            {
+              "text": "nor",
+              "correct": true
+            },
+            {
+              "text": "or",
+              "correct": false
+            },
+            {
+              "text": "and",
+              "correct": false
+            }
+          ],
+          "correctNote": "✓ Perfect! neither always brings its partner nor."
+        },
+        {
+          "id": "sc3",
+          "type": "sectioncheck",
+          "label": "SECTION CHECK — Conjunction pairs",
+          "q": "…… only did Mwansa sing, but she also danced.",
+          "options": [
+            {
+              "text": "Both",
+              "correct": false
+            },
+            {
+              "text": "Not",
+              "correct": true
+            },
+            {
+              "text": "Either",
+              "correct": false
+            }
+          ],
+          "remediation": {
+            "explain": "The pair is [[not only … but also]]. When you see **but also** later in the sentence, its partner **not only** must come first. Pairs always travel together!",
+            "example": "**Not only** is Zed clever, **but** he is **also** friendly. **Either** you come now, **or** we leave.",
+            "retryQ": "Try a similar one: …… Chanda or Taonga will bring the ball.",
+            "retryOptions": [
+              {
+                "text": "Neither",
+                "correct": false
+              },
+              {
+                "text": "Either",
+                "correct": true
+              },
+              {
+                "text": "Both",
+                "correct": false
+              }
+            ],
+            "retryHint": "Hint: or pairs with Either; nor pairs with Neither."
+          }
+        },
+        {
+          "id": "ex4",
+          "type": "exam",
+          "q": "Conjunction questions appear in **every** Grade 7 English paper — like Part 2 of the paper you practised.",
+          "a": "Master these and those marks are yours."
         }
       ]
     }

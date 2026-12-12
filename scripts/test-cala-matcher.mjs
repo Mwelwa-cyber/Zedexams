@@ -29,6 +29,7 @@ import { dirname, join } from "node:path";
 import Module from "node:module";
 
 const require = createRequire(import.meta.url);
+const {modularAdminModules} = require("../functions/testFixtures/modularAdminStub.js");
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const ROOT = join(__dirname, "..");
 const CALA = join(ROOT, "functions/agents/runners/cala.js");
@@ -82,6 +83,7 @@ console.error = (...args) => {
 const origLoad = Module._load;
 Module._load = function (request, parent, ...rest) {
   if (request === "firebase-admin") return fakeAdmin;
+  if (request.startsWith("firebase-admin/")) return modularAdminModules(fakeAdmin)[request];
   return origLoad.call(this, request, parent, ...rest);
 };
 
@@ -203,6 +205,39 @@ await test("unknown topic yields a 'topic not found' gap", async () => {
     `expected a 'topic not found' gap, got ${JSON.stringify(out.gaps)}`
   );
   assert(out.citations.length === 0, "no citations for unknown topic");
+});
+
+console.log("\nCala matcher — draft hand-off guard");
+
+await test("missing aria output → 'Aria must run first' (ordering)", async () => {
+  let threw = null;
+  try {
+    await runCala({ job: { input: KNOWN_INPUT, output: {} } });
+  } catch (err) {
+    threw = err;
+  }
+  assert(threw, "runCala should throw when there is no aria output");
+  assert(/Aria must run first/.test(threw.message),
+    `expected the ordering message, got: ${threw.message}`);
+});
+
+await test("aria ran but draft is empty → 'empty draft' (not ordering)", async () => {
+  // Aria output exists (it ran) but the draft came back falsy. The message
+  // must NOT claim Aria failed to run — that misdirected the incident this
+  // guard was added for.
+  for (const draft of [null, "", undefined]) {
+    let threw = null;
+    try {
+      await runCala({ job: { input: KNOWN_INPUT, output: { aria: { draft } } } });
+    } catch (err) {
+      threw = err;
+    }
+    assert(threw, `runCala should throw on an empty draft (${JSON.stringify(draft)})`);
+    assert(/empty draft/i.test(threw.message),
+      `expected the 'empty draft' message for ${JSON.stringify(draft)}, got: ${threw.message}`);
+    assert(!/must run first/i.test(threw.message),
+      `empty-draft message must not blame ordering, got: ${threw.message}`);
+  }
 });
 
 console.log("\nCala matcher — internals");

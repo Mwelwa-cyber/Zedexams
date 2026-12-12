@@ -37,6 +37,8 @@ import {
   normalizeMarks,
   MARKS_BOUNDS,
 } from '../../utils/questionType.js'
+import { hydrateTableData } from '../../utils/tableData.js'
+import { ACTIVITY_IDS as QUESTION_ACTIVITY_IDS } from '../../config/questionActivities.js'
 
 // The canonical question-type helpers now live in src/utils/questionType.js
 // (the single source of truth shared by the editor, importers, scorer, and
@@ -91,7 +93,7 @@ export const tiptapDoc = z
 
 /**
  * A reference to a parametrised diagram in the catalog
- * (src/components/diagrams/diagramCatalog.js). The renderer looks up the
+ * (src/curriculum/diagrams/diagramCatalog.js). The renderer looks up the
  * entry by `libraryKey` and merges these `params` on top of the entry's
  * defaults. Stored as pure data so the teacher can re-open the picker
  * later and tweak labels.
@@ -120,6 +122,12 @@ const BLOOM_LEVELS = ['remember', 'understand', 'apply', 'analyze', 'evaluate', 
 // MCQ subtypes mirror the Zambian PRISCA exam-paper categories. They are a
 // PURE display/preset hint — the underlying answer model is still 4-option MCQ.
 const SUBTYPES = ['vocab', 'spelling', 'punctuation', 'sentence_ordering']
+// Per-question rollup of the shared Document Understanding Engine's structural
+// verdict. 'ok' = passed; 'warning' = imported but has a soft issue (e.g. an
+// [UNCLEAR] span, no answer key); 'error' = a hard problem (e.g. an MCQ missing
+// an option). Kept in sync with functions/documentEngine/validationEngineCore.js
+// via scripts/test-document-engine-parity.mjs.
+const VALIDATION_STATUSES = ['ok', 'warning', 'error']
 
 /**
  * The question record AFTER normalisation, ready to persist.
@@ -153,7 +161,92 @@ export const questionSchema = z
     // Optional Bloom's cognitive level the teacher tags (no inference — a
     // question is only counted as a level once explicitly set).
     bloom: z.enum(BLOOM_LEVELS).optional(),
+    // The ACTIVITY the question is — "tracing", "picture_matching", or simply
+    // its own type for a plain question. Distinct from `type`, which is only the
+    // render structure that carries it. Validated against the activity registry
+    // so a typo cannot invent an activity, and optional so every existing
+    // question stays valid under .strict().
+    activityType: z.enum(QUESTION_ACTIVITY_IDS).optional(),
+    // The syllabus outcome the question targets. Free text because it is quoted
+    // from the curriculum module, not chosen from an enum — but bounded, and
+    // optional so every existing question stays valid under .strict().
+    learningOutcome: z.string().max(300).optional(),
+    // An ORAL item — the teacher asks it aloud or watches the child do it and
+    // ticks the paper ("Sound out the alphabet"). Early-years papers are mostly
+    // these. Optional and only ever written as true, so every existing question
+    // stays valid under .strict().
+    oral: z.literal(true).optional(),
+    // What the teacher says aloud for this item, when it differs from the
+    // printed wording. Printed in the Teacher's script, never on the paper.
+    teacherScript: z.string().max(500).optional(),
+    // ── CBC curriculum tagging + import provenance ──
+    // These sit alongside `topic` (already above) so an imported past-paper
+    // question can carry its full CBC placement, and the shared Document
+    // Understanding Engine can stamp how confident it was and whether the
+    // question passed structural validation. All default to a neutral value so
+    // legacy docs + hand-authored questions never carry surprising data and the
+    // auto-save loop can't fail mid-edit on a missing field.
+    subtopic: z.string().max(200).default(''),
+    competency: z.string().max(200).default(''),
+    specificOutcome: z.string().max(500).default(''),
+    curriculum: z.string().max(100).default(''),
+    // 0..1 confidence the importer/OCR attaches to this question (null = not
+    // set, e.g. hand-authored). Nullable so the editor can clear it back to
+    // "unknown" rather than implying a false 0.
+    aiConfidence: z.number().min(0).max(1).nullable().default(null),
+    // Rollup of the validation engine's verdict for this card, surfaced as a
+    // status chip in the editor. 'ok' on legacy/hand-authored questions.
+    validationStatus: z.enum(VALIDATION_STATUSES).default('ok'),
     order: z.number().int().min(0).max(10000),
+
+    // ── Past-paper quiz coaching (spec §4.1) ──
+    //
+    // What practice mode says AFTER a learner has answered: why the right
+    // answer is right, why the option THEY picked is wrong, and something to
+    // remember it by. Every field is optional, so every question written
+    // before this existed stays valid under `.strict()` — and this schema is
+    // strict, which is why they have to be declared here at all: a teacher
+    // opening a coached question in the quiz editor would otherwise fail to
+    // save it, on a field they never touched and cannot see.
+    //
+    // `explanationStatus` is the gate the whole feature turns on. Only
+    // 'approved' lets prose reach a child (functions/shared/paperQuiz/
+    // explanationGate.js), and the enum lives THERE rather than being
+    // duplicated here as a z.enum: the gate reads any unrecognised value as
+    // `missing` and shows the answer alone, so the browser, the server and
+    // this schema cannot disagree about what counts as approved. Defaulted to
+    // 'missing' rather than left undefined so an unexplained question says so
+    // rather than being silent about it.
+    //
+    // Field-level bounds are HERE and not in firestore.rules on purpose. See
+    // the ⚠️ EXPRESSION BUDGET note above `validQuestionFields` — a previous
+    // version of that function validated ~35 fields and every scanned
+    // past-paper import started failing to save with an opaque permissions
+    // error once a real question crossed the 1000-expression cap.
+    explanationStatus: z.enum(['missing', 'ai_draft', 'approved']).default('missing'),
+    // ≤ 40 words (§6). The character cap is the backstop; the word limit is
+    // the drafter's and the reviewer's job.
+    why: z.string().max(2000).default(''),
+    // Keyed by option LETTER — {A: '…', C: '…'} — which is what an author
+    // writes and what the marking scheme uses. The panel converts from the
+    // index it holds, so "why C is wrong" is scoped to the option the learner
+    // actually picked rather than to a generic wrong one.
+    distractors: z.record(z.string().max(2), z.string().max(1500)).default({}),
+    // A worked line or a memory hook ("one collar, two sleeves"), never a rule
+    // restated.
+    example: z.string().max(2000).default(''),
+    // The stable id topic mastery is keyed on (§4.3). Falls back to `topic`
+    // when absent, so a paper authored before this existed still contributes.
+    topicId: z.string().max(120).default(''),
+    // Where to send a learner who wants more: the note for this topic, and a
+    // game that covers it. Curriculum LINKS rather than generated prose, which
+    // is why the explanation gate does not strip them.
+    noteRef: z.string().max(200).default(''),
+    gameSlug: z.string().max(80).default(''),
+    // Who approved the prose, and when. Written only by the studio's review
+    // queue (server-side); the editor never sets them.
+    approvedBy: z.string().max(128).default(''),
+    approvedAt: z.any().nullable().default(null),
 
     // ── Rich-text: HTML (legacy, kept for read-path compat) ──
     sharedInstruction: z.string().max(100000).default(''),
@@ -352,10 +445,30 @@ export const questionSchema = z
       .max(20)
       .optional(),
     diagramMode: z.enum(['labeled', 'identify']).optional(),
+    //   NOTE the persisted rows shape: Firestore rejects nested arrays, so a
+    //   row is stored as { cells: [...] } rather than a bare array. The editor
+    //   holds rows as string[][]; src/utils/tableData.js folds/unfolds at the
+    //   write/read boundaries. (The old rows: [[...]] schema shape could never
+    //   actually reach Firestore — every data-table save threw "Nested arrays
+    //   are not supported" in the SDK before the write left the browser.)
+    //   Caps are 10 × 16 (not the hand-editor's 6 × 12) because reconstructed
+    //   scan tables — e.g. a school timetable — legitimately run 7-8 columns.
+    //   This schema deliberately accepts ONLY the persisted { cells } shape:
+    //   the single parse gateway is normalizeQuestionPayload
+    //   (src/utils/questionWritePayload.js), which calls serializeTableData
+    //   BEFORE the safeParse, so an in-memory string[][] table never reaches
+    //   this validator. Rejecting bare nested arrays here is a feature — it
+    //   keeps the Firestore "Nested arrays are not supported" crash out of
+    //   any future write path that skips the fold.
     tableData: z
       .object({
-        headers: z.array(z.string().max(60)).max(6).default([]),
-        rows: z.array(z.array(z.string().max(60)).max(6)).max(12).default([]),
+        headers: z.array(z.string().max(60)).max(10).default([]),
+        rows: z
+          .array(
+            z.object({ cells: z.array(z.string().max(60)).max(10).default([]) }).strict()
+          )
+          .max(16)
+          .default([]),
       })
       .strict()
       .nullable()
@@ -419,6 +532,58 @@ export const questionSchema = z
     reviewNotes: z.array(z.string().max(2000)).default([]),
     importWarnings: z.array(z.string().max(2000)).default([]),
     sourcePage: z.union([z.string(), z.number(), z.null()]).default(null),
+    // The PRINTED question number on the source paper (e.g. 47), as read by the
+    // importer. Distinct from `sourcePage`, whose meaning varies by import path
+    // (page index for scans, question number for the server past-paper import).
+    // Drives the Document Understanding Engine's numbering analysis (missing /
+    // duplicate / out-of-order) in the editor — including after a reload.
+    // null for hand-authored questions and papers with no usable numbering.
+    sourceQuestionNumber: z.number().int().min(1).max(9999).nullable().default(null),
+    // Where this question's OWN printed figure sits on the uploaded source
+    // paper (importer-written): 1-based page + an optional {x,y,w,h}
+    // fractional crop box. Feeds the editor's "Crop from page" (which page to
+    // open, and the AI-detected initial crop rectangle). Optional so every
+    // existing question stays valid under .strict(); only written when the
+    // importer located a figure.
+    figureMeta: z
+      .object({
+        sourcePage: z.number().int().min(1).max(9999).nullable().default(null),
+        box: z
+          .object({
+            x: z.number(),
+            y: z.number(),
+            w: z.number(),
+            h: z.number(),
+          })
+          .strict()
+          .nullable()
+          .default(null),
+      })
+      .strict()
+      .optional(),
+    // Lineage for a question inserted from the Central Question Bank: the
+    // questionBank doc id it was deep-cloned from. Present only on bank-sourced
+    // copies (hand-authored / imported / AI questions omit it). Lets the bank's
+    // usage analytics and future de-dup trace a paper question back to its source.
+    sourceBankId: z.string().max(64).optional(),
+
+    // "Tick on the paper": the printed page this question is answered ON, and
+    // where each option's circle sits (0–1 fractions of the page). Carries NO
+    // answer — the key stays in `correctAnswer`, so the exam strip and marking
+    // treat this as an ordinary MCQ. Written only by the Past Paper Studio's
+    // tick-page tool; optional so every other question is unchanged.
+    // See src/utils/tickPageCore.js.
+    tickPage: z
+      .object({
+        imageUrl: z.string().min(1).max(2000),
+        imageAlt: z.string().max(300),
+        zones: z.array(z.object({ x: z.number().min(0).max(1), y: z.number().min(0).max(1) }).strict()).min(2).max(6),
+        zoneSize: z.number().min(0.015).max(0.14),
+        zoneShape: z.enum(['circle', 'box']).optional(),
+        page: z.number().int().min(1).max(9999).optional(),
+      })
+      .strict()
+      .optional(),
 
     // ── Versioning ──
     contentVersion: z.literal(3),
@@ -509,7 +674,7 @@ function isPlainObject(v) {
  * Normalise a raw Firestore question document for safe consumption by the
  * UI + the grader.
  *
- * Sibling of coerceQuiz / coerceAttempt — see src/schemas/quiz.js + attempt.js
+ * Sibling of coerceQuiz / coerceAttempt — see src/shared/schemas/quiz.js + attempt.js
  * for the established pattern. Same asymmetry: writes are strict, reads are
  * permissive so legacy/partial docs already in Firestore don't blank the UI.
  *
@@ -585,6 +750,27 @@ export function coerceQuestion(raw) {
     }
   }
 
+  // CBC tagging + import provenance — coerce to safe shapes so a legacy or
+  // partially-broken doc never blanks the editor. Strings fall back to '';
+  // aiConfidence clamps to [0,1] or null; validationStatus falls back to 'ok'.
+  const str = (v, max) => {
+    if (v == null) return ''
+    const s = typeof v === 'string' ? v : String(v)
+    return s.length > max ? s.slice(0, max) : s
+  }
+  const rawConfidence = Number(raw.aiConfidence)
+  const aiConfidence = raw.aiConfidence == null || !Number.isFinite(rawConfidence)
+    ? null
+    : Math.max(0, Math.min(1, rawConfidence))
+  const validationStatus = VALIDATION_STATUSES.includes(raw.validationStatus)
+    ? raw.validationStatus
+    : 'ok'
+  const rawSourceNumber = Number(raw.sourceQuestionNumber)
+  const sourceQuestionNumber =
+    Number.isInteger(rawSourceNumber) && rawSourceNumber >= 1 && rawSourceNumber <= 9999
+      ? rawSourceNumber
+      : null
+
   return {
     ...raw,
     type,
@@ -594,6 +780,16 @@ export function coerceQuestion(raw) {
     marks,
     tolerance,
     correctRegion,
+    // Unfold the persisted { cells } rows back to the renderer's string[][]
+    // shape (see src/utils/tableData.js). Docs without a table keep null.
+    tableData: hydrateTableData(raw.tableData),
+    subtopic: str(raw.subtopic, 200),
+    competency: str(raw.competency, 200),
+    specificOutcome: str(raw.specificOutcome, 500),
+    curriculum: str(raw.curriculum, 100),
+    aiConfidence,
+    validationStatus,
+    sourceQuestionNumber,
   }
 }
 
@@ -601,3 +797,4 @@ export const QUESTION_TYPES_LIST = QUESTION_TYPES
 export const DIFFICULTIES_LIST = DIFFICULTIES
 export const BLOOM_LEVELS_LIST = BLOOM_LEVELS
 export const SUBTYPES_LIST = SUBTYPES
+export const VALIDATION_STATUSES_LIST = VALIDATION_STATUSES

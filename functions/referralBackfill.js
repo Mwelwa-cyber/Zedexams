@@ -30,8 +30,10 @@
  *     touching anything.
  */
 
-const admin = require("firebase-admin");
+const {FieldValue, getFirestore} = require("firebase-admin/firestore");
 const {onCall, HttpsError} = require("firebase-functions/v2/https");
+const {assertVerifiedAuth} = require("./authGuard");
+const {isAdminRole} = require("./aiService");
 
 const REGION = "us-central1";
 const BATCH_SIZE = 100;
@@ -41,10 +43,11 @@ const REFERRAL_CODE_LENGTH = 8;
 const MAX_MINT_ATTEMPTS = 6;
 
 function generateReferralCode() {
-  const bytes = require("node:crypto").randomBytes(REFERRAL_CODE_LENGTH);
+  // crypto.randomInt draws uniformly over the alphabet (no modulo bias).
+  const {randomInt} = require("node:crypto");
   let code = "";
   for (let i = 0; i < REFERRAL_CODE_LENGTH; i += 1) {
-    code += REFERRAL_ALPHABET[bytes[i] % REFERRAL_ALPHABET.length];
+    code += REFERRAL_ALPHABET[randomInt(REFERRAL_ALPHABET.length)];
   }
   return code;
 }
@@ -61,7 +64,7 @@ async function mintAndPersistCode(db, uid) {
     if (snap.exists) continue;          // collision — try again
     await lookupRef.set({
       uid,
-      createdAt: admin.firestore.FieldValue.serverTimestamp(),
+      createdAt: FieldValue.serverTimestamp(),
     });
     return code;
   }
@@ -69,17 +72,17 @@ async function mintAndPersistCode(db, uid) {
 }
 
 const backfillReferralCodes = onCall({
+  maxInstances: 2,
   region: REGION,
   timeoutSeconds: 60,
   memory: "256MiB",
 }, async (request) => {
-  const uid = request.auth?.uid;
-  if (!uid) throw new HttpsError("unauthenticated", "Sign in required.");
+  const uid = await assertVerifiedAuth(request, "Sign in required.");
 
-  const db = admin.firestore();
+  const db = getFirestore();
   const callerSnap = await db.collection("users").doc(uid).get();
   const role = callerSnap.exists ? (callerSnap.data()?.role || "") : "";
-  if (role !== "admin") {
+  if (!isAdminRole(role)) {
     throw new HttpsError("permission-denied", "Admin only.");
   }
 
@@ -157,7 +160,7 @@ const backfillReferralCodes = onCall({
     input: {dryRun, maxUsersPerCall: MAX_USERS_PER_CALL},
     output: {...summary, errors: summary.errors.slice(0, 10)},
     createdBy: uid,
-    createdAt: admin.firestore.FieldValue.serverTimestamp(),
+    createdAt: FieldValue.serverTimestamp(),
   }).catch((err) => console.warn("[referralBackfill] rollup write failed", err));
 
   return summary;

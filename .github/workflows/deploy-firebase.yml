@@ -3,8 +3,22 @@ name: Deploy Firebase
 # Runs automatically on every push to main that touches any Firebase-related
 # file. Also supports manual runs from the Actions tab (workflow_dispatch).
 #
-# Requires one GitHub repository secret:
-#   FIREBASE_TOKEN — generated once locally with `firebase login:ci`
+# Auth — provide ONE of these GitHub repository secrets (see DEPLOY.md):
+#   FIREBASE_DEPLOY_SERVICE_ACCOUNT_JSON — (preferred) JSON key of a service
+#                                          account in the examsprepzambia
+#                                          project with the Firebase Admin +
+#                                          Service Account User roles. Used via
+#                                          GOOGLE_APPLICATION_CREDENTIALS — the
+#                                          non-deprecated auth path, and immune
+#                                          to the personal-account security
+#                                          events that revoke login:ci tokens
+#                                          (which is what broke every deploy on
+#                                          2026-07-12).
+#   FIREBASE_TOKEN                       — (legacy fallback) `firebase login:ci`
+#                                          token. Still works but firebase-tools
+#                                          warns it is going away, and it dies
+#                                          whenever the issuing Google account
+#                                          has a password change/security event.
 #
 # The Vite frontend deploys separately via the sibling `deploy-hosting.yml`
 # workflow. This one only handles Firebase: Firestore rules + indexes,
@@ -33,6 +47,11 @@ on:
           - firestore
           - functions
           - storage
+      functions:
+        description: "Optional: force-deploy ONLY these functions (comma-separated names, e.g. getUpgradeQuote,setLinkPermission). Overrides target."
+        required: false
+        default: ""
+        type: string
 
 # Prevent two deploys running over each other.
 concurrency:
@@ -42,7 +61,36 @@ concurrency:
 jobs:
   deploy:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    # Fail-fast: one full deploy plus a single quick retry of any functions that
+    # report a transient failure.
+    #
+    # This cap is DERIVED, not guessed, and `npm run test:deploy-timeouts`
+    # fails the build if it stops covering the work below it:
+    #
+    #   ~5min  lint + test:all + both npm ci, before the deploy starts
+    #   20min  attempt 1, the full deploy   (FIREBASE_ATTEMPT_TIMEOUT_MINUTES)
+    #    1min  the backoff between attempts
+    #   20min  attempt 2 — WORST CASE. A retry narrowed to the failed functions
+    #          only needs FIREBASE_RETRY_TIMEOUT_MINUTES (8), but a retry after
+    #          a non-function failure (a 503 uploading rules, say) is still the
+    #          full target and needs the full budget.
+    #   ~2min  the Storage-rules read-back and job teardown
+    #   = 48 required; set to 52 so the budget is not sitting exactly on its
+    #        own line — which is precisely the state that failed below.
+    #
+    # It was 20, and that was NOT enough for even ONE attempt: the pre-deploy
+    # steps take a measured ~4min, leaving 16 for a full deploy of ~190
+    # functions that measurably takes 15m29s. The last green run (#783,
+    # 2026-08-20) finished with 23 SECONDS to spare; the very next one (#784,
+    # the spelling merge) went 40s over and GitHub killed the job. A killed
+    # job reports `cancelled`, deploy-hosting.yml correctly refuses to ship a
+    # frontend over functions that may not have landed, and production stays
+    # on the previous commit. Nothing in the deploy was wrong — the budget was.
+    #
+    # Raising this cascades into deploy-hosting.yml, which WAITS for this run:
+    # its FIREBASE_DEPLOY_TIMEOUT_SECONDS and its own job cap both have to grow
+    # with it. That is exactly the inequality test:deploy-timeouts enforces.
+    timeout-minutes: 52
 
     # Explicit minimum permissions — some org settings restrict actions
     # unless this is stated explicitly.
@@ -51,10 +99,10 @@ jobs:
 
     steps:
       - name: Check out repository
-        uses: actions/checkout@v5
+        uses: actions/checkout@v7
 
       - name: Set up Node.js
-        uses: actions/setup-node@v5
+        uses: actions/setup-node@v7
         with:
           node-version: "22"
           cache: "npm"
@@ -72,6 +120,13 @@ jobs:
       - name: Tests (importer + sanitize + schema)
         run: npm run test:all
 
+      # The deploy verdict decides whether a functions deploy stands, and every
+      # way it can be wrong is quiet — passing a stale function, or failing a
+      # deploy that finished and thereby skipping the Hosting deploy behind it.
+      # Prove it before trusting it, the same way the visual gate does.
+      - name: Test the deploy-log classifier
+        run: npm run test:deploy-log
+
       - name: Install function dependencies
         working-directory: functions
         run: |
@@ -81,23 +136,80 @@ jobs:
             npm install
           fi
 
-      - name: Verify FIREBASE_TOKEN secret is set
+      # Service-account auth (preferred) with a fallback to the legacy
+      # login:ci token — same convention as android-release.yml. The SA path
+      # exports GOOGLE_APPLICATION_CREDENTIALS via GITHUB_ENV so the deploy
+      # step below picks it up automatically.
+      - name: Set up Firebase deploy credentials
         env:
+          FIREBASE_DEPLOY_SERVICE_ACCOUNT_JSON: ${{ secrets.FIREBASE_DEPLOY_SERVICE_ACCOUNT_JSON }}
           FIREBASE_TOKEN: ${{ secrets.FIREBASE_TOKEN }}
         run: |
-          if [ -z "$FIREBASE_TOKEN" ]; then
-            echo "::error::FIREBASE_TOKEN secret is not set in repository secrets."
-            echo "::error::Generate one locally with: npx firebase-tools login:ci"
-            echo "::error::Then add it as a secret at Settings > Secrets and variables > Actions."
-            echo "::error::See DEPLOY.md for step-by-step instructions."
+          set -euo pipefail
+          if [ -n "${FIREBASE_DEPLOY_SERVICE_ACCOUNT_JSON:-}" ]; then
+            creds="$RUNNER_TEMP/firebase-deploy-sa.json"
+            printf '%s' "$FIREBASE_DEPLOY_SERVICE_ACCOUNT_JSON" > "$creds"
+            chmod 600 "$creds"
+            # Fail fast on a mangled paste rather than with an opaque auth
+            # error 10 minutes into the deploy.
+            client_email=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1])).get("client_email",""))' "$creds") || {
+              echo "::error::FIREBASE_DEPLOY_SERVICE_ACCOUNT_JSON is not valid JSON — re-paste the entire service-account key file."
+              exit 1
+            }
+            if [ -z "$client_email" ]; then
+              echo "::error::FIREBASE_DEPLOY_SERVICE_ACCOUNT_JSON parsed as JSON but has no client_email — is it really a service-account key?"
+              exit 1
+            fi
+            echo "GOOGLE_APPLICATION_CREDENTIALS=$creds" >> "$GITHUB_ENV"
+            echo "Deploying as service account: $client_email"
+          elif [ -n "${FIREBASE_TOKEN:-}" ]; then
+            echo "::warning::Using the deprecated FIREBASE_TOKEN (login:ci) auth, which any security event on the issuing Google account revokes. Add the FIREBASE_DEPLOY_SERVICE_ACCOUNT_JSON secret to switch to the supported service-account path — see DEPLOY.md."
+            echo "Token is present (length: ${#FIREBASE_TOKEN})"
+          else
+            echo "::error::Neither FIREBASE_DEPLOY_SERVICE_ACCOUNT_JSON nor FIREBASE_TOKEN secret is set."
+            echo "::error::Preferred: create a service account (Firebase Admin + Service Account User roles), add a JSON key, and paste the whole file into FIREBASE_DEPLOY_SERVICE_ACCOUNT_JSON."
+            echo "::error::Legacy: npx firebase-tools login:ci → FIREBASE_TOKEN."
+            echo "::error::Add secrets at Settings > Secrets and variables > Actions. See DEPLOY.md for step-by-step instructions."
             exit 1
           fi
-          echo "Token is present (length: ${#FIREBASE_TOKEN})"
 
+      # A named-function run exists for one case: a function left on older
+      # code by a failed update (e.g. the Cloud Run CPU quota, Dec 2026).
+      # firebase-tools records the new source hash even when Cloud Run refuses
+      # the revision, so a plain re-run says "Skipped (No changes detected)"
+      # and never touches it. Naming a function in --only functions:<name>
+      # makes firebase-tools deploy it regardless of the hash. The names arrive
+      # through env (never interpolated into the script) and are validated.
       - name: Resolve deploy target
         id: target
+        env:
+          DISPATCH_FUNCTIONS: ${{ github.event.inputs.functions }}
         run: |
-          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ] && [ -n "${DISPATCH_FUNCTIONS// /}" ]; then
+            # `read` stops at the first line break, which would quietly drop
+            # every name after it, so refuse a multi-line value outright.
+            case "${DISPATCH_FUNCTIONS}" in
+              *$'\n'*|*$'\r'*)
+                echo "::error::The functions input must be one line of comma-separated names."
+                exit 1 ;;
+            esac
+            only=""
+            IFS=',' read -ra names <<< "${DISPATCH_FUNCTIONS// /}"
+            for name in "${names[@]}"; do
+              [ -z "${name}" ] && continue
+              if ! printf '%s' "${name}" | grep -Eq '^[A-Za-z][A-Za-z0-9_]{0,62}$'; then
+                echo "::error::'${name}' is not a valid function name."
+                exit 1
+              fi
+              only="${only:+${only},}functions:${name}"
+            done
+            if [ -z "${only}" ]; then
+              echo "::error::The functions input held no function names."
+              exit 1
+            fi
+            echo "Force-deploying named functions only: ${only}"
+            echo "only=${only}" >> "$GITHUB_OUTPUT"
+          elif [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
             case "${{ github.event.inputs.target }}" in
               all)        echo "only=firestore,storage,functions" >> "$GITHUB_OUTPUT" ;;
               firestore)  echo "only=firestore"                    >> "$GITHUB_OUTPUT" ;;
@@ -110,86 +222,259 @@ jobs:
             echo "only=firestore,storage,functions" >> "$GITHUB_OUTPUT"
           fi
 
-      # Deploy with a TARGETED retry on transient per-function failures.
+      # Deploy once, fail fast, never trust a 0 exit code.
       #
-      # Deploying all ~136 functions in one shot makes Cloud Functions (Gen 2)
-      # return "HTTP Error: 409, unable to queue the operation" for a handful of
-      # them: there is a per-region cap on concurrent create/update operations,
-      # and a full deploy blows past it. firebase-tools LOGS those per-function
-      # failures but STILL EXITS 0 — so a green deploy could silently leave
-      # functions running stale code. That is exactly what bit the past-paper
-      # importer: #1418, #1425 and #1427 all reported a successful deploy while
-      # importPastPaperQuestions never actually updated (it kept the old
-      # 40-question cap in production).
+      # Deploying the Gen 2 functions can make Cloud Functions return
+      # "HTTP Error: 409, unable to queue the operation" for a handful of them.
+      # firebase-tools LOGS those per-function failures but STILL EXITS 0 — so a
+      # green deploy could silently leave functions running stale code. That is
+      # exactly what bit the past-paper importer: #1418/#1425/#1427 all reported
+      # a successful deploy while importPastPaperQuestions kept the old
+      # 40-question cap. So we scan the output for the per-function failure
+      # markers regardless of the exit code, retry only the failed set ONCE, and
+      # then fail the job loudly listing anything unresolved — a green check
+      # genuinely means "deployed".
       #
-      # So we don't trust the exit code: we scan the output for the per-function
-      # failure markers. On a retry we re-deploy ONLY the functions that failed,
-      # NOT the whole set. Re-running the full deploy just re-saturates the
-      # concurrency cap and fails a *different* 2-3 functions on every pass, so
-      # it never converges (that was the bug in #1433). A handful of targeted
-      # operations stays well under Firebase's recommended batch of 10, so the
-      # transient 409 clears and the failed set shrinks to zero. If functions are
-      # still failing after every attempt we fail the job loudly, so a green
-      # check genuinely means "deployed".
+      # NOTE: when the 409 is widespread and sticky (a random handful failing on
+      # every push for hours, even in tiny batches), it is NOT something this
+      # workflow can fix — it is a server-side condition (stuck/pending Cloud
+      # Functions operations, an exhausted operations quota, or a regional
+      # incident). Throwing more retries / chunking at it from CI only ties up a
+      # runner and submits more operations; we tried a 15-75s backoff (#1439), a
+      # 2-4min backoff (#1445), and sequential chunking (#1446), and none
+      # converged. So this step deliberately fails fast: one full deploy + one
+      # quick retry of the failed set, then a loud failure that points at the
+      # functions left stale, so the operator can clear the GCP-side backlog
+      # (cancel stuck operations / check quota) rather than wait out a 40-minute
+      # job that gets cancelled mid-deploy.
       - name: Deploy to Firebase
         env:
           FIREBASE_TOKEN: ${{ secrets.FIREBASE_TOKEN }}
           # Un-coloured, deterministic output so the failure-line parser below
           # never has to step around ANSI escape codes.
           NO_COLOR: "1"
+          # Each ATTEMPT gets its own clock, so an over-running deploy fails
+          # with a diagnosis instead of the job being killed under it. The job
+          # cap above is derived from these two numbers plus the work around
+          # them; test:deploy-timeouts holds them together.
+          FIREBASE_ATTEMPT_TIMEOUT_MINUTES: "20"
+          FIREBASE_RETRY_TIMEOUT_MINUTES: "8"
         run: |
           set -uo pipefail
 
-          # Names of the functions firebase-tools reported as failed. It logs
-          # each as "failed to update/create function .../functions/<name>" and
-          # sometimes STILL exits 0, so we always scan, regardless of exit code.
-          parse_failed() {
-            grep -iE "failed to (update|create) function" \
-              | grep -oiE "/functions/[A-Za-z0-9_-]+" \
-              | sed 's#/functions/##' \
-              | sort -u
-          }
+          # When service-account auth is configured (GOOGLE_APPLICATION_CREDENTIALS
+          # exported by the credentials step above), it must win: firebase-tools
+          # prefers FIREBASE_TOKEN whenever it is set, which would silently keep
+          # the deprecated (and revocable) token path alive.
+          if [ -n "${GOOGLE_APPLICATION_CREDENTIALS:-}" ]; then
+            unset FIREBASE_TOKEN
+          fi
 
           only="${{ steps.target.outputs.only }}"
-          max=6
+
+          # firebase-tools logs per-function failures and can still EXIT 0, so
+          # the output is always scanned regardless of the exit code.
+          #
+          # Which functions actually still need work is decided by
+          # scripts/deploy/functionsDeployLog.js, a tested module, NOT by a grep
+          # over the output.
+          #
+          # The grep it replaces asked "does the failure text appear anywhere",
+          # which is the wrong question: firebase-tools retries a throttled
+          # operation ITSELF, inside one deploy, and prints both the failure and
+          # the later success for the same function. On 2026-07-29 that read a
+          # finished deploy as failed and skipped the Hosting deploy behind it
+          # for 35 minutes. The module reads the log in ORDER — a function is
+          # unresolved only when its LAST event is a failure — and keeps every
+          # pre-existing 409 rule (queue race, idempotent "already exists", bare
+          # gen1 during a live race) applied to what is genuinely still failing.
+          # See functionsDeployLog.test.js, which enumerates the cases.
+          classify() { node scripts/deploy/classifyFunctionsDeploy.mjs "$@"; }
+
+
+          max=2            # one full deploy + one quick retry of the failed set
           attempt=0
+          code=0
+          out=""
+          all_out=""       # accumulated across attempts — a first-attempt
+                           # scheduler-trigger failure must survive the retry's
+                           # "no changes detected" masking (see the fatal check).
+          # The log is STREAMED through tee, not captured into `out=$(...)`.
+          # Command substitution buffers the whole deploy and only prints it
+          # once the command returns — so when run #784 hit the job cap, all
+          # 16 minutes of output died with the process and the log read:
+          #
+          #     ::group::Firebase deploy attempt 1/2
+          #     ##[error]The operation was canceled.
+          #
+          # Nothing about what was slow, which functions had landed, or whether
+          # it was progressing at all. A deploy that cannot be watched cannot be
+          # diagnosed, and a timeout is precisely when you need the tail.
+          # tee gives the classifier the same bytes it had before while the
+          # operator sees them live.
+          logdir="${RUNNER_TEMP}/firebase-deploy-logs"
+          mkdir -p "${logdir}"
+
           while : ; do
             attempt=$((attempt + 1))
-            echo "::group::Firebase deploy attempt ${attempt}/${max} (--only ${only})"
+            # Attempt 1 deploys everything. A retry NARROWED to the failed
+            # functions needs far less wall clock; a retry that is still the
+            # full target (a non-function failure — see below) needs the full
+            # budget, or it fails on its own clock and reports a timeout for
+            # whatever transient error actually caused the retry.
+            # Attempt 1 always gets the full budget, including a manual run of
+            # named functions (which also starts with "functions:").
+            if [ "${attempt}" -eq 1 ]; then
+              attempt_minutes="${FIREBASE_ATTEMPT_TIMEOUT_MINUTES}"
+            else
+              case "${only}" in
+                functions:*) attempt_minutes="${FIREBASE_RETRY_TIMEOUT_MINUTES}" ;;
+                *)           attempt_minutes="${FIREBASE_ATTEMPT_TIMEOUT_MINUTES}" ;;
+              esac
+            fi
+
+            echo "::group::Firebase deploy attempt ${attempt}/${max} (--only ${only}, cap ${attempt_minutes}min)"
+            logfile="${logdir}/attempt-${attempt}.log"
             set +e
-            out=$(npx firebase-tools@latest deploy \
+            # --kill-after gives firebase-tools 30s to exit on TERM before KILL.
+            timeout --kill-after=30s "${attempt_minutes}m" \
+              npx firebase-tools@latest deploy \
               --only "${only}" \
               --non-interactive \
               --project examsprepzambia \
-              --force 2>&1)
-            code=$?
+              --force 2>&1 | tee "${logfile}"
+            code=${PIPESTATUS[0]}
             set -e
-            echo "${out}"
             echo "::endgroup::"
+            out=$(cat "${logfile}")
+            all_out=$(printf '%s\n%s' "${all_out}" "${out}")
 
-            failed=$(printf '%s\n' "${out}" | parse_failed) || true
-
-            # Clean only when the CLI exited 0 AND no per-function failure slipped
-            # through behind that exit 0.
-            if [ "${code}" -eq 0 ] && [ -z "${failed}" ]; then
-              echo "Firebase deploy clean on attempt ${attempt}."
-              break
-            fi
-
-            if [ "${attempt}" -ge "${max}" ]; then
-              echo "::error::Firebase deploy still reporting failures after ${attempt} attempts. Some functions may be running stale code."
-              [ -n "${failed}" ] && printf '%s\n' "${failed}" | sed 's/^/::error::  unresolved function: /'
+            # 124 is `timeout` reporting it killed the command (137 if it had to
+            # escalate to KILL). This is NOT the transient per-function 409 the
+            # retry below exists for, and retrying a full deploy that just ran
+            # out of clock only submits more operations and ties up the runner
+            # — the same dead end #1439/#1445/#1446 already proved. Stop here
+            # and say so, with the log above intact.
+            if [ "${code}" -eq 124 ] || [ "${code}" -eq 137 ]; then
+              echo "::error::Firebase deploy attempt ${attempt} exceeded its ${attempt_minutes}-minute cap and was stopped. The streamed log above is the deploy up to that point — read its last lines to see what it was waiting on. If a clean deploy has simply grown past this budget, raise FIREBASE_ATTEMPT_TIMEOUT_MINUTES and the job's timeout-minutes together (test:deploy-timeouts enforces the relationship). If it is stuck, clear the GCP-side backlog: cancel pending Cloud Functions operations and check the operations quota."
               exit 1
             fi
 
-            # Narrow the NEXT attempt to ONLY the functions that just failed.
-            # (If the failure wasn't function-specific — e.g. a firestore.rules
-            # error — failed is empty, so we retry the original target as-is.)
+            # Functions still unresolved after THIS attempt — a function that
+            # failed and then succeeded within the attempt is already done, and
+            # retrying it would spend more of the very mutation quota whose
+            # exhaustion caused the failure.
+            failed=$(printf '%s\n' "${out}" | classify --retry-set) || true
+            # Stop once the deploy is clean, or after the final attempt.
+            if { [ "${code}" -eq 0 ] && [ -z "${failed}" ]; } || [ "${attempt}" -ge "${max}" ]; then
+              break
+            fi
+
+            # Narrow the retry to ONLY the functions still unresolved. (If the
+            # failure wasn't function-specific — e.g. a firestore.rules error —
+            # failed is empty, so we retry the original target as-is.)
+            #
+            # That full-target retry EARNS ITS KEEP and must not be dropped: on
+            # 2026-08-20 run #785 hit
+            #   Error: Request to .../rulesets had HTTP Error: 503
+            # uploading firestore.rules, and the retry released the rules
+            # cleanly. A non-function failure is not automatically a
+            # deterministic one — 503s, 429s and dropped connections all land
+            # here — so it gets a real second go, at the FULL attempt cap
+            # rather than the narrowed one, or it would fail on its own clock
+            # and report a timeout for what was really a transient 503.
             if [ -n "${failed}" ]; then
               only=$(printf '%s\n' "${failed}" | sed 's/^/functions:/' | paste -sd, -)
             fi
-
-            wait=$((attempt * 15))
-            echo "Deploy reported transient failure(s); retrying [--only ${only}] in ${wait}s…"
-            sleep "${wait}"
+            echo "Deploy reported unresolved failure(s); retrying [--only ${only}] in 30s…"
+            sleep 30
           done
+
+          # ---- Verdict ------------------------------------------------------
+          # Handed EVERY attempt's output, in order. Two reasons it must be the
+          # accumulated log rather than just the last attempt:
+          #   • a first-attempt Cloud Scheduler upsert failure must survive the
+          #     retry's "no changes detected" masking (that is how the backup
+          #     checkers once shipped green-but-dead), and
+          #   • a function the narrowed retry never mentions keeps whatever its
+          #     last reported state was, which fails closed.
+          # The verdict itself (order-aware resolution + the 409 rules + the
+          # scheduler rule) lives in scripts/deploy/functionsDeployLog.js and is
+          # tested; this step only decides WHAT to hand it.
+          if ! printf '%s\n' "${all_out}" | classify --verdict; then
+            exit 1
+          fi
+
+          # A non-function failure — firestore.rules, indexes, storage, or the
+          # CLI itself — leaves no per-function marker for the classifier to
+          # find, so a non-zero exit still has to be honoured here.
+          if [ "${code}" -ne 0 ]; then
+            # Detect a 401 authentication failure specifically — this is the
+            # pattern produced when the FIREBASE_TOKEN has been revoked by a
+            # Google account security event (password change, sign-out, etc.)
+            # or when the service account key is missing/invalid.
+            if printf '%s\n' "${out}" | grep -qi "HTTP Error: 401\|invalid authentication credentials\|authentication.*credential"; then
+              echo "::error::Firebase deploy failed with an authentication error (HTTP 401)."
+              echo "::error::The FIREBASE_TOKEN may have been revoked by a Google account security event (password change, suspicious sign-in, etc.). Fix options:"
+              echo "::error::  1. (Preferred) Add a FIREBASE_DEPLOY_SERVICE_ACCOUNT_JSON secret — a service-account key is not tied to a personal account and cannot be revoked this way. See DEPLOY.md."
+              echo "::error::  2. (Legacy) Rotate the token: npx firebase-tools@latest login:ci → update the FIREBASE_TOKEN secret at Settings > Secrets and variables > Actions."
+            # A Cloud Run capacity/quota refusal is a FUNCTION failure, but
+            # firebase-tools reports it in a shape the per-function classifier
+            # does not recognise ("Could not create or update Cloud Run service
+            # X, ... Quota exceeded ..." rather than the "Functions deploy had
+            # errors with the following functions:" block). Without this branch
+            # the verdict is "no function left unresolved" and the message below
+            # sends the operator to firestore.rules — which is what happened on
+            # run #785, where the real cause was the project's Cloud Run CPU
+            # quota in us-central1. Name it, because nothing else in the log
+            # will and it is not fixable from this repository.
+            elif printf '%s\n' "${out}" | grep -qi "Quota exceeded for total allowable CPU\|Could not create or update Cloud Run service"; then
+              echo "::error::Firebase deploy failed because Cloud Run refused to create or update one or more function services — see the 'Could not create or update Cloud Run service' line(s) above for which. This is a PROJECT-level capacity limit, not a fault in this repository and not something a retry fixes: raise the Cloud Run CPU quota for examsprepzambia in us-central1 (IAM & Admin → Quotas → 'Total CPU allocation' / Cloud Run Admin API), or free capacity by deleting unused Cloud Run revisions/services, then re-run this workflow from the Actions tab."
+            else
+              echo "::error::Firebase deploy exited ${code} with no unresolved per-function failure — likely a firestore.rules / indexes / storage or CLI error. See the log above."
+            fi
+            exit 1
+          fi
+
+          echo "Firebase deploy clean — all targets deployed."
+
+      # ---- Read back what production is actually enforcing (#2276) --------
+      # Deploying storage.rules proves we sent it. It does not prove the live
+      # ruleset still matches this repository: a rules edit made in the
+      # Firebase console never reaches git, so there is no push, no deploy and
+      # no signal at all, until an admin is denied a read that storage.rules
+      # allows. That is #2276 -- and nothing anywhere compared the two.
+      #
+      # GET only. The only write to production in this workflow is still the
+      # deploy above; this step reads the live ruleset back and compares it.
+      # Authentication is that deploy's own service account, so there is no
+      # second credential to provision or leak.
+      #
+      # A proven difference fails the job. "Could not check" does NOT:
+      # deploy-hosting.yml waits on this workflow, so reporting an unanswered
+      # question as drift would strand the frontend exactly the way the
+      # grep-based deploy verdict did on 2026-07-29. Exit 2 is that third
+      # state and it is a warning, not a failure.
+      #
+      # The comparison itself is scripts/deploy/storageRulesDrift.js, already
+      # proven by the Tests step above (test:storage-rules-drift, picked up by
+      # run-all-tests.mjs) before this step is trusted -- same reason the
+      # deploy-log classifier is tested before the deploy relies on it.
+      - name: Verify the deployed Storage rules match the repository
+        if: contains(steps.target.outputs.only, 'storage')
+        run: |
+          set -uo pipefail
+
+          code=0
+          node scripts/check-storage-rules-drift.mjs || code=$?
+
+          case "${code}" in
+            0)
+              ;;
+            2)
+              echo "::warning::Could not verify the deployed Storage rules - see the step summary. This is NOT a drift finding: the rules may well be correct, we were unable to read them back."
+              ;;
+            *)
+              exit 1
+              ;;
+          esac

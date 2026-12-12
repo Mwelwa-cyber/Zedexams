@@ -15,7 +15,7 @@ const subjectValuesOf = vi.fn(() => new Set(['math']))
 
 vi.mock('../utils/syllabusKbService', () => ({ getMergedSyllabi: (...a) => getMergedSyllabi(...a) }))
 vi.mock('../utils/syllabusMapping', () => ({ syllabiToKbTopics: (...a) => syllabiToKbTopics(...a) }))
-vi.mock('../utils/curriculumOptions', () => ({
+vi.mock('../curriculum/resolvers/curriculumOptions', () => ({
   buildSubjectOptions: (...a) => buildSubjectOptions(...a),
   subjectValuesOf: (...a) => subjectValuesOf(...a),
 }))
@@ -80,6 +80,22 @@ describe('loadCurriculumIndex', () => {
     const index = await loadCurriculumIndex()
     expect(index.subjectsByGrade.size).toBe(0)
     expect(index.grades.size).toBe(0)
+  })
+
+  it('falls back to an empty index but does NOT latch it — the next call retries and self-heals', async () => {
+    // First load fails (offline / transient blip): the caller gets an empty
+    // index rather than a thrown error.
+    getMergedSyllabi.mockReset().mockRejectedValueOnce(new Error('offline')).mockResolvedValue({ any: 'payload' })
+    syllabiToKbTopics.mockReturnValue([{ grade: 'Grade 7', subject: 'math' }])
+
+    const failed = await loadCurriculumIndex()
+    expect(failed.subjectsByGrade.size).toBe(0)
+
+    // The empty fallback was NOT cached — the very next call re-reads the
+    // syllabi and returns real data instead of serving the latched empty index.
+    const recovered = await loadCurriculumIndex()
+    expect([...recovered.subjectsByGrade.get('Grade 7')]).toEqual(['math'])
+    expect(getMergedSyllabi).toHaveBeenCalledTimes(2)
   })
 
   it('invalidateCurriculumIndex forces the next call to re-fetch', async () => {

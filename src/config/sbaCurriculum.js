@@ -76,6 +76,17 @@ const OBC_API = {
   usesCtsComponents: true,
 }
 
+/**
+ * Draft id for a per-(subject, grade) SBA sheet (Mark Tracker / Year Planner).
+ * Old-curriculum drafts keep their original id so existing sheets survive; the
+ * new curriculum adds a `cbc-` segment (its Grade 5 is a different sheet).
+ */
+export function sbaComboDraftId(studioId, curriculum, subject, grade) {
+  return curriculum === SBA_CURRICULUM_CBC ?
+    `${studioId}-cbc-${subject}-${grade}` :
+    `${studioId}-${subject}-${grade}`
+}
+
 /** The config API for a curriculum (unknown values fall back to the default). */
 export function getSbaCurriculum(value) {
   const id = normalizeSbaCurriculum(value) || DEFAULT_SBA_CURRICULUM

@@ -5,13 +5,13 @@
 
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Plus, Sparkles, Upload } from '../../../components/ui/icons'
+import { Plus, Sparkles, Upload } from '../../../shared/components/icons'
 import { useAdminNotes } from '../hooks/useAdminNotes'
 import { NoteFilters } from '../components/NoteFilters'
 import { NoteCard } from '../components/NoteCard'
 import { SeedImportPanel } from '../components/SeedImportPanel'
-import SeoHelmet from '../../../components/seo/SeoHelmet'
-import Skeleton from '../../../components/ui/Skeleton'
+import SeoHelmet from '../../../shared/components/SeoHelmet'
+import Skeleton from '../../../shared/components/Skeleton'
 import '../styles/notes.css'
 
 export function AdminNotesList() {
@@ -24,7 +24,7 @@ export function AdminNotesList() {
   const { notes, loading, totalCount } = useAdminNotes({ subject, grade, status, search })
 
   return (
-    <div className="notes-studio min-h-full" style={{ backgroundColor: '#FAFAF7' }}>
+    <div className="notes-studio notes-studio--soft min-h-full">
       <SeoHelmet title="Admin notes" noIndex />
       <main className="max-w-6xl mx-auto px-5 py-8">
         <div className="flex items-end justify-between mb-8 flex-wrap gap-4">

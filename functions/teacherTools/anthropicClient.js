@@ -32,7 +32,32 @@ const DEFAULT_MODEL = process.env.ANTHROPIC_MODEL || "claude-sonnet-4-6";
 // model so the teacher still receives the generation they paid a quota slot for
 // — rather than refunding the credit and leaving them empty-handed. Override per
 // runtime with ANTHROPIC_FALLBACK_MODEL.
-const FALLBACK_MODEL = process.env.ANTHROPIC_FALLBACK_MODEL || "claude-sonnet-4-5";
+//
+// A rung has to clear three bars, and the third is the easy one to miss:
+//   1. LIVE. A retired id is a 404 on every attempt: the previous default,
+//      Sonnet 4.5, retired 2026-11-30 and left this rung dead.
+//   2. It accepts the primary's body once anthropicRequestPolicy has shaped it:
+//      forced tool use (mode "tool"), `thinking: disabled` and
+//      `output_config.effort`. The 5.5 generation rejects the first two with a
+//      400, so a rung on one is a second failure rather than a safety net.
+//   3. It is not BOOKED above the primary. callClaude reserves budget once,
+//      before the ladder runs, sized for the primary (this file's DEFAULT_MODEL,
+//      or the caller's own). Whichever rung answers is then settled at its own
+//      rate, and settling is bookkeeping: settleReservation never re-checks the
+//      bucket cap, so a dearer fallback spends past its hold and, near the
+//      monthly ceiling, past the cap. aiCostTracking books every claude-sonnet*
+//      id at one rate, so a Sonnet-class sibling is covered exactly. An Opus
+//      rung is booked at 5x a Sonnet primary, and at 15x for the tools that run
+//      a claude-haiku-4-5 primary (flashcards, worksheet, rubric, and others).
+//
+// claude-sonnet-5 clears all three: Anthropic lists it Active (legacy) with
+// retirement not sooner than 2027-06-30; its 5.5 migration guide shows
+// `thinking: disabled` and forced tool_choice accepted on it and removed in 5.5;
+// and it is a Sonnet, so the gate books it at the primary's rate. Its real price
+// is $2/$10 per MTok against the primary's $3/$15. A Haiku-primary tool still
+// falls back to a dearer model than it reserved for; that predates this default
+// and is a property of sizing the hold for the primary alone.
+const FALLBACK_MODEL = process.env.ANTHROPIC_FALLBACK_MODEL || "claude-sonnet-5";
 
 function buildHeaders(apiKey) {
   return {
@@ -57,6 +82,28 @@ function unwrapApiError(res, errBody) {
   return new HttpsError(
     "unavailable",
     "AI is temporarily unavailable. Please try again.",
+    // Real cause for ops (stored by describeAiError, never shown to a teacher):
+    // a retired model (404), a bad key (401) and a rejected body (400) all share
+    // the friendly message above.
+    {
+      status: res.status,
+      type: errBody?.error?.type || null,
+      apiMessage: errBody?.error?.message || null,
+    },
+  );
+}
+
+/**
+ * A reply cut off by max_tokens is not "malformed" — the model was still
+ * writing. Say so, because the fix (a smaller paper) is the teacher's, and the
+ * old "unexpected response shape" wording sent everyone looking for a bug.
+ */
+function truncatedOutputError() {
+  return new HttpsError(
+    "internal",
+    "The AI ran out of room before finishing. Try fewer topics or a shorter " +
+    "paper, then try again.",
+    {reason: "max_tokens"},
   );
 }
 
@@ -83,6 +130,10 @@ function extractUsage(data) {
  */
 function isDeliverableRetry(err) {
   if (!err) return null;
+  // A reply cut off by max_tokens is deterministic: the same prompt and the
+  // same cap truncate again on a re-roll and on the fallback model. Retrying
+  // only burns up to four calls of the function's time budget.
+  if (err.details && err.details.reason === "max_tokens") return null;
   const code = err.code;
   if (code === "resource-exhausted" || code === "unavailable") return "unavailable";
   if (code === "internal") return "shape";
@@ -165,23 +216,27 @@ async function callClaude(apiKey, opts = {}) {
     // to "high", which is slower and costlier.
     thinking,
     outputConfig,
+    // Cost attribution for the /admin/ai-costs rollups: {uid, tool}. Optional
+    // — without it the call still records under the shared "teacherTools"
+    // tool label so the monthly ceiling always sees this spend.
+    track,
   } = opts;
 
-  // Monthly spend ceiling. No-op unless AI_MONTHLY_BUDGET_USD is set on the
-  // runtime; fails open so an accounting glitch never blocks a generation.
-  try {
-    const {getBudgetStatus} = require("../aiCostTracking");
-    const status = await getBudgetStatus();
-    if (status && status.overBudget) {
-      throw new HttpsError(
-          "resource-exhausted",
-          "The monthly AI budget has been reached. AI features are paused " +
-          "until the next billing month or until an admin raises the limit.",
-      );
-    }
-  } catch (err) {
-    if (err instanceof HttpsError) throw err;
-    console.warn("[anthropicClient] budget check failed (allowing call)", err);
+  // Monthly spend ceiling — reservation-based hard gate. Reserves a
+  // conservative max cost up front so concurrent generations can't all read a
+  // stale "under budget" total and collectively overspend. No-op unless a
+  // ceiling is armed; fails open so an accounting glitch never blocks a
+  // generation. The reservation is reconciled to the actual cost after the
+  // call (settleAiCall) or released on failure (releaseAiCall).
+  const budgetGate = require("../aiCostTracking");
+  const reservationGate = await budgetGate.beginAiCall({
+    generationId: track && track.generationId,
+    model,
+    maxTokens,
+    provider: "anthropic",
+  });
+  if (!reservationGate.allowed) {
+    throw new HttpsError("resource-exhausted", budgetGate.BUDGET_PAUSED_MESSAGE);
   }
 
   // Validate mode + required params up front so config errors fail fast and
@@ -232,11 +287,48 @@ async function callClaude(apiKey, opts = {}) {
     });
   };
 
-  return attemptWithFallback({
-    models: buildModelLadder(model),
-    dispatch,
-    streamProgressed: () => streamProgressed,
-  });
+  let result;
+  try {
+    result = await attemptWithFallback({
+      models: buildModelLadder(model),
+      dispatch,
+      streamProgressed: () => streamProgressed,
+    });
+  } catch (err) {
+    // The call failed → return the reserved budget so a burst of failures
+    // can't strand the month's ceiling. Idempotent + never throws.
+    budgetGate.releaseAiCall({reservation: reservationGate.reservation})
+        .catch((e) => console.warn("[anthropicClient] release failed", e));
+    throw err;
+  }
+
+  // Fire-and-forget reconcile + usage rollup (same idiom as aiService —
+  // never awaited on the response path). settleAiCall swaps the reserved
+  // amount for the ACTUAL cost in its bucket AND records the call in the
+  // sharded /admin/ai-costs + monthly-ceiling counters. A result with no
+  // usage means nothing was billed, so we just release the reservation.
+  if (result && result.usage) {
+    try {
+      budgetGate.settleAiCall({
+        reservation: reservationGate.reservation,
+        uid: (track && track.uid) || null,
+        tool: (track && track.tool) || "teacherTools",
+        model: result.model || model,
+        usage: {
+          input_tokens: result.usage.inputTokens,
+          output_tokens: result.usage.outputTokens,
+          cache_creation_input_tokens: result.usage.cacheCreationTokens,
+          cache_read_input_tokens: result.usage.cacheReadTokens,
+        },
+      }).catch((err) => console.warn("[anthropicClient] settle/track failed", err));
+    } catch (err) {
+      console.warn("[anthropicClient] cost track failed", err);
+    }
+  } else {
+    budgetGate.releaseAiCall({reservation: reservationGate.reservation})
+        .catch((e) => console.warn("[anthropicClient] release failed", e));
+  }
+  return result;
 }
 
 // Helper: build the optional reasoning-control fields. Caller passes the
@@ -306,6 +398,12 @@ async function callClaudeTool({
   const toolUse = blocks.find(
     (b) => b?.type === "tool_use" && b?.name === toolName,
   );
+  if (data?.stop_reason === "max_tokens") {
+    console.error("Claude tool-use reply truncated by max_tokens", {
+      maxTokens, outputTokens: data?.usage?.output_tokens,
+    });
+    throw truncatedOutputError();
+  }
   if (!toolUse || !toolUse.input || typeof toolUse.input !== "object") {
     console.error("Claude tool-use response missing tool_use block", {
       stopReason: data?.stop_reason,
@@ -370,6 +468,7 @@ async function callClaudeStream({
     throw new HttpsError(
       "unavailable",
       "AI is temporarily unavailable. Please try again.",
+      {reason: "fetch_failed", apiMessage: String(err && err.message || err)},
     );
   }
 
@@ -396,7 +495,18 @@ async function callClaudeStream({
   let modelOut = model;
 
   while (true) {
-    const {done, value} = await reader.read();
+    let chunk;
+    try {
+      chunk = await reader.read();
+    } catch (err) {
+      console.error("Claude stream dropped mid-response", err);
+      throw new HttpsError(
+        "unavailable",
+        "AI is temporarily unavailable. Please try again.",
+        {reason: "stream_dropped", apiMessage: String(err && err.message || err)},
+      );
+    }
+    const {done, value} = chunk;
     if (done) break;
     buffer += decoder.decode(value, {stream: true});
     const lines = buffer.split("\n");
@@ -448,6 +558,12 @@ async function callClaudeStream({
   // through to the caller for the same handling as a non-streaming tool call.
   let parsedTool = null;
   if (wantsTool) {
+    if (stopReason === "max_tokens") {
+      console.error("Tool stream truncated by max_tokens", {
+        maxTokens, bufferLen: toolJsonBuffer.length,
+      });
+      throw truncatedOutputError();
+    }
     if (!toolJsonBuffer.trim()) {
       console.error("Tool stream produced no input_json_delta", {stopReason});
       throw new HttpsError(
@@ -491,6 +607,7 @@ async function postAnthropic(apiKey, body) {
     throw new HttpsError(
       "unavailable",
       "AI is temporarily unavailable. Please try again.",
+      {reason: "fetch_failed", apiMessage: String(err && err.message || err)},
     );
   }
   if (!res.ok) {

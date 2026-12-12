@@ -1,4 +1,4 @@
-import Icon from './Icon'
+import Icon from '../../shared/components/Icon'
 import {
   BookOpen,
   BeakerIcon,
@@ -8,7 +8,7 @@ import {
   ComputerDesktop,
   Language,
   Home,
-} from './icons'
+} from '../../shared/components/icons'
 import { SUBJECT_MAP } from '../../config/curriculum'
 
 const ICONS = {
@@ -45,7 +45,7 @@ export default function SubjectIcon({
   return (
     <span
       className={`inline-grid place-items-center rounded-2xl ${className}`}
-      style={{ width: px, height: px, background: bg, color: '#0e2a32' }}
+      style={{ width: px, height: px, background: bg, color: 'var(--zt-text)' }}
       aria-hidden="true"
     >
       {IconComp

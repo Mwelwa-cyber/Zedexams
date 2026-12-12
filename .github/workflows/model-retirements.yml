@@ -1,0 +1,58 @@
+name: Model retirements
+
+# Daily check that no Claude model past its ANNOUNCED retirement date is still
+# named in the tree, plus a 60-day heads-up while one is approaching.
+#
+# Why this is a workflow and not part of `npm run test:all`: the check reads
+# today's date, and AI_DEVELOPMENT_GUIDE §4 forbids a wall-clock dependence in
+# tests. It would also gate every deploy — a frontend hotfix included — on a
+# calendar date. The deterministic half (the date logic, the table's shape) is
+# already in test:retired-models; this runs the same script with the clock on.
+#
+# NO SECRETS. It reads tracked files with `git ls-files` and calls nothing.
+# A red run means a retired model is still named in the tree; the log lists the
+# file and line. Models inside the 60-day window show as warning annotations on
+# the run. The day Anthropic announces a retirement, add the model to
+# SCHEDULED_RETIREMENTS in scripts/test-retired-anthropic-models.mjs — the check
+# can only warn about dates it has been told.
+#
+# Rehearse the alarm: run it manually (workflow_dispatch) with `today` set to a
+# model's retirement date and confirm it goes red if the model is still named.
+
+on:
+  schedule:
+    # 06:17 UTC = 08:17 Africa/Lusaka — off the :00 pile-up, and early enough
+    # that a red run is seen at the start of the working day.
+    - cron: "17 6 * * *"
+  workflow_dispatch:
+    inputs:
+      today:
+        description: "Rehearsal: treat this date (YYYY-MM-DD, UTC) as today"
+        required: false
+        default: ""
+
+permissions:
+  contents: read
+
+concurrency:
+  group: model-retirements
+  cancel-in-progress: false
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "22"
+
+      - name: Fail on a retired model, warn on one retiring soon
+        # Passed through the environment, never interpolated into the command:
+        # the input is free text and the script validates it as a date.
+        env:
+          MODEL_RETIREMENTS_CLOCK: "1"
+          MODEL_RETIREMENTS_TODAY: ${{ inputs.today }}
+        run: node scripts/test-retired-anthropic-models.mjs

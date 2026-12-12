@@ -22,8 +22,9 @@
  *     Narrow by grade/subject if you have more.
  */
 
-const admin = require("firebase-admin");
+const {FieldValue, getFirestore} = require("firebase-admin/firestore");
 const {onCall, HttpsError} = require("firebase-functions/v2/https");
+const {assertVerifiedAuth} = require("../authGuard");
 
 const {getUserRole} = require("../aiService");
 const {
@@ -137,8 +138,7 @@ async function expandTopicLessons({topicId, topicData, topicsCol, writer, now, d
 exports.expandKbLessons = onCall(
     {timeoutSeconds: 540, memory: "512MiB"},
     async (request) => {
-      const uid = request.auth && request.auth.uid;
-      if (!uid) throw new HttpsError("unauthenticated", "Please sign in.");
+      const uid = await assertVerifiedAuth(request, "Please sign in.");
       const role = await getUserRole(uid);
       if (role !== "admin" && role !== "superAdmin") {
         throw new HttpsError("permission-denied", "Admin only.");
@@ -151,13 +151,13 @@ exports.expandKbLessons = onCall(
       const subjectFilter = typeof data.subject === "string" && data.subject ?
         normalizeSubject(data.subject) : null;
 
-      const db = admin.firestore();
+      const db = getFirestore();
       const version = (typeof data.version === "string" && data.version) ||
         await getActiveKbVersion();
 
       const topicsCol = db.collection("cbcKnowledgeBase").doc(version).collection("topics");
       const writer = makeBatchWriter(db);
-      const now = admin.firestore.FieldValue.serverTimestamp();
+      const now = FieldValue.serverTimestamp();
 
       let topicsScanned = 0;
       let lessonsWritten = 0;

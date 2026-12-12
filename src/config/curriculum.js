@@ -48,9 +48,65 @@
 
 export const GRADES = [4, 5, 6, 7]
 
+/**
+ * LEARNER_GRADES — the grades a LEARNER may currently sign up for and use.
+ *
+ * This is a ROLLOUT gate, not a curriculum fact. `GRADES` above stays the full
+ * CBC upper-primary catalogue (4–7) because that is what the product AUTHORS
+ * for: the Assessment Studio, the syllabi, the Question Bank, Notes Studio,
+ * class registers and the CBC knowledge base all have to keep offering Grade 4
+ * so the content for it can be written BEFORE the grade opens. Narrowing
+ * `GRADES` would take the authoring surfaces down with the learner ones and
+ * make it impossible to prepare the next grade.
+ *
+ * It is also deliberately NOT the `active` flag on `ALL_GRADES` further down.
+ * That flag answers "which BAND has notes subjects wired up" and its consumers
+ * (`NoteMetaPanel`, `NoteFilters`) are admin AUTHORING screens — reusing it
+ * here would stop an admin writing the Grade 5 notes that the Grade 5 rollout
+ * is waiting on. Two questions, two lists.
+ *
+ * Rolling out a grade is a one-line change here plus the twin in
+ * `functions/dailyExamPickerCore.js` (`DAILY_EXAM_GRADES`), which decides
+ * which grades the daily-exam rotation must cover and which grades Vigil pages
+ * ops about hourly when a pick is missing. A grade listed there and not here
+ * alerts forever about learners who cannot reach it; a grade listed here and
+ * not there opens to learners with no daily exam. `test:learner-grades` fails
+ * if the two disagree.
+ *
+ * Learners already holding a grade that is not live are NOT converted and NOT
+ * locked out — `resolveLearnerGradeAccess` in features/learnerOnboarding sends
+ * them to the waitlist screen with their grade intact.
+ */
+export const LEARNER_GRADES = Object.freeze([7])
+
+/** Is this a grade the learner side is currently open for? */
+export const isLearnerGrade = (grade) => LEARNER_GRADES.includes(Number(grade))
+
+/**
+ * A grade that exists in the catalogue but has not opened to learners yet.
+ * Drives the waitlist screen's "Grade 5 is coming soon" copy.
+ */
+export const isPendingLearnerGrade = (grade) =>
+  GRADES.includes(Number(grade)) && !isLearnerGrade(grade)
+
 /** Learning Areas (subjects) — 8 as per CBC Upper Primary.
  *
+ * This is the LEARNER catalogue: the eight upper-primary subjects the app
+ * publishes quizzes and lessons for, with the mascot-and-pastel presentation
+ * the learner surfaces are built around. It is NOT the product's subject
+ * vocabulary — that is src/config/canonicalEducation.js, which covers all 34
+ * subjects across both curricula and takes its names from the Syllabus Studio.
+ *
  * Each subject carries:
+ *  - canonicalId  FK into CANONICAL_SUBJECTS. This is the identity: it is what
+ *                 makes a learner quiz for `integrated_science` the same
+ *                 subject as a timetable slot, a scheme of work and a syllabus
+ *                 page, none of which spell it "Integrated Science".
+ *  - label        the learner-facing display name AND, historically, the value
+ *                 stored on quizzes/lessons/results. It is kept as a display
+ *                 property rather than reconciled with the canonical name so
+ *                 the learner surfaces keep the wording children know; use
+ *                 `canonicalId` for anything that must MATCH across studios.
  *  - icon         legacy single-emoji fallback (still consumed by older
  *                 callers that expect a string)
  *  - iconKey      identifier for the SVG renderer in <SubjectIcon>
@@ -59,6 +115,7 @@ export const GRADES = [4, 5, 6, 7]
 export const SUBJECTS = [
   {
     id: 'english',
+    canonicalId: 'english',
     label: 'English',
     shortLabel: 'English',
     icon: '📖',
@@ -74,6 +131,7 @@ export const SUBJECTS = [
   },
   {
     id: 'science',
+    canonicalId: 'integrated_science',
     label: 'Integrated Science',
     shortLabel: 'Science',
     icon: '🔬',
@@ -89,6 +147,7 @@ export const SUBJECTS = [
   },
   {
     id: 'mathematics',
+    canonicalId: 'mathematics',
     label: 'Mathematics',
     shortLabel: 'Maths',
     icon: '📐',
@@ -104,6 +163,7 @@ export const SUBJECTS = [
   },
   {
     id: 'social-studies',
+    canonicalId: 'social_studies',
     label: 'Social Studies',
     shortLabel: 'Social',
     icon: '🌍',
@@ -119,6 +179,7 @@ export const SUBJECTS = [
   },
   {
     id: 'expressive-arts',
+    canonicalId: 'expressive_arts',
     label: 'Expressive Art',
     shortLabel: 'Art',
     icon: '🎨',
@@ -134,6 +195,7 @@ export const SUBJECTS = [
   },
   {
     id: 'technology',
+    canonicalId: 'technology_studies',
     label: 'Technology Studies',
     shortLabel: 'Technology',
     icon: '💻',
@@ -149,6 +211,7 @@ export const SUBJECTS = [
   },
   {
     id: 'cinyanja',
+    canonicalId: 'zambian_language',
     label: 'Cinyanja',
     shortLabel: 'Cinyanja',
     icon: '🗣️',
@@ -164,6 +227,7 @@ export const SUBJECTS = [
   },
   {
     id: 'home-economics',
+    canonicalId: 'home_economics',
     label: 'Home Economics',
     shortLabel: 'Home Ec.',
     icon: '🏡',
@@ -183,11 +247,12 @@ export const SUBJECTS = [
  * Past-paper-only subject categories.
  *
  * The ECZ archive carries a few exam categories that aren't CBC learning
- * areas — most notably the Grade 7 PSLE "Special Paper 1" (a composite
- * paper). These must be selectable when an admin uploads a past paper and
- * must render with a friendly label/icon in the learner-facing archive, but
- * they are deliberately kept OUT of {@link SUBJECTS} so they never leak into
- * quiz/lesson/dashboard subject dropdowns or CBC topic lookups.
+ * areas — most notably the Grade 7 PSLE "Special Paper 1" (verbal reasoning)
+ * and "Special Paper 2" (non-verbal reasoning). These must be selectable when
+ * an admin uploads a past paper and must render with a friendly label/icon in
+ * the learner-facing archive, but they are deliberately kept OUT of
+ * {@link SUBJECTS} so they never leak into quiz/lesson/dashboard subject
+ * dropdowns or CBC topic lookups.
  *
  * Use {@link PAPER_SUBJECTS} (CBC subjects + these) anywhere the past-paper
  * surfaces need the full set of selectable/displayable subjects.
@@ -195,6 +260,7 @@ export const SUBJECTS = [
 export const SPECIAL_PAPER_SUBJECTS = [
   {
     id: 'special-paper-1',
+    canonicalId: null,
     label: 'Special Paper 1',
     shortLabel: 'Special Paper 1',
     icon: '📝',
@@ -209,7 +275,24 @@ export const SPECIAL_PAPER_SUBJECTS = [
     },
   },
   {
+    id: 'special-paper-2',
+    canonicalId: null,
+    label: 'Special Paper 2',
+    shortLabel: 'Special Paper 2',
+    icon: '🧩',
+    iconKey: 'PuzzlePiece',
+    pastel: '#ede9fe',
+    color: 'violet',
+    tailwind: {
+      bg:     'bg-violet-600',
+      light:  'bg-violet-50',
+      text:   'text-violet-700',
+      border: 'border-violet-200',
+    },
+  },
+  {
     id: 'creative-technology-studies',
+    canonicalId: 'creative_and_technology_studies',
     label: 'Creative and Technology Studies',
     shortLabel: 'Creative & Tech',
     icon: '🛠️',
@@ -744,6 +827,27 @@ export const TEACHER_SUBJECT_TO_CURRICULUM = {
 }
 
 /**
+ * The learner-dashboard visual metadata (icon, pastel, tailwind palette) for a
+ * CANONICAL subject id.
+ *
+ * The canonical model (src/config/canonicalEducation.js) owns what a subject IS
+ * and what it is CALLED; this catalogue owns what it LOOKS LIKE on the learner
+ * surfaces, keyed by the older hyphen ids. `TEACHER_SUBJECT_TO_CURRICULUM`
+ * already bridges the two vocabularies, so this is the one place a surface
+ * holding a canonical id turns it into an icon — rather than each one keeping a
+ * SUBJECTS.find() against a vocabulary the record no longer speaks.
+ *
+ * Returns null for a subject with no learner-dashboard entry (a secondary or
+ * vocational subject); SubjectIcon already renders a neutral fallback for that.
+ */
+export function subjectVisualsFor(canonicalSubjectId) {
+  const raw = String(canonicalSubjectId ?? '').trim().toLowerCase()
+  if (!raw) return null
+  const key = TEACHER_SUBJECT_TO_CURRICULUM[raw] || raw
+  return SUBJECT_MAP[key] || SUBJECT_MAP[key.replace(/_/g, '-')] || null
+}
+
+/**
  * Normalise a teacher grade code ('G7', 'g7', 7, '7') to the numeric key used
  * by the TOPICS/SUBTOPICS catalogues (4-7). Returns null when out of range so
  * callers degrade to free text rather than guessing.
@@ -900,4 +1004,52 @@ export const getSubjectsForGrade = (gradeValue) => {
   const band = getBandForGrade(gradeValue)
   if (!band) return []
   return SUBJECTS_BY_BAND[band] ?? []
+}
+
+/**
+ * The subjects a learner in this grade is actually TAUGHT — the list the
+ * learner's "My subjects" is built from.
+ *
+ * `getSubjectsForGrade` above answers a different question: every subject
+ * label in the grade's BAND, which is what an admin dropdown wants. It is
+ * not a per-grade list at all, so the learner home was showing subjects a
+ * Grade 7 never takes (and, through a label-vs-id comparison, mis-grouping
+ * the ones it did).
+ *
+ * Grade 7 is the ECZ Primary School Leaving Examination set, taken from
+ * `config/examTimetable2026`, which is the authority on what a Grade 7
+ * actually sits:
+ *
+ *   English Language · Mathematics · Integrated Science · Social Studies ·
+ *   Expressive Arts · Home Economics · Technology Studies
+ *
+ * Two entries in SUBJECTS are deliberately NOT here:
+ *   - `cinyanja` is one of SEVEN Zambian-language alternatives on that
+ *     timetable (Icibemba, Chitonga, Silozi, Lunda, Luvale, Kiikaonde too).
+ *     Listing Cinyanja for everyone would put a subject on a Silozi
+ *     learner's home screen that they do not take. A language belongs here
+ *     once the learner has told us which one they sit.
+ *   - `creative-technology-studies` ("Special Paper 1") is an exam PAPER,
+ *     not a taught subject.
+ */
+export const GRADE_SUBJECT_IDS = {
+  7: ['english', 'mathematics', 'science', 'social-studies', 'technology', 'expressive-arts', 'home-economics'],
+}
+
+/**
+ * Subject OBJECTS for a grade, in teaching order — never labels, because a
+ * label ("Integrated Science") is not the id ("science") the content is
+ * tagged with, and comparing the two is how the Notes hub quietly lost
+ * every multi-word subject.
+ *
+ * A grade with no explicit list falls back to the subjects that actually
+ * have a topic catalogue for it, so a new grade degrades to "what we have
+ * content for" rather than to nothing.
+ */
+export function getGradeSubjects(gradeValue) {
+  const grade = Number(gradeValue)
+  if (!Number.isFinite(grade)) return []
+  const ids = GRADE_SUBJECT_IDS[grade]
+  if (ids) return ids.map((id) => SUBJECTS.find((s) => s.id === id)).filter(Boolean)
+  return SUBJECTS.filter((s) => (TOPICS[s.id]?.[grade] || []).length > 0)
 }

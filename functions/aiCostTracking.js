@@ -31,7 +31,8 @@
  * don't fabricate numbers — the call is still counted.
  */
 
-const admin = require("firebase-admin");
+const {FieldValue, Timestamp, getFirestore} = require("firebase-admin/firestore");
+const crypto = require("node:crypto");
 const {
   getBudgetMode,
   getReinvestRatio,
@@ -41,6 +42,13 @@ const {
   resolveZmwPerUsd,
   FX_MAX_AGE_MS,
 } = require("./treasury");
+const {
+  resolveShardCount,
+  pickShardId,
+  toolShardDocId,
+  sumShardDocs,
+} = require("./shardedCounter");
+const reservation = require("./aiBudgetReservation");
 
 // All rates in USD per million tokens.
 const PRICE_PER_MTOK = {
@@ -95,7 +103,43 @@ const PRICE_PER_MTOK = {
     cacheCreation5m: 0,
     cacheRead: 0,
   },
+  // Google Gemini text (document import, OCR structuring, answer suggest).
+  // callGemini maps usageMetadata's promptTokenCount/candidatesTokenCount
+  // onto {input_tokens, output_tokens}; no cache accounting on this path.
+  "gemini-2.5-flash": {
+    input: 0.30,
+    output: 2.50,
+    cacheCreation5m: 0,
+    cacheRead: 0,
+  },
+  // Catch-all: every Gemini text path here is a flash variant, so an
+  // unrecognised gemini-* id prices at flash rates rather than zero.
+  // (Gemini IMAGE generations are flat-priced via IMAGE_PRICE_USD below,
+  // never token-priced through this table.)
+  "gemini": {
+    input: 0.30,
+    output: 2.50,
+    cacheCreation5m: 0,
+    cacheRead: 0,
+  },
+  // OpenAI embeddings (Qix semantic dedup). Input-only pricing.
+  "text-embedding-3-small": {
+    input: 0.02,
+    output: 0,
+    cacheCreation5m: 0,
+    cacheRead: 0,
+  },
+  "text-embedding-3-large": {
+    input: 0.13,
+    output: 0,
+    cacheCreation5m: 0,
+    cacheRead: 0,
+  },
 };
+
+// Truly unknown models log at zero cost so we don't fabricate numbers —
+// the call is still counted (see header comment).
+const ZERO_RATES = {input: 0, output: 0, cacheCreation5m: 0, cacheRead: 0};
 
 function pickRates(model) {
   const id = String(model || "").toLowerCase();
@@ -106,7 +150,207 @@ function pickRates(model) {
     if (key === "default") continue;
     if (id.startsWith(key) && (!best || key.length > best.length)) best = key;
   }
-  return PRICE_PER_MTOK[best] || PRICE_PER_MTOK.default;
+  if (best) return PRICE_PER_MTOK[best];
+  // A claude-* id from a future family without its own row prices at the
+  // default production rates; anything else logs at zero (never at Sonnet
+  // rates, which would fabricate spend for e.g. an unlisted provider).
+  return id.startsWith("claude") ? PRICE_PER_MTOK.default : ZERO_RATES;
+}
+
+// Flat per-image pricing in USD. gpt-image-1 billed per image by quality × size
+// (medium 1536x1024 ≈ $0.063); it is retired, and its row stays only so a
+// historical figure can still be recomputed. Gemini 2.5 Flash Image is a flat
+// per-image rate (≈1290 image-output tokens at $30/MTok). Keyed by longest
+// model-id prefix like PRICE_PER_MTOK — and a model with NO row here is metered
+// at $0, so every model openaiClient can call must be listed.
+const IMAGE_PRICE_USD = {
+  "gpt-image-1": {
+    low: {"1024x1024": 0.011, "1024x1536": 0.016, "1536x1024": 0.016},
+    medium: {"1024x1024": 0.042, "1024x1536": 0.063, "1536x1024": 0.063},
+    high: {"1024x1024": 0.167, "1024x1536": 0.250, "1536x1024": 0.250},
+  },
+  // GPT Image 2.5 — Flare and Sunburst (and their dated snapshots) share one
+  // rate, so one prefix row covers them. ESTIMATE, not a price list: OpenAI
+  // bills these by token ($30 per 1M image-output tokens) and publishes no
+  // per-image table for them. These are the per-image figures OpenAI publishes
+  // for chatgpt-image-latest, which should sit slightly ABOVE what $30/M
+  // implies at these sizes, so the budget gate errs toward over-counting.
+  // Compare with the OpenAI usage dashboard after a few generations and replace
+  // with a measured figure.
+  "gpt-image-2.5": {
+    low: {"1024x1024": 0.009, "1024x1536": 0.013, "1536x1024": 0.013},
+    medium: {"1024x1024": 0.034, "1024x1536": 0.050, "1536x1024": 0.050},
+    high: {"1024x1024": 0.133, "1024x1536": 0.200, "1536x1024": 0.200},
+  },
+  "gemini-2.5-flash-image": 0.039,
+};
+
+/**
+ * Flat USD cost of one generated image. Unknown models / quality / size
+ * combinations return 0 (counted, not fabricated) — same policy as
+ * pickRates for unknown text models.
+ */
+function imageCostUsd(model, {quality, size} = {}) {
+  const id = String(model || "").toLowerCase();
+  let best = null;
+  for (const key of Object.keys(IMAGE_PRICE_USD)) {
+    if (id.startsWith(key) && (!best || key.length > best.length)) best = key;
+  }
+  const entry = best ? IMAGE_PRICE_USD[best] : null;
+  if (typeof entry === "number") return entry;
+  if (!entry) return 0;
+  const byQuality = entry[String(quality || "").toLowerCase()];
+  return (byQuality && byQuality[String(size || "")]) || 0;
+}
+
+// ── Text-to-speech (character-billed) ─────────────────────────────────
+//
+// Google Cloud TTS bills per CHARACTER of input, not per token, so neither
+// PRICE_PER_MTOK nor IMAGE_PRICE_USD can express it — hence a third table.
+// Rates are USD per MILLION characters, keyed by the voice TIER.
+//
+// Tier is the third segment of a Google voice name (`en-GB-Neural2-A` →
+// Neural2), which is why this is a segment lookup rather than the
+// longest-PREFIX match the other two tables use: every voice shares the
+// `en-` prefix and differs in the middle, so prefix matching would price a
+// Studio voice at Standard rates. That is a 40× error in the expensive
+// direction, on the one surface where a learner can trigger synthesis in a
+// loop.
+//
+// The spread is the reason this is worth pricing at all rather than counting
+// calls: one Studio character costs 40× a Standard one, so "how many TTS
+// calls did we serve" says almost nothing about the bill.
+const TTS_PRICE_PER_MCHAR = {
+  standard: 4.00,
+  wavenet: 16.00,
+  neural2: 16.00,
+  polyglot: 16.00,
+  studio: 160.00,
+};
+
+/**
+ * The billing tier of a Google Cloud TTS voice name, lowercased, or null
+ * when the name does not carry a tier we have a rate for.
+ *
+ * Scans the segments rather than indexing a fixed position: the ALLOWED_VOICES
+ * list in tts.js is all `{lang}-{region}-{Tier}-{Variant}`, but Google also
+ * ships names with a different shape, and silently reading the wrong segment
+ * would price them at zero without anything saying so.
+ */
+function ttsVoiceTier(voice) {
+  const parts = String(voice || "").toLowerCase().split("-");
+  for (const part of parts) {
+    if (Object.prototype.hasOwnProperty.call(TTS_PRICE_PER_MCHAR, part)) return part;
+  }
+  return null;
+}
+
+/**
+ * USD cost of synthesising `characters` characters with `voice`.
+ *
+ * An unrecognised voice or a non-finite/negative character count returns 0 —
+ * the same "count the call, never fabricate a number" policy as pickRates and
+ * imageCostUsd. A voice we cannot price is a gap to notice in the per-tool
+ * rollup (calls with no cost), not a number to guess at.
+ */
+function ttsCostUsd(voice, characters, provider = "google") {
+  const rate = ttsRateUsdPerMchar(provider, voice);
+  if (rate === null) return 0;
+  const chars = Number(characters);
+  if (!Number.isFinite(chars) || chars <= 0) return 0;
+  return (chars * rate) / 1_000_000;
+}
+
+// ── ElevenLabs: the rate is CONFIGURED, not derived ───────────────────────
+//
+// Google's price is a property of the voice — the tier is in its name, so the
+// rate can be looked up. ElevenLabs is nothing like that: its voice ids are
+// opaque (`21m00Tcm4TlvDq8ikWAM`) and its price is a property of the ACCOUNT'S
+// PLAN, not of the voice. The effective $/million characters is the monthly
+// fee divided by the included credits, which changes when the plan changes and
+// is not exposed by any API.
+//
+// So it comes from configuration, and — this is the load-bearing part — an
+// UNSET rate is reported as unset rather than silently treated as free.
+// Deriving it from the voice name the way Google's works would return null for
+// every ElevenLabs id and record 100% of that spend at $0: the exact
+// under-reporting failure the segment-vs-prefix lookup was written to avoid,
+// reintroduced one provider later. Synthesis is deliberately NOT blocked on a
+// missing rate — a learner losing audio over an accounting gap is the worse
+// outcome — so the gap is surfaced instead, by ttsRateStatus() on the admin
+// TTS panel.
+const ELEVENLABS_RATE_ENV = "ELEVENLABS_USD_PER_MCHAR";
+
+/** Configured ElevenLabs $/million characters, or null when unset/invalid. */
+function elevenLabsUsdPerMchar() {
+  const raw = Number(process.env[ELEVENLABS_RATE_ENV]);
+  return Number.isFinite(raw) && raw > 0 ? raw : null;
+}
+
+/**
+ * The $/million-character rate for a synthesis, or null when we cannot price
+ * it. Null is a REPORTABLE state, never quietly a zero — see ttsRateStatus.
+ */
+function ttsRateUsdPerMchar(provider, voice) {
+  if (String(provider || "google").toLowerCase() === "elevenlabs") {
+    return elevenLabsUsdPerMchar();
+  }
+  const tier = ttsVoiceTier(voice);
+  return tier ? TTS_PRICE_PER_MCHAR[tier] : null;
+}
+
+/**
+ * Per-provider pricing health, for the admin TTS panel.
+ *
+ * `priced: false` means spend through that provider is being recorded at $0 —
+ * the dashboard is under-reporting and the operator needs to know, because
+ * every other number on the page is then wrong in the reassuring direction.
+ */
+function ttsRateStatus() {
+  const el = elevenLabsUsdPerMchar();
+  return {
+    google: {priced: true, usdPerMchar: null, note: "Per-voice, by tier."},
+    elevenlabs: {
+      priced: el !== null,
+      usdPerMchar: el,
+      note: el === null ?
+        `Set ${ELEVENLABS_RATE_ENV} (monthly fee ÷ included credits, ` +
+        "in USD per million characters) — until then ElevenLabs spend records as $0." :
+        "From configuration; update it when the plan changes.",
+    },
+  };
+}
+
+/**
+ * Fire-and-forget rollup for a character-billed speech synthesis. Same
+ * never-throws contract as recordAiUsage / recordAiImageUsage.
+ *
+ *   recordAiTtsUsage({ uid, voice, characters, tool })
+ *
+ * Records no tokens (there are none) but DOES record the character count, so
+ * the rollups carry the unit this spend is actually billed in — cost alone
+ * cannot be turned back into volume once two tiers are mixed in one total.
+ *
+ * `cached: true` records the call at ZERO cost while still recording its
+ * characters. That is what makes the audio cache's saving measurable rather
+ * than merely asserted: a cache-hit row carries the volume served, so what it
+ * saved is that volume priced at the voice's own rate — the counterfactual
+ * bill. Recording hits at their notional cost would inflate spend that was
+ * never incurred; not recording them at all would leave the cache's whole
+ * value invisible on the dashboard that justifies it.
+ */
+async function recordAiTtsUsage({uid, voice, characters, tool, cached = false, provider = "google"}) {
+  const chars = Number(characters);
+  return writeUsageRollups({
+    uid,
+    tool,
+    inputTokens: 0,
+    outputTokens: 0,
+    cacheCreation: 0,
+    cacheRead: 0,
+    characters: Number.isFinite(chars) && chars > 0 ? chars : 0,
+    costUsd: cached ? 0 : ttsCostUsd(voice, characters, provider),
+  });
 }
 
 function dateKeyUtc() {
@@ -157,76 +401,131 @@ function computeCostUsd(model, usage = {}) {
  *              ('aiChat', 'generateQuiz', 'lessonPlan', etc.)
  */
 async function recordAiUsage({uid, model, usage, tool}) {
+  return writeUsageRollups({
+    uid,
+    tool,
+    inputTokens: usage?.input_tokens || 0,
+    outputTokens: usage?.output_tokens || 0,
+    cacheCreation: usage?.cache_creation_input_tokens || 0,
+    cacheRead: usage?.cache_read_input_tokens || 0,
+    costUsd: computeCostUsd(model, usage),
+  });
+}
+
+/**
+ * Fire-and-forget rollup for flat-priced image generations (gpt-image-1,
+ * Gemini image) — no token accounting; the cost comes from IMAGE_PRICE_USD
+ * by model + quality + size. Same never-throws contract as recordAiUsage.
+ *
+ *   recordAiImageUsage({ uid, model, quality, size, tool })
+ */
+async function recordAiImageUsage({uid, model, quality, size, tool}) {
+  return writeUsageRollups({
+    uid,
+    tool,
+    inputTokens: 0,
+    outputTokens: 0,
+    cacheCreation: 0,
+    cacheRead: 0,
+    costUsd: imageCostUsd(model, {quality, size}),
+  });
+}
+
+/**
+ * Shared rollup writer behind recordAiUsage / recordAiImageUsage. Never
+ * throws — accounting failures must not crash the user-facing AI flow.
+ *
+ * The day-total, month-total, and per-tool counters are SHARDED (each call
+ * increments one random shard doc) so a burst of concurrent AI calls — or a
+ * single tool dominating traffic — never serialises on one hot document.
+ * The per-user counter is left un-sharded: it's already keyed per uid, so it
+ * spreads across users on its own. Readers sum the shards back together
+ * (shardedCounter.sumShardDocs / groupToolShards).
+ */
+async function writeUsageRollups({
+  uid, tool, inputTokens, outputTokens, cacheCreation, cacheRead, costUsd,
+  // Character-billed surfaces (TTS) report volume here. Defaulted so every
+  // existing token/image caller keeps its current call shape and simply
+  // increments by 0 — the field is additive on a merge:true write, so docs
+  // written before this existed stay valid.
+  characters = 0,
+}) {
   try {
-    const db = admin.firestore();
+    const db = getFirestore();
     const date = dateKeyUtc();
-    const inputTokens = usage?.input_tokens || 0;
-    const outputTokens = usage?.output_tokens || 0;
-    const cacheCreation = usage?.cache_creation_input_tokens || 0;
-    const cacheRead = usage?.cache_read_input_tokens || 0;
-    const costUsd = computeCostUsd(model, usage);
+    const month = monthKeyUtc();
+
+    const inc = (n) => FieldValue.increment(n);
+    const now = FieldValue.serverTimestamp();
+    // One shard id per call, reused across the day/month/tool counters.
+    const shardId = pickShardId(resolveShardCount());
 
     const dayRef = db.collection("aiUsage").doc(date);
-    const inc = (n) => admin.firestore.FieldValue.increment(n);
-    const now = admin.firestore.FieldValue.serverTimestamp();
 
-    // Ensure the parent doc exists with the date stamped (so list
-    // queries on aiUsage can sort by date without an index).
-    const dayUpdate = dayRef.set({
+    // Day totals → aiUsage/{date}/shards/{shardId}
+    const writes = [];
+    writes.push(dayRef.collection("shards").doc(String(shardId)).set({
       date,
       totalInputTokens: inc(inputTokens),
       totalOutputTokens: inc(outputTokens),
       totalCacheCreationTokens: inc(cacheCreation),
       totalCacheReadTokens: inc(cacheRead),
-      totalCostUsd: inc(costUsd),
-      callCount: inc(1),
-      updatedAt: now,
-    }, {merge: true});
-
-    const subUpdates = [];
-    if (uid) {
-      subUpdates.push(dayRef.collection("users").doc(uid).set({
-        uid,
-        inputTokens: inc(inputTokens),
-        outputTokens: inc(outputTokens),
-        cacheCreation: inc(cacheCreation),
-        cacheRead: inc(cacheRead),
-        costUsd: inc(costUsd),
-        callCount: inc(1),
-        updatedAt: now,
-      }, {merge: true}));
-    }
-    if (tool) {
-      const safeTool = String(tool).slice(0, 64);
-      subUpdates.push(dayRef.collection("tools").doc(safeTool).set({
-        tool: safeTool,
-        inputTokens: inc(inputTokens),
-        outputTokens: inc(outputTokens),
-        costUsd: inc(costUsd),
-        callCount: inc(1),
-        updatedAt: now,
-      }, {merge: true}));
-    }
-
-    // Month-to-date rollup that the spend ceiling reads. One extra
-    // increment write, same fire-and-forget contract as the rest.
-    const monthRef = db.collection(MONTHLY_COLLECTION).doc(monthKeyUtc());
-    subUpdates.push(monthRef.set({
-      month: monthKeyUtc(),
-      totalInputTokens: inc(inputTokens),
-      totalOutputTokens: inc(outputTokens),
-      totalCacheCreationTokens: inc(cacheCreation),
-      totalCacheReadTokens: inc(cacheRead),
+      totalCharacters: inc(characters),
       totalCostUsd: inc(costUsd),
       callCount: inc(1),
       updatedAt: now,
     }, {merge: true}));
 
-    await Promise.allSettled([dayUpdate, ...subUpdates]);
-    return {costUsd, inputTokens, outputTokens};
+    // Per-user totals → aiUsage/{date}/users/{uid} (UNCHANGED — per-uid).
+    if (uid) {
+      writes.push(dayRef.collection("users").doc(uid).set({
+        uid,
+        inputTokens: inc(inputTokens),
+        outputTokens: inc(outputTokens),
+        cacheCreation: inc(cacheCreation),
+        cacheRead: inc(cacheRead),
+        characters: inc(characters),
+        costUsd: inc(costUsd),
+        callCount: inc(1),
+        updatedAt: now,
+      }, {merge: true}));
+    }
+
+    // Per-tool totals → aiUsage/{date}/toolShards/{tool}__{shardId}
+    // (flattened so every doc is a real, listable doc regardless of parent).
+    if (tool) {
+      const safeTool = String(tool).slice(0, 64);
+      writes.push(dayRef.collection("toolShards").doc(toolShardDocId(safeTool, shardId)).set({
+        tool: safeTool,
+        inputTokens: inc(inputTokens),
+        outputTokens: inc(outputTokens),
+        characters: inc(characters),
+        costUsd: inc(costUsd),
+        callCount: inc(1),
+        updatedAt: now,
+      }, {merge: true}));
+    }
+
+    // Month-to-date totals → aiUsageMonthly/{month}/shards/{shardId}
+    // (the ceiling reads this — summed across shards).
+    writes.push(db.collection(MONTHLY_COLLECTION).doc(month)
+        .collection("shards").doc(String(shardId)).set({
+          month,
+          totalInputTokens: inc(inputTokens),
+          totalOutputTokens: inc(outputTokens),
+          totalCacheCreationTokens: inc(cacheCreation),
+          totalCacheReadTokens: inc(cacheRead),
+          totalCharacters: inc(characters),
+          totalCostUsd: inc(costUsd),
+          callCount: inc(1),
+          updatedAt: now,
+        }, {merge: true}));
+
+    await Promise.allSettled(writes);
+    return {costUsd, inputTokens, outputTokens, characters};
   } catch (err) {
     // Accounting NEVER blocks the request. Log + move on.
-    console.warn("[aiCostTracking] recordAiUsage failed", err);
+    console.warn("[aiCostTracking] usage rollup write failed", err);
     return null;
   }
 }
@@ -264,6 +563,25 @@ function getMonthlyBudgetUsd() {
 }
 
 /**
+ * Sum month-to-date tracked spend across the monthly shard docs, folding
+ * in the legacy single-doc total for pre-migration months. A month's spend
+ * lives in exactly one shape (parent doc before migration, shards after),
+ * so adding both never double-counts.
+ */
+async function readMonthToDateCostUsd(monthKey) {
+  const monthDoc = getFirestore().collection(MONTHLY_COLLECTION).doc(monthKey);
+  const [legacySnap, shardsSnap] = await Promise.all([
+    monthDoc.get(),
+    monthDoc.collection("shards").get(),
+  ]);
+  const docs = [];
+  if (legacySnap.exists) docs.push(legacySnap.data());
+  shardsSnap.forEach((s) => docs.push(s.data()));
+  const totals = sumShardDocs(docs, {carry: ["month"]});
+  return Number(totals.totalCostUsd || 0);
+}
+
+/**
  * Month-to-date tracked spend in USD, read from the aiUsageMonthly
  * rollup. Cached 60s; fails open (returns 0) so the gate never blocks
  * a call because accounting hiccuped.
@@ -275,11 +593,7 @@ async function getMonthToDateCostUsd() {
     return budgetCache.monthCostUsd;
   }
   try {
-    const snap = await admin.firestore()
-        .collection(MONTHLY_COLLECTION).doc(monthKey).get();
-    const monthCostUsd = Number(
-        snap.exists ? (snap.data().totalCostUsd || 0) : 0,
-    );
+    const monthCostUsd = await readMonthToDateCostUsd(monthKey);
     budgetCache = {
       expiresAt: nowMs + BUDGET_CACHE_TTL_MS,
       monthKey,
@@ -333,7 +647,7 @@ async function getResolvedZmwPerUsd() {
   const envFallback = getZmwPerUsd();
   let rate = envFallback;
   try {
-    const snap = await admin.firestore().collection("settings").doc("fxRate").get();
+    const snap = await getFirestore().collection("settings").doc("fxRate").get();
     const d = snap.exists ? (snap.data() || {}) : {};
     const fetchedAtMs = Number.isFinite(Number(d.fetchedAtMs)) ?
       Number(d.fetchedAtMs) :
@@ -367,8 +681,8 @@ async function getMonthToDateRevenueUsd() {
     return revenueCache.revenueUsd;
   }
   try {
-    const since = admin.firestore.Timestamp.fromDate(monthStartUtc());
-    const snap = await admin.firestore()
+    const since = Timestamp.fromDate(monthStartUtc());
+    const snap = await getFirestore()
         .collection("payments")
         .where("status", "in", ["confirmed", "successful"])
         .where("confirmedAt", ">=", since)
@@ -498,6 +812,192 @@ async function getRevenueLinkedBudgetStatus() {
   };
 }
 
+// User-facing message every client-side budget gate throws with
+// (code "resource-exhausted").
+const BUDGET_PAUSED_MESSAGE =
+  "The monthly AI budget has been reached. AI features are paused " +
+  "until the next billing month or until an admin raises the limit.";
+
+/**
+ * Convenience for the model-client gates (anthropicClient, openaiClient,
+ * geminiClient, embeddings): true only when a ceiling is armed AND
+ * month-to-date tracked spend has reached it. Never throws — any
+ * accounting error fails open, matching getBudgetStatus.
+ */
+async function isOverBudget() {
+  try {
+    const status = await getBudgetStatus();
+    return Boolean(status && status.overBudget);
+  } catch (err) {
+    console.warn("[aiCostTracking] budget check failed (allowing call)", err);
+    return false;
+  }
+}
+
+// ── Reservation-based hard gate (begin / settle / release) ────────────────
+//
+// The month-to-date read above is an eventually-consistent REPORT, not a
+// lock — under concurrency many callers can read the same stale total and
+// all proceed past the ceiling. The reservation gate (aiBudgetReservation.js)
+// makes the ceiling enforceable: reserve a conservative max cost up front,
+// reconcile to the actual cost after, release on failure. It is armed by the
+// SAME ceiling resolution as isOverBudget (static or revenue-linked); when no
+// ceiling is armed it is a no-op and every call is allowed. Everything below
+// FAILS OPEN — an accounting glitch never blocks a legitimate AI call.
+
+// Conservative input-token allowance for the pre-call cost estimate. The
+// prompt size isn't known until the call returns, so we assume a generous
+// fixed budget for input on top of the full output allowance (maxTokens).
+const DEFAULT_INPUT_ALLOWANCE_TOKENS = 40000;
+
+/** Conservative MAX USD cost of a text call, used to size a reservation. */
+function estimateMaxCostUsd({model, maxTokens = 4000, inputAllowanceTokens = DEFAULT_INPUT_ALLOWANCE_TOKENS} = {}) {
+  const rates = pickRates(model);
+  const out = (Number(maxTokens) || 0) * rates.output;
+  const inp = (Number(inputAllowanceTokens) || 0) * rates.input;
+  return (out + inp) / 1_000_000;
+}
+
+// A generationId that Firestore rejects as a document id ('/', '.', '..',
+// or over-long) would throw inside reserveBudget and the fail-open catch
+// would skip enforcement entirely — so a caller-influenced id must never
+// reach the reservation path unchecked. Accept only obviously-safe ids
+// (Firestore push ids, UUIDs — everything the app generates); anything else
+// gets a fresh server-side id, which costs only retry idempotency for that
+// one call, never enforcement.
+const SAFE_GENERATION_ID = /^[A-Za-z0-9_-]{1,128}$/;
+
+function safeGenerationId(generationId) {
+  const id = typeof generationId === "string" ? generationId : "";
+  return SAFE_GENERATION_ID.test(id) ? id : crypto.randomUUID();
+}
+
+// Conservative hold for an image whose flat price is unknown (imageCostUsd
+// returns 0 for model/quality/size combos outside the price matrix). A
+// reservation is a HOLD, not accounting — unlike the rollups' "never
+// fabricate" policy, the safe direction here is to over-reserve; the settle
+// step reconciles the bucket back to the (possibly $0) actual.
+const DEFAULT_IMAGE_EST_USD = 0.25;
+
+/** Shared reserve step behind beginAiCall / beginAiImageCall. */
+async function reserveForCall({generationId, estCostUsd, provider}) {
+  const status = await getBudgetStatus();
+  if (!status || !status.enabled || !(Number(status.budgetUsd) > 0)) {
+    return {allowed: true, reservation: null, generationId, mode: "disabled"};
+  }
+  const res = await reservation.reserveBudget(getFirestore(), {
+    month: monthKeyUtc(),
+    generationId,
+    estCostUsd,
+    monthlyBudgetUsd: Number(status.budgetUsd),
+    provider,
+    now: Date.now(),
+  });
+  if (!res.allowed && res.reason === "budget_exhausted") {
+    return {allowed: false, reservation: null, generationId, reason: res.reason};
+  }
+  // Fail OPEN on any other non-allow reason (e.g. estimate_exceeds_bucket).
+  return {
+    allowed: true,
+    reservation: res.reservation || null,
+    generationId,
+    mode: res.mode || "open",
+  };
+}
+
+/**
+ * Reserve budget for an AI call before dispatching it. Returns
+ *   { allowed, reservation, generationId, mode|reason }
+ * `allowed:false` (reason 'budget_exhausted') means the ceiling is armed and
+ * the month's budget is fully reserved — the caller should refuse the call
+ * with BUDGET_PAUSED_MESSAGE. Any other outcome allows the call (fail-open);
+ * a null reservation just means nothing needs reconciling afterwards.
+ */
+async function beginAiCall({generationId, model, maxTokens, inputAllowanceTokens, provider = null} = {}) {
+  const genId = safeGenerationId(generationId);
+  try {
+    return await reserveForCall({
+      generationId: genId,
+      estCostUsd: estimateMaxCostUsd({model, maxTokens, inputAllowanceTokens}),
+      provider,
+    });
+  } catch (err) {
+    console.warn("[aiCostTracking] beginAiCall failed (allowing call)", err?.message || err);
+    return {allowed: true, reservation: null, generationId: genId, mode: "error"};
+  }
+}
+
+/**
+ * Image-generation variant of beginAiCall: the reservation is sized off the
+ * flat per-image price (imageCostUsd by model + quality + size) rather than
+ * token rates — token pricing would route gpt-image-1 through the "gpt"
+ * catch-all row and understate the hold. Same contract as beginAiCall.
+ */
+async function beginAiImageCall({generationId, model, quality, size, provider = null} = {}) {
+  const genId = safeGenerationId(generationId);
+  try {
+    const flat = imageCostUsd(model, {quality, size});
+    return await reserveForCall({
+      generationId: genId,
+      estCostUsd: flat > 0 ? flat : DEFAULT_IMAGE_EST_USD,
+      provider,
+    });
+  } catch (err) {
+    console.warn("[aiCostTracking] beginAiImageCall failed (allowing call)", err?.message || err);
+    return {allowed: true, reservation: null, generationId: genId, mode: "error"};
+  }
+}
+
+/**
+ * Reconcile a reservation to the actual cost AND record the call in the
+ * sharded analytics counters. Idempotent + never throws. Pass the handle
+ * returned by beginAiCall (null when the gate was off).
+ */
+async function settleAiCall({reservation: handle, uid, tool, model, usage} = {}) {
+  if (handle && handle.id) {
+    const actualCostUsd = computeCostUsd(model, usage);
+    await reservation.settleReservation(getFirestore(), {
+      month: handle.month || monthKeyUtc(),
+      generationId: handle.id,
+      actualCostUsd,
+      now: Date.now(),
+    }).catch((err) => console.warn("[aiCostTracking] settle failed", err?.message || err));
+  }
+  return recordAiUsage({uid, model, usage, tool});
+}
+
+/**
+ * Image-call counterpart of settleAiCall: reconcile the reservation to the
+ * flat per-image actual AND record the call in the flat-priced image rollups.
+ * Idempotent + never throws.
+ */
+async function settleAiImageCall({reservation: handle, uid, tool, model, quality, size} = {}) {
+  if (handle && handle.id) {
+    await reservation.settleReservation(getFirestore(), {
+      month: handle.month || monthKeyUtc(),
+      generationId: handle.id,
+      actualCostUsd: imageCostUsd(model, {quality, size}),
+      now: Date.now(),
+    }).catch((err) => console.warn("[aiCostTracking] image settle failed", err?.message || err));
+  }
+  return recordAiImageUsage({uid, model, quality, size, tool});
+}
+
+/**
+ * Release a reservation whose AI call failed (returns the full held amount
+ * to the budget). Idempotent + never throws. No analytics write — the call
+ * produced no billable usage.
+ */
+async function releaseAiCall({reservation: handle} = {}) {
+  if (handle && handle.id) {
+    await reservation.releaseReservation(getFirestore(), {
+      month: handle.month || monthKeyUtc(),
+      generationId: handle.id,
+      now: Date.now(),
+    }).catch((err) => console.warn("[aiCostTracking] release failed", err?.message || err));
+  }
+}
+
 // Test seam — let tests reset the in-memory caches between cases.
 function _resetBudgetCache() {
   budgetCache = {expiresAt: 0, monthKey: null, monthCostUsd: 0};
@@ -507,9 +1007,22 @@ function _resetBudgetCache() {
 
 module.exports = {
   recordAiUsage,
+  recordAiImageUsage,
+  recordAiTtsUsage,
   computeCostUsd,
   pickRates,
+  imageCostUsd,
+  ttsCostUsd,
+  ttsVoiceTier,
+  ttsRateUsdPerMchar,
+  ttsRateStatus,
+  elevenLabsUsdPerMchar,
+  ELEVENLABS_RATE_ENV,
   PRICE_PER_MTOK,
+  IMAGE_PRICE_USD,
+  TTS_PRICE_PER_MCHAR,
+  isOverBudget,
+  BUDGET_PAUSED_MESSAGE,
   monthKeyUtc,
   getMonthlyBudgetUsd,
   getMonthToDateCostUsd,
@@ -519,5 +1032,14 @@ module.exports = {
   getBudgetStatus,
   BUDGET_WARN_RATIO,
   MONTHLY_COLLECTION,
+  // Reservation-based hard gate (see aiBudgetReservation.js).
+  estimateMaxCostUsd,
+  safeGenerationId,
+  beginAiCall,
+  beginAiImageCall,
+  settleAiCall,
+  settleAiImageCall,
+  releaseAiCall,
+  DEFAULT_IMAGE_EST_USD,
   _resetBudgetCache,
 };

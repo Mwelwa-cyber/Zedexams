@@ -15,6 +15,7 @@ globalThis.HTMLElement = dom.window.HTMLElement
 globalThis.Element = dom.window.Element
 
 const { questionWriteSchema, tiptapDoc, coerceQuestion, canonicalizeQuestionType } = await import('../src/editor/schema/question.js')
+const { serializeTableData, hydrateTableData } = await import('../src/utils/tableData.js')
 const { migrateQuestionRecord } = await import('./migrate-questions-to-v3.mjs')
 
 let pass = 0
@@ -647,15 +648,42 @@ test('diagram question with labels + identify mode passes', () => {
   assert(result.data.diagramMode === 'identify', 'identify mode survives parse')
 })
 
-test('inline data table passes', () => {
+test('inline data table passes (persisted { cells } row shape)', () => {
   const d = validDoc()
   d.type = 'short_answer'
   d.options = []
   d.correctAnswer = ''
-  d.tableData = { headers: ['Animal', 'Legs'], rows: [['Dog', '4'], ['Bird', '2']] }
+  d.tableData = { headers: ['Animal', 'Legs'], rows: [{ cells: ['Dog', '4'] }, { cells: ['Bird', '2'] }] }
   const result = questionWriteSchema.safeParse(d)
   assert(result.success, JSON.stringify(result.error?.issues))
   assert(result.data.tableData.rows.length === 2, 'table rows survive parse')
+})
+
+test('nested-array table rows are rejected (Firestore cannot store them)', () => {
+  // The editor shape (rows: string[][]) must be folded to { cells } by
+  // serializeTableData BEFORE the write — Firestore throws "Nested arrays
+  // are not supported" on a bare array-of-arrays, so the schema rejecting it
+  // here keeps that SDK crash out of the save path.
+  const d = validDoc()
+  d.type = 'short_answer'
+  d.options = []
+  d.correctAnswer = ''
+  d.tableData = { headers: ['Animal', 'Legs'], rows: [['Dog', '4']] }
+  const result = questionWriteSchema.safeParse(d)
+  assert(!result.success, 'nested-array rows must fail the write schema')
+})
+
+test('tableData folds/unfolds losslessly at the Firestore boundary', () => {
+  const editorShape = { headers: ['Animal', 'Legs'], rows: [['Dog', '4'], ['Bird', '2']] }
+  const persisted = serializeTableData(editorShape)
+  assert(Array.isArray(persisted.rows) && !Array.isArray(persisted.rows[0]), 'persisted rows are objects, not arrays')
+  assert(persisted.rows[0].cells[0] === 'Dog', 'cells survive the fold')
+  const roundTripped = hydrateTableData(persisted)
+  assert(JSON.stringify(roundTripped) === JSON.stringify(editorShape), 'unfold restores the editor shape')
+  // In-memory shape passes through hydrate unchanged (editor round-trips).
+  assert(JSON.stringify(hydrateTableData(editorShape)) === JSON.stringify(editorShape), 'hydrate accepts the editor shape too')
+  assert(serializeTableData(null) === null, 'no table → null')
+  assert(hydrateTableData(null) === null, 'no persisted table → null')
 })
 
 test('draw & label canvas height passes', () => {
@@ -684,6 +712,120 @@ test('plain mcq still passes without the new fields', () => {
   assert(result.success, JSON.stringify(result.error?.issues))
   assert(result.data.diagramLabels === undefined, 'no empty diagramLabels on a plain mcq')
   assert(result.data.tableData === undefined, 'no empty tableData on a plain mcq')
+})
+
+// ── CBC tagging + import provenance fields ────────────────────────
+console.log('\nschema (CBC tagging + import provenance)')
+
+test('accepts the full CBC tagging + provenance set', () => {
+  const d = validDoc()
+  d.subtopic = 'Equivalent fractions'
+  d.competency = 'Number operations'
+  d.specificOutcome = '5.1.1 Compare fractions with unlike denominators'
+  d.curriculum = 'CBC 2023'
+  d.aiConfidence = 0.82
+  d.validationStatus = 'warning'
+  const result = questionWriteSchema.safeParse(d)
+  assert(result.success, JSON.stringify(result.error?.issues))
+  assert(result.data.subtopic === 'Equivalent fractions', 'subtopic survives')
+  assert(result.data.aiConfidence === 0.82, 'aiConfidence survives')
+  assert(result.data.validationStatus === 'warning', 'validationStatus survives')
+})
+
+test('the new fields default to neutral values on a plain mcq', () => {
+  const result = questionWriteSchema.safeParse(validDoc())
+  assert(result.success, JSON.stringify(result.error?.issues))
+  assert(result.data.subtopic === '', 'subtopic defaults to empty string')
+  assert(result.data.competency === '', 'competency defaults to empty string')
+  assert(result.data.specificOutcome === '', 'specificOutcome defaults to empty string')
+  assert(result.data.curriculum === '', 'curriculum defaults to empty string')
+  assert(result.data.aiConfidence === null, 'aiConfidence defaults to null')
+  assert(result.data.validationStatus === 'ok', 'validationStatus defaults to ok')
+})
+
+test('accepts null aiConfidence (not yet set / hand-authored)', () => {
+  const d = validDoc()
+  d.aiConfidence = null
+  const result = questionWriteSchema.safeParse(d)
+  assert(result.success, JSON.stringify(result.error?.issues))
+})
+
+test('rejects aiConfidence above 1', () => {
+  const d = validDoc()
+  d.aiConfidence = 1.5
+  const result = questionWriteSchema.safeParse(d)
+  assert(!result.success, 'aiConfidence is capped at 1')
+})
+
+test('rejects aiConfidence below 0', () => {
+  const d = validDoc()
+  d.aiConfidence = -0.1
+  const result = questionWriteSchema.safeParse(d)
+  assert(!result.success, 'aiConfidence has min 0')
+})
+
+test('rejects an unknown validationStatus', () => {
+  const d = validDoc()
+  d.validationStatus = 'exploded'
+  const result = questionWriteSchema.safeParse(d)
+  assert(!result.success, 'validationStatus must be ok|warning|error')
+})
+
+test('rejects an over-long specificOutcome', () => {
+  const d = validDoc()
+  d.specificOutcome = 'x'.repeat(501)
+  const result = questionWriteSchema.safeParse(d)
+  assert(!result.success, 'specificOutcome capped at 500')
+})
+
+test('coerceQuestion normalises the new fields defensively', () => {
+  // Legacy/broken docs: bad types must not blank the editor.
+  const out = coerceQuestion({
+    marks: 1,
+    subtopic: 42,               // non-string → stringified
+    competency: null,           // null → ''
+    aiConfidence: '0.9',        // numeric string → 0.9
+    validationStatus: 'nonsense', // unknown → 'ok'
+  })
+  assert(out.subtopic === '42', 'subtopic stringified')
+  assert(out.competency === '', 'null competency → empty string')
+  assert(out.aiConfidence === 0.9, 'numeric-string aiConfidence coerced')
+  assert(out.validationStatus === 'ok', 'unknown validationStatus → ok')
+})
+
+test('coerceQuestion clamps aiConfidence into [0,1] and defaults to null', () => {
+  assert(coerceQuestion({ marks: 1, aiConfidence: 5 }).aiConfidence === 1, 'clamped to 1')
+  assert(coerceQuestion({ marks: 1, aiConfidence: -3 }).aiConfidence === 0, 'clamped to 0')
+  assert(coerceQuestion({ marks: 1 }).aiConfidence === null, 'absent → null')
+  assert(coerceQuestion({ marks: 1, aiConfidence: 'x' }).aiConfidence === null, 'unparseable → null')
+})
+
+test('accepts a printed sourceQuestionNumber and null; rejects junk', () => {
+  const d = validDoc()
+  d.sourceQuestionNumber = 47
+  let result = questionWriteSchema.safeParse(d)
+  assert(result.success, JSON.stringify(result.error?.issues))
+  assert(result.data.sourceQuestionNumber === 47, 'number survives')
+
+  d.sourceQuestionNumber = null
+  result = questionWriteSchema.safeParse(d)
+  assert(result.success, 'null accepted (hand-authored)')
+
+  d.sourceQuestionNumber = 0
+  assert(!questionWriteSchema.safeParse(d).success, '0 rejected (numbers are 1-based)')
+  d.sourceQuestionNumber = 10000
+  assert(!questionWriteSchema.safeParse(d).success, 'above 9999 rejected')
+  d.sourceQuestionNumber = 4.5
+  assert(!questionWriteSchema.safeParse(d).success, 'non-integer rejected')
+})
+
+test('sourceQuestionNumber defaults to null and coerces defensively', () => {
+  const result = questionWriteSchema.safeParse(validDoc())
+  assert(result.success && result.data.sourceQuestionNumber === null, 'defaults to null')
+  assert(coerceQuestion({ marks: 1, sourceQuestionNumber: 47 }).sourceQuestionNumber === 47)
+  assert(coerceQuestion({ marks: 1, sourceQuestionNumber: '47' }).sourceQuestionNumber === 47, 'numeric string coerced')
+  assert(coerceQuestion({ marks: 1, sourceQuestionNumber: 'junk' }).sourceQuestionNumber === null)
+  assert(coerceQuestion({ marks: 1 }).sourceQuestionNumber === null)
 })
 
 // ── canonicalizeQuestionType (alias folding) ──────────────────────

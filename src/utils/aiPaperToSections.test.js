@@ -554,4 +554,131 @@ console.log('aiPaperToSections')
   ok('aiPaperToStudioDoc never throws on an empty/failed generation', true)
 }
 
+// ── fill_blanks mapping (v1.6) ─────────────────────────────────────────────
+{
+  // Valid fill_blanks from the assessmentSchema output (already-normalized
+  // {text, answers:[]} shape from assessmentSchema v1.6).
+  const { overrides, warnings } = mapAiQuestion({
+    type: 'fill_blanks',
+    prompt: 'Fill in the blanks using the word bank.',
+    statements: [
+      { text: 'The heart pumps ____.', answers: ['blood'] },
+      { text: 'We breathe with our ____.', answers: ['lungs'] },
+      { text: 'We think with our ____.', answers: ['brain'] },
+    ],
+    wordBank: ['blood', 'lungs', 'brain', 'bones'],
+    marks: 3,
+    answer: 'blood; lungs; brain',
+    markingGuide: '1 mark each blank.',
+  })
+  assert.strictEqual(overrides.type, 'fill_blanks', 'fill_blanks type is preserved')
+  assert.ok(Array.isArray(overrides.statements) && overrides.statements.length === 3,
+    'three statements carried through')
+  assert.deepStrictEqual(overrides.statements[0].answers, ['blood'], 'answers array preserved')
+  assert.ok(Array.isArray(overrides.wordBank) && overrides.wordBank.includes('bones'),
+    'wordBank is carried through')
+  assert.strictEqual(overrides.correctAnswer, 'blood; lungs; brain', 'prose answer key preserved')
+  assert.ok(!overrides.requiresReview, 'valid fill_blanks needs no review')
+  assert.strictEqual(warnings.length, 0, 'no warnings for a clean fill_blanks')
+  ok('valid fill_blanks maps to fill_blanks editor type with statements + wordBank', true)
+
+  // Singular `answer` form on statements (raw AI output before schema normalization).
+  const { overrides: raw } = mapAiQuestion({
+    type: 'fill_blanks',
+    prompt: 'Fill in.',
+    statements: [
+      { text: 'Zambia gained independence in ____.', answer: '1964' },
+    ],
+    wordBank: [],
+    marks: 1,
+    answer: '1964',
+  })
+  assert.strictEqual(raw.type, 'fill_blanks')
+  assert.deepStrictEqual(raw.statements[0].answers, ['1964'],
+    'singular answer is mapped to answers[]')
+  ok('fill_blanks handles singular `answer` on statement (pre-schema-normalization)', true)
+
+  // Malformed fill_blanks (no blanks) degrades to short_answer, sets review flag.
+  const { overrides: bad } = mapAiQuestion({
+    type: 'fill_blanks',
+    prompt: 'Complete.',
+    statements: [
+      { text: 'Plants make food through photosynthesis.', answers: [] },
+    ],
+    marks: 2,
+    answer: 'photosynthesis',
+  })
+  assert.strictEqual(bad.type, 'short_answer', 'fill_blanks without blanks degrades to short_answer')
+  assert.strictEqual(bad.correctAnswer, 'photosynthesis', 'prose answer preserved after degrade')
+  assert.strictEqual(bad.requiresReview, true, 'degraded question is flagged for review')
+  ok('fill_blanks with no valid blanks degrades to a flagged short_answer', true)
+
+  // Empty statements array → short_answer degrade.
+  const { overrides: empty } = mapAiQuestion({
+    type: 'fill_blanks',
+    prompt: 'Fill in.',
+    statements: [],
+    marks: 1,
+    answer: 'water',
+  })
+  assert.strictEqual(empty.type, 'short_answer', 'fill_blanks with empty statements degrades')
+  ok('fill_blanks with empty statements degrades to short_answer', true)
+
+  // fill_blanks question inside a full assessment converts end-to-end.
+  const blocks = aiAssessmentToStudioBlocks({
+    header: { title: 'G4 English — Topic Test', totalMarks: 5 },
+    sections: [{
+      title: 'Fill in the Blanks',
+      instructions: 'Use the word bank to fill in the blanks.',
+      questions: [{
+        type: 'fill_blanks',
+        prompt: 'Fill in the blanks.',
+        statements: [
+          { text: 'The sun rises in the ____.', answers: ['east'] },
+          { text: 'We sleep at ____.', answers: ['night'] },
+        ],
+        wordBank: ['east', 'night', 'west'],
+        marks: 2,
+        answer: 'east; night',
+      }],
+    }],
+  })
+  assert.strictEqual(blocks.questionCount, 1)
+  const sec = blocks.sections[0]
+  assert.strictEqual(sec.kind, 'standalone')
+  assert.strictEqual(sec.question.type, 'fill_blanks')
+  assert.ok(Array.isArray(sec.question.statements))
+  ok('fill_blanks in a full assessment converts to a standalone fill_blanks block', true)
+}
+
+// ── Early years: activity figures and oral items (2026-12) ──────────────
+{
+  const { overrides } = mapAiQuestion({
+    type: 'structured', prompt: 'Trace the letters.', marks: 2, answer: '',
+    visual: { kind: 'shape', libraryKey: 'early_trace_text', params: { text: 'a b c' } },
+  })
+  ok('an early-years figure becomes the question\'s own figure', overrides.imageDiagram?.libraryKey === 'early_trace_text' && overrides.imageDiagram.params.text === 'a b c')
+  ok('…on the studio\'s figure question type', overrides.type === 'diagram')
+  ok('…printed full width with no ruled lines (the figure is the work area)', overrides.answerFormat === 'none' && overrides.imageWidth === 'full')
+
+  const mcq = mapAiQuestion({
+    type: 'multiple_choice', prompt: 'Which is the small ball?', marks: 1, answer: 'B', options: ['big', 'small'],
+    visual: { kind: 'shape', libraryKey: 'early_picture_row', params: { pictures: 'ball:big, ball:small' } },
+  }).overrides
+  ok('a circling MCQ keeps its type', mcq.type === 'mcq')
+
+  const maths = mapAiQuestion({
+    type: 'short_answer', prompt: 'Find the area.', marks: 2, answer: '48 cm²',
+    visual: { kind: 'shape', libraryKey: 'rectangle', params: { l: '8 cm', w: '6 cm' } },
+  }).overrides
+  ok('an ordinary maths figure is untouched', maths.type === 'short_answer' && maths.answerFormat === undefined && maths.imageWidth === undefined)
+
+  const oral = mapAiQuestion({
+    type: 'short_answer', prompt: 'Count aloud to 20.', marks: 2, answer: 'Counts 1–20 in order',
+    oral: true, teacherScript: 'Point to each number and count aloud from 1 to 20.',
+  }).overrides
+  ok('an oral item stays oral and keeps the teacher\'s words', oral.oral === true && oral.teacherScript === 'Point to each number and count aloud from 1 to 20.')
+  ok('an item from any other level carries neither', !('oral' in maths) && !('teacherScript' in maths))
+}
+
 console.log(`aiPaperToSections: ${passed} checks passed`)

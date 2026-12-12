@@ -1,0 +1,162 @@
+/**
+ * papers-proto — the learner-redesign (prototype-v3) look for the papers
+ * surfaces, expressed through the SAME theme variables the Tailwind
+ * utilities read (theme-bg / theme-card / theme-accent-* / shadow-elev-*),
+ * so the hub and viewer reskin without structural markup changes:
+ * indigo canvas, white 24px cards with the soft indigo shadow, coral
+ * accent, Nunito. It replaces the fixed cream `admin-game-theme` on the
+ * hub — and, unlike that skin, carries a Night variant, so Midnight
+ * readers finally get dark papers surfaces.
+ *
+ * Scoped by class, imported only by the papers pages; nothing leaks.
+ */
+
+.papers-proto {
+  --bg: #edeffd;
+  --bg-subtle: #eef1ff;
+  --card: #ffffff;
+  --card-hover: #f5f6ff;
+  --text: #2b2d51;
+  /* Same value, same reason, as `--lhx-muted` in
+     shared/styles/learnerTheme.css — this stylesheet is the learner
+     palette expressed through the Tailwind theme variables, so the two
+     have to agree or /papers and /notes disagree about what "quiet" is.
+     The prototype's #8a8fb5 measured 3.15:1 on a card. */
+  --text-muted: #5f6592;
+  --border: #e4e7fb;
+
+  /* The prototype's coral (#ff5c39) reads 3.07:1 under white small text,
+     so the FLAT accent fill is deepened until the on-accent ink clears
+     WCAG AA (4.86:1) — the same shift admin-game-theme made to its
+     terracotta, and `contrast:routes` gates /papers on it. The bright
+     coral survives on the GRADIENT surfaces (timetable row, reader's
+     Start Quiz), which carry large bold labels. */
+  --accent: #c94418;
+  --accent-bg: #fff0e8;
+  /* The accent as INK — a link, a "Paper available" label, the breadcrumb.
+     #e8622f is 3.38:1 on a card and 3.04:1 on its own --accent-bg chip,
+     which is the surface it is most often drawn on. Twin of
+     `--lhx-coral-soft-text`. */
+  --accent-fg: #b8441f;
+  --accent-text: #ffffff;
+
+  --input-bg: #ffffff;
+  --input-border: #e4e7fb;
+
+  --shadow-sm: 0 4px 12px rgba(90, 100, 200, 0.12);
+  --shadow-md: 0 8px 24px rgba(90, 100, 200, 0.12);
+  --shadow-lg: 0 12px 26px rgba(81, 88, 208, 0.25);
+  --shadow-xl: 0 20px 50px rgba(43, 45, 81, 0.3);
+  --hero-gradient: linear-gradient(135deg, #7180f2 0%, #5158d0 100%);
+
+  /* Each family is a bright SOLID (the chip's dot or edge — a graphical
+     object) and an INK (the words). Only the inks moved: every one of
+     them was between 3.4:1 and 4.4:1 on the surfaces a status message is
+     actually drawn on. They match learnerTheme.css's --lhx-green-dark /
+     --lhx-amber-ink / --lhx-red-ink exactly. */
+  --success: #2ec06a; --success-bg: #e0f8ea; --success-fg: #0e7a3e;
+  --warning: #e8622f; --warning-bg: #fff8e6; --warning-fg: #8a5610;
+  --danger: #ef5a5f;  --danger-bg: #fdeaea;  --danger-fg: #b8353b;
+  --info: #5158d0;    --info-bg: #eef1ff;    --info-fg: #5158d0;
+
+  font-family: 'Nunito', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  color: var(--text);
+  -webkit-font-smoothing: antialiased;
+}
+
+/* The prototype is all-Nunito — fold the display face into it. */
+.papers-proto :is(h1, h2, h3, h4, .font-display) { font-family: inherit; }
+
+/* Night (prototype `#phone.night`) — same triggers as the learner shell. */
+:is(body.theme-midnight, html[data-theme='night'] body) .papers-proto {
+  --bg: #1C1C1E;
+  --bg-subtle: #3a3a3d;
+  --card: #2A2A2C;
+  --card-hover: #3a3a3d;
+  --text: #f2f2f4;
+  --text-muted: #b0b0b6;
+  --border: #3d3d40;
+
+  --accent-bg: rgba(255, 154, 107, 0.16);
+  --accent-fg: #ff9a6b;
+
+  --input-bg: #2A2A2C;
+  --input-border: #3d3d40;
+
+  --shadow-sm: 0 4px 12px rgba(0, 0, 0, 0.3);
+  --shadow-md: 0 8px 24px rgba(0, 0, 0, 0.3);
+  --shadow-lg: 0 12px 26px rgba(0, 0, 0, 0.4);
+  --shadow-xl: 0 20px 50px rgba(0, 0, 0, 0.5);
+
+  --success-bg: #173327; --success-fg: #7bd9a3;
+  --warning-bg: #332c18; --warning-fg: #e6c473;
+  --danger-bg: rgba(239, 90, 95, 0.16); --danger-fg: #f4a5a8;
+  --info-bg: #3a3a3d; --info-fg: #b9c2ff;
+}
+
+/* ── Reading canvas (prototype .pv-scroll) ─────────────────────────
+ * The full-screen reading mode draws pages on the prototype's dark
+ * slate so the white A4 sheets read like paper — in light AND Night. */
+
+.papers-reader { background: #23242f; }
+.papers-reader-topbar {
+  background: linear-gradient(180deg, rgba(15, 16, 26, 0.88) 55%, rgba(15, 16, 26, 0.55));
+  color: #fff;
+}
+.papers-reader-botbar {
+  background: linear-gradient(0deg, rgba(15, 16, 26, 0.9) 55%, rgba(15, 16, 26, 0.55));
+}
+.papers-reader-ghost {
+  background: rgba(255, 255, 255, 0.14);
+  border: 1.5px solid rgba(255, 255, 255, 0.4);
+  color: #fff;
+}
+.papers-reader-quiz {
+  background: linear-gradient(135deg, #ff9057, #ff5c39);
+  color: #fff;
+  box-shadow: 0 4px 0 #e04f22;
+}
+
+/* ── Horizontal chip row: say that it scrolls ──────────────────────
+ * The quick-filter row overflows its container on a phone, and did it
+ * silently: the last chip was clipped mid-word against the right edge
+ * with no fade, no arrow and no scrollbar (`no-scrollbar` hides that
+ * too), so it read as a layout bug rather than as "there is more this
+ * way" — LEARNER_UI_AUDIT L-22.
+ *
+ * `mask-image` rather than a gradient overlay, for two reasons: the row
+ * sits on --bg in light and Night and an overlay would need a colour in
+ * each, and a mask cannot intercept a tap the way a positioned element
+ * can. The `scroll-timeline`-free approach means the fade is always on
+ * when the row overflows and — because a non-overflowing row simply has
+ * nothing under the fade — invisible when it does not. */
+.papers-chiprow {
+  -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent 100%);
+  mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent 100%);
+  scroll-padding-inline: 16px;
+  scroll-snap-type: x proximity;
+}
+.papers-chiprow > * { scroll-snap-align: start; }
+
+/* A pointer that can hover is a mouse, and a mouse gets a real scrollbar
+   from the OS on hover; the mask would sit on top of it. */
+@media (hover: hover) and (pointer: fine) {
+  .papers-chiprow {
+    -webkit-mask-image: none;
+    mask-image: none;
+  }
+}
+
+/* ── Inside the learner shell ──────────────────────────────────────
+ * The Papers TAB renders this page inside `.lhx-page`, which already
+ * supplies the column's side gutter — and this page brings its own
+ * `px-4`, so nested they gave /papers a narrower text column than every
+ * other learner screen. The page keeps ITS gutter (the chip row's
+ * `-mx-4 px-4` bleed is measured against it) and cancels the shell's.
+ *
+ * `min-height: 100vh` goes too: inside a column that is already the page,
+ * it forces a scroll the content does not need. */
+.lhx-page > .papers-proto {
+  margin-inline: calc(var(--lhx-page-pad, 0px) * -1);
+  min-height: 0;
+}

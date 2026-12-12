@@ -1,0 +1,42 @@
+/**
+ * Guards the service worker's precache exclusions
+ * (scripts/lib/swPrecacheIgnores.mjs). Workbox matches globIgnores with
+ * minimatch over paths relative to dist/; node's matchesGlob agrees with it on
+ * every pattern shape used here, without a dependency on a transitive package.
+ */
+import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
+import { matchesGlob } from 'node:path'
+import { PRECACHE_GLOB_IGNORES } from './lib/swPrecacheIgnores.mjs'
+
+const ignored = (path) => PRECACHE_GLOB_IGNORES.some((g) => matchesGlob(path, g))
+
+// KaTeX fallback formats are never requested by a woff2-capable engine.
+assert.ok(ignored('assets/KaTeX_Main-Regular-Dr94JaBh.woff'))
+assert.ok(ignored('assets/KaTeX_AMS-Regular-DRggAlZN.ttf'))
+// ...but the woff2 face IS what renders maths, and must stay precached so a
+// note or quiz opened offline does not draw formulas in a fallback font.
+assert.equal(ignored('assets/KaTeX_Main-Regular-B22Nviop.woff2'), false)
+
+assert.ok(ignored('password-reset-logo.png'))
+assert.equal(ignored('zedexams-logo.png'), false)
+
+// Lazy heavy chunks stay out.
+assert.ok(ignored('assets/pdfjs-CaaTTNDc.js'))
+assert.ok(ignored('assets/docx-vendor-abc.js'))
+assert.ok(ignored('assets/pdf-vendor-4aI8i2js.js'))
+assert.ok(ignored('notes/heart.png'))
+assert.ok(ignored('studio/vendor/html-docx.js'))
+
+// The shell must never be excluded — an SW with no index.html in its
+// precache cannot answer an offline navigation at all.
+for (const shell of ['index.html', 'assets/index-B1OjMJsW.js', 'assets/index-B25C64B0.css',
+  'assets/react-vendor-CEI3Ihzt.js', 'manifest.webmanifest']) {
+  assert.equal(ignored(shell), false, `${shell} must stay precached`)
+}
+
+// vite.config.js must actually hand this list to workbox.
+const config = readFileSync(new URL('../vite.config.js', import.meta.url), 'utf8')
+assert.match(config, /globIgnores:\s*PRECACHE_GLOB_IGNORES/)
+
+console.log('sw-precache-ignores: all assertions passed')

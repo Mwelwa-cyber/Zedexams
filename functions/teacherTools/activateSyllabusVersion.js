@@ -40,8 +40,10 @@
  * Returns: { ok, version, previousVersion, promoted, lessonsWritten, cacheBust }.
  */
 
-const admin = require("firebase-admin");
+const {FieldValue, getFirestore} = require("firebase-admin/firestore");
 const {onCall, HttpsError} = require("firebase-functions/v2/https");
+const {assertVerifiedAuth} = require("../authGuard");
+const {assertAdminSecondFactor} = require("../security/requireAdminMfa");
 
 const {getUserRole} = require("../aiService");
 const {
@@ -175,14 +177,15 @@ async function expandTopicLessons({topicId, topicData, topicsCol, writer, now}) 
 }
 
 exports.activateSyllabusVersion = onCall(
-  {region: "us-central1", timeoutSeconds: 540, memory: "512MiB"},
+  {maxInstances: 2, region: "us-central1", timeoutSeconds: 540, memory: "512MiB"},
   async (request) => {
-    const uid = request.auth && request.auth.uid;
-    if (!uid) throw new HttpsError("unauthenticated", "Please sign in.");
+    const uid = await assertVerifiedAuth(request, "Please sign in.");
     const role = await getUserRole(uid);
     if (role !== "admin" && role !== "superAdmin") {
       throw new HttpsError("permission-denied", "Admin only.");
     }
+    // Publishing a curriculum version platform-wide is privileged — require MFA.
+    await assertAdminSecondFactor(request, {actorRole: role});
 
     const version = String(request.data && request.data.version || "").trim();
     if (!VERSION_REGEX.test(version)) {
@@ -197,7 +200,7 @@ exports.activateSyllabusVersion = onCall(
       request.data && typeof request.data.expectedPreviousVersion === "string" ?
         request.data.expectedPreviousVersion : null;
 
-    const db = admin.firestore();
+    const db = getFirestore();
     const draftsCol = db
       .collection("cbcKnowledgeBase")
       .doc(version)
@@ -254,7 +257,7 @@ exports.activateSyllabusVersion = onCall(
     };
 
     const writer = makeBatchWriter(db);
-    const now = admin.firestore.FieldValue.serverTimestamp();
+    const now = FieldValue.serverTimestamp();
     let promoted = 0;
     let lessonsWritten = 0;
 
@@ -307,7 +310,7 @@ exports.activateSyllabusVersion = onCall(
     await metaRef.set({
       version,
       usePrivateCurriculum: false,
-      cacheBust: admin.firestore.FieldValue.increment(1),
+      cacheBust: FieldValue.increment(1),
       previousVersion,
       activatedBy: uid,
       activatedAt: now,

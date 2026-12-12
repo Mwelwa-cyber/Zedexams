@@ -15,8 +15,10 @@
  *             language: 'english' });
  */
 
-const admin = require("firebase-admin");
+const {FieldValue, getFirestore} = require("firebase-admin/firestore");
 const {onCall, HttpsError} = require("firebase-functions/v2/https");
+const {assertVerifiedAuth} = require("../authGuard");
+const {assertGeneratorRateLimit} = require("./generatorRateLimit");
 
 const {
   getAnthropicApiKey,
@@ -24,6 +26,7 @@ const {
   isStaffRole,
 } = require("../aiService");
 const {callClaude} = require("./anthropicClient");
+const {describeAiError} = require("./aiErrorDetail");
 
 const {resolveCbcContext} = require("./cbcKnowledge");
 const {validateSbaTask} = require("./sbaTaskSchema");
@@ -34,7 +37,9 @@ const {
   SYSTEM_PROMPT_CBC,
   buildUserPrompt,
 } = require("./sbaTaskPrompt");
-const {assertAndIncrement} = require("./usageMeter");
+const {assertAndIncrement, refundGeneration} = require("./usageMeter");
+const {requireAndReserveAiOperation, completeAiOperation, failAiOperation} =
+  require("../aiOperations");
 const {
   CTS_COMPONENT_LABELS,
   BLOOM_LEVELS,
@@ -72,7 +77,7 @@ function sanitizeInputs(raw = {}) {
     v.split(NUL).join("").trim().slice(0, max) : "");
 
   const grade = s(raw.grade, 10).toUpperCase().replace(/\s+/g, "");
-  const subject = s(raw.subject, 48).toLowerCase().replace(/[^a-z_]/g, "_");
+  const subject = s(raw.subject, 48).toLowerCase().replace(/[^a-z0-9_]/g, "_");
   const taskType = s(raw.taskType, 48).toLowerCase().replace(/[^a-z_]/g, "_");
   const component = s(raw.component, 48).toLowerCase().replace(/[^a-z_]/g, "_");
   const language = s(raw.language || "english", 20).toLowerCase();
@@ -127,12 +132,55 @@ function validateInputs(inputs) {
   return {errs, meta};
 }
 
-async function runSbaTask({uid, rawInputs, apiKey}) {
+/**
+ * Reconstruct the client-facing response for an idempotency key that already
+ * completed (§7 — a duplicate/retried request must return the existing result,
+ * never call the provider again). Reads the persisted aiGenerations doc rather
+ * than re-deriving anything. Mirrors generateWorksheet's resume path.
+ */
+async function buildResumedSbaResponse(operation) {
+  const genId = operation.resultDocumentId;
+  const genSnap = genId ?
+    await getFirestore().collection("aiGenerations").doc(genId).get() : null;
+  const genData = genSnap && genSnap.exists ? genSnap.data() : null;
+  return {
+    generationId: genId,
+    task: genData ? genData.output : null,
+    usage: null,
+    warning: genData && genData.status === "flagged" ?
+      "Some fields were incomplete — please review." : null,
+    kbGrounded: Boolean(genData && genData.kbVersion),
+    resumed: true,
+  };
+}
+
+async function runSbaTask({uid, rawInputs, apiKey, idempotencyKey}) {
   const inputs = sanitizeInputs(rawInputs || {});
   const {errs, meta} = validateInputs(inputs);
   if (errs.length > 0) {
     throw new HttpsError("invalid-argument", errs.join(" "));
   }
+
+  // Idempotency reservation (§6/§7/§8), UNCONDITIONAL. A request without a
+  // valid key is refused here — before the usage meter, before the provider,
+  // before any result document exists. `inputs` is the canonical fingerprint
+  // (every teacher-changeable field is already in there), so replaying one key
+  // with different inputs is rejected rather than quietly answered with the
+  // first result.
+  const reservation = await requireAndReserveAiOperation({
+    idempotencyKey,
+    userId: uid,
+    operationType: "generate_sba_task",
+    inputFingerprint: inputs,
+  });
+  if (reservation.status === "completed") {
+    return buildResumedSbaResponse(reservation.operation);
+  }
+  if (reservation.status === "processing") {
+    return {status: "processing", operationId: idempotencyKey};
+  }
+  // "created" or "retrying" — exactly one provider call happens below.
+  // "failed" and "cancelled" already threw inside the helper.
 
   const isCbc = inputs.curriculum === "cbc";
   // New curriculum: honour `marks` only if it is a real schedule value for
@@ -168,7 +216,12 @@ async function runSbaTask({uid, rawInputs, apiKey}) {
     assertAndIncrement(uid, "sba_task"),
   ]);
 
-  const genRef = admin.firestore().collection("aiGenerations").doc();
+  // Deterministic doc id (= the idempotency key), always. A retry of the SAME
+  // logical request re-set()s this exact doc instead of creating a sibling, and
+  // the resumed-completed path reads it straight back by id. The auto-id branch
+  // that used to sit here is deleted rather than bypassed: a reservation that
+  // settles onto an auto-id document cannot be resumed.
+  const genRef = getFirestore().collection("aiGenerations").doc(idempotencyKey);
   await genRef.set({
     ownerUid: uid,
     tool: "sba_task",
@@ -183,7 +236,7 @@ async function runSbaTask({uid, rawInputs, apiKey}) {
     costUsdCents: 0,
     status: "generating",
     errorMessage: null,
-    createdAt: admin.firestore.FieldValue.serverTimestamp(),
+    createdAt: FieldValue.serverTimestamp(),
     completedAt: null,
     teacherEdited: false,
     exportedFormats: [],
@@ -213,6 +266,7 @@ async function runSbaTask({uid, rawInputs, apiKey}) {
   let modelUsed = SBA_MODEL;
   try {
     const response = await callClaude(apiKey, {
+      track: {uid, tool: "sbaTask"},
       systemPrompt: isCbc ? SYSTEM_PROMPT_CBC : SYSTEM_PROMPT,
       cbcContextBlock: contextBlock,
       messages: [{role: "user", content: userPrompt}],
@@ -233,8 +287,23 @@ async function runSbaTask({uid, rawInputs, apiKey}) {
   } catch (err) {
     await genRef.update({
       status: "failed",
-      errorMessage: String(err && err.message || err).slice(0, 500),
+      errorMessage: describeAiError(err),
     });
+    // No usable task was returned — roll the counter back so the teacher is not
+    // charged for a transient failure. Best-effort: must not mask the original
+    // error. (Matches generateWorksheet.js.)
+    try {
+      await refundGeneration(uid, usage, "sba_task");
+    } catch (refundErr) {
+      console.error("[generateSbaTask] refund failed after generation error",
+          {uid, generationId: genRef.id, usage}, refundErr);
+    }
+    try {
+      await failAiOperation({idempotencyKey, err, usageCharged: 0});
+    } catch (opErr) {
+      console.error("[generateSbaTask] failAiOperation failed after generation error",
+          {uid, generationId: genRef.id}, opErr);
+    }
     throw err;
   }
 
@@ -254,12 +323,20 @@ async function runSbaTask({uid, rawInputs, apiKey}) {
       errorMessage: `Schema errors: ${validation.errors.join("; ")}`,
       output: task,
       outputText: String(raw || "").slice(0, 20000),
-      completedAt: admin.firestore.FieldValue.serverTimestamp(),
+      completedAt: FieldValue.serverTimestamp(),
       tokensIn,
       tokensOut,
       costUsdCents,
       modelUsed,
     });
+    // A "flagged" task is still a real result the teacher already got and was
+    // billed for — a completion for idempotency purposes, not a failure.
+    try {
+      await completeAiOperation({idempotencyKey, resultDocumentId: genRef.id, usageCharged: 1});
+    } catch (opErr) {
+      console.error("[generateSbaTask] completeAiOperation failed (flagged)",
+          {uid, generationId: genRef.id}, opErr);
+    }
     return {
       generationId: genRef.id,
       task,
@@ -280,8 +357,14 @@ async function runSbaTask({uid, rawInputs, apiKey}) {
     tokensOut,
     costUsdCents,
     modelUsed,
-    completedAt: admin.firestore.FieldValue.serverTimestamp(),
+    completedAt: FieldValue.serverTimestamp(),
   });
+  try {
+    await completeAiOperation({idempotencyKey, resultDocumentId: genRef.id, usageCharged: 1});
+  } catch (opErr) {
+    console.error("[generateSbaTask] completeAiOperation failed",
+        {uid, generationId: genRef.id}, opErr);
+  }
 
   return {
     generationId: genRef.id,
@@ -296,8 +379,8 @@ function createGenerateSbaTask(anthropicApiKeySecret) {
   return onCall(
     {secrets: [anthropicApiKeySecret], timeoutSeconds: 120, memory: "512MiB"},
     async (request) => {
-      const uid = request.auth && request.auth.uid;
-      if (!uid) throw new HttpsError("unauthenticated", "Please sign in.");
+      const uid = await assertVerifiedAuth(request, "Please sign in.");
+      await assertGeneratorRateLimit(request, "sba_task");
       const role = await getUserRole(uid);
       if (!isStaffRole(role)) {
         throw new HttpsError(
@@ -306,9 +389,10 @@ function createGenerateSbaTask(anthropicApiKeySecret) {
         );
       }
       const apiKey = getAnthropicApiKey(anthropicApiKeySecret);
-      return runSbaTask({uid, rawInputs: request.data, apiKey});
+      const idempotencyKey = request.data && request.data.idempotencyKey;
+      return runSbaTask({uid, rawInputs: request.data, apiKey, idempotencyKey});
     },
   );
 }
 
-module.exports = {createGenerateSbaTask, runSbaTask, sanitizeInputs};
+module.exports = {createGenerateSbaTask, runSbaTask, sanitizeInputs, SBA_MODEL};

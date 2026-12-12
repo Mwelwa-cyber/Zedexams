@@ -12,7 +12,7 @@ apply plugin: 'com.android.application'
 // with the latest shipped release so a build with no ZED_VERSION_NAME
 // override (e.g. a blank manual dispatch) doesn't ship a stale label.
 def hardcodedVersionCode = 3
-def hardcodedVersionName = "1.2.0"
+def hardcodedVersionName = "1.5.0"
 
 def resolvedVersionCode = {
     def envOverride = System.getenv("ZED_VERSION_CODE")
@@ -84,8 +84,40 @@ android {
     }
     buildTypes {
         release {
-            minifyEnabled false
-            proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
+            // R8 shrinking + optimization. The APK is mostly web assets, but
+            // the native side still packages the full Capacitor + AndroidX +
+            // Firebase class graph — R8 strips the unused majority of it, and
+            // shrinkResources drops res/ entries nothing references. Keep
+            // rules come from two places AGP merges automatically: the
+            // consumer rules shipped inside each dependency's AAR (Capacitor's
+            // cover the @CapacitorPlugin/Cordova reflection surface), and the
+            // app-level rules in proguard-rules.pro.
+            minifyEnabled true
+            shrinkResources true
+
+            // Native debug symbols, shipped to Play INSIDE the bundle.
+            //
+            // Play Console warns on every release whose bundle carries .so
+            // files with no symbols file, and without it native crash and ANR
+            // traces arrive as bare addresses — unreadable exactly where they
+            // matter, since Crashlytics is here for the two failure classes
+            // Sentry cannot see (see variables.gradle).
+            //
+            // This costs users nothing: AGP puts the symbols in the bundle's
+            // BUNDLE-METADATA, which Play keeps for symbolication and never
+            // delivers to a device. Only the upload grows.
+            //
+            // Scope is bounded and worth knowing: this project builds NO
+            // native code of its own — no externalNativeBuild, no jniLibs —
+            // so every .so comes from a prebuilt dependency AAR (reCAPTCHA
+            // Enterprise, Play Integrity, Firebase). AGP extracts whatever
+            // those ship; a stripped .so yields little. FULL rather than
+            // SYMBOL_TABLE because the difference is line numbers on top of
+            // function names, and neither reaches the device.
+            ndk {
+                debugSymbolLevel 'FULL'
+            }
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
             if (releaseSigningReady) {
                 signingConfig signingConfigs.release
             }
@@ -112,6 +144,20 @@ dependencies {
     androidTestImplementation "androidx.test.ext:junit:$androidxJunitVersion"
     androidTestImplementation "androidx.test.espresso:espresso-core:$androidxEspressoCoreVersion"
     implementation project(':capacitor-cordova-android-plugins')
+    // reCAPTCHA Enterprise SDK — see recaptchaVersion in variables.gradle and
+    // ZedExamsApplication/RecaptchaPlugin for the init + execute wiring.
+    implementation "com.google.android.recaptcha:recaptcha:$recaptchaVersion"
+    // Firebase Crashlytics — native crash + ANR reporting. No init code: the
+    // SDK registers itself through Firebase's ContentProvider and starts
+    // catching uncaught native exceptions and ANRs on first launch, which is
+    // precisely the surface Sentry cannot reach from inside the WebView.
+    //
+    // Declared unconditionally even though the Gradle plugin below is applied
+    // only when google-services.json exists. Without that file Firebase simply
+    // fails to initialise and Crashlytics stays dormant — the same way the
+    // three @capacitor-firebase plugins already in this APK behave — so a
+    // developer build with no secret still compiles and runs.
+    implementation "com.google.firebase:firebase-crashlytics:$firebaseCrashlyticsVersion"
 }
 
 apply from: 'capacitor.build.gradle'
@@ -120,7 +166,17 @@ try {
     def servicesJSON = file('google-services.json')
     if (servicesJSON.text) {
         apply plugin: 'com.google.gms.google-services'
+        // MUST stay inside this block, and after google-services. The
+        // Crashlytics plugin reads the Firebase application id that
+        // google-services generates, so applying it unconditionally would turn
+        // "no google-services.json" from a warning that still builds (the
+        // documented behaviour of android-debug-apk.yml when the
+        // GOOGLE_SERVICES_JSON secret is unset) into a hard build failure.
+        // Both release workflows refuse to build without the file, so release
+        // APKs/AABs always get this — which is what matters, since it is the
+        // release build that is minified and needs the mapping upload.
+        apply plugin: 'com.google.firebase.crashlytics'
     }
 } catch(Exception e) {
-    logger.info("google-services.json not found, google-services plugin not applied. Push Notifications won't work")
+    logger.info("google-services.json not found, google-services plugin not applied. Push Notifications and Crashlytics won't work")
 }

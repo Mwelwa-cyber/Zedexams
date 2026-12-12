@@ -13,12 +13,29 @@
 
 import seed from '../seed/grade7Seed.json'
 import { rowToQuestion } from '../../../utils/csvQuizImport'
+import { isReaderNote } from '../reader/readerCore'
+
+/**
+ * Only the new interactive notes are imported.
+ *
+ * The bundle still carries the first, flat versions of most notes. Those
+ * were taken offline on purpose (`cleanup:odd-notes`), and the learner hub
+ * lists reader-format notes only. The importer used to walk every bundle
+ * note and PUBLISH any it found unpublished, so one click put every
+ * retired note back online. A flat note is now left exactly as it is —
+ * not created, not updated, not published — and its entry in the bundle
+ * is kept only as the source the regeneration rewrites from. A note joins
+ * the import the day it is rewritten in the reader format.
+ */
+const importable = (note) => isReaderNote(note?.blocks)
 
 /** Counts for the pre-import confirmation. */
 export function seedSummary() {
-  const quizzes = Object.keys(seed.quizzes || {}).length
-  const questions = Object.values(seed.quizzes || {}).reduce((s, items) => s + (items?.length || 0), 0)
-  return { notes: (seed.notes || []).length, quizzes, questions }
+  const notes = (seed.notes || []).filter(importable)
+  const keys = new Set(notes.flatMap((n) => (n.blocks || []).filter((b) => b.type === 'quiz' && b.quizKey).map((b) => b.quizKey)))
+  const banks = [...keys].filter((k) => seed.quizzes?.[k])
+  const questions = banks.reduce((s, k) => s + (seed.quizzes[k]?.length || 0), 0)
+  return { notes: notes.length, quizzes: banks.length, questions, oldNotes: (seed.notes || []).length - notes.length }
 }
 
 /** Standalone quiz items → gated question objects (reuses the CSV import path). */
@@ -78,10 +95,15 @@ function contentFingerprint(blocks) {
  * quiz is a real, published quiz; if it's missing or unpublished the quiz is
  * re-created from the bank so learners can actually open it.
  *
+ * Only reader-format notes are walked; old flat notes are counted in
+ * `summary.old` and never touched (see `importable`).
+ *
  * Per note (convergent + idempotent — safe to re-run):
  *   - new (no seedKey match)        → create note + quiz, publish        → 'created'
  *   - exists, content differs (e.g. new diagrams) or its quiz link was
  *     broken/unpublished and got re-created → updateNote refreshed blocks → 'updated'
+ *   - exists, content already right but the NOTE was unpublished, so no
+ *     learner could open it                 → publishNote               → 'published'
  *   - exists, identical content + a healthy published quiz               → 'skipped'
  *
  * A healthy existing quiz link is reused (never duplicated); a broken one
@@ -93,9 +115,14 @@ export async function importGrade7Seed({
   createQuiz, saveQuestions, createNote, updateNote, publishNote, findBySeedKey, getQuizById, currentUid, onProgress,
 }) {
   const deps = { createQuiz, saveQuestions, currentUid }
-  const summary = { total: (seed.notes || []).length, created: 0, updated: 0, skipped: 0, failed: 0, quizzes: 0, repaired: 0 }
+  const summary = { total: (seed.notes || []).length, created: 0, updated: 0, published: 0, skipped: 0, failed: 0, quizzes: 0, repaired: 0, old: 0 }
 
   for (const note of seed.notes || []) {
+    if (!importable(note)) {
+      // Old flat note: no lookup, no write. See `importable` above.
+      summary.old++
+      continue
+    }
     try {
       const existing = await findBySeedKey(note.seedKey)
 
@@ -153,10 +180,31 @@ export async function importGrade7Seed({
       // Existing note: update only when teaching content changed or a quiz was
       // just linked — otherwise leave it (and its updatedAt) untouched.
       const changed = createdQuiz || contentFingerprint(existing.blocks) !== contentFingerprint(blocks)
+      if (changed) await updateNote(existing.id, { blocks })
+
+      // …and make sure it is actually LEARNER-VISIBLE. createNote always
+      // writes `isPublished: false` and only the create path above published
+      // it, so a note that exists but was never published — an import that
+      // died between the create and the publish, or one an admin unpublished
+      // — stayed invisible to every learner while each re-run reported
+      // "updated"/"skipped" and looked like it had worked. Nothing on the
+      // learner side reads an unpublished note: the notes list, the subject
+      // page's `where('isPublished','==',true)` query and the term plan's
+      // topic rows all skip it, so the note is missing from the app rather
+      // than merely stale. This is the same repair the quiz link above
+      // already gets, applied to the note itself.
+      const republished = existing.isPublished !== true
+      if (republished) await publishNote(existing.id)
+
       if (changed) {
-        await updateNote(existing.id, { blocks })
         summary.updated++
-        onProgress?.({ seedKey: note.seedKey, title: note.title, status: 'updated', quizId: quizBlock?.quizId })
+        if (republished) summary.published++
+        onProgress?.({ seedKey: note.seedKey, title: note.title, status: 'updated', republished, quizId: quizBlock?.quizId })
+      } else if (republished) {
+        // Content was already right; what was wrong is that nobody could see
+        // it. Reported as its own status so the admin reads what happened.
+        summary.published++
+        onProgress?.({ seedKey: note.seedKey, title: note.title, status: 'published', republished: true, quizId: quizBlock?.quizId })
       } else {
         summary.skipped++
         onProgress?.({ seedKey: note.seedKey, title: note.title, status: 'skipped' })

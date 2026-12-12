@@ -11,10 +11,11 @@
  * before when the Master Bank is empty).
  */
 
-const admin = require("firebase-admin");
+const {getFirestore} = require("firebase-admin/firestore");
 const {
   normalizeGrade, normalizeSubject, editorQuestionToQuiz, editorQuestionToAssessment,
-  editorQuestionToExamPaper, selectBankQuestions,
+  withNotationMarkup,
+  selectBankQuestions,
 } = require("./masterBankSourcingCore");
 
 // Bound the scan. We filter grade/subject/topic in memory (the stored values
@@ -37,14 +38,36 @@ function parseQuestion(dataStr) {
  * assessment sourcing entry points. Returns `{candidates, scanned}`; candidates
  * carry the dedupe/balance metadata plus the mapped question under `item`.
  */
+/**
+ * The node-HTML → contract-markup converter, loaded once and cached.
+ *
+ * A dynamic import at the CJS/ESM boundary, per the repo's rule — never a
+ * top-level require of the shared package. Resolves to a pass-through if the
+ * contract cannot be loaded, so a bank scan degrades to its old behaviour
+ * rather than failing.
+ */
+let notationMarkupPromise = null;
+function loadNotationMarkup() {
+  if (!notationMarkupPromise) {
+    notationMarkupPromise = import("../shared/assessment/mathsNotationCore.js")
+        .then((m) => m.nodeHtmlToNotationMarkup)
+        .catch((err) => {
+          console.error("[masterBankSourcing] notation contract failed to load", err);
+          return (v) => v;
+        });
+  }
+  return notationMarkupPromise;
+}
+
 async function scanMasterBank({grade, subject, topic, mapFn}) {
+  const toMarkup = await loadNotationMarkup();
   const wantGrade = normalizeGrade(grade);
   const wantSubject = normalizeSubject(subject);
   const wantTopic = String(topic || "").trim().toLowerCase();
 
   let snap;
   try {
-    snap = await admin.firestore()
+    snap = await getFirestore()
       .collection("questionBank")
       .where("masterEligible", "==", true)
       .limit(MASTER_SCAN_LIMIT)
@@ -64,7 +87,9 @@ async function scanMasterBank({grade, subject, topic, mapFn}) {
       const rowTopic = String(row.topic || "").toLowerCase();
       if (!rowTopic.includes(wantTopic) && !wantTopic.includes(rowTopic)) return;
     }
-    const item = mapFn(parseQuestion(row.data));
+    // Maths nodes become contract markup BEFORE the mapper strips tags —
+    // otherwise a stacked fraction is deleted rather than flattened.
+    const item = mapFn(withNotationMarkup(parseQuestion(row.data), toMarkup));
     if (!item) return;
     candidates.push({
       fingerprint: row.fingerprint || doc.id,
@@ -127,33 +152,8 @@ async function sourceAssessmentFromBank({grade, subject, topic, marksBudget, all
   };
 }
 
-/**
- * Source up to `count` exam-paper-shaped MCQs from the Master Bank, each with
- * exactly `optionCount` options (bank MCQs that don't match are skipped).
- *
- * @param {{grade:string, subject:string, topic?:string, count:number, optionCount?:number}} params
- * @returns {Promise<{questions:object[], fromBank:number, scanned:number}>}
- */
-async function sourceExamPaperFromBank({grade, subject, topic, count, optionCount} = {}) {
-  const target = Math.max(0, Math.floor(Number(count) || 0));
-  if (!target) return {questions: [], fromBank: 0, scanned: 0};
-  const opts = Math.min(6, Math.max(2, Math.round(Number(optionCount) || 4)));
-
-  const {candidates, scanned} = await scanMasterBank({
-    grade, subject, topic,
-    mapFn: (q) => editorQuestionToExamPaper(q, {optionCount: opts}),
-  });
-  const selected = selectBankQuestions(candidates, {count: target});
-  return {
-    questions: selected.map((c) => c.item),
-    fromBank: selected.length,
-    scanned,
-  };
-}
-
 module.exports = {
   sourceQuizFromBank,
   sourceAssessmentFromBank,
-  sourceExamPaperFromBank,
   MASTER_SCAN_LIMIT,
 };

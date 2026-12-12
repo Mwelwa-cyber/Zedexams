@@ -11,9 +11,16 @@
   --vs-brand-d: #16544a;
   --vs-accent: #c76d2d;
   min-height: 100%;
+  /* Own the ink rather than inheriting it. Without this the studio's text
+     colour comes from <body>, which is the LEARNER reading theme — so an admin
+     whose reading theme is Midnight got near-white text on the white image
+     canvas at 1.1:1, regardless of the workspace theme this file is scoped to.
+     Two theme systems, and the one that reached this text was the one that
+     does not own this screen. */
+  color: var(--vs-ink);
 }
 
-.vstudio__main { max-width: 1180px; margin: 0 auto; padding: 18px 16px 64px; }
+.vstudio__main { max-width: 1440px; margin: 0 auto; padding: 18px 16px 64px; }
 
 /* ---------- home cards ---------- */
 .vs-cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-top: 8px; }
@@ -63,7 +70,7 @@
   font-size: 11.5px; color: var(--vs-muted); background: #f4f7f3; border: 1px dashed var(--vs-line);
   border-radius: 9px; padding: 9px 11px; line-height: 1.45;
 }
-.vs-note-warn { background: #fff7ed; border-color: #f3d6ad; color: #92400e; }
+.vs-note-warn { background: #fcf7f3; border-color: #f3d6ad; color: #92400e; }
 
 /* generate results */
 .vs-results { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-top: 12px; }
@@ -84,6 +91,17 @@
 .vs-tool svg { width: 18px; height: 18px; }
 
 .vs-stage { position: relative; background: linear-gradient(180deg, #eef2ea, #e6ece2); display: flex; align-items: center; justify-content: center; min-height: 440px; padding: 16px; }
+/* Prominent 1C CTA: shown floating over the stage whenever the art has no
+   labels yet — a generated picture should never sit at "0 labels placed". */
+.vs-autolabel-cta {
+  position: absolute; top: 14px; left: 50%; transform: translateX(-50%); z-index: 5;
+  display: inline-flex; align-items: center; gap: 7px; padding: 9px 16px;
+  background: var(--vs-brand, #1e6b5c); color: #fff; border: none; border-radius: 999px;
+  font-weight: 700; font-size: 13.5px; cursor: pointer; box-shadow: 0 8px 22px rgba(20, 35, 29, .28);
+}
+.vs-autolabel-cta:hover { filter: brightness(1.08); }
+.vs-autolabel-cta:disabled { opacity: .7; cursor: default; }
+.vs-autolabel-cta .vs-spinner { border-color: rgba(255, 255, 255, .35); border-top-color: #fff; }
 .vs-canvas { position: relative; max-width: 100%; box-shadow: 0 12px 30px rgba(20, 35, 29, .14); border-radius: 4px; background: #fff; touch-action: none; }
 .vs-canvas img.vs-bg { display: block; max-width: 100%; max-height: 60vh; user-select: none; -webkit-user-drag: none; }
 .vs-overlay { position: absolute; inset: 0; }
@@ -93,9 +111,13 @@
   border-radius: 8px; padding: 2px 8px; font-weight: 800; font-size: 13px; cursor: grab; white-space: nowrap;
   box-shadow: 0 1px 4px rgba(0, 0, 0, .14); user-select: none;
 }
+/* AI proposal under the confidence threshold — amber "double-check me" ring
+   (spec 1C: low confidence is flagged, never silently trusted). Cleared when
+   the teacher renames or drags the label. */
+.vs-label.low-conf { box-shadow: 0 0 0 3px rgba(183, 121, 31, .45), 0 1px 4px rgba(0, 0, 0, .14); }
 .vs-text-ov { position: absolute; transform: translate(-50%, -50%); font-weight: 700; cursor: grab; user-select: none; padding: 2px 4px; }
 .vs-ov-item.selected { outline: 2px solid var(--vs-accent); outline-offset: 2px; }
-.vs-hit { position: absolute; transform: translate(-50%, -50%); width: 18px; height: 18px; border-radius: 50%; background: rgba(199,109,45,.25); border: 2px solid var(--vs-accent); cursor: grab; }
+.vs-hit { position: absolute; transform: translate(-50%, -50%); width: 18px; height: 18px; border-radius: 50%; background: rgba(173,104,74,.25); border: 2px solid var(--vs-accent); cursor: grab; }
 
 .vs-inspector { border-left: 1px solid var(--vs-line); padding: 14px; background: #fcfdfb; }
 .vs-inspector h4 { margin: 0 0 10px; font-size: 13px; }
@@ -129,7 +151,7 @@
 .vs-badge { display: inline-block; font-size: 10px; font-weight: 800; padding: 2px 7px; border-radius: 999px; letter-spacing: .03em; }
 .vs-badge--bw { background: #eef2f6; color: #334155; }
 .vs-badge--labelled { background: #e6f0ec; color: var(--vs-brand-d); }
-.vs-badge--flag { background: #fff7ed; color: #92400e; }
+.vs-badge--flag { background: #fcf7f3; color: #92400e; }
 
 /* preflight checklist */
 .vs-check { display: flex; align-items: flex-start; gap: 10px; padding: 9px 0; border-bottom: 1px solid var(--vs-line); }
@@ -158,4 +180,71 @@
   .vs-tools { flex-direction: row; overflow-x: auto; border-right: none; border-bottom: 1px solid var(--vs-line); }
   .vs-inspector { border-left: none; border-top: 1px solid var(--vs-line); }
   .vs-results { grid-template-columns: 1fr 1fr; }
+}
+
+/* ── NIGHT ────────────────────────────────────────────────────────────────
+ * Visual Studio had no dark rules, so an admin on Night got the dark shell
+ * and a white authoring surface inside it.
+ *
+ * WHAT STAYS LIGHT, AND WHY IT IS NOT AN OVERSIGHT
+ * `.vs-stage`, `.vs-canvas`, the label chips drawn on top of an image, and the
+ * result thumbnails keep their light surround. The job of this screen is
+ * judging a GENERATED PICTURE — whether a diagram reads, whether a label sits
+ * on the right part, whether the contrast survives a photocopier. That
+ * judgement has to be made against a constant surround, or the same image
+ * looks acceptable on one theme and wrong on the other. It is the same reason
+ * the A4 preview in the assessment studio stays white.
+ *
+ * Everything AROUND the canvas — panels, cards, chips, the inspector, the
+ * tool rail — is chrome and follows the theme. */
+[data-theme='night'] .vstudio {
+  --vs-ink: #EDE7DC;
+  --vs-muted: #9F9F9F;
+  --vs-line: #464646;
+  --vs-brand: #4FA895;
+  --vs-brand-d: #3D8A79;
+  --vs-accent: #E08A61;
+}
+[data-theme='night'] .vs-card,
+[data-theme='night'] .vs-panel,
+[data-theme='night'] .vs-result,
+[data-theme='night'] .vs-editor,
+[data-theme='night'] .vs-bankcard,
+[data-theme='night'] .vs-iconbtn,
+[data-theme='night'] .vs-chip {
+  background: #2C2C2C;
+  color: var(--vs-ink);
+}
+[data-theme='night'] .vs-field select,
+[data-theme='night'] .vs-field input,
+[data-theme='night'] .vs-field textarea {
+  background: #222222;
+  color: var(--vs-ink);
+  border-color: var(--vs-line);
+}
+[data-theme='night'] .vs-inspector { background: #282828; }
+[data-theme='night'] .vs-tools { background: #282828; }
+[data-theme='night'] .vs-tool:hover { background: #353535; }
+[data-theme='night'] .vs-tool.active { background: #404040; }
+[data-theme='night'] .vs-chip.active { background: rgba(79, 168, 149, 0.24); }
+[data-theme='night'] .vs-hint { background: #282828; }
+[data-theme='night'] .vs-note-warn {
+  background: rgba(200, 146, 61, 0.20);
+  color: #E5B55F;
+}
+[data-theme='night'] .vs-iconbtn.danger { color: #EE8A9B; }
+[data-theme='night'] .vs-iconbtn.danger:hover { background: rgba(180, 35, 24, 0.22); }
+
+/* The light-pinned surfaces above keep DARK ink. Remapping --vs-ink without
+   this is exactly the shape that made the quiz editor unreadable — surfaces
+   pinned light, ink following the theme — and it put near-white text on the
+   white canvas at 1.1:1. Anything drawn on the image or on a result thumbnail
+   is inside this scope. */
+[data-theme='night'] .vs-canvas,
+[data-theme='night'] .vs-stage,
+[data-theme='night'] .vs-result img,
+[data-theme='night'] .vs-label {
+  color: #15302a;
+  --vs-ink: #15302a;
+  --vs-muted: #5d6d65;
 }

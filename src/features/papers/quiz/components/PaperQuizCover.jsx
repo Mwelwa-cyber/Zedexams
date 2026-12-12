@@ -1,0 +1,347 @@
+/**
+ * §1b — the paper cover. The screen that has to sell sitting a 90-minute exam
+ * to a 12-year-old.
+ *
+ * One centred card on the page backdrop (2026-12 redesign — it used to be an
+ * illustrated, left-aligned phone layout that became a two-track grid on a
+ * desktop). Top bar (back · title · save · text size · day/night), then inside
+ * the card: source pill · title · facts line · best-score card · Step 1 (two
+ * mode cards side by side) · Step 2 (settings, exam only) · the leaving rule ·
+ * start.
+ *
+ * ── The one behavioural rule on this screen ──────────────────────────────
+ *
+ * "The learner chooses on the paper cover, EVERY TIME. There is no remembered
+ * default — a child who practised yesterday may want the real thing today."
+ * So nothing here reads a stored preference for `mode`, and nothing writes
+ * one. The initial selection is Exam because the tip bar argues for trying it
+ * first, not because anybody's last choice was recalled.
+ *
+ * `strictForward` IS remembered within the session but not across sessions,
+ * for the same reason: it is a setting on THIS sitting.
+ */
+
+import { useMemo, useState } from 'react'
+import { Link } from 'react-router-dom'
+
+import { paperSourceLabel } from '../../../../config/paperSources'
+import {
+  MODE_COPY, MODE_FEATURES, QUIZ_MODE, QUIZ_MODES,
+} from '../lib/quizModes'
+import { EXAM_ACCESS_COPY } from '../lib/examAccess'
+import { useTheme } from '../../../../contexts/ThemeContext'
+import ProgressRing from './ProgressRing'
+import {
+  IconAa, IconBack, IconBolt, IconBookmark, IconClock, IconInfo, IconLock, IconMoon,
+  IconNext, IconRefresh, IconSun, IconTarget,
+} from './QuizIcons'
+
+/**
+ * Day/night, written as a MODE (the same call the learner header's pill makes),
+ * and READ from the palette actually on screen — a pill reading "day" over a
+ * dark page is the bug this area keeps producing. `useTheme` throws outside the
+ * provider; this surface can render in isolation (specs, the error shell), and
+ * a missing toggle is better than a missing page, so it renders nothing then.
+ * The hook is called unconditionally, so the call order never changes.
+ */
+function useOptionalTheme() {
+  try { return useTheme() } catch { return null }
+}
+
+function ThemeToggle() {
+  const ctx = useOptionalTheme()
+  if (!ctx) return null
+  const night = ctx.theme === 'midnight'
+  return (
+    <button
+      type="button"
+      className="pq-icon-btn"
+      aria-pressed={night}
+      onClick={() => ctx.setThemeMode(night ? 'light' : 'dark')}
+      aria-label={night ? 'Switch to day mode' : 'Switch to night mode'}
+    >
+      {night ? <IconSun size={19} /> : <IconMoon size={19} />}
+    </button>
+  )
+}
+
+function ModeCard({
+  mode, selected, disabled, lockCopy, durationMin, durationExact, onSelect, onLockedTap,
+}) {
+  const copy = MODE_COPY[mode]
+  const isExam = mode === QUIZ_MODE.EXAM
+  const Icon = isExam ? IconClock : IconBolt
+  // A locked card that the learner can still TAP (to be shown how to unlock it)
+  // must stay in the tab order and receive clicks, so it is `aria-disabled`
+  // rather than `disabled`. It looks identical (`.is-locked` = the same grey)
+  // and never becomes the selected mode.
+  const tappable = disabled && typeof onLockedTap === 'function'
+  return (
+    <button
+      type="button"
+      className={`pq-mode ${isExam ? 'is-exam' : 'is-practice'}${tappable ? ' is-locked' : ''}`}
+      aria-pressed={selected}
+      aria-disabled={tappable ? true : undefined}
+      disabled={disabled && !tappable}
+      onClick={() => (tappable ? onLockedTap() : onSelect(mode))}
+    >
+      <span className="pq-mode-top">
+        <span className={`pq-mode-ico ${isExam ? 'is-exam' : 'is-practice'}`}>
+          <Icon size={26} />
+        </span>
+        <span style={{ flex: 1, minWidth: 0 }}>
+          <span className="pq-mode-h">{copy.name}</span>
+          <span className="pq-mode-p">
+            {copy.tagline}
+            <br />
+            {isExam
+              /* "About" whenever the number is not the paper's own. It is one
+                 word, and it is the difference between telling a learner what
+                 this paper is and guessing at it in the same voice. */
+              ? <b>{durationExact ? `${durationMin} minutes on the clock.` : `About ${durationMin} minutes on the clock.`}</b>
+              : copy.detail}
+          </span>
+        </span>
+        {/* aria-hidden: the button's own aria-pressed already says whether this
+            mode is chosen, and a second radio announcement is noise. */}
+        <span className="pq-radio" aria-hidden="true" />
+      </span>
+
+      {/* Only the SELECTED card expands — two cards with four bullets each is a
+          wall, and the unchosen one only has to say what it is. */}
+      {selected && !disabled && (
+        <span className="pq-mode-list" role="presentation">
+          {MODE_FEATURES[mode].map((f) => (
+            <span key={f.label} className="pq-mode-li">{f.label}</span>
+          ))}
+        </span>
+      )}
+
+      {disabled && lockCopy && (
+        <span className="pq-mode-locked">
+          <IconLock size={18} />
+          <span>
+            <b>{lockCopy.title}</b>
+            <span>{lockCopy.body}</span>
+            {tappable && <span className="pq-mode-unlock-hint">Tap to see how to unlock exam mode</span>}
+          </span>
+        </span>
+      )}
+    </button>
+  )
+}
+
+export default function PaperQuizCover({
+  paper,
+  totalQuestions,
+  durationMin,
+  // Whether `durationMin` is the paper's own printed time (or an admin's entry
+  // of it) rather than a resolved approximation — see functions/shared/
+  // paperQuiz/examSpec.js. Defaults true so a caller that knows nothing about
+  // provenance is not made to hedge.
+  durationExact = true,
+  subjectLabel,
+  history,
+  examAccess,
+  mode,
+  onModeChange,
+  // Called when the learner taps the LOCKED Exam card. The page wires it to the
+  // entitlements unlock sheet; the cover itself knows no price (§8). Omit it
+  // and the locked card is a plain disabled button, as it is for a signed-out
+  // visitor, whom a purchase would not help.
+  onLockedExamTap,
+  strictForward,
+  onStrictForwardChange,
+  onStart,
+  starting,
+  startError,
+  bookmarked,
+  onToggleBookmark,
+  onOpenHistory,
+  onBack,
+}) {
+  const [fontStep, setFontStep] = useState(0)
+  const FONT_STEPS = [1, 1.15, 1.3, 0.9]
+
+  const examLocked = !examAccess.allowed
+  const lockCopy = examLocked ? EXAM_ACCESS_COPY[examAccess.reason] : null
+
+  // The paper's own facts. Grade and subject are the title, and the source is
+  // the pill, so what is left for the line under the title is the size of the
+  // sitting. `paper.source` is a slug (`ecz`, `school_mock`); `paperSourceLabel`
+  // is the registry every other papers surface reads, and answers null for an
+  // unknown source, which is what the final fallback is for.
+  const sourceLine = useMemo(() => {
+    const source = paper?.sourceLabel || paperSourceLabel(paper?.source) || 'Past paper'
+    return paper?.year ? `${source} ${paper.year}` : source
+  }, [paper])
+  // "about" whenever the minutes are not the paper's own — see examSpec.js.
+  const factsLine = `${totalQuestions} questions · ${durationExact ? '' : 'about '}${durationMin} min`
+
+  const heading = [
+    paper?.grade ? `Grade ${paper.grade}:` : '',
+    subjectLabel || paper?.subject || '',
+  ].filter(Boolean).join(' ')
+
+  const isExam = mode === QUIZ_MODE.EXAM
+
+  return (
+    <div className="pq-setup" style={{ '--pq-fs': FONT_STEPS[fontStep] }}>
+      {/* 1 · Top bar. Full width, so the back button sits where a back button
+          sits whatever the card's width is. */}
+      <header className="pq-setup-bar">
+        <button type="button" className="pq-back" onClick={onBack} aria-label="Back to the paper">
+          <IconBack size={18} />
+          <span>Back</span>
+        </button>
+        <span className="pq-setup-bar-title">
+          {paper?.grade ? `Grade ${paper.grade} ` : ''}Quiz Setup
+        </span>
+        <span className="pq-setup-bar-tools">
+          <ThemeToggle />
+          <button
+            type="button"
+            className={`pq-icon-btn ${bookmarked ? 'is-on' : ''}`}
+            aria-pressed={bookmarked}
+            onClick={onToggleBookmark}
+            aria-label={bookmarked ? 'Saved for offline' : 'Save for offline'}
+          >
+            <IconBookmark size={19} />
+          </button>
+          <button
+            type="button"
+            className="pq-icon-btn"
+            onClick={() => setFontStep((s) => (s + 1) % FONT_STEPS.length)}
+            aria-label="Change the text size"
+          >
+            <IconAa size={19} />
+          </button>
+        </span>
+      </header>
+
+      <main className="pq-setup-main">
+        <div className="pq-setup-card">
+          {/* 2 · What this paper is */}
+          <div className="pq-setup-head">
+            <p className="pq-pill">{`Past-paper quiz · ${sourceLine}`}</p>
+            <h1 className="pq-title">{heading}</h1>
+            <p className="pq-sub">{factsLine}</p>
+          </div>
+
+          {/* 3 · Best score. Hidden entirely on a first attempt — a ring at 0/60
+              above the words "best score" is a discouraging thing to put in
+              front of a child who has not started. */}
+          {history && (
+            <button type="button" className="pq-best" onClick={onOpenHistory}>
+              <ProgressRing
+                value={history.best.right}
+                max={history.best.total}
+                size={84}
+                label="BEST SCORE"
+                idKey="cover"
+              />
+              <span className="pq-best-text">
+                <p>
+                  {`You've practised this paper `}
+                  <b>{history.attempts === 1 ? 'once' : history.attempts === 2 ? 'twice' : `${history.attempts} times`}</b>
+                  {'. Your best so far is '}
+                  <b>{`${history.best.right}/${history.best.total}`}</b>
+                  .
+                </p>
+                {history.weakestPart && (
+                  <span className="pq-weak-pill">
+                    <IconTarget size={15} />
+                    {`${history.weakestPart} is your weakest part.`}
+                  </span>
+                )}
+              </span>
+              <span className="pq-chev"><IconNext size={20} /></span>
+            </button>
+          )}
+
+          {/* 4 · Step 1 — the one decision this screen exists to ask for. */}
+          <section className="pq-step" aria-labelledby="pq-step-mode">
+            <h2 className="pq-step-h" id="pq-step-mode">Step 1: Choose your mode</h2>
+            <div className="pq-modes">
+              {QUIZ_MODES.map((m) => (
+                <ModeCard
+                  key={m}
+                  mode={m}
+                  selected={mode === m}
+                  disabled={m === QUIZ_MODE.EXAM && examLocked}
+                  lockCopy={m === QUIZ_MODE.EXAM ? lockCopy : null}
+                  durationMin={durationMin}
+                  durationExact={durationExact}
+                  onSelect={onModeChange}
+                  onLockedTap={m === QUIZ_MODE.EXAM ? onLockedExamTap : undefined}
+                />
+              ))}
+            </div>
+            {examLocked && lockCopy?.action && (
+              <p className="pq-fineprint">
+                <Link to={lockCopy.actionHref} className="pq-chip">{lockCopy.action}</Link>
+              </p>
+            )}
+          </section>
+
+          {/* 5 · Step 2 — Exam only; a clock-free mode has no use for it, and a
+              heading over nothing is worse than no heading. */}
+          {isExam && !examLocked && (
+            <section className="pq-step" aria-labelledby="pq-step-settings">
+              <h2 className="pq-step-h" id="pq-step-settings">Step 2: Settings</h2>
+              <button
+                type="button"
+                className="pq-opt-row"
+                role="switch"
+                aria-checked={strictForward}
+                onClick={() => onStrictForwardChange(!strictForward)}
+              >
+                <span className="pq-t">
+                  <b>Strict order</b>
+                  <span>Move forward only — you cannot return to a question once you leave it.</span>
+                </span>
+                <span className="pq-switch" aria-checked={strictForward} aria-hidden="true" />
+              </button>
+            </section>
+          )}
+
+          {/* 6 · The leaving rule — Exam only. Not the clock's rule again (the Exam
+              card already says it cannot be paused): this is the leaving rule,
+              plus the reload promise a child about to give up an hour needs
+              BEFORE starting (§1b.7). Practice says all of its own in the
+              expanded card above, so a note there would repeat the bullets. */}
+          {isExam && (
+            <p className="pq-note">
+              <IconInfo size={19} />
+              <span>
+                <b>Leaving early means this attempt is not counted.</b>
+                {' If your phone refreshes, you come straight back with the time you had left.'}
+              </span>
+            </p>
+          )}
+
+          {/* 7 · Start — coloured as the mode chosen, so the button and the card
+              above it agree. */}
+          <button
+            type="button"
+            className={`pq-cta ${isExam ? 'is-exam' : ''}`}
+            onClick={onStart}
+            disabled={starting || (isExam && examLocked)}
+          >
+            {starting
+              ? 'Getting your paper…'
+              : isExam ? 'Start the exam' : 'Start practising'}
+            {!starting && <IconNext size={18} />}
+          </button>
+
+          {startError && (
+            <div className="pq-warn is-danger" style={{ marginTop: 12 }}>
+              <IconRefresh size={19} />
+              <p>{startError}</p>
+            </div>
+          )}
+        </div>
+      </main>
+    </div>
+  )
+}

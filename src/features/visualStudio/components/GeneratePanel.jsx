@@ -6,7 +6,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useAuth } from '../../../contexts/AuthContext'
 import { GRADES, SUBJECTS, SUBJECT_MAP } from '../../../config/curriculum'
-import { useSyllabusTopicOptions } from '../../../components/teacher/syllabusTopicOptions'
+import { useSyllabusTopicOptions } from '../../../shared/utils/syllabusTopicOptions'
 import { generateDiagram } from '../../../utils/generateDiagram'
 import { checkVisualSafety } from '../../../utils/visualSafety'
 import {
@@ -88,6 +88,9 @@ export default function GeneratePanel({ onEdit, onToast, assessmentMode = false,
       sourceType: 'ai',
       aiModel: result.provider || '',
       aiPrompt: result.prompt || promptText,
+      // Spec 1C: a freshly generated picture must not arrive at "0 labels
+      // placed" — the editor auto-runs one labelling pass on open.
+      autoLabelOnOpen: true,
       ...safetyFieldsFor(result.url),
     }
   }
@@ -327,7 +330,7 @@ export default function GeneratePanel({ onEdit, onToast, assessmentMode = false,
                     <p className="vs-hint vs-note-warn" style={{ margin: 8 }}>⚠ {safety[r.url].error}</p>
                   )}
                   {safety[r.url]?.result && (
-                    <div className="vs-hint" style={{ margin: 8, ...(safety[r.url].result.safetyStatus === 'ok' ? {} : { background: '#fff7ed', borderColor: '#f3d6ad', color: '#92400e' }) }}>
+                    <div className="vs-hint" style={{ margin: 8, ...(safety[r.url].result.safetyStatus === 'ok' ? {} : { background: '#fcf7f3', borderColor: '#f3d6ad', color: '#92400e' }) }}>
                       {safety[r.url].result.safetyStatus === 'ok'
                         ? <b>✓ Looks suitable.</b>
                         : <b>⚠ This image may need review.</b>}

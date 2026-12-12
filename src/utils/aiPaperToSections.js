@@ -14,8 +14,9 @@ import {
 import {
   importMarkupToRichHtml,
   importMarkupToOptionHtml,
-} from '../components/quiz/importRichText.js'
+} from '../shared/utils/importRichText.js'
 import { stimulusDescriptorFromQuestion, splitSubQuestions } from './stimulusQuestion.js'
+import { normalizeFillStatements, normalizeWordBank } from './fillBlanks.js'
 
 const LETTERS = ['A', 'B', 'C', 'D', 'E', 'F']
 
@@ -30,13 +31,36 @@ function partsToSubParts(parts) {
   return parts
     .filter((p) => p && typeof p === 'object')
     .map((p) => ({
-      text: String(p.text ?? p.prompt ?? '').trim(),
-      answer: String(p.answer ?? p.correctAnswer ?? '').trim(),
+      // Both fields go through the converter. This is the leak §2 names: a
+      // sub-part is where a maths paper puts "(a) Work out \\frac{3}{5} + …",
+      // and taking the model's string raw delivered that markup to the teacher
+      // as literal text. `hasImportMarkup` gates both converters, so a prose
+      // sub-part is returned byte-identical.
+      text: importMarkupToRichHtml(String(p.text ?? p.prompt ?? '').trim()),
+      answer: importMarkupToOptionHtml(String(p.answer ?? p.correctAnswer ?? '').trim()),
       marks: Number.isFinite(Number(p.marks)) && Number(p.marks) >= 0 ? Math.round(Number(p.marks)) : 1,
       answerFormat: ['inline', 'lines', 'none'].includes(p.answerFormat) ? p.answerFormat : 'inline',
     }))
     .filter((p) => p.text)
     .slice(0, 12)
+}
+
+/**
+ * A stimulus sub-question, with its maths markup converted.
+ *
+ * `stimulusDescriptorFromQuestion` splits a crammed "(a)… (b)…" prompt into
+ * separate questions, and it does that on the raw model text — so each piece
+ * still carries `\\frac{…}` and friends when it comes back.
+ */
+function convertStimulusQuestion(sq) {
+  if (!sq || typeof sq !== 'object') return sq
+  const out = { ...sq }
+  if (typeof sq.text === 'string') out.text = importMarkupToRichHtml(sq.text)
+  if (typeof sq.correctAnswer === 'string') {
+    out.correctAnswer = importMarkupToOptionHtml(sq.correctAnswer)
+  }
+  if (Array.isArray(sq.options)) out.options = sq.options.map(importMarkupToOptionHtml)
+  return out
 }
 
 /**
@@ -111,18 +135,36 @@ export function defaultDiagramLabels(labels) {
   })
 }
 
+// The Early Years catalogue figures (functions/shared/assessment/
+// earlyYearsDiagramsCore.js) all carry this prefix; scripts/test-assessment-
+// shapes.mjs fails if one in that category does not.
+function isEarlyYearsFigureKey(key) {
+  return /^early_/.test(String(key || ''))
+}
+
 function mapType(aiType) {
   switch (aiType) {
     case 'multiple_choice': return 'mcq'
     case 'true_false': return 'mcq' // True/False renders as a 2-option MCQ
     case 'essay': return 'essay'
     case 'matching': return 'matching'
+    case 'fill_blanks': return 'fill_blanks'
     case 'short_answer':
     case 'calculation':
     case 'structured':
     default:
       return 'short_answer'
   }
+}
+
+// Blueprint difficulty tier → the studio's own easy/medium/hard difficulty tag.
+// Analysis and challenge both read as "hard" to the existing meter; the tier
+// itself is not lost, it stays on the paper's blueprint.
+const TIER_TO_STUDIO_DIFFICULTY = {
+  recall: 'easy',
+  understanding: 'medium',
+  analysis: 'hard',
+  challenge: 'hard',
 }
 
 /**
@@ -138,6 +180,12 @@ export function mapAiQuestion(q, { partId = null } = {}) {
   const marks = Number.isFinite(Number(q?.marks)) && Number(q.marks) > 0 ?
     Math.round(Number(q.marks)) : 1
   const answer = String(q?.answer || '').trim()
+  // The DISPLAY form of the expected answer. `answer` stays the plain string
+  // throughout, because it is what matchAnswerIndex compares an MCQ option
+  // against — converting before the match would compare node HTML to plain
+  // option text and never line up. Machine value and display form, separate,
+  // exactly as Phase 1 requires.
+  const richAnswer = importMarkupToOptionHtml(answer)
   const explanation = String(q?.markingGuide || '').trim()
   const reviewNotes = []
   const visual = readVisual(q)
@@ -174,7 +222,7 @@ export function mapAiQuestion(q, { partId = null } = {}) {
     } else {
       overrides.type = 'short_answer'
       overrides.detectedType = 'short_answer'
-      overrides.correctAnswer = answer
+      overrides.correctAnswer = richAnswer
       reviewNotes.push('AI matching columns were incomplete — rebuild the pairs or reword as short answer.')
     }
   } else if (type === 'mcq' && visual?.kind === 'shape_options' &&
@@ -251,6 +299,42 @@ export function mapAiQuestion(q, { partId = null } = {}) {
     if (options.length < 2) {
       reviewNotes.push('AI returned fewer than 2 options — complete them.')
     }
+  } else if (type === 'fill_blanks') {
+    // assessmentSchema v1.6 normalises the AI output to {text, answers:[]}
+    // before this converter runs. Guard for hand-built payloads that may still
+    // carry the singular `answer` form from the raw model response.
+    const rawStmts = Array.isArray(q?.statements) ? q.statements.map((s) => {
+      if (!s || typeof s !== 'object') return { text: '', answers: [] }
+      // AI emits singular `answer`; schema normalises to `answers[]`. Accept both.
+      const answers = Array.isArray(s.answers) ? s.answers :
+        (s.answer != null ? [String(s.answer)] : [])
+      // A fill-blank statement and its answers can be maths ("____ + 13 = 37",
+      // "\\frac{1}{2}"), so both take the inline converter.
+      return {
+        text: importMarkupToOptionHtml(String(s.text ?? '').trim()),
+        answers: answers.map((a) => importMarkupToOptionHtml(String(a ?? ''))),
+      }
+    }) : []
+    const statements = normalizeFillStatements(rawStmts)
+    const wordBank = normalizeWordBank(
+        (Array.isArray(q?.wordBank) ? q.wordBank : []).map((w) => importMarkupToOptionHtml(String(w ?? ''))))
+    const hasValidBlanks = statements.some((s) => /_{2,}/.test(s.text))
+    if (hasValidBlanks) {
+      overrides.statements = statements
+      overrides.wordBank = wordBank
+      overrides.wordBankReuse = false
+      overrides.correctAnswer = richAnswer // prose answer key for marking
+      if (!answer) {
+        reviewNotes.push('AI did not give a prose answer key for the fill-blanks question.')
+      }
+    } else {
+      // No statements with blanks — degrade to short_answer so the studio stays
+      // usable (matches the same degrade path in assessmentSchema.js).
+      overrides.type = 'short_answer'
+      overrides.detectedType = 'short_answer'
+      overrides.correctAnswer = richAnswer
+      reviewNotes.push('Fill-blanks had no valid blanks — converted to short answer. Edit or re-generate.')
+    }
   } else {
     // Short-answer SUB-PARTS: prefer the model's explicit `parts`; otherwise
     // auto-split a crammed "(a)… (b)… (c)…" prompt so it prints as an
@@ -262,7 +346,7 @@ export function mapAiQuestion(q, { partId = null } = {}) {
         // The stem becomes the instruction; each marker becomes a sub-part.
         overrides.text = importMarkupToRichHtml(split.stem || text)
         subParts = split.parts.map((p) => ({
-          text: String(p.text || '').trim(),
+          text: importMarkupToRichHtml(String(p.text || '').trim()),
           answer: '',
           marks: Number.isFinite(p.marks) && p.marks > 0 ? p.marks : 1,
           answerFormat: 'inline',
@@ -279,7 +363,7 @@ export function mapAiQuestion(q, { partId = null } = {}) {
       }
     } else {
       // Plain single-answer question.
-      overrides.correctAnswer = answer
+      overrides.correctAnswer = richAnswer
       if (!answer) reviewNotes.push('AI did not give a model answer.')
     }
   }
@@ -288,6 +372,18 @@ export function mapAiQuestion(q, { partId = null } = {}) {
   if (visual && visual.kind === 'shape' && visual.libraryKey) {
     // Exact library figure on the stem — renders straight away, no generation.
     overrides.imageDiagram = { libraryKey: visual.libraryKey, params: visual.params || {} }
+    if (isEarlyYearsFigureKey(visual.libraryKey)) {
+      // An early-years activity sheet (tracing, a picture sum, a number chart)
+      // IS the work area: print it full width with no ruled lines under it,
+      // and make it the studio's figure question so its card shows and edits
+      // the figure — the same shape the block picker's presets produce.
+      if (overrides.type === 'short_answer' && !overrides.subParts) {
+        overrides.type = 'diagram'
+        overrides.detectedType = 'diagram'
+      }
+      overrides.answerFormat = 'none'
+      overrides.imageWidth = 'full'
+    }
   } else if (visual && (visual.kind === 'stem_figure' || visual.kind === 'labelled_figure')) {
     // Drawn figures carry a first-class diagramBrief so the auto-generator +
     // DiagramFixupPanel can find the question and generate/attach the figure;
@@ -304,11 +400,41 @@ export function mapAiQuestion(q, { partId = null } = {}) {
     }
   }
 
+  // Early years: an item the child answers aloud (the teacher ticks it), and
+  // the words the teacher says to set any item.
+  if (q?.oral === true) overrides.oral = true
+  const script = String(q?.teacherScript || '').trim()
+  if (script) overrides.teacherScript = script.slice(0, 500)
+
   if (reviewNotes.length > 0) {
     overrides.requiresReview = true
     overrides.reviewNotes = reviewNotes
     warnings.push(...reviewNotes)
   }
+
+  // Carry the assessment v1.5 cognitive/coverage tags through so the studio can
+  // display + re-check them (they're advisory metadata, absent on older papers).
+  const topicTag = String(q?.topic || '').trim()
+  if (topicTag) overrides.topic = topicTag.slice(0, 120)
+  const bloomTag = String(q?.bloomLevel || '').trim()
+  // The studio question schema stores the cognitive level as `bloom`; the
+  // generator emits `bloomLevel`. Writing the generator's spelling meant every
+  // AI-tagged level was invisible to the analysis panel AND dropped on save,
+  // because questionWritePayload only whitelists `bloom`.
+  if (bloomTag) overrides.bloom = bloomTag
+  // The ACTIVITY the teacher asked for, kept alongside the render type so a
+  // tracing task never becomes indistinguishable from a generic structured one.
+  const activityTag = String(q?.activityType || '').trim()
+  if (activityTag) overrides.activityType = activityTag
+  // The rest of the blueprint slot the item filled. The studio's own difficulty
+  // meter speaks easy/medium/hard, so the blueprint's tier is mapped onto it —
+  // the tier is the authoritative value and stays on the blueprint.
+  const tier = String(q?.difficulty || '').trim().toLowerCase()
+  if (TIER_TO_STUDIO_DIFFICULTY[tier]) {
+    overrides.difficulty = TIER_TO_STUDIO_DIFFICULTY[tier]
+  }
+  const outcome = String(q?.learningOutcome || '').trim()
+  if (outcome) overrides.learningOutcome = outcome.slice(0, 300)
 
   return { overrides, warnings }
 }
@@ -336,7 +462,8 @@ export function mapAiQuestion(q, { partId = null } = {}) {
  * Never throws on malformed input — skips junk and reports it.
  */
 /**
- * Normalise the FLAT exam-paper shape (`generateExamPaper` → `tool:'exam_paper'`:
+ * Normalise the FLAT exam-paper shape (legacy `tool:'exam_paper'` docs from the
+ * retired `generateExamPaper` callable:
  * `{ header, questions: [{ number, question, options, correctAnswer, explanation }] }`)
  * into the sectioned assessment shape `aiAssessmentToStudioBlocks` understands.
  * The exam paper is a single block of multiple-choice questions, so it becomes
@@ -401,6 +528,14 @@ export function aiPaperToStudioDoc(output, tool = 'assessment') {
     questionCount: serialized.questions.length,
     totalMarks: serialized.totalMarks,
     warnings: blocks.warnings,
+    // The editor sections this was built from. Returned rather than discarded
+    // because `collectQuizIssues` reads sections, not serialized questions —
+    // without them the library detail view had no way to run the same export
+    // readiness check as the studio, and exported papers the studio refuses.
+    // Re-deriving them at the call site would be a second conversion of the
+    // same input, free to disagree with this one.
+    sections: blocks.sections,
+    editorParts: blocks.parts,
   }
 }
 
@@ -411,7 +546,10 @@ export function aiAssessmentToStudioBlocks(assessment) {
     const questions = Array.isArray(sec?.questions) ? sec.questions : []
     if (questions.length === 0) return
 
-    const passageText = String(sec?.passage?.text || '').trim()
+    // A stimulus for a maths word problem carries the same markup a question
+    // does — a table of values, a fraction in the story — so the passage is
+    // converted like any other block field.
+    const passageText = importMarkupToRichHtml(String(sec?.passage?.text || '').trim())
     if (passageText) {
       const mapped = []
       for (const q of questions) {
@@ -478,7 +616,10 @@ export function aiAssessmentToStudioBlocks(assessment) {
           title: stimulus.title,
           imageDiagram: stimulus.imageDiagram,
           partId: part.id,
-          questions: stimulus.questions,
+          // The splitter works on the RAW prompt, so its sub-questions arrive
+          // carrying whatever markup the model wrote. Converting here rather
+          // than inside the splitter keeps that module about splitting.
+          questions: stimulus.questions.map(convertStimulusQuestion),
         }))
         out.sections[out.sections.length - 1].partId = part.id
         out.questionCount += stimulus.questions.length

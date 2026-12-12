@@ -151,21 +151,21 @@ async function runRedrawTestPaperDiagram(args, deps = {}) {
 /**
  * Callable factory. Mirrors createGenerateDiagram's auth + secrets wiring and
  * reuses runGenerateDiagram for the actual image generation so the B&W guard,
- * Recraft→OpenAI fallback and Storage upload all behave identically.
+ * gpt-image-1 rendering and Storage upload all behave identically.
  */
-function createRedrawTestPaperDiagram(recraftApiKeySecret, openaiApiKeySecret, kieApiKeySecret) {
+function createRedrawTestPaperDiagram(openaiApiKeySecret) {
   const {onCall, HttpsError} = require("firebase-functions/v2/https");
-  const admin = require("firebase-admin");
+  const {assertVerifiedAuth} = require("../../authGuard");
+  const {FieldValue, getFirestore} = require("firebase-admin/firestore");
   const {getUserRole, isStaffRole} = require("../../aiService");
   const {assertAndIncrement} = require("../usageMeter");
   const {runGenerateDiagram} = require("../generateDiagram");
 
-  const secrets = [recraftApiKeySecret];
+  const secrets = [];
   if (openaiApiKeySecret) secrets.push(openaiApiKeySecret);
-  if (kieApiKeySecret) secrets.push(kieApiKeySecret);
 
-  // Image generation (Recraft/OpenAI/Kie) — especially the Kie async
-  // submit-then-poll path — can run well past a minute. At the old 120s ceiling
+  // Image generation (via gpt-image-1) can run well past a minute. At the old
+  // 120s ceiling
   // a slow generation was KILLED by the platform mid-await, which returns a raw
   // 500 the Firebase SDK surfaces to the client as the bare code name
   // "internal" (the try/catch below never runs because the process is aborted).
@@ -174,8 +174,9 @@ function createRedrawTestPaperDiagram(recraftApiKeySecret, openaiApiKeySecret, k
   return onCall(
     {secrets, timeoutSeconds: 300, memory: "1GiB"},
     async (request) => {
-      const uid = request.auth && request.auth.uid;
-      if (!uid) throw new HttpsError("unauthenticated", "Please sign in.");
+      const uid = await assertVerifiedAuth(request, "Please sign in.");
+      const {assertCallableRateLimit} = require("../../rateLimit");
+      await assertCallableRateLimit(request, {action: "redrawTestPaperDiagram", userPerMin: 6});
 
       const data = request.data || {};
       const handling = String(data.handling || "");
@@ -199,7 +200,7 @@ function createRedrawTestPaperDiagram(recraftApiKeySecret, openaiApiKeySecret, k
         const generates = handling === "redraw" || handling === "replace";
         if (generates) await assertAndIncrement(uid, "diagram");
 
-        const db = admin.firestore();
+        const db = getFirestore();
 
         const deps = {
           // Reuse-first: read a bounded set of ACTIVE library pictures, prefer
@@ -218,29 +219,23 @@ function createRedrawTestPaperDiagram(recraftApiKeySecret, openaiApiKeySecret, k
             return snap.docs.map((doc) => ({id: doc.id, ...doc.data()}));
           },
           generateImage: async (brief) => {
-            // Read the image-provider secrets lazily, only when we actually
-            // generate, so the keep/clean/remove paths never touch .value().
-            const recraftKey = recraftApiKeySecret.value() || process.env.RECRAFT_API_KEY || "";
+            // Read the OpenAI secret lazily, only when we actually generate, so
+            // the keep/clean/remove paths never touch .value().
             const openaiKey = openaiApiKeySecret ?
               (openaiApiKeySecret.value() || process.env.OPENAI_API_KEY || "") :
               (process.env.OPENAI_API_KEY || "");
-            const kieKey = kieApiKeySecret ?
-              (kieApiKeySecret.value() || process.env.KIE_API_KEY || "") :
-              (process.env.KIE_API_KEY || "");
             return runGenerateDiagram({
               uid,
               rawInputs: {prompt: brief.prompt, style: brief.style, size: brief.size},
-              recraftKey,
               openaiKey,
-              kieKey,
             });
           },
           saveToLibrary: async (metadata) => {
             const docRef = await db.collection("pictureBank").add({
               ...metadata,
               createdBy: uid,
-              createdAt: admin.firestore.FieldValue.serverTimestamp(),
-              updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+              createdAt: FieldValue.serverTimestamp(),
+              updatedAt: FieldValue.serverTimestamp(),
             });
             return {id: docRef.id};
           },

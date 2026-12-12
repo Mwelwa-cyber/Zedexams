@@ -176,6 +176,30 @@ function canonicalPassageKind(raw) {
 }
 
 /**
+ * Clamp a model-reported figure bounding box ({x,y,w,h} as fractions 0-1 of the
+ * page) into a usable crop region, or null when degenerate. Overflow past the
+ * right/bottom edge is clamped rather than rejected. Unlike the scanned-quiz
+ * sanitiser this KEEPS a near-full-page box — a full-page map is a real figure
+ * and cropping ~the whole page is still the correct image.
+ */
+function sanitiseFigureBox(raw) {
+  if (!raw || typeof raw !== "object") return null;
+  const clamp = (v) => {
+    const n = Number(v);
+    return Number.isFinite(n) ? Math.min(1, Math.max(0, n)) : NaN;
+  };
+  const x = clamp(raw.x);
+  const y = clamp(raw.y);
+  let w = clamp(raw.w);
+  let h = clamp(raw.h);
+  if ([x, y, w, h].some((n) => !Number.isFinite(n))) return null;
+  if (x + w > 1) w = 1 - x;
+  if (y + h > 1) h = 1 - y;
+  if (w < 0.03 || h < 0.03) return null; // too small to be a real figure
+  return {x, y, w, h};
+}
+
+/**
  * Normalise the optional passage descriptor the model attaches to a
  * comprehension/map question into {ref,title,text,kind}, or null when there's
  * nothing usable. `ref` is the stable group key shared by every question about
@@ -188,15 +212,21 @@ function normalisePassageRef(raw) {
   const title = str(raw.title).trim();
   const text = str(raw.text).trim();
   const table = normaliseTable(raw.table);
-  if (!ref && !title && !text && !table) return null;
+  // Where the figure is PRINTED — lets the studio attach the actual image.
+  const sourcePage = parseSourceNumber(raw.sourcePage);
+  const figureBox = sanitiseFigureBox(raw.figureBox);
+  if (!ref && !title && !text && !table && !sourcePage) return null;
   const key = ref ||
     (title ? "title:" + title.toLowerCase() :
       (text ? "text:" + text.slice(0, 48).toLowerCase() :
-        "table:" + JSON.stringify((table.rows[0] || [])).slice(0, 48).toLowerCase()));
+        (table ? "table:" + JSON.stringify((table.rows[0] || [])).slice(0, 48).toLowerCase() :
+          "page:" + sourcePage)));
   if (!key) return null;
   return {
     ref: key, title, text, kind: canonicalPassageKind(raw.kind),
     ...(table ? {table} : {}),
+    ...(sourcePage ? {sourcePage} : {}),
+    ...(figureBox ? {figureBox} : {}),
   };
 }
 
@@ -205,6 +235,37 @@ function canonicalType(raw) {
   if (!key) return "";
   if (SUPPORTED_TYPES.has(key)) return key;
   return TYPE_ALIASES[key] || "";
+}
+
+// Content roles a raw extracted block can carry. Only 'question' may become a
+// quiz question — everything else (a worked Example, a Part's shared
+// instruction sentence, a heading) is rejected before normalisation so it can
+// never enter the ledger, get a number, or occupy a slot a real question needs.
+const CONTENT_ROLES = new Set(["question", "example", "instruction", "heading"]);
+
+// A worked Example is never printed with its own question number and starts
+// with the word "Example" (optionally "Worked Example"). Gated on the ABSENCE
+// of a printed number so a genuine numbered question that happens to mention
+// "example" in its wording is never misclassified.
+const EXAMPLE_TEXT_RE = /^\s*(worked\s+)?example\b\s*[:.\-]?\s*/i;
+
+/**
+ * Classify a RAW model-returned block before it is normalised into a question.
+ * Trusts an explicit `raw.contentRole` / `raw.isExample` signal from the model
+ * first; falls back to a conservative text heuristic. Returns one of
+ * CONTENT_ROLES ('question' unless there's a concrete signal otherwise) so a
+ * borderline case defaults to being KEPT — dropping a real question is far
+ * worse than occasionally letting a stray example through the deterministic
+ * gate downstream.
+ */
+function classifyContentRole(raw) {
+  const explicit = str(raw && raw.contentRole).trim().toLowerCase();
+  if (CONTENT_ROLES.has(explicit)) return explicit;
+  if (raw && raw.isExample === true) return "example";
+  const num = parseSourceNumber(raw && raw.sourceNumber);
+  const prompt = str(raw && raw.prompt).trim();
+  if (num == null && prompt && EXAMPLE_TEXT_RE.test(prompt)) return "example";
+  return "question";
 }
 
 /**
@@ -221,20 +282,53 @@ function questionKey(q) {
   return stem + "␟" + opts;
 }
 
+function normaliseSectionLabel(v) {
+  return str(v).toLowerCase().replace(/\s+/g, " ").trim();
+}
+
+/**
+ * Identity of a question's PRINTED number, scoped by its printed section
+ * heading — e.g. "section b#3". ECZ papers legitimately RESTART numbering at 1
+ * in each section, so treating the bare number as globally unique made Section
+ * B's Q1..Q20 collide with Section A's and silently drop them (questions then
+ * shift so the content at a position no longer matches the paper). Scoping by
+ * the section label keeps restarted numbers distinct while still collapsing a
+ * true re-read (same section, same number). Returns null when the question has
+ * no parseable printed number.
+ */
+function numberKey(q) {
+  const num = parseSourceNumber(q && q.sourceNumber);
+  if (num == null) return null;
+  return normaliseSectionLabel(q && q.sectionLabel) + "#" + num;
+}
+
 /**
  * Drop questions the model returned twice. LLM extraction occasionally emits
  * the same MCQ more than once (especially on long papers), which lands as a
  * duplicate card in the editor. Two questions are the same when their stem and
  * option set are identical after normalisation — order/position is ignored.
  * Survivors are re-sequenced so `order` stays 0..N.
+ *
+ * Number-aware exception: two DISTINCT printed questions can legitimately share
+ * an identical stem — options-less items like "Give a reason for your answer."
+ * repeat verbatim on real ECZ papers. A stem-duplicate that carries a printed
+ * number the earlier occurrence(s) did NOT is therefore kept, not collapsed;
+ * an unnumbered repeat (or a repeat of the same printed number) is a true
+ * duplicate and is still dropped.
  */
 function dedupeExtractedQuestions(questions) {
-  const seen = new Set();
+  const seenByStem = new Map(); // questionKey → Set of numberKeys seen for it
   const out = [];
   for (const q of questions) {
     const key = questionKey(q);
-    if (seen.has(key)) continue;
-    seen.add(key);
+    const nkey = numberKey(q);
+    const prior = seenByStem.get(key);
+    if (prior) {
+      if (nkey == null || prior.has(nkey)) continue; // true duplicate
+      prior.add(nkey); // distinct printed question sharing a stem — keep
+    } else {
+      seenByStem.set(key, new Set(nkey == null ? [] : [nkey]));
+    }
     out.push(out.length === q.order ? q : {...q, order: out.length});
   }
   return out;
@@ -284,49 +378,131 @@ function planPageBatches(items, size) {
  * text each time (e.g. "Mufulira" vs "Mufülira"), which slips past a stem match
  * and inflates the count (a 60-question paper imported as 105). So a question is
  * a re-read — NOT new — when EITHER its stem+options match a seen one OR its
- * PRINTED question number is one already captured. `seenNumbers` (optional, a
- * Set of positive ints) enables the number guard; when omitted the behaviour is
- * the original stem-only de-dupe. Both sets are mutated in place + returned.
+ * PRINTED question number (section-scoped, see numberKey) is one already
+ * captured. `seenNumbers` (optional, a Set of numberKey strings) enables the
+ * number guard; when omitted the behaviour is the original stem-only de-dupe.
+ * Both sets are mutated in place + returned.
+ *
+ * Same-stem exception — BATCH-SCOPED. Distinct printed questions can share a
+ * verbatim stem ("Give a reason for your answer." repeats on real papers), and
+ * when they do they arrive TOGETHER in one model response (they're printed
+ * near each other, read in one pass). So a repeated stem is kept as a distinct
+ * question only when its first occurrence was in THIS batch and it carries a
+ * new printed number. A stem already known from a PREVIOUS round/segment is a
+ * re-read whose printed number may have DRIFTED (misread digit, dropped
+ * section heading) — keeping it would (a) import a duplicate, (b) poison
+ * seenNumbers with the drifted number so the REAL question carrying it later
+ * gets dropped, and (c) hide that number from gap detection and the gate's
+ * missing-numbers blocker. All three were confirmed live failure modes, so a
+ * cross-batch stem repeat is always dropped and its number never recorded.
  */
 function selectNewQuestions(seenKeys, incoming, seenNumbers) {
   const keys = seenKeys instanceof Set ? seenKeys : new Set();
   const nums = seenNumbers instanceof Set ? seenNumbers : null;
   const fresh = [];
+  // Stems first accepted within THIS call — the only scope where a repeated
+  // stem with a new number is trusted as a genuinely distinct question.
+  const batchKeys = new Set();
   for (const q of (Array.isArray(incoming) ? incoming : [])) {
-    const num = parseSourceNumber(q && q.sourceNumber);
+    const nkey = numberKey(q);
     // A re-read of an already-captured printed number is the same question.
-    if (nums && num != null && nums.has(num)) continue;
+    if (nums && nkey != null && nums.has(nkey)) continue;
     const key = questionKey(q);
-    if (keys.has(key)) continue;
+    if (keys.has(key)) {
+      const distinctSameStem = batchKeys.has(key) && nums && nkey != null;
+      if (!distinctSameStem) continue; // cross-batch re-read (or unnumbered)
+    }
+    batchKeys.add(key);
     keys.add(key);
-    if (nums && num != null) nums.add(num);
+    if (nums && nkey != null) nums.add(nkey);
     fresh.push(q);
   }
   return {fresh, seenKeys: keys, seenNumbers: nums};
 }
 
 /**
+ * ANTI-INVENTION GUARD for gap recovery. Under "find the missing numbers"
+ * pressure the model sometimes fabricates a hit: it re-words a question it
+ * already returned, or re-numbers a nearby one, to satisfy a listed number —
+ * which imported questions that DON'T EXIST on the paper (the "questions
+ * replaced with other questions" bug). Keep only questions whose parsed
+ * printed number is one of the numbers explicitly asked for; a recovered item
+ * with no number, or an un-requested number, is discarded. An unfilled gap is
+ * honest (it stays in the report's missing list); an invented question is
+ * silent corruption.
+ */
+function filterRecoveredToWanted(questions, wantedNumbers) {
+  const wanted = new Set(
+    (Array.isArray(wantedNumbers) ? wantedNumbers : [])
+      .map((n) => parseSourceNumber(n))
+      .filter((n) => n != null),
+  );
+  return (Array.isArray(questions) ? questions : [])
+    .filter((q) => {
+      const num = parseSourceNumber(q && q.sourceNumber);
+      return num != null && wanted.has(num);
+    });
+}
+
+// How "complete" a candidate read is, for choosing between two same-number
+// duplicates: more non-empty options first, then meaningfully higher
+// confidence. Mirrors the scoring the declared-range reconciler uses
+// (pastPaperImportReconcile.js's completenessScore) so both dedupe layers
+// agree on which read is "better".
+function optionCompleteness(q) {
+  return Array.isArray(q && q.options) ?
+    q.options.filter((o) => str(o).trim()).length : 0;
+}
+
+function questionConfidence(q) {
+  const c = Number(q && q.confidence);
+  return Number.isFinite(c) ? c : 0.5;
+}
+
+/**
  * Collapse questions that share the same PRINTED question number — they are the
- * same item re-read with OCR drift across continuation rounds. The first
- * occurrence of each number wins (round 0's read is the cleanest). Questions
- * with no printed number are left untouched (they can't be number-matched and
- * are handled by the stem de-dupe instead). Returns {questions, removed}.
+ * same item re-read with OCR drift across continuation rounds. The FIRST
+ * occurrence's POSITION in the list is kept, but the more COMPLETE candidate's
+ * content wins that slot: a re-read with strictly more printed options, or the
+ * same option count with meaningfully (>0.15) higher confidence, replaces a
+ * thinner earlier read (Phase 2: "keep the most complete and highest-
+ * confidence transcription" for a duplicate candidate). Two near-identical
+ * reads with no meaningful completeness difference keep the first occurrence,
+ * unaffected by incidental OCR noise (a stray space, a punctuation slip).
+ * Numbers are section-scoped (numberKey), so a paper that restarts numbering
+ * per section does not collide Section B's Q1 with Section A's. Questions with
+ * no printed number are left untouched (they can't be number-matched and are
+ * handled by the stem de-dupe instead). Returns {questions, removed}.
  */
 function dedupeBySourceNumber(questions) {
-  const seen = new Set();
+  const list = Array.isArray(questions) ? questions : [];
+  const bestByKey = new Map(); // nkey → {q, optionCount, confidence}
+  list.forEach((q) => {
+    const nkey = numberKey(q);
+    if (nkey == null) return;
+    const optionCount = optionCompleteness(q);
+    const confidence = questionConfidence(q);
+    const current = bestByKey.get(nkey);
+    if (!current) {
+      bestByKey.set(nkey, {q, optionCount, confidence});
+      return;
+    }
+    const meaningfullyBetter =
+      optionCount > current.optionCount ||
+      (optionCount === current.optionCount && confidence - current.confidence > 0.15);
+    if (meaningfullyBetter) bestByKey.set(nkey, {q, optionCount, confidence});
+  });
+
+  const emitted = new Set();
   const out = [];
   let removed = 0;
-  for (const q of (Array.isArray(questions) ? questions : [])) {
-    const num = parseSourceNumber(q && q.sourceNumber);
-    if (num != null) {
-      if (seen.has(num)) {
-        removed += 1;
-        continue;
-      }
-      seen.add(num);
-    }
-    out.push(q);
-  }
+  list.forEach((q) => {
+    const nkey = numberKey(q);
+    if (nkey == null) { out.push(q); return; }
+    if (emitted.has(nkey)) { removed += 1; return; }
+    emitted.add(nkey);
+    out.push(bestByKey.get(nkey).q);
+  });
   return {questions: out, removed};
 }
 
@@ -371,7 +547,17 @@ function summariseSeenStems(questions, limit = 60, perStem = 90) {
 /**
  * Coerce a raw model question into the importer's working shape, resolving the
  * type and the per-type answer. Returns null for an unusable question (no
- * prompt, or an MCQ with fewer than two options) so the caller can filter.
+ * prompt AND not a valid stem-less item, or an MCQ with fewer than two
+ * options) so the caller can filter.
+ *
+ * STEM-LESS EXCEPTION: a spelling/punctuation item legitimately has NO printed
+ * stem — the options themselves ARE the question ("Choose the correctly
+ * spelled word: A tributaly B tributary …") and the Part's shared instruction
+ * becomes the prompt during reconciliation (see pastPaperImportReconcile.js).
+ * Dropping every empty-prompt candidate here — before the reconciler ever runs
+ * — silently deleted those legitimate questions, so an empty prompt is kept
+ * when the candidate has a verifiable printed number AND at least two printed
+ * options; it is dropped only when it has neither a stem nor that pairing.
  *
  * Type resolution is defensive: an MCQ that arrives without enough options is
  * downgraded to short_answer (keeps the text), and a "numeric" whose answer
@@ -380,9 +566,47 @@ function summariseSeenStems(questions, limit = 60, perStem = 90) {
  * options off a re-save, and a numeric without a finite answer. We never write
  * a record the editor can't re-save.
  */
+/**
+ * Pull a bracketed prose picture-description out of a question prompt —
+ * "[Picture shows a person running]" / "(image of a maize plant)" — whether it
+ * sits on its own line or inline at the end of a sentence. Older imports (and
+ * a model that ignores the hasFigure contract) describe a question's picture
+ * in prose because the schema gave it nowhere structured to put it; the
+ * description is useful CONTEXT for the admin attaching the real image, but it
+ * must never sit in the learner-visible question text. Returns
+ * { prompt, figureDescription } — prompt unchanged and description '' when no
+ * bracketed description is found. Conservative: the bracket content must
+ * contain a picture keyword, so "[UNCLEAR]" or a legit bracketed part like
+ * "(a)" is never touched.
+ */
+// The bracket must OPEN with a picture keyword and carry a real description
+// after it (8+ chars) — so a terse printed cross-reference like "(figure 2)"
+// or an "[UNCLEAR]" marker is never stripped from the stem.
+const FIGURE_DESCRIPTION_RE = new RegExp(
+  "[\\[(]\\s*(?:the\\s+)?(?:picture|image|photo(?:graph)?|diagram|figure|graph|chart|illustration|drawing)\\b[^\\])]{8,}[\\])]",
+  "gi",
+);
+function extractFigureDescription(prompt) {
+  const source = str(prompt);
+  const matches = source.match(FIGURE_DESCRIPTION_RE);
+  if (!matches || !matches.length) return {prompt: source.trim(), figureDescription: ""};
+  const stripped = source.replace(FIGURE_DESCRIPTION_RE, " ").replace(/\s{2,}/g, " ").trim();
+  const description = matches
+    .map((m) => m.slice(1, -1).trim())
+    .filter(Boolean)
+    .join(" · ");
+  // Never let the extraction erase the whole question: a prompt that IS only
+  // the description keeps its original text (the admin still sees something).
+  if (!stripped) return {prompt: source.trim(), figureDescription: description};
+  return {prompt: stripped, figureDescription: description};
+}
+
 function normaliseImportedQuestion(raw, idx) {
-  const prompt = str(raw && raw.prompt).trim();
-  if (!prompt) return null;
+  const promptFull = str(raw && raw.prompt).trim();
+  // Split a prose picture-description out of the stem (kept as diagramText on
+  // the question doc — see toQuestionDoc). Finding one is also a figure signal.
+  const {prompt: promptStripped, figureDescription} = extractFigureDescription(promptFull);
+  const promptRaw = promptStripped;
 
   const optionsRaw = Array.isArray(raw && raw.options) ? raw.options : [];
   let options = optionsRaw
@@ -390,12 +614,20 @@ function normaliseImportedQuestion(raw, idx) {
     .filter(Boolean)
     .slice(0, MAX_OPTIONS);
 
+  const sourceNumberEarly = parseSourceNumber(raw && raw.sourceNumber);
+  const isStemless = !promptRaw && options.length >= 2 && sourceNumberEarly != null;
+  if (!promptRaw && !isStemless) return null;
+  const prompt = promptRaw;
+
   let type = canonicalType(raw && raw.type);
   // Infer when the model omitted/garbled the type: 2+ options ⇒ MCQ-like.
   if (!type) type = options.length >= 2 ? "mcq" : "short_answer";
+  // A stem-less item's printed choices ARE the question — never let a
+  // mis-typed short_answer/essay below wipe them back to [].
+  if (isStemless && type !== "mcq" && type !== "tf") type = "mcq";
 
   const explanation = str(raw && raw.explanation).trim();
-  const sourceNumber = parseSourceNumber(raw && raw.sourceNumber);
+  const sourceNumber = sourceNumberEarly;
   const rawAnswer = raw == null ? null : raw.correctAnswer;
   // "Never guess." Treat null / undefined / "" as no answer printed on the
   // paper. Crucially this guards against Number(null) === 0 silently marking an
@@ -460,6 +692,22 @@ function normaliseImportedQuestion(raw, idx) {
   const passage = normalisePassageRef(raw && raw.passage);
   const table = normaliseTable(raw && raw.table);
 
+  // The printed section heading ("SECTION B") — scopes the printed number so
+  // restart-numbering papers dedupe correctly (see numberKey).
+  const sectionLabel = str(raw && raw.sectionLabel).trim().slice(0, 80);
+
+  // The REAL page this question is printed on — separate from sourceNumber
+  // (the printed question NUMBER). Never conflate the two (see toQuestionDoc).
+  const sourcePageNumber = parseSourceNumber(raw && raw.sourcePageNumber);
+
+  // The question's OWN printed picture (distinct from a shared passage/map
+  // figure): the model reports hasFigure + a fractional figureBox; a prose
+  // description found in the stem is an equally strong signal on papers
+  // imported before the structured contract existed.
+  const figureBox = sanitiseFigureBox(raw && raw.figureBox);
+  const hasFigure = Boolean(raw && raw.hasFigure) || Boolean(figureBox) ||
+    Boolean(figureDescription);
+
   return {
     type,
     prompt,
@@ -467,9 +715,14 @@ function normaliseImportedQuestion(raw, idx) {
     correctAnswer,
     explanation,
     sourceNumber,
+    ...(sourcePageNumber != null ? {sourcePageNumber} : {}),
+    ...(sectionLabel ? {sectionLabel} : {}),
     answerKnown,
     order: Number.isInteger(idx) ? idx : 0,
     requiresReview: true,
+    ...(hasFigure ? {hasFigure: true} : {}),
+    ...(figureBox ? {figureBox} : {}),
+    ...(figureDescription ? {figureDescription} : {}),
     ...(passage ? {passage} : {}),
     ...(table ? {table} : {}),
   };
@@ -489,13 +742,14 @@ function normaliseImportedQuestion(raw, idx) {
 function collectPassages(questions) {
   const list = Array.isArray(questions) ? questions : [];
   const groups = new Map();
+  const boxArea = (b) => (b ? b.w * b.h : 0);
   list.forEach((q, i) => {
     const p = q && q.passage;
     if (!p || !p.ref) return;
     const ord = Number.isInteger(q.order) ? q.order : i;
     let g = groups.get(p.ref);
     if (!g) {
-      g = {ref: p.ref, title: "", passageText: "", passageKind: p.kind || "comprehension", order: ord, count: 0, table: null};
+      g = {ref: p.ref, title: "", passageText: "", passageKind: p.kind || "comprehension", order: ord, count: 0, table: null, figureLoc: null};
       groups.set(p.ref, g);
     }
     g.count += 1;
@@ -503,6 +757,24 @@ function collectPassages(questions) {
     if (p.text && p.text.length > g.passageText.length) g.passageText = p.text;
     if (p.table && tableCellCount(p.table) > tableCellCount(g.table)) g.table = p.table;
     if (p.kind === "map") g.passageKind = "map";
+    // Figure location: page + box are an ATOMIC pair — a box only means
+    // anything on the page it was reported with, so re-reads must never mix
+    // one read's page with another's box (that crops a random region).
+    // Preference: a complete page+box pair beats a page-only report; among
+    // complete pairs the LARGEST box wins (jittery re-reads of the same
+    // figure — the generous crop keeps the whole figure).
+    if (p.sourcePage) {
+      const incoming = {page: p.sourcePage, box: p.figureBox || null};
+      const cur = g.figureLoc;
+      if (!cur) {
+        g.figureLoc = incoming;
+      } else if (incoming.box && !cur.box) {
+        g.figureLoc = incoming;
+      } else if (incoming.box && cur.box && incoming.page === cur.page &&
+                 boxArea(incoming.box) > boxArea(cur.box)) {
+        g.figureLoc = incoming;
+      }
+    }
     if (ord < g.order) g.order = ord;
   });
 
@@ -510,11 +782,20 @@ function collectPassages(questions) {
   const passages = [];
   let idx = 0;
   for (const g of groups.values()) {
-    // A lone block with no text AND no table is a mislabelled standalone.
-    if (!g.passageText && !g.table && g.count < 2) continue;
+    // A lone block with no text AND no table is a mislabelled standalone —
+    // EXCEPT a map/figure block that carries a printed location (page/box):
+    // a pure visual map has no OCR-able text but is real shared content the
+    // studio attaches an image to. Dropping it was why imported Social
+    // Studies maps vanished entirely.
+    if (!g.passageText && !g.table && g.count < 2 &&
+        !(g.passageKind === "map" && g.figureLoc)) continue;
     idx += 1;
     const id = `p${String(idx).padStart(3, "0")}`;
     refToId.set(g.ref, id);
+    // Figure location only travels on MAP passages: a comprehension passage
+    // is its text — attaching the raw page scan under a story just because
+    // the model reported the page it starts on was a confirmed mis-feature.
+    const loc = g.passageKind === "map" ? g.figureLoc : null;
     passages.push({
       id,
       title: g.title,
@@ -522,6 +803,8 @@ function collectPassages(questions) {
       passageKind: g.table && !g.passageText ? "map" : g.passageKind || "comprehension",
       order: g.order,
       ...(g.table ? {table: g.table} : {}),
+      ...(loc ? {sourcePage: loc.page} : {}),
+      ...(loc && loc.box ? {figureBox: loc.box} : {}),
     });
   }
 
@@ -565,27 +848,44 @@ function parseSourceNumber(v) {
  * Detect gaps in the source-paper numbering. When the model reported numbers
  * 1,2,3,5,6 we surface "4" as missing so the admin knows a question may not
  * have been captured. Only runs when enough questions carry a source number
- * (≥60%) — otherwise the signal is too noisy to trust. Returns the sorted list
- * of missing integers between the min and max observed.
+ * (≥60% overall) — otherwise the signal is too noisy to trust.
+ *
+ * SECTION-SCOPED: papers that restart numbering per section are checked per
+ * section label, else Section A's Q12 would mask a missing Q12 in Section B
+ * (the union of restarted runs looks complete when it isn't). The returned
+ * list is the sorted, de-duplicated union of every section's missing numbers
+ * — plain integers, because the recovery prompt asks by printed number.
  */
 function findSourceNumberGaps(questions) {
-  const nums = (Array.isArray(questions) ? questions : [])
-    .map((q) => parseSourceNumber(q && q.sourceNumber))
-    .filter((n) => n != null);
-  if (nums.length < 3) return [];
-  if (nums.length < (Array.isArray(questions) ? questions.length : 0) * 0.6) {
-    return [];
+  const list = Array.isArray(questions) ? questions : [];
+  const bySection = new Map();
+  let numbered = 0;
+  for (const q of list) {
+    const n = parseSourceNumber(q && q.sourceNumber);
+    if (n == null) continue;
+    numbered += 1;
+    const section = normaliseSectionLabel(q && q.sectionLabel);
+    if (!bySection.has(section)) bySection.set(section, []);
+    bySection.get(section).push(n);
   }
-  const set = new Set(nums);
-  const lo = Math.min(...nums);
-  const hi = Math.max(...nums);
-  // Guard against an absurd span (a mis-read "1999") producing a huge list.
-  if (hi - lo > 500) return [];
-  const missing = [];
-  for (let n = lo; n <= hi; n++) {
-    if (!set.has(n)) missing.push(n);
+  if (numbered < 3) return [];
+  if (numbered < list.length * 0.6) return [];
+
+  const missing = new Set();
+  for (const nums of bySection.values()) {
+    // A section needs a few numbers of its own before its run is trusted —
+    // one stray mislabelled question must not spawn a phantom gap list.
+    if (nums.length < 3) continue;
+    const set = new Set(nums);
+    const lo = Math.min(...nums);
+    const hi = Math.max(...nums);
+    // Guard against an absurd span (a mis-read "1999") producing a huge list.
+    if (hi - lo > 500) continue;
+    for (let n = lo; n <= hi; n++) {
+      if (!set.has(n)) missing.add(n);
+    }
   }
-  return missing;
+  return [...missing].sort((a, b) => a - b);
 }
 
 /**
@@ -677,6 +977,34 @@ function countByType(questions) {
   return out;
 }
 
+// Per-question confidence band — mirrors the client policy in
+// src/utils/objectConfidence.js (>0.95 auto / 0.80-0.95 review / <0.80 approve).
+// Kept as a small CJS copy here because that module is frontend ESM and can't be
+// required from these CommonJS Cloud Functions. An unknown score reads as
+// "review" — we never silently treat a missing score as high-confidence.
+function confidenceBand(value) {
+  const c = value == null ? NaN : Number(value);
+  if (!Number.isFinite(c)) return "review";
+  if (c >= 0.95) return "auto";
+  if (c >= 0.8) return "review";
+  return "approve";
+}
+
+// Tally the import's per-question confidence into the three bands. Reads
+// aiConfidence (set by normaliseImportedQuestion from the model's per-question
+// score) and falls back to a raw `confidence` field. Questions with no score at
+// all are not counted — only ones the model actually scored.
+function countConfidenceBands(questions) {
+  const bands = {auto: 0, review: 0, approve: 0, scored: 0};
+  for (const q of (Array.isArray(questions) ? questions : [])) {
+    const raw = q && (q.aiConfidence != null ? q.aiConfidence : q.confidence);
+    if (raw == null || !Number.isFinite(Number(raw))) continue;
+    bands[confidenceBand(raw)] += 1;
+    bands.scored += 1;
+  }
+  return bands;
+}
+
 /**
  * Assemble the import report surfaced in the studio after a run. Pure assembly
  * of already-computed numbers so it round-trips in tests.
@@ -694,6 +1022,8 @@ function buildImportReport({
   tablesCaptured = 0,
   questions = [],
   extraNotes = [],
+  figures = [],
+  engineVersion = "",
 } = {}) {
   const {issues, gaps} = validateImport(questions, {truncationHit});
   const corrections = [];
@@ -719,6 +1049,13 @@ function buildImportReport({
       `Rebuilt ${tablesCaptured} printed table(s) as a formatted grid.`,
     );
   }
+  const figureList = Array.isArray(figures) ? figures : [];
+  if (figureList.length > 0) {
+    corrections.push(
+      `Located ${figureList.length} printed figure/map(s) — attaching the ` +
+      "image(s) from the uploaded paper.",
+    );
+  }
   const withAnswer = questions.filter((q) => q.answerKnown).length;
   return {
     pagesProcessed,
@@ -736,9 +1073,21 @@ function buildImportReport({
     passagesCaptured,
     tablesCaptured,
     confidence: computeConfidence(questions, {truncationHit}),
+    // Per-question confidence banding so the studio can show how many questions
+    // the AI was sure about vs. which to check first. Empty scored count when the
+    // model returned no per-question scores (older runs).
+    confidenceBands: countConfidenceBands(questions),
     issues,
     corrections,
     notes: Array.isArray(extraNotes) ? extraNotes.filter(Boolean) : [],
+    // Printed figures/maps located on the paper — {passageId, title,
+    // sourcePage, box}. The studio uses these to crop + attach each figure's
+    // image from the uploaded source so the map is visible, not lost.
+    figures: figureList,
+    // Deploy observability: the version of the import engine that actually
+    // ran. Surfaced in the studio's report so a stale Cloud Function deploy
+    // (the silent firebase-tools "exit 0 but stale" failure) is visible.
+    engineVersion: str(engineVersion),
   };
 }
 
@@ -750,19 +1099,27 @@ module.exports = {
   SUPPORTED_TYPES,
   MAX_OPTIONS,
   canonicalType,
+  CONTENT_ROLES,
+  classifyContentRole,
   questionKey,
+  numberKey,
+  sanitiseFigureBox,
   planPageBatches,
   selectNewQuestions,
+  filterRecoveredToWanted,
   dedupeBySourceNumber,
   extractionProgress,
   summariseSeenStems,
   normaliseImportedQuestion,
+  extractFigureDescription,
   parseSourceNumber,
   findSourceNumberGaps,
   mergeAndRenumber,
   validateImport,
   computeConfidence,
   countByType,
+  confidenceBand,
+  countConfidenceBands,
   buildImportReport,
   // Passage capture.
   canonicalPassageKind,

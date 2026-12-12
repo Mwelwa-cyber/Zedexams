@@ -15,6 +15,8 @@ import {
 import { db } from '../firebase/config'
 import { LIBRARY_SECTION_BY_ID, LIBRARY_TYPES } from '../config/library'
 import { TOOL_TO_LIBRARY_TYPE, classifyForLibrary } from './libraryClassification'
+import { buildRequestKey } from './requestControl.js'
+import { deduplicatedRequest } from './requestDeduplication.js'
 
 const GENERATIONS_PAGE_SIZE = 60
 
@@ -31,6 +33,16 @@ export async function listMyGenerations(opts = {}) {
   const {uid, tool, grade, subject} = opts
   if (!uid) return []
 
+  // Several surfaces call this for the SAME teacher within moments of each
+  // other (the dashboard summary, the Library page, a studio's "connected?"
+  // probe) — share one Firestore round-trip instead of firing one per
+  // caller. Scoped by uid (never shared across teachers) + every filter that
+  // affects the result.
+  const key = buildRequestKey('teacher-library-generations', uid, tool, grade, subject)
+  return deduplicatedRequest(key, () => fetchMyGenerations(uid, {tool, grade, subject}))
+}
+
+async function fetchMyGenerations(uid, {tool, grade, subject}) {
   // Base query: own generations, newest first. We do tool/grade/subject
   // filtering client-side for simplicity; server-side indexing would need
   // a composite index for each combination. With ≤60 recent items this is
@@ -67,7 +79,50 @@ export async function listMyGenerations(opts = {}) {
 }
 
 /**
- * Fetch a single generation by id. Returns null if not found or not owned.
+ * Existence probe: does the teacher have ANY saved generation of `tool`?
+ * Used by the Teaching Profile completion checklist ("Scheme of Work
+ * connected", "Class Timetable connected"). Equality-only + limit(1), so it
+ * costs at most one document read and needs no composite index (Firestore
+ * merges single-field indexes for pure-equality queries). Best-effort: false
+ * on any failure — the checklist item simply stays "Optional".
+ */
+export async function hasGenerationOfTool(uid, tool) {
+  if (!uid || !tool) return false
+  try {
+    const snap = await getDocs(query(
+      collection(db, 'aiGenerations'),
+      where('ownerUid', '==', uid),
+      where('tool', '==', tool),
+      limit(1),
+    ))
+    return !snap.empty
+  } catch (err) {
+    console.warn('hasGenerationOfTool failed:', err)
+    return false
+  }
+}
+
+/**
+ * Fetch a single generation by id.
+ *
+ * Returns null for the "no such document / not yours" cases and RE-THROWS a
+ * genuine load failure, so a caller can tell a deleted doc (dead end) from a
+ * transient error (retryable) instead of rendering both as "not found".
+ *
+ * The distinction is subtle because of the owner-only read rule. `aiGenerations`
+ * read requires `resource.data.ownerUid == request.auth.uid || isAdmin()`
+ * (firestore.rules), so for a normal teacher a DELETED or FOREIGN doc is
+ * *denied* — `getDoc` rejects with `permission-denied` before `snap.exists()`
+ * is ever reached. That denial IS the "missing / not yours" case, not a
+ * failure, so it maps to null (an admin, who is allowed to read any doc, gets
+ * the `!snap.exists()` path for a truly deleted one — also null). Every OTHER
+ * error (network drop, `unavailable`, a parse throw in normaliseGeneration) is
+ * a real failure and re-thrown.
+ *
+ * Callers that prefer fail-soft opt in explicitly with `.catch(() => null)`
+ * (RecordOfWorkStudio) or a try/catch that skips the id (TimetablePanel); the
+ * ones that surface an error/retry UI let it reject (LibraryItemDetail,
+ * LessonPlanStudio).
  */
 export async function getGeneration(id) {
   if (!id) return null
@@ -76,8 +131,8 @@ export async function getGeneration(id) {
     if (!snap.exists()) return null
     return normaliseGeneration({id: snap.id, ...snap.data()})
   } catch (err) {
-    console.error('getGeneration failed', err)
-    return null
+    if (err?.code === 'permission-denied') return null
+    throw err
   }
 }
 
@@ -190,6 +245,41 @@ export async function setGenerationLibrary(id, library) {
 }
 
 /**
+ * Re-file a saved library document into a different folder.
+ *
+ * The library shows rows from TWO collections — `aiGenerations` (everything a
+ * studio generates) and `assessments` (papers the Assessment Studio saves,
+ * adapted into library rows by TeacherLibrary.jsx). A move has to write to
+ * whichever one the row actually came from; writing every move to
+ * aiGenerations would silently do nothing for half the library, and the UI
+ * would report success because the update itself succeeded against a document
+ * id that exists in the other collection or not at all.
+ *
+ * Both collections already permit this write: `library` is in the owner's
+ * changedKeys allowlist on aiGenerations, and assessments validates the merged
+ * document, so a library-only patch leaves every other field as it was. No
+ * rules change is needed to move a document.
+ *
+ * Throws with a teacher-presentable message — the caller surfaces it in the
+ * dialog rather than leaving the document looking moved when it is not.
+ *
+ * @param {object} row      the library row (needs `id`; `tool` picks the collection)
+ * @param {object} library  coords from coordsFromDraft()
+ */
+export async function moveLibraryDocument(row, library) {
+  if (!row?.id) throw new Error('This document cannot be moved.')
+  if (!library || typeof library !== 'object') throw new Error('Pick a folder first.')
+  const collectionName = row.tool === 'assessment' ? 'assessments' : 'aiGenerations'
+  try {
+    await updateDoc(doc(db, collectionName, row.id), { library })
+    return library
+  } catch (err) {
+    console.error('moveLibraryDocument failed', err)
+    throw new Error('Could not move this document. Check your connection and try again.')
+  }
+}
+
+/**
  * One-shot helper used by studios: classify the studio's raw inputs into
  * canonical library coords, then patch the saved generation. Silent
  * no-op when classification fails or the row isn't owned by the user.
@@ -197,8 +287,10 @@ export async function setGenerationLibrary(id, library) {
 export async function attachLibraryToGeneration(generationId, classification) {
   const lib = classifyForLibrary(classification)
   if (!generationId || !lib) return null
-  await setGenerationLibrary(generationId, lib)
-  return lib
+  // setGenerationLibrary reports failure by returning false rather than
+  // throwing; returning `lib` regardless told a caller a failed write worked.
+  const ok = await setGenerationLibrary(generationId, lib)
+  return ok ? lib : null
 }
 
 /**
@@ -350,17 +442,25 @@ export async function saveRecordOfWorkGeneration({ uid, existingId, artifact }) 
   })
 }
 
-export async function saveClassTimetableGeneration({ uid, existingId, artifact }) {
+export async function saveClassTimetableGeneration({ uid, existingId, artifact, publishState }) {
   const hasLesson = artifact?.slots && Object.values(artifact.slots)
     .some((row) => row && Object.values(row).some(Boolean))
   if (!hasLesson) throw new Error('Fill at least one lesson before saving.')
   const header = artifact.header || {}
   const cls = header.className || (header.grade ? `Grade ${String(header.grade).replace(/^G/i, '')}` : '')
+  // savedAt lives INSIDE the artifact (security rules pin the top-level field
+  // set), so sibling conflict checks can tell when another class timetable
+  // changed between refreshes. publishState marks a final, conflict-gated save.
+  const stamped = {
+    ...artifact,
+    savedAt: new Date().toISOString(),
+    ...(publishState ? { publishState } : {}),
+  }
   return saveClientToolGeneration({
     uid,
     existingId,
     tool: 'class_timetable',
-    artifact,
+    artifact: stamped,
     inputs: {
       grade: header.grade || null,
       term: header.term != null && header.term !== '' ? String(header.term) : null,
@@ -423,6 +523,45 @@ export async function saveSbaPlanGeneration({ uid, existingId, artifact }) {
   })
 }
 
+// Tools whose library docs the client may CREATE directly — mirrors the
+// firestore.rules aiGenerations create rule (pure client-side derivations,
+// no AI call). These are the only tools "Duplicate" can support without a
+// server round-trip; AI-generated docs are created by Cloud Functions only,
+// so their duplicate path is "Generate similar".
+export const CLIENT_CREATED_TOOLS = [
+  'mark_schedule', 'weekly_forecast', 'record_of_work',
+  'class_timetable', 'sba_mark_sheet', 'sba_plan',
+]
+
+/**
+ * Duplicate a client-created generation into a fresh library doc owned by
+ * `uid`. The copy gets its own id + createdAt; the teacher then edits it in
+ * place (the classic "duplicate last term's mark schedule / timetable and
+ * tweak" flow). Returns the new generation id, or throws with a
+ * user-presentable message.
+ */
+export async function duplicateGeneration(item, uid) {
+  if (!uid) throw new Error('Sign in again to duplicate this item.')
+  if (!item?.id || !CLIENT_CREATED_TOOLS.includes(item.tool)) {
+    throw new Error('This document type cannot be duplicated yet — use "Generate similar" instead.')
+  }
+  if (!item.output) throw new Error('This document has no content to duplicate.')
+  // Build the new doc explicitly from the create rule's allowlisted keys —
+  // spreading `item` would leak read-only fields (id, exportedFormats,
+  // teacherEdited, …) and fail the rules' keys().hasOnly check.
+  const ref = await addDoc(collection(db, 'aiGenerations'), {
+    ownerUid: uid,
+    tool: item.tool,
+    status: 'complete',
+    visibility: 'private',
+    createdAt: serverTimestamp(),
+    inputs: item.inputs || {},
+    output: item.output,
+    ...(item.library ? { library: item.library } : {}),
+  })
+  return ref.id
+}
+
 /**
  * Record that the user exported a generation in a given format. Appends to
  * the `exportedFormats` array (deduped).
@@ -445,24 +584,33 @@ export async function recordExport(id, format) {
 }
 
 /**
- * Summary stats for the current user's library — used by the dashboard.
+ * Summary stats for a list of generation rows — used by the dashboard.
+ * byTool is keyed by the snake_cased Firestore tool id ('lesson_plan'),
+ * which is what StudioCard's `libraryKey.replace(/-/g, '_')` lookup expects.
  */
-export async function getLibrarySummary(uid) {
-  if (!uid) return {total: 0, byTool: {}}
-  const rows = await listMyGenerations({uid})
+export function summarizeGenerations(rows = []) {
   const byTool = rows.reduce((acc, r) => {
+    if (!r?.tool) return acc
     acc[r.tool] = (acc[r.tool] || 0) + 1
     return acc
   }, {})
   return {total: rows.length, byTool}
 }
 
+/**
+ * Summary stats for the current user's library — used by the dashboard.
+ */
+export async function getLibrarySummary(uid) {
+  if (!uid) return {total: 0, byTool: {}}
+  const rows = await listMyGenerations({uid})
+  return summarizeGenerations(rows)
+}
+
 /* ── UI constants ─────────────────────────────────────────── */
 
 export const TOOL_META = {
-  // The Full Lesson generator was retired; the route is intentionally omitted
-  // so the library still renders legacy full_lesson items but cannot regenerate
-  // them (onRegenerate guards on meta.route).
+  // The Full Lesson studio was retired; the entry stays (no `route`, so
+  // "Generate similar" is hidden) to render lessons saved before removal.
   full_lesson: {
     label: 'Full Lesson',
     icon: '✨',
@@ -471,7 +619,7 @@ export const TOOL_META = {
   lesson_plan: {
     label: 'Lesson Plan',
     icon: '✨',
-    route: '/teacher/generate/lesson-plan',
+    route: '/teacher/lesson-plans/new',
     colour: 'emerald',
   },
   scheme_of_work: {
@@ -528,15 +676,22 @@ export const TOOL_META = {
     route: '/teacher/generate/notes',
     colour: 'sky',
   },
+  homework: {
+    label: 'Homework',
+    icon: '🏠',
+    route: '/teacher/generate/homework',
+    colour: 'sky',
+  },
   lesson_activities: {
     label: 'Exercise & Homework',
     icon: '🧩',
     // Generated from inside the Lesson Plan Studio's "Assessment Activities"
     // section, so "Generate similar" sends the teacher back there.
-    route: '/teacher/generate/lesson-plan',
+    route: '/teacher/lesson-plans/new',
     colour: 'orange',
   },
-  // AI-generated test/exam papers (generateAssessment / generateExamPaper land
+  // AI-generated test/exam papers (generateAssessment — plus legacy docs from
+  // the retired generateExamPaper callable — land
   // these in aiGenerations). The Library detail view renders them as a printed
   // paper. No `route`: the studio's "Create with AI" modal owns generation and
   // doesn't pre-fill from a query string, so "Generate similar" is intentionally
@@ -566,6 +721,7 @@ export const TOOL_FILTER_OPTIONS = [
   {value: 'flashcards', label: 'Flashcards'},
   {value: 'rubric', label: 'Rubrics'},
   {value: 'notes', label: 'Teacher notes'},
+  {value: 'homework', label: 'Homework'},
   {value: 'lesson_activities', label: 'Exercises & homework'},
 ]
 
@@ -645,6 +801,12 @@ export function titleForGeneration(gen) {
     const sub = out?.header?.subtopic || gen.inputs?.subtopic || ''
     const head = [topic, sub].filter(Boolean).join(' — ')
     return head ? `Lesson: ${head}` : 'Full lesson'
+  }
+  if (gen.tool === 'homework') {
+    if (out?.header?.title) return out.header.title
+    const topic = out?.header?.topic || gen.inputs?.topic || ''
+    const grade = out?.header?.grade || gen.inputs?.grade || ''
+    return [topic ? `Homework — ${topic}` : 'Homework', grade].filter(Boolean).join(' · ')
   }
   if (gen.tool === 'lesson_activities') {
     // Output is { exercise, homework }; no top-level header — derive from inputs
@@ -803,7 +965,7 @@ export function isFreePlanTeacher({ userProfile, isAdmin = false } = {}) {
  */
 export function getItemPermissions({ userProfile, isAdmin = false, item }) {
   const level = getLibraryAccessLevel({ userProfile, isAdmin })
-  const ownsIt = !!item && !!userProfile && item.ownerUid === userProfile.uid
+  const ownsIt = !!item && !!userProfile && item.ownerUid === (userProfile.uid ?? userProfile.id)
 
   if (level === LIBRARY_ACCESS.PREMIUM) {
     return { canView: true, canDownload: true, canPrint: true, canExport: true, level }

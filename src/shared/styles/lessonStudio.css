@@ -1,0 +1,962 @@
+/*
+ * lessonStudio.css — the /games "sticker" theme for the Lesson Plan Studio.
+ *
+ * The studio wears the same look as the games hub ("Pick your quest"): cream
+ * parchment background, white cards with a 2px navy border and a hard offset
+ * shadow, orange (#D97757) primary actions, uppercase eyebrows with an orange
+ * dash, and Outfit display headings. Imported once from
+ * studio/LessonPlanStudio.jsx.
+ *
+ * Two layers live here:
+ *   1. The `lps-*` helper classes the studio JSX already shares
+ *      (lps-soft-shadow, lps-brand-gradient, lps-card-glow, …) — reskinned to
+ *      the sticker look so every call site repaints without editing each
+ *      section file.
+ *   2. `.lps-game`-scoped remaps of the blue/indigo accent utilities the
+ *      section components still carry (border-blue-500, bg-blue-50,
+ *      bg-indigo-100, …). Several Vitest specs assert on those CLASS NAMES as
+ *      the selected-state contract, so the names stay in the JSX and the skin
+ *      repaints them to orange/navy here. If you redesign a section, prefer
+ *      updating the JSX + spec together and deleting its remap.
+ *
+ * Purely presentational — no layout or behaviour. Every animation is disabled
+ * under prefers-reduced-motion.
+ */
+
+/* ── Sticker card surfaces ─────────────────────────────────────────────────
+ * lps-soft-shadow marks every card-like surface in the studio (section
+ * bodies, banners, the empty/error states). Sticker skin: white, 2px navy
+ * border, hard 2px offset shadow — mirrors .zx-card from /games. */
+.lps-soft-shadow {
+  border: 2px solid #0f1b2d;
+  box-shadow: 0 2px 0 #0f1b2d;
+}
+/* The frosted card fills read muddy on parchment — go solid white. */
+.lps-game .bg-white\/60,
+.lps-game .bg-white\/70 {
+  background-color: #ffffff;
+}
+
+/* The generated-document frame gets a slightly deeper drop. */
+.lps-soft-shadow-lg {
+  background-color: #ffffff;
+  border: 2px solid #0f1b2d;
+  box-shadow:
+    0 3px 0 #0f1b2d,
+    0 18px 34px -22px rgba(15, 27, 45, 0.4);
+}
+
+/* Selected card — navy border plus a soft orange halo. */
+.lps-card-glow {
+  border-color: #0f1b2d;
+  box-shadow:
+    0 0 0 3px rgba(217, 119, 87, 0.28),
+    0 2px 0 #0f1b2d;
+}
+
+/* Gentle fade + rise when a collapsible section body appears. */
+@keyframes lpsSectionEnter {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.lps-section-enter {
+  animation: lpsSectionEnter 220ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* ── Primary accent ────────────────────────────────────────────────────────
+ * Historically a blue→violet gradient; now the flat games orange with the
+ * navy sticker border. Used on the Generate + Save buttons, icon tiles and
+ * the duplicate-modal CTA. Declared AFTER lps-soft-shadow so an element
+ * carrying both (e.g. the modal CTA) stays orange. */
+.lps-brand-gradient {
+  background-image: none;
+  background-color: #d97757;
+  border: 2px solid #0f1b2d;
+  box-shadow: 0 2px 0 #0f1b2d;
+}
+
+/* Soft, slow pulse on the Generate button once the plan is ready to create —
+ * keeps the hard sticker shadow and breathes an orange glow around it. */
+@keyframes lpsReadyPulse {
+  0%,
+  100% {
+    box-shadow:
+      0 3px 0 #0f1b2d,
+      0 0 0 0 rgba(217, 119, 87, 0);
+  }
+  50% {
+    box-shadow:
+      0 3px 0 #0f1b2d,
+      0 0 20px 2px rgba(217, 119, 87, 0.45);
+  }
+}
+
+.lps-btn-ready {
+  animation: lpsReadyPulse 2.6s ease-in-out infinite;
+}
+
+/* Sticker press on interactive cards / buttons — press DOWN like /games. */
+.lps-lift {
+  transition:
+    transform 120ms ease,
+    box-shadow 120ms ease;
+  will-change: transform;
+}
+
+.lps-lift:hover {
+  transform: translateY(1px);
+}
+
+.lps-lift:active {
+  transform: translateY(2px);
+}
+
+/* ── Sticker vocabulary (new helpers) ─────────────────────────────────────── */
+
+/* Uppercase eyebrow with the accent dash — mirrors .zx-eyebrow. Reads the
+ * theme ink token rather than a literal: this class is also mounted OUTSIDE
+ * .lps-game (StudioCurriculumSelector on the generator studios), where the
+ * old #053541 literal — and the Night remap that flipped it near-white —
+ * landed on whatever surface the host drew and went invisible in one theme
+ * or the other. The token tracks the surface in all four themes. */
+.lps-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 10.5px;
+  font-weight: 800;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--zt-text);
+}
+.lps-eyebrow::before {
+  content: '';
+  width: 20px;
+  height: 3px;
+  border-radius: 2px;
+  background: var(--zt-accent);
+}
+
+/* ── Curriculum picker (shared control) ───────────────────────────────────
+ * Mounted in three hosts: the lesson wizard (.lps-game), the generator
+ * studios' StudioCurriculumSelector (.studio-theme pages, NO .lps-game
+ * wrapper) and the assessment slide-over. Only the second host used to fall
+ * through every remap, leaving cream cards and dark ink on the Night theme.
+ * Token-driven throughout, so it needs no [data-theme] twin: the sticker
+ * geometry (2px border, hard offset shadow) is kept and the inks follow the
+ * active workspace theme. */
+.lps-curriculum-banner {
+  border-color: var(--zt-line);
+  background: color-mix(in srgb, var(--zt-surface) 95%, transparent);
+}
+.lps-curriculum-card {
+  border: 2px solid var(--zt-card-border);
+  background: var(--zt-card);
+  box-shadow: 0 2px 0 var(--zt-card-border);
+}
+.lps-curriculum-card:hover {
+  background: color-mix(in srgb, var(--zt-text) 4%, var(--zt-card));
+}
+.lps-curriculum-card.is-selected {
+  background: color-mix(in srgb, var(--zt-accent) 12%, var(--zt-card));
+  box-shadow:
+    0 0 0 3px color-mix(in srgb, var(--zt-accent) 28%, transparent),
+    0 2px 0 var(--zt-card-border);
+}
+.lps-curriculum-card__tile {
+  background: color-mix(in srgb, var(--zt-text) 6%, var(--zt-surface));
+}
+.lps-curriculum-card.is-selected .lps-curriculum-card__tile {
+  background: color-mix(in srgb, var(--zt-accent) 18%, var(--zt-card));
+}
+.lps-curriculum-card__title { color: var(--zt-text); }
+.lps-curriculum-card.is-selected .lps-curriculum-card__title { color: var(--zt-accent-text); }
+.lps-curriculum-card__desc { color: var(--zt-text-muted); }
+.lps-curriculum-card__badge {
+  border: 1px solid var(--zt-card-border);
+  background: var(--zt-accent);
+  color: var(--zt-on-accent);
+}
+.lps-curriculum-card__check {
+  background: var(--zt-accent);
+  color: var(--zt-on-accent);
+}
+
+/* Accent sticker pill button (primary). Token-driven: the old literal pair
+ * (#d97757 with white ink) measured 3.12:1 in every theme — the accent
+ * tokens carry a per-theme ink tuned to clear AA on the fill. */
+.lps-btn-primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  background: var(--zt-accent);
+  color: var(--zt-on-accent);
+  border: 2px solid #0f1b2d;
+  border-radius: 14px;
+  font-weight: 800;
+  box-shadow: 0 3px 0 #0f1b2d;
+  transition:
+    transform 80ms ease,
+    box-shadow 80ms ease,
+    background 0.15s ease;
+  will-change: transform;
+}
+.lps-btn-primary:hover:not(:disabled) {
+  transform: translateY(1px);
+  box-shadow: 0 2px 0 #0f1b2d;
+  background: var(--zt-accent-deep);
+}
+.lps-btn-primary:active:not(:disabled) {
+  transform: translateY(3px);
+  box-shadow: 0 0 0 #0f1b2d;
+}
+.lps-btn-primary:disabled {
+  background: #efe9db;
+  /* #8b8271 measured 3.14:1 on this fill. Disabled text is exempt from WCAG
+     1.4.3, but a teacher still has to READ which button is unavailable and
+     why, so it is held to the same 4.5:1 as the rest. */
+  color: #6f6759;
+  border-color: #c9bfa9;
+  box-shadow: none;
+  cursor: not-allowed;
+}
+
+/* White sticker button (secondary / toolbar). */
+.lps-btn-ghost {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  background: #ffffff;
+  color: #0f1b2d;
+  border: 2px solid #0f1b2d;
+  border-radius: 12px;
+  font-weight: 700;
+  box-shadow: 0 2px 0 #0f1b2d;
+  transition:
+    transform 80ms ease,
+    box-shadow 80ms ease,
+    background 0.15s ease;
+  will-change: transform;
+}
+.lps-btn-ghost:hover:not(:disabled) {
+  transform: translateY(1px);
+  box-shadow: 0 1px 0 #0f1b2d;
+  background: #fffaf0;
+}
+.lps-btn-ghost:active:not(:disabled) {
+  transform: translateY(2px);
+  box-shadow: 0 0 0 #0f1b2d;
+}
+.lps-btn-ghost:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+/* Pastel icon tile with the navy border — mirrors the hub's subject tiles. */
+.lps-tile {
+  display: grid;
+  place-items: center;
+  background: #f8eadf;
+  color: #a3422e;
+  border: 2px solid #0f1b2d;
+  border-radius: 14px;
+  box-shadow: 0 2px 0 #0f1b2d;
+}
+
+/* ── .lps-game scope — parchment shell + accent remaps ───────────────────── */
+
+/* .lps-game itself sets no background — each surface (shell, kit bar, modal
+ * overlay) declares its own so fixed overlays don't inherit parchment. */
+
+/* Form controls: chunky navy sticker inputs across every section. Element
+ * selectors so the ~10 section forms repaint without touching each file.
+ * Checkboxes/radios/ranges keep their native/utility styling. */
+.lps-game select,
+.lps-game textarea,
+.lps-game input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='file']) {
+  border: 2px solid #0f1b2d;
+  border-radius: 12px;
+  background-color: #ffffff;
+}
+.lps-game select:focus,
+.lps-game textarea:focus,
+.lps-game input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='file']):focus {
+  outline: none;
+  border-color: #0f1b2d;
+  box-shadow: 0 0 0 3px rgba(217, 119, 87, 0.28);
+}
+
+/* Blue/indigo accent → games orange/navy. The class names are load-bearing
+ * (spec-asserted selected-state contracts) so they are repainted, not renamed. */
+.lps-game .border-blue-200,
+.lps-game .border-blue-300,
+.lps-game .border-blue-400,
+.lps-game .border-blue-500,
+.lps-game .border-indigo-100 {
+  border-color: #0f1b2d;
+  border-width: 2px;
+}
+.lps-game .bg-blue-50,
+.lps-game .bg-indigo-50 {
+  background-color: #fff4e8;
+}
+.lps-game .bg-blue-50\/60 {
+  background-color: rgba(255, 244, 232, 0.75);
+}
+.lps-game .bg-blue-100,
+.lps-game .bg-indigo-100 {
+  background-color: #f8eadf;
+}
+.lps-game .bg-blue-500,
+.lps-game .bg-blue-600,
+.lps-game .bg-indigo-600 {
+  background-color: #d97757;
+}
+.lps-game .bg-blue-700,
+.lps-game .bg-indigo-700,
+.lps-game .hover\:bg-blue-700:hover,
+.lps-game .hover\:bg-indigo-700:hover {
+  background-color: #c26238;
+}
+.lps-game .text-blue-500,
+.lps-game .text-blue-600,
+.lps-game .text-blue-700,
+.lps-game .text-indigo-600,
+.lps-game .text-indigo-700 {
+  color: #a3422e;
+}
+.lps-game .text-blue-900,
+.lps-game .text-indigo-800 {
+  color: #7c2d12;
+}
+/* Focus rings (any ring-blue-* variant) glow orange. */
+.lps-game [class*='ring-blue'] {
+  --tw-ring-color: rgba(217, 119, 87, 0.4);
+}
+
+/* Warm-brown INK utilities → the theme ink tokens. These arbitrary-value
+ * classes (field labels, "(optional)" hints, panel copy, the prefill
+ * disclosure) are the studio's text vocabulary, and as literals they stayed
+ * dark-on-dark under the Night theme — #a39d8e measured 1.1:1 on the night
+ * card. Remapped rather than renamed, same reasoning as the blue accents
+ * above; the tokens resolve within a step of the original values on the
+ * light themes and to legible ink on Night. */
+.lps-game .text-\[\#3d3529\],
+.lps-game .hover\:text-\[\#3d3529\]:hover {
+  color: var(--zt-text);
+}
+.lps-game .text-\[\#7a6d5d\],
+.lps-game .text-\[\#8a7d6b\],
+.lps-game .text-\[\#8b8271\],
+.lps-game .text-\[\#a39d8e\] {
+  color: var(--zt-text-muted);
+}
+/* The half-transparent white wash on the prefill disclosure — a light bar on
+ * the Night card. A wash of the CARD token keeps the recessed look on every
+ * theme. */
+.lps-game .bg-white\/50 {
+  background-color: color-mix(in srgb, var(--zt-card) 50%, transparent);
+}
+
+/* Warm-beige card/button borders → the navy sticker border. The parchment
+ * SEPARATOR tone (#e5ddd0, used on section dividers + the topbar) stays a
+ * hairline and just deepens slightly to match the new background. */
+.lps-game .border-\[\#e0d7c8\],
+.lps-game .border-\[\#d9cfbe\],
+.lps-game .border-\[\#d9cfc3\],
+.lps-game .border-\[\#ece4d6\] {
+  border-color: #0f1b2d;
+  border-width: 2px;
+}
+.lps-game .border-\[\#e5ddd0\] {
+  border-color: #ddd3be;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lps-section-enter,
+  .lps-btn-ready,
+  .lps-lift,
+  .lps-btn-primary,
+  .lps-btn-ghost {
+    animation: none !important;
+    transition: none !important;
+  }
+  .lps-lift:hover,
+  .lps-lift:active,
+  .lps-btn-primary:hover:not(:disabled),
+  .lps-btn-primary:active:not(:disabled),
+  .lps-btn-ghost:hover:not(:disabled),
+  .lps-btn-ghost:active:not(:disabled) {
+    transform: none !important;
+  }
+}
+
+/* ============ LESSON PLAN WIZARD (lpw-*) ============
+   Five-step guided flow chrome: sticky bottom navigation (safe-area aware),
+   subtle step transitions, and the Progress overlay (bottom sheet on phones,
+   side panel at md+). Pure presentation — step logic lives in wizardSteps.js. */
+
+/* Bottom navigation. It is `sticky`, NOT `fixed`, and that distinction is the
+   whole fix: a fixed bar is positioned against the WINDOW, so it spanned the
+   teacher sidebar as well and sat on top of the profile / logout row at the
+   bottom of it. Sticky positions the bar against its own containing block —
+   the wizard column inside TeacherLayout's <main> — so it physically cannot
+   reach the sidebar at any width, with no z-index battle to win.
+
+   The second half of the fix is that a sticky bar occupies REAL FLOW SPACE at
+   the end of the form. The fixed bar didn't, so `.lpw-body` had to reserve a
+   matching 128px of padding by hand — a number nobody re-measured when the bar
+   grew a validation hint or a second row of buttons, which is how the last
+   field ended up underneath it on small screens. Scrolling to the end of the
+   form now brings the last field clear of the bar by construction.
+
+   The wizard is an immersive studio route (see immersiveStudioRoutes.js), so
+   TeacherLayout suppresses the dashboard's floating dock while it's open and
+   this stays the sole bottom bar. Safe-area padding keeps the buttons above
+   the phone's home indicator. */
+.lpw-nav {
+  position: sticky;
+  bottom: 0;
+  z-index: 30;
+  border-top: 2px solid #0f1b2d;
+  background: rgba(245, 239, 225, 0.96);
+  backdrop-filter: blur(6px);
+  padding: 10px 16px;
+  padding-bottom: calc(10px + env(safe-area-inset-bottom, 0px));
+  /* Reach the edges of the CONTENT COLUMN (not the window) by cancelling the
+     two ancestor gutters: .studio-shell's px-3/sm:px-5/lg:px-8 plus .lps-game's
+     px-3/sm:px-4. Each value is exactly the padding it undoes, so the bar can
+     never grow wider than the column it sits in. */
+  margin-inline: -1.5rem;
+}
+@media (min-width: 640px) {
+  .lpw-nav {
+    margin-inline: -2.25rem;
+  }
+}
+@media (min-width: 1024px) {
+  .lpw-nav {
+    margin-inline: -3rem;
+  }
+}
+
+/* Breathing room between the last field and the bar. This is spacing, not
+   clearance — getting it wrong costs a cramped-looking gap, never a hidden
+   field (which is what the old `.lpw-body { padding-bottom: 128px }` risked). */
+.lpw-steps {
+  padding-bottom: 18px;
+}
+
+/* TeacherLayout's page well reserves `pb-24` on phones for the floating dock —
+   which this route suppresses. Left in place it becomes ~96px of empty cream
+   BELOW the bar once the teacher reaches the end of the form, because the bar
+   un-sticks that far early. Scoped with :has() so it only applies while the
+   wizard is mounted; a browser without :has() simply keeps the gap. */
+.studio-shell:has(.lpw-body) {
+  padding-bottom: 0;
+}
+
+/* Floating-bar shrink-on-scroll. While the teacher scrolls DOWN the bar
+   collapses to a compact strip (buttons get shorter + smaller type) so the
+   form has more room; scrolling UP or reaching the top grows it back to full
+   size. Driven by the `.lpw-nav--compact` class (useHideOnScroll). The size
+   props animate; transform/box-shadow keep their own fast press timing so the
+   sticker "press down" feedback stays snappy. */
+.lpw-nav {
+  transition: padding 260ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.lpw-nav .lps-btn-primary,
+.lpw-nav .lps-btn-ghost {
+  transition:
+    transform 80ms ease,
+    box-shadow 80ms ease,
+    background 0.15s ease,
+    min-height 260ms cubic-bezier(0.22, 1, 0.36, 1),
+    padding 260ms cubic-bezier(0.22, 1, 0.36, 1),
+    font-size 260ms cubic-bezier(0.22, 1, 0.36, 1),
+    gap 260ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.lpw-nav--compact {
+  padding-top: 5px;
+  padding-bottom: calc(5px + env(safe-area-inset-bottom, 0px));
+}
+.lpw-nav--compact .lps-btn-primary,
+.lpw-nav--compact .lps-btn-ghost {
+  min-height: 38px;
+  padding-top: 2px;
+  padding-bottom: 2px;
+  font-size: 12px;
+  gap: 5px;
+  box-shadow: 0 2px 0 #0f1b2d;
+}
+@media (prefers-reduced-motion: reduce) {
+  .lpw-nav,
+  .lpw-nav .lps-btn-primary,
+  .lpw-nav .lps-btn-ghost {
+    transition: none;
+  }
+}
+
+/* Centre progress block inside the sticky bar: a "Step n of 5 — Title"
+   caption above a slim 5px track filled to n/5. Uses the theme accent for
+   the fill on a translucent ink track so it reads in every theme. */
+.lpw-nav-track {
+  height: 5px;
+  margin-top: 4px;
+  border-radius: 999px;
+  background: rgba(15, 27, 45, 0.14);
+  overflow: hidden;
+}
+.lpw-nav-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: var(--zt-accent);
+  transition: width 260ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+@media (prefers-reduced-motion: reduce) {
+  .lpw-nav-fill {
+    transition: none;
+  }
+}
+
+/* Gentle slide/fade when the active step changes. */
+@keyframes lpwStepEnter {
+  from {
+    opacity: 0;
+    transform: translateX(14px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+.lpw-step-enter {
+  animation: lpwStepEnter 240ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.lpw-step-enter-back {
+  animation-name: lpwStepEnterBack;
+}
+@keyframes lpwStepEnterBack {
+  from {
+    opacity: 0;
+    transform: translateX(-14px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+/* Progress overlay — bottom sheet on phones, right side panel at md+. */
+@keyframes lpwSheetUp {
+  from {
+    transform: translateY(24px);
+    opacity: 0.6;
+  }
+  to {
+    transform: translateY(0);
+    opacity: 1;
+  }
+}
+@keyframes lpwPanelIn {
+  from {
+    transform: translateX(32px);
+    opacity: 0.6;
+  }
+  to {
+    transform: translateX(0);
+    opacity: 1;
+  }
+}
+.lpw-sheet {
+  position: fixed;
+  inset-inline: 0;
+  bottom: 0;
+  z-index: 60;
+  max-height: 85vh;
+  display: flex;
+  flex-direction: column;
+  background: #f5efe1;
+  border: 2px solid #0f1b2d;
+  border-bottom: none;
+  border-radius: 20px 20px 0 0;
+  box-shadow: 0 -8px 30px -12px rgba(15, 27, 45, 0.45);
+  animation: lpwSheetUp 240ms cubic-bezier(0.22, 1, 0.36, 1);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+@media (min-width: 768px) {
+  .lpw-sheet {
+    inset-inline: auto 0;
+    top: 0;
+    bottom: 0;
+    max-height: none;
+    width: 420px;
+    max-width: 92vw;
+    border-radius: 0;
+    border: none;
+    border-left: 2px solid #0f1b2d;
+    box-shadow: -10px 0 30px -12px rgba(15, 27, 45, 0.45);
+    animation: lpwPanelIn 220ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lpw-step-enter,
+  .lpw-step-enter-back,
+  .lpw-sheet {
+    animation: none !important;
+  }
+}
+
+/* ============ LIVE LESSON-PLAN PREVIEW ("writing itself") ============
+   Renders the real lesson-plan document (via renderPlanHtml + lesson.css) and
+   builds it up section by section. The chrome below wraps that document with a
+   live status bar, a progress track and a blinking caret so the teacher watches
+   the plan being written from the very first frame — no bare spinner. */
+.lp-live {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+.lp-live-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 4px 8px 2px;
+}
+.lp-live-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+}
+.lp-live-dot {
+  flex-shrink: 0;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #d97757;
+  box-shadow: 0 0 0 0 rgba(217, 119, 87, 0.55);
+  animation: lp-live-pulse 1.4s ease-out infinite;
+}
+.lp-live-label {
+  font: 700 13px/1.2 'Plus Jakarta Sans', system-ui, sans-serif;
+  color: #0f1b2d;
+  letter-spacing: 0.005em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+/* Animated "…" that reads as active typing. */
+.lp-live-ellipsis::after {
+  content: '';
+  animation: lp-live-dots 1.4s steps(1, end) infinite;
+}
+.lp-live-stop {
+  flex-shrink: 0;
+  padding: 5px 12px;
+  border: 1.5px solid #0f1b2d;
+  border-radius: 9px;
+  background: #fff;
+  color: #0f1b2d;
+  font: 700 12px/1 'Plus Jakarta Sans', system-ui, sans-serif;
+  cursor: pointer;
+  transition: background 0.15s, color 0.15s;
+}
+.lp-live-stop:hover {
+  background: #0f1b2d;
+  color: #fff;
+}
+.lp-live-track {
+  height: 4px;
+  border-radius: 999px;
+  background: #e3dccb;
+  overflow: hidden;
+  margin: 0 2px 12px;
+}
+.lp-live-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #0a5454 0%, #c89a3a 55%, #d97757 100%);
+  transition: width 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+}
+/* Contained scroll on desktop so the growing document follows itself; on mobile
+   the page scroll owns it. max-height keeps the panel from ballooning. */
+.lp-live-scroller {
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  max-height: 62vh;
+  border-radius: 16px;
+}
+@media (min-width: 768px) {
+  .lp-live-scroller {
+    max-height: 68vh;
+  }
+}
+.lp-live-doc-wrap {
+  overflow: hidden;
+  border-radius: 14px;
+  box-shadow: 0 1px 0 rgba(28, 22, 18, 0.04), 0 14px 40px -12px rgba(28, 22, 18, 0.22);
+}
+.lp-live-doc {
+  position: relative;
+  min-height: 0;
+  animation: lp-live-fade 0.28s ease-out;
+}
+/* Blinking caret that trails the last-written content. */
+.lp-live-caret {
+  display: inline-block;
+  width: 2px;
+  height: 1.05em;
+  margin-left: 1px;
+  vertical-align: text-bottom;
+  background: #d97757;
+  animation: lp-live-blink 1s steps(1, end) infinite;
+}
+.lp-live-foot {
+  margin: 10px 2px 0;
+  text-align: center;
+  font: 500 12px/1.4 'Plus Jakarta Sans', system-ui, sans-serif;
+  /* 4.39:1 at #7a6d5d — just under, and this is the line that says which step
+     of the generation is running. */
+  color: #6e6253;
+}
+@keyframes lp-live-pulse {
+  0% { box-shadow: 0 0 0 0 rgba(217, 119, 87, 0.5); }
+  70% { box-shadow: 0 0 0 7px rgba(217, 119, 87, 0); }
+  100% { box-shadow: 0 0 0 0 rgba(217, 119, 87, 0); }
+}
+@keyframes lp-live-blink {
+  0%, 50% { opacity: 1; }
+  50.01%, 100% { opacity: 0; }
+}
+@keyframes lp-live-fade {
+  from { opacity: 0.55; }
+  to { opacity: 1; }
+}
+@keyframes lp-live-dots {
+  0% { content: ''; }
+  25% { content: '.'; }
+  50% { content: '..'; }
+  75% { content: '...'; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .lp-live-dot,
+  .lp-live-caret,
+  .lp-live-doc,
+  .lp-live-ellipsis::after {
+    animation: none !important;
+  }
+  .lp-live-fill {
+    transition: none !important;
+  }
+  .lp-live-scroller {
+    scroll-behavior: auto !important;
+  }
+}
+
+/* ============================================================
+   NIGHT
+   ============================================================
+   The Lesson Plan Studio wears the /games sticker skin, and that skin is
+   written in literals rather than tokens — white cards, a 2px navy outline
+   and a hard navy offset shadow. There is no token layer to restate, so this
+   is a remap in the same shape as the games one in index.css: each literal
+   named, with its dark twin stated.
+
+   The sticker LOOK survives rather than being flattened: still a heavy
+   outline and a hard offset shadow, drawn in light ink on a dark card instead
+   of navy ink on a white one. Flattening the shadows would have been less
+   code and would have left the studio looking like a different product on one
+   theme.
+
+   #053541 on the eyebrow and #0f1b2d on the live-label are why the "TEACHER
+   STUDIO" eyebrow and the panel headings were invisible: near-black ink that
+   used to sit on white and now sits on #232D3B. */
+/* .lps-soft-shadow declares ONLY a border and a shadow — every call site
+   brings its own background (bg-white, bg-accent-tint, bg-[#EEF4FF], the brand
+   gradient). Setting a background here outranks all of them and repaints
+   cards that were deliberately tinted. Only the outline moves; the fills are
+   remapped by the classes that actually carry them, below. This is the same
+   trap the games remap documents for .zx-card. */
+[data-theme='night'] .lps-soft-shadow {
+  border-color: #797979;
+  box-shadow: 0 2px 0 #797979;
+}
+[data-theme='night'] .lps-soft-shadow-lg {
+  background-color: #2C2C2C;
+  border-color: #797979;
+  box-shadow: 0 3px 0 #797979, 0 18px 34px -22px rgba(0, 0, 0, 0.55);
+}
+
+/* The fills the studio's call sites actually carry. Grouped by what they are
+   rather than by hex: card surfaces, tinted panels, and the parchment washes
+   the wizard uses for its summary blocks. */
+[data-theme='night'] .lps-game .bg-white,
+[data-theme='night'] .lps-game .bg-\[\#f9f5ef\],
+[data-theme='night'] .lps-game .bg-\[\#fdfbf7\] { background-color: #2C2C2C; }
+[data-theme='night'] .lps-game .bg-\[\#f5f0e8\],
+[data-theme='night'] .lps-game .bg-\[\#f5f0ea\],
+[data-theme='night'] .lps-game .bg-\[\#f0ebe2\],
+[data-theme='night'] .lps-game .bg-\[\#f0ebe4\],
+[data-theme='night'] .lps-game .bg-\[\#F5EFE1\] { background-color: #282828; }
+[data-theme='night'] .lps-game .bg-\[\#c9c0b0\] { background-color: #464646; }
+[data-theme='night'] .lps-game .bg-\[\#FFF4E8\],
+[data-theme='night'] .lps-game .bg-\[\#EEF4FF\] { background-color: #353535; }
+[data-theme='night'] .lps-game .border-\[\#d9cfbe\],
+[data-theme='night'] .lps-game .border-\[\#e5ddd0\],
+[data-theme='night'] .lps-game .border-\[\#e0d7c8\],
+[data-theme='night'] .lps-game .border-\[\#d9cfc3\] { border-color: #464646; }
+[data-theme='night'] .lps-game .border-\[\#0F1B2D\] { border-color: #797979; }
+/* .lps-eyebrow reads var(--zt-text) in its base rule now — no remap needed. */
+[data-theme='night'] .lps-btn-ghost {
+  background: #2C2C2C;
+  color: #EDE7DC;
+  border-color: #797979;
+  box-shadow: 0 2px 0 #797979;
+}
+[data-theme='night'] .lps-btn-ghost:hover:not(:disabled) {
+  background: #353535;
+  box-shadow: 0 1px 0 #797979;
+}
+[data-theme='night'] .lps-btn-ghost:active:not(:disabled) { box-shadow: 0 0 0 #797979; }
+[data-theme='night'] .lps-btn-primary:disabled {
+  background: #373737;
+  color: #A3A3A3;
+  border-color: #545454;
+}
+[data-theme='night'] .lps-tile {
+  background: #3A2B24;
+  color: #E9A78F;
+  border-color: #797979;
+}
+/* The step-1 inputs. These were white with dark ink while the rest of the
+   form system around them was dark — the reported "inconsistent inputs on
+   Lesson Setup". */
+/* The :not() chain is copied from the light rule, not decoration. Each
+   :not([type=…]) contributes its argument's specificity, so the light rule
+   scores four attribute selectors — enough that a plain
+   `[data-theme='night'] .lps-game input` loses to it and the input stays
+   white on a dark form. Matching the chain is what makes this apply; it also
+   keeps the same exclusions, so checkboxes and file pickers are still left to
+   the platform. */
+[data-theme='night'] .lps-game select,
+[data-theme='night'] .lps-game textarea,
+[data-theme='night'] .lps-game input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='file']) {
+  background-color: #222222;
+  color: #EDE7DC;
+  border-color: #797979;
+}
+[data-theme='night'] .lps-game select:focus,
+[data-theme='night'] .lps-game textarea:focus,
+[data-theme='night'] .lps-game input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='file']):focus { border-color: #D9784F; }
+[data-theme='night'] .lps-game ::placeholder { color: #9F9F9F; }
+
+/* The blue/indigo accent utilities the section components still carry, which
+   the light skin repaints orange. Same repaint, darker. */
+[data-theme='night'] .lps-game .bg-blue-50 { background-color: #2E2419; }
+[data-theme='night'] .lps-game .bg-blue-100 { background-color: #3A2B24; }
+[data-theme='night'] .lps-game .text-blue-500 { color: #E9A78F; }
+[data-theme='night'] .lps-game .text-blue-900 { color: #F0BFA5; }
+[data-theme='night'] .lps-game .bg-white\/60,
+[data-theme='night'] .lps-game .bg-white\/70 { background-color: #2C2C2C; }
+
+/* The wizard sheet and the live-generation strip along the bottom — the
+   reported "sticky bottom action bar" that stayed cream. */
+[data-theme='night'] .lpw-sheet { background: #222222; }
+/* .lpw-nav is the OTHER bar along the bottom, and it stayed cream too: the
+   fix above named `.lpw-sheet`, so the wizard's action bar kept its parchment
+   fill and its dark-ink progress track over a dark page. Same treatment —
+   the surface token, the night line colour, and a track light enough to be
+   seen against it. */
+[data-theme='night'] .lpw-nav {
+  background: rgba(34, 34, 34, 0.96);
+  border-top-color: #797979;
+}
+[data-theme='night'] .lpw-nav-track { background: rgba(255, 255, 255, 0.16); }
+[data-theme='night'] .lp-live-label { color: #EDE7DC; }
+[data-theme='night'] .lp-live-stop {
+  background: #2C2C2C;
+  color: #EDE7DC;
+  border-color: #797979;
+}
+[data-theme='night'] .lp-live-track { background: #464646; }
+[data-theme='night'] .lp-live-foot { color: #9F9F9F; }
+
+/* ── Date control: the field shows the date the way a teacher reads it ──────
+ *
+ * A native date input prints 07/08/2026, which is 7 August or 8 July depending
+ * on where you learned to read a date, and the studio used to answer that by
+ * repeating the value as "Fri, 7 Aug 2026" on a line UNDERNEATH — two
+ * renderings of one value, and the ambiguous one in the control.
+ *
+ * The <input type="date"> is still the control: same id, same value, same
+ * picker, same keyboard behaviour, same validation. Only its own text is made
+ * transparent, and the readable form is painted over it by the sibling
+ * `.ldf-date-display` span (aria-hidden — assistive tech reads the input's
+ * real value, so a second copy would only be heard twice).
+ *
+ * `color: transparent` rather than the ::-webkit-datetime-edit pseudo-element:
+ * that pseudo doesn't exist in Firefox, which would then draw the native text
+ * UNDER the overlay and show both. Chrome's picker indicator is drawn from its
+ * own colour, not currentColor, so it survives.
+ */
+.ldf-date-input {
+  color: transparent;
+}
+.ldf-date-input::-webkit-datetime-edit {
+  color: transparent;
+}
+/* The :not() chain is copied from the `.lps-game` form rules above and from
+   their Night twin, for the reason documented there: each :not([type=…])
+   contributes its argument's specificity, so those rules score five and six
+   selectors and a plain `.ldf-date-input` loses to both. It measured as
+   `color: #3d3529` in the light skin and `#EDE7DC` under Night — i.e. the
+   native 07/08/2026 printing UNDERNEATH the readable overlay, which is the one
+   failure this whole treatment exists to avoid. Matching the chain is what
+   makes it apply. */
+.lps-game input.ldf-date-input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='file']),
+[data-theme='night'] .lps-game input.ldf-date-input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='file']) {
+  color: transparent;
+}
+
+.ldf-date-display {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  /* Clears the leading FieldIcon on the left and the browser's calendar
+     button on the right; pointer-events off so every click still lands on
+     the input beneath. */
+  padding-left: 2.25rem;
+  padding-right: 2.25rem;
+  font-size: 13px;
+  line-height: 1.2;
+  color: #3d3529;
+  pointer-events: none;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.ldf-date-display--empty {
+  color: #8b8271;
+}
+
+/* Night repaints the studio inputs dark (see the block above), so the overlay
+   has to follow or the date reads as invisible text on a dark field. */
+[data-theme='night'] .lps-game .ldf-date-display {
+  color: #EDE7DC;
+}
+[data-theme='night'] .lps-game .ldf-date-display--empty {
+  color: #9F9F9F;
+}

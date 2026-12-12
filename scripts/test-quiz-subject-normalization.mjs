@@ -13,7 +13,7 @@
  */
 import assert from 'node:assert/strict'
 import { normalizeSubject, SUBJECT_LABELS } from '../src/config/curriculum.js'
-import { quizWriteSchema, quizUpdateSchema } from '../src/schemas/quiz.js'
+import { quizWriteSchema, quizUpdateSchema } from '../src/shared/schemas/quiz.js'
 
 let passed = 0
 function check(name, fn) {
@@ -162,6 +162,59 @@ check('UPDATE path clamps a legacy out-of-range duration instead of failing', ()
   const ok = quizUpdateSchema.safeParse({ duration: 45 })
   assert.ok(ok.success, JSON.stringify(ok.error?.issues))
   assert.equal(ok.data.duration, 45)
+})
+
+console.log('\nquizWriteSchema + quizUpdateSchema (grade coercion → rule-valid)')
+
+check('a valid grade string passes through unchanged', () => {
+  const parsed = quizWriteSchema.safeParse(baseQuiz({ grade: '7' }))
+  assert.ok(parsed.success, JSON.stringify(parsed.error?.issues))
+  assert.equal(parsed.data.grade, '7')
+})
+
+check('a numeric grade in range is coerced to a string (the firestore rule needs a string)', () => {
+  const parsed = quizWriteSchema.safeParse(baseQuiz({ grade: 6 }))
+  assert.ok(parsed.success, JSON.stringify(parsed.error?.issues))
+  assert.strictEqual(parsed.data.grade, '6')
+})
+
+check('an EMPTY grade is REJECTED with a clear message, not silently defaulted', () => {
+  // The "scanned paper won't save" bug: grade '' fails the Firestore rule with
+  // an opaque "Missing or insufficient permissions". We do NOT guess a grade
+  // (that would mislabel the paper) — we reject with a named, actionable error
+  // the editor surfaces at the grade selector.
+  const parsed = quizUpdateSchema.safeParse({ grade: '' })
+  assert.ok(!parsed.success, 'an empty grade must be rejected, not defaulted')
+  const issue = parsed.error.issues.find((i) => i.path.includes('grade'))
+  assert.ok(issue, 'the failing issue must name the grade field')
+  assert.match(issue.message, /grade/i, 'the message tells the admin to set a grade')
+})
+
+check('an out-of-range grade is REJECTED (platform supports only 4–7)', () => {
+  assert.ok(!quizUpdateSchema.safeParse({ grade: '8' }).success, 'grade 8 rejected')
+  assert.ok(!quizUpdateSchema.safeParse({ grade: 8 }).success, 'numeric 8 rejected')
+  assert.ok(!quizUpdateSchema.safeParse({ grade: '3' }).success, 'grade 3 rejected')
+  assert.ok(!quizUpdateSchema.safeParse({ grade: 2 }).success, 'numeric 2 rejected')
+})
+
+check('a null / garbage grade is rejected, never written to the rule', () => {
+  assert.ok(!quizUpdateSchema.safeParse({ grade: null }).success)
+  assert.ok(!quizUpdateSchema.safeParse({ grade: 'abc' }).success)
+})
+
+check('isSaveableGrade mirrors what the schema accepts', async () => {
+  const { isSaveableGrade } = await import('../src/shared/schemas/quiz.js')
+  assert.equal(isSaveableGrade('7'), true)
+  assert.equal(isSaveableGrade(7), true)
+  assert.equal(isSaveableGrade(''), false)
+  assert.equal(isSaveableGrade('8'), false)
+  assert.equal(isSaveableGrade(null), false)
+})
+
+check('an UPDATE that omits grade does not spuriously write one', () => {
+  const parsed = quizUpdateSchema.safeParse({ reviewCount: 3 })
+  assert.ok(parsed.success, JSON.stringify(parsed.error?.issues))
+  assert.equal('grade' in parsed.data, false, 'grade stays absent when not part of the patch')
 })
 
 check('UPDATE path preserves unknown passthrough fields (reviewCount, mode)', () => {

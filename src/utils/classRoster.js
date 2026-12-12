@@ -8,7 +8,6 @@
  *   - typed manually,
  *   - bulk-pasted / CSV-uploaded (parsed by src/utils/rosterImport.js),
  *   - read from an .xlsx file (parsed here with jszip — already in the tree),
- *   - imported from existing learner accounts (linkedUid set).
  *
  * Roster mutations keep the parent register's learnerCount in sync via
  * recountRegister(). All reads/writes are gated by Firestore rules on
@@ -27,7 +26,6 @@ import {
   query,
   serverTimestamp,
   updateDoc,
-  where,
   writeBatch,
 } from 'firebase/firestore'
 import { db } from '../firebase/config'
@@ -35,8 +33,7 @@ import {
   rosterEntryWriteSchema,
   rosterEntryUpdateSchema,
   coerceRosterEntry,
-} from '../schemas/rosterEntry'
-import { listTeacherClasses } from './classes'
+} from '../shared/schemas/rosterEntry'
 import { parseRosterText, rowsToRoster, partitionNewRosterEntries } from './rosterImport'
 
 function rosterCol(classId) {
@@ -82,18 +79,84 @@ async function nextOrder(classId) {
 
 // ── Writes ───────────────────────────────────────────────────────
 
-export async function addRosterEntry(classId, teacherUid, entry) {
-  const payload = rosterEntryWriteSchema.parse({
+/**
+ * A learner's permanent identity, minted once and carried onto every later
+ * enrolment (Grade 4A/2026 → Grade 5A/2027). It is deliberately NOT the
+ * enrolment document's id: the enrolment changes every year and the learner
+ * does not, and joining a child's history across years is the whole point.
+ *
+ * `crypto.randomUUID` is available in every browser this app supports and on
+ * Node 19+; the fallback exists so the module can be imported by a script or a
+ * test runner without one. The fallback also draws from the Web Crypto API
+ * (getRandomValues) so the id is never minted from Math.random.
+ */
+let noCryptoSeq = 0
+
+export function mintLearnerId() {
+  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+    return `lrn_${crypto.randomUUID()}`
+  }
+  if (typeof crypto !== 'undefined' && typeof crypto.getRandomValues === 'function') {
+    const bytes = crypto.getRandomValues(new Uint8Array(4))
+    const hex = Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('')
+    return `lrn_${Date.now().toString(36)}-${hex}`
+  }
+  // No Web Crypto AT ALL — a bare script or a pre-19 Node test runner, not a
+  // browser, where getRandomValues is universal. Reading a zero-filled
+  // Uint8Array here (which is what an un-filled `new Uint8Array(4)` is) would
+  // append a constant `00000000`, so every id minted in the same millisecond
+  // would be identical while still LOOKING random. For a permanent identity
+  // that SBA reads to join a learner across years, that is silent corruption,
+  // which is a worse failure than the weak randomness this function exists to
+  // avoid. A process-local counter keeps them distinct without Math.random.
+  noCryptoSeq += 1
+  return `lrn_${Date.now().toString(36)}-${noCryptoSeq.toString(36).padStart(8, '0')}`
+}
+
+/**
+ * Shape one learner for a write. Kept in one place because five callers add
+ * learners — the form, the paste, the file import, the capture review and the
+ * account import — and a field one of them forgets is a field that silently
+ * never reaches half the class list.
+ *
+ * `admissionDate` and `joinedClassOn` are written TOGETHER: the teacher fills
+ * in one date and the attendance calculator reads the other, so keeping them
+ * in step here means the register shows N/A before a learner joined without
+ * anyone having filled in a second field.
+ */
+function toRosterPayload(classId, teacherUid, entry, order) {
+  const admissionDate = entry.admissionDate ?? entry.joinedClassOn ?? null
+  return rosterEntryWriteSchema.parse({
     classId,
     teacherUid,
+    learnerId: entry.learnerId ?? mintLearnerId(),
     learnerNumber: entry.learnerNumber ?? '',
+    admissionNumber: entry.admissionNumber ?? null,
     fullName: entry.fullName,
     gender: entry.gender ?? null,
+    dateOfBirth: entry.dateOfBirth ?? null,
     parentPhone: entry.parentPhone ?? null,
     status: entry.status ?? 'active',
+    admissionDate,
+    joinedClassOn: entry.joinedClassOn ?? admissionDate,
+    leftClassOn: entry.leftClassOn ?? null,
+    previousSchool: entry.previousSchool ?? null,
+    leavingReason: entry.leavingReason ?? null,
+    destinationSchool: entry.destinationSchool ?? null,
     linkedUid: entry.linkedUid ?? null,
-    order: entry.order ?? await nextOrder(classId),
+    order,
+    needsReview: entry.needsReview === true,
+    reviewReasons: Array.isArray(entry.reviewReasons) ? entry.reviewReasons : [],
+    source: entry.source ?? 'manual',
+    importSessionId: entry.importSessionId ?? null,
   })
+}
+
+export async function addRosterEntry(classId, teacherUid, entry) {
+  const payload = toRosterPayload(
+    classId, teacherUid, entry,
+    entry.order ?? await nextOrder(classId),
+  )
   const now = serverTimestamp()
   const ref = await addDoc(rosterCol(classId), { ...payload, createdAt: now, updatedAt: now })
   await recountRegister(classId)
@@ -130,6 +193,10 @@ export async function bulkAddRoster(classId, teacherUid, entries) {
   const existing = existingDocs.map((data) => ({
     fullName: data.fullName,
     linkedUid: data.linkedUid || null,
+    // The school's own identifier is the strongest duplicate signal there is,
+    // so a re-import cannot double a class just because a name was spelled
+    // differently on the second file.
+    admissionNumber: data.admissionNumber || null,
   }))
   const { fresh, duplicates } = partitionNewRosterEntries(entries, existing)
   const start = existingDocs.reduce((max, data) => Math.max(max, Number(data.order) || 0), 0) + 1
@@ -145,17 +212,7 @@ export async function bulkAddRoster(classId, teacherUid, entries) {
     chunk.forEach((entry, j) => {
       let payload
       try {
-        payload = rosterEntryWriteSchema.parse({
-          classId,
-          teacherUid,
-          learnerNumber: entry.learnerNumber ?? '',
-          fullName: entry.fullName,
-          gender: entry.gender ?? null,
-          parentPhone: entry.parentPhone ?? null,
-          status: entry.status ?? 'active',
-          linkedUid: entry.linkedUid ?? null,
-          order: start + i + j,
-        })
+        payload = toRosterPayload(classId, teacherUid, entry, start + i + j)
       } catch {
         skipped += 1
         return
@@ -168,48 +225,6 @@ export async function bulkAddRoster(classId, teacherUid, entries) {
 
   await recountRegister(classId)
   return { added, skipped, duplicates }
-}
-
-// ── Import from existing learner accounts ────────────────────────
-
-/**
- * Learner accounts the teacher can import — sourced from the approved rosters
- * of their invite-code classes (src/utils/classes.js). Reads user summaries in
- * chunks of 10 (the Firestore `in` cap), degrading to a uid placeholder for any
- * the rules block. Returns [{ uid, displayName, email }].
- */
-export async function listImportableAccounts(teacherUid) {
-  const classes = await listTeacherClasses(teacherUid, { includeArchived: false, limit: 100 })
-  const uids = [...new Set(classes.flatMap((c) => (Array.isArray(c.learners) ? c.learners : [])))]
-  if (uids.length === 0) return []
-  const out = []
-  for (let i = 0; i < uids.length; i += 10) {
-    const chunk = uids.slice(i, i + 10)
-    try {
-      const snap = await getDocs(query(collection(db, 'users'), where('__name__', 'in', chunk)))
-      const got = new Map()
-      snap.docs.forEach((d) => {
-        const data = d.data() || {}
-        got.set(d.id, { uid: d.id, displayName: data.displayName || '', email: data.email || '' })
-      })
-      for (const uid of chunk) out.push(got.get(uid) || { uid, displayName: '', email: '' })
-    } catch (err) {
-      console.warn('[classRoster] account summary fetch failed', err)
-      for (const uid of chunk) out.push({ uid, displayName: '', email: '' })
-    }
-  }
-  // Only offer accounts that resolved to a usable name.
-  return out.filter((a) => a.displayName)
-}
-
-/** Create roster entries for chosen accounts, stamping linkedUid. */
-export async function importExistingAccounts(classId, teacherUid, accounts) {
-  const entries = accounts.map((a) => ({
-    fullName: a.displayName,
-    linkedUid: a.uid,
-    status: 'active',
-  }))
-  return bulkAddRoster(classId, teacherUid, entries)
 }
 
 // ── Excel (.xlsx) parsing — jszip + browser DOMParser, no new dep ─

@@ -4,7 +4,15 @@ name: Deploy Hosting
 # to main. Replaces the Netlify deploy pipeline.
 #
 # Required repository secrets:
-#   FIREBASE_TOKEN                       — `firebase login:ci`
+#
+#   Firebase deploy auth — provide ONE of (see DEPLOY.md):
+#   FIREBASE_DEPLOY_SERVICE_ACCOUNT_JSON — (preferred) service-account JSON key,
+#                                           used via GOOGLE_APPLICATION_CREDENTIALS;
+#                                           immune to the personal-account
+#                                           security events that revoke login:ci
+#                                           tokens (broke every deploy 2026-07-12)
+#   FIREBASE_TOKEN                       — (legacy fallback) `firebase login:ci`
+#
 #   VITE_FIREBASE_API_KEY                — from your local .env
 #   VITE_FIREBASE_AUTH_DOMAIN
 #   VITE_FIREBASE_PROJECT_ID
@@ -14,7 +22,10 @@ name: Deploy Hosting
 #   VITE_FIREBASE_MEASUREMENT_ID         — optional (analytics)
 #   VITE_GOOGLE_MAPS_STATIC_KEY          — optional (Maps Static API; map-based games show a fallback if missing)
 #   VITE_SENTRY_DSN                      — optional (error monitoring; without it the @sentry/react package is tree-shaken out of the build)
-#   VITE_APP_VERSION                     — optional (release tag for Sentry; falls back to "dev")
+#   (VITE_APP_VERSION is NOT read here — vite.config.js sets it from package.json)
+#   SENTRY_AUTH_TOKEN                    — optional (build-time source-map upload; org:releases + project:read/write scope). With SENTRY_ORG + SENTRY_PROJECT, hidden maps upload to Sentry then get stripped from dist/ so minified stack traces resolve to original JSX. Unset ⇒ no upload, build unchanged.
+#   SENTRY_ORG                           — optional (Sentry org slug; required with SENTRY_AUTH_TOKEN)
+#   SENTRY_PROJECT                       — optional (Sentry project slug; required with SENTRY_AUTH_TOKEN)
 #   VITE_FIREBASE_VAPID_KEY              — optional (web-push public key from Firebase Console → Cloud Messaging → Web Push certificates; without it the in-app permission prompt no-ops and no FCM tokens are minted)
 #
 # The sibling `deploy-firebase.yml` workflow handles Firestore rules,
@@ -42,14 +53,42 @@ concurrency:
 jobs:
   deploy:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    # Must outlast the Deploy Firebase run this job WAITS for, not just its own
+    # work. Budget: ~4min lint+test+build+prerender, then up to 60min waiting on
+    # deploy-firebase (its own cap is 52min plus queueing), then ~4min to deploy
+    # Hosting. At 15 minutes the job was cancelled mid-wait whenever a functions
+    # deploy ran long — which ships the API without the client that matches it,
+    # the one skew direction that breaks users. scripts/test-deploy-timeouts.mjs
+    # fails if this stops covering the wait window below.
+    #
+    # Most of this budget is spent WAITING, not working. That is the point: the
+    # waiter has to outlast the waitee or it abandons a deploy that was going to
+    # succeed, and Actions minutes are unmetered on a public repo.
+    timeout-minutes: 70
 
     permissions:
       contents: read
+      # Read-only access to this repository's own workflow runs, for the "Wait
+      # for Deploy Firebase run" step below. It is NOT optional and never was —
+      # it only LOOKED optional while the repository was public, because the
+      # runs endpoint is anonymously readable on a public repo, so GITHUB_TOKEN
+      # was answered regardless of the scope it carried. The repository went
+      # private on 2026-08-18 and every such call has returned 403 since.
+      #
+      # The failure is narrow and therefore easy to misread: the wait step is
+      # gated on firebase_changes.required, so a hosting-only push still
+      # deployed fine and only a push that ALSO touched firestore.rules /
+      # indexes / functions failed. Runs #2160 and #2161 were the first two,
+      # and they left production Hosting two commits behind a Cloud Functions
+      # deploy that had already shipped — a client older than the API it calls,
+      # the one skew direction scripts/test-deploy-timeouts.mjs exists to
+      # prevent. scripts/test-workflow-api-permissions.mjs fails the build if
+      # this line is dropped again.
+      actions: read
 
     steps:
       - name: Check out repository
-        uses: actions/checkout@v5
+        uses: actions/checkout@v7
         with:
           # Full history so the "Detect Firebase deploy dependency" step can
           # `git diff` against github.event.before — a shallow (depth-1)
@@ -58,13 +97,14 @@ jobs:
           fetch-depth: 0
 
       - name: Set up Node.js
-        uses: actions/setup-node@v5
+        uses: actions/setup-node@v7
         with:
           node-version: "22"
           cache: "npm"
 
       - name: Verify required secrets
         env:
+          FIREBASE_DEPLOY_SERVICE_ACCOUNT_JSON: ${{ secrets.FIREBASE_DEPLOY_SERVICE_ACCOUNT_JSON }}
           FIREBASE_TOKEN: ${{ secrets.FIREBASE_TOKEN }}
           VITE_FIREBASE_API_KEY: ${{ secrets.VITE_FIREBASE_API_KEY }}
           VITE_FIREBASE_AUTH_DOMAIN: ${{ secrets.VITE_FIREBASE_AUTH_DOMAIN }}
@@ -72,21 +112,65 @@ jobs:
           VITE_FIREBASE_STORAGE_BUCKET: ${{ secrets.VITE_FIREBASE_STORAGE_BUCKET }}
           VITE_FIREBASE_MESSAGING_SENDER_ID: ${{ secrets.VITE_FIREBASE_MESSAGING_SENDER_ID }}
           VITE_FIREBASE_APP_ID: ${{ secrets.VITE_FIREBASE_APP_ID }}
+          VITE_FIREBASE_APPCHECK_RECAPTCHA_KEY: ${{ secrets.VITE_FIREBASE_APPCHECK_RECAPTCHA_KEY }}
         run: |
           missing=()
-          [ -z "$FIREBASE_TOKEN" ] && missing+=("FIREBASE_TOKEN")
+          # Deploy auth is satisfied by EITHER a service-account key
+          # (preferred) OR the legacy login:ci token.
+          if [ -z "$FIREBASE_DEPLOY_SERVICE_ACCOUNT_JSON" ] && [ -z "$FIREBASE_TOKEN" ]; then
+            missing+=("FIREBASE_DEPLOY_SERVICE_ACCOUNT_JSON or FIREBASE_TOKEN")
+          fi
           [ -z "$VITE_FIREBASE_API_KEY" ] && missing+=("VITE_FIREBASE_API_KEY")
           [ -z "$VITE_FIREBASE_AUTH_DOMAIN" ] && missing+=("VITE_FIREBASE_AUTH_DOMAIN")
           [ -z "$VITE_FIREBASE_PROJECT_ID" ] && missing+=("VITE_FIREBASE_PROJECT_ID")
           [ -z "$VITE_FIREBASE_STORAGE_BUCKET" ] && missing+=("VITE_FIREBASE_STORAGE_BUCKET")
           [ -z "$VITE_FIREBASE_MESSAGING_SENDER_ID" ] && missing+=("VITE_FIREBASE_MESSAGING_SENDER_ID")
           [ -z "$VITE_FIREBASE_APP_ID" ] && missing+=("VITE_FIREBASE_APP_ID")
+          # App Check enforcement is ON for Cloud Storage (2026-08). Without
+          # this key initAppCheck() returns early, the Storage write gate
+          # fails open (it can only fail closed when App Check is CONFIGURED),
+          # and every upload leaves carrying no attestation token — which an
+          # enforced bucket answers with 401 "Firebase App Check token is
+          # invalid", surfaced to the user as `storage/unauthorized`. That
+          # breaks every upload path in the app (past papers, quiz images,
+          # visual studio, branding, syllabus) while the deploy stays green,
+          # so this is as load-bearing as the API key, not an optional extra.
+          [ -z "$VITE_FIREBASE_APPCHECK_RECAPTCHA_KEY" ] && missing+=("VITE_FIREBASE_APPCHECK_RECAPTCHA_KEY")
           if [ ${#missing[@]} -gt 0 ]; then
             echo "::error::Missing repository secrets: ${missing[*]}"
             echo "::error::Add them at Settings > Secrets and variables > Actions."
             exit 1
           fi
           echo "All required build-time secrets are set."
+
+      # Service-account auth (preferred) with a fallback to the legacy
+      # login:ci token — same convention as android-release.yml and
+      # deploy-firebase.yml. The SA path exports GOOGLE_APPLICATION_CREDENTIALS
+      # via GITHUB_ENV so the hosting deploy step below picks it up.
+      - name: Set up Firebase deploy credentials
+        env:
+          FIREBASE_DEPLOY_SERVICE_ACCOUNT_JSON: ${{ secrets.FIREBASE_DEPLOY_SERVICE_ACCOUNT_JSON }}
+        run: |
+          set -euo pipefail
+          if [ -z "${FIREBASE_DEPLOY_SERVICE_ACCOUNT_JSON:-}" ]; then
+            echo "::warning::Using the deprecated FIREBASE_TOKEN (login:ci) auth, which any security event on the issuing Google account revokes. Add the FIREBASE_DEPLOY_SERVICE_ACCOUNT_JSON secret to switch to the supported service-account path — see DEPLOY.md."
+            exit 0
+          fi
+          creds="$RUNNER_TEMP/firebase-deploy-sa.json"
+          printf '%s' "$FIREBASE_DEPLOY_SERVICE_ACCOUNT_JSON" > "$creds"
+          chmod 600 "$creds"
+          # Fail fast on a mangled paste rather than with an opaque auth error
+          # after the full build + prerender.
+          client_email=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1])).get("client_email",""))' "$creds") || {
+            echo "::error::FIREBASE_DEPLOY_SERVICE_ACCOUNT_JSON is not valid JSON — re-paste the entire service-account key file."
+            exit 1
+          }
+          if [ -z "$client_email" ]; then
+            echo "::error::FIREBASE_DEPLOY_SERVICE_ACCOUNT_JSON parsed as JSON but has no client_email — is it really a service-account key?"
+            exit 1
+          fi
+          echo "GOOGLE_APPLICATION_CREDENTIALS=$creds" >> "$GITHUB_ENV"
+          echo "Deploying as service account: $client_email"
 
       - name: Install dependencies
         run: npm ci
@@ -113,11 +197,29 @@ jobs:
           VITE_FIREBASE_MEASUREMENT_ID:     ${{ secrets.VITE_FIREBASE_MEASUREMENT_ID }}
           VITE_GOOGLE_MAPS_STATIC_KEY:      ${{ secrets.VITE_GOOGLE_MAPS_STATIC_KEY }}
           VITE_SENTRY_DSN:                  ${{ secrets.VITE_SENTRY_DSN }}
-          VITE_APP_VERSION:                 ${{ secrets.VITE_APP_VERSION }}
+          # NOTE: VITE_APP_VERSION is no longer read from a secret — vite.config.js
+          # sets it from package.json. The secret sat at 1.1.0 for months while the
+          # repo's tags moved on, so every deploy shipped the same Sentry release id.
+          # The secret can be deleted; leaving it set has no effect.
+          #
+          # The commit this shell was built from. It tells two shells apart during a
+          # rollout hold, AND is what makes each deploy's Sentry release unique —
+          # see src/utils/releaseName.js.
+          VITE_BUILD_SHA:                   ${{ github.sha }}
           VITE_FIREBASE_VAPID_KEY:          ${{ secrets.VITE_FIREBASE_VAPID_KEY }}
           VITE_FIREBASE_APPCHECK_RECAPTCHA_KEY: ${{ secrets.VITE_FIREBASE_APPCHECK_RECAPTCHA_KEY }}
           VITE_POSTHOG_KEY:                 ${{ secrets.VITE_POSTHOG_KEY }}
           VITE_POSTHOG_HOST:                ${{ secrets.VITE_POSTHOG_HOST }}
+          # Sentry source-map upload (build-time only — NOT VITE_ vars, so they
+          # never enter the browser bundle). When all three are set the build
+          # emits hidden maps, uploads them under release
+          # zedexams@<package.json version>+<short sha>-production, then deletes
+          # them from dist/
+          # so nothing ships to the CDN. Unset ⇒ upload is skipped, build is
+          # unchanged. See maybeSentryPlugin() in vite.config.js.
+          SENTRY_AUTH_TOKEN:                ${{ secrets.SENTRY_AUTH_TOKEN }}
+          SENTRY_ORG:                       ${{ secrets.SENTRY_ORG }}
+          SENTRY_PROJECT:                   ${{ secrets.SENTRY_PROJECT }}
         run: npm run build
 
       # Static prerendering (SEO) — snapshot the content-only public routes
@@ -163,7 +265,12 @@ jobs:
         if: steps.firebase_changes.outputs.required == 'true'
         env:
           GITHUB_TOKEN: ${{ github.token }}
-          FIREBASE_DEPLOY_TIMEOUT_SECONDS: "720"
+          # 60min: deploy-firebase's job cap is 52min and it can sit queued for
+          # a few more, so a shorter window here abandons a functions deploy
+          # that was still going to succeed. Grew with that cap (was 25min
+          # against a 20min cap) — the two move together, and
+          # scripts/test-deploy-timeouts.mjs fails if they drift apart.
+          FIREBASE_DEPLOY_TIMEOUT_SECONDS: "3600"
           FIREBASE_DEPLOY_POLL_SECONDS: "20"
         run: |
           python - <<'PY'
@@ -171,6 +278,7 @@ jobs:
           import os
           import sys
           import time
+          import urllib.error
           import urllib.request
 
           repo = os.environ["GITHUB_REPOSITORY"]
@@ -188,11 +296,54 @@ jobs:
             "X-GitHub-Api-Version": "2022-11-28",
           }
 
+          # An unreadable API is never reported as "no Deploy Firebase run" —
+          # that would let Hosting ship past a functions deploy it never
+          # checked. It is reported as what it is, and the two kinds are told
+          # apart because they want opposite handling:
+          #
+          #   401/403/404 — the token cannot read this repository's runs. That
+          #     is configuration (a missing `actions: read`, see the job's
+          #     permissions block), not weather: it will still be true in 25
+          #     minutes, so fail NOW with the remedy rather than burning the
+          #     whole wait window to arrive at a timeout that names nothing.
+          #   anything else — a 5xx, a rate limit, a dropped connection. Those
+          #     do pass, so keep polling inside the deadline instead of
+          #     abandoning a deploy over one blip.
+          def fetch_runs():
+            req = urllib.request.Request(url, headers=headers)
+            try:
+              with urllib.request.urlopen(req, timeout=30) as response:
+                return json.load(response)
+            except urllib.error.HTTPError as err:
+              if err.code in (401, 403, 404):
+                print(
+                  f"::error::GitHub returned {err.code} for the Deploy Firebase "
+                  f"run lookup, so this job cannot tell whether the functions "
+                  f"deploy succeeded. The job's GITHUB_TOKEN needs "
+                  f"`actions: read` in deploy-hosting.yml's permissions block "
+                  f"— required since the repository became private, because "
+                  f"the runs endpoint is only anonymously readable on a public "
+                  f"repository."
+                )
+                sys.exit(1)
+              print(
+                f"::warning::Deploy Firebase run lookup failed with "
+                f"{err.code} {err.reason}; retrying in {poll_seconds}s..."
+              )
+              return None
+            except (urllib.error.URLError, TimeoutError, json.JSONDecodeError) as err:
+              print(
+                f"::warning::Deploy Firebase run lookup failed ({err}); "
+                f"retrying in {poll_seconds}s..."
+              )
+              return None
+
           deadline = time.time() + timeout_seconds
           while time.time() < deadline:
-            req = urllib.request.Request(url, headers=headers)
-            with urllib.request.urlopen(req, timeout=30) as response:
-              payload = json.load(response)
+            payload = fetch_runs()
+            if payload is None:
+              time.sleep(poll_seconds)
+              continue
 
             runs = payload.get("workflow_runs", [])
             if not runs:
@@ -231,6 +382,13 @@ jobs:
         env:
           FIREBASE_TOKEN: ${{ secrets.FIREBASE_TOKEN }}
         run: |
+          # When service-account auth is configured (GOOGLE_APPLICATION_CREDENTIALS
+          # exported by the credentials step above), it must win: firebase-tools
+          # prefers FIREBASE_TOKEN whenever it is set, which would silently keep
+          # the deprecated (and revocable) token path alive.
+          if [ -n "${GOOGLE_APPLICATION_CREDENTIALS:-}" ]; then
+            unset FIREBASE_TOKEN
+          fi
           # Stream output in real-time (visible in logs) AND write to a file so
           # we can grep it afterward. PIPESTATUS[0] gives firebase-tools' exit
           # code; tee always exits 0, so `set -e` won't abort the script here.

@@ -11,7 +11,7 @@
  * 60 seconds to keep Firestore costs negligible.
  */
 
-const admin = require("firebase-admin");
+const {getFirestore} = require("firebase-admin/firestore");
 const {TOPICS: SEED_TOPICS} = require("./cbcTopics");
 const {
   invalidatePrivateCurriculumCache,
@@ -26,6 +26,7 @@ const {
   DEFAULT_FRAMEWORK,
   VALID_FRAMEWORKS,
 } = require("./syllabiCurriculumData");
+const {gradeCandidates, subjectCandidates} = require("./kbLookupCandidates");
 
 // Default ("seed") KB version. Used as the fallback active version when
 // cbcKnowledgeBase/_meta doesn't exist yet — i.e. before the first Phase-C
@@ -161,7 +162,7 @@ async function getActiveKbState() {
     return _activeStateCache;
   }
   try {
-    const db = admin.firestore();
+    const db = getFirestore();
     const snap = await db.doc(ACTIVE_KB_DOC_PATH).get();
     let next;
     if (!snap.exists) {
@@ -210,7 +211,7 @@ async function getActiveKbVersion() {
  */
 async function fetchFirestoreTopics() {
   try {
-    const db = admin.firestore();
+    const db = getFirestore();
     const version = await getActiveKbVersion();
     const snap = await db
       .collection("cbcKnowledgeBase")
@@ -325,21 +326,46 @@ function invalidateKbCache() {
 const TOPICS = SEED_TOPICS;
 
 /**
- * Look up a topic. Fuzzy-matches on the topic string within a grade+subject.
- * Returns null if no confident match.
+ * Filter the merged topic set to entries matching the requested
+ * grade+subject, including their folded equivalents: the KB stores
+ * Forms-syllabus topics under G-codes (F1 → G8 … F4 → G11) and some
+ * syllabi under core subject keys (travel_tourism → social_studies,
+ * literature_in_english → english, …) — see kbLookupCandidates.js. Exact
+ * grade+subject matches come FIRST in the returned list, so at every match
+ * tier below an exact match wins over a folded one.
+ */
+function filterGradeSubjectCandidates(allTopics, gradeNorm, subjectNorm) {
+  // Always keep the caller's normalized values in the accepted sets so the
+  // pre-candidates exact-equality behaviour is preserved byte-for-byte.
+  const gradeSet = new Set([...gradeCandidates(gradeNorm), gradeNorm]);
+  const subjectSet = new Set([...subjectCandidates(subjectNorm), subjectNorm]);
+  const exact = [];
+  const folded = [];
+  for (const t of allTopics) {
+    const g = String(t.grade || "").toUpperCase();
+    const s = String(t.subject || "").toLowerCase();
+    if (!gradeSet.has(g) || !subjectSet.has(s)) continue;
+    if (g === gradeNorm && s === subjectNorm) exact.push(t);
+    else folded.push(t);
+  }
+  return exact.concat(folded);
+}
+
+/**
+ * Look up a topic. Fuzzy-matches on the topic string within a grade+subject
+ * (including folded F-code / vocational-subject equivalents — see
+ * filterGradeSubjectCandidates). Returns null if no confident match.
  *
  * Now async — pulls merged topic set (Firestore + seed).
  */
 async function lookupTopic({grade, subject, topic, framework}) {
   if (!grade || !subject || !topic) return null;
   const gradeNorm = normalizeGrade(grade);
-  const subjectNorm = String(subject).toLowerCase().replace(/[^a-z]/g, "_");
+  const subjectNorm = String(subject).toLowerCase().replace(/[^a-z0-9]/g, "_");
   const topicNorm = String(topic).toLowerCase().trim();
   const allTopics = await getAllTopics({framework});
-  const candidates = allTopics.filter((t) =>
-    String(t.grade || "").toUpperCase() === gradeNorm &&
-    String(t.subject || "").toLowerCase() === subjectNorm,
-  );
+  const candidates =
+    filterGradeSubjectCandidates(allTopics, gradeNorm, subjectNorm);
   if (candidates.length === 0) return null;
 
   // Exact topic match wins.
@@ -381,20 +407,69 @@ async function lookupTopic({grade, subject, topic, framework}) {
 }
 
 /**
- * Suggest up to 5 topic strings for a grade + subject. Used when we can't
- * find a confident match — teacher sees: "Did you mean one of these?"
+ * Suggest up to 5 topic strings for a grade + subject (including folded
+ * F-code / vocational-subject equivalents, exact matches first). Used when
+ * we can't find a confident match — teacher sees: "Did you mean one of
+ * these?"
  */
 async function suggestTopics({grade, subject, framework}) {
   const gradeNorm = normalizeGrade(grade);
-  const subjectNorm = String(subject || "").toLowerCase().replace(/[^a-z]/g, "_");
+  const subjectNorm = String(subject || "").toLowerCase().replace(/[^a-z0-9]/g, "_");
   const allTopics = await getAllTopics({framework});
-  return allTopics
-    .filter((t) =>
-      String(t.grade || "").toUpperCase() === gradeNorm &&
-      String(t.subject || "").toLowerCase() === subjectNorm,
-    )
+  return filterGradeSubjectCandidates(allTopics, gradeNorm, subjectNorm)
     .map((t) => t.topic)
     .slice(0, 5);
+}
+
+/**
+ * What the verified curriculum actually carries for a grade+subject.
+ *
+ * Two jobs. First, the REFUSAL check: a grade+subject with no approved topics
+ * cannot be generated for at all — a paper built on nothing would be the model's
+ * general knowledge dressed as the Zambian curriculum, which is the one thing
+ * this pipeline must never produce. Second, it supplies the blueprint's real
+ * learning outcomes and competency strands, so an item's outcome is quoted from
+ * the syllabus rather than invented to look plausible.
+ *
+ * @returns {Promise<{topics: string[], outcomesByTopic: object,
+ *   competencies: string[], count: number}>}
+ */
+async function resolveGradeSubjectCoverage({grade, subject, framework} = {}) {
+  const gradeNorm = normalizeGrade(grade);
+  const subjectNorm = String(subject || "").toLowerCase().replace(/[^a-z0-9]/g, "_");
+  let candidates = [];
+  try {
+    const allTopics = await getAllTopics({framework});
+    candidates = filterGradeSubjectCandidates(allTopics, gradeNorm, subjectNorm);
+  } catch (err) {
+    // A read failure is NOT "no curriculum" — refusing to generate because
+    // Firestore blinked would be wrong. Report zero topics only when the
+    // catalogue genuinely has none; here we rethrow so the caller can tell the
+    // difference.
+    console.error("resolveGradeSubjectCoverage failed", err);
+    throw err;
+  }
+  const outcomesByTopic = {};
+  const competencies = new Set();
+  for (const entry of candidates) {
+    const topic = topicKey(entry);
+    if (!topic) continue;
+    const outcomes = (entry.specificOutcomes || [])
+        .map((o) => String(o || "").trim())
+        .filter(Boolean)
+        .slice(0, 6);
+    if (outcomes.length > 0) outcomesByTopic[topic] = outcomes;
+    for (const c of (entry.keyCompetencies || [])) {
+      const clean = String(c || "").trim();
+      if (clean) competencies.add(clean.slice(0, 120));
+    }
+  }
+  return {
+    topics: candidates.map((t) => topicKey(t)).filter(Boolean),
+    outcomesByTopic,
+    competencies: Array.from(competencies).slice(0, 8),
+    count: candidates.length,
+  };
 }
 
 /**
@@ -575,7 +650,7 @@ function slug(s) {
  * compare on the same shape without re-deriving it.
  */
 function normalizeSubject(subject) {
-  return String(subject || "").toLowerCase().replace(/[^a-z]/g, "_");
+  return String(subject || "").toLowerCase().replace(/[^a-z0-9]/g, "_");
 }
 
 // Must match buildTopicId() in importCurriculumModules.js and the client
@@ -607,7 +682,7 @@ async function lookupSubtopicModule({grade, subject, topic, subtopic, term}) {
   const moduleId = buildModuleId(subtopic, t);
   if (!topicId || !moduleId) return null;
   try {
-    const db = admin.firestore();
+    const db = getFirestore();
     const version = await getActiveKbVersion();
     const doc = await db.collection("cbcKnowledgeBase").doc(version)
         .collection("topics").doc(topicId)
@@ -756,9 +831,9 @@ async function lookupTermModules({grade, subject, term}) {
   }
   const gradeNorm = normalizeGrade(grade);
   const subjectNorm = String(subject || "").toLowerCase()
-      .replace(/[^a-z_]/g, "_").slice(0, 40);
+      .replace(/[^a-z0-9_]/g, "_").slice(0, 40);
   try {
-    const db = admin.firestore();
+    const db = getFirestore();
     const version = await getActiveKbVersion();
     const topicsSnap = await db.collection("cbcKnowledgeBase").doc(version)
         .collection("topics")
@@ -937,7 +1012,7 @@ async function resolvePriorCoverage({
   const st = normKey(subtopic);
   const tm = Number(term);
   try {
-    const db = admin.firestore();
+    const db = getFirestore();
     const snap = await db.collection("aiGenerations")
         .where("ownerUid", "==", ownerUid)
         .orderBy("createdAt", "desc")
@@ -1161,6 +1236,7 @@ module.exports = {
   classifySubjectForGrade,
   lookupTopic,
   suggestTopics,
+  resolveGradeSubjectCoverage,
   renderContextBlock,
   renderFallbackContext,
   resolveCbcContext,

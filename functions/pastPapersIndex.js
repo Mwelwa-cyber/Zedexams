@@ -30,7 +30,7 @@
  *     as the initial backfill on first deploy and corrects any drift.
  */
 
-const admin = require("firebase-admin");
+const {FieldValue, getFirestore} = require("firebase-admin/firestore");
 const {onDocumentWritten} = require("firebase-functions/v2/firestore");
 const {onSchedule} = require("firebase-functions/v2/scheduler");
 const {lightEntry, lightSignature} = require("./pastPapersIndexHelpers");
@@ -54,11 +54,17 @@ async function rebuildPastPapersIndex(db) {
     .limit(MAX_PAPERS)
     .get();
 
+  // Every published paper goes into the index.
+  //
+  // #2191 filtered this on established provenance, matching a rules gate that
+  // has since been reverted — together they emptied the public archive because
+  // no paper carried the field yet. An unlabelled paper belongs in the index
+  // and renders with an "Unlabelled" badge; it is not withheld.
   const papers = snap.docs.map((d) => lightEntry(d.id, d.data()));
   await db.doc(INDEX_DOC).set({
     papers,
     count: papers.length,
-    updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+    updatedAt: FieldValue.serverTimestamp(),
   });
   return papers.length;
 }
@@ -87,7 +93,7 @@ const pastPapersIndexOnWrite = onDocumentWritten(TRIGGER_OPTS, async (event) => 
     const isPublished = after?.status === "published";
     if (!wasPublished && !isPublished) return;
 
-    await rebuildPastPapersIndex(admin.firestore());
+    await rebuildPastPapersIndex(getFirestore());
   } catch (err) {
     console.warn("[pastPapersIndex] onWrite rebuild failed",
       (err && err.message) || err);
@@ -99,6 +105,7 @@ const pastPapersIndexOnWrite = onDocumentWritten(TRIGGER_OPTS, async (event) => 
 // other scheduled crons (a scheduled job reads Firestore cross-region
 // fine via the admin SDK).
 const CRON_OPTS = {
+  maxInstances: 1,
   schedule: "every 6 hours",
   region: "us-central1",
   timeoutSeconds: 120,
@@ -107,7 +114,7 @@ const CRON_OPTS = {
 
 const rebuildPastPapersIndexCron = onSchedule(CRON_OPTS, async () => {
   try {
-    const n = await rebuildPastPapersIndex(admin.firestore());
+    const n = await rebuildPastPapersIndex(getFirestore());
     console.log(`[pastPapersIndex] cron rebuilt index with ${n} papers`);
   } catch (err) {
     console.error("[pastPapersIndex] cron rebuild failed",

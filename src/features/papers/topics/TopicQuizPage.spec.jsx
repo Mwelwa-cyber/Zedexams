@@ -1,0 +1,85 @@
+/**
+ * The topic quiz page: picks from the index, runs the paper-quiz runner in
+ * practice mode, and marks in the browser. Questions are shown as stored.
+ */
+import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { render, screen, fireEvent, waitFor } from '@testing-library/react'
+import { MemoryRouter, Route, Routes } from 'react-router-dom'
+
+const getTopicIndex = vi.fn()
+const loadTopicQuestions = vi.fn()
+
+vi.mock('./topicQuizService', () => ({
+  getTopicIndex: (...a) => getTopicIndex(...a),
+  loadTopicQuestions: (...a) => loadTopicQuestions(...a),
+}))
+vi.mock('../../../contexts/AuthContext', () => ({ useAuth: () => ({ userProfile: null }) }))
+vi.mock('../../../utils/analytics', () => ({ capture: vi.fn() }))
+vi.mock('../../../shared/components/SeoHelmet', () => ({ default: () => null }))
+
+import TopicQuizPage from './TopicQuizPage'
+
+const refs = [1, 2, 3, 4, 5, 6].map((n) => ({
+  quizId: 'qa', id: `q${n}`, n, year: 2019, free: n <= 5, source: '2019 past paper',
+}))
+
+function renderAt(path = '/topics/7/integrated-science/plants') {
+  return render(
+    <MemoryRouter initialEntries={[path]}>
+      <Routes>
+        <Route path="/topics/:grade/:subject/:topic" element={<TopicQuizPage />} />
+      </Routes>
+    </MemoryRouter>,
+  )
+}
+
+describe('TopicQuizPage', () => {
+  beforeEach(() => {
+    getTopicIndex.mockReset()
+    loadTopicQuestions.mockReset()
+    vi.spyOn(console, 'warn').mockImplementation(() => {})
+  })
+
+  it('asks only free questions without premium, and shows each as stored', async () => {
+    getTopicIndex.mockResolvedValue({
+      grade: '7', subject: 'Integrated Science',
+      topics: [{ key: 'plants', label: 'Plants', refs }],
+    })
+    loadTopicQuestions.mockImplementation(async (picked) => picked.map((r) => ({
+      id: `qa~${r.id}`, type: 'mcq', text: `Which part of a plant makes food? (${r.id})`,
+      options: ['Root', 'Leaf', 'Stem', 'Flower'], correctAnswer: 1,
+      section: `From the 2019 past paper, question ${r.n}`,
+    })))
+    renderAt()
+    await waitFor(() => expect(loadTopicQuestions).toHaveBeenCalled())
+    const picked = loadTopicQuestions.mock.calls[0][0]
+    expect(picked).toHaveLength(5)
+    expect(picked.every((r) => r.free)).toBe(true)
+    expect(await screen.findByText(/Question 1 of 5/)).toBeTruthy()
+    expect(screen.getByText(/From the 2019 past paper, question/)).toBeTruthy()
+    expect(screen.getByText(/Which part of a plant makes food/)).toBeTruthy()
+  })
+
+  it('says so when the topic is not in the index', async () => {
+    getTopicIndex.mockResolvedValue({ grade: '7', subject: 'Integrated Science', topics: [] })
+    renderAt()
+    expect(await screen.findByText(/no questions just now/)).toBeTruthy()
+  })
+
+  it('marks the run and offers another ten', async () => {
+    getTopicIndex.mockResolvedValue({
+      grade: '7', subject: 'Integrated Science',
+      topics: [{ key: 'plants', label: 'Plants', refs: refs.slice(0, 1) }],
+    })
+    loadTopicQuestions.mockResolvedValue([{
+      id: 'qa~q1', type: 'mcq', text: 'Which part makes food?',
+      options: ['Root', 'Leaf'], correctAnswer: 1, section: 'From the 2019 past paper, question 1',
+    }])
+    renderAt()
+    const leaf = await screen.findByText('Leaf')
+    fireEvent.click(leaf)
+    fireEvent.click(await screen.findByText('See how you did'))
+    expect(await screen.findByText('1 of 1')).toBeTruthy()
+    expect(screen.getByText('Try another ten')).toBeTruthy()
+  })
+})

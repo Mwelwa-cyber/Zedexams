@@ -1,0 +1,158 @@
+/**
+ * The two list sections the mockup's Home carries below the cards:
+ * Explore (the four gradient tiles) and My Subjects.
+ *
+ * The mockup's Home is exactly five blocks — countdown, Continue,
+ * Today's Quiz, Explore, My subjects — so Recommended, the Daily Game
+ * Challenge, Recent Activity and the Achievements summary left with
+ * this step. Nothing they surfaced is lost: recent results live on
+ * /my-results, achievements on /profile (the badge shelf and the XP
+ * bar), and the daily game on the games hub's own challenge card.
+ *
+ * Data still arrives pre-shaped from useLearnerDashboard — these
+ * render only (spec §18: no per-card queries).
+ */
+import { useNavigate } from 'react-router-dom'
+import { ChevronRight } from 'lucide-react'
+import LearnerIcon, { subjectIconName } from '../components/LearnerIcon'
+import { ProgressBar, EmptyState, SectionSkeleton } from '../components/LearnerPrimitives'
+import { subjectRowMeta } from '../lib/subjectProgressCore'
+import { capture } from '../../../utils/analytics'
+
+// ── Explore (prototype .big-grid / .big-tile) ───────────────────────
+
+// THREE tiles, not four. Timetable was added as a fourth in prototype v7
+// and taken out again in v13, and the reason is on the same screen: the
+// exam-countdown card sits directly above Explore and already opens the
+// timetable. Two doors to one room, one of them a scroll apart from the
+// other, is clutter rather than convenience — so the countdown keeps it.
+const EXPLORE_TILES = [
+  { key: 'papers', icon: '📄', title: 'Past Papers', sub: 'ECZ papers', to: '/papers', tone: 'lhx-bt-papers' },
+  { key: 'notes', icon: '📚', title: 'Notes', sub: 'Read & revise', to: '/notes', tone: 'lhx-bt-notes' },
+  { key: 'games', icon: '🎮', title: 'Games', sub: 'Play & learn', to: '/games', tone: 'lhx-bt-games' },
+]
+
+export function ExploreGrid() {
+  const navigate = useNavigate()
+  return (
+    <section className="lhx-section" aria-labelledby="lhx-explore-title">
+      <div className="lhx-section-head">
+        <h2 id="lhx-explore-title" className="lhx-section-title">Explore</h2>
+      </div>
+      <div className="lhx-explore">
+        {EXPLORE_TILES.map((tile) => (
+          <button
+            key={tile.key}
+            type="button"
+            className={`lhx-tile ${tile.tone} lhx-press`}
+            aria-label={`${tile.title} — ${tile.sub}`}
+            onClick={() => { capture('explore_opened', { tile: tile.key }); navigate(tile.to) }}
+          >
+            <span className="lhx-tile-icon" aria-hidden="true">{tile.icon}</span>
+            <span className="lhx-tile-name">{tile.title}</span>
+            <span className="lhx-tile-sub">{tile.sub}</span>
+          </button>
+        ))}
+      </div>
+    </section>
+  )
+}
+
+// ── My Subjects ─────────────────────────────────────────────────────
+
+const SUBJECT_TINTS = ['lhx-tint-green', 'lhx-tint-blue', 'lhx-tint-pink', 'lhx-tint-orange', 'lhx-tint-purple']
+
+/**
+ * Two arrays, because the subject hue does two jobs with two different
+ * legibility floors, and one array was serving both.
+ *
+ * TONES fill the progress bar — a graphical object, judged against the
+ * track it sits in. INKS are the percentage printed beside it at 13px —
+ * text, judged against the white card, where the bright hues measure
+ * 2.4:1 (green) and 2.8:1 (orange). The `*-deep` tokens already existed
+ * for exactly this and had no consumer; this is it.
+ *
+ * They stay parallel: index `i` must name the same hue in both, or a
+ * row's bar and its number stop being the same colour.
+ */
+const SUBJECT_TONES = ['var(--lhx-green)', 'var(--lhx-blue)', 'var(--lhx-pink)', 'var(--lhx-orange)', 'var(--lhx-purple)']
+const SUBJECT_INKS = ['var(--lhx-green-deep)', 'var(--lhx-blue-deep)', 'var(--lhx-pink-deep)', 'var(--lhx-orange-deep)', 'var(--lhx-purple-deep)']
+
+/**
+ * Is there a percentage to show?
+ *
+ * Only when the term was actually measured AND the learner has done something
+ * in it. `percent == null` is the core saying it declined to measure — nothing
+ * published, or a catalogue read that failed — and rendering that as 0% is the
+ * bug this row is here to stop repeating.
+ */
+const showPercent = (s) => Boolean(s && s.started) && s.percent != null
+
+export function MySubjectsSection({ subjects, activeTerm, loading }) {
+  const navigate = useNavigate()
+  // Every subject the grade is taught, always. This used to render only
+  // the subjects that already had material — so a learner whose school had
+  // one published note saw ONE subject card where the mockup shows seven,
+  // and the list silently changed shape as content landed. A subject with
+  // nothing published yet is still a subject the child takes; it says so on
+  // the row rather than being hidden or given a number.
+
+  return (
+    <section className="lhx-section" aria-labelledby="lhx-subjects-title">
+      <div className="lhx-section-head">
+        <h2 id="lhx-subjects-title" className="lhx-section-title">My subjects</h2>
+        {/* The mockup's "Term 2" see-all slot. It states the term the
+            percentages are measured over, which is the one thing that
+            makes them readable — it is a label, not a link. */}
+        {activeTerm && <span className="lhx-see-all">Term {activeTerm}</span>}
+      </div>
+      {loading ? (
+        <SectionSkeleton lines={4} height={56} />
+      ) : (subjects || []).length === 0 ? (
+        <div className="lhx-card"><EmptyState icon="learn">Your subjects will appear here once your grade is set.</EmptyState></div>
+      ) : (
+        <div className="lhx-subjects">
+          {(subjects || []).map((s, i) => (
+            <button
+              key={s.id}
+              type="button"
+              className="lhx-subject-row lhx-press"
+              onClick={() => {
+                capture('subject_opened', { subject: s.id, from: 'dashboard' })
+                navigate(`/subjects/${s.id}`)
+              }}
+            >
+              <span className={`lhx-subject-icon ${SUBJECT_TINTS[i % SUBJECT_TINTS.length]}`} aria-hidden="true">
+                <LearnerIcon name={subjectIconName(s.id)} size={22} />
+              </span>
+              <span className="lhx-subject-main">
+                <span className="lhx-subject-name">{s.label}</span>
+                {/* One line, and it states which of four things is true:
+                    nothing published yet, nothing started, how far through,
+                    or — when the catalogue could not be read — the topic
+                    count alone and no claim at all. `subjectRowMeta` writes
+                    it from the same verdict the bar is drawn from, so the
+                    words and the number cannot disagree. */}
+                <span className="lhx-subject-meta" style={{ display: 'block' }}>
+                  {subjectRowMeta({ term: activeTerm, summary: s })}
+                </span>
+                {/* A bar is drawn only where there is a measurement behind it.
+                    "0%" beside an empty bar is not a measurement — it is five
+                    subjects' worth of zeroes the learner has to read past to
+                    find the one they started — and a bar over material that
+                    does not exist is worse: it is a claim. */}
+                {showPercent(s) && (
+                  <ProgressBar percent={s.percent} tone={SUBJECT_TONES[i % SUBJECT_TONES.length]} label={`${s.label}: ${s.percent}% complete`} />
+                )}
+              </span>
+              {showPercent(s) && (
+                <span className="lhx-subject-pct" style={{ color: SUBJECT_INKS[i % SUBJECT_INKS.length] }}>{s.percent}%</span>
+              )}
+              <ChevronRight size={18} className="lhx-chevron" aria-hidden="true" />
+            </button>
+          ))}
+        </div>
+      )}
+    </section>
+  )
+}

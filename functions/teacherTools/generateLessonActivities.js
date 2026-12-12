@@ -7,8 +7,10 @@
  * lesson plan used. Persists to `aiGenerations` with `tool: 'lesson_activities'`.
  */
 
-const admin = require("firebase-admin");
+const {FieldValue, getFirestore} = require("firebase-admin/firestore");
 const {onCall, HttpsError} = require("firebase-functions/v2/https");
+const {assertVerifiedAuth} = require("../authGuard");
+const {assertGeneratorRateLimit} = require("./generatorRateLimit");
 
 const {
   getAnthropicApiKey,
@@ -16,6 +18,7 @@ const {
   isStaffRole,
 } = require("../aiService");
 const {callClaude} = require("./anthropicClient");
+const {describeAiError} = require("./aiErrorDetail");
 
 const {resolveCbcContext} = require("./cbcKnowledge");
 const {
@@ -57,6 +60,23 @@ const ALLOWED_SUBJECTS = new Set([
   "biology", "chemistry", "physics", "geography", "history",
   "environmental_science", "technology_studies", "home_economics",
   "expressive_arts",
+  // CBC 2023 Forms 1-4 subjects the Syllabus Studio exposes as their own
+  // canonical keys (Agricultural Science and Art & Design are shared with
+  // the 2013 syllabus).
+  "agricultural_science", "art_and_design",
+  "commerce_and_principles_of_accounts",
+  "design_and_technology_studies", "music_and_creative_arts",
+  // ── The 2026-07 subject split ──────────────────────────────────────────
+  // Canonical keys carved out of shared ones, each its own examinable subject
+  // with its own numbering (see src/utils/subjectSplitClassifier.js). The
+  // pre-split spellings above are kept so a saved pick still passes.
+  "commerce", "principles_of_accounts",
+  "food_and_nutrition", "fashion_and_fabrics", "mathematics_ii",
+  "literature_in_english",
+  // The 2013 senior RE split: two separately examined ECZ syllabi.
+  "religious_education_2044", "religious_education_2046",
+  // Not previously listed here, so this generator rejected the pick outright.
+  "hospitality_management",
 ]);
 const ALLOWED_LANGUAGES = new Set([
   "english", "bemba", "nyanja", "tonga", "lozi", "kaonde", "lunda", "luvale",
@@ -81,7 +101,7 @@ function sanitizeInputs(raw = {}) {
   const num = (v, def) => (Number.isFinite(Number(v)) ? Number(v) : def);
 
   const grade = str(raw.grade, 10).toUpperCase().replace(/\s+/g, "");
-  const subject = str(raw.subject, 40).toLowerCase().replace(/[^a-z_]/g, "_");
+  const subject = str(raw.subject, 40).toLowerCase().replace(/[^a-z0-9_]/g, "_");
   const language = str(raw.language || "english", 20).toLowerCase();
 
   const term = Math.round(num(raw.term, 0));
@@ -173,7 +193,7 @@ async function runLessonActivities({uid, rawInputs, apiKey}) {
       assertAndIncrement(uid, "lesson_activities"),
     ]);
 
-  const genRef = admin.firestore().collection("aiGenerations").doc();
+  const genRef = getFirestore().collection("aiGenerations").doc();
   await genRef.set({
     ownerUid: uid,
     tool: "lesson_activities",
@@ -188,7 +208,7 @@ async function runLessonActivities({uid, rawInputs, apiKey}) {
     costUsdCents: 0,
     status: "generating",
     errorMessage: null,
-    createdAt: admin.firestore.FieldValue.serverTimestamp(),
+    createdAt: FieldValue.serverTimestamp(),
     completedAt: null,
     teacherEdited: false,
     exportedFormats: [],
@@ -203,6 +223,7 @@ async function runLessonActivities({uid, rawInputs, apiKey}) {
   let modelUsed = ACTIVITIES_MODEL;
   try {
     const response = await callClaude(apiKey, {
+      track: {uid, tool: "lessonActivities"},
       systemPrompt: SYSTEM_PROMPT,
       cbcContextBlock: contextBlock,
       messages: [{role: "user", content: userPrompt}],
@@ -226,9 +247,16 @@ async function runLessonActivities({uid, rawInputs, apiKey}) {
     // Hard failure → no usable output, so roll the quota back before surfacing.
     await genRef.update({
       status: "failed",
-      errorMessage: String((err && err.message) || err).slice(0, 500),
+      errorMessage: describeAiError(err),
     }).catch(() => {});
-    await refundGeneration(uid, usage, "lesson_activities");
+    // Best-effort: a refund failure must not mask the original error, but it
+    // leaves the teacher's quota silently decremented, so log it.
+    try {
+      await refundGeneration(uid, usage, "lesson_activities");
+    } catch (refundErr) {
+      console.error("[generateLessonActivities] refund failed after generation error",
+          {uid, generationId: genRef.id, usage}, refundErr);
+    }
     throw err;
   }
 
@@ -250,7 +278,7 @@ async function runLessonActivities({uid, rawInputs, apiKey}) {
       errorMessage: `Schema errors: ${validation.errors.join("; ")}`,
       output: activities,
       outputText: String(raw || "").slice(0, 20000),
-      completedAt: admin.firestore.FieldValue.serverTimestamp(),
+      completedAt: FieldValue.serverTimestamp(),
       tokensIn,
       tokensOut,
       costUsdCents,
@@ -276,7 +304,7 @@ async function runLessonActivities({uid, rawInputs, apiKey}) {
     tokensOut,
     costUsdCents,
     modelUsed,
-    completedAt: admin.firestore.FieldValue.serverTimestamp(),
+    completedAt: FieldValue.serverTimestamp(),
   });
 
   return {
@@ -293,8 +321,8 @@ function createGenerateLessonActivities(anthropicApiKeySecret) {
       {secrets: [anthropicApiKeySecret], timeoutSeconds: 180,
         memory: "512MiB"},
       async (request) => {
-        const uid = request.auth && request.auth.uid;
-        if (!uid) throw new HttpsError("unauthenticated", "Please sign in.");
+        const uid = await assertVerifiedAuth(request, "Please sign in.");
+        await assertGeneratorRateLimit(request, "lesson_activities");
         const role = await getUserRole(uid);
         if (!isStaffRole(role)) {
           throw new HttpsError(

@@ -1,10 +1,10 @@
 # ZedExams
 
-> ZedExams is a CBC-aligned learning platform for Zambian learners, teachers, and parents. It offers ECZ-style practice quizzes and past papers, daily exams, lessons and notes, learning games, and AI study help for primary and secondary school (with a focus on Grade 7 and Grade 12 ECZ exams). Teachers get AI tools to generate lesson plans, worksheets, schemes of work, assessments, and exam papers. Pricing is in ZMW with mobile money (MTN, Airtel, Zamtel) and card payments.
+> ZedExams is a CBC-aligned learning platform for Zambian learners and teachers. Learners (Grade 7 today, with more grades to follow) get ECZ-style practice quizzes and past papers, a five-question Daily Quiz, lessons and notes, learning games, and AI answer explanations. Teachers get AI tools to generate lesson plans, worksheets, schemes of work, assessments, and exam papers. Pricing is in ZMW with mobile money (MTN, Airtel, Zamtel) and card payments.
 
 ## Main pages
 
-- [Home](https://zedexams.com/): Overview of ZedExams for learners, teachers, and parents.
+- [Home](https://zedexams.com/): Overview of ZedExams for learners and teachers.
 - [Pricing](https://zedexams.com/pricing): Subscription plans and pricing in ZMW.
 - [For Teachers](https://zedexams.com/teachers): AI-powered lesson planning and assessment tools for Zambian teachers.
 - [Past Papers](https://zedexams.com/papers): Browsable archive of ECZ past papers.

@@ -19,14 +19,14 @@ import app from '../../../firebase/config'
 
 import {
   ArrowLeft, Sparkles, Loader2, Save, AlertTriangle,
-} from '../../../components/ui/icons'
+} from '../../../shared/components/icons'
 import { useAuth } from '../../../contexts/AuthContext'
 import { GRADES, SUBJECTS, NOTE_FORMAT } from '../../../config/curriculum'
 import { createNote } from '../lib/firestore'
-import TopicSubtopicPicker from '../../../components/teacher/generate/TopicSubtopicPicker'
+import TopicSubtopicPicker from '../../../shared/components/TopicSubtopicPicker'
 import { SlideNotesReader } from '../components/SlideNotesReader'
-import SeoHelmet from '../../../components/seo/SeoHelmet'
-import AiGenerationProgress from '../../../components/ui/AiGenerationProgress'
+import SeoHelmet from '../../../shared/components/SeoHelmet'
+import AiGenerationProgress from '../../../shared/components/AiGenerationProgress'
 import '../styles/notes.css'
 
 // Visual-notes generation runs Claude + up to ~10 sequential Recraft calls, so
@@ -139,9 +139,9 @@ export function AdminVisualNotesGenerator() {
   }
 
   return (
-    <div className="notes-studio min-h-full" style={{ backgroundColor: '#FAFAF7' }}>
+    <div className="notes-studio notes-studio--soft min-h-full">
       <SeoHelmet title="Generate visual notes" noIndex />
-      <main className="max-w-5xl mx-auto px-5 py-6">
+      <main className="w-full px-5 py-6">
         <div className="flex items-center justify-between mb-6 flex-wrap gap-3">
           <button
             onClick={() => navigate('/admin/lessons')}

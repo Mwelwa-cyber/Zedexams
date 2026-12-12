@@ -57,7 +57,25 @@ const VISION_MODEL =
   process.env.SCANNED_IMPORT_MODEL ||
   process.env.ANTHROPIC_VISION_MODEL ||
   process.env.ANTHROPIC_MODEL ||
-  "claude-sonnet-4-5";
+  "claude-sonnet-4-6";
+
+// The OpenAI model used ONLY for the FALLBACK recall assist (list the printed
+// question numbers off the page images) when Gemini is unavailable. A small
+// vision-capable model is plenty for counting — defaults to the shared
+// OPENAI_MODEL (gpt-4o-mini), overridable without a code change.
+const OPENAI_ASSIST_MODEL =
+  process.env.SCANNED_IMPORT_ASSIST_MODEL ||
+  process.env.OPENAI_VISION_MODEL ||
+  process.env.OPENAI_MODEL ||
+  "gpt-4o-mini";
+
+// Engine version stamp. Returned on every import result and surfaced in the
+// editor so a STALE DEPLOY is observable: if the version the live importer
+// reports doesn't match this string, the Cloud Function did not actually ship
+// the latest code (the silent firebase-tools "exit 0 but stale" failure that
+// repeatedly made importer fixes look broken in production while passing every
+// test). Bump this whenever the server extraction logic changes.
+const SCANNED_IMPORT_ENGINE_VERSION = "2026.07.11-parts";
 
 // Caps. A batch is a handful of pages so each model call stays inside the
 // output-token budget and the function timeout. The client paginates a long
@@ -72,6 +90,16 @@ const MAX_QUESTIONS_PER_CALL = 60;
 // papers" complaint). Each round only re-asks for the still-missing numbers,
 // so a clean batch still costs zero extra rounds.
 const MAX_REASK_ROUNDS = 3;
+// Wall-clock budget for the whole import call. The function's own deadline is
+// 300s (functions/index.js); if the primary pass + re-ask rounds ride into
+// that, Cloud Functions kills the request and the CLIENT LOSES EVERYTHING the
+// call had already extracted — the "one group of pages could not be read"
+// failure that keeps the same dense pages missing on every re-import. So the
+// re-ask loop checks elapsed time and stops early, returning the partial (but
+// real) result with a warning instead; the client's own recovery pass then
+// re-reads the affected pages in smaller batches. `deps.now` is injectable so
+// tests can simulate a slow batch without waiting.
+const REASK_TIME_BUDGET_MS = 210 * 1000;
 // Cap on how many missing printed numbers we re-ask for in one batch. Guards
 // against a hallucinated Gemini number list triggering an unbounded re-ask,
 // but set well above any real batch's question count so a genuinely long run
@@ -113,8 +141,13 @@ const CLAUDE_SYSTEM_PROMPT = [
   "  individual maths items): emit a 'standalone' section.",
   "",
   "Question rules:",
+  "- NEVER invent, complete or guess content. If any word, option, number or",
+  "  symbol is unreadable, output the literal token [UNCLEAR] in its place",
+  "  instead of guessing. It is always better to mark [UNCLEAR] than to fabricate",
+  "  text. Do not add options, questions or answers that are not printed.",
   "- sourceQuestionNumber: the printed number (integer); 0 if unreadable.",
-  "- prompt: the stem exactly as written; repair obvious OCR/spacing artefacts.",
+  "- prompt: the stem exactly as written; repair obvious OCR/spacing artefacts,",
+  "  but mark anything you genuinely cannot read as [UNCLEAR] rather than guess.",
   "- questionType: classify EACH question — 'mcq' (printed answer choices),",
   "  'true_false' (a statement with True/False), 'fill_blank' (a sentence with a",
   "  blank line / underline / box to complete), 'matching' (two columns to join),",
@@ -144,6 +177,18 @@ const CLAUDE_SYSTEM_PROMPT = [
   "- correctAnswer: ALWAYS null — ECZ question papers print no answer key, so",
   "  never guess. The teacher sets answers afterwards.",
   "- explanation: ''.",
+  "- confidence: 0-1, how sure you are you read THIS question correctly (wording,",
+  "  options, marks). Use > 0.95 only for crisp, unambiguous PRINTED text; use",
+  "  < 0.8 for anything handwritten, smudged, cut off at a page edge, or",
+  "  ambiguous, so the teacher is asked to check it. Be honest — a low score is a",
+  "  helpful flag, not a failure.",
+  "- source: 'printed' or 'handwritten' — how the item appeared on the paper.",
+  "  HANDWRITING RULE: when a question is handwritten, TRANSCRIBE it to clean,",
+  "  correctly-typed text (fix only obvious spelling/spacing so it reads",
+  "  professionally); NEVER keep it as an image and NEVER describe the",
+  "  handwriting in prose. Set source='handwritten' so the teacher double-checks.",
+  "  Do NOT reword, rephrase, expand or 'improve' the question's meaning — only",
+  "  the teacher may do that later with an explicit Improve/Rewrite action.",
   "- hasDiagram: true when THIS question has its own figure/shape/picture/graph",
   "  printed with it (e.g. a single geometry shape, a Venn diagram, a number",
   "  line). Use the map/diagram passage instead when a figure is shared.",
@@ -210,11 +255,75 @@ const CLAUDE_SYSTEM_PROMPT = [
   "short written-answer questions (questionType='short_answer'); skip only LONG",
   "essay/composition prompts (write a letter/story of several paragraphs). Do",
   "not invent questions.",
+  "",
+  "PARTS / SECTION STRUCTURE — return a top-level `parts` array. Zambian papers",
+  "group questions into numbered Parts, each with a heading that prints its",
+  "question range and a shared instruction, e.g.:",
+  "  'Part 3: Questions 26 – 30' then 'Choose the sentence which is correctly",
+  "  punctuated.' then an 'Example:' then the numbered items.",
+  "For EACH such Part return one entry with its label ('Part 3'), enclosing",
+  "sectionTitle ('Section A'), firstNumber (26) and lastNumber (30) read from the",
+  "heading, the shared instruction verbatim, and hasExample=true when a worked",
+  "Example is shown. These ranges are ground truth — they let the editor drop",
+  "any stray question and fix numbering, so read the 'Questions X – Y' heading",
+  "carefully.",
+  "",
+  "STEM-LESS ITEMS (spelling / punctuation). In some Parts the numbered item has",
+  "NO question sentence of its own — the four printed choices ARE the question",
+  "(e.g. 'Choose the correctly spelled word': A tributaly B tributary …; or",
+  "'Choose the correctly punctuated sentence': four near-identical sentences).",
+  "For these: set the item's prompt to '' (empty), put the four printed choices",
+  "in options[] exactly as printed, and rely on the Part instruction (returned in",
+  "`parts`) — the editor uses it as the question. Do NOT copy the instruction",
+  "into every item's prompt yourself, and do NOT invent a stem.",
 ].join("\n");
 
 const SCANNED_TOOL_SCHEMA = {
   type: "object",
   properties: {
+    // Declared Part/section structure — the paper's OWN ground truth. Used
+    // client-side to drop phantom over-counts, repair mis-read numbers, and
+    // turn a stem-less spelling/punctuation item into a real question.
+    parts: {
+      type: "array",
+      description:
+        "One entry per numbered Part / section group on these pages, read from " +
+        "its heading (e.g. 'Part 3: Questions 26 – 30'). Include a Part even if " +
+        "its items have no stem of their own (spelling / punctuation lists).",
+      items: {
+        type: "object",
+        properties: {
+          label: {
+            type: "string",
+            description: "The printed Part label, e.g. 'Part 3'. '' if none.",
+          },
+          sectionTitle: {
+            type: "string",
+            description: "The enclosing section heading, e.g. 'Section A'. '' if none.",
+          },
+          firstNumber: {
+            type: "integer",
+            description: "The FIRST printed question number in this Part (from 'Questions 26 – 30' → 26).",
+          },
+          lastNumber: {
+            type: "integer",
+            description: "The LAST printed question number in this Part (from 'Questions 26 – 30' → 30).",
+          },
+          instruction: {
+            type: "string",
+            description:
+              "The Part's shared instruction sentence, e.g. 'Choose the sentence " +
+              "which is correctly punctuated.' Copy it verbatim; do NOT include " +
+              "the worked Example.",
+          },
+          hasExample: {
+            type: "boolean",
+            description: "true if a worked 'Example' is shown under this Part (which you must NOT emit as a question).",
+          },
+        },
+        required: ["firstNumber", "lastNumber"],
+      },
+    },
     sections: {
       type: "array",
       items: {
@@ -343,6 +452,22 @@ const SCANNED_TOOL_SCHEMA = {
         },
         correctAnswer: {type: ["integer", "null"]},
         explanation: {type: "string"},
+        confidence: {
+          type: "number",
+          description:
+            "How confident you are (0-1) that you read THIS question's wording, " +
+            "options and marks correctly. Use < 0.8 for handwritten, smudged, " +
+            "cut-off or ambiguous items so the teacher is asked to check them; " +
+            "use > 0.95 only for crisp, unambiguous printed text.",
+        },
+        source: {
+          type: "string",
+          enum: ["printed", "handwritten"],
+          description:
+            "Whether this question was PRINTED (typeset) or HANDWRITTEN on the " +
+            "original paper. Handwriting must still be transcribed to clean " +
+            "typed text — this flag only tells the teacher to double-check it.",
+        },
         hasDiagram: {type: "boolean"},
         optionsAreImages: {
           type: "boolean",
@@ -685,6 +810,23 @@ function normaliseScannedQuestion(raw, pageNumbers = []) {
   const answerLines = WRITTEN_TYPES.has(type) && Number.isFinite(rawAnswerLines) && rawAnswerLines > 0 ?
     Math.min(30, rawAnswerLines) : null;
 
+  // Whether the item was handwritten on the paper. Handwriting is transcribed to
+  // clean typed text regardless (never kept as an image); the flag only routes
+  // the item toward the review band so the teacher double-checks the reading.
+  const source = clampString(raw?.source, 20).toLowerCase() === "handwritten" ?
+    "handwritten" : "printed";
+
+  // Per-question OCR confidence (0-1). Trust the model's own number when it gave
+  // one; otherwise leave it null (the review model treats null as "review", never
+  // auto-approve). Handwritten items are capped below the auto-approve bar so a
+  // confident-looking handwriting read still gets a human glance.
+  let ocrConfidence = Number(raw?.confidence);
+  ocrConfidence = Number.isFinite(ocrConfidence) ?
+    Math.min(1, Math.max(0, ocrConfidence)) : null;
+  if (source === "handwritten" && (ocrConfidence == null || ocrConfidence > 0.9)) {
+    ocrConfidence = 0.9;
+  }
+
   return {
     sourceQuestionNumber: Number.isFinite(num) && num > 0 ? num : null,
     text: prompt,
@@ -708,6 +850,8 @@ function normaliseScannedQuestion(raw, pageNumbers = []) {
     sectionTitle: clampString(raw?.sectionTitle, 160).trim(),
     sharedInstruction: clampString(raw?.instruction, 1200).trim(),
     sourcePage: pageNumberFor(raw?.sourcePageIndex, pageNumbers),
+    source,
+    ocrConfidence,
     requiresReview: true,
   };
 }
@@ -763,6 +907,32 @@ function countSectionQuestions(sections = []) {
 }
 
 /**
+ * Normalise the model's declared `parts` array — one entry per numbered Part,
+ * with its printed range + shared instruction. The client reconciler uses these
+ * ranges as ground truth (drop phantoms, repair numbering, fill stem-less
+ * items). Drops any entry without a sane firstNumber ≤ lastNumber range.
+ */
+function normaliseScannedParts(rawParts) {
+  const list = Array.isArray(rawParts) ? rawParts : [];
+  const out = [];
+  for (const raw of list) {
+    const first = Number.parseInt(raw?.firstNumber, 10);
+    const last = Number.parseInt(raw?.lastNumber, 10);
+    if (!Number.isInteger(first) || !Number.isInteger(last) || first < 1 || last < first) continue;
+    if (last - first > 200) continue;
+    out.push({
+      label: clampString(raw?.label, 40).trim(),
+      sectionTitle: clampString(raw?.sectionTitle, 80).trim(),
+      firstNumber: first,
+      lastNumber: last,
+      instruction: clampString(raw?.instruction, 600).trim(),
+      hasExample: Boolean(raw?.hasExample),
+    });
+  }
+  return out;
+}
+
+/**
  * Compare the primary (Claude) extraction count against the assist (Gemini)
  * recall count for one batch. Returns a warning string when Claude returned
  * meaningfully fewer questions than Gemini saw — the classic "dropped
@@ -777,6 +947,57 @@ function reconcileCounts(claudeCount, geminiCount) {
     "extracted — some questions on these pages may be missing. Please check " +
     "against the original."
   );
+}
+
+/**
+ * A 0-1 confidence penalty for a batch where the assist (Gemini) recall count
+ * disagrees with the primary (Claude) extraction count. Model self-reported
+ * confidence is not calibrated, so when the two models disagree about how many
+ * questions are on the page we DON'T trust a high per-question score — we scale
+ * every question's confidence down proportionally to the shortfall, which drops
+ * an over-confident batch out of the auto-approve band and onto the review desk.
+ *
+ * Pure. Returns 0 (no penalty) when the counts agree closely or Gemini gave no
+ * usable number. Capped at 0.5 so a wild Gemini miscount can't zero everything.
+ */
+function countDisagreementPenalty(claudeCount, geminiCount) {
+  if (!Number.isFinite(geminiCount) || geminiCount <= 0) return 0;
+  if (!Number.isFinite(claudeCount) || claudeCount < 0) return 0;
+  // Same 1-question slack reconcileCounts allows for header/example over-counts.
+  const shortfall = geminiCount - 1 - claudeCount;
+  if (shortfall <= 0) return 0;
+  return Math.min(0.5, shortfall / geminiCount);
+}
+
+/**
+ * Apply a batch-level confidence penalty to every question in a section list,
+ * in place-safe fashion (returns the same list). Used to fold the cross-model
+ * disagreement into per-question `ocrConfidence`. Pure aside from the number it
+ * writes back onto each question.
+ */
+function penaliseSectionConfidence(sections, penalty) {
+  if (!(penalty > 0) || !Array.isArray(sections)) return sections;
+  const apply = (q) => {
+    if (!q) return;
+    // Treat null/undefined as "no score" — Number(null) is 0, which would wrongly
+    // read as a known-zero confidence.
+    const c = q.ocrConfidence == null ? NaN : Number(q.ocrConfidence);
+    if (Number.isFinite(c)) {
+      q.ocrConfidence = Math.max(0, Math.min(1, c * (1 - penalty)));
+    } else {
+      // No score to scale — an unread batch is uncertain by definition, so mark
+      // it low enough to require approval rather than leaving it "review".
+      q.ocrConfidence = 0.7;
+    }
+  };
+  for (const section of sections) {
+    if (section?.kind === "passage") {
+      (Array.isArray(section.questions) ? section.questions : []).forEach(apply);
+    } else if (section?.question) {
+      apply(section.question);
+    }
+  }
+  return sections;
 }
 
 // Parse the printed question numbers Gemini reports for a batch. Returns a
@@ -894,6 +1115,27 @@ function buildGeminiImages(pages) {
   return pages.map((page) => ({mimeType: page.mediaType, data: page.data}));
 }
 
+// OpenAI vision message content for the fallback recall assist: one text part
+// asking for the printed question numbers as JSON, then one image_url part per
+// page (base64 data URI — OpenAI's chat vision format). Mirrors the Gemini
+// assist so both providers answer the same "which numbers are on these pages?"
+// question and parse identically.
+function buildOpenAiAssistContent(pages) {
+  const content = [{
+    type: "text",
+    text:
+      "List every printed question number across these page images as " +
+      '{"questionNumbers":[...]}. JSON only, no prose.',
+  }];
+  pages.forEach((page) => {
+    content.push({
+      type: "image_url",
+      image_url: {url: `data:${page.mediaType};base64,${page.data}`},
+    });
+  });
+  return content;
+}
+
 // Targeted re-ask: the first pass missed these printed question numbers, so we
 // send the same page images back and ask ONLY for those questions. Re-asking
 // for a short, explicit list is far more reliable than the model
@@ -927,15 +1169,20 @@ function buildReaskMessages(pages, hints, missingNumbers) {
 // ─── Orchestrator ─────────────────────────────────────────────────────────────
 
 async function runScannedQuizImport(
-  {pages: rawPages, fileName, subjectHint, gradeHint, anthropicKey, geminiKey, uid},
+  {pages: rawPages, fileName, subjectHint, gradeHint, anthropicKey, geminiKey, openaiKey, uid},
   deps = {},
 ) {
   // Lazy-require the real model clients only when not injected (tests inject
-  // both, so they never load firebase-functions-dependent code).
+  // them, so they never load firebase-functions-dependent code).
   const callClaude = deps.callClaude ||
     require("./teacherTools/anthropicClient").callClaude;
   const callGemini = deps.callGemini ||
     require("./geminiClient").callGemini;
+  // callOpenAI is resolved lazily INSIDE the fallback branch (only when an
+  // OpenAI key is present), so the no-firebase CI test env never loads
+  // aiService's firebase-functions dependency unless a test injects it.
+  const now = deps.now || Date.now;
+  const startedAt = now();
 
   const {pages, dropped} = validatePages(rawPages);
   const pageNumbers = pages.map((p) => p.pageNumber);
@@ -945,14 +1192,38 @@ async function runScannedQuizImport(
     warnings.push(`${dropped} page${dropped === 1 ? "" : "s"} were skipped (unreadable or too large).`);
   }
 
-  // Assist pass (Gemini) — cheap recall. Best-effort: a failure here only
-  // costs us the count cross-check, never the import itself.
-  let geminiCount = 0;
-  let geminiNumbers = [];
-  let geminiDraft = "";
+  // Assist pass — a cheap, fast "recall" read that just lists the printed
+  // question numbers, so the primary Claude pass can be told which numbers it
+  // must not miss and the server can re-ask for any it drops. Best-effort: a
+  // failure here only costs the count cross-check, never the import itself.
+  //
+  // Provider order: GEMINI first (cheapest for this recall job), then OPENAI
+  // vision as an automatic FALLBACK when the Gemini key is unset OR the Gemini
+  // call fails/returns nothing. Before this, a broken/unset Gemini silently
+  // disabled the recall safety net — the exact net that catches a dropped
+  // contiguous block (e.g. "questions 26–30 missing") — so extraction leaned on
+  // Claude alone with no cross-check. The fallback keeps that net alive as long
+  // as EITHER provider is configured.
+  let assistCount = 0;
+  let assistNumbers = [];
+  let assistDraft = "";
+  let assistProvider = "";
+  const applyAssistText = (text, provider) => {
+    const numbers = parseGeminiNumbers(text);
+    const count = numbers.length || parseGeminiCount(text);
+    if (numbers.length || count > 0) {
+      assistNumbers = numbers;
+      assistCount = count;
+      assistDraft = clampString(text, 600);
+      assistProvider = provider;
+      return true;
+    }
+    return false;
+  };
   if (geminiKey) {
     try {
       const text = await callGemini(geminiKey, {
+        track: {tool: "scannedQuizImport"},
         systemPrompt: GEMINI_SYSTEM_PROMPT,
         userPrompt:
           "List the printed question numbers across these pages as " +
@@ -962,11 +1233,33 @@ async function runScannedQuizImport(
         maxTokens: 1200,
         temperature: 0,
       });
-      geminiNumbers = parseGeminiNumbers(text);
-      geminiCount = geminiNumbers.length || parseGeminiCount(text);
-      geminiDraft = clampString(text, 600);
+      applyAssistText(text, "gemini");
     } catch (err) {
       console.warn("[scannedQuizImport] Gemini assist failed", {
+        message: err?.message?.slice(0, 200),
+      });
+    }
+  }
+  // Fall back to OpenAI vision when Gemini gave us no usable numbers (no key,
+  // it threw, or it returned an empty/garbled list) and an OpenAI key exists.
+  if (!assistNumbers.length && openaiKey) {
+    try {
+      const callOpenAI = deps.callOpenAI ||
+        require("./aiService").callOpenAI;
+      const text = await callOpenAI(openaiKey, {
+        track: {tool: "scannedQuizImport"},
+        model: OPENAI_ASSIST_MODEL,
+        json: true,
+        maxTokens: 1200,
+        temperature: 0,
+        messages: [
+          {role: "system", content: GEMINI_SYSTEM_PROMPT},
+          {role: "user", content: buildOpenAiAssistContent(pages)},
+        ],
+      });
+      applyAssistText(text, "openai");
+    } catch (err) {
+      console.warn("[scannedQuizImport] OpenAI assist fallback failed", {
         message: err?.message?.slice(0, 200),
       });
     }
@@ -978,8 +1271,9 @@ async function runScannedQuizImport(
   // 16 000 comfortably fits the largest ECZ English batch; Sonnet supports up
   // to 64 K output tokens so this is nowhere near the model ceiling.
   const result = await callClaude(anthropicKey, {
+    track: {tool: "scannedQuizImport"},
     systemPrompt: CLAUDE_SYSTEM_PROMPT,
-    messages: buildClaudeMessages(pages, hints, geminiDraft),
+    messages: buildClaudeMessages(pages, hints, assistDraft),
     model: VISION_MODEL,
     maxTokens: 16000,
     temperature: 0.1,
@@ -1012,6 +1306,10 @@ async function runScannedQuizImport(
     pageNumbers,
   );
 
+  // Declared Part structure (ranges + instructions) — ground truth the client
+  // reconciler uses to drop phantoms, repair numbering and fill stem-less items.
+  const parts = normaliseScannedParts(result?.parsed?.parts);
+
   // Number-driven completeness: hold Claude's first pass against the printed
   // numbers Gemini saw, and re-ask specifically for any it missed. Re-asking a
   // short explicit list is far more reliable than the model self-enumerating a
@@ -1019,14 +1317,31 @@ async function runScannedQuizImport(
   let recovered = 0;
   {
     const extracted = extractedNumberSet(sections);
-    const expected = expectedBatchNumbers(geminiNumbers, extracted);
+    const expected = expectedBatchNumbers(assistNumbers, extracted);
     let missing = computeMissingNumbers(expected, extracted);
     let round = 0;
     while (missing.length && round < MAX_REASK_ROUNDS) {
+      // Stop re-asking before the function deadline: returning the partial
+      // result (with a warning) beats being killed mid-round and returning
+      // NOTHING — a dead batch loses even the questions already extracted.
+      if (now() - startedAt > REASK_TIME_BUDGET_MS) {
+        warnings.push(
+          "This batch ran out of time while double-checking for missed " +
+          "questions — some numbered questions on these pages may be " +
+          "missing. The importer will retry those pages automatically; " +
+          "re-import if any are still absent.",
+        );
+        console.warn("[scannedQuizImport] re-ask stopped by time budget", {
+          elapsedMs: now() - startedAt,
+          missing: missing.length,
+        });
+        break;
+      }
       round += 1;
       let reask;
       try {
         reask = await callClaude(anthropicKey, {
+          track: {tool: "scannedQuizImport"},
           systemPrompt: CLAUDE_SYSTEM_PROMPT,
           messages: buildReaskMessages(pages, hints, missing),
           model: VISION_MODEL,
@@ -1068,16 +1383,24 @@ async function runScannedQuizImport(
 
   const extractedCount = countSectionQuestions(sections);
 
-  const countWarning = reconcileCounts(extractedCount, geminiCount);
+  const countWarning = reconcileCounts(extractedCount, assistCount);
   if (countWarning) warnings.push(countWarning);
+
+  // Calibration guard: when the assist model saw more questions than we
+  // extracted, don't trust a high per-question confidence — scale it down so the
+  // batch lands on the review desk instead of being silently auto-approved.
+  const disagreement = countDisagreementPenalty(extractedCount, assistCount);
+  if (disagreement > 0) penaliseSectionConfidence(sections, disagreement);
 
   return {
     sections,
+    parts,
     warnings,
     pageNumbers,
-    detectedCount: geminiCount,
+    detectedCount: assistCount,
     extractedCount,
     recovered,
+    engineVersion: SCANNED_IMPORT_ENGINE_VERSION,
     model: result?.model || VISION_MODEL,
     usage: result?.usage || null,
     fileName: clampString(fileName, 180),
@@ -1091,12 +1414,15 @@ module.exports = {
   validatePages,
   normaliseScannedQuestion,
   normaliseScannedSections,
+  normaliseScannedParts,
   countSectionQuestions,
   sanitiseOptionBoxes,
   classifyDiagram,
   sanitiseDiagram,
   sanitiseDiagrams,
   reconcileCounts,
+  countDisagreementPenalty,
+  penaliseSectionConfidence,
   parseGeminiCount,
   parseGeminiNumbers,
   flattenSectionQuestions,
@@ -1106,10 +1432,12 @@ module.exports = {
   buildReaskMessages,
   MAX_REASK_ROUNDS,
   MAX_REASK_NUMBERS,
+  REASK_TIME_BUDGET_MS,
   buildClaudeMessages,
   buildGeminiImages,
   CLAUDE_SYSTEM_PROMPT,
   SCANNED_TOOL_SCHEMA,
   MAX_PAGES_PER_CALL,
   VISION_MODEL,
+  SCANNED_IMPORT_ENGINE_VERSION,
 };

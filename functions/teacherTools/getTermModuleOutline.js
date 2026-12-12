@@ -13,6 +13,7 @@
  */
 
 const {onCall, HttpsError} = require("firebase-functions/v2/https");
+const {assertVerifiedAuth} = require("../authGuard");
 
 const {getUserRole, isStaffRole} = require("../aiService");
 const {resolveTermModuleOutline} = require("./cbcKnowledge");
@@ -25,8 +26,7 @@ const ALLOWED_GRADES = new Set([
 exports.getTermModuleOutline = onCall(
     {timeoutSeconds: 30, memory: "256MiB"},
     async (request) => {
-      const uid = request.auth && request.auth.uid;
-      if (!uid) throw new HttpsError("unauthenticated", "Please sign in.");
+      const uid = await assertVerifiedAuth(request, "Please sign in.");
       const role = await getUserRole(uid);
       if (!isStaffRole(role)) {
         throw new HttpsError(
@@ -39,7 +39,7 @@ exports.getTermModuleOutline = onCall(
       const grade = String(data.grade || "").toUpperCase()
           .replace(/\s+/g, "").slice(0, 10);
       const subject = String(data.subject || "").toLowerCase()
-          .replace(/[^a-z_]/g, "_").slice(0, 40);
+          .replace(/[^a-z0-9_]/g, "_").slice(0, 40);
       const term = Math.min(3, Math.max(1, Math.round(Number(data.term) || 0)));
 
       if (!ALLOWED_GRADES.has(grade) || !subject || !(term >= 1 && term <= 3)) {

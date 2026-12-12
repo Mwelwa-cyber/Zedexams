@@ -1,0 +1,447 @@
+/**
+ * Tests for src/features/learnerHome/lib/learnerHomeCore.js — the pure
+ * decision logic behind the learner home experience. Plain node script:
+ * throws on failure (run via `npm run test:learner-home`, auto-picked
+ * up by test:all).
+ */
+import assert from 'node:assert/strict'
+import {
+  getGreeting,
+  firstNameOf,
+  resolveActiveTerm,
+  calendarTermInputs,
+  termNoteFor,
+  topicOpenTarget,
+  normalizeTerm,
+  pickLearningResume,
+  buildRecentActivity,
+  activityKey,
+  relativeTime,
+  buildRecommendations,
+  extractWeakTopics,
+  getExamCountdownState,
+  countdownParts,
+  buildTodaysExamsSummary,
+  deriveTopicTerms,
+  topicsForTerm,
+  countThisWeek,
+  timestampMillis,
+} from '../src/features/learnerHome/lib/learnerHomeCore.js'
+// Namespace import so a retired export can be asserted absent by name.
+import * as core from '../src/features/learnerHome/lib/learnerHomeCore.js'
+
+let passed = 0
+function test(name, fn) {
+  fn()
+  passed += 1
+  console.log(`  ✓ ${name}`)
+}
+
+// ── Greeting ────────────────────────────────────────────────────────
+test('greeting is time-aware', () => {
+  assert.equal(getGreeting(6), 'Good morning')
+  assert.equal(getGreeting(11), 'Good morning')
+  assert.equal(getGreeting(12), 'Good afternoon')
+  assert.equal(getGreeting(16), 'Good afternoon')
+  assert.equal(getGreeting(17), 'Good evening')
+  assert.equal(getGreeting(23), 'Good evening')
+  assert.equal(getGreeting(3), 'Good evening')
+  assert.equal(getGreeting(undefined), 'Good afternoon')
+})
+
+test('firstNameOf extracts the first name safely', () => {
+  assert.equal(firstNameOf('Lydia Mwansa'), 'Lydia')
+  assert.equal(firstNameOf('  Chanda  '), 'Chanda')
+  assert.equal(firstNameOf(''), '')
+  assert.equal(firstNameOf(null), '')
+})
+
+// ── Term resolution (spec fallback order) ───────────────────────────
+test('term resolution follows school → calendar → holiday → saved → Term 1', () => {
+  assert.deepEqual(resolveActiveTerm({ schoolTerm: 2, calendarTerm: 1, savedTerm: 3 }), { term: 2, source: 'school' })
+  assert.deepEqual(resolveActiveTerm({ calendarTerm: 3, savedTerm: 1 }), { term: 3, source: 'calendar' })
+  assert.deepEqual(resolveActiveTerm({ savedTerm: 2 }), { term: 2, source: 'saved' })
+  assert.deepEqual(resolveActiveTerm({}), { term: 1, source: 'default' })
+  // invalid values are skipped, not trusted
+  assert.deepEqual(resolveActiveTerm({ schoolTerm: 9, calendarTerm: 0, savedTerm: 2 }), { term: 2, source: 'saved' })
+})
+
+test('a holiday resolves to the term that closed, never to the Term 1 default', () => {
+  // The bug: between terms the calendar reports nothing, so the chain fell
+  // through a stale device-local value to Term 1 — January's topics, in
+  // August. The holiday rung outranks `savedTerm` for exactly that reason.
+  assert.deepEqual(resolveActiveTerm({ holidayTerm: 2 }), { term: 2, source: 'holiday' })
+  assert.deepEqual(resolveActiveTerm({ holidayTerm: 2, savedTerm: 1 }), { term: 2, source: 'holiday' })
+  // …but a term actually in session still outranks one that has ended.
+  assert.deepEqual(resolveActiveTerm({ calendarTerm: 3, holidayTerm: 2 }), { term: 3, source: 'calendar' })
+  // A calendar reading of neither kind leaves the old chain untouched.
+  assert.deepEqual(resolveActiveTerm({ holidayTerm: null, savedTerm: 3 }), { term: 3, source: 'saved' })
+})
+
+test('calendarTermInputs turns one calendar reading into the right rung', () => {
+  assert.deepEqual(
+    calendarTermInputs({ term: { number: 2 }, phase: 'in-term' }),
+    { calendarTerm: 2, holidayTerm: null },
+  )
+  assert.deepEqual(
+    calendarTermInputs({ term: { number: 2 }, phase: 'holiday' }),
+    { calendarTerm: null, holidayTerm: 2 },
+  )
+  // Before the calendar's first term there is nothing to report, and the
+  // caller's own Term 1 default is the right answer there.
+  assert.deepEqual(calendarTermInputs(null), { calendarTerm: null, holidayTerm: null })
+  assert.deepEqual(calendarTermInputs({ phase: 'holiday' }), { calendarTerm: null, holidayTerm: null })
+})
+
+test('the term note does not say "keep going" while the school is shut', () => {
+  assert.equal(termNoteFor({ term: 1, activeTerm: 2, source: 'holiday' }), 'Term 1 is finished — revise any topic, any time.')
+  assert.equal(termNoteFor({ term: 3, activeTerm: 2, source: 'holiday' }), 'Term 3 starts later — but you can read ahead.')
+  assert.equal(termNoteFor({ term: 2, activeTerm: 2, source: 'holiday' }), 'Term 2 is finished — the holiday is a good time to revise it.')
+  assert.equal(termNoteFor({ term: 2, activeTerm: 2, source: 'calendar' }), 'This term — keep going!')
+  assert.equal(termNoteFor({}), '')
+})
+
+test('the term about to open says when, once the calendar has told us', () => {
+  // The indefinite copy stays for a caller with no calendar reading; the
+  // phrase is built by the page from `resolveLearnerCalendar()`, so this
+  // module still knows nothing about dates.
+  assert.equal(
+    termNoteFor({ term: 3, activeTerm: 2, source: 'holiday', opensIn: { termNumber: 3, phrase: 'in 18 days' } }),
+    'Term 3 opens in 18 days — you can read ahead.',
+  )
+  // A reading about a DIFFERENT term must not be borrowed for this one.
+  assert.equal(
+    termNoteFor({ term: 3, activeTerm: 1, source: 'calendar', opensIn: { termNumber: 2, phrase: 'in 4 days' } }),
+    'Term 3 starts later — but you can read ahead.',
+  )
+  // An empty phrase is not an answer.
+  assert.equal(
+    termNoteFor({ term: 3, activeTerm: 2, source: 'holiday', opensIn: { termNumber: 3, phrase: '' } }),
+    'Term 3 starts later — but you can read ahead.',
+  )
+})
+
+test('the January rollover: Term 1 is opening, not finished', () => {
+  // In the holiday after Third Term the resolved term is 3 and the next term
+  // is Term 1 of the following year. Term numbers only order WITHIN a year, so
+  // the plain `1 < 3` comparison declared Term 1 finished on 5 January — six
+  // days before it opened. Where the calendar has named the next term, it
+  // outranks the arithmetic.
+  assert.equal(
+    termNoteFor({ term: 1, activeTerm: 3, source: 'holiday', opensIn: { termNumber: 1, phrase: 'in 6 days' } }),
+    'Term 1 opens in 6 days — you can read ahead.',
+  )
+  // The other tabs in that same holiday are unaffected.
+  assert.equal(
+    termNoteFor({ term: 2, activeTerm: 3, source: 'holiday', opensIn: { termNumber: 1, phrase: 'in 6 days' } }),
+    'Term 2 is finished — revise any topic, any time.',
+  )
+  assert.equal(
+    termNoteFor({ term: 3, activeTerm: 3, source: 'holiday', opensIn: { termNumber: 1, phrase: 'in 6 days' } }),
+    'Term 3 is finished — the holiday is a good time to revise it.',
+  )
+})
+
+// ── What a topic row opens ──────────────────────────────────────────
+test('a topic with no published note has no destination at all', () => {
+  assert.deepEqual(
+    topicOpenTarget({ name: 'Fractions', noteTarget: { id: 'n1' } }),
+    { kind: 'note', id: 'n1', path: '/notes/n1' },
+  )
+  // The row asks this before deciding whether to be a button, so `null`
+  // here is what stops the dead tap. A quiz is deliberately NOT a
+  // fallback — the subject page has no quiz surface by design.
+  assert.equal(topicOpenTarget({ name: 'Fractions', noteTarget: null, quizCount: 3, hasQuiz: true }), null)
+  assert.equal(topicOpenTarget({ noteTarget: {} }), null)
+  assert.equal(topicOpenTarget(null), null)
+})
+
+test('normalizeTerm handles Firestore string variants', () => {
+  assert.equal(normalizeTerm('Term 2'), 2)
+  assert.equal(normalizeTerm('1'), 1)
+  assert.equal(normalizeTerm(3), 3)
+  assert.equal(normalizeTerm('term3'), 3)
+  assert.equal(normalizeTerm(''), null)
+  assert.equal(normalizeTerm(null), null)
+  assert.equal(normalizeTerm(7), null)
+})
+
+// ── Resume selection ────────────────────────────────────────────────
+test('resume picks by priority: the note beats the lesson', () => {
+  const picked = pickLearningResume([
+    { kind: 'lesson', id: 'l1', grade: '7', percent: 30, openedAt: 900 },
+    { kind: 'note', id: 'n1', grade: '7', percent: 40, openedAt: 100 },
+  ], { grade: '7' })
+  assert.equal(picked.id, 'n1')
+})
+
+test('resume NEVER returns a quiz — "Continue where you left off" resumes reading', () => {
+  // The bug this pins: an in-progress quiz session outranked every note,
+  // so a learner who had not deliberately opened one was told they were
+  // in the middle of "5.5 Metals and Non-metals — Practice Quiz". The
+  // prototype's card is a note; quizzes have their own front door.
+  const picked = pickLearningResume([
+    { kind: 'note', id: 'n1', title: 'Notes', grade: '7', percent: 40, openedAt: 200 },
+    { kind: 'quiz', id: 'q1', title: 'Quiz', grade: '7', percent: 10, openedAt: 900 },
+  ], { grade: '7' })
+  assert.equal(picked.id, 'n1')
+  // …and with nothing but a quiz on file, the card shows its empty state
+  // rather than resuming into one.
+  assert.equal(pickLearningResume([
+    { kind: 'quiz', id: 'q1', grade: '7', percent: 10, openedAt: 900 },
+  ], { grade: '7' }), null)
+  // Assignments are excluded for the same reason — nothing can assign.
+  assert.equal(pickLearningResume([
+    { kind: 'assignment', id: 'a1', grade: '7', percent: 10, openedAt: 900 },
+  ], { grade: '7' }), null)
+})
+
+test('resume skips completed, wrong-grade and unpublished items', () => {
+  const picked = pickLearningResume([
+    { kind: 'lesson', id: 'l1', grade: '7', status: 'completed', openedAt: 500 },
+    { kind: 'lesson', id: 'l2', grade: '5', percent: 10, openedAt: 400 },
+    { kind: 'note', id: 'n1', grade: '7', percent: 100, openedAt: 300 },
+    { kind: 'note', id: 'n2', grade: '7', percent: 20, openedAt: 200, unpublished: true },
+    { kind: 'note', id: 'n3', grade: '7', percent: 20, openedAt: 100 },
+  ], { grade: '7' })
+  assert.equal(picked.id, 'n3')
+})
+
+test('resume returns null with no eligible candidates', () => {
+  assert.equal(pickLearningResume([], { grade: '7' }), null)
+  assert.equal(pickLearningResume([{ kind: 'note', id: 'x', grade: '4', percent: 5 }], { grade: '7' }), null)
+})
+
+test('resume prefers most recently opened within same kind', () => {
+  const picked = pickLearningResume([
+    { kind: 'note', id: 'old', grade: '7', percent: 10, openedAt: 100 },
+    { kind: 'note', id: 'new', grade: '7', percent: 10, openedAt: 900 },
+  ], { grade: '7' })
+  assert.equal(picked.id, 'new')
+})
+
+// ── Recent activity dedup ───────────────────────────────────────────
+test('activity dedupes by type+sourceId+attemptId+timestamp', () => {
+  const items = [
+    { type: 'quiz_completed', sourceId: 'q1', attemptId: 'a1', completedAt: 1000, title: 'Quiz A' },
+    { type: 'quiz_completed', sourceId: 'q1', attemptId: 'a1', completedAt: 1000, title: 'Quiz A (dup)' },
+    { type: 'quiz_completed', sourceId: 'q1', attemptId: 'a2', completedAt: 2000, title: 'Quiz A again' },
+    { type: 'note_opened', sourceId: 'n1', completedAt: 1500, title: 'Notes' },
+  ]
+  const out = buildRecentActivity(items, { limit: 3 })
+  assert.equal(out.length, 3)
+  assert.deepEqual(out.map((i) => i.attemptId || i.sourceId), ['a2', 'n1', 'a1'])
+})
+
+test('activity sorts newest first and caps at limit', () => {
+  const items = Array.from({ length: 10 }, (_, i) => ({ type: 't', sourceId: `s${i}`, completedAt: i }))
+  const out = buildRecentActivity(items, { limit: 3 })
+  assert.deepEqual(out.map((i) => i.sourceId), ['s9', 's8', 's7'])
+})
+
+test('activityKey is stable', () => {
+  assert.equal(
+    activityKey({ type: 'a', sourceId: 'b', attemptId: 'c', completedAt: 5 }),
+    activityKey({ type: 'a', sourceId: 'b', attemptId: 'c', completedAt: 5 }),
+  )
+})
+
+test('relativeTime buckets', () => {
+  const now = 10_000_000_000
+  assert.equal(relativeTime(now - 30_000, now), 'Just now')
+  assert.equal(relativeTime(now - 5 * 60_000, now), '5 min ago')
+  assert.equal(relativeTime(now - 2 * 3_600_000, now), '2 hours ago')
+  assert.equal(relativeTime(now - 25 * 3_600_000, now), 'Yesterday')
+  assert.equal(relativeTime(now - 3 * 86_400_000, now), '3 days ago')
+  assert.equal(relativeTime(null, now), '')
+})
+
+// ── Subject completion weighting ────────────────────────────────────
+test('the clamped completion formula is gone, and stays gone', () => {
+  // `computeSubjectCompletion` folded notes read with `Math.min(distinct
+  // topicScores keys, catalogue topics)`, which reported a subject finished on
+  // six unrecognised free-text labels — the Home Economics 100% with nothing
+  // published in it. Subject progress has one implementation now
+  // (`lib/subjectProgressCore.js`, covered by `npm run test:subject-progress`)
+  // and a second one reappearing here is the fork this asserts against.
+  assert.equal(core.computeSubjectCompletion, undefined)
+})
+
+// ── Weak topics + recommendations ───────────────────────────────────
+test('extractWeakTopics aggregates topicScores below 60%', () => {
+  const results = [
+    { subject: 'mathematics', grade: '7', topicScores: { Fractions: { correct: 1, total: 4 } } },
+    { subject: 'mathematics', grade: '7', topicScores: { Fractions: { correct: 1, total: 4 }, Algebra: { correct: 4, total: 4 } } },
+  ]
+  const weak = extractWeakTopics(results)
+  assert.equal(weak.length, 1)
+  assert.equal(weak[0].topic, 'Fractions')
+  assert.equal(Math.round(weak[0].percent), 25)
+})
+
+test('extractWeakTopics ignores thin evidence', () => {
+  const weak = extractWeakTopics([{ subject: 's', topicScores: { X: { correct: 0, total: 2 } } }], { minAttempted: 4 })
+  assert.equal(weak.length, 0)
+})
+
+test('recommendations carry reasons and skip wrong grade / completed / dupes', () => {
+  const recs = buildRecommendations({
+    grade: '7',
+    weakTopics: [
+      { subject: 'mathematics', subjectLabel: 'Mathematics', grade: '7', topic: 'Fractions', topicLabel: 'Fractions', percent: 40 },
+      { subject: 'english', grade: '5', topic: 'Verbs', percent: 30 }, // wrong grade → dropped
+    ],
+    resumeCandidates: [
+      { kind: 'note', id: 'n1', title: 'Digestion notes', subject: 'science', grade: '7', status: 'in-progress' },
+      { kind: 'note', id: 'n2', title: 'Done notes', subject: 'science', grade: '7', status: 'completed' },
+    ],
+    nextTermItems: [{ kind: 'note', id: 'n3', title: 'Next note', subject: 'science', grade: '7' }],
+  }, { limit: 3 })
+  assert.equal(recs.length, 3)
+  assert.ok(recs.every((r) => typeof r.reason === 'string' && r.reason.length > 0))
+  assert.ok(recs.every((r) => String(r.grade) === '7'))
+  assert.equal(recs[0].title, 'Improve in Fractions')
+})
+
+test('recommendations dedupe by id', () => {
+  const recs = buildRecommendations({
+    nextTermItems: [
+      { kind: 'note', id: 'n1', title: 'A' },
+      { kind: 'note', id: 'n1', title: 'A again' },
+    ],
+  })
+  assert.equal(recs.length, 1)
+})
+
+// ── Countdown state machine ─────────────────────────────────────────
+const S = (startsAt, endsAt, label) => ({ startsAt, endsAt, label })
+
+test('countdown: upcoming → in_progress → next → completed', () => {
+  const sessions = [S(1000, 2000, 'English P1'), S(3000, 4000, 'Maths P1')]
+  assert.equal(getExamCountdownState(sessions, 500).phase, 'upcoming')
+  assert.equal(getExamCountdownState(sessions, 500).session.label, 'English P1')
+  assert.equal(getExamCountdownState(sessions, 500).msRemaining, 500)
+  assert.equal(getExamCountdownState(sessions, 1500).phase, 'in_progress')
+  const afterFirst = getExamCountdownState(sessions, 2500)
+  assert.equal(afterFirst.phase, 'upcoming')
+  assert.equal(afterFirst.session.label, 'Maths P1')
+  assert.equal(getExamCountdownState(sessions, 9000).phase, 'completed')
+})
+
+test('countdown handles missing data gracefully', () => {
+  assert.equal(getExamCountdownState([], 100).phase, 'none')
+  assert.equal(getExamCountdownState(null, 100).phase, 'none')
+  assert.equal(getExamCountdownState([{ label: 'bad' }], 100).phase, 'none')
+})
+
+test('countdownParts breaks down remaining time', () => {
+  const ms = ((23 * 24 + 14) * 60 + 32) * 60_000 + 48_000
+  assert.deepEqual(countdownParts(ms), { days: 23, hours: 14, minutes: 32, seconds: 48 })
+  assert.deepEqual(countdownParts(-5), { days: 0, hours: 0, minutes: 0, seconds: 0 })
+})
+
+// ── Today's exams summary ───────────────────────────────────────────
+test("today's exams: counts, next pick, resume beats fresh start", () => {
+  const exams = [
+    { examId: 'e1', subject: 'mathematics' },
+    { examId: 'e2', subject: 'english' },
+    { examId: 'e3', subject: 'science' },
+  ]
+  const locks = {
+    mathematics: { status: 'submitted' },
+    english: { status: 'in_progress' },
+  }
+  const s = buildTodaysExamsSummary(exams, locks)
+  assert.equal(s.total, 3)
+  assert.equal(s.completed, 1)
+  assert.equal(s.next.examId, 'e2') // resume in-progress first
+  assert.equal(s.next.resume, true)
+})
+
+test("today's exams: empty and all-done states", () => {
+  assert.equal(buildTodaysExamsSummary([], {}).hasExams, false)
+  const done = buildTodaysExamsSummary([{ examId: 'e1', subject: 'm' }], { m: { status: 'submitted' } })
+  assert.equal(done.allDone, true)
+  assert.equal(done.next, null)
+})
+
+// ── Topic ↔ term derivation ─────────────────────────────────────────
+test('deriveTopicTerms votes by quiz term tags', () => {
+  const map = deriveTopicTerms([
+    { topic: 'The Human Body', term: 'Term 1' },
+    { topic: 'The Human Body', term: '1' },
+    { topic: 'The Human Body', term: 2 },
+    { topic: 'Nutrition', term: 2 },
+    { topic: 'NoTerm' },
+  ])
+  assert.equal(map.get('The Human Body'), 1)
+  assert.equal(map.get('Nutrition'), 2)
+  assert.equal(map.has('NoTerm'), false)
+})
+
+test('topicsForTerm shows full syllabus when no term data exists', () => {
+  const topics = ['A', 'B', 'C']
+  assert.deepEqual(topicsForTerm(topics, new Map(), 2), topics)
+})
+
+test('topicsForTerm filters tagged topics, keeps unsignalled ones', () => {
+  const map = new Map([['A', 1], ['B', 2]])
+  assert.deepEqual(topicsForTerm(['A', 'B', 'C'], map, 1), ['A', 'C'])
+  assert.deepEqual(topicsForTerm(['A', 'B', 'C'], map, 2), ['B', 'C'])
+})
+
+// ── Mock papers are not pooled with ECZ papers (spec §7) ────────────────
+//
+// A PRISCA or school mock is written to a different standard from the ECZ
+// examination it imitates, so answers on one are not evidence about the other.
+// The rule itself lives in src/utils/paperProvenance.js and is tested there;
+// these three assert that this aggregation actually applies it — and, just as
+// important, that the ordinary practice quiz (which carries no provenance at
+// all) is untouched.
+
+const weakOnMock = {
+  subject: 'science', grade: '7', paperSource: 'prisca', paperIsOfficial: false,
+  topicScores: { Electricity: { correct: 0, total: 10 } },
+}
+const strongOnEcz = {
+  subject: 'science', grade: '7', paperSource: 'ecz', paperIsOfficial: true,
+  topicScores: { Electricity: { correct: 9, total: 10 } },
+}
+
+test('a topic a learner only fails on a MOCK is not reported as a weakness', () => {
+  assert.deepEqual(extractWeakTopics([weakOnMock, strongOnEcz]), [])
+})
+
+test('the mock filter is load-bearing — the same data reports it when disabled', () => {
+  // Without this, the assertion above would keep passing if the filter ever
+  // became a no-op that dropped everything.
+  const weak = extractWeakTopics([weakOnMock, strongOnEcz], { excludeMocks: false })
+  assert.equal(weak.length, 1)
+  assert.equal(weak[0].topic, 'Electricity')
+})
+
+test('a plain practice-quiz result (no provenance at all) still counts', () => {
+  const weak = extractWeakTopics([{
+    subject: 'science', grade: '7', topicScores: { Forces: { correct: 1, total: 8 } },
+  }])
+  assert.equal(weak.length, 1)
+  assert.equal(weak[0].topic, 'Forces')
+})
+
+test('countThisWeek counts only rows dated within the last 7 days', () => {
+  const now = Date.UTC(2026, 7, 17)
+  const day = 24 * 60 * 60 * 1000
+  const rows = [
+    { completedAt: { seconds: (now - 1 * day) / 1000 } },        // Firestore shape, 1d ago
+    { completedAt: { toMillis: () => now - 6 * day } },          // Timestamp shape, 6d ago
+    { completedAt: new Date(now - 8 * day).toISOString() },      // too old
+    { completedAt: null },                                        // undated never counts
+    {},
+  ]
+  assert.equal(countThisWeek(rows, 'completedAt', now), 2)
+  assert.equal(countThisWeek([], 'completedAt', now), 0)
+  assert.equal(countThisWeek(null, 'completedAt', now), 0)
+  assert.equal(timestampMillis('not a date'), null)
+})
+
+console.log(`\nlearner-home-core: ${passed} tests passed`)

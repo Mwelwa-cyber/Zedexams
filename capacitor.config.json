@@ -9,10 +9,7 @@
     "androidScheme": "https"
   },
   "plugins": {
-    "SafeArea": {
-      "statusBarStyle": "LIGHT",
-      "navigationBarStyle": "LIGHT"
-    },
+    "SafeArea": {},
     "SystemBars": {
       "insetsHandling": "disable"
     },

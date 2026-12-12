@@ -161,14 +161,25 @@ test("Client + server subject map have identical keys + values", () => {
   }
 });
 
-test("Map covers all 20 syllabi", () => {
-  ok(Object.keys(CLIENT_MAP).length >= 20, "expected at least 20 syllabi mapped");
+test("Map covers all 28 syllabi", () => {
+  ok(Object.keys(CLIENT_MAP).length >= 28, "expected at least 28 syllabi mapped");
 });
 
 test("studioSubjectToKbSubject returns the canonical key", () => {
   eq(studioSubjectToKbSubject("Mathematics Syllabus (Forms 1-4)"), "mathematics");
   eq(studioSubjectToKbSubject("Physics Syllabus (Forms 1-4)"), "physics");
   eq(studioSubjectToKbSubject("Made-up subject"), "");
+});
+
+test("Forms 1-4 additions map to their canonical subject keys", () => {
+  eq(studioSubjectToKbSubject("Art & Design Syllabus (Forms 1-4)"), "art_and_design");
+  eq(studioSubjectToKbSubject("Zambian Languages Syllabus (Forms 1-4)"), "zambian_language");
+  eq(studioSubjectToKbSubject("Commerce & Principles of Accounts Syllabus (Forms 1-4)"), "commerce_and_principles_of_accounts");
+  eq(studioSubjectToKbSubject("Design & Technology Studies Syllabus (Forms 1-4)"), "design_and_technology_studies");
+  eq(studioSubjectToKbSubject("Music & Creative Arts Syllabus (Forms 1-4)"), "music_and_creative_arts");
+  eq(studioSubjectToKbSubject("Biology Syllabus (Forms 1-4)"), "biology");
+  eq(studioSubjectToKbSubject("Agricultural Science Syllabus (Forms 1-4)"), "agricultural_science");
+  eq(studioSubjectToKbSubject("English Syllabus (Forms 1-4)"), "english");
 });
 
 console.log("\nresolveKbSubject (sheet-aware for ECE + Lower Primary)");
@@ -283,6 +294,52 @@ test("A topic with content but no sub-topic is kept (ICT/PE style)", () => {
   eq(out[0].topic, "Cybersecurity");
 });
 
+test("Page-break continuation rows join the previous row's activities", () => {
+  // The CDC PDFs split a LEARNING ACTIVITIES cell across a page break —
+  // ingestion captures the tail as its own row with no sub-topic and no
+  // competence (real case: Literature in English Form 1 "1.2.2.2. Prose").
+  // The fragment must rejoin the previous row, healed when cut mid-phrase.
+  const out = rowsWithPropagatedTopic([
+    {type: "data", cells: {
+      TOPIC: "1.2 Genres", "SUB-TOPIC": "1.2.2.2. Prose",
+      "SPECIFIC COMPETENCES": "Analyse prose structure",
+      "LEARNING ACTIVITIES": "• Discussing prose and its structure organised in paragraphs and",
+    }},
+    {type: "data", cells: {
+      TOPIC: "", "SUB-TOPIC": "", "SPECIFIC COMPETENCES": "",
+      "LEARNING ACTIVITIES": "chapter: fiction and non-fiction, exposition, rising action",
+    }},
+    {type: "data", cells: {TOPIC: "", "SUB-TOPIC": "1.2.2.3. Drama", "SPECIFIC COMPETENCES": "X"}},
+  ]);
+  eq(out.length, 2); // the fragment row merged, not emitted
+  ok(out[0].learningActivities.includes("paragraphs and chapter: fiction"),
+      `mid-phrase fragment healed: ${out[0].learningActivities}`);
+  eq(out[1].subtopic, "1.2.2.3. Drama");
+});
+
+test("Joined multi-code competences split into separate KB outcomes (ECE)", () => {
+  const fixture = {
+    "Early Childhood Education Syllabi (3-5 Years)": {
+      "3-4 Years - Zambian Languages": {
+        columns: ["TOPIC", "SUB-TOPIC", "SPECIFIC COMPETENCES", "LEARNING ACTIVITIES", "EXPECTED STANDARD"],
+        rows: [
+          {type: "data", cells: {
+            TOPIC: "0.1.1 Oral Language", "SUB-TOPIC": "0.1.1.6 Objects at home",
+            "SPECIFIC COMPETENCES": "0.1.1.6.1 Name objects in the home environment 0.1.1.6.2 Use appropriate language to state the functions of objects in the home environment",
+          }},
+        ],
+      },
+    },
+  };
+  const topics = syllabiToKbTopics(fixture);
+  eq(topics.length, 1);
+  eq(topics[0].specificOutcomes.length, 2);
+  ok(topics[0].specificOutcomes[0].startsWith("0.1.1.6.1 Name objects"),
+      topics[0].specificOutcomes[0]);
+  ok(topics[0].specificOutcomes[1].startsWith("0.1.1.6.2 Use appropriate"),
+      topics[0].specificOutcomes[1]);
+});
+
 console.log("\nsyllabiToKbTopics");
 
 test("Collapses rows under the same topic into one entry", () => {
@@ -382,14 +439,83 @@ test("getMergedStudioData passes data through when version=null", async () => {
 test("Real data: no ingestion-artifact topics leak into the KB", async () => {
   // Guards the Notes/teacher-studio topic pickers: the repeated column-header
   // line ("TOPIC") and the empty strand banners ("READING"/"WRITING"/…) must
-  // not appear as selectable topics.
+  // not appear as selectable topics. A leaked banner carries no sub-topics;
+  // a genuine topic that happens to share a banner's name (the Zambian
+  // Languages Forms 1-4 syllabus has a real "Vocabulary" topic with a
+  // "Word Meaning" sub-topic) does, and must be kept.
   const topics = await getCurriculumDataTopics(null);
   const bad = topics.filter((t) =>
     ["TOPIC", "SUB-TOPIC", "READING", "WRITING", "VOCABULARY", "COMPREHENSION", "PRE-READING", "PRE-WRITING"]
-        .includes(String(t.topic || "").trim().toUpperCase()),
+        .includes(String(t.topic || "").trim().toUpperCase()) &&
+    !(Array.isArray(t.subtopics) && t.subtopics.length > 0),
   );
   if (bad.length) {
     throw new Error(`leaked artifact topics: ${bad.map((t) => `${t.grade}/${t.subject}/${t.topic}`).join(", ")}`);
+  }
+});
+
+test("Real data: the Forms 1-4 additions produce topics at G8-G11", () => {
+  // The CBC secondary syllabi ingested from the CDC workbooks (Art & Design,
+  // Zambian Languages, Commerce & Principles of Accounts, Design & Technology
+  // Studies, Music & Creative Arts) must resolve through STUDIO_SUBJECT_TO_KB
+  // and surface topics for every form.
+  //
+  // The Commerce & Principles of Accounts workbook holds TWO syllabi, so it
+  // surfaces under two keys, not the combined one — and the combined key must
+  // produce nothing at all (asserted below).
+  const raw = loadRawData();
+  const topics = syllabiToKbTopics(raw);
+  const subjects = [
+    "art_and_design",
+    "zambian_language",
+    "commerce",
+    "principles_of_accounts",
+    "design_and_technology_studies",
+    "music_and_creative_arts",
+    "biology",
+    "agricultural_science",
+    "english",
+  ];
+  for (const subject of subjects) {
+    for (const grade of ["G8", "G9", "G10", "G11"]) {
+      ok(
+        topics.some((t) => t.subject === subject && t.grade === grade),
+        `expected ${subject} topics at ${grade}`,
+      );
+    }
+  }
+  // The combined key is retired: nothing may still be filed under it, or the
+  // split silently only half-happened.
+  ok(
+    !topics.some((t) => t.subject === "commerce_and_principles_of_accounts"),
+    "no topic may remain under the retired combined key",
+  );
+  // Food & Nutrition likewise no longer arrives as home_economics at Forms 1-4.
+  ok(
+    topics.some((t) => t.subject === "food_and_nutrition" && t.grade === "G8"),
+    "expected food_and_nutrition topics at G8",
+  );
+});
+
+test("Real data: Commerce 1.1 and Principles of Accounts 1.1 stay independent", () => {
+  // The reason for the split: both syllabi number from 1.1 and are supposed to.
+  // Each code must resolve to exactly ONE topic within its own subject.
+  const topics = syllabiToKbTopics(loadRawData());
+  const at = (subject, grade) => topics.filter((t) => t.subject === subject && t.grade === grade);
+
+  const commerce = at("commerce", "G8");
+  const accounts = at("principles_of_accounts", "G8");
+  ok(commerce.some((t) => t.topic === "1.1 Commerce"), "Commerce owns 1.1 Commerce");
+  ok(accounts.some((t) => t.topic === "1.1 Principles of Accounts"), "PoA owns 1.1 Principles of Accounts");
+  // Neither subject may contain the other's 1.1 — that is the collision itself.
+  ok(!commerce.some((t) => t.topic === "1.1 Principles of Accounts"), "Commerce must not hold PoA's 1.1");
+  ok(!accounts.some((t) => t.topic === "1.1 Commerce"), "PoA must not hold Commerce's 1.1");
+
+  // And within each subject the code 1.1 is claimed exactly once, so a 1.1.x
+  // sub-topic has a single unambiguous parent.
+  for (const [label, rows] of [["commerce", commerce], ["principles_of_accounts", accounts]]) {
+    const ones = rows.filter((t) => /^1\.1(\s|$)/.test(t.topic));
+    ok(ones.length === 1, `${label} G8 must claim code 1.1 exactly once, saw ${ones.length}`);
   }
 });
 

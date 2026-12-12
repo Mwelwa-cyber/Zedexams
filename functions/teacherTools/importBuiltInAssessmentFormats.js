@@ -11,10 +11,11 @@
  * any profile that has the same ID as a built-in.
  */
 
-const admin = require("firebase-admin");
+const {FieldValue, getFirestore} = require("firebase-admin/firestore");
 const {onCall, HttpsError} = require("firebase-functions/v2/https");
+const {assertVerifiedAuth} = require("../authGuard");
 
-const {getUserRole} = require("../aiService");
+const {getUserRole, isAdminRole} = require("../aiService");
 const {FORMAT_PROFILES} = require("./assessmentFormatSeeds");
 const {
   validateFormatProfile,
@@ -23,22 +24,21 @@ const {
 const {getActiveKbVersion} = require("./cbcKnowledge");
 
 exports.importBuiltInAssessmentFormats = onCall(
-  {timeoutSeconds: 60, memory: "256MiB"},
+  {maxInstances: 2, timeoutSeconds: 60, memory: "256MiB"},
   async (request) => {
-    const uid = request.auth && request.auth.uid;
-    if (!uid) throw new HttpsError("unauthenticated", "Please sign in.");
+    const uid = await assertVerifiedAuth(request, "Please sign in.");
     const role = await getUserRole(uid);
-    if (role !== "admin") {
+    if (!isAdminRole(role)) {
       throw new HttpsError("permission-denied", "Admin only.");
     }
 
-    const db = admin.firestore();
+    const db = getFirestore();
     // Always write to the runtime-active version so admins importing the
     // seeds see them appear in whichever syllabus is currently active.
     const kbVersion = await getActiveKbVersion();
     const col = db.collection("cbcKnowledgeBase").doc(kbVersion)
       .collection("assessmentFormats");
-    const now = admin.firestore.FieldValue.serverTimestamp();
+    const now = FieldValue.serverTimestamp();
 
     let written = 0;
     let skipped = 0;

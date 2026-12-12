@@ -73,11 +73,38 @@ jobs:
 
     steps:
       - name: Check out repository
-        uses: actions/checkout@v5
+        uses: actions/checkout@v7
         with:
           # Full history so build.gradle can derive versionCode from
           # `git rev-list --count HEAD`.
           fetch-depth: 0
+
+      # Guard against shipping a STALE / OFF-main build to testers. The app
+      # bundles dist/ at build time, so whatever commit is built is exactly
+      # what testers run. A tag cut from an old local checkout or a
+      # feature branch (not on main) silently ships old code — that's how
+      # v1.2.2 pushed a July-2 build to the closed track. Fail fast unless the
+      # build commit is on origin/main's history, and warn if it isn't the tip.
+      - name: Guard — release commit must be current main
+        env:
+          EVENT: ${{ github.event_name }}
+          REF_NAME: ${{ github.ref_name }}
+          SHA: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          # origin/main isn't fetched by a tag checkout — pull it so we can test ancestry.
+          git fetch --no-tags origin main
+          if git merge-base --is-ancestor "$SHA" origin/main; then
+            behind=$(git rev-list --count "${SHA}..origin/main")
+            if [ "$behind" -gt 0 ]; then
+              echo "::warning::Release commit $SHA is on main but $behind commit(s) behind origin/main. If you meant the latest code, re-tag origin/main's HEAD (git checkout main && git pull && git tag <v> && git push origin <v>)."
+            fi
+            echo "✓ Release commit $SHA is on main (origin/main is $behind commit(s) ahead)."
+          else
+            echo "::error::Release ref '$REF_NAME' ($SHA) is NOT on main's history — refusing to build."
+            echo "::error::This prevents a stale/off-main tag from shipping old code to testers. Cut the tag from an up-to-date main: git checkout main && git pull && git tag <version> && git push origin <version>."
+            exit 1
+          fi
 
       - name: Verify required secrets
         env:
@@ -106,20 +133,20 @@ jobs:
           fi
 
       - name: Set up Node.js
-        uses: actions/setup-node@v5
+        uses: actions/setup-node@v7
         with:
           # Capacitor CLI requires Node >= 22 (cap sync aborts on 20).
           node-version: "22"
           cache: "npm"
 
       - name: Set up JDK 21
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v6
         with:
           distribution: "temurin"
           java-version: "21"
 
       - name: Set up Android SDK
-        uses: android-actions/setup-android@v3
+        uses: android-actions/setup-android@v4
         with:
           # Must match android/variables.gradle (compileSdk/targetSdk = 36).
           packages: "platform-tools platforms;android-36 build-tools;36.0.0"
@@ -163,6 +190,22 @@ jobs:
             upload="${IN_UPLOAD:-false}"; track="${IN_TRACK:-alpha}"; status="${IN_STATUS:-draft}"
             version="${IN_VERSION:-}"; fraction="${IN_FRACTION:-}"; code="${IN_VERSIONCODE:-}"
           fi
+          # versionCode: default to the COMMIT timestamp in minutes-since-epoch
+          # when not explicitly overridden. Commit count (build.gradle's fallback)
+          # is NOT monotonic across this repo's divergent histories — a tag on a
+          # longer branch line can outrank a newer main commit. That is exactly
+          # why v1.2.3 (code 1432, on main) failed to supersede the stale v1.2.2
+          # (code 1439) already live on the track: "existing users cannot
+          # upgrade". Commit-timestamp minutes only ever increase (committer dates
+          # advance with each merge) and stay far under Play's 2,100,000,000
+          # ceiling for centuries. Using the COMMIT time (not wall-clock) makes it
+          # deterministic and IDENTICAL to the code the companion Firebase App
+          # Distribution workflow (android-release.yml) derives for the same tag,
+          # so a device can move between the two signed channels without hitting a
+          # version downgrade.
+          if [ -z "$code" ]; then
+            code=$(( $(git log -1 --format=%ct) / 60 ))
+          fi
           # Staged rollout only applies to production with a fraction; otherwise ignore it.
           if [ "$track" = "production" ] && [ -n "$fraction" ]; then
             status=inProgress
@@ -178,10 +221,11 @@ jobs:
           if [ -n "$version" ]; then
             echo "ZED_VERSION_NAME=$version" >> "$GITHUB_ENV"
           fi
-          if [ -n "$code" ]; then
-            echo "ZED_VERSION_CODE=$code" >> "$GITHUB_ENV"
-          fi
-          echo "Effective release → upload=$upload track=$track status=$status fraction=${fraction:-<full>} versionName=${version:-<gradle default>} versionCode=${code:-<commit count>}"
+          # Always set — `code` is now guaranteed non-empty (override or the
+          # minutes-since-epoch default above), so CI never falls back to the
+          # non-monotonic commit count.
+          echo "ZED_VERSION_CODE=$code" >> "$GITHUB_ENV"
+          echo "Effective release → upload=$upload track=$track status=$status fraction=${fraction:-<full>} versionName=${version:-<gradle default>} versionCode=$code"
 
       - name: Build web bundle
         env:
@@ -197,9 +241,24 @@ jobs:
           VITE_FIREBASE_APPCHECK_RECAPTCHA_KEY: ${{ secrets.VITE_FIREBASE_APPCHECK_RECAPTCHA_KEY }}
           VITE_SENTRY_DSN:                  ${{ secrets.VITE_SENTRY_DSN }}
           VITE_APP_VERSION:                 ${{ secrets.VITE_APP_VERSION }}
+          # The commit this shell was built from — same stamp deploy-hosting
+          # applies, so assessment_engine_path's `build` distinguishes Android
+          # shells instead of collapsing every installed release into 'dev'
+          # (Codex P1 on #2159, r3734454514).
+          VITE_BUILD_SHA:                   ${{ github.sha }}
           VITE_POSTHOG_KEY:                 ${{ secrets.VITE_POSTHOG_KEY }}
           VITE_POSTHOG_HOST:                ${{ secrets.VITE_POSTHOG_HOST }}
           VITE_GOOGLE_MAPS_STATIC_KEY:      ${{ secrets.VITE_GOOGLE_MAPS_STATIC_KEY }}
+          # Sentry source-map upload (build-time only — NOT VITE_ vars, so they
+          # never enter the bundle). Without all three, maybeSentryPlugin() in
+          # vite.config.js returns no plugin and this build's frames stay
+          # MINIFIED in Sentry even though VITE_SENTRY_DSN above makes it report
+          # errors — which is exactly the gap this closes. Unset ⇒ upload
+          # skipped, build unchanged; an upload failure is non-fatal
+          # (errorHandler), so a symbol hiccup can't block a release.
+          SENTRY_AUTH_TOKEN:                ${{ secrets.SENTRY_AUTH_TOKEN }}
+          SENTRY_ORG:                       ${{ secrets.SENTRY_ORG }}
+          SENTRY_PROJECT:                   ${{ secrets.SENTRY_PROJECT }}
         run: npm run build
 
       # Firebase native config — required for @capacitor-firebase/authentication
@@ -265,7 +324,7 @@ jobs:
           unzip -p "$aab" 'META-INF/*.RSA' | keytool -printcert | grep -iE 'Owner:|SHA256:' || true
 
       - name: Upload AAB as workflow artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: app-release-aab-run${{ github.run_number }}
           path: android/app/build/outputs/bundle/release/app-release.aab
@@ -296,3 +355,10 @@ jobs:
           track: ${{ steps.cfg.outputs.track }}
           status: ${{ steps.cfg.outputs.status }}
           userFraction: ${{ steps.cfg.outputs.user_fraction }}
+          # Release notes shown to testers in the Play Store "What's new"
+          # panel. One file per listing language: distribution/whatsnew/
+          # whatsnew-<lang> (<= 500 chars each). en-US is the store's default
+          # listing language — add more files here to localise. If the notes'
+          # language isn't an active listing language the Play API rejects the
+          # upload, so keep this in sync with the Play Console listing.
+          whatsNewDirectory: distribution/whatsnew

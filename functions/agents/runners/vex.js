@@ -20,6 +20,13 @@
 // their unit tests — can require this module without pulling in the
 // firebase-functions runtime, which isn't installed in the root test env.
 
+// Pure, dependency-free SSRF allow-list (shared with Qix). Safe to require at
+// top level — it pulls in no firebase runtime, so the node-only tests still load.
+const {isTrustedImageUrl} = require("../trustedImageHost");
+// Case- and mark-preserving MCQ option key, shared with Vigil (monitor.js) so
+// both agree on what a "duplicate option" is. Pure, dependency-free.
+const {optionDedupeKey} = require("./optionDedupeKey");
+
 const MODEL = "claude-haiku-4-5-20251001";
 
 const SYSTEM_PROMPT = [
@@ -328,11 +335,13 @@ function runStructuralChecks(questions) {
 
     const seen = new Map();
     options.forEach((o, idx) => {
-      // Options can be rich-text (TipTap doc objects / JSON-encoded docs), not
-      // just plain strings. Compare their flattened text — a raw String(o) on a
-      // doc object yields "[object Object]" for every option, which would block
-      // publishing by reporting every distinct option as a duplicate.
-      const key = extractPlainText(o).trim().toLowerCase();
+      // Compare a CASE- and MARK-preserving key (optionDedupeKey), not the
+      // learner-facing flattened text: an English capitalisation question
+      // ("My" vs "my") or an underline/bold question has options that are
+      // distinct answers but flatten+lowercase to the same string, which would
+      // wrongly BLOCK publishing as a duplicate. Two options collide only when
+      // their text, case, and formatting marks all match.
+      const key = optionDedupeKey(o);
       if (!key) return;
       if (seen.has(key)) {
         blockers.push({
@@ -393,7 +402,9 @@ function buildUserContent({input}) {
   passages.forEach((p) => {
     if (imageCount >= MAX_IMAGES) return;
     const url = typeof p?.imageUrl === "string" ? p.imageUrl.trim() : "";
-    if (!/^https:\/\//i.test(url)) return;
+    // Only hand Firebase-Storage-hosted images to Anthropic's server-side
+    // vision fetcher; an off-list URL would make Vex an SSRF probe.
+    if (!isTrustedImageUrl(url)) return;
     blocks.push({
       type: "text",
       text: `The next image belongs to passage id="${p.id}" ` +
@@ -415,7 +426,7 @@ function buildUserContent({input}) {
     if (imageCount >= MAX_IMAGES) return;
     if (q?.passageId) return; // image is already attached via the passage
     const url = typeof q?.imageUrl === "string" ? q.imageUrl.trim() : "";
-    if (!/^https:\/\//i.test(url)) return;
+    if (!isTrustedImageUrl(url)) return;
     blocks.push({
       type: "text",
       text: `The next image belongs to question index ${idx} ` +
@@ -440,7 +451,7 @@ function buildUserContent({input}) {
     media.forEach((m, optIdx) => {
       if (imageCount >= MAX_IMAGES) return;
       const url = typeof m?.imageUrl === "string" ? m.imageUrl.trim() : "";
-      if (!/^https:\/\//i.test(url)) return;
+      if (!isTrustedImageUrl(url)) return;
       const letter = OPTION_LETTERS[optIdx] || `#${optIdx + 1}`;
       blocks.push({
         type: "text",
@@ -464,7 +475,7 @@ function buildUserContent({input}) {
     passageText: clampStr(extractPlainText(p.passageText), 4000),
     hasImage: Boolean(p.imageUrl &&
       typeof p.imageUrl === "string" &&
-      /^https:\/\//i.test(p.imageUrl)),
+      isTrustedImageUrl(p.imageUrl.trim())),
   }));
 
   const textPrompt = [

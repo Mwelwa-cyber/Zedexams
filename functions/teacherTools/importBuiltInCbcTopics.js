@@ -11,10 +11,11 @@
  * any topic that has the same ID as a built-in.
  */
 
-const admin = require("firebase-admin");
+const {FieldValue, getFirestore} = require("firebase-admin/firestore");
 const {onCall, HttpsError} = require("firebase-functions/v2/https");
+const {assertVerifiedAuth} = require("../authGuard");
 
-const {getUserRole} = require("../aiService");
+const {getUserRole, isAdminRole} = require("../aiService");
 const {TOPICS} = require("./cbcTopics");
 const {invalidateKbCache, getActiveKbVersion} = require("./cbcKnowledge");
 
@@ -32,21 +33,20 @@ function buildTopicId(t) {
 }
 
 exports.importBuiltInCbcTopics = onCall(
-  {timeoutSeconds: 60, memory: "256MiB"},
+  {maxInstances: 2, timeoutSeconds: 60, memory: "256MiB"},
   async (request) => {
-    const uid = request.auth && request.auth.uid;
-    if (!uid) throw new HttpsError("unauthenticated", "Please sign in.");
+    const uid = await assertVerifiedAuth(request, "Please sign in.");
     const role = await getUserRole(uid);
-    if (role !== "admin") {
+    if (!isAdminRole(role)) {
       throw new HttpsError("permission-denied", "Admin only.");
     }
 
-    const db = admin.firestore();
+    const db = getFirestore();
     // Always write to the runtime-active version so admins importing the
     // seed topics see them appear in whichever syllabus is currently active.
     const kbVersion = await getActiveKbVersion();
     const col = db.collection("cbcKnowledgeBase").doc(kbVersion).collection("topics");
-    const now = admin.firestore.FieldValue.serverTimestamp();
+    const now = FieldValue.serverTimestamp();
 
     // Firestore batched writes max at 500 operations per batch.
     const BATCH_SIZE = 500;

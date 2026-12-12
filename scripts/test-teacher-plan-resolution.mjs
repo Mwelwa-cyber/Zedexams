@@ -5,7 +5,7 @@
 // isPremium flag while the usage meter read the stale usageMeters snapshot, so
 // a teacher who paid for Pro could see "Pro" in the banner but free-tier caps,
 // locked Pro tools and a "Free" chip in the meter. Both surfaces now resolve
-// the LIVE teacher plan from the profile via src/utils/teacherPlans.js, using
+// the LIVE teacher plan from the profile via src/engines/payment-engine/teacherPlans.js, using
 // the same logic + limits the server gates on.
 //
 // Run: node scripts/test-teacher-plan-resolution.mjs
@@ -21,7 +21,10 @@ const {
   PLAN_LIMITS,
   PLAN_LABELS,
   DAILY_LIMITS,
-} = await import('../src/utils/teacherPlans.js')
+  FREE_PREVIEW_LIMITS,
+  PLAN_CATALOG_VERSION,
+  TEACHER_TRIAL_DAYS,
+} = await import('../src/engines/payment-engine/teacherPlans.js')
 
 // Server-side catalogue the client mirror must stay in sync with.
 const server = require('../functions/teacherTools/teacherPlans.js')
@@ -90,6 +93,35 @@ test('super admins resolve to max regardless of teacherPlan / expiry', () => {
   assert.equal(resolveTeacherPlan({ role: 'admin', teacherPlanExpiresAt: past }), 'max')
 })
 
+// ── the free teacher trial ────────────────────────────────────────────────
+test('an active trial resolves to trial (Pro-tier limits)', () => {
+  const future = new Date(Date.now() + 24 * 60 * 60 * 1000)
+  assert.equal(resolveTeacherPlan({ teacherPlan: 'trial', teacherTrialEndsAt: future }), 'trial')
+})
+
+test('a lapsed trial falls back to free — never to pro/max', () => {
+  const past = new Date(Date.now() - 24 * 60 * 60 * 1000)
+  assert.equal(resolveTeacherPlan({ teacherPlan: 'trial', teacherTrialEndsAt: past }), 'free')
+  // Firestore Timestamp-like shape.
+  assert.equal(
+    resolveTeacherPlan({ teacherPlan: 'trial', teacherTrialEndsAt: { toDate: () => past } }),
+    'free',
+  )
+})
+
+test('a trial with no teacherTrialEndsAt stamped at all is free, not indefinitely trial', () => {
+  assert.equal(resolveTeacherPlan({ teacherPlan: 'trial' }), 'free')
+})
+
+test('PLAN_LIMITS.trial is a plain alias of PLAN_LIMITS.pro (never a diverging copy)', () => {
+  assert.equal(PLAN_LIMITS.trial, PLAN_LIMITS.pro)
+  assert.equal(server.PLAN_LIMITS.trial, server.PLAN_LIMITS.pro)
+})
+
+test('TEACHER_TRIAL_DAYS matches the server', () => {
+  assert.equal(TEACHER_TRIAL_DAYS, server.TEACHER_TRIAL_DAYS)
+})
+
 // ── normalizeTeacherPlan parity with the server ───────────────────────────
 test('normalizeTeacherPlan matches the server for every relevant input', () => {
   for (const raw of ['free', 'pro', 'max', 'individual', 'school', 'nope', '', null, 7]) {
@@ -105,6 +137,14 @@ test('client PLAN_LIMITS deep-equals the server PLAN_LIMITS', () => {
 test('client PLAN_LABELS and DAILY_LIMITS match the server', () => {
   assert.deepEqual(PLAN_LABELS, server.PLAN_LABELS)
   assert.deepEqual(DAILY_LIMITS, server.DAILY_LIMITS)
+})
+
+test('client FREE_PREVIEW_LIMITS deep-equals the server', () => {
+  assert.deepEqual(FREE_PREVIEW_LIMITS, server.FREE_PREVIEW_LIMITS)
+})
+
+test('client PLAN_CATALOG_VERSION matches the server', () => {
+  assert.equal(PLAN_CATALOG_VERSION, server.PLAN_CATALOG_VERSION)
 })
 
 console.log(`\nteacher-plan-resolution: ${passed} tests passed`)

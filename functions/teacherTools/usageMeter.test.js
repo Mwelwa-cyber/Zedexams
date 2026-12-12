@@ -17,6 +17,7 @@
 
 const assert = require("node:assert");
 const Module = require("node:module");
+const {modularAdminModules} = require("../testFixtures/modularAdminStub");
 
 let passed = 0;
 function ok(name, cond) {
@@ -45,16 +46,35 @@ function getNestedValue(obj, dottedKey) {
   }
   return cur;
 }
+// Segments that would walk or overwrite the prototype chain are refused
+// outright: this fake must never be able to pollute Object.prototype, and
+// Firestore field paths never legitimately contain these names.
+//
+// The refusal is written as an === test against each literal, immediately
+// before the segment is used, rather than as a `SET.has(segment)` pre-pass
+// over the whole path. Both reject the same inputs, but only the first shape
+// is one an analyser can follow from the check to the write it protects: the
+// Set version left CodeQL #10 (js/prototype-pollution-utility) reporting this
+// helper as unguarded, because a Set membership call proves nothing about the
+// value that reaches `cur[segment] = ...` several lines later.
 function setNestedValue(obj, dottedKey, value) {
   const parts = dottedKey.split(".");
   let cur = obj;
   for (let i = 0; i < parts.length - 1; i++) {
-    if (cur[parts[i]] == null || typeof cur[parts[i]] !== "object") {
-      cur[parts[i]] = {};
+    const segment = parts[i];
+    if (segment === "__proto__" || segment === "constructor" || segment === "prototype") {
+      throw new Error(`unsafe field path in test write: ${dottedKey}`);
     }
-    cur = cur[parts[i]];
+    if (cur[segment] == null || typeof cur[segment] !== "object") {
+      cur[segment] = {};
+    }
+    cur = cur[segment];
   }
-  cur[parts[parts.length - 1]] = value;
+  const leaf = parts[parts.length - 1];
+  if (leaf === "__proto__" || leaf === "constructor" || leaf === "prototype") {
+    throw new Error(`unsafe field path in test write: ${dottedKey}`);
+  }
+  cur[leaf] = value;
 }
 
 const makeRef = (path) => ({
@@ -105,6 +125,7 @@ class HttpsError extends Error {
 const origLoad = Module._load;
 Module._load = function (request, ...rest) {
   if (request === "firebase-admin") return adminStub;
+  if (request.startsWith("firebase-admin/")) return modularAdminModules(adminStub)[request];
   if (request === "firebase-functions/v2/https") return {HttpsError};
   return origLoad.call(this, request, ...rest);
 };
@@ -140,7 +161,7 @@ async function caught(promise) {
   // Monthly cap hit, no credit → throws monthly-limit with structured reason.
   reset();
   store[userPath("u2")] = {teacherPlan: "free"};
-  store[meterPath("u2")] = {counters: {lesson_plan: 2}};
+  store[meterPath("u2")] = {counters: {lesson_plan: 2}}; // at the free cap
   const e2 = await caught(assertAndIncrement("u2", "lesson_plan"));
   ok("monthly cap + no credit throws", e2 instanceof HttpsError);
   ok("monthly throw carries reason=monthly-limit", e2.details && e2.details.reason === "monthly-limit");
@@ -149,7 +170,7 @@ async function caught(promise) {
   // Monthly cap hit WITH a credit → spend one, allow, don't push counter past cap.
   reset();
   store[userPath("u3")] = {teacherPlan: "free", generationCredits: 2};
-  store[meterPath("u3")] = {counters: {lesson_plan: 2}};
+  store[meterPath("u3")] = {counters: {lesson_plan: 2}}; // at the free cap
   const r3 = await assertAndIncrement("u3", "lesson_plan");
   ok("monthly cap + credit is allowed via credit", r3.usedCredit === true && r3.creditsRemaining === 1);
   ok("credit spend decrements the balance (2→1)", store[userPath("u3")].generationCredits === 1);

@@ -19,10 +19,14 @@
  * dashboard surfaces this cron's stats alongside the others.
  */
 
-const admin = require("firebase-admin");
+const {FieldValue, getFirestore} = require("firebase-admin/firestore");
+const {getMessaging} = require("firebase-admin/messaging");
 const {onSchedule} = require("firebase-functions/v2/scheduler");
+const {isPrunableToken, pruneDeadTokensByUid} = require("./notifications/sendPushToUser");
+const {shouldSendPush} = require("./notifications/notificationPrefsCore");
 
 const REMINDER_OPTS = {
+  maxInstances: 1,
   schedule: "every day 16:00",
   timeZone: "Africa/Lusaka",
   region: "us-central1",
@@ -43,8 +47,8 @@ function dateKey(offsetDays = 0) {
 }
 
 const dailyStreakReminders = onSchedule(REMINDER_OPTS, async () => {
-  const db = admin.firestore();
-  const messaging = admin.messaging();
+  const db = getFirestore();
+  const messaging = getMessaging();
   const start = Date.now();
 
   const today = dateKey(0);
@@ -80,7 +84,7 @@ const dailyStreakReminders = onSchedule(REMINDER_OPTS, async () => {
       input: {runType: "daily-streak-reminder", dateKey: today},
       output: {reminder: summary},
       createdBy: "system",
-      createdAt: admin.firestore.FieldValue.serverTimestamp(),
+      createdAt: FieldValue.serverTimestamp(),
       runMs: Date.now() - start,
     });
     return;
@@ -89,9 +93,15 @@ const dailyStreakReminders = onSchedule(REMINDER_OPTS, async () => {
   // Collect (uid, token) pairs across all candidates so we can batch.
   // sendEachForMulticast accepts up to 500 tokens per call.
   const pairs = [];
+  const now = new Date();
   for (const docSnap of snap.docs) {
     const data = docSnap.data() || {};
     if (data.lastAttemptDate === today) continue; // raced — already practised
+    // Respect the learner's notification preferences: skip push if they've
+    // turned off push / the Learning category, or are in quiet hours / muted.
+    // (The in-app nudge still lands via dailyPracticeReminders.) Uses the
+    // already-read user doc, so no extra read.
+    if (!shouldSendPush(data.notificationPrefs, "learning", now)) continue;
     const tokens = Array.isArray(data.fcmTokens) ? data.fcmTokens : [];
     if (tokens.length === 0) continue;
     summary.candidates += 1;
@@ -121,7 +131,19 @@ const dailyStreakReminders = onSchedule(REMINDER_OPTS, async () => {
         notification: {
           icon: "/zedexams-logo.png?v=4",
           badge: "/zedexams-logo.png?v=4",
+          // Collapse onto the previous streak nudge instead of stacking a fresh
+          // one every day — un-collapsed piles read as spam to Chrome. Matches
+          // buildFcmPayload()'s tag scheme for the type "daily_streak".
+          tag: "zedexams-daily_streak",
         },
+      },
+      android: {
+        priority: "high",
+        collapseKey: "zedexams-daily_streak",
+      },
+      data: {
+        link: "https://zedexams.com/dashboard",
+        tag: "zedexams-daily_streak",
       },
     };
 
@@ -142,11 +164,7 @@ const dailyStreakReminders = onSchedule(REMINDER_OPTS, async () => {
       if (res.success) return;
       const code = res.error && res.error.code;
       // The "user uninstalled / revoked" codes — safe to prune.
-      if (
-        code === "messaging/registration-token-not-registered" ||
-        code === "messaging/invalid-registration-token" ||
-        code === "messaging/invalid-argument"
-      ) {
+      if (isPrunableToken(code)) {
         const {uid, token} = slice[idx];
         if (!tokensToRemoveByUid.has(uid)) tokensToRemoveByUid.set(uid, []);
         tokensToRemoveByUid.get(uid).push(token);
@@ -158,19 +176,10 @@ const dailyStreakReminders = onSchedule(REMINDER_OPTS, async () => {
     });
   }
 
-  // Prune dead tokens — best-effort; one updateDoc per user. arrayRemove
-  // is idempotent so a race with a fresh registerToken on the client
-  // can't corrupt anything.
-  for (const [uid, deadTokens] of tokensToRemoveByUid.entries()) {
-    try {
-      await db.collection("users").doc(uid).update({
-        fcmTokens: admin.firestore.FieldValue.arrayRemove(...deadTokens),
-      });
-      summary.pruned += deadTokens.length;
-    } catch (err) {
-      console.warn(`[dailyStreakReminders] prune for ${uid} failed`, err);
-    }
-  }
+  // Prune dead tokens — best-effort; one updateDoc per user via the shared
+  // helper. arrayRemove is idempotent so a race with a fresh registerToken on
+  // the client can't corrupt anything.
+  summary.pruned += await pruneDeadTokensByUid(db, tokensToRemoveByUid);
 
   // Truncate the errors array so the agentJobs doc stays small.
   summary.errors = summary.errors.slice(0, 20);
@@ -182,7 +191,7 @@ const dailyStreakReminders = onSchedule(REMINDER_OPTS, async () => {
     input: {runType: "daily-streak-reminder", dateKey: today},
     output: {reminder: summary},
     createdBy: "system",
-    createdAt: admin.firestore.FieldValue.serverTimestamp(),
+    createdAt: FieldValue.serverTimestamp(),
     runMs: Date.now() - start,
   });
 });

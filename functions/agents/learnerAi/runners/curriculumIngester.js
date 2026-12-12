@@ -88,13 +88,15 @@ function discoverModuleLinks(html, baseUrl) {
   while ((match = re.exec(html)) !== null) {
     if (out.length >= MAX_LINKS_PER_PAGE) break;
     const rawHref = match[1].trim();
-    if (!rawHref || rawHref.startsWith("#") || rawHref.startsWith("javascript:")
-        || rawHref.startsWith("mailto:") || rawHref.startsWith("tel:")) {
-      continue;
-    }
+    if (!rawHref || rawHref.startsWith("#")) continue;
+    // Parse first, then allowlist the protocol. A denylist of schemes
+    // ("javascript:", "mailto:", …) misses variants like "JavaScript:",
+    // "vbscript:", "data:" or whitespace tricks; only http(s) is crawlable.
     let abs;
     try {
-      abs = new URL(rawHref, base).toString();
+      const parsed = new URL(rawHref, base);
+      if (parsed.protocol !== "http:" && parsed.protocol !== "https:") continue;
+      abs = parsed.toString();
     } catch {
       continue;
     }
@@ -163,15 +165,23 @@ function parseHtml(html) {
     const t = m[2].replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
     if (t) headings.push(t);
   }
-  const text = html
-      .replace(/<script[\s\S]*?<\/script>/gi, " ")
-      .replace(/<style[\s\S]*?<\/style>/gi, " ")
-      .replace(/<[^>]+>/g, " ")
-      .replace(/&nbsp;/gi, " ")
-      .replace(/&amp;/gi, "&")
-      .replace(/&lt;/gi, "<")
-      .replace(/&gt;/gi, ">")
-      .replace(/&quot;/gi, "\"")
+  // End tags may carry trailing junk ("</script foo>") — allow attributes in
+  // the close tag so a malformed end tag can't smuggle the element through.
+  let text = html
+      .replace(/<script\b[^>]*>[\s\S]*?<\/script\b[^>]*>/gi, " ")
+      .replace(/<style\b[^>]*>[\s\S]*?<\/style\b[^>]*>/gi, " ");
+  // Strip remaining tags to a fixpoint so removals can't reassemble a tag
+  // (e.g. "<scr<x>ipt>").
+  let prev;
+  do {
+    prev = text;
+    text = text.replace(/<[^>]+>/g, " ");
+  } while (text !== prev);
+  // Decode entities in one pass ("&amp;" handled together with the rest) so a
+  // double-encoded "&amp;lt;" can never decode all the way to "<".
+  const entities = {"nbsp": " ", "amp": "&", "lt": "<", "gt": ">", "quot": "\""};
+  text = text
+      .replace(/&(nbsp|amp|lt|gt|quot);/gi, (m, name) => entities[name.toLowerCase()])
       .replace(/\s+/g, " ")
       .trim();
   return {text, headings};
@@ -181,35 +191,33 @@ async function parsePdf(buffer) {
   if (!buffer || !Buffer.isBuffer(buffer)) {
     return {text: "", headings: []};
   }
-  // Lazy require so unit tests that mock out the runtime don't need
-  // pdf-parse on disk.
-  let pdfParse;
-  try {
-    pdfParse = require("pdf-parse");
-  } catch (err) {
-    return {text: "", headings: [], unsupported: true,
-      reason: `pdf-parse_missing:${(err && err.message || "").slice(0, 80)}`};
+  // pdf-parse v2 (PDFParse class) is wrapped in ../../../pdfTextExtractor,
+  // which lazily requires pdf-parse and never throws — it returns
+  // {unsupported}/{error} so this function keeps its existing
+  // graceful-degradation contract (see issue #1884). The 200-page cap that
+  // v1 expressed as `{max: 200}` maps to the v2 `{first: 200}` page range.
+  const {extractPdfText} = require("../../../pdfTextExtractor");
+  const parsed = await extractPdfText(buffer, {maxPages: 200});
+  if (parsed.unsupported) {
+    return {text: "", headings: [], unsupported: true, reason: parsed.reason};
   }
-  try {
-    const result = await pdfParse(buffer, {max: 200});
-    const text = String(result && result.text || "")
-        .replace(/^@/g, "")
-        .replace(/\r\n/g, "\n")
-        .trim();
-    // Treat short ALL-CAPS or Title-Case lines as headings.
-    const headings = text
-        .split(/\n+/)
-        .map((l) => l.trim())
-        .filter((l) =>
-          l.length > 3 && l.length < 120 &&
-          /^[A-Z0-9][A-Z0-9 :,\-/&()]{2,}$/.test(l),
-        )
-        .slice(0, 200);
-    return {text, headings};
-  } catch (err) {
-    return {text: "", headings: [],
-      error: `pdf_parse_failed:${(err && err.message || "").slice(0, 120)}`};
+  if (parsed.error) {
+    return {text: "", headings: [], error: parsed.error};
   }
+  const text = String(parsed.text || "")
+      .replace(/^@/g, "")
+      .replace(/\r\n/g, "\n")
+      .trim();
+  // Treat short ALL-CAPS or Title-Case lines as headings.
+  const headings = text
+      .split(/\n+/)
+      .map((l) => l.trim())
+      .filter((l) =>
+        l.length > 3 && l.length < 120 &&
+        /^[A-Z0-9][A-Z0-9 :,\-/&()]{2,}$/.test(l),
+      )
+      .slice(0, 200);
+  return {text, headings};
 }
 
 async function parseDocx(buffer) {

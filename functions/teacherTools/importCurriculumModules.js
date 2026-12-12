@@ -14,10 +14,11 @@
  * topic fields (subtopics/outcomes/etc.).
  */
 
-const admin = require("firebase-admin");
+const {FieldValue, getFirestore} = require("firebase-admin/firestore");
 const {onCall, HttpsError} = require("firebase-functions/v2/https");
+const {assertVerifiedAuth} = require("../authGuard");
 
-const {getUserRole} = require("../aiService");
+const {getUserRole, isAdminRole} = require("../aiService");
 const {validateCurriculumModule, buildModuleId} =
   require("./curriculumModuleSchema");
 const {invalidateKbCache, getActiveKbVersion} = require("./cbcKnowledge");
@@ -40,12 +41,11 @@ function buildTopicId(grade, subject, topic) {
 }
 
 exports.importCurriculumModules = onCall(
-    {timeoutSeconds: 120, memory: "256MiB"},
+    {maxInstances: 2, timeoutSeconds: 120, memory: "256MiB"},
     async (request) => {
-      const uid = request.auth && request.auth.uid;
-      if (!uid) throw new HttpsError("unauthenticated", "Please sign in.");
+      const uid = await assertVerifiedAuth(request, "Please sign in.");
       const role = await getUserRole(uid);
-      if (role !== "admin") {
+      if (!isAdminRole(role)) {
         throw new HttpsError("permission-denied", "Admin only.");
       }
 
@@ -63,8 +63,8 @@ exports.importCurriculumModules = onCall(
         );
       }
 
-      const db = admin.firestore();
-      const now = admin.firestore.FieldValue.serverTimestamp();
+      const db = getFirestore();
+      const now = FieldValue.serverTimestamp();
       const BATCH_SIZE = 400;
       // Always write into the runtime-active version so a bulk import lands
       // on whichever syllabus is currently in use.

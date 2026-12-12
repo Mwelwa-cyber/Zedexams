@@ -16,22 +16,29 @@ const {
   canWriteQuiz,
   canonicalType,
   questionKey,
+  numberKey,
+  sanitiseFigureBox,
   planPageBatches,
   selectNewQuestions,
+  filterRecoveredToWanted,
   dedupeBySourceNumber,
   extractionProgress,
   summariseSeenStems,
   normaliseImportedQuestion,
+  classifyContentRole,
   parseSourceNumber,
   findSourceNumberGaps,
   mergeAndRenumber,
   validateImport,
   computeConfidence,
   countByType,
+  confidenceBand,
+  countConfidenceBands,
   buildImportReport,
   canonicalPassageKind,
   normalisePassageRef,
   collectPassages,
+  extractFigureDescription,
   textToParagraphHtml,
   normaliseTable,
   tableToHtml,
@@ -333,6 +340,88 @@ test('empty prompt is rejected', () => {
   assert.equal(normaliseImportedQuestion({prompt: '   ', options: ['a', 'b']}, 0), null);
 });
 
+// ── Phase 5: stem-less spelling/punctuation items must survive normalisation ──
+test('a stem-less item with a printed number + 2 options SURVIVES with an empty prompt', () => {
+  const n = normaliseImportedQuestion({
+    prompt: '', sourceNumber: 26, options: [
+      'Cassava, maize potatoes and wheat are carbohydrate foods.',
+      'Cassava, maize, potatoes and wheat are carbohydrate foods.',
+    ],
+  }, 0);
+  assert.notEqual(n, null, 'must not be dropped — the reconciler fills the Part instruction later');
+  assert.equal(n.prompt, '');
+  assert.equal(n.type, 'mcq', 'the printed choices become MCQ options');
+  assert.equal(n.options.length, 2);
+  assert.equal(n.sourceNumber, 26);
+});
+
+test('a stem-less item with NO printed number is still rejected (cannot be trusted as a real question)', () => {
+  assert.equal(
+    normaliseImportedQuestion({prompt: '', options: ['a', 'b']}, 0), null,
+    'no sourceNumber ⇒ not distinguishable from junk — drop it',
+  );
+});
+
+test('a stem-less item with only 1 option is still rejected', () => {
+  assert.equal(
+    normaliseImportedQuestion({prompt: '', sourceNumber: 5, options: ['only one']}, 0), null,
+  );
+});
+
+test('a stem-less item explicitly typed short_answer keeps its options (never wiped to [])', () => {
+  const n = normaliseImportedQuestion({
+    prompt: '', sourceNumber: 7, type: 'short_answer', options: ['a', 'b', 'c'],
+  }, 0);
+  assert.equal(n.type, 'mcq', 'forced back to mcq so the printed choices are not lost');
+  assert.equal(n.options.length, 3);
+});
+
+// ── Phase 8: sourcePageNumber (real page) stays distinct from sourceNumber (printed number) ──
+test('normaliseImportedQuestion carries sourcePageNumber separately from sourceNumber', () => {
+  const n = normaliseImportedQuestion(
+    {prompt: 'Q?', type: 'mcq', options: ['a', 'b'], sourceNumber: 23, sourcePageNumber: 6}, 0);
+  assert.equal(n.sourceNumber, 23);
+  assert.equal(n.sourcePageNumber, 6);
+  assert.notEqual(n.sourceNumber, n.sourcePageNumber);
+});
+
+test('sourcePageNumber is omitted (not zero/null-written) when the model reports none', () => {
+  const n = normaliseImportedQuestion({prompt: 'Q?', type: 'mcq', options: ['a', 'b'], sourceNumber: 1}, 0);
+  assert.equal('sourcePageNumber' in n, false);
+});
+
+// ── Phase 4: worked-Example / instruction exclusion ─────────────────────────
+test('classifyContentRole trusts an explicit contentRole from the model', () => {
+  assert.equal(classifyContentRole({contentRole: 'example', prompt: 'Anything'}), 'example');
+  assert.equal(classifyContentRole({contentRole: 'instruction', prompt: 'Choose the correct word.'}), 'instruction');
+  assert.equal(classifyContentRole({contentRole: 'heading', prompt: 'SECTION B'}), 'heading');
+  assert.equal(classifyContentRole({contentRole: 'question', prompt: 'Q1'}), 'question');
+  assert.equal(classifyContentRole({contentRole: 'nonsense', prompt: 'Q1'}), 'question', 'unknown value ⇒ default');
+});
+
+test('classifyContentRole honours an explicit isExample flag', () => {
+  assert.equal(classifyContentRole({isExample: true, prompt: 'Whatever text'}), 'example');
+});
+
+test('classifyContentRole rejects an unnumbered "Example:" block by text heuristic', () => {
+  assert.equal(classifyContentRole({prompt: 'Example: The capital of Zambia is Lusaka.'}), 'example');
+  assert.equal(classifyContentRole({prompt: 'Worked Example — solve for x.'}), 'example');
+});
+
+test('classifyContentRole does NOT misclassify a real numbered question mentioning "example"', () => {
+  // A printed number is the deciding signal — a worked Example is NEVER given
+  // its own printed question number on a real paper.
+  assert.equal(
+    classifyContentRole({prompt: 'Example of a renewable energy source?', sourceNumber: 14, options: ['Solar', 'Coal']}),
+    'question',
+  );
+});
+
+test('classifyContentRole defaults an ordinary question to "question"', () => {
+  assert.equal(classifyContentRole({prompt: 'What is the capital of Zambia?', sourceNumber: 1}), 'question');
+  assert.equal(classifyContentRole({}), 'question');
+});
+
 test('answer "never guess" — null answer leaves mcq unknown', () => {
   const n = normaliseImportedQuestion(
     {type: 'mcq', prompt: 'Q?', options: ['a', 'b', 'c', 'd'], correctAnswer: null}, 0);
@@ -467,6 +556,39 @@ test('buildImportReport assembles the studio report', () => {
   assert.ok(report.corrections.some((c) => /duplicate/.test(c)));
   // Extra rounds beyond #segments means the coverage loop recovered questions.
   assert.ok(report.corrections.some((c) => /loop-until-complete/.test(c)));
+});
+
+test('confidenceBand mirrors the shared 0.95/0.80 policy', () => {
+  assert.equal(confidenceBand(0.97), 'auto');
+  assert.equal(confidenceBand(0.85), 'review');
+  assert.equal(confidenceBand(0.5), 'approve');
+  assert.equal(confidenceBand(null), 'review'); // unknown → review, never auto
+});
+
+test('countConfidenceBands tallies only scored questions', () => {
+  const bands = countConfidenceBands([
+    {aiConfidence: 0.99},
+    {aiConfidence: 0.9},
+    {confidence: 0.4}, // falls back to raw confidence field
+    {}, // no score — not counted
+  ]);
+  assert.equal(bands.auto, 1);
+  assert.equal(bands.review, 1);
+  assert.equal(bands.approve, 1);
+  assert.equal(bands.scored, 3);
+});
+
+test('buildImportReport includes a confidence-band breakdown', () => {
+  const report = buildImportReport({
+    questionsImported: 2,
+    questions: [
+      {type: 'mcq', options: ['a', 'b'], answerKnown: true, aiConfidence: 0.98},
+      {type: 'short_answer', options: [], answerKnown: false, aiConfidence: 0.6},
+    ],
+  });
+  assert.equal(report.confidenceBands.auto, 1);
+  assert.equal(report.confidenceBands.approve, 1);
+  assert.equal(report.confidenceBands.scored, 2);
 });
 
 test('buildImportReport flags a truncation-limited run', () => {
@@ -616,6 +738,357 @@ test('buildImportReport reports tablesCaptured + a correction line', () => {
   });
   assert.equal(report.tablesCaptured, 2);
   assert.ok(report.corrections.some(c => /table/.test(c)));
+});
+
+// ── Faithful-transcription fixes: section-scoped numbers, same-stem keeps,
+// ── gap-recovery invention guard, figure/map capture ────────────────────────
+
+test('numberKey scopes the printed number by section label', () => {
+  assert.equal(numberKey({sourceNumber: 3, sectionLabel: 'SECTION B'}), 'section b#3');
+  assert.equal(numberKey({sourceNumber: 3}), '#3');
+  assert.equal(numberKey({sourceNumber: '  Q12. ', sectionLabel: ' Section  A '}), 'section a#12');
+  assert.equal(numberKey({sourceNumber: null}), null);
+  assert.equal(numberKey({}), null);
+});
+
+test('restart-numbering paper: Section B questions are NOT dropped as duplicates', () => {
+  // ECZ Social Studies: Section A runs 1..3, Section B restarts at 1. The old
+  // global number-dedup collided B's 1..3 with A's and silently dropped them —
+  // then renumbering shifted content so positions no longer matched the paper.
+  const paper = [
+    {prompt: 'A1?', options: [], sourceNumber: 1, sectionLabel: 'SECTION A', order: 0},
+    {prompt: 'A2?', options: [], sourceNumber: 2, sectionLabel: 'SECTION A', order: 1},
+    {prompt: 'A3?', options: [], sourceNumber: 3, sectionLabel: 'SECTION A', order: 2},
+    {prompt: 'B1?', options: [], sourceNumber: 1, sectionLabel: 'SECTION B', order: 3},
+    {prompt: 'B2?', options: [], sourceNumber: 2, sectionLabel: 'SECTION B', order: 4},
+    {prompt: 'B3?', options: [], sourceNumber: 3, sectionLabel: 'SECTION B', order: 5},
+  ];
+  const {questions, removed} = dedupeBySourceNumber(paper);
+  assert.equal(questions.length, 6, 'all six questions must survive');
+  assert.equal(removed, 0);
+  // The whole merge keeps them too.
+  const merged = mergeAndRenumber(paper);
+  assert.equal(merged.questions.length, 6);
+  assert.deepEqual(merged.questions.map(x => x.prompt), ['A1?', 'A2?', 'A3?', 'B1?', 'B2?', 'B3?']);
+});
+
+test('restart-numbering: selectNewQuestions keeps Section B Q1 when Section A Q1 is seen', () => {
+  const seenKeys = new Set();
+  const seenNumbers = new Set();
+  selectNewQuestions(seenKeys, [
+    {prompt: 'A1?', options: [], sourceNumber: 1, sectionLabel: 'SECTION A'},
+  ], seenNumbers);
+  const {fresh} = selectNewQuestions(seenKeys, [
+    {prompt: 'B1?', options: [], sourceNumber: 1, sectionLabel: 'SECTION B'},
+  ], seenNumbers);
+  assert.equal(fresh.length, 1, 'restarted Q1 in a new section is a new question');
+});
+
+test('OCR-drift re-read (same section+number, drifted stem) still collapses', () => {
+  const seenKeys = new Set();
+  const seenNumbers = new Set();
+  selectNewQuestions(seenKeys, [
+    {prompt: 'Name the town of Mufulira.', options: [], sourceNumber: 7, sectionLabel: 'SECTION A'},
+  ], seenNumbers);
+  const {fresh} = selectNewQuestions(seenKeys, [
+    // Re-OCR of the same printed question with drifting text.
+    {prompt: 'Name the town of Mufülira.', options: [], sourceNumber: 7, sectionLabel: 'SECTION A'},
+  ], seenNumbers);
+  assert.equal(fresh.length, 0, 'same printed number in the same section is a re-read');
+});
+
+test('two DISTINCT questions sharing a verbatim stem are both kept when numbered (same batch)', () => {
+  // Real papers repeat options-less stems verbatim ("Give a reason for your
+  // answer."). The old stem-only dedup collapsed them, dropping questions and
+  // shifting everything after — part of the "wrong questions" report. Distinct
+  // same-stem questions are printed near each other, so they arrive TOGETHER
+  // in one model response — the exception is deliberately batch-scoped.
+  const paper = [
+    {prompt: 'Give a reason for your answer.', options: [], sourceNumber: 9, order: 0},
+    {prompt: 'Give a reason for your answer.', options: [], sourceNumber: 14, order: 1},
+  ];
+  const deduped = dedupeExtractedQuestions(paper);
+  assert.equal(deduped.length, 2, 'distinct printed numbers ⇒ distinct questions');
+
+  const seenKeys = new Set();
+  const seenNumbers = new Set();
+  const {fresh} = selectNewQuestions(seenKeys, paper, seenNumbers);
+  assert.equal(fresh.length, 2, 'same-batch same-stem pair with distinct numbers both kept');
+});
+
+test('REGRESSION (review): cross-batch same-stem re-read with a DRIFTED number is dropped and never poisons seenNumbers', () => {
+  // Round 0 captures Q12. Round 1 re-reads the SAME question (identical stem)
+  // but misreads the printed number as 17. Keeping it would (a) import a
+  // duplicate and (b) record '#17' so the REAL Q17 arriving later is dropped
+  // and its gap is masked — the confirmed "seenNumbers poisoning" finding.
+  const seenKeys = new Set();
+  const seenNumbers = new Set();
+  selectNewQuestions(seenKeys, [
+    {prompt: 'What is 7 x 8?', options: ['54', '56', '58', '64'], sourceNumber: 12},
+  ], seenNumbers);
+  const round1 = selectNewQuestions(seenKeys, [
+    {prompt: 'What is 7 x 8?', options: ['54', '56', '58', '64'], sourceNumber: 17},
+  ], seenNumbers);
+  assert.equal(round1.fresh.length, 0, 'cross-batch stem repeat is a re-read, drifted number or not');
+  assert.equal(seenNumbers.has('#17'), false, 'the drifted number must NOT be recorded');
+  // The genuine Q17 still gets in.
+  const round2 = selectNewQuestions(seenKeys, [
+    {prompt: 'Name the largest lake in Zambia.', options: [], sourceNumber: 17},
+  ], seenNumbers);
+  assert.equal(round2.fresh.length, 1, 'the REAL Q17 must survive');
+});
+
+test('REGRESSION (review): sectionLabel drift on a re-read cannot create a duplicate', () => {
+  const seenKeys = new Set();
+  const seenNumbers = new Set();
+  selectNewQuestions(seenKeys, [
+    {prompt: 'Explain the water cycle.', options: [], sourceNumber: 5, sectionLabel: 'SECTION B'},
+  ], seenNumbers);
+  // Continuation round re-emits the identical question but omits the label.
+  const {fresh} = selectNewQuestions(seenKeys, [
+    {prompt: 'Explain the water cycle.', options: [], sourceNumber: 5},
+  ], seenNumbers);
+  assert.equal(fresh.length, 0, 'label drift must not defeat the stem dedupe');
+});
+
+test('REGRESSION (review): a verbatim question re-numbered to a wanted gap is rejected end-to-end', () => {
+  // The gap-recovery invention mode: paper is missing Q4; the model "finds" it
+  // by re-numbering already-captured Q6 verbatim. filterRecoveredToWanted
+  // passes it (the number IS wanted, by construction) — the cross-batch stem
+  // dedupe is the layer that must kill it, leaving the gap honestly open.
+  const seenKeys = new Set();
+  const seenNumbers = new Set();
+  const q6 = {prompt: 'Which river forms the border with Zimbabwe?', options: ['Kafue', 'Zambezi', 'Luangwa', 'Chambeshi'], sourceNumber: 6};
+  selectNewQuestions(seenKeys, [q6], seenNumbers);
+  const recovered = filterRecoveredToWanted([{...q6, sourceNumber: 4}], [4]);
+  assert.equal(recovered.length, 1, 'the wanted-number filter alone cannot catch re-numbering');
+  const {fresh} = selectNewQuestions(seenKeys, recovered, seenNumbers);
+  assert.equal(fresh.length, 0, 'the cross-batch stem dedupe rejects the invented copy');
+  assert.equal(seenNumbers.has('#4'), false, 'gap 4 stays open for the report/gate');
+});
+
+test('unnumbered identical stems still collapse (conservative default)', () => {
+  const paper = [
+    {prompt: 'Give a reason for your answer.', options: [], order: 0},
+    {prompt: 'Give a reason for your answer.', options: [], order: 1},
+  ];
+  assert.equal(dedupeExtractedQuestions(paper).length, 1);
+  const seenKeys = new Set();
+  const {fresh} = selectNewQuestions(seenKeys, paper, new Set());
+  assert.equal(fresh.length, 1);
+});
+
+test('gap-recovery invention guard: only the explicitly requested numbers survive', () => {
+  // The model was asked for gaps [4, 7] but returned: a legit Q4, a re-worded
+  // question re-numbered to 12 (NOT requested — an invention), and an
+  // unnumbered fragment. Only Q4 may enter the paper.
+  const recovered = [
+    {prompt: 'What is the capital of Zambia?', sourceNumber: 4},
+    {prompt: 'A re-worded question that is not printed on the paper.', sourceNumber: 12},
+    {prompt: 'An unnumbered fragment.', sourceNumber: null},
+  ];
+  const kept = filterRecoveredToWanted(recovered, [4, 7]);
+  assert.equal(kept.length, 1);
+  assert.equal(kept[0].sourceNumber, 4);
+  // Robust to empty/garbage inputs.
+  assert.deepEqual(filterRecoveredToWanted(recovered, []), []);
+  assert.deepEqual(filterRecoveredToWanted(null, [4]), []);
+});
+
+test('normaliseImportedQuestion carries the printed section label', () => {
+  const n = normaliseImportedQuestion({prompt: 'Q?', type: 'short_answer', sectionLabel: ' SECTION B '}, 0);
+  assert.equal(n.sectionLabel, 'SECTION B');
+  const bare = normaliseImportedQuestion({prompt: 'Q?', type: 'short_answer'}, 0);
+  assert.equal('sectionLabel' in bare, false, 'no label ⇒ field omitted (no Firestore undefined)');
+});
+
+// ── Figure/map capture ───────────────────────────────────────────────────────
+
+test('sanitiseFigureBox clamps, rejects degenerate, keeps a full-page map', () => {
+  assert.deepEqual(sanitiseFigureBox({x: 0.1, y: 0.2, w: 0.5, h: 0.4}), {x: 0.1, y: 0.2, w: 0.5, h: 0.4});
+  // Overflow past the page edge is clamped, not rejected.
+  assert.deepEqual(sanitiseFigureBox({x: 0.8, y: 0.8, w: 0.5, h: 0.5}), {x: 0.8, y: 0.8, w: 0.19999999999999996, h: 0.19999999999999996});
+  // A full-page map is a REAL figure (unlike the scanned-quiz sanitiser).
+  assert.ok(sanitiseFigureBox({x: 0, y: 0, w: 1, h: 1}));
+  // Degenerate slivers and junk are rejected.
+  assert.equal(sanitiseFigureBox({x: 0.1, y: 0.1, w: 0.001, h: 0.5}), null);
+  assert.equal(sanitiseFigureBox({x: 'a', y: 0, w: 0.5, h: 0.5}), null);
+  assert.equal(sanitiseFigureBox(null), null);
+});
+
+test('normalisePassageRef carries sourcePage + figureBox; a page-only map survives', () => {
+  const p = normalisePassageRef({ref: 'P1', kind: 'map', sourcePage: 3, figureBox: {x: 0.1, y: 0.1, w: 0.8, h: 0.5}});
+  assert.equal(p.sourcePage, 3);
+  assert.deepEqual(p.figureBox, {x: 0.1, y: 0.1, w: 0.8, h: 0.5});
+  // No ref/title/text/table but a printed page: still a usable map descriptor.
+  const pageOnly = normalisePassageRef({kind: 'map', sourcePage: 4});
+  assert.ok(pageOnly, 'page-located figure must not be discarded');
+  assert.equal(pageOnly.ref, 'page:4');
+  assert.equal(pageOnly.kind, 'map');
+});
+
+test('collectPassages KEEPS a text-less map that carries a printed location', () => {
+  // The vanishing-map regression: a pure visual map (no OCR-able text, one
+  // grouped question captured) was dropped as a "mislabelled standalone",
+  // erasing the map block entirely.
+  const qs = [
+    {prompt: 'Which town is marked X?', order: 0, passage: {ref: 'M1', kind: 'map', text: '', sourcePage: 2, figureBox: {x: 0.1, y: 0.1, w: 0.8, h: 0.6}}},
+  ];
+  const {passages, questions} = collectPassages(qs);
+  assert.equal(passages.length, 1, 'map block with a location must be kept');
+  assert.equal(passages[0].passageKind, 'map');
+  assert.equal(passages[0].sourcePage, 2);
+  assert.deepEqual(passages[0].figureBox, {x: 0.1, y: 0.1, w: 0.8, h: 0.6});
+  assert.equal(questions[0].passageId, 'p001');
+});
+
+test('collectPassages: page + box travel as an ATOMIC pair — re-reads never mix', () => {
+  // A box only means anything on the page it was reported with. Mixing one
+  // read's page with another's box crops a random region (confirmed finding).
+  const qs = [
+    {prompt: 'Q1', order: 0, passage: {ref: 'M1', kind: 'map', text: 'Study the map.', sourcePage: 2, figureBox: {x: 0.2, y: 0.2, w: 0.3, h: 0.3}}},
+    {prompt: 'Q2', order: 1, passage: {ref: 'M1', kind: 'map', text: 'Study the map.', sourcePage: 5, figureBox: {x: 0.1, y: 0.1, w: 0.8, h: 0.6}}},
+  ];
+  const {passages} = collectPassages(qs);
+  assert.equal(passages.length, 1);
+  assert.equal(passages[0].sourcePage, 2, 'first complete pair wins');
+  assert.deepEqual(passages[0].figureBox, {x: 0.2, y: 0.2, w: 0.3, h: 0.3},
+    "page 2's own box — never page 5's box on page 2");
+});
+
+test('collectPassages: a complete page+box pair beats a page-only report; larger box wins on the SAME page', () => {
+  const qs = [
+    {prompt: 'Q1', order: 0, passage: {ref: 'M1', kind: 'map', text: 'Map.', sourcePage: 2}},
+    {prompt: 'Q2', order: 1, passage: {ref: 'M1', kind: 'map', text: 'Map.', sourcePage: 3, figureBox: {x: 0.1, y: 0.1, w: 0.4, h: 0.3}}},
+    {prompt: 'Q3', order: 2, passage: {ref: 'M1', kind: 'map', text: 'Map.', sourcePage: 3, figureBox: {x: 0.05, y: 0.05, w: 0.9, h: 0.6}}},
+  ];
+  const {passages} = collectPassages(qs);
+  assert.equal(passages[0].sourcePage, 3, 'complete pair replaces page-only');
+  assert.deepEqual(passages[0].figureBox, {x: 0.05, y: 0.05, w: 0.9, h: 0.6}, 'largest same-page box wins');
+});
+
+test('collectPassages: figure location NEVER attaches to a comprehension passage', () => {
+  // A comprehension passage is its text; attaching the raw page scan under a
+  // story because the model reported its start page was a confirmed
+  // mis-feature. Location only travels on map passages.
+  const qs = [
+    {prompt: 'Q1', order: 0, passage: {ref: 'P1', kind: 'comprehension', text: 'A long story about a farmer...', sourcePage: 2, figureBox: {x: 0, y: 0, w: 0.9, h: 0.9}}},
+    {prompt: 'Q2', order: 1, passage: {ref: 'P1', kind: 'comprehension', text: ''}},
+  ];
+  const {passages} = collectPassages(qs);
+  assert.equal(passages.length, 1);
+  assert.equal('sourcePage' in passages[0], false);
+  assert.equal('figureBox' in passages[0], false);
+});
+
+test('findSourceNumberGaps is SECTION-SCOPED: a restart paper cannot mask a missing question', () => {
+  // Section A is complete 1..5; Section B (restarted numbering) is missing 3.
+  // The old global union {1..5} looked complete — the gap was invisible to
+  // recovery AND to the gate's missing-numbers blocker.
+  const qs = [
+    ...[1, 2, 3, 4, 5].map(n => ({sourceNumber: n, sectionLabel: 'SECTION A'})),
+    ...[1, 2, 4, 5].map(n => ({sourceNumber: n, sectionLabel: 'SECTION B'})),
+  ];
+  assert.deepEqual(findSourceNumberGaps(qs), [3]);
+  // A section with too few numbers of its own is not trusted (no phantom gaps
+  // from one stray mislabelled question).
+  const sparse = [
+    ...[1, 2, 3, 4, 5].map(n => ({sourceNumber: n, sectionLabel: 'SECTION A'})),
+    {sourceNumber: 9, sectionLabel: 'SECTIN A (typo)'},
+  ];
+  assert.deepEqual(findSourceNumberGaps(sparse), []);
+});
+
+test('collectPassages still drops a text-less LONE block with no location (misfire guard)', () => {
+  const qs = [
+    {prompt: 'Q1', order: 0, passage: {ref: 'X1', kind: 'comprehension', text: ''}},
+  ];
+  const {passages, questions} = collectPassages(qs);
+  assert.equal(passages.length, 0);
+  assert.equal(questions[0].passageId, null);
+});
+
+test('buildImportReport carries figures + engineVersion for the studio', () => {
+  const report = buildImportReport({
+    questionsImported: 2,
+    questions: [{type: 'mcq', options: ['a', 'b'], answerKnown: true}],
+    figures: [{passageId: 'p001', title: 'Map of Zambia', sourcePage: 2, box: {x: 0, y: 0, w: 1, h: 0.5}}],
+    engineVersion: '2026.07.02-faithful1',
+  });
+  assert.equal(report.figures.length, 1);
+  assert.equal(report.figures[0].passageId, 'p001');
+  assert.equal(report.engineVersion, '2026.07.02-faithful1');
+  assert.ok(report.corrections.some(c => /figure|map/i.test(c)));
+  // Absent inputs degrade to safe defaults.
+  const bare = buildImportReport({questions: []});
+  assert.deepEqual(bare.figures, []);
+  assert.equal(bare.engineVersion, '');
+});
+
+// ── Question-own figures (crop-from-page pipeline) ──────────────────────────
+test('normaliseImportedQuestion carries hasFigure + figureBox', () => {
+  const n = normaliseImportedQuestion({
+    prompt: 'Which activity is being performed in the picture shown below?',
+    options: ['Field event', 'Track event', 'Relay', 'Gymnastics'],
+    type: 'mcq', sourceNumber: 6, sourcePageNumber: 3,
+    hasFigure: true, figureBox: {x: 0.1, y: 0.4, w: 0.5, h: 0.3},
+  }, 0);
+  assert.equal(n.hasFigure, true);
+  assert.deepEqual(n.figureBox, {x: 0.1, y: 0.4, w: 0.5, h: 0.3});
+  assert.equal(n.sourcePageNumber, 3);
+});
+
+test('normaliseImportedQuestion: a degenerate figureBox drops but hasFigure survives', () => {
+  const n = normaliseImportedQuestion({
+    prompt: 'Name the object shown.', type: 'short_answer',
+    sourceNumber: 2, sourcePageNumber: 1,
+    hasFigure: true, figureBox: {x: 0.1, y: 0.1, w: 0.001, h: 0.5},
+  }, 0);
+  assert.equal(n.hasFigure, true);
+  assert.equal(n.figureBox, undefined);
+});
+
+test('extractFigureDescription strips an inline "[Picture shows …]" into the description', () => {
+  const {prompt, figureDescription} = extractFigureDescription(
+    'Which activity is being performed in the picture shown below? [Picture shows a person performing a running/sprinting action]',
+  );
+  assert.equal(prompt, 'Which activity is being performed in the picture shown below?');
+  assert.ok(/running\/sprinting/.test(figureDescription));
+});
+
+test('extractFigureDescription leaves terse cross-references and [UNCLEAR] alone', () => {
+  const a = extractFigureDescription('Study the diagram (figure 2) and answer.');
+  assert.equal(a.prompt, 'Study the diagram (figure 2) and answer.');
+  assert.equal(a.figureDescription, '');
+  const b = extractFigureDescription('The result was [UNCLEAR] metres.');
+  assert.equal(b.prompt, 'The result was [UNCLEAR] metres.');
+  assert.equal(b.figureDescription, '');
+});
+
+test('extractFigureDescription never erases a description-only prompt', () => {
+  const {prompt, figureDescription} = extractFigureDescription('[Picture shows a maize plant with roots]');
+  assert.equal(prompt, '[Picture shows a maize plant with roots]');
+  assert.ok(/maize plant/.test(figureDescription));
+});
+
+test('normaliseImportedQuestion moves a prose picture-description out of the stem', () => {
+  const n = normaliseImportedQuestion({
+    prompt: 'Which activity is shown? [Picture shows a person sprinting on a track]',
+    options: ['Field event', 'Track event', 'Relay', 'Gymnastics'],
+    type: 'mcq', sourceNumber: 6, sourcePageNumber: 3,
+  }, 0);
+  assert.equal(n.prompt, 'Which activity is shown?');
+  assert.ok(/sprinting/.test(n.figureDescription));
+  assert.equal(n.hasFigure, true, 'a stripped description is itself a figure signal');
+});
+
+test('importPastPaperQuestions is admin-only (teacher is self-assignable)', () => {
+  const src = require('node:fs').readFileSync(require('node:path').join(__dirname, 'pastPaperImport.js'), 'utf8');
+  const handler = src.slice(src.indexOf('function createImportPastPaperQuestions'));
+  const gate = handler.slice(0, handler.indexOf('assertCallableRateLimit'));
+  assert.match(gate, /if \(!isAdminRole\(role\)\)/);
+  assert.doesNotMatch(gate, /isStaffRole\(role\)/);
+  assert.doesNotMatch(handler, /isAdmin: role === "admin"/, 'superAdmin must count as admin');
 });
 
 // ── Report ──────────────────────────────────────────────────────────────────

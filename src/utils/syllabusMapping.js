@@ -14,6 +14,19 @@
  * require the JSON-mapping subset without touching the SDKs.
  */
 
+// Pure text helpers shared with the curriculum parser (page-break fragment
+// healing + joined-competence splitting) — no SDK imports there either.
+import { joinCellText, splitSpecificOutcomes } from './curriculum2013Parser.js'
+// Defensive splitter for TOPIC cells that glued a topic + its first sub-topic
+// into one value at a PDF page break (see curriculumTopicCell.js). Applied here
+// so EVERY picker + coverage consumer of this normaliser gets the corrected
+// hierarchy even if a future re-import reintroduces the concatenation.
+import { splitConcatenatedTopicCell } from './curriculumTopicCell.js'
+// Documents that carry two independently-numbered syllabi under one title
+// (Commerce & Principles of Accounts) are cut into their sections here so each
+// half gets its own canonical subject key.
+import { resolveSplitSubjects } from './syllabusSubjectSplit.js'
+
 // ── Subject-key mapping ──────────────────────────────────────────────────
 // The Syllabi Studio uses long human-readable subject names (e.g.
 // "Mathematics Syllabus (Forms 1-4)"). The CBC KB uses canonical slug
@@ -21,6 +34,16 @@
 // subject can map to several Studio subjects (one per grade band).
 
 export const STUDIO_SUBJECT_TO_KB = {
+  'Agricultural Science Syllabus (Forms 1-4)':     'agricultural_science',
+  'Art & Design Syllabus (Forms 1-4)':             'art_and_design',
+  'Biology Syllabus (Forms 1-4)':                  'biology',
+  'English Syllabus (Forms 1-4)':                  'english',
+  // This ONE document carries two independently-numbered syllabi. The value
+  // here is only the fallback for a sheet whose sections can't be resolved —
+  // syllabiToKbTopics splits the rows into 'commerce' and
+  // 'principles_of_accounts' per syllabusSubjectSplit.js.
+  'Commerce & Principles of Accounts Syllabus (Forms 1-4)': 'commerce_and_principles_of_accounts',
+  'Design & Technology Studies Syllabus (Forms 1-4)': 'design_and_technology_studies',
   'Early Childhood Education Syllabi (3-5 Years)': 'expressive_arts',
   'Lower Primary Syllabi (Grades 1-3)':            'english',
   'English Language Syllabus (Grades 4-6)':        'english',
@@ -29,19 +52,37 @@ export const STUDIO_SUBJECT_TO_KB = {
   'Social Studies Syllabus (Grades 4-6)':          'social_studies',
   'Home Economics & Hospitality Syllabus (Grades 4-6)': 'home_economics',
   'Technology Studies Syllabus (Grades 4-6)':      'technology_studies',
+  'Expressive Arts Syllabus (Grades 4-6)':         'expressive_arts',
+  'Zambian Languages Syllabus (Grades 4-6)':       'zambian_language',
   'Mathematics Syllabus (Forms 1-4)':              'mathematics',
-  'Mathematics II Syllabus (Forms 1-4)':           'mathematics',
+  // Mathematics II is its own Forms 1-4 syllabus, numbered from 1.1 like
+  // Mathematics is — Form 1 alone has 13 topics against Mathematics' 9, and
+  // Form 4 adds Earth Geometry and Calculus. Filing both under `mathematics`
+  // made 29 of their codes collide at G8-G11.
+  'Mathematics II Syllabus (Forms 1-4)':           'mathematics_ii',
   'Physics Syllabus (Forms 1-4)':                  'physics',
   'History Syllabus (Forms 1-4)':                  'history',
   'Geography Syllabus (Forms 1-4)':                'geography',
   'ICT Syllabus (Forms 1-4)':                      'technology_studies',
-  'Literature in English Syllabus (Forms 1-4)':    'english',
+  // Literature in English is its own examinable subject with its own numbering
+  // (1.1.1 LITERATURE, 2.2.1 PROSE, …). Filing it under `english` put it in the
+  // same bucket as the English language syllabus, whose codes start at 1.1.1
+  // too, so 4 of them collided at G8-G9. `english` itself is untouched — it stays
+  // correct at every grade in both curricula; only Literature moved out.
+  'Literature in English Syllabus (Forms 1-4)':    'literature_in_english',
   'Religious Education Syllabus (Forms 1-4)':      'religious_education',
   'Physical Education Syllabus (Forms 1-4)':       'physical_education',
-  'Food & Nutrition Syllabus (Forms 1-4)':         'home_economics',
-  'Fashion & Fabrics Syllabus (Forms 1-4)':        'home_economics',
-  'Hospitality Management Syllabus (Forms 1-4)':   'home_economics',
+  // The three CBC Forms 1-4 home-economics pathways are three separate
+  // examinable subjects, each shipped as its own document and each numbering its
+  // topics from 1.1. Filing all three under home_economics collided their codes
+  // with each other at G8-G11. home_economics stays the key for the ONE place it
+  // genuinely is one subject — the "(Grades 4-6)" document above.
+  'Food & Nutrition Syllabus (Forms 1-4)':         'food_and_nutrition',
+  'Fashion & Fabrics Syllabus (Forms 1-4)':        'fashion_and_fabrics',
+  'Hospitality Management Syllabus (Forms 1-4)':   'hospitality_management',
+  'Music & Creative Arts Syllabus (Forms 1-4)':    'music_and_creative_arts',
   'Travel & Tourism Syllabus (Forms 1-4)':         'social_studies',
+  'Zambian Languages Syllabus (Forms 1-4)':        'zambian_language',
 }
 
 // ── Sheet-name → grade ───────────────────────────────────────────────────
@@ -92,7 +133,11 @@ export function sheetNameToGrade(sheetName) {
   return ''
 }
 
-export function studioSubjectToKbSubject(studioSubject, sheetName) {
+export function studioSubjectToKbSubject(studioSubject, sheetName, subjectOverride = '') {
+  // A split document (Commerce & Principles of Accounts) resolves per topic
+  // row, not per sheet — syllabiToKbTopics works out which section a row is in
+  // and passes the answer down. Everything else ignores this argument.
+  if (subjectOverride) return subjectOverride
   // ECE + Lower Primary have ONE top-level syllabus that bundles every
   // strand (English, Zambian Languages, Maths & Science, Creative). The
   // canonical CBC subject lives in the sheet name, not the top-level
@@ -172,15 +217,45 @@ export function rowsWithPropagatedTopic(rows) {
     if (row.type !== 'data') continue
     const cells = row.cells || {}
     if (isHeaderEchoRow(cells)) continue
-    const raw = String(cells.TOPIC || '').trim()
-    if (raw) topic = raw
+    // Drop garbled "revision recap" rows: a TOPIC cell containing the leaked
+    // "SUB-TOPIC" column header is a scrambled multi-column recap the PDF
+    // extraction mangled, never a real topic. Guards against a re-import
+    // reintroducing them (see scripts/remove-garbled-recap-rows.mjs).
+    if (/sub\s*-?\s*topic/i.test(String(cells.TOPIC || ''))) continue
+    // Split a concatenated TOPIC cell (topic glued to its first sub-topic with
+    // an empty SUB-TOPIC cell) before reading either. A well-formed cell is
+    // returned unchanged, so this is a no-op on already-repaired data.
+    const rawTopicCell = String(cells.TOPIC || '').trim()
+    const rawSubCell = String(cells['SUB-TOPIC'] || cells.SUBTOPIC || '').trim()
+    const fixed = splitConcatenatedTopicCell(rawTopicCell, rawSubCell)
+    const raw = rawTopicCell // preserve "was the TOPIC cell non-empty?" semantics
+    if (fixed.topic) topic = fixed.topic
+    const rawCompetence = String(cells['SPECIFIC COMPETENCES'] || '').trim()
+    // Same split one tier down: a SUB-TOPIC cell that glued a sub-topic + its
+    // first specific competence ("2.1.9.2 Making an Offer 2.1.9.2.1 …"). The
+    // recovered competence backfills an empty SPECIFIC COMPETENCES cell.
+    const subFixed = splitConcatenatedTopicCell(fixed.subtopic, rawCompetence)
+    const subtopic = subFixed.topic
+    const specificCompetence = subFixed.subtopic
+    const learningActivities = String(cells['LEARNING ACTIVITIES'] || '').trim()
+    const expectedStandard = String(cells['EXPECTED STANDARD'] || '').trim()
+    // Page-break continuation row: no sub-topic and no competence, only the
+    // tail of the previous row's activities/standard cells (the PDFs split
+    // those cells mid-phrase at page breaks). Join it back onto the previous
+    // row instead of emitting a fragment row the pickers can't attach.
+    const prev = out.length ? out[out.length - 1] : null
+    if (prev && !raw && !subtopic && !specificCompetence && (learningActivities || expectedStandard)) {
+      prev.learningActivities = joinCellText(prev.learningActivities, learningActivities)
+      prev.expectedStandard = joinCellText(prev.expectedStandard, expectedStandard)
+      continue
+    }
     out.push({
       topic,
       section,
-      subtopic: String(cells['SUB-TOPIC'] || cells.SUBTOPIC || '').trim(),
-      specificCompetence: String(cells['SPECIFIC COMPETENCES'] || '').trim(),
-      learningActivities: String(cells['LEARNING ACTIVITIES'] || '').trim(),
-      expectedStandard: String(cells['EXPECTED STANDARD'] || '').trim(),
+      subtopic,
+      specificCompetence,
+      learningActivities,
+      expectedStandard,
     })
   }
 
@@ -214,9 +289,9 @@ export function rowKey(studioSubject, sheetName, topic, subtopic) {
  * the same {grade, subject, topic} so each KB entry carries every
  * sub-topic for that topic at that grade level.
  */
-export function rowToTopicFragment({ row, studioSubject, sheetName }) {
+export function rowToTopicFragment({ row, studioSubject, sheetName, subjectOverride = '' }) {
   const grade = sheetNameToGrade(sheetName)
-  const subject = studioSubjectToKbSubject(studioSubject, sheetName)
+  const subject = studioSubjectToKbSubject(studioSubject, sheetName, subjectOverride)
   if (!grade || !subject || !row.topic) return null
   return {
     grade,
@@ -267,8 +342,12 @@ export function fragmentsToTopics(fragments) {
       // outcome too so the legacy renderContextBlock() path still has
       // something to put under "Typical Specific Outcomes" for callers
       // that match at the topic level (not at the subtopic level).
+      // A cell can hold SEVERAL coded competences (the ECE sheets join
+      // "0.1.1.6.1 Name… 0.1.1.6.2 Use…") — split so each is its own outcome.
       if (frag.subtopic.specificCompetence) {
-        entry.specificOutcomes.push(frag.subtopic.specificCompetence)
+        for (const o of splitSpecificOutcomes(frag.subtopic.specificCompetence)) {
+          entry.specificOutcomes.push(o.code ? `${o.code} ${o.statement}` : o.statement)
+        }
       }
     }
   }
@@ -287,17 +366,44 @@ function slug(s) {
  * the client admin page (so the merge happens once) and the server-side
  * `curriculumDataLoader.js`.
  */
-export function syllabiToKbTopics(rawData) {
+export function syllabiToKbTopics(rawData, options = {}) {
   if (!rawData || typeof rawData !== 'object') return []
+  const onSplitIssue = typeof options.onSplitIssue === 'function' ? options.onSplitIssue : null
   const fragments = []
   for (const [studioSubject, sheets] of Object.entries(rawData)) {
     for (const [sheetName, sheet] of Object.entries(sheets || {})) {
       const rows = rowsWithPropagatedTopic(sheet?.rows || [])
+      // A document that bundles two independently-numbered syllabi is cut into
+      // its sections here — once per sheet, before any row is converted, so
+      // every row of a section gets the same canonical subject. An ambiguous
+      // sheet reassigns nothing and is reported instead.
+      const split = resolveSplitSubjects(studioSubject, distinctTopicsInOrder(rows))
+      if (split?.ambiguous && onSplitIssue) {
+        onSplitIssue({ studioSubject, sheetName, reason: split.reason })
+      }
       for (const row of rows) {
-        const frag = rowToTopicFragment({ row, studioSubject, sheetName })
+        const frag = rowToTopicFragment({
+          row,
+          studioSubject,
+          sheetName,
+          subjectOverride: split?.byTopic.get(row.topic) || '',
+        })
         if (frag) fragments.push(frag)
       }
     }
   }
   return fragmentsToTopics(fragments)
+}
+
+/** Topic labels in first-appearance order — what the section split reads. */
+function distinctTopicsInOrder(rows) {
+  const seen = new Set()
+  const out = []
+  for (const row of rows) {
+    const topic = String(row?.topic || '').trim()
+    if (!topic || seen.has(topic)) continue
+    seen.add(topic)
+    out.push(topic)
+  }
+  return out
 }

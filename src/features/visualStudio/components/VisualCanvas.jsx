@@ -11,6 +11,9 @@
  */
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useAutosavePreference } from '../../../hooks/useAutosavePreference'
+import { useDebouncedDraftWrite } from '../../../hooks/useDebouncedDraftWrite'
+import { visualDraftKey, canvasSignature, buildVisualDraftPayload } from '../lib/visualDraftCore'
 import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../../../contexts/AuthContext'
 import { bakeVisual, downloadBlob } from '../lib/visualCanvasRaster'
@@ -19,13 +22,17 @@ import {
   buildAssessmentDiagramHandoff, defaultFollowUps, DEFAULT_DIAGRAM_INSTRUCTION,
 } from '../lib/visualVersions'
 import { uploadVisualImage, saveVisualAsset } from '../services/visualAssetService'
+import { requestAutoLabels } from '../services/autoLabelService'
+import {
+  proposalsToCanvasObjects, isLowConfidence, lowConfidenceCount, autoLabelResultMessage,
+} from '../lib/autoLabelClient'
 import { writeVisualHandoff } from '../../../utils/studioHandoff'
 import { runExportPreflight } from '../../../utils/exportPreflight'
 import { downloadHtmlAsPdf } from '../../../utils/htmlToPdf'
 import { submitPictureToBank } from '../../../utils/pictureBankService'
 import { deriveKeywords } from '../lib/visualPrompt'
 import { outputTypeToVersion } from '../lib/visualStudioMeta'
-import ImageEditorModal from '../../../components/teacher/ImageEditorModal'
+import ImageEditorModal from '../../../shared/components/ImageEditorModal'
 import ExportPreflightModal from './ExportPreflightModal'
 import {
   IconCursor, IconTag, IconText, IconArrow, IconBox, IconUndo, IconRedo,
@@ -74,25 +81,28 @@ function withLetters(objects) {
   })
 }
 
-export default function VisualCanvas({ visual, onBack, onToast }) {
+// `resume` is a parsed canvas draft (visualDraftCore.parseVisualDraft) when the
+// teacher is picking up unsaved work; its state seeds everything below and its
+// `visual` arrives as the `visual` prop.
+export default function VisualCanvas({ visual, resume = null, onBack, onToast }) {
   const { currentUser, userProfile } = useAuth()
   const navigate = useNavigate()
   const uid = currentUser?.uid
 
-  const [objects, setObjects] = useState(visual?.labels || [])
+  const [objects, setObjects] = useState(resume?.state.objects ?? (visual?.labels || []))
   const [past, setPast] = useState([])
   const [future, setFuture] = useState([])
   const [selectedId, setSelectedId] = useState(null)
   const [tool, setTool] = useState('select')
   const [color, setColor] = useState('#111111')
-  const [version, setVersion] = useState(visual?.outputType ? outputTypeToVersion(visual.outputType) : 'teacher')
+  const [version, setVersion] = useState(resume?.state.version ?? (visual?.outputType ? outputTypeToVersion(visual.outputType) : 'teacher'))
   const [locked, setLocked] = useState(false)
-  const [title, setTitle] = useState(visual?.title || 'Untitled visual')
-  const [instruction, setInstruction] = useState(DEFAULT_DIAGRAM_INSTRUCTION)
+  const [title, setTitle] = useState(resume?.state.title ?? (visual?.title || 'Untitled visual'))
+  const [instruction, setInstruction] = useState(resume?.state.instruction ?? DEFAULT_DIAGRAM_INSTRUCTION)
   // Assessment Diagram mode: free-text follow-up questions printed BELOW the
   // diagram ("State the function of part Q." …). The "Name the parts P, Q, R"
   // question is generated from the labels by buildAssessmentDiagramHandoff.
-  const [followUps, setFollowUps] = useState([])
+  const [followUps, setFollowUps] = useState(resume?.state.followUps ?? [])
   // The working image. Starts as the generated/selected picture; "Adjust image"
   // (crop/rotate/B&W via the shared ImageEditorModal) replaces it in place.
   const [imageUrl, setImageUrl] = useState(visual?.imageUrl || '')
@@ -104,6 +114,32 @@ export default function VisualCanvas({ visual, onBack, onToast }) {
 
   const canvasRef = useRef(null)
   const dragRef = useRef(null)
+
+  // Edits live in React state until Save, and a refresh drops the page back to
+  // Home — so a draft of the canvas is kept locally (one per user) and the Studio
+  // offers to resume it. "Unchanged since open" files nothing; the baseline is
+  // captured once, or carried over from the draft being resumed.
+  const autosaveOn = useAutosavePreference()
+  const baselineRef = useRef(
+    resume
+      ? resume.baselineSignature
+      : canvasSignature({
+        objects, title, version, instruction, followUps,
+      }),
+  )
+  const draftPayload = useMemo(() => buildVisualDraftPayload({
+    uid,
+    visual,
+    imageUrl,
+    state: { objects, title, version, instruction, followUps },
+    baselineSignature: baselineRef.current,
+  }), [uid, visual, imageUrl, objects, title, version, instruction, followUps])
+  const { cancel: cancelDraftWrite } = useDebouncedDraftWrite({
+    enabled: autosaveOn,
+    delay: 1000,
+    payload: draftPayload,
+    write: (p) => { try { localStorage.setItem(p.key, JSON.stringify(p.draft)) } catch { /* quota / private mode */ } },
+  })
 
   const lettered = useMemo(() => withLetters(objects), [objects])
   const labelObjs = useMemo(
@@ -154,13 +190,17 @@ export default function VisualCanvas({ visual, onBack, onToast }) {
     function onKey(e) {
       const tag = (e.target.tagName || '').toLowerCase()
       if (tag === 'input' || tag === 'textarea') return
+      // e.key is undefined for some IME / Android soft-keyboard keydown
+      // events — guard before .toLowerCase() so this window listener can't
+      // throw (same crash class as #1438).
+      const key = (e.key || '').toLowerCase()
       if ((e.key === 'Delete' || e.key === 'Backspace') && selectedId) {
         e.preventDefault()
         commit(objects.filter((o) => o.id !== selectedId))
         setSelectedId(null)
-      } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z' && !e.shiftKey) {
+      } else if ((e.ctrlKey || e.metaKey) && key === 'z' && !e.shiftKey) {
         e.preventDefault(); undo()
-      } else if ((e.ctrlKey || e.metaKey) && (e.key.toLowerCase() === 'y' || (e.key.toLowerCase() === 'z' && e.shiftKey))) {
+      } else if ((e.ctrlKey || e.metaKey) && (key === 'y' || (key === 'z' && e.shiftKey))) {
         e.preventDefault(); redo()
       } else if (e.key === 'Escape') {
         setSelectedId(null)
@@ -169,6 +209,20 @@ export default function VisualCanvas({ visual, onBack, onToast }) {
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
   }, [objects, selectedId, commit, undo, redo])
+
+  /* ----- auto-label on open (spec 1C) ----- */
+  // A freshly generated picture must not arrive at "0 labels placed": when the
+  // handoff sets autoLabelOnOpen and the art has no labels yet, run ONE
+  // labelling pass automatically. Mount-only by design (the flag describes the
+  // moment of arrival, not the editing session), hence the empty deps.
+  const autoLabelRanRef = useRef(false)
+  useEffect(() => {
+    if (autoLabelRanRef.current) return
+    if (!visual?.autoLabelOnOpen || !imageUrl || objects.length > 0) return
+    autoLabelRanRef.current = true
+    autoLabelPicture()
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- mount-only: re-running on edits would re-label a reviewed diagram
+  }, [])
 
   function ratioFromEvent(e) {
     const rect = canvasRef.current?.getBoundingClientRect()
@@ -257,11 +311,27 @@ export default function VisualCanvas({ visual, onBack, onToast }) {
         return Math.hypot((o.x2 - o.x), (o.y2 - o.y)) > 0.02
       }))
     }
+    // Dragging an AI-proposed label IS the teacher reviewing its position —
+    // clear the low-confidence flag rather than leaving a stale amber mark.
+    if (d.mode === 'point') {
+      setObjects((prev) => prev.map((o) => {
+        if (o.id !== d.id || o.confidence == null) return o
+        const { confidence, ...rest } = o
+        return rest
+      }))
+    }
   }
 
   function updateSelected(patch) {
     if (!selectedId) return
-    commit(objects.map((o) => (o.id === selectedId ? { ...o, ...patch } : o)))
+    commit(objects.map((o) => {
+      if (o.id !== selectedId) return o
+      const next = { ...o, ...patch }
+      // Renaming an AI-proposed label is the teacher reviewing it — the
+      // low-confidence flag goes with the review, not with time.
+      if (patch.text !== undefined && next.confidence != null) delete next.confidence
+      return next
+    }))
   }
   function deleteSelected() {
     if (!selectedId) return
@@ -298,6 +368,37 @@ export default function VisualCanvas({ visual, onBack, onToast }) {
   }
 
   /* ----- actions ----- */
+  // Spec 1C: AI proposals are just pre-filled manual labels — they land as
+  // ordinary label objects (drag / rename / delete), low-confidence ones
+  // flagged amber, and any failure drops the teacher into manual labelling
+  // rather than a dead end.
+  async function autoLabelPicture() {
+    if (!imageUrl || busy) return
+    setBusy('autolabel'); setError('')
+    try {
+      const res = await requestAutoLabels({
+        imageUrl,
+        subject: visual.subject || '',
+        grade: visual.grade || '',
+        topic: visual.topic || '',
+        subtopic: visual.subtopic || '',
+        existingWords: labelObjs.map((l) => l.text).filter(Boolean),
+      })
+      const proposed = proposalsToCanvasObjects(res.parts || [], { color })
+      if (proposed.length) commit([...objects, ...proposed])
+      onToast?.(autoLabelResultMessage({
+        added: proposed.length,
+        grounded: res.grounded !== false,
+        failed: Boolean(res.failed),
+        lowCount: lowConfidenceCount(proposed, res.lowConfidenceThreshold || undefined),
+      }))
+    } catch (e) {
+      setError(e?.message || 'Auto-label failed — add labels manually with the Label tool.')
+    } finally {
+      setBusy('')
+    }
+  }
+
   async function saveToMyVisuals() {
     if (!uid) { setError('Please sign in.'); return }
     setBusy('save'); setError('')
@@ -334,6 +435,10 @@ export default function VisualCanvas({ visual, onBack, onToast }) {
         status: 'draft',
         visibility: 'private',
       })
+      // The work is saved for real — drop the draft (cancel FIRST, or the unmount
+      // flush would write it straight back).
+      cancelDraftWrite()
+      try { localStorage.removeItem(visualDraftKey(uid)) } catch { /* nothing to clean */ }
       onToast?.(`Saved ${VERSION_LABELS.find((v) => v.id === version)?.label || ''} to My Visuals (${(sizeBytes / 1024).toFixed(0)} KB)`)
     } catch (e) {
       setError(e?.message || 'Could not save the visual.')
@@ -433,8 +538,8 @@ export default function VisualCanvas({ visual, onBack, onToast }) {
           instruction,
           followUps,
         }))
-        onToast?.('Diagram + questions ready — opening Test Paper Studio…')
-        navigate('/teacher/test-papers/new?from=visual-studio')
+        onToast?.('Diagram + questions ready — opening the Assessment Paper Studio…')
+        navigate('/teacher/assessment-papers/new?from=visual-studio')
       }
       if (!pre.ok) {
         setPreflight({ result: pre, onProceed: finalize })
@@ -443,7 +548,7 @@ export default function VisualCanvas({ visual, onBack, onToast }) {
       }
       await finalize()
     } catch (e) {
-      setError(e?.message || 'Could not send to Test Paper Studio.')
+      setError(e?.message || 'Could not send to the Assessment Paper Studio.')
       setBusy('')
     }
   }
@@ -525,6 +630,17 @@ export default function VisualCanvas({ visual, onBack, onToast }) {
 
         {/* stage */}
         <div className="vs-stage">
+          {imageUrl && labelObjs.length === 0 && !locked && (
+            <button
+              type="button"
+              className="vs-autolabel-cta"
+              disabled={!!busy}
+              onClick={autoLabelPicture}
+            >
+              {busy === 'autolabel' ? <span className="vs-spinner" /> : <span aria-hidden="true">✦</span>}
+              {busy === 'autolabel' ? ' Finding the parts…' : ' Auto-label this picture'}
+            </button>
+          )}
           <div
             className="vs-canvas"
             ref={canvasRef}
@@ -578,7 +694,8 @@ export default function VisualCanvas({ visual, onBack, onToast }) {
               {/* labels + text */}
               {lettered.filter((o) => o.type === 'label').map((o) => (
                 <div key={o.id} data-ov-item
-                  className={`vs-label vs-ov-item ${selectedId === o.id ? 'selected' : ''}`}
+                  className={`vs-label vs-ov-item ${selectedId === o.id ? 'selected' : ''} ${isLowConfidence(o) ? 'low-conf' : ''}`}
+                  title={isLowConfidence(o) ? 'AI is unsure about this label — check the word and position' : undefined}
                   style={{ left: `${o.x * 100}%`, top: `${o.y * 100}%`, borderColor: o.color, color: o.color }}
                   onPointerDown={(e) => startItemDrag(e, o)}
                 >
@@ -612,6 +729,12 @@ export default function VisualCanvas({ visual, onBack, onToast }) {
                   {selected.type === 'label' && (
                     <p className="vs-sub" style={{ marginTop: 6 }}>
                       Learner / answer-key versions show the letter <b>{labelObjs.find((l) => l.id === selected.id)?.letter || '?'}</b> instead of the word.
+                    </p>
+                  )}
+                  {isLowConfidence(selected) && (
+                    <p className="vs-sub vs-note-warn" style={{ marginTop: 6 }}>
+                      ⚠ AI is unsure about this label — check the word and position.
+                      Renaming or dragging it clears the flag.
                     </p>
                   )}
                 </div>
@@ -668,11 +791,16 @@ export default function VisualCanvas({ visual, onBack, onToast }) {
                 </div>
                 {labelObjs.length > 0 && (
                   <p className="vs-sub" style={{ marginTop: 6 }}>
-                    Sending to Test Paper Studio adds “Name the parts labelled {labelObjs.map((l) => l.letter).join(', ')}” plus these questions below the diagram.
+                    Sending to the Assessment Paper Studio adds “Name the parts labelled {labelObjs.map((l) => l.letter).join(', ')}” plus these questions below the diagram.
                   </p>
                 )}
               </div>
-              <p className="vs-sub">{labelObjs.length} label{labelObjs.length === 1 ? '' : 's'} placed.</p>
+              <p className="vs-sub">
+                {labelObjs.length} label{labelObjs.length === 1 ? '' : 's'} placed.
+                {lowConfidenceCount(objects) > 0 && (
+                  <> <span className="vs-note-warn">{lowConfidenceCount(objects)} amber</span> — AI proposals to double-check.</>
+                )}
+              </p>
             </>
           )}
         </div>
@@ -687,7 +815,7 @@ export default function VisualCanvas({ visual, onBack, onToast }) {
         </button>
         <button type="button" className="vs-iconbtn" disabled={!!busy} onClick={sendToAssessment}
           style={{ background: '#1e6b5c', color: '#fff', border: 'none' }}>
-          {busy === 'send' ? <span className="vs-spinner" /> : <IconSend size={15} />} Send to Test Paper Studio
+          {busy === 'send' ? <span className="vs-spinner" /> : <IconSend size={15} />} Send to Assessment Paper Studio
         </button>
         <button type="button" className="vs-iconbtn" disabled={!!busy} onClick={addToBank}>
           {busy === 'bank' ? <span className="vs-spinner" /> : <IconBank size={15} />} Add to Picture Bank

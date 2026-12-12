@@ -18,10 +18,11 @@
  * ADMIN_EMAILS process env var — no new infra.
  */
 
-const admin = require("firebase-admin");
+const {FieldValue, getFirestore} = require("firebase-admin/firestore");
+const {getAuth} = require("firebase-admin/auth");
 const {onSchedule} = require("firebase-functions/v2/scheduler");
 const {defineSecret} = require("firebase-functions/params");
-const nodemailer = require("nodemailer");
+// nodemailer is required lazily in getTransporter() — see the note there.
 const crypto = require("node:crypto");
 
 const {
@@ -30,6 +31,7 @@ const {
   evaluateBudget,
   monthKeyUtc,
 } = require("./aiCostTracking");
+const {sumShardDocs, groupToolShards} = require("./shardedCounter");
 
 const REGION = "us-central1";
 const ANOMALY_MULTIPLIER = 2;
@@ -56,11 +58,93 @@ function fmtUsd(n) {
   return `$${(Number(n) || 0).toFixed(2)}`;
 }
 
+/**
+ * Read one day's totals by summing its shard docs (aiUsage/{date}/shards/*)
+ * and folding in the legacy single-doc total for pre-migration days. Returns
+ * null when the day has no data. Never throws.
+ */
+async function readDayRow(db, date) {
+  const dayRef = db.collection("aiUsage").doc(date);
+  const [legacy, shards] = await Promise.all([
+    dayRef.get().catch(() => null),
+    dayRef.collection("shards").get().catch(() => null),
+  ]);
+  const docs = [];
+  if (legacy && legacy.exists) docs.push(legacy.data());
+  if (shards) shards.forEach((s) => docs.push(s.data()));
+  if (docs.length === 0) return null;
+  return {...sumShardDocs(docs, {carry: ["date"]}), date};
+}
+
+/**
+ * Top tools for a day, summed across the flattened tool shards
+ * (aiUsage/{date}/toolShards/{tool}__{shard}) plus any legacy per-tool docs.
+ * Sorted by cost desc, limited. Never throws.
+ */
+async function readTopTools(db, date, limit) {
+  const dayRef = db.collection("aiUsage").doc(date);
+  const [legacy, shards] = await Promise.all([
+    dayRef.collection("tools").get().catch(() => ({docs: []})),
+    dayRef.collection("toolShards").get().catch(() => ({docs: []})),
+  ]);
+  const docs = [];
+  legacy.docs.forEach((d) => docs.push({tool: d.id, ...d.data()}));
+  shards.docs.forEach((d) => docs.push(d.data()));
+  return groupToolShards(docs).slice(0, limit);
+}
+
+/**
+ * Resolve uids to a display name + email for the email body, so an admin
+ * reads "Jane Banda (jane@…)" rather than a bare Firebase uid. Reads
+ * users/{uid} and falls back to Firebase Auth when the profile carries no
+ * name. Never throws — an unresolved uid simply stays a uid.
+ */
+async function resolveUserLabels(db, uids) {
+  const out = new Map();
+  await Promise.all([...new Set(uids.filter(Boolean))].map(async (uid) => {
+    let name = "";
+    let email = "";
+    try {
+      const snap = await db.collection("users").doc(uid).get();
+      const d = snap.exists ? snap.data() : {};
+      name = String(d.displayName || d.name || "").trim();
+      email = String(d.email || "").trim();
+    } catch (err) {
+      console.warn("[aiCostDailySummary] user profile read failed", uid);
+    }
+    if (!name || !email) {
+      try {
+        const rec = await getAuth().getUser(uid);
+        name = name || String(rec.displayName || "").trim();
+        email = email || String(rec.email || "").trim();
+      } catch (err) {
+        // Deleted account or Auth unavailable — keep what we have.
+      }
+    }
+    if (name || email) out.set(uid, {name, email});
+  }));
+  return out;
+}
+
+function escapeHtml(v) {
+  return String(v).replace(/&/g, "&amp;").replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+}
+
+/** "Jane Banda (jane@x.com) · uid" — name first, uid kept for lookups. */
+function describeUser(u) {
+  const who = [u.name, u.email && (u.name ? `(${u.email})` : u.email)]
+      .filter(Boolean).join(" ");
+  return who ? `${who} · ${u.uid}` : u.uid;
+}
+
 let cachedTransporter = null;
 function getTransporter() {
   if (cachedTransporter) return cachedTransporter;
   const senderEmail = String(emailSmtpUser.value() || "").trim();
   if (!senderEmail) return null;
+  // Lazy require, matching opsAlert.js — see the note in invoiceGenerator.js.
+  const nodemailer = require("nodemailer");
   cachedTransporter = nodemailer.createTransport({
     host: "mail.privateemail.com",
     port: 587,
@@ -78,11 +162,14 @@ function getTransporter() {
   return cachedTransporter;
 }
 
-function getAdminEmails() {
-  return (process.env.ADMIN_EMAILS || "")
-      .split(",")
-      .map((e) => e.trim().toLowerCase())
-      .filter(Boolean);
+// Recipients for the cost/budget emails: OPS_ALERT_EMAILS, falling back to
+// ADMIN_EMAILS and then to the SMTP sender. Precedence and rationale live in
+// functions/opsAlertRecipients.js — in short, telling the platform where to
+// send an alert must not also decide who may hold admin.
+const {resolveOpsAlertRecipients} = require("./opsAlertRecipients");
+
+function getAdminEmails(fallbackSender) {
+  return resolveOpsAlertRecipients({fallbackSender}).recipients;
 }
 
 /**
@@ -106,9 +193,9 @@ async function maybeSendBudgetAlert() {
   const status = evaluateBudget({monthCostUsd, budgetUsd});
   if (!status.warning && !status.overBudget) return;
 
-  const adminEmails = getAdminEmails();
   const transporter = getTransporter();
   const senderEmail = String(emailSmtpUser.value() || "").trim();
+  const adminEmails = getAdminEmails(senderEmail);
   if (!transporter || !senderEmail || adminEmails.length === 0) {
     console.warn(
         "[aiCostDailySummary] budget threshold crossed but email not configured",
@@ -176,6 +263,7 @@ async function maybeSendBudgetAlert() {
 }
 
 const aiCostDailySummary = onSchedule({
+  maxInstances: 1,
   schedule: "every day 02:00",
   timeZone: "Africa/Lusaka",
   region: REGION,
@@ -183,7 +271,7 @@ const aiCostDailySummary = onSchedule({
   memory: "256MiB",
   secrets: [emailSmtpUser, emailSmtpPassword],
 }, async () => {
-  const db = admin.firestore();
+  const db = getFirestore();
   const start = Date.now();
   const yesterday = dateKey(-1);
 
@@ -192,13 +280,8 @@ const aiCostDailySummary = onSchedule({
   for (let i = 1; i <= HISTORY_DAYS + 1; i += 1) {
     dayKeys.push(dateKey(-i));
   }
-  const docs = await Promise.all(
-      dayKeys.map((k) => db.collection("aiUsage").doc(k).get().catch(() => null)),
-  );
-
-  const rows = docs
-      .filter((s) => s && s.exists)
-      .map((s) => ({date: s.id, ...(s.data() || {})}));
+  const rows = (await Promise.all(dayKeys.map((k) => readDayRow(db, k))))
+      .filter(Boolean);
 
   const yesterdayRow = rows.find((r) => r.date === yesterday);
   const historyRows = rows
@@ -219,12 +302,7 @@ const aiCostDailySummary = onSchedule({
   let topUsers = [];
   if (yesterdayRow) {
     try {
-      const toolsSnap = await db
-          .collection("aiUsage").doc(yesterday).collection("tools")
-          .orderBy("costUsd", "desc")
-          .limit(5)
-          .get();
-      topTools = toolsSnap.docs.map((d) => ({id: d.id, ...d.data()}));
+      topTools = await readTopTools(db, yesterday, 5);
     } catch (err) {
       console.warn("[aiCostDailySummary] tools read failed", err);
     }
@@ -240,6 +318,8 @@ const aiCostDailySummary = onSchedule({
     }
   }
 
+  const userLabels = await resolveUserLabels(db, topUsers.map((u) => u.id));
+
   const summary = {
     date: yesterday,
     totalCostUsd: yesterdayCost,
@@ -254,6 +334,8 @@ const aiCostDailySummary = onSchedule({
     })),
     topUsers: topUsers.map((u) => ({
       uid: u.id,
+      name: userLabels.get(u.id)?.name || "",
+      email: userLabels.get(u.id)?.email || "",
       costUsd: Number(u.costUsd || 0),
       callCount: Number(u.callCount || 0),
     })),
@@ -267,7 +349,7 @@ const aiCostDailySummary = onSchedule({
     input: {runType: "ai-cost-daily-summary", date: yesterday},
     output: {summary},
     createdBy: "system",
-    createdAt: admin.firestore.FieldValue.serverTimestamp(),
+    createdAt: FieldValue.serverTimestamp(),
     runMs: Date.now() - start,
   }).catch((err) => console.warn("[aiCostDailySummary] rollup write failed", err));
 
@@ -280,9 +362,9 @@ const aiCostDailySummary = onSchedule({
   if (!anomaly) return;
 
   // ── Anomaly email ─────────────────────────────────────────────
-  const adminEmails = getAdminEmails();
   const transporter = getTransporter();
   const senderEmail = String(emailSmtpUser.value() || "").trim();
+  const adminEmails = getAdminEmails(senderEmail);
   if (!transporter || !senderEmail || adminEmails.length === 0) {
     console.warn("[aiCostDailySummary] anomaly detected but email not configured");
     return;
@@ -293,7 +375,7 @@ const aiCostDailySummary = onSchedule({
       .map((t) => `  · ${t.tool}: ${fmtUsd(t.costUsd)} (${t.callCount} calls)`)
       .join("\n") || "  · (no tool breakdown available)";
   const userLines = summary.topUsers
-      .map((u) => `  · ${u.uid}: ${fmtUsd(u.costUsd)} (${u.callCount} calls)`)
+      .map((u) => `  · ${describeUser(u)}: ${fmtUsd(u.costUsd)} (${u.callCount} calls)`)
       .join("\n") || "  · (no per-user breakdown available)";
 
   const text = [
@@ -307,7 +389,7 @@ const aiCostDailySummary = onSchedule({
     "Top tools yesterday:",
     toolLines,
     "",
-    "Top consumers yesterday (uids):",
+    "Top consumers yesterday:",
     userLines,
     "",
     "Pull the live dashboard at /admin/ai-costs.",
@@ -326,9 +408,9 @@ const aiCostDailySummary = onSchedule({
 <ul style="margin:0;padding-left:18px;font-size:14px;">
   ${summary.topTools.map((t) => `<li>${t.tool}: <strong>${fmtUsd(t.costUsd)}</strong> (${t.callCount} calls)</li>`).join("") || "<li><em>No tool breakdown available</em></li>"}
 </ul>
-<p style="margin-top:16px;"><strong>Top consumers (uids):</strong></p>
-<ul style="margin:0;padding-left:18px;font-size:14px;font-family:ui-monospace,monospace;">
-  ${summary.topUsers.map((u) => `<li>${u.uid}: <strong>${fmtUsd(u.costUsd)}</strong> (${u.callCount} calls)</li>`).join("") || "<li><em>No per-user breakdown available</em></li>"}
+<p style="margin-top:16px;"><strong>Top consumers:</strong></p>
+<ul style="margin:0;padding-left:18px;font-size:14px;">
+  ${summary.topUsers.map((u) => `<li>${escapeHtml(describeUser(u))}: <strong>${fmtUsd(u.costUsd)}</strong> (${u.callCount} calls)</li>`).join("") || "<li><em>No per-user breakdown available</em></li>"}
 </ul>
 <p style="margin-top:16px;">Pull the live dashboard at <a href="https://zedexams.com/admin/ai-costs">/admin/ai-costs</a>.</p>
 <p style="color:#4B6280;">— ZedExams ops</p>`;

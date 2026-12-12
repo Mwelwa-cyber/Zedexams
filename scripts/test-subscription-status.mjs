@@ -10,7 +10,7 @@ const {
   AUDIENCE,
   upgradePortal,
   reminderCopy,
-} = await import('../src/utils/subscriptionStatus.js')
+} = await import('../src/engines/payment-engine/subscriptionStatus.js')
 
 let pass = 0
 let fail = 0
@@ -118,6 +118,27 @@ test('teacher whose Pro plan lapsed is Expired', () => {
   assert(r.shouldRemind, 'lapsed teacher should be reminded')
 })
 
+test('teacher mid free-trial is Trial, Pro benefits, no reminders', () => {
+  const r = resolve({
+    role: 'teacher', teacherPlan: 'trial', teacherTrialEndsAt: future(3),
+  }, AUDIENCE.TEACHER)
+  assert(r.status === SUB_STATUS.TRIAL, `expected trial, got ${r.status}`)
+  assert(r.planLabel === 'Trial', `label ${r.planLabel}`)
+  assert(!r.shouldRemind, 'trialing teacher must NOT be reminded')
+})
+
+test('a lapsed trial is Free (never Expired) and IS reminded with upgrade copy', () => {
+  // teacherPlan stays the literal string 'trial' forever — nothing clears it
+  // once the trial ends — so this must come from the live plan resolution,
+  // not the raw field, or it would report Trial forever past its expiry.
+  const r = resolve({
+    role: 'teacher', teacherPlan: 'trial', teacherTrialEndsAt: past(1),
+  }, AUDIENCE.TEACHER)
+  assert(r.status === SUB_STATUS.FREE, `expected free, got ${r.status}`)
+  assert(r.shouldRemind, 'lapsed-trial teacher should be reminded')
+  assert(r.planLabel === 'Free', `label ${r.planLabel}`)
+})
+
 test('teacher benefits mention lesson plans, never past papers', () => {
   const r = resolve({ role: 'teacher' }, AUDIENCE.TEACHER)
   const joined = r.benefits.join(' ').toLowerCase()
@@ -140,12 +161,13 @@ test('upgradePortal routes audiences to the right plans', () => {
   assert(upgradePortal(AUDIENCE.TEACHER).portal === 'teacher', 'teacher portal')
   assert(upgradePortal(AUDIENCE.TEACHER).defaultPlanId === 'pro_monthly', 'teacher plan')
   assert(upgradePortal(AUDIENCE.LEARNER).portal === 'learner', 'learner portal')
-  // The learner offer is now just Weekly (K15) + Monthly (K50); the generic
-  // termly/yearly plans were retired. Monthly is the default (best value).
+  // The learner offer is the K5 day pass, Weekly (K15) and Monthly (K50); the
+  // generic termly/yearly plans were retired. Monthly is the default (best
+  // value). The day pass is web-only: resolveNativePlanIds drops it on Android.
   assert(upgradePortal(AUDIENCE.LEARNER).defaultPlanId === 'monthly', 'learner plan')
   assert(
-    JSON.stringify(upgradePortal(AUDIENCE.LEARNER).planIds) === JSON.stringify(['weekly', 'monthly']),
-    'learner plan list should be weekly + monthly only',
+    JSON.stringify(upgradePortal(AUDIENCE.LEARNER).planIds) === JSON.stringify(['day_pass', 'weekly', 'monthly']),
+    'learner plan list should be day pass + weekly + monthly',
   )
 })
 

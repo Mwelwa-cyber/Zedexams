@@ -3,6 +3,7 @@
 // ensureRichTextHtml from the legacy module is intentionally no longer used.
 
 import { normalizeSubParts, sumSubPartMarks } from './questionParts.js'
+import { hydrateTableData } from './tableData.js'
 
 let localIdCounter = 0
 
@@ -16,9 +17,10 @@ function nextLocalId(prefix) {
 
 export const QUESTION_LETTERS = ['A', 'B', 'C', 'D']
 
-export function getQuestionKey(question = {}) {
-  return question.localId || question._id || question.id || question.order || ''
-}
+// Re-exported, not defined here: a question's identity is what the export
+// gate's messages are keyed on, so the server has to agree with the studio
+// about it. The implementation moved to the shared assessment package.
+export { getQuestionKey } from '../../functions/shared/assessment/questionNumberingCore.js'
 
 export function emptyQuestion(overrides = {}) {
   const nextQuestion = {
@@ -41,6 +43,10 @@ export function emptyQuestion(overrides = {}) {
     imageAlt: '',
     // Width preset for an inserted image ('small' | 'medium' | 'large' | 'full').
     imageWidth: 'full',
+    // Where the image sits relative to the question text ('below' | 'left' |
+    // 'right' | 'inline'); null = 'above', the pre-field default. Rendered by
+    // the learner runner and the editor preview.
+    imagePosition: null,
     imageUploading: false,
     imageUploadStep: '',
     imageAssetId: '',
@@ -53,6 +59,34 @@ export function emptyQuestion(overrides = {}) {
     reviewNotes: [],
     importWarnings: [],
     sourcePage: null,
+    // Printed source-paper question number (importer-set; null when
+    // hand-authored). Distinct from sourcePage — see the question schema.
+    sourceQuestionNumber: null,
+    // Where this question's OWN printed figure sits on the uploaded source
+    // paper: { sourcePage, box } with box an {x,y,w,h} fractional crop, both
+    // nullable. Importer-set; feeds the editor's "Crop from page" (page to
+    // open + the AI-detected initial crop box). null for hand-authored
+    // questions and imports without a located figure.
+    figureMeta: null,
+    // "This one is finished." A locked question is never rewritten by a
+    // single-question regeneration, and no validation pass or migration may
+    // overwrite it — see src/utils/questionRegeneration.js.
+    locked: false,
+    // Set the moment a human types into this question, so a rewrite can warn
+    // before it replaces their work rather than discarding it silently.
+    teacherEdited: false,
+    // questionBank doc id when this question was inserted from the Central
+    // Question Bank; null for hand-authored / imported / AI questions.
+    sourceBankId: null,
+    // CBC curriculum tagging + import provenance (mirrors the question
+    // schema). Editable on the card footer; defaults keep legacy docs and
+    // hand-authored questions neutral.
+    subtopic: '',
+    competency: '',
+    specificOutcome: '',
+    curriculum: '',
+    aiConfidence: null,
+    validationStatus: 'ok',
     passageId: null,
     // Numeric question fields. Defaulted on every question so the studio
     // doesn't have to special-case undefined when reading them; only the
@@ -176,6 +210,48 @@ export function createStandaloneSection(questionOverrides = {}) {
   }
 }
 
+/**
+ * Insert a fresh standalone question into `sections` at a chosen position,
+ * so a teacher can add a question BETWEEN two existing ones (e.g. a
+ * question the importer skipped between printed 31 and 32) without adding at
+ * the bottom and shuffling it up by hand.
+ *
+ * Question numbers are derived purely from `sections[]` order (see
+ * buildQuestionNumberMap / serializeQuizSections), so splicing the new section
+ * into the right slot renumbers everything automatically — the inserted card
+ * takes the next number and every card after it shifts up by one.
+ *
+ * Anchoring is by section id (stable across renders/reorders), not array index:
+ *   - mode 'after'  → placed immediately after `anchorId`
+ *   - mode 'before' → placed immediately before `anchorId`
+ *   - anchorId null → placed at the very start of the paper
+ * `partId` sets the new question's Part membership so it lands in the same
+ * Part / Section group as its neighbours (null = ungrouped). An unknown
+ * anchorId falls back to appending at the end rather than throwing.
+ *
+ * Pure: returns a NEW { sections, insertedId } — never mutates the input.
+ */
+export function insertStandaloneSection(sections = [], { anchorId = null, mode = 'after', partId = null, overrides = {} } = {}) {
+  const list = Array.isArray(sections) ? sections : []
+  const newSection = createStandaloneSection({ ...overrides, partId: partId ?? null })
+  let at
+  if (anchorId == null) {
+    at = 0
+  } else {
+    const anchorIndex = list.findIndex(section => section.id === anchorId)
+    // Unknown anchor (e.g. deleted mid-interaction) → append rather than throw.
+    if (anchorIndex < 0) at = list.length
+    else at = mode === 'before' ? anchorIndex : anchorIndex + 1
+  }
+  return {
+    sections: [...list.slice(0, at), newSection, ...list.slice(at)],
+    insertedId: newSection.id,
+    // The new question's localId — callers scroll/focus the fresh card by its
+    // [data-question-id] anchor (see EditQuizV2 scrollToQuestion).
+    insertedQuestionId: newSection.question.localId,
+  }
+}
+
 // A "Part" is a numbered grouping (e.g. "QUESTIONS 1-15") that wraps any
 // number of standalone or passage sections. Parts live in a parallel array
 // alongside `sections[]`; section membership is tracked via `question.partId`,
@@ -183,13 +259,31 @@ export function createStandaloneSection(questionOverrides = {}) {
 // section list flat for existing reorder/render code.
 export function createPartGroup(overrides = {}) {
   const partId = overrides.id || nextLocalId('part')
-  return {
+  const part = {
     id: partId,
     title: overrides.title ?? '',
     instructions: hydrateRichField(overrides.instructions ?? ''),
     example: hydrateRichField(overrides.example ?? ''),
     order: overrides.order ?? 0,
   }
+  // The section's marking and answer-choice settings, restored only when the
+  // saved part actually carried them. Defaulting them here instead would give
+  // every part saved before §3/§4 an explicit setting it never had, which is
+  // the difference between "use the paper's" and "this section chose 4".
+  // The list mirrors `serializeQuizSections` — a field in one and not the other
+  // is saved and then silently lost on reload.
+  if (overrides.marksMode === 'uniform' || overrides.marksMode === 'individual') {
+    part.marksMode = overrides.marksMode
+  }
+  if (Number.isFinite(Number(overrides.marksPerQuestion))) {
+    part.marksPerQuestion = Number(overrides.marksPerQuestion)
+  }
+  if (typeof overrides.showMarks === 'boolean') part.showMarks = overrides.showMarks
+  if (Number.isFinite(Number(overrides.marks))) part.marks = Number(overrides.marks)
+  if (Number.isFinite(Number(overrides.answerChoiceCount))) {
+    part.answerChoiceCount = Number(overrides.answerChoiceCount)
+  }
+  return part
 }
 
 export const PASSAGE_KIND_COMPREHENSION = 'comprehension'
@@ -235,8 +329,16 @@ const ANSWER_FORMATS = new Set(['lines', 'none', 'labelled_blanks'])
 // can trust the shape. Returns { answerFormat, answerLines, blankLabels }.
 export function normalizeAnswerSpace(question = {}) {
   const answerFormat = ANSWER_FORMATS.has(question.answerFormat) ? question.answerFormat : 'lines'
-  const rawLines = Number(question.answerLines)
-  const answerLines = Number.isFinite(rawLines) && rawLines >= 0
+  // null/absent means "use the per-type default line count" and must stay
+  // null — the renderers treat an explicit 0 as "print no lines" (the
+  // answered-on-the-diagram case). Number(null) is 0 in JS, so coercing
+  // before the null check silently rewrote every never-set count to an
+  // explicit 0 on save: after one save → reload, short-answer questions
+  // printed with NO ruled answer space.
+  const rawLines = question.answerLines == null || question.answerLines === ''
+    ? null
+    : Number(question.answerLines)
+  const answerLines = rawLines != null && Number.isFinite(rawLines) && rawLines >= 0
     ? Math.min(40, Math.round(rawLines))
     : null
   const blankLabels = Array.isArray(question.blankLabels)
@@ -451,6 +553,26 @@ export function hasOnlyEmptyStarterSection(sections = []) {
     isQuestionBlank(sections[0]?.question)
 }
 
+/**
+ * How many questions in this paper have something IN them.
+ *
+ * countQuizQuestions counts slots — including the blank starter question the
+ * studio seeds a new paper with in local state. That distinction decides
+ * whether a paper is worth persisting: gating an autosave on the raw count
+ * filed a paper for every visit to the "new paper" route, each holding one
+ * empty question. Nothing here counts a question the teacher has not begun.
+ */
+export function countAuthoredQuestions(sections = []) {
+  return (sections || []).reduce((total, section) => {
+    if (!section || section.kind === 'pagebreak') return total
+    if (section.kind === 'passage') {
+      const questions = section.passage?.questions || []
+      return total + questions.filter(question => !isQuestionBlank(question)).length
+    }
+    return total + (isQuestionBlank(section.question) ? 0 : 1)
+  }, 0)
+}
+
 export function countQuizQuestions(sections = []) {
   return sections.reduce((total, section) => {
     if (section.kind === 'passage') {
@@ -626,8 +748,18 @@ export function serializeQuizSections(sections = [], parts = []) {
         // before the doc reaches Firestore. Cleared on save when the upload
         // succeeds; never persisted long-term.
         imageAssetId: passage.imageAssetId || '',
+        // Catalog shape diagram on the passage stimulus. Persisted so the
+        // preview, PDF, and DOCX renderers can draw it after a save → reload.
+        // null (old passages without a shape) is fully backward-compatible.
+        imageDiagram: passage.imageDiagram && passage.imageDiagram.libraryKey
+          ? { libraryKey: String(passage.imageDiagram.libraryKey), params: passage.imageDiagram.params || {} }
+          : null,
         passageKind: normalizePassageKind(passage.passageKind),
         manualMarks: normalizeManualMarks(passage.manualMarks),
+        // Importer-written source-paper figure location ({ sourcePage, box }).
+        // Persisted so a failed figure attach can be retried and the manual
+        // cropper keeps its page + auto-box after a save → reload.
+        ...(passage.figureMeta ? { figureMeta: passage.figureMeta } : {}),
         order: startOrder,
         partId: passagePartId,
       })
@@ -686,13 +818,33 @@ export function serializeQuizSections(sections = [], parts = []) {
     questionOrder += 1
   })
 
-  const serializedParts = (parts || []).map((part, index) => ({
-    id: part.id,
-    title: String(part.title ?? '').trim(),
-    instructions: serializeRichField(part.instructions),
-    example: serializeRichField(part.example),
-    order: typeof part.order === 'number' ? part.order : index,
-  }))
+  // The section's own settings ride on the part. They are written as an
+  // explicit allow-list rather than spread, so a field added to the editor's
+  // in-memory part cannot silently start being persisted — but a field listed
+  // here and forgotten in `hydrateQuizSections` would be saved and then lost on
+  // reload, which is why the two lists are stated together in both files.
+  //
+  // `undefined` is never written: Firestore rejects it, and "not set" has to
+  // stay distinguishable from "set to nothing" — a section with no
+  // answerChoiceCount uses the paper's, and a section with a null one is the
+  // same thing said out loud.
+  const serializedParts = (parts || []).map((part, index) => {
+    const out = {
+      id: part.id,
+      title: String(part.title ?? '').trim(),
+      instructions: serializeRichField(part.instructions),
+      example: serializeRichField(part.example),
+      order: typeof part.order === 'number' ? part.order : index,
+    }
+    // §4 — how this section awards marks.
+    if (part.marksMode === 'uniform' || part.marksMode === 'individual') out.marksMode = part.marksMode
+    if (Number.isFinite(Number(part.marksPerQuestion))) out.marksPerQuestion = Number(part.marksPerQuestion)
+    if (typeof part.showMarks === 'boolean') out.showMarks = part.showMarks
+    if (Number.isFinite(Number(part.marks))) out.marks = Number(part.marks)
+    // §3 — the section's answer-choice override.
+    if (Number.isFinite(Number(part.answerChoiceCount))) out.answerChoiceCount = Number(part.answerChoiceCount)
+    return out
+  })
 
   return {
     passages,
@@ -728,6 +880,66 @@ function hydrateOptionMedia(rawMedia) {
     if (diagram) out.diagram = diagram
     return out
   })
+}
+
+// The saved image-position choice ('below' | 'left' | 'right' | 'inline';
+// null = above). Hydrate uses explicit field lists, so before this helper
+// existed the choice was silently DROPPED on reopen — the dropdown reset to
+// "above" and the next save wrote null, un-setting what the admin picked.
+const IMAGE_POSITIONS = new Set(['above', 'below', 'left', 'right', 'inline'])
+function hydrateImagePosition(raw) {
+  // 'above' is stored as null (the editor writes null for the default).
+  if (raw == null || raw === 'above') return null
+  return IMAGE_POSITIONS.has(raw) ? raw : null
+}
+
+// Where a question's/passage's printed figure sits on the uploaded source
+// paper ({ sourcePage, box }) — importer-written, read back on hydrate so
+// "Crop from page" still opens on the right page with the AI-detected box
+// after a save → reload. Returns null unless at least one half is usable.
+function hydrateFigureMeta(raw) {
+  if (!raw || typeof raw !== 'object') return null
+  const page = Number(raw.sourcePage)
+  const sourcePage = Number.isInteger(page) && page >= 1 && page <= 9999 ? page : null
+  let box = null
+  const b = raw.box
+  if (b && typeof b === 'object') {
+    const x = Number(b.x)
+    const y = Number(b.y)
+    const w = Number(b.w)
+    const h = Number(b.h)
+    if ([x, y, w, h].every(Number.isFinite) && w > 0 && h > 0) box = { x, y, w, h }
+  }
+  if (sourcePage == null && !box) return null
+  return { sourcePage, box }
+}
+
+// CBC tagging + import provenance — shared between the standalone and passage
+// hydrate paths so a saved question's tags survive a reload on both card kinds.
+// (hydrate uses explicit field lists, so anything not read here is dropped.)
+function hydrateCbcMeta(question = {}) {
+  const conf = Number(question.aiConfidence)
+  const srcNum = Number(question.sourceQuestionNumber)
+  return {
+    subtopic: typeof question.subtopic === 'string' ? question.subtopic : '',
+    competency: typeof question.competency === 'string' ? question.competency : '',
+    specificOutcome: typeof question.specificOutcome === 'string' ? question.specificOutcome : '',
+    curriculum: typeof question.curriculum === 'string' ? question.curriculum : '',
+    aiConfidence: question.aiConfidence != null && Number.isFinite(conf)
+      ? Math.max(0, Math.min(1, conf))
+      : null,
+    validationStatus: ['ok', 'warning', 'error'].includes(question.validationStatus)
+      ? question.validationStatus
+      : 'ok',
+    sourceQuestionNumber: Number.isInteger(srcNum) && srcNum >= 1 && srcNum <= 9999
+      ? srcNum
+      : null,
+    // A lock is the teacher saying "leave this one alone", so it has to survive
+    // a reload — otherwise reopening the paper quietly re-exposes every locked
+    // question to the next rewrite.
+    locked: Boolean(question.locked),
+    teacherEdited: Boolean(question.teacherEdited),
+  }
 }
 
 function hydrateStandaloneQuestion(question = {}) {
@@ -772,6 +984,7 @@ function hydrateStandaloneQuestion(question = {}) {
     imageAssetId: question.imageAssetId ?? '',
     imageAlt: question.imageAlt ? String(question.imageAlt).trim() : '',
     imageWidth: question.imageWidth ?? 'full',
+    imagePosition: hydrateImagePosition(question.imagePosition),
     diagramText: question.diagramText ?? '',
     imageDiagram: question.imageDiagram && question.imageDiagram.libraryKey
       ? { libraryKey: String(question.imageDiagram.libraryKey), params: question.imageDiagram.params || {} }
@@ -780,6 +993,7 @@ function hydrateStandaloneQuestion(question = {}) {
     reviewNotes: question.reviewNotes ?? [],
     importWarnings: question.importWarnings ?? [],
     sourcePage: question.sourcePage ?? null,
+    figureMeta: hydrateFigureMeta(question.figureMeta),
     passageId: question.passageId ?? null,
     imageUploading: false,
     imageUploadStep: '',
@@ -830,18 +1044,9 @@ function hydrateStandaloneQuestion(question = {}) {
         .slice(0, 20)
       : [],
     diagramMode: question.diagramMode === 'identify' ? 'identify' : 'labeled',
-    tableData: question.tableData && Array.isArray(question.tableData.headers)
-      ? {
-        headers: question.tableData.headers.map(h => String(h ?? '').slice(0, 60)).slice(0, 6),
-        rows: Array.isArray(question.tableData.rows)
-          ? question.tableData.rows
-            .slice(0, 12)
-            .map(row => Array.isArray(row)
-              ? row.map(c => String(c ?? '').slice(0, 60)).slice(0, 6)
-              : [])
-          : [],
-      }
-      : null,
+    // Unfold the persisted { cells } rows back to the editor's string[][]
+    // shape (see src/utils/tableData.js — Firestore rejects nested arrays).
+    tableData: hydrateTableData(question.tableData),
     drawingHeight: Number.isFinite(Number(question.drawingHeight)) && Number(question.drawingHeight) > 0
       ? Math.max(80, Math.min(500, Math.round(Number(question.drawingHeight))))
       : null,
@@ -864,6 +1069,7 @@ function hydrateStandaloneQuestion(question = {}) {
     // question reopens with its (a)(b)(c) intact instead of one crammed stem.
     subParts: normalizeSubParts(question.subParts),
     ...normalizeAnswerSpace(question),
+    ...hydrateCbcMeta(question),
   })
 }
 
@@ -900,6 +1106,7 @@ function hydratePassageQuestion(question = {}, passageId, partId = null) {
     reviewNotes: question.reviewNotes ?? [],
     importWarnings: question.importWarnings ?? [],
     sourcePage: question.sourcePage ?? null,
+    figureMeta: hydrateFigureMeta(question.figureMeta),
     passageId,
     imageUploading: false,
     imageUploadStep: '',
@@ -910,6 +1117,7 @@ function hydratePassageQuestion(question = {}, passageId, partId = null) {
     imageUrl: question.imageUrl ?? '',
     imageAlt: question.imageAlt ? String(question.imageAlt).trim() : '',
     imageWidth: question.imageWidth ?? 'full',
+    imagePosition: hydrateImagePosition(question.imagePosition),
     imageDiagram: question.imageDiagram && question.imageDiagram.libraryKey
       ? { libraryKey: String(question.imageDiagram.libraryKey), params: question.imageDiagram.params || {} }
       : null,
@@ -935,18 +1143,9 @@ function hydratePassageQuestion(question = {}, passageId, partId = null) {
         .slice(0, 20)
       : [],
     diagramMode: question.diagramMode === 'identify' ? 'identify' : 'labeled',
-    tableData: question.tableData && Array.isArray(question.tableData.headers)
-      ? {
-        headers: question.tableData.headers.map(h => String(h ?? '').slice(0, 60)).slice(0, 6),
-        rows: Array.isArray(question.tableData.rows)
-          ? question.tableData.rows
-            .slice(0, 12)
-            .map(row => Array.isArray(row)
-              ? row.map(c => String(c ?? '').slice(0, 60)).slice(0, 6)
-              : [])
-          : [],
-      }
-      : null,
+    // Unfold the persisted { cells } rows back to the editor's string[][]
+    // shape (see src/utils/tableData.js — Firestore rejects nested arrays).
+    tableData: hydrateTableData(question.tableData),
     wordBank: Array.isArray(question.wordBank)
       ? question.wordBank.map(w => String(w ?? '').trim()).filter(Boolean).slice(0, 40)
       : [],
@@ -955,6 +1154,7 @@ function hydratePassageQuestion(question = {}, passageId, partId = null) {
       : null,
     subParts: normalizeSubParts(question.subParts),
     ...normalizeAnswerSpace(question),
+    ...hydrateCbcMeta(question),
   })
 }
 
@@ -978,8 +1178,15 @@ export function hydrateQuizSections(questions = [], passages = [], parts = [], p
       passageText: hydrateRichField(passage.passageText ?? ''),
       imageUrl: passage.imageUrl ?? '',
       imageAssetId: passage.imageAssetId ?? '',
+      // Restore the catalog shape diagram (if any) so it survives a
+      // save → reload round-trip. createPassageSection spreads overrides
+      // so this flows through to passage.imageDiagram automatically.
+      imageDiagram: passage.imageDiagram && passage.imageDiagram.libraryKey
+        ? { libraryKey: String(passage.imageDiagram.libraryKey), params: passage.imageDiagram.params || {} }
+        : null,
       passageKind: passage.passageKind,
       manualMarks: passage.manualMarks,
+      figureMeta: hydrateFigureMeta(passage.figureMeta),
       questions: [],
     })
     section.partId = passage.partId ?? null
@@ -1050,6 +1257,7 @@ export function hydrateQuizSections(questions = [], passages = [], parts = [], p
 
   const hydratedParts = (parts || [])
     .map((part, index) => createPartGroup({
+      ...part,
       id: part.id,
       title: part.title ?? '',
       instructions: part.instructions ?? '',
@@ -1123,6 +1331,8 @@ export function buildQuizDisplaySections(questions = [], passages = []) {
         instructions: passage.instructions ?? '',
         passageText: passage.passageText ?? '',
         imageUrl: passage.imageUrl ?? '',
+        imageAlt: passage.imageAlt ?? '',
+        imageDiagram: passage.imageDiagram && passage.imageDiagram.libraryKey ? passage.imageDiagram : null,
         passageKind: normalizePassageKind(passage.passageKind),
       },
       questions: [],
@@ -1270,4 +1480,70 @@ export function getPassageQuestionFirestoreId(sections, sectionIndex, questionIn
   const question = section?.passage?.questions?.[questionIndex]
   const id = question?._id
   return typeof id === 'string' && id.length > 0 ? id : null
+}
+
+/**
+ * Patch the Firestore `_id` a save just assigned back into the sections state.
+ *
+ * After a create/update save, questions that started with `_id:null` (freshly
+ * generated, imported, or hand-added) have real Firestore doc ids — returned by
+ * saveAssessmentQuestions / updateAssessmentWithQuestions as an
+ * `idMap` of `{ localId, id }`. Without folding those ids back into state, the
+ * next autosave sees `_id:null` again and RE-CREATES every question, so the
+ * subcollection grows by N on every save (the "30 → 60 → 90" duplication).
+ *
+ * Matches by the stable in-memory `localId` (never persisted to Firestore) and
+ * only ever fills a MISSING `_id` — it never overwrites an existing one, so a
+ * stale idMap can't repoint a question at the wrong doc.
+ *
+ * Pure: returns a NEW sections array only when something actually changed;
+ * otherwise it returns the SAME reference so callers can skip a needless
+ * re-render (and the extra autosave a new reference would trigger).
+ *
+ * @param {object[]} sections — current sections state
+ * @param {{localId?: string, id?: string}[]} idMap — assigned ids from the save
+ * @returns {object[]} sections (same ref if unchanged)
+ */
+export function patchSectionsWithAssignedIds(sections = [], idMap = []) {
+  if (!Array.isArray(sections) || !Array.isArray(idMap) || idMap.length === 0) {
+    return sections
+  }
+  const byLocalId = new Map(
+    idMap
+      .filter(entry => entry && entry.localId && entry.id)
+      .map(({ localId, id }) => [localId, id]),
+  )
+  if (byLocalId.size === 0) return sections
+
+  const patchQuestion = (question) => {
+    if (question?.localId && !question._id && byLocalId.has(question.localId)) {
+      return { ...question, _id: byLocalId.get(question.localId) }
+    }
+    return question
+  }
+
+  let changed = false
+  const next = sections.map(section => {
+    if (section?.kind === 'passage') {
+      const questions = section.passage?.questions || []
+      let sectionChanged = false
+      const patched = questions.map(question => {
+        const nextQuestion = patchQuestion(question)
+        if (nextQuestion !== question) sectionChanged = true
+        return nextQuestion
+      })
+      if (!sectionChanged) return section
+      changed = true
+      return { ...section, passage: { ...section.passage, questions: patched } }
+    }
+    if (section?.kind === 'standalone') {
+      const nextQuestion = patchQuestion(section.question)
+      if (nextQuestion === section.question) return section
+      changed = true
+      return { ...section, question: nextQuestion }
+    }
+    return section
+  })
+
+  return changed ? next : sections
 }

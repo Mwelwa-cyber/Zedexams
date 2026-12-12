@@ -27,18 +27,29 @@
  */
 
 const {onCall, HttpsError} = require("firebase-functions/v2/https");
-const admin = require("firebase-admin");
-const pdfParse = require("pdf-parse");
+const {assertCallableRateLimit} = require("../rateLimit");
+const {assertVerifiedAuth} = require("../authGuard");
+const {FieldValue, getFirestore} = require("firebase-admin/firestore");
+const {getStorage} = require("firebase-admin/storage");
+const {extractPdfText} = require("../pdfTextExtractor");
 
 const {
   callAnthropic,
   getAnthropicApiKey,
   getUserRole,
   assertDailyLimit,
+  isAdminRole,
   isStaffRole,
 } = require("../aiService");
 
-const APPCHECK_ENFORCE_CALLABLE = process.env.APPCHECK_ENFORCE === "1";
+const {resolveAppCheckEnforcement} = require("../appCheckEnforcement");
+// Graduated App Check enforcement — see functions/appCheckEnforcement.js.
+// APPCHECK_ENFORCE=1 enforces every endpoint; APPCHECK_ENFORCE_LABELS="<label>,…"
+// enforces only the named ones (canary); neither = observe-only (default).
+const APPCHECK_ENFORCEMENT = resolveAppCheckEnforcement(process.env);
+function shouldEnforceAppCheck(label) {
+  return APPCHECK_ENFORCEMENT.enforces(label);
+}
 const PDF_TEXT_LIMIT = 50_000;
 const MAX_TOPICS = 40;
 
@@ -161,15 +172,12 @@ function createExtractTopicsFromPdf(anthropicApiKeySecret) {
     region: "us-central1",
     timeoutSeconds: 540,
     memory: "1GiB",
-    enforceAppCheck: APPCHECK_ENFORCE_CALLABLE,
-    consumeAppCheckToken: true,
+    enforceAppCheck: shouldEnforceAppCheck("extractTopicsFromPdf"),
   }, async (request) => {
-    if (!request.auth) {
-      throw new HttpsError("unauthenticated", "Please sign in first.");
-    }
-    const uid = request.auth.uid;
+    const uid = await assertVerifiedAuth(request);
+    await assertCallableRateLimit(request, {action: "extractTopicsFromPdf", userPerMin: 6});
     const role = await getUserRole(uid);
-    if (role !== "admin") {
+    if (!isAdminRole(role)) {
       throw new HttpsError("permission-denied", "Admins only.");
     }
 
@@ -201,7 +209,7 @@ function createExtractTopicsFromPdf(anthropicApiKeySecret) {
     void isStaffRole;
 
     const filename = storagePath.split("/").pop() || "syllabus.pdf";
-    const statusRef = admin.firestore()
+    const statusRef = getFirestore()
       .collection("cbcKnowledgeBase")
       .doc(version)
       .collection("uploadStatus")
@@ -214,22 +222,29 @@ function createExtractTopicsFromPdf(anthropicApiKeySecret) {
       grade,
       subject,
       sourceStoragePath: storagePath,
-      updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+      updatedAt: FieldValue.serverTimestamp(),
     }, {merge: true});
 
     let pdfText = "";
     try {
-      const [buf] = await admin.storage().bucket()
+      const [buf] = await getStorage().bucket()
         .file(storagePath)
         .download();
-      const parsed = await pdfParse(buf);
-      pdfText = String(parsed?.text || "").trim();
+      // pdf-parse v2 via the shared extractor (issue #1884). It returns a
+      // discriminated result rather than throwing; surface a hard read
+      // failure as an error so the outer catch records it and the caller
+      // gets the same invalid-argument response as before.
+      const parsed = await extractPdfText(buf);
+      if (parsed.error || parsed.unsupported) {
+        throw new Error(parsed.error || parsed.reason || "pdf_parse_failed");
+      }
+      pdfText = String(parsed.text || "").trim();
     } catch (err) {
       const message = String(err && err.message || err).slice(0, 500);
       await statusRef.set({
         status: "error",
         error: `PDF parse failed: ${message}`,
-        updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+        updatedAt: FieldValue.serverTimestamp(),
       }, {merge: true});
       throw new HttpsError("invalid-argument",
         `Could not read PDF: ${message}`);
@@ -239,7 +254,7 @@ function createExtractTopicsFromPdf(anthropicApiKeySecret) {
       await statusRef.set({
         status: "error",
         error: "PDF contained no extractable text (image-only scan?).",
-        updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+        updatedAt: FieldValue.serverTimestamp(),
       }, {merge: true});
       throw new HttpsError("failed-precondition",
         "PDF has no extractable text. Try an OCR'd copy.");
@@ -275,7 +290,7 @@ function createExtractTopicsFromPdf(anthropicApiKeySecret) {
       await statusRef.set({
         status: "error",
         error: `Claude extraction failed: ${message}`,
-        updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+        updatedAt: FieldValue.serverTimestamp(),
       }, {merge: true});
       throw err instanceof HttpsError ? err :
         new HttpsError("internal", message);
@@ -288,7 +303,7 @@ function createExtractTopicsFromPdf(anthropicApiKeySecret) {
       await statusRef.set({
         status: "error",
         error: "Claude returned malformed JSON.",
-        updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+        updatedAt: FieldValue.serverTimestamp(),
       }, {merge: true});
       throw new HttpsError("internal",
         "AI returned malformed output. Please try again.");
@@ -306,9 +321,9 @@ function createExtractTopicsFromPdf(anthropicApiKeySecret) {
       );
     }
 
-    const db = admin.firestore();
+    const db = getFirestore();
     const batch = db.batch();
-    const now = admin.firestore.FieldValue.serverTimestamp();
+    const now = FieldValue.serverTimestamp();
     const writtenIds = [];
     const skipped = [];
 

@@ -9,12 +9,13 @@
 //   createdBy (not authorId), grade as string '4'|'5'|'6', term/week as strings.
 
 import {
-  collection, doc, query, where, orderBy,
-  getDoc, addDoc, updateDoc, deleteDoc,
+  collection, doc, query, where, orderBy, limit as fsLimit,
+  getDoc, getDocs, addDoc, updateDoc, deleteDoc,
   serverTimestamp, onSnapshot,
 } from 'firebase/firestore'
 import { db } from '../../../firebase/config'
 import { NOTE_STATUS, NOTE_FORMAT, normalizeSubject } from '../../../config/curriculum'
+import { buildNoteSearchText } from '../reader/readerCore'
 
 const NOTES = 'lessons'
 
@@ -31,11 +32,24 @@ export async function getNote(id) {
 }
 
 /**
- * Subscribe to the admin's full list (drafts + published) with optional filters.
+ * Subscribe to a teacher's own notes (drafts + published) with optional filters.
+ * `uid` is required — the Firestore security rule on the `lessons` collection
+ * only allows non-admin teachers to list documents they own (createdBy) or that
+ * are published. Omitting this filter would cause every query for a regular
+ * teacher to fail with "Missing or insufficient permissions."
  * Returns an unsubscribe function. Pass an `onChange` callback that gets the array.
  */
-export function subscribeAdminNotes({ subject, grade, status } = {}, onChange, onError) {
-  const constraints = []
+export function subscribeAdminNotes({ uid, subject, grade, status } = {}, onChange, onError) {
+  if (!uid) {
+    console.error('[notes] subscribeAdminNotes: uid is required')
+    onError?.(new Error('subscribeAdminNotes: uid is required'))
+    return () => {}
+  }
+  const constraints = [
+    // Always scope to the caller's own notes so the query satisfies the
+    // Firestore security rule (`createdBy == request.auth.uid`).
+    where('createdBy', '==', uid),
+  ]
   if (subject) constraints.push(where('subject', '==', subject))
   if (grade)   constraints.push(where('grade', '==', String(grade)))
   if (status)  constraints.push(where('status', '==', status))
@@ -86,6 +100,28 @@ export function subscribeLearnerNotes({ grade, subject }, onChange, onError) {
   )
 }
 
+/**
+ * One-shot fetch of published reading notes for a grade — used by global
+ * search, which needs a single read rather than a live subscription. Bounded
+ * by `limit` (default 200) since it feeds a client-side substring match.
+ */
+export async function fetchLearnerNotes({ grade, limit = 200 } = {}) {
+  if (!grade) return []
+  try {
+    const snap = await getDocs(query(
+      collection(db, NOTES),
+      where('isPublished', '==', true),
+      where('grade', '==', String(grade)),
+      orderBy('publishedAt', 'desc'),
+      fsLimit(limit),
+    ))
+    return snap.docs.map(d => ({ id: d.id, ...d.data() }))
+  } catch (err) {
+    console.error('[notes] fetchLearnerNotes error:', err)
+    return []
+  }
+}
+
 // ─── writes ──────────────────────────────────────────────────────────
 
 /**
@@ -133,6 +169,19 @@ export async function createNote(data) {
     coverImage:   data.coverImage || null,
     // Stable key for idempotent seed imports (skip a note that's already seeded).
     seedKey:      data.seedKey || null,
+    // What the Notes hub searches this note by: title + subject +
+    // headings + key points, lower-cased (readerCore.buildNoteSearchText).
+    // Stamped here so the cross-subject search can reach INTO a note
+    // without the hub loading every note's blocks. Notes written before
+    // this field existed are searched on a value the hub recomputes with
+    // the same function, so both are searched identically.
+    searchText:   buildNoteSearchText(
+      // The NORMALISED subject, matching the stored field — a raw slug
+      // ("integrated-science") would not be found by anyone typing the
+      // subject as they read it on the page.
+      { title: data.title, subject: normalizeSubject(data.subject), topic: data.topic },
+      noteFormat === NOTE_FORMAT.STUDY && Array.isArray(data.blocks) ? data.blocks : [],
+    ),
     createdBy:    data.createdBy,
     createdAt:    serverTimestamp(),
     updatedAt:    serverTimestamp(),
@@ -158,6 +207,27 @@ export async function updateNote(id, patch) {
   if ('term'  in safe) safe.term  = toString(safe.term)
   if ('week'  in safe) safe.week  = toString(safe.week)
   if ('title' in safe && typeof safe.title === 'string') safe.title = safe.title.trim()
+
+  // Editing a note edits BOTH views, so the search index has to move with
+  // it. Recomputed only when an input to it changed, and from the note as
+  // it will be AFTER the patch — a title-only edit still needs the
+  // stored headings, so the existing doc supplies whatever the patch
+  // does not.
+  if ('title' in safe || 'subject' in safe || 'blocks' in safe || 'topic' in safe) {
+    const existing = 'blocks' in safe && 'title' in safe && 'subject' in safe
+      ? null
+      : await getNote(id)
+    safe.searchText = buildNoteSearchText(
+      {
+        title:   'title'   in safe ? safe.title   : existing?.title,
+        subject: 'subject' in safe ? safe.subject : existing?.subject,
+        topic:   'topic'   in safe ? safe.topic   : existing?.topic,
+      },
+      Array.isArray('blocks' in safe ? safe.blocks : existing?.blocks)
+        ? ('blocks' in safe ? safe.blocks : existing.blocks)
+        : [],
+    )
+  }
 
   await updateDoc(doc(db, NOTES, id), safe)
 }

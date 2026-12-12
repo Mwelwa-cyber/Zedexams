@@ -16,20 +16,34 @@ const __dirname = dirname(fileURLToPath(import.meta.url))
 const ROOT = resolve(__dirname, '..')
 const BLOG_DIR = join(ROOT, 'content', 'blog')
 
-/** Discover blog post slugs from the markdown source (mirrors blogPosts.js). */
-export function discoverBlogSlugs() {
+/**
+ * Discover blog posts from the markdown source (mirrors blogPosts.js).
+ * Returns `{ slug, publishedAt, updatedAt }` per post — the dates feed the
+ * sitemap generator's <lastmod> (scripts/generateSitemap.mjs); prerendering
+ * itself only needs the slug.
+ */
+export function discoverBlogPosts() {
   if (!existsSync(BLOG_DIR)) return []
   return readdirSync(BLOG_DIR)
     .filter((f) => f.endsWith('.md'))
     .map((file) => {
       const raw = readFileSync(join(BLOG_DIR, file), 'utf8')
       const m = raw.match(/^---\s*\n([\s\S]*?)\n---/)
-      const slugLine = m && m[1].split('\n').find((l) => l.trim().startsWith('slug:'))
-      const slug = slugLine
-        ? slugLine.split(':')[1].trim().replace(/^['"]|['"]$/g, '')
-        : file.replace(/\.md$/, '')
-      return slug
+      const fmValue = (key) => {
+        const line = m && m[1].split('\n').find((l) => l.trim().startsWith(`${key}:`))
+        return line ? line.slice(line.indexOf(':') + 1).trim().replace(/^['"]|['"]$/g, '') : null
+      }
+      return {
+        slug: fmValue('slug') || file.replace(/\.md$/, ''),
+        publishedAt: fmValue('publishedAt'),
+        updatedAt: fmValue('updatedAt'),
+      }
     })
+}
+
+/** Discover blog post slugs from the markdown source (mirrors blogPosts.js). */
+export function discoverBlogSlugs() {
+  return discoverBlogPosts().map((p) => p.slug)
 }
 
 /**
@@ -63,6 +77,13 @@ export function buildRouteList() {
     '/teachers',
     '/privacy',
     '/terms',
+    // Play Data safety "delete account" URL. Indexable on purpose: someone
+    // who can no longer sign in has to be able to FIND this page, and search
+    // is how they will look for it.
+    '/delete-account',
+    // Child safety standards — Play's CSAE declaration links to it, and a
+    // parent looking for it will search rather than guess the URL.
+    '/child-safety',
     // Revision blog index (individual posts appended below).
     '/blog',
     // ECZ past-paper archive + public games surfaces (data-driven; see above).
@@ -74,7 +95,8 @@ export function buildRouteList() {
   for (const slug of discoverBlogSlugs()) routes.push(`/blog/${slug}`)
   // Grade-pack landings — ECZ exam grades 7 (live) + 12 (coming soon).
   for (const grade of ['7', '12']) routes.push(`/grade-${grade}`)
-  // Per-grade game subject pickers — CBC Grades 4-6 (static subject lists).
-  for (const grade of ['4', '5', '6']) routes.push(`/games/g/${grade}`)
+  // The per-grade game subject pickers retired with learner redesign
+  // step 8 — /games/g/* is a redirect to /games now, so the hub is the
+  // one advertised games URL.
   return routes
 }

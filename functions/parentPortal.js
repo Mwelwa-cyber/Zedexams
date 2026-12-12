@@ -25,79 +25,34 @@
  * forcing is infeasible.
  */
 
-const admin = require("firebase-admin");
+const {FieldValue, getFirestore} = require("firebase-admin/firestore");
 const {onCall, HttpsError} = require("firebase-functions/v2/https");
-const {aggregateProgress, ONE_DAY_MS} = require("./parentPortalShared");
+const {assertVerifiedAuth} = require("./authGuard");
+const {aggregateProgress} = require("./parentPortalShared");
 
 const REGION = "us-central1";
-const TOKEN_LENGTH = 12;
-const SHARE_TTL_DAYS = 90;
 const STATS_WINDOW_DAYS = 30;
 
-// Same alphabet as class invite codes — readable + voice-friendly,
-// though parent share tokens are link-only so this is just defensive.
-const TOKEN_ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
-
-function randomToken() {
-  const bytes = require("node:crypto").randomBytes(TOKEN_LENGTH);
-  let token = "";
-  for (let i = 0; i < TOKEN_LENGTH; i += 1) {
-    token += TOKEN_ALPHABET[bytes[i] % TOKEN_ALPHABET.length];
-  }
-  return token;
-}
-
-async function mintUniqueToken(db) {
-  for (let attempt = 0; attempt < 10; attempt += 1) {
-    const token = randomToken();
-    const snap = await db.collection("progressShares").doc(token).get();
-    if (!snap.exists) return token;
-  }
-  throw new HttpsError("internal", "Could not mint a unique share token. Please try again.");
-}
-
+// RETIRED (parent portal 4c). The share-with-parent feature is gone: a learner
+// now sends results on WhatsApp (src/shared/utils/parentShare.js). 4a removed
+// the buttons but left this callable creating 90-day shares for any verified
+// learner, so an older cached client or a direct call could still mint a link
+// that outlives the date `cleanup:parent-portal:report` prints — and then
+// deleting `weeklyParentDigest` on that date would silently stop it. It now
+// refuses. The export stays so the client wrapper gets a clear error rather
+// than "function not found"; `revokeProgressShare` and `getProgressShare` are
+// untouched, so links already issued can still be revoked and viewed.
 const createProgressShare = onCall({
   region: REGION,
   timeoutSeconds: 30,
   memory: "256MiB",
 }, async (request) => {
-  const uid = request.auth?.uid;
-  if (!uid) throw new HttpsError("unauthenticated", "Sign in required.");
-
-  const parentEmail = request.data?.parentEmail
-      ? String(request.data.parentEmail).trim().toLowerCase().slice(0, 200)
-      : null;
-  const parentPhone = request.data?.parentPhone
-      ? String(request.data.parentPhone).trim().slice(0, 30)
-      : null;
-  const parentDisplayName = request.data?.parentDisplayName
-      ? String(request.data.parentDisplayName).trim().slice(0, 80)
-      : null;
-
-  const db = admin.firestore();
-  const token = await mintUniqueToken(db);
-  const expiresAt = admin.firestore.Timestamp.fromMillis(
-      Date.now() + SHARE_TTL_DAYS * ONE_DAY_MS,
+  await assertVerifiedAuth(request, "Sign in required.");
+  throw new HttpsError(
+      "failed-precondition",
+      "Parent links have been retired. Use the WhatsApp button on your results to tell a parent how you are doing.",
+      {reason: "retired"},
   );
-
-  await db.collection("progressShares").doc(token).set({
-    learnerUid: uid,
-    createdBy: uid,
-    parentEmail,
-    parentPhone,
-    parentDisplayName,
-    createdAt: admin.firestore.FieldValue.serverTimestamp(),
-    expiresAt,
-    revokedAt: null,
-    lastViewedAt: null,
-    viewCount: 0,
-  });
-
-  return {
-    token,
-    expiresAt: expiresAt.toMillis(),
-    url: `https://zedexams.com/parent/${token}`,
-  };
 });
 
 const revokeProgressShare = onCall({
@@ -105,13 +60,12 @@ const revokeProgressShare = onCall({
   timeoutSeconds: 30,
   memory: "256MiB",
 }, async (request) => {
-  const uid = request.auth?.uid;
-  if (!uid) throw new HttpsError("unauthenticated", "Sign in required.");
+  const uid = await assertVerifiedAuth(request, "Sign in required.");
 
   const token = String(request.data?.token || "").trim().toUpperCase();
   if (!token) throw new HttpsError("invalid-argument", "token is required.");
 
-  const db = admin.firestore();
+  const db = getFirestore();
   const ref = db.collection("progressShares").doc(token);
   const snap = await ref.get();
   if (!snap.exists) throw new HttpsError("not-found", "Share not found.");
@@ -120,7 +74,7 @@ const revokeProgressShare = onCall({
     throw new HttpsError("permission-denied", "You can only revoke your own share.");
   }
   await ref.update({
-    revokedAt: admin.firestore.FieldValue.serverTimestamp(),
+    revokedAt: FieldValue.serverTimestamp(),
   });
   return {ok: true};
 });
@@ -136,7 +90,7 @@ const getProgressShare = onCall({
     throw new HttpsError("invalid-argument", "A share token is required.");
   }
 
-  const db = admin.firestore();
+  const db = getFirestore();
   const ref = db.collection("progressShares").doc(token);
   const snap = await ref.get();
   if (!snap.exists) {
@@ -153,8 +107,8 @@ const getProgressShare = onCall({
   // Best-effort: bump view tally so the learner can see how often
   // their parent has checked. Doesn't block on failure.
   ref.update({
-    viewCount: admin.firestore.FieldValue.increment(1),
-    lastViewedAt: admin.firestore.FieldValue.serverTimestamp(),
+    viewCount: FieldValue.increment(1),
+    lastViewedAt: FieldValue.serverTimestamp(),
   }).catch((err) => console.warn("[parentPortal] view bump failed", err));
 
   // Learner profile — display name + grade. Admin SDK bypasses

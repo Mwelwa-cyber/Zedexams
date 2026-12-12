@@ -21,10 +21,12 @@
  * caps and DOCX→text extraction behave identically to the rest of the app.
  */
 
-const admin = require("firebase-admin");
+const {FieldValue, getFirestore} = require("firebase-admin/firestore");
 const {onCall, HttpsError} = require("firebase-functions/v2/https");
+const {assertCallableRateLimit} = require("../rateLimit");
+const {assertVerifiedAuth} = require("../authGuard");
 
-const {getAnthropicApiKey, getUserRole} = require("../aiService");
+const {getAnthropicApiKey, getUserRole, isAdminRole} = require("../aiService");
 const {callClaude} = require("./anthropicClient");
 const {getActiveKbVersion} = require("./cbcKnowledge");
 const {
@@ -93,6 +95,7 @@ async function runAnalyzeExamPaper({uid, data, apiKey}) {
   const {blocks, droppedForSize, extraNote} = await buildMessageBlocks(source);
 
   const result = await callClaude(apiKey, {
+    track: {uid, tool: "examPaperAnalyze"},
     systemPrompt: ANALYSIS_SYSTEM_PROMPT,
     messages: [{
       role: "user",
@@ -116,7 +119,7 @@ async function runAnalyzeExamPaper({uid, data, apiKey}) {
     normalizeAnalysis(result.parsed);
 
   const kbVersion = await getActiveKbVersion();
-  const sampleRef = admin.firestore()
+  const sampleRef = getFirestore()
     .collection("cbcKnowledgeBase").doc(kbVersion)
     .collection("examPaperSamples").doc();
   await sampleRef.set({
@@ -130,12 +133,12 @@ async function runAnalyzeExamPaper({uid, data, apiKey}) {
     sourceNote: String(sourceNote || "").slice(0, 300),
     analysisWarnings,
     uploadedBy: uid,
-    createdAt: admin.firestore.FieldValue.serverTimestamp(),
-    analyzedAt: admin.firestore.FieldValue.serverTimestamp(),
+    createdAt: FieldValue.serverTimestamp(),
+    analyzedAt: FieldValue.serverTimestamp(),
   });
 
   try {
-    await admin.firestore().collection("aiGenerations").add({
+    await getFirestore().collection("aiGenerations").add({
       kind: "exam_paper_analysis",
       sampleId: sampleRef.id,
       grade: meta.grade,
@@ -146,7 +149,7 @@ async function runAnalyzeExamPaper({uid, data, apiKey}) {
       sourceKind: source.kind,
       tokensIn: Number(result.usage && result.usage.inputTokens || 0),
       tokensOut: Number(result.usage && result.usage.outputTokens || 0),
-      createdAt: admin.firestore.FieldValue.serverTimestamp(),
+      createdAt: FieldValue.serverTimestamp(),
     });
   } catch (err) {
     console.warn("[analyzeExamPaper] usage log failed", err && err.message);
@@ -188,7 +191,7 @@ async function runSynthesizeAssessmentFormat({uid, data, apiKey}) {
   // examPaperSamples is an admin-curated collection of modest size; reading
   // it whole and filtering in memory avoids a composite index, same as the
   // topics/formats reads elsewhere in this codebase.
-  const snap = await admin.firestore()
+  const snap = await getFirestore()
     .collection("cbcKnowledgeBase").doc(kbVersion)
     .collection("examPaperSamples").get();
   const matches = snap.docs
@@ -209,6 +212,7 @@ async function runSynthesizeAssessmentFormat({uid, data, apiKey}) {
   const samples = matches.slice(0, MAX_SYNTHESIS_SAMPLES);
 
   const result = await callClaude(apiKey, {
+    track: {uid, tool: "examPaperFormat"},
     systemPrompt: SYNTHESIS_SYSTEM_PROMPT,
     messages: [{
       role: "user",
@@ -239,7 +243,7 @@ async function runSynthesizeAssessmentFormat({uid, data, apiKey}) {
 
   const check = validateFormatProfile(built.candidate);
 
-  const draftRef = admin.firestore()
+  const draftRef = getFirestore()
     .collection("cbcKnowledgeBase").doc(kbVersion)
     .collection("assessmentFormatDrafts").doc();
   await draftRef.set({
@@ -251,11 +255,11 @@ async function runSynthesizeAssessmentFormat({uid, data, apiKey}) {
     synthesizedFromCount: samples.length,
     synthesizedFromIds: samples.map((s) => s.id),
     extractedBy: uid,
-    createdAt: admin.firestore.FieldValue.serverTimestamp(),
+    createdAt: FieldValue.serverTimestamp(),
   });
 
   try {
-    await admin.firestore().collection("aiGenerations").add({
+    await getFirestore().collection("aiGenerations").add({
       kind: "assessment_format_synthesis",
       draftId: draftRef.id,
       assessmentType,
@@ -267,7 +271,7 @@ async function runSynthesizeAssessmentFormat({uid, data, apiKey}) {
       tokensIn: Number(result.usage && result.usage.inputTokens || 0),
       tokensOut: Number(result.usage && result.usage.outputTokens || 0),
       validationErrorCount: check.errors.length,
-      createdAt: admin.firestore.FieldValue.serverTimestamp(),
+      createdAt: FieldValue.serverTimestamp(),
     });
   } catch (err) {
     console.warn("[synthesizeAssessmentFormat] usage log failed",
@@ -296,20 +300,19 @@ async function runSynthesizeAssessmentFormat({uid, data, apiKey}) {
 
 // ── Wiring ───────────────────────────────────────────────────────────────
 
-function assertAdmin(request) {
-  const uid = request.auth && request.auth.uid;
-  if (!uid) throw new HttpsError("unauthenticated", "Please sign in.");
-  return uid;
+async function assertAdmin(request) {
+  return assertVerifiedAuth(request, "Please sign in.");
 }
 
 function createAnalyzeExamPaper(anthropicApiKeySecret) {
   return onCall(
     {secrets: [anthropicApiKeySecret], timeoutSeconds: 300, memory: "1GiB"},
     async (request) => {
-      const uid = assertAdmin(request);
-      if ((await getUserRole(uid)) !== "admin") {
+      const uid = await assertAdmin(request);
+      if (!isAdminRole(await getUserRole(uid))) {
         throw new HttpsError("permission-denied", "Admin only.");
       }
+      await assertCallableRateLimit(request, {action: "analyzeExamPaper", userPerMin: 6});
       const apiKey = getAnthropicApiKey(anthropicApiKeySecret);
       return runAnalyzeExamPaper({uid, data: request.data, apiKey});
     },
@@ -320,10 +323,11 @@ function createSynthesizeAssessmentFormat(anthropicApiKeySecret) {
   return onCall(
     {secrets: [anthropicApiKeySecret], timeoutSeconds: 300, memory: "512MiB"},
     async (request) => {
-      const uid = assertAdmin(request);
-      if ((await getUserRole(uid)) !== "admin") {
+      const uid = await assertAdmin(request);
+      if (!isAdminRole(await getUserRole(uid))) {
         throw new HttpsError("permission-denied", "Admin only.");
       }
+      await assertCallableRateLimit(request, {action: "synthesizeAssessmentFormat", userPerMin: 6});
       const apiKey = getAnthropicApiKey(anthropicApiKeySecret);
       return runSynthesizeAssessmentFormat({uid, data: request.data, apiKey});
     },

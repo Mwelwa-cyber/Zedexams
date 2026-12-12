@@ -37,7 +37,10 @@
  */
 
 const {onCall, HttpsError} = require("firebase-functions/v2/https");
-const admin = require("firebase-admin");
+const {assertCallableRateLimit} = require("../rateLimit");
+const {assertVerifiedAuth} = require("../authGuard");
+const {FieldValue, FieldPath, getFirestore} = require("firebase-admin/firestore");
+const {getStorage} = require("firebase-admin/storage");
 
 const {
   chunkText,
@@ -50,7 +53,7 @@ const {
   buildIngestTagsFor,
 } = require("./privateCurriculum");
 
-const {getUserRole, assertDailyLimit} = require("../aiService");
+const {getUserRole, assertDailyLimit, isAdminRole} = require("../aiService");
 
 // Pure helpers live in a sibling file so the test suite can `require`
 // them without pulling firebase-functions/v2 (a functions-only dep that
@@ -75,7 +78,14 @@ const {
   MAX_CHUNKS,
 } = require("./uploadCurriculumModuleHelpers");
 
-const APPCHECK_ENFORCE_CALLABLE = process.env.APPCHECK_ENFORCE === "1";
+const {resolveAppCheckEnforcement} = require("../appCheckEnforcement");
+// Graduated App Check enforcement — see functions/appCheckEnforcement.js.
+// APPCHECK_ENFORCE=1 enforces every endpoint; APPCHECK_ENFORCE_LABELS="<label>,…"
+// enforces only the named ones (canary); neither = observe-only (default).
+const APPCHECK_ENFORCEMENT = resolveAppCheckEnforcement(process.env);
+function shouldEnforceAppCheck(label) {
+  return APPCHECK_ENFORCEMENT.enforces(label);
+}
 
 async function parseByKind(buffer, kind) {
   if (kind === "xlsx") return parseXlsx(buffer);
@@ -90,15 +100,12 @@ function createUploadCurriculumModule(openaiApiKeySecret) {
     region: "us-central1",
     timeoutSeconds: 540,
     memory: "1GiB",
-    enforceAppCheck: APPCHECK_ENFORCE_CALLABLE,
-    consumeAppCheckToken: true,
+    enforceAppCheck: shouldEnforceAppCheck("uploadCurriculumModule"),
   }, async (request) => {
-    if (!request.auth) {
-      throw new HttpsError("unauthenticated", "Please sign in first.");
-    }
-    const uid = request.auth.uid;
+    const uid = await assertVerifiedAuth(request);
+    await assertCallableRateLimit(request, {action: "uploadCurriculumModule", userPerMin: 6});
     const role = await getUserRole(uid);
-    if (role !== "admin") {
+    if (!isAdminRole(role)) {
       throw new HttpsError("permission-denied", "Admins only.");
     }
 
@@ -138,7 +145,7 @@ function createUploadCurriculumModule(openaiApiKeySecret) {
           "Unsupported file type — only .pdf, .docx, .xlsx are accepted.");
     }
 
-    const bucket = admin.storage().bucket();
+    const bucket = getStorage().bucket();
     const file = bucket.file(storagePath);
 
     let metadata;
@@ -208,8 +215,8 @@ function createUploadCurriculumModule(openaiApiKeySecret) {
       filename, grade, subject, term, topic, documentType, tags: allTags,
     });
 
-    const db = admin.firestore();
-    const now = admin.firestore.FieldValue.serverTimestamp();
+    const db = getFirestore();
+    const now = FieldValue.serverTimestamp();
 
     // Batched commit. Firestore batches max 500 ops; chunkDocs is capped
     // at MAX_CHUNKS (200) plus 2 extra docs (curriculum + uploads
@@ -275,21 +282,18 @@ function createDeleteCurriculumUpload() {
     region: "us-central1",
     timeoutSeconds: 120,
     memory: "512MiB",
-    enforceAppCheck: APPCHECK_ENFORCE_CALLABLE,
-    consumeAppCheckToken: true,
+    enforceAppCheck: shouldEnforceAppCheck("deleteCurriculumUpload"),
   }, async (request) => {
-    if (!request.auth) {
-      throw new HttpsError("unauthenticated", "Please sign in first.");
-    }
-    const role = await getUserRole(request.auth.uid);
-    if (role !== "admin") {
+    const uid = await assertVerifiedAuth(request);
+    const role = await getUserRole(uid);
+    if (!isAdminRole(role)) {
       throw new HttpsError("permission-denied", "Admins only.");
     }
     const idRaw = String(request.data?.id || "").trim();
     if (!/^[a-f0-9]{8,64}$/i.test(idRaw)) {
       throw new HttpsError("invalid-argument", "Bad id.");
     }
-    const db = admin.firestore();
+    const db = getFirestore();
     const uploadRef = db.collection("curriculumUploads").doc(idRaw);
     const snap = await uploadRef.get();
     if (!snap.exists) {
@@ -307,8 +311,8 @@ function createDeleteCurriculumUpload() {
     // ￿ is the last code-point Firestore uses for string ordering.
     const endId = `${curriculumDocId_}_￿`;
     const chunksSnap = await db.collection("rag_chunks")
-        .where(admin.firestore.FieldPath.documentId(), ">=", startId)
-        .where(admin.firestore.FieldPath.documentId(), "<", endId)
+        .where(FieldPath.documentId(), ">=", startId)
+        .where(FieldPath.documentId(), "<", endId)
         .limit(500)
         .get();
 
@@ -320,7 +324,7 @@ function createDeleteCurriculumUpload() {
 
     if (storagePath) {
       try {
-        await admin.storage().bucket().file(storagePath).delete({
+        await getStorage().bucket().file(storagePath).delete({
           ignoreNotFound: true,
         });
       } catch (err) {

@@ -1,0 +1,3885 @@
+{
+  "_comment": "Phase 5 frozen-surface manifest. Regenerate with scripts/generate-functions-manifest.mjs; classification and batch are hand-owned and survive regeneration. Guarded by test:functions-manifest.",
+  "generatedFrom": "functions/index.js + firebase.json",
+  "exports": {
+    "abandonAttempt": {
+      "kind": "onCall",
+      "inline": true,
+      "options": {
+        "region": "\"us-central1\"",
+        "timeoutSeconds": "30"
+      },
+      "optionsFrom": "index.js",
+      "optionsUnresolved": null,
+      "target": null,
+      "rewritePath": null,
+      "rewriteRegion": null,
+      "classification": "mechanical",
+      "batch": 1
+    },
+    "accountPurgeResweep": {
+      "kind": "onSchedule",
+      "inline": false,
+      "options": {
+        "maxInstances": "1",
+        "schedule": "\"every 15 minutes\"",
+        "timeZone": "\"Etc/UTC\"",
+        "region": "\"us-central1\"",
+        "timeoutSeconds": "540",
+        "memory": "\"512MiB\"",
+        "secrets": "opsAlertSecrets([emailSmtpUser, emailSmtpPassword])"
+      },
+      "optionsFrom": "index.js",
+      "optionsUnresolved": null,
+      "target": null,
+      "rewritePath": null,
+      "rewriteRegion": null,
+      "classification": "secrets-bound",
+      "batch": null
+    },
+    "accountPurgeSweep": {
+      "kind": "onSchedule",
+      "inline": false,
+      "options": {
+        "maxInstances": "1",
+        "schedule": "\"every 24 hours\"",
+        "timeZone": "\"Etc/UTC\"",
+        "region": "\"us-central1\"",
+        "timeoutSeconds": "540",
+        "memory": "\"512MiB\"",
+        "secrets": "opsAlertSecrets([emailSmtpUser, emailSmtpPassword])"
+      },
+      "optionsFrom": "index.js",
+      "optionsUnresolved": null,
+      "target": null,
+      "rewritePath": null,
+      "rewriteRegion": null,
+      "classification": "secrets-bound",
+      "batch": null
+    },
+    "activateExistingTeacherTrialOffer": {
+      "kind": "delegated",
+      "inline": false,
+      "options": {
+        "region": "\"us-central1\"",
+        "timeoutSeconds": "30"
+      },
+      "optionsFrom": "./teacherTrial/existingTeacherOffer",
+      "optionsUnresolved": null,
+      "target": "require('./teacherTrial/existingTeacherOffer').activateExistingTeacherTrialOffer",
+      "rewritePath": null,
+      "rewriteRegion": null,
+      "classification": "mechanical",
+      "batch": null
+    },
+    "activateSyllabusVersion": {
+      "kind": "delegated",
+      "inline": false,
+      "options": {
+        "maxInstances": "2",
+        "region": "\"us-central1\"",
+        "timeoutSeconds": "540",
+        "memory": "\"512MiB\""
+      },
+      "optionsFrom": "./teacherTools/activateSyllabusVersion",
+      "optionsUnresolved": null,
+      "target": "activateSyllabusVersion",
+      "rewritePath": null,
+      "rewriteRegion": null,
+      "classification": "mechanical",
+      "batch": null
+    },
+    "adminConfirmPayment": {
+      "kind": "delegated",
+      "inline": false,
+      "options": {
+        "maxInstances": "2",
+        "region": "\"us-central1\"",
+        "timeoutSeconds": "30"
+      },
+      "optionsFrom": "./adminPayments",
+      "optionsUnresolved": null,
+      "target": "adminPayments.adminConfirmPayment",
+      "rewritePath": null,
+      "rewriteRegion": null,
+      "classification": "payment-webhook",
+      "batch": null
+    },
+    "adminDailyQuizFunnel": {
+      "kind": "onCall",
+      "inline": false,
+      "options": {
+        "region": "\"us-central1\"",
+        "timeoutSeconds": "60"
+      },
+      "optionsFrom": "index.js",
+      "optionsUnresolved": null,
+      "target": null,
+      "rewritePath": null,
+      "rewriteRegion": null,
+      "classification": "mechanical",
+      "batch": null
+    },
+    "adminDailyQuizOverview": {
+      "kind": "onCall",
+      "inline": false,
+      "options": {
+        "region": "\"us-central1\"",
+        "timeoutSeconds": "60"
+      },
+      "optionsFrom": "index.js",
+      "optionsUnresolved": null,
+      "target": null,
+      "rewritePath": null,
+      "rewriteRegion": null,
+      "classification": "mechanical",
+      "batch": null
+    },
+    "adminGrantPremium": {
+      "kind": "delegated",
+      "inline": false,
+      "options": {
+        "maxInstances": "2",
+        "region": "\"us-central1\"",
+        "timeoutSeconds": "30"
+      },
+      "optionsFrom": "./adminPayments",
+      "optionsUnresolved": null,
+      "target": "adminPayments.adminGrantPremium",
+      "rewritePath": null,
+      "rewriteRegion": null,
+      "classification": "payment-webhook",
+      "batch": null
+    },
+    "adminRebuildTopicQuizIndex": {
+      "kind": "onCall",
+      "inline": true,
+      "options": {
+        "maxInstances": "2",
+        "region": "\"us-central1\"",
+        "timeoutSeconds": "300",
+        "memory": "\"512MiB\""
+      },
+      "optionsFrom": "index.js",
+      "optionsUnresolved": null,
+      "target": null,
+      "rewritePath": null,
+      "rewriteRegion": null,
+      "classification": "mechanical",
+      "batch": 1
+    },
+    "adminRejectPayment": {
+      "kind": "delegated",
+      "inline": false,
+      "options": {
+        "maxInstances": "2",
+        "region": "\"us-central1\"",
+        "timeoutSeconds": "30"
+      },
+      "optionsFrom": "./adminPayments",
+      "optionsUnresolved": null,
+      "target": "adminPayments.adminRejectPayment",
+      "rewritePath": null,
+      "rewriteRegion": null,
+      "classification": "payment-webhook",
+      "batch": null
+    },
+    "adminRevokePremium": {
+      "kind": "delegated",
+      "inline": false,
+      "options": {
+        "maxInstances": "2",
+        "region": "\"us-central1\"",
+        "timeoutSeconds": "30"
+      },
+      "optionsFrom": "./adminPayments",
+      "optionsUnresolved": null,
+      "target": "adminPayments.adminRevokePremium",
+      "rewritePath": null,
+      "rewriteRegion": null,
+      "classification": "payment-webhook",
+      "batch": null
+    },
+    "adminRunDailyQuizNow": {
+      "kind": "onCall",
+      "inline": false,
+      "options": {
+        "region": "\"us-central1\"",
+        "timeoutSeconds": "300"
+      },
+      "optionsFrom": "index.js",
+      "optionsUnresolved": null,
+      "target": null,
+      "rewritePath": null,
+      "rewriteRegion": null,
+      "classification": "mechanical",
+      "batch": null
+    },
+    "adminSetUserRole": {
+      "kind": "delegated",
+      "inline": false,
+      "options": {
+        "maxInstances": "2",
+        "region": "\"us-central1\"",
+        "timeoutSeconds": "30"
+      },
+      "optionsFrom": "./adminUsers",
+      "optionsUnresolved": null,
+      "target": "require(\"./adminUsers\").adminSetUserRole",
+      "rewritePath": null,
+      "rewriteRegion": null,
+      "classification": "mechanical",
+      "batch": null
+    },
+    "adminSetUserStatus": {
+      "kind": "delegated",
+      "inline": false,
+      "options": {
+        "maxInstances": "2",
+        "region": "\"us-central1\"",
+        "timeoutSeconds": "30"
+      },
+      "optionsFrom": "./adminUsers",
+      "optionsUnresolved": null,
+      "target": "require(\"./adminUsers\").adminSetUserStatus",
+      "rewritePath": null,
+      "rewriteRegion": null,
+      "classification": "mechanical",
+      "batch": null
+    },
+    "adminSwapDailyQuizQuestion": {
+      "kind": "onCall",
+      "inline": false,
+      "options": {
+        "region": "\"us-central1\"",
+        "timeoutSeconds": "60"
+      },
+      "optionsFrom": "index.js",
+      "optionsUnresolved": null,
+      "target": null,
+      "rewritePath": null,
+      "rewriteRegion": null,
+      "classification": "mechanical",
+      "batch": null
+    },
+    "adminVoidDailyQuizQuestion": {
+      "kind": "onCall",
+      "inline": false,
+      "options": {
+        "region": "\"us-central1\"",
+        "timeoutSeconds": "300"
+      },
+      "optionsFrom": "index.js",
+      "optionsUnresolved": null,
+      "target": null,
+      "rewritePath": null,
+      "rewriteRegion": null,
+      "classification": "mechanical",
+      "batch": null
+    },
+    "agentJobsOnApproved": {
+      "kind": "factory",
+      "inline": false,
+      "options": {
+        "document": "\"agentJobs/{jobId}\"",
+        "region": "\"africa-south1\"",
+        "timeoutSeconds": "300",
+        "memory": "\"512MiB\"",
+        "secrets": "opsAlertSecrets"
+      },
+      "optionsFrom": "./agents/dispatcher (factory createAgentJobsOnApproved)",
+      "optionsUnresolved": null,
+      "target": "createAgentJobsOnApproved( opsAlertSecrets([emailSmtpUser, emailSmtpPassword]))",
+      "rewritePath": null,
+      "rewriteRegion": null,
+      "classification": "secrets-bound",
+      "batch": null
+    },
+    "agentJobsOnCreate": {
+      "kind": "factory",
+      "inline": false,
+      "options": {
+        "document": "\"agentJobs/{jobId}\"",
+        "region": "\"africa-south1\"",
+        "timeoutSeconds": "300",
+        "memory": "\"512MiB\"",
+        "secrets": "[anthropicApiKeySecret, ...opsAlertSecrets]"
+      },
+      "optionsFrom": "./agents/dispatcher (factory createAgentJobsOnCreate)",
+      "optionsUnresolved": null,
+      "target": "createAgentJobsOnCreate( anthropicApiKey, opsAlertSecrets([emailSmtpUser, emailSmtpPassword]))",
+      "rewritePath": null,
+      "rewriteRegion": null,
+      "classification": "secrets-bound",
+      "batch": null
+    },
+    "aggregateVisitorStats": {
+      "kind": "delegated",
+      "inline": false,
+      "options": {
+        "maxInstances": "1",
+        "schedule": "\"every 5 minutes\"",
+        "timeZone": "\"Africa/Lusaka\"",
+        "region": "\"us-central1\"",
+        "timeoutSeconds": "120",
+        "memory": "\"256MiB\""
+      },
+      "optionsFrom": "./visitorTracking",
+      "optionsUnresolved": null,
+      "target": "require('./visitorTracking').aggregateVisitorStats",
+      "rewritePath": null,
+      "rewriteRegion": null,
+      "classification": "mechanical",
+      "batch": null
+    },
+    "aiCostDailySummary": {
+      "kind": "delegated",
+      "inline": false,
+      "options": {
+        "maxInstances": "1",
+        "schedule": "\"every day 02:00\"",
+        "timeZone": "\"Africa/Lusaka\"",
+        "region": "\"us-central1\"",
+        "timeoutSeconds": "240",
+        "memory": "\"256MiB\"",
+        "secrets": "[emailSmtpUser, emailSmtpPassword]"
+      },
+      "optionsFrom": "./aiCostDailySummary",
+      "optionsUnresolved": null,
+      "target": "aiCostDailySummary",
+      "rewritePath": null,
+      "rewriteRegion": null,
+      "classification": "secrets-bound",
+      "batch": null
+    },
+    "aiLessonCount": {
+      "kind": "factory",
+      "inline": false,
+      "options": {
+        "secrets": "[anthropicApiKeySecret]",
+        "timeoutSeconds": "45",
+        "memory": "\"256MiB\""
+      },
+      "optionsFrom": "./teacherTools/lessonCount (factory createAiLessonCount)",
+      "optionsUnresolved": null,
+      "target": "createAiLessonCount(anthropicApiKey)",
+      "rewritePath": null,
+      "rewriteRegion": null,
+      "classification": "secrets-bound",
+      "batch": null
+    },
+    "analyzeExamPaper": {
+      "kind": "factory",
+      "inline": false,
+      "options": {
+        "secrets": "[anthropicApiKeySecret]",
+        "timeoutSeconds": "300",
+        "memory": "\"1GiB\""
+      },
+      "optionsFrom": "./teacherTools/examPaperLibrary (factory createAnalyzeExamPaper)",
+      "optionsUnresolved": null,
+      "target": "createAnalyzeExamPaper(anthropicApiKey)",
+      "rewritePath": null,
+      "rewriteRegion": null,
+      "classification": "secrets-bound",
+      "batch": null
+    },
+    "analyzePaperLayout": {
+      "kind": "factory",
+      "inline": false,
+      "options": {
+        "secrets": "[anthropicApiKeySecret]",
+        "timeoutSeconds": "60",
+        "memory": "\"512MiB\""
+      },
+      "optionsFrom": "./teacherTools/testPaperImport/layoutPass (factory createAnalyzePaperLayout)",
+      "optionsUnresolved": null,
+      "target": "createAnalyzePaperLayout(anthropicApiKey)",
+      "rewritePath": null,
+      "rewriteRegion": null,
+      "classification": "secrets-bound",
+      "batch": null
+    },
+    "answerDailyQuizQuestion": {
+      "kind": "onCall",
+      "inline": false,
+      "options": {
+        "region": "\"us-central1\"",
+        "timeoutSeconds": "60"
+      },
+      "optionsFrom": "index.js",
+      "optionsUnresolved": null,
+      "target": null,
+      "rewritePath": null,
+      "rewriteRegion": null,
+      "classification": "mechanical",
+      "batch": null
+    },
+    "apiAssessmentDownload": {
+      "kind": "delegated",
+      "inline": false,
+      "options": {
+        "region": "\"us-central1\"",
+        "timeoutSeconds": "120",
+        "memory": "\"512MiB\"",
+        "cors": "false"
+      },
+      "optionsFrom": "./assessmentExports/exportService",
+      "optionsUnresolved": null,
+      "target": "assessmentExports.apiAssessmentDownload",
+      "rewritePath": "/downloads/**",
+      "rewriteRegion": "us-central1",
+      "classification": "audit-surface",
+      "batch": null
+    },
+    "apiGenerateLessonPlan": {
+      "kind": "factory",
+      "inline": false,
+      "options": {
+        "secrets": "[anthropicApiKey]",
+        "region": "\"us-central1\"",
+        "timeoutSeconds": "120"
+      },
+      "optionsFrom": "index.js (factory makeStreamingEndpoint)",
+      "optionsUnresolved": null,
+      "target": "makeStreamingEndpoint({ tool: \"GenerateLessonPlan\", runCore: runLessonPlan, })",
+      "rewritePath": "/api/teacher/lesson-plan/stream",
+      "rewriteRegion": "us-central1",
+      "classification": "audit-surface",
+      "batch": null
+    },
+    "apiGenerateWorksheet": {
+      "kind": "factory",
+      "inline": false,
+      "options": {
+        "secrets": "[anthropicApiKey]",
+        "region": "\"us-central1\"",
+        "timeoutSeconds": "120"
+      },
+      "optionsFrom": "index.js (factory makeStreamingEndpoint)",
+      "optionsUnresolved": null,
+      "target": "makeStreamingEndpoint({ tool: \"GenerateWorksheet\", runCore: runWorksheet, })",
+      "rewritePath": "/api/teacher/worksheet/stream",
+      "rewriteRegion": "us-central1",
+      "classification": "audit-surface",
+      "batch": null
+    },
+    "apiGuardianConsent": {
+      "kind": "delegated",
+      "inline": false,
+      "options": {
+        "region": "\"us-central1\"",
+        "timeoutSeconds": "30",
+        "memory": "\"256MiB\""
+      },
+      "optionsFrom": "./guardianConsent",
+      "optionsUnresolved": null,
+      "target": "require('./guardianConsent').apiGuardianConsent",
+      "rewritePath": "/consent",
+      "rewriteRegion": "us-central1",
+      "classification": "audit-surface",
+      "batch": null
+    },
+    "apiImageProxy": {
+      "kind": "delegated",
+      "inline": false,
+      "options": {
+        "region": "\"us-central1\"",
+        "timeoutSeconds": "60",
+        "memory": "\"256MiB\"",
+        "cors": "true"
+      },
+      "optionsFrom": "./imageProxy",
+      "optionsUnresolved": null,
+      "target": "imageProxy.apiImageProxy",
+      "rewritePath": "/api/image-proxy",
+      "rewriteRegion": "us-central1",
+      "classification": "audit-surface",
+      "batch": null
+    },
+    "apiLibraryDownload": {
+      "kind": "delegated",
+      "inline": false,
+      "options": {
+        "region": "\"us-central1\"",
+        "timeoutSeconds": "120",
+        "memory": "\"512MiB\""
+      },
+      "optionsFrom": "./libraryDownload",
+      "optionsUnresolved": null,
+      "target": "libraryDownload.apiLibraryDownload",
+      "rewritePath": "/api/teacher/download",
+      "rewriteRegion": "us-central1",
+      "classification": "audit-surface",
+      "batch": null
+    },
+    "apiRequestAccountDeletion": {
+      "kind": "delegated",
+      "inline": false,
+      "options": {
+        "region": "\"us-central1\"",
+        "timeoutSeconds": "30",
+        "memory": "\"256MiB\""
+      },
+      "optionsFrom": "./accountDeletionRequests",
+      "optionsUnresolved": null,
+      "target": "require('./accountDeletionRequests').apiRequestAccountDeletion",
+      "rewritePath": "/api/account/delete-request",
+      "rewriteRegion": "us-central1",
+      "classification": "audit-surface",
+      "batch": null
+    },
+    "apiTextToSpeech": {
+      "kind": "delegated",
+      "inline": false,
+      "options": {
+        "region": "'us-central1'",
+        "memory": "'512MiB'",
+        "timeoutSeconds": "30"
+      },
+      "optionsFrom": "./tts",
+      "optionsUnresolved": null,
+      "target": "require('./tts').apiTextToSpeech",
+      "rewritePath": "/api/tts",
+      "rewriteRegion": "us-central1",
+      "classification": "audit-surface",
+      "batch": null
+    },
+    "apiTrackVisit": {
+      "kind": "delegated",
+      "inline": false,
+      "options": {
+        "region": "\"us-central1\"",
+        "timeoutSeconds": "15",
+        "memory": "\"256MiB\""
+      },
+      "optionsFrom": "./visitorTracking",
+      "optionsUnresolved": null,
+      "target": "require('./visitorTracking').apiTrackVisit",
+      "rewritePath": "/api/track/visit",
+      "rewriteRegion": "us-central1",
+      "classification": "audit-surface",
+      "batch": null
+    },
+    "apiWhatsAppWebhook": {
+      "kind": "onRequest",
+      "inline": false,
+      "options": {
+        "secrets": "[...require(\"./metaWhatsApp\").WHATSAPP_WEBHOOK_SECRETS, anthropicApiKey]",
+        "region": "\"us-central1\"",
+        "timeoutSeconds": "60",
+        "memory": "\"256MiB\""
+      },
+      "optionsFrom": "index.js",
+      "optionsUnresolved": null,
+      "target": null,
+      "rewritePath": "/api/whatsapp/webhook",
+      "rewriteRegion": "us-central1",
+      "classification": "audit-surface",
+      "batch": null
+    },
+    "appCheckPing": {
+      "kind": "onCall",
+      "inline": false,
+      "options": {
+        "region": "\"us-central1\"",
+        "timeoutSeconds": "10",
+        "enforceAppCheck": "false"
+      },
+      "optionsFrom": "index.js",
+      "optionsUnresolved": null,
+      "target": null,
+      "rewritePath": null,
+      "rewriteRegion": null,
+      "classification": "mechanical",
+      "batch": null
+    },
+    "archiveOldNotifications": {
+      "kind": "delegated",
+      "inline": false,
+      "options": {
+        "timeZone": "\"Africa/Lusaka\"",
+        "region": "\"us-central1\"",
+        "memory": "\"256MiB\"",
+        "maxInstances": "1",
+        "schedule": "\"every day 03:30\"",
+        "timeoutSeconds": "540"
+      },
+      "optionsFrom": "./notifications/reminderCrons",
+      "optionsUnresolved": null,
+      "target": "archiveOldNotifications",
+      "rewritePath": null,
+      "rewriteRegion": null,
+      "classification": "mechanical",
+      "batch": null
+    },
+    "assessRecaptcha": {
+      "kind": "onCall",
+      "inline": false,
+      "options": {
+        "region": "\"us-central1\"",
+        "timeoutSeconds": "20"
+      },
+      "optionsFrom": "index.js",
+      "optionsUnresolved": null,
+      "target": null,
+      "rewritePath": null,
+      "rewriteRegion": null,
+      "classification": "mechanical",
+      "batch": null
+    },
+    "autoLabelDiagram": {
+      "kind": "onCall",
+      "inline": false,
+      "options": {
+        "secrets": "[anthropicApiKey]",
+        "region": "\"us-central1\"",
+        "timeoutSeconds": "120",
+        "memory": "\"1GiB\"",
+        "enforceAppCheck": "shouldEnforceAppCheck(\"autoLabelDiagram\")"
+      },
+      "optionsFrom": "index.js",
+      "optionsUnresolved": null,
+      "target": null,
+      "rewritePath": null,
+      "rewriteRegion": null,
+      "classification": "secrets-bound",
+      "batch": null
+    },
+    "backfillKbSourceRefs": {
+      "kind": "delegated",
+      "inline": false,
+      "options": {
+        "maxInstances": "2",
+        "timeoutSeconds": "540",
+        "memory": "\"512MiB\""
+      },
+      "optionsFrom": "./teacherTools/backfillKbSourceRefs",
+      "optionsUnresolved": null,
+      "target": "backfillKbSourceRefs",
+      "rewritePath": null,
+      "rewriteRegion": null,
+      "classification": "mechanical",
+      "batch": null
+    },
+    "backfillReferralCodes": {
+      "kind": "delegated",
+      "inline": false,
+      "options": {
+        "maxInstances": "2",
+        "region": "\"us-central1\"",
+        "timeoutSeconds": "60",
+        "memory": "\"256MiB\""
+      },
+      "optionsFrom": "./referralBackfill",
+      "optionsUnresolved": null,
+      "target": "backfillReferralCodes",
+      "rewritePath": null,
+      "rewriteRegion": null,
+      "classification": "mechanical",
+      "batch": null
+    },
+    "backupCompletionCheck": {
+      "kind": "delegated",
+      "inline": false,
+      "options": {
+        "maxInstances": "1",
+        "schedule": "\"every day 03:30\"",
+        "timeZone": "\"Africa/Lusaka\"",
+        "region": "\"us-central1\"",
+        "timeoutSeconds": "120",
+        "memory": "\"256MiB\"",
+        "secrets": "opsAlertSecrets([emailSmtpUser, emailSmtpPassword])"
+      },
+      "optionsFrom": "./firestoreBackup",
+      "optionsUnresolved": null,
+      "target": "require(\"./firestoreBackup\").backupCompletionCheck",
+      "rewritePath": null,
+      "rewriteRegion": null,
+      "classification": "secrets-bound",
+      "batch": null
+    },
+    "bootstrapUserProfile": {
+      "kind": "onCall",
+      "inline": false,
+      "options": {
+        "region": "\"us-central1\"",
+        "timeoutSeconds": "20"
+      },
+      "optionsFrom": "index.js",
+      "optionsUnresolved": null,
+      "target": null,
+      "rewritePath": null,
+      "rewriteRegion": null,
+      "classification": "mechanical",
+      "batch": null
+    },
+    "buildDailyQuizzes": {
+      "kind": "onSchedule",
+      "inline": false,
+      "options": {
+        "maxInstances": "1",
+        "schedule": "\"5 0 * * *\"",
+        "timeZone": "\"Africa/Lusaka\"",
+        "region": "\"us-central1\"",
+        "timeoutSeconds": "300"
+      },
+      "optionsFrom": "index.js",
+      "optionsUnresolved": null,
+      "target": null,
+      "rewritePath": null,
+      "rewriteRegion": null,
+      "classification": "mechanical",
+      "batch": null
+    },
+    "bulkApproveExplanations": {
+      "kind": "onCall",
+      "inline": true,
+      "options": {
+        "region": "\"us-central1\"",
+        "timeoutSeconds": "60"
+      },
+      "optionsFrom": "index.js",
+      "optionsUnresolved": null,
+      "target": null,
+      "rewritePath": null,
+      "rewriteRegion": null,
+      "classification": "mechanical",
+      "batch": 1
+    },
+    "bulkGrantDemoTrials": {
+      "kind": "onCall",
+      "inline": false,
+      "options": {
+        "region": "\"us-central1\"",
+        "timeoutSeconds": "120",
+        "memory": "\"256MiB\""
+      },
+      "optionsFrom": "index.js",
+      "optionsUnresolved": null,
+      "target": null,
+      "rewritePath": null,
+      "rewriteRegion": null,
+      "classification": "payment-webhook",
+      "batch": null
+    },
+    "cancelDeletionRequest": {
+      "kind": "onCall",
+      "inline": false,
+      "options": {},
+      "optionsFrom": "index.js",
+      "optionsUnresolved": null,
+      "target": null,
+      "rewritePath": null,
+      "rewriteRegion": null,
+      "classification": "mechanical",
+      "batch": null
+    },
+    "checkShortAnswer": {
+      "kind": "onCall",
+      "inline": false,
+      "options": {
+        "secrets": "[anthropicApiKey, openaiApiKey]",
+        "region": "\"us-central1\"",
+        "timeoutSeconds": "30",
+        "enforceAppCheck": "shouldEnforceAppCheck(\"checkShortAnswer\")"
+      },
+      "optionsFrom": "index.js",
+      "optionsUnresolved": null,
+      "target": null,
+      "rewritePath": null,
+      "rewriteRegion": null,
+      "classification": "secrets-bound",
+      "batch": null
+    },
+    "checkVisualSafety": {
+      "kind": "factory",
+      "inline": false,
+      "options": {
+        "secrets": "[anthropicApiKeySecret]",
+        "region": "\"us-central1\"",
+        "timeoutSeconds": "60",
+        "memory": "\"512MiB\""
+      },
+      "optionsFrom": "./visualSafety (factory createCheckVisualSafety)",
+      "optionsUnresolved": null,
+      "target": "createCheckVisualSafety(anthropicApiKey)",
+      "rewritePath": null,
+      "rewriteRegion": null,
+      "classification": "secrets-bound",
+      "batch": null
+    },
+    "classifyQuestionGrades": {
+      "kind": "onCall",
+      "inline": false,
+      "options": {
+        "secrets": "[anthropicApiKey]",
+        "timeoutSeconds": "120",
+        "memory": "\"256MiB\""
+      },
+      "optionsFrom": "index.js",
+      "optionsUnresolved": null,
+      "target": null,
+      "rewritePath": null,
+      "rewriteRegion": null,
+      "classification": "secrets-bound",
+      "batch": null
+    },
+    "cleanupArchivedSyllabusData": {
+      "kind": "delegated",
+      "inline": false,
+      "options": {
+        "region": "\"us-central1\"",
+        "timeoutSeconds": "540",
+        "memory": "\"512MiB\""
+      },
+      "optionsFrom": "./teacherTools/cleanupArchivedSyllabusData",
+      "optionsUnresolved": null,
+      "target": "cleanupArchivedSyllabusData",
+      "rewritePath": null,
+      "rewriteRegion": null,
+      "classification": "mechanical",
+      "batch": null
+    },
+    "contentAutoPublish": {
+      "kind": "delegated",
+      "inline": false,
+      "options": {
+        "maxInstances": "1",
+        "schedule": "\"every 30 minutes\"",
+        "timeZone": "\"Africa/Lusaka\"",
+        "region": "\"us-central1\"",
+        "timeoutSeconds": "120",
+        "memory": "\"256MiB\""
+      },
+      "optionsFrom": "./agents/cron",
+      "optionsUnresolved": null,
+      "target": "contentAutoPublishCron",
+      "rewritePath": null,
+      "rewriteRegion": null,
+      "classification": "mechanical",
+      "batch": null
+    },
+    "createFamilyInviteCode": {
+      "kind": "delegated",
+      "inline": false,
+      "options": {
+        "region": "\"us-central1\"",
+        "timeoutSeconds": "30",
+        "memory": "\"256MiB\""
+      },
+      "optionsFrom": "./familyPortal",
+      "optionsUnresolved": null,
+      "target": "createFamilyInviteCode",
+      "rewritePath": null,
+      "rewriteRegion": null,
+      "classification": "mechanical",
+      "batch": null
+    },
+    "createLibraryDownloadTicket": {
+      "kind": "delegated",
+      "inline": false,
+      "options": {
+        "region": "\"us-central1\""
+      },
+      "optionsFrom": "./libraryDownload",
+      "optionsUnresolved": null,
+      "target": "libraryDownload.createLibraryDownloadTicket",
+      "rewritePath": null,
+      "rewriteRegion": null,
+      "classification": "mechanical",
+      "batch": null
+    },
+    "createProgressShare": {
+      "kind": "delegated",
+      "inline": false,
+      "options": {
+        "region": "\"us-central1\"",
+        "timeoutSeconds": "30",
+        "memory": "\"256MiB\""
+      },
+      "optionsFrom": "./parentPortal",
+      "optionsUnresolved": null,
+      "target": "createProgressShare",
+      "rewritePath": null,
+      "rewriteRegion": null,
+      "classification": "mechanical",
+      "batch": null
+    },
+    "dailyFirestoreBackup": {
+      "kind": "delegated",
+      "inline": false,
+      "options": {
+        "maxInstances": "1",
+        "schedule": "\"every day 01:30\"",
+        "timeZone": "\"Africa/Lusaka\"",
+        "region": "\"us-central1\"",
+        "timeoutSeconds": "120",
+        "memory": "\"256MiB\"",
+        "secrets": "opsAlertSecrets([emailSmtpUser, emailSmtpPassword])"
+      },
+      "optionsFrom": "./firestoreBackup",
+      "optionsUnresolved": null,
+      "target": "require(\"./firestoreBackup\").dailyFirestoreBackup",
+      "rewritePath": null,
+      "rewriteRegion": null,
+      "classification": "secrets-bound",
+      "batch": null
+    },
+    "dailyFxRefresh": {
+      "kind": "delegated",
+      "inline": false,
+      "options": {
+        "maxInstances": "1",
+        "schedule": "\"every day 05:00\"",
+        "timeZone": "\"Africa/Lusaka\"",
+        "region": "\"us-central1\"",
+        "timeoutSeconds": "60",
+        "memory": "\"256MiB\""
+      },
+      "optionsFrom": "./agents/cron",
+      "optionsUnresolved": null,
+      "target": "dailyFxRefreshCron",
+      "rewritePath": null,
+      "rewriteRegion": null,
+      "classification": "mechanical",
+      "batch": null
+    },
+    "dailyPracticeReminders": {
+      "kind": "delegated",
+      "inline": false,
+      "options": {
+        "timeZone": "\"Africa/Lusaka\"",
+        "region": "\"us-central1\"",
+        "memory": "\"256MiB\"",
+        "maxInstances": "1",
+        "schedule": "\"every day 16:30\"",
+        "timeoutSeconds": "540"
+      },
+      "optionsFrom": "./notifications/reminderCrons",
+      "optionsUnresolved": null,
+      "target": "dailyPracticeReminders",
+      "rewritePath": null,
+      "rewriteRegion": null,
+      "classification": "mechanical",
+      "batch": null
+    },
+    "dailyStreakReminders": {
+      "kind": "delegated",
+      "inline": false,
+      "options": {
+        "maxInstances": "1",
+        "schedule": "\"every day 16:00\"",
+        "timeZone": "\"Africa/Lusaka\"",
+        "region": "\"us-central1\"",
+        "timeoutSeconds": "540",
+        "memory": "\"512MiB\""
+      },
+      "optionsFrom": "./dailyReminders",
+      "optionsUnresolved": null,
+      "target": "dailyStreakRemindersCron",
+      "rewritePath": null,
+      "rewriteRegion": null,
+      "classification": "mechanical",
+      "batch": null
+    },
+    "deleteCurriculumUpload": {
+      "kind": "factory",
+      "inline": false,
+      "options": {
+        "region": "\"us-central1\"",
+        "timeoutSeconds": "120",
+        "memory": "\"512MiB\"",
+        "enforceAppCheck": "shouldEnforceAppCheck(\"deleteCurriculumUpload\")"
+      },
+      "optionsFrom": "./teacherTools/uploadCurriculumModule (factory createDeleteCurriculumUpload)",
+      "optionsUnresolved": null,
+      "target": "createDeleteCurriculumUpload()",
+      "rewritePath": null,
+      "rewriteRegion": null,
+      "classification": "mechanical",
+      "batch": null
+    },
+    "deleteMyAccount": {
+      "kind": "onCall",
+      "inline": false,
+      "options": {
+        "region": "\"us-central1\"",
+        "timeoutSeconds": "300"
+      },
+      "optionsFrom": "index.js",
+      "optionsUnresolved": null,
+      "target": null,
+      "rewritePath": null,
+      "rewriteRegion": null,
+      "classification": "mechanical",
+      "batch": null
+    },
+    "deleteSyllabusRow": {
+      "kind": "delegated",
+      "inline": false,
+      "options": {
+        "maxInstances": "2",
+        "region": "\"us-central1\"",
+        "timeoutSeconds": "30"
+      },
+      "optionsFrom": "./teacherTools/syllabusOverrides",
+      "optionsUnresolved": null,
+      "target": "deleteSyllabusRow",
+      "rewritePath": null,
+      "rewriteRegion": null,
+      "classification": "mechanical",
+      "batch": null
+    },
+    "deletionExecutionSweep": {
+      "kind": "onSchedule",
+      "inline": true,
+      "options": {
+        "maxInstances": "1",
+        "schedule": "'every 24 hours'",
+        "timeZone": "'Etc/UTC'",
+        "region": "'us-central1'",
+        "timeoutSeconds": "540",
+        "memory": "'512MiB'",
+        "secrets": "deletionFlow.DELETION_FLOW_SECRETS"
+      },
+      "optionsFrom": "index.js",
+      "optionsUnresolved": null,
+      "target": null,
+      "rewritePath": null,
+      "rewriteRegion": null,
+      "classification": "secrets-bound",
+      "batch": 2
+    },
+    "deletionRequestSweep": {
+      "kind": "onSchedule",
+      "inline": true,
+      "options": {
+        "maxInstances": "1",
+        "schedule": "'every 6 hours'",
+        "timeZone": "'Etc/UTC'",
+        "region": "'us-central1'",
+        "timeoutSeconds": "540",
+        "memory": "'256MiB'",
+        "secrets": "deletionFlow.DELETION_FLOW_SECRETS"
+      },
+      "optionsFrom": "index.js",
+      "optionsUnresolved": null,
+      "target": null,
+      "rewritePath": null,
+      "rewriteRegion": null,
+      "classification": "secrets-bound",
+      "batch": 2
+    },
+    "deliverDawnBriefings": {
+      "kind": "delegated",
+      "inline": false,
+      "options": {
+        "maxInstances": "1",
+        "schedule": "\"every 5 minutes\"",
+        "timeZone": "\"Africa/Lusaka\"",
+        "region": "\"us-central1\"",
+        "timeoutSeconds": "120",
+        "memory": "\"256MiB\"",
+        "secrets": "[anthropicApiKey, emailSmtpUser, emailSmtpPassword]"
+      },
+      "optionsFrom": "./agents/cron",
+      "optionsUnresolved": null,
+      "target": "deliverDawnBriefingsCron",
+      "rewritePath": null,
+      "rewriteRegion": null,
+      "classification": "secrets-bound",
+      "batch": null
+    },
+    "draftPaperExplanations": {
+      "kind": "onCall",
+      "inline": true,
+      "options": {
+        "region": "\"us-central1\"",
+        "timeoutSeconds": "540",
+        "secrets": "[anthropicApiKey]"
+      },
+      "optionsFrom": "index.js",
+      "optionsUnresolved": null,
+      "target": null,
+      "rewritePath": null,
+      "rewriteRegion": null,
+      "classification": "secrets-bound",
+      "batch": 2
+    },
+    "duelQueueOnCreate": {
+      "kind": "factory",
+      "inline": false,
+      "options": {
+        "document": "\"duelQueue/{uid}\"",
+        "region": "\"africa-south1\""
+      },
+      "optionsFrom": "./duel (factory createDuelQueueOnCreate)",
+      "optionsUnresolved": null,
+      "target": "createDuelQueueOnCreate()",
+      "rewritePath": null,
+      "rewriteRegion": null,
+      "classification": "mechanical",
+      "batch": null
+    },
+    "duplicateAssessment": {
+      "kind": "factory",
+      "inline": false,
+      "options": {
+        "region": "\"us-central1\"",
+        "timeoutSeconds": "120",
+        "memory": "\"512MiB\""
+      },
+      "optionsFrom": "./assessmentCopy/duplicateAssessment (factory createDuplicateAssessment)",
+      "optionsUnresolved": null,
+      "target": "require('./assessmentCopy/duplicateAssessment').createDuplicateAssessment({ onCall, HttpsError, getFirestore, FieldValue, getStorage, assertVerifiedAuth, getUserRole, })",
+      "rewritePath": null,
+      "rewriteRegion": null,
+      "classification": "mechanical",
+      "batch": null
+    },
+    "editQuizQuestion": {
+      "kind": "onCall",
+      "inline": false,
+      "options": {
+        "secrets": "[anthropicApiKey]",
+        "region": "\"us-central1\"",
+        "timeoutSeconds": "45",
+        "enforceAppCheck": "shouldEnforceAppCheck(\"editQuizQuestion\")"
+      },
+      "optionsFrom": "index.js",
+      "optionsUnresolved": null,
+      "target": null,
+      "rewritePath": null,
+      "rewriteRegion": null,
+      "classification": "secrets-bound",
+      "batch": null
+    },
+    "expandKbLessons": {
+      "kind": "delegated",
+      "inline": false,
+      "options": {
+        "timeoutSeconds": "540",
+        "memory": "\"512MiB\""
+      },
+      "optionsFrom": "./teacherTools/expandKbLessons",
+      "optionsUnresolved": null,
+      "target": "expandKbLessons",
+      "rewritePath": null,
+      "rewriteRegion": null,
+      "classification": "mechanical",
+      "batch": null
+    },
+    "explainAnswer": {
+      "kind": "onCall",
+      "inline": false,
+      "options": {
+        "secrets": "[anthropicApiKey]",
+        "region": "\"us-central1\"",
+        "timeoutSeconds": "30",
+        "enforceAppCheck": "shouldEnforceAppCheck(\"explainAnswer\")"
+      },
+      "optionsFrom": "index.js",
+      "optionsUnresolved": null,
+      "target": null,
+      "rewritePath": null,
+      "rewriteRegion": null,
+      "classification": "secrets-bound",
+      "batch": null
+    },
+    "extractAssessmentFormat": {
+      "kind": "factory",
+      "inline": false,
+      "options": {
+        "secrets": "[anthropicApiKeySecret]",
+        "timeoutSeconds": "300",
+        "memory": "\"1GiB\""
+      },
+      "optionsFrom": "./teacherTools/extractAssessmentFormat (factory createExtractAssessmentFormat)",
+      "optionsUnresolved": null,
+      "target": "createExtractAssessmentFormat(anthropicApiKey)",
+      "rewritePath": null,
+      "rewriteRegion": null,
+      "classification": "secrets-bound",
+      "batch": null
+    },
+    "extractClassListPages": {
+      "kind": "onCall",
+      "inline": false,
+      "options": {
+        "secrets": "[anthropicApiKey]",
+        "region": "\"us-central1\"",
+        "timeoutSeconds": "240",
+        "memory": "\"1GiB\"",
+        "enforceAppCheck": "shouldEnforceAppCheck(\"extractClassListPages\")"
+      },
+      "optionsFrom": "index.js",
+      "optionsUnresolved": null,
+      "target": null,
+      "rewritePath": null,
+      "rewriteRegion": null,
+      "classification": "secrets-bound",
+      "batch": null
+    },
+    "extractTopicsFromPdf": {
+      "kind": "factory",
+      "inline": false,
+      "options": {
+        "secrets": "[anthropicApiKeySecret]",
+        "region": "\"us-central1\"",
+        "timeoutSeconds": "540",
+        "memory": "\"1GiB\"",
+        "enforceAppCheck": "shouldEnforceAppCheck(\"extractTopicsFromPdf\")"
+      },
+      "optionsFrom": "./teacherTools/extractTopicsFromPdf (factory createExtractTopicsFromPdf)",
+      "optionsUnresolved": null,
+      "target": "createExtractTopicsFromPdf(anthropicApiKey)",
+      "rewritePath": null,
+      "rewriteRegion": null,
+      "classification": "secrets-bound",
+      "batch": null
+    },
+    "functionErrorWatch": {
+      "kind": "onSchedule",
+      "inline": false,
+      "options": {
+        "maxInstances": "1",
+        "schedule": "\"every 5 minutes\"",
+        "region": "\"us-central1\"",
+        "timeoutSeconds": "120",
+        "memory": "\"256MiB\"",
+        "secrets": "opsAlertSecrets([emailSmtpUser, emailSmtpPassword])"
+      },
+      "optionsFrom": "index.js",
+      "optionsUnresolved": null,
+      "target": null,
+      "rewritePath": null,
+      "rewriteRegion": null,
+      "classification": "secrets-bound",
+      "batch": null
+    },
+    "gameScoreOnCreate": {
+      "kind": "factory",
+      "inline": false,
+      "options": {
+        "document": "\"scores/{scoreId}\"",
+        "region": "\"africa-south1\""
+      },
+      "optionsFrom": "./gamesLeaderboard (factory createGameScoreOnCreate)",
+      "optionsUnresolved": null,
+      "target": "createGameScoreOnCreate()",
+      "rewritePath": null,
+      "rewriteRegion": null,
+      "classification": "mechanical",
+      "batch": null
+    },
+    "generateAssessment": {
+      "kind": "factory",
+      "inline": false,
+      "options": {
+        "secrets": "[anthropicApiKeySecret]",
+        "timeoutSeconds": "240",
+        "memory": "\"512MiB\""
+      },
+      "optionsFrom": "./teacherTools/generateAssessment (factory createGenerateAssessment)",
+      "optionsUnresolved": null,
+      "target": "createGenerateAssessment(anthropicApiKey)",
+      "rewritePath": null,
+      "rewriteRegion": null,
+      "classification": "secrets-bound",
+      "batch": null
+    },
+    "generateDiagram": {
+      "kind": "factory",
+      "inline": false,
+      "options": {
+        "secrets": "secrets",
+        "timeoutSeconds": "120",
+        "memory": "\"512MiB\""
+      },
+      "optionsFrom": "./teacherTools/generateDiagram (factory createGenerateDiagram)",
+      "optionsUnresolved": null,
+      "target": "createGenerateDiagram(openaiApiKey)",
+      "rewritePath": null,
+      "rewriteRegion": null,
+      "classification": "secrets-bound",
+      "batch": null
+    },
+    "generateFlashcards": {
+      "kind": "factory",
+      "inline": false,
+      "options": {
+        "secrets": "[anthropicApiKeySecret]",
+        "timeoutSeconds": "90",
+        "memory": "\"512MiB\""
+      },
+      "optionsFrom": "./teacherTools/generateFlashcards (factory createGenerateFlashcards)",
+      "optionsUnresolved": null,
+      "target": "createGenerateFlashcards(anthropicApiKey)",
+      "rewritePath": null,
+      "rewriteRegion": null,
+      "classification": "secrets-bound",
+      "batch": null
+    },
+    "generateHomework": {
+      "kind": "factory",
+      "inline": false,
+      "options": {
+        "secrets": "[anthropicApiKeySecret]",
+        "timeoutSeconds": "120",
+        "memory": "\"512MiB\""
+      },
+      "optionsFrom": "./teacherTools/generateHomework (factory createGenerateHomework)",
+      "optionsUnresolved": null,
+      "target": "createGenerateHomework(anthropicApiKey)",
+      "rewritePath": null,
+      "rewriteRegion": null,
+      "classification": "secrets-bound",
+      "batch": null
+    },
+    "generateLessonActivities": {
+      "kind": "factory",
+      "inline": false,
+      "options": {
+        "secrets": "[anthropicApiKeySecret]",
+        "timeoutSeconds": "180",
+        "memory": "\"512MiB\""
+      },
+      "optionsFrom": "./teacherTools/generateLessonActivities (factory createGenerateLessonActivities)",
+      "optionsUnresolved": null,
+      "target": "createGenerateLessonActivities(anthropicApiKey)",
+      "rewritePath": null,
+      "rewriteRegion": null,
+      "classification": "secrets-bound",
+      "batch": null
+    },
+    "generateLessonPlan": {
+      "kind": "factory",
+      "inline": false,
+      "options": {
+        "secrets": "[anthropicApiKeySecret]",
+        "timeoutSeconds": "120",
+        "memory": "\"512MiB\""
+      },
+      "optionsFrom": "./teacherTools/generateLessonPlan (factory createGenerateLessonPlan)",
+      "optionsUnresolved": null,
+      "target": "createGenerateLessonPlan(anthropicApiKey)",
+      "rewritePath": null,
+      "rewriteRegion": null,
+      "classification": "secrets-bound",
+      "batch": null
+    },
+    "generateNoteInsights": {
+      "kind": "onCall",
+      "inline": false,
+      "options": {
+        "secrets": "[anthropicApiKey]",
+        "region": "\"us-central1\"",
+        "timeoutSeconds": "45",
+        "memory": "\"256MiB\"",
+        "enforceAppCheck": "shouldEnforceAppCheck(\"generateNoteInsights\")"
+      },
+      "optionsFrom": "index.js",
+      "optionsUnresolved": null,
+      "target": null,
+      "rewritePath": null,
+      "rewriteRegion": null,
+      "classification": "secrets-bound",
+      "batch": null
+    },
+    "generateNotePictures": {
+      "kind": "factory",
+      "inline": false,
+      "options": {
+        "secrets": "secrets",
+        "region": "\"us-central1\"",
+        "timeoutSeconds": "540",
+        "memory": "\"512MiB\""
+      },
+      "optionsFrom": "./teacherTools/generateNotePictures (factory createGenerateNotePictures)",
+      "optionsUnresolved": null,
+      "target": "createGenerateNotePictures(geminiApiKey, openaiApiKey)",
+      "rewritePath": null,
+      "rewriteRegion": null,
+      "classification": "secrets-bound",
+      "batch": null
+    },
+    "generateNotes": {
+      "kind": "factory",
+      "inline": false,
+      "options": {
+        "secrets": "[anthropicApiKeySecret]",
+        "timeoutSeconds": "120",
+        "memory": "\"512MiB\""
+      },
+      "optionsFrom": "./teacherTools/generateNotes (factory createGenerateNotes)",
+      "optionsUnresolved": null,
+      "target": "createGenerateNotes(anthropicApiKey)",
+      "rewritePath": null,
+      "rewriteRegion": null,
+      "classification": "secrets-bound",
+      "batch": null
+    },
+    "generateNoteSmart": {
+      "kind": "onCall",
+      "inline": false,
+      "options": {
+        "secrets": "[anthropicApiKey]",
+        "region": "\"us-central1\"",
+        "timeoutSeconds": "90",
+        "memory": "\"256MiB\"",
+        "enforceAppCheck": "shouldEnforceAppCheck(\"generateNoteSmart\")"
+      },
+      "optionsFrom": "index.js",
+      "optionsUnresolved": null,
+      "target": null,
+      "rewritePath": null,
+      "rewriteRegion": null,
+      "classification": "secrets-bound",
+      "batch": null
+    },
+    "generateQuiz": {
+      "kind": "factory",
+      "inline": false,
+      "options": {
+        "secrets": "[anthropicApiKeySecret]",
+        "timeoutSeconds": "120",
+        "memory": "\"512MiB\""
+      },
+      "optionsFrom": "./teacherTools/generateQuiz (factory createGenerateQuiz)",
+      "optionsUnresolved": null,
+      "target": "createGenerateQuiz(anthropicApiKey)",
+      "rewritePath": null,
+      "rewriteRegion": null,
+      "classification": "secrets-bound",
+      "batch": null
+    },
+    "generateQuizQuestions": {
+      "kind": "onCall",
+      "inline": false,
+      "options": {
+        "secrets": "[anthropicApiKey]",
+        "region": "\"us-central1\"",
+        "timeoutSeconds": "45",
+        "enforceAppCheck": "shouldEnforceAppCheck(\"generateQuizQuestions\")"
+      },
+      "optionsFrom": "index.js",
+      "optionsUnresolved": null,
+      "target": null,
+      "rewritePath": null,
+      "rewriteRegion": null,
+      "classification": "secrets-bound",
+      "batch": null
+    },
+    "generateRubric": {
+      "kind": "factory",
+      "inline": false,
+      "options": {
+        "secrets": "[anthropicApiKeySecret]",
+        "timeoutSeconds": "90",
+        "memory": "\"512MiB\""
+      },
+      "optionsFrom": "./teacherTools/generateRubric (factory createGenerateRubric)",
+      "optionsUnresolved": null,
+      "target": "createGenerateRubric(anthropicApiKey)",
+      "rewritePath": null,
+      "rewriteRegion": null,
+      "classification": "secrets-bound",
+      "batch": null
+    },
+    "generateSbaTask": {
+      "kind": "factory",
+      "inline": false,
+      "options": {
+        "secrets": "[anthropicApiKeySecret]",
+        "timeoutSeconds": "120",
+        "memory": "\"512MiB\""
+      },
+      "optionsFrom": "./teacherTools/generateSbaTask (factory createGenerateSbaTask)",
+      "optionsUnresolved": null,
+      "target": "createGenerateSbaTask(anthropicApiKey)",
+      "rewritePath": null,
+      "rewriteRegion": null,
+      "classification": "secrets-bound",
+      "batch": null
+    },
+    "generateSchemeOfWork": {
+      "kind": "factory",
+      "inline": false,
+      "options": {
+        "secrets": "[anthropicApiKeySecret]",
+        "timeoutSeconds": "180",
+        "memory": "\"512MiB\""
+      },
+      "optionsFrom": "./teacherTools/generateSchemeOfWork (factory createGenerateSchemeOfWork)",
+      "optionsUnresolved": null,
+      "target": "createGenerateSchemeOfWork(anthropicApiKey)",
+      "rewritePath": null,
+      "rewriteRegion": null,
+      "classification": "secrets-bound",
+      "batch": null
+    },
+    "generateSecondarySbaTask": {
+      "kind": "factory",
+      "inline": false,
+      "options": {
+        "secrets": "[anthropicApiKeySecret]",
+        "timeoutSeconds": "120",
+        "memory": "\"512MiB\""
+      },
+      "optionsFrom": "./teacherTools/generateSecondarySbaTask (factory createGenerateSecondarySbaTask)",
+      "optionsUnresolved": null,
+      "target": "createGenerateSecondarySbaTask(anthropicApiKey)",
+      "rewritePath": null,
+      "rewriteRegion": null,
+      "classification": "secrets-bound",
+      "batch": null
+    },
+    "generateSpellingAudio": {
+      "kind": "onCall",
+      "inline": false,
+      "options": {
+        "region": "\"us-central1\"",
+        "memory": "\"512MiB\"",
+        "timeoutSeconds": "300",
+        "secrets": "[elevenLabsApiKeySpelling]"
+      },
+      "optionsFrom": "index.js",
+      "optionsUnresolved": null,
+      "target": null,
+      "rewritePath": null,
+      "rewriteRegion": null,
+      "classification": "secrets-bound",
+      "batch": null
+    },
+    "generateStudyPlan": {
+      "kind": "factory",
+      "inline": false,
+      "options": {
+        "secrets": "[anthropicApiKeySecret]",
+        "region": "\"us-central1\"",
+        "timeoutSeconds": "45",
+        "memory": "\"512MiB\"",
+        "enforceAppCheck": "enforceAppCheck"
+      },
+      "optionsFrom": "./studentAgents (factory createGenerateStudyPlan)",
+      "optionsUnresolved": null,
+      "target": "createGenerateStudyPlan(anthropicApiKey, { enforceAppCheck: shouldEnforceAppCheck(\"generateStudyPlan\"), recordAppCheckCallable, })",
+      "rewritePath": null,
+      "rewriteRegion": null,
+      "classification": "secrets-bound",
+      "batch": null
+    },
+    "generateVisualNotes": {
+      "kind": "factory",
+      "inline": false,
+      "options": {
+        "secrets": "secrets",
+        "timeoutSeconds": "300",
+        "memory": "\"512MiB\""
+      },
+      "optionsFrom": "./teacherTools/generateSlideNotes (factory createGenerateSlideNotes)",
+      "optionsUnresolved": null,
+      "target": "createGenerateSlideNotes(anthropicApiKey, openaiApiKey)",
+      "rewritePath": null,
+      "rewriteRegion": null,
+      "classification": "secrets-bound",
+      "batch": null
+    },
+    "generateWorksheet": {
+      "kind": "factory",
+      "inline": false,
+      "options": {
+        "secrets": "[anthropicApiKeySecret]",
+        "timeoutSeconds": "120",
+        "memory": "\"512MiB\""
+      },
+      "optionsFrom": "./teacherTools/generateWorksheet (factory createGenerateWorksheet)",
+      "optionsUnresolved": null,
+      "target": "createGenerateWorksheet(anthropicApiKey)",
+      "rewritePath": null,
+      "rewriteRegion": null,
+      "classification": "secrets-bound",
+      "batch": null
+    },
+    "getAiBudgetEnforcement": {
+      "kind": "delegated",
+      "inline": false,
+      "options": {
+        "maxInstances": "2",
+        "region": "\"us-central1\"",
+        "timeoutSeconds": "30"
+      },
+      "optionsFrom": "./aiBudgetEnforcement",
+      "optionsUnresolved": null,
+      "target": "getAiBudgetEnforcement",
+      "rewritePath": null,
+      "rewriteRegion": null,
+      "classification": "mechanical",
+      "batch": null
+    },
+    "getAssessmentExportStatus": {
+      "kind": "delegated",
+      "inline": false,
+      "options": {
+        "region": "\"us-central1\"",
+        "timeoutSeconds": "30",
+        "memory": "\"256MiB\""
+      },
+      "optionsFrom": "./assessmentExports/exportService",
+      "optionsUnresolved": null,
+      "target": "assessmentExports.getAssessmentExportStatus",
+      "rewritePath": null,
+      "rewriteRegion": null,
+      "classification": "mechanical",
+      "batch": null
+    },
+    "getDeletionRequest": {
+      "kind": "onCall",
+      "inline": false,
+      "options": {},
+      "optionsFrom": "index.js",
+      "optionsUnresolved": null,
+      "target": null,
+      "rewritePath": null,
+      "rewriteRegion": null,
+      "classification": "mechanical",
+      "batch": null
+    },
+    "getExamQuestions": {
+      "kind": "delegated",
+      "inline": false,
+      "options": {
+        "region": "\"us-central1\"",
+        "timeoutSeconds": "20"
+      },
+      "optionsFrom": "./dailyExamGradingFns",
+      "optionsUnresolved": null,
+      "target": "getExamQuestionsFn",
+      "rewritePath": null,
+      "rewriteRegion": null,
+      "classification": "mechanical",
+      "batch": null
+    },
+    "getLencoPaymentStatus": {
+      "kind": "onCall",
+      "inline": false,
+      "options": {
+        "secrets": "[lencoApiKey, emailSmtpUser, emailSmtpPassword]",
+        "region": "\"us-central1\"",
+        "timeoutSeconds": "60",
+        "memory": "\"256MiB\""
+      },
+      "optionsFrom": "index.js",
+      "optionsUnresolved": null,
+      "target": null,
+      "rewritePath": null,
+      "rewriteRegion": null,
+      "classification": "payment-webhook",
+      "batch": null
+    },
+    "getPlatformHealth": {
+      "kind": "factory",
+      "inline": false,
+      "options": {
+        "secrets": "[anthropicApiKeySecret]",
+        "region": "\"us-central1\"",
+        "maxInstances": "2",
+        "timeoutSeconds": "30",
+        "memory": "\"256MiB\"",
+        "enforceAppCheck": "shouldEnforceAppCheck(\"getPlatformHealth\")"
+      },
+      "optionsFrom": "./agents/platformHealth (factory createGetPlatformHealth)",
+      "optionsUnresolved": null,
+      "target": "createGetPlatformHealth(anthropicApiKey)",
+      "rewritePath": null,
+      "rewriteRegion": null,
+      "classification": "secrets-bound",
+      "batch": null
+    },
+    "getProgressShare": {
+      "kind": "delegated",
+      "inline": false,
+      "options": {
+        "region": "\"us-central1\"",
+        "timeoutSeconds": "60",
+        "memory": "\"512MiB\""
+      },
+      "optionsFrom": "./parentPortal",
+      "optionsUnresolved": null,
+      "target": "getProgressShare",
+      "rewritePath": null,
+      "rewriteRegion": null,
+      "classification": "mechanical",
+      "batch": null
+    },
+    "getTermModuleOutline": {
+      "kind": "delegated",
+      "inline": false,
+      "options": {
+        "timeoutSeconds": "30",
+        "memory": "\"256MiB\""
+      },
+      "optionsFrom": "./teacherTools/getTermModuleOutline",
+      "optionsUnresolved": null,
+      "target": "getTermModuleOutline",
+      "rewritePath": null,
+      "rewriteRegion": null,
+      "classification": "mechanical",
+      "batch": null
+    },
+    "getTodaysQuiz": {
+      "kind": "onCall",
+      "inline": false,
+      "options": {
+        "region": "\"us-central1\"",
+        "timeoutSeconds": "60"
+      },
+      "optionsFrom": "index.js",
+      "optionsUnresolved": null,
+      "target": null,
+      "rewritePath": null,
+      "rewriteRegion": null,
+      "classification": "mechanical",
+      "batch": null
+    },
+    "getTtsControlRoom": {
+      "kind": "delegated",
+      "inline": false,
+      "options": {
+        "maxInstances": "2",
+        "region": "\"us-central1\"",
+        "memory": "\"512MiB\"",
+        "timeoutSeconds": "30",
+        "secrets": "[elevenLabsApiKey]"
+      },
+      "optionsFrom": "./ttsAdmin",
+      "optionsUnresolved": null,
+      "target": "require('./ttsAdmin').getTtsControlRoom",
+      "rewritePath": null,
+      "rewriteRegion": null,
+      "classification": "secrets-bound",
+      "batch": null
+    },
+    "getUpgradeQuote": {
+      "kind": "onCall",
+      "inline": false,
+      "options": {
+        "region": "\"us-central1\"",
+        "timeoutSeconds": "30",
+        "memory": "\"256MiB\""
+      },
+      "optionsFrom": "index.js",
+      "optionsUnresolved": null,
+      "target": null,
+      "rewritePath": null,
+      "rewriteRegion": null,
+      "classification": "payment-webhook",
+      "batch": null
+    },
+    "guardianLinkPay": {
+      "kind": "onCall",
+      "inline": false,
+      "options": {
+        "secrets": "[lencoApiKey, emailSmtpUser, emailSmtpPassword]",
+        "region": "\"us-central1\"",
+        "timeoutSeconds": "60",
+        "memory": "\"256MiB\""
+      },
+      "optionsFrom": "index.js",
+      "optionsUnresolved": null,
+      "target": null,
+      "rewritePath": null,
+      "rewriteRegion": null,
+      "classification": "secrets-bound",
+      "batch": null
+    },
+    "guardianLinkPayOtp": {
+      "kind": "onCall",
+      "inline": false,
+      "options": {
+        "secrets": "[lencoApiKey, emailSmtpUser, emailSmtpPassword]",
+        "region": "\"us-central1\"",
+        "timeoutSeconds": "60",
+        "memory": "\"256MiB\""
+      },
+      "optionsFrom": "index.js",
+      "optionsUnresolved": null,
+      "target": null,
+      "rewritePath": null,
+      "rewriteRegion": null,
+      "classification": "secrets-bound",
+      "batch": null
+    },
+    "guardianLinkPayStatus": {
+      "kind": "onCall",
+      "inline": false,
+      "options": {
+        "secrets": "[lencoApiKey, emailSmtpUser, emailSmtpPassword]",
+        "region": "\"us-central1\"",
+        "timeoutSeconds": "60",
+        "memory": "\"256MiB\""
+      },
+      "optionsFrom": "index.js",
+      "optionsUnresolved": null,
+      "target": null,
+      "rewritePath": null,
+      "rewriteRegion": null,
+      "classification": "secrets-bound",
+      "batch": null
+    },
+    "hourlyAgentSupervisor": {
+      "kind": "delegated",
+      "inline": false,
+      "options": {
+        "maxInstances": "1",
+        "schedule": "\"every 1 hours\"",
+        "timeZone": "\"Africa/Lusaka\"",
+        "region": "\"us-central1\"",
+        "timeoutSeconds": "120",
+        "memory": "\"256MiB\""
+      },
+      "optionsFrom": "./agents/cron",
+      "optionsUnresolved": null,
+      "target": "hourlyAgentSupervisorCron",
+      "rewritePath": null,
+      "rewriteRegion": null,
+      "classification": "mechanical",
+      "batch": null
+    },
+    "hourlyMonitor": {
+      "kind": "delegated",
+      "inline": false,
+      "options": {
+        "maxInstances": "1",
+        "schedule": "\"every 1 hours\"",
+        "timeZone": "\"Africa/Lusaka\"",
+        "region": "\"us-central1\"",
+        "timeoutSeconds": "300",
+        "memory": "\"256MiB\"",
+        "secrets": "[ anthropicApiKey, emailSmtpUser, emailSmtpPassword, githubBotToken, githubAppId, githubAppPrivateKey, githubAppInstallationId, googlePlaySaJson, ]"
+      },
+      "optionsFrom": "./agents/cron",
+      "optionsUnresolved": null,
+      "target": "hourlyMonitorCron",
+      "rewritePath": null,
+      "rewriteRegion": null,
+      "classification": "secrets-bound",
+      "batch": null
+    },
+    "hourlyRevenueReconcile": {
+      "kind": "delegated",
+      "inline": false,
+      "options": {
+        "maxInstances": "1",
+        "schedule": "\"every 1 hours\"",
+        "timeZone": "\"Africa/Lusaka\"",
+        "region": "\"us-central1\"",
+        "timeoutSeconds": "300",
+        "memory": "\"256MiB\"",
+        "secrets": "[lencoApiKey, emailSmtpUser, emailSmtpPassword]"
+      },
+      "optionsFrom": "./agents/cron",
+      "optionsUnresolved": null,
+      "target": "hourlyRevenueReconcileCron",
+      "rewritePath": null,
+      "rewriteRegion": null,
+      "classification": "secrets-bound",
+      "batch": null
+    },
+    "importBuiltInAssessmentFormats": {
+      "kind": "delegated",
+      "inline": false,
+      "options": {
+        "maxInstances": "2",
+        "timeoutSeconds": "60",
+        "memory": "\"256MiB\""
+      },
+      "optionsFrom": "./teacherTools/importBuiltInAssessmentFormats",
+      "optionsUnresolved": null,
+      "target": "importBuiltInAssessmentFormats",
+      "rewritePath": null,
+      "rewriteRegion": null,
+      "classification": "mechanical",
+      "batch": null
+    },
+    "importBuiltInCbcTopics": {
+      "kind": "delegated",
+      "inline": false,
+      "options": {
+        "maxInstances": "2",
+        "timeoutSeconds": "60",
+        "memory": "\"256MiB\""
+      },
+      "optionsFrom": "./teacherTools/importBuiltInCbcTopics",
+      "optionsUnresolved": null,
+      "target": "importBuiltInCbcTopics",
+      "rewritePath": null,
+      "rewriteRegion": null,
+      "classification": "mechanical",
+      "batch": null
+    },
+    "importCurriculumModules": {
+      "kind": "delegated",
+      "inline": false,
+      "options": {
+        "maxInstances": "2",
+        "timeoutSeconds": "120",
+        "memory": "\"256MiB\""
+      },
+      "optionsFrom": "./teacherTools/importCurriculumModules",
+      "optionsUnresolved": null,
+      "target": "importCurriculumModules",
+      "rewritePath": null,
+      "rewriteRegion": null,
+      "classification": "mechanical",
+      "batch": null
+    },
+    "importPastPaperQuestions": {
+      "kind": "factory",
+      "inline": false,
+      "options": {
+        "secrets": "[anthropicApiKeySecret]",
+        "timeoutSeconds": "540",
+        "memory": "\"2GiB\""
+      },
+      "optionsFrom": "./teacherTools/pastPaperImport (factory createImportPastPaperQuestions)",
+      "optionsUnresolved": null,
+      "target": "createImportPastPaperQuestions(anthropicApiKey)",
+      "rewritePath": null,
+      "rewriteRegion": null,
+      "classification": "secrets-bound",
+      "batch": null
+    },
+    "inactiveLearnerReminder": {
+      "kind": "delegated",
+      "inline": false,
+      "options": {
+        "timeZone": "\"Africa/Lusaka\"",
+        "region": "\"us-central1\"",
+        "memory": "\"256MiB\"",
+        "maxInstances": "1",
+        "schedule": "\"every day 10:00\"",
+        "timeoutSeconds": "540"
+      },
+      "optionsFrom": "./notifications/reminderCrons",
+      "optionsUnresolved": null,
+      "target": "inactiveLearnerReminder",
+      "rewritePath": null,
+      "rewriteRegion": null,
+      "classification": "mechanical",
+      "batch": null
+    },
+    "initializeAgentPipeline": {
+      "kind": "factory",
+      "inline": false,
+      "options": {
+        "region": "\"us-central1\"",
+        "maxInstances": "2",
+        "timeoutSeconds": "30",
+        "memory": "\"256MiB\"",
+        "enforceAppCheck": "shouldEnforceAppCheck(\"initializeAgentPipeline\")"
+      },
+      "optionsFrom": "./agents/platformHealth (factory createInitializeAgentPipeline)",
+      "optionsUnresolved": null,
+      "target": "createInitializeAgentPipeline()",
+      "rewritePath": null,
+      "rewriteRegion": null,
+      "classification": "mechanical",
+      "batch": null
+    },
+    "initiateLencoPayment": {
+      "kind": "onCall",
+      "inline": false,
+      "options": {
+        "secrets": "[lencoApiKey, emailSmtpUser, emailSmtpPassword]",
+        "region": "\"us-central1\"",
+        "timeoutSeconds": "60",
+        "memory": "\"256MiB\""
+      },
+      "optionsFrom": "index.js",
+      "optionsUnresolved": null,
+      "target": null,
+      "rewritePath": null,
+      "rewriteRegion": null,
+      "classification": "payment-webhook",
+      "batch": null
+    },
+    "invalidateKbCache": {
+      "kind": "delegated",
+      "inline": false,
+      "options": {
+        "region": "\"us-central1\"",
+        "timeoutSeconds": "30",
+        "memory": "\"256MiB\""
+      },
+      "optionsFrom": "./teacherTools/invalidateKbCache",
+      "optionsUnresolved": null,
+      "target": "invalidateKbCacheCallable",
+      "rewritePath": null,
+      "rewriteRegion": null,
+      "classification": "mechanical",
+      "batch": null
+    },
+    "learnerAgeOnUserCreated": {
+      "kind": "delegated",
+      "inline": false,
+      "options": {
+        "document": "\"users/{uid}\"",
+        "region": "\"africa-south1\"",
+        "timeoutSeconds": "30"
+      },
+      "optionsFrom": "./guardianConsent/onUserCreated",
+      "optionsUnresolved": null,
+      "target": "require('./guardianConsent/onUserCreated').learnerAgeOnUserCreated",
+      "rewritePath": null,
+      "rewriteRegion": null,
+      "classification": "mechanical",
+      "batch": null
+    },
+    "lencoWebhook": {
+      "kind": "onRequest",
+      "inline": false,
+      "options": {
+        "secrets": "opsAlertSecrets([lencoApiKey, emailSmtpUser, emailSmtpPassword])",
+        "region": "\"us-central1\"",
+        "timeoutSeconds": "60",
+        "memory": "\"256MiB\""
+      },
+      "optionsFrom": "index.js",
+      "optionsUnresolved": null,
+      "target": null,
+      "rewritePath": "/api/payments/lenco/webhook",
+      "rewriteRegion": "us-central1",
+      "classification": "payment-webhook",
+      "batch": null
+    },
+    "lessonPlanTemplateOnWrite": {
+      "kind": "factory",
+      "inline": false,
+      "options": {
+        "document": "\"aiGenerations/{genId}\"",
+        "region": "\"africa-south1\"",
+        "timeoutSeconds": "120",
+        "memory": "\"512MiB\"",
+        "secrets": "[anthropicApiKeySecret]"
+      },
+      "optionsFrom": "./teacherTools/templateBankFunctions (factory createLessonPlanTemplateOnWrite)",
+      "optionsUnresolved": null,
+      "target": "createLessonPlanTemplateOnWrite(anthropicApiKey)",
+      "rewritePath": null,
+      "rewriteRegion": null,
+      "classification": "secrets-bound",
+      "batch": null
+    },
+    "logAdminMfaEvent": {
+      "kind": "delegated",
+      "inline": false,
+      "options": {
+        "region": "\"us-central1\"",
+        "timeoutSeconds": "15"
+      },
+      "optionsFrom": "./security/logAdminMfaEvent",
+      "optionsUnresolved": null,
+      "target": "require(\"./security/logAdminMfaEvent\").logAdminMfaEvent",
+      "rewritePath": null,
+      "rewriteRegion": null,
+      "classification": "mechanical",
+      "batch": null
+    },
+    "modelExistenceCheck": {
+      "kind": "onSchedule",
+      "inline": false,
+      "options": {
+        "maxInstances": "1",
+        "schedule": "\"11 5 * * *\"",
+        "timeZone": "\"Africa/Lusaka\"",
+        "region": "\"us-central1\"",
+        "timeoutSeconds": "180",
+        "memory": "\"256MiB\"",
+        "secrets": "opsAlertSecrets([anthropicApiKey, openaiApiKey, geminiApiKey, emailSmtpUser, emailSmtpPassword])"
+      },
+      "optionsFrom": "index.js",
+      "optionsUnresolved": null,
+      "target": null,
+      "rewritePath": null,
+      "rewriteRegion": null,
+      "classification": "secrets-bound",
+      "batch": null
+    },
+    "nameBankPictures": {
+      "kind": "onCall",
+      "inline": false,
+      "options": {
+        "secrets": "[anthropicApiKey]",
+        "region": "\"us-central1\"",
+        "timeoutSeconds": "300",
+        "memory": "\"1GiB\""
+      },
+      "optionsFrom": "index.js",
+      "optionsUnresolved": null,
+      "target": null,
+      "rewritePath": null,
+      "rewriteRegion": null,
+      "classification": "secrets-bound",
+      "batch": null
+    },
+    "nightlyQaSmoke": {
+      "kind": "delegated",
+      "inline": false,
+      "options": {
+        "maxInstances": "1",
+        "schedule": "\"every day 02:00\"",
+        "timeZone": "\"Africa/Lusaka\"",
+        "region": "\"us-central1\"",
+        "timeoutSeconds": "300",
+        "memory": "\"256MiB\""
+      },
+      "optionsFrom": "./agents/cron",
+      "optionsUnresolved": null,
+      "target": "nightlyQaSmokeCron",
+      "rewritePath": null,
+      "rewriteRegion": null,
+      "classification": "mechanical",
+      "batch": null
+    },
+    "ocrNotePages": {
+      "kind": "onCall",
+      "inline": false,
+      "options": {
+        "secrets": "[anthropicApiKey]",
+        "region": "\"us-central1\"",
+        "timeoutSeconds": "240",
+        "memory": "\"1GiB\"",
+        "enforceAppCheck": "shouldEnforceAppCheck(\"ocrNotePages\")"
+      },
+      "optionsFrom": "index.js",
+      "optionsUnresolved": null,
+      "target": null,
+      "rewritePath": null,
+      "rewriteRegion": null,
+      "classification": "secrets-bound",
+      "batch": null
+    },
+    "onAnnouncementWritten": {
+      "kind": "delegated",
+      "inline": false,
+      "options": {
+        "document": "\"announcements/{annId}\"",
+        "region": "\"africa-south1\"",
+        "timeoutSeconds": "300",
+        "memory": "\"512MiB\""
+      },
+      "optionsFrom": "./notifications/onAnnouncementWritten",
+      "optionsUnresolved": null,
+      "target": "onAnnouncementWritten",
+      "rewritePath": null,
+      "rewriteRegion": null,
+      "classification": "mechanical",
+      "batch": null
+    },
+    "onAssessmentQuestionDeleted": {
+      "kind": "delegated",
+      "inline": false,
+      "options": {
+        "document": "\"assessments/{assessmentId}/questions/{questionId}\"",
+        "region": "\"africa-south1\"",
+        "timeoutSeconds": "60",
+        "memory": "\"256MiB\""
+      },
+      "optionsFrom": "storageCleanup/onQuestionChange (factory makeDeletedTrigger)",
+      "optionsUnresolved": null,
+      "target": "storageCleanup.onAssessmentQuestionDeleted",
+      "rewritePath": null,
+      "rewriteRegion": null,
+      "classification": "mechanical",
+      "batch": null
+    },
+    "onAssessmentQuestionUpdated": {
+      "kind": "delegated",
+      "inline": false,
+      "options": {
+        "document": "\"assessments/{assessmentId}/questions/{questionId}\"",
+        "region": "\"africa-south1\"",
+        "timeoutSeconds": "60",
+        "memory": "\"256MiB\""
+      },
+      "optionsFrom": "storageCleanup/onQuestionChange (factory makeUpdatedTrigger)",
+      "optionsUnresolved": null,
+      "target": "storageCleanup.onAssessmentQuestionUpdated",
+      "rewritePath": null,
+      "rewriteRegion": null,
+      "classification": "mechanical",
+      "batch": null
+    },
+    "onFeedbackCreatedNotifyAdmins": {
+      "kind": "delegated",
+      "inline": false,
+      "options": {
+        "document": "\"feedback/{feedbackId}\"",
+        "region": "\"africa-south1\"",
+        "timeoutSeconds": "60",
+        "memory": "\"256MiB\""
+      },
+      "optionsFrom": "./notifications/adminNotificationTriggers",
+      "optionsUnresolved": null,
+      "target": "onFeedbackCreatedNotifyAdmins",
+      "rewritePath": null,
+      "rewriteRegion": null,
+      "classification": "mechanical",
+      "batch": null
+    },
+    "onLearnerStatsWritten": {
+      "kind": "delegated",
+      "inline": false,
+      "options": {
+        "document": "\"learnerStats/{uid}\"",
+        "region": "\"africa-south1\"",
+        "timeoutSeconds": "60",
+        "memory": "\"256MiB\""
+      },
+      "optionsFrom": "./notifications/onLearnerStatsWritten",
+      "optionsUnresolved": null,
+      "target": "onLearnerStatsWritten",
+      "rewritePath": null,
+      "rewriteRegion": null,
+      "classification": "mechanical",
+      "batch": null
+    },
+    "onLessonDeleted": {
+      "kind": "delegated",
+      "inline": false,
+      "options": {
+        "document": "\"lessons/{lessonId}\"",
+        "region": "\"africa-south1\"",
+        "timeoutSeconds": "120",
+        "memory": "\"256MiB\""
+      },
+      "optionsFrom": "storageCleanup/onLessonChange",
+      "optionsUnresolved": null,
+      "target": "storageCleanup.onLessonDeleted",
+      "rewritePath": null,
+      "rewriteRegion": null,
+      "classification": "mechanical",
+      "batch": null
+    },
+    "onLessonUpdated": {
+      "kind": "delegated",
+      "inline": false,
+      "options": {
+        "document": "\"lessons/{lessonId}\"",
+        "region": "\"africa-south1\"",
+        "timeoutSeconds": "120",
+        "memory": "\"256MiB\""
+      },
+      "optionsFrom": "storageCleanup/onLessonChange",
+      "optionsUnresolved": null,
+      "target": "storageCleanup.onLessonUpdated",
+      "rewritePath": null,
+      "rewriteRegion": null,
+      "classification": "mechanical",
+      "batch": null
+    },
+    "onParentLinkWritten": {
+      "kind": "delegated",
+      "inline": false,
+      "options": {
+        "document": "\"parentLinks/{linkId}\"",
+        "region": "\"africa-south1\"",
+        "memory": "\"256MiB\"",
+        "timeoutSeconds": "60"
+      },
+      "optionsFrom": "./guardianLink/onLinkWritten",
+      "optionsUnresolved": null,
+      "target": "require('./guardianLink/onLinkWritten').onParentLinkWritten",
+      "rewritePath": null,
+      "rewriteRegion": null,
+      "classification": "mechanical",
+      "batch": null
+    },
+    "onQuizQuestionDeleted": {
+      "kind": "delegated",
+      "inline": false,
+      "options": {
+        "document": "\"quizzes/{quizId}/questions/{questionId}\"",
+        "region": "\"africa-south1\"",
+        "timeoutSeconds": "60",
+        "memory": "\"256MiB\""
+      },
+      "optionsFrom": "storageCleanup/onQuestionChange (factory makeDeletedTrigger)",
+      "optionsUnresolved": null,
+      "target": "storageCleanup.onQuizQuestionDeleted",
+      "rewritePath": null,
+      "rewriteRegion": null,
+      "classification": "mechanical",
+      "batch": null
+    },
+    "onQuizQuestionUpdated": {
+      "kind": "delegated",
+      "inline": false,
+      "options": {
+        "document": "\"quizzes/{quizId}/questions/{questionId}\"",
+        "region": "\"africa-south1\"",
+        "timeoutSeconds": "60",
+        "memory": "\"256MiB\""
+      },
+      "optionsFrom": "storageCleanup/onQuestionChange (factory makeUpdatedTrigger)",
+      "optionsUnresolved": null,
+      "target": "storageCleanup.onQuizQuestionUpdated",
+      "rewritePath": null,
+      "rewriteRegion": null,
+      "classification": "mechanical",
+      "batch": null
+    },
+    "onQuizWritten": {
+      "kind": "delegated",
+      "inline": false,
+      "options": {
+        "document": "\"quizzes/{quizId}\"",
+        "region": "\"africa-south1\"",
+        "timeoutSeconds": "60",
+        "memory": "\"256MiB\""
+      },
+      "optionsFrom": "./quizSummary",
+      "optionsUnresolved": null,
+      "target": "quizSummary.onQuizWritten",
+      "rewritePath": null,
+      "rewriteRegion": null,
+      "classification": "mechanical",
+      "batch": null
+    },
+    "onUserCreatedNotifyAdmins": {
+      "kind": "delegated",
+      "inline": false,
+      "options": {
+        "document": "\"users/{uid}\"",
+        "region": "\"africa-south1\"",
+        "timeoutSeconds": "60",
+        "memory": "\"256MiB\""
+      },
+      "optionsFrom": "./notifications/adminNotificationTriggers",
+      "optionsUnresolved": null,
+      "target": "onUserCreatedNotifyAdmins",
+      "rewritePath": null,
+      "rewriteRegion": null,
+      "classification": "mechanical",
+      "batch": null
+    },
+    "onUserDeleted": {
+      "kind": "delegated",
+      "inline": false,
+      "options": {
+        "region": "\"us-central1\"",
+        "timeoutSeconds": "300",
+        "memory": "\"256MB\"",
+        "event": "functions.auth.user().onDelete"
+      },
+      "optionsFrom": "storageCleanup/onUserDeleted",
+      "optionsUnresolved": null,
+      "target": "storageCleanup.onUserDeleted",
+      "rewritePath": null,
+      "rewriteRegion": null,
+      "classification": "mechanical",
+      "batch": null
+    },
+    "opsHeartbeatCheck": {
+      "kind": "delegated",
+      "inline": false,
+      "options": {
+        "maxInstances": "1",
+        "schedule": "\"every 6 hours\"",
+        "region": "\"us-central1\"",
+        "timeoutSeconds": "120",
+        "memory": "\"256MiB\"",
+        "secrets": "opsAlertSecrets([emailSmtpUser, emailSmtpPassword])"
+      },
+      "optionsFrom": "./opsHeartbeat",
+      "optionsUnresolved": null,
+      "target": "require(\"./opsHeartbeat\").opsHeartbeatCheck",
+      "rewritePath": null,
+      "rewriteRegion": null,
+      "classification": "secrets-bound",
+      "batch": null
+    },
+    "orphanStorageReaper": {
+      "kind": "delegated",
+      "inline": false,
+      "options": {
+        "maxInstances": "1",
+        "schedule": "\"0 3 * * *\"",
+        "timeZone": "\"Africa/Lusaka\"",
+        "region": "\"us-central1\"",
+        "timeoutSeconds": "540",
+        "memory": "\"512MiB\""
+      },
+      "optionsFrom": "storageCleanup/orphanReaper",
+      "optionsUnresolved": null,
+      "target": "storageCleanup.orphanStorageReaper",
+      "rewritePath": null,
+      "rewriteRegion": null,
+      "classification": "mechanical",
+      "batch": null
+    },
+    "paperExplanationQueue": {
+      "kind": "onCall",
+      "inline": true,
+      "options": {
+        "region": "\"us-central1\"",
+        "timeoutSeconds": "60"
+      },
+      "optionsFrom": "index.js",
+      "optionsUnresolved": null,
+      "target": null,
+      "rewritePath": null,
+      "rewriteRegion": null,
+      "classification": "mechanical",
+      "batch": 1
+    },
+    "parseSyllabusUpload": {
+      "kind": "delegated",
+      "inline": false,
+      "options": {
+        "region": "\"africa-south1\"",
+        "memory": "\"1GiB\"",
+        "timeoutSeconds": "540"
+      },
+      "optionsFrom": "./teacherTools/parseSyllabusUpload",
+      "optionsUnresolved": null,
+      "target": "parseSyllabusUpload",
+      "rewritePath": null,
+      "rewriteRegion": null,
+      "classification": "mechanical",
+      "batch": null
+    },
+    "pastPapersIndexOnWrite": {
+      "kind": "delegated",
+      "inline": false,
+      "options": {
+        "document": "`${COLLECTION}/{paperId}`",
+        "region": "\"africa-south1\"",
+        "timeoutSeconds": "120",
+        "memory": "\"256MiB\""
+      },
+      "optionsFrom": "./pastPapersIndex",
+      "optionsUnresolved": null,
+      "target": "pastPapersIndex.pastPapersIndexOnWrite",
+      "rewritePath": null,
+      "rewriteRegion": null,
+      "classification": "mechanical",
+      "batch": null
+    },
+    "patchAttempt": {
+      "kind": "onCall",
+      "inline": true,
+      "options": {
+        "region": "\"us-central1\"",
+        "timeoutSeconds": "30"
+      },
+      "optionsFrom": "index.js",
+      "optionsUnresolved": null,
+      "target": null,
+      "rewritePath": null,
+      "rewriteRegion": null,
+      "classification": "mechanical",
+      "batch": 1
+    },
+    "planAssessment": {
+      "kind": "factory",
+      "inline": false,
+      "options": {
+        "timeoutSeconds": "60",
+        "memory": "\"256MiB\""
+      },
+      "optionsFrom": "./teacherTools/planAssessment (factory createPlanAssessment)",
+      "optionsUnresolved": null,
+      "target": "createPlanAssessment()",
+      "rewritePath": null,
+      "rewriteRegion": null,
+      "classification": "mechanical",
+      "batch": null
+    },
+    "previewTtsVoice": {
+      "kind": "onCall",
+      "inline": false,
+      "options": {
+        "region": "\"us-central1\"",
+        "memory": "\"256MiB\"",
+        "timeoutSeconds": "30",
+        "secrets": "[elevenLabsApiKeyTts]"
+      },
+      "optionsFrom": "index.js",
+      "optionsUnresolved": null,
+      "target": null,
+      "rewritePath": null,
+      "rewriteRegion": null,
+      "classification": "secrets-bound",
+      "batch": null
+    },
+    "prewarmAssessmentExports": {
+      "kind": "delegated",
+      "inline": false,
+      "options": {
+        "region": "\"us-central1\"",
+        "timeoutSeconds": "300",
+        "memory": "\"1GiB\""
+      },
+      "optionsFrom": "./assessmentExports/exportService",
+      "optionsUnresolved": null,
+      "target": "assessmentExports.prewarmAssessmentExports",
+      "rewritePath": null,
+      "rewriteRegion": null,
+      "classification": "mechanical",
+      "batch": null
+    },
+    "questionBankImagesOnWrite": {
+      "kind": "factory",
+      "inline": false,
+      "options": {
+        "document": "\"questionBank/{bankId}\"",
+        "region": "\"africa-south1\"",
+        "timeoutSeconds": "120",
+        "memory": "\"256MiB\"",
+        "retry": "true"
+      },
+      "optionsFrom": "./questionBankImages/bankImageOwnership (factory createQuestionBankImagesOnWrite)",
+      "optionsUnresolved": null,
+      "target": "require('./questionBankImages/bankImageOwnership').createQuestionBankImagesOnWrite({ onDocumentWritten: require('firebase-functions/v2/firestore').onDocumentWritten, getFirestore, getStorage, })",
+      "rewritePath": null,
+      "rewriteRegion": null,
+      "classification": "mechanical",
+      "batch": null
+    },
+    "questionReviewOnWrite": {
+      "kind": "factory",
+      "inline": false,
+      "options": {
+        "document": "\"questionBank/{questionId}\"",
+        "region": "\"africa-south1\"",
+        "timeoutSeconds": "120",
+        "memory": "\"1GiB\"",
+        "secrets": "secrets"
+      },
+      "optionsFrom": "./agents/questionReview (factory createQuestionReviewOnWrite)",
+      "optionsUnresolved": null,
+      "target": "createQuestionReviewOnWrite(anthropicApiKey, openaiApiKey)",
+      "rewritePath": null,
+      "rewriteRegion": null,
+      "classification": "secrets-bound",
+      "batch": null
+    },
+    "rateLimitHealthCheck": {
+      "kind": "delegated",
+      "inline": false,
+      "options": {
+        "maxInstances": "1",
+        "schedule": "\"every 60 minutes\"",
+        "region": "\"us-central1\"",
+        "timeoutSeconds": "60",
+        "memory": "\"256MiB\"",
+        "secrets": "opsAlertSecrets([emailSmtpUser, emailSmtpPassword])"
+      },
+      "optionsFrom": "./rateLimitHealth",
+      "optionsUnresolved": null,
+      "target": "require(\"./rateLimitHealth\").rateLimitHealthCheck",
+      "rewritePath": null,
+      "rewriteRegion": null,
+      "classification": "secrets-bound",
+      "batch": null
+    },
+    "reapAssessmentExportsOnDelete": {
+      "kind": "delegated",
+      "inline": false,
+      "options": {
+        "document": "\"assessments/{assessmentId}\"",
+        "region": "\"africa-south1\""
+      },
+      "optionsFrom": "./assessmentExports/exportService",
+      "optionsUnresolved": null,
+      "target": "assessmentExports.reapAssessmentExportsOnDelete",
+      "rewritePath": null,
+      "rewriteRegion": null,
+      "classification": "mechanical",
+      "batch": null
+    },
+    "reapDownloadTickets": {
+      "kind": "delegated",
+      "inline": false,
+      "options": {
+        "maxInstances": "1",
+        "schedule": "\"every 6 hours\"",
+        "timeZone": "\"Africa/Lusaka\"",
+        "region": "\"us-central1\"",
+        "timeoutSeconds": "120",
+        "memory": "\"256MiB\""
+      },
+      "optionsFrom": "./libraryDownload",
+      "optionsUnresolved": null,
+      "target": "libraryDownload.reapDownloadTickets",
+      "rewritePath": null,
+      "rewriteRegion": null,
+      "classification": "mechanical",
+      "batch": null
+    },
+    "rebuildPastPapersIndexCron": {
+      "kind": "delegated",
+      "inline": false,
+      "options": {
+        "maxInstances": "1",
+        "schedule": "\"every 6 hours\"",
+        "region": "\"us-central1\"",
+        "timeoutSeconds": "120",
+        "memory": "\"256MiB\""
+      },
+      "optionsFrom": "./pastPapersIndex",
+      "optionsUnresolved": null,
+      "target": "pastPapersIndex.rebuildPastPapersIndexCron",
+      "rewritePath": null,
+      "rewriteRegion": null,
+      "classification": "mechanical",
+      "batch": null
+    },
+    "rebuildTableFromImage": {
+      "kind": "factory",
+      "inline": false,
+      "options": {
+        "secrets": "[anthropicApiKeySecret]",
+        "timeoutSeconds": "120",
+        "memory": "\"512MiB\""
+      },
+      "optionsFrom": "./teacherTools/testPaperImport/rebuildTable (factory createRebuildTableFromImage)",
+      "optionsUnresolved": null,
+      "target": "createRebuildTableFromImage(anthropicApiKey)",
+      "rewritePath": null,
+      "rewriteRegion": null,
+      "classification": "secrets-bound",
+      "batch": null
+    },
+    "rebuildTopicQuizIndexCron": {
+      "kind": "onSchedule",
+      "inline": true,
+      "options": {
+        "maxInstances": "1",
+        "schedule": "\"15 1 * * *\"",
+        "timeZone": "\"Africa/Lusaka\"",
+        "region": "\"us-central1\"",
+        "timeoutSeconds": "300",
+        "memory": "\"512MiB\""
+      },
+      "optionsFrom": "index.js",
+      "optionsUnresolved": null,
+      "target": null,
+      "rewritePath": null,
+      "rewriteRegion": null,
+      "classification": "mechanical",
+      "batch": 1
+    },
+    "reclaimAiBudgetReservations": {
+      "kind": "delegated",
+      "inline": false,
+      "options": {
+        "maxInstances": "1",
+        "schedule": "\"every 60 minutes\"",
+        "timeZone": "\"Etc/UTC\"",
+        "region": "\"us-central1\"",
+        "timeoutSeconds": "120",
+        "memory": "\"256MiB\""
+      },
+      "optionsFrom": "./aiBudgetReclaim",
+      "optionsUnresolved": null,
+      "target": "reclaimAiBudgetReservations",
+      "rewritePath": null,
+      "rewriteRegion": null,
+      "classification": "mechanical",
+      "batch": null
+    },
+    "recordAgeGateAttempt": {
+      "kind": "delegated",
+      "inline": false,
+      "options": {
+        "region": "\"us-central1\"",
+        "timeoutSeconds": "15"
+      },
+      "optionsFrom": "./guardianConsent",
+      "optionsUnresolved": null,
+      "target": "require('./guardianConsent').recordAgeGateAttempt",
+      "rewritePath": null,
+      "rewriteRegion": null,
+      "classification": "mechanical",
+      "batch": null
+    },
+    "recordTemplateInteraction": {
+      "kind": "factory",
+      "inline": false,
+      "options": {
+        "timeoutSeconds": "30",
+        "memory": "\"256MiB\""
+      },
+      "optionsFrom": "./teacherTools/templateBankFunctions (factory createRecordTemplateInteraction)",
+      "optionsUnresolved": null,
+      "target": "createRecordTemplateInteraction()",
+      "rewritePath": null,
+      "rewriteRegion": null,
+      "classification": "mechanical",
+      "batch": null
+    },
+    "recoverMyPendingPayments": {
+      "kind": "onCall",
+      "inline": false,
+      "options": {
+        "secrets": "[lencoApiKey, emailSmtpUser, emailSmtpPassword]",
+        "region": "\"us-central1\"",
+        "timeoutSeconds": "60",
+        "memory": "\"256MiB\""
+      },
+      "optionsFrom": "index.js",
+      "optionsUnresolved": null,
+      "target": null,
+      "rewritePath": null,
+      "rewriteRegion": null,
+      "classification": "payment-webhook",
+      "batch": null
+    },
+    "redrawTestPaperDiagram": {
+      "kind": "factory",
+      "inline": false,
+      "options": {
+        "secrets": "secrets",
+        "timeoutSeconds": "300",
+        "memory": "\"1GiB\""
+      },
+      "optionsFrom": "./teacherTools/testPaperImport/redrawTestPaperDiagram (factory createRedrawTestPaperDiagram)",
+      "optionsUnresolved": null,
+      "target": "createRedrawTestPaperDiagram(openaiApiKey)",
+      "rewritePath": null,
+      "rewriteRegion": null,
+      "classification": "secrets-bound",
+      "batch": null
+    },
+    "regenerateAssessmentQuestion": {
+      "kind": "factory",
+      "inline": false,
+      "options": {
+        "secrets": "[anthropicApiKeySecret]",
+        "timeoutSeconds": "60",
+        "memory": "\"256MiB\""
+      },
+      "optionsFrom": "./teacherTools/regenerateAssessmentQuestion (factory createRegenerateAssessmentQuestion)",
+      "optionsUnresolved": null,
+      "target": "createRegenerateAssessmentQuestion(anthropicApiKey)",
+      "rewritePath": null,
+      "rewriteRegion": null,
+      "classification": "secrets-bound",
+      "batch": null
+    },
+    "reportGuardianLink": {
+      "kind": "delegated",
+      "inline": false,
+      "options": {
+        "region": "\"us-central1\"",
+        "timeoutSeconds": "30",
+        "memory": "\"256MiB\""
+      },
+      "optionsFrom": "./guardianLink",
+      "optionsUnresolved": null,
+      "target": "guardianLink.reportGuardianLink",
+      "rewritePath": null,
+      "rewriteRegion": null,
+      "classification": "mechanical",
+      "batch": null
+    },
+    "reportWrongGuardian": {
+      "kind": "onCall",
+      "inline": false,
+      "options": {},
+      "optionsFrom": "index.js",
+      "optionsUnresolved": null,
+      "target": null,
+      "rewritePath": null,
+      "rewriteRegion": null,
+      "classification": "mechanical",
+      "batch": null
+    },
+    "requestAccountDeletion": {
+      "kind": "onCall",
+      "inline": false,
+      "options": {},
+      "optionsFrom": "index.js",
+      "optionsUnresolved": null,
+      "target": null,
+      "rewritePath": null,
+      "rewriteRegion": null,
+      "classification": "mechanical",
+      "batch": null
+    },
+    "requestAssessmentExport": {
+      "kind": "delegated",
+      "inline": false,
+      "options": {
+        "region": "\"us-central1\"",
+        "timeoutSeconds": "300",
+        "memory": "\"1GiB\""
+      },
+      "optionsFrom": "./assessmentExports/exportService",
+      "optionsUnresolved": null,
+      "target": "assessmentExports.requestAssessmentExport",
+      "rewritePath": null,
+      "rewriteRegion": null,
+      "classification": "mechanical",
+      "batch": null
+    },
+    "requestGuardianUnlink": {
+      "kind": "delegated",
+      "inline": false,
+      "options": {
+        "secrets": "[emailSmtpUser, emailSmtpPassword]",
+        "region": "\"us-central1\"",
+        "timeoutSeconds": "30",
+        "memory": "\"256MiB\""
+      },
+      "optionsFrom": "./guardianLink",
+      "optionsUnresolved": null,
+      "target": "guardianLink.requestGuardianUnlink",
+      "rewritePath": null,
+      "rewriteRegion": null,
+      "classification": "secrets-bound",
+      "batch": null
+    },
+    "requestGuardianUnlock": {
+      "kind": "delegated",
+      "inline": false,
+      "options": {
+        "secrets": "[emailSmtpUser, emailSmtpPassword, ...WHATSAPP_SECRETS]",
+        "region": "\"us-central1\"",
+        "timeoutSeconds": "30"
+      },
+      "optionsFrom": "./guardianUnlock",
+      "optionsUnresolved": null,
+      "target": "require('./guardianUnlock').requestGuardianUnlock",
+      "rewritePath": null,
+      "rewriteRegion": null,
+      "classification": "secrets-bound",
+      "batch": null
+    },
+    "resendInvoiceEmail": {
+      "kind": "onCall",
+      "inline": false,
+      "options": {
+        "secrets": "[emailSmtpUser, emailSmtpPassword]",
+        "region": "\"us-central1\"",
+        "timeoutSeconds": "30"
+      },
+      "optionsFrom": "index.js",
+      "optionsUnresolved": null,
+      "target": null,
+      "rewritePath": null,
+      "rewriteRegion": null,
+      "classification": "payment-webhook",
+      "batch": null
+    },
+    "resetAdminMfa": {
+      "kind": "delegated",
+      "inline": false,
+      "options": {
+        "maxInstances": "2",
+        "region": "\"us-central1\"",
+        "timeoutSeconds": "30"
+      },
+      "optionsFrom": "./security/resetAdminMfa",
+      "optionsUnresolved": null,
+      "target": "require(\"./security/resetAdminMfa\").resetAdminMfa",
+      "rewritePath": null,
+      "rewriteRegion": null,
+      "classification": "mechanical",
+      "batch": null
+    },
+    "resolveGuardianPayLink": {
+      "kind": "onCall",
+      "inline": false,
+      "options": {
+        "region": "\"us-central1\"",
+        "timeoutSeconds": "30"
+      },
+      "optionsFrom": "index.js",
+      "optionsUnresolved": null,
+      "target": null,
+      "rewritePath": null,
+      "rewriteRegion": null,
+      "classification": "mechanical",
+      "batch": null
+    },
+    "resolvePaperAssetUrl": {
+      "kind": "factory",
+      "inline": false,
+      "options": {},
+      "optionsFrom": "./teacherTools/paperAssetUrl (factory createResolvePaperAssetUrl)",
+      "optionsUnresolved": null,
+      "noOptionsDeclared": true,
+      "target": "createResolvePaperAssetUrl()",
+      "rewritePath": null,
+      "rewriteRegion": null,
+      "classification": "mechanical",
+      "batch": null
+    },
+    "respondToDeletionRequest": {
+      "kind": "onCall",
+      "inline": false,
+      "options": {},
+      "optionsFrom": "index.js",
+      "optionsUnresolved": null,
+      "target": null,
+      "rewritePath": null,
+      "rewriteRegion": null,
+      "classification": "mechanical",
+      "batch": null
+    },
+    "respondToFamilyLink": {
+      "kind": "delegated",
+      "inline": false,
+      "options": {
+        "region": "\"us-central1\"",
+        "timeoutSeconds": "30",
+        "memory": "\"256MiB\""
+      },
+      "optionsFrom": "./familyPortal",
+      "optionsUnresolved": null,
+      "target": "respondToFamilyLink",
+      "rewritePath": null,
+      "rewriteRegion": null,
+      "classification": "mechanical",
+      "batch": null
+    },
+    "restoreSyllabusRow": {
+      "kind": "delegated",
+      "inline": false,
+      "options": {
+        "maxInstances": "2",
+        "region": "\"us-central1\"",
+        "timeoutSeconds": "30"
+      },
+      "optionsFrom": "./teacherTools/syllabusOverrides",
+      "optionsUnresolved": null,
+      "target": "restoreSyllabusRow",
+      "rewritePath": null,
+      "rewriteRegion": null,
+      "classification": "mechanical",
+      "batch": null
+    },
+    "retryAgentJob": {
+      "kind": "onCall",
+      "inline": false,
+      "options": {
+        "secrets": "[anthropicApiKey]",
+        "region": "\"us-central1\"",
+        "timeoutSeconds": "300",
+        "memory": "\"512MiB\"",
+        "enforceAppCheck": "shouldEnforceAppCheck(\"retryAgentJob\")"
+      },
+      "optionsFrom": "index.js",
+      "optionsUnresolved": null,
+      "target": null,
+      "rewritePath": null,
+      "rewriteRegion": null,
+      "classification": "secrets-bound",
+      "batch": null
+    },
+    "reviewPaperExplanation": {
+      "kind": "onCall",
+      "inline": true,
+      "options": {
+        "region": "\"us-central1\"",
+        "timeoutSeconds": "30"
+      },
+      "optionsFrom": "index.js",
+      "optionsUnresolved": null,
+      "target": null,
+      "rewritePath": null,
+      "rewriteRegion": null,
+      "classification": "mechanical",
+      "batch": 1
+    },
+    "reviseLessonSection": {
+      "kind": "factory",
+      "inline": false,
+      "options": {
+        "secrets": "[anthropicApiKeySecret]",
+        "timeoutSeconds": "45",
+        "memory": "\"256MiB\""
+      },
+      "optionsFrom": "./teacherTools/reviseLessonSection (factory createReviseLessonSection)",
+      "optionsUnresolved": null,
+      "target": "createReviseLessonSection(anthropicApiKey)",
+      "rewritePath": null,
+      "rewriteRegion": null,
+      "classification": "secrets-bound",
+      "batch": null
+    },
+    "reviseQuestion": {
+      "kind": "factory",
+      "inline": false,
+      "options": {
+        "secrets": "[anthropicApiKeySecret]",
+        "timeoutSeconds": "45",
+        "memory": "\"256MiB\""
+      },
+      "optionsFrom": "./teacherTools/reviseQuestion (factory createReviseQuestion)",
+      "optionsUnresolved": null,
+      "target": "createReviseQuestion(anthropicApiKey)",
+      "rewritePath": null,
+      "rewriteRegion": null,
+      "classification": "secrets-bound",
+      "batch": null
+    },
+    "revokeFamilyInviteCode": {
+      "kind": "delegated",
+      "inline": false,
+      "options": {
+        "region": "\"us-central1\"",
+        "timeoutSeconds": "30",
+        "memory": "\"256MiB\""
+      },
+      "optionsFrom": "./familyPortal",
+      "optionsUnresolved": null,
+      "target": "revokeFamilyInviteCode",
+      "rewritePath": null,
+      "rewriteRegion": null,
+      "classification": "mechanical",
+      "batch": null
+    },
+    "revokeProgressShare": {
+      "kind": "delegated",
+      "inline": false,
+      "options": {
+        "region": "\"us-central1\"",
+        "timeoutSeconds": "30",
+        "memory": "\"256MiB\""
+      },
+      "optionsFrom": "./parentPortal",
+      "optionsUnresolved": null,
+      "target": "revokeProgressShare",
+      "rewritePath": null,
+      "rewriteRegion": null,
+      "classification": "mechanical",
+      "batch": null
+    },
+    "rollbackSyllabusVersion": {
+      "kind": "delegated",
+      "inline": false,
+      "options": {
+        "maxInstances": "2",
+        "region": "\"us-central1\"",
+        "timeoutSeconds": "60",
+        "memory": "\"256MiB\""
+      },
+      "optionsFrom": "./teacherTools/rollbackSyllabusVersion",
+      "optionsUnresolved": null,
+      "target": "rollbackSyllabusVersion",
+      "rewritePath": null,
+      "rewriteRegion": null,
+      "classification": "mechanical",
+      "batch": null
+    },
+    "rollUpPlatformMetrics": {
+      "kind": "delegated",
+      "inline": false,
+      "options": {
+        "maxInstances": "1",
+        "schedule": "\"30 0 * * *\"",
+        "timeZone": "\"Africa/Lusaka\"",
+        "region": "\"us-central1\"",
+        "timeoutSeconds": "540",
+        "memory": "\"512MiB\""
+      },
+      "optionsFrom": "./platformMetrics",
+      "optionsUnresolved": null,
+      "target": "rollUpPlatformMetricsCron",
+      "rewritePath": null,
+      "rewriteRegion": null,
+      "classification": "mechanical",
+      "batch": null
+    },
+    "runDawnBriefing": {
+      "kind": "onCall",
+      "inline": false,
+      "options": {
+        "region": "\"us-central1\"",
+        "timeoutSeconds": "60",
+        "memory": "\"256MiB\"",
+        "secrets": "[anthropicApiKey]"
+      },
+      "optionsFrom": "index.js",
+      "optionsUnresolved": null,
+      "target": null,
+      "rewritePath": null,
+      "rewriteRegion": null,
+      "classification": "secrets-bound",
+      "batch": null
+    },
+    "runSampleAgentJob": {
+      "kind": "factory",
+      "inline": false,
+      "options": {
+        "region": "\"us-central1\"",
+        "maxInstances": "2",
+        "timeoutSeconds": "30",
+        "memory": "\"256MiB\"",
+        "enforceAppCheck": "shouldEnforceAppCheck(\"runSampleAgentJob\")"
+      },
+      "optionsFrom": "./agents/platformHealth (factory createRunSampleAgentJob)",
+      "optionsUnresolved": null,
+      "target": "createRunSampleAgentJob()",
+      "rewritePath": null,
+      "rewriteRegion": null,
+      "classification": "mechanical",
+      "batch": null
+    },
+    "saveClassAttendance": {
+      "kind": "delegated",
+      "inline": false,
+      "options": {
+        "region": "\"us-central1\"",
+        "timeoutSeconds": "30",
+        "memory": "\"256MiB\""
+      },
+      "optionsFrom": "./attendance/saveClassAttendance",
+      "optionsUnresolved": null,
+      "target": "saveClassAttendance",
+      "rewritePath": null,
+      "rewriteRegion": null,
+      "classification": "mechanical",
+      "batch": null
+    },
+    "savePracticeProgress": {
+      "kind": "onCall",
+      "inline": true,
+      "options": {
+        "region": "\"us-central1\"",
+        "timeoutSeconds": "30"
+      },
+      "optionsFrom": "index.js",
+      "optionsUnresolved": null,
+      "target": null,
+      "rewritePath": null,
+      "rewriteRegion": null,
+      "classification": "mechanical",
+      "batch": 1
+    },
+    "sendActivationConfirmation": {
+      "kind": "onCall",
+      "inline": false,
+      "options": {
+        "region": "\"us-central1\"",
+        "timeoutSeconds": "30",
+        "memory": "\"256MiB\"",
+        "secrets": "[...require(\"./metaWhatsApp\").WHATSAPP_SECRETS]"
+      },
+      "optionsFrom": "index.js",
+      "optionsUnresolved": null,
+      "target": null,
+      "rewritePath": null,
+      "rewriteRegion": null,
+      "classification": "secrets-bound",
+      "batch": null
+    },
+    "sendExpiryReminders": {
+      "kind": "onCall",
+      "inline": false,
+      "options": {
+        "region": "\"us-central1\"",
+        "timeoutSeconds": "120",
+        "memory": "\"256MiB\"",
+        "secrets": "[...require(\"./metaWhatsApp\").WHATSAPP_SECRETS]"
+      },
+      "optionsFrom": "index.js",
+      "optionsUnresolved": null,
+      "target": null,
+      "rewritePath": null,
+      "rewriteRegion": null,
+      "classification": "secrets-bound",
+      "batch": null
+    },
+    "sendGuardianConsent": {
+      "kind": "delegated",
+      "inline": false,
+      "options": {
+        "secrets": "[emailSmtpUser, emailSmtpPassword]",
+        "region": "\"us-central1\"",
+        "timeoutSeconds": "30"
+      },
+      "optionsFrom": "./guardianConsent",
+      "optionsUnresolved": null,
+      "target": "require('./guardianConsent').sendGuardianConsent",
+      "rewritePath": null,
+      "rewriteRegion": null,
+      "classification": "secrets-bound",
+      "batch": null
+    },
+    "sendPasswordResetEmail": {
+      "kind": "onCall",
+      "inline": false,
+      "options": {
+        "secrets": "[emailSmtpUser, emailSmtpPassword]",
+        "region": "\"us-central1\"",
+        "timeoutSeconds": "30"
+      },
+      "optionsFrom": "index.js",
+      "optionsUnresolved": null,
+      "target": null,
+      "rewritePath": null,
+      "rewriteRegion": null,
+      "classification": "secrets-bound",
+      "batch": null
+    },
+    "sendTestFunctionErrorAlert": {
+      "kind": "factory",
+      "inline": false,
+      "options": {
+        "secrets": "secrets",
+        "region": "\"us-central1\"",
+        "timeoutSeconds": "60",
+        "memory": "\"256MiB\""
+      },
+      "optionsFrom": "./monitoring/functionErrorWatchTest (factory createSendTestFunctionErrorAlert)",
+      "optionsUnresolved": null,
+      "target": "require(\"./monitoring/functionErrorWatchTest\").createSendTestFunctionErrorAlert( opsAlertSecrets([emailSmtpUser, emailSmtpPassword]))",
+      "rewritePath": null,
+      "rewriteRegion": null,
+      "classification": "secrets-bound",
+      "batch": null
+    },
+    "sendTestOpsAlert": {
+      "kind": "factory",
+      "inline": false,
+      "options": {
+        "secrets": "secrets",
+        "region": "\"us-central1\"",
+        "timeoutSeconds": "60",
+        "memory": "\"256MiB\""
+      },
+      "optionsFrom": "./opsAlertTest (factory createSendTestOpsAlert)",
+      "optionsUnresolved": null,
+      "target": "require(\"./opsAlertTest\").createSendTestOpsAlert( lencoEmailSecrets, opsAlertSecrets([emailSmtpUser, emailSmtpPassword]))",
+      "rewritePath": null,
+      "rewriteRegion": null,
+      "classification": "secrets-bound",
+      "batch": null
+    },
+    "setGuardianControl": {
+      "kind": "delegated",
+      "inline": false,
+      "options": {
+        "secrets": "[emailSmtpUser, emailSmtpPassword]",
+        "region": "\"us-central1\"",
+        "timeoutSeconds": "30"
+      },
+      "optionsFrom": "./guardianControls",
+      "optionsUnresolved": null,
+      "target": "require('./guardianControls').setGuardianControl",
+      "rewritePath": null,
+      "rewriteRegion": null,
+      "classification": "secrets-bound",
+      "batch": null
+    },
+    "setLinkPermission": {
+      "kind": "delegated",
+      "inline": false,
+      "options": {
+        "region": "\"us-central1\"",
+        "timeoutSeconds": "30",
+        "memory": "\"256MiB\""
+      },
+      "optionsFrom": "./guardianLink",
+      "optionsUnresolved": null,
+      "target": "guardianLink.setLinkPermission",
+      "rewritePath": null,
+      "rewriteRegion": null,
+      "classification": "mechanical",
+      "batch": null
+    },
+    "setSubscriptionCancellation": {
+      "kind": "delegated",
+      "inline": false,
+      "options": {
+        "region": "\"us-central1\"",
+        "timeoutSeconds": "30",
+        "memory": "\"256MiB\""
+      },
+      "optionsFrom": "./subscriptionLifecycle",
+      "optionsUnresolved": null,
+      "target": "require(\"./subscriptionLifecycle\").setSubscriptionCancellation",
+      "rewritePath": null,
+      "rewriteRegion": null,
+      "classification": "payment-webhook",
+      "batch": null
+    },
+    "setTtsOfferedVoices": {
+      "kind": "onCall",
+      "inline": false,
+      "options": {
+        "region": "\"us-central1\"",
+        "memory": "\"256MiB\"",
+        "timeoutSeconds": "30"
+      },
+      "optionsFrom": "index.js",
+      "optionsUnresolved": null,
+      "target": null,
+      "rewritePath": null,
+      "rewriteRegion": null,
+      "classification": "mechanical",
+      "batch": null
+    },
+    "setUserRole": {
+      "kind": "authTrigger",
+      "inline": true,
+      "options": {
+        "event": "functions.auth.user().onCreate"
+      },
+      "optionsFrom": "index.js",
+      "optionsUnresolved": null,
+      "target": null,
+      "rewritePath": null,
+      "rewriteRegion": null,
+      "classification": "mechanical",
+      "batch": 1
+    },
+    "startAttempt": {
+      "kind": "onCall",
+      "inline": true,
+      "options": {
+        "region": "\"us-central1\"",
+        "timeoutSeconds": "60"
+      },
+      "optionsFrom": "index.js",
+      "optionsUnresolved": null,
+      "target": null,
+      "rewritePath": null,
+      "rewriteRegion": null,
+      "classification": "mechanical",
+      "batch": 1
+    },
+    "storageBackupCheck": {
+      "kind": "delegated",
+      "inline": false,
+      "options": {
+        "maxInstances": "1",
+        "schedule": "\"every day 04:00\"",
+        "timeZone": "\"Africa/Lusaka\"",
+        "region": "\"us-central1\"",
+        "timeoutSeconds": "120",
+        "memory": "\"256MiB\"",
+        "secrets": "opsAlertSecrets([emailSmtpUser, emailSmtpPassword])"
+      },
+      "optionsFrom": "./storageBackup",
+      "optionsUnresolved": null,
+      "target": "require(\"./storageBackup\").storageBackupCheck",
+      "rewritePath": null,
+      "rewriteRegion": null,
+      "classification": "secrets-bound",
+      "batch": null
+    },
+    "storageBackupHeartbeat": {
+      "kind": "delegated",
+      "inline": false,
+      "options": {
+        "maxInstances": "1",
+        "schedule": "\"30 23 * * *\"",
+        "timeZone": "\"Etc/UTC\"",
+        "region": "\"us-central1\"",
+        "timeoutSeconds": "60",
+        "memory": "\"256MiB\""
+      },
+      "optionsFrom": "./storageBackup",
+      "optionsUnresolved": null,
+      "target": "require(\"./storageBackup\").storageBackupHeartbeat",
+      "rewritePath": null,
+      "rewriteRegion": null,
+      "classification": "mechanical",
+      "batch": null
+    },
+    "structureImportedNote": {
+      "kind": "onCall",
+      "inline": false,
+      "options": {
+        "secrets": "[anthropicApiKey]",
+        "region": "\"us-central1\"",
+        "timeoutSeconds": "120",
+        "enforceAppCheck": "shouldEnforceAppCheck(\"structureImportedNote\")"
+      },
+      "optionsFrom": "index.js",
+      "optionsUnresolved": null,
+      "target": null,
+      "rewritePath": null,
+      "rewriteRegion": null,
+      "classification": "secrets-bound",
+      "batch": null
+    },
+    "structureImportedQuiz": {
+      "kind": "onCall",
+      "inline": false,
+      "options": {
+        "secrets": "[anthropicApiKey, geminiApiKey]",
+        "region": "\"us-central1\"",
+        "timeoutSeconds": "360",
+        "enforceAppCheck": "shouldEnforceAppCheck(\"structureImportedQuiz\")"
+      },
+      "optionsFrom": "index.js",
+      "optionsUnresolved": null,
+      "target": null,
+      "rewritePath": null,
+      "rewriteRegion": null,
+      "classification": "secrets-bound",
+      "batch": null
+    },
+    "structureScannedQuiz": {
+      "kind": "onCall",
+      "inline": false,
+      "options": {
+        "secrets": "[anthropicApiKey, geminiApiKey, openaiApiKey]",
+        "region": "\"us-central1\"",
+        "timeoutSeconds": "300",
+        "memory": "\"1GiB\"",
+        "enforceAppCheck": "shouldEnforceAppCheck(\"structureScannedQuiz\")"
+      },
+      "optionsFrom": "index.js",
+      "optionsUnresolved": null,
+      "target": null,
+      "rewritePath": null,
+      "rewriteRegion": null,
+      "classification": "secrets-bound",
+      "batch": null
+    },
+    "studioGenerateLessonPlan": {
+      "kind": "factory",
+      "inline": false,
+      "options": {
+        "secrets": "[anthropicApiKeySecret]",
+        "timeoutSeconds": "120",
+        "memory": "\"512MiB\""
+      },
+      "optionsFrom": "./teacherTools/studioLessonPlan (factory createStudioGenerateLessonPlan)",
+      "optionsUnresolved": null,
+      "target": "createStudioGenerateLessonPlan(anthropicApiKey)",
+      "rewritePath": null,
+      "rewriteRegion": null,
+      "classification": "secrets-bound",
+      "batch": null
+    },
+    "submitAttempt": {
+      "kind": "onCall",
+      "inline": true,
+      "options": {
+        "region": "\"us-central1\"",
+        "timeoutSeconds": "60"
+      },
+      "optionsFrom": "index.js",
+      "optionsUnresolved": null,
+      "target": null,
+      "rewritePath": null,
+      "rewriteRegion": null,
+      "classification": "mechanical",
+      "batch": 1
+    },
+    "submitDailyExam": {
+      "kind": "delegated",
+      "inline": false,
+      "options": {
+        "region": "\"us-central1\"",
+        "timeoutSeconds": "30"
+      },
+      "optionsFrom": "./dailyExamGradingFns",
+      "optionsUnresolved": null,
+      "target": "submitDailyExamFn",
+      "rewritePath": null,
+      "rewriteRegion": null,
+      "classification": "mechanical",
+      "batch": null
+    },
+    "submitDuelAnswers": {
+      "kind": "factory",
+      "inline": false,
+      "options": {
+        "region": "\"us-central1\"",
+        "timeoutSeconds": "30"
+      },
+      "optionsFrom": "./duel (factory createSubmitDuelAnswers)",
+      "optionsUnresolved": null,
+      "target": "createSubmitDuelAnswers()",
+      "rewritePath": null,
+      "rewriteRegion": null,
+      "classification": "mechanical",
+      "batch": null
+    },
+    "submitLencoOtp": {
+      "kind": "onCall",
+      "inline": false,
+      "options": {
+        "secrets": "[lencoApiKey, emailSmtpUser, emailSmtpPassword]",
+        "region": "\"us-central1\"",
+        "timeoutSeconds": "60",
+        "memory": "\"256MiB\""
+      },
+      "optionsFrom": "index.js",
+      "optionsUnresolved": null,
+      "target": null,
+      "rewritePath": null,
+      "rewriteRegion": null,
+      "classification": "payment-webhook",
+      "batch": null
+    },
+    "subscribeToNewsletter": {
+      "kind": "delegated",
+      "inline": false,
+      "options": {
+        "region": "\"us-central1\"",
+        "timeoutSeconds": "20",
+        "memory": "\"256MiB\""
+      },
+      "optionsFrom": "./newsletter",
+      "optionsUnresolved": null,
+      "target": "subscribeToNewsletter",
+      "rewritePath": null,
+      "rewriteRegion": null,
+      "classification": "mechanical",
+      "batch": null
+    },
+    "subscriptionExpiryReminders": {
+      "kind": "delegated",
+      "inline": false,
+      "options": {
+        "timeZone": "\"Africa/Lusaka\"",
+        "region": "\"us-central1\"",
+        "memory": "\"256MiB\"",
+        "maxInstances": "1",
+        "schedule": "\"every day 08:00\"",
+        "timeoutSeconds": "540"
+      },
+      "optionsFrom": "./notifications/reminderCrons",
+      "optionsUnresolved": null,
+      "target": "subscriptionExpiryReminders",
+      "rewritePath": null,
+      "rewriteRegion": null,
+      "classification": "payment-webhook",
+      "batch": null
+    },
+    "suggestAnswer": {
+      "kind": "factory",
+      "inline": false,
+      "options": {
+        "secrets": "secrets",
+        "timeoutSeconds": "45",
+        "memory": "\"256MiB\""
+      },
+      "optionsFrom": "./teacherTools/suggestAnswer (factory createSuggestAnswer)",
+      "optionsUnresolved": null,
+      "target": "createSuggestAnswer(anthropicApiKey, geminiApiKey)",
+      "rewritePath": null,
+      "rewriteRegion": null,
+      "classification": "secrets-bound",
+      "batch": null
+    },
+    "suggestQuestionTopics": {
+      "kind": "onCall",
+      "inline": false,
+      "options": {
+        "maxInstances": "3",
+        "secrets": "[anthropicApiKey]",
+        "region": "\"us-central1\"",
+        "timeoutSeconds": "60",
+        "enforceAppCheck": "shouldEnforceAppCheck(\"suggestQuestionTopics\")"
+      },
+      "optionsFrom": "index.js",
+      "optionsUnresolved": null,
+      "target": null,
+      "rewritePath": null,
+      "rewriteRegion": null,
+      "classification": "secrets-bound",
+      "batch": null
+    },
+    "suggestQuizAnswers": {
+      "kind": "onCall",
+      "inline": false,
+      "options": {
+        "secrets": "[anthropicApiKey]",
+        "region": "\"us-central1\"",
+        "timeoutSeconds": "120",
+        "enforceAppCheck": "shouldEnforceAppCheck(\"suggestQuizAnswers\")"
+      },
+      "optionsFrom": "index.js",
+      "optionsUnresolved": null,
+      "target": null,
+      "rewritePath": null,
+      "rewriteRegion": null,
+      "classification": "secrets-bound",
+      "batch": null
+    },
+    "supportTriage": {
+      "kind": "delegated",
+      "inline": false,
+      "options": {
+        "maxInstances": "1",
+        "schedule": "\"every 2 hours\"",
+        "timeZone": "\"Africa/Lusaka\"",
+        "region": "\"us-central1\"",
+        "timeoutSeconds": "300",
+        "memory": "\"256MiB\"",
+        "secrets": "[anthropicApiKey]"
+      },
+      "optionsFrom": "./agents/cron",
+      "optionsUnresolved": null,
+      "target": "supportTriageCron",
+      "rewritePath": null,
+      "rewriteRegion": null,
+      "classification": "secrets-bound",
+      "batch": null
+    },
+    "synthesizeAssessmentFormat": {
+      "kind": "factory",
+      "inline": false,
+      "options": {
+        "secrets": "[anthropicApiKeySecret]",
+        "timeoutSeconds": "300",
+        "memory": "\"512MiB\""
+      },
+      "optionsFrom": "./teacherTools/examPaperLibrary (factory createSynthesizeAssessmentFormat)",
+      "optionsUnresolved": null,
+      "target": "createSynthesizeAssessmentFormat(anthropicApiKey)",
+      "rewritePath": null,
+      "rewriteRegion": null,
+      "classification": "secrets-bound",
+      "batch": null
+    },
+    "teacherTrialExpiryReminder": {
+      "kind": "onSchedule",
+      "inline": false,
+      "options": {
+        "maxInstances": "1",
+        "schedule": "\"0 8 * * *\"",
+        "timeZone": "\"Africa/Lusaka\"",
+        "region": "\"us-central1\"",
+        "timeoutSeconds": "300",
+        "memory": "\"256MiB\"",
+        "secrets": "[emailSmtpUser, emailSmtpPassword]"
+      },
+      "optionsFrom": "index.js",
+      "optionsUnresolved": null,
+      "target": null,
+      "rewritePath": null,
+      "rewriteRegion": null,
+      "classification": "secrets-bound",
+      "batch": null
+    },
+    "teacherTrialOnUserCreated": {
+      "kind": "onDocumentCreated",
+      "inline": false,
+      "options": {
+        "document": "\"users/{uid}\"",
+        "region": "\"africa-south1\"",
+        "timeoutSeconds": "30"
+      },
+      "optionsFrom": "index.js",
+      "optionsUnresolved": null,
+      "target": null,
+      "rewritePath": null,
+      "rewriteRegion": null,
+      "classification": "mechanical",
+      "batch": null
+    },
+    "tmpDownloadReaper": {
+      "kind": "delegated",
+      "inline": false,
+      "options": {
+        "maxInstances": "1",
+        "schedule": "\"every 60 minutes\"",
+        "timeZone": "\"Africa/Lusaka\"",
+        "region": "\"us-central1\"",
+        "timeoutSeconds": "300",
+        "memory": "\"256MiB\""
+      },
+      "optionsFrom": "storageCleanup/tmpDownloadReaper",
+      "optionsUnresolved": null,
+      "target": "storageCleanup.tmpDownloadReaper",
+      "rewritePath": null,
+      "rewriteRegion": null,
+      "classification": "mechanical",
+      "batch": null
+    },
+    "updatePublicStats": {
+      "kind": "delegated",
+      "inline": false,
+      "options": {
+        "maxInstances": "1",
+        "schedule": "\"every 30 minutes\"",
+        "region": "\"us-central1\"",
+        "timeoutSeconds": "120",
+        "memory": "\"256MiB\""
+      },
+      "optionsFrom": "./publicStats",
+      "optionsUnresolved": null,
+      "target": "updatePublicStatsCron",
+      "rewritePath": null,
+      "rewriteRegion": null,
+      "classification": "mechanical",
+      "batch": null
+    },
+    "uploadCurriculumModule": {
+      "kind": "factory",
+      "inline": false,
+      "options": {
+        "secrets": "[openaiApiKeySecret]",
+        "region": "\"us-central1\"",
+        "timeoutSeconds": "540",
+        "memory": "\"1GiB\"",
+        "enforceAppCheck": "shouldEnforceAppCheck(\"uploadCurriculumModule\")"
+      },
+      "optionsFrom": "./teacherTools/uploadCurriculumModule (factory createUploadCurriculumModule)",
+      "optionsUnresolved": null,
+      "target": "createUploadCurriculumModule(openaiApiKey)",
+      "rewritePath": null,
+      "rewriteRegion": null,
+      "classification": "secrets-bound",
+      "batch": null
+    },
+    "upsertSyllabusRow": {
+      "kind": "delegated",
+      "inline": false,
+      "options": {
+        "maxInstances": "2",
+        "region": "\"us-central1\"",
+        "timeoutSeconds": "30"
+      },
+      "optionsFrom": "./teacherTools/syllabusOverrides",
+      "optionsUnresolved": null,
+      "target": "upsertSyllabusRow",
+      "rewritePath": null,
+      "rewriteRegion": null,
+      "classification": "mechanical",
+      "batch": null
+    },
+    "verifyGooglePlayPurchase": {
+      "kind": "onCall",
+      "inline": false,
+      "options": {
+        "secrets": "opsAlertSecrets([googlePlaySaJson, emailSmtpUser, emailSmtpPassword])",
+        "region": "\"us-central1\"",
+        "timeoutSeconds": "60",
+        "memory": "\"256MiB\"",
+        "enforceAppCheck": "shouldEnforceAppCheck(\"verifyGooglePlayPurchase\")"
+      },
+      "optionsFrom": "index.js",
+      "optionsUnresolved": null,
+      "target": null,
+      "rewritePath": null,
+      "rewriteRegion": null,
+      "classification": "payment-webhook",
+      "batch": null
+    },
+    "verifyQuiz": {
+      "kind": "onCall",
+      "inline": false,
+      "options": {
+        "secrets": "[anthropicApiKey]",
+        "region": "\"us-central1\"",
+        "timeoutSeconds": "60",
+        "memory": "\"512MiB\""
+      },
+      "optionsFrom": "index.js",
+      "optionsUnresolved": null,
+      "target": null,
+      "rewritePath": null,
+      "rewriteRegion": null,
+      "classification": "secrets-bound",
+      "batch": null
+    },
+    "weeklyCbcAlignmentAudit": {
+      "kind": "delegated",
+      "inline": false,
+      "options": {
+        "maxInstances": "1",
+        "schedule": "\"every sunday 03:00\"",
+        "timeZone": "\"Africa/Lusaka\"",
+        "region": "\"us-central1\"",
+        "timeoutSeconds": "300",
+        "memory": "\"256MiB\""
+      },
+      "optionsFrom": "./agents/cron",
+      "optionsUnresolved": null,
+      "target": "weeklyCbcAlignmentAuditCron",
+      "rewritePath": null,
+      "rewriteRegion": null,
+      "classification": "mechanical",
+      "batch": null
+    },
+    "weeklyProductSignal": {
+      "kind": "delegated",
+      "inline": false,
+      "options": {
+        "maxInstances": "1",
+        "schedule": "\"every monday 06:00\"",
+        "timeZone": "\"Africa/Lusaka\"",
+        "region": "\"us-central1\"",
+        "timeoutSeconds": "300",
+        "memory": "\"256MiB\""
+      },
+      "optionsFrom": "./agents/cron",
+      "optionsUnresolved": null,
+      "target": "weeklyProductSignalCron",
+      "rewritePath": null,
+      "rewriteRegion": null,
+      "classification": "mechanical",
+      "batch": null
+    },
+    "weeklyRetentionScan": {
+      "kind": "delegated",
+      "inline": false,
+      "options": {
+        "maxInstances": "1",
+        "schedule": "\"every monday 07:00\"",
+        "timeZone": "\"Africa/Lusaka\"",
+        "region": "\"us-central1\"",
+        "timeoutSeconds": "300",
+        "memory": "\"256MiB\""
+      },
+      "optionsFrom": "./agents/cron",
+      "optionsUnresolved": null,
+      "target": "weeklyRetentionScanCron",
+      "rewritePath": null,
+      "rewriteRegion": null,
+      "classification": "mechanical",
+      "batch": null
+    },
+    "weeklyRevisionReminder": {
+      "kind": "delegated",
+      "inline": false,
+      "options": {
+        "timeZone": "\"Africa/Lusaka\"",
+        "region": "\"us-central1\"",
+        "memory": "\"256MiB\"",
+        "maxInstances": "1",
+        "schedule": "\"every sunday 17:00\"",
+        "timeoutSeconds": "540"
+      },
+      "optionsFrom": "./notifications/reminderCrons",
+      "optionsUnresolved": null,
+      "target": "weeklyRevisionReminder",
+      "rewritePath": null,
+      "rewriteRegion": null,
+      "classification": "mechanical",
+      "batch": null
+    },
+    "withdrawGuardianConsent": {
+      "kind": "delegated",
+      "inline": false,
+      "options": {
+        "region": "\"us-central1\"",
+        "timeoutSeconds": "30",
+        "memory": "\"256MiB\""
+      },
+      "optionsFrom": "./guardianLink",
+      "optionsUnresolved": null,
+      "target": "guardianLink.withdrawGuardianConsent",
+      "rewritePath": null,
+      "rewriteRegion": null,
+      "classification": "mechanical",
+      "batch": null
+    }
+  }
+}

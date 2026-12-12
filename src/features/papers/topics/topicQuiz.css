@@ -1,0 +1,27 @@
+/* Topic quizzes — the hub and the results screen. The runner itself is the
+   paper quiz's, so it carries its own styles (paperQuiz.css). */
+.tq { min-height: 100vh; background: var(--pq-bg); color: var(--pq-ink); }
+.tq-wrap { max-width: 640px; margin: 0 auto; padding: 24px 18px 48px; }
+.tq-hero { background: var(--pq-grad-hero); color: #fff; border-radius: 22px; padding: 22px 20px; margin-bottom: 20px; }
+.tq-hero .tq-kicker, .tq-hero .tq-title, .tq-hero .tq-lead { color: #fff; }
+.tq-kicker { font-size: 12px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; color: var(--pq-ink-3); }
+.tq-title { font-size: 24px; font-weight: 800; margin: 6px 0 4px; line-height: 1.2; }
+.tq-lead { margin: 0; font-size: 15px; opacity: .92; }
+.tq-note { color: var(--pq-ink-2); font-size: 15px; margin: 16px 0; }
+.tq-chips { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 16px; }
+.tq-chip { border: 2px solid var(--pq-line); background: var(--pq-surface); color: var(--pq-ink-2); border-radius: 999px; padding: 6px 14px; font-weight: 700; cursor: pointer; }
+.tq-chip.is-on { border-color: var(--pq-indigo); color: var(--pq-indigo); background: var(--pq-indigo-100); }
+.tq-subject { margin-bottom: 22px; }
+.tq-subject-name { font-size: 18px; font-weight: 800; margin: 0 0 10px; }
+.tq-topics { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.tq-topic { display: flex; flex-direction: column; gap: 2px; padding: 14px 16px; border-radius: 16px; background: var(--pq-surface); border: 2px solid var(--pq-line); color: inherit; text-decoration: none; }
+.tq-topic:active { border-color: var(--pq-indigo); }
+.tq-topic.is-locked { opacity: .6; }
+.tq-topic-name { font-weight: 800; font-size: 16px; }
+.tq-topic-meta { font-size: 13px; color: var(--pq-ink-3); font-weight: 600; }
+.tq-score { background: var(--pq-surface); border-radius: 20px; padding: 22px; text-align: center; margin: 18px 0; border: 2px solid var(--pq-line); }
+.tq-score-big { font-size: 40px; font-weight: 800; color: var(--pq-indigo); }
+.tq-score-sub { color: var(--pq-ink-2); font-weight: 600; }
+.tq-review { list-style: none; padding: 0; margin: 0 0 20px; display: grid; gap: 6px; }
+.tq-review li { display: flex; gap: 10px; align-items: center; background: var(--pq-surface); border-radius: 12px; padding: 10px 12px; font-size: 14px; color: var(--pq-ink-2); }
+.tq-back { display: block; text-align: center; margin-top: 16px; color: var(--pq-indigo); font-weight: 700; text-decoration: none; }

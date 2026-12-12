@@ -13,7 +13,7 @@
       come from <SeoHelmet> at runtime and from the prerendered route HTML.
     -->
     <title>ZedExams — Zambian CBC Exam Prep, Quizzes &amp; AI Study Help</title>
-    <meta name="description" content="Daily exams, quizzes, lessons, games and AI study help for Zambian CBC learners (Grade 4–7), plus printable lesson-planning tools for teachers." />
+    <meta name="description" content="A daily quiz, past papers, lessons and games for Zambian CBC Grade 7 learners, plus AI lesson-planning and assessment tools for teachers." />
     <meta name="author" content="ZedExams" />
     <!--
       No static canonical link element here, on purpose.
@@ -34,14 +34,17 @@
 
     <!-- Viewport + theme -->
     <!--
-      color-scheme:light opts the site OUT of the browser's auto-dark behaviour.
-      Without this, form controls (<select>, date pickers, scrollbars, the pre-
-      React paint, etc.) pick up the OS dark-mode palette and clash with the
-      in-app ThemeProvider — the page reads as "a bit too dark" on dark-mode
-      browsers. Users who want a dark palette can still pick Midnight from the
-      theme switcher; OS preference just stops forcing it.
+      "light dark" tells the browser both schemes are supported, so the
+      pre-CSS paint and native form controls can match the OS on a dark-mode
+      device instead of flashing white first. Which scheme actually applies
+      to CONTENT is still decided by the app's own theme classes: boot.js
+      seeds the saved theme (or, with nothing saved, the OS preference) on
+      <body>/<html> before first paint, and index.css scopes `color-scheme`
+      per theme (html.dark, html[data-theme='night'], .studio-theme, the
+      light-pinned editor canvases). A hard-coded `light` here fought the
+      Midnight/Night themes' native widgets.
     -->
-    <meta name="color-scheme" content="light" />
+    <meta name="color-scheme" content="light dark" />
     <meta name="theme-color" content="#0F1B2D" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-title" content="ZedExams" />
@@ -60,7 +63,7 @@
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="ZedExams" />
     <meta property="og:title" content="ZedExams — Zambian CBC Exam Prep, Quizzes &amp; AI Study Help" />
-    <meta property="og:description" content="Daily exams, quizzes, lessons, games and AI study help for Zambian CBC learners (Grade 4–7), plus printable lesson-planning tools for teachers." />
+    <meta property="og:description" content="A daily quiz, past papers, lessons and games for Zambian CBC Grade 7 learners, plus AI lesson-planning and assessment tools for teachers." />
     <meta property="og:url" content="https://zedexams.com/" />
     <meta property="og:image" content="https://zedexams.com/zedexams-logo.png?v=5" />
     <meta property="og:image:alt" content="ZedExams" />
@@ -72,7 +75,7 @@
     <!-- Twitter card -->
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content="ZedExams — Zambian CBC Exam Prep, Quizzes &amp; AI Study Help" />
-    <meta name="twitter:description" content="Daily exams, quizzes, lessons, games and AI study help for Zambian CBC learners (Grade 4–7), plus printable lesson-planning tools for teachers." />
+    <meta name="twitter:description" content="A daily quiz, past papers, lessons and games for Zambian CBC Grade 7 learners, plus AI lesson-planning and assessment tools for teachers." />
     <meta name="twitter:image" content="https://zedexams.com/zedexams-logo.png?v=5" />
 
     <!-- Structured data — helps Google show rich results for queries
@@ -88,7 +91,7 @@
       "alternateName": "ZedExams.com",
       "url": "https://zedexams.com/",
       "logo": "https://zedexams.com/zedexams-logo.png?v=5",
-      "description": "Zambian CBC exam prep — daily exams, quizzes, lessons, games and AI study help for Grade 4–7 learners, plus printable lesson tools for Zambian teachers.",
+      "description": "Zambian CBC exam prep — a daily quiz, past papers, lessons and games for Grade 7 learners, plus AI lesson and assessment tools for Zambian teachers.",
       "areaServed": { "@type": "Country", "name": "Zambia" },
       "inLanguage": "en-ZM",
       "address": {
@@ -108,7 +111,7 @@
       "audience": {
         "@type": "EducationalAudience",
         "educationalRole": "student",
-        "audienceType": "Zambian CBC learners (Grade 4–7) and teachers"
+        "audienceType": "Zambian CBC learners (Grade 7) and teachers"
       },
       "sameAs": []
     }
@@ -119,30 +122,33 @@
       immediately in a fallback face and swaps when the webfont arrives.
 
       Loaded NON-render-blocking: the Google Fonts stylesheet was the top
-      render-blocking request in PageSpeed (≈310ms added to FCP/LCP). The
-      media="print" + onload swap trick fetches it at a low priority without
-      blocking first paint, then promotes it to all media once it loads. The
-      <noscript> copy keeps the fonts for the (rare) no-JS path. Because every
-      face uses display=swap, deferring the CSS never hides text — the fallback
-      shows instantly and the webfont swaps in with no layout shift.
+      render-blocking request in PageSpeed (≈310ms added to FCP/LCP). Serving it
+      as media="print" fetches it at a low priority without blocking first
+      paint; /public/boot.js then promotes #zed-fonts to media="all" once it
+      loads (an addEventListener('load') swap — this used to be an inline
+      onload="this.media='all'" attribute, moved out so the CSP script-src can
+      drop 'unsafe-inline'). The <noscript> copy keeps the fonts for the (rare)
+      no-JS path. Because every face uses display=swap, deferring the CSS never
+      hides text — the fallback shows instantly and the webfont swaps in with no
+      layout shift.
     -->
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
       rel="preload"
       as="style"
-      href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600;9..144,700;9..144,800&family=Geist:wght@300;400;500;600;700&family=Geist+Mono:wght@400;500&family=Lora:wght@600;700&family=Nunito:wght@400;600;700;800&family=Outfit:wght@400;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600;9..144,700;9..144,800&family=Geist:wght@300;400;500;600;700&family=Geist+Mono:wght@400;500&family=Lora:wght@600;700&family=Nunito:wght@400;600;700;800;900&family=Outfit:wght@400;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
     />
     <link
+      id="zed-fonts"
       rel="stylesheet"
-      href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600;9..144,700;9..144,800&family=Geist:wght@300;400;500;600;700&family=Geist+Mono:wght@400;500&family=Lora:wght@600;700&family=Nunito:wght@400;600;700;800&family=Outfit:wght@400;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600;9..144,700;9..144,800&family=Geist:wght@300;400;500;600;700&family=Geist+Mono:wght@400;500&family=Lora:wght@600;700&family=Nunito:wght@400;600;700;800;900&family=Outfit:wght@400;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
       media="print"
-      onload="this.media='all'"
     />
     <noscript>
       <link
         rel="stylesheet"
-        href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600;9..144,700;9..144,800&family=Geist:wght@300;400;500;600;700&family=Geist+Mono:wght@400;500&family=Lora:wght@600;700&family=Nunito:wght@400;600;700;800&family=Outfit:wght@400;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
+        href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600;9..144,700;9..144,800&family=Geist:wght@300;400;500;600;700&family=Geist+Mono:wght@400;500&family=Lora:wght@600;700&family=Nunito:wght@400;600;700;800;900&family=Outfit:wght@400;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
       />
     </noscript>
 
@@ -162,6 +168,22 @@
     <link rel="dns-prefetch" href="https://firebaseinstallations.googleapis.com" />
 
     <!--
+      Boot scripts (theme guard + font promotion + white-screen watchdog) live
+      in /public/boot.js rather than inline so the CSP can drop 'unsafe-inline'
+      from script-src. Preloaded here so it downloads during head parse and the
+      render-blocking <script src="/boot.js"> at the top of <body> resolves
+      near-instantly — the boot skeleton still paints fast.
+    -->
+    <link rel="preload" href="/boot.js" as="script" />
+
+    <!-- Android in-app splash controller (see the header comment in
+         /public/zx-splash.js). Preloaded for the same reason as boot.js: the
+         render-blocking <script src="/zx-splash.js"> just before #root then
+         resolves near-instantly, so the website's boot-skeleton paint isn't
+         delayed and the native WebView shows the splash in its first frame. -->
+    <link rel="preload" href="/zx-splash.js" as="script" />
+
+    <!--
       Analytics (inactive by default).
       When ready to track launch traffic, uncomment ONE of these blocks:
 
@@ -179,136 +201,314 @@
     -->
   </head>
   <body>
-    <script>
-      // Pre-paint theme guard. CSS :root defaults to the Sky palette, so
-      // without this the body would flash blue before React mounts and
-      // applies the saved/brand-default theme. Mirror ThemeContext: use
-      // the saved choice, else the 'oatmeal' brand default.
-      (function () {
-        try {
-          var legacy = { light: 'sky', warm: 'oatmeal', dark: 'midnight' };
-          var ids = ['sky', 'lavender', 'midnight', 'oatmeal', 'solar', 'vivid'];
-          var saved = localStorage.getItem('examprep:theme');
-          saved = legacy[saved] || saved;
-          document.body.classList.add(
-            'theme-' + (ids.indexOf(saved) !== -1 ? saved : 'oatmeal')
-          );
-        } catch (e) {
-          document.body.classList.add('theme-oatmeal');
+    <!--
+      Boot scripts — theme guard (pre-paint, avoids a palette flash), Google
+      Fonts promotion, and the white-screen watchdog. Externalised to
+      /public/boot.js so the CSP script-src can stay free of 'unsafe-inline';
+      preloaded in <head> so this render-blocking fetch resolves near-instantly.
+      Runs first so its error listeners are registered before the app boots.
+    -->
+    <script src="/boot.js"></script>
+    <!-- ═══════════ ZedExams Android splash — START ═══════════
+      Animated brand splash shown ONLY inside the Android app shell (Capacitor
+      WebView; TWA signals also honoured). On the website /zx-splash.js removes
+      this node and its <style> before first paint. Markup + style are inline so
+      the splash renders instantly and offline with no external requests; the
+      controller script is external because the CSP has no 'unsafe-inline' in
+      script-src. All selectors are zx-prefixed and scoped so Tailwind/app CSS
+      can't collide; the splash sits above every app layer (boot skeleton,
+      FullScreenLoader, PageLoader) at the max z-index.
+      Guarded by test:android-splash. -->
+    <style id="zx-splash-style">
+      #zx-splash {
+        /* Max int32: the splash must beat EVERY app layer. It shipped at 9999,
+           which tied FullScreenLoader (fixed, z-index 9999, later in the DOM →
+           painted on top) and sat under PageLoader (10000) — on a real device
+           the cream "Welcome back…" loader covered the splash mid-boot and the
+           splash re-emerged after auth resolved. Nothing in src/ may stack
+           above this (guarded by test:android-splash). */
+        position: fixed; inset: 0; z-index: 2147483647;
+        display: flex; flex-direction: column;
+        align-items: center; justify-content: center;
+        overflow: hidden;
+        background: radial-gradient(120vmax 120vmax at 50% 42%, #0d1f3e 0%, #081226 55%);
+        font-family: 'Segoe UI', system-ui, -apple-system, Roboto, sans-serif;
+      }
+      #zx-splash[hidden] { display: none; }
+      #zx-splash * { margin: 0; padding: 0; box-sizing: border-box; }
+
+      .zx-glow {
+        position: absolute; left: 50%; top: 42%;
+        width: 72vmin; height: 72vmin;
+        transform: translate(-50%, -50%);
+        border-radius: 50%;
+        background: radial-gradient(circle,
+          rgba(59,130,246,0.22) 0%, rgba(59,130,246,0.08) 40%, transparent 70%);
+        opacity: 0;
+        animation: zxGlowIn 1.1s ease-out 0.05s forwards,
+                   zxGlowBreathe 4s ease-in-out 1.2s infinite;
+      }
+      @keyframes zxGlowIn { to { opacity: 1; } }
+      @keyframes zxGlowBreathe {
+        0%,100% { transform: translate(-50%,-50%) scale(1); }
+        50%     { transform: translate(-50%,-50%) scale(1.07); }
+      }
+
+      .zx-speck {
+        position: absolute; border-radius: 50%; opacity: 0;
+        animation: zxSpeckDrift var(--dur) linear var(--delay) infinite;
+      }
+      @keyframes zxSpeckDrift {
+        0%   { opacity: 0; transform: translateY(12vh) scale(0.8); }
+        12%  { opacity: var(--peak); }
+        80%  { opacity: var(--peak); }
+        100% { opacity: 0; transform: translateY(-14vh) scale(1.1); }
+      }
+
+      .zx-mark { position: relative; width: min(46vmin, 230px); height: min(46vmin, 230px); }
+      .zx-mark svg { width: 100%; height: 100%; overflow: visible; }
+      .zx-mark-inner { animation: zxMarkFloat 4.5s ease-in-out 2.6s infinite; }
+      @keyframes zxMarkFloat {
+        0%,100% { transform: translateY(0); } 50% { transform: translateY(-6px); }
+      }
+
+      /* Figure (swoosh + gown + arm) — revealed by a sweeping arc mask
+         that travels around the circle and "forms" the graduate */
+      .zx-figure { filter: drop-shadow(0 0 10px rgba(59,130,246,0.40)); }
+      .zx-sweep {
+        fill: none; stroke: #fff; stroke-width: 72;
+        stroke-dasharray: 1; stroke-dashoffset: 1;
+        animation: zxDrawArc 0.95s cubic-bezier(0.60, 0, 0.30, 1) 0.20s forwards;
+      }
+      @keyframes zxDrawArc { to { stroke-dashoffset: 0; } }
+
+      .zx-head {
+        transform-box: fill-box; transform-origin: center; transform: scale(0);
+        animation: zxHeadPop 0.45s cubic-bezier(0.34, 1.56, 0.55, 1) 1.00s forwards;
+      }
+      @keyframes zxHeadPop { to { transform: scale(1); } }
+
+      .zx-zed {
+        transform-box: fill-box; transform-origin: center; transform: scale(0);
+        animation: zxZPop 0.55s cubic-bezier(0.34, 1.56, 0.55, 1) 0.75s forwards;
+      }
+      @keyframes zxZPop {
+        0%   { transform: scale(0) rotate(-14deg); }
+        100% { transform: scale(1) rotate(0deg); }
+      }
+      .zx-zed path { fill: url(#zxZGrad); }
+      .zx-zed .zx-z-shadow { fill: rgba(0,0,0,0.35); filter: blur(3px); }
+
+      .zx-cap {
+        transform-box: fill-box; transform-origin: center; opacity: 0;
+        animation: zxCapDrop 0.55s cubic-bezier(0.22, 1.2, 0.36, 1) 1.15s forwards;
+      }
+      @keyframes zxCapDrop {
+        0%   { opacity: 0; transform: translateY(-30px) rotate(9deg); }
+        60%  { opacity: 1; transform: translateY(4px) rotate(-3deg); }
+        100% { opacity: 1; transform: translateY(0) rotate(0deg); }
+      }
+      .zx-tassel {
+        transform-origin: 138px 42px;
+        animation: zxTasselSwing 1.6s ease-in-out 1.7s 2;
+      }
+      @keyframes zxTasselSwing {
+        0%,100% { transform: rotate(0deg); }
+        30%     { transform: rotate(-13deg); }
+        65%     { transform: rotate(7deg); }
+      }
+
+      .zx-wordmark {
+        margin-top: 4.2vmin; display: flex;
+        font-size: clamp(34px, 9vmin, 52px);
+        font-weight: 800; letter-spacing: 0.5px; line-height: 1;
+      }
+      .zx-wordmark span {
+        display: inline-block; opacity: 0; transform: translateY(0.55em);
+        animation: zxLetterRise 0.5s cubic-bezier(0.22, 1.1, 0.36, 1) forwards;
+      }
+      .zx-lt-zed { color: #eef4ff; }
+      .zx-lt-ex {
+        background: linear-gradient(160deg, #fdba74, #f97316);
+        -webkit-background-clip: text; background-clip: text; color: transparent;
+      }
+      @keyframes zxLetterRise { to { opacity: 1; transform: translateY(0); } }
+
+      .zx-tagline {
+        margin-top: 2vmin; color: rgba(238,244,255,0.62);
+        font-size: clamp(13px, 3.4vmin, 16px);
+        letter-spacing: 3.5px; text-transform: uppercase; font-weight: 500;
+        opacity: 0; animation: zxFadeUp 0.6s ease-out 1.95s forwards;
+      }
+      @keyframes zxFadeUp {
+        from { opacity: 0; transform: translateY(10px); }
+        to   { opacity: 1; transform: translateY(0); }
+      }
+
+      .zx-loader {
+        position: absolute;
+        bottom: max(7vh, calc(env(safe-area-inset-bottom, 0px) + 6vh));
+        display: flex; gap: 10px;
+        opacity: 0; animation: zxFadeUp 0.5s ease-out 2.15s forwards;
+      }
+      .zx-loader i {
+        width: 9px; height: 9px; border-radius: 50%; background: #60a5fa;
+        animation: zxDotPulse 1.2s ease-in-out calc(var(--i) * 0.18s) infinite;
+      }
+      .zx-loader i:nth-child(2) { background: #eef4ff; }
+      .zx-loader i:nth-child(3) { background: #f97316; }
+      @keyframes zxDotPulse {
+        0%,100% { transform: scale(0.65); opacity: 0.45; }
+        40%     { transform: scale(1.15); opacity: 1; }
+      }
+
+      #zx-splash.zx-exit {
+        animation: zxSplashExit 0.55s cubic-bezier(0.65, 0, 0.35, 1) forwards;
+      }
+      @keyframes zxSplashExit {
+        to { opacity: 0; transform: scale(1.06); visibility: hidden; }
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        #zx-splash *, #zx-splash *::before, #zx-splash *::after {
+          animation-duration: 0.01ms !important;
+          animation-delay: 0ms !important;
+          animation-iteration-count: 1 !important;
         }
-      })();
-    </script>
+      }
+    </style>
+
+    <div id="zx-splash" hidden>
+      <div class="zx-glow"></div>
+      <div id="zx-specks"></div>
+
+      <div class="zx-mark">
+        <div class="zx-mark-inner">
+          <svg viewBox="0 0 200 200" aria-label="ZedExams logo">
+            <defs>
+              <linearGradient id="zxCrescentGrad" x1="0%" y1="100%" x2="100%" y2="0%">
+                <stop offset="0%"  stop-color="#0c62ac"/>
+                <stop offset="100%" stop-color="#4a9be0"/>
+              </linearGradient>
+              <linearGradient id="zxZGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%"  stop-color="#fdba74"/>
+                <stop offset="45%" stop-color="#f97316"/>
+                <stop offset="100%" stop-color="#ea580c"/>
+              </linearGradient>
+              <mask id="zxSweepMask">
+                <path class="zx-sweep" pathLength="1"
+                      d="M 95.6 53.2 A 50 50 0 1 0 144.6 80.3"/>
+              </mask>
+            </defs>
+
+            <!-- Graduate figure traced from the official logo: swoosh tapering
+                 into the gown, revealed by the travelling sweep mask -->
+            <g class="zx-figure" mask="url(#zxSweepMask)">
+              <path fill="url(#zxCrescentGrad)" d="M 86.1 38.7 C 49.1 42.0 20.2 75.9 23.3 112.4 C 26.3 147.2 50.4 172.6 85.9 178.8 C 136.8 187.7 178.8 154.2 177.3 105.9 C 176.9 94.4 174.7 85.3 169.4 72.9 C 167.4 68.2 167.0 68.1 167.9 72.3 C 170.4 84.0 170.0 96.9 166.9 103.8 C 163.3 111.8 155.1 115.4 145.7 113.0 C 140.0 111.5 134.7 108.5 124.5 101.0 C 119.4 97.1 118.6 96.8 119.9 98.6 C 127.0 108.9 133.2 124.7 134.3 135.2 C 136.4 155.1 122.5 170.3 100.0 172.7 C 65.5 176.3 35.2 149.7 31.1 112.2 C 27.3 77.2 52.5 45.6 89.0 39.5 C 91.8 39.0 94.1 38.6 94.2 38.5 C 94.4 38.2 89.9 38.4 86.1 38.7 Z"/>
+            </g>
+
+            <!-- head (traced) -->
+            <path class="zx-head" fill="#2b83d6" d="M 142.9 72.5 C 143.5 72.8 143.5 72.9 142.4 73.1 C 141.7 73.2 141.0 73.2 140.8 73.1 C 140.3 72.8 138.8 73.4 139.1 73.8 C 139.2 74.0 139.0 74.0 138.7 73.9 C 138.4 73.8 138.1 73.9 138.1 74.1 C 138.1 74.4 138.0 74.5 137.8 74.4 C 137.3 74.0 136.2 74.5 136.4 74.9 C 136.6 75.2 134.7 76.6 134.0 76.6 C 133.7 76.6 133.1 76.9 132.7 77.4 C 132.0 78.2 131.9 78.4 132.3 79.7 L 132.8 81.1 L 134.5 79.5 C 135.4 78.6 136.1 77.7 136.0 77.6 C 135.7 77.1 139.2 75.2 139.6 75.4 C 140.1 75.8 141.2 75.3 141.0 74.9 C 140.8 74.6 141.2 74.6 141.8 74.7 C 142.7 74.9 142.8 74.9 142.3 74.5 C 141.9 74.2 142.1 74.2 143.3 74.3 C 144.4 74.4 144.6 74.4 144.1 74.2 C 143.5 73.9 143.7 73.8 145.2 73.6 C 148.0 73.2 149.1 72.6 147.3 72.6 C 146.5 72.6 145.1 72.5 144.0 72.4 C 142.8 72.2 142.4 72.3 142.9 72.5 Z M 145.1 79.2 C 134.9 80.7 131.3 93.6 139.0 100.5 C 146.0 106.8 157.2 103.3 159.5 94.1 C 161.7 85.6 154.3 77.9 145.1 79.2 Z"/>
+
+            <!-- Orange Z (traced) -->
+            <g class="zx-zed">
+              <path class="zx-z-shadow" transform="translate(1.6 2)" d="M 61.1 94.3 L 61.1 99.9 L 71.2 99.9 C 76.8 99.9 84.0 100.0 87.2 100.2 L 93.0 100.4 L 91.7 101.8 C 88.8 105.0 83.2 111.4 76.1 119.5 C 72.0 124.3 66.9 130.1 64.9 132.4 L 61.1 136.7 L 61.1 141.6 L 61.1 146.5 L 86.9 146.5 L 112.7 146.5 L 112.7 140.7 L 112.7 135.0 L 95.9 134.9 L 79.1 134.8 L 85.4 127.6 C 88.9 123.7 94.7 117.1 98.3 113.0 C 101.9 108.9 106.3 103.9 108.0 101.9 L 111.2 98.4 L 111.2 93.6 L 111.2 88.8 L 86.1 88.8 L 61.1 88.8 L 61.1 94.3 Z"/>
+              <path d="M 61.1 94.3 L 61.1 99.9 L 71.2 99.9 C 76.8 99.9 84.0 100.0 87.2 100.2 L 93.0 100.4 L 91.7 101.8 C 88.8 105.0 83.2 111.4 76.1 119.5 C 72.0 124.3 66.9 130.1 64.9 132.4 L 61.1 136.7 L 61.1 141.6 L 61.1 146.5 L 86.9 146.5 L 112.7 146.5 L 112.7 140.7 L 112.7 135.0 L 95.9 134.9 L 79.1 134.8 L 85.4 127.6 C 88.9 123.7 94.7 117.1 98.3 113.0 C 101.9 108.9 106.3 103.9 108.0 101.9 L 111.2 98.4 L 111.2 93.6 L 111.2 88.8 L 86.1 88.8 L 61.1 88.8 L 61.1 94.3 Z"/>
+            </g>
+
+            <!-- Graduation cap, dropping onto the head -->
+            <g class="zx-cap">
+              <g transform="translate(144.5 76) scale(0.62) translate(-138 -42) rotate(-12 138 44)">
+                <polygon points="138,30 174,42 138,54 102,42" fill="#0f2c5c" stroke="#60a5fa" stroke-width="2.5" stroke-linejoin="round"/>
+                <path d="M 121 48 v 8 a 17 8 0 0 0 34 0 v -8" fill="#0f2c5c" stroke="#60a5fa" stroke-width="2.5" stroke-linejoin="round"/>
+                <circle cx="138" cy="42" r="3" fill="#fdba74"/>
+                <g class="zx-tassel">
+                  <path d="M 138 42 Q 124 45 120 57" fill="none" stroke="#f97316" stroke-width="3" stroke-linecap="round"/>
+                  <circle cx="119" cy="60" r="4" fill="#f97316"/>
+                </g>
+              </g>
+            </g>
+          </svg>
+        </div>
+      </div>
+
+      <div class="zx-wordmark" aria-label="ZedExams">
+        <span class="zx-lt-zed" style="animation-delay:1.45s">Z</span>
+        <span class="zx-lt-zed" style="animation-delay:1.51s">e</span>
+        <span class="zx-lt-zed" style="animation-delay:1.57s">d</span>
+        <span class="zx-lt-ex"  style="animation-delay:1.63s">E</span>
+        <span class="zx-lt-ex"  style="animation-delay:1.69s">x</span>
+        <span class="zx-lt-ex"  style="animation-delay:1.75s">a</span>
+        <span class="zx-lt-ex"  style="animation-delay:1.81s">m</span>
+        <span class="zx-lt-ex"  style="animation-delay:1.87s">s</span>
+      </div>
+
+      <div class="zx-tagline">Practise smart.</div>
+
+      <div class="zx-loader" aria-hidden="true">
+        <i style="--i:0"></i><i style="--i:1"></i><i style="--i:2"></i>
+      </div>
+    </div>
+    <script src="/zx-splash.js"></script>
+    <!-- ═══════════ ZedExams Android splash — END ═══════════ -->
     <div id="root">
       <!--
         Inline boot skeleton — paints in the first frame with no JS/CSS bundle,
-        so a cold mobile load shows the brand + spinner instantly instead of a
+        so a cold mobile load shows the brand loader instantly instead of a
         blank screen for several seconds (real-user FCP p75 was ~4.5s on
         mobile). React's createRoot() clears #root when it mounts, so this is
         removed automatically; the boot watchdog's appMounted() ignores it so a
         genuine hang still surfaces the recovery UI.
+
+        The animation is the brand ring loader (glow + two counter-rotating
+        blue/orange arcs around the app-icon badge + indeterminate bar) and
+        MUST stay markup/keyframes-identical to <FullScreenLoader /> so the
+        skeleton → React hand-off is seamless — the ring keeps turning.
       -->
-      <div id="zed-boot-skeleton" style="position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:20px;background:#FDF6EC;font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;">
-        <div style="font-size:2rem;font-weight:800;letter-spacing:-0.02em;color:#1A1F2E;">Zed<span style="color:#EA580C;">Exams</span></div>
-        <div class="zed-boot-spinner" style="width:34px;height:34px;border:3px solid #EBD9C2;border-top-color:#EA580C;border-radius:50%;animation:zed-boot-spin 0.8s linear infinite;"></div>
+      <div id="zed-boot-skeleton" style="position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:20px;padding:20px;box-sizing:border-box;background:#FDF6EC;font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;">
+        <div class="zed-boot-loader" aria-hidden="true">
+          <div class="zed-boot-glow"></div>
+          <svg class="zed-boot-ring" viewBox="0 0 160 160" role="presentation">
+            <circle class="zed-boot-track" cx="80" cy="80" r="72"></circle>
+            <g class="zed-boot-arc zed-boot-arc--blue">
+              <circle class="zed-boot-stroke zed-boot-stroke--blue" cx="80" cy="80" r="72"></circle>
+              <circle class="zed-boot-dot--blue" cx="80" cy="8" r="6"></circle>
+            </g>
+            <g class="zed-boot-arc zed-boot-arc--orange">
+              <circle class="zed-boot-stroke zed-boot-stroke--orange" cx="80" cy="80" r="72"></circle>
+              <circle class="zed-boot-dot--orange" cx="80" cy="152" r="6"></circle>
+            </g>
+          </svg>
+          <img class="zed-boot-badge" src="/zedexams-app-icon.jpg?v=1" alt="" width="64" height="64" draggable="false" />
+        </div>
+        <div style="font-size:1.6rem;font-weight:800;letter-spacing:-0.02em;color:#1A1F2E;">Zed<span style="color:#C5613F;">Exams</span></div>
+        <div class="zed-boot-bar"><div class="zed-boot-bar-fill"></div></div>
         <style>
+          .zed-boot-loader { position: relative; width: 140px; height: 140px; display: grid; place-items: center; }
+          .zed-boot-glow { position: absolute; inset: -18%; border-radius: 50%; background: radial-gradient(circle, rgba(197, 97, 63, 0.22) 0%, rgba(197, 97, 63, 0) 68%); filter: blur(6px); animation: zed-boot-glow 3.2s ease-in-out infinite; }
+          .zed-boot-ring { position: absolute; inset: 0; width: 100%; height: 100%; }
+          .zed-boot-track { fill: none; stroke: #EBD9C2; stroke-width: 5; opacity: 0.5; }
+          .zed-boot-arc { transform-origin: 50% 50%; animation: zed-boot-spin 1.6s linear infinite; }
+          .zed-boot-arc--orange { animation-duration: 2.4s; animation-direction: reverse; }
+          .zed-boot-stroke { fill: none; stroke-width: 5; stroke-linecap: round; stroke-dasharray: 135 320; }
+          .zed-boot-stroke--blue { stroke: #2563EB; }
+          .zed-boot-stroke--orange { stroke: #C5613F; }
+          .zed-boot-dot--blue { fill: #2563EB; }
+          .zed-boot-dot--orange { fill: #C5613F; }
+          .zed-boot-badge { position: relative; z-index: 1; width: 64px; height: 64px; border-radius: 16px; object-fit: cover; box-shadow: 0 6px 16px rgba(26, 31, 46, 0.28); user-select: none; -webkit-user-drag: none; }
+          .zed-boot-bar { position: relative; width: min(78vw, 320px); height: 4px; border-radius: 999px; background: #EBD9C2; overflow: hidden; }
+          .zed-boot-bar-fill { position: absolute; top: 0; left: 0; height: 100%; width: 40%; border-radius: 999px; background: linear-gradient(90deg, #2563EB, #C5613F); animation: zed-boot-bar 1.6s cubic-bezier(0.4, 0, 0.2, 1) infinite; }
+          @media (max-width: 767px) { .zed-boot-loader { width: 112px; height: 112px; } }
           @keyframes zed-boot-spin { to { transform: rotate(360deg); } }
-          @media (prefers-reduced-motion: reduce) { .zed-boot-spinner { animation: none; } }
+          @keyframes zed-boot-glow { 0%, 100% { opacity: 0.55; transform: scale(0.96); } 50% { opacity: 1; transform: scale(1.04); } }
+          @keyframes zed-boot-bar { 0% { left: -40%; width: 40%; } 50% { left: 25%; width: 55%; } 100% { left: 100%; width: 40%; } }
+          @media (prefers-reduced-motion: reduce) {
+            .zed-boot-arc, .zed-boot-glow { animation: none; }
+            .zed-boot-bar-fill { animation: none; left: 0; width: 100%; opacity: 0.8; }
+          }
         </style>
       </div>
     </div>
-    <!--
-      Boot watchdog (white-screen guard).
-
-      If anything throws while the app is *starting up* — before React's
-      <ErrorBoundary> has mounted — the user is left staring at a blank
-      #root with no message and no way out. Real-world causes:
-        • a Firebase config value missing/invalid in the deploy, which makes
-          getAuth() throw synchronously at module load (src/firebase/config.js);
-        • a stale service-worker serving a cached index.html that points at
-          hashed chunks a newer deploy has already removed (ChunkLoadError);
-        • any other module-eval throw on the critical path.
-      None of these are catchable by the React ErrorBoundary, so without this
-      net they render as a permanent white screen.
-
-      This inline, dependency-free script watches #root. If the app hasn't
-      painted shortly after a boot error (or after a hard timeout on a silent
-      hang), it replaces the blank page with a recoverable message. The
-      "Clear cache & reload" button unregisters service workers and clears
-      Cache Storage, which is the actual cure for the stale-SW case. The app
-      sets window.__ZED_APP_MOUNTED__ once it renders (src/main.jsx), so a
-      successful boot — even a slow one on a poor connection — never trips it.
-    -->
-    <script>
-      (function () {
-        var HARD_TIMEOUT = 12000; // silent-hang backstop (slow ZM mobile networks)
-        var ERROR_GRACE = 2000;   // wait after a boot error in case React still recovers
-        var shown = false;
-        function appMounted() {
-          if (window.__ZED_APP_MOUNTED__) return true;
-          var root = document.getElementById('root');
-          if (!root) return false;
-          // The inline boot skeleton lives inside #root before React mounts; it
-          // must NOT count as "mounted" or the white-screen guard would never
-          // fire on a genuine hang. Any other child means React has rendered.
-          for (var i = 0; i < root.children.length; i++) {
-            if (root.children[i].id !== 'zed-boot-skeleton') return true;
-          }
-          return false;
-        }
-        window.zedClearCacheReload = function () {
-          var done = function () { location.reload(); };
-          try {
-            var jobs = [];
-            if ('serviceWorker' in navigator) {
-              jobs.push(
-                navigator.serviceWorker.getRegistrations()
-                  .then(function (rs) { return Promise.all(rs.map(function (r) { return r.unregister(); })); })
-                  .catch(function () {})
-              );
-            }
-            if (window.caches && caches.keys) {
-              jobs.push(
-                caches.keys()
-                  .then(function (ks) { return Promise.all(ks.map(function (k) { return caches.delete(k); })); })
-                  .catch(function () {})
-              );
-            }
-            Promise.all(jobs).then(done, done);
-          } catch (e) { done(); }
-        };
-        function showFallback() {
-          if (shown || appMounted()) return;
-          shown = true;
-          var root = document.getElementById('root');
-          if (!root) return;
-          root.innerHTML =
-            '<div style="min-height:100vh;display:flex;align-items:center;justify-content:center;padding:2rem;background:#FDF6EC;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;color:#1A1F2E;text-align:center;">' +
-              '<div style="max-width:480px;">' +
-                '<h1 style="font-size:1.5rem;font-weight:800;margin:0 0 0.5rem;">We could not finish loading ZedExams</h1>' +
-                '<p style="margin:0 0 1.25rem;line-height:1.5;color:#4B6280;">This is usually a temporary loading or cached-version problem. Reloading the page fixes it most of the time.</p>' +
-                '<div style="display:flex;gap:0.75rem;justify-content:center;flex-wrap:wrap;margin-bottom:1.25rem;">' +
-                  '<button type="button" onclick="location.reload()" style="cursor:pointer;border:0;border-radius:0.625rem;padding:0.7rem 1.25rem;font-weight:700;font-size:0.95rem;color:#fff;background:#EA580C;">Reload</button>' +
-                  '<button type="button" onclick="window.zedClearCacheReload()" style="cursor:pointer;border:1px solid #CBD5E1;border-radius:0.625rem;padding:0.7rem 1.25rem;font-weight:700;font-size:0.95rem;color:#1A1F2E;background:#fff;">Clear cache &amp; reload</button>' +
-                '</div>' +
-                '<p style="margin:0;font-size:0.875rem;color:#4B6280;">Still stuck? Email <a href="mailto:support@zedexams.com" style="color:#EA580C;font-weight:700;">support@zedexams.com</a> or WhatsApp <a href="https://wa.me/260977740465" style="color:#EA580C;font-weight:700;">+260 977 740 465</a>.</p>' +
-              '</div>' +
-            '</div>';
-        }
-        function onBootError() {
-          if (appMounted()) return;
-          setTimeout(function () { if (!appMounted()) showFallback(); }, ERROR_GRACE);
-        }
-        // Capture-phase catches failed <script>/<link> loads (e.g. a stale-SW
-        // ChunkLoadError) as well as thrown errors. The appMounted() recheck
-        // after the grace window means a benign resource 404 that fires while
-        // the app is still painting never shows the fallback.
-        window.addEventListener('error', onBootError, true);
-        window.addEventListener('unhandledrejection', onBootError);
-        window.addEventListener('load', function () {
-          setTimeout(function () { if (!appMounted()) showFallback(); }, HARD_TIMEOUT);
-        });
-      })();
-    </script>
     <noscript>
       <div style="min-height:100vh;display:flex;align-items:center;justify-content:center;padding:2rem;background:#FDF6EC;font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;color:#1A1F2E;text-align:center;">
         <div style="max-width:480px;">
@@ -318,9 +518,9 @@
           </p>
           <p style="margin:0;font-size:0.875rem;color:#4B6280;">
             Need help? Email
-            <a href="mailto:support@zedexams.com" style="color:#EA580C;font-weight:700;">support@zedexams.com</a>
+            <a href="mailto:support@zedexams.com" style="color:#C5613F;font-weight:700;">support@zedexams.com</a>
             or WhatsApp
-            <a href="https://wa.me/260977740465" style="color:#EA580C;font-weight:700;">+260 977 740 465</a>.
+            <a href="https://wa.me/260977740465" style="color:#C5613F;font-weight:700;">+260 977 740 465</a>.
           </p>
         </div>
       </div>

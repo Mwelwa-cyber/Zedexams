@@ -9,7 +9,13 @@
  */
 
 const assert = require("node:assert");
-const {lightEntry, lightSignature} = require("./pastPapersIndexHelpers");
+const {
+  KNOWN_SOURCES,
+  OFFICIAL_SOURCES,
+  deriveQuizStatus,
+  lightEntry,
+  lightSignature,
+} = require("./pastPapersIndexHelpers");
 
 let passed = 0;
 function ok(name, cond) {
@@ -60,6 +66,44 @@ ok("lightEntry omits absent paperNumber", !("paperNumber" in sparse));
 ok("lightEntry omits absent slug", !("slug" in sparse));
 ok("lightEntry defaults specimen to false", sparse.specimen === false);
 
+// ── quizStatus: mirrors src/utils/pastPaperQuizStatus.js ─────────────────
+// The Quiz step of the Studio is optional, so the index has to say whether a
+// published paper's quiz is actually there. These cases are the same ones
+// src/utils/pastPaperQuizStatus.test.js pins on the frontend copy — if the two
+// derivations drift, the hub badges a paper the viewer says is pending.
+ok("legacy paper with a quizId derives attached",
+  deriveQuizStatus({quizId: "q1"}) === "attached");
+ok("legacy paper with no quizId derives pending",
+  deriveQuizStatus({title: "old"}) === "pending");
+ok("stated pending wins over a lingering quizId",
+  deriveQuizStatus({quizStatus: "pending", quizId: "q1"}) === "pending");
+ok("stated attached with no quizId falls back to pending",
+  deriveQuizStatus({quizStatus: "attached", quizId: null}) === "pending");
+ok("a junk status falls back to the quizId signal",
+  deriveQuizStatus({quizStatus: "ready", quizId: "q1"}) === "attached");
+
+ok("lightEntry carries an attached quiz status",
+  full.quizStatus === "attached");
+const pendingEntry = lightEntry("p3", {
+  title: "Grade 12 Biology 2024",
+  grade: "12",
+  year: 2024,
+  quizStatus: "pending",
+  // A pending paper parks its draft quiz id on the doc; the index must not
+  // republish it as `quizId` or the hub renders a live "Take quiz" button
+  // pointing at a quiz with no questions in it.
+  quizId: "draft-q",
+  pendingQuizId: "draft-q",
+});
+ok("lightEntry marks a skipped paper pending",
+  pendingEntry.quizStatus === "pending");
+ok("lightEntry withholds the quizId of a pending paper",
+  pendingEntry.quizId === null);
+ok("lightEntry never leaks pendingQuizId to the hub",
+  !("pendingQuizId" in pendingEntry));
+ok("lightEntry defaults an old paper with no quiz to pending",
+  sparse.quizStatus === "pending" && sparse.quizId === null);
+
 // ── lightSignature: change detection drives the rebuild guard ────────────
 const published = {
   status: "published", title: "T", grade: "7", subject: "english",
@@ -88,6 +132,12 @@ ok("status flip changes signature",
 ok("quizId change changes signature",
   lightSignature(published) !== lightSignature({...published, quizId: "q9"}));
 
+// Attaching a quiz to a paper published with the step skipped → rebuild, so
+// the hub's badge flips without waiting for the 6-hourly cron.
+ok("quizStatus change changes signature",
+  lightSignature({...published, quizStatus: "pending"}) !==
+    lightSignature({...published, quizStatus: "attached"}));
+
 // A doc gaining/changing its SEO slug → rebuild, so the archive picks it up.
 ok("slug change changes signature",
   lightSignature(published) !==
@@ -99,4 +149,41 @@ ok("absent doc signature is stable",
 ok("absent doc differs from a real doc",
   lightSignature(null) !== lightSignature(published));
 
-console.log(`\n${passed} passed`);
+// ── Source labelling ─────────────────────────────────────────────────────
+//
+// The index doc is world-readable in ONE piece, so whatever lands in it is
+// published regardless of the per-document read rule. These assertions are
+// therefore the same acceptance criterion as the rules test, applied to the
+// build step.
+
+const labelled = {
+  status: "published", source: "ecz", sourceConfidence: "explicit",
+  grade: "7", subject: "mathematics", year: 2023,
+};
+
+ok("lightEntry carries the source, the derived official flag and the session",
+  lightEntry("p9", {...labelled, session: "october"}).source === "ecz" &&
+  lightEntry("p9", {...labelled, session: "october"}).isOfficial === true &&
+  lightEntry("p9", {...labelled, session: "october"}).session === "october");
+ok("lightEntry re-derives isOfficial rather than copying a stored boolean",
+  // A document whose two fields disagree must not publish a mock as official.
+  lightEntry("p9", {...labelled, source: "prisca", isOfficial: true}).isOfficial === false);
+ok("labelling a paper changes the signature, so the trigger rebuilds",
+  lightSignature({...labelled, source: null, sourceConfidence: "unknown"}) !==
+    lightSignature(labelled));
+
+// ── Mirror check against the real registry ───────────────────────────────
+// KNOWN_SOURCES / OFFICIAL_SOURCES are hand-copies of src/config/paperSources.js
+// (ESM under src/, CommonJS here). A source added there and forgotten here
+// would silently drop every paper of that source out of the public index, so
+// the copies are asserted against the original rather than trusted.
+(async () => {
+  const registry = await import("../src/config/paperSources.js");
+  const ids = Object.keys(registry.PAPER_SOURCES).sort();
+  ok("KNOWN_SOURCES mirrors PAPER_SOURCES",
+    JSON.stringify([...KNOWN_SOURCES].sort()) === JSON.stringify(ids));
+  ok("OFFICIAL_SOURCES mirrors the registry's isOfficial flags",
+    JSON.stringify([...OFFICIAL_SOURCES].sort()) === JSON.stringify(
+      ids.filter((id) => registry.PAPER_SOURCES[id].isOfficial).sort()));
+  console.log(`\n${passed} passed`);
+})();

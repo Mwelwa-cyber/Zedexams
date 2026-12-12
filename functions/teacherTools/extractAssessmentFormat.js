@@ -22,10 +22,12 @@
  * approves it into assessmentFormats/ from the CBC KB page.
  */
 
-const admin = require("firebase-admin");
+const {FieldValue, getFirestore} = require("firebase-admin/firestore");
+const {getStorage} = require("firebase-admin/storage");
 const {onCall, HttpsError} = require("firebase-functions/v2/https");
+const {assertVerifiedAuth} = require("../authGuard");
 
-const {getAnthropicApiKey, getUserRole} = require("../aiService");
+const {getAnthropicApiKey, getUserRole, isAdminRole} = require("../aiService");
 const {callClaude} = require("./anthropicClient");
 const {getActiveKbVersion} = require("./cbcKnowledge");
 const {
@@ -40,9 +42,12 @@ const {
   buildDraftFromExtraction,
   isLikelyContentImage,
   buildStagedPictureDoc,
+  capMediaByTotalBytes,
   extOf,
   MAX_IMAGES_PER_PAPER,
 } = require("./assessmentFormatExtractHelpers");
+const {inspectDocxBuffer} = require("./docxArchiveInspect");
+const {assertCallableRateLimit} = require("../rateLimit");
 
 const EXTRACT_MODEL =
   process.env.ASSESSMENT_FORMAT_EXTRACT_MODEL || "claude-sonnet-4-6";
@@ -80,22 +85,35 @@ async function stageDocxImages({
   source, draftId, subject, gradeBand, sourceNote, uid,
 }) {
   if (!source || source.kind !== "docx") return 0;
+  // Structured security-skip log. Image staging is best-effort and non-
+  // blocking: a malicious/pathological archive skips staging (returns 0) but
+  // never fails the format extraction (the text path via mammoth already
+  // succeeded upstream) — preserving the legitimate teacher workflow while
+  // preventing the zip-bomb DoS. The internal `code` is logged, never shown.
+  const skip = (code, extra = {}) => {
+    try {
+      console.warn("[extractAssessmentFormat] docx_archive_rejected",
+        JSON.stringify({event: "docx_archive_rejected", code, uid, draftId, ...extra}));
+    } catch (_e) { /* logging must never throw */ }
+    return 0;
+  };
   try {
-    // adm-zip reads the DOCX container directly; mammoth (used for the
-    // text path) doesn't expose raw media entries.
-    const AdmZip = require("adm-zip");
-    const [buf] = await admin.storage().bucket()
+    const [buf] = await getStorage().bucket()
       .file(source.path).download();
-    const zip = new AdmZip(buf);
-    const media = zip.getEntries()
+    // Shared guard-before-decompression: inspectDocxBuffer parses only the
+    // central-directory headers (no getData) and rejects a bomb / traversal /
+    // fake-.docx / oversized archive on metadata BEFORE we extract any image.
+    const insp = inspectDocxBuffer(buf);
+    if (!insp.ok) return skip(insp.code, {bytes: buf.length});
+    const media = capMediaByTotalBytes(insp.entries
       .filter((e) => e.entryName.startsWith("word/media/") && !e.isDirectory)
       .map((e) => ({name: e.entryName, byteLength: e.header.size, entry: e}))
       .filter(isLikelyContentImage)
-      .slice(0, MAX_IMAGES_PER_PAPER);
+      .slice(0, MAX_IMAGES_PER_PAPER));
     if (media.length === 0) return 0;
 
-    const db = admin.firestore();
-    const bucket = admin.storage().bucket();
+    const db = getFirestore();
+    const bucket = getStorage().bucket();
     let staged = 0;
     for (let i = 0; i < media.length; i++) {
       const m = media[i];
@@ -114,8 +132,8 @@ async function stageDocxImages({
       await docRef.set({
         ...doc,
         id: docRef.id,
-        createdAt: admin.firestore.FieldValue.serverTimestamp(),
-        updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+        createdAt: FieldValue.serverTimestamp(),
+        updatedAt: FieldValue.serverTimestamp(),
       });
       staged += 1;
     }
@@ -141,6 +159,7 @@ async function runExtractAssessmentFormat({uid, data, apiKey}) {
     await buildMessageBlocks(source);
 
   const result = await callClaude(apiKey, {
+    track: {uid, tool: "assessmentFormat"},
     systemPrompt: EXTRACT_SYSTEM_PROMPT,
     messages: [{
       role: "user",
@@ -176,7 +195,7 @@ async function runExtractAssessmentFormat({uid, data, apiKey}) {
   }
 
   const kbVersion = await getActiveKbVersion();
-  const draftRef = admin.firestore()
+  const draftRef = getFirestore()
     .collection("cbcKnowledgeBase").doc(kbVersion)
     .collection("assessmentFormatDrafts").doc();
   await draftRef.set({
@@ -186,7 +205,7 @@ async function runExtractAssessmentFormat({uid, data, apiKey}) {
     sourcePaperId: paperId || null,
     sourceStoragePath: storagePath || null,
     sourceKind: source.kind,
-    createdAt: admin.firestore.FieldValue.serverTimestamp(),
+    createdAt: FieldValue.serverTimestamp(),
   });
 
   // Stage any embedded teaching figures into the picture bank for admin
@@ -203,7 +222,7 @@ async function runExtractAssessmentFormat({uid, data, apiKey}) {
 
   // Cost tracking + audit trail, same shape as the past-paper importer.
   try {
-    await admin.firestore().collection("aiGenerations").add({
+    await getFirestore().collection("aiGenerations").add({
       kind: "assessment_format_extract",
       draftId: draftRef.id,
       paperId: paperId || null,
@@ -214,7 +233,7 @@ async function runExtractAssessmentFormat({uid, data, apiKey}) {
       tokensIn: Number(result.usage && result.usage.inputTokens || 0),
       tokensOut: Number(result.usage && result.usage.outputTokens || 0),
       validationErrorCount: built.validationErrors.length,
-      createdAt: admin.firestore.FieldValue.serverTimestamp(),
+      createdAt: FieldValue.serverTimestamp(),
     });
   } catch (err) {
     console.warn("[extractAssessmentFormat] usage log failed",
@@ -256,12 +275,17 @@ function createExtractAssessmentFormat(anthropicApiKeySecret) {
       memory: "1GiB",
     },
     async (request) => {
-      const uid = request.auth && request.auth.uid;
-      if (!uid) throw new HttpsError("unauthenticated", "Please sign in.");
+      const uid = await assertVerifiedAuth(request, "Please sign in.");
       const role = await getUserRole(uid);
-      if (role !== "admin") {
+      if (!isAdminRole(role)) {
         throw new HttpsError("permission-denied", "Admin only.");
       }
+      // Per-user burst cap on this expensive (AI + archive-parsing) admin
+      // endpoint — a deterministic bad file can't be hammered in a loop.
+      // Fail-open (never blocks a legitimate admin on a limiter hiccup).
+      await assertCallableRateLimit(request, {
+        action: "extractAssessmentFormat", userPerMin: 6,
+      });
       const apiKey = getAnthropicApiKey(anthropicApiKeySecret);
       return runExtractAssessmentFormat({uid, data: request.data, apiKey});
     },

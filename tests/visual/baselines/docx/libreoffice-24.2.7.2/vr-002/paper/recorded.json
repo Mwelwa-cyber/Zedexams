@@ -1,0 +1,86 @@
+{
+  "fixtureId": "vr-002",
+  "family": "docx",
+  "copy": "paper",
+  "identity": "docx/libreoffice-24.2.7.2",
+  "sourceCommit": "c2ce15d566b96e4324eeb1b53bfb094a32352112",
+  "source": "#2826",
+  "reason": "puppeteer 25.18.1 rolls its pinned Chrome from 151.0.7922.47 to 157.0.8103.78. Every fixture is re-rendered by a different browser build: the browser-print targets change baseline identity to chromium-157.0.8103.78, and the docx targets move because the docx stage rasterises library SVG figures through Chromium. No paper content, layout code or export rule changed in this PR - the renderer did.",
+  "environment": {
+    "chromium": "157.0.8103.78",
+    "chromiumPath": "/home/runner/.cache/puppeteer/chrome/linux-157.0.8103.78/chrome-linux64/chrome",
+    "libreoffice": "24.2.7.2",
+    "os": "Linux 7.0.0-1014-aws",
+    "osFamily": "Linux",
+    "platform": "linux-x64",
+    "node": "v22.23.5",
+    "fonts": {
+      "count": 54,
+      "digest": "20b5398451fb9a3a"
+    },
+    "pageSize": "A4",
+    "pageWidthMm": 210,
+    "pageHeightMm": 297,
+    "marginsMm": {
+      "top": 20,
+      "right": 18,
+      "bottom": 16,
+      "left": 18
+    },
+    "dpi": 150,
+    "deviceScaleFactor": 1,
+    "locale": "en-GB",
+    "timeZone": "Africa/Lusaka",
+    "fixedDate": "2026-01-15",
+    "chromiumFlags": "--headless=new --disable-gpu --force-device-scale-factor=1 --font-render-hinting=none --disable-lcd-text --hide-scrollbars --no-first-run --disable-extensions --disable-features=NetworkService",
+    "libreOfficeArgs": "--headless --norestore --nolockcheck --nodefault --nofirststartwizard"
+  },
+  "settings": {
+    "pageSize": "A4",
+    "pageWidthMm": 210,
+    "pageHeightMm": 297,
+    "marginsMm": {
+      "top": 20,
+      "right": 18,
+      "bottom": 16,
+      "left": 18
+    },
+    "dpi": 150,
+    "deviceScaleFactor": 1,
+    "locale": "en-GB",
+    "timeZone": "Africa/Lusaka",
+    "fixedDate": "2026-01-15"
+  },
+  "command": "soffice --headless --norestore --nolockcheck --nodefault --nofirststartwizard -env:UserInstallation=file:///tmp/visual-vr-002-x25wl3/.loprofile --convert-to pdf:writer_pdf_Export --outdir /tmp/visual-vr-002-x25wl3 /tmp/visual-vr-002-x25wl3/vr-002.docx",
+  "pageCount": 1,
+  "anchors": {
+    "question_1": 1,
+    "question_2": 1,
+    "header": 1
+  },
+  "inkByPage": {
+    "1": 0.013391510648471695
+  },
+  "figures": {
+    "unresolvedFigureCount": 0,
+    "unresolvedFigures": [],
+    "placeholders": 0,
+    "docx": {
+      "drawings": 0,
+      "blips": 0,
+      "svgBlips": 0,
+      "svgParts": [],
+      "pngParts": [],
+      "imageRelationships": 0,
+      "placeholders": 0
+    },
+    "detected": {
+      "1": []
+    }
+  },
+  "hashes": {
+    "environment.json": "d6753e700e135f88557110fb7f5907b6f945b2d8f8816a3b18a52bbeacbfe8d2",
+    "layout.json": "a801edbe8ad25761d9227d2fba025aa5c8bcae1ad9bf149a646d7f58d5ee3cbd",
+    "page-01.png": "ebbc37e7f9be8542f734ae9cb1c19a51489251d7acc7000140e19c3b1a9d8204"
+  }
+}

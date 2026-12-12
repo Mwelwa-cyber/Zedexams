@@ -203,6 +203,56 @@ function err(code) {
       threw && threw.code === "internal");
   }
 
+  // 8. Every rung of the default ladder must accept what tool mode sends.
+  // callClaude's "tool" mode forces `tool_choice: {type: "tool"}`, and the
+  // lesson-plan runners send `thinking: {type: "disabled"}`. A 5.5-generation
+  // model answers both with a 400, so a rung on one is a second failure rather
+  // than a safety net — and nothing but the API would say so. When the ladder
+  // moves to such a model, tool mode has to stop forcing first (see the policy
+  // module); this list is where that decision is recorded. Models verified to
+  // take the ladder's body: the 4.x generation the studios already run on, and
+  // claude-sonnet-5 (not 5.5) — Anthropic's Sonnet 5.5 migration guide lists
+  // `thinking: disabled` and forced tool_choice as accepted on Sonnet 5 and
+  // removed in 5.5.
+  console.log("\nanthropicClient (default ladder rungs accept forced tool use)");
+  {
+    const ACCEPTS_FORCED_TOOL_USE = new Set([
+      "claude-sonnet-4-6", "claude-sonnet-5",
+      "claude-opus-4-6", "claude-opus-4-7", "claude-opus-4-8",
+      "claude-haiku-4-5", "claude-haiku-4-5-20251001",
+    ]);
+    for (const m of buildModelLadder(undefined)) {
+      ok(`default ladder rung ${m} is verified to accept forced tool use`,
+        ACCEPTS_FORCED_TOOL_USE.has(m));
+    }
+  }
+
+  // 9. The default fallback must not be BOOKED above the default primary.
+  // callClaude reserves budget ONCE, before the ladder runs, sized for the
+  // primary, then settles at the rate of whichever rung answered.
+  // settleReservation never re-checks the bucket cap (aiBudgetReservation.js),
+  // so a fallback that is dearer in aiCostTracking's table spends past its hold
+  // and, near the monthly ceiling, past the cap. The previous default, Opus 4.8,
+  // is booked at 5x a Sonnet. Scope, stated so it is not mistaken for more: this
+  // pins the DEFAULT ladder only. A tool that runs its own cheaper primary
+  // (several use claude-haiku-4-5) still falls back to a dearer rung than it
+  // reserved for; that is a property of sizing the hold for the primary alone,
+  // and it predates this default.
+  console.log("\nanthropicClient (default fallback is not booked above the primary)");
+  {
+    const {pickRates} = require("../aiCostTracking");
+    const primary = pickRates(DEFAULT_MODEL);
+    const fallback = pickRates(FALLBACK_MODEL);
+    for (const field of ["input", "output", "cacheCreation5m", "cacheRead"]) {
+      ok(`${FALLBACK_MODEL} is booked at or below ${DEFAULT_MODEL} on ${field}`,
+        fallback[field] <= primary[field]);
+    }
+    // Not vacuous: the table does tell the families apart, so a fallback that
+    // WERE dearer would be caught by the loop above.
+    ok("the price table books an Opus above a Sonnet (the check can fail)",
+      pickRates("claude-opus-4-8").output > pickRates("claude-sonnet-4-6").output);
+  }
+
   console.log(`\nAll ${passed} assertions passed.`);
 })().catch((e) => {
   console.error("\nTEST FAILURE:", e && e.message);

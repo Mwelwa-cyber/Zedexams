@@ -1,0 +1,172 @@
+/**
+ * Regression tests for QuizResultsV2.jsx — guards the pass-state celebration
+ * (POLISH_PLAN item 2F). A learner who scores at or above the pass mark (50%)
+ * should see the confetti burst over the score card; a learner below it should
+ * not; and the burst must be skipped entirely when the OS asks for reduced
+ * motion.
+ */
+import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { render, screen, waitFor } from '@testing-library/react'
+import { MemoryRouter } from 'react-router-dom'
+
+// firebase/config.js runs initializeApp at import time — stub it so the
+// component tree can import without a real Firebase project.
+vi.mock('../../../firebase/config', () => ({ default: {}, auth: {}, db: {} }))
+
+const mockGetResultById = vi.fn()
+const mockGetQuestions = vi.fn()
+const mockGetQuizById = vi.fn()
+vi.mock('../../../hooks/useFirestore', () => ({
+  useFirestore: () => ({
+    getResultById: mockGetResultById,
+    getQuestions: mockGetQuestions,
+    getQuizById: mockGetQuizById,
+  }),
+}))
+
+vi.mock('../../../contexts/AuthContext', () => ({
+  useAuth: () => ({ userProfile: { role: 'learner' } }),
+}))
+
+vi.mock('../../../hooks/useSoundEffects', () => ({
+  default: () => ({
+    isMuted: false,
+    toggleMute: vi.fn(),
+    playSuccess: vi.fn(),
+    playClick: vi.fn(),
+    playWarning: vi.fn(),
+    primeSounds: vi.fn(),
+  }),
+}))
+
+// Heavy / unrelated leaves — stub to keep the render light.
+vi.mock('../../../editor/RichContent', () => ({ default: () => null, getRichPlainText: () => '' }))
+vi.mock('../../../shared/components/SeoHelmet', () => ({ default: () => null }))
+vi.mock('../../../curriculum/diagrams/DiagramSvg', () => ({ default: () => null }))
+vi.mock('../../../utils/aiAssistant', () => ({ explainQuizAnswer: vi.fn() }))
+
+const mockNavigate = vi.fn()
+vi.mock('react-router-dom', async (importOriginal) => {
+  const actual = await importOriginal()
+  return { ...actual, useNavigate: () => mockNavigate, useParams: () => ({ resultId: 'r1' }) }
+})
+
+import QuizResultsV2 from './QuizResultsV2'
+
+// 🎊 appears only in the celebration overlay — none of the score messages
+// (🏆 / 👏 / 💪 / 📖) use it, so it's an unambiguous marker for "did the
+// confetti render?".
+const CONFETTI_MARKER = '🎊'
+
+function setupResult(percentage, over = {}) {
+  mockGetResultById.mockResolvedValue({
+    quizId: 'q1', percentage, score: percentage, totalMarks: 100,
+    grade: 7, subject: 'Mathematics', mode: 'practice', timeSpent: 60,
+    answers: {}, topicScores: {}, ...over,
+  })
+  mockGetQuizById.mockResolvedValue({ passages: [] })
+  mockGetQuestions.mockResolvedValue([])
+}
+
+function renderResults() {
+  return render(<MemoryRouter><QuizResultsV2 /></MemoryRouter>)
+}
+
+beforeEach(() => { vi.clearAllMocks(); vi.unstubAllGlobals() })
+
+describe('QuizResultsV2 — pass-state celebration', () => {
+  it('shows the confetti burst when the learner passes (well above the mark)', async () => {
+    setupResult(80)
+    renderResults()
+    await waitFor(() => expect(screen.getByText('Excellent!')).toBeInTheDocument())
+    expect(screen.getByText(CONFETTI_MARKER)).toBeInTheDocument()
+  })
+
+  it('shows the confetti burst at exactly the 50% pass threshold', async () => {
+    setupResult(50)
+    renderResults()
+    await waitFor(() => expect(screen.getByText('Getting There!')).toBeInTheDocument())
+    expect(screen.getByText(CONFETTI_MARKER)).toBeInTheDocument()
+  })
+
+  it('does NOT show the celebration below the pass mark', async () => {
+    setupResult(35)
+    renderResults()
+    await waitFor(() => expect(screen.getByText('Keep Practicing!')).toBeInTheDocument())
+    expect(screen.queryByText(CONFETTI_MARKER)).not.toBeInTheDocument()
+  })
+
+  it('skips the celebration when the learner prefers reduced motion', async () => {
+    // Stubbed global is auto-restored by vi.unstubAllGlobals() in beforeEach.
+    vi.stubGlobal('matchMedia', vi.fn().mockReturnValue({ matches: true }))
+    setupResult(90)
+    renderResults()
+    await waitFor(() => expect(screen.getByText('Excellent!')).toBeInTheDocument())
+    expect(screen.queryByText(CONFETTI_MARKER)).not.toBeInTheDocument()
+  })
+})
+
+describe('QuizResultsV2 — the Time stat', () => {
+  // The Assessment Engine writes `timeSpent: null` when an attempt's start was
+  // never recorded, rather than the old path's 0 — an honest absence instead of
+  // a duration that reads as measured (the approved deviation in
+  // src/engines/assessment-engine/persist/resultDocument.js). This component
+  // read `result.timeSpent ? … : 0`, which would have shown a learner a
+  // confident "0m 0s" for a duration nobody measured.
+
+  it('renders a measured duration', async () => {
+    setupResult(80, { timeSpent: 125 })
+    renderResults()
+    await waitFor(() => expect(screen.getByText('Excellent!')).toBeInTheDocument())
+    expect(screen.getByText('2m 5s')).toBeInTheDocument()
+  })
+
+  it('renders an UNKNOWN duration as —, never as a zero', async () => {
+    setupResult(80, { timeSpent: null })
+    renderResults()
+    await waitFor(() => expect(screen.getByText('Excellent!')).toBeInTheDocument())
+    expect(screen.getByText('—')).toBeInTheDocument()
+    expect(screen.queryByText('0m 0s')).not.toBeInTheDocument()
+  })
+
+  it('treats a MISSING field as unknown too', async () => {
+    // Legacy documents predate the field entirely.
+    setupResult(80, { timeSpent: undefined })
+    renderResults()
+    await waitFor(() => expect(screen.getByText('Excellent!')).toBeInTheDocument())
+    expect(screen.getByText('—')).toBeInTheDocument()
+  })
+
+  it('still renders a stored 0 as "0m 0s" — a real zero is not an absence', async () => {
+    // Every result written before the engine records 0 for "unknown".
+    // Re-interpreting those would change what is displayed for records already
+    // in Firestore, which is a separate decision from what the engine writes.
+    setupResult(80, { timeSpent: 0 })
+    renderResults()
+    await waitFor(() => expect(screen.getByText('Excellent!')).toBeInTheDocument())
+    expect(screen.getByText('0m 0s')).toBeInTheDocument()
+  })
+})
+
+describe('QuizResultsV2 — send to my parent', () => {
+  const hrefText = () => decodeURIComponent(
+    screen.getByTestId('share-with-parent').getAttribute('href').split('text=')[1],
+  )
+
+  it('offers one button whose message names the score, subject and weakest topic', async () => {
+    setupResult(60, { topicScores: { Fractions: { correct: 1, total: 4 }, Decimals: { correct: 4, total: 4 } } })
+    renderResults()
+    await waitFor(() => expect(screen.getByText('Good Job!')).toBeInTheDocument())
+    expect(screen.getAllByTestId('share-with-parent')).toHaveLength(1)
+    expect(hrefText()).toBe(
+      'Hello 👋 I scored 60% in Mathematics on ZedExams today.\nI want to practise more: Fractions.\nzedexams.com',
+    )
+  })
+
+  it('is not offered while the result is still provisional', async () => {
+    setupResult(60, { gradingStatus: 'pending' })
+    renderResults()
+    await waitFor(() => expect(screen.getByText('Good Job!')).toBeInTheDocument())
+    expect(screen.queryByTestId('share-with-parent')).toBeNull()
+  })
+})

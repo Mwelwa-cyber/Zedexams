@@ -1,8 +1,92 @@
 import { defineConfig, loadEnv } from 'vite'
 import react from '@vitejs/plugin-react'
 import { VitePWA } from 'vite-plugin-pwa'
-import { readFileSync, writeFileSync } from 'node:fs'
+import { readFileSync, writeFileSync, readdirSync, rmSync } from 'node:fs'
 import { resolve } from 'node:path'
+import { NAVIGATE_FALLBACK_DENYLIST } from './scripts/lib/swNavigateFallback.mjs'
+import { PRECACHE_GLOB_IGNORES } from './scripts/lib/swPrecacheIgnores.mjs'
+
+import { buildReleaseName } from './src/utils/releaseName.js'
+
+const pkg = JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 'utf8'))
+
+/**
+ * The app version stamped into the bundle.
+ *
+ * Read from package.json rather than the `VITE_APP_VERSION` secret, because a
+ * version that lives only in CI settings has no reviewer and goes stale
+ * silently — this one sat at 1.1.0 through every deploy while the repo's tags
+ * moved to v1.2.7, so every production build shipped under the same Sentry
+ * release id. In the repo it moves through a PR like anything else.
+ *
+ * Assigned into process.env so Vite picks it up as `import.meta.env.
+ * VITE_APP_VERSION` through its normal env plumbing, which means the runtime
+ * needs no new variable and the CI secret can simply be deleted. Set
+ * unconditionally: an unset secret and a stale one are the same failure, and
+ * letting either win is what caused this.
+ */
+process.env.VITE_APP_VERSION = pkg.version
+
+/**
+ * The Sentry release string for the uploaded source maps. Shares
+ * buildReleaseName() with the runtime (src/utils/sentry.js) so the two cannot
+ * drift — if they ever did, maps would stop binding to events and every
+ * production stack trace would go silently minified.
+ */
+function sentryRelease(mode, env) {
+  return buildReleaseName({
+    version: pkg.version,
+    sha: process.env.VITE_BUILD_SHA || env.VITE_BUILD_SHA,
+    mode,
+  })
+}
+
+/**
+ * Production source-map upload for Sentry — so a frame like
+ * `LessonPlanStudio-DuIX0BPH.js:142:5420` resolves back to the original JSX
+ * file + line instead of a minified column.
+ *
+ * Gated on SENTRY_AUTH_TOKEN (a build-time secret, NOT a VITE_ var — it must
+ * never reach the browser bundle). With no token the plugin is skipped
+ * entirely and the build is unchanged, so local + lint-only CI builds don't
+ * need it. The plugin (`@sentry/vite-plugin`) is imported dynamically for the
+ * same reason the runtime SDK is: a build without the secret pays nothing, and
+ * a missing dev-dependency can't break the core build.
+ *
+ * Maps are emitted `hidden` (no sourceMappingURL comment in the shipped JS) and
+ * deleted from dist/ after upload, so the .map files are never publicly served
+ * — Sentry has them, the origin does not.
+ */
+async function maybeSentryPlugin(mode, env) {
+  const authToken = process.env.SENTRY_AUTH_TOKEN
+  const org = process.env.SENTRY_ORG
+  const project = process.env.SENTRY_PROJECT
+  if (!authToken || !org || !project) return []
+  try {
+    const { sentryVitePlugin } = await import('@sentry/vite-plugin')
+    return [
+      sentryVitePlugin({
+        org,
+        project,
+        authToken,
+        release: { name: sentryRelease(mode, env) },
+        sourcemaps: {
+          // Upload every emitted chunk map, then remove the .map files from the
+          // build output so they aren't shipped to the CDN.
+          filesToDeleteAfterUpload: ['./dist/**/*.map'],
+        },
+        // Don't fail a production deploy just because the symbol upload hiccuped;
+        // the app is already built. A telemetry gap is preferable to a blocked ship.
+        errorHandler: (err) => {
+          console.warn('[sentry] source-map upload failed (build continues):', err?.message || err)
+        },
+      }),
+    ]
+  } catch (err) {
+    console.warn('[sentry] vite plugin unavailable — skipping source-map upload:', err?.message || err)
+    return []
+  }
+}
 
 /**
  * firebase-messaging-sw.js lives in /public so it ships untouched at the
@@ -55,8 +139,78 @@ function firebaseMessagingSwConfig(env) {
   }
 }
 
-export default defineConfig(({ mode }) => {
+/**
+ * Per-chunk size budgets. Vite's chunkSizeWarningLimit is one global
+ * threshold, but the chunk profile here has a deliberate outlier: `pdfjs`
+ * bundles the legacy PDF.js core AND its worker module into one lazy chunk
+ * (~1.74 MB minified) so old Android WebViews never have to spawn a module
+ * Worker — see src/utils/pdfjsLoader.js for why that's load-bearing. One
+ * global limit must therefore either nag on every build (limit below pdfjs)
+ * or go blind to regressions in every other chunk (limit above it). Instead:
+ * pdfjs gets its own cap with modest headroom, everything else keeps the
+ * tight one. A warning from this plugin is a real signal — a heavy dep fell
+ * into the wrong chunk (check rollupOptions.output.manualChunks below) or a
+ * dependency upgrade ballooned a chunk.
+ */
+/**
+ * Backstop: after everything has been written (and Sentry has uploaded), delete
+ * every leftover *.map from dist/ so no source map is served from the origin.
+ * The Sentry plugin already prunes the app-chunk maps it uploads, but VitePWA's
+ * generated service-worker maps (sw.js.map / workbox-*.js.map) are written later
+ * and slip past it — this closeBundle pass, ordered LAST, sweeps whatever
+ * remains. Only active when we actually emitted maps for an upload.
+ */
+function pruneSourceMaps({ enabled }) {
+  return {
+    name: 'prune-source-maps',
+    apply: 'build',
+    enforce: 'post',
+    closeBundle() {
+      if (!enabled) return
+      const distDir = resolve(__dirname, 'dist')
+      let removed = 0
+      const walk = (dir) => {
+        for (const entry of readdirSync(dir, { withFileTypes: true })) {
+          const full = resolve(dir, entry.name)
+          if (entry.isDirectory()) walk(full)
+          else if (entry.name.endsWith('.map')) { rmSync(full, { force: true }); removed += 1 }
+        }
+      }
+      try { walk(distDir) } catch { /* dist absent (lib build) — nothing to prune */ }
+      if (removed) console.info(`[prune-source-maps] removed ${removed} .map file(s) from dist/`)
+    },
+  }
+}
+
+function chunkSizeBudgets({ defaultBudget, budgets }) {
+  return {
+    name: 'chunk-size-budgets',
+    apply: 'build',
+    generateBundle(_options, bundle) {
+      for (const [fileName, output] of Object.entries(bundle)) {
+        if (output.type !== 'chunk') continue
+        // Minified size (esbuild minify runs in renderChunk, before this
+        // hook), pre-gzip — the same number Vite prints in its size report.
+        const size = Buffer.byteLength(output.code, 'utf8')
+        const budget = budgets[output.name] ?? defaultBudget
+        if (size > budget) {
+          this.warn(
+            `${fileName} is ${Math.round(size / 1000)} kB — over the ${Math.round(budget / 1000)} kB budget for '${output.name}'.`
+          )
+        }
+      }
+    },
+  }
+}
+
+export default defineConfig(async ({ mode }) => {
   const env = loadEnv(mode, process.cwd(), 'VITE_')
+  // Source-map upload to Sentry (empty unless SENTRY_AUTH_TOKEN + org/project
+  // are set). Must be the LAST plugin so it runs after the bundle is written.
+  const sentryPlugins = await maybeSentryPlugin(mode, env)
+  // Emit maps only when we're actually uploading them; 'hidden' keeps the
+  // sourceMappingURL comment out of the shipped JS so browsers never fetch them.
+  const uploadingSourceMaps = sentryPlugins.length > 0
   return {
     plugins: [
       react(),
@@ -105,25 +259,12 @@ export default defineConfig(({ mode }) => {
           // dist/ at build time, not the public/ directory at runtime.
           globPatterns: ['**/*.{js,css,html,svg,woff,woff2,ttf,png,webmanifest,ico}'],
           // Keep the precache to the shell + core learner experience. Anything
-          // here is downloaded on first install for EVERY visitor, so heavy
-          // chunks that only a teacher (or a learner opening a past paper) ever
-          // reaches are excluded and instead runtime-cached on first use (see
-          // the same-origin app-assets rule in runtimeCaching below — that keeps
-          // them working offline after the first online load, without taxing the
-          // install for everyone).
-          //   • pdf.worker* (2.3 MB) + pdfjs-* (~409 kB) — past-paper viewer only
-          //   • docx-vendor-* (~430 kB) — teacher Word export only
-          //   • pdf-vendor-*  (~400 kB) — jsPDF/html2canvas, teacher PDF export only
-          //   • notes/*.png — study-note diagrams, runtime-cached on first view
-          //   • studio/vendor/** — vendored html-docx converter, fetched on demand
-          globIgnores: [
-            '**/pdf.worker*.{js,mjs}',
-            '**/pdfjs-*.js',
-            '**/docx-vendor-*.js',
-            '**/pdf-vendor-*.js',
-            '**/notes/*.png',
-            '**/studio/vendor/**',
-          ],
+          // here is downloaded on first install for EVERY visitor, so files
+          // most installs never use are excluded — see the list and the reason
+          // for each in scripts/lib/swPrecacheIgnores.mjs. Excluded scripts and
+          // styles still work offline after first use, via the same-origin
+          // app-assets rule in runtimeCaching below.
+          globIgnores: PRECACHE_GLOB_IGNORES,
           // Default is 2 MB. Bump so our largest hashed chunks (vendor,
           // index, react-vendor) all fit under the cache-eligible cap.
           maximumFileSizeToCacheInBytes: 4 * 1024 * 1024,
@@ -131,20 +272,20 @@ export default defineConfig(({ mode }) => {
           // back to the cached index.html, which then router-handles the
           // route client-side. Keeps deep links working offline.
           navigateFallback: '/index.html',
-          // ...except for Firebase / Cloud Functions / auth domains; we
-          // never want the SW to hijack those — Firestore handles its own
-          // offline persistence (enabled in src/firebase/config.js) and
-          // Cloud Functions calls must always reach the network.
-          navigateFallbackDenylist: [
-            /^\/__\//,                                 // Firebase reserved
-            /^https?:\/\/.*googleapis\.com/,
-            /^https?:\/\/.*firebaseio\.com/,
-            /^https?:\/\/identitytoolkit\.googleapis\.com/,
-            // Static files opened in a new tab (e.g. the bundled exam
-            // timetable PDF) are navigation requests — without this the SW
-            // would serve index.html and the SPA would 404 the unknown route.
-            /^\/timetables\//,
-          ],
+          // ...except for Firebase's reserved namespace and anything that is
+          // a FILE rather than a route. A browser navigation to /sitemap.xml,
+          // /robots.txt or a bundled PDF is a `navigate` request, so without
+          // this the SW answers it with index.html and the SPA renders its
+          // 404 for a file that exists in dist/ and that Hosting serves fine.
+          // Rules + rationale live in scripts/lib/swNavigateFallback.mjs so
+          // they can be unit-tested (npm run test:sw-navigate-fallback).
+          //
+          // NOTE: these are matched against `url.pathname + url.search`, so
+          // origin-shaped patterns (https://*.googleapis.com/…) can never
+          // fire — don't add one back expecting it to do anything. Firestore
+          // and Cloud Functions traffic is not navigation traffic and was
+          // never reaching this route in the first place.
+          navigateFallbackDenylist: NAVIGATE_FALLBACK_DENYLIST,
           runtimeCaching: [
             // Same-origin JS/CSS chunks that are deliberately kept OUT of the
             // precache (the heavy on-demand vendor chunks in globIgnores, plus
@@ -225,28 +366,57 @@ export default defineConfig(({ mode }) => {
         },
       }),
       firebaseMessagingSwConfig(env),
+      chunkSizeBudgets({
+        // Everything except pdfjs must stay under the classic 900 kB bar.
+        // Current profile (minified, 2026-07): pdfjs 1734 kB, buildExtensions
+        // 727 kB, pdf-vendor 540 kB, vendor 441 kB, docx-vendor 369 kB,
+        // firebase-firestore 328 kB, index (the SPA entry) 204 kB.
+        defaultBudget: 900_000,
+        // pdfjs = legacy PDF.js core + its worker, deliberately one lazy
+        // chunk (src/utils/pdfjsLoader.js). Headroom is modest on purpose so
+        // a pdfjs-dist upgrade that grows it still trips the warning.
+        budgets: { pdfjs: 1_800_000 },
+      }),
+      // Keep Sentry last: it reads the finished bundle to upload + prune maps.
+      ...sentryPlugins,
+      // Backstop after Sentry: strip any *.map the upload didn't remove (the
+      // late-written service-worker maps) so nothing ships to the origin.
+      pruneSourceMaps({ enabled: uploadingSourceMaps }),
     ],
     build: {
       outDir: 'dist',
-      // The original warning fired on a 1.48 MB catch-all `vendor` chunk —
-      // the whole @firebase/* SDK had fallen into it. The manualChunks split
-      // below routes the heavy deps into capped, independently-cached chunks
-      // (largest now: sentry-vendor ~479 kB lazy, firebase-firestore ~411 kB,
-      // pdfjs ~409 kB on-demand). The one chunk still over the limit is
-      // `index` — the SPA entry: the app shell plus shared code reachable from
-      // the static graph (contexts, nav, banners, shared UI/hooks/utils).
-      // Every route in App.jsx is already React.lazy, so this is genuine
-      // common code, not un-split routes; it's 842 kB raw but 252 kB gzipped,
-      // which is reasonable for an entry chunk. The limit is set to 900 so the
-      // warning still fires on a real regression (a heavy dep slipping into a
-      // chunk) without nagging about the known shell.
-      chunkSizeWarningLimit: 900,
+      // 'hidden' source maps ONLY when uploading to Sentry — emitted for the
+      // symbol upload, stripped of their sourceMappingURL comment so the shipped
+      // JS doesn't reference them, then deleted from dist/ by the Sentry plugin.
+      // Off otherwise, so a normal build ships no maps (unchanged behaviour).
+      sourcemap: uploadingSourceMaps ? 'hidden' : false,
+      // Chunk-size policing lives in the chunkSizeBudgets plugin above: the
+      // known ~1.74 MB pdfjs chunk (legacy core + bundled worker, lazy,
+      // precache-excluded) gets its own cap, every other chunk keeps the
+      // tight 900 kB one. Vite's single global threshold can't express that,
+      // so it's parked just above pdfjs as a backstop — a healthy build emits
+      // no size warnings at all, and any warning that does appear (from
+      // either mechanism) is a real regression, not known-outlier noise.
+      chunkSizeWarningLimit: 1800,
       rollupOptions: {
         output: {
           manualChunks(id) {
             if (!id.includes('node_modules')) return undefined
 
             const normalizedId = id.replace(/\\/g, '/')
+
+            // @babel/runtime's helpers (`_typeof`, `_createClass`, …) are ~2 kB
+            // shared by several babel-compiled deps. Left in the catch-all they
+            // were emitted INTO `pdf-vendor`, and the always-loaded `vendor`
+            // chunk then carried a real top-level
+            // `import{r as l}from"./pdf-vendor-*.js"` to reach one of them — so
+            // every visitor statically downloaded the ~578 kB jsPDF/html2canvas
+            // bundle that the rule below exists to keep lazy, for a helper
+            // smaller than this comment. Giving the helpers their own 2 kB
+            // chunk removes the edge; measured before/after with
+            // `npm run check:bundle-edges`, which now names `pdf-vendor` as a
+            // heavy vendor precisely so this cannot come back unnoticed.
+            if (normalizedId.includes('/node_modules/@babel/')) return 'babel-runtime'
 
             // Loaded lazily, only when learners view a past paper.
             if (normalizedId.includes('pdfjs-dist')) return 'pdfjs'
@@ -304,11 +474,6 @@ export default defineConfig(({ mode }) => {
               return 'i18n-vendor'
             }
             if (normalizedId.includes('/node_modules/marked/')) return 'markdown-vendor'
-
-            // Icons are used across almost every page but are relatively small;
-            // keep them in their own chunk so the main vendor bundle doesn't
-            // re-download them when other deps change.
-            if (normalizedId.includes('/node_modules/lucide-react/')) return 'icons-vendor'
 
             // Heroicons ships solid + outline + mini SVG modules — large enough
             // to dominate the vendor chunk if they fall into the catch-all.

@@ -10,7 +10,7 @@ How to operate the ZedExams agent stack day-to-day. For the *why*
 | Claude Code subagents | `.claude/agents/*.md` | Manual, dev-time invocation from your terminal |
 | Cloud Functions runners | `functions/agents/runners/*.js` *(Phase 2)* | Auto-run when a job lands in `agentJobs` |
 | Cron Functions | `functions/agents/cron.js` *(Phase 2/3)* | `nightlyQaSmoke`, `weeklyCbcAlignmentAudit`, `hourlyMonitor` (Vigil) |
-| GitHub Actions | `.github/workflows/agent-*.yml` *(Phase 3)* | PR review (Rex), changelog (Ledger), bug fixes (Mendi), CBC audit |
+| GitHub Actions | `.github/workflows/agent-*.yml` *(Phase 3)* | changelog (Ledger), bug fixes (Mendi), CBC audit. Rex's per-PR action was removed in 2026-08 — see ORG.md |
 | Admin dashboard | `src/components/admin/agents/` | Approve/reject jobs, pause agents, view runs |
 
 ## Day-to-day: as the human owner
@@ -59,8 +59,9 @@ subagent to verify it.
 
 ## Phase 3 verification (QA/Eng + Actions)
 
-1. Open a draft PR touching `firestore.rules`. Within ~60s, Rex posts a
-   review comment.
+1. Invoke the `code-reviewer` subagent (Rex) on a diff touching
+   `firestore.rules` and confirm he flags the rule change. He no longer runs
+   automatically per PR — the action was removed in 2026-08 on cost grounds.
 2. Trigger `nightlyQaSmoke` manually:
    ```
    gcloud scheduler jobs run firebase-schedule-nightlyQaSmoke
@@ -78,7 +79,7 @@ subagent to verify it.
    Confirm a `vigil` summary `agentJobs` doc appears (visible in the
    `/admin/agents` Scheduled-jobs panel). On a clean run it's `done` with no
    AI spend; on failure it carries `output.vigil.failures` + `suggestions`,
-   emails `ADMIN_EMAILS`, and (if `GITHUB_BOT_TOKEN` is set) files `bug`
+   emails `OPS_ALERT_EMAILS`, and (if `GITHUB_BOT_TOKEN` is set) files `bug`
    issues — de-duplicated to once per failure per 24h via `monitorState/vigil`.
 
 ## Secrets & keys
@@ -86,9 +87,9 @@ subagent to verify it.
 | Name | Where | Used by |
 |---|---|---|
 | `ANTHROPIC_API_KEY` | Firebase secret (`defineSecret`) | Aria, Cala (resolve), Reva, Vigil (fix suggestions) |
-| `ANTHROPIC_API_KEY` | GitHub repo secret | Rex (PR review), Ledger, Mendi (bug fixer) |
+| `ANTHROPIC_AGENTS_KEY` | GitHub repo secret | Mendi (`bug` label) and Security Review (`security-review` label) — both opt-in, so nothing on this key runs automatically. Falls back to `ANTHROPIC_API_KEY` when unset. NOT used by Rex (a subagent) or Ledger (deterministic since 2026-08). Since CodeQL was removed on 2026-08-18 — code scanning needs GitHub Advanced Security once a repository is private — Security Review is the ONLY vulnerability scanner left, and it is opt-in |
 | `EMAIL_SMTP_USER` / `EMAIL_SMTP_PASSWORD` | Firebase secret | AI-cost summary, Vigil alert email |
-| `ADMIN_EMAILS` | Functions env var | Recipients for Vigil + cost alerts |
+| `OPS_ALERT_EMAILS` | Functions env var | Recipients for Vigil + cost alerts. NOT `ADMIN_EMAILS` — that is an admin-bootstrap allowlist (#1993) |
 | `GITHUB_APP_ID` / `GITHUB_APP_PRIVATE_KEY` / `GITHUB_APP_INSTALLATION_ID` | Firebase secret *(preferred)* | Vigil files `bug` issues → Mendi via a GitHub App installation token (no expiry to babysit). |
 | `GITHUB_BOT_TOKEN` | Firebase secret *(PAT fallback)* | Used for issue filing only if no App is configured. All unset = issue-filing skipped gracefully. |
 | `GOOGLE_APPLICATION_CREDENTIALS` | Local dev only | `scripts/seed-agent-jobs.mjs` |

@@ -4,10 +4,10 @@
  * Produces a LEARNER-facing illustrated slide deck ("Chalkie-style" visual
  * notes) for a Zambian CBC topic, in two passes inside one call:
  *
- *   Pass 1 (text)   — Claude (Sonnet) emits the deck structure + a Recraft-ready
+ *   Pass 1 (text)   — Claude (Sonnet) emits the deck structure + an
  *                     `imagePrompt` for every visual slide. No image URLs yet.
  *   Pass 2 (images) — for each imagePrompt, call the diagram generator
- *                     (Recraft line-art) and write the resulting Storage URL
+ *                     (OpenAI gpt-image-1) and write the resulting Storage URL
  *                     back into the slide. Sequential + quota-gated so one
  *                     failed/over-quota image degrades to text-only rather than
  *                     failing the whole deck.
@@ -17,12 +17,14 @@
  * `lessons` collection separately (direct admin flow — see the publish helper
  * in the Notes Studio).
  *
- * Cost note: ~10 images per deck × ~$0.04 (Recraft) ≈ $0.40/deck, paid once at
- * generation time, gated to admins.
+ * Cost note: ~10 images per deck × ~$0.06 (gpt-image-1 medium) ≈ $0.60/deck,
+ * paid once at generation time, gated to admins.
  */
 
-const admin = require("firebase-admin");
+const {FieldValue, getFirestore} = require("firebase-admin/firestore");
 const {onCall, HttpsError} = require("firebase-functions/v2/https");
+const {assertVerifiedAuth} = require("../authGuard");
+const {assertGeneratorRateLimit} = require("./generatorRateLimit");
 
 const {
   getAnthropicApiKey,
@@ -30,6 +32,7 @@ const {
   isStaffRole,
 } = require("../aiService");
 const {callClaude} = require("./anthropicClient");
+const {describeAiError} = require("./aiErrorDetail");
 
 const {resolveCbcContext} = require("./cbcKnowledge");
 const {validateSlideNotes, forEachImageTarget} = require("./slideNotesSchema");
@@ -40,10 +43,10 @@ const {runGenerateDiagram} = require("./generateDiagram");
 
 const SLIDE_NOTES_MODEL = process.env.SLIDE_NOTES_MODEL || "claude-sonnet-4-6";
 
-// Recraft charges ~$0.04 per image; mirror that for the per-deck cost estimate.
-const IMAGE_COST_CENTS = 4;
+// gpt-image-1 medium is ~$0.06 per image; mirror that for the per-deck estimate.
+const IMAGE_COST_CENTS = 6;
 
-// Image generation tuning. Recraft round-trips (generate + download to
+// Image generation tuning. gpt-image-1 round-trips (generate + download to
 // Storage) can take 20-40s each, so generating ~10 sequentially blew past the
 // 300s function timeout and the instance was killed (surfacing to the client
 // as a bare "internal"). We instead generate with bounded concurrency and a
@@ -52,8 +55,8 @@ const IMAGE_COST_CENTS = 4;
 // learner reader already renders cleanly.
 const IMAGE_CONCURRENCY = 4;
 // Stop launching new images after this. Budget + a worst-case ~40s in-flight
-// Recraft tail + the upfront Claude call must all fit under the 300s function
-// timeout, so keep this comfortably below it.
+// gpt-image-1 tail + the upfront Claude call must all fit under the 300s
+// function timeout, so keep this comfortably below it.
 const IMAGE_PHASE_BUDGET_MS = 180_000;
 
 // Permissive top-level shape — validateSlideNotes() does the strict checking.
@@ -82,6 +85,23 @@ const ALLOWED_SUBJECTS = new Set([
   "biology", "chemistry", "physics", "geography", "history",
   "environmental_science", "technology_studies", "home_economics",
   "expressive_arts",
+  // CBC 2023 Forms 1-4 subjects the Syllabus Studio exposes as their own
+  // canonical keys (Agricultural Science and Art & Design are shared with
+  // the 2013 syllabus).
+  "agricultural_science", "art_and_design",
+  "commerce_and_principles_of_accounts",
+  "design_and_technology_studies", "music_and_creative_arts",
+  // ── The 2026-07 subject split ──────────────────────────────────────────
+  // Canonical keys carved out of shared ones, each its own examinable subject
+  // with its own numbering (see src/utils/subjectSplitClassifier.js). The
+  // pre-split spellings above are kept so a saved pick still passes.
+  "commerce", "principles_of_accounts",
+  "food_and_nutrition", "fashion_and_fabrics", "mathematics_ii",
+  "literature_in_english",
+  // The 2013 senior RE split: two separately examined ECZ syllabi.
+  "religious_education_2044", "religious_education_2046",
+  // Not previously listed here, so this generator rejected the pick outright.
+  "hospitality_management",
 ]);
 const ALLOWED_LANGUAGES = new Set([
   "english", "bemba", "nyanja", "tonga", "lozi", "kaonde", "lunda", "luvale",
@@ -91,7 +111,7 @@ function sanitizeInputs(raw = {}) {
   const s = (v, max) => (typeof v === "string" ?
     v.replace(/\u0000/g, "").trim().slice(0, max) : "");
   const grade = s(raw.grade, 10).toUpperCase().replace(/\s+/g, "");
-  const subject = s(raw.subject, 40).toLowerCase().replace(/[^a-z_]/g, "_");
+  const subject = s(raw.subject, 40).toLowerCase().replace(/[^a-z0-9_]/g, "_");
   const language = s(raw.language || "english", 20).toLowerCase();
   return {
     grade,
@@ -130,14 +150,15 @@ function validateInputs(inputs) {
  * Mutates `deck` in place. Never throws — image trouble degrades the deck to
  * (partial) text rather than failing generation.
  */
-async function enrichDeckImages({uid, deckId, deck, recraftKey, openaiKey}) {
+async function enrichDeckImages({uid, deckId, deck, openaiKey}) {
   const targets = [];
   forEachImageTarget(deck, (t) => targets.push(t));
 
-  // Prefer ChatGPT / gpt-image-1 (full-colour, closer to the reference decks)
-  // when the OpenAI key is configured; fall back to Recraft line-art otherwise.
-  const provider = openaiKey ? "openai" : "recraft";
-  const haveKey = Boolean(openaiKey) || Boolean(recraftKey);
+  // All illustrations render via ChatGPT / gpt-image-1 (full-colour, closer to
+  // the reference decks). Recraft was decommissioned, so a missing OpenAI key
+  // means no image provider at all.
+  const provider = "openai";
+  const haveKey = Boolean(openaiKey);
 
   // No image key at all → skip fast and return a clean text-only deck rather
   // than firing N doomed calls.
@@ -192,7 +213,6 @@ async function enrichDeckImages({uid, deckId, deck, recraftKey, openaiKey}) {
             size: "1365x1024",
             provider,
           },
-          recraftKey,
           openaiKey,
           storageSubdir: subdir,
         });
@@ -219,7 +239,7 @@ async function enrichDeckImages({uid, deckId, deck, recraftKey, openaiKey}) {
   return {requested: targets.length, generated, failed, quotaReached, timedOut};
 }
 
-async function runSlideNotes({uid, rawInputs, apiKey, recraftKey, openaiKey}) {
+async function runSlideNotes({uid, rawInputs, apiKey, openaiKey}) {
   const inputs = sanitizeInputs(rawInputs || {});
 
   const inputErrors = validateInputs(inputs);
@@ -237,7 +257,7 @@ async function runSlideNotes({uid, rawInputs, apiKey, recraftKey, openaiKey}) {
 
   const usage = await assertAndIncrement(uid, "slide_notes");
 
-  const genRef = admin.firestore().collection("aiGenerations").doc();
+  const genRef = getFirestore().collection("aiGenerations").doc();
   await genRef.set({
     ownerUid: uid,
     tool: "slide_notes",
@@ -253,7 +273,7 @@ async function runSlideNotes({uid, rawInputs, apiKey, recraftKey, openaiKey}) {
     imageCount: 0,
     status: "generating",
     errorMessage: null,
-    createdAt: admin.firestore.FieldValue.serverTimestamp(),
+    createdAt: FieldValue.serverTimestamp(),
     completedAt: null,
     teacherEdited: false,
     exportedFormats: [],
@@ -268,6 +288,7 @@ async function runSlideNotes({uid, rawInputs, apiKey, recraftKey, openaiKey}) {
   let modelUsed = SLIDE_NOTES_MODEL;
   try {
     const response = await callClaude(apiKey, {
+      track: {uid, tool: "slideNotes"},
       systemPrompt: SYSTEM_PROMPT,
       cbcContextBlock: contextBlock,
       messages: [{role: "user", content: userPrompt}],
@@ -288,7 +309,7 @@ async function runSlideNotes({uid, rawInputs, apiKey, recraftKey, openaiKey}) {
   } catch (err) {
     await genRef.update({
       status: "failed",
-      errorMessage: String(err && err.message || err).slice(0, 500),
+      errorMessage: describeAiError(err),
     });
     throw err;
   }
@@ -310,7 +331,7 @@ async function runSlideNotes({uid, rawInputs, apiKey, recraftKey, openaiKey}) {
       errorMessage: `Schema errors: ${(validation.errors || []).join("; ")}`,
       output: deck || null,
       outputText: String(raw || "").slice(0, 20000),
-      completedAt: admin.firestore.FieldValue.serverTimestamp(),
+      completedAt: FieldValue.serverTimestamp(),
       tokensIn,
       tokensOut,
       costUsdCents: textCostCents,
@@ -335,7 +356,6 @@ async function runSlideNotes({uid, rawInputs, apiKey, recraftKey, openaiKey}) {
       uid,
       deckId: genRef.id,
       deck,
-      recraftKey,
       openaiKey,
     });
   } catch (err) {
@@ -376,7 +396,7 @@ async function runSlideNotes({uid, rawInputs, apiKey, recraftKey, openaiKey}) {
     costUsdCents: textCostCents + imageCostCents,
     imageCount: imageStats.generated,
     modelUsed,
-    completedAt: admin.firestore.FieldValue.serverTimestamp(),
+    completedAt: FieldValue.serverTimestamp(),
   });
 
   return {
@@ -390,17 +410,16 @@ async function runSlideNotes({uid, rawInputs, apiKey, recraftKey, openaiKey}) {
 }
 
 function createGenerateSlideNotes(
-    anthropicApiKeySecret, recraftApiKeySecret, openaiApiKeySecret) {
+    anthropicApiKeySecret, openaiApiKeySecret) {
   const secrets = [anthropicApiKeySecret];
-  if (recraftApiKeySecret) secrets.push(recraftApiKeySecret);
   if (openaiApiKeySecret) secrets.push(openaiApiKeySecret);
   return onCall(
     // Images generate with bounded concurrency under a wall-clock budget, but
     // still allow the full 5-minute ceiling. 512MiB is plenty (we stream PNGs).
     {secrets, timeoutSeconds: 300, memory: "512MiB"},
     async (request) => {
-      const uid = request.auth && request.auth.uid;
-      if (!uid) throw new HttpsError("unauthenticated", "Please sign in.");
+      const uid = await assertVerifiedAuth(request, "Please sign in.");
+      await assertGeneratorRateLimit(request, "slide_notes");
       const role = await getUserRole(uid);
       if (!isStaffRole(role)) {
         throw new HttpsError(
@@ -409,15 +428,12 @@ function createGenerateSlideNotes(
         );
       }
       const apiKey = getAnthropicApiKey(anthropicApiKeySecret);
-      const recraftKey = recraftApiKeySecret ?
-        (recraftApiKeySecret.value() || process.env.RECRAFT_API_KEY || "") :
-        (process.env.RECRAFT_API_KEY || "");
       const openaiKey = openaiApiKeySecret ?
         (openaiApiKeySecret.value() || process.env.OPENAI_API_KEY || "") :
         (process.env.OPENAI_API_KEY || "");
       try {
         return await runSlideNotes({
-          uid, rawInputs: request.data, apiKey, recraftKey, openaiKey,
+          uid, rawInputs: request.data, apiKey, openaiKey,
         });
       } catch (err) {
         if (err instanceof HttpsError) throw err;

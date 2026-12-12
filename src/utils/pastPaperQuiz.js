@@ -14,7 +14,10 @@
  * Counter scope: keyed by paperId + a stable visitor id. For signed-in
  * users the visitor id IS the uid (so the count survives sign-out /
  * sign-in on the same device). For anon visitors we mint a long-lived
- * browser id and store it under `zedexams:anonId`.
+ * browser id and store it under `zedexams:anonId`. That rule now lives in
+ * `visitorId.js` because the engine's rollout buckets on the same id
+ * (docs/phase3-plan.md §4.2); both names are re-exported here so existing
+ * importers are unaffected.
  *
  * Counter storage: per choice, localStorage everywhere. This is per-
  * device by design — clearing cookies resets it, and a learner on two
@@ -30,10 +33,25 @@ import {
   query,
 } from 'firebase/firestore'
 import { db } from '../firebase/config'
+import { QUIZ_LOAD, isPermissionDenied } from './pastPaperQuizLoad'
 
-export const FREE_QUESTION_LIMIT = 30
+// The load-outcome vocabulary lives in the pure `pastPaperQuizLoad.js` (no
+// Firebase import) so the plain-node tests can read it; re-exported here so
+// callers keep importing the loader and its outcomes from one place.
+export { QUIZ_LOAD, QUIZ_LOAD_TEXT, isPermissionDenied } from './pastPaperQuizLoad'
+
+// The visitor-id rule lives in its own module — the engine's rollout flags
+// bucket on the SAME id, and two derivations of it would drift silently.
+import { resolveVisitorId } from './visitorId'
+
+export { getOrCreateAnonId, resolveVisitorId } from './visitorId'
+
+// One number, declared in the pure module that the free-set logic and the
+// plain-node tests both read. Re-exported here under its historical name so
+// every existing importer is unaffected.
+export { DEFAULT_FREE_TO_QUESTION as FREE_QUESTION_LIMIT } from '../services/entitlements/freeSet.js'
+import { DEFAULT_FREE_TO_QUESTION as FREE_QUESTION_LIMIT } from '../services/entitlements/freeSet.js'
 const COUNTER_PREFIX = 'zedexams:pastPaperQuiz:'
-const ANON_ID_KEY = 'zedexams:anonId'
 
 function safeStorage() {
   try {
@@ -44,24 +62,8 @@ function safeStorage() {
   }
 }
 
-/** Stable per-browser id for anon visitors. Created lazily. */
-export function getOrCreateAnonId() {
-  const ls = safeStorage()
-  if (!ls) return 'anon-no-storage'
-  let id = ls.getItem(ANON_ID_KEY)
-  if (!id) {
-    id = `anon-${Math.random().toString(36).slice(2, 10)}-${Date.now().toString(36)}`
-    try { ls.setItem(ANON_ID_KEY, id) } catch { /* quota — accept duplicate counters */ }
-  }
-  return id
-}
-
 function counterKey(paperId, visitorId) {
   return `${COUNTER_PREFIX}${paperId}:${visitorId}`
-}
-
-function resolveVisitorId(uid) {
-  return uid || getOrCreateAnonId()
 }
 
 export function getAnsweredCount(paperId, uid) {
@@ -95,32 +97,54 @@ export function resetCounter(paperId, uid) {
 // ── Quiz data ──────────────────────────────────────────────────
 
 /**
- * Fetch a public-access quiz + its ordered questions. Returns null if
- * the quiz doesn't exist, isn't published, or hasn't been opted into
- * public access. The Firestore read rule is the source of truth — this
- * helper just throws the result into a friendly shape for the runner.
+ * Fetch a public-access quiz + its ordered questions.
+ *
+ * Always resolves to `{ outcome, quiz, questions, denied, error }` — it never
+ * returns null and never rejects, so the caller decides what to say about a
+ * failure instead of inheriting a silence. The Firestore read rule is the
+ * security boundary: the read succeeds either because the quiz is
+ * publicAccess + isPublished (anon / learner path) or because the visitor is
+ * the admin / creator (preview-a-draft path).
  */
 export async function loadPublicQuiz(quizId) {
-  if (!quizId) return null
-  // Firestore rules are the security boundary. The read here succeeds
-  // either because (a) the quiz is publicAccess + isPublished (anon /
-  // signed-in learner path), or (b) the visitor is the admin / creator
-  // (preview-a-draft path). Either way we want to render the runner —
-  // we don't gate on the flags client-side anymore, because the rules
-  // already do it correctly for non-privileged callers.
+  if (!quizId) {
+    return { outcome: QUIZ_LOAD.UNAVAILABLE, quiz: null, questions: [], denied: false, error: null }
+  }
+
   let quizSnap
   try {
     quizSnap = await getDoc(doc(db, 'quizzes', quizId))
-  } catch {
-    return null
+  } catch (err) {
+    return {
+      outcome: isPermissionDenied(err) ? QUIZ_LOAD.UNAVAILABLE : QUIZ_LOAD.FAILED,
+      quiz: null,
+      questions: [],
+      denied: isPermissionDenied(err),
+      error: err,
+    }
   }
-  if (!quizSnap.exists()) return null
+  if (!quizSnap.exists()) {
+    return { outcome: QUIZ_LOAD.UNAVAILABLE, quiz: null, questions: [], denied: false, error: null }
+  }
   const quiz = { id: quizSnap.id, ...quizSnap.data() }
 
-  const qs = await getDocs(query(
-    collection(db, 'quizzes', quizId, 'questions'),
-    orderBy('order', 'asc'),
-  ))
+  let qs
+  try {
+    qs = await getDocs(query(
+      collection(db, 'quizzes', quizId, 'questions'),
+      orderBy('order', 'asc'),
+    ))
+  } catch (err) {
+    // The quiz metadata is public but its questions are not. Reported as its
+    // own outcome because the remedy is different from an unpublished quiz.
+    return {
+      outcome: isPermissionDenied(err) ? QUIZ_LOAD.QUESTIONS_BLOCKED : QUIZ_LOAD.FAILED,
+      quiz,
+      questions: [],
+      denied: isPermissionDenied(err),
+      error: err,
+    }
+  }
   const questions = qs.docs.map((d) => ({ id: d.id, ...d.data() }))
-  return { quiz, questions }
+  return { outcome: QUIZ_LOAD.OK, quiz, questions, denied: false, error: null }
 }

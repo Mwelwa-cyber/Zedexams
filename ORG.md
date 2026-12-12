@@ -52,10 +52,10 @@ HQ in `src/utils/companyOrg.js`):
 
 | Department | Agents | Trigger |
 |---|---|---|
-| **Content** | Aria, Cala, Reva, Pubo, Compass, Gate | agentJobs pipeline + cron |
-| **QA & Engineering** | Vex, Quill, Vigil, Marshal, Rex, Ledger, Mendi | sync / cron / CI |
+| **Content** | Aria, Cala, Reva, Pubo, Qix, Compass, Gate | agentJobs pipeline + cron + questionBank trigger |
+| **QA & Engineering** | Vex, Quill, Vigil, Marshal, Rex, Ledger, Mendi | sync / cron / CI / on-demand (Rex) |
 | **Revenue** | Till | hourly cron (Lenco reconcile) |
-| **Support** | Echo | 2-hourly cron (feedback triage) |
+| **Support** | Echo, Bonga | 2-hourly cron (feedback triage) + WhatsApp webhook |
 | **Growth** | Anchor, Dawn | weekly cron / on-demand managed agent |
 
 Finance is not a department of agents but a *function*: the nightly
@@ -90,7 +90,7 @@ budget governor (below) is the company's CFO.
   but never auto-applies them.
 - **Inputs:** Aligned draft.
 - **Outputs:** `{ verdict: 'approve' | 'revise' | 'reject', edits, severity }`.
-- **Wraps:** `functions/aiService.js` `callAnthropic()` (Sonnet 4.5).
+- **Wraps:** `functions/aiService.js` `callAnthropic()` (Sonnet 4.6).
 - **Escalates to:** sets parent job status to `awaiting_approval` so the
   human owner can decide in `/admin/agents`.
 
@@ -102,30 +102,79 @@ budget governor (below) is the company's CFO.
 - **Wraps:** the existing admin-SDK write path used by the teacher tool
   Cloud Functions. Pubo is the **only** agent with publish privileges.
 
+#### Qix — Question Bank Reviewer
+- **Mission:** Review every captured question for the Central Question Bank —
+  deterministic dedup (exact/near-text + semantic embedding) then a Haiku
+  quality + curriculum/grade-fit review — and gate it into the Master Bank.
+  Fail-closed to `needs_admin` on any error; a dedup hit short-circuits with
+  no model call.
+- **Inputs:** a `questionBank/{id}` doc at `reviewStatus: 'pending_review'`.
+- **Outputs:** `{ reviewStatus, masterEligible, duplicateOf, aiReview }`;
+  verdicts surface in `/admin/question-review`.
+- **Wraps:** `functions/agents/questionReview.js` + `questionDedupCore.js` +
+  `questionEmbeddingCore.js` (Anthropic Haiku). Runs off the `questionBank`
+  trigger, **not** `agentJobs` (per-question volume would drown the feed).
+  Circuit breaker: `agentControl/qix.paused`.
+
 ### QA / Engineering Department
 
 #### Quill — QA Smoke Runner
 - **Mission:** Refresh `.auth-qa-report.json` and `.authoring-qa-report.json`
-  every night; surface regressions as queued `agentJobs`.
+  (local run outputs — untracked/gitignored since Phase 6, 2026-08-15) every
+  night; surface regressions as queued `agentJobs`.
 - **Schedule:** `every day 02:00` (Africa/Lusaka).
 - **Wraps:** `scripts/check-file-integrity.mjs`,
-  `scripts/test-question-schema.mjs`, the Playwright harness in
-  `.playwright-cli/`.
+  `scripts/test-question-schema.mjs`, `npm run smoke`.
 
 #### Rex — Code Reviewer
-- **Mission:** Review every PR diff for repo conventions, schema/rule
-  changes, secrets, and Anthropic cost regressions.
-- **Trigger:** GitHub Action on `pull_request: [opened, synchronize]`.
-- **Outputs:** PR review comment via `gh pr review`.
-- **Wraps:** Anthropic API directly (Sonnet 4.5) with `ANTHROPIC_API_KEY`
-  GitHub repo secret.
+- **Mission:** Review a PR diff for repo conventions, schema/rule changes,
+  secrets, and Anthropic cost regressions.
+- **Trigger:** On demand only — invoke the `code-reviewer` subagent with a
+  diff. There is no automatic per-PR run.
+- **Outputs:** Review notes back to whoever invoked him.
+- **Wraps:** `.claude/agents/code-reviewer.md`.
+- **Why there is no GitHub Action (2026-08):** there was one, on
+  `pull_request: [opened, synchronize]` — so it billed the Anthropic API on
+  *every push to a PR branch*, not once per PR. It was never a required
+  check, so it could not block a bad merge, and four of its five checks are
+  already enforced deterministically by required CI: secrets by
+  `test:secret-hygiene`, rules/indexes by `test:rules-text`, the
+  `callAnthropic`-without-`usageMeter` cost regression by
+  `test:ai-provider-inventory` (which auto-discovers new provider-backed
+  endpoints, so it is *stronger* than reading a diff), and conventions by
+  `test:ai-dev-guide`. Paying per push for a weaker copy of free checks is
+  what got cut. Rex himself still exists — he is just called when wanted.
 
 #### Ledger — Release Notes
-- **Mission:** On push to `main`, summarize merged PRs into a CHANGELOG PR.
-- **Trigger:** GitHub Action on `push: branches: [main]`.
+- **Mission:** Once a day, summarize the PRs that landed on `main` into a
+  CHANGELOG PR.
+- **Trigger:** GitHub Action on `schedule: 0 20 * * *` (22:00 Africa/Lusaka),
+  plus `workflow_dispatch`. **Not** per-push: the branch, PR title and section
+  heading are all keyed to the date, so a second run the same day only
+  rewrites the same document.
 - **Outputs:** PR titled `chore: changelog for <date>` updating
   `docs/CHANGELOG.md`.
-- **Wraps:** `@octokit/rest` (already a `functions/` dep).
+- **Wraps:** `@octokit/rest` + `scripts/agents/releaseNotesCore.mjs`.
+  **No model, no secret** — the workflow holds no Anthropic key.
+- **Why deterministic (2026-08).** It was measured before the model was
+  dropped: only 39% of this repo's commits carry a conventional prefix, and 15
+  of those 21 were Dependabot, so ~15% of human commits are machine-
+  classifiable. But the unprefixed 61% are already well-formed sentences
+  ("Move the admin shell into src/features/adminShell") — the model was mostly
+  paraphrasing good prose into different good prose. Ledger now buckets what
+  carries a prefix, prints the rest VERBATIM under `Changed`, and collapses
+  Dependabot to one line. The draft PR states how many entries were classified
+  versus merely listed, so a human knows where to look. For a release that
+  genuinely wants polished prose, invoke the `release-notes` subagent on the
+  drafted section — that runs on a session, not on an API key.
+- **Was silently a no-op until 2026-08.** It collected work with
+  `git log --merges`, but this repo squash-merges, so `main` carries no merge
+  commits — the query returned empty every run and it exited before its API
+  call. Zero changelog PRs merged in the 21 days before the fix. It now walks
+  `--first-parent` over an exact range (the commit that last touched the
+  changelog `..HEAD`, so an entry is never restated) and drops its own
+  changelog commits. Selection rules are pure and tested:
+  `scripts/agents/releaseNotesCore.mjs`, `npm run test:release-notes`.
 
 #### Mendi — Bug Fixer
 - **Mission:** Turn a reported breakage into a permanent fix plus the
@@ -138,7 +187,7 @@ budget governor (below) is the company's CFO.
 - **Wraps:** `anthropics/claude-code-action` (Sonnet) driven by the
   `.claude/agents/bug-fixer.md` contract, with `ANTHROPIC_API_KEY` GitHub
   repo secret.
-- **Notable exception:** like Rex and Ledger, Mendi runs in CI rather than
+- **Notable exception:** like Ledger, Mendi runs in CI rather than
   through the `agentJobs` queue — it needs real file/Bash tools to reproduce,
   edit, and verify, which a queued runner can't provide. Every change still
   lands behind human review as a draft PR.
@@ -154,7 +203,7 @@ budget governor (below) is the company's CFO.
 - **Outputs:** An `agentJobs` rollup (`output.vigil`) the `/admin/agents`
   dashboard surfaces. On failure it asks Haiku for likely causes + fixes,
   then escalates — **de-duplicated to once per failure per 24h** — via an
-  alert email to `ADMIN_EMAILS` and a GitHub **`bug`** issue, which **Mendi**
+  alert email to `OPS_ALERT_EMAILS` and a GitHub **`bug`** issue, which **Mendi**
   can pick up and turn into a draft fix PR.
 - **Wraps:** `functions/agents/runners/monitor.js`; Anthropic Haiku 4.5 for
   the (failure-only) fix suggestions. Deterministic checks run free every
@@ -225,7 +274,7 @@ teacher submits brief
 |---|---|
 | Claude Code (dev workstation) | `Use the content-author subagent to draft a Grade 6 Maths lesson on fractions.` |
 | App (teacher-facing brief form) | Posts to `agentJobs` collection; dispatcher does the rest. |
-| GitHub PR (Rex) | Opens automatically on PR open / sync. |
+| PR review (Rex) | On demand: `Use the code-reviewer subagent on this diff.` No automatic per-PR run. |
 | GitHub issue (Mendi) | Add the `bug` label, or comment `/mendi`. Opens a draft fix PR. |
 | Cron (Quill nightly, weekly Cala audit, Vigil hourly) | Scheduled Firebase Function. |
 
@@ -253,6 +302,7 @@ teacher submits brief
 | `docs/CHANGELOG.md` | Ledger | Eng lead |
 | Bug fixes (draft PRs) | Mendi | Eng lead |
 | Site health (pages, Firebase, images, quizzes) | Vigil | Eng lead |
+| Cloud Functions error volume (Cloud Logging) | `functionErrorWatch` (not an agent) | Eng lead |
 
 ## Cost Budget (per agent, per day)
 
@@ -263,11 +313,13 @@ teacher submits brief
 | Reva | 300,000 / 100,000 tokens | Editorial review |
 | Pubo | 0 / 0 tokens | No LLM call; deterministic write |
 | Quill | 50,000 / 10,000 tokens | Mostly script orchestration |
-| Rex | 200,000 / 50,000 tokens | One review per PR |
-| Ledger | 50,000 / 20,000 tokens | One run per push to main |
+| Rex | n/a — no API spend | Subagent only; runs on the caller's session, not the agents key |
+| Ledger | 0 / 0 tokens | No LLM call; deterministic assembly from commit subjects |
 | Mendi | 500,000 / 100,000 tokens | One multi-turn fix per bug issue |
 | Vigil | 50,000 / 20,000 tokens | One small Haiku call only on failed hours |
 | Vex | 100,000 / 30,000 tokens | One Haiku call per Verify & publish |
+| Qix | 200,000 / 40,000 tokens | One Haiku review per new question; dedup hits skip the call |
+| Bonga | 200,000 / 60,000 tokens | One Haiku reply per inbound WhatsApp message |
 
 Caps are enforced via `functions/teacherTools/usageMeter.js` keyed by a
 synthetic ownerUid `agent:<id>` so per-agent spend is auditable in
@@ -385,6 +437,19 @@ agent pause/resume controls stay in `/admin/agents`.
   as the health strip on `/admin/company`. Deterministic, no LLM/secrets, only
   indexed reads; `assessFleet` is pure + unit-tested
   (`functions/agents/runners/marshal.test.js`, 23 assertions).
+- **2026-08-10** — Sift (Server Error Watch) added and then RETIRED the same
+  day, without ever being relied on. It was built for #2230's second half in
+  parallel with #2235, which had already shipped `functionErrorWatch` for the
+  same purpose; both reached `main` and production ran two Cloud Logging error
+  watchers alerting through the same two channels. `functionErrorWatch` is the
+  survivor — it landed first, runs every 5 minutes against a 7-minute window
+  (vs. Sift's hourly/75-minute), alerts on a SINGLE memory kill, and carries the
+  `sendTestFunctionErrorAlert` drill that proves the whole path end-to-end. It
+  is a monitoring function, not an agent, so it holds no roster entry; it is
+  registered in `docs/architecture/13-cloud-functions-register.md`. The reasoning
+  for watching Cloud Logging rather than adding Sentry to `functions/` survives
+  in CLAUDE.md, retargeted. Lesson worth keeping: check for an in-flight PR
+  against an issue before building, not only the issue and the branch.
 - **2026-06-21** — Daily FX auto-refresh for the treasury. A new
   `dailyFxRefresh` cron fetches the live ZMW/USD rate and writes
   `settings/fxRate`; the budget governor + `/admin/company` read that cached

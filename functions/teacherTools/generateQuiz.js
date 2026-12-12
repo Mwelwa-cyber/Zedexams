@@ -8,8 +8,10 @@
  * quiz document like the other curriculum studios.)
  */
 
-const admin = require("firebase-admin");
+const {FieldValue, getFirestore} = require("firebase-admin/firestore");
 const {onCall, HttpsError} = require("firebase-functions/v2/https");
+const {assertVerifiedAuth} = require("../authGuard");
+const {assertGeneratorRateLimit} = require("./generatorRateLimit");
 
 const {
   getAnthropicApiKey,
@@ -17,6 +19,7 @@ const {
   isStaffRole,
 } = require("../aiService");
 const {callClaude} = require("./anthropicClient");
+const {describeAiError} = require("./aiErrorDetail");
 
 const {resolveCbcContext} = require("./cbcKnowledge");
 const {validateQuiz} = require("./quizSchema");
@@ -52,6 +55,23 @@ const ALLOWED_SUBJECTS = new Set([
   "biology", "chemistry", "physics", "geography", "history",
   "environmental_science", "technology_studies", "home_economics",
   "expressive_arts",
+  // CBC 2023 Forms 1-4 subjects the Syllabus Studio exposes as their own
+  // canonical keys (Agricultural Science and Art & Design are shared with
+  // the 2013 syllabus).
+  "agricultural_science", "art_and_design",
+  "commerce_and_principles_of_accounts",
+  "design_and_technology_studies", "music_and_creative_arts",
+  // ── The 2026-07 subject split ──────────────────────────────────────────
+  // Canonical keys carved out of shared ones, each its own examinable subject
+  // with its own numbering (see src/utils/subjectSplitClassifier.js). The
+  // pre-split spellings above are kept so a saved pick still passes.
+  "commerce", "principles_of_accounts",
+  "food_and_nutrition", "fashion_and_fabrics", "mathematics_ii",
+  "literature_in_english",
+  // The 2013 senior RE split: two separately examined ECZ syllabi.
+  "religious_education_2044", "religious_education_2046",
+  // Not previously listed here, so this generator rejected the pick outright.
+  "hospitality_management",
 ]);
 const ALLOWED_LANGUAGES = new Set([
   "english", "bemba", "nyanja", "tonga", "lozi", "kaonde", "lunda", "luvale",
@@ -63,7 +83,7 @@ function sanitizeInputs(raw = {}) {
   const num = (v, def) => (Number.isFinite(Number(v)) ? Number(v) : def);
 
   const grade = str(raw.grade, 10).toUpperCase().replace(/\s+/g, "");
-  const subject = str(raw.subject, 40).toLowerCase().replace(/[^a-z_]/g, "_");
+  const subject = str(raw.subject, 40).toLowerCase().replace(/[^a-z0-9_]/g, "_");
   const language = str(raw.language || "english", 20).toLowerCase();
 
   const term = Math.round(num(raw.term, 0));
@@ -72,9 +92,18 @@ function sanitizeInputs(raw = {}) {
   const learningEnvironment = str(raw.learningEnvironment, 40)
       .toLowerCase().replace(/[^a-z_]/g, "_");
 
+  // Curriculum era. Accept the explicit `framework` flag the standardized
+  // studio selector sends, and fall back to the `curriculum`/`curriculumMode`
+  // ("previous") shape older callers use. Default to 2023 when unspecified.
+  const framework =
+    String(raw.framework) === "2013" ||
+    raw.curriculum === "previous" ||
+    raw.curriculumMode === "previous" ? "2013" : "2023";
+
   return {
     grade,
     subject,
+    framework,
     topic: str(raw.topic, 160),
     subtopic: str(raw.subtopic, 200),
     term: term >= 1 && term <= 3 ? term : null,
@@ -124,12 +153,13 @@ async function runQuiz({uid, rawInputs, apiKey}) {
       lessonNumber: inputs.lessonNumber,
       totalLessons: inputs.totalLessons,
       learningEnvironment: inputs.learningEnvironment,
+      framework: inputs.framework,
       ownerUid: uid,
     }),
     assertAndIncrement(uid, "quiz"),
   ]);
 
-  const genRef = admin.firestore().collection("aiGenerations").doc();
+  const genRef = getFirestore().collection("aiGenerations").doc();
   await genRef.set({
     ownerUid: uid,
     tool: "quiz",
@@ -144,7 +174,7 @@ async function runQuiz({uid, rawInputs, apiKey}) {
     costUsdCents: 0,
     status: "generating",
     errorMessage: null,
-    createdAt: admin.firestore.FieldValue.serverTimestamp(),
+    createdAt: FieldValue.serverTimestamp(),
     completedAt: null,
     teacherEdited: false,
     exportedFormats: [],
@@ -179,6 +209,7 @@ async function runQuiz({uid, rawInputs, apiKey}) {
     const userPrompt = buildUserPrompt(genInputs) + buildAvoidNote(sourced.questions);
     try {
       const response = await callClaude(apiKey, {
+        track: {uid, tool: "quiz"},
         systemPrompt: SYSTEM_PROMPT,
         cbcContextBlock: contextBlock,
         messages: [{role: "user", content: userPrompt}],
@@ -199,7 +230,7 @@ async function runQuiz({uid, rawInputs, apiKey}) {
     } catch (err) {
       await genRef.update({
         status: "failed",
-        errorMessage: String(err && err.message || err).slice(0, 500),
+        errorMessage: describeAiError(err),
       });
       throw err;
     }
@@ -229,6 +260,27 @@ async function runQuiz({uid, rawInputs, apiKey}) {
 
   const validation = validateQuiz(mergedInput);
   const quiz = validation.value;
+  // Notation handling (Phase 5). This tool's document renders as plain
+  // strings in the library — a destination that cannot draw markup — so the
+  // ladder here is repair THEN flatten-everything: repair normalises raw
+  // computer forms into the contract ("x^2" → $x^{2}$), and the flatten
+  // converts ALL markup, the model's and the repair's alike, to clean
+  // readable plain text (x², √49, 3/5). Skipping repair would leave a raw
+  // "x^2" as "x^2"; skipping the flatten would print markup verbatim.
+  // String work only, no model calls.
+  try {
+    const {enforceNotation, flattenMarkupToPlainText, QUIZ_DOC_FIELDS} =
+      require("./notationEnforcement");
+    const notationOpts = {subject: inputs.subject, fields: QUIZ_DOC_FIELDS};
+    const report = await enforceNotation(quiz, notationOpts);
+    const {flattened} = await flattenMarkupToPlainText(quiz, notationOpts);
+    if (report.repaired || flattened) {
+      console.info("[generateQuiz] notation:",
+          {repaired: report.repaired, flattened});
+    }
+  } catch (err) {
+    console.error("[generateQuiz] notation handling failed", err);
+  }
   const sourcing = {
     fromBank: sourced.fromBank,
     generated: quiz.questions.length - sourced.fromBank,
@@ -248,7 +300,7 @@ async function runQuiz({uid, rawInputs, apiKey}) {
       errorMessage: `Schema errors: ${validation.errors.join("; ")}`,
       output: quiz,
       outputText: String(raw || "").slice(0, 20000),
-      completedAt: admin.firestore.FieldValue.serverTimestamp(),
+      completedAt: FieldValue.serverTimestamp(),
       tokensIn,
       tokensOut,
       costUsdCents,
@@ -277,7 +329,7 @@ async function runQuiz({uid, rawInputs, apiKey}) {
     costUsdCents,
     modelUsed,
     sourcing,
-    completedAt: admin.firestore.FieldValue.serverTimestamp(),
+    completedAt: FieldValue.serverTimestamp(),
   });
 
   return {
@@ -295,8 +347,8 @@ function createGenerateQuiz(anthropicApiKeySecret) {
       {secrets: [anthropicApiKeySecret], timeoutSeconds: 120,
         memory: "512MiB"},
       async (request) => {
-        const uid = request.auth && request.auth.uid;
-        if (!uid) throw new HttpsError("unauthenticated", "Please sign in.");
+        const uid = await assertVerifiedAuth(request, "Please sign in.");
+        await assertGeneratorRateLimit(request, "quiz");
         const role = await getUserRole(uid);
         if (!isStaffRole(role)) {
           throw new HttpsError(

@@ -19,6 +19,7 @@ const initiateCallable = httpsCallable(fns, 'initiateLencoPayment')
 const submitOtpCallable = httpsCallable(fns, 'submitLencoOtp')
 const statusCallable = httpsCallable(fns, 'getLencoPaymentStatus')
 const recoverCallable = httpsCallable(fns, 'recoverMyPendingPayments')
+const quoteCallable = httpsCallable(fns, 'getUpgradeQuote')
 
 // Mirror of functions/lencoService.js OPERATORS — kept in sync so the
 // checkout dropdown and the auto-detect agree with the server.
@@ -29,6 +30,13 @@ export const OPERATORS = [
 ]
 
 export const TERMINAL_STATUSES = ['successful', 'failed']
+
+// Mirror of functions/lencoService.js's STATUS.PAY_OFFLINE — a non-terminal
+// collection status meaning the network never pushes an automatic PIN
+// prompt for this payment; the buyer must complete it themselves (dial their
+// mobile-money menu / open the app), so the checkout must say that rather
+// than keep telling them to wait for a prompt that is not coming.
+export const PAY_OFFLINE_STATUS = 'pay-offline'
 
 function nationalDigits(phone) {
   let d = String(phone || '').replace(/[^\d]/g, '')
@@ -73,6 +81,17 @@ export async function initiateLencoPayment(payload) {
   return res.data
 }
 
+/**
+ * Server-computed checkout quote: the amount due today (prorated for a live
+ * Pro→Max step), whether it's an upgrade, and the renewal date a successful
+ * payment would produce. The checkout displays this and echoes amountZMW
+ * back on initiation, where the server verifies it before charging.
+ */
+export async function getUpgradeQuote(planId) {
+  const res = await quoteCallable({ planId })
+  return res.data
+}
+
 export async function submitLencoOtp({ paymentId, otp }) {
   const res = await submitOtpCallable({ paymentId, otp })
   return res.data
@@ -101,16 +120,20 @@ export async function recoverMyPendingPayments() {
  * or we give up. Mirrors Lenco's own SDK defaults (3s × 40 ≈ 2 minutes).
  * Returns the final status string ('successful' | 'failed' | 'pending').
  */
-export async function pollLencoStatus(paymentId, { intervalMs = 3000, maxAttempts = 40, onTick, signal } = {}) {
+export async function pollLencoStatus(paymentId, { intervalMs = 3000, maxAttempts = 40, onTick, signal, fetchStatus = getLencoPaymentStatus } = {}) {
   for (let i = 0; i < maxAttempts; i += 1) {
     if (signal?.aborted) return 'pending'
     let status = 'pending'
+    let message = null
     try {
-      ({ status } = await getLencoPaymentStatus(paymentId))
+      ;({ status, message = null } = await fetchStatus(paymentId))
     } catch {
       status = 'pending'
     }
-    if (onTick) onTick(status, i)
+    // Third arg carries anything beyond the status itself (currently just
+    // the provider's own instructions for a pay-offline collection) — kept
+    // optional so existing two-arg onTick callers are unaffected.
+    if (onTick) onTick(status, i, { message })
     if (TERMINAL_STATUSES.includes(status)) return status
     await new Promise((resolve) => setTimeout(resolve, intervalMs))
   }

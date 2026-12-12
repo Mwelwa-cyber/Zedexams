@@ -25,15 +25,198 @@ import {
   List, ListOrdered,
   AlignLeft, AlignCenter, AlignRight,
   TableIcon,
-} from '../../components/ui/icons'
+} from '../../shared/components/icons'
+
+import { mathsToolOrder } from '../../shared/utils/mathsSubjects.js'
+
+// Default highlight for the compact (answer-option) variant's single-toggle
+// highlighter — matches the first swatch of the full variant's picker.
+const DEFAULT_HL = '#fef08a'
+
+/**
+ * One factory per mathematics tool, keyed by the ids `mathsToolOrder` returns.
+ *
+ * They live in a map rather than inline JSX because the ORDER is decided by the
+ * paper's grade band and the set is not: rendering
+ * `mathsToolOrder(grade).map(...)` makes "every tool, most-useful first" a
+ * property of the data, so a tool cannot be dropped from a band by being
+ * forgotten in a branch — the band test asserts each ordering is a permutation
+ * of the whole set.
+ *
+ * Every button keeps the touch-safe pattern the toolbar already used:
+ * preventDefault on mousedown so the editor does not blur, action on click, so
+ * a tap on a phone registers the same as a mouse click.
+ */
+const MATH_BUTTONS = {
+  formula: ({ onMath }) => (
+    <button
+      key="formula"
+      type="button" className="tbb tbm" title="Formula — build an equation"
+      onMouseDown={(e) => e.preventDefault()}
+      onClick={(e) => { e.preventDefault(); onMath() }}
+      aria-label="Insert a formula"
+      style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}
+    >
+      <span style={{ fontWeight: 900, fontSize: '14px', lineHeight: 1 }} aria-hidden="true">Σ</span>
+      <span className="tbb-text">Formula</span>
+    </button>
+  ),
+
+  fraction: ({ onFraction }) => (
+    <button
+      key="fraction"
+      type="button"
+      className="tbb tbmath tbb-math-primary"
+      title="Fraction — a numerator above a denominator"
+      onMouseDown={(e) => e.preventDefault()}
+      onClick={(e) => { e.preventDefault(); onFraction && onFraction() }}
+      aria-label="Insert a fraction"
+    >
+      <span className="tb-frac-icon" aria-hidden="true">
+        <span className="tb-frac-n">a</span>
+        <span className="tb-frac-d">b</span>
+      </span>
+      <span className="tbb-text">Fraction</span>
+    </button>
+  ),
+
+  // Same modal as Fraction, opened on its whole-number field. The two are
+  // separate buttons because a teacher looking for "2 3/7" is looking for a
+  // mixed number, not for a fraction with an extra box they have to notice.
+  mixedNumber: ({ onFraction }) => (
+    <button
+      key="mixedNumber"
+      type="button"
+      className="tbb tbmath tbb-math-primary"
+      title="Mixed number — a whole number beside a fraction, e.g. 2 3/7"
+      onMouseDown={(e) => e.preventDefault()}
+      onClick={(e) => { e.preventDefault(); onFraction && onFraction({ mixed: true }) }}
+      aria-label="Insert a mixed number"
+    >
+      <span className="tb-mixed-icon" aria-hidden="true">
+        <span className="tb-frac-w">2</span>
+        <span className="tb-frac-icon">
+          <span className="tb-frac-n">a</span>
+          <span className="tb-frac-d">b</span>
+        </span>
+      </span>
+      <span className="tbb-text">Mixed</span>
+    </button>
+  ),
+
+  verticalArithmetic: ({ onVerticalArithmetic }) => (
+    <button
+      key="verticalArithmetic"
+      type="button"
+      className="tbb tbmath tbb-math-primary"
+      title="Vertical calculation — digits set out in columns"
+      onMouseDown={(e) => e.preventDefault()}
+      onClick={(e) => { e.preventDefault(); onVerticalArithmetic && onVerticalArithmetic() }}
+      aria-label="Insert a vertical calculation"
+    >
+      <span className="tb-va-icon" aria-hidden="true">⊟</span>
+      <span className="tbb-text">Vertical</span>
+    </button>
+  ),
+
+  power: ({ editor, toolbarState }) => (
+    <TBtn
+      key="power"
+      editor={editor}
+      cmd="toggleSuperscript"
+      active={toolbarState.superscript}
+      title="Power — raise to a power, e.g. x²"
+      ariaLabel="Power (superscript)"
+      extraClass="tbb-math-secondary"
+    >
+      <span style={{ fontWeight: 700, fontSize: '12px', lineHeight: 1 }} aria-hidden="true">x²</span>
+    </TBtn>
+  ),
+
+  subscript: ({ editor, toolbarState }) => (
+    <TBtn
+      key="subscript"
+      editor={editor}
+      cmd="toggleSubscript"
+      active={toolbarState.subscript}
+      title="Subscript — a small character below the line, e.g. H₂O"
+      ariaLabel="Subscript"
+      extraClass="tbb-math-secondary"
+    >
+      <span style={{ fontWeight: 700, fontSize: '12px', lineHeight: 1 }} aria-hidden="true">x₂</span>
+    </TBtn>
+  ),
+
+  root: ({ editor }) => (
+    <button
+      key="root"
+      type="button"
+      className="tbb tbb-math-secondary"
+      title="Square root"
+      onMouseDown={(e) => e.preventDefault()}
+      onClick={(e) => {
+        e.preventDefault()
+        editor?.chain().focus().insertMathNode('\\sqrt{}').run()
+      }}
+      aria-label="Insert a square root"
+    >
+      <span style={{ fontWeight: 700, fontSize: '14px', lineHeight: 1 }} aria-hidden="true">√</span>
+    </button>
+  ),
+
+  numberBase: ({ onNumberBase }) => (
+    <button
+      key="numberBase"
+      type="button"
+      className="tbb tbb-math-secondary"
+      title="Number base — e.g. 313 in base five"
+      onMouseDown={(e) => e.preventDefault()}
+      onClick={(e) => { e.preventDefault(); onNumberBase && onNumberBase() }}
+      aria-label="Insert a number in another base"
+    >
+      <span style={{ fontWeight: 700, fontSize: '12px', lineHeight: 1 }} aria-hidden="true">n<sub style={{ fontSize: '9px' }}>b</sub></span>
+    </button>
+  ),
+
+  // Brackets plus the overflow sheet. On a phone the sheet is how the
+  // secondary tools stay reachable without scrolling the toolbar sideways.
+  symbols: ({ editor, showMoreMath, setShowMoreMath }) => (
+    <span key="symbols" style={{ display: 'contents' }}>
+      <button
+        type="button"
+        className="tbb tbb-math-secondary"
+        title="Brackets ( )"
+        onMouseDown={(e) => e.preventDefault()}
+        onClick={(e) => {
+          e.preventDefault()
+          editor?.chain().focus().insertContent('()').run()
+        }}
+        aria-label="Insert brackets"
+      >
+        <span style={{ fontWeight: 700, fontSize: '13px', lineHeight: 1 }} aria-hidden="true">( )</span>
+      </button>
+      <button
+        type="button"
+        className="tbb tbb-math-more"
+        title="More maths tools"
+        onMouseDown={(e) => e.preventDefault()}
+        onClick={(e) => { e.preventDefault(); setShowMoreMath((v) => !v) }}
+        aria-expanded={showMoreMath}
+        aria-label="More maths tools"
+      >
+        <span style={{ fontWeight: 700, fontSize: '12px', lineHeight: 1 }} aria-hidden="true">+Math</span>
+      </button>
+    </span>
+  ),
+}
 
 const TX_COLORS = [
-  '#1a1523', '#1e3a8a', '#dc2626', '#ea580c', '#ca8a04',
+  '#1a1523', '#1e3a8a', '#dc2626', '#c5613f', '#ca8a04',
   '#15803d', '#2563eb', '#7c3aed', '#be185d', '#64748b',
 ]
 const HL_COLORS = [
   '#fef08a', '#bbf7d0', '#bfdbfe', '#ddd6fe',
-  '#fce7f3', '#fee2e2', '#fed7aa', '#e0f2fe',
+  '#fce7f3', '#fee2e2', '#efd1bc', '#e0f2fe',
 ]
 
 const EMPTY_TOOLBAR_STATE = {
@@ -42,6 +225,7 @@ const EMPTY_TOOLBAR_STATE = {
   italic: false,
   underline: false,
   strike: false,
+  highlight: false,
   superscript: false,
   subscript: false,
   bulletList: false,
@@ -118,6 +302,10 @@ function tap(fn, disabled = false) {
 
 function TBtn({
   editor, cmd, args, title, active = false, disabled = false, children, extraClass = '', onAction,
+  // Every mathematics affordance needs a name a screen reader can read (§13).
+  // The visible glyph is aria-hidden, so without this the button announces as
+  // nothing at all.
+  ariaLabel,
 }) {
   // TOUCH FIX — separate preventDefault from the action.
   //
@@ -147,6 +335,7 @@ function TBtn({
       type="button"
       className={`tbb${active ? ' on' : ''}${extraClass ? ' ' + extraClass : ''}`}
       title={title}
+      aria-label={ariaLabel || title}
       onMouseDown={preventBlur}
       onClick={handleClick}
       aria-pressed={active}
@@ -169,6 +358,10 @@ export default function EditorToolbar({
   // and the full Grade-7 math toolset. No headings, no alignment, no table,
   // no colour pickers — those don't make sense inside a short answer choice.
   variant = 'full',
+  // The paper's grade, used ONLY to order the mathematics tools (§6). An
+  // absent grade falls through to the full secondary ordering, which hides
+  // nothing — see mathsGradeBand.
+  grade,
 }) {
   const [showTxColor, setShowTxColor] = useState(false)
   const [showHlColor, setShowHlColor] = useState(false)
@@ -190,6 +383,7 @@ export default function EditorToolbar({
         italic: safeIsActive(currentEditor, 'italic'),
         underline: safeIsActive(currentEditor, 'underline'),
         strike: safeIsActive(currentEditor, 'strike'),
+        highlight: safeIsActive(currentEditor, 'highlight'),
         superscript: safeIsActive(currentEditor, 'superscript'),
         subscript: safeIsActive(currentEditor, 'subscript'),
         bulletList: safeIsActive(currentEditor, 'bulletList'),
@@ -219,6 +413,13 @@ export default function EditorToolbar({
   if (!editor?.isInitialized) return <div className="toolbar" />
 
   const run = (cmd, args) => runCommand(editor, cmd, args)
+
+  // Everything the mathematics button factories need, assembled once so each
+  // factory stays a pure function of it.
+  const mathButtonCtx = {
+    editor, toolbarState, showMoreMath, setShowMoreMath,
+    onMath, onFraction, onVerticalArithmetic, onNumberBase,
+  }
 
   return (
     <>
@@ -256,6 +457,46 @@ export default function EditorToolbar({
         <TBtn editor={editor} cmd="toggleStrike" active={toolbarState.strike} title="Strikethrough">
           <Strikethrough size={15} strokeWidth={2.5} />
         </TBtn>
+        {/* Clear formatting — strips every mark (bold/underline/italic/
+            highlight/colour/sup/sub) from the selection and lifts block
+            formatting (headings/lists) back to a plain paragraph. This is
+            the standard "eraser" every word processor has; without it a
+            teacher had to retype text to undo pasted-in styling. */}
+        <TBtn
+          editor={editor}
+          title="Clear formatting"
+          onAction={() => {
+            try {
+              editor?.chain().focus().unsetAllMarks().clearNodes().run()
+            } catch { /* invalid for the current selection — ignore */ }
+          }}
+        >
+          {/* Eraser glyph (inline SVG — no matching icon in the shared set) */}
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="2.25" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <path d="M20 20H8.5l-4.2-4.2a2 2 0 0 1 0-2.8L13.6 3.7a2 2 0 0 1 2.8 0l4.9 4.9a2 2 0 0 1 0 2.8L14 18.7" />
+            <path d="M9.5 9.5 15 15" />
+          </svg>
+        </TBtn>
+        {/* Compact (answer-option) variant: a single default-colour highlight
+            toggle. Options can be the target of "choose the highlighted word"
+            questions, so highlight must be reachable here too — but the full
+            colour picker is too wide for the option row. */}
+        {variant === 'compact' && (
+          <TBtn
+            editor={editor}
+            active={toolbarState.highlight}
+            title="Highlight"
+            onAction={() => runCommand(editor, 'toggleHighlight', { color: DEFAULT_HL })}
+          >
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none"
+              stroke="currentColor" strokeWidth="2.25" strokeLinecap="round" strokeLinejoin="round"
+              aria-hidden="true">
+              <path d="M9 11l-4 4h4l4-4" />
+              <path d="M15 5l4 4-9 9H6v-4l9-9z" />
+              <path d="M3 21h18" />
+            </svg>
+          </TBtn>
+        )}
         <div className="tbsep" />
 
         {/* -- Super / Sub --
@@ -349,7 +590,8 @@ export default function EditorToolbar({
         {/* -- Highlight -- */}
         <div className="crel">
           <button
-            type="button" className="tbb" title="Highlight"
+            type="button" className={`tbb${toolbarState.highlight ? ' on' : ''}`} title="Highlight"
+            aria-pressed={toolbarState.highlight}
             onMouseDown={(e) => e.preventDefault()}
             onClick={(e) => { e.preventDefault(); setShowTxColor(false); setShowHlColor((v) => !v) }}
             style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}
@@ -381,6 +623,22 @@ export default function EditorToolbar({
                   }}
                 />
               ))}
+              {/* Remove any highlight from the selection — otherwise the only
+                  way to clear a highlight is re-clicking its exact colour. */}
+              <button
+                type="button"
+                className="sw"
+                style={{ background: 'var(--zt-card)', gridColumn: '1 / -1', fontSize: '10px', fontWeight: 700 }}
+                aria-label="Remove highlight"
+                onMouseDown={(e) => e.preventDefault()}
+                onClick={(e) => {
+                  e.preventDefault()
+                  editor.chain().focus().unsetHighlight().run()
+                  setShowHlColor(false)
+                }}
+              >
+                None
+              </button>
             </div>
           )}
         </div>
@@ -388,111 +646,16 @@ export default function EditorToolbar({
         </>)}
 
         {/* -- Math toolset --
-            Primary Grade-7 math buttons. Wrapped in `.tbb-math-primary`
-            so the desktop layout shows them inline; on phones the CSS
-            hides them behind the "More Math" sheet below.
+            Rendered in the order the paper's grade band actually reaches for
+            (mathsToolOrder), NOT in a fixed order: a lower-primary teacher
+            meets vertical calculation and fractions first, a secondary
+            teacher meets the formula editor first. Every tool is present at
+            every grade — ordering is a convenience, never a restriction — so
+            there is one toolbar here rather than a component per band.
 
-            Same touch-safe pattern: blur-prevention on mousedown,
-            action on click. */}
-        <button
-          type="button" className="tbb tbm" title="Insert Math (LaTeX)"
-          onMouseDown={(e) => e.preventDefault()}
-          onClick={(e) => { e.preventDefault(); onMath() }}
-          style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}
-        >
-          <span style={{ fontWeight: 900, fontSize: '14px', lineHeight: 1 }}>Σ</span>
-          Math
-        </button>
-
-        <button
-          type="button"
-          className="tbb tbmath tbb-math-primary"
-          title="Insert fraction (proper, improper, or mixed)"
-          onMouseDown={(e) => e.preventDefault()}
-          onClick={(e) => { e.preventDefault(); onFraction && onFraction() }}
-          aria-label="Insert fraction"
-        >
-          <span className="tb-frac-icon" aria-hidden="true">
-            <span className="tb-frac-n">a</span>
-            <span className="tb-frac-d">b</span>
-          </span>
-          <span className="tbb-text">Fraction</span>
-        </button>
-
-        <button
-          type="button"
-          className="tbb tbmath tbb-math-secondary"
-          title="Vertical addition / subtraction / multiplication / division"
-          onMouseDown={(e) => e.preventDefault()}
-          onClick={(e) => { e.preventDefault(); onVerticalArithmetic && onVerticalArithmetic() }}
-          aria-label="Insert vertical arithmetic"
-        >
-          <span className="tb-va-icon" aria-hidden="true">⊟</span>
-          <span className="tbb-text">Vertical</span>
-        </button>
-
-        <TBtn
-          editor={editor}
-          cmd="toggleSuperscript"
-          active={toolbarState.superscript}
-          title="Superscript / Power (x²)"
-          extraClass="tbb-math-secondary"
-        >
-          <span style={{ fontWeight: 700, fontSize: '12px', lineHeight: 1 }}>x²</span>
-        </TBtn>
-
-        <button
-          type="button"
-          className="tbb tbb-math-secondary"
-          title="Insert number base (e.g. 313₅)"
-          onMouseDown={(e) => e.preventDefault()}
-          onClick={(e) => { e.preventDefault(); onNumberBase && onNumberBase() }}
-          aria-label="Insert number base"
-        >
-          <span style={{ fontWeight: 700, fontSize: '12px', lineHeight: 1 }}>n<sub style={{ fontSize: '9px' }}>b</sub></span>
-        </button>
-
-        <button
-          type="button"
-          className="tbb tbb-math-secondary"
-          title="Insert square root"
-          onMouseDown={(e) => e.preventDefault()}
-          onClick={(e) => {
-            e.preventDefault()
-            editor?.chain().focus().insertMathNode('\\sqrt{}').run()
-          }}
-          aria-label="Insert square root"
-        >
-          <span style={{ fontWeight: 700, fontSize: '14px', lineHeight: 1 }}>√</span>
-        </button>
-
-        <button
-          type="button"
-          className="tbb tbb-math-secondary"
-          title="Insert brackets ( )"
-          onMouseDown={(e) => e.preventDefault()}
-          onClick={(e) => {
-            e.preventDefault()
-            editor?.chain().focus().insertContent('()').run()
-          }}
-          aria-label="Insert brackets"
-        >
-          <span style={{ fontWeight: 700, fontSize: '13px', lineHeight: 1 }}>( )</span>
-        </button>
-
-        {/* Mobile-only "More math" button — opens an overflow sheet with
-            buttons that the narrow layout hides. CSS toggles visibility. */}
-        <button
-          type="button"
-          className="tbb tbb-math-more"
-          title="More math tools"
-          onMouseDown={(e) => e.preventDefault()}
-          onClick={(e) => { e.preventDefault(); setShowMoreMath((v) => !v) }}
-          aria-expanded={showMoreMath}
-          aria-label="More math tools"
-        >
-          <span style={{ fontWeight: 700, fontSize: '12px', lineHeight: 1 }}>+Math</span>
-        </button>
+            Titles and aria-labels are the plain words a teacher reads
+            ("Vertical calculation", not "⊟"), per §6. */}
+        {mathsToolOrder(grade).map((tool) => MATH_BUTTONS[tool]?.(mathButtonCtx))}
 
         <div className="tbsep" />
 

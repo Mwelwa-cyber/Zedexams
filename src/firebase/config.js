@@ -1,5 +1,8 @@
 import { initializeApp } from 'firebase/app'
-import { initializeAppCheck, ReCaptchaV3Provider } from 'firebase/app-check'
+import { initializeAppCheck, ReCaptchaEnterpriseProvider, CustomProvider, getToken } from 'firebase/app-check'
+import { resilientGetToken, APPCHECK_PLACEHOLDER_TOKEN, APPCHECK_PLACEHOLDER_TTL_MS, setAttestationArmed, setAttestationExpected } from './appCheckResilient'
+import { capture } from '../utils/analytics'
+import { resolveWriteAttestation, WRITE_BLOCKED_MESSAGE } from './appCheckWriteGate'
 import {
   getAuth,
   setPersistence,
@@ -12,19 +15,33 @@ import {
   persistentLocalCache,
   persistentMultipleTabManager,
 } from 'firebase/firestore'
-import { getMessaging } from 'firebase/messaging'
-import { getPerformance } from 'firebase/performance'
+import { getMessaging, isSupported } from 'firebase/messaging'
 import { getStorage } from 'firebase/storage'
 import { isNativePlatform } from '../utils/runtime'
+import { resolveAuthDomain } from './authDomain'
+import { hardenAuthPersistenceLifecycle } from './authPersistenceLifecycle'
+import { installAuthSessionGuard } from './authSessionGuard'
+import { hasAuthSessionHint } from './authSessionHint'
+import { envValue } from './envValue'
 
+// Every value goes through envValue(), which trims. A trailing newline in
+// VITE_FIREBASE_API_KEY once orphaned every session signed in during that
+// build's lifetime — Auth keys its persisted session by the API key, so those
+// records were written under a key no later build looks up. See envValue.js.
 const firebaseConfig = {
-  apiKey:            import.meta.env.VITE_FIREBASE_API_KEY,
-  authDomain:        import.meta.env.VITE_FIREBASE_AUTH_DOMAIN,
-  projectId:         import.meta.env.VITE_FIREBASE_PROJECT_ID,
-  storageBucket:     import.meta.env.VITE_FIREBASE_STORAGE_BUCKET,
-  messagingSenderId: import.meta.env.VITE_FIREBASE_MESSAGING_SENDER_ID,
-  appId:             import.meta.env.VITE_FIREBASE_APP_ID,
-  measurementId:     import.meta.env.VITE_FIREBASE_MEASUREMENT_ID,
+  apiKey:            envValue(import.meta.env.VITE_FIREBASE_API_KEY),
+  // On the production custom domain the page's own hostname serves the
+  // /__/auth/* helpers, so the Google popup shows "zedexams.com" instead of
+  // the env's firebaseapp.com domain — see authDomain.js for the rules.
+  authDomain:        resolveAuthDomain(
+    envValue(import.meta.env.VITE_FIREBASE_AUTH_DOMAIN),
+    typeof window !== 'undefined' ? window.location.hostname : ''
+  ),
+  projectId:         envValue(import.meta.env.VITE_FIREBASE_PROJECT_ID),
+  storageBucket:     envValue(import.meta.env.VITE_FIREBASE_STORAGE_BUCKET),
+  messagingSenderId: envValue(import.meta.env.VITE_FIREBASE_MESSAGING_SENDER_ID),
+  appId:             envValue(import.meta.env.VITE_FIREBASE_APP_ID),
+  measurementId:     envValue(import.meta.env.VITE_FIREBASE_MEASUREMENT_ID),
 }
 
 // Fail loudly and specifically when the build shipped without a usable
@@ -47,6 +64,18 @@ if (missingConfigKeys.length) {
 
 const app = initializeApp(firebaseConfig)
 
+// Arm the boot-session guard BEFORE getAuth(), and that order is the whole
+// point: getAuth() starts the SDK's initialisation, which re-verifies the
+// persisted user over the network and DELETES it on any failure that is not a
+// rejected fetch — a rate limit, a 5xx, an attestation refusal, an unmapped
+// server string. That deletion is what signs a working account out on reload.
+// The guard refuses it unless the server actually rejected the credential.
+// See ./authBootVerdict.js for the classification and why it errs toward
+// keeping the session.
+installAuthSessionGuard({
+  persistences: [indexedDBLocalPersistence, browserLocalPersistence],
+})
+
 export const auth    = getAuth(app)
 // Firestore offline persistence (audit A1.1) is configured here via the
 // modern cache API rather than the deprecated
@@ -60,9 +89,28 @@ export const db = initializeFirestore(app, {
   localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() }),
 })
 export const storage = getStorage(app)
-// Firebase Performance Monitoring. Guarded for non-window contexts (SSR /
-// service worker). Ships the perf SDK and starts collecting traces.
-export const perf = typeof window !== 'undefined' ? getPerformance(app) : null
+
+// Firebase Performance Monitoring — DEFERRED off the cold-start path.
+//
+// getPerformance(app) pulls the perf SDK into the eager bundle AND starts
+// auto-instrumentation (a PerformanceObserver + a network beacon) synchronously
+// at module load, competing with React's first mount on cold mobile loads — pure
+// overhead for the public landing page, which reports nothing actionable. Nothing
+// in the app imports `perf`, so we dynamic-import + init it on the first idle slot
+// after paint (mirroring the App Check deferral). This moves the perf SDK out of
+// the eager `firebase-vendor` chunk into its own lazy chunk and frees the main
+// thread during LCP. `perf` stays exported (null until init) for compatibility.
+export let perf = null
+if (typeof window !== 'undefined') {
+  // A plain 2s setTimeout (not requestIdleCallback): perf monitoring is entirely
+  // non-urgent, and this keeps the deferral independent of the App Check idle
+  // scheduling (which tests capture) so the two never interleave.
+  setTimeout(() => {
+    import('firebase/performance')
+      .then(({ getPerformance }) => { perf = getPerformance(app) })
+      .catch((err) => console.warn('[perf] deferred init failed:', err?.message || err))
+  }, 2000)
+}
 
 export const googleProvider = new GoogleAuthProvider()
 googleProvider.setCustomParameters({ prompt: 'select_account' })
@@ -70,19 +118,52 @@ googleProvider.setCustomParameters({ prompt: 'select_account' })
 // Persistent auth on every platform: learners and teachers stay signed in
 // across browser restarts and app relaunches. Closing the tab or killing
 // the Capacitor wrapper no longer ends the session — they were complaining
-// about having to sign in repeatedly. Web uses browserLocalPersistence
-// (IndexedDB-backed, falls back to localStorage); native uses
-// indexedDBLocalPersistence so the wrapper relaunch path keeps the session.
+// about having to sign in repeatedly.
+//
+// indexedDBLocalPersistence FIRST on every platform, web included. It used to
+// be native-only, with the web on browserLocalPersistence, and the two are not
+// interchangeable on the path that matters here: `browserLocalPersistence` is
+// localStorage-backed, so a session written by one and looked for in the other
+// is a session that is not found. The stored session in the incident
+// (`firebase:authUser:*` in IndexedDB, valid refresh token, cold load still
+// bounced to /login) lives in the IndexedDB store, so that is the store the
+// SDK must be reading. `browserLocalPersistence` stays as the fallback for the
+// environments where IndexedDB genuinely is not available — Safari private
+// mode, a locked-down WebView, a quota-exhausted profile — where losing the
+// session on restart beats failing to sign in at all.
+//
+// The lifecycle patch is applied BEFORE setPersistence, and that order is
+// load-bearing: the SDK registers its `visibilitychange` teardown lazily, on
+// the first listener added to the persistence instance, which setPersistence
+// is what triggers. See ./authPersistenceLifecycle.js for the wedge this
+// prevents.
+hardenAuthPersistenceLifecycle(indexedDBLocalPersistence)
+
 export function applyAuthPersistence() {
-  const persistence = isNativePlatform()
-    ? indexedDBLocalPersistence
-    : browserLocalPersistence
-  return setPersistence(auth, persistence).catch((e) => {
-    console.error('Failed to set auth persistence:', e)
-  })
+  return setPersistence(auth, indexedDBLocalPersistence)
+    .catch((e) => {
+      console.warn('[firebase] IndexedDB auth persistence unavailable, falling back to local storage:', e)
+      return setPersistence(auth, browserLocalPersistence)
+    })
+    .catch((e) => {
+      // Both stores refused. Auth still works for the life of the tab (the SDK
+      // falls back to in-memory), so this must not throw and take the app down
+      // with it — the user simply signs in again next visit.
+      console.error('Failed to set auth persistence:', e)
+    })
 }
 
-applyAuthPersistence()
+/**
+ * Resolves once persistence has been chosen. Every sign-in path awaits this.
+ *
+ * `setPersistence` is asynchronous, and a sign-in that starts before it settles
+ * writes the new session into whichever store the SDK was using at the time —
+ * which, on a cold start, is the in-memory default. That session is gone on the
+ * next load, which looks exactly like the bug this file is fixing. Awaiting a
+ * promise that is already resolved costs a microtask, so the guard is free on
+ * every call after the first.
+ */
+export const authPersistenceReady = applyAuthPersistence()
 
 // ── App Check (audit B3) ──────────────────────────────────────────────
 // Mints a short-lived attestation token the SDK forwards to Firestore,
@@ -90,26 +171,21 @@ applyAuthPersistence()
 // rejects (or, for now, just logs) calls without one — closes the
 // scraping vector on AI endpoints that cost real money.
 //
-// Web: reCAPTCHA v3 with a public site key. Silent — no checkbox or
-// challenge — unless the score drops below the configured threshold,
-// at which point the token mint fails and the gated call falls back
-// to whatever the server's enforce mode is.
+// Web: reCAPTCHA Enterprise with a public site key. Silent — no
+// checkbox or challenge — unless the score drops below the configured
+// threshold, at which point the token mint fails and the gated call
+// falls back to whatever the server's enforce mode is.
 //
 // Native (Capacitor / Android, audit B3 follow-up): Play Integrity via
-// `@capacitor-firebase/app-check`. The native plugin handles the
-// integrity-check round-trip with Google Play Services and surfaces
-// tokens through the Firebase JS SDK's CustomProvider hook so all
-// outbound Firestore/Storage/Functions calls from the WebView are
-// attested without any JS-level token plumbing.
-//
-// IMPORTANT: the npm package is intentionally NOT bundled here. To
-// activate Play Integrity, the operator runs:
-//   npm install @capacitor-firebase/app-check
-//   npx cap sync android
-// + completes the Firebase Console / Play Console setup documented
-// in docs/B3-PLAY-INTEGRITY-SETUP.md. Until then the runtime lookup
-// returns null and native traffic stays unattested — the same
-// soft-fail pattern as Sentry's DSN gating.
+// `@capacitor-firebase/app-check` (a project dependency since 2026-07).
+// The native plugin handles the integrity-check round-trip with Google
+// Play Services; a CustomProvider bridge below feeds its tokens into the
+// Firebase JS SDK so all outbound Firestore/Storage/Functions calls from
+// the WebView are attested. Attestation also needs the Firebase Console /
+// Play Console setup documented in docs/B3-PLAY-INTEGRITY-SETUP.md —
+// until that's done the plugin has no provider, token minting fails, and
+// the fail-open bridge sends the placeholder token (recorded server-side
+// as unattested, same as before).
 //
 // Plugin lookup uses `Capacitor.Plugins.FirebaseAppCheck` (runtime
 // registry) rather than `await import('@capacitor-firebase/app-check')`
@@ -128,10 +204,78 @@ applyAuthPersistence()
 // must be registered in Firebase Console → App Check → Apps → manage
 // debug tokens. Without that, the dev server can't mint legitimate
 // attestation tokens.
-const APPCHECK_RECAPTCHA_KEY = import.meta.env.VITE_FIREBASE_APPCHECK_RECAPTCHA_KEY
+// Trimmed like the rest: a whitespace-bearing site key fails attestation, and
+// a failed attestation is precisely what the placeholder path papers over.
+const APPCHECK_RECAPTCHA_KEY = envValue(import.meta.env.VITE_FIREBASE_APPCHECK_RECAPTCHA_KEY)
+
+// Report a placeholder App Check token to product analytics.
+//
+// Until this existed the fail-open path was unmeasurable BY CONSTRUCTION:
+// resilientGetToken never rejects, so a reCAPTCHA failing for a third of
+// learners produced exactly the same telemetry as one that never failed —
+// Sentry showed a single reCAPTCHA timeout in 90 days while placeholders were
+// being issued. `capture` no-ops without analytics consent and swallows its own
+// errors, so this can neither leak nor break the token path.
+//
+// `surface` distinguishes the web reCAPTCHA path from the native Play Integrity
+// bridge; they fail for entirely different reasons.
+function reportPlaceholder(surface) {
+  return (reason) => capture('appcheck_placeholder_issued', { surface, reason })
+}
+
+// Captured App Check handles so getAppCheckToken() can mint a token for the
+// raw-fetch HTTP/SSE endpoints. Firebase callables attach an App Check token
+// automatically; a plain fetch() does not, so those endpoints need the header
+// set by hand. Null until initAppCheck() runs (or when App Check is unconfigured).
+// jsAppCheck is the Firebase JS SDK instance (set on BOTH platforms — on
+// native it's the CustomProvider bridge below); nativeAppCheck is the raw
+// Capacitor plugin handle.
+let jsAppCheck = null
+let nativeAppCheck = null
+// One-shot guard. A second initializeAppCheck() (or a second reCAPTCHA render)
+// makes Google's reCAPTCHA SDK throw "reCAPTCHA placeholder element must be
+// empty" ASYNCHRONOUSLY — outside the try/catch below — which surfaces as an
+// unhandled error in Sentry. The try/catch only catches the synchronous
+// "already initialized" throw, so we also hard-gate re-entry here: App Check is
+// initialised exactly once per page, even if initAppCheck() is ever reached
+// twice (bfcache restore, a stray re-import, future callers).
+let appCheckInitStarted = false
+
+// Explicit, awaitable App Check readiness signal.
+//
+// App Check init is deliberately deferred off the cold-start path (see
+// scheduleAppCheckInit), so at boot there is a window where protected requests
+// can race ahead of the first token — the documented cause of intermittent 403s
+// once enforcement is enabled. Callers that want to hold a protected request
+// until attestation has SETTLED can now `await whenAppCheckReady()` instead of
+// guessing. It resolves (never rejects) when init finishes — success OR a
+// handled failure — or after a bounded timeout so a caller never hangs (e.g. a
+// web build with no reCAPTCHA key never initialises). This does NOT change the
+// existing fail-open token path: getAppCheckToken() still returns '' when no
+// token is available; readiness is an opt-in gate, not a new hard dependency.
+let appCheckReadyResolve
+const appCheckReadyPromise = new Promise((resolve) => { appCheckReadyResolve = resolve })
+let appCheckReadySettled = false
+function markAppCheckReady() {
+  if (appCheckReadySettled) return
+  appCheckReadySettled = true
+  // Tell appCheckResilient whether this page ever got a real attestation
+  // provider. Until this runs, `attestationDegraded()` answers TRUE for a
+  // build that declared it expects attestation (see setAttestationExpected
+  // below): before init there is no App Check token at all, and the enforced
+  // backends answer an unattested request with the same 401 they give a
+  // placeholder. A build that expected a provider and never got one (a native
+  // plugin that isn't registered, a reCAPTCHA render that threw) stays
+  // degraded for the life of the page, which is the honest answer: nothing on
+  // it is attested.
+  setAttestationArmed(Boolean(jsAppCheck || nativeAppCheck))
+  try { appCheckReadyResolve(getAppCheckClientState()) } catch { appCheckReadyResolve({ initialized: false }) }
+}
 
 async function initAppCheck() {
   if (typeof window === 'undefined') return
+  if (appCheckInitStarted) return
+  appCheckInitStarted = true
 
   // Native (Capacitor) path — Play Integrity via the Capacitor plugin.
   //
@@ -169,14 +313,53 @@ async function initAppCheck() {
       await FirebaseAppCheck.initialize({
         isTokenAutoRefreshEnabled: true,
       })
+      nativeAppCheck = FirebaseAppCheck
     } catch (err) {
       console.warn('[appCheck] native init failed:', err?.message || err)
+      return
+    }
+    // Bridge native (Play Integrity) tokens into the Firebase JS SDK. The
+    // Capacitor plugin above only configures the NATIVE Firebase SDK — the
+    // JS SDK running inside the WebView, which issues every Firestore /
+    // Storage / callable request, knows nothing about it until
+    // initializeAppCheck() is called with a provider. Without this bridge
+    // native traffic reaches the backend with no X-Firebase-AppCheck header
+    // at all — the "every callable shows missing" signature on
+    // /admin/app-check. resilientGetToken gives the bridge the same
+    // fail-open guarantee as the web path: an unconfigured or hung Play
+    // Integrity yields a short-lived placeholder instead of stalling
+    // Auth/Firestore (see appCheckResilient.js).
+    try {
+      const provider = new CustomProvider({
+        getToken: () => resilientGetToken(async () => {
+          const res = await FirebaseAppCheck.getToken()
+          if (!res || !res.token) return null
+          return {
+            token: res.token,
+            // @capacitor-firebase/app-check documents expireTimeMillis as
+            // Android/iOS-only, so this fallback should not fire on a phone —
+            // but if it ever does, the TTL must still outlive the SDK's
+            // five-minute refresh buffer. A shorter one does NOT merely "make
+            // the SDK re-request sooner", which is what this comment used to
+            // claim: it schedules the next refresh at zero delay, and the SDK
+            // then re-enters this provider in a tight loop across the Capacitor
+            // bridge. See APPCHECK_PLACEHOLDER_TTL_MS.
+            expireTimeMillis: res.expireTimeMillis || Date.now() + APPCHECK_PLACEHOLDER_TTL_MS,
+          }
+        }, { onPlaceholder: reportPlaceholder('play-integrity') }),
+      })
+      jsAppCheck = initializeAppCheck(app, {
+        provider,
+        isTokenAutoRefreshEnabled: true,
+      })
+    } catch (err) {
+      console.warn('[appCheck] native JS-SDK bridge init failed:', err?.message || err)
     }
     return
   }
 
-  // Web path — reCAPTCHA v3. Gated on the public site key being set
-  // so a build that hasn't been configured silently no-ops rather
+  // Web path — reCAPTCHA Enterprise. Gated on the public site key being
+  // set so a build that hasn't been configured silently no-ops rather
   // than crashing on init.
   if (!APPCHECK_RECAPTCHA_KEY) return
   if (import.meta.env.DEV) {
@@ -185,9 +368,89 @@ async function initAppCheck() {
     self.FIREBASE_APPCHECK_DEBUG_TOKEN = true
   }
   try {
-    initializeAppCheck(app, {
-      provider: new ReCaptchaV3Provider(APPCHECK_RECAPTCHA_KEY),
-      // Auto-refresh tokens behind the scenes; the SDK handles it.
+    // Fail-open reCAPTCHA (fixes the 2026-07-01 sign-in outage, originally on
+    // the reCAPTCHA v3 provider; the wrapper is provider-agnostic and now guards
+    // Enterprise the same way). The SDK attaches an App Check token to EVERY
+    // Auth + Firestore request even in Monitoring mode, so when reCAPTCHA crashes
+    // ("placeholder element must be empty") or hangs ("reCAPTCHA Timeout") the
+    // token never resolves and the request stalls — surfacing as
+    // auth/network-request-failed and Firestore "backend didn't respond within
+    // 10s" for many users at once. We wrap the reCAPTCHA Enterprise provider in a
+    // CustomProvider whose getToken races the real fetch against a short timeout
+    // and NEVER rejects (see appCheckResilient.js): a stuck reCAPTCHA yields a
+    // short-lived placeholder so sign-in proceeds, while a healthy reCAPTCHA
+    // passes its real token through untouched.
+    //
+    // CustomProvider does not forward initialize() to the wrapped provider, so
+    // we initialize the ReCaptchaEnterpriseProvider ourselves, lazily on first
+    // token request and guarded against a synchronous throw.
+    //
+    // The render itself can still die with "reCAPTCHA placeholder element must
+    // be empty": the SDK renders into a div with the FIXED id
+    // `fire_app_check_${app.name}`, and grecaptcha resolves that id to the
+    // FIRST matching node — so any stale or duplicate container (bfcache-
+    // restored DOM, an extension cloning nodes, a previous half-finished init)
+    // makes the render throw ASYNCHRONOUSLY inside grecaptcha.ready(), where no
+    // try/catch of ours can reach it. Worse than the noise: the SDK's internal
+    // `initialized` deferred never resolves after that throw, so EVERY later
+    // mint in the session times out into a placeholder — the session stays
+    // unattested until reload. Two defences:
+    //   1. remove any pre-existing container before initialize, so the SDK's
+    //      fresh div is the only match for the id;
+    //   2. if minting is still stuck on placeholders well after init (a broken
+    //      render never self-heals), clean up and re-initialize — bounded and
+    //      spaced so a genuinely-down reCAPTCHA can't cause an init loop.
+    const removeStaleRecaptchaContainers = () => {
+      try {
+        document
+          .querySelectorAll(`div[id="fire_app_check_${app.name}"]`)
+          .forEach((node) => node.remove())
+      } catch { /* DOM cleanup is best-effort */ }
+    }
+    const RECAPTCHA_RECOVERY_MAX_ATTEMPTS = 2
+    const RECAPTCHA_RECOVERY_MIN_AGE_MS = 60_000
+    const recaptcha = new ReCaptchaEnterpriseProvider(APPCHECK_RECAPTCHA_KEY)
+    let recaptchaInitialized = false
+    let recaptchaInitAt = 0
+    let consecutivePlaceholders = 0
+    let recoveryAttempts = 0
+    const provider = new CustomProvider({
+      getToken: async () => {
+        if (!recaptchaInitialized) {
+          recaptchaInitialized = true
+          recaptchaInitAt = Date.now()
+          removeStaleRecaptchaContainers()
+          try { recaptcha.initialize(app) } catch { /* redundant init is harmless */ }
+        }
+        const res = await resilientGetToken(() => recaptcha.getToken(), {
+          onPlaceholder: reportPlaceholder('recaptcha-enterprise'),
+        })
+        if (res.token !== APPCHECK_PLACEHOLDER_TOKEN) {
+          consecutivePlaceholders = 0
+          return res
+        }
+        consecutivePlaceholders += 1
+        // Two consecutive placeholder cycles (~2 min at the placeholder
+        // TTL) a minute or more after init is a stuck widget, not a slow first
+        // script load — re-initialize so the session regains real attestation.
+        if (
+          consecutivePlaceholders >= 2 &&
+          recoveryAttempts < RECAPTCHA_RECOVERY_MAX_ATTEMPTS &&
+          Date.now() - recaptchaInitAt >= RECAPTCHA_RECOVERY_MIN_AGE_MS
+        ) {
+          recoveryAttempts += 1
+          recaptchaInitAt = Date.now()
+          consecutivePlaceholders = 0
+          removeStaleRecaptchaContainers()
+          try { recaptcha.initialize(app) } catch { /* same guard as first init */ }
+        }
+        return res
+      },
+    })
+    jsAppCheck = initializeAppCheck(app, {
+      provider,
+      // Auto-refresh tokens behind the scenes; the SDK handles it. This also
+      // re-requests a real token soon after reCAPTCHA recovers from a placeholder.
       isTokenAutoRefreshEnabled: true,
     })
   } catch (err) {
@@ -197,52 +460,303 @@ async function initAppCheck() {
   }
 }
 
+/**
+ * Mint a current App Check token for manual attachment to the HTTP/SSE
+ * endpoints that a raw fetch() reaches (Zed chat, the teacher streams) — those
+ * don't get the automatic token a Firebase callable would. Never throws and
+ * never blocks: returns '' when App Check isn't initialised yet (e.g. the
+ * deferred web init hasn't run, or no reCAPTCHA key is configured) or token
+ * minting fails, so the caller just omits the header (the server records it as
+ * "missing", exactly as today — no regression).
+ *
+ * @returns {Promise<string>}
+ */
+export async function getAppCheckToken() {
+  try {
+    if (isNativePlatform()) {
+      if (!nativeAppCheck) return ''
+      const res = await nativeAppCheck.getToken()
+      return (res && res.token) || ''
+    }
+    if (!jsAppCheck) return ''
+    const res = await getToken(jsAppCheck, /* forceRefresh */ false)
+    return (res && res.token) || ''
+  } catch (err) {
+    console.warn('[appCheck] getAppCheckToken failed:', err?.message || err)
+    return ''
+  }
+}
+
+/**
+ * Gate a Cloud Storage WRITE on GENUINE attestation.
+ *
+ * App Check enforcement is ON for Storage (2026-08). Reads are unaffected —
+ * a download URL carrying a valid download token serves without App Check
+ * being consulted, which is why images keep rendering — but every SDK
+ * operation (uploadBytes / getDownloadURL / deleteObject / listAll) is
+ * rejected unless it carries a real token:
+ *   401 {"error":{"code":401,"message":"Firebase App Check token is invalid."}}
+ *
+ * The fail-open placeholder from appCheckResilient.js is exactly such an
+ * unrecognised token, and the SDK caches it for its whole 60s TTL, so
+ * without this gate one reCAPTCHA stall would refuse every upload for a
+ * minute and report it as `storage/unauthorized` — a permissions error the
+ * teacher cannot act on. Awaiting readiness first also closes the
+ * deferred-init race (scheduleAppCheckInit runs on an idle callback, so an
+ * upload issued in the first couple of seconds could otherwise outrun the
+ * first mint).
+ *
+ * Never throws. See assertStorageWriteAttested() for the throwing form.
+ *
+ * @returns {Promise<{ok: boolean, reason: string}>}
+ */
+export async function ensureStorageWriteAttestation() {
+  await whenAppCheckReady()
+  return resolveWriteAttestation({
+    configured: Boolean(jsAppCheck || nativeAppCheck),
+    placeholderToken: APPCHECK_PLACEHOLDER_TOKEN,
+    mintToken: async (forceRefresh) => {
+      if (isNativePlatform()) {
+        if (!nativeAppCheck) return ''
+        const res = await nativeAppCheck.getToken({ forceRefresh: Boolean(forceRefresh) })
+        return (res && res.token) || ''
+      }
+      if (!jsAppCheck) return ''
+      const res = await getToken(jsAppCheck, Boolean(forceRefresh))
+      return (res && res.token) || ''
+    },
+  })
+}
+
+/**
+ * ensureStorageWriteAttestation() in throwing form, for the upload paths.
+ * The message is about the DEVICE CHECK, not about permission: the user is
+ * entitled to upload, and retrying genuinely works once a real token mints.
+ *
+ * @throws {Error & {code: 'appcheck/unattested', reason: string}}
+ */
+export async function assertStorageWriteAttested() {
+  const verdict = await ensureStorageWriteAttestation()
+  if (verdict.ok) return verdict
+  const err = new Error(WRITE_BLOCKED_MESSAGE)
+  err.code = 'appcheck/unattested'
+  err.reason = verdict.reason
+  throw err
+}
+
+/**
+ * What the user is told when a sign-in/sign-up can't get a genuine App Check
+ * token. About the DEVICE CHECK, not about credentials — the copy above this
+ * would otherwise show "Login failed. Please try again.", which reads as a
+ * wrong password when the request never had a chance to succeed.
+ */
+export const AUTH_ATTESTATION_BLOCKED_MESSAGE =
+  "We couldn't verify this device just now. Please check your connection and try again in a moment."
+
+/**
+ * Gate an Auth call (sign-in, sign-up, Google) on GENUINE attestation — the
+ * same defence Storage writes already have above.
+ *
+ * App Check enforcement is ON for Firebase Authentication (2026-08). A
+ * request carrying the fail-open placeholder from appCheckResilient.js (a
+ * reCAPTCHA timeout, a crashed render, an empty result) is REJECTED by an
+ * enforced Identity Toolkit endpoint exactly like it is by Storage:
+ *   401 {"error":{"code":401,"message":"Firebase App Check token is invalid."}}
+ * — and because the SDK caches that placeholder for its whole 6-minute TTL
+ * (APPCHECK_PLACEHOLDER_TTL_MS), ONE reCAPTCHA hiccup locks sign-in out of
+ * the whole page for six minutes. Unlike Storage, nothing in the sign-in
+ * path checked for this before now, so every one of those six minutes showed
+ * the generic, unmapped "Login failed. Please try again." — indistinguishable
+ * from a wrong password. Confirmed live: Firebase Console → App Check → APIs
+ * shows Authentication at a sustained ~60% verified / 40% unverified while
+ * Storage sits at 100% and Firestore at 95% — Auth is uniquely exposed
+ * because it alone had no gate.
+ *
+ * Spends the same ONE forced refresh the Storage gate does before giving up,
+ * so a momentary reCAPTCHA stall recovers immediately instead of waiting out
+ * the whole placeholder TTL. Fails OPEN when App Check never initialised in
+ * this build at all (`configured: false`) — same reasoning as the Storage
+ * gate: blocking there breaks local dev/emulator use for no benefit, since an
+ * unenforced backend accepts the request and an enforced one rejects it with
+ * its own error either way. Never throws. See assertAuthAttested() for the
+ * throwing form the sign-in/sign-up paths actually call.
+ *
+ * @returns {Promise<{ok: boolean, reason: string}>}
+ */
+export async function ensureAuthAttestation() {
+  await whenAppCheckReady()
+  return resolveWriteAttestation({
+    configured: Boolean(jsAppCheck || nativeAppCheck),
+    placeholderToken: APPCHECK_PLACEHOLDER_TOKEN,
+    mintToken: async (forceRefresh) => {
+      if (isNativePlatform()) {
+        if (!nativeAppCheck) return ''
+        const res = await nativeAppCheck.getToken({ forceRefresh: Boolean(forceRefresh) })
+        return (res && res.token) || ''
+      }
+      if (!jsAppCheck) return ''
+      const res = await getToken(jsAppCheck, Boolean(forceRefresh))
+      return (res && res.token) || ''
+    },
+  })
+}
+
+/**
+ * ensureAuthAttestation() in throwing form, for Login.jsx / Register.jsx.
+ * The thrown code ('appcheck/unattested') is mapped in
+ * src/utils/friendlyErrors.js so it reaches friendlyAuthMessage()'s normal
+ * code → copy lookup rather than falling through to the generic fallback.
+ *
+ * @throws {Error & {code: 'appcheck/unattested', reason: string}}
+ */
+export async function assertAuthAttested() {
+  const verdict = await ensureAuthAttestation()
+  if (verdict.ok) return verdict
+  const err = new Error(AUTH_ATTESTATION_BLOCKED_MESSAGE)
+  err.code = 'appcheck/unattested'
+  err.reason = verdict.reason
+  throw err
+}
+
+/**
+ * Client-side App Check state for the /admin/app-check "this device"
+ * self-test. Answers, from inside the deployed bundle, the questions the
+ * server-side counters can't: did this build ship with a reCAPTCHA site key
+ * at all, and did App Check init actually run on this platform?
+ */
+export function getAppCheckClientState() {
+  return {
+    native: isNativePlatform(),
+    recaptchaKeyConfigured: Boolean(APPCHECK_RECAPTCHA_KEY),
+    initialized: Boolean(jsAppCheck || nativeAppCheck),
+  }
+}
+
+/**
+ * Await App Check readiness. Resolves with getAppCheckClientState() once init
+ * has settled (success or handled failure), or after `timeoutMs` so a caller is
+ * never blocked indefinitely. Never rejects. Opt-in — use it before issuing a
+ * protected request where you'd rather wait a beat for a token than race ahead
+ * of the first mint and eat a 403.
+ *
+ * @param {number} [timeoutMs=3000]
+ * @returns {Promise<{initialized:boolean, native?:boolean, recaptchaKeyConfigured?:boolean}>}
+ */
+export function whenAppCheckReady(timeoutMs = 3000) {
+  // Someone is waiting on attestation right now — start it instead of leaving
+  // it parked behind the idle callback. Idempotent (see runAppCheckInit).
+  if (typeof window !== 'undefined') runAppCheckInit()
+  return Promise.race([
+    appCheckReadyPromise,
+    new Promise((resolve) => {
+      const ms = Number.isFinite(timeoutMs) && timeoutMs >= 0 ? timeoutMs : 3000
+      setTimeout(() => resolve(getAppCheckClientState()), ms)
+    }),
+  ])
+}
+
 // Defer App Check off the cold-start critical path. On web, initAppCheck()
-// downloads + runs Google's reCAPTCHA v3 script (recaptcha/api.js), whose
-// main-thread work was competing with React's first mount and inflating real-
+// downloads + runs Google's reCAPTCHA Enterprise script (recaptcha/enterprise.js),
+// whose main-thread work was competing with React's first mount and inflating real-
 // user FCP/LCP on cold mobile loads (p75 LCP ~10s on /login). Scheduling it for
 // the first idle slot after paint frees the main thread for the app to render
 // first, then attestation initialises a beat later.
 //
-// Why this is safe: enforcement is soft today — the server LOGS unattested
-// calls rather than rejecting them (see the App Check note above) — and even
-// with eager init the earliest boot requests already raced ahead of the async
-// token mint, so the security posture is unchanged. The hard `timeout` cap
-// guarantees init still runs within a couple of seconds even on a busy thread,
-// so tokens are ready well before any user-driven AI call. NOTE: if hard
-// enforcement is ever turned on, revisit this deferral so the first protected
-// requests aren't issued before the first token mints. Failures inside
-// initAppCheck never reject (every path is caught internally).
+// Why this is safe: for the products still in Monitoring mode the server LOGS
+// unattested calls rather than rejecting them, and even with eager init the
+// earliest boot requests already raced ahead of the async token mint, so the
+// security posture is unchanged. The hard `timeout` cap guarantees init still
+// runs within a couple of seconds even on a busy thread, so tokens are ready
+// well before any user-driven AI call. Failures inside initAppCheck never
+// reject (every path is caught internally).
+//
+// STORAGE IS ENFORCED (2026-08), so the race this comment used to wave off is
+// real for Storage SDK calls issued during the first idle slot. Rather than
+// un-defer init — which would put reCAPTCHA back on the LCP critical path for
+// every visitor, including the ones who never touch Storage — the Storage
+// WRITE paths await whenAppCheckReady() through assertStorageWriteAttested().
+// A Storage READ needs no such gate: the download URL it produces carries its
+// own token and App Check is not consulted on that path.
+// Run init at most once and resolve the readiness promise when it settles,
+// whatever path it takes (initAppCheck never rejects — every failure is caught
+// internally). Shared by the deferred idle schedule AND by whenAppCheckReady():
+// a caller that is about to WAIT for attestation must not also wait for the idle
+// slot — that stacked up to 2.5s of idle deferral on top of the wait, which is
+// the cold-load delay signed-out visitors saw on /papers and the paper quiz.
+let appCheckRunPromise = null
+function runAppCheckInit() {
+  if (!appCheckRunPromise) {
+    appCheckRunPromise = Promise.resolve(initAppCheck()).finally(markAppCheckReady)
+  }
+  return appCheckRunPromise
+}
+
 function scheduleAppCheckInit() {
-  if (typeof window === 'undefined') { initAppCheck(); return }
+  const run = runAppCheckInit
+  if (typeof window === 'undefined') { run(); return }
+  // ── A DEVICE THAT HOLDS A SESSION CANNOT AFFORD THE DEFERRAL ────────────
+  //
+  // App Check enforcement is ON for Firebase Authentication, and `getAuth()`
+  // above starts the SDK's boot check the moment this module finishes
+  // evaluating: `_reloadWithoutSaving` posts to
+  // identitytoolkit.googleapis.com/v1/accounts:lookup. On the idle path that
+  // request goes out with NO X-Firebase-AppCheck header, and an enforced
+  // Identity Platform answers
+  //
+  //   401 {"error":{"code":401,"message":"Firebase App Check token is invalid."}}
+  //
+  // which the SDK reads as "this persisted user could not be verified" and
+  // deletes the record from IndexedDB before `onAuthStateChanged` has fired
+  // once. Every reload is a cold load, so every reload signed the user out.
+  //
+  // Running init SYNCHRONOUSLY here is enough to fix the order, and the reason
+  // is worth stating: `getAuth()` is synchronous but its initialisation is
+  // not — every step of it resumes in a microtask, which cannot run until this
+  // module's synchronous evaluation completes. `initAppCheck()`'s own web path
+  // reaches `initializeAppCheck(app, …)` before its first `await`, so the
+  // app-check-internal component is registered before the SDK builds the boot
+  // request's headers.
+  //
+  // Only for a device that HAS a session. The reCAPTCHA Enterprise script is
+  // what the deferral exists to keep off the LCP path, and a signed-out
+  // visitor on the marketing page makes no session-verification request at
+  // all — nothing to protect, so nothing to pay for. A returning user usually
+  // has a valid App Check token already cached in IndexedDB, so for them this
+  // is a cache read rather than a reCAPTCHA round-trip.
+  if (hasAuthSessionHint()) { run(); return }
   if (typeof window.requestIdleCallback === 'function') {
-    window.requestIdleCallback(() => initAppCheck(), { timeout: 2500 })
+    window.requestIdleCallback(() => run(), { timeout: 2500 })
   } else {
-    setTimeout(() => initAppCheck(), 1000)
+    setTimeout(() => run(), 1000)
   }
 }
+// Declared BEFORE init runs, so the window between module load and the first
+// token is recognisable as "attestation missing" rather than "attestation
+// fine". Native attests through Play Integrity; the web build attests only
+// when a reCAPTCHA site key shipped.
+setAttestationExpected(isNativePlatform() || Boolean(APPCHECK_RECAPTCHA_KEY))
 scheduleAppCheckInit()
 
-// Firebase Cloud Messaging — initialised only when the browser actually
-// supports web push (Service Worker + PushManager APIs) and we're not
-// inside the Capacitor wrapper. The wrapper uses the native push plugin
-// in a separate code path. `messaging` stays null on iOS Safari < 16.4,
-// private-mode browsers, and Capacitor — callers in src/utils/fcm.js
-// guard on the null and degrade gracefully (the permission prompt
-// simply never renders).
-let messagingInstance = null
-try {
-  if (
-    typeof window !== 'undefined'
-    && 'serviceWorker' in navigator
-    && 'PushManager' in window
-    && !isNativePlatform()
-  ) {
-    messagingInstance = getMessaging(app)
+// Firebase Cloud Messaging — initialised only when Firebase's own
+// isSupported() confirms the browser has every required API (Service
+// Worker, PushManager, IndexedDB, Notification, etc.) and we're not
+// inside the Capacitor wrapper. Using isSupported() instead of manual
+// API-presence checks prevents the messaging/unsupported-browser error
+// that was thrown on feature-phone browsers and headless environments
+// that expose serviceWorker/PushManager stubs but lack the full API set.
+// `messaging` resolves to null on iOS Safari < 16.4, private-mode
+// browsers, and Capacitor — callers in src/services/notifications/fcm.js await this
+// Promise and degrade gracefully (the permission prompt simply never renders).
+export const messaging = (async () => {
+  try {
+    if (isNativePlatform() || typeof window === 'undefined') return null
+    const supported = await isSupported()
+    if (!supported) return null
+    return getMessaging(app)
+  } catch (err) {
+    console.warn('Firebase Messaging init failed:', err)
+    return null
   }
-} catch (err) {
-  console.warn('Firebase Messaging init failed:', err)
-}
-export const messaging = messagingInstance
+})()
 
 export default app

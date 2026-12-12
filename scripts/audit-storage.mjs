@@ -33,8 +33,11 @@
  * orphan candidate.
  */
 
-import admin from "firebase-admin";
+import { loadAdminSdk } from './lib/adminSdk.mjs'
 import process from "node:process";
+import {paperStoragePaths} from "./lib/paperStoragePaths.mjs";
+import {questionDocPaths, parentDocPaths, bankRowPaths, LIVE_REF_SOURCES} from "./lib/liveImageRefs.mjs";
+const admin = await loadAdminSdk()
 
 const argv = process.argv.slice(2);
 function flag(name) {
@@ -68,8 +71,8 @@ if (!process.env.GOOGLE_APPLICATION_CREDENTIALS) {
 }
 
 admin.initializeApp({projectId: PROJECT_ID});
-const db = admin.firestore();
-const bucket = admin.storage().bucket();
+const db = admin.getFirestore();
+const bucket = admin.getStorage().bucket();
 
 const PREFIXES = [
   "lesson-files/",
@@ -80,6 +83,11 @@ const PREFIXES = [
   "papers/",
   "invoices/",
   "syllabi/",
+  // Pictures owned by question-bank rows (functions/questionBankImages/).
+  // Nothing deletes these on the request path — a deleted bank row leaves
+  // them, because a paper question inserted from it may still show them —
+  // so this audit is what reclaims the ones nothing references any more.
+  "question-bank-images/",
 ];
 
 const cutoffMs = Date.now() - MIN_AGE_DAYS * 24 * 60 * 60 * 1000;
@@ -151,59 +159,59 @@ async function liveLessonBatches(uid) {
 }
 
 async function liveQuestionImagePaths() {
-  // collectionGroup("questions") returns every question subcollection
-  // across quizzes/ AND assessments/ in one walk, which is all we need.
+  // Every document that can show a quiz/assessment image: question docs
+  // (collectionGroup reaches quizzes/ AND assessments/ in one walk), the
+  // paper and quiz documents themselves (passage pictures), and question-bank
+  // rows (which share the paper's files). Field lists live in
+  // lib/liveImageRefs.mjs, beside the triggers' own collector. No bucket
+  // name is passed: a URL naming any bucket still marks its path live, as the
+  // audit always did — a delete tool should err towards keeping a file.
   // Expensive on big datasets but unavoidable for bucket-wide orphan
   // detection.
   const paths = new Set();
-  const qSnap = await db.collectionGroup("questions").get();
-  for (const q of qSnap.docs) {
-    const data = q.data() || {};
-    const collect = (url) => {
-      const p = parsePathFromUrl(url);
-      if (p) paths.add(p);
-    };
-    collect(data.imageUrl);
-    if (Array.isArray(data.optionMedia)) {
-      for (const slot of data.optionMedia) collect(slot && slot.imageUrl);
-    }
-    if (data.passage && typeof data.passage === "object") {
-      collect(data.passage.imageUrl);
-    }
+  const add = (list) => {
+    for (const p of list) paths.add(p);
+  };
+  for (const group of LIVE_REF_SOURCES.questionGroups) {
+    const snap = await db.collectionGroup(group).get();
+    for (const d of snap.docs) add(questionDocPaths(d.data(), null));
+  }
+  for (const name of LIVE_REF_SOURCES.bankCollections) {
+    const snap = await db.collection(name).get();
+    for (const d of snap.docs) add(bankRowPaths(d.data(), null));
+  }
+  for (const name of LIVE_REF_SOURCES.parentCollections) {
+    const snap = await db.collection(name).get();
+    for (const d of snap.docs) add(parentDocPaths(d.data(), null));
   }
   return paths;
 }
 
-function parsePathFromUrl(url) {
-  if (!url) return null;
-  const str = String(url);
-  if (str.startsWith("gs://")) {
-    const rest = str.slice("gs://".length);
-    const slash = rest.indexOf("/");
-    return slash > 0 ? rest.slice(slash + 1) : null;
-  }
-  const fb = str.match(
-    /^https:\/\/firebasestorage\.googleapis\.com\/v0\/b\/[^/]+\/o\/([^?]+)/,
-  );
-  if (fb) {
-    try { return decodeURIComponent(fb[1]); } catch { return null; }
-  }
-  const sg = str.match(/^https:\/\/storage\.googleapis\.com\/[^/]+\/([^?]+)/);
-  if (sg) {
-    try { return decodeURIComponent(sg[1]); } catch { return null; }
-  }
-  return null;
-}
+/** Paper docs holding an asset entry with no readable path — see below. */
+const UNREADABLE_PAPER_ASSETS = [];
 
+/**
+ * Every Storage path a live pastPapers doc still points at.
+ *
+ * The per-document logic lives in scripts/lib/paperStoragePaths.mjs so it is
+ * unit-testable — this file initialises the Admin SDK and runs main() on load,
+ * so nothing in it could be reached from a test, and that is how `assets[]`
+ * went unread long enough to make every scanned page in the archive look like
+ * an orphan. See that module for the full account.
+ *
+ * `.select()` is deliberately NOT used. A projection is what made the omission
+ * invisible in the first place — the code silently sees nothing for fields it
+ * forgot to name — and `assets[]` is a heavy array whose element shape has
+ * changed before. Reading whole documents costs the same number of document
+ * reads; only bytes differ, on a collection sized in the hundreds.
+ */
 async function livePaperPaths() {
   const paths = new Set();
-  const snap = await db.collection("pastPapers")
-    .select("pdfPath", "markSchemePath").get();
+  const snap = await db.collection("pastPapers").get();
   for (const d of snap.docs) {
-    const pdf = d.get("pdfPath");
-    const ms = d.get("markSchemePath");
-    if (pdf) paths.add(String(pdf));
-    if (ms) paths.add(String(ms));
+    const {paths: docPaths, unreadable} = paperStoragePaths(d.data());
+    for (const p of docPaths) paths.add(p);
+    for (let i = 0; i < unreadable; i += 1) UNREADABLE_PAPER_ASSETS.push(d.id);
   }
   return paths;
 }
@@ -275,7 +283,7 @@ async function findOrphans(summaries) {
   // --- quiz-images / assessment-images: any path not referenced by a
   // question doc is an orphan.
   const livePaths = await liveQuestionImagePaths();
-  for (const prefix of ["quiz-images/", "assessment-images/"]) {
+  for (const prefix of ["quiz-images/", "assessment-images/", "question-bank-images/"]) {
     const s = summaries.get(prefix);
     if (!s) continue;
     for (const f of s.files) {
@@ -375,6 +383,21 @@ async function main() {
 
   console.log("## Orphan scan\n");
   const orphans = await findOrphans(summaries);
+  if (UNREADABLE_PAPER_ASSETS.length) {
+    // A paper asset entry whose path we could not read means its blob is not
+    // in the live set, so it is about to be called an orphan. Say so loudly
+    // BEFORE the list: this is the one class of "orphan" here that may be a
+    // parsing failure on our side rather than a genuinely unreferenced file,
+    // and --delete does not distinguish them.
+    const ids = [...new Set(UNREADABLE_PAPER_ASSETS)];
+    console.log(
+      `> WARNING: ${UNREADABLE_PAPER_ASSETS.length} asset entr(ies) across ` +
+      `${ids.length} pastPapers doc(s) have no readable \`path\`. Their blobs ` +
+      `cannot be matched and may appear below as orphans. Inspect before ` +
+      `deleting: ${ids.slice(0, 10).join(", ")}` +
+      `${ids.length > 10 ? ` … +${ids.length - 10} more` : ""}\n`,
+    );
+  }
   if (orphans.length === 0) {
     console.log("No orphans found above the age cutoff. Nothing to do.");
     return;

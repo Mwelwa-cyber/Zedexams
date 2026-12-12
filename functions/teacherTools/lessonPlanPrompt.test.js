@@ -44,7 +44,7 @@ Module._load = function(id, parent, isMain) {
   return originalLoad(id, parent, isMain);
 };
 
-const {buildUserPrompt} = require("./lessonPlanPrompt");
+const {buildUserPrompt, SYSTEM_PROMPT, PROMPT_VERSION} = require("./lessonPlanPrompt");
 const {sanitizeInputs} = require("./generateLessonPlan");
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
@@ -177,6 +177,33 @@ console.log("\nbuildUserPrompt — Previous Curriculum emits coveredActivities b
   ok("prev: lessonFocus included in previous mode", prompt.includes("Sandy soil and loam"));
 }
 
+// ── buildUserPrompt — resourceLevel (school equipment) ───────────────────────
+
+console.log("\nbuildUserPrompt — resourceLevel");
+
+{
+  const prompt = buildUserPrompt(baseInputs({resourceLevel: "low"}));
+  ok("resourceLevel low: LOW-RESOURCE line present", prompt.includes("LOW-RESOURCE RURAL SCHOOL"));
+  ok("resourceLevel low: hard constraint present", prompt.includes("HARD CONSTRAINT"));
+  ok("resourceLevel low: forbids printing/projection", prompt.includes("Do NOT include any activity that needs printing"));
+}
+
+{
+  const prompt = buildUserPrompt(baseInputs({resourceLevel: "basic"}));
+  ok("resourceLevel basic: BASIC line present", prompt.includes("School resources: BASIC"));
+  ok("resourceLevel basic: no low-resource hard constraint", !prompt.includes("HARD CONSTRAINT"));
+}
+
+{
+  const prompt = buildUserPrompt(baseInputs({resourceLevel: "full"}));
+  ok("resourceLevel full: WELL-RESOURCED line present", prompt.includes("WELL-RESOURCED"));
+}
+
+{
+  const prompt = buildUserPrompt(baseInputs());
+  ok("resourceLevel absent: no School resources line", !prompt.includes("School resources:"));
+}
+
 // ── sanitizeInputs — new fields ───────────────────────────────────────────────
 
 console.log("\nsanitizeInputs — new curriculum fields");
@@ -237,6 +264,16 @@ console.log("\nsanitizeInputs — new curriculum fields");
 }
 
 {
+  // resourceLevel: allowlisted values pass, anything else becomes ""
+  const low = sanitizeInputs({grade: "G4", subject: "english", topic: "Nouns", resourceLevel: "LOW"});
+  ok("sanitize: resourceLevel 'LOW' normalised to 'low'", low.resourceLevel === "low");
+  const bogus = sanitizeInputs({grade: "G4", subject: "english", topic: "Nouns", resourceLevel: "mega"});
+  ok("sanitize: unknown resourceLevel becomes ''", bogus.resourceLevel === "");
+  const absent = sanitizeInputs({grade: "G4", subject: "english", topic: "Nouns"});
+  ok("sanitize: absent resourceLevel becomes ''", absent.resourceLevel === "");
+}
+
+{
   // Non-array learningActivities / selectedOutcomes / coveredActivities should become []
   const result = sanitizeInputs({
     grade: "G4",
@@ -269,6 +306,27 @@ console.log("\nsanitizeInputs — new curriculum fields");
   ok("sanitize: lessonFocus truncated to 200", result.lessonFocus.length === 200);
 }
 
-// ── Summary ───────────────────────────────────────────────────────────────────
+// ── General competences ↔ lesson goal / rationale ─────────────────────────────
+// The server prompt quotes the shared directive literally (it is built at
+// module load and cannot import ESM synchronously). If the two copies drift,
+// the studio and the server ask for different plans.
 
-console.log(`\n${passed} tests passed.\n`);
+(async () => {
+  console.log("\nSYSTEM_PROMPT — competence link");
+  const {COMPETENCE_LINK_DIRECTIVE} =
+    await import("../shared/lessonPlan/competenceLinkCore.js");
+  ok("prompt version bumped to lesson_plan.v4", PROMPT_VERSION === "lesson_plan.v4");
+  ok("SYSTEM_PROMPT quotes the shared competence directive verbatim",
+      SYSTEM_PROMPT.includes(COMPETENCE_LINK_DIRECTIVE));
+  ok("SYSTEM_PROMPT keeps the lesson goal to ONE SMART sentence",
+      /LESSON GOAL — one SMART sentence/.test(SYSTEM_PROMPT));
+  ok("user prompt asks for a goal that shows the competences",
+      /shows the general competences/.test(buildUserPrompt(baseInputs())));
+  ok("user prompt asks the rationale to name the competences the methods develop",
+      /naming the competences they develop/.test(buildUserPrompt(baseInputs())));
+
+  console.log(`\n${passed} tests passed.\n`);
+})().catch((err) => {
+  console.error(err);
+  process.exitCode = 1;
+});

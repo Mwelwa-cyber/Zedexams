@@ -1,0 +1,38 @@
+/*
+ * notesHub.css — the prototype-v4 Notes revision hub (learner redesign
+ * step 8), in the scoped `.lhx` learner design system. Builds on
+ * src/shared/styles/learnerTheme.css tokens; imported by
+ * LearnerNotesList. Night mode falls out of the token flip.
+ *
+ * The topic-row rules moved to learnerTheme.css when the subject screen
+ * started rendering the same row (the mockup uses one row shape for
+ * both), leaving the search field as the only hub-specific style.
+ */
+
+.lhx-note-search {
+  width: 100%;
+  border: none; outline: none;
+  border-radius: 16px; padding: 14px 16px;
+  font: inherit; font-weight: 700; font-size: 14px;
+  background: var(--lhx-card); color: var(--lhx-ink);
+  box-shadow: var(--lhx-shadow);
+}
+.lhx-note-search::placeholder { color: var(--lhx-muted); }
+
+/* ── Row affordances: learned state + per-note offline download ──── */
+
+/* The row is a flex pair, not one button: a download control nested
+   inside the open-the-note button would be invalid HTML and would fire
+   both actions on one tap. */
+.lhx-note-row { display: flex; align-items: stretch; gap: 8px; }
+.lhx-note-row .lhx-topic-row { flex: 1; min-width: 0; }
+
+.lhx-note-dl {
+  flex-shrink: 0; width: 44px; border: 0; border-radius: 16px;
+  background: var(--lhx-card); color: var(--lhx-indigo-text);
+  box-shadow: var(--lhx-shadow); font-size: 16px; cursor: pointer;
+  font-family: inherit;
+}
+.lhx-note-dl:disabled { opacity: 0.6; cursor: default; }
+
+.lhx-note-offline-badge { font-weight: 700; }

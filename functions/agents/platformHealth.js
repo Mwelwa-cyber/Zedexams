@@ -12,10 +12,12 @@
  */
 
 const {onCall, HttpsError} = require("firebase-functions/v2/https");
+const {assertVerifiedAuth} = require("../authGuard");
+const {assertCallableRateLimit} = require("../rateLimit");
 const {defineSecret} = require("firebase-functions/params");
-const admin = require("firebase-admin");
+const {FieldValue, getFirestore} = require("firebase-admin/firestore");
 
-const {getUserRole} = require("../aiService");
+const {getUserRole, isAdminRole} = require("../aiService");
 const {anthropicFetch} = require("../anthropicFetch");
 const {
   getActiveKbState,
@@ -24,7 +26,14 @@ const {
 
 const ANTHROPIC_URL = "https://api.anthropic.com/v1/messages";
 const ANTHROPIC_VERSION = "2023-06-01";
-const APPCHECK_ENFORCE_CALLABLE = process.env.APPCHECK_ENFORCE === "1";
+const {resolveAppCheckEnforcement} = require("../appCheckEnforcement");
+// Graduated App Check enforcement — see functions/appCheckEnforcement.js.
+// APPCHECK_ENFORCE=1 enforces every endpoint; APPCHECK_ENFORCE_LABELS="<label>,…"
+// enforces only the named ones (canary); neither = observe-only (default).
+const APPCHECK_ENFORCEMENT = resolveAppCheckEnforcement(process.env);
+function shouldEnforceAppCheck(label) {
+  return APPCHECK_ENFORCEMENT.enforces(label);
+}
 
 const AGENT_IDS = ["aria", "cala", "reva", "pubo", "quill", "vex"];
 
@@ -43,11 +52,9 @@ const SAMPLE_BRIEF = {
 };
 
 async function requireAdmin(request) {
-  if (!request.auth) {
-    throw new HttpsError("unauthenticated", "Please sign in first.");
-  }
+  await assertVerifiedAuth(request);
   const role = await getUserRole(request.auth.uid);
-  if (role !== "admin") {
+  if (!isAdminRole(role)) {
     throw new HttpsError("permission-denied", "Admins only.");
   }
   return request.auth.uid;
@@ -110,7 +117,7 @@ async function pingAnthropic(anthropicApiKeySecret) {
 }
 
 async function readAgentControl() {
-  const db = admin.firestore();
+  const db = getFirestore();
   const out = {};
   await Promise.all(AGENT_IDS.map(async (id) => {
     const snap = await db.doc(`agentControl/${id}`).get().catch(() => null);
@@ -150,7 +157,7 @@ async function summariseKb() {
 }
 
 async function summariseRecentJobs() {
-  const db = admin.firestore();
+  const db = getFirestore();
   const snap = await db.collection("agentJobs")
     .orderBy("createdAt", "desc")
     .limit(50)
@@ -183,12 +190,15 @@ function createGetPlatformHealth(anthropicApiKeySecret) {
   return onCall({
     secrets: [anthropicApiKeySecret],
     region: "us-central1",
+    // Admin-only: one instance serves 80 concurrent requests, and an uncapped
+    // callable reserves up to 100 vCPUs of the us-central1 CPU quota.
+    maxInstances: 2,
     timeoutSeconds: 30,
     memory: "256MiB",
-    enforceAppCheck: APPCHECK_ENFORCE_CALLABLE,
-    consumeAppCheckToken: true,
+    enforceAppCheck: shouldEnforceAppCheck("getPlatformHealth"),
   }, async (request) => {
     await requireAdmin(request);
+    await assertCallableRateLimit(request, {action: "getPlatformHealth", userPerMin: 30});
     const [anthropic, agentControl, kb, recentJobs] = await Promise.all([
       pingAnthropic(anthropicApiKeySecret),
       readAgentControl(),
@@ -212,13 +222,15 @@ function createGetPlatformHealth(anthropicApiKeySecret) {
 function createInitializeAgentPipeline() {
   return onCall({
     region: "us-central1",
+    // Admin-only: one instance serves 80 concurrent requests, and an uncapped
+    // callable reserves up to 100 vCPUs of the us-central1 CPU quota.
+    maxInstances: 2,
     timeoutSeconds: 30,
     memory: "256MiB",
-    enforceAppCheck: APPCHECK_ENFORCE_CALLABLE,
-    consumeAppCheckToken: true,
+    enforceAppCheck: shouldEnforceAppCheck("initializeAgentPipeline"),
   }, async (request) => {
     const uid = await requireAdmin(request);
-    const db = admin.firestore();
+    const db = getFirestore();
     const created = [];
     const skipped = [];
     await Promise.all(AGENT_IDS.map(async (id) => {
@@ -231,9 +243,9 @@ function createInitializeAgentPipeline() {
       await ref.set({
         paused: false,
         createdBy: uid,
-        createdAt: admin.firestore.FieldValue.serverTimestamp(),
+        createdAt: FieldValue.serverTimestamp(),
         updatedBy: uid,
-        updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+        updatedAt: FieldValue.serverTimestamp(),
         initializedByHealthPanel: true,
       });
       created.push(id);
@@ -245,13 +257,15 @@ function createInitializeAgentPipeline() {
 function createRunSampleAgentJob() {
   return onCall({
     region: "us-central1",
+    // Admin-only: one instance serves 80 concurrent requests, and an uncapped
+    // callable reserves up to 100 vCPUs of the us-central1 CPU quota.
+    maxInstances: 2,
     timeoutSeconds: 30,
     memory: "256MiB",
-    enforceAppCheck: APPCHECK_ENFORCE_CALLABLE,
-    consumeAppCheckToken: true,
+    enforceAppCheck: shouldEnforceAppCheck("runSampleAgentJob"),
   }, async (request) => {
     const uid = await requireAdmin(request);
-    const db = admin.firestore();
+    const db = getFirestore();
     const ref = db.collection("agentJobs").doc();
     await ref.set({
       agentId: "aria",
@@ -259,8 +273,8 @@ function createRunSampleAgentJob() {
       status: "queued",
       input: SAMPLE_BRIEF,
       createdBy: uid,
-      createdAt: admin.firestore.FieldValue.serverTimestamp(),
-      updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+      createdAt: FieldValue.serverTimestamp(),
+      updatedAt: FieldValue.serverTimestamp(),
       origin: "platformHealthPanel",
     });
     return {ok: true, jobId: ref.id};

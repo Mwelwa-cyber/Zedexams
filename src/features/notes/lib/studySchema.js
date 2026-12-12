@@ -40,6 +40,118 @@ const blockSchemas = {
   exam:       z.object({ id: str.optional(), type: z.literal('exam'),       q: str, a: str }),
   mistake:    z.object({ id: str.optional(), type: z.literal('mistake'),    wrong: str, correct: str }),
   quiz:       z.object({ id: str.optional(), type: z.literal('quiz'),       quizId: str.optional().default(''), quizTitle: str.optional().default(''), questionCount: z.number().int().nullable().optional() }),
+
+  // ── Reader-engine blocks (learner redesign step 3) ────────────────
+  // The interactive vocabulary of the prototype-v3 note reader. Notes
+  // regenerated through the pipeline carry these; their presence is what
+  // routes a study note into the new ReaderEngine (see readerCore.js).
+  // All shapes are maps/arrays-of-maps — Firestore forbids nested arrays.
+
+  // Section key points — shown in Revise mode (Learn mode hides them the
+  // way the prototype does; the practice blocks invert).
+  keypoints: z.object({ id: str.optional(), type: z.literal('keypoints'), items: strArr }),
+
+  // Keyword glossary — never rendered as a block. Paragraph text marks
+  // keywords as [[word]]; the reader resolves them here and opens the
+  // word-explainer sheet (meaning · how to use it · examples).
+  glossary: z.object({
+    id: str.optional(),
+    type: z.literal('glossary'),
+    entries: z.array(z.object({
+      word: str,
+      meaning: str,
+      how: str.optional().default(''),
+      examples: strArr.optional().default([]),
+    })),
+  }),
+
+  // "YOUR TURN" practice: chips; wrong picks shake and stay tappable,
+  // the correct pick locks the card with its feedback line.
+  practice: z.object({
+    id: str.optional(),
+    type: z.literal('practice'),
+    q: str,
+    options: z.array(z.object({ text: str, correct: z.boolean().optional().default(false) })).min(2),
+    correctNote: str.optional().default(''),
+  }),
+
+  // SECTION CHECK with remediation: a wrong pick opens "Let's look at it
+  // again" — explanation + example + a similar retry question — instead
+  // of just marking the answer red.
+  sectioncheck: z.object({
+    id: str.optional(),
+    type: z.literal('sectioncheck'),
+    label: str.optional().default(''),
+    q: str,
+    options: z.array(z.object({ text: str, correct: z.boolean().optional().default(false) })).min(2),
+    remediation: z.object({
+      explain: str,
+      example: str.optional().default(''),
+      retryQ: str,
+      retryOptions: z.array(z.object({ text: str, correct: z.boolean().optional().default(false) })).min(2),
+      retryHint: str.optional().default(''),
+    }),
+  }),
+
+  // Label-the-diagram: drag each word onto its box (or tap word → tap
+  // box). Anchors are normalised 0–1 fractions of the rendered image.
+  labeldiagram: z.object({
+    id: str.optional(),
+    type: z.literal('labeldiagram'),
+    url: str,
+    alt: str.optional().default(''),
+    instructions: str.optional().default(''),
+    items: z.array(z.object({
+      key: str.optional().default(''),
+      label: str,
+      x: z.number().min(0).max(1),
+      y: z.number().min(0).max(1),
+    })).min(2),
+  }),
+
+  // ── The three shapes the Digestive System note needs ──────────────
+  // Added when that note was authored to the mockup's depth. Each is a
+  // distinct idea rather than a restyle of an existing block, which is
+  // why none of them is `bullets` with a class name.
+
+  // "STARTS IN 👄 Mouth → ENDS IN 🌀 Small intestine". Two labelled boxes
+  // and an arrow: the one fact a learner is asked for most often, given
+  // its own shape so it survives being skim-read.
+  startend: z.object({
+    id: str.optional(),
+    type: z.literal('startend'),
+    startLabel: str.optional().default('STARTS IN'),
+    endLabel: str.optional().default('ENDS IN'),
+    start: str,
+    end: str,
+  }),
+
+  // An ordered pipeline drawn as cards with arrows between — the journey
+  // of food. Deliberately NOT `numbers`: that renders an <ol>, and the
+  // point here is that each step FEEDS the next, which a bare list does
+  // not say. `note` is the trailing half of a step ("— teeth chew").
+  flow: z.object({
+    id: str.optional(),
+    type: z.literal('flow'),
+    steps: z.array(z.object({ text: str, note: str.optional().default('') })).min(2),
+  }),
+
+  // Tap-to-explore grid (the spec's `tapExplore`): a card per item, and
+  // tapping one opens a sheet with a real picture and what it does.
+  // `parts` is the optional extra paragraph the small and large
+  // intestines carry ("2 parts: ① Duodenum … ② Ileum …").
+  tapexplore: z.object({
+    id: str.optional(),
+    type: z.literal('tapexplore'),
+    prompt: str.optional().default(''),
+    items: z.array(z.object({
+      key: str.optional().default(''),
+      name: str,
+      url: str.optional().default(''),
+      role: str,
+      parts: str.optional().default(''),
+    })).min(2),
+  }),
 }
 
 export const studyBlockSchema = z.discriminatedUnion(
@@ -48,6 +160,19 @@ export const studyBlockSchema = z.discriminatedUnion(
 )
 
 export const studyBlocksWriteSchema = z.array(studyBlockSchema).max(MAX_STUDY_BLOCKS)
+
+/**
+ * True when ONE block would survive `coerceStudyBlocks`. The editor uses
+ * this to flag a block that autosave is about to drop — coerceStudyBlocks
+ * discards an invalid block silently (right for the read side, where a
+ * partly-broken doc must still render), so without a warning at edit time
+ * an author's half-finished block simply vanishes on the next autosave.
+ */
+export function isValidStudyBlock(block) {
+  if (!block || typeof block !== 'object' || typeof block.type !== 'string') return false
+  const schema = blockSchemas[block.type]
+  return !!schema && schema.passthrough().safeParse(block).success
+}
 
 /**
  * Read-side normaliser. Returns a clean blocks array — never throws.

@@ -22,17 +22,23 @@ function readStored() {
   try { return normalizeSbaCurriculum(localStorage.getItem(STORAGE_KEY)) } catch { return null }
 }
 
-// Old-curriculum mark-sheet / plan drafts are stored under these prefixes with
-// no `cbc:` segment (new-curriculum drafts add it), so any such key is old work.
-const OLD_DRAFT_PREFIXES = ['examprep:sba-tracker:draft:', 'examprep:sba-planner:draft:']
+// Mark-sheet / plan drafts live in the Universal Draft Manager, whose local
+// mirror key is `examprep:draft:<studioId>:<uid>:<draftId>`. Old-curriculum
+// draftIds are `<studioId>-<subject>-<grade>`; new-curriculum ones add a
+// `-cbc-` segment (see sbaComboDraftId), so any other such key is old work.
+const MANAGED_DRAFT_STUDIOS = ['sba_tracker', 'sba_planner']
+// Pre-Draft-Manager localStorage drafts (no `cbc:` segment = old work).
+const LEGACY_DRAFT_PREFIXES = ['examprep:sba-tracker:draft:', 'examprep:sba-planner:draft:']
 
 /** True when this device holds an old-curriculum SBA draft. */
 export function hasOldSbaDraft() {
   try {
     for (let i = 0; i < localStorage.length; i += 1) {
       const key = localStorage.key(i) || ''
-      const prefix = OLD_DRAFT_PREFIXES.find((p) => key.startsWith(p))
-      if (prefix && !key.slice(prefix.length).startsWith('cbc:')) return true
+      const studio = MANAGED_DRAFT_STUDIOS.find((id) => key.startsWith(`examprep:draft:${id}:`))
+      if (studio && !key.includes(`:${studio}-cbc-`)) return true
+      const legacy = LEGACY_DRAFT_PREFIXES.find((p) => key.startsWith(p))
+      if (legacy && !key.slice(legacy.length).startsWith('cbc:')) return true
     }
   } catch { /* storage blocked — no old work to protect */ }
   return false

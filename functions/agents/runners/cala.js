@@ -155,18 +155,28 @@ function draftCoversOutcome(normDraft, draftTokens, outcomeText) {
  * @param {object} args
  * @param {object} args.job - The agentJobs document data with
  *   output.aria.draft populated.
+ * @param {Function} [args.resolveContext] - KB lookup, injectable so the
+ *   unit test can run without Firestore. Defaults to resolveCbcContext.
  * @returns {Promise<object>}
  *   { aligned, citations, gaps, drift, kbVersion, kbWarning }
  */
-async function runCala({job}) {
+async function runCala({job, resolveContext = resolveCbcContext}) {
   const input = job.input || {};
   const ariaOutput = job.output && job.output.aria;
   const draft = ariaOutput && ariaOutput.draft;
   if (!draft) {
-    throw new Error("Cala needs job.output.aria.draft — Aria must run first.");
+    // Distinguish "Aria never ran" (no aria output at all) from "Aria ran
+    // but handed off an empty draft". The two need very different fixes, and
+    // the old single "Aria must run first" message wrongly blamed ordering
+    // even when Aria had run and simply produced no content.
+    throw new Error(
+        ariaOutput ?
+          "Cala received an empty draft from Aria — nothing to align." :
+          "Cala needs job.output.aria.draft — Aria must run first.",
+    );
   }
 
-  const {kbMatch, kbWarning, kbVersion} = await resolveCbcContext({
+  const {kbMatch, kbWarning, kbVersion} = await resolveContext({
     grade: input.grade,
     subject: input.subject,
     topic: input.topic,

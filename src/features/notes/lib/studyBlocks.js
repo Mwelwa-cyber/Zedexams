@@ -11,10 +11,27 @@
 // imported by both the reader and the editor.
 
 // A short unique id for blocks. Uses crypto.randomUUID when available (matches
-// the asset-batch id pattern in AdminNoteEditor), with a timestamp fallback.
+// the asset-batch id pattern in AdminNoteEditor), with a timestamp +
+// getRandomValues fallback so ids never come from Math.random.
+import { normalizeKeyword } from '../reader/readerCore.js'
+
+let noCryptoSeq = 0
+
 function uid() {
   if (typeof crypto !== 'undefined' && crypto.randomUUID) return crypto.randomUUID().slice(0, 12)
-  return Date.now().toString(36) + Math.random().toString(36).slice(2, 7)
+  if (typeof crypto !== 'undefined' && crypto.getRandomValues) {
+    const bytes = crypto.getRandomValues(new Uint8Array(3))
+    const hex = Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('')
+    return Date.now().toString(36) + hex
+  }
+  // No Web Crypto at all. An un-filled `new Uint8Array(3)` is zeroes, so this
+  // used to append a constant `000000` — and `blankStudyBlocks()` calls uid()
+  // ten times in one tick, so all ten default blocks came back with the SAME
+  // id. These ids are React keys and the keys for per-block highlights and
+  // summaries, so duplicates make edits reconcile against the wrong block.
+  // A process-local counter stays unique without Math.random.
+  noCryptoSeq += 1
+  return Date.now().toString(36) + noCryptoSeq.toString(36).padStart(6, '0')
 }
 
 // Ordered list of block types the author can add, with their menu labels.
@@ -37,9 +54,27 @@ export const STUDY_BLOCK_LABELS = {
   mistake:    '⚠️ Common mistake',
   summary:    '✅ Summary',
   quiz:       '🧪 Practice quiz',
+  // Reader-engine blocks (learner redesign step 3)
+  keypoints:  '🔑 Key points (revise)',
+  glossary:   '📖 Keyword glossary',
+  practice:   '✏️ Your turn',
+  sectioncheck: '🎯 Section check',
+  labeldiagram: '🏷 Label the diagram',
+  // These three used to be readable-but-not-insertable because the editor had
+  // no fields for them, which left a block card with a header and nothing to
+  // edit. The editor now has fields for every type, so they are ordinary
+  // menu entries and there is no longer a "can carry but cannot edit" class.
+  tapexplore: '👆 Tap to explore',
+  flow:       '➡️ Journey / flow',
+  startend:   '🎯 Starts in / ends in',
 }
 
 export const STUDY_BLOCK_TYPES = Object.keys(STUDY_BLOCK_LABELS)
+
+/** Display name for any block type. */
+export function studyBlockLabel(type) {
+  return STUDY_BLOCK_LABELS[type] || type
+}
 
 // ─── tiny text helpers ────────────────────────────────────────────────
 
@@ -72,6 +107,54 @@ export function linesFrom(text) {
   return (text || '').split('\n').map(x => x.trim()).filter(Boolean)
 }
 
+// ─── [[keyword]] marks ────────────────────────────────────────────────
+
+// Same expression the reader's tokenizeInline uses, so the editor and the
+// learner agree on what counts as a marked word.
+const KEYWORD_MARK_RE = /\[\[(.+?)\]\]/g
+
+function walkStrings(value, fn) {
+  if (typeof value === 'string') fn(value)
+  else if (Array.isArray(value)) value.forEach(v => walkStrings(v, fn))
+  else if (value && typeof value === 'object') Object.values(value).forEach(v => walkStrings(v, fn))
+}
+
+/**
+ * Every distinct `[[word]]` a note marks as tappable, in first-seen order.
+ * The glossary block itself is skipped — its entries are the DEFINITIONS,
+ * and a word whose meaning happens to contain another `[[mark]]` is not a
+ * second use of it.
+ */
+export function collectKeywordMarks(blocks) {
+  const seen = new Map()
+  for (const b of blocks || []) {
+    if (!b || b.type === 'glossary') continue
+    walkStrings(b, (s) => {
+      for (const m of s.matchAll(KEYWORD_MARK_RE)) {
+        const word = m[1].trim()
+        const k = normalizeKeyword(word)
+        if (word && !seen.has(k)) seen.set(k, word)
+      }
+    })
+  }
+  return [...seen.values()]
+}
+
+/**
+ * The marked words that no glossary entry defines. A `[[word]]` with no
+ * entry renders as a tappable chip that opens an empty sheet, so the editor
+ * lists these and offers to add them.
+ */
+export function missingGlossaryWords(blocks) {
+  const defined = new Set()
+  for (const b of blocks || []) {
+    if (b && b.type === 'glossary') {
+      for (const e of b.entries || []) if (e && e.word) defined.add(normalizeKeyword(e.word))
+    }
+  }
+  return collectKeywordMarks(blocks).filter(w => !defined.has(normalizeKeyword(w)))
+}
+
 // ─── block factory ────────────────────────────────────────────────────
 
 /** A fresh block of the given type with sensible placeholder content. */
@@ -95,6 +178,14 @@ export function newStudyBlock(type) {
     case 'mistake':    return { id: uid(), type, wrong: 'A common wrong answer.', correct: 'The correct answer.' }
     case 'summary':    return { id: uid(), type, items: ['Key point one', 'Key point two'] }
     case 'quiz':       return { id: uid(), type, quizId: '', quizTitle: '', questionCount: null }
+    case 'keypoints':  return { id: uid(), type, items: ['The one thing to remember from this section'] }
+    case 'glossary':   return { id: uid(), type, entries: [{ word: 'keyword', meaning: 'What it means', how: 'How to use it', examples: ['An example sentence.'] }] }
+    case 'practice':   return { id: uid(), type, q: 'A fill-in question with a …… gap.', options: [{ text: 'right', correct: true }, { text: 'wrong', correct: false }], correctNote: '✓ Correct!' }
+    case 'sectioncheck': return { id: uid(), type, label: 'SECTION CHECK', q: 'A question that proves the section landed.', options: [{ text: 'right', correct: true }, { text: 'wrong', correct: false }], remediation: { explain: 'Re-teach the idea in one or two sentences.', example: 'A worked example.', retryQ: 'Try a similar one: ……', retryOptions: [{ text: 'right', correct: true }, { text: 'wrong', correct: false }], retryHint: 'A hint if the retry also misses.' } }
+    case 'labeldiagram': return { id: uid(), type, url: '', alt: '', instructions: 'Drag each word onto the right box — or tap a word, then tap a box.', items: [{ key: 'a', label: 'Part A', x: 0.2, y: 0.2 }, { key: 'b', label: 'Part B', x: 0.8, y: 0.6 }] }
+    case 'tapexplore': return { id: uid(), type, prompt: 'Tap each part to find out what it does.', items: [{ key: 'part-1', name: 'Part one', url: '', role: 'What this part does.', parts: '' }, { key: 'part-2', name: 'Part two', url: '', role: 'What this part does.', parts: '' }] }
+    case 'flow':       return { id: uid(), type, steps: [{ text: 'First step', note: '' }, { text: 'Second step', note: '' }] }
+    case 'startend':   return { id: uid(), type, startLabel: 'STARTS IN', endLabel: 'ENDS IN', start: 'Where it starts', end: 'Where it ends' }
     default:           return { id: uid(), type: 'paragraph', text: '' }
   }
 }
@@ -186,6 +277,10 @@ export function studySpeechText(blocks, title = '') {
     else if (b.type === 'mistake') parts.push('Common mistake. Wrong: ' + stripMd(b.wrong) + '. Correct: ' + stripMd(b.correct))
     else if (b.type === 'picture') parts.push('Picture. ' + stripMd(b.caption) + '. ' + (b.lines || []).map(stripMd).join('. '))
     else if (b.type === 'table') parts.push((b.rows || []).map(r => (r.cells || []).map(stripMd).join(', ')).join('. '))
+    else if (b.type === 'keypoints') parts.push('Key points. ' + (b.items || []).map(stripMd).join('. '))
+    else if (b.type === 'practice') parts.push('Your turn. ' + stripMd(b.q))
+    else if (b.type === 'sectioncheck') parts.push('Section check. ' + stripMd(b.q))
+    else if (b.type === 'labeldiagram') parts.push('Label the diagram. ' + stripMd(b.instructions || ''))
   }
   return parts.filter(Boolean).join('. ')
 }

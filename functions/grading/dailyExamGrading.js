@@ -42,12 +42,14 @@ function choiceEquals(given, correct) {
  *
  * @param {object} args
  * @param {object} args.attempt   The exam_attempts doc data (needs
- *                                totalMarks, totalQuestions, startedAtMs).
+ *                                totalMarks, totalQuestions, startedAtMs,
+ *                                endTimeMs — the server-derived deadline,
+ *                                startedAtMs + exam duration).
  * @param {object[]} args.questions  Raw question docs (with answer keys).
  * @param {object} args.answers   { [questionId]: value } from the learner.
  * @param {number} args.nowMs     Server time in ms (Date.now()).
  * @returns {object} The scoring payload (no Firestore sentinels) matching
- *                    src/schemas/attempt.js attemptSubmitSchema minus
+ *                    src/shared/schemas/attempt.js attemptSubmitSchema minus
  *                    `status`/`submittedAt`, which the caller adds.
  */
 function gradeAttempt({attempt, questions, answers, nowMs}) {
@@ -97,7 +99,20 @@ function gradeAttempt({attempt, questions, answers, nowMs}) {
   const totalQuestions = safeQuestions.length || attempt.totalQuestions || 0;
   const percentage = totalMarks > 0 ? Math.round((score / totalMarks) * 100) : 0;
   const startMs = Number.isFinite(attempt.startedAtMs) ? attempt.startedAtMs : (nowMs - 60_000);
-  const timeTakenSeconds = Math.max(0, Math.round((nowMs - startMs) / 1000));
+  // Cap the submission instant at the attempt deadline so an abandoned
+  // exam submitted hours later can't record an inflated duration.
+  // endTimeMs must be server-derived (startedAt + quiz duration) — never
+  // the client-written attempt.endTime, which follows the device clock.
+  //
+  // The daily quiz no longer HAS a countdown (see DailyExamRunner), so this is
+  // no longer a deadline anyone can hit — it is purely a sanity cap on the one
+  // number elapsed time is still used for: breaking ties on the weekly
+  // leaderboard. A learner who genuinely takes longer than the paper's nominal
+  // duration saturates at the cap and ties with everyone else who did, which
+  // is the right failure: the cap is there so an attempt left open overnight
+  // does not record eight hours, not to rank the slow.
+  const submitMs = Number.isFinite(attempt.endTimeMs) ? Math.min(nowMs, attempt.endTimeMs) : nowMs;
+  const timeTakenSeconds = Math.max(0, Math.round((submitMs - startMs) / 1000));
 
   const strengths = Object.entries(topicBreakdown)
     .filter(([, t]) => t.percentage >= 70).map(([k]) => k);

@@ -36,15 +36,43 @@ function normalizeSubject(value) {
 }
 
 /** Strip HTML tags/entities to a collapsed plain string. */
+/**
+ * Rewrite a bank question's maths NODES into contract markup before anything
+ * strips its tags.
+ *
+ * `toMarkup` is injected rather than imported because this module is CommonJS
+ * and synchronous while the contract is ESM — the alternative is a second copy
+ * of the node vocabulary here, which is the fork the contract exists to
+ * prevent. `masterBankSourcing.js` is async and loads it once per scan.
+ *
+ * Without this, `plainify` deleted the mathematics outright: a stacked
+ * fraction keeps its digits in ATTRIBUTES, so stripping tags did not flatten
+ * "3/5" — it removed it. "Calculate 3/5 + 1/4" came back as "Calculate  + ",
+ * and a bank question whose ANSWER was a fraction was dropped from sourcing
+ * entirely, because the mapper reads an empty answer as unusable.
+ */
+function withNotationMarkup(editorQ, toMarkup) {
+  if (!editorQ || typeof editorQ !== "object" || typeof toMarkup !== "function") {
+    return editorQ;
+  }
+  const convert = (v) => (typeof v === "string" ? toMarkup(v) : v);
+  const out = {...editorQ};
+  for (const key of ["text", "explanation", "correctAnswer", "answer"]) {
+    if (typeof out[key] === "string") out[key] = convert(out[key]);
+  }
+  if (Array.isArray(out.options)) out.options = out.options.map(convert);
+  return out;
+}
+
 function plainify(value) {
+  // Entities are decoded in one pass ("&amp;" handled together with the rest)
+  // so a double-encoded "&amp;lt;" can never decode all the way to "<".
+  const entities = {"nbsp": " ", "amp": "&", "lt": "<", "gt": ">"};
   return String(value == null ? "" : value)
-    .replace(/<[^>]*>/g, " ")
-    .replace(/&nbsp;/gi, " ")
-    .replace(/&amp;/gi, "&")
-    .replace(/&lt;/gi, "<")
-    .replace(/&gt;/gi, ">")
-    .replace(/\s+/g, " ")
-    .trim();
+      .replace(/<[^>]*>/g, " ")
+      .replace(/&(nbsp|amp|lt|gt);/gi, (m, name) => entities[name.toLowerCase()])
+      .replace(/\s+/g, " ")
+      .trim();
 }
 
 /* --------------------------- editor → quiz mapper ------------------------- */
@@ -178,54 +206,6 @@ function editorQuestionToAssessment(editorQ) {
   return {type, prompt, options: null, answer, markingGuide, marks};
 }
 
-/* ------------------------ editor → exam-paper mapper --------------------- */
-
-function normalizeDifficulty(value) {
-  const t = plainify(value).toLowerCase();
-  return ["easy", "medium", "hard"].includes(t) ? t : "medium";
-}
-
-/**
- * Map one Master Bank question to the ECZ exam-paper shape. Exam papers are
- * single-best-answer MCQ ONLY, and `validateExamPaper` requires EXACTLY
- * `optionCount` options per question — so a bank MCQ whose option count differs
- * is dropped (returns null) rather than flagging the whole paper. Non-MCQ types
- * are also dropped.
- */
-function editorQuestionToExamPaper(editorQ, {optionCount = 4} = {}) {
-  if (!editorQ || typeof editorQ !== "object") return null;
-  const t = String(editorQ.type || "").toLowerCase();
-  if (t !== "mcq" && t !== "multiple_choice") return null;
-
-  const question = plainify(editorQ.text);
-  if (!question) return null;
-
-  const options = (Array.isArray(editorQ.options) ? editorQ.options : [])
-    .map((o) => plainify(o))
-    .filter(Boolean);
-  if (options.length !== optionCount) return null; // strict: exact count
-
-  const ca = editorQ.correctAnswer;
-  let correctAnswer = "";
-  if (typeof ca === "number" && Number.isInteger(ca) && options[ca] != null) {
-    correctAnswer = options[ca];
-  } else if (typeof ca === "string" && options.includes(plainify(ca))) {
-    correctAnswer = plainify(ca);
-  } else {
-    return null;
-  }
-
-  return {
-    type: "multiple_choice",
-    question,
-    options,
-    correctAnswer,
-    explanation: plainify(editorQ.explanation),
-    topic: plainify(editorQ.topic),
-    difficulty: normalizeDifficulty(editorQ.difficulty),
-  };
-}
-
 /* --------------------------- selection + balance ------------------------- */
 
 const DIFFICULTY_ORDER = ["easy", "medium", "hard"];
@@ -350,12 +330,12 @@ function mergeSourcedIntoSections(sections, sourcedQuestions) {
 }
 
 module.exports = {
+  withNotationMarkup,
   normalizeGrade,
   normalizeSubject,
   plainify,
   editorQuestionToQuiz,
   editorQuestionToAssessment,
-  editorQuestionToExamPaper,
   selectBankQuestions,
   buildAvoidNote,
   mergeSourcedIntoSections,

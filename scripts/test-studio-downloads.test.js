@@ -53,11 +53,11 @@ check(/file-saver/.test(saveBlob) && /a\.download/.test(saveBlob), 'saveBlob use
 //    from the Assessment Studio + list (html2canvas mangled the paper), leaving
 //    Word (.docx) as the only download. See section 9 for the Word-only guard.
 const pdfUtils = {
-  'src/utils/lessonPlanToPdf.js': {
+  'src/engines/export-engine/lessonPlanToPdf.js': {
     download: /export async function downloadLessonPlanPdf/,
     print: /export function printLessonPlanAsPdf/,
   },
-  'src/utils/classTimetableToPdf.js': {
+  'src/engines/export-engine/classTimetableToPdf.js': {
     download: /export async function downloadClassTimetablePdf/,
     print: /export function printClassTimetableAsPdf/,
   },
@@ -72,8 +72,8 @@ for (const [rel, { download, print }] of Object.entries(pdfUtils)) {
 // 4. PDF buttons in the remaining PDF surfaces call the async download wrapper,
 //    not the bare print function (which only opened a dialog).
 const componentNoBarePrint = {
-  'src/components/teacher/generate/ClassTimetableStudio.jsx': /downloadClassTimetablePdf/,
-  'src/components/teacher/library/LibraryItemDetail.jsx': /downloadClassTimetablePdf/,
+  'src/features/classTimetable/pages/ClassTimetableStudio.jsx': /downloadClassTimetablePdf/,
+  'src/features/teacherLibrary/pages/LibraryItemDetail.jsx': /downloadClassTimetablePdf/,
 }
 for (const [rel, re] of Object.entries(componentNoBarePrint)) {
   check(re.test(read(rel)), `${rel} calls the async PDF download wrapper`)
@@ -104,8 +104,8 @@ check(
 // 7. React studio is Word-only: no PDF bridge, and only the Word export button
 //    survives in the export menu. The new studio is pure React — no window
 //    bridges needed; it uses downloadLessonPlanDocx directly.
-const studioJsx  = read('src/components/teacher/studio/LessonPlanStudio.jsx')
-const canvasJsx  = read('src/components/teacher/studio/StudioCanvas.jsx')
+const studioJsx  = read('src/features/lessonPlanStudio/pages/LessonPlanStudio.jsx')
+const canvasJsx  = read('src/features/lessonPlanStudio/components/StudioCanvas.jsx')
 check(!/__zxDownloadPdf/.test(studioJsx), 'LessonPlanStudio no longer registers the PDF bridge')
 check(!/downloadHtmlAsPdf/.test(studioJsx), 'LessonPlanStudio no longer imports the real-PDF helper')
 check(/downloadLessonPlanDocx/.test(studioJsx), 'LessonPlanStudio uses downloadLessonPlanDocx for Word export')
@@ -123,8 +123,8 @@ check(
 //    window.open + window.print(), NOT html2canvas/jsPDF. Guard against the
 //    old html2canvas path silently coming back.
 const wordOnlySurfaces = [
-  'src/components/teacher/AssessmentStudio.jsx',
-  'src/components/teacher/AssessmentList.jsx',
+  'src/features/assessmentStudio/pages/AssessmentStudio.jsx',
+  'src/features/assessmentStudio/pages/AssessmentList.jsx',
 ]
 for (const rel of wordOnlySurfaces) {
   const src = read(rel)

@@ -19,9 +19,12 @@
 
 import { generateHTML } from '@tiptap/core'
 import katex from 'katex'
-import { buildVerticalArithmeticInner, decodeLines } from '../extensions/VerticalArithmetic.js'
-import { buildFractionInner } from '../extensions/MathFraction.js'
-import { buildNumberBaseInner } from '../extensions/NumberBase.js'
+import {
+  buildVerticalArithmeticInner,
+  VERTICAL_ARITHMETIC_SELECTOR, readVerticalArithmeticAttrs,
+} from '../extensions/VerticalArithmetic.js'
+import { buildFractionInner, FRACTION_SELECTOR, readFractionAttrs } from '../extensions/MathFraction.js'
+import { buildNumberBaseInner, NUMBER_BASE_SELECTOR, readNumberBaseAttrs } from '../extensions/NumberBase.js'
 // mhchem — chemistry formula extension for KaTeX. Side-effect import:
 // registers \ce{} / \pu{} commands on the global katex instance so a
 // Chemistry question with `\ce{H_2SO_4}` or `\ce{2H_2 + O_2 -> 2H_2O}`
@@ -32,12 +35,21 @@ import { renderExtensions } from '../extensions/buildExtensions.js'
 import { sanitizeHTML } from './sanitize.js'
 import { isTiptapJSON } from './migration.js'
 import { latexToReadableText } from '../../utils/quizRichText.js'
+import { latexToSegments } from '../../utils/latexToUnicode.js'
 // KaTeX stylesheet — only pulled in inside a browser. Vite intercepts the
 // dynamic CSS import at build time and inlines the styles; under a plain
 // `node` test runner there's no window, the import never fires, and the
 // `.css` file no longer trips Node's ESM loader.
+// School notation — the CSS that makes a fraction STACKED rather than two
+// numbers side by side, plus vertical arithmetic and number bases. It is
+// imported HERE, next to KaTeX, because the stylesheet a renderer needs must
+// travel with the renderer: these rules lived in `editor.css`, which only the
+// authoring surfaces import, so the learner quiz route emitted
+// `.math-frac-num` / `.math-frac-den` markup with nothing to stack it and a
+// learner met "6 8". See `mathNotation.css` for the full account.
 if (typeof window !== 'undefined') {
   import('katex/dist/katex.min.css').catch(() => {})
+  import('../mathNotation.css').catch(() => {})
 }
 
 /**
@@ -128,49 +140,28 @@ export function hydrateKatex(container) {
 
 export function hydrateVerticalArithmetic(container) {
   if (!container) return
-  const blocks = container.querySelectorAll(
-    'div[data-vertical-arithmetic], div.vert-arith'
-  )
+  const blocks = container.querySelectorAll(VERTICAL_ARITHMETIC_SELECTOR)
   blocks.forEach((el) => {
     if (el.querySelector('.va-row')) return
-    const attrs = {
-      operator: el.getAttribute('data-operator') || '+',
-      lines: decodeLines(el.getAttribute('data-lines')),
-      answer: el.getAttribute('data-answer') || '',
-      working: el.getAttribute('data-working') === 'true',
-    }
-    el.innerHTML = buildVerticalArithmeticInner(attrs)
+    el.innerHTML = buildVerticalArithmeticInner(readVerticalArithmeticAttrs(el))
   })
 }
 
 export function hydrateFractions(container) {
   if (!container) return
-  const fracs = container.querySelectorAll(
-    'span[data-math-fraction], span.math-frac'
-  )
+  const fracs = container.querySelectorAll(FRACTION_SELECTOR)
   fracs.forEach((el) => {
     if (el.querySelector('.math-frac-stack')) return
-    const attrs = {
-      whole: el.getAttribute('data-whole') || '',
-      num: el.getAttribute('data-num') || el.getAttribute('data-numerator') || '',
-      den: el.getAttribute('data-den') || el.getAttribute('data-denominator') || '',
-    }
-    el.innerHTML = buildFractionInner(attrs)
+    el.innerHTML = buildFractionInner(readFractionAttrs(el))
   })
 }
 
 export function hydrateNumberBases(container) {
   if (!container) return
-  const items = container.querySelectorAll(
-    'span[data-number-base], span.num-base'
-  )
+  const items = container.querySelectorAll(NUMBER_BASE_SELECTOR)
   items.forEach((el) => {
     if (el.querySelector('.num-base-sub')) return
-    const attrs = {
-      number: el.getAttribute('data-number') || '',
-      base: el.getAttribute('data-base') || '',
-    }
-    el.innerHTML = buildNumberBaseInner(attrs)
+    el.innerHTML = buildNumberBaseInner(readNumberBaseAttrs(el))
   })
 }
 
@@ -184,15 +175,55 @@ export function hydrateNumberBases(container) {
  * as text content). Flattening here means every paper export shows "18",
  * "4 ÷ 2 × 3", "(1)/(3)" etc. instead of an empty span.
  */
+/**
+ * Replace every KaTeX math node with markup the JavaScript-free renderers can
+ * actually draw.
+ *
+ * The print window and the Word export never run KaTeX, so whatever this leaves
+ * behind IS the formula on the teacher's paper. It used to leave a single flat
+ * text node, which meant a subscript had to be a Unicode character — fine for
+ * digits, missing from many fonts for letters, and invisible if the reader's font
+ * lacks the glyph.
+ *
+ * Now the parse (latexToUnicode.js) is emitted as text plus real `<sub>` / `<sup>`
+ * elements. Both non-JS renderers already understand those: the print window
+ * draws them natively, and assessmentToDocx's walker turns SUP/SUB into Word
+ * superscript/subscript runs. So H₂SO₄ is genuine subscript in Word rather than a
+ * glyph that may not exist, and no renderer needed a new code path to gain it.
+ *
+ * The node's own text is still the Unicode form, so anything reading
+ * `textContent` (search, plain-text export, the AI verifiers) is unaffected.
+ */
 function flattenMathNodes(container) {
   if (!container) return
+  const doc = container.ownerDocument
   const nodes = container.querySelectorAll('span.mnode, span[data-latex], span[data-math-latex]')
   nodes.forEach((el) => {
     const latex = el.getAttribute('data-latex') || el.getAttribute('data-math-latex') || el.textContent || ''
-    el.textContent = latexToReadableText(latex)
+    const segments = latexToSegments(latex)
+    el.textContent = ''
+    if (segments.length === 0) {
+      el.textContent = latexToReadableText(latex)
+    } else {
+      for (const segment of segments) {
+        if (!segment.script) {
+          el.appendChild(doc.createTextNode(segment.text))
+          continue
+        }
+        const wrapper = doc.createElement(segment.script === 'sub' ? 'sub' : 'sup')
+        wrapper.textContent = segment.text
+        el.appendChild(wrapper)
+      }
+    }
     el.classList.remove('mnode')
     el.removeAttribute('data-latex')
     el.removeAttribute('data-math-latex')
+    // Keep the source LaTeX on the element (§4.2). The visible content above is
+    // the linear form the print window needs — but Word can do better than
+    // linear, and it can only do so if the structure survives this step. The
+    // content model reads this back and the Word export builds a real OMML
+    // equation from it; anything that cannot read it still renders the text.
+    if (latex) el.setAttribute('data-tex', latex)
   })
 }
 

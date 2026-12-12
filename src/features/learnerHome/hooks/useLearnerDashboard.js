@@ -1,0 +1,357 @@
+/**
+ * useLearnerDashboard — the single normalised view model behind the
+ * learner home. One hook, one batched load; no per-card Firestore
+ * listeners (spec §18).
+ *
+ * Reads per dashboard visit (bounded, mostly cached):
+ *   1. results (last 50)                    — one query
+ *   2. noteProgress for the learner         — one query
+ *   3. published notes+lessons for grade    — one query (shared cache)
+ *   4. published practice quizzes for grade — one query (shared cache)
+ *   5. today's daily exams + locks          — one query + batched gets (always fresh)
+ *   6. learnerStats doc (streak/xp)         — one doc read
+ * The exam timetable arrives via useExamTimetables (one query + bundled
+ * fallback). Everything else is derived in pure logic.
+ *
+ * (4) is the one read added since this list was written, and it is here for a
+ * reason worth stating: without the quiz catalogue a result can only be
+ * attributed to a topic through its `topicScores` keys, and a quiz whose
+ * QUESTIONS carry no topic files every one of them under the literal string
+ * 'General' — so the whole attempt reaches no topic at all. The quiz doc's own
+ * `topic` is the only link, and My Subjects was inventing coverage in its
+ * absence. It is byte-for-byte the query `LearnerSubjectPage` already issues
+ * (`getQuizzes({ grade })`, the lightweight `quizSummaries` mirror once cut
+ * over, capped at LEARNER_QUIZ_LIMIT), so home → subject is served from cache
+ * and the two screens are guaranteed to be counting the same catalogue.
+ *
+ * `useLearnerDashboard({ extras: true })` additionally derives the recent
+ * activity feed and the weak-topic list, for the Guardian Zone. Both are
+ * pure functions of `results` + `noteProgress`, which this hook already
+ * loads, so the flag costs CPU and no extra reads — and Home, which shows
+ * neither, does not pay even that.
+ *
+ * Three reads left with prototype v7's Home: the published-papers index
+ * and the learner_profiles doc (both only fed the Past Papers hero's
+ * cross-device resume) and today's game challenge (the Daily Game
+ * Challenge card). v7's Home carries none of those cards, and a read
+ * nothing renders is a read nobody should pay for on every visit — the
+ * papers hub and the games hub each load their own.
+ */
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import {
+  collection, doc, getDoc, getDocs, limit as fsLimit, query, where,
+} from 'firebase/firestore'
+import { db } from '../../../firebase/config'
+import { useAuth } from '../../../contexts/AuthContext'
+import { useLearnerFirestore } from '../../../hooks/useLearnerFirestore'
+import useExamTimetables from '../../../hooks/useExamTimetables'
+import useDayKey, { dayKeyDate } from '../../../hooks/useDayKey'
+import { getTodaysExamsBySubject, checkTodaysLocks } from '../../../utils/examService'
+import { resolveLearnerCalendar } from '../../../utils/learnerCalendar'
+import { SUBJECTS, SUBJECT_MAP, getGradeSubjects, normalizeSubject } from '../../../config/curriculum'
+import {
+  resolveActiveTerm, calendarTermInputs, normalizeTerm, pickLearningResume,
+  buildRecentActivity, extractWeakTopics,
+} from '../lib/learnerHomeCore'
+import { computeSubjectProgress } from '../lib/subjectProgressCore'
+import {
+  preferredTermKey, readJson, writeJson, readQuizSessions,
+} from '../lib/learnerLocal'
+
+const tsToMs = (v) => {
+  if (!v) return 0
+  if (typeof v.toMillis === 'function') return v.toMillis()
+  if (typeof v.seconds === 'number') return v.seconds * 1000
+  const parsed = Date.parse(v)
+  return Number.isFinite(parsed) ? parsed : Number(v) || 0
+}
+
+/** Slug a stored subject value back to a curriculum subject id. */
+function subjectIdOf(value) {
+  if (!value) return null
+  if (SUBJECT_MAP[value]) return value
+  const label = normalizeSubject(value)
+  const hit = SUBJECTS.find((s) => s.label === label || s.id === value)
+  return hit ? hit.id : null
+}
+
+export default function useLearnerDashboard({ extras = false } = {}) {
+  const { currentUser, userProfile } = useAuth()
+  const { getUserResults, getQuizById, getQuizzes } = useLearnerFirestore()
+  const uid = currentUser?.uid || null
+  const grade = userProfile?.grade ? String(userProfile.grade) : null
+
+  const timetables = useExamTimetables(grade ? Number(grade) : null)
+
+  const [state, setState] = useState({ loading: true, error: null, data: null })
+  const [reloadNonce, setReloadNonce] = useState(0)
+  const refresh = useCallback(() => setReloadNonce((n) => n + 1), [])
+
+  // Changes once, at local midnight. It is an effect dependency below so a
+  // session left open across a term boundary re-reads the calendar instead of
+  // holding yesterday's phase on the Home chip.
+  const dayKey = useDayKey()
+
+  // Learner-chosen preferred term (advisory; calendar wins when active).
+  const [savedTerm, setSavedTerm] = useState(() => normalizeTerm(readJson(preferredTermKey(uid))))
+  const setPreferredTerm = useCallback((term) => {
+    const t = normalizeTerm(term)
+    if (!t) return
+    writeJson(preferredTermKey(uid), t)
+    setSavedTerm(t)
+  }, [uid])
+
+  const aliveRef = useRef(true)
+  useEffect(() => () => { aliveRef.current = false }, [])
+
+  useEffect(() => {
+    if (!uid || !grade) {
+      setState({ loading: false, error: null, data: null })
+      return undefined
+    }
+    let stale = false
+    setState((s) => ({ ...s, loading: true, error: null }))
+
+    const safe = (p, fallback) => p.catch(() => fallback)
+
+    const run = async () => {
+      const [
+        results,
+        noteProgressSnap,
+        materialsSnap,
+        gradeQuizzes,
+        todaysExams,
+        locks,
+        statsSnap,
+      ] = await Promise.all([
+        safe(getUserResults(uid, 50), []),
+        safe(getDocs(query(collection(db, 'noteProgress'), where('uid', '==', uid), fsLimit(100))), null),
+        safe(getDocs(query(
+          collection(db, 'lessons'),
+          where('isPublished', '==', true),
+          where('grade', '==', grade),
+          fsLimit(300),
+        )), null),
+        // `null` on failure, never []: an unreadable catalogue and an empty
+        // one produce the same array and mean opposite things, and My
+        // Subjects has to be able to tell them apart before it says
+        // "material coming soon" about a subject full of it.
+        safe(getQuizzes({ grade }), null),
+        safe(getTodaysExamsBySubject(grade), []),
+        safe(checkTodaysLocks(uid), {}),
+        safe(getDoc(doc(db, 'learnerStats', uid)), null),
+      ])
+      if (stale || !aliveRef.current) return
+
+      const noteProgress = noteProgressSnap
+        ? noteProgressSnap.docs.map((d) => ({ id: d.id, ...d.data() }))
+        : []
+      const materials = materialsSnap
+        ? materialsSnap.docs.map((d) => ({ id: d.id, ...d.data() }))
+        : []
+      const notes = materials.filter((m) => m.noteFormat)
+      const slideLessons = materials.filter((m) => !m.noteFormat && Array.isArray(m.slides) && m.slides.length > 0)
+      const quizzes = Array.isArray(gradeQuizzes) ? gradeQuizzes : []
+      // Both catalogue reads failing is the only case where the screen knows
+      // nothing about what is published. One of the two surviving is enough to
+      // tell an empty subject from an unread one.
+      const materialsKnown = materialsSnap != null || gradeQuizzes != null
+      const stats = statsSnap && statsSnap.exists() ? statsSnap.data() : null
+
+      // ── The school calendar, read ONCE ─────────────────────────
+      // Two answers come out of this one reading and they are different
+      // between terms: `activeTerm` is which term's MATERIAL to show (the
+      // one that just closed — that is what the learner was taught), and
+      // `calendar` is what the screens SAY (that school is closed and when
+      // it opens). Deriving them separately is how the header ends up
+      // claiming a term the calendar disagrees with.
+      const calendar = resolveLearnerCalendar(dayKeyDate(dayKey))
+      const activeTerm = resolveActiveTerm({
+        schoolTerm: null, // no school-level term config exists yet
+        ...calendarTermInputs(calendar.recent),
+        savedTerm,
+      })
+
+      // ── Learning resume candidates ─────────────────────────────
+      const candidates = []
+      const quizSession = readQuizSessions(uid)[0] || null
+      if (quizSession) {
+        const quiz = await safe(getQuizById(quizSession.quizId), null)
+        if (!stale && quiz && quiz.isPublished !== false) {
+          const questionCount = Number(quiz.questionCount) || 0
+          candidates.push({
+            kind: 'quiz',
+            id: quizSession.quizId,
+            title: quiz.title || 'Practice quiz',
+            subject: subjectIdOf(quiz.subject),
+            subjectLabel: normalizeSubject(quiz.subject),
+            grade: quiz.grade != null ? String(quiz.grade) : grade,
+            term: normalizeTerm(quiz.term),
+            topic: quiz.topic || null,
+            percent: questionCount ? Math.min(99, Math.round((quizSession.answeredCount / questionCount) * 100)) : 10,
+            openedAt: quizSession.savedAt,
+            detail: questionCount
+              ? `Question ${Math.min(quizSession.answeredCount + 1, questionCount)} of ${questionCount}`
+              : null,
+          })
+        }
+      }
+      // noteProgress carries both notes and slide lessons (the lesson
+      // player writes resourceType: 'lesson' into the same collection).
+      const materialById = new Map(materials.map((m) => [m.id, m]))
+      for (const np of noteProgress) {
+        if (!np.noteId) continue
+        const material = materialById.get(np.noteId)
+        const isLesson = np.resourceType === 'lesson'
+        candidates.push({
+          kind: isLesson ? 'lesson' : 'note',
+          id: np.noteId,
+          title: np.title || material?.title || (isLesson ? 'Lesson' : 'Notes'),
+          subject: subjectIdOf(np.subject || material?.subject),
+          subjectLabel: normalizeSubject(np.subject || material?.subject),
+          grade: np.grade != null ? String(np.grade) : grade,
+          term: normalizeTerm(material?.term),
+          percent: Number(np.percent) || 0,
+          status: np.status === 'completed' ? 'completed' : 'in-progress',
+          openedAt: tsToMs(np.lastOpenedAt || np.updatedAt),
+          // If the grade's materials loaded and this doc isn't among
+          // them, it was unpublished/removed — never resume into it.
+          unpublished: materialsSnap != null && !material,
+        })
+      }
+      const learningResume = pickLearningResume(candidates, { grade })
+
+      // ── Subjects + progress (current-term scoped) ──────────────
+      //
+      // One measurement, made by `subjectProgressCore` and made the same way
+      // on the subject screen. Everything here is the shaping the core needs:
+      // this screen's notion of "a note for this subject" and "a result for
+      // this subject", which is a storage question rather than a progress one.
+      //
+      // The percentage is `topics done / the term's topics` — the SAME list
+      // whose length this row prints. It used to print the term's topic count
+      // and divide by the whole-year catalogue, so a Grade 7 Science row read
+      // "Term 1 · 3 topics" over a denominator of five.
+      const subjectResults = new Map()
+      for (const r of results) {
+        const sid = subjectIdOf(r.subject)
+        if (!sid) continue
+        const list = subjectResults.get(sid) || []
+        list.push(r)
+        subjectResults.set(sid, list)
+      }
+      // The subjects this GRADE is taught — not every subject in the band.
+      // SUBJECTS holds all nine, including a Zambian-language alternative
+      // and an exam paper, neither of which belongs on a learner's home.
+      const subjects = getGradeSubjects(Number(grade)).map((s) => {
+        const subjectNotes = notes.filter((n) => subjectIdOf(n.subject) === s.id)
+        const termNotes = subjectNotes.filter((n) => {
+          const t = normalizeTerm(n.term)
+          return t == null || t === activeTerm.term
+        })
+        const subjectQuizzes = quizzes.filter((q) => subjectIdOf(q.subject) === s.id)
+        const { summary } = computeSubjectProgress({
+          subjectId: s.id,
+          grade,
+          term: activeTerm.term,
+          subjectNotes,
+          termNotes,
+          subjectQuizzes,
+          results: subjectResults.get(s.id) || [],
+          noteProgress,
+          materialsKnown,
+        })
+        return {
+          id: s.id,
+          label: s.label,
+          // The whole verdict travels, not a chosen field or two: the row
+          // renders `total`, `done`, `percent` and `state` TOGETHER through
+          // `subjectRowMeta`, and picking some of them here is how the words
+          // and the number would come to disagree again.
+          ...summary,
+          // The denominator, printed. `summary.total` IS the row list the
+          // subject screen renders for this term, so the count beside the
+          // subject name and the percentage describe one list.
+          topicCount: summary.total,
+          hasMaterial: summary.withMaterial > 0
+            || slideLessons.some((l) => subjectIdOf(l.subject) === s.id),
+        }
+      })
+
+      // ── Guardian Zone extras (opt-in; no extra reads) ──────────
+      let recentActivity = null
+      let weakTopics = null
+      if (extras) {
+        const activityItems = []
+        for (const r of results) {
+          activityItems.push({
+            type: r.quizType === 'daily_exam' ? 'daily_exam_completed' : 'quiz_completed',
+            sourceId: r.quizId || r.id,
+            attemptId: r.id,
+            completedAt: tsToMs(r.completedAt || r.createdAt),
+            title: r.quizTitle || 'Quiz',
+            subjectLabel: normalizeSubject(r.subject),
+            score: Number.isFinite(Number(r.percentage)) ? Math.round(Number(r.percentage)) : null,
+            icon: r.quizType === 'daily_exam' ? 'daily-exam' : 'quiz',
+          })
+        }
+        for (const np of noteProgress) {
+          const when = tsToMs(np.completedAt || np.lastOpenedAt || np.updatedAt)
+          if (!when) continue
+          const isLesson = np.resourceType === 'lesson'
+          const done = np.status === 'completed'
+          activityItems.push({
+            type: isLesson
+              ? (done ? 'lesson_completed' : 'lesson_opened')
+              : (done ? 'notes_completed' : 'notes_opened'),
+            sourceId: np.noteId,
+            completedAt: when,
+            title: np.title || (isLesson ? 'Lesson' : 'Notes'),
+            subjectLabel: normalizeSubject(np.subject),
+            score: null,
+            icon: isLesson ? 'lessons' : 'notes',
+          })
+        }
+        recentActivity = buildRecentActivity(activityItems, { limit: 6 })
+        weakTopics = extractWeakTopics(results).map((w) => ({
+          ...w,
+          subjectLabel: normalizeSubject(w.subject),
+        }))
+      }
+
+      setState({
+        loading: false,
+        error: null,
+        data: {
+          activeTerm,
+          calendar,
+          learningResume,
+          recentActivity,
+          weakTopics,
+          todaysExams: { exams: todaysExams, locks },
+          subjects,
+          streak: Number(stats?.currentStreak) || 0,
+          xp: Number(stats?.xp) || 0,
+          notesCount: notes.length,
+          lessonsCount: slideLessons.length,
+        },
+      })
+    }
+
+    run().catch((err) => {
+      if (stale || !aliveRef.current) return
+      setState({ loading: false, error: err, data: null })
+    })
+    return () => { stale = true }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [uid, grade, savedTerm, reloadNonce, extras, dayKey])
+
+  return useMemo(() => ({
+    ...state,
+    grade,
+    learner: userProfile,
+    timetables,
+    setPreferredTerm,
+    refresh,
+  }), [state, grade, userProfile, timetables, setPreferredTerm, refresh])
+}

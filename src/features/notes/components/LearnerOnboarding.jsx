@@ -8,9 +8,10 @@
 // Inactive grades (7-12) are visible but disabled — they signal the roadmap.
 
 import { useState } from 'react'
-import { GraduationCap, Lock, Loader2, BookOpen } from '../../../components/ui/icons'
+import { GraduationCap, Lock, BookOpen } from '../../../shared/components/icons'
 import { useAuth } from '../../../contexts/AuthContext'
 import { ALL_GRADES, BAND_LABELS } from '../../../config/curriculum'
+import { friendlyMessage } from '../../../utils/friendlyErrors'
 import '../styles/notes.css'
 
 export function LearnerOnboarding({ user, onDone }) {
@@ -28,16 +29,16 @@ export function LearnerOnboarding({ user, onDone }) {
       onDone?.()
     } catch (err) {
       console.error(err)
-      setError(err.message || 'Could not save your grade. Try again.')
+      setError(friendlyMessage(err, 'Could not save your grade. Try again.'))
       setBusy(false)
     }
   }
 
   return (
-    <div className="notes-studio min-h-screen flex items-center justify-center px-5 py-10" style={{ backgroundColor: '#F5EFE1' }}>
+    <div className="notes-studio note-page-cream min-h-screen flex items-center justify-center px-5 py-10">
       <div className="max-w-md w-full">
         <div className="text-center mb-8">
-          <div className="w-12 h-12 rounded-2xl mx-auto mb-4 flex items-center justify-center border-2 border-[#0F1B2D]" style={{ backgroundColor: '#FF7A1A', boxShadow: '0 2px 0 #0F1B2D' }}>
+          <div className="w-12 h-12 rounded-2xl mx-auto mb-4 flex items-center justify-center border-2 border-[#0F1B2D]" style={{ backgroundColor: '#D97757', boxShadow: '0 2px 0 #0F1B2D' }}>
             <BookOpen size={20} className="text-white" strokeWidth={2.5} />
           </div>
           <div className="text-[10.5px] font-extrabold tracking-[0.16em] uppercase text-[#053541] mb-2">Welcome to ZedExams Notes</div>
@@ -91,7 +92,7 @@ export function LearnerOnboarding({ user, onDone }) {
           style={{ backgroundColor: '#0F1B2D' }}
         >
           {busy ? (
-            <><Loader2 size={15} className="animate-spin" /> Saving…</>
+            <><span className="zx-spin" aria-hidden="true" /> Saving…</>
           ) : (
             <>Continue to my notes</>
           )}

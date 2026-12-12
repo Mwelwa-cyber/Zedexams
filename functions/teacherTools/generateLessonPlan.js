@@ -12,8 +12,10 @@
  *   // result.data -> { generationId, lessonPlan, usage: {plan, used, limit} }
  */
 
-const admin = require("firebase-admin");
+const {FieldValue, getFirestore} = require("firebase-admin/firestore");
 const {onCall, HttpsError} = require("firebase-functions/v2/https");
+const {assertVerifiedAuth} = require("../authGuard");
+const {assertGeneratorRateLimit} = require("./generatorRateLimit");
 
 const {
   getAnthropicApiKey,
@@ -21,17 +23,18 @@ const {
   isStaffRole,
 } = require("../aiService");
 const {callClaude} = require("./anthropicClient");
+const {describeAiError} = require("./aiErrorDetail");
 
 const {resolveCbcContext} = require("./cbcKnowledge");
 const {validateLessonPlan} = require("./lessonPlanSchema");
 const {PROMPT_VERSION, SYSTEM_PROMPT, buildUserPrompt} =
   require("./lessonPlanPrompt");
-const {assertAndIncrement} = require("./usageMeter");
+const {assertAndIncrement, refundGeneration} = require("./usageMeter");
 const {LEARNING_ENVIRONMENT_VALUES} = require("./learningEnvironments");
+const {SCHOOL_RESOURCE_VALUES} = require("./schoolResources");
 
 // Override at deploy-time without a code change. Set LESSON_PLAN_MODEL=claude-haiku-4-5
-// to drop generation time roughly in half at the cost of some reasoning depth,
-// or LESSON_PLAN_MODEL=claude-sonnet-4-5 to roll back this migration.
+// to drop generation time roughly in half at the cost of some reasoning depth.
 //
 // Hard-coded default (rather than DEFAULT_MODEL fallthrough) keeps this
 // migration scoped to the lesson plan tool — generateNotes still gets its
@@ -120,11 +123,29 @@ const ALLOWED_SUBJECTS = new Set([
   "religious_education",
   "technology_studies", "creative_and_technology_studies",
   "home_economics", "expressive_arts", "physical_education",
+  // CBC 2023 Forms 1-4 subjects the Syllabus Studio exposes as their own
+  // canonical keys (Agricultural Science and Art & Design are shared with
+  // the 2013 syllabus).
+  "agricultural_science", "art_and_design",
+  "commerce_and_principles_of_accounts",
+  "design_and_technology_studies", "music_and_creative_arts",
+  // ── The 2026-07 subject split ──────────────────────────────────────────
+  // Canonical keys carved out of shared ones, each its own examinable subject
+  // with its own numbering (see src/utils/subjectSplitClassifier.js). The
+  // pre-split spellings above are kept so a saved pick still passes.
+  "commerce", "principles_of_accounts",
+  "food_and_nutrition", "fashion_and_fabrics", "mathematics_ii",
+  "literature_in_english",
+  // The 2013 senior RE split: two separately examined ECZ syllabi.
+  "religious_education_2044", "religious_education_2046",
+  // Not previously listed here, so this generator rejected the pick outright.
+  "hospitality_management",
 ]);
 const ALLOWED_LANGUAGES = new Set([
   "english", "bemba", "nyanja", "tonga", "lozi", "kaonde", "lunda", "luvale",
 ]);
 const LE_VALUES = new Set(LEARNING_ENVIRONMENT_VALUES);
+const RESOURCE_VALUES = new Set(SCHOOL_RESOURCE_VALUES);
 
 function sanitizeInputs(raw = {}) {
   const str = (v, max) => (typeof v === "string" ?
@@ -132,7 +153,9 @@ function sanitizeInputs(raw = {}) {
   const num = (v, def) => (Number.isFinite(Number(v)) ? Number(v) : def);
 
   const grade = str(raw.grade, 10).toUpperCase().replace(/\s+/g, "");
-  const subject = str(raw.subject, 40).toLowerCase().replace(/[^a-z_]/g, "_");
+  // Digits are kept: religious_education_2044 / _2046 are canonical keys, and
+  // mapping them to "_" made them fail the ALLOWED_SUBJECTS check below.
+  const subject = str(raw.subject, 40).toLowerCase().replace(/[^a-z0-9_]/g, "_");
   const language = str(raw.language || "english", 20).toLowerCase();
 
   // Optional curriculum-module selectors. Absent/0 → null so resolveCbcContext
@@ -142,6 +165,7 @@ function sanitizeInputs(raw = {}) {
   const totalLessons = Math.round(num(raw.totalLessons, 0));
   const learningEnvironment = str(raw.learningEnvironment, 40)
     .toLowerCase().replace(/[^a-z_]/g, "_");
+  const resourceLevel = str(raw.resourceLevel, 10).toLowerCase();
 
   const curriculumMode = ["cbc", "previous"].includes(raw.curriculumMode) ?
     raw.curriculumMode : "cbc";
@@ -165,6 +189,7 @@ function sanitizeInputs(raw = {}) {
     totalLessons: totalLessons >= 1 ? totalLessons : null,
     learningEnvironment: LE_VALUES.has(learningEnvironment) ?
       learningEnvironment : "",
+    resourceLevel: RESOURCE_VALUES.has(resourceLevel) ? resourceLevel : "",
     durationMinutes: Math.min(120, Math.max(20, Math.round(num(raw.durationMinutes, 40)))),
     language: ALLOWED_LANGUAGES.has(language) ? language : "english",
     teacherName: str(raw.teacherName, 80),
@@ -230,6 +255,9 @@ async function runLessonPlan({uid, rawInputs, apiKey, onProgress}) {
       lessonNumber: inputs.lessonNumber,
       totalLessons: inputs.totalLessons,
       learningEnvironment: inputs.learningEnvironment,
+      // "previous" curriculum mode → 2013 framework so the KB grounds against
+      // the 2013 syllabi rather than always defaulting to 2023.
+      framework: inputs.curriculumMode === "previous" ? "2013" : "2023",
       ownerUid: uid,
     }),
     assertAndIncrement(uid, "lesson_plan"),
@@ -238,7 +266,7 @@ async function runLessonPlan({uid, rawInputs, apiKey, onProgress}) {
   if (onProgress) onProgress({phase: "queued"});
 
   // 3. Reserve a generation doc. Runs in parallel with Claude.
-  const genRef = admin.firestore().collection("aiGenerations").doc();
+  const genRef = getFirestore().collection("aiGenerations").doc();
   const reservePromise = genRef.set({
     ownerUid: uid,
     tool: "lesson_plan",
@@ -253,7 +281,7 @@ async function runLessonPlan({uid, rawInputs, apiKey, onProgress}) {
     costUsdCents: 0,
     status: "generating",
     errorMessage: null,
-    createdAt: admin.firestore.FieldValue.serverTimestamp(),
+    createdAt: FieldValue.serverTimestamp(),
     completedAt: null,
     teacherEdited: false,
     exportedFormats: [],
@@ -275,6 +303,7 @@ async function runLessonPlan({uid, rawInputs, apiKey, onProgress}) {
 
   try {
     const baseClaudeArgs = {
+      track: {uid, tool: "lesson_plan"},
       systemPrompt: SYSTEM_PROMPT,
       cbcContextBlock: contextBlock,
       messages: [{role: "user", content: userPrompt}],
@@ -311,14 +340,34 @@ async function runLessonPlan({uid, rawInputs, apiKey, onProgress}) {
     await reservePromise;
     await genRef.set({
       status: "failed",
-      errorMessage: String(err && err.message || err).slice(0, 500),
+      errorMessage: describeAiError(err),
     }, {merge: true}).catch(() => {});
+    // The quota was charged before the model call; a generation that produced
+    // nothing must not cost the teacher one (as studioLessonPlan.js does).
+    try {
+      await refundGeneration(uid, usage, "lesson_plan");
+    } catch (refundErr) {
+      console.error("[generateLessonPlan] refund failed after generation error",
+          {uid, usage}, refundErr);
+    }
     throw err;
   }
 
   if (onProgress) onProgress({phase: "claude_done"});
 
-  // 5. Validate + normalise against our schema.
+  // 5. Name, in the rationale, any listed general competence the lesson goal
+  //    and rationale never show (CBC only — a Previous-Curriculum plan lists
+  //    none — and English only, since an English sentence inside a local-
+  //    language rationale is worse than none). The same shared rule the Lesson
+  //    Plan Studio applies; ESM, so it is reached with await import here.
+  if (inputs.curriculumMode !== "previous" && inputs.language === "english" &&
+      parsed && typeof parsed === "object") {
+    const {ensureCompetenceLink} =
+      await import("../shared/lessonPlan/competenceLinkCore.js");
+    parsed = ensureCompetenceLink(parsed);
+  }
+
+  // 6. Validate + normalise against our schema.
   const validation = validateLessonPlan(parsed);
   const lessonPlan = validation.value;
   if (!validation.ok) {
@@ -327,7 +376,7 @@ async function runLessonPlan({uid, rawInputs, apiKey, onProgress}) {
       errorMessage: `Schema errors: ${validation.errors.join("; ")}`,
       output: lessonPlan,
       outputText: String(raw || "").slice(0, 20000),
-      completedAt: admin.firestore.FieldValue.serverTimestamp(),
+      completedAt: FieldValue.serverTimestamp(),
       tokensIn: Number(usageInfo.inputTokens || 0),
       tokensOut: Number(usageInfo.outputTokens || 0),
       modelUsed,
@@ -344,7 +393,7 @@ async function runLessonPlan({uid, rawInputs, apiKey, onProgress}) {
     };
   }
 
-  // 6. Happy path — finalise the generation doc.
+  // 7. Happy path — finalise the generation doc.
   const tokensIn = Number(usageInfo.inputTokens || 0);
   const tokensOut = Number(usageInfo.outputTokens || 0);
   // Claude Sonnet 4.6 approx pricing: $3/M input, $15/M output (same as 4.5).
@@ -360,7 +409,7 @@ async function runLessonPlan({uid, rawInputs, apiKey, onProgress}) {
     tokensOut,
     costUsdCents,
     modelUsed,
-    completedAt: admin.firestore.FieldValue.serverTimestamp(),
+    completedAt: FieldValue.serverTimestamp(),
   }, {merge: true});
 
   return {
@@ -401,10 +450,8 @@ function createGenerateLessonPlan(anthropicApiKeySecret) {
   return onCall(
     {secrets: [anthropicApiKeySecret], timeoutSeconds: 120, memory: "512MiB"},
     async (request) => {
-      const uid = request.auth && request.auth.uid;
-      if (!uid) {
-        throw new HttpsError("unauthenticated", "Please sign in.");
-      }
+      const uid = await assertVerifiedAuth(request, "Please sign in.");
+      await assertGeneratorRateLimit(request, "lesson_plan");
       const role = await getUserRole(uid);
       if (!isStaffRole(role)) {
         throw new HttpsError(

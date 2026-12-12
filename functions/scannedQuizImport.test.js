@@ -13,18 +13,22 @@ const {
   validatePages,
   normaliseScannedQuestion,
   normaliseScannedSections,
+  normaliseScannedParts,
   countSectionQuestions,
   sanitiseOptionBoxes,
   classifyDiagram,
   sanitiseDiagram,
   sanitiseDiagrams,
   reconcileCounts,
+  countDisagreementPenalty,
+  penaliseSectionConfidence,
   parseGeminiCount,
   buildClaudeMessages,
   buildGeminiImages,
   CLAUDE_SYSTEM_PROMPT,
   SCANNED_TOOL_SCHEMA,
   MAX_PAGES_PER_CALL,
+  SCANNED_IMPORT_ENGINE_VERSION,
 } = require("./scannedQuizImport");
 
 // A 1x1 px PNG, base64. Tiny but a real data URL so validatePages accepts it.
@@ -46,6 +50,30 @@ const mcq = (over = {}) => ({
 });
 
 console.log("scannedQuizImport");
+
+// ── normaliseScannedParts (declared Part ranges → ground truth) ─────────────
+
+test("normaliseScannedParts keeps valid Part ranges and drops junk", () => {
+  const parts = normaliseScannedParts([
+    {label: "Part 3", sectionTitle: "Section A", firstNumber: 26, lastNumber: 30, instruction: "Choose the sentence which is correctly punctuated.", hasExample: true},
+    {label: "Part 4", firstNumber: "31", lastNumber: "38"},   // string numbers coerce
+    {firstNumber: 5, lastNumber: 3},                            // reversed → dropped
+    {label: "bad"},                                             // no range → dropped
+    {firstNumber: 1, lastNumber: 999},                          // absurd span → dropped
+  ]);
+  assert.equal(parts.length, 2, "only the two sane ranges survive");
+  assert.equal(parts[0].firstNumber, 26);
+  assert.equal(parts[0].lastNumber, 30);
+  assert.equal(parts[0].instruction, "Choose the sentence which is correctly punctuated.");
+  assert.equal(parts[0].hasExample, true);
+  assert.equal(parts[1].firstNumber, 31, "string numbers are coerced to integers");
+  assert.equal(parts[1].lastNumber, 38);
+});
+
+test("normaliseScannedParts tolerates a non-array", () => {
+  assert.deepEqual(normaliseScannedParts(null), []);
+  assert.deepEqual(normaliseScannedParts(undefined), []);
+});
 
 // ── validatePages ──────────────────────────────────────────────────────────
 
@@ -362,6 +390,10 @@ test("runScannedQuizImport runs both models and returns blank-answer sections", 
   assert.equal(result.extractedCount, 3);
   assert.equal(result.detectedCount, 3);
   assert.equal(result.warnings.length, 0);
+  // Engine version stamp is always returned so a stale deploy is observable
+  // in the editor (the client compares it against its own importer version).
+  assert.equal(result.engineVersion, SCANNED_IMPORT_ENGINE_VERSION);
+  assert.ok(result.engineVersion, "engine version must be a non-empty stamp");
 });
 
 test("runScannedQuizImport surfaces a count-mismatch warning", async () => {
@@ -405,6 +437,87 @@ test("runScannedQuizImport works with no Gemini key (Claude-only)", async () => 
   );
   assert.equal(geminiCalled, false, "Gemini must be skipped without a key");
   assert.equal(result.extractedCount, 1);
+});
+
+// ── OpenAI recall-assist fallback (Gemini→OpenAI when Gemini is unavailable) ──
+
+test("runScannedQuizImport falls back to OpenAI when the Gemini call fails", async () => {
+  let openaiOpts = null;
+  const result = await runScannedQuizImport(
+    {pages: [{pageNumber: 1, dataUrl: dataUrl()}], anthropicKey: "k", geminiKey: "g", openaiKey: "o"},
+    {
+      callGemini: async () => {
+        throw new Error("gemini down");
+      },
+      callOpenAI: async (key, opts) => {
+        assert.equal(key, "o", "the OpenAI key is passed to the fallback");
+        openaiOpts = opts;
+        return '{"questionNumbers":[1,2,3,4,5]}';
+      },
+      callClaude: async () => ({parsed: {sections: [{kind: "standalone", question: mcq()}]}}),
+    },
+  );
+  assert.ok(openaiOpts, "OpenAI fallback was invoked after Gemini failed");
+  assert.ok(typeof openaiOpts.model === "string" && openaiOpts.model, "a vision model is set");
+  assert.equal(openaiOpts.json, true, "JSON mode is requested");
+  const userMsg = openaiOpts.messages.find((m) => m.role === "user");
+  assert.ok(userMsg.content.some((p) => p.type === "image_url"), "page images are attached as image_url parts");
+  // The recall net stays alive via OpenAI: its count feeds the mismatch check.
+  assert.equal(result.detectedCount, 5, "detectedCount comes from the OpenAI assist");
+  assert.ok(result.warnings.some((w) => /missing/i.test(w)), "the dropped-question warning still fires");
+});
+
+test("runScannedQuizImport uses OpenAI directly when no Gemini key is set", async () => {
+  let geminiCalled = false;
+  let openaiCalled = false;
+  const result = await runScannedQuizImport(
+    {pages: [{pageNumber: 1, dataUrl: dataUrl()}], anthropicKey: "k", geminiKey: "", openaiKey: "o"},
+    {
+      callGemini: async () => {
+        geminiCalled = true;
+        return "{}";
+      },
+      callOpenAI: async () => {
+        openaiCalled = true;
+        return '{"questionNumbers":[1,2,3]}';
+      },
+      callClaude: async () => ({parsed: {sections: [{kind: "standalone", question: mcq()}]}}),
+    },
+  );
+  assert.equal(geminiCalled, false, "Gemini is skipped without its key");
+  assert.equal(openaiCalled, true, "OpenAI provides the recall assist instead");
+  assert.equal(result.detectedCount, 3);
+});
+
+test("runScannedQuizImport does NOT hit OpenAI when Gemini succeeds", async () => {
+  let openaiCalled = false;
+  const result = await runScannedQuizImport(
+    {pages: [{pageNumber: 1, dataUrl: dataUrl()}], anthropicKey: "k", geminiKey: "g", openaiKey: "o"},
+    {
+      callGemini: async () => '{"questionNumbers":[1,2]}',
+      callOpenAI: async () => {
+        openaiCalled = true;
+        return '{"questionNumbers":[9,9,9,9,9]}';
+      },
+      callClaude: async () => ({parsed: {sections: [{kind: "standalone", question: mcq()}]}}),
+    },
+  );
+  assert.equal(openaiCalled, false, "healthy Gemini means no OpenAI fallback call (no double cost)");
+  assert.equal(result.detectedCount, 2, "the Gemini count is used");
+});
+
+test("runScannedQuizImport stays Claude-only when both assists are unavailable", async () => {
+  const result = await runScannedQuizImport(
+    {pages: [{pageNumber: 1, dataUrl: dataUrl()}], anthropicKey: "k", geminiKey: "g", openaiKey: ""},
+    {
+      callGemini: async () => {
+        throw new Error("gemini down");
+      },
+      callClaude: async () => ({parsed: {sections: [{kind: "standalone", question: mcq()}]}}),
+    },
+  );
+  assert.equal(result.extractedCount, 1, "import still succeeds on Claude alone");
+  assert.equal(result.detectedCount, 0, "no assist count available");
 });
 
 // ── output-token truncation (regression for English ECZ paper import) ──────────
@@ -796,6 +909,64 @@ test("carries the printed section heading", () => {
     [1],
   );
   assert.equal(q.sectionTitle, "Section B");
+});
+
+// ── per-question confidence + source ─────────────────────────────────────────
+test("captures a model confidence score, clamped to 0..1", () => {
+  const q = normaliseScannedQuestion(
+    {prompt: "Pick one", options: ["a", "b"], confidence: 0.97},
+    [1],
+  );
+  assert.equal(q.ocrConfidence, 0.97);
+  assert.equal(q.source, "printed");
+});
+
+test("clamps an out-of-range confidence", () => {
+  const q = normaliseScannedQuestion(
+    {prompt: "Pick one", options: ["a", "b"], confidence: 5},
+    [1],
+  );
+  assert.equal(q.ocrConfidence, 1);
+});
+
+test("leaves confidence null when the model gave none", () => {
+  const q = normaliseScannedQuestion({prompt: "Pick one", options: ["a", "b"]}, [1]);
+  assert.equal(q.ocrConfidence, null);
+});
+
+test("caps a handwritten item below the auto-approve bar", () => {
+  const q = normaliseScannedQuestion(
+    {prompt: "Explain photosynthesis", options: [], questionType: "short_answer", source: "handwritten", confidence: 0.99},
+    [1],
+  );
+  assert.equal(q.source, "handwritten");
+  assert.ok(q.ocrConfidence <= 0.9, "handwriting is never auto-approved on the model's word");
+});
+
+// ── cross-model disagreement penalty ─────────────────────────────────────────
+test("no penalty when Claude matched or beat Gemini's count", () => {
+  assert.equal(countDisagreementPenalty(10, 10), 0);
+  assert.equal(countDisagreementPenalty(10, 9), 0);
+  assert.equal(countDisagreementPenalty(10, 0), 0); // no usable gemini count
+});
+
+test("penalty grows with the shortfall, capped at 0.5", () => {
+  // Gemini saw 20, we extracted 10 → shortfall 9 → 9/20 = 0.45.
+  assert.ok(Math.abs(countDisagreementPenalty(10, 20) - 0.45) < 1e-9);
+  // Huge shortfall is capped so a wild miscount can't zero everything.
+  assert.equal(countDisagreementPenalty(1, 100), 0.5);
+});
+
+test("penaliseSectionConfidence scales every question's confidence down", () => {
+  const sections = [
+    {kind: "standalone", question: {ocrConfidence: 0.98}},
+    {kind: "passage", questions: [{ocrConfidence: 0.9}, {ocrConfidence: null}]},
+  ];
+  penaliseSectionConfidence(sections, 0.5);
+  assert.ok(Math.abs(sections[0].question.ocrConfidence - 0.49) < 1e-9);
+  assert.ok(Math.abs(sections[1].questions[0].ocrConfidence - 0.45) < 1e-9);
+  // An unread (null) question is marked low enough to require approval.
+  assert.equal(sections[1].questions[1].ocrConfidence, 0.7);
 });
 
 console.log(`\nscannedQuizImport: ${passed} passed`);

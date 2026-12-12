@@ -17,6 +17,7 @@
 
 const assert = require("node:assert");
 const Module = require("node:module");
+const {modularAdminModules} = require("./testFixtures/modularAdminStub");
 
 let passed = 0;
 function ok(name, cond) {
@@ -36,6 +37,7 @@ const snapFor = (col, id) => {
 };
 const makeRef = (col, id) => ({__col: col, __id: id, id, get: async () => snapFor(col, id)});
 
+const DELETE_FIELD = Symbol("deleteField");
 const db = {
   collection: (col) => ({
     doc: (id) => makeRef(col, id),
@@ -50,6 +52,8 @@ const db = {
         for (const [field, val] of Object.entries(data)) {
           if (val && typeof val === "object" && "__inc" in val) {
             base[field] = Number(base[field] || 0) + val.__inc;
+          } else if (val === DELETE_FIELD) {
+            delete base[field];
           } else {
             base[field] = val;
           }
@@ -62,12 +66,17 @@ const db = {
 };
 
 const firestoreFn = () => db;
-firestoreFn.FieldValue = {serverTimestamp: () => SERVER_TS, increment: (n) => ({__inc: n})};
+firestoreFn.FieldValue = {
+  serverTimestamp: () => SERVER_TS,
+  increment: (n) => ({__inc: n}),
+  delete: () => DELETE_FIELD,
+};
 firestoreFn.Timestamp = {fromDate: (d) => ({toDate: () => d, _date: d})};
 const adminStub = {firestore: firestoreFn};
 
 // ── Side-effect stubs (recorded; togglable to throw) ─────────────────────
-const calls = {invoice: [], redeem: [], consume: []};
+const calls = {invoice: [], redeem: [], consume: [], consent: []};
+let consentThrows = false;
 let sideEffectsThrow = false;
 const invoiceGeneratorStub = {
   emitInvoice: async (args) => {
@@ -83,15 +92,25 @@ const referralRedemptionStub = {
   consumeReferralCredits: async (args) => { calls.consume.push(args); },
 };
 
+const paymentConsentStub = {
+  recordPaymentConsent: async (_db, args) => {
+    calls.consent.push(args);
+    if (consentThrows) throw new Error("consent store down");
+    return {recorded: true, reason: "stub"};
+  },
+};
+
 const origLoad = Module._load;
 Module._load = function (request, ...rest) {
   if (request === "firebase-admin") return adminStub;
+  if (request.startsWith("firebase-admin/")) return modularAdminModules(adminStub)[request];
   if (request === "./invoiceGenerator") return invoiceGeneratorStub;
   if (request === "./referralRedemption") return referralRedemptionStub;
+  if (request === "./guardianConsent/paymentConsent") return paymentConsentStub;
   return origLoad.call(this, request, ...rest);
 };
 
-const {activateSubscriptionFromPayment, markPaymentFailed} = require("./subscriptionActivation");
+const {activateSubscriptionFromPayment, markPaymentFailed, checkCollectedAmount} = require("./subscriptionActivation");
 
 // Helpers
 const DAY = 24 * 60 * 60 * 1000;
@@ -101,6 +120,8 @@ function reset() {
   calls.invoice.length = 0;
   calls.redeem.length = 0;
   calls.consume.length = 0;
+  calls.consent.length = 0;
+  consentThrows = false;
   sideEffectsThrow = false;
 }
 async function rejects(promise, re) {
@@ -114,6 +135,22 @@ async function rejects(promise, re) {
 
 (async () => {
   console.log("subscriptionActivation");
+
+  // ── checkCollectedAmount (pure) ──────────────────────────────────────────
+  ok("no collected amount → skipped (checked:false)",
+      checkCollectedAmount({chargedZMW: 75}).checked === false);
+  ok("collected==charged → ok",
+      checkCollectedAmount({chargedZMW: 75, collectedAmount: 75}).ok === true);
+  ok("within tolerance (74 vs 75) → ok",
+      checkCollectedAmount({chargedZMW: 75, collectedAmount: 74}).ok === true);
+  ok("under-collection (50 vs 75) → blocked",
+      checkCollectedAmount({chargedZMW: 75, collectedAmount: 50}).ok === false);
+  ok("over-collection → ok but flagged over",
+      checkCollectedAmount({chargedZMW: 75, collectedAmount: 100}).over === true);
+  ok("currency mismatch → blocked",
+      checkCollectedAmount({chargedZMW: 75, chargedCurrency: "ZMW", collectedAmount: 75, collectedCurrency: "USD"}).ok === false);
+  ok("garbage collected amount → skipped",
+      checkCollectedAmount({chargedZMW: 75, collectedAmount: "abc"}).checked === false);
 
   // ── Guard rails ─────────────────────────────────────────────────────────
   reset();
@@ -222,8 +259,29 @@ async function rejects(promise, re) {
       daysFromNow(store["users/u5"].teacherPlanExpiresAt._date) === 100);
   ok("upgrade stamps the new subscriptionPlan", store["users/u5"].subscriptionPlan === "max_monthly");
 
-  // An upgrade flag on an EXPIRED sub can't keep a dead date — it falls back to
-  // a fresh period so the buyer isn't left with no access.
+  // Revenue-integrity fix: an upgrade pays only the prorated tier difference,
+  // so it must NEVER mint a fresh full period — even if it lands after the sub
+  // lapsed. With the renewal date captured at quote time (intendedExpiry), the
+  // upgrade is pinned to THAT date regardless of the live (lapsed) expiry.
+  reset();
+  store["payments/pui"] = {
+    planId: "max_monthly", userId: "u6b", isUpgrade: true,
+    intendedExpiry: firestoreFn.Timestamp.fromDate(new Date(Date.now() + 50 * DAY)),
+  };
+  store["users/u6b"] = {
+    subscriptionPlan: "pro_monthly",
+    teacherPlan: "pro",
+    subscriptionExpiry: firestoreFn.Timestamp.fromDate(new Date(Date.now() - 2 * DAY)), // lapsed
+  };
+  await activateSubscriptionFromPayment({paymentId: "pui"});
+  ok("upgrade pins expiry to the captured intendedExpiry (~50), NOT a fresh 30",
+      daysFromNow(store["users/u6b"].subscriptionExpiry._date) === 50);
+  ok("upgrade still flips tier to max even past the live expiry", store["users/u6b"].teacherPlan === "max");
+
+  // Pre-field payment (no intendedExpiry) on an expired sub: honour the captured
+  // renewal date by falling back to the (lapsed) live expiry — still no fresh
+  // full period at the prorated price. The buyer gets little/no time, which is
+  // correct: they let the sub lapse before the upgrade settled.
   reset();
   store["payments/pux"] = {planId: "max_monthly", userId: "u6", isUpgrade: true};
   store["users/u6"] = {
@@ -232,8 +290,55 @@ async function rejects(promise, re) {
     subscriptionExpiry: firestoreFn.Timestamp.fromDate(new Date(Date.now() - 2 * DAY)),
   };
   await activateSubscriptionFromPayment({paymentId: "pux"});
-  ok("upgrade on an expired sub starts a fresh ~30-day period",
-      daysFromNow(store["users/u6"].subscriptionExpiry._date) === 30);
+  ok("legacy upgrade on a lapsed sub does NOT grant a fresh 30-day period",
+      daysFromNow(store["users/u6"].subscriptionExpiry._date) === -2);
+
+  // ── Amount verification: block on under-collection ────────────────────────
+  reset();
+  store["payments/pamt"] = {planId: "grade7_monthly", userId: "ua", amountZMW: 75, currency: "ZMW"};
+  store["users/ua"] = {premium: false};
+  const shortRes = await activateSubscriptionFromPayment({
+    paymentId: "pamt", collectedAmount: 50, collectedCurrency: "ZMW",
+  });
+  ok("under-collection returns {ok:false, amount-mismatch}",
+      shortRes.ok === false && shortRes.reason === "amount-mismatch");
+  ok("under-collection does NOT make the user premium", store["users/ua"].premium === false);
+  ok("under-collection parks the payment as amount_mismatch (not successful)",
+      store["payments/pamt"].status === "amount_mismatch");
+  ok("under-collection records the collected amount", store["payments/pamt"].collectedAmount === 50);
+  ok("under-collection emits no invoice", calls.invoice.length === 0);
+
+  // Exact / within-tolerance collection activates normally.
+  reset();
+  store["payments/pamt2"] = {planId: "grade7_monthly", userId: "ub", amountZMW: 75, currency: "ZMW"};
+  store["users/ub"] = {premium: false};
+  const matchRes = await activateSubscriptionFromPayment({
+    paymentId: "pamt2", collectedAmount: 75, collectedCurrency: "ZMW",
+  });
+  ok("matching amount activates", matchRes.ok === true && matchRes.activated === true);
+  ok("matching amount makes the user premium", store["users/ub"].premium === true);
+
+  // Currency mismatch blocks too.
+  reset();
+  store["payments/pamt3"] = {planId: "grade7_monthly", userId: "uc", amountZMW: 75, currency: "ZMW"};
+  store["users/uc"] = {premium: false};
+  const curRes = await activateSubscriptionFromPayment({
+    paymentId: "pamt3", collectedAmount: 75, collectedCurrency: "USD",
+  });
+  ok("currency mismatch blocks activation",
+      curRes.ok === false && curRes.reason === "amount-mismatch");
+  ok("currency mismatch leaves user non-premium", store["users/uc"].premium === false);
+
+  // Over-collection still activates, but is flagged.
+  reset();
+  store["payments/pamt4"] = {planId: "grade7_monthly", userId: "ud", amountZMW: 75, currency: "ZMW"};
+  store["users/ud"] = {premium: false};
+  const overRes = await activateSubscriptionFromPayment({
+    paymentId: "pamt4", collectedAmount: 100, collectedCurrency: "ZMW",
+  });
+  ok("over-collection still activates", overRes.ok === true && overRes.activated === true);
+  ok("over-collection is flagged on the result",
+      overRes.overCollected && overRes.overCollected.collected === 100);
 
   // ── Pay-per-generation top-up grants a credit, not a subscription ────────
   reset();
@@ -294,6 +399,48 @@ async function rejects(promise, re) {
   reset();
   ok("markPaymentFailed on a missing doc resolves ok (no throw)",
       (await markPaymentFailed({paymentId: "ghost"})).ok === true);
+
+  // ── A parent's payment is recorded as the guardian's approval ─────────────
+  //
+  // Post-commit, from the confirmed-payment path only, and only for a learner
+  // paying for THEIR OWN account. The decision (never override a decline, never
+  // touch a suspension) is paymentConsentCore's and is tested there; what is
+  // pinned HERE is that activation calls it at the right moments.
+  reset();
+  store["payments/pc1"] = {
+    planId: "grade7_monthly", userId: "kid1", amountZMW: 75, currency: "ZMW",
+    phoneNumber: "260977000111", operator: "airtel",
+  };
+  store["users/kid1"] = {role: "learner", isMinor: true, guardian: {consentStatus: "pending"}};
+  await activateSubscriptionFromPayment({paymentId: "pc1"});
+  ok("a learner's own confirmed payment records guardian consent once", calls.consent.length === 1);
+  ok("the consent step is handed the credited learner, payment, number and operator",
+      calls.consent[0].learnerUid === "kid1" && calls.consent[0].paymentId === "pc1" &&
+      calls.consent[0].phoneNumber === "260977000111" && calls.consent[0].operator === "airtel");
+
+  reset();
+  store["payments/pc2"] = {
+    planId: "grade7_monthly", userId: "parent1", beneficiaryUid: "kid2", amountZMW: 75, currency: "ZMW",
+  };
+  store["users/parent1"] = {role: "parent"};
+  store["users/kid2"] = {role: "learner", isMinor: true};
+  await activateSubscriptionFromPayment({paymentId: "pc2"});
+  ok("a guardian paying FOR a child does not take this route (it has its own)", calls.consent.length === 0);
+
+  reset();
+  store["payments/pc3"] = {planId: "grade7_monthly", userId: "kid3", status: "successful"};
+  store["users/kid3"] = {role: "learner", isMinor: true};
+  await activateSubscriptionFromPayment({paymentId: "pc3"});
+  ok("a replayed (already-successful) payment records nothing", calls.consent.length === 0);
+
+  reset();
+  store["payments/pc4"] = {planId: "grade7_monthly", userId: "kid4", amountZMW: 75, currency: "ZMW"};
+  store["users/kid4"] = {role: "learner", isMinor: true};
+  consentThrows = true;
+  const guarded = await activateSubscriptionFromPayment({paymentId: "pc4"});
+  ok("a failing consent step never undoes the access that was paid for",
+      guarded.ok === true && guarded.activated === true &&
+      store["users/kid4"].premium === true && store["payments/pc4"].status === "successful");
 
   Module._load = origLoad;
   console.log(`\n${passed} passed`);

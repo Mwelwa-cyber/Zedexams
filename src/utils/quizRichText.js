@@ -1,5 +1,6 @@
 import { sanitizeQuizRichHTML } from '../editor/utils/sanitize.js'
 import { stripImportJunkChars } from './textJunk.js'
+import { latexToUnicode } from './latexToUnicode.js'
 import {
   toHTML as tiptapJsonToHtml,
   hydrateVerticalArithmetic,
@@ -16,6 +17,11 @@ const ALLOWED_TAGS = new Set([
   'EM',
   'U',
   'S',
+  // <mark> carries an intentional highlight from the exam paper (e.g. a
+  // comprehension question asking "what does the highlighted word mean?").
+  // Keep it in sync with QUIZ_RICH_ALLOWED_TAGS in src/editor/utils/sanitize.js
+  // — dropping it here flattens highlights on edit (the past-papers-flatten bug).
+  'MARK',
   'SUB',
   'SUP',
   'UL',
@@ -301,21 +307,6 @@ function normalizeSanitizedHtml(html) {
   return sanitizeQuizRichHTML(output)
 }
 
-const SUPERSCRIPTS = {
-  '0': '⁰', '1': '¹', '2': '²', '3': '³', '4': '⁴', '5': '⁵', '6': '⁶', '7': '⁷',
-  '8': '⁸', '9': '⁹', '+': '⁺', '-': '⁻', '=': '⁼', '(': '⁽', ')': '⁾', 'n': 'ⁿ', 'x': 'ˣ',
-}
-const SUBSCRIPTS = {
-  '0': '₀', '1': '₁', '2': '₂', '3': '₃', '4': '₄', '5': '₅', '6': '₆', '7': '₇',
-  '8': '₈', '9': '₉', '+': '₊', '-': '₋', '=': '₌', '(': '₍', ')': '₎',
-}
-
-function toScript(expr, map, caret) {
-  const chars = [...String(expr)]
-  if (chars.length && chars.every(c => map[c])) return chars.map(c => map[c]).join('')
-  return `${caret}${expr}`
-}
-
 /**
  * Convert a LaTeX fragment into a human-readable plain-text/Unicode string.
  *
@@ -327,35 +318,25 @@ function toScript(expr, map, caret) {
  * powers, π, °, √, ≤/≥) readable. Unknown commands degrade gracefully: their
  * braced argument is kept and the backslash command is dropped.
  */
+/**
+ * Convert a LaTeX fragment into a human-readable plain-text/Unicode string.
+ *
+ * KaTeX math nodes are stored as `<span class="mnode" data-latex="…">`. They
+ * render with JavaScript in the live app, but the paper exports (PDF print
+ * window, DOCX) and the studio Preview don't run KaTeX — so without this the
+ * options/stems carrying math came out blank or as raw `\frac{1}{3}` markup.
+ *
+ * The conversion itself lives in latexToUnicode.js, which PARSES rather than
+ * pattern-matches. The ordered-regex version this replaced lost the bar of any
+ * fraction whose numerator contained braces — the quadratic formula printed as a
+ * product — and had no `\ce{}` handling at all, so chemistry printed without its
+ * subscripts and mhchem's precipitate marker printed as the letter "v".
+ *
+ * Kept as a named export here because every caller and test already imports it
+ * from this module.
+ */
 export function latexToReadableText(latex) {
-  let s = String(latex ?? '').trim()
-  if (!s) return ''
-  const SYMBOLS = [
-    [/\\times\b/g, '×'], [/\\div\b/g, '÷'], [/\\cdot\b/g, '·'], [/\\ast\b/g, '∗'],
-    [/\\pm\b/g, '±'], [/\\mp\b/g, '∓'],
-    [/\\leq\b/g, '≤'], [/\\le\b/g, '≤'], [/\\geq\b/g, '≥'], [/\\ge\b/g, '≥'],
-    [/\\neq\b/g, '≠'], [/\\approx\b/g, '≈'], [/\\equiv\b/g, '≡'],
-    [/\\pi\b/g, 'π'], [/\\theta\b/g, 'θ'], [/\\alpha\b/g, 'α'], [/\\beta\b/g, 'β'],
-    [/\\infty\b/g, '∞'], [/\\rightarrow\b/g, '→'], [/\\to\b/g, '→'], [/\\Rightarrow\b/g, '⇒'],
-    [/\\circ\b/g, '°'], [/\\degree\b/g, '°'],
-    [/\\,/g, ' '], [/\\;/g, ' '], [/\\:/g, ' '], [/\\!/g, ''], [/\\ /g, ' '],
-    [/\\%/g, '%'], [/\\\$/g, '$'], [/\\left/g, ''], [/\\right/g, ''],
-  ]
-  for (const [re, val] of SYMBOLS) s = s.replace(re, val)
-  // \frac{a}{b} -> a/b (loop a few times for nested fractions).
-  for (let i = 0; i < 4 && /\\[a-z]*frac/i.test(s); i += 1) {
-    s = s.replace(/\\[a-z]*frac\s*\{([^{}]*)\}\s*\{([^{}]*)\}/gi, '($1)/($2)')
-  }
-  s = s.replace(/\\sqrt\s*\{([^{}]*)\}/g, '√($1)')
-  s = s.replace(/\^\{([^{}]*)\}/g, (_, e) => toScript(e, SUPERSCRIPTS, '^'))
-  s = s.replace(/\^(\w)/g, (_, e) => toScript(e, SUPERSCRIPTS, '^'))
-  s = s.replace(/_\{([^{}]*)\}/g, (_, e) => toScript(e, SUBSCRIPTS, '_'))
-  s = s.replace(/_(\w)/g, (_, e) => toScript(e, SUBSCRIPTS, '_'))
-  // Drop any remaining backslash commands, keeping a single braced argument.
-  s = s.replace(/\\[a-zA-Z]+\s*\{([^{}]*)\}/g, '$1')
-  s = s.replace(/\\[a-zA-Z]+/g, '')
-  s = s.replace(/[{}]/g, '')
-  return s.replace(/\s+/g, ' ').trim()
+  return latexToUnicode(latex)
 }
 
 export function isRichTextHtml(value) {
@@ -400,13 +381,32 @@ export function ensureRichTextHtml(value) {
 }
 
 export function richTextToPlainText(value) {
+  // A Tiptap doc is walked directly — it has no HTML to parse. Both shapes the
+  // editor produces are accepted: the live object held in section state, and
+  // the JSON string `serializeRichField` writes to Firestore.
+  //
+  // Without this the doc fell through to `String(value)` below, which is how a
+  // reopened paper printed "[object Object]" in the builder's question box and
+  // its raw `{"type":"doc",…}` on the preview page. Both callers asked the
+  // right function for plain text; the function only knew one of the three
+  // shapes it was being handed.
+  const tiptapDoc = asPlainTextTiptapDoc(value)
+  if (tiptapDoc) return tiptapDocToPlainText(tiptapDoc)
+
   const input = String(value ?? '')
   if (!input.trim()) return ''
   if (!canUseDom()) {
     return input.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim()
   }
 
-  const doc = new DOMParser().parseFromString(`<body>${isRichTextHtml(input) ? input : plainTextToHtml(input)}</body>`, 'text/html')
+  // The rich-HTML branch may carry text that originally came from the DOM
+  // (editor content, pasted markup). Run it through the DOMPurify-backed
+  // quiz allow-list before re-parsing so nothing executable is ever
+  // re-interpreted as HTML; the plain-text branch is already escaped by
+  // plainTextToHtml. Text content is preserved either way, which is all
+  // this function extracts.
+  const htmlInput = isRichTextHtml(input) ? sanitizeQuizRichHTML(input) : plainTextToHtml(input)
+  const doc = new DOMParser().parseFromString(`<body>${htmlInput}</body>`, 'text/html')
   const pieces = []
 
   function walk(node) {
@@ -482,12 +482,18 @@ export function richTextToPlainText(value) {
     .trim()
 }
 
-export function richTextHasContent(value) {
-  const html = ensureRichTextHtml(value)
-  if (!html) return false
-  if (/\bdata-latex=/.test(html) || /<table\b/i.test(html)) return true
-  return Boolean(richTextToPlainText(html).replace(/\s+/g, '').trim())
-}
+/**
+ * Re-exported, not defined here.
+ *
+ * "This question is empty" is the most-hit blocking rule on a paper, and it was
+ * the last one the server could not run — this implementation reached for
+ * DOMParser. It now lives in the shared assessment package, DOM-free, so the
+ * studio and the export callable reach the same verdict about the same
+ * question. The swap is proven against this file's own DOM behaviour over a
+ * corpus, with every deliberate difference named: see
+ * src/utils/richTextContentParity.spec.js.
+ */
+export { richTextHasContent } from '../../functions/shared/assessment/richTextContentCore.js'
 
 // Tiptap node types that carry NO formatting on their own — a document built
 // only from these (with no marks) is "just plain text".
@@ -528,6 +534,43 @@ export function richTextHasFormatting(value) {
     return /<[a-z!/][^>]*>/i.test(stripped)
   }
   return false
+}
+
+/**
+ * A Tiptap doc, whether handed over live (the shape the editor holds and
+ * `RichEditor` emits) or stringified (the shape `serializeRichField` persists).
+ *
+ * Deliberately looser than `asTiptapDoc` above, which also demands
+ * `Array.isArray(content)`: a doc with no content walks to '' here, which is
+ * the right answer for plain text, whereas rejecting it would send the raw JSON
+ * back to the caller.
+ */
+function asPlainTextTiptapDoc(value) {
+  if (value && typeof value === 'object' && !Array.isArray(value) && value.type === 'doc') return value
+  if (typeof value !== 'string') return null
+  const trimmed = value.trim()
+  // Cheap pre-check before JSON.parse, so ordinary text starting with `{` is
+  // not parsed on every keystroke.
+  if (!trimmed.startsWith('{') || !trimmed.includes('"type"') || !trimmed.includes('"doc"')) return null
+  try {
+    const parsed = JSON.parse(trimmed)
+    return parsed && typeof parsed === 'object' && parsed.type === 'doc' ? parsed : null
+  } catch {
+    // Not JSON — legitimate user text that happens to start with `{`.
+    return null
+  }
+}
+
+function tiptapDocToPlainText(doc) {
+  const out = []
+  ;(doc.content || []).forEach(child => walkTiptapNode(child, out))
+  return out
+    .join('')
+    .replace(/\u00A0/g, ' ')
+    .replace(/[ \t]+\n/g, '\n')
+    .replace(/\n{3,}/g, '\n\n')
+    .replace(/[ \t]{2,}/g, ' ')
+    .trim()
 }
 
 // Walk a Tiptap document object and concatenate its visible text. Mirrors the
@@ -591,35 +634,16 @@ function walkTiptapNode(node, out) {
  *     serializeRichField in quizSections.js)
  *   - plain string
  *
- * `richTextToPlainText` alone only handles the first case — passing it a
- * stringified Tiptap JSON dumps the raw JSON into output, which is
- * useless for downstream consumers like the AI quiz verifier.
+ * Now a straight delegation: `richTextToPlainText` understands all four shapes
+ * itself. It did not, and that was the bug — the callers that broke were the
+ * ones that did not KNOW they might be holding a doc, so they reached for the
+ * shorter name and got "[object Object]" (the studio builder) or raw JSON (the
+ * paper preview). Two implementations of "plain text of a rich value" is what
+ * allowed one of them to be right and the other wrong; there is now one.
  */
 export function extractRichTextPlain(value) {
   if (value == null) return ''
-  if (typeof value === 'object' && value.type === 'doc') {
-    const out = []
-    ;(value.content || []).forEach(child => walkTiptapNode(child, out))
-    return out
-      .join('')
-      .replace(/\u00A0/g, ' ')
-      .replace(/[ \t]+\n/g, '\n')
-      .replace(/\n{3,}/g, '\n\n')
-      .replace(/[ \t]{2,}/g, ' ')
-      .trim()
-  }
-  const str = String(value)
-  if (!str.trim()) return ''
-  // Stringified Tiptap doc — cheap pre-check before JSON.parse.
-  if (str.startsWith('{') && str.includes('"type"') && str.includes('"doc"')) {
-    try {
-      const parsed = JSON.parse(str)
-      if (parsed && parsed.type === 'doc') return extractRichTextPlain(parsed)
-    } catch {
-      /* fall through to HTML/plain handling */
-    }
-  }
-  return richTextToPlainText(str)
+  return richTextToPlainText(value)
 }
 
 export function createMathNodeHtml(latex, displayMode = false) {

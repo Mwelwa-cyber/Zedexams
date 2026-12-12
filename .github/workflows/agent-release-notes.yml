@@ -1,18 +1,22 @@
 name: Agent — Ledger release notes
 
-# Ledger drafts a CHANGELOG entry for any merge commits since the last
-# dated section in docs/CHANGELOG.md, then opens a draft PR with the
-# patch. Runs on every push to main, and supports manual dispatch.
+# Ledger drafts a CHANGELOG entry from the PRs that landed on main since the
+# changelog was last written, then opens a draft PR with the patch.
 #
-# Required repository secret:
-#   ANTHROPIC_AGENTS_KEY — dedicated Anthropic key for the GitHub-agent
-#     workflows, so Console spend separates agent/Opus from the app runtime.
-#     Falls back to ANTHROPIC_API_KEY when unset, so this is safe to run
-#     before the dedicated key is provisioned.
+# NO SECRETS. Ledger calls no model — it assembles the entry from commit
+# subjects, so it needs only the GITHUB_TOKEN Actions provides. It used to
+# hold ANTHROPIC_AGENTS_KEY; the measurement behind dropping that is in
+# scripts/agents/release-notes.mjs.
 
 on:
-  push:
-    branches: [main]
+  # Daily, NOT per-push. Ledger is free now, so this is no longer about spend:
+  # the branch, PR title and section heading are all keyed to the DATE, so
+  # every run after the first on a given day just rewrites the same document.
+  # A day is the unit of work. Per-push would also put a job on the merge
+  # commit, which is what ci.yml documents as making the deploys queue.
+  # 20:00 UTC = 22:00 Africa/Lusaka, so the digest covers a full working day.
+  schedule:
+    - cron: "0 20 * * *"
   workflow_dispatch:
     inputs:
       dry_run:
@@ -33,20 +37,33 @@ jobs:
   draft:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0  # Ledger walks git log, needs full history.
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: "20"
 
       - name: Install Octokit
         run: npm install --no-save --no-audit --no-fund @octokit/rest@22
 
-      - name: Run Ledger
+      - name: Trunk hygiene — enforced, because Ledger is what reads the trunk
+        # Advisory inside npm run test:all: a merge commit on the trunk is a
+        # history-hygiene finding, not a reason to refuse to ship, and treating
+        # it as one took Deploy Hosting #2000-#2004 down. Here it is
+        # load-bearing. Ledger walks --first-parent to pick commits, so a real
+        # merge commit would quietly truncate the changelog — fail the digest
+        # instead of the deploy. Full history is already fetched above.
         env:
-          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_AGENTS_KEY || secrets.ANTHROPIC_API_KEY }}
+          RELEASE_NOTES_TRUNK_GUARD: enforce
+        run: node scripts/test-release-notes-core.mjs
+
+      - name: Run Ledger
+        # No ANTHROPIC key: Ledger assembles the changelog from commit subjects
+        # deterministically and calls no model. Do not re-add one without
+        # reading the measurement in scripts/agents/release-notes.mjs.
+        env:
           GITHUB_TOKEN: ${{ github.token }}
           DRY_RUN: ${{ inputs.dry_run || 'false' }}
         run: node scripts/agents/release-notes.mjs

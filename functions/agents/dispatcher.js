@@ -14,13 +14,22 @@
  *      side effects beyond the status change.
  *
  * Guardrails:
- *   - Per-agent circuit breaker via agentControl/{agentId}.paused.
+ *   - Per-agent circuit breaker via agentControl/{agentId}.paused. A manual
+ *     admin pause and an AUTOMATIC trip both set this flag: each runner
+ *     failure is recorded against agentControl/{agentId}, and at >=3 failures
+ *     within ~1h (see circuitBreaker.js) the agent is paused automatically and
+ *     ADMIN_EMAILS is emailed — so a runaway failing agent stops re-billing
+ *     model calls and pages a human instead of failing silently forever.
  *   - Status transitions are guarded: each runner refuses to run twice.
  *   - Errors land in agentJobs.error with status='failed'; the UI
  *     surfaces a Retry path (Phase 3).
+ *
+ * The pure decisions (status transitions, stage sequencing, failure
+ * classification, payload validation) live in dispatcherCore.js; this
+ * module keeps the Firestore/trigger/runner wiring and delegates.
  */
 
-const admin = require("firebase-admin");
+const {FieldValue, getFirestore} = require("firebase-admin/firestore");
 const {onDocumentCreated, onDocumentUpdated} =
   require("firebase-functions/v2/firestore");
 
@@ -29,6 +38,29 @@ const {runCala} = require("./runners/cala");
 const {runReva} = require("./runners/reva");
 const {runPubo} = require("./runners/pubo");
 const {getUserRole, assertDailyLimit} = require("../aiService");
+const {recordAgentFailure} = require("./circuitBreaker");
+const {sendOpsAlert} = require("../opsAlert");
+const core = require("./dispatcherCore");
+
+/**
+ * Record a runner failure against the circuit breaker. On the trip transition
+ * the breaker pauses the agent and we email ADMIN_EMAILS. Best-effort — never
+ * throws, so the caller's own status='failed' handling is unaffected.
+ */
+async function noteAgentFailure(agentId, err) {
+  const errorMessage = core.agentErrorMessage(err);
+  await recordAgentFailure({
+    db: getFirestore(),
+    agentId,
+    errorMessage,
+    fieldValue: FieldValue,
+    alert: async ({failuresInWindow}) => {
+      await sendOpsAlert(
+        core.breakerAlertContent({agentId, errorMessage, failuresInWindow}),
+      );
+    },
+  });
+}
 
 // Firestore-triggered functions must be collocated with the database to
 // avoid a cross-region Eventarc hop on every event. The project's
@@ -44,30 +76,25 @@ const TRIGGER_OPTS = {
   memory: "512MiB",
 };
 
-// Cached snapshot of paused agentIds. Each content job triggers 3 pause
-// checks (aria, cala, reva); without a cache that's 3 sequential Firestore
-// reads per job in a hot path. Refresh the cache every 60s — agentControl
-// only changes when an admin pauses an agent, so a minute of staleness is
-// safe and saves ~95% of reads at burst.
-const PAUSED_CACHE_TTL_MS = 60_000;
+// Paused-agents cache (TTL + refresh decision live in dispatcherCore).
 let pausedCache = {expiresAt: 0, paused: new Set()};
 
 async function refreshPausedCache() {
-  const snap = await admin.firestore()
+  const snap = await getFirestore()
     .collection("agentControl")
     .where("paused", "==", true)
     .get()
     .catch(() => null);
-  const paused = new Set();
+  const pausedIds = [];
   if (snap && !snap.empty) {
-    snap.forEach((doc) => paused.add(doc.id));
+    snap.forEach((doc) => pausedIds.push(doc.id));
   }
-  pausedCache = {expiresAt: Date.now() + PAUSED_CACHE_TTL_MS, paused};
+  pausedCache = core.buildPausedCache(pausedIds, Date.now());
   return pausedCache;
 }
 
 async function isAgentPaused(agentId) {
-  if (Date.now() >= pausedCache.expiresAt) {
+  if (core.isPausedCacheExpired(pausedCache, Date.now())) {
     await refreshPausedCache();
   }
   return pausedCache.paused.has(agentId);
@@ -76,7 +103,7 @@ async function isAgentPaused(agentId) {
 async function setJobFields(jobRef, fields) {
   await jobRef.set({
     ...fields,
-    updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+    updatedAt: FieldValue.serverTimestamp(),
   }, {merge: true});
 }
 
@@ -86,7 +113,7 @@ async function setJobFields(jobRef, fields) {
  * step can read the previous step's output.
  */
 async function runContentChain({jobId, jobData, anthropicApiKeySecret}) {
-  const db = admin.firestore();
+  const db = getFirestore();
   const jobRef = db.collection("agentJobs").doc(jobId);
 
   // Re-read for hand-off so each runner sees fresh state.
@@ -104,62 +131,47 @@ async function runContentChain({jobId, jobData, anthropicApiKeySecret}) {
   // chat/explain/etc. (aiDailyLimits/{uid}_{day}); fail-closed so a metering
   // outage can't be used to bypass the cap. createdBy is server-trusted
   // (pinned by the create rule).
-  const ownerUid = typeof jobData.createdBy === "string" ? jobData.createdBy : "";
-  if (!ownerUid || ownerUid === "system") {
-    await setJobFields(jobRef, {
-      status: "failed",
-      error: "Job has no valid owner (createdBy) — refusing to run.",
-    });
+  const owner = core.resolveJobOwner(jobData);
+  if (!owner.ok) {
+    await setJobFields(jobRef, owner.fields);
     return;
   }
   try {
-    const role = await getUserRole(ownerUid);
-    await assertDailyLimit(ownerUid, role, "agentJob");
+    const role = await getUserRole(owner.ownerUid);
+    await assertDailyLimit(owner.ownerUid, role, "agentJob");
   } catch (err) {
-    const exhausted = err && err.code === "resource-exhausted";
-    await setJobFields(jobRef, {
-      status: "failed",
-      error: exhausted ?
-        "Daily AI limit reached for this account — agent job not run. " +
-          "Please try again tomorrow." :
-        `Metering check failed: ${String(err && err.message || err).slice(0, 300)}`,
-    });
+    await setJobFields(jobRef, core.meteringFailureFields(err));
     return;
   }
 
   // 1. Aria
   if (await isAgentPaused("aria")) {
-    await setJobFields(jobRef, {
-      status: "failed",
-      error: "Aria is paused (agentControl/aria.paused = true).",
-    });
+    await setJobFields(jobRef, core.pausedJobFields("aria"));
     return;
   }
   await setJobFields(jobRef, {status: "running", agentId: "aria"});
   let ariaOut;
   try {
-    ariaOut = await runAria({job: jobData, anthropicApiKeySecret});
+    ariaOut = await runAria({jobId: jobRef.id, job: jobData, anthropicApiKeySecret});
   } catch (err) {
     console.error("Aria failed", err);
-    await setJobFields(jobRef, {
-      status: "failed",
-      error: `Aria: ${String(err && err.message || err).slice(0, 500)}`,
-    });
+    await setJobFields(jobRef, core.runnerFailureFields("Aria", err));
+    await noteAgentFailure("aria", err);
     return;
   }
-  await setJobFields(jobRef, {
-    "output.aria": ariaOut,
-    "publishedRefs": [
-      {collection: "aiGenerations", docId: ariaOut.generationId},
-    ],
-  });
+  await setJobFields(jobRef, core.ariaSuccessFields(ariaOut));
+
+  // Empty-draft rationale lives with core.isEmptyAriaDraft in dispatcherCore.
+  if (core.isEmptyAriaDraft(ariaOut)) {
+    const err = new Error(core.EMPTY_DRAFT_MESSAGE);
+    await setJobFields(jobRef, core.runnerFailureFields("Aria", err));
+    await noteAgentFailure("aria", err);
+    return;
+  }
 
   // 2. Cala
   if (await isAgentPaused("cala")) {
-    await setJobFields(jobRef, {
-      status: "awaiting_approval",
-      error: "Cala is paused — review manually.",
-    });
+    await setJobFields(jobRef, core.pausedJobFields("cala"));
     return;
   }
   await setJobFields(jobRef, {agentId: "cala"});
@@ -168,20 +180,15 @@ async function runContentChain({jobId, jobData, anthropicApiKeySecret}) {
     calaOut = await runCala({job: await readJob()});
   } catch (err) {
     console.error("Cala failed", err);
-    await setJobFields(jobRef, {
-      status: "failed",
-      error: `Cala: ${String(err && err.message || err).slice(0, 500)}`,
-    });
+    await setJobFields(jobRef, core.runnerFailureFields("Cala", err));
+    await noteAgentFailure("cala", err);
     return;
   }
   await setJobFields(jobRef, {"output.cala": calaOut});
 
   // 3. Reva
   if (await isAgentPaused("reva")) {
-    await setJobFields(jobRef, {
-      status: "awaiting_approval",
-      error: "Reva is paused — review manually.",
-    });
+    await setJobFields(jobRef, core.pausedJobFields("reva"));
     return;
   }
   await setJobFields(jobRef, {agentId: "reva"});
@@ -190,17 +197,11 @@ async function runContentChain({jobId, jobData, anthropicApiKeySecret}) {
     revaOut = await runReva({job: await readJob(), anthropicApiKeySecret});
   } catch (err) {
     console.error("Reva failed", err);
-    await setJobFields(jobRef, {
-      status: "failed",
-      error: `Reva: ${String(err && err.message || err).slice(0, 500)}`,
-    });
+    await setJobFields(jobRef, core.runnerFailureFields("Reva", err));
+    await noteAgentFailure("reva", err);
     return;
   }
-  await setJobFields(jobRef, {
-    "output.reva": revaOut,
-    status: "awaiting_approval",
-    agentId: "reva",
-  });
+  await setJobFields(jobRef, core.chainCompleteFields(revaOut));
 }
 
 /**
@@ -214,7 +215,7 @@ async function runContentChain({jobId, jobData, anthropicApiKeySecret}) {
  * exists. Caller cleared error/status before calling.
  */
 async function runFromCala({jobId, anthropicApiKeySecret}) {
-  const db = admin.firestore();
+  const db = getFirestore();
   const jobRef = db.collection("agentJobs").doc(jobId);
   async function readJob() {
     const snap = await jobRef.get();
@@ -223,10 +224,7 @@ async function runFromCala({jobId, anthropicApiKeySecret}) {
 
   // Cala.
   if (await isAgentPaused("cala")) {
-    await setJobFields(jobRef, {
-      status: "awaiting_approval",
-      error: "Cala is paused — review manually.",
-    });
+    await setJobFields(jobRef, core.pausedJobFields("cala"));
     return;
   }
   await setJobFields(jobRef, {status: "running", agentId: "cala"});
@@ -235,20 +233,15 @@ async function runFromCala({jobId, anthropicApiKeySecret}) {
     calaOut = await runCala({job: await readJob()});
   } catch (err) {
     console.error("Cala failed (retry)", err);
-    await setJobFields(jobRef, {
-      status: "failed",
-      error: `Cala: ${String(err && err.message || err).slice(0, 500)}`,
-    });
+    await setJobFields(jobRef, core.runnerFailureFields("Cala", err));
+    await noteAgentFailure("cala", err);
     return;
   }
   await setJobFields(jobRef, {"output.cala": calaOut});
 
   // Reva.
   if (await isAgentPaused("reva")) {
-    await setJobFields(jobRef, {
-      status: "awaiting_approval",
-      error: "Reva is paused — review manually.",
-    });
+    await setJobFields(jobRef, core.pausedJobFields("reva"));
     return;
   }
   await setJobFields(jobRef, {agentId: "reva"});
@@ -257,36 +250,26 @@ async function runFromCala({jobId, anthropicApiKeySecret}) {
     revaOut = await runReva({job: await readJob(), anthropicApiKeySecret});
   } catch (err) {
     console.error("Reva failed (retry)", err);
-    await setJobFields(jobRef, {
-      status: "failed",
-      error: `Reva: ${String(err && err.message || err).slice(0, 500)}`,
-    });
+    await setJobFields(jobRef, core.runnerFailureFields("Reva", err));
+    await noteAgentFailure("reva", err);
     return;
   }
-  await setJobFields(jobRef, {
-    "output.reva": revaOut,
-    status: "awaiting_approval",
-    agentId: "reva",
-  });
+  await setJobFields(jobRef, core.chainCompleteFields(revaOut));
 }
 
 /**
  * Factory for the onCreate trigger. The secret is passed in by index.js
  * (mirrors the createGenerateLessonPlan factory pattern).
  */
-function createAgentJobsOnCreate(anthropicApiKeySecret) {
+function createAgentJobsOnCreate(anthropicApiKeySecret, opsAlertSecrets = []) {
   return onDocumentCreated(
-    {...TRIGGER_OPTS, secrets: [anthropicApiKeySecret]},
+    {...TRIGGER_OPTS, secrets: [anthropicApiKeySecret, ...opsAlertSecrets]},
     async (event) => {
       const snap = event.data;
       if (!snap) return;
       const jobData = {id: snap.id, ...(snap.data() || {})};
-      // Only the Content department's Aria-rooted pipeline runs here.
-      if (jobData.department !== "content") return;
-      if (jobData.agentId !== "aria") return;
-      if (jobData.status !== "queued") return;
-      // Ignore seed docs — they're for UI dev only.
-      if (jobData.seed === true) return;
+      // Guard rationale (department/agent/status/seed) in dispatcherCore.
+      if (!core.shouldRunContentChain(jobData)) return;
 
       await runContentChain({
         jobId: snap.id,
@@ -300,9 +283,9 @@ function createAgentJobsOnCreate(anthropicApiKeySecret) {
 /**
  * Factory for the onUpdate trigger that runs Pubo on approval.
  */
-function createAgentJobsOnApproved() {
+function createAgentJobsOnApproved(opsAlertSecrets = []) {
   return onDocumentUpdated(
-    TRIGGER_OPTS,
+    {...TRIGGER_OPTS, secrets: opsAlertSecrets},
     async (event) => {
       const before = event.data && event.data.before && event.data.before.data();
       const after = event.data && event.data.after && event.data.after.data();
@@ -317,58 +300,45 @@ function createAgentJobsOnApproved() {
       // approval decision.
       try {
         const {writeAuditLog} = require("../auditLog");
-        if (before.status !== "approved" && after.status === "approved") {
-          await writeAuditLog({
-            actorUid: after.reviewedBy || "system",
-            action: "agent.approve",
-            targetType: "agentJob",
-            targetId: jobId,
-            metadata: {agentId: after.agentId || null, department: after.department || null},
-          });
-        }
-        if (before.status !== "rejected" && after.status === "rejected") {
-          await writeAuditLog({
-            actorUid: after.reviewedBy || "system",
-            action: "agent.reject",
-            targetType: "agentJob",
-            targetId: jobId,
-            metadata: {agentId: after.agentId || null, reason: after.reviewNotes || null},
-          });
+        for (const entry of core.approvalAuditEntries({jobId, before, after})) {
+          await writeAuditLog(entry);
         }
       } catch (err) {
         console.warn("[dispatcher] audit log write failed", err?.message);
       }
 
-      // Fire only on the approved transition. Rejected transitions are
-      // terminal but require no work — Pubo never publishes them.
-      if (before.status === "approved") return;
-      if (after.status !== "approved") return;
-      if (after.department !== "content") return;
-      if (after.seed === true) return;
+      // Transition + rollup/seed guard rationale in dispatcherCore.
+      if (!core.shouldRunPubo(before, after)) return;
+
+      // Eventarc delivers AT-LEAST-ONCE: a duplicate delivery of THIS SAME
+      // approved transition carries identical before/after and would sail past
+      // the state guards above and run Pubo a second time (re-publishing the
+      // generation, re-stamping approval, re-notifying). Claim the event id
+      // once so the body runs at most once per delivery. Fails open — the
+      // guard prevents double work, it must never drop a real approval.
+      const {claimEventOnce} = require("../idempotency");
+      const claim = await claimEventOnce(getFirestore(), {
+        scope: "agentJobsOnApproved",
+        eventId: event.id,
+      });
+      if (!claim.claimed) return;
+
       const jobData = {id: jobId, ...after};
-      const jobRef = admin.firestore().collection("agentJobs").doc(jobId);
+      const jobRef = getFirestore().collection("agentJobs").doc(jobId);
 
       if (await isAgentPaused("pubo")) {
-        await setJobFields(jobRef, {
-          status: "failed",
-          error: "Pubo is paused — admin must publish manually.",
-        });
+        await setJobFields(jobRef, core.pausedJobFields("pubo"));
         return;
       }
 
       await setJobFields(jobRef, {agentId: "pubo"});
       try {
         const puboOut = await runPubo({job: jobData});
-        await setJobFields(jobRef, {
-          "output.pubo": puboOut,
-          status: "done",
-        });
+        await setJobFields(jobRef, core.puboSuccessFields(puboOut));
       } catch (err) {
         console.error("Pubo failed", err);
-        await setJobFields(jobRef, {
-          status: "failed",
-          error: `Pubo: ${String(err && err.message || err).slice(0, 500)}`,
-        });
+        await setJobFields(jobRef, core.runnerFailureFields("Pubo", err));
+        await noteAgentFailure("pubo", err);
       }
     },
   );

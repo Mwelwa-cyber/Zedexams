@@ -26,7 +26,7 @@
 
 import { TEACHER_SAMPLES } from './teacherSamples'
 import { getSbaBlueprint } from '../config/sba'
-import { buildPeriods } from '../utils/classTimetable'
+import { buildPeriods } from '../shared/utils/classTimetable'
 
 // Index the curated marketing samples by tool so we can reuse their artifacts.
 const byTool = Object.fromEntries(TEACHER_SAMPLES.map((s) => [s.tool, s]))
@@ -175,10 +175,10 @@ export const STUDIO_SAMPLES = {
     tool: 'assessment',
     render: 'test_paper',
     emoji: '📋',
-    eyebrow: 'Test Paper Studio',
-    title: 'Sample test paper',
-    subtitle: 'Mid-term and end-of-term papers, ready to print, with answer keys.',
-    feature: 'Test papers',
+    eyebrow: 'Assessment Paper Studio',
+    title: 'Sample assessment paper',
+    subtitle: 'Tests through formal examinations, ready to print, with answer keys.',
+    feature: 'Assessment papers',
     artifact: byTool.term_test?.artifact,
   },
 

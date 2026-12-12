@@ -32,16 +32,17 @@
  * Run: npm run test:public-routes   (also via npm run test:all)
  */
 import { readFileSync } from 'node:fs'
+import { teacherRouteEntries } from './lib/declaredRoutes.mjs'
 import { fileURLToPath } from 'node:url'
 import { dirname, join } from 'node:path'
-import { getActiveGrades } from '../src/config/curriculum.js'
+import { LEARNER_GRADES } from '../src/config/curriculum.js'
 import { buildRouteList } from './prerenderRoutes.mjs'
 
 const __dirname = dirname(fileURLToPath(import.meta.url))
 const root = join(__dirname, '..')
 const read = (p) => readFileSync(join(root, p), 'utf8')
 
-const appJsx = read('src/App.jsx')
+const appJsx = read('src/app/App.jsx')
 const firebaseJson = JSON.parse(read('firebase.json'))
 const manifest = JSON.parse(read('public/manifest.webmanifest'))
 const indexHtml = read('index.html')
@@ -84,6 +85,15 @@ const routes = appJsx
     chunk,
   }))
   .filter((r) => r.path)
+  // …plus the /teacher/* routes, which are declared as data in their own
+  // table rather than inline here. Without them this file would report every
+  // teacher route as "not declared" — and, worse, the auth-guard checks below
+  // would have nothing left to check.
+  .concat(teacherRouteEntries().map((r) => ({
+    ...r,
+    redirect: /<Navigate\b/.test(r.chunk),
+    redirectTo: (r.chunk.match(/<Navigate\s+to="([^"]+)"/) || [])[1] || null,
+  })))
 
 const byPath = (p) => routes.find((r) => r.path === p)
 
@@ -157,18 +167,27 @@ const PROTECTED_ROUTES = [
   ['/dashboard', 'ProtectedRoute'],
   ['/my-papers', 'ProtectedRoute'],
   ['/profile', 'ProtectedRoute'],
-  ['/ask-zed', 'ProtectedRoute'],
-  ['/exams', 'ProtectedRoute'],
+  // The Daily Quiz. `/exams` is no longer listed because it is now a plain
+  // <Navigate> redirect into /daily and so carries no guard of its own —
+  // which is not a leak, because the destination is gated: an unauthenticated
+  // visitor following an old /exams bookmark is bounced at /daily. Asserting
+  // a guard on the redirect instead of on the page would test the wrong door.
+  ['/daily', 'ProtectedRoute'],
   ['/quizzes', 'ProtectedRoute'],
   ['/admin', 'AdminRoute'],
   ['/admin/users', 'AdminRoute'],
+  // The dashboard renders inside the same shell as every other teacher page,
+  // so it is gated by TeacherRoute like the rest. (It used to be wrapped in a
+  // bare ProtectedRoute because it brought its own sidebar.)
   ['/teacher', 'TeacherRoute'],
+  ['/teacher/subscription', 'TeacherRoute'],
+  ['/teacher/classic', 'TeacherRoute'],
   ['/teacher/library', 'TeacherRoute'],
 ]
 for (const [p, guard] of PROTECTED_ROUTES) {
   test(`${p} requires ${guard}`, () => {
     const r = byPath(p)
-    assert(r, `App.jsx has no <Route path="${p}">`)
+    assert(r, `no route declared for "${p}" in App.jsx or the teacher route table`)
     assert(
       r.chunk.includes(guard),
       `${p} is no longer wrapped in ${guard} — it may have become publicly accessible`,
@@ -278,12 +297,18 @@ test('sitemap does not advertise any redirect source', () => {
 
 // ── 5. Public grade copy matches the active curriculum range ────────
 console.log('\npublic grade copy matches active curriculum grades')
-const active = getActiveGrades()
-  .map((g) => g.value)
-  .sort((a, b) => a - b)
+// LEARNER_GRADES is the rollout list — what a learner can actually use. It is
+// NOT ALL_GRADES' `active` flag, which answers "which band has notes subjects
+// wired up" for admin authoring; pinning the public copy to that list is what
+// kept "Grade 4–7" on the site after the learner app opened to Grade 7 only.
+const active = [...LEARNER_GRADES].sort((a, b) => a - b)
 const lo = active[0]
 const hi = active[active.length - 1]
-const rangeRe = new RegExp(`Grade\\s*${lo}\\s*[–-]\\s*${hi}`) // en-dash or hyphen
+const rangeRe = lo === hi
+  ? new RegExp(`Grade\\s*${lo}(?!\\s*[–-]\\s*\\d)`)
+  : new RegExp(`Grade\\s*${lo}\\s*[–-]\\s*${hi}`) // en-dash or hyphen
+// A range wider than the open grades sells a learner an empty app.
+const overclaimRe = /Grade\s*\d+\s*[–-]\s*\d+/
 const surfaces = [
   ['manifest.webmanifest', manifest.description || ''],
   ['index.html', indexHtml],
@@ -293,6 +318,17 @@ for (const [label, text] of surfaces) {
     assert(
       rangeRe.test(text),
       `${label} does not mention the active learner grade range "${lo}-${hi}" — public copy may be stale`,
+    )
+  })
+  test(`${label} claims no learner grade range wider than the open grades`, () => {
+    const claimed = [...text.matchAll(new RegExp(overclaimRe, 'g'))].map((m) => m[0])
+    const wider = claimed.filter((c) => {
+      const [a, b] = c.match(/\d+/g).map(Number)
+      return a < lo || b > hi
+    })
+    assert(
+      wider.length === 0,
+      `${label} claims ${wider.join(', ')} but learners can use only Grade ${lo === hi ? lo : `${lo}-${hi}`}`,
     )
   })
   test(`${label} does not overclaim "Grade 1-12"`, () => {

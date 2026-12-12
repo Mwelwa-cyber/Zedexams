@@ -17,7 +17,7 @@ void main() async {
   );
 
   final response = await ai.generate(
-    model: anthropic.model('claude-sonnet-4-5'),
+    model: anthropic.model('claude-sonnet-4-6'),
     prompt: 'Tell me a joke about a developer.',
   );
   
@@ -31,7 +31,7 @@ Provides specific configurations for utilizing Claude 3.7+ "thinking" model capa
 
 ```dart
 final response = await ai.generate(
-  model: anthropic.model('claude-sonnet-4-5'),
+  model: anthropic.model('claude-sonnet-4-6'),
   prompt: 'Solve this 24 game: 2, 3, 10, 10',
   config: AnthropicOptions(thinking: ThinkingConfig(budgetTokens: 2048)),
 );

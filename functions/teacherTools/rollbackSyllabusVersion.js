@@ -33,8 +33,10 @@
  * whether RAG was on or off before.
  */
 
-const admin = require("firebase-admin");
+const {FieldValue, getFirestore} = require("firebase-admin/firestore");
 const {onCall, HttpsError} = require("firebase-functions/v2/https");
+const {assertVerifiedAuth} = require("../authGuard");
+const {assertAdminSecondFactor} = require("../security/requireAdminMfa");
 
 const {
   getUserRole,
@@ -45,14 +47,15 @@ const {
 } = require("./cbcKnowledge");
 
 exports.rollbackSyllabusVersion = onCall(
-  {region: "us-central1", timeoutSeconds: 60, memory: "256MiB"},
+  {maxInstances: 2, region: "us-central1", timeoutSeconds: 60, memory: "256MiB"},
   async (request) => {
-    const uid = request.auth && request.auth.uid;
-    if (!uid) throw new HttpsError("unauthenticated", "Please sign in.");
+    const uid = await assertVerifiedAuth(request, "Please sign in.");
     const role = await getUserRole(uid);
     if (role !== "admin" && role !== "superAdmin") {
       throw new HttpsError("permission-denied", "Admin only.");
     }
+    // Rolling back the platform-wide curriculum is privileged — require MFA.
+    await assertAdminSecondFactor(request, {actorRole: role});
 
     const expectedCurrent =
       request.data && typeof request.data.expectedCurrentVersion === "string" ?
@@ -68,7 +71,7 @@ exports.rollbackSyllabusVersion = onCall(
       );
     }
 
-    const db = admin.firestore();
+    const db = getFirestore();
     const metaRef = db.doc("cbcKnowledgeBase/_meta");
     const metaSnap = await metaRef.get();
     if (!metaSnap.exists) {
@@ -97,12 +100,12 @@ exports.rollbackSyllabusVersion = onCall(
       );
     }
 
-    const now = admin.firestore.FieldValue.serverTimestamp();
+    const now = FieldValue.serverTimestamp();
     await metaRef.set({
       version: previousVersion,
       previousVersion: activeBefore.version,
       usePrivateCurriculum: true,
-      cacheBust: admin.firestore.FieldValue.increment(1),
+      cacheBust: FieldValue.increment(1),
       rolledBackBy: uid,
       rolledBackAt: now,
       updatedAt: now,

@@ -4,7 +4,49 @@
  * key. Heavier than a worksheet (marks, marking guide per question).
  */
 
-const SCHEMA_VERSION = "1.4";
+const {normalizeBloom} = require("./bloomTaxonomy");
+const {ACTIVITIES} = require("./assessmentBands");
+
+const ACTIVITY_IDS = new Set(ACTIVITIES.map((a) => a.id));
+
+/**
+ * Keep a question's ACTIVITY identity when it is one the registry knows;
+ * otherwise fall back to the render type, which is what a plain question's
+ * activity genuinely is. Never throws and never drops the question — an
+ * unrecognised label must not make a paper unopenable.
+ */
+/** The four blueprint difficulty tiers; anything else becomes null. */
+const DIFFICULTY_TIER_SET = new Set([
+  "recall", "understanding", "analysis", "challenge",
+]);
+
+function normalizeTier(value) {
+  const raw = String(value == null ? "" : value).trim().toLowerCase();
+  if (DIFFICULTY_TIER_SET.has(raw)) return raw;
+  // The studio's own easy/medium/hard vocabulary, folded onto the tiers so a
+  // hand-tagged question and a generated one compare.
+  if (raw === "easy") return "recall";
+  if (raw === "medium") return "understanding";
+  if (raw === "hard") return "analysis";
+  return null;
+}
+
+function normalizeActivityType(value, renderType) {
+  const raw = String(value == null ? "" : value).trim().toLowerCase();
+  if (ACTIVITY_IDS.has(raw)) return raw;
+  return String(renderType || "") || null;
+}
+
+// v1.4 → v1.5: each question carries two OPTIONAL tags — `topic` (the
+// curriculum topic it assesses) and `bloomLevel` (its cognitive demand). They
+// let a multi-topic paper be verified for topic mixing + Bloom variety and
+// let the deterministic quality checker re-order clustered papers. Both
+// default to null so pre-1.5 payloads and clients are unaffected.
+// v1.5 → v1.6: first-class fill_blanks questions (statements[] + wordBank[]).
+// Pre-1.6 payloads (no fill_blanks questions) validate unchanged. Malformed
+// fill_blanks (no valid statements / no blanks) degrades to short_answer so
+// a stale cached client never sees an unknown type.
+const SCHEMA_VERSION = "1.6";
 
 const ALLOWED_TYPES = new Set([
   "multiple_choice",
@@ -14,6 +56,7 @@ const ALLOWED_TYPES = new Set([
   "true_false",
   "essay",
   "matching",
+  "fill_blanks",
 ]);
 
 // Visual question support (v1.4). A question may carry a structured `visual`
@@ -42,6 +85,22 @@ function normalizeShape(raw) {
 function isNonEmptyString(v) {
   return typeof v === "string" && v.trim().length > 0;
 }
+/**
+ * A bounded list of trimmed strings. Used for the per-item marking points and
+ * distractor rationales — capped so a runaway model response cannot bloat a
+ * saved paper, and silently empty rather than throwing when absent.
+ */
+function strList(value, maxItems, maxLen) {
+  if (!Array.isArray(value)) return [];
+  const out = [];
+  for (const entry of value) {
+    const clean = String(entry == null ? "" : entry).trim().slice(0, maxLen);
+    if (clean) out.push(clean);
+    if (out.length >= maxItems) break;
+  }
+  return out;
+}
+
 function str(v, max) {
   return isNonEmptyString(v) ? String(v).trim().slice(0, max) : "";
 }
@@ -50,6 +109,34 @@ function isPositiveNumber(v) {
 }
 function isNonNegativeNumber(v) {
   return typeof v === "number" && Number.isFinite(v) && v >= 0;
+}
+
+// ── Fill-in-blanks helpers (v1.6) ─────────────────────────────────────────
+// Mirrors fillBlanks.js on the client (src/utils/fillBlanks.js). Kept as an
+// inline CJS copy here because functions/ is CJS and src/ is ESM — they can't
+// share a module at runtime. The BLANK_RE is intentionally identical.
+
+// Any run of 2+ underscores counts as one blank.
+function countBlanks(text) {
+  const m = String(text || "").match(/_{2,}/g);
+  return m ? m.length : 0;
+}
+
+// Normalise one AI-emitted statement into the canonical { text, answers }
+// shape the studio (and fillBlanks.js) expects. The AI emits either
+// { text, answer: string } (one answer, one blank) or { text, answers: [] }.
+// Answers are aligned to blanks left-to-right; extra slots are trimmed and
+// missing slots are left as empty strings (the teacher fills them in).
+function normalizeFillStatement(raw) {
+  const text = str(raw && raw.text, 2000);
+  const blanks = countBlanks(text);
+  const rawAnswers = Array.isArray(raw && raw.answers) ? raw.answers :
+    ((raw && raw.answer != null) ? [String(raw.answer)] : []);
+  const answers = [];
+  for (let i = 0; i < blanks; i++) {
+    answers.push(str(rawAnswers[i], 200));
+  }
+  return {text, answers};
 }
 
 const OPTION_LETTERS = "ABCDEFGH".split("");
@@ -83,24 +170,34 @@ function stripSectionLabel(title) {
 }
 
 // Some generations stuffed a whole name/date/marks header into the cover
-// instructions ("NAME: ___ DATE: ___ TOTAL MARKS: ___ INSTRUCTIONS: Answer
-// ALL questions."), which then printed twice because the paper already draws
-// those fields. When the text before an "Instructions:" marker is just field
-// labels, drop it and keep the real instruction prose.
+// instructions — before the instruction ("NAME: ___ DATE: ___ TOTAL MARKS: ___
+// INSTRUCTIONS: Answer ALL questions.") or after it ("INSTRUCTIONS: Answer all
+// the questions. NAME: ___ DATE: ___ TOTAL MARKS: ___", seen on a Reception
+// paper in 2026-12). Either way they printed twice, because the paper already
+// draws those fields, and a leading "Instructions:" label printed inside a box
+// that is already headed INSTRUCTIONS. So: drop every field label that is
+// followed only by a blank (underscores, dots or nothing), then drop a leading
+// "Instructions:" label. Prose is never touched — "Write your name at the top"
+// has no colon-and-blank, so it stays.
+const FIELD_LABEL =
+  "(?:(?:pupil|learner|candidate)'?s?\\s+)?(?:name|date|class|grade|school|total\\s+marks|marks|score|stream)";
+// A label, its colon, and a BLANK: a run of underscores/dots (optionally
+// "/ 20" after it), or nothing at all before the next label or the end.
+const FIELD_BLANK_RE = new RegExp(
+    `\\b${FIELD_LABEL}\\s*:\\s*(?:[_.…]{2,}(?:\\s*\\/\\s*\\d+)?|(?=\\s*${FIELD_LABEL}\\s*:)|$)`,
+    "gi",
+);
+
 function cleanCoverInstructions(text) {
-  const t = String(text || "").trim();
+  let t = String(text || "").trim();
   if (!t) return "";
-  const m = t.match(/^(.*?)\binstructions?\b\s*[:\-–—]\s*(.+)$/is);
-  if (m) {
-    const preamble = m[1];
-    const rest = m[2].trim();
-    if (rest &&
-        /\b(?:pupil'?s?\s*name|name|date|class|total\s*marks|marks)\b\s*[:_]/i
-            .test(preamble)) {
-      return rest;
-    }
-  }
-  return t;
+  t = t.replace(FIELD_BLANK_RE, " ");
+  // Leading "Instructions:" label — the box is already headed INSTRUCTIONS.
+  t = t.replace(/^\s*instructions?\s*[:\-–—]\s*/i, "");
+  // And one that is left mid-text once the fields before it are gone.
+  t = t.replace(/^\s*instructions?\s*[:\-–—]\s*/i, "");
+  return t.split("\n").map((line) => line.replace(/[ \t]{2,}/g, " ").trim())
+      .filter(Boolean).join("\n");
 }
 
 // Normalise a question's visual spec. Prefers the structured `visual`, falls
@@ -232,13 +329,44 @@ function validateAssessment(input) {
                 .map((q) => {
                   let type = ALLOWED_TYPES.has(q.type) ?
                     q.type : "short_answer";
+
+                  // ── Fill-in-blanks normalization (v1.6) ─────────────────
+                  // Runs BEFORE marks so the blank count can seed the default.
+                  // Malformed fill_blanks (no valid statements / no blanks)
+                  // degrades to short_answer — same pattern as matching.
+                  let fillBlanksData = null;
+                  if (type === "fill_blanks") {
+                    const rawStmts = Array.isArray(q.statements) ? q.statements : [];
+                    const statements = rawStmts
+                        .filter((s) => s && typeof s === "object")
+                        .map(normalizeFillStatement)
+                        .filter((s) => s.text && countBlanks(s.text) >= 1)
+                        .slice(0, 40);
+                    const wordBank = Array.isArray(q.wordBank) ?
+                      q.wordBank.filter(isNonEmptyString)
+                          .map((w) => str(w, 120)).slice(0, 40) : [];
+                    if (statements.length >= 1) {
+                      fillBlanksData = {statements, wordBank};
+                    } else {
+                      // No valid statements — the answer prose still survives
+                      // as the marking key for degraded consumers.
+                      type = "short_answer";
+                    }
+                  }
+                  const totalBlanks = fillBlanksData ?
+                    fillBlanksData.statements.reduce(
+                        (n, s) => n + countBlanks(s.text), 0) : 0;
+
                   // Sub-parts: "(a)…(b)…(c)…" under one instruction stem. When
                   // present the question's marks are the SUM of its parts (the
                   // stem owns none), so the paper total stays honest.
                   const parts = normalizeParts(q.parts);
                   const marks = parts.length ?
                     parts.reduce((s, p) => s + (Number(p.marks) || 0), 0) :
-                    (isPositiveNumber(q.marks) ? Math.round(q.marks) : 1);
+                    // fill_blanks: default marks to total blank count (1 mark
+                    // per blank) when the AI didn't supply an explicit value.
+                    (isPositiveNumber(q.marks) ? Math.round(q.marks) :
+                      (totalBlanks > 0 ? totalBlanks : 1));
                   marksFromQuestions += marks;
                   const number = isPositiveNumber(q.number) ?
                     Math.round(q.number) : globalQNum;
@@ -279,6 +407,11 @@ function validateAssessment(input) {
                       (options && options.length >= 2 ? options : null) :
                       null,
                     matching,
+                    // Fill-in-blanks structured data (v1.6). Non-null only for
+                    // fill_blanks questions; null for all others so pre-1.6
+                    // payloads and stale clients are completely unaffected.
+                    statements: fillBlanksData ? fillBlanksData.statements : null,
+                    wordBank: fillBlanksData ? fillBlanksData.wordBank : null,
                     marks,
                     // Optional brief of a figure the teacher should attach
                     // (v1.1). Coerces to null for absent/garbage values so
@@ -291,8 +424,45 @@ function validateAssessment(input) {
                     visual: normalizeVisual(q),
                     answer: str(q.answer, 2000),
                     markingGuide: str(q.markingGuide, 2000),
+                    // Cognitive/coverage tags (v1.5). Optional metadata used to
+                    // verify topic mixing + Bloom variety and to drive the
+                    // interleave re-order; null when the model omits them.
+                    topic: str(q.topic, 120) || null,
+                    bloomLevel: normalizeBloom(q.bloomLevel),
+                    // The ACTIVITY the item is (v1.7) — "tracing",
+                    // "picture_matching" — as distinct from `type`, the render
+                    // structure that carries it. Kept because a tracing task
+                    // stored only as `structured` is indistinguishable from a
+                    // generic multi-part question forever: the picker cannot show
+                    // what it was, analytics cannot count it, and the migration
+                    // that adds real tracing layouts has nothing to migrate.
+                    // Unknown values fall back to the render type rather than
+                    // failing the paper.
+                    activityType: normalizeActivityType(q.activityType, type),
+                    // The rest of the blueprint slot the item filled (v1.7).
+                    // Returned per item so the paper arrives ALREADY tagged and
+                    // the checkers verify against a stated intent instead of
+                    // reporting that nothing was tagged.
+                    difficulty: normalizeTier(q.difficulty),
+                    // Quoted from the verified curriculum module by the
+                    // blueprint, never invented — an empty string when the
+                    // syllabus has no outcome for the topic.
+                    learningOutcome: str(q.learningOutcome, 300) || null,
+                    // Why each wrong option is wrong. This is what makes an MCQ
+                    // teachable rather than merely markable, and it is the raw
+                    // material of the per-topic misconception store.
+                    distractorRationale: strList(q.distractorRationale, 8, 240),
+                    // The separate things that earn the marks, so a marking
+                    // scheme can be checked against the marks awarded.
+                    markingPoints: strList(q.markingPoints, 12, 240),
                     // [] for single-answer questions; populated for "(a)(b)(c)".
                     parts,
+                    // Early years (2026-12): an item the child answers aloud or
+                    // by doing, ticked by the teacher, and the words the teacher
+                    // says to set it. Absent rather than false/"" so a payload
+                    // from any other level is byte-identical to before.
+                    ...(q.oral === true ? {oral: true} : {}),
+                    ...(str(q.teacherScript, 300) ? {teacherScript: str(q.teacherScript, 300)} : {}),
                   };
                 }) :
             [];
@@ -337,4 +507,4 @@ function validateAssessment(input) {
     {ok: false, errors, value};
 }
 
-module.exports = {SCHEMA_VERSION, validateAssessment};
+module.exports = {cleanCoverInstructions, SCHEMA_VERSION, validateAssessment};

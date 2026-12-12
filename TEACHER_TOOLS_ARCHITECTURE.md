@@ -27,7 +27,7 @@ aiGenerations/{generationId}
 ├── inputs: object                      // normalized user inputs (see 2.1.1)
 ├── output: object                      // tool-specific structured output (see §4, §5, §6)
 ├── outputText: string                  // raw Claude response as JSON string (for reproducibility)
-├── modelUsed: "claude-sonnet-4-5" | "claude-haiku-4-5"
+├── modelUsed: "claude-sonnet-4-6" | "claude-haiku-4-5"
 ├── promptVersion: string               // e.g. "lesson_plan.v3"
 ├── kbVersion: string                   // e.g. "cbc-kb-2026-04"
 ├── tokensIn: number
@@ -162,7 +162,7 @@ promptTemplates/{toolId}/versions/{versionId}
 ├── systemPrompt: string
 ├── userPromptTemplate: string          // Handlebars-style {{placeholders}}
 ├── jsonSchema: object                  // output JSON schema (validated post-call)
-├── defaultModel: "claude-sonnet-4-5" | "claude-haiku-4-5"
+├── defaultModel: "claude-sonnet-4-6" | "claude-haiku-4-5"
 ├── createdBy: string                   // admin uid
 ├── createdAt: timestamp
 └── notes: string
@@ -525,7 +525,7 @@ functions/
 ```json
 {
   "versionId": "v3",
-  "defaultModel": "claude-sonnet-4-5",
+  "defaultModel": "claude-sonnet-4-6",
   "fallbackModel": "claude-haiku-4-5",
   "temperature": 0.3,
   "maxTokens": 4000,
@@ -646,7 +646,7 @@ which still normalises the pre-2026-06 legacy ids `individual` → `pro`, `schoo
 | flashcards      | 0    | 200              | 200                        |
 | quiz            | 0    | 8                | 200 (fair-use)             |
 | rubric          | 0    | 8                | 200 (fair-use)             |
-| scheme_of_work  | 0    | 2                | 200 (fair-use)             |
+| scheme_of_work  | 0    | 6                | 200 (fair-use)             |
 
 On Free only the Lesson Plan studio is usable; every other generator studio
 is locked (limit 0) and shown as a read-only sample until the teacher

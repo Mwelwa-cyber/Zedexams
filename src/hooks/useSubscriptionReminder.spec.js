@@ -69,6 +69,51 @@ describe('popup eligibility', () => {
   })
 })
 
+describe('first-session guard (new accounts)', () => {
+  it('is NOT eligible for an account created less than 24h ago', () => {
+    // A brand-new learner must never be greeted with "Welcome Back!" — their
+    // first session is already the one where upgrade surfaces pile up.
+    setAuth({
+      role: 'learner',
+      subscriptionPlan: 'free',
+      createdAt: new Date(Date.now() - 2 * HOUR),
+    })
+    const { result } = renderHook(() => useSubscriptionReminder())
+    expect(result.current.shouldRemind).toBe(true)
+    expect(result.current.isNewAccount).toBe(true)
+    expect(result.current.popupEligible).toBe(false)
+  })
+
+  it('becomes eligible once the account is older than 24h', () => {
+    setAuth({
+      role: 'learner',
+      subscriptionPlan: 'free',
+      createdAt: new Date(Date.now() - 30 * HOUR),
+    })
+    const { result } = renderHook(() => useSubscriptionReminder())
+    expect(result.current.isNewAccount).toBe(false)
+    expect(result.current.popupEligible).toBe(true)
+  })
+
+  it('reads a Firestore Timestamp-like createdAt via toDate()', () => {
+    setAuth({
+      role: 'learner',
+      subscriptionPlan: 'free',
+      createdAt: { toDate: () => new Date(Date.now() - HOUR) },
+    })
+    const { result } = renderHook(() => useSubscriptionReminder())
+    expect(result.current.isNewAccount).toBe(true)
+    expect(result.current.popupEligible).toBe(false)
+  })
+
+  it('treats a missing createdAt as an old account (guard protects new users, not silences the nudge)', () => {
+    setAuth({ role: 'learner', subscriptionPlan: 'free' })
+    const { result } = renderHook(() => useSubscriptionReminder())
+    expect(result.current.isNewAccount).toBe(false)
+    expect(result.current.popupEligible).toBe(true)
+  })
+})
+
 describe('dismissedUntil parsing', () => {
   it('reads a Firestore Timestamp-like value via toDate()', () => {
     const when = new Date(Date.now() + 5 * HOUR)
@@ -95,7 +140,7 @@ describe('audience override', () => {
 })
 
 describe('snoozeReminders', () => {
-  it('writes a ~20h dismissal window plus the shown timestamp', async () => {
+  it('writes a ~60h dismissal window plus the shown timestamp', async () => {
     setAuth({ role: 'learner', subscriptionPlan: 'free' })
     const { result } = renderHook(() => useSubscriptionReminder())
 
@@ -106,9 +151,9 @@ describe('snoozeReminders', () => {
     expect(updateProfileFields).toHaveBeenCalledTimes(1)
     const fields = updateProfileFields.mock.calls[0][0]
     const until = fields.reminderDismissedUntil.getTime()
-    // 20h ahead, allowing for the elapsed test time.
-    expect(until).toBeGreaterThanOrEqual(before + 20 * HOUR - 1000)
-    expect(until).toBeLessThanOrEqual(after + 20 * HOUR + 1000)
+    // ~60h (2.5 days) ahead, allowing for the elapsed test time.
+    expect(until).toBeGreaterThanOrEqual(before + 60 * HOUR - 1000)
+    expect(until).toBeLessThanOrEqual(after + 60 * HOUR + 1000)
     expect(fields.lastPaymentReminderShownAt).toBeInstanceOf(Date)
   })
 

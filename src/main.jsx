@@ -1,21 +1,22 @@
 import React from 'react'
 import ReactDOM from 'react-dom/client'
-import { HelmetProvider } from 'react-helmet-async'
-import App from './App'
-import { AuthProvider } from './contexts/AuthContext'
-import { DataSaverProvider } from './contexts/DataSaverContext'
-import { ThemeProvider } from './contexts/ThemeContext'
-import ErrorBoundary from './components/ui/ErrorBoundary'
-import { ToastProvider } from './components/ui/Toast'
+import App from './app/App'
+import AppProviders from './app/providers/AppProviders'
+import ErrorBoundary from './shared/components/ErrorBoundary'
 import { initNativeShell } from './utils/nativeShell'
 import { initSentry } from './utils/sentry'
 import { initAnalytics, capture as captureAnalytics } from './utils/analytics'
-import { initClientErrorReporting } from './utils/clientErrorReporting'
+import { initClientErrorReporting, reportClientError } from './utils/clientErrorReporting'
+import { bootstrapCurriculumCatalogue } from './config/curriculumCatalogBootstrap'
 // Audit A7 — initialise the i18n runtime before <App /> mounts so the
 // detected language is in place for the first render. Side-effect
 // import; the singleton is consumed via useTranslation() in components.
 import './i18n'
 import './index.css'
+// The loading system (tokens + top line + skeletons + button states). Global
+// because its `:root` tempo/easing tokens are read from several stylesheets,
+// and because a route fallback must not wait on a feature chunk to be styled.
+import './shared/styles/zxLoading.css'
 
 initNativeShell()
 // Sentry is a support-triage error sink, not part of first paint, so its
@@ -48,30 +49,33 @@ initAnalytics()
 // signal even without a Sentry DSN" fallback. Rate-limited + deduped to
 // keep the analytics event stream usable.
 initClientErrorReporting(captureAnalytics)
+// Register the canonical curriculum catalogue's syllabi-backed topic provider +
+// diagnostics sink so every studio wired to useCurriculumSelection resolves
+// topics from one source and picker-resolution telemetry reaches observability.
+bootstrapCurriculumCatalogue({ capture: captureAnalytics, reportError: reportClientError })
 
 // Service worker registration moved to src/hooks/usePwaUpdate.js so the
 // "new version available" UX (audit A1.2) can wire registerSW's
 // onNeedRefresh callback into React state. The hook is consumed by
 // <UpdatePrompt /> mounted inside <App />. Capacitor still skips the SW
 // entirely — the hook returns no-ops on native.
-// editor.css and katex CSS are imported from the editor/viewer entry modules
-// (QuizEditor, QuizViewer, QuizPreview via safeRender). Keeping them out of the
-// root entry trims ~50 KB of parse-time CSS on public pages.
+// editor.css is imported by the AUTHORING surfaces only (RichEditor,
+// NoteEditor). Keeping it out of the root entry trims ~50 KB of parse-time CSS
+// on public pages, and that is still right.
+//
+// It used to say editor.css arrived "via safeRender". It did not, and the gap
+// was real: safeRender imports katex.min.css and, since the fix, the school
+// notation rules it emits markup for (`editor/mathNotation.css`). Before that
+// the learner quiz route rendered a stacked fraction with no CSS to stack it.
+// A renderer's stylesheet travels with the renderer; the editor's stays with
+// the editor.
 
 ReactDOM.createRoot(document.getElementById('root')).render(
   <React.StrictMode>
     <ErrorBoundary>
-      <HelmetProvider>
-        <ThemeProvider>
-          <DataSaverProvider>
-            <AuthProvider>
-              <ToastProvider>
-                <App />
-              </ToastProvider>
-            </AuthProvider>
-          </DataSaverProvider>
-        </ThemeProvider>
-      </HelmetProvider>
+      <AppProviders>
+        <App />
+      </AppProviders>
     </ErrorBoundary>
   </React.StrictMode>
 )

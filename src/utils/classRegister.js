@@ -2,13 +2,13 @@
  * classRegister — Firestore data access for the teacher Class Register
  * (classRegisters/{classId}).
  *
- * A NEW collection, separate from the invite-code `classes` feature
- * (src/utils/classes.js). A register is one official class with a roster
- * subcollection of learners (classRoster.js) and, in later phases, marking
- * records. All writes are direct and gated by Firestore rules on
- * teacherUid == request.auth.uid.
+ * A register is one official class, wholly owned by the teacher: a roster
+ * subcollection of learners (classRoster.js) plus marking records. Roster
+ * entries are names the teacher typed, pasted or uploaded — no learner
+ * account is involved, and none can be linked to one. All writes are direct
+ * and gated by Firestore rules on teacherUid == request.auth.uid.
  *
- * Validation goes through src/schemas/classRegister.js so a bad payload is
+ * Validation goes through src/shared/schemas/classRegister.js so a bad payload is
  * caught client-side with a named error rather than an opaque rule rejection.
  */
 
@@ -32,7 +32,7 @@ import {
   classRegisterWriteSchema,
   classRegisterUpdateSchema,
   coerceClassRegister,
-} from '../schemas/classRegister'
+} from '../shared/schemas/classRegister'
 
 const COLLECTION = 'classRegisters'
 
@@ -63,12 +63,20 @@ export async function createRegister({ teacherUid, fields }) {
   const payload = classRegisterWriteSchema.parse({
     className: fields.className,
     grade: fields.grade,
+    stream: fields.stream ?? null,
+    // Deprecated on the class (§13, §7) — a new class writes neither, and the
+    // empty/null default is what the schema already expects. Passed through
+    // only so an EDIT of an older class can hand back the value it arrived
+    // with instead of dropping it. See ClassRegisterEditor.
     term: fields.term ?? '',
     year: fields.year,
     school: fields.school ?? null,
+    classTeacherName: fields.classTeacherName ?? null,
+    classTeacherUid: fields.classTeacherUid ?? null,
     subject: fields.subject ?? null,
+    curriculum: fields.curriculum ?? null,
     teacherUid,
-    status: 'active',
+    status: fields.status === 'archived' ? 'archived' : 'active',
     learnerCount: 0,
   })
   const now = serverTimestamp()

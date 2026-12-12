@@ -29,9 +29,13 @@ describe('resolveGradeForm', () => {
     expect(resolveGradeForm('G7')).toEqual({ syllabus: 'OBC', gradeForm: 'Grade 7' })
   })
 
-  it('treats ECE buckets as CBC Grade 1', () => {
-    expect(resolveGradeForm('ECE')).toEqual({ syllabus: 'CBC', gradeForm: 'Grade 1' })
-    expect(resolveGradeForm('ECE_R')).toEqual({ syllabus: 'CBC', gradeForm: 'Grade 1' })
+  it('files ECE buckets into their own folders, not into Grade 1', () => {
+    // These used to resolve to 'Grade 1' because the library had no ECE
+    // folders. It has them now, so early-childhood work files where a teacher
+    // would look for it. A bare 'ECE' predates the Nursery/Reception split and
+    // folds onto the younger year. See libraryEceClassification.test.js.
+    expect(resolveGradeForm('ECE')).toEqual({ syllabus: 'CBC', gradeForm: 'Nursery' })
+    expect(resolveGradeForm('ECE_R')).toEqual({ syllabus: 'CBC', gradeForm: 'Reception' })
   })
 
   it('accepts already-academic forms, normalising case/spacing', () => {
@@ -41,6 +45,28 @@ describe('resolveGradeForm', () => {
 
   it('lets an explicit syllabus hint override the default', () => {
     expect(resolveGradeForm('G4', 'OBC')).toEqual({ syllabus: 'OBC', gradeForm: 'Grade 4' })
+  })
+
+  it('keeps OBC secondary grades as literal grades, not CBC Forms', () => {
+    // The CBC/OBC crux: 'G10' means Form 3 under CBC but Grade 10 under OBC.
+    // An OBC-hinted plan must NOT be filed as a CBC Form.
+    expect(resolveGradeForm('G10', 'OBC')).toEqual({ syllabus: 'OBC', gradeForm: 'Grade 10' })
+    expect(resolveGradeForm('G12', 'OBC')).toEqual({ syllabus: 'OBC', gradeForm: 'Grade 12' })
+    // CBC hint still maps the internal secondary codes to Forms.
+    expect(resolveGradeForm('G10', 'CBC')).toEqual({ syllabus: 'CBC', gradeForm: 'Form 3' })
+  })
+
+  it('respects the syllabus hint for lower grades shared by both curricula', () => {
+    // Grade 5/6 exist in both CBC and OBC — the hint is what disambiguates.
+    expect(resolveGradeForm('Grade 5', 'OBC')).toEqual({ syllabus: 'OBC', gradeForm: 'Grade 5' })
+    expect(resolveGradeForm('Grade 5', 'CBC')).toEqual({ syllabus: 'CBC', gradeForm: 'Grade 5' })
+  })
+
+  it('defaults an academic Grade 7+ label to OBC (CBC never labels grades that high)', () => {
+    // CBC uses Forms 1–4 for secondary, so an academic "Grade 10" can only be OBC.
+    expect(resolveGradeForm('Grade 10')).toEqual({ syllabus: 'OBC', gradeForm: 'Grade 10' })
+    expect(resolveGradeForm('Grade 7')).toEqual({ syllabus: 'OBC', gradeForm: 'Grade 7' })
+    expect(resolveGradeForm('Grade 6')).toEqual({ syllabus: 'CBC', gradeForm: 'Grade 6' })
   })
 
   it('returns nulls for missing or unrecognisable grades', () => {

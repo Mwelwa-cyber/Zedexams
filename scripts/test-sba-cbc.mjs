@@ -30,7 +30,7 @@ import {
   sheetConversion,
 } from '../src/config/sbaCurriculum.js'
 import { buildSbaPlan } from '../src/utils/sbaPlanner.js'
-import { buildSbaTrackerWorkbookFiles } from '../src/utils/sbaTrackerToXlsx.js'
+import { buildSbaTrackerWorkbookFiles } from '../src/engines/export-engine/sbaTrackerToXlsx.js'
 
 let passed = 0
 function eq(name, a, b) {

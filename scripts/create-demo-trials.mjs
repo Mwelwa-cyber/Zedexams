@@ -41,6 +41,7 @@
  *   Each user doc is tagged demo: true so it can be queried/cleaned up later.
  */
 
+import { loadAdminSdk } from './lib/adminSdk.mjs'
 import fs from 'node:fs'
 import path from 'node:path'
 import crypto from 'node:crypto'
@@ -199,8 +200,16 @@ async function main() {
   const header = `# create-demo-trials  grade=${grade}  days=${days}  plan=${plan}  domain=${domain}  count=${plan_rows.length}`
   console.log(header)
   console.log('-'.repeat(header.length))
+  // No part of a password is logged, not even a prefix: stdout ends up in
+  // terminal scrollback and CI logs, and four leading characters of a
+  // generated password are still four characters an attacker does not have to
+  // guess. The column is a fixed literal deriving from nothing, so no
+  // password value reaches a log sink on any path — a masked value would keep
+  // the row honest but the taint alive. The full credentials are delivered
+  // once, to the CSV, on --live.
+  const PASSWORD_PLACEHOLDER = '(set — see CSV)'
   plan_rows.forEach((r, i) => {
-    console.log(`${String(i + 1).padStart(2, '0')}. ${r.name.padEnd(28)} ${r.email.padEnd(38)} ${r.password}`)
+    console.log(`${String(i + 1).padStart(2, '0')}. ${r.name.padEnd(28)} ${r.email.padEnd(38)} ${PASSWORD_PLACEHOLDER}`)
   })
 
   if (!args.live) {
@@ -216,16 +225,16 @@ async function main() {
 
   let admin
   try {
-    admin = (await import('firebase-admin')).default
+    admin = (await loadAdminSdk())
   } catch {
     console.error('ERROR: install firebase-admin first: `npm install --save-dev firebase-admin`')
     process.exit(1)
   }
 
   admin.initializeApp()
-  const db = admin.firestore()
-  const auth = admin.auth()
-  const { FieldValue, Timestamp } = admin.firestore
+  const db = admin.getFirestore()
+  const auth = admin.getAuth()
+  const { FieldValue, Timestamp } = admin
 
   const adminId = `script:create-demo-trials@${new Date().toISOString().slice(0, 10)}`
   const results = []

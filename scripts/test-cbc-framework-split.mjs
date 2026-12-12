@@ -24,6 +24,7 @@ import { dirname, join } from "node:path";
 import Module from "node:module";
 
 const require = createRequire(import.meta.url);
+const {modularAdminModules} = require("../functions/testFixtures/modularAdminStub.js");
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const ROOT = join(__dirname, "..");
 const KB = join(ROOT, "functions/teacherTools/cbcKnowledge.js");
@@ -68,6 +69,7 @@ console.error = (...args) => {
 const origLoad = Module._load;
 Module._load = function (request, parent, ...rest) {
   if (request === "firebase-admin") return fakeAdmin;
+  if (request.startsWith("firebase-admin/")) return modularAdminModules(fakeAdmin)[request];
   return origLoad.call(this, request, parent, ...rest);
 };
 
@@ -138,7 +140,7 @@ if (sets) {
     `got ${sets.specificOutcomes && sets.specificOutcomes.length} outcomes`);
   check("SETS outcomes look split (not one giant blob)",
     sets.specificOutcomes.every((s) => s.length < 400));
-  check("SETS has parsed subtopics (from KNOWLEDGE)",
+  check("SETS has parsed subtopics (synthesised from outcomes — no sub-topic column)",
     Array.isArray(sets.subtopics) && sets.subtopics.length > 0);
   check("SETS has parsed key competencies (from SKILLS)",
     Array.isArray(sets.keyCompetencies) && sets.keyCompetencies.length > 0);

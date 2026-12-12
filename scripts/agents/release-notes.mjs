@@ -2,49 +2,46 @@
 /**
  * Ledger — Release Notes & Changelog.
  *
- * Lists merge commits since the last `## YYYY-MM-DD` heading in
- * docs/CHANGELOG.md, asks Claude to bucket them into Added / Changed /
- * Fixed / Security / Removed, and opens a draft PR with the result.
+ * Lists the PRs that landed on `main` since the changelog was last written,
+ * groups them, and opens a draft PR with the result.
+ *
+ * NO MODEL CALL. This used to ask Claude to bucket the commits into
+ * Added/Changed/Fixed and rewrite each into a sentence. It was measured and
+ * dropped: only 39% of this repo's commits carry a conventional prefix, and 15
+ * of those 21 are Dependabot, so ~15% of human commits are machine-classifiable
+ * — but the unprefixed 61% are ALREADY well-formed sentences ("Move the admin
+ * shell into src/features/adminShell"), so the model was mostly paraphrasing
+ * good prose into different good prose. Printing the subjects verbatim under
+ * light grouping loses almost nothing and costs nothing. Rules + rendering live
+ * in ./releaseNotesCore.mjs so they are testable; see the note there about the
+ * `--merges` bug that made this agent a no-op on a squash-merged trunk.
+ *
+ * When a release genuinely needs polished prose, invoke the `release-notes`
+ * subagent on the drafted entry — that runs on a session, not on an API key.
  *
  * Required environment:
- *   ANTHROPIC_API_KEY — repo secret
  *   GITHUB_TOKEN      — provided by Actions
  *   GITHUB_REPOSITORY — e.g. "mwelwa-cyber/Zedexams"
  *
  * Optional:
- *   ANTHROPIC_MODEL   — override default model
  *   DRY_RUN           — when "true", print the patch instead of opening a PR
  */
 
 import {execSync} from "node:child_process";
-import {readFileSync, writeFileSync} from "node:fs";
+import {mkdtempSync, readFileSync, writeFileSync} from "node:fs";
+import {tmpdir} from "node:os";
+import {join} from "node:path";
 import {Octokit} from "@octokit/rest";
+import {
+  CHANGELOG_PATH,
+  buildChangelogSection,
+  buildGitLogArgs,
+  changelogBoundaryGitArgs,
+  insertSection,
+  resolveChangelogBoundary,
+  selectCommits,
+} from "./releaseNotesCore.mjs";
 
-const CHANGELOG_PATH = "docs/CHANGELOG.md";
-
-const SYSTEM_PROMPT = [
-  "You are Ledger, ZedExams' Release Notes agent. You write short,",
-  "scannable, user-visible release notes. No commit hashes. PR numbers",
-  "(#123) are fine. Group changes under: Added, Changed, Fixed, Security,",
-  "Removed. Drop pure chore/refactor unless they affect users.",
-  "",
-  "Output exactly the new section to insert under '## Unreleased' in",
-  "docs/CHANGELOG.md. Use this shape:",
-  "",
-  "## YYYY-MM-DD",
-  "",
-  "### Added",
-  "- Sentence about a user-visible thing. (#123)",
-  "",
-  "### Fixed",
-  "- Sentence about a fix. (#456)",
-  "",
-  "Constraints:",
-  "- Each line is one sentence.",
-  "- Skip empty groups.",
-  "- No invented features. If a commit is unclear, omit it.",
-  "- No prose outside the changelog block.",
-].join("\n");
 
 function envOrDie(name) {
   const v = process.env[name];
@@ -55,106 +52,77 @@ function envOrDie(name) {
   return v;
 }
 
-function findLastDatedHeading(content) {
-  const m = content.match(/^## (\d{4}-\d{2}-\d{2})/m);
-  return m ? m[1] : null;
+function git(args) {
+  // execFileSync-style argv via execSync would need quoting; keep execSync but
+  // pass argv already shaped by the core so there is nothing to interpolate.
+  return execSync(`git ${args.map((a) => JSON.stringify(a)).join(" ")}`, {
+    encoding: "utf8",
+  });
 }
 
-function gitLogSince(date) {
-  // Merge commits only; skip plain commits to keep noise down.
-  // Falls back to all commits in the last 14 days if no date is found.
-  const range = date ?
-    `--since="${date}"` :
-    "--since=14.days";
-  const cmd = `git log --merges ${range} --pretty=format:"%h|%s|%b" --no-color`;
+/**
+ * The commit that last touched the changelog — the exact boundary for
+ * "what has landed since we last wrote one". Empty when the file has no
+ * history yet, in which case the caller falls back to the date heading.
+ *
+ * The query itself is declared in the core, because the trunk guard has to ask
+ * for the same boundary and a second spelling of it here is the drift.
+ */
+function lastChangelogCommit() {
   try {
-    return execSync(cmd, {encoding: "utf8"});
+    return git(changelogBoundaryGitArgs()).trim();
   } catch (err) {
-    console.error("git log failed:", err.message);
+    console.warn(`Could not resolve the changelog's last commit: ${err.message}`);
     return "";
   }
 }
 
-async function callAnthropic({apiKey, systemPrompt, userPrompt, model}) {
-  const res = await fetch("https://api.anthropic.com/v1/messages", {
-    method: "POST",
-    headers: {
-      "content-type": "application/json",
-      "x-api-key": apiKey,
-      "anthropic-version": "2023-06-01",
-    },
-    body: JSON.stringify({
-      model,
-      max_tokens: 1500,
-      temperature: 0.3,
-      system: systemPrompt,
-      messages: [{role: "user", content: userPrompt}],
-    }),
-  });
-  if (!res.ok) {
-    const body = await res.text().catch(() => "");
-    throw new Error(`Anthropic ${res.status}: ${body.slice(0, 500)}`);
+function gitLog({sinceSha, sinceDate}) {
+  try {
+    return git(buildGitLogArgs({sinceSha, sinceDate}));
+  } catch (err) {
+    // A failed range read is NOT "nothing landed" — say so rather than
+    // letting an empty string exit quietly as if the trunk were idle.
+    console.error("git log failed:", err.message);
+    process.exit(1);
   }
-  const data = await res.json();
-  return (data.content || [])
-    .filter((b) => b.type === "text")
-    .map((b) => b.text)
-    .join("\n")
-    .trim();
 }
 
+
 async function main() {
-  const anthropicKey = envOrDie("ANTHROPIC_API_KEY");
   const ghToken = envOrDie("GITHUB_TOKEN");
   const repoEnv = envOrDie("GITHUB_REPOSITORY");
-  const model = process.env.ANTHROPIC_MODEL || "claude-sonnet-4-5";
   const dryRun = String(process.env.DRY_RUN || "").toLowerCase() === "true";
 
   const [owner, repo] = repoEnv.split("/");
   const octokit = new Octokit({auth: ghToken});
 
   const existing = readFileSync(CHANGELOG_PATH, "utf8");
-  const lastDate = findLastDatedHeading(existing);
-  const log = gitLogSince(lastDate);
+  const {sinceSha, sinceDate} = resolveChangelogBoundary({
+    changelogSha: lastChangelogCommit(),
+    changelogContent: existing,
+  });
+  const commits = selectCommits(gitLog({sinceSha, sinceDate}));
 
-  if (!log.trim()) {
-    console.log("No new merge commits since last changelog entry. Exiting.");
+  if (commits.length === 0) {
+    console.log("Nothing landed on main since the last changelog entry. Exiting.");
     return;
   }
+  console.log(
+    `Summarising ${commits.length} commit(s) since ` +
+    `${sinceSha ? sinceSha.slice(0, 8) : sinceDate || "the last 14 days"}.`,
+  );
 
-  const userPrompt = [
-    `Last dated changelog entry: ${lastDate || "(none — first run)"}.`,
-    "",
-    "Merge commits to summarise (one per line: short-sha|subject|body):",
-    "```",
-    log.slice(0, 20000),
-    "```",
-    "",
-    `Today's date is ${new Date().toISOString().slice(0, 10)}. Use it as`,
-    "the section heading.",
-  ].join("\n");
-
-  const newSection = await callAnthropic({
-    apiKey: anthropicKey,
-    systemPrompt: SYSTEM_PROMPT,
-    userPrompt,
-    model,
-  });
+  const today = new Date().toISOString().slice(0, 10);
+  const {section: newSection, stats} = buildChangelogSection(commits, {date: today});
+  console.log(
+    `${stats.classified} classified by conventional prefix, ${stats.listed} listed ` +
+    `verbatim, ${stats.dependencies} dependency bump(s) collapsed.`,
+  );
 
   // Insert the new section right after the "## Unreleased" line.
   // If "## Unreleased" isn't there, prepend after the file title.
-  let updated;
-  if (existing.includes("## Unreleased")) {
-    updated = existing.replace(
-      "## Unreleased",
-      `## Unreleased\n\n${newSection.trim()}`,
-    );
-  } else {
-    updated = existing.replace(
-      /^# .*\n/m,
-      (m) => `${m}\n## Unreleased\n\n${newSection.trim()}\n\n`,
-    );
-  }
+  const updated = insertSection(existing, newSection);
 
   if (dryRun) {
     console.log("--- proposed changelog patch ---");
@@ -163,7 +131,7 @@ async function main() {
   }
 
   // Open a branch + PR with the changelog update.
-  const branch = `agent/ledger/changelog-${new Date().toISOString().slice(0, 10)}`;
+  const branch = `agent/ledger/changelog-${today}`;
 
   // Use the GitHub REST API to create a branch and commit the file.
   const {data: mainRef} = await octokit.git.getRef({
@@ -204,7 +172,7 @@ async function main() {
     repo,
     path: CHANGELOG_PATH,
     branch,
-    message: `chore(changelog): Ledger draft for ${new Date().toISOString().slice(0, 10)}`,
+    message: `chore(changelog): Ledger draft for ${today}`,
     content: Buffer.from(updated, "utf8").toString("base64"),
     sha: fileSnap.sha,
   });
@@ -222,11 +190,20 @@ async function main() {
       repo,
       head: branch,
       base: "main",
-      title: `chore: changelog for ${new Date().toISOString().slice(0, 10)}`,
+      title: `chore: changelog for ${today}`,
       body: [
-        "Drafted by Ledger (release-notes agent).",
+        "Drafted by Ledger. **No model was called** — this is assembled",
+        "deterministically from the commit subjects, so it costs nothing.",
         "",
-        "Review the bucketed changes below; merge when happy.",
+        `- **${stats.classified}** entries were bucketed from a conventional-commit prefix.`,
+        `- **${stats.listed}** had no prefix and are listed VERBATIM under \`Changed\`.`,
+        `- **${stats.dependencies}** automated dependency bump(s) collapsed to one line.`,
+        "",
+        "The verbatim entries are the ones to read: nothing classified them, so",
+        "some may belong under a different heading. Edit this PR before merging",
+        "— or, for a release that wants polished prose, invoke the",
+        "`release-notes` subagent on the section (it runs on a session, not on",
+        "an API key).",
         "",
         "<sub>See [docs/AGENTS.md](../blob/main/docs/AGENTS.md).</sub>",
       ].join("\n"),
@@ -311,8 +288,13 @@ async function main() {
     );
   }
 
-  // Save the patch locally too in case the action wants to upload it.
-  writeFileSync("/tmp/ledger-patch.md", newSection);
+  // Save the patch locally too in case the action wants to upload it. Written
+  // inside a private mkdtemp directory, never at a fixed world-guessable /tmp
+  // path another local user could pre-create or symlink.
+  const patchDir = mkdtempSync(join(tmpdir(), "ledger-"));
+  const patchPath = join(patchDir, "ledger-patch.md");
+  writeFileSync(patchPath, newSection);
+  console.log(`Saved the changelog patch to ${patchPath}.`);
 }
 
 main().catch((err) => {

@@ -7,6 +7,7 @@
 
 import { useEffect, useRef, useState } from 'react'
 import { SIZE_OPTIONS, FONT_OPTIONS, PAGE_OPTIONS } from '../hooks/useReaderPrefs'
+import { ReadingThemePicker } from '../../learnerSettings'
 
 function GroupLabel({ children }) {
   return <div className="text-[11px] font-bold uppercase tracking-wide text-[#4A5A6E] mb-1.5">{children}</div>
@@ -30,8 +31,14 @@ export function ReaderPrefsMenu({ size, font, page, setSize, setFont, setPage })
   }, [open])
 
   return (
-    <div className="mb-4 flex justify-end" ref={wrapRef}>
-      <div className="relative">
+    <div className="mb-4 flex items-center justify-end gap-2">
+      {/* The reading-theme picker sits in this same toolbar because it is the
+          same kind of choice — how the page reads — and this is where a
+          learner already comes to make it. It is intentionally OUTSIDE
+          wrapRef so opening it dismisses this menu rather than leaving two
+          popovers stacked. */}
+      <ReadingThemePicker surface="reader" />
+      <div className="relative" ref={wrapRef}>
         <button
           type="button"
           onClick={() => setOpen(o => !o)}
@@ -56,7 +63,7 @@ export function ReaderPrefsMenu({ size, font, page, setSize, setFont, setPage })
                     aria-pressed={size === opt.value}
                     title={opt.title}
                     className={`flex-1 rounded-lg border-2 border-[#0F1B2D] py-1.5 text-xs font-bold transition ${
-                      size === opt.value ? 'bg-[#FF7A1A] text-white' : 'bg-white text-[#0F1B2D] hover:bg-[#FFF3E9]'
+                      size === opt.value ? 'bg-[#D97757] text-white' : 'bg-white text-[#0F1B2D] hover:bg-[#FFF3E9]'
                     }`}
                   >
                     {opt.label}
@@ -76,7 +83,7 @@ export function ReaderPrefsMenu({ size, font, page, setSize, setFont, setPage })
                     onClick={() => setFont(opt.value)}
                     aria-pressed={font === opt.value}
                     className={`${opt.className} rounded-lg border-2 border-[#0F1B2D] px-2 py-1.5 text-sm font-semibold transition ${
-                      font === opt.value ? 'bg-[#FF7A1A] text-white' : 'bg-white text-[#0F1B2D] hover:bg-[#FFF3E9]'
+                      font === opt.value ? 'bg-[#D97757] text-white' : 'bg-white text-[#0F1B2D] hover:bg-[#FFF3E9]'
                     }`}
                   >
                     {opt.label}
@@ -100,12 +107,12 @@ export function ReaderPrefsMenu({ size, font, page, setSize, setFont, setPage })
                   >
                     <span
                       className={`block w-full h-9 rounded-lg border-2 transition ${
-                        page === opt.value ? 'border-[#FF7A1A] ring-2 ring-[#FF7A1A]/40' : 'border-[#0F1B2D]'
+                        page === opt.value ? 'border-[#D97757] ring-2 ring-[#D97757]/40' : 'border-[#0F1B2D]'
                       }`}
                       style={
                         opt.swatch === 'lined'
                           ? {
-                              backgroundColor: '#FFFFFF',
+                              backgroundColor: 'var(--zt-card)',
                               backgroundImage:
                                 'repeating-linear-gradient(to bottom, transparent 0, transparent 7px, #C9D8EA 7px, #C9D8EA 8px)',
                             }

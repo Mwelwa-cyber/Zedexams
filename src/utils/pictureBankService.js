@@ -16,15 +16,34 @@ import {
   collection, deleteDoc, doc, getDocs, query, where, limit,
   serverTimestamp, setDoc, updateDoc,
 } from 'firebase/firestore'
-import { ref as storageRef, uploadBytes, getDownloadURL, deleteObject } from 'firebase/storage'
+import { ref as storageRef, getDownloadURL } from 'firebase/storage'
+import { uploadBytes, deleteObject } from '../firebase/attestedStorage'
 import { getFunctions, httpsCallable } from 'firebase/functions'
 import app, { db, storage } from '../firebase/config'
 import { generateDiagram } from './generateDiagram'
+import { assertFileSignature } from './fileSignature'
 
 export const PICTURE_BANK_SUBJECTS_GENERIC = '_generic'
 
 const MAX_PICTURE_BYTES = 10 * 1024 * 1024
 const FETCH_LIMIT = 500
+
+// Raster formats only. SVG is rejected up front (a picture-bank blob is
+// readable by every verified user and its download URL is stored in Firestore,
+// so a script-bearing SVG would be a stored-XSS vector) — this mirrors the
+// storage.rules validPictureBankUpload() backstop so admins get a clear message
+// instead of an opaque storage/unauthorized when the rule rejects the upload.
+const PICTURE_BANK_CONTENT_TYPES = ['image/jpeg', 'image/png', 'image/webp']
+
+async function assertUploadableImage(file) {
+  if (!file) throw new Error('Pick an image file.')
+  if (!PICTURE_BANK_CONTENT_TYPES.includes(file.type)) {
+    throw new Error('Only JPEG, PNG or WebP images are supported (SVG is not allowed).')
+  }
+  if (file.size > MAX_PICTURE_BYTES) throw new Error('Image is over the 10 MB limit.')
+  // Declared type is not enough — verify the real bytes (STOR-003).
+  await assertFileSignature(file, PICTURE_BANK_CONTENT_TYPES, { label: 'a JPEG, PNG or WebP image' })
+}
 
 function tokenize(text) {
   return String(text || '')
@@ -58,6 +77,38 @@ export async function resolvePictureUrl(pic) {
     console.warn('resolvePictureUrl failed', pic?.id, err?.code)
     return null
   }
+}
+
+// A search/list can come back with FETCH_LIMIT (500) rows, and every one
+// missing a cached `.url` (a staged/legacy row that predates activation
+// pinning one) used to fire its own concurrent getDownloadURL() round trip
+// — up to hundreds of simultaneous Storage requests the moment the admin
+// bank or the teacher's picture picker rendered. Real contention on the
+// budget Android handsets this product targets, and on the modal picker it
+// re-fired on every debounced keystroke/subject change.
+const WARM_CONCURRENCY = 6
+
+/**
+ * Resolve download URLs for every picture missing one, capped at
+ * WARM_CONCURRENCY in flight at a time. Calls onResolved(id, url) as each
+ * one lands (never for a null resolution); never throws. Fire-and-forget —
+ * callers don't await this, they just want the tiles to fill in.
+ */
+export async function warmPictureUrls(pictures, onResolved) {
+  const pending = (pictures || []).filter((p) => p?.id && !p.url)
+  if (pending.length === 0) return
+  let cursor = 0
+  async function worker() {
+    while (cursor < pending.length) {
+      const pic = pending[cursor]
+      cursor += 1
+      const url = await resolvePictureUrl(pic)
+      if (url) onResolved(pic.id, url)
+    }
+  }
+  await Promise.all(
+    Array.from({ length: Math.min(WARM_CONCURRENCY, pending.length) }, worker),
+  )
 }
 
 /**
@@ -154,9 +205,7 @@ export async function deleteBankPicture(pic) {
 
 /** Admin: upload a new picture straight into the bank as active. */
 export async function uploadBankPicture(file, { name, keywords, subject, gradeBand, uid }) {
-  if (!file) throw new Error('Pick an image file.')
-  if (!file.type?.startsWith('image/')) throw new Error('Only image files are supported.')
-  if (file.size > MAX_PICTURE_BYTES) throw new Error('Image is over the 10 MB limit.')
+  await assertUploadableImage(file)
   const cleanName = String(name || '').trim().slice(0, 120)
   if (!cleanName) throw new Error('Give the picture a name.')
   const kw = normaliseKeywords(keywords)
@@ -207,9 +256,7 @@ function nameFromFile(fileName) {
  * keywords required up front, unlike the single active upload.
  */
 export async function uploadStagedBankPicture(file, { subject, gradeBand, uid } = {}) {
-  if (!file) throw new Error('Pick an image file.')
-  if (!file.type?.startsWith('image/')) throw new Error('Only image files are supported.')
-  if (file.size > MAX_PICTURE_BYTES) throw new Error('Image is over the 10 MB limit.')
+  await assertUploadableImage(file)
 
   const ref = doc(collection(db, 'pictureBank'))
   const ext = (String(file.name || '').split('.').pop() || 'png').toLowerCase()

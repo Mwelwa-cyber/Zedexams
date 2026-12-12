@@ -32,10 +32,11 @@
  *     by grade/subject or run twice.
  */
 
-const admin = require("firebase-admin");
+const {FieldValue, getFirestore} = require("firebase-admin/firestore");
 const {onCall, HttpsError} = require("firebase-functions/v2/https");
+const {assertVerifiedAuth} = require("../authGuard");
 
-const {getUserRole} = require("../aiService");
+const {getUserRole, isAdminRole} = require("../aiService");
 const {
   invalidateKbCache,
   getActiveKbVersion,
@@ -85,12 +86,11 @@ function pickSyllabus(candidates, term) {
 }
 
 exports.backfillKbSourceRefs = onCall(
-    {timeoutSeconds: 540, memory: "512MiB"},
+    {maxInstances: 2, timeoutSeconds: 540, memory: "512MiB"},
     async (request) => {
-      const uid = request.auth && request.auth.uid;
-      if (!uid) throw new HttpsError("unauthenticated", "Please sign in.");
+      const uid = await assertVerifiedAuth(request, "Please sign in.");
       const role = await getUserRole(uid);
-      if (role !== "admin") {
+      if (!isAdminRole(role)) {
         throw new HttpsError("permission-denied", "Admin only.");
       }
 
@@ -101,7 +101,7 @@ exports.backfillKbSourceRefs = onCall(
       const subjectFilter = typeof data.subject === "string" && data.subject ?
         normalizeSubject(data.subject) : null;
 
-      const db = admin.firestore();
+      const db = getFirestore();
       const kbVersion = await getActiveKbVersion();
       const idx = await loadSyllabusIndex(db);
 
@@ -162,7 +162,7 @@ exports.backfillKbSourceRefs = onCall(
           batch.set(lessonDoc.ref, {
             sourceDocId: pick.id,
             sourceStoragePath: pick.storagePath || null,
-            verifiedAt: admin.firestore.FieldValue.serverTimestamp(),
+            verifiedAt: FieldValue.serverTimestamp(),
             verifiedBy: "admin-backfill",
           }, {merge: true});
           inBatch += 1;

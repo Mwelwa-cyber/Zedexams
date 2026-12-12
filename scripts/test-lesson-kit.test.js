@@ -46,7 +46,7 @@ for (const key of ['grade:', 'subject:', 'topic:', 'subtopic:', 'term:']) {
 
 // 2. The React studio imports the serialiser and renders the Teaching Kit.
 // The new studio is a pure-React component — no window bridge needed.
-const studio = read('src/components/teacher/studio/LessonPlanStudio.jsx')
+const studio = read('src/features/lessonPlanStudio/pages/LessonPlanStudio.jsx')
 check(/import \{ buildGeneratorQueryString \} from/.test(studio), 'LessonPlanStudio imports buildGeneratorQueryString (the generators\' deserialiser)')
 check(/Teaching Kit/.test(studio), 'LessonPlanStudio renders the Teaching Kit panel')
 check(/buildGeneratorQueryString\(/.test(studio), 'LessonPlanStudio serialises the kit with buildGeneratorQueryString')
@@ -57,7 +57,7 @@ for (const route of [
   '/teacher/generate/worksheet',
   '/teacher/generate/homework',
   '/teacher/generate/notes',
-  '/teacher/test-papers/new',
+  '/teacher/assessment-papers/new',
 ]) {
   check(studio.includes(`'${route}'`),
     `LessonPlanStudio deep-links to ${route} with the pre-fill query string`)
@@ -68,12 +68,14 @@ for (const route of [
 check(/lessonPlanId/.test(studio), 'LessonPlanStudio grounds Notes on the saved plan via lessonPlanId')
 check(/buildAlignmentInstructions\(/.test(studio), 'LessonPlanStudio aligns kit tools with the plan\'s CBC anchors')
 
-// 4. The kit only shows once a plan exists (gated on kit state).
-check(/\{kit && \(/.test(studio), 'LessonPlanStudio only shows the kit bar after a plan is generated')
+// 4. The kit only shows once a plan exists (gated on kit state) AND while the
+//    generated document is on screen — never over the creation wizard, whose
+//    sticky step navigation owns the bottom edge (wizard redesign 2026-07).
+check(/\{kit && studioView === 'canvas' && \(/.test(studio), 'LessonPlanStudio only shows the kit bar after a plan is generated (canvas view)')
 
 // 5. AssessmentStudio consumes the deep-link params (the others read them via
 //    useFormDefaultsFromUrl; AssessmentStudio uses the dedicated converter).
-const assessment = read('src/components/teacher/AssessmentStudio.jsx')
+const assessment = read('src/features/assessmentStudio/pages/AssessmentStudio.jsx')
 check(/assessmentDefaultsFromParams\(searchParams\)/.test(assessment),
   'AssessmentStudio seeds its form from the lesson-kit deep link')
 

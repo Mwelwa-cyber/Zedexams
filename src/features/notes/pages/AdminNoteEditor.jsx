@@ -20,7 +20,7 @@ import { getFunctions, httpsCallable } from 'firebase/functions'
 import {
   ArrowLeft, Save, FileText, Upload, Trash2, Check, Clock, Loader2, Layout,
   Sparkles,
-} from '../../../components/ui/icons'
+} from '../../../shared/components/icons'
 import { useAuth } from '../../../contexts/AuthContext'
 import { NOTE_FORMAT, NOTE_STATUS } from '../../../config/curriculum'
 import app from '../../../firebase/config'
@@ -47,18 +47,30 @@ import { StudyNoteEditor } from '../components/StudyNoteEditor'
 import { NoteUploader }  from '../components/NoteUploader'
 import { PublishToggle } from '../components/PublishToggle'
 import { SlideNotesReader } from '../components/SlideNotesReader'
-import SeoHelmet         from '../../../components/seo/SeoHelmet'
-import ConfirmDialog     from '../../../components/ui/ConfirmDialog'
-import { useToast }      from '../../../components/ui/Toast'
+import SeoHelmet         from '../../../shared/components/SeoHelmet'
+import ConfirmDialog     from '../../../shared/components/ConfirmDialog'
+import { useToast }      from '../../../shared/components/Toast'
 import '../styles/notes.css'
 
 const AUTOSAVE_DELAY_MS = 1500
+
+let noCryptoBatchSeq = 0
 
 const makeAssetBatchId = () => {
   if (typeof crypto !== 'undefined' && crypto.randomUUID) {
     return `notes-${crypto.randomUUID().slice(0, 8)}`
   }
-  return `notes-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`
+  // Non-secure contexts lack randomUUID but still have getRandomValues.
+  if (typeof crypto !== 'undefined' && crypto.getRandomValues) {
+    const bytes = crypto.getRandomValues(new Uint8Array(3))
+    const hex = Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('')
+    return `notes-${Date.now()}-${hex}`
+  }
+  // No Web Crypto at all: an un-filled Uint8Array is zeroes, so this appended
+  // a constant `000000` and two batches started in the same millisecond shared
+  // a batch id. A process-local counter keeps them apart without Math.random.
+  noCryptoBatchSeq += 1
+  return `notes-${Date.now()}-${noCryptoBatchSeq.toString(36).padStart(6, '0')}`
 }
 
 export function AdminNoteEditor() {
@@ -298,7 +310,7 @@ export function AdminNoteEditor() {
   }
 
   return (
-    <div className="notes-studio min-h-full" style={{ backgroundColor: '#FAFAF7' }}>
+    <div className="notes-studio notes-studio--soft min-h-full">
       <SeoHelmet title={title || (isNew ? 'New note' : 'Edit note')} noIndex />
       <main className="max-w-5xl mx-auto px-5 py-6">
         <div className="flex items-center justify-between mb-6 flex-wrap gap-3">

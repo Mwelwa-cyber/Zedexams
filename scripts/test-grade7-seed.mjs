@@ -36,11 +36,16 @@ function itemToRow(it, topic) {
 
 console.log('\ngrade-7 seed bundle')
 
-test('42 notes (17 Science + 25 Social Studies), 41 quiz banks', () => {
-  assert(bundle.notes.length === 42, `notes=${bundle.notes.length}`)
+test('43 notes (17 Science + 25 Social Studies + 1 English), 41 quiz banks', () => {
+  assert(bundle.notes.length === 43, `notes=${bundle.notes.length}`)
   const bySubject = bundle.notes.reduce((m, n) => ((m[n.subject] = (m[n.subject] || 0) + 1), m), {})
   assert(bySubject['Integrated Science'] === 17, `Integrated Science=${bySubject['Integrated Science']}`)
   assert(bySubject['Social Studies'] === 25, `Social Studies=${bySubject['Social Studies']}`)
+  // Conjunctions — the reader engine's reference note, and the only
+  // English content published so far. It was written as a test fixture and
+  // rendered by nothing but a spec and a preview page, so the topic row
+  // for it said "Note coming soon" about a note that existed.
+  assert(bySubject.English === 1, `English=${bySubject.English}`)
   assert(Object.keys(bundle.quizzes).length === 41, `quizzes=${Object.keys(bundle.quizzes).length}`)
 })
 
@@ -94,6 +99,58 @@ test('all referenced diagrams exist in public/notes/', () => {
     assert(u.startsWith('/notes/'), `bad image url "${u}"`)
     assert(existsSync(join(REPO, 'public', u.replace(/^\//, ''))), `missing public${u}`)
   }
+})
+
+test('digestive label diagram: Small intestine is the LEFT slot, Large the RIGHT', () => {
+  // The committed diagram (g7-sci-1-1-label.jpg) draws its left-column leader
+  // line into the coiled central mass (the small intestine) and its right-column
+  // line onto the framing colon (the large intestine). The seed once had the two
+  // slots swapped, so a learner who labelled the diagram correctly was marked
+  // wrong on both — this pins slot side to label so that cannot come back.
+  const blocks = bundle.notes.flatMap((n) => n.blocks)
+  const ld = blocks.find((b) => b.type === 'labeldiagram' && b.url === '/notes/g7-sci-1-1-label.jpg')
+  assert(ld, 'digestive labeldiagram block missing')
+  const byLabel = Object.fromEntries(ld.items.map((it) => [it.label, it]))
+  const small = byLabel['Small intestine']
+  const large = byLabel['Large intestine']
+  assert(small && large, 'intestine slots missing')
+  assert(small.x < 0.5, `Small intestine slot must sit in the left column (x=${small?.x})`)
+  assert(large.x > 0.5, `Large intestine slot must sit in the right column (x=${large?.x})`)
+})
+
+test('every [[tap word]] in a reader note has a glossary entry', () => {
+  // A [[word]] with no entry renders as a tappable word that opens nothing.
+  for (const n of bundle.notes) {
+    const gloss = new Set(n.blocks.filter((b) => b.type === 'glossary').flatMap((b) => b.entries.map((e) => e.word.toLowerCase())))
+    if (gloss.size === 0) continue
+    for (const m of JSON.stringify(n.blocks).matchAll(/\[\[(.+?)\]\]/g)) {
+      assert(gloss.has(m[1].toLowerCase()), `${n.seedKey}: [[${m[1]}]] has no glossary entry`)
+    }
+  }
+})
+
+test('2.1 Diseases is a reader-format note with its exercises at the end', () => {
+  const n = bundle.notes.find((x) => x.seedKey === 'g7sci_n_2_1')
+  assert(n && n.title === '2.1 Diseases', 'Diseases note missing or retitled (the term plan opens it by this title)')
+  const types = n.blocks.map((b) => b.type)
+  assert(types.includes('tapexplore') && types.includes('glossary'), 'not in the reader format')
+  const lastHeading = types.lastIndexOf('heading')
+  const after = types.slice(lastHeading + 1)
+  assert(after.filter((t) => t === 'sectioncheck').length >= 3, 'expected section checks after the last heading')
+  assert(after.includes('quiz'), 'practice quiz link should close the note')
+})
+
+test('2.2 Fruits is a reader-format note with its pictures and exercises', () => {
+  const n = bundle.notes.find((x) => x.seedKey === 'g7sci_n_2_2')
+  assert(n && n.title === '2.2 Fruits', 'Fruits note missing or retitled (the term plan opens it by this title)')
+  const types = n.blocks.map((b) => b.type)
+  assert(types.includes('tapexplore') && types.includes('glossary'), 'not in the reader format')
+  const urls = JSON.stringify(n.blocks).match(/\/notes\/g7-sci-2-2-[a-z]+\.jpg/g) || []
+  for (const u of urls) assert(existsSync(new URL(`../public${u}`, import.meta.url)), `missing picture ${u}`)
+  assert(urls.length >= 3, 'expected the fruit, legume and cereal pictures')
+  const after = types.slice(types.lastIndexOf('heading') + 1)
+  assert(after.filter((t) => t === 'sectioncheck').length >= 3, 'expected section checks after the last heading')
+  assert(after.includes('quiz'), 'practice quiz link should close the note')
 })
 
 console.log(`\n─── ${pass + fail} tests · ${pass} passed · ${fail} failed ───`)

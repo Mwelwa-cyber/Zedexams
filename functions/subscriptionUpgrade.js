@@ -3,7 +3,7 @@
  *
  * Server-authoritative prorated tier-upgrade pricing (Pro → Max).
  *
- * Mirror of src/utils/subscriptionUpgrade.js — keep the maths identical. When
+ * Mirror of src/engines/payment-engine/subscriptionUpgrade.js — keep the maths identical. When
  * a teacher steps up from Pro to Max mid-subscription we charge ONLY the
  * difference in daily rate for the days they have left, and we DO NOT extend
  * their renewal date (same model as Claude). The client copy drives what the
@@ -44,9 +44,16 @@ function dailyRate(plan) {
   return days > 0 ? price / days : 0;
 }
 
-// Only the Pro → Max ladder is an "upgrade".
+// Only a *same-billing-period* Pro → Max step is a prorated "upgrade". A change
+// of cadence (Pro Monthly → Max Yearly) keeps its own renewal date and adds no
+// days under the prorated model, which is incoherent for an annual plan — it
+// falls through to full-price checkout, which starts a fresh term. Keep this in
+// sync with src/engines/payment-engine/subscriptionUpgrade.js.
 function isUpgradePath(fromPlanId, toPlanId) {
-  return planTier(fromPlanId) === "pro" && planTier(toPlanId) === "max";
+  const from = getPlan(fromPlanId);
+  const to = getPlan(toPlanId);
+  return planTier(fromPlanId) === "pro" && planTier(toPlanId) === "max" &&
+    Number(from?.durationDays) === Number(to?.durationDays);
 }
 
 function computeUpgradeQuote({fromPlan, toPlan, expiry, now = new Date()}) {
@@ -94,9 +101,31 @@ function quoteUpgradeForUser(user, toPlanId, now = new Date()) {
   // Guard on the user's ACTUAL tier first — a Max user must never be treated
   // as Pro by the pro_monthly fallback above.
   if (currentTier(user) !== "pro") return noop;
-  if (!fromPlan || !toPlan || planTier(toPlanId) !== "max") return noop;
+  // isUpgradePath enforces Pro→Max AND same billing period, so a cross-cadence
+  // move (Pro Monthly → Max Yearly) returns the full-price no-op here.
+  if (!fromPlan || !toPlan || !isUpgradePath(fromPlanId, toPlanId)) return noop;
   const expiry = user?.teacherPlanExpiresAt || user?.subscriptionExpiry;
   return {...computeUpgradeQuote({fromPlan, toPlan, expiry, now}), fromPlanId, toPlanId};
+}
+
+/**
+ * Project the renewal/expiry date a successful purchase of `toPlanId` would
+ * produce for this user — mirrors subscriptionActivation's grant logic so the
+ * checkout can promise a date the activation will actually deliver: a
+ * prorated upgrade keeps the current expiry (no days added); anything else
+ * stacks a fresh durationDays onto the current expiry while it's still
+ * active, otherwise onto now. Returns null for plans with no duration
+ * (top-ups). Referral bonus days are granted at activation and are NOT
+ * included here.
+ */
+function projectRenewalDate(user, toPlanId, now = new Date()) {
+  const plan = getPlan(toPlanId);
+  if (!plan || !Number(plan.durationDays)) return null;
+  const quote = quoteUpgradeForUser(user, toPlanId, now);
+  if (quote.isUpgrade) return quote.expiry;
+  const current = toDate(user?.teacherPlanExpiresAt || user?.subscriptionExpiry);
+  const base = current && current.getTime() > now.getTime() ? current : now;
+  return new Date(base.getTime() + Number(plan.durationDays) * DAY);
 }
 
 module.exports = {
@@ -108,4 +137,5 @@ module.exports = {
   computeUpgradeQuote,
   resolveCurrentProPlanId,
   quoteUpgradeForUser,
+  projectRenewalDate,
 };

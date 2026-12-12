@@ -1,0 +1,206 @@
+/**
+ * The free-set continuation lock, wired into the LIVE results screen.
+ *
+ * Before this, `PaperContinueLock` was built and tested in isolation
+ * (`FreeSetResults.spec.jsx`) against a results screen (`FreeSetResults`)
+ * that nothing in the app actually rendered — `PaperQuizPage` uses this
+ * component instead, and it had no entitlement awareness at all. A free
+ * learner who ran out of free questions saw a plain score with no
+ * explanation and no way to ask a guardian to unlock the rest. These tests
+ * pin the fix at the seam that was actually missing.
+ */
+
+import { describe, expect, it, vi } from 'vitest'
+import { render, screen, fireEvent } from '@testing-library/react'
+import { MemoryRouter } from 'react-router-dom'
+
+const requestUnlock = vi.fn()
+let mockIsUnder18 = true
+
+// `useEntitlements`/`useUnlockFlow` are mocked below, but `importOriginal()`
+// still evaluates the real module graph to build the rest of the exports —
+// which reaches AuthContext and, through it, the Firebase config. Mock these
+// two out from under it so that import never runs.
+vi.mock('../../../../contexts/AuthContext', () => ({
+  useAuth: () => ({ currentUser: null, userProfile: null }),
+}))
+vi.mock('../../../../hooks/useTeacherUsage', () => ({
+  useTeacherUsage: () => ({ data: null, loading: false, error: null }),
+  TOOL_TO_FEATURE: {},
+}))
+
+vi.mock('../../../../services/entitlements', async (importOriginal) => {
+  const actual = await importOriginal()
+  return {
+    ...actual,
+    useUnlockFlow: () => ({
+      requestUnlock,
+      closeUnlock: vi.fn(),
+      isUnder18: mockIsUnder18,
+      route: 'checkout',
+      showsPrice: true,
+    }),
+    useEntitlements: () => ({
+      planState: {
+        plan: 'free', status: 'active', role: 'learner', ageBand: mockIsUnder18 ? 'under18' : 'adult',
+        unlocked: false, quotas: { papersThisWeek: 3 }, used: { papersThisWeek: 3 },
+        resetsAt: { papersThisWeek: new Date(Date.now() + 3 * 864e5) },
+      },
+      isLocked: () => true,
+      quotaLeft: () => 0,
+      openPaper: () => ({ allowed: false, counted: false }),
+      chipLabel: '0 left',
+      chipTone: 'warn',
+    }),
+  }
+})
+vi.mock('../../../../utils/analytics', () => ({ capture: vi.fn() }))
+
+import QuizResults from './QuizResults'
+import { markPaper } from '../lib/attemptMarking'
+import { QUIZ_MODE } from '../lib/quizModes'
+
+const QUESTIONS = [
+  { id: 'q1', n: 1, section: 'Grammar', text: 'Question one', options: ['a', 'an'], correctAnswer: 'A' },
+  { id: 'q2', n: 2, section: 'Grammar', text: 'Question two', options: ['a', 'an'], correctAnswer: 'A' },
+]
+const ANSWERS = { q1: 0, q2: 0 } // both correct — the lock is about what's unseen, not the score
+
+const FREE_SET = {
+  toQuestion: 2,
+  total: 32,
+  remaining: 30,
+  sectionLabel: 'Section A, Part 1',
+  sectionTitle: 'Grammar',
+  coversWholePaper: false,
+  lockedSectionTitles: ['Spelling', 'Comprehension'],
+}
+
+function renderResults(props = {}) {
+  const marked = markPaper({ questions: QUESTIONS, answers: ANSWERS })
+  return render(
+    <MemoryRouter>
+      <QuizResults
+        paper={{ id: 'p1', title: '2025 ECZ · English Paper 1', year: 2025 }}
+        mode={QUIZ_MODE.PRACTICE}
+        marked={marked}
+        questions={QUESTIONS}
+        timeUsedSec={120}
+        flagCount={0}
+        reason="completed"
+        onFixup={vi.fn()}
+        onRetry={vi.fn()}
+        onDone={vi.fn()}
+        onOpenNote={vi.fn()}
+        onOpenGame={vi.fn()}
+        {...props}
+      />
+    </MemoryRouter>,
+  )
+}
+
+describe('the free-set lock on the live results screen', () => {
+  it('tells a free learner more questions exist and lays out the plans and what finishing costs', () => {
+    mockIsUnder18 = true
+    renderResults({ freeSet: FREE_SET, unlocked: false })
+    expect(screen.getByText(/30 more questions in this paper/i)).toBeTruthy()
+    expect(screen.getByText(/you need to pay K5 for 24 hours or K15 for a week or K50 for a month/i)).toBeTruthy()
+    expect(screen.getByRole('button', { name: /day pass/i })).toBeTruthy()
+    expect(screen.getByRole('button', { name: /weekly/i })).toBeTruthy()
+    expect(screen.getByRole('button', { name: /monthly/i })).toBeTruthy()
+    expect(screen.getByRole('button', { name: /try this free section again/i })).toBeTruthy()
+  })
+
+  it('puts the offer first in the body, above the 30-row review', () => {
+    renderResults({ freeSet: FREE_SET, unlocked: false })
+    const lock = screen.getByText(/30 more questions in this paper/i)
+    const review = screen.getByText(/go through the paper/i)
+    // The lock precedes the review in document order.
+    expect(lock.compareDocumentPosition(review) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  })
+
+  it('shows no lock for an unlocked (paid) learner', () => {
+    renderResults({ freeSet: FREE_SET, unlocked: true })
+    expect(screen.queryByText(/more questions in this paper/i)).toBeNull()
+    expect(screen.getByRole('button', { name: /try the whole paper again/i })).toBeTruthy()
+  })
+
+  it('shows no lock in exam mode even if the free set has remaining questions', () => {
+    renderResults({ mode: QUIZ_MODE.EXAM, freeSet: FREE_SET, unlocked: false })
+    expect(screen.queryByText(/more questions in this paper/i)).toBeNull()
+  })
+
+  it('shows no lock when the free set covers the whole paper', () => {
+    renderResults({ freeSet: { ...FREE_SET, remaining: 0, coversWholePaper: true }, unlocked: false })
+    expect(screen.queryByText(/more questions in this paper/i)).toBeNull()
+  })
+})
+
+describe('a paper whose questions name no topic (a picture paper)', () => {
+  // Reported on a tick-on-the-paper quiz: 20/50, thirty wrong, and the screen
+  // said "You got every question right" — because it read "no weak TOPICS" as
+  // "no wrong answers". The verdict has to come from the marks.
+  const QS = [1, 2, 3, 4].map((n) => ({
+    id: `t${n}`, n, text: `Question ${n}`, options: ['A', 'B', 'C', 'D'], correctAnswer: 0,
+  }))
+
+  function renderTopicless(answers) {
+    const marked = markPaper({ questions: QS, answers })
+    return render(
+      <MemoryRouter>
+        <QuizResults
+          paper={{ id: 'p2', title: 'Special Paper 2' }}
+          mode={QUIZ_MODE.PRACTICE}
+          marked={marked}
+          questions={QS}
+          timeUsedSec={60}
+          flagCount={0}
+          reason="completed"
+          onFixup={vi.fn()}
+          onRetry={vi.fn()}
+          onDone={vi.fn()}
+          onOpenNote={vi.fn()}
+          onOpenGame={vi.fn()}
+        />
+      </MemoryRouter>,
+    )
+  }
+
+  it('never says every question was right when some were wrong', () => {
+    renderTopicless({ t1: 0, t2: 1, t3: 2, t4: 0 })
+    expect(screen.queryByText(/got every question right/i)).toBeNull()
+    expect(screen.queryByText(/All correct/i)).toBeNull()
+    expect(screen.getByText('2 missed in this part.')).toBeTruthy()
+    expect(screen.getByText('Questions to fix')).toBeTruthy()
+    expect(screen.getByRole('button', { name: /Fix these 2 questions/i })).toBeTruthy()
+  })
+
+  it('still congratulates a genuinely perfect paper', () => {
+    renderTopicless({ t1: 0, t2: 0, t3: 0, t4: 0 })
+    expect(screen.getByText(/got every question right/i)).toBeTruthy()
+    expect(screen.getByText(/All correct/i)).toBeTruthy()
+  })
+})
+
+describe('reviewing a tick-on-the-paper answer', () => {
+  it('opens the row and shows the page once (the fallback figure is not drawn twice)', () => {
+    const url = 'https://example.com/p2.jpg'
+    const QS = [{
+      id: 't1', n: 1, text: 'Question 1 — tick the correct answer on the paper.',
+      options: ['A', 'B', 'C', 'D'], correctAnswer: 0, imageUrl: url,
+      tickPage: { imageUrl: url, zones: [{ x: 0.1, y: 0.1 }, { x: 0.1, y: 0.2 }, { x: 0.1, y: 0.3 }, { x: 0.1, y: 0.4 }], zoneSize: 0.03 },
+    }]
+    const marked = markPaper({ questions: QS, answers: { t1: 2 } })
+    const { container } = render(
+      <MemoryRouter>
+        <QuizResults
+          paper={{ id: 'p3', title: 'Special Paper' }} mode={QUIZ_MODE.PRACTICE} marked={marked}
+          questions={QS} timeUsedSec={10} flagCount={0} reason="completed"
+          onFixup={vi.fn()} onRetry={vi.fn()} onDone={vi.fn()} onOpenNote={vi.fn()} onOpenGame={vi.fn()}
+        />
+      </MemoryRouter>,
+    )
+    fireEvent.click(screen.getByText(/Question 1 — tick the correct answer/i))
+    expect(container.querySelectorAll(`img[src="${url}"]`)).toHaveLength(1)
+  })
+})

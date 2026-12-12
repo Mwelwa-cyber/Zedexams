@@ -15,7 +15,9 @@
  */
 
 const {onCall, HttpsError} = require("firebase-functions/v2/https");
-const admin = require("firebase-admin");
+const {assertVerifiedAuth} = require("../authGuard");
+const {getUserRole, isAdminRole} = require("../aiService");
+const {FieldValue, getFirestore} = require("firebase-admin/firestore");
 const {invalidateKbCache, getActiveKbVersion} = require("./cbcKnowledge");
 
 const ALLOWED_CELLS = new Set([
@@ -26,12 +28,23 @@ const ALLOWED_CELLS = new Set([
   "EXPECTED STANDARD",
 ]);
 
-function requireAdmin(req) {
-  const auth = req.auth;
-  if (!auth || !auth.token) {
-    throw new HttpsError("unauthenticated", "Sign in required.");
-  }
-  if (auth.token.admin !== true && auth.token.role !== "admin") {
+// SECURITY_ENDPOINT_AUDIT §4.6 — read the role from users/{uid}, the way every
+// other admin callable does, instead of from the custom claim.
+//
+// The claim is DERIVED from that field (security/adminClaims.js writes it when a
+// role is assigned) and only reaches a session on token refresh, which can be up
+// to an hour later. So an admin promoted from the admin panel was locked out of
+// this one editor until their token happened to roll — failing closed, never an
+// escalation, but a confusing hour in which every other admin surface worked and
+// the syllabus editor did not.
+//
+// isAdminRole rather than role === "admin": superAdmin is a strict superset
+// everywhere in the app, and the helper exists because bare string comparisons
+// here have locked out the project owner before.
+async function requireAdmin(req) {
+  const uid = await assertVerifiedAuth(req, "Sign in required.");
+  const role = await getUserRole(uid);
+  if (!isAdminRole(role)) {
     throw new HttpsError("permission-denied", "Admins only.");
   }
 }
@@ -57,9 +70,9 @@ function sanitiseCells(cells) {
 // OR inserts a brand-new one when `mode: 'insert'`.
 
 exports.upsertSyllabusRow = onCall(
-    {region: "us-central1", timeoutSeconds: 30},
+    {maxInstances: 2, region: "us-central1", timeoutSeconds: 30},
     async (req) => {
-      requireAdmin(req);
+      await requireAdmin(req);
       const data = req.data || {};
       const studioSubject = String(data.studioSubject || "").trim();
       const sheet = String(data.sheet || "").trim();
@@ -81,7 +94,7 @@ exports.upsertSyllabusRow = onCall(
       }
 
       const version = await getActiveKbVersion();
-      const db = admin.firestore();
+      const db = getFirestore();
       const id = buildRowKey(studioSubject, sheet,
           mode === "insert" ? (cells.TOPIC || topic) : topic,
           mode === "insert" ? (cells["SUB-TOPIC"] || subtopic) : subtopic);
@@ -97,7 +110,7 @@ exports.upsertSyllabusRow = onCall(
         cells,
         inserted: mode === "insert",
         deleted: false,
-        updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+        updatedAt: FieldValue.serverTimestamp(),
         updatedBy: req.auth.uid,
       };
 
@@ -118,9 +131,9 @@ exports.upsertSyllabusRow = onCall(
 // can hide it from both the admin browser and the AI prompt resolver.
 
 exports.deleteSyllabusRow = onCall(
-    {region: "us-central1", timeoutSeconds: 30},
+    {maxInstances: 2, region: "us-central1", timeoutSeconds: 30},
     async (req) => {
-      requireAdmin(req);
+      await requireAdmin(req);
       const data = req.data || {};
       const studioSubject = String(data.studioSubject || "").trim();
       const sheet = String(data.sheet || "").trim();
@@ -133,7 +146,7 @@ exports.deleteSyllabusRow = onCall(
       }
 
       const version = await getActiveKbVersion();
-      const db = admin.firestore();
+      const db = getFirestore();
       const id = buildRowKey(studioSubject, sheet, topic, subtopic);
       const ref = db
           .collection("cbcKnowledgeBase")
@@ -153,7 +166,7 @@ exports.deleteSyllabusRow = onCall(
           subtopic,
           deleted: true,
           inserted: false,
-          updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+          updatedAt: FieldValue.serverTimestamp(),
           updatedBy: req.auth.uid,
         }, {merge: true});
       }
@@ -167,9 +180,9 @@ exports.deleteSyllabusRow = onCall(
 // JSON value. Hard-deletes the override doc.
 
 exports.restoreSyllabusRow = onCall(
-    {region: "us-central1", timeoutSeconds: 30},
+    {maxInstances: 2, region: "us-central1", timeoutSeconds: 30},
     async (req) => {
-      requireAdmin(req);
+      await requireAdmin(req);
       const data = req.data || {};
       const studioSubject = String(data.studioSubject || "").trim();
       const sheet = String(data.sheet || "").trim();
@@ -182,7 +195,7 @@ exports.restoreSyllabusRow = onCall(
       }
 
       const version = await getActiveKbVersion();
-      const db = admin.firestore();
+      const db = getFirestore();
       const id = buildRowKey(studioSubject, sheet, topic, subtopic);
       await db
           .collection("cbcKnowledgeBase")

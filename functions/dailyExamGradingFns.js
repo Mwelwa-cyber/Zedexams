@@ -19,7 +19,8 @@
  */
 
 const {onCall, HttpsError} = require("firebase-functions/v2/https");
-const admin = require("firebase-admin");
+const {assertVerifiedAuth} = require("./authGuard");
+const {FieldValue, getFirestore} = require("firebase-admin/firestore");
 const {gradeAttempt, stripAnswerKey} = require("./grading/dailyExamGrading");
 const {getUserRole} = require("./aiService");
 
@@ -56,11 +57,9 @@ async function assertExamAccess(uid, quizData) {
   );
 }
 
+// Signed-in + email-verified (shared guard; see authGuard.js).
 function requireAuth(request) {
-  if (!request.auth?.uid) {
-    throw new HttpsError("unauthenticated", "Please sign in first.");
-  }
-  return request.auth.uid;
+  return assertVerifiedAuth(request);
 }
 
 function asString(v, max) {
@@ -68,7 +67,7 @@ function asString(v, max) {
 }
 
 // Defensive sanitiser for the learner-submitted answer map. Mirrors the
-// bounds in src/schemas/attempt.js (answersMap) so a hostile client can't
+// bounds in src/shared/schemas/attempt.js (answersMap) so a hostile client can't
 // bloat the attempt doc or smuggle weird shapes server-side.
 function sanitizeAnswers(raw) {
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) return {};
@@ -107,14 +106,14 @@ async function loadQuestions(db, examId) {
 exports.getExamQuestions = onCall(
   {region: REGION, timeoutSeconds: 20},
   async (request) => {
-    const uid = requireAuth(request);
+    const uid = await requireAuth(request);
     const examId = asString(request.data?.examId, 200);
     const attemptId = asString(request.data?.attemptId, 200);
     if (!examId) {
       throw new HttpsError("invalid-argument", "examId is required.");
     }
 
-    const db = admin.firestore();
+    const db = getFirestore();
     const quizSnap = await db.collection("quizzes").doc(examId).get();
     if (!quizSnap.exists) {
       throw new HttpsError("not-found", "Exam not found.");
@@ -145,14 +144,14 @@ exports.getExamQuestions = onCall(
 exports.submitDailyExam = onCall(
   {region: REGION, timeoutSeconds: 30},
   async (request) => {
-    const uid = requireAuth(request);
+    const uid = await requireAuth(request);
     const attemptId = asString(request.data?.attemptId, 200);
     if (!attemptId) {
       throw new HttpsError("invalid-argument", "attemptId is required.");
     }
     const answers = sanitizeAnswers(request.data?.answers);
 
-    const db = admin.firestore();
+    const db = getFirestore();
     const attemptRef = db.collection("exam_attempts").doc(attemptId);
 
     const preSnap = await attemptRef.get();
@@ -175,7 +174,8 @@ exports.submitDailyExam = onCall(
     if (!quizSnap.exists) {
       throw new HttpsError("not-found", "Exam not found.");
     }
-    await assertExamAccess(uid, quizSnap.data());
+    const quizData = quizSnap.data();
+    await assertExamAccess(uid, quizData);
 
     const questions = await loadQuestions(db, pre.examId);
 
@@ -192,23 +192,60 @@ exports.submitDailyExam = onCall(
       if (attempt.status === "submitted") return null;
 
       const startedAtMs = attempt.startedAt?.toMillis?.() ?? null;
+      // Deadline for the timeTaken cap, derived entirely from server-side
+      // values: startedAt is a serverTimestamp and durationMinutes comes
+      // from the quiz doc. attempt.endTime is NOT used here — it was
+      // computed from the learner's browser clock at startExam, so a
+      // skewed device clock would distort the recorded time. The 30-min
+      // fallback mirrors startExam's `durationMinutes || 30`.
+      const durationMinutes =
+        Number.isFinite(Number(quizData.durationMinutes)) && Number(quizData.durationMinutes) > 0 ?
+          Number(quizData.durationMinutes) :
+          30;
+      const endTimeMs = Number.isFinite(startedAtMs) ?
+        startedAtMs + durationMinutes * 60_000 :
+        null;
       const result = gradeAttempt({
         attempt: {
           totalMarks: attempt.totalMarks || 0,
           totalQuestions: attempt.totalQuestions || 0,
           startedAtMs,
+          endTimeMs,
         },
         questions,
         answers,
         nowMs: Date.now(),
       });
 
+      // Privacy split: the top-level attempt doc is readable by any signed-in
+      // user (it powers the daily leaderboard + activity feeds, which need
+      // score/percentage/name). So it must carry ONLY leaderboard-safe fields.
+      // The learner's raw `answers` (a top scorer's answers ARE the daily
+      // answer key) and their personal analytics live in an owner-only
+      // subcollection instead. See exam_attempts/private/{docId} in
+      // firestore.rules and getExamAttempt() which re-merges them for the owner.
+      const {
+        topicBreakdown, strengths, weaknesses, performanceLevel, feedback,
+        ...publicResult
+      } = result;
+
       tx.update(attemptRef, {
         status: "submitted",
-        answers,
-        submittedAt: admin.firestore.FieldValue.serverTimestamp(),
-        ...result,
+        submittedAt: FieldValue.serverTimestamp(),
+        ...publicResult, // score, totalMarks, totalQuestions, percentage, timeTakenSeconds
       });
+      tx.set(
+        attemptRef.collection("private").doc("detail"),
+        {
+          // userId lets the Firestore rule authorise the owner's read without
+          // a get() on the parent doc.
+          userId: uid,
+          answers,
+          topicBreakdown, strengths, weaknesses, performanceLevel, feedback,
+          updatedAt: FieldValue.serverTimestamp(),
+        },
+        {merge: true},
+      );
       return result;
     });
 

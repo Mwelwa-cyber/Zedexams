@@ -18,8 +18,9 @@
  * this exact request is invalidated synchronously.
  */
 
-const admin = require("firebase-admin");
+const {FieldValue, getFirestore} = require("firebase-admin/firestore");
 const {onCall, HttpsError} = require("firebase-functions/v2/https");
+const {assertVerifiedAuth} = require("../authGuard");
 
 const {getUserRole} = require("../aiService");
 const {invalidateKbCache} = require("./cbcKnowledge");
@@ -28,20 +29,19 @@ const {invalidateFormatCache} = require("./assessmentFormats");
 exports.invalidateKbCacheCallable = onCall(
   {region: "us-central1", timeoutSeconds: 30, memory: "256MiB"},
   async (request) => {
-    const uid = request.auth && request.auth.uid;
-    if (!uid) throw new HttpsError("unauthenticated", "Please sign in.");
+    const uid = await assertVerifiedAuth(request, "Please sign in.");
     const role = await getUserRole(uid);
     if (role !== "admin" && role !== "superAdmin") {
       throw new HttpsError("permission-denied", "Admin only.");
     }
 
-    const db = admin.firestore();
+    const db = getFirestore();
     const ref = db.doc("cbcKnowledgeBase/_meta");
     // Increment the counter so OTHER warm containers see the change on
     // their next getActiveKbState() refresh (within ~10s).
     await ref.set({
-      cacheBust: admin.firestore.FieldValue.increment(1),
-      updatedAt: admin.firestore.FieldValue.serverTimestamp(),
+      cacheBust: FieldValue.increment(1),
+      updatedAt: FieldValue.serverTimestamp(),
     }, {merge: true});
 
     // Locally invalidate this container immediately so the response is

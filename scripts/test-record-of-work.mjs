@@ -2,7 +2,7 @@
 /* global console, process */
 /**
  * Unit tests for the Record of Work studio's scheme→record mapper
- * (src/utils/recordOfWork.js): both saved-scheme shapes, the work-done
+ * (src/shared/utils/recordOfWork.js): both saved-scheme shapes, the work-done
  * prefill, coverage labels / printed remarks, and the coverage summary.
  *
  * Plain `node` script that throws on failure, per repo convention.
@@ -16,8 +16,8 @@ import {
   buildRecordWeeks,
   printedRemark,
   coverageSummary,
-} from '../src/utils/recordOfWork.js'
-import { normalizeSchemeWeek } from '../src/utils/weeklyForecast.js'
+} from '../src/shared/utils/recordOfWork.js'
+import { normalizeSchemeWeek } from '../src/shared/utils/weeklyForecast.js'
 
 let pass = 0
 let fail = 0
@@ -135,6 +135,17 @@ test('printedRemark joins coverage and the teacher remark', () => {
   assert(printedRemark({ coverage: 'partial', remarks: 're-teach carrying tens' }) === 'Partially covered — re-teach carrying tens', 'label — remark')
   assert(printedRemark({ coverage: 'full', remarks: '' }) === 'Fully covered', 'label alone')
   assert(printedRemark({ coverage: '', remarks: 'absent: sports day' }) === 'absent: sports day', 'remark alone')
+  // Signed-off print addition: a recorded follow-up closes the REMARKS cell.
+  assert(
+    printedRemark({ coverage: 'partial', remarks: 're-teach carrying tens', variance: { followUp: 'complete next lesson' } }) ===
+      'Partially covered — re-teach carrying tens · Follow-up: complete next lesson',
+    'follow-up appended',
+  )
+  assert(printedRemark({ coverage: '', remarks: '', variance: { followUp: 'finish exercise' } }) === 'Follow-up: finish exercise', 'follow-up alone')
+  assert(
+    printedRemark({ coverage: 'full', remarks: '', variance: { reason: 'digital only', actualDate: '2026-07-14', initials: 'MM' } }) === 'Fully covered',
+    'other variance fields never print',
+  )
   assert(printedRemark({}) === '' && printedRemark(null) === '', 'nothing → empty')
 })
 

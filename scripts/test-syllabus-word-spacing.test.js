@@ -67,6 +67,23 @@ check('function word: "o f" -> "of", "t he" -> "the", "i n" -> "in"', () => {
 check('proper adjective: "Africa n" -> "African"', () => {
   assert.strictEqual(fixSpacing('Service in Africa n Tradition'), 'Service in African Tradition')
 })
+check('Mathematics OCR: broken words + fused words', () => {
+  assert.strictEqual(fixSpacing('Transpos ing matric es'), 'Transposing matrices')
+  assert.strictEqual(fixSpacing('the fir st principle'), 'the first principle')
+  assert.strictEqual(fixSpacing('Exploring three-dimension al shapes'),
+    'Exploring three-dimensional shapes')
+  assert.strictEqual(fixSpacing('Distinguishingvariables and coefficients'),
+    'Distinguishing variables and coefficients')
+  assert.strictEqual(fixSpacing('problems usingPythagoras Theorem'),
+    'problems using Pythagoras Theorem')
+  assert.strictEqual(fixSpacing('lines and compering their gradients'),
+    'lines and comparing their gradients')
+})
+check('Mathematics OCR: scrambled set-operation symbols', () => {
+  assert.strictEqual(
+    fixSpacing('(intersection∩∩∪, union ∩∪∪ c o mplement(Ac), set difference (-))'),
+    '(intersection(∩), union (∪) complement(Ac), set difference (-))')
+})
 check('capitalised command word: "M ake"/"R ead"/"W rite"/"S how"/"U se"', () => {
   assert.strictEqual(fixSpacing('M ake a business plan'), 'Make a business plan')
   assert.strictEqual(fixSpacing('R ead the given passages'), 'Read the given passages')
@@ -83,6 +100,42 @@ check('trailing plural shard: "word s" -> "words", "Specie s" -> "Species"', () 
 check('double break resolves fully: "p reser ves" -> "preserves"', () => {
   assert.strictEqual(fixSpacing('types of p reser ves: (jam, pickles)'),
     'types of preserves: (jam, pickles)')
+})
+// Auditor-derived internal-space rejoins (scripts/audit-syllabus-word-breaks.mjs
+// AUTO class): each joined form is a frequent corpus word and the trailing shard
+// is a non-word fragment, so the rejoin is evidence-based, not a guess.
+check('auditor AUTO rejoins across subjects', () => {
+  assert.strictEqual(fixSpacing('promoted accord ingly'), 'promoted accordingly')
+  assert.strictEqual(fixSpacing('Preserve foods using tradit ional methods'),
+    'Preserve foods using traditional methods')
+  assert.strictEqual(fixSpacing('planning, produ ction, tracking'),
+    'planning, production, tracking')
+  assert.strictEqual(fixSpacing('management practi ces'), 'management practices')
+  assert.strictEqual(fixSpacing('the locus of poi nts'), 'the locus of points')
+  assert.strictEqual(fixSpacing('Colle cting data'), 'Collecting data')
+  assert.strictEqual(fixSpacing('the len gth, area and volume'),
+    'the length, area and volume')
+  assert.strictEqual(fixSpacing('4.5. GEOMETRICAL TRANSFORMATI ONS'),
+    '4.5. GEOMETRICAL TRANSFORMATIONS')
+  assert.strictEqual(fixSpacing('3.3 PRODUCTIV ITY TOOLS'), '3.3 PRODUCTIVITY TOOLS')
+  assert.strictEqual(fixSpacing('1.4.MATE RIALS'), '1.4.MATERIALS')
+  assert.strictEqual(fixSpacing('3.10.1 Infer ences'), '3.10.1 Inferences')
+  assert.strictEqual(fixSpacing('Bl ack Friday'), 'Black Friday')
+  assert.strictEqual(fixSpacing('effects of human traffi cking'),
+    'effects of human trafficking')
+  assert.strictEqual(fixSpacing('medicine, cha rcoal, fruits'),
+    'medicine, charcoal, fruits')
+  assert.strictEqual(fixSpacing('phases of the moon, st ars, eclipses'),
+    'phases of the moon, stars, eclipses')
+  assert.strictEqual(fixSpacing('curvature in satell ite positioning'),
+    'curvature in satellite positioning')
+  assert.strictEqual(fixSpacing('Professional ism in the Hospitality Industry'),
+    'Professionalism in the Hospitality Industry')
+  assert.strictEqual(fixSpacing('Hin duism,Islam'), 'Hinduism,Islam')
+})
+check('auditor rejoin chains a residual second break: "Entrepren eur ship" -> "Entrepreneurship"', () => {
+  assert.strictEqual(fixSpacing('1.12.1 Sports Entrepren eur ship'),
+    '1.12.1 Sports Entrepreneurship')
 })
 
 // ── 2. Genuine phrases are NOT over-merged ────────────────────────────────
@@ -203,6 +256,12 @@ const LABEL_FIXES = [
   ['4.5. ENTREPRENEURS HIP', '4.5. ENTREPRENEURSHIP'],
   ['• Movementpattern s and Movement expl oration',
     '• Movement patterns and Movement exploration'],
+  // Contraction question tags: the shard after an apostrophe is the
+  // contraction's tail, not a broken word — "t he" must NOT join to "the"
+  // here (English Forms 1-4 grammar activities are full of these).
+  ['…isn’t he? She hasn’t been to school, has she?',
+    '…isn’t he? She hasn’t been to school, has she?'],
+  ["He is coming tomorrow, isn't he?", "He is coming tomorrow, isn't he?"],
   // Single-token OCR misspellings (dropped/altered letter).
   ['3.5 LECTROMAGNETISM', '3.5 ELECTROMAGNETISM'],
   ['0.2.7 VISUAL DESCRIMINATION', '0.2.7 VISUAL DISCRIMINATION'],
@@ -237,3 +296,15 @@ for (const rel of FILES) {
 }
 
 console.log(`\nAll ${passed} syllabus word-spacing checks passed.`)
+
+// ── Second-pass repairs (longer shards + words run together) ──────────────
+console.log('\nsecond-pass repairs')
+check('longer shard: "Demonstrat ing" -> "Demonstrating"', () => {
+  assert.strictEqual(fixSpacing('• Demonstrat ing the skill'), '• Demonstrating the skill')
+})
+check('missing space: "foodspoilage" -> "food spoilage"', () => {
+  assert.strictEqual(fixSpacing('reduce foodspoilage now'), 'reduce food spoilage now')
+})
+check('leaves "Dar es Salaam" alone', () => {
+  assert.strictEqual(fixSpacing('rail to Dar es Salaam'), 'rail to Dar es Salaam')
+})

@@ -94,7 +94,7 @@ export const LIBRARY_SECTIONS = [
     accent:    '#fde2c4',
     hasTerm:   true,
     hasAssessmentType: false,
-    createTo:  '/teacher/generate/lesson-plan',
+    createTo:  '/teacher/lesson-plans/new',
     emptyHint: 'Generate your first lesson plan to see it here.',
   },
   {
@@ -110,18 +110,19 @@ export const LIBRARY_SECTIONS = [
   },
   {
     id:        LIBRARY_TYPES.ASSESSMENTS,
-    label:     'Test Papers',
+    label:     'Assessment Papers',
     // `folder` feeds the persisted `path` breadcrumb on saved docs — keep it
-    // as 'Assessments' so papers saved before the Test Paper Studio rename
-    // group together with new ones (the library keys off libraryType, not the
-    // path string, so this is the stable choice).
+    // as 'Assessments' so papers saved before the Test Paper Studio / Exam
+    // Studio merge into one Assessment Paper Studio group together with new
+    // ones (the library keys off libraryType, not the path string, so this
+    // is the stable choice).
     folder:    'Assessments',
     icon:      '🦅',
     accent:    '#e8d8f0',
     hasTerm:   true,
-    hasAssessmentType: true,    // extra leaf level: Topic / Weekly / Mid / End
-    createTo:  '/teacher/test-papers/new',
-    emptyHint: 'Create a topic, weekly, mid-term or end-of-term test paper.',
+    hasAssessmentType: true,    // extra leaf level: Topic / Weekly / Mid / End / Mock / Examination
+    createTo:  '/teacher/assessment-papers/new',
+    emptyHint: 'Create a topic test, end-of-term test, or examination paper.',
   },
   {
     id:        LIBRARY_TYPES.SBA_TASKS,
@@ -214,10 +215,20 @@ export const SYLLABUS_OPTIONS = [
 //
 // `active` flips on as we roll a grade/form out. Inactive entries still
 // render in admin views but are hidden from teacher-facing dropdowns.
-// CBC matches the studio: Grades 1–6 then Forms 1–4 (no Grade 7).
+// CBC matches the studio: Nursery, Reception, Grades 1–6 then Forms 1–4 (no
+// Grade 7). The studio's own list is CBC_GRADES in
+// src/features/lessonPlanStudio/components/sections/LessonDetailsForm.jsx —
+// a grade offered there but missing here has no folder to land in, which is
+// exactly how Nursery and Reception spent their first months filing into
+// Unsorted. Keep the two in step.
 
 export const GRADE_FORMS = {
   [SYLLABUS_TYPES.CBC]: [
+    // ECE. The 2013 (OBC) syllabus declares no early-childhood years, which is
+    // why these appear under CBC only — see levelsForFramework() in
+    // src/config/educationLevels.js, the ladder these two mirror.
+    { value: 'Nursery',   label: 'Nursery',   band: 'early_childhood', active: true },
+    { value: 'Reception', label: 'Reception', band: 'early_childhood', active: true },
     { value: 'Grade 1', label: 'Grade 1', band: 'lower_primary',    active: true },
     { value: 'Grade 2', label: 'Grade 2', band: 'lower_primary',    active: true },
     { value: 'Grade 3', label: 'Grade 3', band: 'lower_primary',    active: true },
@@ -229,11 +240,30 @@ export const GRADE_FORMS = {
     { value: 'Form 3',  label: 'Form 3',  band: 'senior_secondary', active: true },
     { value: 'Form 4',  label: 'Form 4',  band: 'senior_secondary', active: true },
   ],
+  // OBC numbers every year, Grade 1 → Grade 12, and keeps those numbers in the
+  // library rather than renaming its upper years to Forms. That is deliberate
+  // and load-bearing: thousands of saved documents are filed under 'Grade 10',
+  // so this list does NOT follow src/config/educationLevels.js, which names the
+  // same years Form 3/4/5. See the note on the CBC list above.
+  //
+  // Grades 1, 2, 4 and 8 were missing until 2026-08 — the studio offered them
+  // (PREVIOUS_GRADES in features/lessonPlanStudio/lib/studioGrades.js) with no
+  // folder here to receive them, so those plans landed on a grey orphan tile.
+  // test:studio-grades now walks both lists and fails if they drift again.
   [SYLLABUS_TYPES.OBC]: [
+    { value: 'Grade 1',  label: 'Grade 1',  band: 'lower_primary',   active: true },
+    { value: 'Grade 2',  label: 'Grade 2',  band: 'lower_primary',   active: true },
     { value: 'Grade 3',  label: 'Grade 3',  band: 'lower_primary',   active: true },
+    { value: 'Grade 4',  label: 'Grade 4',  band: 'lower_primary',   active: true },
     { value: 'Grade 5',  label: 'Grade 5',  band: 'upper_primary',   active: true },
     { value: 'Grade 6',  label: 'Grade 6',  band: 'upper_primary',   active: true },
     { value: 'Grade 7',  label: 'Grade 7',  band: 'upper_primary',   active: true },
+    { value: 'Grade 8',  label: 'Grade 8',  band: 'junior_secondary', active: true },
+    // Grade 9 is a real 2013 year with no sheet in curriculum-data-2013.json,
+    // so the Lesson Plan Studio cannot offer it. The folder exists anyway —
+    // this list describes the curriculum, not one studio's reach, and a
+    // document arriving from anywhere else needs somewhere to land.
+    { value: 'Grade 9',  label: 'Grade 9',  band: 'junior_secondary', active: true },
     { value: 'Grade 10', label: 'Grade 10', band: 'senior_secondary', active: true },
     { value: 'Grade 11', label: 'Grade 11', band: 'senior_secondary', active: true },
     { value: 'Grade 12', label: 'Grade 12', band: 'senior_secondary', active: true },
