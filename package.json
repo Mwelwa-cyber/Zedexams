@@ -26,6 +26,7 @@
     "test:review-utils": "node src/features/quizEditor/lib/reviewUtils.test.js",
     "test:crop-geometry": "node src/features/quizEditor/lib/cropGeometry.test.js",
     "test:paper-crop-defaults": "node src/features/quizEditor/lib/paperCropDefaults.test.js",
+    "test:mcq-options": "node src/features/quizEditor/lib/mcqOptions.test.js",
     "test:paper-quiz-duration": "node src/features/adminPastPapers/lib/paperQuizDuration.test.js",
     "test:diagram-clean": "node src/utils/diagramClean.test.js",
     "test:shared-rules": "node functions/shared/assessment/sharedRules.test.js",

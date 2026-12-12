@@ -211,6 +211,58 @@ describe('QuizSectionsEditor — editing a question card', () => {
     )
   })
 
+  it('adds a 4th option to an imported question that arrived with 3', () => {
+    const onStandaloneChange = vi.fn()
+    const section = standaloneSection('a', { type: 'mcq', options: ['Lusaka', 'Ndola', 'Kitwe'], correctAnswer: 1 })
+    renderEditor({ sections: [section], totalQuestions: 1, onStandaloneChange })
+    fireEvent.click(screen.getByRole('button', { name: /Add option D/ }))
+    expect(onStandaloneChange).toHaveBeenCalledWith(0, 'options', ['Lusaka', 'Ndola', 'Kitwe', ''])
+    // Appending never moves the answer.
+    expect(onStandaloneChange).not.toHaveBeenCalledWith(0, 'correctAnswer', expect.anything())
+  })
+
+  it('removing an option above the answer moves the answer with its option', () => {
+    const onStandaloneChange = vi.fn()
+    const section = standaloneSection('a', {
+      type: 'mcq',
+      options: ['Lusaka', 'Ndola', 'Kitwe', 'Livingstone'],
+      correctAnswer: 2,
+    })
+    renderEditor({ sections: [section], totalQuestions: 1, onStandaloneChange })
+    fireEvent.click(screen.getByRole('button', { name: 'Remove option A' }))
+    expect(onStandaloneChange).toHaveBeenCalledWith(0, 'options', ['Ndola', 'Kitwe', 'Livingstone'])
+    expect(onStandaloneChange).toHaveBeenCalledWith(0, 'correctAnswer', 1)
+  })
+
+  it('will not remove the option marked correct', () => {
+    const onStandaloneChange = vi.fn()
+    renderEditor({ sections: [mcqSection()], totalQuestions: 1, onStandaloneChange })
+    const removeCorrect = screen.getByRole('button', { name: 'Remove option A' })
+    expect(removeCorrect).toBeDisabled()
+    fireEvent.click(removeCorrect)
+    expect(onStandaloneChange).not.toHaveBeenCalled()
+  })
+
+  it('stops offering options past 6 and removal at 2, and offers neither on true/false', () => {
+    const six = standaloneSection('a', { type: 'mcq', options: ['a', 'b', 'c', 'd', 'e', 'f'], correctAnswer: 0 })
+    const { unmount } = renderEditor({ sections: [six], totalQuestions: 1 })
+    expect(screen.queryByRole('button', { name: /Add option/ })).not.toBeInTheDocument()
+    // The fifth and sixth options are lettered, not "undefined".
+    expect(screen.getByLabelText('Mark option F as correct')).toBeInTheDocument()
+    unmount()
+
+    const two = standaloneSection('b', { type: 'mcq', options: ['a', 'b'], correctAnswer: 0 })
+    const second = renderEditor({ sections: [two], totalQuestions: 1 })
+    expect(screen.queryByRole('button', { name: /Remove option/ })).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /Add option C/ })).toBeInTheDocument()
+    second.unmount()
+
+    const tf = standaloneSection('c', { type: 'tf', options: ['True', 'False'], correctAnswer: 0 })
+    renderEditor({ sections: [tf], totalQuestions: 1 })
+    expect(screen.queryByRole('button', { name: /Add option/ })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /Remove option/ })).not.toBeInTheDocument()
+  })
+
   it('removes a question via onStandaloneRemove', () => {
     const onStandaloneRemove = vi.fn()
     renderEditor({ sections: [mcqSection()], totalQuestions: 1, onStandaloneRemove })
@@ -262,6 +314,29 @@ describe('QuizSectionsEditor — editing passage questions', () => {
     expect(onPassageQuestionChange).toHaveBeenCalledWith(0, 0, 'options', [])
     expect(onPassageQuestionChange).toHaveBeenCalledWith(0, 0, 'correctAnswer', '')
     expect(onPassageQuestionChange).toHaveBeenCalledWith(0, 0, 'subtype', null)
+  })
+})
+
+describe('QuizSectionsEditor — option count on a passage question', () => {
+  it('adds and removes options through onPassageQuestionChange', () => {
+    const onPassageQuestionChange = vi.fn()
+    const question = emptyQuestion({
+      localId: 'p-q1',
+      text: 'Who wrote it?',
+      type: 'mcq',
+      options: ['Chanda', 'Mutale', 'Bwalya'],
+      correctAnswer: 2,
+    })
+    renderEditor({
+      sections: [passageSection('p', [question])],
+      totalQuestions: 1,
+      onPassageQuestionChange,
+    })
+    fireEvent.click(screen.getByRole('button', { name: /Add option D/ }))
+    expect(onPassageQuestionChange).toHaveBeenCalledWith(0, 0, 'options', ['Chanda', 'Mutale', 'Bwalya', ''])
+    fireEvent.click(screen.getByRole('button', { name: 'Remove option B' }))
+    expect(onPassageQuestionChange).toHaveBeenCalledWith(0, 0, 'options', ['Chanda', 'Bwalya'])
+    expect(onPassageQuestionChange).toHaveBeenCalledWith(0, 0, 'correctAnswer', 1)
   })
 })
 
