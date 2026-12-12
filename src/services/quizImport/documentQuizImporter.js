@@ -1284,7 +1284,14 @@ export const DEFAULT_IMPORT_OPTIONS = {
   // default, because many Zambian assessment questions depend on them. The
   // teacher can choose 'clean', 'text' (leave out), or 'ask' in the importer.
   diagramHandling: DEFAULT_DIAGRAM_HANDLING,
+  // When true NO model is called: smart import is skipped and the free,
+  // in-browser parser's result is used as-is. Scans and pictures need AI
+  // vision to be read at all, so they are refused rather than silently spent.
+  skipAi: false,
 }
+
+export const SKIP_AI_VISION_MESSAGE =
+  'Skip AI is on, and pictures or scanned PDFs can only be read with AI vision. Turn Skip AI off to import this file, or upload a Word / text-based PDF instead.'
 
 export async function importQuizDocument(input, options = {}) {
   // Accept a single File (Word/PDF/image) or several image Files at once.
@@ -1305,6 +1312,7 @@ export async function importQuizDocument(input, options = {}) {
   // Picture import: any selected image routes to the vision OCR pipeline. We
   // don't mix pictures and documents in one import — the parsers are different.
   if (files.some(isImageImportFile)) {
+    if (importOptions.skipAi) throw new Error(SKIP_AI_VISION_MESSAGE)
     const images = files.filter(isImageImportFile)
     if (images.length !== files.length) {
       throw new Error('Import pictures on their own, or a single Word/PDF document — not both at once.')
@@ -1334,6 +1342,7 @@ export async function importQuizDocument(input, options = {}) {
     const preloaded = await loadPdfDocument(file)
     const { scanned } = await detectScannedPdf(preloaded.pdf)
     if (scanned) {
+      if (importOptions.skipAi) throw new Error(SKIP_AI_VISION_MESSAGE)
       return await importScannedPdfQuiz({ pdf: preloaded.pdf, file, importOptions })
     }
     extracted = await extractPdf(file, preloaded)
@@ -1366,7 +1375,7 @@ export async function importQuizDocument(input, options = {}) {
   // the deterministic result unless the parse needs help OR the document
   // carries the rich structure smart import exists to recover.
   const rawDocumentText = rawTextFromExtracted(extracted)
-  if ((isWord || extracted.blocks?.length) && shouldRunSmartImport(local, rawDocumentText)) {
+  if (!importOptions.skipAi && (isWord || extracted.blocks?.length) && shouldRunSmartImport(local, rawDocumentText)) {
     const smart = await trySmartImport(extracted, file)
     if (smart?.sections) {
       // Reconcile against the deterministic parser before accepting the AI
@@ -1473,7 +1482,10 @@ export async function importQuizDocument(input, options = {}) {
     imageAssets: extracted.imageAssets,
     importStatus,
     warnings,
-    smartApplied,
+    // null (not false) when AI was skipped on purpose: the panel reads
+    // `=== false` as "smart import failed, offer a retry", which would be wrong.
+    smartApplied: importOptions.skipAi ? null : smartApplied,
+    aiSkipped: Boolean(importOptions.skipAi),
     summary,
   }
 
