@@ -57,6 +57,9 @@ import { gradeSequence } from '../../../utils/sequenceGrading'
 import SeoHelmet from '../../../shared/components/SeoHelmet'
 import '../quizTheme.css'
 import ErrorState from '../../../shared/components/ErrorState'
+import ConfirmDialog from '../../../shared/components/ConfirmDialog'
+import useBackHandler from '../../../shared/hooks/useBackHandler'
+import { useGoBack } from '../../../shared/hooks/useGoBack'
 import { friendlyTemplate, toFriendlyError } from '../../../utils/friendlyErrors'
 
 function fmt(seconds) {
@@ -298,6 +301,13 @@ export default function QuizRunnerV2() {
   const [showSubmit, setShowSubmit] = useState(false)
   const [submitting, setSubmitting] = useState(false)
   const [showUpgrade, setShowUpgrade] = useState(false)
+  // Android back during a run asks first instead of leaving (the registry in
+  // shared/utils/backHandlerCore.js only reaches this when no sheet is open).
+  // Answers are already written to this device on every change, so leaving
+  // loses nothing — the question is only whether the learner meant to go.
+  const [showLeave, setShowLeave] = useState(false)
+  const leaveQuiz = useGoBack('/quizzes')
+  useBackHandler(started && !submitting, () => { setShowLeave(true) })
   const [actionError, setActionError] = useState('')
   // null = no filter; 'active' = filter applied; 'fallback' = filter requested
   // but no matching questions, so the full quiz is running instead.
@@ -2137,6 +2147,19 @@ export default function QuizRunnerV2() {
           the Finish button. Jumps from here are unrestricted, unlike the
           forward-blocking section dots — going back to a bookmarked or
           skipped question is the whole point of reviewing. */}
+      <ConfirmDialog
+        open={showLeave}
+        variant="primary"
+        title="Leave this quiz?"
+        message={mode === 'exam'
+          ? 'Your answers so far are saved on this device, but the exam clock keeps running while you are away.'
+          : 'Your answers so far are saved on this device. You can carry on from here later.'}
+        confirmLabel="Leave"
+        cancelLabel="Keep going"
+        onConfirm={() => { setShowLeave(false); leaveQuiz() }}
+        onCancel={() => setShowLeave(false)}
+      />
+
       <QuizReviewScreen
         open={showSubmit}
         onClose={() => setShowSubmit(false)}

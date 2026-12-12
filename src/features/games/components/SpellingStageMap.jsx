@@ -206,6 +206,14 @@ export function StageIntroSheet({
   const returning = fromPool.length
   const fresh = Math.max(0, words.length - returning)
 
+  // Escape closes the sheet — and so does the Android back button, which
+  // reaches an open dialog as an Escape (shared/utils/backHandlerCore.js).
+  useEffect(() => {
+    const onKey = (e) => { if (e.key === 'Escape') onClose?.() }
+    document.addEventListener('keydown', onKey)
+    return () => document.removeEventListener('keydown', onKey)
+  }, [onClose])
+
   return (
     <div className="lhx-sp-sheet-wrap" role="dialog" aria-modal="true" aria-label={`Stage ${stage}`}>
       <button type="button" className="lhx-sp-scrim" onClick={onClose} aria-label="Close" />

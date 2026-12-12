@@ -18,6 +18,7 @@
 
 import { useEffect, useRef } from 'react'
 
+import useBackHandler from '../../../../shared/hooks/useBackHandler'
 import { CELL } from '../lib/reviewGrid'
 import { formatDuration } from '../lib/examClock'
 import { IconBolt, IconClock, IconFlag, IconWarn } from './QuizIcons'
@@ -156,6 +157,9 @@ export function SubmitSheet({ summary, lines, secondsLeft, showClock, onGoToBlan
  * costs a learner their paper.
  */
 export function ExitSheet({ answered, total, onStay, onSwitchToPractice, onLeave, leaving }) {
+  // Escape cannot close this sheet (see above), so the Android back button
+  // is told what it means here: the least destructive way out, "stay".
+  useBackHandler(true, onStay, { overlay: true })
   return (
     <Sheet title="Leave the exam?" onClose={onStay} dismissible={false}>
       <h2>Leave the exam?</h2>

@@ -1,6 +1,7 @@
 import { App as CapacitorApp } from '@capacitor/app'
 import { isNativePlatform } from './runtime'
 import { initAdaptiveStatusBar } from './statusBarManager'
+import { handleBackPress } from '../shared/utils/backHandlerCore'
 
 let initialized = false
 
@@ -29,7 +30,12 @@ export function initNativeShell() {
   // unreliable because the SPA's initial entry can read as length 1 even
   // after several pushState calls. Without this, every back press
   // hit the "no history → exit" branch.
+  //
+  // Before history moves, the press is offered to the back registry: an open
+  // sheet or dialog closes, and a quiz in progress asks before it is left
+  // (backHandlerCore.js). Only a press nothing took falls through.
   CapacitorApp.addListener('backButton', ({ canGoBack }) => {
+    if (handleBackPress()) return
     if (canGoBack) {
       window.history.back()
     } else {

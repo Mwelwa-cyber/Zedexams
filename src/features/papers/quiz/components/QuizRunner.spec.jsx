@@ -16,7 +16,7 @@
  */
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { render, screen, act } from '@testing-library/react'
+import { render, screen, act, cleanup } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { MemoryRouter } from 'react-router-dom'
 
@@ -190,5 +190,59 @@ describe('QuizRunner — practice mode', () => {
     await userEvent.click(screen.getByRole('button', { name: /Leave practice/ }))
     expect(props.onExit).toHaveBeenCalled()
     expect(props.onAbandon).not.toHaveBeenCalled()
+  })
+})
+
+describe('QuizRunner — the Android back button', () => {
+  // The native shell calls handleBackPress() before it touches history
+  // (src/utils/nativeShell.js). These drive that same entry point.
+  let handleBackPress
+  beforeEach(async () => {
+    const core = await import('../../../../shared/utils/backHandlerCore')
+    core.__resetBackHandlers()
+    handleBackPress = core.handleBackPress
+  })
+
+  it('in an exam, back opens the exit sheet instead of leaving', () => {
+    const props = renderRunner()
+    let taken
+    act(() => { taken = handleBackPress() })
+    expect(taken).toBe(true)
+    expect(screen.getByRole('dialog', { name: /Leave the exam/ })).toBeInTheDocument()
+    expect(props.onAbandon).not.toHaveBeenCalled()
+    expect(props.onExit).not.toHaveBeenCalled()
+  })
+
+  it('back on the exit sheet means "stay" — it never abandons', () => {
+    const props = renderRunner()
+    act(() => { handleBackPress() })
+    let taken
+    act(() => { taken = handleBackPress() })
+    expect(taken).toBe(true)
+    expect(screen.queryByRole('dialog', { name: /Leave the exam/ })).not.toBeInTheDocument()
+    expect(props.onAbandon).not.toHaveBeenCalled()
+  })
+
+  it('back closes the review grid first, and only then asks about leaving', async () => {
+    renderRunner()
+    await userEvent.click(screen.getByRole('button', { name: /Review all questions/ }))
+    expect(screen.getAllByRole('dialog')).toHaveLength(1)
+    act(() => { handleBackPress() })
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    act(() => { handleBackPress() })
+    expect(screen.getByRole('dialog', { name: /Leave the exam/ })).toBeInTheDocument()
+  })
+
+  it('practice does not take the press — back just goes back', () => {
+    renderRunner({ mode: QUIZ_MODE.PRACTICE, questions: QUESTIONS, attempt: null })
+    let taken
+    act(() => { taken = handleBackPress() })
+    expect(taken).toBe(false)
+  })
+
+  it('after the runner unmounts nothing is left holding the button', () => {
+    renderRunner()
+    cleanup()
+    expect(handleBackPress()).toBe(false)
   })
 })
