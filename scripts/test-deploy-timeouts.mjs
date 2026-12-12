@@ -36,8 +36,11 @@ import { readFileSync } from 'node:fs'
 const HOSTING = '.github/workflows/deploy-hosting.yml'
 const FIREBASE = '.github/workflows/deploy-firebase.yml'
 
-const hosting = readFileSync(HOSTING, 'utf8')
-const firebase = readFileSync(FIREBASE, 'utf8')
+// Line endings normalised: a Windows checkout has CRLF, and the structural
+// check at the bottom matches across a line break.
+const read = (file) => readFileSync(file, 'utf8').replace(/\r\n/g, '\n')
+const hosting = read(HOSTING)
+const firebase = read(FIREBASE)
 
 /** First `timeout-minutes: N` under jobs — the job's own cap. */
 function jobTimeoutMinutes(source, file) {
