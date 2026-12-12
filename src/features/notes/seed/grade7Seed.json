@@ -1330,132 +1330,782 @@
       "grade": "7",
       "blocks": [
         {
-          "type": "objectives",
-          "items": [
-            "Identify fruits and seeds used as food.",
-            "State the importance of fruits in improving health."
-          ]
-        },
-        {
-          "type": "think",
-          "lines": [
-            "Which fruits grow naturally near your home?",
-            "Why do you feel healthier when you eat fruit?"
-          ]
-        },
-        {
-          "type": "keyterms",
-          "rows": [
+          "id": "gl",
+          "type": "glossary",
+          "entries": [
             {
-              "term": "Indigenous fruit",
-              "def": "A fruit that grows naturally in the wild."
+              "word": "fruit",
+              "meaning": "The part of a plant that holds the seeds 🍊",
+              "how": "It grows from the ovary of a flower after fertilisation.",
+              "examples": [
+                "A mango is a **fruit** with one big seed inside."
+              ]
             },
             {
-              "term": "Exotic fruit",
-              "def": "A fruit brought from another country but grown locally."
+              "word": "ovary",
+              "meaning": "The female part of a flower that holds the ovules 🌸",
+              "how": "After fertilisation its walls grow bigger and it becomes the fruit.",
+              "examples": [
+                "The **ovary** of a flower becomes the fruit."
+              ]
             },
             {
-              "term": "Legume",
-              "def": "A crop with seeds in pods, rich in protein (e.g. beans)."
+              "word": "ovules",
+              "meaning": "Tiny parts inside the ovary that become seeds",
+              "how": "Each fertilised ovule grows into one seed.",
+              "examples": [
+                "The **ovules** inside a pawpaw flower become its many black seeds."
+              ]
             },
             {
-              "term": "Cereal",
-              "def": "A grain crop rich in carbohydrates (e.g. maize)."
+              "word": "indigenous",
+              "meaning": "Grows naturally in the wild in our country 🌳",
+              "how": "Nobody has to plant indigenous fruit trees; they were here from long ago.",
+              "examples": [
+                "Masuku and baobab are **indigenous** fruits."
+              ]
+            },
+            {
+              "word": "exotic",
+              "meaning": "First came from another country, but is now grown here 🚢",
+              "how": "Exotic fruits are planted on farms and in gardens.",
+              "examples": [
+                "Mangoes and oranges are **exotic** fruits."
+              ]
+            },
+            {
+              "word": "legume",
+              "meaning": "A plant whose seeds grow in pods 🫛",
+              "how": "Legumes belong to the pea and bean families.",
+              "examples": [
+                "Beans, groundnuts and soya beans are **legumes**."
+              ]
+            },
+            {
+              "word": "cereal",
+              "meaning": "A grass plant grown for its grains (seeds) that we eat 🌽",
+              "how": "Cereal grains are often dried, and some are ground into meal or flour.",
+              "examples": [
+                "Maize, millet and rice are **cereals**."
+              ]
+            },
+            {
+              "word": "root nodules",
+              "meaning": "Small lumps on the roots of legumes",
+              "how": "They take nitrogen from the air and turn it into nitrates that make the soil richer.",
+              "examples": [
+                "Pull up a bean plant and you can see its **root nodules**."
+              ]
+            },
+            {
+              "word": "staple food",
+              "meaning": "The food that is the main part of a person's diet 🍽️",
+              "how": "In Zambia it is nshima, made from maize meal.",
+              "examples": [
+                "Nshima is our **staple food**."
+              ]
+            },
+            {
+              "word": "proteins",
+              "meaning": "Nutrients that build and repair the body 💪",
+              "how": "They are the building blocks of body cells, tissues and muscles.",
+              "examples": [
+                "Beans and soya beans are rich in **proteins**."
+              ]
+            },
+            {
+              "word": "carbohydrates",
+              "meaning": "Nutrients that give the body energy ⚡",
+              "how": "Cereals have a lot of them; fruits have them as fruit sugars.",
+              "examples": [
+                "Nshima gives us **carbohydrates**."
+              ]
+            },
+            {
+              "word": "vitamins",
+              "meaning": "Substances in food that keep the body healthy",
+              "how": "We need them in small amounts, and each one has its own job.",
+              "examples": [
+                "Oranges are rich in **vitamins**, especially vitamin C."
+              ]
+            },
+            {
+              "word": "minerals",
+              "meaning": "Simple nutrients the body needs in very small amounts",
+              "how": "Iron, calcium and magnesium are minerals.",
+              "examples": [
+                "Beans give us the **minerals** iron and calcium."
+              ]
+            },
+            {
+              "word": "fibre",
+              "meaning": "The rough part of food that we cannot digest",
+              "how": "It helps food move through the gut and prevents constipation.",
+              "examples": [
+                "Fruits and green beans give us **fibre**."
+              ]
             }
           ]
         },
         {
+          "id": "p1",
           "type": "paragraph",
-          "text": "After a flower's ovary is fertilised it becomes a **fruit**; the ovules inside become seeds. Fruits are an important part of our diet because they contain many useful nutrients. Most are eaten raw, so we get all the minerals."
+          "text": "In lower grades we learnt the parts of a flower. The [[ovary]] is the female part. After it is fertilised, its walls grow bigger and it becomes a [[fruit]], and the [[ovules]] inside become seeds. So a fruit is the part of a plant that holds the seeds."
         },
         {
-          "type": "heading",
-          "level": 3,
-          "text": "Fruits used as food"
+          "id": "img1",
+          "type": "image",
+          "url": "/notes/g7-sci-2-2-fruits.jpg",
+          "caption": "🍇 Different types of fruits"
         },
         {
-          "type": "bullets",
-          "items": [
-            "**Indigenous fruits** grow naturally in the wild — e.g. masuku, murula, mawi (monkey orange), manego (snot apple), mubuyu (baobab).",
-            "**Exotic fruits** come from other countries but are grown locally — e.g. mangoes, avocados, oranges, pawpaws, bananas, pineapples."
-          ]
+          "id": "p2",
+          "type": "paragraph",
+          "text": "Fruits are a very important part of our diet. They have many useful nutrients for growth, and they keep the body healthy. Most fruits are eaten raw, so we get all their minerals. We also eat dried fruits, canned fruits and fresh fruit juice. Dieticians say every meal should include some fruit."
         },
         {
-          "type": "heading",
-          "level": 3,
-          "text": "Seeds used as food"
-        },
-        {
-          "type": "bullets",
-          "items": [
-            "**Legumes** bear seeds in pods and have root nodules that fix nitrogen into the soil. Examples: beans, cowpeas, groundnuts, soya beans. Rich in **proteins**.",
-            "**Cereals (grain crops)** are grown for grains rich in **carbohydrates**. Examples: maize, sorghum, millet, rice, wheat."
-          ]
-        },
-        {
-          "type": "heading",
-          "level": 3,
-          "text": "Why fruits keep us healthy"
-        },
-        {
-          "type": "bullets",
-          "items": [
-            "Carbohydrates (fruit sugars) give energy.",
-            "Vitamins and minerals protect the body from disease.",
-            "Proteins build and repair cells.",
-            "Fibre helps digestion and prevents constipation.",
-            "Citrus fruits (oranges) are rich in Vitamin C, which prevents scurvy.",
-            "They are low in fat and contain a lot of water."
-          ]
-        },
-        {
-          "type": "note",
-          "lines": [
-            "Sick people, especially those who are HIV positive, should eat plenty of fruit — it tastes nice and is easy to eat even with a poor appetite."
-          ]
-        },
-        {
+          "id": "t1",
           "type": "tip",
           "lines": [
-            "Learn one clear example for each group: an indigenous fruit, an exotic fruit, a legume and a cereal — questions often ask you to pick the odd one out."
+            "**Two big groups to remember:** fruits are **indigenous** (wild) or **exotic** (from other countries). Seeds we eat are **legumes** or **cereals**."
           ]
         },
         {
-          "type": "quickcheck",
-          "q": "Which vitamin in oranges prevents scurvy?",
-          "a": "Vitamin C.",
-          "level": "Easy"
+          "id": "h1",
+          "type": "heading",
+          "level": 2,
+          "text": "Fruits used as food 🍊"
         },
         {
-          "type": "quickcheck",
-          "q": "Name the two main groups of seeds eaten as food.",
-          "a": "Legumes and cereals.",
-          "level": "Medium"
+          "id": "p3",
+          "type": "paragraph",
+          "text": "Many different fruits grow in Zambia. There are two groups: [[indigenous]] fruits and [[exotic]] fruits. Fruits have different flavours and textures, and most of them taste good."
         },
         {
-          "type": "mistake",
-          "wrong": "An orange is a cereal.",
-          "correct": "An orange is a fruit; cereals are grain crops like maize and millet."
+          "id": "tb1",
+          "type": "table",
+          "headers": [
+            "Indigenous fruits 🌳",
+            "Exotic fruits 🚢"
+          ],
+          "rows": [
+            {
+              "cells": [
+                "Grow naturally in the wild",
+                "First came from other countries"
+              ]
+            },
+            {
+              "cells": [
+                "Nobody needs to plant them",
+                "Planted on farms and in gardens"
+              ]
+            },
+            {
+              "cells": [
+                "Masuku, muzilili, murula, muchinga-chinga",
+                "Mangoes, avocados, oranges, pawpaws"
+              ]
+            },
+            {
+              "cells": [
+                "Mawi (monkey orange), manego (snot apple)",
+                "Passion fruits, bananas, grapes"
+              ]
+            },
+            {
+              "cells": [
+                "Mubuyu (baobab), mpundu, black plum",
+                "Pineapples"
+              ]
+            }
+          ]
         },
         {
-          "type": "exam",
-          "q": "State the main nutrient found in legumes.",
-          "a": "Legumes are a good source of proteins, which build and repair the body."
+          "id": "n1",
+          "type": "note",
+          "lines": [
+            "Some exotic fruits grow on **huge farms in Zambia**, for example mangoes and pineapples."
+          ]
         },
         {
-          "type": "summary",
+          "id": "n2",
+          "type": "note",
+          "lines": [
+            "**Did you know?** Every year, from the end of October to mid-November, about **ten million** straw-coloured fruit bats fly to **Kasanka National Park**. Most come from the Congolese forest. At sunset they fly out to eat the ripe fruits around the park, such as mangoes, waterberries and mpundu."
+          ]
+        },
+        {
+          "id": "th1",
+          "type": "think",
+          "lines": [
+            "Name four fruits that you can eat. Which are indigenous and which are exotic?",
+            "Draw each fruit you named. Which wild fruits grow near your home?"
+          ]
+        },
+        {
+          "id": "h2",
+          "type": "heading",
+          "level": 2,
+          "text": "Seeds used as food 🌱"
+        },
+        {
+          "id": "p4",
+          "type": "paragraph",
+          "text": "Plants store food in their seeds. The seed uses this food when it germinates and a new plant starts to grow. When we eat seeds, we use this stored food too. The seeds we eat are in two main groups: [[legume]]s and [[cereal]]s. **Tap each group** to learn about it."
+        },
+        {
+          "id": "te1",
+          "type": "tapexplore",
           "items": [
-            "A fruit develops from the ovary; seeds develop from ovules.",
-            "Indigenous fruits grow in the wild; exotic fruits come from other countries.",
-            "Legumes give mainly proteins; cereals give mainly carbohydrates.",
-            "Fruits supply energy, vitamins, minerals, proteins, fibre and water."
+            {
+              "key": "legumes",
+              "name": "Legumes 🫛",
+              "url": "/notes/g7-sci-2-2-legumes.jpg",
+              "role": "Plants in the pea and bean families that bear their seeds in pods. Examples: beans, peas, cowpeas, groundnuts, soya beans and lentils. Legume seeds are a very good source of [[proteins]], which build and repair body cells, tissues and muscles.",
+              "parts": "Groundnuts and soya beans also give fats and oils for energy. Groundnuts are made into cooking oil, peanut butter and sweets, eaten raw, boiled or roasted, or ground into sauces. Beans are baked or dried, cowpeas are usually eaten green, and green beans give fibre."
+            },
+            {
+              "key": "cereals",
+              "name": "Cereals 🌽",
+              "url": "/notes/g7-sci-2-2-cereals.jpg",
+              "role": "Grass plants grown for their grains (seeds), so they are also called grain crops. Examples: maize, sorghum, millet, rice, wheat, oats and barley. Their grains have a lot of [[carbohydrates]], so they give us a lot of energy.",
+              "parts": "Grains are often dried, and some are ground into meal or flour. Products include maize meal, sorghum meal, bread flour, pasta, cornflakes and puffed rice."
+            }
           ]
         },
         {
+          "id": "h3",
+          "type": "heading",
+          "level": 3,
+          "text": "How legumes make the soil richer"
+        },
+        {
+          "id": "p5",
+          "type": "paragraph",
+          "text": "Legumes have [[root nodules]] on their roots. Farmers plant beans and groundnuts partly because they feed the soil."
+        },
+        {
+          "id": "fl1",
+          "type": "flow",
+          "steps": [
+            {
+              "text": "Nitrogen in the air",
+              "note": "plants cannot use it as it is"
+            },
+            {
+              "text": "Root nodules capture it",
+              "note": "on the roots of beans, groundnuts and soya beans"
+            },
+            {
+              "text": "It is changed into nitrates",
+              "note": "a plant food"
+            },
+            {
+              "text": "Nitrates go into the soil",
+              "note": "the soil becomes more fertile for the next crop"
+            }
+          ]
+        },
+        {
+          "id": "tb2",
+          "type": "table",
+          "headers": [
+            "Legumes 🫛",
+            "Cereals 🌽"
+          ],
+          "rows": [
+            {
+              "cells": [
+                "Seeds grow in pods",
+                "Grains grow on a grass plant"
+              ]
+            },
+            {
+              "cells": [
+                "Rich in **proteins** (body building)",
+                "Rich in **carbohydrates** (energy)"
+              ]
+            },
+            {
+              "cells": [
+                "Root nodules make the soil richer",
+                "No root nodules"
+              ]
+            },
+            {
+              "cells": [
+                "Beans, peas, groundnuts, soya beans",
+                "Maize, sorghum, millet, rice, wheat"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "mk1",
+          "type": "mistake",
+          "wrong": "A groundnut is a nut, so it is a cereal.",
+          "correct": "A groundnut grows in a pod, so it is a **legume**. Cereals are grains like maize and millet."
+        },
+        {
+          "id": "n3",
+          "type": "note",
+          "lines": [
+            "**Did you know?** Soya flour has **twice** as much protein as lean meat."
+          ]
+        },
+        {
+          "id": "h4",
+          "type": "heading",
+          "level": 2,
+          "text": "Cereals in Zambia 🇿🇲"
+        },
+        {
+          "id": "p6",
+          "type": "paragraph",
+          "text": "Many [[staple food]]s around the world come from cereals such as maize, rice, sorghum, millet and wheat. Our staple food in Zambia is **nshima**, made from maize meal. We also make porridge from sorghum, millet, oats and wheat."
+        },
+        {
+          "id": "b1",
+          "type": "bullets",
+          "items": [
+            "**Katata** is a drink made from millet. It has no alcohol.",
+            "**Munkoyo** is made from maize meal or sorghum meal and dried munkoyo roots.",
+            "**Chibwantu** is also made from cereals."
+          ]
+        },
+        {
+          "id": "n4",
+          "type": "note",
+          "lines": [
+            "**Did you know?** Teff is an old North African cereal with the smallest grain in the world. It is rich in protein, iron, vitamin C, calcium and fibre, and in Ethiopia it is still used to bake a flat bread."
+          ]
+        },
+        {
+          "id": "h5",
+          "type": "heading",
+          "level": 2,
+          "text": "Fruits and seeds for good health 💪"
+        },
+        {
+          "id": "p7",
+          "type": "paragraph",
+          "text": "It is important to eat a variety of fruits and seeds, because they give us the nutrients we need to stay healthy. Fruits help us in many ways:"
+        },
+        {
+          "id": "nm1",
+          "type": "numbers",
+          "items": [
+            "**Energy:** fruits have carbohydrates as fruit sugars, which give us energy to work.",
+            "**Protection:** their [[vitamins]] and [[minerals]] protect the body from diseases.",
+            "**Building:** they give some proteins that build and repair cells and tissues.",
+            "**Healing:** they help the body get better faster when we are sick.",
+            "**Digestion:** they give [[fibre]], which helps digestion and prevents constipation.",
+            "**Immune system:** they make it stronger. Citrus fruits like oranges are rich in vitamin C, which protects us from **scurvy**.",
+            "**Low in fat:** this makes fruit a healthy snack.",
+            "**Water:** most fruits contain a lot of water, and water makes up about 60 percent of the body."
+          ]
+        },
+        {
+          "id": "n5",
+          "type": "note",
+          "lines": [
+            "Sick people, especially those who are HIV positive, should eat enough fruit. Fruits taste nice, so they are easy to eat even when a person does not feel hungry.",
+            "Eating plenty of fruit regularly is also believed to lower the risk of high blood pressure and heart disease."
+          ]
+        },
+        {
+          "id": "h6",
+          "type": "heading",
+          "level": 3,
+          "text": "Vitamins in fruits and seeds"
+        },
+        {
+          "id": "p8",
+          "type": "paragraph",
+          "text": "**Tap each vitamin** to see where we find it and what it does in the body."
+        },
+        {
+          "id": "te2",
+          "type": "tapexplore",
+          "items": [
+            {
+              "key": "vit-a",
+              "name": "Vitamin A",
+              "role": "Found in orange fruits such as apricots, peaches, pawpaws and mangoes.",
+              "parts": "Prevents eye problems, strengthens the immune system, helps cells grow and keeps the skin healthy."
+            },
+            {
+              "key": "vit-b1",
+              "name": "Vitamin B1 (thiamine)",
+              "role": "Found in whole grains of cereals, soya beans, peas, beans and pineapple.",
+              "parts": "Helps change carbohydrates into energy, and is needed for the heart, muscles and nervous system to work well."
+            },
+            {
+              "key": "vit-b2",
+              "name": "Vitamin B2 (riboflavin)",
+              "role": "Found in peas, beans and lentils.",
+              "parts": "Needed for growth, helps change carbohydrates into energy, and helps make red blood cells."
+            },
+            {
+              "key": "vit-b3",
+              "name": "Vitamin B3 (niacin)",
+              "role": "Found in peanuts and whole grains of cereals.",
+              "parts": "Helps change food into energy, keeps the skin healthy and is important for the nerves."
+            },
+            {
+              "key": "vit-b6",
+              "name": "Vitamin B6",
+              "role": "Found in soya beans, lentils, peanuts, sunflower seeds and pineapple.",
+              "parts": "Important for the brain and nerves, helps break down proteins and helps make red blood cells."
+            },
+            {
+              "key": "vit-b9",
+              "name": "Vitamin B9 (folic acid)",
+              "role": "Found in dried beans, whole grains of cereals and avocados.",
+              "parts": "Helps make red blood cells, and is needed to make the material in our cells that carries our features from parents."
+            },
+            {
+              "key": "vit-c",
+              "name": "Vitamin C",
+              "role": "Found in citrus fruits (oranges, lemons), strawberries, kiwi fruit, guavas and pineapples.",
+              "parts": "Keeps bones, teeth, gums and blood vessels healthy, helps the body take in iron, helps wounds heal and helps the brain work. Too little vitamin C causes scurvy."
+            }
+          ]
+        },
+        {
+          "id": "h7",
+          "type": "heading",
+          "level": 3,
+          "text": "Minerals in fruits and seeds"
+        },
+        {
+          "id": "tb3",
+          "type": "table",
+          "headers": [
+            "Mineral",
+            "Found in",
+            "What it does"
+          ],
+          "rows": [
+            {
+              "cells": [
+                "**Iron**",
+                "Beans, lentils, chickpeas, avocados, pears",
+                "Carries oxygen in the blood, helps build muscles, controls the growth of cells"
+              ]
+            },
+            {
+              "cells": [
+                "**Calcium**",
+                "Beans, raw lentils, soya beans",
+                "Builds strong bones and teeth, controls muscles, helps blood clot, keeps blood pressure steady"
+              ]
+            },
+            {
+              "cells": [
+                "**Magnesium**",
+                "Soya beans, peanuts, avocados, pears",
+                "Helps nerves and muscles work, helps form teeth and bones, helps the body use carbohydrates"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "t2",
+          "type": "tip",
+          "lines": [
+            "**Quick link:** vitamin C → oranges and guavas → no scurvy. Legumes → proteins. Cereals → carbohydrates (energy)."
+          ]
+        },
+        {
+          "id": "h8",
+          "type": "heading",
+          "level": 2,
+          "text": "Words to know 📖"
+        },
+        {
+          "id": "kt1",
+          "type": "keyterms",
+          "rows": [
+            {
+              "term": "Fruit",
+              "def": "the part of a plant that holds the seeds; it grows from the ovary"
+            },
+            {
+              "term": "Indigenous fruit",
+              "def": "a fruit that grows naturally in the wild"
+            },
+            {
+              "term": "Exotic fruit",
+              "def": "a fruit that came from another country but is grown here"
+            },
+            {
+              "term": "Legume",
+              "def": "a plant whose seeds grow in pods; rich in proteins"
+            },
+            {
+              "term": "Cereal",
+              "def": "a grass plant grown for its grains; rich in carbohydrates"
+            },
+            {
+              "term": "Root nodules",
+              "def": "lumps on legume roots that make the soil richer"
+            },
+            {
+              "term": "Staple food",
+              "def": "the main food in a person's diet (nshima in Zambia)"
+            },
+            {
+              "term": "Vitamins and minerals",
+              "def": "nutrients needed in small amounts to keep the body healthy"
+            }
+          ]
+        },
+        {
+          "id": "h9",
+          "type": "heading",
+          "level": 2,
+          "text": "Check yourself ✏️"
+        },
+        {
+          "id": "sc1",
+          "type": "sectioncheck",
+          "q": "Which of these is an indigenous fruit?",
+          "options": [
+            {
+              "text": "Mango",
+              "correct": false
+            },
+            {
+              "text": "Masuku",
+              "correct": true
+            },
+            {
+              "text": "Orange",
+              "correct": false
+            }
+          ],
+          "remediation": {
+            "explain": "**Masuku** grows naturally in the wild, so it is **indigenous**. Mangoes and oranges first came from other countries, so they are **exotic**.",
+            "example": "Indigenous: masuku, mawi, mubuyu. Exotic: mango, orange, banana.",
+            "retryQ": "Try again: Which of these is an EXOTIC fruit?",
+            "retryOptions": [
+              {
+                "text": "Mubuyu (baobab)",
+                "correct": false
+              },
+              {
+                "text": "Pineapple",
+                "correct": true
+              },
+              {
+                "text": "Mawi (monkey orange)",
+                "correct": false
+              }
+            ],
+            "retryHint": "Hint: it grows on big farms after it was brought from other countries."
+          }
+        },
+        {
+          "id": "sc2",
+          "type": "sectioncheck",
+          "q": "Legume seeds are a very good source of …",
+          "options": [
+            {
+              "text": "proteins",
+              "correct": true
+            },
+            {
+              "text": "carbohydrates",
+              "correct": false
+            },
+            {
+              "text": "water",
+              "correct": false
+            }
+          ],
+          "remediation": {
+            "explain": "Legumes like beans and soya beans are rich in **proteins**, which build and repair the body. **Cereals** are the ones rich in carbohydrates.",
+            "example": "Beans → proteins. Maize → carbohydrates.",
+            "retryQ": "Try again: Which seed is a CEREAL?",
+            "retryOptions": [
+              {
+                "text": "Soya beans",
+                "correct": false
+              },
+              {
+                "text": "Groundnuts",
+                "correct": false
+              },
+              {
+                "text": "Millet",
+                "correct": true
+              }
+            ],
+            "retryHint": "Hint: it is a grass plant grown for its grains."
+          }
+        },
+        {
+          "id": "sc3",
+          "type": "sectioncheck",
+          "q": "How do legumes make the soil richer?",
+          "options": [
+            {
+              "text": "Their root nodules turn nitrogen from the air into nitrates",
+              "correct": true
+            },
+            {
+              "text": "Their leaves fall and rot",
+              "correct": false
+            },
+            {
+              "text": "They use up the water in the soil",
+              "correct": false
+            }
+          ],
+          "remediation": {
+            "explain": "Legumes have **root nodules**. These capture **nitrogen** from the air and change it into **nitrates**, which make the soil fertile.",
+            "example": "Air nitrogen → root nodules → nitrates → richer soil.",
+            "retryQ": "Try again: The lumps on the roots of a bean plant are called …",
+            "retryOptions": [
+              {
+                "text": "root hairs",
+                "correct": false
+              },
+              {
+                "text": "root nodules",
+                "correct": true
+              },
+              {
+                "text": "pods",
+                "correct": false
+              }
+            ],
+            "retryHint": "Hint: the word starts with 'root n…'."
+          }
+        },
+        {
+          "id": "sc4",
+          "type": "sectioncheck",
+          "q": "Which vitamin in oranges protects us from scurvy?",
+          "options": [
+            {
+              "text": "Vitamin A",
+              "correct": false
+            },
+            {
+              "text": "Vitamin C",
+              "correct": true
+            },
+            {
+              "text": "Vitamin B1",
+              "correct": false
+            }
+          ],
+          "remediation": {
+            "explain": "Citrus fruits such as oranges are rich in **vitamin C**, which keeps gums and blood vessels healthy and prevents **scurvy**.",
+            "example": "Bleeding gums? Eat oranges, guavas and pineapples for vitamin C.",
+            "retryQ": "Try again: Which vitamin, found in mangoes and pawpaws, prevents eye problems?",
+            "retryOptions": [
+              {
+                "text": "Vitamin A",
+                "correct": true
+              },
+              {
+                "text": "Vitamin C",
+                "correct": false
+              },
+              {
+                "text": "Vitamin B6",
+                "correct": false
+              }
+            ],
+            "retryHint": "Hint: look for it in orange-coloured fruits."
+          }
+        },
+        {
+          "id": "qc1",
+          "type": "quickcheck",
+          "level": "Easy",
+          "q": "What is a fruit?",
+          "a": "The part of a plant that holds the seeds. It grows from the ovary of a flower after fertilisation."
+        },
+        {
+          "id": "qc2",
+          "type": "quickcheck",
+          "level": "Easy",
+          "q": "Name any two exotic fruits.",
+          "a": "Any two: mangoes, avocados, oranges, pawpaws, passion fruits, bananas, grapes, pineapples."
+        },
+        {
+          "id": "qc3",
+          "type": "quickcheck",
+          "level": "Medium",
+          "q": "What are the functions of (a) proteins and (b) carbohydrates found in fruits?",
+          "a": "(a) Proteins build and repair body cells and tissues. (b) Carbohydrates give us energy to do work."
+        },
+        {
+          "id": "qc4",
+          "type": "quickcheck",
+          "level": "Medium",
+          "q": "(a) What are the two main classes of seeds used as food? (b) Apart from groundnuts, give one example of a seed in each class.",
+          "a": "(a) Legumes and cereals. (b) Legume: beans, peas, cowpeas or soya beans. Cereal: maize, sorghum, millet, rice or wheat."
+        },
+        {
+          "id": "qc5",
+          "type": "quickcheck",
+          "level": "Easy",
+          "q": "Name any two products of groundnuts.",
+          "a": "Any two: cooking oil, peanut butter, sweets, groundnut sauce."
+        },
+        {
+          "id": "qc6",
+          "type": "quickcheck",
+          "level": "Easy",
+          "q": "Which seed can be processed into cornflakes?",
+          "a": "Maize."
+        },
+        {
+          "id": "qc7",
+          "type": "quickcheck",
+          "level": "Easy",
+          "q": "What is our staple food in Zambia, and which cereal is it made from?",
+          "a": "Nshima, made from maize meal."
+        },
+        {
+          "id": "qc8",
+          "type": "quickcheck",
+          "level": "Medium",
+          "q": "Name two cereals that we use to make porridge.",
+          "a": "Any two: sorghum, millet, oats, wheat."
+        },
+        {
+          "id": "qc9",
+          "type": "quickcheck",
+          "level": "Medium",
+          "q": "Name a cereal that is made into flour, and a food made from flour.",
+          "a": "Wheat is made into flour; bread and pasta are made from flour. (Maize meal is also a flour.)"
+        },
+        {
+          "id": "qc10",
+          "type": "quickcheck",
+          "level": "Medium",
+          "q": "Name a cereal used for making a traditional drink.",
+          "a": "Millet (katata), or maize or sorghum (munkoyo)."
+        },
+        {
+          "id": "qz1",
           "type": "quiz",
           "quizKey": "2.2 Fruits",
           "quizTitle": "2.2 Fruits — Practice Quiz",
           "questionCount": 10
+        },
+        {
+          "id": "ex1",
+          "type": "exam",
+          "q": "Exam alert: questions often ask you to pick the odd one out.",
+          "a": "Know one group for each food: masuku = indigenous fruit, mango = exotic fruit, beans = legume (proteins), maize = cereal (carbohydrates), orange = vitamin C."
         }
       ]
     },
