@@ -22,7 +22,8 @@ vi.mock('../../utils/pdfjsLoader.js', () => ({
   loadPdfjs: vi.fn(async () => { throw new Error('no pdf in this spec') }),
 }))
 
-import { extractDocx, importQuizDocument } from './documentQuizImporter.js'
+import { structureImportedQuiz } from '../../utils/aiAssistant'
+import { extractDocx, importQuizDocument, SKIP_AI_VISION_MESSAGE } from './documentQuizImporter.js'
 
 const W = 'xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"'
 
@@ -103,5 +104,22 @@ describe('extractDocx on tab-stop + bold-prefix layouts', () => {
       type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
     })
     await expect(importQuizDocument(evil)).rejects.toThrow(/contents don't match/i)
+  })
+})
+
+describe('importQuizDocument skipAi', () => {
+  it('imports a Word paper with the free parser and never calls the AI', async () => {
+    structureImportedQuiz.mockClear()
+    const result = await importQuizDocument(makeDocx(BODY), { skipAi: true })
+    expect(structureImportedQuiz).not.toHaveBeenCalled()
+    expect(result.aiSkipped).toBe(true)
+    // null, not false: false would show the "smart import failed — retry" banner.
+    expect(result.smartApplied).toBeNull()
+    expect(result.sections.filter(s => s.kind !== 'passage')).toHaveLength(2)
+  })
+
+  it('refuses pictures instead of spending vision credits', async () => {
+    const png = new File([new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 0])], 'scan.png', { type: 'image/png' })
+    await expect(importQuizDocument(png, { skipAi: true })).rejects.toThrow(SKIP_AI_VISION_MESSAGE)
   })
 })
