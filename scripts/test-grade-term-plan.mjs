@@ -66,11 +66,11 @@ test('both plans cover all three terms with no empty term', () => {
   }
 })
 
-test('the plans are the prototype\'s, at the prototype\'s sizes', () => {
+test('the plans are the owner\'s, at the owner\'s sizes', () => {
   assert.equal(getTermPlan('english', 7).length, 21)
-  assert.equal(getTermPlan('science', 7).length, 13)
+  assert.equal(getTermPlan('science', 7).length, 16)
   assert.deepEqual([1, 2, 3].map((t) => planTopicsForTerm(getTermPlan('english', 7), t).length), [7, 7, 7])
-  assert.deepEqual([1, 2, 3].map((t) => planTopicsForTerm(getTermPlan('science', 7), t).length), [3, 4, 6])
+  assert.deepEqual([1, 2, 3].map((t) => planTopicsForTerm(getTermPlan('science', 7), t).length), [5, 5, 6])
 })
 
 test('every strand resolves to a label', () => {
@@ -101,8 +101,26 @@ test('every planned Science title names real catalogue content', () => {
   // Guards against the plan drifting away from the syllabus it transcribes.
   const all = TOPICS.science[7].flatMap((t) => getSubtopics('science', 7, t) || [])
   const unmatched = unplacedCatalogueTopics(getTermPlan('science', 7), all)
-  // Exactly the three the prototype's plan does not list.
-  assert.deepEqual(unmatched.sort(), ['Metals and Non-metals', 'Mining', 'The Solar System'])
+  // Every Science sub-topic has a term, so nothing repeats on every tab.
+  assert.deepEqual(unmatched, [])
+})
+
+test('Science terms follow the textbook\'s topics, in book order', () => {
+  // Term 1 = topics 1-3, Term 2 = topic 4, Term 3 = topic 5. A strand never
+  // straddles two terms, and no strand comes back after a later one.
+  const plan = getTermPlan('science', 7)
+  const byTerm = { 1: ['human-body', 'health', 'environment'], 2: ['plants-animals'], 3: ['materials-energy'] }
+  for (const row of plan) {
+    assert.ok(byTerm[row.term].includes(row.strand), `${row.title} is in the wrong term`)
+  }
+  assert.deepEqual(
+    planTopicsForTerm(plan, 1).map((r) => r.note),
+    ['1.1 The Digestive System', '2.1 Diseases', '2.2 Fruits', '3.1 Separating Substances', '3.2 Water Supply Systems'],
+  )
+  assert.deepEqual(
+    planTopicsForTerm(plan, 3).map((r) => r.title),
+    ['Energy', 'Electric Circuits', 'Lightning', 'The Solar System', 'Metals and Non-metals', 'Mining'],
+  )
 })
 
 test('unplaced matching does not collapse or explode', () => {
@@ -133,7 +151,7 @@ test('every `note` a plan row names is a note that actually exists', () => {
       assert.ok(titles.has(row.note), `${id} "${row.title}" names a missing note: ${row.note}`)
     }
   }
-  assert.equal(named, 14, 'expected 13 Science notes + Conjunctions')
+  assert.equal(named, 17, 'expected 16 Science notes + Conjunctions')
 })
 
 test('no two plan rows open the same note', () => {
