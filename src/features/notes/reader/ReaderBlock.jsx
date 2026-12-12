@@ -10,7 +10,7 @@
  */
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { tokenizeInline } from './readerCore'
+import { fractionSpeech, splitFractions, tokenizeInline } from './readerCore'
 import LabelDiagram from './LabelDiagram'
 import TapExplore from './TapExplore'
 
@@ -20,13 +20,29 @@ import TapExplore from './TapExplore'
 export const ZED_ART = '/images/characters/poses/zed-waving.webp'
 export const ZED_THINKING = '/images/characters/poses/zed-thinking.webp'
 
+/** Plain text with any `3/4` or `2 3/4` drawn as a stacked fraction. */
+export function MathText({ text }) {
+  return splitFractions(text).map((p, i) => {
+    if (p.t !== 'frac') return <span key={i}>{p.v}</span>
+    return (
+      <span key={i} className="lhx-mixed" role="img" aria-label={fractionSpeech(p)}>
+        {p.whole && <span className="lhx-frac-whole" aria-hidden="true">{p.whole}</span>}
+        <span className="lhx-frac" aria-hidden="true">
+          <span className="lhx-frac-num">{p.num}</span>
+          <span className="lhx-frac-den">{p.den}</span>
+        </span>
+      </span>
+    )
+  })
+}
+
 /** Inline text with **bold** and tappable [[keyword]] bubbles. The
  * engine resolves the tapped word against the glossary, so this only
  * needs the tap callback. */
 export function InlineText({ text, onWord }) {
   const tokens = useMemo(() => tokenizeInline(text), [text])
   return tokens.map((tk, i) => {
-    if (tk.t === 'bold') return <b key={i}>{tk.v}</b>
+    if (tk.t === 'bold') return <b key={i}><MathText text={tk.v} /></b>
     if (tk.t === 'kw') {
       return (
         <button key={i} type="button" className="lhx-kw" onClick={() => onWord?.(tk.v)}>
@@ -34,7 +50,7 @@ export function InlineText({ text, onWord }) {
         </button>
       )
     }
-    return <span key={i}>{tk.v}</span>
+    return <span key={i}><MathText text={tk.v} /></span>
   })
 }
 
@@ -91,7 +107,7 @@ function OptionChips({ options, onPick, locked, verdicts }) {
           className={verdicts[i] === true ? 'is-ok' : verdicts[i] === false ? 'is-no' : ''}
           onClick={() => onPick(i)}
         >
-          {o.text}
+          <MathText text={o.text} />
         </button>
       ))}
     </div>
@@ -139,7 +155,7 @@ function PracticeCard({ block, onWord }) {
       <div className="lhx-try-q"><InlineText text={block.q} onWord={onWord} /></div>
       <OptionChips options={block.options} onPick={pick} locked={state === 'correct'} verdicts={verdicts} />
       {state === 'correct' && (
-        <p className="lhx-try-fb is-ok" role="status">{block.correctNote || '✓ Correct!'}</p>
+        <p className="lhx-try-fb is-ok" role="status"><MathText text={block.correctNote || '✓ Correct!'} /></p>
       )}
       {state === 'wrong' && (
         <p className="lhx-try-fb is-no" role="status">Not quite — try another answer.</p>
@@ -222,7 +238,7 @@ function SectionCheck({ block, onWord }) {
               <p className="lhx-try-fb is-ok" role="status">✓ Now you have it! 🎉</p>
             )}
             {retryState === 'wrong' && (
-              <p className="lhx-try-fb is-no" role="status">{rem.retryHint || 'Not quite — read the explanation once more.'}</p>
+              <p className="lhx-try-fb is-no" role="status"><MathText text={rem.retryHint || 'Not quite — read the explanation once more.'} /></p>
             )}
           </div>
         </>

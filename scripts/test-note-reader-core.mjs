@@ -26,6 +26,8 @@ import {
   labelSlotKey,
   labelBankOrder,
   scrollProgress,
+  splitFractions,
+  fractionSpeech,
 } from '../src/features/notes/reader/readerCore.js'
 
 let passed = 0
@@ -378,6 +380,30 @@ test('scrollProgress clamps to 0–100 and survives a zero-height page', () => {
   assert.equal(scrollProgress(2000, 1000), 100)
   assert.equal(scrollProgress(10, 0), 0)
   assert.equal(scrollProgress(NaN, 100), 0)
+})
+
+// ── Fractions ────────────────────────────────────────────────────────
+test('splitFractions finds simple and mixed fractions inside text', () => {
+  assert.deepEqual(splitFractions('3/4'), [{ t: 'frac', whole: '', num: '3', den: '4', v: '3/4' }])
+  const parts = splitFractions('Add 2 3/4 and 1/8 now')
+  assert.deepEqual(parts.map((p) => p.t), ['text', 'frac', 'text', 'frac', 'text'])
+  assert.equal(parts[1].whole, '2')
+  assert.equal(parts[1].num, '3')
+  assert.equal(parts[3].v, '1/8')
+  assert.equal(parts[4].v, ' now')
+  const ops = splitFractions('3/4 × 2/5 = 3/10')
+  assert.deepEqual(ops.filter((p) => p.t === 'frac').map((p) => p.v), ['3/4', '2/5', '3/10'])
+})
+
+test('splitFractions leaves dates and plain text alone', () => {
+  assert.deepEqual(splitFractions('1/2/2026'), [{ t: 'text', v: '1/2/2026' }])
+  assert.deepEqual(splitFractions('no fractions here'), [{ t: 'text', v: 'no fractions here' }])
+  assert.deepEqual(splitFractions(''), [])
+})
+
+test('fractionSpeech reads fractions aloud for screen readers', () => {
+  assert.equal(fractionSpeech({ whole: '', num: '3', den: '4' }), '3 over 4')
+  assert.equal(fractionSpeech({ whole: '2', num: '1', den: '2' }), '2 and 1 over 2')
 })
 
 console.log(`\n✓ note-reader-core — ${passed} tests passed`)
