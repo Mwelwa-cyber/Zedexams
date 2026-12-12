@@ -56,6 +56,25 @@ describe('ImageCropModal — initial crop rectangle', () => {
     expect(box.style.width).not.toBe('70%')
   })
 
+  it('opens exactly on the region an admin cropped last time (no padding), and offers a way back to it', () => {
+    const { container } = render(
+      <ImageCropModal
+        imageUrl="blob:test"
+        onCropped={() => {}}
+        onCancel={() => {}}
+        initialBox={{ x: 0.2, y: 0.3, w: 0.4, h: 0.25 }}
+        initialBoxExact
+      />,
+    )
+    const box = overlayBox(container)
+    expect(parseFloat(box.style.left)).toBeCloseTo(20, 6)
+    expect(parseFloat(box.style.top)).toBeCloseTo(30, 6)
+    expect(parseFloat(box.style.width)).toBeCloseTo(40, 6)
+    expect(parseFloat(box.style.height)).toBeCloseTo(25, 6)
+    expect(screen.getByRole('button', { name: /Last crop/ })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /Auto-detect/ })).toBeNull()
+  })
+
   it('shows the page/question labels when provided', () => {
     render(
       <ImageCropModal imageUrl="blob:test" onCropped={() => {}} onCancel={() => {}} pageNumber={6} questionNumber={23} />,

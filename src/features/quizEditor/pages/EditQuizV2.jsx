@@ -65,7 +65,7 @@ import QuizVerifyModal from '../components/QuizVerifyModal'
 import ConfirmDialog from '../../../shared/components/ConfirmDialog'
 import Skeleton from '../../../shared/components/Skeleton'
 import BulkAnswerKey from '../components/BulkAnswerKey'
-import { resolveCropStartPage, imagePositionForUpload } from '../lib/paperCropDefaults'
+import { resolveCropStartPage, imagePositionForUpload, resolveInitialCropBox, figureMetaAfterPaperCrop } from '../lib/paperCropDefaults'
 import { collectAnswerableQuestions, applyAnswerKeyToSections, collectAiAnswerTargets } from '../lib/answerKeyUtils'
 import ReviewPanel from '../components/ReviewPanel'
 import { collectReviewItems } from '../lib/reviewUtils'
@@ -793,11 +793,21 @@ export default function EditQuizV2() {
   const requestPassageCropFromPage = useCallback(function requestPassageCropFromPage(sectionIndex, passage) {
     openSourcePageCrop('passage', sectionIndex, passage)
   }, [openSourcePageCrop])
-  async function handleCroppedImage(blob) {
+  const initialCrop = cropTarget
+    ? resolveInitialCropBox({ source: cropTarget.source, page: cropTarget.page ?? null })
+    : null
+  async function handleCroppedImage(blob, rect) {
     const target = cropTarget
     setCropTarget(null)
     if (!target || !blob) return
     if (target.fromPaper && Number.isInteger(target.page)) lastCropPageRef.current = target.page
+    // Where on the paper this figure was cut from, so the next "From page" on
+    // this question opens on the same page with the box where it was left.
+    // Only a crop from the PAPER records one: a crop of the picture itself is
+    // measured against that picture, not the page.
+    const croppedFrom = target.fromPaper ? figureMetaAfterPaperCrop({ page: target.page, rect }) : null
+    // By stable id — the upload is awaited, and sections can move meanwhile.
+    const sectionId = sectionsRef.current?.[target.sectionIndex]?.id
     // The crop modal returns a lossless PNG; keep it PNG through the upload path.
     const file = new File([blob], 'cropped.png', { type: blob.type || 'image/png' })
     // The upload helpers catch internally, but wrap defensively so a future
@@ -805,9 +815,21 @@ export default function EditQuizV2() {
     // feedback to the teacher.
     try {
       if (target.kind === 'standalone') {
-        await uploadStandaloneQuestionImage(target.sectionIndex, file)
+        const uploaded = await uploadStandaloneQuestionImage(target.sectionIndex, file)
+        if (uploaded && croppedFrom) {
+          updateSectionById(sectionId, section => ({
+            ...section,
+            question: { ...section.question, figureMeta: croppedFrom },
+          }))
+        }
       } else if (target.kind === 'passage') {
-        await uploadPassageImage(target.sectionIndex, file)
+        const uploaded = await uploadPassageImage(target.sectionIndex, file)
+        if (uploaded && croppedFrom) {
+          updateSectionById(sectionId, section => ({
+            ...section,
+            passage: { ...section.passage, figureMeta: croppedFrom },
+          }))
+        }
       }
     } catch (error) {
       show(uploadErrorMessage(error, appCheckStateSafe()), true)
@@ -1193,6 +1215,7 @@ export default function EditQuizV2() {
         },
       }))
       show(`Image uploaded (${Math.round(compressed.size / 1024)} KB)`)
+      return true
     } catch (error) {
       updateSectionById(sectionId, section => ({
         ...section,
@@ -1276,6 +1299,7 @@ export default function EditQuizV2() {
         },
       }))
       show(`Passage image uploaded (${Math.round(compressed.size / 1024)} KB)`)
+      return true
     } catch (error) {
       updateSectionById(sectionId, section => ({
         ...section,
@@ -2567,15 +2591,10 @@ export default function EditQuizV2() {
           imageUrl={cropTarget.imageUrl}
           onCropped={handleCroppedImage}
           onCancel={() => setCropTarget(null)}
-          initialBox={
-            // The AI-detected box only means anything on the page it was
-            // reported for — never pre-select it on a different page.
-            cropTarget.page == null ||
-            cropTarget.page === (cropTarget.source?.figureMeta?.sourcePage ??
-              (Number.isFinite(Number(cropTarget.source?.sourcePage)) ? Number(cropTarget.source.sourcePage) : null))
-              ? cropTarget.source?.figureMeta?.box || null
-              : null
-          }
+          // A recorded box only means anything on the page it was recorded
+          // for — rules in paperCropDefaults.resolveInitialCropBox.
+          initialBox={initialCrop?.box || null}
+          initialBoxExact={Boolean(initialCrop?.exact)}
           pageNumber={
             cropTarget.page ??
             cropTarget.source?.figureMeta?.sourcePage ??

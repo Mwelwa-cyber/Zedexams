@@ -558,6 +558,9 @@ export const questionSchema = z
           .strict()
           .nullable()
           .default(null),
+        // true when `box` is the region an admin cropped by hand in the Quiz
+        // Editor (reopened exactly), absent for an importer-located box.
+        manual: z.literal(true).optional(),
       })
       .strict()
       .optional(),

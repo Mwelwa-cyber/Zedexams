@@ -21,6 +21,12 @@
  *                     with instead of a generic centred 70% box (Phase 10:
  *                     "the initial crop rectangle must use the detected
  *                     sourceFigureBox when available").
+ *   initialBoxExact — the box is the region an admin cropped last time, not a
+ *                     guess: open on it as it is, without the padding a
+ *                     detected box gets.
+ *
+ * onCropped also receives the crop rectangle ({x,y,w,h}, fractions of the
+ * source image) so the caller can remember where the figure was cut from.
  *   pageNumber, questionNumber — optional labels shown in the header so the
  *                     admin knows exactly what they're cropping.
  */
@@ -66,8 +72,9 @@ const HANDLES = [
 const FULL_PAGE_RECT = { x: 0, y: 0, w: 1, h: 1 }
 const DEFAULT_CENTRED_RECT = { x: 0.15, y: 0.15, w: 0.7, h: 0.7 }
 
-function initialRectFor(initialBox) {
-  const padded = initialBox ? padAndClampBox(initialBox) : null
+function initialRectFor(initialBox, exact) {
+  // padAndClampBox(box, 0) validates and clamps without growing the box.
+  const padded = initialBox ? (exact ? padAndClampBox(initialBox, 0) : padAndClampBox(initialBox)) : null
   return padded || DEFAULT_CENTRED_RECT
 }
 
@@ -105,7 +112,7 @@ function sharpenCanvas(ctx, w, h, amount = 0.4) {
   ctx.putImageData(out, 0, 0)
 }
 
-export default function ImageCropModal({ imageUrl, onCropped, onCancel, initialBox = null, pageNumber = null, questionNumber = null, onPrevPage = null, onNextPage = null }) {
+export default function ImageCropModal({ imageUrl, onCropped, onCancel, initialBox = null, initialBoxExact = false, pageNumber = null, questionNumber = null, onPrevPage = null, onNextPage = null }) {
   const imgRef = useRef(null)
   const scrollRef = useRef(null)
   const panelRef = useRef(null)
@@ -115,7 +122,7 @@ export default function ImageCropModal({ imageUrl, onCropped, onCancel, initialB
   const pinch = useRef(null)
   // The rect the modal opened with — "Reset to automatic crop" returns here
   // (distinct from "Reset to full page"). Stable for the component's lifetime.
-  const autoRectRef = useRef(initialRectFor(initialBox))
+  const autoRectRef = useRef(initialRectFor(initialBox, initialBoxExact))
   const [rect, setRect] = useState(autoRectRef.current)
   // Single-level undo: the rect just before the last change that replaced it
   // wholesale (expand / reset / undo itself never pushes onto this stack).
@@ -245,7 +252,8 @@ export default function ImageCropModal({ imageUrl, onCropped, onCancel, initialB
     setError('')
     try {
       const img = await loadCorsImage(imageUrl)
-      const { sx, sy, sw, sh } = cropRectToPixels(rect, img.naturalWidth, img.naturalHeight)
+      const cropped = clampCropRect(rect)
+      const { sx, sy, sw, sh } = cropRectToPixels(cropped, img.naturalWidth, img.naturalHeight)
 
       // Gentle upscale for small crops; never beyond MAX_OUTPUT_EDGE.
       const longest = Math.max(sw, sh)
@@ -264,7 +272,7 @@ export default function ImageCropModal({ imageUrl, onCropped, onCancel, initialB
       sharpenCanvas(ctx, outW, outH)
 
       const blob = await canvasToPngBlob(canvas)
-      onCropped?.(blob)
+      onCropped?.(blob, cropped)
     } catch {
       setError('Could not crop this image — the browser may be blocking it. Use “Replace” to upload a cropped version instead.')
     } finally {
@@ -327,7 +335,7 @@ export default function ImageCropModal({ imageUrl, onCropped, onCancel, initialB
           <button type="button" onClick={onCancel} className="theme-text-muted text-sm font-bold hover:underline">Cancel</button>
         </div>
         <p className="theme-text-muted text-xs font-bold leading-relaxed">
-          Drag the handles to resize, drag inside the box to move it, or draw a new box on empty space. Scroll or pinch with two fingers to zoom. Double-tap the box to fit the suggested figure. Saved as a sharp, lossless PNG.
+          Drag the handles to resize, drag inside the box to move it, or draw a new box on empty space. Scroll or pinch with two fingers to zoom. Double-tap the box to return to where it started. Saved as a sharp, lossless PNG.
         </p>
 
         <div
@@ -448,9 +456,9 @@ export default function ImageCropModal({ imageUrl, onCropped, onCancel, initialB
                 onClick={() => applyRect(autoRectRef.current)}
                 disabled={busy}
                 className="theme-border theme-text rounded-lg border px-3 py-1.5 text-xs font-black disabled:opacity-50"
-                title="Auto-detect diagram — return to the AI-suggested crop"
+                title={initialBoxExact ? 'Return to where this figure was cropped last time' : 'Auto-detect diagram — return to the AI-suggested crop'}
               >
-                🔍 Auto-detect
+                {initialBoxExact ? '↺ Last crop' : '🔍 Auto-detect'}
               </button>
             )}
             <button
