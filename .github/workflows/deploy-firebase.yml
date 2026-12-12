@@ -186,6 +186,13 @@ jobs:
           DISPATCH_FUNCTIONS: ${{ github.event.inputs.functions }}
         run: |
           if [ "${{ github.event_name }}" = "workflow_dispatch" ] && [ -n "${DISPATCH_FUNCTIONS// /}" ]; then
+            # `read` stops at the first line break, which would quietly drop
+            # every name after it, so refuse a multi-line value outright.
+            case "${DISPATCH_FUNCTIONS}" in
+              *$'\n'*|*$'\r'*)
+                echo "::error::The functions input must be one line of comma-separated names."
+                exit 1 ;;
+            esac
             only=""
             IFS=',' read -ra names <<< "${DISPATCH_FUNCTIONS// /}"
             for name in "${names[@]}"; do
@@ -315,10 +322,16 @@ jobs:
             # full target (a non-function failure — see below) needs the full
             # budget, or it fails on its own clock and reports a timeout for
             # whatever transient error actually caused the retry.
-            case "${only}" in
-              functions:*) attempt_minutes="${FIREBASE_RETRY_TIMEOUT_MINUTES}" ;;
-              *)           attempt_minutes="${FIREBASE_ATTEMPT_TIMEOUT_MINUTES}" ;;
-            esac
+            # Attempt 1 always gets the full budget, including a manual run of
+            # named functions (which also starts with "functions:").
+            if [ "${attempt}" -eq 1 ]; then
+              attempt_minutes="${FIREBASE_ATTEMPT_TIMEOUT_MINUTES}"
+            else
+              case "${only}" in
+                functions:*) attempt_minutes="${FIREBASE_RETRY_TIMEOUT_MINUTES}" ;;
+                *)           attempt_minutes="${FIREBASE_ATTEMPT_TIMEOUT_MINUTES}" ;;
+              esac
+            fi
 
             echo "::group::Firebase deploy attempt ${attempt}/${max} (--only ${only}, cap ${attempt_minutes}min)"
             logfile="${logdir}/attempt-${attempt}.log"
