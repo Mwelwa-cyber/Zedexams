@@ -140,5 +140,18 @@ test('2.1 Diseases is a reader-format note with its exercises at the end', () =>
   assert(after.includes('quiz'), 'practice quiz link should close the note')
 })
 
+test('2.2 Fruits is a reader-format note with its pictures and exercises', () => {
+  const n = bundle.notes.find((x) => x.seedKey === 'g7sci_n_2_2')
+  assert(n && n.title === '2.2 Fruits', 'Fruits note missing or retitled (the term plan opens it by this title)')
+  const types = n.blocks.map((b) => b.type)
+  assert(types.includes('tapexplore') && types.includes('glossary'), 'not in the reader format')
+  const urls = JSON.stringify(n.blocks).match(/\/notes\/g7-sci-2-2-[a-z]+\.jpg/g) || []
+  for (const u of urls) assert(existsSync(new URL(`../public${u}`, import.meta.url)), `missing picture ${u}`)
+  assert(urls.length >= 3, 'expected the fruit, legume and cereal pictures')
+  const after = types.slice(types.lastIndexOf('heading') + 1)
+  assert(after.filter((t) => t === 'sectioncheck').length >= 3, 'expected section checks after the last heading')
+  assert(after.includes('quiz'), 'practice quiz link should close the note')
+})
+
 console.log(`\n─── ${pass + fail} tests · ${pass} passed · ${fail} failed ───`)
 if (fail > 0) { for (const f of failures) console.error(`\n✖ ${f.name}\n  ${f.e.stack || f.e.message}`); process.exit(1) }
