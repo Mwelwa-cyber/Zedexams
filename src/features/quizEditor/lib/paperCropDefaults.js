@@ -20,7 +20,89 @@
  *    past-paper quiz a question that had no picture and gets its first one is
  *    set to 'below'. A position the admin already chose is never overwritten,
  *    and replacing an existing picture keeps whatever position it had.
+ *
+ * 3. WHERE the crop box starts.
+ *    A question carries the region its picture was cut from
+ *    (`figureMeta: { sourcePage, box }`). The importer writes it for figures
+ *    it located; a crop made by hand used to record nothing, so re-cropping a
+ *    hand-cropped picture started from the generic centred box every time.
+ *    Now a crop from the paper records its page and region, and the next crop
+ *    of that question opens on exactly that region. The box only means
+ *    anything on the page it was recorded for; on any other page, and for a
+ *    question with no record, the modal keeps its centred default.
+ *
+ *    The modal PADS the box it is given (an importer's box hugs the figure),
+ *    so the box stored for a hand crop is the slightly smaller one whose
+ *    padded form is the region the admin drew — otherwise each re-crop would
+ *    open a little larger than the last.
  */
+import { DEFAULT_CROP_PADDING, padAndClampBox } from '../../../utils/paperFigureAttachCore.js'
+
+function finiteBox(box) {
+  if (!box || typeof box !== 'object') return null
+  const x = Number(box.x)
+  const y = Number(box.y)
+  const w = Number(box.w)
+  const h = Number(box.h)
+  if (![x, y, w, h].every(Number.isFinite) || w <= 0 || h <= 0) return null
+  return { x, y, w, h }
+}
+
+function pageNumber(value) {
+  const page = Number.parseInt(value, 10)
+  return Number.isInteger(page) && page >= 1 ? page : null
+}
+
+/** The page a question/passage's figure is recorded on, or null. */
+export function recordedFigurePage(source) {
+  return pageNumber(source?.figureMeta?.sourcePage) ?? pageNumber(source?.sourcePage)
+}
+
+/**
+ * The box the crop modal should open on, or null for its centred default.
+ * `page` is the paper page being shown; null/undefined means the crop is of
+ * the question's own picture, not of a paper page, where a page-relative box
+ * means nothing.
+ */
+export function resolveInitialCropBox({ source, page, fromPaper = false } = {}) {
+  if (!fromPaper) return null
+  const shown = pageNumber(page)
+  if (shown == null || shown !== recordedFigurePage(source)) return null
+  return finiteBox(source?.figureMeta?.box)
+}
+
+/**
+ * The box to STORE for a region the admin drew (fractions of the page), such
+ * that padAndClampBox(stored) is that region again. Null for an unusable rect.
+ */
+export function boxForDrawnRegion(rect, padding = DEFAULT_CROP_PADDING) {
+  const box = finiteBox(rect)
+  if (!box) return null
+  const x0 = Math.max(0, box.x)
+  const y0 = Math.max(0, box.y)
+  const x1 = Math.min(1, box.x + box.w)
+  const y1 = Math.min(1, box.y + box.h)
+  if (x1 <= x0 || y1 <= y0) return null
+  const pad = Math.max(0, Number(padding) || 0)
+  const w = (x1 - x0) / (1 + 2 * pad)
+  const h = (y1 - y0) / (1 + 2 * pad)
+  return { x: x0 + w * pad, y: y0 + h * pad, w, h }
+}
+
+/**
+ * The figureMeta to record after a crop, or null when nothing should be
+ * recorded (the crop was of the question's own picture, or the page/region is
+ * unusable) — in which case whatever is already recorded is left alone.
+ */
+export function figureMetaForCrop({ fromPaper, page, rect } = {}) {
+  if (!fromPaper) return null
+  const sourcePage = pageNumber(page)
+  const box = boxForDrawnRegion(rect)
+  if (sourcePage == null || !box) return null
+  return { sourcePage, box }
+}
+
+export { padAndClampBox }
 
 /**
  * @param {object} args

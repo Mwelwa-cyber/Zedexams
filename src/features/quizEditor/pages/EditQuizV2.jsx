@@ -66,7 +66,12 @@ import QuizVerifyModal from '../components/QuizVerifyModal'
 import ConfirmDialog from '../../../shared/components/ConfirmDialog'
 import Skeleton from '../../../shared/components/Skeleton'
 import BulkAnswerKey from '../components/BulkAnswerKey'
-import { resolveCropStartPage, imagePositionForUpload } from '../lib/paperCropDefaults'
+import {
+  resolveCropStartPage,
+  imagePositionForUpload,
+  resolveInitialCropBox,
+  figureMetaForCrop,
+} from '../lib/paperCropDefaults'
 import { uploadStartPatch, uploadStepPatch, uploadSuccessPatch, uploadFailurePatch } from '../lib/imageUploadPatches.js'
 import { collectAnswerableQuestions, applyAnswerKeyToSections, collectAiAnswerTargets } from '../lib/answerKeyUtils'
 import ReviewPanel from '../components/ReviewPanel'
@@ -228,6 +233,12 @@ function uploadFormat(blob) {
   return blob?.type === 'image/png'
     ? { ext: 'png', contentType: 'image/png' }
     : { ext: 'jpg', contentType: 'image/jpeg' }
+}
+
+// Extra fields an upload writes onto its question/passage together with the
+// new picture (e.g. the crop region) — applied on success only.
+function successExtras(patch) {
+  return patch && typeof patch === 'object' ? patch : {}
 }
 
 function buildQuestionNumberMap(questions = []) {
@@ -795,11 +806,16 @@ export default function EditQuizV2() {
   const requestPassageCropFromPage = useCallback(function requestPassageCropFromPage(sectionIndex, passage) {
     openSourcePageCrop('passage', sectionIndex, passage)
   }, [openSourcePageCrop])
-  async function handleCroppedImage(blob) {
+  async function handleCroppedImage(blob, rect) {
     const target = cropTarget
     setCropTarget(null)
     if (!target || !blob) return
     if (target.fromPaper && Number.isInteger(target.page)) lastCropPageRef.current = target.page
+    // A crop from the paper records its page + region on the question, so the
+    // next crop of it opens on the same spot. Written with the new picture,
+    // only once that picture has uploaded.
+    const figureMeta = figureMetaForCrop({ fromPaper: target.fromPaper, page: target.page, rect })
+    const extra = figureMeta ? { figureMeta } : null
     // The crop modal returns a lossless PNG; keep it PNG through the upload path.
     const file = new File([blob], 'cropped.png', { type: blob.type || 'image/png' })
     // The upload helpers catch internally, but wrap defensively so a future
@@ -807,9 +823,9 @@ export default function EditQuizV2() {
     // feedback to the teacher.
     try {
       if (target.kind === 'standalone') {
-        await uploadStandaloneQuestionImage(target.sectionIndex, file)
+        await uploadStandaloneQuestionImage(target.sectionIndex, file, extra)
       } else if (target.kind === 'passage') {
-        await uploadPassageImage(target.sectionIndex, file)
+        await uploadPassageImage(target.sectionIndex, file, extra)
       }
     } catch (error) {
       show(uploadErrorMessage(error, appCheckStateSafe()), true)
@@ -1139,7 +1155,7 @@ export default function EditQuizV2() {
     setTimeout(() => window.scrollTo({ top: document.body.scrollHeight, behavior: 'smooth' }), 50)
   }, [])
 
-  const uploadStandaloneQuestionImage = useCallback(async function uploadStandaloneQuestionImage(sectionIndex, file) {
+  const uploadStandaloneQuestionImage = useCallback(async function uploadStandaloneQuestionImage(sectionIndex, file, onSuccessPatch) {
     if (!ALLOWED_TYPES.includes(file.type)) {
       show('Only JPG, PNG, and WEBP images are allowed.', true)
       return
@@ -1188,6 +1204,7 @@ export default function EditQuizV2() {
         question: {
           ...section.question,
           ...(uploadSuccessPatch(imageUrl, { isQuestion: true }) || uploadFailurePatch()),
+          ...successExtras(onSuccessPatch),
           // A past paper prints the figure below the question, so a
           // question's FIRST picture defaults there; a chosen position stays.
           imagePosition: imagePositionForUpload({
@@ -1222,7 +1239,7 @@ export default function EditQuizV2() {
     }))
   }, [updateSection])
 
-  const uploadPassageImage = useCallback(async function uploadPassageImage(sectionIndex, file) {
+  const uploadPassageImage = useCallback(async function uploadPassageImage(sectionIndex, file, onSuccessPatch) {
     if (!ALLOWED_TYPES.includes(file.type)) {
       show('Only JPG, PNG, and WEBP images are allowed.', true)
       return
@@ -1270,6 +1287,7 @@ export default function EditQuizV2() {
         passage: {
           ...section.passage,
           ...(uploadSuccessPatch(imageUrl) || uploadFailurePatch()),
+          ...successExtras(onSuccessPatch),
         },
       }))
       show(`Passage image uploaded (${Math.round(compressed.size / 1024)} KB)`)
@@ -2563,15 +2581,14 @@ export default function EditQuizV2() {
           imageUrl={cropTarget.imageUrl}
           onCropped={handleCroppedImage}
           onCancel={() => setCropTarget(null)}
-          initialBox={
-            // The AI-detected box only means anything on the page it was
-            // reported for — never pre-select it on a different page.
-            cropTarget.page == null ||
-            cropTarget.page === (cropTarget.source?.figureMeta?.sourcePage ??
-              (Number.isFinite(Number(cropTarget.source?.sourcePage)) ? Number(cropTarget.source.sourcePage) : null))
-              ? cropTarget.source?.figureMeta?.box || null
-              : null
-          }
+          // The recorded region (importer-located, or the last hand crop)
+          // only means anything on the page it was recorded for; anywhere
+          // else the modal opens on its centred default.
+          initialBox={resolveInitialCropBox({
+            source: cropTarget.source,
+            page: cropTarget.page,
+            fromPaper: Boolean(cropTarget.fromPaper),
+          })}
           pageNumber={
             cropTarget.page ??
             cropTarget.source?.figureMeta?.sourcePage ??

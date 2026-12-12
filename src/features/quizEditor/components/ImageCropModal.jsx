@@ -15,7 +15,8 @@
  *
  * Props:
  *   imageUrl        — source image (blob: from an import, or a Storage URL)
- *   onCropped(blob) — called with the cropped PNG Blob
+ *   onCropped(blob, rect) — called with the cropped PNG Blob and the region
+ *                     it was cut from ({x,y,w,h}, fractions 0-1 of the image)
  *   onCancel()      — close without changing anything
  *   initialBox      — optional AI-detected {x,y,w,h} (fractions 0-1) to open
  *                     with instead of a generic centred 70% box (Phase 10:
@@ -264,7 +265,9 @@ export default function ImageCropModal({ imageUrl, onCropped, onCancel, initialB
       sharpenCanvas(ctx, outW, outH)
 
       const blob = await canvasToPngBlob(canvas)
-      onCropped?.(blob)
+      // The region goes back too (fractions of the image), so the caller can
+      // record where on the page this picture was cut from.
+      onCropped?.(blob, clampCropRect(rect))
     } catch {
       setError('Could not crop this image — the browser may be blocking it. Use “Replace” to upload a cropped version instead.')
     } finally {

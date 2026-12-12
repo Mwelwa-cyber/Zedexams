@@ -5,7 +5,15 @@
  */
 
 import assert from 'node:assert'
-import { resolveCropStartPage, imagePositionForUpload } from './paperCropDefaults.js'
+import {
+  resolveCropStartPage,
+  imagePositionForUpload,
+  resolveInitialCropBox,
+  boxForDrawnRegion,
+  figureMetaForCrop,
+  recordedFigurePage,
+  padAndClampBox,
+} from './paperCropDefaults.js'
 
 let passed = 0
 function test(name, fn) {
@@ -68,6 +76,77 @@ test('ordinary quizzes keep the old default', () => {
     imagePositionForUpload({ isPastPaperQuiz: false, previousImageUrl: '', currentPosition: undefined }),
     null,
   )
+})
+
+const near = (a, b) => Math.abs(a - b) < 1e-9
+const sameBox = (a, b) => a && b && ['x', 'y', 'w', 'h'].every(k => near(a[k], b[k]))
+
+test('a drawn region is stored so that padding it gives the region back', () => {
+  const drawn = { x: 0.2, y: 0.35, w: 0.5, h: 0.25 }
+  const stored = boxForDrawnRegion(drawn)
+  assert.ok(stored.w < drawn.w && stored.h < drawn.h)
+  assert.ok(sameBox(padAndClampBox(stored), drawn))
+})
+
+test('re-cropping the same region any number of times does not grow it', () => {
+  let region = { x: 0.1, y: 0.1, w: 0.3, h: 0.2 }
+  const first = region
+  for (let i = 0; i < 10; i += 1) region = padAndClampBox(boxForDrawnRegion(region))
+  assert.ok(sameBox(region, first))
+})
+
+test('a region touching the page edges round-trips too', () => {
+  for (const drawn of [{ x: 0, y: 0, w: 1, h: 1 }, { x: 0, y: 0.5, w: 0.4, h: 0.5 }, { x: 0.6, y: 0, w: 0.4, h: 0.3 }]) {
+    assert.ok(sameBox(padAndClampBox(boxForDrawnRegion(drawn)), drawn))
+  }
+})
+
+test('a region spilling off the page is clamped; a useless one is refused', () => {
+  assert.ok(sameBox(padAndClampBox(boxForDrawnRegion({ x: -0.1, y: 0.2, w: 0.5, h: 0.3 })), { x: 0, y: 0.2, w: 0.4, h: 0.3 }))
+  assert.strictEqual(boxForDrawnRegion(null), null)
+  assert.strictEqual(boxForDrawnRegion({ x: 0.1, y: 0.1, w: 0, h: 0.2 }), null)
+  assert.strictEqual(boxForDrawnRegion({ x: 'a', y: 0, w: 1, h: 1 }), null)
+  assert.strictEqual(boxForDrawnRegion({ x: 1.2, y: 0, w: 0.2, h: 0.2 }), null)
+})
+
+test('a crop from the paper records its page and region', () => {
+  const meta = figureMetaForCrop({ fromPaper: true, page: 4, rect: { x: 0.2, y: 0.3, w: 0.4, h: 0.2 } })
+  assert.strictEqual(meta.sourcePage, 4)
+  assert.ok(sameBox(padAndClampBox(meta.box), { x: 0.2, y: 0.3, w: 0.4, h: 0.2 }))
+})
+
+test('a crop of the question\'s own picture records nothing', () => {
+  assert.strictEqual(figureMetaForCrop({ fromPaper: false, page: 4, rect: { x: 0, y: 0, w: 1, h: 1 } }), null)
+  assert.strictEqual(figureMetaForCrop({ fromPaper: true, page: null, rect: { x: 0, y: 0, w: 1, h: 1 } }), null)
+  assert.strictEqual(figureMetaForCrop({ fromPaper: true, page: 4, rect: null }), null)
+})
+
+test('the crop box opens on the recorded region, on its own page only', () => {
+  const box = { x: 0.1, y: 0.2, w: 0.3, h: 0.4 }
+  const source = { figureMeta: { sourcePage: 6, box } }
+  assert.deepStrictEqual(resolveInitialCropBox({ source, page: 6, fromPaper: true }), box)
+  assert.strictEqual(resolveInitialCropBox({ source, page: 7, fromPaper: true }), null)
+})
+
+test('no recorded region, or a broken one, falls back to the modal default', () => {
+  assert.strictEqual(resolveInitialCropBox({ source: {}, page: 1, fromPaper: true }), null)
+  assert.strictEqual(resolveInitialCropBox({ source: null, page: 1, fromPaper: true }), null)
+  assert.strictEqual(
+    resolveInitialCropBox({ source: { figureMeta: { sourcePage: 2, box: { x: 0, y: 0, w: 0, h: 1 } } }, page: 2, fromPaper: true }),
+    null,
+  )
+})
+
+test('a page-relative box is never used when cropping the picture itself', () => {
+  const source = { figureMeta: { sourcePage: 6, box: { x: 0.1, y: 0.2, w: 0.3, h: 0.4 } } }
+  assert.strictEqual(resolveInitialCropBox({ source, page: null, fromPaper: false }), null)
+  assert.strictEqual(resolveInitialCropBox({ source, page: 6, fromPaper: false }), null)
+})
+
+test('the recorded page falls back to the legacy sourcePage field', () => {
+  assert.strictEqual(recordedFigurePage({ sourcePage: '3' }), 3)
+  assert.strictEqual(recordedFigurePage({ figureMeta: { sourcePage: 5 }, sourcePage: 3 }), 5)
+  assert.strictEqual(recordedFigurePage({}), null)
 })
 
 console.log(`\n${passed} passed`)
