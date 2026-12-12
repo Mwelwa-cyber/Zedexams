@@ -192,6 +192,7 @@ function ImportQuizPanel({ importing, importSummary, onImport }) {
   // threaded into the parser so they actually gate behaviour.
   const [preserveNumbering, setPreserveNumbering] = useState(true)
   const [groupComprehension, setGroupComprehension] = useState(true)
+  const [skipAi, setSkipAi] = useState(false)
 
   return (
     <div className="theme-accent-bg theme-border space-y-4 rounded-2xl border p-5">
@@ -213,7 +214,7 @@ function ImportQuizPanel({ importing, importSummary, onImport }) {
             disabled={importing}
             onChange={event => {
               const files = Array.from(event.target.files || []).filter(Boolean)
-              if (files.length) onImport(files.length === 1 ? files[0] : files, { preserveNumbering, groupComprehension })
+              if (files.length) onImport(files.length === 1 ? files[0] : files, { preserveNumbering, groupComprehension, skipAi })
               setInputKey(current => current + 1)
             }}
           />
@@ -227,6 +228,10 @@ function ImportQuizPanel({ importing, importSummary, onImport }) {
         <label className="theme-text flex items-center gap-2 text-xs font-bold">
           <input type="checkbox" checked={groupComprehension} disabled={importing} onChange={event => setGroupComprehension(event.target.checked)} className="h-4 w-4" />
           Group comprehension questions under passage
+        </label>
+        <label className="theme-text flex items-center gap-2 text-xs font-bold">
+          <input type="checkbox" checked={skipAi} disabled={importing} onChange={event => setSkipAi(event.target.checked)} className="h-4 w-4" />
+          Skip AI (free) — Word / text PDF only; no smart cleanup, no scan reading
         </label>
       </div>
       <div className="grid gap-3 md:grid-cols-3">

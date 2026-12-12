@@ -216,6 +216,8 @@ export function HeaderBlock({
   // How scanned diagrams are handled. Default 'keep' — never drop figures by
   // default; many Zambian questions depend on them. 'text' is NOT the default.
   const [diagramHandling, setDiagramHandling] = useState('keep')
+  // Skip AI — free in-browser parser only; scans/pictures are refused.
+  const [skipAi, setSkipAi] = useState(false)
   // Subjects come from the live syllabus for the chosen grade + curriculum —
   // each level offers what it is actually taught (Grade 10 → Physics/Biology,
   // Grade 1 → Literacy/Numeracy) rather than a fixed upper-primary list. The
@@ -623,7 +625,7 @@ export function HeaderBlock({
           style={{ display: 'none' }}
           onChange={e => {
             const files = Array.from(e.target.files || []).filter(Boolean)
-            if (files.length) onImportDocument(files.length === 1 ? files[0] : files, { preserveNumbering, groupComprehension, diagramHandling })
+            if (files.length) onImportDocument(files.length === 1 ? files[0] : files, { preserveNumbering, groupComprehension, diagramHandling, skipAi })
             e.target.value = ''
           }}
         />
@@ -635,6 +637,10 @@ export function HeaderBlock({
           <label style={{ fontSize: 12, color: 'var(--sv-muted)', display: 'flex', alignItems: 'center', gap: 6 }}>
             <input type="checkbox" checked={groupComprehension} disabled={importing} onChange={e => setGroupComprehension(e.target.checked)} />
             Group comprehension under passage
+          </label>
+          <label style={{ fontSize: 12, color: 'var(--sv-muted)', display: 'flex', alignItems: 'center', gap: 6 }}>
+            <input type="checkbox" checked={skipAi} disabled={importing} onChange={e => setSkipAi(e.target.checked)} />
+            Skip AI (free) — Word / text PDF only
           </label>
         </div>
         <div style={{ flexBasis: '100%', marginTop: 'var(--sv-s2)' }}>

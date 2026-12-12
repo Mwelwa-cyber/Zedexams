@@ -67,9 +67,11 @@ export default function ImportQuizPanel({
   // questions depend on their figure, so we never drop diagrams by default.
   // 'text' (leave out) is deliberately NOT the default.
   const [diagramHandling, setDiagramHandling] = useState('keep')
+  // Skip AI — import with the free in-browser parser only (no API credits).
+  const [skipAi, setSkipAi] = useState(false)
 
   function currentOptions() {
-    return { preserveNumbering, groupComprehension, diagramHandling }
+    return { preserveNumbering, groupComprehension, diagramHandling, skipAi }
   }
 
   function handlePick(fileList) {
@@ -171,6 +173,16 @@ export default function ImportQuizPanel({
             className="h-4 w-4"
           />
           Group comprehension questions under passage
+        </label>
+        <label className="theme-text flex items-center gap-2 text-xs font-bold">
+          <input
+            type="checkbox"
+            checked={skipAi}
+            disabled={importing}
+            onChange={event => setSkipAi(event.target.checked)}
+            className="h-4 w-4"
+          />
+          Skip AI (free) — Word / text PDF only; no smart cleanup, no scan reading
         </label>
       </div>
 
