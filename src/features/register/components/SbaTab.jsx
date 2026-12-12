@@ -29,7 +29,7 @@ import { SBA_MAX_FINAL_MARK } from '../../../config/sba'
 import { getSbaCurriculum, SBA_CURRICULUM_CBC } from '../../../config/sbaCurriculum'
 import { SBA_CBC_GRADES, SBA_CBC_WEIGHT, getSbaCbcGradeTotal, convertSbaCbcMark } from '../../../config/sbaCbc'
 import { useSbaCurriculum } from '../../../hooks/useSbaCurriculum'
-import SbaCurriculumSwitch from '../../sba/components/SbaCurriculumSwitch'
+import { SbaCurriculumSwitch } from '../../sba'
 import {
   curriculumForGrade, sbaGradeFor, sbaYearFigure, sbaYearLabel, recordCurriculum,
   subjectsWithRecord, firstOpenSubject,
