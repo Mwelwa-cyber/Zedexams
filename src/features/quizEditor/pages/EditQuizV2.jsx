@@ -16,6 +16,7 @@ function appCheckStateSafe() {
   try { return getAppCheckClientState() } catch { return null }
 }
 import {
+  appendStandaloneSections,
   collectSectionFirestoreIds,
   createPartGroup,
   createPassageSection,
@@ -1098,6 +1099,16 @@ export default function EditQuizV2() {
     setSections(currentSections => [...currentSections, createStandaloneSection()])
     setDirty(true)
     setTimeout(() => window.scrollTo({ top: document.body.scrollHeight, behavior: 'smooth' }), 50)
+  }, [])
+
+  // "Add N multiple-choice questions": every new card lands in ONE setSections
+  // call, so fifty questions cost one render and one autosave, not fifty.
+  const addManyStandaloneHandler = useCallback(function addManyStandaloneHandler({ count, partId = null } = {}) {
+    const result = appendStandaloneSections(sectionsRef.current, { count, partId })
+    if (!result.addedCount) return
+    setSections(result.sections)
+    setDirty(true)
+    setTimeout(() => scrollToQuestion(result.firstAddedQuestionId), 60)
   }, [])
 
   // Insert a blank question BETWEEN existing ones (or at the start of a Part),
@@ -2442,6 +2453,7 @@ export default function EditQuizV2() {
             onPassageAddQuestion={addPassageQuestion}
             onInsertStandalone={insertStandaloneAt}
             onAddStandalone={addStandaloneSectionHandler}
+            onAddManyStandalone={addManyStandaloneHandler}
             onAddPassage={addPassageSectionHandler}
             onAddMap={addMapSectionHandler}
             onAddPart={addPart}

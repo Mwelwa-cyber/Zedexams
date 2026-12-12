@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict'
 import {
+  appendStandaloneSections,
+  MAX_BULK_ADD_QUESTIONS,
   createPassageSection,
   createStandaloneSection,
   insertStandaloneSection,
@@ -59,6 +61,56 @@ function runInsertStandaloneTest() {
 }
 
 runInsertStandaloneTest()
+
+// ── Add N multiple-choice questions at once ──
+// One action adds the whole run; the count is bounded, the new cards are blank
+// MCQs in the requested Part, and they number on from the existing questions.
+function runAppendStandaloneSectionsTest() {
+  const base = [
+    createStandaloneSection({ text: 'Q1' }),
+    createStandaloneSection({ text: 'Q2', partId: 'partA' }),
+  ]
+
+  const ten = appendStandaloneSections(base, { count: 10 })
+  assert.equal(ten.addedCount, 10)
+  assert.equal(ten.sections.length, 12, 'ten new sections follow the two existing ones')
+  assert.equal(ten.sections[0], base[0], 'existing sections are kept by reference')
+  assert.equal(ten.sections[2].question.localId, ten.firstAddedQuestionId, 'firstAddedQuestionId points at the first new card')
+  for (const section of ten.sections.slice(2)) {
+    assert.equal(section.kind, 'standalone')
+    assert.equal(section.question.type, 'mcq')
+    assert.deepEqual(section.question.options, ['', '', '', ''])
+    assert.equal(section.question.partId, null, 'no Part asked for → ungrouped')
+  }
+  assert.equal(new Set(ten.sections.map(s => s.id)).size, 12, 'every section id is unique')
+  assert.equal(new Set(ten.sections.map(s => s.question.localId)).size, 12, 'every question id is unique')
+  const orders = serializeQuizSections(ten.sections, []).questions.map(q => q.order)
+  assert.deepEqual(orders, Array.from({ length: 12 }, (_, i) => i + 1), 'questions number 1..12 with no gap')
+
+  const inPart = appendStandaloneSections(base, { count: 3, partId: 'partA' })
+  assert.ok(inPart.sections.slice(2).every(s => s.question.partId === 'partA'), 'new questions join the requested Part')
+
+  // Bounds: capped at the maximum; zero, negatives and junk add nothing.
+  assert.equal(appendStandaloneSections(base, { count: 5000 }).addedCount, MAX_BULK_ADD_QUESTIONS)
+  assert.equal(appendStandaloneSections(base, { count: 2.9 }).addedCount, 2, 'fractions truncate')
+  for (const bad of [0, -4, 'abc', NaN, null, undefined, '']) {
+    const result = appendStandaloneSections(base, { count: bad })
+    assert.equal(result.addedCount, bad === undefined ? 1 : 0, `count ${String(bad)}`)
+    if (bad !== undefined) assert.equal(result.sections, base, 'nothing added → same array back')
+  }
+
+  // The untouched starter question is replaced, so 40 asked for is 40 got…
+  const starter = [createStandaloneSection()]
+  assert.equal(appendStandaloneSections(starter, { count: 40 }).sections.length, 40)
+  // …but a starter the teacher typed in, or one already saved, is kept.
+  assert.equal(appendStandaloneSections([createStandaloneSection({ text: 'Mine' })], { count: 40 }).sections.length, 41)
+  assert.equal(appendStandaloneSections([createStandaloneSection({ _id: 'saved1' })], { count: 40 }).sections.length, 41)
+
+  assert.equal(base.length, 2, 'the input array is never mutated')
+  console.log('runAppendStandaloneSectionsTest passed (count bounds, Part, numbering, starter replacement)')
+}
+
+runAppendStandaloneSectionsTest()
 
 // ── Issue 2: passage short-answer sub-questions must NOT be forced to MCQ ──
 // The passage UI can add short-answer sub-questions; serialization used to
