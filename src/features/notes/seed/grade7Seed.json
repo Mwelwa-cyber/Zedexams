@@ -3968,7 +3968,7 @@
           "id": "img2",
           "type": "image",
           "url": "/notes/g7-sci-4-1-stamen.jpg",
-          "caption": "One stamen: an anther on top of a filament (Book 2, Fig 2)"
+          "caption": "One stamen: the anther sits on top of the filament. When ripe, the pollen sacs split open and release pollen grains (shown magnified)."
         },
         {
           "id": "p4",
@@ -4025,7 +4025,7 @@
           "id": "img3",
           "type": "image",
           "url": "/notes/g7-sci-4-1-basic.jpg",
-          "caption": "This flower also shows the receptacle at the top of the stalk (Book 2, Fig 1)"
+          "caption": "The female parts (stigma, style, ovary) and the male parts (the stamen: anther and filament), with the petal, sepal, receptacle and flower stalk"
         },
         {
           "id": "b3",
@@ -4181,80 +4181,74 @@
         {
           "id": "p7",
           "type": "paragraph",
-          "text": "Look at the numbered drawing. Say the name of each part, then **tap each number** to check your answer."
+          "text": "Now label a flower yourself. Put each part name in its box."
         },
         {
-          "id": "img4",
-          "type": "image",
+          "id": "ld1",
+          "type": "labeldiagram",
           "url": "/notes/g7-sci-4-1-label.jpg",
-          "caption": "✏️ Name the parts numbered 1 to 9 (Book 2, Fig 4)"
-        },
-        {
-          "id": "te1",
-          "type": "tapexplore",
+          "alt": "A flower cut open down the middle, with ten empty label boxes",
+          "instructions": "Drag each word onto the right box, or tap a word and then tap a box. Then press Check. Just like the exam!",
           "items": [
             {
-              "key": "n1",
-              "name": "Number 1",
-              "url": "/notes/g7-sci-4-1-label.jpg",
-              "role": "**Stigma** (female part).",
-              "parts": "Receives pollen grains. It is sticky or feathery."
+              "key": "stigma",
+              "label": "Stigma",
+              "x": 0.692,
+              "y": 0.053
             },
             {
-              "key": "n2",
-              "name": "Number 2",
-              "url": "/notes/g7-sci-4-1-label.jpg",
-              "role": "**Style** (female part).",
-              "parts": "Holds up the stigma. The pollen tube grows down it to the ovary."
+              "key": "style",
+              "label": "Style",
+              "x": 0.749,
+              "y": 0.136
             },
             {
-              "key": "n3",
-              "name": "Number 3",
-              "url": "/notes/g7-sci-4-1-label.jpg",
-              "role": "**Ovary** (female part). The round shape inside it is an **ovule**.",
-              "parts": "Makes and protects the ovules. It becomes the fruit."
+              "key": "anther",
+              "label": "Anther",
+              "x": 0.783,
+              "y": 0.224
             },
             {
-              "key": "n4",
-              "name": "Number 4",
-              "url": "/notes/g7-sci-4-1-label.jpg",
-              "role": "**Anther** (male part).",
-              "parts": "Makes pollen grains."
+              "key": "petal",
+              "label": "Petal",
+              "x": 0.873,
+              "y": 0.348
             },
             {
-              "key": "n5",
-              "name": "Number 5",
-              "url": "/notes/g7-sci-4-1-label.jpg",
-              "role": "**Filament** (male part).",
-              "parts": "Holds up the anther. Anther + filament = stamen."
+              "key": "filament",
+              "label": "Filament",
+              "x": 0.873,
+              "y": 0.455
             },
             {
-              "key": "n6",
-              "name": "Number 6",
-              "url": "/notes/g7-sci-4-1-label.jpg",
-              "role": "**Petal** (neither male nor female).",
-              "parts": "Attracts insects and birds, and protects the inner parts."
+              "key": "sepal",
+              "label": "Sepal",
+              "x": 0.873,
+              "y": 0.624
             },
             {
-              "key": "n7",
-              "name": "Number 7",
-              "url": "/notes/g7-sci-4-1-label.jpg",
-              "role": "**Sepal** (neither male nor female).",
-              "parts": "Protects the flower when it is a bud."
+              "key": "recep",
+              "label": "Receptacle",
+              "x": 0.873,
+              "y": 0.703
             },
             {
-              "key": "n8",
-              "name": "Number 8",
-              "url": "/notes/g7-sci-4-1-label.jpg",
-              "role": "**Receptacle** (neither male nor female).",
-              "parts": "The swollen top of the stalk. All the flower parts are attached to it."
+              "key": "stalk",
+              "label": "Flower stalk",
+              "x": 0.873,
+              "y": 0.79
             },
             {
-              "key": "n9",
-              "name": "Number 9",
-              "url": "/notes/g7-sci-4-1-label.jpg",
-              "role": "**Flower stalk** (neither male nor female).",
-              "parts": "Joins the flower to the plant and holds it in position."
+              "key": "ovary",
+              "label": "Ovary",
+              "x": 0.124,
+              "y": 0.54
+            },
+            {
+              "key": "ovule",
+              "label": "Ovule",
+              "x": 0.155,
+              "y": 0.664
             }
           ]
         },
@@ -4262,8 +4256,8 @@
           "id": "th2",
           "type": "think",
           "lines": [
-            "Which numbers are the male parts? Which numbers are the female parts?",
-            "Answer: male = 4 and 5 (the stamen); female = 1, 2 and 3 (the pistil)."
+            "Which of the parts you labelled are male parts? Which are female parts?",
+            "Answer: male = anther and filament (the stamen); female = stigma, style, ovary and ovules (the pistil)."
           ]
         },
         {
@@ -4647,8 +4641,8 @@
           "id": "qc10",
           "type": "quickcheck",
           "level": "Medium",
-          "q": "In the numbered flower drawing above, which numbers are the male parts? Give the function of each.",
-          "a": "4 = anther, makes pollen grains; 5 = filament, holds up the anther."
+          "q": "Name the two male parts of a flower and give the function of each.",
+          "a": "Anther: makes pollen grains. Filament: holds up the anther."
         },
         {
           "id": "qc11",
