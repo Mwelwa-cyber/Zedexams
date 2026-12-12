@@ -25,9 +25,11 @@ import ShareWithParent from '../../../shared/components/ShareWithParent'
 import { buildWeekMessage } from '../../../shared/utils/parentShare'
 import { termLabelShort } from '../../../utils/learnerCalendar'
 import { examReadiness, weeklyActivity } from '../lib/progressCore'
+import { useGoUp } from '../../../shared/hooks/useGoBack.js'
 
 export default function MyProgressPage() {
   const navigate = useNavigate()
+  const goUp = useGoUp('/profile')
   const { loading, error, data, refresh } = useLearnerDashboard({ extras: true })
 
   const subjects = useMemo(() => data?.subjects || [], [data?.subjects])
@@ -45,7 +47,7 @@ export default function MyProgressPage() {
     <div>
       <SeoHelmet title="My Progress" path="/progress" noIndex />
       <div className="lhx-back-row">
-        <button type="button" className="lhx-back-btn" aria-label="Back to Profile" onClick={() => navigate('/profile')}>‹</button>
+        <button type="button" className="lhx-back-btn" aria-label="Back to Profile" onClick={goUp}>‹</button>
         <div>
           <div className="lhx-back-title">My Progress</div>
           {data?.activeTerm?.term && (

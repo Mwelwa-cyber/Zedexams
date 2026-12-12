@@ -42,6 +42,7 @@ import {
 } from '../lib/learnerPrefs'
 import { resolveLearnerAccess } from '../../../utils/guardianConsent'
 import SeoHelmet from '../../../shared/components/SeoHelmet'
+import { useGoUp } from '../../../shared/hooks/useGoBack.js'
 
 const CHILDLINE = 'Childline Zambia · 116'
 
@@ -122,6 +123,7 @@ const SECTION_ANCHORS = {
 
 export default function LearnerSettingsPage() {
   const navigate = useNavigate()
+  const goUp = useGoUp('/profile')
   const { userProfile, currentUser, updateProfileFields } = useAuth()
   const { theme, setThemeMode } = useTheme()
 
@@ -187,7 +189,7 @@ export default function LearnerSettingsPage() {
     <>
       <SeoHelmet title="Settings" path="/settings" noIndex />
       <div className="lhx-back-row">
-        <button type="button" className="lhx-back-btn" aria-label="Back to My Profile" onClick={() => navigate('/profile')}>‹</button>
+        <button type="button" className="lhx-back-btn" aria-label="Back to My Profile" onClick={goUp}>‹</button>
         <div className="lhx-back-title">Settings</div>
       </div>
 

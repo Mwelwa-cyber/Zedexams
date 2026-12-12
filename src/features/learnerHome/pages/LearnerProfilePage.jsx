@@ -32,10 +32,12 @@ import { readJson, preferredTermKey } from '../lib/learnerLocal'
 import CharacterAvatar from '../../../shared/components/CharacterAvatar'
 import SeoHelmet from '../../../shared/components/SeoHelmet'
 import LearnerShell from '../components/LearnerShell'
+import { useGoUp } from '../../../shared/hooks/useGoBack.js'
 
 export default function LearnerProfilePage() {
   const { currentUser, userProfile, logout } = useAuth()
   const navigate = useNavigate()
+  const goUp = useGoUp('/dashboard')
   const uid = currentUser?.uid
 
   const { stats, level } = useLearnerStats(uid)
@@ -95,7 +97,7 @@ export default function LearnerProfilePage() {
     <LearnerShell>
       <SeoHelmet title="My Profile" path="/profile" noIndex />
       <div className="lhx-back-row">
-        <button type="button" className="lhx-back-btn" aria-label="Back to Home" onClick={() => navigate('/dashboard')}>‹</button>
+        <button type="button" className="lhx-back-btn" aria-label="Back to Home" onClick={goUp}>‹</button>
         <div className="lhx-back-title" style={{ flex: 1 }}>My Profile</div>
         <button type="button" className="lhx-pill" aria-label="Settings" onClick={() => navigate('/settings')}>
           <span aria-hidden="true">⚙️</span>

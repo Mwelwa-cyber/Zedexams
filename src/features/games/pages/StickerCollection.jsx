@@ -11,16 +11,16 @@
  * is the registry's own hint, something the learner can actually do.
  */
 import { useEffect, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
 import '../gamesProto.css'
 import { useAuth } from '../../../contexts/AuthContext'
 import { GAME_BADGES } from '../../../data/gameBadges'
 import { getMyGameBadges } from '../../../utils/gameBadgesService'
 import { SectionSkeleton } from '../../learnerHome'
 import SeoHelmet from '../../../shared/components/SeoHelmet'
+import { useGoUp } from '../../../shared/hooks/useGoBack.js'
 
 export default function StickerCollection() {
-  const navigate = useNavigate()
+  const goUp = useGoUp('/games')
   const { currentUser } = useAuth()
   const [state, setState] = useState({ loading: true, byId: {} })
 
@@ -39,7 +39,7 @@ export default function StickerCollection() {
     <div>
       <SeoHelmet title="Sticker Collection" path="/games/stickers" noIndex />
       <div className="lhx-back-row">
-        <button type="button" className="lhx-back-btn" aria-label="Back to Games" onClick={() => navigate('/games')}>‹</button>
+        <button type="button" className="lhx-back-btn" aria-label="Back to Games" onClick={goUp}>‹</button>
         <div>
           <div className="lhx-back-title">Sticker Collection</div>
           <div className="lhx-back-sub">Earn stickers by playing &amp; learning</div>

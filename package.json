@@ -395,6 +395,7 @@
     "test:pwa-auto-reload": "node scripts/test-pwa-auto-reload.mjs",
     "test:critical-work": "node scripts/test-critical-work.mjs",
     "test:scroll-to-top": "node scripts/test-scroll-to-top.mjs",
+    "test:nav-history-core": "node scripts/test-nav-history-core.mjs",
     "test:rules-collection-coverage": "node scripts/test-rules-collection-coverage.mjs",
     "test:ttl-policies": "node scripts/check-ttl-policies.mjs",
     "test:learner-portal-denial": "node scripts/test-learner-portal-denial.mjs",

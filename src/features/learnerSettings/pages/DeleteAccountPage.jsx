@@ -47,6 +47,7 @@ import {
   reportWrongGuardian,
   requestAccountDeletion,
 } from '../../../services/accountDeletion/deletionRequestService'
+import { useGoUp } from '../../../shared/hooks/useGoBack.js'
 
 const CHILDLINE = '116'
 
@@ -100,6 +101,7 @@ function formatDate(ms) {
 
 export default function DeleteAccountPage() {
   const navigate = useNavigate()
+  const goUp = useGoUp('/settings')
   const { currentUser, userProfile } = useAuth()
 
   const [loading, setLoading] = useState(true)
@@ -186,7 +188,7 @@ export default function DeleteAccountPage() {
     'Your place on the leaderboard',
   ]
 
-  const back = () => (step === 1 ? navigate('/settings') : setStep(step - 1))
+  const back = () => (step === 1 ? goUp() : setStep(step - 1))
 
   /* ── An open request replaces the whole flow ──────────────────────── */
   if (existing) {
@@ -194,7 +196,7 @@ export default function DeleteAccountPage() {
       <>
         <SeoHelmet title="Delete account" path="/settings/delete" noIndex />
         <div className="lhx-back-row">
-          <button type="button" className="lhx-back-btn" aria-label="Back to Settings" onClick={() => navigate('/settings')}>‹</button>
+          <button type="button" className="lhx-back-btn" aria-label="Back to Settings" onClick={goUp}>‹</button>
           <div className="lhx-back-title">Your request</div>
         </div>
         <OpenRequest

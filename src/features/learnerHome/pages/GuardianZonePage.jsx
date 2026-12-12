@@ -46,6 +46,7 @@ import SeoHelmet from '../../../shared/components/SeoHelmet'
 import { capture } from '../../../utils/analytics'
 import { termLabelShort } from '../../../utils/learnerCalendar'
 import { GuardianConsentBanner } from '../../auth'
+import { useGoUp } from '../../../shared/hooks/useGoBack.js'
 
 const CHILDLINE = '116'
 
@@ -322,6 +323,7 @@ function GuardianDashboard({ onExit }) {
 export default function GuardianZonePage() {
   const { userProfile } = useAuth()
   const navigate = useNavigate()
+  const goUp = useGoUp('/settings')
   const [passedAt, setPassedAt] = useState(null)
 
   // The zone opens only where there IS a guardian: the same test the
@@ -345,7 +347,7 @@ export default function GuardianZonePage() {
         {!guardianApproved ? (
           <>
             <div className="lhx-back-row">
-              <button type="button" className="lhx-back-btn" aria-label="Back to Settings" onClick={() => navigate('/settings')}>‹</button>
+              <button type="button" className="lhx-back-btn" aria-label="Back to Settings" onClick={goUp}>‹</button>
               <h1 className="lhx-back-title">Guardian Zone</h1>
             </div>
             <div className="lhx-card lhx-gz-none">
@@ -363,7 +365,7 @@ export default function GuardianZonePage() {
         ) : open ? (
           <GuardianDashboard onExit={() => navigate('/dashboard')} />
         ) : (
-          <GuardianGate onPass={() => setPassedAt(Date.now())} onBack={() => navigate('/settings')} />
+          <GuardianGate onPass={() => setPassedAt(Date.now())} onBack={goUp} />
         )}
       </div>
     </div>
