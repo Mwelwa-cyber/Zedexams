@@ -2116,147 +2116,808 @@
       "grade": "7",
       "blocks": [
         {
-          "type": "objectives",
-          "items": [
-            "Separate an insoluble solid from water.",
-            "Separate a soluble substance from water.",
-            "Separate magnetic from non-magnetic materials."
-          ]
-        },
-        {
-          "type": "think",
-          "lines": [
-            "If salt and sand were mixed in water, how would you separate them?",
-            "Why does sand sink but salt seems to disappear?"
-          ]
-        },
-        {
-          "type": "paragraph",
-          "text": "When a **soluble** solid is put in a liquid it dissolves until it cannot be seen. Some solids do not dissolve; they are **insoluble**. The method we use to separate a mixture depends on the properties of the substances in it."
-        },
-        {
-          "type": "keyterms",
-          "rows": [
+          "id": "gl",
+          "type": "glossary",
+          "entries": [
             {
-              "term": "Solute",
-              "def": "The solid that dissolves in a liquid."
+              "word": "mixture",
+              "meaning": "Two or more substances combined together 🥣",
+              "how": "The substances are mixed but each one keeps its own properties, so we can separate them again.",
+              "examples": [
+                "Sea water is a **mixture** of water and salt."
+              ]
             },
             {
-              "term": "Solvent",
-              "def": "The liquid in which a solid dissolves."
+              "word": "soluble",
+              "meaning": "Dissolves in a liquid 🧂",
+              "how": "A soluble solid breaks down into tiny bits that spread through the liquid until we cannot see it.",
+              "examples": [
+                "Salt and sugar are **soluble** in water."
+              ]
             },
             {
-              "term": "Solution",
-              "def": "The mixture formed when a solute dissolves in a solvent."
+              "word": "insoluble",
+              "meaning": "Does not dissolve in a liquid",
+              "how": "The solid stays as bits we can see, and they float or sink.",
+              "examples": [
+                "Sand and chalk are **insoluble** in water."
+              ]
             },
             {
-              "term": "Soluble solid",
-              "def": "A solid that dissolves in a liquid (e.g. salt)."
+              "word": "solute",
+              "meaning": "The solid that dissolves in a liquid",
+              "how": "It is the substance that seems to disappear.",
+              "examples": [
+                "In salty water, salt is the **solute**."
+              ]
             },
             {
-              "term": "Insoluble solid",
-              "def": "A solid that does not dissolve (e.g. sand)."
+              "word": "solvent",
+              "meaning": "The liquid that a solid dissolves in 💧",
+              "how": "Water is the most common solvent; more substances dissolve in it than in any other liquid.",
+              "examples": [
+                "In salty water, water is the **solvent**."
+              ]
+            },
+            {
+              "word": "solution",
+              "meaning": "The mixture made when a solute dissolves in a solvent",
+              "how": "Solute + solvent = solution.",
+              "examples": [
+                "Salt + water = salt **solution**."
+              ]
+            },
+            {
+              "word": "suspension",
+              "meaning": "A mixture where tiny insoluble bits stay spread through a liquid",
+              "how": "The bits are so small that they do not settle, so the liquid looks cloudy.",
+              "examples": [
+                "Muddy water with fine clay is a **suspension**."
+              ]
+            },
+            {
+              "word": "sedimentation",
+              "meaning": "Heavy solid bits settling at the bottom of a liquid ⬇️",
+              "how": "Large, heavy particles sink when the mixture is left to stand.",
+              "examples": [
+                "Sand settling at the bottom of a cup of water is **sedimentation**."
+              ]
+            },
+            {
+              "word": "decantation",
+              "meaning": "Pouring off a liquid and leaving the settled solid behind 🫗",
+              "how": "Wait for the solid to settle, then tilt the container slowly.",
+              "examples": [
+                "Pouring clear water off settled sand is **decantation** (decanting)."
+              ]
+            },
+            {
+              "word": "filtration",
+              "meaning": "Passing a mixture through a filter to separate a solid from a liquid",
+              "how": "The liquid goes through the small holes; the solid bits are too big and stay behind.",
+              "examples": [
+                "Pouring muddy water through a cloth is **filtration**."
+              ]
+            },
+            {
+              "word": "residue",
+              "meaning": "The solid left on the filter after filtration",
+              "how": "It is what the filter catches.",
+              "examples": [
+                "The sand left on the cloth is the **residue**."
+              ]
+            },
+            {
+              "word": "filtrate",
+              "meaning": "The liquid that passes through the filter",
+              "how": "It is clearer than the mixture you started with.",
+              "examples": [
+                "The clear water in the container is the **filtrate**."
+              ]
+            },
+            {
+              "word": "evaporation",
+              "meaning": "Heating a solution until the liquid turns into vapour, leaving the solid behind 🔥",
+              "how": "It is the way to get a soluble solid back from a solution.",
+              "examples": [
+                "Boiling salty water dry leaves salt: that is **evaporation**."
+              ]
+            },
+            {
+              "word": "magnetic",
+              "meaning": "Attracted by a magnet 🧲",
+              "how": "Iron, steel, nickel and cobalt are magnetic; most other materials are not.",
+              "examples": [
+                "Iron filings and pins are **magnetic**."
+              ]
             }
           ]
         },
         {
-          "type": "heading",
-          "level": 3,
-          "text": "Methods of separation"
+          "id": "p1",
+          "type": "paragraph",
+          "text": "In Grade 6 we learnt about the water cycle. Now we learn how to separate substances. When two or more substances are combined, they make a [[mixture]]. Mixtures are all around us:"
         },
         {
+          "id": "b1",
+          "type": "bullets",
+          "items": [
+            "**Air** is a mixture of gases.",
+            "**Sea water** is a mixture of water and salt.",
+            "**Soil** is a mixture of rock particles of different sizes and humus (rotted plant and animal remains)."
+          ]
+        },
+        {
+          "id": "th1",
+          "type": "think",
+          "lines": [
+            "Salt, sand and iron filings got mixed in a cup of water. How could you get each one back?",
+            "Why does sand sink, but salt seems to disappear?"
+          ]
+        },
+        {
+          "id": "t1",
+          "type": "tip",
+          "lines": [
+            "**To pick a method, ask two questions:** Does the solid dissolve in water? Is it attracted by a magnet?"
+          ]
+        },
+        {
+          "id": "h1",
+          "type": "heading",
+          "level": 2,
+          "text": "Solutions: when a solid dissolves 🧂"
+        },
+        {
+          "id": "p2",
+          "type": "paragraph",
+          "text": "When a [[soluble]] solid is put in a liquid, it breaks down and mixes with the liquid until we cannot see it. We say it has **dissolved**. The solid is the [[solute]], the liquid is the [[solvent]], and the mixture they make is a [[solution]]. Water is a very common solvent."
+        },
+        {
+          "id": "tb1",
           "type": "table",
           "headers": [
-            "Method",
-            "Separates",
-            "How it works"
+            "Soluble in water ✅",
+            "Insoluble in water ❌"
           ],
           "rows": [
             {
               "cells": [
-                "Decantation",
-                "Insoluble solid from water",
-                "Let the solid settle, then pour off the clear liquid."
+                "Dissolves and seems to disappear",
+                "Does not dissolve; we can still see it"
               ]
             },
             {
               "cells": [
-                "Filtration",
-                "Insoluble solid from water",
-                "Pour through a filter; solid (residue) stays, water passes through."
+                "Makes a **solution**",
+                "Floats, sinks or makes the water cloudy"
               ]
             },
             {
               "cells": [
-                "Evaporation",
-                "Soluble solid from water",
-                "Heat until all water evaporates, leaving the solid behind."
-              ]
-            },
-            {
-              "cells": [
-                "Using a magnet",
-                "Magnetic from non-magnetic",
-                "A magnet attracts the iron filings, leaving the sand."
+                "Salt, sugar, glucose",
+                "Sand, chalk, flour, rice"
               ]
             }
           ]
         },
         {
-          "type": "picture",
-          "caption": "Separating sand from water by decantation",
-          "lines": [
-            "Sand and water are stirred in a cup, then left to stand.",
-            "The heavier sand settles at the bottom, leaving clear water on top.",
-            "The cup is tilted slowly and the clear water is poured off, leaving the sand behind."
+          "id": "mk1",
+          "type": "mistake",
+          "wrong": "When salt dissolves in water, it is gone.",
+          "correct": "The salt is still there: the water tastes salty. We can get it back by **evaporation**."
+        },
+        {
+          "id": "h2",
+          "type": "heading",
+          "level": 2,
+          "text": "Suspensions: when a solid does not dissolve 🟤"
+        },
+        {
+          "id": "p3",
+          "type": "paragraph",
+          "text": "When an [[insoluble]] solid is mixed with water, what happens depends on the size of its bits. Large, heavy bits slowly settle at the bottom. This settling is called [[sedimentation]]. Very small bits do not settle and stay spread through the water; this is a [[suspension]]."
+        },
+        {
+          "id": "img1",
+          "type": "image",
+          "url": "/notes/g7-sci-3-1-sediment.jpg",
+          "caption": "A: large, heavy bits settle (sedimentation). B: tiny bits stay spread out (a suspension)."
+        },
+        {
+          "id": "p4",
+          "type": "paragraph",
+          "text": "When soil is mixed with water and left to stand, the heaviest bits sink first. Gravel ends up at the bottom, then coarse sand, fine sand and silt. Tiny clay bits keep the water cloudy, and light pieces of dead plants float on top."
+        },
+        {
+          "id": "img2",
+          "type": "image",
+          "url": "/notes/g7-sci-3-1-soil.jpg",
+          "caption": "🫙 Soil mixed with water and left to settle"
+        },
+        {
+          "id": "h3",
+          "type": "heading",
+          "level": 2,
+          "text": "Decantation: let it settle, then pour 🫗"
+        },
+        {
+          "id": "p5",
+          "type": "paragraph",
+          "text": "[[decantation]] (decanting) separates an insoluble solid, like sand, from water. Try it:"
+        },
+        {
+          "id": "nm1",
+          "type": "numbers",
+          "items": [
+            "Half-fill a cup or plastic bottle with water.",
+            "Put a tablespoon of sand into it and stir.",
+            "Leave it to stand until the sand settles at the bottom.",
+            "Slowly tilt the cup and pour the water into a clear container. Stop before the sand comes out.",
+            "Put the cup with the sand in the sun to dry."
           ]
         },
         {
-          "type": "paragraph",
-          "text": "Magnetic materials (attracted by a magnet) include iron nails, office pins and coins. Most materials are non-magnetic, e.g. rubber, pencils, plastic and clothes."
+          "id": "img3",
+          "type": "image",
+          "url": "/notes/g7-sci-3-1-decant.jpg",
+          "caption": "A: the sand settles. B: the water is poured off."
         },
         {
+          "id": "n1",
+          "type": "note",
+          "lines": [
+            "**Result:** sand does not dissolve, so it settles (sedimentation) and the water can be poured off. A little cloudy water may still be left, so decanting is not perfect.",
+            "**Did you know?** You can decant two liquids too. Oil floats on water, so you can pour the oil off the top."
+          ]
+        },
+        {
+          "id": "h4",
+          "type": "heading",
+          "level": 2,
+          "text": "Filtration: catch the solid in a filter 🧻"
+        },
+        {
+          "id": "p6",
+          "type": "paragraph",
+          "text": "[[filtration]] also separates an insoluble solid from water, and you do not need to wait for it to settle. The filter has tiny holes. Water passes through them, but the sand bits are too big."
+        },
+        {
+          "id": "nm2",
+          "type": "numbers",
+          "items": [
+            "Tie a piece of cloth over the mouth of a clear container. In a laboratory we use filter paper in a funnel, or cotton wool.",
+            "Half-fill a bottle with water, add a tablespoon of sand and stir.",
+            "Straight away, pour the sand and water onto the cloth.",
+            "Collect the sand from the cloth and put it in the sun to dry."
+          ]
+        },
+        {
+          "id": "img4",
+          "type": "image",
+          "url": "/notes/g7-sci-3-1-filter.jpg",
+          "caption": "(i) cloth tied on (ii) sand and water stirred (iii) pouring onto the cloth (iv) clear water below, sand on top"
+        },
+        {
+          "id": "tb2",
+          "type": "table",
+          "headers": [
+            "Word",
+            "What it is",
+            "In this activity"
+          ],
+          "rows": [
+            {
+              "cells": [
+                "**Filter**",
+                "Lets liquid through, holds the solid back",
+                "The piece of cloth"
+              ]
+            },
+            {
+              "cells": [
+                "**Residue**",
+                "The solid left on the filter",
+                "The sand"
+              ]
+            },
+            {
+              "cells": [
+                "**Filtrate**",
+                "The liquid that passes through",
+                "The clear water"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "t2",
           "type": "tip",
           "lines": [
-            "Match the method to the clue word: dissolves → evaporation; does not dissolve → decantation or filtration; magnetic → magnet."
+            "**Residue** stays, **filtrate** flows through. Both [[residue]] and [[filtrate]] come from filtration."
           ]
         },
         {
-          "type": "quickcheck",
-          "q": "How do you recover salt from salty water?",
-          "a": "By evaporation.",
-          "level": "Easy"
+          "id": "h5",
+          "type": "heading",
+          "level": 2,
+          "text": "Evaporation: getting back a soluble solid 🔥"
         },
         {
-          "type": "quickcheck",
-          "q": "Which tool separates iron filings from sand?",
-          "a": "A magnet.",
-          "level": "Easy"
+          "id": "p7",
+          "type": "paragraph",
+          "text": "A solution cannot be separated by decanting or filtering, because the dissolved salt passes through the filter with the water. We use heat instead. This is [[evaporation]]."
         },
         {
-          "type": "mistake",
-          "wrong": "Salt can be removed from water by filtration.",
-          "correct": "Salt is dissolved (soluble), so it passes through a filter; use evaporation."
-        },
-        {
-          "type": "exam",
-          "q": "Name the method used to separate an insoluble solid like sand from water.",
-          "a": "Decantation (or filtration)."
-        },
-        {
-          "type": "summary",
+          "id": "nm3",
+          "type": "numbers",
           "items": [
-            "Soluble solids dissolve to form a solution; insoluble solids do not.",
-            "Insoluble solids (sand) are separated by decantation or filtration.",
-            "Soluble solids (salt) are separated by evaporation.",
-            "A magnet separates magnetic materials (iron filings) from non-magnetic ones (sand)."
+            "Half-fill a plastic bottle with water.",
+            "Add a tablespoon of salt and stir well until it dissolves.",
+            "Pour the solution into a cooking tin.",
+            "Heat it until all the water has boiled away.",
+            "Look at the bottom of the tin."
           ]
         },
         {
+          "id": "img5",
+          "type": "image",
+          "url": "/notes/g7-sci-3-1-evap.jpg",
+          "caption": "Heating salty water until all the water evaporates"
+        },
+        {
+          "id": "n2",
+          "type": "note",
+          "lines": [
+            "**Result:** the water turns into vapour and goes into the air. A white powder is left at the bottom: this is the **salt**. In a laboratory we heat the solution in an evaporating dish on a tripod."
+          ]
+        },
+        {
+          "id": "img6",
+          "type": "image",
+          "url": "/notes/g7-sci-3-1-saltpans.jpg",
+          "caption": "☀️ Salt pans use the sun's heat; in the laboratory we use a burner"
+        },
+        {
+          "id": "mk2",
+          "type": "mistake",
+          "wrong": "We can separate salt from water by filtration.",
+          "correct": "Salt is dissolved, so it goes through the filter with the water. Use **evaporation**."
+        },
+        {
+          "id": "h6",
+          "type": "heading",
+          "level": 2,
+          "text": "Magnetic separation 🧲"
+        },
+        {
+          "id": "p8",
+          "type": "paragraph",
+          "text": "A magnet attracts [[magnetic]] materials and does not attract non-magnetic ones. So we can use a magnet to separate them, even when the mixture is only solids."
+        },
+        {
+          "id": "tb3",
+          "type": "table",
+          "headers": [
+            "Magnetic 🧲",
+            "Non-magnetic"
+          ],
+          "rows": [
+            {
+              "cells": [
+                "Iron, steel, nickel, cobalt",
+                "Copper, aluminium, plastic, glass"
+              ]
+            },
+            {
+              "cells": [
+                "Iron nails, office pins, iron filings",
+                "Sand, rubbers, pencils, paper, clothes"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "nm4",
+          "type": "numbers",
+          "items": [
+            "Put a piece of cloth on the table and pour some sand on it.",
+            "Add iron filings and mix them well with the sand. Handle the filings with gloves, because they can prick your fingers.",
+            "Pass a magnet over the mixture.",
+            "Turn the mixture over with a stick and pass the magnet over it again."
+          ]
+        },
+        {
+          "id": "img7",
+          "type": "image",
+          "url": "/notes/g7-sci-3-1-magnet.jpg",
+          "caption": "The magnet pulls out the iron filings and leaves the sand"
+        },
+        {
+          "id": "n3",
+          "type": "note",
+          "lines": [
+            "**Result:** the iron filings stick to the magnet. Only sand is left on the cloth.",
+            "**Did you know?** Big industrial magnets pick out iron and steel from scrap metal for recycling, and mines use magnets to separate iron from powdered iron ore."
+          ]
+        },
+        {
+          "id": "h7",
+          "type": "heading",
+          "level": 2,
+          "text": "Which method? 🔍"
+        },
+        {
+          "id": "tb4",
+          "type": "table",
+          "headers": [
+            "Type of mixture",
+            "Method",
+            "Example"
+          ],
+          "rows": [
+            {
+              "cells": [
+                "Insoluble solid + water",
+                "Decantation (after sedimentation) or filtration",
+                "Sand and water"
+              ]
+            },
+            {
+              "cells": [
+                "Soluble solid + water",
+                "Evaporation",
+                "Salt and water"
+              ]
+            },
+            {
+              "cells": [
+                "Magnetic + non-magnetic",
+                "Magnetic separation",
+                "Iron filings and sand"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "p9",
+          "type": "paragraph",
+          "text": "**Tap each mixture** to find the best way to separate it."
+        },
+        {
+          "id": "te1",
+          "type": "tapexplore",
+          "items": [
+            {
+              "key": "salt-water",
+              "name": "Salt + water",
+              "role": "Salt is soluble, so it makes a solution.",
+              "parts": "Use **evaporation**: heat until the water has gone and the salt is left."
+            },
+            {
+              "key": "sand-water",
+              "name": "Sand + water",
+              "role": "Sand is insoluble and heavy, so it settles.",
+              "parts": "Use **decantation** (let it settle, pour off the water) or **filtration** (the sand stays on the filter)."
+            },
+            {
+              "key": "iron-sand",
+              "name": "Iron filings + sand",
+              "role": "Iron filings are magnetic; sand is not.",
+              "parts": "Use **magnetic separation**: pass a magnet over the mixture."
+            },
+            {
+              "key": "pins-flour",
+              "name": "Pins + flour",
+              "role": "Pins are made of steel, which is magnetic.",
+              "parts": "Use a **magnet** to pick out the pins."
+            },
+            {
+              "key": "oil-water",
+              "name": "Oil + water",
+              "role": "Oil does not mix with water; it floats on top.",
+              "parts": "Use **decantation**: pour the oil off the top."
+            },
+            {
+              "key": "sugar-water",
+              "name": "Sugar + water",
+              "role": "Sugar is soluble. Sugar is the solute and water is the solvent.",
+              "parts": "Use **evaporation** to get the sugar back."
+            }
+          ]
+        },
+        {
+          "id": "h8",
+          "type": "heading",
+          "level": 2,
+          "text": "Words to know 📖"
+        },
+        {
+          "id": "kt1",
+          "type": "keyterms",
+          "rows": [
+            {
+              "term": "Mixture",
+              "def": "two or more substances combined together"
+            },
+            {
+              "term": "Solute / solvent / solution",
+              "def": "the solid that dissolves / the liquid it dissolves in / the mixture they make"
+            },
+            {
+              "term": "Soluble / insoluble",
+              "def": "dissolves in a liquid / does not dissolve"
+            },
+            {
+              "term": "Suspension",
+              "def": "tiny insoluble bits that stay spread through a liquid"
+            },
+            {
+              "term": "Sedimentation",
+              "def": "heavy bits settling at the bottom"
+            },
+            {
+              "term": "Decantation",
+              "def": "pouring off a liquid and leaving the settled solid"
+            },
+            {
+              "term": "Filtration",
+              "def": "separating a solid from a liquid with a filter; gives a residue and a filtrate"
+            },
+            {
+              "term": "Evaporation",
+              "def": "heating a solution so the liquid leaves and the solid stays"
+            },
+            {
+              "term": "Magnetic separation",
+              "def": "using a magnet to pull magnetic materials out of a mixture"
+            }
+          ]
+        },
+        {
+          "id": "h9",
+          "type": "heading",
+          "level": 2,
+          "text": "Check yourself ✏️"
+        },
+        {
+          "id": "sc1",
+          "type": "sectioncheck",
+          "q": "The best method of separating a mixture of salt and water is …",
+          "options": [
+            {
+              "text": "filtration",
+              "correct": false
+            },
+            {
+              "text": "evaporation",
+              "correct": true
+            },
+            {
+              "text": "use of magnets",
+              "correct": false
+            }
+          ],
+          "remediation": {
+            "explain": "Salt is **soluble**, so it passes through a filter. Heating makes the water **evaporate** and leaves the salt.",
+            "example": "Salt water in a tin on the fire → only salt is left.",
+            "retryQ": "Try again: How would you separate sand from water?",
+            "retryOptions": [
+              {
+                "text": "Evaporation only",
+                "correct": false
+              },
+              {
+                "text": "Decantation or filtration",
+                "correct": true
+              },
+              {
+                "text": "Use a magnet",
+                "correct": false
+              }
+            ],
+            "retryHint": "Hint: sand is insoluble, so it settles or stays on a filter."
+          }
+        },
+        {
+          "id": "sc2",
+          "type": "sectioncheck",
+          "q": "Which one of these is a solvent?",
+          "options": [
+            {
+              "text": "Salt",
+              "correct": false
+            },
+            {
+              "text": "Water",
+              "correct": true
+            },
+            {
+              "text": "Sugar",
+              "correct": false
+            }
+          ],
+          "remediation": {
+            "explain": "The **solvent** is the liquid that a solid dissolves in. Salt and sugar are **solutes**.",
+            "example": "Sugar (solute) + water (solvent) = sugar solution.",
+            "retryQ": "Try again: When a substance dissolves in a solvent, … is formed.",
+            "retryOptions": [
+              {
+                "text": "a residue",
+                "correct": false
+              },
+              {
+                "text": "a filtrate",
+                "correct": false
+              },
+              {
+                "text": "a solution",
+                "correct": true
+              }
+            ],
+            "retryHint": "Hint: solute + solvent = …"
+          }
+        },
+        {
+          "id": "sc3",
+          "type": "sectioncheck",
+          "q": "After filtering sand and water, the sand left on the cloth is called the …",
+          "options": [
+            {
+              "text": "filtrate",
+              "correct": false
+            },
+            {
+              "text": "residue",
+              "correct": true
+            },
+            {
+              "text": "solute",
+              "correct": false
+            }
+          ],
+          "remediation": {
+            "explain": "The solid that stays on the filter is the **residue**. The liquid that passes through is the **filtrate**.",
+            "example": "Residue stays, filtrate flows.",
+            "retryQ": "Try again: The clear water that passes through the filter is the …",
+            "retryOptions": [
+              {
+                "text": "filtrate",
+                "correct": true
+              },
+              {
+                "text": "residue",
+                "correct": false
+              },
+              {
+                "text": "sediment",
+                "correct": false
+              }
+            ],
+            "retryHint": "Hint: it 'flows' through the filter."
+          }
+        },
+        {
+          "id": "sc4",
+          "type": "sectioncheck",
+          "q": "Which mixture can be separated using a magnet?",
+          "options": [
+            {
+              "text": "Rice and salt",
+              "correct": false
+            },
+            {
+              "text": "Flour and iron filings",
+              "correct": true
+            },
+            {
+              "text": "Flour and sugar",
+              "correct": false
+            }
+          ],
+          "remediation": {
+            "explain": "Iron filings are **magnetic**, so a magnet pulls them out. Flour, rice, salt and sugar are not magnetic.",
+            "example": "A magnet can pick pins out of flour.",
+            "retryQ": "Try again: Which of these is magnetic?",
+            "retryOptions": [
+              {
+                "text": "Copper",
+                "correct": false
+              },
+              {
+                "text": "Plastic",
+                "correct": false
+              },
+              {
+                "text": "Steel",
+                "correct": true
+              }
+            ],
+            "retryHint": "Hint: iron and steel are attracted by magnets."
+          }
+        },
+        {
+          "id": "qc1",
+          "type": "quickcheck",
+          "level": "Easy",
+          "q": "Fill the gap: A ______ substance mixes in a liquid to form a solution. (soluble, solute, insoluble)",
+          "a": "Soluble."
+        },
+        {
+          "id": "qc2",
+          "type": "quickcheck",
+          "level": "Easy",
+          "q": "What name is given to the substance that dissolves in a liquid to form a solution?",
+          "a": "The solute."
+        },
+        {
+          "id": "qc3",
+          "type": "quickcheck",
+          "level": "Medium",
+          "q": "How would you separate a mixture of (a) salt and water, (b) sand and water?",
+          "a": "(a) By evaporation. (b) By decantation or filtration."
+        },
+        {
+          "id": "qc4",
+          "type": "quickcheck",
+          "level": "Easy",
+          "q": "We can use a ______ to separate pins from a mixture of pins and flour.",
+          "a": "Magnet."
+        },
+        {
+          "id": "qc5",
+          "type": "quickcheck",
+          "level": "Easy",
+          "q": "Which one is soluble in water: chalk, flour, rice or glucose?",
+          "a": "Glucose."
+        },
+        {
+          "id": "qc6",
+          "type": "quickcheck",
+          "level": "Medium",
+          "q": "Soil was mixed with water and left to settle. Why does the coarse sand sink to the bottom?",
+          "a": "Its bits are large and heavy, so they settle (sedimentation) faster than the small bits."
+        },
+        {
+          "id": "qc7",
+          "type": "quickcheck",
+          "level": "Medium",
+          "q": "Why do pieces of dead plants, such as sticks, float on top?",
+          "a": "They are lighter than water, so they do not sink."
+        },
+        {
+          "id": "qc8",
+          "type": "quickcheck",
+          "level": "Hard",
+          "q": "How could you separate the tiny clay particles from the water?",
+          "a": "By filtration, because the clay bits are too small to settle (they make a suspension)."
+        },
+        {
+          "id": "qc9",
+          "type": "quickcheck",
+          "level": "Medium",
+          "q": "Sugar is mixed with water. (a) Which is the solute? (b) Which is the solvent? (c) How can you get the sugar back?",
+          "a": "(a) Sugar. (b) Water. (c) By evaporation: heat the solution until the water has gone and the sugar is left."
+        },
+        {
+          "id": "qc10",
+          "type": "quickcheck",
+          "level": "Medium",
+          "q": "Copy and complete: To separate salt from water, we heat the solution to change the water from a ______ into a ______ (water vapour).",
+          "a": "Liquid; gas."
+        },
+        {
+          "id": "qz1",
           "type": "quiz",
           "quizKey": "3.1 Separating Substances",
           "quizTitle": "3.1 Separating Substances — Practice Quiz",
           "questionCount": 10
+        },
+        {
+          "id": "ex1",
+          "type": "exam",
+          "q": "Exam alert: questions often give a mixture and ask for the method.",
+          "a": "Dissolves (salt, sugar) → evaporation. Does not dissolve (sand, chalk) → decantation or filtration. Magnetic (iron filings, pins) → magnet."
         }
       ]
     },
@@ -2267,199 +2928,804 @@
       "grade": "7",
       "blocks": [
         {
-          "type": "objectives",
-          "items": [
-            "Identify sources of water in villages and towns.",
-            "Identify types of water treatment.",
-            "State the importance of water treatment.",
-            "Describe ways of conserving water."
-          ]
-        },
-        {
-          "type": "think",
-          "lines": [
-            "Where does the water in your home come from?",
-            "Why must water be treated before we drink it?"
-          ]
-        },
-        {
-          "type": "keyterms",
-          "rows": [
+          "id": "gl",
+          "type": "glossary",
+          "entries": [
             {
-              "term": "Water treatment",
-              "def": "Making water safe to drink."
+              "word": "borehole",
+              "meaning": "A deep, narrow hole drilled into the ground to reach underground water 🕳️",
+              "how": "A pump, by hand or by motor, brings the water up.",
+              "examples": [
+                "Many villages get clean water from a **borehole**."
+              ]
             },
             {
-              "term": "Chlorination",
-              "def": "Adding chlorine to water to kill germs."
+              "word": "reservoir",
+              "meaning": "A large store of water, often a lake made behind a dam",
+              "how": "Towns keep water there before it is treated and piped to homes.",
+              "examples": [
+                "Water for a town is kept in a **reservoir**."
+              ]
             },
             {
-              "term": "Distillation",
-              "def": "Boiling water and cooling the vapour to get pure water."
+              "word": "water treatment",
+              "meaning": "Making water clean and safe to drink 🚰",
+              "how": "It removes dirt, germs and harmful chemicals.",
+              "examples": [
+                "Boiling water at home is a simple kind of **water treatment**."
+              ]
             },
             {
-              "term": "Water conservation",
-              "def": "Preventing water from being lost, wasted or polluted."
+              "word": "contaminant",
+              "meaning": "Anything that makes water dirty or unsafe",
+              "how": "It can be living (germs, worms, algae) or non-living (soil, chemicals).",
+              "examples": [
+                "Bacteria from faeces are a dangerous **contaminant**."
+              ]
+            },
+            {
+              "word": "chlorination",
+              "meaning": "Adding chlorine to water to kill germs 🧪",
+              "how": "At home we add a little bleach or a product such as Waterguard; waterworks add chlorine gas.",
+              "examples": [
+                "**Chlorination** kills the germs that cause cholera."
+              ]
+            },
+            {
+              "word": "coagulation",
+              "meaning": "Adding a chemical that makes tiny dirt bits stick together",
+              "how": "The bits form bigger clumps that are easier to remove.",
+              "examples": [
+                "Alum is added during **coagulation**."
+              ]
+            },
+            {
+              "word": "flocculation",
+              "meaning": "Gently stirring water so the small clumps join into bigger flakes (flocs)",
+              "how": "The big flakes are heavy enough to settle.",
+              "examples": [
+                "**Flocculation** comes straight after coagulation."
+              ]
+            },
+            {
+              "word": "distillation",
+              "meaning": "Boiling water and cooling the steam to collect pure water",
+              "how": "The steam leaves chemicals, germs and minerals behind.",
+              "examples": [
+                "**Distillation** gives very pure water, but uses a lot of fuel."
+              ]
+            },
+            {
+              "word": "disinfection",
+              "meaning": "Killing the germs left in water",
+              "how": "At the waterworks this is the final chlorination.",
+              "examples": [
+                "**Disinfection** is the last step before water is piped to homes."
+              ]
+            },
+            {
+              "word": "waterborne disease",
+              "meaning": "A disease caught from dirty water 🦠",
+              "how": "Germs from faeces get into the water, and people drink it.",
+              "examples": [
+                "Cholera and dysentery are **waterborne diseases**."
+              ]
+            },
+            {
+              "word": "water conservation",
+              "meaning": "Preventing the loss, waste or pollution of water 💧",
+              "how": "We use water carefully, reuse it and protect water sources.",
+              "examples": [
+                "Turning off a dripping tap is **water conservation**."
+              ]
+            },
+            {
+              "word": "recycling",
+              "meaning": "Treating used water so it can be used again",
+              "how": "Dirty water is cleaned at a treatment works and used again.",
+              "examples": [
+                "Towns save water by **recycling** waste water."
+              ]
+            },
+            {
+              "word": "mulching",
+              "meaning": "Covering the soil with dry grass or leaves",
+              "how": "The cover stops the sun from drying out the soil.",
+              "examples": [
+                "**Mulching** keeps the soil around crops moist."
+              ]
+            },
+            {
+              "word": "afforestation",
+              "meaning": "Planting trees where there were none 🌳",
+              "how": "Trees protect rivers and help rain soak into the ground.",
+              "examples": [
+                "Planting a wood lot on bare land is **afforestation**."
+              ]
+            },
+            {
+              "word": "reafforestation",
+              "meaning": "Planting trees again where trees were cut down",
+              "how": "It replaces the forest that was lost.",
+              "examples": [
+                "Planting trees in a cleared forest is **reafforestation**."
+              ]
             }
           ]
         },
         {
+          "id": "p1",
           "type": "paragraph",
-          "text": "Water makes up streams, rivers, lakes and oceans, and falls as rain. Most of the Earth's water is salty; only a small part is fresh, and most of that is locked up as ice and underground water."
+          "text": "All living things need water. About 97% of the water on Earth is salty sea water. Only about 3% is fresh water, and most of that is frozen as ice or is deep underground. So the water we can use is precious, and we must keep it clean and use it carefully."
         },
         {
-          "type": "heading",
-          "level": 3,
-          "text": "Sources of water"
-        },
-        {
-          "type": "bullets",
-          "items": [
-            "**In villages:** wells, boreholes, springs; upland lakes and dams; rivers and streams; rain water.",
-            "**In towns:** the same sources, but water is transported (road or pipes), stored in tanks, and treated before use."
+          "id": "th1",
+          "type": "think",
+          "lines": [
+            "Where does the water you drink at home come from?",
+            "How do you know if it is safe to drink?"
           ]
         },
         {
+          "id": "h1",
           "type": "heading",
-          "level": 3,
-          "text": "Methods of water treatment"
+          "level": 2,
+          "text": "Sources of water in villages 🏞️"
         },
         {
+          "id": "b1",
+          "type": "bullets",
+          "items": [
+            "**Underground water:** wells, [[borehole]]s and springs. It is usually cleaner, because the soil filters it.",
+            "**Upland lakes and dams:** water can flow down to the village through pipes by gravity.",
+            "**Rivers and streams:** people fetch water in containers.",
+            "**Rain water:** trapped from roofs into tanks, drums and buckets.",
+            "**Seas and oceans:** too salty to drink without treatment."
+          ]
+        },
+        {
+          "id": "img1",
+          "type": "image",
+          "url": "/notes/g7-sci-3-2-borehole.jpg",
+          "caption": "Pumping water from a borehole"
+        },
+        {
+          "id": "img2",
+          "type": "image",
+          "url": "/notes/g7-sci-3-2-carry.jpg",
+          "caption": "Carrying water home from the source"
+        },
+        {
+          "id": "img3",
+          "type": "image",
+          "url": "/notes/g7-sci-3-2-rain.jpg",
+          "caption": "🌧️ Trapping rain water from a roof"
+        },
+        {
+          "id": "h2",
+          "type": "heading",
+          "level": 2,
+          "text": "Water supply in towns 🏙️"
+        },
+        {
+          "id": "p2",
+          "type": "paragraph",
+          "text": "Towns use the same kinds of sources, mostly rivers, lakes and boreholes. The water is pumped and stored in a [[reservoir]] or dam, treated at the waterworks, then sent through pipes to homes, schools and factories. Where there are no pipes, water is carried by road in tankers, on tricycles or in pick-ups, and stored in tanks."
+        },
+        {
+          "id": "img4",
+          "type": "image",
+          "url": "/notes/g7-sci-3-2-town.jpg",
+          "caption": "From the river to the treatment plant, storage tanks and home taps"
+        },
+        {
+          "id": "img5",
+          "type": "image",
+          "url": "/notes/g7-sci-3-2-transport.jpg",
+          "caption": "🚚 Village and town supply, and carrying water by tanker, tricycle and pick-up"
+        },
+        {
+          "id": "tb1",
           "type": "table",
           "headers": [
-            "Method",
-            "What it does (and its limit)"
+            "",
+            "Village",
+            "Town"
           ],
           "rows": [
             {
               "cells": [
-                "Boiling",
-                "Kills germs, but does not remove chemicals."
+                "Main sources",
+                "Wells, boreholes, springs, rivers, rain",
+                "Rivers, lakes, dams, boreholes"
               ]
             },
             {
               "cells": [
-                "Filtration",
-                "Removes solid particles; germs and chemicals remain."
+                "How it reaches people",
+                "Fetched and carried, or by gravity pipes",
+                "Pumped through pipes to taps, or by tanker"
               ]
             },
             {
               "cells": [
-                "Decantation",
-                "Lets mud settle; germs and chemicals remain."
-              ]
-            },
-            {
-              "cells": [
-                "Carbon filters",
-                "Remove germs, colour and smell; chemicals remain."
-              ]
-            },
-            {
-              "cells": [
-                "Distillation",
-                "Boil then cool the vapour. Removes chemicals, germs and minerals."
-              ]
-            },
-            {
-              "cells": [
-                "Chlorination",
-                "Add chlorine products (e.g. waterguard) to kill germs."
-              ]
-            },
-            {
-              "cells": [
-                "Ultra-violet (UV)",
-                "Clear bottles in the sun; the sun's rays kill most germs."
+                "Treatment",
+                "Done at home: boil, filter, add chlorine",
+                "Done at the waterworks before it reaches the taps"
               ]
             }
           ]
         },
         {
+          "id": "h3",
           "type": "heading",
-          "level": 3,
-          "text": "Urban water treatment — stages in order"
+          "level": 2,
+          "text": "Why water must be treated 🦠"
         },
         {
-          "type": "numbers",
-          "items": [
-            "Pumping from the source.",
-            "Storage in large tanks.",
-            "Screening to remove debris.",
-            "Pre-chlorination to kill germs.",
-            "Coagulation and flocculation (tiny particles clump).",
-            "Sedimentation and decantation.",
-            "Filtration of remaining particles.",
-            "Neutralising (adjust acidity; add fluoride for teeth).",
-            "Removal of excess mineral salts.",
-            "Disinfection (final chlorination).",
-            "Distribution to consumers."
-          ]
+          "id": "p3",
+          "type": "paragraph",
+          "text": "Water can look clear and still be unsafe. [[water treatment]] removes three kinds of [[contaminant]]:"
         },
         {
-          "type": "heading",
-          "level": 3,
-          "text": "Ways of conserving water"
-        },
-        {
+          "id": "b2",
           "type": "bullets",
           "items": [
-            "**Recycling** — treat used water and use it again.",
-            "**Reusing** — use water again for another job.",
-            "**Using sparingly** — bath from a basin, drip irrigation, turn off taps, fix leaks.",
-            "**Mulching** — cover soil with dry grass to reduce evaporation.",
-            "**Harvesting rain water** — collect rain from roof gutters.",
-            "**Afforestation** — plant trees to protect catchment areas."
+            "**Living things:** bacteria, viruses, parasites (such as worms) and algae.",
+            "**Dissolved chemicals:** from farms, factories and mines.",
+            "**Solids and gases:** soil, sand, leaves and bad smells."
           ]
         },
         {
+          "id": "img6",
+          "type": "image",
+          "url": "/notes/g7-sci-3-2-contaminate.jpg",
+          "caption": "Rivers get dirty when faeces, rubbish and waste get into them"
+        },
+        {
+          "id": "h4",
+          "type": "heading",
+          "level": 2,
+          "text": "Treating water at home 🏠"
+        },
+        {
+          "id": "img8",
+          "type": "image",
+          "url": "/notes/g7-sci-3-2-home.jpg",
+          "caption": "Seven ways to treat water at home"
+        },
+        {
+          "id": "p4",
+          "type": "paragraph",
+          "text": "**Tap each method** to see what it removes, and what it leaves behind."
+        },
+        {
+          "id": "te1",
+          "type": "tapexplore",
+          "items": [
+            {
+              "key": "boil",
+              "name": "Boiling 🔥",
+              "url": "/notes/g7-sci-3-2-boil.jpg",
+              "role": "Boil the water for about 10 minutes, then let it cool in a clean, covered container.",
+              "parts": "Kills germs. It does **not** remove dissolved chemicals or dirt."
+            },
+            {
+              "key": "filter",
+              "name": "Filtering",
+              "url": "/notes/g7-sci-3-2-filter.jpg",
+              "role": "Pour the water through a clean cloth, or through a bottle filled with layers of sand, gravel and charcoal.",
+              "parts": "Removes solid bits such as soil and sand. It does **not** kill all germs."
+            },
+            {
+              "key": "decant",
+              "name": "Settling and decanting",
+              "role": "Leave the water to stand so the dirt settles, then pour off the clear water.",
+              "parts": "Removes heavy solid bits. Germs stay in the water."
+            },
+            {
+              "key": "carbon",
+              "name": "Carbon filter",
+              "role": "A water filter bought from a shop, with a carbon (charcoal) part inside.",
+              "parts": "Removes many germs, colour and bad smells. Some chemicals remain. It suits rural homes."
+            },
+            {
+              "key": "chlorine",
+              "name": "Chlorination 🧪",
+              "url": "/notes/g7-sci-3-2-bleach.jpg",
+              "role": "Add one teaspoon (or one capful) of bleach to 25 litres of water, or use a product such as Waterguard. Let it stand for at least 2 hours, best overnight.",
+              "parts": "[[chlorination]] kills germs, including the ones that cause cholera."
+            },
+            {
+              "key": "sun",
+              "name": "Sunlight (UV)",
+              "role": "Fill clear plastic bottles with clear water and leave them in strong sun for a day.",
+              "parts": "The sun's ultraviolet (UV) rays kill germs."
+            },
+            {
+              "key": "distil",
+              "name": "Distillation",
+              "role": "Boil the water and cool the steam to collect it.",
+              "parts": "[[distillation]] removes chemicals, germs and minerals, but it needs a lot of fuel."
+            }
+          ]
+        },
+        {
+          "id": "n1",
           "type": "note",
           "lines": [
-            "To get truly clean water you usually need two or more methods. Store treated water in clean, closed containers."
+            "No single home method removes everything. **Use two or more together**, for example filter first and then boil.",
+            "Store treated water in **clean, closed containers** so it does not get dirty again."
           ]
         },
         {
+          "id": "mk1",
+          "type": "mistake",
+          "wrong": "Boiled water is always safe, whatever is in it.",
+          "correct": "Boiling kills germs, but chemicals and dirt stay. Filter dirty water first, and do not use water polluted with chemicals."
+        },
+        {
+          "id": "h5",
+          "type": "heading",
+          "level": 2,
+          "text": "Treating water at the waterworks 🏭"
+        },
+        {
+          "id": "img7",
+          "type": "image",
+          "url": "/notes/g7-sci-3-2-treatment.jpg",
+          "caption": "A water treatment works"
+        },
+        {
+          "id": "fl1",
+          "type": "flow",
+          "steps": [
+            {
+              "text": "Pumping",
+              "note": "water is pumped from the river or lake"
+            },
+            {
+              "text": "Storage",
+              "note": "kept in a reservoir"
+            },
+            {
+              "text": "Screening",
+              "note": "screens catch sticks, leaves and rubbish"
+            },
+            {
+              "text": "Prechlorination",
+              "note": "a first dose of chlorine kills some germs"
+            },
+            {
+              "text": "Coagulation and flocculation",
+              "note": "chemicals make dirt stick into big flakes"
+            },
+            {
+              "text": "Sedimentation and decantation",
+              "note": "the flakes settle and clear water is drawn off"
+            },
+            {
+              "text": "Filtration",
+              "note": "through layers of sand and gravel"
+            },
+            {
+              "text": "Neutralising",
+              "note": "acidity is corrected; fluoride may be added for teeth"
+            },
+            {
+              "text": "Removing extra mineral salts",
+              "note": "calcium and magnesium are taken out, so the water is soft"
+            },
+            {
+              "text": "Disinfection",
+              "note": "final chlorination kills the germs left"
+            },
+            {
+              "text": "Distribution",
+              "note": "pipes carry the water to homes and taps"
+            }
+          ]
+        },
+        {
+          "id": "t1",
           "type": "tip",
           "lines": [
-            "Learn the treatment stages as a flow chart and practise drawing it from memory — the order is a common question."
+            "**Short version to remember:** [[coagulation]] (with [[flocculation]]) → sedimentation → filtration → chlorination ([[disinfection]])."
           ]
         },
         {
-          "type": "quickcheck",
-          "q": "Which treatment method kills germs but not chemicals?",
-          "a": "Boiling.",
-          "level": "Medium"
+          "id": "h6",
+          "type": "heading",
+          "level": 2,
+          "text": "Why treated water is important ✅"
         },
         {
-          "type": "quickcheck",
-          "q": "What is added to treated water to protect teeth?",
-          "a": "Fluoride.",
-          "level": "Medium"
-        },
-        {
-          "type": "mistake",
-          "wrong": "Boiling water removes poisonous chemicals.",
-          "correct": "Boiling kills germs but does not remove dissolved chemicals."
-        },
-        {
-          "type": "exam",
-          "q": "State two ways of conserving water at home.",
-          "a": "Reusing water (e.g. washing water to flush the toilet) and fixing leaking taps. (Also using a basin, harvesting rain.)"
-        },
-        {
-          "type": "summary",
+          "id": "nm1",
+          "type": "numbers",
           "items": [
-            "Town water must be treated to be safe.",
-            "Boiling kills germs; distillation removes chemicals, germs and minerals.",
-            "Water treatment protects us from disease.",
-            "Conserve water by recycling, reusing, using sparingly, mulching, harvesting rain and planting trees."
+            "It prevents [[waterborne disease]]s such as **cholera**, **typhoid** and **dysentery**.",
+            "It removes dirt and solid bits.",
+            "It keeps people healthy, so they can go to school and work.",
+            "It saves money that would be spent on treating illness.",
+            "It lowers the risk of illnesses caused by harmful chemicals, such as some cancers, birth defects and heart attacks."
           ]
         },
         {
+          "id": "h7",
+          "type": "heading",
+          "level": 2,
+          "text": "Conserving water 💧"
+        },
+        {
+          "id": "p5",
+          "type": "paragraph",
+          "text": "[[water conservation]] means preventing the loss, waste or pollution of water. **Tap each way** to see how it saves water."
+        },
+        {
+          "id": "te2",
+          "type": "tapexplore",
+          "items": [
+            {
+              "key": "recycle",
+              "name": "Recycling ♻️",
+              "role": "Used water is treated so it can be used again.",
+              "parts": "[[recycling]] means less fresh water is taken from rivers and lakes."
+            },
+            {
+              "key": "reuse",
+              "name": "Reusing",
+              "role": "Use water a second time for a different job.",
+              "parts": "Water from washing clothes can mop the floor, wash a car, flush a toilet or sprinkle an earth floor. Water used to wash vegetables can water the garden."
+            },
+            {
+              "key": "sparing",
+              "name": "Using water sparingly",
+              "url": "/notes/g7-sci-3-2-drip.jpg",
+              "role": "Use only the water you need.",
+              "parts": "Wash in a basin, not a shower. Use a cup when brushing teeth. Turn off taps and fix leaks. Use drip irrigation in gardens, which gives water straight to the roots."
+            },
+            {
+              "key": "mulch",
+              "name": "Mulching",
+              "url": "/notes/g7-sci-3-2-mulch.jpg",
+              "role": "Cover the soil around plants with dry grass or leaves.",
+              "parts": "[[mulching]] stops the sun from drying the soil, so plants need less watering."
+            },
+            {
+              "key": "shade",
+              "name": "Shading",
+              "url": "/notes/g7-sci-3-2-shade.jpg",
+              "role": "Put a shade of grass or sacks over young plants.",
+              "parts": "Shade keeps the sun off, so less water evaporates from the plants and soil."
+            },
+            {
+              "key": "harvest",
+              "name": "Harvesting rain water",
+              "url": "/notes/g7-sci-3-2-harvest.jpg",
+              "role": "Gutters on a roof lead rain water into tanks. Dams and reservoirs store rain water for later.",
+              "parts": "Rain water can be used in the dry season instead of fetching or buying water."
+            },
+            {
+              "key": "trees",
+              "name": "Planting trees 🌳",
+              "role": "[[afforestation]] (new trees on bare land) and [[reafforestation]] (planting trees again where they were cut).",
+              "parts": "Trees protect rivers from soil, help rain soak into the ground and keep springs flowing."
+            }
+          ]
+        },
+        {
+          "id": "b3",
+          "type": "bullets",
+          "items": [
+            "Boil only the water you need.",
+            "Wash clothes when you have a full load.",
+            "Water gardens in the early morning or evening, when less water evaporates.",
+            "Use a bucket, not a running hose, to wash a car."
+          ]
+        },
+        {
+          "id": "th2",
+          "type": "think",
+          "lines": [
+            "List three ways your family could save water at home this week."
+          ]
+        },
+        {
+          "id": "h8",
+          "type": "heading",
+          "level": 2,
+          "text": "Words to know 📖"
+        },
+        {
+          "id": "kt1",
+          "type": "keyterms",
+          "rows": [
+            {
+              "term": "Borehole",
+              "def": "a deep hole drilled to reach underground water"
+            },
+            {
+              "term": "Reservoir",
+              "def": "a large store of water, often behind a dam"
+            },
+            {
+              "term": "Water treatment",
+              "def": "making water clean and safe to drink"
+            },
+            {
+              "term": "Chlorination",
+              "def": "adding chlorine to water to kill germs"
+            },
+            {
+              "term": "Coagulation / flocculation",
+              "def": "making dirt stick together into big flakes that settle"
+            },
+            {
+              "term": "Distillation",
+              "def": "boiling water and cooling the steam to collect pure water"
+            },
+            {
+              "term": "Waterborne disease",
+              "def": "a disease caught from dirty water, such as cholera"
+            },
+            {
+              "term": "Water conservation",
+              "def": "preventing the loss, waste or pollution of water"
+            },
+            {
+              "term": "Mulching",
+              "def": "covering soil with dry grass or leaves to keep it moist"
+            },
+            {
+              "term": "Reafforestation",
+              "def": "planting trees again where trees were cut down"
+            }
+          ]
+        },
+        {
+          "id": "h9",
+          "type": "heading",
+          "level": 2,
+          "text": "Check yourself ✏️"
+        },
+        {
+          "id": "sc1",
+          "type": "sectioncheck",
+          "q": "Which home method kills germs in water?",
+          "options": [
+            {
+              "text": "Filtering through a cloth",
+              "correct": false
+            },
+            {
+              "text": "Boiling",
+              "correct": true
+            },
+            {
+              "text": "Letting the water settle",
+              "correct": false
+            }
+          ],
+          "remediation": {
+            "explain": "**Boiling** for about 10 minutes kills germs. Filtering and settling only remove solid bits.",
+            "example": "Dirty water → filter → boil → store in a clean, closed container.",
+            "retryQ": "Try again: Which of these also kills germs in water?",
+            "retryOptions": [
+              {
+                "text": "Adding a little bleach",
+                "correct": true
+              },
+              {
+                "text": "Pouring it through sand",
+                "correct": false
+              },
+              {
+                "text": "Leaving it in a bucket",
+                "correct": false
+              }
+            ],
+            "retryHint": "Hint: this method is called chlorination."
+          }
+        },
+        {
+          "id": "sc2",
+          "type": "sectioncheck",
+          "q": "Which disease can we catch from dirty water?",
+          "options": [
+            {
+              "text": "Cholera",
+              "correct": true
+            },
+            {
+              "text": "Malaria",
+              "correct": false
+            },
+            {
+              "text": "Measles",
+              "correct": false
+            }
+          ],
+          "remediation": {
+            "explain": "**Cholera** is a waterborne disease. Its germs come from faeces that get into water.",
+            "example": "Cholera and dysentery → dirty water. Malaria → mosquitoes.",
+            "retryQ": "Try again: Which of these is also a waterborne disease?",
+            "retryOptions": [
+              {
+                "text": "Dysentery",
+                "correct": true
+              },
+              {
+                "text": "Chickenpox",
+                "correct": false
+              },
+              {
+                "text": "Flu",
+                "correct": false
+              }
+            ],
+            "retryHint": "Hint: it causes bloody diarrhoea."
+          }
+        },
+        {
+          "id": "sc3",
+          "type": "sectioncheck",
+          "q": "At the waterworks, which step comes just before disinfection?",
+          "options": [
+            {
+              "text": "Screening",
+              "correct": false
+            },
+            {
+              "text": "Filtration",
+              "correct": true
+            },
+            {
+              "text": "Pumping",
+              "correct": false
+            }
+          ],
+          "remediation": {
+            "explain": "After the flakes settle, water is **filtered** through sand and gravel. Then the final chlorine (**disinfection**) kills the germs left.",
+            "example": "Pumping → storage → screening → … → filtration → disinfection → distribution.",
+            "retryQ": "Try again: What is the FIRST step at the waterworks?",
+            "retryOptions": [
+              {
+                "text": "Distribution",
+                "correct": false
+              },
+              {
+                "text": "Pumping",
+                "correct": true
+              },
+              {
+                "text": "Chlorination",
+                "correct": false
+              }
+            ],
+            "retryHint": "Hint: water has to be brought in from the river first."
+          }
+        },
+        {
+          "id": "sc4",
+          "type": "sectioncheck",
+          "q": "Covering the soil around plants with dry grass to keep it moist is called …",
+          "options": [
+            {
+              "text": "mulching",
+              "correct": true
+            },
+            {
+              "text": "shading",
+              "correct": false
+            },
+            {
+              "text": "recycling",
+              "correct": false
+            }
+          ],
+          "remediation": {
+            "explain": "**Mulching** covers the soil so the sun does not dry it out.",
+            "example": "Dry grass on the soil = mulch.",
+            "retryQ": "Try again: Planting trees again where they were cut down is called …",
+            "retryOptions": [
+              {
+                "text": "afforestation",
+                "correct": false
+              },
+              {
+                "text": "reafforestation",
+                "correct": true
+              },
+              {
+                "text": "irrigation",
+                "correct": false
+              }
+            ],
+            "retryHint": "Hint: 're' means again."
+          }
+        },
+        {
+          "id": "qc1",
+          "type": "quickcheck",
+          "level": "Easy",
+          "q": "Name any three sources of water in a village.",
+          "a": "Any three: wells, boreholes, springs, rivers, streams, lakes, dams, rain water."
+        },
+        {
+          "id": "qc2",
+          "type": "quickcheck",
+          "level": "Easy",
+          "q": "Give two ways water is transported in towns.",
+          "a": "Any two: through pipes, by tankers, by tricycles, by pick-ups."
+        },
+        {
+          "id": "qc3",
+          "type": "quickcheck",
+          "level": "Medium",
+          "q": "Give two ways of using water sparingly and two ways of reusing it.",
+          "a": "Sparingly: wash in a basin, turn off taps, fix leaks, use a cup when brushing teeth, drip irrigation. Reusing: washing water to mop the floor, wash a car or flush a toilet."
+        },
+        {
+          "id": "qc4",
+          "type": "quickcheck",
+          "level": "Medium",
+          "q": "Fill the gaps in the waterworks flow chart: Pumping → (a) ______ → (b) ______ → Prechlorination → Coagulation and flocculation → (c) ______ → Filtration.",
+          "a": "(a) Storage. (b) Screening. (c) Sedimentation (and decantation)."
+        },
+        {
+          "id": "qc5",
+          "type": "quickcheck",
+          "level": "Easy",
+          "q": "What is recycling of water?",
+          "a": "Treating used water so that it can be used again."
+        },
+        {
+          "id": "qc6",
+          "type": "quickcheck",
+          "level": "Easy",
+          "q": "What is mulching?",
+          "a": "Covering the soil with dry grass or leaves so that it stays moist."
+        },
+        {
+          "id": "qc7",
+          "type": "quickcheck",
+          "level": "Easy",
+          "q": "What is reafforestation?",
+          "a": "Planting trees again in places where trees were cut down."
+        },
+        {
+          "id": "qc8",
+          "type": "quickcheck",
+          "level": "Medium",
+          "q": "Why is water from taps in towns treated before people drink it?",
+          "a": "To kill germs and remove dirt and harmful chemicals, so people do not get waterborne diseases such as cholera."
+        },
+        {
+          "id": "qc9",
+          "type": "quickcheck",
+          "level": "Medium",
+          "q": "How much bleach should you add to 25 litres of water, and how long should it stand?",
+          "a": "One teaspoon (or one capful). Let it stand for at least 2 hours, best overnight."
+        },
+        {
+          "id": "qc10",
+          "type": "quickcheck",
+          "level": "Hard",
+          "q": "Why should we conserve water?",
+          "a": "Only a small part of the Earth's water is fresh and usable. Saving and protecting it means there is enough clean water for people, animals and crops, even in the dry season."
+        },
+        {
+          "id": "qz1",
           "type": "quiz",
           "quizKey": "3.2 Water Supply Systems",
           "quizTitle": "3.2 Water Supply Systems — Practice Quiz",
           "questionCount": 12
+        },
+        {
+          "id": "ex1",
+          "type": "exam",
+          "q": "Exam alert: questions often ask for the order of the waterworks steps, or which home method does what.",
+          "a": "Remember: boiling and chlorine kill germs; filtering and decanting remove dirt. Waterworks: pumping, storage, screening, prechlorination, coagulation and flocculation, sedimentation, filtration, neutralising, removing mineral salts, disinfection, distribution."
         }
       ]
     },

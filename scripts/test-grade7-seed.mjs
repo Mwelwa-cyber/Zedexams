@@ -153,5 +153,25 @@ test('2.2 Fruits is a reader-format note with its pictures and exercises', () =>
   assert(after.includes('quiz'), 'practice quiz link should close the note')
 })
 
+for (const [key, title, slug, min] of [
+  ['g7sci_n_3_1', '3.1 Separating Substances', '3-1', 6],
+  ['g7sci_n_3_2', '3.2 Water Supply Systems', '3-2', 10],
+]) {
+  test(`${title} is a reader-format note with its pictures and exercises`, () => {
+    const n = bundle.notes.find((x) => x.seedKey === key)
+    assert(n && n.title === title, `${title} note missing or retitled (the term plan opens it by this title)`)
+    const types = n.blocks.map((b) => b.type)
+    assert(types.includes('tapexplore') && types.includes('glossary'), 'not in the reader format')
+    const urls = JSON.stringify(n.blocks).match(new RegExp(`/notes/g7-sci-${slug}-[a-z]+\\.jpg`, 'g')) || []
+    for (const u of urls) assert(existsSync(new URL(`../public${u}`, import.meta.url)), `missing picture ${u}`)
+    assert(new Set(urls).size >= min, `expected at least ${min} pictures from the two books`)
+    const after = types.slice(types.lastIndexOf('heading') + 1)
+    assert(after.filter((t) => t === 'sectioncheck').length >= 3, 'expected section checks after the last heading')
+    assert(after.includes('quiz'), 'practice quiz link should close the note')
+    const quiz = n.blocks.find((b) => b.type === 'quiz')
+    assert((bundle.quizzes[quiz.quizKey] || []).length >= quiz.questionCount, 'the quiz block asks for more questions than the bank has')
+  })
+}
+
 console.log(`\n─── ${pass + fail} tests · ${pass} passed · ${fail} failed ───`)
 if (fail > 0) { for (const f of failures) console.error(`\n✖ ${f.name}\n  ${f.e.stack || f.e.message}`); process.exit(1) }
