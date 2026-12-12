@@ -3,6 +3,12 @@ name: Deploy Firebase
 # Runs automatically on every push to main that touches any Firebase-related
 # file. Also supports manual runs from the Actions tab (workflow_dispatch).
 #
+# A PUSH deploys only the functions whose code changed since the last push
+# deploy that succeeded (see "Resolve deploy target"). Shared code, dependency
+# and config changes still deploy every function, and so does anything the
+# detector cannot prove. To force a FULL functions deploy by hand: Actions →
+# Deploy Firebase → Run workflow → target "all" (or "functions").
+#
 # Auth — provide ONE of these GitHub repository secrets (see DEPLOY.md):
 #   FIREBASE_DEPLOY_SERVICE_ACCOUNT_JSON — (preferred) JSON key of a service
 #                                          account in the examsprepzambia
@@ -38,7 +44,7 @@ on:
   workflow_dispatch:
     inputs:
       target:
-        description: "What to deploy"
+        description: "What to deploy. 'all' and 'functions' are FULL deploys of every function, whatever changed."
         required: true
         default: "all"
         type: choice
@@ -94,8 +100,14 @@ jobs:
 
     # Explicit minimum permissions — some org settings restrict actions
     # unless this is stated explicitly.
+    #
+    # actions: read — "Resolve deploy target" reads this workflow's own run
+    # history to find the last commit a push deploy succeeded on. On a public
+    # repository that call is answered without the scope; stated anyway, so
+    # going private cannot break deploys (test:workflow-api-permissions).
     permissions:
       contents: read
+      actions: read
 
     steps:
       - name: Check out repository
@@ -126,6 +138,11 @@ jobs:
       # Prove it before trusting it, the same way the visual gate does.
       - name: Test the deploy-log classifier
         run: npm run test:deploy-log
+
+      # Same reasoning for the module that decides WHICH functions deploy: a
+      # function wrongly left out is stale code behind a green check.
+      - name: Test the affected-functions detector
+        run: npm run test:affected-functions
 
       - name: Install function dependencies
         working-directory: functions
@@ -180,10 +197,27 @@ jobs:
       # and never touches it. Naming a function in --only functions:<name>
       # makes firebase-tools deploy it regardless of the hash. The names arrive
       # through env (never interpolated into the script) and are validated.
+      #
+      # A PUSH deploys only the functions the push changed. firebase-tools
+      # hashes the whole functions/ directory, so a plain `--only functions`
+      # treats one edited file as ~230 changed functions and sends ~230 Cloud
+      # Run updates — which exhausts Cloud Run's "Write requests per minute per
+      # region" quota on every run (1,638 quota errors in one week, Dec 2026).
+      # scripts/deploy/affectedFunctions.js works out, from the import graph,
+      # which exports of functions/index.js a change reaches, and names only
+      # those. It prints plain `functions` (a full deploy) for shared-config
+      # and dependency changes and for anything it cannot prove.
+      #
+      # The comparison is against the last commit a PUSH run of this workflow
+      # SUCCEEDED on — not `github.event.before`. A push whose deploy failed,
+      # or that was dropped from the concurrency queue by a newer one, never
+      # shipped; diffing against it would skip its functions for good. Manual
+      # runs do not move that baseline, which can only cause a repeat deploy.
       - name: Resolve deploy target
         id: target
         env:
           DISPATCH_FUNCTIONS: ${{ github.event.inputs.functions }}
+          GH_TOKEN: ${{ github.token }}
         run: |
           if [ "${{ github.event_name }}" = "workflow_dispatch" ] && [ -n "${DISPATCH_FUNCTIONS// /}" ]; then
             # `read` stops at the first line break, which would quietly drop
@@ -217,9 +251,20 @@ jobs:
               storage)    echo "only=storage"                      >> "$GITHUB_OUTPUT" ;;
             esac
           else
-            # On push, deploy everything. Path filters already ensure this
-            # workflow only runs when a Firebase-relevant file changed.
-            echo "only=firestore,storage,functions" >> "$GITHUB_OUTPUT"
+            # On push: rules and indexes always (they are cheap and idempotent),
+            # plus only the functions this push changed.
+            # Kept on ONE line: test:workflow-api-permissions finds Actions API
+            # calls by line and checks the job grants `actions`.
+            runs_api="repos/${GITHUB_REPOSITORY}/actions/workflows/deploy-firebase.yml/runs?branch=main&event=push&status=success&per_page=1"
+            base=$(gh api "${runs_api}" --jq '.workflow_runs[0].head_sha // empty' 2>/dev/null) || base=""  # /actions/ REST call
+            if [ -z "${base}" ]; then
+              echo "::warning::Could not find the last successful push deploy; deploying every function."
+            fi
+            # Prints `functions`, `functions:a,functions:b`, or nothing. Any
+            # failure inside it — or of the command itself — is a full deploy.
+            fn_only=$(node scripts/deploy/resolveAffectedFunctions.mjs "${base}") || fn_only="functions"
+            echo "Last successful push deploy: ${base:-unknown}"
+            echo "only=firestore,storage${fn_only:+,${fn_only}}" >> "$GITHUB_OUTPUT"
           fi
 
       # Deploy once, fail fast, never trust a 0 exit code.
