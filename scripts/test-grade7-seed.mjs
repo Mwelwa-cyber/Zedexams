@@ -156,12 +156,17 @@ test('2.2 Fruits is a reader-format note with its pictures and exercises', () =>
 for (const [key, title, slug, min] of [
   ['g7sci_n_3_1', '3.1 Separating Substances', '3-1', 6],
   ['g7sci_n_3_2', '3.2 Water Supply Systems', '3-2', 10],
+  ['g7sci_n_4_1', '4.1 The Flower', '4-1', 5],
+  ['g7sci_n_4_2', '4.2 Pollination and Fertilisation', '4-2', 8],
+  ['g7sci_n_4_3', '4.3 Fruits and Seeds', '4-3', 3],
+  ['g7sci_n_4_4', '4.4 Seed Dispersal', '4-4', 6],
+  ['g7sci_n_4_5', '4.5 Propagation', '4-5', 8],
 ]) {
   test(`${title} is a reader-format note with its pictures and exercises`, () => {
     const n = bundle.notes.find((x) => x.seedKey === key)
     assert(n && n.title === title, `${title} note missing or retitled (the term plan opens it by this title)`)
     const types = n.blocks.map((b) => b.type)
-    assert(types.includes('tapexplore') && types.includes('glossary'), 'not in the reader format')
+    assert((types.includes('tapexplore') || types.includes('labeldiagram')) && types.includes('glossary'), 'not in the reader format')
     const urls = JSON.stringify(n.blocks).match(new RegExp(`/notes/g7-sci-${slug}-[a-z]+\\.jpg`, 'g')) || []
     for (const u of urls) assert(existsSync(new URL(`../public${u}`, import.meta.url)), `missing picture ${u}`)
     assert(new Set(urls).size >= min, `expected at least ${min} pictures from the two books`)

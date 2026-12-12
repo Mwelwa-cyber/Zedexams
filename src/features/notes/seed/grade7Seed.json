@@ -3736,39 +3736,178 @@
       "grade": "7",
       "blocks": [
         {
-          "type": "objectives",
-          "items": [
-            "Identify the parts of a flower.",
-            "Explain the functions of the parts of a flower."
+          "id": "gl",
+          "type": "glossary",
+          "entries": [
+            {
+              "word": "reproductive organ",
+              "meaning": "The part of a living thing that makes young ones 🌱",
+              "how": "In a flowering plant, the flower is the part that makes seeds, and seeds grow into new plants.",
+              "examples": [
+                "The flower is the **reproductive organ** of a plant."
+              ]
+            },
+            {
+              "word": "whorl",
+              "meaning": "A ring of flower parts around the top of the stalk",
+              "how": "From the outside in: sepals, petals, stamens, then the pistil in the middle.",
+              "examples": [
+                "The petals form the second **whorl** of a flower."
+              ]
+            },
+            {
+              "word": "receptacle",
+              "meaning": "The swollen top of the flower stalk",
+              "how": "All the other parts of the flower are attached to it.",
+              "examples": [
+                "The sepals, petals and stamens grow from the **receptacle**."
+              ]
+            },
+            {
+              "word": "sepal",
+              "meaning": "A small, usually green, leaf-like part on the outside of a flower 🍃",
+              "how": "Sepals cover and protect the flower while it is still a bud. All the sepals together are the **calyx**.",
+              "examples": [
+                "A **sepal** folds over the young bud to protect it."
+              ]
+            },
+            {
+              "word": "petal",
+              "meaning": "One of the usually brightly coloured parts of a flower 🌸",
+              "how": "Bright petals and scent attract insects and birds. All the petals together are the **corolla**.",
+              "examples": [
+                "The red **petal** of a flower attracts a butterfly."
+              ]
+            },
+            {
+              "word": "stamen",
+              "meaning": "The male part of a flower ♂️",
+              "how": "Each stamen has two parts: an anther on top of a thin filament.",
+              "examples": [
+                "Each **stamen** in a maize tassel hangs out of a small flower."
+              ]
+            },
+            {
+              "word": "anther",
+              "meaning": "The top part of a stamen that makes pollen grains 🟡",
+              "how": "When the pollen is ripe, the anther splits open and the pollen comes out.",
+              "examples": [
+                "Rub an **anther** and yellow dust (pollen) sticks to your finger."
+              ]
+            },
+            {
+              "word": "filament",
+              "meaning": "The thin stalk of a stamen",
+              "how": "It holds the anther up so that its pollen can be carried away.",
+              "examples": [
+                "The **filament** holds the anther in a good position."
+              ]
+            },
+            {
+              "word": "pollen grain",
+              "meaning": "A tiny grain made in the anther that carries the male sex cells",
+              "how": "Wind, water or animals carry pollen grains to a stigma.",
+              "examples": [
+                "Each **pollen grain** is too small to see without a hand lens."
+              ]
+            },
+            {
+              "word": "pistil",
+              "meaning": "The female part of a flower ♀️, also called the carpel",
+              "how": "It has three parts: the stigma, the style and the ovary, with ovules inside the ovary.",
+              "examples": [
+                "The **pistil** stands in the middle of the flower."
+              ]
+            },
+            {
+              "word": "stigma",
+              "meaning": "The top of the pistil that receives pollen grains",
+              "how": "It is sticky or feathery, so pollen grains stick to it.",
+              "examples": [
+                "Each silk of a maize cob ends in a feathery **stigma**."
+              ]
+            },
+            {
+              "word": "style",
+              "meaning": "The narrow stalk that joins the stigma to the ovary",
+              "how": "After pollination, a pollen tube grows down the style to the ovary.",
+              "examples": [
+                "The **style** holds the stigma up."
+              ]
+            },
+            {
+              "word": "ovary",
+              "meaning": "The swollen bottom part of the pistil that holds the ovules",
+              "how": "It protects the ovules. After fertilisation it grows into the fruit.",
+              "examples": [
+                "A pawpaw fruit grows from the **ovary** of a female pawpaw flower."
+              ]
+            },
+            {
+              "word": "ovule",
+              "meaning": "A small round part inside the ovary that holds the female sex cell (the egg cell)",
+              "how": "After fertilisation, each ovule grows into a seed.",
+              "examples": [
+                "Each maize grain grew from one **ovule**."
+              ]
+            },
+            {
+              "word": "nectar",
+              "meaning": "A sweet, sugary liquid made in a flower 🍯",
+              "how": "It is made by small parts called **nectaries**, usually near the bottom of the petals. Bees and birds come to drink it.",
+              "examples": [
+                "Bees make honey from **nectar**."
+              ]
+            },
+            {
+              "word": "pollination",
+              "meaning": "Moving pollen grains from an anther to a stigma",
+              "how": "Wind, water and animals carry the pollen. You learn more about it in 4.2.",
+              "examples": [
+                "When a bee carries pollen from one bean flower to another, that is **pollination**."
+              ]
+            }
           ]
         },
         {
+          "id": "p1",
+          "type": "paragraph",
+          "text": "In this topic you learn how plants reproduce. Many plants, such as maize, beans, mangoes and pawpaws, have flowers. A flower is the [[reproductive organ]] of a plant: it makes the **seeds**, and the seeds later grow into new plants. Each part of a flower has its own job."
+        },
+        {
+          "id": "th1",
           "type": "think",
           "lines": [
-            "Have you ever looked closely inside a flower?",
-            "Which parts do you think help the plant make seeds?"
+            "Pick a flower near your home or school. How many different parts can you see?",
+            "Which parts do you think help the plant to make seeds?"
           ]
         },
         {
+          "id": "t1",
+          "type": "tip",
+          "lines": [
+            "**Easy way to remember:** \"sta**men** = **men**\", so the stamen is the **male** part. The **pistil** in the middle is the female part. The **ovary** becomes the **fruit**, and the **ovules** become the **seeds**."
+          ]
+        },
+        {
+          "id": "h1",
+          "type": "heading",
+          "level": 2,
+          "text": "The parts of a flower 🌸"
+        },
+        {
+          "id": "p2",
           "type": "paragraph",
-          "text": "A flower is the **reproductive organ** of a plant — through it the plant produces seeds that grow into new plants. A flower has male parts, female parts, and other parts that are neither."
+          "text": "Flowers do not all look the same, but most have the same parts. The parts are arranged in rings called [[whorl]]s around the top of the flower stalk. Some parts are **male**, some are **female**, and some are **neither male nor female**."
         },
         {
-          "type": "heading",
-          "level": 3,
-          "text": "Diagram of a flower"
-        },
-        {
+          "id": "img1",
           "type": "image",
-          "url": "/notes/q_flower_parts.png",
-          "caption": "The parts of a flower"
+          "url": "/notes/g7-sci-4-1-parts.jpg",
+          "caption": "🌸 Figure 4.1: the parts of a flower, cut open down the middle"
         },
         {
-          "type": "heading",
-          "level": 3,
-          "text": "Male, female and other parts"
-        },
-        {
+          "id": "tb1",
           "type": "table",
           "headers": [
             "Group",
@@ -3778,108 +3917,759 @@
           "rows": [
             {
               "cells": [
-                "Male parts",
-                "Anthers, filaments, pollen grains",
-                "Stamen"
+                "Male parts ♂️",
+                "Anther and filament",
+                "**Stamen**"
               ]
             },
             {
               "cells": [
-                "Female parts",
-                "Stigma, style, ovary, ovules",
-                "Pistil"
+                "Female parts ♀️",
+                "Stigma, style and ovary (with ovules inside)",
+                "**Pistil** (or **carpel**)"
               ]
             },
             {
               "cells": [
-                "Other parts",
-                "Petals, sepals, stalk",
+                "Neither male nor female",
+                "Sepals, petals, receptacle, stalk, nectaries",
                 "—"
               ]
             }
           ]
         },
         {
-          "type": "keyterms",
+          "id": "n1",
+          "type": "note",
+          "lines": [
+            "**Note:** Most flowers have **both** male and female parts in the same flower, for example bean and pea flowers. Some plants, such as maize and pawpaw, have flowers with only male or only female parts (see below)."
+          ]
+        },
+        {
+          "id": "h2",
+          "type": "heading",
+          "level": 2,
+          "text": "The male parts: stamens 🟡"
+        },
+        {
+          "id": "p3",
+          "type": "paragraph",
+          "text": "The male part of a flower is the [[stamen]]. A flower usually has several stamens. Each stamen has two parts:"
+        },
+        {
+          "id": "b1",
+          "type": "bullets",
+          "items": [
+            "The [[anther]] at the top. It **makes pollen grains**. When the pollen is ripe, the anther splits open.",
+            "The [[filament]], a thin stalk. It **holds up the anther** so that its pollen can be carried away by wind or animals."
+          ]
+        },
+        {
+          "id": "img2",
+          "type": "image",
+          "url": "/notes/g7-sci-4-1-stamen.jpg",
+          "caption": "One stamen: the anther sits on top of the filament. When ripe, the pollen sacs split open and release pollen grains (shown magnified)."
+        },
+        {
+          "id": "p4",
+          "type": "paragraph",
+          "text": "A [[pollen grain]] is very tiny. Pollen grains of different plants have different shapes. Each pollen grain **carries the male sex cells** of the plant."
+        },
+        {
+          "id": "mk1",
+          "type": "mistake",
+          "wrong": "Pollen grains are one of the parts of the stamen, like the anther and the filament.",
+          "correct": "The stamen has only **two** parts: the **anther** and the **filament**. Pollen grains are **made inside the anther** and then leave it."
+        },
+        {
+          "id": "h3",
+          "type": "heading",
+          "level": 2,
+          "text": "The female parts: the pistil 🟢"
+        },
+        {
+          "id": "p5",
+          "type": "paragraph",
+          "text": "The female part of a flower is the [[pistil]]. Book 2 calls it the **carpel**. It stands in the middle of the flower and is where the seeds are made. It has three parts, and the ovules are inside the ovary:"
+        },
+        {
+          "id": "b2",
+          "type": "bullets",
+          "items": [
+            "The [[stigma]] at the top. It **receives (catches) pollen grains**. It is **sticky** or **feathery**, so pollen sticks to it.",
+            "The [[style]], a narrow stalk. It **holds up the stigma** and joins it to the ovary. After pollination, a **pollen tube** grows from the pollen grain down through the style to the ovary.",
+            "The [[ovary]], the swollen part at the bottom. It **makes and protects the ovules**. After fertilisation, the ovary **becomes the fruit**.",
+            "The [[ovule]]s, small round parts inside the ovary. Each ovule holds a **female sex cell** (the egg cell). After fertilisation, each ovule **becomes a seed**."
+          ]
+        },
+        {
+          "id": "t2",
+          "type": "tip",
+          "lines": [
+            "**Count the seeds, count the ovules:** a fruit with many seeds, like a pawpaw, grew from an ovary with many ovules. A mango has one seed, so its ovary had one ovule."
+          ]
+        },
+        {
+          "id": "mk2",
+          "type": "mistake",
+          "wrong": "A flower's pistil has many ovaries.",
+          "correct": "A pistil has **one ovary**, with one or many **ovules** inside it."
+        },
+        {
+          "id": "h4",
+          "type": "heading",
+          "level": 2,
+          "text": "The other parts 🍃"
+        },
+        {
+          "id": "img3",
+          "type": "image",
+          "url": "/notes/g7-sci-4-1-basic.jpg",
+          "caption": "The female parts (stigma, style, ovary) and the male parts (the stamen: anther and filament), with the petal, sepal, receptacle and flower stalk"
+        },
+        {
+          "id": "b3",
+          "type": "bullets",
+          "items": [
+            "**Sepals** ([[sepal]]): small, usually green, leaf-like parts on the outside. They **protect the flower when it is a bud**. Green sepals can also make a little food. All the sepals together are the **calyx**.",
+            "**Petals** ([[petal]]): usually brightly coloured. Their colour and scent **attract insects and birds** for pollination. They also **protect the inner parts**. All the petals together are the **corolla**.",
+            "**Receptacle** ([[receptacle]]): the swollen top of the stalk. **All the flower parts are attached to it.**",
+            "**Flower stalk**: **joins the flower to the plant** and holds it firmly in a good position for [[pollination]].",
+            "**Nectaries**: small parts, usually at the bottom of the petals in the middle of the flower. They **make [[nectar]]**, a sweet liquid that insects and birds drink. As they reach in for it, they pick up pollen."
+          ]
+        },
+        {
+          "id": "n2",
+          "type": "note",
+          "lines": [
+            "**Not every flower is the same.** Some flowers have no sepals. Flowers pollinated by wind, like maize and grass flowers, have tiny dull petals or none at all, and no nectar, because they do not need to attract animals.",
+            "**Sepals after flowering:** in many flowers the sepals dry and fall off after the fruit starts to grow. In some, such as **tomato** and guava, the sepals stay on the fruit.",
+            "**Did you know?** Many flowers have a scent. It tells insects that the flower is ready. Bees make **honey** from the nectar they collect."
+          ]
+        },
+        {
+          "id": "h5",
+          "type": "heading",
+          "level": 2,
+          "text": "What each part does 🔧"
+        },
+        {
+          "id": "tb2",
+          "type": "table",
+          "headers": [
+            "Part",
+            "Group",
+            "What it does"
+          ],
           "rows": [
             {
-              "term": "Anthers",
-              "def": "Produce pollen grains (the male reproductive cells)."
+              "cells": [
+                "**Anther**",
+                "Male",
+                "Makes pollen grains"
+              ]
             },
             {
-              "term": "Stigma",
-              "def": "Receives pollen grains during pollination."
+              "cells": [
+                "**Filament**",
+                "Male",
+                "Holds up the anther"
+              ]
             },
             {
-              "term": "Style",
-              "def": "Tube joining the stigma to the ovary; the pollen tube grows down it."
+              "cells": [
+                "**Stigma**",
+                "Female",
+                "Receives pollen grains"
+              ]
             },
             {
-              "term": "Ovary",
-              "def": "Produces and protects the ovules; becomes a fruit after fertilisation."
+              "cells": [
+                "**Style**",
+                "Female",
+                "Holds up the stigma; the pollen tube grows down it to the ovary"
+              ]
             },
             {
-              "term": "Ovules",
-              "def": "The female reproductive cells; become seeds after fertilisation."
+              "cells": [
+                "**Ovary**",
+                "Female",
+                "Makes and protects the ovules; becomes the fruit"
+              ]
             },
             {
-              "term": "Petals (corolla)",
-              "def": "Often brightly coloured to attract insects."
+              "cells": [
+                "**Ovules**",
+                "Female",
+                "Hold the female sex cells; become the seeds"
+              ]
             },
             {
-              "term": "Sepals (calyx)",
-              "def": "Protect the bud and make food for the young flower."
+              "cells": [
+                "**Sepals**",
+                "Other",
+                "Protect the bud; green ones make a little food"
+              ]
+            },
+            {
+              "cells": [
+                "**Petals**",
+                "Other",
+                "Attract insects and birds; protect the inner parts"
+              ]
+            },
+            {
+              "cells": [
+                "**Nectaries**",
+                "Other",
+                "Make nectar, which attracts insects and birds"
+              ]
+            },
+            {
+              "cells": [
+                "**Receptacle**",
+                "Other",
+                "Holds all the flower parts"
+              ]
+            },
+            {
+              "cells": [
+                "**Stalk**",
+                "Other",
+                "Joins the flower to the plant and holds it in position"
+              ]
             }
           ]
         },
         {
+          "id": "p6",
+          "type": "paragraph",
+          "text": "The parts work together to make seeds. Here is the journey in short. You will learn the details in 4.2 and 4.3."
+        },
+        {
+          "id": "fl1",
+          "type": "flow",
+          "steps": [
+            {
+              "text": "The anther makes pollen grains",
+              "note": "the filament holds it up"
+            },
+            {
+              "text": "Pollen lands on a stigma",
+              "note": "carried by wind, water or animals: this is pollination"
+            },
+            {
+              "text": "A pollen tube grows down the style",
+              "note": "it carries the male sex cell to an ovule in the ovary"
+            },
+            {
+              "text": "Fertilisation in the ovary",
+              "note": "the male sex cell joins the female sex cell in the ovule"
+            },
+            {
+              "text": "Ovules become seeds, the ovary becomes the fruit",
+              "note": "petals, stamens, stigma and style wither and fall off"
+            }
+          ]
+        },
+        {
+          "id": "h6",
+          "type": "heading",
+          "level": 2,
+          "text": "Label the flower 🔢"
+        },
+        {
+          "id": "p7",
+          "type": "paragraph",
+          "text": "Now label a flower yourself. Put each part name in its box."
+        },
+        {
+          "id": "ld1",
+          "type": "labeldiagram",
+          "url": "/notes/g7-sci-4-1-label.jpg",
+          "alt": "A flower cut open down the middle, with ten empty label boxes",
+          "instructions": "Drag each word onto the right box, or tap a word and then tap a box. Then press Check. Just like the exam!",
+          "items": [
+            {
+              "key": "stigma",
+              "label": "Stigma",
+              "x": 0.703,
+              "y": 0.053
+            },
+            {
+              "key": "style",
+              "label": "Style",
+              "x": 0.248,
+              "y": 0.217
+            },
+            {
+              "key": "anther",
+              "label": "Anther",
+              "x": 0.801,
+              "y": 0.224
+            },
+            {
+              "key": "petal",
+              "label": "Petal",
+              "x": 0.89,
+              "y": 0.348
+            },
+            {
+              "key": "filament",
+              "label": "Filament",
+              "x": 0.89,
+              "y": 0.455
+            },
+            {
+              "key": "sepal",
+              "label": "Sepal",
+              "x": 0.89,
+              "y": 0.576
+            },
+            {
+              "key": "recep",
+              "label": "Receptacle",
+              "x": 0.89,
+              "y": 0.703
+            },
+            {
+              "key": "stalk",
+              "label": "Flower stalk",
+              "x": 0.89,
+              "y": 0.83
+            },
+            {
+              "key": "ovary",
+              "label": "Ovary",
+              "x": 0.113,
+              "y": 0.54
+            },
+            {
+              "key": "ovule",
+              "label": "Ovule",
+              "x": 0.143,
+              "y": 0.664
+            }
+          ]
+        },
+        {
+          "id": "th2",
+          "type": "think",
+          "lines": [
+            "Which of the parts you labelled are male parts? Which are female parts?",
+            "Answer: male = anther and filament (the stamen); female = stigma, style, ovary and ovules (the pistil)."
+          ]
+        },
+        {
+          "id": "h7",
+          "type": "heading",
+          "level": 2,
+          "text": "Flowers with only male or only female parts 🌽"
+        },
+        {
+          "id": "p8",
+          "type": "paragraph",
+          "text": "In some plants, a flower has **only male parts** or **only female parts**. **Maize** is a good example. Its male flowers and female flowers are on the **same plant**, but in different places."
+        },
+        {
+          "id": "img5",
+          "type": "image",
+          "url": "/notes/g7-sci-4-1-maize.jpg",
+          "caption": "🌽 Figure 4.2: (a) the female parts of maize on the young cob, where the silks are long styles with feathery stigmas; (b) the male parts in the tassel, where anthers hang out on long filaments"
+        },
+        {
+          "id": "tb3",
+          "type": "table",
+          "headers": [
+            "",
+            "Male flowers ♂️",
+            "Female flowers ♀️"
+          ],
+          "rows": [
+            {
+              "cells": [
+                "Where on the maize plant?",
+                "In the **tassel** at the top",
+                "On the **cob** in the middle of the plant"
+              ]
+            },
+            {
+              "cells": [
+                "What we see",
+                "Many small flowers with anthers hanging out",
+                "Long silks coming out of the husk"
+              ]
+            },
+            {
+              "cells": [
+                "Job",
+                "Make pollen, which the wind blows away",
+                "Catch pollen; the ovules become maize grains"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "n3",
           "type": "note",
           "lines": [
-            "In a maize plant the male parts (tassels) are separate from the female parts. In a pawpaw plant the male and female flowers are on different plants."
+            "**Did you know?** Each silk on a maize cob is joined to **one ovule**. Each ovule that is fertilised becomes **one maize grain**. A cob with gaps had some silks that caught no pollen.",
+            "Pumpkins also have separate male and female flowers on the same plant. Only the female flowers grow into pumpkins."
           ]
         },
         {
-          "type": "tip",
-          "lines": [
-            "Draw and label a flower from memory. Remember: stamen = male, pistil = female. The ovary becomes the fruit."
-          ]
+          "id": "p9",
+          "type": "paragraph",
+          "text": "**Pawpaw** is different again: most pawpaw trees are **either male or female**. A **male pawpaw tree** has many small flowers on long, hanging stalks. They make pollen but **no fruit**. A **female pawpaw tree** has bigger flowers close to the trunk. Each has an ovary that grows into a pawpaw. (A few pawpaw trees have flowers with both parts.)"
         },
         {
-          "type": "quickcheck",
-          "q": "Which part receives pollen during pollination?",
-          "a": "The stigma.",
-          "level": "Easy"
-        },
-        {
-          "type": "quickcheck",
-          "q": "What does the ovary become after fertilisation?",
-          "a": "A fruit.",
-          "level": "Medium"
-        },
-        {
+          "id": "mk3",
           "type": "mistake",
-          "wrong": "The stamen is the female part of a flower.",
-          "correct": "The stamen is the male part; the pistil is the female part."
+          "wrong": "A pawpaw tree with long hanging bunches of small flowers is a female tree.",
+          "correct": "That is a **male** pawpaw tree. Its flowers have only stamens, so it makes pollen but no pawpaws. Female flowers sit **close to the trunk** and grow into fruit."
         },
         {
-          "type": "exam",
-          "q": "Name the male parts of a flower.",
-          "a": "The anthers, filaments and pollen grains, together called the stamen."
+          "id": "h8",
+          "type": "heading",
+          "level": 2,
+          "text": "Activity: take a flower apart 🔍"
         },
         {
-          "type": "summary",
+          "id": "p10",
+          "type": "paragraph",
+          "text": "**You need:** a few flowers (for example petunias, lilies or any large garden flower), a hand lens, tweezers, a razor blade or scalpel (a small, very sharp knife), white paper and a notebook. **Caution:** pick only a few flowers, do not damage the plants, and let your teacher help with the blade."
+        },
+        {
+          "id": "nm1",
+          "type": "numbers",
           "items": [
-            "A flower is the reproductive organ of a plant.",
-            "Male parts = stamen; female parts = pistil.",
-            "The stigma receives pollen; the ovary becomes a fruit and ovules become seeds.",
-            "Petals attract insects; sepals protect the bud."
+            "Divide your paper into four parts: Sepals, Petals, Male parts, Female parts.",
+            "Look at the flower from the top and sides with a hand lens. Note the colour of the petals and of the sepals. Draw what you see.",
+            "Start at the outside. Pull off the sepals and put them on the paper.",
+            "Pull off the petals and put them on the paper.",
+            "Find the stamens. Rub an anther gently with your finger. What do you see? Pull off the stamens and put them on the paper.",
+            "Only the pistil is left on the stalk. Cut it carefully down the middle, from the stigma to the swollen base. Draw what you see.",
+            "Look inside the ovary with the hand lens. Count each kind of part and compare with other groups."
           ]
         },
         {
+          "id": "n4",
+          "type": "note",
+          "lines": [
+            "**What you should find:** the outside parts are the **sepals**, the **petals** and the **stalk**. Yellow dust from the anther (pollen) sticks to your finger. The stamens are thin **filaments** with **anthers** on top. In the middle is the pistil: the **stigma** at the top, the **style** below it, and the swollen **ovary** at the base. The small round objects inside the ovary are the **ovules**.",
+            "The stigma is not the same in every flower: it may be flat, round, sticky or feathery."
+          ]
+        },
+        {
+          "id": "h9",
+          "type": "heading",
+          "level": 2,
+          "text": "Words to know 📖"
+        },
+        {
+          "id": "kt1",
+          "type": "keyterms",
+          "rows": [
+            {
+              "term": "Flower",
+              "def": "the reproductive organ of a plant; it makes seeds"
+            },
+            {
+              "term": "Stamen",
+              "def": "the male part of a flower: anther + filament"
+            },
+            {
+              "term": "Anther / filament",
+              "def": "makes pollen grains / holds up the anther"
+            },
+            {
+              "term": "Pistil (carpel)",
+              "def": "the female part of a flower: stigma + style + ovary"
+            },
+            {
+              "term": "Stigma / style",
+              "def": "receives pollen / holds up the stigma; the pollen tube grows down it"
+            },
+            {
+              "term": "Ovary / ovules",
+              "def": "holds and protects the ovules, becomes the fruit / hold the female sex cells, become the seeds"
+            },
+            {
+              "term": "Sepals (calyx)",
+              "def": "protect the flower when it is a bud"
+            },
+            {
+              "term": "Petals (corolla)",
+              "def": "attract insects and birds; protect the inner parts"
+            },
+            {
+              "term": "Receptacle",
+              "def": "the swollen top of the stalk that holds the flower parts"
+            },
+            {
+              "term": "Nectaries",
+              "def": "make nectar, a sweet liquid that attracts animals"
+            }
+          ]
+        },
+        {
+          "id": "h10",
+          "type": "heading",
+          "level": 2,
+          "text": "Check yourself ✏️"
+        },
+        {
+          "id": "sc1",
+          "type": "sectioncheck",
+          "q": "Which part of a flower makes pollen grains?",
+          "options": [
+            {
+              "text": "The stigma",
+              "correct": false
+            },
+            {
+              "text": "The anther",
+              "correct": true
+            },
+            {
+              "text": "The ovary",
+              "correct": false
+            }
+          ],
+          "remediation": {
+            "explain": "The **anther** is the top part of the stamen. Pollen grains are made inside it. The stigma only **receives** pollen.",
+            "example": "Rub an anther and yellow pollen sticks to your finger.",
+            "retryQ": "Try again: Which part holds up the anther?",
+            "retryOptions": [
+              {
+                "text": "The filament",
+                "correct": true
+              },
+              {
+                "text": "The style",
+                "correct": false
+              },
+              {
+                "text": "The sepal",
+                "correct": false
+              }
+            ],
+            "retryHint": "Hint: anther + this thin stalk = stamen."
+          }
+        },
+        {
+          "id": "sc2",
+          "type": "sectioncheck",
+          "q": "The female part of a flower is called the …",
+          "options": [
+            {
+              "text": "stamen",
+              "correct": false
+            },
+            {
+              "text": "pistil",
+              "correct": true
+            },
+            {
+              "text": "calyx",
+              "correct": false
+            }
+          ],
+          "remediation": {
+            "explain": "The **pistil** (carpel) is the female part: stigma, style and ovary. The **stamen** is the male part. The **calyx** is all the sepals.",
+            "example": "Stamen = male; pistil = female.",
+            "retryQ": "Try again: Which of these is a female part?",
+            "retryOptions": [
+              {
+                "text": "Filament",
+                "correct": false
+              },
+              {
+                "text": "Petal",
+                "correct": false
+              },
+              {
+                "text": "Style",
+                "correct": true
+              }
+            ],
+            "retryHint": "Hint: it joins the stigma to the ovary."
+          }
+        },
+        {
+          "id": "sc3",
+          "type": "sectioncheck",
+          "q": "After fertilisation, which part becomes the fruit?",
+          "options": [
+            {
+              "text": "The ovary",
+              "correct": true
+            },
+            {
+              "text": "The ovule",
+              "correct": false
+            },
+            {
+              "text": "The petal",
+              "correct": false
+            }
+          ],
+          "remediation": {
+            "explain": "The **ovary** grows into the **fruit**. The **ovules** inside it become the **seeds**.",
+            "example": "The pawpaw fruit grew from an ovary; its many seeds grew from many ovules.",
+            "retryQ": "Try again: After fertilisation, the ovules become …",
+            "retryOptions": [
+              {
+                "text": "fruits",
+                "correct": false
+              },
+              {
+                "text": "seeds",
+                "correct": true
+              },
+              {
+                "text": "petals",
+                "correct": false
+              }
+            ],
+            "retryHint": "Hint: each maize grain grew from one ovule."
+          }
+        },
+        {
+          "id": "sc4",
+          "type": "sectioncheck",
+          "q": "What is the main job of the sepals?",
+          "options": [
+            {
+              "text": "To make pollen",
+              "correct": false
+            },
+            {
+              "text": "To protect the flower when it is a bud",
+              "correct": true
+            },
+            {
+              "text": "To catch pollen",
+              "correct": false
+            }
+          ],
+          "remediation": {
+            "explain": "**Sepals** are leaf-like and usually green. They cover the young bud and protect it. Green sepals can also make a little food.",
+            "example": "Before a flower opens, the green sepals are wrapped around it.",
+            "retryQ": "Try again: What do brightly coloured petals do?",
+            "retryOptions": [
+              {
+                "text": "Attract insects and birds",
+                "correct": true
+              },
+              {
+                "text": "Make ovules",
+                "correct": false
+              },
+              {
+                "text": "Join the flower to the plant",
+                "correct": false
+              }
+            ],
+            "retryHint": "Hint: think of a butterfly visiting a red flower."
+          }
+        },
+        {
+          "id": "qc1",
+          "type": "quickcheck",
+          "level": "Easy",
+          "q": "What is the name given to the male parts of a flower?",
+          "a": "The stamen (the anther and the filament)."
+        },
+        {
+          "id": "qc2",
+          "type": "quickcheck",
+          "level": "Easy",
+          "q": "What is the name given to the female parts of a flower?",
+          "a": "The pistil, also called the carpel."
+        },
+        {
+          "id": "qc3",
+          "type": "quickcheck",
+          "level": "Easy",
+          "q": "List the female parts of a flower.",
+          "a": "The stigma, the style and the ovary, with ovules inside the ovary."
+        },
+        {
+          "id": "qc4",
+          "type": "quickcheck",
+          "level": "Easy",
+          "q": "List the male parts of a flower.",
+          "a": "The anther and the filament (together, the stamen). Pollen grains are made in the anther."
+        },
+        {
+          "id": "qc5",
+          "type": "quickcheck",
+          "level": "Medium",
+          "q": "Fill the gaps: ______ carry the male sex cells of a flower and ______ contain the female sex cells.",
+          "a": "Pollen grains; ovules."
+        },
+        {
+          "id": "qc6",
+          "type": "quickcheck",
+          "level": "Medium",
+          "q": "State two functions of sepals in a flower.",
+          "a": "They protect the flower at bud stage. Green sepals can also make a little food for the young flower."
+        },
+        {
+          "id": "qc7",
+          "type": "quickcheck",
+          "level": "Medium",
+          "q": "Give two functions of the corolla (the petals) in a flower.",
+          "a": "They attract insects and birds for pollination with their bright colours and scent, and they protect the inner parts of the flower."
+        },
+        {
+          "id": "qc8",
+          "type": "quickcheck",
+          "level": "Hard",
+          "q": "What will happen to a flower if the stigma is cut off?",
+          "a": "It cannot receive pollen grains, so pollination and fertilisation cannot take place. No seeds or fruit form, and the flower withers and falls off."
+        },
+        {
+          "id": "qc9",
+          "type": "quickcheck",
+          "level": "Medium",
+          "q": "Match each part with its function: 1 Ovary, 2 Petal, 3 Anther, 4 Filament, 5 Sepal. Functions: (a) attracts pollinators (b) supports the flower (c) protects a developing bud (d) produces pollen grains (e) holds up an anther (f) produces ovules.",
+          "a": "1-f, 2-a, 3-d, 4-e, 5-c. (b, supports the flower, is the job of the stalk.)"
+        },
+        {
+          "id": "qc10",
+          "type": "quickcheck",
+          "level": "Medium",
+          "q": "Name the two male parts of a flower and give the function of each.",
+          "a": "Anther: makes pollen grains. Filament: holds up the anther."
+        },
+        {
+          "id": "qc11",
+          "type": "quickcheck",
+          "level": "Easy",
+          "q": "Fertilisation in plants takes place in the ______.",
+          "a": "Ovary."
+        },
+        {
+          "id": "qc12",
+          "type": "quickcheck",
+          "level": "Hard",
+          "q": "A farmer has a pawpaw tree with long hanging bunches of small flowers. It never bears fruit. Explain why.",
+          "a": "It is a male pawpaw tree. Its flowers have only stamens and no ovaries, so they make pollen but cannot become fruit."
+        },
+        {
+          "id": "qz1",
           "type": "quiz",
           "quizKey": "4.1 The Flower",
           "quizTitle": "4.1 The Flower — Practice Quiz",
           "questionCount": 12
+        },
+        {
+          "id": "ex1",
+          "type": "exam",
+          "q": "Exam alert: questions often ask you to name the male or female parts, label a flower drawing, or match a part to its job.",
+          "a": "Male = stamen = anther (makes pollen) + filament (holds up the anther). Female = pistil = stigma (receives pollen) + style + ovary (becomes the fruit) with ovules (become the seeds). Sepals protect the bud; petals attract insects."
         }
       ]
     },
@@ -3890,124 +4680,874 @@
       "grade": "7",
       "blocks": [
         {
-          "type": "objectives",
-          "items": [
-            "Describe pollination and identify its agents.",
-            "Describe fertilisation in flowering plants."
-          ]
-        },
-        {
-          "type": "think",
-          "lines": [
-            "How does pollen get from one flower to another?",
-            "What do you think bees do for flowers?"
-          ]
-        },
-        {
-          "type": "keyterms",
-          "rows": [
+          "id": "gl",
+          "type": "glossary",
+          "entries": [
             {
-              "term": "Pollination",
-              "def": "The transfer of pollen from the anther to the stigma."
+              "word": "pollination",
+              "meaning": "Moving pollen grains from an anther to a stigma 🌼",
+              "how": "An agent such as wind or a bee carries the pollen. It must land on a flower of the same kind.",
+              "examples": [
+                "A bee carrying pollen from one bean flower to another causes **pollination**."
+              ]
             },
             {
-              "term": "Cross-pollination",
-              "def": "Pollen carried to a different plant of the same kind."
+              "word": "self-pollination",
+              "meaning": "Pollen moves to the stigma of the same flower, or of another flower on the same plant",
+              "how": "Only one parent plant is involved.",
+              "examples": [
+                "Pollen falling from a maize tassel onto the silks of the same plant is **self-pollination**."
+              ]
             },
             {
-              "term": "Fertilisation",
-              "def": "The joining of a pollen grain and an ovule."
+              "word": "cross-pollination",
+              "meaning": "Pollen moves to the stigma of a flower on a different plant of the same kind 🔄",
+              "how": "Two parent plants are involved, so the young plants get features from both.",
+              "examples": [
+                "Wind blowing pollen from one maize plant to the silks of another is **cross-pollination**."
+              ]
             },
             {
-              "term": "Pollen tube",
-              "def": "The tube that carries the male cells to the ovary."
+              "word": "agent of pollination",
+              "meaning": "Something that carries pollen from an anther to a stigma",
+              "how": "The agents are wind, water and animals such as insects, birds and bats.",
+              "examples": [
+                "Wind is the **agent of pollination** for maize."
+              ]
+            },
+            {
+              "word": "pollinator",
+              "meaning": "An animal that carries pollen from flower to flower 🐝",
+              "how": "It visits flowers for nectar or pollen, and pollen sticks to its body.",
+              "examples": [
+                "A bee is a **pollinator**."
+              ]
+            },
+            {
+              "word": "nectar",
+              "meaning": "A sweet, sugary liquid made at the base of many flowers 🍯",
+              "how": "It is food for insects, birds and bats. While they drink it, they pick up pollen.",
+              "examples": [
+                "Bees make honey from **nectar**."
+              ]
+            },
+            {
+              "word": "nectar guides",
+              "meaning": "Lines or patterns on petals that lead insects to the nectar",
+              "how": "Insects follow them into the middle of the flower, past the anthers and stigma.",
+              "examples": [
+                "The dark lines on some petals are **nectar guides**."
+              ]
+            },
+            {
+              "word": "hand-pollination",
+              "meaning": "People moving pollen from an anther to a stigma by hand 🖌️",
+              "how": "They use a small paintbrush or stick when there are not enough insects.",
+              "examples": [
+                "Dusting pumpkin pollen onto a stigma with a brush is **hand-pollination**."
+              ]
+            },
+            {
+              "word": "fertilisation",
+              "meaning": "The joining of a male sex cell with a female sex cell (the egg cell) 🧬",
+              "how": "In a flower, a male nucleus from the pollen tube joins the egg cell inside an ovule.",
+              "examples": [
+                "**Fertilisation** happens inside the ovary, after pollination."
+              ]
+            },
+            {
+              "word": "pollen tube",
+              "meaning": "A thin tube that grows from a pollen grain down through the style",
+              "how": "It carries the male nucleus to the ovule. The pollen grain itself stays on the stigma.",
+              "examples": [
+                "The **pollen tube** grows through the style into the ovary."
+              ]
+            },
+            {
+              "word": "male nucleus",
+              "meaning": "The male sex cell carried inside a pollen grain",
+              "how": "It moves down the pollen tube and joins the egg cell.",
+              "examples": [
+                "The **male nucleus** travels down the pollen tube to the ovule."
+              ]
+            },
+            {
+              "word": "egg cell",
+              "meaning": "The female sex cell found inside an ovule 🥚",
+              "how": "It waits inside the ovule until a male nucleus joins it.",
+              "examples": [
+                "Each ovule has one **egg cell**."
+              ]
+            },
+            {
+              "word": "zygote",
+              "meaning": "The first cell made when a male nucleus and an egg cell join",
+              "how": "It divides again and again to grow into the embryo.",
+              "examples": [
+                "After fertilisation, the **zygote** is inside the ovule."
+              ]
+            },
+            {
+              "word": "embryo",
+              "meaning": "The tiny young plant inside a seed 🌱",
+              "how": "It grows from the zygote. When the seed germinates, the embryo grows into a new plant.",
+              "examples": [
+                "A bean seed holds a bean **embryo**."
+              ]
             }
           ]
         },
         {
+          "id": "p1",
           "type": "paragraph",
-          "text": "**Pollination** is the transfer of pollen grains from the anthers to the stigma of a flower."
+          "text": "In 4.1 we learnt that the anthers make pollen grains and the ovary holds the ovules. Before a flower can make seeds and fruits, two things must happen, one after the other: first [[pollination]], then [[fertilisation]]. If no pollination takes place, there are no fruits and no seeds."
         },
         {
-          "type": "bullets",
-          "items": [
-            "**Self-pollination** — pollen moves to the stigma of the same flower (or same plant).",
-            "**Cross-pollination** — pollen moves to the stigma of a different plant of the same kind."
-          ]
-        },
-        {
-          "type": "heading",
-          "level": 3,
-          "text": "Agents of pollination"
-        },
-        {
-          "type": "paragraph",
-          "text": "Agents carry pollen from the anthers to the stigma: **wind, water,** and **animals** such as insects and birds. Animals are attracted by bright petals and scent, and visit for nectar; pollen sticks to them and is carried to other flowers."
-        },
-        {
-          "type": "heading",
-          "level": 3,
-          "text": "Fertilisation"
-        },
-        {
-          "type": "paragraph",
-          "text": "**Fertilisation** is the joining (fusion) of a pollen grain and an ovule to form a **zygote**, which grows into a seed. It happens in the ovary. After pollen lands on the stigma, a pollen tube grows down through the style to the ovary."
-        },
-        {
-          "type": "picture",
-          "caption": "Pollen tube growing to the ovary",
+          "id": "th1",
+          "type": "think",
           "lines": [
-            "A pollen grain rests on the stigma at the top.",
-            "A pollen tube grows down through the style towards the ovary.",
-            "Inside the ovary are the ovules, which the pollen grains reach and fertilise."
+            "How does pollen get from a maize tassel to the silks?",
+            "Why do bees and butterflies keep visiting flowers? What do they do for the flowers?"
           ]
         },
         {
-          "type": "paragraph",
-          "text": "After fertilisation: the ovule becomes a seed and the ovary becomes a fruit. The petals, style, filament, stigma and anthers drop off; the sepals dry up later."
-        },
-        {
+          "id": "t1",
           "type": "tip",
           "lines": [
-            "Do not confuse the two: pollination (pollen to stigma) happens FIRST; fertilisation (pollen + ovule) happens after, inside the ovary."
+            "**Pollination comes FIRST:** pollen goes from the anther to the stigma (on the outside of the flower).",
+            "**Fertilisation comes SECOND:** a male sex cell joins the egg cell inside an ovule (deep inside the ovary)."
           ]
         },
         {
-          "type": "quickcheck",
-          "q": "What is pollination?",
-          "a": "The transfer of pollen grains from the anther to the stigma.",
-          "level": "Easy"
+          "id": "h1",
+          "type": "heading",
+          "level": 2,
+          "text": "What is pollination? 🌼"
         },
         {
-          "type": "quickcheck",
-          "q": "Where does fertilisation take place in a plant?",
-          "a": "In the ovary.",
-          "level": "Medium"
+          "id": "p2",
+          "type": "paragraph",
+          "text": "**Pollination** is the transfer (movement) of pollen grains from the **anther** of a flower to the **stigma** of a flower of the **same kind**. Maize pollen must land on maize silks; it is no use on a bean flower. Remember: a **pollen grain** is not itself the male sex cell; it **contains** the male sex cell (the [[male nucleus]]). An **ovule** **contains** the female sex cell (the [[egg cell]])."
         },
         {
-          "type": "mistake",
-          "wrong": "Pollination and fertilisation are the same thing.",
-          "correct": "Pollination (pollen to stigma) happens first; fertilisation (pollen joins the ovule) happens after."
+          "id": "h2",
+          "type": "heading",
+          "level": 2,
+          "text": "Self-pollination and cross-pollination 🔄"
         },
         {
-          "type": "exam",
-          "q": "Name three agents of pollination.",
-          "a": "Wind, water and animals (such as insects and birds)."
+          "id": "p3",
+          "type": "paragraph",
+          "text": "There are two types of pollination. In [[self-pollination]], pollen goes from an anther to the stigma of the **same flower**, or of **another flower on the same plant**."
         },
         {
-          "type": "summary",
+          "id": "img1",
+          "type": "image",
+          "url": "/notes/g7-sci-4-2-self.jpg",
+          "caption": "Figure 4.4: self-pollination in one flower. Pollen falls from the anthers onto the stigma of the same flower"
+        },
+        {
+          "id": "img2",
+          "type": "image",
+          "url": "/notes/g7-sci-4-2-wind.jpg",
+          "caption": "🌽 Figure 4.6: self-pollination on one maize plant. wind carries pollen from the tassel (male flowers) down to the silks (female flowers) of the same plant"
+        },
+        {
+          "id": "p4",
+          "type": "paragraph",
+          "text": "In [[cross-pollination]], pollen goes from a flower on one plant to the stigma of a flower on a **different plant of the same kind**."
+        },
+        {
+          "id": "img3",
+          "type": "image",
+          "url": "/notes/g7-sci-4-2-cross.jpg",
+          "caption": "Figure 4.5: cross-pollination. Wind blows pollen from the tassel of one maize plant to the silks of another maize plant"
+        },
+        {
+          "id": "tb1",
+          "type": "table",
+          "headers": [
+            "Self-pollination",
+            "Cross-pollination"
+          ],
+          "rows": [
+            {
+              "cells": [
+                "Same flower, or another flower on the **same plant**",
+                "A flower on a **different plant** of the same kind"
+              ]
+            },
+            {
+              "cells": [
+                "One parent plant",
+                "Two parent plants"
+              ]
+            },
+            {
+              "cells": [
+                "Young plants are like the one parent",
+                "Young plants get features from **both** parents, so they are often stronger"
+              ]
+            },
+            {
+              "cells": [
+                "Needs no second plant nearby",
+                "Often more seeds, better harvests and bigger, better fruits"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "h3",
+          "type": "heading",
+          "level": 2,
+          "text": "Agents of pollination 🌬️"
+        },
+        {
+          "id": "p5",
+          "type": "paragraph",
+          "text": "Pollen cannot walk! Something must carry it. Anything that carries pollen from an anther to a stigma is an [[agent of pollination]]. Each kind of flower has its own agent."
+        },
+        {
+          "id": "b1",
+          "type": "bullets",
           "items": [
-            "Pollination = transfer of pollen from anther to stigma (self or cross).",
-            "Agents of pollination: wind, water, animals.",
-            "Fertilisation = fusion of a pollen grain and an ovule to form a zygote, in the ovary.",
-            "After fertilisation: ovule → seed, ovary → fruit."
+            "**Wind** 🌬️, for example maize, sorghum, millet, wheat and grasses such as thatching grass.",
+            "**Water** 💧, only a few water weeds.",
+            "**Animals** 🐝: insects (bees, butterflies, moths, wasps), birds (sunbirds) and mammals (bats, mice). An animal that pollinates is a [[pollinator]].",
+            "**People** 🖌️ sometimes help too, by [[hand-pollination]]."
           ]
         },
         {
+          "id": "h4",
+          "type": "heading",
+          "level": 2,
+          "text": "Wind pollination 🌽"
+        },
+        {
+          "id": "p6",
+          "type": "paragraph",
+          "text": "Many flowers, especially grasses and cereals, are pollinated by wind. Their flowers are small and plain, with no bright petals, no scent and no nectar, because they do not need to attract animals."
+        },
+        {
+          "id": "b2",
+          "type": "bullets",
+          "items": [
+            "The anthers **hang outside** the flower on long filaments, so the wind shakes the pollen out.",
+            "They make **huge amounts** of pollen, because most of it is blown away and lost.",
+            "The pollen is **small, light, smooth and dry**, so it floats in the air.",
+            "The stigmas are **large and feathery** and hang outside the flower, like a net to catch pollen. Maize silks are long styles with feathery stigmas."
+          ]
+        },
+        {
+          "id": "mk1",
+          "type": "mistake",
+          "wrong": "Maize is pollinated by rain water.",
+          "correct": "Maize is **wind**-pollinated: the wind carries pollen from the tassels to the silks. Rain usually washes pollen away instead of pollinating."
+        },
+        {
+          "id": "h5",
+          "type": "heading",
+          "level": 2,
+          "text": "Water pollination 💧"
+        },
+        {
+          "id": "p7",
+          "type": "paragraph",
+          "text": "Water pollination is **not common**. It happens in a few water weeds and pond weeds, such as *Hydrilla*. These plants have small flowers with lots of pollen and large, feathery stigmas. The anthers release pollen into the water. The pollen floats or drifts in the water until it reaches another flower of the same kind, and the stigma catches it. Most water plants, such as water lilies, hold their flowers up in the air, where insects or wind pollinate them."
+        },
+        {
+          "id": "h6",
+          "type": "heading",
+          "level": 2,
+          "text": "Animal pollination 🐝"
+        },
+        {
+          "id": "p8",
+          "type": "paragraph",
+          "text": "Animals are attracted to flowers by **bright petals** and a **nice scent**. They come for food: [[nectar]], a sweet, sugary liquid made at the base of the flower, and sometimes pollen too. As they feed, they brush against the anthers and pollen sticks to their bodies. At the next flower of the same kind, some of that pollen rubs onto the stigma."
+        },
+        {
+          "id": "img4",
+          "type": "image",
+          "url": "/notes/g7-sci-4-2-insect.jpg",
+          "caption": "🦋 Left: a butterfly drinks nectar while pollen collects on its legs. Right: a hairy bee collects pollen and nectar."
+        },
+        {
+          "id": "img4b",
+          "type": "image",
+          "url": "/notes/g7-sci-4-2-bird.jpg",
+          "caption": "🐦 Figure 4.7: a sunbird drinks nectar. Pollen from the anthers rubs onto its head and is carried to the stigma of the next flower."
+        },
+        {
+          "id": "img5",
+          "type": "image",
+          "url": "/notes/g7-sci-4-2-sunbird.jpg",
+          "caption": "A malachite sunbird feeds on nectar from red aloe flowers. Sunbirds are Zambia's nectar-feeding birds."
+        },
+        {
+          "id": "p9",
+          "type": "paragraph",
+          "text": "**Tap each pollinator** to see which flowers it visits and how it carries pollen."
+        },
+        {
+          "id": "te1",
+          "type": "tapexplore",
+          "items": [
+            {
+              "key": "insects",
+              "name": "Insects 🐝",
+              "url": "/notes/g7-sci-4-2-insect.jpg",
+              "role": "Bees, butterflies, moths and wasps visit brightly coloured, scented flowers with nectar. Some petals have [[nectar guides]] that lead the insect to the nectar.",
+              "parts": "Pollen sticks to the tiny hairs on their bodies and legs. Examples: beans, pumpkins, watermelons, passion fruit, sunflowers, oranges and avocados. Flowers that open at night for moths are pale but strongly scented."
+            },
+            {
+              "key": "birds",
+              "name": "Birds 🐦",
+              "url": "/notes/g7-sci-4-2-sunbird.jpg",
+              "role": "Sunbirds feed on flowers that are usually **red or orange**, shaped like a tube, with lots of nectar, such as aloes.",
+              "parts": "The bird pushes its long, curved beak into the tube. Pollen rubs onto its head and neck and is carried to the next flower. These flowers have little or no scent, because birds have a poor sense of smell."
+            },
+            {
+              "key": "bats",
+              "name": "Bats 🦇",
+              "role": "Bats feed at night on large, white or pale flowers with a strong scent and lots of nectar, such as the flowers of the **baobab** (mubuyu) tree.",
+              "parts": "As a bat drinks nectar, its face and head get covered with pollen, which it carries to the next flower."
+            },
+            {
+              "key": "small-mammals",
+              "name": "Small mammals 🐭",
+              "role": "Some small mammals, such as mice, also visit flowers at night.",
+              "parts": "Pollen sticks to their fur as they feed on nectar."
+            },
+            {
+              "key": "people",
+              "name": "People 🖌️",
+              "role": "In [[hand-pollination]], a farmer moves pollen from an anther to a stigma with a small paintbrush or stick.",
+              "parts": "Farmers do this when there are too few insects, or to breed a certain kind of plant. When wild bees disappeared from some farms in China, people hand-pollinated apple and pear trees."
+            }
+          ]
+        },
+        {
+          "id": "n4",
+          "type": "note",
+          "lines": [
+            "**Did you know?** About a third of the food crops we eat depend on animals such as bees for pollination. That is why bees are so important to fruit farmers. Some farmers even bring beehives to their farms when the trees are flowering."
+          ]
+        },
+        {
+          "id": "h7",
+          "type": "heading",
+          "level": 2,
+          "text": "Wind or insect? Comparing flowers ⚖️"
+        },
+        {
+          "id": "tb2",
+          "type": "table",
+          "headers": [
+            "Feature",
+            "Wind-pollinated 🌬️",
+            "Insect-pollinated 🐝"
+          ],
+          "rows": [
+            {
+              "cells": [
+                "Petals",
+                "Small, dull or none",
+                "Large and brightly coloured"
+              ]
+            },
+            {
+              "cells": [
+                "Scent and nectar",
+                "None",
+                "Usually scented, with nectar"
+              ]
+            },
+            {
+              "cells": [
+                "Anthers",
+                "Hang outside the flower on long filaments",
+                "Inside the flower, where insects brush them"
+              ]
+            },
+            {
+              "cells": [
+                "Pollen",
+                "Huge amounts; small, light, smooth and dry",
+                "Less; larger and sticky or rough, so it clings to insects"
+              ]
+            },
+            {
+              "cells": [
+                "Stigma",
+                "Large and feathery, hanging outside",
+                "Small and sticky, inside the flower"
+              ]
+            },
+            {
+              "cells": [
+                "Examples",
+                "Maize, sorghum, millet, wheat, grasses",
+                "Beans, pumpkins, sunflowers, passion fruit"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "mk2",
+          "type": "mistake",
+          "wrong": "The bright petals of insect-pollinated flowers attract birds.",
+          "correct": "Their bright petals attract **insects**. Bird-pollinated flowers are a different group: usually red or orange tubes."
+        },
+        {
+          "id": "img6",
+          "type": "image",
+          "url": "/notes/g7-sci-4-2-flowers.jpg",
+          "caption": "Which agent pollinates each flower, A, B and C?"
+        },
+        {
+          "id": "th2",
+          "type": "think",
+          "lines": [
+            "**A** is a grass flower spike with no petals. **B** is a red, tube-shaped flower like an aloe. **C** is an open, pink flower with petals.",
+            "Answer: A wind (no petals, hanging parts), B sunbirds (red tubes full of nectar), C insects such as bees (bright, open petals)."
+          ]
+        },
+        {
+          "id": "h8",
+          "type": "heading",
+          "level": 2,
+          "text": "Fertilisation 🧬"
+        },
+        {
+          "id": "p10",
+          "type": "paragraph",
+          "text": "**Fertilisation** comes after pollination. It is the joining (fusion) of a male sex cell with a female sex cell. In a flowering plant, the **male nucleus** from the pollen grain joins the **egg cell** inside an **ovule** to make a [[zygote]]. This happens deep inside the **ovary**. But how does the male nucleus get there from the stigma? It travels down a [[pollen tube]]."
+        },
+        {
+          "id": "fl1",
+          "type": "flow",
+          "steps": [
+            {
+              "text": "Pollen lands on the stigma",
+              "note": "pollination; the stigma is sticky or feathery and holds the pollen"
+            },
+            {
+              "text": "A pollen tube grows down the style",
+              "note": "it grows out of the pollen grain; the grain stays on the stigma"
+            },
+            {
+              "text": "The tube reaches an ovule",
+              "note": "inside the ovary"
+            },
+            {
+              "text": "The male nucleus joins the egg cell",
+              "note": "this joining is fertilisation"
+            },
+            {
+              "text": "A zygote is formed",
+              "note": "the first cell of the new plant"
+            },
+            {
+              "text": "The zygote grows into an embryo",
+              "note": "the tiny young plant"
+            },
+            {
+              "text": "The ovule becomes a seed; the ovary becomes a fruit",
+              "note": "the seed holds the embryo; the fruit protects the seeds"
+            },
+            {
+              "text": "Petals, stamens, stigma and style wither and fall",
+              "note": "they are no longer needed"
+            }
+          ]
+        },
+        {
+          "id": "img7",
+          "type": "image",
+          "url": "/notes/g7-sci-4-2-tube.jpg",
+          "caption": "Figure 4.8: a pollen tube grows from the pollen grain on the stigma, down the style and into the ovule, carrying the male sex cell."
+        },
+        {
+          "id": "img8",
+          "type": "image",
+          "url": "/notes/g7-sci-4-2-stages.jpg",
+          "caption": "(1) Pollen is carried to the stigma. (2) A pollen tube grows down the style to the ovule. (3) The male nucleus passes down the tube and fertilises the egg cell inside the ovule. (4) The fertilised egg cell becomes the embryo; the ovule becomes the seed and the ovary forms the fruit."
+        },
+        {
+          "id": "mk3",
+          "type": "mistake",
+          "wrong": "The pollen tube carries the pollen grains down to the ovary and releases them.",
+          "correct": "The pollen grain **stays on the stigma**. Only its **male nucleus** travels down the pollen tube to the ovule."
+        },
+        {
+          "id": "mk4",
+          "type": "mistake",
+          "wrong": "The pollen grain and the ovule join together, and the zygote becomes the seed.",
+          "correct": "The **male nucleus** joins the **egg cell** inside the ovule. The zygote grows into the **embryo**, and the whole **ovule** becomes the seed."
+        },
+        {
+          "id": "n5",
+          "type": "note",
+          "lines": [
+            "**Many tubes, one winner:** several pollen grains may grow tubes. The tube that reaches an ovule first fertilises it.",
+            "**No pollination, no fertilisation:** if pollen never reaches the stigma, no pollen tube grows, so there are no seeds and no fruit."
+          ]
+        },
+        {
+          "id": "h9",
+          "type": "heading",
+          "level": 2,
+          "text": "After fertilisation 🍅"
+        },
+        {
+          "id": "tb3",
+          "type": "table",
+          "headers": [
+            "Part of the flower",
+            "What happens to it"
+          ],
+          "rows": [
+            {
+              "cells": [
+                "Zygote",
+                "Grows into the [[embryo]]"
+              ]
+            },
+            {
+              "cells": [
+                "Ovule",
+                "Becomes the **seed**, with a seed coat around it"
+              ]
+            },
+            {
+              "cells": [
+                "Ovary",
+                "Becomes the **fruit** (or pod), which protects the seeds"
+              ]
+            },
+            {
+              "cells": [
+                "Petals, stamens (anthers and filaments), stigma and style",
+                "Wither (dry up) and **drop off**, because they are no longer needed"
+              ]
+            },
+            {
+              "cells": [
+                "Sepals",
+                "Often dry and fall off later, but in some fruits, such as tomatoes, they stay on"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "n6",
+          "type": "note",
+          "lines": [
+            "**Did you know?** An ovary with one ovule grows into a fruit with one seed, like a mango. A pawpaw has many seeds because its ovary had many ovules.",
+            "Plants need fertilisation to make **seeds**. Seeds are dispersed, and when one lands in good soil it can grow into a new plant."
+          ]
+        },
+        {
+          "id": "h10",
+          "type": "heading",
+          "level": 2,
+          "text": "Words to know 📖"
+        },
+        {
+          "id": "kt1",
+          "type": "keyterms",
+          "rows": [
+            {
+              "term": "Pollination",
+              "def": "the transfer of pollen grains from an anther to the stigma of a flower of the same kind"
+            },
+            {
+              "term": "Self-pollination",
+              "def": "pollen goes to the same flower or another flower on the same plant"
+            },
+            {
+              "term": "Cross-pollination",
+              "def": "pollen goes to a flower on a different plant of the same kind"
+            },
+            {
+              "term": "Agents of pollination",
+              "def": "wind, water and animals (insects, birds, mammals); people can hand-pollinate"
+            },
+            {
+              "term": "Nectar",
+              "def": "a sweet liquid in flowers that attracts pollinators"
+            },
+            {
+              "term": "Pollen tube",
+              "def": "grows from the pollen grain down the style and carries the male nucleus to the ovule"
+            },
+            {
+              "term": "Fertilisation",
+              "def": "the male nucleus joins the egg cell inside an ovule"
+            },
+            {
+              "term": "Zygote / embryo",
+              "def": "the fertilised egg cell / the young plant it grows into"
+            },
+            {
+              "term": "After fertilisation",
+              "def": "ovule → seed, ovary → fruit; petals, stamens, stigma and style fall off"
+            }
+          ]
+        },
+        {
+          "id": "h11",
+          "type": "heading",
+          "level": 2,
+          "text": "Check yourself ✏️"
+        },
+        {
+          "id": "sc1",
+          "type": "sectioncheck",
+          "q": "Pollination is the transfer of pollen grains from the …",
+          "options": [
+            {
+              "text": "stigma to the anther",
+              "correct": false
+            },
+            {
+              "text": "anther to the stigma",
+              "correct": true
+            },
+            {
+              "text": "ovary to the ovule",
+              "correct": false
+            }
+          ],
+          "remediation": {
+            "explain": "Pollen is made in the **anther** and must land on the **stigma** of a flower of the same kind.",
+            "example": "Wind blows pollen from a maize tassel (anthers) to the silks (stigmas).",
+            "retryQ": "Try again: Which part of a flower receives pollen grains?",
+            "retryOptions": [
+              {
+                "text": "Anther",
+                "correct": false
+              },
+              {
+                "text": "Filament",
+                "correct": false
+              },
+              {
+                "text": "Stigma",
+                "correct": true
+              }
+            ],
+            "retryHint": "Hint: it is at the top of the style and is sticky or feathery."
+          }
+        },
+        {
+          "id": "sc2",
+          "type": "sectioncheck",
+          "q": "Pollen from a maize plant lands on the silks of another maize plant. This is …",
+          "options": [
+            {
+              "text": "self-pollination",
+              "correct": false
+            },
+            {
+              "text": "cross-pollination",
+              "correct": true
+            },
+            {
+              "text": "fertilisation",
+              "correct": false
+            }
+          ],
+          "remediation": {
+            "explain": "When pollen goes to a flower on a **different plant** of the same kind, it is **cross-pollination**.",
+            "example": "Same flower or same plant → self. Different plant → cross.",
+            "retryQ": "Try again: Pollen falls from the anthers onto the stigma of the same flower. This is …",
+            "retryOptions": [
+              {
+                "text": "self-pollination",
+                "correct": true
+              },
+              {
+                "text": "cross-pollination",
+                "correct": false
+              },
+              {
+                "text": "hand-pollination",
+                "correct": false
+              }
+            ],
+            "retryHint": "Hint: only one flower is involved."
+          }
+        },
+        {
+          "id": "sc3",
+          "type": "sectioncheck",
+          "q": "A flower has no bright petals, no scent and large feathery stigmas hanging outside. It is most likely pollinated by …",
+          "options": [
+            {
+              "text": "insects",
+              "correct": false
+            },
+            {
+              "text": "birds",
+              "correct": false
+            },
+            {
+              "text": "wind",
+              "correct": true
+            }
+          ],
+          "remediation": {
+            "explain": "Wind-pollinated flowers do not need to attract animals. Their feathery stigmas catch pollen from the air.",
+            "example": "Maize, sorghum and grasses are wind-pollinated.",
+            "retryQ": "Try again: A flower is red, shaped like a tube and full of nectar. Which animal most likely pollinates it?",
+            "retryOptions": [
+              {
+                "text": "A sunbird",
+                "correct": true
+              },
+              {
+                "text": "A bat",
+                "correct": false
+              },
+              {
+                "text": "The wind",
+                "correct": false
+              }
+            ],
+            "retryHint": "Hint: this animal has a long, curved beak."
+          }
+        },
+        {
+          "id": "sc4",
+          "type": "sectioncheck",
+          "q": "During fertilisation in a flower, the male nucleus joins with the …",
+          "options": [
+            {
+              "text": "egg cell inside the ovule",
+              "correct": true
+            },
+            {
+              "text": "stigma",
+              "correct": false
+            },
+            {
+              "text": "pollen grain",
+              "correct": false
+            }
+          ],
+          "remediation": {
+            "explain": "The pollen tube carries the **male nucleus** down to the ovule, where it joins the **egg cell**. This makes a zygote.",
+            "example": "Pollen grain on stigma → tube down style → male nucleus + egg cell → zygote.",
+            "retryQ": "Try again: After fertilisation, the ovary becomes the …",
+            "retryOptions": [
+              {
+                "text": "seed",
+                "correct": false
+              },
+              {
+                "text": "fruit",
+                "correct": true
+              },
+              {
+                "text": "embryo",
+                "correct": false
+              }
+            ],
+            "retryHint": "Hint: the ovule becomes the seed; the part around it becomes …"
+          }
+        },
+        {
+          "id": "qc1",
+          "type": "quickcheck",
+          "level": "Easy",
+          "q": "What is pollination?",
+          "a": "The transfer of pollen grains from the anther of a flower to the stigma of a flower of the same kind."
+        },
+        {
+          "id": "qc2",
+          "type": "quickcheck",
+          "level": "Easy",
+          "q": "List three agents of pollination.",
+          "a": "Wind, water and animals (insects, birds and mammals such as bats)."
+        },
+        {
+          "id": "qc3",
+          "type": "quickcheck",
+          "level": "Medium",
+          "q": "Where does the pollen tube grow towards?",
+          "a": "Down through the style towards the ovary, to reach an ovule."
+        },
+        {
+          "id": "qc4",
+          "type": "quickcheck",
+          "level": "Medium",
+          "q": "List the parts of a flower that wither and drop off after fertilisation.",
+          "a": "The petals, stamens (anthers and filaments), stigma and style. The sepals often dry and fall off later."
+        },
+        {
+          "id": "qc5",
+          "type": "quickcheck",
+          "level": "Medium",
+          "q": "Give two reasons why grass flowers are wind-pollinated. Why is their pollen suited to wind pollination?",
+          "a": "They have no bright petals, scent or nectar, their anthers hang out of the flower and their stigmas are feathery. Their pollen is small, light and dry, so the wind carries it easily."
+        },
+        {
+          "id": "qc6",
+          "type": "quickcheck",
+          "level": "Medium",
+          "q": "Describe how water pollination takes place.",
+          "a": "The anthers release pollen into the water. The pollen floats until it reaches another flower of the same kind, and the feathery stigma catches it. It happens in a few water weeds, such as Hydrilla."
+        },
+        {
+          "id": "qc7",
+          "type": "quickcheck",
+          "level": "Medium",
+          "q": "Suggest why bees are important to fruit farmers.",
+          "a": "Bees carry pollen between the fruit tree flowers. Without pollination there is no fertilisation, so no fruit forms. More bees mean more and better fruit."
+        },
+        {
+          "id": "qc8",
+          "type": "quickcheck",
+          "level": "Medium",
+          "q": "Describe the process of fertilisation.",
+          "a": "Pollen lands on the stigma and grows a pollen tube down the style to an ovule. The male nucleus moves down the tube and joins the egg cell inside the ovule. This forms a zygote, which grows into the embryo."
+        },
+        {
+          "id": "qc9",
+          "type": "quickcheck",
+          "level": "Hard",
+          "q": "Can fertilisation take place if pollination has not taken place? Give a reason.",
+          "a": "No. Pollen must first land on the stigma to grow a pollen tube. Without pollen there is no male nucleus to join the egg cell."
+        },
+        {
+          "id": "qc10",
+          "type": "quickcheck",
+          "level": "Hard",
+          "q": "What will happen to a flower if its stigma is cut off?",
+          "a": "It cannot receive pollen, so pollination and fertilisation cannot happen. No seeds or fruit form, and the flower withers."
+        },
+        {
+          "id": "qc11",
+          "type": "quickcheck",
+          "level": "Hard",
+          "q": "Give three differences between pollination and fertilisation.",
+          "a": "Pollination: pollen moves from anther to stigma; it happens on the outside of the flower; it comes first and needs an agent. Fertilisation: the male nucleus joins the egg cell; it happens inside the ovule in the ovary; it comes second and needs a pollen tube."
+        },
+        {
+          "id": "qz1",
           "type": "quiz",
           "quizKey": "4.2 Pollination and Fertilisation",
           "quizTitle": "4.2 Pollination and Fertilisation — Practice Quiz",
           "questionCount": 10
+        },
+        {
+          "id": "ex1",
+          "type": "exam",
+          "q": "Exam alert: questions often ask you to tell pollination and fertilisation apart, or to say what each flower part becomes.",
+          "a": "Pollination = pollen from anther to stigma (first). Fertilisation = male nucleus joins egg cell in the ovule (second). Afterwards: zygote → embryo, ovule → seed, ovary → fruit; petals, stamens, stigma and style fall off."
         }
       ]
     },
@@ -4018,145 +5558,840 @@
       "grade": "7",
       "blocks": [
         {
-          "type": "objectives",
-          "items": [
-            "Explain how fruits and seeds are produced.",
-            "Explain the importance of improving seed varieties."
-          ]
-        },
-        {
-          "type": "think",
-          "lines": [
-            "Why does a mango have one seed but a pawpaw has many?",
-            "What is the difference between a fruit and a seed?"
-          ]
-        },
-        {
-          "type": "keyterms",
-          "rows": [
+          "id": "gl",
+          "type": "glossary",
+          "entries": [
             {
-              "term": "Fruit",
-              "def": "The part that develops from the ovary after fertilisation."
+              "word": "fruit",
+              "meaning": "The part of a plant that grows from the ovary and holds the seeds 🍊",
+              "how": "After fertilisation the ovary wall grows bigger and becomes the fruit, which protects the seeds.",
+              "examples": [
+                "A bean pod is a **fruit** with many seeds inside."
+              ]
             },
             {
-              "term": "Seed",
-              "def": "The part that develops from a fertilised ovule."
+              "word": "seed",
+              "meaning": "The part that grows from a fertilised ovule and can grow into a new plant 🌱",
+              "how": "It has a seed coat, a tiny baby plant (embryo) and stored food.",
+              "examples": [
+                "Each bean inside the pod is a **seed**."
+              ]
             },
             {
-              "term": "Pericarp",
-              "def": "The outer covering of a fruit."
+              "word": "ovary",
+              "meaning": "The swollen bottom part of the carpel (female part) of a flower 🌸",
+              "how": "It holds the ovules. After fertilisation it becomes the fruit.",
+              "examples": [
+                "The **ovary** of an orange flower becomes the orange."
+              ]
             },
             {
-              "term": "Testa",
-              "def": "The seed coat (outer covering of a seed)."
+              "word": "ovules",
+              "meaning": "Tiny parts inside the ovary that become seeds",
+              "how": "Each ovule holds an egg cell. A fertilised ovule grows into one seed.",
+              "examples": [
+                "A pawpaw flower has many **ovules**, so a pawpaw has many seeds."
+              ]
+            },
+            {
+              "word": "fertilisation",
+              "meaning": "The joining of the male cell from a pollen grain with the egg cell inside an ovule",
+              "how": "It comes after pollination. Without it, no seeds form.",
+              "examples": [
+                "After **fertilisation**, the ovule starts to grow into a seed."
+              ]
+            },
+            {
+              "word": "pericarp",
+              "meaning": "The wall of a fruit (its outer covering)",
+              "how": "It grows from the wall of the ovary.",
+              "examples": [
+                "The orange peel and juicy flesh are part of the **pericarp**."
+              ]
+            },
+            {
+              "word": "testa",
+              "meaning": "The seed coat: the outer covering of a seed 🛡️",
+              "how": "It is usually hard and dry, and it protects the parts inside the seed.",
+              "examples": [
+                "When you soak a bean, its **testa** becomes soft and wrinkled."
+              ]
+            },
+            {
+              "word": "scar",
+              "meaning": "A small mark left where one part of a plant was joined to another",
+              "how": "A fruit has two scars; a seed has only one.",
+              "examples": [
+                "The stalk mark on a mango is a **scar**."
+              ]
+            },
+            {
+              "word": "hilum",
+              "meaning": "The one scar on a seed, where it was joined to the inside of the fruit",
+              "how": "Look for it on the curved side of a bean seed.",
+              "examples": [
+                "The white mark on a bean seed is the **hilum**."
+              ]
+            },
+            {
+              "word": "embryo",
+              "meaning": "The part of a seed that grows into a new plant 👶🌱",
+              "how": "It has a tiny root and a tiny shoot. It uses the seed's stored food when it starts to grow.",
+              "examples": [
+                "The **embryo** inside a maize grain grows into a maize plant."
+              ]
+            },
+            {
+              "word": "fleshy fruit",
+              "meaning": "A fruit with a soft, juicy wall 🥭",
+              "how": "Animals and people like to eat it.",
+              "examples": [
+                "A mango is a **fleshy fruit**."
+              ]
+            },
+            {
+              "word": "dry fruit",
+              "meaning": "A fruit whose wall becomes dry and hard when it is ripe",
+              "how": "Many dry fruits split open to let their seeds out.",
+              "examples": [
+                "A groundnut shell is a **dry fruit**."
+              ]
+            },
+            {
+              "word": "propagation",
+              "meaning": "Growing new plants, from seeds or from parts of plants",
+              "how": "Plants are propagated using seeds; this keeps a kind of plant alive.",
+              "examples": [
+                "Planting maize seeds is **propagation** by seeds."
+              ]
+            },
+            {
+              "word": "seed variety",
+              "meaning": "A type of seed of one crop with its own special qualities",
+              "how": "Some varieties give more grain, some mature early, some survive drought.",
+              "examples": [
+                "An early-maturing maize **seed variety** is ready in a short rainy season."
+              ]
+            },
+            {
+              "word": "yield",
+              "meaning": "The amount of crop a farmer harvests from a field 🌽",
+              "how": "Good seed, good soil and enough rain give a high yield.",
+              "examples": [
+                "Improved seed gave the farmer a higher **yield** of maize."
+              ]
+            },
+            {
+              "word": "GM seeds",
+              "meaning": "Seeds whose genes were changed by scientists in a laboratory 🧬",
+              "how": "This is called genetic modification. It is different from ordinary plant breeding.",
+              "examples": [
+                "Zambia does not allow farmers to grow crops from **GM seeds**."
+              ]
             }
           ]
         },
         {
+          "id": "p1",
           "type": "paragraph",
-          "text": "After fertilisation the ovary becomes a **fruit** and the ovules become **seeds**. Plants make many seeds so that those landing in good conditions can grow; this stops a species from becoming extinct. Seeds are also food for people and animals."
+          "text": "In the last sub-topic we learnt about pollination and [[fertilisation]]. What happens to a flower after that? Its [[ovary]] grows into a [[fruit]], and the [[ovules]] inside grow into [[seed]]s. In this sub-topic we learn how fruits and seeds form, how to tell a fruit from a seed, why plants make seeds, and why farmers use improved seeds."
         },
         {
+          "id": "th1",
+          "type": "think",
+          "lines": [
+            "Why does a mango have only one seed, but a pawpaw has many?",
+            "A groundnut shell and the nut inside it: which one is the fruit and which one is the seed?"
+          ]
+        },
+        {
+          "id": "t1",
+          "type": "tip",
+          "lines": [
+            "**The scar trick:** a fruit has **two** scars; a seed has **one** scar. A fruit comes from the **ovary**; a seed comes from an **ovule**."
+          ]
+        },
+        {
+          "id": "h1",
           "type": "heading",
-          "level": 3,
-          "text": "Differences between a fruit and a seed"
+          "level": 2,
+          "text": "From flower to fruit 🌸"
         },
         {
+          "id": "p2",
+          "type": "paragraph",
+          "text": "A fruit and its seeds can only form after pollination and fertilisation. Follow the steps:"
+        },
+        {
+          "id": "fl1",
+          "type": "flow",
+          "steps": [
+            {
+              "text": "Pollination",
+              "note": "pollen lands on the stigma of a flower of the same kind"
+            },
+            {
+              "text": "A pollen tube grows",
+              "note": "down through the style to an ovule in the ovary"
+            },
+            {
+              "text": "Fertilisation",
+              "note": "the male cell from the pollen grain joins the egg cell inside the ovule"
+            },
+            {
+              "text": "The ovule becomes a seed",
+              "note": "the fertilised egg cell grows into the embryo (baby plant)"
+            },
+            {
+              "text": "The ovary becomes the fruit",
+              "note": "its wall grows bigger and protects the seeds"
+            }
+          ]
+        },
+        {
+          "id": "p3",
+          "type": "paragraph",
+          "text": "After fertilisation, the parts the flower no longer needs wither and fall off: the petals, stamens, stigma and style. On some fruits the sepals stay, like the green star on top of a tomato."
+        },
+        {
+          "id": "n1",
+          "type": "note",
+          "lines": [
+            "**Did you know?** The number of seeds in a fruit depends on the number of ovules that were fertilised. An ovary with **one ovule** gives a fruit with **one seed**, like a mango, an avocado or a plum. An ovary with **many ovules** gives a fruit with many seeds, like a pawpaw, a tomato or a watermelon."
+          ]
+        },
+        {
+          "id": "h2",
+          "type": "heading",
+          "level": 2,
+          "text": "Is it a fruit or a seed? 🔍"
+        },
+        {
+          "id": "img2",
+          "type": "image",
+          "url": "/notes/g7-sci-4-3-fruits.jpg",
+          "caption": "Fruits with their seeds: (a) a bean pod with bean seeds, (b) an orange with orange seeds"
+        },
+        {
+          "id": "p4",
+          "type": "paragraph",
+          "text": "The bean pod is the fruit, and the beans inside are the seeds. The orange is the fruit, and the small pips inside are the seeds. Here are five ways to tell a fruit from a seed:"
+        },
+        {
+          "id": "tb1",
           "type": "table",
           "headers": [
-            "Fruit",
-            "Seed"
+            "Fruit 🍊",
+            "Seed 🌱"
           ],
           "rows": [
             {
               "cells": [
-                "Develops from the ovary.",
-                "Develops from a fertilised ovule."
+                "Grows from the **ovary**",
+                "Grows from a fertilised **ovule**"
               ]
             },
             {
               "cells": [
-                "Has two scars.",
-                "Has one scar."
+                "Has **two scars**",
+                "Has **one scar** (the hilum)"
               ]
             },
             {
               "cells": [
-                "Outer covering is the pericarp.",
-                "Outer covering is the testa (seed coat)."
+                "Its covering is the **pericarp** (fruit wall)",
+                "Its covering is the **testa** (seed coat)"
               ]
             },
             {
               "cells": [
-                "Large; protects the seeds inside.",
-                "Small; found inside the fruit."
+                "Holds and protects the seeds",
+                "Is found inside a fruit"
               ]
             },
             {
               "cells": [
-                "Most are juicy.",
-                "Most are dry."
+                "Can be fleshy (juicy) or dry",
+                "Is usually dry and hard"
               ]
             }
           ]
         },
         {
-          "type": "heading",
-          "level": 3,
-          "text": "Importance of improving seed varieties"
+          "id": "p5",
+          "type": "paragraph",
+          "text": "**Where do the scars come from?** A fruit has one [[scar]] where it was joined to the stalk, and a second tiny scar at the other end, where the style was. Look at the top and the bottom of an orange or a tomato to find them. A seed has only one scar, the [[hilum]], where it was joined to the inside of the fruit. Its outer covering is the [[testa]], while the wall of a fruit is the [[pericarp]]."
         },
         {
+          "id": "mk1",
+          "type": "mistake",
+          "wrong": "All fruits are big and juicy.",
+          "correct": "Many fruits are **dry**, like a bean pod or a groundnut shell, and many are small. What makes it a fruit is that it grows from the ovary and holds seeds."
+        },
+        {
+          "id": "h3",
+          "type": "heading",
+          "level": 2,
+          "text": "Kinds of fruits: fleshy and dry 🥭"
+        },
+        {
+          "id": "p6",
+          "type": "paragraph",
+          "text": "Fruits are in two groups. A [[fleshy fruit]] has a soft, juicy wall. A [[dry fruit]] has a wall that becomes dry and hard when it is ripe. Many dry fruits split open to let out their seeds."
+        },
+        {
+          "id": "tb2",
+          "type": "table",
+          "headers": [
+            "Fleshy fruits 🥭",
+            "Dry fruits 🫘"
+          ],
+          "rows": [
+            {
+              "cells": [
+                "Wall is soft and juicy",
+                "Wall is dry and hard when ripe"
+              ]
+            },
+            {
+              "cells": [
+                "Often brightly coloured when ripe",
+                "Often brown or straw-coloured"
+              ]
+            },
+            {
+              "cells": [
+                "Mango, orange, pawpaw, tomato, guava, masuku",
+                "Bean pod, pea pod, groundnut shell, jacaranda pod"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "p7",
+          "type": "paragraph",
+          "text": "**Tap each fruit** to see what kind it is and where its seeds are."
+        },
+        {
+          "id": "te1",
+          "type": "tapexplore",
+          "items": [
+            {
+              "key": "mango",
+              "name": "Mango 🥭",
+              "url": "/notes/g7-sci-4-3-mango.jpg",
+              "role": "A **fleshy** fruit. Its ovary had one ovule.",
+              "parts": "It has **one** big seed inside a hard stone in the middle. The juicy flesh around it is the fruit wall."
+            },
+            {
+              "key": "orange",
+              "name": "Orange 🍊",
+              "role": "A **fleshy** fruit. Its ovary had many ovules.",
+              "parts": "The peel and the juicy segments are the fruit wall. The small pips in the segments are the **seeds**."
+            },
+            {
+              "key": "pawpaw",
+              "name": "Pawpaw",
+              "role": "A **fleshy** fruit. Its ovary had very many ovules.",
+              "parts": "Many small black **seeds** sit in the hollow middle of the fruit."
+            },
+            {
+              "key": "tomato",
+              "name": "Tomato 🍅",
+              "role": "A **fleshy** fruit, even though we cook it as a vegetable.",
+              "parts": "Many flat seeds are inside the juicy flesh. Look for the two scars: one at the stalk and one tiny dot at the other end."
+            },
+            {
+              "key": "bean",
+              "name": "Bean pod 🫘",
+              "role": "A **dry** fruit. When it is ripe and dry, it splits open.",
+              "parts": "The pod is the fruit. Each bean inside is a **seed** with one scar (the hilum)."
+            },
+            {
+              "key": "groundnut",
+              "name": "Groundnut",
+              "role": "A **dry** fruit that ripens under the ground.",
+              "parts": "The shell is the fruit wall. The one to three nuts inside are the **seeds**, each with a thin red-brown testa."
+            },
+            {
+              "key": "banana",
+              "name": "Banana 🍌",
+              "url": "/notes/g7-sci-4-3-banana.jpg",
+              "role": "A **fleshy** fruit that grows in big bunches.",
+              "parts": "The tiny black dots inside a banana are seeds that never grew properly. They cannot grow, so farmers grow new banana plants from suckers."
+            }
+          ]
+        },
+        {
+          "id": "th2",
+          "type": "think",
+          "lines": [
+            "Pumpkins, cucumbers and okra are often called vegetables. Are they really fruits? How can you check? (Hint: look for seeds inside.)"
+          ]
+        },
+        {
+          "id": "h4",
+          "type": "heading",
+          "level": 2,
+          "text": "Inside a seed 🌱"
+        },
+        {
+          "id": "p8",
+          "type": "paragraph",
+          "text": "Each seed is wrapped in a protective seed coat. Inside, it holds everything a new plant needs to start growing."
+        },
+        {
+          "id": "b1",
           "type": "bullets",
           "items": [
-            "Improve yields (more profitable to farmers).",
-            "Withstand harsh conditions such as drought.",
-            "Produce crops of higher nutritional value.",
-            "Resist crop diseases.",
-            "Mature earlier than the parent seeds."
+            "**Testa (seed coat):** the tough outer covering that protects the seed.",
+            "**Hilum:** the one scar on the seed coat.",
+            "**[[embryo]]:** the tiny baby plant, with a little root and a little shoot. It grows into the new plant.",
+            "**Stored food:** feeds the embryo when the seed starts to grow (germinates), until the young plant has leaves to make its own food."
           ]
         },
         {
+          "id": "h5",
+          "type": "heading",
+          "level": 2,
+          "text": "Why do plants make seeds? 🌍"
+        },
+        {
+          "id": "p9",
+          "type": "paragraph",
+          "text": "Plants make seeds so that their own kind survives. A seed holds an embryo that can grow into a new plant like its parents. Growing new plants is called [[propagation]]. Plants can be propagated using seeds, or using parts of existing plants (we learn about these in 4.5)."
+        },
+        {
+          "id": "nm1",
+          "type": "numbers",
+          "items": [
+            "**To make new plants:** each seed can grow into a new plant.",
+            "**To survive:** a plant makes many seeds. Only the seeds that land where conditions are good (water, warmth, air, space) can grow; the others die.",
+            "**To stop the plant from dying out:** seeds carry the plant to the next generation, so that kind of plant does not become **extinct**.",
+            "**To survive bad times:** a dry seed can rest through the dry season and grow when the rains come."
+          ]
+        },
+        {
+          "id": "p10",
+          "type": "paragraph",
+          "text": "Fruits help too: they protect the seeds while they grow, and many fruits help to carry the seeds away from the parent plant (seed dispersal, in 4.4)."
+        },
+        {
+          "id": "mk2",
+          "type": "mistake",
+          "wrong": "Seeds are propagated by row planting and broadcasting.",
+          "correct": "**Plants** are propagated using seeds. Row planting and broadcasting are ways of **planting seeds** to grow new plants."
+        },
+        {
+          "id": "p11",
+          "type": "paragraph",
+          "text": "Seeds and fruits are useful to people and animals too:"
+        },
+        {
+          "id": "b2",
+          "type": "bullets",
+          "items": [
+            "Many seeds are food, such as maize, millet, beans and groundnuts (see 2.2). Birds and mice also feed on grass seeds.",
+            "Some seeds are used to make drinks: **cocoa** and **coffee** beans.",
+            "Oil is pressed from some seeds and fruits, such as sunflower, groundnuts, soya beans, olives and coconuts. It is used in cooking, soaps and cosmetics.",
+            "Some fruits give medicines. The painkiller **morphine** comes from the unripe pods of the poppy plant. These pods also give opium, a harmful drug."
+          ]
+        },
+        {
+          "id": "n2",
+          "type": "note",
+          "lines": [
+            "**Did you know?** **Biofuels** are fuels made from plant and animal matter. **Biodiesel** can be made from the oil of seeds such as soya beans, sunflowers and canola, and used to run engines."
+          ]
+        },
+        {
+          "id": "h6",
+          "type": "heading",
+          "level": 2,
+          "text": "Improving seed varieties 🌽"
+        },
+        {
+          "id": "p12",
+          "type": "paragraph",
+          "text": "We need enough good food in all kinds of weather, every year. So plant breeders make new seed varieties. Each new [[seed variety]] is better than the old one in some way. Breeders choose parent plants with good qualities, cross-pollinate them, plant the seeds and keep only the best plants. They repeat this for many years. Improved seeds give:"
+        },
+        {
+          "id": "nm2",
+          "type": "numbers",
+          "items": [
+            "**Higher yields:** a bigger [[yield]] (harvest) from the same field, so more food at home and more profit when selling.",
+            "**Drought resistance:** crops that can survive harsh weather such as drought, when the rains are poor.",
+            "**Disease resistance:** crops that are not easily attacked by crop diseases and pests, so more plants survive.",
+            "**Early maturity:** crops that are ready for harvest sooner than the parent plants, which helps when the rainy season is short.",
+            "**Higher food value:** crops with more nutrients.",
+            "**Uniform crops for the market:** plants that grow evenly and give the kind of crop buyers want, so farmers get a good price and a secure food supply."
+          ]
+        },
+        {
+          "id": "n3",
+          "type": "note",
+          "lines": [
+            "**A Zambian example:** the **orange maize** grown in Zambia has more vitamin A than white maize. It was made by **ordinary plant breeding**: choosing and crossing maize plants, year after year. It is **not** a GM crop."
+          ]
+        },
+        {
+          "id": "h7",
+          "type": "heading",
+          "level": 3,
+          "text": "Choosing good seed"
+        },
+        {
+          "id": "p13",
+          "type": "paragraph",
+          "text": "Farmers choose their seed carefully to make sure the plants grow well, survive and give a good income. Good seed:"
+        },
+        {
+          "id": "b3",
+          "type": "bullets",
+          "items": [
+            "is suitable for the area and its climate (rainfall and temperature)",
+            "is an improved variety, which gives better plants",
+            "is free of diseases and resistant to diseases",
+            "is not mixed with weed seeds",
+            "has the correct amount of moisture (not too wet and not too dry)",
+            "has a good germination rate: most of the seeds will grow."
+          ]
+        },
+        {
+          "id": "t2",
           "type": "tip",
           "lines": [
-            "Remember the scar trick: a fruit has two scars; a seed has one. Fruit from the ovary, seed from the ovule."
+            "**Buy certified seed** from a trusted seed seller. Seed kept from a hybrid maize crop does not give such a good crop the next year, so farmers who grow hybrid maize buy new seed each season."
           ]
         },
         {
-          "type": "quickcheck",
-          "q": "How many scars does a seed have?",
-          "a": "One scar.",
-          "level": "Easy"
+          "id": "h8",
+          "type": "heading",
+          "level": 3,
+          "text": "GM seeds 🧬"
         },
         {
-          "type": "quickcheck",
-          "q": "A seed develops from which part of the flower?",
-          "a": "A fertilised ovule.",
-          "level": "Medium"
+          "id": "p14",
+          "type": "paragraph",
+          "text": "[[GM seeds]] (genetically modified seeds) are made in a different way. Scientists change the genes of the plant in a laboratory. Some GM crops resist drought, pests, diseases or weed killers. They have been grown in some countries since 1996. People argue about their advantages and disadvantages, and every country makes its own rules."
         },
         {
+          "id": "mk3",
           "type": "mistake",
-          "wrong": "A fruit and a seed are the same thing.",
-          "correct": "A fruit develops from the ovary (two scars); a seed develops from an ovule (one scar)."
+          "wrong": "Zambia's vitamin-A orange maize is GM maize.",
+          "correct": "Zambia does **not** allow farmers to grow GM crops. Orange maize was made by **ordinary breeding** (choosing and crossing the best plants)."
         },
         {
-          "type": "exam",
-          "q": "Give two benefits of improving seed varieties.",
-          "a": "They give higher yields and resist drought (also resist disease, or mature early)."
-        },
-        {
-          "type": "summary",
-          "items": [
-            "The ovary becomes a fruit and ovules become seeds.",
-            "A fruit has two scars and is juicy; a seed has one scar and is dry.",
-            "Seeds propagate the next generation and prevent extinction.",
-            "Improved seeds give higher yields, resist drought and disease, and mature early."
+          "id": "th3",
+          "type": "think",
+          "lines": [
+            "**Class debate:** one group gives the advantages of GM seeds, the other gives the disadvantages. Which arguments are based on facts?",
+            "Imagine you are a maize farmer. What would you look for when you buy seed? What would your crop be like with good, improved seed?"
           ]
         },
         {
+          "id": "h9",
+          "type": "heading",
+          "level": 2,
+          "text": "Words to know 📖"
+        },
+        {
+          "id": "kt1",
+          "type": "keyterms",
+          "rows": [
+            {
+              "term": "Fruit",
+              "def": "grows from the ovary after fertilisation; holds and protects the seeds; has two scars"
+            },
+            {
+              "term": "Seed",
+              "def": "grows from a fertilised ovule; can grow into a new plant; has one scar"
+            },
+            {
+              "term": "Pericarp",
+              "def": "the wall (outer covering) of a fruit"
+            },
+            {
+              "term": "Testa",
+              "def": "the seed coat (outer covering of a seed)"
+            },
+            {
+              "term": "Hilum",
+              "def": "the one scar on a seed"
+            },
+            {
+              "term": "Embryo",
+              "def": "the part of a seed that grows into a new plant"
+            },
+            {
+              "term": "Fleshy / dry fruit",
+              "def": "a fruit with a soft, juicy wall / a fruit whose wall is dry and hard when ripe"
+            },
+            {
+              "term": "Propagation",
+              "def": "growing new plants from seeds or from plant parts"
+            },
+            {
+              "term": "Improved seed variety",
+              "def": "seed bred to be better than the original, e.g. higher yield, drought or disease resistance, early maturity"
+            },
+            {
+              "term": "GM seeds",
+              "def": "seeds whose genes were changed in a laboratory"
+            }
+          ]
+        },
+        {
+          "id": "h10",
+          "type": "heading",
+          "level": 2,
+          "text": "Check yourself ✏️"
+        },
+        {
+          "id": "sc1",
+          "type": "sectioncheck",
+          "q": "Seeds develop from the … of a flower.",
+          "options": [
+            {
+              "text": "petals",
+              "correct": false
+            },
+            {
+              "text": "ovules",
+              "correct": true
+            },
+            {
+              "text": "anthers",
+              "correct": false
+            }
+          ],
+          "remediation": {
+            "explain": "After fertilisation each fertilised **ovule** grows into a seed. The **ovary** around them grows into the fruit.",
+            "example": "The beans in a pod grew from the ovules; the pod grew from the ovary.",
+            "retryQ": "Try again: A fruit develops from the … of a flower.",
+            "retryOptions": [
+              {
+                "text": "ovary",
+                "correct": true
+              },
+              {
+                "text": "stigma",
+                "correct": false
+              },
+              {
+                "text": "sepal",
+                "correct": false
+              }
+            ],
+            "retryHint": "Hint: it is the part that holds the ovules."
+          }
+        },
+        {
+          "id": "sc2",
+          "type": "sectioncheck",
+          "q": "How many scars does a seed have?",
+          "options": [
+            {
+              "text": "One",
+              "correct": true
+            },
+            {
+              "text": "Two",
+              "correct": false
+            },
+            {
+              "text": "Three",
+              "correct": false
+            }
+          ],
+          "remediation": {
+            "explain": "A seed has **one** scar (the hilum), where it was joined to the fruit. A fruit has **two**: one from the stalk and one from the style.",
+            "example": "A bean seed has one white mark; a tomato has a mark at each end.",
+            "retryQ": "Try again: Which has two scars?",
+            "retryOptions": [
+              {
+                "text": "A bean seed",
+                "correct": false
+              },
+              {
+                "text": "A groundnut seed",
+                "correct": false
+              },
+              {
+                "text": "A tomato",
+                "correct": true
+              }
+            ],
+            "retryHint": "Hint: a fruit has two scars."
+          }
+        },
+        {
+          "id": "sc3",
+          "type": "sectioncheck",
+          "q": "Which of these is a dry fruit?",
+          "options": [
+            {
+              "text": "Mango",
+              "correct": false
+            },
+            {
+              "text": "Bean pod",
+              "correct": true
+            },
+            {
+              "text": "Orange",
+              "correct": false
+            }
+          ],
+          "remediation": {
+            "explain": "A **bean pod** grows from the ovary and holds seeds, so it is a fruit. Its wall is dry and hard when ripe, so it is a **dry fruit**. Mangoes and oranges are fleshy fruits.",
+            "example": "A groundnut shell is also a dry fruit.",
+            "retryQ": "Try again: The outer covering of a seed is called the …",
+            "retryOptions": [
+              {
+                "text": "pericarp",
+                "correct": false
+              },
+              {
+                "text": "testa",
+                "correct": true
+              },
+              {
+                "text": "stalk",
+                "correct": false
+              }
+            ],
+            "retryHint": "Hint: it is also called the seed coat."
+          }
+        },
+        {
+          "id": "sc4",
+          "type": "sectioncheck",
+          "q": "Which is a benefit of improved seed varieties?",
+          "options": [
+            {
+              "text": "They need more rain",
+              "correct": false
+            },
+            {
+              "text": "They mature early",
+              "correct": true
+            },
+            {
+              "text": "They catch more diseases",
+              "correct": false
+            }
+          ],
+          "remediation": {
+            "explain": "Improved seeds give **higher yields**, **resist drought and disease**, **mature early** and can have a **higher food value**.",
+            "example": "Early-maturing maize is ready to harvest before a short rainy season ends.",
+            "retryQ": "Try again: Why do farmers in dry areas choose drought-resistant seed?",
+            "retryOptions": [
+              {
+                "text": "The crop survives when rains are poor",
+                "correct": true
+              },
+              {
+                "text": "It needs more water",
+                "correct": false
+              },
+              {
+                "text": "It grows only in winter",
+                "correct": false
+              }
+            ],
+            "retryHint": "Hint: drought means too little rain."
+          }
+        },
+        {
+          "id": "qc1",
+          "type": "quickcheck",
+          "level": "Easy",
+          "q": "Seeds develop from the ______ of a flower.",
+          "a": "The (fertilised) ovules."
+        },
+        {
+          "id": "qc2",
+          "type": "quickcheck",
+          "level": "Easy",
+          "q": "After fertilisation, which part of the flower becomes the fruit?",
+          "a": "The ovary."
+        },
+        {
+          "id": "qc3",
+          "type": "quickcheck",
+          "level": "Medium",
+          "q": "Give the main differences between a seed and a fruit.",
+          "a": "A fruit grows from the ovary, a seed from an ovule; a fruit has two scars, a seed one; a fruit's covering is the pericarp, a seed's is the testa; a fruit holds the seeds, a seed is found inside a fruit."
+        },
+        {
+          "id": "qc4",
+          "type": "quickcheck",
+          "level": "Medium",
+          "q": "What is the role of seeds? (Why do plants produce seeds?)",
+          "a": "To grow into new plants (propagation), so that the plant's kind survives and does not become extinct. Seeds are also food for people and animals."
+        },
+        {
+          "id": "qc5",
+          "type": "quickcheck",
+          "level": "Easy",
+          "q": "What is the name of the part of a seed that grows into a new plant?",
+          "a": "The embryo."
+        },
+        {
+          "id": "qc6",
+          "type": "quickcheck",
+          "level": "Medium",
+          "q": "Give four benefits of improving seed varieties.",
+          "a": "Any four: higher yields; resistance to drought; resistance to diseases; early maturity; higher food value; crops the market wants (good income, secure food supply)."
+        },
+        {
+          "id": "qc7",
+          "type": "quickcheck",
+          "level": "Medium",
+          "q": "Why do plants have fruits?",
+          "a": "Fruits protect the seeds while they develop, and many fruits help to spread (disperse) the seeds."
+        },
+        {
+          "id": "qc8",
+          "type": "quickcheck",
+          "level": "Easy",
+          "q": "Name two kinds of seed found in Zambia that are important as food, and two fruits.",
+          "a": "Seeds: e.g. maize, beans, groundnuts, millet. Fruits: e.g. mangoes, oranges, bananas, pawpaws, masuku."
+        },
+        {
+          "id": "qc9",
+          "type": "quickcheck",
+          "level": "Hard",
+          "q": "You are a maize farmer. (a) How would you choose your seeds? (b) If you bought good, improved seed, what would your crop be like?",
+          "a": "(a) Choose improved seed suited to the area and climate, free of disease, with no weed seeds, the right moisture and a good germination rate. (b) Stronger, even plants with fewer diseases, a higher yield, a good market value and good income."
+        },
+        {
+          "id": "qc10",
+          "type": "quickcheck",
+          "level": "Hard",
+          "q": "A fruit had only one seed. What does this tell you about its ovary before fertilisation?",
+          "a": "The ovary had only one ovule (as in a mango or an avocado)."
+        },
+        {
+          "id": "qc11",
+          "type": "quickcheck",
+          "level": "Medium",
+          "q": "Is a groundnut shell a fruit or a seed? Give a reason.",
+          "a": "A fruit (a dry fruit): it grew from the ovary and holds the seeds (the nuts) inside."
+        },
+        {
+          "id": "qz1",
           "type": "quiz",
           "quizKey": "4.3 Fruits and Seeds",
           "quizTitle": "4.3 Fruits and Seeds — Practice Quiz",
           "questionCount": 10
+        },
+        {
+          "id": "ex1",
+          "type": "exam",
+          "q": "Exam alert: questions often ask for the differences between a fruit and a seed, or the benefits of improved seed varieties.",
+          "a": "Fruit: from the ovary, two scars, pericarp, holds the seeds. Seed: from an ovule, one scar, testa, inside the fruit. Improved seeds: higher yields, drought and disease resistance, early maturity, higher food value."
         }
       ]
     },
@@ -4167,129 +6402,811 @@
       "grade": "7",
       "blocks": [
         {
-          "type": "objectives",
-          "items": [
-            "Describe what seed dispersal is.",
-            "Describe the ways in which seeds are dispersed.",
-            "Explain the importance of seed dispersal."
-          ]
-        },
-        {
-          "type": "think",
-          "lines": [
-            "How do seeds travel far from the parent plant?",
-            "Why is it bad for all seeds to fall in one place?"
-          ]
-        },
-        {
-          "type": "keyterms",
-          "rows": [
+          "id": "gl",
+          "type": "glossary",
+          "entries": [
             {
-              "term": "Seed dispersal",
-              "def": "Moving seeds away from the parent plant."
+              "word": "seed dispersal",
+              "meaning": "The spreading or moving of seeds away from the parent plant 🌱",
+              "how": "Wind, water, animals or the plant itself carry the seeds to new places.",
+              "examples": [
+                "A bird dropping guava seeds far from the tree is **seed dispersal**."
+              ]
             },
             {
-              "term": "Wind dispersal",
-              "def": "Seeds carried by wind (light, often winged)."
+              "word": "parent plant",
+              "meaning": "The plant that made the seeds",
+              "how": "The new plants that grow from its seeds are its young.",
+              "examples": [
+                "A mango tree is the **parent plant** of the mango seeds it makes."
+              ]
             },
             {
-              "term": "Self-dispersal",
-              "def": "Pods bursting open to throw out their seeds."
+              "word": "mature",
+              "meaning": "Fully grown and ripe",
+              "how": "Seeds are only dispersed when they are mature and ready to grow.",
+              "examples": [
+                "**Mature** bean pods are dry and brown."
+              ]
+            },
+            {
+              "word": "germinate",
+              "meaning": "To start growing into a new plant 🌱",
+              "how": "A seed needs water, air and warmth to germinate.",
+              "examples": [
+                "A bean seed in moist soil will **germinate** in a few days."
+              ]
+            },
+            {
+              "word": "wind dispersal",
+              "meaning": "Seeds carried away by the wind 🌬️",
+              "how": "The seeds are small and light, and many have wings or fine hairs.",
+              "examples": [
+                "Jacaranda seeds use **wind dispersal**."
+              ]
+            },
+            {
+              "word": "water dispersal",
+              "meaning": "Seeds or fruits carried away by water 💧",
+              "how": "They float, so rivers, lakes and the sea carry them away.",
+              "examples": [
+                "Coconuts use **water dispersal**."
+              ]
+            },
+            {
+              "word": "animal dispersal",
+              "meaning": "Seeds carried away by animals, including people 🐦",
+              "how": "Animals eat fruits and drop the seeds, or seeds hook onto their fur.",
+              "examples": [
+                "Blackjack seeds sticking to a dog's fur is **animal dispersal**."
+              ]
+            },
+            {
+              "word": "self-dispersal",
+              "meaning": "The plant throws out its own seeds when its pod bursts 💥",
+              "how": "It is also called explosive dispersal or the explosive mechanism.",
+              "examples": [
+                "Bean pods that split and fling their seeds show **self-dispersal**."
+              ]
+            },
+            {
+              "word": "pod",
+              "meaning": "A long, dry fruit that holds a row of seeds 🫛",
+              "how": "When it is ripe and dry, it splits open.",
+              "examples": [
+                "Peas and beans grow inside a **pod**."
+              ]
+            },
+            {
+              "word": "lines of weakness",
+              "meaning": "Weak seams along the sides of a pod",
+              "how": "When the pod dries, it splits open along these lines.",
+              "examples": [
+                "A dry bean pod splits along its **lines of weakness**."
+              ]
+            },
+            {
+              "word": "husk",
+              "meaning": "The thick, hairy outer layer of a coconut fruit 🥥",
+              "how": "Its fibres (called coir) trap air, so the coconut floats.",
+              "examples": [
+                "The coconut's fibrous **husk** keeps it afloat in the sea."
+              ]
+            },
+            {
+              "word": "hooks",
+              "meaning": "Tiny bent spikes on some fruits and seeds",
+              "how": "They catch on fur, feathers and clothes.",
+              "examples": [
+                "Blackjack seeds have **hooks** that stick to your socks."
+              ]
+            },
+            {
+              "word": "droppings",
+              "meaning": "The waste (dung or stool) that animals pass out",
+              "how": "Seeds with hard coats pass through the gut and come out in the droppings.",
+              "examples": [
+                "Guava seeds can grow from a bird's **droppings**."
+              ]
+            },
+            {
+              "word": "competition",
+              "meaning": "When living things struggle for the same things they need",
+              "how": "Plants compete for light, water, mineral salts (nutrients) and space.",
+              "examples": [
+                "Too many seedlings in one spot are in **competition** with each other."
+              ]
+            },
+            {
+              "word": "habitat",
+              "meaning": "The natural home of a living thing",
+              "how": "Dispersal lets plants reach new habitats where they can grow well.",
+              "examples": [
+                "A river bank is the **habitat** of many water plants."
+              ]
             }
           ]
         },
         {
+          "id": "p1",
           "type": "paragraph",
-          "text": "**Seed dispersal** is moving seeds away from the parent plant. This avoids overcrowding and competition for light, water and nutrients, and helps plants spread to new areas. Seeds are only dispersed when mature."
+          "text": "In 4.3 we learnt that a fruit holds the seeds of a plant. When the seeds are ripe, they must leave the fruit and reach soil where they can grow. Moving seeds away from the plant that made them is called [[seed dispersal]]."
         },
         {
+          "id": "th1",
+          "type": "think",
+          "lines": [
+            "How do seeds travel far from the parent plant when plants cannot walk?",
+            "Why is it bad for all the seeds of a mango tree to fall under that same tree?"
+          ]
+        },
+        {
+          "id": "t1",
+          "type": "tip",
+          "lines": [
+            "**Look at the fruit or seed to find its helper:** wings or hairs → wind; floats → water; hooks or juicy flesh → animals; a dry pod that splits → the plant itself."
+          ]
+        },
+        {
+          "id": "h1",
           "type": "heading",
-          "level": 3,
-          "text": "Ways of seed dispersal"
+          "level": 2,
+          "text": "What is seed dispersal? 🌱"
         },
         {
+          "id": "p2",
+          "type": "paragraph",
+          "text": "**Seed dispersal** is the spreading or moving of seeds away from the [[parent plant]]. It only happens when the seeds are [[mature]] (ripe) and ready to [[germinate]]. Seeds may be moved one at a time, or many together inside their fruit. Dispersal is successful only if a seed lands in a place where the conditions are right for it to grow into a new plant. There are **four** main ways of dispersing seeds:"
+        },
+        {
+          "id": "b1",
+          "type": "bullets",
+          "items": [
+            "**Wind** dispersal 🌬️",
+            "**Water** dispersal 💧",
+            "**Animal** dispersal (including people) 🐦",
+            "**Self**-dispersal, also called **explosive** dispersal 💥"
+          ]
+        },
+        {
+          "id": "n1",
+          "type": "note",
+          "lines": [
+            "Plants that use wind or water make **lots of seeds**. Many of them land in the wrong place and never grow, so the plant needs many to make sure some survive."
+          ]
+        },
+        {
+          "id": "h2",
+          "type": "heading",
+          "level": 2,
+          "text": "Wind dispersal 🌬️"
+        },
+        {
+          "id": "p4",
+          "type": "paragraph",
+          "text": "In [[wind dispersal]], the wind carries seeds from the parent plant to the land around it. Some seeds float on the air; others flutter or spin down to the ground. Seeds dispersed by wind are:"
+        },
+        {
+          "id": "b2",
+          "type": "bullets",
+          "items": [
+            "**Small** in size.",
+            "**Light** in weight, so the air can lift them.",
+            "Often fitted with **wings**, thin papery flaps that make them glide or spin as they fall, like **jacaranda** seeds.",
+            "Or fitted with many **tiny hairs** that act like a parachute, like **dandelion** seeds."
+          ]
+        },
+        {
+          "id": "img1",
+          "type": "image",
+          "url": "/notes/g7-sci-4-4-wind.jpg",
+          "caption": "🌬️ A jacaranda fruit opens and its winged seeds blow away"
+        },
+        {
+          "id": "n2",
+          "type": "note",
+          "lines": [
+            "The big woody shell in the picture is the **jacaranda fruit** (a pod) that has opened. The **seeds** are the small flat parts with papery wings.",
+            "**Did you know?** A tumbleweed does not roll its seeds along. The **whole dry plant** breaks off and tumbles in the wind, dropping its seeds as it rolls."
+          ]
+        },
+        {
+          "id": "mk1",
+          "type": "mistake",
+          "wrong": "Wings on a seed act like a parachute.",
+          "correct": "Wings make a seed **glide or spin** like a helicopter. It is the **fluffy hairs** (as on a dandelion) that act like a parachute."
+        },
+        {
+          "id": "h3",
+          "type": "heading",
+          "level": 2,
+          "text": "Water dispersal 💧"
+        },
+        {
+          "id": "p5",
+          "type": "paragraph",
+          "text": "In [[water dispersal]], seeds or fruits **float** and are carried away by rivers, streams, lakes or the sea. They have **air spaces** that keep them afloat and a **waterproof** cover that stops them rotting. Some travel very long distances, even from one continent to another. Examples are the **coconut**, the **water lily** and the **mangrove**."
+        },
+        {
+          "id": "img2",
+          "type": "image",
+          "url": "/notes/g7-sci-4-4-water.jpg",
+          "caption": "🥥 A coconut fruit floats because air is trapped in its fibrous husk"
+        },
+        {
+          "id": "p6",
+          "type": "paragraph",
+          "text": "🥥 **Coconut:** a coconut is a **fruit** with **one seed** inside it. The fruit falls from the tree, is washed into the sea and is carried by ocean currents. It is big and heavy, but it floats because the fibres (coir) of its [[husk]] trap lots of air. A smooth, waterproof skin covers the husk. The seed is in the middle, inside a hard shell."
+        },
+        {
+          "id": "mk2",
+          "type": "mistake",
+          "wrong": "A coconut floats because it is light.",
+          "correct": "A coconut is **heavy**. It floats because its **fibrous husk is full of trapped air**."
+        },
+        {
+          "id": "n3",
+          "type": "note",
+          "lines": [
+            "The coconut fruit **does not split open** to let its seed out. The seed germinates **inside** the fruit, and the shoot pushes out through a soft 'eye' in the shell and through the husk, as in the picture.",
+            "What we buy in the shop is the hard shell with the seed inside: the white flesh and the coconut milk are the seed's food store."
+          ]
+        },
+        {
+          "id": "p7",
+          "type": "paragraph",
+          "text": "🌸 **Water lily:** some water lily fruits ripen under the water. Their seeds float for a while, then sink to the mud at the bottom, where they germinate."
+        },
+        {
+          "id": "p8",
+          "type": "paragraph",
+          "text": "🌳 **Mangrove:** mangrove trees grow in salty water along sea coasts. Their seed **germinates while it is still on the tree** and grows into a long, thin, pencil-like seedling. When it drops at low tide, it sticks in the mud and grows. When it drops at high tide, it floats and the water carries it far away."
+        },
+        {
+          "id": "img3",
+          "type": "image",
+          "url": "/notes/g7-sci-4-4-mangrove.jpg",
+          "caption": "🌳 Left: a mangrove forest in water. Right: young mangrove seedlings hanging from the tree"
+        },
+        {
+          "id": "h4",
+          "type": "heading",
+          "level": 2,
+          "text": "Animal dispersal 🐦"
+        },
+        {
+          "id": "p9",
+          "type": "paragraph",
+          "text": "In [[animal dispersal]], birds, mammals, insects and people carry seeds away. This happens in two main ways:"
+        },
+        {
+          "id": "b3",
+          "type": "bullets",
+          "items": [
+            "**Seeds that stick on:** some fruits and seeds have [[hooks]], spines or sticky mucus. They cling to the fur of passing animals and to people's clothes, then fall off far away. Example: **blackjack** (*Bidens*).",
+            "**Fruits that are eaten:** birds and other animals eat brightly coloured, juicy, fleshy fruits such as **guavas**, **tomatoes** and **berries**. The hard seed coats are not digested, so the seeds pass out in the animal's [[droppings]], far from the parent plant.",
+            "**People** eat fruits such as **mangoes** and **oranges** and throw the seeds away. We also carry seeds on our clothes, shoes and cars, sometimes to new countries, where weeds can spread and crowd out local plants.",
+            "Other helpers: **ants** carry seeds to their nests; some rodents and birds **hide stores of seeds**, and the ones they forget grow; **elephants** eat *mongongo* nuts and drop the seeds in their dung far away."
+          ]
+        },
+        {
+          "id": "img4",
+          "type": "image",
+          "url": "/notes/g7-sci-4-4-animal.jpg",
+          "caption": "🐦 A bird eating a guava: the tiny hard seeds pass out in its droppings"
+        },
+        {
+          "id": "img5",
+          "type": "image",
+          "url": "/notes/g7-sci-4-4-blackjack.jpg",
+          "caption": "Blackjack seed heads: each thin seed has hooks at its tip that cling to fur and socks"
+        },
+        {
+          "id": "t2",
+          "type": "tip",
+          "lines": [
+            "When you pick blackjack seeds off your socks after walking through the bush, **you** are dispersing them!"
+          ]
+        },
+        {
+          "id": "h5",
+          "type": "heading",
+          "level": 2,
+          "text": "Self-dispersal (explosive) 💥"
+        },
+        {
+          "id": "p10",
+          "type": "paragraph",
+          "text": "In [[self-dispersal]], the plant scatters its own seeds. The seeds grow inside a [[pod]]. When the pod is ripe, it dries in the heat of the sun. It splits suddenly along its [[lines of weakness]], and the seeds are flung away from the parent plant."
+        },
+        {
+          "id": "fl1",
+          "type": "flow",
+          "steps": [
+            {
+              "text": "The pod ripens",
+              "note": "the seeds inside are mature"
+            },
+            {
+              "text": "The pod dries in the sun",
+              "note": "its walls dry unevenly and pull against each other"
+            },
+            {
+              "text": "It bursts along its lines of weakness",
+              "note": "the two halves twist or curl back suddenly"
+            },
+            {
+              "text": "The seeds are flung out",
+              "note": "they land away from the parent plant"
+            }
+          ]
+        },
+        {
+          "id": "img6",
+          "type": "image",
+          "url": "/notes/g7-sci-4-4-self.jpg",
+          "caption": "💥 A dry pod bursts open along its lines of weakness and flings out its seeds"
+        },
+        {
+          "id": "b4",
+          "type": "bullets",
+          "items": [
+            "**Peas** and **beans**, and other legumes, whose pods dry in the sun.",
+            "**Balsam** (impatiens).",
+            "**Muputu** and **muombo** trees, whose bursting pods throw seeds up to **25 metres** away."
+          ]
+        },
+        {
+          "id": "mk3",
+          "type": "mistake",
+          "wrong": "Pods burst because people and animals trample on them.",
+          "correct": "Pods burst **by themselves** when they **dry out**. A pod that is stepped on is just crushed; that is not self-dispersal."
+        },
+        {
+          "id": "mk4",
+          "type": "mistake",
+          "wrong": "Poppy seeds are dispersed by explosion.",
+          "correct": "A poppy fruit does not burst. It is a dry cup with small holes at the top, and the **wind shakes** the seeds out, like salt from a salt shaker."
+        },
+        {
+          "id": "h6",
+          "type": "heading",
+          "level": 2,
+          "text": "The four ways side by side 🔍"
+        },
+        {
+          "id": "tb1",
           "type": "table",
           "headers": [
-            "Way",
-            "Features / examples"
+            "Method",
+            "Features of the fruit or seed",
+            "Examples"
           ],
           "rows": [
             {
               "cells": [
-                "By wind",
-                "Seeds small and light; some have wings (jacaranda) or tiny hairs (dandelion)."
+                "Wind 🌬️",
+                "Small, light; wings or fine hairs",
+                "Jacaranda, dandelion"
               ]
             },
             {
               "cells": [
-                "By water",
-                "Seeds light, with air spaces so they float; e.g. coconut, water lily."
+                "Water 💧",
+                "Floats: air spaces, fibrous husk; waterproof cover",
+                "Coconut, water lily, mangrove"
               ]
             },
             {
               "cells": [
-                "By animals",
-                "Seeds with hooks (black jack) catch on fur; or animals eat fruits (guava) and drop seeds far away."
+                "Animals 🐦",
+                "Hooks or sticky; or juicy, fleshy and brightly coloured with hard seeds",
+                "Blackjack; guava, tomato, mango, orange"
               ]
             },
             {
               "cells": [
-                "Self (explosive)",
-                "Pods burst open and throw out seeds; e.g. peas, beans, balsam."
+                "Self (explosive) 💥",
+                "Dry pod with lines of weakness that bursts",
+                "Peas, beans, balsam"
               ]
             }
           ]
         },
         {
-          "type": "picture",
-          "caption": "A pod bursting open (self-dispersal)",
-          "lines": [
-            "A dry seed pod has lines of weakness along its sides.",
-            "Heat from the sun (or being stepped on) makes the pod split suddenly.",
-            "The seeds are flung out, away from the parent plant."
-          ]
+          "id": "p11",
+          "type": "paragraph",
+          "text": "**Tap each way** to remind yourself how it works."
         },
         {
-          "type": "tip",
-          "lines": [
-            "For each method, picture one example: wind–jacaranda, water–coconut, animal–black jack, explosion–beans."
-          ]
-        },
-        {
-          "type": "quickcheck",
-          "q": "How are jacaranda seeds dispersed?",
-          "a": "By wind.",
-          "level": "Easy"
-        },
-        {
-          "type": "quickcheck",
-          "q": "Give one seed dispersed by explosion.",
-          "a": "Beans (or peas, balsam).",
-          "level": "Medium"
-        },
-        {
-          "type": "mistake",
-          "wrong": "Coconuts are dispersed by wind.",
-          "correct": "Coconuts float, so they are dispersed by water."
-        },
-        {
-          "type": "exam",
-          "q": "State two ways seeds are dispersed by animals.",
-          "a": "Seeds with hooks attach to animal fur; and animals eat fruits and drop the seeds far away."
-        },
-        {
-          "type": "summary",
+          "id": "te1",
+          "type": "tapexplore",
           "items": [
-            "Seed dispersal moves mature seeds away from the parent plant.",
-            "Methods: wind (light, winged), water (floating), animals (hooks or eaten), self/explosive (bursting pods).",
-            "Dispersal reduces competition and spreads plants to new areas."
+            {
+              "key": "wind",
+              "name": "Wind 🌬️",
+              "role": "The wind lifts small, light seeds and carries them away.",
+              "parts": "Look for **wings** that make the seed glide or spin (jacaranda) or **fine hairs** that act like a parachute (dandelion)."
+            },
+            {
+              "key": "water",
+              "name": "Water 💧",
+              "role": "Fruits and seeds float and are carried by rivers, lakes and the sea.",
+              "parts": "Look for **trapped air** (the coconut's fibrous husk) and a **waterproof** cover. Coconut, water lily and mangrove use water."
+            },
+            {
+              "key": "animals",
+              "name": "Animals 🐦",
+              "role": "Animals and people carry seeds on their bodies or eat fruits and drop the seeds.",
+              "parts": "Look for **hooks** or stickiness (blackjack), or **juicy, brightly coloured** fruits with hard seeds (guava, tomato, mango)."
+            },
+            {
+              "key": "self",
+              "name": "Self (explosive) 💥",
+              "role": "The plant throws out its own seeds.",
+              "parts": "Look for a **dry pod** with **lines of weakness** that bursts when it dries in the sun (peas, beans, balsam)."
+            }
           ]
         },
         {
+          "id": "p12",
+          "type": "paragraph",
+          "text": "🔎 **Try it (Activity 4.2):** go on a nature walk with your teacher and collect as many seeds and fruits as you can. In class, sort them by their features: wings, hooks, juicy and fleshy, light or heavy. Then put each one under the method it uses: wind, water, animal or explosive."
+        },
+        {
+          "id": "tb2",
+          "type": "table",
+          "headers": [
+            "If it has …",
+            "It is probably dispersed by …"
+          ],
+          "rows": [
+            {
+              "cells": [
+                "Wings or fine hairs",
+                "Wind"
+              ]
+            },
+            {
+              "cells": [
+                "Air spaces, a fibrous husk, and it floats",
+                "Water"
+              ]
+            },
+            {
+              "cells": [
+                "Hooks or spines; or juicy, fleshy fruit",
+                "Animals"
+              ]
+            },
+            {
+              "cells": [
+                "A dry pod that splits along its sides",
+                "Self (explosion)"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "h7",
+          "type": "heading",
+          "level": 2,
+          "text": "Why seed dispersal matters 🌍"
+        },
+        {
+          "id": "b5",
+          "type": "bullets",
+          "items": [
+            "**Survival:** it makes sure the type of plant keeps going, because new plants grow from the dispersed seeds.",
+            "**Less competition:** seeds land away from the parent plant and from each other, so the young plants do not have to fight for **light, water, mineral salts (nutrients) and space**. This is called [[competition]].",
+            "**New places:** plants spread to new [[habitat]]s, including bare places that had no plants, and to places that suit them.",
+            "**Even spread:** plants are spread out more evenly, and more kinds of plants can grow in an area."
+          ]
+        },
+        {
+          "id": "mk5",
+          "type": "mistake",
+          "wrong": "Dispersal only stops plants competing for nutrients.",
+          "correct": "It stops plants competing for **light, water, mineral salts and space** too."
+        },
+        {
+          "id": "h8",
+          "type": "heading",
+          "level": 2,
+          "text": "Words to know 📖"
+        },
+        {
+          "id": "kt1",
+          "type": "keyterms",
+          "rows": [
+            {
+              "term": "Seed dispersal",
+              "def": "the spreading or moving of mature seeds away from the parent plant"
+            },
+            {
+              "term": "Wind dispersal",
+              "def": "seeds carried by wind; they are small and light, with wings or hairs"
+            },
+            {
+              "term": "Water dispersal",
+              "def": "seeds or fruits that float are carried by water; e.g. coconut, water lily, mangrove"
+            },
+            {
+              "term": "Animal dispersal",
+              "def": "animals and people carry seeds with hooks, or eat fruits and drop the seeds"
+            },
+            {
+              "term": "Self-dispersal (explosive)",
+              "def": "a dry pod bursts along its lines of weakness and flings out the seeds"
+            },
+            {
+              "term": "Lines of weakness",
+              "def": "seams along a pod where it splits open"
+            },
+            {
+              "term": "Competition",
+              "def": "plants struggling for the same light, water, mineral salts and space"
+            }
+          ]
+        },
+        {
+          "id": "h9",
+          "type": "heading",
+          "level": 2,
+          "text": "Check yourself ✏️"
+        },
+        {
+          "id": "sc1",
+          "type": "sectioncheck",
+          "q": "A blackjack seed is dispersed by …",
+          "options": [
+            {
+              "text": "wind",
+              "correct": false
+            },
+            {
+              "text": "animals",
+              "correct": true
+            },
+            {
+              "text": "explosion",
+              "correct": false
+            }
+          ],
+          "remediation": {
+            "explain": "Blackjack seeds have **hooks** that cling to animals' fur and people's clothes. That is **animal dispersal**.",
+            "example": "Blackjack seeds stuck on your socks fall off somewhere else.",
+            "retryQ": "Try again: Guava seeds pass out in a bird's droppings. This is …",
+            "retryOptions": [
+              {
+                "text": "animal dispersal",
+                "correct": true
+              },
+              {
+                "text": "water dispersal",
+                "correct": false
+              },
+              {
+                "text": "wind dispersal",
+                "correct": false
+              }
+            ],
+            "retryHint": "Hint: who ate the fruit?"
+          }
+        },
+        {
+          "id": "sc2",
+          "type": "sectioncheck",
+          "q": "Why does a coconut float on water?",
+          "options": [
+            {
+              "text": "It is very light",
+              "correct": false
+            },
+            {
+              "text": "Its fibrous husk traps air",
+              "correct": true
+            },
+            {
+              "text": "It has wings",
+              "correct": false
+            }
+          ],
+          "remediation": {
+            "explain": "A coconut is heavy, but the fibres of its **husk** trap lots of **air**, so it floats.",
+            "example": "Like a heavy log with air pockets, it stays on top of the water.",
+            "retryQ": "Try again: Which of these is dispersed by water?",
+            "retryOptions": [
+              {
+                "text": "Jacaranda",
+                "correct": false
+              },
+              {
+                "text": "Water lily",
+                "correct": true
+              },
+              {
+                "text": "Beans",
+                "correct": false
+              }
+            ],
+            "retryHint": "Hint: it grows in ponds and lakes."
+          }
+        },
+        {
+          "id": "sc3",
+          "type": "sectioncheck",
+          "q": "Which two features help seeds to be dispersed by wind?",
+          "options": [
+            {
+              "text": "Hooks and a hard coat",
+              "correct": false
+            },
+            {
+              "text": "Small size and wings or hairs",
+              "correct": true
+            },
+            {
+              "text": "Juicy flesh and bright colour",
+              "correct": false
+            }
+          ],
+          "remediation": {
+            "explain": "Wind-dispersed seeds are **small and light**, and many have **wings** (jacaranda) or **fine hairs** (dandelion).",
+            "example": "A dandelion seed's hairs work like a parachute.",
+            "retryQ": "Try again: Jacaranda seeds are dispersed by wind because they have …",
+            "retryOptions": [
+              {
+                "text": "hooks",
+                "correct": false
+              },
+              {
+                "text": "papery wings",
+                "correct": true
+              },
+              {
+                "text": "juicy flesh",
+                "correct": false
+              }
+            ],
+            "retryHint": "Hint: they glide through the air."
+          }
+        },
+        {
+          "id": "sc4",
+          "type": "sectioncheck",
+          "q": "Why do bean pods burst open?",
+          "options": [
+            {
+              "text": "Animals trample on them",
+              "correct": false
+            },
+            {
+              "text": "They dry out in the sun",
+              "correct": true
+            },
+            {
+              "text": "Rain washes them",
+              "correct": false
+            }
+          ],
+          "remediation": {
+            "explain": "A ripe pod **dries** in the sun and splits along its **lines of weakness**, flinging the seeds out.",
+            "example": "Dry bean pods crack open on a hot afternoon.",
+            "retryQ": "Try again: Which of these uses self-dispersal?",
+            "retryOptions": [
+              {
+                "text": "Peas",
+                "correct": true
+              },
+              {
+                "text": "Coconut",
+                "correct": false
+              },
+              {
+                "text": "Guava",
+                "correct": false
+              }
+            ],
+            "retryHint": "Hint: its seeds grow in a pod."
+          }
+        },
+        {
+          "id": "qc1",
+          "type": "quickcheck",
+          "level": "Easy",
+          "q": "What is seed dispersal?",
+          "a": "The spreading or moving of mature seeds away from the parent plant."
+        },
+        {
+          "id": "qc2",
+          "type": "quickcheck",
+          "level": "Easy",
+          "q": "List four ways of seed dispersal.",
+          "a": "Wind, water, animals and self-dispersal (explosion)."
+        },
+        {
+          "id": "qc3",
+          "type": "quickcheck",
+          "level": "Easy",
+          "q": "Fill the gap: A blackjack seed is dispersed by ______.",
+          "a": "Animals (its hooks cling to fur and clothes)."
+        },
+        {
+          "id": "qc4",
+          "type": "quickcheck",
+          "level": "Easy",
+          "q": "Give two characteristics of seeds dispersed by wind.",
+          "a": "Any two: small in size; light in weight; wings (like jacaranda); many tiny hairs (like dandelion)."
+        },
+        {
+          "id": "qc5",
+          "type": "quickcheck",
+          "level": "Easy",
+          "q": "List two plants whose seeds are dispersed by water.",
+          "a": "Any two: coconut, water lily, mangrove."
+        },
+        {
+          "id": "qc6",
+          "type": "quickcheck",
+          "level": "Medium",
+          "q": "List the characteristics of seeds that are dispersed by water. How do two of them help?",
+          "a": "They float because they hold air (e.g. the coconut's fibrous husk), and they have a waterproof cover. Air keeps them on top of the water; the waterproof cover stops them rotting on long journeys."
+        },
+        {
+          "id": "qc7",
+          "type": "quickcheck",
+          "level": "Medium",
+          "q": "List the characteristics of seeds dispersed by animals (a) that eat them, (b) that carry them on their bodies.",
+          "a": "(a) Juicy, fleshy, brightly coloured fruits; seeds with hard coats that are not digested. (b) Hooks, spines or a sticky coat that cling to fur or clothes."
+        },
+        {
+          "id": "qc8",
+          "type": "quickcheck",
+          "level": "Medium",
+          "q": "Give an example of a plant that disperses its seeds by explosion, and explain how.",
+          "a": "Beans (or peas, balsam). The ripe pod dries in the sun, splits suddenly along its lines of weakness and flings the seeds away."
+        },
+        {
+          "id": "qc9",
+          "type": "quickcheck",
+          "level": "Medium",
+          "q": "Give four benefits of seed dispersal.",
+          "a": "It helps the plant type survive; it reduces competition for light, water, mineral salts and space; plants reach new places, even bare land; plants are spread out evenly."
+        },
+        {
+          "id": "qc10",
+          "type": "quickcheck",
+          "level": "Medium",
+          "q": "A seed is covered in hooked spines. Name its method of dispersal and give a reason.",
+          "a": "Animals: the hooks catch on animals' fur and the seed is carried away."
+        },
+        {
+          "id": "qc11",
+          "type": "quickcheck",
+          "level": "Hard",
+          "q": "Why do plants that use wind or water make so many seeds?",
+          "a": "Most of the seeds land in places where they cannot grow, so making many seeds means that at least some will germinate."
+        },
+        {
+          "id": "qc12",
+          "type": "quickcheck",
+          "level": "Hard",
+          "q": "A coconut is heavy. Explain how it can still travel from one continent to another.",
+          "a": "Its fibrous husk is full of trapped air, so it floats, and its waterproof skin protects the seed. Ocean currents carry it far away."
+        },
+        {
+          "id": "qz1",
           "type": "quiz",
           "quizKey": "4.4 Seed Dispersal",
           "quizTitle": "4.4 Seed Dispersal — Practice Quiz",
           "questionCount": 10
+        },
+        {
+          "id": "ex1",
+          "type": "exam",
+          "q": "Exam alert: questions often show a seed or fruit and ask for its method of dispersal and a reason.",
+          "a": "Wings or hairs → wind. Floats, fibrous husk → water. Hooks, or juicy and fleshy → animals. Dry pod that splits → self (explosion). Always give the feature as your reason."
         }
       ]
     },
@@ -4300,123 +7217,953 @@
       "grade": "7",
       "blocks": [
         {
-          "type": "objectives",
-          "items": [
-            "Explain what plant propagation is.",
-            "Describe propagation by seeds.",
-            "Describe methods of vegetative propagation."
-          ]
-        },
-        {
-          "type": "think",
-          "lines": [
-            "Have you seen a small banana plant growing beside a big one?",
-            "Can a new plant grow without a seed?"
-          ]
-        },
-        {
-          "type": "keyterms",
-          "rows": [
+          "id": "gl",
+          "type": "glossary",
+          "entries": [
             {
-              "term": "Propagation",
-              "def": "Producing new plants."
+              "word": "propagation",
+              "meaning": "Producing new plants 🌱",
+              "how": "New plants grow from seeds or from parts of an old plant, so that kind of plant does not die out.",
+              "examples": [
+                "Planting maize seeds is a kind of **propagation**."
+              ]
             },
             {
-              "term": "Vegetative propagation",
-              "def": "Growing new plants from parts of a plant."
+              "word": "sexual propagation",
+              "meaning": "Growing new plants from seeds",
+              "how": "Seeds form after pollination and fertilisation, usually from two parent plants.",
+              "examples": [
+                "Beans, maize and millet are grown by **sexual propagation**."
+              ]
             },
             {
-              "term": "Cutting",
-              "def": "A piece of stem, leaf or root used to grow a new plant."
+              "word": "vegetative propagation",
+              "meaning": "Growing new plants from a part of one plant, with no seeds (asexual propagation)",
+              "how": "A stem, root, leaf, bulb or bud grows into a new plant that is the same as its parent.",
+              "examples": [
+                "Growing cassava from stem pieces is **vegetative propagation**."
+              ]
             },
             {
-              "term": "Grafting",
-              "def": "Joining a twig (scion) onto another plant."
+              "word": "row planting",
+              "meaning": "Planting seeds in holes laid out in straight lines 🌽",
+              "how": "The holes are dug at equal spaces, so every plant gets room, light, water and nutrients.",
+              "examples": [
+                "Farmers grow maize and beans by **row planting**."
+              ]
             },
             {
-              "term": "Sucker",
-              "def": "A small plant growing beside the parent."
+              "word": "broadcasting",
+              "meaning": "Scattering seeds all over a field",
+              "how": "The seeds are thrown by hand or by a machine, then covered with soil.",
+              "examples": [
+                "Millet and sorghum are often sown by **broadcasting**."
+              ]
+            },
+            {
+              "word": "thinning",
+              "meaning": "Pulling out extra seedlings that are too close together",
+              "how": "Remove the weakest ones, so the strongest have enough space, light, water and food.",
+              "examples": [
+                "After broadcasting millet, the farmer does **thinning**."
+              ]
+            },
+            {
+              "word": "cutting",
+              "meaning": "A piece of stem, root or leaf cut from a plant and planted to grow a new plant ✂️",
+              "how": "Roots and shoots grow from the buds (nodes) on the piece.",
+              "examples": [
+                "A piece of cassava stem is a **cutting**."
+              ]
+            },
+            {
+              "word": "grafting",
+              "meaning": "Joining a twig of one plant onto the rooted stem of another so they grow as one plant",
+              "how": "The cut surfaces are held tightly together until they heal and join.",
+              "examples": [
+                "Farmers improve mango trees by **grafting**."
+              ]
+            },
+            {
+              "word": "scion",
+              "meaning": "The twig (with buds) that is joined on in grafting",
+              "how": "It comes from a plant with good fruit, and it grows into the top of the new tree.",
+              "examples": [
+                "A twig from a sweet orange tree is the **scion**."
+              ]
+            },
+            {
+              "word": "stock",
+              "meaning": "The rooted plant that the scion is joined onto (also called the rootstock)",
+              "how": "It gives the new tree its roots and lower stem.",
+              "examples": [
+                "A strong young lemon seedling can be the **stock**."
+              ]
+            },
+            {
+              "word": "budding",
+              "meaning": "A kind of grafting where only one bud is joined onto a rootstock 🌹",
+              "how": "The bud, with a little bark, is slipped into a T-shaped cut in the stock and tied.",
+              "examples": [
+                "Oranges and roses are often grown by **budding**."
+              ]
+            },
+            {
+              "word": "layering",
+              "meaning": "Making a branch grow roots while it is still joined to the parent plant",
+              "how": "The branch is cut a little, pegged down and covered with soil; when roots form, it is cut off and planted.",
+              "examples": [
+                "Passion fruit can be grown by **layering**."
+              ]
+            },
+            {
+              "word": "sucker",
+              "meaning": "A young plant that grows from the base or roots of a parent plant 🍌",
+              "how": "It can be dug out with its roots and planted somewhere else.",
+              "examples": [
+                "A small banana plant beside a big one is a **sucker**."
+              ]
+            },
+            {
+              "word": "tuber",
+              "meaning": "A swollen underground stem that stores food 🥔",
+              "how": "Its buds (eyes) sprout into new shoots.",
+              "examples": [
+                "An Irish potato is a **tuber**."
+              ]
+            },
+            {
+              "word": "bulb",
+              "meaning": "A short underground stem with thick, fleshy leaves that store food 🧅",
+              "how": "New small bulbs grow at its base and can be planted.",
+              "examples": [
+                "Onions and garlic grow from a **bulb**."
+              ]
+            },
+            {
+              "word": "runner",
+              "meaning": "A thin stem that grows along the ground and makes roots where it touches the soil",
+              "how": "A new plant grows at the rooted place and can be cut free.",
+              "examples": [
+                "Strawberries spread by a **runner** (also called a stolon)."
+              ]
             }
           ]
         },
         {
+          "id": "p1",
           "type": "paragraph",
-          "text": "**Plant propagation** is the production of new plants. It can be done from seeds or from parts of existing plants (vegetative propagation)."
+          "text": "In this topic we learnt how flowers make seeds and how seeds are spread. Now we learn how people and plants make **new plants**. This is called plant [[propagation]]. It keeps each kind of plant alive, so it does not become extinct."
         },
         {
-          "type": "heading",
-          "level": 3,
-          "text": "Propagation by seeds"
-        },
-        {
-          "type": "bullets",
-          "items": [
-            "**Row planting** — seeds planted in rows, e.g. maize, beans.",
-            "**Broadcasting** — seeds scattered over the field, then covered, e.g. millet, sorghum."
-          ]
-        },
-        {
-          "type": "heading",
-          "level": 3,
-          "text": "Vegetative propagation"
-        },
-        {
-          "type": "bullets",
-          "items": [
-            "**Cuttings** — grow a new plant from a stem, leaf or root, e.g. cassava, sugarcane, sweet potatoes.",
-            "**Grafting** — join a twig (scion) onto the stem (stock) of another plant, e.g. oranges, mangoes.",
-            "**Layering (marcotting)** — peg a branch into the soil to grow roots, then cut it off, e.g. passion fruit.",
-            "**Budding** — a form of grafting where a bud is joined to a rootstock.",
-            "**Suckers** — small plantlets beside the parent (e.g. banana) are separated and replanted."
-          ]
-        },
-        {
-          "type": "note",
+          "id": "th1",
+          "type": "think",
           "lines": [
-            "Grafting joins a scion onto a stock so the two grow as one plant. It improves the quality and yield of a plant that was formerly poor."
+            "Have you seen a small banana plant growing beside a big one? Where did it come from?",
+            "Cassava is planted from pieces of stem, not seeds. How can a stem grow into a new plant?"
           ]
         },
         {
+          "id": "t1",
           "type": "tip",
           "lines": [
-            "Link each method to a plant: cuttings–cassava, grafting–mango, suckers–banana, broadcasting–millet, row planting–maize."
+            "**Two big groups:** plants grown **from seeds** (sexual propagation) and plants grown **from plant parts** (vegetative propagation)."
           ]
         },
         {
-          "type": "quickcheck",
-          "q": "How is cassava usually grown?",
-          "a": "From stem cuttings.",
-          "level": "Easy"
+          "id": "h1",
+          "type": "heading",
+          "level": 2,
+          "text": "What is plant propagation? 🌱"
         },
         {
-          "type": "quickcheck",
-          "q": "What is the small plant growing beside a banana called?",
-          "a": "A sucker.",
-          "level": "Medium"
+          "id": "p2",
+          "type": "paragraph",
+          "text": "Plant propagation is the formation and growth of new plants from **seeds** or from **parts of an existing plant**, such as stems, roots, leaves, bulbs or buds. There are two kinds:"
         },
         {
-          "type": "mistake",
-          "wrong": "All plants can only grow from seeds.",
-          "correct": "Many plants grow vegetatively from cuttings, suckers, grafting or layering."
+          "id": "tb1",
+          "type": "table",
+          "headers": [
+            "",
+            "Sexual propagation 🌽",
+            "Vegetative (asexual) propagation 🌿"
+          ],
+          "rows": [
+            {
+              "cells": [
+                "Planting material",
+                "Seeds",
+                "Stems, roots, leaves, bulbs, tubers, buds"
+              ]
+            },
+            {
+              "cells": [
+                "Parents",
+                "Usually two (after pollination and fertilisation)",
+                "Only one"
+              ]
+            },
+            {
+              "cells": [
+                "New plants",
+                "Can differ from the parents",
+                "The same as the parent"
+              ]
+            },
+            {
+              "cells": [
+                "Examples",
+                "Maize, beans, millet, sorghum, groundnuts",
+                "Cassava, sugarcane, sweet potato, banana, mango"
+              ]
+            }
+          ]
         },
         {
-          "type": "exam",
-          "q": "Name two methods of vegetative propagation.",
-          "a": "Cuttings and grafting (also layering, budding, suckers)."
+          "id": "h2",
+          "type": "heading",
+          "level": 2,
+          "text": "Propagation by seeds 🌽"
         },
         {
-          "type": "summary",
+          "id": "p3",
+          "type": "paragraph",
+          "text": "[[sexual propagation]] uses seeds. A seed is a fertilised ovule, and it holds a tiny plant (embryo). To get a good crop, choose seeds that are:"
+        },
+        {
+          "id": "b1",
+          "type": "bullets",
           "items": [
-            "Propagation is the production of new plants — from seeds or vegetatively.",
-            "Seed methods: row planting (maize, beans) and broadcasting (millet, sorghum).",
-            "Vegetative methods: cuttings, grafting, layering, budding and suckers."
+            "Fresh, of good quality and not diseased.",
+            "Clean: with no weed seeds or seeds of other crops mixed in.",
+            "From a type of plant that grows well in your area.",
+            "From strong plants that give good yields and resist disease and drought."
           ]
         },
         {
+          "id": "p4",
+          "type": "paragraph",
+          "text": "**1. Row planting.** In [[row planting]], holes are dug in ploughed land in straight, evenly spaced rows. The size of the hole depends on the size of the seed. Manure or fertiliser is put in the hole first, then two or three seeds are dropped in and covered with soil. Rows can be single or double. Maize and beans are planted in rows."
+        },
+        {
+          "id": "img1",
+          "type": "image",
+          "url": "/notes/g7-sci-4-5-rows.jpg",
+          "caption": "🌽 Row planting: maize seeds dropped into evenly spaced holes"
+        },
+        {
+          "id": "p5",
+          "type": "paragraph",
+          "text": "**2. Broadcasting.** In [[broadcasting]], the farmer scatters the seeds all over the field, usually by hand, and then covers them with soil. On big farms a machine spreader pulled by a tractor can scatter the seeds. Millet and sorghum, which have small seeds, are often broadcast."
+        },
+        {
+          "id": "img2",
+          "type": "image",
+          "url": "/notes/g7-sci-4-5-broadcast.jpg",
+          "caption": "Broadcasting: a spreader behind the tractor scatters seeds over ploughed soil"
+        },
+        {
+          "id": "tb2",
+          "type": "table",
+          "headers": [
+            "",
+            "Row planting",
+            "Broadcasting"
+          ],
+          "rows": [
+            {
+              "cells": [
+                "Advantages ✅",
+                "Plants are evenly spaced; less seed is wasted; weeding, adding fertiliser and harvesting are easy",
+                "Quick; needs less work; good for small seeds and big fields"
+              ]
+            },
+            {
+              "cells": [
+                "Disadvantages ❌",
+                "Slow; needs more work and time",
+                "Plants are uneven and crowded; more seed is wasted; weeding is hard; some seeds are not covered and birds eat them"
+              ]
+            },
+            {
+              "cells": [
+                "Crops",
+                "Maize, beans, groundnuts",
+                "Millet, sorghum"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "p6",
+          "type": "paragraph",
+          "text": "When seedlings come up too close together, the farmer does [[thinning]]: pulls out the **weakest** seedlings so the strongest ones have enough space, light, water and nutrients. Some seeds, like tomatoes and cabbages, are first sown in a protected nursery bed. Later only the strongest seedlings are moved (transplanted) to the field."
+        },
+        {
+          "id": "mk1",
+          "type": "mistake",
+          "wrong": "When seedlings are too close, thin out the strongest ones.",
+          "correct": "Thin out the **weakest** seedlings. Keep the strongest, because they will give the best crop."
+        },
+        {
+          "id": "n1",
+          "type": "note",
+          "lines": [
+            "**Good things about seeds:** you can collect your own seeds from your garden, store them for the next season, and choose from many varieties.",
+            "**Problems:** some seeds do not germinate, and a tree grown from seed can take many years to bear fruit. Its fruit may also be different from the parent tree's."
+          ]
+        },
+        {
+          "id": "h3",
+          "type": "heading",
+          "level": 2,
+          "text": "Vegetative propagation 🌿"
+        },
+        {
+          "id": "p7",
+          "type": "paragraph",
+          "text": "In [[vegetative propagation]], a new plant grows from a part of **one** parent plant, with no seeds. The new plant is exactly the same as its parent. It can happen in two ways:"
+        },
+        {
+          "id": "b2",
+          "type": "bullets",
+          "items": [
+            "**Natural:** the plant makes new plants by itself, from suckers, tubers, bulbs, rhizomes or runners. The new plants grow next to the parent.",
+            "**Artificial:** people do it, using cuttings, grafting, budding or layering, and plant the new plants where they want them."
+          ]
+        },
+        {
+          "id": "h4",
+          "type": "heading",
+          "level": 2,
+          "text": "Natural vegetative propagation 🍌"
+        },
+        {
+          "id": "p8",
+          "type": "paragraph",
+          "text": "**Tap each plant part** to see how it makes new plants."
+        },
+        {
+          "id": "te1",
+          "type": "tapexplore",
+          "items": [
+            {
+              "key": "sucker",
+              "name": "Suckers 🍌",
+              "url": "/notes/g7-sci-4-5-sucker.jpg",
+              "role": "A [[sucker]] is a young plant that grows from the base or roots of a mature plant.",
+              "parts": "Dig it out with its roots and plant it in a new hole. Examples: bananas, pineapples and sisal. Some plants in the rose family also make suckers."
+            },
+            {
+              "key": "tuber",
+              "name": "Tubers 🥔",
+              "url": "/notes/g7-sci-4-5-tuber.jpg",
+              "role": "A [[tuber]] is a swollen underground stem full of stored food.",
+              "parts": "The eyes (buds) sprout. Plant a sprouting tuber, or a piece with an eye, and it grows into a new plant. Example: Irish potato. Yams are also grown from tuber pieces."
+            },
+            {
+              "key": "bulb",
+              "name": "Bulbs 🧅",
+              "url": "/notes/g7-sci-4-5-bulb.jpg",
+              "role": "A [[bulb]] is a short underground stem with thick, fleshy leaves that store food.",
+              "parts": "New small bulbs grow at the base of the parent. Pull them off and plant them. Examples: onion and garlic (each garlic clove can grow)."
+            },
+            {
+              "key": "rhizome",
+              "name": "Rhizomes 🫚",
+              "role": "A rhizome is an underground stem that grows sideways and stores food.",
+              "parts": "Roots and shoots grow from its nodes to make new plants. Examples: ginger and iris."
+            },
+            {
+              "key": "runner",
+              "name": "Runners 🍓",
+              "role": "A [[runner]] (stolon) is a thin stem that grows along the top of the ground.",
+              "parts": "Where it touches the soil it grows roots and a new plant. Cut the runner and the new plant goes on growing. Examples: strawberries and many grasses."
+            }
+          ]
+        },
+        {
+          "id": "p9",
+          "type": "paragraph",
+          "text": "Look at a mature banana plant. The small banana plants (plantlets) growing beside it are **suckers**. A sucker can be separated from the parent plant, with its roots, and planted in another place. It grows into a healthy mature plant."
+        },
+        {
+          "id": "img3",
+          "type": "image",
+          "url": "/notes/g7-sci-4-5-sucker.jpg",
+          "caption": "🍌 A banana sucker growing from the base of the parent plant"
+        },
+        {
+          "id": "mk2",
+          "type": "mistake",
+          "wrong": "Budding and suckering are the same thing.",
+          "correct": "A **sucker** grows by itself from the parent plant (natural). **Budding** is done by people: it is a kind of grafting."
+        },
+        {
+          "id": "h5",
+          "type": "heading",
+          "level": 2,
+          "text": "Cuttings ✂️"
+        },
+        {
+          "id": "p10",
+          "type": "paragraph",
+          "text": "A [[cutting]] is a piece of a plant that is cut off and planted. Most plants are grown from **stem cuttings**: roots and shoots grow from the buds at the nodes. Cassava and sugarcane are grown from pieces of stem, and sweet potatoes from pieces of vine (also a stem). Roses can also be grown from stem cuttings. A few plants, such as the leaf-of-life (bryophyllum), can grow from a **leaf**. Try it:"
+        },
+        {
+          "id": "mk3",
+          "type": "mistake",
+          "wrong": "Sweet potatoes, cassava, yams and sugarcane are grown from leaves.",
+          "correct": "Cassava and sugarcane are grown from **stem** cuttings, sweet potatoes from **vine** (stem) cuttings, and yams from **tubers**."
+        },
+        {
+          "id": "nm1",
+          "type": "numbers",
+          "items": [
+            "Cut pieces of stem from a cassava or sugarcane plant. Each piece should have several nodes (buds).",
+            "Plant the pieces in the kitchen garden at home, the right way up (buds pointing upwards), with part of each piece in the soil.",
+            "Water them every day for five days, then look at them. Look for new shoots and leaves.",
+            "Repeat with sweet potato vines, and try leaves and roots of other plants. Record what you see."
+          ]
+        },
+        {
+          "id": "h6",
+          "type": "heading",
+          "level": 2,
+          "text": "Grafting 🍊"
+        },
+        {
+          "id": "p12",
+          "type": "paragraph",
+          "text": "In [[grafting]], a twig with buds, called the [[scion]], is joined onto the stem of a rooted plant, called the [[stock]] (rootstock). The two must be closely related, for example a sweet orange scion on a lemon stock. They heal and grow together as **one plant**. Oranges, lemons, mangoes and avocados are often grafted."
+        },
+        {
+          "id": "img4",
+          "type": "image",
+          "url": "/notes/g7-sci-4-5-grafting.jpg",
+          "caption": "Steps A to D: the scion is fitted into a split in the stock, tied and wrapped"
+        },
+        {
+          "id": "fl1",
+          "type": "flow",
+          "steps": [
+            {
+              "text": "Choose the stock",
+              "note": "a young, healthy rooted plant growing in the ground or a pot"
+            },
+            {
+              "text": "Cut the stock",
+              "note": "cut off its top and make a split down the middle"
+            },
+            {
+              "text": "Prepare the scion",
+              "note": "a twig with 2 or 3 buds from a tree with good fruit; cut its lower end into a wedge"
+            },
+            {
+              "text": "Join them",
+              "note": "push the wedge into the split so the inner growing layers touch"
+            },
+            {
+              "text": "Tie and wrap",
+              "note": "tie firmly and cover with tape to stop drying and germs"
+            },
+            {
+              "text": "Care for it",
+              "note": "keep the joint above the soil, water the plant, and break off shoots that grow from the stock"
+            },
+            {
+              "text": "One new tree",
+              "note": "the scion's buds grow into the top of the tree and bear good fruit"
+            }
+          ]
+        },
+        {
+          "id": "mk4",
+          "type": "mistake",
+          "wrong": "After grafting, the joined stem is buried in the soil.",
+          "correct": "The stock is already a rooted plant. The graft joint must stay **above** the soil, or it can rot and the scion can grow its own roots."
+        },
+        {
+          "id": "n2",
+          "type": "note",
+          "lines": [
+            "**Why graft?** It improves the quality and yield of a plant that was poor. The stock gives strong roots that resist disease and drought, and the scion gives good fruit.",
+            "A grafted mango or orange tree bears fruit in a few years, much sooner than a tree grown from seed."
+          ]
+        },
+        {
+          "id": "h7",
+          "type": "heading",
+          "level": 2,
+          "text": "Budding 🌹"
+        },
+        {
+          "id": "p13",
+          "type": "paragraph",
+          "text": "[[budding]] is a kind of grafting. Instead of a whole twig, only **one bud** is joined onto a chosen rootstock. The bud is cut off with a piece of bark and a little wood (a bud shield). Citrus, roses and mangoes can be budded."
+        },
+        {
+          "id": "img5",
+          "type": "image",
+          "url": "/notes/g7-sci-4-5-budding.jpg",
+          "caption": "Steps A to G of budding: the bud shield goes into a T-shaped cut in the rootstock"
+        },
+        {
+          "id": "nm2",
+          "type": "numbers",
+          "items": [
+            "Choose a healthy bud on a twig (budstick) from a good plant.",
+            "Slice the bud off with a sharp knife, with a shield of bark and a little wood.",
+            "Make a T-shaped cut in the bark of the rootstock.",
+            "Lift the bark flaps and slide the bud shield in.",
+            "Wrap the joint with tape, leaving the bud uncovered so it can grow."
+          ]
+        },
+        {
+          "id": "h8",
+          "type": "heading",
+          "level": 2,
+          "text": "Layering 🌿"
+        },
+        {
+          "id": "p14",
+          "type": "paragraph",
+          "text": "In [[layering]], a branch grows roots **while it is still joined** to the parent plant. A low branch is bent down to the ground. A shallow cut is made in the bark at a node, and that part is pegged down and covered with soil. New roots grow from the cut. Then the branch is cut off from the parent and planted in another place. Try it with a passion fruit vine (see the steps below)."
+        },
+        {
+          "id": "img6",
+          "type": "image",
+          "url": "/notes/g7-sci-4-5-layering.jpg",
+          "caption": "Layering: a branch is bent down and pegged into the soil"
+        },
+        {
+          "id": "nm3",
+          "type": "numbers",
+          "items": [
+            "Choose a low branch of a passion fruit vine. Scrape or cut a little of its bark.",
+            "Bend the branch down, peg the cut part into the soil and heap soil over it. Keep the soil moist.",
+            "Wait a few weeks (often 4 to 8) until roots have grown from the cut part.",
+            "Cut the branch from the parent plant and plant it in another garden. Look after it until it bears fruit."
+          ]
+        },
+        {
+          "id": "n3",
+          "type": "note",
+          "lines": [
+            "Passion fruit is a **climbing vine**, not a tree.",
+            "**Did you know?** In **air layering** (also called **marcotting**), the branch is not bent down. The cut part is wrapped in moist soil or moss while it is still up on the tree. What we do above is **ground layering**."
+          ]
+        },
+        {
+          "id": "h9",
+          "type": "heading",
+          "level": 2,
+          "text": "Good and bad points of vegetative propagation ⚖️"
+        },
+        {
+          "id": "tb3",
+          "type": "table",
+          "headers": [
+            "Advantages ✅",
+            "Disadvantages ❌"
+          ],
+          "rows": [
+            {
+              "cells": [
+                "New plants are the same as the parent, so good qualities (sweet fruit, high yield) are kept",
+                "All the plants are the same, so one disease can kill them all"
+              ]
+            },
+            {
+              "cells": [
+                "Plants grow and bear fruit sooner than plants from seed",
+                "Diseases in the parent (for example cassava mosaic) pass to the new plants"
+              ]
+            },
+            {
+              "cells": [
+                "Works for plants that make few or no good seeds, like bananas and sugarcane",
+                "No new varieties are formed"
+              ]
+            },
+            {
+              "cells": [
+                "Grafting can join strong roots to good fruit",
+                "Grafting, budding and layering need skill and time"
+              ]
+            },
+            {
+              "cells": [
+                "",
+                "Natural new plants grow close to the parent and compete with it for water, light and space"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "h10",
+          "type": "heading",
+          "level": 2,
+          "text": "Which method for which plant? 🔍"
+        },
+        {
+          "id": "p16",
+          "type": "paragraph",
+          "text": "**Tap each plant** to see how it is usually propagated."
+        },
+        {
+          "id": "te2",
+          "type": "tapexplore",
+          "items": [
+            {
+              "key": "maize",
+              "name": "Maize and beans",
+              "url": "/notes/g7-sci-4-5-rows.jpg",
+              "role": "Seeds (sexual propagation).",
+              "parts": "**Row planting**: 2 or 3 seeds in each hole, in straight rows."
+            },
+            {
+              "key": "millet",
+              "name": "Millet and sorghum",
+              "url": "/notes/g7-sci-4-5-broadcast.jpg",
+              "role": "Seeds (sexual propagation).",
+              "parts": "**Broadcasting**: small seeds scattered over the field and covered with soil."
+            },
+            {
+              "key": "cassava",
+              "name": "Cassava and sugarcane",
+              "role": "Vegetative (artificial).",
+              "parts": "**Stem cuttings** with several nodes."
+            },
+            {
+              "key": "sweetpotato",
+              "name": "Sweet potato",
+              "role": "Vegetative (artificial).",
+              "parts": "**Vine cuttings** (pieces of stem). Sprouting roots can also be planted."
+            },
+            {
+              "key": "mango",
+              "name": "Mango, orange, avocado",
+              "url": "/notes/g7-sci-4-5-grafting.jpg",
+              "role": "Vegetative (artificial).",
+              "parts": "**Grafting** or **budding** a good variety onto a strong rootstock."
+            },
+            {
+              "key": "banana",
+              "name": "Banana and pineapple",
+              "url": "/notes/g7-sci-4-5-sucker.jpg",
+              "role": "Vegetative (natural).",
+              "parts": "**Suckers** that grow at the base of the parent plant."
+            },
+            {
+              "key": "passion",
+              "name": "Passion fruit",
+              "url": "/notes/g7-sci-4-5-layering.jpg",
+              "role": "Vegetative (artificial).",
+              "parts": "**Layering**: a branch is pegged into the soil until it grows roots."
+            },
+            {
+              "key": "potato",
+              "name": "Irish potato and onion",
+              "url": "/notes/g7-sci-4-5-tuber.jpg",
+              "role": "Vegetative (natural).",
+              "parts": "**Tubers** (potato) and **bulbs** (onion, garlic)."
+            }
+          ]
+        },
+        {
+          "id": "h11",
+          "type": "heading",
+          "level": 2,
+          "text": "Words to know 📖"
+        },
+        {
+          "id": "kt1",
+          "type": "keyterms",
+          "rows": [
+            {
+              "term": "Plant propagation",
+              "def": "the formation and growth of new plants from seeds or plant parts"
+            },
+            {
+              "term": "Sexual propagation",
+              "def": "growing plants from seeds: row planting and broadcasting"
+            },
+            {
+              "term": "Vegetative (asexual) propagation",
+              "def": "growing plants from parts of one parent; the new plants are the same as the parent"
+            },
+            {
+              "term": "Natural methods",
+              "def": "suckers, tubers, bulbs, rhizomes and runners"
+            },
+            {
+              "term": "Artificial methods",
+              "def": "cuttings, grafting, budding and layering"
+            },
+            {
+              "term": "Thinning",
+              "def": "pulling out the weakest seedlings when they are too close"
+            },
+            {
+              "term": "Scion / stock",
+              "def": "the twig joined on in grafting / the rooted plant it is joined onto"
+            },
+            {
+              "term": "Budding",
+              "def": "a kind of grafting that joins a single bud onto a rootstock"
+            },
+            {
+              "term": "Layering",
+              "def": "a branch is pegged into soil to grow roots, then cut from the parent"
+            }
+          ]
+        },
+        {
+          "id": "h12",
+          "type": "heading",
+          "level": 2,
+          "text": "Check yourself ✏️"
+        },
+        {
+          "id": "sc1",
+          "type": "sectioncheck",
+          "q": "Which crop is usually grown by broadcasting?",
+          "options": [
+            {
+              "text": "Maize",
+              "correct": false
+            },
+            {
+              "text": "Millet",
+              "correct": true
+            },
+            {
+              "text": "Cassava",
+              "correct": false
+            }
+          ],
+          "remediation": {
+            "explain": "**Broadcasting** means scattering seeds over the field. It suits crops with small seeds, like millet and sorghum. Maize is planted in rows, and cassava grows from stem cuttings.",
+            "example": "A farmer throws handfuls of millet seed over a ploughed field, then covers it with soil.",
+            "retryQ": "Try again: Which crop is usually grown by row planting?",
+            "retryOptions": [
+              {
+                "text": "Beans",
+                "correct": true
+              },
+              {
+                "text": "Sorghum",
+                "correct": false
+              },
+              {
+                "text": "Banana",
+                "correct": false
+              }
+            ],
+            "retryHint": "Hint: big seeds like maize and beans go into holes in straight rows."
+          }
+        },
+        {
+          "id": "sc2",
+          "type": "sectioncheck",
+          "q": "Seedlings in a seedbed are too close together. Which ones should the farmer pull out?",
+          "options": [
+            {
+              "text": "The strongest",
+              "correct": false
+            },
+            {
+              "text": "The weakest",
+              "correct": true
+            },
+            {
+              "text": "All of them",
+              "correct": false
+            }
+          ],
+          "remediation": {
+            "explain": "**Thinning** removes the **weakest** seedlings. The strongest are left to grow, with more space, light, water and nutrients.",
+            "example": "Pull out the thin, pale seedlings; keep the tall green ones.",
+            "retryQ": "Try again: Why do farmers thin out seedlings?",
+            "retryOptions": [
+              {
+                "text": "So the strong ones have space and food",
+                "correct": true
+              },
+              {
+                "text": "To kill the strong ones",
+                "correct": false
+              },
+              {
+                "text": "To make the field crowded",
+                "correct": false
+              }
+            ],
+            "retryHint": "Hint: crowded plants compete for light, water and nutrients."
+          }
+        },
+        {
+          "id": "sc3",
+          "type": "sectioncheck",
+          "q": "In grafting, the twig that is joined onto another plant is called the …",
+          "options": [
+            {
+              "text": "stock",
+              "correct": false
+            },
+            {
+              "text": "scion",
+              "correct": true
+            },
+            {
+              "text": "sucker",
+              "correct": false
+            }
+          ],
+          "remediation": {
+            "explain": "The **scion** is the twig with buds from the good plant. The **stock** is the rooted plant it is joined onto.",
+            "example": "A sweet orange twig (scion) joined onto a lemon seedling (stock).",
+            "retryQ": "Try again: In grafting, the rooted plant that receives the twig is the …",
+            "retryOptions": [
+              {
+                "text": "scion",
+                "correct": false
+              },
+              {
+                "text": "bulb",
+                "correct": false
+              },
+              {
+                "text": "stock",
+                "correct": true
+              }
+            ],
+            "retryHint": "Hint: it gives the new tree its roots."
+          }
+        },
+        {
+          "id": "sc4",
+          "type": "sectioncheck",
+          "q": "How is cassava usually propagated?",
+          "options": [
+            {
+              "text": "From leaves",
+              "correct": false
+            },
+            {
+              "text": "From seeds",
+              "correct": false
+            },
+            {
+              "text": "From stem cuttings",
+              "correct": true
+            }
+          ],
+          "remediation": {
+            "explain": "Cassava is grown from pieces of **stem** with buds (nodes). Roots and shoots grow from the nodes.",
+            "example": "Farmers cut cassava stems into pieces and plant them in ridges.",
+            "retryQ": "Try again: How are sweet potatoes usually propagated?",
+            "retryOptions": [
+              {
+                "text": "From vine (stem) cuttings",
+                "correct": true
+              },
+              {
+                "text": "From leaves only",
+                "correct": false
+              },
+              {
+                "text": "By broadcasting",
+                "correct": false
+              }
+            ],
+            "retryHint": "Hint: the long creeping stems of a sweet potato are called vines."
+          }
+        },
+        {
+          "id": "qc1",
+          "type": "quickcheck",
+          "level": "Easy",
+          "q": "What is plant propagation?",
+          "a": "The formation and growth of new plants, from seeds or from parts of existing plants. It makes sure a kind of plant continues to exist."
+        },
+        {
+          "id": "qc2",
+          "type": "quickcheck",
+          "level": "Easy",
+          "q": "Name two methods of propagating plants from seeds.",
+          "a": "Row planting (e.g. maize, beans) and broadcasting (e.g. millet, sorghum)."
+        },
+        {
+          "id": "qc3",
+          "type": "quickcheck",
+          "level": "Easy",
+          "q": "What name is given to the small plants growing beside a mature banana plant?",
+          "a": "Suckers."
+        },
+        {
+          "id": "qc4",
+          "type": "quickcheck",
+          "level": "Medium",
+          "q": "How are these plants propagated? (a) maize (b) beans (c) sorghum (d) millet (e) sugarcane (f) sweet potatoes",
+          "a": "(a) and (b) seeds, by row planting. (c) and (d) seeds, by broadcasting. (e) stem cuttings. (f) vine (stem) cuttings."
+        },
+        {
+          "id": "qc5",
+          "type": "quickcheck",
+          "level": "Medium",
+          "q": "Describe two methods of vegetative propagation.",
+          "a": "Any two, e.g. Cuttings: a piece of stem with buds is planted and grows roots (cassava). Grafting: a scion is joined onto a rooted stock and they grow as one plant (mango). Suckers: young plants beside the parent are dug out and replanted (banana). Layering: a branch is cut, pegged into soil until it roots, then cut off and planted."
+        },
+        {
+          "id": "qc6",
+          "type": "quickcheck",
+          "level": "Medium",
+          "q": "Give one difference between sexual and vegetative propagation.",
+          "a": "Sexual propagation uses seeds (usually two parents), and the young plants can differ from the parents. Vegetative propagation uses plant parts from one parent, and the new plants are the same as the parent."
+        },
+        {
+          "id": "qc7",
+          "type": "quickcheck",
+          "level": "Medium",
+          "q": "You are a farmer planning to plant maize. How would you choose your seeds?",
+          "a": "Choose fresh, good-quality seeds that are not diseased, with no weed seeds mixed in, of a variety that grows well in your area and gives a good yield and resists disease and drought."
+        },
+        {
+          "id": "qc8",
+          "type": "quickcheck",
+          "level": "Hard",
+          "q": "Which method would you use to plant your maize seeds? Give two reasons.",
+          "a": "Row planting. Reasons: the plants are evenly spaced, so each gets enough light, water and nutrients; less seed is wasted; weeding, adding fertiliser and harvesting are easier."
+        },
+        {
+          "id": "qc9",
+          "type": "quickcheck",
+          "level": "Hard",
+          "q": "Name another method of planting seeds, and say why you would not use it for maize.",
+          "a": "Broadcasting. It spaces the plants unevenly, wastes seed, makes weeding hard and leaves some seeds uncovered for birds. It suits small seeds like millet, not big maize seeds."
+        },
+        {
+          "id": "qc10",
+          "type": "quickcheck",
+          "level": "Hard",
+          "q": "Why must the graft joint be kept above the soil?",
+          "a": "The stock is already a rooted plant. If the joint is buried it can rot, and the scion may grow its own roots, so the strong rootstock is lost."
+        },
+        {
+          "id": "qz1",
           "type": "quiz",
           "quizKey": "4.5 Propagation",
           "quizTitle": "4.5 Propagation — Practice Quiz",
           "questionCount": 10
+        },
+        {
+          "id": "ex1",
+          "type": "exam",
+          "q": "Exam alert: questions often name a crop and ask how it is propagated.",
+          "a": "Maize, beans → row planting. Millet, sorghum → broadcasting. Cassava, sugarcane, sweet potato → stem (vine) cuttings. Mango, orange, avocado → grafting or budding. Banana, pineapple → suckers. Irish potato → tubers. Onion, garlic → bulbs. Passion fruit → layering."
         }
       ]
     },
