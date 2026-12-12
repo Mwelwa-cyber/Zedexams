@@ -169,6 +169,47 @@ describe('LearnerHomePage', () => {
     expect(screen.queryByRole('progressbar', { name: /Respiratory System/ })).toBeNull()
   })
 
+  it('with nothing to resume, offers the next topic as START HERE — never "continue"', () => {
+    mockDashboard.data = {
+      ...baseData,
+      learningResume: null,
+      startHere: {
+        kind: 'start', reason: 'first', id: 'n-cells', title: '1.1 Cells', topicName: 'Cells',
+        subjectId: 'science', subjectLabel: 'Integrated Science', position: 1, total: 5,
+      },
+    }
+    renderHome()
+    expect(screen.getByText('START HERE')).toBeInTheDocument()
+    expect(screen.queryByText('CONTINUE WHERE YOU LEFT OFF')).toBeNull()
+    expect(screen.getByText('1.1 Cells')).toBeInTheDocument()
+    expect(screen.getByText('Integrated Science · Term 2 · Topic 1 of 5')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /Start learning/ })).toBeInTheDocument()
+    expect(screen.queryByRole('progressbar', { name: /Cells/ })).toBeNull()
+  })
+
+  it('labels the next topic in a subject already under way as UP NEXT', () => {
+    mockDashboard.data = {
+      ...baseData,
+      learningResume: null,
+      startHere: {
+        kind: 'start', reason: 'next', id: 'n-plants', title: '1.2 Plants', topicName: 'Plants',
+        subjectId: 'science', subjectLabel: 'Integrated Science', position: 2, total: 5,
+      },
+    }
+    renderHome()
+    expect(screen.getByText('UP NEXT')).toBeInTheDocument()
+  })
+
+  it('a real resume outranks a start suggestion', () => {
+    mockDashboard.data = {
+      ...baseData,
+      startHere: { kind: 'start', reason: 'first', id: 'x', title: 'Other', subjectLabel: 'Maths', position: 1, total: 3 },
+    }
+    renderHome()
+    expect(screen.getByText('CONTINUE WHERE YOU LEFT OFF')).toBeInTheDocument()
+    expect(screen.queryByText('START HERE')).toBeNull()
+  })
+
   it('shows the Continue Learning empty state with no resume signal', () => {
     mockDashboard.data = { ...baseData, learningResume: null }
     renderHome()

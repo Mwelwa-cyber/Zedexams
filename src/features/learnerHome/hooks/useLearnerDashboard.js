@@ -50,7 +50,7 @@ import { getTodaysExamsBySubject, checkTodaysLocks } from '../../../utils/examSe
 import { resolveLearnerCalendar } from '../../../utils/learnerCalendar'
 import { SUBJECTS, SUBJECT_MAP, getGradeSubjects, normalizeSubject } from '../../../config/curriculum'
 import {
-  resolveActiveTerm, calendarTermInputs, normalizeTerm, pickLearningResume, noteHasReadableContent,
+  resolveActiveTerm, calendarTermInputs, normalizeTerm, pickLearningResume, noteHasReadableContent, pickStartHere,
   buildRecentActivity, extractWeakTopics,
 } from '../lib/learnerHomeCore'
 import { computeSubjectProgress } from '../lib/subjectProgressCore'
@@ -245,6 +245,17 @@ export default function useLearnerDashboard({ extras = false } = {}) {
       // The subjects this GRADE is taught — not every subject in the band.
       // SUBJECTS holds all nine, including a Zambian-language alternative
       // and an exam paper, neither of which belongs on a learner's home.
+      // When the learner last did anything in each subject — read a note or
+      // finished a quiz — so "Up next" follows the subject they are in.
+      const lastActivityBySubject = new Map()
+      const bump = (sid, ms) => {
+        if (!sid || !ms) return
+        if (ms > (lastActivityBySubject.get(sid) || 0)) lastActivityBySubject.set(sid, ms)
+      }
+      for (const np of noteProgress) bump(subjectIdOf(np.subject), tsToMs(np.lastOpenedAt || np.updatedAt))
+      for (const r of results) bump(subjectIdOf(r.subject), tsToMs(r.completedAt || r.createdAt))
+      const startHereInputs = []
+
       const subjects = getGradeSubjects(Number(grade)).map((s) => {
         const subjectNotes = notes.filter((n) => subjectIdOf(n.subject) === s.id)
         const termNotes = subjectNotes.filter((n) => {
@@ -252,7 +263,7 @@ export default function useLearnerDashboard({ extras = false } = {}) {
           return t == null || t === activeTerm.term
         })
         const subjectQuizzes = quizzes.filter((q) => subjectIdOf(q.subject) === s.id)
-        const { summary } = computeSubjectProgress({
+        const { summary, topics } = computeSubjectProgress({
           subjectId: s.id,
           grade,
           term: activeTerm.term,
@@ -262,6 +273,9 @@ export default function useLearnerDashboard({ extras = false } = {}) {
           results: subjectResults.get(s.id) || [],
           noteProgress,
           materialsKnown,
+        })
+        startHereInputs.push({
+          id: s.id, label: s.label, topics, lastActivityAt: lastActivityBySubject.get(s.id) || 0,
         })
         return {
           id: s.id,
@@ -279,6 +293,8 @@ export default function useLearnerDashboard({ extras = false } = {}) {
             || slideLessons.some((l) => subjectIdOf(l.subject) === s.id),
         }
       })
+      // Only when there is nothing to resume: a real thread always wins.
+      const startHere = learningResume ? null : pickStartHere(startHereInputs)
 
       // ── Guardian Zone extras (opt-in; no extra reads) ──────────
       let recentActivity = null
@@ -328,6 +344,7 @@ export default function useLearnerDashboard({ extras = false } = {}) {
           activeTerm,
           calendar,
           learningResume,
+          startHere,
           recentActivity,
           weakTopics,
           todaysExams: { exams: todaysExams, locks },

@@ -236,6 +236,77 @@ export function pickLearningResume(candidates, { grade, now } = {}) {
   return eligible[0]
 }
 
+// ── Start here / Up next ────────────────────────────────────────────
+//
+// When there is nothing honest to RESUME, the card still has a job: point at
+// the next thing worth reading. It is never labelled "continue" — the learner
+// was not there — and it is drawn only from the same per-subject term topic
+// lists the subject screen renders (`subjectProgressCore.buildSubjectTopics`),
+// so the card and the subject page cannot disagree about which topic is next.
+//
+// A topic qualifies when:
+//   • it has a note, and that note has readable content (never an empty stub)
+//   • the learner has not done it: note not read to the end, no quiz attempt
+//     on it. A note merely OPENED still qualifies — opening is not reading,
+//     which is the same rule the resume pick now follows.
+//
+// Which subject:
+//   1. subjects the learner is already working in (something done or in
+//      progress), most recently active first — "Up next" continues a journey;
+//   2. then untouched subjects in the grade's own subject order — "Start here".
+// Within a subject, the first qualifying topic in the term's order.
+
+/**
+ * @param {Array<{id: string, label: string, topics: Array, lastActivityAt?: number}>} subjects
+ *   in the grade's display order; `topics` from computeSubjectProgress.
+ * @returns {null | {kind: 'start', reason: 'next'|'first', id: string, title: string,
+ *   topicName: string, subjectId: string, subjectLabel: string, position: number, total: number}}
+ */
+export function pickStartHere(subjects) {
+  if (!Array.isArray(subjects)) return null
+  const startable = (t) => Boolean(t)
+    && t.status !== 'completed'
+    && !t.noteRead
+    && !(t.attemptedQuizCount > 0)
+    && !(Number.isFinite(t.bestScore))
+    && Boolean(t.noteTarget?.id)
+    && noteHasReadableContent(t.noteTarget)
+
+  const withIndex = subjects
+    .map((s, order) => ({ s, order }))
+    .filter(({ s }) => s && Array.isArray(s.topics) && s.topics.length > 0)
+  const engaged = (s) => s.topics.some((t) => t.status === 'completed' || t.status === 'in-progress')
+  withIndex.sort((a, b) => {
+    const ea = engaged(a.s) ? 1 : 0
+    const eb = engaged(b.s) ? 1 : 0
+    if (ea !== eb) return eb - ea
+    if (ea && eb) {
+      const byRecent = (Number(b.s.lastActivityAt) || 0) - (Number(a.s.lastActivityAt) || 0)
+      if (byRecent !== 0) return byRecent
+    }
+    return a.order - b.order
+  })
+
+  for (const { s } of withIndex) {
+    const index = s.topics.findIndex(startable)
+    if (index < 0) continue
+    const topic = s.topics[index]
+    const doneBefore = s.topics.slice(0, index).some((t) => t.status === 'completed')
+    return {
+      kind: 'start',
+      reason: doneBefore ? 'next' : 'first',
+      id: topic.noteTarget.id,
+      title: topic.noteTarget.title || topic.name,
+      topicName: topic.name,
+      subjectId: s.id,
+      subjectLabel: s.label,
+      position: Number(topic.position) || index + 1,
+      total: s.topics.length,
+    }
+  }
+  return null
+}
+
 // ── Recent activity ─────────────────────────────────────────────────
 //
 // Dedup key (spec §17): type + source resource id + attempt id +
