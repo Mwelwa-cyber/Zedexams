@@ -6,10 +6,13 @@
  * is covered indirectly via manual QA and the pure geometry unit tests in
  * cropGeometry.test.js.
  *
+ * The same drags and the PNG's pixels are checked in a real Chromium by
+ * `npm run smoke:quiz-editor`.
+ *
  * Run: npm run test:unit -- ImageCropModal
  */
 import { describe, it, expect, vi } from 'vitest'
-import { render, screen } from '@testing-library/react'
+import { render, screen, fireEvent } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import ImageCropModal from './ImageCropModal'
 
@@ -168,5 +171,51 @@ describe('ImageCropModal — source-paper page navigation', () => {
     )
     expect(screen.queryByRole('button', { name: 'Previous page' })).toBeNull()
     expect(screen.getByRole('button', { name: 'Next page' })).toBeInTheDocument()
+  })
+})
+
+describe('ImageCropModal — drawing and resizing with a finger', () => {
+  function open() {
+    const view = render(
+      <ImageCropModal imageUrl="blob:test" onCropped={() => {}} onCancel={() => {}} initialBox={{ x: 0.1, y: 0.6, w: 0.3, h: 0.25 }} />,
+    )
+    const img = screen.getByAltText('Crop source')
+    img.getBoundingClientRect = () => ({ left: 0, top: 0, width: 400, height: 800 })
+    return { ...view, img }
+  }
+
+  it.each(['mouse', 'touch'])('one %s pointer dragged over the picture draws a new box', (pointerType) => {
+    const { container, img } = open()
+    fireEvent.pointerDown(img, { pointerType, pointerId: 7, clientX: 200, clientY: 80 })
+    fireEvent.pointerMove(img, { pointerType, pointerId: 7, clientX: 360, clientY: 240 })
+    fireEvent.pointerUp(img, { pointerType, pointerId: 7, clientX: 360, clientY: 240 })
+    const box = overlayBox(container)
+    // One finger used to be swallowed by the pinch tracking and drew nothing.
+    expect(box.style.left).toBe('50%')
+    expect(box.style.top).toBe('10%')
+    expect(box.style.width).toBe('40%')
+    expect(box.style.height).toBe('20%')
+  })
+
+  it('a second finger turns the gesture into a pinch and stops the drawing', () => {
+    const { container, img } = open()
+    fireEvent.pointerDown(img, { pointerType: 'touch', pointerId: 1, clientX: 200, clientY: 80 })
+    fireEvent.pointerMove(img, { pointerType: 'touch', pointerId: 1, clientX: 240, clientY: 160 })
+    const drawn = { width: overlayBox(container).style.width, height: overlayBox(container).style.height }
+    expect(drawn.width).toBeTruthy()
+    fireEvent.pointerDown(img, { pointerType: 'touch', pointerId: 2, clientX: 300, clientY: 300 })
+    fireEvent.pointerMove(img, { pointerType: 'touch', pointerId: 1, clientX: 100, clientY: 600 })
+    const box = overlayBox(container)
+    expect(box.style.width).toBe(drawn.width)
+    expect(box.style.height).toBe(drawn.height)
+  })
+
+  it('puts the corner handles on top of the edge handles', () => {
+    // On a small box the 32px targets overlap and the later one in the
+    // document takes the press; a corner must win or it resizes one side only.
+    const { container } = open()
+    const order = [...container.querySelectorAll('[data-handle]')].map(h => h.dataset.handle)
+    expect(order.slice(0, 4).sort()).toEqual(['e', 'n', 's', 'w'])
+    expect(order.slice(4).sort()).toEqual(['ne', 'nw', 'se', 'sw'])
   })
 })

@@ -138,6 +138,12 @@ export default function TickPagePreview({ question, onPickAnswer, onEditRings })
             const left = dragging ? Math.round(drag.x * 10000) / 100 : ring.leftPercent
             const top = dragging ? Math.round(drag.y * 10000) / 100 : ring.topPercent
             const shared = {
+              // Inline, not only the `absolute` class: the app's global focus
+              // rule sets `position: relative` on a keyboard-focused button
+              // and out-ranks a single class, which dropped a focused ring
+              // into the page flow — off its letter, with the page growing
+              // under it. Arrow-key nudging happens in exactly that state.
+              position: 'absolute',
               left: `${left}%`,
               top: `${top}%`,
               width: `${model.sizePercent}%`,

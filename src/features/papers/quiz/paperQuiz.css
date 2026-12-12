@@ -830,6 +830,13 @@
   transition: background .12s, border-color .12s;
 }
 .pq-tick-zone.is-box { border-radius: 4px; }
+/* The app's global focus rule (index.css) gives a keyboard-focused button
+   `position: relative` and an 8px radius, and out-ranks the single class
+   above. Without these two lines a ring reached with Tab left its printed
+   letter, dropped into the page flow and turned square. The focus ring itself
+   (a box-shadow) is kept. */
+.pq-tick-zone:focus-visible { position: absolute; border-radius: 50%; }
+.pq-tick-zone.is-box:focus-visible { border-radius: 4px; }
 /* The mark can be small (it sits BESIDE a small printed letter), but a finger
    cannot be: this invisible ring around it is part of the button, so the tap
    target stays ~34px without the mark growing over the print. */
