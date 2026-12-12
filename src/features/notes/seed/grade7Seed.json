@@ -3116,13 +3116,13 @@
           "id": "img4",
           "type": "image",
           "url": "/notes/g7-sci-3-2-town.jpg",
-          "caption": "From the river to the reservoir, the treatment works and the taps"
+          "caption": "From the river to the treatment plant, storage tanks and home taps"
         },
         {
           "id": "img5",
           "type": "image",
           "url": "/notes/g7-sci-3-2-transport.jpg",
-          "caption": "🚚 Carrying water by tanker, tricycle and pick-up"
+          "caption": "🚚 Village and town supply, and carrying water by tanker, tricycle and pick-up"
         },
         {
           "id": "tb1",
@@ -3187,6 +3187,12 @@
           "type": "heading",
           "level": 2,
           "text": "Treating water at home 🏠"
+        },
+        {
+          "id": "img8",
+          "type": "image",
+          "url": "/notes/g7-sci-3-2-home.jpg",
+          "caption": "Seven ways to treat water at home"
         },
         {
           "id": "p4",
