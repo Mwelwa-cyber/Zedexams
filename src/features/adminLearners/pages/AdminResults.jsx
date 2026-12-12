@@ -67,7 +67,7 @@ export default function AdminResults() {
   }
 
   const filtered = results.filter(r => {
-    if (gradeF   && r.grade   !== gradeF)   return false
+    if (gradeF   && String(r.grade ?? '') !== gradeF)   return false
     if (subjectF && r.subject !== subjectF) return false
     if (!debouncedSearch) return true
     const q = debouncedSearch.toLowerCase()

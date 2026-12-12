@@ -18,7 +18,7 @@ import { buildRequestKey } from '../../../utils/requestControl.js'
 import { deduplicatedRequest } from '../../../utils/requestDeduplication.js'
 import { useAbortableRequest } from '../../../hooks/useAbortableRequest.js'
 
-const ROLE_LABELS = { admin: 'Admin', teacher: 'Teacher', learner: 'Learner', student: 'Learner' }
+const ROLE_LABELS = { admin: 'Admin', superAdmin: 'Super admin', teacher: 'Teacher', learner: 'Learner', student: 'Learner' }
 
 function downloadCSV(rows, filename) {
   const header = ['id', 'email', 'displayName', 'role', 'grade', 'school', 'status', 'emailVerified', 'createdAt']
@@ -61,6 +61,9 @@ export default function AdminUsersList({ defaultRole = 'all' }) {
   const [search, setSearch] = useState('')
   const debouncedSearch = useDebouncedValue(search, 200)
   const [roleFilter, setRoleFilter] = useState(defaultRole)
+  // The three routes mount this one component with no key, so moving from
+  // Teachers to All users kept "Teachers" selected and hid everyone else.
+  useEffect(() => { setRoleFilter(defaultRole) }, [defaultRole])
   const [params] = useSearchParams()
   const [statusFilter, setStatusFilter] = useState(params.get('status') || 'all')
   // Verification filter reads the users.emailVerified MIRROR field —
@@ -88,7 +91,7 @@ export default function AdminUsersList({ defaultRole = 'all' }) {
     run(({ signal }) => deduplicatedRequest(key, () => {
       const constraints = []
       if (defaultRole === 'teacher') constraints.push(where('role', '==', 'teacher'))
-      else if (defaultRole === 'admin') constraints.push(where('role', '==', 'admin'))
+      else if (defaultRole === 'admin') constraints.push(where('role', 'in', ['admin', 'superAdmin']))
       else if (defaultRole === 'learner') constraints.push(where('role', 'in', ['learner', 'student']))
       constraints.push(limit(ADMIN_QUERY_LIMIT))
       return getDocs(query(collection(db, 'users'), ...constraints))

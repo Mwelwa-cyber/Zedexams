@@ -42,10 +42,10 @@ export default function AdminAnalytics() {
           getCountFromServer(query(collection(db, 'users'), where('role', '==', 'learner'))).catch(() => null),
           getCountFromServer(query(collection(db, 'users'), where('role', '==', 'student'))).catch(() => null),
           getCountFromServer(query(collection(db, 'users'), where('role', '==', 'teacher'))).catch(() => null),
-          getCountFromServer(query(collection(db, 'users'), where('role', '==', 'admin'))).catch(() => null),
+          getCountFromServer(query(collection(db, 'users'), where('role', 'in', ['admin', 'superAdmin']))).catch(() => null),
           getCountFromServer(query(collection(db, 'quizzes'), where('status', '==', 'published'))).catch(() => null),
           getCountFromServer(query(collection(db, 'lessons'), where('status', '==', 'published'))).catch(() => null),
-          getCountFromServer(query(collection(db, 'exam_attempts'), where('submittedAt', '>=', since7))).catch(() => null),
+          getCountFromServer(query(collection(db, 'dailyAttempts'), where('submittedAt', '>=', since7))).catch(() => null),
           getCountFromServer(query(collection(db, 'results'), where('completedAt', '>=', since7))).catch(() => null),
           getDoc(doc(db, 'publicStats', 'global')).catch(() => null),
         ])
@@ -166,13 +166,13 @@ export default function AdminAnalytics() {
         <Tile label="Admins" value={stats.totalAdmins} loading={loading} />
         <Tile label="Published quizzes" value={stats.publishedQuizzes} loading={loading} />
         <Tile label="Published lessons" value={stats.publishedLessons} loading={loading} />
-        <Tile label="Exam attempts · 7d" value={stats.examsLast7} loading={loading} />
+        <Tile label="Daily Quiz plays · 7d" value={stats.examsLast7} loading={loading} />
         <Tile label="Quiz results · 7d" value={stats.resultsLast7} loading={loading} />
         <Tile label="Total quizzes taken" value={stats.publicStats?.quizzesTakenAllTime ?? '—'} loading={loading} />
       </div>
 
       <Card variant="elevated" size="md">
-        <h3 className="font-black theme-text mb-3">Daily quiz attempts · last {RECENT_DAYS} days</h3>
+        <h3 className="font-black theme-text mb-3">Quiz results · last {RECENT_DAYS} days</h3>
         <div className="flex items-end gap-1.5 h-32">
           {trend.map(t => (
             <div key={t.day} className="flex-1 flex flex-col items-center gap-1">

@@ -467,6 +467,8 @@ use the learner app" has to hold for a deep link into `/quizzes`, a bookmarked
 on every learner route, so composing there covers the surface without editing
 thirty route lines — which the route-parsing guards read one line at a time.
 
+**An admin previews the learner side by picking a grade (2026-12).** Learner pages load by grade and an admin account has none, so "Learner view" used to open an empty Home. `LearnerGradeGate` now shows an admin `AdminGradePicker` (`src/app/guards/AdminGradePreview.jsx`): any CATALOGUE grade, open or not, saved as `grade` on the admin's own profile because that is where every learner surface and `getTodaysQuiz` read it. A strip above the page names the grade and links back to admin. A staff account never ranks: `gamesLeaderboardCore.resolveBoardEligibility` (`SKIP.STAFF`) and the daily quiz's `mayRank` both refuse `admin` / `superAdmin`.
+
 **The server twin is `DAILY_EXAM_GRADES` (`functions/dailyExamPickerCore.js`)
 and `test:learner-grades` fails if the two disagree.** Both directions are bad
 and neither raises an error anywhere: a grade there and not in `LEARNER_GRADES`

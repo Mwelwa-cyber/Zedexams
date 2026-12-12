@@ -83,7 +83,10 @@ async function resolveLearnerGrade(db, uid) {
  */
 async function mayRank(db, uid) {
   try {
-    const {access} = await resolveCallerAccess(uid, db);
+    const {access, user} = await resolveCallerAccess(uid, db);
+    // A staff account may carry a grade purely to PREVIEW the learner side
+    // (the picker in LearnerGradeGate). It plays, it never ranks.
+    if (["admin", "superAdmin"].includes(user?.role)) return false;
     return Boolean(access?.capabilities?.includes("leaderboard"));
   } catch (err) {
     console.warn("[dailyQuiz] leaderboard consent lookup failed:", err?.message || err);

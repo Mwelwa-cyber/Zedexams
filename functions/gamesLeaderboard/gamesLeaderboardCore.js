@@ -52,7 +52,16 @@ const SKIP = Object.freeze({
   NO_GRADE: "no-grade",
   NOT_CONSENTED: "not-consented",
   PROFILE_PRIVATE: "profile-private",
+  STAFF: "staff-account",
 });
+
+/**
+ * Roles that never appear on a learner board. An admin may give their own
+ * account a grade to PREVIEW the learner side (the picker in
+ * `LearnerGradeGate`); that grade is a viewing aid, not enrolment, and a
+ * staff round must not take a rank from a child.
+ */
+const STAFF_ROLES = Object.freeze(["admin", "superAdmin"]);
 
 /**
  * Strip anything that could carry an account identity out of a name.
@@ -175,6 +184,7 @@ function publicLearnerName(raw) {
  */
 function resolveBoardEligibility({uid, profileGrade, consented, profile}) {
   if (!uid) return {eligible: false, reason: SKIP.NO_UID};
+  if (STAFF_ROLES.includes(profile?.role)) return {eligible: false, reason: SKIP.STAFF};
 
   const gradeNumber = Number(String(profileGrade ?? "").trim());
   if (!Number.isInteger(gradeNumber) || gradeNumber <= 0) {
