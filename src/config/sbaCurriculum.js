@@ -23,6 +23,7 @@ import {
   SBA_CBC_SUBJECTS,
   getSbaCbcSubject,
   getSbaCbcTaskTypes,
+  getSbaCbcTaskTypesForGrade,
   getSbaCbcTaskType,
   getSbaCbcBlueprint,
 } from './sbaCbc.js'
@@ -58,7 +59,8 @@ const CBC_API = {
   grades: SBA_CBC_GRADES,
   subjects: SBA_CBC_SUBJECTS,
   getSubject: getSbaCbcSubject,
-  getTaskTypes: getSbaCbcTaskTypes,
+  // Optional grade: only the task types that grade's schedule has.
+  getTaskTypes: (subject, grade) => (grade ? getSbaCbcTaskTypesForGrade(subject, grade) : getSbaCbcTaskTypes(subject)),
   getTaskType: getSbaCbcTaskType,
   getBlueprint: getSbaCbcBlueprint,
   defaultGrade: 'G4',
@@ -111,7 +113,8 @@ export function convertSheetMark(curriculum, obtained, total) {
   const o = Number(obtained)
   const t = Number(total)
   if (!Number.isFinite(o) || !Number.isFinite(t) || t <= 0) return 0
-  return Math.max(0, Math.min(100, Math.round((o / t) * 100)))
+  // numerator first: 23/40*100 is 57.49999… in floating point, 23*100/40 is exactly 57.5
+  return Math.max(0, Math.min(100, Math.round((o * 100) / t)))
 }
 
 /** Excel formula (no leading "=") for the converted column. */

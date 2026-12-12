@@ -147,9 +147,17 @@ function validateSbaTask(input) {
   const questionMarks = questions.reduce((s, q) => s + q.marks, 0);
   const criteriaMarks = markingScheme.criteria.reduce((s, c) => s + c.maxMarks, 0);
   const computed = questionMarks || criteriaMarks;
-  if (computed > 0 && header.totalMarks !== computed) {
+  // New-curriculum rubric tasks: the rubric's raw total may legitimately differ
+  // from the task's computed marks (weighting formula: raw ÷ rubric total ×
+  // task marks). `header.rubricTotal` records that raw total so the computed
+  // marks stay the headline figure instead of being overwritten by it.
+  const rubricTotal = nonNegInt(h.rubricTotal);
+  const keepsWeighting = questions.length === 0 && rubricTotal > 0 &&
+    rubricTotal === criteriaMarks && header.totalMarks > 0;
+  if (computed > 0 && header.totalMarks !== computed && !keepsWeighting) {
     header.totalMarks = computed;
   }
+  if (keepsWeighting && rubricTotal !== header.totalMarks) header.rubricTotal = rubricTotal;
 
   const value = {
     schemaVersion: SCHEMA_VERSION,

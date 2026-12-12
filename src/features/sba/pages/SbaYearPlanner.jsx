@@ -180,11 +180,25 @@ export default function SbaYearPlanner() {
     setStatuses(next)
   }
 
+  // Switching re-keys the draft manager, which would drop an edit still inside
+  // its debounce window; write the outgoing snapshot (and any unsaved library
+  // edit) before the plan is swapped out.
+  function switchCurriculum(next) {
+    if (next === curriculum) return
+    Promise.resolve(draft.flush?.()).catch(() => {})
+    if (dirtySinceSave && generationId) onSaveToLibrary({ silent: true })
+    setCurriculum(next)
+  }
+
   async function onSaveToLibrary({ silent = false } = {}) {
     if (!plan || saving) return
+    const startedFor = `${curriculum}:${subject}:${grade}`
     setSaving(true)
     try {
       const id = await saveSbaPlanGeneration({ uid, existingId: generationId, artifact })
+      // Saved, but if the teacher has moved to the other curriculum meanwhile
+      // this id belongs to the OLD plan — don't adopt it (see SbaMarkTracker).
+      if (comboKeyRef.current !== startedFor) return
       setGenerationId(id)
       setDirtySinceSave(false)
       if (!silent) toast.success(generationId ? 'Library copy updated.' : 'Saved to your library.')
@@ -239,7 +253,7 @@ export default function SbaYearPlanner() {
           emoji="🗂️"
         />
 
-        <SbaCurriculumSwitch curriculum={curriculum} onChange={setCurriculum} autoOld={autoOld} />
+        <SbaCurriculumSwitch curriculum={curriculum} onChange={switchCurriculum} autoOld={autoOld} disabled={saving} />
 
         <SbaWorkflowNote current="planner" curriculum={curriculum} />
 

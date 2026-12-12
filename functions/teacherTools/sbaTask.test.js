@@ -10,7 +10,7 @@ const {validateSbaTask} = require("./sbaTaskSchema");
 const {
   resolveSbaTaskMeta, isSbaSubject, isSbaGrade, ctsComponentToKbSubject,
   CBC_TASK_META, CBC_SUBJECT_LABELS, normalizeCurriculum, subjectLabelFor,
-  gradeLabelFor, cbcSubjectToKbSubject, CBC_ALLOWED_MARKS,
+  gradeLabelFor, cbcSubjectToKbSubject, CBC_ALLOWED_MARKS, cbcScheduleMarks,
 } = require("./sbaTaxonomy");
 const {buildUserPrompt, SYSTEM_PROMPT_CBC} = require("./sbaTaskPrompt");
 
@@ -103,6 +103,26 @@ console.log("sbaTaskSchema — oral task (no questions) validates on criteria al
   ok("total from criteria = 10", value.header.totalMarks === 10);
 }
 
+console.log("sbaTaskSchema — rubric weighted to the computed task marks (new curriculum)");
+{
+  const rubric = [
+    {name: "Content", maxMarks: 10, descriptor: "d"},
+    {name: "Delivery", maxMarks: 10, descriptor: "d"},
+  ];
+  const task = (header) => validateSbaTask({
+    header: {title: "Oral", taskType: "presentation", ...header},
+    questions: [],
+    markingScheme: {style: "oral_observation", criteria: rubric},
+  }).value;
+  const weighted = task({totalMarks: 5, rubricTotal: 20});
+  ok("computed marks stay the headline total", weighted.header.totalMarks === 5);
+  ok("the raw rubric total is preserved", weighted.header.rubricTotal === 20);
+  const plain = task({totalMarks: 5});
+  ok("without a recorded rubric total the old rule still applies", plain.header.totalMarks === 20 && plain.header.rubricTotal === undefined);
+  const same = task({totalMarks: 20, rubricTotal: 20});
+  ok("no rubricTotal noise when they already agree", same.header.totalMarks === 20 && same.header.rubricTotal === undefined);
+}
+
 console.log("sbaTaskSchema — rejects an empty task");
 {
   const {ok: valid, errors} = validateSbaTask({
@@ -187,6 +207,9 @@ console.log("sbaTaxonomy — new curriculum (2023 CBC, Grades 4–5)");
   ok("cbc science grounds on the integrated_science KB subject", cbcSubjectToKbSubject("science") === "integrated_science" && cbcSubjectToKbSubject("english") === "english");
   ok("allowed marks mirror the schedule", CBC_ALLOWED_MARKS.mathematics.assignment.join() === "20,10" && CBC_ALLOWED_MARKS.science.class_test.join() === "10" && !CBC_ALLOWED_MARKS.technology_studies.presentation.includes(100));
   ok("every cbc task type has allowed marks", Object.keys(CBC_TASK_META).every((subj) => Object.keys(CBC_TASK_META[subj]).every((t) => CBC_ALLOWED_MARKS[subj][t] && CBC_ALLOWED_MARKS[subj][t].length > 0)));
+  ok("grade schedule: Grade 4 Maths has no project, Grade 5 does", cbcScheduleMarks("G4", "mathematics", "project") === null && cbcScheduleMarks("G5", "mathematics", "project").join() === "20");
+  ok("grade schedule: marks come from that grade only", cbcScheduleMarks("G4", "science", "class_test") !== null && cbcScheduleMarks("G9", "english", "composition") === null);
+  ok("grade schedule is a subset of the all-grade marks", ["G4", "G5"].every((g) => Object.keys(CBC_TASK_META).every((subj) => Object.keys(CBC_TASK_META[subj]).every((t) => { const m = cbcScheduleMarks(g, subj, t); return m === null || m.every((x) => CBC_ALLOWED_MARKS[subj][t].includes(x)); }))));
   const p = buildUserPrompt({curriculum: "cbc", marking: "experiment_rubric", totalMarks: 20, gradeLabel: "Grade 4", subjectLabel: "Science", taskTypeLabel: "Experiment"});
   ok("cbc prompt names the new curriculum and the 20-mark experiment guide", /Competence Based Curriculum/.test(p) && /total 20/.test(p));
   ok("cbc system prompt is Grades 4 and 5", /Grades 4 and 5/.test(SYSTEM_PROMPT_CBC) && /NEVER use multiple-choice/.test(SYSTEM_PROMPT_CBC));

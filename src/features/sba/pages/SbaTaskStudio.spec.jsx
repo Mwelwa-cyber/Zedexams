@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
-import { render, screen, fireEvent, act } from '@testing-library/react'
+import { render, screen, fireEvent, act, within } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import SbaTaskStudio from './SbaTaskStudio.jsx'
 
@@ -144,5 +144,32 @@ describe('SbaTaskStudio — AI idempotency lock wiring', () => {
       })
     })
     expect(generateSbaTask).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('SbaTaskStudio — new-curriculum task types follow the grade schedule', () => {
+  const selectHaving = (optionName) => screen.getAllByRole('combobox')
+    .find((el) => within(el).queryByRole('option', { name: optionName }))
+
+  it('Grade 4 Mathematics offers no Project; Grade 5 does', () => {
+    render(<MemoryRouter initialEntries={['/?curriculum=cbc']}><SbaTaskStudio /></MemoryRouter>)
+    fireEvent.change(selectHaving('Mathematics'), { target: { value: 'mathematics' } })
+    // Grade 4 is the default grade of the new curriculum.
+    const taskSelect = selectHaving('Class Activity')
+    expect(within(taskSelect).queryByRole('option', { name: 'Project' })).not.toBeInTheDocument()
+
+    fireEvent.change(selectHaving('Grade 5'), { target: { value: 'G5' } })
+    expect(within(selectHaving('Class Activity')).getByRole('option', { name: 'Project' })).toBeInTheDocument()
+  })
+
+  it('moves the task type off one the new grade has no slot for', () => {
+    render(<MemoryRouter initialEntries={['/?curriculum=cbc']}><SbaTaskStudio /></MemoryRouter>)
+    fireEvent.change(selectHaving('Grade 5'), { target: { value: 'G5' } })
+    fireEvent.change(selectHaving('Mathematics'), { target: { value: 'mathematics' } })
+    fireEvent.change(selectHaving('Class Activity'), { target: { value: 'project' } })
+    expect(selectHaving('Class Activity')).toHaveValue('project')
+
+    fireEvent.change(selectHaving('Grade 4'), { target: { value: 'G4' } })
+    expect(selectHaving('Class Activity')).not.toHaveValue('project')
   })
 })
