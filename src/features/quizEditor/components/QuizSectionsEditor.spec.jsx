@@ -291,6 +291,14 @@ describe('QuizSectionsEditor — cropping a map from the source paper', () => {
     renderEditor({ sections: [mapSection()] })
     expect(screen.queryByRole('button', { name: /Crop from paper/ })).toBeNull()
   })
+
+  it('offers "Crop from paper" on a hand-added question that has no known source page', () => {
+    const onStandaloneCropFromPage = vi.fn()
+    renderEditor({ sections: [standaloneSection('hand-added')], onStandaloneCropFromPage })
+    fireEvent.click(screen.getByRole('button', { name: /Crop from paper/ }))
+    expect(onStandaloneCropFromPage).toHaveBeenCalledTimes(1)
+    expect(onStandaloneCropFromPage.mock.calls[0][0]).toBe(0)
+  })
 })
 
 describe('QuizSectionsEditor — AI topic suggestions', () => {

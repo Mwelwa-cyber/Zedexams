@@ -1032,13 +1032,12 @@ const StandaloneQuestionCard = memo(function StandaloneQuestionCard({
         }}
         onRemove={() => onImageRemove(sectionIndex)}
         onCrop={onImageCrop && question.imageUrl ? () => onImageCrop(sectionIndex, question.imageUrl, question) : undefined}
-        onCropFromPage={(() => {
-          if (!onCropFromPage) return undefined
-          const page = Number(question.figureMeta?.sourcePage ?? question.sourcePage)
-          return Number.isInteger(page) && page >= 1
-            ? () => onCropFromPage(sectionIndex, question)
-            : undefined
-        })()}
+        // Offered on EVERY question of a paper-linked quiz, as maps already
+        // are. Gating on a known source page hid it from every question an
+        // admin added by hand, which is every question of a quiz typed in
+        // without the AI importer. With no page recorded, the editor opens the
+        // page last cropped from (see resolveCropStartPage).
+        onCropFromPage={onCropFromPage ? () => onCropFromPage(sectionIndex, question) : undefined}
         cropFromPageNumber={Number(question.figureMeta?.sourcePage ?? question.sourcePage) || null}
         onPickDiagram={() => setDiagramTarget({ kind: 'question' })}
         onRemoveDiagram={() => set('imageDiagram', null)}
