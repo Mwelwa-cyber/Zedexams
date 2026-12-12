@@ -188,7 +188,10 @@ export const RESUME_MAX_AGE_MS = 30 * 24 * 60 * 60 * 1000
  */
 export function noteHasReadableContent(doc) {
   if (!doc || typeof doc !== 'object') return false
-  const nonBlank = (v) => typeof v === 'string' && v.replace(/<[^>]*>/g, '').trim().length > 0
+  // Visible text = a non-space character at the start or straight after a
+  // tag's `>`; or an embedded figure. Tests only, never rewrites the string.
+  const nonBlank = (v) => typeof v === 'string'
+    && (/(^|>)\s*[^<\s]/.test(v) || /<(img|svg|video|iframe|table)\b/i.test(v))
   switch (doc.noteFormat) {
     case 'rich_text': return nonBlank(doc.content)
     case 'study': return Array.isArray(doc.blocks) && doc.blocks.length > 0

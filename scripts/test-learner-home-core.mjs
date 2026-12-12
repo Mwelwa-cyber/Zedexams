@@ -245,6 +245,9 @@ test('noteHasReadableContent reads each format\'s own body field', () => {
   const has = core.noteHasReadableContent
   assert.equal(has({ noteFormat: 'rich_text', content: '<p> </p>' }), false)
   assert.equal(has({ noteFormat: 'rich_text', content: '<p>Planets orbit the Sun.</p>' }), true)
+  assert.equal(has({ noteFormat: 'rich_text', content: '<p></p><p>&nbsp;</p>' }), true) // entity text is visible text; blank-by-markup only
+  assert.equal(has({ noteFormat: 'rich_text', content: '<p><img src="x.png"></p>' }), true)
+  assert.equal(has({ noteFormat: 'rich_text', content: 'Plain words' }), true)
   assert.equal(has({ noteFormat: 'study', blocks: [] }), false)
   assert.equal(has({ noteFormat: 'study', blocks: [{ type: 'text' }] }), true)
   assert.equal(has({ noteFormat: 'file', fileUrl: null }), false)
