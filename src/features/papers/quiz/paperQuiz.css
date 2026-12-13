@@ -468,6 +468,14 @@
   background: var(--pq-sunk); border-radius: var(--pq-r-md); padding: 14px 15px; margin: 0 0 16px;
   font-size: calc(15px * var(--pq-fs)); line-height: 1.6; color: var(--pq-ink-2);
 }
+.pq-instruction {
+  border-left: 4px solid var(--pq-line); padding: 8px 12px; margin: 0 0 14px;
+  font-size: calc(15px * var(--pq-fs)); font-weight: 600; line-height: 1.5; color: var(--pq-ink-2);
+}
+.pq-instruction p { margin: 0; }
+.pq-ans-stem { font-size: 15px; font-weight: 700; line-height: 1.45; margin: 0 0 12px; color: var(--pq-ink); }
+.pq-ans-stem p { margin: 0 0 .4em; }
+.pq-ans-detail .pq-opt-figure { max-width: 200px; margin: 0 0 10px; }
 .pq-figure {
   overflow: hidden; border-radius: var(--pq-r-md); border: 1px solid var(--pq-line);
   background: var(--pq-surface); padding: 12px; margin-bottom: 16px;
