@@ -27,6 +27,7 @@ import OfflineBanner from '../shared/components/OfflineBanner'
 import { OfflineIndicator } from '../offline'
 import UpdatePrompt from '../shared/components/UpdatePrompt'
 import CookieConsentBanner from '../components/ui/CookieConsentBanner'
+import WhatsAppHelpButton from '../shared/components/WhatsAppHelpButton'
 import ErrorBoundary from '../shared/components/ErrorBoundary'
 import ScrollToTop from '../shared/components/ScrollToTop'
 import NativeBackFallback from './NativeBackFallback'
@@ -526,6 +527,11 @@ export default function App() {
       {/* Cookie consent (audit D2) — first-visit banner, decline-by-
           default. Self-hides once a decision is recorded. */}
       <CookieConsentBanner />
+      {/* Floating WhatsApp help button, bottom-right on every page but
+          /admin; lifts itself above bottom bars. Its occasional "Any
+          questions?" bubble waits for the cookie answer and never shows
+          mid-quiz. Self-hides in the Android app. */}
+      <WhatsAppHelpButton />
       <ThemeApplicator />
       {/* Lifts the Android in-app splash once the auth boot decision is made
           and the first real screen has painted (see SplashDismissal above).
