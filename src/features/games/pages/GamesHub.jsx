@@ -82,6 +82,8 @@ import { Link } from 'react-router-dom'
 import '../gamesProto.css'
 import { useAuth } from '../../../contexts/AuthContext'
 import { duelAllowed } from '../lib/duelAccess'
+import { liveCardCopy } from '../lib/duelLobbyCore'
+import { useDuelLobby } from '../hooks/useDuelLobby'
 import {
   buildCatalogue,
   dailyHeroCopy,
@@ -154,6 +156,10 @@ export default function GamesHub() {
   // Shared with the /games/duel route, so the card cannot offer a race the
   // page then refuses.
   const challengesAllowed = duelAllowed(currentUser, userProfile)
+  // Who else is around to race — counts only (duelLobby/{grade}), so the
+  // live card can say whether Play is likely to find a match.
+  const lobby = useDuelLobby(grade, { enabled: !!currentUser && challengesAllowed })
+  const liveCopy = liveCardCopy(lobby, grade)
 
   useEffect(() => {
     let cancelled = false
@@ -328,7 +334,12 @@ export default function GamesHub() {
           eyebrow="Live challenge"
           grade={grade}
           title="Race a learner"
-          sub="5 quick questions"
+          sub={liveCopy.live ? (
+            <>
+              <span className="lhx-gh-live-dot" aria-hidden="true" />
+              {liveCopy.sub}
+            </>
+          ) : liveCopy.sub}
           action="Play"
         />
       )}

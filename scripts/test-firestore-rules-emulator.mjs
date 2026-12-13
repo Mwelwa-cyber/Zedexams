@@ -3828,6 +3828,31 @@ async function main() {
     }))
   })
 
+  section('duelLobby/{grade} — server-written counts; signed-in learners get one, nobody lists or writes')
+
+  await testEnv.withSecurityRulesDisabled(async (ctx) => {
+    await setDoc(doc(ctx.firestore(), 'duelLobby', '7'), {
+      grade: 7, online: 3, waitingSince: [1000],
+    })
+  })
+
+  await test("a signed-in learner can read their grade's lobby counts", async () => {
+    await assertSucceeds(getDoc(doc(learnerA, 'duelLobby', '7')))
+  })
+
+  await test('a signed-out visitor cannot read the lobby', async () => {
+    await assertFails(getDoc(doc(guest, 'duelLobby', '7')))
+  })
+
+  await test('nobody can list the lobby collection', async () => {
+    await assertFails(getDocs(collection(learnerA, 'duelLobby')))
+  })
+
+  await test('no client can write a lobby count — the server publishes them', async () => {
+    await assertFails(setDoc(doc(learnerA, 'duelLobby', '7'), { online: 99 }))
+    await assertFails(updateDoc(doc(admin, 'duelLobby', '7'), { waitingSince: [1, 2, 3] }))
+  })
+
   section('learner_profiles/{uid} — a private derived record, not leaderboard data')
 
   await testEnv.withSecurityRulesDisabled(async (ctx) => {

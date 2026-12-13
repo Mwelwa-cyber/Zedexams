@@ -1107,6 +1107,39 @@
       "classification": "secrets-bound",
       "batch": 2
     },
+    "duelLobbyOnlineRefresh": {
+      "kind": "onSchedule",
+      "inline": false,
+      "options": {
+        "schedule": "\"every 2 minutes\"",
+        "region": "\"us-central1\"",
+        "maxInstances": "1",
+        "timeoutSeconds": "60",
+        "memory": "\"256MiB\""
+      },
+      "optionsFrom": "index.js",
+      "optionsUnresolved": null,
+      "target": null,
+      "rewritePath": null,
+      "rewriteRegion": null,
+      "classification": "mechanical",
+      "batch": null
+    },
+    "duelLobbyOnQueueWrite": {
+      "kind": "onDocumentWritten",
+      "inline": false,
+      "options": {
+        "document": "\"duelQueue/{uid}\"",
+        "region": "\"africa-south1\""
+      },
+      "optionsFrom": "index.js",
+      "optionsUnresolved": null,
+      "target": null,
+      "rewritePath": null,
+      "rewriteRegion": null,
+      "classification": "mechanical",
+      "batch": null
+    },
     "duelQueueOnCreate": {
       "kind": "factory",
       "inline": false,

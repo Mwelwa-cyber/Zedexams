@@ -1,7 +1,7 @@
 const functions = require("firebase-functions/v1");
 const {onCall, onRequest, HttpsError} = require("firebase-functions/v2/https");
 const {onSchedule} = require("firebase-functions/v2/scheduler");
-const {onDocumentCreated} = require("firebase-functions/v2/firestore");
+const {onDocumentCreated, onDocumentWritten} = require("firebase-functions/v2/firestore");
 // NOTE: onMessagePublished is intentionally NOT imported — the only Pub/Sub
 // trigger (googlePlayRtdn) is held back until the deploy can create/attach
 // its topic. See the block further down for why, and how to restore it.
@@ -1869,9 +1869,29 @@ exports.questionBankImagesOnWrite = require('./questionBankImages/bankImageOwner
 // The trigger pairs queued players and creates the match (africa-south1,
 // colocated with the database); the callable grades raw answers against the
 // server's copy of the questions — a score is never accepted from a client.
-const {createDuelQueueOnCreate, createSubmitDuelAnswers} = require("./duel");
+const {
+  createDuelQueueOnCreate,
+  createSubmitDuelAnswers,
+  handleDuelLobbyQueueWrite,
+  handleDuelLobbyOnlineRefresh,
+} = require("./duel");
 exports.duelQueueOnCreate = createDuelQueueOnCreate();
 exports.submitDuelAnswers = createSubmitDuelAnswers();
+// Live-challenge lobby: per-grade counts (waiting / online), never a roster.
+exports.duelLobbyOnQueueWrite = onDocumentWritten(
+  {document: "duelQueue/{uid}", region: "africa-south1"},
+  handleDuelLobbyQueueWrite,
+);
+exports.duelLobbyOnlineRefresh = onSchedule(
+  {
+    schedule: "every 2 minutes",
+    region: "us-central1",
+    maxInstances: 1,
+    timeoutSeconds: 60,
+    memory: "256MiB",
+  },
+  handleDuelLobbyOnlineRefresh,
+);
 
 // The GAMES weekly leaderboard (/games/leaderboard). One entry per learner
 // per grade per ISO week, incremented by a trigger on `scores` — the board a

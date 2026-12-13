@@ -23,6 +23,8 @@ import { useAuth } from '../../../contexts/AuthContext'
 import { duelAllowed } from '../lib/duelAccess'
 import { correctIndexFor } from '../lib/timedQuizCore'
 import { joinQueue, watchMatch, submitAnswers } from '../services/duelService'
+import { searchScreenLine } from '../lib/duelLobbyCore'
+import { useDuelLobby } from '../hooks/useDuelLobby'
 import { playCorrect, playWrong, playWin, primeSounds } from '../lib/gameSounds'
 import SeoHelmet from '../../../shared/components/SeoHelmet'
 
@@ -32,6 +34,9 @@ export default function DuelLive() {
   const uid = currentUser?.uid || null
   const grade = Number(userProfile?.grade) || null
   const challengesAllowed = duelAllowed(currentUser, userProfile)
+  // Counts only — read while searching so a learner can see whether anyone
+  // else in the grade is around (the queue itself is never listed).
+  const lobby = useDuelLobby(grade, { enabled: !!uid && challengesAllowed })
 
   const [screen, setScreen] = useState('search') // search | vs | race | waiting | result | error
   const [match, setMatch] = useState(null)
@@ -145,6 +150,11 @@ export default function DuelLive() {
             <div className="lhx-vs-kicker">LIVE CHALLENGE{grade ? ` · GRADE ${grade}` : ''}</div>
             <div className="lhx-vs-name" style={{ fontSize: 17 }}>Finding an opponent…</div>
             <div className="lhx-vs-sub">Matching you with another Grade {grade} learner. Same questions, fastest correct answers win.</div>
+            {searchScreenLine(lobby, grade) && (
+              <div className="lhx-vs-sub lhx-vs-online" role="status">
+                {searchScreenLine(lobby, grade)}
+              </div>
+            )}
             <div className="lhx-skel" style={{ height: 10, borderRadius: 99, margin: '18px 0' }} />
             <button type="button" className="lhx-btn lhx-btn-block" style={{ background: 'var(--lhx-card)', color: 'var(--lhx-indigo-text)', boxShadow: 'var(--lhx-shadow)' }} onClick={exit}>
               Cancel

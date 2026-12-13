@@ -76,3 +76,22 @@ export async function submitAnswers(matchId, answers) {
   const res = await submitDuelAnswersCallable({ matchId, answers })
   return res.data
 }
+
+/**
+ * Watch one grade's lobby — duelLobby/{grade}, server-written counts
+ * (learners online, queue times of those waiting). Never a roster: the doc
+ * holds no uid and no name. Returns the unsubscribe; `onChange(null)` when
+ * the grade has no lobby doc yet or the read is refused.
+ */
+export function watchLobby(grade, onChange) {
+  const key = Number(grade)
+  if (!Number.isInteger(key) || key < 1 || key > 12) {
+    onChange(null)
+    return () => {}
+  }
+  return onSnapshot(
+    doc(db, 'duelLobby', String(key)),
+    (snap) => onChange(snap.exists() ? snap.data() : null),
+    () => onChange(null),
+  )
+}
