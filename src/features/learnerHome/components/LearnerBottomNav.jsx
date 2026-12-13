@@ -17,13 +17,14 @@
  * drawn for teachers and guardians too; `resolveLearnerTabs` is what stops
  * it offering them a tab the app would then refuse.
  */
+import { useEffect } from 'react'
 import { NavLink, useLocation, useNavigate } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import LearnerIcon from './LearnerIcon'
 import useHideOnScroll from '../../../hooks/useHideOnScroll'
 import { resolveLearnerTabs } from '../../../shared/constants/learnerTabs.js'
 import {
-  tabNavAction, previousPathFor, readHistoryIdx, TAB_FROM_HOME,
+  tabNavAction, previousPathFor, readHistoryIdx, TAB_FROM_HOME, declarePageParent,
 } from '../../../shared/utils/navHistoryCore.js'
 
 export default function LearnerBottomNav({ homePath, learnerRoutesOpen }) {
@@ -43,6 +44,14 @@ export default function LearnerBottomNav({ homePath, learnerRoutesOpen }) {
   const navigate = useNavigate()
   const tabPaths = tabs.map((tab) => tab.to)
   const homeTo = tabs.find((tab) => tab.id === 'home')?.to ?? homePath
+  // A tab opened with nothing behind it (a notification, a cold start) still
+  // goes Home on Android back, then out — the same rule as when there is
+  // history. Only where a Home tab is offered, and only on a tab's own root:
+  // an inner page declares its own parent through its arrow.
+  const hasHomeTab = tabs.some((tab) => tab.id === 'home')
+  const onOtherTabRoot = hasHomeTab && location.pathname !== homeTo
+    && tabPaths.includes(location.pathname)
+  useEffect(() => (onOtherTabRoot ? declarePageParent(homeTo) : undefined), [onOtherTabRoot, homeTo])
   const actionFor = (to) => {
     const idx = readHistoryIdx()
     return tabNavAction({

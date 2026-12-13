@@ -95,6 +95,68 @@ export function backAction({ idx, fallback } = {}) {
   return { type: 'replace', to: fallback }
 }
 
+// ── Where "up" is, for a page with nothing behind it ────────────────────────
+//
+// A page opened from a notification, a shared link or a cold start has no
+// in-app history, so the Android back button has nothing to step back to and
+// used to close the app from, say, a note. The on-screen arrow already knew
+// better: a note's arrow lands on Notes. The page's arrow is therefore
+// the declaration — useGoUp / useGoBack publish their destination here while
+// mounted, and the back button reads the same one. No second table of
+// parents to drift from the arrows.
+//
+// A stack, not a slot: a page can mount two arrows (a header one and a
+// step-back one), and the most recent still-mounted declaration wins.
+const parentStack = []
+
+/** Publish this page's "up" destination. Returns a disposer. */
+export function declarePageParent(parent) {
+  if (typeof parent !== 'string' || !parent) return () => {}
+  const entry = { parent }
+  parentStack.push(entry)
+  return () => {
+    const i = parentStack.indexOf(entry)
+    if (i !== -1) parentStack.splice(i, 1)
+  }
+}
+
+/** The mounted page's declared "up" destination, or null. */
+export function declaredPageParent() {
+  return parentStack.length ? parentStack[parentStack.length - 1].parent : null
+}
+
+/** Test seam. */
+export function resetPageParents() {
+  parentStack.length = 0
+}
+
+/** How long "Press back again to exit" stays armed. */
+export const EXIT_CONFIRM_WINDOW_MS = 2000
+
+/**
+ * What the Android back button does once nothing on screen took the press.
+ *
+ *   pass          → the app has history; step back as usual.
+ *   replace       → no history, but the page says where "up" is: go there.
+ *   confirm-exit  → no history and nowhere up: first press only warns.
+ *   exit          → second press inside the window: leave the app.
+ *
+ * An unknown index is `pass`: without the router's own count there is no
+ * basis for overriding what the shell already does.
+ *
+ * @param {{idx: number|null, pathname: string, parent: string|null,
+ *          now: number, lastExitPressAt: number|null, windowMs?: number}} args
+ */
+export function noHistoryBackAction({
+  idx, pathname, parent = null, now, lastExitPressAt = null, windowMs = EXIT_CONFIRM_WINDOW_MS,
+} = {}) {
+  if (idx == null || idx > 0) return { type: 'pass' }
+  if (parent && !samePath(parent, pathname)) return { type: 'replace', to: parent }
+  const armed = Number.isFinite(lastExitPressAt) && Number.isFinite(now)
+    && now - lastExitPressAt >= 0 && now - lastExitPressAt <= windowMs
+  return armed ? { type: 'exit' } : { type: 'confirm-exit' }
+}
+
 /** Key under which a tab entry remembers that Home is directly behind it. */
 export const TAB_FROM_HOME = 'tabFromHome'
 

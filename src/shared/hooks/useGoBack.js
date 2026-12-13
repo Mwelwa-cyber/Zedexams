@@ -9,14 +9,18 @@
  *   useGoBack(fallback)→ "‹ Go back": step back if the app has history,
  *                        otherwise land on the fallback, never outside.
  *
+ * While mounted, each also publishes its destination as the page's "up", so
+ * the Android back button lands there too when the page was opened with
+ * nothing behind it (navHistoryCore.declarePageParent).
+ *
  * Pass the destination as a plain string literal at the call site:
  * `test:learner-link-audience` reads these calls as links, exactly as it
  * reads `navigate(...)`, and it cannot classify a computed one.
  */
-import { useCallback } from 'react'
+import { useCallback, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
 import {
-  backAction, upAction, previousPathFor, readHistoryIdx,
+  backAction, upAction, previousPathFor, readHistoryIdx, declarePageParent,
 } from '../utils/navHistoryCore.js'
 
 function run(navigate, action) {
@@ -26,6 +30,7 @@ function run(navigate, action) {
 
 export function useGoUp(parent) {
   const navigate = useNavigate()
+  useEffect(() => declarePageParent(parent), [parent])
   return useCallback(() => {
     const idx = readHistoryIdx()
     run(navigate, upAction({ idx, previousPath: previousPathFor(idx), parent }))
@@ -34,6 +39,7 @@ export function useGoUp(parent) {
 
 export function useGoBack(fallback) {
   const navigate = useNavigate()
+  useEffect(() => declarePageParent(fallback), [fallback])
   return useCallback(() => {
     run(navigate, backAction({ idx: readHistoryIdx(), fallback }))
   }, [navigate, fallback])
