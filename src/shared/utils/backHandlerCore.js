@@ -9,20 +9,25 @@
  * asked. `beforeunload` does not cover either: it fires when the DOCUMENT
  * unloads, and an in-app back never unloads it.
  *
- * One press is offered to four parties, in this order, and the first to take
+ * One press is offered to five parties, in this order, and the first to take
  * it ends the press:
  *
  *   1. OVERLAY handlers — a pop-up that Escape cannot close (the exam's exit
  *      sheet) says for itself what back means.
- *   2. The topmost open dialog in the page — sent a synthetic Escape, which is
+ *   2. An open pop-up MENU — a three-dot menu, the theme picker. Found by its
+ *      trigger, which states both that it opens something (`aria-haspopup`)
+ *      and that the something is open (`aria-expanded="true"`), and sent a
+ *      synthetic Escape. A menu is always the newest thing on screen, so it
+ *      is asked before the dialog it may have been opened from.
+ *   3. The topmost open dialog in the page — sent a synthetic Escape, which is
  *      what every sheet and dialog here already closes on. No per-dialog
  *      wiring, so a dialog added tomorrow is covered the day it is written.
- *   3. PAGE handlers — a quiz in progress asks "Leave?" instead of leaving.
- *   4. Nothing took it → the caller does what it always did.
+ *   4. PAGE handlers — a quiz in progress asks "Leave?" instead of leaving.
+ *   5. Nothing took it → the caller does what it always did.
  *
- * A dialog that ignores Escape must not turn back into a dead button: if the
- * SAME element is still open on the next press, step 2 is skipped for it and
- * the press carries on down the list.
+ * A menu or dialog that ignores Escape must not turn back into a dead button:
+ * if the SAME element is still open on the next press, it is skipped and the
+ * press carries on down the list.
  *
  * Module-scope state, no React, no DOM at load — node-testable
  * (scripts/test-back-handler-core.mjs).
@@ -98,6 +103,23 @@ export function findTopDialog(doc, view) {
   return null
 }
 
+// An OPEN pop-up, read off its trigger. `aria-expanded` alone is not enough:
+// accordions and collapsible sections carry it too, and they are part of the
+// page, not something back should close. `aria-haspopup` is what says "this
+// opens a layer over the page".
+export const POPUP_TRIGGER_SELECTOR = '[aria-haspopup][aria-expanded="true"]'
+
+/** The trigger of the pop-up a back press should close, or null. */
+export function findOpenPopupTrigger(doc, view) {
+  if (!doc || typeof doc.querySelectorAll !== 'function') return null
+  const all = Array.from(doc.querySelectorAll(POPUP_TRIGGER_SELECTOR))
+  for (let i = all.length - 1; i >= 0; i -= 1) {
+    if (all[i].getAttribute?.('aria-haspopup') === 'false') continue
+    if (isShown(all[i], view)) return all[i]
+  }
+  return null
+}
+
 function sendEscape(dialog, doc, view) {
   const KeyboardEventCtor = view?.KeyboardEvent
   if (typeof KeyboardEventCtor !== 'function') return false
@@ -125,6 +147,14 @@ export function handleBackPress(env = {}) {
 
   if (runHandlers(overlayHandlers)) { lastEscapeTarget = null; return true }
 
+  const popup = findOpenPopupTrigger(doc, view)
+  if (popup && popup !== lastEscapeTarget) {
+    if (sendEscape(popup, doc, view)) {
+      lastEscapeTarget = popup
+      return true
+    }
+  }
+
   const dialog = findTopDialog(doc, view)
   if (dialog && dialog !== lastEscapeTarget) {
     if (sendEscape(dialog, doc, view)) {
@@ -132,8 +162,8 @@ export function handleBackPress(env = {}) {
       return true
     }
   }
-  // Either nothing is open, or the open dialog already ignored one Escape.
-  if (!dialog) lastEscapeTarget = null
+  // Either nothing is open, or what is open already ignored one Escape.
+  if (!dialog && !popup) lastEscapeTarget = null
 
   return runHandlers(pageHandlers)
 }
