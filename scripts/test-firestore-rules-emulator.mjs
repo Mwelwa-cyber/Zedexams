@@ -662,6 +662,47 @@ async function main() {
     await assertSucceeds(getDoc(doc(admin, 'users', LEARNER_A)))
   })
 
+  // ── presence/{uid} ───────────────────────────────────────────
+  // "Who is online now": one lastActiveAt stamp per account. Owner writes
+  // only that key and only the server clock; admins read; no client delete.
+  section('presence/{uid} — owner stamps, admin reads')
+  {
+    const pref = (ctx, uid) => doc(ctx, 'presence', uid)
+
+    await test('owner can stamp presence with the server clock', async () => {
+      await assertSucceeds(setDoc(pref(learnerA, LEARNER_A), { lastActiveAt: serverTimestamp() }))
+      await assertSucceeds(setDoc(pref(teacherA, TEACHER_A), { lastActiveAt: serverTimestamp() }))
+    })
+    await test('an unverified account can stamp its own presence', async () => {
+      await assertSucceeds(setDoc(pref(unverified, UNVERIFIED_LEARNER), { lastActiveAt: serverTimestamp() }))
+    })
+    await test('nobody can stamp someone else', async () => {
+      await assertFails(setDoc(pref(learnerA, LEARNER_B), { lastActiveAt: serverTimestamp() }))
+      await assertFails(setDoc(pref(admin, LEARNER_A), { lastActiveAt: serverTimestamp() }))
+    })
+    await test('a client-chosen time is refused (no faking "online")', async () => {
+      await assertFails(setDoc(pref(learnerA, LEARNER_A), { lastActiveAt: new Date(Date.now() + 3600e3) }))
+      await assertFails(setDoc(pref(learnerA, LEARNER_A), { lastActiveAt: new Date('2020-01-01') }))
+    })
+    await test('no other field may ride along', async () => {
+      await assertFails(setDoc(pref(learnerA, LEARNER_A), { lastActiveAt: serverTimestamp(), page: '/quiz' }))
+    })
+    await test('an account being purged cannot recreate its presence', async () => {
+      await assertFails(setDoc(pref(learnerDeleting, LEARNER_DELETING), { lastActiveAt: serverTimestamp() }))
+    })
+    await test('only admins read presence — not the owner, not another user', async () => {
+      await assertSucceeds(getDoc(pref(admin, LEARNER_A)))
+      await assertSucceeds(getDocs(query(collection(admin, 'presence'), where('lastActiveAt', '>=', new Date(Date.now() - 300e3)))))
+      await assertFails(getDoc(pref(learnerA, LEARNER_A)))
+      await assertFails(getDoc(pref(teacherA, LEARNER_A)))
+      await assertFails(getDocs(collection(teacherA, 'presence')))
+    })
+    await test('nobody deletes presence from the client', async () => {
+      await assertFails(deleteDoc(pref(learnerA, LEARNER_A)))
+      await assertFails(deleteDoc(pref(admin, LEARNER_A)))
+    })
+  }
+
   // ── users/{uid}/loginSessions ────────────────────────────────
   // Settings › Security's Active devices + Login history. A SECURITY LOG:
   // owner-only, no delete, set-once endedAt/revokedAt.

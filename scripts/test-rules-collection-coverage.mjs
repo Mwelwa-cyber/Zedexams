@@ -187,6 +187,10 @@ function architectureClaims(archSrc) {
  * so it must not drift behind reality in either direction.
  */
 const COVERED = [
+  // "Who is online now" (2026-12): owner stamps lastActiveAt with the server
+  // clock, admins read, nobody deletes. Client-writable, so it is proven, not
+  // acknowledged.
+  'presence',
   // The one-import-per-paper lease (2026-12). Server-only both ways, admins
   // included: a client that could delete a lease could unlock a paper mid-import.
   'pastPaperImportLocks',

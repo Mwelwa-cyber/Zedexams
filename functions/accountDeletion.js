@@ -55,6 +55,8 @@ const UID_DOC_COLLECTIONS = [
   // Legacy: the passkey feature was removed 2026-08-17, but credential docs
   // written while it was live still exist and must be purged with the account.
   "passkeyUserHandles", // opaque WebAuthn user handle (server-only)
+  // "Who is online now": one lastActiveAt stamp per account, doc id is the uid.
+  "presence",
 ];
 
 // A field on the doc holds the uid. `recursive: true` for collections whose

@@ -1,0 +1,107 @@
+/**
+ * Pure helpers for the admin user lists (All users, Teachers, Admins).
+ * No Firebase here, so the rules about ordering, CSV and duplicates can be
+ * tested without a database.
+ */
+import { toMillis } from '../../../shared/utils/loginSessionCore'
+
+export const ROLE_LABELS = {
+  admin: 'Admin', superAdmin: 'Super admin', teacher: 'Teacher',
+  learner: 'Learner', student: 'Learner', parent: 'Parent',
+}
+
+/** Newest sign-up first. Accounts with no join date go last, by name. */
+export function sortUsersByJoined(users = []) {
+  return [...users].sort((a, b) => {
+    const ta = toMillis(a?.createdAt)
+    const tb = toMillis(b?.createdAt)
+    if (ta == null && tb == null) return nameOf(a).localeCompare(nameOf(b))
+    if (ta == null) return 1
+    if (tb == null) return -1
+    return tb - ta
+  })
+}
+
+function nameOf(u) {
+  return String(u?.displayName || u?.email || '').trim()
+}
+
+function normalName(u) {
+  return String(u?.displayName || '').trim().toLowerCase().replace(/\s+/g, ' ')
+}
+
+/**
+ * Ids of accounts that share a display name with another loaded account, so
+ * the list can say "Same name as another account" instead of looking like a
+ * row printed twice. Deleted accounts do not count as a clash.
+ */
+export function sharedNameIds(users = []) {
+  const byName = new Map()
+  for (const u of users) {
+    if (!u?.id || (u.status || 'active') === 'deleted') continue
+    const key = normalName(u)
+    if (!key) continue
+    if (!byName.has(key)) byName.set(key, [])
+    byName.get(key).push(u.id)
+  }
+  const out = new Set()
+  for (const ids of byName.values()) if (ids.length > 1) ids.forEach((id) => out.add(id))
+  return out
+}
+
+/** ISO date-time for a Firestore Timestamp, Date, millis or string; '' when absent. */
+export function csvDate(value) {
+  const ms = toMillis(value)
+  return ms == null ? '' : new Date(ms).toISOString()
+}
+
+/**
+ * Rows for the CSV export. The old export passed a Firestore Timestamp through
+ * JSON.stringify, so "Joined" came out as {"seconds":…,"nanoseconds":…}.
+ */
+export function userCsvRows(users = []) {
+  return users.map((u) => ({
+    id: u.id || '',
+    name: u.displayName || '',
+    email: u.email || '',
+    role: ROLE_LABELS[u.role] || u.role || '',
+    grade: u.grade ?? '',
+    school: u.school || '',
+    status: u.status || 'active',
+    emailVerified: u.emailVerified === true ? 'yes' : u.emailVerified === false ? 'no' : 'unknown',
+    joined: csvDate(u.createdAt),
+  }))
+}
+
+export function csvFilename(role = 'all', now = new Date()) {
+  const label = { all: 'users', teacher: 'teachers', admin: 'admins', learner: 'learners' }[role] || 'users'
+  const day = now.toISOString().slice(0, 10)
+  return `zedexams-${label}-${day}.csv`
+}
+
+/**
+ * The list's filter. `statusFilter` 'current' (the default) hides deleted
+ * accounts, which used to sit in the list looking like live teachers.
+ */
+export function filterUsers(users, { roleFilter = 'all', lockedRole = 'all', statusFilter = 'current', verifiedFilter = 'all', term = '', onlineIds = null, onlineOnly = false } = {}) {
+  const t = String(term || '').trim().toLowerCase()
+  return users.filter((u) => {
+    if (roleFilter !== 'all' && lockedRole === 'all') {
+      const matchesRole = roleFilter === 'learner'
+        ? (u.role === 'learner' || u.role === 'student')
+        : roleFilter === 'admin'
+          ? (u.role === 'admin' || u.role === 'superAdmin')
+          : u.role === roleFilter
+      if (!matchesRole) return false
+    }
+    const status = u.status || 'active'
+    if (statusFilter === 'current' && status === 'deleted') return false
+    if (statusFilter !== 'all' && statusFilter !== 'current' && status !== statusFilter) return false
+    if (verifiedFilter === 'verified' && u.emailVerified !== true) return false
+    if (verifiedFilter === 'unverified' && u.emailVerified !== false) return false
+    if (onlineOnly && !(onlineIds && onlineIds.has(u.id))) return false
+    if (!t) return true
+    const hay = `${u.email || ''} ${u.displayName || ''} ${u.school || ''}`.toLowerCase()
+    return hay.includes(t)
+  })
+}

@@ -14,23 +14,18 @@ import { useDebouncedValue } from '../../../hooks/useDebouncedValue'
 import { useToast } from '../../../shared/components/Toast'
 import { useAdminUsersPaged } from '../../../hooks/useAdminUsersPaged.js'
 import LoadedCountBar from '../../../shared/components/LoadedCountBar'
+import { downloadCSV } from '../../../utils/csvExport'
+import { useOnlineNow } from '../../../hooks/useOnlineNow'
+import AdminOnlineNow from '../../../components/ui/AdminOnlineNow'
+import {
+  ROLE_LABELS, csvFilename, filterUsers, sharedNameIds, sortUsersByJoined, userCsvRows,
+} from '../lib/userListCore'
 
-const ROLE_LABELS = { admin: 'Admin', superAdmin: 'Super admin', teacher: 'Teacher', learner: 'Learner', student: 'Learner' }
-
-function downloadCSV(rows, filename) {
-  const header = ['id', 'email', 'displayName', 'role', 'grade', 'school', 'status', 'emailVerified', 'createdAt']
-  const csv = [
-    header.join(','),
-    ...rows.map(r => header.map(k => JSON.stringify(r[k] ?? '')).join(',')),
-  ].join('\n')
-  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' })
-  const url = URL.createObjectURL(blob)
-  const a = document.createElement('a')
-  a.href = url
-  a.download = filename
-  a.click()
-  URL.revokeObjectURL(url)
-}
+// One grid for the heading row and every user row. Every column has a fixed
+// width — the old last column was `auto`, so a row with fewer buttons (a
+// deleted account shows only Open) was narrower and pulled the Grade, Status
+// and Joined cells out from under their headings.
+const GRID = 'md:grid-cols-[minmax(0,1fr)_6.5rem_3.5rem_6.5rem_7rem_14rem]'
 
 function fmtDate(ts) {
   if (!ts) return '—'
@@ -59,7 +54,9 @@ export default function AdminUsersList({ defaultRole = 'all' }) {
   // Teachers to All users kept "Teachers" selected and hid everyone else.
   useEffect(() => { setRoleFilter(defaultRole) }, [defaultRole])
   const [params] = useSearchParams()
-  const [statusFilter, setStatusFilter] = useState(params.get('status') || 'all')
+  // 'current' = active + suspended. Deleted accounts used to sit among live
+  // ones; they are one choice away under Deleted / All statuses.
+  const [statusFilter, setStatusFilter] = useState(params.get('status') || 'current')
   // Verification filter reads the users.emailVerified MIRROR field —
   // display-only (the Auth token claim is what rules/functions enforce),
   // backfilled by scripts/migrate-backfill-email-verified.mjs. Docs that
@@ -79,28 +76,24 @@ export default function AdminUsersList({ defaultRole = 'all' }) {
     users, setUsers, total, loading, loadingMore, error, done, loadMore, loadAll,
   } = useAdminUsersPaged(defaultRole, location.key)
 
-  const filtered = useMemo(() => {
-    const term = debouncedSearch.trim().toLowerCase()
-    return users.filter(u => {
-      if (roleFilter !== 'all' && defaultRole === 'all') {
-        const matchesRole = roleFilter === 'learner'
-          ? (u.role === 'learner' || u.role === 'student')
-          : u.role === roleFilter
-        if (!matchesRole) return false
-      }
-      if (statusFilter !== 'all') {
-        const status = u.status || 'active'
-        if (status !== statusFilter) return false
-      }
-      if (verifiedFilter !== 'all') {
-        if (verifiedFilter === 'verified' && u.emailVerified !== true) return false
-        if (verifiedFilter === 'unverified' && u.emailVerified !== false) return false
-      }
-      if (!term) return true
-      const hay = `${u.email || ''} ${u.displayName || ''} ${u.school || ''}`.toLowerCase()
-      return hay.includes(term)
-    })
-  }, [users, roleFilter, statusFilter, verifiedFilter, debouncedSearch, defaultRole])
+  const group = defaultRole === 'all' ? 'all' : defaultRole
+  const online = useOnlineNow({ group })
+  const [onlineOnly, setOnlineOnly] = useState(false)
+
+  // Newest sign-ups first, so the teacher who joined this morning is the
+  // first row rather than wherever Firestore's id order put them.
+  const sorted = useMemo(() => sortUsersByJoined(users), [users])
+  const sameName = useMemo(() => sharedNameIds(users), [users])
+
+  const filtered = useMemo(() => filterUsers(sorted, {
+    roleFilter,
+    lockedRole: defaultRole,
+    statusFilter,
+    verifiedFilter,
+    term: debouncedSearch,
+    onlineIds: online.onlineIds,
+    onlineOnly,
+  }), [sorted, roleFilter, statusFilter, verifiedFilter, debouncedSearch, defaultRole, online.onlineIds, onlineOnly])
 
   function handleSuspend(u, current) {
     if (busy[u.id]) return
@@ -197,8 +190,9 @@ export default function AdminUsersList({ defaultRole = 'all' }) {
             onChange={e => setStatusFilter(e.target.value)}
             className="theme-input rounded-xl border theme-border px-3 py-2 text-sm font-bold"
           >
+            <option value="current">Active and suspended</option>
             <option value="all">All statuses</option>
-            <option value="active">Active</option>
+            <option value="active">Active only</option>
             <option value="suspended">Suspended</option>
             <option value="deleted">Deleted</option>
           </select>
@@ -214,7 +208,7 @@ export default function AdminUsersList({ defaultRole = 'all' }) {
           <Button
             variant="secondary"
             size="md"
-            onClick={() => downloadCSV(filtered, 'zedexams-users.csv')}
+            onClick={() => downloadCSV(csvFilename(defaultRole), userCsvRows(filtered))}
             disabled={!filtered.length}
             leadingIcon={<Icon as={Download} size="sm" />}
           >
@@ -223,6 +217,17 @@ export default function AdminUsersList({ defaultRole = 'all' }) {
         </div>
       </Card>
 
+      <AdminOnlineNow
+        group={group}
+        rows={online.rows}
+        loading={online.loading}
+        error={online.error}
+        refreshedAt={online.refreshedAt}
+        onRefresh={online.refresh}
+        onlineOnly={onlineOnly}
+        onToggleOnlineOnly={() => setOnlineOnly(v => !v)}
+      />
+
       {error && (
         <Card variant="flat" size="md" className="border-red-200 bg-red-50">
           <p className="text-sm font-bold text-red-700">{error}</p>
@@ -230,7 +235,7 @@ export default function AdminUsersList({ defaultRole = 'all' }) {
       )}
 
       <Card variant="flat" size="md" className="!p-0 overflow-hidden">
-        <div className="hidden md:grid grid-cols-[2fr_1fr_0.8fr_0.8fr_1fr_auto] gap-4 px-5 py-3 border-b theme-border text-[11px] font-black uppercase tracking-wider theme-text-muted">
+        <div className={`hidden md:grid ${GRID} gap-4 px-5 py-3 border-b theme-border text-[11px] font-black uppercase tracking-wider theme-text-muted`}>
           <span>User</span>
           <span>Role</span>
           <span>Grade</span>
@@ -241,29 +246,41 @@ export default function AdminUsersList({ defaultRole = 'all' }) {
         {loading ? (
           <p className="px-5 py-8 text-center text-sm theme-text-muted">Loading users…</p>
         ) : filtered.length === 0 ? (
-          <p className="px-5 py-8 text-center text-sm theme-text-muted">No users match these filters.</p>
+          <p className="px-5 py-8 text-center text-sm theme-text-muted">
+            {onlineOnly ? 'Nobody in this list is online right now.' : 'No users match these filters.'}
+          </p>
         ) : (
           filtered.map(u => {
             const status = u.status || 'active'
             const isSelf = u.id === currentUser?.uid
+            const isDeleted = status === 'deleted'
+            const isOnline = online.onlineIds.has(u.id)
             return (
-              <div key={u.id} className="border-b theme-border last:border-b-0 px-5 py-3 grid grid-cols-1 md:grid-cols-[2fr_1fr_0.8fr_0.8fr_1fr_auto] gap-2 md:gap-4 items-center">
+              <div
+                key={u.id}
+                data-testid="user-row"
+                className={`border-b theme-border last:border-b-0 px-5 py-3 grid grid-cols-1 ${GRID} gap-2 md:gap-4 items-center ${isDeleted ? 'opacity-60 theme-bg-subtle' : ''}`}
+              >
                 <div className="min-w-0">
-                  <p className="font-black theme-text truncate">{u.displayName || '—'}{isSelf && <span className="ml-1 text-[10px] font-bold theme-text-muted">(you)</span>}</p>
-                  <p className="text-xs theme-text-muted truncate">{u.email}</p>
-                </div>
-                <div className="text-sm font-bold theme-text">{ROLE_LABELS[u.role] || u.role}</div>
-                <div className="text-sm theme-text-muted">{u.grade ? `G${u.grade}` : '—'}</div>
-                <div className="flex items-center gap-1.5 flex-wrap">
-                  <UserStatusBadge status={status} />
-                  {u.emailVerified === false && (
-                    <span className="inline-flex items-center rounded-full bg-orange-100 text-orange-800 px-2 py-0.5 text-[10px] font-black uppercase tracking-wide">
-                      Unverified
-                    </span>
+                  <p className={`font-black theme-text truncate flex items-center gap-1.5 ${isDeleted ? 'line-through' : ''}`}>
+                    {isOnline && <span title="Online now" aria-label="Online now" className="h-2 w-2 shrink-0 rounded-full bg-green-500" />}
+                    <span className="truncate">{u.displayName || '—'}</span>
+                    {isSelf && <span className="text-[10px] font-bold theme-text-muted no-underline">(you)</span>}
+                  </p>
+                  <p className="text-xs theme-text-muted truncate" title={u.email || ''}>{u.email}</p>
+                  {(u.emailVerified === false || sameName.has(u.id)) && (
+                    <p className="text-[11px] font-bold truncate">
+                      {u.emailVerified === false && <span className="text-orange-700">Email not verified</span>}
+                      {u.emailVerified === false && sameName.has(u.id) && <span className="theme-text-muted"> · </span>}
+                      {sameName.has(u.id) && <span className="theme-text-muted">Same name as another account</span>}
+                    </p>
                   )}
                 </div>
-                <div className="text-xs theme-text-muted">{fmtDate(u.createdAt)}</div>
-                <div className="flex items-center justify-end gap-2 flex-wrap">
+                <div className="text-sm font-bold theme-text whitespace-nowrap">{ROLE_LABELS[u.role] || u.role || '—'}</div>
+                <div className="text-sm theme-text-muted whitespace-nowrap">{u.grade ? `G${u.grade}` : '—'}</div>
+                <div><UserStatusBadge status={status} /></div>
+                <div className="text-xs theme-text-muted whitespace-nowrap">{fmtDate(u.createdAt)}</div>
+                <div className="flex items-center md:justify-end gap-2">
                   <Link
                     to={`/admin/users/${u.id}`}
                     className="theme-bg-subtle theme-border hover:theme-accent-bg hover:theme-accent-text inline-flex items-center gap-1 rounded-lg border px-2.5 py-1 text-xs font-bold transition-colors"
@@ -271,7 +288,7 @@ export default function AdminUsersList({ defaultRole = 'all' }) {
                     Open
                     <Icon as={ChevronRight} size="xs" />
                   </Link>
-                  {!isSelf && status !== 'deleted' && (
+                  {!isSelf && !isDeleted && (
                     <button
                       onClick={() => handleSuspend(u, status)}
                       disabled={!!busy[u.id]}
@@ -280,7 +297,7 @@ export default function AdminUsersList({ defaultRole = 'all' }) {
                       {status === 'suspended' ? 'Unsuspend' : 'Suspend'}
                     </button>
                   )}
-                  {!isSelf && status !== 'deleted' && (
+                  {!isSelf && !isDeleted && (
                     <button
                       onClick={() => handleSoftDelete(u)}
                       disabled={!!busy[u.id]}

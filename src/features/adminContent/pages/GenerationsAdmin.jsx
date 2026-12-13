@@ -2,6 +2,8 @@ import { useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import {
   listAllGenerations,
+  loadOwnerDirectory,
+  ownerDisplay,
   setAdminFlag,
   resolveGeneration,
   isUnresolvedFailure,
@@ -31,6 +33,9 @@ export default function GenerationsAdmin() {
   const { isAvailable } = useStudioAvailability()
   const navigate = useNavigate()
   const [rows, setRows] = useState([])
+  // uid → { name, email, role } | null. Loaded after the rows so the table
+  // never waits on it; until it arrives a row shows the short uid.
+  const [owners, setOwners] = useState({})
   const [status, setStatus] = useState('loading')
   const [errorMessage, setErrorMessage] = useState('')
   const [filters, setFilters] = useState({
@@ -47,6 +52,9 @@ export default function GenerationsAdmin() {
       const data = await listAllGenerations()
       setRows(data)
       setStatus(data.length === 0 ? 'empty' : 'ready')
+      loadOwnerDirectory(data.map((r) => r.ownerUid))
+        .then(setOwners)
+        .catch(() => { /* names are a nicety; the uid column still works */ })
     } catch (err) {
       setErrorMessage(err?.message || 'Could not load generations.')
       setStatus('error')
@@ -63,12 +71,15 @@ export default function GenerationsAdmin() {
       if (filters.grade && r.inputs?.grade !== filters.grade) return false
       if (filters.subject && r.inputs?.subject !== filters.subject) return false
       if (term) {
-        const haystack = [r.id, r.inputs?.topic, r.inputs?.subtopic, r.ownerUid].filter(Boolean).join(' ').toLowerCase()
+        const owner = owners[r.ownerUid]
+        const haystack = [
+          r.id, r.inputs?.topic, r.inputs?.subtopic, r.ownerUid, owner?.name, owner?.email,
+        ].filter(Boolean).join(' ').toLowerCase()
         if (!haystack.includes(term)) return false
       }
       return true
     })
-  }, [rows, filters])
+  }, [rows, filters, owners])
 
   const stats = useMemo(() => {
     const total = rows.length
@@ -232,7 +243,7 @@ export default function GenerationsAdmin() {
           type="search"
           value={filters.search}
           onChange={(e) => setFilters((f) => ({ ...f, search: e.target.value }))}
-          placeholder="Search topic / user id…"
+          placeholder="Search topic / teacher name / email…"
           className="px-3 py-2 rounded-lg border-2 theme-border focus:outline-none focus:border-emerald-400"
         />
       </div>
@@ -252,7 +263,7 @@ export default function GenerationsAdmin() {
                   <th className="text-left px-3 py-2">Status</th>
                   <th className="text-left px-3 py-2">Grade</th>
                   <th className="text-left px-3 py-2">Topic</th>
-                  <th className="text-left px-3 py-2">Owner</th>
+                  <th className="text-left px-3 py-2">Teacher</th>
                   <th className="text-right px-3 py-2">Tokens</th>
                   <th className="text-right px-3 py-2">Cost</th>
                   <th className="text-right px-3 py-2">Actions</th>
@@ -297,8 +308,21 @@ export default function GenerationsAdmin() {
                           </span>
                         )}
                       </td>
-                      <td className="px-3 py-2 font-mono text-[10px] text-slate-500" title={row.ownerUid}>
-                        {String(row.ownerUid || '').slice(0, 8)}…
+                      <td className="px-3 py-2 max-w-[200px]" title={row.ownerUid}>
+                        {(() => {
+                          const who = ownerDisplay(owners[row.ownerUid], row.ownerUid)
+                          if (!who.known) {
+                            return <span className="font-mono text-[10px] text-slate-500">{who.primary}</span>
+                          }
+                          return (
+                            <Link to={`/admin/users/${row.ownerUid}`} className="block hover:underline">
+                              <span className="block text-xs font-bold theme-text truncate">{who.primary}</span>
+                              {who.secondary && (
+                                <span className="block text-[10px] text-slate-500 truncate">{who.secondary}</span>
+                              )}
+                            </Link>
+                          )
+                        })()}
                       </td>
                       <td className="px-3 py-2 text-right text-xs text-slate-600">
                         {row.tokensIn ? `${row.tokensIn}↓ / ${row.tokensOut}↑` : '—'}

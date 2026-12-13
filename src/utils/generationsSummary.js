@@ -46,3 +46,16 @@ export function summarizeGenerationRows(rows = []) {
     byTool,
   }
 }
+
+/**
+ * Owner of a generation row as the admin list shows it: the teacher's name
+ * with their email underneath, or the uid's first 8 characters when the
+ * users/{uid} profile could not be read (deleted account, read failure).
+ */
+export function ownerDisplay(owner, uid) {
+  const name = typeof owner?.name === 'string' ? owner.name.trim() : ''
+  const email = typeof owner?.email === 'string' ? owner.email.trim() : ''
+  if (name || email) return { primary: name || email, secondary: name ? email : '', known: true }
+  const id = String(uid || '')
+  return { primary: id ? `${id.slice(0, 8)}…` : '—', secondary: '', known: false }
+}
