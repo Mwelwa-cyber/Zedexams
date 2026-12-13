@@ -489,16 +489,29 @@
 .lhx-rs-dark { display: flex; align-items: center; justify-content: space-between; }
 .lhx-rs-dark .lhx-rs-label { margin: 0; }
 .lhx-rs-swatch { width: 16px; height: 18px; border-radius: 4px; border: 1px solid var(--lhx-line); background-color: var(--lhx-card); flex-shrink: 0; }
-.lhx-rs-swatch.rp-swatch-lines { background-image: repeating-linear-gradient(to bottom, transparent 0 4px, var(--rp-rule) 4px 5px); }
+.lhx-rs-swatch:is(.rp-swatch-lines, .rp-swatch-squares) { background-color: var(--rp-paper); }
+.lhx-rs-swatch.rp-swatch-lines {
+  background-image:
+    linear-gradient(to right, transparent 4px, var(--rp-margin) 4px, var(--rp-margin) 5px, transparent 5px),
+    repeating-linear-gradient(to bottom, transparent 0 4px, var(--rp-rule) 4px 5px);
+}
 .lhx-rs-swatch.rp-swatch-squares {
   background-image: linear-gradient(to right, var(--rp-rule) 1px, transparent 1px), linear-gradient(to bottom, var(--rp-rule) 1px, transparent 1px);
   background-size: 5px 5px;
 }
 
-/* Rule colour for lines and squares: faint enough that it never competes
-   with the words, in day and Night alike. */
-.lhx { --rp-rule: rgba(81, 88, 208, 0.16); }
-:is(body.theme-midnight, html[data-theme='night'] body) .lhx { --rp-rule: rgba(185, 194, 255, 0.13); }
+/* Exercise-book colours for the Lines and Squares pages: cream paper,
+   soft blue rules and a red margin line, with a dark paper for Night. */
+.lhx {
+  --rp-paper: #fdf8e8;
+  --rp-rule: rgba(62, 128, 205, 0.4);
+  --rp-margin: rgba(222, 70, 70, 0.6);
+}
+:is(body.theme-midnight, html[data-theme='night'] body) .lhx {
+  --rp-paper: #29282a;
+  --rp-rule: rgba(125, 172, 232, 0.3);
+  --rp-margin: rgba(240, 112, 112, 0.5);
+}
 
 /* Fonts. Rounded is the app's own Nunito (no class). Book is a classic
    serif that most phones carry; Clear is a wide, plain sans. Buttons in
@@ -526,24 +539,88 @@
 .lhx-note-body .lhx-organ-role { font-size: calc(13.5px * var(--rp-scale, 1)); }
 .lhx-note-body .lhx-organ-parts { font-size: calc(13px * var(--rp-scale, 1)); }
 
-/* Page styles. The rules are drawn on the page BEHIND the note; every
-   card, table and picture keeps its own solid background on top, so a
-   line never runs through a picture or a boxed example. Pictures with
-   see-through parts get a card backing for the same reason. */
-.lhx-note-body.rp-page-lines,
-.lhx-note-body.rp-page-squares { border-radius: 14px; padding: 6px 8px; margin: 0 -8px; }
-.lhx-note-body.rp-page-lines {
+/* Page styles: exercise-book paper.
+   The note sits on a sheet of cream paper. The rules are NOT drawn on
+   the sheet, because a picture, a table or a card pushes everything
+   below it down by an amount that is not a whole number of lines, and
+   the rules then cut through the words. Instead each paragraph, heading
+   and list rules ITSELF: its line height is one ruled line (--rp-line),
+   the gap after it is one more blank ruled line, and the rule is drawn
+   on each line's baseline, so every line of text sits on a rule at any
+   text size and in any font. Cards, tables and pictures keep their own
+   backgrounds and sit on the plain paper between.
+   The baseline sits at line/2 + k x font size from the top of a line,
+   where k comes from the font's own shape (about 0.33 for Nunito and
+   0.35 to 0.4 for the serif and plain fallbacks); the rule goes a
+   little under it so the letters rest on it. */
+.lhx-note-body:is(.rp-page-lines, .rp-page-squares) {
   --rp-line: calc(28px * var(--rp-scale, 1));
-  background-image: repeating-linear-gradient(
-    to bottom,
-    transparent 0, transparent calc(var(--rp-line) - 1px),
-    var(--rp-rule) calc(var(--rp-line) - 1px), var(--rp-rule) var(--rp-line)
+  --rp-gut-l: 14px;
+  --rp-gut-r: 14px;
+  --rp-k: 0.33;
+  --rp-sit: calc(var(--rp-line) / 2 + (var(--rp-k) + 0.1) * 1em);
+  background-color: var(--rp-paper);
+  border-radius: 6px;
+  padding: 18px var(--rp-gut-r) 6px var(--rp-gut-l);
+  margin: 0 -8px;
+  box-shadow: 0 1px 2px rgba(60, 50, 20, 0.08), 0 6px 18px rgba(60, 50, 20, 0.08);
+}
+.lhx-note-body.rp-page-lines {
+  --rp-gut-l: 40px;
+  /* The red margin line, down the whole sheet. */
+  background-image: linear-gradient(
+    to right,
+    transparent 30px, var(--rp-margin) 30px, var(--rp-margin) 31.5px, transparent 31.5px
   );
 }
-.lhx-note-body.rp-page-squares {
+.lhx-note-body.rp-font-book,
+.lhx-note-body.rp-font-clear { --rp-k: 0.37; }
+
+.lhx-note-body:is(.rp-page-lines, .rp-page-squares) > :is(.lhx-note-p, .lhx-note-h2, .lhx-note-h3, .lhx-note-ul, .lhx-note-ol) {
+  line-height: var(--rp-line);
+  /* Run the rules out to the paper's edges; the words keep their place. */
+  margin: 0 calc(-1 * var(--rp-gut-r)) 0 calc(-1 * var(--rp-gut-l));
+  padding: 0 var(--rp-gut-r) var(--rp-line) var(--rp-gut-l);
+  background-image: linear-gradient(
+    to bottom,
+    transparent var(--rp-sit), var(--rp-rule) var(--rp-sit),
+    var(--rp-rule) calc(var(--rp-sit) + 1.5px), transparent calc(var(--rp-sit) + 1.5px)
+  );
+  background-size: 100% var(--rp-line);
+  background-repeat: repeat-y;
+}
+/* Squares: the same rules, crossed by an upright line every square. */
+.lhx-note-body.rp-page-squares > :is(.lhx-note-p, .lhx-note-h2, .lhx-note-h3, .lhx-note-ul, .lhx-note-ol) {
   background-image:
-    linear-gradient(to right, var(--rp-rule) 1px, transparent 1px),
-    linear-gradient(to bottom, var(--rp-rule) 1px, transparent 1px);
-  background-size: 24px 24px;
+    linear-gradient(
+      to bottom,
+      transparent var(--rp-sit), var(--rp-rule) var(--rp-sit),
+      var(--rp-rule) calc(var(--rp-sit) + 1.5px), transparent calc(var(--rp-sit) + 1.5px)
+    ),
+    linear-gradient(to right, var(--rp-rule) 1px, transparent 1px);
+  background-size: 100% var(--rp-line), var(--rp-line) var(--rp-line);
+  background-repeat: repeat-y, repeat;
+}
+/* A heading is followed straight away by its text, on the next line. */
+.lhx-note-body:is(.rp-page-lines, .rp-page-squares) > :is(.lhx-note-h2, .lhx-note-h3) { padding-bottom: 0; }
+.lhx-note-body:is(.rp-page-lines, .rp-page-squares) > .lhx-note-h2 { align-items: flex-start; }
+.lhx-note-body:is(.rp-page-lines, .rp-page-squares) > .lhx-note-h2 .lhx-h2-num {
+  width: min(26px, calc(var(--rp-line) - 2px)); height: min(26px, calc(var(--rp-line) - 2px));
+  margin-top: calc((var(--rp-line) - min(26px, calc(var(--rp-line) - 2px))) / 2);
+}
+.lhx-note-body:is(.rp-page-lines, .rp-page-squares) > :is(.lhx-note-ul, .lhx-note-ol) { padding-left: calc(var(--rp-gut-l) + 22px); }
+.lhx-note-body:is(.rp-page-lines, .rp-page-squares) > :is(.lhx-note-ul, .lhx-note-ol) > li { margin: 0; }
+/* Nothing inside a ruled line may be taller than the line, or it would
+   push the lines below it off their rules: a tappable word keeps its
+   tint but takes no extra height, and a fraction is drawn a little
+   smaller, inside one line. */
+.lhx-note-body:is(.rp-page-lines, .rp-page-squares) > :is(.lhx-note-p, .lhx-note-h2, .lhx-note-h3, .lhx-note-ul, .lhx-note-ol) .lhx-kw {
+  padding-top: 0; padding-bottom: 0; line-height: calc(var(--rp-line) - 0.5em);
+}
+.lhx-note-body:is(.rp-page-lines, .rp-page-squares) > :is(.lhx-note-p, .lhx-note-h2, .lhx-note-h3, .lhx-note-ul, .lhx-note-ol) .lhx-mixed {
+  height: var(--rp-line); vertical-align: top;
+}
+.lhx-note-body:is(.rp-page-lines, .rp-page-squares) > :is(.lhx-note-p, .lhx-note-h2, .lhx-note-h3, .lhx-note-ul, .lhx-note-ol) .lhx-frac {
+  font-size: 0.72em; line-height: 1;
 }
 .lhx-note-body:is(.rp-page-lines, .rp-page-squares) img { background-color: var(--lhx-card); }
