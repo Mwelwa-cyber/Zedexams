@@ -12,11 +12,16 @@
  *   - 404 → friendly "post not found" panel with a link back to /blog.
  */
 
-import { Link, useParams } from 'react-router-dom'
+import { Link, Navigate, useParams } from 'react-router-dom'
 import { Helmet } from 'react-helmet-async'
 import { getPostBySlug } from '../services/blogPosts'
 import SeoHelmet from '../../../shared/components/SeoHelmet'
 import Logo from '../../../shared/components/Logo'
+
+// Posts that were taken down. Their old addresses were shared, so they send
+// the reader to the blog index instead of a "Post not found" page.
+// Grade 9 English (2026-12): ECZ no longer sets a Grade 9 examination.
+const RETIRED_SLUGS = new Set(['top-mistakes-grade-9-english'])
 
 function fmtDate(iso) {
   if (!iso) return ''
@@ -45,6 +50,7 @@ function NotFound() {
 
 export default function BlogPost() {
   const { slug } = useParams()
+  if (RETIRED_SLUGS.has(slug)) return <Navigate to="/blog" replace />
   const post = getPostBySlug(slug)
   if (!post) return <NotFound />
 
@@ -131,7 +137,7 @@ export default function BlogPost() {
         <p className="theme-text-muted text-sm text-center">
           More posts on the <Link to="/blog" className="theme-accent-text font-bold underline">blog index</Link>
           {' · '}
-          Practising on ZedExams? <Link to="/" className="theme-accent-text font-bold underline">Create a free account</Link>.
+          Practising on ZedExams? <Link to="/register" className="theme-accent-text font-bold underline">Create a free account</Link>.
         </p>
       </article>
     </div>
