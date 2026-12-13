@@ -98,6 +98,21 @@ describe('publishShare', () => {
     expect(written.title.length).toBeLessThanOrEqual(200)
   })
 
+  it('never writes a mark sheet\'s pupil names to the public copy', async () => {
+    mockAddDoc()
+    await publishShare({
+      tool: 'mark_schedule',
+      ownerUid: 'uid1',
+      title: 'G5 marks',
+      plan: { header: {}, subjects: [], pupils: [{ id: 'p1', sn: 1, name: 'Chanda Phiri', marks: { eng: 91 }, total: 91, position: 1, comment: 'Excellent work from Chanda.' }] },
+    })
+
+    const [, written] = addDoc.mock.calls[0]
+    expect(JSON.stringify(written)).not.toMatch(/Chanda|Phiri/)
+    expect(written.plan.pupils[0]).toEqual({ name: 'Learner 1', sn: 1, marks: { eng: 91 }, total: 91, position: 1, comment: 'Excellent work from Learner 1.' })
+    expect(written.plan.pupilNamesHidden).toBe(true)
+  })
+
   it('sets optional fields to null when omitted', async () => {
     mockAddDoc()
     await publishShare({ tool: 'worksheet', ownerUid: 'uid1', title: 'WS', plan: { q: 1 } })

@@ -100,6 +100,7 @@ import { inheritFromLessonPlan } from '../../../utils/lessonPlanInheritance'
 import { readActiveAssignmentSeed } from '../../../utils/activeAssignmentSeed'
 import { resolveGeneration } from '../../../utils/adminGenerationsService'
 import { publishShare, revokeShare, listSharesForGeneration } from '../../../utils/shareService'
+import { hidesPupilNames } from '../../../utils/sharePrivacy'
 import { useAuth } from '../../../contexts/AuthContext'
 import useStudioAvailability from '../../../hooks/useStudioAvailability'
 import { useToast } from '../../../shared/components/Toast'
@@ -966,6 +967,9 @@ export default function LibraryItemDetail() {
               onClick={onShare}
               disabled={sharing}
               className="studio-btn-ghost disabled:opacity-50"
+              title={hidesPupilNames(item.tool)
+                ? 'Anyone with the link can view it. Pupil names are replaced with row numbers.'
+                : undefined}
             >
               {sharing ? '🔗 Publishing…' : '🔗 Share link'}
             </button>

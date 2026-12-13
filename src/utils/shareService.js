@@ -22,6 +22,7 @@ import {
 } from 'firebase/firestore'
 import { db } from '../firebase/config'
 import { siteOrigin } from './runtime.js'
+import { withoutPupilNames } from './sharePrivacy.js'
 
 /**
  * Publish a snapshot of a generation. Returns { token, url, shareId }.
@@ -36,11 +37,14 @@ export async function publishShare({ tool, ownerUid, title, plan, subject, grade
   if (!ownerUid) throw new Error('Must be signed in to share.')
   if (!plan || typeof plan !== 'object') throw new Error('Nothing to share — plan is empty.')
 
+  const sharedTool = String(tool || 'lesson_plan').slice(0, 40)
   const ref = await addDoc(collection(db, 'shares'), {
-    tool: String(tool || 'lesson_plan').slice(0, 40),
+    tool: sharedTool,
     ownerUid,
     title: String(title || 'Shared lesson plan').slice(0, 200),
-    plan,
+    // A mark sheet's pupil names never go into the public copy — see
+    // sharePrivacy.js.
+    plan: withoutPupilNames(sharedTool, plan),
     subject: subject || null,
     grade: grade || null,
     topic: topic || null,
