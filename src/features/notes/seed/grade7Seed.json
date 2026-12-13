@@ -27108,6 +27108,13 @@
           "text": "A line graph has points joined by a line. It shows how something **changes over time**. When the line goes up, the number is rising. When it goes down, the number is falling."
         },
         {
+          "id": "pic3",
+          "type": "image",
+          "url": "/notes/g7-eng-3-3-line-graph.jpg",
+          "caption": "Temperature at Chisomo School in one week",
+          "size": "small"
+        },
+        {
           "id": "b2",
           "type": "bullets",
           "items": [
@@ -28591,6 +28598,13 @@
             "Friday at break, under the big tree.",
             "Baked this morning by Grade 7. Hurry, they will not last long!"
           ]
+        },
+        {
+          "id": "pic3",
+          "type": "image",
+          "url": "/notes/g7-eng-3-5-advert.jpg",
+          "caption": "An advert for the Grade 7 bake sale",
+          "size": "small"
         },
         {
           "id": "mk1",
@@ -30120,6 +30134,13 @@
             "Direct: Mutale said, “I will visit my aunt tomorrow.”",
             "Indirect: Mutale said that she would visit her aunt the next day."
           ]
+        },
+        {
+          "id": "pic2",
+          "type": "image",
+          "url": "/notes/g7-eng-3-7-market.jpg",
+          "caption": "Mother said, “I will buy tomatoes.”",
+          "size": "small"
         },
         {
           "id": "pr2",
