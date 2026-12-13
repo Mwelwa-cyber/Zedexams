@@ -42,3 +42,23 @@ describe('ActivityChip — rendering', () => {
     expect(screen.getByText('Second')).toBeInTheDocument()
   })
 })
+
+describe('ActivityChip — tick box', () => {
+  it('shows an empty box before it is ticked, so it reads as tickable', () => {
+    render(<ActivityChip label="Role Play" onToggle={() => {}} />)
+    const box = screen.getByTestId('activity-tick-box')
+    expect(box).toHaveTextContent('')
+    expect(screen.getByRole('button', { name: 'Role Play' })).toHaveAttribute('aria-pressed', 'false')
+  })
+
+  it('shows a tick in the box once selected', () => {
+    render(<ActivityChip label="Role Play" selected onToggle={() => {}} />)
+    expect(screen.getByTestId('activity-tick-box')).toHaveTextContent('✓')
+    expect(screen.getByRole('button', { name: 'Role Play' })).toHaveAttribute('aria-pressed', 'true')
+  })
+
+  it('has no box when it is read-only', () => {
+    render(<ActivityChip label="Role Play" />)
+    expect(screen.queryByTestId('activity-tick-box')).not.toBeInTheDocument()
+  })
+})
