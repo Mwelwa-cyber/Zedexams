@@ -1033,6 +1033,7 @@
     "test:auth-ready-gate": "node src/utils/authReadyGate.test.js",
     "test:auth-ready-guards": "node scripts/test-auth-ready-guards.mjs",
     "test:learner-avatars": "node src/shared/components/learnerAvatarManifest.test.js",
+    "test:quiz-reaction": "node src/shared/components/quizReaction/quizReactionCore.test.js",
     "test:name-avatar-form": "node src/features/learnerSettings/lib/nameAvatarFormCore.test.js",
     "test:learner-settings-routes": "node src/features/learnerSettings/lib/settingsRoutes.test.js",
     "test:deletion-request-core": "node functions/deletionFlow/deletionRequestCore.test.js",

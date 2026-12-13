@@ -209,7 +209,7 @@ export default function QuizResults({
     <div className="pq">
       <div className="pq-results">
         <div className="pq-res-hero">
-          <div className="pq-zed-big"><ZedReaction pose={pose} /></div>
+          <div className="pq-zed-big"><ZedReaction pose={pose} seed={marked.right} /></div>
           {/* "Time is up!" — not an error, not a punishment. */}
           <h1>{headline}</h1>
           <p>{`${paper?.title || 'Past paper'} · ${exam ? 'Exam' : 'Practice'}`}</p>

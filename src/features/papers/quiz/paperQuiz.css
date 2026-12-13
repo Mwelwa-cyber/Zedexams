@@ -529,7 +529,7 @@
 .pq-coach-head { display: flex; align-items: center; gap: 11px; padding: 14px 15px; }
 .pq-coach.is-good .pq-coach-head { background: var(--pq-green-100); }
 .pq-coach.is-bad .pq-coach-head { background: var(--pq-red-100); }
-.pq-coach-head .pq-zed { width: 42px; height: 42px; flex: none; }
+.pq-coach-head .pq-zed { width: 76px; height: 76px; flex: none; margin: -8px -4px -8px -8px; }
 .pq-coach-head h3 { margin: 0; font-size: 16.5px; font-weight: 900; }
 .pq-coach.is-good .pq-coach-head h3 { color: var(--pq-green); }
 .pq-coach.is-bad .pq-coach-head h3 { color: var(--pq-red); }
@@ -629,7 +629,7 @@
   padding: calc(var(--pq-safe-t) + 20px) 20px 64px; border-radius: 0 0 var(--pq-r-xl) var(--pq-r-xl);
   text-align: center; position: relative; overflow: hidden;
 }
-.pq-res-hero .pq-zed-big { width: 86px; height: 86px; margin: 2px auto 8px; }
+.pq-res-hero .pq-zed-big { width: 120px; height: 120px; margin: 2px auto 8px; }
 .pq-res-hero h1 { margin: 0; font-size: 24px; font-weight: 900; }
 .pq-res-hero p { margin: 6px 0 0; font-size: 14px; opacity: .9; }
 .pq-score-card {
