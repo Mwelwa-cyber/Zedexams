@@ -17,6 +17,8 @@
  */
 import { describe, it, expect, vi } from 'vitest'
 import { importGrade7Seed } from './seedImport'
+import { withWebNotePictures } from './noteImageCore'
+import { SITE_ORIGIN } from '../../../utils/runtime'
 
 const DIGESTION = 'g7sci_n_1_1'
 const DISEASES = 'g7sci_n_2_1'
@@ -45,7 +47,7 @@ function deps(existing = {}) {
 async function seededNote(seedKey, overrides = {}) {
   const { default: seed } = await import('../seed/grade7Seed.json')
   const note = seed.notes.find((n) => n.seedKey === seedKey)
-  const blocks = JSON.parse(JSON.stringify(note.blocks))
+  const blocks = withWebNotePictures(JSON.parse(JSON.stringify(note.blocks)), SITE_ORIGIN)
   // Mirror what a successful earlier import left behind: the quiz block
   // carries a real quizId and no quizKey.
   for (const b of blocks) {
@@ -153,5 +155,27 @@ describe('importGrade7Seed — old flat notes stay as they are', () => {
     expect(s.notes).toBeGreaterThanOrEqual(3)
     expect(s.oldNotes).toBeGreaterThan(0)
     expect(s.notes + s.oldNotes).toBe(43)
+  })
+})
+
+describe('importGrade7Seed — note pictures reach older Android app builds', () => {
+  it('stores bundled pictures as full site addresses', async () => {
+    const d = deps({})
+    await importGrade7Seed(d)
+    const created = d.createNote.mock.calls.map((c) => c[0]).find((n) => n.seedKey === DIGESTION)
+    const urls = JSON.stringify(created.blocks).match(/"url":"[^"]*"/g) || []
+    expect(urls.length).toBeGreaterThan(0)
+    for (const u of urls) expect(u).not.toMatch(/"url":"\/notes\//)
+    expect(urls.some((u) => u.includes(`${SITE_ORIGIN}/notes/`))).toBe(true)
+  })
+
+  it('updates a note an earlier import stored with bundled paths', async () => {
+    const { default: seed } = await import('../seed/grade7Seed.json')
+    const note = await seededNote(DIGESTION)
+    const raw = JSON.parse(JSON.stringify(seed.notes.find((n) => n.seedKey === DIGESTION).blocks))
+    for (const b of raw) if (b.type === 'quiz') { b.quizId = 'quiz-existing'; delete b.quizKey }
+    const d = deps({ [DIGESTION]: { ...note, blocks: raw } })
+    await importGrade7Seed(d)
+    expect(d.updateNote).toHaveBeenCalledWith('note-1', { blocks: expect.any(Array) })
   })
 })

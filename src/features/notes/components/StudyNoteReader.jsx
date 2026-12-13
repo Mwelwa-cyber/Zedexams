@@ -14,6 +14,7 @@ import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { mdInline } from '../lib/studyBlocks'
 import { mdInlineHighlighted } from '../lib/highlight'
+import NoteImage from './NoteImage'
 
 // Inline **bold**/*italic* → escaped HTML. Safe: mdInline escapes before adding tags.
 // When highlights (string[]) are provided, matched sentences are wrapped in <mark>.
@@ -200,7 +201,7 @@ function Block({ block, anchorId, hl, summary }) {
         return (
           <figure className="my-2">
             <div className="rounded-2xl overflow-hidden bg-white border border-neutral-200">
-              <img src={block.url} alt={block.caption || ''} loading="lazy" className="w-full h-auto object-contain" />
+              <NoteImage src={block.url} alt={block.caption || ''} loading="lazy" className="w-full h-auto object-contain" />
             </div>
             {block.caption && <figcaption className="font-display-italic text-sm text-neutral-500 text-center mt-2">{block.caption}</figcaption>}
           </figure>
@@ -275,7 +276,7 @@ function Block({ block, anchorId, hl, summary }) {
       return (
         <figure className="my-2">
           <div className="rounded-2xl overflow-hidden bg-white border border-neutral-200">
-            <img src={block.url} alt={block.caption || ''} loading="lazy" className="w-full h-auto object-contain" />
+            <NoteImage src={block.url} alt={block.caption || ''} loading="lazy" className="w-full h-auto object-contain" />
           </div>
           {block.caption && <figcaption className="font-display-italic text-sm text-neutral-500 text-center mt-2">{block.caption}</figcaption>}
         </figure>

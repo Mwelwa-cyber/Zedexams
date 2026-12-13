@@ -2634,6 +2634,7 @@ Web uses reCAPTCHA Enterprise (via `ReCaptchaEnterpriseProvider`, silent unless 
 - Google sign-in popups don't work in Android WebView — use `signInWithRedirect` or `@capacitor-firebase/authentication`.
 - Web reCAPTCHA App Check provider doesn't work in WebView; the Play Integrity provider must be configured before enforcement is turned on for Firebase AI Logic / Functions.
 - `src/main.jsx` skips `registerSW()` on native — the bundled `capacitor://` origin makes the SW dead weight and `file://` blocks it.
+- **A file under `public/` exists in the app only from the next Play release.** The app serves its own copy of `dist/` from `https://localhost`, so a note picture committed after the installed build is a broken image there (2026-12: every Grade 7 picture added after 1.5.7). Note pictures go through `features/notes/components/NoteImage.jsx`, which tries the bundled `/notes/<file>` and falls back to `SITE_ORIGIN`; the Grade-7 import stores them as `https://zedexams.com/notes/<file>` so older app builds still load them (`lib/noteImageCore.js`, `test:note-image-core`). Use `NoteImage` for any new note `<img>`.
 
 ### `color-mix()` is never the only thing painting a surface (2026-08-21)
 

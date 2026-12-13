@@ -9,11 +9,14 @@
 //   - questions: standalone item → CSV row → rowToQuestion (same as /admin/import/csv)
 //   - quiz doc:  createQuiz (quizWriteSchema-validated), published directly (admin)
 //   - notes:     createNote (noteFormat 'study') + publishNote
-// Quiz/diagram images resolve to /notes/<file> (committed in public/notes/).
+// Quiz/diagram images resolve to /notes/<file> (committed in public/notes/);
+// note pictures are stored as the full site address of that file.
 
 import seed from '../seed/grade7Seed.json'
 import { rowToQuestion } from '../../../utils/csvQuizImport'
 import { isReaderNote } from '../reader/readerCore'
+import { SITE_ORIGIN } from '../../../utils/runtime'
+import { withWebNotePictures } from './noteImageCore'
 
 /**
  * Only the new interactive notes are imported.
@@ -127,7 +130,11 @@ export async function importGrade7Seed({
       const existing = await findBySeedKey(note.seedKey)
 
       // Desired blocks from the bundle (deep-cloned so a retry stays pristine).
-      const blocks = JSON.parse(JSON.stringify(note.blocks || []))
+      // Bundled pictures are stored as full site addresses: an Android app
+      // build older than a picture does not carry it, but can still load it
+      // from the site. The reader maps them back to the bundled copy where it
+      // exists (lib/noteImageCore.js).
+      const blocks = withWebNotePictures(JSON.parse(JSON.stringify(note.blocks || [])), SITE_ORIGIN)
       const quizBlock = blocks.find((b) => b.type === 'quiz')
 
       // Resolve the quiz link: reuse a HEALTHY existing quiz, else (re)create it.
