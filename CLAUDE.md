@@ -1216,6 +1216,20 @@ nothing known it returns null and no card is drawn. It is built in
 by `sections/HolidayRevisionCard.jsx` above Explore. Weak topics come from all
 of the learner's quiz results, not only the closed term's.
 
+**The streak counts learning days and forgives one missed day a week (2026-12).**
+`learnerStats.currentStreak` was written only by the retired Daily Exam results
+page, so it had been frozen since 2026-08 and never started for a new learner.
+`recordLearningDay` (`src/utils/learningDay.js`, fire-and-forget, never throws,
+one write a day per device) now counts a day when a learner finishes a quiz
+(`saveResult`), a note (`recordNoteCompleted`), a game round (`saveScore`) or
+the Daily Quiz. The rule is `computeLearningDay` in `src/utils/gamificationCore.js`
+(`test:gamification-core`): the next day adds one; exactly one missed day is
+forgiven if none was forgiven in the last seven days (`streakForgivenOn` holds
+the forgiven day, validated in `firestore.rules`); anything longer restarts at
+1 and `longestStreak` is kept. Screens show `displayStreak(stats, today)`, never
+the stored number, so a lapsed streak reads 0. Days are Lusaka days. XP and
+level are still written only by the retired page.
+
 Tests: `test:learner-calendar` (the reported date is asserted directly — every
 day of the 2026 Term 2→3 break resolves as a holiday), `test:learner-home`,
 `test:learner-only-routes`, `test:import-boundaries`, plus

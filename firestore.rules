@@ -2462,6 +2462,7 @@ service cloud.firestore {
         && (!('currentStreak' in incoming()) || (incoming().currentStreak is int && incoming().currentStreak >= 0 && incoming().currentStreak <= 100000))
         && (!('longestStreak' in incoming()) || (incoming().longestStreak is int && incoming().longestStreak >= 0 && incoming().longestStreak <= 100000))
         && (!('lastActivityDate' in incoming()) || _validYmd(incoming().lastActivityDate))
+        && (!('streakForgivenOn' in incoming()) || _validYmd(incoming().streakForgivenOn))
         && (!('bestPercentage' in incoming()) || (incoming().bestPercentage is number && incoming().bestPercentage >= 0 && incoming().bestPercentage <= 100))
         && (!('examsCompleted' in incoming()) || (incoming().examsCompleted is int && incoming().examsCompleted >= 0 && incoming().examsCompleted <= 1000000))
         && (!('subjectBests' in incoming()) || incoming().subjectBests is map)

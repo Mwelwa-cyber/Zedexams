@@ -24,7 +24,7 @@ vi.mock('../../../contexts/AuthContext', () => ({
 let mockDashboard
 vi.mock('../hooks/useLearnerDashboard', () => ({ default: () => mockDashboard }))
 vi.mock('../../../hooks/useLearnerStats', () => ({
-  default: () => ({ stats: { currentStreak: 12 }, level: { level: 4 } }),
+  default: () => ({ stats: { currentStreak: 12, lastActivityDate: new Date(Date.now() + 2 * 3600000).toISOString().slice(0, 10) }, level: { level: 4 } }),
 }))
 vi.mock('../hooks/useWeeklySummary', () => ({
   default: () => ({ quizzes: 5, games: 9, topics: 7, loading: false }),

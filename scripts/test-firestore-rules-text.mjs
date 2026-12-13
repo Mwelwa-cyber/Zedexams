@@ -307,6 +307,12 @@ test('gamification collections enforce field validators', () => {
   // missed day — so we assert range bounds, never a >= prior constraint.
   assert(/incoming\(\)\.xp <= 100000000/.test(rules), 'learnerStats xp upper bound missing')
   assert(/incoming\(\)\.level <= 1000/.test(rules), 'learnerStats level upper bound missing')
+  // The forgiving streak's one new field is a date key, bounded like
+  // lastActivityDate — never an unbounded string on a self-written doc.
+  assert(
+    /_validYmd\(incoming\(\)\.streakForgivenOn\)/.test(rules),
+    'learnerStats streakForgivenOn is not bounded by _validYmd',
+  )
   assert(
     /incoming\(\)\.streak >= 0 && incoming\(\)\.streak <= 100000/.test(rules),
     'dailyStreaks streak range bound missing',

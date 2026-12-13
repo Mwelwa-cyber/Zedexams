@@ -35,6 +35,8 @@ import { useAuth } from '../../../contexts/AuthContext'
 import useLearnerDashboard from '../hooks/useLearnerDashboard'
 import useLearnerStats from '../../../hooks/useLearnerStats'
 import useWeeklySummary from '../hooks/useWeeklySummary'
+import { displayStreak } from '../../../utils/gamificationCore'
+import { lusakaDayString } from '../../../shared/utils/lusakaWeek.js'
 import { resolveLearnerAccess } from '../../../utils/guardianConsent'
 import { GUARDIAN_CONTROLS, readGuardianControls } from '../../../utils/guardianControls'
 import { buildGateQuestion, checkGateAnswer, gateStillValid } from '../lib/guardianGateCore'
@@ -144,7 +146,7 @@ function GuardianDashboard({ onExit }) {
   const childName = userProfile?.displayName || 'Your child'
   const firstName = firstNameOf(userProfile?.displayName) || 'your child'
   const activeTerm = data?.activeTerm?.term ?? null
-  const streak = Number(stats?.currentStreak) || 0
+  const streak = displayStreak(stats, lusakaDayString(new Date())).count
   const subjects = (data?.subjects || []).filter((s) => s.hasMaterial)
   const weak = (data?.weakTopics || []).slice(0, 6)
   const now = Date.now()
