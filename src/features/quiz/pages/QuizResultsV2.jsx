@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
-import { ChevronDown, ChevronUp, RotateCcw, ListChecks, Sparkles, Check, Volume2, VolumeX } from '../../../shared/components/icons'
+import { ChevronDown, ChevronUp, RotateCcw, ListChecks, Sparkles, Check, Volume2, VolumeX, BookOpen, Target } from '../../../shared/components/icons'
 import { useFirestore } from '../../../hooks/useFirestore'
 import { optionLabel } from '../../../utils/mcqChoices'
 import { useAuth } from '../../../contexts/AuthContext'
@@ -21,6 +21,12 @@ import Skeleton from '../../../shared/components/Skeleton'
 import SeoHelmet from '../../../shared/components/SeoHelmet'
 import ShareWithParent from '../../../shared/components/ShareWithParent'
 import { buildResultMessage } from '../../../shared/utils/parentShare'
+import { normalizeSubject } from '../../../config/curriculum'
+import { hasPremiumAccess } from '../../../engines/payment-engine/subscriptionConfig'
+import { capture } from '../../../utils/analytics'
+import { getTopicCatalog } from '../../../utils/topicQuizCatalog.js'
+import { fetchLearnerNotesForSubject } from '../../notes'
+import { buildUpNext, pickWeakTopic } from '../lib/upNextCore.js'
 import '../quizTheme.css'
 
 // A learner "passes" at 50% — the same threshold that plays the success
@@ -117,6 +123,10 @@ export default function QuizResultsV2() {
   const [aiExplanations, setAiExplanations] = useState({})
   const [aiLoading, setAiLoading] = useState({})
   const { isMuted, toggleMute, playSuccess, playClick, playWarning, primeSounds } = useSoundEffects()
+  // Up next: the note and the topic quiz for this result's weakest topic.
+  // Null until something specific is found, and it stays null when nothing is.
+  const [upNext, setUpNext] = useState(null)
+  const unlocked = hasPremiumAccess(userProfile)
 
   useEffect(() => {
     async function load() {
@@ -149,6 +159,42 @@ export default function QuizResultsV2() {
       playSuccess()
     }
   }, [result, playSuccess, playWarning])
+
+  // Two reads, made only when this result has a weak topic and is final: one
+  // subject's published notes and the public topic-quiz catalog. Either may
+  // fail on its own; a failure just means that half is not offered.
+  useEffect(() => {
+    setUpNext(null)
+    if (!result) return undefined
+    const provisional = result.gradingStatus === 'pending' || result.scoreStatus === 'provisional'
+    if (provisional || !pickWeakTopic(result.topicScores)) return undefined
+    let stale = false
+    const subjectLabel = normalizeSubject(result.subject)
+    Promise.allSettled([
+      fetchLearnerNotesForSubject({ grade: result.grade, subject: result.subject }),
+      getTopicCatalog(),
+    ]).then(([notes, catalog]) => {
+      if (stale) return
+      if (catalog.status === 'rejected') {
+        console.warn('quiz result: topic catalog unreadable', catalog.reason?.code || catalog.reason)
+      }
+      setUpNext(buildUpNext({
+        topicScores: result.topicScores,
+        notes: notes.status === 'fulfilled' ? notes.value : [],
+        catalog: catalog.status === 'fulfilled' ? catalog.value : null,
+        grade: result.grade,
+        subjects: [result.subject, subjectLabel],
+        unlocked,
+      }))
+    }).catch(() => {})
+    return () => { stale = true }
+  }, [result, unlocked])
+
+  function openUpNext(destination, path) {
+    playClick()
+    capture('quiz_result_up_next', { destination, topic: upNext?.topic, subject: result?.subject })
+    navigate(path)
+  }
 
   async function handleExplainAnswer(question, userAnswer) {
     setAiLoading(current => ({ ...current, [question.id]: true }))
@@ -481,6 +527,46 @@ export default function QuizResultsV2() {
         </div>
       )}
 
+      {upNext && (
+        <section
+          className="theme-card theme-border mb-4 rounded-2xl border p-4 shadow-elev-md"
+          aria-labelledby="quiz-up-next-title"
+          data-testid="quiz-up-next"
+        >
+          <p className="text-eyebrow">Up next</p>
+          <h2 id="quiz-up-next-title" className="text-display-md theme-text mt-1">
+            Work on {upNext.topic}
+          </h2>
+          <p className="theme-text-muted mt-1 text-sm font-bold">
+            You got {upNext.correct} of {upNext.total} on this topic.
+          </p>
+          <div className="mt-3 flex flex-col gap-2 sm:flex-row">
+            {upNext.note && (
+              <Button
+                variant="primary"
+                size="md"
+                fullWidth
+                onClick={() => openUpNext('note', `/notes/${upNext.note.id}`)}
+                leadingIcon={<Icon as={BookOpen} size="sm" />}
+              >
+                Read the note
+              </Button>
+            )}
+            {upNext.quiz && (
+              <Button
+                variant={upNext.note ? 'secondary' : 'primary'}
+                size="md"
+                fullWidth
+                onClick={() => openUpNext('topic_quiz', upNext.quiz.path)}
+                leadingIcon={<Icon as={Target} size="sm" />}
+              >
+                Practise past-paper questions
+              </Button>
+            )}
+          </div>
+        </section>
+      )}
+
       <div className="flex gap-3">
         <Button
           variant="secondary"
@@ -492,7 +578,7 @@ export default function QuizResultsV2() {
           Try again
         </Button>
         <Button
-          variant="primary"
+          variant={upNext ? 'secondary' : 'primary'}
           size="lg"
           fullWidth
           onClick={() => { playClick(); navigate('/quizzes') }}

@@ -122,6 +122,34 @@ export async function fetchLearnerNotes({ grade, limit = 200 } = {}) {
   }
 }
 
+/**
+ * Published notes for ONE grade and subject. Used by the quiz result page to
+ * find the note on a topic the learner got wrong, so it reads one subject's
+ * notes rather than the whole grade's.
+ *
+ * Three equality filters and no ordering, so Firestore serves it from the
+ * single-field indexes and no composite index is needed. `subject` is the
+ * stored display label (createNote normalises it), so the caller's value is
+ * normalised the same way. Never throws: [] on any failure.
+ */
+export async function fetchLearnerNotesForSubject({ grade, subject, limit = 80 } = {}) {
+  const label = normalizeSubject(subject)
+  if (!grade || !label) return []
+  try {
+    const snap = await getDocs(query(
+      collection(db, NOTES),
+      where('isPublished', '==', true),
+      where('grade', '==', String(grade)),
+      where('subject', '==', label),
+      fsLimit(limit),
+    ))
+    return snap.docs.map(d => ({ id: d.id, ...d.data() }))
+  } catch (err) {
+    console.error('[notes] fetchLearnerNotesForSubject error:', err)
+    return []
+  }
+}
+
 // ─── writes ──────────────────────────────────────────────────────────
 
 /**

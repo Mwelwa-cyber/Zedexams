@@ -10,13 +10,16 @@
  * way to be retired. Found while migrating `learnerSearch`, whose hook could
  * not travel with the page it exclusively serves because of it.
  *
- * ── One export, because one thing is consumed ───────────────────────────
+ * ── Two exports, because two things are consumed ────────────────────────
  *
  * `fetchLearnerNotes` — read by `hooks/useLearnerSearch`, which searches
  * across notes, papers, lessons, quizzes and games at once.
  *
- * `lib/firestore.js` exports nine functions; the other eight are read only by
- * this feature's own pages, so they stay internal. Exporting what is consumed
+ * `fetchLearnerNotesForSubject` — read by the quiz result page
+ * (`features/quiz`), which links a weak topic to the note on it.
+ *
+ * The rest of `lib/firestore.js` is read only by this feature's own pages,
+ * so it stays internal. Exporting what is consumed
  * today and nothing speculative is the rule (MIGRATION_TEMPLATE.md step 3):
  * every name here lands in the module graph of every consumer that imports
  * anything from this feature.
@@ -36,4 +39,4 @@
  * eager reaches this front door.
  */
 
-export { fetchLearnerNotes } from './lib/firestore'
+export { fetchLearnerNotes, fetchLearnerNotesForSubject } from './lib/firestore'
