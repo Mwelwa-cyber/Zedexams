@@ -54,6 +54,7 @@ vi.mock('../lib/spellingSpeech', () => ({
   // that returns nothing would throw on `.then`.
   warmWord: vi.fn(async () => true),
   warmWords: vi.fn(async () => {}),
+  preloadWords: vi.fn(async () => ({ total: 0, ready: 0, unvoiced: 0 })),
   CHUNK_RATE: 0.7,
 }))
 

@@ -14,7 +14,7 @@
  * exactly the two legs that deliberately do NOT go up the cloud ladder: the
  * spelled-out correction and the gap-fill sentence read.
  */
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 // The cloud endpoint is stubbed rather than the ladder: the device-leg tests
 // below want tier 1 and tier 2 to miss, and the warming tests want to count
@@ -307,5 +307,119 @@ describe('spellingSpeech — warming the ladder before the word is asked for', (
     delete window.SpeechSynthesisUtterance
     const speech = await loadSpeech()
     await expect(speech.speakWord('NECESSARY', { audioUrl: FILE })).resolves.toBe(false)
+  })
+})
+
+/**
+ * KEEPING the saved sounds on the device — the fix for a warm that was only a
+ * request. `preload="auto"` is ignored by iOS and cut short by Android on Data
+ * Saver, so a warmed word could still be a cold download at the press. These
+ * pin that the bytes are fetched, kept in Cache Storage, played from a `blob:`
+ * URL, found again on the next visit, and that none of it ever spends a cloud
+ * call.
+ */
+describe('spellingSpeech — saved sounds kept on the device', () => {
+  const FILE = 'https://storage.example.com/spelling-audio/g7/necessary.mp3?v=1'
+  const OTHER = 'https://storage.example.com/spelling-audio/g7/because.mp3?v=1'
+  let entries
+  let blobs
+
+  function stubStore() {
+    entries = new Map()
+    const store = {
+      match: async (key) => (entries.has(key) ? entries.get(key).clone() : undefined),
+      put: async (key, response) => { entries.set(key, response) },
+      delete: async (key) => entries.delete(key),
+      keys: async () => [...entries.keys()],
+    }
+    window.caches = { open: async () => store }
+  }
+
+  function clip() {
+    return new Response(new Uint8Array([1, 2, 3, 4]), { status: 200, headers: { 'content-type': 'audio/mpeg' } })
+  }
+
+  beforeEach(() => {
+    stubDevice()
+    stubAudio()
+    stubStore()
+    blobs = 0
+    URL.createObjectURL = vi.fn(() => `blob:stored-${(blobs += 1)}`)
+    URL.revokeObjectURL = vi.fn()
+    vi.stubGlobal('fetch', vi.fn(async () => clip()))
+    tts.fetchSpeechUrl.mockReset()
+    tts.fetchSpeechUrl.mockResolvedValue('blob:synthesised')
+  })
+
+  afterEach(() => {
+    delete window.caches
+    vi.unstubAllGlobals()
+  })
+
+  it('downloads a saved file once, keeps it, and plays it from the device', async () => {
+    const speech = await loadSpeech()
+    expect(await speech.warmWord('NECESSARY', { audioUrl: FILE })).toBe(true)
+    expect(fetch).toHaveBeenCalledTimes(1)
+    expect(entries.has(FILE)).toBe(true)
+    // The element holds the bytes, not the remote URL: no network at the press.
+    expect(audios[0].src).toMatch(/^blob:stored-/)
+    await speech.speakWord('NECESSARY', { audioUrl: FILE })
+    expect(audios).toHaveLength(1)
+    expect(audios[0].plays).toBe(1)
+    expect(tts.fetchSpeechUrl).not.toHaveBeenCalled()
+  })
+
+  it('finds the word on the device on the next visit, without downloading it again', async () => {
+    let speech = await loadSpeech()
+    await speech.warmWord('NECESSARY', { audioUrl: FILE })
+    expect(fetch).toHaveBeenCalledTimes(1)
+    // A new visit: fresh module state, same device store.
+    stubAudio()
+    speech = await loadSpeech()
+    expect(await speech.warmWord('NECESSARY', { audioUrl: FILE })).toBe(true)
+    expect(fetch).toHaveBeenCalledTimes(1)
+    expect(audios[0].src).toMatch(/^blob:stored-/)
+  })
+
+  it('plays the plain URL when the download is refused', async () => {
+    fetch.mockRejectedValue(new TypeError('Failed to fetch'))
+    const speech = await loadSpeech()
+    expect(await speech.warmWord('NECESSARY', { audioUrl: FILE })).toBe(true)
+    expect(audios[0].src).toBe(FILE)
+    expect(entries.size).toBe(0)
+  })
+
+  it('does not keep an error page as a word', async () => {
+    fetch.mockResolvedValue(new Response('<html>denied</html>', { status: 403, headers: { 'content-type': 'text/html' } }))
+    const speech = await loadSpeech()
+    await speech.warmWord('NECESSARY', { audioUrl: FILE })
+    expect(entries.size).toBe(0)
+    expect(audios[0].src).toBe(FILE)
+  })
+
+  it('preloads a round side by side, reports progress, and never spends a cloud call', async () => {
+    const speech = await loadSpeech()
+    const seen = []
+    const result = await speech.preloadWords([
+      { word: 'NECESSARY', audio: FILE },
+      { word: 'BECAUSE', audio: OTHER },
+      { word: 'SEPARATE' },             // no saved file
+      'ACCOMMODATE',                    // no saved file
+      { word: 'necessary', audio: FILE }, // the same word again
+    ], { onProgress: (p) => seen.push(p) })
+    expect(result).toEqual({ total: 2, ready: 2, unvoiced: 2 })
+    expect(fetch).toHaveBeenCalledTimes(2)
+    expect(entries.size).toBe(2)
+    expect(seen.at(-1)).toMatchObject({ done: 2, total: 2 })
+    expect(tts.fetchSpeechUrl).not.toHaveBeenCalled()
+  })
+
+  it('forgets a kept file that will not play, so the next round fetches it fresh', async () => {
+    stubAudio({ playFails: true })
+    const speech = await loadSpeech()
+    await speech.speakWord('NECESSARY', { audioUrl: FILE })
+    // Give the fire-and-forget delete its tick.
+    await new Promise((resolve) => setTimeout(resolve, 0))
+    expect(entries.has(FILE)).toBe(false)
   })
 })
