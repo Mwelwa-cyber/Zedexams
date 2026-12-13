@@ -781,6 +781,8 @@
     "normalize:child-codes": "node scripts/normalize-child-codes.mjs",
     "remove:garbled-recap-rows": "node scripts/remove-garbled-recap-rows.mjs",
     "test:cbc-kb": "node functions/scripts/validate-cbc-kb.mjs",
+    "test:email-agent-core": "node functions/emailAgent/emailAgentCore.test.js",
+    "test:email-agent": "node functions/emailAgent/emailAgent.test.js",
     "test:rules-emulator": "npx -y firebase-tools@latest emulators:exec --only firestore --project examsprepzambia-test \"node scripts/test-firestore-rules-emulator.mjs\"",
     "test:school-membership-rules": "npx -y firebase-tools@latest emulators:exec --only firestore --project examsprepzambia-test \"node scripts/test-school-membership-rules-emulator.mjs\"",
     "test:migrate-school-membership": "node scripts/test-migrate-provision-school-membership.mjs",

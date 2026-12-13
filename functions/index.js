@@ -2608,6 +2608,33 @@ exports.sendGuardianConsent = require('./guardianConsent').sendGuardianConsent;
 exports.apiGuardianConsent = require('./guardianConsent').apiGuardianConsent;
 exports.recordAgeGateAttempt = require('./guardianConsent').recordAgeGateAttempt;
 
+// Posta — the email agent. Drafts welcome and reminder emails for learners and
+// teachers into `emailDrafts`; an admin approves each one in
+// /admin/email-drafts before it is sent, unless an admin has switched the
+// agent to Auto (agentControl/emailAgent.autoSend). apiEmailUnsubscribe is the
+// link in every email's footer (behind the /api/email/unsubscribe rewrite).
+// See functions/emailAgent/.
+exports.emailAgentDailyDraft = onSchedule({
+  maxInstances: 1,
+  schedule: "every day 08:00",
+  timeZone: "Africa/Lusaka",
+  region: "us-central1",
+  timeoutSeconds: 300,
+  memory: "256MiB",
+  secrets: [emailSmtpUser, emailSmtpPassword],
+}, require('./emailAgent').buildEmailAgentDailyDraftHandler({emailSmtpUser, emailSmtpPassword}));
+exports.manageEmailDrafts = onCall({
+  region: "us-central1",
+  timeoutSeconds: 300,
+  memory: "256MiB",
+  secrets: [emailSmtpUser, emailSmtpPassword],
+}, require('./emailAgent').buildManageEmailDraftsHandler({emailSmtpUser, emailSmtpPassword}));
+exports.apiEmailUnsubscribe = onRequest({
+  region: "us-central1",
+  timeoutSeconds: 30,
+  memory: "256MiB",
+}, require('./emailAgent').emailUnsubscribeHandler);
+
 // "Ask your guardian to unlock this" — the under-18 half of the paywall. A
 // learner under 18 is never shown a price; they tap a lock and this sends
 // their guardian a progress report with the offer at the end of it. Rate

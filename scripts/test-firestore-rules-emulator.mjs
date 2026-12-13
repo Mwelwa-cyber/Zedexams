@@ -359,6 +359,14 @@ async function main() {
     // turn on unattended auto-publishing.
     await setDoc(doc(db, 'agentControl', 'bonga'), { paused: true })
 
+    // Posta's email queue + unsubscribe tokens. Drafts carry a learner's or
+    // teacher's address and the approve step SENDS, so clients may not write
+    // here at all and only admins may read; the token map is server-only.
+    await setDoc(doc(db, 'emailDrafts', 'welcome_learner_a'), {
+      uid: LEARNER_A, to: 'learner@example.com', status: 'pending', subject: 'Welcome', text: 'Hi',
+    })
+    await setDoc(doc(db, 'emailUnsubscribe', 'a'.repeat(48)), { uid: LEARNER_A })
+
     // aiGeneration owned by TEACHER_A. Clients may only read their own (or
     // admin), may create ONLY a fixed set of pure-client tools with a locked
     // field set, and may update only whitelisted keys — never the structural
@@ -1580,6 +1588,36 @@ async function main() {
 
   await test('admin CAN write an agent control doc', async () => {
     await assertSucceeds(updateDoc(doc(admin, 'agentControl', 'bonga'), { paused: false }))
+  })
+
+  await test('a teacher CANNOT switch the email agent to Auto', async () => {
+    await assertFails(setDoc(doc(teacherA, 'agentControl', 'emailAgent'), { autoSend: true }))
+  })
+
+  await test('admin CAN switch the email agent between Manual and Auto', async () => {
+    await assertSucceeds(setDoc(doc(admin, 'agentControl', 'emailAgent'), { autoSend: false }, { merge: true }))
+  })
+
+  // ── emailDrafts / emailUnsubscribe — Posta's queue ───────────
+  section('emailDrafts — admin read only; emailUnsubscribe — server only')
+
+  await test('admin CAN read the email draft queue', async () => {
+    await assertSucceeds(getDoc(doc(admin, 'emailDrafts', 'welcome_learner_a')))
+  })
+
+  await test('the learner the email is for CANNOT read the draft', async () => {
+    await assertFails(getDoc(doc(learnerA, 'emailDrafts', 'welcome_learner_a')))
+  })
+
+  await test('nobody can approve a draft by writing it directly — not even admin', async () => {
+    await assertFails(updateDoc(doc(admin, 'emailDrafts', 'welcome_learner_a'), { status: 'sent' }))
+    await assertFails(setDoc(doc(teacherA, 'emailDrafts', 'forged'), { to: 'x@example.com', status: 'pending' }))
+  })
+
+  await test('unsubscribe tokens are invisible to every client', async () => {
+    await assertFails(getDoc(doc(admin, 'emailUnsubscribe', 'a'.repeat(48))))
+    await assertFails(getDoc(doc(learnerA, 'emailUnsubscribe', 'a'.repeat(48))))
+    await assertFails(setDoc(doc(learnerA, 'emailUnsubscribe', 'b'.repeat(48)), { uid: LEARNER_A }))
   })
 
   // ── aiGenerations/{genId} — owner scope + create allowlist ───

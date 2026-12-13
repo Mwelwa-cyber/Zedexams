@@ -1,0 +1,337 @@
+/**
+ * Posta (email agent) — drafting and sending against an in-memory Firestore.
+ *
+ * What this pins:
+ *   • Manual mode drafts and sends NOTHING;
+ *   • Auto mode sends only what it may, and only once;
+ *   • a second run drafts nothing new (idempotent ids);
+ *   • at send time the person is re-checked — someone who unsubscribed after
+ *     the draft was written is skipped, not emailed;
+ *   • a draft can only be sent once, even if Approve is pressed twice.
+ * No real email is sent: the mailer is a fake that records messages.
+ *
+ *   node functions/emailAgent/emailAgent.test.js
+ */
+
+const assert = require("node:assert/strict");
+const Module = require("node:module");
+
+// CI's coverage job runs with ROOT deps only, where firebase-functions is not
+// installed. The module needs just HttpsError from it, so stub that shape
+// (as aiService.test.js does) instead of requiring the runtime.
+class HttpsError extends Error {
+  constructor(code, message, details) {
+    super(message);
+    this.code = code;
+    this.details = details;
+  }
+}
+const origLoad = Module._load;
+Module._load = function(request, ...rest) {
+  if (request === "firebase-functions/v2/https") return {HttpsError};
+  return origLoad.call(this, request, ...rest);
+};
+
+const {Timestamp} = require("firebase-admin/firestore");
+const {_internal} = require("./index");
+const {runEmailDrafter, sendDraft, handleUnsubscribe} = _internal;
+
+let passed = 0;
+async function test(name, fn) {
+  await fn();
+  passed += 1;
+  console.log(`  ok — ${name}`);
+}
+
+const NOW = new Date("2026-12-13T08:00:00Z");
+const DAY = 86400000;
+const ts = (daysAgo) => Timestamp.fromMillis(NOW.getTime() - daysAgo * DAY);
+const ymd = (daysAgo) => new Date(NOW.getTime() - daysAgo * DAY).toISOString().slice(0, 10);
+
+function ms(v) {
+  if (v && typeof v.toMillis === "function") return v.toMillis();
+  if (v instanceof Date) return v.getTime();
+  return v;
+}
+
+function isSentinel(v, name) {
+  return v && typeof v === "object" && v.constructor && v.constructor.name === name;
+}
+
+function applyPatch(root, patch) {
+  for (const [rawKey, v] of Object.entries(patch)) {
+    // update() takes dotted field paths ("a.b.c"); walk down to the parent.
+    const parts = rawKey.split(".");
+    const k = parts.pop();
+    let target = root;
+    for (const p of parts) target = target[p] = (target[p] && typeof target[p] === "object") ? target[p] : {};
+    if (isSentinel(v, "DeleteTransform")) delete target[k];
+    else if (isSentinel(v, "ServerTimestampTransform")) target[k] = Timestamp.fromMillis(NOW.getTime());
+    else target[k] = v;
+  }
+}
+
+function deepMerge(target, src) {
+  for (const [k, v] of Object.entries(src)) {
+    if (v && typeof v === "object" && !Array.isArray(v) && !v.constructor?.name?.endsWith("Transform") &&
+        !(v instanceof Timestamp)) {
+      target[k] = deepMerge(target[k] && typeof target[k] === "object" ? target[k] : {}, v);
+    } else {
+      applyPatch(target, {[k]: v});
+    }
+  }
+  return target;
+}
+
+function fakeDb(seed) {
+  const store = {};
+  for (const [col, docs] of Object.entries(seed)) store[col] = {...docs};
+  const colOf = (name) => (store[name] = store[name] || {});
+
+  function docRef(col, id) {
+    return {
+      id,
+      _col: col,
+      async get() {
+        const d = colOf(col)[id];
+        return {id, exists: !!d, data: () => (d ? JSON.parse(JSON.stringify(d)) && d : undefined)};
+      },
+      async create(data) {
+        if (colOf(col)[id]) {
+          const e = new Error("already exists");
+          e.code = 6;
+          throw e;
+        }
+        colOf(col)[id] = {};
+        applyPatch(colOf(col)[id], data);
+      },
+      async update(patch) {
+        if (!colOf(col)[id]) throw new Error("no doc");
+        applyPatch(colOf(col)[id], patch);
+      },
+      async set(data, opts) {
+        if (opts && opts.merge) colOf(col)[id] = deepMerge(colOf(col)[id] || {}, data);
+        else {
+          colOf(col)[id] = {};
+          applyPatch(colOf(col)[id], data);
+        }
+      },
+    };
+  }
+
+  function query(col, filters = [], max = Infinity) {
+    return {
+      where(field, op, value) {
+        return query(col, [...filters, {field, op, value}], max);
+      },
+      orderBy() {
+        return query(col, filters, max);
+      },
+      limit(n) {
+        return query(col, filters, n);
+      },
+      async get() {
+        const docs = Object.entries(colOf(col)).filter(([, d]) => filters.every(({field, op, value}) => {
+          const a = ms(d[field]);
+          const b = ms(value);
+          if (a === undefined || a === null) return false;
+          if (op === ">=") return a >= b;
+          if (op === "<=") return a <= b;
+          if (op === ">") return a > b;
+          if (op === "==") return a === b;
+          throw new Error(`op ${op}`);
+        })).slice(0, max).map(([id, d]) => ({id, data: () => d}));
+        return {docs, empty: !docs.length, forEach: (fn) => docs.forEach(fn)};
+      },
+    };
+  }
+
+  return {
+    store,
+    collection(name) {
+      return {...query(name), doc: (id) => docRef(name, id)};
+    },
+    async getAll(...refs) {
+      return Promise.all(refs.map((r) => r.get()));
+    },
+    async runTransaction(fn) {
+      return fn({
+        get: (ref) => ref.get(),
+        update: (ref, patch) => applyPatch(colOf(ref._col)[ref.id], patch),
+      });
+    },
+  };
+}
+
+function fakeMailer({failFor = []} = {}) {
+  const sent = [];
+  return {
+    sent,
+    from: "\"ZedExams\" <hello@zedexams.com>",
+    async send(msg) {
+      if (failFor.includes(msg.to)) throw new Error("SMTP said no");
+      sent.push(msg);
+    },
+  };
+}
+
+function seed() {
+  return {
+    users: {
+      newLearner: {role: "learner", email: "adult@example.com", isMinor: false, displayName: "Mutale Phiri", createdAt: ts(2)},
+      newMinor: {role: "learner", email: "kid@example.com", isMinor: true, guardian: {consentStatus: "pending"}, createdAt: ts(1)},
+      newMinorOk: {role: "learner", email: "kid2@example.com", isMinor: true, guardian: {consentStatus: "granted"}, createdAt: ts(3)},
+      newTeacher: {role: "teacher", email: "teacher@example.com", displayName: "Mrs Banda", createdAt: ts(5)},
+      optedOut: {role: "teacher", email: "no@example.com", createdAt: ts(1), notificationPrefs: {channels: {email: false}}},
+      oldTeacher: {role: "teacher", email: "old@example.com", createdAt: ts(20)},
+      veryOldTeacher: {role: "teacher", email: "veryold@example.com", createdAt: ts(200)},
+      lapsedLearner: {role: "learner", email: "lapsed@example.com", isMinor: false, displayName: "Bwalya", createdAt: ts(300)},
+      admin: {role: "admin", email: "boss@example.com", createdAt: ts(1)},
+    },
+    learnerStats: {
+      lapsedLearner: {lastActivityDate: ymd(20), examsCompleted: 9, bestPercentage: 74, longestStreak: 5},
+    },
+  };
+}
+
+(async () => {
+  console.log("emailAgent (drafting + sending)");
+
+  await test("Manual: drafts the right people and sends nothing", async () => {
+    const db = fakeDb(seed());
+    const mailer = fakeMailer();
+    const s = await runEmailDrafter({db, now: NOW, autoSend: false, mailer});
+    const drafts = db.store.emailDrafts;
+    assert.deepEqual(Object.keys(drafts).sort(), [
+      "reminder_learner_lapsedLearner_" + ymd(20),
+      "reminder_teacher_oldTeacher",
+      "welcome_newLearner",
+      "welcome_newMinorOk",
+      "welcome_newTeacher",
+    ]);
+    for (const d of Object.values(drafts)) {
+      assert.equal(d.status, "pending");
+      assert.equal(d.mode, "manual");
+      assert.match(d.unsubscribeToken, /^[a-f0-9]{48}$/);
+    }
+    assert.equal(mailer.sent.length, 0);
+    assert.equal(s.sent, 0);
+    assert.equal(s.skipped["minor-without-guardian-consent"], 1);
+    assert.equal(s.skipped["opted-out"], 1);
+    assert.equal(s.skipped["not-learner-or-teacher"], 1);
+    assert.ok(drafts["reminder_learner_lapsedLearner_" + ymd(20)].text.includes("9 quizzes and exams"));
+  });
+
+  await test("a second run drafts nothing new", async () => {
+    const db = fakeDb(seed());
+    await runEmailDrafter({db, now: NOW, autoSend: false, mailer: null});
+    const s = await runEmailDrafter({db, now: NOW, autoSend: false, mailer: null});
+    assert.equal(s.drafted, 0);
+    assert.equal(s.alreadyDrafted, 5);
+  });
+
+  await test("Approve sends once, with the edits, the footer and the unsubscribe headers", async () => {
+    const db = fakeDb(seed());
+    await runEmailDrafter({db, now: NOW, autoSend: false, mailer: null});
+    const mailer = fakeMailer();
+    const r = await sendDraft({db, id: "welcome_newTeacher", mailer, approvedBy: "admin1",
+      edits: {subject: "Hello from ZedExams", text: "Hi Mrs Banda,\n\nWelcome!"}});
+    assert.equal(r.status, "sent");
+    assert.equal(mailer.sent.length, 1);
+    const m = mailer.sent[0];
+    assert.equal(m.to, "teacher@example.com");
+    assert.equal(m.subject, "Hello from ZedExams");
+    assert.ok(m.text.startsWith("Hi Mrs Banda,\n\nWelcome!"));
+    assert.ok(m.text.includes("/api/email/unsubscribe?t="));
+    assert.ok(m.headers["List-Unsubscribe"]);
+    const d = db.store.emailDrafts.welcome_newTeacher;
+    assert.equal(d.status, "sent");
+    assert.equal(d.edited, true);
+    assert.equal(d.approvedBy, "admin1");
+    assert.equal(db.store.emailUnsubscribe[d.unsubscribeToken].uid, "newTeacher");
+
+    const again = await sendDraft({db, id: "welcome_newTeacher", mailer, approvedBy: "admin1"});
+    assert.equal(again.status, "refused");
+    assert.equal(mailer.sent.length, 1, "pressing Approve twice must not send twice");
+  });
+
+  await test("someone who unsubscribed after the draft was written is skipped at send time", async () => {
+    const db = fakeDb(seed());
+    await runEmailDrafter({db, now: NOW, autoSend: false, mailer: null});
+    db.store.users.newLearner.notificationPrefs = {channels: {email: false}};
+    const mailer = fakeMailer();
+    const r = await sendDraft({db, id: "welcome_newLearner", mailer, approvedBy: "admin1"});
+    assert.equal(r.status, "skipped");
+    assert.equal(mailer.sent.length, 0);
+    assert.equal(db.store.emailDrafts.welcome_newLearner.status, "skipped");
+  });
+
+  await test("a failed send is marked failed and can be retried", async () => {
+    const db = fakeDb(seed());
+    await runEmailDrafter({db, now: NOW, autoSend: false, mailer: null});
+    const bad = fakeMailer({failFor: ["teacher@example.com"]});
+    assert.equal((await sendDraft({db, id: "welcome_newTeacher", mailer: bad, approvedBy: "a"})).status, "failed");
+    assert.equal(db.store.emailDrafts.welcome_newTeacher.status, "failed");
+    const good = fakeMailer();
+    assert.equal((await sendDraft({db, id: "welcome_newTeacher", mailer: good, approvedBy: "a"})).status, "sent");
+    assert.equal(db.store.emailDrafts.welcome_newTeacher.error, undefined);
+  });
+
+  await test("Auto: drafts and sends the allowed ones straight away", async () => {
+    const db = fakeDb(seed());
+    const mailer = fakeMailer();
+    const s = await runEmailDrafter({db, now: NOW, autoSend: true, mailer});
+    assert.equal(s.sent, 5);
+    assert.equal(mailer.sent.length, 5);
+    assert.ok(!mailer.sent.some((m) => ["kid@example.com", "no@example.com", "boss@example.com"].includes(m.to)));
+    for (const d of Object.values(db.store.emailDrafts)) {
+      assert.equal(d.status, "sent");
+      assert.equal(d.approvedBy, "auto");
+      assert.equal(d.mode, "auto");
+    }
+    const s2 = await runEmailDrafter({db, now: NOW, autoSend: true, mailer});
+    assert.equal(s2.sent, 0);
+    assert.equal(mailer.sent.length, 5, "nobody is emailed twice");
+  });
+
+  await test("unsubscribe: opening the link changes nothing; pressing the button turns email off", async () => {
+    const db = fakeDb(seed());
+    await runEmailDrafter({db, now: NOW, autoSend: false, mailer: null});
+    const token = db.store.emailDrafts.welcome_newLearner.unsubscribeToken;
+    const other = db.store.emailDrafts.welcome_newTeacher.unsubscribeToken;
+    // Tokens become live when an email is sent; seed them as if both were sent.
+    db.store.emailUnsubscribe = {[token]: {uid: "newLearner"}, [other]: {uid: "newTeacher"}};
+    const fakeRes = () => {
+      const r = {code: 0, body: "", headers: {}};
+      r.set = (k, val) => { r.headers[k] = val; return r; };
+      r.status = (c) => { r.code = c; return r; };
+      r.send = (b) => { r.body = b; return r; };
+      return r;
+    };
+    const getRes = fakeRes();
+    await handleUnsubscribe({method: "GET", query: {t: token}, headers: {}}, getRes, db);
+    assert.equal(getRes.code, 200);
+    assert.notEqual(db.store.users.newLearner.notificationPrefs?.channels?.email, false, "a GET must not unsubscribe");
+
+    const postRes = fakeRes();
+    await handleUnsubscribe({method: "POST", query: {}, body: {t: token}, headers: {}}, postRes, db);
+    assert.equal(postRes.code, 200);
+    assert.equal(db.store.users.newLearner.notificationPrefs.channels.email, false);
+
+    const badRes = fakeRes();
+    await handleUnsubscribe({method: "POST", query: {t: "nope"}, headers: {}}, badRes, db);
+    assert.equal(badRes.code, 404);
+
+    // A token whose account was deleted must not recreate a users doc.
+    delete db.store.users.newTeacher;
+    const goneRes = fakeRes();
+    await handleUnsubscribe({method: "POST", query: {t: other}, headers: {}}, goneRes, db);
+    assert.equal(goneRes.code, 200);
+    assert.equal(db.store.users.newTeacher, undefined);
+  });
+
+  console.log(`\n${passed} passed`);
+})().catch((err) => {
+  console.error(err);
+  process.exit(1);
+});

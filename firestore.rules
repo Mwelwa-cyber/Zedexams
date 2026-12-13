@@ -1717,6 +1717,24 @@ service cloud.firestore {
       allow write:  if isAdmin();
     }
 
+    // ── emailDrafts (Posta, the email agent) ──────────────────
+    // Welcome / reminder emails drafted for learners and teachers. Admins
+    // read the queue in /admin/email-drafts; every decision (approve, edit,
+    // reject) goes through the manageEmailDrafts callable, because approving
+    // SENDS and the SMTP secrets live server-side. Clients never write here.
+    // The Manual/Auto switch is agentControl/emailAgent.autoSend (above).
+    match /emailDrafts/{draftId} {
+      allow read:   if isAdmin();
+      allow write:  if false;
+    }
+
+    // ── emailUnsubscribe (one token per sent email) ───────────
+    // Maps the token in an email's "Stop these emails" link to its account.
+    // Read and written only by the apiEmailUnsubscribe function (admin SDK).
+    match /emailUnsubscribe/{token} {
+      allow read, write: if false;
+    }
+
     // ── assessmentBands (pedagogical rules per stage of the ladder) ──
     // One document per band (early_childhood … senior_secondary) holding the
     // reading requirement, permitted question types, structural rules, default

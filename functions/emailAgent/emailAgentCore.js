@@ -1,0 +1,393 @@
+"use strict";
+
+/**
+ * emailAgentCore — Posta, the email agent's pure decisions.
+ *
+ * Posta drafts two kinds of email for learners and teachers:
+ *   • welcome  — once per account, in the first week after sign-up;
+ *   • reminder — learners: once per lapse, when an engaged learner went
+ *                quiet 14–45 days ago (Anchor's cohort);
+ *                teachers: once, 14–45 days after sign-up, a short "what
+ *                you can do this week" note (there is no teacher activity
+ *                field to judge a lapse by, so it never claims one).
+ *
+ * Nothing is sent from here. Every draft lands in `emailDrafts` with status
+ * `pending` and waits for an admin to approve it in /admin/email-drafts —
+ * unless an admin has switched the agent to Auto
+ * (agentControl/emailAgent.autoSend === true), which is OFF by default and
+ * only an admin can turn on.
+ *
+ * Who may be emailed is decided here, once, and re-checked at send time
+ * against the fresh user document (someone may unsubscribe between the draft
+ * and the approval):
+ *   • role learner or teacher, a usable address, not suspended/deleted;
+ *   • the user's own notification preferences allow email for the category
+ *     (`emailEnabled` — the same switch the unsubscribe link turns off);
+ *   • a learner who is a minor (anything but an explicit `isMinor: false`)
+ *     only when a guardian has GRANTED consent. Pending, expired, denied or
+ *     missing consent means no email.
+ *
+ * No firebase-admin, no clock of its own: `now` is always passed in, so the
+ * boundaries test under plain `node` (emailAgentCore.test.js).
+ */
+
+const {emailEnabled} = require("../notifications/notificationPrefsCore");
+
+const MS_PER_DAY = 24 * 60 * 60 * 1000;
+
+const SITE = "https://zedexams.com";
+const UNSUBSCRIBE_PATH = "/api/email/unsubscribe";
+
+const KINDS = ["welcome", "reminder"];
+const ROLES = ["learner", "teacher"];
+
+// Welcome only accounts created in the last WELCOME_WINDOW_DAYS: an account
+// that has been using the product for months is not "new", and a sudden
+// "Welcome to ZedExams!" would read as a mistake.
+const WELCOME_WINDOW_DAYS = 7;
+// Teachers' one reminder: between these many days after sign-up.
+const TEACHER_REMINDER_MIN_DAYS = 14;
+const TEACHER_REMINDER_MAX_DAYS = 45;
+
+// Per-run caps, so one run can never turn into a flood of drafts (or, in
+// Auto, of emails).
+const MAX_DRAFTS_PER_RUN = 100;
+
+const SUBJECT_MAX = 150;
+const BODY_MAX = 5000;
+
+const STATUSES = ["pending", "sending", "sent", "rejected", "failed", "skipped"];
+
+// The categories the user's own switches are checked against.
+const CATEGORY = {
+  welcome: "announcements",
+  reminder_learner: "learning",
+  reminder_teacher: "announcements",
+};
+
+function categoryFor(kind, role) {
+  if (kind === "welcome") return CATEGORY.welcome;
+  return role === "learner" ? CATEGORY.reminder_learner : CATEGORY.reminder_teacher;
+}
+
+function toMillis(value) {
+  if (value === null || value === undefined) return null;
+  if (typeof value === "number") return Number.isFinite(value) ? value : null;
+  if (typeof value.toMillis === "function") return value.toMillis();
+  if (typeof value.toDate === "function") return value.toDate().getTime();
+  const t = new Date(value).getTime();
+  return Number.isFinite(t) ? t : null;
+}
+
+const EMAIL_RE = /^[^\s@<>"',;]+@[^\s@<>"',;]+\.[^\s@<>"',;]{2,}$/;
+
+function cleanEmail(value) {
+  const e = typeof value === "string" ? value.trim() : "";
+  if (!e || e.length > 254 || !EMAIL_RE.test(e)) return "";
+  return e;
+}
+
+function firstName(displayName) {
+  const n = typeof displayName === "string" ? displayName.trim() : "";
+  if (!n) return "";
+  return n.split(/\s+/)[0].slice(0, 40);
+}
+
+/**
+ * May this account receive this kind of email at all?
+ *
+ * @param {object|null} user users/{uid} document
+ * @param {{kind: string}} opts
+ * @return {{ok: boolean, reason: string, email?: string, role?: string}}
+ */
+function checkRecipient(user, {kind} = {}) {
+  if (!user || typeof user !== "object") return {ok: false, reason: "no-profile"};
+  const role = typeof user.role === "string" ? user.role.trim() : "";
+  if (!ROLES.includes(role)) return {ok: false, reason: "not-learner-or-teacher"};
+  if (!KINDS.includes(kind)) return {ok: false, reason: "unknown-kind"};
+
+  if (user.suspended === true) return {ok: false, reason: "suspended"};
+  const status = typeof user.status === "string" ? user.status.trim() : "";
+  if (status === "suspended" || status === "deleted") return {ok: false, reason: `status-${status}`};
+
+  const email = cleanEmail(user.email);
+  if (!email) return {ok: false, reason: "no-email"};
+
+  if (!emailEnabled(user.notificationPrefs, categoryFor(kind, role))) {
+    return {ok: false, reason: "opted-out"};
+  }
+
+  if (role === "learner" && user.isMinor !== false) {
+    const g = user.guardian && typeof user.guardian === "object" ? user.guardian : null;
+    const consent = g && typeof g.consentStatus === "string" ? g.consentStatus.trim() : "";
+    if (consent !== "granted") return {ok: false, reason: "minor-without-guardian-consent"};
+  }
+
+  return {ok: true, reason: "ok", email, role};
+}
+
+/** Is this account new enough for a welcome? */
+function isWelcomeDue(user, now = new Date()) {
+  const created = toMillis(user && user.createdAt);
+  if (created === null) return false;
+  const age = now.getTime() - created;
+  return age >= 0 && age <= WELCOME_WINDOW_DAYS * MS_PER_DAY;
+}
+
+/** Is this teacher inside the one-reminder window? */
+function isTeacherReminderDue(user, now = new Date()) {
+  if (!user || user.role !== "teacher") return false;
+  const created = toMillis(user.createdAt);
+  if (created === null) return false;
+  const days = (now.getTime() - created) / MS_PER_DAY;
+  return days >= TEACHER_REMINDER_MIN_DAYS && days <= TEACHER_REMINDER_MAX_DAYS;
+}
+
+/**
+ * The draft's document id. Deterministic, so drafting is idempotent: a
+ * second run (or a retried one) finds the id taken and drafts nothing.
+ *   welcome_{uid}                       — one welcome, ever
+ *   reminder_teacher_{uid}              — one teacher reminder, ever
+ *   reminder_learner_{uid}_{lastActive} — one per lapse; a learner who came
+ *                                         back and lapsed again is a new one
+ */
+function draftIdFor({kind, role, uid, lastActivityDate}) {
+  const safeUid = String(uid || "").replace(/[^A-Za-z0-9_-]/g, "");
+  if (!safeUid) throw new TypeError("uid is required");
+  if (kind === "welcome") return `welcome_${safeUid}`;
+  if (role === "teacher") return `reminder_teacher_${safeUid}`;
+  const day = String(lastActivityDate || "").replace(/[^0-9-]/g, "").slice(0, 10) || "unknown";
+  return `reminder_learner_${safeUid}_${day}`;
+}
+
+/**
+ * Write the email. Plain text only: this is what the admin reads and edits,
+ * and the HTML is derived from it at send time (renderHtml), so what was
+ * approved is exactly what goes out.
+ *
+ * @param {object} args
+ * @param {'welcome'|'reminder'} args.kind
+ * @param {'learner'|'teacher'} args.role
+ * @param {string} [args.displayName]
+ * @param {object} [args.details] learner reminder: {daysInactive, examsCompleted, bestPercentage}
+ * @return {{subject: string, text: string}}
+ */
+function buildDraft({kind, role, displayName, details = {}}) {
+  const name = firstName(displayName);
+  const hi = name ? `Hi ${name},` : "Hi there,";
+  const sign = "The ZedExams team";
+
+  if (kind === "welcome" && role === "learner") {
+    return {
+      subject: "Welcome to ZedExams",
+      text: [
+        hi,
+        "",
+        "Welcome to ZedExams! We are glad you joined.",
+        "",
+        "Here are three good ways to start:",
+        "- Take today's quiz for your grade. It only takes a few minutes.",
+        "- Read the notes for a topic you are learning in class.",
+        "- Try a past paper to see how the real exam feels.",
+        "",
+        `Start here: ${SITE}/dashboard`,
+        "",
+        "A little practice every day adds up. Good luck!",
+        "",
+        sign,
+      ].join("\n"),
+    };
+  }
+
+  if (kind === "welcome" && role === "teacher") {
+    return {
+      subject: "Welcome to ZedExams for teachers",
+      text: [
+        hi,
+        "",
+        "Welcome to ZedExams! Thank you for joining.",
+        "",
+        "Here is what you can do straight away:",
+        "- Make a CBC lesson plan in a few minutes.",
+        "- Build a test or an SBA task for your class, ready to print.",
+        "- Keep your class register and marks in one place.",
+        "",
+        `Open your workspace: ${SITE}/teacher`,
+        "",
+        "If you need help, reply to this email and we will get back to you.",
+        "",
+        sign,
+      ].join("\n"),
+    };
+  }
+
+  if (kind === "reminder" && role === "learner") {
+    const exams = Number.isFinite(Number(details.examsCompleted)) ? Math.trunc(Number(details.examsCompleted)) : 0;
+    const best = Number.isFinite(Number(details.bestPercentage)) ? Math.trunc(Number(details.bestPercentage)) : 0;
+    const progress = exams > 0
+      ? `You have already finished ${exams} quizzes and exams${best > 0 ? `, with a best score of ${best}%` : ""}.`
+      : "You made a great start on ZedExams.";
+    return {
+      subject: "We miss you on ZedExams",
+      text: [
+        hi,
+        "",
+        `${progress} We would love to see you back.`,
+        "",
+        "Today's quiz is ready for you, and it only takes a few minutes:",
+        `${SITE}/dashboard`,
+        "",
+        "Keep going. Every quiz brings you closer to your exams.",
+        "",
+        sign,
+      ].join("\n"),
+    };
+  }
+
+  if (kind === "reminder" && role === "teacher") {
+    return {
+      subject: "Three things to try on ZedExams this week",
+      text: [
+        hi,
+        "",
+        "Here are three things teachers find most useful on ZedExams:",
+        "- Plan next week's lessons with the lesson plan studio.",
+        "- Make a topic test or SBA task and print it for your class.",
+        "- Record marks in the class register and print reports.",
+        "",
+        `Open your workspace: ${SITE}/teacher`,
+        "",
+        sign,
+      ].join("\n"),
+    };
+  }
+
+  throw new TypeError(`no template for ${kind}/${role}`);
+}
+
+function unsubscribeUrl(token) {
+  return `${SITE}${UNSUBSCRIBE_PATH}?t=${encodeURIComponent(String(token || ""))}`;
+}
+
+function escapeHtml(s) {
+  return String(s)
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&#39;");
+}
+
+// Only links to our own site become clickable; anything else an editor types
+// stays plain text, so an approved email can never carry a hidden link.
+const OWN_LINK_RE = /https:\/\/zedexams\.com(?:\/[A-Za-z0-9/_\-.?=&%#]*)?/g;
+
+function linkify(escapedLine) {
+  return escapedLine.replace(OWN_LINK_RE, (url) => {
+    const clean = url.replace(/[.,]+$/, "");
+    const tail = url.slice(clean.length);
+    return `<a href="${clean}">${clean}</a>${tail}`;
+  });
+}
+
+/** The footer every email carries. Added at send time; not editable. */
+function footerText(token) {
+  return [
+    "",
+    "--",
+    "You are getting this email because you have a ZedExams account.",
+    `To stop these emails, open: ${unsubscribeUrl(token)}`,
+  ].join("\n");
+}
+
+/** Plain-text body as sent: the approved text plus the footer. */
+function renderText(text, token) {
+  return `${String(text || "").trim()}\n${footerText(token)}`;
+}
+
+/** HTML body as sent, derived from the approved text. */
+function renderHtml(text, token) {
+  const paragraphs = String(text || "").trim().split(/\n{2,}/).map((block) => {
+    const lines = block.split("\n").map((l) => linkify(escapeHtml(l)));
+    return `<p>${lines.join("<br>")}</p>`;
+  });
+  const unsub = escapeHtml(unsubscribeUrl(token));
+  return [
+    "<div style=\"font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:1.5;color:#1f2937\">",
+    ...paragraphs,
+    "<hr style=\"border:none;border-top:1px solid #e5e7eb;margin:24px 0 12px\">",
+    "<p style=\"font-size:12px;color:#6b7280\">You are getting this email because you have a ZedExams account. " +
+      `<a href="${unsub}" style="color:#6b7280">Stop these emails</a>.</p>`,
+    "</div>",
+  ].join("\n");
+}
+
+/** Mail headers that let mail apps show their own Unsubscribe button. */
+function unsubscribeHeaders(token) {
+  return {
+    "List-Unsubscribe": `<${unsubscribeUrl(token)}>`,
+    "List-Unsubscribe-Post": "List-Unsubscribe=One-Click",
+  };
+}
+
+/**
+ * Validate an admin's decision on a draft.
+ *
+ * @param {object} draft current draft document
+ * @param {{action: string, subject?: string, text?: string}} input
+ * @return {{ok: true, action: string, subject: string, text: string}|{ok: false, reason: string}}
+ */
+function validateDecision(draft, input = {}) {
+  if (!draft || typeof draft !== "object") return {ok: false, reason: "not-found"};
+  const action = input.action;
+  if (action !== "approve" && action !== "reject") return {ok: false, reason: "bad-action"};
+  if (draft.status !== "pending" && !(action === "approve" && draft.status === "failed")) {
+    return {ok: false, reason: `already-${draft.status || "decided"}`};
+  }
+  const subject = typeof input.subject === "string" ? input.subject.trim() : String(draft.subject || "").trim();
+  const text = typeof input.text === "string" ? input.text.replace(/\r\n/g, "\n").trim() : String(draft.text || "").trim();
+  if (action === "approve") {
+    if (!subject) return {ok: false, reason: "empty-subject"};
+    if (!text) return {ok: false, reason: "empty-text"};
+    if (subject.length > SUBJECT_MAX) return {ok: false, reason: "subject-too-long"};
+    if (text.length > BODY_MAX) return {ok: false, reason: "text-too-long"};
+    if (/[\r\n]/.test(subject)) return {ok: false, reason: "subject-has-newline"};
+  }
+  return {ok: true, action, subject, text};
+}
+
+/** Auto mode is on only when an admin set it to exactly true. */
+function isAutoSendOn(control) {
+  return !!(control && typeof control === "object" && control.autoSend === true && control.paused !== true);
+}
+
+module.exports = {
+  KINDS,
+  ROLES,
+  STATUSES,
+  SITE,
+  UNSUBSCRIBE_PATH,
+  WELCOME_WINDOW_DAYS,
+  TEACHER_REMINDER_MIN_DAYS,
+  TEACHER_REMINDER_MAX_DAYS,
+  MAX_DRAFTS_PER_RUN,
+  SUBJECT_MAX,
+  BODY_MAX,
+  categoryFor,
+  toMillis,
+  cleanEmail,
+  firstName,
+  checkRecipient,
+  isWelcomeDue,
+  isTeacherReminderDue,
+  draftIdFor,
+  buildDraft,
+  unsubscribeUrl,
+  escapeHtml,
+  footerText,
+  renderText,
+  renderHtml,
+  unsubscribeHeaders,
+  validateDecision,
+  isAutoSendOn,
+};
