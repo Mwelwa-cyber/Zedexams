@@ -47,6 +47,8 @@ import { recordLearning } from '../../../utils/learningDay'
 import ShareWithParent from '../../../shared/components/ShareWithParent'
 import ConfirmDialog from '../../../shared/components/ConfirmDialog'
 import QuizReaction from '../../../shared/components/quizReaction/QuizReaction'
+import SoundToggle from '../../../shared/components/SoundToggle'
+import useSoundEffects from '../../../hooks/useSoundEffects'
 import useBackHandler from '../../../shared/hooks/useBackHandler'
 import { useGoBack } from '../../../shared/hooks/useGoBack'
 import { buildResultMessage } from '../../../shared/utils/parentShare'
@@ -68,6 +70,18 @@ export default function DailyQuizPage() {
   const [busy, setBusy] = useState(false)
   const [result, setResult] = useState(null)
   const startedAt = useRef(null)
+  // Right / wrong as the verdict lands, and the finish cheer when the quiz is
+  // done. A result reopened from the server (already played today) is not a
+  // finish, so it makes no sound.
+  const { playRight, playWrong, playCheer, primeSounds } = useSoundEffects()
+  const cheerTimer = useRef(null)
+  useEffect(() => () => clearTimeout(cheerTimer.current), [])
+  // The cheer waits for the answer's own sound to finish rather than playing
+  // over it.
+  const cheerSoon = () => {
+    clearTimeout(cheerTimer.current)
+    cheerTimer.current = setTimeout(playCheer, 700)
+  }
 
   const load = useCallback(async () => {
     setLoading(true)
@@ -117,6 +131,9 @@ export default function DailyQuizPage() {
     // One answer per question, and it is final — the same contract the
     // server enforces. Re-answering would let a learner walk the options.
     if (feedback || busy) return
+    // Start the audio inside this tap: the verdict arrives after an await,
+    // which on iPhone is too late to start it.
+    primeSounds()
     setError(null)
     setChosen((prev) => ({ ...prev, [question.id]: optionIndex }))
 
@@ -136,6 +153,10 @@ export default function DailyQuizPage() {
         elapsedMs: startedAt.current ? Date.now() - startedAt.current : 0,
       })
       setFeedback(res)
+      if (!res?.voided) {
+        if (res?.correct) playRight()
+        else playWrong()
+      }
       setMarks((prev) => {
         const next = [...prev]
         next[index] = res?.correct ? 1 : 0
@@ -145,6 +166,7 @@ export default function DailyQuizPage() {
         // The last answer finalises the attempt, so the result arrives with
         // it — there is no separate submit to lose.
         setResult(res.result)
+        cheerSoon()
         // Finishing today's quiz counts today towards the streak and earns XP.
         recordLearning({
           kind: 'daily_quiz',
@@ -222,6 +244,7 @@ export default function DailyQuizPage() {
         <div className="dq-qhead">
           <span className="dq-subject">{q.subject}</span>
           <span className="dq-qnum">Question {index + 1} of {questions.length}</span>
+          <SoundToggle className="dq-sound" />
         </div>
         {/* Where a past-paper question came from — "From the 2019 past paper".
             A bank question has no source and shows nothing here. */}
@@ -297,7 +320,11 @@ export default function DailyQuizPage() {
         <button
           type="button"
           className="dq-btn dq-btn-primary"
-          onClick={() => { recordLearning({ kind: 'daily_quiz' }); setResult(localPracticeResult(questions, chosen)) }}
+          onClick={() => {
+            recordLearning({ kind: 'daily_quiz' })
+            setResult(localPracticeResult(questions, chosen))
+            playCheer()
+          }}
         >
           See your result
         </button>

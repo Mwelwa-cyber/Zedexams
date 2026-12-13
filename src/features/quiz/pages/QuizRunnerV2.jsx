@@ -21,6 +21,8 @@ import RichContent, { getRichPlainText } from '../../../editor/RichContent'
 import { useQuizDisplayPrefs } from '../../../hooks/useQuizDisplayPrefs'
 import { useQuizReadAloud } from '../../../hooks/useQuizReadAloud'
 import ReadingSettingsButton from '../../../shared/components/ReadingSettingsButton'
+import SoundToggle from '../../../shared/components/SoundToggle'
+import useSoundEffects from '../../../hooks/useSoundEffects'
 import { ReadingThemePicker } from '../../learnerSettings'
 import ReadingSettingsSheet from '../../../shared/components/ReadingSettingsSheet'
 import TextToSpeechButton from '../../../shared/components/TextToSpeechButton'
@@ -316,11 +318,25 @@ export default function QuizRunnerV2() {
   const [feedbackType, setFeedbackType] = useState(null)
   // Counts reactions shown, so Zed, Chipo and Madam Mwila take turns.
   const [reactionTurn, setReactionTurn] = useState(0)
+  // The right / wrong sound rides on the same moment as the reaction: every
+  // place that shows one bumps `reactionTurn` and sets `feedbackType`, so one
+  // effect keyed on the turn covers all of them (MCQ, short answer, numeric,
+  // hotspot, drag-and-label, fill-in, match, sequence) without a second call
+  // to forget at each. Practice only — exam mode shows no verdict, so it makes
+  // no sound until the results page.
+  const { playRight, playWrong } = useSoundEffects()
+  const lastSoundTurn = useRef(0)
   const [pakoTip, setPakoTip] = useState({ visible: false, text: '', isCorrect: null, questionId: null })
   const [shortText, setShortText] = useState({})
   const [aiChecking, setAiChecking] = useState({})
   const [aiResults, setAiResults] = useState({})
   const submitRef = useRef(null)
+  useEffect(() => {
+    if (!feedbackType || reactionTurn === lastSoundTurn.current) return
+    lastSoundTurn.current = reactionTurn
+    if (feedbackType === 'correct') playRight()
+    else playWrong()
+  }, [feedbackType, reactionTurn, playRight, playWrong])
   // Set when an exam is resumed after its deadline already passed — the
   // auto-submit effect finalises the saved answers instead of dropping them.
   const expiredResumeRef = useRef(false)
@@ -2229,6 +2245,7 @@ export default function QuizRunnerV2() {
                 ))}
               {mode === 'practice' && <span className="zx-pill-dark zx-pill-green">🌱 Practice</span>}
               <ReadingThemePicker surface="quiz" />
+              <SoundToggle className="inline-flex h-9 min-w-[44px] items-center justify-center rounded-full border-2 theme-border theme-card theme-text px-3 transition-transform active:translate-y-0.5" />
               <ReadingSettingsButton onClick={() => setShowReadingSettings(true)} />
             </div>
           </div>

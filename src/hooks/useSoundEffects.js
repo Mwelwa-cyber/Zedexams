@@ -5,6 +5,7 @@
  *   - isMuted (reactive, stays in sync across components)
  *   - toggleMute()
  *   - playSuccess(), playClick(), playWarning()
+ *   - playRight(), playWrong(), playCheer()  (quiz answer + finish cues)
  *   - primeSounds()  (call inside a click handler to satisfy iOS autoplay)
  *
  * Safe-by-design: every play call is wrapped in try/catch upstream and
@@ -21,6 +22,10 @@ import {
   playClick as playClickRaw,
   playWarning as playWarningRaw,
   primeSounds as primeSoundsRaw,
+  playRight as playRightRaw,
+  playWrong as playWrongRaw,
+  playCheer as playCheerRaw,
+  unlockOnFirstTap,
 } from '../utils/soundEffects'
 
 export default function useSoundEffects() {
@@ -30,6 +35,10 @@ export default function useSoundEffects() {
 
   useEffect(() => {
     const unsub = subscribeMute(value => setMutedState(Boolean(value)))
+    // Any screen that can make a sound arms the first-tap audio start, so a
+    // sound that lands after an await (a server verdict) can still play on
+    // iPhone. Installs once per page load; see unlockOnFirstTap.
+    try { unlockOnFirstTap() } catch {}
     return () => { try { unsub() } catch {} }
   }, [])
 
@@ -45,6 +54,9 @@ export default function useSoundEffects() {
   const playClick   = useCallback(() => { try { playClickRaw() }   catch {} }, [])
   const playWarning = useCallback(() => { try { playWarningRaw() } catch {} }, [])
   const primeSounds = useCallback(() => { try { primeSoundsRaw() } catch {} }, [])
+  const playRight   = useCallback(() => { try { playRightRaw() }   catch {} }, [])
+  const playWrong   = useCallback(() => { try { playWrongRaw() }   catch {} }, [])
+  const playCheer   = useCallback(() => { try { playCheerRaw() }   catch {} }, [])
 
   return {
     isMuted: muted,
@@ -54,5 +66,8 @@ export default function useSoundEffects() {
     playClick,
     playWarning,
     primeSounds,
+    playRight,
+    playWrong,
+    playCheer,
   }
 }

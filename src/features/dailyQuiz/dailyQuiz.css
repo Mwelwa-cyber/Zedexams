@@ -49,6 +49,22 @@
   letter-spacing: .02em;
 }
 .dq-qnum { margin-left: auto; font-size: 11.5px; color: var(--lhx-muted, #8a8fb5); font-weight: 800; }
+/* The speaker button (SoundToggle): a 36px circle beside the question count,
+   big enough to hit with a thumb without crowding the header. */
+.dq-sound {
+  display: inline-grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  flex-shrink: 0;
+  border-radius: 999px;
+  border: 2px solid var(--lhx-line, #e4e7fb);
+  background: var(--lhx-card, #fff);
+  color: var(--lhx-indigo2, #5158d0);
+  cursor: pointer;
+}
+.dq-sound[aria-pressed="true"] { color: var(--lhx-muted, #8a8fb5); }
+.dq-sound:focus-visible { outline: 3px solid var(--lhx-indigo2, #5158d0); outline-offset: 2px; }
 .dq-source { margin: -4px 0 8px; font-size: 11.5px; font-weight: 800; color: var(--lhx-muted, #8a8fb5); }
 .dq-stem { font-size: 16px; font-weight: 800; line-height: 1.42; }
 
