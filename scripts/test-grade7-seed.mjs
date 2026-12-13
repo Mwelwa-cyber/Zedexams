@@ -37,8 +37,8 @@ function itemToRow(it, topic) {
 
 console.log('\ngrade-7 seed bundle')
 
-test('44 notes (17 Science + 25 Social Studies + 1 English + 1 Mathematics), 42 quiz banks', () => {
-  assert(bundle.notes.length === 44, `notes=${bundle.notes.length}`)
+test('48 notes (17 Science + 25 Social Studies + 1 English + 5 Mathematics), 46 quiz banks', () => {
+  assert(bundle.notes.length === 48, `notes=${bundle.notes.length}`)
   const bySubject = bundle.notes.reduce((m, n) => ((m[n.subject] = (m[n.subject] || 0) + 1), m), {})
   assert(bySubject['Integrated Science'] === 17, `Integrated Science=${bySubject['Integrated Science']}`)
   assert(bySubject['Social Studies'] === 25, `Social Studies=${bySubject['Social Studies']}`)
@@ -47,9 +47,9 @@ test('44 notes (17 Science + 25 Social Studies + 1 English + 1 Mathematics), 42 
   // rendered by nothing but a spec and a preview page, so the topic row
   // for it said "Note coming soon" about a note that existed.
   assert(bySubject.English === 1, `English=${bySubject.English}`)
-  // Operations on Fractions — the first Grade 7 Maths note.
-  assert(bySubject.Mathematics === 1, `Mathematics=${bySubject.Mathematics}`)
-  assert(Object.keys(bundle.quizzes).length === 42, `quizzes=${Object.keys(bundle.quizzes).length}`)
+  // Grade 7 Maths Unit 1: one note for each Fractions row on the term plan.
+  assert(bySubject.Mathematics === 5, `Mathematics=${bySubject.Mathematics}`)
+  assert(Object.keys(bundle.quizzes).length === 46, `quizzes=${Object.keys(bundle.quizzes).length}`)
 })
 
 test('every note has Firestore-safe study blocks (write schema)', () => {
@@ -59,7 +59,7 @@ test('every note has Firestore-safe study blocks (write schema)', () => {
   }
 })
 
-test('every quiz item converts cleanly — no dropped questions (365 total)', () => {
+test('every quiz item converts cleanly — no dropped questions (395 total)', () => {
   let total = 0
   for (const [key, items] of Object.entries(bundle.quizzes)) {
     for (const it of items) {
@@ -69,10 +69,10 @@ test('every quiz item converts cleanly — no dropped questions (365 total)', ()
       total++
     }
   }
-  assert(total === 365, `expected 365 questions, got ${total}`)
+  assert(total === 395, `expected 395 questions, got ${total}`)
 })
 
-test('each quiz-linked note references an existing quiz bank (42)', () => {
+test('each quiz-linked note references an existing quiz bank (46)', () => {
   let linked = 0
   for (const n of bundle.notes) {
     for (const b of n.blocks) {
@@ -82,7 +82,7 @@ test('each quiz-linked note references an existing quiz bank (42)', () => {
       }
     }
   }
-  assert(linked === 42, `expected 42 linked, got ${linked}`)
+  assert(linked === 46, `expected 46 linked, got ${linked}`)
 })
 
 test('Social Studies notes carry their diagrams (≥30 image blocks across ≥24 notes)', () => {
@@ -156,22 +156,35 @@ test('2.2 Fruits is a reader-format note with its pictures and exercises', () =>
   assert(after.includes('quiz'), 'practice quiz link should close the note')
 })
 
-test('Operations on Fractions is a reader-format Grade 7 Maths note with pictures and exercises', () => {
-  const n = bundle.notes.find((x) => x.seedKey === 'g7math_n_1_1')
-  // The subject screen opens it from the "Operations on Fractions" row by this title.
-  assert(n && n.title === 'Operations on Fractions', 'fractions note missing or retitled')
-  assert(n.subject === 'Mathematics' && n.grade === '7', `filed under ${n.subject} grade ${n.grade}`)
-  assert(isReaderNote(n.blocks), 'not in the reader format, so the admin import would skip it')
-  const types = n.blocks.map((b) => b.type)
-  assert(types.filter((t) => t === 'flow').length >= 8, 'expected a step-by-step recipe for each operation')
-  assert(types.filter((t) => t === 'practice').length >= 4, 'expected a try-it card for each operation')
-  const urls = JSON.stringify(n.blocks).match(/\/notes\/g7-math-1-1-[a-z]+\.jpg/g) || []
-  for (const u of urls) assert(existsSync(new URL(`../public${u}`, import.meta.url)), `missing picture ${u}`)
-  assert(new Set(urls).size >= 3, 'expected the strips, mixed-number and division pictures')
-  const after = types.slice(types.lastIndexOf('heading') + 1)
-  assert(after.filter((t) => t === 'sectioncheck').length >= 3, 'expected section checks after the last heading')
-  assert(after.includes('quiz'), 'practice quiz link should close the note')
-})
+// Each Fractions row on the Grade 7 Maths term plan opens its own note,
+// matched by title, so the titles must stay as the rows name them.
+for (const [key, title, min] of [
+  ['g7math_n_1_1', 'Operations on Fractions', 2],
+  ['g7math_n_1_2', 'Addition of Fractions', 1],
+  ['g7math_n_1_3', 'Subtraction of Fractions', 1],
+  ['g7math_n_1_4', 'Multiplication of Fractions', 1],
+  ['g7math_n_1_5', 'Division of Fractions', 1],
+]) {
+  test(`${title} is a reader-format Grade 7 Maths note with pictures and exercises`, () => {
+    const n = bundle.notes.find((x) => x.seedKey === key)
+    assert(n && n.title === title, `${title} note missing or retitled`)
+    assert(n.subject === 'Mathematics' && n.grade === '7', `filed under ${n.subject} grade ${n.grade}`)
+    assert(isReaderNote(n.blocks), 'not in the reader format, so the admin import would skip it')
+    const types = n.blocks.map((b) => b.type)
+    assert(types.filter((t) => t === 'flow').length >= 3, 'expected step-by-step recipes')
+    assert(types.filter((t) => t === 'practice').length >= 2, 'expected try-it cards')
+    assert(types.filter((t) => t === 'quickcheck').length >= 6, 'expected exercises with answers')
+    const urls = JSON.stringify(n.blocks).match(/\/notes\/g7-math-1-\d-[a-z]+\.jpg/g) || []
+    for (const u of urls) assert(existsSync(new URL(`../public${u}`, import.meta.url)), `missing picture ${u}`)
+    assert(new Set(urls).size >= min, `expected at least ${min} pictures`)
+    const after = types.slice(types.lastIndexOf('heading') + 1)
+    assert(after.filter((t) => t === 'sectioncheck').length >= 3, 'expected section checks after the last heading')
+    assert(after.includes('quiz'), 'practice quiz link should close the note')
+    const quiz = n.blocks.find((b) => b.type === 'quiz')
+    assert(quiz.quizKey === title, 'quiz bank should be named after the note')
+    assert((bundle.quizzes[quiz.quizKey] || []).length >= quiz.questionCount, 'the quiz block asks for more questions than the bank has')
+  })
+}
 
 for (const [key, title, slug, min] of [
   ['g7sci_n_3_1', '3.1 Separating Substances', '3-1', 6],

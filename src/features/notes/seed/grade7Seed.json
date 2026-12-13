@@ -13144,21 +13144,13 @@
               "examples": [
                 "1 3/4 means one whole and three quarters."
               ]
-            },
-            {
-              "word": "reciprocal",
-              "meaning": "A fraction turned upside down 🔄",
-              "how": "Swap the top and the bottom. A whole number like 3 is 3/1, so its reciprocal is 1/3.",
-              "examples": [
-                "The **reciprocal** of 2/5 is 5/2."
-              ]
             }
           ]
         },
         {
           "id": "p1",
           "type": "paragraph",
-          "text": "A fraction is a part of a whole. When one loaf of bread is shared equally among 4 people, each person gets 1/4 of the loaf. In this note you will learn to **add**, **subtract**, **multiply** and **divide** fractions. Each one has its own short recipe. Follow the steps in order and you will get it right every time."
+          "text": "A fraction is a part of a whole. When one loaf of bread is shared equally among 4 people, each person gets 1/4 of the loaf. This note packs the tools you need for every fraction question. After it, one note each shows you how to **add**, **subtract**, **multiply** and **divide** fractions."
         },
         {
           "id": "img1",
@@ -13187,7 +13179,7 @@
         {
           "id": "p3",
           "type": "paragraph",
-          "text": "Before the four recipes, pack three tools. You will use them in almost every question."
+          "text": "Pack these four tools. You will use them in almost every fraction question, in all four operations."
         },
         {
           "id": "h1a",
@@ -13222,10 +13214,59 @@
           "id": "h1b",
           "type": "heading",
           "level": 3,
-          "text": "Tool 2: Mixed number to improper fraction"
+          "text": "Tool 2: Make equivalent fractions"
         },
         {
           "id": "p5",
+          "type": "paragraph",
+          "text": "[[Equivalent fractions]] are the same amount cut into a different number of pieces. Look at the strips above: 1/2 is the same length as 2/4 and 3/6."
+        },
+        {
+          "id": "fl2",
+          "type": "flow",
+          "steps": [
+            {
+              "text": "Choose the number to multiply by",
+              "note": "to change 3/4 into twelfths, use 3, because 4 × 3 = 12"
+            },
+            {
+              "text": "Multiply the top and the bottom by it",
+              "note": "3 × 3 = 9 and 4 × 3 = 12"
+            },
+            {
+              "text": "The new fraction is the same amount",
+              "note": "3/4 = **9/12**"
+            }
+          ]
+        },
+        {
+          "id": "pr1",
+          "type": "practice",
+          "q": "Which fraction is the same amount as 2/5?",
+          "options": [
+            {
+              "text": "4/7",
+              "correct": false
+            },
+            {
+              "text": "6/15",
+              "correct": true
+            },
+            {
+              "text": "2/10",
+              "correct": false
+            }
+          ],
+          "correctNote": "✓ Correct! Multiply the top and the bottom by 3."
+        },
+        {
+          "id": "h1c",
+          "type": "heading",
+          "level": 3,
+          "text": "Tool 3: Mixed number to improper fraction"
+        },
+        {
+          "id": "p6",
           "type": "paragraph",
           "text": "A [[mixed number]] is wholes plus a part. To turn it into an [[improper fraction]], cut every whole into pieces the same size as the part, then count all the pieces."
         },
@@ -13236,7 +13277,7 @@
           "caption": "🔵 Two wholes and three quarters make eleven quarters"
         },
         {
-          "id": "fl2",
+          "id": "fl3",
           "type": "flow",
           "steps": [
             {
@@ -13261,18 +13302,18 @@
           ]
         },
         {
-          "id": "h1c",
+          "id": "h1d",
           "type": "heading",
           "level": 3,
-          "text": "Tool 3: Simplify"
+          "text": "Tool 4: Simplify"
         },
         {
-          "id": "p6",
+          "id": "p7",
           "type": "paragraph",
           "text": "A fraction is in [[simplest form]] when no number except 1 divides both the top and the bottom. Always give your final answer in simplest form."
         },
         {
-          "id": "fl3",
+          "id": "fl4",
           "type": "flow",
           "steps": [
             {
@@ -13290,7 +13331,7 @@
           ]
         },
         {
-          "id": "pr1",
+          "id": "pr2",
           "type": "practice",
           "q": "Which is 18/30 in simplest form?",
           "options": [
@@ -13313,398 +13354,12 @@
           "id": "h2",
           "type": "heading",
           "level": 2,
-          "text": "Recipe 1: Adding fractions ➕"
-        },
-        {
-          "id": "p7",
-          "type": "paragraph",
-          "text": "You can only add pieces of the **same size**. Quarters add to quarters and fifths add to fifths. If the denominators are the same, add the numerators and keep the denominator: 2/7 + 3/7 = 5/7."
+          "text": "The four operations at a glance 🗺️"
         },
         {
           "id": "p8",
           "type": "paragraph",
-          "text": "If the denominators are different, first change the fractions into [[equivalent fractions]] with the same denominator. The LCM tells you which one."
-        },
-        {
-          "id": "fl4",
-          "type": "flow",
-          "steps": [
-            {
-              "text": "Find the LCM of the denominators",
-              "note": "for 2/3 + 3/4, the LCM of 3 and 4 is 12"
-            },
-            {
-              "text": "Change each fraction into twelfths",
-              "note": "2/3 = 8/12 and 3/4 = 9/12"
-            },
-            {
-              "text": "Add the numerators, keep the denominator",
-              "note": "8/12 + 9/12 = 17/12"
-            },
-            {
-              "text": "Simplify or change to a mixed number",
-              "note": "17/12 = **1 5/12**"
-            }
-          ]
-        },
-        {
-          "id": "h2a",
-          "type": "heading",
-          "level": 3,
-          "text": "Adding mixed numbers"
-        },
-        {
-          "id": "p9",
-          "type": "paragraph",
-          "text": "Add the wholes first, then the fractions. This keeps the numbers small."
-        },
-        {
-          "id": "fl5",
-          "type": "flow",
-          "steps": [
-            {
-              "text": "Add the whole numbers",
-              "note": "for 2 1/2 + 1 2/3: 2 + 1 = 3"
-            },
-            {
-              "text": "Add the fractions",
-              "note": "1/2 + 2/3 = 3/6 + 4/6 = 7/6"
-            },
-            {
-              "text": "Change an improper fraction to a mixed number",
-              "note": "7/6 = 1 1/6"
-            },
-            {
-              "text": "Put the two parts together",
-              "note": "3 + 1 1/6 = **4 1/6**"
-            }
-          ]
-        },
-        {
-          "id": "t2",
-          "type": "tip",
-          "lines": [
-            "**Another way:** change both to improper fractions first: 5/2 + 5/3 = 15/6 + 10/6 = 25/6 = 4 1/6. Both ways give the same answer, so use the one you find easier."
-          ]
-        },
-        {
-          "id": "pr2",
-          "type": "practice",
-          "q": "Work out 3/5 + 1/4.",
-          "options": [
-            {
-              "text": "4/9",
-              "correct": false
-            },
-            {
-              "text": "17/20",
-              "correct": true
-            },
-            {
-              "text": "4/20",
-              "correct": false
-            }
-          ],
-          "correctNote": "✓ Correct! 12/20 + 5/20 = 17/20."
-        },
-        {
-          "id": "mk1",
-          "type": "mistake",
-          "wrong": "1/2 + 1/3 = 2/5, because you add the tops and add the bottoms.",
-          "correct": "Never add the bottoms. Make them the same first: 3/6 + 2/6 = **5/6**."
-        },
-        {
-          "id": "h3",
-          "type": "heading",
-          "level": 2,
-          "text": "Recipe 2: Subtracting fractions ➖"
-        },
-        {
-          "id": "p10",
-          "type": "paragraph",
-          "text": "Subtracting uses the same recipe as adding. Make the denominators the same, then take away the numerators."
-        },
-        {
-          "id": "fl6",
-          "type": "flow",
-          "steps": [
-            {
-              "text": "Find the LCM of the denominators",
-              "note": "for 5/6 − 1/4, the LCM of 6 and 4 is 12"
-            },
-            {
-              "text": "Change each fraction into twelfths",
-              "note": "5/6 = 10/12 and 1/4 = 3/12"
-            },
-            {
-              "text": "Take away the numerators",
-              "note": "10/12 − 3/12 = **7/12**"
-            }
-          ]
-        },
-        {
-          "id": "h3a",
-          "type": "heading",
-          "level": 3,
-          "text": "When the first fraction is too small: borrow a whole"
-        },
-        {
-          "id": "p11",
-          "type": "paragraph",
-          "text": "In 4 1/5 − 1 2/3, the fractions become 3/15 and 10/15. You cannot take 10 away from 3, so borrow one whole from the 4."
-        },
-        {
-          "id": "fl7",
-          "type": "flow",
-          "steps": [
-            {
-              "text": "Make the denominators the same",
-              "note": "4 3/15 − 1 10/15"
-            },
-            {
-              "text": "Borrow 1 whole and change it into fifteenths",
-              "note": "4 3/15 becomes 3 18/15"
-            },
-            {
-              "text": "Take away the wholes, then the fractions",
-              "note": "3 − 1 = 2, and 18/15 − 10/15 = 8/15"
-            },
-            {
-              "text": "Put the two parts together",
-              "note": "**2 8/15**"
-            }
-          ]
-        },
-        {
-          "id": "t3",
-          "type": "tip",
-          "lines": [
-            "**Another way:** change both to improper fractions: 21/5 − 5/3 = 63/15 − 25/15 = 38/15 = 2 8/15. You never need to borrow this way."
-          ]
-        },
-        {
-          "id": "pr3",
-          "type": "practice",
-          "q": "Work out 7/8 − 1/3.",
-          "options": [
-            {
-              "text": "6/5",
-              "correct": false
-            },
-            {
-              "text": "6/24",
-              "correct": false
-            },
-            {
-              "text": "13/24",
-              "correct": true
-            }
-          ],
-          "correctNote": "✓ Correct! 21/24 − 8/24 = 13/24."
-        },
-        {
-          "id": "mk2",
-          "type": "mistake",
-          "wrong": "In 5 1/4 − 2 3/4, take the small fraction from the big one: 3/4 − 1/4 = 2/4.",
-          "correct": "The first fraction is smaller, so **borrow a whole**: 4 5/4 − 2 3/4 = 2 2/4 = **2 1/2**."
-        },
-        {
-          "id": "h4",
-          "type": "heading",
-          "level": 2,
-          "text": "Recipe 3: Multiplying fractions ✖️"
-        },
-        {
-          "id": "p12",
-          "type": "paragraph",
-          "text": "Multiplying is the easiest recipe. You do **not** need the same denominators. Multiply top by top and bottom by bottom."
-        },
-        {
-          "id": "t4",
-          "type": "tip",
-          "lines": [
-            "**“Of” means multiply.** 1/2 of 6 mangoes = 1/2 × 6 = 3 mangoes."
-          ]
-        },
-        {
-          "id": "fl8",
-          "type": "flow",
-          "steps": [
-            {
-              "text": "Multiply the numerators",
-              "note": "for 2/3 × 3/5: 2 × 3 = 6"
-            },
-            {
-              "text": "Multiply the denominators",
-              "note": "3 × 5 = 15"
-            },
-            {
-              "text": "Simplify",
-              "note": "6/15 = **2/5**"
-            }
-          ]
-        },
-        {
-          "id": "p13",
-          "type": "paragraph",
-          "text": "**Shortcut: cancel first.** Before you multiply, look for a top number and a bottom number that share a factor, and divide both by it. In 2/3 × 3/5, the 3 on top and the 3 at the bottom cancel, so the answer is 2/5 straight away."
-        },
-        {
-          "id": "h4a",
-          "type": "heading",
-          "level": 3,
-          "text": "Multiplying mixed numbers"
-        },
-        {
-          "id": "fl9",
-          "type": "flow",
-          "steps": [
-            {
-              "text": "Change each mixed number into an improper fraction",
-              "note": "1 1/2 × 2 2/3 = 3/2 × 8/3"
-            },
-            {
-              "text": "Cancel common factors",
-              "note": "the 3s cancel, and 8 and 2 both divide by 2: 1/1 × 4/1"
-            },
-            {
-              "text": "Multiply what is left",
-              "note": "1 × 4 = **4**"
-            }
-          ]
-        },
-        {
-          "id": "pr4",
-          "type": "practice",
-          "q": "There are 20 learners in a group and 3/4 of them walk to school. How many walk?",
-          "options": [
-            {
-              "text": "5",
-              "correct": false
-            },
-            {
-              "text": "15",
-              "correct": true
-            },
-            {
-              "text": "16",
-              "correct": false
-            }
-          ],
-          "correctNote": "✓ Correct! 20 ÷ 4 = 5, and 5 × 3 = 15."
-        },
-        {
-          "id": "mk3",
-          "type": "mistake",
-          "wrong": "2 1/2 × 2 1/2 = 4 1/4, because 2 × 2 = 4 and 1/2 × 1/2 = 1/4.",
-          "correct": "Change to improper fractions first: 5/2 × 5/2 = 25/4 = **6 1/4**."
-        },
-        {
-          "id": "h5",
-          "type": "heading",
-          "level": 2,
-          "text": "Recipe 4: Dividing fractions ➗"
-        },
-        {
-          "id": "p14",
-          "type": "paragraph",
-          "text": "Dividing asks a simple question: **how many of these fit?** 3 ÷ 1/4 asks how many quarters fit into 3 wholes. Each whole holds 4 quarters, so 3 wholes hold 12 quarters."
-        },
-        {
-          "id": "img3",
-          "type": "image",
-          "url": "/notes/g7-math-1-1-divide.jpg",
-          "caption": "🍕 Three wholes hold twelve quarters"
-        },
-        {
-          "id": "p15",
-          "type": "paragraph",
-          "text": "So dividing by 1/4 gives the same answer as multiplying by 4. That is the whole trick: to divide by a fraction, multiply by its [[reciprocal]]."
-        },
-        {
-          "id": "t5",
-          "type": "tip",
-          "lines": [
-            "**Keep, Change, Flip.** Keep the first fraction, change ÷ to ×, and flip the second fraction."
-          ]
-        },
-        {
-          "id": "fl10",
-          "type": "flow",
-          "steps": [
-            {
-              "text": "Keep the first fraction",
-              "note": "for 2/5 ÷ 3/4, keep 2/5"
-            },
-            {
-              "text": "Change ÷ into ×",
-              "note": "2/5 × …"
-            },
-            {
-              "text": "Flip the second fraction",
-              "note": "3/4 becomes 4/3"
-            },
-            {
-              "text": "Multiply",
-              "note": "2/5 × 4/3 = **8/15**"
-            }
-          ]
-        },
-        {
-          "id": "h5a",
-          "type": "heading",
-          "level": 3,
-          "text": "Dividing mixed numbers"
-        },
-        {
-          "id": "fl11",
-          "type": "flow",
-          "steps": [
-            {
-              "text": "Change each mixed number into an improper fraction",
-              "note": "3 3/4 ÷ 1 1/4 = 15/4 ÷ 5/4"
-            },
-            {
-              "text": "Keep, change, flip",
-              "note": "15/4 × 4/5"
-            },
-            {
-              "text": "Cancel and multiply",
-              "note": "the 4s cancel and 15 ÷ 5 = 3, so the answer is **3**"
-            }
-          ]
-        },
-        {
-          "id": "pr5",
-          "type": "practice",
-          "q": "Work out 4 ÷ 1/2. (How many halves fit into 4?)",
-          "options": [
-            {
-              "text": "2",
-              "correct": false
-            },
-            {
-              "text": "8",
-              "correct": true
-            },
-            {
-              "text": "4 1/2",
-              "correct": false
-            }
-          ],
-          "correctNote": "✓ Correct! Each whole holds 2 halves, so 4 wholes hold 8."
-        },
-        {
-          "id": "mk4",
-          "type": "mistake",
-          "wrong": "For 2/3 ÷ 4/5, flip the first fraction: 3/2 × 4/5.",
-          "correct": "Keep the **first** fraction and flip the **second**: 2/3 × 5/4 = 10/12 = **5/6**."
-        },
-        {
-          "id": "h6",
-          "type": "heading",
-          "level": 2,
-          "text": "Which recipe do I use? 🗺️"
+          "text": "Each operation has its own note with full steps, worked examples and exercises. Here is the short version."
         },
         {
           "id": "tb1",
@@ -13746,13 +13401,13 @@
           ]
         },
         {
-          "id": "h7",
+          "id": "h3",
           "type": "heading",
           "level": 2,
           "text": "Order of operations 🧮"
         },
         {
-          "id": "p16",
+          "id": "p9",
           "type": "paragraph",
           "text": "When one question has more than one operation, work in this order:"
         },
@@ -13766,7 +13421,7 @@
           ]
         },
         {
-          "id": "fl12",
+          "id": "fl5",
           "type": "flow",
           "steps": [
             {
@@ -13787,67 +13442,13 @@
           ]
         },
         {
-          "id": "h8",
-          "type": "heading",
-          "level": 2,
-          "text": "Fractions in real life 🇿🇲"
+          "id": "mk1",
+          "type": "mistake",
+          "wrong": "Work from left to right: 1/2 + 1/3 × 3/4 means add first.",
+          "correct": "Multiply or divide **before** you add or subtract, unless brackets say otherwise."
         },
         {
-          "id": "p17",
-          "type": "paragraph",
-          "text": "**Problem 1:** Mwila buys 2 1/2 kg of kapenta on Monday and 1 3/4 kg on Friday. The family eats 2 2/3 kg. How much kapenta is left?"
-        },
-        {
-          "id": "fl13",
-          "type": "flow",
-          "steps": [
-            {
-              "text": "Add what was bought",
-              "note": "2 1/2 + 1 3/4 = 4 1/4 kg"
-            },
-            {
-              "text": "Take away what was eaten",
-              "note": "4 1/4 − 2 2/3 = 1 7/12 kg"
-            },
-            {
-              "text": "Write the answer in words",
-              "note": "**1 7/12 kg** of kapenta is left"
-            }
-          ]
-        },
-        {
-          "id": "p18",
-          "type": "paragraph",
-          "text": "**Problem 2:** A farmer has 7 1/2 litres of milk. She pours it into bottles that each hold 3/4 of a litre. How many bottles does she fill?"
-        },
-        {
-          "id": "fl14",
-          "type": "flow",
-          "steps": [
-            {
-              "text": "Write the division",
-              "note": "7 1/2 ÷ 3/4, because we ask how many 3/4s fit"
-            },
-            {
-              "text": "Keep, change, flip",
-              "note": "15/2 × 4/3"
-            },
-            {
-              "text": "Multiply and simplify",
-              "note": "60/6 = **10 bottles**"
-            }
-          ]
-        },
-        {
-          "id": "th1",
-          "type": "think",
-          "lines": [
-            "One loaf of bread is shared equally among 6 people. What fraction does each person get?",
-            "What if 2 loaves are shared among the same 6 people? Is each share bigger or smaller?"
-          ]
-        },
-        {
-          "id": "h9",
+          "id": "hw",
           "type": "heading",
           "level": 2,
           "text": "Words to know 📖"
@@ -13883,15 +13484,559 @@
             {
               "term": "Mixed number",
               "def": "a whole number and a fraction together, like 1 3/4"
-            },
-            {
-              "term": "Reciprocal",
-              "def": "a fraction turned upside down; the reciprocal of 2/5 is 5/2"
             }
           ]
         },
         {
-          "id": "h10",
+          "id": "hc",
+          "type": "heading",
+          "level": 2,
+          "text": "Check yourself ✏️"
+        },
+        {
+          "id": "sc1",
+          "type": "sectioncheck",
+          "q": "What is the LCM of 6 and 9?",
+          "options": [
+            {
+              "text": "54",
+              "correct": false
+            },
+            {
+              "text": "18",
+              "correct": true
+            },
+            {
+              "text": "3",
+              "correct": false
+            }
+          ],
+          "remediation": {
+            "explain": "Multiples of 6 are 6, 12, 18 … and multiples of 9 are 9, 18 … The first number in both lists is **18**.",
+            "example": "54 is a common multiple too, but it is not the lowest.",
+            "retryQ": "Try again: the LCM of 4 and 10 is ……",
+            "retryOptions": [
+              {
+                "text": "40",
+                "correct": false
+              },
+              {
+                "text": "2",
+                "correct": false
+              },
+              {
+                "text": "20",
+                "correct": true
+              }
+            ],
+            "retryHint": "Hint: list the multiples of 10 and stop at the first one that 4 goes into."
+          }
+        },
+        {
+          "id": "sc2",
+          "type": "sectioncheck",
+          "q": "Change 4 2/3 into an improper fraction.",
+          "options": [
+            {
+              "text": "8/3",
+              "correct": false
+            },
+            {
+              "text": "14/3",
+              "correct": true
+            },
+            {
+              "text": "6/3",
+              "correct": false
+            }
+          ],
+          "remediation": {
+            "explain": "Multiply the whole by the denominator: 4 × 3 = 12. Add the numerator: 12 + 2 = 14. Keep the denominator: **14/3**.",
+            "example": "Wholes × bottom, then add the top.",
+            "retryQ": "Try again: 2 5/6 = ……",
+            "retryOptions": [
+              {
+                "text": "7/6",
+                "correct": false
+              },
+              {
+                "text": "10/6",
+                "correct": false
+              },
+              {
+                "text": "17/6",
+                "correct": true
+              }
+            ],
+            "retryHint": "Hint: 2 × 6 = 12, then add 5."
+          }
+        },
+        {
+          "id": "sc3",
+          "type": "sectioncheck",
+          "q": "Which is 24/36 in simplest form?",
+          "options": [
+            {
+              "text": "12/18",
+              "correct": false
+            },
+            {
+              "text": "2/3",
+              "correct": true
+            },
+            {
+              "text": "4/6",
+              "correct": false
+            }
+          ],
+          "remediation": {
+            "explain": "Divide the top and the bottom by 12, the biggest number that goes into both: 24/36 = **2/3**. 12/18 and 4/6 are the same amount, but they can still be made smaller.",
+            "example": "Keep dividing until nothing else goes into both numbers.",
+            "retryQ": "Try again: 15/25 in simplest form is ……",
+            "retryOptions": [
+              {
+                "text": "5/15",
+                "correct": false
+              },
+              {
+                "text": "3/5",
+                "correct": true
+              },
+              {
+                "text": "1/5",
+                "correct": false
+              }
+            ],
+            "retryHint": "Hint: both numbers are in the 5 times table."
+          }
+        },
+        {
+          "id": "sc4",
+          "type": "sectioncheck",
+          "q": "Work out 1/2 + 1/2 × 1/2.",
+          "options": [
+            {
+              "text": "1/2",
+              "correct": false
+            },
+            {
+              "text": "3/4",
+              "correct": true
+            },
+            {
+              "text": "1/4",
+              "correct": false
+            }
+          ],
+          "remediation": {
+            "explain": "Multiply first: 1/2 × 1/2 = 1/4. Then add: 1/2 + 1/4 = **3/4**. Adding first gives 1/2, which is wrong.",
+            "example": "× and ÷ come before + and −.",
+            "retryQ": "Try again: (1/3 + 1/3) × 3/4 = ……",
+            "retryOptions": [
+              {
+                "text": "7/12",
+                "correct": false
+              },
+              {
+                "text": "1/2",
+                "correct": true
+              },
+              {
+                "text": "2/7",
+                "correct": false
+              }
+            ],
+            "retryHint": "Hint: work out the brackets first."
+          }
+        },
+        {
+          "id": "qc1",
+          "type": "quickcheck",
+          "level": "Easy",
+          "q": "Find the LCM of 6 and 8.",
+          "a": "24. Multiples of 6 are 6, 12, 18, 24 and multiples of 8 are 8, 16, 24."
+        },
+        {
+          "id": "qc2",
+          "type": "quickcheck",
+          "level": "Easy",
+          "q": "Change 5/7 into a fraction with 21 as its denominator.",
+          "a": "7 × 3 = 21, so multiply the top by 3 too: 5/7 = 15/21."
+        },
+        {
+          "id": "qc3",
+          "type": "quickcheck",
+          "level": "Easy",
+          "q": "Change 3 2/5 into an improper fraction.",
+          "a": "3 × 5 = 15, then 15 + 2 = 17. So 3 2/5 = 17/5."
+        },
+        {
+          "id": "qc4",
+          "type": "quickcheck",
+          "level": "Easy",
+          "q": "Change 23/6 into a mixed number.",
+          "a": "23 ÷ 6 = 3 remainder 5, so 23/6 = 3 5/6."
+        },
+        {
+          "id": "qc5",
+          "type": "quickcheck",
+          "level": "Easy",
+          "q": "Write 20/32 in simplest form.",
+          "a": "Divide the top and the bottom by 4: 20/32 = 5/8."
+        },
+        {
+          "id": "qc6",
+          "type": "quickcheck",
+          "level": "Medium",
+          "q": "Find the LCM of 3, 4 and 6.",
+          "a": "12. It is the first number that is in the 3, 4 and 6 times tables."
+        },
+        {
+          "id": "qc7",
+          "type": "quickcheck",
+          "level": "Medium",
+          "q": "Which is bigger, 3/4 or 5/7?",
+          "a": "Make them the same: 3/4 = 21/28 and 5/7 = 20/28. So 3/4 is bigger."
+        },
+        {
+          "id": "qc8",
+          "type": "quickcheck",
+          "level": "Medium",
+          "q": "Work out (1/2 + 1/4) × 2/3.",
+          "a": "Brackets first: 1/2 + 1/4 = 3/4. Then 3/4 × 2/3 = 6/12 = 1/2."
+        },
+        {
+          "id": "qz1",
+          "type": "quiz",
+          "quizKey": "Operations on Fractions",
+          "quizTitle": "Operations on Fractions — Practice Quiz",
+          "questionCount": 8
+        },
+        {
+          "id": "ex1",
+          "type": "exam",
+          "q": "Exam alert: show the working for each tool.",
+          "a": "Write down the LCM, the equivalent fractions and the simplifying step. Marks are often given for the working, not only the answer. Always give the final answer in simplest form."
+        }
+      ]
+    },
+    {
+      "seedKey": "g7math_n_1_2",
+      "title": "Addition of Fractions",
+      "subject": "Mathematics",
+      "grade": "7",
+      "blocks": [
+        {
+          "id": "gl",
+          "type": "glossary",
+          "entries": [
+            {
+              "word": "denominator",
+              "meaning": "The bottom number of a fraction. It says how many equal parts make one whole ✂️",
+              "how": "The bigger the denominator, the smaller each part.",
+              "examples": [
+                "In 5/8, the **denominator** is 8, so the whole was cut into 8 equal parts."
+              ]
+            },
+            {
+              "word": "LCM",
+              "meaning": "Lowest Common Multiple: the smallest number that two or more numbers all go into 🔢",
+              "how": "List the multiples of each number and pick the first one they share.",
+              "examples": [
+                "The **LCM** of 4 and 6 is 12."
+              ]
+            },
+            {
+              "word": "equivalent fractions",
+              "meaning": "Fractions that look different but are the same amount ⚖️",
+              "how": "Multiply or divide the top and the bottom by the same number.",
+              "examples": [
+                "1/2 = 2/4 = 3/6 = 4/8"
+              ]
+            },
+            {
+              "word": "mixed number",
+              "meaning": "A whole number and a fraction written together 🧩",
+              "how": "Read it as “wholes and a part”.",
+              "examples": [
+                "1 3/4 means one whole and three quarters."
+              ]
+            },
+            {
+              "word": "improper fraction",
+              "meaning": "A fraction whose top number is as big as, or bigger than, the bottom number 🔝",
+              "how": "It is one whole or more.",
+              "examples": [
+                "7/4 is an **improper fraction**. It is more than one whole."
+              ]
+            }
+          ]
+        },
+        {
+          "id": "p1",
+          "type": "paragraph",
+          "text": "Adding fractions means putting parts together. You can only add pieces of the **same size**: quarters add to quarters, and fifths add to fifths. You will need two tools from the Operations on Fractions note: finding the [[LCM]] and making [[equivalent fractions]]."
+        },
+        {
+          "id": "img1",
+          "type": "image",
+          "url": "/notes/g7-math-1-2-add.jpg",
+          "caption": "🧱 Two thirds and three quarters, both cut into twelfths, then added"
+        },
+        {
+          "id": "h1",
+          "type": "heading",
+          "level": 2,
+          "text": "Same denominators ✅"
+        },
+        {
+          "id": "p2",
+          "type": "paragraph",
+          "text": "When both fractions have the same [[denominator]], the pieces are already the same size. Add the numerators and keep the denominator: 2/7 + 3/7 = 5/7."
+        },
+        {
+          "id": "pr1",
+          "type": "practice",
+          "q": "Work out 1/5 + 2/5.",
+          "options": [
+            {
+              "text": "3/10",
+              "correct": false
+            },
+            {
+              "text": "3/5",
+              "correct": true
+            },
+            {
+              "text": "2/25",
+              "correct": false
+            }
+          ],
+          "correctNote": "✓ Correct! Fifths add to fifths, so the bottom stays 5."
+        },
+        {
+          "id": "h2",
+          "type": "heading",
+          "level": 2,
+          "text": "Different denominators: the 4-step recipe ➕"
+        },
+        {
+          "id": "p3",
+          "type": "paragraph",
+          "text": "When the denominators are different, change both fractions into equivalent fractions with the same denominator first. The LCM tells you which one. The picture above shows this recipe."
+        },
+        {
+          "id": "fl1",
+          "type": "flow",
+          "steps": [
+            {
+              "text": "Find the LCM of the denominators",
+              "note": "for 2/3 + 3/4, the LCM of 3 and 4 is 12"
+            },
+            {
+              "text": "Change each fraction into twelfths",
+              "note": "2/3 = 8/12 and 3/4 = 9/12"
+            },
+            {
+              "text": "Add the numerators, keep the denominator",
+              "note": "8/12 + 9/12 = 17/12"
+            },
+            {
+              "text": "Simplify or change to a mixed number",
+              "note": "17/12 = **1 5/12**"
+            }
+          ]
+        },
+        {
+          "id": "t1",
+          "type": "tip",
+          "lines": [
+            "**Check your answer makes sense.** 2/3 and 3/4 are each more than a half, so their total must be more than 1. And 1 5/12 is."
+          ]
+        },
+        {
+          "id": "pr2",
+          "type": "practice",
+          "q": "Work out 3/5 + 1/4.",
+          "options": [
+            {
+              "text": "4/9",
+              "correct": false
+            },
+            {
+              "text": "17/20",
+              "correct": true
+            },
+            {
+              "text": "4/20",
+              "correct": false
+            }
+          ],
+          "correctNote": "✓ Correct! 12/20 + 5/20 = 17/20."
+        },
+        {
+          "id": "mk1",
+          "type": "mistake",
+          "wrong": "1/2 + 1/3 = 2/5, because you add the tops and add the bottoms.",
+          "correct": "Never add the bottoms. Make them the same first: 3/6 + 2/6 = **5/6**."
+        },
+        {
+          "id": "h3",
+          "type": "heading",
+          "level": 2,
+          "text": "Adding mixed numbers 🧩"
+        },
+        {
+          "id": "p4",
+          "type": "paragraph",
+          "text": "To add one [[mixed number]] to another, add the wholes first, then the fractions. This keeps the numbers small."
+        },
+        {
+          "id": "fl2",
+          "type": "flow",
+          "steps": [
+            {
+              "text": "Add the whole numbers",
+              "note": "for 2 1/2 + 1 2/3: 2 + 1 = 3"
+            },
+            {
+              "text": "Add the fractions",
+              "note": "1/2 + 2/3 = 3/6 + 4/6 = 7/6"
+            },
+            {
+              "text": "Change an improper fraction to a mixed number",
+              "note": "7/6 = 1 1/6"
+            },
+            {
+              "text": "Put the two parts together",
+              "note": "3 + 1 1/6 = **4 1/6**"
+            }
+          ]
+        },
+        {
+          "id": "t2",
+          "type": "tip",
+          "lines": [
+            "**Another way:** change each number into an [[improper fraction]] first: 5/2 + 5/3 = 15/6 + 10/6 = 25/6 = 4 1/6. Both ways give the same answer, so use the one you find easier."
+          ]
+        },
+        {
+          "id": "pr3",
+          "type": "practice",
+          "q": "Work out 2 1/4 + 1 1/2.",
+          "options": [
+            {
+              "text": "3 2/6",
+              "correct": false
+            },
+            {
+              "text": "3 3/4",
+              "correct": true
+            },
+            {
+              "text": "3 1/4",
+              "correct": false
+            }
+          ],
+          "correctNote": "✓ Correct! 3 wholes, and 1/4 + 2/4 = 3/4."
+        },
+        {
+          "id": "mk2",
+          "type": "mistake",
+          "wrong": "In 1 3/4 + 1 1/2 the answer is 2 5/4.",
+          "correct": "Change 5/4 into 1 1/4 and carry the whole: 2 + 1 1/4 = **3 1/4**."
+        },
+        {
+          "id": "h4",
+          "type": "heading",
+          "level": 2,
+          "text": "Adding three fractions"
+        },
+        {
+          "id": "p5",
+          "type": "paragraph",
+          "text": "Use one LCM for all three denominators."
+        },
+        {
+          "id": "fl3",
+          "type": "flow",
+          "steps": [
+            {
+              "text": "Find the LCM of all three denominators",
+              "note": "for 1/2 + 1/3 + 1/4, the LCM of 2, 3 and 4 is 12"
+            },
+            {
+              "text": "Change each fraction into twelfths",
+              "note": "6/12 + 4/12 + 3/12"
+            },
+            {
+              "text": "Add the numerators",
+              "note": "13/12 = **1 1/12**"
+            }
+          ]
+        },
+        {
+          "id": "h5",
+          "type": "heading",
+          "level": 2,
+          "text": "Addition in real life 🇿🇲"
+        },
+        {
+          "id": "p6",
+          "type": "paragraph",
+          "text": "**Problem:** Chanda walks 1 1/2 km to the market, then 2 3/4 km to her aunt’s house. How far does she walk altogether?"
+        },
+        {
+          "id": "fl4",
+          "type": "flow",
+          "steps": [
+            {
+              "text": "Add the whole numbers",
+              "note": "1 + 2 = 3"
+            },
+            {
+              "text": "Add the fractions",
+              "note": "1/2 + 3/4 = 2/4 + 3/4 = 5/4 = 1 1/4"
+            },
+            {
+              "text": "Put them together and write the answer",
+              "note": "3 + 1 1/4 = **4 1/4 km**"
+            }
+          ]
+        },
+        {
+          "id": "th1",
+          "type": "think",
+          "lines": [
+            "Your class eats 3/8 of a cake and the teachers eat 1/4 of it. How much of the cake was eaten? Is any left?"
+          ]
+        },
+        {
+          "id": "hw",
+          "type": "heading",
+          "level": 2,
+          "text": "Words to know 📖"
+        },
+        {
+          "id": "kt1",
+          "type": "keyterms",
+          "rows": [
+            {
+              "term": "LCM",
+              "def": "the smallest number that the denominators all go into"
+            },
+            {
+              "term": "Equivalent fractions",
+              "def": "the same amount cut into a different number of pieces, like 2/3 and 8/12"
+            },
+            {
+              "term": "Mixed number",
+              "def": "a whole number and a fraction together, like 4 1/6"
+            }
+          ]
+        },
+        {
+          "id": "hc",
           "type": "heading",
           "level": 2,
           "text": "Check yourself ✏️"
@@ -13938,6 +14083,453 @@
         {
           "id": "sc2",
           "type": "sectioncheck",
+          "q": "Work out 1 2/3 + 2 1/2.",
+          "options": [
+            {
+              "text": "3 3/5",
+              "correct": false
+            },
+            {
+              "text": "4 1/6",
+              "correct": true
+            },
+            {
+              "text": "3 1/6",
+              "correct": false
+            }
+          ],
+          "remediation": {
+            "explain": "Wholes: 1 + 2 = 3. Fractions: 2/3 + 1/2 = 4/6 + 3/6 = 7/6 = 1 1/6. Together: 3 + 1 1/6 = **4 1/6**.",
+            "example": "Do not forget to carry the extra whole.",
+            "retryQ": "Try again: 1 3/4 + 1 1/2 = ……",
+            "retryOptions": [
+              {
+                "text": "2 1/4",
+                "correct": false
+              },
+              {
+                "text": "3 1/4",
+                "correct": true
+              },
+              {
+                "text": "2 4/6",
+                "correct": false
+              }
+            ],
+            "retryHint": "Hint: 3/4 + 2/4 is more than one whole."
+          }
+        },
+        {
+          "id": "sc3",
+          "type": "sectioncheck",
+          "q": "Work out 1/2 + 1/5 + 1/10.",
+          "options": [
+            {
+              "text": "3/17",
+              "correct": false
+            },
+            {
+              "text": "4/5",
+              "correct": true
+            },
+            {
+              "text": "3/10",
+              "correct": false
+            }
+          ],
+          "remediation": {
+            "explain": "The LCM of 2, 5 and 10 is 10: 5/10 + 2/10 + 1/10 = 8/10 = **4/5**.",
+            "example": "One LCM for all three denominators.",
+            "retryQ": "Try again: 1/3 + 1/6 + 1/2 = ……",
+            "retryOptions": [
+              {
+                "text": "3/11",
+                "correct": false
+              },
+              {
+                "text": "1",
+                "correct": true
+              },
+              {
+                "text": "5/6",
+                "correct": false
+              }
+            ],
+            "retryHint": "Hint: make them all sixths."
+          }
+        },
+        {
+          "id": "qc1",
+          "type": "quickcheck",
+          "level": "Easy",
+          "q": "Work out 3/10 + 4/10.",
+          "a": "The denominators are the same, so add the tops: 7/10."
+        },
+        {
+          "id": "qc2",
+          "type": "quickcheck",
+          "level": "Easy",
+          "q": "Work out 1/3 + 1/2.",
+          "a": "The LCM is 6: 2/6 + 3/6 = 5/6."
+        },
+        {
+          "id": "qc3",
+          "type": "quickcheck",
+          "level": "Medium",
+          "q": "Work out 3/4 + 5/6.",
+          "a": "The LCM is 12: 9/12 + 10/12 = 19/12 = 1 7/12."
+        },
+        {
+          "id": "qc4",
+          "type": "quickcheck",
+          "level": "Medium",
+          "q": "Work out 1 3/4 + 2 5/6.",
+          "a": "Wholes: 1 + 2 = 3. Fractions: 9/12 + 10/12 = 19/12 = 1 7/12. Together: 4 7/12."
+        },
+        {
+          "id": "qc5",
+          "type": "quickcheck",
+          "level": "Medium",
+          "q": "Work out 2 2/5 + 3 1/2 + 1 3/10.",
+          "a": "Wholes: 2 + 3 + 1 = 6. Fractions: 4/10 + 5/10 + 3/10 = 12/10 = 1 1/5. Together: 7 1/5."
+        },
+        {
+          "id": "qc6",
+          "type": "quickcheck",
+          "level": "Medium",
+          "q": "A farmer plants maize on 3/8 of his field and groundnuts on 1/3 of it. What fraction of the field is planted?",
+          "a": "The LCM is 24: 9/24 + 8/24 = 17/24 of the field."
+        },
+        {
+          "id": "qz1",
+          "type": "quiz",
+          "quizKey": "Addition of Fractions",
+          "quizTitle": "Addition of Fractions — Practice Quiz",
+          "questionCount": 8
+        },
+        {
+          "id": "ex1",
+          "type": "exam",
+          "q": "Exam alert: the most common mistake is adding the denominators.",
+          "a": "Never add the bottoms. Find the LCM, make equivalent fractions, add the tops, then simplify and carry any whole."
+        }
+      ]
+    },
+    {
+      "seedKey": "g7math_n_1_3",
+      "title": "Subtraction of Fractions",
+      "subject": "Mathematics",
+      "grade": "7",
+      "blocks": [
+        {
+          "id": "gl",
+          "type": "glossary",
+          "entries": [
+            {
+              "word": "LCM",
+              "meaning": "Lowest Common Multiple: the smallest number that two or more numbers all go into 🔢",
+              "how": "List the multiples of each number and pick the first one they share.",
+              "examples": [
+                "The **LCM** of 4 and 6 is 12."
+              ]
+            },
+            {
+              "word": "mixed number",
+              "meaning": "A whole number and a fraction written together 🧩",
+              "how": "Read it as “wholes and a part”.",
+              "examples": [
+                "1 3/4 means one whole and three quarters."
+              ]
+            },
+            {
+              "word": "improper fraction",
+              "meaning": "A fraction whose top number is as big as, or bigger than, the bottom number 🔝",
+              "how": "It is one whole or more.",
+              "examples": [
+                "7/4 is an **improper fraction**. It is more than one whole."
+              ]
+            }
+          ]
+        },
+        {
+          "id": "p1",
+          "type": "paragraph",
+          "text": "Subtracting fractions means taking a part away. It starts the same way as adding: make the denominators the same using the [[LCM]], then take away the numerators."
+        },
+        {
+          "id": "img1",
+          "type": "image",
+          "url": "/notes/g7-math-1-3-subtract.jpg",
+          "caption": "✂️ Five sixths take away one quarter, both cut into twelfths"
+        },
+        {
+          "id": "h1",
+          "type": "heading",
+          "level": 2,
+          "text": "Same denominators ✅"
+        },
+        {
+          "id": "p2",
+          "type": "paragraph",
+          "text": "Take away the tops, keep the bottom, then simplify: 7/9 − 4/9 = 3/9 = 1/3."
+        },
+        {
+          "id": "pr1",
+          "type": "practice",
+          "q": "Work out 5/8 − 1/8.",
+          "options": [
+            {
+              "text": "4/16",
+              "correct": false
+            },
+            {
+              "text": "1/2",
+              "correct": true
+            },
+            {
+              "text": "3/8",
+              "correct": false
+            }
+          ],
+          "correctNote": "✓ Correct! 4/8 simplifies to 1/2."
+        },
+        {
+          "id": "h2",
+          "type": "heading",
+          "level": 2,
+          "text": "Different denominators: the 3-step recipe ➖"
+        },
+        {
+          "id": "fl1",
+          "type": "flow",
+          "steps": [
+            {
+              "text": "Find the LCM of the denominators",
+              "note": "for 5/6 − 1/4, the LCM of 6 and 4 is 12"
+            },
+            {
+              "text": "Change each fraction into twelfths",
+              "note": "5/6 = 10/12 and 1/4 = 3/12"
+            },
+            {
+              "text": "Take away the numerators",
+              "note": "10/12 − 3/12 = **7/12**"
+            }
+          ]
+        },
+        {
+          "id": "pr2",
+          "type": "practice",
+          "q": "Work out 7/8 − 1/3.",
+          "options": [
+            {
+              "text": "6/5",
+              "correct": false
+            },
+            {
+              "text": "6/24",
+              "correct": false
+            },
+            {
+              "text": "13/24",
+              "correct": true
+            }
+          ],
+          "correctNote": "✓ Correct! 21/24 − 8/24 = 13/24."
+        },
+        {
+          "id": "mk1",
+          "type": "mistake",
+          "wrong": "3/4 − 1/2 = 2/2 = 1, because you take tops from tops and bottoms from bottoms.",
+          "correct": "Make the bottoms the same first: 3/4 − 2/4 = **1/4**."
+        },
+        {
+          "id": "h3",
+          "type": "heading",
+          "level": 2,
+          "text": "Mixed numbers: borrow a whole when you need to 🧩"
+        },
+        {
+          "id": "p3",
+          "type": "paragraph",
+          "text": "With a [[mixed number]], take away the wholes and the fractions. In 4 1/5 − 1 2/3, the fractions become 3/15 and 10/15. You cannot take 10 away from 3, so borrow one whole from the 4."
+        },
+        {
+          "id": "fl2",
+          "type": "flow",
+          "steps": [
+            {
+              "text": "Make the denominators the same",
+              "note": "4 3/15 − 1 10/15"
+            },
+            {
+              "text": "Borrow 1 whole and change it into fifteenths",
+              "note": "4 3/15 becomes 3 18/15"
+            },
+            {
+              "text": "Take away the wholes, then the fractions",
+              "note": "3 − 1 = 2, and 18/15 − 10/15 = 8/15"
+            },
+            {
+              "text": "Put the two parts together",
+              "note": "**2 8/15**"
+            }
+          ]
+        },
+        {
+          "id": "t1",
+          "type": "tip",
+          "lines": [
+            "**Another way:** change both numbers into an [[improper fraction]]: 21/5 − 5/3 = 63/15 − 25/15 = 38/15 = 2 8/15. You never need to borrow this way."
+          ]
+        },
+        {
+          "id": "pr3",
+          "type": "practice",
+          "q": "Work out 4 1/3 − 1 2/3.",
+          "options": [
+            {
+              "text": "3 1/3",
+              "correct": false
+            },
+            {
+              "text": "2 2/3",
+              "correct": true
+            },
+            {
+              "text": "2 1/3",
+              "correct": false
+            }
+          ],
+          "correctNote": "✓ Correct! 4 1/3 becomes 3 4/3, and 3 4/3 − 1 2/3 = 2 2/3."
+        },
+        {
+          "id": "mk2",
+          "type": "mistake",
+          "wrong": "In 5 1/4 − 2 3/4, take the small fraction from the big one: 3/4 − 1/4 = 2/4.",
+          "correct": "The first fraction is smaller, so **borrow a whole**: 4 5/4 − 2 3/4 = 2 2/4 = **2 1/2**."
+        },
+        {
+          "id": "h4",
+          "type": "heading",
+          "level": 2,
+          "text": "Taking a fraction away from a whole number"
+        },
+        {
+          "id": "p4",
+          "type": "paragraph",
+          "text": "To work out 3 − 1 3/5, change one of the wholes into fifths."
+        },
+        {
+          "id": "fl3",
+          "type": "flow",
+          "steps": [
+            {
+              "text": "Write the whole number as a mixed number",
+              "note": "3 = 2 5/5"
+            },
+            {
+              "text": "Take away the wholes and the fractions",
+              "note": "2 − 1 = 1, and 5/5 − 3/5 = 2/5"
+            },
+            {
+              "text": "Put the two parts together",
+              "note": "**1 2/5**"
+            }
+          ]
+        },
+        {
+          "id": "h5",
+          "type": "heading",
+          "level": 2,
+          "text": "Subtraction in real life 🇿🇲"
+        },
+        {
+          "id": "p5",
+          "type": "paragraph",
+          "text": "**Problem 1:** Mwila buys 2 1/2 kg of kapenta on Monday and 1 3/4 kg on Friday. The family eats 2 2/3 kg. How much kapenta is left?"
+        },
+        {
+          "id": "fl4",
+          "type": "flow",
+          "steps": [
+            {
+              "text": "Add what was bought",
+              "note": "2 1/2 + 1 3/4 = 4 1/4 kg"
+            },
+            {
+              "text": "Take away what was eaten",
+              "note": "4 1/4 − 2 2/3 = 1 7/12 kg"
+            },
+            {
+              "text": "Write the answer in words",
+              "note": "**1 7/12 kg** of kapenta is left"
+            }
+          ]
+        },
+        {
+          "id": "p6",
+          "type": "paragraph",
+          "text": "**Problem 2:** A water tank is 5/6 full. The family uses 1/3 of the tank for cooking and washing. What fraction of the tank is still full?"
+        },
+        {
+          "id": "fl5",
+          "type": "flow",
+          "steps": [
+            {
+              "text": "Make the denominators the same",
+              "note": "1/3 = 2/6"
+            },
+            {
+              "text": "Take away",
+              "note": "5/6 − 2/6 = 3/6"
+            },
+            {
+              "text": "Simplify",
+              "note": "**1/2** of the tank is still full"
+            }
+          ]
+        },
+        {
+          "id": "th1",
+          "type": "think",
+          "lines": [
+            "You have 2 hours to do homework. Maths takes 3/4 of an hour. How much time is left for your other subjects?"
+          ]
+        },
+        {
+          "id": "hw",
+          "type": "heading",
+          "level": 2,
+          "text": "Words to know 📖"
+        },
+        {
+          "id": "kt1",
+          "type": "keyterms",
+          "rows": [
+            {
+              "term": "LCM",
+              "def": "the smallest number that the denominators all go into"
+            },
+            {
+              "term": "Borrowing a whole",
+              "def": "changing 1 whole into fraction pieces, like 4 1/3 = 3 4/3"
+            },
+            {
+              "term": "Improper fraction",
+              "def": "top number bigger than or equal to the bottom, like 4/3"
+            }
+          ]
+        },
+        {
+          "id": "hc",
+          "type": "heading",
+          "level": 2,
+          "text": "Check yourself ✏️"
+        },
+        {
+          "id": "sc1",
+          "type": "sectioncheck",
           "q": "Work out 3 1/3 − 1 2/3.",
           "options": [
             {
@@ -13975,7 +14567,457 @@
           }
         },
         {
+          "id": "sc2",
+          "type": "sectioncheck",
+          "q": "Work out 5/6 − 3/8.",
+          "options": [
+            {
+              "text": "2/2",
+              "correct": false
+            },
+            {
+              "text": "11/24",
+              "correct": true
+            },
+            {
+              "text": "1/12",
+              "correct": false
+            }
+          ],
+          "remediation": {
+            "explain": "The LCM of 6 and 8 is 24: 20/24 − 9/24 = **11/24**.",
+            "example": "Same denominators first, then take away the tops.",
+            "retryQ": "Try again: 3/5 − 1/4 = ……",
+            "retryOptions": [
+              {
+                "text": "2/9",
+                "correct": false
+              },
+              {
+                "text": "7/20",
+                "correct": true
+              },
+              {
+                "text": "2/20",
+                "correct": false
+              }
+            ],
+            "retryHint": "Hint: change both into twentieths."
+          }
+        },
+        {
           "id": "sc3",
+          "type": "sectioncheck",
+          "q": "Work out 4 − 2 3/8.",
+          "options": [
+            {
+              "text": "2 3/8",
+              "correct": false
+            },
+            {
+              "text": "1 5/8",
+              "correct": true
+            },
+            {
+              "text": "2 5/8",
+              "correct": false
+            }
+          ],
+          "remediation": {
+            "explain": "Write 4 as 3 8/8. Then 3 8/8 − 2 3/8 = **1 5/8**.",
+            "example": "A whole number can be written as wholes and eighths.",
+            "retryQ": "Try again: 2 − 3/4 = ……",
+            "retryOptions": [
+              {
+                "text": "1 3/4",
+                "correct": false
+              },
+              {
+                "text": "3/4",
+                "correct": false
+              },
+              {
+                "text": "1 1/4",
+                "correct": true
+              }
+            ],
+            "retryHint": "Hint: 2 = 1 4/4."
+          }
+        },
+        {
+          "id": "qc1",
+          "type": "quickcheck",
+          "level": "Easy",
+          "q": "Work out 9/11 − 4/11.",
+          "a": "The denominators are the same, so take away the tops: 5/11."
+        },
+        {
+          "id": "qc2",
+          "type": "quickcheck",
+          "level": "Easy",
+          "q": "Work out 1/2 − 1/5.",
+          "a": "The LCM is 10: 5/10 − 2/10 = 3/10."
+        },
+        {
+          "id": "qc3",
+          "type": "quickcheck",
+          "level": "Medium",
+          "q": "Work out 6 1/8 − 2 3/4.",
+          "a": "Make eighths: 6 1/8 − 2 6/8. Borrow a whole: 5 9/8 − 2 6/8 = 3 3/8."
+        },
+        {
+          "id": "qc4",
+          "type": "quickcheck",
+          "level": "Medium",
+          "q": "Work out 5 1/6 − 2 1/2.",
+          "a": "Make sixths: 5 1/6 − 2 3/6. Borrow a whole: 4 7/6 − 2 3/6 = 2 4/6 = 2 2/3."
+        },
+        {
+          "id": "qc5",
+          "type": "quickcheck",
+          "level": "Medium",
+          "q": "Work out 6 3/4 − 2 1/2 − 1 1/8.",
+          "a": "Make eighths: 6 6/8 − 2 4/8 − 1 1/8. Wholes: 6 − 2 − 1 = 3. Eighths: 6/8 − 4/8 − 1/8 = 1/8. Answer: 3 1/8."
+        },
+        {
+          "id": "qc6",
+          "type": "quickcheck",
+          "level": "Medium",
+          "q": "A rope is 10 m long. Bwalya cuts off 3 2/5 m. How long is the rope that is left?",
+          "a": "Write 10 as 9 5/5. Then 9 5/5 − 3 2/5 = 6 3/5 m."
+        },
+        {
+          "id": "qz1",
+          "type": "quiz",
+          "quizKey": "Subtraction of Fractions",
+          "quizTitle": "Subtraction of Fractions — Practice Quiz",
+          "questionCount": 8
+        },
+        {
+          "id": "ex1",
+          "type": "exam",
+          "q": "Exam alert: watch out when the first fraction is smaller.",
+          "a": "Borrow one whole and change it into the same fraction pieces, or change both numbers into improper fractions first. Then simplify."
+        }
+      ]
+    },
+    {
+      "seedKey": "g7math_n_1_4",
+      "title": "Multiplication of Fractions",
+      "subject": "Mathematics",
+      "grade": "7",
+      "blocks": [
+        {
+          "id": "gl",
+          "type": "glossary",
+          "entries": [
+            {
+              "word": "numerator",
+              "meaning": "The top number of a fraction. It counts the parts you have 🍕",
+              "how": "Read a fraction as “top out of bottom”.",
+              "examples": [
+                "In 5/8, the **numerator** is 5, so you have 5 parts."
+              ]
+            },
+            {
+              "word": "denominator",
+              "meaning": "The bottom number of a fraction. It says how many equal parts make one whole ✂️",
+              "how": "The bigger the denominator, the smaller each part.",
+              "examples": [
+                "In 5/8, the **denominator** is 8, so the whole was cut into 8 equal parts."
+              ]
+            },
+            {
+              "word": "mixed number",
+              "meaning": "A whole number and a fraction written together 🧩",
+              "how": "Read it as “wholes and a part”.",
+              "examples": [
+                "1 3/4 means one whole and three quarters."
+              ]
+            },
+            {
+              "word": "improper fraction",
+              "meaning": "A fraction whose top number is as big as, or bigger than, the bottom number 🔝",
+              "how": "It is one whole or more.",
+              "examples": [
+                "7/4 is an **improper fraction**. It is more than one whole."
+              ]
+            }
+          ]
+        },
+        {
+          "id": "p1",
+          "type": "paragraph",
+          "text": "Multiplying is the easiest of the four operations. You do **not** need the same denominators. Multiply each [[numerator]] (top) together, then each [[denominator]] (bottom) together."
+        },
+        {
+          "id": "img1",
+          "type": "image",
+          "url": "/notes/g7-math-1-4-multiply.jpg",
+          "caption": "🟪 Two thirds of three fifths: 6 of the 15 small boxes"
+        },
+        {
+          "id": "p2",
+          "type": "paragraph",
+          "text": "The picture shows why it works. Cut a square into fifths one way and thirds the other way. That makes 15 small boxes. Shade 3/5 one way and 2/3 the other way. The overlap is 6 of the 15 boxes, so 2/3 × 3/5 = 6/15 = 2/5."
+        },
+        {
+          "id": "t1",
+          "type": "tip",
+          "lines": [
+            "**“Of” means multiply.** 1/2 of 6 mangoes = 1/2 × 6 = 3 mangoes."
+          ]
+        },
+        {
+          "id": "h1",
+          "type": "heading",
+          "level": 2,
+          "text": "The 3-step recipe ✖️"
+        },
+        {
+          "id": "fl1",
+          "type": "flow",
+          "steps": [
+            {
+              "text": "Multiply the numerators",
+              "note": "for 2/3 × 3/5: 2 × 3 = 6"
+            },
+            {
+              "text": "Multiply the denominators",
+              "note": "3 × 5 = 15"
+            },
+            {
+              "text": "Simplify",
+              "note": "6/15 = **2/5**"
+            }
+          ]
+        },
+        {
+          "id": "pr1",
+          "type": "practice",
+          "q": "Work out 1/2 × 3/4.",
+          "options": [
+            {
+              "text": "4/6",
+              "correct": false
+            },
+            {
+              "text": "3/8",
+              "correct": true
+            },
+            {
+              "text": "1/4",
+              "correct": false
+            }
+          ],
+          "correctNote": "✓ Correct! 1 × 3 = 3 and 2 × 4 = 8."
+        },
+        {
+          "id": "h2",
+          "type": "heading",
+          "level": 2,
+          "text": "Multiplying by a whole number"
+        },
+        {
+          "id": "p3",
+          "type": "paragraph",
+          "text": "A whole number like 4 is the same as 4/1, so it fits the same recipe."
+        },
+        {
+          "id": "fl2",
+          "type": "flow",
+          "steps": [
+            {
+              "text": "Write the whole number over 1",
+              "note": "4 × 2/3 = 4/1 × 2/3"
+            },
+            {
+              "text": "Multiply",
+              "note": "8/3"
+            },
+            {
+              "text": "Change to a mixed number",
+              "note": "**2 2/3**"
+            }
+          ]
+        },
+        {
+          "id": "pr2",
+          "type": "practice",
+          "q": "There are 20 learners in a group and 3/4 of them walk to school. How many walk?",
+          "options": [
+            {
+              "text": "5",
+              "correct": false
+            },
+            {
+              "text": "15",
+              "correct": true
+            },
+            {
+              "text": "16",
+              "correct": false
+            }
+          ],
+          "correctNote": "✓ Correct! 20 ÷ 4 = 5, and 5 × 3 = 15."
+        },
+        {
+          "id": "h3",
+          "type": "heading",
+          "level": 2,
+          "text": "Shortcut: cancel first ✂️"
+        },
+        {
+          "id": "p4",
+          "type": "paragraph",
+          "text": "Before you multiply, look for a top number and a bottom number that share a factor, and divide both by it. In 2/3 × 3/5, the 3 on top and the 3 at the bottom cancel, so the answer is 2/5 straight away. Cancelling keeps the numbers small."
+        },
+        {
+          "id": "pr3",
+          "type": "practice",
+          "q": "Work out 5/8 × 4/15. Cancel first.",
+          "options": [
+            {
+              "text": "9/23",
+              "correct": false
+            },
+            {
+              "text": "1/6",
+              "correct": true
+            },
+            {
+              "text": "20/120",
+              "correct": false
+            }
+          ],
+          "correctNote": "✓ Correct! 5 cancels with 15 and 4 with 8: 1/2 × 1/3 = 1/6."
+        },
+        {
+          "id": "h4",
+          "type": "heading",
+          "level": 2,
+          "text": "Multiplying mixed numbers 🧩"
+        },
+        {
+          "id": "p5",
+          "type": "paragraph",
+          "text": "Always change each [[mixed number]] into an [[improper fraction]] first."
+        },
+        {
+          "id": "fl3",
+          "type": "flow",
+          "steps": [
+            {
+              "text": "Change each mixed number into an improper fraction",
+              "note": "1 1/2 × 2 2/3 = 3/2 × 8/3"
+            },
+            {
+              "text": "Cancel common factors",
+              "note": "the 3s cancel, and 8 and 2 both divide by 2: 1/1 × 4/1"
+            },
+            {
+              "text": "Multiply what is left",
+              "note": "1 × 4 = **4**"
+            }
+          ]
+        },
+        {
+          "id": "mk1",
+          "type": "mistake",
+          "wrong": "2 1/2 × 2 1/2 = 4 1/4, because 2 × 2 = 4 and 1/2 × 1/2 = 1/4.",
+          "correct": "Change to improper fractions first: 5/2 × 5/2 = 25/4 = **6 1/4**."
+        },
+        {
+          "id": "h5",
+          "type": "heading",
+          "level": 2,
+          "text": "Multiplication in real life 🇿🇲"
+        },
+        {
+          "id": "p6",
+          "type": "paragraph",
+          "text": "**Problem 1:** A class has 42 learners. 2/7 of them walk more than 3 km to school. How many learners is that?"
+        },
+        {
+          "id": "fl4",
+          "type": "flow",
+          "steps": [
+            {
+              "text": "Change “of” into ×",
+              "note": "2/7 × 42"
+            },
+            {
+              "text": "Divide by the bottom number",
+              "note": "42 ÷ 7 = 6"
+            },
+            {
+              "text": "Multiply by the top number",
+              "note": "6 × 2 = **12 learners**"
+            }
+          ]
+        },
+        {
+          "id": "p7",
+          "type": "paragraph",
+          "text": "**Problem 2:** A garden is 4 1/2 m long and 2 2/3 m wide. What is its area?"
+        },
+        {
+          "id": "fl5",
+          "type": "flow",
+          "steps": [
+            {
+              "text": "Area = length × width",
+              "note": "4 1/2 × 2 2/3"
+            },
+            {
+              "text": "Change to improper fractions",
+              "note": "9/2 × 8/3"
+            },
+            {
+              "text": "Cancel and multiply",
+              "note": "9 and 3 cancel to 3, and 8 and 2 cancel to 4: 3 × 4 = **12 m²**"
+            }
+          ]
+        },
+        {
+          "id": "th1",
+          "type": "think",
+          "lines": [
+            "Is 1/2 × 1/3 bigger or smaller than 1/2? Why does multiplying by a fraction smaller than 1 make a number smaller?"
+          ]
+        },
+        {
+          "id": "hw",
+          "type": "heading",
+          "level": 2,
+          "text": "Words to know 📖"
+        },
+        {
+          "id": "kt1",
+          "type": "keyterms",
+          "rows": [
+            {
+              "term": "Of",
+              "def": "in a fraction question, “of” means multiply: 1/3 of 12 = 4"
+            },
+            {
+              "term": "Cancelling",
+              "def": "dividing a top number and a bottom number by the same factor before you multiply"
+            },
+            {
+              "term": "Improper fraction",
+              "def": "what a mixed number becomes before you multiply, like 3/2 for 1 1/2"
+            }
+          ]
+        },
+        {
+          "id": "hc",
+          "type": "heading",
+          "level": 2,
+          "text": "Check yourself ✏️"
+        },
+        {
+          "id": "sc1",
           "type": "sectioncheck",
           "q": "Work out 2/3 × 9/10.",
           "options": [
@@ -14014,7 +15056,429 @@
           }
         },
         {
-          "id": "sc4",
+          "id": "sc2",
+          "type": "sectioncheck",
+          "q": "Work out 1 1/3 × 1 1/2.",
+          "options": [
+            {
+              "text": "1 1/6",
+              "correct": false
+            },
+            {
+              "text": "2",
+              "correct": true
+            },
+            {
+              "text": "2 1/6",
+              "correct": false
+            }
+          ],
+          "remediation": {
+            "explain": "Change to improper fractions: 4/3 × 3/2 = 12/6 = **2**. Multiplying the wholes and the fractions on their own gives the wrong answer.",
+            "example": "Mixed numbers become improper fractions first.",
+            "retryQ": "Try again: 2 1/2 × 1 1/5 = ……",
+            "retryOptions": [
+              {
+                "text": "2 1/10",
+                "correct": false
+              },
+              {
+                "text": "3",
+                "correct": true
+              },
+              {
+                "text": "3 1/10",
+                "correct": false
+              }
+            ],
+            "retryHint": "Hint: 5/2 × 6/5."
+          }
+        },
+        {
+          "id": "sc3",
+          "type": "sectioncheck",
+          "q": "What is 2/3 of 18?",
+          "options": [
+            {
+              "text": "6",
+              "correct": false
+            },
+            {
+              "text": "27",
+              "correct": false
+            },
+            {
+              "text": "12",
+              "correct": true
+            }
+          ],
+          "remediation": {
+            "explain": "“Of” means ×: 18 ÷ 3 = 6, and 6 × 2 = **12**.",
+            "example": "Divide by the bottom, then multiply by the top.",
+            "retryQ": "Try again: 3/5 of 25 = ……",
+            "retryOptions": [
+              {
+                "text": "5",
+                "correct": false
+              },
+              {
+                "text": "15",
+                "correct": true
+              },
+              {
+                "text": "10",
+                "correct": false
+              }
+            ],
+            "retryHint": "Hint: work out 25 ÷ 5 first."
+          }
+        },
+        {
+          "id": "qc1",
+          "type": "quickcheck",
+          "level": "Easy",
+          "q": "Work out 1/2 × 1/4.",
+          "a": "1 × 1 = 1 and 2 × 4 = 8, so the answer is 1/8."
+        },
+        {
+          "id": "qc2",
+          "type": "quickcheck",
+          "level": "Easy",
+          "q": "Work out 3 × 2/7.",
+          "a": "3/1 × 2/7 = 6/7."
+        },
+        {
+          "id": "qc3",
+          "type": "quickcheck",
+          "level": "Medium",
+          "q": "Work out 3/4 × 8/9.",
+          "a": "Cancel 4 with 8 and 3 with 9: 1/1 × 2/3 = 2/3."
+        },
+        {
+          "id": "qc4",
+          "type": "quickcheck",
+          "level": "Medium",
+          "q": "Work out 2 1/4 × 1 1/3.",
+          "a": "Change to improper fractions: 9/4 × 4/3 = 36/12 = 3."
+        },
+        {
+          "id": "qc5",
+          "type": "quickcheck",
+          "level": "Medium",
+          "q": "A school field is 60 m long. 2/5 of it is used for football. How long is the football part?",
+          "a": "2/5 × 60 = 120/5 = 24 m."
+        },
+        {
+          "id": "qc6",
+          "type": "quickcheck",
+          "level": "Medium",
+          "q": "Work out 1 1/2 × 2 1/3 × 3/7.",
+          "a": "3/2 × 7/3 × 3/7. The 3s cancel and the 7s cancel, leaving 3/2 = 1 1/2."
+        },
+        {
+          "id": "qz1",
+          "type": "quiz",
+          "quizKey": "Multiplication of Fractions",
+          "quizTitle": "Multiplication of Fractions — Practice Quiz",
+          "questionCount": 8
+        },
+        {
+          "id": "ex1",
+          "type": "exam",
+          "q": "Exam alert: “of” questions are really multiplication.",
+          "a": "Change “of” into ×, change mixed numbers into improper fractions, cancel, then multiply. Give the answer in simplest form."
+        }
+      ]
+    },
+    {
+      "seedKey": "g7math_n_1_5",
+      "title": "Division of Fractions",
+      "subject": "Mathematics",
+      "grade": "7",
+      "blocks": [
+        {
+          "id": "gl",
+          "type": "glossary",
+          "entries": [
+            {
+              "word": "reciprocal",
+              "meaning": "A fraction turned upside down 🔄",
+              "how": "Swap the top and the bottom. A whole number like 3 is 3/1, so its reciprocal is 1/3.",
+              "examples": [
+                "The **reciprocal** of 2/5 is 5/2."
+              ]
+            },
+            {
+              "word": "mixed number",
+              "meaning": "A whole number and a fraction written together 🧩",
+              "how": "Read it as “wholes and a part”.",
+              "examples": [
+                "1 3/4 means one whole and three quarters."
+              ]
+            },
+            {
+              "word": "improper fraction",
+              "meaning": "A fraction whose top number is as big as, or bigger than, the bottom number 🔝",
+              "how": "It is one whole or more.",
+              "examples": [
+                "7/4 is an **improper fraction**. It is more than one whole."
+              ]
+            }
+          ]
+        },
+        {
+          "id": "p1",
+          "type": "paragraph",
+          "text": "Dividing asks a simple question: **how many of these fit?** 3 ÷ 1/4 asks how many quarters fit into 3 wholes. Each whole holds 4 quarters, so 3 wholes hold 12 quarters."
+        },
+        {
+          "id": "img1",
+          "type": "image",
+          "url": "/notes/g7-math-1-1-divide.jpg",
+          "caption": "🍕 Three wholes hold twelve quarters"
+        },
+        {
+          "id": "p2",
+          "type": "paragraph",
+          "text": "So dividing by 1/4 gives the same answer as multiplying by 4. That is the whole trick: to divide by a fraction, multiply by its [[reciprocal]], which is the fraction turned upside down."
+        },
+        {
+          "id": "t1",
+          "type": "tip",
+          "lines": [
+            "**Keep, Change, Flip.** Keep the first fraction, change ÷ to ×, and flip the second fraction."
+          ]
+        },
+        {
+          "id": "h1",
+          "type": "heading",
+          "level": 2,
+          "text": "The Keep, Change, Flip recipe ➗"
+        },
+        {
+          "id": "fl1",
+          "type": "flow",
+          "steps": [
+            {
+              "text": "Keep the first fraction",
+              "note": "for 2/5 ÷ 3/4, keep 2/5"
+            },
+            {
+              "text": "Change ÷ into ×",
+              "note": "2/5 × …"
+            },
+            {
+              "text": "Flip the second fraction",
+              "note": "3/4 becomes 4/3"
+            },
+            {
+              "text": "Multiply",
+              "note": "2/5 × 4/3 = **8/15**"
+            }
+          ]
+        },
+        {
+          "id": "pr1",
+          "type": "practice",
+          "q": "Work out 4 ÷ 1/2. (How many halves fit into 4?)",
+          "options": [
+            {
+              "text": "2",
+              "correct": false
+            },
+            {
+              "text": "8",
+              "correct": true
+            },
+            {
+              "text": "4 1/2",
+              "correct": false
+            }
+          ],
+          "correctNote": "✓ Correct! Each whole holds 2 halves, so 4 wholes hold 8."
+        },
+        {
+          "id": "mk1",
+          "type": "mistake",
+          "wrong": "For 2/3 ÷ 4/5, flip the first fraction: 3/2 × 4/5.",
+          "correct": "Keep the **first** fraction and flip the **second**: 2/3 × 5/4 = 10/12 = **5/6**."
+        },
+        {
+          "id": "h2",
+          "type": "heading",
+          "level": 2,
+          "text": "Dividing a fraction by a whole number"
+        },
+        {
+          "id": "p3",
+          "type": "paragraph",
+          "text": "A whole number like 3 is the same as 3/1, so its reciprocal is 1/3."
+        },
+        {
+          "id": "fl2",
+          "type": "flow",
+          "steps": [
+            {
+              "text": "Write the whole number as a fraction",
+              "note": "3/5 ÷ 3 = 3/5 ÷ 3/1"
+            },
+            {
+              "text": "Keep, change, flip",
+              "note": "3/5 × 1/3"
+            },
+            {
+              "text": "Multiply and simplify",
+              "note": "3/15 = **1/5**"
+            }
+          ]
+        },
+        {
+          "id": "h3",
+          "type": "heading",
+          "level": 2,
+          "text": "Dividing mixed numbers 🧩"
+        },
+        {
+          "id": "p4",
+          "type": "paragraph",
+          "text": "Change each [[mixed number]] into an [[improper fraction]] first, then keep, change, flip."
+        },
+        {
+          "id": "fl3",
+          "type": "flow",
+          "steps": [
+            {
+              "text": "Change each mixed number into an improper fraction",
+              "note": "3 3/4 ÷ 1 1/4 = 15/4 ÷ 5/4"
+            },
+            {
+              "text": "Keep, change, flip",
+              "note": "15/4 × 4/5"
+            },
+            {
+              "text": "Cancel and multiply",
+              "note": "the 4s cancel and 15 ÷ 5 = 3, so the answer is **3**"
+            }
+          ]
+        },
+        {
+          "id": "pr2",
+          "type": "practice",
+          "q": "Work out 2 1/2 ÷ 1 1/4.",
+          "options": [
+            {
+              "text": "2 1/8",
+              "correct": false
+            },
+            {
+              "text": "2",
+              "correct": true
+            },
+            {
+              "text": "1/2",
+              "correct": false
+            }
+          ],
+          "correctNote": "✓ Correct! 5/2 × 4/5 = 20/10 = 2."
+        },
+        {
+          "id": "t2",
+          "type": "tip",
+          "lines": [
+            "**Check your answer.** Multiply it by the number you divided by. You should get back to where you started: 2 × 1 1/4 = 2 1/2."
+          ]
+        },
+        {
+          "id": "h4",
+          "type": "heading",
+          "level": 2,
+          "text": "Division in real life 🇿🇲"
+        },
+        {
+          "id": "p5",
+          "type": "paragraph",
+          "text": "**Problem 1:** A farmer has 7 1/2 litres of milk. She pours it into bottles that each hold 3/4 of a litre. How many bottles does she fill?"
+        },
+        {
+          "id": "fl4",
+          "type": "flow",
+          "steps": [
+            {
+              "text": "Write the division",
+              "note": "7 1/2 ÷ 3/4, because we ask how many 3/4s fit"
+            },
+            {
+              "text": "Keep, change, flip",
+              "note": "15/2 × 4/3"
+            },
+            {
+              "text": "Multiply and simplify",
+              "note": "60/6 = **10 bottles**"
+            }
+          ]
+        },
+        {
+          "id": "p6",
+          "type": "paragraph",
+          "text": "**Problem 2:** A tin holds 4 1/2 litres of cooking oil. It is shared equally among 6 families. How much oil does each family get?"
+        },
+        {
+          "id": "fl5",
+          "type": "flow",
+          "steps": [
+            {
+              "text": "Write the division",
+              "note": "4 1/2 ÷ 6"
+            },
+            {
+              "text": "Keep, change, flip",
+              "note": "9/2 × 1/6"
+            },
+            {
+              "text": "Multiply and simplify",
+              "note": "9/12 = **3/4 litre** for each family"
+            }
+          ]
+        },
+        {
+          "id": "th1",
+          "type": "think",
+          "lines": [
+            "How many 1/4-hour lessons fit into 2 hours? Draw it to check your answer."
+          ]
+        },
+        {
+          "id": "hw",
+          "type": "heading",
+          "level": 2,
+          "text": "Words to know 📖"
+        },
+        {
+          "id": "kt1",
+          "type": "keyterms",
+          "rows": [
+            {
+              "term": "Reciprocal",
+              "def": "a fraction turned upside down; the reciprocal of 2/5 is 5/2"
+            },
+            {
+              "term": "Keep, Change, Flip",
+              "def": "keep the first fraction, change ÷ to ×, flip the second fraction"
+            },
+            {
+              "term": "Improper fraction",
+              "def": "what a mixed number becomes before you divide, like 15/4 for 3 3/4"
+            }
+          ]
+        },
+        {
+          "id": "hc",
+          "type": "heading",
+          "level": 2,
+          "text": "Check yourself ✏️"
+        },
+        {
+          "id": "sc1",
           "type": "sectioncheck",
           "q": "Work out 5/6 ÷ 5/12.",
           "options": [
@@ -14053,84 +15517,120 @@
           }
         },
         {
+          "id": "sc2",
+          "type": "sectioncheck",
+          "q": "Work out 3 ÷ 3/4.",
+          "options": [
+            {
+              "text": "2 1/4",
+              "correct": false
+            },
+            {
+              "text": "4",
+              "correct": true
+            },
+            {
+              "text": "9/4",
+              "correct": false
+            }
+          ],
+          "remediation": {
+            "explain": "How many 3/4s fit into 3? Keep, change, flip: 3/1 × 4/3 = 12/3 = **4**.",
+            "example": "Dividing by a fraction smaller than 1 gives a bigger answer.",
+            "retryQ": "Try again: 2 ÷ 2/5 = ……",
+            "retryOptions": [
+              {
+                "text": "4/5",
+                "correct": false
+              },
+              {
+                "text": "5",
+                "correct": true
+              },
+              {
+                "text": "1/5",
+                "correct": false
+              }
+            ],
+            "retryHint": "Hint: 2/1 × 5/2."
+          }
+        },
+        {
+          "id": "sc3",
+          "type": "sectioncheck",
+          "q": "Work out 3 3/4 ÷ 2 1/2.",
+          "options": [
+            {
+              "text": "1 3/8",
+              "correct": false
+            },
+            {
+              "text": "9 3/8",
+              "correct": false
+            },
+            {
+              "text": "1 1/2",
+              "correct": true
+            }
+          ],
+          "remediation": {
+            "explain": "Change to improper fractions: 15/4 ÷ 5/2. Keep, change, flip: 15/4 × 2/5 = 30/20 = **1 1/2**.",
+            "example": "Mixed numbers become improper fractions first.",
+            "retryQ": "Try again: 1 1/2 ÷ 3/4 = ……",
+            "retryOptions": [
+              {
+                "text": "1 1/8",
+                "correct": false
+              },
+              {
+                "text": "2",
+                "correct": true
+              },
+              {
+                "text": "1/2",
+                "correct": false
+              }
+            ],
+            "retryHint": "Hint: 3/2 × 4/3."
+          }
+        },
+        {
           "id": "qc1",
           "type": "quickcheck",
           "level": "Easy",
-          "q": "Find the LCM of 6 and 8.",
-          "a": "24. Multiples of 6 are 6, 12, 18, 24 and multiples of 8 are 8, 16, 24."
+          "q": "What is the reciprocal of 5/8?",
+          "a": "Turn it upside down: 8/5."
         },
         {
           "id": "qc2",
           "type": "quickcheck",
           "level": "Easy",
-          "q": "Change 3 2/5 into an improper fraction.",
-          "a": "3 × 5 = 15, then 15 + 2 = 17. So 3 2/5 = 17/5."
+          "q": "Work out 1/3 ÷ 1/6.",
+          "a": "1/3 × 6/1 = 6/3 = 2."
         },
         {
           "id": "qc3",
           "type": "quickcheck",
-          "level": "Easy",
-          "q": "Change 23/6 into a mixed number.",
-          "a": "23 ÷ 6 = 3 remainder 5, so 23/6 = 3 5/6."
+          "level": "Medium",
+          "q": "Work out 4/9 ÷ 2/3.",
+          "a": "4/9 × 3/2 = 12/18 = 2/3."
         },
         {
           "id": "qc4",
-          "type": "quickcheck",
-          "level": "Easy",
-          "q": "Write 20/32 in simplest form.",
-          "a": "Divide the top and the bottom by 4: 20/32 = 5/8."
-        },
-        {
-          "id": "qc5",
-          "type": "quickcheck",
-          "level": "Medium",
-          "q": "Work out 1 3/4 + 2 5/6.",
-          "a": "Wholes: 1 + 2 = 3. Fractions: 9/12 + 10/12 = 19/12 = 1 7/12. Together: 4 7/12."
-        },
-        {
-          "id": "qc6",
-          "type": "quickcheck",
-          "level": "Medium",
-          "q": "Work out 6 1/8 − 2 3/4.",
-          "a": "Make eighths: 6 1/8 − 2 6/8. Borrow a whole: 5 9/8 − 2 6/8 = 3 3/8."
-        },
-        {
-          "id": "qc7",
-          "type": "quickcheck",
-          "level": "Medium",
-          "q": "Work out 2 1/4 × 1 1/3.",
-          "a": "Change to improper fractions: 9/4 × 4/3 = 36/12 = 3."
-        },
-        {
-          "id": "qc8",
           "type": "quickcheck",
           "level": "Medium",
           "q": "Work out 4 1/2 ÷ 1 1/8.",
           "a": "9/2 ÷ 9/8 = 9/2 × 8/9 = 72/18 = 4."
         },
         {
-          "id": "qc9",
-          "type": "quickcheck",
-          "level": "Medium",
-          "q": "Work out (1/2 + 1/4) × 2/3.",
-          "a": "Brackets first: 1/2 + 1/4 = 3/4. Then 3/4 × 2/3 = 6/12 = 1/2."
-        },
-        {
-          "id": "qc10",
+          "id": "qc5",
           "type": "quickcheck",
           "level": "Medium",
           "q": "Mrs Phiri has 6 metres of chitenge cloth. She cuts it into pieces that are each 3/4 of a metre long. How many pieces does she get?",
           "a": "6 ÷ 3/4 = 6 × 4/3 = 24/3 = 8 pieces."
         },
         {
-          "id": "qc11",
-          "type": "quickcheck",
-          "level": "Medium",
-          "q": "A school field is 60 m long. 2/5 of it is used for football. How long is the football part?",
-          "a": "2/5 × 60 = 120/5 = 24 m."
-        },
-        {
-          "id": "qc12",
+          "id": "qc6",
           "type": "quickcheck",
           "level": "Medium",
           "q": "A bag holds 12 1/2 kg of mealie meal. The Banda family uses 2 1/2 kg each week. How many weeks does the bag last?",
@@ -14139,15 +15639,15 @@
         {
           "id": "qz1",
           "type": "quiz",
-          "quizKey": "Operations on Fractions",
-          "quizTitle": "Operations on Fractions — Practice Quiz",
-          "questionCount": 10
+          "quizKey": "Division of Fractions",
+          "quizTitle": "Division of Fractions — Practice Quiz",
+          "questionCount": 8
         },
         {
           "id": "ex1",
           "type": "exam",
-          "q": "Exam alert: questions often mix two operations and use mixed numbers.",
-          "a": "For × and ÷, change mixed numbers into improper fractions first. Work brackets first, then × and ÷, then + and −. Always give the final answer in simplest form."
+          "q": "Exam alert: flip only the second fraction.",
+          "a": "Change mixed numbers first, then keep the first fraction, change ÷ to ×, flip the second, and multiply. Simplify your answer."
         }
       ]
     }
@@ -18497,30 +19997,6 @@
     ],
     "Operations on Fractions": [
       {
-        "q": "3/5 + 1/3 =",
-        "options": [
-          "14/15",
-          "4/8",
-          "4/15",
-          "1 1/15"
-        ],
-        "answer": 0,
-        "explanation": "The LCM of 5 and 3 is 15: 9/15 + 5/15 = 14/15.",
-        "image": ""
-      },
-      {
-        "q": "7/10 − 2/5 =",
-        "options": [
-          "5/5",
-          "3/10",
-          "1/2",
-          "9/10"
-        ],
-        "answer": 1,
-        "explanation": "Change 2/5 into tenths: 7/10 − 4/10 = 3/10.",
-        "image": ""
-      },
-      {
         "q": "The LCM of 4, 6 and 9 is",
         "options": [
           "24",
@@ -18545,6 +20021,276 @@
         "image": ""
       },
       {
+        "q": "18/24 in simplest form is",
+        "options": [
+          "3/4",
+          "9/12",
+          "6/8",
+          "2/3"
+        ],
+        "answer": 0,
+        "explanation": "Divide the top and the bottom by 6: 18/24 = 3/4.",
+        "image": ""
+      },
+      {
+        "q": "Which fraction is the same amount as 3/5?",
+        "options": [
+          "5/3",
+          "6/8",
+          "9/15",
+          "3/10"
+        ],
+        "answer": 2,
+        "explanation": "Multiply the top and the bottom by 3: 3/5 = 9/15.",
+        "image": ""
+      },
+      {
+        "q": "17/4 written as a mixed number is",
+        "options": [
+          "3 1/4",
+          "4 1/4",
+          "4 3/4",
+          "1 4/17"
+        ],
+        "answer": 1,
+        "explanation": "17 ÷ 4 = 4 remainder 1, so 17/4 = 4 1/4.",
+        "image": ""
+      },
+      {
+        "q": "In the fraction 7/9, the numerator is",
+        "options": [
+          "9",
+          "7",
+          "16",
+          "2"
+        ],
+        "answer": 1,
+        "explanation": "The numerator is the top number.",
+        "image": ""
+      },
+      {
+        "q": "1/4 + 1/2 × 1/3 =",
+        "options": [
+          "1/4",
+          "5/12",
+          "1/2",
+          "3/8"
+        ],
+        "answer": 1,
+        "explanation": "Multiply first: 1/2 × 1/3 = 1/6. Then 1/4 + 1/6 = 3/12 + 2/12 = 5/12.",
+        "image": ""
+      },
+      {
+        "q": "(1/2 + 1/4) × 4/9 =",
+        "options": [
+          "11/18",
+          "1/3",
+          "3/13",
+          "1/2"
+        ],
+        "answer": 1,
+        "explanation": "Brackets first: 3/4. Then 3/4 × 4/9 = 12/36 = 1/3.",
+        "image": ""
+      }
+    ],
+    "Addition of Fractions": [
+      {
+        "q": "3/5 + 1/3 =",
+        "options": [
+          "14/15",
+          "4/8",
+          "4/15",
+          "1 1/15"
+        ],
+        "answer": 0,
+        "explanation": "The LCM of 5 and 3 is 15: 9/15 + 5/15 = 14/15.",
+        "image": ""
+      },
+      {
+        "q": "2/9 + 4/9 =",
+        "options": [
+          "6/18",
+          "2/3",
+          "8/9",
+          "1/3"
+        ],
+        "answer": 1,
+        "explanation": "Add the tops: 6/9, which simplifies to 2/3.",
+        "image": ""
+      },
+      {
+        "q": "1/4 + 5/6 =",
+        "options": [
+          "6/10",
+          "1 1/6",
+          "1 1/12",
+          "5/24"
+        ],
+        "answer": 2,
+        "explanation": "The LCM is 12: 3/12 + 10/12 = 13/12 = 1 1/12.",
+        "image": ""
+      },
+      {
+        "q": "1 1/2 + 2 2/3 =",
+        "options": [
+          "3 3/5",
+          "4 1/6",
+          "3 1/6",
+          "4 2/3"
+        ],
+        "answer": 1,
+        "explanation": "Wholes: 3. Fractions: 3/6 + 4/6 = 7/6 = 1 1/6. Total 4 1/6.",
+        "image": ""
+      },
+      {
+        "q": "1/2 + 1/3 + 1/6 =",
+        "options": [
+          "3/11",
+          "5/6",
+          "1/2",
+          "1"
+        ],
+        "answer": 3,
+        "explanation": "In sixths: 3/6 + 2/6 + 1/6 = 6/6 = 1.",
+        "image": ""
+      },
+      {
+        "q": "To add 3/4 and 2/5, first change both fractions into",
+        "options": [
+          "ninths",
+          "twentieths",
+          "fifths",
+          "tenths"
+        ],
+        "answer": 1,
+        "explanation": "The LCM of 4 and 5 is 20.",
+        "image": ""
+      },
+      {
+        "q": "Mutale drinks 1/4 litre of milk in the morning and 1/2 litre at night. How much milk is that?",
+        "options": [
+          "2/6 litre",
+          "1/6 litre",
+          "3/4 litre",
+          "1 litre"
+        ],
+        "answer": 2,
+        "explanation": "1/4 + 2/4 = 3/4 litre.",
+        "image": ""
+      },
+      {
+        "q": "3 3/8 + 1 7/8 =",
+        "options": [
+          "4 10/16",
+          "5 1/4",
+          "4 1/4",
+          "5 3/8"
+        ],
+        "answer": 1,
+        "explanation": "Wholes: 4. Eighths: 3/8 + 7/8 = 10/8 = 1 1/4. Total 5 1/4.",
+        "image": ""
+      }
+    ],
+    "Subtraction of Fractions": [
+      {
+        "q": "7/10 − 2/5 =",
+        "options": [
+          "5/5",
+          "3/10",
+          "1/2",
+          "9/10"
+        ],
+        "answer": 1,
+        "explanation": "Change 2/5 into tenths: 7/10 − 4/10 = 3/10.",
+        "image": ""
+      },
+      {
+        "q": "5/7 − 2/7 =",
+        "options": [
+          "3/14",
+          "7/7",
+          "3/7",
+          "2/7"
+        ],
+        "answer": 2,
+        "explanation": "Same denominators: take away the tops, 5 − 2 = 3.",
+        "image": ""
+      },
+      {
+        "q": "3/4 − 1/6 =",
+        "options": [
+          "2/2",
+          "7/12",
+          "1/2",
+          "5/12"
+        ],
+        "answer": 1,
+        "explanation": "The LCM is 12: 9/12 − 2/12 = 7/12.",
+        "image": ""
+      },
+      {
+        "q": "3 1/2 − 1 3/4 =",
+        "options": [
+          "2 1/4",
+          "1 3/4",
+          "1 1/4",
+          "2 3/4"
+        ],
+        "answer": 1,
+        "explanation": "Borrow a whole: 2 6/4 − 1 3/4 = 1 3/4.",
+        "image": ""
+      },
+      {
+        "q": "5 − 2 1/3 =",
+        "options": [
+          "3 1/3",
+          "3 2/3",
+          "2 1/3",
+          "2 2/3"
+        ],
+        "answer": 3,
+        "explanation": "Write 5 as 4 3/3: 4 3/3 − 2 1/3 = 2 2/3.",
+        "image": ""
+      },
+      {
+        "q": "To work out 6 1/5 − 2 4/5 you first",
+        "options": [
+          "add the fractions",
+          "borrow a whole from the 6",
+          "take 1/5 away from 4/5",
+          "multiply by 5"
+        ],
+        "answer": 1,
+        "explanation": "1/5 is smaller than 4/5, so borrow a whole: 6 1/5 becomes 5 6/5.",
+        "image": ""
+      },
+      {
+        "q": "4 2/9 − 1 5/9 =",
+        "options": [
+          "3 1/3",
+          "2 2/3",
+          "2 1/3",
+          "3 3/9"
+        ],
+        "answer": 1,
+        "explanation": "Borrow a whole: 3 11/9 − 1 5/9 = 2 6/9 = 2 2/3.",
+        "image": ""
+      },
+      {
+        "q": "A bag of sugar weighs 2 kg. Mrs Zulu uses 3/4 kg. How much is left?",
+        "options": [
+          "1 3/4 kg",
+          "1/4 kg",
+          "1 1/4 kg",
+          "2 3/4 kg"
+        ],
+        "answer": 2,
+        "explanation": "Write 2 as 1 4/4: 1 4/4 − 3/4 = 1 1/4 kg.",
+        "image": ""
+      }
+    ],
+    "Multiplication of Fractions": [
+      {
         "q": "4/9 × 3/8 =",
         "options": [
           "1/6",
@@ -18556,6 +20302,92 @@
         "explanation": "4 × 3 = 12 and 9 × 8 = 72, and 12/72 = 1/6.",
         "image": ""
       },
+      {
+        "q": "2/5 × 5/6 =",
+        "options": [
+          "7/11",
+          "1/3",
+          "1/2",
+          "3/5"
+        ],
+        "answer": 1,
+        "explanation": "Cancel the 5s: 2/1 × 1/6 = 2/6 = 1/3.",
+        "image": ""
+      },
+      {
+        "q": "6 × 3/4 =",
+        "options": [
+          "18/24",
+          "3/24",
+          "4 1/2",
+          "6 3/4"
+        ],
+        "answer": 2,
+        "explanation": "6/1 × 3/4 = 18/4 = 4 1/2.",
+        "image": ""
+      },
+      {
+        "q": "3/4 of 36 =",
+        "options": [
+          "9",
+          "27",
+          "48",
+          "33"
+        ],
+        "answer": 1,
+        "explanation": "36 ÷ 4 = 9, and 9 × 3 = 27.",
+        "image": ""
+      },
+      {
+        "q": "1 1/2 × 1 1/3 =",
+        "options": [
+          "1 1/6",
+          "2 1/6",
+          "1 5/6",
+          "2"
+        ],
+        "answer": 3,
+        "explanation": "3/2 × 4/3 = 12/6 = 2.",
+        "image": ""
+      },
+      {
+        "q": "2 2/5 × 1 1/4 =",
+        "options": [
+          "2 2/20",
+          "3",
+          "3 3/5",
+          "2 1/2"
+        ],
+        "answer": 1,
+        "explanation": "12/5 × 5/4 = 60/20 = 3.",
+        "image": ""
+      },
+      {
+        "q": "Before you multiply 7/12 × 4/21, you can cancel",
+        "options": [
+          "7 with 12 and 4 with 21",
+          "7 with 21 and 4 with 12",
+          "12 with 21 only",
+          "nothing"
+        ],
+        "answer": 1,
+        "explanation": "7 goes into 21, and 4 goes into 12. The answer is 1/9.",
+        "image": ""
+      },
+      {
+        "q": "A plot of land is 3 1/2 m long and 2 m wide. Its area is",
+        "options": [
+          "5 1/2 m²",
+          "6 m²",
+          "7 m²",
+          "7 1/2 m²"
+        ],
+        "answer": 2,
+        "explanation": "7/2 × 2 = 7 m².",
+        "image": ""
+      }
+    ],
+    "Division of Fractions": [
       {
         "q": "The reciprocal of 7/2 is",
         "options": [
@@ -18577,31 +20409,67 @@
           "3/5"
         ],
         "answer": 2,
-        "explanation": "Each whole holds 3 thirds, so 5 wholes hold 15 thirds: 5 × 3 = 15.",
+        "explanation": "Each whole holds 3 thirds, so 5 wholes hold 15 thirds.",
         "image": ""
       },
       {
-        "q": "3 1/2 − 1 3/4 =",
+        "q": "3/4 ÷ 3/8 =",
         "options": [
-          "2 1/4",
-          "1 3/4",
-          "1 1/4",
-          "2 3/4"
-        ],
-        "answer": 1,
-        "explanation": "7/2 − 7/4 = 14/4 − 7/4 = 7/4 = 1 3/4.",
-        "image": ""
-      },
-      {
-        "q": "1/4 + 1/2 × 1/3 =",
-        "options": [
-          "1/4",
-          "5/12",
+          "9/32",
+          "2",
           "1/2",
-          "3/8"
+          "6/12"
         ],
         "answer": 1,
-        "explanation": "Multiply first: 1/2 × 1/3 = 1/6. Then 1/4 + 1/6 = 3/12 + 2/12 = 5/12.",
+        "explanation": "3/4 × 8/3 = 24/12 = 2.",
+        "image": ""
+      },
+      {
+        "q": "2/3 ÷ 4 =",
+        "options": [
+          "8/3",
+          "2 2/3",
+          "1/2",
+          "1/6"
+        ],
+        "answer": 3,
+        "explanation": "2/3 × 1/4 = 2/12 = 1/6.",
+        "image": ""
+      },
+      {
+        "q": "1 1/4 ÷ 5/8 =",
+        "options": [
+          "25/32",
+          "2",
+          "1/2",
+          "1 1/2"
+        ],
+        "answer": 1,
+        "explanation": "5/4 × 8/5 = 40/20 = 2.",
+        "image": ""
+      },
+      {
+        "q": "To work out 5/6 ÷ 2/3 you",
+        "options": [
+          "work out 6/5 × 2/3",
+          "work out 5/6 × 3/2",
+          "work out 6/5 × 3/2",
+          "add 5/6 and 3/2"
+        ],
+        "answer": 1,
+        "explanation": "Keep the first, change ÷ to ×, flip the second.",
+        "image": ""
+      },
+      {
+        "q": "3 1/3 ÷ 1 2/3 =",
+        "options": [
+          "5 5/9",
+          "1/2",
+          "2",
+          "2 1/3"
+        ],
+        "answer": 2,
+        "explanation": "10/3 ÷ 5/3 = 10/3 × 3/5 = 2.",
         "image": ""
       },
       {

@@ -214,7 +214,7 @@ function attributeToRows(rows, items, getName) {
  * subject second, because a note filed under another term is still this
  * topic's note.
  */
-function findNoteForRow(row, termNotes, subjectNotes) {
+function findNoteForRow(row, termNotes, subjectNotes, strandStems = []) {
   const name = clean(row?.name)
   if (!name) return null
   const needle = name.toLowerCase()
@@ -224,12 +224,45 @@ function findNoteForRow(row, termNotes, subjectNotes) {
       const named = pool.find((n) => clean(n?.title) === row.note)
       if (named) return named
     }
-    return pool.find((n) => lower(n?.topic) === needle)
-      || pool.find((n) => lower(n?.title).includes(needle))
-      || bestTitleMatch(pool, name, (n) => n?.topic || n?.title)
+    const fits = pool.filter((n) => !namesOtherStrand(row, n?.title, strandStems))
+    if (fits.length === 0) return null
+    return fits.find((n) => lower(n?.topic) === needle)
+      || fits.find((n) => lower(n?.title).includes(needle))
+      || bestTitleMatch(fits, name, (n) => n?.topic || n?.title)
       || null
   }
   return findIn(termNotes) || findIn(subjectNotes) || null
+}
+
+/** "Fractions" → "fraction", so a strand matches a title singular or plural. */
+const strandStem = (strand) => lower(strand).replace(/s$/, '')
+
+/** Every distinct parent-topic stem among the rows, for {@link namesOtherStrand}. */
+function strandStemsOf(rows) {
+  const stems = new Set()
+  for (const row of rows) {
+    const stem = typeof row?.strand === 'string' ? strandStem(row.strand) : ''
+    if (stem.length >= 4) stems.add(stem)
+  }
+  return [...stems]
+}
+
+/**
+ * Is this note plainly about a DIFFERENT parent topic than the row's?
+ *
+ * Sub-topic names repeat across parents: Grade 7 Mathematics has
+ * "Multiplication" and "Division" under both Fractions and Decimals. Without
+ * this, "Multiplication of Fractions" opened from the Decimals row too,
+ * because its title contains the row's name. A note that names another
+ * parent topic, and not the row's own, is left to that topic's rows. Titles
+ * that name no parent topic are untouched, so other subjects match as before.
+ */
+function namesOtherStrand(row, title, stems) {
+  const own = typeof row?.strand === 'string' ? strandStem(row.strand) : ''
+  if (!own || stems.length < 2) return false
+  const t = lower(title)
+  if (t.includes(own)) return false
+  return stems.some((stem) => stem !== own && t.includes(stem))
 }
 
 /**
@@ -303,6 +336,7 @@ export function buildSubjectTopics({
     }
   }
 
+  const strandStems = strandStemsOf(rows)
   const quizBuckets = attributeToRows(rows, subjectQuizzes, (q) => q?.topic)
   const keyBuckets = attributeToRows(
     rows,
@@ -311,7 +345,7 @@ export function buildSubjectTopics({
   )
 
   return rows.map((row, i) => {
-    const noteTarget = findNoteForRow(row, termNotes, subjectNotes)
+    const noteTarget = findNoteForRow(row, termNotes, subjectNotes, strandStems)
     const noteRead = Boolean(noteTarget && readNoteIds.has(noteTarget.id))
     const noteOpened = Boolean(noteTarget && openedNoteIds.has(noteTarget.id))
 
