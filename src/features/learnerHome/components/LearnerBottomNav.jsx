@@ -27,6 +27,20 @@ import {
   tabNavAction, previousPathFor, readHistoryIdx, TAB_FROM_HOME, declarePageParent,
 } from '../../../shared/utils/navHistoryCore.js'
 
+// Smooth, unless the learner asked the system for less motion. The plain
+// two-argument call is the fallback for WebViews that refuse the options form.
+function scrollPageToTop() {
+  let reduce = false
+  try {
+    reduce = Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches)
+  } catch { /* treat as no preference */ }
+  try {
+    window.scrollTo({ top: 0, behavior: reduce ? 'auto' : 'smooth' })
+  } catch {
+    window.scrollTo(0, 0)
+  }
+}
+
 export default function LearnerBottomNav({ homePath, learnerRoutesOpen }) {
   // LinkedIn-style auto-hide, in step with the topbar: the bar folds down
   // while the learner scrolls into the page and returns on the first
@@ -80,15 +94,28 @@ export default function LearnerBottomNav({ homePath, learnerRoutesOpen }) {
               key={tab.to}
               to={tab.to}
               end={tab.end}
-              replace={planned.type === 'replace' || planned.type === 'pop'}
+              // 'none' is the tab already showing: if the link runs at all (a
+              // filtered list going back to its plain screen) it must not add
+              // a second entry for the same tab.
+              replace={planned.type === 'replace' || planned.type === 'pop' || planned.type === 'none'}
               state={planned.state}
               onClick={(event) => {
                 // Leave modified clicks (new tab, etc.) to the browser.
                 if (event.defaultPrevented || event.button !== 0
                   || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
-                if (actionFor(tab.to).type === 'pop') {
+                const action = actionFor(tab.to)
+                if (action.type === 'pop') {
                   event.preventDefault()
                   navigate(-1)
+                  return
+                }
+                // Tapping the tab you are already on goes to the top of it
+                // and leaves history alone. With a query or hash on the URL
+                // (a filtered list) the link is left to run instead: it
+                // replaces the entry with the tab's plain first screen.
+                if (action.type === 'none' && !location.search && !location.hash) {
+                  event.preventDefault()
+                  scrollPageToTop()
                 }
               }}
               aria-label={label}
