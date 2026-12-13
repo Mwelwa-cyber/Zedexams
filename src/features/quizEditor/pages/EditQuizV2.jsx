@@ -97,6 +97,7 @@ import PastPaperReferenceBanner from '../components/PastPaperReferenceBanner'
 import QuizEditorActionBar from '../components/QuizEditorActionBar'
 import QuizEditorFloatingNav from '../components/QuizEditorFloatingNav'
 import QuestionJumpStrip from '../components/QuestionJumpStrip'
+import PaperSidePanel from '../components/PaperSidePanel'
 import { collectJumpItems } from '../lib/questionJump'
 import QuizValidationChecklist from '../components/QuizValidationChecklist'
 import ReimportDiffModal from '../components/ReimportDiffModal'
@@ -837,11 +838,51 @@ export default function EditQuizV2() {
     dismissed: durationHintDismissed,
   })
   // Holds a Promise<provider>, not the provider, so the ref can be claimed
-  // SYNCHRONOUSLY before the dynamic import's await — see openSourcePageCrop.
+  // SYNCHRONOUSLY before the dynamic import's await — see getPaperPageProvider.
   const paperPageProviderRef = useRef(null)
   const [pageCropLoading, setPageCropLoading] = useState(false)
   useEffect(() => () => {
     paperPageProviderRef.current?.then((provider) => provider.dispose?.()).catch(() => {})
+  }, [])
+  // The ONE page provider for this editor, shared by "Crop from page" and the
+  // paper panel so the paper is downloaded once. Returns Promise<provider>.
+  const getPaperPageProvider = useCallback(function getPaperPageProvider() {
+    if (!sourcePaperId) return Promise.reject(new Error('This quiz has no linked paper.'))
+    if (!paperPageProviderRef.current) {
+      // Claimed before any await. Two callers in the same tick (a double
+      // click, or the panel and a crop together) must get the SAME promise: a
+      // check-then-assign either side of the import's await would build a
+      // SECOND provider and orphan the first, whose object URLs only its own
+      // dispose() revokes — and the unmount cleanup can only reach the one
+      // still in the ref.
+      const pending = import('../lib/paperPageProvider.js')
+        .then(({ createPaperPageProvider }) => createPaperPageProvider(sourcePaperId))
+      // A failed import must not poison the ref — released so a retry rebuilds,
+      // the same rule renderPage() already applies to its own page cache.
+      pending.catch(() => {
+        if (paperPageProviderRef.current === pending) paperPageProviderRef.current = null
+      })
+      paperPageProviderRef.current = pending
+    }
+    return paperPageProviderRef.current
+  }, [sourcePaperId])
+
+  // The paper beside the questions (components/PaperSidePanel.jsx). Page and
+  // zoom are kept here so closing and reopening the panel returns to the same
+  // place. Session only — nothing about the panel is saved on the quiz.
+  const [paperPanelOpen, setPaperPanelOpen] = useState(false)
+  const [paperPanelPage, setPaperPanelPage] = useState(1)
+  const [paperPanelZoom, setPaperPanelZoom] = useState(1)
+  const openPaperPanel = useCallback(function openPaperPanel() { setPaperPanelOpen(true) }, [])
+  const closePaperPanel = useCallback(function closePaperPanel() { setPaperPanelOpen(false) }, [])
+  // "Show on paper" on a question whose page is known.
+  // What the admin is looking at in the panel, for callbacks that must not
+  // change identity on every page turn (they are props of every card).
+  const paperPanelViewRef = useRef({ open: false, page: 1 })
+  paperPanelViewRef.current = { open: paperPanelOpen, page: paperPanelPage }
+  const showPageOnPaper = useCallback(function showPageOnPaper(page) {
+    setPaperPanelPage(page)
+    setPaperPanelOpen(true)
   }, [])
   // The page an admin last cropped from in this session. A question added by
   // hand has no recorded page, and papers are cropped front to back, so the
@@ -857,8 +898,13 @@ export default function EditQuizV2() {
   // question, the index inside the passage otherwise).
   const openSourcePageCrop = useCallback(async function openSourcePageCrop(kind, sectionIndex, source, pageOverride, option = null) {
     if (!sourcePaperId || pageCropLoading) return
-    // No known page (a question or map added by hand) opens on the page last
-    // cropped from, else page 1; the modal's Prev/Next buttons do the rest.
+    // No known page (a question or map added by hand) opens on the page the
+    // paper panel is showing if it is open — that is the page being read —
+    // else on the page last cropped from, else page 1; the modal's Prev/Next
+    // buttons do the rest.
+    const rememberedPage = paperPanelViewRef.current.open
+      ? paperPanelViewRef.current.page
+      : lastCropPageRef.current
     let page
     if (pageOverride != null) {
       page = Number.parseInt(pageOverride, 10)
@@ -867,34 +913,18 @@ export default function EditQuizV2() {
         questionKey: source?.localId,
         source,
         remembered: lastOptionCropRef.current,
-        rememberedPage: lastCropPageRef.current,
+        rememberedPage,
       })
     } else {
       page = resolveCropStartPage({
         sourcePage: source?.figureMeta?.sourcePage ?? source?.sourcePage,
-        rememberedPage: lastCropPageRef.current,
+        rememberedPage,
       })
     }
     if (!Number.isInteger(page) || page < 1) return
     setPageCropLoading(true)
     try {
-      if (!paperPageProviderRef.current) {
-        // Claimed before any await. `pageCropLoading` is React state, so a
-        // second click in the same tick still reads it false and gets past the
-        // guard above; a check-then-assign either side of the import's await
-        // would then build a SECOND provider and orphan the first, whose object
-        // URLs only its own dispose() revokes — and the unmount cleanup can
-        // only reach the one still in the ref.
-        const pending = import('../lib/paperPageProvider.js')
-          .then(({ createPaperPageProvider }) => createPaperPageProvider(sourcePaperId))
-        // A failed import must not poison the ref — released so a retry rebuilds,
-        // the same rule renderPage() already applies to its own page cache.
-        pending.catch(() => {
-          if (paperPageProviderRef.current === pending) paperPageProviderRef.current = null
-        })
-        paperPageProviderRef.current = pending
-      }
-      const provider = await paperPageProviderRef.current
+      const provider = await getPaperPageProvider()
       const [imageUrl, pageCount] = await Promise.all([
         provider.getPageImage(page),
         provider.getPageCount().catch(() => null),
@@ -913,7 +943,7 @@ export default function EditQuizV2() {
     } finally {
       setPageCropLoading(false)
     }
-  }, [sourcePaperId, pageCropLoading, show])
+  }, [sourcePaperId, pageCropLoading, show, getPaperPageProvider])
   const requestStandaloneCropFromPage = useCallback(function requestStandaloneCropFromPage(sectionIndex, question) {
     openSourcePageCrop('standalone', sectionIndex, question)
   }, [openSourcePageCrop])
@@ -2384,7 +2414,10 @@ export default function EditQuizV2() {
   return (
     // Bottom padding makes room for the sticky QuizEditorActionBar — without
     // it the bar floats over the page's own Save buttons on short quizzes.
-    <div className="theme-text space-y-5 pb-32 sm:pb-28">
+    // With the paper panel docked (xl and up) the page and its fixed bars make
+    // room for it through --quiz-paper-panel-w; the value must match the
+    // panel's own `xl:w-[…]` in PaperSidePanel.jsx.
+    <div className={`theme-text space-y-5 pb-32 sm:pb-28${paperPanelOpen ? ' xl:[--quiz-paper-panel-w:min(42vw,640px)] xl:pr-[var(--quiz-paper-panel-w)]' : ''}`}>
       <SeoHelmet title={form.title ? `Edit: ${form.title}` : 'Edit quiz'} noIndex />
       <UndoRemoveBar
         pending={pendingUndo}
@@ -2652,6 +2685,18 @@ export default function EditQuizV2() {
             </div>
           </details>
           {/* Numbered jump strip, pinned while the questions scroll. */}
+          {sourcePaperId && !paperPanelOpen && (
+            <div className="flex justify-end">
+              <button
+                type="button"
+                onClick={openPaperPanel}
+                className="theme-card theme-border theme-text min-h-0 rounded-xl border px-3 py-2 text-sm font-black hover:bg-black/5"
+                title="Show the paper's pages beside the questions"
+              >
+                📄 Show paper
+              </button>
+            </div>
+          )}
           <QuestionJumpStrip items={jumpItems} onJump={jumpToQuestion} />
           <QuizSectionsEditor
             variant="edit"
@@ -2701,6 +2746,7 @@ export default function EditQuizV2() {
             onAutoGroupComprehension={handleAutoGroupComprehension}
             onMoveQuestionToPassage={handleMoveQuestionToPassage}
             onMergeSections={mergeSelectedSections}
+            onShowOnPaper={sourcePaperId ? showPageOnPaper : undefined}
           />
           {deletedIds.length > 0 && (
             <div className="flex items-center gap-2 rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
@@ -2875,7 +2921,20 @@ export default function EditQuizV2() {
         onPublish={isAdmin ? () => handleSave('published') : null}
         busy={saving || anyUploading}
         showPublish={isAdmin}
+        onShowPaper={sourcePaperId && !paperPanelOpen ? openPaperPanel : null}
       />
+
+      {sourcePaperId && (
+        <PaperSidePanel
+          open={paperPanelOpen}
+          getProvider={getPaperPageProvider}
+          page={paperPanelPage}
+          zoom={paperPanelZoom}
+          onPageChange={setPaperPanelPage}
+          onZoomChange={setPaperPanelZoom}
+          onClose={closePaperPanel}
+        />
+      )}
 
       {/* Pre-publish checklist. Opened either by clicking the "X to fix"
           pill in the action bar or by attempting Publish with errors. */}

@@ -939,3 +939,32 @@ describe('QuizSectionsEditor — collapsing question cards', () => {
     expect(screen.getByRole('button', { name: 'Collapse' })).toBeInTheDocument()
   })
 })
+
+describe('QuizSectionsEditor — "Show on paper"', () => {
+  const withPage = id => standaloneSection(id, { localId: `${id}-q`, figureMeta: { sourcePage: 6 } })
+
+  it('a question with a known page offers it and hands the page over', () => {
+    const onShowOnPaper = vi.fn()
+    const sections = [withPage('a'), standaloneSection('b', { localId: 'b-q' })]
+    renderEditor({ sections, questionNumbers: { 'a-q': 1, 'b-q': 2 }, totalQuestions: 2, onShowOnPaper })
+    // Only the question with a page gets the link.
+    const links = screen.getAllByRole('button', { name: /Show page \d+ on the paper/ })
+    expect(links).toHaveLength(1)
+    fireEvent.click(links[0])
+    expect(onShowOnPaper).toHaveBeenCalledWith(6)
+  })
+
+  it('a question under a passage offers it too', () => {
+    const onShowOnPaper = vi.fn()
+    const sections = [passageSection('p', [emptyQuestion({ localId: 'p-q1', text: 'Under passage', sourcePage: 4 })])]
+    renderEditor({ sections, questionNumbers: { 'p-q1': 1 }, totalQuestions: 1, onShowOnPaper })
+    fireEvent.click(screen.getByRole('button', { name: 'Show page 4 on the paper' }))
+    expect(onShowOnPaper).toHaveBeenCalledWith(4)
+  })
+
+  it('nothing is offered when the page has no paper panel to turn', () => {
+    const sections = [withPage('a')]
+    renderEditor({ sections, questionNumbers: { 'a-q': 1 }, totalQuestions: 1 })
+    expect(screen.queryByRole('button', { name: /on the paper/ })).toBeNull()
+  })
+})
