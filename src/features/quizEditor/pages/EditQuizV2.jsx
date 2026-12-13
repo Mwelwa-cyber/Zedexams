@@ -1348,7 +1348,8 @@ export default function EditQuizV2() {
     // uploaded (imageUploadPatches.js) — nothing is cleared up front, so a
     // failed upload has nothing to restore. Only "was there one" is read,
     // for the first-picture position default below.
-    const prevImageUrl = sectionsRef.current?.[sectionIndex]?.question?.imageUrl || ''
+    const prevQuestion = sectionsRef.current?.[sectionIndex]?.question
+    const prevImageUrl = prevQuestion?.imageUrl || (prevQuestion?.imageDiagram ? 'diagram' : '')
     // Resolve the section by stable id so reordering/deleting a section mid
     // upload can't strand its `imageUploading` flag on the wrong card.
     const sectionId = sectionsRef.current?.[sectionIndex]?.id
@@ -1377,10 +1378,9 @@ export default function EditQuizV2() {
           ...section.question,
           ...(uploadSuccessPatch(imageUrl, { isQuestion: true }) || uploadFailurePatch()),
           ...successExtras(onSuccessPatch),
-          // A past paper prints the figure below the question, so a
-          // question's FIRST picture defaults there; a chosen position stays.
+          // A question's FIRST figure defaults to below the text; a chosen
+          // position stays.
           imagePosition: imagePositionForUpload({
-            isPastPaperQuiz: Boolean(sourcePaperId),
             previousImageUrl: prevImageUrl,
             currentPosition: section.question.imagePosition,
           }),
@@ -1398,7 +1398,7 @@ export default function EditQuizV2() {
       }))
       show(uploadErrorMessage(error, appCheckStateSafe()), true)
     }
-  }, [show, updateSectionById, currentUser, sourcePaperId])
+  }, [show, updateSectionById, currentUser])
 
   const removeStandaloneQuestionImage = useCallback(function removeStandaloneQuestionImage(sectionIndex) {
     updateSection(sectionIndex, section => ({

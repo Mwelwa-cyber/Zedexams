@@ -26,6 +26,7 @@ import { richTextToPlainText } from '../../../utils/quizRichText.js'
 import TickPagePreview from './TickPagePreview'
 import { hasTickPage } from '../../../utils/tickPageCore.js'
 import { figureIsTickPageFallback } from '../lib/tickPageEditor.js'
+import { imagePositionForUpload } from '../lib/paperCropDefaults.js'
 import { safeImageSrc } from '../../../shared/utils/safeImageSrc.js'
 import DiagramSvg from '../../../curriculum/diagrams/DiagramSvg.jsx'
 import DiagramPicker from '../../../curriculum/diagrams/DiagramPicker.jsx'
@@ -906,8 +907,8 @@ function AddOptionButton({ question, theme, onApply }) {
 }
 
 const IMAGE_POSITION_OPTIONS = [
-  { value: 'above', label: 'Image above text (default)' },
-  { value: 'below', label: 'Image below text' },
+  { value: 'below', label: 'Image below text (default)' },
+  { value: 'above', label: 'Image above text' },
   { value: 'left', label: 'Image left of text' },
   { value: 'right', label: 'Image right of text' },
   { value: 'inline', label: 'Image inline with text' },
@@ -1778,6 +1779,10 @@ const StandaloneQuestionCard = memo(function StandaloneQuestionCard({
             // Pick one clears the other so the renderer never has to choose.
             if (question.imageUrl) set('imageUrl', null)
             set('imageDiagram', diagram)
+            // A question's FIRST figure defaults to below the text.
+            if (!question.imageUrl && !question.imageDiagram && !question.imagePosition) {
+              set('imagePosition', imagePositionForUpload({ currentPosition: question.imagePosition }))
+            }
           } else if (diagramTarget.kind === 'option') {
             const i = diagramTarget.optionIndex
             const existing = Array.isArray(question.optionMedia) && question.optionMedia[i]

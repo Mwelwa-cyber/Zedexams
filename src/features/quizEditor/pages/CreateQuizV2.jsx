@@ -39,6 +39,7 @@ import { validateStandaloneQuestion as sharedValidateStandaloneQuestion, collect
 import { isSaveableGrade, GRADE_REQUIRED_MESSAGE } from '../../../shared/schemas/quiz.js'
 import { assertNoBlobImageUrls } from '../../../utils/importedQuizAssets.js'
 import QuizSectionsEditor from '../components/QuizSectionsEditor'
+import { imagePositionForUpload } from '../lib/paperCropDefaults.js'
 import QuizEditorPreviewPanel from '../components/QuizEditorPreviewPanel'
 import QuizValidationChecklist from '../components/QuizValidationChecklist'
 import ConfirmDialog from '../../../shared/components/ConfirmDialog'
@@ -972,6 +973,12 @@ export default function CreateQuizV2() {
         imageUploadStep: 'compressing',
         imageUrl: '',
         imageAssetId: '',
+        // A question's FIRST figure defaults to below the text; read here,
+        // before the old picture is cleared.
+        imagePosition: imagePositionForUpload({
+          previousImageUrl: section.question.imageUrl || section.question.imageDiagram,
+          currentPosition: section.question.imagePosition,
+        }),
       },
     }))
 
