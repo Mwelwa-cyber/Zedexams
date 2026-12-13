@@ -49,6 +49,8 @@ import {
   speedAtTown,
   steer,
   troubleWords,
+  upcomingWords,
+  VOICE_LOOKAHEAD_WORDS,
   wordsForTown,
 } from '../src/features/games/lib/spellingRideCore.js'
 import {
@@ -710,6 +712,52 @@ test('the cohort report names no learner, in its output or its CSV', () => {
     assert.ok(!serialised.includes(field), `the cohort table carries "${field}"`)
   }
   assert.equal(cohortCsv(out).split('\n')[0].startsWith('word,'), true)
+})
+
+/* ══ Voice lookahead ═════════════════════════════════════════════════ */
+
+test('the ride picks its next words early, so the voice can fetch them before they are announced', () => {
+  const ride = createRide({ mode: 'dictation', difficulty: 'medium', items: ITEMS, seed: 'lookahead' })
+  assert.equal(upcomingWords(ride).length, VOICE_LOOKAHEAD_WORDS)
+  // Play correctly (no misses, so no repeats jump the queue) and check that
+  // every fresh word the road starts laying down is the one predicted.
+  let predicted = upcomingWords(ride)[0].word
+  let lastSpawning = ride.spawning
+  let checked = 0
+  for (let frame = 0; frame < 60 * 600 && !ride.over && checked < 12; frame += 1) {
+    let target = null
+    for (const row of ride.rows) if (!row.resolved && (!target || row.y > target.y)) target = row
+    if (target) steer(ride, target.correctLane)
+    advance(ride, 1 / 60)
+    if (ride.spawning && ride.spawning !== lastSpawning) {
+      assert.equal(ride.spawning.word, predicted, `word ${checked + 1} was not the one picked ahead`)
+      lastSpawning = ride.spawning
+      predicted = upcomingWords(ride)[0]?.word
+      checked += 1
+    }
+    if (ride.atTown && !ride.over) {
+      departTown(ride)
+      lastSpawning = ride.spawning
+      predicted = upcomingWords(ride)[0]?.word
+    }
+  }
+  assert.ok(checked >= 6, `only ${checked} words were checked`)
+})
+
+test("words picked ahead for a town are put back when the ride leaves it", () => {
+  const ride = createRide({ mode: 'spell', difficulty: 'medium', items: ITEMS, seed: 'leave-town' })
+  ride.atTown = true
+  departTown(ride)
+  const pool = new Set(wordsForTown(ITEMS, ride.townIndex).map((item) => item.word))
+  const carried = new Set(ride.carried.map((item) => item.word))
+  for (const item of upcomingWords(ride)) {
+    assert.ok(pool.has(item.word) || carried.has(item.word), `${item.word} is not a word of the new town`)
+  }
+})
+
+test('the sentence mode picks nothing ahead (it has no word to say)', () => {
+  const ride = createRide({ mode: 'choice', difficulty: 'medium', items: ITEMS, choiceItems: SPELLING_CHOICE_BANK, seed: 'c' })
+  assert.deepEqual(upcomingWords(ride), [])
 })
 
 console.log('')
