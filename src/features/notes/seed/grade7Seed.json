@@ -20894,6 +20894,13 @@
           ]
         },
         {
+          "id": "pic3",
+          "type": "image",
+          "url": "/notes/g7-eng-1-7-lscwc.jpg",
+          "caption": "Look, Say, Cover, Write, Check",
+          "size": "small"
+        },
+        {
           "id": "h10",
           "type": "heading",
           "level": 2,
