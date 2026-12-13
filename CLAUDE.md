@@ -1581,11 +1581,23 @@ studio and is recorded as seen **on open, not on close**
 cannot bring it back; unreadable storage counts as seen for the same reason.
 After that it opens only from the studio header's "How this works" button.
 
-**Lesson Plan Studio is the first and, so far, only studio wired.** Adding
+**Two studios are wired: Lesson Plan and Assessment Paper.** Adding
 another is a steps file in that studio's `lib/` (see
 `lessonPlanStudio/lib/studioGuideContent.js`), the hook, the component and a
 header button. Pass `blocked` when the visit is not a blank first look (editing
 a saved document, a link carrying its own context).
+
+- **The Assessment Paper Studio's guide never fills anything in.** A paper is
+  filed only once the teacher edits it, so its two actions are the studio's own
+  entry points ("Create with AI", "Start from a template"), offered on Home
+  only: both start a NEW paper, so from inside a paper the guide is the steps
+  and nothing else. Two triggers: a "?" button in the top bar (`TopBar`'s
+  `onHelp`) from 640px up, and a "How this works" button on Home at every
+  width — on a phone the top-bar button cost the paper title a whole line on
+  every view (measured at 320px), so it is hidden there. The guide is rendered
+  OUTSIDE `.studio-v2`, whose `button` reset strips the guide's own button
+  styles; the panel sits at z-index 90, above that studio's bottom dock (70)
+  and below its full-screen overlays (95+).
 
 - **"Try an example" is RESOLVED from the syllabus data, never hard-coded**
   (`lessonPlanStudio/lib/lessonExample.js`). Class lists, subject keys and
@@ -1605,7 +1617,8 @@ a saved document, a link carrying its own context).
   guide's first-visit opening is a second dialog on screen.
 
 Tests: `test:studio-guide`, `test:lesson-example`, `StudioGuide.spec.jsx`,
-`useStudioGuide.spec.jsx`, and the guide arm of `LessonPlanStudio.spec.jsx`.
+`useStudioGuide.spec.jsx`, the guide arm of `LessonPlanStudio.spec.jsx`, and
+`AssessmentStudio.guide.spec.jsx`.
 
 ### Secondary SBA (Forms 2–3, language subjects) is its own studio over the same output (2026-12)
 

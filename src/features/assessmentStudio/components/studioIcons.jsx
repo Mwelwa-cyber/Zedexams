@@ -22,7 +22,7 @@ import {
   BookOpen, BeakerIcon, Globe, DocumentTextIcon, ListChecks, ListOrdered, Table,
   Calculator, ArrowLeftRight, Maximize2, Minimize2, PaintBrushIcon, Target, Lightbulb,
   Camera, Scale, Files, AlignLeft, Download, Printer, User, Users, Calendar,
-  Info, Layout, Lock,
+  Info, Layout, Lock, CircleHelp,
 } from '../../../shared/components/icons'
 
 // Semantic name → icon component. Names describe ROLE, not glyph, so the
@@ -51,6 +51,7 @@ const ICONS = {
   more: Zap,
   warn: AlertTriangle,
   info: Info,
+  help: CircleHelp,
   generate: Sparkles,
   scratch: PencilLine,
   layoutRows: Menu,

@@ -3667,6 +3667,9 @@
 @media (max-width: 639px) {
   .studio-v2 .sv-app-bar-status { display: none; }
   .studio-v2 .sv-app-bar-save-label { display: none; }
+  /* Measured at 320px: the help button cost the title a whole extra line on
+     every view. On a phone "How this works" is reached from Home instead. */
+  .studio-v2 .sv-app-bar-help { display: none; }
   /* `height` becomes a minimum: a wrapped second line must grow the bar, not
      be cut off by it. */
   .studio-v2 .sv-app-bar {

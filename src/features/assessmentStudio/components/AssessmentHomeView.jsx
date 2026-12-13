@@ -3,7 +3,7 @@ import Icon from './studioIcons'
 /* ==================================================================
  * HOME VIEW
  * ================================================================== */
-export function HomeView({ recentPapers, onNewPaper, onOpenPaper, onCreateWithAi, onTemplate, onLibrary, eyebrow = 'Teacher-only · Assessment Paper Studio' }) {
+export function HomeView({ recentPapers, onNewPaper, onOpenPaper, onCreateWithAi, onTemplate, onLibrary, onHelp, eyebrow = 'Teacher-only · Assessment Paper Studio' }) {
   const draftCount = recentPapers.filter(p => (p.importStatus || '') === 'needs_review' || !p.questionCount).length
   const totalQuestions = recentPapers.reduce((sum, p) => sum + (p.questionCount || 0), 0)
 
@@ -20,6 +20,9 @@ export function HomeView({ recentPapers, onNewPaper, onOpenPaper, onCreateWithAi
             <button className="sv-btn sv-btn-cream" onClick={onTemplate}><Icon name="sections" size={15} /> Start from a template</button>
             <button className="sv-btn sv-btn-ghost" onClick={onCreateWithAi}><Icon name="ai" size={15} /> Create with AI</button>
             <button className="sv-btn sv-btn-ghost" onClick={onNewPaper}><Icon name="scratch" size={15} /> Blank paper</button>
+            {onHelp && (
+              <button className="sv-btn sv-btn-ghost" onClick={onHelp}><Icon name="help" size={15} /> How this works</button>
+            )}
           </div>
         </div>
 
