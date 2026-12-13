@@ -191,8 +191,10 @@ export default function QuizResults({
   // The finish cheer, once, as the results open. This screen is only ever
   // reached by finishing a paper (PaperQuizPage sets it on submit), so it
   // never cheers at an old result. Muted by the runner's speaker button.
-  const { playCheer } = useSoundEffects()
-  useEffect(() => { playCheer() }, [playCheer])
+  // A full score leads the cheer with Level up.
+  const { playFinish } = useSoundEffects()
+  const finishPercent = marked.percent
+  useEffect(() => { playFinish(finishPercent) }, [playFinish]) // eslint-disable-line react-hooks/exhaustive-deps -- once, as the results open
   const exam = isExam(mode)
   const showContinueLock = !exam && !unlocked && Number(freeSet?.remaining) > 0
   const band = verdictBand(marked.percent)

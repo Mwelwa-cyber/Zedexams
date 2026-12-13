@@ -15,7 +15,7 @@ class FakeAudioContext {
   createOscillator() {
     return {
       type: 'sine',
-      frequency: { setValueAtTime() {} },
+      frequency: { setValueAtTime() {}, exponentialRampToValueAtTime() {} },
       connect(node) { return node },
       start() { oscillatorsStarted += 1 },
       stop() {},
@@ -60,12 +60,48 @@ describe('quiz sounds', () => {
     )
   })
 
+  it('has every sample sound, each one short', async () => {
+    const { sfx } = await freshModules()
+    for (const name of ['right', 'wrong', 'cheer', 'ding', 'sparkle', 'levelup', 'tap', 'tick', 'buzz', 'slide']) {
+      expect(sfx.QUIZ_CUES[name], name).toBeTruthy()
+      const end = Math.max(...sfx.QUIZ_CUES[name].map(([, start, dur]) => start + dur))
+      expect(end, name).toBeLessThanOrEqual(2)
+    }
+    sfx.playCue('slide')
+    expect(oscillatorsStarted).toBe(1)
+    sfx.playCue('no-such-sound')
+    expect(oscillatorsStarted).toBe(1)
+  })
+
+  it('leads the finish cheer with Level up only on a full score', async () => {
+    const { sfx } = await freshModules()
+    sfx.playFinish(80)
+    expect(oscillatorsStarted).toBe(sfx.QUIZ_CUES.cheer.length)
+    oscillatorsStarted = 0
+    sfx.playFinish(100)
+    expect(oscillatorsStarted).toBe(sfx.QUIZ_CUES.levelup.length + sfx.QUIZ_CUES.cheer.length)
+  })
+
+  it('sparkles on every third right answer in a row', async () => {
+    const { sfx } = await freshModules()
+    expect([1, 2, 3, 4, 5, 6, 0, -3, 2.5].map(sfx.streakCue))
+      .toEqual([null, null, 'sparkle', null, null, 'sparkle', null, null, null])
+  })
+
+  it('ticks in the last 5 seconds of an exam clock and buzzes at zero', async () => {
+    const { sfx } = await freshModules()
+    expect([60, 6, 5, 1, 0, -2, NaN].map(sfx.clockCue))
+      .toEqual([null, null, 'tick', 'tick', 'buzz', 'buzz', null])
+  })
+
   it('plays nothing while muted', async () => {
     const { sfx } = await freshModules()
     sfx.setMuted(true)
     sfx.playRight()
     sfx.playWrong()
     sfx.playCheer()
+    sfx.playCue('ding')
+    sfx.playFinish(100)
     expect(oscillatorsStarted).toBe(0)
   })
 

@@ -38,6 +38,8 @@ vi.mock('../../../hooks/useSoundEffects', () => ({
     playCheer: vi.fn(),
     playRight: vi.fn(),
     playWrong: vi.fn(),
+    playCue: vi.fn(),
+    playFinish: vi.fn(),
     primeSounds: vi.fn(),
   }),
 }))

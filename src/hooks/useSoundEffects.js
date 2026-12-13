@@ -6,6 +6,7 @@
  *   - toggleMute()
  *   - playSuccess(), playClick(), playWarning()
  *   - playRight(), playWrong(), playCheer()  (quiz answer + finish cues)
+ *   - playCue(name, delay), playFinish(percent, delay)  (the other quiz cues)
  *   - primeSounds()  (call inside a click handler to satisfy iOS autoplay)
  *
  * Safe-by-design: every play call is wrapped in try/catch upstream and
@@ -25,6 +26,8 @@ import {
   playRight as playRightRaw,
   playWrong as playWrongRaw,
   playCheer as playCheerRaw,
+  playCue as playCueRaw,
+  playFinish as playFinishRaw,
   unlockOnFirstTap,
 } from '../utils/soundEffects'
 
@@ -57,6 +60,8 @@ export default function useSoundEffects() {
   const playRight   = useCallback(() => { try { playRightRaw() }   catch {} }, [])
   const playWrong   = useCallback(() => { try { playWrongRaw() }   catch {} }, [])
   const playCheer   = useCallback(() => { try { playCheerRaw() }   catch {} }, [])
+  const playCue     = useCallback((name, delay) => { try { playCueRaw(name, delay) } catch {} }, [])
+  const playFinish  = useCallback((pct, delay) => { try { playFinishRaw(pct, delay) } catch {} }, [])
 
   return {
     isMuted: muted,
@@ -69,5 +74,7 @@ export default function useSoundEffects() {
     playRight,
     playWrong,
     playCheer,
+    playCue,
+    playFinish,
   }
 }

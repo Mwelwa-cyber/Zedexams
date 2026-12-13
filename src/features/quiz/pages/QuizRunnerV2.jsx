@@ -23,6 +23,7 @@ import { useQuizReadAloud } from '../../../hooks/useQuizReadAloud'
 import ReadingSettingsButton from '../../../shared/components/ReadingSettingsButton'
 import SoundToggle from '../../../shared/components/SoundToggle'
 import useSoundEffects from '../../../hooks/useSoundEffects'
+import { clockCue, streakCue } from '../../../utils/soundEffects'
 import { ReadingThemePicker } from '../../learnerSettings'
 import ReadingSettingsSheet from '../../../shared/components/ReadingSettingsSheet'
 import TextToSpeechButton from '../../../shared/components/TextToSpeechButton'
@@ -324,8 +325,20 @@ export default function QuizRunnerV2() {
   // hotspot, drag-and-label, fill-in, match, sequence) without a second call
   // to forget at each. Practice only — exam mode shows no verdict, so it makes
   // no sound until the results page.
-  const { playRight, playWrong } = useSoundEffects()
+  const { playRight, playWrong, playCue } = useSoundEffects()
   const lastSoundTurn = useRef(0)
+  // Right answers in a row this run, for Sparkle on every third.
+  const rightStreak = useRef(0)
+  // Exam clock: Tick for each of the last 5 seconds, Buzz at zero — once per
+  // second value, and only while an exam is actually running.
+  const lastClockCue = useRef(null)
+  useEffect(() => {
+    if (!started || mode !== 'exam' || !endTime) return
+    if (lastClockCue.current === timeLeft) return
+    lastClockCue.current = timeLeft
+    const cue = clockCue(timeLeft)
+    if (cue) playCue(cue)
+  }, [started, mode, endTime, timeLeft, playCue])
   const [pakoTip, setPakoTip] = useState({ visible: false, text: '', isCorrect: null, questionId: null })
   const [shortText, setShortText] = useState({})
   const [aiChecking, setAiChecking] = useState({})
@@ -334,9 +347,16 @@ export default function QuizRunnerV2() {
   useEffect(() => {
     if (!feedbackType || reactionTurn === lastSoundTurn.current) return
     lastSoundTurn.current = reactionTurn
-    if (feedbackType === 'correct') playRight()
-    else playWrong()
-  }, [feedbackType, reactionTurn, playRight, playWrong])
+    if (feedbackType === 'correct') {
+      playRight()
+      rightStreak.current += 1
+      const sparkle = streakCue(rightStreak.current)
+      if (sparkle) playCue(sparkle, 0.45)
+    } else {
+      rightStreak.current = 0
+      playWrong()
+    }
+  }, [feedbackType, reactionTurn, playRight, playWrong, playCue])
   // Set when an exam is resumed after its deadline already passed — the
   // auto-submit effect finalises the saved answers instead of dropping them.
   const expiredResumeRef = useRef(false)
@@ -797,6 +817,8 @@ export default function QuizRunnerV2() {
 
   function pick(questionId, optionIndex) {
     setAnswers(current => ({ ...current, [questionId]: optionIndex }))
+    // An exam shows no verdict, so the tap only says the answer was taken.
+    if (mode !== 'practice') playCue('tap')
     if (mode === 'practice') {
       setRevealed(current => ({ ...current, [questionId]: true }))
       const currentQuestion = questions.find(question => question.id === questionId)
@@ -2349,7 +2371,14 @@ export default function QuizRunnerV2() {
               {activeSectionIndex < sections.length - 1 && (
                 <button
                   type="button"
-                  onClick={() => setActiveSectionIndex(index => Math.min(sections.length - 1, index + 1))}
+                  onClick={() => {
+                    // Ding to move on; Slide down when this page still has a
+                    // question left blank.
+                    const onPage = activeSection.kind === 'passage' ? activeSection.questions : [activeSection.question]
+                    const blank = onPage.some(q => q && answers[q.id] === undefined)
+                    playCue(blank ? 'slide' : 'ding')
+                    setActiveSectionIndex(index => Math.min(sections.length - 1, index + 1))
+                  }}
                   className="zx-sb zx-sb-primary flex-1 px-3 text-sm sm:flex-none sm:px-4"
                 >
                   Next →
