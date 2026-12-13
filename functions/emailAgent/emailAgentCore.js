@@ -42,8 +42,23 @@ const MS_PER_DAY = 24 * 60 * 60 * 1000;
 const SITE = "https://zedexams.com";
 const UNSUBSCRIBE_PATH = "/api/email/unsubscribe";
 
-const KINDS = ["welcome", "reminder"];
+// "custom" is an email an admin wrote themselves in /admin/email-drafts
+// ("Write email"). It is never drafted by the schedule and never sent by
+// Auto: it waits in the same queue for the same Approve.
+const KINDS = ["welcome", "reminder", "custom"];
 const ROLES = ["learner", "teacher"];
+
+// An email an admin writes to a group is sent in batches: one press of
+// "Approve & send" sends at most GROUP_BATCH, so one call stays well inside
+// the callable's timeout and the mailbox's sending limits. A group larger
+// than GROUP_MAX is refused when it is written.
+const GROUP_BATCH = 100;
+const GROUP_MAX = 5000;
+
+// The groups an admin can write to. A learner group may be narrowed to one
+// grade (users.grade is stored as a number or a string, so it is compared as
+// a string).
+const GROUP_ROLES = {teachers: "teacher", learners: "learner"};
 
 // Welcome only accounts created in the last WELCOME_WINDOW_DAYS: an account
 // that has been using the product for months is not "new", and a sudden
@@ -70,7 +85,7 @@ const CATEGORY = {
 };
 
 function categoryFor(kind, role) {
-  if (kind === "welcome") return CATEGORY.welcome;
+  if (kind === "welcome" || kind === "custom") return CATEGORY.welcome;
   return role === "learner" ? CATEGORY.reminder_learner : CATEGORY.reminder_teacher;
 }
 
@@ -98,7 +113,7 @@ function firstName(displayName) {
 }
 
 /** Who an email about this account is written to. */
-const AUDIENCES = ["self", "parent"];
+const SEND_TO = ["self", "parent"];
 
 /** Does this learner's email go to a parent? Anyone not explicitly 18+. */
 function isParentAudience(user) {
@@ -138,7 +153,7 @@ function parentEmailFor(user, linkedParentEmails = []) {
  * @param {object|null} user users/{uid} document
  * @param {{kind: string, parentEmails?: string[]}} opts parentEmails: emails
  *   of ACTIVE parentLinks for this learner (only consulted for a minor)
- * @return {{ok: boolean, reason: string, email?: string, role?: string, audience?: string}}
+ * @return {{ok: boolean, reason: string, email?: string, role?: string, sendTo?: string}}
  */
 function checkRecipient(user, {kind, parentEmails = []} = {}) {
   if (!user || typeof user !== "object") return {ok: false, reason: "no-profile"};
@@ -150,9 +165,9 @@ function checkRecipient(user, {kind, parentEmails = []} = {}) {
   const status = typeof user.status === "string" ? user.status.trim() : "";
   if (status === "suspended" || status === "deleted") return {ok: false, reason: `status-${status}`};
 
-  if (isParentAudience(user)) {
-    // A child under 18 is never emailed directly: the email goes to the
-    // parent. The child's own notification switches are about the child's
+  if (isParentAudience(user) && kind !== "custom") {
+    // A child under 18 is never sent a welcome or reminder directly: the
+    // email goes to the parent. The child's own notification switches are about the child's
     // inbox, so they do not decide this; the parent's "Stop these emails"
     // does, stored where the child cannot undo it (`guardian` is
     // server-written only in firestore.rules).
@@ -162,7 +177,15 @@ function checkRecipient(user, {kind, parentEmails = []} = {}) {
     if (g && g.emailOptOut === true) return {ok: false, reason: "parent-opted-out"};
     const parent = parentEmailFor(user, parentEmails);
     if (!parent) return {ok: false, reason: "no-parent-email"};
-    return {ok: true, reason: "ok", email: parent, role, audience: "parent"};
+    return {ok: true, reason: "ok", email: parent, role, sendTo: "parent"};
+  }
+
+  // An email an admin writes themselves ("custom") is written to the person
+  // it is addressed to, so it is never redirected to a parent. To a child it
+  // goes only once a parent has said yes to the account.
+  if (isParentAudience(user)) {
+    const consent = user.guardian && typeof user.guardian === "object" ? user.guardian.consentStatus : "";
+    if (consent !== "granted") return {ok: false, reason: "minor-without-guardian-consent"};
   }
 
   const email = cleanEmail(user.email);
@@ -172,7 +195,7 @@ function checkRecipient(user, {kind, parentEmails = []} = {}) {
     return {ok: false, reason: "opted-out"};
   }
 
-  return {ok: true, reason: "ok", email, role, audience: "self"};
+  return {ok: true, reason: "ok", email, role, sendTo: "self"};
 }
 
 /** Is this account new enough for a welcome? */
@@ -221,12 +244,12 @@ function draftIdFor({kind, role, uid, lastActivityDate}) {
  * @param {object} [args.details] learner reminder: {daysInactive, examsCompleted, bestPercentage}
  * @return {{subject: string, text: string}}
  */
-function buildDraft({kind, role, displayName, details = {}, audience = "self"}) {
+function buildDraft({kind, role, displayName, details = {}, sendTo = "self"}) {
   const name = firstName(displayName);
   const hi = name ? `Hi ${name},` : "Hi there,";
   const sign = "The ZedExams team";
 
-  if (audience === "parent" && role === "learner") return buildParentDraft({kind, name, details, sign});
+  if (sendTo === "parent" && role === "learner") return buildParentDraft({kind, name, details, sign});
 
   if (kind === "welcome" && role === "learner") {
     return {
@@ -391,29 +414,29 @@ function linkify(escapedLine) {
   });
 }
 
-function whyLine(audience) {
-  return audience === "parent"
+function whyLine(sendTo) {
+  return sendTo === "parent"
     ? "You are getting this email because your child has a ZedExams account and gave us your address."
     : "You are getting this email because you have a ZedExams account.";
 }
 
 /** The footer every email carries. Added at send time; not editable. */
-function footerText(token, audience = "self") {
+function footerText(token, sendTo = "self") {
   return [
     "",
     "--",
-    whyLine(audience),
+    whyLine(sendTo),
     `To stop these emails, open: ${unsubscribeUrl(token)}`,
   ].join("\n");
 }
 
 /** Plain-text body as sent: the approved text plus the footer. */
-function renderText(text, token, audience = "self") {
-  return `${String(text || "").trim()}\n${footerText(token, audience)}`;
+function renderText(text, token, sendTo = "self") {
+  return `${String(text || "").trim()}\n${footerText(token, sendTo)}`;
 }
 
 /** HTML body as sent, derived from the approved text. */
-function renderHtml(text, token, audience = "self") {
+function renderHtml(text, token, sendTo = "self") {
   const paragraphs = String(text || "").trim().split(/\n{2,}/).map((block) => {
     const lines = block.split("\n").map((l) => linkify(escapeHtml(l)));
     return `<p>${lines.join("<br>")}</p>`;
@@ -423,7 +446,7 @@ function renderHtml(text, token, audience = "self") {
     "<div style=\"font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:1.5;color:#1f2937\">",
     ...paragraphs,
     "<hr style=\"border:none;border-top:1px solid #e5e7eb;margin:24px 0 12px\">",
-    `<p style="font-size:12px;color:#6b7280">${escapeHtml(whyLine(audience))} ` +
+    `<p style="font-size:12px;color:#6b7280">${escapeHtml(whyLine(sendTo))} ` +
       `<a href="${unsub}" style="color:#6b7280">Stop these emails</a>.</p>`,
     "</div>",
   ].join("\n");
@@ -438,6 +461,65 @@ function unsubscribeHeaders(token) {
 }
 
 /**
+ * The rules every subject and text must meet before anything is sent.
+ * @return {{ok: true, subject: string, text: string}|{ok: false, reason: string}}
+ */
+function checkSubjectText(subjectIn, textIn) {
+  const subject = String(subjectIn || "").trim();
+  const text = String(textIn || "").replace(/\r\n/g, "\n").trim();
+  if (!subject) return {ok: false, reason: "empty-subject"};
+  if (!text) return {ok: false, reason: "empty-text"};
+  if (subject.length > SUBJECT_MAX) return {ok: false, reason: "subject-too-long"};
+  if (text.length > BODY_MAX) return {ok: false, reason: "text-too-long"};
+  if (/[\r\n]/.test(subject)) return {ok: false, reason: "subject-has-newline"};
+  return {ok: true, subject, text};
+}
+
+function cleanGrade(value) {
+  if (value === null || value === undefined || value === "") return null;
+  const g = String(value).trim();
+  return /^[0-9]{1,2}$/.test(g) ? String(Number(g)) : undefined;
+}
+
+/**
+ * Who an admin-written email is for, from the page's input.
+ *   {type: "user", uid}
+ *   {type: "group", group: "teachers"|"learners", grade?: "7"}
+ * @return {{ok: true, audience: object}|{ok: false, reason: string}}
+ */
+function normalizeAudience(input) {
+  const a = input && typeof input === "object" ? input : {};
+  if (a.type === "user") {
+    const uid = typeof a.uid === "string" ? a.uid.trim() : "";
+    if (!uid || uid.length > 128 || !/^[A-Za-z0-9_-]+$/.test(uid)) return {ok: false, reason: "bad-audience"};
+    return {ok: true, audience: {type: "user", uid}};
+  }
+  if (a.type === "group") {
+    const role = GROUP_ROLES[a.group];
+    if (!role) return {ok: false, reason: "bad-audience"};
+    const grade = role === "learner" ? cleanGrade(a.grade) : null;
+    if (grade === undefined) return {ok: false, reason: "bad-audience"};
+    return {ok: true, audience: {type: "group", group: a.group, role, grade}};
+  }
+  return {ok: false, reason: "bad-audience"};
+}
+
+/** "All teachers", "All learners", "All Grade 7 learners". */
+function audienceLabel(audience) {
+  if (!audience || audience.type !== "group") return "";
+  if (audience.role === "teacher") return "All teachers";
+  return audience.grade ? `All Grade ${audience.grade} learners` : "All learners";
+}
+
+/** Is this account in the group? (The role is already checked by the query.) */
+function inGroup(user, audience) {
+  if (!user || !audience || audience.type !== "group") return false;
+  if (user.role !== audience.role) return false;
+  if (audience.grade) return String(user.grade ?? "").trim() === audience.grade;
+  return true;
+}
+
+/**
  * Validate an admin's decision on a draft.
  *
  * @param {object} draft current draft document
@@ -448,17 +530,20 @@ function validateDecision(draft, input = {}) {
   if (!draft || typeof draft !== "object") return {ok: false, reason: "not-found"};
   const action = input.action;
   if (action !== "approve" && action !== "reject") return {ok: false, reason: "bad-action"};
-  if (draft.status !== "pending" && !(action === "approve" && draft.status === "failed")) {
+  // A group email part-way through its batches ("partial") can be approved
+  // again to send to the rest, but not rejected and not edited: some people
+  // already have it, and the rest must get the same email.
+  const partial = draft.status === "partial";
+  if (draft.status !== "pending" &&
+      !(action === "approve" && (draft.status === "failed" || partial))) {
     return {ok: false, reason: `already-${draft.status || "decided"}`};
   }
-  const subject = typeof input.subject === "string" ? input.subject.trim() : String(draft.subject || "").trim();
-  const text = typeof input.text === "string" ? input.text.replace(/\r\n/g, "\n").trim() : String(draft.text || "").trim();
+  const subject = !partial && typeof input.subject === "string" ? input.subject.trim() : String(draft.subject || "").trim();
+  const text = !partial && typeof input.text === "string" ?
+    input.text.replace(/\r\n/g, "\n").trim() : String(draft.text || "").trim();
   if (action === "approve") {
-    if (!subject) return {ok: false, reason: "empty-subject"};
-    if (!text) return {ok: false, reason: "empty-text"};
-    if (subject.length > SUBJECT_MAX) return {ok: false, reason: "subject-too-long"};
-    if (text.length > BODY_MAX) return {ok: false, reason: "text-too-long"};
-    if (/[\r\n]/.test(subject)) return {ok: false, reason: "subject-has-newline"};
+    const c = checkSubjectText(subject, text);
+    if (!c.ok) return c;
   }
   return {ok: true, action, subject, text};
 }
@@ -478,13 +563,16 @@ module.exports = {
   TEACHER_REMINDER_MIN_DAYS,
   TEACHER_REMINDER_MAX_DAYS,
   MAX_DRAFTS_PER_RUN,
+  GROUP_BATCH,
+  GROUP_MAX,
+  GROUP_ROLES,
   SUBJECT_MAX,
   BODY_MAX,
   categoryFor,
   toMillis,
   cleanEmail,
   firstName,
-  AUDIENCES,
+  SEND_TO,
   isParentAudience,
   parentEmailFor,
   checkRecipient,
@@ -500,4 +588,8 @@ module.exports = {
   unsubscribeHeaders,
   validateDecision,
   isAutoSendOn,
+  checkSubjectText,
+  normalizeAudience,
+  audienceLabel,
+  inGroup,
 };

@@ -9,7 +9,11 @@
  *                            welcome / reminder emails into `emailDrafts`.
  *   • manageEmailDrafts      onCall, admin + MFA only. Approve (optionally
  *                            edited), reject, approve several, send a test
- *                            copy to the admin's own address, draft now.
+ *                            copy to the admin's own address, draft now —
+ *                            and "Write email": an admin writes their own
+ *                            email to one person or a group, which is saved
+ *                            as a pending draft in the same queue and sent
+ *                            by the same Approve, with the same re-checks.
  *   • apiEmailUnsubscribe    onRequest behind /api/email/unsubscribe. The
  *                            link in every email's footer; turns the user's
  *                            email channel off (notificationPrefs.channels.email).
@@ -37,6 +41,9 @@ const {unsubscribePage} = require("./unsubscribePage");
 
 const DRAFTS = "emailDrafts";
 const TOKENS = "emailUnsubscribe";
+// One row per person an admin-written GROUP email went to
+// ({draftId}_{uid}), so "Send to the rest" never emails anyone twice.
+const DELIVERIES = "emailDeliveries";
 const CONTROL_DOC = ["agentControl", "emailAgent"];
 const MS_PER_DAY = 24 * 60 * 60 * 1000;
 const MAX_BULK = 25;
@@ -139,7 +146,7 @@ async function sendDraft({db, id, mailer, approvedBy, edits = {}}) {
   const freshUser = userSnap.exists ? userSnap.data() : null;
   let check = core.checkRecipient(freshUser, {
     kind: draft.kind,
-    parentEmails: freshUser ? await linkedParentEmails(db, freshUser, draft.uid) : [],
+    parentEmails: freshUser && draft.kind !== "custom" ? await linkedParentEmails(db, freshUser, draft.uid) : [],
   });
   // The admin approved an email to the address shown on the draft. If the
   // address has changed since (a parent's contact updated, a learner turned
@@ -151,21 +158,21 @@ async function sendDraft({db, id, mailer, approvedBy, edits = {}}) {
     await ref.update({status: "skipped", skipReason: check.reason, decidedAt: FieldValue.serverTimestamp()});
     return {status: "skipped", reason: check.reason};
   }
-  const audience = check.audience || "self";
+  const sendTo = check.sendTo || "self";
 
   const token = draft.unsubscribeToken;
   try {
     await db.collection(TOKENS).doc(token).set({
       uid: draft.uid,
       draftId: id,
-      audience,
+      sendTo,
       createdAt: FieldValue.serverTimestamp(),
     }, {merge: true});
     await mailer.send({
       to: check.email,
       subject: draft.subject,
-      text: core.renderText(draft.text, token, audience),
-      html: core.renderHtml(draft.text, token, audience),
+      text: core.renderText(draft.text, token, sendTo),
+      html: core.renderHtml(draft.text, token, sendTo),
       headers: core.unsubscribeHeaders(token),
     });
   } catch (err) {
@@ -203,6 +210,267 @@ async function linkedParentEmails(db, user, uid) {
     console.warn("[emailAgent] parentLinks read failed", uid, clamp(err));
     return [];
   }
+}
+
+// ── Admin-written emails ("Write email") ───────────────────────────────────
+
+function newToken() {
+  return crypto.randomBytes(24).toString("hex");
+}
+
+/**
+ * Everyone in a group, as {uid, user}, queried by role (and grade).
+ * Throws {reason: "too-many-recipients"} past GROUP_MAX.
+ */
+async function loadGroup(db, audience) {
+  const base = db.collection("users").where("role", "==", audience.role);
+  // A grade is stored as a number on some accounts and a string on others.
+  const queries = audience.grade ?
+    [base.where("grade", "==", Number(audience.grade)), base.where("grade", "==", audience.grade)] :
+    [base];
+  const byUid = new Map();
+  for (const q of queries) {
+    const snap = await q.limit(core.GROUP_MAX + 1).get();
+    snap.forEach((d) => {
+      const user = d.data() || {};
+      if (core.inGroup(user, audience)) byUid.set(d.id, user);
+    });
+  }
+  if (byUid.size > core.GROUP_MAX) {
+    const e = new Error("too-many-recipients");
+    e.reason = "too-many-recipients";
+    throw e;
+  }
+  return [...byUid.entries()].map(([uid, user]) => ({uid, user}));
+}
+
+/** How many people in a group can get an email now, and why the rest cannot. */
+function countGroup(members) {
+  const leftOut = {};
+  let canEmail = 0;
+  for (const m of members) {
+    const check = core.checkRecipient(m.user, {kind: "custom"});
+    if (check.ok) canEmail += 1;
+    else leftOut[check.reason] = (leftOut[check.reason] || 0) + 1;
+  }
+  return {inGroup: members.length, canEmail, leftOut};
+}
+
+/** Find one person to write to: by exact email, or by the start of their name. */
+async function searchRecipients(db, rawQuery) {
+  const q = String(rawQuery || "").trim().slice(0, 100);
+  if (q.length < 2) return [];
+  const found = new Map();
+  const add = (snap) => snap.forEach((d) => {
+    if (!found.has(d.id)) found.set(d.id, d.data() || {});
+  });
+  if (q.includes("@")) {
+    add(await db.collection("users").where("email", "==", q.toLowerCase()).limit(5).get());
+    if (q !== q.toLowerCase()) add(await db.collection("users").where("email", "==", q).limit(5).get());
+  } else {
+    const variants = [...new Set([q, q.charAt(0).toUpperCase() + q.slice(1)])];
+    for (const v of variants) {
+      add(await db.collection("users")
+          .where("displayName", ">=", v)
+          .where("displayName", "<=", `${v}`)
+          .limit(10)
+          .get());
+    }
+  }
+  return [...found.entries()].slice(0, 10).map(([uid, u]) => {
+    const check = core.checkRecipient(u, {kind: "custom"});
+    return {
+      uid,
+      name: typeof u.displayName === "string" ? u.displayName.slice(0, 80) : "",
+      email: core.cleanEmail(u.email) || "",
+      role: typeof u.role === "string" ? u.role : "",
+      grade: u.grade ?? null,
+      canEmail: check.ok,
+      reason: check.ok ? null : check.reason,
+    };
+  });
+}
+
+/**
+ * Save an admin-written email as a pending draft. Nothing is sent here, in
+ * Manual or in Auto: it waits for Approve like every other draft.
+ */
+async function composeEmail({db, actor, data}) {
+  const st = core.checkSubjectText(data.subject, data.text);
+  if (!st.ok) return {ok: false, reason: st.reason};
+  const a = core.normalizeAudience(data.audience);
+  if (!a.ok) return {ok: false, reason: a.reason};
+  const audience = a.audience;
+  const id = `custom_${crypto.randomBytes(10).toString("hex")}`;
+  const base = {
+    kind: "custom",
+    subject: st.subject,
+    text: st.text,
+    status: "pending",
+    mode: "manual",
+    createdBy: actor.uid,
+    createdAt: FieldValue.serverTimestamp(),
+  };
+
+  if (audience.type === "user") {
+    const snap = await db.collection("users").doc(audience.uid).get();
+    const user = snap.exists ? snap.data() : null;
+    const check = core.checkRecipient(user, {kind: "custom"});
+    if (!check.ok) return {ok: false, reason: check.reason};
+    await db.collection(DRAFTS).doc(id).create({
+      ...base,
+      uid: audience.uid,
+      role: check.role,
+      audience,
+      to: check.email,
+      name: core.firstName(user.displayName) || null,
+      unsubscribeToken: newToken(),
+    });
+    return {ok: true, id, recipients: 1};
+  }
+
+  const counts = countGroup(await loadGroup(db, audience));
+  if (!counts.canEmail) return {ok: false, reason: "nobody-to-email"};
+  await db.collection(DRAFTS).doc(id).create({
+    ...base,
+    role: audience.role,
+    audience,
+    to: core.audienceLabel(audience),
+    name: core.audienceLabel(audience),
+    recipientCount: counts.canEmail,
+    leftOutCount: counts.inGroup - counts.canEmail,
+    sentCount: 0,
+  });
+  return {ok: true, id, recipients: counts.canEmail};
+}
+
+/**
+ * Send an admin-written GROUP email: at most GROUP_BATCH people per call.
+ * Each person is re-checked now (opt-out, parent consent, suspended) and gets
+ * their own unsubscribe link. A row in emailDeliveries per person means a
+ * second press only reaches the people still to go. Leaves the draft
+ * "partial" while anyone is still to go (or a send failed), "sent" when done.
+ */
+async function sendGroupDraft({db, id, mailer, approvedBy, edits = {}, nowMs = Date.now, deadlineMs = 240000}) {
+  const started = nowMs();
+  const ref = db.collection(DRAFTS).doc(id);
+  let draft;
+  try {
+    draft = await db.runTransaction(async (tx) => {
+      const snap = await tx.get(ref);
+      const current = snap.exists ? snap.data() : null;
+      if (!current || !current.audience || current.audience.type !== "group") {
+        const e = new Error("not-a-group-email");
+        e.reason = current ? "not-a-group-email" : "not-found";
+        throw e;
+      }
+      // Edits only before anybody has it.
+      const canEdit = !(Number(current.sentCount) > 0);
+      const decision = core.validateDecision(current, {action: "approve", ...(canEdit ? edits : {})});
+      if (!decision.ok) {
+        const e = new Error(decision.reason);
+        e.reason = decision.reason;
+        throw e;
+      }
+      tx.update(ref, {
+        status: "sending",
+        subject: decision.subject,
+        text: decision.text,
+        edited: current.edited === true || decision.subject !== current.subject || decision.text !== current.text,
+        approvedBy,
+        approvedAt: FieldValue.serverTimestamp(),
+      });
+      return {...current, subject: decision.subject, text: decision.text};
+    });
+  } catch (err) {
+    return {status: "refused", reason: err.reason || clamp(err)};
+  }
+
+  try {
+    return await sendGroupBatch({db, id, ref, draft, mailer, started, nowMs, deadlineMs});
+  } catch (err) {
+    // Never leave a group email stuck on "sending": the deliveries already
+    // written keep a second press from emailing anyone twice.
+    console.warn("[emailAgent] group send stopped", id, clamp(err));
+    await ref.update({status: "partial", error: err.reason || clamp(err), decidedAt: FieldValue.serverTimestamp()});
+    return {status: "failed", reason: err.reason || clamp(err)};
+  }
+}
+
+async function sendGroupBatch({db, id, ref, draft, mailer, started, nowMs, deadlineMs}) {
+  const members = await loadGroup(db, draft.audience);
+
+  const done = new Set();
+  const delivered = await db.collection(DELIVERIES).where("draftId", "==", id).get();
+  delivered.forEach((d) => {
+    const row = d.data() || {};
+    if (row.status === "sent") done.add(row.uid);
+  });
+
+  let sentNow = 0;
+  let failedNow = 0;
+  let remaining = 0;
+  const leftOut = {};
+  for (const m of members) {
+    if (done.has(m.uid)) continue;
+    const check = core.checkRecipient(m.user, {kind: "custom"});
+    if (!check.ok) {
+      leftOut[check.reason] = (leftOut[check.reason] || 0) + 1;
+      continue;
+    }
+    if (sentNow + failedNow >= core.GROUP_BATCH || nowMs() - started > deadlineMs) {
+      remaining += 1;
+      continue;
+    }
+    const token = newToken();
+    const rowRef = db.collection(DELIVERIES).doc(`${id}_${m.uid}`);
+    try {
+      await db.collection(TOKENS).doc(token).set({uid: m.uid, draftId: id, createdAt: FieldValue.serverTimestamp()});
+      await mailer.send({
+        to: check.email,
+        subject: draft.subject,
+        text: core.renderText(draft.text, token),
+        html: core.renderHtml(draft.text, token),
+        headers: core.unsubscribeHeaders(token),
+      });
+    } catch (err) {
+      console.warn("[emailAgent] group send failed", id, clamp(err));
+      await rowRef.set({draftId: id, uid: m.uid, status: "failed", error: clamp(err),
+        failedAt: FieldValue.serverTimestamp()}).catch(() => {});
+      failedNow += 1;
+      continue;
+    }
+    sentNow += 1;
+    // Sent: record it. If this write fails the person is still counted as
+    // sent now, and the throw stops the batch so nobody is sent to twice.
+    await rowRef.set({draftId: id, uid: m.uid, status: "sent", to: check.email, sentAt: FieldValue.serverTimestamp()});
+  }
+
+  const sentCount = done.size + sentNow;
+  const finished = remaining === 0 && failedNow === 0;
+  const leftOutCount = Object.values(leftOut).reduce((a, b) => a + b, 0);
+  await ref.update({
+    status: finished ? "sent" : "partial",
+    sentCount,
+    remainingCount: remaining + failedNow,
+    failedCount: failedNow,
+    leftOutCount,
+    ...(finished ? {sentAt: FieldValue.serverTimestamp()} : {}),
+    decidedAt: FieldValue.serverTimestamp(),
+    error: FieldValue.delete(),
+  });
+  return {status: finished ? "sent" : "partial", sentNow, sentCount, failed: failedNow,
+    remaining: remaining + failedNow, leftOut: leftOutCount};
+}
+
+/** Approve one draft: a group email goes through the batch path. */
+async function approveDraft({db, id, mailer, approvedBy, edits}) {
+  const snap = await db.collection(DRAFTS).doc(id).get();
+  const draft = snap.exists ? snap.data() : null;
+  if (draft && draft.audience && draft.audience.type === "group") {
+    return sendGroupDraft({db, id, mailer, approvedBy, edits});
+  }
+  return sendDraft({db, id, mailer, approvedBy, edits});
 }
 
 // ── Drafting ───────────────────────────────────────────────────────────────
@@ -315,14 +583,14 @@ async function runEmailDrafter({db, now = new Date(), autoSend, mailer, createdB
     const id = core.draftIdFor({kind: c.kind, role: check.role, uid: c.uid,
       lastActivityDate: details.lastActivityDate});
     const {subject, text} = core.buildDraft({kind: c.kind, role: check.role,
-      displayName: c.user.displayName, details, audience: check.audience});
+      displayName: c.user.displayName, details, sendTo: check.sendTo});
 
     try {
       await db.collection(DRAFTS).doc(id).create({
         uid: c.uid,
         role: check.role,
         kind: c.kind,
-        audience: check.audience || "self",
+        sendTo: check.sendTo || "self",
         to: check.email,
         name: core.firstName(c.user.displayName) || null,
         subject,
@@ -434,6 +702,17 @@ const REASON_MESSAGES = {
   "subject-too-long": `The subject is longer than ${core.SUBJECT_MAX} characters.`,
   "text-too-long": `The email is longer than ${core.BODY_MAX} characters.`,
   "subject-has-newline": "The subject must be one line.",
+  "bad-audience": "Choose who the email is for.",
+  "nobody-to-email": "Nobody in that group can get email right now (turned off email, under 18 without a parent's consent, or no address).",
+  "too-many-recipients": `That group has more than ${core.GROUP_MAX} people. Choose a smaller group.`,
+  "not-a-group-email": "That is not a group email.",
+  "group-one-at-a-time": "A group email is sent on its own. Open it and press Approve & send.",
+  "opted-out": "They turned off email.",
+  "minor-without-guardian-consent": "They are under 18 and a parent has not given consent.",
+  "no-email": "That account has no email address.",
+  "no-profile": "That account no longer exists.",
+  "suspended": "That account is suspended.",
+  "not-learner-or-teacher": "You can only write to learners and teachers here.",
 };
 
 function reasonMessage(reason) {
@@ -471,7 +750,7 @@ async function manageEmailDrafts(request, secrets) {
     const edits = {};
     if (typeof data.subject === "string") edits.subject = data.subject;
     if (typeof data.text === "string") edits.text = data.text;
-    const r = await sendDraft({db, id, mailer: requireMailer(secrets), approvedBy: actor.uid, edits});
+    const r = await approveDraft({db, id, mailer: requireMailer(secrets), approvedBy: actor.uid, edits});
     if (r.status === "refused") throw new HttpsError("failed-precondition", reasonMessage(r.reason));
     return r;
   }
@@ -482,6 +761,12 @@ async function manageEmailDrafts(request, secrets) {
     const mailer = requireMailer(secrets);
     const results = {};
     for (const id of ids) {
+      const snap = await db.collection(DRAFTS).doc(id).get();
+      const draft = snap.exists ? snap.data() : null;
+      if (draft && draft.audience && draft.audience.type === "group") {
+        results[id] = {status: "refused", reason: "group-one-at-a-time"};
+        continue;
+      }
       results[id] = await sendDraft({db, id, mailer, approvedBy: actor.uid});
     }
     return {results};
@@ -516,10 +801,38 @@ async function manageEmailDrafts(request, secrets) {
     await requireMailer(secrets).send({
       to,
       subject: `[Test] ${subject}`.slice(0, core.SUBJECT_MAX + 7),
-      text: core.renderText(text, testToken, draft.audience),
-      html: core.renderHtml(text, testToken, draft.audience),
+      text: core.renderText(text, testToken, draft.sendTo),
+      html: core.renderHtml(text, testToken, draft.sendTo),
     });
     return {status: "sent-to-you", to};
+  }
+
+  if (op === "findRecipients") {
+    return {results: await searchRecipients(db, data.query)};
+  }
+
+  if (op === "previewAudience") {
+    const a = core.normalizeAudience(data.audience);
+    if (!a.ok || a.audience.type !== "group") throw new HttpsError("invalid-argument", reasonMessage("bad-audience"));
+    let members;
+    try {
+      members = await loadGroup(db, a.audience);
+    } catch (err) {
+      throw new HttpsError("failed-precondition", reasonMessage(err.reason || clamp(err)));
+    }
+    return {label: core.audienceLabel(a.audience), ...countGroup(members)};
+  }
+
+  if (op === "compose") {
+    let r;
+    try {
+      r = await composeEmail({db, actor, data});
+    } catch (err) {
+      if (err && err.reason) throw new HttpsError("failed-precondition", reasonMessage(err.reason));
+      throw err;
+    }
+    if (!r.ok) throw new HttpsError("failed-precondition", reasonMessage(r.reason));
+    return {id: r.id, recipients: r.recipients};
   }
 
   if (op === "draftNow") {
@@ -577,7 +890,7 @@ async function handleUnsubscribe(req, res, db = getFirestore()) {
   const userRef = db.collection("users").doc(record.uid);
   const user = await userRef.get();
   if (user.exists) {
-    if (record.audience === "parent") {
+    if (record.sendTo === "parent") {
       // A parent stopping emails about their child. Stored on the child's
       // `guardian` map, which only the server can write, so the child cannot
       // switch the parent's emails back on; and the child's own email
@@ -603,5 +916,6 @@ module.exports = {
   buildManageEmailDraftsHandler,
   emailUnsubscribeHandler,
   // Exposed for tests.
-  _internal: {runEmailDrafter, sendDraft, handleUnsubscribe, notifyAdminsOfWaitingDrafts, lusakaDay},
+  _internal: {runEmailDrafter, sendDraft, handleUnsubscribe, notifyAdminsOfWaitingDrafts, lusakaDay,
+    composeEmail, sendGroupDraft, approveDraft, searchRecipients, loadGroup, countGroup},
 };

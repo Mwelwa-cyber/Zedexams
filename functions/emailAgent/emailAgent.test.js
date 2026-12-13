@@ -35,7 +35,8 @@ Module._load = function(request, ...rest) {
 const {Timestamp} = require("firebase-admin/firestore");
 const {_internal} = require("./index");
 const core = require("./emailAgentCore");
-const {runEmailDrafter, sendDraft, handleUnsubscribe, notifyAdminsOfWaitingDrafts, lusakaDay} = _internal;
+const {runEmailDrafter, sendDraft, handleUnsubscribe, notifyAdminsOfWaitingDrafts, lusakaDay,
+  composeEmail, sendGroupDraft, approveDraft, searchRecipients} = _internal;
 
 let passed = 0;
 async function test(name, fn) {
@@ -228,10 +229,10 @@ function seed() {
     ]);
     // Children's emails go to their parents, worded for parents.
     assert.equal(drafts.welcome_newMinorOk.to, "parent2@example.com");
-    assert.equal(drafts.welcome_newMinorOk.audience, "parent");
+    assert.equal(drafts.welcome_newMinorOk.sendTo, "parent");
     assert.match(drafts.welcome_newMinorOk.subject, /Natasha has joined ZedExams/);
     assert.equal(drafts.welcome_newMinorLinked.to, "linked@example.com");
-    assert.equal(drafts.welcome_newLearner.audience, "self");
+    assert.equal(drafts.welcome_newLearner.sendTo, "self");
     for (const d of Object.values(drafts)) {
       assert.equal(d.status, "pending");
       assert.equal(d.mode, "manual");
@@ -391,7 +392,7 @@ function seed() {
     const mailer = fakeMailer();
     assert.equal((await sendDraft({db, id: "welcome_newMinorOk", mailer, approvedBy: "a"})).status, "sent");
     const token = db.store.emailDrafts.welcome_newMinorOk.unsubscribeToken;
-    assert.equal(db.store.emailUnsubscribe[token].audience, "parent");
+    assert.equal(db.store.emailUnsubscribe[token].sendTo, "parent");
     const res = {set() { return res; }, status(c) { res.code = c; return res; }, send() { return res; }};
     await handleUnsubscribe({method: "POST", query: {t: token}, headers: {}}, res, db);
     assert.equal(res.code, 200);
@@ -410,6 +411,162 @@ function seed() {
     assert.equal(r.status, "skipped");
     assert.equal(r.reason, "recipient-changed");
     assert.equal(mailer.sent.length, 0);
+  });
+
+  // ── "Write email": emails an admin writes themselves ──────────────────
+
+  function groupSeed(extraLearners = 0) {
+    const s = seed();
+    s.users.g7a = {role: "learner", grade: 7, isMinor: false, email: "g7a@example.com", displayName: "Ann"};
+    s.users.g7b = {role: "learner", grade: "7", isMinor: false, email: "g7b@example.com", displayName: "Ben"};
+    s.users.g7kid = {role: "learner", grade: 7, isMinor: true, guardian: {consentStatus: "pending"}, email: "g7kid@example.com"};
+    s.users.g7off = {role: "learner", grade: 7, isMinor: false, email: "g7off@example.com",
+      notificationPrefs: {channels: {email: false}}};
+    s.users.g6 = {role: "learner", grade: 6, isMinor: false, email: "g6@example.com"};
+    for (let i = 0; i < extraLearners; i += 1) {
+      s.users[`bulk${i}`] = {role: "learner", grade: 9, isMinor: false, email: `bulk${i}@example.com`};
+    }
+    return s;
+  }
+  const ADMIN = {uid: "admin1", email: "boss@example.com"};
+
+  await test("writing to one person saves a pending draft and sends nothing", async () => {
+    const db = fakeDb(seed());
+    const r = await composeEmail({db, actor: ADMIN, data: {
+      audience: {type: "user", uid: "newTeacher"}, subject: "Your SBA papers", text: "Hi Mrs Banda,\n\nThey are ready."}});
+    assert.equal(r.ok, true);
+    assert.match(r.id, /^custom_[a-f0-9]{20}$/);
+    const d = db.store.emailDrafts[r.id];
+    assert.equal(d.status, "pending");
+    assert.equal(d.kind, "custom");
+    assert.equal(d.to, "teacher@example.com");
+    assert.equal(d.uid, "newTeacher");
+    assert.equal(d.createdBy, "admin1");
+    assert.match(d.unsubscribeToken, /^[a-f0-9]{48}$/);
+
+    // Approve goes through the same send path: footer, unsubscribe, once only.
+    const mailer = fakeMailer();
+    assert.equal((await approveDraft({db, id: r.id, mailer, approvedBy: "admin1"})).status, "sent");
+    assert.equal(mailer.sent.length, 1);
+    assert.ok(mailer.sent[0].text.includes("/api/email/unsubscribe?t="));
+    assert.equal((await approveDraft({db, id: r.id, mailer, approvedBy: "admin1"})).status, "refused");
+    assert.equal(mailer.sent.length, 1);
+  });
+
+  await test("writing to someone who turned off email, or a minor without consent, is refused", async () => {
+    const db = fakeDb(seed());
+    const off = await composeEmail({db, actor: ADMIN, data: {audience: {type: "user", uid: "optedOut"}, subject: "a", text: "b"}});
+    assert.deepEqual(off, {ok: false, reason: "opted-out"});
+    const kid = await composeEmail({db, actor: ADMIN, data: {audience: {type: "user", uid: "newMinor"}, subject: "a", text: "b"}});
+    assert.equal(kid.reason, "minor-without-guardian-consent");
+    const admin = await composeEmail({db, actor: ADMIN, data: {audience: {type: "user", uid: "admin"}, subject: "a", text: "b"}});
+    assert.equal(admin.reason, "not-learner-or-teacher");
+    const empty = await composeEmail({db, actor: ADMIN, data: {audience: {type: "user", uid: "newTeacher"}, subject: "", text: "b"}});
+    assert.equal(empty.reason, "empty-subject");
+    assert.equal(db.store.emailDrafts, undefined, "nothing saved");
+  });
+
+  await test("a group email counts who can get it, then sends each one their own copy", async () => {
+    const db = fakeDb(groupSeed());
+    const r = await composeEmail({db, actor: ADMIN, data: {
+      audience: {type: "group", group: "learners", grade: "7"}, subject: "Exams next week", text: "Good luck!"}});
+    assert.equal(r.ok, true);
+    assert.equal(r.recipients, 2, "grade 7 as a number and as a string; not the minor, not the opted-out");
+    const d = db.store.emailDrafts[r.id];
+    assert.equal(d.to, "All Grade 7 learners");
+    assert.equal(d.leftOutCount, 2);
+    assert.equal(d.uid, undefined, "a group draft names no single account");
+
+    const mailer = fakeMailer();
+    const res = await approveDraft({db, id: r.id, mailer, approvedBy: "admin1"});
+    assert.equal(res.status, "sent");
+    assert.deepEqual(mailer.sent.map((m) => m.to).sort(), ["g7a@example.com", "g7b@example.com"]);
+    const links = mailer.sent.map((m) => m.headers["List-Unsubscribe"]);
+    assert.notEqual(links[0], links[1], "everyone gets their own unsubscribe link");
+    const tokens = Object.values(db.store.emailUnsubscribe).map((t) => t.uid).sort();
+    assert.deepEqual(tokens, ["g7a", "g7b"]);
+    assert.equal(db.store.emailDrafts[r.id].status, "sent");
+    assert.equal(db.store.emailDrafts[r.id].sentCount, 2);
+  });
+
+  await test("a large group goes out in batches, and nobody gets it twice", async () => {
+    const db = fakeDb(groupSeed(150));
+    const r = await composeEmail({db, actor: ADMIN, data: {
+      audience: {type: "group", group: "learners", grade: "9"}, subject: "Hello", text: "Body"}});
+    assert.equal(r.recipients, 150);
+    const mailer = fakeMailer();
+    const first = await sendGroupDraft({db, id: r.id, mailer, approvedBy: "admin1",
+      edits: {subject: "Hello Grade 9", text: "Body"}});
+    assert.equal(first.status, "partial");
+    assert.equal(first.sentNow, 100);
+    assert.equal(first.remaining, 50);
+    assert.equal(db.store.emailDrafts[r.id].status, "partial");
+
+    // The rest get exactly the email the first batch got, even if edits come in.
+    const second = await sendGroupDraft({db, id: r.id, mailer, approvedBy: "admin1",
+      edits: {subject: "Changed", text: "Changed"}});
+    assert.equal(second.status, "sent");
+    assert.equal(second.sentNow, 50);
+    assert.equal(mailer.sent.length, 150);
+    assert.equal(new Set(mailer.sent.map((m) => m.to)).size, 150, "nobody twice");
+    assert.ok(mailer.sent.every((m) => m.subject === "Hello Grade 9"));
+
+    const third = await sendGroupDraft({db, id: r.id, mailer, approvedBy: "admin1"});
+    assert.equal(third.status, "refused");
+    assert.equal(mailer.sent.length, 150);
+  });
+
+  await test("a failed address in a group is retried by the next press, and only it", async () => {
+    const db = fakeDb(groupSeed());
+    const r = await composeEmail({db, actor: ADMIN, data: {
+      audience: {type: "group", group: "learners", grade: 7}, subject: "Hi", text: "Body"}});
+    const bad = fakeMailer({failFor: ["g7b@example.com"]});
+    const first = await approveDraft({db, id: r.id, mailer: bad, approvedBy: "a"});
+    assert.equal(first.status, "partial");
+    assert.equal(first.failed, 1);
+    const good = fakeMailer();
+    const second = await approveDraft({db, id: r.id, mailer: good, approvedBy: "a"});
+    assert.equal(second.status, "sent");
+    assert.deepEqual(good.sent.map((m) => m.to), ["g7b@example.com"]);
+  });
+
+  await test("someone who unsubscribes between batches is not emailed", async () => {
+    const db = fakeDb(groupSeed(105));
+    const r = await composeEmail({db, actor: ADMIN, data: {
+      audience: {type: "group", group: "learners", grade: 9}, subject: "Hi", text: "Body"}});
+    const mailer = fakeMailer();
+    await sendGroupDraft({db, id: r.id, mailer, approvedBy: "a"});
+    const unsent = Object.keys(db.store.users).filter((u) => u.startsWith("bulk") &&
+      !mailer.sent.some((m) => m.to === `${u}@example.com`));
+    assert.equal(unsent.length, 5);
+    db.store.users[unsent[0]].notificationPrefs = {channels: {email: false}};
+    const second = await sendGroupDraft({db, id: r.id, mailer, approvedBy: "a"});
+    assert.equal(second.sentNow, 4);
+    assert.ok(!mailer.sent.some((m) => m.to === `${unsent[0]}@example.com`));
+  });
+
+  await test("a group nobody can be emailed in is refused; teachers is a group too", async () => {
+    const db = fakeDb(groupSeed());
+    const none = await composeEmail({db, actor: ADMIN, data: {
+      audience: {type: "group", group: "learners", grade: 12}, subject: "a", text: "b"}});
+    assert.equal(none.reason, "nobody-to-email");
+    const t = await composeEmail({db, actor: ADMIN, data: {
+      audience: {type: "group", group: "teachers"}, subject: "a", text: "b"}});
+    assert.equal(t.recipients, 3, "newTeacher, oldTeacher, veryOldTeacher; not the opted-out one");
+  });
+
+  await test("finding one person by email or by the start of their name", async () => {
+    const db = fakeDb(seed());
+    const byEmail = await searchRecipients(db, "Teacher@example.com");
+    assert.equal(byEmail.length, 1);
+    assert.equal(byEmail[0].uid, "newTeacher");
+    assert.equal(byEmail[0].canEmail, true);
+    const byName = await searchRecipients(db, "mutale");
+    assert.equal(byName[0].uid, "newLearner");
+    const off = await searchRecipients(db, "no@example.com");
+    assert.equal(off[0].canEmail, false);
+    assert.equal(off[0].reason, "opted-out");
+    assert.deepEqual(await searchRecipients(db, "a"), []);
   });
 
   console.log(`\n${passed} passed`);

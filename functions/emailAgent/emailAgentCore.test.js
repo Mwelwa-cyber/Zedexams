@@ -42,14 +42,14 @@ test("a minor is never emailed: the email goes to the parent's address", () => {
     const r = core.checkRecipient({...minor, guardian: {consentStatus, channel: "email", contact: " Parent@Example.com "}}, {kind: "welcome"});
     assert.equal(r.ok, true, String(consentStatus));
     assert.equal(r.email, "parent@example.com");
-    assert.equal(r.audience, "parent");
+    assert.equal(r.sendTo, "parent");
   }
   // The legacy `method` field counts as the channel too.
   assert.equal(core.checkRecipient({...minor, guardian: {method: "email", contact: "p@example.com"}}, {kind: "welcome"}).email, "p@example.com");
   // A linked parent account is the fallback.
   const linked = core.checkRecipient(wa, {kind: "reminder", parentEmails: ["linked@example.com"]});
   assert.equal(linked.email, "linked@example.com");
-  assert.equal(linked.audience, "parent");
+  assert.equal(linked.sendTo, "parent");
 });
 
 test("the parent route refuses the child's own address, a declined account and a parent who opted out", () => {
@@ -65,24 +65,33 @@ test("the parent route refuses the child's own address, a declined account and a
   assert.equal(core.checkRecipient(childOff, {kind: "welcome"}).ok, true);
 });
 
+test("an email an admin writes is never redirected: to a child only with a parent's yes", () => {
+  const minor = {...adultLearner, isMinor: true, email: "kid@example.com",
+    guardian: {consentStatus: "pending", channel: "email", contact: "p@example.com"}};
+  assert.equal(core.checkRecipient(minor, {kind: "custom"}).reason, "minor-without-guardian-consent");
+  const ok = core.checkRecipient({...minor, guardian: {...minor.guardian, consentStatus: "granted"}}, {kind: "custom"});
+  assert.equal(ok.email, "kid@example.com");
+  assert.equal(ok.sendTo, "self");
+});
+
 test("a learner with no isMinor flag is treated as a minor (parent route)", () => {
   const {isMinor: _drop, ...noFlag} = adultLearner;
   assert.equal(core.checkRecipient(noFlag, {kind: "welcome"}).reason, "no-parent-email");
   assert.equal(core.isParentAudience(noFlag), true);
   assert.equal(core.isParentAudience(adultLearner), false);
-  assert.equal(core.checkRecipient(adultLearner, {kind: "welcome"}).audience, "self");
+  assert.equal(core.checkRecipient(adultLearner, {kind: "welcome"}).sendTo, "self");
 });
 
 test("parent emails are written to the parent, about the child", () => {
-  const w = core.buildDraft({kind: "welcome", role: "learner", displayName: "Chanda Mwale", audience: "parent"});
+  const w = core.buildDraft({kind: "welcome", role: "learner", displayName: "Chanda Mwale", sendTo: "parent"});
   assert.match(w.subject, /Chanda has joined ZedExams/);
   assert.match(w.text, /^Hello,/);
   assert.ok(!/Hi Chanda/.test(w.text), "never addressed to the child");
   assert.match(w.text, /parent or guardian/);
-  const r = core.buildDraft({kind: "reminder", role: "learner", displayName: "Chanda", audience: "parent",
+  const r = core.buildDraft({kind: "reminder", role: "learner", displayName: "Chanda", sendTo: "parent",
     details: {examsCompleted: 7, bestPercentage: 81}});
   assert.match(r.text, /Chanda has already finished 7 quizzes and exams on ZedExams, with a best score of 81%/);
-  assert.match(core.buildDraft({kind: "welcome", role: "learner", audience: "parent"}).subject, /^Your child/);
+  assert.match(core.buildDraft({kind: "welcome", role: "learner", sendTo: "parent"}).subject, /^Your child/);
   assert.match(core.renderText("x", "t", "parent"), /your child has a ZedExams account/);
   assert.match(core.renderHtml("x", "t", "parent"), /your child has a ZedExams account/);
   assert.match(core.renderText("x", "t"), /because you have a ZedExams account/);
@@ -125,8 +134,9 @@ test("draft ids make drafting idempotent", () => {
   assert.throws(() => core.draftIdFor({kind: "welcome", role: "learner", uid: ""}));
 });
 
-test("every kind and role has a draft, greeted by first name", () => {
-  for (const kind of core.KINDS) {
+test("every kind Posta writes, and every role, has a draft, greeted by first name", () => {
+  // "custom" is written by an admin, so it has no template.
+  for (const kind of core.KINDS.filter((k) => k !== "custom")) {
     for (const role of core.ROLES) {
       const d = core.buildDraft({kind, role, displayName: "Chanda Mwale",
         details: {examsCompleted: 7, bestPercentage: 82}});
@@ -179,6 +189,52 @@ test("Auto is on only when an admin set autoSend to exactly true and the agent i
   assert.equal(core.isAutoSendOn({autoSend: "true"}), false);
   assert.equal(core.isAutoSendOn({autoSend: true}), true);
   assert.equal(core.isAutoSendOn({autoSend: true, paused: true}), false);
+});
+
+test("an admin-written email follows the same opt-out and consent rules", () => {
+  assert.equal(core.checkRecipient(teacher, {kind: "custom"}).ok, true);
+  assert.equal(core.checkRecipient(adultLearner, {kind: "custom"}).ok, true);
+  assert.equal(core.checkRecipient({...adultLearner, isMinor: true}, {kind: "custom"}).reason,
+      "minor-without-guardian-consent");
+  assert.equal(core.checkRecipient({...teacher, notificationPrefs: {channels: {email: false}}}, {kind: "custom"}).reason,
+      "opted-out");
+  assert.equal(core.categoryFor("custom", "learner"), "announcements");
+});
+
+test("who an admin-written email is for", () => {
+  assert.deepEqual(core.normalizeAudience({type: "user", uid: "abc_1"}), {ok: true, audience: {type: "user", uid: "abc_1"}});
+  assert.equal(core.normalizeAudience({type: "user", uid: "a/b"}).ok, false);
+  assert.deepEqual(core.normalizeAudience({type: "group", group: "teachers", grade: "7"}).audience,
+      {type: "group", group: "teachers", role: "teacher", grade: null}, "a grade never narrows teachers");
+  assert.deepEqual(core.normalizeAudience({type: "group", group: "learners", grade: 7}).audience,
+      {type: "group", group: "learners", role: "learner", grade: "7"});
+  assert.equal(core.normalizeAudience({type: "group", group: "learners", grade: "07"}).audience.grade, "7");
+  assert.equal(core.normalizeAudience({type: "group", group: "learners", grade: ""}).audience.grade, null);
+  assert.equal(core.normalizeAudience({type: "group", group: "learners", grade: "seven"}).ok, false);
+  assert.equal(core.normalizeAudience({type: "group", group: "admins"}).ok, false);
+  assert.equal(core.normalizeAudience(null).ok, false);
+
+  const g7 = core.normalizeAudience({type: "group", group: "learners", grade: "7"}).audience;
+  assert.equal(core.audienceLabel(g7), "All Grade 7 learners");
+  assert.equal(core.audienceLabel(core.normalizeAudience({type: "group", group: "teachers"}).audience), "All teachers");
+  assert.equal(core.inGroup({role: "learner", grade: 7}, g7), true);
+  assert.equal(core.inGroup({role: "learner", grade: "7"}, g7), true);
+  assert.equal(core.inGroup({role: "learner", grade: 6}, g7), false);
+  assert.equal(core.inGroup({role: "teacher", grade: 7}, g7), false);
+});
+
+test("subject and text rules, and a part-sent group email cannot be edited or rejected", () => {
+  assert.equal(core.checkSubjectText("", "x").reason, "empty-subject");
+  assert.equal(core.checkSubjectText("a\nb", "x").reason, "subject-has-newline");
+  assert.equal(core.checkSubjectText("x".repeat(core.SUBJECT_MAX + 1), "x").reason, "subject-too-long");
+  assert.deepEqual(core.checkSubjectText(" Hi ", "a\r\nb "), {ok: true, subject: "Hi", text: "a\nb"});
+
+  const partial = {status: "partial", subject: "Holiday notice", text: "School opens on Monday."};
+  const again = core.validateDecision(partial, {action: "approve", subject: "Changed", text: "Changed"});
+  assert.equal(again.ok, true);
+  assert.equal(again.subject, "Holiday notice", "the rest get the same email the first batch got");
+  assert.equal(again.text, "School opens on Monday.");
+  assert.equal(core.validateDecision(partial, {action: "reject"}).reason, "already-partial");
 });
 
 test("the unsubscribe page asks first and escapes the token", () => {

@@ -999,6 +999,18 @@
       "classification": "mechanical",
       "batch": null
     },
+    "deleteClassRegister": {
+      "kind": "onCall",
+      "inline": true,
+      "options": {},
+      "optionsFrom": "index.js",
+      "optionsUnresolved": null,
+      "target": null,
+      "rewritePath": null,
+      "rewriteRegion": null,
+      "classification": "mechanical",
+      "batch": 1
+    },
     "deleteCurriculumUpload": {
       "kind": "factory",
       "inline": false,

@@ -8,7 +8,14 @@
 
 import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
-import { getRegister, archiveRegister, updateRegister } from '../../../utils/classRegister'
+import {
+  getRegister,
+  archiveRegister,
+  unarchiveRegister,
+  deleteRegister,
+  deleteRegisterErrorMessage,
+  updateRegister,
+} from '../../../utils/classRegister'
 import { SUBJECTS } from '../../../config/curriculum'
 import { formatClassGrade } from '../../../shared/schemas/classRegister'
 import { nextRegisterGrade } from '../lib/classPromotion'
@@ -26,6 +33,7 @@ import ReportsTab from '../components/ReportsTab'
 import SbaTab from '../components/SbaTab'
 import AssessmentResultsTab from '../components/AssessmentResultsTab'
 import ProgressTab from '../components/ProgressTab'
+import DeleteClassMessage from '../components/DeleteClassMessage'
 
 const TABS = [
   { key: 'class-list', label: 'Class List' },
@@ -47,6 +55,8 @@ export default function ClassRegisterDetail() {
   const [loading, setLoading] = useState(true)
   const [loadError, setLoadError] = useState(false)
   const [confirmArchive, setConfirmArchive] = useState(false)
+  const [confirmDelete, setConfirmDelete] = useState(false)
+  const [deleting, setDeleting] = useState(false)
   const [confirmMoveUp, setConfirmMoveUp] = useState(false)
   const [movingUp, setMovingUp] = useState(false)
   const moveUpInFlight = useRef(false)
@@ -117,6 +127,31 @@ export default function ClassRegisterDetail() {
     }
   }
 
+  async function handleRestore() {
+    try {
+      await unarchiveRegister(classId)
+      setReg((r) => (r ? { ...r, status: 'active' } : r))
+      toast.success('Class restored to your active list.')
+    } catch (err) {
+      toast.error(`Could not restore: ${err.message || 'unexpected error'}`)
+    }
+  }
+
+  async function handleDelete() {
+    setDeleting(true)
+    try {
+      await deleteRegister(classId)
+      toast.success('Class deleted.')
+      setConfirmDelete(false)
+      navigate('/teacher/register')
+    } catch (err) {
+      toast.error(deleteRegisterErrorMessage(err))
+      setConfirmDelete(false)
+    } finally {
+      setDeleting(false)
+    }
+  }
+
   if (loading) {
     return <div className="space-y-3"><Skeleton className="h-10" /><Skeleton className="h-64" /></div>
   }
@@ -179,9 +214,20 @@ export default function ClassRegisterDetail() {
               Move class up ▸
             </button>
           )}
-          <button type="button" onClick={() => { if (guard.confirmDiscardIfDirty()) setConfirmArchive(true) }}
-            className="text-sm font-black theme-text-muted hover:text-red-500 px-3 py-1.5">
-            Archive
+          {reg.status === 'archived' ? (
+            <button type="button" onClick={handleRestore}
+              className="text-sm font-black theme-accent-text px-3 py-1.5">
+              Restore
+            </button>
+          ) : (
+            <button type="button" onClick={() => { if (guard.confirmDiscardIfDirty()) setConfirmArchive(true) }}
+              className="text-sm font-black theme-text-muted hover:text-red-500 px-3 py-1.5">
+              Archive
+            </button>
+          )}
+          <button type="button" onClick={() => { if (guard.confirmDiscardIfDirty()) setConfirmDelete(true) }}
+            className="text-sm font-black text-red-600 hover:text-red-700 px-3 py-1.5">
+            Delete
           </button>
         </div>
       </div>
@@ -267,6 +313,16 @@ export default function ClassRegisterDetail() {
         onConfirm={handleArchive}
         onCancel={() => setConfirmArchive(false)}
       />
+      <ConfirmDialog
+        open={confirmDelete}
+        title={`Delete ${reg.className}?`}
+        message={<DeleteClassMessage />}
+        confirmLabel="Delete class"
+        loading={deleting}
+        onConfirm={handleDelete}
+        onCancel={() => setConfirmDelete(false)}
+      />
     </div>
   )
 }
+

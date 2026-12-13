@@ -190,6 +190,9 @@ const FIELD_QUERY_COLLECTIONS = [
   // the uid. Purged so a link in an old email cannot point at a deleted
   // account (the endpoint already ignores a token whose user is gone).
   {collection: "emailUnsubscribe", field: "uid"},
+  // Who an admin-written group email reached: the uid and the address it
+  // went to. Purged with the account.
+  {collection: "emailDeliveries", field: "uid"},
 ];
 
 // The uid identifies a doc in a SUBCOLLECTION, reachable only by collection
