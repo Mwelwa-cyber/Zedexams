@@ -228,6 +228,59 @@ test('a zero mark is a mark, not a gap', () => {
   eq(findMissingFinalMarks({ a: { g4: 0 } }, roster, 'cbc', '4').length, 0)
 })
 
+console.log('\nmatching by permanent learner id')
+
+// Two real learners share a name; each has their own learnerId.
+const twinsG4 = {
+  grade: '4',
+  sbaRecords: [{ ...cbcRecord({
+    snapshot: [
+      { rosterId: 'x1', fullName: 'John Banda', learnerId: 'lrn_A', linkedUid: null },
+      { rosterId: 'x2', fullName: 'John Banda', learnerId: 'lrn_B', linkedUid: null },
+    ],
+    marks: { x1: { t: 40 }, x2: { t: 20 } },
+  }) }],
+}
+
+test('same-name learners each get their own marks, by learnerId', () => {
+  const index = buildCrossYearIndex([twinsG4], 'english', 'cbc')
+  const out = matchLearnerMarks(index, [
+    { id: 'a', fullName: 'John Banda', learnerId: 'lrn_A' },
+    { id: 'b', fullName: 'John Banda', learnerId: 'lrn_B' },
+  ], 'cbc')
+  eq(out.a.g4, 40)
+  eq(out.b.g4, 20)
+})
+
+test('a learner is found by id even if their name was corrected', () => {
+  const index = buildCrossYearIndex([twinsG4], 'english', 'cbc')
+  const out = matchLearnerMarks(index, [{ id: 'a', fullName: 'Jon Banda', learnerId: 'lrn_A' }], 'cbc')
+  eq(out.a.g4, 40)
+})
+
+test('a same-name learner with a different id does not borrow someone else\'s marks', () => {
+  // Only lrn_A has a Grade 4 record; a different John Banda (lrn_C) must not match by name.
+  const onlyA = { grade: '4', sbaRecords: [{ ...cbcRecord({
+    snapshot: [{ rosterId: 'x1', fullName: 'John Banda', learnerId: 'lrn_A', linkedUid: null }],
+    marks: { x1: { t: 40 } },
+  }) }] }
+  const index = buildCrossYearIndex([onlyA], 'english', 'cbc')
+  const out = matchLearnerMarks(index, [{ id: 'c', fullName: 'John Banda', learnerId: 'lrn_C' }], 'cbc')
+  eq(out.c, undefined)
+})
+
+test('records and learners without an id still match by name as before', () => {
+  const index = buildCrossYearIndex([cbc4], 'english', 'cbc') // no learnerId in the snapshot
+  const out = matchLearnerMarks(index, [{ id: 'x', fullName: 'Mary Banda', learnerId: 'lrn_NEW' }], 'cbc')
+  eq(out.x.g4, 40)
+})
+
+test('a learner without an id matches a record that has one, by name', () => {
+  const index = buildCrossYearIndex([twinsG4], 'english', 'cbc')
+  const out = matchLearnerMarks(index, [{ id: 'z', fullName: 'John Banda' }], 'cbc')
+  eq(out.z.g4, 40) // best of the two, as name-only matching always was
+})
+
 console.log(`\n${pass} passed, ${fail} failed`)
 if (fail > 0) {
   console.log('\nFailures:')

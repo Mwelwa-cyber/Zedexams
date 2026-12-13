@@ -67,6 +67,15 @@ test('freezes only active learners, preserving fields + order', () => {
   eq(snap[1].rosterId, 'c')
 })
 
+test('carries the learner\'s permanent id into the snapshot (null when there is none)', () => {
+  const snap = snapshotFromRoster([
+    { id: 'a', fullName: 'Mary', learnerId: 'lrn_1', status: 'active' },
+    { id: 'b', fullName: 'John', status: 'active' },
+  ])
+  eq(snap[0].learnerId, 'lrn_1')
+  eq(snap[1].learnerId, null)
+})
+
 // ── record computation ───────────────────────────────────────────
 
 console.log('\ncomputeRecord')

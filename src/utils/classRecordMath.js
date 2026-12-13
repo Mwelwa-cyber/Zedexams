@@ -36,6 +36,10 @@ export function snapshotFromRoster(roster) {
       // Carried so cross-year SBA matching can link the same learner across a
       // teacher's Grade 5/6/7 registers by account, not just by name.
       linkedUid: r.linkedUid ?? null,
+      // The learner's permanent id, which a moved-up class keeps, so the same
+      // child is recognised across years even if a name is corrected and
+      // same-name learners are never confused.
+      learnerId: r.learnerId ?? null,
     }))
 }
 
