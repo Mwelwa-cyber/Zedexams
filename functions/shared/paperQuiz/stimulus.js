@@ -44,10 +44,27 @@ export function toStimulus(p) {
   }
 }
 
+/** True when a stored passage value has something to read in it. */
+function hasPassageText(value) {
+  if (value == null) return false
+  if (typeof value === 'string') return value.trim() !== ''
+  return typeof value === 'object'
+}
+
 /**
  * Attach each question's passage as `stimulus`. Questions with no passage, or
  * whose passage is not on the quiz, pass through untouched. A question that
  * already carries a stimulus keeps it.
+ *
+ * The reading text is ALSO copied to `passageJSON` when the question has no
+ * passage of its own. The Android app bundles its web code, so a phone on a
+ * build older than #2903 has a QuestionCard that never reads `stimulus`: it
+ * showed a comprehension section's questions with no story above them while
+ * the web showed the story. Every build of the paper quiz has always drawn
+ * `question.passageJSON`, so carrying the text there shows the story on those
+ * phones with no new app. Builds that know `stimulus` skip its passage text
+ * when `passageJSON` is set (QuestionStimulus in QuestionCard), so the story
+ * is never drawn twice. The same idea as #2910's figure for tick questions.
  */
 export function attachStimuli(questions, passages) {
   const list = Array.isArray(questions) ? questions : []
@@ -56,7 +73,12 @@ export function attachStimuli(questions, passages) {
   return list.map((q) => {
     if (!q || typeof q !== 'object' || q.stimulus) return q
     const p = q.passageId ? byId.get(String(q.passageId)) : null
-    return p ? { ...q, stimulus: toStimulus(p) } : q
+    if (!p) return q
+    const stimulus = toStimulus(p)
+    const ownPassage = hasPassageText(q.passage) || hasPassageText(q.passageJSON)
+    return !ownPassage && hasPassageText(stimulus.passageText)
+      ? { ...q, stimulus, passageJSON: stimulus.passageText }
+      : { ...q, stimulus }
   })
 }
 
