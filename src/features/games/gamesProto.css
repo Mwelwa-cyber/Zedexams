@@ -453,6 +453,7 @@
 }
 .lhx-path-head .lhx-back-row { position: relative; z-index: 2; }
 .lhx-path-head .lhx-back-btn { background: rgba(255, 255, 255, 0.18); color: #fff; box-shadow: none; }
+.lhx-path-head .lhx-back-pill { background: rgba(255, 255, 255, 0.18); color: #fff; box-shadow: none; }
 .lhx-path-head .lhx-back-title { color: #fff; }
 .lhx-path-head .lhx-back-sub { color: rgba(255, 255, 255, 0.85); }
 .lhx-path-stats { display: flex; gap: 10px; margin-top: 16px; position: relative; z-index: 2; }

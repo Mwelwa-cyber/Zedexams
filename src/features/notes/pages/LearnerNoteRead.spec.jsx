@@ -110,7 +110,7 @@ describe('LearnerNoteRead — one note, two doorways', () => {
     fireEvent.click(screen.getByRole('button', { name: /let's begin/i }))
     fireEvent.click(screen.getByRole('button', { name: /continue/i }))
     expect(screen.getByRole('region', { name: /unlock the rest of this note/i })).toBeInTheDocument()
-    expect(screen.queryByText(/Conjunction pairs — words that work as a team/)).toBeNull()
+    expect(screen.queryByRole('heading', { name: /Conjunction pairs — words that work as a team/ })).toBeNull()
   })
 
   it('a paying learner sees no lock', () => {
@@ -158,8 +158,8 @@ describe('LearnerNoteRead — one note, two doorways', () => {
     // guided view resumes where it stopped rather than at section 1.
     renderAt('/notes/note-1?mode=revise')
     fireEvent.click(screen.getByRole('button', { name: /learn this properly/i }))
-    expect(screen.getByText(/Subordinating — one idea/)).toBeInTheDocument()
-    expect(screen.queryByText(/Conjunction pairs — words that work as a team/)).toBeNull()
+    expect(screen.getByRole('heading', { name: /Subordinating — one idea/ })).toBeInTheDocument()
+    expect(screen.queryByRole('heading', { name: /Conjunction pairs — words that work as a team/ })).toBeNull()
   })
 })
 

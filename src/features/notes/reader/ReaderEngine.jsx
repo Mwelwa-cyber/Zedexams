@@ -33,6 +33,8 @@ import {
   readerMeta,
 } from './readerCore'
 import ReaderBlock, { InlineText, MathText, ZED_ART } from './ReaderBlock'
+import NoteSidePanel, { noteSectionId } from './NoteSidePanel'
+import LearnerBackButton from '../../../shared/components/LearnerBackButton'
 
 /** Word-explainer bottom sheet (prototype .word-sheet). */
 function WordSheet({ entry, onClose }) {
@@ -153,6 +155,7 @@ export default function ReaderEngine({
       key={block.id || index}
       block={block}
       sectionNumber={sectionNumber}
+      sectionId={sectionNumber != null ? noteSectionId(sectionNumber) : undefined}
       onWord={openWord}
       revealed={mode === 'revise'}
     />
@@ -162,7 +165,8 @@ export default function ReaderEngine({
   const inPreview = (entries) => (
     previewLimit == null ? entries : entries.filter((e) => e.step <= previewLimit)
   )
-  const body = (paced ? plan.main.filter((e) => e.step <= shown) : inPreview(plan.main)).map(renderEntry)
+  const bodyEntries = paced ? plan.main.filter((e) => e.step <= shown) : inPreview(plan.main)
+  const body = bodyEntries.map(renderEntry)
 
   const hasKeywords = glossary.size > 0
 
@@ -171,8 +175,7 @@ export default function ReaderEngine({
       <div className="lhx-note-prog" aria-hidden="true"><i style={{ width: `${progress}%` }} /></div>
       <div className="lhx-page" style={{ paddingBottom: 40 }}>
         <div className="lhx-back-row">
-          <button type="button" className="lhx-back-btn" aria-label={backLabel} onClick={onBack}>‹</button>
-          <div className="lhx-back-sub">{backLabel}</div>
+          <LearnerBackButton label={backLabel} onClick={onBack} />
         </div>
 
         <div>
@@ -266,6 +269,17 @@ export default function ReaderEngine({
           {(!paced || shown >= maxStep) && !previewEnded && footer}
         </div>
       </div>
+
+      {/* Tablets and computers only (CSS, ≥1000px): the note's contents,
+          reading progress and the end quiz, in the gutter the learner
+          sidebar would use. The note is mounted outside LearnerLayout,
+          so that gutter was empty before. */}
+      <NoteSidePanel
+        blocks={blocks}
+        renderedEntries={bodyEntries}
+        progress={progress}
+        previewLimit={previewLimit}
+      />
 
       <WordSheet entry={word} onClose={() => setWord(null)} />
     </div>

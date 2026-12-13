@@ -25,6 +25,7 @@
  */
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { TRICKY_STAGE } from '../lib/spellingMapCore'
+import LearnerBackButton from '../../../shared/components/LearnerBackButton'
 
 function Stars({ count, label }) {
   return (
@@ -81,7 +82,7 @@ export default function SpellingStageMap({
   return (
     <div className="lhx-sp-map">
       <header className="lhx-sp-map-head">
-        <button type="button" className="lhx-sp-back" onClick={onExit} aria-label="Back to games">‹</button>
+        <LearnerBackButton label="Back to Games" onClick={onExit} />
         <h1 className="lhx-sp-map-title">Spelling</h1>
         <span className="lhx-sp-starchip" aria-label={`${totalStars} stars earned`}>⭐ {totalStars}</span>
       </header>

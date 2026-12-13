@@ -67,6 +67,7 @@ import {
   weekIdFor,
 } from '../lib/gamesLeaderboardCore'
 import SeoHelmet from '../../../shared/components/SeoHelmet'
+import LearnerBackButton from '../../../shared/components/LearnerBackButton'
 
 export default function GamesLeaderboard() {
   const navigate = useNavigate()
@@ -177,14 +178,7 @@ export default function GamesLeaderboard() {
       <SeoHelmet title="Leaderboard" path="/games/leaderboard" noIndex />
 
       <div className="lhx-back-row">
-        <button
-          type="button"
-          className="lhx-back-btn"
-          aria-label="Back to Games"
-          onClick={() => navigate('/games')}
-        >
-          ‹
-        </button>
+        <LearnerBackButton label="Back to Games" onClick={() => navigate('/games')} />
         <div className="lhx-back-title">Leaderboard</div>
       </div>
 

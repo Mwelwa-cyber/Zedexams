@@ -33,6 +33,7 @@ import {
   AccessibilityCard, PremiumCard, SecurityPrivacyCard, HelpCard,
 } from './components/DashboardCards'
 import './learnerSettings.css'
+import LearnerBackButton from '../../shared/components/LearnerBackButton'
 
 const PANELS = {
   account: lazy(() => import('./panels/MyAccountPanel')),
@@ -215,12 +216,7 @@ function LearnerSettingsInner({ bare = false, forceSection = null }) {
         <div className="lhx-back-row">
           {/* Route-mounted panels have no `?section=` to strip, so closeDetail
               would leave the child exactly where they are. Navigate instead. */}
-          <button
-            type="button"
-            className="lhx-back-btn"
-            aria-label="Back to Settings"
-            onClick={() => (forceSection ? navigate('/settings') : closeDetail())}
-          >‹</button>
+          <LearnerBackButton label="Back to Settings" onClick={() => (forceSection ? navigate('/settings') : closeDetail())} />
           <div className="lhx-back-title">{activeSection?.label || 'Settings'}</div>
         </div>
         <Suspense fallback={<PageLoader />}>

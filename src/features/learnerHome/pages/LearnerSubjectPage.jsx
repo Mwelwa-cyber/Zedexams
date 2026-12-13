@@ -56,6 +56,7 @@ import { computeSubjectProgress, subjectRowMeta, TOPIC_PASS_MARK } from '../lib/
 import { readJson, writeJson, preferredTermKey } from '../lib/learnerLocal'
 import { capture } from '../../../utils/analytics'
 import { useGoBack } from '../../../shared/hooks/useGoBack.js'
+import LearnerBackButton from '../../../shared/components/LearnerBackButton'
 
 const TERMS = [1, 2, 3]
 
@@ -227,7 +228,7 @@ export default function LearnerSubjectPage() {
   return (
     <>
       <div className="lhx-back-row">
-        <button type="button" className="lhx-back-btn" aria-label="Go back" onClick={goBack}>‹</button>
+        <LearnerBackButton label="Back" onClick={goBack} />
         <div style={{ flex: 1, minWidth: 0 }}>
           <div className="lhx-back-title">{subjectLabel}</div>
           <div className="lhx-back-sub">

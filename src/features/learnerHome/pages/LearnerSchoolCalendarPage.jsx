@@ -37,6 +37,7 @@ import {
   whenPhrase,
 } from '../../../utils/learnerCalendar'
 import { useGoBack } from '../../../shared/hooks/useGoBack.js'
+import LearnerBackButton from '../../../shared/components/LearnerBackButton'
 
 const STATUS_BADGE = {
   active: { label: 'Now', cls: 'is-now' },
@@ -162,7 +163,7 @@ export default function LearnerSchoolCalendarPage() {
       <SeoHelmet title="School Calendar" path="/school-calendar" noIndex />
 
       <div className="lhx-back-row">
-        <button type="button" className="lhx-back-btn" aria-label="Go back" onClick={goBack}>‹</button>
+        <LearnerBackButton label="Back" onClick={goBack} />
         <div style={{ flex: 1, minWidth: 0 }}>
           <div className="lhx-back-title">School Calendar</div>
           <div className="lhx-back-sub">Zambia Ministry of Education</div>

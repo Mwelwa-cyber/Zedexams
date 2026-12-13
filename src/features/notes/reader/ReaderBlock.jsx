@@ -249,14 +249,14 @@ function SectionCheck({ block, onWord }) {
 }
 
 /** One block → its reader rendering. Unknown types render nothing. */
-export default function ReaderBlock({ block, sectionNumber, onWord, revealed = false }) {
+export default function ReaderBlock({ block, sectionNumber, sectionId, onWord, revealed = false }) {
   const t = block?.type
   const inline = (text) => <InlineText text={text} onWord={onWord} />
 
   switch (t) {
     case 'heading':
       return (block.level ?? 2) === 2 ? (
-        <h2 className="lhx-note-h2">
+        <h2 className="lhx-note-h2" id={sectionId}>
           {sectionNumber != null && <span className="lhx-h2-num" aria-hidden="true">{sectionNumber}</span>}
           {inline(block.text)}
         </h2>

@@ -57,6 +57,7 @@ import {
   toggleTile,
   totalStars,
 } from '../lib/numberPathCore'
+import LearnerBackButton from '../../../shared/components/LearnerBackButton'
 
 // The path mascot is the prototype's ZED_GO — the "let's go" pose from
 // the uploaded pose pack (step 8).
@@ -86,7 +87,7 @@ function PathScreen({ game, progress, onBack, onStart }) {
     <>
       <div className="lhx-path-head">
         <div className="lhx-back-row">
-          <button type="button" className="lhx-back-btn" aria-label="Back to games" onClick={onBack}>‹</button>
+          <LearnerBackButton label="Back to Games" onClick={onBack} />
           <div>
             <div className="lhx-back-title">🔢 {game.title || 'Number Path'}</div>
             <div className="lhx-back-sub">Mathematics{game.grade ? ` · Grade ${game.grade}` : ''}</div>
