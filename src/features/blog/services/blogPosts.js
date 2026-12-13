@@ -11,7 +11,8 @@
  *   publishedAt: 2026-04-12
  *   author: ZedExams Team
  *   tags: [grade-7, mathematics, ecz]
- *   image: /blog/grade-7-maths.jpg   # optional, for OG card
+ *   image: /blog/grade-7-maths.jpg   # optional: cover picture and OG card
+ *   imageAlt: What the cover picture shows   # optional, for screen readers
  *   ---
  *
  *   ## Body content goes here
@@ -93,6 +94,7 @@ function compilePost(filePath, raw) {
     author: meta.author || 'ZedExams Team',
     tags: Array.isArray(meta.tags) ? meta.tags : [],
     image: meta.image || null,
+    imageAlt: meta.imageAlt || '',
     html,
     body,
     wordCount,

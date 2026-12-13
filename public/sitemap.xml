@@ -48,7 +48,7 @@
   </url>
   <url>
     <loc>https://zedexams.com/blog</loc>
-    <lastmod>2026-07-25</lastmod>
+    <lastmod>2026-12-13</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.7</priority>
   </url>
@@ -80,6 +80,12 @@
     <priority>0.6</priority>
   </url>
   <url>
+    <loc>https://zedexams.com/blog/class-register-on-your-phone</loc>
+    <lastmod>2026-12-13</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
     <loc>https://zedexams.com/blog/ecz-grade-7-past-papers-guide</loc>
     <lastmod>2026-07-25</lastmod>
     <changefreq>monthly</changefreq>
@@ -98,8 +104,26 @@
     <priority>0.6</priority>
   </url>
   <url>
+    <loc>https://zedexams.com/blog/grade-7-study-plan-2027</loc>
+    <lastmod>2026-12-13</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://zedexams.com/blog/how-to-record-sba-marks-on-zedexams</loc>
+    <lastmod>2026-12-13</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
     <loc>https://zedexams.com/blog/how-to-revise-week-by-week</loc>
     <lastmod>2026-03-29</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://zedexams.com/blog/make-the-most-of-the-december-holiday</loc>
+    <lastmod>2026-12-13</lastmod>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
   </url>

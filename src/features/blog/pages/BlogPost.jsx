@@ -124,6 +124,16 @@ export default function BlogPost() {
           </div>
         )}
 
+        {post.image && (
+          <img
+            src={post.image}
+            alt={post.imageAlt}
+            className="mt-6 w-full aspect-video object-cover rounded-2xl"
+            width="1600"
+            height="900"
+          />
+        )}
+
         <div
           className="blog-prose mt-8 theme-text"
           // Posts are author-written and built into the bundle. No UGC,
