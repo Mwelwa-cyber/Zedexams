@@ -1,7 +1,11 @@
 /**
  * /notes — the revision hub.
  *
- * Two regressions pinned here:
+ * The hub goes subject → Term 1/2/3 → that term's notes. It used to list
+ * every subject's notes on one page, which a learner (and the owner) read
+ * as "all the notes open at once" once the Grade 7 sets were published.
+ *
+ * Two older regressions are still pinned here:
  *
  * 1. The Conjunctions DEMO row is a fixture that anchors the English
  *    section only while no real English reader note exists. The
@@ -17,8 +21,8 @@
  *    button below it.
  */
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { render, screen } from '@testing-library/react'
-import { MemoryRouter } from 'react-router-dom'
+import { fireEvent, render, screen, within } from '@testing-library/react'
+import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { CONJUNCTIONS_BLOCKS } from '../reader/fixtures/conjunctionsDemo'
 
 let notes = []
@@ -50,6 +54,18 @@ vi.mock('../../../utils/clientErrorReporting', () => ({
   reportClientError: vi.fn(),
 }))
 vi.mock('../../../shared/components/SeoHelmet', () => ({ default: () => null }))
+// The hub loads the subject screen's term order through the learnerHome
+// front door (whose hooks reach Firebase). Stand-in: a numbered note sits
+// in the term its number names, as the owner's Grade 7 English plan does;
+// anything else is left unplaced. The real ordering is that feature's to test.
+vi.mock('../../learnerHome', () => ({
+  orderSubjectNotes: ({ notes: list = [] }) => list
+    .map((n) => ({ id: n.id, term: Number((/^(\d)\./.exec(n.title) || [])[1]) }))
+    .filter((o) => o.term >= 1 && o.term <= 3),
+  subjectIdOf: (s) => String(s || '').toLowerCase(),
+  resolveActiveTerm: () => ({ term: 1, source: 'default' }),
+  calendarTermInputs: () => ({}),
+}))
 
 const { LearnerNotesList } = await import('./LearnerNotesList')
 
@@ -63,10 +79,12 @@ const readerNote = (over = {}) => ({
   ...over,
 })
 
-const renderHub = () =>
+const renderHub = (entry = '/notes') =>
   render(
-    <MemoryRouter initialEntries={['/notes']}>
-      <LearnerNotesList />
+    <MemoryRouter initialEntries={[entry]}>
+      <Routes>
+        <Route path="/notes" element={<LearnerNotesList />} />
+      </Routes>
     </MemoryRouter>,
   )
 
@@ -75,42 +93,93 @@ describe('LearnerNotesList — the revision hub', () => {
     notes = []
   })
 
-  it('shows the Conjunctions demo while no real English note exists', () => {
-    notes = [readerNote({ id: 'sci-1', title: 'The Digestive System', subject: 'science' })]
+  it('opens on the subjects, not on every note at once', () => {
+    notes = [
+      readerNote({ id: 'eng-1', title: '1.4 Nouns', subject: 'english' }),
+      readerNote({ id: 'sci-1', title: '1.1 The Digestive System', subject: 'science' }),
+    ]
     renderHub()
-    expect(screen.getByText('Conjunctions — Joining Words')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /English/ })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /Integrated Science/ })).toBeInTheDocument()
+    expect(screen.queryByText('1.4 Nouns')).not.toBeInTheDocument()
+    expect(screen.queryByText('1.1 The Digestive System')).not.toBeInTheDocument()
   })
 
-  it('drops the demo the moment a real English reader note is published (no duplicate)', () => {
+  it('a subject shows Term 1, 2 and 3, and only the chosen term’s notes', async () => {
+    notes = [
+      readerNote({ id: 'eng-1', title: '1.4 Nouns', subject: 'english' }),
+      readerNote({ id: 'eng-2', title: '2.1 Debate', subject: 'english' }),
+    ]
+    renderHub()
+    fireEvent.click(screen.getByRole('button', { name: /English/ }))
+    const tabs = await screen.findByRole('tablist', { name: 'School terms' })
+    expect(within(tabs).getAllByRole('tab').map((t) => t.textContent)).toEqual(['Term 1', 'Term 2', 'Term 3'])
+
+    fireEvent.click(within(tabs).getByRole('tab', { name: 'Term 1' }))
+    expect(await screen.findByText('1.4 Nouns')).toBeInTheDocument()
+    expect(screen.queryByText('2.1 Debate')).not.toBeInTheDocument()
+
+    fireEvent.click(within(tabs).getByRole('tab', { name: 'Term 2' }))
+    expect(await screen.findByText('2.1 Debate')).toBeInTheDocument()
+    expect(screen.queryByText('1.4 Nouns')).not.toBeInTheDocument()
+  })
+
+  it('a note it cannot place in a term is listed under every term as Other notes', async () => {
+    notes = [
+      readerNote({ id: 'sci-1', title: '1.1 The Digestive System', subject: 'science' }),
+      readerNote({ id: 'sci-tips', title: 'How to Study & Exam Tips', subject: 'science' }),
+    ]
+    renderHub('/notes?subject=science&term=3')
+    const other = await screen.findByRole('region', { name: 'Other Integrated Science notes' })
+    expect(other).toHaveTextContent('How to Study & Exam Tips')
+    expect(screen.queryByText('1.1 The Digestive System')).not.toBeInTheDocument()
+  })
+
+  it('search still finds a note in any subject and term', () => {
+    notes = [
+      readerNote({ id: 'eng-2', title: '2.1 Debate', subject: 'english', searchText: '2.1 debate' }),
+      readerNote({ id: 'sci-1', title: '1.1 The Digestive System', subject: 'science', searchText: 'digestive system' }),
+    ]
+    renderHub()
+    fireEvent.change(screen.getByRole('searchbox', { name: 'Search notes' }), { target: { value: 'debate' } })
+    expect(screen.getByText('2.1 Debate')).toBeInTheDocument()
+    expect(screen.queryByText('1.1 The Digestive System')).not.toBeInTheDocument()
+  })
+
+  it('shows the Conjunctions demo under English Term 2 while no real English note exists', async () => {
+    notes = [readerNote({ id: 'sci-1', title: 'The Digestive System', subject: 'science' })]
+    renderHub('/notes?subject=english&term=2')
+    expect(await screen.findByText('Conjunctions — Joining Words')).toBeInTheDocument()
+  })
+
+  it('drops the demo the moment a real English reader note is published (no duplicate)', async () => {
     notes = [
       readerNote({ id: 'eng-1', title: 'Conjunctions — the joining words 🔗', subject: 'english' }),
       readerNote({ id: 'sci-1', title: 'The Digestive System', subject: 'science' }),
     ]
-    renderHub()
+    renderHub('/notes?subject=english&term=2')
     // The real note is listed…
-    expect(screen.getByText('Conjunctions — the joining words 🔗')).toBeInTheDocument()
+    expect(await screen.findByText('Conjunctions — the joining words 🔗')).toBeInTheDocument()
     // …and the demo fixture is not beside it.
     expect(screen.queryByText('Conjunctions — Joining Words')).not.toBeInTheDocument()
     // Exactly one Conjunctions row in total.
     expect(screen.getAllByText(/conjunctions/i)).toHaveLength(1)
   })
 
-  it('groups a science note under the grade’s "Integrated Science" label', () => {
+  it('names a science subject by the grade’s "Integrated Science" label', () => {
     notes = [readerNote({ id: 'sci-1', title: 'The Digestive System', subject: 'science' })]
     renderHub()
-    const section = screen.getByRole('region', { name: 'Integrated Science' })
-    expect(section).toHaveClass('lhx-section')
-    expect(section).toHaveTextContent('The Digestive System')
+    expect(screen.getByRole('button', { name: /Integrated Science/ })).toHaveTextContent('1 note')
   })
 
-  it('renders sections and the download-all button as page-level siblings (fragment root)', () => {
+  it('renders the subjects and the download-all button as page-level siblings (fragment root)', () => {
     // `.lhx-page` is a flex column with the design system's 20px gap, and
     // only DIRECT children receive it. If the hub regains a wrapper div,
-    // the button re-attaches to the last note row with no spacing — the
+    // the button re-attaches to the last row with no spacing — the
     // reported "Digestive System glued to Download for offline" bug.
     notes = [readerNote({ id: 'sci-1', title: 'The Digestive System', subject: 'science' })]
     const { container } = renderHub()
-    const section = screen.getByRole('region', { name: 'Integrated Science' })
+    const section = screen.getByRole('region', { name: 'Subjects' })
     const downloadAll = screen.getByRole('button', { name: /download all notes for offline/i })
     expect(downloadAll.parentElement).toBe(section.parentElement)
     // No intermediate wrapper: page blocks mount directly in the shell's
