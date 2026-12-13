@@ -339,6 +339,16 @@ export function useTheme() {
   return ctx
 }
 
+/**
+ * Like useTheme, but returns null outside a ThemeProvider instead of
+ * throwing. For controls that are also mounted where no provider exists
+ * (the note reader inside the teacher preview, component tests): they hide
+ * the theme part rather than crash the page.
+ */
+export function useOptionalTheme() {
+  return useContext(ThemeContext)
+}
+
 export function ThemeProvider({ children }) {
   // One object rather than three states: the palette is DERIVED from the mode
   // and the light choice, so holding them apart is how they drift.
