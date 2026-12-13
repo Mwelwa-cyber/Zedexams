@@ -80,18 +80,36 @@ describe('AdminUsersList', () => {
     expect(row.className).toContain('opacity-60')
   })
 
-  it('keeps every row on the same fixed column grid as the heading', () => {
+  it('puts the heading and every row on the same named columns, one cell each', () => {
     renderList()
     fireEvent.change(screen.getByDisplayValue('Active and suspended'), { target: { value: 'all' } })
-    const grids = screen.getAllByTestId('user-row').map((r) => r.className.match(/md:grid-cols-\[[^\]]+\]/)[0])
-    expect(new Set(grids).size).toBe(1)
-    expect(grids[0]).not.toContain('auto')
+    const cols = (el) => [...el.children].map((c) => c.getAttribute('data-col'))
+    const head = screen.getByTestId('user-list-head')
+    expect(head.className).toContain('admin-users-head')
+    expect(cols(head)).toEqual(['user', 'role', 'grade', 'status', 'joined', 'actions'])
+    // "User" and "Role" are two headings, not one run-together "USEROLE".
+    expect(within(head).getByText('User')).not.toBe(within(head).getByText('Role'))
+    for (const row of screen.getAllByTestId('user-row')) {
+      expect(row.className).toContain('admin-users-row')
+      expect(cols(row)).toEqual(['user', 'role', 'grade', 'status', 'joined', 'actions'])
+    }
+  })
+
+  it('sizes the columns by the list width, never by a viewport breakpoint', () => {
+    const { container } = renderList()
+    expect(container.querySelector('.admin-users-table')).not.toBeNull()
+    // A `md:` grid is what let the sidebar squeeze names down to one letter.
+    expect(container.innerHTML).not.toMatch(/md:grid-cols-/)
   })
 
   it('moves "unverified" under the email instead of stacking a second badge', () => {
     renderList()
     const row = screen.getAllByTestId('user-row').find((r) => within(r).queryByText('Martha Phiri'))
-    expect(within(row).getByText('Email not verified')).toBeInTheDocument()
+    const badge = within(row).getByText('Email not verified')
+    // Its own badge that never truncates — a truncated line showed a stray "E".
+    expect(badge.className).toContain('whitespace-nowrap')
+    expect(badge.className).not.toContain('truncate')
+    expect(badge.parentElement.className).not.toContain('truncate')
     expect(within(row).getByText('Active')).toBeInTheDocument()
   })
 
