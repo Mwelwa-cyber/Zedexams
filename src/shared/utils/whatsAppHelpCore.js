@@ -62,6 +62,18 @@ export function isButtonHiddenOn(pathname = '') {
 }
 
 /**
+ * Who gets the floating button: signed-out visitors only (2026-12-13).
+ *
+ * Learners do not get it, and teachers reach WhatsApp from Help & Support
+ * instead, so anyone signed in (learner, teacher, admin, an old parent
+ * account) sees no floating button. Until auth has settled the answer is
+ * "not yet", so a signed-in user never sees the button flash in and out.
+ */
+export function showFloatingButtonFor({ authReady = false, signedIn = false } = {}) {
+  return authReady === true && signedIn !== true
+}
+
+/**
  * Pages where a learner is answering questions. The button stays; only the
  * nudge waits, so nothing slides in while they are thinking.
  */

@@ -53,10 +53,14 @@ describe('HelpSupportPage', () => {
     expect(screen.getByRole('button', { name: /Send us a message/ })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: /Report a problem/ })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: /Suggest a feature/ })).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: /Chat on WhatsApp/ })).toHaveAttribute(
+    const whatsapp = screen.getByRole('link', { name: /Chat with us on WhatsApp/ })
+    expect(whatsapp).toHaveAttribute(
       'href',
-      'https://wa.me/260977740465',
+      'https://wa.me/260977740465?text=Hi%20ZedExams%2C%20I%20have%20a%20question%3A%20',
     )
+    // Teachers have no floating button, so WhatsApp is the first channel.
+    expect(screen.getAllByRole('link').concat(screen.getAllByRole('button'))
+      .find((el) => el.classList.contains('tdv2-help-item'))).toBe(whatsapp)
     expect(screen.getByRole('link', { name: /Email support/ })).toHaveAttribute(
       'href',
       'mailto:support@zedexams.com',

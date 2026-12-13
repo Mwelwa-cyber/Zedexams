@@ -23,6 +23,7 @@ import { PLAN_LIMITS, FREE_PREVIEW_LIMITS, TEACHER_TRIAL_DAYS } from '../../../e
 import { ContactDialog } from '../../marketing'
 import { FeedbackDialog } from '../../feedback'
 import SeoHelmet from '../../../shared/components/SeoHelmet'
+import { SUPPORT_GREETING, whatsAppHelpUrl } from '../../../shared/utils/whatsAppHelpCore.js'
 import TopHeader from '../components/TopHeader'
 import useIsMobile from '../../../shared/hooks/useIsMobile'
 import ensureDashboardFonts from '../lib/dashboardFonts'
@@ -30,9 +31,10 @@ import '../../../shared/styles/dashboardV2.css'
 
 ensureDashboardFonts()
 
-// Same public support line the marketing page uses (Bonga answers inbound
-// WhatsApp) — keep in sync with CONTACT_WHATSAPP_HREF in Marketing.jsx.
-const WHATSAPP_HREF = 'https://wa.me/260977740465'
+// The support line, with a greeting already typed. Teachers have no floating
+// WhatsApp button (that is for signed-out visitors only), so this card is
+// their way in and it comes first.
+const WHATSAPP_HREF = whatsAppHelpUrl(SUPPORT_GREETING)
 
 const FAQS = [
   {
@@ -122,6 +124,13 @@ export default function HelpSupportPage() {
 
   const channels = [
     {
+      id: 'whatsapp',
+      icon: MessageCircle,
+      title: 'Chat with us on WhatsApp',
+      hint: 'Got a question? Ask us on 0977 740 465.',
+      href: WHATSAPP_HREF,
+    },
+    {
       id: 'message',
       icon: Send,
       title: 'Send us a message',
@@ -141,13 +150,6 @@ export default function HelpSupportPage() {
       title: 'Suggest a feature',
       hint: 'Ideas land straight in our product inbox.',
       onClick: () => setFeedbackOpen(true),
-    },
-    {
-      id: 'whatsapp',
-      icon: MessageCircle,
-      title: 'Chat on WhatsApp',
-      hint: 'Message us on the ZedExams support line.',
-      href: WHATSAPP_HREF,
     },
     {
       id: 'email',
