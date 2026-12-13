@@ -84,6 +84,9 @@ import { collectReviewItems } from '../lib/reviewUtils'
 import StructuralValidationPanel from '../components/StructuralValidationPanel'
 import { runQuizValidation } from '../../../utils/quizEngineAdapter.js'
 import { mergeStandaloneSections } from '../lib/bulkQuestionOps.js'
+import { sectionRemoval, passageQuestionRemoval, restoreRemoved, withoutIds } from '../lib/removeUndo.js'
+import { useRemoveUndo } from '../hooks/useRemoveUndo.js'
+import UndoRemoveBar from '../components/UndoRemoveBar'
 import ImageCropModal from '../components/ImageCropModal'
 import { getRichPlainText } from '../../../editor/RichContent.jsx'
 import { suggestQuizAnswers } from '../../../utils/aiAssistant'
@@ -452,6 +455,19 @@ export default function EditQuizV2() {
   // which StrictMode double-invokes in dev, double-queuing the deleted ids.
   const sectionsRef = useRef(sections)
   sectionsRef.current = sections
+  // The one removal that can still be undone ("Question 12 removed. Undo").
+  // A save makes a removal final — it deletes the question document, and the
+  // storage-cleanup trigger then deletes its pictures — so autosave WAITS
+  // while this is pending and a manual save clears it first.
+  const {
+    pending: pendingUndo,
+    pendingRef: pendingUndoRef,
+    offer: offerUndo,
+    take: takeUndo,
+    clear: clearUndo,
+    hold: holdUndo,
+    release: releaseUndo,
+  } = useRemoveUndo()
 
   // Stable object identity: only changes when subject or grade actually changes,
   // not on every keystroke. Prevents every card from re-rendering just because
@@ -1003,6 +1019,7 @@ export default function EditQuizV2() {
 
   function performClearForm() {
     setPendingClearQuiz(false)
+    clearUndo()
     setDeletedIds(current => [...current, ...sections.flatMap(collectQuestionIds)])
     setForm(current => ({
       title: '',
@@ -1102,11 +1119,13 @@ export default function EditQuizV2() {
     // Read the current snapshot from the ref (never a stale closure over
     // `sections`), so the handler identity stays stable. setDeletedIds runs
     // outside the setSections updater to keep that updater pure.
+    const removal = sectionRemoval(sectionsRef.current, sectionIndex, questionNumbersRef.current)
     const ids = collectQuestionIds(sectionsRef.current[sectionIndex])
     if (ids.length) setDeletedIds(current => [...current, ...ids])
     setSections(currentSections => currentSections.filter((_, index) => index !== sectionIndex))
     setDirty(true)
-  }, [])
+    offerUndo(removal)
+  }, [offerUndo])
 
   // Bulk "Merge selected" from the selection toolbar: combine the selected
   // standalone questions into the first one (paper order). The pure helper
@@ -1145,11 +1164,13 @@ export default function EditQuizV2() {
   const removePassageSection = useCallback(function removePassageSection(sectionIndex) {
     // Read the current snapshot from the ref; setDeletedIds outside the
     // updater keeps the setSections updater pure (StrictMode-safe).
+    const removal = sectionRemoval(sectionsRef.current, sectionIndex, questionNumbersRef.current)
     const ids = collectQuestionIds(sectionsRef.current[sectionIndex])
     if (ids.length) setDeletedIds(current => [...current, ...ids])
     setSections(currentSections => currentSections.filter((_, index) => index !== sectionIndex))
     setDirty(true)
-  }, [])
+    offerUndo(removal)
+  }, [offerUndo])
 
   const updatePassageQuestion = useCallback(function updatePassageQuestion(sectionIndex, questionIndex, field, value) {
     updateSection(sectionIndex, section => ({
@@ -1166,6 +1187,7 @@ export default function EditQuizV2() {
   const removePassageQuestion = useCallback(function removePassageQuestion(sectionIndex, questionIndex) {
     // Read the current snapshot from the ref; setDeletedIds outside the
     // updater keeps the setSections updater pure (StrictMode-safe).
+    const removal = passageQuestionRemoval(sectionsRef.current, sectionIndex, questionIndex, questionNumbersRef.current)
     const id = getPassageQuestionFirestoreId(sectionsRef.current, sectionIndex, questionIndex)
     if (id) setDeletedIds(current => [...current, id])
     setSections(currentSections => currentSections.map((s, i) => {
@@ -1179,7 +1201,30 @@ export default function EditQuizV2() {
       }
     }))
     setDirty(true)
-  }, [])
+    offerUndo(removal)
+  }, [offerUndo])
+
+  // "Undo" on the removed-question bar: put the card(s) back where they were
+  // and take their ids back out of the deletion queue. Nothing was saved in
+  // between (autosave waits, a manual save clears the bar), so the documents
+  // and their pictures are still there.
+  const undoRemove = useCallback(function undoRemove() {
+    const steps = takeUndo()
+    if (!steps) return
+    const result = restoreRemoved(sectionsRef.current, steps)
+    if (!result.restoredCount) {
+      show('That could not be put back because the quiz has changed since.', true)
+      return
+    }
+    setSections(result.sections)
+    if (result.restoredIds.length) setDeletedIds(current => withoutIds(current, result.restoredIds))
+    setDirty(true)
+    const last = steps[steps.length - 1]
+    const landed = last.kind === 'section'
+      ? (last.item.kind === 'passage' ? last.item.passage?.questions?.[0]?.localId : last.item.question?.localId)
+      : last.item.localId
+    if (landed) setTimeout(() => scrollToQuestion(landed), 60)
+  }, [takeUndo, show])
 
   const movePassageQuestion = useCallback(function movePassageQuestion(sectionIndex, questionIndex, direction) {
     updateSection(sectionIndex, section => {
@@ -1672,6 +1717,9 @@ export default function EditQuizV2() {
   // and adopts the import verbatim) or 'merge' (preserves manual edits
   // on questions the new file didn't change; see quizReimportDiff.js).
   function applyImportedPayload(imported, file, strategy) {
+    // The quiz is about to be replaced or merged; an old removal no longer
+    // has a place to go back to.
+    clearUndo()
     // Release the previous import's blob URLs before adopting new ones.
     revokeImportedQuizAssets(importedAssets)
     setImportedAssets(assetsById(imported.imageAssets))
@@ -1912,6 +1960,10 @@ export default function EditQuizV2() {
   // empty drafts would just thrash Firestore.
   async function performAutoSave() {
     if (autoSavingRef.current || saving) return
+    // A removal can still be undone. Saving now would delete the question's
+    // document and pictures; wait the few seconds until the bar closes (the
+    // idle timer comes round again, `dirty` is still set).
+    if (pendingUndoRef.current) return
     if (anyUploading) return
     // No signed-in session → the write would throw on updatedBy/uid mid-flight.
     // Silently skip; the manual save surfaces a friendly prompt instead.
@@ -2109,6 +2161,8 @@ export default function EditQuizV2() {
       return
     }
     if (saving) return
+    // An explicit save makes any pending removal final.
+    clearUndo()
     setSaving(true)
 
     try {
@@ -2209,6 +2263,7 @@ export default function EditQuizV2() {
       show(GRADE_REQUIRED_MESSAGE, true)
       return
     }
+    clearUndo()
     setSaving(true)
     try {
       const serializedSections = await serializeWithImportedAssetUploads()
@@ -2303,6 +2358,13 @@ export default function EditQuizV2() {
     // it the bar floats over the page's own Save buttons on short quizzes.
     <div className="theme-text space-y-5 pb-32 sm:pb-28">
       <SeoHelmet title={form.title ? `Edit: ${form.title}` : 'Edit quiz'} noIndex />
+      <UndoRemoveBar
+        pending={pendingUndo}
+        onUndo={undoRemove}
+        onDismiss={clearUndo}
+        onHold={holdUndo}
+        onRelease={releaseUndo}
+      />
       {toast && (
         <div className={`fixed right-4 top-4 z-50 max-w-xs rounded-2xl px-5 py-3 text-sm font-bold text-white shadow-lg ${
           toast.isErr ? 'bg-red-600' : 'theme-accent-fill theme-on-accent'
