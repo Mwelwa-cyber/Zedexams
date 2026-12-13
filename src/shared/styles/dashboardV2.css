@@ -2711,6 +2711,17 @@ a.tdv2-check-row:hover {
   opacity: 0;
   pointer-events: none;
 }
+/* A full-screen modal (fixed inset-0, z-50) sits BELOW the dock (z-70), so the
+   dock would paint over the modal's bottom action bar and cover its confirm
+   button on a phone. Slide the dock away while one is open. Matches only
+   full-screen layers: the nav drawer is always mounted with aria-modal, even
+   closed, and must not hide the dock. (:has is unsupported in very old
+   browsers, which simply keep the previous behaviour.) */
+body:has(.fixed.inset-0[aria-modal="true"]) .tdv2m-dockbar {
+  transform: translateY(160%);
+  opacity: 0;
+  pointer-events: none;
+}
 @media (prefers-reduced-motion: reduce) {
   .tdv2m-autohide {
     transition: none;
