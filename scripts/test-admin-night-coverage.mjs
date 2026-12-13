@@ -39,7 +39,7 @@ const night = [readFileSync('src/features/adminShell/adminShell.css', 'utf8'), r
   .filter((line) => line.includes("[data-theme='night']"))
   .join('\n')
 const has = (needle) => night.includes(needle)
-const esc = (cls) => cls.replace(/[:/[\]#.]/g, '\\$&')
+const esc = (cls) => cls.replace(/[\\:/[\]#.]/g, '\\$&')
 
 // family → what a Night rule for one of its classes looks like
 const FAMILIES = [
