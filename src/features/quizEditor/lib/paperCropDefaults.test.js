@@ -51,34 +51,23 @@ test('unusable values are skipped, never returned', () => {
 
 console.log('imagePositionForUpload')
 
-test('first picture on a past-paper question goes below the text', () => {
-  assert.strictEqual(
-    imagePositionForUpload({ isPastPaperQuiz: true, previousImageUrl: '', currentPosition: null }),
-    'below',
-  )
+test('a question\'s first picture goes below the text, on every quiz', () => {
+  assert.strictEqual(imagePositionForUpload({ previousImageUrl: '', currentPosition: null }), 'below')
+  assert.strictEqual(imagePositionForUpload({ previousImageUrl: '', currentPosition: undefined }), 'below')
+  assert.strictEqual(imagePositionForUpload({ previousImageUrl: null, currentPosition: null }), 'below')
 })
 
 test('a position the admin chose is never overwritten', () => {
-  assert.strictEqual(
-    imagePositionForUpload({ isPastPaperQuiz: true, previousImageUrl: '', currentPosition: 'right' }),
-    'right',
-  )
+  assert.strictEqual(imagePositionForUpload({ previousImageUrl: '', currentPosition: 'right' }), 'right')
 })
 
-test('replacing an existing picture keeps its position (null stays null)', () => {
+test('replacing an existing figure keeps its position (null stays null)', () => {
   assert.strictEqual(
-    imagePositionForUpload({ isPastPaperQuiz: true, previousImageUrl: 'https://x/y.png', currentPosition: null }),
-    null,
-  )
-})
-
-test('ordinary quizzes keep the old default', () => {
-  assert.strictEqual(
-    imagePositionForUpload({ isPastPaperQuiz: false, previousImageUrl: '', currentPosition: null }),
+    imagePositionForUpload({ previousImageUrl: 'https://x/y.png', currentPosition: null }),
     null,
   )
   assert.strictEqual(
-    imagePositionForUpload({ isPastPaperQuiz: false, previousImageUrl: '', currentPosition: undefined }),
+    imagePositionForUpload({ previousImageUrl: { libraryKey: 'cylinder' }, currentPosition: null }),
     null,
   )
 })

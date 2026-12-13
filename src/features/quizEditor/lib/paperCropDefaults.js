@@ -15,11 +15,12 @@
  *
  * 2. WHERE a question's first picture sits.
  *    `imagePosition: null` means "above the text" everywhere it is rendered,
- *    and every stored quiz relies on that, so the default itself is not
- *    changed. But an ECZ paper prints the figure BELOW the question, so on a
- *    past-paper quiz a question that had no picture and gets its first one is
- *    set to 'below'. A position the admin already chose is never overwritten,
- *    and replacing an existing picture keeps whatever position it had.
+ *    and every stored quiz relies on that, so what null MEANS is not changed.
+ *    The editor's default is 'below': a question that had no figure and gets
+ *    its first one (an upload, a crop from the paper or a library diagram) is
+ *    set to 'below', on every quiz. A position the admin already chose is
+ *    never overwritten, and replacing an existing figure keeps whatever
+ *    position it had (null stays null, i.e. above).
  *
  * 3. WHERE the crop box starts.
  *    A question carries the region its picture was cut from
@@ -199,15 +200,18 @@ export function resolveCropStartPage({ sourcePage, rememberedPage } = {}) {
   return 1
 }
 
+/** Where the editor puts a question's first figure. */
+export const DEFAULT_IMAGE_POSITION = 'below'
+
 /**
  * @param {object} args
- * @param {boolean} args.isPastPaperQuiz quiz is linked to an uploaded past paper
- * @param {string}  args.previousImageUrl the question's picture before this upload
+ * @param {unknown} args.previousImageUrl the question's figure before this one
+ *   (an image URL or a library diagram); falsy when it had none
  * @param {string|null|undefined} args.currentPosition the stored imagePosition
  * @returns {string|null} the imagePosition to store
  */
-export function imagePositionForUpload({ isPastPaperQuiz, previousImageUrl, currentPosition } = {}) {
+export function imagePositionForUpload({ previousImageUrl, currentPosition } = {}) {
   if (currentPosition) return currentPosition
-  if (isPastPaperQuiz && !previousImageUrl) return 'below'
-  return currentPosition ?? null
+  if (!previousImageUrl) return DEFAULT_IMAGE_POSITION
+  return null
 }

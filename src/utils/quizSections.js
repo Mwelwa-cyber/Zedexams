@@ -45,8 +45,9 @@ export function emptyQuestion(overrides = {}) {
     // Width preset for an inserted image ('small' | 'medium' | 'large' | 'full').
     imageWidth: 'full',
     // Where the image sits relative to the question text ('below' | 'left' |
-    // 'right' | 'inline'); null = 'above', the pre-field default. Rendered by
-    // the learner runner and the editor preview.
+    // 'right' | 'inline'); null = 'above', the pre-field rendering. The editor
+    // sets 'below' when a question gets its first figure. Rendered by the
+    // learner runner and the editor preview.
     imagePosition: null,
     imageUploading: false,
     imageUploadStep: '',
