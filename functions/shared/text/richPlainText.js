@@ -41,10 +41,23 @@ export function unwrapNestedTiptapDoc(doc, depth = 0) {
   return doc
 }
 
+/**
+ * A LaTeX fragment as a learner can read it in a place that draws no maths.
+ *
+ * One rule only: an ordinal. Past papers write a date as `5^{th}`, and printed
+ * as-is that is "5^{th} June" in an answer option. Everything else is returned
+ * unchanged, as it always was.
+ */
+export function readableLatex(latex) {
+  return String(latex ?? '')
+    .replace(/\^\s*\{\s*(?:\\(?:text|mathrm|textsuperscript)\s*\{\s*)?(st|nd|rd|th)\s*\}?\s*\}/gi, '$1')
+    .trim()
+}
+
 function extractFromNode(node) {
   if (!node) return ''
   if (node.type === 'text') return node.text || ''
-  if (node.type === 'mathInline') return node.attrs?.latex || ''
+  if (node.type === 'mathInline') return readableLatex(node.attrs?.latex)
   if (node.type === 'mathFraction') {
     const w = node.attrs?.whole || ''
     const n = node.attrs?.num || ''
@@ -144,6 +157,56 @@ const ENTITIES = {
 export function toPlainText(value) {
   const projected = getRichPlainText(value)
   const stripped = stripHtmlTags(projected)
-  const decoded = stripped.replace(/&(amp|lt|gt|quot|#39|apos|nbsp);/g, (m) => ENTITIES[m] ?? m)
+  const decoded = decodeEntities(stripped)
   return decoded.replace(/\s+/g, ' ').trim()
+}
+
+/** Read one attribute out of a tag's own text. */
+function tagAttr(tag, name) {
+  const m = new RegExp(`\\b${name}\\s*=\\s*(?:"([^"]*)"|'([^']*)')`, 'i').exec(tag)
+  return decodeEntities(m ? (m[1] ?? m[2] ?? '') : '')
+}
+
+function decodeEntities(text) {
+  return String(text).replace(/&(amp|lt|gt|quot|#39|apos|nbsp);/g, (m) => ENTITIES[m] ?? m)
+}
+
+/**
+ * The editor's maths nodes, stored as EMPTY tags whose content is in their
+ * attributes, written out as text. `stripHtmlTags` alone would delete them and
+ * "<span class="mnode" data-latex="5^{th}"></span> June" would read " June".
+ */
+function mathsTagsToText(html) {
+  return String(html)
+    .replace(/<span\b[^<>]*(?:math-frac|data-math-fraction)[^<>]*>\s*<\/span>/gi, (tag) => {
+      const whole = tagAttr(tag, 'data-whole')
+      const num = tagAttr(tag, 'data-num') || tagAttr(tag, 'data-numerator')
+      const den = tagAttr(tag, 'data-den') || tagAttr(tag, 'data-denominator')
+      if (!num || !den) return ''
+      return `${whole ? `${whole} ` : ''}${num}/${den}`
+    })
+    .replace(/<span\b[^<>]*(?:num-base|data-number-base)[^<>]*>\s*<\/span>/gi, (tag) => {
+      const num = tagAttr(tag, 'data-number')
+      const base = tagAttr(tag, 'data-base')
+      return base ? `${num}_${base}` : num
+    })
+    .replace(/<span\b[^<>]*(?:mnode|data-latex|data-math-latex)[^<>]*>[^<]*<\/span>/gi, (tag) => (
+      readableLatex(tagAttr(tag, 'data-latex') || tagAttr(tag, 'data-math-latex'))
+    ))
+}
+
+/**
+ * An answer option as plain text, for a button that cannot render markup.
+ *
+ * `getRichPlainText` reads a Tiptap doc but returns an HTML string verbatim,
+ * which is how a learner was shown `<span class="mnode" data-latex="5^{th}">`
+ * as an option in the Daily Quiz. This reads all four stored shapes.
+ *
+ * A string with no tag in it is returned as `getRichPlainText` gives it, so
+ * "3 < 5" and "a & b" are untouched.
+ */
+export function optionPlainText(value) {
+  const projected = getRichPlainText(value)
+  if (!/<\/?[a-zA-Z][^<>]*>/.test(projected)) return projected
+  return toPlainText(mathsTagsToText(projected))
 }

@@ -41,7 +41,7 @@ import { optionLabel } from '../../../utils/mcqChoices'
 //
 // Which of the two a surface gets is decided by whether it is TAPPED — see the
 // option list below.
-import RichContent, { getRichPlainText } from '../../../editor/RichContent'
+import RichContent, { getRichPlainText, optionPlainText } from '../../../editor/RichContent'
 import { capture } from '../../../utils/analytics'
 import ShareWithParent from '../../../shared/components/ShareWithParent'
 import ConfirmDialog from '../../../shared/components/ConfirmDialog'
@@ -238,8 +238,10 @@ export default function DailyQuizPage() {
                   finger, because the node being tapped is gone by the time the
                   tap lands. A stem can afford that; a button cannot. What is
                   given up is a stacked fraction inside a four-option list; the
-                  extractor still reads maths leaves as "1/32". */}
-              <span className="dq-opt-text">{getRichPlainText(opt)}</span>
+                  extractor still reads maths leaves as "1/32". optionPlainText
+                  also reads an option stored as HTML, which getRichPlainText
+                  would print with its tags on. */}
+              <span className="dq-opt-text">{optionPlainText(opt)}</span>
             </button>
           ))}
         </div>

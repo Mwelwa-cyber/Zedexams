@@ -10,7 +10,7 @@
  * Run:  npm run test:rich-plain-text
  */
 
-import { getRichPlainText, extractPlainText, unwrapNestedTiptapDoc } from '../src/editor/richPlainText.js'
+import { getRichPlainText, extractPlainText, unwrapNestedTiptapDoc, optionPlainText } from '../src/editor/richPlainText.js'
 
 let passed = 0
 const failures = []
@@ -121,6 +121,33 @@ eq('non-doc JSON string passes through', getRichPlainText('{"a":1}'), '{"a":1}')
   eq('junk inside Tiptap doc text stripped', extractPlainText(dirtyDoc), 'Mfumu ya chinyanja')
   // Legitimate non-ASCII is preserved.
   eq('accented + em-dash + musical preserved', extractPlainText('café — ♪'), 'café — ♪')
+}
+
+// ── An answer option stored as HTML (the Daily Quiz "raw span" bug) ───────
+{
+  // The exact strings a learner was shown as options A to D.
+  eq('ordinal maths node reads as a date',
+    optionPlainText('<span class="mnode" data-latex="5^{th}"></span> June.'), '5th June.')
+  eq('two-digit ordinal',
+    optionPlainText('<span class="mnode" data-latex="15^{th}"></span> May.'), '15th May.')
+  eq('1st / 2nd / 3rd',
+    optionPlainText('<p><span class="mnode" data-latex="1^{st}"></span>, <span class="mnode" data-latex="2^{nd}"></span>, <span class="mnode" data-latex="3^{rd}"></span></p>'),
+    '1st, 2nd, 3rd')
+  eq('ordinal inside \\text{}',
+    optionPlainText('<span class="mnode" data-latex="21^{\\text{st}}"></span> March'), '21st March')
+  const out = optionPlainText('<span class="mnode" data-latex="5^{th}"></span> July.')
+  assert('no markup reaches the option', !/[<>]|mnode|data-latex/.test(out))
+  eq('legacy data-math-latex attribute',
+    optionPlainText('<span data-math-latex="x^{2}"></span>'), 'x^{2}')
+  eq('fraction node', optionPlainText('<span class="math-frac" data-math-fraction="1" data-whole="1" data-num="1" data-den="3"></span> cup'), '1 1/3 cup')
+  eq('number base node', optionPlainText('<span class="num-base" data-number="313" data-base="5"></span>'), '313_5')
+  eq('plain tags and entities', optionPlainText('<p><b>Salt</b> &amp; water</p>'), 'Salt & water')
+  // Untouched: no tag, so nothing is stripped or decoded.
+  eq('a comparison is not a tag', optionPlainText('3 < 5 > 2'), '3 < 5 > 2')
+  eq('plain string unchanged', optionPlainText('700'), '700')
+  eq('stringified doc still extracts', optionPlainText(fracDocString), '1/32')
+  eq('ordinal in a Tiptap maths node', getRichPlainText({ type: 'doc', content: [{ type: 'paragraph', content: [
+    { type: 'mathInline', attrs: { latex: '5^{th}' } }, { type: 'text', text: ' June' }] }] }), '5th June')
 }
 
 // ── Summary ───────────────────────────────────────────────────────────────

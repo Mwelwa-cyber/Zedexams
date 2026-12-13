@@ -324,6 +324,29 @@ describe('DailyQuizPage', () => {
   // The assertion that matters is the NEGATIVE one — a positive text match
   // would still pass with the JSON sitting beside it.
 
+  // The reported screen: options A to D read
+  //   <span class="mnode" data-latex="5^{th}"></span> June.
+  it('shows an option stored as HTML as words, never as markup', async () => {
+    mocks.getTodaysQuiz.mockResolvedValue(ranked({
+      questions: [{
+        id: 'q1',
+        subject: 'Social Studies',
+        text: 'Environmental day is celebrated on ...',
+        options: [
+          '<span class="mnode" data-latex="5^{th}"></span> June.',
+          '<span class="mnode" data-latex="15^{th}"></span> May.',
+        ],
+      }],
+    }))
+
+    const { container } = renderPage()
+    fireEvent.click(await screen.findByText('Start today’s quiz'))
+    expect(await screen.findByText('5th June.')).toBeTruthy()
+    expect(screen.getByText('15th May.')).toBeTruthy()
+    expect(container.textContent).not.toContain('mnode')
+    expect(container.textContent).not.toContain('<span')
+  })
+
   it('renders a stored Tiptap stem, option and explanation as text, never as JSON', async () => {
     mocks.getTodaysQuiz.mockResolvedValue(ranked({
       questions: [{
