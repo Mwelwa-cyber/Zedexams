@@ -181,7 +181,8 @@ export async function getDashboardCounts() {
     }
   } catch (e) {
     reportRead('getDashboardCounts', e)
-    return { lessons: 0, quizzes: 0, learners: 0, results: 0, pending: 0 }
+    // null, not 0: a failed read must not be shown as "no learners".
+    return { lessons: null, quizzes: null, learners: null, results: null, pending: null, failed: true }
   }
 }
 

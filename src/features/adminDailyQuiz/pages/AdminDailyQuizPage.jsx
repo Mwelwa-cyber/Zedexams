@@ -191,13 +191,18 @@ function FunnelTab({ grades, date }) {
   const [grade, setGrade] = useState(grades[0] || '7')
   const [funnel, setFunnel] = useState(null)
   const [loading, setLoading] = useState(false)
+  const [failed, setFailed] = useState(false)
 
   useEffect(() => {
     let cancelled = false
     setLoading(true)
+    setFailed(false)
+    // Clear first: a failed load used to leave the PREVIOUS grade's funnel on
+    // screen under the newly chosen grade.
+    setFunnel(null)
     funnelCall({ grade, date })
       .then((res) => { if (!cancelled) setFunnel(res?.data || null) })
-      .catch((err) => { if (!cancelled) console.error('funnel failed', err) })
+      .catch((err) => { if (!cancelled) { console.error('funnel failed', err); setFailed(true) } })
       .finally(() => { if (!cancelled) setLoading(false) })
     return () => { cancelled = true }
   }, [grade, date])
@@ -220,6 +225,12 @@ function FunnelTab({ grades, date }) {
       </div>
 
       {loading && <div className="adq-card">Working out the funnel…</div>}
+
+      {!loading && failed && (
+        <div className="adq-card" role="alert">
+          The funnel for Grade {grade} could not be loaded. Choose the grade again to retry.
+        </div>
+      )}
 
       {!loading && funnel && (
         <>

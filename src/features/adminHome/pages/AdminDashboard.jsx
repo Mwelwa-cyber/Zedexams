@@ -90,6 +90,7 @@ export default function AdminDashboard() {
   const [stats, setStats]     = useState({ lessons: 0, quizzes: 0, learners: 0, results: 0, pending: 0, gens: 0, gensFlagged: 0, gensFailed: 0, gensCostUsd: '0.00', pendingPayments: 0, lowScores: 0 })
   const [recent, setRecent]   = useState([])
   const [loading, setLoading] = useState(true)
+  const [countsFailed, setCountsFailed] = useState(false)
 
   useEffect(() => {
     async function load() {
@@ -117,11 +118,13 @@ export default function AdminDashboard() {
           lowScores,
         })
         setRecent(recentArr)
+        setCountsFailed(Boolean(counts.failed))
       } catch (error) {
         // Keep the dashboard mounted with zeroed stats rather than
         // bubbling the reject up to the error boundary — the shell
         // and quick-actions are still useful without the counts.
         console.error('AdminDashboard load failed:', error)
+        setCountsFailed(true)
       } finally {
         setLoading(false)
       }
@@ -171,6 +174,11 @@ export default function AdminDashboard() {
             Platform snapshot
           </h2>
         </div>
+        {countsFailed && !loading && (
+          <p role="alert" className="admin-game-card-soft mb-3 p-3 text-[13px] font-bold" style={{ color: 'var(--zt-text)' }}>
+            The totals could not be loaded, so they show as "—" and the list below may be missing items. Reload the page to try again.
+          </p>
+        )}
         <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 xl:grid-cols-6 stagger">
           {[
             { icon: '📖', label: 'Lessons',         value: stats.lessons,  tone: 'green'                                          },
@@ -188,7 +196,7 @@ export default function AdminDashboard() {
             },
           ].map(s => (
             <div key={s.label} className="animate-slide-in-soft">
-              <StatCard icon={s.icon} label={s.label} value={s.value} sub={s.sub} tone={s.tone} loading={loading} linkTo={s.linkTo} />
+              <StatCard icon={s.icon} label={s.label} value={s.value ?? '—'} sub={s.sub} tone={s.tone} loading={loading} linkTo={s.linkTo} />
             </div>
           ))}
         </div>
@@ -216,7 +224,7 @@ export default function AdminDashboard() {
               </div>
             ))}
           </div>
-        ) : attentionItems.length === 0 ? (
+        ) : attentionItems.length === 0 && !countsFailed ? (
           <div className="admin-game-card-soft flex items-center gap-3 p-4" style={{ background: 'var(--success-bg)' }}>
             <div className="grid h-9 w-9 shrink-0 place-items-center rounded-xl border text-sm font-black" style={{ borderColor: 'var(--zt-line)', color: 'var(--success-fg)', background: 'var(--zt-card)' }}>
               <span aria-hidden="true">✓</span>
