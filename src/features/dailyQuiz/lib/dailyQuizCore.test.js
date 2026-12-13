@@ -13,6 +13,7 @@ import {
   buildPips,
   buildResultSummary,
   canPlay,
+  resumePoint,
   buildWeekSummary,
   rankEntries,
 } from './dailyQuizCore.js'
@@ -165,6 +166,70 @@ test('an already-played day cannot be replayed for points', () => {
   assert.equal(canPlay({ ...READY, questions: [] }), false)
   assert.equal(canPlay(READY), true)
   assert.equal(canPlay(null), false)
+})
+
+// ── leaving part-way is not finishing ────────────────────────────────
+
+// What the server returns for a learner who answered two of five and left:
+// the attempt exists (so alreadyPlayed is true) but was never finalised.
+const PARTWAY = {
+  ...READY,
+  alreadyPlayed: true,
+  result: {
+    correct: 0, credited: 0, total: 5, points: 0, ranked: false, submittedAt: null,
+    perQuestion: [
+      { questionId: 'a', correct: true, chosen: 2 },
+      { questionId: 'b', correct: false, chosen: 0 },
+    ],
+  },
+}
+
+test('a half-finished quiz resumes at the first unanswered question', () => {
+  const r = resumePoint(PARTWAY)
+  assert.equal(r.index, 2)
+  assert.equal(r.answered, 2)
+  assert.equal(r.total, 5)
+  assert.deepEqual(r.marks, [1, 0])
+  assert.deepEqual(r.chosen, { a: 2, b: 0 })
+})
+
+test('marks follow the order questions are SHOWN in, not the order answered', () => {
+  const r = resumePoint({
+    ...PARTWAY,
+    result: { ...PARTWAY.result, perQuestion: [{ questionId: 'c', correct: true, chosen: 1 }] },
+  })
+  assert.equal(r.index, 0) // a is still unanswered
+  assert.equal(r.marks[2], 1)
+  assert.equal(r.marks[0], undefined) // not reached is not wrong
+})
+
+test('a half-finished quiz is playable and the card says how far along it is', () => {
+  assert.equal(canPlay(PARTWAY), true)
+  const card = buildDailyCard(PARTWAY)
+  assert.equal(card.state, DAILY_CARD_STATE.READY)
+  assert.equal(card.cta, 'Continue')
+  assert.match(card.sub, /2 of 5 answered/)
+  // The old reading: "0 out of 5 · practice", with no way back in.
+  assert.ok(!/practice|out of/.test(card.sub))
+})
+
+test('a finished quiz never resumes', () => {
+  const done = { ...PARTWAY, result: { ...PARTWAY.result, submittedAt: { _seconds: 1 } } }
+  assert.equal(resumePoint(done), null)
+  assert.equal(canPlay(done), false)
+  // Every question answered but the stamp not read back yet: still finished.
+  const all = {
+    ...PARTWAY,
+    result: { ...PARTWAY.result, perQuestion: READY.questions.map((q) => ({ questionId: q.id, correct: true, chosen: 0 })) },
+  }
+  assert.equal(resumePoint(all), null)
+})
+
+test('nothing to resume: not started, practice, or no payload', () => {
+  assert.equal(resumePoint(READY), null)
+  assert.equal(resumePoint({ ...PARTWAY, ranked: false }), null)
+  assert.equal(resumePoint({ ...READY, alreadyPlayed: true, result: { perQuestion: [] } }), null)
+  assert.equal(resumePoint(null), null)
 })
 
 // ── the week ─────────────────────────────────────────────────────────

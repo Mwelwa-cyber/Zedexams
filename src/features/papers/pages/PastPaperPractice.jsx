@@ -47,6 +47,9 @@ import { resolveExamSpec } from '../../../utils/paperExamSpec'
 import SeoHelmet from '../../../shared/components/SeoHelmet'
 import Logo from '../../../shared/components/Logo'
 import Skeleton from '../../../shared/components/Skeleton'
+import ConfirmDialog from '../../../shared/components/ConfirmDialog'
+import useBackHandler from '../../../shared/hooks/useBackHandler'
+import { useGoBack } from '../../../shared/hooks/useGoBack'
 
 // Timed practice reads the paper the same way the viewer does: one
 // continuous vertical stack, whatever the file format.
@@ -193,6 +196,14 @@ export default function PastPaperPractice() {
     window.addEventListener('beforeunload', onBeforeUnload)
     return () => window.removeEventListener('beforeunload', onBeforeUnload)
   }, [startedAtMs, done])
+
+  // ── Android back while the clock runs asks first ───────────────
+  // The run has no exit button, so back is the only way out, and leaving
+  // ends it: the unmount below files the attempt as abandoned. The web's
+  // equivalent is the beforeunload guard above.
+  const [showLeave, setShowLeave] = useState(false)
+  const leaveRun = useGoBack(paperId ? `/papers/${paperId}` : '/papers')
+  useBackHandler(Boolean(startedAtMs) && !done && !submitting, () => { setShowLeave(true) })
 
   // ── Best-effort abandon on unmount before submit ───────────────
   useEffect(() => () => {
@@ -436,6 +447,17 @@ export default function PastPaperPractice() {
           paperTitle={paper.title}
         />
       </div>
+
+      <ConfirmDialog
+        open={showLeave}
+        variant="primary"
+        title="Leave this practice run?"
+        message="The timer stops and this run is recorded as left early. You can start a new one any time."
+        confirmLabel="Leave"
+        cancelLabel="Keep going"
+        onConfirm={() => { setShowLeave(false); leaveRun() }}
+        onCancel={() => setShowLeave(false)}
+      />
     </div>
   )
 }
