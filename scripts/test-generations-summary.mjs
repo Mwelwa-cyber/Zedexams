@@ -5,7 +5,7 @@
  * marks it resolved. Run: npm run test:generations-summary
  */
 
-const { isUnresolvedFailure, summarizeGenerationRows } =
+const { isUnresolvedFailure, ownerDisplay, summarizeGenerationRows } =
   await import('../src/utils/generationsSummary.js')
 
 let pass = 0
@@ -85,6 +85,26 @@ test('summary: empty input is safe', () => {
   eq(s.total, 0)
   eq(s.failed, 0)
   eq(s.totalCostUsd, '0.00')
+})
+
+test('ownerDisplay: name first, email underneath', () => {
+  const d = ownerDisplay({ name: 'Ada Banda', email: 'ada@example.com' }, 'abcdefghijkl')
+  eq(d.primary, 'Ada Banda')
+  eq(d.secondary, 'ada@example.com')
+  eq(d.known, true)
+})
+
+test('ownerDisplay: email alone when there is no name', () => {
+  const d = ownerDisplay({ name: '  ', email: 'ada@example.com' }, 'abcdefghijkl')
+  eq(d.primary, 'ada@example.com')
+  eq(d.secondary, '')
+})
+
+test('ownerDisplay: an unreadable profile falls back to the short uid', () => {
+  const d = ownerDisplay(null, 'abcdefghijkl')
+  eq(d.primary, 'abcdefgh…')
+  eq(d.known, false)
+  eq(ownerDisplay(undefined, '').primary, '—')
 })
 
 console.log(`\n${pass} passed, ${fail} failed`)

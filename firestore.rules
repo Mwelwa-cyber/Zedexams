@@ -991,6 +991,27 @@ service cloud.firestore {
       }
     }
 
+    // ── presence/{uid} ("who is online now") ──────────────────────
+    // One document per account holding ONE field, lastActiveAt, stamped by
+    // that account's own signed-in browser every couple of minutes while a
+    // tab is in view (components/ui/PresenceHeartbeat). Admins read it for
+    // the Online now panel on the user lists; nobody else can, because a
+    // list of who is on the site right now is not something one learner may
+    // see about another.
+    //   • only the owner writes, only that one key, and only the server clock
+    //     — a client cannot backdate or future-date itself to look online;
+    //   • unverified accounts may stamp (they are on the site too), but a
+    //     purge in progress may not resurrect the document;
+    //   • no delete from the client; the account purge removes it
+    //     (UID_DOC_COLLECTIONS in functions/accountDeletion.js).
+    match /presence/{uid} {
+      allow read: if isAdmin();
+      allow create, update: if isAuthed() && isOwner(uid) && notBeingDeleted()
+        && incoming().keys().hasOnly(['lastActiveAt'])
+        && incoming().lastActiveAt == request.time;
+      allow delete: if false;
+    }
+
     // ── platformStats (DAU / WAU / retention rollup) ──────────────
     // Written exclusively by the rollUpPlatformMetrics cron (admin SDK, which
     // bypasses these rules). Clients can never read or write: these are

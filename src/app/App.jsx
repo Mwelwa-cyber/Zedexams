@@ -31,6 +31,7 @@ import ErrorBoundary from '../shared/components/ErrorBoundary'
 import ScrollToTop from '../shared/components/ScrollToTop'
 import NativeBackFallback from './NativeBackFallback'
 import VisitorTracker from '../components/ui/VisitorTracker'
+import PresenceHeartbeat from '../components/ui/PresenceHeartbeat'
 import { ActiveAssignmentSync } from '../hooks/useActiveAssignmentSync'
 
 // The saved reading theme applies EVERYWHERE, public routes included. The
@@ -554,6 +555,9 @@ export default function App() {
       {/* Records a first-party page-view on every route change for the
           /admin/visitors dashboard (consent-aware, best-effort). */}
       <VisitorTracker />
+      {/* Stamps presence/{uid} while a signed-in tab is in view, for the
+          admin user lists' Online now (headless; no-op when signed out). */}
+      <PresenceHeartbeat />
       <div id="main" tabIndex={-1}>
         <Suspense fallback={<PageLoader />}>
           <RouteErrorBoundary>

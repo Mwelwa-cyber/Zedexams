@@ -9,6 +9,8 @@ import { downloadCSV } from '../../../utils/csvExport'
 import { useAdminUsersPaged } from '../../../hooks/useAdminUsersPaged.js'
 import LoadedCountBar from '../../../shared/components/LoadedCountBar'
 import SeoHelmet from '../../../shared/components/SeoHelmet'
+import { useOnlineNow } from '../../../hooks/useOnlineNow'
+import AdminOnlineNow from '../../../components/ui/AdminOnlineNow'
 import { gradesForFeature, gradeNumberOf } from '../../../config/canonicalEducation'
 
 // The learner catalogue's grades, from the canonical model — a documented
@@ -75,6 +77,7 @@ export default function AdminLearners() {
   const debouncedSearch = useDebouncedValue(search, 200)
   const [gradeF, setGradeF]   = useState('')
   const [statusF, setStatusF] = useState('')
+  const online = useOnlineNow({ group: 'learner' })
   const [sortBy, setSortBy]   = useState('registered_desc')
   const [page, setPage]       = useState(1)
   const [pageSize, setPageSize] = useState(DEFAULT_PAGE_SIZE)
@@ -180,6 +183,7 @@ export default function AdminLearners() {
       if (statusF === 'free'    && (l.isPremium || l.premium))  return false
       if (statusF === 'active'  && !perLearner[l.id]?.count)     return false
       if (statusF === 'inactive' && perLearner[l.id]?.count)     return false
+      if (statusF === 'online'  && !online.onlineIds.has(l.id))  return false
       if (q) {
         const hay = [
           l.displayName, l.email, l.id, l.school, l.grade, l.username,
@@ -212,7 +216,7 @@ export default function AdminLearners() {
       }
     })
     return rows
-  }, [learners, perLearner, debouncedSearch, gradeF, statusF, sortBy])
+  }, [learners, perLearner, debouncedSearch, gradeF, statusF, sortBy, online.onlineIds])
 
   const totalPages = Math.max(1, Math.ceil(filtered.length / pageSize))
   const safePage   = Math.min(page, totalPages)
@@ -253,6 +257,17 @@ export default function AdminLearners() {
           Registered learners, their tests, and performance at a glance.
         </p>
       </div>
+
+      <AdminOnlineNow
+        group="learner"
+        rows={online.rows}
+        loading={online.loading}
+        error={online.error}
+        refreshedAt={online.refreshedAt}
+        onRefresh={online.refresh}
+        onlineOnly={statusF === 'online'}
+        onToggleOnlineOnly={() => setStatusF(v => (v === 'online' ? '' : 'online'))}
+      />
 
       {usersError && (
         <div role="alert" className="rounded-2xl border border-red-200 bg-red-50 text-red-700 p-3 text-xs font-bold">
@@ -320,6 +335,7 @@ export default function AdminLearners() {
             className="border-2 border-gray-200 rounded-xl px-3 py-2 text-sm focus:border-green-500 focus:outline-none"
           >
             <option value="">All Status</option>
+            <option value="online">Online now</option>
             <option value="active">Active (has tests)</option>
             <option value="inactive">No tests yet</option>
             <option value="premium">Premium</option>
@@ -394,7 +410,10 @@ export default function AdminLearners() {
                               {((l.displayName || l.email || 'L').charAt(0) || 'L').toUpperCase()}
                             </div>
                             <div className="min-w-0">
-                              <p className="font-black text-gray-800 text-xs truncate max-w-[180px]">{l.displayName || 'Learner'}</p>
+                              <p className="font-black text-gray-800 text-xs truncate max-w-[180px] flex items-center gap-1.5">
+                                {online.onlineIds.has(l.id) && <span title="Online now" aria-label="Online now" className="h-2 w-2 shrink-0 rounded-full bg-green-500" />}
+                                <span className="truncate">{l.displayName || 'Learner'}</span>
+                              </p>
                               <p className="text-gray-400 text-xs truncate max-w-[180px]">{l.email || l.id}</p>
                             </div>
                           </div>

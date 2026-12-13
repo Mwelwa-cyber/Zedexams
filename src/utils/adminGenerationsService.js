@@ -25,7 +25,8 @@ import {
   serverTimestamp, updateDoc,
 } from 'firebase/firestore'
 import { db } from '../firebase/config'
-import { isUnresolvedFailure, summarizeGenerationRows } from './generationsSummary'
+import { loadUserDirectory } from './adminUserDirectory'
+import { isUnresolvedFailure, ownerDisplay, summarizeGenerationRows } from './generationsSummary'
 
 const PAGE_SIZE = 200
 
@@ -61,6 +62,16 @@ export async function listAllGenerations(opts = {}) {
     if (subject && r.inputs?.subject !== subject) return false
     return true
   })
+}
+
+/**
+ * Name + email for each generation owner, read from users/{uid} (admins can
+ * read any profile). One read per distinct owner — the list is capped at
+ * PAGE_SIZE rows, so this is a handful of reads, not hundreds. A profile that
+ * can't be read maps to null and the row falls back to the short uid.
+ */
+export async function loadOwnerDirectory(uids = []) {
+  return loadUserDirectory((uids || []).filter((u) => typeof u === 'string' && u))
 }
 
 /** Toggle admin review flag on a generation via the visibility field. */
@@ -115,7 +126,7 @@ export async function deleteGeneration(genId) {
 }
 
 // Pure reducers live in a Firebase-free module so they're unit-testable.
-export { isUnresolvedFailure, summarizeGenerationRows }
+export { isUnresolvedFailure, ownerDisplay, summarizeGenerationRows }
 
 /** Summary stats for the admin dashboard. */
 export async function getGenerationsSummary() {
