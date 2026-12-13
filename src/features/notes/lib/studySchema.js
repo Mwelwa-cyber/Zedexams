@@ -39,7 +39,7 @@ const blockSchemas = {
   quickcheck: z.object({ id: str.optional(), type: z.literal('quickcheck'), q: str, a: str, level: str.optional().default('') }),
   exam:       z.object({ id: str.optional(), type: z.literal('exam'),       q: str, a: str }),
   mistake:    z.object({ id: str.optional(), type: z.literal('mistake'),    wrong: str, correct: str }),
-  quiz:       z.object({ id: str.optional(), type: z.literal('quiz'),       quizId: str.optional().default(''), quizTitle: str.optional().default(''), questionCount: z.number().int().nullable().optional() }),
+  quiz:       z.object({ id: str.optional(), type: z.literal('quiz'),       quizId: str.optional().default(''), quizTitle: str.optional().default(''), questionCount: z.number().int().nullable().optional(), quizRev: z.number().int().optional() }),
 
   // ── Reader-engine blocks (learner redesign step 3) ────────────────
   // The interactive vocabulary of the prototype-v3 note reader. Notes

@@ -27,7 +27,7 @@ const STATUS_META = {
 
 export function SeedImportPanel() {
   const { currentUser } = useAuth()
-  const { createQuiz, saveQuestions, getQuizById } = useFirestore()
+  const { createQuiz, saveQuestions, getQuizById, updateQuiz } = useFirestore()
   const [open, setOpen] = useState(false)
   const [summary, setSummary] = useState(null)
   const [running, setRunning] = useState(false)
@@ -55,7 +55,7 @@ export function SeedImportPanel() {
     setRunning(true); setLog([]); setResult(null)
     try {
       const res = await modRef.current.importGrade7Seed({
-        createQuiz, saveQuestions, getQuizById, createNote, updateNote, publishNote, findBySeedKey,
+        createQuiz, saveQuestions, getQuizById, updateQuiz, createNote, updateNote, publishNote, findBySeedKey,
         currentUid: currentUser.uid,
         onProgress: (evt) => setLog((l) => [...l, evt]),
       })
@@ -128,7 +128,7 @@ export function SeedImportPanel() {
                       {result.updated ? <>, <strong>{result.updated}</strong> updated</> : ''}
                       {result.published ? <>, <strong>{result.published}</strong> published</> : ''}
                       {', '}{result.skipped} skipped{result.old ? <>, {result.old} old-style left as they are</> : ''}{result.failed ? <>, <span className="text-red-600">{result.failed} failed</span></> : ''}
-                      {result.quizzes ? <> · {result.quizzes} quizzes created{result.repaired ? <> ({result.repaired} relinked)</> : ''}</> : ''}.
+                      {result.quizzes ? <> · {result.quizzes} quizzes created{result.repaired ? <> ({result.repaired} relinked)</> : ''}{result.replaced ? <> ({result.replaced} replaced older quizzes, now unpublished)</> : ''}</> : ''}.
                     </p>
                   )}
                 </div>
