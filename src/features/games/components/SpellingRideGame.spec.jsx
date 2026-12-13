@@ -58,6 +58,7 @@ const speech = vi.hoisted(() => ({
   // what it SAYS, which is `speakWord`'s business either way.
   warmWord: vi.fn(async () => true),
   warmWords: vi.fn(async () => {}),
+  preloadWords: vi.fn(async () => ({ total: 0, ready: 0, unvoiced: 0 })),
 }))
 vi.mock('../lib/spellingSpeech', () => speech)
 

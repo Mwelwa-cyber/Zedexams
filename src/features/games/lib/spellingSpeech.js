@@ -44,6 +44,12 @@
  * park it in `clips`; `speakWord` finds it there and plays on the next tick.
  * Nothing about WHICH tier answers changed — only when the waiting happens.
  *
+ * A pre-generated file is warmed by downloading its BYTES and keeping them on
+ * the device (`spellingAudioStore.js`), not by trusting `preload="auto"`,
+ * which iOS ignores and Android on Data Saver cuts short. `preloadWords`
+ * pulls a whole round's files over the intro sheet or the ride's menu, so a
+ * child's press plays from the phone — and the next visit's round does too.
+ *
  * Two rules keep warming honest, and they are the reason it does not simply
  * warm everything:
  *
@@ -100,6 +106,7 @@
 
 import { fetchSpeechUrl, stopSpeaking } from '../../../utils/tts'
 import { resolveVoice } from './spellingVoiceCore'
+import { audioStoreAvailable, forgetStoredAudio, storedAudioUrl } from './spellingAudioStore'
 
 /**
  * Key → a clip that can play NOW: a buffered `<audio>` element, plus the
@@ -266,7 +273,7 @@ function fileKey(url) { return `file:${url}` }
 /** A synthesised clip IS rate-specific: Google honours the rate server-side. */
 function ttsKey(text, rate) { return `tts:${String(text).toLowerCase()}|${rate}` }
 
-function makeClip(key, src, objectUrl = '') {
+function makeClip(key, src, objectUrl = '', storedFrom = '') {
   const audio = new window.Audio()
   // The whole point: start fetching and decoding now rather than at play.
   audio.preload = 'auto'
@@ -276,7 +283,9 @@ function makeClip(key, src, objectUrl = '') {
   // needs CORS, and nothing here does.
   audio.src = src
   try { audio.load() } catch { /* jsdom, and browsers that autoload anyway */ }
-  return { key, audio, objectUrl }
+  // `storedFrom` is the file URL a device-stored clip came from, so a clip
+  // that will not play can be forgotten from the store as well as the map.
+  return { key, audio, objectUrl, storedFrom }
 }
 
 function release(clip) {
@@ -310,6 +319,7 @@ function keep(clip) {
 function drop(clip) {
   if (!clip) return
   if (clips.get(clip.key) === clip) clips.delete(clip.key)
+  if (clip.storedFrom) forgetStoredAudio(clip.storedFrom)
   release(clip)
 }
 
@@ -337,7 +347,14 @@ function clipFor(text, { audioUrl = '', rate = 0.85, cloud = true } = {}) {
   if (!file && !cloud) return Promise.resolve(null)
 
   const work = (async () => {
-    if (file) return keep(makeClip(key, file))
+    if (file) {
+      // The file's BYTES, kept on the device (spellingAudioStore.js): a
+      // `blob:` URL plays with no network, where `preload="auto"` on a remote
+      // URL is ignored by iOS and by Android on Data Saver. When the store
+      // cannot be used the element streams the URL exactly as before.
+      const stored = audioStoreAvailable() ? await storedAudioUrl(file) : ''
+      return keep(stored ? makeClip(key, stored, stored, file) : makeClip(key, file))
+    }
     // LOWERCASED, always: several voices spell an all-caps string out letter
     // by letter, which would read the answer aloud to a learner being asked to
     // produce it. The tiles are uppercase; what is spoken must not be.
@@ -451,6 +468,64 @@ export async function warmWords(items = [], { rate = 0.85, cloud = false, limit 
     if (!word) continue
     await warmWord(word, { audioUrl, rate, cloud })
   }
+}
+
+/**
+ * Get a whole round's saved sounds onto the device BEFORE the round starts.
+ *
+ * `warmWords` is sequential because it runs while a word may be playing.
+ * This is for the quiet moment before a round — the stage's intro sheet, the
+ * ride's menu — when nothing is playing and the learner is waiting, so a few
+ * downloads run side by side and `onProgress` lets the screen say how far it
+ * has got.
+ *
+ * FILES ONLY, by construction: it never starts a synthesis call, whatever the
+ * caller passes. A word with no saved file is counted in `unvoiced` and is
+ * left to the one-word-ahead cloud warming the rounds already do — warming a
+ * whole round through the cloud would spend a learner's daily allowance on
+ * words they may never reach.
+ *
+ * Resolves `{ total, ready, unvoiced }`, where `total` counts words WITH a
+ * saved file. Never rejects.
+ */
+export async function preloadWords(items = [], { onProgress, concurrency = 3, limit = 36 } = {}) {
+  const seen = new Set()
+  const files = []
+  let unvoiced = 0
+  for (const entry of (Array.isArray(items) ? items : [])) {
+    const word = typeof entry === 'string' ? entry : entry?.word
+    if (!word) continue
+    const audioUrl = typeof entry === 'string' ? '' : (entry?.audio || entry?.audioUrl || '')
+    const key = String(word).toLowerCase()
+    if (seen.has(key)) continue
+    seen.add(key)
+    if (isPlayableAudioUrl(audioUrl)) files.push({ word, audioUrl })
+    else unvoiced += 1
+  }
+  const list = files.slice(0, Math.max(0, limit))
+  const total = list.length
+  let done = 0
+  let ready = 0
+  const report = () => {
+    try { onProgress?.({ done, total, ready, unvoiced }) } catch { /* the screen's problem */ }
+  }
+  report()
+  if (!total || !speechAvailable()) return { total, ready, unvoiced }
+
+  let next = 0
+  const worker = async () => {
+    while (next < list.length) {
+      const item = list[next]
+      next += 1
+      const ok = await warmWord(item.word, { audioUrl: item.audioUrl, cloud: false })
+      done += 1
+      if (ok) ready += 1
+      report()
+    }
+  }
+  const lanes = Math.max(1, Math.min(concurrency, list.length))
+  await Promise.all(Array.from({ length: lanes }, worker))
+  return { total, ready, unvoiced }
 }
 
 /* ══════════════════════════════════════════════════════════════════════
