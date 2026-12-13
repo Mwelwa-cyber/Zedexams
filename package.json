@@ -38,6 +38,7 @@
     "test:image-upload-patches": "node src/features/quizEditor/lib/imageUploadPatches.test.js",
     "test:question-collapse": "node src/features/quizEditor/lib/questionCollapse.test.js",
     "test:paper-quiz-duration": "node src/utils/paperQuizDuration.test.js",
+    "test:quiz-library-subjects": "node src/features/quiz/lib/quizLibrarySubjects.test.js",
     "test:diagram-clean": "node src/utils/diagramClean.test.js",
     "test:shared-rules": "node functions/shared/assessment/sharedRules.test.js",
     "test:diagram-catalog": "node functions/shared/assessment/diagramCatalogCore.test.js",
