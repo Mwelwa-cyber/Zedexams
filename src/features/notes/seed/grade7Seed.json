@@ -19581,6 +19581,12 @@
           ]
         },
         {
+          "id": "img1",
+          "type": "image",
+          "url": "/notes/g7-eng-1-6-signs.jpg",
+          "caption": "Punctuation marks are road signs"
+        },
+        {
           "id": "h1",
           "type": "heading",
           "level": 2,
@@ -21177,6 +21183,12 @@
           ]
         },
         {
+          "id": "img1",
+          "type": "image",
+          "url": "/notes/g7-eng-2-1-school-debate.jpg",
+          "caption": "A school debate in progress"
+        },
+        {
           "id": "p3",
           "type": "paragraph",
           "text": "Every speaker talks **to the chairperson**, not to the other side directly. So we say “Madam Chairperson” or “Mr Chairperson” at the start of a speech, and we call the other side “my worthy opponents”, never by rude names. A speech usually opens and closes like this:"
@@ -22480,6 +22492,12 @@
           ]
         },
         {
+          "id": "img1",
+          "type": "image",
+          "url": "/notes/g7-eng-2-3-reading-aloud.jpg",
+          "caption": "Reading aloud to the class"
+        },
+        {
           "id": "ki1",
           "type": "keyidea",
           "text": "Understand first, then read. You cannot read with the right expression if you do not know what the passage means."
@@ -22761,6 +22779,12 @@
             "Grandfather smiled slowly. He pointed to the maize field. There, between the tall green stalks, stood Kapulo, chewing happily.",
             "“Oh, you naughty goat!” laughed Mutale."
           ]
+        },
+        {
+          "id": "img2",
+          "type": "image",
+          "url": "/notes/g7-eng-2-3-missing-goat.jpg",
+          "caption": "The missing goat"
         },
         {
           "id": "t2",
@@ -23105,6 +23129,12 @@
           ]
         },
         {
+          "id": "img1",
+          "type": "image",
+          "url": "/notes/g7-eng-2-4-finding-fact.jpg",
+          "caption": "Finding a fact fast in the library"
+        },
+        {
           "id": "h1",
           "type": "heading",
           "level": 2,
@@ -23217,6 +23247,12 @@
             "✓ cactus is here: c-a-**c** comes after c-a-**b** and before c-a-**l**.",
             "✗ camel is NOT here: c-a-**m** comes after c-a-**l**, so turn forward."
           ]
+        },
+        {
+          "id": "img2",
+          "type": "image",
+          "url": "/notes/g7-eng-2-4-guide-words.jpg",
+          "caption": "Guide words at the top of the page"
         },
         {
           "id": "kp1",
@@ -23878,6 +23914,12 @@
           ]
         },
         {
+          "id": "img1",
+          "type": "image",
+          "url": "/notes/g7-eng-2-5-writing-formal.jpg",
+          "caption": "Writing a formal letter"
+        },
+        {
           "id": "h1",
           "type": "heading",
           "level": 2,
@@ -23991,6 +24033,12 @@
             "Mutale Phiri",
             "Class Monitor, Grade 7B"
           ]
+        },
+        {
+          "id": "img2",
+          "type": "image",
+          "url": "/notes/g7-eng-2-5-handing-letter.jpg",
+          "caption": "Handing in the letter"
         },
         {
           "id": "tb1",
@@ -24569,6 +24617,12 @@
           ]
         },
         {
+          "id": "img1",
+          "type": "image",
+          "url": "/notes/g7-eng-2-6-adverbs-actions.jpg",
+          "caption": "Adverbs describe actions"
+        },
+        {
           "id": "th1",
           "type": "think",
           "lines": [
@@ -25033,6 +25087,12 @@
           ]
         },
         {
+          "id": "img2",
+          "type": "image",
+          "url": "/notes/g7-eng-2-6-fast-faster.jpg",
+          "caption": "Fast, faster, the fastest"
+        },
+        {
           "id": "pr6",
           "type": "practice",
           "q": "“Of all the learners, Natasha writes the ………”",
@@ -25495,6 +25555,12 @@
           ]
         },
         {
+          "id": "img1",
+          "type": "image",
+          "url": "/notes/g7-eng-3-1-acting-scene.jpg",
+          "caption": "Acting The Missing Football"
+        },
+        {
           "id": "b1",
           "type": "bullets",
           "items": [
@@ -25667,6 +25733,12 @@
               "note": "give or tell the message as soon as the person returns"
             }
           ]
+        },
+        {
+          "id": "img2",
+          "type": "image",
+          "url": "/notes/g7-eng-3-1-taking-phone.jpg",
+          "caption": "Taking a phone message"
         },
         {
           "id": "p7",
@@ -26009,6 +26081,12 @@
           ]
         },
         {
+          "id": "img1",
+          "type": "image",
+          "url": "/notes/g7-eng-3-2-silent-reading.jpg",
+          "caption": "Silent reading time"
+        },
+        {
           "id": "h1",
           "type": "heading",
           "level": 2,
@@ -26215,6 +26293,12 @@
             "One morning she found the tomato leaves eaten and small hoof prints in the soft soil. She sighed and fetched some old poles and wire. By Saturday the garden had a strong fence around it.",
             "Two weeks later, Nalukui sold her first basket of tomatoes at the market. She gave the money to her grandmother, who smiled and hugged her tightly."
           ]
+        },
+        {
+          "id": "img2",
+          "type": "image",
+          "url": "/notes/g7-eng-3-2-nalukuis-garden.jpg",
+          "caption": "Nalukui's garden"
         },
         {
           "id": "tb3",
@@ -26794,6 +26878,12 @@
           ]
         },
         {
+          "id": "img1",
+          "type": "image",
+          "url": "/notes/g7-eng-3-3-bar-graph.jpg",
+          "caption": "Library books borrowed by Grade 7B"
+        },
+        {
           "id": "kp1",
           "type": "keypoints",
           "items": [
@@ -26878,6 +26968,12 @@
               ]
             }
           ]
+        },
+        {
+          "id": "img2",
+          "type": "image",
+          "url": "/notes/g7-eng-3-3-travel-pie.jpg",
+          "caption": "How 40 Grade 7 learners travel to school"
         },
         {
           "id": "ki1",
@@ -27030,6 +27126,12 @@
               ]
             }
           ]
+        },
+        {
+          "id": "img3",
+          "type": "image",
+          "url": "/notes/g7-eng-3-3-map-chisomo.jpg",
+          "caption": "Map of Chisomo Village"
         },
         {
           "id": "b2",
@@ -27824,6 +27926,12 @@
             "**However**, there was one problem. A group of goats came through a gap in the fence and began to eat the young leaves! Chanda chased them away while the rest of us built small fences of sticks around each tree.",
             "**Today**, most of the trees are growing well. That Saturday taught me that teamwork can make our school greener and more beautiful."
           ]
+        },
+        {
+          "id": "img1",
+          "type": "image",
+          "url": "/notes/g7-eng-3-4-planting-trees.jpg",
+          "caption": "The day we planted trees"
         },
         {
           "id": "kp2",
