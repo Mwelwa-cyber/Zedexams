@@ -40,6 +40,14 @@
   font: inherit; font-weight: 900; line-height: inherit;
 }
 :is(body.theme-midnight, html[data-theme='night'] body) .lhx .lhx-kw { background: #3a3a3d; color: #b9c2ff; }
+/* Stacked fractions (MathText): 3/4 drawn as 3 over a bar over 4, and
+   2 3/4 with its whole number beside it. currentColor keeps the bar
+   legible in every theme and inside coloured chips. */
+.lhx-mixed { display: inline-flex; align-items: center; vertical-align: middle; margin: 0 2px; white-space: nowrap; }
+.lhx-frac-whole { margin-right: 2px; }
+.lhx-frac { display: inline-flex; flex-direction: column; align-items: center; font-size: 0.86em; line-height: 1.1; }
+.lhx-frac-num { border-bottom: 1.6px solid currentColor; padding: 0 3px 1px; }
+.lhx-frac-den { padding: 1px 3px 0; }
 
 /* Section heading with the numbered coral badge (prototype .note-h2). */
 .lhx-note-h2 { font-size: 19px; font-weight: 900; margin: 26px 0 10px; display: flex; align-items: center; gap: 8px; }

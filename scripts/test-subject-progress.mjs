@@ -210,6 +210,23 @@ test('the title matcher connects the plan wording to the published note', () => 
   assert.equal(topics[0].status, 'completed')
 })
 
+test('a sub-topic name shared by two parent topics opens only its own parent\'s note', () => {
+  // Grade 7 Maths lists "Multiplication" under Fractions and again under
+  // Decimals. "Multiplication of Fractions" belongs to the first row only.
+  const rows = [
+    { name: 'Multiplication', strand: 'Fractions' },
+    { name: 'Division', strand: 'Fractions' },
+    { name: 'Multiplication', strand: 'Decimals' },
+    { name: 'Division', strand: 'Decimals' },
+  ]
+  const notes = [
+    { id: 'm', title: 'Multiplication of Fractions' },
+    { id: 'd', title: 'Division of Fractions' },
+  ]
+  const topics = buildSubjectTopics({ rows, subjectNotes: notes, termNotes: notes })
+  assert.deepEqual(topics.map((t) => t.noteTarget?.id ?? null), ['m', 'd', null, null])
+})
+
 test('a plan row that names its note gets that note exactly', () => {
   // "Fruits & Seeds as Food" (Health) and "Fruits & Seeds" (Plants) share
   // every meaningful word; only the stated title separates them.

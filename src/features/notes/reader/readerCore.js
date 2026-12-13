@@ -210,6 +210,36 @@ export function tokenizeInline(text) {
   return out
 }
 
+/**
+ * Plain text → text and fraction pieces, so maths notes can show a
+ * fraction as one number over another. Two shapes are read: `3/4` and the
+ * mixed number `2 3/4` (whole number, ONE space, fraction). Nothing new is
+ * authored: the note keeps writing `3/4`, so an older app that has no
+ * stacked rendering still shows readable text. A slash with a digit or
+ * another slash on either side (`1/2/2026`) is left alone.
+ * Returns [{ t: 'text', v } | { t: 'frac', whole, num, den, v }].
+ */
+const FRACTION_RE = /(?<![\d/])(?:(\d+) )?(\d+)\/(\d+)(?![\d/])/g
+
+export function splitFractions(text) {
+  const out = []
+  const s = String(text ?? '')
+  let last = 0
+  for (const m of s.matchAll(FRACTION_RE)) {
+    if (m.index > last) out.push({ t: 'text', v: s.slice(last, m.index) })
+    out.push({ t: 'frac', whole: m[1] ?? '', num: m[2], den: m[3], v: m[0] })
+    last = m.index + m[0].length
+  }
+  if (last < s.length) out.push({ t: 'text', v: s.slice(last) })
+  return out
+}
+
+/** How a screen reader should say one fraction piece. */
+export function fractionSpeech({ whole, num, den }) {
+  const frac = `${num} over ${den}`
+  return whole ? `${whole} and ${frac}` : frac
+}
+
 /** Inline text with all marks stripped (for meta lines, aria labels). */
 export function plainInline(text) {
   return tokenizeInline(text).map((tk) => tk.v).join('')

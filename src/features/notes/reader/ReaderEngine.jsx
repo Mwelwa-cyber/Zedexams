@@ -32,7 +32,7 @@ import {
   planNoteView,
   readerMeta,
 } from './readerCore'
-import ReaderBlock, { InlineText, ZED_ART } from './ReaderBlock'
+import ReaderBlock, { InlineText, MathText, ZED_ART } from './ReaderBlock'
 
 /** Word-explainer bottom sheet (prototype .word-sheet). */
 function WordSheet({ entry, onClose }) {
@@ -51,8 +51,8 @@ function WordSheet({ entry, onClose }) {
             <img src={ZED_ART} alt="" aria-hidden="true" style={{ width: 48, height: 60, objectFit: 'contain', flexShrink: 0, borderRadius: 10 }} />
             <div style={{ flex: 1, minWidth: 0 }}>
               <span className="lhx-ws-word">{entry.word}</span>
-              <div className="lhx-ws-meaning">{entry.meaning}</div>
-              {entry.how && <div className="lhx-ws-how">{entry.how}</div>}
+              <div className="lhx-ws-meaning"><MathText text={entry.meaning} /></div>
+              {entry.how && <div className="lhx-ws-how"><MathText text={entry.how} /></div>}
               {(entry.examples || []).length > 0 && (
                 <div className="lhx-ex-card" style={{ fontSize: '13.5px', marginBottom: 0 }}>
                   {entry.examples.map((ex, i) => (
