@@ -76,6 +76,22 @@ describe('comprehension passage on a paper question', () => {
     expect(await screen.findByText(/ancient Chinese invented paper/)).toBeTruthy()
   })
 
+  // The passage also travels as passageJSON for app builds that predate
+  // `stimulus`; this build must still draw the story only once.
+  it('draws the story once when it arrives both as stimulus and passageJSON', async () => {
+    const [question] = attachStimuli([stored], passages)
+    expect(question.passageJSON).toBe(passages[0].passageText)
+    render(<QuestionCard question={question} {...props} />)
+    expect(await screen.findAllByText(/ancient Chinese invented paper/)).toHaveLength(1)
+  })
+
+  it('an app build that only knows passageJSON still shows the story', async () => {
+    const [question] = attachStimuli([stored], passages)
+    const { stimulus: _ignored, ...olderAppView } = question
+    render(<QuestionCard question={olderAppView} {...props} />)
+    expect(await screen.findByText(/ancient Chinese invented paper/)).toBeTruthy()
+  })
+
   it('without the fix the stored question alone has no passage to show', () => {
     const { container } = render(<QuestionCard question={stored} {...props} />)
     expect(container.querySelector('.pq-stimulus')).toBeNull()

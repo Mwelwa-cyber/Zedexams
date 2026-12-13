@@ -116,4 +116,31 @@ test('submit: nothing to carry leaves the list as it came', () => {
   assert.deepEqual(carryStimuli(undefined, QUESTIONS), [])
 })
 
+// The Android report: the story showed on the web and not in the app. An app
+// build older than #2903 never reads `stimulus`, but every build draws
+// `question.passageJSON`, so the reading text travels there as well.
+test('older app builds: the reading text also arrives as passageJSON', () => {
+  const out = attachStimuli(QUESTIONS, PASSAGES)
+  assert.equal(out[1].passageJSON, PASSAGES[0].passageText)
+  assert.equal(out[2].passageJSON, PASSAGES[1].passageText)
+  assert.equal(out[0].passageJSON, undefined, 'a standalone question gets no passage')
+})
+
+test('older app builds: a question with its own passage keeps it', () => {
+  const ownJson = { ...QUESTIONS[2], passageJSON: doc('Its own story.') }
+  const ownHtml = { ...QUESTIONS[2], passage: '<p>Its own story.</p>' }
+  const [a, b] = attachStimuli([ownJson, ownHtml], PASSAGES)
+  assert.equal(a.passageJSON, ownJson.passageJSON)
+  assert.equal(b.passageJSON, undefined)
+  assert.equal(b.passage, ownHtml.passage)
+  assert.equal(a.stimulus.title, 'Text 2', 'the stimulus is still attached')
+})
+
+test('older app builds: a map with no reading text adds no passageJSON', () => {
+  const map = { id: 'passage-map', title: 'Map', passageKind: 'map', passageText: '', imageUrl: 'https://example.com/map.png' }
+  const [q] = attachStimuli([{ id: 'q20', passageId: 'passage-map' }], [map])
+  assert.equal(q.stimulus.imageUrl, 'https://example.com/map.png')
+  assert.equal('passageJSON' in q, false)
+})
+
 console.log(`paper-quiz stimulus: ${passed} passed`)
