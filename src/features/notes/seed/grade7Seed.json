@@ -16161,6 +16161,13 @@
           "prompt": "Tap each step of a good conversation."
         },
         {
+          "id": "pic1",
+          "type": "image",
+          "url": "/notes/g7-eng-1-1-greeting.jpg",
+          "caption": "Greeting an elder with respect",
+          "size": "small"
+        },
+        {
           "id": "mk1",
           "type": "mistake",
           "wrong": "Interrupting: “No, no, listen to me! I know a better story!”",
@@ -16242,6 +16249,13 @@
             "**After that**, many paddlers row the barge across the flooded plain while people sing and dance.",
             "**Finally**, the king arrives at Limulunga, his palace on higher ground, and the people celebrate."
           ]
+        },
+        {
+          "id": "pic2",
+          "type": "image",
+          "url": "/notes/g7-eng-1-1-kuomboka.jpg",
+          "caption": "The Kuomboka ceremony",
+          "size": "small"
         },
         {
           "id": "t1",
@@ -16402,6 +16416,13 @@
             "Persuading phrases: **It would help if … · Think about … · If we do this, … · I promise to …**",
             "Use facts and reasons, not threats."
           ]
+        },
+        {
+          "id": "pic3",
+          "type": "image",
+          "url": "/notes/g7-eng-1-1-persuade.jpg",
+          "caption": "Persuading politely",
+          "size": "small"
         },
         {
           "id": "h5",
@@ -16927,6 +16948,13 @@
           ]
         },
         {
+          "id": "pic1",
+          "type": "image",
+          "url": "/notes/g7-eng-1-2-nyambe.jpg",
+          "caption": "Nyambe climbs the spider's thread to the sky",
+          "size": "small"
+        },
+        {
           "id": "t1",
           "type": "tip",
           "lines": [
@@ -16982,9 +17010,23 @@
           ]
         },
         {
+          "id": "pic2",
+          "type": "image",
+          "url": "/notes/g7-eng-1-2-bemba-journey.jpg",
+          "caption": "The Bemba people find the crocodile",
+          "size": "small"
+        },
+        {
           "id": "p6",
           "type": "paragraph",
           "text": "Other peoples have legends too. The Tonga of the Zambezi valley speak of **Nyami Nyami**, the river spirit with the body of a snake and the head of a fish. When the Kariba Dam was being built in the 1950s and great floods came, many people said Nyami Nyami was angry about the dam."
+        },
+        {
+          "id": "pic3",
+          "type": "image",
+          "url": "/notes/g7-eng-1-2-nyaminyami.jpg",
+          "caption": "Nyami Nyami, the river spirit of the Zambezi",
+          "size": "small"
         },
         {
           "id": "pr2",
@@ -17459,6 +17501,13 @@
             "(4) On the day the pump was opened, there was singing and dancing. Twelve-year-old Mapalo pushed the handle down and clear water gushed into her bucket. “Now I will be on time for school,” she said with a wide smile.",
             "(5) Today a committee of five villagers collects a small fee from each family every month. The money is used to repair the pump when it breaks. Since the borehole was sunk, fewer children have fallen sick, and more girls arrive at school before the bell."
           ]
+        },
+        {
+          "id": "pic1",
+          "type": "image",
+          "url": "/notes/g7-eng-1-3-borehole.jpg",
+          "caption": "Mapalo pumps clean water at the new borehole",
+          "size": "small"
         },
         {
           "id": "pr1",
@@ -18271,6 +18320,13 @@
           "correctNote": "✓ Correct! Consonant + y: change y to i and add -es."
         },
         {
+          "id": "pic1",
+          "type": "image",
+          "url": "/notes/g7-eng-1-4-plurals.jpg",
+          "caption": "One and many",
+          "size": "small"
+        },
+        {
           "id": "h4",
           "type": "heading",
           "level": 2,
@@ -18314,6 +18370,13 @@
               ]
             }
           ]
+        },
+        {
+          "id": "pic2",
+          "type": "image",
+          "url": "/notes/g7-eng-1-4-irregular.jpg",
+          "caption": "Irregular plurals",
+          "size": "small"
         },
         {
           "id": "mk2",
@@ -18527,6 +18590,13 @@
               ]
             }
           ]
+        },
+        {
+          "id": "pic3",
+          "type": "image",
+          "url": "/notes/g7-eng-1-4-collective.jpg",
+          "caption": "Collective nouns",
+          "size": "small"
         },
         {
           "id": "pr6",
@@ -18946,6 +19016,13 @@
           ]
         },
         {
+          "id": "pic1",
+          "type": "image",
+          "url": "/notes/g7-eng-1-5-tall.jpg",
+          "caption": "Tall, taller, the tallest",
+          "size": "small"
+        },
+        {
           "id": "ki1",
           "type": "keyidea",
           "text": "Two things → comparative + than. Three or more → the + superlative."
@@ -19186,6 +19263,13 @@
           "type": "mistake",
           "wrong": "“Nshima is more good than chips.” or “That was the baddest storm.”",
           "correct": "Say “Nshima is **better** than chips.” and “That was **the worst** storm.”"
+        },
+        {
+          "id": "pic2",
+          "type": "image",
+          "url": "/notes/g7-eng-1-5-marks.jpg",
+          "caption": "Good, better, best",
+          "size": "small"
         },
         {
           "id": "h5",
@@ -19581,6 +19665,13 @@
           ]
         },
         {
+          "id": "pic1",
+          "type": "image",
+          "url": "/notes/g7-eng-1-6-signs.jpg",
+          "caption": "Punctuation marks are road signs",
+          "size": "small"
+        },
+        {
           "id": "h1",
           "type": "heading",
           "level": 2,
@@ -19808,6 +19899,13 @@
             "“Please buy me some kapenta too,” said Mr Phiri.",
             "“Of course!” she called as she left."
           ]
+        },
+        {
+          "id": "pic2",
+          "type": "image",
+          "url": "/notes/g7-eng-1-6-speech.jpg",
+          "caption": "Who is speaking?",
+          "size": "small"
         },
         {
           "id": "mk4",
@@ -20224,6 +20322,13 @@
           ]
         },
         {
+          "id": "pic1",
+          "type": "image",
+          "url": "/notes/g7-eng-1-7-dictation.jpg",
+          "caption": "Writing a dictation",
+          "size": "small"
+        },
+        {
           "id": "h2",
           "type": "heading",
           "level": 2,
@@ -20608,6 +20713,13 @@
               ]
             }
           ]
+        },
+        {
+          "id": "pic2",
+          "type": "image",
+          "url": "/notes/g7-eng-1-7-homophones.jpg",
+          "caption": "There, their and they're",
+          "size": "small"
         },
         {
           "id": "pr3",
