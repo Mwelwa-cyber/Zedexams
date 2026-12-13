@@ -3,6 +3,7 @@ import { useNotifications } from '../../../contexts/NotificationContext'
 import { confirmShellNavigation } from '../../../shared/utils/shellNavGuardCore'
 import Icon from '../../../shared/components/Icon'
 import {
+  AlertTriangle,
   Bell,
   BellRing,
   Bot,
@@ -38,7 +39,8 @@ export const WAITING_ITEMS = [
   { key: 'emailDrafts', to: '/admin/email-drafts', icon: Mail, one: 'email draft to approve', many: 'email drafts to approve' },
   { key: 'agents', to: '/admin/agents', icon: Bot, one: 'AI agent result to review', many: 'AI agent results to review' },
   { key: 'content', to: '/admin/approvals', icon: ListChecks, one: 'quiz or note waiting for approval', many: 'quizzes and notes waiting for approval' },
-  { key: 'feedback', to: '/admin/feedback', icon: Lightbulb, one: 'new suggestion or report', many: 'new suggestions and reports' },
+  { key: 'reports', to: '/admin/reports', icon: AlertTriangle, one: 'new report or support message', many: 'new reports and support messages' },
+  { key: 'feedback', to: '/admin/feedback', icon: Lightbulb, one: 'new suggestion', many: 'new suggestions' },
   { key: 'payments', to: '/admin/payments', icon: CreditCard, one: 'payment still pending', many: 'payments still pending' },
 ]
 

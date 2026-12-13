@@ -95,7 +95,7 @@ describe('AdminLayout navigation', () => {
     expect(labels).toEqual([
       'Dashboard', 'Reports', 'Users',
       'Library', 'Notes Studio', 'Past papers', 'Visuals', 'Curriculum', 'Learner practice',
-      'Review queue', 'AI agents', 'Suggestions',
+      'Review queue', 'AI agents', 'Inbox',
       'Payments', 'Settings', 'Announcements', 'Activity log',
       'Teacher view', 'Learner view',
     ])
@@ -165,7 +165,7 @@ describe('AdminLayout navigation', () => {
     await waitFor(() => expect(sidebarLink(/Review queue/)).toHaveTextContent('6'))
     expect(sidebarLink(/AI agents/)).toHaveTextContent('3')
     expect(sidebarLink(/Payments/)).toHaveTextContent('3')
-    expect(sidebarLink(/Suggestions/)).toHaveTextContent('3')
+    expect(sidebarLink(/Inbox/)).toHaveTextContent('3')
     expect(within(tabRow('Review queue')).getByRole('link', { name: /Content queue/ })).toHaveTextContent('6')
   })
 })

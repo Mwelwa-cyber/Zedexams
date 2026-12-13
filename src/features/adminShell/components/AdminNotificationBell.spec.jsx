@@ -31,6 +31,11 @@ describe('waiting rows', () => {
     expect(rows.map((r) => r.key)).toEqual(['emailDrafts', 'feedback', 'payments'])
     expect(waitingTotal({ payments: 1, emailDrafts: 3, feedback: 2 })).toBe(6)
     expect(waitingRows(undefined)).toEqual([])
+    // Problem and child safety reports have their own row, above suggestions.
+    expect(waitingRows({ feedback: 1, reports: 2 }).map((r) => [r.key, r.to])).toEqual([
+      ['reports', '/admin/reports'],
+      ['feedback', '/admin/feedback'],
+    ])
   })
 })
 

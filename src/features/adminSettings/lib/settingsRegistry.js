@@ -242,7 +242,8 @@ export const SETTINGS_CATEGORIES = [
     sections: [],
     links: [
       { label: 'Announcements', to: '/admin/announcements', description: 'Publish banners and in-app announcements.' },
-      { label: 'Feedback inbox', to: '/admin/feedback', description: 'Suggestions and support messages (Echo pre-triages).' },
+      { label: 'Feedback inbox', to: '/admin/feedback', description: 'Suggestions from learners and teachers (Echo pre-triages).' },
+      { label: 'Problem reports', to: '/admin/reports', description: 'Problem reports, support messages and child safety reports.' },
     ],
   },
   {

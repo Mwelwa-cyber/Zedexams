@@ -1,14 +1,15 @@
 /**
- * Public surface of the admin feedback area — the support and suggestion inbox
- * at `/admin/feedback`, where Echo's triage of `feedback` and public
- * `contactMessages` is read and worked through.
+ * Public surface of the admin feedback area — the Inbox entry's two pages:
+ * Suggestions at `/admin/feedback` (the `feedback` collection) and Problem
+ * reports at `/admin/reports` (`contactMessages`: problem reports, support
+ * messages and child safety reports), each with Echo's triage beside it.
  *
  * Migrated under docs/architecture.md Phase 4 (Wave 4, admin), following
  * docs/MIGRATION_TEMPLATE.md. A move: same page, same Firestore reads and
  * status writes, same route.
  *
  * **This front door is deliberately empty.** The page is a route mount and
- * nothing composes with it.
+ * nothing composes with them.
  *
  * ── Why this is one page and not the "support and ops" cluster ──────────
  *
