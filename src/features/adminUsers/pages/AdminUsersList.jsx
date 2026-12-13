@@ -25,7 +25,15 @@ import {
 // width — the old last column was `auto`, so a row with fewer buttons (a
 // deleted account shows only Open) was narrower and pulled the Grade, Status
 // and Joined cells out from under their headings.
-const GRID = 'md:grid-cols-[minmax(0,1fr)_6.5rem_3.5rem_6.5rem_7rem_14rem]'
+//
+// The name column is the flexible one, but it needs a floor: with
+// `minmax(0,1fr)` it got only what the five fixed columns (37.5rem) left over,
+// which beside the admin sidebar is often almost nothing — names showed as a
+// single letter. 11rem is the floor, and TABLE_MIN_WIDTH (that + the fixed
+// columns + gaps + padding) is the width below which the table scrolls
+// sideways instead of squeezing the names.
+const GRID = 'md:grid-cols-[minmax(11rem,1fr)_6.5rem_3.5rem_6.5rem_7rem_14rem]'
+const TABLE_MIN_WIDTH = 'md:min-w-[57rem]'
 
 function fmtDate(ts) {
   if (!ts) return '—'
@@ -235,6 +243,8 @@ export default function AdminUsersList({ defaultRole = 'all' }) {
       )}
 
       <Card variant="flat" size="md" className="!p-0 overflow-hidden">
+        <div className="overflow-x-auto">
+        <div className={TABLE_MIN_WIDTH}>
         <div className={`hidden md:grid ${GRID} gap-4 px-5 py-3 border-b theme-border text-[11px] font-black uppercase tracking-wider theme-text-muted`}>
           <span>User</span>
           <span>Role</span>
@@ -311,6 +321,8 @@ export default function AdminUsersList({ defaultRole = 'all' }) {
             )
           })
         )}
+        </div>
+        </div>
       </Card>
 
       {!loading && (

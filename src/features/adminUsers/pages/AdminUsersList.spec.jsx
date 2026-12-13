@@ -88,6 +88,23 @@ describe('AdminUsersList', () => {
     expect(grids[0]).not.toContain('auto')
   })
 
+  it('never lets the name column collapse: it has a minimum width and the table scrolls sideways', () => {
+    // Beside the admin sidebar the page is often narrower than the five fixed
+    // columns plus a flexible name column need. With `minmax(0,1fr)` the name
+    // column then shrank to a single letter and the names were unreadable.
+    renderList()
+    const [row] = screen.getAllByTestId('user-row')
+    const template = row.className.match(/md:grid-cols-\[([^\]]+)\]/)[1]
+    const nameColumn = template.split('_')[0]
+    expect(nameColumn).not.toBe('minmax(0,1fr)')
+    expect(nameColumn).toMatch(/^minmax\(\d+(\.\d+)?rem,1fr\)$/)
+    // The scroll container holds both the heading and the rows.
+    const scroller = row.closest('.overflow-x-auto')
+    expect(scroller).not.toBeNull()
+    expect(scroller).toContainElement(screen.getByText('Actions'))
+    expect(scroller.firstElementChild.className).toMatch(/md:min-w-\[\d+rem\]/)
+  })
+
   it('moves "unverified" under the email instead of stacking a second badge', () => {
     renderList()
     const row = screen.getAllByTestId('user-row').find((r) => within(r).queryByText('Martha Phiri'))
