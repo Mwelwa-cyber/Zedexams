@@ -155,7 +155,7 @@ Hard rules:
   `agentControl/{agentId}.paused` kill-switch and records failures through
   `functions/agents/circuitBreaker.js`.
 - **AI calls are metered and budgeted.** New model calls route through the existing clients
-  (`aiService.js`, `openaiClient.js`, `geminiClient.js`) so cost tracking, `usageMeter.js`
+  (`aiService.js`, `openaiClient.js`) so cost tracking, `usageMeter.js`
   caps, and the treasury budget gate apply. Never instantiate a raw SDK client in a feature.
 
 ## 6. Git & deploy discipline

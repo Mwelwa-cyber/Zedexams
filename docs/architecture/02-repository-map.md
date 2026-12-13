@@ -93,8 +93,6 @@ functions/
 ├── anthropicFetch.js        Low-level Anthropic fetch.
 ├── openaiClient.js          OpenAI (short-answer marking, Zed chat).
 ├── openaiEmbeddings.js      OpenAI embeddings (semantic dedup).
-├── geminiClient.js          Gemini REST (structureImportedQuiz).
-├── geminiImageClient.js     Gemini image generation.
 ├── aiCostTracking.js        Cost rollup + budget gate.
 ├── aiBudget*.js             Reservation / enforcement / reclaim / revenue-linked treasury.
 ├── treasury.js              Revenue-linked AI budget cap.

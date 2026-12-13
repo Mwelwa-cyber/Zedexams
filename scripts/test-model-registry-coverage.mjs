@@ -41,8 +41,14 @@ const require = createRequire(import.meta.url)
 const { MODEL_REGISTRY } = require(join(ROOT, 'functions/monitoring/modelRegistry.js'))
 const { PROVIDERS, MODEL_ID_BODY, providerForModelId } = require(join(ROOT, 'functions/monitoring/modelExistenceCore.js'))
 
-/** Where model defaults live. The browser's Gemini default is in src/firebase. */
-const SCAN_ROOTS = ['functions', 'src/firebase']
+/**
+ * Where model defaults live. Only the server is scanned: the daily check runs
+ * with the server's keys and can only look up models those keys reach. The
+ * browser's Firebase AI Logic default (src/firebase/ai.js) is a Gemini model
+ * reached through Firebase, not through a key this check holds, so since the
+ * server GEMINI_API_KEY was removed (2026-12) it is not watched here.
+ */
+const SCAN_ROOTS = ['functions']
 
 /**
  * Files that name models without calling them. Each needs a reason, and the test
@@ -175,15 +181,15 @@ test('SCANNER: finds the declaration shapes this repo actually writes', () => {
     '  process.env.ANTHROPIC_VISION_MODEL ||',
     '  "claude-haiku-4-5";',
     'callClaude(key, {model: "gpt-4o-mini"});',
-    "const DEFAULT_MODEL = import.meta.env.VITE_FIREBASE_AI_MODEL || 'gemini-2.5-flash'",
+    "const DEFAULT_MODEL = import.meta.env.VITE_SOME_MODEL || 'gpt-4o'",
     'const EMBED_MODEL = "text-embedding-3-small";',
-    'async function f({modelId = "gemini-2.5-flash-image"} = {}) {}',
+    'async function f({modelId = "gpt-image-2.5-flare"} = {}) {}',
     'defaultModel: "claude-haiku-4-5-20251001",',
   ].join('\n')
   const ids = declaredModels(src).map((d) => d.id).sort()
   assert.deepStrictEqual(ids, [
-    'claude-haiku-4-5', 'claude-haiku-4-5-20251001', 'claude-sonnet-4-6', 'gemini-2.5-flash',
-    'gemini-2.5-flash-image', 'gpt-4o-mini', 'text-embedding-3-small',
+    'claude-haiku-4-5', 'claude-haiku-4-5-20251001', 'claude-sonnet-4-6', 'gpt-4o',
+    'gpt-4o-mini', 'gpt-image-2.5-flare', 'text-embedding-3-small',
   ])
   assert.strictEqual(declaredModels(src).find((d) => d.id === 'claude-haiku-4-5').line, 2,
     'a multi-line chain is reported at the line the declaration starts on — the name a developer will search for')
@@ -228,7 +234,7 @@ test('SCANNER: the registry is the claim, never the evidence — its own rows ar
 
 test('SCANNER: finds every model ID the check can look up — the same shapes it routes by', () => {
   const routable = [
-    'claude-sonnet-4-6', 'gpt-4o-mini', 'gpt-image-2.5-flare', 'text-embedding-3-small', 'gemini-2.5-flash',
+    'claude-sonnet-4-6', 'gpt-4o-mini', 'gpt-image-2.5-flare', 'text-embedding-3-small',
     // The prefixes this scan used to omit: a model declared with one of these was invisible to the guard.
     'omni-moderation-latest', 'whisper-1', 'tts-1', 'dall-e-3', 'chatgpt-4o-latest', 'o3-mini',
   ]

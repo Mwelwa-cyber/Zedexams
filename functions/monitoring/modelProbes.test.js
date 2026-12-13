@@ -18,7 +18,6 @@ const {
   ANTHROPIC_MODELS_API_VERSION,
   ANTHROPIC_MODELS_URL,
   OPENAI_MODELS_URL,
-  GEMINI_MODELS_URL,
   REQUEST_TIMEOUT_MS,
   PROBE_BUDGET_MS,
   OUT_OF_TIME,
@@ -56,8 +55,8 @@ function scriptedFetch(script) {
 const noSleep = async () => {};
 
 test("keys come from the bound secrets, trimmed, and a blank one is null", () => {
-  const keys = keysFromEnv({ANTHROPIC_API_KEY: "  sk-ant-x  ", OPENAI_API_KEY: "", GEMINI_API_KEY: undefined});
-  assert.deepStrictEqual(keys, {anthropic: "sk-ant-x", openai: null, gemini: null});
+  const keys = keysFromEnv({ANTHROPIC_API_KEY: "  sk-ant-x  ", OPENAI_API_KEY: "", GEMINI_API_KEY: "ignored"});
+  assert.deepStrictEqual(keys, {anthropic: "sk-ant-x", openai: null}, "Gemini is no longer probed, so its key is not read");
 });
 
 test("a non-JSON answer keeps its text and a JSON one is parsed", async () => {
@@ -69,7 +68,7 @@ test("a non-JSON answer keeps its text and a JSON one is parsed", async () => {
 
 test("with no key a probe makes no request at all", async () => {
   const doFetch = scriptedFetch([response(200, {})]);
-  for (const provider of ["anthropic", "openai", "gemini"]) {
+  for (const provider of ["anthropic", "openai"]) {
     const r = await probeModel({provider, model: "m", key: null, deps: {fetchImpl: doFetch, anthropicFetchImpl: doFetch}});
     assert.deepStrictEqual(r, {noKey: true}, provider);
   }
@@ -119,15 +118,6 @@ test("OPENAI: bearer key in a header, model ID URL-encoded", async () => {
   assert.strictEqual(init.headers.Authorization, "Bearer KEY-O");
   assert.ok(!url.includes("KEY-O"));
   assert.strictEqual(init.method, "GET");
-});
-
-test("GEMINI: the key goes in x-goog-api-key and NEVER in the URL (unlike geminiClient's ?key=)", async () => {
-  const doFetch = scriptedFetch([response(200, {name: "models/gemini-2.5-flash"})]);
-  await probeModel({provider: "gemini", model: "gemini-2.5-flash", key: "KEY-G", deps: {fetchImpl: doFetch, sleepFn: noSleep}});
-  const {url, init} = doFetch.calls[0];
-  assert.strictEqual(url, `${GEMINI_MODELS_URL}gemini-2.5-flash`);
-  assert.strictEqual(init.headers["x-goog-api-key"], "KEY-G");
-  assert.ok(!/key=|KEY-G/.test(url), url);
 });
 
 test("a transient answer is retried, then the real one is returned", async () => {
@@ -238,7 +228,7 @@ test("RUN BUDGET: a transient answer at the deadline is reported as that answer,
 
 test("RUN BUDGET: a budget that is already spent means no request at all, for every provider", async () => {
   const doFetch = scriptedFetch([response(200, {})]);
-  for (const provider of ["anthropic", "openai", "gemini"]) {
+  for (const provider of ["anthropic", "openai"]) {
     const r = await probeModel({
       provider, model: "m", key: "k",
       deps: {fetchImpl: doFetch, anthropicFetchImpl: doFetch, nowFn: () => 10, deadlineAtMs: 5},
@@ -255,17 +245,17 @@ test("RUN BUDGET: probeAll is bounded — a provider that never answers cannot s
   const {clock, nowFn, sleepFn, fetchImpl: stalled} = stalledProvider();
   const fetchImpl = async (url, init) => (String(url).startsWith(OPENAI_MODELS_URL)
     ? stalled(url, init)
-    : response(200, {name: "models/g"}));
+    : response(200, {id: "o"}));
   const anthropicFetchImpl = async () => response(200, {id: "a", lifecycle: "active"});
   const targets = [
-    {key: "gemini:g1", provider: "gemini", model: "g1"},
-    {key: "gemini:g2", provider: "gemini", model: "g2"},
     {key: "anthropic:a1", provider: "anthropic", model: "a1"},
+    {key: "anthropic:a2", provider: "anthropic", model: "a2"},
+    {key: "anthropic:a3", provider: "anthropic", model: "a3"},
     ...["o1", "o2", "o3", "o4", "o5", "o6"].map((m) => ({key: `openai:${m}`, provider: "openai", model: m})),
   ];
   const results = await probeAll({
     targets,
-    keys: {anthropic: "ka", openai: "ko", gemini: "kg"},
+    keys: {anthropic: "ka", openai: "ko"},
     deps: {fetchImpl, anthropicFetchImpl, nowFn, sleepFn},
   });
   assert.deepStrictEqual(Object.keys(results).sort(), targets.map((t) => t.key).sort(), "every target has an answer");
@@ -276,7 +266,7 @@ test("RUN BUDGET: probeAll is bounded — a provider that never answers cannot s
   const unreached = Object.keys(results).filter((k) => results[k].networkError === OUT_OF_TIME);
   assert.ok(unreached.length >= 1, "some lookups never got their turn, and say so");
   assert.ok(unreached.every((k) => k.startsWith("openai:")), `only the stalled provider is cut short: ${unreached}`);
-  for (const k of ["gemini:g1", "gemini:g2", "anthropic:a1"]) assert.strictEqual(results[k].status, 200, k);
+  for (const k of ["anthropic:a1", "anthropic:a2", "anthropic:a3"]) assert.strictEqual(results[k].status, 200, k);
 });
 
 test("RUN BUDGET: the budget leaves the function at least a minute for everything after the lookups", () => {
@@ -305,23 +295,21 @@ test("probeAll answers every target, runs a lane per provider, and a missing key
   const order = [];
   const doFetch = async (url) => {
     order.push(String(url));
-    return response(200, String(url).includes("anthropic") ? {id: "a", lifecycle: "active"} : {id: "o", name: "models/g"});
+    return response(200, String(url).includes("anthropic") ? {id: "a", lifecycle: "active"} : {id: "o"});
   };
   const targets = [
     {key: "anthropic:a1", provider: "anthropic", model: "a1"},
     {key: "anthropic:a2", provider: "anthropic", model: "a2"},
     {key: "openai:o1", provider: "openai", model: "o1"},
-    {key: "gemini:g1", provider: "gemini", model: "g1"},
   ];
   const results = await probeAll({
     targets,
-    keys: {anthropic: "ka", openai: "ko", gemini: null},
+    keys: {anthropic: "ka", openai: null},
     deps: {anthropicFetchImpl: async (u, i) => doFetch(u, i), fetchImpl: doFetch, sleepFn: noSleep},
   });
   assert.deepStrictEqual(Object.keys(results).sort(), targets.map((t) => t.key).sort());
   assert.strictEqual(results["anthropic:a1"].status, 200);
-  assert.strictEqual(results["openai:o1"].status, 200);
-  assert.deepStrictEqual(results["gemini:g1"], {noKey: true}, "Gemini has no key; the others still ran");
+  assert.deepStrictEqual(results["openai:o1"], {noKey: true}, "OpenAI has no key; Anthropic still ran");
   assert.ok(order.findIndex((u) => u.includes("a1")) < order.findIndex((u) => u.includes("a2")),
     "one provider's models are asked one after another");
 });

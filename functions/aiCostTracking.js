@@ -103,9 +103,9 @@ const PRICE_PER_MTOK = {
     cacheCreation5m: 0,
     cacheRead: 0,
   },
-  // Google Gemini text (document import, OCR structuring, answer suggest).
-  // callGemini maps usageMetadata's promptTokenCount/candidatesTokenCount
-  // onto {input_tokens, output_tokens}; no cache accounting on this path.
+  // Google Gemini text. No server code calls Gemini since 2026-12 (the
+  // GEMINI_API_KEY secret and its client were removed); the rows stay so
+  // cost records written before then can still be recomputed.
   "gemini-2.5-flash": {
     input: 0.30,
     output: 2.50,
@@ -820,7 +820,7 @@ const BUDGET_PAUSED_MESSAGE =
 
 /**
  * Convenience for the model-client gates (anthropicClient, openaiClient,
- * geminiClient, embeddings): true only when a ceiling is armed AND
+ * embeddings): true only when a ceiling is armed AND
  * month-to-date tracked spend has reached it. Never throws — any
  * accounting error fails open, matching getBudgetStatus.
  */

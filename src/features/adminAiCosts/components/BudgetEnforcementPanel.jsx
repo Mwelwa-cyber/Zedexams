@@ -26,7 +26,7 @@ const numFmt = new Intl.NumberFormat('en-ZM')
 const PROVIDER_LABELS = {
   anthropic: 'Anthropic (generators)',
   openai: 'OpenAI (Zed chat, marking, images)',
-  gemini: 'Gemini (imports, OCR, images)',
+  gemini: 'Gemini (no longer used)',
   embeddings: 'Embeddings (Qix dedup)',
   unattributed: 'Unattributed',
 }

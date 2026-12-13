@@ -31,8 +31,6 @@ ZedExams runs AI on **three provider surfaces**, all server-side except one clie
 
 | Client | File | Default | Env | Use |
 |---|---|---|---|---|
-| `callGemini` (server text) | `geminiClient.js:25` | `gemini-2.5-flash` | `GEMINI_MODEL` | document/scanned import, vision |
-| `callGeminiImage` (server) | `geminiImageClient.js:27` | `gemini-2.5-flash-image` | `GEMINI_IMAGE_MODEL` | generateNotePictures |
 | **Firebase AI Logic (CLIENT)** | `src/firebase/ai.js:4` + `src/utils/aiLogic.js` | `gemini-2.5-flash` | `VITE_FIREBASE_AI_MODEL` | browser `generateText`/`streamText`/`generateJSON` |
 
 ## Selection, fallback, retry, streaming, limits

@@ -48,7 +48,6 @@ const {
   stripJsonFences,
   toAnthropicShape,
 } = require("./aiService");
-const {UNTRUSTED_DATA_NOTICE, fenceUntrusted} = require("./promptInjectionGuard");
 const {checkLearnerText, checkLearnerTextWindowed, LEARNER_BLOCK_MESSAGE} = require("./contentModeration");
 const {screenLearnerMessage, redactForLogs} = require("./learnerSafety/learnerSafetyCore");
 // Email-verification gate shared by callables + HTTP endpoints (see
@@ -67,9 +66,7 @@ const CAPABILITY_LEADERBOARD = "leaderboard";
 // MFA second-factor gate for admin callables that already confirm admin their
 // own way (bulk grants, global content publishing). See functions/security/.
 const {assertAdminSecondFactor} = require("./security/requireAdminMfa");
-// Gemini REST client — used by the structureImportedQuiz pipeline.
-const {callGemini} = require("./geminiClient");
-// Scanned-paper OCR import — dual-model (Claude vision + Gemini assist) used
+// Scanned-paper OCR import — Claude vision, with an OpenAI vision assist, used
 // by the Quiz Editor when a teacher uploads an image-only PDF past paper.
 const {runScannedQuizImport} = require("./scannedQuizImport");
 // Bulk "suggest answers" — answers a batch of imported MCQs in one Claude call
@@ -177,7 +174,7 @@ const {
 } = require("./teacherTools/testPaperImport/layoutPass");
 // Visual Studio — on-demand AI safety/accuracy check for generated images.
 const {createCheckVisualSafety} = require("./visualSafety");
-// Teacher Tools — Note Pictures (Gemini/OpenAI illustrations for picture blocks).
+// Teacher Tools — Note Pictures (OpenAI illustrations for picture blocks).
 const {
   createGenerateNotePictures,
 } = require("./teacherTools/generateNotePictures");
@@ -354,12 +351,6 @@ const {opsAlertSecrets} = require("./opsAlertSecrets");
 // blocking every functions deploy. The image consumers below take only the
 // OpenAI key now. Re-declare + re-fund the secret and restore a Recraft provider
 // branch in generateDiagram.js to bring it back.
-// Optional. When set, structureImportedQuiz uses a Gemini → Claude pipeline:
-// Gemini 2.5 Flash ingests the full document (1M-context strength) and emits
-// rough question candidates; Claude refines them into CBC-aligned output.
-// When unset, the callable falls back to the original Claude-only path so
-// the feature keeps working without forcing a secret rotation.
-const geminiApiKey = defineSecret("GEMINI_API_KEY");
 // Required for image generation. Every generateDiagram style selector
 // (recraft = B&W line art, openai = photoreal, kie = full colour) renders
 // through OpenAI gpt-image-1 now that Recraft and Kie are decommissioned, so
@@ -573,7 +564,6 @@ const batch2HandlerDeps = {
   MAX_LEN,
   MAX_PICTURES_PER_CALL,
   TEACHER_MARKING_SCHEME,
-  UNTRUSTED_DATA_NOTICE,
   ZED_CHAT_MODEL,
   FieldValue,
   Timestamp,
@@ -594,7 +584,6 @@ const batch2HandlerDeps = {
   buildPasswordResetEmailText,
   buildQuizMessages,
   callAnthropic,
-  callGemini,
   callOpenAI,
   checkLearnerText,
   cleanAiString,
@@ -602,8 +591,6 @@ const batch2HandlerDeps = {
   crypto,
   emailSmtpPassword,
   emailSmtpUser,
-  fenceUntrusted,
-  geminiApiKey,
   getAnthropicApiKey,
   getApiKey,
   getUserRole,
@@ -1307,15 +1294,16 @@ exports.verifyQuiz = onCall(
 
 exports.structureImportedQuiz = onCall(
   {
-    secrets: [anthropicApiKey, geminiApiKey],
+    secrets: [anthropicApiKey],
     region: "us-central1",
-    // The pipeline calls two models sequentially, and a full 60-question
+    // A full 60-question
     // past paper needs a long Claude generation (~12K+ output tokens). The
     // old 90s deadline was routinely blown on real papers: the function
     // died mid-generation, the client retried, and the same thing happened
     // again — two rounds of provider spend, zero imported questions.
-    // Budget: Gemini pre-pass (≤ ~40s) + Claude (bounded at ~300s by
-    // undici's default headersTimeout on the non-streaming fetch).
+    // Budget: Claude is bounded at ~300s by undici's default
+    // headersTimeout on the non-streaming fetch. (A Gemini pre-pass was
+    // removed 2026-12 along with the GEMINI_API_KEY secret.)
     timeoutSeconds: 360,
     enforceAppCheck: shouldEnforceAppCheck("structureImportedQuiz"),
   },
@@ -1324,16 +1312,15 @@ exports.structureImportedQuiz = onCall(
 
 // Scanned past-paper import for the Quiz Editor. The client rasterises an
 // image-only PDF into page images and sends them here in batches; each call
-// runs the dual-model OCR pipeline (Claude vision primary + Gemini assist)
+// runs the OCR pipeline (Claude vision primary + OpenAI vision recall assist)
 // and returns blank-answer MCQs flagged for review. Higher memory + timeout
 // than structureImportedQuiz because page images are large and vision is slow.
 exports.structureScannedQuiz = onCall(
   {
-    // openaiApiKey is bound so the recall assist can fall back to OpenAI vision
-    // when the Gemini key is unset or the Gemini call fails.
-    secrets: [anthropicApiKey, geminiApiKey, openaiApiKey],
+    // openaiApiKey is bound for the OpenAI vision recall assist.
+    secrets: [anthropicApiKey, openaiApiKey],
     region: "us-central1",
-    // 300s: a dense page batch (big vision call + Gemini assist + re-ask
+    // 300s: a dense page batch (big vision call + recall assist + re-ask
     // rounds) can run long. The orchestrator also time-budgets its re-ask
     // loop so it returns PARTIAL results before this deadline instead of
     // dying with nothing; the client's timeout is 310s so the server's own
@@ -1709,17 +1696,15 @@ exports.nameBankPictures = onCall(
 );;
 
 // Teacher Tools — Note Pictures (admin-only). Generates a flat illustration
-// for each `picture` block in a published study note. Tries Gemini 2.5 Flash
-// Image first; falls back to OpenAI gpt-image-1 per block on Gemini failure.
-// Needs at least one of GEMINI_API_KEY or OPENAI_API_KEY.
-exports.generateNotePictures = createGenerateNotePictures(geminiApiKey, openaiApiKey);
+// for each `picture` block in a published study note, through OpenAI's
+// image models. Needs OPENAI_API_KEY.
+exports.generateNotePictures = createGenerateNotePictures(openaiApiKey);
 
 // Teacher Tools — Suggest Answer (per-question AI answer hint, Haiku).
-// When GEMINI_API_KEY is set, suggestAnswer routes image-bearing questions
-// to Gemini Vision so the model can actually *see* the diagram/map/table
-// it's being asked about. Without the secret it falls back to Claude
-// text-only (the existing behaviour).
-exports.suggestAnswer = createSuggestAnswer(anthropicApiKey, geminiApiKey);
+// Answers from the question text through Claude. (Image-bearing questions
+// used to go to Gemini Vision; that path was removed 2026-12 with the
+// GEMINI_API_KEY secret.)
+exports.suggestAnswer = createSuggestAnswer(anthropicApiKey);
 
 // Teacher Tools — Revise Question (rewrite for grade level / tone, Haiku).
 exports.reviseQuestion = createReviseQuestion(anthropicApiKey);
@@ -2233,7 +2218,7 @@ exports.modelExistenceCheck = onSchedule(
     region: "us-central1",
     timeoutSeconds: 180,
     memory: "256MiB",
-    secrets: opsAlertSecrets([anthropicApiKey, openaiApiKey, geminiApiKey, emailSmtpUser, emailSmtpPassword]),
+    secrets: opsAlertSecrets([anthropicApiKey, openaiApiKey, emailSmtpUser, emailSmtpPassword]),
   },
   scheduledOpsHandlers.modelExistenceCheck,
 );

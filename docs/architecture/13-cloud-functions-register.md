@@ -10,7 +10,7 @@
 - **Auth legend:** *staff* = `isStaffRole`; *admin* = admin/superAdmin; *verified* = `assertVerifiedAuth`; *public* = logged-out ok.
 - **Suspension (P0, 2026-07-17):** `assertVerifiedAuth`/`assertDecodedVerified` now also reject `users.status ∈ {suspended, deleted}` via `assertActiveAccount` (fail-open on transient read error), so every function using the shared guard blocks suspended callers. Deliberately-exempt functions (`deleteMyAccount`, `bootstrapUserProfile`, `sendPasswordResetEmail`, webhooks) don't call the guard and stay status-agnostic.
 - **App Check:** graduated / **observe-only** default via `enforceAppCheck: shouldEnforceAppCheck("<label>")` (env-gated); `softVerifyAppCheckHttp` on HTTP. `consumeAppCheckToken` was removed (2026-07). The two webhooks (`lencoWebhook`, `apiWhatsAppWebhook`) authenticate by **HMAC**, not App Check/CORS.
-- **Secrets** (`defineSecret`, names only): `ANTHROPIC_API_KEY`, `OPENAI_API_KEY`, `GEMINI_API_KEY`, `LENCO_API_KEY`, `GOOGLE_PLAY_SA_JSON`, `EMAIL_SMTP_USER`/`EMAIL_SMTP_PASSWORD`, WhatsApp groups (`WHATSAPP_SECRETS`/`WHATSAPP_WEBHOOK_SECRETS`). Dead-provider secrets `RECRAFT_API_KEY`/`KIE_API_KEY` are deliberately **not** declared (would hard-fail deploy) — all image styles run on `gpt-image-1`.
+- **Secrets** (`defineSecret`, names only): `ANTHROPIC_API_KEY`, `OPENAI_API_KEY`, `LENCO_API_KEY`, `GOOGLE_PLAY_SA_JSON`, `EMAIL_SMTP_USER`/`EMAIL_SMTP_PASSWORD`, WhatsApp groups (`WHATSAPP_SECRETS`/`WHATSAPP_WEBHOOK_SECRETS`). Dead-provider secrets `RECRAFT_API_KEY`/`KIE_API_KEY` are deliberately **not** declared (would hard-fail deploy) — all image styles run on `gpt-image-1`.
 
 ## Shared-module startup cost (measured 2026-08-09)
 
@@ -91,7 +91,7 @@ require('./functions/index.js'); console.log(mb(),'MiB');
 | `verifyQuiz` (Vex) | onCall | ANTHROPIC_API_KEY | staff | Sync pre-publish verify (Haiku) | index.js:1757 |
 | `suggestQuizAnswers` | onCall | ANTHROPIC_API_KEY | staff; AC | Bulk answers | index.js:2117 |
 | `checkShortAnswer` | onCall | ANTHROPIC_API_KEY | verified; AC | Short-answer marking | index.js:2158 |
-| `suggestAnswer` | onCall | ANTHROPIC_API_KEY, GEMINI_API_KEY | staff | Answer hint (Gemini vision) | teacherTools/suggestAnswer.js:561 |
+| `suggestAnswer` | onCall | ANTHROPIC_API_KEY | staff | Answer hint | teacherTools/suggestAnswer.js:561 |
 | `reviseQuestion` | onCall | ANTHROPIC_API_KEY | staff | Rewrite question | teacherTools/reviseQuestion.js:83 |
 | `aiLessonCount` | onCall | ANTHROPIC_API_KEY | staff | Recommend # lessons | teacherTools/lessonCount.js:83 |
 | `reviseLessonSection` | onCall | ANTHROPIC_API_KEY | staff | Edit one section | teacherTools/reviseLessonSection.js:79 |

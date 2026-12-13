@@ -1,5 +1,5 @@
 /**
- * scannedQuizImport — dual-model OCR pipeline for the Quiz Editor's
+ * scannedQuizImport — vision OCR pipeline for the Quiz Editor's
  * "import a scanned past paper" flow.
  *
  * Scanned ECZ papers (the ones teachers upload most) have NO text layer:
@@ -11,10 +11,12 @@
  * Two models, by design (see PR discussion):
  *   - Claude vision is the PRIMARY OCR + structuring reasoner. It reads the
  *     page images and emits clean, structured MCQs via a tool schema.
- *   - Gemini 2.5 Flash is the cheap ASSIST: it does a fast recall pass over
- *     the same pages and reports how many questions it saw. That count is
- *     cross-checked against Claude's output so Claude can never silently
- *     under-extract a batch without the teacher being warned.
+ *   - A small OpenAI vision model is the cheap ASSIST: it does a fast recall
+ *     pass over the same pages and reports which question numbers it saw.
+ *     That list is cross-checked against Claude's output so Claude can never
+ *     silently under-extract a batch without the teacher being warned.
+ *     (Gemini did this job until 2026-12; it was removed with the
+ *     GEMINI_API_KEY secret.)
  *
  * Answer handling: these question papers ship without a mark scheme (answers
  * were on a separate sheet), so we NEVER guess. correctAnswer is always left
@@ -59,8 +61,8 @@ const VISION_MODEL =
   process.env.ANTHROPIC_MODEL ||
   "claude-sonnet-4-6";
 
-// The OpenAI model used ONLY for the FALLBACK recall assist (list the printed
-// question numbers off the page images) when Gemini is unavailable. A small
+// The OpenAI model used ONLY for the recall assist (list the printed
+// question numbers off the page images). A small
 // vision-capable model is plenty for counting — defaults to the shared
 // OPENAI_MODEL (gpt-4o-mini), overridable without a code change.
 const OPENAI_ASSIST_MODEL =
@@ -75,7 +77,7 @@ const OPENAI_ASSIST_MODEL =
 // the latest code (the silent firebase-tools "exit 0 but stale" failure that
 // repeatedly made importer fixes look broken in production while passing every
 // test). Bump this whenever the server extraction logic changes.
-const SCANNED_IMPORT_ENGINE_VERSION = "2026.07.11-parts";
+const SCANNED_IMPORT_ENGINE_VERSION = "2026.12.13-openai-assist";
 
 // Caps. A batch is a handful of pages so each model call stays inside the
 // output-token budget and the function timeout. The client paginates a long
@@ -84,7 +86,7 @@ const MAX_PAGES_PER_CALL = 8;
 const MAX_IMAGE_BYTES = 5 * 1024 * 1024; // per page, decoded
 const MAX_QUESTIONS_PER_CALL = 60;
 // Targeted re-ask rounds when Claude's first pass missed printed numbers
-// Gemini saw. Bounded to cap cost/latency — but high enough that a long,
+// the assist saw. Bounded to cap cost/latency — but high enough that a long,
 // dense batch that keeps surfacing more missing numbers each round isn't
 // abandoned with questions still un-recovered (the "stops short on big
 // papers" complaint). Each round only re-asks for the still-missing numbers,
@@ -101,7 +103,7 @@ const MAX_REASK_ROUNDS = 3;
 // tests can simulate a slow batch without waiting.
 const REASK_TIME_BUDGET_MS = 210 * 1000;
 // Cap on how many missing printed numbers we re-ask for in one batch. Guards
-// against a hallucinated Gemini number list triggering an unbounded re-ask,
+// against a hallucinated assist number list triggering an unbounded re-ask,
 // but set well above any real batch's question count so a genuinely long run
 // is fully recovered rather than truncated at the old 40.
 const MAX_REASK_NUMBERS = 120;
@@ -507,7 +509,7 @@ const SCANNED_TOOL_SCHEMA = {
   },
 };
 
-const GEMINI_SYSTEM_PROMPT = [
+const ASSIST_SYSTEM_PROMPT = [
   "You are a fast page scanner for an exam-digitising pipeline. The user sends",
   "scanned exam pages. Report ONLY the printed question numbers you can see, as",
   "JSON. Include every numbered question stem; ignore the cover page, examples,",
@@ -933,40 +935,40 @@ function normaliseScannedParts(rawParts) {
 }
 
 /**
- * Compare the primary (Claude) extraction count against the assist (Gemini)
+ * Compare the primary (Claude) extraction count against the assist
  * recall count for one batch. Returns a warning string when Claude returned
- * meaningfully fewer questions than Gemini saw — the classic "dropped
+ * meaningfully fewer questions than the assist saw — the classic "dropped
  * questions" failure — or null when the counts agree closely.
  */
-function reconcileCounts(claudeCount, geminiCount) {
-  if (!Number.isFinite(geminiCount) || geminiCount <= 0) return null;
-  // Allow a small slack: Gemini over-counts headers/examples sometimes.
-  if (claudeCount >= geminiCount - 1) return null;
+function reconcileCounts(claudeCount, assistCount) {
+  if (!Number.isFinite(assistCount) || assistCount <= 0) return null;
+  // Allow a small slack: the assist over-counts headers/examples sometimes.
+  if (claudeCount >= assistCount - 1) return null;
   return (
-    `A page scan saw about ${geminiCount} questions but ${claudeCount} were ` +
+    `A page scan saw about ${assistCount} questions but ${claudeCount} were ` +
     "extracted — some questions on these pages may be missing. Please check " +
     "against the original."
   );
 }
 
 /**
- * A 0-1 confidence penalty for a batch where the assist (Gemini) recall count
+ * A 0-1 confidence penalty for a batch where the assist recall count
  * disagrees with the primary (Claude) extraction count. Model self-reported
  * confidence is not calibrated, so when the two models disagree about how many
  * questions are on the page we DON'T trust a high per-question score — we scale
  * every question's confidence down proportionally to the shortfall, which drops
  * an over-confident batch out of the auto-approve band and onto the review desk.
  *
- * Pure. Returns 0 (no penalty) when the counts agree closely or Gemini gave no
- * usable number. Capped at 0.5 so a wild Gemini miscount can't zero everything.
+ * Pure. Returns 0 (no penalty) when the counts agree closely or the assist gave
+ * no usable number. Capped at 0.5 so a wild assist miscount can't zero everything.
  */
-function countDisagreementPenalty(claudeCount, geminiCount) {
-  if (!Number.isFinite(geminiCount) || geminiCount <= 0) return 0;
+function countDisagreementPenalty(claudeCount, assistCount) {
+  if (!Number.isFinite(assistCount) || assistCount <= 0) return 0;
   if (!Number.isFinite(claudeCount) || claudeCount < 0) return 0;
   // Same 1-question slack reconcileCounts allows for header/example over-counts.
-  const shortfall = geminiCount - 1 - claudeCount;
+  const shortfall = assistCount - 1 - claudeCount;
   if (shortfall <= 0) return 0;
-  return Math.min(0.5, shortfall / geminiCount);
+  return Math.min(0.5, shortfall / assistCount);
 }
 
 /**
@@ -1000,10 +1002,10 @@ function penaliseSectionConfidence(sections, penalty) {
   return sections;
 }
 
-// Parse the printed question numbers Gemini reports for a batch. Returns a
+// Parse the printed question numbers the assist reports for a batch. Returns a
 // sorted, de-duplicated list of positive integers. This is the EXPECTED set we
 // hold Claude's extraction against, so we can re-ask for any number it missed.
-function parseGeminiNumbers(text) {
+function parseAssistNumbers(text) {
   try {
     const match = String(text || "").match(/\{[\s\S]*\}/);
     if (!match) return [];
@@ -1018,8 +1020,8 @@ function parseGeminiNumbers(text) {
   }
 }
 
-function parseGeminiCount(text) {
-  const nums = parseGeminiNumbers(text);
+function parseAssistCount(text) {
+  const nums = parseAssistNumbers(text);
   if (nums.length) return nums.length;
   try {
     const match = String(text || "").match(/\{[\s\S]*\}/);
@@ -1056,22 +1058,22 @@ function extractedNumberSet(sections = []) {
   return set;
 }
 
-// Printed numbers Gemini saw that Claude did not return (sorted). Capped so a
-// hallucinated Gemini list can't trigger an unbounded re-ask.
+// Printed numbers the assist saw that Claude did not return (sorted). Capped so a
+// hallucinated assist list can't trigger an unbounded re-ask.
 function computeMissingNumbers(expected = [], extractedSet = new Set()) {
   return expected
     .filter((n) => !extractedSet.has(n))
     .slice(0, MAX_REASK_NUMBERS);
 }
 
-// The expected set of printed numbers for a batch: the numbers Gemini saw,
+// The expected set of printed numbers for a batch: the numbers the assist saw,
 // UNION the contiguous range the first pass already spans. ECZ papers are
 // numbered with no gaps, so if a batch caught Q25 and Q29 then 26-28 must
-// exist too — even when BOTH models skipped them (which is why Gemini-only
+// exist too — even when BOTH models skipped them (which is why assist-only
 // recovery left questions missing). A size guard stops a single misread
 // number from inflating the range.
-function expectedBatchNumbers(geminiNumbers = [], extractedSet = new Set()) {
-  const expected = new Set(geminiNumbers);
+function expectedBatchNumbers(assistNumbers = [], extractedSet = new Set()) {
+  const expected = new Set(assistNumbers);
   const nums = [...extractedSet].filter((n) => Number.isInteger(n) && n > 0);
   if (nums.length >= 2) {
     const lo = Math.min(...nums);
@@ -1083,7 +1085,7 @@ function expectedBatchNumbers(geminiNumbers = [], extractedSet = new Set()) {
   return [...expected].sort((a, b) => a - b);
 }
 
-function buildClaudeMessages(pages, hints, geminiDraft) {
+function buildClaudeMessages(pages, hints, assistDraft) {
   const content = [];
   pages.forEach((page, idx) => {
     content.push({type: "text", text: `--- Page ${idx + 1} (paper page ${page.pageNumber}) ---`});
@@ -1102,24 +1104,18 @@ function buildClaudeMessages(pages, hints, geminiDraft) {
     "drop figures and do NOT move a figure to another question.",
     hints?.subject ? `Subject: ${hints.subject}` : "",
     hints?.grade ? `Grade: ${hints.grade}` : "",
-    geminiDraft ?
+    assistDraft ?
       `A fast scan reported these question numbers (use only to check you did ` +
-      `not miss any; verify against the images): ${geminiDraft}` : "",
+      `not miss any; verify against the images): ${assistDraft}` : "",
     "Remember: correctAnswer is always null — do not guess answers.",
   ].filter(Boolean).join("\n");
   content.push({type: "text", text: tail});
   return [{role: "user", content}];
 }
 
-function buildGeminiImages(pages) {
-  return pages.map((page) => ({mimeType: page.mediaType, data: page.data}));
-}
-
-// OpenAI vision message content for the fallback recall assist: one text part
+// OpenAI vision message content for the recall assist: one text part
 // asking for the printed question numbers as JSON, then one image_url part per
-// page (base64 data URI — OpenAI's chat vision format). Mirrors the Gemini
-// assist so both providers answer the same "which numbers are on these pages?"
-// question and parse identically.
+// page (base64 data URI — OpenAI's chat vision format).
 function buildOpenAiAssistContent(pages) {
   const content = [{
     type: "text",
@@ -1169,16 +1165,14 @@ function buildReaskMessages(pages, hints, missingNumbers) {
 // ─── Orchestrator ─────────────────────────────────────────────────────────────
 
 async function runScannedQuizImport(
-  {pages: rawPages, fileName, subjectHint, gradeHint, anthropicKey, geminiKey, openaiKey, uid},
+  {pages: rawPages, fileName, subjectHint, gradeHint, anthropicKey, openaiKey, uid},
   deps = {},
 ) {
   // Lazy-require the real model clients only when not injected (tests inject
   // them, so they never load firebase-functions-dependent code).
   const callClaude = deps.callClaude ||
     require("./teacherTools/anthropicClient").callClaude;
-  const callGemini = deps.callGemini ||
-    require("./geminiClient").callGemini;
-  // callOpenAI is resolved lazily INSIDE the fallback branch (only when an
+  // callOpenAI is resolved lazily INSIDE the assist branch (only when an
   // OpenAI key is present), so the no-firebase CI test env never loads
   // aiService's firebase-functions dependency unless a test injects it.
   const now = deps.now || Date.now;
@@ -1197,20 +1191,17 @@ async function runScannedQuizImport(
   // must not miss and the server can re-ask for any it drops. Best-effort: a
   // failure here only costs the count cross-check, never the import itself.
   //
-  // Provider order: GEMINI first (cheapest for this recall job), then OPENAI
-  // vision as an automatic FALLBACK when the Gemini key is unset OR the Gemini
-  // call fails/returns nothing. Before this, a broken/unset Gemini silently
-  // disabled the recall safety net — the exact net that catches a dropped
-  // contiguous block (e.g. "questions 26–30 missing") — so extraction leaned on
-  // Claude alone with no cross-check. The fallback keeps that net alive as long
-  // as EITHER provider is configured.
+  // The assist runs on OpenAI vision when an OpenAI key is configured. Without
+  // it the recall safety net (the one that catches a dropped contiguous block,
+  // e.g. "questions 26–30 missing") is off and extraction leans on Claude
+  // alone, with the contiguous-range check below as the only cross-check.
   let assistCount = 0;
   let assistNumbers = [];
   let assistDraft = "";
   let assistProvider = "";
   const applyAssistText = (text, provider) => {
-    const numbers = parseGeminiNumbers(text);
-    const count = numbers.length || parseGeminiCount(text);
+    const numbers = parseAssistNumbers(text);
+    const count = numbers.length || parseAssistCount(text);
     if (numbers.length || count > 0) {
       assistNumbers = numbers;
       assistCount = count;
@@ -1220,29 +1211,7 @@ async function runScannedQuizImport(
     }
     return false;
   };
-  if (geminiKey) {
-    try {
-      const text = await callGemini(geminiKey, {
-        track: {tool: "scannedQuizImport"},
-        systemPrompt: GEMINI_SYSTEM_PROMPT,
-        userPrompt:
-          "List the printed question numbers across these pages as " +
-          '{"questionNumbers":[...]}. JSON only.',
-        images: buildGeminiImages(pages),
-        responseJson: true,
-        maxTokens: 1200,
-        temperature: 0,
-      });
-      applyAssistText(text, "gemini");
-    } catch (err) {
-      console.warn("[scannedQuizImport] Gemini assist failed", {
-        message: err?.message?.slice(0, 200),
-      });
-    }
-  }
-  // Fall back to OpenAI vision when Gemini gave us no usable numbers (no key,
-  // it threw, or it returned an empty/garbled list) and an OpenAI key exists.
-  if (!assistNumbers.length && openaiKey) {
+  if (openaiKey) {
     try {
       const callOpenAI = deps.callOpenAI ||
         require("./aiService").callOpenAI;
@@ -1253,13 +1222,13 @@ async function runScannedQuizImport(
         maxTokens: 1200,
         temperature: 0,
         messages: [
-          {role: "system", content: GEMINI_SYSTEM_PROMPT},
+          {role: "system", content: ASSIST_SYSTEM_PROMPT},
           {role: "user", content: buildOpenAiAssistContent(pages)},
         ],
       });
       applyAssistText(text, "openai");
     } catch (err) {
-      console.warn("[scannedQuizImport] OpenAI assist fallback failed", {
+      console.warn("[scannedQuizImport] OpenAI assist failed", {
         message: err?.message?.slice(0, 200),
       });
     }
@@ -1311,7 +1280,7 @@ async function runScannedQuizImport(
   const parts = normaliseScannedParts(result?.parsed?.parts);
 
   // Number-driven completeness: hold Claude's first pass against the printed
-  // numbers Gemini saw, and re-ask specifically for any it missed. Re-asking a
+  // numbers the assist saw, and re-ask specifically for any it missed. Re-asking a
   // short explicit list is far more reliable than the model self-enumerating a
   // long run, so this recovers the questions that otherwise go missing.
   let recovered = 0;
@@ -1423,8 +1392,8 @@ module.exports = {
   reconcileCounts,
   countDisagreementPenalty,
   penaliseSectionConfidence,
-  parseGeminiCount,
-  parseGeminiNumbers,
+  parseAssistCount,
+  parseAssistNumbers,
   flattenSectionQuestions,
   extractedNumberSet,
   computeMissingNumbers,
@@ -1434,7 +1403,6 @@ module.exports = {
   MAX_REASK_NUMBERS,
   REASK_TIME_BUDGET_MS,
   buildClaudeMessages,
-  buildGeminiImages,
   CLAUDE_SYSTEM_PROMPT,
   SCANNED_TOOL_SCHEMA,
   MAX_PAGES_PER_CALL,

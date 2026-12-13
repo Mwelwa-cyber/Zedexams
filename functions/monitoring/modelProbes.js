@@ -27,8 +27,8 @@
  * entry. A provider that is down for days still pages — INCONCLUSIVE pages once
  * it persists — it just cannot take the other providers' verdicts down with it.
  *
- * Keys travel in headers only. Gemini's own client puts its key in the URL
- * (`?key=`); this does not, because a URL ends up in logs and error messages.
+ * Keys travel in headers only, never in the URL, because a URL ends up in logs
+ * and error messages.
  *
  * ## The Anthropic API version is not the Messages client's
  *
@@ -47,7 +47,6 @@ const {PROVIDER_SECRET} = require("./modelExistenceCore");
 const ANTHROPIC_MODELS_URL = "https://api.anthropic.com/v1/models/";
 const ANTHROPIC_MODELS_API_VERSION = "2026-10-21";
 const OPENAI_MODELS_URL = "https://api.openai.com/v1/models/";
-const GEMINI_MODELS_URL = "https://generativelanguage.googleapis.com/v1beta/models/";
 
 /** Per-request ceiling, so one hung provider cannot eat the function's timeout. */
 const REQUEST_TIMEOUT_MS = 15_000;
@@ -163,10 +162,6 @@ async function probeModel({provider, model, key, deps = {}}) {
       return await fetchWithRetry(`${OPENAI_MODELS_URL}${id}`,
         {method: "GET", headers: {"Authorization": `Bearer ${key}`}}, deps);
     }
-    if (provider === "gemini") {
-      return await fetchWithRetry(`${GEMINI_MODELS_URL}${id}`,
-        {method: "GET", headers: {"x-goog-api-key": key}}, deps);
-    }
     return {networkError: `no probe exists for provider "${provider}"`};
   } catch (err) {
     return {networkError: err?.message || String(err)};
@@ -202,7 +197,6 @@ module.exports = {
   ANTHROPIC_MODELS_API_VERSION,
   ANTHROPIC_MODELS_URL,
   OPENAI_MODELS_URL,
-  GEMINI_MODELS_URL,
   REQUEST_TIMEOUT_MS,
   RETRY_DELAYS_MS,
   PROBE_BUDGET_MS,

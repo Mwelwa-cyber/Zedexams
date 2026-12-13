@@ -46,14 +46,12 @@ export const PROVIDER_CALLS = Object.freeze([
   'callClaude',
   'callOpenAI',
   'callOpenAIStream',
-  'callGemini',
   'anthropicFetch',
   // Image generation is a model call too. These were missed by the first pass
   // for a subtler reason than callClaude: `callOpenAIImage` does not match a
   // `callOpenAI(` pattern, so the image generators — which produce the figures
   // printed on a paper — read as making no model call at all.
   'callOpenAIImage',
-  'callGeminiImage',
   // Embeddings reach a provider and cost money. This entry is the one the
   // registry guard found: the list previously said `createEmbedding`, a name
   // that appears nowhere in the repo, while the real export — used by Qix's
@@ -97,7 +95,7 @@ export const NOT_A_MODEL_CALL = Object.freeze({
   parseGeneratedQuiz: 'response parsing',
   stripJsonFences: 'response parsing',
   toAnthropicShape: 'response shaping',
-  // openaiClient.js / geminiImageClient.js / geminiClient.js — config
+  // openaiClient.js and friends — config
   ALLOWED_OPENAI_SIZES: 'config constant',
   DEFAULT_OPENAI_IMAGE_MODEL: 'config constant',
   FALLBACK_OPENAI_IMAGE_MODEL: 'config constant',
@@ -123,8 +121,6 @@ export const PROVIDER_MODULES = Object.freeze([
   'aiService.js',
   'anthropicFetch.js',
   'openaiClient.js',
-  'geminiClient.js',
-  'geminiImageClient.js',
   'openaiEmbeddings.js',
   'teacherTools/anthropicClient.js',
 ])

@@ -7,7 +7,8 @@
  * Cloud Functions v2 loads the whole shared `functions/index.js` into every
  * instance — every export in the codebase deploys from one source, so a beacon that touches
  * three modules still pays for the Anthropic client, the OpenAI client, docx,
- * Gemini, every teacherTool and every agent. Measured on Node 22:
+ * every teacherTool and every agent. Measured on Node 22 (before the Gemini
+ * client was removed in 2026-12):
  *
  *     bare node                    43 MiB RSS
  *     + require('functions/index') 148 MiB RSS      (2.7s)

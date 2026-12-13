@@ -85,8 +85,8 @@ export async function suggestAnswer({ type, text, options, wordBank, unit, toler
       rationale: data.rationale || '',
       confidence: data.confidence || 'low',
       type: data.type || type,
-      // Surface which provider answered so the studio can show a small
-      // "Gemini Vision" hint on the badge when the image was used.
+      // Which model answered. Always 'claude-haiku' now; a result saved
+      // before 2026-12 may still say 'gemini-vision'.
       routedTo: data.routedTo || 'claude-haiku',
     }
   } catch (error) {

@@ -462,9 +462,9 @@ export const INVENTORY = Object.freeze([
     incompleteResultSaveable: false,
     note: 'A TRANSFORMATION: it predicts the answer to an EXISTING question, so '
       + 'it preserves the source curriculum via checkSourceCurriculum '
-      + '(fail-closed) rather than grounding a fresh topic. Has a Gemini-vision '
-      + 'path for image questions; refund + failAiOperation settle only when the '
-      + 'Claude fallback also throws. Result persisted to '
+      + '(fail-closed) rather than grounding a fresh topic. Claude only since '
+      + '2026-12 (the Gemini-vision path for image questions was removed); '
+      + 'refund + failAiOperation settle when that call throws. Result persisted to '
       + 'aiGenerations/{idempotencyKey}. Also closed an AI-006 refund gap and the '
       + 'CBC-hard-coded prompt.',
   }),

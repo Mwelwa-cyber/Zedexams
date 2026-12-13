@@ -10,7 +10,7 @@
 const assert = require("node:assert");
 const {
   runScannedQuizImport,
-  parseGeminiNumbers,
+  parseAssistNumbers,
   computeMissingNumbers,
   expectedBatchNumbers,
   extractedNumberSet,
@@ -57,9 +57,9 @@ const claudeSections = (nums) => ({
 (async () => {
   console.log("scannedQuizReask");
 
-  await test("parseGeminiNumbers sorts, dedups, range-filters", () => {
-    assert.deepEqual(parseGeminiNumbers('{"questionNumbers":[3,1,2,2,0,9999]}'), [1, 2, 3]);
-    assert.deepEqual(parseGeminiNumbers("junk"), []);
+  await test("parseAssistNumbers sorts, dedups, range-filters", () => {
+    assert.deepEqual(parseAssistNumbers('{"questionNumbers":[3,1,2,2,0,9999]}'), [1, 2, 3]);
+    assert.deepEqual(parseAssistNumbers("junk"), []);
   });
 
   await test("computeMissingNumbers finds expected-not-extracted and caps at MAX_REASK_NUMBERS", () => {
@@ -94,9 +94,9 @@ const claudeSections = (nums) => ({
   await test("orchestrator re-asks for missing numbers and recovers them", async () => {
     let claudeCalls = 0;
     const result = await runScannedQuizImport(
-      {pages: [page(1), page(2)], anthropicKey: "k", geminiKey: "g"},
+      {pages: [page(1), page(2)], anthropicKey: "k", openaiKey: "o"},
       {
-        callGemini: async () => '{"questionNumbers":[1,2,3,4,5]}',
+        callOpenAI: async () => '{"questionNumbers":[1,2,3,4,5]}',
         callClaude: async () => {
           claudeCalls += 1;
           if (claudeCalls === 1) return claudeSections([1, 2, 3]); // missed 4,5
@@ -113,9 +113,9 @@ const claudeSections = (nums) => ({
   await test("orchestrator stops when a re-ask round recovers nothing (no loop)", async () => {
     let claudeCalls = 0;
     const result = await runScannedQuizImport(
-      {pages: [page(1)], anthropicKey: "k", geminiKey: "g"},
+      {pages: [page(1)], anthropicKey: "k", openaiKey: "o"},
       {
-        callGemini: async () => '{"questionNumbers":[1,2,3,4,5]}',
+        callOpenAI: async () => '{"questionNumbers":[1,2,3,4,5]}',
         callClaude: async () => {
           claudeCalls += 1;
           return claudeSections([1, 2, 3]); // never returns 4,5
@@ -127,12 +127,12 @@ const claudeSections = (nums) => ({
     assert.equal(result.extractedCount, 3);
   });
 
-  await test("orchestrator does not re-ask without Gemini numbers", async () => {
+  await test("orchestrator does not re-ask without assist numbers", async () => {
     let claudeCalls = 0;
     const result = await runScannedQuizImport(
-      {pages: [page(1)], anthropicKey: "k", geminiKey: ""},
+      {pages: [page(1)], anthropicKey: "k", openaiKey: ""},
       {
-        callGemini: async () => "{}",
+        callOpenAI: async () => "{}",
         callClaude: async () => {
           claudeCalls += 1;
           return claudeSections([1, 2, 3]);
@@ -146,9 +146,9 @@ const claudeSections = (nums) => ({
   await test("re-ask respects MAX_REASK_ROUNDS when each round recovers some", async () => {
     let claudeCalls = 0;
     await runScannedQuizImport(
-      {pages: [page(1)], anthropicKey: "k", geminiKey: "g"},
+      {pages: [page(1)], anthropicKey: "k", openaiKey: "o"},
       {
-        callGemini: async () => '{"questionNumbers":[1,2,3,4,5,6,7,8,9,10]}',
+        callOpenAI: async () => '{"questionNumbers":[1,2,3,4,5,6,7,8,9,10]}',
         callClaude: async () => {
           claudeCalls += 1;
           const start = (claudeCalls - 1) * 2 + 1; // round 0:[1,2] round 1:[3,4] ...
@@ -160,13 +160,13 @@ const claudeSections = (nums) => ({
   });
 
   await test("expectedBatchNumbers fills contiguous gaps both models missed", () => {
-    // First pass caught 25,26,28,29 (missed 27); Gemini saw none of them.
+    // First pass caught 25,26,28,29 (missed 27); the assist saw none of them.
     const exp = expectedBatchNumbers([], new Set([25, 26, 28, 29]));
     assert.deepEqual(exp, [25, 26, 27, 28, 29]);
     assert.deepEqual(computeMissingNumbers(exp, new Set([25, 26, 28, 29])), [27]);
   });
 
-  await test("expectedBatchNumbers unions Gemini numbers with the contiguous range", () => {
+  await test("expectedBatchNumbers unions assist numbers with the contiguous range", () => {
     assert.deepEqual(expectedBatchNumbers([1, 2, 3, 4, 5], new Set([1, 2, 3])), [1, 2, 3, 4, 5]);
   });
 
@@ -178,10 +178,10 @@ const claudeSections = (nums) => ({
   await test("orchestrator recovers a gap NEITHER model enumerated (contiguous)", async () => {
     let claudeCalls = 0;
     const result = await runScannedQuizImport(
-      {pages: [page(1)], anthropicKey: "k", geminiKey: "g"},
+      {pages: [page(1)], anthropicKey: "k", openaiKey: "o"},
       {
-        // Gemini also misses Q3 (same long-list weakness) — it is NOT in the list.
-        callGemini: async () => '{"questionNumbers":[1,2,4,5]}',
+        // The assist also misses Q3 (same long-list weakness) — it is NOT in the list.
+        callOpenAI: async () => '{"questionNumbers":[1,2,4,5]}',
         callClaude: async () => {
           claudeCalls += 1;
           if (claudeCalls === 1) return claudeSections([1, 2, 4, 5]); // missed 3
@@ -189,7 +189,7 @@ const claudeSections = (nums) => ({
         },
       },
     );
-    assert.equal(result.recovered, 1, "recovered the gap Gemini never listed");
+    assert.equal(result.recovered, 1, "recovered the gap the assist never listed");
     assert.deepEqual([...extractedNumberSet(result.sections)].sort((a, b) => a - b), [1, 2, 3, 4, 5]);
   });
 
@@ -201,9 +201,9 @@ const claudeSections = (nums) => ({
     let claudeCalls = 0;
     let t = 0;
     const result = await runScannedQuizImport(
-      {pages: [page(1)], anthropicKey: "k", geminiKey: "g"},
+      {pages: [page(1)], anthropicKey: "k", openaiKey: "o"},
       {
-        callGemini: async () => '{"questionNumbers":[1,2,3]}',
+        callOpenAI: async () => '{"questionNumbers":[1,2,3]}',
         callClaude: async () => {
           claudeCalls += 1;
           // The primary pass alone consumes more than the whole budget.
@@ -226,9 +226,9 @@ const claudeSections = (nums) => ({
     let claudeCalls = 0;
     let t = 0;
     const result = await runScannedQuizImport(
-      {pages: [page(1)], anthropicKey: "k", geminiKey: "g"},
+      {pages: [page(1)], anthropicKey: "k", openaiKey: "o"},
       {
-        callGemini: async () => '{"questionNumbers":[1,2]}',
+        callOpenAI: async () => '{"questionNumbers":[1,2]}',
         callClaude: async () => {
           claudeCalls += 1;
           t += 1000; // fast calls — plenty of budget left

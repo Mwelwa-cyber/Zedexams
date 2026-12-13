@@ -37,7 +37,6 @@ vault access to the project owner + one backup holder.
 |---|---|---|---|
 | `ANTHROPIC_API_KEY` | AI generators + content agents | Anthropic Console → API keys | Generators/agents 500; no data loss |
 | `OPENAI_API_KEY` | Zed chat, short-answer marking, image gen | OpenAI Platform → API keys | Chat/marking/images 500 |
-| `GEMINI_API_KEY` | Gemini client + image path | Google AI Studio → API keys | Gemini helpers 500 |
 | `LENCO_API_KEY` | **Payments** (MTN/Airtel/Zamtel/cards) | Lenco dashboard → API | **HIGH — payment processing + webhooks down** |
 | `EMAIL_SMTP_USER` / `EMAIL_SMTP_PASSWORD` | Ops alerts, digests, invoices | privateemail.com mailbox | Alerts/digests fail (now dual-channel — see OBS-004) |
 | `GOOGLE_PLAY_SA_JSON` | Android in-app purchase verification | GCP IAM service account (Play-linked) → new JSON key | Play subscription verification 500 |

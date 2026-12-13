@@ -9,7 +9,6 @@
  *     runner as well as the callable (no direct bypass).
  *   • Idempotency: reserve-once / charge-once / settle-once, resume, keyless refusal.
  *   • AI-006 refund: a provider failure refunds + settles the operation as failed.
- *     (The Gemini-vision path falls back to Claude; only a Claude failure is fatal.)
  *
  * sourceCurriculum + suggestAnswer's own inline logic load for real. Everything
  * else is stubbed.
@@ -55,9 +54,8 @@ class HttpsError extends Error {
   constructor(code, message, details) { super(message); this.code = code; this.details = details; }
 }
 
-const calls = {claude: [], gemini: [], refund: [], meter: [], reserve: [], complete: [], fail: []};
+const calls = {claude: [], refund: [], meter: [], reserve: [], complete: [], fail: []};
 let claudeImpl = async () => ({parsed: {answer: "Independence in 1964.", rationale: "History fact.", confidence: "high"}});
-let geminiImpl = async () => JSON.stringify({answer: "from image", rationale: "vision", confidence: "high"});
 
 let opStore = new Map();
 const reserveImpl = async ({uid, idempotencyKey, operationType, fingerprintInput}) => {
@@ -103,9 +101,6 @@ Module._load = function (request, ...rest) {
   if (request === "./anthropicClient") {
     return {callClaude: (apiKey, opts) => { calls.claude.push({apiKey, opts}); return claudeImpl(apiKey, opts); }};
   }
-  if (request === "../geminiClient") {
-    return {callGemini: (key, opts) => { calls.gemini.push({key, opts}); return geminiImpl(key, opts); }};
-  }
   if (request === "./usageMeter") {
     return {
       assertAndIncrement: async (uid, tool) => { calls.meter.push({uid, tool}); return {plan: "free", used: 1}; },
@@ -146,14 +141,13 @@ function reset() {
   opStore = new Map();
   isStaff = true;
   claudeImpl = async () => ({parsed: {answer: "Independence in 1964.", rationale: "History fact.", confidence: "high"}});
-  geminiImpl = async () => JSON.stringify({answer: "from image", rationale: "vision", confidence: "high"});
 }
 
 (async function run() {
   // 1. Valid → complete, reserved once, charged once, no refund; result stored.
   reset();
   {
-    const res = await runSuggestAnswer({uid: "u1", inputs: INPUTS, apiKey: "k", geminiKey: "", idempotencyKey: IDK});
+    const res = await runSuggestAnswer({uid: "u1", inputs: INPUTS, apiKey: "k", idempotencyKey: IDK});
     ok("valid: returns an answer + confidence", res.answer && res.confidence);
     ok("valid: result doc IS the key + complete", genDocs[IDK] && genDocs[IDK].status === "complete");
     ok("valid: reserved as suggest_answer", calls.reserve.length === 1 && calls.reserve[0].operationType === "suggest_answer");
@@ -165,14 +159,14 @@ function reset() {
   //    curriculum, not CBC.
   reset();
   {
-    await runSuggestAnswer({uid: "u1", inputs: INPUTS, apiKey: "k", geminiKey: "", idempotencyKey: IDK});
+    await runSuggestAnswer({uid: "u1", inputs: INPUTS, apiKey: "k", idempotencyKey: IDK});
     const prompt = calls.claude[0].opts.messages[0].content;
     ok("preserve: prompt names the source (2013/previous) syllabus", /2013 \(previous/i.test(prompt));
     ok("preserve: prompt does NOT reframe it as CBC", !/CBC \(2023\)/.test(prompt));
     ok("preserve: source curriculum recorded on the audit doc", genDocs[IDK].sourceCurriculum === "previous");
     ok("preserve: a CBC question instead names CBC", await (async () => {
       reset();
-      await runSuggestAnswer({uid: "u1", inputs: {...INPUTS, curriculum: "cbc"}, apiKey: "k", geminiKey: "", idempotencyKey: IDK});
+      await runSuggestAnswer({uid: "u1", inputs: {...INPUTS, curriculum: "cbc"}, apiKey: "k", idempotencyKey: IDK});
       return /CBC \(2023\)/.test(calls.claude[0].opts.messages[0].content);
     })());
   }
@@ -183,7 +177,7 @@ function reset() {
   {
     let threw = null;
     try {
-      await runSuggestAnswer({uid: "u1", inputs: {...INPUTS, curriculum: ""}, apiKey: "k", geminiKey: "", idempotencyKey: IDK});
+      await runSuggestAnswer({uid: "u1", inputs: {...INPUTS, curriculum: ""}, apiKey: "k", idempotencyKey: IDK});
     } catch (e) { threw = e; }
     ok("fail-closed: missing curriculum rejected", threw && threw.code === "invalid-argument");
     ok("fail-closed: nothing reserved / charged / called",
@@ -196,7 +190,7 @@ function reset() {
     for (const badKey of [undefined, null, "", "not-a-uuid"]) {
       reset();
       let threw = null;
-      try { await runSuggestAnswer({uid: "u1", inputs: INPUTS, apiKey: "k", geminiKey: "", idempotencyKey: badKey}); } catch (e) { threw = e; }
+      try { await runSuggestAnswer({uid: "u1", inputs: INPUTS, apiKey: "k", idempotencyKey: badKey}); } catch (e) { threw = e; }
       ok(`keyless ${JSON.stringify(badKey)}: refused before spend`,
         threw && threw.code === "invalid-argument" && calls.claude.length === 0 && calls.meter.length === 0);
     }
@@ -205,9 +199,9 @@ function reset() {
   // 5. Duplicate completed key → resume without a second provider call / charge.
   reset();
   {
-    await runSuggestAnswer({uid: "u1", inputs: INPUTS, apiKey: "k", geminiKey: "", idempotencyKey: IDK});
+    await runSuggestAnswer({uid: "u1", inputs: INPUTS, apiKey: "k", idempotencyKey: IDK});
     const claudeAfter = calls.claude.length; const meterAfter = calls.meter.length;
-    const res2 = await runSuggestAnswer({uid: "u1", inputs: INPUTS, apiKey: "k", geminiKey: "", idempotencyKey: IDK});
+    const res2 = await runSuggestAnswer({uid: "u1", inputs: INPUTS, apiKey: "k", idempotencyKey: IDK});
     ok("resume: no second provider call / charge", calls.claude.length === claudeAfter && calls.meter.length === meterAfter);
     ok("resume: marked resumed with the saved answer", res2.resumed === true && !!res2.answer);
   }
@@ -217,25 +211,24 @@ function reset() {
   {
     claudeImpl = async () => { throw new Error("provider down"); };
     let threw = null;
-    try { await runSuggestAnswer({uid: "u1", inputs: INPUTS, apiKey: "k", geminiKey: "", idempotencyKey: IDK}); } catch (e) { threw = e; }
+    try { await runSuggestAnswer({uid: "u1", inputs: INPUTS, apiKey: "k", idempotencyKey: IDK}); } catch (e) { threw = e; }
     ok("throw: rethrown", threw && /provider down/.test(threw.message));
     ok("throw: refunded + failed, not completed", calls.refund.length === 1 && calls.fail.length === 1 && calls.complete.length === 0);
     ok("throw: doc marked failed", genDocs[IDK].status === "failed");
   }
 
-  // 7. Gemini-vision path: an image question routes to Gemini, and the directive
-  //    still pins the source curriculum on that path.
+  // 7. Image question: answered by Claude from the text (no vision route), and
+  //    the directive still pins the source curriculum.
   reset();
   {
     const res = await runSuggestAnswer({
       uid: "u1", inputs: {...INPUTS, imageUrl: "https://x/y.png"},
-      apiKey: "k", geminiKey: "gkey", idempotencyKey: IDK,
+      apiKey: "k", idempotencyKey: IDK,
     });
-    ok("gemini: routed to gemini-vision", res.routedTo === "gemini-vision" && calls.gemini.length === 1);
-    ok("gemini: Claude not called when vision succeeds", calls.claude.length === 0);
-    ok("gemini: the vision prompt names the source (2013/previous) syllabus",
-      /2013 \(previous/i.test(calls.gemini[0].opts.userPrompt));
-    ok("gemini: still charged + settled once", calls.meter.length === 1 && calls.complete.length === 1);
+    ok("image: answered by Claude", res.routedTo === "claude-haiku" && calls.claude.length === 1);
+    ok("image: the prompt names the source (2013/previous) syllabus",
+      /2013 \(previous/i.test(calls.claude[0].opts.messages[0].content));
+    ok("image: charged + settled once", calls.meter.length === 1 && calls.complete.length === 1);
   }
 
   // 8. onCall wrapper: staff threads the key; missing curriculum refused before spend.
