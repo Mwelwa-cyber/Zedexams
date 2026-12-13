@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react'
 // Plain-text extraction lives in a pure, node-testable module. getRichPlainText
 // is re-exported below so existing `import { getRichPlainText } from
 // '../../editor/RichContent'` call sites keep working.
-import { unwrapNestedTiptapDoc, extractPlainText, getRichPlainText } from './richPlainText.js'
+import { unwrapNestedTiptapDoc, extractPlainText, getRichPlainText, optionPlainText } from './richPlainText.js'
 
 function parseTiptapValue(value) {
   if (!value) return null
@@ -18,7 +18,7 @@ function parseTiptapValue(value) {
 }
 
 // Re-export so call sites can keep importing from this module.
-export { getRichPlainText }
+export { getRichPlainText, optionPlainText }
 
 export default function RichContent({ value, className = '', fallback = null }) {
   const [html, setHtml] = useState(null)
