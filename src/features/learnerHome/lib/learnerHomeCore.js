@@ -307,6 +307,105 @@ export function pickStartHere(subjects) {
   return null
 }
 
+// ── Holiday revision ────────────────────────────────────────────────
+//
+// Between terms the app is scoped to the term that just closed, and the
+// holiday is when a learner has time to go back over it. This picks a short
+// list of what is worth going back to, from data Home has already loaded:
+//
+//   1. topics the learner scored under 60% on in quizzes (extractWeakTopics),
+//      weakest first — these open the Study Plan, which owns "Practise";
+//   2. topics of the closed term that were started and not finished;
+//   3. topics of the closed term never opened, that have a note to read.
+//
+// One item per subject first, so three items are not three Maths topics; the
+// rest fill any space left. Nothing is invented: outside a holiday, or with no
+// term behind it, or with no topics and no weak areas, there is no plan.
+
+const HOLIDAY_ITEMS = 3
+
+/**
+ * @param {object} args
+ * @param {{phase?: string, nextTerm?: {termNumber?: number, daysUntilOpen?: number}}} args.calendar
+ *   the `resolveLearnerCalendar` reading
+ * @param {number} args.term the closed term the app is scoped to
+ * @param {Array<{id: string, label: string, topics: Array}>} args.subjects
+ *   topics from computeSubjectProgress for that term
+ * @param {Array<{subject: string, subjectLabel?: string, topic: string, percent: number}>} args.weakTopics
+ * @returns {null | {term: number, nextTerm: number|null, daysUntilOpen: number|null,
+ *   done: number, total: number, allDone: boolean,
+ *   items: Array<{kind: 'weak'|'finish'|'read', title: string, subjectLabel: string, to: string, percent?: number}>}}
+ */
+export function buildHolidayRevision({ calendar, term, subjects, weakTopics } = {}) {
+  if (!calendar || calendar.phase !== 'holiday') return null
+  if (!Number.isInteger(term) || term < 1 || term > 3) return null
+
+  const list = (Array.isArray(subjects) ? subjects : [])
+    .filter((s) => s && Array.isArray(s.topics))
+  // Only topics with something to do count, the same rule the subject rows use.
+  const counted = list.flatMap((s) => s.topics.filter((t) => t && t.hasMaterial))
+  const total = counted.length
+  const done = counted.filter((t) => t.status === 'completed').length
+
+  const candidates = []
+  for (const w of Array.isArray(weakTopics) ? weakTopics : []) {
+    const name = String(w?.topic || '').trim()
+    // "General" is the bucket for untagged questions, not a topic to revise.
+    if (!name || name.toLowerCase() === 'general') continue
+    candidates.push({
+      kind: 'weak',
+      title: name,
+      subjectLabel: w.subjectLabel || '',
+      subjectKey: String(w.subjectLabel || w.subject || ''),
+      percent: Math.round(Number(w.percent) || 0),
+      to: '/study-plan',
+    })
+  }
+  const openable = (t) => Boolean(t?.noteTarget?.id) && !t.noteRead
+    && t.status !== 'completed' && noteHasReadableContent(t.noteTarget)
+  for (const wanted of ['in-progress', 'available']) {
+    for (const s of list) {
+      for (const t of s.topics) {
+        if (!t || t.status !== wanted || !openable(t)) continue
+        candidates.push({
+          kind: wanted === 'in-progress' ? 'finish' : 'read',
+          title: t.noteTarget.title || t.name,
+          subjectLabel: s.label || '',
+          subjectKey: String(s.label || s.id || ''),
+          to: `/notes/${t.noteTarget.id}`,
+        })
+      }
+    }
+  }
+
+  const picked = []
+  const seenSubjects = new Set()
+  for (const c of candidates) {
+    if (picked.length >= HOLIDAY_ITEMS) break
+    if (seenSubjects.has(c.subjectKey)) continue
+    seenSubjects.add(c.subjectKey)
+    picked.push(c)
+  }
+  for (const c of candidates) {
+    if (picked.length >= HOLIDAY_ITEMS) break
+    if (!picked.includes(c)) picked.push(c)
+  }
+  // Keep the candidates' own order (weak, then unfinished, then unread).
+  picked.sort((a, b) => candidates.indexOf(a) - candidates.indexOf(b))
+
+  if (picked.length === 0 && total === 0) return null
+  const days = Number(calendar.nextTerm?.daysUntilOpen)
+  return {
+    term,
+    nextTerm: Number.isInteger(calendar.nextTerm?.termNumber) ? calendar.nextTerm.termNumber : null,
+    daysUntilOpen: Number.isFinite(days) && days >= 0 ? days : null,
+    done,
+    total,
+    allDone: picked.length === 0,
+    items: picked.map(({ subjectKey, ...item }) => item),
+  }
+}
+
 // ── Recent activity ─────────────────────────────────────────────────
 //
 // Dedup key (spec §17): type + source resource id + attempt id +

@@ -1204,6 +1204,18 @@ claiming a term the calendar disagrees with.
   status is `out_of_range` and the labels fall back to the term the app is
   actually scoped to. `whenPhrase` never renders a negative countdown.
 
+**Between terms, Home carries a Holiday revision list (2026-12).**
+`buildHolidayRevision` (`features/learnerHome/lib/learnerHomeCore.js`,
+`test:learner-home`) returns a plan only while the calendar's `phase` is
+`holiday`: up to three things from the term that just closed — a quiz topic
+under 60% (opens `/study-plan`), a note started and not finished, a note never
+opened — one per subject first, with the days until the next term opens and
+"N of M Term X topics done". With every topic done it offers past papers; with
+nothing known it returns null and no card is drawn. It is built in
+`useLearnerDashboard` from what Home already loads (no extra reads) and drawn
+by `sections/HolidayRevisionCard.jsx` above Explore. Weak topics come from all
+of the learner's quiz results, not only the closed term's.
+
 Tests: `test:learner-calendar` (the reported date is asserted directly — every
 day of the 2026 Term 2→3 break resolves as a holiday), `test:learner-home`,
 `test:learner-only-routes`, `test:import-boundaries`, plus

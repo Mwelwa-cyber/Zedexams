@@ -805,6 +805,20 @@
 .lhx-subject-pct { font-size: 13px; font-weight: 900; color: var(--lhx-coral-text); flex-shrink: 0; }
 .lhx-chevron { color: #c3c8ef; flex-shrink: 0; }
 
+/* ── Holiday revision (Home, between terms only) ───────────────── */
+
+.lhx-holiday-lead { font-size: 13px; font-weight: 800; color: var(--lhx-muted); margin: 0 0 10px; }
+.lhx-holiday-done { font-size: 14px; font-weight: 700; margin: 0 0 12px; }
+.lhx-holiday-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+.lhx-holiday-row {
+  display: flex; align-items: center; gap: 12px;
+  width: 100%; min-height: 52px; padding: 8px 4px; text-align: left;
+  border-radius: var(--lhx-radius-lg);
+}
+.lhx-holiday-main { flex: 1; min-width: 0; }
+.lhx-holiday-name { display: block; font-size: 14.5px; font-weight: 900; overflow-wrap: anywhere; }
+.lhx-holiday-sub { display: block; font-size: 12.5px; font-weight: 700; color: var(--lhx-muted); margin-top: 2px; }
+
 /* ── Countdown card ────────────────────────────────────────────── */
 
 .lhx-countdown {
