@@ -1,7 +1,9 @@
 /**
- * WhatsAppHelpButton — a round WhatsApp button in the bottom-right corner of
- * every page. One tap opens a chat with the ZedExams support number, with a
- * greeting already typed.
+ * WhatsAppHelpButton — a round WhatsApp button in the bottom-right corner.
+ * One tap opens a chat with the ZedExams support number, with a greeting
+ * already typed. App.jsx mounts it for signed-out visitors only
+ * (showFloatingButtonFor): learners get none, and teachers use the WhatsApp
+ * card on Help & Support.
  *
  * Now and then a small "Any questions?" bubble slides out beside it. Every
  * limit on that bubble (how often, where, when not) is in

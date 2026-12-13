@@ -53,7 +53,7 @@ describe('HelpSupportPage (mobile chrome)', () => {
     // Help content still fully present
     expect(screen.getByRole('heading', { name: /Help & Support/ })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: /Send us a message/ })).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: /Chat on WhatsApp/ })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: /Chat with us on WhatsApp/ })).toBeInTheDocument()
   })
 
   it('drawer opens, and its Log out path requires confirmation', async () => {

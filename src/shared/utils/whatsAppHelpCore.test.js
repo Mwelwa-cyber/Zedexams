@@ -4,6 +4,7 @@
  */
 import assert from 'node:assert/strict'
 import {
+  showFloatingButtonFor,
   NUDGE_MIN_GAP_MS,
   NUDGE_QUIET_AFTER_CHAT_MS,
   NUDGE_QUIET_AFTER_DISMISS_MS,
@@ -86,5 +87,12 @@ assert.equal(liftAbove([{ top: 805, height: 76 }], { viewportHeight: vh, base: 1
 // Never lower than the base it was given.
 assert.equal(liftAbove([{ top: 790, height: 10 }], { viewportHeight: vh, base: 40, gap: 0 }), 40)
 assert.equal(liftAbove([{ top: 724, height: 76 }], { viewportHeight: 0, base: 16 }), 16)
+
+// ── Signed-out visitors only ───────────────────────────────────────────
+assert.equal(showFloatingButtonFor({ authReady: true, signedIn: false }), true, 'visitor')
+assert.equal(showFloatingButtonFor({ authReady: true, signedIn: true }), false, 'learner or teacher')
+assert.equal(showFloatingButtonFor({ authReady: false, signedIn: false }), false, 'auth still loading')
+assert.equal(showFloatingButtonFor({ authReady: false, signedIn: true }), false)
+assert.equal(showFloatingButtonFor(), false)
 
 console.log('whatsAppHelpCore: all assertions passed')
