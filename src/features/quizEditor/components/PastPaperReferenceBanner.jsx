@@ -53,7 +53,10 @@ export default function PastPaperReferenceBanner({ quiz }) {
   if (!pastPaperId) return null
 
   return (
-    <section className="rounded-2xl border-2 border-violet-200 bg-violet-50/70 p-4">
+    // `bg-violet-50`, not `/70`: the Night remap repaints the violet INK pale
+    // and the plain fill dark, but skips opacity variants — so a `/70` fill
+    // stayed lavender under pale lavender text.
+    <section className="rounded-2xl border-2 border-violet-200 bg-violet-50 p-4">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
           <p className="text-[10px] font-black uppercase tracking-wider text-violet-700">

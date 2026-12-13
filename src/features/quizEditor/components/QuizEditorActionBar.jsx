@@ -86,7 +86,10 @@ export default function QuizEditorActionBar({
 
   return (
     <div
-      className="quiz-action-bar fixed inset-x-0 bottom-0 z-30 border-t border-slate-200 bg-white/95 backdrop-blur supports-[backdrop-filter]:bg-white/80 shadow-[0_-6px_22px_-12px_rgba(0,0,0,0.18)]"
+      // Ground and rule come from the theme tokens, not `bg-white/95`: the Night
+      // remap skips opacity variants, so the bar stayed a white strip under a
+      // dark page while its status chips were repainted for a dark one.
+      className="quiz-action-bar theme-card theme-border fixed inset-x-0 bottom-0 z-30 border-t shadow-[0_-6px_22px_-12px_rgba(0,0,0,0.18)]"
       role="region"
       aria-label="Quiz editor actions"
     >
