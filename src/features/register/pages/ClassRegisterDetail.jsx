@@ -6,11 +6,13 @@
  * later phases (they read the same roster so learner names never get retyped).
  */
 
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { getRegister, archiveRegister, updateRegister } from '../../../utils/classRegister'
 import { SUBJECTS } from '../../../config/curriculum'
 import { formatClassGrade } from '../../../shared/schemas/classRegister'
+import { nextRegisterGrade } from '../lib/classPromotion'
+import { promoteClass } from '../lib/promoteClass'
 import { TERMS, nextPeriod, formatPeriod } from '../../../utils/classTerms'
 import { useToast } from '../../../shared/components/Toast'
 import ConfirmDialog from '../../../shared/components/ConfirmDialog'
@@ -45,6 +47,9 @@ export default function ClassRegisterDetail() {
   const [loading, setLoading] = useState(true)
   const [loadError, setLoadError] = useState(false)
   const [confirmArchive, setConfirmArchive] = useState(false)
+  const [confirmMoveUp, setConfirmMoveUp] = useState(false)
+  const [movingUp, setMovingUp] = useState(false)
+  const moveUpInFlight = useRef(false)
 
   // Unsaved-marks guard: MarkEntryGrid (mounted deep inside a tab) publishes
   // its dirty flag here so the tab links / back / Edit / Archive confirm before
@@ -75,6 +80,28 @@ export default function ClassRegisterDetail() {
     } catch (err) {
       setReg((r) => ({ ...r, ...prev })) // roll back
       toast.error(`Could not switch term: ${err.message || 'unexpected error'}`)
+    }
+  }
+
+  async function handleMoveUp() {
+    if (moveUpInFlight.current) return // a second click before React re-renders
+    moveUpInFlight.current = true
+    setMovingUp(true)
+    try {
+      const { id, fields, added, leftBehind } = await promoteClass(reg, reg.teacherUid)
+      toast.success(`${fields.className} is ready with ${added} learner${added === 1 ? '' : 's'}${leftBehind ? ` (${leftBehind} not carried over)` : ''}.`)
+      setConfirmMoveUp(false)
+      navigate(`/teacher/register/${id}`)
+    } catch (err) {
+      setConfirmMoveUp(false)
+      toast.error(err.message || 'Could not move the class up.')
+      const openId = err.newClassId || err.existingClassId
+      if (openId) navigate(`/teacher/register/${openId}`)
+    } finally {
+      // The ref IS the in-flight guard, so resetting it after the await is the point.
+      // eslint-disable-next-line require-atomic-updates
+      moveUpInFlight.current = false
+      setMovingUp(false)
     }
   }
 
@@ -146,6 +173,12 @@ export default function ClassRegisterDetail() {
             className="text-sm font-black theme-text-muted hover:theme-accent-text px-3 py-1.5">
             Edit
           </Link>
+          {nextRegisterGrade(reg.grade) && (
+            <button type="button" onClick={() => { if (guard.confirmDiscardIfDirty()) setConfirmMoveUp(true) }}
+              className="text-sm font-black theme-accent-text px-3 py-1.5">
+              Move class up ▸
+            </button>
+          )}
           <button type="button" onClick={() => { if (guard.confirmDiscardIfDirty()) setConfirmArchive(true) }}
             className="text-sm font-black theme-text-muted hover:text-red-500 px-3 py-1.5">
             Archive
@@ -216,6 +249,16 @@ export default function ClassRegisterDetail() {
         {activeTab === 'progress' && <ProgressTab register={reg} />}
       </RegisterUnsavedGuardProvider>
 
+      <ConfirmDialog
+        open={confirmMoveUp}
+        variant="primary"
+        title={`Move ${reg.className} up to ${formatClassGrade(nextRegisterGrade(reg.grade))}?`}
+        message={`This creates a new ${formatClassGrade(nextRegisterGrade(reg.grade))} class for ${(Number(reg.year) || new Date().getFullYear()) + 1} and copies the active learners into it. ${reg.className} and all its marks stay exactly as they are, and last year's SBA marks fill in automatically when you build the Final SBA.`}
+        confirmLabel="Move class up"
+        loading={movingUp}
+        onConfirm={handleMoveUp}
+        onCancel={() => setConfirmMoveUp(false)}
+      />
       <ConfirmDialog
         open={confirmArchive}
         title="Archive this class?"

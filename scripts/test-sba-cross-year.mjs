@@ -154,14 +154,43 @@ test('Grade 5 records of the two curricula never mix', () => {
   eq(newIndex[5].get('name:mary banda'), 35)
 })
 
-await testAsync('gather for cbc reads only Grade 4 and 5 registers', async () => {
+await testAsync('gather reads every register in the SBA grade range (4-7), not Grade 3', async () => {
   const asked = []
-  const regs = [{ id: 'r4', grade: '4' }, { id: 'r5', grade: '5' }, { id: 'r6', grade: '6' }]
+  const regs = [{ id: 'r3', grade: '3' }, { id: 'r4', grade: '4' }, { id: 'r5', grade: '5' }, { id: 'r6', grade: '6' }]
   const out = await gatherCrossYearSbaMarks('t1', 'english', [{ id: 'x', fullName: 'Mary Banda' }], {
     listTeacherRegisters: async () => regs,
     listRecords: async (id) => { asked.push(id); return (id === 'r4' ? cbc4 : cbc5).sbaRecords },
   }, 'cbc')
-  eq(asked.join(','), 'r4,r5')
+  eq(asked.join(','), 'r4,r5,r6')
+  eq(out.x.g4, 40)
+})
+
+console.log('\nrecords stamped with their own grade')
+
+test('a stamped record keeps its own grade after the register moved up', () => {
+  // The register was Grade 4 when this record was made, then edited to Grade 5.
+  const moved = { grade: '5', sbaRecords: [{ ...cbc4.sbaRecords[0], grade: 4 }] }
+  const index = buildCrossYearIndex([moved], 'english', 'cbc')
+  eq(index[4].get('name:mary banda'), 40)
+  eq(index[5].get('name:mary banda'), undefined)
+})
+
+test('an unstamped (older) record falls back to the register grade', () => {
+  const index = buildCrossYearIndex([cbc4], 'english', 'cbc')
+  eq(index[4].get('name:mary banda'), 40)
+})
+
+test('a stamped record outside the curriculum grades is ignored', () => {
+  const stray = { grade: '4', sbaRecords: [{ ...cbc4.sbaRecords[0], grade: 6 }] }
+  const index = buildCrossYearIndex([stray], 'english', 'cbc')
+  eq(index[4].get('name:mary banda'), undefined)
+})
+
+await testAsync('gather finds a Grade 4 record sitting in a register now at Grade 6', async () => {
+  const out = await gatherCrossYearSbaMarks('t1', 'english', [{ id: 'x', fullName: 'Mary Banda' }], {
+    listTeacherRegisters: async () => [{ id: 'r6', grade: '6' }],
+    listRecords: async () => [{ ...cbc4.sbaRecords[0], grade: 4 }],
+  }, 'cbc')
   eq(out.x.g4, 40)
 })
 

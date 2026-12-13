@@ -17,8 +17,12 @@
 import { computeRecordRows, maxTotalOf } from '../../../utils/classRecordMath.js'
 import { convertSbaMark } from '../../../config/sba.js'
 import { rosterNameKey } from '../../../utils/rosterImport.js'
-import { recordCurriculum } from './sbaRecordConversion.js'
+import { recordCurriculum, recordGrade } from './sbaRecordConversion.js'
 import { getSbaCbcGradeTotal } from '../../../config/sbaCbc.js'
+
+// SBA runs in Grades 4–7 across the two curricula.
+const SBA_FIRST_GRADE = 4
+const SBA_LAST_GRADE = 7
 
 // Old curriculum: Grades 5–7, each a mark out of 10. New curriculum: Grades
 // 4–5, each the learner's RAW task total (the Final SBA weights the sum to 30).
@@ -53,10 +57,12 @@ export function buildCrossYearIndex(registers, subject, curriculum = 'obc') {
   const index = Object.fromEntries(Object.keys(colsFor(curriculum)).map((g) => [g, new Map()]))
   const isCbc = curriculum === 'cbc'
   for (const reg of registers || []) {
-    const grade = Number(reg.grade)
-    if (!index[grade]) continue
     for (const rec of reg.sbaRecords || []) {
       if (rec.type !== 'sba') continue
+      // A record knows the grade it was made for; older records don't, so they
+      // take the register's grade (right unless the register was moved up).
+      const grade = recordGrade(rec, reg.grade)
+      if (!index[grade]) continue
       // Grade 5 exists in both curricula: only count records of this one.
       if (recordCurriculum(rec) !== (isCbc ? 'cbc' : 'obc')) continue
       if (subject && rec.subject !== subject) continue
@@ -134,10 +140,12 @@ export function findMissingFinalMarks(marks, rosterEntries, curriculum, register
 export async function gatherCrossYearSbaMarks(teacherUid, subject, rosterEntries, deps, curriculum = 'obc') {
   const { listTeacherRegisters, listRecords } = deps
   const registers = await listTeacherRegisters(teacherUid, { status: null, limit: 200 })
-  const grades = Object.keys(colsFor(curriculum)).map(Number)
   const withRecords = []
   for (const reg of registers) {
-    if (!grades.includes(Number(reg.grade))) continue
+    // Any register in the SBA range may hold records stamped with an earlier
+    // grade (a class that moved up), so read them all, not just this grade's.
+    const registerGrade = Number(reg.grade)
+    if (!(registerGrade >= SBA_FIRST_GRADE && registerGrade <= SBA_LAST_GRADE)) continue
     const sbaRecords = await listRecords(reg.id, { type: 'sba' })
     withRecords.push({ grade: reg.grade, sbaRecords })
   }

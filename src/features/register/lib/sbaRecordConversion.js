@@ -29,6 +29,16 @@ export function recordCurriculum(record) {
   return record?.curriculum === SBA_CURRICULUM_CBC ? SBA_CURRICULUM_CBC : SBA_CURRICULUM_OBC
 }
 
+/**
+ * The grade (a number) a year record was made for. New records carry their own
+ * `grade`; older ones don't, so they take the register's grade as the fallback.
+ */
+export function recordGrade(record, registerGrade) {
+  const own = Number(record?.grade)
+  if (Number.isInteger(own) && own > 0) return own
+  return Number(registerGrade)
+}
+
 /** The converted per-learner figure of a year record (/10 old, percent new). */
 export function sbaYearFigure(record, total, max) {
   return convertSheetMark(recordCurriculum(record), total, max)

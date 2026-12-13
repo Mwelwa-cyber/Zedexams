@@ -74,6 +74,13 @@ describe('SbaTab curriculum', () => {
     expect(createRecordFromRoster.mock.calls[0][0].curriculum).toBe('obc')
   })
 
+  it('stamps a new year record with the grade it was made for', async () => {
+    renderTab('5', '/?curriculum=cbc')
+    fireEvent.click(screen.getByRole('button', { name: /Create & enter marks/i }))
+    await waitFor(() => expect(createRecordFromRoster).toHaveBeenCalledTimes(1))
+    expect(createRecordFromRoster.mock.calls[0][0].grade).toBe(5)
+  })
+
   it('starts on the first subject without a record and flags duplicates', () => {
     globalThis.__sbaRecords = [{ type: 'sba', subject: 'english', curriculum: 'cbc' }]
     renderTab('4')
