@@ -45,12 +45,13 @@ const TOPIC_STATS = "learnerTopicStats";
 
 /** The shared rules. ESM, so imported inside the async handler (never top-level). */
 async function shared() {
-  const [marking, gate, spec] = await Promise.all([
+  const [marking, gate, spec, stimulus] = await Promise.all([
     import("../shared/paperQuiz/marking.js"),
     import("../shared/paperQuiz/explanationGate.js"),
     import("../shared/paperQuiz/examSpec.js"),
+    import("../shared/paperQuiz/stimulus.js"),
   ]);
-  return {marking, gate, spec};
+  return {marking, gate, spec, stimulus};
 }
 
 function db() {
@@ -109,28 +110,8 @@ async function loadPassages(quizId) {
   }
 }
 
-/** Learner-safe copy of a passage: what to show, never anything key-bearing. */
-function toStimulus(p) {
-  return {
-    id: String(p.id),
-    kind: String(p.passageKind || "comprehension"),
-    title: String(p.title || ""),
-    instructions: p.instructions ?? "",
-    passageText: p.passageText ?? "",
-    imageUrl: String(p.imageUrl || ""),
-    imageAlt: String(p.imageAlt || ""),
-    diagram: p.imageDiagram && p.imageDiagram.libraryKey ? p.imageDiagram : null,
-  };
-}
-
-/** Attach each question's passage as `stimulus`; others pass through untouched. */
-function withStimuli(questions, passages) {
-  if (!passages.size) return questions;
-  return questions.map((q) => {
-    const p = q?.passageId ? passages.get(String(q.passageId)) : null;
-    return p ? {...q, stimulus: toStimulus(p)} : q;
-  });
-}
+// The learner-safe stimulus copy and how it attaches live in
+// ../shared/paperQuiz/stimulus.js, shared with the browser's own fallback.
 
 /**
  * May this learner sit the paper as an exam?
@@ -180,7 +161,7 @@ const {hasEntitlement} = core;
  */
 exports.startAttemptHandler = async (request) => {
   const uid = await assertVerifiedAuth(request);
-  const {marking, gate, spec} = await shared();
+  const {marking, gate, spec, stimulus} = await shared();
   const paperId = String(request.data?.paperId || "");
   const mode = request.data?.mode === "practice" ? "practice" : "exam";
   const strictForward = request.data?.strictForward === true;
@@ -252,7 +233,7 @@ exports.startAttemptHandler = async (request) => {
   // §5.1 / §5.4. The exam gets the key stripped; practice gets the whole
   // question because it reveals on tap and works offline. BOTH pass the
   // explanation gate, so an unapproved draft never travels either way.
-  const stimulated = withStimuli(questions, await loadPassages(quizId));
+  const stimulated = stimulus.attachStimuli(questions, await loadPassages(quizId));
   const payload = mode === "exam"
     ? stimulated.map((q) => gate.applyExplanationGate(marking.stripForExam(q)))
     : stimulated.map((q) => marking.forPractice(q));
@@ -360,7 +341,7 @@ exports.patchAttemptHandler = async (request) => {
  */
 exports.submitAttemptHandler = async (request) => {
   const uid = await assertVerifiedAuth(request);
-  const {marking, gate} = await shared();
+  const {marking, gate, stimulus} = await shared();
   const attemptId = String(request.data?.attemptId || "");
   if (!attemptId) throw new HttpsError("invalid-argument", "Which attempt?");
 
@@ -372,13 +353,17 @@ exports.submitAttemptHandler = async (request) => {
   if (attempt.learnerId !== uid) throw new HttpsError("permission-denied", "Not your attempt.");
 
   const paper = await loadPaper(attempt.paperId);
-  const {questions} = await loadQuestions(paper);
+  const {quizId, questions} = await loadQuestions(paper);
+  // The review shows each question's passage/map again, so the marked paper
+  // carries the same stimulus the start call did. Display only: marking reads
+  // the stored questions, which never hold one.
+  const passages = await loadPassages(quizId);
 
   // Already submitted: return the recorded result rather than re-marking. A
   // learner who double-taps submit, or whose phone retried the call on a flaky
   // connection, must not get a second — possibly different — verdict.
   if (attempt.status !== core.ATTEMPT_STATUS.IN_PROGRESS) {
-    return buildResult({attempt, questions, gate, marking, attemptId});
+    return buildResult({attempt, questions, gate, marking, attemptId, stimulus, passages});
   }
 
   const nowMs = Date.now();
@@ -422,11 +407,13 @@ exports.submitAttemptHandler = async (request) => {
     gate,
     marking,
     attemptId,
+    stimulus,
+    passages,
   });
 };
 
 /** The marked paper a client renders, with the gate applied to every question. */
-function buildResult({attempt, questions, gate, marking, attemptId}) {
+function buildResult({attempt, questions, gate, marking, attemptId, stimulus, passages}) {
   const answers = attempt.answers || {};
   const marked = marking.markSubmission({questions, answers});
   return {
@@ -443,7 +430,7 @@ function buildResult({attempt, questions, gate, marking, attemptId}) {
     rows: marked.rows,
     // The answers are no longer secret — the paper is finished. The
     // explanation gate still is: finishing does not approve a draft.
-    questions: questions.map((q) => gate.applyExplanationGate(q)),
+    questions: stimulus.attachStimuli(questions, passages).map((q) => gate.applyExplanationGate(q)),
   };
 }
 

@@ -40,6 +40,7 @@ import { hasPremiumAccess } from '../../../../engines/payment-engine/subscriptio
 import { getPaperById } from '../../../../utils/pastPaperLookup'
 import { LEARNER_QUIZ_PENDING_TEXT, paperQuizIsAttached } from '../../../../utils/pastPaperQuizStatus'
 import { QUIZ_LOAD, QUIZ_LOAD_TEXT, loadPublicQuiz } from '../../../../utils/pastPaperQuiz'
+import { attachStimuli } from '../lib/stimulus'
 import { resolveFreeSet } from '../../../../services/entitlements/freeSet'
 import { useActivity } from '../../../../services/entitlements/activity'
 import { validateQuizSubjectIntegrity } from '../../../../utils/quizSubjectIntegrity'
@@ -150,7 +151,11 @@ export default function PaperQuizPage() {
           setError('This quiz is temporarily unavailable while we check its content. Please try another paper.')
           return
         }
-        setCatalogueQuestions(payload.questions)
+        // The catalogue is what practice runs on when the start call fails,
+        // so it carries each question's passage/map exactly as the server's
+        // payload does — otherwise a comprehension section offline is a list
+        // of "According to the passage…" with no passage.
+        setCatalogueQuestions(attachStimuli(payload.questions, payload.quiz?.passages))
         capture(QUIZ_EVENT.MODE_SELECTED, buildEventProps(QUIZ_EVENT.MODE_SELECTED, { mode: 'cover_opened', paperId }))
       } catch (err) {
         console.warn('[PaperQuizPage] load failed', err)

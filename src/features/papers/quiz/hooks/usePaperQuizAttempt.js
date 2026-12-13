@@ -32,6 +32,7 @@ import { QUIZ_MODE, isExam } from '../lib/quizModes'
 import { clockOffset, timeUsedSeconds } from '../lib/examClock'
 import { fromServerRows, markPaper } from '../lib/attemptMarking'
 import { mergeSessions, normalizeSession, resumeIndex, selectQuestions } from '../lib/practiceSession'
+import { carryStimuli } from '../lib/stimulus'
 import {
   abandonAttempt as callAbandon,
   patchAttempt as callPatch,
@@ -263,8 +264,10 @@ export function usePaperQuizAttempt({ paperId, uid }) {
         // The server returns the full questions WITH explanations at this
         // point — the paper is finished, so the key is no longer secret. The
         // results screen renders from these, not from the stripped copies the
-        // runner held.
-        if (Array.isArray(data.questions) && data.questions.length) setQuestions(data.questions)
+        // runner held. Each question keeps the passage/map it was answered
+        // against: a server that returns the marked paper without its
+        // stimuli must not take the passage away from the review.
+        if (Array.isArray(data.questions) && data.questions.length) setQuestions(carryStimuli(data.questions, qs))
         setTimeUsedSec(data.timeUsedSec ?? null)
         setFinishReason(data.status === 'expired' ? 'timeup' : 'submitted')
         clearLocal(paperId, uid)
