@@ -801,3 +801,141 @@ describe('QuizSectionsEditor — pasting a whole question into Question Text', (
     expect(screen.queryByRole('button', { name: 'Undo' })).toBeNull()
   })
 })
+
+describe('QuizSectionsEditor — collapsing question cards', () => {
+  function filled(id, overrides = {}) {
+    return standaloneSection(id, {
+      type: 'mcq',
+      options: ['Lusaka', 'Ndola', 'Kitwe', 'Livingstone'],
+      correctAnswer: 1,
+      marks: 2,
+      ...overrides,
+    })
+  }
+  const numbers = sections => Object.fromEntries(
+    sections.map((section, index) => [section.question.localId, index + 1]),
+  )
+  function renderThree(extra = {}) {
+    const sections = [filled('a'), filled('b'), standaloneSection('c', { text: '', options: ['', '', '', ''] })]
+    const utils = renderEditor({ sections, questionNumbers: numbers(sections), totalQuestions: 3, ...extra })
+    return { sections, ...utils }
+  }
+
+  it('folds one card to a row with its text, answer and marks, and opens it again', () => {
+    renderThree()
+    expect(screen.getAllByPlaceholderText('Option A')).toHaveLength(3)
+
+    fireEvent.click(screen.getByRole('button', { name: 'Collapse question 1' }))
+
+    // The card's editors are gone; its summary row is there instead.
+    expect(screen.getAllByPlaceholderText('Option A')).toHaveLength(2)
+    const row = document.querySelector('[data-question-collapsed="true"]')
+    expect(row).not.toBeNull()
+    expect(within(row).getByText('Question a')).toBeInTheDocument()
+    expect(within(row).getByText('Answer: B')).toBeInTheDocument()
+    expect(within(row).getByText('2 marks')).toBeInTheDocument()
+    expect(screen.getByRole('status')).toHaveTextContent('1 of 3 question cards collapsed.')
+
+    fireEvent.click(screen.getByRole('button', { name: 'Expand question 1' }))
+    expect(screen.getAllByPlaceholderText('Option A')).toHaveLength(3)
+    expect(document.querySelector('[data-question-collapsed="true"]')).toBeNull()
+  })
+
+  it('tapping the row text opens the card too', () => {
+    renderThree()
+    fireEvent.click(screen.getByRole('button', { name: 'Collapse question 2' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Question b' }))
+    expect(document.querySelector('[data-question-collapsed="true"]')).toBeNull()
+  })
+
+  it('"Collapse finished" leaves an empty card and a card with something to fix open', () => {
+    const { sections } = renderThree({})
+    cleanup()
+    renderEditor({
+      sections,
+      questionNumbers: numbers(sections),
+      totalQuestions: 3,
+      issueCountsByLocalId: new Map([[sections[1].question.localId, 1]]),
+    })
+    fireEvent.click(screen.getByRole('button', { name: /^Collapse finished \(1\)$/ }))
+    const rows = document.querySelectorAll('[data-question-collapsed="true"]')
+    expect(rows).toHaveLength(1)
+    expect(within(rows[0]).getByText('Question a')).toBeInTheDocument()
+    // Nothing finished is left open, so the button has nothing more to do.
+    expect(screen.getByRole('button', { name: 'Collapse finished' })).toBeDisabled()
+  })
+
+  it('"Collapse all" and "Expand all" do what they say; a collapsed card still shows what is owed', () => {
+    const { sections } = renderThree()
+    cleanup()
+    renderEditor({
+      sections,
+      questionNumbers: numbers(sections),
+      totalQuestions: 3,
+      issueCountsByLocalId: new Map([[sections[2].question.localId, 3]]),
+    })
+    expect(screen.getByRole('button', { name: 'Expand all' })).toBeDisabled()
+    fireEvent.click(screen.getByRole('button', { name: 'Collapse all' }))
+    const rows = document.querySelectorAll('[data-question-collapsed="true"]')
+    expect(rows).toHaveLength(3)
+    expect(within(rows[2]).getByText('No question text yet')).toBeInTheDocument()
+    expect(within(rows[2]).getByText('3 to fix')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Collapse all' })).toBeDisabled()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Expand all' }))
+    expect(document.querySelector('[data-question-collapsed="true"]')).toBeNull()
+  })
+
+  it('a collapsed card keeps select, move and remove', () => {
+    const onStandaloneMove = vi.fn()
+    const onStandaloneRemove = vi.fn()
+    renderThree({ onStandaloneMove, onStandaloneRemove })
+    fireEvent.click(screen.getByRole('button', { name: 'Collapse question 2' }))
+    const row = document.querySelector('[data-question-collapsed="true"]')
+
+    fireEvent.click(within(row).getByRole('button', { name: 'Move question 2 up' }))
+    expect(onStandaloneMove).toHaveBeenCalledWith(1, -1)
+    fireEvent.click(within(row).getByRole('button', { name: 'Remove' }))
+    expect(onStandaloneRemove).toHaveBeenCalledWith(1)
+    fireEvent.click(within(row).getByLabelText('Select question 2'))
+    expect(within(row).getByLabelText('Select question 2')).toBeChecked()
+  })
+
+  it('a jump opens the collapsed card it points at, once per request', () => {
+    const { sections, rerender } = renderThree()
+    const props = { sections, parts: [], quizContext: {}, questionNumbers: numbers(sections), totalQuestions: 3 }
+    fireEvent.click(screen.getByRole('button', { name: 'Collapse all' }))
+    expect(document.querySelectorAll('[data-question-collapsed="true"]')).toHaveLength(3)
+
+    const request = { localId: sections[1].question.localId }
+    rerender(<QuizSectionsEditor {...props} revealQuestion={request} />)
+    expect(document.querySelectorAll('[data-question-collapsed="true"]')).toHaveLength(2)
+    expect(screen.getByRole('button', { name: 'Collapse question 2' })).toBeInTheDocument()
+
+    // The same request does not re-open a card the admin folds again.
+    fireEvent.click(screen.getByRole('button', { name: 'Collapse question 2' }))
+    rerender(<QuizSectionsEditor {...props} revealQuestion={request} />)
+    expect(document.querySelectorAll('[data-question-collapsed="true"]')).toHaveLength(3)
+  })
+
+  it('a new question starts open, and one card alone gets no collapse buttons above the list', () => {
+    const one = [filled('a')]
+    const { rerender } = renderEditor({ sections: one, questionNumbers: numbers(one), totalQuestions: 1 })
+    expect(screen.queryByRole('button', { name: 'Collapse all' })).toBeNull()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Collapse question 1' }))
+    const two = [...one, filled('b')]
+    rerender(
+      <QuizSectionsEditor sections={two} parts={[]} quizContext={{}} questionNumbers={numbers(two)} totalQuestions={2} />,
+    )
+    expect(document.querySelectorAll('[data-question-collapsed="true"]')).toHaveLength(1)
+    expect(screen.getByRole('button', { name: 'Collapse question 2' })).toBeInTheDocument()
+  })
+
+  it('a passage keeps its own Collapse and gets none of this', () => {
+    const sections = [passageSection('p')]
+    renderEditor({ sections, questionNumbers: { 'p-q1': 1 }, totalQuestions: 1 })
+    expect(screen.queryByRole('button', { name: /Collapse question/ })).toBeNull()
+    expect(screen.getByRole('button', { name: 'Collapse' })).toBeInTheDocument()
+  })
+})

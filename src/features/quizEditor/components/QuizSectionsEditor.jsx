@@ -13,6 +13,16 @@ import {
   removeOptionPatch,
 } from '../lib/mcqOptions.js'
 import { pastedQuestionPatch } from '../lib/pastedQuestion.js'
+import {
+  addCollapsed,
+  collapseCounts,
+  collapseSummary,
+  collapsedSectionForQuestion,
+  collapsibleSectionIds,
+  finishedSectionIds,
+  toggleCollapsed,
+} from '../lib/questionCollapse.js'
+import { richTextToPlainText } from '../../../utils/quizRichText.js'
 import TickPagePreview from './TickPagePreview'
 import { hasTickPage } from '../../../utils/tickPageCore.js'
 import { figureIsTickPageFallback } from '../lib/tickPageEditor.js'
@@ -424,6 +434,27 @@ const SMALL_FIELD_BASE = 'theme-input w-full rounded-lg border px-2.5 py-2 text-
 // available. Avoids creating a new `[]` literal on every render, which would
 // defeat React.memo's shallow-equality check on card props.
 const EMPTY_PARTS = []
+
+// Plain text of a question stem, remembered per value. The collapse buttons
+// count finished questions on every render of the editor; an unchanged
+// question keeps the same `text` value, so only the card being typed in is
+// converted again.
+const plainTextByDoc = new WeakMap()
+const plainTextByString = new Map()
+function cachedPlainText(value) {
+  if (value == null) return ''
+  if (typeof value === 'object') {
+    if (!plainTextByDoc.has(value)) plainTextByDoc.set(value, richTextToPlainText(value))
+    return plainTextByDoc.get(value)
+  }
+  const key = String(value)
+  if (!plainTextByString.has(key)) {
+    if (plainTextByString.size > 500) plainTextByString.clear()
+    plainTextByString.set(key, richTextToPlainText(key))
+  }
+  return plainTextByString.get(key)
+}
+const COLLAPSE_OPTIONS = { toPlainText: cachedPlainText }
 
 function joinClasses(...parts) {
   return parts.filter(Boolean).join(' ')
@@ -905,6 +936,10 @@ const StandaloneQuestionCard = memo(function StandaloneQuestionCard({
   onOptionImageRemove,
   onOptionCropFromPage,
   onAssignToPart,
+  // Collapse to one row. Optional — with no onToggleCollapse the card has no
+  // Collapse button and always draws in full.
+  isCollapsed = false,
+  onToggleCollapse,
   quizContext = {},
   theme,
 }) {
@@ -1009,6 +1044,112 @@ const StandaloneQuestionCard = memo(function StandaloneQuestionCard({
   const optionsAsPlainText = subtype === 'spelling' || subtype === 'punctuation' || subtype === 'sentence_ordering'
   const optionsAsTextarea = subtype === 'sentence_ordering'
 
+  // Collapsed: one row, none of the editors mounted. The card keeps its
+  // data-question-id so the jump strip and the review list still find it;
+  // data-question-collapsed tells a jump to open it first.
+  if (isCollapsed && onToggleCollapse) {
+    const summary = collapseSummary(question, COLLAPSE_OPTIONS)
+    return (
+      <div
+        data-question-id={question.localId}
+        data-question-collapsed="true"
+        className="theme-card theme-text theme-border flex flex-wrap items-center gap-2 rounded-2xl border-2 px-4 py-2.5 shadow-sm transition-colors"
+      >
+        {onToggleSelect && (
+          <input
+            type="checkbox"
+            checked={Boolean(isSelected)}
+            onChange={() => onToggleSelect(sectionId)}
+            aria-label={`Select question ${questionNumber}`}
+            title="Select for bulk actions"
+            className="h-4 w-4 cursor-pointer accent-current"
+          />
+        )}
+        <span className={joinClasses('rounded-full px-3 py-1 text-xs font-black', theme.badge)}>
+          Q{questionNumber}
+        </span>
+        <button
+          type="button"
+          onClick={() => onToggleCollapse(sectionId)}
+          title="Expand this question"
+          className={joinClasses(
+            'min-h-0 min-w-0 flex-1 basis-40 truncate bg-transparent p-0 text-left text-sm font-bold shadow-none',
+            summary.text ? 'theme-text' : 'theme-text-muted',
+          )}
+        >
+          {summary.text || (summary.hasPicture ? 'Picture question' : 'No question text yet')}
+        </button>
+        {summary.hasPicture && (
+          <span className="theme-bg-subtle theme-text-muted rounded-full border theme-border px-2 py-0.5 text-[11px] font-black">
+            Picture
+          </span>
+        )}
+        {summary.needsAnswer ? (
+          <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-black text-amber-900 ring-1 ring-amber-200">
+            No answer yet
+          </span>
+        ) : summary.answer ? (
+          <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-[11px] font-black text-emerald-800 ring-1 ring-emerald-200">
+            Answer: {summary.answer}
+          </span>
+        ) : summary.typeLabel ? (
+          <span className="theme-bg-subtle theme-text-muted rounded-full border theme-border px-2 py-0.5 text-[11px] font-black">
+            {summary.typeLabel}
+          </span>
+        ) : null}
+        {summary.marks != null && (
+          <span className="theme-text-muted text-[11px] font-black">
+            {summary.marks} mark{summary.marks === 1 ? '' : 's'}
+          </span>
+        )}
+        {issueCount > 0 && (
+          <span
+            className="rounded-full bg-rose-100 px-2 py-0.5 text-[11px] font-black text-rose-800 ring-1 ring-rose-200"
+            title={`${issueCount} validation issue${issueCount === 1 ? '' : 's'} on this question`}
+          >
+            {issueCount} to fix
+          </span>
+        )}
+        <div className="flex items-center gap-1.5">
+          <button
+            type="button"
+            onClick={() => onToggleCollapse(sectionId)}
+            aria-expanded="false"
+            aria-label={`Expand question ${questionNumber}`}
+            className="theme-card theme-border theme-accent-text hover:theme-card-hover min-h-0 rounded-lg border px-3 py-1.5 text-xs font-bold shadow-sm"
+          >
+            Expand
+          </button>
+          <button
+            type="button"
+            onClick={() => onMove(sectionIndex, -1)}
+            disabled={sectionIndex === 0}
+            aria-label={`Move question ${questionNumber} up`}
+            className="theme-text-muted min-h-0 bg-transparent p-1 text-sm shadow-none hover:theme-text disabled:opacity-30"
+          >
+            ↑
+          </button>
+          <button
+            type="button"
+            onClick={() => onMove(sectionIndex, 1)}
+            disabled={sectionIndex === totalSections - 1}
+            aria-label={`Move question ${questionNumber} down`}
+            className="theme-text-muted min-h-0 bg-transparent p-1 text-sm shadow-none hover:theme-text disabled:opacity-30"
+          >
+            ↓
+          </button>
+          <button
+            type="button"
+            onClick={() => onRemove(sectionIndex)}
+            className="min-h-0 rounded-lg bg-transparent px-2 py-1 text-xs font-bold text-red-500 shadow-none hover:bg-red-50 hover:text-red-600"
+          >
+            Remove
+          </button>
+        </div>
+      </div>
+    )
+  }
+
   return (
     <div
       data-question-id={question.localId}
@@ -1103,6 +1244,17 @@ const StandaloneQuestionCard = memo(function StandaloneQuestionCard({
                 <option key={part.id} value={part.id}>{partLabel(partIndex)} · {part.title || 'Untitled'}</option>
               ))}
             </select>
+          )}
+          {onToggleCollapse && (
+            <button
+              type="button"
+              onClick={() => onToggleCollapse(sectionId)}
+              aria-expanded="true"
+              aria-label={`Collapse question ${questionNumber}`}
+              className="theme-card theme-border theme-accent-text hover:theme-card-hover min-h-0 rounded-lg border px-3 py-1.5 text-xs font-bold shadow-sm"
+            >
+              Collapse
+            </button>
           )}
           <button
             type="button"
@@ -2826,6 +2978,9 @@ export default function QuizSectionsEditor({
   // Optional — the Merge button only renders when the parent wires this in.
   //   onMergeSections(sectionIds: string[])
   onMergeSections,
+  // A jump asking for one question's card to be opened: { localId }. The
+  // parent passes a NEW object per jump; the same object is acted on once.
+  revealQuestion = null,
   emptyStateTitle = 'No questions yet',
   emptyStateDescription = 'Click "Add Question" below to start building this quiz.',
 }) {
@@ -2856,6 +3011,32 @@ export default function QuizSectionsEditor({
   const clearSelection = useCallback(function clearSelection() {
     setSelectedIds(new Set())
   }, [])
+
+  // Collapsed question cards. View state only — keyed by section.id so it
+  // survives a reorder, never written to the quiz, and gone on reload. A new
+  // card is not in the set, so it starts open. Rules: lib/questionCollapse.
+  const [collapsedIds, setCollapsedIds] = useState(() => new Set())
+  const toggleCollapse = useCallback(function toggleCollapse(sectionId) {
+    setCollapsedIds(prev => toggleCollapsed(prev, sectionId))
+  }, [])
+  // A jump to a collapsed card opens it. Adjusted during render (not in an
+  // effect) so the card is open in the same paint the request arrives in.
+  const [handledReveal, setHandledReveal] = useState(null)
+  if (revealQuestion && revealQuestion !== handledReveal) {
+    setHandledReveal(revealQuestion)
+    const sectionId = collapsedSectionForQuestion(sections, collapsedIds, revealQuestion.localId)
+    if (sectionId) setCollapsedIds(prev => toggleCollapsed(prev, sectionId))
+  }
+  const collapseTotals = collapseCounts(sections, collapsedIds, issueCountsByLocalId, COLLAPSE_OPTIONS)
+  function collapseFinished() {
+    setCollapsedIds(prev => addCollapsed(prev, finishedSectionIds(sections, issueCountsByLocalId, COLLAPSE_OPTIONS)))
+  }
+  function collapseAll() {
+    setCollapsedIds(new Set(collapsibleSectionIds(sections)))
+  }
+  function expandAll() {
+    setCollapsedIds(new Set())
+  }
 
   // Build a stable iteration order: ungrouped sections first (preserving the
   // sections[] order), then each Part with its members in sections[] order.
@@ -2975,6 +3156,8 @@ export default function QuizSectionsEditor({
         onOptionImageRemove={onStandaloneOptionImageRemove}
         onOptionCropFromPage={onStandaloneOptionCropFromPage}
         onAssignToPart={onAssignSectionToPart}
+        isCollapsed={collapsedIds.has(section.id)}
+        onToggleCollapse={toggleCollapse}
         quizContext={quizContext}
         theme={theme}
       />
@@ -3190,6 +3373,42 @@ export default function QuizSectionsEditor({
                 🔀 Shuffle questions
               </button>
             )}
+          </div>
+        </div>
+      )}
+      {collapseTotals.total >= 2 && (
+        <div className="theme-card theme-border flex flex-wrap items-center justify-between gap-2 rounded-2xl border px-4 py-2.5 shadow-sm">
+          <p className="theme-text-muted text-xs font-bold" role="status">
+            {collapseTotals.collapsed === 0
+              ? 'Collapse a question to one row once it is done.'
+              : `${collapseTotals.collapsed} of ${collapseTotals.total} question cards collapsed.`}
+          </p>
+          <div className="flex flex-wrap items-center gap-1.5">
+            <button
+              type="button"
+              onClick={collapseFinished}
+              disabled={collapseTotals.finishedOpen === 0}
+              title="Collapse every question that has an answer and nothing to fix"
+              className="theme-card theme-border theme-accent-text hover:theme-card-hover min-h-0 rounded-lg border px-3 py-1.5 text-xs font-bold shadow-sm disabled:opacity-40"
+            >
+              Collapse finished{collapseTotals.finishedOpen > 0 ? ` (${collapseTotals.finishedOpen})` : ''}
+            </button>
+            <button
+              type="button"
+              onClick={collapseAll}
+              disabled={collapseTotals.collapsed === collapseTotals.total}
+              className="theme-card theme-border theme-accent-text hover:theme-card-hover min-h-0 rounded-lg border px-3 py-1.5 text-xs font-bold shadow-sm disabled:opacity-40"
+            >
+              Collapse all
+            </button>
+            <button
+              type="button"
+              onClick={expandAll}
+              disabled={collapseTotals.collapsed === 0}
+              className="theme-card theme-border theme-accent-text hover:theme-card-hover min-h-0 rounded-lg border px-3 py-1.5 text-xs font-bold shadow-sm disabled:opacity-40"
+            >
+              Expand all
+            </button>
           </div>
         </div>
       )}
