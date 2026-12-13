@@ -23,6 +23,51 @@ export const DAILY_CARD_STATE = Object.freeze({
 })
 
 /**
+ * Where a half-finished quiz picks up, or null when there is nothing to
+ * resume.
+ *
+ * The server files an attempt on the FIRST answer and finalises it on the
+ * last, so between the two `alreadyPlayed` is true and `result` holds a
+ * partial record with no `submittedAt`. Reading that as "played" was the
+ * bug: a learner who answered two questions and left — back button, refresh,
+ * a phone call — came back to "0 out of 5 · practice" and could never finish
+ * the day's quiz. The answers already given are final (the server will not
+ * re-mark them), so resuming means starting at the first question with no
+ * recorded answer, with the earlier marks and choices restored.
+ *
+ * `marks` and `chosen` follow the order the questions are SHOWN in, not the
+ * order they were answered in.
+ *
+ * @returns {{index:number, answered:number, total:number,
+ *            marks:Array<0|1|undefined>, chosen:Record<string, number>}|null}
+ */
+export function resumePoint(payload) {
+  if (!payload?.ranked || !payload.alreadyPlayed) return null
+  const result = payload.result
+  if (!result || result.submittedAt) return null
+  const questions = payload.questions || []
+  const rows = new Map((result.perQuestion || []).map((r) => [String(r.questionId), r]))
+  const marks = []
+  const chosen = {}
+  let index = -1
+  let answered = 0
+  questions.forEach((q, i) => {
+    const row = rows.get(String(q.id))
+    if (!row) {
+      if (index === -1) index = i
+      return
+    }
+    answered += 1
+    marks[i] = row.correct ? 1 : 0
+    if (row.chosen != null) chosen[q.id] = row.chosen
+  })
+  // Every question shown has an answer: that attempt is finished (or is
+  // about to be) and belongs to the result screen, not to a resume.
+  if (index === -1 || answered === 0) return null
+  return { index, answered, total: questions.length, marks, chosen }
+}
+
+/**
  * What Home's Today's Quiz card says.
  *
  * `UNAVAILABLE` is the honest failure state — the call failed, so we do not
@@ -56,6 +101,20 @@ export function buildDailyCard(payload, { loading = false, slow = false, error =
   }
 
   const total = payload.questions?.length || 0
+
+  // Part-way through: still playable, and the card says how far along.
+  const resume = resumePoint(payload)
+  if (resume) {
+    return {
+      state: DAILY_CARD_STATE.READY,
+      title: 'Today’s Quiz',
+      sub: `${resume.answered} of ${resume.total} answered · tap to finish`,
+      cta: 'Continue',
+      ranked: true,
+      total,
+      resume: true,
+    }
+  }
 
   if (payload.alreadyPlayed && payload.result) {
     const r = payload.result
@@ -150,7 +209,7 @@ export function buildResultSummary(result) {
  */
 export function canPlay(payload) {
   if (!payload) return false
-  if (payload.alreadyPlayed) return false
+  if (payload.alreadyPlayed && !resumePoint(payload)) return false
   return (payload.questions?.length || 0) > 0
 }
 

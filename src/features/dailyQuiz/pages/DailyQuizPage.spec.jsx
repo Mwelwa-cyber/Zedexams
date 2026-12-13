@@ -8,7 +8,7 @@
  * worked out, and that a practice set never claims points.
  */
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { render, screen, fireEvent, waitFor } from '@testing-library/react'
+import { render, screen, fireEvent, waitFor, act } from '@testing-library/react'
 import { MemoryRouter, Routes, Route } from 'react-router-dom'
 
 vi.mock('../../../firebase/config', () => ({ default: {}, auth: {}, db: {} }))
@@ -24,6 +24,7 @@ vi.mock('../services/dailyQuizService', () => ({
 }))
 
 import DailyQuizPage from './DailyQuizPage'
+import { handleBackPress, __resetBackHandlers } from '../../../shared/utils/backHandlerCore'
 
 const QUESTIONS = [
   { id: 'q1', subject: 'Mathematics', text: 'What is ¾ of 48?', options: ['32', '36', '12', '64'] },
@@ -66,6 +67,7 @@ const ranked = (over = {}) => ({
 
 beforeEach(() => {
   vi.clearAllMocks()
+  __resetBackHandlers()
   mocks.getTodaysQuiz.mockResolvedValue(ranked())
 })
 
@@ -178,12 +180,59 @@ describe('DailyQuizPage', () => {
       alreadyPlayed: true,
       result: {
         correct: 1, credited: 1, total: 2, points: 10, allCorrect: false, ranked: true,
+        // A finalised attempt always carries its stamp; without one this
+        // record would be a quiz left part-way, which resumes instead.
+        submittedAt: { _seconds: 1, _nanoseconds: 0 },
         perQuestion: [{ questionId: 'q1', subject: 'Mathematics', correct: true, correctAnswer: 0, explanation: '' }],
       },
     }))
     renderPage()
     expect(await screen.findByText('1 out of 2')).toBeInTheDocument()
     expect(screen.queryByText('Start today’s quiz')).toBeNull()
+  })
+
+  it('a quiz left part-way resumes at the next question instead of showing a result', async () => {
+    mocks.getTodaysQuiz.mockResolvedValue(ranked({
+      alreadyPlayed: true,
+      result: {
+        correct: 0, credited: 0, total: 2, points: 0, ranked: false, submittedAt: null,
+        perQuestion: [{ questionId: 'q1', subject: 'Mathematics', correct: true, chosen: 1 }],
+      },
+    }))
+    mocks.answerDailyQuizQuestion.mockResolvedValue({
+      correct: true, explanation: '', finalised: true,
+      result: { correct: 2, credited: 2, total: 2, points: 30, allCorrect: true, ranked: true, perQuestion: [] },
+    })
+    renderPage()
+    expect(await screen.findByText(/You have answered 1 of 2/)).toBeInTheDocument()
+    fireEvent.click(screen.getByText('Continue today’s quiz'))
+    // Question 1 is not asked again; the run picks up at question 2.
+    expect(screen.getByText('Question 2 of 2')).toBeInTheDocument()
+    fireEvent.click(screen.getByText('because'))
+    await waitFor(() => expect(mocks.answerDailyQuizQuestion).toHaveBeenCalledTimes(1))
+    expect(mocks.answerDailyQuizQuestion.mock.calls[0][0]).toMatchObject({ questionId: 'q2', chosen: 0 })
+    expect(await screen.findByText('2 out of 2')).toBeInTheDocument()
+  })
+
+  it('Android back mid-quiz asks first, and says the answers are kept', async () => {
+    mocks.getTodaysQuiz.mockResolvedValue(ranked())
+    renderPage()
+    // Before the quiz starts there is nothing to ask about.
+    await screen.findByText('Start today’s quiz')
+    expect(handleBackPress()).toBe(false)
+    fireEvent.click(screen.getByText('Start today’s quiz'))
+    let handled
+    act(() => { handled = handleBackPress() })
+    expect(handled).toBe(true)
+    expect(screen.getByText('Leave today’s quiz?')).toBeInTheDocument()
+    expect(screen.getByText(/answers so far are kept/)).toBeInTheDocument()
+    fireEvent.click(screen.getByText('Keep going'))
+    expect(screen.queryByText('Leave today’s quiz?')).toBeNull()
+    expect(screen.getByText('Question 1 of 2')).toBeInTheDocument()
+    // Leaving goes Home.
+    act(() => { handleBackPress() })
+    fireEvent.click(screen.getByText('Leave'))
+    expect(await screen.findByText('HOME ROUTE')).toBeInTheDocument()
   })
 
   it('an unranked learner is told warmly, never refused', async () => {

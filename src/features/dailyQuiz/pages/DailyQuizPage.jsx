@@ -22,11 +22,16 @@
  * 2. THERE IS NO COUNTDOWN. Elapsed time is measured and sent, but only as
  *    the leaderboard's tie-break between learners on equal points. The child
  *    never sees a clock — the games rule.
+ *
+ * 3. LEAVING PART-WAY IS NOT FINISHING. The server files the attempt on the
+ *    first answer, so a learner who leaves after two questions already has an
+ *    attempt on record. That is a quiz to RESUME (`resumePoint`), never a
+ *    result to show — and the Android back button asks before it leaves.
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { getTodaysQuiz, answerDailyQuizQuestion } from '../services/dailyQuizService'
-import { buildPips, buildResultSummary, canPlay } from '../lib/dailyQuizCore'
+import { buildPips, buildResultSummary, canPlay, resumePoint } from '../lib/dailyQuizCore'
 import { optionLabel } from '../../../utils/mcqChoices'
 // The bank stores a question's stem, its options and its explanation in
 // whatever shape the editor that authored it produced: a plain string, legacy
@@ -39,6 +44,9 @@ import { optionLabel } from '../../../utils/mcqChoices'
 import RichContent, { getRichPlainText } from '../../../editor/RichContent'
 import { capture } from '../../../utils/analytics'
 import ShareWithParent from '../../../shared/components/ShareWithParent'
+import ConfirmDialog from '../../../shared/components/ConfirmDialog'
+import useBackHandler from '../../../shared/hooks/useBackHandler'
+import { useGoBack } from '../../../shared/hooks/useGoBack'
 import { buildResultMessage } from '../../../shared/utils/parentShare'
 import '../dailyQuiz.css'
 
@@ -67,7 +75,8 @@ export default function DailyQuizPage() {
       setPayload(data)
       // A learner who already played lands straight on their result rather
       // than on an intro offering a run that would be refused.
-      if (data?.alreadyPlayed && data.result) setResult(data.result)
+      // A half-finished attempt is not a result: it resumes instead.
+      if (data?.alreadyPlayed && data.result && !resumePoint(data)) setResult(data.result)
     } catch (err) {
       console.error('daily quiz load failed', err)
       setError(err)
@@ -81,15 +90,25 @@ export default function DailyQuizPage() {
 
   const questions = useMemo(() => payload?.questions || [], [payload])
   const summary = useMemo(() => buildResultSummary(result), [result])
+  const resume = useMemo(() => resumePoint(payload), [payload])
+
+  // Android back in the middle of the five asks first. Nothing is lost by
+  // leaving a ranked quiz — the answers given are already on the server —
+  // so the question is only whether the learner meant to go.
+  const [showLeave, setShowLeave] = useState(false)
+  const leave = useGoBack('/dashboard')
+  useBackHandler(started && !result, () => { setShowLeave(true) })
 
   const begin = () => {
     startedAt.current = Date.now()
     setStarted(true)
-    setIndex(0)
-    setMarks([])
-    setChosen({})
+    // Pick up where the learner left off: the answers already given are
+    // final on the server, so they are restored rather than asked again.
+    setIndex(resume ? resume.index : 0)
+    setMarks(resume ? resume.marks : [])
+    setChosen(resume ? resume.chosen : {})
     setFeedback(null)
-    capture('daily_quiz_started', { ranked: Boolean(payload?.ranked) })
+    capture('daily_quiz_started', { ranked: Boolean(payload?.ranked), resumed: Boolean(resume) })
   }
 
   const choose = async (question, optionIndex) => {
@@ -175,7 +194,7 @@ export default function DailyQuizPage() {
     )
   }
 
-  if (!started) return <IntroView payload={payload} onStart={begin} navigate={navigate} />
+  if (!started) return <IntroView payload={payload} resume={resume} onStart={begin} navigate={navigate} />
 
   const q = questions[index]
   const picked = chosen[q.id]
@@ -268,6 +287,19 @@ export default function DailyQuizPage() {
         </button>
       )}
       {busy && <p style={{ textAlign: 'center', fontSize: 13, color: 'var(--lhx-muted)' }}>Marking…</p>}
+
+      <ConfirmDialog
+        open={showLeave}
+        variant="primary"
+        title="Leave today’s quiz?"
+        message={payload?.ranked
+          ? 'Your answers so far are kept. You can finish the other questions any time today.'
+          : 'Practice answers are not saved, so you would start again.'}
+        confirmLabel="Leave"
+        cancelLabel="Keep going"
+        onConfirm={() => { setShowLeave(false); leave() }}
+        onCancel={() => setShowLeave(false)}
+      />
     </div>
   )
 }
@@ -296,7 +328,7 @@ function optionClass(feedback, picked, i) {
 }
 
 /** The intro card — the mockup's hero. */
-function IntroView({ payload, onStart, navigate }) {
+function IntroView({ payload, resume, onStart, navigate }) {
   const total = payload?.questions?.length || 0
   const playable = canPlay(payload)
 
@@ -317,11 +349,19 @@ function IntroView({ payload, onStart, navigate }) {
             ? `Every Grade ${payload.grade} learner gets these same ${total} today.`
             : 'These are just for practice — take as long as you like.'}
         </p>
+        {resume && (
+          <p>
+            You have answered {resume.answered} of {resume.total}. Carry on from
+            question {resume.index + 1}.
+          </p>
+        )}
       </div>
 
       {playable ? (
         <button type="button" className="dq-btn dq-btn-primary" onClick={onStart}>
-          {payload?.ranked ? 'Start today’s quiz' : `Practise ${total} anyway`}
+          {resume
+            ? 'Continue today’s quiz'
+            : payload?.ranked ? 'Start today’s quiz' : `Practise ${total} anyway`}
         </button>
       ) : (
         // The bank has nothing at all for this grade. Say so plainly and
