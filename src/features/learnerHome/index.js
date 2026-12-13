@@ -20,3 +20,6 @@ export {
   ProgressBar,
   SectionSkeleton,
 } from './components/LearnerPrimitives'
+// Pure. The note reader asks it which note follows the one just finished, in
+// the same order the subject screen lists them.
+export { nextSubjectNote, subjectIdOf } from './lib/subjectProgressCore'

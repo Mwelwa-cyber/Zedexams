@@ -24,6 +24,7 @@ import { resolveNotePreview } from '../lib/notePreview'
 import NoteContinueLock from '../components/NoteContinueLock'
 import { coerceStudyBlocks } from '../lib/studySchema'
 import { SaveOfflineButton } from '../components/SaveOfflineButton'
+import NextNoteCard from '../components/NextNoteCard'
 import { readLearnStep, writeLearnStep } from '../lib/learnStep'
 import SeoHelmet from '../../../shared/components/SeoHelmet'
 import TopLine from '../../../shared/components/TopLine'
@@ -45,8 +46,15 @@ function HubShell({ title, children }) {
   )
 }
 
+// Keyed on the note id: "Read the next note" swaps the id under the same
+// route, and the reading mode, the sections revealed so far and the progress
+// recorder all belong to ONE note and must start again for the next.
 export function LearnerNoteRead() {
   const { id } = useParams()
+  return <NoteRead key={id} id={id} />
+}
+
+function NoteRead({ id }) {
   const navigate = useNavigate()
   const goUp = useGoUp('/notes')
   const [searchParams, setSearchParams] = useSearchParams()
@@ -200,7 +208,12 @@ export function LearnerNoteRead() {
           onBack={goUp}
           previewLimit={preview.limit}
           lockSlot={preview.locked ? <NoteContinueLock noteId={id} lockedSections={preview.lockedSections} /> : null}
-          footer={<div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}><SaveOfflineButton note={note} /></div>}
+          footer={(
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+              <NextNoteCard note={note} />
+              <SaveOfflineButton note={note} />
+            </div>
+          )}
         />
       </>
     )
