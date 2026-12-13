@@ -26,7 +26,7 @@ const recordProgress = vi.fn()
 
 let mockNoteState = null
 vi.mock('../hooks/useOfflineNote', () => ({
-  useOfflineNote: () => mockNoteState || ({ note: NOTE, loading: false, error: null }),
+  useOfflineNote: (id) => mockNoteState || ({ note: id === NOTE.id ? NOTE : { ...NOTE, id }, loading: false, error: null }),
   fetchNoteForCache: vi.fn(),
 }))
 vi.mock('../hooks/useRecordNoteProgress', () => ({
@@ -42,6 +42,29 @@ vi.mock('../components/SaveOfflineButton', () => ({
   SaveOfflineButton: () => null,
 }))
 vi.mock('../../../shared/components/SeoHelmet', () => ({ default: () => null }))
+
+// "Up next" at the end of a note. The card makes two reads (the subject's
+// notes, the learner's finished ones) and asks learnerHome's front door which
+// note follows. The door is stubbed: its real module graph starts Firebase,
+// and the ordering rule has its own test (`test:next-note`). What is under
+// test here is the card's wiring and what the reader does when it is tapped.
+let mockSubjectNotes = []
+let mockCompleted = new Set()
+const nextSubjectNote = vi.fn()
+vi.mock('../../../contexts/AuthContext', () => ({
+  useAuth: () => ({ currentUser: { uid: 'learner-1' } }),
+}))
+vi.mock('../../../utils/analytics', () => ({ capture: vi.fn() }))
+vi.mock('../lib/firestore', () => ({
+  fetchLearnerNotesForSubject: vi.fn(async () => mockSubjectNotes),
+}))
+vi.mock('../lib/progress', () => ({
+  fetchCompletedNoteIds: vi.fn(async () => mockCompleted),
+}))
+vi.mock('../../learnerHome', () => ({
+  subjectIdOf: (value) => (value === 'English' ? 'english' : null),
+  nextSubjectNote: (args) => nextSubjectNote(args),
+}))
 
 const { LearnerNoteRead } = await import('./LearnerNoteRead')
 
@@ -137,5 +160,54 @@ describe('LearnerNoteRead — one note, two doorways', () => {
     fireEvent.click(screen.getByRole('button', { name: /learn this properly/i }))
     expect(screen.getByText(/Subordinating — one idea/)).toBeInTheDocument()
     expect(screen.queryByText(/Conjunction pairs — words that work as a team/)).toBeNull()
+  })
+})
+
+describe('LearnerNoteRead — up next', () => {
+  beforeEach(() => {
+    recordProgress.mockClear()
+    nextSubjectNote.mockReset()
+    window.localStorage.clear()
+    mockUnlocked = true
+    mockCompleted = new Set(['note-9'])
+    mockSubjectNotes = [{ id: 'note-1' }, { id: 'note-2' }]
+  })
+  afterEach(() => { mockSubjectNotes = []; mockCompleted = new Set() })
+
+  it('offers the note that follows this one, and opens it as a fresh Learn pass', async () => {
+    nextSubjectNote.mockImplementation(({ currentId }) => (
+      currentId === 'note-1' ? { id: 'note-2', title: 'Adverbs' } : null
+    ))
+    renderAt('/notes/note-1?mode=revise')
+    const card = await screen.findByTestId('note-up-next')
+    expect(card).toHaveTextContent('Up next: Adverbs')
+    // The rule is asked about THIS note, with the subject's notes and the
+    // learner's finished ones.
+    expect(nextSubjectNote).toHaveBeenCalledWith({
+      subjectId: 'english', grade: '7', notes: mockSubjectNotes,
+      currentId: 'note-1', completedIds: mockCompleted,
+    })
+    fireEvent.click(screen.getByRole('button', { name: /read the next note/i }))
+    // The next note starts at its first section, in Learn — not in the
+    // Revise view the finished note was left in.
+    expect(await screen.findByRole('button', { name: /let's begin/i })).toBeInTheDocument()
+    expect(trackedNote()).toMatchObject({ id: 'note-2' })
+    expect(screen.queryByTestId('note-up-next')).toBeNull()
+  })
+
+  it('shows no card when nothing follows', async () => {
+    nextSubjectNote.mockReturnValue(null)
+    renderAt('/notes/note-1?mode=revise')
+    await vi.waitFor(() => expect(nextSubjectNote).toHaveBeenCalled())
+    expect(screen.queryByTestId('note-up-next')).toBeNull()
+  })
+
+  it('a locked preview ends at the lock, with no next note asked for', async () => {
+    mockUnlocked = false
+    nextSubjectNote.mockReturnValue({ id: 'note-2', title: 'Adverbs' })
+    renderAt('/notes/note-1?mode=revise')
+    expect(await screen.findByRole('region', { name: /unlock the rest of this note/i })).toBeInTheDocument()
+    expect(screen.queryByTestId('note-up-next')).toBeNull()
+    expect(nextSubjectNote).not.toHaveBeenCalled()
   })
 })

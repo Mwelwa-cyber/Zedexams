@@ -58,7 +58,7 @@
  * Pure: no DOM, no React, no Firebase. Both callers hand it the same inputs,
  * which is what stops the two screens disagreeing again.
  */
-import { getTopics, getSubtopics } from '../../../config/curriculum.js'
+import { getTopics, getSubtopics, SUBJECTS, normalizeSubject } from '../../../config/curriculum.js'
 import {
   getTermPlan, planTopicsForTerm, strandLabel, strandTone, unplacedCatalogueTopics,
   bestTitleMatch, titlesMatch,
@@ -404,6 +404,115 @@ export function buildSubjectTopics({
       hasMaterial: Boolean(noteTarget) || topicQuizzes.length > 0 || noteOpened || attempted,
     }
   })
+}
+
+/**
+ * The curriculum id for a subject as a note or quiz stores it.
+ *
+ * Stored values are the display label ("Integrated Science") on most
+ * documents and the id ("science") on some older ones; the term plan is keyed
+ * by id. Null when the value names no subject in the catalogue.
+ */
+export function subjectIdOf(value) {
+  const raw = clean(value)
+  if (!raw) return null
+  const label = normalizeSubject(raw)
+  const hit = SUBJECTS.find((s) => s.id === raw.toLowerCase() || s.label === label)
+  return hit ? hit.id : null
+}
+
+/**
+ * A subject's notes in the order the year teaches them.
+ *
+ * The order is the subject screen's own: Term 1's rows, then Term 2's, then
+ * Term 3's, each row resolved to its note by the same {@link findNoteForRow}
+ * the screen uses, so "next" here is the row below on that screen. A note no
+ * row opens (a study-tips note, say) is not in the list, and a note is listed
+ * once even when an unplaced row repeats on every term.
+ *
+ * @returns {Array<{id:string,title:string,topic:string,term:number}>}
+ */
+export function orderSubjectNotes({ subjectId, grade, notes = [] } = {}) {
+  if (!subjectId || !Array.isArray(notes) || notes.length === 0) return []
+  const subjectNotes = notes.filter((n) => n?.id && n.noteFormat)
+  const seen = new Set()
+  const out = []
+  for (const term of [1, 2, 3]) {
+    const { rows } = buildSubjectTermRows({ subjectId, grade, term })
+    const stems = strandStemsOf(rows)
+    const termNotes = subjectNotes.filter((n) => {
+      const t = normalizeTerm(n.term)
+      return t == null || t === term
+    })
+    for (const row of rows) {
+      const note = findNoteForRow(row, termNotes, subjectNotes, stems)
+      if (!note || seen.has(note.id)) continue
+      seen.add(note.id)
+      out.push({ id: note.id, title: clean(note.title) || row.name, topic: row.name, term })
+    }
+  }
+  return out
+}
+
+/**
+ * The note to read after `currentId`: the first one later in the order that
+ * the learner has not finished. Null when the current note is not in the
+ * order (so there is no "next" to speak of) or nothing unread follows it. It
+ * never wraps round to an earlier note.
+ */
+export function nextNoteInOrder({ ordered = [], currentId, completedIds } = {}) {
+  const list = Array.isArray(ordered) ? ordered : []
+  const at = list.findIndex((n) => n.id === currentId)
+  if (at < 0) return null
+  const done = completedIds instanceof Set ? completedIds : new Set(completedIds || [])
+  return list.slice(at + 1).find((n) => !done.has(n.id)) || null
+}
+
+/** "5.2 Electric Circuits" → [5, 2]; null when the title carries no number. */
+function sectionNumberOf(title) {
+  const m = /^\s*(\d+(?:\.\d+)*)(?=\s|$)/.exec(String(title || ''))
+  return m ? m[1].split('.').map(Number) : null
+}
+
+function compareSections(a, b) {
+  for (let i = 0; i < Math.max(a.length, b.length); i += 1) {
+    const d = (a[i] ?? -1) - (b[i] ?? -1)
+    if (d !== 0) return d
+  }
+  return 0
+}
+
+/**
+ * The next note for a learner who has just finished `currentId`.
+ *
+ * Two orders, and which one applies is decided by the note itself:
+ *
+ *   • a note filed under a section number ("4.2 Pollination…") is followed by
+ *     the next number up. The numbers are the textbook's contents page, which
+ *     is what the owner's term plan was allocated from, and they cover every
+ *     numbered note — the plan for a subject without an authored allocation is
+ *     derived from the catalogue and resolves only some notes, so following it
+ *     would skip from 4.1 to 6.4.
+ *   • a note with no number follows the term plan ({@link orderSubjectNotes}).
+ *
+ * `notes` is the subject's published notes for the grade. Null when the
+ * current note is not among them, is in neither order, or is the last unread.
+ */
+export function nextSubjectNote({ subjectId, grade, notes = [], currentId, completedIds } = {}) {
+  const pool = (Array.isArray(notes) ? notes : []).filter((n) => n?.id && n.noteFormat)
+  const current = pool.find((n) => n.id === currentId)
+  if (!current) return null
+  let ordered
+  if (sectionNumberOf(current.title)) {
+    ordered = pool
+      .map((n) => ({ id: n.id, title: clean(n.title), section: sectionNumberOf(n.title) }))
+      .filter((n) => n.section)
+      .sort((a, b) => compareSections(a.section, b.section) || a.title.localeCompare(b.title))
+  } else {
+    ordered = orderSubjectNotes({ subjectId, grade, notes: pool })
+  }
+  const next = nextNoteInOrder({ ordered, currentId, completedIds })
+  return next ? { id: next.id, title: next.title } : null
 }
 
 /**

@@ -12,7 +12,7 @@
 //     startedAt?, lastOpenedAt?, completedAt?, updatedAt }
 
 import {
-  collection, doc, getDoc, setDoc, query, where, onSnapshot, serverTimestamp,
+  collection, doc, getDoc, getDocs, setDoc, query, where, onSnapshot, serverTimestamp,
 } from 'firebase/firestore'
 import { db } from '../../../firebase/config'
 
@@ -68,6 +68,23 @@ export async function getNoteProgress(uid, noteId) {
     console.warn('[notes] progress read skipped:', err?.code || err?.message || err)
     return null
   }
+}
+
+/** The ids of every note this learner has finished, read once. Best-effort:
+ * an empty set on any failure, so a caller treats every note as unread. */
+export async function fetchCompletedNoteIds(uid) {
+  const done = new Set()
+  if (!uid) return done
+  try {
+    const snap = await getDocs(query(collection(db, COL), where('uid', '==', uid)))
+    snap.docs.forEach((d) => {
+      const data = d.data()
+      if (data?.noteId && data.status === NOTE_PROGRESS_STATUS.COMPLETED) done.add(data.noteId)
+    })
+  } catch (err) {
+    console.warn('[notes] progress list skipped:', err?.code || err?.message || err)
+  }
+  return done
 }
 
 // ─── writes ──────────────────────────────────────────────────────────

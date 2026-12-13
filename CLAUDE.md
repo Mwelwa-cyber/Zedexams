@@ -954,6 +954,20 @@ It costs two reads, made only for a weak, non-provisional result: the catalog
 and `fetchLearnerNotesForSubject` (one subject's notes, through the notes
 front door).
 
+**A finished note names the next one (2026-12).** At the end of a note the
+reader's footer shows "Up next: <title>" (`features/notes/components/NextNoteCard.jsx`),
+skipping notes the learner has finished and never wrapping back. The rule is
+`nextSubjectNote` in `features/learnerHome/lib/subjectProgressCore.js`
+(`test:next-note`, run against the shipped Grade 7 seed): a note filed under a
+section number ("4.2 …") is followed by the next number up; a note with no
+number follows the term plan, resolved row by row with the subject screen's own
+`findNoteForRow`. Numbers come first because a subject with no authored plan
+resolves only some of its notes (Social Studies: 13 of 25), so plan order
+would skip from 4.1 to 6.4. A note in neither order gets no card. The card
+REPLACES the finished note in history, the reader is keyed on the note id so
+the next note opens as a fresh Learn pass, and a locked preview shows the lock
+and no card. It costs two reads, made only when the end is reached.
+
 Tests: `test:topic-quiz-index`, `test:topic-quiz-pick`, `test:topic-suggest`,
 `test:topic-suggest-review`, `test:rules-emulator`,
 `test:rules-collection-coverage`, `test:account-deletion-drift`, plus
