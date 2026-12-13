@@ -5,6 +5,8 @@ description: A simple plan for learners for the December school holiday — rest
 publishedAt: 2026-12-13
 author: ZedExams Team
 tags: [learners, holidays, study-tips]
+image: /blog/december-holiday-cover.jpg
+imageAlt: A girl in school uniform reading a book on a mat under a mango tree
 ---
 
 The December holiday is the longest break of the school year. Use all
