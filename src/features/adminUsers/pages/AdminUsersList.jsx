@@ -20,12 +20,7 @@ import AdminOnlineNow from '../../../components/ui/AdminOnlineNow'
 import {
   ROLE_LABELS, csvFilename, filterUsers, sharedNameIds, sortUsersByJoined, userCsvRows,
 } from '../lib/userListCore'
-
-// One grid for the heading row and every user row. Every column has a fixed
-// width — the old last column was `auto`, so a row with fewer buttons (a
-// deleted account shows only Open) was narrower and pulled the Grade, Status
-// and Joined cells out from under their headings.
-const GRID = 'md:grid-cols-[minmax(0,1fr)_6.5rem_3.5rem_6.5rem_7rem_14rem]'
+import './adminUsersList.css'
 
 function fmtDate(ts) {
   if (!ts) return '—'
@@ -234,14 +229,18 @@ export default function AdminUsersList({ defaultRole = 'all' }) {
         </Card>
       )}
 
-      <Card variant="flat" size="md" className="!p-0 overflow-hidden">
-        <div className={`hidden md:grid ${GRID} gap-4 px-5 py-3 border-b theme-border text-[11px] font-black uppercase tracking-wider theme-text-muted`}>
-          <span>User</span>
-          <span>Role</span>
-          <span>Grade</span>
-          <span>Status</span>
-          <span>Joined</span>
-          <span className="text-right">Actions</span>
+      {/* Columns come from adminUsersList.css: they follow the list's own
+          width, so the sidebar can never squeeze the User column to nothing.
+          Every column but User has a fixed width, so a row with fewer
+          buttons cannot pull the cells out from under their headings. */}
+      <Card variant="flat" size="md" className="!p-0 overflow-hidden admin-users-table">
+        <div data-testid="user-list-head" className="admin-users-head px-5 py-3 border-b theme-border text-[11px] font-black uppercase tracking-wider theme-text-muted">
+          <span data-col="user">User</span>
+          <span data-col="role">Role</span>
+          <span data-col="grade">Grade</span>
+          <span data-col="status">Status</span>
+          <span data-col="joined">Joined</span>
+          <span data-col="actions" className="text-right">Actions</span>
         </div>
         {loading ? (
           <p className="px-5 py-8 text-center text-sm theme-text-muted">Loading users…</p>
@@ -259,9 +258,9 @@ export default function AdminUsersList({ defaultRole = 'all' }) {
               <div
                 key={u.id}
                 data-testid="user-row"
-                className={`border-b theme-border last:border-b-0 px-5 py-3 grid grid-cols-1 ${GRID} gap-2 md:gap-4 items-center ${isDeleted ? 'opacity-60 theme-bg-subtle' : ''}`}
+                className={`admin-users-row border-b theme-border last:border-b-0 px-5 py-3 ${isDeleted ? 'opacity-60 theme-bg-subtle' : ''}`}
               >
-                <div className="min-w-0">
+                <div data-col="user" className="min-w-0">
                   <p className={`font-black theme-text truncate flex items-center gap-1.5 ${isDeleted ? 'line-through' : ''}`}>
                     {isOnline && <span title="Online now" aria-label="Online now" className="h-2 w-2 shrink-0 rounded-full bg-green-500" />}
                     <span className="truncate">{u.displayName || '—'}</span>
@@ -269,18 +268,21 @@ export default function AdminUsersList({ defaultRole = 'all' }) {
                   </p>
                   <p className="text-xs theme-text-muted truncate" title={u.email || ''}>{u.email}</p>
                   {(u.emailVerified === false || sameName.has(u.id)) && (
-                    <p className="text-[11px] font-bold truncate">
-                      {u.emailVerified === false && <span className="text-orange-700">Email not verified</span>}
-                      {u.emailVerified === false && sameName.has(u.id) && <span className="theme-text-muted"> · </span>}
-                      {sameName.has(u.id) && <span className="theme-text-muted">Same name as another account</span>}
+                    <p className="mt-1 flex flex-wrap gap-1 text-[11px] font-bold">
+                      {u.emailVerified === false && (
+                        <span className="rounded-full bg-orange-100 text-orange-800 px-2 py-0.5 whitespace-nowrap">Email not verified</span>
+                      )}
+                      {sameName.has(u.id) && (
+                        <span className="rounded-full theme-bg-subtle theme-text-muted px-2 py-0.5 whitespace-nowrap">Same name as another account</span>
+                      )}
                     </p>
                   )}
                 </div>
-                <div className="text-sm font-bold theme-text whitespace-nowrap">{ROLE_LABELS[u.role] || u.role || '—'}</div>
-                <div className="text-sm theme-text-muted whitespace-nowrap">{u.grade ? `G${u.grade}` : '—'}</div>
-                <div><UserStatusBadge status={status} /></div>
-                <div className="text-xs theme-text-muted whitespace-nowrap">{fmtDate(u.createdAt)}</div>
-                <div className="flex items-center md:justify-end gap-2">
+                <div data-col="role" className="text-sm font-bold theme-text whitespace-nowrap">{ROLE_LABELS[u.role] || u.role || '—'}</div>
+                <div data-col="grade" className="text-sm theme-text-muted whitespace-nowrap">{u.grade ? `G${u.grade}` : '—'}</div>
+                <div data-col="status"><UserStatusBadge status={status} /></div>
+                <div data-col="joined" className="text-xs theme-text-muted whitespace-nowrap">{fmtDate(u.createdAt)}</div>
+                <div data-col="actions" className="flex flex-wrap items-center gap-2">
                   <Link
                     to={`/admin/users/${u.id}`}
                     className="theme-bg-subtle theme-border hover:theme-accent-bg hover:theme-accent-text inline-flex items-center gap-1 rounded-lg border px-2.5 py-1 text-xs font-bold transition-colors"

@@ -1,0 +1,88 @@
+/* ────────────────────────────────────────────────────────────────────────
+   Admin user list (/admin/users, /admin/teachers, /admin/admins).
+
+   The layout follows the WIDTH OF THE LIST, not the viewport. The admin
+   sidebar is ~250px wide, so a viewport breakpoint (`md:`) switched to the
+   six-column row while the list itself was only ~45rem wide. The five fixed
+   columns took all of it and the User column shrank to nothing: one letter
+   of the name, two of the email, and the User and Role headings run into
+   "USEROLE".
+
+   Three layouts, chosen by a container query on `.admin-users-table`:
+     narrow  (< 41rem)  the person on top, role/grade/status/joined on one
+                        line under it, buttons last. No heading row.
+     medium  (41–60rem) the person on the left across two lines; the four
+                        facts on line one, the buttons on line two.
+     wide    (≥ 60rem)  one line per person, six columns.
+
+   The User column never goes below 12rem (14rem wide). A browser with no
+   container-query support keeps the narrow layout, which still shows every
+   name in full.
+   ──────────────────────────────────────────────────────────────────────── */
+
+.admin-users-table {
+  container-type: inline-size;
+}
+
+.admin-users-head {
+  display: none;
+}
+
+.admin-users-row {
+  display: grid;
+  grid-template-columns: auto auto auto minmax(0, 1fr);
+  grid-template-areas:
+    'user user user user'
+    'role grade status joined'
+    'actions actions actions actions';
+  column-gap: 0.75rem;
+  row-gap: 0.5rem;
+  align-items: center;
+}
+
+.admin-users-head > [data-col='user'],
+.admin-users-row > [data-col='user'] { grid-area: user; }
+.admin-users-head > [data-col='role'],
+.admin-users-row > [data-col='role'] { grid-area: role; }
+.admin-users-head > [data-col='grade'],
+.admin-users-row > [data-col='grade'] { grid-area: grade; }
+.admin-users-head > [data-col='status'],
+.admin-users-row > [data-col='status'] { grid-area: status; }
+.admin-users-head > [data-col='joined'],
+.admin-users-row > [data-col='joined'] { grid-area: joined; }
+.admin-users-head > [data-col='actions'],
+.admin-users-row > [data-col='actions'] { grid-area: actions; }
+
+@container (min-width: 41rem) {
+  .admin-users-head,
+  .admin-users-row {
+    display: grid;
+    grid-template-columns: minmax(12rem, 1fr) 6rem 3rem 6rem 6.5rem;
+    column-gap: 1rem;
+  }
+  .admin-users-head {
+    grid-template-areas: 'user role grade status joined';
+  }
+  .admin-users-head > [data-col='actions'] {
+    display: none;
+  }
+  .admin-users-row {
+    grid-template-areas:
+      'user role grade status joined'
+      'user actions actions actions actions';
+  }
+  .admin-users-row > [data-col='actions'] {
+    justify-content: flex-end;
+  }
+}
+
+@container (min-width: 60rem) {
+  .admin-users-head,
+  .admin-users-row {
+    grid-template-columns: minmax(14rem, 1fr) 6.5rem 3.5rem 6.5rem 7rem 14rem;
+    grid-template-areas: 'user role grade status joined actions';
+  }
+  .admin-users-head > [data-col='actions'] {
+    display: block;
+  }
+}
