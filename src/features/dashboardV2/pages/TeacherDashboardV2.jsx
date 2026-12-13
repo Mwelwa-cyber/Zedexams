@@ -74,6 +74,10 @@ export default function TeacherDashboardV2() {
         checklist={filterEntries(CHECKLIST_ITEMS)}
         feed={FEED_ITEMS}
         activity={ACTIVITY_ITEMS}
+        // The preview always plays the part of a brand-new teacher, so the
+        // first-lesson-plan welcome card can be seen here (once per device,
+        // like the tour).
+        welcome={{ firstName: TEACHER.firstName, newAccount: true }}
         onRetryFeed={({ showToast }) => showToast('error', 'Still couldn’t save — check your connection.')}
         renderExtras={({ showToast }) => (
           <PreviewControlPanel

@@ -27,6 +27,9 @@ ensureDashboardFonts()
  *
  * renderExtras({ showToast }) lets the preview page mount its banner +
  * control panel with access to the same toast.
+ *
+ * welcome ({ firstName, newAccount }) is handed to OnboardingTour, which
+ * greets a NEW account with the first-lesson-plan card before the tour.
  */
 export default function DashboardView({
   termChip,
@@ -45,6 +48,7 @@ export default function DashboardView({
   loading = false,
   onRetryFeed,
   banner = null,
+  welcome = null,
   renderExtras,
 }) {
   const [toast, setToast] = useState(null)
@@ -88,7 +92,7 @@ export default function DashboardView({
           banner={banner}
         />
         <Toast toast={toast} />
-        <OnboardingTour isMobile loading={loading} />
+        <OnboardingTour isMobile loading={loading} welcome={welcome} />
         {renderExtras ? renderExtras({ showToast }) : null}
       </>
     )
@@ -133,7 +137,7 @@ export default function DashboardView({
       </div>
 
       <Toast toast={toast} />
-      <OnboardingTour loading={loading} />
+      <OnboardingTour loading={loading} welcome={welcome} />
       {renderExtras ? renderExtras({ showToast }) : null}
     </>
   )

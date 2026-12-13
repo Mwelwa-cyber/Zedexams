@@ -10,6 +10,9 @@
  * surfaces has a home of its own (Explore tiles, /my-results,
  * /profile, the games hub). One view-model hook still feeds every
  * card; sections own their empty/loading states.
+ *
+ * A NEW account also gets WelcomeFirstWin once — a sheet with one button to
+ * Today's Quiz, so the first visit ends in something tried.
  */
 import { useEffect } from 'react'
 import LearnerHeader from '../components/LearnerHeader'
@@ -18,6 +21,7 @@ import { ErrorState } from '../components/LearnerPrimitives'
 import useLearnerDashboard from '../hooks/useLearnerDashboard'
 import ContinueLearningCard from '../sections/ContinueLearningCard'
 import TodaysQuizCard from '../sections/TodaysQuizCard'
+import WelcomeFirstWin from '../components/WelcomeFirstWin'
 import { ExploreGrid, MySubjectsSection } from '../sections/HomeSections'
 import { capture } from '../../../utils/analytics'
 
@@ -60,6 +64,8 @@ export default function LearnerHomePage() {
           </div>
           <ExploreGrid />
           <MySubjectsSection subjects={data?.subjects} activeTerm={activeTerm} loading={loading} />
+          {/* Once, for a new account: one button to Today's Quiz. */}
+          <WelcomeFirstWin />
         </>
       )}
     </>
