@@ -37,18 +37,19 @@ function itemToRow(it, topic) {
 
 console.log('\ngrade-7 seed bundle')
 
-test('55 notes (17 Science + 25 Social Studies + 8 English + 5 Mathematics), 53 quiz banks', () => {
-  assert(bundle.notes.length === 55, `notes=${bundle.notes.length}`)
+test('61 notes (17 Science + 25 Social Studies + 14 English + 5 Mathematics), 59 quiz banks', () => {
+  assert(bundle.notes.length === 61, `notes=${bundle.notes.length}`)
   const bySubject = bundle.notes.reduce((m, n) => ((m[n.subject] = (m[n.subject] || 0) + 1), m), {})
   assert(bySubject['Integrated Science'] === 17, `Integrated Science=${bySubject['Integrated Science']}`)
   assert(bySubject['Social Studies'] === 25, `Social Studies=${bySubject['Social Studies']}`)
   // Conjunctions — the reader engine's reference note, written as a test
   // fixture and once rendered by nothing but a spec and a preview page — plus
-  // the seven Term 1 notes, one for each Term 1 row on the English plan.
-  assert(bySubject.English === 8, `English=${bySubject.English}`)
+  // the seven Term 1 notes and six Term 2 notes, one for each of those rows
+  // on the English plan (Term 2's Conjunctions row opens the reference note).
+  assert(bySubject.English === 14, `English=${bySubject.English}`)
   // Grade 7 Maths Unit 1: one note for each Fractions row on the term plan.
   assert(bySubject.Mathematics === 5, `Mathematics=${bySubject.Mathematics}`)
-  assert(Object.keys(bundle.quizzes).length === 53, `quizzes=${Object.keys(bundle.quizzes).length}`)
+  assert(Object.keys(bundle.quizzes).length === 59, `quizzes=${Object.keys(bundle.quizzes).length}`)
 })
 
 test('every note has Firestore-safe study blocks (write schema)', () => {
@@ -58,7 +59,7 @@ test('every note has Firestore-safe study blocks (write schema)', () => {
   }
 })
 
-test('every quiz item converts cleanly — no dropped questions (480 total)', () => {
+test('every quiz item converts cleanly — no dropped questions (540 total)', () => {
   let total = 0
   for (const [key, items] of Object.entries(bundle.quizzes)) {
     for (const it of items) {
@@ -68,7 +69,7 @@ test('every quiz item converts cleanly — no dropped questions (480 total)', ()
       total++
     }
   }
-  assert(total === 480, `expected 480 questions, got ${total}`)
+  assert(total === 540, `expected 540 questions, got ${total}`)
 })
 
 test('each quiz-linked note references an existing quiz bank (46)', () => {
@@ -81,7 +82,7 @@ test('each quiz-linked note references an existing quiz bank (46)', () => {
       }
     }
   }
-  assert(linked === 53, `expected 53 linked, got ${linked}`)
+  assert(linked === 59, `expected 59 linked, got ${linked}`)
 })
 
 test('Social Studies notes carry their diagrams (≥30 image blocks across ≥24 notes)', () => {
@@ -244,8 +245,14 @@ for (const [key, title] of [
   ['g7eng_n_1_5', '1.5 Adjectives: Comparing Things'],
   ['g7eng_n_1_6', '1.6 Punctuation'],
   ['g7eng_n_1_7', '1.7 Dictation and Spelling'],
+  ['g7eng_n_2_1', '2.1 Debate'],
+  ['g7eng_n_2_2', '2.2 Figures of Speech: Riddles, Proverbs and Idioms'],
+  ['g7eng_n_2_3', '2.3 Reading Aloud'],
+  ['g7eng_n_2_4', '2.4 Using References: Dictionary and Index'],
+  ['g7eng_n_2_5', '2.5 Formal Letters'],
+  ['g7eng_n_2_6', '2.6 Adverbs'],
 ]) {
-  test(`English ${title} is a reader-format Term 1 note with checks and a quiz`, () => {
+  test(`English ${title} is a reader-format note with checks and a quiz`, () => {
     const n = bundle.notes.find((x) => x.seedKey === key)
     assert(n && n.title === title, `${title} note missing or retitled (the term plan opens it by this title)`)
     assert(n.subject === 'English' && n.grade === '7', `filed under ${n.subject} grade ${n.grade}`)

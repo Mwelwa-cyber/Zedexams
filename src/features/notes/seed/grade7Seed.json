@@ -21014,6 +21014,4166 @@
       ]
     },
     {
+      "seedKey": "g7eng_n_2_1",
+      "title": "2.1 Debate",
+      "subject": "English",
+      "grade": "7",
+      "blocks": [
+        {
+          "id": "gl",
+          "type": "glossary",
+          "entries": [
+            {
+              "word": "debate",
+              "meaning": "A formal discussion where two sides argue for and against an idea 🎤",
+              "how": "Each side gives reasons, and judges decide which side argued better.",
+              "examples": [
+                "Our class held a **debate** on whether mobile phones should be allowed in schools."
+              ]
+            },
+            {
+              "word": "motion",
+              "meaning": "The statement that a debate argues about",
+              "how": "A motion usually starts with “This house believes that …”.",
+              "examples": [
+                "The **motion** was: “This house believes that plastic bags should be banned.”"
+              ]
+            },
+            {
+              "word": "proposer",
+              "meaning": "A speaker who argues FOR the motion 👍",
+              "how": "The proposing side agrees with the motion and tries to prove it is right.",
+              "examples": [
+                "Mutale was the first **proposer**, so she spoke first."
+              ]
+            },
+            {
+              "word": "opposer",
+              "meaning": "A speaker who argues AGAINST the motion 👎",
+              "how": "The opposing side disagrees with the motion and shows why it is wrong.",
+              "examples": [
+                "Bwalya was an **opposer** and said phones would distract learners."
+              ]
+            },
+            {
+              "word": "chairperson",
+              "meaning": "The person who controls the debate and keeps order 🔔",
+              "how": "Speakers address the chairperson, not each other.",
+              "examples": [
+                "The **chairperson** called the next speaker to the front."
+              ]
+            },
+            {
+              "word": "timekeeper",
+              "meaning": "The person who watches the clock and warns speakers when time is up ⏱️",
+              "how": "The timekeeper often rings a bell or raises a card.",
+              "examples": [
+                "The **timekeeper** rang the bell after three minutes."
+              ]
+            },
+            {
+              "word": "rebuttal",
+              "meaning": "Answering and knocking down the other side's points",
+              "how": "A good rebuttal says what the other side claimed and why it is weak.",
+              "examples": [
+                "In her **rebuttal**, Natasha showed that the opposer's figures were old."
+              ]
+            },
+            {
+              "word": "point of order",
+              "meaning": "Interrupting to tell the chairperson that a rule has been broken ✋",
+              "how": "Stand and say “Point of order, Madam Chairperson.” The chairperson decides.",
+              "examples": [
+                "Joseph raised a **point of order** because the speaker went over time."
+              ]
+            },
+            {
+              "word": "point of information",
+              "meaning": "A short, polite question or fact offered while someone else is speaking",
+              "how": "The speaker may accept it or say “No, thank you.”",
+              "examples": [
+                "Chanda offered a **point of information** about the cost of solar panels."
+              ]
+            },
+            {
+              "word": "interjection",
+              "meaning": "A short remark that breaks in while someone is speaking",
+              "how": "In a debate, only polite, allowed interjections are accepted.",
+              "examples": [
+                "“On a point of information!” is an **interjection**."
+              ]
+            },
+            {
+              "word": "fact",
+              "meaning": "Something that is true and can be checked 📊",
+              "how": "Facts can be proved with numbers, records or what everyone can see.",
+              "examples": [
+                "It is a **fact** that the Zambezi flows into the Indian Ocean."
+              ]
+            },
+            {
+              "word": "opinion",
+              "meaning": "What a person thinks or feels about something 💭",
+              "how": "An opinion can be supported with facts, but others may disagree.",
+              "examples": [
+                "In my **opinion**, school should start later in the morning."
+              ]
+            }
+          ]
+        },
+        {
+          "id": "ob1",
+          "type": "objectives",
+          "items": [
+            "Explain what a debate is and how it is organised.",
+            "Name the people in a debate and what each one does.",
+            "Use debate formalities: proposing, opposing, points of order and points of information.",
+            "Tell facts from opinions and use both to argue a case politely."
+          ]
+        },
+        {
+          "id": "p1",
+          "type": "paragraph",
+          "text": "A [[debate]] is like a match played with words. Two teams argue about one idea, and judges decide which team gave the better reasons. Debating helps you think clearly, speak confidently and listen to other people, even when you disagree with them."
+        },
+        {
+          "id": "th1",
+          "type": "think",
+          "lines": [
+            "Should learners be allowed to bring mobile phones to school? Think of one reason FOR and one reason AGAINST."
+          ]
+        },
+        {
+          "id": "h1",
+          "type": "heading",
+          "level": 2,
+          "text": "What is a debate? 🎤"
+        },
+        {
+          "id": "p2",
+          "type": "paragraph",
+          "text": "Every debate is about a [[motion]]. The motion is a statement that one side supports and the other side rejects. Motions usually begin with the words “This house believes that …”, where “this house” means everyone present."
+        },
+        {
+          "id": "b1",
+          "type": "bullets",
+          "items": [
+            "This house believes that mobile phones should be allowed in schools.",
+            "This house believes that Zambia should use more solar power.",
+            "This house believes that every school should give learners a free lunch.",
+            "This house believes that plastic bags should be banned.",
+            "This house believes that local foods are better than imported foods."
+          ]
+        },
+        {
+          "id": "ki1",
+          "type": "keyidea",
+          "text": "Choose motions about issues that matter to the whole country, such as health, education, the environment and food."
+        },
+        {
+          "id": "pr1",
+          "type": "practice",
+          "q": "Which of these is a debate motion?",
+          "options": [
+            {
+              "text": "Solar power in Zambia.",
+              "correct": false
+            },
+            {
+              "text": "This house believes that Zambia should use more solar power.",
+              "correct": true
+            },
+            {
+              "text": "What is solar power?",
+              "correct": false
+            }
+          ],
+          "correctNote": "✓ Correct! A motion is a full statement that one side can support and the other can reject."
+        },
+        {
+          "id": "h2",
+          "type": "heading",
+          "level": 2,
+          "text": "The people in a debate 👥"
+        },
+        {
+          "id": "tb1",
+          "type": "table",
+          "headers": [
+            "Person",
+            "What they do"
+          ],
+          "rows": [
+            {
+              "cells": [
+                "Chairperson",
+                "Opens the debate, introduces the motion, calls each speaker and keeps order."
+              ]
+            },
+            {
+              "cells": [
+                "Timekeeper",
+                "Times each speech and rings a bell when time is nearly up and when it is over."
+              ]
+            },
+            {
+              "cells": [
+                "Proposers",
+                "The team that supports the motion. They speak FOR it."
+              ]
+            },
+            {
+              "cells": [
+                "Opposers",
+                "The team that disagrees with the motion. They speak AGAINST it."
+              ]
+            },
+            {
+              "cells": [
+                "Judges",
+                "Listen carefully, give marks and announce the winning side."
+              ]
+            },
+            {
+              "cells": [
+                "Audience (the floor)",
+                "Listens and may ask questions when the chairperson allows it."
+              ]
+            }
+          ]
+        },
+        {
+          "id": "t1",
+          "type": "tip",
+          "lines": [
+            "Speakers always talk to the chairperson, not to the other team: “Madam Chairperson, my opponent says …”"
+          ]
+        },
+        {
+          "id": "pr2",
+          "type": "practice",
+          "q": "Who argues AGAINST the motion?",
+          "options": [
+            {
+              "text": "The proposers",
+              "correct": false
+            },
+            {
+              "text": "The opposers",
+              "correct": true
+            },
+            {
+              "text": "The timekeeper",
+              "correct": false
+            }
+          ],
+          "correctNote": "✓ Correct! The opposers reject the motion."
+        },
+        {
+          "id": "h3",
+          "type": "heading",
+          "level": 2,
+          "text": "How a debate runs 🔁"
+        },
+        {
+          "id": "fl1",
+          "type": "flow",
+          "steps": [
+            {
+              "text": "The chairperson opens",
+              "note": "Greets everyone, reads the motion and introduces the teams."
+            },
+            {
+              "text": "First proposer",
+              "note": "Explains the motion and gives the proposers' main points."
+            },
+            {
+              "text": "First opposer",
+              "note": "Explains why the motion is wrong and gives the opposers' main points."
+            },
+            {
+              "text": "Second proposer and second opposer",
+              "note": "Add new points and answer the other side."
+            },
+            {
+              "text": "Questions from the floor",
+              "note": "The audience asks questions if the chairperson allows it."
+            },
+            {
+              "text": "Summing up",
+              "note": "One speaker from each side gives a short rebuttal and summary. The opposers usually go first, the proposers last."
+            },
+            {
+              "text": "The judges decide",
+              "note": "They add up the marks and announce the winning side."
+            }
+          ]
+        },
+        {
+          "id": "p3",
+          "type": "paragraph",
+          "text": "A good speech has a clear opening, two or three strong points and a short ending. In your [[rebuttal]], say what the other side claimed, then show why it is weak."
+        },
+        {
+          "id": "ex1",
+          "type": "picture",
+          "caption": "How to open a speech",
+          "lines": [
+            "“Madam Chairperson, honourable judges, my fellow debaters, ladies and gentlemen, good afternoon.”",
+            "“My name is Mapalo Banda, and I am the first proposer of the motion that mobile phones should be allowed in schools.”"
+          ]
+        },
+        {
+          "id": "h4",
+          "type": "heading",
+          "level": 2,
+          "text": "Debate formalities: proposing, opposing and interrupting ✋"
+        },
+        {
+          "id": "p4",
+          "type": "paragraph",
+          "text": "A debate follows rules. You may only interrupt a speaker in two polite ways."
+        },
+        {
+          "id": "tb2",
+          "type": "table",
+          "headers": [
+            "Formality",
+            "When to use it",
+            "What to say"
+          ],
+          "rows": [
+            {
+              "cells": [
+                "Proposing",
+                "You support the motion.",
+                "“I stand here to propose the motion that …”"
+              ]
+            },
+            {
+              "cells": [
+                "Opposing",
+                "You reject the motion.",
+                "“I stand here to oppose the motion that …”"
+              ]
+            },
+            {
+              "cells": [
+                "Point of order",
+                "A rule is broken, for example a speaker is rude or over time.",
+                "“Point of order, Madam Chairperson.”"
+              ]
+            },
+            {
+              "cells": [
+                "Point of information",
+                "You want to add a short fact or question during someone's speech.",
+                "“On a point of information.”"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "p5",
+          "type": "paragraph",
+          "text": "A [[point of order]] goes to the chairperson, who decides if the rule was broken. A [[point of information]] is an [[interjection]] that the speaker may accept (“Yes, go ahead”) or turn down (“No, thank you, please sit down”)."
+        },
+        {
+          "id": "mk1",
+          "type": "mistake",
+          "wrong": "Shouting “That's a lie!” while the other team is speaking.",
+          "correct": "Stand and say politely: “On a point of information, Madam Chairperson.” Then wait to be allowed to speak."
+        },
+        {
+          "id": "pr3",
+          "type": "practice",
+          "q": "A speaker is still talking after the bell. What should you say?",
+          "options": [
+            {
+              "text": "“Sit down, you are finished!”",
+              "correct": false
+            },
+            {
+              "text": "“Point of order, Madam Chairperson.”",
+              "correct": true
+            },
+            {
+              "text": "“I beg to differ.”",
+              "correct": false
+            }
+          ],
+          "correctNote": "✓ Correct! A broken rule calls for a point of order, said to the chairperson."
+        },
+        {
+          "id": "h5",
+          "type": "heading",
+          "level": 2,
+          "text": "Facts and opinions 📊💭"
+        },
+        {
+          "id": "p6",
+          "type": "paragraph",
+          "text": "A [[fact]] can be checked and proved. An [[opinion]] is what someone thinks. Strong debaters support their opinions with facts."
+        },
+        {
+          "id": "tb3",
+          "type": "table",
+          "headers": [
+            "Fact",
+            "Opinion"
+          ],
+          "rows": [
+            {
+              "cells": [
+                "Zambia gets plenty of sunshine for most of the year.",
+                "Solar power is the best kind of power."
+              ]
+            },
+            {
+              "cells": [
+                "Plastic bags can block drains and cause flooding.",
+                "Plastic bags are ugly."
+              ]
+            },
+            {
+              "cells": [
+                "Kapenta is a good source of protein.",
+                "Kapenta tastes better than chicken."
+              ]
+            }
+          ]
+        },
+        {
+          "id": "t2",
+          "type": "tip",
+          "lines": [
+            "Signal words for opinions: I think, I believe, in my opinion, I feel. Signal words for facts: records show, it is known that, according to."
+          ]
+        },
+        {
+          "id": "pr4",
+          "type": "practice",
+          "q": "Which sentence is a fact?",
+          "options": [
+            {
+              "text": "Football is the most exciting sport.",
+              "correct": false
+            },
+            {
+              "text": "The Zambezi is the longest river in Zambia.",
+              "correct": true
+            },
+            {
+              "text": "Lunch at school is boring.",
+              "correct": false
+            }
+          ],
+          "correctNote": "✓ Correct! This can be checked in an atlas, so it is a fact."
+        },
+        {
+          "id": "h6",
+          "type": "heading",
+          "level": 2,
+          "text": "Polite and persuasive language 🗣️"
+        },
+        {
+          "id": "p7",
+          "type": "paragraph",
+          "text": "You can disagree strongly and still be polite. Attack the idea, never the person."
+        },
+        {
+          "id": "b2",
+          "type": "bullets",
+          "items": [
+            "To disagree: “I beg to differ.” “With respect, my opponent is mistaken.”",
+            "To add a point: “Furthermore …” “In addition …” “What is more …”",
+            "To give evidence: “For example …” “According to …”",
+            "To answer the other side: “My opponent claimed that … but …”",
+            "To end: “For these reasons, I urge you to support the motion.”"
+          ]
+        },
+        {
+          "id": "mk2",
+          "type": "mistake",
+          "wrong": "“My opponent is stupid and does not know anything.”",
+          "correct": "Never insult a person. Say: “With respect, my opponent's point is weak, because …”"
+        },
+        {
+          "id": "h7",
+          "type": "heading",
+          "level": 2,
+          "text": "How a debate is judged 🏆"
+        },
+        {
+          "id": "b3",
+          "type": "bullets",
+          "items": [
+            "Content: strong points supported by facts and examples.",
+            "Rebuttal: how well the team answered the other side.",
+            "Delivery: a clear, loud voice, eye contact and confidence.",
+            "Manners: polite language and following the rules.",
+            "Time: finishing within the time allowed."
+          ]
+        },
+        {
+          "id": "h8",
+          "type": "heading",
+          "level": 2,
+          "text": "Words to know 📖"
+        },
+        {
+          "id": "kt1",
+          "type": "keyterms",
+          "rows": [
+            {
+              "term": "Motion",
+              "def": "the statement being debated: “This house believes that …”"
+            },
+            {
+              "term": "Proposers",
+              "def": "the team FOR the motion"
+            },
+            {
+              "term": "Opposers",
+              "def": "the team AGAINST the motion"
+            },
+            {
+              "term": "Point of order",
+              "def": "an interruption to say a rule has been broken"
+            },
+            {
+              "term": "Point of information",
+              "def": "a short, polite fact or question during a speech"
+            },
+            {
+              "term": "Rebuttal",
+              "def": "answering and knocking down the other side's points"
+            }
+          ]
+        },
+        {
+          "id": "su1",
+          "type": "summary",
+          "items": [
+            "A debate argues about a motion: proposers are FOR, opposers are AGAINST.",
+            "The chairperson keeps order, the timekeeper keeps time, the judges decide.",
+            "Interrupt only with a point of order or a point of information, politely.",
+            "Support opinions with facts. Disagree with ideas, never insult people."
+          ]
+        },
+        {
+          "id": "h9",
+          "type": "heading",
+          "level": 2,
+          "text": "Check yourself ✏️"
+        },
+        {
+          "id": "sc1",
+          "type": "sectioncheck",
+          "q": "Who controls a debate and calls each speaker?",
+          "options": [
+            {
+              "text": "The timekeeper",
+              "correct": false
+            },
+            {
+              "text": "The chairperson",
+              "correct": true
+            },
+            {
+              "text": "The first proposer",
+              "correct": false
+            }
+          ],
+          "remediation": {
+            "explain": "The [[chairperson]] runs the debate. The [[timekeeper]] only watches the time.",
+            "example": "The chairperson said, “I now call upon the first opposer.”",
+            "retryQ": "Try again: Who rings the bell when a speaker's time is up?",
+            "retryOptions": [
+              {
+                "text": "The chairperson",
+                "correct": false
+              },
+              {
+                "text": "The timekeeper",
+                "correct": true
+              },
+              {
+                "text": "The judges",
+                "correct": false
+              }
+            ],
+            "retryHint": "Hint: the person whose job is the clock."
+          }
+        },
+        {
+          "id": "sc2",
+          "type": "sectioncheck",
+          "q": "Which sentence is an opinion?",
+          "options": [
+            {
+              "text": "Lusaka is the capital city of Zambia.",
+              "correct": false
+            },
+            {
+              "text": "I believe school holidays should be longer.",
+              "correct": true
+            },
+            {
+              "text": "Zambia has ten provinces.",
+              "correct": false
+            }
+          ],
+          "remediation": {
+            "explain": "An [[opinion]] tells what someone thinks. “I believe” is a signal word for an opinion.",
+            "example": "In my opinion, music lessons are the most fun.",
+            "retryQ": "Try again: Which is a fact?",
+            "retryOptions": [
+              {
+                "text": "Mangoes are the nicest fruit.",
+                "correct": false
+              },
+              {
+                "text": "Victoria Falls is on the Zambezi River.",
+                "correct": true
+              },
+              {
+                "text": "Science is too hard.",
+                "correct": false
+              }
+            ],
+            "retryHint": "Hint: which one can you check in a book or atlas?"
+          }
+        },
+        {
+          "id": "sc3",
+          "type": "sectioncheck",
+          "q": "You want to add a short fact while the other team is speaking. You say:",
+          "options": [
+            {
+              "text": "“Point of order!”",
+              "correct": false
+            },
+            {
+              "text": "“On a point of information.”",
+              "correct": true
+            },
+            {
+              "text": "“You are wrong!”",
+              "correct": false
+            }
+          ],
+          "remediation": {
+            "explain": "A [[point of information]] adds a fact or question. A [[point of order]] is only for a broken rule.",
+            "example": "“On a point of information: solar panels now cost less than before.”",
+            "retryQ": "Try again: A speaker uses rude words about the other team. You say:",
+            "retryOptions": [
+              {
+                "text": "“Point of order, Madam Chairperson.”",
+                "correct": true
+              },
+              {
+                "text": "“On a point of information.”",
+                "correct": false
+              },
+              {
+                "text": "“I beg to differ.”",
+                "correct": false
+              }
+            ],
+            "retryHint": "Hint: a rule has been broken."
+          }
+        },
+        {
+          "id": "qc1",
+          "type": "quickcheck",
+          "level": "Easy",
+          "q": "What is the difference between a proposer and an opposer?",
+          "a": "A proposer argues for the motion. An opposer argues against it."
+        },
+        {
+          "id": "qc2",
+          "type": "quickcheck",
+          "level": "Medium",
+          "q": "Write the opening line a first opposer could use for the motion “This house believes that plastic bags should be banned.”",
+          "a": "Possible answer: “Madam Chairperson, honourable judges, ladies and gentlemen, I stand here to oppose the motion that plastic bags should be banned.”"
+        },
+        {
+          "id": "qc3",
+          "type": "quickcheck",
+          "level": "Medium",
+          "q": "Turn this opinion into a stronger argument by adding a fact: “Solar power is good for Zambia.”",
+          "a": "Possible answer: “Solar power is good for Zambia because the country gets plenty of sunshine for most of the year.”"
+        },
+        {
+          "id": "qc4",
+          "type": "quickcheck",
+          "level": "Hard",
+          "q": "Write two points FOR and two points AGAINST the motion “This house believes that every school should give learners a free lunch.”",
+          "a": "Possible answer. For: hungry learners cannot concentrate; a free meal keeps more children in school. Against: it costs a lot of money; that money could buy books and desks."
+        },
+        {
+          "id": "qz1",
+          "type": "quiz",
+          "quizKey": "2.1 Debate",
+          "quizTitle": "2.1 Debate — Practice Quiz",
+          "questionCount": 10
+        },
+        {
+          "id": "xm1",
+          "type": "exam",
+          "q": "Exam alert: questions often ask you to name the people in a debate, tell facts from opinions, or choose the polite way to interrupt.",
+          "a": "Motion = the statement. Proposers FOR, opposers AGAINST. Chairperson keeps order, timekeeper keeps time. Point of order = rule broken. Point of information = short fact or question. Facts can be checked; opinions are beliefs."
+        }
+      ]
+    },
+    {
+      "seedKey": "g7eng_n_2_2",
+      "title": "2.2 Figures of Speech: Riddles, Proverbs and Idioms",
+      "subject": "English",
+      "grade": "7",
+      "blocks": [
+        {
+          "id": "gl",
+          "type": "glossary",
+          "entries": [
+            {
+              "word": "figure of speech",
+              "meaning": "Words used in a special, non-ordinary way to make speech lively or wise ✨",
+              "how": "Riddles, proverbs and idioms are all figures of speech.",
+              "examples": [
+                "“It's raining cats and dogs” is a **figure of speech** for very heavy rain."
+              ]
+            },
+            {
+              "word": "riddle",
+              "meaning": "A puzzling question or statement that describes something in a hidden way 🧩",
+              "how": "Listen for clues, then guess what is being described.",
+              "examples": [
+                "“My house has no door.” The answer to this **riddle** is an egg."
+              ]
+            },
+            {
+              "word": "proverb",
+              "meaning": "A short, well-known saying that gives advice or teaches a lesson 🦉",
+              "how": "Proverbs are passed down from elders and carry wisdom.",
+              "examples": [
+                "“Many hands make light work” is a **proverb** about working together."
+              ]
+            },
+            {
+              "word": "idiom",
+              "meaning": "A group of words whose meaning is different from the meanings of the separate words 💬",
+              "how": "You cannot work out an idiom word by word. You have to learn it.",
+              "examples": [
+                "“Break the ice” is an **idiom** meaning to start a friendly conversation."
+              ]
+            },
+            {
+              "word": "literal",
+              "meaning": "Meaning exactly what the words say, nothing more",
+              "how": "The literal meaning of “under the weather” would be standing under the sky.",
+              "examples": [
+                "Do not take an idiom **literally**."
+              ]
+            },
+            {
+              "word": "wisdom",
+              "meaning": "Good sense and knowledge gained from experience 📜",
+              "how": "Elders share wisdom through stories and proverbs.",
+              "examples": [
+                "Grandmother's proverbs are full of **wisdom**."
+              ]
+            },
+            {
+              "word": "clue",
+              "meaning": "A piece of information that helps you find an answer 🔍",
+              "how": "Riddles hide clues about shape, colour, sound or use.",
+              "examples": [
+                "The **clue** “it has teeth but cannot bite” points to a comb."
+              ]
+            }
+          ]
+        },
+        {
+          "id": "ob1",
+          "type": "objectives",
+          "items": [
+            "Explain what riddles, proverbs and idioms are.",
+            "Work out the answers to riddles and the meanings of proverbs and idioms.",
+            "Tell a riddle, a proverb and an idiom apart.",
+            "Use riddles, proverbs and idioms correctly in speech and writing."
+          ]
+        },
+        {
+          "id": "p1",
+          "type": "paragraph",
+          "text": "In many Zambian homes, children sit around the fire in the evening while elders tell stories, ask riddles and share proverbs. These are all kinds of [[figure of speech]]: ways of using words that make speech clever, wise or colourful. English has them too, and good speakers use them well."
+        },
+        {
+          "id": "th1",
+          "type": "think",
+          "lines": [
+            "Has an elder ever given you advice in a short saying? What did it mean?"
+          ]
+        },
+        {
+          "id": "h1",
+          "type": "heading",
+          "level": 2,
+          "text": "Riddles: guess what it is 🧩"
+        },
+        {
+          "id": "p2",
+          "type": "paragraph",
+          "text": "A [[riddle]] describes something in a hidden way. The listener uses each [[clue]] to guess the answer. Riddles train you to think carefully and to notice details."
+        },
+        {
+          "id": "tb1",
+          "type": "table",
+          "headers": [
+            "Riddle",
+            "Answer"
+          ],
+          "rows": [
+            {
+              "cells": [
+                "My house has no door and no window.",
+                "an egg"
+              ]
+            },
+            {
+              "cells": [
+                "I have teeth, but I cannot bite.",
+                "a comb"
+              ]
+            },
+            {
+              "cells": [
+                "I go all around the house, but I never go inside.",
+                "a path"
+              ]
+            },
+            {
+              "cells": [
+                "I have a head and a tail, but no body.",
+                "a coin"
+              ]
+            },
+            {
+              "cells": [
+                "I run all day and all night, but I have no legs.",
+                "a river"
+              ]
+            },
+            {
+              "cells": [
+                "The more you take, the more you leave behind.",
+                "footsteps"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "t1",
+          "type": "tip",
+          "lines": [
+            "To solve a riddle, ask yourself: What shape is it? What does it do? Where would I find it?"
+          ]
+        },
+        {
+          "id": "pr1",
+          "type": "practice",
+          "q": "“I have teeth, but I cannot bite.” What am I?",
+          "options": [
+            {
+              "text": "a dog",
+              "correct": false
+            },
+            {
+              "text": "a comb",
+              "correct": true
+            },
+            {
+              "text": "a baby",
+              "correct": false
+            }
+          ],
+          "correctNote": "✓ Correct! A comb has teeth but cannot bite."
+        },
+        {
+          "id": "h2",
+          "type": "heading",
+          "level": 2,
+          "text": "Proverbs: short sayings full of wisdom 🦉"
+        },
+        {
+          "id": "p3",
+          "type": "paragraph",
+          "text": "A [[proverb]] is a short saying that teaches a lesson. Proverbs carry the [[wisdom]] of the elders. We use them to give advice or to sum up a situation."
+        },
+        {
+          "id": "tb2",
+          "type": "table",
+          "headers": [
+            "Proverb",
+            "Meaning"
+          ],
+          "rows": [
+            {
+              "cells": [
+                "Many hands make light work.",
+                "A job is easier when many people help."
+              ]
+            },
+            {
+              "cells": [
+                "Look before you leap.",
+                "Think carefully before you act."
+              ]
+            },
+            {
+              "cells": [
+                "Don't count your chickens before they hatch.",
+                "Do not rely on something good before it has happened."
+              ]
+            },
+            {
+              "cells": [
+                "Actions speak louder than words.",
+                "What you do shows more than what you say."
+              ]
+            },
+            {
+              "cells": [
+                "Where there's a will, there's a way.",
+                "If you really want something, you will find a way to do it."
+              ]
+            },
+            {
+              "cells": [
+                "Too many cooks spoil the broth.",
+                "When too many people try to control a job, it goes wrong."
+              ]
+            }
+          ]
+        },
+        {
+          "id": "p4",
+          "type": "paragraph",
+          "text": "African peoples have many proverbs too. Here are three that are known across the continent, given in English:"
+        },
+        {
+          "id": "tb3",
+          "type": "table",
+          "headers": [
+            "African proverb",
+            "Meaning"
+          ],
+          "rows": [
+            {
+              "cells": [
+                "It takes a village to raise a child.",
+                "Everyone in a community helps to bring up its children."
+              ]
+            },
+            {
+              "cells": [
+                "When elephants fight, it is the grass that suffers.",
+                "When powerful people quarrel, ordinary people get hurt."
+              ]
+            },
+            {
+              "cells": [
+                "If you want to go fast, go alone. If you want to go far, go together.",
+                "Working with others takes longer but achieves more."
+              ]
+            }
+          ]
+        },
+        {
+          "id": "ex1",
+          "type": "picture",
+          "caption": "Using a proverb in speech",
+          "lines": [
+            "Mrs Mwale saw the whole class sweeping the hall together.",
+            "She smiled and said, “Well done, everyone. Many hands make light work!”"
+          ]
+        },
+        {
+          "id": "pr2",
+          "type": "practice",
+          "q": "Which proverb fits a team cleaning a classroom quickly together?",
+          "options": [
+            {
+              "text": "Look before you leap.",
+              "correct": false
+            },
+            {
+              "text": "Many hands make light work.",
+              "correct": true
+            },
+            {
+              "text": "Too many cooks spoil the broth.",
+              "correct": false
+            }
+          ],
+          "correctNote": "✓ Correct! Many helpers make a job easier."
+        },
+        {
+          "id": "h3",
+          "type": "heading",
+          "level": 2,
+          "text": "Idioms: words that don't mean what they say 💬"
+        },
+        {
+          "id": "p5",
+          "type": "paragraph",
+          "text": "An [[idiom]] is a group of words with a special meaning. If you read it word for word, its [[literal]] meaning makes no sense. You have to learn what the whole idiom means."
+        },
+        {
+          "id": "tb4",
+          "type": "table",
+          "headers": [
+            "Idiom",
+            "Meaning",
+            "Example"
+          ],
+          "rows": [
+            {
+              "cells": [
+                "a piece of cake",
+                "very easy",
+                "The spelling test was a piece of cake."
+              ]
+            },
+            {
+              "cells": [
+                "break the ice",
+                "start a friendly conversation with new people",
+                "Bupe told a joke to break the ice on her first day."
+              ]
+            },
+            {
+              "cells": [
+                "under the weather",
+                "feeling a little ill",
+                "Musonda stayed home because he was under the weather."
+              ]
+            },
+            {
+              "cells": [
+                "let the cat out of the bag",
+                "tell a secret by mistake",
+                "Chanda let the cat out of the bag about the surprise party."
+              ]
+            },
+            {
+              "cells": [
+                "cost an arm and a leg",
+                "be very expensive",
+                "That new phone costs an arm and a leg."
+              ]
+            },
+            {
+              "cells": [
+                "once in a blue moon",
+                "very rarely",
+                "We eat pizza once in a blue moon."
+              ]
+            },
+            {
+              "cells": [
+                "hit the books",
+                "study hard",
+                "With exams next week, it's time to hit the books."
+              ]
+            },
+            {
+              "cells": [
+                "raining cats and dogs",
+                "raining very heavily",
+                "Take an umbrella, it's raining cats and dogs!"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "mk1",
+          "type": "mistake",
+          "wrong": "“Musonda is under the weather, so he is standing outside in the rain.”",
+          "correct": "Do not take an idiom literally. “Under the weather” means feeling ill: “Musonda is under the weather, so he is resting at home.”"
+        },
+        {
+          "id": "pr3",
+          "type": "practice",
+          "q": "“The maths test was a piece of cake.” This means the test was",
+          "options": [
+            {
+              "text": "about food",
+              "correct": false
+            },
+            {
+              "text": "very easy",
+              "correct": true
+            },
+            {
+              "text": "very long",
+              "correct": false
+            }
+          ],
+          "correctNote": "✓ Correct! A piece of cake means very easy."
+        },
+        {
+          "id": "h4",
+          "type": "heading",
+          "level": 2,
+          "text": "Telling them apart 🔎"
+        },
+        {
+          "id": "tb5",
+          "type": "table",
+          "headers": [
+            "Figure of speech",
+            "What it does",
+            "Example"
+          ],
+          "rows": [
+            {
+              "cells": [
+                "Riddle",
+                "asks you to guess something described in a hidden way",
+                "I have a head and a tail, but no body."
+              ]
+            },
+            {
+              "cells": [
+                "Proverb",
+                "gives advice or a lesson in a short saying",
+                "Look before you leap."
+              ]
+            },
+            {
+              "cells": [
+                "Idiom",
+                "has a meaning different from its words",
+                "It's raining cats and dogs."
+              ]
+            }
+          ]
+        },
+        {
+          "id": "ki1",
+          "type": "keyidea",
+          "text": "Riddle → guess the answer. Proverb → learn the lesson. Idiom → learn the hidden meaning."
+        },
+        {
+          "id": "t2",
+          "type": "tip",
+          "lines": [
+            "Use proverbs and idioms where they fit, one or two at a time. Too many make your speech sound strange."
+          ]
+        },
+        {
+          "id": "h5",
+          "type": "heading",
+          "level": 2,
+          "text": "Words to know 📖"
+        },
+        {
+          "id": "kt1",
+          "type": "keyterms",
+          "rows": [
+            {
+              "term": "Riddle",
+              "def": "a puzzle that describes something in a hidden way"
+            },
+            {
+              "term": "Proverb",
+              "def": "a short wise saying that gives advice"
+            },
+            {
+              "term": "Idiom",
+              "def": "words whose meaning is different from the separate words"
+            },
+            {
+              "term": "Literal",
+              "def": "meaning exactly what the words say"
+            }
+          ]
+        },
+        {
+          "id": "su1",
+          "type": "summary",
+          "items": [
+            "Riddles hide an answer in clues: think about shape, use and place.",
+            "Proverbs teach lessons: many hands make light work, look before you leap.",
+            "Idioms have hidden meanings: a piece of cake means very easy.",
+            "Never take an idiom literally. Use figures of speech where they fit."
+          ]
+        },
+        {
+          "id": "h6",
+          "type": "heading",
+          "level": 2,
+          "text": "Check yourself ✏️"
+        },
+        {
+          "id": "sc1",
+          "type": "sectioncheck",
+          "q": "“Look before you leap” is",
+          "options": [
+            {
+              "text": "a riddle",
+              "correct": false
+            },
+            {
+              "text": "a proverb",
+              "correct": true
+            },
+            {
+              "text": "an idiom",
+              "correct": false
+            }
+          ],
+          "remediation": {
+            "explain": "A [[proverb]] gives advice. This one tells you to think before you act.",
+            "example": "“Actions speak louder than words” is another proverb.",
+            "retryQ": "Try again: “Many hands make light work” is",
+            "retryOptions": [
+              {
+                "text": "a riddle",
+                "correct": false
+              },
+              {
+                "text": "a proverb",
+                "correct": true
+              },
+              {
+                "text": "a question",
+                "correct": false
+              }
+            ],
+            "retryHint": "Hint: it gives a lesson about working together."
+          }
+        },
+        {
+          "id": "sc2",
+          "type": "sectioncheck",
+          "q": "“Chanda let the cat out of the bag.” This means Chanda",
+          "options": [
+            {
+              "text": "freed a cat",
+              "correct": false
+            },
+            {
+              "text": "told a secret by mistake",
+              "correct": true
+            },
+            {
+              "text": "bought a new bag",
+              "correct": false
+            }
+          ],
+          "remediation": {
+            "explain": "This is an [[idiom]]. Its meaning is not [[literal]]: it means telling a secret by mistake.",
+            "example": "Natasha let the cat out of the bag about her brother's birthday present.",
+            "retryQ": "Try again: “The new bicycle cost an arm and a leg.” It was",
+            "retryOptions": [
+              {
+                "text": "very cheap",
+                "correct": false
+              },
+              {
+                "text": "very expensive",
+                "correct": true
+              },
+              {
+                "text": "broken",
+                "correct": false
+              }
+            ],
+            "retryHint": "Hint: you would not want to pay with an arm and a leg!"
+          }
+        },
+        {
+          "id": "sc3",
+          "type": "sectioncheck",
+          "q": "“I run all day and all night, but I have no legs.” What am I?",
+          "options": [
+            {
+              "text": "a river",
+              "correct": true
+            },
+            {
+              "text": "a cheetah",
+              "correct": false
+            },
+            {
+              "text": "a bicycle",
+              "correct": false
+            }
+          ],
+          "remediation": {
+            "explain": "In this [[riddle]], the [[clue]] “no legs” rules out animals. A river keeps flowing day and night.",
+            "example": "“I go all around the house, but I never go inside.” A path.",
+            "retryQ": "Try again: “My house has no door and no window.” What am I?",
+            "retryOptions": [
+              {
+                "text": "a hut",
+                "correct": false
+              },
+              {
+                "text": "an egg",
+                "correct": true
+              },
+              {
+                "text": "a box",
+                "correct": false
+              }
+            ],
+            "retryHint": "Hint: something that hatches."
+          }
+        },
+        {
+          "id": "qc1",
+          "type": "quickcheck",
+          "level": "Easy",
+          "q": "What does “once in a blue moon” mean? Use it in a sentence.",
+          "a": "It means very rarely. Example: My uncle visits us once in a blue moon."
+        },
+        {
+          "id": "qc2",
+          "type": "quickcheck",
+          "level": "Medium",
+          "q": "Explain the proverb “When elephants fight, it is the grass that suffers.”",
+          "a": "When powerful people quarrel, ordinary people who are not part of the fight get hurt."
+        },
+        {
+          "id": "qc3",
+          "type": "quickcheck",
+          "level": "Medium",
+          "q": "Make up your own riddle about something in your home, and give the answer.",
+          "a": "Possible answer: “I have four legs but I cannot walk. You sit on me.” A chair."
+        },
+        {
+          "id": "qc4",
+          "type": "quickcheck",
+          "level": "Hard",
+          "q": "Write a short paragraph about preparing for exams that uses one proverb and one idiom correctly.",
+          "a": "Possible answer: Exams start next week, so it is time to hit the books. My friends and I will study together, because many hands make light work."
+        },
+        {
+          "id": "qz1",
+          "type": "quiz",
+          "quizKey": "2.2 Figures of Speech: Riddles, Proverbs and Idioms",
+          "quizTitle": "2.2 Figures of Speech: Riddles, Proverbs and Idioms — Practice Quiz",
+          "questionCount": 10
+        },
+        {
+          "id": "xm1",
+          "type": "exam",
+          "q": "Exam alert: you may be asked to explain a proverb, give the meaning of an idiom, answer a riddle, or say which figure of speech a sentence is.",
+          "a": "Riddle = guess the hidden answer. Proverb = short wise saying with a lesson. Idiom = meaning differs from the words (piece of cake = easy; under the weather = ill; cost an arm and a leg = expensive)."
+        }
+      ]
+    },
+    {
+      "seedKey": "g7eng_n_2_3",
+      "title": "2.3 Reading Aloud",
+      "subject": "English",
+      "grade": "7",
+      "blocks": [
+        {
+          "id": "gl",
+          "type": "glossary",
+          "entries": [
+            {
+              "word": "reading aloud",
+              "meaning": "Reading a text out loud so that other people can hear and understand it 📢",
+              "how": "Good reading aloud is clear, lively and not too fast.",
+              "examples": [
+                "Mr Banda asked Chipo to do the **reading aloud** for the class."
+              ]
+            },
+            {
+              "word": "pace",
+              "meaning": "How fast or slowly you read or speak 🐢",
+              "how": "Read a little slower than you talk, so listeners can follow.",
+              "examples": [
+                "Bwalya read at a good **pace**, not too fast and not too slow."
+              ]
+            },
+            {
+              "word": "volume",
+              "meaning": "How loud or soft your voice is 🔊",
+              "how": "Speak loud enough for the person at the back of the room.",
+              "examples": [
+                "Raise your **volume** so the whole class can hear you."
+              ]
+            },
+            {
+              "word": "pronunciation",
+              "meaning": "The way you say the sounds of a word 👄",
+              "how": "Say every word clearly and finish the endings of words.",
+              "examples": [
+                "Check the **pronunciation** of hard words before you read."
+              ]
+            },
+            {
+              "word": "intonation",
+              "meaning": "The rise and fall of your voice as you speak 🎵",
+              "how": "Your voice goes up for some questions and down for statements.",
+              "examples": [
+                "Good **intonation** makes your reading sound like real speech."
+              ]
+            },
+            {
+              "word": "stress",
+              "meaning": "Saying one word, or part of a word, more strongly than the others 💪",
+              "how": "Stress the most important word in the sentence.",
+              "examples": [
+                "Put the **stress** on the word that carries the meaning."
+              ]
+            },
+            {
+              "word": "phrasing",
+              "meaning": "Reading words in small, meaningful groups instead of one word at a time 🧩",
+              "how": "Group words that belong together, like “at the market”.",
+              "examples": [
+                "Her **phrasing** was smooth: “in the morning / we went to school”."
+              ]
+            },
+            {
+              "word": "expression",
+              "meaning": "Using your voice to show feelings such as joy, fear or surprise 😮",
+              "how": "Let your voice match the feeling of the words.",
+              "examples": [
+                "Mutale read the exciting part with great **expression**."
+              ]
+            },
+            {
+              "word": "audience",
+              "meaning": "The people who are listening to you 👥",
+              "how": "Look up at your audience from time to time.",
+              "examples": [
+                "The **audience** clapped when Natasha finished reading."
+              ]
+            }
+          ]
+        },
+        {
+          "id": "ob1",
+          "type": "objectives",
+          "items": [
+            "Prepare a text before reading it aloud.",
+            "Read at a good pace and volume with clear pronunciation.",
+            "Pause correctly at commas, full stops and other punctuation marks.",
+            "Use intonation, stress and expression to read lively and with understanding."
+          ]
+        },
+        {
+          "id": "p1",
+          "type": "paragraph",
+          "text": "When you do [[reading aloud]], you share a text with other people: in class, at assembly, in church or at home. A good reader is easy to follow and pleasant to listen to. The listeners should understand the story just from your voice. This note shows you how."
+        },
+        {
+          "id": "th1",
+          "type": "think",
+          "lines": [
+            "Think of someone who reads or speaks well, perhaps a radio presenter or a teacher. What makes them easy to listen to?"
+          ]
+        },
+        {
+          "id": "h1",
+          "type": "heading",
+          "level": 2,
+          "text": "Prepare before you read 📝"
+        },
+        {
+          "id": "fl1",
+          "type": "flow",
+          "steps": [
+            {
+              "text": "Read silently first",
+              "note": "Read the whole text quietly so you understand what it is about."
+            },
+            {
+              "text": "Find hard words",
+              "note": "Practise saying long or new words. Ask your teacher or check a dictionary."
+            },
+            {
+              "text": "Look at the punctuation",
+              "note": "Notice where the commas, full stops, question marks and speech marks are."
+            },
+            {
+              "text": "Find the feelings",
+              "note": "Is the text happy, sad, exciting or serious? Your voice must show it."
+            },
+            {
+              "text": "Practise",
+              "note": "Read it aloud once or twice to yourself before you read to others."
+            }
+          ]
+        },
+        {
+          "id": "t1",
+          "type": "tip",
+          "lines": [
+            "You cannot read with understanding if you do not understand. Always read silently first."
+          ]
+        },
+        {
+          "id": "h2",
+          "type": "heading",
+          "level": 2,
+          "text": "Pace, volume and clear pronunciation 🔊"
+        },
+        {
+          "id": "tb1",
+          "type": "table",
+          "headers": [
+            "Skill",
+            "Do",
+            "Do not"
+          ],
+          "rows": [
+            {
+              "cells": [
+                "Pace",
+                "Read steadily, a little slower than you talk",
+                "Rush, or read so slowly that it is boring"
+              ]
+            },
+            {
+              "cells": [
+                "Volume",
+                "Speak so the back row can hear you",
+                "Mumble or shout"
+              ]
+            },
+            {
+              "cells": [
+                "Pronunciation",
+                "Say each word clearly, with its endings",
+                "Swallow words or drop endings: “walk” for “walked”"
+              ]
+            },
+            {
+              "cells": [
+                "Posture",
+                "Stand straight and hold the book low",
+                "Hide your face behind the book"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "mk1",
+          "type": "mistake",
+          "wrong": "Reading as fast as possible to finish quickly.",
+          "correct": "Listeners need time to understand. Keep a steady [[pace]] and pause at punctuation marks."
+        },
+        {
+          "id": "pr1",
+          "type": "practice",
+          "q": "Which reader is easiest to follow?",
+          "options": [
+            {
+              "text": "Musonda, who reads very fast to finish first",
+              "correct": false
+            },
+            {
+              "text": "Kunda, who reads steadily and clearly",
+              "correct": true
+            },
+            {
+              "text": "Joseph, who reads in a whisper",
+              "correct": false
+            }
+          ],
+          "correctNote": "✓ Correct! A steady pace and a clear voice help the audience follow."
+        },
+        {
+          "id": "h3",
+          "type": "heading",
+          "level": 2,
+          "text": "Pause at punctuation marks ⏸️"
+        },
+        {
+          "id": "p2",
+          "type": "paragraph",
+          "text": "Punctuation marks tell you when to pause and how to use your voice. They are the reader's road signs."
+        },
+        {
+          "id": "tb2",
+          "type": "table",
+          "headers": [
+            "Mark",
+            "What your voice does",
+            "Example"
+          ],
+          "rows": [
+            {
+              "cells": [
+                ", comma",
+                "Short pause",
+                "After school, we played football."
+              ]
+            },
+            {
+              "cells": [
+                ". full stop",
+                "Longer pause, voice goes down",
+                "The bus was late."
+              ]
+            },
+            {
+              "cells": [
+                "? question mark",
+                "Voice goes up or down (see below)",
+                "Are you ready?"
+              ]
+            },
+            {
+              "cells": [
+                "! exclamation mark",
+                "Strong feeling: surprise, joy, fear",
+                "Look out! A snake!"
+              ]
+            },
+            {
+              "cells": [
+                "“ ” speech marks",
+                "Change your voice for the speaker",
+                "“Come here,” said Mum."
+              ]
+            }
+          ]
+        },
+        {
+          "id": "pr2",
+          "type": "practice",
+          "q": "Where should you make the LONGEST pause in this sentence? “Chanda ate his lunch, then he went home.”",
+          "options": [
+            {
+              "text": "After “Chanda”",
+              "correct": false
+            },
+            {
+              "text": "After “lunch,”",
+              "correct": false
+            },
+            {
+              "text": "After “home.”",
+              "correct": true
+            }
+          ],
+          "correctNote": "✓ Correct! A full stop needs a longer pause than a comma."
+        },
+        {
+          "id": "h4",
+          "type": "heading",
+          "level": 2,
+          "text": "Intonation: up and down 🎵"
+        },
+        {
+          "id": "p3",
+          "type": "paragraph",
+          "text": "[[Intonation]] is the music of your voice. If your voice stays flat, listeners get bored and may miss the meaning."
+        },
+        {
+          "id": "tb3",
+          "type": "table",
+          "headers": [
+            "Kind of sentence",
+            "Voice",
+            "Example"
+          ],
+          "rows": [
+            {
+              "cells": [
+                "Statement",
+                "falls at the end ↘",
+                "We are going to Livingstone. ↘"
+              ]
+            },
+            {
+              "cells": [
+                "Yes/no question",
+                "rises at the end ↗",
+                "Are you coming with us? ↗"
+              ]
+            },
+            {
+              "cells": [
+                "Wh- question (who, what, where, when, why, how)",
+                "falls at the end ↘",
+                "Where do you live? ↘"
+              ]
+            },
+            {
+              "cells": [
+                "Exclamation",
+                "strong, often high",
+                "What a beautiful day! ↘"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "ki1",
+          "type": "keyidea",
+          "text": "Yes/no question → voice goes up ↗. Statement or wh- question → voice goes down ↘."
+        },
+        {
+          "id": "pr3",
+          "type": "practice",
+          "q": "How should your voice end this question? “Did you finish your homework?”",
+          "options": [
+            {
+              "text": "It should rise ↗",
+              "correct": true
+            },
+            {
+              "text": "It should fall ↘",
+              "correct": false
+            },
+            {
+              "text": "It should stay flat",
+              "correct": false
+            }
+          ],
+          "correctNote": "✓ Correct! The answer is yes or no, so the voice rises."
+        },
+        {
+          "id": "h5",
+          "type": "heading",
+          "level": 2,
+          "text": "Stress the important words 💪"
+        },
+        {
+          "id": "p4",
+          "type": "paragraph",
+          "text": "We give [[stress]] to the words that carry the meaning. Moving the stress can change what a sentence means."
+        },
+        {
+          "id": "tb4",
+          "type": "table",
+          "headers": [
+            "Sentence (stressed word in capitals)",
+            "Meaning"
+          ],
+          "rows": [
+            {
+              "cells": [
+                "I did not take your PEN.",
+                "I took something else, not the pen."
+              ]
+            },
+            {
+              "cells": [
+                "I did not take YOUR pen.",
+                "I took someone else's pen."
+              ]
+            },
+            {
+              "cells": [
+                "I did NOT take your pen.",
+                "I am saying strongly that I did not take it."
+              ]
+            },
+            {
+              "cells": [
+                "I did not TAKE your pen.",
+                "Perhaps I borrowed it, but I did not take it."
+              ]
+            }
+          ]
+        },
+        {
+          "id": "t2",
+          "type": "tip",
+          "lines": [
+            "Words such as “the”, “a”, “of” and “to” are usually not stressed. Nouns, main verbs and describing words usually are."
+          ]
+        },
+        {
+          "id": "h6",
+          "type": "heading",
+          "level": 2,
+          "text": "Phrasing and expression 🎭"
+        },
+        {
+          "id": "p5",
+          "type": "paragraph",
+          "text": "Good [[phrasing]] means reading words in groups that belong together, not one word at a time."
+        },
+        {
+          "id": "b1",
+          "type": "bullets",
+          "items": [
+            "Word by word (hard to follow): The / girl / walked / to / the / well / in / the / morning.",
+            "In phrases (easy to follow): The girl walked / to the well / in the morning."
+          ]
+        },
+        {
+          "id": "p6",
+          "type": "paragraph",
+          "text": "[[Expression]] means letting your voice show feelings. When a character speaks, change your voice a little. Read an angry part strongly, a sad part softly and an exciting part a little faster."
+        },
+        {
+          "id": "mk2",
+          "type": "mistake",
+          "wrong": "Reading “Help! The house is on fire!” in a calm, flat voice.",
+          "correct": "The exclamation marks show fear and urgency. Read it loudly and quickly, with strong feeling."
+        },
+        {
+          "id": "p7",
+          "type": "paragraph",
+          "text": "Remember your [[audience]]. Look up at the end of a sentence, then look down and continue. Keep your finger near the line so you do not lose your place."
+        },
+        {
+          "id": "h7",
+          "type": "heading",
+          "level": 2,
+          "text": "Practise with a passage 📖"
+        },
+        {
+          "id": "ex1",
+          "type": "picture",
+          "caption": "Practice passage",
+          "lines": [
+            "**Market Day in Mongu** (/ = short pause, // = long pause, CAPITALS = stress)",
+            "Every SATURDAY, / Nalucha walks to the market / with her GRANDMOTHER. //",
+            "The road is DUSTY, / the sun is HOT, / and the baskets are HEAVY. //",
+            "“Do you have FRESH fish today?” / Grandmother asks the trader. ↗ //",
+            "“YES, madam!” / he shouts. / “The BEST bream in Mongu!” //",
+            "Nalucha laughs. / “How much is ONE fish?” ↘ //",
+            "“Only TWENTY kwacha,” / he says with a smile. //"
+          ]
+        },
+        {
+          "id": "p8",
+          "type": "paragraph",
+          "text": "Read the passage aloud. Pause briefly at each / and longer at each //. Stress the words in capitals. Let your voice rise at ↗ and fall at ↘. Use a different voice for the trader."
+        },
+        {
+          "id": "h8",
+          "type": "heading",
+          "level": 2,
+          "text": "Words to know 📖"
+        },
+        {
+          "id": "kt1",
+          "type": "keyterms",
+          "rows": [
+            {
+              "term": "Pace",
+              "def": "how fast or slowly you read"
+            },
+            {
+              "term": "Volume",
+              "def": "how loud or soft your voice is"
+            },
+            {
+              "term": "Intonation",
+              "def": "the rise and fall of your voice"
+            },
+            {
+              "term": "Stress",
+              "def": "saying an important word more strongly"
+            },
+            {
+              "term": "Phrasing",
+              "def": "reading in meaningful groups of words"
+            },
+            {
+              "term": "Expression",
+              "def": "showing feelings with your voice"
+            }
+          ]
+        },
+        {
+          "id": "su1",
+          "type": "summary",
+          "items": [
+            "Prepare: read silently first, practise hard words and notice the punctuation.",
+            "Read at a steady pace, loud enough, with clear pronunciation.",
+            "Short pause at a comma, longer pause at a full stop.",
+            "Yes/no questions rise ↗; statements and wh- questions fall ↘.",
+            "Stress key words, read in phrases and use expression. Look up at your audience."
+          ]
+        },
+        {
+          "id": "h9",
+          "type": "heading",
+          "level": 2,
+          "text": "Check yourself ✏️"
+        },
+        {
+          "id": "sc1",
+          "type": "sectioncheck",
+          "q": "Which punctuation mark tells you to make only a SHORT pause?",
+          "options": [
+            {
+              "text": "full stop",
+              "correct": false
+            },
+            {
+              "text": "comma",
+              "correct": true
+            },
+            {
+              "text": "question mark",
+              "correct": false
+            }
+          ],
+          "remediation": {
+            "explain": "A comma means a short pause. A full stop means a longer pause and your voice goes down.",
+            "example": "On Monday, we went to the clinic. (short pause after Monday, long pause at the end)",
+            "retryQ": "Try again: In “Yes, I am ready.” where is the short pause?",
+            "retryOptions": [
+              {
+                "text": "After “Yes,”",
+                "correct": true
+              },
+              {
+                "text": "After “ready.”",
+                "correct": false
+              },
+              {
+                "text": "There is no pause",
+                "correct": false
+              }
+            ],
+            "retryHint": "Hint: look for the comma."
+          }
+        },
+        {
+          "id": "sc2",
+          "type": "sectioncheck",
+          "q": "How should your voice end this question? “Where is the clinic?”",
+          "options": [
+            {
+              "text": "It should rise ↗",
+              "correct": false
+            },
+            {
+              "text": "It should fall ↘",
+              "correct": true
+            },
+            {
+              "text": "It should stay flat",
+              "correct": false
+            }
+          ],
+          "remediation": {
+            "explain": "This is a wh- question (where). The answer is not yes or no, so your voice falls. That is the rule of [[intonation]].",
+            "example": "What is your name? ↘   Is your name Mapalo? ↗",
+            "retryQ": "Try again: “Is the clinic open today?”",
+            "retryOptions": [
+              {
+                "text": "It should rise ↗",
+                "correct": true
+              },
+              {
+                "text": "It should fall ↘",
+                "correct": false
+              },
+              {
+                "text": "It should stay flat",
+                "correct": false
+              }
+            ],
+            "retryHint": "Hint: can you answer it with yes or no?"
+          }
+        },
+        {
+          "id": "sc3",
+          "type": "sectioncheck",
+          "q": "What should you do FIRST before reading a passage aloud?",
+          "options": [
+            {
+              "text": "Read it aloud as fast as you can",
+              "correct": false
+            },
+            {
+              "text": "Read it silently to understand it",
+              "correct": true
+            },
+            {
+              "text": "Ask a friend to read it for you",
+              "correct": false
+            }
+          ],
+          "remediation": {
+            "explain": "Always read silently first. You need to understand the text before you can read it with the right expression.",
+            "example": "Read silently, find hard words, notice punctuation, then practise.",
+            "retryQ": "Try again: Which is part of preparing to read aloud?",
+            "retryOptions": [
+              {
+                "text": "Practising the hard words",
+                "correct": true
+              },
+              {
+                "text": "Hiding your face behind the book",
+                "correct": false
+              },
+              {
+                "text": "Skipping the punctuation",
+                "correct": false
+              }
+            ],
+            "retryHint": "Hint: what helps you say every word clearly?"
+          }
+        },
+        {
+          "id": "qc1",
+          "type": "quickcheck",
+          "level": "Easy",
+          "q": "Name four things that make a good reader aloud.",
+          "a": "Any four: good pace, enough volume, clear pronunciation, pausing at punctuation, correct intonation, stress on key words, expression, looking at the audience."
+        },
+        {
+          "id": "qc2",
+          "type": "quickcheck",
+          "level": "Medium",
+          "q": "Mark the pauses (/ or //) in: After the rain the children ran outside and they played in the puddles.",
+          "a": "After the rain, / the children ran outside / and they played in the puddles. //"
+        },
+        {
+          "id": "qc3",
+          "type": "quickcheck",
+          "level": "Medium",
+          "q": "How does the meaning change? (a) MAPALO sang at the party. (b) Mapalo sang at the PARTY.",
+          "a": "(a) It was Mapalo, not someone else, who sang. (b) She sang at the party, not somewhere else."
+        },
+        {
+          "id": "qc4",
+          "type": "quickcheck",
+          "level": "Hard",
+          "q": "Explain how you would read: “Run! The lion is coming!” shouted the guide.",
+          "a": "Read the spoken words loudly, quickly and with fear, because of the exclamation marks. Then use your normal voice for “shouted the guide”."
+        },
+        {
+          "id": "qz1",
+          "type": "quiz",
+          "quizKey": "2.3 Reading Aloud",
+          "quizTitle": "2.3 Reading Aloud — Practice Quiz",
+          "questionCount": 10
+        },
+        {
+          "id": "xm1",
+          "type": "exam",
+          "q": "Exam alert: written tests may ask how to read a sentence, where to pause or how the voice moves. Oral reading tests mark pace, clarity, pauses and expression.",
+          "a": "Comma = short pause, full stop = long pause. Yes/no question ↗, statement and wh- question ↘. Stress the key word. Read silently first, then read in phrases with expression."
+        }
+      ]
+    },
+    {
+      "seedKey": "g7eng_n_2_4",
+      "title": "2.4 Using References: Dictionary and Index",
+      "subject": "English",
+      "grade": "7",
+      "blocks": [
+        {
+          "id": "gl",
+          "type": "glossary",
+          "entries": [
+            {
+              "word": "reference book",
+              "meaning": "A book you look things up in, instead of reading it from start to end 📚",
+              "how": "Dictionaries, atlases and encyclopaedias are reference books.",
+              "examples": [
+                "The dictionary is the **reference book** we use most in English."
+              ]
+            },
+            {
+              "word": "alphabetical order",
+              "meaning": "Putting words in the order of the letters of the alphabet, A to Z 🔤",
+              "how": "If the first letters are the same, look at the second letter, then the third.",
+              "examples": [
+                "The names Banda, Chanda and Mwila are in **alphabetical order**."
+              ]
+            },
+            {
+              "word": "dictionary",
+              "meaning": "A book that lists words in alphabetical order and tells you what they mean 📖",
+              "how": "It also shows spelling, pronunciation and the part of speech.",
+              "examples": [
+                "Check the meaning of “drought” in the **dictionary**."
+              ]
+            },
+            {
+              "word": "guide words",
+              "meaning": "The two words printed at the top of a dictionary page, showing the first and last word on that page 🧭",
+              "how": "If your word comes between the guide words alphabetically, it is on that page.",
+              "examples": [
+                "The **guide words** “cabbage” and “camel” tell me “cake” is on this page."
+              ]
+            },
+            {
+              "word": "entry",
+              "meaning": "A word in a dictionary together with all the information about it 📝",
+              "how": "An entry gives the word, how to say it, its part of speech and its meanings.",
+              "examples": [
+                "The **entry** for “bank” has three different meanings."
+              ]
+            },
+            {
+              "word": "part of speech",
+              "meaning": "The kind of word: noun, verb, adjective, adverb and so on 🏷️",
+              "how": "Dictionaries use short forms: n. for noun, v. for verb, adj. for adjective.",
+              "examples": [
+                "The **part of speech** of “quickly” is adverb."
+              ]
+            },
+            {
+              "word": "table of contents",
+              "meaning": "A list at the FRONT of a book showing the chapters and the page each one starts on 📑",
+              "how": "It follows the order of the book, from the first chapter to the last.",
+              "examples": [
+                "I used the **table of contents** to find Chapter 4."
+              ]
+            },
+            {
+              "word": "index",
+              "meaning": "A list at the BACK of a book of topics in alphabetical order, with page numbers 🔎",
+              "how": "Use it to find a small topic quickly.",
+              "examples": [
+                "The **index** shows that “malaria” is on pages 45 and 46."
+              ]
+            },
+            {
+              "word": "glossary",
+              "meaning": "A list at the back of a book of special words used in that book, with their meanings 📘",
+              "how": "It explains only the key words of that book, not every word.",
+              "examples": [
+                "The **glossary** in my Science book explains “photosynthesis”."
+              ]
+            }
+          ]
+        },
+        {
+          "id": "ob1",
+          "type": "objectives",
+          "items": [
+            "Put words in alphabetical order to the second and third letter.",
+            "Find words quickly in a dictionary using guide words.",
+            "Read a dictionary entry and choose the right meaning.",
+            "Use a table of contents, an index and a glossary to find information."
+          ]
+        },
+        {
+          "id": "p1",
+          "type": "paragraph",
+          "text": "A [[reference book]] helps you find information quickly. You do not read it from the first page to the last. Instead, you look up what you need. In this note you will learn to use a [[dictionary]], and the special pages found in every textbook: the [[table of contents]], the [[index]] and the [[glossary]]."
+        },
+        {
+          "id": "th1",
+          "type": "think",
+          "lines": [
+            "When you meet a new word in a story, what do you do? Do you guess, ask someone, or look it up?"
+          ]
+        },
+        {
+          "id": "h1",
+          "type": "heading",
+          "level": 2,
+          "text": "Alphabetical order 🔤"
+        },
+        {
+          "id": "p2",
+          "type": "paragraph",
+          "text": "Dictionaries, indexes and glossaries all use [[alphabetical order]]. You must be quick at it."
+        },
+        {
+          "id": "tb1",
+          "type": "table",
+          "headers": [
+            "Rule",
+            "Example"
+          ],
+          "rows": [
+            {
+              "cells": [
+                "Look at the first letter",
+                "banana, maize, sugar (b, m, s)"
+              ]
+            },
+            {
+              "cells": [
+                "If the first letters are the same, look at the second letter",
+                "cassava, cotton, cucumber (a, o, u)"
+              ]
+            },
+            {
+              "cells": [
+                "If the first two are the same, look at the third letter",
+                "maize, mango, mat (i, n, t)"
+              ]
+            },
+            {
+              "cells": [
+                "A short word comes before a longer word that starts the same way",
+                "farm, farmer, farming"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "pr1",
+          "type": "practice",
+          "q": "Which list is in alphabetical order?",
+          "options": [
+            {
+              "text": "Mansa, Kitwe, Lusaka",
+              "correct": false
+            },
+            {
+              "text": "Kabwe, Kafue, Kasama",
+              "correct": true
+            },
+            {
+              "text": "Kasama, Kafue, Kabwe",
+              "correct": false
+            }
+          ],
+          "correctNote": "✓ Correct! Ka-b, Ka-f, Ka-s: look at the third letter."
+        },
+        {
+          "id": "h2",
+          "type": "heading",
+          "level": 2,
+          "text": "Finding a word in the dictionary 📖"
+        },
+        {
+          "id": "p3",
+          "type": "paragraph",
+          "text": "At the top of each dictionary page are two [[guide words]]. The left one is the first word on the page. The right one is the last word. If your word fits between them in alphabetical order, it is on that page."
+        },
+        {
+          "id": "tb2",
+          "type": "table",
+          "headers": [
+            "Guide words",
+            "Is “goat” on this page?",
+            "Why"
+          ],
+          "rows": [
+            {
+              "cells": [
+                "garden … gate",
+                "No",
+                "go comes after ga, so turn forward"
+              ]
+            },
+            {
+              "cells": [
+                "give … gold",
+                "Yes",
+                "gi … go-a … go-l: goat fits between"
+              ]
+            },
+            {
+              "cells": [
+                "golf … grape",
+                "No",
+                "goa comes before gol, so turn back"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "t1",
+          "type": "tip",
+          "lines": [
+            "Open the dictionary near the right part: A to F near the front, G to P in the middle, Q to Z near the back."
+          ]
+        },
+        {
+          "id": "pr2",
+          "type": "practice",
+          "q": "The guide words on a page are “river” and “road”. Which word is on that page?",
+          "options": [
+            {
+              "text": "rice",
+              "correct": false
+            },
+            {
+              "text": "roast",
+              "correct": false
+            },
+            {
+              "text": "roar",
+              "correct": true
+            }
+          ],
+          "correctNote": "✓ Correct! ro-a-r comes after ri and before ro-a-d, so it is on the page."
+        },
+        {
+          "id": "h3",
+          "type": "heading",
+          "level": 2,
+          "text": "Reading a dictionary entry 📝"
+        },
+        {
+          "id": "p4",
+          "type": "paragraph",
+          "text": "Each [[entry]] gives you a lot of information. Here is an example."
+        },
+        {
+          "id": "ex1",
+          "type": "picture",
+          "caption": "Dictionary entry",
+          "lines": [
+            "**harvest** /ˈhɑːvɪst/ n. (pl. harvests)",
+            "1. the time of year when crops are gathered: “The maize harvest is in April.”",
+            "2. the amount of crops gathered: “We had a good harvest this year.”",
+            "v. (harvested, harvesting) to gather crops: “They harvested the groundnuts.”"
+          ]
+        },
+        {
+          "id": "tb3",
+          "type": "table",
+          "headers": [
+            "Part of the entry",
+            "What it tells you"
+          ],
+          "rows": [
+            {
+              "cells": [
+                "harvest",
+                "the correct spelling"
+              ]
+            },
+            {
+              "cells": [
+                "/ˈhɑːvɪst/",
+                "how to say it (pronunciation)"
+              ]
+            },
+            {
+              "cells": [
+                "n. / v.",
+                "the [[part of speech]]: noun or verb"
+              ]
+            },
+            {
+              "cells": [
+                "1. 2.",
+                "the different meanings, numbered"
+              ]
+            },
+            {
+              "cells": [
+                "“The maize harvest is in April.”",
+                "an example sentence"
+              ]
+            },
+            {
+              "cells": [
+                "pl. harvests / harvested, harvesting",
+                "the plural and the other forms of the word"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "h4",
+          "type": "heading",
+          "level": 2,
+          "text": "Choosing the right meaning 🎯"
+        },
+        {
+          "id": "p5",
+          "type": "paragraph",
+          "text": "Many words have more than one meaning. Read the sentence where you found the word, then choose the meaning that fits."
+        },
+        {
+          "id": "tb4",
+          "type": "table",
+          "headers": [
+            "Word",
+            "Meanings in the dictionary",
+            "Sentence",
+            "Right meaning"
+          ],
+          "rows": [
+            {
+              "cells": [
+                "bank",
+                "1. land beside a river  2. a place that keeps money",
+                "We sat on the bank of the Kafue River.",
+                "1"
+              ]
+            },
+            {
+              "cells": [
+                "bark",
+                "1. the outer cover of a tree  2. the sound a dog makes",
+                "The dog began to bark at night.",
+                "2"
+              ]
+            },
+            {
+              "cells": [
+                "light",
+                "1. not heavy  2. brightness from the sun or a lamp",
+                "The bag of sugar is light.",
+                "1"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "mk1",
+          "type": "mistake",
+          "wrong": "Taking the first meaning in the dictionary without reading the sentence.",
+          "correct": "Read every meaning, then choose the one that makes sense in your sentence."
+        },
+        {
+          "id": "h5",
+          "type": "heading",
+          "level": 2,
+          "text": "The table of contents 📑"
+        },
+        {
+          "id": "p6",
+          "type": "paragraph",
+          "text": "The [[table of contents]] is at the FRONT of a book. It lists the chapters in the order they appear, with the page each one starts on. Here is the contents page of a Grade 7 Social Studies book."
+        },
+        {
+          "id": "tb5",
+          "type": "table",
+          "headers": [
+            "Chapter",
+            "Title",
+            "Page"
+          ],
+          "rows": [
+            {
+              "cells": [
+                "1",
+                "Governance and democracy",
+                "1"
+              ]
+            },
+            {
+              "cells": [
+                "2",
+                "Our natural resources",
+                "19"
+              ]
+            },
+            {
+              "cells": [
+                "3",
+                "Population and settlement",
+                "34"
+              ]
+            },
+            {
+              "cells": [
+                "4",
+                "Health and disease",
+                "45"
+              ]
+            },
+            {
+              "cells": [
+                "5",
+                "Trade and transport",
+                "60"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "pr3",
+          "type": "practice",
+          "q": "On which page does the chapter about trade and transport start?",
+          "options": [
+            {
+              "text": "45",
+              "correct": false
+            },
+            {
+              "text": "60",
+              "correct": true
+            },
+            {
+              "text": "19",
+              "correct": false
+            }
+          ],
+          "correctNote": "✓ Correct! Chapter 5 starts on page 60."
+        },
+        {
+          "id": "h6",
+          "type": "heading",
+          "level": 2,
+          "text": "The index 🔎"
+        },
+        {
+          "id": "p7",
+          "type": "paragraph",
+          "text": "The [[index]] is at the BACK of a book. It lists smaller topics in alphabetical order, with every page where each one is found. Some topics have sub-entries under them."
+        },
+        {
+          "id": "tb6",
+          "type": "table",
+          "headers": [
+            "Index entry",
+            "Pages"
+          ],
+          "rows": [
+            {
+              "cells": [
+                "cholera",
+                "47, 50"
+              ]
+            },
+            {
+              "cells": [
+                "Constitution",
+                "12–15"
+              ]
+            },
+            {
+              "cells": [
+                "copper",
+                "21, 24, 63"
+              ]
+            },
+            {
+              "cells": [
+                "elections",
+                "8–10"
+              ]
+            },
+            {
+              "cells": [
+                "malaria",
+                "45–46"
+              ]
+            },
+            {
+              "cells": [
+                "transport",
+                "60"
+              ]
+            },
+            {
+              "cells": [
+                "   railways",
+                "61, 64"
+              ]
+            },
+            {
+              "cells": [
+                "   roads",
+                "62"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "t2",
+          "type": "tip",
+          "lines": [
+            "A dash between page numbers means “all the pages in between”: 12–15 means pages 12, 13, 14 and 15."
+          ]
+        },
+        {
+          "id": "h7",
+          "type": "heading",
+          "level": 2,
+          "text": "Which one should I use? 🤔"
+        },
+        {
+          "id": "tb7",
+          "type": "table",
+          "headers": [
+            "I want to …",
+            "Use the …",
+            "Where?"
+          ],
+          "rows": [
+            {
+              "cells": [
+                "find where a chapter starts",
+                "table of contents",
+                "front of the book"
+              ]
+            },
+            {
+              "cells": [
+                "find every page about one small topic",
+                "index",
+                "back of the book"
+              ]
+            },
+            {
+              "cells": [
+                "find the meaning of a key word in this book",
+                "glossary",
+                "back of the book"
+              ]
+            },
+            {
+              "cells": [
+                "find the meaning, spelling or pronunciation of any word",
+                "dictionary",
+                "a separate book"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "ki1",
+          "type": "keyidea",
+          "text": "Contents = front, in page order. Index = back, in alphabetical order. Glossary = back, meanings of the book's key words."
+        },
+        {
+          "id": "h8",
+          "type": "heading",
+          "level": 2,
+          "text": "Words to know 📖"
+        },
+        {
+          "id": "kt1",
+          "type": "keyterms",
+          "rows": [
+            {
+              "term": "Guide words",
+              "def": "the first and last words on a dictionary page"
+            },
+            {
+              "term": "Entry",
+              "def": "a word in the dictionary and its information"
+            },
+            {
+              "term": "Table of contents",
+              "def": "front of a book, chapters in page order"
+            },
+            {
+              "term": "Index",
+              "def": "back of a book, topics A to Z with page numbers"
+            },
+            {
+              "term": "Glossary",
+              "def": "back of a book, key words and their meanings"
+            }
+          ]
+        },
+        {
+          "id": "su1",
+          "type": "summary",
+          "items": [
+            "Use alphabetical order to the second and third letter: Kabwe, Kafue, Kasama.",
+            "Guide words show the first and last words on a dictionary page.",
+            "An entry gives spelling, pronunciation, part of speech, meanings and examples.",
+            "Choose the meaning that fits your sentence.",
+            "Contents at the front in page order; index and glossary at the back."
+          ]
+        },
+        {
+          "id": "h9",
+          "type": "heading",
+          "level": 2,
+          "text": "Check yourself ✏️"
+        },
+        {
+          "id": "sc1",
+          "type": "sectioncheck",
+          "q": "Which word comes FIRST in alphabetical order?",
+          "options": [
+            {
+              "text": "mango",
+              "correct": false
+            },
+            {
+              "text": "maize",
+              "correct": true
+            },
+            {
+              "text": "map",
+              "correct": false
+            }
+          ],
+          "remediation": {
+            "explain": "All three start with ma, so look at the third letter: i, n, p. The letter i comes first. This is [[alphabetical order]].",
+            "example": "chalk, chair, chat → chair, chalk, chat (i, l, t)",
+            "retryQ": "Try again: Which comes first: study, stone, stamp?",
+            "retryOptions": [
+              {
+                "text": "stamp",
+                "correct": true
+              },
+              {
+                "text": "stone",
+                "correct": false
+              },
+              {
+                "text": "study",
+                "correct": false
+              }
+            ],
+            "retryHint": "Hint: compare the third letters a, o, u."
+          }
+        },
+        {
+          "id": "sc2",
+          "type": "sectioncheck",
+          "q": "You want to find every page that mentions copper in your Social Studies book. What should you use?",
+          "options": [
+            {
+              "text": "the table of contents",
+              "correct": false
+            },
+            {
+              "text": "the index",
+              "correct": true
+            },
+            {
+              "text": "the glossary",
+              "correct": false
+            }
+          ],
+          "remediation": {
+            "explain": "Copper is a small topic. The [[index]] at the back lists small topics A to Z with all their pages.",
+            "example": "copper ........ 21, 24, 63",
+            "retryQ": "Try again: You want to know which page Chapter 3 starts on. Use the ……",
+            "retryOptions": [
+              {
+                "text": "index",
+                "correct": false
+              },
+              {
+                "text": "table of contents",
+                "correct": true
+              },
+              {
+                "text": "dictionary",
+                "correct": false
+              }
+            ],
+            "retryHint": "Hint: chapters are listed at the front."
+          }
+        },
+        {
+          "id": "sc3",
+          "type": "sectioncheck",
+          "q": "The guide words are “lamp” and “leaf”. Which word is on this page?",
+          "options": [
+            {
+              "text": "lake",
+              "correct": false
+            },
+            {
+              "text": "lazy",
+              "correct": true
+            },
+            {
+              "text": "lemon",
+              "correct": false
+            }
+          ],
+          "remediation": {
+            "explain": "Lazy (la-z) comes after lamp (la-m) and before leaf (le). Use the [[guide words]] to check.",
+            "example": "Guide words: table … tap. “tank” is on the page; “tea” is not.",
+            "retryQ": "Try again: The guide words are “sand” and “school”. Which word is on this page?",
+            "retryOptions": [
+              {
+                "text": "save",
+                "correct": true
+              },
+              {
+                "text": "salt",
+                "correct": false
+              },
+              {
+                "text": "seed",
+                "correct": false
+              }
+            ],
+            "retryHint": "Hint: sa-v comes after sa-n but before sc."
+          }
+        },
+        {
+          "id": "qc1",
+          "type": "quickcheck",
+          "level": "Easy",
+          "q": "Put in alphabetical order: Ndola, Chipata, Solwezi, Choma, Kabwe.",
+          "a": "Chipata, Choma, Kabwe, Ndola, Solwezi"
+        },
+        {
+          "id": "qc2",
+          "type": "quickcheck",
+          "level": "Medium",
+          "q": "Name four things a dictionary entry can tell you about a word.",
+          "a": "Any four: spelling, pronunciation, part of speech, meaning(s), example sentence, plural or other forms."
+        },
+        {
+          "id": "qc3",
+          "type": "quickcheck",
+          "level": "Medium",
+          "q": "Which meaning of “bat” fits? “The bat flew out of the cave at night.” (1. a wooden stick used in games  2. a small flying animal)",
+          "a": "Meaning 2, a small flying animal."
+        },
+        {
+          "id": "qc4",
+          "type": "quickcheck",
+          "level": "Hard",
+          "q": "Explain two differences between a table of contents and an index.",
+          "a": "The table of contents is at the front and lists chapters in page order. The index is at the back and lists smaller topics in alphabetical order, often with several page numbers each."
+        },
+        {
+          "id": "qz1",
+          "type": "quiz",
+          "quizKey": "2.4 Using References: Dictionary and Index",
+          "quizTitle": "2.4 Using References: Dictionary and Index — Practice Quiz",
+          "questionCount": 10
+        },
+        {
+          "id": "xm1",
+          "type": "exam",
+          "q": "Exam alert: expect questions on alphabetical order, guide words, choosing the right meaning, and reading a contents page or index.",
+          "a": "Second and third letters decide the order when the first are the same. Guide words = first and last words on a page. Contents = front, page order. Index = back, A to Z. Glossary = back, key words."
+        }
+      ]
+    },
+    {
+      "seedKey": "g7eng_n_2_5",
+      "title": "2.5 Formal Letters",
+      "subject": "English",
+      "grade": "7",
+      "blocks": [
+        {
+          "id": "gl",
+          "type": "glossary",
+          "entries": [
+            {
+              "word": "formal letter",
+              "meaning": "A serious letter to someone you do not know well, or to a person in charge ✉️",
+              "how": "We write formal letters to a headteacher, a council, a company or an editor.",
+              "examples": [
+                "Mapalo wrote a **formal letter** to the headteacher asking for a library corner."
+              ]
+            },
+            {
+              "word": "informal letter",
+              "meaning": "A friendly letter to someone you know well, like a friend or relative 💌",
+              "how": "It uses everyday, chatty language.",
+              "examples": [
+                "A letter to your cousin in Kabwe is an **informal letter**."
+              ]
+            },
+            {
+              "word": "salutation",
+              "meaning": "The greeting at the start of a letter 👋",
+              "how": "In a formal letter: Dear Sir, Dear Madam, Dear Sir/Madam or Dear Mr Banda.",
+              "examples": [
+                "**Dear Sir/Madam,** is a formal salutation."
+              ]
+            },
+            {
+              "word": "reference",
+              "meaning": "The line that tells the reader what the letter is about 📌",
+              "how": "It starts with RE:, is written in capital letters and is underlined or in bold.",
+              "examples": [
+                "**RE: REQUEST FOR A NEW WATER TAP AT OUR SCHOOL**"
+              ]
+            },
+            {
+              "word": "recipient",
+              "meaning": "The person who receives the letter 📬",
+              "how": "Their title and address go on the left, above the salutation.",
+              "examples": [
+                "The **recipient** of the letter was the Council Secretary."
+              ]
+            },
+            {
+              "word": "closing",
+              "meaning": "The polite words before your signature at the end of the letter ✍️",
+              "how": "Yours faithfully goes with Dear Sir/Madam. Yours sincerely goes with a name.",
+              "examples": [
+                "**Yours faithfully,** is the closing for a letter to Dear Sir."
+              ]
+            },
+            {
+              "word": "signature",
+              "meaning": "Your name written in your own handwriting to show the letter is from you",
+              "how": "Sign above your full name, which you print clearly.",
+              "examples": [
+                "She put her **signature** above the name Mapalo Zulu."
+              ]
+            }
+          ]
+        },
+        {
+          "id": "ob1",
+          "type": "objectives",
+          "items": [
+            "Know when to write a formal letter.",
+            "Lay out a formal letter correctly: addresses, date, salutation, reference, body and closing.",
+            "Use polite, formal language and avoid slang.",
+            "Match the right closing to the right salutation."
+          ]
+        },
+        {
+          "id": "p1",
+          "type": "paragraph",
+          "text": "A [[formal letter]] is a serious letter. We write one when we want something done, when we complain, when we apply for something or when we write to a person in authority. Formal letters follow a fixed layout, and examiners give marks for every part of it."
+        },
+        {
+          "id": "th1",
+          "type": "think",
+          "lines": [
+            "Is there something at your school or in your community that you would like a person in charge to fix? Who would you write to?"
+          ]
+        },
+        {
+          "id": "h1",
+          "type": "heading",
+          "level": 2,
+          "text": "Formal or informal? 🤔"
+        },
+        {
+          "id": "p2",
+          "type": "paragraph",
+          "text": "Before you write, decide: is this a formal letter or an [[informal letter]]? The table shows the differences."
+        },
+        {
+          "id": "tb1",
+          "type": "table",
+          "headers": [
+            "Formal letter",
+            "Informal letter"
+          ],
+          "rows": [
+            {
+              "cells": [
+                "To a headteacher, council, company, editor or official",
+                "To a friend, cousin, parent or pen pal"
+              ]
+            },
+            {
+              "cells": [
+                "Two addresses: yours and the recipient's",
+                "Only your address"
+              ]
+            },
+            {
+              "cells": [
+                "Dear Sir/Madam or Dear Mr Phiri",
+                "Dear Chanda or Dear Auntie"
+              ]
+            },
+            {
+              "cells": [
+                "Has a reference line (RE:)",
+                "No reference line"
+              ]
+            },
+            {
+              "cells": [
+                "Polite, serious, no slang",
+                "Chatty and friendly"
+              ]
+            },
+            {
+              "cells": [
+                "Yours faithfully or Yours sincerely",
+                "Your friend, Love, With best wishes"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "pr1",
+          "type": "practice",
+          "q": "Which one needs a formal letter?",
+          "options": [
+            {
+              "text": "Telling your cousin about your holiday",
+              "correct": false
+            },
+            {
+              "text": "Asking the District Council to repair a bridge",
+              "correct": true
+            },
+            {
+              "text": "Thanking your grandmother for a present",
+              "correct": false
+            }
+          ],
+          "correctNote": "✓ Correct! The council is a body in authority, so the letter must be formal."
+        },
+        {
+          "id": "h2",
+          "type": "heading",
+          "level": 2,
+          "text": "The parts of a formal letter 🧱"
+        },
+        {
+          "id": "p3",
+          "type": "paragraph",
+          "text": "Learn the eight parts in order. Each part has its own place on the page."
+        },
+        {
+          "id": "nm1",
+          "type": "numbers",
+          "items": [
+            "**Your address** at the top right, with the **date** under it.",
+            "The [[recipient]]'s title and address on the left, a little lower down.",
+            "The [[salutation]]: Dear Sir/Madam, or Dear Mr/Mrs/Ms and the surname.",
+            "The [[reference]] line: RE: and the subject in capital letters, underlined.",
+            "The **introduction**: one or two sentences saying why you are writing.",
+            "The **main body**: one paragraph for each main point, with details.",
+            "The **conclusion**: what you would like to happen, and a polite thank you.",
+            "The [[closing]] (Yours faithfully or Yours sincerely), your [[signature]] and your full name."
+          ]
+        },
+        {
+          "id": "t1",
+          "type": "tip",
+          "lines": [
+            "Write the date in full: 14th March 2026 or 14 March 2026. Do not write 14/3/26 in a formal letter."
+          ]
+        },
+        {
+          "id": "pr2",
+          "type": "practice",
+          "q": "Where does the recipient's address go?",
+          "options": [
+            {
+              "text": "At the top right, above the date",
+              "correct": false
+            },
+            {
+              "text": "On the left, above the salutation",
+              "correct": true
+            },
+            {
+              "text": "At the very end, after the signature",
+              "correct": false
+            }
+          ],
+          "correctNote": "✓ Correct! Your address is on the right; the recipient's is on the left, above Dear Sir/Madam."
+        },
+        {
+          "id": "h3",
+          "type": "heading",
+          "level": 2,
+          "text": "A sample formal letter 📄"
+        },
+        {
+          "id": "p4",
+          "type": "paragraph",
+          "text": "Read this letter from a Grade 7 learner. Look for all eight parts."
+        },
+        {
+          "id": "ex1",
+          "type": "picture",
+          "caption": "Sample letter",
+          "lines": [
+            "Kalingalinga Primary School, P.O. Box 12345, Lusaka. (top right)",
+            "10th February 2026",
+            "The Council Secretary, Lusaka City Council, P.O. Box 54321, Lusaka. (left)",
+            "Dear Sir/Madam,",
+            "RE: REQUEST TO REPAIR THE ROAD TO KALINGALINGA PRIMARY SCHOOL",
+            "I am writing on behalf of the pupils of Kalingalinga Primary School to ask you to repair the road that leads to our school.",
+            "During the rainy season, the road becomes very muddy and full of deep holes. Many pupils arrive late, and some younger children have fallen and hurt themselves. Last week, the school bus could not reach the school at all.",
+            "We kindly request that the holes be filled and that drains be dug on both sides of the road. This would help hundreds of pupils and the people who live nearby.",
+            "We look forward to your favourable reply. Thank you for your time.",
+            "Yours faithfully,",
+            "(signature)",
+            "MAPALO ZULU (Head Girl)"
+          ]
+        },
+        {
+          "id": "n1",
+          "type": "note",
+          "lines": [
+            "The address of the council in this sample is made up for practice. In an exam, the question will tell you who to write to, and you may make up a sensible address."
+          ]
+        },
+        {
+          "id": "h4",
+          "type": "heading",
+          "level": 2,
+          "text": "Matching the greeting and the closing 🤝"
+        },
+        {
+          "id": "tb2",
+          "type": "table",
+          "headers": [
+            "If you begin with …",
+            "End with …"
+          ],
+          "rows": [
+            {
+              "cells": [
+                "Dear Sir, Dear Madam, Dear Sir/Madam",
+                "Yours faithfully,"
+              ]
+            },
+            {
+              "cells": [
+                "Dear Mr Mwale, Dear Mrs Tembo, Dear Ms Lungu",
+                "Yours sincerely,"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "ki1",
+          "type": "keyidea",
+          "text": "No name → Yours faithfully. A name → Yours sincerely. Only Yours has a capital letter."
+        },
+        {
+          "id": "mk1",
+          "type": "mistake",
+          "wrong": "“Dear Sir, … Yours Sincerely,”",
+          "correct": "Dear Sir has no name, so it takes Yours **faithfully**, and the second word has a small letter: “Yours faithfully,”"
+        },
+        {
+          "id": "pr3",
+          "type": "practice",
+          "q": "You begin with “Dear Mrs Mulenga,”. How should you end?",
+          "options": [
+            {
+              "text": "Yours faithfully,",
+              "correct": false
+            },
+            {
+              "text": "Yours sincerely,",
+              "correct": true
+            },
+            {
+              "text": "Your friend,",
+              "correct": false
+            }
+          ],
+          "correctNote": "✓ Correct! You used her name, so end with Yours sincerely."
+        },
+        {
+          "id": "h5",
+          "type": "heading",
+          "level": 2,
+          "text": "Formal language 🎩"
+        },
+        {
+          "id": "p5",
+          "type": "paragraph",
+          "text": "A formal letter must be polite and serious. Write in full sentences and avoid short forms and slang."
+        },
+        {
+          "id": "tb3",
+          "type": "table",
+          "headers": [
+            "Informal (avoid)",
+            "Formal (use)"
+          ],
+          "rows": [
+            {
+              "cells": [
+                "Hi Sir!",
+                "Dear Sir,"
+              ]
+            },
+            {
+              "cells": [
+                "I'm writing coz …",
+                "I am writing because …"
+              ]
+            },
+            {
+              "cells": [
+                "The road is so bad, it's crazy.",
+                "The road is in a very poor condition."
+              ]
+            },
+            {
+              "cells": [
+                "Fix it quick, please.",
+                "We kindly request that it be repaired as soon as possible."
+              ]
+            },
+            {
+              "cells": [
+                "Bye for now!",
+                "Thank you for your time."
+              ]
+            }
+          ]
+        },
+        {
+          "id": "b1",
+          "type": "bullets",
+          "items": [
+            "Useful openings: I am writing to ask …, I am writing to complain about …, I would like to apply for …",
+            "Useful endings: I look forward to your reply. Thank you for considering my request."
+          ]
+        },
+        {
+          "id": "mk2",
+          "type": "mistake",
+          "wrong": "“I'm writing to tell you that the toilets are very disgusting and you must fix them now!!”",
+          "correct": "Be polite and use full forms: “I am writing to inform you that the toilets are in a poor condition. We kindly ask that they be repaired.”"
+        },
+        {
+          "id": "h6",
+          "type": "heading",
+          "level": 2,
+          "text": "Plan before you write 📝"
+        },
+        {
+          "id": "fl1",
+          "type": "flow",
+          "steps": [
+            {
+              "text": "Who am I writing to?",
+              "note": "Decide the recipient and the salutation."
+            },
+            {
+              "text": "What is it about?",
+              "note": "Write the reference line in a few words."
+            },
+            {
+              "text": "What are my points?",
+              "note": "List two or three points, one paragraph each."
+            },
+            {
+              "text": "What do I want?",
+              "note": "End with a clear, polite request."
+            },
+            {
+              "text": "Check",
+              "note": "Addresses, date, matching closing, signature, full name, spelling."
+            }
+          ]
+        },
+        {
+          "id": "t2",
+          "type": "tip",
+          "lines": [
+            "Keep paragraphs short. Three or four short paragraphs are better than one long one."
+          ]
+        },
+        {
+          "id": "h7",
+          "type": "heading",
+          "level": 2,
+          "text": "Words to know 📖"
+        },
+        {
+          "id": "kt1",
+          "type": "keyterms",
+          "rows": [
+            {
+              "term": "Formal letter",
+              "def": "a serious letter to a person in authority or someone you do not know"
+            },
+            {
+              "term": "Salutation",
+              "def": "the greeting: Dear Sir/Madam or Dear Mr Banda"
+            },
+            {
+              "term": "Reference",
+              "def": "RE: and the subject in capitals, underlined"
+            },
+            {
+              "term": "Closing",
+              "def": "Yours faithfully (no name) or Yours sincerely (with a name)"
+            }
+          ]
+        },
+        {
+          "id": "su1",
+          "type": "summary",
+          "items": [
+            "Your address and the date at the top right; the recipient's address on the left.",
+            "Salutation, then the reference line in capitals, underlined.",
+            "Introduction, main body (one point per paragraph), conclusion.",
+            "Dear Sir/Madam → Yours faithfully. Dear Mr Banda → Yours sincerely.",
+            "Polite, formal language: no slang and no short forms."
+          ]
+        },
+        {
+          "id": "h8",
+          "type": "heading",
+          "level": 2,
+          "text": "Check yourself ✏️"
+        },
+        {
+          "id": "sc1",
+          "type": "sectioncheck",
+          "q": "A letter starts “Dear Sir/Madam,”. Which closing is correct?",
+          "options": [
+            {
+              "text": "Yours sincerely,",
+              "correct": false
+            },
+            {
+              "text": "Yours faithfully,",
+              "correct": true
+            },
+            {
+              "text": "Yours Faithfully,",
+              "correct": false
+            }
+          ],
+          "remediation": {
+            "explain": "With no name in the [[salutation]], use Yours faithfully, with a small f.",
+            "example": "Dear Madam, … Yours faithfully,",
+            "retryQ": "Try again: “Dear Mr Chanda,” ends with ……",
+            "retryOptions": [
+              {
+                "text": "Yours faithfully,",
+                "correct": false
+              },
+              {
+                "text": "Yours sincerely,",
+                "correct": true
+              },
+              {
+                "text": "Love,",
+                "correct": false
+              }
+            ],
+            "retryHint": "Hint: a name in the greeting."
+          }
+        },
+        {
+          "id": "sc2",
+          "type": "sectioncheck",
+          "q": "What does the reference line do?",
+          "options": [
+            {
+              "text": "It gives the writer's address",
+              "correct": false
+            },
+            {
+              "text": "It tells the reader what the letter is about",
+              "correct": true
+            },
+            {
+              "text": "It thanks the reader",
+              "correct": false
+            }
+          ],
+          "remediation": {
+            "explain": "The [[reference]] line starts with RE: and gives the subject in capital letters.",
+            "example": "RE: APPLICATION FOR THE POST OF CLASS MONITOR",
+            "retryQ": "Try again: Which is a good reference line?",
+            "retryOptions": [
+              {
+                "text": "RE: REQUEST FOR SPORTS EQUIPMENT",
+                "correct": true
+              },
+              {
+                "text": "Hello, I need balls",
+                "correct": false
+              },
+              {
+                "text": "re: some things",
+                "correct": false
+              }
+            ],
+            "retryHint": "Hint: RE:, short, capital letters."
+          }
+        },
+        {
+          "id": "sc3",
+          "type": "sectioncheck",
+          "q": "Which sentence is formal?",
+          "options": [
+            {
+              "text": "Hey, can u send us books?",
+              "correct": false
+            },
+            {
+              "text": "We kindly request that you send us some books.",
+              "correct": true
+            },
+            {
+              "text": "Send books quick!",
+              "correct": false
+            }
+          ],
+          "remediation": {
+            "explain": "A [[formal letter]] uses polite, full sentences with no slang or short forms.",
+            "example": "I would be grateful if you could consider my request.",
+            "retryQ": "Try again: Choose the formal ending.",
+            "retryOptions": [
+              {
+                "text": "Thank you for your time.",
+                "correct": true
+              },
+              {
+                "text": "Bye bye!",
+                "correct": false
+              },
+              {
+                "text": "See ya!",
+                "correct": false
+              }
+            ],
+            "retryHint": "Hint: polite and serious."
+          }
+        },
+        {
+          "id": "qc1",
+          "type": "quickcheck",
+          "level": "Easy",
+          "q": "Name the eight parts of a formal letter in order.",
+          "a": "Your address and date; recipient's address; salutation; reference; introduction; main body; conclusion; closing, signature and full name."
+        },
+        {
+          "id": "qc2",
+          "type": "quickcheck",
+          "level": "Medium",
+          "q": "Rewrite formally: “I'm writing coz our classroom roof leaks big time.”",
+          "a": "I am writing because the roof of our classroom leaks badly."
+        },
+        {
+          "id": "qc3",
+          "type": "quickcheck",
+          "level": "Medium",
+          "q": "Write a reference line for a letter asking the headteacher to start a school garden.",
+          "a": "RE: REQUEST TO START A SCHOOL GARDEN"
+        },
+        {
+          "id": "qc4",
+          "type": "quickcheck",
+          "level": "Hard",
+          "q": "Write a formal letter to the District Education Board Secretary asking for more desks for your school. Use all eight parts.",
+          "a": "Check: your address and date top right; the DEBS's address on the left; Dear Sir/Madam; RE: REQUEST FOR MORE DESKS; why you are writing; the problem and its effects; a polite request and thanks; Yours faithfully, signature and full name."
+        },
+        {
+          "id": "qz1",
+          "type": "quiz",
+          "quizKey": "2.5 Formal Letters",
+          "quizTitle": "2.5 Formal Letters — Practice Quiz",
+          "questionCount": 10
+        },
+        {
+          "id": "xm1",
+          "type": "exam",
+          "q": "Exam alert: a formal letter question gives marks for layout as well as content. Missing an address, the reference or the right closing loses easy marks.",
+          "a": "Two addresses, date, Dear Sir/Madam, RE: in capitals underlined, introduction, body, conclusion, Yours faithfully (or sincerely with a name), signature, full name. Keep it polite."
+        }
+      ]
+    },
+    {
+      "seedKey": "g7eng_n_2_6",
+      "title": "2.6 Adverbs",
+      "subject": "English",
+      "grade": "7",
+      "blocks": [
+        {
+          "id": "gl",
+          "type": "glossary",
+          "entries": [
+            {
+              "word": "adverb",
+              "meaning": "A word that tells us more about a verb: how, when, where, how often or how much 🏃",
+              "how": "Many adverbs end in -ly, but not all of them.",
+              "examples": [
+                "Chanda ran **quickly** to the bus stop."
+              ]
+            },
+            {
+              "word": "verb",
+              "meaning": "A doing or being word ⚙️",
+              "how": "Run, sing, write, eat and is are all verbs.",
+              "examples": [
+                "The children **sing** in the choir."
+              ]
+            },
+            {
+              "word": "manner",
+              "meaning": "The way something is done 🎨",
+              "how": "Adverbs of manner answer the question: how?",
+              "examples": [
+                "She spoke **softly**. (How did she speak?)"
+              ]
+            },
+            {
+              "word": "frequency",
+              "meaning": "How often something happens 🔁",
+              "how": "Always, usually, often, sometimes and never are adverbs of frequency.",
+              "examples": [
+                "I **always** brush my teeth before bed."
+              ]
+            },
+            {
+              "word": "degree",
+              "meaning": "How much, or how strongly 🌡️",
+              "how": "Very, too, quite and almost are adverbs of degree.",
+              "examples": [
+                "The tea is **too** hot to drink."
+              ]
+            },
+            {
+              "word": "modify",
+              "meaning": "To tell us more about a word, or change its meaning a little 🔧",
+              "how": "An adverb modifies a verb, an adjective or another adverb.",
+              "examples": [
+                "In “walk slowly”, slowly **modifies** walk."
+              ]
+            }
+          ]
+        },
+        {
+          "id": "ob1",
+          "type": "objectives",
+          "items": [
+            "Identify adverbs and the verbs they describe.",
+            "Form adverbs of manner from adjectives, with the right spelling.",
+            "Use adverbs of time, place, frequency and degree in the right position.",
+            "Compare adverbs and use well, fast and hard correctly."
+          ]
+        },
+        {
+          "id": "p1",
+          "type": "paragraph",
+          "text": "An [[adverb]] tells us more about a [[verb]]. It answers questions like **how? when? where? how often?** and **how much?** Adverbs make your writing clearer and more interesting: “The lion roared” becomes “The lion roared **loudly** last night.”"
+        },
+        {
+          "id": "th1",
+          "type": "think",
+          "lines": [
+            "Think of how you came to school today. Did you walk slowly, quickly or happily? You have just used an adverb!"
+          ]
+        },
+        {
+          "id": "h1",
+          "type": "heading",
+          "level": 2,
+          "text": "What adverbs tell us 🔍"
+        },
+        {
+          "id": "tb1",
+          "type": "table",
+          "headers": [
+            "Question",
+            "Kind of adverb",
+            "Examples"
+          ],
+          "rows": [
+            {
+              "cells": [
+                "How?",
+                "manner",
+                "quickly, carefully, loudly, well"
+              ]
+            },
+            {
+              "cells": [
+                "When?",
+                "time",
+                "now, today, yesterday, soon, later"
+              ]
+            },
+            {
+              "cells": [
+                "Where?",
+                "place",
+                "here, there, outside, everywhere, upstairs"
+              ]
+            },
+            {
+              "cells": [
+                "How often?",
+                "frequency",
+                "always, usually, often, sometimes, never"
+              ]
+            },
+            {
+              "cells": [
+                "How much?",
+                "degree",
+                "very, too, quite, almost, extremely"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "pr1",
+          "type": "practice",
+          "q": "Find the adverb: “Mutinta sang beautifully at assembly.”",
+          "options": [
+            {
+              "text": "Mutinta",
+              "correct": false
+            },
+            {
+              "text": "sang",
+              "correct": false
+            },
+            {
+              "text": "beautifully",
+              "correct": true
+            }
+          ],
+          "correctNote": "✓ Correct! Beautifully tells us how she sang."
+        },
+        {
+          "id": "h2",
+          "type": "heading",
+          "level": 2,
+          "text": "Adverbs of manner: how? 🎨"
+        },
+        {
+          "id": "p2",
+          "type": "paragraph",
+          "text": "Most adverbs of [[manner]] are made by adding **-ly** to an adjective. Watch the spelling rules."
+        },
+        {
+          "id": "tb2",
+          "type": "table",
+          "headers": [
+            "Rule",
+            "Adjective → adverb"
+          ],
+          "rows": [
+            {
+              "cells": [
+                "Most words: add -ly",
+                "quick → quickly; slow → slowly; careful → carefully"
+              ]
+            },
+            {
+              "cells": [
+                "Consonant + y: change y to i, add -ly",
+                "happy → happily; easy → easily; angry → angrily"
+              ]
+            },
+            {
+              "cells": [
+                "Ending in -le: drop the e, add -y",
+                "gentle → gently; simple → simply; terrible → terribly"
+              ]
+            },
+            {
+              "cells": [
+                "Ending in -ll: add -y",
+                "full → fully; dull → dully"
+              ]
+            },
+            {
+              "cells": [
+                "Ending in -ic: add -ally",
+                "basic → basically; tragic → tragically"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "t1",
+          "type": "tip",
+          "lines": [
+            "Careful has one l, but carefully has two: careful + ly."
+          ]
+        },
+        {
+          "id": "pr2",
+          "type": "practice",
+          "q": "Change the adjective into an adverb: The baby slept (peaceful).",
+          "options": [
+            {
+              "text": "peacefuly",
+              "correct": false
+            },
+            {
+              "text": "peacefully",
+              "correct": true
+            },
+            {
+              "text": "peacefulley",
+              "correct": false
+            }
+          ],
+          "correctNote": "✓ Correct! peaceful + ly = peacefully, with two l's."
+        },
+        {
+          "id": "h3",
+          "type": "heading",
+          "level": 2,
+          "text": "Irregular adverbs ⚠️"
+        },
+        {
+          "id": "p3",
+          "type": "paragraph",
+          "text": "Some adverbs do not end in -ly. Learn these."
+        },
+        {
+          "id": "tb3",
+          "type": "table",
+          "headers": [
+            "Adjective",
+            "Adverb",
+            "Example"
+          ],
+          "rows": [
+            {
+              "cells": [
+                "good",
+                "well",
+                "Natasha writes **well**."
+              ]
+            },
+            {
+              "cells": [
+                "fast",
+                "fast",
+                "The bus moved **fast**."
+              ]
+            },
+            {
+              "cells": [
+                "hard",
+                "hard",
+                "Joseph works **hard**."
+              ]
+            },
+            {
+              "cells": [
+                "late",
+                "late",
+                "The visitors arrived **late**."
+              ]
+            },
+            {
+              "cells": [
+                "early",
+                "early",
+                "We woke up **early**."
+              ]
+            }
+          ]
+        },
+        {
+          "id": "mk1",
+          "type": "mistake",
+          "wrong": "“He sings good.” or “She did good in the test.”",
+          "correct": "Good is an adjective. To say how someone does something, use the adverb **well**: “He sings **well**.” “She did **well** in the test.”"
+        },
+        {
+          "id": "mk2",
+          "type": "mistake",
+          "wrong": "“Chileshe worked hardly for the exam.”",
+          "correct": "Hardly means almost not. Use **hard**: “Chileshe worked **hard** for the exam.” (“I could hardly see” means I could almost not see.)"
+        },
+        {
+          "id": "pr3",
+          "type": "practice",
+          "q": "Our team played …… on Saturday.",
+          "options": [
+            {
+              "text": "good",
+              "correct": false
+            },
+            {
+              "text": "well",
+              "correct": true
+            },
+            {
+              "text": "goodly",
+              "correct": false
+            }
+          ],
+          "correctNote": "✓ Correct! Well tells us how they played."
+        },
+        {
+          "id": "h4",
+          "type": "heading",
+          "level": 2,
+          "text": "Adverbs of time and place: when? where? 🕒📍"
+        },
+        {
+          "id": "b1",
+          "type": "bullets",
+          "items": [
+            "Time: We will travel to Livingstone **tomorrow**. The rains came **early** this year.",
+            "Place: Please wait **outside**. The goats wandered **everywhere**."
+          ]
+        },
+        {
+          "id": "t2",
+          "type": "tip",
+          "lines": [
+            "Adverbs of time often go at the beginning or the end of a sentence: **Yesterday**, we visited Grandma. We visited Grandma **yesterday**."
+          ]
+        },
+        {
+          "id": "h5",
+          "type": "heading",
+          "level": 2,
+          "text": "Adverbs of frequency: how often? 🔁"
+        },
+        {
+          "id": "p4",
+          "type": "paragraph",
+          "text": "Adverbs of [[frequency]] usually go **before the main verb**, but **after** am, is, are, was and were."
+        },
+        {
+          "id": "fl1",
+          "type": "flow",
+          "steps": [
+            {
+              "text": "always",
+              "note": "100%: every time"
+            },
+            {
+              "text": "usually",
+              "note": "most of the time"
+            },
+            {
+              "text": "often",
+              "note": "many times"
+            },
+            {
+              "text": "sometimes",
+              "note": "now and then"
+            },
+            {
+              "text": "never",
+              "note": "0%: not at all"
+            }
+          ]
+        },
+        {
+          "id": "b2",
+          "type": "bullets",
+          "items": [
+            "Mwila **always** eats nshima for supper. (before the verb eats)",
+            "We **sometimes** go to the market on Saturday.",
+            "My brother is **never** late. (after is)"
+          ]
+        },
+        {
+          "id": "mk3",
+          "type": "mistake",
+          "wrong": "“I go always to church on Sunday.”",
+          "correct": "Put the adverb of frequency before the main verb: “I **always** go to church on Sunday.”"
+        },
+        {
+          "id": "h6",
+          "type": "heading",
+          "level": 2,
+          "text": "Adverbs of degree: how much? 🌡️"
+        },
+        {
+          "id": "p5",
+          "type": "paragraph",
+          "text": "Adverbs of [[degree]] tell us how much or how strongly. They often [[modify]] an adjective or another adverb."
+        },
+        {
+          "id": "b3",
+          "type": "bullets",
+          "items": [
+            "The water is **very** cold.",
+            "This box is **too** heavy for me to lift.",
+            "She ran **quite** fast.",
+            "I have **almost** finished my homework."
+          ]
+        },
+        {
+          "id": "h7",
+          "type": "heading",
+          "level": 2,
+          "text": "Comparing adverbs ⚖️"
+        },
+        {
+          "id": "tb4",
+          "type": "table",
+          "headers": [
+            "Adverb",
+            "Comparative",
+            "Superlative"
+          ],
+          "rows": [
+            {
+              "cells": [
+                "fast",
+                "faster",
+                "the fastest"
+              ]
+            },
+            {
+              "cells": [
+                "hard",
+                "harder",
+                "the hardest"
+              ]
+            },
+            {
+              "cells": [
+                "quickly",
+                "more quickly",
+                "the most quickly"
+              ]
+            },
+            {
+              "cells": [
+                "carefully",
+                "more carefully",
+                "the most carefully"
+              ]
+            },
+            {
+              "cells": [
+                "well",
+                "better",
+                "the best"
+              ]
+            },
+            {
+              "cells": [
+                "badly",
+                "worse",
+                "the worst"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "ki1",
+          "type": "keyidea",
+          "text": "Short adverbs (fast, hard, late) take -er/-est. Adverbs ending in -ly take more/most. Well and badly are irregular."
+        },
+        {
+          "id": "pr4",
+          "type": "practice",
+          "q": "Bupe writes …… than her brother.",
+          "options": [
+            {
+              "text": "more neatly",
+              "correct": true
+            },
+            {
+              "text": "neatlier",
+              "correct": false
+            },
+            {
+              "text": "most neatly",
+              "correct": false
+            }
+          ],
+          "correctNote": "✓ Correct! Neatly ends in -ly and compares two people, so we use more neatly than."
+        },
+        {
+          "id": "h8",
+          "type": "heading",
+          "level": 2,
+          "text": "Words to know 📖"
+        },
+        {
+          "id": "kt1",
+          "type": "keyterms",
+          "rows": [
+            {
+              "term": "Adverb",
+              "def": "tells us how, when, where, how often or how much"
+            },
+            {
+              "term": "Manner",
+              "def": "how: quickly, carefully, well"
+            },
+            {
+              "term": "Frequency",
+              "def": "how often: always, usually, often, sometimes, never"
+            },
+            {
+              "term": "Degree",
+              "def": "how much: very, too, quite, almost"
+            }
+          ]
+        },
+        {
+          "id": "su1",
+          "type": "summary",
+          "items": [
+            "An adverb tells us more about a verb: how, when, where, how often, how much.",
+            "Add -ly: quickly. y → i: happily. -le → -ly: gently. full → fully.",
+            "good → well; fast, hard, late and early do not change.",
+            "Adverbs of frequency go before the main verb but after is, am, are, was, were.",
+            "Compare: faster, more quickly, better, the best."
+          ]
+        },
+        {
+          "id": "h9",
+          "type": "heading",
+          "level": 2,
+          "text": "Check yourself ✏️"
+        },
+        {
+          "id": "sc1",
+          "type": "sectioncheck",
+          "q": "Which word is an adverb? “The old man walked slowly to the clinic.”",
+          "options": [
+            {
+              "text": "old",
+              "correct": false
+            },
+            {
+              "text": "walked",
+              "correct": false
+            },
+            {
+              "text": "slowly",
+              "correct": true
+            }
+          ],
+          "remediation": {
+            "explain": "An [[adverb]] tells us more about the verb. Slowly tells us how he walked.",
+            "example": "The dog barked loudly. (How did it bark? loudly)",
+            "retryQ": "Try again: “The girls laughed happily.” The adverb is ……",
+            "retryOptions": [
+              {
+                "text": "girls",
+                "correct": false
+              },
+              {
+                "text": "laughed",
+                "correct": false
+              },
+              {
+                "text": "happily",
+                "correct": true
+              }
+            ],
+            "retryHint": "Hint: ask how they laughed."
+          }
+        },
+        {
+          "id": "sc2",
+          "type": "sectioncheck",
+          "q": "Choose the correct sentence.",
+          "options": [
+            {
+              "text": "Kondwani always is late.",
+              "correct": false
+            },
+            {
+              "text": "Kondwani is always late.",
+              "correct": true
+            },
+            {
+              "text": "Always Kondwani is late.",
+              "correct": false
+            }
+          ],
+          "remediation": {
+            "explain": "Adverbs of [[frequency]] go after is, am, are, was and were.",
+            "example": "My mother is usually at home on Sundays.",
+            "retryQ": "Try again: Choose the correct sentence.",
+            "retryOptions": [
+              {
+                "text": "We never eat meat on Fridays.",
+                "correct": true
+              },
+              {
+                "text": "We eat never meat on Fridays.",
+                "correct": false
+              },
+              {
+                "text": "We eat meat on Fridays never.",
+                "correct": false
+              }
+            ],
+            "retryHint": "Hint: before the main verb eat."
+          }
+        },
+        {
+          "id": "sc3",
+          "type": "sectioncheck",
+          "q": "Mapalo did …… in her test.",
+          "options": [
+            {
+              "text": "good",
+              "correct": false
+            },
+            {
+              "text": "well",
+              "correct": true
+            },
+            {
+              "text": "goodly",
+              "correct": false
+            }
+          ],
+          "remediation": {
+            "explain": "Good describes a noun. To say how someone did something, use the adverb well.",
+            "example": "Joseph speaks English well.",
+            "retryQ": "Try again: The choir sang very …… today.",
+            "retryOptions": [
+              {
+                "text": "good",
+                "correct": false
+              },
+              {
+                "text": "well",
+                "correct": true
+              },
+              {
+                "text": "best",
+                "correct": false
+              }
+            ],
+            "retryHint": "Hint: how did they sing?"
+          }
+        },
+        {
+          "id": "qc1",
+          "type": "quickcheck",
+          "level": "Easy",
+          "q": "Change into adverbs: loud, happy, gentle, careful, full.",
+          "a": "loudly, happily, gently, carefully, fully"
+        },
+        {
+          "id": "qc2",
+          "type": "quickcheck",
+          "level": "Medium",
+          "q": "Correct the sentence: “Chipo works hardly and she writes good.”",
+          "a": "Chipo works hard and she writes well."
+        },
+        {
+          "id": "qc3",
+          "type": "quickcheck",
+          "level": "Medium",
+          "q": "Put the adverb in the right place: (often) My father reads the newspaper.",
+          "a": "My father often reads the newspaper."
+        },
+        {
+          "id": "qc4",
+          "type": "quickcheck",
+          "level": "Hard",
+          "q": "Write three sentences about your morning using an adverb of manner, one of time and one of frequency. Underline each adverb.",
+          "a": "Possible answer: I usually wake up at six. I washed quickly. Today, I walked to school with my sister."
+        },
+        {
+          "id": "qz1",
+          "type": "quiz",
+          "quizKey": "2.6 Adverbs",
+          "quizTitle": "2.6 Adverbs — Practice Quiz",
+          "questionCount": 10
+        },
+        {
+          "id": "xm1",
+          "type": "exam",
+          "q": "Exam alert: expect questions that ask you to change an adjective into an adverb, choose good or well, and put adverbs of frequency in the right place.",
+          "a": "quick → quickly, happy → happily, gentle → gently, full → fully. good → well. Hard, not hardly. Frequency adverbs go before the main verb, after is/are/was."
+        }
+      ]
+    },
+    {
       "seedKey": "g7math_n_1_1",
       "title": "Operations on Fractions",
       "subject": "Mathematics",
@@ -29450,6 +33610,738 @@
         ],
         "answer": 2,
         "explanation": "Neighbour (with -our) is the British spelling.",
+        "image": ""
+      }
+    ],
+    "2.1 Debate": [
+      {
+        "q": "The statement that a debate argues about is called the",
+        "options": [
+          "topic sentence",
+          "motion",
+          "rebuttal",
+          "summary"
+        ],
+        "answer": 1,
+        "explanation": "A debate is always about a motion.",
+        "image": ""
+      },
+      {
+        "q": "The team that supports the motion is called the",
+        "options": [
+          "opposers",
+          "judges",
+          "proposers",
+          "audience"
+        ],
+        "answer": 2,
+        "explanation": "Proposers argue for the motion.",
+        "image": ""
+      },
+      {
+        "q": "Who keeps order and calls each speaker?",
+        "options": [
+          "The timekeeper",
+          "The chairperson",
+          "The judges",
+          "The first opposer"
+        ],
+        "answer": 1,
+        "explanation": "The chairperson controls the debate.",
+        "image": ""
+      },
+      {
+        "q": "A speaker goes over time. Another debater should say:",
+        "options": [
+          "“Sit down now!”",
+          "“Point of order, Madam Chairperson.”",
+          "“On a point of information.”",
+          "“I agree.”"
+        ],
+        "answer": 1,
+        "explanation": "A broken rule calls for a point of order.",
+        "image": ""
+      },
+      {
+        "q": "Which sentence is a fact?",
+        "options": [
+          "Football is boring.",
+          "Zambia is in southern Africa.",
+          "Nshima is the best food.",
+          "Mathematics is too hard."
+        ],
+        "answer": 1,
+        "explanation": "It can be checked on a map.",
+        "image": ""
+      },
+      {
+        "q": "Which words show an opinion?",
+        "options": [
+          "Records show",
+          "According to",
+          "In my opinion",
+          "It is known that"
+        ],
+        "answer": 2,
+        "explanation": "“In my opinion” tells what a person thinks.",
+        "image": ""
+      },
+      {
+        "q": "Answering and knocking down the other side's points is called",
+        "options": [
+          "a motion",
+          "a rebuttal",
+          "a point of order",
+          "a proposal"
+        ],
+        "answer": 1,
+        "explanation": "That is a rebuttal.",
+        "image": ""
+      },
+      {
+        "q": "Which is the most polite way to disagree?",
+        "options": [
+          "“You are talking nonsense.”",
+          "“I beg to differ.”",
+          "“Keep quiet!”",
+          "“That is stupid.”"
+        ],
+        "answer": 1,
+        "explanation": "Disagree with the idea, politely.",
+        "image": ""
+      },
+      {
+        "q": "A short fact or question offered during someone's speech is a",
+        "options": [
+          "point of order",
+          "point of information",
+          "motion",
+          "verdict"
+        ],
+        "answer": 1,
+        "explanation": "A point of information may be accepted or turned down by the speaker.",
+        "image": ""
+      },
+      {
+        "q": "Which motion is about an issue of national importance?",
+        "options": [
+          "This house believes that blue is a nice colour.",
+          "This house believes that Zambia should use more solar power.",
+          "This house believes that my sister is tall.",
+          "This house believes that cats are cute."
+        ],
+        "answer": 1,
+        "explanation": "Power supply affects the whole country.",
+        "image": ""
+      }
+    ],
+    "2.2 Figures of Speech: Riddles, Proverbs and Idioms": [
+      {
+        "q": "A short, well-known saying that gives advice is",
+        "options": [
+          "a riddle",
+          "a proverb",
+          "an idiom",
+          "a motion"
+        ],
+        "answer": 1,
+        "explanation": "Proverbs teach lessons.",
+        "image": ""
+      },
+      {
+        "q": "“I have teeth, but I cannot bite.” The answer is",
+        "options": [
+          "a lion",
+          "a comb",
+          "a baby",
+          "a crocodile"
+        ],
+        "answer": 1,
+        "explanation": "A comb has teeth but cannot bite.",
+        "image": ""
+      },
+      {
+        "q": "“It's raining cats and dogs” means",
+        "options": [
+          "animals are falling",
+          "it is raining very heavily",
+          "it is a little cloudy",
+          "pets are playing outside"
+        ],
+        "answer": 1,
+        "explanation": "An idiom for very heavy rain.",
+        "image": ""
+      },
+      {
+        "q": "“Many hands make light work” means",
+        "options": [
+          "hands are light",
+          "a job is easier when many people help",
+          "work is always easy",
+          "you should work alone"
+        ],
+        "answer": 1,
+        "explanation": "Working together makes jobs easier.",
+        "image": ""
+      },
+      {
+        "q": "Bupe told a joke to break the ice. She",
+        "options": [
+          "broke something cold",
+          "started a friendly conversation",
+          "made people angry",
+          "ended the party"
+        ],
+        "answer": 1,
+        "explanation": "Break the ice means to make people feel relaxed and start talking.",
+        "image": ""
+      },
+      {
+        "q": "Which of these is an idiom?",
+        "options": [
+          "Look before you leap.",
+          "My house has no door.",
+          "a piece of cake",
+          "Zambia is in Africa."
+        ],
+        "answer": 2,
+        "explanation": "A piece of cake means very easy.",
+        "image": ""
+      },
+      {
+        "q": "“Don't count your chickens before they hatch” warns you not to",
+        "options": [
+          "keep chickens",
+          "rely on something good before it happens",
+          "eat eggs",
+          "count slowly"
+        ],
+        "answer": 1,
+        "explanation": "Wait until good things really happen.",
+        "image": ""
+      },
+      {
+        "q": "Musonda is under the weather. He is",
+        "options": [
+          "standing in the rain",
+          "feeling a little ill",
+          "very happy",
+          "on holiday"
+        ],
+        "answer": 1,
+        "explanation": "Under the weather means feeling ill.",
+        "image": ""
+      },
+      {
+        "q": "“It takes a village to raise a child” means",
+        "options": [
+          "children live in villages",
+          "the whole community helps bring up children",
+          "villages are big",
+          "children should stay home"
+        ],
+        "answer": 1,
+        "explanation": "Everyone helps raise children.",
+        "image": ""
+      },
+      {
+        "q": "Taking an idiom literally means",
+        "options": [
+          "using it well",
+          "reading it word for word",
+          "explaining its hidden meaning",
+          "writing it in capitals"
+        ],
+        "answer": 1,
+        "explanation": "Literal means exactly what the words say, which is wrong for idioms.",
+        "image": ""
+      }
+    ],
+    "2.3 Reading Aloud": [
+      {
+        "q": "Before reading a passage aloud, you should first",
+        "options": [
+          "read it silently",
+          "read it very fast",
+          "close the book",
+          "skip the hard words"
+        ],
+        "answer": 0,
+        "explanation": "Reading silently first helps you understand the text.",
+        "image": ""
+      },
+      {
+        "q": "A comma tells the reader to",
+        "options": [
+          "stop reading",
+          "make a short pause",
+          "shout",
+          "read faster"
+        ],
+        "answer": 1,
+        "explanation": "A comma means a short pause.",
+        "image": ""
+      },
+      {
+        "q": "At a full stop, your voice usually",
+        "options": [
+          "rises",
+          "falls",
+          "stays the same",
+          "becomes a whisper"
+        ],
+        "answer": 1,
+        "explanation": "The voice falls at the end of a statement.",
+        "image": ""
+      },
+      {
+        "q": "“Are you hungry?” At the end of this question, your voice should",
+        "options": [
+          "rise",
+          "fall",
+          "stop",
+          "shout"
+        ],
+        "answer": 0,
+        "explanation": "A yes/no question rises at the end.",
+        "image": ""
+      },
+      {
+        "q": "“What time is it?” At the end of this question, your voice should",
+        "options": [
+          "rise",
+          "fall",
+          "stay flat",
+          "whisper"
+        ],
+        "answer": 1,
+        "explanation": "A wh- question usually falls at the end.",
+        "image": ""
+      },
+      {
+        "q": "The rise and fall of your voice is called",
+        "options": [
+          "volume",
+          "pace",
+          "intonation",
+          "phrasing"
+        ],
+        "answer": 2,
+        "explanation": "Intonation is the music of the voice.",
+        "image": ""
+      },
+      {
+        "q": "How fast or slowly you read is your",
+        "options": [
+          "pace",
+          "volume",
+          "stress",
+          "audience"
+        ],
+        "answer": 0,
+        "explanation": "Pace is speed.",
+        "image": ""
+      },
+      {
+        "q": "In “I did not take YOUR pen”, the speaker means",
+        "options": [
+          "I took another person's pen",
+          "I took nothing at all",
+          "I broke the pen",
+          "I took your book"
+        ],
+        "answer": 0,
+        "explanation": "Stress on YOUR shows it was someone else's pen.",
+        "image": ""
+      },
+      {
+        "q": "Which shows good phrasing?",
+        "options": [
+          "The / boy / ran / home.",
+          "The boy ran / to the shop / after school.",
+          "Theboyranhome.",
+          "THE BOY RAN HOME."
+        ],
+        "answer": 1,
+        "explanation": "Words are read in meaningful groups.",
+        "image": ""
+      },
+      {
+        "q": "An exclamation mark shows that you should read with",
+        "options": [
+          "no feeling",
+          "strong feeling",
+          "a whisper only",
+          "a long silence"
+        ],
+        "answer": 1,
+        "explanation": "Exclamations show strong feelings such as surprise or fear.",
+        "image": ""
+      }
+    ],
+    "2.4 Using References: Dictionary and Index": [
+      {
+        "q": "Which list is in alphabetical order?",
+        "options": [
+          "dog, cat, goat",
+          "cat, dog, goat",
+          "goat, dog, cat",
+          "dog, goat, cat"
+        ],
+        "answer": 1,
+        "explanation": "c, d, g is the right order.",
+        "image": ""
+      },
+      {
+        "q": "Which word comes first in alphabetical order?",
+        "options": [
+          "chair",
+          "chain",
+          "chalk",
+          "chat"
+        ],
+        "answer": 1,
+        "explanation": "Look at the fourth letter: chain (n) before chair (r); chalk and chat come after.",
+        "image": ""
+      },
+      {
+        "q": "The two words at the top of a dictionary page are called",
+        "options": [
+          "key words",
+          "guide words",
+          "headings",
+          "index words"
+        ],
+        "answer": 1,
+        "explanation": "Guide words show the first and last words on the page.",
+        "image": ""
+      },
+      {
+        "q": "The guide words are “farm” and “feast”. Which word is on that page?",
+        "options": [
+          "father",
+          "fence",
+          "fan",
+          "few"
+        ],
+        "answer": 0,
+        "explanation": "fa-t comes after fa-r and before fe.",
+        "image": ""
+      },
+      {
+        "q": "In a dictionary entry, “n.” means",
+        "options": [
+          "number",
+          "noun",
+          "never",
+          "name"
+        ],
+        "answer": 1,
+        "explanation": "n. is the short form for noun.",
+        "image": ""
+      },
+      {
+        "q": "Where is the table of contents found?",
+        "options": [
+          "at the back of the book",
+          "at the front of the book",
+          "in the dictionary",
+          "in the middle"
+        ],
+        "answer": 1,
+        "explanation": "The table of contents is at the front.",
+        "image": ""
+      },
+      {
+        "q": "The index of a book is arranged",
+        "options": [
+          "in page order",
+          "in alphabetical order",
+          "by chapter length",
+          "in no order"
+        ],
+        "answer": 1,
+        "explanation": "The index lists topics from A to Z.",
+        "image": ""
+      },
+      {
+        "q": "To find the meaning of a special word used in your Science book, the best place to look first is the",
+        "options": [
+          "glossary",
+          "table of contents",
+          "cover",
+          "title page"
+        ],
+        "answer": 0,
+        "explanation": "A glossary explains the key words of that book.",
+        "image": ""
+      },
+      {
+        "q": "“We fished from the bank of the river.” Which meaning of bank fits?",
+        "options": [
+          "a place that keeps money",
+          "land beside a river",
+          "a row of seats",
+          "to rely on"
+        ],
+        "answer": 1,
+        "explanation": "The sentence is about a river.",
+        "image": ""
+      },
+      {
+        "q": "In an index, “malaria 45–46” means malaria is on",
+        "options": [
+          "page 45 only",
+          "page 46 only",
+          "pages 45 and 46",
+          "page 4546"
+        ],
+        "answer": 2,
+        "explanation": "A dash means all the pages from 45 to 46.",
+        "image": ""
+      }
+    ],
+    "2.5 Formal Letters": [
+      {
+        "q": "Where do you write your own address in a formal letter?",
+        "options": [
+          "At the top left",
+          "At the top right",
+          "At the bottom",
+          "After the reference"
+        ],
+        "answer": 1,
+        "explanation": "Your address goes at the top right, with the date under it.",
+        "image": ""
+      },
+      {
+        "q": "Which salutation is formal?",
+        "options": [
+          "Hi Sir!",
+          "Dear Sir/Madam,",
+          "Hello friend,",
+          "Dear Bestie,"
+        ],
+        "answer": 1,
+        "explanation": "Dear Sir/Madam is the formal greeting.",
+        "image": ""
+      },
+      {
+        "q": "A letter begins “Dear Sir,”. It should end with",
+        "options": [
+          "Yours sincerely,",
+          "Yours faithfully,",
+          "Your friend,",
+          "Love,"
+        ],
+        "answer": 1,
+        "explanation": "No name in the greeting, so Yours faithfully.",
+        "image": ""
+      },
+      {
+        "q": "A letter begins “Dear Mrs Banda,”. It should end with",
+        "options": [
+          "Yours faithfully,",
+          "Yours sincerely,",
+          "Bye,",
+          "Your pupil,"
+        ],
+        "answer": 1,
+        "explanation": "A name in the greeting, so Yours sincerely.",
+        "image": ""
+      },
+      {
+        "q": "Which closing is written correctly?",
+        "options": [
+          "Yours Faithfully,",
+          "yours faithfully,",
+          "Yours faithfully,",
+          "Your's faithfully,"
+        ],
+        "answer": 2,
+        "explanation": "Only Yours has a capital letter, and there is no apostrophe.",
+        "image": ""
+      },
+      {
+        "q": "What does RE: introduce?",
+        "options": [
+          "The writer's name",
+          "The subject of the letter",
+          "The date",
+          "The signature"
+        ],
+        "answer": 1,
+        "explanation": "The reference line gives the subject in capital letters.",
+        "image": ""
+      },
+      {
+        "q": "Which of these needs a formal letter?",
+        "options": [
+          "A letter to your pen pal",
+          "A letter to your uncle",
+          "A letter applying to be a school prefect",
+          "A birthday card to a friend"
+        ],
+        "answer": 2,
+        "explanation": "Applying for a post is formal.",
+        "image": ""
+      },
+      {
+        "q": "Which sentence is best for a formal letter?",
+        "options": [
+          "The toilets are gross!",
+          "I'm writing coz of the toilets.",
+          "I am writing to inform you that the toilets need repair.",
+          "Fix the toilets now!!"
+        ],
+        "answer": 2,
+        "explanation": "Polite, full forms, no slang.",
+        "image": ""
+      },
+      {
+        "q": "Where does the recipient's address go?",
+        "options": [
+          "On the left, above the salutation",
+          "At the top right",
+          "Under the signature",
+          "Inside the reference line"
+        ],
+        "answer": 0,
+        "explanation": "The recipient's address is on the left, above Dear Sir/Madam.",
+        "image": ""
+      },
+      {
+        "q": "What comes just below the closing?",
+        "options": [
+          "The date",
+          "The reference",
+          "Your signature and full name",
+          "The recipient's address"
+        ],
+        "answer": 2,
+        "explanation": "Sign, then print your full name.",
+        "image": ""
+      }
+    ],
+    "2.6 Adverbs": [
+      {
+        "q": "An adverb tells us more about a",
+        "options": [
+          "noun",
+          "verb",
+          "pronoun",
+          "preposition"
+        ],
+        "answer": 1,
+        "explanation": "Adverbs mostly modify verbs.",
+        "image": ""
+      },
+      {
+        "q": "Find the adverb: “The children played happily.”",
+        "options": [
+          "children",
+          "played",
+          "happily",
+          "the"
+        ],
+        "answer": 2,
+        "explanation": "Happily tells us how they played.",
+        "image": ""
+      },
+      {
+        "q": "The adverb from gentle is",
+        "options": [
+          "gentlely",
+          "gently",
+          "gentily",
+          "gentle"
+        ],
+        "answer": 1,
+        "explanation": "Drop the e and add -y.",
+        "image": ""
+      },
+      {
+        "q": "The adverb from careful is",
+        "options": [
+          "carefuly",
+          "carefully",
+          "carefull",
+          "carefulley"
+        ],
+        "answer": 1,
+        "explanation": "careful + ly = carefully, with two l's.",
+        "image": ""
+      },
+      {
+        "q": "She sings very ……",
+        "options": [
+          "good",
+          "well",
+          "goodly",
+          "best"
+        ],
+        "answer": 1,
+        "explanation": "Well is the adverb of good.",
+        "image": ""
+      },
+      {
+        "q": "Which sentence is correct?",
+        "options": [
+          "Mutale works hardly.",
+          "Mutale works hard.",
+          "Mutale works hardely.",
+          "Mutale hard works."
+        ],
+        "answer": 1,
+        "explanation": "Hard is the adverb; hardly means almost not.",
+        "image": ""
+      },
+      {
+        "q": "Choose the correct sentence.",
+        "options": [
+          "I visit often my aunt.",
+          "I often visit my aunt.",
+          "Often I my aunt visit.",
+          "I visit my often aunt."
+        ],
+        "answer": 1,
+        "explanation": "Frequency adverbs go before the main verb.",
+        "image": ""
+      },
+      {
+        "q": "Which word is an adverb of time?",
+        "options": [
+          "yesterday",
+          "outside",
+          "slowly",
+          "very"
+        ],
+        "answer": 0,
+        "explanation": "Yesterday tells us when.",
+        "image": ""
+      },
+      {
+        "q": "Chanda ran …… than Bwalya.",
+        "options": [
+          "fast",
+          "faster",
+          "fastest",
+          "more fast"
+        ],
+        "answer": 1,
+        "explanation": "Short adverb, two people: faster than.",
+        "image": ""
+      },
+      {
+        "q": "“The tea is too hot.” Too is an adverb of",
+        "options": [
+          "place",
+          "time",
+          "degree",
+          "frequency"
+        ],
+        "answer": 2,
+        "explanation": "Too tells us how much: degree.",
         "image": ""
       }
     ]

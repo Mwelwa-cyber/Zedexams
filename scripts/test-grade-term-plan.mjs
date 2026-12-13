@@ -131,6 +131,15 @@ test('every English Term 1 row opens its own note, in plan order', () => {
   )
 })
 
+test('every English Term 2 row opens its own note, in plan order', () => {
+  assert.deepEqual(
+    planTopicsForTerm(getTermPlan('english', 7), 2).map((r) => r.note),
+    ['2.1 Debate', '2.2 Figures of Speech: Riddles, Proverbs and Idioms', '2.3 Reading Aloud',
+      '2.4 Using References: Dictionary and Index', '2.5 Formal Letters', '2.6 Adverbs',
+      'Conjunctions — the joining words 🔗'],
+  )
+})
+
 test('unplaced matching does not collapse or explode', () => {
   const plan = [{ term: 1, title: 'Electric Circuits', icon: '🔌', strand: 'materials-energy' }]
   // The syllabus's wording differs from the owner's; it must still match.
@@ -159,7 +168,7 @@ test('every `note` a plan row names is a note that actually exists', () => {
       assert.ok(titles.has(row.note), `${id} "${row.title}" names a missing note: ${row.note}`)
     }
   }
-  assert.equal(named, 24, 'expected 16 Science notes + 7 English Term 1 notes + Conjunctions')
+  assert.equal(named, 30, 'expected 16 Science notes + 7 English Term 1 notes + 6 English Term 2 notes + Conjunctions')
 })
 
 test('no two plan rows open the same note', () => {
