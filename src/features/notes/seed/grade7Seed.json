@@ -16161,6 +16161,12 @@
           "prompt": "Tap each step of a good conversation."
         },
         {
+          "id": "pic1",
+          "type": "image",
+          "url": "/notes/g7-eng-1-1-greeting.jpg",
+          "caption": "Greeting an elder with respect"
+        },
+        {
           "id": "mk1",
           "type": "mistake",
           "wrong": "Interrupting: “No, no, listen to me! I know a better story!”",
@@ -16242,6 +16248,12 @@
             "**After that**, many paddlers row the barge across the flooded plain while people sing and dance.",
             "**Finally**, the king arrives at Limulunga, his palace on higher ground, and the people celebrate."
           ]
+        },
+        {
+          "id": "pic2",
+          "type": "image",
+          "url": "/notes/g7-eng-1-1-kuomboka.jpg",
+          "caption": "The Kuomboka ceremony"
         },
         {
           "id": "t1",
@@ -16402,6 +16414,12 @@
             "Persuading phrases: **It would help if … · Think about … · If we do this, … · I promise to …**",
             "Use facts and reasons, not threats."
           ]
+        },
+        {
+          "id": "pic3",
+          "type": "image",
+          "url": "/notes/g7-eng-1-1-persuade.jpg",
+          "caption": "Persuading politely"
         },
         {
           "id": "h5",
@@ -16927,6 +16945,12 @@
           ]
         },
         {
+          "id": "pic1",
+          "type": "image",
+          "url": "/notes/g7-eng-1-2-nyambe.jpg",
+          "caption": "Nyambe climbs the spider's thread to the sky"
+        },
+        {
           "id": "t1",
           "type": "tip",
           "lines": [
@@ -16982,9 +17006,21 @@
           ]
         },
         {
+          "id": "pic2",
+          "type": "image",
+          "url": "/notes/g7-eng-1-2-bemba-journey.jpg",
+          "caption": "The Bemba people find the crocodile"
+        },
+        {
           "id": "p6",
           "type": "paragraph",
           "text": "Other peoples have legends too. The Tonga of the Zambezi valley speak of **Nyami Nyami**, the river spirit with the body of a snake and the head of a fish. When the Kariba Dam was being built in the 1950s and great floods came, many people said Nyami Nyami was angry about the dam."
+        },
+        {
+          "id": "pic3",
+          "type": "image",
+          "url": "/notes/g7-eng-1-2-nyaminyami.jpg",
+          "caption": "Nyami Nyami, the river spirit of the Zambezi"
         },
         {
           "id": "pr2",
