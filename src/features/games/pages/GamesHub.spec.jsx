@@ -26,6 +26,7 @@ const mocks = vi.hoisted(() => ({
   getMyStreak: vi.fn(),
   getMyGameBadges: vi.fn(),
   auth: { currentUser: { uid: 'learner-1' }, userProfile: { grade: 7 } },
+  lobby: null,
 }))
 
 vi.mock('../../../contexts/AuthContext', () => ({
@@ -44,6 +45,10 @@ vi.mock('../services/gamesService', () => ({
     { slug: 'science', label: 'Science' },
     { slug: 'social', label: 'Social Studies' },
   ],
+}))
+// The live-challenge lobby (counts only). The real module reaches Firebase.
+vi.mock('../services/duelService', () => ({
+  watchLobby: (grade, onChange) => { onChange(mocks.lobby); return () => {} },
 }))
 vi.mock('../../../utils/dailyChallengeService', () => ({
   getTodaysChallenge: mocks.getTodaysChallenge,
@@ -95,6 +100,7 @@ beforeEach(() => {
   // learner ran last — the seed-fallback test would look for grade-4 games
   // as a signed-out visitor, who resolves to the rollout grade instead.
   mocks.auth = { currentUser: { uid: 'learner-1' }, userProfile: { grade: 7 } }
+  mocks.lobby = null
   mocks.listGames.mockResolvedValue(GAMES)
   mocks.getMyHistory.mockResolvedValue([
     { gameId: 'g-words', score: 80 },
@@ -330,6 +336,29 @@ describe('GamesHub', () => {
     renderHub()
     await screen.findByText('Number Target: Master')
     expect(mocks.listGames).toHaveBeenCalledWith({ grade: 7 })
+  })
+
+  it('the live card says how many other learners in the grade are online', async () => {
+    mocks.lobby = { online: 4, onlineUpdatedAtMs: Date.now(), waitingSince: [] }
+    renderHub()
+    const live = (await screen.findByText('Race a learner')).closest('a')
+    // Four online includes the learner looking at the card.
+    expect(within(live).getByText('3 other Grade 7 learners online · 5 quick questions')).toBeInTheDocument()
+  })
+
+  it('the live card lights up when a learner in the grade is waiting now', async () => {
+    mocks.lobby = { online: 2, onlineUpdatedAtMs: Date.now(), waitingSince: [Date.now() - 5000] }
+    renderHub()
+    const live = (await screen.findByText('Race a learner')).closest('a')
+    expect(within(live).getByText('A Grade 7 learner is waiting to race now')).toBeInTheDocument()
+    expect(live.querySelector('.lhx-gh-live-dot')).not.toBeNull()
+  })
+
+  it('the live card names nobody — counts only', async () => {
+    mocks.lobby = { online: 2, onlineUpdatedAtMs: Date.now(), waitingSince: [Date.now() - 5000], names: { x: 'Chipo' } }
+    renderHub()
+    await screen.findByText('Race a learner')
+    expect(screen.queryByText(/Chipo/)).toBeNull()
   })
 
   it('offers ONE race HERO — the live one — with Race Zed a rank below it', async () => {

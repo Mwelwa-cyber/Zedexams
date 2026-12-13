@@ -192,3 +192,7 @@ export { GameBadgeCard } from './components/gamesUi'
 export { getSubjectMascot } from './lib/subjectMascots'
 
 export { listGames } from './services/gamesService'
+
+// The "a learner is ready to race" pop-up, mounted by the learner shell.
+// Lazy-loaded there, so the games chunk is not pulled into every page.
+export { default as DuelNudge } from './components/DuelNudge'

@@ -30,6 +30,7 @@ const svc = {
   submitResponse: { done: true },
 }
 vi.mock('../services/duelService', () => ({
+  watchLobby: (grade, onChange) => { onChange(svc.lobby); return () => {} },
   joinQueue: ({ onMatched }) => { svc.onMatched = onMatched; return svc.cancel },
   watchMatch: (id, onChange) => { svc.onMatchChange = onChange; return svc.matchUnsub },
   submitAnswers: (matchId, answers) => {
@@ -73,6 +74,7 @@ beforeEach(() => {
   svc.onMatchChange = null
   svc.submitted = null
   svc.submitResponse = { done: true }
+  svc.lobby = null
 })
 
 async function raceToEnd() {
@@ -96,6 +98,23 @@ describe('DuelLive', () => {
     mockUser = null
     mount()
     expect(screen.getByText(/Sign in to race another learner/)).toBeInTheDocument()
+  })
+
+  it('the search screen says how many other learners in the grade are online', () => {
+    svc.lobby = { online: 3, onlineUpdatedAtMs: Date.now(), waitingSince: [Date.now()] }
+    mount()
+    expect(screen.getByText('2 other Grade 7 learners are online now.')).toBeInTheDocument()
+  })
+
+  it('the search screen says so plainly when nobody else is online', () => {
+    svc.lobby = { online: 1, onlineUpdatedAtMs: Date.now() }
+    mount()
+    expect(screen.getByText(/No other Grade 7 learners are online right now/)).toBeInTheDocument()
+  })
+
+  it('without a lobby count the search screen is unchanged', () => {
+    mount()
+    expect(screen.queryByText(/online/)).toBeNull()
   })
 
   it('cancelling the search leaves the queue', () => {

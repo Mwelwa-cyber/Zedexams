@@ -40,6 +40,16 @@ import { PAGE_WIDTH, learnerPageWidth } from '../lib/learnerPageWidth'
 // learners — no request, no banner, and the chunk is never fetched.
 const DeletionPendingBanner = lazy(() => import('./DeletionPendingBanner'))
 
+// "A learner in your grade is ready to race" — the live-challenge nudge.
+// In the shell so it can reach a learner on Home, Notes or Papers, and never
+// over a quiz, paper or race (those screens are outside the shell). It
+// renders nothing unless a same-grade learner is actually waiting.
+// A chunk that fails to load (a dropped connection) costs the nudge, never
+// the shell: the import settles to an empty component instead of throwing.
+const DuelNudge = lazy(() => import('../../games/index.js')
+  .then((m) => ({ default: m.DuelNudge }))
+  .catch(() => ({ default: () => null })))
+
 const BACK_ONLINE_MS = 4000
 
 export default function LearnerShell({ children }) {
@@ -94,6 +104,10 @@ export default function LearnerShell({ children }) {
         )}
         {children}
       </div>
+      {/* Learners only: nobody else races, so nobody else fetches the chunk. */}
+      {currentUser && userProfile?.role === 'learner' && (
+        <Suspense fallback={null}><DuelNudge /></Suspense>
+      )}
       <LearnerBottomNav
         learnerRoutesOpen={learnerRoutesOpen}
         homePath={getRoleLandingPath(userProfile)}

@@ -203,6 +203,10 @@ const RETAINED = new Map([
     "on the games hub and staying playable through a direct link. Purging " +
     "it when that admin closes their account would silently restore every " +
     "game they had ever deleted"],
+  ["duelLobby",
+    "Live-challenge lobby: one server-written doc per GRADE holding counts " +
+    "(learners online) and queue times (ms) — no uid, no name, nothing that " +
+    "belongs to one account, so there is nothing of the user's to purge"],
   ["leaderboards",
     "The TOP-LEVEL doc is the games board's aggregated top-N per game and " +
     "holds no uid. Its `weeks/{weekId}/entries/{uid}` SUBCOLLECTION — the " +
