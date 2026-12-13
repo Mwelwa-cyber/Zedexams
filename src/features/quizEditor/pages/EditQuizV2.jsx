@@ -74,6 +74,8 @@ import {
   resolveOptionCropBox,
   resolveOptionCropStartPage,
   figureMetaForCrop,
+  initialCropBoxIsOwn,
+  optionCropBoxIsOwn,
 } from '../lib/paperCropDefaults'
 import { paperDurationHint, OLD_DEFAULT_DURATION } from '../lib/paperDurationHint.js'
 import { loadLinkedPaperTiming } from '../lib/linkedPaper.js'
@@ -864,7 +866,10 @@ export default function EditQuizV2() {
       const optionBox = option
         ? resolveOptionCropBox({ questionKey: source?.localId, source, remembered: lastOptionCropRef.current, page })
         : null
-      setCropTarget({ kind, sectionIndex, imageUrl, source, fromPaper: true, page, pageCount, option, optionBox })
+      const optionBoxIsOwn = option
+        ? optionCropBoxIsOwn({ questionKey: source?.localId, source, remembered: lastOptionCropRef.current, page })
+        : false
+      setCropTarget({ kind, sectionIndex, imageUrl, source, fromPaper: true, page, pageCount, option, optionBox, optionBoxIsOwn })
     } catch (error) {
       show(`Could not open page ${page} of the source paper — ${error?.message || 'try re-uploading the paper.'}`, true)
     } finally {
@@ -2714,6 +2719,13 @@ export default function EditQuizV2() {
           initialBox={cropTarget.option
             ? cropTarget.optionBox
             : resolveInitialCropBox({
+                source: cropTarget.source,
+                page: cropTarget.page,
+                fromPaper: Boolean(cropTarget.fromPaper),
+              })}
+          initialBoxIsLastCrop={cropTarget.option
+            ? Boolean(cropTarget.optionBoxIsOwn)
+            : initialCropBoxIsOwn({
                 source: cropTarget.source,
                 page: cropTarget.page,
                 fromPaper: Boolean(cropTarget.fromPaper),

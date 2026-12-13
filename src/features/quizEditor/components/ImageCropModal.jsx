@@ -22,6 +22,8 @@
  *                     with instead of a generic centred 70% box (Phase 10:
  *                     "the initial crop rectangle must use the detected
  *                     sourceFigureBox when available").
+ *   initialBoxIsLastCrop — the box is where an admin cropped last time, not
+ *                     an AI guess; the button that returns to it says so.
  *   pageNumber, questionNumber — optional labels shown in the header so the
  *                     admin knows exactly what they're cropping.
  */
@@ -110,7 +112,7 @@ function sharpenCanvas(ctx, w, h, amount = 0.4) {
   ctx.putImageData(out, 0, 0)
 }
 
-export default function ImageCropModal({ imageUrl, onCropped, onCancel, initialBox = null, pageNumber = null, questionNumber = null, onPrevPage = null, onNextPage = null }) {
+export default function ImageCropModal({ imageUrl, onCropped, onCancel, initialBox = null, initialBoxIsLastCrop = false, pageNumber = null, questionNumber = null, onPrevPage = null, onNextPage = null }) {
   const imgRef = useRef(null)
   const scrollRef = useRef(null)
   const panelRef = useRef(null)
@@ -338,7 +340,7 @@ export default function ImageCropModal({ imageUrl, onCropped, onCancel, initialB
           <button type="button" onClick={onCancel} className="theme-text-muted text-sm font-bold hover:underline">Cancel</button>
         </div>
         <p className="theme-text-muted text-xs font-bold leading-relaxed">
-          Drag the handles to resize, drag inside the box to move it, or draw a new box on empty space. Scroll or pinch with two fingers to zoom. Double-tap the box to fit the suggested figure. Saved as a sharp, lossless PNG.
+          Drag the handles to resize, drag inside the box to move it, or draw a new box on empty space. Scroll or pinch with two fingers to zoom. Double-tap the box to return to where it started. Saved as a sharp, lossless PNG.
         </p>
 
         <div
@@ -459,9 +461,11 @@ export default function ImageCropModal({ imageUrl, onCropped, onCancel, initialB
                 onClick={() => applyRect(autoRectRef.current)}
                 disabled={busy}
                 className="theme-border theme-text rounded-lg border px-3 py-1.5 text-xs font-black disabled:opacity-50"
-                title="Auto-detect diagram — return to the AI-suggested crop"
+                title={initialBoxIsLastCrop
+                  ? 'Return to where this was cropped last time'
+                  : 'Auto-detect diagram — return to the AI-suggested crop'}
               >
-                🔍 Auto-detect
+                {initialBoxIsLastCrop ? '↺ Last crop' : '🔍 Auto-detect'}
               </button>
             )}
             <button

@@ -59,6 +59,19 @@ describe('ImageCropModal — initial crop rectangle', () => {
     expect(box.style.width).not.toBe('70%')
   })
 
+  it('names the return button "Last crop" when the box is the admin\'s own, "Auto-detect" otherwise', () => {
+    const box = { x: 0.2, y: 0.3, w: 0.4, h: 0.25 }
+    const own = render(
+      <ImageCropModal imageUrl="blob:test" onCropped={() => {}} onCancel={() => {}} initialBox={box} initialBoxIsLastCrop />,
+    )
+    expect(screen.getByRole('button', { name: /Last crop/ })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /Auto-detect/ })).toBeNull()
+    own.unmount()
+    render(<ImageCropModal imageUrl="blob:test" onCropped={() => {}} onCancel={() => {}} initialBox={box} />)
+    expect(screen.getByRole('button', { name: /Auto-detect/ })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /Last crop/ })).toBeNull()
+  })
+
   it('shows the page/question labels when provided', () => {
     render(
       <ImageCropModal imageUrl="blob:test" onCropped={() => {}} onCancel={() => {}} pageNumber={6} questionNumber={23} />,
