@@ -58,7 +58,12 @@
  *              is a solo activity: Race Zed involves no other people (the
  *              opponent is our robot), so what a guardian is expressing is
  *              a preference about how their child spends time, not a
- *              safety boundary. Gating the score write would mean a
+ *              safety boundary. ('challenges' also covers live races
+ *              against other learners; for those the matchmaking trigger
+ *              in functions/duel re-reads this control on the server, so
+ *              a switched-off learner is never paired even from an old
+ *              client. It stays 'client' here because consentGuard does
+ *              not read it.) Gating the score write would mean a
  *              cross-service read in a rules predicate, which this repo
  *              has already paid for once — see the Storage-rules incident
  *              in CLAUDE.md.
@@ -67,7 +72,7 @@ export const GUARDIAN_CONTROLS = Object.freeze([
   {
     key: 'challenges',
     label: 'Live challenges',
-    hint: 'Racing our robot coach — never another child',
+    hint: 'Racing our robot coach, and live races with other learners in their grade (nickname only, no chat or voice)',
     icon: '⚔️',
     enforcement: 'client',
   },

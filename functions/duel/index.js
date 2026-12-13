@@ -30,14 +30,6 @@ const lobby = require("./duelLobbyCore");
 
 const QUESTION_COUNT = 5;
 
-/** First name / nickname only — the compliance shape for anything shown
- *  to the opponent. Never an email, never a uid. */
-function publicName(profile) {
-  const raw = String(profile?.displayName || "").trim();
-  if (!raw) return "Learner";
-  return raw.split(/\s+/)[0].slice(0, 20);
-}
-
 function createDuelQueueOnCreate() {
   return onDocumentCreated(
     {document: "duelQueue/{uid}", region: "africa-south1"},
@@ -67,7 +59,28 @@ function createDuelQueueOnCreate() {
           .filter((d) => d.id !== uid && !d.get("matchId"))
           .map((d) => ({uid: d.id, grade: d.get("grade"), createdAtMs: d.get("createdAtMs")}));
 
-        const opponent = core.pickOpponent(waiting, {uid, grade}, Date.now());
+        // The incoming learner must be allowed to race (guardian control not
+        // off, current race agreement given). A client that skipped the
+        // agreement screen stays queued and is never paired.
+        const incomingProfile = await tx.get(db.collection("users").doc(uid));
+        if (!core.mayRaceLive(incomingProfile.data())) return;
+
+        // Oldest live opponent who is ALSO allowed to race. pickOpponent
+        // keeps the same-grade / not-stale / oldest-first rules; anyone it
+        // picks who may not race is skipped and the next one tried.
+        let candidates = waiting;
+        let opponent = null;
+        const nowMs = Date.now();
+        while (!opponent) {
+          const pick = core.pickOpponent(candidates, {uid, grade}, nowMs);
+          if (!pick) break;
+          const pickProfile = await tx.get(db.collection("users").doc(pick.uid));
+          if (core.mayRaceLive(pickProfile.data())) {
+            opponent = pick;
+          } else {
+            candidates = candidates.filter((c) => c.uid !== pick.uid);
+          }
+        }
         if (!opponent) return; // stay queued; the next arrival pairs us
 
         // The shared question set comes from the grade's timed-quiz bank
@@ -85,17 +98,10 @@ function createDuelQueueOnCreate() {
         const matchRef = db.collection("matches").doc();
         const questions = core.drawQuestions(bank, matchRef.id, QUESTION_COUNT);
 
-        const [profA, profB] = await Promise.all([
-          tx.get(db.collection("users").doc(uid)),
-          tx.get(db.collection("users").doc(opponent.uid)),
-        ]);
-
         tx.create(matchRef, {
           players: [uid, opponent.uid],
-          names: {
-            [uid]: publicName(profA.data()),
-            [opponent.uid]: publicName(profB.data()),
-          },
+          // Race nicknames only — never anything from the profile.
+          names: core.raceNames(uid, opponent.uid),
           grade,
           gameId: gameDoc.id,
           questions,

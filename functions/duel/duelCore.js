@@ -7,8 +7,11 @@
  * here and written server-side, never accepted from a client.
  *
  * Compliance constraints baked into the shapes (Play Families):
- * - A match carries first name / nickname + avatar ONLY — no email, no
- *   uid-derived handle, nothing a child could be contacted through.
+ * - A match carries a RACE NICKNAME only (raceNickname below: an adjective
+ *   and an animal, chosen from the uid) — never the learner's name, photo,
+ *   school or email, nothing a child could be found or contacted through.
+ *   (Until 2026-12 it carried the first word of the profile name, which for
+ *   most learners is their real first name.)
  * - There is no message field anywhere in the model, and settle() never
  *   copies client text into the match doc.
  */
@@ -188,8 +191,95 @@ function settleMatch(match, uid, score, nowMs) {
   return { ok: true, patch };
 }
 
+/**
+ * Live races are open to every learner (owner decision, 2026-12-13), with
+ * no parent-approval step. What stands in its place is a one-time agreement
+ * the learner taps through before their first race, saying what a race is:
+ * another learner in their grade, a nickname only, no chat, no voice. The
+ * client writes users/{uid}.liveRaceAgreement = {version, agreedAt}; this is
+ * the version that counts. Bump it if what the agreement SAYS changes, and
+ * every learner sees it again before their next race. The client copy of
+ * this number is src/features/games/lib/duelAccess.js — they move together,
+ * and duelAccess.test.js fails if they don't.
+ */
+const LIVE_RACE_AGREEMENT_VERSION = 1;
+
+/**
+ * May this account be paired in a live race? Two things, both read from the
+ * user's own profile:
+ * - the guardian's "Live challenges" control is not switched OFF (only a
+ *   literal `false` is a decision — see guardianControlsCore's three-valued
+ *   rule; an absent control is no decision), and
+ * - the learner has agreed to the current version of the race agreement.
+ *
+ * Checked in the matchmaking trigger for BOTH players, so a client that
+ * skips the agreement screen still never gets paired.
+ *
+ * @param {object|null|undefined} profile  users/{uid} data
+ * @return {boolean}
+ */
+function mayRaceLive(profile) {
+  if (!profile || typeof profile !== "object") return false;
+  const controls = profile.guardianControls;
+  if (controls && typeof controls === "object" && controls.challenges === false) return false;
+  const agreement = profile.liveRaceAgreement;
+  if (!agreement || typeof agreement !== "object") return false;
+  return Number(agreement.version) >= LIVE_RACE_AGREEMENT_VERSION;
+}
+
+const NICK_ADJECTIVES = [
+  "Brave", "Swift", "Clever", "Bright", "Bold", "Quick", "Mighty", "Happy",
+  "Sharp", "Calm", "Lucky", "Steady", "Keen", "Kind", "Proud", "Wise",
+];
+const NICK_ANIMALS = [
+  "Lion", "Eagle", "Zebra", "Cheetah", "Elephant", "Leopard", "Buffalo", "Hippo",
+  "Rhino", "Giraffe", "Crane", "Kudu", "Impala", "Hornbill", "Falcon", "Otter",
+];
+
+/**
+ * The name a learner races under: an adjective and an animal, picked from a
+ * hash of their uid, so the same learner is always the same "Swift Kudu"
+ * and nothing about it comes from their profile. Not unique (256 pairs) —
+ * it only has to tell two racers apart, which raceNames handles.
+ *
+ * @param {string} uid
+ * @return {string}
+ */
+function raceNickname(uid) {
+  const text = String(uid || "");
+  // FNV-1a, 32-bit.
+  let h = 0x811c9dc5;
+  for (let i = 0; i < text.length; i += 1) {
+    h ^= text.charCodeAt(i);
+    h = Math.imul(h, 0x01000193) >>> 0;
+  }
+  const adj = NICK_ADJECTIVES[h % NICK_ADJECTIVES.length];
+  const animal = NICK_ANIMALS[(h >>> 8) % NICK_ANIMALS.length];
+  return `${adj} ${animal}`;
+}
+
+/**
+ * The `names` map for a match. If both players drew the same nickname the
+ * second gets a "2", so the result screen never reads "Swift Kudu beat
+ * Swift Kudu".
+ *
+ * @param {string} uidA
+ * @param {string} uidB
+ * @return {Object<string,string>}
+ */
+function raceNames(uidA, uidB) {
+  const a = raceNickname(uidA);
+  let b = raceNickname(uidB);
+  if (b === a) b = `${b} 2`;
+  return {[uidA]: a, [uidB]: b};
+}
+
 module.exports = {
   QUEUE_TTL_MS,
+  LIVE_RACE_AGREEMENT_VERSION,
+  mayRaceLive,
+  raceNickname,
+  raceNames,
   correctIndexOf,
   MATCH_TTL_MS,
   pickOpponent,

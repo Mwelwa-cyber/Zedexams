@@ -12,7 +12,11 @@
  */
 
 import assert from 'node:assert/strict'
-import { duelAllowed } from './duelAccess.js'
+import { createRequire } from 'node:module'
+import { duelAllowed, liveRaceAgreed, LIVE_RACE_AGREEMENT_VERSION } from './duelAccess.js'
+
+const require = createRequire(import.meta.url)
+const serverDuelCore = require('../../../../functions/duel/duelCore.js')
 
 let passed = 0
 function test(name, fn) {
@@ -80,6 +84,29 @@ test('a teacher or admin is never blocked', () => {
   // Neither is somebody's child, so a control about a child means nothing.
   assert.equal(duelAllowed(USER, { role: 'teacher', guardianControls: { challenges: false } }), true)
   assert.equal(duelAllowed(USER, { role: 'admin' }), true)
+})
+
+console.log('\nliveRaceAgreed')
+
+test('no agreement on the profile means not agreed', () => {
+  assert.equal(liveRaceAgreed(null), false)
+  assert.equal(liveRaceAgreed(LEARNER), false)
+  assert.equal(liveRaceAgreed({ ...LEARNER, liveRaceAgreement: true }), false)
+})
+
+test('the current (or a later) version counts; an older one does not', () => {
+  const v = LIVE_RACE_AGREEMENT_VERSION
+  assert.equal(liveRaceAgreed({ ...LEARNER, liveRaceAgreement: { version: v } }), true)
+  assert.equal(liveRaceAgreed({ ...LEARNER, liveRaceAgreement: { version: v + 1 } }), true)
+  assert.equal(liveRaceAgreed({ ...LEARNER, liveRaceAgreement: { version: v - 1 } }), false)
+})
+
+test("the app asks for the same agreement version the server's matchmaking checks", () => {
+  // If these drift, the app lets a learner queue who the server will never
+  // pair (they wait forever), or shows the agreement to someone who has it.
+  assert.equal(LIVE_RACE_AGREEMENT_VERSION, serverDuelCore.LIVE_RACE_AGREEMENT_VERSION)
+  const agreed = { ...LEARNER, liveRaceAgreement: { version: LIVE_RACE_AGREEMENT_VERSION } }
+  assert.equal(liveRaceAgreed(agreed), serverDuelCore.mayRaceLive(agreed))
 })
 
 console.log(`\nduelAllowed: ${passed} passed`)

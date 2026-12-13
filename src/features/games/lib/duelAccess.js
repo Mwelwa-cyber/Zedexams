@@ -37,3 +37,27 @@ export function duelAllowed(currentUser, userProfile) {
   if (userProfile?.role !== 'learner') return true
   return isAllowed(userProfile, 'challenges')
 }
+
+/**
+ * The version of the live-race agreement the learner must have tapped
+ * through before their first race against another learner. The server's
+ * copy is functions/duel/duelCore.js LIVE_RACE_AGREEMENT_VERSION, and the
+ * matchmaking trigger refuses to pair anyone below it — so the two numbers
+ * must move together (duelAccess.test.js checks they do). Bump both when
+ * what the agreement SAYS changes; every learner then sees it once more.
+ */
+export const LIVE_RACE_AGREEMENT_VERSION = 1
+
+/**
+ * Has this profile agreed to the current live-race agreement? Only learners
+ * are asked; anyone else (or a profile not loaded yet) answers false, and
+ * the page decides what to show from duelAllowed first.
+ *
+ * @param {object|null} userProfile  the users/{uid} document, if loaded
+ * @return {boolean}
+ */
+export function liveRaceAgreed(userProfile) {
+  const agreement = userProfile?.liveRaceAgreement
+  if (!agreement || typeof agreement !== 'object') return false
+  return Number(agreement.version) >= LIVE_RACE_AGREEMENT_VERSION
+}

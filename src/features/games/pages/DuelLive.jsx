@@ -12,15 +12,23 @@
  * - The score on the result screen is the SERVER's grading, read back
  *   from the match doc — never the local echo.
  *
- * Compliance: the opponent is a first name + initial avatar from the
- * match doc, and there is no way to message them from here (or anywhere).
+ * Compliance: both racers appear ONLY as a race nickname ("Swift Kudu",
+ * chosen by the server from the uid) and its initial — never a real name,
+ * photo or school — and there is no way to message them from here (or
+ * anywhere).
+ *
+ * Live races are open to every learner (owner decision, 2026-12-13). Before
+ * their first race a learner sees a one-time agreement saying what a race
+ * is; until they agree they are not queued, and the server's matchmaking
+ * refuses to pair anyone who has not (duelCore.mayRaceLive).
  */
 import { useEffect, useRef, useState } from 'react'
+import { serverTimestamp } from 'firebase/firestore'
 import { useNavigate } from 'react-router-dom'
 import '../../../shared/styles/learnerTheme.css'
 import '../gamesProto.css'
 import { useAuth } from '../../../contexts/AuthContext'
-import { duelAllowed } from '../lib/duelAccess'
+import { duelAllowed, liveRaceAgreed, LIVE_RACE_AGREEMENT_VERSION } from '../lib/duelAccess'
 import { correctIndexFor } from '../lib/timedQuizCore'
 import { joinQueue, watchMatch, submitAnswers } from '../services/duelService'
 import { searchScreenLine } from '../lib/duelLobbyCore'
@@ -30,13 +38,19 @@ import SeoHelmet from '../../../shared/components/SeoHelmet'
 
 export default function DuelLive() {
   const navigate = useNavigate()
-  const { currentUser, userProfile } = useAuth()
+  const { currentUser, userProfile, updateProfileFields } = useAuth()
   const uid = currentUser?.uid || null
   const grade = Number(userProfile?.grade) || null
   const challengesAllowed = duelAllowed(currentUser, userProfile)
+  // The one-time agreement. Nobody is queued until it is given — the server
+  // would never pair them anyway, so queueing first would only mean a wait
+  // that never ends.
+  const agreed = liveRaceAgreed(userProfile)
+  const [agreeing, setAgreeing] = useState(false)
+  const [agreeError, setAgreeError] = useState('')
   // Counts only — read while searching so a learner can see whether anyone
   // else in the grade is around (the queue itself is never listed).
-  const lobby = useDuelLobby(grade, { enabled: !!uid && challengesAllowed })
+  const lobby = useDuelLobby(grade, { enabled: !!uid && challengesAllowed && agreed })
 
   const [screen, setScreen] = useState('search') // search | vs | race | waiting | result | error
   const [match, setMatch] = useState(null)
@@ -51,7 +65,7 @@ export default function DuelLive() {
   // Queue on mount; the cancel function doubles as leave-queue on unmount
   // so a closed page never strands a ghost entry.
   useEffect(() => {
-    if (!challengesAllowed || !uid || !grade) return undefined
+    if (!challengesAllowed || !uid || !grade || !agreed) return undefined
     if (screen !== 'search') return undefined
     const cancel = joinQueue({
       grade,
@@ -69,7 +83,7 @@ export default function DuelLive() {
     })
     cancelRef.current = cancel
     return cancel
-  }, [challengesAllowed, uid, grade, screen])
+  }, [challengesAllowed, uid, grade, agreed, screen])
 
   useEffect(() => () => matchUnsubRef.current(), [])
 
@@ -87,6 +101,22 @@ export default function DuelLive() {
   const question = questions[index]
   const opponentUid = (match?.players || []).find((p) => p !== uid) || null
   const opponentName = (match?.names && opponentUid && match.names[opponentUid]) || 'Your opponent'
+  const myRaceName = (match?.names && uid && match.names[uid]) || null
+
+  const agree = async () => {
+    if (agreeing) return
+    setAgreeing(true)
+    setAgreeError('')
+    try {
+      await updateProfileFields({
+        liveRaceAgreement: { version: LIVE_RACE_AGREEMENT_VERSION, agreedAt: serverTimestamp() },
+      })
+    } catch {
+      setAgreeError('We couldn’t save that — check your connection and try again.')
+    } finally {
+      setAgreeing(false)
+    }
+  }
 
   const pick = async (optionIndex) => {
     if (picked !== null || !question) return
@@ -135,6 +165,41 @@ export default function DuelLive() {
     )
   }
 
+  if (!agreed && !userProfile) {
+    // Profile still loading — don't flash the agreement at someone who has
+    // already given it.
+    return (
+      <div className="lhx"><div className="lhx-page"><div className="lhx-vs-wrap">
+        <SeoHelmet title="Live Challenge" path="/games/duel/live" noIndex />
+        <div className="lhx-skel" style={{ height: 10, borderRadius: 99, margin: '18px 0' }} />
+      </div></div></div>
+    )
+  }
+
+  if (!agreed) {
+    return (
+      <div className="lhx"><div className="lhx-page"><div className="lhx-vs-wrap">
+        <SeoHelmet title="Live Challenge" path="/games/duel/live" noIndex />
+        <div className="lhx-vs-kicker">LIVE CHALLENGE{grade ? ` · GRADE ${grade}` : ''}</div>
+        <h1 className="lhx-vs-name" style={{ fontSize: 19 }}>Before your first live race</h1>
+        <ul className="lhx-vs-sub" style={{ textAlign: 'left', margin: '12px auto', maxWidth: 340, paddingLeft: 20, lineHeight: 1.5 }}>
+          <li>You race another learner in your grade on the same 5 questions.</li>
+          <li>They see a race nickname for you, like “Swift Kudu”. Never your name, photo or school.</li>
+          <li>There is no chat and no voice. You can’t message each other.</li>
+          <li>A parent or guardian can switch live races off in the Guardian Zone.</li>
+        </ul>
+        {agreeError && <div className="lhx-vs-sub" role="alert">{agreeError}</div>}
+        <button type="button" className="lhx-btn lhx-btn-primary lhx-btn-block" onClick={agree} disabled={agreeing}>
+          {agreeing ? 'Saving…' : 'I agree, let’s race'}
+        </button>
+        <div style={{ height: 10 }} />
+        <button type="button" className="lhx-btn lhx-btn-block" style={{ background: 'var(--lhx-card)', color: 'var(--lhx-indigo-text)', boxShadow: 'var(--lhx-shadow)' }} onClick={() => navigate('/games')}>
+          Not now
+        </button>
+      </div></div></div>
+    )
+  }
+
   const myScore = match?.scores?.[uid]
   const theirScore = opponentUid != null ? match?.scores?.[opponentUid] : undefined
   const verdict = match?.state === 'done'
@@ -168,9 +233,10 @@ export default function DuelLive() {
             <div className="lhx-vs-avatars">
               <div>
                 <div className="lhx-vs-big" style={{ background: 'linear-gradient(135deg,#ffb199,#ff6b3d)' }}>
-                  {(userProfile?.displayName || 'You').trim().charAt(0).toUpperCase()}
+                  {(myRaceName || 'You').trim().charAt(0).toUpperCase()}
                 </div>
                 <div className="lhx-vs-name">You</div>
+                {myRaceName && <div className="lhx-vs-sub" style={{ marginTop: 2 }}>as {myRaceName}</div>}
               </div>
               <div className="lhx-vs-label" aria-hidden="true">VS</div>
               <div>

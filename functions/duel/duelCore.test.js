@@ -11,6 +11,10 @@ const {
   drawQuestions,
   gradeSubmission,
   settleMatch,
+  LIVE_RACE_AGREEMENT_VERSION,
+  mayRaceLive,
+  raceNickname,
+  raceNames,
 } = require("./duelCore");
 
 let passed = 0;
@@ -153,6 +157,48 @@ test("an integer answer is normalised to its option's TEXT through the deal", ()
       correctIndexOf(q),
     );
   }
+});
+
+test("a learner may race only after agreeing to the current race agreement", () => {
+  assert.strictEqual(mayRaceLive(null), false);
+  assert.strictEqual(mayRaceLive({}), false);
+  assert.strictEqual(mayRaceLive({ role: "learner" }), false);
+  assert.strictEqual(mayRaceLive({ liveRaceAgreement: { version: LIVE_RACE_AGREEMENT_VERSION } }), true);
+  assert.strictEqual(mayRaceLive({ liveRaceAgreement: { version: LIVE_RACE_AGREEMENT_VERSION + 1 } }), true);
+  assert.strictEqual(mayRaceLive({ liveRaceAgreement: { version: LIVE_RACE_AGREEMENT_VERSION - 1 } }), false);
+  assert.strictEqual(mayRaceLive({ liveRaceAgreement: "yes" }), false);
+});
+
+test("a guardian's OFF still blocks a learner who agreed; no decision does not", () => {
+  const agreed = { liveRaceAgreement: { version: LIVE_RACE_AGREEMENT_VERSION } };
+  assert.strictEqual(mayRaceLive({ ...agreed, guardianControls: { challenges: false } }), false);
+  assert.strictEqual(mayRaceLive({ ...agreed, guardianControls: { challenges: null } }), true);
+  assert.strictEqual(mayRaceLive({ ...agreed, guardianControls: { challenges: true } }), true);
+  assert.strictEqual(mayRaceLive({ ...agreed, guardianControls: { challenges: "false" } }), true);
+});
+
+test("a race nickname is an adjective and an animal, the same every time for one uid", () => {
+  const nick = raceNickname("learner-abc");
+  assert.match(nick, /^[A-Z][a-z]+ [A-Z][a-z]+$/);
+  assert.strictEqual(raceNickname("learner-abc"), nick);
+  // It never carries anything from the uid itself.
+  assert.ok(!nick.toLowerCase().includes("learner"));
+  const many = new Set(Array.from({ length: 200 }, (_, i) => raceNickname(`uid-${i}`)));
+  assert.ok(many.size > 50, `only ${many.size} distinct nicknames over 200 uids`);
+});
+
+test("two racers who draw the same nickname are still told apart", () => {
+  let a = null;
+  let b = null;
+  for (let i = 0; i < 5000 && !b; i += 1) {
+    for (let j = i + 1; j < i + 50; j += 1) {
+      if (raceNickname(`u${i}`) === raceNickname(`u${j}`)) { a = `u${i}`; b = `u${j}`; break; }
+    }
+  }
+  assert.ok(a && b, "expected a nickname collision among a few thousand uids");
+  const names = raceNames(a, b);
+  assert.notStrictEqual(names[a], names[b]);
+  assert.strictEqual(names[a], raceNickname(a));
 });
 
 console.log(`\n${passed} duel core tests passed.`);

@@ -2,8 +2,9 @@
  * DuelLive — the live race's promises: only raw answer indexes ever
  * leave the client (the server grades), the search can always be
  * cancelled (leaving the queue), the result shows the SERVER's scores,
- * and a signed-out or guardian-blocked visitor gets a refusal that
- * names why.
+ * a signed-out or guardian-blocked visitor gets a refusal that names
+ * why, nobody is queued before agreeing to the one-time live-race
+ * agreement, and racers appear only as their race nickname.
  */
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { render, screen, fireEvent, act, waitFor } from '@testing-library/react'
@@ -11,14 +12,16 @@ import { MemoryRouter, Route, Routes } from 'react-router-dom'
 
 vi.mock('../../../firebase/config', () => ({ default: {}, auth: {}, db: {} }))
 vi.mock('../../../shared/components/SeoHelmet', () => ({ default: () => null }))
+vi.mock('firebase/firestore', () => ({ serverTimestamp: () => 'SERVER_TS' }))
 vi.mock('../lib/gameSounds', () => ({
   playCorrect: vi.fn(), playWrong: vi.fn(), playWin: vi.fn(), primeSounds: vi.fn(),
 }))
 
 let mockUser
 let mockProfile
+const updateProfileFields = vi.fn()
 vi.mock('../../../contexts/AuthContext', () => ({
-  useAuth: () => ({ currentUser: mockUser, userProfile: mockProfile }),
+  useAuth: () => ({ currentUser: mockUser, userProfile: mockProfile, updateProfileFields }),
 }))
 
 const svc = {
@@ -31,7 +34,7 @@ const svc = {
 }
 vi.mock('../services/duelService', () => ({
   watchLobby: (grade, onChange) => { onChange(svc.lobby); return () => {} },
-  joinQueue: ({ onMatched }) => { svc.onMatched = onMatched; return svc.cancel },
+  joinQueue: ({ onMatched }) => { svc.joined += 1; svc.onMatched = onMatched; return svc.cancel },
   watchMatch: (id, onChange) => { svc.onMatchChange = onChange; return svc.matchUnsub },
   submitAnswers: (matchId, answers) => {
     svc.submitted = { matchId, answers }
@@ -44,7 +47,7 @@ import DuelLive from './DuelLive'
 const MATCH = {
   id: 'm1',
   players: ['me', 'them'],
-  names: { me: 'Mulenga', them: 'Chipo' },
+  names: { me: 'Swift Kudu', them: 'Brave Zebra' },
   state: 'active',
   scores: {},
   questions: [
@@ -67,7 +70,10 @@ function mount() {
 beforeEach(() => {
   vi.useRealTimers()
   mockUser = { uid: 'me' }
-  mockProfile = { displayName: 'Mulenga M', grade: 7, role: 'learner' }
+  mockProfile = { displayName: 'Mulenga M', grade: 7, role: 'learner', liveRaceAgreement: { version: 1 } }
+  updateProfileFields.mockReset()
+  updateProfileFields.mockResolvedValue(undefined)
+  svc.joined = 0
   svc.cancel.mockClear()
   svc.matchUnsub.mockClear()
   svc.onMatched = null
@@ -100,6 +106,34 @@ describe('DuelLive', () => {
     expect(screen.getByText(/Sign in to race another learner/)).toBeInTheDocument()
   })
 
+  it('a learner who has not agreed sees the agreement and is NOT queued', () => {
+    delete mockProfile.liveRaceAgreement
+    mount()
+    expect(screen.getByText('Before your first live race')).toBeInTheDocument()
+    expect(screen.getByText(/Never your name, photo or school/)).toBeInTheDocument()
+    expect(screen.getByText(/no chat and no voice/)).toBeInTheDocument()
+    expect(svc.joined).toBe(0)
+  })
+
+  it('agreeing saves the current agreement version on the profile', async () => {
+    delete mockProfile.liveRaceAgreement
+    mount()
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: /I agree/ }))
+    })
+    expect(updateProfileFields).toHaveBeenCalledWith({
+      liveRaceAgreement: { version: 1, agreedAt: 'SERVER_TS' },
+    })
+  })
+
+  it('"Not now" goes back to the games without queueing', () => {
+    delete mockProfile.liveRaceAgreement
+    mount()
+    fireEvent.click(screen.getByRole('button', { name: 'Not now' }))
+    expect(screen.getByText('GAMES HUB')).toBeInTheDocument()
+    expect(svc.joined).toBe(0)
+  })
+
   it('the search screen says how many other learners in the grade are online', () => {
     svc.lobby = { online: 3, onlineUpdatedAtMs: Date.now(), waitingSince: [Date.now()] }
     mount()
@@ -125,11 +159,13 @@ describe('DuelLive', () => {
     expect(screen.getByText('GAMES HUB')).toBeInTheDocument()
   })
 
-  it('a match shows the VS screen with first names from the match doc', () => {
+  it('a match shows the VS screen with race nicknames only, never the real name', () => {
     mount()
     act(() => { svc.onMatched('m1') })
     act(() => { svc.onMatchChange(MATCH) })
-    expect(screen.getByText('Chipo')).toBeInTheDocument()
+    expect(screen.getByText('Brave Zebra')).toBeInTheDocument()
+    expect(screen.getByText('as Swift Kudu')).toBeInTheDocument()
+    expect(screen.queryByText(/Mulenga/)).toBeNull()
     expect(screen.getByText(/server keeps score/)).toBeInTheDocument()
   })
 
@@ -143,7 +179,7 @@ describe('DuelLive', () => {
   it('finishing first waits for the opponent instead of inventing their bar', async () => {
     svc.submitResponse = { done: false }
     await raceToEnd()
-    expect(screen.getByText(/Chipo is still racing/)).toBeInTheDocument()
+    expect(screen.getByText(/Brave Zebra is still racing/)).toBeInTheDocument()
   })
 
   it('the result shows the SERVER’s graded scores and verdict', async () => {
@@ -157,7 +193,7 @@ describe('DuelLive', () => {
         draw: false,
       })
     })
-    await waitFor(() => expect(screen.getByText('Chipo takes it!')).toBeInTheDocument())
+    await waitFor(() => expect(screen.getByText('Brave Zebra takes it!')).toBeInTheDocument())
     expect(screen.getByText('10')).toBeInTheDocument()
     expect(screen.getByText('20')).toBeInTheDocument()
   })
