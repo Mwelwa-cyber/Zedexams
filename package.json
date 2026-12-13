@@ -31,6 +31,7 @@
     "test:pasted-question": "node src/features/quizEditor/lib/pastedQuestion.test.js",
     "test:remove-undo": "node src/features/quizEditor/lib/removeUndo.test.js",
     "test:editor-night-colours": "node scripts/test-editor-night-colours.mjs",
+    "test:admin-night-coverage": "node scripts/test-admin-night-coverage.mjs",
     "test:tick-page-editor": "node src/features/quizEditor/lib/tickPageEditor.test.js",
     "test:tick-ring-edits": "node src/features/quizEditor/lib/tickRingEdits.test.js",
     "test:paper-duration-hint": "node src/features/quizEditor/lib/paperDurationHint.test.js",

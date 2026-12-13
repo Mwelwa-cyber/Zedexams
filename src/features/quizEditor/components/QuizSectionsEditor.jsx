@@ -2300,7 +2300,7 @@ const PassageSectionCard = memo(function PassageSectionCard({
               </span>
             )}
             {questionRangeLabel && (
-              <span className="theme-accent-text rounded-full bg-white/40 px-2.5 py-0.5 text-[11px] font-black uppercase tracking-wide">
+              <span className="theme-accent-text theme-card rounded-full px-2.5 py-0.5 text-[11px] font-black uppercase tracking-wide">
                 {questionRangeLabel}
               </span>
             )}

@@ -306,7 +306,7 @@ function CreationModeSelector({ activeMode, onSelect }) {
               }`}
             >
               <span className={`inline-flex rounded-full px-2 py-0.5 text-xs font-black ${
-                active ? 'bg-white/80' : 'theme-card theme-text-muted'
+                active ? 'theme-card' : 'theme-card theme-text-muted'
               }`}>
                 {active ? 'Selected' : 'Option'}
               </span>

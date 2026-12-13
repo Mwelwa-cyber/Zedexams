@@ -171,7 +171,7 @@ export default function MfaSetupPage() {
   if (!currentUser || !isAdmin) {
     return (
       <Shell>
-        <p className="text-center text-[14px] text-[#555]">This page is for administrators only.</p>
+        <p className="text-center text-[14px] theme-text-muted">This page is for administrators only.</p>
         <Button variant="ghost" size="sm" fullWidth className="mt-4" onClick={handleSignOut}>Sign out</Button>
       </Shell>
     )
@@ -183,8 +183,8 @@ export default function MfaSetupPage() {
         <span className="mb-3 flex h-14 w-14 items-center justify-center rounded-full bg-[#F8EADF]">
           <Icon as={ShieldCheck} size="xl" className="text-[#C5613F]" label="" />
         </span>
-        <h1 className="text-[22px] font-bold text-[#1A1F2E]">Secure your administrator account</h1>
-        <p className="text-[13.5px] text-[#6B6B76] mt-2 max-w-sm">
+        <h1 className="text-[22px] font-bold theme-text">Secure your administrator account</h1>
+        <p className="text-[13.5px] theme-text-muted mt-2 max-w-sm">
           Multi-factor authentication is <strong>mandatory</strong> for administrator access. Set up an
           authenticator app to protect this account before you continue.
         </p>
@@ -199,7 +199,7 @@ export default function MfaSetupPage() {
 
       {phase === 'intro' && (
         <div className="space-y-4">
-          <ol className="text-[13px] text-[#4B4B57] space-y-2 bg-[#FBFAF7] rounded-xl p-4 border border-[#EFEAE0]">
+          <ol className="text-[13px] theme-text-muted space-y-2 theme-bg-subtle rounded-xl p-4 border theme-border">
             <li>1. Install an authenticator app (Google Authenticator, Microsoft Authenticator, Authy, 1Password…).</li>
             <li>2. Scan the QR code we show you, or enter the setup key by hand.</li>
             <li>3. Enter the 6-digit code the app generates to activate.</li>
@@ -212,14 +212,14 @@ export default function MfaSetupPage() {
 
       {phase === 'reauth' && (
         <div className="space-y-4">
-          <p className="text-[13px] text-[#4B4B57] bg-[#FBFAF7] rounded-xl p-4 border border-[#EFEAE0]">
+          <p className="text-[13px] theme-text-muted theme-bg-subtle rounded-xl p-4 border theme-border">
             For your security, please confirm it&apos;s you before setting up MFA.
           </p>
           {provider === 'google.com' ? (
             <GoogleSignInButton onClick={doGoogleReauth} loading={busy} label="Continue with Google to verify" />
           ) : (
             <form onSubmit={doPasswordReauth} className="space-y-3">
-              <label htmlFor="reauth-pw" className="block text-[13px] font-medium text-[#1A1F2E]">Current password</label>
+              <label htmlFor="reauth-pw" className="block text-[13px] font-medium theme-text">Current password</label>
               <input
                 id="reauth-pw"
                 type="password"
@@ -227,7 +227,7 @@ export default function MfaSetupPage() {
                 onChange={(e) => setPassword(e.target.value)}
                 autoComplete="current-password"
                 required
-                className="w-full h-[46px] rounded-[10px] border-[1.5px] border-[#2A2A3C] bg-white text-[#1A1F2E] text-sm px-3.5 outline-none focus:border-[var(--accent)] focus:ring-[3px] focus:ring-black/5"
+                className="w-full h-[46px] rounded-[10px] border-[1.5px] theme-border theme-card theme-text text-sm px-3.5 outline-none focus:border-[var(--accent)] focus:ring-[3px] focus:ring-black/5"
                 placeholder="••••••••"
               />
               <Button type="submit" variant="primary" size="lg" fullWidth loading={busy}>
@@ -247,10 +247,12 @@ export default function MfaSetupPage() {
                 alt="QR code — scan with your authenticator app"
                 width={200}
                 height={200}
-                className="rounded-xl border border-[#EFEAE0] bg-white p-2"
+                className="rounded-xl border theme-border p-2"
+                // A QR code is scanned off this box: it stays white on every theme.
+                style={{ backgroundColor: '#fff' }}
               />
             ) : (
-              <div className="h-[200px] w-[200px] rounded-xl border border-dashed border-[#D8D2C6] flex items-center justify-center text-[12px] text-[#8A8A93] text-center px-4">
+              <div className="h-[200px] w-[200px] rounded-xl border border-dashed theme-border flex items-center justify-center text-[12px] theme-text-muted text-center px-4">
                 Use the setup key below to add the account manually.
               </div>
             )}
@@ -258,18 +260,18 @@ export default function MfaSetupPage() {
 
           {/* Manual entry fallback */}
           <div>
-            <p className="text-[12px] font-medium text-[#6B6B76] mb-1.5 flex items-center gap-1.5">
+            <p className="text-[12px] font-medium theme-text-muted mb-1.5 flex items-center gap-1.5">
               <Icon as={Key} size="xs" label="" /> Can&apos;t scan? Enter this setup key:
             </p>
             <div className="flex items-stretch gap-2">
-              <code className="flex-1 select-all break-all rounded-lg bg-[#F5F2EC] border border-[#EFEAE0] px-3 py-2 text-[13px] font-mono tracking-wide text-[#1A1F2E]">
+              <code className="flex-1 select-all break-all rounded-lg theme-bg-subtle border theme-border px-3 py-2 text-[13px] font-mono tracking-wide theme-text">
                 {secretKey}
               </code>
               <button
                 type="button"
                 onClick={copyKey}
                 aria-label="Copy setup key"
-                className="shrink-0 flex items-center gap-1.5 rounded-lg border border-[#EFEAE0] bg-white px-3 text-[12.5px] font-medium text-[#4B4B57] hover:bg-[#FBFAF7] active:scale-95 transition"
+                className="shrink-0 flex items-center gap-1.5 rounded-lg border theme-border theme-card px-3 text-[12.5px] font-medium theme-text-muted hover:opacity-80 active:scale-95 transition"
               >
                 <Icon as={copied ? Check : Copy} size="sm" label="" />
                 {copied ? 'Copied' : 'Copy'}
@@ -278,7 +280,7 @@ export default function MfaSetupPage() {
           </div>
 
           <div>
-            <label htmlFor="mfa-setup-code" className="block text-[13px] font-medium text-[#1A1F2E] mb-1.5">
+            <label htmlFor="mfa-setup-code" className="block text-[13px] font-medium theme-text mb-1.5">
               Enter the 6-digit code from your app
             </label>
             <OtpInput
@@ -290,7 +292,7 @@ export default function MfaSetupPage() {
               autoFocus
               describedBy={error ? undefined : 'mfa-setup-help'}
             />
-            <p id="mfa-setup-help" className="text-[12px] text-[#8A8A93] mt-1.5">
+            <p id="mfa-setup-help" className="text-[12px] theme-text-muted mt-1.5">
               The code changes every 30 seconds.
             </p>
           </div>
@@ -312,8 +314,8 @@ export default function MfaSetupPage() {
               Your administrator account is now protected with your authenticator app.
             </p>
           </div>
-          <div className="text-[13px] text-[#4B4B57] bg-[#FBFAF7] rounded-xl p-4 border border-[#EFEAE0] space-y-1.5">
-            <p className="font-medium text-[#1A1F2E]">Keep access safe:</p>
+          <div className="text-[13px] theme-text-muted theme-bg-subtle rounded-xl p-4 border theme-border space-y-1.5">
+            <p className="font-medium theme-text">Keep access safe:</p>
             <p>• You&apos;ll enter a code from your authenticator app each time you sign in.</p>
             <p>• If you lose your device, a super admin can reset your MFA so you can re-enrol.</p>
             <p>• For your security, please sign in again now to finish.</p>
@@ -325,11 +327,11 @@ export default function MfaSetupPage() {
       )}
 
       {phase !== 'done' && (
-        <div className="mt-6 pt-4 border-t border-[#EFEAE0] text-center">
+        <div className="mt-6 pt-4 border-t theme-border text-center">
           <button
             type="button"
             onClick={handleSignOut}
-            className="inline-flex items-center gap-1.5 text-[12.5px] font-medium text-[#8A8A93] hover:text-[#1A1F2E] transition bg-transparent shadow-none p-0 min-h-0"
+            className="inline-flex items-center gap-1.5 text-[12.5px] font-medium theme-text-muted hover:opacity-80 transition bg-transparent shadow-none p-0 min-h-0"
           >
             <Icon as={LogOut} size="xs" label="" /> Sign out
           </button>
@@ -346,7 +348,7 @@ function Shell({ children }) {
       className="min-h-screen flex items-center justify-center p-4 sm:p-6 relative overflow-y-auto"
       style={{ backgroundColor: 'var(--zt-surface)', '--accent': '#C5613F', '--accent-bg': '#F8EADF', '--accent-fg': '#83372C' }}
     >
-      <div className="bg-white rounded-[18px] shadow-xl w-full max-w-[calc(100vw-2rem)] sm:max-w-[460px] px-5 sm:px-8 pt-8 pb-7 animate-scale-in relative z-10">
+      <div className="theme-card rounded-[18px] shadow-xl w-full max-w-[calc(100vw-2rem)] sm:max-w-[460px] px-5 sm:px-8 pt-8 pb-7 animate-scale-in relative z-10">
         <div className="flex flex-col items-center mb-5 gap-1">
           <Logo variant="full" size="md" />
         </div>

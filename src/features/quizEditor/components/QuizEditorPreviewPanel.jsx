@@ -160,7 +160,7 @@ function PreviewQuestion({ question }) {
       {question.explanation && (
         <div className="rounded-2xl border border-sky-200 bg-sky-50 px-4 py-3">
           <p className="text-xs font-black uppercase tracking-wide text-sky-700">Explanation</p>
-          <RichContent value={question.explanation} className="mt-2 text-sm leading-relaxed text-sky-950" />
+          <RichContent value={question.explanation} className="mt-2 text-sm leading-relaxed text-sky-900" />
         </div>
       )}
     </div>
