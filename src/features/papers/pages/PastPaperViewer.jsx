@@ -157,7 +157,13 @@ export default function PastPaperViewer() {
           return
         }
         setPaper(row)
-        try { await recordPaperEvent(paperId, 'view') } catch { /* view telemetry is best-effort */ }
+        // Fire and forget. Never await this: it is a Firestore write, and a
+        // write's promise only settles once the server acknowledges it. With
+        // no connection that is never, so awaiting it here held `loading` on
+        // the skeleton forever and a paper saved with "Save offline" could
+        // not be opened offline at all. The write still queues and replays
+        // when the connection returns.
+        recordPaperEvent(paperId, 'view').catch(() => { /* view telemetry is best-effort */ })
       } catch (err) {
         console.warn('[PastPaperViewer] load failed', err)
         if (!cancelled) setLoadError(true)
