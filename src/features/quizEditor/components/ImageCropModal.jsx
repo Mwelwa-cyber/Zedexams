@@ -53,15 +53,19 @@ const SHARPEN_PIXEL_CAP = 6_000_000 // skip the JS convolution above this size.
 const HANDLE_TOUCH_PX = 32
 
 // The 8 resize handles, with the css positioning + cursor for each.
+// Edges first, corners LAST: on a small box the 32px touch targets overlap,
+// and whichever is later in the document is the one a finger gets. A corner
+// can do everything an edge can, so the corner has to win — with the edges on
+// top, pressing the corner of a small box resized one side only.
 const HANDLES = [
-  { id: 'nw', style: { left: 0, top: 0 }, cursor: 'nwse-resize' },
   { id: 'n', style: { left: '50%', top: 0 }, cursor: 'ns-resize' },
-  { id: 'ne', style: { left: '100%', top: 0 }, cursor: 'nesw-resize' },
   { id: 'e', style: { left: '100%', top: '50%' }, cursor: 'ew-resize' },
-  { id: 'se', style: { left: '100%', top: '100%' }, cursor: 'nwse-resize' },
   { id: 's', style: { left: '50%', top: '100%' }, cursor: 'ns-resize' },
-  { id: 'sw', style: { left: 0, top: '100%' }, cursor: 'nesw-resize' },
   { id: 'w', style: { left: 0, top: '50%' }, cursor: 'ew-resize' },
+  { id: 'nw', style: { left: 0, top: 0 }, cursor: 'nwse-resize' },
+  { id: 'ne', style: { left: '100%', top: 0 }, cursor: 'nesw-resize' },
+  { id: 'se', style: { left: '100%', top: '100%' }, cursor: 'nwse-resize' },
+  { id: 'sw', style: { left: 0, top: '100%' }, cursor: 'nesw-resize' },
 ]
 
 const FULL_PAGE_RECT = { x: 0, y: 0, w: 1, h: 1 }
@@ -189,7 +193,11 @@ export default function ImageCropModal({ imageUrl, onCropped, onCancel, initialB
         const distance = pointerDistance(a, b)
         setZoom(computeZoomFromPinch(pinch.current.startDistance, distance, pinch.current.startZoom, MIN_ZOOM, MAX_ZOOM))
       }
-      return
+      // Only a gesture with a second finger down stops here. ONE finger on the
+      // picture is tracked too (so a second can upgrade it to a pinch), and it
+      // must fall through to the draw below — returning for it as well meant a
+      // finger could never draw a box, only a mouse could.
+      if (pinch.current.pointers.size > 1) return
     }
     const d = drag.current
     if (!d) return

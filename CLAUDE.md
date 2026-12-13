@@ -1521,6 +1521,18 @@ over each printed option letter; the learner taps a ring.
   the ring letters, the answer follows its ring, and the correct ring cannot be
   removed. A drag is written once, on release. The page image itself is still
   chosen only in Past Paper Studio.
+- **`npm run smoke:quiz-editor` drags for real** (`scripts/test-quiz-editor-pointer.mjs`,
+  a real Chromium, mouse and a phone-sized touch screen; NOT a `test:*`
+  script). It mounts the shipped `TickPagePreview`, the learner's
+  `TickPageQuestion` and `ImageCropModal` under the app's stylesheet, drags a
+  ring, draws and resizes a crop box, and reads the cropped PNG's pixels back.
+  Its first run found three bugs jsdom could not: one finger never drew a crop
+  box, a small box's corner handle resized one side only, and **a ring reached
+  with Tab jumped off its letter** — `index.css` gives a keyboard-focused
+  button `position: relative`, which out-ranks a single class such as
+  `.absolute`. A focusable element positioned by one class needs its position
+  restated (inline, or `:focus-visible` in its own sheet). Other absolutely
+  positioned buttons in the app have not been checked for this.
 
 ### Three AI surfaces, each on a different model
 

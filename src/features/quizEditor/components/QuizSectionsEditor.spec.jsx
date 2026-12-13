@@ -255,6 +255,19 @@ describe('QuizSectionsEditor — tick on the paper questions', () => {
       return onStandaloneChange
     }
 
+    it('keeps every ring absolutely positioned inline, so a focus rule cannot drop it into the page flow', () => {
+      // The global `button:focus-visible { position: relative }` out-ranks the
+      // `absolute` class; measured in a real browser by smoke:quiz-editor.
+      renderEditor({ sections: [tickSection()], totalQuestions: 1 })
+      const picking = within(preview()).getAllByRole('button', { name: /^Option / })
+      expect(picking.length).toBeGreaterThan(1)
+      picking.forEach(ring => expect(ring.style.position).toBe('absolute'))
+      fireEvent.click(within(preview()).getByRole('button', { name: 'Edit rings' }))
+      const moving = within(preview()).getAllByRole('button', { name: /^Move ring / })
+      expect(moving.length).toBe(picking.length)
+      moving.forEach(ring => expect(ring.style.position).toBe('absolute'))
+    })
+
     it('is off until "Edit rings" is pressed, and Done turns it off again', () => {
       renderEditor({ sections: [tickSection()], totalQuestions: 1 })
       expect(within(preview()).queryByRole('button', { name: /Add ring/ })).toBeNull()
