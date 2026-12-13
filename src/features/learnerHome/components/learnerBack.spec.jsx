@@ -34,7 +34,15 @@ function App() {
       <Where />
       <Routes>
         <Route path="/dashboard" element={<Link to="/notes/n1">home-card</Link>} />
-        <Route path="/notes" element={<Link to="/notes/n1">open-note</Link>} />
+        <Route
+          path="/notes"
+          element={(
+            <>
+              <Link to="/notes/n1">open-note</Link>
+              <Link to="/notes?subject=science" replace>filter-notes</Link>
+            </>
+          )}
+        />
         <Route path="/notes/:id" element={<Note />} />
         <Route path="*" element={null} />
       </Routes>
@@ -115,6 +123,47 @@ describe('back, against the real router', () => {
     expect(readHistoryIdx()).toBe(start + 1) // took the note's place
     await back()
     await waitFor(() => expect(where()).toBe('/dashboard'))
+  })
+
+  it('tapping the tab you are on scrolls to the top and adds no history', () => {
+    render(<App />)
+    tapTab('Notes')
+    const atNotes = readHistoryIdx()
+    const keyBefore = window.history.state?.key
+    window.scrollTo(0, 900)
+    window.scrollTo.mockClear()
+    tapTab('Notes')
+    expect(window.scrollTo).toHaveBeenCalledWith({ top: 0, behavior: 'smooth' })
+    expect(where()).toBe('/notes')
+    expect(readHistoryIdx()).toBe(atNotes)
+    // Not even a replace: the entry is the same one.
+    expect(window.history.state?.key).toBe(keyBefore)
+  })
+
+  it('with reduced motion asked for, the scroll to top is not animated', () => {
+    const original = window.matchMedia
+    window.matchMedia = vi.fn(() => ({ matches: true }))
+    try {
+      render(<App />)
+      window.scrollTo.mockClear()
+      tapTab('Home')
+      expect(window.scrollTo).toHaveBeenCalledWith({ top: 0, behavior: 'auto' })
+    } finally {
+      window.matchMedia = original
+    }
+  })
+
+  it('tapping the active tab on a filtered list returns to the plain tab, in the same entry', async () => {
+    render(<App />)
+    tapTab('Notes')
+    const atNotes = readHistoryIdx()
+    fireEvent.click(screen.getByText('filter-notes'))
+    await waitFor(() => expect(window.location.search).toBe('?subject=science'))
+    expect(readHistoryIdx()).toBe(atNotes)
+    tapTab('Notes')
+    await waitFor(() => expect(window.location.search).toBe(''))
+    expect(where()).toBe('/notes')
+    expect(readHistoryIdx()).toBe(atNotes)
   })
 
   it('declares where "up" is for the Android back button: Home for a tab, the arrow\'s parent for a page', () => {
