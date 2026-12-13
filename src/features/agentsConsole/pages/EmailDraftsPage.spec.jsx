@@ -97,4 +97,74 @@ describe('EmailDraftsPage', () => {
     await waitFor(() => expect(controlWrites).toHaveLength(1))
     expect(controlWrites[0].data).toMatchObject({ autoSend: false })
   })
+
+  it('has no way to write an email until Write email is pressed, and saving sends nothing', async () => {
+    callImpl = (p) => Promise.resolve({ data:
+      p.op === 'previewAudience' ? { label: 'All Grade 7 learners', inGroup: 5, canEmail: 3, leftOut: { 'opted-out': 2 } }
+        : p.op === 'compose' ? { id: 'custom_1', recipients: 3 }
+          : {} })
+    render(<EmailDraftsPage />)
+    expect(screen.queryByRole('region', { name: 'Write an email' })).not.toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: /Write email/ }))
+    expect(screen.getByRole('region', { name: 'Write an email' })).toBeInTheDocument()
+
+    fireEvent.change(screen.getByLabelText('Grade'), { target: { value: '7' } })
+    await waitFor(() => expect(screen.getByText(/in All Grade 7 learners can get this email/)).toBeInTheDocument())
+    expect(screen.getByText(/2 turned off email/)).toBeInTheDocument()
+
+    const save = screen.getByRole('button', { name: 'Save as draft' })
+    expect(save).toBeDisabled()
+    fireEvent.change(screen.getByLabelText('Subject', { selector: 'section[aria-label="Write an email"] input' }), { target: { value: 'Exams next week' } })
+    fireEvent.change(screen.getByLabelText('Message', { selector: 'section[aria-label="Write an email"] textarea' }), { target: { value: 'Good luck!' } })
+    fireEvent.click(save)
+    await waitFor(() => expect(calls.some((c) => c.op === 'compose')).toBe(true))
+    expect(calls.find((c) => c.op === 'compose')).toEqual({
+      op: 'compose',
+      audience: { type: 'group', group: 'learners', grade: '7' },
+      subject: 'Exams next week',
+      text: 'Good luck!',
+    })
+    expect(calls.some((c) => c.op === 'approve' || c.op === 'approveMany')).toBe(false)
+    await waitFor(() => expect(screen.getByText(/Saved for 3 people/)).toBeInTheDocument())
+  })
+
+  it('finds one person and will not let a person who turned off email be chosen', async () => {
+    callImpl = (p) => Promise.resolve({ data: p.op === 'findRecipients' ? { results: [
+      { uid: 't1', name: 'Mrs Banda', email: 't@example.com', role: 'teacher', canEmail: true },
+      { uid: 't2', name: 'Mr Off', email: 'off@example.com', role: 'teacher', canEmail: false, reason: 'opted-out' },
+    ] } : p.op === 'compose' ? { id: 'custom_2', recipients: 1 } : { label: 'All learners', inGroup: 0, canEmail: 0 } })
+    render(<EmailDraftsPage />)
+    fireEvent.click(screen.getByRole('button', { name: /Write email/ }))
+    fireEvent.click(screen.getByRole('radio', { name: 'One person' }))
+    fireEvent.change(screen.getByLabelText('Find a learner or teacher'), { target: { value: 'banda' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Find' }))
+    await waitFor(() => expect(screen.getByText('Mrs Banda')).toBeInTheDocument())
+    expect(screen.getByRole('button', { name: 'Choose Mr Off' })).toBeDisabled()
+    fireEvent.click(screen.getByRole('button', { name: 'Choose Mrs Banda' }))
+    fireEvent.change(screen.getByLabelText('Subject', { selector: 'section[aria-label="Write an email"] input' }), { target: { value: 'Hi' } })
+    fireEvent.change(screen.getByLabelText('Message', { selector: 'section[aria-label="Write an email"] textarea' }), { target: { value: 'Body' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Save as draft' }))
+    await waitFor(() => expect(calls.find((c) => c.op === 'compose')).toEqual({
+      op: 'compose', audience: { type: 'user', uid: 't1' }, subject: 'Hi', text: 'Body',
+    }))
+  })
+
+  it('a part-sent group email offers Send to the rest, cannot be edited or rejected, and sends no edits', async () => {
+    draftsDocs = [{
+      id: 'custom_g', role: 'learner', kind: 'custom', status: 'partial', to: 'All Grade 7 learners',
+      audience: { type: 'group', group: 'learners', role: 'learner', grade: '7' },
+      recipientCount: 150, sentCount: 100, remainingCount: 50, subject: 'Exams', text: 'Good luck!',
+    }]
+    callImpl = () => Promise.resolve({ data: { status: 'sent', sentNow: 50, remaining: 0 } })
+    render(<EmailDraftsPage />)
+    fireEvent.click(screen.getByRole('button', { name: /Partly sent/ }))
+    expect(screen.getByText(/100 sent so far/)).toBeInTheDocument()
+    expect(screen.getByDisplayValue('Exams')).toHaveAttribute('readonly')
+    expect(screen.queryByRole('button', { name: 'Reject' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('checkbox')).not.toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Send to the rest' }))
+    await waitFor(() => expect(calls).toHaveLength(1))
+    expect(calls[0]).toEqual({ op: 'approve', id: 'custom_g' })
+    await waitFor(() => expect(screen.getByText(/Everyone in the group has it now/)).toBeInTheDocument())
+  })
 })

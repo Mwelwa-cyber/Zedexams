@@ -80,8 +80,9 @@ test("draft ids make drafting idempotent", () => {
   assert.throws(() => core.draftIdFor({kind: "welcome", role: "learner", uid: ""}));
 });
 
-test("every kind and role has a draft, greeted by first name", () => {
-  for (const kind of core.KINDS) {
+test("every kind Posta writes, and every role, has a draft, greeted by first name", () => {
+  // "custom" is written by an admin, so it has no template.
+  for (const kind of core.KINDS.filter((k) => k !== "custom")) {
     for (const role of core.ROLES) {
       const d = core.buildDraft({kind, role, displayName: "Chanda Mwale",
         details: {examsCompleted: 7, bestPercentage: 82}});
@@ -134,6 +135,52 @@ test("Auto is on only when an admin set autoSend to exactly true and the agent i
   assert.equal(core.isAutoSendOn({autoSend: "true"}), false);
   assert.equal(core.isAutoSendOn({autoSend: true}), true);
   assert.equal(core.isAutoSendOn({autoSend: true, paused: true}), false);
+});
+
+test("an admin-written email follows the same opt-out and consent rules", () => {
+  assert.equal(core.checkRecipient(teacher, {kind: "custom"}).ok, true);
+  assert.equal(core.checkRecipient(adultLearner, {kind: "custom"}).ok, true);
+  assert.equal(core.checkRecipient({...adultLearner, isMinor: true}, {kind: "custom"}).reason,
+      "minor-without-guardian-consent");
+  assert.equal(core.checkRecipient({...teacher, notificationPrefs: {channels: {email: false}}}, {kind: "custom"}).reason,
+      "opted-out");
+  assert.equal(core.categoryFor("custom", "learner"), "announcements");
+});
+
+test("who an admin-written email is for", () => {
+  assert.deepEqual(core.normalizeAudience({type: "user", uid: "abc_1"}), {ok: true, audience: {type: "user", uid: "abc_1"}});
+  assert.equal(core.normalizeAudience({type: "user", uid: "a/b"}).ok, false);
+  assert.deepEqual(core.normalizeAudience({type: "group", group: "teachers", grade: "7"}).audience,
+      {type: "group", group: "teachers", role: "teacher", grade: null}, "a grade never narrows teachers");
+  assert.deepEqual(core.normalizeAudience({type: "group", group: "learners", grade: 7}).audience,
+      {type: "group", group: "learners", role: "learner", grade: "7"});
+  assert.equal(core.normalizeAudience({type: "group", group: "learners", grade: "07"}).audience.grade, "7");
+  assert.equal(core.normalizeAudience({type: "group", group: "learners", grade: ""}).audience.grade, null);
+  assert.equal(core.normalizeAudience({type: "group", group: "learners", grade: "seven"}).ok, false);
+  assert.equal(core.normalizeAudience({type: "group", group: "admins"}).ok, false);
+  assert.equal(core.normalizeAudience(null).ok, false);
+
+  const g7 = core.normalizeAudience({type: "group", group: "learners", grade: "7"}).audience;
+  assert.equal(core.audienceLabel(g7), "All Grade 7 learners");
+  assert.equal(core.audienceLabel(core.normalizeAudience({type: "group", group: "teachers"}).audience), "All teachers");
+  assert.equal(core.inGroup({role: "learner", grade: 7}, g7), true);
+  assert.equal(core.inGroup({role: "learner", grade: "7"}, g7), true);
+  assert.equal(core.inGroup({role: "learner", grade: 6}, g7), false);
+  assert.equal(core.inGroup({role: "teacher", grade: 7}, g7), false);
+});
+
+test("subject and text rules, and a part-sent group email cannot be edited or rejected", () => {
+  assert.equal(core.checkSubjectText("", "x").reason, "empty-subject");
+  assert.equal(core.checkSubjectText("a\nb", "x").reason, "subject-has-newline");
+  assert.equal(core.checkSubjectText("x".repeat(core.SUBJECT_MAX + 1), "x").reason, "subject-too-long");
+  assert.deepEqual(core.checkSubjectText(" Hi ", "a\r\nb "), {ok: true, subject: "Hi", text: "a\nb"});
+
+  const partial = {status: "partial", subject: "Holiday notice", text: "School opens on Monday."};
+  const again = core.validateDecision(partial, {action: "approve", subject: "Changed", text: "Changed"});
+  assert.equal(again.ok, true);
+  assert.equal(again.subject, "Holiday notice", "the rest get the same email the first batch got");
+  assert.equal(again.text, "School opens on Monday.");
+  assert.equal(core.validateDecision(partial, {action: "reject"}).reason, "already-partial");
 });
 
 test("the unsubscribe page asks first and escapes the token", () => {
