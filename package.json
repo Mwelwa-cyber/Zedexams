@@ -1071,7 +1071,8 @@
     "test:expiry-reminder-window": "node functions/messagingHandlers.expiryWindow.test.js",
     "test:teacher-topbar-breakpoint": "node scripts/test-teacher-topbar-breakpoint.mjs",
     "test:payment-input-labels": "node scripts/test-payment-input-labels.mjs",
-    "test:demo-trial-results": "node functions/demoTrialResultCore.test.js"
+    "test:demo-trial-results": "node functions/demoTrialResultCore.test.js",
+    "test:weak-topic-practice": "node scripts/test-weak-topic-practice.mjs"
   },
   "lint-staged": {
     "src/**/*.{js,jsx}": "eslint --fix",

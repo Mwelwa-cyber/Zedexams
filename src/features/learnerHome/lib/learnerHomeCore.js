@@ -564,15 +564,28 @@ export function extractWeakTopics(results, { minAttempted = 4, excludeMocks = tr
     for (const [topic, s] of Object.entries(scores)) {
       if (!s || !Number(s.total)) continue
       const key = `${r.subject || ''}|${topic}`
-      const cur = agg.get(key) || { subject: r.subject, grade: r.grade, topic, correct: 0, total: 0 }
+      const cur = agg.get(key) || { subject: r.subject, grade: r.grade, topic, correct: 0, total: 0, sources: [] }
       cur.correct += Number(s.correct) || 0
       cur.total += Number(s.total) || 0
+      // The quizzes this topic was answered in, so Practise can send the
+      // learner back to one when nothing on the topic itself exists. Daily
+      // exams are left out: their id is not a quiz the runner can open.
+      if (r.quizId && r.quizType !== 'daily_exam') {
+        const at = timestampMillis(r.completedAt || r.createdAt) || 0
+        const seen = cur.sources.find((x) => x.quizId === r.quizId)
+        if (seen) seen.at = Math.max(seen.at, at)
+        else cur.sources.push({ quizId: r.quizId, title: r.quizTitle || null, at })
+      }
       agg.set(key, cur)
     }
   }
   return [...agg.values()]
     .filter((t) => t.total >= minAttempted)
-    .map((t) => ({ ...t, percent: (t.correct / t.total) * 100 }))
+    .map((t) => ({
+      ...t,
+      sources: [...t.sources].sort((a, b) => b.at - a.at),
+      percent: (t.correct / t.total) * 100,
+    }))
     .filter((t) => t.percent < 60)
     .sort((a, b) => a.percent - b.percent)
 }

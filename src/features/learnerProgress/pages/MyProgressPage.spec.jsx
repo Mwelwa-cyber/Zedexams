@@ -7,14 +7,15 @@
  */
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { render, screen, fireEvent, within, waitFor } from '@testing-library/react'
-import { MemoryRouter, Route, Routes } from 'react-router-dom'
+import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom'
 
 vi.mock('../../../firebase/config', () => ({ default: {}, auth: {}, db: {} }))
 vi.mock('../../../utils/analytics', () => ({ capture: vi.fn() }))
 vi.mock('../../../shared/components/SeoHelmet', () => ({ default: () => null }))
 
-// The topic-quiz catalog: empty unless a test sets it, so Practise falls
-// back to the quiz library exactly as it did before the catalog was read.
+// The topic-quiz catalog: empty unless a test sets it, so Practise goes to
+// the next-closest material (a quiz, note or retake on the row, else the
+// subject page) — never the generic quiz library.
 let mockCatalog
 vi.mock('../../../utils/topicQuizCatalog.js', () => ({
   getTopicCatalog: () => mockCatalog(),
@@ -66,15 +67,22 @@ function TopicProbe() {
   return <div>TOPIC QUIZ {window.location.pathname}</div>
 }
 
+function PathProbe({ label }) {
+  const loc = useLocation()
+  return <div>{label} {loc.pathname}</div>
+}
+
 function mount(ui, at) {
   return render(
     <MemoryRouter initialEntries={[at]}>
       <Routes>
         <Route path="/progress" element={ui} />
         <Route path="/study-plan" element={<StudyPlanPage />} />
-        {/* The practise course map (/practise/:grade/:subjectId) was retired;
-            Practise now goes to the quiz library. */}
+        {/* Kept mounted so a regression back to the generic picker shows. */}
         <Route path="/quizzes" element={<div>QUIZZES ROUTE</div>} />
+        <Route path="/quiz/:quizId" element={<PathProbe label="QUIZ" />} />
+        <Route path="/notes/:id" element={<PathProbe label="NOTE" />} />
+        <Route path="/subjects/:subjectId" element={<PathProbe label="SUBJECT" />} />
         <Route path="/topics/:grade/:subject/:topic" element={<TopicProbe />} />
         <Route path="/papers" element={<div>PAPERS ROUTE</div>} />
       </Routes>
@@ -151,13 +159,67 @@ describe('MyProgressPage', () => {
 })
 
 describe('StudyPlanPage', () => {
-  it('lists weak topics worst-first and sends Practise to the quiz library', () => {
+  const cardsOf = () => screen.getAllByRole('listitem').filter((li) => li.className.includes('lhx-sp-topic'))
+
+  it('lists weak topics worst-first and, with nothing on the topic, opens its subject — not the quiz library', () => {
     mount(<StudyPlanPage />, '/study-plan')
-    const cards = screen.getAllByRole('listitem').filter((li) => li.className.includes('lhx-sp-topic'))
+    const cards = cardsOf()
     expect(within(cards[0]).getByText('Fractions')).toBeInTheDocument()
-    fireEvent.click(within(cards[0]).getByRole('button', { name: 'Practise' }))
-    // Was the retired /practise/:grade/:subjectId course map.
-    expect(screen.getByText('QUIZZES ROUTE')).toBeInTheDocument()
+    fireEvent.click(within(cards[0]).getByRole('button', { name: 'Open subject' }))
+    // Regression: this went to the generic "Pick a subject" library.
+    expect(screen.queryByText('QUIZZES ROUTE')).toBeNull()
+    expect(screen.getByText('SUBJECT /subjects/mathematics')).toBeInTheDocument()
+  })
+
+  it('opens a quiz on the topic when one is published', () => {
+    mockDash.data = {
+      ...base,
+      weakTopics: [{
+        ...base.weakTopics[1],
+        practice: { subjectId: 'mathematics', displayTopic: 'Fractions', quiz: { id: 'frac-q', title: 'Fractions drill' }, note: { id: 'n1', title: 'Fractions' }, retake: null },
+      }],
+    }
+    mount(<StudyPlanPage />, '/study-plan')
+    const [card] = cardsOf()
+    expect(within(card).getByText('A quiz on this topic')).toBeInTheDocument()
+    fireEvent.click(within(card).getByRole('button', { name: 'Practise' }))
+    expect(screen.getByText('QUIZ /quiz/frac-q')).toBeInTheDocument()
+  })
+
+  it('opens the topic’s notes when there is no quiz on it', () => {
+    mockDash.data = {
+      ...base,
+      weakTopics: [{
+        subject: 'Integrated Science', subjectLabel: 'Integrated Science', topic: '5.6 Mining', correct: 2, total: 16, percent: 12,
+        practice: { subjectId: 'science', displayTopic: '5.6 Mining', quiz: null, note: { id: 'n-mining', title: '5.6 Mining' }, retake: null },
+      }],
+    }
+    mount(<StudyPlanPage />, '/study-plan')
+    fireEvent.click(within(cardsOf()[0]).getByRole('button', { name: 'Read notes' }))
+    expect(screen.getByText('NOTE /notes/n-mining')).toBeInTheDocument()
+  })
+
+  it('shows "General" as mixed questions and sends it back to the quiz it came from', () => {
+    mockDash.data = {
+      ...base,
+      weakTopics: [{
+        subject: 'English', subjectLabel: 'English', topic: 'General', correct: 10, total: 50, percent: 20,
+        practice: { subjectId: 'english', displayTopic: 'General', untagged: true, quiz: null, note: null, retake: { id: 'eng-p1', title: 'English Paper 1' } },
+      }],
+    }
+    mount(<StudyPlanPage />, '/study-plan')
+    const [card] = cardsOf()
+    expect(within(card).getByText('Mixed questions')).toBeInTheDocument()
+    expect(within(card).queryByText('General')).toBeNull()
+    expect(within(card).getByText('From your quiz: English Paper 1')).toBeInTheDocument()
+    fireEvent.click(within(card).getByRole('button', { name: 'Try again' }))
+    expect(screen.getByText('QUIZ /quiz/eng-p1')).toBeInTheDocument()
+  })
+
+  it('the checklist’s Practise row goes where the top card goes', () => {
+    mount(<StudyPlanPage />, '/study-plan')
+    fireEvent.click(screen.getByRole('button', { name: /Practise: Fractions/ }))
+    expect(screen.getByText('SUBJECT /subjects/mathematics')).toBeInTheDocument()
   })
 
   const fractionsCatalog = (freeCount) => ({
@@ -190,18 +252,18 @@ describe('StudyPlanPage', () => {
     await waitFor(() => expect(resolved).toBe(true))
     expect(screen.queryByText(/Past-paper questions on this topic/)).toBeNull()
     const cards = screen.getAllByRole('listitem').filter((li) => li.className.includes('lhx-sp-topic'))
-    fireEvent.click(within(cards[0]).getByRole('button', { name: 'Practise' }))
-    expect(screen.getByText('QUIZZES ROUTE')).toBeInTheDocument()
+    fireEvent.click(within(cards[0]).getByRole('button', { name: 'Open subject' }))
+    expect(screen.getByText('SUBJECT /subjects/mathematics')).toBeInTheDocument()
   })
 
-  it('falls back to the quiz library when the catalog cannot be read', async () => {
+  it('falls back past the topic quiz when the catalog cannot be read', async () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
     mockCatalog = () => Promise.reject(new Error('offline'))
     mount(<StudyPlanPage />, '/study-plan')
     await waitFor(() => expect(warn).toHaveBeenCalled())
     const cards = screen.getAllByRole('listitem').filter((li) => li.className.includes('lhx-sp-topic'))
-    fireEvent.click(within(cards[0]).getByRole('button', { name: 'Practise' }))
-    expect(screen.getByText('QUIZZES ROUTE')).toBeInTheDocument()
+    fireEvent.click(within(cards[0]).getByRole('button', { name: 'Open subject' }))
+    expect(screen.getByText('SUBJECT /subjects/mathematics')).toBeInTheDocument()
     warn.mockRestore()
   })
 
