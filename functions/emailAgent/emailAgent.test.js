@@ -14,6 +14,24 @@
  */
 
 const assert = require("node:assert/strict");
+const Module = require("node:module");
+
+// CI's coverage job runs with ROOT deps only, where firebase-functions is not
+// installed. The module needs just HttpsError from it, so stub that shape
+// (as aiService.test.js does) instead of requiring the runtime.
+class HttpsError extends Error {
+  constructor(code, message, details) {
+    super(message);
+    this.code = code;
+    this.details = details;
+  }
+}
+const origLoad = Module._load;
+Module._load = function(request, ...rest) {
+  if (request === "firebase-functions/v2/https") return {HttpsError};
+  return origLoad.call(this, request, ...rest);
+};
+
 const {Timestamp} = require("firebase-admin/firestore");
 const {_internal} = require("./index");
 const {runEmailDrafter, sendDraft, handleUnsubscribe} = _internal;
