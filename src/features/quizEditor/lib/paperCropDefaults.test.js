@@ -13,6 +13,9 @@ import {
   figureMetaForCrop,
   recordedFigurePage,
   padAndClampBox,
+  rememberOptionCrop,
+  resolveOptionCropStartPage,
+  resolveOptionCropBox,
 } from './paperCropDefaults.js'
 
 let passed = 0
@@ -147,6 +150,50 @@ test('the recorded page falls back to the legacy sourcePage field', () => {
   assert.strictEqual(recordedFigurePage({ sourcePage: '3' }), 3)
   assert.strictEqual(recordedFigurePage({ figureMeta: { sourcePage: 5 }, sourcePage: 3 }), 5)
   assert.strictEqual(recordedFigurePage({}), null)
+})
+
+console.log('an option picture cropped from the paper')
+const DRAWN = { x: 0.1, y: 0.5, w: 0.2, h: 0.15 }
+const samePlace = (a, b) => ['x', 'y', 'w', 'h'].every(k => Math.abs(a[k] - b[k]) < 1e-9)
+
+test('the next option of the same question opens on that page, on the region just drawn', () => {
+  const remembered = rememberOptionCrop({ questionKey: 'q-1', page: 4, rect: DRAWN })
+  assert.strictEqual(remembered.page, 4)
+  assert.strictEqual(resolveOptionCropStartPage({ questionKey: 'q-1', source: {}, remembered, rememberedPage: 9 }), 4)
+  const box = resolveOptionCropBox({ questionKey: 'q-1', source: {}, remembered, page: 4 })
+  // The modal pads the box it is given; padded, it is the drawn region again.
+  assert.ok(samePlace(padAndClampBox(box), DRAWN))
+})
+
+test('another question does not inherit it', () => {
+  const remembered = rememberOptionCrop({ questionKey: 'q-1', page: 4, rect: DRAWN })
+  assert.strictEqual(resolveOptionCropBox({ questionKey: 'q-2', source: {}, remembered, page: 4 }), null)
+  // It opens on the page last cropped from instead, like any hand-added question.
+  assert.strictEqual(resolveOptionCropStartPage({ questionKey: 'q-2', source: {}, remembered, rememberedPage: 4 }), 4)
+  assert.strictEqual(resolveOptionCropStartPage({ questionKey: 'q-2', source: {}, remembered, rememberedPage: null }), 1)
+})
+
+test('the remembered region is dropped on any other page', () => {
+  const remembered = rememberOptionCrop({ questionKey: 'q-1', page: 4, rect: DRAWN })
+  assert.strictEqual(resolveOptionCropBox({ questionKey: 'q-1', source: {}, remembered, page: 5 }), null)
+})
+
+test("a question's first option opens where the question's own picture was cut from", () => {
+  const figure = { x: 0.2, y: 0.3, w: 0.4, h: 0.2 }
+  const source = { figureMeta: { sourcePage: 6, box: figure } }
+  assert.strictEqual(resolveOptionCropStartPage({ questionKey: 'q-1', source, remembered: null, rememberedPage: 2 }), 6)
+  assert.deepStrictEqual(resolveOptionCropBox({ questionKey: 'q-1', source, remembered: null, page: 6 }), figure)
+  assert.strictEqual(resolveOptionCropBox({ questionKey: 'q-1', source, remembered: null, page: 7 }), null)
+})
+
+test('nothing is remembered without a question, a page and a usable region', () => {
+  assert.strictEqual(rememberOptionCrop({ questionKey: '', page: 4, rect: DRAWN }), null)
+  assert.strictEqual(rememberOptionCrop({ questionKey: 'q-1', page: 0, rect: DRAWN }), null)
+  assert.strictEqual(rememberOptionCrop({ questionKey: 'q-1', page: 4, rect: { x: 0, y: 0, w: 0, h: 1 } }), null)
+  assert.strictEqual(rememberOptionCrop({ questionKey: 'q-1', page: 4, rect: null }), null)
+  // A question with no key never matches a remembered crop.
+  const remembered = rememberOptionCrop({ questionKey: 'q-1', page: 4, rect: DRAWN })
+  assert.strictEqual(resolveOptionCropBox({ questionKey: undefined, source: {}, remembered, page: 4 }), null)
 })
 
 console.log(`\n${passed} passed`)
