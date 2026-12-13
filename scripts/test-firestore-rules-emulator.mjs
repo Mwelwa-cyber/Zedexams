@@ -974,6 +974,39 @@ async function main() {
     await assertSucceeds(updateDoc(doc(learnerA, 'users', LEARNER_A), { displayName: 'Alice' }))
   })
 
+  // src/utils/permissions.js reads the can* flags straight off the profile,
+  // so these legacy permission fields must be admin/server-written only.
+  await test('self-update cannot grant legacy can* permission flags', async () => {
+    await assertFails(updateDoc(doc(learnerA, 'users', LEARNER_A), { canManageUsers: true }))
+    await assertFails(updateDoc(doc(learnerA, 'users', LEARNER_A), { canPublishContent: true }))
+  })
+
+  await test('self-update cannot set accountType / accessLevel', async () => {
+    await assertFails(updateDoc(doc(learnerA, 'users', LEARNER_A), { accountType: 'admin' }))
+    await assertFails(updateDoc(doc(learnerA, 'users', LEARNER_A), { accessLevel: 'unlimited' }))
+  })
+
+  await test('self-create cannot smuggle legacy permission fields', async () => {
+    const newUid = 'rogue_permission_signup'
+    const newCtx = testEnv.authenticatedContext(newUid, unverifiedToken(newUid)).firestore()
+    await assertFails(setDoc(doc(newCtx, 'users', newUid), {
+      // Identical to the passing 'self-create with safe defaults' payload
+      // except for the one smuggled field, so only the new rule can fail it.
+      role: 'learner',
+      dob: '2015-06-03',
+      isMinor: true,
+      ...SIGNUP_DEFAULTS,
+      canManageUsers: true,
+    }))
+  })
+
+  await test('admin can still set legacy permission fields on a user', async () => {
+    await assertSucceeds(updateDoc(doc(admin, 'users', LEARNER_A), {
+      canViewReports: false,
+      accountType: 'learner',
+    }))
+  })
+
   // ── quizzes ──────────────────────────────────────────────────
   section('quizzes — draft visibility + publish gate')
 
