@@ -700,6 +700,17 @@ service cloud.firestore {
         && incoming().get('suspendReason', null) == null
         && incoming().get('deletedAt', null) == null
         && incoming().get('deletedBy', null) == null
+        // Legacy admin/permission fields (src/utils/permissions.js reads the
+        // can* flags straight off the profile). Server/admin-written only —
+        // scripts/grant-superadmin.mjs via the Admin SDK — so never allowed
+        // on a self-created profile. Admins are unaffected: their writes go
+        // through the isAdmin() update branch below or the Admin SDK.
+        && !incoming().keys().hasAny([
+          'accountType', 'accessLevel',
+          'canManageUsers', 'canPublishContent', 'canCreateContent',
+          'canAssignQuizzes', 'canViewReports',
+          'canAccessAllGrades', 'canAccessAllSubjects'
+        ])
         // Email-verification enforcement: grace windows are granted only by
         // the backfill migration / admin SDK, and the display-only
         // emailVerified mirror can only be minted truthfully (Google
@@ -851,7 +862,11 @@ service cloud.firestore {
           // token's sign_in_second_factor claim, NEVER this field — but a
           // client must still not be able to forge it (it drives the admin
           // security dashboard). See requireAdminMfa on the backend.
-          'mfaEnrolled', 'mfaEnrolledAt', 'mfaResetAt', 'mfaResetBy'
+          'mfaEnrolled', 'mfaEnrolledAt', 'mfaResetAt', 'mfaResetBy',
+          'accountType', 'accessLevel',
+          'canManageUsers', 'canPublishContent', 'canCreateContent',
+          'canAssignQuizzes', 'canViewReports',
+          'canAccessAllGrades', 'canAccessAllSubjects'
         ])
         // Mirror honesty: the display-only emailVerified/emailVerifiedAt
         // fields stay self-writable (the /verify-email page stamps them),
