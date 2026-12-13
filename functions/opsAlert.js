@@ -17,6 +17,13 @@
  * one or both; if neither is configured the caller should still have logged the
  * underlying failure.
  *
+ *
+ * A third, in-app copy goes into every admin's notification bell (the
+ * `incident` kind in notifications/notifyAudience.js). It is a convenience,
+ * not a delivery channel: it never counts toward `delivered`, it only runs
+ * inside a live Functions runtime (a firebase-admin app exists), and it is
+ * bucketed per title per hour so a flapping alert is one bell item, not fifty.
+ *
  * The pure helpers (parseAdminEmails, buildOpsAlertEmail, buildOpsAlertWebhook)
  * carry no dependencies so they unit-test under plain `node` with no firebase /
  * nodemailer install. `sendOpsAlert` lazy-requires nodemailer only when it
@@ -163,6 +170,56 @@ async function postOpsWebhook(url, payload, {fetchImpl} = {}) {
 }
 
 /**
+ * Dedupe key for the in-app copy: same title within the same UTC hour → one
+ * bell item. Pure.
+ * @param {string} title
+ * @param {Date} [now]
+ * @returns {string}
+ */
+function opsAlertInAppKey(title, now = new Date()) {
+  const slug = String(title || "alert")
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, "-")
+      .replace(/^-+|-+$/g, "")
+      .slice(0, 80) || "alert";
+  return `ops-${slug}-${now.toISOString().slice(0, 13)}`;
+}
+
+/**
+ * Best-effort in-app copy of an ops alert into every admin's bell. Never
+ * throws. Skips (reason "no-admin-app") outside a Functions runtime so the
+ * plain-node tests never reach Firestore.
+ */
+async function postOpsAlertInApp({title, lines = [], severity, notifyInApp}) {
+  try {
+    let notify = notifyInApp;
+    if (!notify) {
+      let hasApp = false;
+      try {
+        hasApp = require("firebase-admin/app").getApps().length > 0;
+      } catch {
+        hasApp = false;
+      }
+      if (!hasApp) return {sent: false, skipped: "no-admin-app"};
+      notify = require("./notifications/notifyAudience").notifyAdmins;
+    }
+    const sev = String(severity || "warning").toLowerCase();
+    const body = [sev === "critical" ? "Critical." : null, ...lines.map((l) => String(l))]
+        .filter(Boolean)
+        .join(" ");
+    const res = await notify("incident", {
+      title: String(title || "System alert"),
+      body,
+      dedupeKey: opsAlertInAppKey(title),
+    });
+    return {sent: !!(res && res.delivered > 0)};
+  } catch (err) {
+    console.warn("[opsAlert] in-app copy failed", err && err.message);
+    return {sent: false, skipped: "in-app-failed"};
+  }
+}
+
+/**
  * Send an ops alert across BOTH channels (email + webhook), in parallel and
  * independently. Best-effort: never throws. `delivered` is true if EITHER
  * channel got the alert out — so a single-channel failure no longer loses a
@@ -179,8 +236,10 @@ async function postOpsWebhook(url, payload, {fetchImpl} = {}) {
  * @param {string} [args.fallbackSender] last-resort recipient (opt-in)
  * @param {string} [args.webhookUrl]    OPS_ALERT_WEBHOOK_URL (defaults to env)
  * @param {Function} [args.fetchImpl]   injected fetch (tests)
+ * @param {boolean} [args.inApp]        false = skip the admin-bell copy
+ * @param {Function} [args.notifyInApp] injected notifyAdmins (tests)
  * @returns {Promise<{sent: boolean, delivered: boolean,
- *   channels: {email: object, webhook: object}}>}
+ *   channels: {email: object, webhook: object, inApp: object}}>}
  */
 async function sendOpsAlert({
   title,
@@ -193,22 +252,29 @@ async function sendOpsAlert({
   fallbackSender,
   webhookUrl,
   fetchImpl,
+  inApp = true,
+  notifyInApp,
 } = {}) {
   const url = String(
     webhookUrl != null ? webhookUrl : process.env.OPS_ALERT_WEBHOOK_URL || "",
   ).trim();
 
-  const [email, webhook] = await Promise.all([
+  const [email, webhook, inAppResult] = await Promise.all([
     sendEmailAlert({
       title, lines, severity, smtpUser, smtpPassword,
       adminEmails, opsAlertEmails, fallbackSender,
     }),
     postOpsWebhook(url, buildOpsAlertWebhook({title, lines, severity}), {fetchImpl}),
+    inApp === false ?
+      Promise.resolve({sent: false, skipped: "in-app-off"}) :
+      postOpsAlertInApp({title, lines, severity, notifyInApp}),
   ]);
 
+  // The bell copy is a convenience, not a delivery channel: an alert that
+  // only reached the bell has NOT reached a human who is away from the app.
   const delivered = email.sent === true || webhook.sent === true;
   // `sent` kept as a top-level convenience (= delivered on any channel).
-  return {sent: delivered, delivered, channels: {email, webhook}};
+  return {sent: delivered, delivered, channels: {email, webhook, inApp: inAppResult}};
 }
 
 module.exports = {
@@ -217,5 +283,6 @@ module.exports = {
   buildOpsAlertEmail,
   buildOpsAlertWebhook,
   postOpsWebhook,
+  opsAlertInAppKey,
   sendOpsAlert,
 };

@@ -7,7 +7,7 @@
  */
 const assert = require("node:assert");
 const {
-  parseAdminEmails, buildOpsAlertEmail, buildOpsAlertWebhook, postOpsWebhook, sendOpsAlert,
+  parseAdminEmails, buildOpsAlertEmail, buildOpsAlertWebhook, postOpsWebhook, sendOpsAlert, opsAlertInAppKey,
 } = require("./opsAlert");
 
 (async () => {
@@ -88,6 +88,31 @@ const {
   assert.strictEqual(viaWebhook.delivered, true, "webhook alone delivers a critical alert");
   assert.strictEqual(viaWebhook.channels.email.sent, false, "email channel independently reports skip");
   assert.strictEqual(viaWebhook.channels.webhook.sent, true, "webhook channel delivered");
+
+  // ── in-app copy into the admin bell ───────────────────────────────
+  assert.strictEqual(none.channels.inApp.skipped, "no-admin-app",
+    "outside a Functions runtime the bell copy is skipped, never reaching Firestore");
+  const bellCalls = [];
+  const fakeNotify = async (kind, data) => { bellCalls.push({kind, data}); return {delivered: 2}; };
+  const withBell = await sendOpsAlert({
+    title: "Payments webhook failing", lines: ["3 failures in 10 minutes"], severity: "critical",
+    smtpUser: "", smtpPassword: "", notifyInApp: fakeNotify,
+  });
+  assert.strictEqual(bellCalls.length, 1, "one bell item per alert");
+  assert.strictEqual(bellCalls[0].kind, "incident", "uses the incident kind");
+  assert.strictEqual(bellCalls[0].data.title, "Payments webhook failing", "keeps the alert title");
+  assert.ok(bellCalls[0].data.body.includes("3 failures"), "carries the alert lines");
+  assert.ok(bellCalls[0].data.dedupeKey.startsWith("ops-payments-webhook-failing-"), "hourly dedupe key");
+  assert.strictEqual(withBell.channels.inApp.sent, true, "reports the bell copy");
+  assert.strictEqual(withBell.delivered, false, "the bell alone never counts as delivered");
+  const off = await sendOpsAlert({title: "x", smtpUser: "", smtpPassword: "", inApp: false, notifyInApp: fakeNotify});
+  assert.strictEqual(off.channels.inApp.skipped, "in-app-off", "inApp:false skips the bell");
+  assert.strictEqual(bellCalls.length, 1, "and calls nothing");
+  const boom = await sendOpsAlert({title: "x", smtpUser: "", smtpPassword: "",
+    notifyInApp: async () => { throw new Error("db down"); }});
+  assert.strictEqual(boom.channels.inApp.skipped, "in-app-failed", "a bell failure never throws");
+  assert.strictEqual(opsAlertInAppKey("Images down!", new Date("2026-12-13T10:45:00Z")),
+    "ops-images-down-2026-12-13T10", "key is title slug + UTC hour");
 
   console.log("All opsAlert tests passed.");
 })().catch((err) => {

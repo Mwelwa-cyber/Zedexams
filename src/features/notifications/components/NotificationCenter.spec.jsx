@@ -209,3 +209,32 @@ describe('NotificationCenter', () => {
     })
   })
 })
+
+describe('NotificationCenter — per-shell options', () => {
+  it('keeps the settings gear and the learner/teacher empty line by default', () => {
+    setCtx({ notifications: [] })
+    renderCenter()
+    expect(screen.getByRole('button', { name: 'Notification settings' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Lesson Plans' })).toBeInTheDocument()
+    expect(screen.getByText(/updates about your learning, lessons and account/)).toBeInTheDocument()
+  })
+
+  it('draws a pinned block, can drop the gear and takes its own empty line', () => {
+    setCtx({ notifications: [] })
+    render(
+      <MemoryRouter>
+        <NotificationCenter
+          showSettings={false}
+          showCategories={false}
+          emptyHint="Admin things show here."
+          pinned={({ close }) => <button type="button" onClick={close}>Pinned row</button>}
+        />
+      </MemoryRouter>,
+    )
+    expect(screen.queryByRole('button', { name: 'Notification settings' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Lesson Plans' })).toBeNull()
+    expect(screen.getByText('Admin things show here.')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Pinned row' }))
+    expect(setOpen).toHaveBeenCalledWith(false)
+  })
+})

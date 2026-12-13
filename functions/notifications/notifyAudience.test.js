@@ -63,6 +63,7 @@ const { buildAdminNotification, resolveAdminUids, notifyAdmins, ADMIN_ROLES } = 
   ok("new_teacher title", teacher.title === "New teacher registered");
   ok("new_teacher dedupeKey scoped to uid", teacher.dedupeKey === "admin-new-teacher-t1");
   ok("new_teacher body names the teacher", teacher.body.includes("Mr Banda"));
+  ok("new_teacher opens the teachers list", teacher.action.url === "/admin/teachers");
 
   const learner = buildAdminNotification("new_learner", { uid: "l1", email: "kid@x.com", grade: 5 });
   ok("new_learner includes grade", learner.body.includes("Grade 5"));
@@ -107,6 +108,14 @@ const { buildAdminNotification, resolveAdminUids, notifyAdmins, ADMIN_ROLES } = 
   const incident = buildAdminNotification("incident", { title: "Images down", body: "Kie API 500s", dedupeKey: "img-500" });
   ok("incident → high priority", incident.priority === "high");
   ok("incident passes dedupeKey through", incident.dedupeKey === "img-500");
+
+  const drafts = buildAdminNotification("email_drafts_waiting", { count: 3, runKey: "2026-12-13" });
+  ok("email drafts → counted title", drafts.title === "3 email drafts waiting for you");
+  ok("email drafts → opens the drafts queue", drafts.action.url === "/admin/email-drafts");
+  ok("email drafts → one notification per run", drafts.dedupeKey === "admin-email-drafts-2026-12-13");
+  ok("email drafts → says nothing is sent yet", /nothing is sent/i.test(drafts.body));
+  const oneDraft = buildAdminNotification("email_drafts_waiting", { count: 1 });
+  ok("email drafts → singular", oneDraft.title === "1 email draft waiting for you" && oneDraft.dedupeKey === null);
 
   const unknown = buildAdminNotification("???", { title: "x" });
   ok("unknown kind falls back", unknown.type === "admin_notice");

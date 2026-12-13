@@ -26,6 +26,7 @@ import CommandPalette from '../components/CommandPalette'
 import AdminSectionTabs, { SECTION_TABS_SPACE, showsSectionTabs } from '../components/AdminSectionTabs'
 import AdminThemePicker from '../components/AdminThemePicker'
 import NavBadge from '../components/NavBadge'
+import AdminNotificationBell, { AdminNotificationCenter } from '../components/AdminNotificationBell'
 // The admin shell is drawn with the teacher shell's own stylesheet — sidebar,
 // drawer and mobile header are the SAME classes, so the two cannot drift.
 import '../../../shared/styles/dashboardV2.css'
@@ -83,7 +84,8 @@ function initialsOf(name) {
 /**
  * Pending counts for the sidebar badges and the ⌘K palette.
  *
- * Five aggregate queries per refresh. The refresh used to be an unconditional
+ * Six aggregate queries per refresh (the sixth, Posta's email-draft queue,
+ * has no sidebar badge — it feeds the bell's "Waiting on you" list). The refresh used to be an unconditional
  * 60s interval that ran for as long as the tab existed, so an admin who left
  * /admin open in a background tab over a weekend billed ~14,400 count queries
  * against Firestore having never looked at the badges — and came back to a
@@ -95,19 +97,20 @@ function initialsOf(name) {
  * instead of up to a minute of stale ones.
  */
 function useAdminBadges() {
-  const [badges, setBadges] = useState({ content: 0, agents: 0, payments: 0, feedback: 0 })
+  const [badges, setBadges] = useState({ content: 0, agents: 0, payments: 0, feedback: 0, emailDrafts: 0 })
   useEffect(() => {
     let cancelled = false
     let interval = null
 
     async function load() {
       try {
-        const [pendingQuiz, pendingLesson, awaitingApproval, pendingPayments, newFeedback] = await Promise.all([
+        const [pendingQuiz, pendingLesson, awaitingApproval, pendingPayments, newFeedback, pendingEmails] = await Promise.all([
           getCountFromServer(query(collection(db, 'quizzes'), where('status', '==', 'pending'))).catch(() => null),
           getCountFromServer(query(collection(db, 'lessons'), where('status', '==', 'pending'))).catch(() => null),
           getCountFromServer(query(collection(db, 'agentJobs'), where('status', '==', 'awaiting_approval'))).catch(() => null),
           getCountFromServer(query(collection(db, 'payments'), where('status', '==', 'pending'))).catch(() => null),
           getCountFromServer(query(collection(db, 'feedback'), where('status', '==', 'new'))).catch(() => null),
+          getCountFromServer(query(collection(db, 'emailDrafts'), where('status', '==', 'pending'))).catch(() => null),
         ])
         if (cancelled) return
         setBadges({
@@ -115,6 +118,7 @@ function useAdminBadges() {
           agents: awaitingApproval?.data()?.count ?? 0,
           payments: pendingPayments?.data()?.count ?? 0,
           feedback: newFeedback?.data()?.count ?? 0,
+          emailDrafts: pendingEmails?.data()?.count ?? 0,
         })
       } catch {
         // Soft-fail: badges are decorative; never block the shell.
@@ -447,6 +451,7 @@ export default function AdminLayout({ children }) {
                 <span className="tdv2m-title-sub">Admin</span>
               </span>
             </Link>
+            <AdminNotificationBell badges={badges} variant="mobile" />
             <button
               type="button"
               className="tdv2m-iconbtn"
@@ -502,9 +507,10 @@ export default function AdminLayout({ children }) {
 
       {/* ── Main content ────────────────────────────────── */}
       <main className="flex-1 min-w-0 pt-[calc(4rem+env(safe-area-inset-top))] md:pt-0">
-        {/* Frosted top bar (desktop): where you are, the ⌘K search, and the
-            theme. On a phone the header above carries search and the drawer
-            carries the theme, so this is not rendered there. */}
+        {/* Frosted top bar (desktop): where you are, the ⌘K search, the
+            notification bell and the theme. On a phone the header above
+            carries search and the bell and the drawer carries the theme, so
+            this is not rendered there. */}
         <div className="tdv2-topbar adm-topbar">
           <div className="adm-crumbs" aria-hidden="true">
             {activeSection ? (
@@ -528,6 +534,9 @@ export default function AdminLayout({ children }) {
             <span>Search pages…</span>
             <span className="adm-kbd" aria-hidden="true">⌘K</span>
           </button>
+          {/* One bell at a time, like the menus: the top bar is display:none
+              on a phone but still mounted, and the phone header has its own. */}
+          {!isMobile && <AdminNotificationBell badges={badges} />}
           <AdminThemePicker />
         </div>
         <div
@@ -545,6 +554,9 @@ export default function AdminLayout({ children }) {
           </ErrorBoundary>
         </div>
       </main>
+
+      {/* The notification centre, mounted once for whichever bell opened it. */}
+      <AdminNotificationCenter badges={badges} />
 
       <CommandPalette
         open={paletteOpen}

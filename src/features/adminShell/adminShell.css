@@ -508,3 +508,67 @@
   outline: 2px solid var(--zt-accent, currentColor);
   outline-offset: -2px;
 }
+
+/* ── Notification bell (top bar + phone header) ──────────────────────── */
+/* Same glass square as the search pill beside it. The count is unread feed
+   items; the plain dot means "nothing unread, but work is waiting" (see
+   components/AdminNotificationBell.jsx). Colours come from the theme tokens
+   only — the admin shell must never pin a palette. */
+.adm-bell {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  min-height: 0;
+  padding: 0;
+  flex-shrink: 0;
+  border-radius: 12px;
+  border: 1px solid var(--zt-line);
+  background: var(--adm-glass-bg);
+  box-shadow: var(--adm-glass-inset);
+  color: var(--zt-text-muted);
+  cursor: pointer;
+  transition: border-color 140ms ease, color 140ms ease, background 140ms ease;
+}
+
+.adm-bell:hover {
+  border-color: var(--zt-accent);
+  color: var(--zt-text);
+  background: var(--adm-glass-bg-hover);
+}
+
+.adm-bell.is-mobile {
+  width: 44px;
+  height: 44px;
+  border-radius: 13px;
+}
+
+.adm-bell-count {
+  position: absolute;
+  top: -6px;
+  right: -6px;
+  min-width: 19px;
+  height: 19px;
+  padding: 0 5px;
+  display: grid;
+  place-items: center;
+  border-radius: 10px;
+  background: var(--danger);
+  color: #fff;
+  font-size: 10.5px;
+  font-weight: 800;
+  line-height: 1;
+  box-shadow: 0 0 0 2px var(--zt-card);
+}
+
+.adm-bell-dot {
+  position: absolute;
+  top: 7px;
+  right: 7px;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--zt-accent);
+  box-shadow: 0 0 0 2px var(--zt-card);
+}
