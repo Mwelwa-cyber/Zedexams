@@ -100,6 +100,9 @@
 /* ── feedback ─────────────────────────────────────────────────────── */
 .dq-fb { border-radius: 13px; padding: 13px; margin-top: 11px; font-size: 13.5px; line-height: 1.55; }
 .dq-fb-title { font-weight: 900; font-size: 14px; margin-bottom: 3px; }
+/* The reaction character (Zed, Chipo or Madam Mwila) sits at the start of the verdict. */
+.dq-fb-char { float: left; width: 72px; height: 72px; margin: -6px 8px 2px -6px; }
+.dq-fb::after { content: ''; display: block; clear: both; }
 .dq-fb.is-correct { background: var(--lhx-ok-soft, #eaf7f0); border: 1px solid #cfeadd; color: #12734a; }
 .dq-fb.is-wrong { background: var(--lhx-danger-soft, #fdeceb); border: 1px solid #f6d4d2; color: #a02a2a; }
 

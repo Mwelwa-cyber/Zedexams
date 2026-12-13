@@ -46,6 +46,7 @@ import { capture } from '../../../utils/analytics'
 import { recordLearning } from '../../../utils/learningDay'
 import ShareWithParent from '../../../shared/components/ShareWithParent'
 import ConfirmDialog from '../../../shared/components/ConfirmDialog'
+import QuizReaction from '../../../shared/components/quizReaction/QuizReaction'
 import useBackHandler from '../../../shared/hooks/useBackHandler'
 import { useGoBack } from '../../../shared/hooks/useGoBack'
 import { buildResultMessage } from '../../../shared/utils/parentShare'
@@ -262,6 +263,11 @@ export default function DailyQuizPage() {
         )}
         {feedback && !feedback.practice && (
           <div className={`dq-fb ${feedback.correct ? 'is-correct' : 'is-wrong'}`} role="status">
+            {!feedback.voided && (
+              <div className="dq-fb-char">
+                <QuizReaction pose={feedback.correct ? 'celebrate' : 'oops'} seed={index} />
+              </div>
+            )}
             <div className="dq-fb-title">
               {feedback.voided
                 ? 'This question was removed'

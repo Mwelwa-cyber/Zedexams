@@ -2,7 +2,7 @@
  * §3 — the coaching panel. The part that actually teaches.
  *
  * Four blocks, in this order:
- *   1. Zed reacting + "Nice one!" / "Not quite — the correct answer is B — an"
+ *   1. A character reacting (Zed, Chipo or Madam Mwila) + "Nice one!" / "Not quite — the correct answer is B — an"
  *   2. Why B is right
  *   3. Why YOUR answer is wrong — only when they got it wrong, and specific to
  *      the option they picked. A generic "the answer is B" does not teach.
@@ -36,7 +36,7 @@ export default function CoachingPanel({ coaching, seed, noteHref, gameHref, game
     <div className={`pq-coach ${correct ? 'is-good' : 'is-bad'}`} aria-live="polite">
       <div className="pq-coach-head">
         <div className="pq-zed">
-          <ZedReaction pose={correct ? 'celebrate' : 'oops'} />
+          <ZedReaction pose={correct ? 'celebrate' : 'oops'} seed={seed} />
         </div>
         <div>
           <h3>{coachingHeadline({ correct, seed })}</h3>
