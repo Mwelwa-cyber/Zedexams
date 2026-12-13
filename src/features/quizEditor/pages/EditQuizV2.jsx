@@ -91,6 +91,8 @@ import ImportReviewBanner from '../components/ImportReviewBanner'
 import PastPaperReferenceBanner from '../components/PastPaperReferenceBanner'
 import QuizEditorActionBar from '../components/QuizEditorActionBar'
 import QuizEditorFloatingNav from '../components/QuizEditorFloatingNav'
+import QuestionJumpStrip from '../components/QuestionJumpStrip'
+import { collectJumpItems } from '../lib/questionJump'
 import QuizValidationChecklist from '../components/QuizValidationChecklist'
 import ReimportDiffModal from '../components/ReimportDiffModal'
 import { diffImportedSections, mergeImportedSections } from '../lib/quizReimportDiff.js'
@@ -726,6 +728,21 @@ export default function EditQuizV2() {
     el.scrollIntoView({ behavior: 'smooth', block: 'center' })
     el.classList.add('ring-2', 'ring-amber-400')
     setTimeout(() => el.classList.remove('ring-2', 'ring-amber-400'), 1600)
+  }
+
+  // Question jump strip: one chip per question, in card order, numbered by
+  // the same map the cards read. A collapsed passage draws none of its
+  // question cards, so a jump into one opens it first and scrolls once the
+  // cards exist.
+  const jumpItems = useMemo(() => collectJumpItems(sections, questionNumbers), [sections, questionNumbers])
+  function jumpToQuestion(localId) {
+    const item = jumpItems.find(entry => entry.localId === localId)
+    if (item?.collapsed) {
+      togglePassage(item.sectionIndex)
+      setTimeout(() => scrollToQuestion(localId), 60)
+      return
+    }
+    scrollToQuestion(localId)
   }
 
   // In-editor image crop. Opening sets the target; the modal returns a cropped
@@ -2544,6 +2561,8 @@ export default function EditQuizV2() {
               />
             </div>
           </details>
+          {/* Numbered jump strip, pinned while the questions scroll. */}
+          <QuestionJumpStrip items={jumpItems} onJump={jumpToQuestion} />
           <QuizSectionsEditor
             variant="edit"
             sections={sections}
