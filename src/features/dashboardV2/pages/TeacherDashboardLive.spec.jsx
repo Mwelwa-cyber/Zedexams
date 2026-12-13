@@ -19,6 +19,9 @@ vi.mock('../../../contexts/NotificationContext', () => ({
 }))
 // Pulls useTeacherUsage → firebase; plan reminders have their own tests.
 vi.mock('../../subscription', () => ({ UsageReminderBanner: () => null, TeacherTrialOfferCard: () => null }))
+vi.mock('../../../components/ui/PushPermissionPrompt', () => ({
+  default: ({ variant }) => <div data-testid="push-prompt" data-variant={variant} />,
+}))
 
 const logout = vi.fn().mockResolvedValue()
 // The mobile hero's plan badge is resolved from users.teacherPlan via the
@@ -131,5 +134,10 @@ describe('TeacherDashboardLive', () => {
     await user.click(within(dialog).getByRole('button', { name: 'Log out' }))
     expect(logout).toHaveBeenCalledTimes(1)
     expect(await screen.findByText('Login page')).toBeInTheDocument()
+  })
+
+  it('asks the teacher to allow notifications on the live dashboard', () => {
+    renderLive()
+    expect(screen.getByTestId('push-prompt')).toHaveAttribute('data-variant', 'teacher')
   })
 })

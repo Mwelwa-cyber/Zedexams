@@ -87,4 +87,38 @@ describe('PushPermissionPrompt', () => {
     rerender(<PushPermissionPrompt variant="teacher" />)
     await waitFor(() => expect(container.firstChild).toBeNull())
   })
+
+  it('shows the admin opt-in with admin copy', async () => {
+    render(<PushPermissionPrompt variant="admin" />)
+    expect(await screen.findByText('Get admin alerts on this device')).toBeInTheDocument()
+    expect(screen.getByText(/reports a problem or suggests a feature/)).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Enable notifications' }))
+    await waitFor(() => expect(h.requestPushPermission).toHaveBeenCalledWith('u1'))
+  })
+
+  it('dismissing on the teacher dashboard does not hide the admin prompt', async () => {
+    const first = render(<PushPermissionPrompt variant="teacher" />)
+    fireEvent.click(await screen.findByRole('button', { name: 'Not now' }))
+    await waitFor(() => expect(first.container.firstChild).toBeNull())
+    first.unmount()
+
+    render(<PushPermissionPrompt variant="admin" />)
+    expect(await screen.findByText('Get admin alerts on this device')).toBeInTheDocument()
+  })
+
+  it('teacher copy promises nothing the product no longer does', async () => {
+    // There is no learner↔teacher link, so learners cannot submit work to a teacher.
+    render(<PushPermissionPrompt variant="teacher" />)
+    await screen.findByText('Get notified on this device')
+    expect(screen.queryByText(/learners submit/i)).not.toBeInTheDocument()
+  })
+
+  it('buttons carry the classes that survive the .tdv2 button reset', async () => {
+    render(<PushPermissionPrompt variant="teacher" />)
+    const accept = await screen.findByRole('button', { name: 'Enable notifications' })
+    const later = screen.getByRole('button', { name: 'Not now' })
+    expect(accept.closest('section')).toHaveClass('push-optin')
+    expect(accept).toHaveClass('push-optin-btn', 'push-optin-btn--primary')
+    expect(later).toHaveClass('push-optin-btn', 'push-optin-btn--secondary')
+  })
 })

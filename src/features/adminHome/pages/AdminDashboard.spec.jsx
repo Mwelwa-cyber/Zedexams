@@ -17,6 +17,9 @@ vi.mock('../../../utils/adminGenerationsService', () => ({
 vi.mock('../../../shared/components/SeoHelmet', () => ({ default: () => null }))
 vi.mock('../components/OpsAlertTester', () => ({ default: () => null }))
 vi.mock('../components/AdminSetupBanner', () => ({ default: () => null }))
+vi.mock('../../../components/ui/PushPermissionPrompt', () => ({
+  default: ({ variant }) => <div data-testid="push-prompt" data-variant={variant} />,
+}))
 
 import AdminDashboard from './AdminDashboard'
 
@@ -43,5 +46,10 @@ describe('AdminDashboard', () => {
     expect(screen.getByText('Chanda M.').closest('a')?.getAttribute('href')).toBe('/admin/learners/u-1')
     expect(screen.getByText('Old Row').closest('a')).toBeNull()
     expect(screen.getByText('Grade not set')).toBeInTheDocument()
+  })
+
+  it('asks the admin to allow notifications, so admin alerts can reach this device', async () => {
+    show()
+    expect(await screen.findByTestId('push-prompt')).toHaveAttribute('data-variant', 'admin')
   })
 })
