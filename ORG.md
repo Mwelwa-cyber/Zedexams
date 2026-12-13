@@ -56,7 +56,7 @@ HQ in `src/utils/companyOrg.js`):
 | **QA & Engineering** | Vex, Quill, Vigil, Marshal, Rex, Ledger, Mendi | sync / cron / CI / on-demand (Rex) |
 | **Revenue** | Till | hourly cron (Lenco reconcile) |
 | **Support** | Echo, Bonga | 2-hourly cron (feedback triage) + WhatsApp webhook |
-| **Growth** | Anchor, Dawn | weekly cron / on-demand managed agent |
+| **Growth** | Anchor, Dawn, Posta | weekly cron / on-demand managed agent / daily cron (email drafts) |
 
 Finance is not a department of agents but a *function*: the nightly
 `ai-cost-daily-summary` cron feeds the Treasury, and the revenue-linked

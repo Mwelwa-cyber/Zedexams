@@ -246,6 +246,18 @@ export const AGENTS = [
     runtime: ['cloud-function'],
     invocation: 'Cron: Mondays 07:00 (weeklyRetentionScan). Reports to /admin/agents.',
   },
+  {
+    id: 'posta',
+    name: 'Posta',
+    role: 'Email Writer',
+    department: 'growth',
+    mission: 'Daily: drafts welcome emails for new learners and teachers and come-back reminders for quiet ones. Each draft waits in /admin/email-drafts for an admin to approve, edit or reject, unless an admin has switched Auto on. Honours the email opt-out and parent consent, and every email carries an unsubscribe link.',
+    inputs: 'cron (daily) + users/ + Anchor\'s at-risk cohort (learnerStats/)',
+    outputs: 'emailDrafts/ queue; sends through the site SMTP sender only once approved',
+    wraps: 'functions/emailAgent/ (deterministic templates, no LLM)',
+    runtime: ['cloud-function'],
+    invocation: 'Cron: daily 08:00 (emailAgentDailyDraft) + "Draft new emails now" in /admin/email-drafts. Manual by default; Auto only when agentControl/emailAgent.autoSend is true.',
+  },
 ]
 
 export const AGENTS_BY_ID = Object.fromEntries(AGENTS.map(a => [a.id, a]))

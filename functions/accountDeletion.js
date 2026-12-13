@@ -179,6 +179,15 @@ const FIELD_QUERY_COLLECTIONS = [
   // and, unpurged, it is live: whoever eventually registered that address
   // would be handed a link to an account that had been deleted.
   {collection: "guardianLinkClaims", field: "learnerUid"},
+  // Posta's email queue (functions/emailAgent/). A draft carries the user's
+  // email address, their name and a message written to them — purged with
+  // the account, sent or not. A pending one must not outlive the account it
+  // would have been sent to.
+  {collection: "emailDrafts", field: "uid"},
+  // The one-click unsubscribe tokens that map a link in a sent email back to
+  // the uid. Purged so a link in an old email cannot point at a deleted
+  // account (the endpoint already ignores a token whose user is gone).
+  {collection: "emailUnsubscribe", field: "uid"},
 ];
 
 // The uid identifies a doc in a SUBCOLLECTION, reachable only by collection

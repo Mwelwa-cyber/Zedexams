@@ -244,6 +244,7 @@ const AdminVisitors = lazy(() => import('../features/adminAnalytics/pages/AdminV
 const AgentsHome      = lazy(() => import('../features/agentsConsole/pages/AgentsHome').then(m => ({ default: m.AgentsHome })))
 const AgentsAllJobs   = lazy(() => import('../features/agentsConsole/pages/AgentsHome').then(m => ({ default: m.AgentsAllJobs })))
 const AgentProfile    = lazy(() => import('../features/agentsConsole/pages/AgentsHome').then(m => ({ default: m.AgentProfile })))
+const EmailDraftsPage = lazy(() => import('../features/agentsConsole/pages/EmailDraftsPage'))
 const AgentJobDetail  = lazy(() => import('../features/agentsConsole/pages/AgentJobDetail'))
 const CompanyHQ       = lazy(() => import('../features/companyHQ/pages/CompanyHQ').then(m => ({ default: m.CompanyHQ })))
 
@@ -977,6 +978,7 @@ export default function App() {
           <Route path="/admin/agents/jobs"              element={<AdminRoute><AgentsAllJobs /></AdminRoute>} />
           <Route path="/admin/agents/jobs/:jobId"       element={<AdminRoute><AgentJobDetail /></AdminRoute>} />
           <Route path="/admin/agents/:agentId"          element={<AdminRoute><AgentProfile /></AdminRoute>} />
+          <Route path="/admin/email-drafts"             element={<AdminRoute><EmailDraftsPage /></AdminRoute>} />
 
           {/* ── Internal UI audit ("kitchen sink") ──────────────
               Every shared primitive, every design token and all four

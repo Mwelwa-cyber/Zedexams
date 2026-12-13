@@ -77,6 +77,7 @@ function analyzeRetention(records, opts = {}) {
 
     atRisk.push({
       uid: (r && r.uid) || null,
+      lastActivityDate: r.lastActivityDate,
       daysInactive: days,
       examsCompleted,
       bestPercentage: safeInt(r.bestPercentage, 0),
