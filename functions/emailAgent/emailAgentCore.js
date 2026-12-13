@@ -24,8 +24,12 @@
  *   • the user's own notification preferences allow email for the category
  *     (`emailEnabled` — the same switch the unsubscribe link turns off);
  *   • a learner who is a minor (anything but an explicit `isMinor: false`)
- *     only when a guardian has GRANTED consent. Pending, expired, denied or
- *     missing consent means no email.
+ *     is NEVER emailed. Their welcome and reminder go to their PARENT
+ *     instead, worded for a parent: the address the child gave for the
+ *     parent-consent request (`guardian.contact` when its channel is email),
+ *     or else a linked parent account's email (`parentLinks`). No parent
+ *     email, a parent who declined the account, or a parent who pressed
+ *     "Stop these emails" (`guardian.emailOptOut`) means no email.
  *
  * No firebase-admin, no clock of its own: `now` is always passed in, so the
  * boundaries test under plain `node` (emailAgentCore.test.js).
@@ -108,14 +112,50 @@ function firstName(displayName) {
   return n.split(/\s+/)[0].slice(0, 40);
 }
 
+/** Who an email about this account is written to. */
+const SEND_TO = ["self", "parent"];
+
+/** Does this learner's email go to a parent? Anyone not explicitly 18+. */
+function isParentAudience(user) {
+  return !!user && user.role === "learner" && user.isMinor !== false;
+}
+
 /**
- * May this account receive this kind of email at all?
+ * The parent's address for a learner, or "" when there is none.
+ *
+ * First choice is the contact the child named for the consent request, but
+ * only when it was an email (a WhatsApp number is not an address). Second is
+ * the email of a parent account linked to the child. Never the child's own
+ * address: the consent flow refuses that pairing, and so does this.
+ *
+ * @param {object} user users/{uid}
+ * @param {string[]} [linkedParentEmails] parentLinks emails, active links only
+ * @return {string}
+ */
+function parentEmailFor(user, linkedParentEmails = []) {
+  if (!user || typeof user !== "object") return "";
+  const own = cleanEmail(user.email).toLowerCase();
+  const g = user.guardian && typeof user.guardian === "object" ? user.guardian : null;
+  const channel = g ? String(g.channel || g.method || "").trim().toLowerCase() : "";
+  const candidates = [];
+  if (g && channel === "email") candidates.push(g.contact);
+  for (const e of Array.isArray(linkedParentEmails) ? linkedParentEmails : []) candidates.push(e);
+  for (const c of candidates) {
+    const e = cleanEmail(c).toLowerCase();
+    if (e && e !== own) return e;
+  }
+  return "";
+}
+
+/**
+ * May an email about this account be sent, and to whom?
  *
  * @param {object|null} user users/{uid} document
- * @param {{kind: string}} opts
- * @return {{ok: boolean, reason: string, email?: string, role?: string}}
+ * @param {{kind: string, parentEmails?: string[]}} opts parentEmails: emails
+ *   of ACTIVE parentLinks for this learner (only consulted for a minor)
+ * @return {{ok: boolean, reason: string, email?: string, role?: string, sendTo?: string}}
  */
-function checkRecipient(user, {kind} = {}) {
+function checkRecipient(user, {kind, parentEmails = []} = {}) {
   if (!user || typeof user !== "object") return {ok: false, reason: "no-profile"};
   const role = typeof user.role === "string" ? user.role.trim() : "";
   if (!ROLES.includes(role)) return {ok: false, reason: "not-learner-or-teacher"};
@@ -125,6 +165,29 @@ function checkRecipient(user, {kind} = {}) {
   const status = typeof user.status === "string" ? user.status.trim() : "";
   if (status === "suspended" || status === "deleted") return {ok: false, reason: `status-${status}`};
 
+  if (isParentAudience(user) && kind !== "custom") {
+    // A child under 18 is never sent a welcome or reminder directly: the
+    // email goes to the parent. The child's own notification switches are about the child's
+    // inbox, so they do not decide this; the parent's "Stop these emails"
+    // does, stored where the child cannot undo it (`guardian` is
+    // server-written only in firestore.rules).
+    const g = user.guardian && typeof user.guardian === "object" ? user.guardian : null;
+    const consent = g && typeof g.consentStatus === "string" ? g.consentStatus.trim() : "";
+    if (consent === "denied") return {ok: false, reason: "parent-declined-account"};
+    if (g && g.emailOptOut === true) return {ok: false, reason: "parent-opted-out"};
+    const parent = parentEmailFor(user, parentEmails);
+    if (!parent) return {ok: false, reason: "no-parent-email"};
+    return {ok: true, reason: "ok", email: parent, role, sendTo: "parent"};
+  }
+
+  // An email an admin writes themselves ("custom") is written to the person
+  // it is addressed to, so it is never redirected to a parent. To a child it
+  // goes only once a parent has said yes to the account.
+  if (isParentAudience(user)) {
+    const consent = user.guardian && typeof user.guardian === "object" ? user.guardian.consentStatus : "";
+    if (consent !== "granted") return {ok: false, reason: "minor-without-guardian-consent"};
+  }
+
   const email = cleanEmail(user.email);
   if (!email) return {ok: false, reason: "no-email"};
 
@@ -132,13 +195,7 @@ function checkRecipient(user, {kind} = {}) {
     return {ok: false, reason: "opted-out"};
   }
 
-  if (role === "learner" && user.isMinor !== false) {
-    const g = user.guardian && typeof user.guardian === "object" ? user.guardian : null;
-    const consent = g && typeof g.consentStatus === "string" ? g.consentStatus.trim() : "";
-    if (consent !== "granted") return {ok: false, reason: "minor-without-guardian-consent"};
-  }
-
-  return {ok: true, reason: "ok", email, role};
+  return {ok: true, reason: "ok", email, role, sendTo: "self"};
 }
 
 /** Is this account new enough for a welcome? */
@@ -187,10 +244,12 @@ function draftIdFor({kind, role, uid, lastActivityDate}) {
  * @param {object} [args.details] learner reminder: {daysInactive, examsCompleted, bestPercentage}
  * @return {{subject: string, text: string}}
  */
-function buildDraft({kind, role, displayName, details = {}}) {
+function buildDraft({kind, role, displayName, details = {}, sendTo = "self"}) {
   const name = firstName(displayName);
   const hi = name ? `Hi ${name},` : "Hi there,";
   const sign = "The ZedExams team";
+
+  if (sendTo === "parent" && role === "learner") return buildParentDraft({kind, name, details, sign});
 
   if (kind === "welcome" && role === "learner") {
     return {
@@ -280,6 +339,56 @@ function buildDraft({kind, role, displayName, details = {}}) {
   throw new TypeError(`no template for ${kind}/${role}`);
 }
 
+/** Learner emails written to a parent: about the child, never to the child. */
+function buildParentDraft({kind, name, details, sign}) {
+  const child = name || "Your child";
+  const childLower = name || "your child";
+  if (kind === "welcome") {
+    return {
+      subject: name ? `${name} has joined ZedExams` : "Your child has joined ZedExams",
+      text: [
+        "Hello,",
+        "",
+        `${child} has joined ZedExams, a place to practise for school exams in Zambia. We are writing to you as ${childLower}'s parent or guardian.`,
+        "",
+        `Here is how you can help ${childLower} get started:`,
+        "- Ask them to take today's quiz for their grade. It takes a few minutes.",
+        "- Encourage them to read the notes for a topic they are learning in class.",
+        "- Past papers show them how the real exam feels.",
+        "",
+        `${child} can start here: ${SITE}/dashboard`,
+        "",
+        "If you have a question, reply to this email and we will get back to you.",
+        "",
+        sign,
+      ].join("\n"),
+    };
+  }
+  if (kind === "reminder") {
+    const exams = Number.isFinite(Number(details.examsCompleted)) ? Math.trunc(Number(details.examsCompleted)) : 0;
+    const best = Number.isFinite(Number(details.bestPercentage)) ? Math.trunc(Number(details.bestPercentage)) : 0;
+    const progress = exams > 0
+      ? `${child} has already finished ${exams} quizzes and exams on ZedExams${best > 0 ? `, with a best score of ${best}%` : ""}.`
+      : `${child} made a good start on ZedExams.`;
+    return {
+      subject: name ? `${name} has not practised on ZedExams for a while` : "Your child has not practised on ZedExams for a while",
+      text: [
+        "Hello,",
+        "",
+        `${progress} They have not practised for a while, and a little practice each day helps before exams.`,
+        "",
+        `Today's quiz is ready and takes a few minutes. ${child} can open it here:`,
+        `${SITE}/dashboard`,
+        "",
+        "Thank you for supporting their learning.",
+        "",
+        sign,
+      ].join("\n"),
+    };
+  }
+  throw new TypeError(`no parent template for ${kind}`);
+}
+
 function unsubscribeUrl(token) {
   return `${SITE}${UNSUBSCRIBE_PATH}?t=${encodeURIComponent(String(token || ""))}`;
 }
@@ -305,23 +414,29 @@ function linkify(escapedLine) {
   });
 }
 
+function whyLine(sendTo) {
+  return sendTo === "parent"
+    ? "You are getting this email because your child has a ZedExams account and gave us your address."
+    : "You are getting this email because you have a ZedExams account.";
+}
+
 /** The footer every email carries. Added at send time; not editable. */
-function footerText(token) {
+function footerText(token, sendTo = "self") {
   return [
     "",
     "--",
-    "You are getting this email because you have a ZedExams account.",
+    whyLine(sendTo),
     `To stop these emails, open: ${unsubscribeUrl(token)}`,
   ].join("\n");
 }
 
 /** Plain-text body as sent: the approved text plus the footer. */
-function renderText(text, token) {
-  return `${String(text || "").trim()}\n${footerText(token)}`;
+function renderText(text, token, sendTo = "self") {
+  return `${String(text || "").trim()}\n${footerText(token, sendTo)}`;
 }
 
 /** HTML body as sent, derived from the approved text. */
-function renderHtml(text, token) {
+function renderHtml(text, token, sendTo = "self") {
   const paragraphs = String(text || "").trim().split(/\n{2,}/).map((block) => {
     const lines = block.split("\n").map((l) => linkify(escapeHtml(l)));
     return `<p>${lines.join("<br>")}</p>`;
@@ -331,7 +446,7 @@ function renderHtml(text, token) {
     "<div style=\"font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:1.5;color:#1f2937\">",
     ...paragraphs,
     "<hr style=\"border:none;border-top:1px solid #e5e7eb;margin:24px 0 12px\">",
-    "<p style=\"font-size:12px;color:#6b7280\">You are getting this email because you have a ZedExams account. " +
+    `<p style="font-size:12px;color:#6b7280">${escapeHtml(whyLine(sendTo))} ` +
       `<a href="${unsub}" style="color:#6b7280">Stop these emails</a>.</p>`,
     "</div>",
   ].join("\n");
@@ -457,6 +572,9 @@ module.exports = {
   toMillis,
   cleanEmail,
   firstName,
+  SEND_TO,
+  isParentAudience,
+  parentEmailFor,
   checkRecipient,
   isWelcomeDue,
   isTeacherReminderDue,

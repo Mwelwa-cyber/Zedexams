@@ -57,11 +57,22 @@ const KIND_LABEL = {
   'reminder:teacher': '⏰ Get started · teacher',
   'custom:learner': '✍️ Written by you · learner',
   'custom:teacher': '✍️ Written by you · teacher',
+  'welcome:learner:parent': '👋 Welcome · to a parent',
+  'reminder:learner:parent': '⏰ Come back · to a parent',
+}
+
+export function kindLabel(draft) {
+  const base = `${draft.kind}:${draft.role}`
+  return (draft.sendTo === 'parent' && KIND_LABEL[`${base}:parent`]) || KIND_LABEL[base] || draft.kind
 }
 
 const SKIP_REASON = {
   'opted-out': 'They turned off email',
   'minor-without-guardian-consent': 'Under 18 without a parent’s consent',
+  'no-parent-email': 'Under 18 and no parent email on the account',
+  'parent-opted-out': 'The parent turned off these emails',
+  'parent-declined-account': 'The parent said no to the account',
+  'recipient-changed': 'The email address changed after this was written',
   'no-email': 'No email address',
   suspended: 'Account suspended',
   'no-profile': 'Account deleted',
@@ -277,7 +288,7 @@ export default function EmailDraftsPage() {
             {summary.sent ? `, ${summary.sent} sent` : ''}
             {summary.alreadyDrafted ? `, ${summary.alreadyDrafted} already drafted` : ''}
             {Object.values(summary.skipped || {}).reduce((a, b) => a + b, 0)
-              ? `, ${Object.values(summary.skipped).reduce((a, b) => a + b, 0)} left out (opted out, no consent or no email)` : ''}.
+              ? `, ${Object.values(summary.skipped).reduce((a, b) => a + b, 0)} left out (opted out, no email, or a child with no parent email)` : ''}.
           </p>
         )}
       </section>
@@ -380,7 +391,7 @@ export function DraftCard({ draft, busy, checked, onToggle, onApprove, onReject,
         )}
         <div className="flex-1 min-w-0">
           <div className="flex gap-1.5 flex-wrap items-center">
-            <span className="text-xs font-black text-gray-700">{KIND_LABEL[`${draft.kind}:${draft.role}`] || draft.kind}</span>
+            <span className="text-xs font-black text-gray-700">{kindLabel(draft)}</span>
             <span className={`text-xs font-black px-2 py-0.5 rounded-full ${meta.cls}`}>{meta.label}</span>
             {draft.mode === 'auto' && <span className="text-xs font-bold px-2 py-0.5 rounded-full bg-green-50 text-green-700">Auto</span>}
             {draft.edited && <span className="text-xs font-bold text-gray-500">Edited</span>}
@@ -395,7 +406,9 @@ export function DraftCard({ draft, busy, checked, onToggle, onApprove, onReject,
             </p>
           ) : (
             <p className="text-sm text-gray-700 mt-1">
-              To <span className="font-bold">{draft.name || 'Unknown'}</span> · <span className="break-all">{draft.to}</span>
+              To {draft.sendTo === 'parent'
+                ? <span className="font-bold">the parent of {draft.name || 'a learner'}</span>
+                : <span className="font-bold">{draft.name || 'Unknown'}</span>} · <span className="break-all">{draft.to}</span>
             </p>
           )}
           {group && partial && draft.error && (

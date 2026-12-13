@@ -51,6 +51,14 @@ beforeEach(() => {
 })
 
 describe('EmailDraftsPage', () => {
+  it('marks a learner email that goes to the parent', async () => {
+    draftsDocs = [{ ...PENDING, id: 'welcome_kid', sendTo: 'parent', to: 'parent@example.com', name: 'Natasha' }]
+    render(<EmailDraftsPage />)
+    expect(screen.getByText('👋 Welcome · to a parent')).toBeInTheDocument()
+    expect(screen.getByText('the parent of Natasha')).toBeInTheDocument()
+    expect(screen.getByText('parent@example.com')).toBeInTheDocument()
+  })
+
   it('starts on Manual and shows only waiting drafts by default', async () => {
     render(<EmailDraftsPage />)
     expect(screen.getByRole('radio', { name: 'Manual' })).toHaveAttribute('aria-checked', 'true')

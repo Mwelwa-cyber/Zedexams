@@ -29,18 +29,72 @@ test("an adult learner and a teacher with an address may be emailed", () => {
   assert.equal(core.checkRecipient(teacher, {kind: "reminder"}).ok, true);
 });
 
-test("a minor needs a guardian's GRANTED consent", () => {
+test("a minor is never emailed: the email goes to the parent's address", () => {
   const minor = {...adultLearner, isMinor: true};
-  assert.equal(core.checkRecipient(minor, {kind: "welcome"}).reason, "minor-without-guardian-consent");
-  for (const consentStatus of ["pending", "expired", "denied", "", undefined]) {
-    assert.equal(core.checkRecipient({...minor, guardian: {consentStatus}}, {kind: "welcome"}).ok, false, String(consentStatus));
+  // No parent address anywhere: nothing is sent, not even to the child.
+  assert.equal(core.checkRecipient(minor, {kind: "welcome"}).reason, "no-parent-email");
+  // A WhatsApp contact is not an address.
+  const wa = {...minor, guardian: {consentStatus: "pending", channel: "whatsapp", contact: "+260971234567"}};
+  assert.equal(core.checkRecipient(wa, {kind: "welcome"}).reason, "no-parent-email");
+  // The consent contact, when it was an email, whatever the consent status
+  // (except a parent who declined the account).
+  for (const consentStatus of ["pending", "expired", "granted", undefined]) {
+    const r = core.checkRecipient({...minor, guardian: {consentStatus, channel: "email", contact: " Parent@Example.com "}}, {kind: "welcome"});
+    assert.equal(r.ok, true, String(consentStatus));
+    assert.equal(r.email, "parent@example.com");
+    assert.equal(r.sendTo, "parent");
   }
-  assert.equal(core.checkRecipient({...minor, guardian: {consentStatus: " granted"}}, {kind: "welcome"}).ok, true);
+  // The legacy `method` field counts as the channel too.
+  assert.equal(core.checkRecipient({...minor, guardian: {method: "email", contact: "p@example.com"}}, {kind: "welcome"}).email, "p@example.com");
+  // A linked parent account is the fallback.
+  const linked = core.checkRecipient(wa, {kind: "reminder", parentEmails: ["linked@example.com"]});
+  assert.equal(linked.email, "linked@example.com");
+  assert.equal(linked.sendTo, "parent");
 });
 
-test("a learner with no isMinor flag is treated as a minor", () => {
+test("the parent route refuses the child's own address, a declined account and a parent who opted out", () => {
+  const minor = {...adultLearner, isMinor: true, email: "kid@example.com"};
+  const selfNamed = {...minor, guardian: {channel: "email", contact: "KID@example.com"}};
+  assert.equal(core.checkRecipient(selfNamed, {kind: "welcome"}).reason, "no-parent-email");
+  const denied = {...minor, guardian: {consentStatus: "denied", channel: "email", contact: "p@example.com"}};
+  assert.equal(core.checkRecipient(denied, {kind: "welcome"}).reason, "parent-declined-account");
+  const out = {...minor, guardian: {channel: "email", contact: "p@example.com", emailOptOut: true}};
+  assert.equal(core.checkRecipient(out, {kind: "welcome"}).reason, "parent-opted-out");
+  // The child's own email switch is about the child's inbox, not the parent's.
+  const childOff = {...minor, guardian: {channel: "email", contact: "p@example.com"}, notificationPrefs: {channels: {email: false}}};
+  assert.equal(core.checkRecipient(childOff, {kind: "welcome"}).ok, true);
+});
+
+test("an email an admin writes is never redirected: to a child only with a parent's yes", () => {
+  const minor = {...adultLearner, isMinor: true, email: "kid@example.com",
+    guardian: {consentStatus: "pending", channel: "email", contact: "p@example.com"}};
+  assert.equal(core.checkRecipient(minor, {kind: "custom"}).reason, "minor-without-guardian-consent");
+  const ok = core.checkRecipient({...minor, guardian: {...minor.guardian, consentStatus: "granted"}}, {kind: "custom"});
+  assert.equal(ok.email, "kid@example.com");
+  assert.equal(ok.sendTo, "self");
+});
+
+test("a learner with no isMinor flag is treated as a minor (parent route)", () => {
   const {isMinor: _drop, ...noFlag} = adultLearner;
-  assert.equal(core.checkRecipient(noFlag, {kind: "welcome"}).ok, false);
+  assert.equal(core.checkRecipient(noFlag, {kind: "welcome"}).reason, "no-parent-email");
+  assert.equal(core.isParentAudience(noFlag), true);
+  assert.equal(core.isParentAudience(adultLearner), false);
+  assert.equal(core.checkRecipient(adultLearner, {kind: "welcome"}).sendTo, "self");
+});
+
+test("parent emails are written to the parent, about the child", () => {
+  const w = core.buildDraft({kind: "welcome", role: "learner", displayName: "Chanda Mwale", sendTo: "parent"});
+  assert.match(w.subject, /Chanda has joined ZedExams/);
+  assert.match(w.text, /^Hello,/);
+  assert.ok(!/Hi Chanda/.test(w.text), "never addressed to the child");
+  assert.match(w.text, /parent or guardian/);
+  const r = core.buildDraft({kind: "reminder", role: "learner", displayName: "Chanda", sendTo: "parent",
+    details: {examsCompleted: 7, bestPercentage: 81}});
+  assert.match(r.text, /Chanda has already finished 7 quizzes and exams on ZedExams, with a best score of 81%/);
+  assert.match(core.buildDraft({kind: "welcome", role: "learner", sendTo: "parent"}).subject, /^Your child/);
+  assert.match(core.renderText("x", "t", "parent"), /your child has a ZedExams account/);
+  assert.match(core.renderHtml("x", "t", "parent"), /your child has a ZedExams account/);
+  assert.match(core.renderText("x", "t"), /because you have a ZedExams account/);
 });
 
 test("the user's own email switches are respected", () => {
