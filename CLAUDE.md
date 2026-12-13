@@ -934,6 +934,15 @@ only on each paper's free run. Questions leaning on a passage, shared
 instruction, tick page or sub-parts are left out; pictures and tables stay,
 because `QuizRunner` draws them.
 
+**The Study Plan links a weak topic to its topic quiz (2026-12).** "Practise"
+on `/study-plan` opens `/topics/:grade/:subject/:topic` when the catalog has
+that exact topic for the learner's grade and subject, and the quiz library
+otherwise (`findTopicQuiz` in `src/shared/utils/topicQuizLinks.js`; the catalog
+read is `src/utils/topicQuizCatalog.js`, below both features). The match is
+exact on the key, never a near match, and a topic locked for a free learner is
+not offered. `topicKey` / `subjectSlug` / `gradeKey` there mirror the server's,
+held by `test:topic-quiz-links`.
+
 Tests: `test:topic-quiz-index`, `test:topic-quiz-pick`, `test:topic-suggest`,
 `test:topic-suggest-review`, `test:rules-emulator`,
 `test:rules-collection-coverage`, `test:account-deletion-drift`, plus
