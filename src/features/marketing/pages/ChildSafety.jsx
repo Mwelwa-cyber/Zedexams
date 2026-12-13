@@ -112,8 +112,7 @@ export default function ChildSafety() {
             payment on their own phone is recorded as the guardian's approval,
             together with the payment reference and the last four digits of the
             number. Until a guardian approves — by link or by payment — the account
-            can only read lessons and past papers and cannot appear on a
-            leaderboard. A learner can start a payment, but nothing is charged
+            cannot appear on a leaderboard. A learner can start a payment, but nothing is charged
             unless the parent approves the prompt on their phone, and a payment
             never overrides a guardian who has declined.
           </li>
@@ -140,6 +139,14 @@ export default function ChildSafety() {
             <strong>There is no open messaging between users.</strong> ZedExams has no
             direct messaging, no friend requests, no public profiles, and no way for
             one learner to contact another privately.
+          </li>
+          <li>
+            <strong>Live races show a nickname only.</strong> Any learner can race
+            another learner in their grade on the same quiz questions, after first
+            agreeing to a short notice that says what a race is. Each racer appears
+            only as a nickname we choose, such as &ldquo;Swift Kudu&rdquo; — never their
+            name, photo or school — and there is no chat or voice. A parent or
+            guardian can switch live races off in the Guardian Zone.
           </li>
           <li>
             <strong>There is no chatbot a child can talk to.</strong> ZedExams removed

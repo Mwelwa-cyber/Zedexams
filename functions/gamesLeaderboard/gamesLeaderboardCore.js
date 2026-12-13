@@ -118,11 +118,10 @@ function titleCase(word) {
  * The name one learner may see for another: **first name + last initial**.
  *
  * "Chanda Mwale" → "Chanda M." — enough for a child to recognise a
- * classmate, not enough to be a directory of minors' full names. It is a
- * deliberate half-step past `functions/duel/index.js#publicName`, which
- * gives an opponent the first name alone: a duel names ONE person the
- * learner is already playing, while a board lists a whole grade, where two
- * Chandas are common and indistinguishable.
+ * classmate, not enough to be a directory of minors' full names. (Live
+ * races are stricter still: since 2026-12 they show only a race nickname
+ * from `functions/duel/duelCore.js#raceNickname`, because a race pairs a
+ * learner with a stranger from anywhere in the grade.)
  *
  * Falls back to "Learner" rather than to a uid, an email or an empty string.
  * A blank name on a public row is the failure mode this exists to prevent.

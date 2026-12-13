@@ -42,7 +42,10 @@ export const AVAILABLE_NOW = Object.freeze([
 // stays off the list without a special case in the renderer.
 const LOCKED_LABELS = Object.freeze({
   [CAPABILITY.LEADERBOARD]: 'The weekly leaderboard',
-  [CAPABILITY.SOCIAL]: 'Playing against friends',
+  // SOCIAL has no label on purpose. It used to read "Playing against
+  // friends", but live races are open to every learner without a guardian's
+  // approval (owner decision, 2026-12-13: a one-time agreement and race
+  // nicknames instead), so it is not something approval switches on.
 })
 
 /**
