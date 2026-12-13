@@ -27,7 +27,7 @@ import {
 } from 'firebase/firestore'
 import { db } from '../../firebase/config'
 import { capture as captureAnalytics } from '../../utils/analytics.js'
-import { recordLearningDay } from '../../utils/learningDay.js'
+import { recordLearning } from '../../utils/learningDay.js'
 import { coerceQuiz } from '../../shared/schemas/quiz.js'
 import { coerceResult } from '../../shared/schemas/result.js'
 import { isMockPaperRecord } from '../../utils/paperProvenance.js'
@@ -106,8 +106,14 @@ export async function getLessonById(lessonId) {
 
 export async function saveResult(data) {
   const ref = await addDoc(collection(db, 'results'), { ...data, completedAt: serverTimestamp() })
-  // A finished quiz counts today towards the streak. Never awaited, never throws.
-  recordLearningDay()
+  // A finished quiz counts today towards the streak and earns XP. Never
+  // awaited, never throws. A provisional result (short answers still being
+  // marked) carries a partial percentage, so it earns the base XP only.
+  recordLearning({
+    kind: 'quiz',
+    id: data?.quizId ?? ref.id,
+    percentage: data?.scoreStatus === 'provisional' ? null : data?.percentage ?? null,
+  })
   // Audit B2 — capture quiz_completed. Aggregate fields only; no
   // student answer text, no question content. Funnels around
   // "completion → second attempt" use percentage + grade.

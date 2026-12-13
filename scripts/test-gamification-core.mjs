@@ -17,6 +17,11 @@ import {
   displayStreak,
   dayDiff,
   forgivenessAvailable,
+  xpForLearning,
+  computeLearning,
+  learningMoment,
+  XP_DAILY_CAP,
+  XP_KEYS_KEPT,
 } from '../src/utils/gamificationCore.js'
 
 let passed = 0
@@ -155,5 +160,93 @@ ok('display agrees with the write: whatever shows carries on when the learner pl
   }
   return true
 })())
+
+// ── XP for learning ─────────────────────────────────────────────────
+ok('xp: a note is 20, a game round 8', xpForLearning({ kind: 'note' }) === 20 && xpForLearning({ kind: 'game' }) === 8)
+ok('xp: a quiz pays for the score', xpForLearning({ kind: 'quiz', percentage: 50 }) === 15
+  && xpForLearning({ kind: 'quiz', percentage: 60 }) === 21
+  && xpForLearning({ kind: 'quiz', percentage: 80 }) === 27
+  && xpForLearning({ kind: 'quiz', percentage: 95 }) === 35)
+ok('xp: a note ignores a percentage', xpForLearning({ kind: 'note', percentage: 100 }) === 20)
+ok('xp: the first thing of the day adds 10, 15 from a 7-day streak',
+  xpForLearning({ kind: 'note', firstOfDay: true, streak: 2 }) === 30
+  && xpForLearning({ kind: 'note', firstOfDay: true, streak: 7 }) === 35)
+ok('xp: an unknown kind earns nothing', xpForLearning({ kind: 'cheat' }) === 0)
+
+const T = '2026-12-13'
+const l1 = computeLearning(null, { kind: 'quiz', key: 'quiz:q1:' + T, percentage: 92, todayKey: T, nowMs: 5 })
+ok('learning: a first quiz starts the streak and pays base + score + first-of-day',
+  l1.changed && l1.envelope.xpEarned === 45 && l1.envelope.firstOfDay && l1.next.currentStreak === 1
+  && l1.next.xp === 45 && l1.next.level === 1 && l1.next.xpDay === T && l1.next.xpToday === 45
+  && l1.next.processedAttempts.length === 1 && l1.next.processedAttempts[0].attemptId === 'quiz:q1:' + T)
+
+const l2 = computeLearning(l1.next, { kind: 'quiz', key: 'quiz:q1:' + T, percentage: 100, todayKey: T })
+ok('learning: the same quiz on the same day is paid once',
+  l2.changed === false && l2.envelope.xpEarned === 0 && l2.envelope.repeat === true)
+
+const l3 = computeLearning(l1.next, { kind: 'note', key: 'note:n1', todayKey: T })
+ok('learning: a second activity the same day earns XP with no first-of-day bonus and leaves the streak',
+  l3.changed && l3.envelope.xpEarned === 20 && l3.envelope.firstOfDay === false
+  && l3.next.currentStreak === 1 && l3.next.xp === 65 && l3.next.xpToday === 65)
+ok('learning: crossing 100 XP reports the new level', (() => {
+  const r = computeLearning({ ...l3.next, xp: 95, xpToday: 65 }, { kind: 'note', key: 'note:n2', todayKey: T })
+  return r.envelope.leveledUp && r.envelope.level.level === 2 && r.next.level === 2
+})())
+
+const nearCap = { ...l1.next, xpToday: 140, xp: 500 }
+const l4 = computeLearning(nearCap, { kind: 'note', key: 'note:n3', todayKey: T })
+ok('learning: the daily cap trims the award', l4.envelope.xpEarned === 10 && l4.envelope.capped && l4.next.xpToday === XP_DAILY_CAP && l4.next.xp === 510)
+const l5 = computeLearning(l4.next, { kind: 'note', key: 'note:n4', todayKey: T })
+ok('learning: at the cap nothing is earned and nothing is written',
+  l5.envelope.xpEarned === 0 && l5.envelope.capped && l5.changed === false)
+const l6 = computeLearning(l4.next, { kind: 'note', key: 'note:n4', todayKey: '2026-12-14' })
+ok('learning: the cap is a new allowance the next day', l6.envelope.xpEarned === 30 && l6.next.xpToday === 30 && l6.next.xpDay === '2026-12-14')
+ok('learning: a capped day still counts for the streak', (() => {
+  const r = computeLearning({ currentStreak: 3, longestStreak: 3, lastActivityDate: '2026-12-12', xpDay: T, xpToday: 150, xp: 900 },
+    { kind: 'game', key: 'game:g:' + T, todayKey: T })
+  return r.changed && r.next.currentStreak === 4 && r.envelope.xpEarned === 0 && !('xp' in r.next)
+})())
+ok('learning: a write with no XP never carries xp fields (merge leaves the stored ones alone)',
+  !('xp' in l5.next) && !('processedAttempts' in l5.next))
+ok('learning: existing XP from the old daily exams is kept and added to', (() => {
+  const r = computeLearning({ xp: 1200, level: 6, currentStreak: 0 }, { kind: 'note', key: 'note:x', todayKey: T })
+  return r.next.xp === 1230 && r.next.level === 6
+})())
+ok('learning: the paid-key list is trimmed to the newest', (() => {
+  const many = Array.from({ length: XP_KEYS_KEPT }, (_, i) => ({ attemptId: 'k' + i, xp: 1, recordedAt: i }))
+  const r = computeLearning({ processedAttempts: many, lastActivityDate: T, currentStreak: 1 }, { kind: 'note', key: 'note:new', todayKey: T })
+  return r.next.processedAttempts.length === XP_KEYS_KEPT && r.next.processedAttempts.at(-1).attemptId === 'note:new'
+    && r.next.processedAttempts[0].attemptId === 'k1'
+})())
+ok('learning: a keyless activity is still paid, under the cap', computeLearning(l1.next, { kind: 'game', todayKey: T }).envelope.xpEarned === 8)
+ok('learning: a tampered tally cannot go negative', computeLearning({ xpDay: T, xpToday: 999, lastActivityDate: T, currentStreak: 1 }, { kind: 'note', key: 'n', todayKey: T }).envelope.xpEarned === 0)
+
+const forgivenRun = computeLearning({ currentStreak: 5, longestStreak: 5, lastActivityDate: '2026-12-11', xp: 10 }, { kind: 'note', key: 'note:f', todayKey: T })
+ok('learning: a forgiven day is reported with the streak carried on',
+  forgivenRun.envelope.forgiven && forgivenRun.envelope.streak === 6 && forgivenRun.next.streakForgivenOn === '2026-12-12')
+
+// What the learner is told.
+ok('moment: a forgiven day is said first', (() => {
+  const m = learningMoment(forgivenRun.envelope)
+  return m.tone === 'forgiven' && /missed a day/.test(m.text) && /6 days in a row/.test(m.text) && /\+30 XP/.test(m.text)
+})())
+ok('moment: a new level', (() => {
+  const r = computeLearning({ xp: 95, lastActivityDate: T, currentStreak: 2 }, { kind: 'note', key: 'note:l', todayKey: T })
+  const m = learningMoment(r.envelope)
+  return m.tone === 'level' && /Level 2: Sprout/.test(m.text)
+})())
+ok('moment: a streak milestone', learningMoment(computeLearning({ currentStreak: 6, lastActivityDate: '2026-12-12' }, { kind: 'note', key: 'a', todayKey: T }).envelope).tone === 'streak')
+ok('moment: the first thing of the day', (() => {
+  const m = learningMoment(computeLearning({ currentStreak: 3, lastActivityDate: '2026-12-12' }, { kind: 'note', key: 'a', todayKey: T }).envelope)
+  return m.tone === 'day' && /Day 4/.test(m.text)
+})())
+ok('moment: a brand-new streak says it has started', /has started/.test(learningMoment(l1.envelope).text))
+ok('moment: plain XP names the distance to the next level', (() => {
+  const m = learningMoment(l3.envelope)
+  return m.tone === 'xp' && m.text === '+20 XP. 35 to Level 2.'
+})())
+ok('moment: a plain game round says nothing', learningMoment(computeLearning(l1.next, { kind: 'game', key: 'g', todayKey: T }).envelope) === null)
+ok('moment: a repeat or capped activity says nothing', learningMoment(l2.envelope) === null && learningMoment(l5.envelope) === null)
+ok('moment: no envelope, no message', learningMoment(null) === null)
 
 console.log(`\ngamification-core: ${passed} assertions passed`)

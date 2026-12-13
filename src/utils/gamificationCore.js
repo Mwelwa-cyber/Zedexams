@@ -178,6 +178,144 @@ export function displayStreak(stats, todayKey) {
   return none
 }
 
+// ── XP for learning ─────────────────────────────────────────────────
+//
+// XP is earned when the learner FINISHES something — the same four moments
+// that count a learning day. It rewards effort and a good score, never rank
+// (a rank needs other children to lose) and never speed.
+//
+//   • a note finished            20
+//   • a quiz finished            15  (+6 / +12 / +20 at 60% / 75% / 90%)
+//   • today's Daily Quiz         25  (+ the same score bonus)
+//   • a game round               8
+//   • the first thing of a day   +10 (+15 from a 7-day streak)
+//
+// Two limits keep it honest, because the client writes this document:
+//   • one award per KEY — the same quiz on the same day, the same note, the
+//     same day's Daily Quiz are paid once (`processedAttempts`, newest 60);
+//   • XP_DAILY_CAP a day. Past it the activity still counts for the streak
+//     and still shows as done; it just earns no more XP until tomorrow.
+
+export const XP_DAILY_CAP = 150
+export const XP_KEYS_KEPT = 60
+
+export const LEARNING_KINDS = ['note', 'quiz', 'daily_quiz', 'game']
+
+const XP_BASE = { note: 20, quiz: 15, daily_quiz: 25, game: 8 }
+
+function scoreBonus(percentage) {
+  const pct = Number(percentage)
+  if (!Number.isFinite(pct)) return 0
+  if (pct >= 90) return 20
+  if (pct >= 75) return 12
+  if (pct >= 60) return 6
+  return 0
+}
+
+/** XP for one finished activity, before the daily cap. */
+export function xpForLearning({ kind, percentage = null, firstOfDay = false, streak = 0 } = {}) {
+  const base = XP_BASE[kind]
+  if (!base) return 0
+  let xp = base
+  if (kind === 'quiz' || kind === 'daily_quiz') xp += scoreBonus(percentage)
+  if (firstOfDay) xp += streak >= 7 ? 15 : 10
+  return xp
+}
+
+/**
+ * Everything that changes when a learner finishes something: the streak
+ * (computeLearningDay) and the XP, in one transform so one transaction can
+ * write both. `key` identifies the thing finished; a key already paid earns
+ * nothing a second time.
+ *
+ * @param {object|null} prev  the stored learnerStats
+ * @param {{kind: string, key?: string|null, percentage?: number|null, todayKey: string, nowMs?: number}} event
+ * @returns {{changed: boolean, next: object, envelope: {
+ *   kind: string, xpEarned: number, capped: boolean, repeat: boolean,
+ *   firstOfDay: boolean, forgiven: boolean, streak: number,
+ *   streakMilestone: number|null, leveledUp: boolean, level: object}}}
+ */
+export function computeLearning(prev, { kind, key = null, percentage = null, todayKey, nowMs = 0 } = {}) {
+  const day = computeLearningDay(prev, todayKey)
+  const firstOfDay = day.changed
+  const streak = day.next.currentStreak
+
+  const totalBefore = Math.max(0, Math.floor(Number(prev?.xp) || 0))
+  const paid = Array.isArray(prev?.processedAttempts) ? prev.processedAttempts : []
+  const repeat = Boolean(key) && paid.some((p) => p?.attemptId === key)
+
+  // The stored day's tally only applies if it IS today's.
+  const todayBefore = prev?.xpDay === todayKey ? Math.max(0, Math.floor(Number(prev?.xpToday) || 0)) : 0
+  const room = Math.max(0, XP_DAILY_CAP - todayBefore)
+  const wanted = repeat ? 0 : xpForLearning({ kind, percentage, firstOfDay, streak })
+  const xpEarned = Math.min(wanted, room)
+  const capped = wanted > 0 && xpEarned < wanted
+
+  const total = totalBefore + xpEarned
+  const levelBefore = levelFromXp(totalBefore)
+  const level = levelFromXp(total)
+
+  const next = { ...day.next }
+  if (xpEarned > 0) {
+    next.xp = total
+    next.level = level.level
+    next.xpDay = todayKey
+    next.xpToday = todayBefore + xpEarned
+  }
+  if (xpEarned > 0 && key) {
+    next.processedAttempts = [...paid, { attemptId: key, xp: xpEarned, recordedAt: nowMs }].slice(-XP_KEYS_KEPT)
+  }
+
+  return {
+    changed: day.changed || xpEarned > 0,
+    next,
+    envelope: {
+      kind,
+      xpEarned,
+      capped,
+      repeat,
+      firstOfDay,
+      forgiven: day.forgiven,
+      streak,
+      streakMilestone: day.milestone,
+      leveledUp: level.level > levelBefore.level,
+      level,
+    },
+  }
+}
+
+/**
+ * The one line to show after a finished activity, or null when there is
+ * nothing worth saying. Order: a forgiven day, a new level, a streak
+ * milestone, the first thing of the day, then plain XP. A game round's plain
+ * XP says nothing — a round has its own results screen and rounds come fast.
+ *
+ * @returns {{tone: 'forgiven'|'level'|'streak'|'day'|'xp', text: string}|null}
+ */
+export function learningMoment(envelope) {
+  if (!envelope) return null
+  const { xpEarned = 0, forgiven, leveledUp, level, streak = 0, streakMilestone, firstOfDay, kind } = envelope
+  const xp = xpEarned > 0 ? ` +${xpEarned} XP.` : ''
+  const days = `${streak} ${streak === 1 ? 'day' : 'days'}`
+  if (forgiven) {
+    return { tone: 'forgiven', text: `You missed a day, and your streak is safe. 🔥 ${days} in a row.${xp}` }
+  }
+  if (leveledUp && level) {
+    return { tone: 'level', text: `${level.icon} Level ${level.level}: ${level.title}!${xp}` }
+  }
+  if (streakMilestone && streakMilestone > 1) {
+    return { tone: 'streak', text: `🔥 ${days} in a row!${xp}` }
+  }
+  if (firstOfDay) {
+    return { tone: 'day', text: streak > 1 ? `🔥 Day ${streak} of your streak.${xp}` : `🔥 Your streak has started.${xp}` }
+  }
+  if (xpEarned > 0 && kind !== 'game') {
+    const to = level?.nextLevel ? ` ${level.xpRemaining} to Level ${level.nextLevel.level}.` : ''
+    return { tone: 'xp', text: `+${xpEarned} XP.${to}` }
+  }
+  return null
+}
+
 /**
  * Compute XP earned for a single submitted exam attempt.
  * Tuned so a daily learner who finishes one exam comfortably climbs ~50 XP/day
@@ -212,6 +350,8 @@ export function defaultStats() {
     longestStreak: 0,
     lastActivityDate: null,
     streakForgivenOn: null,
+    xpDay: null,
+    xpToday: 0,
     bestPercentage: 0,
     examsCompleted: 0,
     subjectBests: {},

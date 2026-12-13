@@ -313,6 +313,12 @@ test('gamification collections enforce field validators', () => {
     /_validYmd\(incoming\(\)\.streakForgivenOn\)/.test(rules),
     'learnerStats streakForgivenOn is not bounded by _validYmd',
   )
+  // The XP day tally: a date key and a bounded int, like their neighbours.
+  assert(
+    /_validYmd\(incoming\(\)\.xpDay\)/.test(rules)
+      && /incoming\(\)\.xpToday is int && incoming\(\)\.xpToday >= 0/.test(rules),
+    'learnerStats xpDay / xpToday are not bounded',
+  )
   assert(
     /incoming\(\)\.streak >= 0 && incoming\(\)\.streak <= 100000/.test(rules),
     'dailyStreaks streak range bound missing',

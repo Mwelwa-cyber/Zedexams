@@ -365,6 +365,9 @@ export default function useLearnerDashboard({ extras = false } = {}) {
           // The streak as it stands TODAY: a stored count the learner let
           // lapse reads 0, not the number from the day they stopped.
           streak: displayStreak(stats, lusakaDayString(new Date())).count,
+          // True on the one day a missed day can still be forgiven: yesterday
+          // was missed, today is not counted yet. Home says so (StreakSaveNote).
+          streakAtRisk: displayStreak(stats, lusakaDayString(new Date())).usingForgiveness,
           xp: Number(stats?.xp) || 0,
           notesCount: notes.length,
           lessonsCount: slideLessons.length,

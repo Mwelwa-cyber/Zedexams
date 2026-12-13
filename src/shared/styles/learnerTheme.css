@@ -556,6 +556,13 @@
   border-radius: 999px; padding: 0 12px; height: 40px;
   box-shadow: 0 4px 12px rgba(255, 170, 60, 0.25);
 }
+/* Home: the one-line note on the day a missed day can still be forgiven. */
+.lhx-streak-save {
+  display: flex; align-items: flex-start; gap: 8px; margin: 0;
+  background: #fff3d6; color: #8a4b00;
+  border-radius: 14px; padding: 10px 14px;
+  font-size: 14px; font-weight: 700; line-height: 1.4;
+}
 .lhx-pill-count {
   position: absolute; top: -3px; right: -3px;
   min-width: 17px; height: 17px; padding: 0 4px;
@@ -1627,6 +1634,7 @@ button.lhx-tt-altpill { cursor: pointer; }
 :is(body.theme-midnight, html[data-theme='night'] body) .lhx .lhx-skel::after { background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.08), transparent); }
 :is(body.theme-midnight, html[data-theme='night'] body) .lhx .lhx-offline { background: #33301f; color: #e6c473; }
 :is(body.theme-midnight, html[data-theme='night'] body) .lhx .lhx-soon-badge { background: #3a3a3d; }
+:is(body.theme-midnight, html[data-theme='night'] body) .lhx .lhx-streak-save { background: #33301f; color: #ffce7a; }
 :is(body.theme-midnight, html[data-theme='night'] body) .lhx .lhx-streak-pill,
 :is(body.theme-midnight, html[data-theme='night'] body) .lhx .lhx-streak-chip { background: #33301f; color: #ffce7a; box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3); }
 :is(body.theme-midnight, html[data-theme='night'] body) .lhx .lhx-exams-next { background: #1d3328; }

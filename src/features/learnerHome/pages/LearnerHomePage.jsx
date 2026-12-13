@@ -24,6 +24,7 @@ import ContinueLearningCard from '../sections/ContinueLearningCard'
 import TodaysQuizCard from '../sections/TodaysQuizCard'
 import HolidayRevisionCard from '../sections/HolidayRevisionCard'
 import WelcomeFirstWin from '../components/WelcomeFirstWin'
+import StreakSaveNote from '../components/StreakSaveNote'
 import { ExploreGrid, MySubjectsSection } from '../sections/HomeSections'
 import { capture } from '../../../utils/analytics'
 
@@ -51,6 +52,8 @@ export default function LearnerHomePage() {
           {/* One group so a desktop can set the three side by side (the
               resume card beside the countdown and the quiz). On a phone it
               is a plain column with the page's own gap, in this order. */}
+          {/* Only on the day a missed day can still be forgiven. */}
+          <StreakSaveNote streak={data?.streak ?? 0} atRisk={Boolean(data?.streakAtRisk)} />
           <div className="lhx-home-top">
             <ExamCountdownCard timetables={timetables} />
             <ContinueLearningCard

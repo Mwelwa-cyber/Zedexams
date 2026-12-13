@@ -1,58 +1,67 @@
 /**
- * learningDay — counts today towards the learner's streak.
- *
- * Called when a learner FINISHES something: a quiz (`saveResult`), a note
- * (`recordNoteCompleted`), a game round (`saveScore`) or the Daily Quiz. The
- * rule is `computeLearningDay` in gamificationCore (pure, node-tested): one
- * missed day a week is forgiven.
+ * learningDay — records that the learner FINISHED something: a quiz
+ * (`saveResult`), a note (`recordNoteCompleted`), a game round (`saveScore`)
+ * or the Daily Quiz. One transaction on `learnerStats/{uid}` counts the day
+ * towards the streak (one missed day a week is forgiven) AND awards the XP.
+ * The rules are `computeLearning` in gamificationCore (pure, node-tested).
  *
  * It is fire-and-forget by contract: it never throws and never rejects, so a
- * failed streak write can not break the save that called it. A per-device memo
- * means only the FIRST finished thing each day reaches Firestore; the
- * transaction makes a second device on the same day a no-op too.
+ * failed write can not break the save that called it.
+ *
+ * What the learner is told afterwards — a forgiven day, a new level, the XP —
+ * is published through shared/utils/learningMoments and shown as one toast.
  *
  * It writes for whoever is signed in. `learnerStats/{uid}` is the account's
- * own private document, so a staff account previewing the learner side gets a
- * streak of its own and affects nobody else.
+ * own private document, so a staff account previewing the learner side gets
+ * numbers of its own and affects nobody else.
  */
 import { doc, runTransaction, serverTimestamp } from 'firebase/firestore'
 import { auth, db } from '../firebase/config'
-import { computeLearningDay } from './gamificationCore'
+import { computeLearning, learningMoment, LEARNING_KINDS } from './gamificationCore'
 import { lusakaDayString } from '../shared/utils/lusakaWeek'
+import { publishLearningMoment } from '../shared/utils/learningMoments'
 
-const memoKey = (uid) => `zedexams:learning-day:${uid}`
-
-function readMemo(uid) {
-  try { return window.localStorage.getItem(memoKey(uid)) } catch { return null }
-}
-function writeMemo(uid, dayKey) {
-  try { window.localStorage.setItem(memoKey(uid), dayKey) } catch { /* private mode */ }
+/**
+ * The key an activity is paid under. A quiz and a game are paid once per DAY
+ * each (a retake tomorrow is real practice; ten retakes today are not), a
+ * note once, the Daily Quiz once per date.
+ */
+export function learningKey(kind, id, todayKey) {
+  const safe = String(id ?? '').slice(0, 80)
+  if (kind === 'daily_quiz') return `daily_quiz:${todayKey}`
+  if (!safe) return null
+  if (kind === 'note') return `note:${safe}`
+  return `${kind}:${safe}:${todayKey}`
 }
 
 /**
- * @param {{now?: Date}} [options]
- * @returns {Promise<{ok: boolean, skipped?: string, forgiven?: boolean, streak?: number}>}
+ * @param {{kind: 'note'|'quiz'|'daily_quiz'|'game', id?: string|null,
+ *   percentage?: number|null, now?: Date}} event
+ * @returns {Promise<{ok: boolean, skipped?: string, envelope?: object}>}
  */
-export async function recordLearningDay({ now = new Date() } = {}) {
+export async function recordLearning({ kind, id = null, percentage = null, now = new Date() } = {}) {
   try {
     const uid = auth?.currentUser?.uid
     if (!uid) return { ok: false, skipped: 'signed_out' }
+    if (!LEARNING_KINDS.includes(kind)) return { ok: false, skipped: 'unknown_kind' }
     const todayKey = lusakaDayString(now)
-    if (readMemo(uid) === todayKey) return { ok: true, skipped: 'already_counted' }
+    const key = learningKey(kind, id, todayKey)
 
     const ref = doc(db, 'learnerStats', uid)
-    const outcome = await runTransaction(db, async (tx) => {
+    const computed = await runTransaction(db, async (tx) => {
       const snap = await tx.get(ref)
-      const computed = computeLearningDay(snap.exists() ? snap.data() : null, todayKey)
-      if (computed.changed) {
-        tx.set(ref, { userId: uid, ...computed.next, updatedAt: serverTimestamp() }, { merge: true })
+      const out = computeLearning(snap.exists() ? snap.data() : null, {
+        kind, key, percentage, todayKey, nowMs: now.getTime(),
+      })
+      if (out.changed) {
+        tx.set(ref, { userId: uid, ...out.next, updatedAt: serverTimestamp() }, { merge: true })
       }
-      return computed
+      return out
     })
-    writeMemo(uid, todayKey)
-    return { ok: true, forgiven: outcome.forgiven, streak: outcome.next.currentStreak }
+    publishLearningMoment(learningMoment(computed.envelope))
+    return { ok: true, envelope: computed.envelope }
   } catch (err) {
-    console.warn('recordLearningDay skipped', err?.code || err?.message)
+    console.warn('recordLearning skipped', err?.code || err?.message)
     return { ok: false, skipped: 'failed' }
   }
 }

@@ -32,7 +32,7 @@ import { describeFirestoreReadError, withFirestoreReadTimeout } from '../../../u
 import { levelUpInfo } from '../../../utils/gameProgress'
 import { buildGameScorePayload } from '../../../utils/gameScorePayload.js'
 import { capture as captureAnalytics } from '../../../utils/analytics'
-import { recordLearningDay } from '../../../utils/learningDay'
+import { recordLearning } from '../../../utils/learningDay'
 
 /* ─────────────────────────────────────────────────────────────────
  *  Taxonomy used by the Grade → Subject → Games list UI
@@ -190,8 +190,9 @@ export async function saveScore({ game, score, accuracy, timeSpent, correct, wro
 
   try {
     const ref = await addDoc(collection(db, 'scores'), payload)
-    // A finished round counts today towards the streak. Never awaited, never throws.
-    recordLearningDay()
+    // A finished round counts today towards the streak and earns XP (once per
+    // game per day). Never awaited, never throws.
+    recordLearning({ kind: 'game', id: game.id })
     // Fire-and-forget: update the learner intelligence profile. Any failure
     // here must NOT break the score save — so we dynamic-import + swallow
     // errors. The score is already persisted; intelligence is additive.
