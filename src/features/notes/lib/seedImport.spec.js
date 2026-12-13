@@ -179,3 +179,51 @@ describe('importGrade7Seed — note pictures reach older Android app builds', ()
     expect(d.updateNote).toHaveBeenCalledWith('note-1', { blocks: expect.any(Array) })
   })
 })
+
+describe('importGrade7Seed — rewritten question banks', () => {
+  // The Governance notes' banks were rewritten, so their quiz blocks carry quizRev.
+  const GOVERNANCE = 'g7sci_ss_1_1'
+
+  /** An earlier import's note: a healthy published quiz with the OLD questions. */
+  async function oldQuizNote() {
+    const note = await seededNote(GOVERNANCE)
+    for (const b of note.blocks) if (b.type === 'quiz') delete b.quizRev
+    return note
+  }
+
+  it('builds a fresh quiz instead of keeping the old one, and unpublishes the old one without deleting it', async () => {
+    const d = deps({ [GOVERNANCE]: await oldQuizNote() })
+    d.updateQuiz = vi.fn(async () => {})
+    d.deleteQuiz = vi.fn(async () => {})
+
+    const summary = await importGrade7Seed(d)
+
+    expect(d.createQuiz).toHaveBeenCalledWith(expect.objectContaining({ title: '1.1 What is Democracy? — Practice Quiz' }))
+    expect(d.updateQuiz).toHaveBeenCalledWith('quiz-existing', expect.objectContaining({ isPublished: false, quizType: null }))
+    expect(d.deleteQuiz).not.toHaveBeenCalled()
+    const written = d.updateNote.mock.calls.find((c) => c[0] === 'note-1')[1].blocks.find((b) => b.type === 'quiz')
+    expect(written).toMatchObject({ quizId: 'quiz-new', quizRev: 2 })
+    expect(summary.replaced).toBeGreaterThanOrEqual(1)
+  })
+
+  it('keeps the quiz on a re-run once the note already links the rewritten one', async () => {
+    const d = deps({ [GOVERNANCE]: await seededNote(GOVERNANCE) })
+    d.updateQuiz = vi.fn(async () => {})
+
+    await importGrade7Seed(d)
+
+    expect(d.createQuiz).not.toHaveBeenCalledWith(expect.objectContaining({ title: '1.1 What is Democracy? — Practice Quiz' }))
+    expect(d.updateQuiz).not.toHaveBeenCalled()
+    expect(eventFor(d, GOVERNANCE)).toMatchObject({ status: 'skipped' })
+  })
+
+  it('leaves notes without quizRev on their existing quiz', async () => {
+    const d = deps({ [DIGESTION]: await seededNote(DIGESTION) })
+    d.updateQuiz = vi.fn(async () => {})
+
+    await importGrade7Seed(d)
+
+    expect(eventFor(d, DIGESTION)).toMatchObject({ status: 'skipped' })
+    expect(d.updateQuiz).not.toHaveBeenCalledWith('quiz-existing', expect.anything())
+  })
+})

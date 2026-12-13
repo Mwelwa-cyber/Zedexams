@@ -113,12 +113,16 @@ function contentFingerprint(blocks) {
  * (missing doc or isPublished:false) is repaired by creating a fresh published
  * quiz and relinking — this is what fixes the Social Studies notes whose linked
  * quizzes never became learner-readable.
+ *
+ * A quiz block with a `quizRev` the stored note does not match (the bank was
+ * rewritten) gets a fresh quiz too; the old one is unpublished through
+ * `updateQuiz` when given, never deleted, and counted in `summary.replaced`.
  */
 export async function importGrade7Seed({
-  createQuiz, saveQuestions, createNote, updateNote, publishNote, findBySeedKey, getQuizById, currentUid, onProgress,
+  createQuiz, saveQuestions, createNote, updateNote, publishNote, findBySeedKey, getQuizById, updateQuiz, currentUid, onProgress,
 }) {
   const deps = { createQuiz, saveQuestions, currentUid }
-  const summary = { total: (seed.notes || []).length, created: 0, updated: 0, published: 0, skipped: 0, failed: 0, quizzes: 0, repaired: 0, old: 0 }
+  const summary = { total: (seed.notes || []).length, created: 0, updated: 0, published: 0, skipped: 0, failed: 0, quizzes: 0, repaired: 0, replaced: 0, old: 0 }
 
   for (const note of seed.notes || []) {
     if (!importable(note)) {
@@ -151,7 +155,13 @@ export async function importGrade7Seed({
           else { let live = null; try { live = await getQuizById(existingQuizId) } catch { live = null } healthy = !!(live && live.isPublished) }
         }
 
-        if (existingQuizId && healthy) {
+        // A rewritten question bank carries a higher `quizRev` in the bundle.
+        // The existing quiz still holds the old questions, so it is not
+        // reused: a fresh quiz is built from the new bank and linked instead.
+        const wantRev = Number.isInteger(quizBlock.quizRev) ? quizBlock.quizRev : null
+        const outdated = !!existingQuizId && wantRev != null && existingQuiz?.quizRev !== wantRev
+
+        if (existingQuizId && healthy && !outdated) {
           quizBlock.quizId = existingQuizId
           quizBlock.quizTitle = existingQuiz.quizTitle || quizBlock.quizTitle || `${note.title} — Practice Quiz`
           if (existingQuiz.questionCount != null) quizBlock.questionCount = existingQuiz.questionCount
@@ -162,7 +172,14 @@ export async function importGrade7Seed({
             quizBlock.quizTitle = `${note.title} — Practice Quiz`
             quizBlock.questionCount = made.count
             summary.quizzes++; createdQuiz = true
-            if (existingQuizId) summary.repaired++ // had a (broken) link before
+            if (outdated && healthy) {
+              // Take the replaced quiz out of the learner quiz list so learners
+              // only meet the new one. It is unpublished, never deleted.
+              summary.replaced++
+              if (updateQuiz) {
+                try { await updateQuiz(existingQuizId, { isPublished: false, status: 'draft', quizType: null, isDailyExam: false, dailyExamDate: null }) } catch { /* the new link stands; the old quiz can be unpublished by hand */ }
+              }
+            } else if (existingQuizId) summary.repaired++ // had a (broken) link before
           } else {
             quizBlock.quizId = existingQuizId || ''
           }
