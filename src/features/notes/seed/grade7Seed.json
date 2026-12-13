@@ -11851,8 +11851,14 @@
             },
             {
               "cells": [
-                "Energy",
-                "Electricity and fuel"
+                "Electricity",
+                "Making and supplying electricity"
+              ]
+            },
+            {
+              "cells": [
+                "Petroleum",
+                "Fuel such as petrol and diesel"
               ]
             },
             {
@@ -21210,7 +21216,7 @@
           "Local Government",
           "Foreign Affairs",
           "Agriculture",
-          "Energy"
+          "Electricity"
         ],
         "answer": 1,
         "explanation": "Foreign Affairs manages relations with other countries.",
