@@ -37,16 +37,16 @@ describe('ReaderEngine', () => {
     renderEngine()
     // Intro paragraph is visible; section 1's heading is not yet.
     expect(screen.getByText(/works like glue/)).toBeInTheDocument()
-    expect(screen.queryByText('Coordinating — joining equals')).toBeNull()
+    expect(screen.queryByRole('heading', { name: /Coordinating — joining equals/ })).toBeNull()
     const begin = screen.getByRole('button', { name: /let's begin/i })
     fireEvent.click(begin)
-    expect(screen.getByText('Coordinating — joining equals')).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: /Coordinating — joining equals/ })).toBeInTheDocument()
     // Later sections stay hidden until their own Continue.
-    expect(screen.queryByText(/Subordinating — one idea/)).toBeNull()
+    expect(screen.queryByRole('heading', { name: /Subordinating — one idea/ })).toBeNull()
     fireEvent.click(screen.getByRole('button', { name: /continue/i }))
-    expect(screen.getByText(/Subordinating — one idea/)).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: /Subordinating — one idea/ })).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: /continue/i }))
-    expect(screen.getByText(/Conjunction pairs — words that work as a team/)).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: /Conjunction pairs — words that work as a team/ })).toBeInTheDocument()
     // Fully revealed → no Continue button remains.
     expect(screen.queryByRole('button', { name: /continue/i })).toBeNull()
   })
@@ -109,9 +109,9 @@ describe('ReaderEngine', () => {
     renderEngine({ initialMode: 'revise', resumeStep: 2 })
     fireEvent.click(screen.getByRole('button', { name: /learn this properly/i }))
     // Sections 1 and 2 are already revealed; section 3 is not.
-    expect(screen.getByText('Coordinating — joining equals')).toBeInTheDocument()
-    expect(screen.getByText(/Subordinating — one idea/)).toBeInTheDocument()
-    expect(screen.queryByText(/Conjunction pairs — words that work as a team/)).toBeNull()
+    expect(screen.getByRole('heading', { name: /Coordinating — joining equals/ })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: /Subordinating — one idea/ })).toBeInTheDocument()
+    expect(screen.queryByRole('heading', { name: /Conjunction pairs — words that work as a team/ })).toBeNull()
     expect(screen.getByRole('button', { name: /continue/i })).toBeInTheDocument()
   })
 
@@ -269,30 +269,30 @@ describe('ReaderEngine — free preview (previewLimit)', () => {
     expect(screen.queryByTestId('lock')).toBeNull()
     fireEvent.click(screen.getByRole('button', { name: /let's begin/i }))
     fireEvent.click(screen.getByRole('button', { name: /continue/i }))
-    expect(screen.getByText(/Subordinating — one idea/)).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: /Subordinating — one idea/ })).toBeInTheDocument()
     expect(screen.getByTestId('lock')).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /continue/i })).toBeNull()
-    expect(screen.queryByText(SECTION_3)).toBeNull()
+    expect(screen.queryByRole('heading', { name: SECTION_3 })).toBeNull()
     // A finished note's "saved" card must not announce completion.
     expect(screen.queryByText(/Saved to your Notes/)).toBeNull()
   })
 
   it('Revise: renders only the free sections, then the lock', () => {
     renderEngine({ previewLimit: 2, lockSlot: LOCK, initialMode: 'revise' })
-    expect(screen.getByText(/Subordinating — one idea/)).toBeInTheDocument()
-    expect(screen.queryByText(SECTION_3)).toBeNull()
+    expect(screen.getByRole('heading', { name: /Subordinating — one idea/ })).toBeInTheDocument()
+    expect(screen.queryByRole('heading', { name: SECTION_3 })).toBeNull()
     expect(screen.getByTestId('lock')).toBeInTheDocument()
   })
 
   it('a stored resume step beyond the limit cannot reopen locked sections', () => {
     renderEngine({ previewLimit: 2, lockSlot: LOCK, resumeStep: 3 })
-    expect(screen.queryByText(SECTION_3)).toBeNull()
+    expect(screen.queryByRole('heading', { name: SECTION_3 })).toBeNull()
     expect(screen.getByTestId('lock')).toBeInTheDocument()
   })
 
   it('no limit: behaves exactly as before — whole note, no lock', () => {
     renderEngine({ previewLimit: null, lockSlot: LOCK, initialMode: 'revise' })
-    expect(screen.getByText(SECTION_3)).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: SECTION_3 })).toBeInTheDocument()
     expect(screen.queryByTestId('lock')).toBeNull()
   })
 })

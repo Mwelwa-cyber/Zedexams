@@ -48,6 +48,7 @@ import {
   requestAccountDeletion,
 } from '../../../services/accountDeletion/deletionRequestService'
 import { useGoUp } from '../../../shared/hooks/useGoBack.js'
+import LearnerBackButton from '../../../shared/components/LearnerBackButton'
 
 const CHILDLINE = '116'
 
@@ -196,7 +197,7 @@ export default function DeleteAccountPage() {
       <>
         <SeoHelmet title="Delete account" path="/settings/delete" noIndex />
         <div className="lhx-back-row">
-          <button type="button" className="lhx-back-btn" aria-label="Back to Settings" onClick={goUp}>‹</button>
+          <LearnerBackButton label="Back to Settings" onClick={goUp} />
           <div className="lhx-back-title">Your request</div>
         </div>
         <OpenRequest
@@ -218,7 +219,7 @@ export default function DeleteAccountPage() {
       <SeoHelmet title="Delete account" path="/settings/delete" noIndex />
 
       <div className="lhx-back-row">
-        <button type="button" className="lhx-back-btn" aria-label="Back" onClick={back}>‹</button>
+        <LearnerBackButton label="Back" onClick={back} />
         <div className="lhx-back-title">{step === 1 ? 'Before you go' : 'What happens'}</div>
       </div>
 

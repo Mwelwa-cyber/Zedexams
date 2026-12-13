@@ -350,6 +350,9 @@
    fixed left sidebar and the page is a centred readable column. */
 @media (min-width: 1000px) {
   .lhx { padding-left: var(--lhx-sidebar-w); }
+  /* Full-screen learner pages mounted outside LearnerLayout have no
+     sidebar to make room for; `.lhx-bare` centres them instead. */
+  .lhx.lhx-bare { padding-left: 0; }
   /* No bottom bar at this width — but the Ask Zed pill still floats over
      the page column (right: 24, bottom: 24), so the foot still reserves
      it: 44px pill + 24px offset + 16px air. */
@@ -1289,6 +1292,31 @@
 .lhx-back-title { font-size: 18px; font-weight: 900; }
 .lhx-back-sub { font-size: 12.5px; color: var(--lhx-muted); font-weight: 700; }
 
+/* Back button (2026-12): LearnerBackButton renders `.lhx-back-pill` — a
+   48px-tall pill with a bold arrow and a page-specific label ("Back to
+   Notes", "Back to Games"), replacing the 40px `.lhx-back-btn` box with a
+   lone "‹". Inside a back row the pill sits on its own line, so the page
+   title below it keeps the full width. `.lhx-back-btn` stays for any
+   caller not yet moved over. */
+.lhx-back-pill {
+  min-height: 48px; max-width: 100%; box-sizing: border-box;
+  padding: 0 20px 0 14px; border-radius: 99px; border: 0;
+  background: var(--lhx-card); color: var(--lhx-indigo-text);
+  box-shadow: var(--lhx-shadow);
+  font-family: inherit; font-size: 15px; font-weight: 900; line-height: 1.2;
+  display: inline-flex; align-items: center; gap: 8px; flex-shrink: 0;
+  text-decoration: none; cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.lhx-back-pill > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lhx-back-pill-ic { flex-shrink: 0; }
+.lhx-back-pill:active { transform: scale(0.96); }
+.lhx-back-pill:focus-visible { outline: 3px solid var(--lhx-indigo2); outline-offset: 2px; }
+.lhx-back-row:has(> .lhx-back-pill):has(> :not(.lhx-back-pill)) { flex-wrap: wrap; row-gap: 12px; }
+.lhx-back-row:has(> .lhx-back-pill):has(> :not(.lhx-back-pill))::after { content: ''; order: 0; flex-basis: 100%; height: 0; }
+.lhx-back-row > .lhx-back-pill { order: -1; }
+.lhx-back-row:has(> .lhx-back-pill) > :not(.lhx-back-pill) { order: 1; }
+
 /* ══ Exam timetable (prototype `EXAM TIMETABLE` section) ═════════ */
 
 .lhx-tt-hero {
@@ -1695,6 +1723,7 @@ button.lhx-tt-altpill { cursor: pointer; }
 .lhx-lb-head .lhx-back-row { position: relative; z-index: 2; margin-bottom: 0; }
 .lhx-lb-head .lhx-back-title { color: #fff; }
 .lhx-lb-head .lhx-back-btn { background: rgba(255, 255, 255, 0.2); color: #fff; }
+.lhx-lb-head .lhx-back-pill { background: rgba(255, 255, 255, 0.2); color: #fff; box-shadow: none; }
 .lhx-lb-sub { font-size: 12px; font-weight: 700; opacity: 0.85; }
 
 .lhx-lb-stats {

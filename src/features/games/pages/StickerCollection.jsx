@@ -18,6 +18,7 @@ import { getMyGameBadges } from '../../../utils/gameBadgesService'
 import { SectionSkeleton } from '../../learnerHome'
 import SeoHelmet from '../../../shared/components/SeoHelmet'
 import { useGoUp } from '../../../shared/hooks/useGoBack.js'
+import LearnerBackButton from '../../../shared/components/LearnerBackButton'
 
 export default function StickerCollection() {
   const goUp = useGoUp('/games')
@@ -39,7 +40,7 @@ export default function StickerCollection() {
     <div>
       <SeoHelmet title="Sticker Collection" path="/games/stickers" noIndex />
       <div className="lhx-back-row">
-        <button type="button" className="lhx-back-btn" aria-label="Back to Games" onClick={goUp}>‹</button>
+        <LearnerBackButton label="Back to Games" onClick={goUp} />
         <div>
           <div className="lhx-back-title">Sticker Collection</div>
           <div className="lhx-back-sub">Earn stickers by playing &amp; learning</div>

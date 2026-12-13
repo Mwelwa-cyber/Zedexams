@@ -17,6 +17,7 @@
  */
 import { trickyRecords } from '../lib/spellingStagesCore'
 import { TRICKY_STAGE_WORDS } from '../lib/spellingMapCore'
+import LearnerBackButton from '../../../shared/components/LearnerBackButton'
 
 export default function TrickyWordsPanel({ pool = {}, onTakeOn, onBack }) {
   const records = trickyRecords(pool)
@@ -24,7 +25,7 @@ export default function TrickyWordsPanel({ pool = {}, onTakeOn, onBack }) {
   return (
     <div className="lhx-sp-tricky">
       <header className="lhx-sp-map-head">
-        <button type="button" className="lhx-sp-back" onClick={onBack} aria-label="Back to the stage map">‹</button>
+        <LearnerBackButton label="Back to Stages" onClick={onBack} />
         <h1 className="lhx-sp-map-title">Tricky words</h1>
         <span className="lhx-sp-starchip">📌 {records.length}</span>
       </header>

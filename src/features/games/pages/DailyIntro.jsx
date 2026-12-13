@@ -23,6 +23,7 @@ import { resolveLearnerGrade } from '../lib/gamesHubCore'
 import { SectionSkeleton } from '../../learnerHome'
 import SeoHelmet from '../../../shared/components/SeoHelmet'
 import { useGoUp } from '../../../shared/hooks/useGoBack.js'
+import LearnerBackButton from '../../../shared/components/LearnerBackButton'
 
 function todayLabel(d = new Date()) {
   return d.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' })
@@ -58,7 +59,7 @@ export default function DailyIntro() {
     <div>
       <SeoHelmet title="Today's Challenge" path="/games/daily" noIndex />
       <div className="lhx-back-row">
-        <button type="button" className="lhx-back-btn" aria-label="Back to Games" onClick={goUp}>‹</button>
+        <LearnerBackButton label="Back to Games" onClick={goUp} />
         <div className="lhx-back-title">Today’s Challenge</div>
       </div>
 

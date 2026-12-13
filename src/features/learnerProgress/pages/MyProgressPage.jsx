@@ -26,6 +26,7 @@ import { buildWeekMessage } from '../../../shared/utils/parentShare'
 import { termLabelShort } from '../../../utils/learnerCalendar'
 import { examReadiness, weeklyActivity } from '../lib/progressCore'
 import { useGoUp } from '../../../shared/hooks/useGoBack.js'
+import LearnerBackButton from '../../../shared/components/LearnerBackButton'
 
 export default function MyProgressPage() {
   const navigate = useNavigate()
@@ -47,7 +48,7 @@ export default function MyProgressPage() {
     <div className="lhx-prog">
       <SeoHelmet title="My Progress" path="/progress" noIndex />
       <div className="lhx-back-row">
-        <button type="button" className="lhx-back-btn" aria-label="Back to Profile" onClick={goUp}>‹</button>
+        <LearnerBackButton label="Back to Profile" onClick={goUp} />
         <div>
           <div className="lhx-back-title">My Progress</div>
           {data?.activeTerm?.term && (

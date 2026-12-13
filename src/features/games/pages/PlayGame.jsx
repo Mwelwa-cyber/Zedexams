@@ -57,6 +57,7 @@ import {
   getSubjectMascot,
 } from '../components/gamesUi'
 import SeoHelmet from '../../../shared/components/SeoHelmet'
+import LearnerBackButton from '../../../shared/components/LearnerBackButton'
 
 // Game types whose engine brings its own full-screen `.lhx` chrome (exit
 // control, head bar, win screen) — these render bare, in the learner design
@@ -206,7 +207,7 @@ export default function PlayGame() {
         />
         <div className="lhx-page">
           <div className="lhx-back-row">
-            <Link to="/games" className="lhx-back-btn" aria-label="Back to games">‹</Link>
+            <LearnerBackButton label="Back to Games" to="/games" />
             <div>
               <div className="lhx-back-title">⚡ {game.title}</div>
               <div className="lhx-back-sub">

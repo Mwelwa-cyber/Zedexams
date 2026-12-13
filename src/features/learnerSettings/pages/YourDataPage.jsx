@@ -21,6 +21,7 @@ import { useAuth } from '../../../contexts/AuthContext'
 import SeoHelmet from '../../../shared/components/SeoHelmet'
 import { downloadMyData } from '../panels/AccountPanel'
 import { useGoUp } from '../../../shared/hooks/useGoBack.js'
+import LearnerBackButton from '../../../shared/components/LearnerBackButton'
 
 export default function YourDataPage() {
   const navigate = useNavigate()
@@ -43,7 +44,7 @@ export default function YourDataPage() {
       <SeoHelmet title="Your data" path="/settings/data" noIndex />
 
       <div className="lhx-back-row">
-        <button type="button" className="lhx-back-btn" aria-label="Back to Settings" onClick={goUp}>‹</button>
+        <LearnerBackButton label="Back to Settings" onClick={goUp} />
         <div className="lhx-back-title">Your data</div>
       </div>
 

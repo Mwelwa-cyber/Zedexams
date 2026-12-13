@@ -100,6 +100,7 @@ import {
   warmWords,
 } from '../lib/spellingSpeech'
 import { readJson, writeJson } from '../../../shared/utils/safeStorage'
+import LearnerBackButton from '../../../shared/components/LearnerBackButton'
 
 /** Where the ride's own settings live between visits. Preferences, not progress. */
 const PREFS_KEY = 'zedexams:spelling-ride:prefs'
@@ -739,7 +740,7 @@ export default function SpellingRideGame({ game }) {
       {screen === 'menu' && (
         <div className="lhx-page">
           <div className="lhx-back-row">
-            <button type="button" className="lhx-back-btn" aria-label="Back to games" onClick={leaveGame}>‹</button>
+            <LearnerBackButton label="Back to Games" onClick={leaveGame} />
             <div>
               <div className="lhx-back-title">🚲 Spelling Ride</div>
               <div className="lhx-back-sub">Grade {grade} English · ECZ spelling practice</div>
@@ -985,7 +986,7 @@ export default function SpellingRideGame({ game }) {
       {screen === 'report' && summary && (
         <div className="lhx-page">
           <div className="lhx-back-row">
-            <button type="button" className="lhx-back-btn" aria-label="Back to the results" onClick={() => setScreen('over')}>‹</button>
+            <LearnerBackButton label="Back to the results" onClick={() => setScreen('over')} />
             <div>
               <div className="lhx-back-title">Word report</div>
               <div className="lhx-back-sub">This ride only · ranked by trouble</div>

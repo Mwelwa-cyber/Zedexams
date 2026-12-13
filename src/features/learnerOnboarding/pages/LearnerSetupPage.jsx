@@ -32,6 +32,7 @@ import {
   SETUP_STEP, SETUP_STEPS, resolveSetupStep, stepIndex, nextStep, prevStep,
   canAdvance, buildSetupPatch, normalizeGrade,
 } from '../lib/setupWizardCore'
+import LearnerBackButton from '../../../shared/components/LearnerBackButton'
 
 export default function LearnerSetupPage() {
   const { userProfile, currentUser, updateProfileFields } = useAuth()
@@ -110,7 +111,7 @@ export default function LearnerSetupPage() {
         <div className="lhx-ob-body">
           {back && (
             <div className="lhx-back-row">
-              <button type="button" className="lhx-back-btn" onClick={() => goto(back)} aria-label="Back">‹</button>
+              <LearnerBackButton label="Back" onClick={() => goto(back)} />
               <div className="lhx-back-title">Set up</div>
             </div>
           )}

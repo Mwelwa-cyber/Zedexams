@@ -26,6 +26,7 @@
  * the copy states the thing that makes replaying safe: nothing is lost by it.
  */
 import { TRICKY_STAGE } from '../lib/spellingMapCore'
+import LearnerBackButton from '../../../shared/components/LearnerBackButton'
 
 function BigStars({ count }) {
   return (
@@ -55,7 +56,7 @@ export default function SpellingResults({
   return (
     <div className="lhx-sp-results">
       <header className="lhx-sp-map-head">
-        <button type="button" className="lhx-sp-back" onClick={onMap} aria-label="Back to the stage map">‹</button>
+        <LearnerBackButton label="Back to Stages" onClick={onMap} />
         <h1 className="lhx-sp-map-title">{isTricky ? 'Tricky words' : `Stage ${stage}`}</h1>
       </header>
 

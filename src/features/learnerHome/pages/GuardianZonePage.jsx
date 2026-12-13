@@ -49,6 +49,7 @@ import { capture } from '../../../utils/analytics'
 import { termLabelShort } from '../../../utils/learnerCalendar'
 import { GuardianConsentBanner } from '../../auth'
 import { useGoUp } from '../../../shared/hooks/useGoBack.js'
+import LearnerBackButton from '../../../shared/components/LearnerBackButton'
 
 const CHILDLINE = '116'
 
@@ -76,7 +77,7 @@ function GuardianGate({ onPass, onBack }) {
   return (
     <>
       <div className="lhx-back-row">
-        <button type="button" className="lhx-back-btn" aria-label="Back to Settings" onClick={onBack}>‹</button>
+        <LearnerBackButton label="Back to Settings" onClick={onBack} />
         <h1 className="lhx-back-title">Guardian Zone</h1>
       </div>
       <form className="lhx-gz-gate" onSubmit={submit}>
@@ -172,7 +173,7 @@ function GuardianDashboard({ onExit }) {
   return (
     <>
       <div className="lhx-back-row">
-        <button type="button" className="lhx-back-btn" aria-label="Back to the app" onClick={onExit}>‹</button>
+        <LearnerBackButton label="Back to the app" onClick={onExit} />
         <h1 className="lhx-back-title" style={{ flex: 1 }}>Guardian Zone</h1>
         <span className="lhx-gz-tag">👤 Parent</span>
       </div>
@@ -349,7 +350,7 @@ export default function GuardianZonePage() {
         {!guardianApproved ? (
           <>
             <div className="lhx-back-row">
-              <button type="button" className="lhx-back-btn" aria-label="Back to Settings" onClick={goUp}>‹</button>
+              <LearnerBackButton label="Back to Settings" onClick={goUp} />
               <h1 className="lhx-back-title">Guardian Zone</h1>
             </div>
             <div className="lhx-card lhx-gz-none">

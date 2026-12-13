@@ -242,7 +242,7 @@ describe('the ride', () => {
 
   it('leaving the game stops the voice rather than talking over the next screen', async () => {
     await reachMenu()
-    fireEvent.click(screen.getByRole('button', { name: 'Back to games' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Back to Games' }))
     expect(speech.stopSpeech).toHaveBeenCalled()
     expect(navigate).toHaveBeenCalledWith('/games')
   })

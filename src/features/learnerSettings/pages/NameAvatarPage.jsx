@@ -52,6 +52,7 @@ import {
   isDirty,
   previewName,
 } from '../lib/nameAvatarFormCore'
+import LearnerBackButton from '../../../shared/components/LearnerBackButton'
 
 const PHOTO_SIZE = 256
 
@@ -211,7 +212,7 @@ export default function NameAvatarPage() {
       <SeoHelmet title="Name & avatar" path="/settings/profile" noIndex />
 
       <div className="lhx-back-row">
-        <button type="button" className="lhx-back-btn" aria-label="Back to Settings" onClick={back}>‹</button>
+        <LearnerBackButton label="Back to Settings" onClick={back} />
         <div className="lhx-back-title">Name &amp; avatar</div>
       </div>
 

@@ -55,6 +55,7 @@ import {
   lusakaDateString,
 } from '../../../utils/examTimetableLogic'
 import { useGoUp } from '../../../shared/hooks/useGoBack.js'
+import LearnerBackButton from '../../../shared/components/LearnerBackButton'
 
 // localStorage guards — a blocked or full storage (Safari private mode)
 // must never break the page.
@@ -554,9 +555,7 @@ export default function ExamTimetablePage() {
     <>
       <SeoHelmet title="Exam Timetable" path="/timetable" noIndex />
       <div className="lhx-back-row">
-        <button type="button" className="lhx-back-btn" aria-label="Back to Papers" onClick={goUp}>
-          ‹
-        </button>
+        <LearnerBackButton label="Back to Papers" onClick={goUp} />
         <div>
           <h1 className="lhx-back-title">Exam Timetable</h1>
           {active && <p className="lhx-back-sub">Grade {active.grade} · {active.board} {active.year}</p>}

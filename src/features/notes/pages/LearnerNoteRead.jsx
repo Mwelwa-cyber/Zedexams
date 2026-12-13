@@ -29,16 +29,16 @@ import { readLearnStep, writeLearnStep } from '../lib/learnStep'
 import SeoHelmet from '../../../shared/components/SeoHelmet'
 import TopLine from '../../../shared/components/TopLine'
 import { useGoUp } from '../../../shared/hooks/useGoBack.js'
+import LearnerBackButton from '../../../shared/components/LearnerBackButton'
 
 function HubShell({ title, children }) {
   const goUp = useGoUp('/notes')
   return (
-    <div className="lhx">
+    <div className="lhx lhx-bare">
       <SeoHelmet title={title} noIndex />
       <div className="lhx-page">
         <div className="lhx-back-row">
-          <button type="button" className="lhx-back-btn" aria-label="Back to Notes" onClick={goUp}>‹</button>
-          <div className="lhx-back-sub">Back to Notes</div>
+          <LearnerBackButton label="Back to Notes" onClick={goUp} />
         </div>
         {children}
       </div>
@@ -120,7 +120,7 @@ function NoteRead({ id }) {
     // `aria-busy` + the status line are what a screen reader gets, since
     // the bars themselves are decorative.
     return (
-      <div className="lhx" style={{ minHeight: '100vh' }} aria-busy="true">
+      <div className="lhx lhx-bare" style={{ minHeight: '100vh' }} aria-busy="true">
         <SeoHelmet title="Note" noIndex />
         <TopLine fixed label="Loading note" />
         {/* `paddingBottom: 0` overrides the column's tab-bar clearance —

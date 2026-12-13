@@ -19,6 +19,7 @@ import { relativeTime } from '../lib/notificationIcons'
 import SeoHelmet from '../../../shared/components/SeoHelmet'
 import Skeleton from '../../../shared/components/Skeleton'
 import { useGoUp } from '../../../shared/hooks/useGoBack.js'
+import LearnerBackButton from '../../../shared/components/LearnerBackButton'
 
 // Per-category tile: emoji + the mockup's soft radial gradients.
 const CATEGORY_TILE = {
@@ -120,7 +121,7 @@ export default function LearnerNotificationsPage() {
     <div>
       <SeoHelmet title="Notifications" path="/notifications" noIndex />
       <div className="lhx-back-row">
-        <button type="button" className="lhx-back-btn" aria-label="Back to Home" onClick={goUp}>‹</button>
+        <LearnerBackButton label="Back to Home" onClick={goUp} />
         <div className="lhx-back-title">Notifications</div>
       </div>
 
