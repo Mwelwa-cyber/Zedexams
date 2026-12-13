@@ -3,7 +3,7 @@ import { useParams, Link } from 'react-router-dom'
 import { ArrowLeft, Mail, School, Calendar, Download } from '../../../shared/components/icons'
 import { doc, getDoc } from 'firebase/firestore'
 import { db } from '../../../firebase/config'
-import { useFirestore } from '../../../hooks/useFirestore'
+import { getLearnerResultsForAdmin } from '../../../hooks/firestore/adminData.js'
 import Icon from '../../../shared/components/Icon'
 import Skeleton from '../../../shared/components/Skeleton'
 import SeoHelmet from '../../../shared/components/SeoHelmet'
@@ -64,7 +64,6 @@ function StatBlock({ label, value, sub, color = 'green' }) {
 
 export default function AdminLearnerProfile() {
   const { learnerId } = useParams()
-  const { getUserResults } = useFirestore()
 
   const [user, setUser]         = useState(null)
   const [results, setResults]   = useState([])
@@ -94,7 +93,7 @@ export default function AdminLearnerProfile() {
           return
         }
         setUser({ id: snap.id, ...snap.data() })
-        const r = await getUserResults(safeId, 200)
+        const r = await getLearnerResultsForAdmin(safeId, 200)
         if (cancelled) return
         setResults(r)
       } catch (e) {
@@ -106,7 +105,7 @@ export default function AdminLearnerProfile() {
     }
     load()
     return () => { cancelled = true }
-  }, [learnerId, reloadKey, getUserResults])
+  }, [learnerId, reloadKey])
 
   const stats = useMemo(() => {
     if (!results.length) return { count: 0, avg: 0, pass: 0, best: null, weakest: null }

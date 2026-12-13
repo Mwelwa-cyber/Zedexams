@@ -1,10 +1,12 @@
-import { useCallback, useState, useEffect, useMemo } from 'react'
+import { useCallback, useState, useEffect, useMemo, useRef } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
+import { Check, ChevronDown, PanelLeftClose, PanelLeftOpen } from 'lucide-react'
 import {
   Menu,
   X,
   LogOut,
   Search,
+  Settings,
 } from '../../../shared/components/icons'
 import {
   ADMIN_NAV_SECTIONS,
@@ -13,35 +15,69 @@ import {
 } from '../lib/adminNav'
 import { resolveAdminNav } from '../lib/adminNavActive'
 import { useAuth } from '../../../contexts/AuthContext'
+import { DARK_TEACHER_THEME_IDS, TEACHER_THEMES } from '../../../contexts/teacherThemeCore'
+import { useTeacherThemeValue, writeTeacherTheme } from '../../../contexts/teacherThemeStore'
 import Icon from '../../../shared/components/Icon'
 import ErrorBoundary from '../../../shared/components/ErrorBoundary'
-import ThemeSelector from '../../../shared/components/ThemeSelector'
+import useIsMobile from '../../../shared/hooks/useIsMobile'
 import { collection, getCountFromServer, query, where } from 'firebase/firestore'
 import { db } from '../../../firebase/config'
 import CommandPalette from '../components/CommandPalette'
 import AdminSectionTabs, { SECTION_TABS_SPACE, showsSectionTabs } from '../components/AdminSectionTabs'
+import AdminThemePicker from '../components/AdminThemePicker'
 import NavBadge from '../components/NavBadge'
+// The admin shell is drawn with the teacher shell's own stylesheet — sidebar,
+// drawer and mobile header are the SAME classes, so the two cannot drift.
+import '../../../shared/styles/dashboardV2.css'
+import '../adminShell.css'
 
-function AdminBrand({ compact = false }) {
+const LOGO_WEBP = '/zedexams-logo.webp?v=2'
+const LOGO_PNG = '/zedexams-logo.png?v=5'
+
+function LogoChip({ className = '' }) {
   return (
-    <div className="inline-flex min-w-0 items-center gap-2.5">
-      <span
-        aria-hidden="true"
-        className={`admin-game-display grid shrink-0 place-items-center rounded-xl border-2 ${compact ? 'h-9 w-9 text-lg' : 'h-10 w-10 text-xl'}`}
-        style={{ background: '#0F1B2D', borderColor: '#0F1B2D', color: '#FFFFFF', boxShadow: '0 2px 0 #D97757' }}
-      >
-        Z
-      </span>
-      <div className="min-w-0 leading-tight">
-        <p className="admin-game-display truncate" style={{ fontSize: compact ? 16 : 18, margin: 0, color: 'var(--zt-text)' }}>
-          ZedExams
-        </p>
-        <p className="truncate" style={{ fontSize: compact ? 10.5 : 11.5, color: 'var(--zt-text-muted)', margin: 0, fontWeight: 700 }}>
-          Admin
-        </p>
-      </div>
-    </div>
+    <span className={`tdv2-logo-chip ${className}`}>
+      <picture>
+        <source type="image/webp" srcSet={LOGO_WEBP} />
+        <img src={LOGO_PNG} alt="ZedExams" width={312} height={384} />
+      </picture>
+    </span>
   )
+}
+
+/**
+ * Whether the desktop sidebar is the 76px icon rail. Remembered per device
+ * under its own key (an admin who also teaches may want the two differently);
+ * with nothing remembered, a tablet-width window starts on the rail — the same
+ * default the teacher sidebar uses.
+ */
+const COLLAPSE_KEY = 'zedexams:admin-sidebar-collapsed'
+
+function useAdminSidebarCollapsed() {
+  const [collapsed, setCollapsed] = useState(() => {
+    try {
+      const saved = localStorage.getItem(COLLAPSE_KEY)
+      if (saved === 'collapsed') return true
+      if (saved === 'expanded') return false
+      return typeof window.matchMedia === 'function' && window.matchMedia('(max-width: 1023px)').matches
+    } catch {
+      return false
+    }
+  })
+  const toggle = useCallback(() => {
+    setCollapsed((prev) => {
+      const next = !prev
+      try { localStorage.setItem(COLLAPSE_KEY, next ? 'collapsed' : 'expanded') } catch { /* still applies this session */ }
+      return next
+    })
+  }, [])
+  return [collapsed, toggle]
+}
+
+function initialsOf(name) {
+  const parts = String(name || '').trim().split(/\s+/).filter(Boolean)
+  if (parts.length === 0) return 'A'
+  return (parts[0][0] + (parts.length > 1 ? parts[parts.length - 1][0] : '')).toUpperCase()
 }
 
 /**
@@ -106,18 +142,46 @@ function useAdminBadges() {
   return badges
 }
 
+
+/**
+ * The one shell for every /admin/* route — and it is the TEACHER shell's look:
+ * the same dark sidebar (and 76px icon rail), the same frosted mobile header
+ * and slide-out drawer, the same four workspace themes from the same store.
+ * What differs is content, not chrome: the admin menu registry, the pending
+ * counts, the ⌘K palette and the page tab row.
+ *
+ * Exactly ONE navigation system is mounted at a time (`useIsMobile`, 768px):
+ * the sidebar at ≥768, the header + drawer below. The teacher shell works the
+ * same way and for the same reason — a hidden-but-mounted second menu is a
+ * second set of links for a screen reader and a second thing to keep in step.
+ */
 export default function AdminLayout({ children }) {
   const { logout, userProfile } = useAuth()
   const navigate = useNavigate()
   const location = useLocation()
+  const isMobile = useIsMobile()
   const [mobileOpen, setMobileOpen] = useState(false)
   const [paletteOpen, setPaletteOpen] = useState(false)
+  const [menuOpen, setMenuOpen] = useState(false)
+  const [collapsed, toggleCollapsed] = useAdminSidebarCollapsed()
   const badges = useAdminBadges()
+  const theme = useTeacherThemeValue()
+  const dark = DARK_TEACHER_THEME_IDS.includes(theme)
+  const profileWrapRef = useRef(null)
+  const profileButtonRef = useRef(null)
   // Which menu entry — and which of its tabs — this page belongs to. One
-  // answer for the sidebar, the drawer and the tab row: a NavLink only knows
+  // answer for the sidebar, the drawer and the tab row: a link only knows
   // its own `to`, so on /admin/teachers the "Users" entry would read as
   // inactive. See lib/adminNavActive.js.
   const active = useMemo(() => resolveAdminNav(ADMIN_NAV_SECTIONS, location.pathname), [location.pathname])
+  const activeSection = useMemo(
+    () => ADMIN_NAV_SECTIONS.find((section) => section.items.includes(active.entry)) || null,
+    [active.entry],
+  )
+
+  const adminName = userProfile?.displayName || 'Admin'
+  const adminEmail = userProfile?.email || ''
+  const initials = initialsOf(adminName)
 
   const handleLogout = useCallback(async () => {
     await logout()
@@ -163,196 +227,308 @@ export default function AdminLayout({ children }) {
     }
   }, [mobileOpen])
 
-  // A route change closes the drawer. Every nav item already does this on
-  // click, but the browser Back button does not go through them.
-  useEffect(() => { setMobileOpen(false) }, [location.pathname])
+  // A route change closes the drawer and the account menu. Every nav item
+  // already does this on click, but the browser Back button does not go
+  // through them.
+  useEffect(() => { setMobileOpen(false); setMenuOpen(false) }, [location.pathname])
 
-  const navClass = ({ isActive }) =>
-    `relative flex items-center gap-3 px-3 py-2 rounded-xl text-sm font-extrabold transition-all duration-fast ease-out ${
-      isActive
-        ? 'admin-game-nav-active'
-        : 'theme-text-muted hover:theme-bg-subtle hover:theme-text'
-    }`
-  const mobileNavClass = ({ isActive }) =>
-    `relative flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-extrabold transition-colors ${
-      isActive ? 'admin-game-nav-active' : 'theme-text-muted hover:theme-bg-subtle hover:theme-text'
-    }`
+  // Crossing the breakpoint unmounts the drawer; it must not come back open.
+  useEffect(() => { if (!isMobile) setMobileOpen(false) }, [isMobile])
 
-  const renderSection = (section, isMobile) => (
-    <div key={section.label} className="mb-2">
-      <p className="px-3 pt-3 pb-1 text-[10px] font-black uppercase tracking-[0.14em] theme-text-muted">
-        {section.label}
-      </p>
-      {section.items.map(item => {
-        // One answer drives both the highlight and aria-current, so what a
-        // sighted admin sees and what a screen reader announces cannot drift.
-        const isActive = active.entry === item
-        return item.external ? (
-          // External preview links open in a new tab so admins keep
-          // their admin context. Plain <a>: an external page is not a route.
-          // (The class builders are functions, so they are CALLED here — a
-          // function handed straight to a DOM className renders no class.)
-          <a
-            key={item.to}
-            href={item.to}
-            target="_blank"
-            rel="noopener noreferrer"
-            onClick={isMobile ? () => setMobileOpen(false) : undefined}
-            className={(isMobile ? mobileNavClass : navClass)({ isActive: false })}
-          >
-            <Icon as={item.icon} size="sm" />
-            <span className="flex-1">{item.label}</span>
-            <span className="text-[10px] theme-text-muted">↗</span>
-          </a>
-        ) : (
+  // Account menu: Escape and a press outside both close it.
+  useEffect(() => {
+    if (!menuOpen) return undefined
+    const onKey = (e) => {
+      if (e.key !== 'Escape') return
+      setMenuOpen(false)
+      profileButtonRef.current?.focus()
+    }
+    const onPointer = (e) => {
+      if (!profileWrapRef.current?.contains(e.target)) setMenuOpen(false)
+    }
+    document.addEventListener('keydown', onKey)
+    document.addEventListener('pointerdown', onPointer)
+    return () => {
+      document.removeEventListener('keydown', onKey)
+      document.removeEventListener('pointerdown', onPointer)
+    }
+  }, [menuOpen])
+
+  // `rail` = the collapsed desktop sidebar, where a label is visually hidden
+  // and so is offered as a native tooltip instead.
+  const renderItem = (item, { rail = false, onNavigate } = {}) => {
+    // One answer drives both the highlight and aria-current, so what a
+    // sighted admin sees and what a screen reader announces cannot drift.
+    const isActive = active.entry === item
+    const inner = (
+      <>
+        <Icon as={item.icon} size="md" strokeWidth={1.75} />
+        <span className="tdv2-nav-text">{item.label}</span>
+      </>
+    )
+    if (item.external) {
+      // External preview links open in a new tab so admins keep their admin
+      // context. Plain <a>: an external page is not a route.
+      return (
+        <a
+          key={item.to}
+          href={item.to}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="tdv2-nav-item"
+          title={rail ? item.label : undefined}
+          onClick={onNavigate}
+        >
+          {inner}
+          <span className="adm-external" aria-hidden="true">↗</span>
+        </a>
+      )
+    }
+    return (
+      <Link
+        key={item.to}
+        to={item.to}
+        aria-current={isActive ? 'page' : undefined}
+        className={`tdv2-nav-item ${isActive ? 'is-active' : ''}`}
+        title={rail ? item.label : undefined}
+        onClick={onNavigate}
+      >
+        {inner}
+        <NavBadge count={item.badgeKey ? badges[item.badgeKey] : 0} />
+      </Link>
+    )
+  }
+
+  const renderGroups = (options) => (
+    <>
+      {ADMIN_NAV_SECTIONS.map((section) => (
+        <div className="tdv2-nav-group" key={section.label}>
+          <div className="tdv2-nav-label" aria-hidden="true">{section.label}</div>
+          {section.items.map((item) => renderItem(item, options))}
+        </div>
+      ))}
+      <div className="tdv2-nav-group">
+        <div className="tdv2-nav-label" aria-hidden="true">Quick switch</div>
+        {ADMIN_SWITCH_ITEMS.map((item) => (
           <Link
             key={item.to}
             to={item.to}
-            aria-current={isActive ? 'page' : undefined}
-            onClick={isMobile ? () => setMobileOpen(false) : undefined}
-            className={(isMobile ? mobileNavClass : navClass)({ isActive })}
+            className="tdv2-nav-item"
+            title={options?.rail ? item.label : undefined}
+            onClick={options?.onNavigate}
           >
-            <Icon as={item.icon} size="sm" />
-            <span className="flex-1">{item.label}</span>
-            <NavBadge count={item.badgeKey ? badges[item.badgeKey] : 0} />
+            <Icon as={item.icon} size="md" strokeWidth={1.75} />
+            <span className="tdv2-nav-text">{item.label}</span>
           </Link>
-        )
-      })}
-    </div>
+        ))}
+      </div>
+    </>
   )
 
+  const closeDrawer = () => setMobileOpen(false)
+
   return (
-    <div className="admin-game-theme theme-bg theme-text min-h-screen flex">
-      {/* ── Desktop Sidebar ─────────────────────────────── */}
-      <aside
-        className="hidden w-64 flex-shrink-0 flex-col md:flex md:sticky md:top-0 md:h-screen md:self-start"
-        style={{ backgroundColor: 'var(--zt-card)', borderRight: '2px solid #0F1B2D', boxShadow: '2px 0 0 #0F1B2D' }}
-      >
-        <div className="px-4 py-5" style={{ backgroundColor: 'var(--zt-surface)', borderBottom: '2px solid #0F1B2D' }}>
-          <Link to="/admin" className="inline-flex items-center gap-2.5 no-underline" style={{ color: 'var(--zt-text)' }}>
-            <AdminBrand />
-          </Link>
-          <div className="mt-3 pl-1 flex items-center justify-between">
-            <span className="admin-game-eyebrow">Control centre</span>
-            <button
-              type="button"
-              onClick={() => setPaletteOpen(true)}
-              className="admin-game-btn-ghost inline-flex items-center gap-1 rounded-lg px-2 py-1 text-[10px] font-black uppercase tracking-wider"
-              title="Quick search (⌘K)"
-            >
-              <Icon as={Search} size="xs" />
-              ⌘K
-            </button>
-          </div>
-        </div>
-
-        <nav className="flex-1 min-h-0 overflow-y-auto p-2">
-          {ADMIN_NAV_SECTIONS.map(section => renderSection(section, false))}
-          <div className="theme-border my-3 border-t" />
-          <p className="px-3 pt-1 pb-1 text-[10px] font-black uppercase tracking-[0.14em] theme-text-muted">
-            Quick switch
-          </p>
-          {ADMIN_SWITCH_ITEMS.map(item => (
-            <Link
-              key={item.to}
-              to={item.to}
-              className="theme-text-muted hover:theme-bg-subtle hover:theme-text flex items-center gap-3 rounded-xl px-3 py-2 text-sm font-bold transition-all duration-fast ease-out"
-            >
-              <Icon as={item.icon} size="sm" />{item.label}
-            </Link>
-          ))}
-        </nav>
-
-        <div className="p-3" style={{ borderTop: '2px solid #0F1B2D' }}>
-          <div className="flex items-center gap-2 px-3 py-2 mb-1">
-            <div
-              className="flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-full text-xs font-black"
-              style={{ background: '#D97757', color: '#FFFFFF', border: '2px solid #0F1B2D', boxShadow: '0 2px 0 #0F1B2D' }}
-            >
-              {(userProfile?.displayName || 'A')[0].toUpperCase()}
-            </div>
-            <div className="min-w-0">
-              <p className="theme-text truncate text-xs font-black">{userProfile?.displayName || 'Admin'}</p>
-              <p className="theme-text-muted truncate text-xs">{userProfile?.email}</p>
-            </div>
-          </div>
-          <button
-            onClick={handleLogout}
-            className="w-full text-left flex items-center gap-3 px-3 py-2 rounded-xl text-sm font-bold text-danger hover:bg-danger-subtle transition-colors min-h-0"
+    <div className="studio-theme admin-game-theme theme-bg theme-text min-h-screen flex" data-admin-shell="">
+      {/* ── Desktop sidebar (≥768px) ─────────────────────── */}
+      {!isMobile && (
+        <div className={`tdv2 tdv2-shell ${collapsed ? 'is-collapsed' : ''} ${dark ? 'is-dark' : ''}`}>
+          <aside
+            className={`tdv2-sidebar ${collapsed ? 'is-collapsed' : 'is-expanded'}`}
+            aria-label="Admin navigation"
+            data-collapsed={collapsed ? 'true' : 'false'}
           >
-            <Icon as={LogOut} size="sm" />Sign out
-          </button>
-        </div>
-      </aside>
-
-      {/* ── Mobile Header ───────────────────────────────── */}
-      <div className="fixed left-0 right-0 top-0 z-40 md:hidden" style={{ backgroundColor: 'var(--zt-card)', borderBottom: '2px solid #0F1B2D', boxShadow: '0 2px 0 #0F1B2D' }}>
-        <div className="flex items-center justify-between px-4 h-16">
-          <Link to="/admin" className="flex items-center gap-2.5 no-underline" style={{ color: 'var(--zt-text)' }}>
-            <AdminBrand compact />
-          </Link>
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
-              onClick={() => setPaletteOpen(true)}
-              className="theme-text-muted hover:theme-bg-subtle min-h-0 rounded-lg p-2 transition-colors"
-              aria-label="Open command palette"
-            >
-              <Icon as={Search} size="md" />
-            </button>
-            <button
-              onClick={() => setMobileOpen(o => !o)}
-              aria-label={mobileOpen ? 'Close admin navigation' : 'Open admin navigation'}
-              aria-expanded={mobileOpen}
-              className="theme-text-muted hover:theme-bg-subtle min-h-0 rounded-lg p-2 transition-colors"
-            >
-              <Icon as={mobileOpen ? X : Menu} size="md" />
-            </button>
-          </div>
-        </div>
-      </div>
-
-      {/* ── Mobile Drawer Overlay ────────────────────────── */}
-      {mobileOpen && (
-        <div className="md:hidden fixed inset-0 z-30" onClick={() => setMobileOpen(false)}>
-          <div className="absolute inset-0 bg-black/40 backdrop-blur-sm animate-fade-in" />
-          <nav
-            className="theme-card theme-border absolute left-0 right-0 top-16 bottom-0 overflow-y-auto overscroll-contain border-t p-2 shadow-elev-xl"
-            onClick={e => e.stopPropagation()}
-          >
-            {ADMIN_NAV_SECTIONS.map(section => renderSection(section, true))}
-            <div className="theme-border my-2 border-t" />
-            {ADMIN_SWITCH_ITEMS.map(item => (
-              <Link
-                key={item.to}
-                to={item.to}
-                onClick={() => setMobileOpen(false)}
-                className="theme-text-muted hover:theme-bg-subtle hover:theme-text flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-bold transition-colors"
+            <div className="tdv2-logo">
+              <LogoChip />
+              <span className="tdv2-logo-text">
+                <span className="tdv2-logo-name">ZedExams</span>
+                <br />
+                <span className="tdv2-logo-sub">Admin</span>
+              </span>
+              <button
+                type="button"
+                className="tdv2-sidebar-toggle"
+                onClick={toggleCollapsed}
+                aria-expanded={!collapsed}
+                aria-controls="admin-primary-nav"
+                aria-label={collapsed ? 'Expand navigation' : 'Collapse navigation'}
+                title={collapsed ? 'Expand navigation' : 'Collapse navigation'}
               >
-                <Icon as={item.icon} size="sm" />{item.label}
-              </Link>
-            ))}
-            <button
-              onClick={handleLogout}
-              className="w-full text-left flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-bold text-danger hover:bg-danger-subtle min-h-0 transition-colors"
-            >
-              <Icon as={LogOut} size="sm" />Sign out
-            </button>
-          </nav>
+                {collapsed
+                  ? <PanelLeftOpen size={18} strokeWidth={1.75} aria-hidden="true" />
+                  : <PanelLeftClose size={18} strokeWidth={1.75} aria-hidden="true" />}
+              </button>
+            </div>
+
+            <nav className="tdv2-nav" id="admin-primary-nav" aria-label="Primary">
+              {renderGroups({ rail: collapsed })}
+            </nav>
+
+            <div className="tdv2-profile-wrap" ref={profileWrapRef}>
+              {menuOpen ? (
+                <div className="tdv2-menu" role="menu" aria-label="Account">
+                  <div className="tdv2-menu-header">
+                    <span className="tdv2-avatar" aria-hidden="true">{initials}</span>
+                    <span style={{ minWidth: 0 }}>
+                      <span className="tdv2-profile-name">{adminName}</span>
+                      <span className="tdv2-menu-email">{adminEmail}</span>
+                    </span>
+                  </div>
+                  <button
+                    type="button"
+                    role="menuitem"
+                    className="tdv2-menu-item"
+                    onClick={() => { setMenuOpen(false); navigate('/admin/settings') }}
+                  >
+                    <Icon as={Settings} size="sm" strokeWidth={1.75} />
+                    Settings
+                  </button>
+                  <div className="tdv2-menu-divider" role="separator" />
+                  {TEACHER_THEMES.map((t) => (
+                    <button
+                      key={t.id}
+                      type="button"
+                      role="menuitemradio"
+                      aria-checked={t.id === theme}
+                      className="tdv2-menu-item"
+                      onClick={() => writeTeacherTheme(t.id)}
+                    >
+                      <span className="adm-theme-swatch" data-theme={t.id} aria-hidden="true" style={{ pointerEvents: 'none', flexShrink: 0 }} />
+                      <span style={{ flex: 1 }}>{t.label}</span>
+                      {t.id === theme ? <Check size={16} strokeWidth={2} aria-hidden="true" /> : null}
+                    </button>
+                  ))}
+                  <div className="tdv2-menu-divider" role="separator" />
+                  <button type="button" role="menuitem" className="tdv2-menu-item is-danger" onClick={handleLogout}>
+                    <LogOut size={17} strokeWidth={1.75} aria-hidden="true" />
+                    Sign out
+                  </button>
+                </div>
+              ) : null}
+              <button
+                type="button"
+                ref={profileButtonRef}
+                className="tdv2-profile"
+                aria-haspopup="menu"
+                aria-expanded={menuOpen}
+                aria-label={collapsed ? `${adminName} — account menu` : undefined}
+                title={collapsed ? adminName : undefined}
+                onClick={() => setMenuOpen((v) => !v)}
+              >
+                <span className="tdv2-avatar" aria-hidden="true">{initials}</span>
+                <span className="tdv2-profile-text" style={{ minWidth: 0 }}>
+                  <span className="tdv2-profile-name" style={{ display: 'block' }}>{adminName}</span>
+                  <span className="tdv2-profile-role">Administrator</span>
+                </span>
+                <ChevronDown size={17} strokeWidth={2} className="tdv2-profile-chevron" aria-hidden="true" />
+              </button>
+            </div>
+          </aside>
         </div>
       )}
 
-      {/* ── Main Content ────────────────────────────────── */}
-      <main className="flex-1 min-w-0 md:pt-0 pt-16">
-        {/* Top utility bar — theme picker. The Teacher/Learner view switch
-            lives in the sidebar "Quick switch" section, so no separate
-            view-as control is needed here. Hidden on mobile because the
-            mobile header already carries the brand. */}
-        <div
-          className="hidden md:flex items-center justify-end gap-3 px-6 py-3"
-          style={{ background: '#FFFAF0', borderBottom: '2px solid #0F1B2D' }}
-        >
-          <ThemeSelector />
+      {/* ── Mobile chrome (<768px): frosted header + slide-out drawer ── */}
+      {isMobile && (
+        <div className={`tdv2 tdv2-bare tdv2-mchrome ${dark ? 'is-dark' : ''}`}>
+          <header className="tdv2m-header">
+            <button
+              type="button"
+              className="tdv2m-iconbtn"
+              aria-label="Open admin navigation"
+              aria-haspopup="dialog"
+              aria-expanded={mobileOpen}
+              onClick={() => setMobileOpen(true)}
+            >
+              <Menu size={22} strokeWidth={2} aria-hidden="true" />
+            </button>
+            <Link to="/admin" aria-label="Admin dashboard" style={{ display: 'contents' }}>
+              <LogoChip className="tdv2m-logo" />
+              <span className="tdv2m-title" style={{ minWidth: 0, flex: 1 }}>
+                <span className="tdv2m-title-name">ZedExams</span>
+                <span className="tdv2m-title-sub">Admin</span>
+              </span>
+            </Link>
+            <button
+              type="button"
+              className="tdv2m-iconbtn"
+              aria-label="Open command palette"
+              onClick={() => setPaletteOpen(true)}
+            >
+              <Search size={21} strokeWidth={1.75} aria-hidden="true" />
+            </button>
+          </header>
+
+          <div className={`tdv2m-drawer-root ${mobileOpen ? 'is-open' : ''}`} aria-hidden={!mobileOpen}>
+            <div className="tdv2m-backdrop" onPointerDown={closeDrawer} />
+            <div className="tdv2m-drawer" role="dialog" aria-modal="true" aria-label="Admin navigation">
+              <div className="tdv2m-drawer-head">
+                <LogoChip />
+                <span style={{ minWidth: 0, flex: 1 }}>
+                  <span className="tdv2-logo-name">ZedExams</span>
+                  <br />
+                  <span className="tdv2-logo-sub">Admin</span>
+                </span>
+                <button type="button" className="tdv2m-drawer-close" aria-label="Close admin navigation" onClick={closeDrawer}>
+                  <X size={22} strokeWidth={2} aria-hidden="true" />
+                </button>
+              </div>
+
+              <nav className="tdv2m-drawer-nav" aria-label="Primary">
+                {renderGroups({ onNavigate: closeDrawer })}
+              </nav>
+
+              <AdminThemePicker onDark showLabel />
+              <div className="tdv2-profile-wrap">
+                <div className="tdv2-profile" style={{ cursor: 'default' }}>
+                  <span className="tdv2-avatar" aria-hidden="true">{initials}</span>
+                  <span className="tdv2-profile-text" style={{ minWidth: 0, flex: 1 }}>
+                    <span className="tdv2-profile-name" style={{ display: 'block' }}>{adminName}</span>
+                    <span className="tdv2-profile-role">Administrator</span>
+                  </span>
+                  <button
+                    type="button"
+                    className="tdv2m-drawer-close"
+                    aria-label="Sign out"
+                    title="Sign out"
+                    onClick={handleLogout}
+                  >
+                    <LogOut size={20} strokeWidth={1.75} aria-hidden="true" />
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ── Main content ────────────────────────────────── */}
+      <main className="flex-1 min-w-0 pt-[calc(4rem+env(safe-area-inset-top))] md:pt-0">
+        {/* Frosted top bar (desktop): where you are, the ⌘K search, and the
+            theme. On a phone the header above carries search and the drawer
+            carries the theme, so this is not rendered there. */}
+        <div className="tdv2-topbar adm-topbar">
+          <div className="adm-crumbs" aria-hidden="true">
+            {activeSection ? (
+              <>
+                <span>{activeSection.label}</span>
+                <span className="adm-crumb-sep">›</span>
+              </>
+            ) : null}
+            <span>{active.tab?.label && active.tab.label !== active.entry?.label
+              ? `${active.entry.label} › ${active.tab.label}`
+              : (active.entry?.label || 'Admin')}</span>
+          </div>
+          <button
+            type="button"
+            className="adm-search"
+            onClick={() => setPaletteOpen(true)}
+            aria-label="Search admin pages and actions"
+            title="Search (⌘K)"
+          >
+            <Icon as={Search} size="sm" />
+            <span>Search pages…</span>
+            <span className="adm-kbd" aria-hidden="true">⌘K</span>
+          </button>
+          <AdminThemePicker />
         </div>
         <div
           className="studio-shell py-6 pb-28"

@@ -21,15 +21,18 @@
  *      case and it wants the wizard, not a "coming soon" screen that is both
  *      untrue and inescapable. `GRADE_ACCESS.UNKNOWN` passes through here.
  *
- *   3. IT DOES NOT APPLY TO ADMINS OR PARENTS. They reach learner screens
- *      through `LearnerOnlyRoute` and have no grade of their own, so every one
- *      of them would otherwise land on a waitlist for a grade they are not in.
- *      Same reasoning as `LearnerSetupGate`'s rule 3.
+ *   3. IT NEVER WAITLISTS AN ADMIN. An admin reaches learner screens through
+ *      `LearnerOnlyRoute` with no grade of their own — and because learner
+ *      pages load by grade, that used to mean an empty Home. So an admin is
+ *      asked which grade to PREVIEW (`AdminGradePreview.jsx`), may pick any
+ *      catalogue grade whether or not it has opened, and gets a strip above
+ *      the page saying so. Any other non-learner passes straight through.
  *
  * `/setup` passes through unconditionally: it is where the waitlist screen's
  * "Change my grade" button goes, and a gate that swallowed it would be the
  * dead end the screen exists to avoid.
  */
+import { useState } from 'react'
 import { useLocation } from 'react-router-dom'
 import { useAuth } from '../../contexts/AuthContext'
 import { GRADES, LEARNER_GRADES } from '../../config/curriculum'
@@ -38,11 +41,25 @@ import {
   GradeWaitlistScreen,
   resolveLearnerGradeAccess,
 } from '../../features/learnerOnboarding'
+import { AdminGradePicker, AdminPreviewBar, adminPreviewGrade } from './AdminGradePreview'
 
 export default function LearnerGradeGate({ children }) {
-  const { userProfile, isLearner } = useAuth()
+  const { userProfile, isLearner, isAdmin } = useAuth()
   const location = useLocation()
+  const [picking, setPicking] = useState(false)
 
+  if (!isLearner && isAdmin) {
+    const grade = adminPreviewGrade(userProfile)
+    if (grade === null || picking) {
+      return <AdminGradePicker current={grade} onDone={() => setPicking(false)} />
+    }
+    return (
+      <>
+        <AdminPreviewBar grade={grade} onChange={() => setPicking(true)} />
+        {children}
+      </>
+    )
+  }
   if (!isLearner) return children
   if (location.pathname.startsWith('/setup')) return children
 

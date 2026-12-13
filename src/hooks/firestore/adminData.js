@@ -95,6 +95,20 @@ export async function getResultsForQuiz(quizId, limitCount = ADMIN_QUERY_LIMIT) 
   } catch (e) { reportRead('getResultsForQuiz', e); return [] }
 }
 
+/**
+ * One learner's results, for an ADMIN looking at someone else's account.
+ *
+ * The learner-side `getUserResults` refuses any uid but the signed-in one
+ * (`canIssueUserRead`) and returns [] — which on the admin learner profile
+ * read as "No tests yet" for every learner on the platform. The rules allow
+ * an admin this read. It THROWS on failure so the page can say the load
+ * failed instead of showing an empty history.
+ */
+export async function getLearnerResultsForAdmin(userId, limitCount = ADMIN_QUERY_LIMIT) {
+  const snap = await getDocs(query(collection(db, 'results'), where('userId', '==', userId), orderBy('completedAt', 'desc'), limit(limitCount)))
+  return snap.docs.map(d => coerceResult({ id: d.id, ...d.data() })).filter(Boolean)
+}
+
 export async function getAllResults(limitCount = ADMIN_QUERY_LIMIT) {
   try {
     const snap = await getDocs(query(collection(db, 'results'), orderBy('completedAt', 'desc'), limit(limitCount)))

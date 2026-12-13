@@ -122,6 +122,15 @@ test("profileVisibility 'private' is honoured — the setting says 'Hidden from 
   assert.equal(core.resolveBoardEligibility({...OK, profile}).reason, core.SKIP.PROFILE_PRIVATE);
 });
 
+test("a staff account never takes a board row, even with a preview grade", () => {
+  for (const role of ["admin", "superAdmin"]) {
+    const verdict = core.resolveBoardEligibility({...OK, profile: {role, grade: 7}});
+    assert.equal(verdict.eligible, false, role);
+    assert.equal(verdict.reason, core.SKIP.STAFF, role);
+  }
+  assert.equal(core.resolveBoardEligibility({...OK, profile: {role: "learner", grade: 7}}).eligible, true);
+});
+
 test("'public' and 'class' visibility both appear — only 'private' hides", () => {
   for (const v of ["public", "class", undefined]) {
     const profile = {learnerSettings: {privacy: {profileVisibility: v}}};

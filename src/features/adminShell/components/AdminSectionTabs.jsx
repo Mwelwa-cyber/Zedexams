@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react'
 import { Link } from 'react-router-dom'
 import NavBadge from './NavBadge'
+import '../adminShell.css'
 
 /**
  * The pages of the current admin menu entry, as a row of links at the top of
@@ -65,11 +66,7 @@ export default function AdminSectionTabs({ entry, activeTab, badges = {} }) {
 
   return (
     <nav aria-label={`${entry.label} pages`} style={{ marginBottom: ROW_GAP }}>
-      <ul
-        ref={listRef}
-        className="relative flex items-center gap-1.5 overflow-x-auto overflow-y-hidden rounded-2xl px-1.5"
-        style={{ height: ROW_HEIGHT, background: 'var(--zt-card)', border: '2px solid #0F1B2D', boxShadow: '0 2px 0 #0F1B2D' }}
-      >
+      <ul ref={listRef} className="adm-tabs" style={{ height: ROW_HEIGHT }}>
         {entry.tabs.map((tab) => {
           const isActive = tab === activeTab
           return (
@@ -78,14 +75,10 @@ export default function AdminSectionTabs({ entry, activeTab, badges = {} }) {
                 ref={isActive ? activeRef : undefined}
                 to={tab.to}
                 aria-current={isActive ? 'page' : undefined}
-                className={`inline-flex items-center gap-2 whitespace-nowrap rounded-xl border-2 px-3.5 py-1.5 text-sm font-extrabold no-underline transition-colors ${
-                  isActive
-                    ? 'admin-game-nav-active'
-                    : 'border-transparent theme-text-muted hover:theme-bg-subtle hover:theme-text'
-                }`}
+                className={`adm-tab ${isActive ? 'is-active' : ''}`}
               >
                 {tab.label}
-                <NavBadge count={tab.badgeKey ? badges[tab.badgeKey] : 0} className="" />
+                <NavBadge count={tab.badgeKey ? badges[tab.badgeKey] : 0} />
               </Link>
             </li>
           )

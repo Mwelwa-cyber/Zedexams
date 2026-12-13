@@ -22,7 +22,7 @@ const STAT_TONE = {
 
 function StatCard({ icon, label, value, sub, tone, loading, linkTo }) {
   const inner = (
-    <div className={`admin-game-card relative flex min-h-[86px] items-center gap-3 rounded-[18px] bg-white p-3 sm:p-4 ${linkTo ? 'is-pressable cursor-pointer' : ''}`}>
+    <div className={`admin-game-card relative flex min-h-[86px] items-center gap-3 rounded-[18px] p-3 sm:p-4 ${linkTo ? 'is-pressable cursor-pointer' : ''}`}>
       <div className={`admin-game-tile ${STAT_TONE[tone] || 'tone-orange'} h-10 w-10 shrink-0 text-[20px] leading-none sm:h-11 sm:w-11`}>
         <span aria-hidden="true">{icon}</span>
       </div>
@@ -45,8 +45,12 @@ function StatCard({ icon, label, value, sub, tone, loading, linkTo }) {
 }
 
 function AttentionItem({ to, icon, title, detail, level = 'neutral', action = 'Open' }) {
-  const color = level === 'high' ? '#B91C1C' : level === 'medium' ? '#A3422E' : '#053541'
-  const background = level === 'high' ? '#FEF2F2' : level === 'medium' ? '#FFF7E6' : '#E3EEF0'
+  // The semantic tokens, not literals: `.studio-theme` gives each a Night
+  // direction (a translucent wash with pale ink), so a row stays a tinted
+  // row on a dark page rather than a cream box.
+  const tone = level === 'high' ? 'danger' : level === 'medium' ? 'warning' : 'info'
+  const color = `var(--${tone}-fg)`
+  const background = `var(--${tone}-bg)`
 
   return (
     <Link
@@ -54,7 +58,7 @@ function AttentionItem({ to, icon, title, detail, level = 'neutral', action = 'O
       className="admin-game-card-soft flex min-h-[92px] items-start gap-3 p-3 no-underline is-pressable"
       style={{ background, color: 'var(--zt-text)' }}
     >
-      <div className="grid h-9 w-9 shrink-0 place-items-center rounded-xl border-2 text-sm font-black" style={{ borderColor: '#0F1B2D', color, background: 'var(--zt-card)' }}>
+      <div className="grid h-9 w-9 shrink-0 place-items-center rounded-xl border text-sm font-black" style={{ borderColor: 'var(--zt-line)', color, background: 'var(--zt-card)' }}>
         <span aria-hidden="true">{icon}</span>
       </div>
       <div className="min-w-0 flex-1">
@@ -213,8 +217,8 @@ export default function AdminDashboard() {
             ))}
           </div>
         ) : attentionItems.length === 0 ? (
-          <div className="admin-game-card-soft flex items-center gap-3 p-4" style={{ background: '#E3F4EC' }}>
-            <div className="grid h-9 w-9 shrink-0 place-items-center rounded-xl border-2 text-sm font-black" style={{ borderColor: '#0F1B2D', color: '#047857', background: 'var(--zt-card)' }}>
+          <div className="admin-game-card-soft flex items-center gap-3 p-4" style={{ background: 'var(--success-bg)' }}>
+            <div className="grid h-9 w-9 shrink-0 place-items-center rounded-xl border text-sm font-black" style={{ borderColor: 'var(--zt-line)', color: 'var(--success-fg)', background: 'var(--zt-card)' }}>
               <span aria-hidden="true">✓</span>
             </div>
             <div className="min-w-0">
@@ -249,7 +253,7 @@ export default function AdminDashboard() {
             <Link
               key={a.to}
               to={a.to}
-              className="admin-game-card is-pressable relative flex flex-col rounded-[22px] bg-white p-4 sm:p-5 no-underline animate-pop"
+              className="admin-game-card is-pressable relative flex flex-col rounded-[22px] p-4 sm:p-5 no-underline animate-pop"
               style={{ animationDelay: `${i * 60}ms`, color: 'var(--zt-text)' }}
             >
               <span className="admin-game-pill-accent admin-game-pill absolute right-3 top-3">
@@ -274,7 +278,7 @@ export default function AdminDashboard() {
           match the rest of the game theme. The "Sample data" seeder that used
           to sit here was removed (2026-12): one click wrote seven PUBLISHED
           sample quizzes into the live database. */}
-      <details className="admin-game-card rounded-[22px] bg-white">
+      <details className="admin-game-card rounded-[22px]">
         <summary className="cursor-pointer select-none flex items-center justify-between gap-3 px-5 py-4">
           <span className="flex items-center gap-2">
             <span aria-hidden="true" className="text-lg">🛠️</span>
@@ -308,7 +312,7 @@ export default function AdminDashboard() {
         {loading ? (
           <div className="space-y-2">
             {Array.from({ length: 4 }).map((_, i) => (
-              <div key={i} className="admin-game-card rounded-[18px] p-4 bg-white">
+              <div key={i} className="admin-game-card rounded-[18px] p-4">
                 <div className="flex items-center gap-3">
                   <Skeleton shape="circle" size={32} />
                   <div className="flex-1 space-y-2">
@@ -320,15 +324,15 @@ export default function AdminDashboard() {
             ))}
           </div>
         ) : recent.length === 0 ? (
-          <div className="admin-game-card rounded-[22px] bg-white p-10">
+          <div className="admin-game-card rounded-[22px] p-10">
             <EmptyState
               title="No results yet"
               description="Results will appear here once learners take quizzes."
             />
           </div>
         ) : (
-          <div className="admin-game-card rounded-[22px] bg-white overflow-hidden">
-            <div className="grid grid-cols-3 gap-3 px-4 py-3 text-[10.5px] font-extrabold uppercase tracking-[0.12em]" style={{ background: '#0F172A', color: '#FFFFFF' }}>
+          <div className="admin-game-card rounded-[22px] overflow-hidden">
+            <div className="grid grid-cols-3 gap-3 px-4 py-3 text-[10.5px] font-extrabold uppercase tracking-[0.12em]" style={{ background: 'var(--zt-sidebar-bg)', color: '#FFFFFF' }}>
               <span>Learner</span>
               <span>Quiz</span>
               <span className="text-right">Score · Date</span>
@@ -338,7 +342,7 @@ export default function AdminDashboard() {
                 <div
                   key={r.id}
                   className="grid grid-cols-3 gap-3 px-4 py-3 items-center"
-                  style={{ borderTop: idx === 0 ? 'none' : '1.5px dashed #D8D0BC' }}
+                  style={{ borderTop: idx === 0 ? 'none' : '1px solid var(--zt-line)' }}
                 >
                   <div className="min-w-0">
                     <p className="text-[13px] font-extrabold truncate" style={{ color: 'var(--zt-text)' }}>
@@ -359,7 +363,7 @@ export default function AdminDashboard() {
                   <div className="text-right">
                     <p
                       className="admin-game-display text-[18px] leading-none"
-                      style={{ color: scoreBand(r.percentage) === 'green' ? '#047857' : scoreBand(r.percentage) === 'amber' ? '#A3422E' : '#B91C1C' }}
+                      style={{ color: scoreBand(r.percentage) === 'green' ? 'var(--success-fg)' : scoreBand(r.percentage) === 'amber' ? 'var(--warning-fg)' : 'var(--danger-fg)' }}
                     >
                       {r.percentage}%
                     </p>

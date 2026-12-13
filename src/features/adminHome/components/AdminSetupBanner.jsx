@@ -40,7 +40,7 @@ export default function AdminSetupBanner() {
   }
 
   return (
-    <section className="admin-game-card rounded-[18px] bg-white p-3 sm:p-4">
+    <section className="admin-game-card rounded-[18px] p-3 sm:p-4">
       <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
         <div className="flex items-start gap-3 min-w-0">
           <div className="admin-game-tile tone-blue grid h-10 w-10 shrink-0 place-items-center rounded-xl text-base">

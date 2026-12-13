@@ -3844,247 +3844,184 @@ body {
   }
 
   /*
-   * Admin Game Theme — the "Pick your quest" sticker look from /games,
-   * applied to the admin shell. White cards with a 2px navy border and a
-   * hard 2px offset shadow, an uppercase eyebrow with an orange dash, and a
-   * cream parchment background. Scopes the theme custom properties so all
-   * descendant theme-* utilities (theme-bg, theme-card, theme-border,
-   * theme-accent-*) repaint without touching individual admin pages.
+   * Admin skin — the admin area in the TEACHER workspace look.
+   *
+   * AdminLayout's root carries `studio-theme admin-game-theme`. The palette
+   * comes from `.studio-theme` (which maps the reading tokens onto --zt-*),
+   * so /admin follows the four workspace themes exactly as /teacher does,
+   * Night included. This block declares NO --zt-* token and NO reading
+   * token: it used to pin both to a fixed cream-and-navy "sticker" palette,
+   * which is why the admin area could not change theme.
+   * `test:admin-surface-tokens` fails if a pin comes back.
+   *
+   * What lives here is the admin's own component classes (`admin-game-*`),
+   * drawn as glass on the theme tokens. The --adm-glass-* values mirror the
+   * teacher dashboard's tile recipe (--ws-tile-* in glassSurface.css); they
+   * are declared again because that recipe is scoped to `.tdv2`, whose
+   * button/link resets must not reach the admin pages. No backdrop-filter on
+   * any of these: real blur is for the sticky chrome only (adminShell.css).
    */
   .admin-game-theme {
-    --bg:              #F5EFE1;
-    --bg-subtle:       #ECE4D2;
-    --card:            #FFFFFF;
-    --card-hover:      #FFFAF0;
-    --text:            #0F1B2D;
-    --text-muted:      #4A5A6E;
-    --border:          #0F1B2D;
-    /* #D97757 in the source skin — darkened just enough that the white
-       on-accent ink clears 4.5:1 (3.12 → 4.51), same shift the terracotta
-       workspace theme made. The hue is unchanged side by side. */
-    --accent:          #B95C3A;
-    --accent-text:     #FFFFFF;
-    --accent-bg:       #F8EADF;
-    --accent-fg:       #A3422E;
-    --input-bg:        #FFFFFF;
-    --input-border:    #0F1B2D;
-    --shadow:          rgba(15,27,45,0.10);
-    --hero-gradient:   linear-gradient(135deg, #0F172A 0%, #1E293B 100%);
-    --hero-muted:      #FDE9B8;
-    --success:         #10864E; --success-bg: #E6F5ED; --success-fg: #0A5A35;
-    --warning:         #A3422E; --warning-bg: #F8EADF; --warning-fg: #83372C;
-    --danger:          #B91C1C; --danger-bg:  #FEE2E2; --danger-fg:  #7F1414;
-    --info:            #0E5E70; --info-bg:    #E3EEF0; --info-fg:    #053541;
-
-    /*
-     * THE WORKSPACE TOKENS ARE PINNED HERE TOO, AND THAT IS THE WHOLE POINT.
-     *
-     * The admin shell reads BOTH token sets on the same pixels. The block
-     * above pins the reading palette, and the shell's own chrome — the
-     * sidebar fill, the brand strip, and every heading and paragraph on
-     * AdminDashboard / AdminSetupBanner / AdminSettings — is written in
-     * `var(--zt-text)` / `var(--zt-text-muted)` / `var(--zt-card)` /
-     * `var(--zt-surface)` instead. Those kept following `data-theme` on
-     * <html>, so the two sets pointed in opposite directions the moment the
-     * workspace theme was Night:
-     *
-     *   • --zt-text #EDE7DC (near-white) on this skin's --card #FFFFFF
-     *     — every dashboard heading and card title at 1.23:1
-     *   • --zt-text-muted #94A0AF on the same white card — 2.66:1
-     *   • this skin's --text #0F1B2D on --zt-card #232D3B (the sidebar fill)
-     *     — the signed-in admin's name and email at 1.24:1
-     *   • --text-muted #4A5A6E on that same fill — every nav label at 1.97:1
-     *
-     * And nobody had to CHOOSE Night to land there. boot.js and
-     * teacherThemeStore seed the workspace theme from the reading palette,
-     * which falls back to `prefers-color-scheme` — so any admin on a
-     * dark-mode OS whose browser has no saved theme got the broken page on
-     * first load, with no control anywhere in /admin to undo it.
-     *
-     * The admin skin is deliberately NOT themeable (fixed cream parchment,
-     * navy borders, orange stickers — half of it is literals in the JSX), so
-     * the fix is to pin, not to follow. `.studio-theme` solves the same
-     * collision the other way: it maps the reading tokens ONTO --zt-*, so
-     * both sets agree. Either direction works; disagreeing does not.
-     *
-     * EVERY --zt-* token is listed, including the ones no admin surface reads
-     * today. A partial palette is the failure `.force-light-theme` documents
-     * further up this file: it looks correct on every visible surface right
-     * up until one component reaches for the token that was left out.
-     * `test:admin-surface-tokens` fails if a new --zt-* token is added to the
-     * theme blocks without being pinned here.
-     */
-    --zt-surface:       #F5EFE1;
-    --zt-card:          #FFFFFF;
-    --zt-card-border:   #0F1B2D;
-    --zt-line:          #0F1B2D;
-    --zt-text:          #0F1B2D;
-    --zt-text-muted:    #4A5A6E;
-    --zt-accent:        #B95C3A;
-    --zt-accent-deep:   #A3422E;
-    --zt-accent-text:   #A3422E;
-    --zt-on-accent:     #FFFFFF;
-    /* The sidebar/hero chrome tokens stay dark in every workspace theme (the
-       teacher contrast test asserts that), so they stay dark here — matched
-       to this skin's own navy rather than to Terracotta's blue. Nothing in
-       /admin reads them today: AdminLayout paints its sidebar --zt-card. */
-    --zt-sidebar-bg:    #0F1B2D;
-    --zt-sidebar-text:  rgba(255, 255, 255, 0.80);
-    --zt-sidebar-muted: rgba(255, 255, 255, 0.55);
-    --zt-banner-bg:     #FBF3DC;
-    --zt-banner-border: #EAD9A8;
-    --zt-banner-text:   #6B5B33;
+    --adm-glass-bg: linear-gradient(145deg, rgba(255, 255, 255, 0.82) 0%, rgba(255, 255, 255, 0.56) 55%, rgba(255, 255, 255, 0.68) 100%);
+    --adm-glass-bg-hover: linear-gradient(145deg, rgba(255, 255, 255, 0.92) 0%, rgba(255, 255, 255, 0.7) 100%);
+    --adm-glass-border: rgba(255, 255, 255, 0.9);
+    --adm-glass-edge: rgba(29, 44, 76, 0.07);
+    --adm-glass-inset: inset 0 1px 0 rgba(255, 255, 255, 0.9);
+    --adm-glass-shadow: 0 10px 28px rgba(29, 44, 76, 0.08);
+    --adm-glass-shadow-hover: 0 18px 40px rgba(29, 44, 76, 0.14);
+    --adm-soft-bg: rgba(255, 255, 255, 0.5);
+    --adm-track: rgba(29, 44, 76, 0.1);
+    --adm-tone-orange-bg: #F8EADF; --adm-tone-orange-fg: #A3422E;
+    --adm-tone-blue-bg:   #DBEAFE; --adm-tone-blue-fg:   #1D4ED8;
+    --adm-tone-green-bg:  #D1FAE5; --adm-tone-green-fg:  #047857;
+    --adm-tone-yellow-bg: #FEF3C7; --adm-tone-yellow-fg: #B45309;
+    --adm-tone-pink-bg:   #FCE7F3; --adm-tone-pink-fg:   #BE185D;
+    --adm-tone-purple-bg: #EDE9FE; --adm-tone-purple-fg: #6D28D9;
   }
-  .admin-game-theme,
-  .admin-game-theme h1,
-  .admin-game-theme h2,
-  .admin-game-theme h3,
-  .admin-game-theme h4 {
-    font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+  [data-theme='night'] .admin-game-theme {
+    --adm-glass-bg: linear-gradient(145deg, rgba(255, 255, 255, 0.1) 0%, rgba(255, 255, 255, 0.05) 55%, rgba(255, 255, 255, 0.08) 100%);
+    --adm-glass-bg-hover: linear-gradient(145deg, rgba(255, 255, 255, 0.14) 0%, rgba(255, 255, 255, 0.08) 100%);
+    --adm-glass-border: rgba(255, 255, 255, 0.14);
+    --adm-glass-edge: rgba(0, 0, 0, 0.2);
+    --adm-glass-inset: inset 0 1px 0 rgba(255, 255, 255, 0.1);
+    --adm-glass-shadow: 0 10px 28px rgba(0, 0, 0, 0.35);
+    --adm-glass-shadow-hover: 0 18px 40px rgba(0, 0, 0, 0.45);
+    --adm-soft-bg: rgba(255, 255, 255, 0.05);
+    --adm-track: rgba(255, 255, 255, 0.12);
+    --adm-tone-orange-bg: rgba(217, 119, 87, 0.2);  --adm-tone-orange-fg: #F0A583;
+    --adm-tone-blue-bg:   rgba(59, 130, 246, 0.2);  --adm-tone-blue-fg:   #93C5FD;
+    --adm-tone-green-bg:  rgba(16, 185, 129, 0.2);  --adm-tone-green-fg:  #6EE7B7;
+    --adm-tone-yellow-bg: rgba(245, 158, 11, 0.2);  --adm-tone-yellow-fg: #FCD34D;
+    --adm-tone-pink-bg:   rgba(236, 72, 153, 0.2);  --adm-tone-pink-fg:   #F9A8D4;
+    --adm-tone-purple-bg: rgba(139, 92, 246, 0.22); --adm-tone-purple-fg: #C4B5FD;
   }
-  .admin-game-theme .admin-game-display,
-  .admin-game-theme .studio-display {
-    font-family: 'Outfit', 'Plus Jakarta Sans', system-ui, sans-serif;
+  .admin-game-theme .admin-game-display {
+    font-family: 'Fraunces', serif;
     font-weight: 800;
-    letter-spacing: 0;
+    letter-spacing: -.3px;
   }
-  .admin-game-theme .admin-game-eyebrow,
-  .admin-game-theme .studio-eyebrow {
+  .admin-game-theme .admin-game-eyebrow {
     display: inline-flex; align-items: center; gap: 8px;
     font-size: 10.5px; font-weight: 800;
     letter-spacing: 0.16em; text-transform: uppercase;
-    color: #053541;
+    color: var(--zt-accent-text);
   }
-  .admin-game-theme .admin-game-eyebrow::before,
-  .admin-game-theme .studio-eyebrow::before {
+  .admin-game-theme .admin-game-eyebrow::before {
     content: ''; width: 22px; height: 3px;
-    border-radius: 2px; background: #D97757;
+    border-radius: 2px; background: var(--zt-accent);
   }
-  /* Sticker card — white surface with 2px navy border + hard offset shadow.
-   * Mirrors .zx-card from /games. Applied to .admin-game-card and remaps the
-   * legacy .studio-card class so older admin pages inherit the look without
-   * file-by-file edits. */
-  .admin-game-theme .admin-game-card,
-  .admin-game-theme .studio-card {
-    background: #FFFFFF;
-    border: 2px solid #0F1B2D;
-    border-radius: 22px;
-    box-shadow: 0 2px 0 #0F1B2D;
-    transition: transform .12s ease, box-shadow .12s ease;
+  /* Glass card. */
+  .admin-game-theme .admin-game-card {
+    background: var(--adm-glass-bg);
+    border: 1px solid var(--adm-glass-border);
+    border-radius: 20px;
+    box-shadow: var(--adm-glass-inset), 0 0 0 1px var(--adm-glass-edge), var(--adm-glass-shadow);
+    transition: transform .22s cubic-bezier(.2, .8, .3, 1), box-shadow .25s ease, background .3s ease;
   }
-  .admin-game-theme .admin-game-card.is-pressable:hover,
-  .admin-game-theme .studio-card:hover {
-    transform: translateY(1px);
-    box-shadow: 0 1px 0 #0F1B2D, 0 10px 24px -16px rgba(15,27,45,0.4);
+  @media (hover: hover) {
+    .admin-game-theme .admin-game-card.is-pressable:hover {
+      transform: translateY(-3px);
+      background: var(--adm-glass-bg-hover);
+      box-shadow: var(--adm-glass-inset), 0 0 0 1px var(--adm-glass-edge), var(--adm-glass-shadow-hover);
+    }
   }
-  .admin-game-theme .admin-game-card-soft,
-  .admin-game-theme .studio-card-soft {
-    background: #FFFFFF;
-    border: 1.5px solid #D8D0BC;
-    border-radius: 18px;
+  .admin-game-theme .admin-game-card.is-pressable:active { transform: scale(.985); }
+  .admin-game-theme .admin-game-card-soft {
+    background: var(--adm-soft-bg);
+    border: 1px solid var(--zt-line);
+    border-radius: 16px;
   }
-  /* Sticker pill button */
-  .admin-game-theme .admin-game-btn-primary,
-  .admin-game-theme .studio-btn-primary {
+  .admin-game-theme .admin-game-btn-primary {
     display: inline-flex; align-items: center; justify-content: center; gap: 8px;
-    background: #D97757; color: #FFFFFF;
-    border: 2px solid #0F1B2D; border-radius: 14px;
+    background: linear-gradient(180deg, var(--zt-accent) 0%, var(--zt-accent-deep) 100%);
+    color: var(--zt-on-accent);
+    border: 1px solid transparent; border-radius: 12px;
     padding: 10px 18px; font-weight: 800;
-    box-shadow: 0 3px 0 #0F1B2D;
-    transition: transform 80ms ease, box-shadow 80ms ease, background .15s ease;
+    box-shadow: 0 8px 18px rgba(0, 0, 0, 0.16), inset 0 1px 0 rgba(255, 255, 255, 0.3);
+    transition: transform .15s ease, box-shadow .15s ease, filter .15s ease;
   }
-  .admin-game-theme .admin-game-btn-primary:hover:not(:disabled),
-  .admin-game-theme .studio-btn-primary:hover:not(:disabled) {
-    transform: translateY(1px); box-shadow: 0 2px 0 #0F1B2D;
+  .admin-game-theme .admin-game-btn-primary:hover:not(:disabled) {
+    transform: translateY(-1px); filter: brightness(1.05);
   }
-  .admin-game-theme .admin-game-btn-primary:active,
-  .admin-game-theme .studio-btn-primary:active {
-    transform: translateY(3px); box-shadow: 0 0 0 #0F1B2D;
-  }
-  .admin-game-theme .admin-game-btn-ghost,
-  .admin-game-theme .studio-btn-ghost {
+  .admin-game-theme .admin-game-btn-primary:active:not(:disabled) { transform: translateY(0); }
+  .admin-game-theme .admin-game-btn-primary:disabled { opacity: .55; cursor: not-allowed; }
+  .admin-game-theme .admin-game-btn-ghost {
     display: inline-flex; align-items: center; justify-content: center; gap: 8px;
-    background: #FFFFFF; color: #0F1B2D;
-    border: 2px solid #0F1B2D; border-radius: 14px;
+    background: var(--adm-glass-bg); color: var(--zt-text);
+    border: 1px solid var(--zt-line); border-radius: 12px;
     padding: 9px 16px; font-weight: 700;
-    box-shadow: 0 3px 0 #0F1B2D;
-    transition: transform 80ms ease, box-shadow 80ms ease;
+    box-shadow: var(--adm-glass-inset);
+    transition: transform .15s ease, background .15s ease, border-color .15s ease;
   }
   .admin-game-theme .admin-game-btn-ghost:hover {
-    transform: translateY(1px); box-shadow: 0 2px 0 #0F1B2D;
+    transform: translateY(-1px);
+    background: var(--adm-glass-bg-hover);
+    border-color: var(--zt-accent);
   }
-  .admin-game-theme .admin-game-btn-ghost:active {
-    transform: translateY(3px); box-shadow: 0 0 0 #0F1B2D;
-  }
-  .admin-game-theme .admin-game-input,
-  .admin-game-theme .studio-input {
-    width: 100%; background: #FFFFFF;
-    border: 2px solid #0F1B2D; color: #0F1B2D;
+  .admin-game-theme .admin-game-btn-ghost:active { transform: translateY(0); }
+  .admin-game-theme .admin-game-input {
+    width: 100%; background: var(--zt-card);
+    border: 1.5px solid var(--zt-card-border); color: var(--zt-text);
     border-radius: 12px; padding: 9px 12px;
-    transition: box-shadow .15s ease;
+    transition: box-shadow .15s ease, border-color .15s ease;
   }
-  .admin-game-theme .admin-game-input:focus,
-  .admin-game-theme .studio-input:focus {
-    outline: none; box-shadow: 0 0 0 3px rgba(217,119,87,0.25);
+  .admin-game-theme .admin-game-input:focus {
+    outline: none; border-color: var(--zt-accent);
+    box-shadow: 0 0 0 3px rgba(217, 119, 87, 0.25);
   }
-  .admin-game-theme .admin-game-label,
-  .admin-game-theme .studio-label {
+  .admin-game-theme .admin-game-label {
     display: block; font-size: 11px; font-weight: 800;
     text-transform: uppercase; letter-spacing: .8px;
-    color: #4A5A6E; margin-bottom: 6px;
+    color: var(--zt-text-muted); margin-bottom: 6px;
   }
-  /* Solid pill badge — slate-900 with white text, à la "8 GAMES" */
-  .admin-game-theme .admin-game-pill,
-  .admin-game-theme .studio-badge {
+  /* Solid pill — the sidebar colour, which is dark in every theme. */
+  .admin-game-theme .admin-game-pill {
     display: inline-flex; align-items: center; gap: 6px;
     padding: 4px 10px; border-radius: 999px;
     font-size: 10px; font-weight: 800;
     letter-spacing: .08em; text-transform: uppercase;
-    background: #0F172A; color: #FFFFFF;
+    background: var(--zt-sidebar-bg); color: #FFFFFF;
   }
-  .admin-game-theme .admin-game-pill-accent,
-  .admin-game-theme .studio-badge-accent {
-    background: #D97757; color: #FFFFFF;
+  .admin-game-theme .admin-game-pill-accent {
+    background: var(--zt-accent); color: var(--zt-on-accent);
   }
   .admin-game-theme .admin-game-pill-outline {
-    background: #FFFFFF; color: #0F1B2D;
-    border: 2px solid #0F1B2D;
-    box-shadow: 0 2px 0 #0F1B2D;
+    background: var(--adm-soft-bg); color: var(--zt-text);
+    border: 1px solid var(--zt-line);
   }
-  /* Pastel mascot tile — square with 2px navy border and a soft fill */
+  /* Tinted icon tile. */
   .admin-game-theme .admin-game-tile {
     display: grid; place-items: center;
-    border: 2px solid #0F1B2D; border-radius: 18px;
-    box-shadow: 0 2px 0 #0F1B2D;
+    border: 1px solid var(--adm-glass-edge); border-radius: 14px;
+    box-shadow: var(--adm-glass-inset);
   }
-  .admin-game-theme .admin-game-tile.tone-orange { background: #F8EADF; color: #A3422E; }
-  .admin-game-theme .admin-game-tile.tone-blue   { background: #DBEAFE; color: #1D4ED8; }
-  .admin-game-theme .admin-game-tile.tone-green  { background: #D1FAE5; color: #047857; }
-  .admin-game-theme .admin-game-tile.tone-yellow { background: #FEF3C7; color: #B45309; }
-  .admin-game-theme .admin-game-tile.tone-pink   { background: #FCE7F3; color: #BE185D; }
-  .admin-game-theme .admin-game-tile.tone-purple { background: #EDE9FE; color: #6D28D9; }
-  /* Progress bar — bordered black outline like /games */
+  .admin-game-theme .admin-game-tile.tone-orange { background: var(--adm-tone-orange-bg); color: var(--adm-tone-orange-fg); }
+  .admin-game-theme .admin-game-tile.tone-blue   { background: var(--adm-tone-blue-bg);   color: var(--adm-tone-blue-fg); }
+  .admin-game-theme .admin-game-tile.tone-green  { background: var(--adm-tone-green-bg);  color: var(--adm-tone-green-fg); }
+  .admin-game-theme .admin-game-tile.tone-yellow { background: var(--adm-tone-yellow-bg); color: var(--adm-tone-yellow-fg); }
+  .admin-game-theme .admin-game-tile.tone-pink   { background: var(--adm-tone-pink-bg);   color: var(--adm-tone-pink-fg); }
+  .admin-game-theme .admin-game-tile.tone-purple { background: var(--adm-tone-purple-bg); color: var(--adm-tone-purple-fg); }
   .admin-game-theme .admin-game-progress {
-    height: 8px; border: 1.5px solid #0F1B2D;
-    background: #EFE9DB; border-radius: 999px; overflow: hidden;
+    height: 8px; background: var(--adm-track);
+    border-radius: 999px; overflow: hidden;
   }
   .admin-game-theme .admin-game-progress > span {
     display: block; height: 100%;
-    background: #D97757; border-radius: 999px;
+    background: var(--zt-accent); border-radius: 999px;
   }
-  /* Sidebar nav active state — orange sticker */
+  /* "Current" pill for in-page lists (AdminSettings' section rail) — the
+     same accent pill the sidebar and the tab row paint. */
   .admin-game-theme .admin-game-nav-active {
-    background: #D97757 !important;
-    color: #FFFFFF !important;
-    border: 2px solid #0F1B2D;
-    box-shadow: 0 2px 0 #0F1B2D;
+    background: linear-gradient(180deg, var(--zt-accent) 0%, var(--zt-accent-deep) 100%) !important;
+    color: var(--zt-on-accent) !important;
+    border-color: transparent;
+    box-shadow: 0 6px 14px rgba(0, 0, 0, 0.16), inset 0 1px 0 rgba(255, 255, 255, 0.36);
   }
-  /* Hero strip — dark navy with cream accent */
-  .admin-game-theme .admin-game-hero,
-  .admin-game-theme .studio-hero {
-    background: #0F172A; color: #FFFFFF;
-    border: 2px solid #0F1B2D; border-radius: 22px;
-    box-shadow: 0 3px 0 #0F1B2D;
+  /* Hero strip — the sidebar gradient, dark in every theme. */
+  .admin-game-theme .admin-game-hero {
+    background: var(--hero-gradient); color: #FFFFFF;
+    border: 1px solid rgba(255, 255, 255, 0.08); border-radius: 20px;
+    box-shadow: 0 12px 30px rgba(0, 0, 0, 0.18);
   }
   .admin-game-theme .admin-game-flame {
     animation: zx-flame 1.4s ease-in-out infinite;
@@ -4092,6 +4029,11 @@ body {
   }
   @media (prefers-reduced-motion: reduce) {
     .admin-game-theme .admin-game-flame { animation: none !important; }
+    .admin-game-theme .admin-game-card,
+    .admin-game-theme .admin-game-btn-primary,
+    .admin-game-theme .admin-game-btn-ghost { transition: none; }
+    .admin-game-theme .admin-game-card.is-pressable:hover,
+    .admin-game-theme .admin-game-card.is-pressable:active { transform: none; }
   }
 
   .theme-accent-bg    { background-color: var(--accent-bg); }

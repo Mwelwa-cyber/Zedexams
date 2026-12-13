@@ -448,7 +448,7 @@ export default function AdminSettings() {
         <div className="fixed inset-x-3 bottom-3 z-40 md:left-[17.5rem] md:right-8">
           <div
             className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border-2 px-4 py-3 shadow-elev-xl backdrop-blur"
-            style={{ background: 'rgba(255,255,255,0.96)', borderColor: '#0F1B2D' }}
+            style={{ background: 'var(--zt-card)', borderColor: 'var(--zt-line)' }}
           >
             <p className="text-sm font-black theme-text">
               {changedKeys.length} unsaved change{changedKeys.length === 1 ? '' : 's'}
@@ -558,7 +558,7 @@ function CategoryRail({ filtered, activeId, onSelect, searching }) {
                   <Icon as={CATEGORY_ICONS[category.icon] || Settings} size="sm" />
                   <span className="flex-1 truncate">{category.label}</span>
                   {searching && matches > 0 && (
-                    <span className="rounded-full px-1.5 text-[10px] font-black" style={{ background: '#D97757', color: '#fff' }}>
+                    <span className="rounded-full px-1.5 text-[10px] font-black" style={{ background: 'var(--zt-accent)', color: 'var(--zt-on-accent)' }}>
                       {matches}
                     </span>
                   )}
@@ -708,7 +708,7 @@ function ActivityCard({ rows = [], compact = false }) {
         <ul className="space-y-2">
           {rows.slice(0, compact ? 5 : 8).map((r) => (
             <li key={r.id} className="flex items-start gap-2.5 rounded-xl border theme-border p-2.5">
-              <span className="mt-1.5 h-2 w-2 shrink-0 rounded-full" style={{ background: '#D97757' }} />
+              <span className="mt-1.5 h-2 w-2 shrink-0 rounded-full" style={{ background: 'var(--zt-accent)' }} />
               <div className="min-w-0">
                 <p className="truncate text-xs font-bold theme-text">
                   {r.actorEmail || r.actorUid || 'System'}

@@ -8,7 +8,7 @@
  * invisible from the rule alone — it lives in which component renders.
  */
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { render, screen } from '@testing-library/react'
+import { render, screen, fireEvent, waitFor } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 
 vi.mock('../../firebase/config', () => ({ default: {}, auth: {}, db: {} }))
@@ -94,5 +94,43 @@ describe('LearnerGradeGate', () => {
     mount()
     expect(app()).toBeInTheDocument()
     expect(waitlist()).toBeNull()
+  })
+
+  describe('an admin previewing the learner side', () => {
+    const updateLearnerGrade = vi.fn(async (grade) => { mockAuth.userProfile = { grade } })
+
+    beforeEach(() => {
+      updateLearnerGrade.mockClear()
+      mockAuth = { isLearner: false, isAdmin: true, logout: mockLogout, updateLearnerGrade, userProfile: {} }
+    })
+
+    it('asks which grade to view as instead of opening an empty learner app', () => {
+      mount()
+      expect(app()).toBeNull()
+      expect(screen.getByRole('heading', { name: /view the learner side as/i })).toBeInTheDocument()
+      for (const g of GRADES) expect(screen.getByRole('button', { name: new RegExp(`Grade ${g}`) })).toBeInTheDocument()
+    })
+
+    it('saves the picked grade on the admin profile', async () => {
+      mount()
+      fireEvent.click(screen.getByRole('button', { name: new RegExp(`Grade ${OPEN_GRADE}`) }))
+      await waitFor(() => expect(updateLearnerGrade).toHaveBeenCalledWith(OPEN_GRADE))
+    })
+
+    it('shows the app with a preview strip once a grade is set, even a grade not yet open', () => {
+      mockAuth.userProfile = { grade: PAUSED_GRADE ?? OPEN_GRADE }
+      mount()
+      expect(app()).toBeInTheDocument()
+      expect(waitlist()).toBeNull()
+      expect(screen.getByRole('region', { name: /admin preview/i })).toHaveTextContent(`Grade ${PAUSED_GRADE ?? OPEN_GRADE}`)
+      expect(screen.getByRole('link', { name: /back to admin/i })).toHaveAttribute('href', '/admin')
+    })
+
+    it('"Change grade" reopens the picker', () => {
+      mockAuth.userProfile = { grade: OPEN_GRADE }
+      mount()
+      fireEvent.click(screen.getByRole('button', { name: /change grade/i }))
+      expect(screen.getByRole('heading', { name: /view the learner side as/i })).toBeInTheDocument()
+    })
   })
 })
