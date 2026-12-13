@@ -7,10 +7,9 @@ author: ZedExams Team
 tags: [grade-9, english, ecz, exam-tips]
 ---
 
-After grading thousands of Grade 9 ECZ English mock papers, the same
-ten mistakes show up again and again. Each one costs roughly 2–4
-marks. Fix all ten and that's a full grade-band jump for most
-learners.
+The same ten mistakes show up again and again on the Grade 9 ECZ
+English paper. Each one can cost a few marks, and each one is a habit
+you can change.
 
 ## 1. Skipping the comprehension passage
 

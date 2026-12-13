@@ -58,7 +58,7 @@ export default function BlogIndex() {
     <div className="min-h-screen theme-bg pb-16">
       <SeoHelmet
         title="ZedExams Blog — CBC revision, ECZ tips, and study habits"
-        description="Practical revision guides, ECZ exam tips, and study-habit advice for Zambian Grade 4–12 learners. New posts every week."
+        description="Practical revision guides, ECZ exam tips, and study-habit advice for Zambian Grade 4–12 learners."
         path="/blog"
       />
 
@@ -71,7 +71,7 @@ export default function BlogIndex() {
           <h1 className="text-white text-3xl sm:text-4xl font-black mt-1">Notes from the classroom</h1>
           <p className="text-white/85 text-sm sm:text-base mt-2 max-w-2xl">
             Practical revision guides, ECZ exam tips, and study habits — written
-            for Zambian classrooms. New posts most weeks.
+            for Zambian classrooms.
           </p>
         </div>
       </header>

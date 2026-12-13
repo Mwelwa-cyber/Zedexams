@@ -131,7 +131,7 @@ export default function BlogPost() {
         <p className="theme-text-muted text-sm text-center">
           More posts on the <Link to="/blog" className="theme-accent-text font-bold underline">blog index</Link>
           {' · '}
-          Practising on ZedExams? <Link to="/" className="theme-accent-text font-bold underline">Create a free account</Link>.
+          Practising on ZedExams? <Link to="/register" className="theme-accent-text font-bold underline">Create a free account</Link>.
         </p>
       </article>
     </div>
