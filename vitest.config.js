@@ -27,6 +27,13 @@ export default defineConfig({
     globals: true,
     setupFiles: ['./src/test/setup.js'],
     css: false,
+    // Vitest's 5 s default is too tight for the heavy jsdom specs on a slow or
+    // loaded machine (a 4-core Windows laptop running the whole suite): in one
+    // full run six specs that all pass alone timed out, and a different six
+    // the run before. 15 s absorbs that without hiding a real hang, which
+    // would still fail, just later. A spec that needs a strict budget keeps
+    // its own explicit one (see teacherRoutes.spec.jsx).
+    testTimeout: 15_000,
     // Only `.spec.` files are Vitest tests. This is what keeps the existing
     // `.test.js` node scripts out of the runner.
     include: ['src/**/*.spec.{js,jsx}'],

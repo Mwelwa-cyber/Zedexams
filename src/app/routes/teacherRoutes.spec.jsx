@@ -13,7 +13,7 @@
  * them needs to load for the question "is this inside TeacherLayout?" to be
  * answered.
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { describe, it, expect, vi, beforeAll, beforeEach } from 'vitest'
 import { Suspense } from 'react'
 import { render, screen, cleanup } from '@testing-library/react'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
@@ -109,6 +109,9 @@ const shellRoot = () => document.querySelector('[data-teacher-shell]')
  * changed nothing near it, which teaches whoever is watching to re-run rather
  * than read.
  *
+ * (The one-time load is now paid in the beforeAll below, so this budget is for
+ * rendering the shell; the 1.5 s figure is kept as the strict check it was.)
+ *
  * 1500 ms covers the measured worst case with headroom and stops there. It is
  * raised HERE, at the one call site that needs it, rather than as a global
  * `testTimeout` or a `retry` — both of which would also cover the specs where
@@ -120,6 +123,15 @@ const shellRoot = () => document.querySelector('[data-teacher-shell]')
 const SHELL_LOAD_TIMEOUT_MS = 1500
 
 describe('every teacher route renders inside TeacherLayout', () => {
+  // Pay the one-time cost of loading TeacherLayout's lazy graph here, with room
+  // to spare, so the 1.5 s budget in each test measures rendering the shell and
+  // not whichever test happens to run first. The budget itself is unchanged.
+  beforeAll(async () => {
+    renderRoute(shellRoutes[0])
+    await screen.findByTestId('teacher-shell', {}, { timeout: 30_000 })
+    cleanup()
+  }, 40_000)
+
   beforeEach(() => {
     auth.isAdmin = false
   })
