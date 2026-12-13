@@ -32,7 +32,7 @@
  * required the whole paper to start.
  */
 
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 
 import { BAND_LABEL, barTone, chosenText, filterRows, reviewFilters, verdictBand } from '../lib/attemptMarking'
@@ -44,6 +44,7 @@ import { isExam } from '../lib/quizModes'
 import PaperContinueLock from '../../components/PaperContinueLock'
 import ProgressRing from './ProgressRing'
 import ZedReaction from './ZedReaction'
+import useSoundEffects from '../../../../hooks/useSoundEffects'
 import { IconBolt, IconBook, IconChevronDown, IconPlay } from './QuizIcons'
 import { OptionPicture, QuestionFigure, QuestionInstruction, QuestionStimulus } from './QuestionCard'
 import RichContent from '../../../../editor/RichContent'
@@ -187,6 +188,11 @@ export default function QuizResults({
   onOpenGame,
 }) {
   const [filter, setFilter] = useState('wrong')
+  // The finish cheer, once, as the results open. This screen is only ever
+  // reached by finishing a paper (PaperQuizPage sets it on submit), so it
+  // never cheers at an old result. Muted by the runner's speaker button.
+  const { playCheer } = useSoundEffects()
+  useEffect(() => { playCheer() }, [playCheer])
   const exam = isExam(mode)
   const showContinueLock = !exam && !unlocked && Number(freeSet?.remaining) > 0
   const band = verdictBand(marked.percent)

@@ -1,5 +1,5 @@
 /**
- * Lightweight sound-effects helper for results & study-path actions.
+ * Lightweight sound-effects helper for quizzes, results & study-path actions.
  *
  * Strategy:
  *   1. Try to play a short MP3/WAV from /sounds/ via HTMLAudioElement.
@@ -164,4 +164,90 @@ export function primeSounds() {
   if (ctx && ctx.state === 'suspended') {
     ctx.resume().catch(() => {})
   }
+}
+
+// ── Quiz answer cues ─────────────────────────────────────────────────────
+//
+// The right / wrong / finish sounds on the quiz screens. They are MADE here
+// with the Web Audio API rather than loaded from files: nothing to download,
+// so they work offline and in the Android app, and they start the instant the
+// answer lands. The tunes are the ones chosen from the sample page in
+// December 2026 — "Chime" for right, "Boop boop" for wrong (soft and kind,
+// never a buzzer at a child) and "Finish cheer" at the end.
+//
+// Same mute switch as everything else in this file, so muting on the quiz
+// also mutes the results page and the other way round.
+
+/** One note: `freq` Hz, starting `start` s from now, lasting `dur` s. */
+function note(ctx, freq, start, dur, type = 'sine', vol = 0.25) {
+  const osc = ctx.createOscillator()
+  const gain = ctx.createGain()
+  const t = ctx.currentTime + start
+  osc.type = type
+  osc.frequency.setValueAtTime(freq, t)
+  gain.gain.setValueAtTime(0, t)
+  gain.gain.linearRampToValueAtTime(vol, t + 0.01)
+  gain.gain.exponentialRampToValueAtTime(0.001, t + dur)
+  osc.connect(gain).connect(ctx.destination)
+  osc.start(t)
+  osc.stop(t + dur + 0.05)
+}
+
+/** Note lists: [freq, start, dur, type, vol]. */
+export const QUIZ_CUES = Object.freeze({
+  // Chime — two happy notes.
+  right: [[784, 0, 0.15, 'sine', 0.25], [1047, 0.12, 0.35, 'sine', 0.25]],
+  // Boop boop — two soft notes going down.
+  wrong: [[392, 0, 0.18, 'sine', 0.25], [294, 0.18, 0.3, 'sine', 0.25]],
+  // Finish cheer — a short fanfare.
+  cheer: [
+    [523, 0, 0.15, 'square', 0.1], [523, 0.15, 0.15, 'square', 0.1], [523, 0.3, 0.15, 'square', 0.1],
+    [659, 0.45, 0.4, 'square', 0.1], [523, 0.85, 0.2, 'square', 0.1], [659, 1.05, 0.2, 'square', 0.1],
+    [784, 1.25, 0.7, 'square', 0.1],
+  ],
+})
+
+function playCue(name) {
+  if (safeGet()) return
+  const ctx = getCtx()
+  if (!ctx) return
+  try {
+    if (ctx.state === 'suspended') ctx.resume().catch(() => {})
+    QUIZ_CUES[name].forEach(([f, s, d, type, vol]) => note(ctx, f, s, d, type, vol))
+  } catch { /* audio is a nicety — never throw into a quiz */ }
+}
+
+export function playRight() { playCue('right') }
+export function playWrong() { playCue('wrong') }
+export function playCheer() { playCue('cheer') }
+
+/**
+ * Start the audio on the learner's next tap.
+ *
+ * iPhone and iPad (and Chrome's autoplay rule) only let Web Audio start
+ * inside a user gesture. A quiz's first sound often lands AFTER an await —
+ * the daily quiz waits for the server's verdict — by which time the gesture
+ * is over. So the quiz screens call this on mount: it listens for the first
+ * tap or key anywhere on the page, creates/resumes the audio there, and stops
+ * listening once the audio is running. If it never starts, nothing breaks;
+ * the quiz is simply quiet.
+ *
+ * On iPhone the ring/silent switch still silences these sounds, which is the
+ * behaviour a phone in a classroom should have.
+ */
+let unlockInstalled = false
+const UNLOCK_EVENTS = ['touchend', 'click', 'keydown']
+export function unlockOnFirstTap() {
+  if (unlockInstalled || typeof document === 'undefined') return
+  unlockInstalled = true
+  const unlock = () => {
+    const ctx = getCtx()
+    if (!ctx) { stop(); return }
+    if (ctx.state === 'running') { stop(); return }
+    ctx.resume().then(() => { if (ctx.state === 'running') stop() }).catch(() => {})
+  }
+  function stop() {
+    UNLOCK_EVENTS.forEach((e) => document.removeEventListener(e, unlock, true))
+  }
+  UNLOCK_EVENTS.forEach((e) => document.addEventListener(e, unlock, true))
 }

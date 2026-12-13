@@ -24,6 +24,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 
 import useBackHandler from '../../../../shared/hooks/useBackHandler'
+import SoundToggle from '../../../../shared/components/SoundToggle'
+import useSoundEffects from '../../../../hooks/useSoundEffects'
 import { QUIZ_MODE, isExam } from '../lib/quizModes'
 import { formatClock, remainingSeconds, timerTone } from '../lib/examClock'
 import { buildGrid, gridSummary, isLastQuestion, nextIndex, prevIndex, submitSheetLines } from '../lib/reviewGrid'
@@ -116,6 +118,7 @@ export default function QuizRunner({
   const [streak, setStreak] = useState(0)
   const [showResumed, setShowResumed] = useState(resumed)
   const scrollRef = useRef(null)
+  const { playRight, playWrong } = useSoundEffects()
 
   const exam = isExam(mode)
   const total = questions.length
@@ -190,6 +193,9 @@ export default function QuizRunner({
     if (exam) return
     // Practice: the option locks and the coaching opens. A correct answer
     // celebrates; a wrong one shakes once and stops (§3).
+    // The sound plays inside the tap, so it starts even on iPhone.
+    if (wasCorrect) playRight()
+    else playWrong()
     if (wasCorrect) {
       setStreak((s) => {
         const next = s + 1
@@ -202,7 +208,7 @@ export default function QuizRunner({
       setShakingIndex(index)
       setTimeout(() => setShakingIndex(null), 480)
     }
-  }, [question, isRevealed, onChoose, exam])
+  }, [question, isRevealed, onChoose, exam, playRight, playWrong])
 
   const goTo = useCallback((index) => {
     onNavigate(Math.max(0, Math.min(total - 1, index)))
@@ -249,6 +255,10 @@ export default function QuizRunner({
               <div className="pq-mode-pill is-practice">Practice</div>
             )}
             <div style={{ flex: 1 }} />
+            {/* Mute for the right / wrong sounds and the finish cheer. Shown
+                in an exam too: it has no answer sounds, but the cheer at the
+                end still plays. */}
+            <SoundToggle className="pq-icon-btn is-ghost" size="md" />
             <button
               type="button"
               className="pq-icon-btn is-ghost"
