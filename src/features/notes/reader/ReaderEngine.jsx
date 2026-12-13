@@ -35,6 +35,9 @@ import {
 import ReaderBlock, { InlineText, MathText, ZED_ART } from './ReaderBlock'
 import NoteSidePanel, { noteSectionId } from './NoteSidePanel'
 import LearnerBackButton from '../../../shared/components/LearnerBackButton'
+import ReadingSettings from './ReadingSettings'
+import { useReadingPrefs } from './useReadingPrefs'
+import { readingClassName, readingScale } from './readingPrefsCore'
 
 /** Word-explainer bottom sheet (prototype .word-sheet). */
 function WordSheet({ entry, onClose }) {
@@ -170,12 +173,22 @@ export default function ReaderEngine({
 
   const hasKeywords = glossary.size > 0
 
+  // Reading settings (text size, font, page style) — remembered on this
+  // device and applied to the note body only, so the back row, the mode
+  // switch and the side panel keep their size whatever the learner picks.
+  const [readingPrefs, setReadingPrefs] = useReadingPrefs()
+  const bodyClass = ['lhx-note-body', readingClassName(readingPrefs)].filter(Boolean).join(' ')
+  const bodyStyle = { '--rp-scale': readingScale(readingPrefs.size) }
+
   return (
     <div className="lhx">
       <div className="lhx-note-prog" aria-hidden="true"><i style={{ width: `${progress}%` }} /></div>
       <div className="lhx-page" style={{ paddingBottom: 40 }}>
-        <div className="lhx-back-row">
-          <LearnerBackButton label={backLabel} onClick={onBack} />
+        <div className="lhx-note-toprow">
+          <div className="lhx-back-row">
+            <LearnerBackButton label={backLabel} onClick={onBack} />
+          </div>
+          <ReadingSettings prefs={readingPrefs} onChange={setReadingPrefs} />
         </div>
 
         <div>
@@ -204,7 +217,7 @@ export default function ReaderEngine({
           )}
         </div>
 
-        <div>
+        <div className={bodyClass} style={bodyStyle} data-testid="note-body">
           {/* Revise hoists the key points above the note body. They are
               POSITIONED here, never re-entered — the same keypoints
               block the author wrote once. */}
