@@ -104,102 +104,110 @@ export default function LearnerProfilePage() {
         </button>
       </div>
 
-      <div className="lhx-prof-hero">
-        <div className="lhx-prof-ava">
-          {userProfile?.avatarCharacter ? (
-            <CharacterAvatar characterId={userProfile.avatarCharacter} className="w-full h-full" />
-          ) : (
-            <span aria-hidden="true">{(firstName || 'Z').charAt(0).toUpperCase()}</span>
-          )}
-        </div>
-        <div className="lhx-prof-name">{userProfile?.displayName || 'Learner'}</div>
-        {subLine && <div className="lhx-prof-sub">{subLine}</div>}
-        {guardianVerified && <div className="lhx-prof-verify">✅ Guardian verified</div>}
-      </div>
-
-      <div className="lhx-prof-stats">
-        <div className="lhx-prof-stat"><b>{level?.level ?? 1}</b><span>LEVEL</span></div>
-        <div className="lhx-prof-stat"><b>🔥 {streak}</b><span>DAY STREAK</span></div>
-        <div className="lhx-prof-stat"><b>{earnedCount}</b><span>BADGES</span></div>
-      </div>
-
-      <div className="lhx-prof-xp">
-        <div className="lhx-prof-xp-top">
-          <span>Level {level?.level ?? 1} · {level?.title || 'Beginner'}</span>
-          <span>
-            {level?.nextLevel
-              ? `${level.totalXp} / ${level.nextLevel.threshold} XP`
-              : `${level?.totalXp ?? 0} XP`}
-          </span>
-        </div>
-        <div className="lhx-prof-xp-bar" role="progressbar" aria-valuenow={level?.progress ?? 0} aria-valuemin={0} aria-valuemax={100} aria-label="Progress to the next level">
-          <i style={{ width: `${level?.progress ?? 0}%` }} />
-        </div>
-        {level?.nextLevel && (
-          <div style={{ fontSize: '11.5px', color: 'var(--lhx-muted)', fontWeight: 700, marginTop: 8 }}>
-            {level.xpRemaining} XP to Level {level.nextLevel.level} 🚀
+      {/* Two groups so a desktop can set the identity card beside the
+          achievements instead of stacking six blocks down the middle of
+          the screen. On a phone both are plain columns, in this order. */}
+      <div className="lhx-prof-grid">
+        <div className="lhx-prof-side">
+          <div className="lhx-prof-hero">
+            <div className="lhx-prof-ava">
+              {userProfile?.avatarCharacter ? (
+                <CharacterAvatar characterId={userProfile.avatarCharacter} className="w-full h-full" />
+              ) : (
+                <span aria-hidden="true">{(firstName || 'Z').charAt(0).toUpperCase()}</span>
+              )}
+            </div>
+            <div className="lhx-prof-name">{userProfile?.displayName || 'Learner'}</div>
+            {subLine && <div className="lhx-prof-sub">{subLine}</div>}
+            {guardianVerified && <div className="lhx-prof-verify">✅ Guardian verified</div>}
           </div>
-        )}
-      </div>
 
-      <section aria-label="Achievements">
-        <div className="lhx-section-head">
-          <h2 className="lhx-section-title">Achievements</h2>
-        </div>
-        <div className="lhx-badge-shelf">
-          {shelf.map((b) => {
-            const earned = Boolean(earnedBadges?.[b.id])
-            return (
-              <div key={b.id} className="lhx-badge-chip">
-                <div className={`lhx-badge-medal ${earned ? '' : 'is-locked'}`} aria-hidden="true">
-                  {earned ? b.icon : '🔒'}
-                </div>
-                <div className="lhx-badge-name">{b.name}</div>
+          <div className="lhx-prof-stats">
+            <div className="lhx-prof-stat"><b>{level?.level ?? 1}</b><span>LEVEL</span></div>
+            <div className="lhx-prof-stat"><b>🔥 {streak}</b><span>DAY STREAK</span></div>
+            <div className="lhx-prof-stat"><b>{earnedCount}</b><span>BADGES</span></div>
+          </div>
+
+          <div className="lhx-prof-xp">
+            <div className="lhx-prof-xp-top">
+              <span>Level {level?.level ?? 1} · {level?.title || 'Beginner'}</span>
+              <span>
+                {level?.nextLevel
+                  ? `${level.totalXp} / ${level.nextLevel.threshold} XP`
+                  : `${level?.totalXp ?? 0} XP`}
+              </span>
+            </div>
+            <div className="lhx-prof-xp-bar" role="progressbar" aria-valuenow={level?.progress ?? 0} aria-valuemin={0} aria-valuemax={100} aria-label="Progress to the next level">
+              <i style={{ width: `${level?.progress ?? 0}%` }} />
+            </div>
+            {level?.nextLevel && (
+              <div style={{ fontSize: '11.5px', color: 'var(--lhx-muted)', fontWeight: 700, marginTop: 8 }}>
+                {level.xpRemaining} XP to Level {level.nextLevel.level} 🚀
               </div>
-            )
-          })}
+            )}
+          </div>
         </div>
-      </section>
+        <div className="lhx-prof-main">
+          <section aria-label="Achievements">
+            <div className="lhx-section-head">
+              <h2 className="lhx-section-title">Achievements</h2>
+            </div>
+            <div className="lhx-badge-shelf">
+              {shelf.map((b) => {
+                const earned = Boolean(earnedBadges?.[b.id])
+                return (
+                  <div key={b.id} className="lhx-badge-chip">
+                    <div className={`lhx-badge-medal ${earned ? '' : 'is-locked'}`} aria-hidden="true">
+                      {earned ? b.icon : '🔒'}
+                    </div>
+                    <div className="lhx-badge-name">{b.name}</div>
+                  </div>
+                )
+              })}
+            </div>
+          </section>
 
-      <section aria-label="This week">
-        <div className="lhx-section-head">
-          <h2 className="lhx-section-title">This week</h2>
-        </div>
-        <div className="lhx-prof-stats">
-          <div className="lhx-prof-stat"><b>{week.quizzes}</b><span>QUIZZES</span></div>
-          <div className="lhx-prof-stat"><b>{week.games}</b><span>GAMES</span></div>
-          <div className="lhx-prof-stat"><b>{week.topics}</b><span>TOPICS</span></div>
-        </div>
-      </section>
+          <section aria-label="This week">
+            <div className="lhx-section-head">
+              <h2 className="lhx-section-title">This week</h2>
+            </div>
+            <div className="lhx-prof-stats">
+              <div className="lhx-prof-stat"><b>{week.quizzes}</b><span>QUIZZES</span></div>
+              <div className="lhx-prof-stat"><b>{week.games}</b><span>GAMES</span></div>
+              <div className="lhx-prof-stat"><b>{week.topics}</b><span>TOPICS</span></div>
+            </div>
+          </section>
 
-      <div>
-        {/* My Progress is reached from Profile, as the mockup puts it. */}
-        <button
-          type="button"
-          className="lhx-btn lhx-btn-block"
-          style={{ background: 'var(--lhx-card)', color: 'var(--lhx-indigo-text)', boxShadow: 'var(--lhx-shadow)' }}
-          onClick={() => navigate('/progress')}
-        >
-          📈&nbsp; My Progress
-        </button>
-        <div style={{ height: 10 }} />
-        <button
-          type="button"
-          className="lhx-btn lhx-btn-block"
-          style={{ background: 'var(--lhx-card)', color: 'var(--lhx-indigo-text)', boxShadow: 'var(--lhx-shadow)' }}
-          onClick={() => navigate('/settings')}
-        >
-          ⚙️&nbsp; Settings
-        </button>
-        <div style={{ height: 10 }} />
-        <button
-          type="button"
-          className="lhx-btn lhx-btn-block"
-          style={{ background: 'var(--lhx-card)', color: 'var(--lhx-red)', boxShadow: 'var(--lhx-shadow)' }}
-          onClick={handleSignOut}
-        >
-          ↩︎&nbsp; Sign out
-        </button>
+          <div className="lhx-prof-links">
+            {/* My Progress is reached from Profile, as the mockup puts it. */}
+            <button
+              type="button"
+              className="lhx-btn lhx-btn-block"
+              style={{ background: 'var(--lhx-card)', color: 'var(--lhx-indigo-text)', boxShadow: 'var(--lhx-shadow)' }}
+              onClick={() => navigate('/progress')}
+            >
+              📈&nbsp; My Progress
+            </button>
+            <div style={{ height: 10 }} />
+            <button
+              type="button"
+              className="lhx-btn lhx-btn-block"
+              style={{ background: 'var(--lhx-card)', color: 'var(--lhx-indigo-text)', boxShadow: 'var(--lhx-shadow)' }}
+              onClick={() => navigate('/settings')}
+            >
+              ⚙️&nbsp; Settings
+            </button>
+            <div style={{ height: 10 }} />
+            <button
+              type="button"
+              className="lhx-btn lhx-btn-block"
+              style={{ background: 'var(--lhx-card)', color: 'var(--lhx-red)', boxShadow: 'var(--lhx-shadow)' }}
+              onClick={handleSignOut}
+            >
+              ↩︎&nbsp; Sign out
+            </button>
+          </div>
+        </div>
       </div>
     </LearnerShell>
   )

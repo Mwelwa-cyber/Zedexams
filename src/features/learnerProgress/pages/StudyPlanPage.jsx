@@ -96,7 +96,7 @@ export default function StudyPlanPage() {
   ]
 
   return (
-    <div>
+    <div className="lhx-sp">
       <SeoHelmet title="Study Plan" path="/study-plan" noIndex />
       <div className="lhx-back-row">
         <button type="button" className="lhx-back-btn" aria-label="Back to My Progress" onClick={goUp}>‹</button>
@@ -122,7 +122,7 @@ export default function StudyPlanPage() {
             </section>
           )}
 
-          <section className="lhx-section" aria-labelledby="lhx-focus-title">
+          <section className="lhx-section lhx-sp-focus" aria-labelledby="lhx-focus-title">
             <div className="lhx-section-head">
               <h2 id="lhx-focus-title" className="lhx-section-title">Focus on these first</h2>
             </div>
@@ -150,7 +150,7 @@ export default function StudyPlanPage() {
             )}
           </section>
 
-          <section className="lhx-section" aria-labelledby="lhx-today-title">
+          <section className="lhx-section lhx-sp-today" aria-labelledby="lhx-today-title">
             <div className="lhx-section-head">
               <h2 id="lhx-today-title" className="lhx-section-title">Today’s plan</h2>
             </div>

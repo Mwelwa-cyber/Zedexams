@@ -339,6 +339,11 @@
 
 @media (min-width: 640px) { .lhx-page { max-width: 620px; } }
 .lhx-cols { display: flex; flex-direction: column; gap: 20px; }
+/* Grouping wrappers the desktop layout splits into columns (see DESKTOP
+   LAYOUT at the end of this file). Below that width each is a plain
+   column carrying the page's own 20px gap, so wrapping changed nothing. */
+.lhx-home-top, .lhx-prof-grid, .lhx-prof-side, .lhx-prof-main { display: flex; flex-direction: column; gap: 20px; }
+.lhx-home-top:empty { display: none; }
 .lhx-colitem:empty { display: none; }
 
 /* Desktop (≥1000px, prototype breakpoint): the bottom nav becomes a
@@ -2203,3 +2208,110 @@ button.lhx-tt-altpill { cursor: pointer; }
 .lhx-term-chip-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .lhx-term-chip-caret { flex-shrink: 0; color: var(--lhx-faint); }
 .lhx-term-chip:active { transform: scale(0.97); }
+
+/* ═══════════════════════════════════════════════════════════════════
+ * DESKTOP LAYOUT (≥1100px)
+ *
+ * Until this block the desktop learner app was the phone app with a
+ * sidebar: one 780px column centred in whatever the monitor had left, one
+ * card per row. On a 1920px screen that is a strip down the middle with
+ * more empty page than content on either side of it.
+ *
+ * Two parts. (1) The shell gives the hub screens a WIDE column —
+ * `.lhx-page-wide`, chosen per route in learnerPageWidth.js — while single
+ * lists and reading screens keep the narrow one, because a row stretched
+ * to 1200px is worse than one at 800. (2) Each wide screen is then laid
+ * out in columns: here for the shared pieces (Home, Profile), and beside
+ * each feature's own rules for Games, Notes and Progress.
+ *
+ * It lives at the END of the file on purpose. The scaffold block near the
+ * top carried a desktop `.lhx-subjects` grid that never applied — the base
+ * rule further down has equal specificity and came later (the same thing
+ * that happened to Explore; see the note there). Down here nothing
+ * follows it.
+ *
+ * 1100, not the 1000 the sidebar appears at: between the two the column
+ * beside the sidebar is under 850px, which is too narrow to split.
+ * ═══════════════════════════════════════════════════════════════════ */
+@media (min-width: 1100px) {
+  .lhx-page.lhx-page-wide { max-width: 1160px; gap: 24px; }
+
+  /* The sidebar already carries the brand, so the topbar's copy of the
+     logo is a second one eight inches to the right of the first. */
+  .lhx-page-wide .lhx-topbar .lhx-logo { display: none; }
+  .lhx-page-wide .lhx-topbar { justify-content: flex-end; }
+  .lhx-page-wide .lhx-greeting { font-size: 30px; }
+
+  /* ── Home ──────────────────────────────────────────────────────
+     Resume card on the left, the countdown and Today's Quiz stacked on
+     the right. The quiz card takes whatever height is left so the two
+     columns end level: beside the countdown it is the second row, and
+     alone (no exams coming — the common case) it spans both. */
+  .lhx-home-top {
+    display: grid;
+    grid-template-columns: minmax(0, 1.55fr) minmax(300px, 1fr);
+    grid-template-rows: auto 1fr;
+    gap: 20px 24px;
+  }
+  .lhx-home-top > :is(.lhx-continue-hero, .lhx-continue) { grid-column: 1; grid-row: 1 / span 2; }
+  .lhx-home-top > :is(.lhx-exam-card, .lhx-daily-slim) { grid-column: 2; }
+  .lhx-home-top > .lhx-daily-slim:first-child,
+  .lhx-home-top > :is(.lhx-continue-hero, .lhx-continue):first-child + .lhx-daily-slim { grid-row: 1 / span 2; }
+  .lhx-home-top > :is(.lhx-continue-hero, .lhx-continue) {
+    display: flex; flex-direction: column; justify-content: center;
+    padding: 30px 32px;
+  }
+  .lhx-home-top .lhx-cc-title { font-size: 26px; }
+  .lhx-home-top .lhx-continue-hero .lhx-btn-block { width: auto; align-self: flex-start; min-width: 260px; }
+  .lhx-home-top > .lhx-daily-slim { padding: 20px 22px; }
+  /* Alone in its column the quiz card is a panel, not a row: a 76px
+     strip stretched to the resume card's height is mostly air. */
+  .lhx-home-top > .lhx-daily-slim:first-child,
+  .lhx-home-top > :is(.lhx-continue-hero, .lhx-continue):first-child + .lhx-daily-slim {
+    flex-direction: column; align-items: flex-start; justify-content: center;
+    gap: 14px; padding: 28px 30px;
+  }
+  .lhx-home-top > .lhx-daily-slim:first-child .lhx-ds-body,
+  .lhx-home-top > :first-child + .lhx-daily-slim .lhx-ds-body { flex: 0 1 auto; }
+  .lhx-home-top > .lhx-daily-slim:first-child .lhx-ds-icon,
+  .lhx-home-top > :first-child + .lhx-daily-slim .lhx-ds-icon { width: 64px; height: 64px; }
+  .lhx-home-top > .lhx-daily-slim:first-child .lhx-ds-icon img,
+  .lhx-home-top > :first-child + .lhx-daily-slim .lhx-ds-icon img { width: 54px; height: 54px; }
+  .lhx-home-top > .lhx-daily-slim:first-child .lhx-ds-title,
+  .lhx-home-top > :first-child + .lhx-daily-slim .lhx-ds-title { font-size: 21px; }
+  .lhx-home-top > .lhx-daily-slim:first-child .lhx-ds-sub,
+  .lhx-home-top > :first-child + .lhx-daily-slim .lhx-ds-sub { font-size: 13.5px; margin-top: 4px; }
+  .lhx-home-top > .lhx-daily-slim:first-child .lhx-play-pill,
+  .lhx-home-top > :first-child + .lhx-daily-slim .lhx-play-pill { padding: 12px 34px; font-size: 15px; }
+
+  /* The sidebar's logo was sized for the phone topbar it was copied from. */
+  .lhx-nav-brand img { height: 44px; }
+
+  .lhx-page-wide .lhx-explore { gap: 20px; }
+  .lhx-page-wide .lhx-tile { padding: 30px 12px 26px; }
+
+  .lhx-page-wide .lhx-subjects {
+    display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 20px;
+  }
+
+  /* ── Profile ───────────────────────────────────────────────────
+     The identity card and its numbers stay put on the left while the
+     longer column scrolls. */
+  .lhx-prof-grid {
+    display: grid; grid-template-columns: minmax(300px, 380px) minmax(0, 1fr);
+    gap: 28px; align-items: start;
+  }
+  .lhx-prof-side { position: sticky; top: 22px; }
+  .lhx-prof-main .lhx-badge-shelf {
+    display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr));
+    gap: 16px 10px; overflow: visible;
+  }
+  .lhx-prof-main .lhx-badge-chip { width: auto; }
+  .lhx-prof-links { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+  .lhx-prof-links > div { display: none; }
+  .lhx-prof-links .lhx-btn { padding: 0 10px; white-space: nowrap; }
+}
+@media (min-width: 1500px) {
+  .lhx-page.lhx-page-wide { max-width: 1280px; }
+  .lhx-page-wide .lhx-subjects { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}

@@ -106,3 +106,22 @@
 .lhx-sp-check.is-done .lhx-sp-box { background: var(--lhx-green-btn); border-color: var(--lhx-green-btn); }
 .lhx-sp-lbl { font-size: 13.5px; font-weight: 800; color: var(--lhx-ink); }
 .lhx-sp-check.is-done .lhx-sp-lbl { color: var(--lhx-muted); text-decoration: line-through; }
+
+/* ── Desktop (≥1100px) ─────────────────────────────────────────────
+ * Both screens were one column down the middle of the monitor. Progress
+ * puts the week beside the subject list; Study Plan puts what to work on
+ * beside today's checklist. */
+@media (min-width: 1100px) {
+  .lhx-page-wide .lhx-prog,
+  .lhx-page-wide .lhx-sp {
+    display: grid; grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 22px 28px; align-items: start;
+  }
+  .lhx-page-wide :is(.lhx-prog, .lhx-sp) > * { grid-column: 1 / -1; margin-bottom: 0; }
+  .lhx-page-wide .lhx-prog { grid-template-rows: auto auto auto 1fr; }
+  .lhx-page-wide .lhx-prog > :is(.lhx-prog-hero, .lhx-prog-week, .lhx-prog-weak) { grid-column: 1; }
+  .lhx-page-wide .lhx-prog > .lhx-prog-mastery { grid-column: 2; grid-row: 2 / span 3; }
+  .lhx-page-wide .lhx-prog .lhx-gz-bar { width: 140px; }
+  .lhx-page-wide .lhx-sp > .lhx-sp-focus { grid-column: 1; }
+  .lhx-page-wide .lhx-sp > .lhx-sp-today { grid-column: 2; }
+}

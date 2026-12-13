@@ -417,6 +417,7 @@
     "test:ttl-policies": "node scripts/check-ttl-policies.mjs",
     "test:learner-portal-denial": "node scripts/test-learner-portal-denial.mjs",
     "test:learner-only-routes": "node scripts/test-learner-only-routes.mjs",
+    "test:learner-page-width": "node scripts/test-learner-page-width.mjs",
     "test:rules-text": "node scripts/test-firestore-rules-text.mjs",
     "test:published-paper-assets": "node scripts/test-published-paper-assets.mjs",
     "test:pdfjs-loader": "node scripts/test-pdfjs-loader.mjs",

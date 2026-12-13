@@ -44,7 +44,7 @@ export default function MyProgressPage() {
   const doneThisWeek = week.reduce((n, d) => n + d.count, 0)
 
   return (
-    <div>
+    <div className="lhx-prog">
       <SeoHelmet title="My Progress" path="/progress" noIndex />
       <div className="lhx-back-row">
         <button type="button" className="lhx-back-btn" aria-label="Back to Profile" onClick={goUp}>‹</button>
@@ -91,7 +91,7 @@ export default function MyProgressPage() {
             </div>
           </section>
 
-          <section className="lhx-section" aria-labelledby="lhx-week-title">
+          <section className="lhx-section lhx-prog-week" aria-labelledby="lhx-week-title">
             <div className="lhx-section-head">
               <h2 id="lhx-week-title" className="lhx-section-title">This week</h2>
             </div>
@@ -116,7 +116,7 @@ export default function MyProgressPage() {
             </div>
           </section>
 
-          <section className="lhx-section" aria-labelledby="lhx-mastery-title">
+          <section className="lhx-section lhx-prog-mastery" aria-labelledby="lhx-mastery-title">
             <div className="lhx-section-head">
               <h2 id="lhx-mastery-title" className="lhx-section-title">Subject mastery</h2>
             </div>
@@ -140,7 +140,7 @@ export default function MyProgressPage() {
             )}
           </section>
 
-          <section className="lhx-section" aria-labelledby="lhx-weak-title">
+          <section className="lhx-section lhx-prog-weak" aria-labelledby="lhx-weak-title">
             <div className="lhx-section-head">
               <h2 id="lhx-weak-title" className="lhx-section-title">Topics to improve</h2>
             </div>
