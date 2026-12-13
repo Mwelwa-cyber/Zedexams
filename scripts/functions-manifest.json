@@ -2212,6 +2212,23 @@
       "classification": "mechanical",
       "batch": null
     },
+    "onContactMessageCreatedNotifyAdmins": {
+      "kind": "delegated",
+      "inline": false,
+      "options": {
+        "document": "\"contactMessages/{messageId}\"",
+        "region": "\"africa-south1\"",
+        "timeoutSeconds": "60",
+        "memory": "\"256MiB\""
+      },
+      "optionsFrom": "./notifications/adminNotificationTriggers",
+      "optionsUnresolved": null,
+      "target": "onContactMessageCreatedNotifyAdmins",
+      "rewritePath": null,
+      "rewriteRegion": null,
+      "classification": "mechanical",
+      "batch": null
+    },
     "onFeedbackCreatedNotifyAdmins": {
       "kind": "delegated",
       "inline": false,
