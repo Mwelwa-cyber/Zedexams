@@ -40,16 +40,19 @@ function BackArrow() {
 
 export default function LearnerBackButton({ label = 'Back', onClick, to, className = '', ...rest }) {
   const cls = `lhx-back-pill${className ? ` ${className}` : ''}`
+  // The label is also the aria-label, so the accessible name stays exactly
+  // what the old icon-only button announced.
+  const a11y = { 'aria-label': label, ...rest }
   if (to) {
     return (
-      <Link to={to} className={cls} onClick={onClick} {...rest}>
+      <Link to={to} className={cls} onClick={onClick} {...a11y}>
         <BackArrow />
         <span>{label}</span>
       </Link>
     )
   }
   return (
-    <button type="button" className={cls} onClick={onClick} {...rest}>
+    <button type="button" className={cls} onClick={onClick} {...a11y}>
       <BackArrow />
       <span>{label}</span>
     </button>
