@@ -32,9 +32,8 @@
  *   provenance string, not an API call, which is why the scan only matches IDs
  *   in declaration position.
  * - **`aiValidation/operationRegistry.js`** — it is "descriptive, not executive"
- *   by its own header and has drifted: it still lists `gemini-2.0-flash` for the
- *   scanned-quiz import, which calls `gemini-2.5-flash` through geminiClient.js.
- *   A probe built on it would page about a model nothing calls.
+ *   by its own header and has drifted from the code before. A probe built on it
+ *   would page about a model nothing calls.
  * - **ElevenLabs** (`eleven_multilingual_v2`) — a different provider with its own
  *   lookup; not probed by this check yet.
  * - **Environment overrides.** A value set in the production environment for any
@@ -99,19 +98,6 @@ const MODEL_REGISTRY = Object.freeze([
       "marked (contentModeration.js, quizAiHandlers.js). If it goes, the screen " +
       "fails OPEN unless MODERATION_FAIL_CLOSED=true — answers are marked " +
       "unscreened, and only an error log says so",
-  },
-
-  // ── Google Gemini ──────────────────────────────────────────────────────
-  {
-    provider: "gemini",
-    model: "gemini-2.5-flash",
-    usedBy: "Gemini text calls (geminiClient.js) and the in-app AI helpers " +
-      "(src/firebase/ai.js — the build-time default; a VITE_ override is not visible here)",
-  },
-  {
-    provider: "gemini",
-    model: "gemini-2.5-flash-image",
-    usedBy: "Gemini image generation (geminiImageClient.js)",
   },
 ]);
 

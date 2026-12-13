@@ -73,7 +73,7 @@ test("model IDs are routed to the provider that serves them", () => {
   assert.strictEqual(providerForModelId("gpt-4o-mini"), "openai");
   assert.strictEqual(providerForModelId("text-embedding-3-small"), "openai");
   assert.strictEqual(providerForModelId("o3-mini"), "openai");
-  assert.strictEqual(providerForModelId("gemini-2.5-flash-image"), "gemini");
+  assert.strictEqual(providerForModelId("gemini-2.5-flash-image"), null, "Gemini is no longer probed (removed 2026-12)");
   assert.strictEqual(providerForModelId("eleven_multilingual_v2"), null, "ElevenLabs is not probed");
   assert.strictEqual(providerForModelId(""), null);
   assert.strictEqual(providerForModelId(undefined), null);
@@ -84,7 +84,7 @@ test("an environment override is discovered, and a non-model value is ignored", 
   const {found, unrecognised} = discoverEnvOverrides({
     OPENAI_IMAGE_MODEL: "gpt-image-1",
     ANTHROPIC_MODEL: ` ${RETIRED_FIXTURE} `,
-    GEMINI_MODEL: "",
+    QUIZ_MODEL: "",
     MODEL_RETIREMENTS_CLOCK: "1",
     NODE_ENV: "production",
     SOME_OTHER_THING: "gpt-4o",
@@ -183,14 +183,14 @@ test("ANTHROPIC: rejected keys, a held organization and transient failures are t
 
 test("a rejected key's detail never repeats the provider's message (it can echo the key)", () => {
   const body = {error: {message: "Incorrect API key provided: sk-proj-AbCdEf1234567890XyZ"}};
-  for (const provider of ["anthropic", "openai", "gemini"]) {
+  for (const provider of ["anthropic", "openai"]) {
     const r = classifyLookup(provider, {status: 401, body});
     assert.strictEqual(r.outcome, OUTCOME.CREDENTIAL, provider);
     assert.ok(!/sk-|AbCdEf/.test(r.detail), `${provider}: ${r.detail}`);
   }
 });
 
-// ── OpenAI and Gemini: existence only, conservatively ─────────────────────
+// ── OpenAI: existence only, conservatively ─────────────────────
 
 test("OPENAI: found / not found / rejected / unclear", () => {
   assert.strictEqual(classifyLookup("openai", {status: 200, body: {id: "gpt-4o-mini", object: "model"}}).outcome, OUTCOME.OK);
@@ -202,21 +202,6 @@ test("OPENAI: found / not found / rejected / unclear", () => {
   assert.strictEqual(classifyLookup("openai", {status: 403, body: {error: {}}}).outcome, OUTCOME.CREDENTIAL);
   assert.strictEqual(classifyLookup("openai", {status: 429, body: {error: {code: "insufficient_quota"}}}).outcome, OUTCOME.INCONCLUSIVE);
   assert.strictEqual(classifyLookup("openai", {status: 200, body: {object: "list"}}).outcome, OUTCOME.INCONCLUSIVE, "no id");
-});
-
-test("GEMINI: found (name is normalised) / not found / bad key / unclear", () => {
-  const found = classifyLookup("gemini", {status: 200, body: {name: "models/gemini-2.5-flash"}});
-  assert.strictEqual(found.outcome, OUTCOME.OK);
-  assert.strictEqual(found.resolvedId, "gemini-2.5-flash");
-  assert.strictEqual(classifyLookup("gemini", {
-    status: 404, body: {error: {code: 404, status: "NOT_FOUND", message: "models/x is not found"}},
-  }).outcome, OUTCOME.MISSING);
-  assert.strictEqual(classifyLookup("gemini", {
-    status: 400, body: {error: {status: "INVALID_ARGUMENT", message: "API key not valid. Please pass a valid API key."}},
-  }).outcome, OUTCOME.CREDENTIAL);
-  assert.strictEqual(classifyLookup("gemini", {status: 400, body: {error: {message: "something else"}}}).outcome, OUTCOME.INCONCLUSIVE);
-  assert.strictEqual(classifyLookup("gemini", {status: 403, body: {error: {}}}).outcome, OUTCOME.CREDENTIAL);
-  assert.strictEqual(classifyLookup("gemini", {status: 503, body: "x"}).outcome, OUTCOME.INCONCLUSIVE);
 });
 
 test("no key, no answer and no status are each their own non-verdict", () => {
@@ -250,8 +235,8 @@ test("redactSecrets removes the EXACT key values, every occurrence, whatever the
 
 test("every model of a provider 'missing' at once is read as a broken check", () => {
   const out = applyProviderSanity([
-    obs({key: "gemini:a", provider: "gemini", model: "a", outcome: OUTCOME.MISSING}),
-    obs({key: "gemini:b", provider: "gemini", model: "b", outcome: OUTCOME.MISSING}),
+    obs({key: "openai:a", provider: "openai", model: "a", outcome: OUTCOME.MISSING}),
+    obs({key: "openai:b", provider: "openai", model: "b", outcome: OUTCOME.MISSING}),
     obs({key: "anthropic:c", provider: "anthropic", model: "c", outcome: OUTCOME.OK}),
   ]);
   assert.deepStrictEqual(out.map((o) => o.outcome),
@@ -554,7 +539,7 @@ test("MODEL_ID_BODY is the one definition of a model ID: ID_SHAPES is exactly it
   }
   // The prefixes the check can route are the prefixes a scanner must be able to find.
   for (const id of ["omni-moderation-latest", "whisper-1", "tts-1", "dall-e-3", "chatgpt-4o-latest", "o3-mini",
-    "text-embedding-3-small", "gpt-4o", "gemini-2.5-flash", RETIRED_FIXTURE]) {
+    "text-embedding-3-small", "gpt-4o", RETIRED_FIXTURE]) {
     assert.ok(providerForModelId(id), `${id} should route to a provider`);
     const provider = providerForModelId(id);
     assert.ok(new RegExp(`^${MODEL_ID_BODY[provider]}$`).test(id), `${id} should match its provider's body`);

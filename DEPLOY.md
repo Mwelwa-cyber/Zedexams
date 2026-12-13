@@ -137,7 +137,7 @@ Then replace it at
 `FIREBASE_TOKEN`. The full list of build-time secrets (and which are optional)
 is documented at the top of `deploy-hosting.yml`.
 
-Backend runtime secrets (`ANTHROPIC_API_KEY`, `OPENAI_API_KEY`, `GEMINI_API_KEY`,
+Backend runtime secrets (`ANTHROPIC_API_KEY`, `OPENAI_API_KEY`,
 `LENCO_API_KEY`, `GOOGLE_PLAY_SA_JSON`, `EMAIL_SMTP_*`, `META_WHATSAPP_*`) live
 in **Google Cloud Secret Manager**, bound to functions at deploy time:
 

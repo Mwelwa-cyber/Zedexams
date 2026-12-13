@@ -14,7 +14,7 @@
  *    `lifecycle: "retired"`. A check that read "200 = exists" would have called
  *    Sonnet 4.5 healthy on the day it stopped working. A 200 with no readable
  *    `lifecycle` is therefore INCONCLUSIVE, never OK.
- * 2. **Only a definitive answer is a verdict.** OpenAI and Gemini expose no
+ * 2. **Only a definitive answer is a verdict.** OpenAI exposes no
  *    lifecycle field; for them "not found" is the signal, and only a JSON error
  *    body on a 404 counts (an HTML 404 is a wrong URL or a proxy, not a missing
  *    model). Anything else unexpected is INCONCLUSIVE — which is not a pass and
@@ -24,9 +24,8 @@
  *    mean "every model it can see is fine". Inconclusive runs are counted and
  *    paged; a provider whose key is missing is reported, not skipped.
  *
- * Provider behaviour for OpenAI and Gemini is NOT verified against their live
- * APIs from the session that wrote this (their documentation hosts were
- * unreachable). The classifiers are therefore deliberately conservative, and
+ * Provider behaviour for OpenAI is NOT verified against its live API from the
+ * session that wrote this (its documentation host was unreachable). The classifiers are therefore deliberately conservative, and
  * the first run's report — sent whether or not anything is wrong — is how that
  * gets confirmed in production.
  */
@@ -36,19 +35,20 @@ const {summarizeErrorBody} = require("./functionErrorWatchCore");
 const HOUR_MS = 60 * 60 * 1000;
 const DAY_MS = 24 * HOUR_MS;
 
-const PROVIDERS = Object.freeze(["anthropic", "openai", "gemini"]);
+// Google Gemini was a third provider until 2026-12. Its only server key
+// (GEMINI_API_KEY) was removed with the code that used it; the browser's
+// Firebase AI Logic helpers never used that key and are not watched here.
+const PROVIDERS = Object.freeze(["anthropic", "openai"]);
 
 const PROVIDER_LABEL = Object.freeze({
   anthropic: "Anthropic (Claude)",
   openai: "OpenAI",
-  gemini: "Google Gemini",
 });
 
 /** The Firebase secret each provider's key arrives in, as `process.env.<name>`. */
 const PROVIDER_SECRET = Object.freeze({
   anthropic: "ANTHROPIC_API_KEY",
   openai: "OPENAI_API_KEY",
-  gemini: "GEMINI_API_KEY",
 });
 
 const OUTCOME = Object.freeze({
@@ -93,7 +93,6 @@ const CONFIG = Object.freeze({
 const MODEL_ID_BODY = Object.freeze({
   anthropic: "claude-[a-z0-9.-]+",
   openai: "(?:(?:gpt-|chatgpt-|text-embedding-|dall-e-|omni-|whisper-|tts-)[a-z0-9.-]+|o\\d[a-z0-9.-]*)",
-  gemini: "gemini-[a-z0-9.-]+",
 });
 
 const ID_SHAPES = Object.freeze(Object.fromEntries(
@@ -320,31 +319,9 @@ function classifyOpenAi(status, body) {
   return inconclusive(status, body);
 }
 
-function classifyGemini(status, body) {
-  if (status === 200) {
-    if (body && typeof body === "object" && typeof body.name === "string") {
-      return {
-        outcome: OUTCOME.OK,
-        resolvedId: body.name.replace(/^models\//, ""),
-        detail: "found (Gemini reports no lifecycle)",
-      };
-    }
-    return inconclusive(status, body, "the answer had no model name");
-  }
-  if (status === 404) {
-    return isJsonError(body) ?
-      {outcome: OUTCOME.MISSING, detail: "HTTP 404 — Google has no such model for this key"} :
-      inconclusive(status, body, "a 404 that is not a Google API error");
-  }
-  if (status === 401 || status === 403) return credential(status);
-  if (status === 400 && /api key/i.test(String(body?.error?.message ?? ""))) return credential(status);
-  return inconclusive(status, body);
-}
-
 const CLASSIFIERS = Object.freeze({
   anthropic: classifyAnthropic,
   openai: classifyOpenAi,
-  gemini: classifyGemini,
 });
 
 /**
@@ -758,7 +735,6 @@ module.exports = {
   classifyLookup,
   classifyAnthropic,
   classifyOpenAi,
-  classifyGemini,
   applyProviderSanity,
   daysUntil,
   decideAlerts,

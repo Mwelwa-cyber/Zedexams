@@ -3,16 +3,15 @@
  *
  * For every `noteFormat: 'study'` note in the `lessons` collection, generates
  * an illustration for each `picture` block that doesn't already have a `url`,
- * using the SAME logic as the generateNotePictures callable (Gemini 2.5 Flash
- * Image first, OpenAI gpt-image-1 fallback) and writes the URL back into the
- * block in Firestore.
+ * using the SAME logic as the generateNotePictures callable (OpenAI image
+ * model) and writes the URL back into the block in Firestore.
  *
  * NOT run in CI — it costs real money (one AI image per picture block) and
  * needs production credentials. Run it manually:
  *
  *   cd functions
  *   GOOGLE_APPLICATION_CREDENTIALS=/path/to/serviceAccount.json \
- *   GEMINI_API_KEY=...  OPENAI_API_KEY=... \
+ *   OPENAI_API_KEY=... \
  *   node scripts/backfillNotePictures.js [--dry] [--limit=N]
  *
  *   --dry        list the notes/blocks that WOULD be generated, then stop.
@@ -30,19 +29,18 @@ const DRY = process.argv.includes("--dry");
 const limitArg = process.argv.find((a) => a.startsWith("--limit="));
 const LIMIT = limitArg ? Number.parseInt(limitArg.split("=")[1], 10) : Infinity;
 
-// Rough per-image cost for the budget estimate (Gemini 2.5 Flash Image and
-// gpt-image-1 medium are both ≈ $0.04 at the sizes we request).
+// Rough per-image cost for the budget estimate (≈ $0.04 at the medium
+// quality and size we request).
 const COST_PER_IMAGE_USD = 0.04;
 
 async function main() {
   if (!getApps().length) initializeApp();
   const db = getFirestore();
 
-  const geminiKey = process.env.GEMINI_API_KEY || process.env.GOOGLE_API_KEY || "";
   const openaiKey = process.env.OPENAI_API_KEY || "";
-  if (!geminiKey && !openaiKey) {
+  if (!openaiKey) {
     console.error(
-      "No image key found. Set GEMINI_API_KEY and/or OPENAI_API_KEY in the environment.",
+      "No image key found. Set OPENAI_API_KEY in the environment.",
     );
     process.exit(1);
   }
@@ -87,7 +85,6 @@ async function main() {
       const res = await runGenerateNotePictures({
         uid: "backfill",
         noteId: n.id,
-        geminiKey,
         openaiKey,
       });
       generated += res.succeeded;

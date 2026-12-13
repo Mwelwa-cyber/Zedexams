@@ -1467,7 +1467,7 @@
       },
       "optionsFrom": "./teacherTools/generateNotePictures (factory createGenerateNotePictures)",
       "optionsUnresolved": null,
-      "target": "createGenerateNotePictures(geminiApiKey, openaiApiKey)",
+      "target": "createGenerateNotePictures(openaiApiKey)",
       "rewritePath": null,
       "rewriteRegion": null,
       "classification": "secrets-bound",
@@ -2183,7 +2183,7 @@
         "region": "\"us-central1\"",
         "timeoutSeconds": "180",
         "memory": "\"256MiB\"",
-        "secrets": "opsAlertSecrets([anthropicApiKey, openaiApiKey, geminiApiKey, emailSmtpUser, emailSmtpPassword])"
+        "secrets": "opsAlertSecrets([anthropicApiKey, openaiApiKey, emailSmtpUser, emailSmtpPassword])"
       },
       "optionsFrom": "index.js",
       "optionsUnresolved": null,
@@ -3519,7 +3519,7 @@
       "kind": "onCall",
       "inline": false,
       "options": {
-        "secrets": "[anthropicApiKey, geminiApiKey]",
+        "secrets": "[anthropicApiKey]",
         "region": "\"us-central1\"",
         "timeoutSeconds": "360",
         "enforceAppCheck": "shouldEnforceAppCheck(\"structureImportedQuiz\")"
@@ -3536,7 +3536,7 @@
       "kind": "onCall",
       "inline": false,
       "options": {
-        "secrets": "[anthropicApiKey, geminiApiKey, openaiApiKey]",
+        "secrets": "[anthropicApiKey, openaiApiKey]",
         "region": "\"us-central1\"",
         "timeoutSeconds": "300",
         "memory": "\"1GiB\"",
@@ -3667,13 +3667,13 @@
       "kind": "factory",
       "inline": false,
       "options": {
-        "secrets": "secrets",
+        "secrets": "[anthropicApiKeySecret]",
         "timeoutSeconds": "45",
         "memory": "\"256MiB\""
       },
       "optionsFrom": "./teacherTools/suggestAnswer (factory createSuggestAnswer)",
       "optionsUnresolved": null,
-      "target": "createSuggestAnswer(anthropicApiKey, geminiApiKey)",
+      "target": "createSuggestAnswer(anthropicApiKey)",
       "rewritePath": null,
       "rewriteRegion": null,
       "classification": "secrets-bound",

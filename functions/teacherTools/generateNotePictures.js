@@ -2,10 +2,10 @@
  * generateNotePictures — HTTPS callable Cloud Function.
  *
  * For each `picture` block at the END of a study note, generates an
- * appropriate illustration using Gemini 2.5 Flash Image (primary) with an
- * automatic OpenAI gpt-image-1 fallback. Uploads whichever succeeds to
+ * appropriate illustration with OpenAI's image model, uploads it to
  * Firebase Storage and writes the resulting URL back into the block in
- * Firestore.
+ * Firestore. (A Gemini image attempt ran first until 2026-12; it was removed
+ * with the GEMINI_API_KEY secret.)
  *
  * Client call pattern:
  *   const fn = httpsCallable(functions, 'generateNotePictures');
@@ -27,12 +27,10 @@ const {assertVerifiedAuth} = require("../authGuard");
 const {assertGeneratorRateLimit} = require("./generatorRateLimit");
 
 const {getUserRole} = require("../aiService");
-const {callGeminiImage} = require("../geminiImageClient");
 const {callOpenAIImage} = require("../openaiClient");
 
 // Wrap the raw picture prompt with a style guide appropriate for young
-// Zambian CBC learners. Applied identically to both providers so the
-// Gemini → OpenAI fallback produces visually consistent images.
+// Zambian CBC learners.
 function buildIllustrationPrompt(rawPrompt) {
   const guard = [
     "Clean, colorful, friendly flat illustration suitable for a children's",
@@ -85,33 +83,13 @@ async function uploadToStorage(uid, noteId, buffer, mimeType, sourcePrompt) {
   return {url, sizeBytes: buffer.length};
 }
 
-// Try Gemini first; on any failure fall through to OpenAI.
-// Returns { url, sizeBytes, provider } on success; throws if both fail.
-async function generateAndUpload({uid, noteId, prompt, geminiKey, openaiKey}) {
+// Generate with OpenAI and upload.
+// Returns { url, sizeBytes, provider } on success; throws on failure.
+async function generateAndUpload({uid, noteId, prompt, openaiKey}) {
   const finalPrompt = buildIllustrationPrompt(prompt);
 
-  // --- Gemini attempt ---
-  if (geminiKey) {
-    try {
-      const {b64, mimeType} = await callGeminiImage(geminiKey, {
-        prompt: finalPrompt,
-        track: {uid, tool: "notePictures"},
-      });
-      const buffer = Buffer.from(b64, "base64");
-      const {url, sizeBytes} = await uploadToStorage(uid, noteId, buffer, mimeType, prompt);
-      return {url, sizeBytes, provider: "gemini"};
-    } catch (geminiErr) {
-      console.warn("generateNotePictures: Gemini failed, falling back to OpenAI", {
-        message: geminiErr?.message?.slice(0, 300),
-      });
-    }
-  }
-
-  // --- OpenAI fallback ---
   if (!openaiKey) {
-    throw new Error(
-      "Gemini unavailable and OPENAI_API_KEY is not configured — cannot generate image.",
-    );
+    throw new Error("OPENAI_API_KEY is not configured — cannot generate image.");
   }
   const {b64, model: usedModel} = await callOpenAIImage(openaiKey, {
     track: {uid, tool: "notePictures"},
@@ -138,7 +116,7 @@ function resolvePrompt(block) {
   return lines.slice(0, 800);
 }
 
-async function runGenerateNotePictures({uid, noteId, geminiKey, openaiKey}) {
+async function runGenerateNotePictures({uid, noteId, openaiKey}) {
   const db = getFirestore();
   const noteRef = db.collection("lessons").doc(noteId);
   const snap = await noteRef.get();
@@ -176,7 +154,7 @@ async function runGenerateNotePictures({uid, noteId, geminiKey, openaiKey}) {
     let errorMsg = null;
 
     try {
-      const result = await generateAndUpload({uid, noteId, prompt, geminiKey, openaiKey});
+      const result = await generateAndUpload({uid, noteId, prompt, openaiKey});
       url = result.url;
       provider = result.provider;
       succeeded += 1;
@@ -220,9 +198,8 @@ async function runGenerateNotePictures({uid, noteId, geminiKey, openaiKey}) {
   };
 }
 
-function createGenerateNotePictures(geminiApiKeySecret, openaiApiKeySecret) {
+function createGenerateNotePictures(openaiApiKeySecret) {
   const secrets = [];
-  if (geminiApiKeySecret) secrets.push(geminiApiKeySecret);
   if (openaiApiKeySecret) secrets.push(openaiApiKeySecret);
 
   return onCall(
@@ -253,23 +230,19 @@ function createGenerateNotePictures(geminiApiKeySecret, openaiApiKeySecret) {
         throw new HttpsError("invalid-argument", "noteId is required.");
       }
 
-      const geminiKey = geminiApiKeySecret ?
-        (geminiApiKeySecret.value() || process.env.GEMINI_API_KEY || process.env.GOOGLE_API_KEY || "") :
-        (process.env.GEMINI_API_KEY || process.env.GOOGLE_API_KEY || "");
-
       const openaiKey = openaiApiKeySecret ?
         (openaiApiKeySecret.value() || process.env.OPENAI_API_KEY || "") :
         (process.env.OPENAI_API_KEY || "");
 
-      if (!geminiKey && !openaiKey) {
+      if (!openaiKey) {
         throw new HttpsError(
           "failed-precondition",
-          "No image generation key is configured. Set GEMINI_API_KEY or OPENAI_API_KEY.",
+          "No image generation key is configured. Set OPENAI_API_KEY.",
         );
       }
 
       try {
-        return await runGenerateNotePictures({uid, noteId, geminiKey, openaiKey});
+        return await runGenerateNotePictures({uid, noteId, openaiKey});
       } catch (err) {
         if (err instanceof HttpsError) throw err;
         console.error("generateNotePictures unexpected error", {uid, noteId, err});

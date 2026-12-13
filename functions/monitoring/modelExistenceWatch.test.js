@@ -25,12 +25,11 @@ const REGISTRY = [
   {provider: "anthropic", model: "claude-haiku-4-5", usedBy: "the small tools"},
   {provider: "openai", model: "gpt-image-2.5-flare", usedBy: "pictures"},
   {provider: "openai", model: "gpt-4o-mini", usedBy: "marking"},
-  {provider: "gemini", model: "gemini-2.5-flash", usedBy: "Gemini text"},
 ];
-const KEYS_ENV = {ANTHROPIC_API_KEY: "KEY-ANTHROPIC-SECRET", OPENAI_API_KEY: "KEY-OPENAI-SECRET", GEMINI_API_KEY: "KEY-GEMINI-SECRET"};
+const KEYS_ENV = {ANTHROPIC_API_KEY: "KEY-ANTHROPIC-SECRET", OPENAI_API_KEY: "KEY-OPENAI-SECRET"};
 
 const okBody = (provider, model) => provider === "anthropic" ? {type: "model", id: model, lifecycle: "active"} :
-  provider === "openai" ? {id: model, object: "model"} : {name: `models/${model}`};
+  {id: model, object: "model"};
 
 /** Every target answers "found" unless overridden by key. */
 const probes = (overrides = {}) => async ({targets}) => {
@@ -175,12 +174,12 @@ test("a missing provider key is reported as a gap in the check, not skipped", as
   const db = fakeDb();
   const a = alerts();
   const env = {...KEYS_ENV};
-  delete env.GEMINI_API_KEY;
-  const noGemini = async ({targets, keys}) => Object.fromEntries(targets.map((t) => [t.key,
+  delete env.OPENAI_API_KEY;
+  const noOpenai = async ({targets, keys}) => Object.fromEntries(targets.map((t) => [t.key,
     keys[t.provider] ? {status: 200, body: okBody(t.provider, t.model)} : {noKey: true}]));
-  await run(db, a, {env, probeAll: noGemini});
+  await run(db, a, {env, probeAll: noOpenai});
   const text = a.sent[0].lines.join("\n");
-  assert.ok(/no key/.test(text) && text.includes("gemini-2.5-flash"), "the first report admits what it could not check");
+  assert.ok(/no key/.test(text) && text.includes("gpt-4o-mini"), "the first report admits what it could not check");
 });
 
 test("a production override pointing at a dead model is found, and named by its variable", async () => {
@@ -229,7 +228,7 @@ test("NO API key reaches an alert, the state document or the heartbeat — even 
   await run(db, a, {probeAll: bad});
   await run(db, a, {now: T0 + DAY, probeAll: bad});
   const everything = JSON.stringify([a.sent, db._store.state, db._store.heartbeat]);
-  for (const secret of ["KEY-OPENAI-SECRET", "KEY-ANTHROPIC-SECRET", "KEY-GEMINI-SECRET", "AAAAAAAAAAAA", "BBBBBBBBBB"]) {
+  for (const secret of ["KEY-OPENAI-SECRET", "KEY-ANTHROPIC-SECRET", "AAAAAAAAAAAA", "BBBBBBBBBB"]) {
     assert.ok(!everything.includes(secret), `${secret} leaked`);
   }
 });
@@ -237,13 +236,13 @@ test("NO API key reaches an alert, the state document or the heartbeat — even 
 test("the probe layer is handed the targets and the keys the runtime environment holds", async () => {
   let seen;
   await run(fakeDb(), alerts(), {
-    env: {...KEYS_ENV, GEMINI_MODEL: "gemini-2.5-flash"},
+    env: {...KEYS_ENV, OPENAI_MARKING_MODEL: "gpt-4o-mini"},
     probeAll: async (args) => { seen = args; return probes()(args); },
   });
   assert.strictEqual(seen.targets.length, REGISTRY.length, "an override of a registered model adds no target");
-  assert.deepStrictEqual(seen.keys, {anthropic: "KEY-ANTHROPIC-SECRET", openai: "KEY-OPENAI-SECRET", gemini: "KEY-GEMINI-SECRET"});
-  const gem = seen.targets.find((t) => t.model === "gemini-2.5-flash");
-  assert.deepStrictEqual(gem.envNames, ["GEMINI_MODEL"], "but the override is noted against it");
+  assert.deepStrictEqual(seen.keys, {anthropic: "KEY-ANTHROPIC-SECRET", openai: "KEY-OPENAI-SECRET"});
+  const marking = seen.targets.find((t) => t.model === "gpt-4o-mini");
+  assert.deepStrictEqual(marking.envNames, ["OPENAI_MARKING_MODEL"], "but the override is noted against it");
 });
 
 test("a deprecation arrives with its countdown before the model stops working", async () => {

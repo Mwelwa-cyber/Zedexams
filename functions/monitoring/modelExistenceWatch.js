@@ -16,8 +16,8 @@
  * names.
  *
  * Anthropic's Models API reports `lifecycle` and `retires_at`, so a deprecation
- * is announced with its countdown BEFORE the model stops working. OpenAI and
- * Gemini report existence only: for them the alert comes the day the model goes.
+ * is announced with its countdown BEFORE the model stops working. OpenAI
+ * reports existence only: for it the alert comes the day the model goes.
  *
  * ## Silence means "nothing to say", and it can be proven
  *

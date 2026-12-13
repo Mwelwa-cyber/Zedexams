@@ -4,7 +4,8 @@
  * Every picture route renders through here — Recraft and Kie are decommissioned,
  * so generateDiagram's style selectors all land on this client.
  *
- * No SDK dep — same approach as the Gemini integration.
+ * No SDK dep: functions/index.js loads every module, so an SDK's weight
+ * would be paid by every export on every cold start.
  *
  * Public API: callOpenAIImage(apiKey, opts)
  *   - opts.prompt     — image prompt (already-sanitized by caller)

@@ -38,7 +38,6 @@ const {
   isStaffRole,
 } = require("../aiService");
 const {callClaude} = require("./anthropicClient");
-const {callGemini} = require("../geminiClient");
 const {assertAndIncrement, refundGeneration} = require("./usageMeter");
 const {requireAndReserveAiOperation, completeAiOperation, failAiOperation} =
   require("../aiOperations");
@@ -124,9 +123,8 @@ function sanitizeInputs(raw = {}) {
     .slice(0, 10)
     .map((v) => str(v, 200));
 
-  // Image URL — used to route the call to Gemini vision when present.
-  // We don't validate the URL (servers can vary on what they accept);
-  // the Gemini client handles fetch failures and falls back gracefully.
+  // Image URL — kept on the inputs (and in the fingerprint) though this
+  // text-only callable cannot look at it. Never fetched, so not validated.
   const imageUrl = str(raw.imageUrl, 1500);
 
   return {
@@ -454,62 +452,6 @@ function coerceResult(parsed, inputs) {
   return {answer, rationale, confidence};
 }
 
-// Ask Gemini 2.5 Flash to predict the answer using BOTH the question
-// text and the attached image. Returns a `parsed` object compatible with
-// what callClaude(mode:'tool') returns, so coerceResult() can treat the
-// two paths identically.
-//
-// We use Gemini's JSON-response mode (responseMimeType=application/json)
-// and a very tight prompt — the model gets the same instructions Claude
-// gets, plus the image, and is asked to emit a single JSON object with
-// {answer, rationale, confidence}. The post-call coerceResult does the
-// strict shape-checking either way, so this is fine if Gemini occasionally
-// emits a slightly off-spec field.
-async function callGeminiForAnswer({inputs, geminiKey, directive}) {
-  const promptLines = [
-    ...(directive ? [directive, ""] : []),
-    buildUserPrompt(inputs),
-    "",
-    "An image is attached above. Use BOTH the question text and the",
-    "image when deciding the answer — for Map / diagram / table /",
-    "Image-Identify questions the answer usually lives in the image.",
-    "",
-    "Return a single JSON object with this shape (no preamble, no",
-    "markdown):",
-    "  {",
-    "    \"answer\": <answer per the rules above>,",
-    "    \"rationale\": \"≤ 30 words\",",
-    "    \"confidence\": \"high\" | \"medium\" | \"low\"",
-    "  }",
-  ];
-
-  const text = await callGemini(geminiKey, {
-    track: {tool: "suggestAnswer"},
-    systemPrompt: SYSTEM_PROMPT,
-    userPrompt: promptLines.join("\n"),
-    imageUrl: inputs.imageUrl,
-    maxTokens: 600,
-    temperature: 0.1,
-    responseJson: true,
-  });
-
-  // Strip any stray markdown fences in case the model still added them.
-  let json = text.trim();
-  if (json.startsWith("```")) {
-    json = json.replace(/^```(?:json)?\s*/i, "").replace(/```$/, "").trim();
-  }
-  let parsedObj;
-  try {
-    parsedObj = JSON.parse(json);
-  } catch (parseErr) {
-    throw new HttpsError(
-      "internal",
-      `Gemini returned malformed JSON: ${parseErr?.message?.slice(0, 100)}`,
-    );
-  }
-  return parsedObj;
-}
-
 /**
  * Reconstruct the response for an idempotency key that already completed (§7).
  * The suggestion is returned INLINE, so it is persisted to
@@ -523,7 +465,7 @@ async function buildResumedSuggestResponse(uid, operation) {
   return {uid, ...out, resumed: true};
 }
 
-async function runSuggestAnswer({uid, inputs, apiKey, geminiKey, idempotencyKey}) {
+async function runSuggestAnswer({uid, inputs, apiKey, idempotencyKey}) {
   // Fail-closed source-curriculum gate, in the RUNNER as well as the callable,
   // so a direct invocation cannot bypass it (the answer must stay in the
   // question's own syllabus rather than defaulting to CBC).
@@ -567,53 +509,34 @@ async function runSuggestAnswer({uid, inputs, apiKey, geminiKey, idempotencyKey}
     visibility: "private",
   }).catch((err) => console.warn("[suggestAnswer] reserve doc failed", err));
 
-  // Route to Gemini Vision when the question has an attached image AND
-  // a Gemini key is configured. Claude is text-only at this callable, so
-  // it can't actually *see* the diagram / map / data-table image — it
-  // just guesses from the question text. Gemini's multimodal output is a
-  // real win here, especially for the Map / Image Identify / Diagram
-  // question types where the image carries the answer.
+  // Claude is text-only at this callable: for a question with an attached
+  // image it answers from the question text alone, and the teacher sees the
+  // confidence it gives. (A Gemini vision route lived here until 2026-12; it
+  // was removed with the GEMINI_API_KEY secret.)
   let parsed = null;
-  let routedTo = "claude-haiku";
+  const routedTo = "claude-haiku";
   try {
-    if (inputs.imageUrl && geminiKey) {
-      try {
-        parsed = await callGeminiForAnswer({inputs, geminiKey, directive});
-        routedTo = "gemini-vision";
-      } catch (visionErr) {
-        // Don't fail the whole call — fall back to Claude text-only.
-        // Most image questions can still be answered from the text alone,
-        // and the teacher sees the badge as "low confidence" if not.
-        console.warn("suggestAnswer: Gemini vision failed, falling back to Claude", {
-          message: visionErr?.message?.slice(0, 200),
-        });
-        parsed = null;
-      }
-    }
-
-    if (!parsed) {
-      const claudeResult = await callClaude(apiKey, {
-        track: {uid, tool: "suggestAnswer"},
-        model: SUGGEST_MODEL,
-        mode: "tool",
-        systemPrompt: SYSTEM_PROMPT,
-        // The source-curriculum directive is prepended so the predicted answer
-        // stays inside the question's own syllabus.
-        messages: [{role: "user", content: `${directive}\n\n${buildUserPrompt(inputs)}`}],
-        maxTokens: 400,
-        temperature: 0.0,
-        toolName: "submit_answer",
-        toolDescription:
-          "Submit the predicted correct answer, a short rationale, and a confidence rating.",
-        toolInputSchema: SUGGEST_TOOL_SCHEMA,
-        // Match the other Haiku-based teacher tools (worksheet, rubric,
-        // flashcards): no `thinking` field. Haiku 4.5 runs straight-through
-        // and adding the field is unnecessary.
-      });
-      parsed = claudeResult.parsed;
-    }
+    const claudeResult = await callClaude(apiKey, {
+      track: {uid, tool: "suggestAnswer"},
+      model: SUGGEST_MODEL,
+      mode: "tool",
+      systemPrompt: SYSTEM_PROMPT,
+      // The source-curriculum directive is prepended so the predicted answer
+      // stays inside the question's own syllabus.
+      messages: [{role: "user", content: `${directive}\n\n${buildUserPrompt(inputs)}`}],
+      maxTokens: 400,
+      temperature: 0.0,
+      toolName: "submit_answer",
+      toolDescription:
+        "Submit the predicted correct answer, a short rationale, and a confidence rating.",
+      toolInputSchema: SUGGEST_TOOL_SCHEMA,
+      // Match the other Haiku-based teacher tools (worksheet, rubric,
+      // flashcards): no `thinking` field. Haiku 4.5 runs straight-through
+      // and adding the field is unnecessary.
+    });
+    parsed = claudeResult.parsed;
   } catch (err) {
-    // The Claude path threw (the Gemini path already falls back). Nothing usable
+    // The Claude call threw. Nothing usable
     // was produced, so refund and settle the operation as failed.
     await genRef.set({
       status: "failed",
@@ -650,15 +573,9 @@ async function runSuggestAnswer({uid, inputs, apiKey, geminiKey, idempotencyKey}
   return {uid, ...output};
 }
 
-function createSuggestAnswer(anthropicApiKeySecret, geminiApiKeySecret) {
-  // Accept the Gemini secret as a second arg so we can route image-bearing
-  // questions to Gemini Vision. When the secret is missing or fetching the
-  // image fails, we fall back to Claude (text-only) — the same behaviour
-  // teachers have today, just without the vision win.
-  const secrets = [anthropicApiKeySecret];
-  if (geminiApiKeySecret) secrets.push(geminiApiKeySecret);
+function createSuggestAnswer(anthropicApiKeySecret) {
   return onCall(
-    {secrets, timeoutSeconds: 45, memory: "256MiB"},
+    {secrets: [anthropicApiKeySecret], timeoutSeconds: 45, memory: "256MiB"},
     async (request) => {
       const uid = await assertVerifiedAuth(request, "Please sign in.");
       await assertCallableRateLimit(request, {action: "suggestAnswer", userPerMin: 15});
@@ -686,11 +603,8 @@ function createSuggestAnswer(anthropicApiKeySecret, geminiApiKeySecret) {
       }
 
       const apiKey = getAnthropicApiKey(anthropicApiKeySecret);
-      const geminiKey = geminiApiKeySecret
-        ? (geminiApiKeySecret.value() || process.env.GEMINI_API_KEY || "")
-        : (process.env.GEMINI_API_KEY || "");
       const idempotencyKey = request.data && request.data.idempotencyKey;
-      return runSuggestAnswer({uid, inputs, apiKey, geminiKey, idempotencyKey});
+      return runSuggestAnswer({uid, inputs, apiKey, idempotencyKey});
     },
   );
 }

@@ -95,6 +95,8 @@ export function OralItemControl({ question, onUpdate }) {
 
 function AiSuggestionNotice({ rationale, confidence, routedTo, onConfirm }) {
   const m = AI_CONFIDENCE_META[confidence] || AI_CONFIDENCE_META.low
+  // Only a result saved before 2026-12 can carry this; new answers are
+  // always 'claude-haiku'.
   const isVision = routedTo === 'gemini-vision'
   return (
     <div style={{ marginTop: 8, padding: '8px 10px', borderRadius: 'var(--sv-r-sm)', background: m.bg, border: `1px solid ${m.border}`, color: m.text, fontSize: 12, display: 'flex', alignItems: 'flex-start', gap: 8 }}>
@@ -514,10 +516,8 @@ export function QuestionBlock({ section, sectionIndex, parts, questionNumbers, q
         // model returns an array of 1-based positions — one per item —
         // saying where each item should land in the correct order.
         sequenceItems: isSequence ? (question.sequenceItems || []) : undefined,
-        // When the question carries an image (diagram / map / data table /
-        // image-identify), the backend may route to Gemini Vision so the
-        // model can actually *see* what's in the image. Falls back to
-        // Claude text-only if the Gemini key isn't configured.
+        // Sent for the fingerprint only: the backend answers text-only
+        // (its Gemini Vision route was removed in 2026-12).
         imageUrl: question.imageUrl || undefined,
         grade: paperMeta?.grade,
         subject: paperMeta?.subject,

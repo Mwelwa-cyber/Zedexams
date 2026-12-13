@@ -58,8 +58,9 @@ test("a failed or throwing fetch is null, never a throw", async () => {
   assert.equal(await fetchTrustedImage(OK_URL, {fetchImpl: async () => { throw new Error("x"); }}), null);
 });
 
-test("both former raw fetchers now go through it", () => {
-  for (const rel of ["geminiClient.js", "teacherTools/testPaperImport/rebuildTable.js"]) {
+test("the former raw fetcher now goes through it", () => {
+  // geminiClient.js was the other one until it was removed (2026-12).
+  for (const rel of ["teacherTools/testPaperImport/rebuildTable.js"]) {
     const src = fs.readFileSync(path.join(__dirname, rel), "utf8");
     assert.match(src, /fetchTrustedImage\(/, rel);
     assert.doesNotMatch(src, /await fetch\((?:url|imageUrl)\)/, `${rel} still fetches a raw URL`);

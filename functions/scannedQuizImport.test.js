@@ -22,9 +22,8 @@ const {
   reconcileCounts,
   countDisagreementPenalty,
   penaliseSectionConfidence,
-  parseGeminiCount,
+  parseAssistCount,
   buildClaudeMessages,
-  buildGeminiImages,
   CLAUDE_SYSTEM_PROMPT,
   SCANNED_TOOL_SCHEMA,
   MAX_PAGES_PER_CALL,
@@ -298,7 +297,7 @@ test("countSectionQuestions totals passage children + standalones", () => {
 test("reconcileCounts is silent when counts agree", () => {
   assert.equal(reconcileCounts(30, 30), null);
   assert.equal(reconcileCounts(30, 31), null, "1-question slack allowed");
-  assert.equal(reconcileCounts(32, 30), null, "Claude over Gemini is fine");
+  assert.equal(reconcileCounts(32, 30), null, "Claude over the assist is fine");
 });
 
 test("reconcileCounts warns when Claude under-extracts", () => {
@@ -306,18 +305,18 @@ test("reconcileCounts warns when Claude under-extracts", () => {
   assert.ok(w && /missing/i.test(w));
 });
 
-test("reconcileCounts is silent when there is no Gemini count", () => {
+test("reconcileCounts is silent when there is no assist count", () => {
   assert.equal(reconcileCounts(10, 0), null);
   assert.equal(reconcileCounts(10, NaN), null);
 });
 
-// ── parseGeminiCount ─────────────────────────────────────────────────────────
+// ── parseAssistCount ─────────────────────────────────────────────────────────
 
-test("parseGeminiCount reads questionNumbers array length", () => {
-  assert.equal(parseGeminiCount('{"questionNumbers":[1,2,3,4]}'), 4);
-  assert.equal(parseGeminiCount('noise {"questionNumbers":[1,2]} tail'), 2);
-  assert.equal(parseGeminiCount('{"count":7}'), 7);
-  assert.equal(parseGeminiCount("not json"), 0);
+test("parseAssistCount reads questionNumbers array length", () => {
+  assert.equal(parseAssistCount('{"questionNumbers":[1,2,3,4]}'), 4);
+  assert.equal(parseAssistCount('noise {"questionNumbers":[1,2]} tail'), 2);
+  assert.equal(parseAssistCount('{"count":7}'), 7);
+  assert.equal(parseAssistCount("not json"), 0);
 });
 
 // ── prompt builders ──────────────────────────────────────────────────────────
@@ -337,15 +336,10 @@ test("buildClaudeMessages interleaves page labels + images and a tail", () => {
   assert.ok(/always null/i.test(tail.text), "tail reminds the model not to guess");
 });
 
-test("buildGeminiImages maps to inline-image shape", () => {
-  const imgs = buildGeminiImages([{pageNumber: 1, mediaType: "image/jpeg", data: "X"}]);
-  assert.deepEqual(imgs, [{mimeType: "image/jpeg", data: "X"}]);
-});
-
 // ── runScannedQuizImport (orchestration, mocked models) ──────────────────────
 
 test("runScannedQuizImport runs both models and returns blank-answer sections", async () => {
-  const calls = {gemini: 0, claude: 0};
+  const calls = {assist: 0, claude: 0};
   const result = await runScannedQuizImport(
     {
       pages: [{pageNumber: 1, dataUrl: dataUrl()}, {pageNumber: 2, dataUrl: dataUrl()}],
@@ -353,13 +347,14 @@ test("runScannedQuizImport runs both models and returns blank-answer sections", 
       subjectHint: "Mathematics",
       gradeHint: "7",
       anthropicKey: "k",
-      geminiKey: "g",
+      openaiKey: "o",
     },
     {
-      callGemini: async (key, opts) => {
-        calls.gemini += 1;
-        assert.equal(key, "g");
-        assert.ok(Array.isArray(opts.images) && opts.images.length === 2);
+      callOpenAI: async (key, opts) => {
+        calls.assist += 1;
+        assert.equal(key, "o");
+        const userMsg = opts.messages.find((m) => m.role === "user");
+        assert.equal(userMsg.content.filter((p) => p.type === "image_url").length, 2);
         return '{"questionNumbers":[1,2,3]}';
       },
       callClaude: async (key, opts) => {
@@ -384,7 +379,7 @@ test("runScannedQuizImport runs both models and returns blank-answer sections", 
       },
     },
   );
-  assert.equal(calls.gemini, 1);
+  assert.equal(calls.assist, 1);
   assert.equal(calls.claude, 1);
   assert.equal(result.sections.length, 2);
   assert.equal(result.extractedCount, 3);
@@ -398,9 +393,9 @@ test("runScannedQuizImport runs both models and returns blank-answer sections", 
 
 test("runScannedQuizImport surfaces a count-mismatch warning", async () => {
   const result = await runScannedQuizImport(
-    {pages: [{pageNumber: 1, dataUrl: dataUrl()}], anthropicKey: "k", geminiKey: "g"},
+    {pages: [{pageNumber: 1, dataUrl: dataUrl()}], anthropicKey: "k", openaiKey: "o"},
     {
-      callGemini: async () => '{"questionNumbers":[1,2,3,4,5,6,7,8,9,10]}',
+      callOpenAI: async () => '{"questionNumbers":[1,2,3,4,5,6,7,8,9,10]}',
       callClaude: async () => ({parsed: {sections: [{kind: "standalone", question: mcq()}]}}),
     },
   );
@@ -408,12 +403,12 @@ test("runScannedQuizImport surfaces a count-mismatch warning", async () => {
   assert.ok(result.warnings.some((w) => /missing/i.test(w)));
 });
 
-test("runScannedQuizImport survives a Gemini failure (assist is best-effort)", async () => {
+test("runScannedQuizImport survives an assist failure (assist is best-effort)", async () => {
   const result = await runScannedQuizImport(
-    {pages: [{pageNumber: 1, dataUrl: dataUrl()}], anthropicKey: "k", geminiKey: "g"},
+    {pages: [{pageNumber: 1, dataUrl: dataUrl()}], anthropicKey: "k", openaiKey: "o"},
     {
-      callGemini: async () => {
-        throw new Error("gemini down");
+      callOpenAI: async () => {
+        throw new Error("openai down");
       },
       callClaude: async () => ({parsed: {sections: [{kind: "standalone", question: mcq()}]}}),
     },
@@ -423,101 +418,44 @@ test("runScannedQuizImport survives a Gemini failure (assist is best-effort)", a
   assert.ok(!result.warnings.some((w) => /missing/i.test(w)));
 });
 
-test("runScannedQuizImport works with no Gemini key (Claude-only)", async () => {
-  let geminiCalled = false;
+test("runScannedQuizImport works with no OpenAI key (Claude-only)", async () => {
+  let openaiCalled = false;
   const result = await runScannedQuizImport(
-    {pages: [{pageNumber: 1, dataUrl: dataUrl()}], anthropicKey: "k", geminiKey: ""},
+    {pages: [{pageNumber: 1, dataUrl: dataUrl()}], anthropicKey: "k", openaiKey: ""},
     {
-      callGemini: async () => {
-        geminiCalled = true;
+      callOpenAI: async () => {
+        openaiCalled = true;
         return "{}";
       },
       callClaude: async () => ({parsed: {sections: [{kind: "standalone", question: mcq()}]}}),
     },
   );
-  assert.equal(geminiCalled, false, "Gemini must be skipped without a key");
+  assert.equal(openaiCalled, false, "the assist must be skipped without a key");
   assert.equal(result.extractedCount, 1);
+  assert.equal(result.detectedCount, 0, "no assist count available");
 });
 
-// ── OpenAI recall-assist fallback (Gemini→OpenAI when Gemini is unavailable) ──
-
-test("runScannedQuizImport falls back to OpenAI when the Gemini call fails", async () => {
+test("runScannedQuizImport sends the page images to the OpenAI assist", async () => {
   let openaiOpts = null;
   const result = await runScannedQuizImport(
-    {pages: [{pageNumber: 1, dataUrl: dataUrl()}], anthropicKey: "k", geminiKey: "g", openaiKey: "o"},
+    {pages: [{pageNumber: 1, dataUrl: dataUrl()}], anthropicKey: "k", openaiKey: "o"},
     {
-      callGemini: async () => {
-        throw new Error("gemini down");
-      },
       callOpenAI: async (key, opts) => {
-        assert.equal(key, "o", "the OpenAI key is passed to the fallback");
+        assert.equal(key, "o", "the OpenAI key is passed to the assist");
         openaiOpts = opts;
         return '{"questionNumbers":[1,2,3,4,5]}';
       },
       callClaude: async () => ({parsed: {sections: [{kind: "standalone", question: mcq()}]}}),
     },
   );
-  assert.ok(openaiOpts, "OpenAI fallback was invoked after Gemini failed");
+  assert.ok(openaiOpts, "the OpenAI assist was invoked");
   assert.ok(typeof openaiOpts.model === "string" && openaiOpts.model, "a vision model is set");
   assert.equal(openaiOpts.json, true, "JSON mode is requested");
   const userMsg = openaiOpts.messages.find((m) => m.role === "user");
   assert.ok(userMsg.content.some((p) => p.type === "image_url"), "page images are attached as image_url parts");
-  // The recall net stays alive via OpenAI: its count feeds the mismatch check.
+  // The assist's count feeds the mismatch check.
   assert.equal(result.detectedCount, 5, "detectedCount comes from the OpenAI assist");
   assert.ok(result.warnings.some((w) => /missing/i.test(w)), "the dropped-question warning still fires");
-});
-
-test("runScannedQuizImport uses OpenAI directly when no Gemini key is set", async () => {
-  let geminiCalled = false;
-  let openaiCalled = false;
-  const result = await runScannedQuizImport(
-    {pages: [{pageNumber: 1, dataUrl: dataUrl()}], anthropicKey: "k", geminiKey: "", openaiKey: "o"},
-    {
-      callGemini: async () => {
-        geminiCalled = true;
-        return "{}";
-      },
-      callOpenAI: async () => {
-        openaiCalled = true;
-        return '{"questionNumbers":[1,2,3]}';
-      },
-      callClaude: async () => ({parsed: {sections: [{kind: "standalone", question: mcq()}]}}),
-    },
-  );
-  assert.equal(geminiCalled, false, "Gemini is skipped without its key");
-  assert.equal(openaiCalled, true, "OpenAI provides the recall assist instead");
-  assert.equal(result.detectedCount, 3);
-});
-
-test("runScannedQuizImport does NOT hit OpenAI when Gemini succeeds", async () => {
-  let openaiCalled = false;
-  const result = await runScannedQuizImport(
-    {pages: [{pageNumber: 1, dataUrl: dataUrl()}], anthropicKey: "k", geminiKey: "g", openaiKey: "o"},
-    {
-      callGemini: async () => '{"questionNumbers":[1,2]}',
-      callOpenAI: async () => {
-        openaiCalled = true;
-        return '{"questionNumbers":[9,9,9,9,9]}';
-      },
-      callClaude: async () => ({parsed: {sections: [{kind: "standalone", question: mcq()}]}}),
-    },
-  );
-  assert.equal(openaiCalled, false, "healthy Gemini means no OpenAI fallback call (no double cost)");
-  assert.equal(result.detectedCount, 2, "the Gemini count is used");
-});
-
-test("runScannedQuizImport stays Claude-only when both assists are unavailable", async () => {
-  const result = await runScannedQuizImport(
-    {pages: [{pageNumber: 1, dataUrl: dataUrl()}], anthropicKey: "k", geminiKey: "g", openaiKey: ""},
-    {
-      callGemini: async () => {
-        throw new Error("gemini down");
-      },
-      callClaude: async () => ({parsed: {sections: [{kind: "standalone", question: mcq()}]}}),
-    },
-  );
-  assert.equal(result.extractedCount, 1, "import still succeeds on Claude alone");
-  assert.equal(result.detectedCount, 0, "no assist count available");
 });
 
 // ── output-token truncation (regression for English ECZ paper import) ──────────
@@ -532,9 +470,9 @@ test("runScannedQuizImport surfaces a warning when callClaude returns stopReason
   // Simulate the partial-output scenario: Claude returned 3 sections before
   // being cut off (the remaining sections on the batch were lost).
   const result = await runScannedQuizImport(
-    {pages: [{pageNumber: 1, dataUrl: dataUrl()}, {pageNumber: 2, dataUrl: dataUrl()}], anthropicKey: "k", geminiKey: ""},
+    {pages: [{pageNumber: 1, dataUrl: dataUrl()}, {pageNumber: 2, dataUrl: dataUrl()}], anthropicKey: "k", openaiKey: ""},
     {
-      callGemini: async () => "{}",
+      callOpenAI: async () => "{}",
       callClaude: async () => ({
         parsed: {
           sections: [
@@ -569,9 +507,9 @@ test("runScannedQuizImport surfaces a warning when callClaude returns stopReason
 
 test("runScannedQuizImport does NOT warn about max_tokens when stopReason is 'tool_use' (normal)", async () => {
   const result = await runScannedQuizImport(
-    {pages: [{pageNumber: 1, dataUrl: dataUrl()}], anthropicKey: "k", geminiKey: ""},
+    {pages: [{pageNumber: 1, dataUrl: dataUrl()}], anthropicKey: "k", openaiKey: ""},
     {
-      callGemini: async () => "{}",
+      callOpenAI: async () => "{}",
       callClaude: async () => ({
         parsed: {sections: [{kind: "standalone", question: mcq({prompt: "Q1"})}]},
         stopReason: "tool_use",
@@ -589,9 +527,9 @@ test("runScannedQuizImport does NOT warn about max_tokens when stopReason is 'to
 test("runScannedQuizImport uses maxTokens 16000 in the callClaude call", async () => {
   let capturedMaxTokens;
   await runScannedQuizImport(
-    {pages: [{pageNumber: 1, dataUrl: dataUrl()}], anthropicKey: "k", geminiKey: ""},
+    {pages: [{pageNumber: 1, dataUrl: dataUrl()}], anthropicKey: "k", openaiKey: ""},
     {
-      callGemini: async () => "{}",
+      callOpenAI: async () => "{}",
       callClaude: async (_key, opts) => {
         capturedMaxTokens = opts.maxTokens;
         return {parsed: {sections: []}, stopReason: "tool_use", model: "test-model"};
@@ -944,14 +882,14 @@ test("caps a handwritten item below the auto-approve bar", () => {
 });
 
 // ── cross-model disagreement penalty ─────────────────────────────────────────
-test("no penalty when Claude matched or beat Gemini's count", () => {
+test("no penalty when Claude matched or beat the assist's count", () => {
   assert.equal(countDisagreementPenalty(10, 10), 0);
   assert.equal(countDisagreementPenalty(10, 9), 0);
-  assert.equal(countDisagreementPenalty(10, 0), 0); // no usable gemini count
+  assert.equal(countDisagreementPenalty(10, 0), 0); // no usable assist count
 });
 
 test("penalty grows with the shortfall, capped at 0.5", () => {
-  // Gemini saw 20, we extracted 10 → shortfall 9 → 9/20 = 0.45.
+  // The assist saw 20, we extracted 10 → shortfall 9 → 9/20 = 0.45.
   assert.ok(Math.abs(countDisagreementPenalty(10, 20) - 0.45) < 1e-9);
   // Huge shortfall is capped so a wild miscount can't zero everything.
   assert.equal(countDisagreementPenalty(1, 100), 0.5);

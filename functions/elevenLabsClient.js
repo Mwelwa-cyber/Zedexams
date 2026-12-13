@@ -1,7 +1,7 @@
 /**
  * Thin REST client for the ElevenLabs API.
  *
- * REST rather than the official SDK, for the same reason geminiClient.js is:
+ * REST rather than the official SDK, for the same reason openaiClient.js is:
  * functions/index.js loads every module, so an SDK's transitive weight is paid
  * by all ~190 exports on every cold start, for the handful that call it.
  *

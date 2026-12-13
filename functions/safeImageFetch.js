@@ -3,7 +3,8 @@
 /**
  * The one way a callable fetches a caller-supplied image URL server-side.
  *
- * `rebuildTableFromImage` and the Gemini client (suggestAnswer) used to
+ * `rebuildTableFromImage` and the Gemini client (suggestAnswer, removed
+ * 2026-12) used to
  * `fetch(url)` whatever the request carried — any host, redirects followed,
  * no timeout, the whole body buffered before the size check. That is an SSRF
  * probe (the metadata service at 169.254.169.254, internal hosts) and a way to

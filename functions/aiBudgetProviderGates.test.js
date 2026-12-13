@@ -13,7 +13,6 @@
  *   - an exhausted budget rejects beginAiCall / beginAiImageCall
  *   - client wiring, per provider:
  *       aiService.callOpenAI      — blocked / settled / released, "openai"
- *       geminiClient.callGemini   — blocked / settled to actual, "gemini"
  *       openaiClient.callOpenAIImage — flat settle / release on API error
  *       openaiEmbeddings.embedText   — degrades to null when blocked, settles
  *
@@ -328,58 +327,6 @@ const ORIG_FETCH = global.fetch;
     await flush();
     ok("callOpenAI provider error throws", threw);
     ok("callOpenAI provider error releases the full hold",
-      approx(totalReserved(db, month), 0));
-  }
-
-  // ── geminiClient.callGemini wiring ───────────────────────────────────────
-  const {callGemini} = require("./geminiClient");
-  {
-    tracking._resetBudgetCache();
-    const db = installDb();
-    for (let i = 0; i < 8; i += 1) {
-      await R.reserveBudget(db, {
-        month, generationId: `gf${i}`, estCostUsd: 1.25,
-        monthlyBudgetUsd: 10, bucketCount: 8, ttlMs: 600000,
-      });
-    }
-    const calls = stubFetch([jsonRes({})]);
-    let code = null;
-    try {
-      await callGemini("k", {userPrompt: "hi"});
-    } catch (err) {
-      code = err.code;
-    }
-    ok("callGemini blocked with resource-exhausted when budget is gone",
-      code === "resource-exhausted");
-    ok("callGemini never reached the provider when blocked", calls.length === 0);
-  }
-  {
-    tracking._resetBudgetCache();
-    const db = installDb();
-    stubFetch([jsonRes({
-      candidates: [{content: {parts: [{text: "structured output"}]}}],
-      usageMetadata: {promptTokenCount: 1_000_000, candidatesTokenCount: 1_000_000},
-    })]);
-    const text = await callGemini("k", {userPrompt: "hi", track: {uid: "u1", tool: "documentImport"}});
-    await flush();
-    ok("callGemini returns the text", text === "structured output");
-    // gemini-2.5-flash: 1M in ($0.30) + 1M out ($2.50) = $2.80 settled.
-    ok("callGemini settles the reservation to the actual Gemini cost",
-      approx(totalReserved(db, month), 2.80));
-  }
-  {
-    tracking._resetBudgetCache();
-    const db = installDb();
-    stubFetch([jsonRes({error: "nope"}, 503)]);
-    let threw = false;
-    try {
-      await callGemini("k", {userPrompt: "hi"});
-    } catch {
-      threw = true;
-    }
-    await flush();
-    ok("callGemini provider error throws", threw);
-    ok("callGemini provider error releases the full hold",
       approx(totalReserved(db, month), 0));
   }
 
