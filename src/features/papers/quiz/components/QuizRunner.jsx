@@ -26,6 +26,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import useBackHandler from '../../../../shared/hooks/useBackHandler'
 import SoundToggle from '../../../../shared/components/SoundToggle'
 import useSoundEffects from '../../../../hooks/useSoundEffects'
+import { clockCue, streakCue } from '../../../../utils/soundEffects'
 import { QUIZ_MODE, isExam } from '../lib/quizModes'
 import { formatClock, remainingSeconds, timerTone } from '../lib/examClock'
 import { buildGrid, gridSummary, isLastQuestion, nextIndex, prevIndex, submitSheetLines } from '../lib/reviewGrid'
@@ -52,6 +53,16 @@ const FONT_STEPS = [1, 1.15, 1.3, 0.9]
 function ExamClock({ expiresAtMs, offsetMs, onExpire }) {
   const [seconds, setSeconds] = useState(() => remainingSeconds({ expiresAtMs, nowMs: Date.now(), offsetMs }))
   const firedRef = useRef(false)
+  // Tick for each of the last 5 seconds and Buzz at zero, once per second
+  // value — a re-read on wake that lands on the same second stays quiet.
+  const { playCue } = useSoundEffects()
+  const lastCueSecond = useRef(null)
+  useEffect(() => {
+    if (lastCueSecond.current === seconds) return
+    lastCueSecond.current = seconds
+    const cue = clockCue(seconds)
+    if (cue) playCue(cue)
+  }, [seconds, playCue])
 
   useEffect(() => {
     function read() {
@@ -118,7 +129,7 @@ export default function QuizRunner({
   const [streak, setStreak] = useState(0)
   const [showResumed, setShowResumed] = useState(resumed)
   const scrollRef = useRef(null)
-  const { playRight, playWrong } = useSoundEffects()
+  const { playRight, playWrong, playCue } = useSoundEffects()
 
   const exam = isExam(mode)
   const total = questions.length
@@ -190,13 +201,19 @@ export default function QuizRunner({
     if (!question) return
     if (isRevealed) return
     const wasCorrect = onChoose(question, index)
-    if (exam) return
+    // An exam shows no verdict, so the tap only says the answer was taken.
+    if (exam) { playCue('tap'); return }
     // Practice: the option locks and the coaching opens. A correct answer
     // celebrates; a wrong one shakes once and stops (§3).
     // The sound plays inside the tap, so it starts even on iPhone.
     if (wasCorrect) playRight()
     else playWrong()
     if (wasCorrect) {
+      // Sparkle rides on the same 3-in-a-row the confetti does, just after
+      // the chime. Worked out from `streak` here, not inside the updater,
+      // so a sound is never played from a state setter.
+      const sparkle = streakCue(streak + 1)
+      if (sparkle) playCue(sparkle, 0.45)
       setStreak((s) => {
         const next = s + 1
         if (shouldCelebrateStreak(next)) setCelebrateToken((t) => t + 1)
@@ -208,11 +225,18 @@ export default function QuizRunner({
       setShakingIndex(index)
       setTimeout(() => setShakingIndex(null), 480)
     }
-  }, [question, isRevealed, onChoose, exam, playRight, playWrong])
+  }, [question, isRevealed, onChoose, exam, playRight, playWrong, playCue, streak])
 
   const goTo = useCallback((index) => {
     onNavigate(Math.max(0, Math.min(total - 1, index)))
   }, [onNavigate, total])
+
+  // Moving FORWARD: Ding, or Slide down when this question is left blank.
+  // Back and jumps from the review grid stay quiet.
+  const goNext = useCallback((index) => {
+    playCue(chosen == null ? 'slide' : 'ding')
+    goTo(index)
+  }, [chosen, goTo, playCue])
 
   const handleExit = useCallback(() => {
     if (exam) setSheet('exit')
@@ -346,7 +370,7 @@ export default function QuizRunner({
                     <button
                       type="button"
                       className="pq-nav-btn is-primary"
-                      onClick={() => goTo(nextIndex({ currentIndex, total, strictForward }))}
+                      onClick={() => goNext(nextIndex({ currentIndex, total, strictForward }))}
                     >
                       Next
                       <IconNext size={18} />
@@ -357,7 +381,7 @@ export default function QuizRunner({
                 <button
                   type="button"
                   className={`pq-nav-btn ${last ? 'is-finish' : 'is-primary'}`}
-                  onClick={() => (last ? onSubmit({ reason: 'completed' }) : goTo(currentIndex + 1))}
+                  onClick={() => (last ? onSubmit({ reason: 'completed' }) : goNext(currentIndex + 1))}
                   disabled={submitting}
                 >
                   {last ? (submitting ? 'Marking…' : 'See how you did') : 'Continue'}

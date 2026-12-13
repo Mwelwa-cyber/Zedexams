@@ -49,6 +49,7 @@ import ConfirmDialog from '../../../shared/components/ConfirmDialog'
 import QuizReaction from '../../../shared/components/quizReaction/QuizReaction'
 import SoundToggle from '../../../shared/components/SoundToggle'
 import useSoundEffects from '../../../hooks/useSoundEffects'
+import { streakCue } from '../../../utils/soundEffects'
 import useBackHandler from '../../../shared/hooks/useBackHandler'
 import { useGoBack } from '../../../shared/hooks/useGoBack'
 import { buildResultMessage } from '../../../shared/utils/parentShare'
@@ -73,14 +74,14 @@ export default function DailyQuizPage() {
   // Right / wrong as the verdict lands, and the finish cheer when the quiz is
   // done. A result reopened from the server (already played today) is not a
   // finish, so it makes no sound.
-  const { playRight, playWrong, playCheer, primeSounds } = useSoundEffects()
-  const cheerTimer = useRef(null)
-  useEffect(() => () => clearTimeout(cheerTimer.current), [])
-  // The cheer waits for the answer's own sound to finish rather than playing
-  // over it.
-  const cheerSoon = () => {
-    clearTimeout(cheerTimer.current)
-    cheerTimer.current = setTimeout(playCheer, 700)
+  const { playRight, playWrong, playCue, playFinish, primeSounds } = useSoundEffects()
+  // The finish waits for the answer's own sound rather than playing over it
+  // (Web Audio schedules it, so there is no timer to clear). A full score
+  // leads the cheer with Level up.
+  const finishSoon = (res) => {
+    const total = Number(res?.total) || 0
+    const pct = total > 0 ? (Number(res?.correct) / total) * 100 : 0
+    playFinish(pct, 0.7)
   }
 
   const load = useCallback(async () => {
@@ -142,6 +143,8 @@ export default function DailyQuizPage() {
     // who did nothing wrong.
     if (!payload?.ranked) {
       setFeedback({ practice: true })
+      // Not marked, so only a tap to say the answer was taken.
+      playCue('tap')
       return
     }
 
@@ -154,8 +157,16 @@ export default function DailyQuizPage() {
       })
       setFeedback(res)
       if (!res?.voided) {
-        if (res?.correct) playRight()
-        else playWrong()
+        if (res?.correct) {
+          playRight()
+          // Sparkle on 3 right in a row, counted back from this answer.
+          let run = 1
+          for (let i = index - 1; i >= 0 && marks[i] === 1; i -= 1) run += 1
+          const sparkle = streakCue(run)
+          if (sparkle) playCue(sparkle, 0.45)
+        } else {
+          playWrong()
+        }
       }
       setMarks((prev) => {
         const next = [...prev]
@@ -166,7 +177,7 @@ export default function DailyQuizPage() {
         // The last answer finalises the attempt, so the result arrives with
         // it — there is no separate submit to lose.
         setResult(res.result)
-        cheerSoon()
+        finishSoon(res.result)
         // Finishing today's quiz counts today towards the streak and earns XP.
         recordLearning({
           kind: 'daily_quiz',
@@ -194,6 +205,7 @@ export default function DailyQuizPage() {
   }
 
   const advance = () => {
+    playCue('ding')
     setFeedback(null)
     if (index < questions.length - 1) setIndex((i) => i + 1)
   }
@@ -323,7 +335,8 @@ export default function DailyQuizPage() {
           onClick={() => {
             recordLearning({ kind: 'daily_quiz' })
             setResult(localPracticeResult(questions, chosen))
-            playCheer()
+            // A practice set is not marked, so it is never a "full score".
+            playFinish(0)
           }}
         >
           See your result
