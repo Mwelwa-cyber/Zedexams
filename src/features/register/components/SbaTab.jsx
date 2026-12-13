@@ -100,7 +100,7 @@ function YearMarksForm({ register, roster, records, curriculum, onCreated, onCan
         title: `SBA${isCbc ? ' (new curriculum)' : ''} — ${subjLabel} (Grade ${register.grade} · ${register.year})`,
         subject, term: '', year: register.year,
         assessmentType: 'sba', columns: cols, roster,
-        curriculum,
+        curriculum, grade: Number(register.grade),
       })
       onCreated(id)
     } catch (err) {

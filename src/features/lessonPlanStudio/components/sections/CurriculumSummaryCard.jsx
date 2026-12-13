@@ -91,7 +91,7 @@ export function CurriculumSummaryCard({
               tick the ones this lesson focuses on; none ticked uses them all. */}
           {canChooseActivities ? (
             <fieldset>
-              <legend className={SECTION_LABEL_CLS}>Learning Activities — tap the ones this lesson focuses on</legend>
+              <legend className={SECTION_LABEL_CLS}>Learning Activities — tick the ones this lesson focuses on</legend>
               <div className="flex flex-wrap gap-1.5 mt-1">
                 {activities.map((activity) => (
                   <ActivityChip
@@ -104,8 +104,8 @@ export function CurriculumSummaryCard({
               </div>
               <p className="mt-1.5 text-[11px] text-[#4A5A6E]" aria-live="polite">
                 {focus.length === 0
-                  ? 'None selected: the lesson will draw on all of these activities.'
-                  : `${focus.length} of ${activities.length} selected: the lesson will focus on ${focus.length === 1 ? 'this activity' : 'these activities'}.`}
+                  ? 'None ticked: the lesson will draw on all of these activities.'
+                  : `${focus.length} of ${activities.length} ticked: the lesson will focus on ${focus.length === 1 ? 'this activity' : 'these activities'}.`}
               </p>
             </fieldset>
           ) : (

@@ -393,6 +393,17 @@ async function fetchQuestionRows(db, questionIds) {
  */
 async function loadLearnerQuestions(db, questionIds) {
   const rows = await fetchQuestionRows(db, questionIds);
+  // An option is drawn inside a button as plain text. One stored as HTML is
+  // flattened HERE as well as in the client, because an installed Android app
+  // runs the client it was built with and would print the tags. A Tiptap doc
+  // (stringified, so it starts with "{") is left for the client to read.
+  const {optionPlainText} = await import("../shared/text/richPlainText.js");
+  const wireOption = (option) => {
+    const text = optionForClient(option);
+    return /<\/?[a-zA-Z][^<>]*>/.test(text) && !text.trim().startsWith("{")
+      ? optionPlainText(text)
+      : text;
+  };
   const out = [];
   for (const row of rows) {
     const {raw, question} = row;
@@ -405,7 +416,7 @@ async function loadLearnerQuestions(db, questionIds) {
       topic: raw.topic || "",
       type: question.type || "mcq",
       text: clean.text || clean.question || "",
-      options: Array.isArray(clean.options) ? clean.options.map(optionForClient) : [],
+      options: Array.isArray(clean.options) ? clean.options.map(wireOption) : [],
       marks: Number(question.marks) > 0 ? Number(question.marks) : 1,
       // "2019 past paper" for a past-paper question; empty for a bank row.
       source: String(raw.source || ""),

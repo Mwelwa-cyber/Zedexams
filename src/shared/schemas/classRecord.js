@@ -38,6 +38,9 @@ export const classRecordWriteSchema = z
     sourceAssessmentId: z.string().max(200).nullable().default(null),
     // SBA records: which instrument they follow. Absent = old curriculum.
     curriculum: z.enum(['cbc', 'obc']).optional(),
+    // SBA year records: the grade the record was made for, so it stays right
+    // if the class register is later moved up a grade. Absent on older records.
+    grade: z.number().int().min(1).max(13).optional(),
     columns: z.array(columnSchema).max(30).default([]),
     rosterSnapshot: z.array(snapshotEntrySchema).max(2000).default([]),
     // marks + stats are recomputed on every save; kept permissive.

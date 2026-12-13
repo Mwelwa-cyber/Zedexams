@@ -248,7 +248,7 @@ describe('CurriculumSummaryCard — focus learning activities', () => {
     expect(chip).toHaveAttribute('aria-pressed', 'false')
     fireEvent.click(chip)
     expect(onToggle).toHaveBeenCalledWith('Role Play')
-    expect(screen.getByText(/None selected/)).toBeInTheDocument()
+    expect(screen.getByText(/None ticked/)).toBeInTheDocument()
   })
 
   it('marks the chosen activities and ignores choices from another sub-topic', () => {
@@ -262,7 +262,7 @@ describe('CurriculumSummaryCard — focus learning activities', () => {
     )
     expect(screen.getByRole('button', { name: /Experiment/ })).toHaveAttribute('aria-pressed', 'true')
     expect(screen.getByRole('button', { name: 'Group Discussion' })).toHaveAttribute('aria-pressed', 'false')
-    expect(screen.getByText(/1 of 3 selected/)).toBeInTheDocument()
+    expect(screen.getByText(/1 of 3 ticked/)).toBeInTheDocument()
   })
 
   it('stays read-only when no toggle handler is given', () => {

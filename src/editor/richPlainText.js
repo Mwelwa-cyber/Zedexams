@@ -20,4 +20,6 @@ export {
   getRichPlainText,
   stripHtmlTags,
   toPlainText,
+  optionPlainText,
+  readableLatex,
 } from '../../functions/shared/text/richPlainText.js'

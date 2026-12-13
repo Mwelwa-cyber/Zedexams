@@ -27,6 +27,16 @@ function hasAnswer(question) {
   return false
 }
 
+/**
+ * True when a question is one the editor expects a correct option for (MCQ /
+ * true-false) and none is set. Exported so the review list and the question
+ * jump strip mark the SAME questions — one rule, two readers.
+ */
+export function questionLacksAnswer(question) {
+  if (!question) return false
+  return ANSWERABLE_TYPES.has(question.type || 'mcq') && !hasAnswer(question)
+}
+
 function optionImagesMissingAlt(question) {
   const media = Array.isArray(question?.optionMedia) ? question.optionMedia : []
   return media.some(slot =>
@@ -82,7 +92,7 @@ export function collectReviewItems(sections = []) {
       : total
 
     const issues = []
-    if (ANSWERABLE_TYPES.has(question.type || 'mcq') && !hasAnswer(question)) {
+    if (questionLacksAnswer(question)) {
       issues.push('No answer')
     }
     if (question.requiresReview) issues.push('Flagged')
