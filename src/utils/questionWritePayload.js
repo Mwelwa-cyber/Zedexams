@@ -408,6 +408,8 @@ export async function normalizeQuestionPayload(q, order) {
               ? { x, y, w, h }
               : null
           })(),
+          // The box is an admin's own crop, not the importer's guess.
+          ...(q.figureMeta.manual === true && q.figureMeta.box ? { manual: true } : {}),
         },
       }
       : {}),

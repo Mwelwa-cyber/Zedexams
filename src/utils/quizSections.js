@@ -955,7 +955,10 @@ function hydrateFigureMeta(raw) {
     if ([x, y, w, h].every(Number.isFinite) && w > 0 && h > 0) box = { x, y, w, h }
   }
   if (sourcePage == null && !box) return null
-  return { sourcePage, box }
+  // `manual` — the box is a region an admin cropped by hand (see
+  // paperCropDefaults.js). Only ever present as `true`, so an importer-written
+  // figureMeta keeps its two-key shape.
+  return raw.manual === true && box ? { sourcePage, box, manual: true } : { sourcePage, box }
 }
 
 // CBC tagging + import provenance — shared between the standalone and passage

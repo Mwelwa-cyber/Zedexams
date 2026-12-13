@@ -11,6 +11,8 @@ import {
   resolveInitialCropBox,
   boxForDrawnRegion,
   figureMetaForCrop,
+  initialCropBoxIsOwn,
+  optionCropBoxIsOwn,
   recordedFigurePage,
   padAndClampBox,
   rememberOptionCrop,
@@ -116,6 +118,33 @@ test('a crop from the paper records its page and region', () => {
   const meta = figureMetaForCrop({ fromPaper: true, page: 4, rect: { x: 0.2, y: 0.3, w: 0.4, h: 0.2 } })
   assert.strictEqual(meta.sourcePage, 4)
   assert.ok(sameBox(padAndClampBox(meta.box), { x: 0.2, y: 0.3, w: 0.4, h: 0.2 }))
+})
+
+test('a crop from the paper is marked as the admin\'s own, an importer box is not', () => {
+  const meta = figureMetaForCrop({ fromPaper: true, page: 4, rect: { x: 0.2, y: 0.3, w: 0.4, h: 0.2 } })
+  assert.strictEqual(meta.manual, true)
+  assert.strictEqual(initialCropBoxIsOwn({ source: { figureMeta: meta }, page: 4, fromPaper: true }), true)
+  const imported = { figureMeta: { sourcePage: 4, box: { x: 0.2, y: 0.3, w: 0.4, h: 0.2 } } }
+  assert.strictEqual(initialCropBoxIsOwn({ source: imported, page: 4, fromPaper: true }), false)
+})
+
+test('"own" is only claimed where a box is actually offered', () => {
+  const source = { figureMeta: figureMetaForCrop({ fromPaper: true, page: 4, rect: { x: 0.2, y: 0.3, w: 0.4, h: 0.2 } }) }
+  assert.strictEqual(initialCropBoxIsOwn({ source, page: 5, fromPaper: true }), false)
+  assert.strictEqual(initialCropBoxIsOwn({ source, page: 4, fromPaper: false }), false)
+  assert.strictEqual(initialCropBoxIsOwn(), false)
+})
+
+test('an option box is the admin\'s own when it is the remembered option region or a hand crop', () => {
+  const box = { x: 0.1, y: 0.2, w: 0.3, h: 0.1 }
+  const remembered = { questionKey: 'q1', page: 3, box }
+  assert.strictEqual(optionCropBoxIsOwn({ questionKey: 'q1', source: {}, remembered, page: 3 }), true)
+  assert.strictEqual(optionCropBoxIsOwn({ questionKey: 'q2', source: {}, remembered, page: 3 }), false)
+  const imported = { figureMeta: { sourcePage: 3, box } }
+  assert.strictEqual(optionCropBoxIsOwn({ questionKey: 'q2', source: imported, remembered, page: 3 }), false)
+  const hand = { figureMeta: { sourcePage: 3, box, manual: true } }
+  assert.strictEqual(optionCropBoxIsOwn({ questionKey: 'q2', source: hand, remembered, page: 3 }), true)
+  assert.strictEqual(optionCropBoxIsOwn({ questionKey: 'q1', source: hand, remembered, page: null }), false)
 })
 
 test('a crop of the question\'s own picture records nothing', () => {

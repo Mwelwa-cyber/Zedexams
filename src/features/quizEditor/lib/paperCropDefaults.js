@@ -108,7 +108,20 @@ export function figureMetaForCrop({ fromPaper, page, rect } = {}) {
   const sourcePage = pageNumber(page)
   const box = boxForDrawnRegion(rect)
   if (sourcePage == null || !box) return null
-  return { sourcePage, box }
+  // `manual` says the region is an admin's own crop, not the importer's guess.
+  // It only changes what the modal CALLS the box ("Last crop", not
+  // "Auto-detect"); where the box opens is the same either way.
+  return { sourcePage, box, manual: true }
+}
+
+/**
+ * True when the box resolveInitialCropBox returns for the same arguments is a
+ * region an admin cropped by hand. A box recorded before the `manual` marker
+ * existed reads as false, whoever drew it.
+ */
+export function initialCropBoxIsOwn({ source, page, fromPaper = false } = {}) {
+  return source?.figureMeta?.manual === true
+    && resolveInitialCropBox({ source, page, fromPaper }) != null
 }
 
 /**
@@ -155,6 +168,19 @@ export function resolveOptionCropBox({ questionKey, source, remembered, page } =
     if (box) return box
   }
   return resolveInitialCropBox({ source, page: shown, fromPaper: true })
+}
+
+/**
+ * True when the box resolveOptionCropBox returns for the same arguments is the
+ * admin's own crop: this question's previous option region (always drawn by
+ * hand), or a hand-cropped region of the question's own picture.
+ */
+export function optionCropBoxIsOwn({ questionKey, source, remembered, page } = {}) {
+  const shown = pageNumber(page)
+  if (shown == null) return false
+  const own = rememberedForQuestion(remembered, questionKey)
+  if (own && pageNumber(own.page) === shown && finiteBox(own.box)) return true
+  return initialCropBoxIsOwn({ source, page: shown, fromPaper: true })
 }
 
 export { padAndClampBox }
