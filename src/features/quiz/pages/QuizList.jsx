@@ -28,6 +28,7 @@ import GameStickerStyles from '../../../shared/components/GameStickerStyles'
 import { QuizzesHubTour } from '../../../shared/components/learnerTours'
 import { gradesForFeature, gradeNumberOf } from '../../../config/canonicalEducation'
 import { PAPER_SUBJECTS } from '../../../config/curriculum'
+import { buildLibrarySubjects } from '../lib/quizLibrarySubjects.js'
 import { resolveLearnerCalendar } from '../../../utils/learnerCalendar'
 import useDayKey, { dayKeyDate } from '../../../hooks/useDayKey'
 
@@ -36,32 +37,8 @@ import useDayKey, { dayKeyDate } from '../../../hooks/useDayKey'
 const GRADES = gradesForFeature('learner-catalogue').map((g) => gradeNumberOf(g.code))
 const TERMS  = ['1', '2', '3']
 
-// Each subject is presented as a mascot tile, mirroring the /games hub.
-// `slug` matches the keys in gamesUi SUBJECT_MASCOTS and SUBJECT_TILE_BG.
-//
-// The presentation (mascot, colours, slug) is this page's own and is keyed by
-// the learner-catalogue subject id; the `id` a tile FILTERS on is the
-// catalogue's own label, read from it rather than retyped. Retyping is what let
-// this list drift — a label edited in the catalogue and not here would leave a
-// tile that matches no quiz and silently shows an empty subject.
-const SUBJECT_PRESENTATION = {
-  english:         { slug: 'english',         tile: 'bg-blue-100',   bar: 'bg-blue-600',    mascot: '🦉', mascotName: 'Story Owl' },
-  science:         { slug: 'science',         tile: 'bg-green-100',  bar: 'bg-green-600',   mascot: '🐢', mascotName: 'Science Turtle' },
-  mathematics:     { slug: 'mathematics',     tile: 'bg-orange-100', bar: 'bg-orange-500',  mascot: '🦊', mascotName: 'Maths Fox' },
-  'social-studies':{ slug: 'social',          tile: 'bg-yellow-100', bar: 'bg-yellow-500',  mascot: '🦁', mascotName: 'Adventure Lion' },
-  'expressive-arts':{ slug: 'arts',           tile: 'bg-rose-100',   bar: 'bg-rose-500',    mascot: '🎨', mascotName: 'Art Parrot' },
-  technology:      { slug: 'technology',      tile: 'bg-cyan-100',   bar: 'bg-cyan-500',    mascot: '🤖', mascotName: 'Tech Robot' },
-  cinyanja:        { slug: 'cinyanja',        tile: 'bg-pink-100',   bar: 'bg-pink-500',    mascot: '🦜', mascotName: 'Nyanja Parrot' },
-  'home-economics':{ slug: 'home',            tile: 'bg-rose-100',   bar: 'bg-rose-500',    mascot: '🐝', mascotName: 'Home Bee' },
-  // The PSLE special-paper categories — ECZ exam categories rather than
-  // subjects, which is why they have no canonical subject behind them.
-  'special-paper-1':{ slug: 'special-paper-1', tile: 'bg-purple-100', bar: 'bg-purple-600', mascot: '📝', mascotName: 'Exam Scholar' },
-  'special-paper-2':{ slug: 'special-paper-2', tile: 'bg-violet-100', bar: 'bg-violet-600', mascot: '🧩', mascotName: 'Puzzle Scholar' },
-}
-
-const SUBJECTS = PAPER_SUBJECTS
-  .filter((s) => SUBJECT_PRESENTATION[s.id])
-  .map((s) => ({ id: s.label, ...SUBJECT_PRESENTATION[s.id] }))
+// Every subject the quiz editor offers gets a tile; see quizLibrarySubjects.
+const SUBJECTS = buildLibrarySubjects(PAPER_SUBJECTS)
 
 // Process-lived cache of fetched quiz lists, keyed by `grade|term`. The library
 // is read on every mount of this page — and learners bounce in and out of it

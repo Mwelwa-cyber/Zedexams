@@ -58,6 +58,7 @@ import SeoHelmet from '../../../shared/components/SeoHelmet'
 import '../quizTheme.css'
 import ErrorState from '../../../shared/components/ErrorState'
 import ConfirmDialog from '../../../shared/components/ConfirmDialog'
+import QuizReaction from '../../../shared/components/quizReaction/QuizReaction'
 import useBackHandler from '../../../shared/hooks/useBackHandler'
 import { useGoBack } from '../../../shared/hooks/useGoBack'
 import { friendlyTemplate, toFriendlyError } from '../../../utils/friendlyErrors'
@@ -313,6 +314,8 @@ export default function QuizRunnerV2() {
   // but no matching questions, so the full quiz is running instead.
   const [difficultyState, setDifficultyState] = useState(null)
   const [feedbackType, setFeedbackType] = useState(null)
+  // Counts reactions shown, so Zed, Chipo and Madam Mwila take turns.
+  const [reactionTurn, setReactionTurn] = useState(0)
   const [pakoTip, setPakoTip] = useState({ visible: false, text: '', isCorrect: null, questionId: null })
   const [shortText, setShortText] = useState({})
   const [aiChecking, setAiChecking] = useState({})
@@ -782,6 +785,7 @@ export default function QuizRunnerV2() {
       setRevealed(current => ({ ...current, [questionId]: true }))
       const currentQuestion = questions.find(question => question.id === questionId)
       const isCorrect = currentQuestion && isChoiceCorrect(currentQuestion, optionIndex)
+      setReactionTurn(t => t + 1)
       setFeedbackType(isCorrect ? 'correct' : 'wrong')
       setTimeout(() => setFeedbackType(null), 1300)
       const tipText = getRichPlainText(currentQuestion?.explanation) || getPakoTip(currentQuestion?.topic, isCorrect)
@@ -834,6 +838,7 @@ export default function QuizRunnerV2() {
         setAnswers(current => ({ ...current, [questionId]: { text: typedAnswer, correct: result.correct } }))
         if (mode === 'practice') {
           setRevealed(current => ({ ...current, [questionId]: true }))
+          setReactionTurn(t => t + 1)
           setFeedbackType(result.correct ? 'correct' : 'wrong')
           setTimeout(() => setFeedbackType(null), 1300)
           setPakoTip({ visible: true, text: result.feedback, isCorrect: result.correct, questionId })
@@ -1171,6 +1176,7 @@ export default function QuizRunnerV2() {
             }))
             if (mode === 'practice') {
               setRevealed(current => ({ ...current, [qid]: true }))
+              setReactionTurn(t => t + 1)
               setFeedbackType(correct ? 'correct' : 'wrong')
               setTimeout(() => setFeedbackType(null), 1300)
             }
@@ -1294,6 +1300,7 @@ export default function QuizRunnerV2() {
             }))
             if (mode === 'practice') {
               setRevealed(current => ({ ...current, [question.id]: true }))
+              setReactionTurn(t => t + 1)
               setFeedbackType(result.allCorrect ? 'correct' : 'wrong')
               setTimeout(() => setFeedbackType(null), 1300)
             }
@@ -1541,6 +1548,7 @@ export default function QuizRunnerV2() {
             }))
             if (mode === 'practice') {
               setRevealed(current => ({ ...current, [question.id]: true }))
+              setReactionTurn(t => t + 1)
               setFeedbackType(result.allCorrect ? 'correct' : 'wrong')
               setTimeout(() => setFeedbackType(null), 1300)
             }
@@ -1662,6 +1670,7 @@ export default function QuizRunnerV2() {
             }))
             if (mode === 'practice') {
               setRevealed(current => ({ ...current, [question.id]: true }))
+              setReactionTurn(t => t + 1)
               setFeedbackType(result.allCorrect ? 'correct' : 'wrong')
               setTimeout(() => setFeedbackType(null), 1300)
             }
@@ -1763,6 +1772,7 @@ export default function QuizRunnerV2() {
             setAnswers(current => ({ ...current, [qid]: { value: parsed, correct } }))
             if (mode === 'practice') {
               setRevealed(current => ({ ...current, [qid]: true }))
+              setReactionTurn(t => t + 1)
               setFeedbackType(correct ? 'correct' : 'wrong')
               setTimeout(() => setFeedbackType(null), 1300)
             }
@@ -2129,12 +2139,12 @@ export default function QuizRunnerV2() {
         <div className="pointer-events-none fixed inset-0 z-50 flex items-center justify-center">
           {feedbackType === 'correct' ? (
             <div className="flex flex-col items-center animate-pop">
-              <div className="text-8xl">⭐</div>
+              <div className="h-44 w-44"><QuizReaction pose="celebrate" seed={reactionTurn} /></div>
               <div className="quiz-toast-correct mt-2 rounded-2xl px-7 py-2.5 text-xl font-black shadow-xl">Correct! 🎉</div>
             </div>
           ) : (
             <div className="flex flex-col items-center animate-pop">
-              <div className="text-7xl">💪</div>
+              <div className="h-44 w-44"><QuizReaction pose="oops" seed={reactionTurn} /></div>
               <div className="quiz-toast-wrong mt-2 rounded-2xl px-6 py-2.5 text-lg font-black shadow-xl">Keep going!</div>
             </div>
           )}

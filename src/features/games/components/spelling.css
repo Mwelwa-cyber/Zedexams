@@ -194,6 +194,12 @@
 }
 .lhx .lhx-sp-sheet-tricky b { display: block; margin-bottom: 3px; }
 
+/* The stage's saved word sounds coming onto the phone (intro sheet). */
+.lhx .lhx-sp-sheet-sounds {
+  margin: -4px 16px 12px; text-align: center;
+  font-size: 12px; font-weight: 700; color: var(--lhx-muted);
+}
+
 /* ══ the round ═══════════════════════════════════════════════════════ */
 
 .lhx .lhx-sp-dots { display: flex; gap: 5px; flex: 1; }

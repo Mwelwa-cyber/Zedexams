@@ -59,7 +59,7 @@ import {
 } from '../lib/spellingMapCore'
 import { stageSummary, STAGE_WORDS } from '../lib/spellingStagesCore'
 import { playableWords, roundResult, wordQueue } from '../lib/wordBuilderCore'
-import { stopSpeech, warmWord, warmWords } from '../lib/spellingSpeech'
+import { preloadWords, stopSpeech, warmWord } from '../lib/spellingSpeech'
 import SpellingStageMap, { StageIntroSheet } from './SpellingStageMap'
 import SpellingRound from './SpellingRound'
 import SpellingResults from './SpellingResults'
@@ -84,6 +84,10 @@ export default function WordBuilderGame({ game }) {
   const [questions, setQuestions] = useState(null)
   const [bandTable, setBandTable] = useState([])
   const [pending, setPending] = useState(null)      // the stage being introduced
+  // How far the stage's saved sounds have got onto the device, for the intro
+  // sheet. Keyed by the stage it belongs to, so a sheet closed and reopened
+  // on another stage never shows the last one's count.
+  const [sounds, setSounds] = useState(null)
   const [active, setActive] = useState(null)        // the stage being played
   const [results, setResults] = useState(null)
 
@@ -214,11 +218,21 @@ export default function WordBuilderGame({ game }) {
     // fetch, while synthesising eight words a learner might never reach would
     // spend a quarter of their daily allowance on a stage they could still
     // back out of.
+    //
+    // Every saved file in the stage is pulled onto the device together
+    // (`preloadWords` — free, no quota), and the sheet shows how far it has
+    // got, so the child's first press plays from the phone. The first word is
+    // ALSO warmed through the cloud when it has no saved file, because it is
+    // spoken the instant the round mounts.
     const words = composed.words || []
     const first = words[0]
-    const rest = () => warmWords(words.slice(1), { cloud: false })
-    if (first) warmWord(first.word, { audioUrl: first.audio, cloud: true }).then(rest).catch(() => {})
-    else rest()
+    setSounds({ stage, done: 0, total: 0 })
+    preloadWords(words, {
+      onProgress: ({ done, total }) => setSounds((now) => (
+        now && now.stage === stage ? { stage, done, total } : now
+      )),
+    }).catch(() => {})
+    if (first && !first.audio) warmWord(first.word, { audioUrl: first.audio, cloud: true }).catch(() => {})
   }
 
   const beginStage = ({ stage, words, chapter, fromResume = null }) => {
@@ -427,6 +441,7 @@ export default function WordBuilderGame({ game }) {
               fromPool={pending.fromPool}
               resume={pending.resume}
               onClose={() => { setPending(null); setScreen('map') }}
+              sounds={sounds && sounds.stage === pending.stage ? sounds : null}
               onStart={() => beginStage(pending)}
               onResume={pending.resume ? () => beginStage({ ...pending, fromResume: pending.resume }) : null}
               onReplayPrevious={

@@ -96,8 +96,8 @@ import {
   speakWordThenLetters,
   speechAvailable,
   stopSpeech,
+  preloadWords,
   warmWord,
-  warmWords,
 } from '../lib/spellingSpeech'
 import { readJson, writeJson } from '../../../shared/utils/safeStorage'
 import LearnerBackButton from '../../../shared/components/LearnerBackButton'
@@ -167,6 +167,9 @@ export default function SpellingRideGame({ game }) {
   // is a choice a teacher makes, not the state a learner finds it in.
   const [voiceOn, setVoiceOn] = useState(() => stored.voiceOn !== false)
   const [muted, setMuted] = useState(() => isMuted())
+  // How far the first town's saved word sounds have got onto the device,
+  // shown on the menu so a child knows the voice is ready before riding.
+  const [menuSounds, setMenuSounds] = useState(null)
 
   const canvasRef = useRef(null)
   const wrapRef = useRef(null)
@@ -292,10 +295,14 @@ export default function SpellingRideGame({ game }) {
    * lookahead in `frame`, which only spends a synthesis call on the one word
    * that is certain to be asked next.
    */
-  const warmTown = useCallback((townIndex, carried = []) => {
+  //
+  // The files themselves are downloaded and KEPT on the device
+  // (`preloadWords` → spellingAudioStore.js), a few side by side: this runs
+  // over a quiet screen, and a second ride — or tomorrow's — finds them there.
+  const warmTown = useCallback((townIndex, carried = [], onProgress) => {
     if (!voiceRef.current) return
     const pool = wordsForTown(items || [], townIndex)
-    warmWords([...carried, ...pool], { cloud: false })
+    preloadWords([...carried, ...pool], { limit: 16, onProgress }).catch(() => {})
   }, [items])
 
   // Choosing a mode and a difficulty takes a few seconds, and those seconds are
@@ -304,8 +311,8 @@ export default function SpellingRideGame({ game }) {
   // latency behind — is already on the device when the road starts moving.
   useEffect(() => {
     if (screen !== 'menu' || !items?.length) return
-    warmTown(0)
-  }, [screen, items, warmTown])
+    warmTown(0, [], ({ done, total }) => setMenuSounds({ done, total }))
+  }, [screen, items, warmTown, voiceOn])
 
   const say = useCallback((challenge) => {
     if (!voiceRef.current || !challenge) return { spoke: false, playing: null }
@@ -807,6 +814,13 @@ export default function SpellingRideGame({ game }) {
                 : 'Silent — for a classroom without headphones. Dictation still shows each word briefly.'}
             </small>
           </button>
+          {voiceOn && menuSounds?.total > 0 && (
+            <p className="lhx-sr-note" role="status" aria-live="polite">
+              {menuSounds.done >= menuSounds.total
+                ? '🔊 Word sounds ready'
+                : `🔊 Getting word sounds ready… ${menuSounds.done} of ${menuSounds.total}`}
+            </p>
+          )}
           {!speechAvailable() && (
             <p className="lhx-sr-note">
               This device has no speaking voice installed, so Dictation will flash each word instead.

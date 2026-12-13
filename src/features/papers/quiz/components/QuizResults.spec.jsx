@@ -232,8 +232,13 @@ describe('reviewing a question shows it as it was asked', () => {
     fireEvent.click(container.querySelector('.pq-ans-head'))
     const detail = container.querySelector('.pq-ans-detail')
     expect(detail.textContent).toContain('Choose the answer that gives the right meaning')
-    // RichContent renders after a lazy import, so wait for the marks.
-    await waitFor(() => expect(detail.querySelector('.pq-ans-stem u')?.textContent).toBe('very tired'))
+    // RichContent renders after a lazy import, so wait for the marks. The
+    // default 1 s wait is too tight for that import on a loaded machine (the
+    // plain-text fallback was still showing), so this one wait gets longer.
+    await waitFor(
+      () => expect(detail.querySelector('.pq-ans-stem u')?.textContent).toBe('very tired'),
+      { timeout: 5000 },
+    )
     const srcs = [...detail.querySelectorAll('img')].map((i) => i.getAttribute('src'))
     expect(srcs).toEqual(expect.arrayContaining(['https://example.com/knife.png', 'https://example.com/hoe.png']))
   })

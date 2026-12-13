@@ -199,6 +199,7 @@ export function StageIntroSheet({
   words = [],
   fromPool = [],
   resume = null,
+  sounds = null,
   onStart,
   onResume,
   onReplayPrevious,
@@ -232,6 +233,17 @@ export function StageIntroSheet({
           <div><b>{fresh}</b><span>new</span></div>
           <div><b>{returning}</b><span>from before</span></div>
         </div>
+
+        {sounds?.total > 0 && (
+          // The stage's saved word sounds coming onto the phone. Shown only
+          // when there ARE saved sounds; Start is never held back by it — a
+          // word that is still downloading simply waits for its own download.
+          <p className="lhx-sp-sheet-sounds" role="status" aria-live="polite">
+            {sounds.done >= sounds.total
+              ? '🔊 Word sounds ready'
+              : `🔊 Getting word sounds ready… ${sounds.done} of ${sounds.total}`}
+          </p>
+        )}
 
         {returning > 0 && (
           <p className="lhx-sp-sheet-tricky">

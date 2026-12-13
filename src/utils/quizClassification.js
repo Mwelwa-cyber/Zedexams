@@ -29,3 +29,11 @@ export function classifyOnPublish({ currentQuizType, examOnly, questionCount }) 
     dailyExamDate: null,
   }
 }
+
+// The classification a brand-new quiz is created with. Publishing straight from
+// Create quiz must land the quiz in the same state as publishing it later from
+// the editor or Manage content; a draft or a submission carries no assignment.
+export function createQuizAssignment({ publish, questionCount }) {
+  if (!publish) return {}
+  return classifyOnPublish({ currentQuizType: null, examOnly: undefined, questionCount })
+}

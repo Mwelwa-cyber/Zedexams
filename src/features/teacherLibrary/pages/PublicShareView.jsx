@@ -18,6 +18,7 @@ import { ClassTimetableView } from '../../classTimetable'
 import AssessmentPaperView from '../components/AssessmentPaperView'
 import Logo from '../../../shared/components/Logo'
 import SeoHelmet from '../../../shared/components/SeoHelmet'
+import { hidesPupilNames, withoutPupilNames } from '../../../utils/sharePrivacy'
 
 const TOOL_LABEL = {
   lesson_plan:       'Lesson plan',
@@ -131,8 +132,13 @@ export default function PublicShareView() {
             <header className="mb-6 pb-4 border-b theme-border print:hidden">
               <p className="text-xs font-black uppercase tracking-wider text-orange-600">{share.tool?.replace(/_/g, ' ') || 'Teacher resource'}</p>
               <h1 className="text-2xl font-black text-slate-800 mt-1">{share.title}</h1>
+              {hidesPupilNames(share.tool) && (
+                <p className="text-xs text-slate-500 mt-2">Pupil names are hidden on shared links. Each pupil is shown by their row number.</p>
+              )}
             </header>
-            <RenderPlanByTool tool={share.tool} plan={share.plan} />
+            {/* Stripped again here so links made before names were taken out
+                of the stored copy stop showing them too (sharePrivacy.js). */}
+            <RenderPlanByTool tool={share.tool} plan={withoutPupilNames(share.tool, share.plan)} />
             <footer className="mt-8 pt-4 border-t theme-border flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-400 print:hidden">
               <span>
                 Generated with the <Link to="/" className="font-bold text-orange-600 hover:underline">ZedExams Teacher Suite</Link>.
