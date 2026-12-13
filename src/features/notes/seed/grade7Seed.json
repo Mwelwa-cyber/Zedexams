@@ -16164,7 +16164,8 @@
           "id": "pic1",
           "type": "image",
           "url": "/notes/g7-eng-1-1-greeting.jpg",
-          "caption": "Greeting an elder with respect"
+          "caption": "Greeting an elder with respect",
+          "size": "small"
         },
         {
           "id": "mk1",
@@ -16253,7 +16254,8 @@
           "id": "pic2",
           "type": "image",
           "url": "/notes/g7-eng-1-1-kuomboka.jpg",
-          "caption": "The Kuomboka ceremony"
+          "caption": "The Kuomboka ceremony",
+          "size": "small"
         },
         {
           "id": "t1",
@@ -16419,7 +16421,8 @@
           "id": "pic3",
           "type": "image",
           "url": "/notes/g7-eng-1-1-persuade.jpg",
-          "caption": "Persuading politely"
+          "caption": "Persuading politely",
+          "size": "small"
         },
         {
           "id": "h5",
@@ -16948,7 +16951,8 @@
           "id": "pic1",
           "type": "image",
           "url": "/notes/g7-eng-1-2-nyambe.jpg",
-          "caption": "Nyambe climbs the spider's thread to the sky"
+          "caption": "Nyambe climbs the spider's thread to the sky",
+          "size": "small"
         },
         {
           "id": "t1",
@@ -17009,7 +17013,8 @@
           "id": "pic2",
           "type": "image",
           "url": "/notes/g7-eng-1-2-bemba-journey.jpg",
-          "caption": "The Bemba people find the crocodile"
+          "caption": "The Bemba people find the crocodile",
+          "size": "small"
         },
         {
           "id": "p6",
@@ -17020,7 +17025,8 @@
           "id": "pic3",
           "type": "image",
           "url": "/notes/g7-eng-1-2-nyaminyami.jpg",
-          "caption": "Nyami Nyami, the river spirit of the Zambezi"
+          "caption": "Nyami Nyami, the river spirit of the Zambezi",
+          "size": "small"
         },
         {
           "id": "pr2",
@@ -17500,7 +17506,8 @@
           "id": "pic1",
           "type": "image",
           "url": "/notes/g7-eng-1-3-borehole.jpg",
-          "caption": "Mapalo pumps clean water at the new borehole"
+          "caption": "Mapalo pumps clean water at the new borehole",
+          "size": "small"
         },
         {
           "id": "pr1",
@@ -18316,7 +18323,8 @@
           "id": "pic1",
           "type": "image",
           "url": "/notes/g7-eng-1-4-plurals.jpg",
-          "caption": "One and many"
+          "caption": "One and many",
+          "size": "small"
         },
         {
           "id": "h4",
@@ -18367,7 +18375,8 @@
           "id": "pic2",
           "type": "image",
           "url": "/notes/g7-eng-1-4-irregular.jpg",
-          "caption": "Irregular plurals"
+          "caption": "Irregular plurals",
+          "size": "small"
         },
         {
           "id": "mk2",
@@ -18586,7 +18595,8 @@
           "id": "pic3",
           "type": "image",
           "url": "/notes/g7-eng-1-4-collective.jpg",
-          "caption": "Collective nouns"
+          "caption": "Collective nouns",
+          "size": "small"
         },
         {
           "id": "pr6",
@@ -19009,7 +19019,8 @@
           "id": "pic1",
           "type": "image",
           "url": "/notes/g7-eng-1-5-tall.jpg",
-          "caption": "Tall, taller, the tallest"
+          "caption": "Tall, taller, the tallest",
+          "size": "small"
         },
         {
           "id": "ki1",
@@ -19257,7 +19268,8 @@
           "id": "pic2",
           "type": "image",
           "url": "/notes/g7-eng-1-5-marks.jpg",
-          "caption": "Good, better, best"
+          "caption": "Good, better, best",
+          "size": "small"
         },
         {
           "id": "h5",
@@ -19656,7 +19668,8 @@
           "id": "pic1",
           "type": "image",
           "url": "/notes/g7-eng-1-6-signs.jpg",
-          "caption": "Punctuation marks are road signs"
+          "caption": "Punctuation marks are road signs",
+          "size": "small"
         },
         {
           "id": "h1",
@@ -19891,7 +19904,8 @@
           "id": "pic2",
           "type": "image",
           "url": "/notes/g7-eng-1-6-speech.jpg",
-          "caption": "Who is speaking?"
+          "caption": "Who is speaking?",
+          "size": "small"
         },
         {
           "id": "mk4",
@@ -20311,7 +20325,8 @@
           "id": "pic1",
           "type": "image",
           "url": "/notes/g7-eng-1-7-dictation.jpg",
-          "caption": "Writing a dictation"
+          "caption": "Writing a dictation",
+          "size": "small"
         },
         {
           "id": "h2",
@@ -20703,7 +20718,8 @@
           "id": "pic2",
           "type": "image",
           "url": "/notes/g7-eng-1-7-homophones.jpg",
-          "caption": "There, their and they're"
+          "caption": "There, their and they're",
+          "size": "small"
         },
         {
           "id": "pr3",

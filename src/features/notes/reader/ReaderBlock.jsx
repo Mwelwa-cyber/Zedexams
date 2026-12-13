@@ -354,7 +354,7 @@ export default function ReaderBlock({ block, sectionNumber, sectionId, onWord, r
     case 'image':
       return (
         <figure style={{ margin: 0 }}>
-          <NoteImage className="lhx-note-img" src={block.url} alt={block.caption || ''} loading="lazy" />
+          <NoteImage className={block.size === 'small' ? 'lhx-note-img lhx-note-img--small' : 'lhx-note-img'} src={block.url} alt={block.caption || ''} loading="lazy" />
           {block.caption && <figcaption className="lhx-note-figcap">{block.caption}</figcaption>}
         </figure>
       )
