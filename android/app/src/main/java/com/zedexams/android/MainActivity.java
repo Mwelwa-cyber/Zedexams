@@ -34,9 +34,11 @@ public class MainActivity extends BridgeActivity {
         // Bridge picks them up when it initialises. Exposes the reCAPTCHA
         // Enterprise token minter to the WebView (see RecaptchaPlugin) and the
         // public-Downloads writer that makes "Download" save a file instead of
-        // opening a share sheet (see DownloadsPlugin).
+        // opening a share sheet (see DownloadsPlugin), and the crash-report page
+        // log (see CrashLogPlugin).
         registerPlugin(RecaptchaPlugin.class);
         registerPlugin(DownloadsPlugin.class);
+        registerPlugin(CrashLogPlugin.class);
 
         SplashScreen splashScreen = SplashScreen.installSplashScreen(this);
         splashScreen.setKeepOnScreenCondition(() -> keepSplashOnScreen);
