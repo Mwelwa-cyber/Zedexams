@@ -44,8 +44,8 @@ test('68 notes (17 Science + 25 Social Studies + 21 English + 5 Mathematics), 66
   assert(bySubject['Social Studies'] === 25, `Social Studies=${bySubject['Social Studies']}`)
   // Conjunctions — the reader engine's reference note, written as a test
   // fixture and once rendered by nothing but a spec and a preview page — plus
-  // one note for every other row on the English plan: seven in Term 1, six
-  // in Term 2 (Conjunctions is the seventh) and seven in Term 3.
+  // the seven Term 1 notes, six Term 2 notes and seven Term 3 notes, one for
+  // each of those rows on the English plan (Term 2's Conjunctions row opens the reference note).
   assert(bySubject.English === 21, `English=${bySubject.English}`)
   // Grade 7 Maths Unit 1: one note for each Fractions row on the term plan.
   assert(bySubject.Mathematics === 5, `Mathematics=${bySubject.Mathematics}`)
@@ -246,9 +246,9 @@ for (const [key, title] of [
   ['g7eng_n_1_6', '1.6 Punctuation'],
   ['g7eng_n_1_7', '1.7 Dictation and Spelling'],
   ['g7eng_n_2_1', '2.1 Debate'],
-  ['g7eng_n_2_2', '2.2 Riddles, Proverbs and Idioms'],
+  ['g7eng_n_2_2', '2.2 Figures of Speech: Riddles, Proverbs and Idioms'],
   ['g7eng_n_2_3', '2.3 Reading Aloud'],
-  ['g7eng_n_2_4', '2.4 Using a Dictionary and an Index'],
+  ['g7eng_n_2_4', '2.4 Using References: Dictionary and Index'],
   ['g7eng_n_2_5', '2.5 Formal Letters'],
   ['g7eng_n_2_6', '2.6 Adverbs'],
   ['g7eng_n_3_1', '3.1 Drama and Messages'],

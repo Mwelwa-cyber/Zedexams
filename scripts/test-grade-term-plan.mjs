@@ -131,20 +131,21 @@ test('every English Term 1 row opens its own note, in plan order', () => {
   )
 })
 
-test('every English Term 2 and Term 3 row opens its own note, in plan order', () => {
-  const plan = getTermPlan('english', 7)
+test('every English Term 2 row opens its own note, in plan order', () => {
   assert.deepEqual(
-    planTopicsForTerm(plan, 2).map((r) => r.note),
-    ['2.1 Debate', '2.2 Riddles, Proverbs and Idioms', '2.3 Reading Aloud', '2.4 Using a Dictionary and an Index',
-      '2.5 Formal Letters', '2.6 Adverbs', 'Conjunctions — the joining words 🔗'],
+    planTopicsForTerm(getTermPlan('english', 7), 2).map((r) => r.note),
+    ['2.1 Debate', '2.2 Figures of Speech: Riddles, Proverbs and Idioms', '2.3 Reading Aloud',
+      '2.4 Using References: Dictionary and Index', '2.5 Formal Letters', '2.6 Adverbs',
+      'Conjunctions — the joining words 🔗'],
   )
+})
+
+test('every English Term 3 row opens its own note, in plan order', () => {
   assert.deepEqual(
-    planTopicsForTerm(plan, 3).map((r) => r.note),
+    planTopicsForTerm(getTermPlan('english', 7), 3).map((r) => r.note),
     ['3.1 Drama and Messages', '3.2 Extensive Reading', '3.3 Charts, Maps and Graphs', '3.4 Guided Essays',
       '3.5 Notices, Adverts and Summary', '3.6 Active and Passive Voice', '3.7 Direct and Indirect Speech'],
   )
-  // Every English row now has a note, so no row says "Note coming soon".
-  assert.ok(plan.every((r) => r.note), 'an English row has no note')
 })
 
 test('unplaced matching does not collapse or explode', () => {
@@ -175,7 +176,7 @@ test('every `note` a plan row names is a note that actually exists', () => {
       assert.ok(titles.has(row.note), `${id} "${row.title}" names a missing note: ${row.note}`)
     }
   }
-  assert.equal(named, 37, 'expected 16 Science notes + 21 English notes (every English row, Conjunctions included)')
+  assert.equal(named, 37, 'expected 16 Science notes + 7 English Term 1 + 6 Term 2 + 7 Term 3 notes + Conjunctions')
 })
 
 test('no two plan rows open the same note', () => {

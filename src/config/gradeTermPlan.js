@@ -70,16 +70,17 @@ const ENGLISH_7 = [
   { term: 1, title: 'Adjectives — Comparing Things', icon: '⚖️', strand: 'structure', note: '1.5 Adjectives: Comparing Things' },
   { term: 1, title: 'Punctuation', icon: '✏️', strand: 'structure', note: '1.6 Punctuation' },
   { term: 1, title: 'Dictation & Spelling', icon: '🔤', strand: 'writing', note: '1.7 Dictation and Spelling' },
-  // Term 2 — every row has its note (Dec 2026, same way as Term 1;
-  // numbered 2.x). Conjunctions keeps the reader engine's original note.
+  // Term 2 — every row has its note (Dec 2026, from the 2013 syllabus's
+  // Grade 7 outcomes; numbered 2.x). Conjunctions keeps its reference note.
   { term: 2, title: 'Debate', icon: '🎤', strand: 'speaking', note: '2.1 Debate' },
-  { term: 2, title: 'Figures of Speech — Riddles, Proverbs & Idioms', icon: '🧩', strand: 'speaking', note: '2.2 Riddles, Proverbs and Idioms' },
+  { term: 2, title: 'Figures of Speech — Riddles, Proverbs & Idioms', icon: '🧩', strand: 'speaking', note: '2.2 Figures of Speech: Riddles, Proverbs and Idioms' },
   { term: 2, title: 'Reading Aloud', icon: '📢', strand: 'reading', note: '2.3 Reading Aloud' },
-  { term: 2, title: 'Using References — Dictionary & Index', icon: '📚', strand: 'reading', note: '2.4 Using a Dictionary and an Index' },
+  { term: 2, title: 'Using References — Dictionary & Index', icon: '📚', strand: 'reading', note: '2.4 Using References: Dictionary and Index' },
   { term: 2, title: 'Formal Letters', icon: '✉️', strand: 'writing', note: '2.5 Formal Letters' },
   { term: 2, title: 'Adverbs', icon: '🏃', strand: 'structure', note: '2.6 Adverbs' },
   { term: 2, title: 'Conjunctions — Joining Words', icon: '🔗', strand: 'structure', note: 'Conjunctions — the joining words 🔗' },
-  // Term 3 — every row has its note (Dec 2026; numbered 3.x).
+  // Term 3 — every row has its note (Dec 2026, from the 2013 syllabus's
+  // Grade 7 outcomes; numbered 3.x).
   { term: 3, title: 'Drama & Messages', icon: '🎭', strand: 'speaking', note: '3.1 Drama and Messages' },
   { term: 3, title: 'Extensive Reading', icon: '📚', strand: 'reading', note: '3.2 Extensive Reading' },
   { term: 3, title: 'Interpreting Charts, Maps & Graphs', icon: '📊', strand: 'reading', note: '3.3 Charts, Maps and Graphs' },
