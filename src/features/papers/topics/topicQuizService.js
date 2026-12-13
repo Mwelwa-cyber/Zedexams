@@ -17,10 +17,8 @@ import { toRunnerQuestion } from './topicQuizCore'
 
 const INDEX = 'topicQuizIndex'
 
-export async function getTopicCatalog() {
-  const snap = await getDoc(doc(db, INDEX, 'catalog'))
-  return snap.exists() ? snap.data() : { grades: [] }
-}
+// The catalog read lives in src/utils so the Study Plan can make it too.
+export { getTopicCatalog } from '../../../utils/topicQuizCatalog.js'
 
 export async function getTopicIndex(grade, slug) {
   const snap = await getDoc(doc(db, INDEX, `${grade}_${slug}`))

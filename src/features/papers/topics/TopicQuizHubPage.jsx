@@ -16,10 +16,11 @@ import { hasPremiumAccess } from '../../../engines/payment-engine/subscriptionCo
 import SeoHelmet from '../../../shared/components/SeoHelmet'
 import { getTopicCatalog } from './topicQuizService'
 import { topicQuizPath } from './topicQuizCore'
+import { MIN_FREE_FOR_TOPIC_QUIZ } from '../../../shared/utils/topicQuizLinks.js'
 import '../quiz/paperQuiz.css'
 import './topicQuiz.css'
 
-const MIN_FREE_FOR_QUIZ = 5
+const MIN_FREE_FOR_QUIZ = MIN_FREE_FOR_TOPIC_QUIZ
 
 export default function TopicQuizHubPage() {
   const { userProfile } = useAuth()

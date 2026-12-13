@@ -6,12 +6,19 @@
  * shown a confident zero.
  */
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { render, screen, fireEvent, within } from '@testing-library/react'
+import { render, screen, fireEvent, within, waitFor } from '@testing-library/react'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 
 vi.mock('../../../firebase/config', () => ({ default: {}, auth: {}, db: {} }))
 vi.mock('../../../utils/analytics', () => ({ capture: vi.fn() }))
 vi.mock('../../../shared/components/SeoHelmet', () => ({ default: () => null }))
+
+// The topic-quiz catalog: empty unless a test sets it, so Practise falls
+// back to the quiz library exactly as it did before the catalog was read.
+let mockCatalog
+vi.mock('../../../utils/topicQuizCatalog.js', () => ({
+  getTopicCatalog: () => mockCatalog(),
+}))
 
 let mockDash
 vi.mock('../../learnerHome', async () => {
@@ -55,6 +62,10 @@ const HOUR = 60 * 60 * 1000
 vi.useFakeTimers({ toFake: ['Date'] })
 vi.setSystemTime(new Date('2026-05-14T09:00:00'))
 
+function TopicProbe() {
+  return <div>TOPIC QUIZ {window.location.pathname}</div>
+}
+
 function mount(ui, at) {
   return render(
     <MemoryRouter initialEntries={[at]}>
@@ -64,6 +75,7 @@ function mount(ui, at) {
         {/* The practise course map (/practise/:grade/:subjectId) was retired;
             Practise now goes to the quiz library. */}
         <Route path="/quizzes" element={<div>QUIZZES ROUTE</div>} />
+        <Route path="/topics/:grade/:subject/:topic" element={<TopicProbe />} />
         <Route path="/papers" element={<div>PAPERS ROUTE</div>} />
       </Routes>
     </MemoryRouter>,
@@ -89,6 +101,7 @@ const base = {
 }
 
 beforeEach(() => {
+  mockCatalog = () => Promise.resolve({ grades: [] })
   mockDash = { loading: false, error: null, data: base, grade: '7', timetables: { active: null }, refresh: vi.fn() }
 })
 
@@ -145,6 +158,59 @@ describe('StudyPlanPage', () => {
     fireEvent.click(within(cards[0]).getByRole('button', { name: 'Practise' }))
     // Was the retired /practise/:grade/:subjectId course map.
     expect(screen.getByText('QUIZZES ROUTE')).toBeInTheDocument()
+  })
+
+  const fractionsCatalog = (freeCount) => ({
+    grades: [{
+      grade: '7',
+      subjects: [{
+        subject: 'Mathematics',
+        slug: 'mathematics',
+        topics: [{ key: 'fractions', label: 'Fractions', count: 30, freeCount, papers: 4 }],
+      }],
+    }],
+  })
+
+  it('sends Practise to the topic’s own quiz when the catalog has one', async () => {
+    mockCatalog = () => Promise.resolve(fractionsCatalog(12))
+    mount(<StudyPlanPage />, '/study-plan')
+    const cards = screen.getAllByRole('listitem').filter((li) => li.className.includes('lhx-sp-topic'))
+    await waitFor(() => expect(within(cards[0]).getByText(/Past-paper questions on this topic/)).toBeInTheDocument())
+    // Spelling has no topic quiz, so its row says nothing about one.
+    expect(within(cards[1]).queryByText(/Past-paper questions/)).toBeNull()
+    fireEvent.click(within(cards[0]).getByRole('button', { name: 'Practise' }))
+    expect(screen.getByText(/TOPIC QUIZ/)).toBeInTheDocument()
+  })
+
+  it('does not offer a topic quiz that is locked for this learner', async () => {
+    // Two free questions is below the floor; the hub shows it "With premium".
+    let resolved = false
+    mockCatalog = () => Promise.resolve(fractionsCatalog(2)).then((c) => { resolved = true; return c })
+    mount(<StudyPlanPage />, '/study-plan')
+    await waitFor(() => expect(resolved).toBe(true))
+    expect(screen.queryByText(/Past-paper questions on this topic/)).toBeNull()
+    const cards = screen.getAllByRole('listitem').filter((li) => li.className.includes('lhx-sp-topic'))
+    fireEvent.click(within(cards[0]).getByRole('button', { name: 'Practise' }))
+    expect(screen.getByText('QUIZZES ROUTE')).toBeInTheDocument()
+  })
+
+  it('falls back to the quiz library when the catalog cannot be read', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    mockCatalog = () => Promise.reject(new Error('offline'))
+    mount(<StudyPlanPage />, '/study-plan')
+    await waitFor(() => expect(warn).toHaveBeenCalled())
+    const cards = screen.getAllByRole('listitem').filter((li) => li.className.includes('lhx-sp-topic'))
+    fireEvent.click(within(cards[0]).getByRole('button', { name: 'Practise' }))
+    expect(screen.getByText('QUIZZES ROUTE')).toBeInTheDocument()
+    warn.mockRestore()
+  })
+
+  it('does not read the catalog when there is nothing to practise', () => {
+    const spy = vi.fn(() => Promise.resolve({ grades: [] }))
+    mockCatalog = spy
+    mockDash.data = { ...base, weakTopics: [], recentActivity: [] }
+    mount(<StudyPlanPage />, '/study-plan')
+    expect(spy).not.toHaveBeenCalled()
   })
 
   it('says what was counted, never a judgement', () => {

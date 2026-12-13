@@ -7,13 +7,19 @@
  * results → weak topics → practice. Every card is a real deep link into
  * the subject's practice surface; none of them is a placeholder.
  *
+ * WHERE "PRACTISE" GOES. To the topic quiz for that exact topic — ten
+ * past-paper questions on it — when the nightly catalog has one for the
+ * learner's grade and subject. Otherwise to the quiz library, as before.
+ * The catalog is one public read, made only when there is a plan to link,
+ * and a failed read changes nothing: every button falls back to the library.
+ *
  * The checklist ticks from RECORDED ACTIVITY, not from a stored plan.
  * The prototype's is hard-coded with one item pre-ticked; a checklist
  * that ticks itself regardless of what the learner did would be worse
  * than none, so each row is checked only when something of that kind was
  * actually finished today.
  */
-import { useMemo } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import '../../../shared/styles/learnerTheme.css'
 import '../progress.css'
@@ -26,6 +32,9 @@ import { termLabelShort } from '../../../utils/learnerCalendar'
 import { listSessions } from '../../../utils/examTimetableLogic'
 import { buildStudyPlan, focusReason, daysUntil, toMillis } from '../lib/progressCore'
 import { useGoUp } from '../../../shared/hooks/useGoBack.js'
+import { hasPremiumAccess } from '../../../engines/payment-engine/subscriptionConfig'
+import { findTopicQuiz } from '../../../shared/utils/topicQuizLinks.js'
+import { getTopicCatalog } from '../../../utils/topicQuizCatalog.js'
 
 const TOPIC_ICON = '🎯'
 
@@ -40,11 +49,39 @@ function finishedToday(activity, kinds, now = Date.now()) {
 export default function StudyPlanPage() {
   const navigate = useNavigate()
   const goUp = useGoUp('/progress')
-  // `grade` is no longer read — it only ever scoped the retired practise
-  // deep link below.
-  const { loading, error, data, timetables, refresh } = useLearnerDashboard({ extras: true })
+  const { loading, error, data, grade, learner, timetables, refresh } = useLearnerDashboard({ extras: true })
 
   const plan = useMemo(() => buildStudyPlan(data?.weakTopics), [data?.weakTopics])
+  const unlocked = useMemo(() => hasPremiumAccess(learner), [learner])
+
+  // The topic-quiz catalog, read once and only when there is a topic to link.
+  const [catalog, setCatalog] = useState(null)
+  const hasPlan = plan.length > 0
+  useEffect(() => {
+    if (!hasPlan) return undefined
+    let cancelled = false
+    getTopicCatalog()
+      .then((c) => { if (!cancelled) setCatalog(c) })
+      .catch((err) => { console.warn('study plan: topic catalog unreadable', err?.code || err) })
+    return () => { cancelled = true }
+  }, [hasPlan])
+
+  // topic row key → its topic quiz, for the rows that have one.
+  const topicQuizzes = useMemo(() => {
+    const out = new Map()
+    if (!catalog) return out
+    for (const item of plan) {
+      const hit = findTopicQuiz(catalog, {
+        grade,
+        subjects: [item.subjectLabel, item.subject],
+        topic: item.topic,
+        unlocked,
+      })
+      if (hit) out.set(`${item.subject}|${item.topic}`, hit)
+    }
+    return out
+  }, [catalog, plan, grade, unlocked])
+  const topicQuizFor = (item) => topicQuizzes.get(`${item.subject}|${item.topic}`) || null
   const activity = data?.recentActivity || []
 
   // Days to the next paper of the published timetable, if there is one.
@@ -63,13 +100,13 @@ export default function StudyPlanPage() {
   }, [timetables])
 
   const practise = (item) => {
-    capture('study_plan_practise', { topic: item.topic, subject: item.subject })
-    // The quiz library. This used to deep-link the per-subject course map at
-    // /practise/:grade/:subjectId when both the subject and the grade were
-    // known, falling back here otherwise; that page was retired, so every
-    // topic lands on the library. The analytics event still carries the topic
-    // and subject, so what the learner was sent to practise is not lost.
-    navigate('/quizzes')
+    const quiz = topicQuizFor(item)
+    capture('study_plan_practise', {
+      topic: item.topic, subject: item.subject, destination: quiz ? 'topic_quiz' : 'quiz_library',
+    })
+    // The topic's own quiz when there is one; the quiz library when there is
+    // not (no tagged past-paper questions yet, or the catalog did not load).
+    navigate(quiz ? quiz.path : '/quizzes')
   }
 
   const checklist = [
@@ -140,6 +177,9 @@ export default function StudyPlanPage() {
                     <span className="lhx-sp-txt">
                       <b>{item.topic}</b>
                       <small>{focusReason(item)}</small>
+                      {topicQuizFor(item) && (
+                        <small className="lhx-sp-quiz">Past-paper questions on this topic</small>
+                      )}
                     </span>
                     <button type="button" className="lhx-sp-practise" onClick={() => practise(item)}>
                       Practise

@@ -76,10 +76,9 @@ export function toRunnerQuestion(ref, data) {
   }
 }
 
-/** The /topics/... link for a topic. */
-export function topicQuizPath({ grade, slug, key }) {
-  return `/topics/${encodeURIComponent(String(grade))}/${encodeURIComponent(String(slug))}/${encodeURIComponent(String(key))}`
-}
+// The /topics/... link lives one layer down, because the Study Plan builds
+// the same link from a weak topic's name.
+export { topicQuizPath } from '../../../shared/utils/topicQuizLinks.js'
 
 /** "8 of 10" for the results line. */
 export function scoreLine(marked) {
