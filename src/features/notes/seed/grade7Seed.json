@@ -15478,244 +15478,178 @@
       "grade": "7",
       "blocks": [
         {
-          "id": "g1",
+          "id": "gl",
           "type": "glossary",
           "entries": [
             {
               "word": "conjunction",
               "meaning": "A joining word 🔗",
-              "how": "It sticks two words or two sentences together to make one longer, smoother sentence.",
+              "how": "It joins two words, two phrases or two sentences into one smoother sentence.",
               "examples": [
                 "Mutale went to the market **and** bought tomatoes."
               ]
             },
             {
-              "word": "and",
-              "meaning": "Adds information ➕",
-              "how": "Use it to add one more idea of the same kind.",
+              "word": "clause",
+              "meaning": "A group of words with its own verb 🧩",
+              "how": "“It was raining” is a clause. A conjunction can join two clauses.",
               "examples": [
-                "We bought bread **and** milk.",
-                "Chipo sings **and** dances."
+                "We stayed inside because **it was raining**."
               ]
             },
             {
-              "word": "but",
-              "meaning": "Shows contrast ↔️",
-              "how": "Use it when the second idea goes against the first one.",
+              "word": "reason",
+              "meaning": "Why something happens 🎯",
+              "how": "because, because of and since give the reason.",
               "examples": [
-                "The bag is small **but** heavy.",
-                "He ran fast **but** missed the bus."
+                "We stayed inside **because** it was raining."
               ]
             },
             {
-              "word": "or",
-              "meaning": "Shows a choice 🤔",
-              "how": "Use it when there are two options and only one will happen.",
+              "word": "result",
+              "meaning": "What happens because of something ➡️",
+              "how": "so, therefore and as a result give the result.",
               "examples": [
-                "Do you want tea **or** milk?",
-                "We can walk **or** take the bus."
+                "It was raining, **so** we stayed inside."
               ]
             },
             {
-              "word": "so",
-              "meaning": "Shows a result ➡️",
-              "how": "The first part is the reason; what comes after so is the result. Careful — because gives the reason, so gives the result.",
+              "word": "because of",
+              "meaning": "Gives the reason, using a noun 🎯",
+              "how": "because is followed by a clause; because of is followed by a noun.",
               "examples": [
-                "It was hot, **so** we opened the windows.",
-                "Bwalya studied hard, **so** he passed."
+                "The match was stopped **because of** the rain."
               ]
             },
             {
-              "word": "yet",
-              "meaning": "A surprising contrast 😮",
-              "how": "Like but, only stronger — the second idea is really unexpected.",
+              "word": "therefore",
+              "meaning": "For that reason ➡️",
+              "how": "It gives a result. It usually starts a new sentence and has a comma after it.",
               "examples": [
-                "It rained all day, **yet** the match continued.",
-                "She is young, **yet** very wise."
+                "Chanda did not study. **Therefore**, he failed the test."
               ]
             },
             {
-              "word": "because",
-              "meaning": "Gives the reason — WHY 🎯",
-              "how": "Use it when the second part explains why the first part happened.",
+              "word": "as a result",
+              "meaning": "Because of that ➡️",
+              "how": "Like therefore, it gives a result and has a comma after it.",
               "examples": [
-                "Chipo stayed home **because** she was sick.",
-                "We hurried **because** the bus was leaving."
+                "The bridge was washed away. **As a result**, the bus could not cross."
               ]
             },
             {
-              "word": "although",
-              "meaning": "A surprise between two ideas 🎭",
-              "how": "The second part is surprising after the first. It can even start the sentence — then add a comma.",
+              "word": "too … to",
+              "meaning": "So much that something cannot happen 🚫",
+              "how": "too + describing word + to + doing word. It already means not.",
               "examples": [
-                "**Although** it was raining, we played.",
-                "He smiled **although** he lost the game."
+                "The box is **too** heavy **to** lift."
               ]
             },
             {
-              "word": "if",
-              "meaning": "Sets a condition 🔑",
-              "how": "One thing will only happen when the other happens first.",
+              "word": "so … that",
+              "meaning": "So much that something happens ➡️",
+              "how": "so + describing word + that + a clause.",
               "examples": [
-                "**If** you study, you will pass.",
-                "**If** it rains, we will stay inside."
-              ]
-            },
-            {
-              "word": "unless",
-              "meaning": "Means 'if you do not' 🚫",
-              "how": "A negative condition — the first thing happens except when the second is done.",
-              "examples": [
-                "You will miss the bus **unless** you hurry.",
-                "**Unless** you water it, the plant will die."
-              ]
-            },
-            {
-              "word": "when",
-              "meaning": "Tells the time ⏰",
-              "how": "Use it to say at what moment something happened.",
-              "examples": [
-                "The learners became quiet **when** the teacher entered."
-              ]
-            },
-            {
-              "word": "while",
-              "meaning": "Two things at the same time ⏳",
-              "how": "Both actions are happening together.",
-              "examples": [
-                "Mother cooked **while** I swept the floor."
-              ]
-            },
-            {
-              "word": "before",
-              "meaning": "Order of events — first this ⬅️",
-              "how": "The action after before happens later in time.",
-              "examples": [
-                "Wash your hands **before** you eat."
-              ]
-            },
-            {
-              "word": "after",
-              "meaning": "Order of events — then this ➡️",
-              "how": "The action after after happened first.",
-              "examples": [
-                "We played **after** we finished homework."
-              ]
-            },
-            {
-              "word": "since",
-              "meaning": "From that time, or a reason 📅",
-              "how": "It can mean from a past moment, or work as a softer because.",
-              "examples": [
-                "I have lived here **since** 2020.",
-                "**Since** you are ready, let us go."
+                "The box was **so** heavy **that** I could not lift it."
               ]
             },
             {
               "word": "either … or",
-              "meaning": "A choice pair 🤝",
-              "how": "Either opens the choice; or must follow with the second option.",
+              "meaning": "A choice between two 🤔",
+              "how": "Either opens the choice and or brings the second option.",
               "examples": [
-                "**Either** you come now, **or** we leave."
+                "**Either** Bupe **or** Mwila will read the news."
               ]
             },
             {
               "word": "neither … nor",
-              "meaning": "A negative pair 🚫",
-              "how": "Neither means not one; nor brings the second not. Never pair neither with or!",
+              "meaning": "Not one and not the other 🚫",
+              "how": "Neither pairs with nor, never with or.",
               "examples": [
                 "**Neither** Bwalya **nor** Chipo was late."
-              ]
-            },
-            {
-              "word": "both … and",
-              "meaning": "A together pair 👥",
-              "how": "Both announces that two things are included; and joins them.",
-              "examples": [
-                "**Both** Chanda **and** Mutale passed."
-              ]
-            },
-            {
-              "word": "not only … but also",
-              "meaning": "An emphasis pair ⭐",
-              "how": "It mentions two things, and the second is even more impressive.",
-              "examples": [
-                "**Not only** did it rain, **but** it **also** hailed."
               ]
             }
           ]
         },
         {
-          "id": "p1",
-          "type": "paragraph",
-          "text": "A [[conjunction]] is a **joining word**. It works like glue — it sticks two words or two sentences together to make one longer, smoother sentence."
+          "id": "ob1",
+          "type": "objectives",
+          "items": [
+            "Join two sentences with and, but, or, so and yet.",
+            "Give reasons with because, because of and since, and results with so, therefore and as a result.",
+            "Use the time and condition words when, while, before, after, if, unless and although.",
+            "Use the pairs either … or, neither … nor, both … and and not only … but also.",
+            "Rewrite sentences with too … to and so … that."
+          ]
         },
         {
-          "id": "t1",
-          "type": "tip",
+          "id": "p1",
+          "type": "paragraph",
+          "text": "A [[conjunction]] is a joining word. It works like glue: it sticks two words or two sentences together to make one longer, smoother sentence. In the exam you will often be asked to **join two sentences** using the word in brackets."
+        },
+        {
+          "id": "th1",
+          "type": "think",
           "lines": [
-            "There are **3 families** of joining words. Let’s meet them one by one — with a little game in each! 🎮"
+            "“I was hungry. I ate nshima.” How can you say this as one sentence? Try it with two different joining words."
           ]
         },
         {
           "id": "h1",
           "type": "heading",
           "level": 2,
-          "text": "Coordinating — joining equals"
-        },
-        {
-          "id": "kp1",
-          "type": "keypoints",
-          "items": [
-            "[[and]] adds · [[but]] contrast · [[or]] choice · [[so]] result · [[yet]] surprise contrast",
-            "Both sides of the sentence are **equal**"
-          ]
+          "text": "Joining equal ideas 🔗"
         },
         {
           "id": "p2",
           "type": "paragraph",
-          "text": "These join words or sentences of **equal importance** — two ideas that could each stand on their own."
+          "text": "These words join two ideas of the same importance. Each idea could stand on its own as a sentence."
         },
         {
-          "id": "kt1",
-          "type": "keyterms",
+          "id": "tb1",
+          "type": "table",
+          "headers": [
+            "Word",
+            "What it shows",
+            "Example"
+          ],
           "rows": [
             {
-              "term": "and",
-              "def": "adds information"
+              "cells": [
+                "and",
+                "adds one more idea",
+                "We bought bread **and** milk."
+              ]
             },
             {
-              "term": "but",
-              "def": "shows contrast"
+              "cells": [
+                "but",
+                "a contrast",
+                "The bag is small **but** heavy."
+              ]
             },
             {
-              "term": "or",
-              "def": "shows a choice"
+              "cells": [
+                "or",
+                "a choice",
+                "Do you want tea **or** juice?"
+              ]
             },
             {
-              "term": "so",
-              "def": "shows a result"
+              "cells": [
+                "so",
+                "a result",
+                "It was hot, **so** we opened the windows."
+              ]
             },
             {
-              "term": "yet",
-              "def": "an unexpected contrast"
+              "cells": [
+                "yet",
+                "a surprising contrast",
+                "It rained all day, **yet** the match continued."
+              ]
             }
           ]
-        },
-        {
-          "id": "ex1",
-          "type": "picture",
-          "caption": "Watch the glue work",
-          "lines": [
-            "Mutale went to the market. **+** She bought tomatoes.",
-            "→ Mutale went to the market **and** bought tomatoes. ✨"
-          ]
-        },
-        {
-          "id": "qc1",
-          "type": "quickcheck",
-          "q": "Bwalya was tired. He kept on studying. Which joining word fits best?",
-          "a": "Bwalya was tired **but** he kept on studying. 💪 The two ideas fight each other — so we use **but**."
         },
         {
           "id": "pr1",
@@ -15735,12 +15669,455 @@
               "correct": false
             }
           ],
-          "correctNote": "✓ Correct! The two ideas pull against each other."
+          "correctNote": "✓ Correct! The two ideas pull against each other, so we use but."
+        },
+        {
+          "id": "h2",
+          "type": "heading",
+          "level": 2,
+          "text": "Reasons and results 🎯"
+        },
+        {
+          "id": "p3",
+          "type": "paragraph",
+          "text": "Some joining words give the [[reason]]: why something happened. Others give the [[result]]: what happened because of it."
+        },
+        {
+          "id": "tb2",
+          "type": "table",
+          "headers": [
+            "Reason: why?",
+            "Result: what happened?"
+          ],
+          "rows": [
+            {
+              "cells": [
+                "Chipo stayed home **because** she was sick.",
+                "Chipo was sick, **so** she stayed home."
+              ]
+            },
+            {
+              "cells": [
+                "The match was stopped **because of** the rain.",
+                "It rained heavily. **Therefore**, the match was stopped."
+              ]
+            },
+            {
+              "cells": [
+                "**Since** you are ready, we can leave.",
+                "The bridge was washed away. **As a result**, the bus could not cross."
+              ]
+            }
+          ]
+        },
+        {
+          "id": "h3",
+          "type": "heading",
+          "level": 3,
+          "text": "because or because of? 🤔"
+        },
+        {
+          "id": "p4",
+          "type": "paragraph",
+          "text": "**because** is followed by a [[clause]], a group of words with a verb. [[because of]] is followed by a noun."
+        },
+        {
+          "id": "tb3",
+          "type": "table",
+          "headers": [
+            "because + clause",
+            "because of + noun"
+          ],
+          "rows": [
+            {
+              "cells": [
+                "We stayed inside because **it was raining**.",
+                "We stayed inside because of **the rain**."
+              ]
+            },
+            {
+              "cells": [
+                "Mulenga was late because **the bus broke down**.",
+                "Mulenga was late because of **the broken bus**."
+              ]
+            }
+          ]
+        },
+        {
+          "id": "mk1",
+          "type": "mistake",
+          "wrong": "“The road was closed because of it was flooded.”",
+          "correct": "After because of, use a noun: “The road was closed **because of** the flood.” Or use because with a clause: “The road was closed **because** it was flooded.”"
+        },
+        {
+          "id": "h4",
+          "type": "heading",
+          "level": 3,
+          "text": "therefore and as a result ➡️"
+        },
+        {
+          "id": "p5",
+          "type": "paragraph",
+          "text": "[[therefore]] and [[as a result]] both give a result. They usually start the second sentence, and a comma comes after them."
+        },
+        {
+          "id": "ex1",
+          "type": "picture",
+          "caption": "Joining with therefore and as a result",
+          "lines": [
+            "Bwalya studied every evening. He passed with good marks.",
+            "→ Bwalya studied every evening. **Therefore**, he passed with good marks.",
+            "→ Bwalya studied every evening; **as a result**, he passed with good marks."
+          ]
+        },
+        {
+          "id": "t1",
+          "type": "tip",
+          "lines": [
+            "**so** joins two ideas inside one sentence, with a comma before it. **Therefore** and **as a result** sound more formal and usually start a new sentence."
+          ]
+        },
+        {
+          "id": "pr2",
+          "type": "practice",
+          "q": "There was little rain this year. ……, the maize did not grow well.",
+          "options": [
+            {
+              "text": "As a result",
+              "correct": true
+            },
+            {
+              "text": "Because",
+              "correct": false
+            },
+            {
+              "text": "Although",
+              "correct": false
+            }
+          ],
+          "correctNote": "✓ Correct! The poor maize is the result of the little rain."
+        },
+        {
+          "id": "h5",
+          "type": "heading",
+          "level": 2,
+          "text": "Time and condition ⏰"
+        },
+        {
+          "id": "p6",
+          "type": "paragraph",
+          "text": "These words join a main idea to another idea that tells us **when**, or **on what condition**, it happens."
+        },
+        {
+          "id": "tb4",
+          "type": "table",
+          "headers": [
+            "Word",
+            "Use",
+            "Example"
+          ],
+          "rows": [
+            {
+              "cells": [
+                "when",
+                "at what time",
+                "The learners became quiet **when** the teacher entered."
+              ]
+            },
+            {
+              "cells": [
+                "while",
+                "at the same time",
+                "Mother cooked **while** I swept the floor."
+              ]
+            },
+            {
+              "cells": [
+                "before, after",
+                "the order of events",
+                "Wash your hands **before** you eat."
+              ]
+            },
+            {
+              "cells": [
+                "if",
+                "a condition",
+                "**If** you study, you will pass."
+              ]
+            },
+            {
+              "cells": [
+                "unless",
+                "if not",
+                "You will miss the bus **unless** you hurry."
+              ]
+            },
+            {
+              "cells": [
+                "although",
+                "a surprise",
+                "**Although** it was raining, we played."
+              ]
+            }
+          ]
+        },
+        {
+          "id": "mk2",
+          "type": "mistake",
+          "wrong": "“Although it was raining, but we played.”",
+          "correct": "Use only one joining word: “**Although** it was raining, we played.” or “It was raining, **but** we played.”"
+        },
+        {
+          "id": "pr3",
+          "type": "practice",
+          "q": "You will be late …… you leave now.",
+          "options": [
+            {
+              "text": "unless",
+              "correct": true
+            },
+            {
+              "text": "although",
+              "correct": false
+            },
+            {
+              "text": "because",
+              "correct": false
+            }
+          ],
+          "correctNote": "✓ Correct! Unless means if you do not."
+        },
+        {
+          "id": "h6",
+          "type": "heading",
+          "level": 2,
+          "text": "Pairs that work together 🤝"
+        },
+        {
+          "id": "p7",
+          "type": "paragraph",
+          "text": "Some conjunctions come in pairs, like [[either … or]] and [[neither … nor]]. When you see the first word, its partner must follow."
+        },
+        {
+          "id": "tb5",
+          "type": "table",
+          "headers": [
+            "Pair",
+            "Meaning",
+            "Example"
+          ],
+          "rows": [
+            {
+              "cells": [
+                "either … or",
+                "one of the two",
+                "**Either** Bupe **or** Mwila will read the news."
+              ]
+            },
+            {
+              "cells": [
+                "neither … nor",
+                "not one and not the other",
+                "**Neither** Bwalya **nor** Chipo was late."
+              ]
+            },
+            {
+              "cells": [
+                "both … and",
+                "the two together",
+                "**Both** Chanda **and** Mutale passed."
+              ]
+            },
+            {
+              "cells": [
+                "not only … but also",
+                "two things, the second one stronger",
+                "**Not only** did it rain, **but** it **also** hailed."
+              ]
+            }
+          ]
+        },
+        {
+          "id": "mk3",
+          "type": "mistake",
+          "wrong": "“Neither Bwalya or Chipo was late.”",
+          "correct": "Neither always pairs with **nor**: “**Neither** Bwalya **nor** Chipo was late.” Either pairs with **or**."
+        },
+        {
+          "id": "h7",
+          "type": "heading",
+          "level": 2,
+          "text": "too … to and so … that 🔁"
+        },
+        {
+          "id": "p8",
+          "type": "paragraph",
+          "text": "[[too … to]] means there is so much of something that an action **cannot** happen. [[so … that]] can say the same thing, with a full clause after that. You can change one into the other."
+        },
+        {
+          "id": "tb6",
+          "type": "table",
+          "headers": [
+            "too … to",
+            "so … that"
+          ],
+          "rows": [
+            {
+              "cells": [
+                "The box is **too** heavy **to** lift.",
+                "The box is **so** heavy **that** I cannot lift it."
+              ]
+            },
+            {
+              "cells": [
+                "Mwape is **too** young **to** drive.",
+                "Mwape is **so** young **that** she cannot drive."
+              ]
+            },
+            {
+              "cells": [
+                "The tea was **too** hot **to** drink.",
+                "The tea was **so** hot **that** we could not drink it."
+              ]
+            }
+          ]
+        },
+        {
+          "id": "ki1",
+          "type": "keyidea",
+          "text": "too … to already has a not meaning, so never add not to it. When you change it into so … that, add cannot or could not."
+        },
+        {
+          "id": "mk4",
+          "type": "mistake",
+          "wrong": "“The river was too deep that we could not cross it.”",
+          "correct": "too goes with **to**, and so goes with **that**: “The river was **too** deep **to** cross.” or “The river was **so** deep **that** we could not cross it.”"
+        },
+        {
+          "id": "t2",
+          "type": "tip",
+          "lines": [
+            "so … that can also give a happy result: “The food was **so** tasty **that** everyone asked for more.”"
+          ]
+        },
+        {
+          "id": "pr4",
+          "type": "practice",
+          "q": "Which sentence means the same as “The road was too muddy for the bus to pass”?",
+          "options": [
+            {
+              "text": "The road was so muddy that the bus could not pass.",
+              "correct": true
+            },
+            {
+              "text": "The road was so muddy that the bus could pass.",
+              "correct": false
+            },
+            {
+              "text": "The road was too muddy that the bus could not pass.",
+              "correct": false
+            }
+          ],
+          "correctNote": "✓ Correct! so … that with could not keeps the meaning."
+        },
+        {
+          "id": "h8",
+          "type": "heading",
+          "level": 2,
+          "text": "Joining sentences in the exam ✍️"
+        },
+        {
+          "id": "fl1",
+          "type": "flow",
+          "steps": [
+            {
+              "text": "Read",
+              "note": "Read both sentences and the word in brackets."
+            },
+            {
+              "text": "Decide",
+              "note": "Does the word give a reason, a result, a time, a condition or a choice?"
+            },
+            {
+              "text": "Place",
+              "note": "Put the word in the right place. Some words start the sentence."
+            },
+            {
+              "text": "Change",
+              "note": "Leave out words you no longer need and fix the commas and full stops."
+            },
+            {
+              "text": "Check",
+              "note": "Read it again: does it keep the meaning of both sentences?"
+            }
+          ]
+        },
+        {
+          "id": "ex2",
+          "type": "picture",
+          "caption": "Worked examples",
+          "lines": [
+            "It was raining. We played football. (although)",
+            "→ **Although** it was raining, we played football.",
+            "The mango was very high. Bupe could not reach it. (too … to)",
+            "→ The mango was **too** high for Bupe **to** reach.",
+            "Mutale was ill. He did not go to school. (because of)",
+            "→ Mutale did not go to school **because of** his illness."
+          ]
+        },
+        {
+          "id": "h9",
+          "type": "heading",
+          "level": 2,
+          "text": "Words to know 📖"
+        },
+        {
+          "id": "kt1",
+          "type": "keyterms",
+          "rows": [
+            {
+              "term": "Conjunction",
+              "def": "a joining word"
+            },
+            {
+              "term": "Reason words",
+              "def": "because, because of, since"
+            },
+            {
+              "term": "Result words",
+              "def": "so, therefore, as a result"
+            },
+            {
+              "term": "Pairs",
+              "def": "either … or, neither … nor, both … and, not only … but also"
+            },
+            {
+              "term": "too … to, so … that",
+              "def": "too … to means cannot; so … that has a clause after it"
+            }
+          ]
+        },
+        {
+          "id": "su1",
+          "type": "summary",
+          "items": [
+            "A conjunction joins words or sentences into one smoother sentence.",
+            "and adds, but and yet contrast, or gives a choice, so gives a result.",
+            "because + clause, because of + noun. Therefore and as a result start a new sentence, with a comma after.",
+            "when, while, before and after = time; if and unless = condition; although = surprise.",
+            "Pairs: either … or, neither … nor, both … and, not only … but also.",
+            "too … to means cannot; so … that is followed by a clause."
+          ]
+        },
+        {
+          "id": "h10",
+          "type": "heading",
+          "level": 2,
+          "text": "Check yourself ✏️"
         },
         {
           "id": "sc1",
           "type": "sectioncheck",
-          "label": "SECTION CHECK — Coordinating",
           "q": "It started raining, …… we ran inside.",
           "options": [
             {
@@ -15757,7 +16134,7 @@
             }
           ],
           "remediation": {
-            "explain": "[[so]] shows a **result**. The rain is the reason — running inside is what happened **because of it**.",
+            "explain": "so shows a [[result]]. The rain is the reason, and running inside is what happened because of it.",
             "example": "I was hungry, **so** I ate my nshima. The sun was hot, **so** we sat under the mango tree.",
             "retryQ": "Try a similar one: The test was easy, …… everyone passed.",
             "retryOptions": [
@@ -15774,221 +16151,166 @@
                 "correct": false
               }
             ],
-            "retryHint": "Hint: which word shows a RESULT?"
+            "retryHint": "Hint: which word shows a result?"
           }
-        },
-        {
-          "id": "h2",
-          "type": "heading",
-          "level": 2,
-          "text": "Subordinating — one idea depends on the other"
-        },
-        {
-          "id": "kp2",
-          "type": "keypoints",
-          "items": [
-            "Join a **main clause** to a **dependent clause**",
-            "[[because]] = why · [[if]]/[[unless]] = condition · [[when]]/[[while]]/[[before]]/[[after]]/[[since]] = time · [[although]] = surprise"
-          ]
-        },
-        {
-          "id": "p3",
-          "type": "paragraph",
-          "text": "These join a **main clause** to a **dependent clause** — one part of the sentence leans on the other, telling us **why**, **when** or **on what condition**."
-        },
-        {
-          "id": "p4",
-          "type": "paragraph",
-          "text": "[[because]] [[although]] [[if]] [[when]] [[while]] [[before]] [[after]] [[since]] [[unless]]"
-        },
-        {
-          "id": "ex2",
-          "type": "picture",
-          "caption": "Hear them in real sentences",
-          "lines": [
-            "Chipo stayed at home **because** she was sick.",
-            "**Although** it was raining, we continued playing.",
-            "Wash your hands **before** you eat."
-          ]
-        },
-        {
-          "id": "pr2",
-          "type": "practice",
-          "q": "Zacheus climbed a tree …… he was short.",
-          "options": [
-            {
-              "text": "and",
-              "correct": false
-            },
-            {
-              "text": "because",
-              "correct": true
-            },
-            {
-              "text": "but",
-              "correct": false
-            }
-          ],
-          "correctNote": "✓ Yes! because tells us WHY he climbed."
-        },
-        {
-          "id": "pr3",
-          "type": "practice",
-          "q": "The learners became quiet …… the teacher entered.",
-          "options": [
-            {
-              "text": "when",
-              "correct": true
-            },
-            {
-              "text": "or",
-              "correct": false
-            },
-            {
-              "text": "yet",
-              "correct": false
-            }
-          ],
-          "correctNote": "✓ Right! when tells us the TIME it happened."
         },
         {
           "id": "sc2",
           "type": "sectioncheck",
-          "label": "SECTION CHECK — Subordinating",
-          "q": "…… you study hard, you will pass the exam.",
+          "q": "The match was cancelled …… the storm.",
           "options": [
             {
-              "text": "But",
+              "text": "because",
               "correct": false
             },
             {
-              "text": "If",
+              "text": "because of",
               "correct": true
             },
             {
-              "text": "So",
+              "text": "although",
               "correct": false
             }
           ],
           "remediation": {
-            "explain": "[[if]] sets a **condition** — the passing **depends** on the studying. One part of the sentence leans on the other.",
-            "example": "**If** you water the plant, it will grow. You will be late **unless** you hurry. (unless = if you do not)",
-            "retryQ": "Try a similar one: You will miss the bus …… you run.",
+            "explain": "[[because of]] is followed by a noun. The storm is a noun, so we use because of.",
+            "example": "School closed early **because of** the heavy rain. School closed early **because** it rained heavily.",
+            "retryQ": "Try a similar one: Many people fell sick …… the dirty water.",
             "retryOptions": [
               {
-                "text": "unless",
+                "text": "because of",
                 "correct": true
               },
               {
-                "text": "although",
+                "text": "because",
                 "correct": false
               },
               {
-                "text": "when",
+                "text": "so",
                 "correct": false
               }
             ],
-            "retryHint": "Hint: unless means 'if you do not'."
+            "retryHint": "Hint: is the next part a noun or a clause?"
           }
-        },
-        {
-          "id": "h3",
-          "type": "heading",
-          "level": 2,
-          "text": "Conjunction pairs — words that work as a team"
-        },
-        {
-          "id": "kp3",
-          "type": "keypoints",
-          "items": [
-            "[[either … or]] · [[neither … nor]] · [[both … and]] · [[not only … but also]]",
-            "Pairs always travel together — see one, expect its partner"
-          ]
-        },
-        {
-          "id": "p5",
-          "type": "paragraph",
-          "text": "Some conjunctions are always used **in pairs**. If you see the first one, its partner must follow!"
-        },
-        {
-          "id": "p6",
-          "type": "paragraph",
-          "text": "[[either … or]] [[neither … nor]] [[both … and]] [[not only … but also]]"
-        },
-        {
-          "id": "ex3",
-          "type": "picture",
-          "caption": "Pairs in action",
-          "lines": [
-            "**Both** Chanda **and** Mutale passed the test.",
-            "**Not only** did it rain, **but** it **also** hailed."
-          ]
-        },
-        {
-          "id": "pr4",
-          "type": "practice",
-          "q": "Neither Bwalya …… Chipo was late for class.",
-          "options": [
-            {
-              "text": "nor",
-              "correct": true
-            },
-            {
-              "text": "or",
-              "correct": false
-            },
-            {
-              "text": "and",
-              "correct": false
-            }
-          ],
-          "correctNote": "✓ Perfect! neither always brings its partner nor."
         },
         {
           "id": "sc3",
           "type": "sectioncheck",
-          "label": "SECTION CHECK — Conjunction pairs",
-          "q": "…… only did Mwansa sing, but she also danced.",
+          "q": "This bag is …… heavy that I cannot carry it.",
           "options": [
             {
-              "text": "Both",
+              "text": "too",
               "correct": false
             },
             {
-              "text": "Not",
+              "text": "so",
+              "correct": true
+            },
+            {
+              "text": "very",
+              "correct": false
+            }
+          ],
+          "remediation": {
+            "explain": "That goes with so, not with too. [[so … that]] is followed by a clause.",
+            "example": "The sun was **so** hot **that** we sat in the shade. The sun was **too** hot **to** play in.",
+            "retryQ": "Try a similar one: The film was …… long that we fell asleep.",
+            "retryOptions": [
+              {
+                "text": "so",
+                "correct": true
+              },
+              {
+                "text": "too",
+                "correct": false
+              },
+              {
+                "text": "very",
+                "correct": false
+              }
+            ],
+            "retryHint": "Hint: which word goes with that?"
+          }
+        },
+        {
+          "id": "sc4",
+          "type": "sectioncheck",
+          "q": "…… Bwalya nor Chipo was late for class.",
+          "options": [
+            {
+              "text": "Neither",
               "correct": true
             },
             {
               "text": "Either",
               "correct": false
+            },
+            {
+              "text": "Both",
+              "correct": false
             }
           ],
           "remediation": {
-            "explain": "The pair is [[not only … but also]]. When you see **but also** later in the sentence, its partner **not only** must come first. Pairs always travel together!",
-            "example": "**Not only** is Zed clever, **but** he is **also** friendly. **Either** you come now, **or** we leave.",
+            "explain": "[[neither … nor]] always travel together. When you see nor, its partner is neither.",
+            "example": "**Neither** the teacher **nor** the pupils heard the bell. **Either** you come now **or** we leave.",
             "retryQ": "Try a similar one: …… Chanda or Taonga will bring the ball.",
             "retryOptions": [
               {
-                "text": "Neither",
-                "correct": false
-              },
-              {
                 "text": "Either",
                 "correct": true
+              },
+              {
+                "text": "Neither",
+                "correct": false
               },
               {
                 "text": "Both",
                 "correct": false
               }
             ],
-            "retryHint": "Hint: or pairs with Either; nor pairs with Neither."
+            "retryHint": "Hint: or pairs with either."
           }
         },
         {
-          "id": "ex4",
+          "id": "qc1",
+          "type": "quickcheck",
+          "level": "Easy",
+          "q": "Join with and, but or so: (a) It was cold. I wore a jersey. (b) Mwila is short. She plays netball well.",
+          "a": "(a) It was cold, so I wore a jersey. (b) Mwila is short, but she plays netball well."
+        },
+        {
+          "id": "qc2",
+          "type": "quickcheck",
+          "level": "Medium",
+          "q": "Join with therefore: The well was dry. The women walked to the river for water.",
+          "a": "The well was dry. Therefore, the women walked to the river for water."
+        },
+        {
+          "id": "qc3",
+          "type": "quickcheck",
+          "level": "Medium",
+          "q": "Rewrite using too … to: The grass was so wet that we could not sit on it.",
+          "a": "The grass was too wet to sit on."
+        },
+        {
+          "id": "qc4",
+          "type": "quickcheck",
+          "level": "Hard",
+          "q": "Write three sentences about your school using because of, as a result and neither … nor.",
+          "a": "Possible answer: Our lesson was moved outside because of the heat. The roof leaked in the night; as a result, the floor was wet. Neither the teacher nor the pupils wanted to sit in the water."
+        },
+        {
+          "id": "qz1",
+          "type": "quiz",
+          "quizKey": "Conjunctions — the joining words 🔗",
+          "quizTitle": "Conjunctions — the joining words 🔗 — Practice Quiz",
+          "questionCount": 10
+        },
+        {
+          "id": "xm1",
           "type": "exam",
-          "q": "Conjunction questions appear in **every** Grade 7 English paper — like Part 2 of the paper you practised.",
-          "a": "Master these and those marks are yours."
+          "q": "Exam alert: conjunctions come up in every Grade 7 English paper, often as “join the two sentences using the word in brackets” or “rewrite using too … to or so … that”.",
+          "a": "because + clause, because of + noun. Therefore and as a result start a new sentence with a comma after. too … to means cannot; so … that needs a clause. Neither goes with nor; either goes with or."
         }
       ]
     },
@@ -21129,6 +21451,713 @@
           "type": "exam",
           "q": "Exam alert: spelling questions often test doubling, dropping the e, y to i, -ful, homophones and the days and months.",
           "a": "Run → running, make → making, carry → carried (but carrying), care → careful, Wednesday, February, separate, necessary. Choose homophones by meaning."
+        }
+      ]
+    },
+    {
+      "seedKey": "g7eng_n_1_8",
+      "title": "1.8 Tenses and Sentence Structure",
+      "subject": "English",
+      "grade": "7",
+      "blocks": [
+        {
+          "id": "gl",
+          "type": "glossary",
+          "entries": [
+            {
+              "word": "tense",
+              "meaning": "The form of a verb that shows when something happens ⏰",
+              "how": "Past, present and future are the three main times.",
+              "examples": [
+                "She **walks** (present). She **walked** (past). She **will walk** (future)."
+              ]
+            },
+            {
+              "word": "verb",
+              "meaning": "A doing or being word ⚙️",
+              "how": "run, eat, write, is and was are verbs.",
+              "examples": [
+                "The children **sing** in the choir."
+              ]
+            },
+            {
+              "word": "subject",
+              "meaning": "Who or what the sentence is about 👤",
+              "how": "The subject usually comes before the verb.",
+              "examples": [
+                "**Mutale** kicked the ball."
+              ]
+            },
+            {
+              "word": "continuous",
+              "meaning": "Shows an action that goes on for a while ⏳",
+              "how": "It uses am, is, are, was or were + a verb ending in -ing.",
+              "examples": [
+                "We **are reading** a story."
+              ]
+            },
+            {
+              "word": "perfect",
+              "meaning": "Shows an action that is finished, often with a link to now ✅",
+              "how": "It uses has, have or had + the past participle.",
+              "examples": [
+                "I **have finished** my homework."
+              ]
+            },
+            {
+              "word": "agreement",
+              "meaning": "The verb matches its subject 🤝",
+              "how": "One person or thing takes a singular verb; more than one takes a plural verb.",
+              "examples": [
+                "The dog **barks**. The dogs **bark**."
+              ]
+            },
+            {
+              "word": "compound sentence",
+              "meaning": "Two simple sentences joined by a joining word 🔗",
+              "how": "and, but, or and so are used to join them.",
+              "examples": [
+                "It rained, **so** we stayed inside."
+              ]
+            }
+          ]
+        },
+        {
+          "id": "ob1",
+          "type": "objectives",
+          "items": [
+            "Use the simple present, past and future tenses correctly.",
+            "Use the continuous and perfect tenses, and know when each fits.",
+            "Make the verb agree with its subject.",
+            "Build simple and compound sentences in the right word order."
+          ]
+        },
+        {
+          "id": "p1",
+          "type": "paragraph",
+          "text": "The [[tense]] of a [[verb]] tells us **when** something happens: in the past, now, or in the future. Using the right tense makes your writing clear. Tenses also matter in Term 3, when you change sentences into the passive voice and into indirect speech."
+        },
+        {
+          "id": "th1",
+          "type": "think",
+          "lines": [
+            "Say three sentences about eating nshima: one about yesterday, one about now, and one about tomorrow. Listen to how the verb changes."
+          ]
+        },
+        {
+          "id": "h1",
+          "type": "heading",
+          "level": 2,
+          "text": "The three simple tenses ⏰"
+        },
+        {
+          "id": "tb1",
+          "type": "table",
+          "headers": [
+            "Tense",
+            "When",
+            "Example"
+          ],
+          "rows": [
+            {
+              "cells": [
+                "simple present",
+                "habits and facts",
+                "Chipo **walks** to school every day. The sun **rises** in the east."
+              ]
+            },
+            {
+              "cells": [
+                "simple past",
+                "finished in the past",
+                "Chipo **walked** to school yesterday."
+              ]
+            },
+            {
+              "cells": [
+                "simple future",
+                "later on",
+                "Chipo **will walk** to school tomorrow."
+              ]
+            }
+          ]
+        },
+        {
+          "id": "tp1",
+          "type": "tip",
+          "lines": [
+            "In the simple present, add **-s** or **-es** to the verb when the subject is he, she, it or one person: I play, she play**s**; we wash, he wash**es**."
+          ]
+        },
+        {
+          "id": "h2",
+          "type": "heading",
+          "level": 3,
+          "text": "Irregular past tense verbs ⚠️"
+        },
+        {
+          "id": "p2",
+          "type": "paragraph",
+          "text": "Most verbs add **-ed** in the past: walk → walked, play → played. Some verbs change in their own way. Learn them by heart."
+        },
+        {
+          "id": "tb2",
+          "type": "table",
+          "headers": [
+            "Present",
+            "Past",
+            "Past participle"
+          ],
+          "rows": [
+            {
+              "cells": [
+                "go",
+                "went",
+                "gone"
+              ]
+            },
+            {
+              "cells": [
+                "eat",
+                "ate",
+                "eaten"
+              ]
+            },
+            {
+              "cells": [
+                "write",
+                "wrote",
+                "written"
+              ]
+            },
+            {
+              "cells": [
+                "bring",
+                "brought",
+                "brought"
+              ]
+            },
+            {
+              "cells": [
+                "see",
+                "saw",
+                "seen"
+              ]
+            },
+            {
+              "cells": [
+                "take",
+                "took",
+                "taken"
+              ]
+            },
+            {
+              "cells": [
+                "swim",
+                "swam",
+                "swum"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "mk1",
+          "type": "mistake",
+          "wrong": "“Yesterday we goed to the market and buyed tomatoes.”",
+          "correct": "Go and buy are irregular: “Yesterday we **went** to the market and **bought** tomatoes.”"
+        },
+        {
+          "id": "pr1",
+          "type": "practice",
+          "q": "Last week, Bwalya …… a letter to his uncle.",
+          "options": [
+            {
+              "text": "writes",
+              "correct": false
+            },
+            {
+              "text": "wrote",
+              "correct": true
+            },
+            {
+              "text": "written",
+              "correct": false
+            }
+          ],
+          "correctNote": "✓ Correct! Last week tells us it is finished, so we use the past: wrote."
+        },
+        {
+          "id": "h3",
+          "type": "heading",
+          "level": 2,
+          "text": "Continuous tenses: actions that go on ⏳"
+        },
+        {
+          "id": "p3",
+          "type": "paragraph",
+          "text": "A [[continuous]] tense shows an action that is going on at a certain time. It uses a helping verb and a verb ending in **-ing**."
+        },
+        {
+          "id": "tb3",
+          "type": "table",
+          "headers": [
+            "Tense",
+            "Pattern",
+            "Example"
+          ],
+          "rows": [
+            {
+              "cells": [
+                "present continuous",
+                "am / is / are + -ing",
+                "Mother **is cooking** now."
+              ]
+            },
+            {
+              "cells": [
+                "past continuous",
+                "was / were + -ing",
+                "We **were playing** when it started to rain."
+              ]
+            },
+            {
+              "cells": [
+                "future continuous",
+                "will be + -ing",
+                "At ten o'clock, I **will be writing** my test."
+              ]
+            }
+          ]
+        },
+        {
+          "id": "pr2",
+          "type": "practice",
+          "q": "Look! The children …… football on the field.",
+          "options": [
+            {
+              "text": "are playing",
+              "correct": true
+            },
+            {
+              "text": "played",
+              "correct": false
+            },
+            {
+              "text": "plays",
+              "correct": false
+            }
+          ],
+          "correctNote": "✓ Correct! Look! means it is happening now, so we use the present continuous."
+        },
+        {
+          "id": "h4",
+          "type": "heading",
+          "level": 2,
+          "text": "Perfect tenses: finished actions ✅"
+        },
+        {
+          "id": "p4",
+          "type": "paragraph",
+          "text": "A [[perfect]] tense uses **has**, **have** or **had** with the past participle (the third column in the table above)."
+        },
+        {
+          "id": "tb4",
+          "type": "table",
+          "headers": [
+            "Tense",
+            "Pattern",
+            "Example"
+          ],
+          "rows": [
+            {
+              "cells": [
+                "present perfect",
+                "has / have + past participle",
+                "I **have eaten** my lunch. (It is finished, and I am not hungry now.)"
+              ]
+            },
+            {
+              "cells": [
+                "past perfect",
+                "had + past participle",
+                "The bus **had left** when we reached the station. (It left first.)"
+              ]
+            },
+            {
+              "cells": [
+                "future perfect",
+                "will have + past participle",
+                "By Friday, we **will have finished** the book."
+              ]
+            }
+          ]
+        },
+        {
+          "id": "mk2",
+          "type": "mistake",
+          "wrong": "“I have went to Livingstone.”",
+          "correct": "After have, use the past participle: “I **have gone** to Livingstone.” or “I **have been** to Livingstone.”"
+        },
+        {
+          "id": "ki1",
+          "type": "keyidea",
+          "text": "Words like yesterday and last week go with the simple past. Words like already, just, ever and yet often go with the present perfect."
+        },
+        {
+          "id": "pr3",
+          "type": "practice",
+          "q": "We …… our homework already.",
+          "options": [
+            {
+              "text": "have finished",
+              "correct": true
+            },
+            {
+              "text": "finish",
+              "correct": false
+            },
+            {
+              "text": "had finish",
+              "correct": false
+            }
+          ],
+          "correctNote": "✓ Correct! Already goes with the present perfect: have finished."
+        },
+        {
+          "id": "h5",
+          "type": "heading",
+          "level": 2,
+          "text": "Making the verb agree 🤝"
+        },
+        {
+          "id": "p5",
+          "type": "paragraph",
+          "text": "The verb must be in [[agreement]] with its [[subject]]. One person or thing takes a singular verb. Two or more take a plural verb."
+        },
+        {
+          "id": "tb5",
+          "type": "table",
+          "headers": [
+            "Singular",
+            "Plural"
+          ],
+          "rows": [
+            {
+              "cells": [
+                "The girl **sings**.",
+                "The girls **sing**."
+              ]
+            },
+            {
+              "cells": [
+                "My brother **is** tall.",
+                "My brothers **are** tall."
+              ]
+            },
+            {
+              "cells": [
+                "The teacher **was** happy.",
+                "The teachers **were** happy."
+              ]
+            },
+            {
+              "cells": [
+                "He **has** a bicycle.",
+                "They **have** bicycles."
+              ]
+            }
+          ]
+        },
+        {
+          "id": "tp2",
+          "type": "tip",
+          "lines": [
+            "Watch out for words between the subject and the verb: “The box **of** mangoes **is** heavy.” The subject is box, not mangoes."
+          ]
+        },
+        {
+          "id": "pr4",
+          "type": "practice",
+          "q": "Each of the learners …… a new book.",
+          "options": [
+            {
+              "text": "has",
+              "correct": true
+            },
+            {
+              "text": "have",
+              "correct": false
+            },
+            {
+              "text": "are having",
+              "correct": false
+            }
+          ],
+          "correctNote": "✓ Correct! Each means one at a time, so it takes the singular has."
+        },
+        {
+          "id": "h6",
+          "type": "heading",
+          "level": 2,
+          "text": "Building sentences 🧱"
+        },
+        {
+          "id": "p6",
+          "type": "paragraph",
+          "text": "An English sentence usually follows this order: **subject + verb + the rest**. A simple sentence has one main verb. A [[compound sentence]] joins two simple sentences with and, but, or or so."
+        },
+        {
+          "id": "fl1",
+          "type": "flow",
+          "steps": [
+            {
+              "text": "Subject",
+              "note": "who or what: Mwila"
+            },
+            {
+              "text": "Verb",
+              "note": "the action: fed"
+            },
+            {
+              "text": "Object",
+              "note": "who or what receives it: the chickens"
+            },
+            {
+              "text": "More",
+              "note": "when, where or how: in the morning"
+            }
+          ]
+        },
+        {
+          "id": "ex1",
+          "type": "picture",
+          "caption": "Simple and compound sentences",
+          "lines": [
+            "Simple: Mwila fed the chickens in the morning.",
+            "Simple: Her brother milked the cow.",
+            "Compound: Mwila fed the chickens, **and** her brother milked the cow."
+          ]
+        },
+        {
+          "id": "mk3",
+          "type": "mistake",
+          "wrong": "“Every morning to school walks Chanda.”",
+          "correct": "Put the subject first, then the verb: “Chanda walks to school every morning.” or “Every morning, Chanda walks to school.”"
+        },
+        {
+          "id": "tp3",
+          "type": "tip",
+          "lines": [
+            "Keep the same tense all through a story. If you start in the past, stay in the past: “We **went** to the river and **caught** three fish.”"
+          ]
+        },
+        {
+          "id": "h7",
+          "type": "heading",
+          "level": 2,
+          "text": "Words to know 📖"
+        },
+        {
+          "id": "kt1",
+          "type": "keyterms",
+          "rows": [
+            {
+              "term": "Tense",
+              "def": "shows when: past, present or future"
+            },
+            {
+              "term": "Continuous",
+              "def": "am, is, are, was, were or will be + -ing"
+            },
+            {
+              "term": "Perfect",
+              "def": "has, have, had or will have + past participle"
+            },
+            {
+              "term": "Agreement",
+              "def": "singular subject, singular verb; plural subject, plural verb"
+            },
+            {
+              "term": "Compound sentence",
+              "def": "two simple sentences joined by and, but, or or so"
+            }
+          ]
+        },
+        {
+          "id": "su1",
+          "type": "summary",
+          "items": [
+            "Simple present for habits and facts, simple past for finished actions, will for the future.",
+            "Irregular verbs change in their own way: go, went, gone.",
+            "Continuous = a helping verb + -ing. Perfect = has, have or had + past participle.",
+            "Already, just, ever and yet often go with the present perfect.",
+            "The verb agrees with its subject: the girl sings, the girls sing.",
+            "Sentence order: subject + verb + the rest. Keep one tense through a story."
+          ]
+        },
+        {
+          "id": "h8",
+          "type": "heading",
+          "level": 2,
+          "text": "Check yourself ✏️"
+        },
+        {
+          "id": "sc1",
+          "type": "sectioncheck",
+          "q": "Tomorrow, my mother …… to Ndola.",
+          "options": [
+            {
+              "text": "travelled",
+              "correct": false
+            },
+            {
+              "text": "will travel",
+              "correct": true
+            },
+            {
+              "text": "travels",
+              "correct": false
+            }
+          ],
+          "remediation": {
+            "explain": "Tomorrow is in the future, so we use the simple future: will + verb.",
+            "example": "Next week we **will visit** Grandma. Tomorrow it **will rain**.",
+            "retryQ": "Try a similar one: Next year, Mutinta …… Grade 8.",
+            "retryOptions": [
+              {
+                "text": "will start",
+                "correct": true
+              },
+              {
+                "text": "started",
+                "correct": false
+              },
+              {
+                "text": "starting",
+                "correct": false
+              }
+            ],
+            "retryHint": "Hint: next year is in the future."
+          }
+        },
+        {
+          "id": "sc2",
+          "type": "sectioncheck",
+          "q": "When I arrived, the film …… already started.",
+          "options": [
+            {
+              "text": "has",
+              "correct": false
+            },
+            {
+              "text": "had",
+              "correct": true
+            },
+            {
+              "text": "have",
+              "correct": false
+            }
+          ],
+          "remediation": {
+            "explain": "The film started before I arrived, so we use the past perfect: had + past participle.",
+            "example": "When we reached the station, the train **had left**.",
+            "retryQ": "Try a similar one: By the time Dad came home, we …… supper.",
+            "retryOptions": [
+              {
+                "text": "had eaten",
+                "correct": true
+              },
+              {
+                "text": "have ate",
+                "correct": false
+              },
+              {
+                "text": "eat",
+                "correct": false
+              }
+            ],
+            "retryHint": "Hint: which action happened first?"
+          }
+        },
+        {
+          "id": "sc3",
+          "type": "sectioncheck",
+          "q": "The leader of the boys …… a whistle.",
+          "options": [
+            {
+              "text": "carry",
+              "correct": false
+            },
+            {
+              "text": "carries",
+              "correct": true
+            },
+            {
+              "text": "are carrying",
+              "correct": false
+            }
+          ],
+          "remediation": {
+            "explain": "The subject is the leader (one person), not the boys, so the verb is singular: carries.",
+            "example": "The basket of eggs **is** on the table.",
+            "retryQ": "Try a similar one: The colour of the flowers …… bright.",
+            "retryOptions": [
+              {
+                "text": "is",
+                "correct": true
+              },
+              {
+                "text": "are",
+                "correct": false
+              },
+              {
+                "text": "were",
+                "correct": false
+              }
+            ],
+            "retryHint": "Hint: what is the subject: the colour or the flowers?"
+          }
+        },
+        {
+          "id": "qc1",
+          "type": "quickcheck",
+          "level": "Easy",
+          "q": "Write the past tense of: go, eat, bring, see, swim.",
+          "a": "went, ate, brought, saw, swam"
+        },
+        {
+          "id": "qc2",
+          "type": "quickcheck",
+          "level": "Medium",
+          "q": "Change into the present continuous: Mutale reads a book.",
+          "a": "Mutale is reading a book."
+        },
+        {
+          "id": "qc3",
+          "type": "quickcheck",
+          "level": "Medium",
+          "q": "Correct the sentence: “The pupils has went home.”",
+          "a": "The pupils have gone home."
+        },
+        {
+          "id": "qc4",
+          "type": "quickcheck",
+          "level": "Hard",
+          "q": "Write four sentences about your weekend: one in the simple past, one in the past continuous, one in the present perfect and one in the simple future.",
+          "a": "Possible answer: On Saturday I helped my father in the garden. We were digging when it began to rain. I have finished all my homework. Next Saturday I will visit my cousins."
+        },
+        {
+          "id": "qz1",
+          "type": "quiz",
+          "quizKey": "1.8 Tenses and Sentence Structure",
+          "quizTitle": "1.8 Tenses and Sentence Structure — Practice Quiz",
+          "questionCount": 10
+        },
+        {
+          "id": "xm1",
+          "type": "exam",
+          "q": "Exam alert: expect questions that ask you to choose the correct tense, give the past tense of an irregular verb, or choose a verb that agrees with its subject.",
+          "a": "Look for time words: yesterday (past), now or look! (continuous), already or just (present perfect), tomorrow (future). Find the real subject before you choose the verb."
         }
       ]
     },
@@ -28348,6 +29377,14 @@
               "examples": [
                 "The **main point** of the story is that the boy found the lost goat."
               ]
+            },
+            {
+              "word": "report",
+              "meaning": "A piece of writing that tells people what happened 📰",
+              "how": "A report is written after an event, in the past tense, and answers the five Ws.",
+              "examples": [
+                "Mutinta wrote a **report** on the clean-up day for the village board."
+              ]
             }
           ]
         },
@@ -28356,6 +29393,7 @@
           "type": "objectives",
           "items": [
             "Write a clear notice that answers what, where, when, who and why.",
+            "Write a short report that answers what, where, when, who and why.",
             "Write a short advert using persuasive, catchy language.",
             "Tell the difference between a notice and an advert.",
             "Summarise a story by keeping the main points in your own words."
@@ -28364,7 +29402,7 @@
         {
           "id": "p1",
           "type": "paragraph",
-          "text": "Every day we read short texts that tell us what is happening or try to make us buy something. A [[notice]] gives people information. An [[advert]] tries to make people buy or do something. A [[summary]] is a short version of a longer text. In this note you will learn to write all three."
+          "text": "Every day we read short texts that tell us what is happening or try to make us buy something. A [[notice]] gives people information. An [[advert]] tries to make people buy or do something. A [[report]] tells people what happened. A [[summary]] is a short version of a longer text. In this note you will learn to write all four."
         },
         {
           "id": "th1",
@@ -28666,6 +29704,154 @@
           "correctNote": "✓ Correct! It tries to sell, and it uses persuasive words."
         },
         {
+          "id": "hr1",
+          "type": "heading",
+          "level": 2,
+          "text": "Writing a report 📰"
+        },
+        {
+          "id": "pr_p1",
+          "type": "paragraph",
+          "text": "A [[report]] tells readers about something that has **already happened**. Like a notice, it answers the **five Ws**: what, where, when, who and why. A notice comes before an event; a report comes after it."
+        },
+        {
+          "id": "rtb1",
+          "type": "table",
+          "headers": [
+            "Question",
+            "What the report tells",
+            "Example"
+          ],
+          "rows": [
+            {
+              "cells": [
+                "What happened?",
+                "the event",
+                "a clean-up day"
+              ]
+            },
+            {
+              "cells": [
+                "Where?",
+                "the place",
+                "Chisomo Market"
+              ]
+            },
+            {
+              "cells": [
+                "When?",
+                "the day, date and time",
+                "Saturday 13th June, from 07:00 to 11:00"
+              ]
+            },
+            {
+              "cells": [
+                "Who?",
+                "who took part",
+                "about 60 residents, led by the headman"
+              ]
+            },
+            {
+              "cells": [
+                "Why?",
+                "the reason for it",
+                "to stop diseases such as cholera"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "rnm1",
+          "type": "numbers",
+          "items": [
+            "A heading that says what the report is about.",
+            "An opening sentence that tells what happened, where and when.",
+            "The middle: who took part and what they did, in the order it happened.",
+            "The ending: why it mattered, or what the result was.",
+            "The writer's name, position and the date."
+          ]
+        },
+        {
+          "id": "rex1",
+          "type": "picture",
+          "caption": "Sample report",
+          "lines": [
+            "REPORT ON THE CLEAN-UP DAY AT CHISOMO MARKET",
+            "On Saturday 13th June, Chisomo Village held a clean-up day at Chisomo Market from 07:00 to 11:00.",
+            "About 60 residents, led by the headman, Mr J. Phiri, swept the market, picked up rubbish and cleared the blocked drains.",
+            "The clean-up was held to stop diseases such as cholera, which spread where there is dirt and dirty water.",
+            "By 11:00 the market was clean and the drains were flowing again. The headman thanked everyone who came.",
+            "Mutinta Banda, Secretary, Chisomo Youth Club",
+            "15th June"
+          ]
+        },
+        {
+          "id": "rt1",
+          "type": "tip",
+          "lines": [
+            "Write a report in the **past tense**, because the event has already happened. Keep to the facts and leave out persuasive words."
+          ]
+        },
+        {
+          "id": "rmk1",
+          "type": "mistake",
+          "wrong": "“REPORT: Everyone will meet at the market on Saturday. Please bring a broom.”",
+          "correct": "That is a notice, because it talks about the future and tells people what to do. A report says what happened: “Residents **met** at the market on Saturday and **swept** it clean.”"
+        },
+        {
+          "id": "rtb2",
+          "type": "table",
+          "headers": [
+            "Notice",
+            "Report"
+          ],
+          "rows": [
+            {
+              "cells": [
+                "written before the event",
+                "written after the event"
+              ]
+            },
+            {
+              "cells": [
+                "future tense: will meet",
+                "past tense: met"
+              ]
+            },
+            {
+              "cells": [
+                "tells people what to do",
+                "tells people what happened"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "rki1",
+          "type": "keyidea",
+          "text": "Notices and reports both answer the five Ws. A notice looks forward to an event; a report looks back at it."
+        },
+        {
+          "id": "rpr1",
+          "type": "practice",
+          "q": "Which sentence belongs in a report?",
+          "options": [
+            {
+              "text": "The football final will be played on Friday.",
+              "correct": false
+            },
+            {
+              "text": "The school team won the football final 2–1 on Friday.",
+              "correct": true
+            },
+            {
+              "text": "Come and cheer for our team on Friday!",
+              "correct": false
+            }
+          ],
+          "correctNote": "✓ Correct! It tells what already happened, in the past tense."
+        },
+        {
           "id": "h6",
           "type": "heading",
           "level": 2,
@@ -28802,6 +29988,10 @@
               "def": "gives information: what, when, where, who, why"
             },
             {
+              "term": "Report",
+              "def": "tells what happened: what, where, when, who, why"
+            },
+            {
               "term": "Advert",
               "def": "tries to make people buy or do something"
             },
@@ -28821,6 +30011,7 @@
           "items": [
             "A notice gives information and answers what, when, where, who and why.",
             "A notice starts with NOTICE and ends with the writer's name and the date.",
+            "A report tells what already happened, in the past tense, and answers the five Ws.",
             "An advert uses a catchy headline, persuasive words, the price and the place.",
             "A summary keeps the main points and leaves out examples and details.",
             "Keep content words, use your own words and count your words."
@@ -28950,6 +30141,45 @@
           }
         },
         {
+          "id": "sc4",
+          "type": "sectioncheck",
+          "q": "In which tense should a report about sports day be written?",
+          "options": [
+            {
+              "text": "the future tense",
+              "correct": false
+            },
+            {
+              "text": "the past tense",
+              "correct": true
+            },
+            {
+              "text": "it does not matter",
+              "correct": false
+            }
+          ],
+          "remediation": {
+            "explain": "A [[report]] tells what has already happened, so it is written in the past tense.",
+            "example": "Our team **won** the relay. The prizes **were** given out at 15:00.",
+            "retryQ": "Try again: Which sentence comes from a report?",
+            "retryOptions": [
+              {
+                "text": "The bus will leave at 07:00.",
+                "correct": false
+              },
+              {
+                "text": "The bus left at 07:00 and reached Kafue at 08:30.",
+                "correct": true
+              },
+              {
+                "text": "Hurry, book your seat now!",
+                "correct": false
+              }
+            ],
+            "retryHint": "Hint: look for the past tense."
+          }
+        },
+        {
           "id": "qc1",
           "type": "quickcheck",
           "level": "Easy",
@@ -28978,17 +30208,25 @@
           "a": "Possible answer: NOTICE. SCHOOL TRIP. All Grade 7 learners will visit the Lusaka National Museum on Friday 19th June. The bus leaves the school at 08:00 and returns at 15:00. Bring K10 and a packed lunch. See your class teacher for a form. Mrs B. Mwale, Deputy Head, 12th June."
         },
         {
+          "id": "qc5",
+          "type": "quickcheck",
+          "level": "Hard",
+          "q": "Write a short report about a sports day at your school. Answer what, where, when, who and why.",
+          "a": "Possible answer: REPORT ON SPORTS DAY. On Friday 5th June, Grade 7 held its sports day on the school field from 08:00 to 14:00. All Grade 7 learners and their teachers took part in races, the long jump and football. The day was held to keep learners fit and to choose the school team. Mumba House won the cup. Bupe Phiri, Class Monitor, 6th June."
+        },
+        {
           "id": "qz1",
           "type": "quiz",
           "quizKey": "3.5 Notices, Adverts and Summary",
           "quizTitle": "3.5 Notices, Adverts and Summary — Practice Quiz",
-          "questionCount": 10
+          "questionCount": 12,
+          "quizRev": 2
         },
         {
           "id": "xm1",
           "type": "exam",
-          "q": "Exam alert: expect to write a short notice or advert, to say which W is missing from a notice, and to summarise a short story in a set number of words.",
-          "a": "Notice: NOTICE, heading, what, when, where, who, why, name and date. Advert: catchy headline, persuasive words, price, place. Summary: main points only, your own words, inside the word limit."
+          "q": "Exam alert: expect to write a short notice, advert or report, to say which W is missing, and to summarise a short story in a set number of words.",
+          "a": "Notice: NOTICE, heading, what, when, where, who, why, name and date. Advert: catchy headline, persuasive words, price, place. Summary: main points only, your own words, inside the word limit. Report: heading, past tense, the five Ws, then the writer's name, position and date."
         }
       ]
     },
@@ -30460,6 +31698,595 @@
           "type": "exam",
           "q": "Exam alert: expect to punctuate direct speech, change direct speech into indirect speech, and choose said or told.",
           "a": "Comma before the speech marks, punctuation inside. Indirect: that, change pronouns, is → was, will → would, saw → had seen, tomorrow → the next day. Questions: asked if/where, no question mark. Commands: told ... to ..."
+        }
+      ]
+    },
+    {
+      "seedKey": "g7eng_n_3_8",
+      "title": "3.8 Exam Skills and Revision",
+      "subject": "English",
+      "grade": "7",
+      "blocks": [
+        {
+          "id": "gl",
+          "type": "glossary",
+          "entries": [
+            {
+              "word": "revision",
+              "meaning": "Going over what you have learnt so that you remember it 🔁",
+              "how": "Short, regular revision works better than one long night before the test.",
+              "examples": [
+                "Bupe does twenty minutes of **revision** every evening."
+              ]
+            },
+            {
+              "word": "timetable",
+              "meaning": "A plan that shows what to do and when 🗓️",
+              "how": "A revision timetable gives each topic its own day.",
+              "examples": [
+                "Monday on my **timetable** is for nouns and adjectives."
+              ]
+            },
+            {
+              "word": "instructions",
+              "meaning": "The words that tell you what to do in a question 📋",
+              "how": "Read them twice before you answer.",
+              "examples": [
+                "The **instructions** said: choose the best answer."
+              ]
+            },
+            {
+              "word": "skim",
+              "meaning": "Read quickly to get the main idea 🏃",
+              "how": "Skim a passage first, then read it carefully.",
+              "examples": [
+                "Mutinta **skimmed** the passage to see what it was about."
+              ]
+            },
+            {
+              "word": "key word",
+              "meaning": "The most important word in a question 🔑",
+              "how": "Underline it so that you answer exactly what is asked.",
+              "examples": [
+                "In “Which word is NOT a noun?”, the **key word** is NOT."
+              ]
+            },
+            {
+              "word": "eliminate",
+              "meaning": "Cross out answers you know are wrong ❌",
+              "how": "This leaves fewer choices and a better chance.",
+              "examples": [
+                "Chanda **eliminated** two wrong answers and chose between the last two."
+              ]
+            }
+          ]
+        },
+        {
+          "id": "ob1",
+          "type": "objectives",
+          "items": [
+            "Make a revision timetable that covers every English topic.",
+            "Use good ways to revise: short sessions, self-testing and past papers.",
+            "Answer multiple choice questions by reading carefully and crossing out wrong answers.",
+            "Read a comprehension passage and find answers quickly.",
+            "Get ready for the exam day and use your time well."
+          ]
+        },
+        {
+          "id": "p1",
+          "type": "paragraph",
+          "text": "You have learnt a lot of English this year. This note shows you how to revise it all and how to do your best in the exam. Good [[revision]] is not about reading for hours. It is about testing yourself, little and often."
+        },
+        {
+          "id": "th1",
+          "type": "think",
+          "lines": [
+            "Which English topics do you find easy? Which ones still confuse you? Write two of each. Those hard ones need the most revision time."
+          ]
+        },
+        {
+          "id": "h1",
+          "type": "heading",
+          "level": 2,
+          "text": "Make a revision plan 🗓️"
+        },
+        {
+          "id": "p2",
+          "type": "paragraph",
+          "text": "A [[timetable]] stops you from forgetting a topic, and stops you from spending all your time on the ones you already like."
+        },
+        {
+          "id": "nm1",
+          "type": "numbers",
+          "items": [
+            "List every topic from Terms 1, 2 and 3. Use the notes list as your checklist.",
+            "Mark each one: green for easy, orange for a bit hard, red for hard.",
+            "Give the red topics more days than the green ones.",
+            "Plan short sessions: about 20 to 30 minutes, then a short break.",
+            "Keep one day each week for a past paper or a practice quiz."
+          ]
+        },
+        {
+          "id": "tb1",
+          "type": "table",
+          "headers": [
+            "Day",
+            "Topic",
+            "How"
+          ],
+          "rows": [
+            {
+              "cells": [
+                "Monday",
+                "Nouns and adjectives",
+                "read the note, then do its quiz"
+              ]
+            },
+            {
+              "cells": [
+                "Tuesday",
+                "Tenses",
+                "write 10 sentences, check them"
+              ]
+            },
+            {
+              "cells": [
+                "Wednesday",
+                "Comprehension",
+                "read a passage, answer questions"
+              ]
+            },
+            {
+              "cells": [
+                "Thursday",
+                "Conjunctions and punctuation",
+                "join and punctuate sentences"
+              ]
+            },
+            {
+              "cells": [
+                "Friday",
+                "Letters and notices",
+                "write one, check the layout"
+              ]
+            },
+            {
+              "cells": [
+                "Saturday",
+                "Past paper",
+                "do it in time, then mark it"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "pr1",
+          "type": "practice",
+          "q": "Which revision plan is best?",
+          "options": [
+            {
+              "text": "Reading all the notes the night before the exam.",
+              "correct": false
+            },
+            {
+              "text": "Short sessions every day, with a practice quiz each week.",
+              "correct": true
+            },
+            {
+              "text": "Only revising the topics you already like.",
+              "correct": false
+            }
+          ],
+          "correctNote": "✓ Correct! Little and often, with practice, helps you remember."
+        },
+        {
+          "id": "h2",
+          "type": "heading",
+          "level": 2,
+          "text": "Ways to revise that work 🧠"
+        },
+        {
+          "id": "b1",
+          "type": "bullets",
+          "items": [
+            "**Test yourself.** Cover your notes and try to say or write the main points. Then check.",
+            "**Do the practice quizzes** at the end of each note, and do them again a few days later.",
+            "**Use past papers.** They show you the kinds of questions that come up.",
+            "**Make flash cards.** Write a word on one side, its meaning or rule on the other.",
+            "**Teach someone.** Explain a rule to a friend or a younger brother or sister.",
+            "**Read every day.** Stories, newspapers and notices all build your English."
+          ]
+        },
+        {
+          "id": "tp1",
+          "type": "tip",
+          "lines": [
+            "When you get a question wrong, write it down with the right answer. Look at your list of mistakes again before the exam."
+          ]
+        },
+        {
+          "id": "mk1",
+          "type": "mistake",
+          "wrong": "“I read my notes many times, so I know them.”",
+          "correct": "Reading again can make you feel ready when you are not. Close the book and test yourself: what you can write from memory is what you really know."
+        },
+        {
+          "id": "h3",
+          "type": "heading",
+          "level": 2,
+          "text": "Answering multiple choice questions ✅"
+        },
+        {
+          "id": "fl1",
+          "type": "flow",
+          "steps": [
+            {
+              "text": "Read",
+              "note": "Read the question and the instructions twice."
+            },
+            {
+              "text": "Find",
+              "note": "Underline the key word, like NOT, BEST or OPPOSITE."
+            },
+            {
+              "text": "Think",
+              "note": "Think of the answer before you look at the choices."
+            },
+            {
+              "text": "Cross out",
+              "note": "Eliminate the choices you know are wrong."
+            },
+            {
+              "text": "Mark",
+              "note": "Mark one answer clearly, in the right place on the answer sheet."
+            }
+          ]
+        },
+        {
+          "id": "p3",
+          "type": "paragraph",
+          "text": "Read the [[instructions]] carefully and find the [[key word]] in each question. If you are not sure, [[eliminate]] the wrong answers first. Never leave a question blank: choose the best answer that is left."
+        },
+        {
+          "id": "ex1",
+          "type": "picture",
+          "caption": "Worked example",
+          "lines": [
+            "Which word is NOT a noun?  A. table  B. happiness  C. quickly  D. Lusaka",
+            "Key word: NOT. So we look for the word that is not a noun.",
+            "table, happiness and Lusaka are all nouns. Cross them out.",
+            "Answer: **C. quickly**, which is an adverb."
+          ]
+        },
+        {
+          "id": "mk2",
+          "type": "mistake",
+          "wrong": "Missing the word NOT and choosing the first noun you see.",
+          "correct": "Underline small but important words like NOT, EXCEPT, BEST and OPPOSITE before you choose."
+        },
+        {
+          "id": "pr2",
+          "type": "practice",
+          "q": "Choose the word OPPOSITE in meaning to “ancient”.",
+          "options": [
+            {
+              "text": "old",
+              "correct": false
+            },
+            {
+              "text": "modern",
+              "correct": true
+            },
+            {
+              "text": "broken",
+              "correct": false
+            }
+          ],
+          "correctNote": "✓ Correct! The key word is OPPOSITE. Ancient means very old, so the opposite is modern."
+        },
+        {
+          "id": "h4",
+          "type": "heading",
+          "level": 2,
+          "text": "Comprehension in the exam 🔍"
+        },
+        {
+          "id": "nm2",
+          "type": "numbers",
+          "items": [
+            "[[skim]] the passage first to see what it is about.",
+            "Read the questions, so that you know what to look for.",
+            "Read the passage carefully, and mark the parts that answer the questions.",
+            "Go back to the passage for each answer. Do not answer from memory.",
+            "For word meanings, read the whole sentence around the word."
+          ]
+        },
+        {
+          "id": "tp2",
+          "type": "tip",
+          "lines": [
+            "Answers usually come in the same order as the passage. If question 2 is in paragraph 1, question 3 is probably in paragraph 2."
+          ]
+        },
+        {
+          "id": "pr3",
+          "type": "practice",
+          "q": "What should you do first with a comprehension passage?",
+          "options": [
+            {
+              "text": "Answer the questions from memory.",
+              "correct": false
+            },
+            {
+              "text": "Skim it to get the main idea.",
+              "correct": true
+            },
+            {
+              "text": "Copy the whole passage.",
+              "correct": false
+            }
+          ],
+          "correctNote": "✓ Correct! Skimming first tells you what the passage is about."
+        },
+        {
+          "id": "h5",
+          "type": "heading",
+          "level": 2,
+          "text": "On the exam day 🎒"
+        },
+        {
+          "id": "tb2",
+          "type": "table",
+          "headers": [
+            "Before",
+            "During"
+          ],
+          "rows": [
+            {
+              "cells": [
+                "Sleep early the night before.",
+                "Write your name and number first."
+              ]
+            },
+            {
+              "cells": [
+                "Eat breakfast and drink water.",
+                "Read every instruction twice."
+              ]
+            },
+            {
+              "cells": [
+                "Pack two pens, two pencils, an eraser and a ruler.",
+                "Do the questions you know first, then go back."
+              ]
+            },
+            {
+              "cells": [
+                "Arrive early and stay calm.",
+                "Use the last minutes to check your answers."
+              ]
+            }
+          ]
+        },
+        {
+          "id": "ki1",
+          "type": "keyidea",
+          "text": "Do not spend too long on one hard question. Mark it, move on, and come back to it at the end."
+        },
+        {
+          "id": "tp3",
+          "type": "tip",
+          "lines": [
+            "If you feel nervous, breathe in slowly for four counts and out for four counts. Then read the first question."
+          ]
+        },
+        {
+          "id": "h6",
+          "type": "heading",
+          "level": 2,
+          "text": "Words to know 📖"
+        },
+        {
+          "id": "kt1",
+          "type": "keyterms",
+          "rows": [
+            {
+              "term": "Revision",
+              "def": "going over your work so that you remember it"
+            },
+            {
+              "term": "Timetable",
+              "def": "a plan of what to revise and when"
+            },
+            {
+              "term": "Key word",
+              "def": "the most important word in a question, like NOT"
+            },
+            {
+              "term": "Eliminate",
+              "def": "cross out answers you know are wrong"
+            },
+            {
+              "term": "Skim",
+              "def": "read quickly for the main idea"
+            }
+          ]
+        },
+        {
+          "id": "su1",
+          "type": "summary",
+          "items": [
+            "Make a timetable that covers every topic, with more time for the hard ones.",
+            "Revise little and often, and test yourself instead of only reading.",
+            "Use the practice quizzes and past papers, and learn from your mistakes.",
+            "In multiple choice, find the key word, eliminate wrong answers and mark one answer.",
+            "In comprehension, skim first, read the questions, then go back to the passage.",
+            "On the day: sleep, eat, arrive early, read instructions, and check your work."
+          ]
+        },
+        {
+          "id": "h7",
+          "type": "heading",
+          "level": 2,
+          "text": "Check yourself ✏️"
+        },
+        {
+          "id": "sc1",
+          "type": "sectioncheck",
+          "q": "Which question has NOT as its key word?",
+          "options": [
+            {
+              "text": "Which word is a verb?",
+              "correct": false
+            },
+            {
+              "text": "Which word is NOT a verb?",
+              "correct": true
+            },
+            {
+              "text": "Which word means big?",
+              "correct": false
+            }
+          ],
+          "remediation": {
+            "explain": "The [[key word]] changes what the question asks. NOT means you look for the one that does not fit.",
+            "example": "Which animal is NOT a bird? A. hen B. eagle C. goat → goat.",
+            "retryQ": "Try a similar one: “Choose the word that is NOT spelt correctly.” What are you looking for?",
+            "retryOptions": [
+              {
+                "text": "a word with the wrong spelling",
+                "correct": true
+              },
+              {
+                "text": "a word with the right spelling",
+                "correct": false
+              },
+              {
+                "text": "the longest word",
+                "correct": false
+              }
+            ],
+            "retryHint": "Hint: NOT turns the question around."
+          }
+        },
+        {
+          "id": "sc2",
+          "type": "sectioncheck",
+          "q": "You do not know the answer to question 5. What should you do?",
+          "options": [
+            {
+              "text": "Leave it blank and stop.",
+              "correct": false
+            },
+            {
+              "text": "Mark it, move on, and come back to it later.",
+              "correct": true
+            },
+            {
+              "text": "Spend the rest of the time on it.",
+              "correct": false
+            }
+          ],
+          "remediation": {
+            "explain": "Spending too long on one question takes time from the ones you know. Come back to it at the end and [[eliminate]] wrong answers.",
+            "example": "Do the easy questions first, then return to the hard ones.",
+            "retryQ": "Try a similar one: Ten minutes are left and you have two questions you are not sure of. What is best?",
+            "retryOptions": [
+              {
+                "text": "Cross out wrong answers and choose the best one left.",
+                "correct": true
+              },
+              {
+                "text": "Leave them both blank.",
+                "correct": false
+              },
+              {
+                "text": "Start the paper again.",
+                "correct": false
+              }
+            ],
+            "retryHint": "Hint: never leave a question blank."
+          }
+        },
+        {
+          "id": "sc3",
+          "type": "sectioncheck",
+          "q": "Which is the best way to know if you have learnt a topic?",
+          "options": [
+            {
+              "text": "Read the note again.",
+              "correct": false
+            },
+            {
+              "text": "Close the note and test yourself.",
+              "correct": true
+            },
+            {
+              "text": "Look at the pictures only.",
+              "correct": false
+            }
+          ],
+          "remediation": {
+            "explain": "Testing yourself shows what you really remember. Good [[revision]] means practising, not only reading.",
+            "example": "Cover the table of irregular verbs and write the past tense of each one.",
+            "retryQ": "Try a similar one: Which of these is self-testing?",
+            "retryOptions": [
+              {
+                "text": "Doing the practice quiz without looking at the note.",
+                "correct": true
+              },
+              {
+                "text": "Copying the note neatly.",
+                "correct": false
+              },
+              {
+                "text": "Highlighting every line.",
+                "correct": false
+              }
+            ],
+            "retryHint": "Hint: can you do it from memory?"
+          }
+        },
+        {
+          "id": "qc1",
+          "type": "quickcheck",
+          "level": "Easy",
+          "q": "Name three things to pack for the exam.",
+          "a": "Any three: two pens, two pencils, an eraser, a ruler, a bottle of water."
+        },
+        {
+          "id": "qc2",
+          "type": "quickcheck",
+          "level": "Medium",
+          "q": "Underline the key word: “Which sentence is written in the past tense?”",
+          "a": "past tense (also accept past)."
+        },
+        {
+          "id": "qc3",
+          "type": "quickcheck",
+          "level": "Medium",
+          "q": "Give two good ways to revise English, and say why they work.",
+          "a": "Possible answer: Doing practice quizzes, because they test what I remember. Reading every day, because it builds vocabulary and spelling."
+        },
+        {
+          "id": "qc4",
+          "type": "quickcheck",
+          "level": "Hard",
+          "q": "Make a revision timetable for one week that covers six English topics, with one day for a past paper.",
+          "a": "Possible answer: Monday nouns and adjectives; Tuesday tenses; Wednesday comprehension; Thursday conjunctions and punctuation; Friday letters and notices; Saturday past paper; Sunday rest."
+        },
+        {
+          "id": "qz1",
+          "type": "quiz",
+          "quizKey": "3.8 Exam Skills and Revision",
+          "quizTitle": "3.8 Exam Skills and Revision — Practice Quiz",
+          "questionCount": 10
+        },
+        {
+          "id": "xm1",
+          "type": "exam",
+          "q": "Exam alert: your exam checks everything from the year, so revise all three terms, not only the last topics you learnt.",
+          "a": "Plan your revision, test yourself, read instructions twice, find the key word, eliminate wrong answers and check your work at the end."
         }
       ]
     },
@@ -40243,6 +42070,30 @@
         "answer": 2,
         "explanation": "Details and examples are left out.",
         "image": ""
+      },
+      {
+        "q": "A report is written",
+        "options": [
+          "before an event",
+          "after an event",
+          "only about food",
+          "to sell something"
+        ],
+        "answer": 1,
+        "explanation": "A report tells what has already happened.",
+        "image": ""
+      },
+      {
+        "q": "Which sentence comes from a report?",
+        "options": [
+          "The meeting will start at 10:00.",
+          "Buy fresh fish today!",
+          "The meeting started at 10:00 and ended at noon.",
+          "Please bring a pen."
+        ],
+        "answer": 2,
+        "explanation": "It tells what happened, in the past tense.",
+        "image": ""
       }
     ],
     "3.6 Active and Passive Voice": [
@@ -40486,6 +42337,372 @@
         ],
         "answer": 1,
         "explanation": "Past simple moves back to had + past participle: had seen.",
+        "image": ""
+      }
+    ],
+    "Conjunctions — the joining words 🔗": [
+      {
+        "q": "Choose the word that shows a result: It was very hot, …… we sat under the tree.",
+        "options": [
+          "because",
+          "so",
+          "but",
+          "or"
+        ],
+        "answer": 1,
+        "explanation": "So gives the result of the heat.",
+        "image": ""
+      },
+      {
+        "q": "The match was stopped …… the heavy rain.",
+        "options": [
+          "because",
+          "because of",
+          "although",
+          "unless"
+        ],
+        "answer": 1,
+        "explanation": "Because of is followed by a noun: the heavy rain.",
+        "image": ""
+      },
+      {
+        "q": "Bwalya did not study. ……, he failed the test.",
+        "options": [
+          "Therefore",
+          "Because",
+          "Although",
+          "Unless"
+        ],
+        "answer": 0,
+        "explanation": "Therefore gives the result and starts the second sentence.",
+        "image": ""
+      },
+      {
+        "q": "Choose the correct sentence.",
+        "options": [
+          "The box is too heavy that I cannot lift it.",
+          "The box is too heavy to lift.",
+          "The box is so heavy to lift.",
+          "The box is too heavy to not lift."
+        ],
+        "answer": 1,
+        "explanation": "Too goes with to; so goes with that.",
+        "image": ""
+      },
+      {
+        "q": "Which sentence means the same as “The water was too dirty to drink”?",
+        "options": [
+          "The water was so dirty that we could drink it.",
+          "The water was so dirty that we could not drink it.",
+          "The water was too dirty that we could not drink it.",
+          "The water was dirty, so we drank it."
+        ],
+        "answer": 1,
+        "explanation": "So … that with could not keeps the meaning of too … to.",
+        "image": ""
+      },
+      {
+        "q": "…… Chipo nor her brother went to the party.",
+        "options": [
+          "Either",
+          "Neither",
+          "Both",
+          "Not only"
+        ],
+        "answer": 1,
+        "explanation": "Nor pairs with neither.",
+        "image": ""
+      },
+      {
+        "q": "…… it was raining, the learners played football.",
+        "options": [
+          "Although",
+          "Because",
+          "So",
+          "Unless"
+        ],
+        "answer": 0,
+        "explanation": "Although shows a surprise: they played even though it was raining.",
+        "image": ""
+      },
+      {
+        "q": "You will fail …… you work hard.",
+        "options": [
+          "if",
+          "unless",
+          "because",
+          "so"
+        ],
+        "answer": 1,
+        "explanation": "Unless means if you do not.",
+        "image": ""
+      },
+      {
+        "q": "The bridge was washed away. ……, the bus could not cross the river.",
+        "options": [
+          "As a result",
+          "Although",
+          "Because of",
+          "Unless"
+        ],
+        "answer": 0,
+        "explanation": "As a result tells what happened because the bridge was gone.",
+        "image": ""
+      },
+      {
+        "q": "Which word gives a reason?",
+        "options": [
+          "therefore",
+          "so",
+          "since",
+          "as a result"
+        ],
+        "answer": 2,
+        "explanation": "Since can mean because, so it gives a reason. The others give results.",
+        "image": ""
+      }
+    ],
+    "1.8 Tenses and Sentence Structure": [
+      {
+        "q": "Yesterday, Chanda …… his bicycle to school.",
+        "options": [
+          "rides",
+          "rode",
+          "ridden",
+          "riding"
+        ],
+        "answer": 1,
+        "explanation": "Yesterday shows the past, and the past of ride is rode.",
+        "image": ""
+      },
+      {
+        "q": "The sun …… in the east.",
+        "options": [
+          "rise",
+          "rises",
+          "rose",
+          "rising"
+        ],
+        "answer": 1,
+        "explanation": "A fact uses the simple present; the sun is one thing, so add -s.",
+        "image": ""
+      },
+      {
+        "q": "Listen! Someone …… at the door.",
+        "options": [
+          "knock",
+          "knocked",
+          "is knocking",
+          "has knock"
+        ],
+        "answer": 2,
+        "explanation": "Listen! shows it is happening now: present continuous.",
+        "image": ""
+      },
+      {
+        "q": "We …… supper when the lights went off.",
+        "options": [
+          "were eating",
+          "are eating",
+          "eat",
+          "have eaten"
+        ],
+        "answer": 0,
+        "explanation": "One action was going on when another happened: past continuous.",
+        "image": ""
+      },
+      {
+        "q": "I have …… my homework.",
+        "options": [
+          "did",
+          "do",
+          "done",
+          "doing"
+        ],
+        "answer": 2,
+        "explanation": "After have, use the past participle: done.",
+        "image": ""
+      },
+      {
+        "q": "By the time the teacher arrived, the bell …… rung.",
+        "options": [
+          "has",
+          "had",
+          "have",
+          "was"
+        ],
+        "answer": 1,
+        "explanation": "The bell rang first, so we use the past perfect: had rung.",
+        "image": ""
+      },
+      {
+        "q": "Choose the correct sentence.",
+        "options": [
+          "The boys is playing.",
+          "The boys are playing.",
+          "The boys was playing.",
+          "The boys has playing."
+        ],
+        "answer": 1,
+        "explanation": "Boys is plural, so it takes are.",
+        "image": ""
+      },
+      {
+        "q": "The bag of oranges …… heavy.",
+        "options": [
+          "are",
+          "is",
+          "were",
+          "have"
+        ],
+        "answer": 1,
+        "explanation": "The subject is the bag (one thing), so it takes is.",
+        "image": ""
+      },
+      {
+        "q": "Next month, my sister …… her exams.",
+        "options": [
+          "wrote",
+          "has written",
+          "will write",
+          "writes"
+        ],
+        "answer": 2,
+        "explanation": "Next month is in the future: will write.",
+        "image": ""
+      },
+      {
+        "q": "Which is a compound sentence?",
+        "options": [
+          "Mwila sang.",
+          "Mwila sang, and her friends danced.",
+          "Singing loudly in the hall.",
+          "The song of Mwila."
+        ],
+        "answer": 1,
+        "explanation": "It joins two simple sentences with and.",
+        "image": ""
+      }
+    ],
+    "3.8 Exam Skills and Revision": [
+      {
+        "q": "What is the best way to revise?",
+        "options": [
+          "Read all night before the exam",
+          "Short sessions often, testing yourself",
+          "Only revise easy topics",
+          "Copy notes neatly"
+        ],
+        "answer": 1,
+        "explanation": "Little and often, with self-testing, helps you remember.",
+        "image": ""
+      },
+      {
+        "q": "In “Which word is NOT an adjective?”, the key word is",
+        "options": [
+          "word",
+          "NOT",
+          "which",
+          "is"
+        ],
+        "answer": 1,
+        "explanation": "NOT tells you to look for the word that is not an adjective.",
+        "image": ""
+      },
+      {
+        "q": "To eliminate an answer means to",
+        "options": [
+          "choose it",
+          "cross it out because it is wrong",
+          "copy it",
+          "read it aloud"
+        ],
+        "answer": 1,
+        "explanation": "You cross out answers you know are wrong.",
+        "image": ""
+      },
+      {
+        "q": "What should you do first with a comprehension passage?",
+        "options": [
+          "Answer from memory",
+          "Skim it for the main idea",
+          "Write a summary",
+          "Skip it"
+        ],
+        "answer": 1,
+        "explanation": "Skimming first shows you what the passage is about.",
+        "image": ""
+      },
+      {
+        "q": "You cannot answer a question. You should",
+        "options": [
+          "leave the exam room",
+          "spend all your time on it",
+          "move on and come back to it later",
+          "write a long story"
+        ],
+        "answer": 2,
+        "explanation": "Come back to hard questions after you have answered the rest.",
+        "image": ""
+      },
+      {
+        "q": "A revision timetable helps you to",
+        "options": [
+          "skip hard topics",
+          "cover every topic on time",
+          "sleep less",
+          "avoid past papers"
+        ],
+        "answer": 1,
+        "explanation": "A timetable gives each topic its time.",
+        "image": ""
+      },
+      {
+        "q": "Which is a good thing to do the night before the exam?",
+        "options": [
+          "Stay awake all night",
+          "Sleep early",
+          "Play games until late",
+          "Skip supper"
+        ],
+        "answer": 1,
+        "explanation": "Sleep helps you think clearly in the exam.",
+        "image": ""
+      },
+      {
+        "q": "Choose the word OPPOSITE in meaning to “generous”.",
+        "options": [
+          "kind",
+          "selfish",
+          "giving",
+          "rich"
+        ],
+        "answer": 1,
+        "explanation": "Generous means happy to give; the opposite is selfish.",
+        "image": ""
+      },
+      {
+        "q": "When you finish early, you should",
+        "options": [
+          "leave at once",
+          "check your answers",
+          "talk to a friend",
+          "sleep"
+        ],
+        "answer": 1,
+        "explanation": "Use the extra time to check your work.",
+        "image": ""
+      },
+      {
+        "q": "Why are past papers useful?",
+        "options": [
+          "They have the exact questions",
+          "They show the kinds of questions that come up",
+          "They replace your notes",
+          "They are short"
+        ],
+        "answer": 1,
+        "explanation": "Past papers show the types of questions, so you can practise them.",
         "image": ""
       }
     ]

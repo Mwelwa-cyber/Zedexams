@@ -70,6 +70,9 @@ const ENGLISH_7 = [
   { term: 1, title: 'Adjectives — Comparing Things', icon: '⚖️', strand: 'structure', note: '1.5 Adjectives: Comparing Things' },
   { term: 1, title: 'Punctuation', icon: '✏️', strand: 'structure', note: '1.6 Punctuation' },
   { term: 1, title: 'Dictation & Spelling', icon: '🔤', strand: 'writing', note: '1.7 Dictation and Spelling' },
+  // Tenses had no row, so the old catalogue heading "Tenses & Sentence
+  // Structure" showed on every tab as "Note coming soon" (Dec 2026).
+  { term: 1, title: 'Tenses & Sentence Structure', icon: '⏰', strand: 'structure', note: '1.8 Tenses and Sentence Structure' },
   // Term 2 — every row has its note (Dec 2026, from the 2013 syllabus's
   // Grade 7 outcomes; numbered 2.x). Conjunctions keeps its reference note.
   { term: 2, title: 'Debate', icon: '🎤', strand: 'speaking', note: '2.1 Debate' },
@@ -86,6 +89,9 @@ const ENGLISH_7 = [
   { term: 3, title: 'Notices, Adverts & Summary', icon: '📋', strand: 'writing', note: '3.5 Notices, Adverts and Summary' },
   { term: 3, title: 'Active & Passive Voice', icon: '🔄', strand: 'structure', note: '3.6 Active and Passive Voice' },
   { term: 3, title: 'Direct & Indirect Speech', icon: '💬', strand: 'structure', note: '3.7 Direct and Indirect Speech' },
+  // Exam revision closes the year (Dec 2026), replacing the old catalogue
+  // heading that showed on every tab with no note.
+  { term: 3, title: 'Exam Skills & Revision', icon: '🎯', strand: 'reading', note: '3.8 Exam Skills and Revision' },
 ]
 
 // `note` names the published note this row opens.
