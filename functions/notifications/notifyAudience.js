@@ -75,6 +75,24 @@ function buildAdminNotification(kind, data = {}) {
         action: { label: "Open feedback", url: "/admin/feedback" },
         dedupeKey: d.feedbackId ? `admin-feedback-${d.feedbackId}` : null,
       };
+    case "new_contact_message": {
+      // contactMessages is written by the shared ContactDialog: the learner and
+      // teacher "Report a problem" / "Suggest a feature" rows and the public
+      // contact form. Its `source` says which row; the doc has no `type`.
+      const source = String(d.source || "");
+      const isReport = /report/.test(source);
+      const isFeature = /feature/.test(source);
+      const who = d.name || d.role || "Someone";
+      return {
+        type: "admin_new_contact_message",
+        title: isReport ? "New problem report" : isFeature ? "New feature idea" : "New support message",
+        body: `${who}: ${(d.message || "").slice(0, 120)}`,
+        priority: isReport ? "high" : "medium",
+        icon: "megaphone",
+        action: { label: "Open inbox", url: "/admin/feedback" },
+        dedupeKey: d.messageId ? `admin-contact-${d.messageId}` : null,
+      };
+    }
     case "incident":
       return {
         type: "admin_incident",

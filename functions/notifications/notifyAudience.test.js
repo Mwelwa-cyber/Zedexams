@@ -92,6 +92,18 @@ const { buildAdminNotification, resolveAdminUids, notifyAdmins, ADMIN_ROLES } = 
   const generic = buildAdminNotification("new_feedback", { feedbackId: "f2", feedbackType: "suggestion", message: "nice", role: "learner" });
   ok("non-bug feedback → medium priority + generic title", generic.priority === "medium" && generic.title === "New feedback");
 
+  const report = buildAdminNotification("new_contact_message", { messageId: "c1", source: "settings-report", name: "Milton", message: "app froze" });
+  ok("contact report → high priority + report title", report.priority === "high" && report.title === "New problem report");
+  ok("contact report names the sender", report.body.startsWith("Milton: app froze"));
+  ok("contact report dedupeKey", report.dedupeKey === "admin-contact-c1");
+  ok("contact message opens the admin inbox", report.action.url === "/admin/feedback");
+
+  const idea = buildAdminNotification("new_contact_message", { messageId: "c2", source: "settings-feature", role: "learner", message: "dark mode" });
+  ok("contact feature idea → medium + idea title", idea.priority === "medium" && idea.title === "New feature idea");
+
+  const general = buildAdminNotification("new_contact_message", { source: "marketing-page", message: "hi" });
+  ok("public contact message → generic title, no dedupeKey without id", general.title === "New support message" && general.dedupeKey === null);
+
   const incident = buildAdminNotification("incident", { title: "Images down", body: "Kie API 500s", dedupeKey: "img-500" });
   ok("incident → high priority", incident.priority === "high");
   ok("incident passes dedupeKey through", incident.dedupeKey === "img-500");

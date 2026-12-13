@@ -56,4 +56,30 @@ const onFeedbackCreatedNotifyAdmins = onDocumentCreated(
     },
 );
 
-module.exports = { onUserCreatedNotifyAdmins, onFeedbackCreatedNotifyAdmins };
+// New contact message (Report a problem / Suggest a feature / Message support /
+// the public contact form) → tell the admins. These go to contactMessages, not
+// feedback, so the feedback trigger above never saw them.
+const onContactMessageCreatedNotifyAdmins = onDocumentCreated(
+    { document: "contactMessages/{messageId}", ...COMMON_OPTS },
+    async (event) => {
+      const data = event.data && event.data.exists ? event.data.data() : null;
+      if (!data) return;
+      try {
+        await notifyAdmins("new_contact_message", {
+          messageId: event.params.messageId,
+          source: data.source || "",
+          name: data.name || "",
+          role: data.role || "",
+          message: data.message || "",
+        });
+      } catch (err) {
+        console.warn("[adminNotify] contact notify failed", (err && err.message) || err);
+      }
+    },
+);
+
+module.exports = {
+  onUserCreatedNotifyAdmins,
+  onFeedbackCreatedNotifyAdmins,
+  onContactMessageCreatedNotifyAdmins,
+};

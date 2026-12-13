@@ -2102,9 +2102,11 @@ exports.onAnnouncementWritten = onAnnouncementWritten;
 const {
   onUserCreatedNotifyAdmins,
   onFeedbackCreatedNotifyAdmins,
+  onContactMessageCreatedNotifyAdmins,
 } = require("./notifications/adminNotificationTriggers");
 exports.onUserCreatedNotifyAdmins = onUserCreatedNotifyAdmins;
 exports.onFeedbackCreatedNotifyAdmins = onFeedbackCreatedNotifyAdmins;
+exports.onContactMessageCreatedNotifyAdmins = onContactMessageCreatedNotifyAdmins;
 
 // Reminder + housekeeping crons (us-central1, Africa/Lusaka): daily practice
 // nudge, weekly revision, inactive-learner win-back, subscription-expiry
