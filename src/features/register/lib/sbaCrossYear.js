@@ -40,12 +40,41 @@ function scaleToBlueprint(total, max, subject, grade) {
   return Math.round((total / max) * official * 10) / 10
 }
 
-function matchKeys({ linkedUid, fullName }) {
+// Strongest first: the permanent learner id (survives a corrected name and
+// tells same-name learners apart), then a linked account, then the name.
+function matchKeys({ learnerId, linkedUid, fullName }) {
   const keys = []
+  if (learnerId) keys.push(`id:${learnerId}`)
   if (linkedUid) keys.push(`uid:${linkedUid}`)
   const nk = rosterNameKey(fullName)
   if (nk) keys.push(`name:${nk}`)
   return keys
+}
+
+// Who owns each name in an index, per grade: the learnerIds seen under that
+// name, and whether any record under it has no id (older records). Kept beside
+// the index (not in it) so the index's shape — grade → Map(key → mark) — stays
+// as callers and tests expect.
+const NAME_OWNERS = new WeakMap()
+
+function noteNameOwner(owners, grade, snap) {
+  const nameKey = `name:${rosterNameKey(snap.fullName)}`
+  if (nameKey === 'name:') return
+  const forGrade = owners[grade] || (owners[grade] = new Map())
+  const entry = forGrade.get(nameKey) || { ids: new Set(), anyUnknown: false }
+  if (snap.learnerId) entry.ids.add(snap.learnerId)
+  else entry.anyUnknown = true
+  forGrade.set(nameKey, entry)
+}
+
+// A learner with a permanent id must not take marks off a same-name learner
+// who has a DIFFERENT id: when every record under that name belongs to other
+// ids, the name is not theirs to claim.
+function nameBelongsToSomeoneElse(owners, grade, nameKey, learnerId) {
+  if (!learnerId) return false
+  const entry = owners?.[grade]?.get(nameKey)
+  if (!entry || entry.anyUnknown || entry.ids.size === 0) return false
+  return !entry.ids.has(learnerId)
 }
 
 /**
@@ -55,6 +84,8 @@ function matchKeys({ linkedUid, fullName }) {
  */
 export function buildCrossYearIndex(registers, subject, curriculum = 'obc') {
   const index = Object.fromEntries(Object.keys(colsFor(curriculum)).map((g) => [g, new Map()]))
+  const owners = {}
+  NAME_OWNERS.set(index, owners)
   const isCbc = curriculum === 'cbc'
   for (const reg of registers || []) {
     for (const rec of reg.sbaRecords || []) {
@@ -73,6 +104,7 @@ export function buildCrossYearIndex(registers, subject, curriculum = 'obc') {
         const row = rowById.get(snap.rosterId)
         if (!row) continue
         const figure = isCbc ? scaleToBlueprint(row.total, max, subject, grade) : convertSbaMark(row.total, max).rounded
+        noteNameOwner(owners, grade, snap)
         for (const k of matchKeys(snap)) {
           const prev = index[grade].get(k)
           if (prev == null || figure > prev) index[grade].set(k, figure) // keep the best
@@ -90,12 +122,14 @@ export function buildCrossYearIndex(registers, subject, curriculum = 'obc') {
  */
 export function matchLearnerMarks(index, rosterEntries, curriculum = 'obc') {
   const gradeCols = colsFor(curriculum)
+  const owners = NAME_OWNERS.get(index)
   const out = {}
   for (const e of rosterEntries || []) {
-    const keys = matchKeys({ linkedUid: e.linkedUid, fullName: e.fullName })
+    const keys = matchKeys({ learnerId: e.learnerId, linkedUid: e.linkedUid, fullName: e.fullName })
     const marks = {}
     for (const [grade, col] of Object.entries(gradeCols)) {
       for (const k of keys) {
+        if (k.startsWith('name:') && nameBelongsToSomeoneElse(owners, grade, k, e.learnerId)) continue
         const v = index[grade]?.get(k)
         if (v != null) { marks[col] = v; break }
       }
