@@ -37,6 +37,7 @@ import { clampInt } from '../../../utils/inputs.js'
 import { getErrorMessage } from '../../../utils/errors.js'
 import { validateStandaloneQuestion as sharedValidateStandaloneQuestion, collectQuizIssues } from '../../../utils/quizValidation.js'
 import { isSaveableGrade, GRADE_REQUIRED_MESSAGE } from '../../../shared/schemas/quiz.js'
+import { createQuizAssignment } from '../../../utils/quizClassification.js'
 import { assertNoBlobImageUrls } from '../../../utils/importedQuizAssets.js'
 import QuizSectionsEditor from '../components/QuizSectionsEditor'
 import { imagePositionForUpload } from '../lib/paperCropDefaults.js'
@@ -1471,6 +1472,9 @@ export default function CreateQuizV2() {
         ? questionsForSave.filter(question => question.requiresReview).length
         : 0
       const status = publish ? 'published' : submit ? 'pending' : 'draft'
+      // Without this a quiz published from Create landed with no quizType, and
+      // the learner library (practice quizzes only) never listed it.
+      const assignmentPatch = createQuizAssignment({ publish, questionCount: questionsForSave.length })
 
       const quizId = await createQuiz({
         ...form,
@@ -1483,6 +1487,7 @@ export default function CreateQuizV2() {
         importStatus: form.mode === 'imported_document'
           ? (questionsForSave.some(question => question.requiresReview) ? 'needs_review' : (form.importStatus || 'success'))
           : form.importStatus,
+        ...assignmentPatch,
         isPublished: publish,
         status,
         createdBy: currentUser.uid,
