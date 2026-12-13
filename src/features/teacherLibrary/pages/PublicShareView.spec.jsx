@@ -74,7 +74,12 @@ vi.mock('../../sba', () => ({
 }))
 
 vi.mock('../../markSchedule', () => ({
-  MarkScheduleView: () => <div data-testid="mark-schedule-view" />,
+  // Prints every pupil row so the spec can see whether a name reached it.
+  MarkScheduleView: ({ schedule }) => (
+    <div data-testid="mark-schedule-view">
+      {(schedule?.pupils || []).map((p, i) => <p key={i}>{p.name}: {p.comment}</p>)}
+    </div>
+  ),
 }))
 
 vi.mock('../../classTimetable', () => ({
@@ -224,5 +229,32 @@ describe('PublicShareView — [18] answer gating and no raw JSON dump', () => {
       expect(screen.getByText(/share has been revoked/i)).toBeInTheDocument(),
     )
     expect(screen.queryByTestId('notes-view')).not.toBeInTheDocument()
+  })
+
+  it('a mark schedule shared before names were stripped shows no pupil names', async () => {
+    // A link made before the fix: the stored copy still holds the names.
+    _shareDocData = {
+      tool:  'mark_schedule',
+      title: 'Grade 5 Term 1 marks',
+      plan:  {
+        header:   { grade: 'G5' },
+        subjects: [{ key: 'eng', label: 'English', max: 100 }],
+        pupils:   [{ sn: 1, name: 'Mwila Banda', marks: { eng: 78 }, total: 78, position: 1, comment: 'Mwila has worked hard.' }],
+      },
+    }
+    renderShare()
+    await waitForReady()
+
+    const view = screen.getByTestId('mark-schedule-view')
+    expect(view).toHaveTextContent('Learner 1: Learner 1 has worked hard.')
+    expect(document.body).not.toHaveTextContent(/Mwila|Banda/)
+    expect(screen.getByText(/Pupil names are hidden on shared links/i)).toBeInTheDocument()
+  })
+
+  it('says nothing about pupil names on a share that has none', async () => {
+    _shareDocData = { tool: 'notes', title: 'Some Notes', plan: { header: { title: 'Plants' }, sections: [] } }
+    renderShare()
+    await waitForReady()
+    expect(screen.queryByText(/Pupil names are hidden/i)).not.toBeInTheDocument()
   })
 })
