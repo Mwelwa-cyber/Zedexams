@@ -309,6 +309,23 @@ function StatPill({ label, value, color }) {
   return <span className={`rounded-full px-2.5 py-1 text-xs font-bold ${color}`}>{value} {label}</span>
 }
 
+// The card of one question, found by the data-question-id the cards carry.
+function findQuestionCard(localId) {
+  if (!localId || typeof document === 'undefined') return null
+  const selector = `[data-question-id="${(typeof CSS !== 'undefined' && CSS.escape) ? CSS.escape(localId) : localId}"]`
+  return document.querySelector(selector)
+}
+
+// Scroll to a question card and flash it. DOM only, at module level, so a
+// callback with an empty dependency list can call it.
+function scrollToCard(localId) {
+  const el = findQuestionCard(localId)
+  if (!el) return
+  el.scrollIntoView({ behavior: 'smooth', block: 'center' })
+  el.classList.add('ring-2', 'ring-amber-400')
+  setTimeout(() => el.classList.remove('ring-2', 'ring-amber-400'), 1600)
+}
+
 export default function EditQuizV2() {
   const { quizId } = useParams()
   const navigate = useNavigate()
@@ -738,14 +755,19 @@ export default function EditQuizV2() {
   // when its row is clicked. Read-only — the data-question-id anchors live on
   // the question cards in QuizSectionsEditor; this never mutates state.
   const reviewData = useMemo(() => collectReviewItems(sections), [sections])
+  // A question card can be collapsed to one row (QuizSectionsEditor). A jump
+  // to one asks the editor to open it, then scrolls once the full card is
+  // drawn. The second pass is scrollToCard, which never asks, so a card that
+  // stays collapsed is scrolled to as it is.
+  const [revealQuestion, setRevealQuestion] = useState(null)
   function scrollToQuestion(localId) {
-    if (!localId || typeof document === 'undefined') return
-    const selector = `[data-question-id="${(typeof CSS !== 'undefined' && CSS.escape) ? CSS.escape(localId) : localId}"]`
-    const el = document.querySelector(selector)
-    if (!el) return
-    el.scrollIntoView({ behavior: 'smooth', block: 'center' })
-    el.classList.add('ring-2', 'ring-amber-400')
-    setTimeout(() => el.classList.remove('ring-2', 'ring-amber-400'), 1600)
+    const el = findQuestionCard(localId)
+    if (el?.getAttribute('data-question-collapsed') === 'true') {
+      setRevealQuestion({ localId })
+      setTimeout(() => scrollToCard(localId), 60)
+      return
+    }
+    scrollToCard(localId)
   }
 
   // Question jump strip: one chip per question, in card order, numbered by
@@ -1273,7 +1295,8 @@ export default function EditQuizV2() {
     if (!result.addedCount) return
     setSections(result.sections)
     setDirty(true)
-    setTimeout(() => scrollToQuestion(result.firstAddedQuestionId), 60)
+    // A new card is never collapsed, so the DOM-only scroll is enough.
+    setTimeout(() => scrollToCard(result.firstAddedQuestionId), 60)
   }, [])
 
   // Insert a blank question BETWEEN existing ones (or at the start of a Part),
@@ -1287,9 +1310,9 @@ export default function EditQuizV2() {
     const result = insertStandaloneSection(sectionsRef.current, { anchorId, mode, partId })
     setSections(result.sections)
     setDirty(true)
-    // sectionsRef is a ref (always current) and scrollToQuestion only touches
+    // sectionsRef is a ref (always current) and scrollToCard only touches
     // the DOM, so an empty dep list is correct — the closure never goes stale.
-    setTimeout(() => scrollToQuestion(result.insertedQuestionId), 60)
+    setTimeout(() => scrollToCard(result.insertedQuestionId), 60)
   }, [])
 
   const addPassageSectionHandler = useCallback(function addPassageSectionHandler() {
@@ -2637,6 +2660,7 @@ export default function EditQuizV2() {
             quizContext={quizContext}
             questionNumbers={questionNumbers}
             issueCountsByLocalId={issueCountsByLocalId}
+            revealQuestion={revealQuestion}
             totalQuestions={questionCount}
             onStandaloneChange={updateStandaloneQuestion}
             onStandaloneRemove={removeStandaloneSection}

@@ -35,6 +35,7 @@
     "test:tick-ring-edits": "node src/features/quizEditor/lib/tickRingEdits.test.js",
     "test:paper-duration-hint": "node src/features/quizEditor/lib/paperDurationHint.test.js",
     "test:image-upload-patches": "node src/features/quizEditor/lib/imageUploadPatches.test.js",
+    "test:question-collapse": "node src/features/quizEditor/lib/questionCollapse.test.js",
     "test:paper-quiz-duration": "node src/utils/paperQuizDuration.test.js",
     "test:diagram-clean": "node src/utils/diagramClean.test.js",
     "test:shared-rules": "node functions/shared/assessment/sharedRules.test.js",
