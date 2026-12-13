@@ -21362,6 +21362,13 @@
           ]
         },
         {
+          "id": "pic1",
+          "type": "image",
+          "url": "/notes/g7-eng-2-1-debate.jpg",
+          "caption": "A school debate",
+          "size": "small"
+        },
+        {
           "id": "t1",
           "type": "tip",
           "lines": [
@@ -21610,6 +21617,13 @@
             "To answer the other side: “My opponent claimed that … but …”",
             "To end: “For these reasons, I urge you to support the motion.”"
           ]
+        },
+        {
+          "id": "pic2",
+          "type": "image",
+          "url": "/notes/g7-eng-2-1-point-of-order.jpg",
+          "caption": "Point of order",
+          "size": "small"
         },
         {
           "id": "mk2",
@@ -21994,6 +22008,13 @@
           ]
         },
         {
+          "id": "pic1",
+          "type": "image",
+          "url": "/notes/g7-eng-2-2-riddles.jpg",
+          "caption": "Riddles around the fire",
+          "size": "small"
+        },
+        {
           "id": "t1",
           "type": "tip",
           "lines": [
@@ -22216,6 +22237,13 @@
               ]
             }
           ]
+        },
+        {
+          "id": "pic2",
+          "type": "image",
+          "url": "/notes/g7-eng-2-2-idiom.jpg",
+          "caption": "Raining cats and dogs?",
+          "size": "small"
         },
         {
           "id": "mk1",
@@ -22987,6 +23015,13 @@
           ]
         },
         {
+          "id": "pic3",
+          "type": "image",
+          "url": "/notes/g7-eng-2-3-market.jpg",
+          "caption": "Market day in Mongu",
+          "size": "small"
+        },
+        {
           "id": "p8",
           "type": "paragraph",
           "text": "Read the passage aloud. Pause briefly at each / and longer at each //. Stress the words in capitals. Let your voice rise at ↗ and fall at ↘. Use a different voice for the trader."
@@ -23519,6 +23554,13 @@
               ]
             }
           ]
+        },
+        {
+          "id": "pic2",
+          "type": "image",
+          "url": "/notes/g7-eng-2-4-entry.jpg",
+          "caption": "The parts of a dictionary entry",
+          "size": "small"
         },
         {
           "id": "h4",
@@ -25023,6 +25065,13 @@
           "type": "mistake",
           "wrong": "“I go always to church on Sunday.”",
           "correct": "Put the adverb of frequency before the main verb: “I **always** go to church on Sunday.”"
+        },
+        {
+          "id": "pic2",
+          "type": "image",
+          "url": "/notes/g7-eng-2-6-frequency.jpg",
+          "caption": "How often?",
+          "size": "small"
         },
         {
           "id": "h6",
