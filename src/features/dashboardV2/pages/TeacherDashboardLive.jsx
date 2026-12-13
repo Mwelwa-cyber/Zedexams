@@ -9,6 +9,7 @@ import StudioUnavailableNotice from '../components/StudioUnavailableNotice'
 import { resolveGreeting } from '../lib/dashboardV2Core'
 import useTeacherDashboardData from '../hooks/useTeacherDashboardData'
 import DashboardView from '../components/DashboardView'
+import PushPermissionPrompt from '../../../components/ui/PushPermissionPrompt'
 
 /**
  * The LIVE /teacher dashboard — Dashboard V2 wired to real data. Renders
@@ -69,6 +70,12 @@ export default function TeacherDashboardLive() {
                 My Subscription even after "Maybe Later". */}
             <TeacherTrialOfferCard className="mb-4" />
             <UsageReminderBanner />
+            {/* Once per device: the only place a teacher is asked to allow
+                notifications without going into Settings. It used to sit on
+                the classic dashboard alone, which most teachers never open. */}
+            <div className="mb-4">
+              <PushPermissionPrompt variant="teacher" />
+            </div>
           </>
         )}
         documents={data.documents}

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { useAuth } from '../../contexts/AuthContext'
 import { useToast } from '../../shared/components/Toast'
 import { isPushSupported, pushPermission, requestPushPermission } from '../../services/notifications/fcm'
+import './PushPermissionPrompt.css'
 
 // Per-variant "already asked here" flag so dismissing on one surface doesn't
 // suppress the other (a shared account is one role in practice, but keeping the
@@ -9,6 +10,7 @@ import { isPushSupported, pushPermission, requestPushPermission } from '../../se
 const SEEN_KEY = {
   learner: 'zedexams:push-asked',
   teacher: 'zedexams:push-asked-teacher',
+  admin: 'zedexams:push-asked-admin',
 }
 
 // Copy per audience. Learners get the streak-reminder framing; teachers get the
@@ -27,7 +29,15 @@ const COPY = {
     icon: '🔔',
     title: 'Get notified on this device',
     body: () =>
-      "We'll ping you when your generated materials are ready and when learners submit assigned work. Turn it off any time.",
+      "We'll ping you when your generated materials are ready and with important updates about your account. Turn it off any time.",
+    accept: 'Enable notifications',
+  },
+  admin: {
+    label: 'Admin notifications opt-in',
+    icon: '🔔',
+    title: 'Get admin alerts on this device',
+    body: () =>
+      "We'll ping you when someone reports a problem or suggests a feature, when a payment comes in or fails, and when new learners and teachers join. Turn it off any time.",
     accept: 'Enable notifications',
   },
 }
@@ -45,7 +55,7 @@ const COPY = {
  *     signal so we ask engaged learners, including newer ones, without popping
  *     on a brand-new account's very first paint.
  *
- * `variant` selects learner vs teacher copy; `streak` is only read for the
+ * `variant` selects learner, teacher or admin copy; `streak` is only read for the
  * learner variant. The card is dismissible without asking ("Not now" sets the
  * seen flag). On accept it reports honest feedback: success only when a token
  * actually mints (requestPushPermission returns 'granted'), otherwise a
@@ -102,7 +112,7 @@ export default function PushPermissionPrompt({ streak = 0, variant = 'learner' }
     <section
       role="region"
       aria-label={copy.label}
-      className="theme-card theme-border rounded-radius-md border p-4 shadow-elev-sm flex flex-col sm:flex-row items-start sm:items-center gap-3"
+      className="push-optin theme-card theme-border rounded-radius-md border p-4 shadow-elev-sm flex flex-col sm:flex-row items-start sm:items-center gap-3"
     >
       <div className="flex-1 min-w-0">
         <p className="theme-text font-black text-sm flex items-center gap-2">
@@ -118,7 +128,7 @@ export default function PushPermissionPrompt({ streak = 0, variant = 'learner' }
           type="button"
           onClick={markSeen}
           disabled={busy}
-          className="rounded-full border-2 theme-border theme-text-muted bg-transparent px-3 py-1.5 text-xs font-bold hover:theme-bg-subtle hover:theme-text disabled:opacity-50"
+          className="push-optin-btn push-optin-btn--secondary rounded-full border-2 theme-border theme-text-muted bg-transparent px-3 py-1.5 text-xs font-bold hover:theme-bg-subtle hover:theme-text disabled:opacity-50"
         >
           Not now
         </button>
@@ -126,7 +136,7 @@ export default function PushPermissionPrompt({ streak = 0, variant = 'learner' }
           type="button"
           onClick={handleAccept}
           disabled={busy}
-          className="theme-accent-fill theme-on-accent rounded-full px-3 py-1.5 text-xs font-bold shadow-sm hover:opacity-90 disabled:opacity-50"
+          className="push-optin-btn push-optin-btn--primary theme-accent-fill theme-on-accent rounded-full px-3 py-1.5 text-xs font-bold shadow-sm hover:opacity-90 disabled:opacity-50"
         >
           {busy ? 'Asking…' : copy.accept}
         </button>

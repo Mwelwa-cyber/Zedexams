@@ -7,6 +7,7 @@ import EmptyState from '../../../shared/components/EmptyState'
 import SeoHelmet from '../../../shared/components/SeoHelmet'
 import OpsAlertTester from '../components/OpsAlertTester'
 import AdminSetupBanner from '../components/AdminSetupBanner'
+import PushPermissionPrompt from '../../../components/ui/PushPermissionPrompt'
 import { buildAttentionItems, countLowScores, formatResultDate, scoreBand } from '../lib/adminHomeCore.js'
 
 // Pastel mascot tones cycle through orange / blue / green / yellow / pink /
@@ -161,6 +162,11 @@ export default function AdminDashboard() {
       {/* First-run hint pointing at the Platform Health diagnostic.
           Self-dismisses via localStorage so returning admins don't see it. */}
       <AdminSetupBanner />
+
+      {/* Once per device: admin alerts (problem reports, payments, new
+          sign-ups) push only to devices that allowed notifications, and
+          nothing else asks an admin to. */}
+      <PushPermissionPrompt variant="admin" />
 
       {/* Operational header for the admin workspace. */}
       <section>
