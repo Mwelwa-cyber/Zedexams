@@ -70,6 +70,24 @@ function AttentionItem({ to, icon, title, detail, level = 'neutral', action = 'O
   )
 }
 
+// A recent result opens the learner it belongs to. A result with no learner
+// id (very old rows) stays a plain row rather than a link to nowhere.
+function ResultRow({ learnerId, first, children }) {
+  const className = 'grid grid-cols-3 gap-3 px-4 py-3 items-center'
+  const style = { borderTop: first ? 'none' : '1px solid var(--zt-line)', color: 'var(--zt-text)' }
+  if (!learnerId) return <div className={className} style={style}>{children}</div>
+  return (
+    <Link
+      to={`/admin/learners/${learnerId}`}
+      className={`${className} no-underline adm-row-link`}
+      style={style}
+      title="Open this learner's profile"
+    >
+      {children}
+    </Link>
+  )
+}
+
 // Quick actions — each lives in a sticker card with a pastel mascot tile, an
 // orange "GO" pill in the top corner, and a short blurb. Mirrors the
 // SubjectTile look from /games.
@@ -161,7 +179,7 @@ export default function AdminDashboard() {
             className="hidden sm:inline text-xs font-extrabold whitespace-nowrap"
             style={{ color: 'var(--zt-text)' }}
           >
-            All ›
+            Reports ›
           </Link>
         </div>
       </section>
@@ -181,10 +199,10 @@ export default function AdminDashboard() {
         )}
         <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 xl:grid-cols-6 stagger">
           {[
-            { icon: '📖', label: 'Lessons',         value: stats.lessons,  tone: 'green'                                          },
-            { icon: '📝', label: 'Quizzes',         value: stats.quizzes,  tone: 'blue'                                           },
+            { icon: '📖', label: 'Lessons',         value: stats.lessons,  tone: 'green',  linkTo: '/admin/lessons'               },
+            { icon: '📝', label: 'Quizzes',         value: stats.quizzes,  tone: 'blue',   linkTo: '/admin/content'               },
             { icon: '👥', label: 'Learners',        value: stats.learners, tone: 'orange', linkTo: '/admin/learners'              },
-            { icon: '📊', label: 'Results',         value: stats.results,  tone: 'purple'                                         },
+            { icon: '📊', label: 'Results',         value: stats.results,  tone: 'purple', linkTo: '/admin/results'               },
             { icon: '🔔', label: 'Content pending', value: stats.pending,  tone: 'yellow', linkTo: '/admin/approvals'             },
             {
               icon: '✨',
@@ -281,28 +299,6 @@ export default function AdminDashboard() {
         </div>
       </section>
 
-      {/* Developer tools — collapsed by default so the alarm tester stays
-          out of the way on every dashboard load. Wrapped in a sticker card to
-          match the rest of the game theme. The "Sample data" seeder that used
-          to sit here was removed (2026-12): one click wrote seven PUBLISHED
-          sample quizzes into the live database. */}
-      <details className="admin-game-card rounded-[22px]">
-        <summary className="cursor-pointer select-none flex items-center justify-between gap-3 px-5 py-4">
-          <span className="flex items-center gap-2">
-            <span aria-hidden="true" className="text-lg">🛠️</span>
-            <span className="admin-game-eyebrow">Developer tools</span>
-          </span>
-          <span className="text-[11px] font-semibold normal-case tracking-normal" style={{ color: 'var(--zt-text-muted)' }}>
-            Alarm tester
-          </span>
-        </summary>
-        <div className="px-5 pb-5 pt-1 space-y-4">
-
-          {/* OBS-004 — prove the two alert channels actually reach a human. */}
-          <OpsAlertTester />
-        </div>
-      </details>
-
       {/* Recent Results — bordered sticker table mirroring the games hub
           aesthetic. */}
       <section>
@@ -347,17 +343,13 @@ export default function AdminDashboard() {
             </div>
             <div>
               {recent.map((r, idx) => (
-                <div
-                  key={r.id}
-                  className="grid grid-cols-3 gap-3 px-4 py-3 items-center"
-                  style={{ borderTop: idx === 0 ? 'none' : '1px solid var(--zt-line)' }}
-                >
+                <ResultRow key={r.id} learnerId={r.userId} first={idx === 0}>
                   <div className="min-w-0">
                     <p className="text-[13px] font-extrabold truncate" style={{ color: 'var(--zt-text)' }}>
                       {r.userName || 'Learner'}
                     </p>
                     <p className="text-[10.5px] font-semibold uppercase tracking-wider" style={{ color: 'var(--zt-text-muted)' }}>
-                      Grade {r.grade}
+                      {r.grade ? `Grade ${r.grade}` : 'Grade not set'}
                     </p>
                   </div>
                   <div className="min-w-0">
@@ -379,12 +371,34 @@ export default function AdminDashboard() {
                       {r.score}/{r.totalMarks} · {formatResultDate(r.completedAt)}
                     </p>
                   </div>
-                </div>
+                </ResultRow>
               ))}
             </div>
           </div>
         )}
       </section>
+
+      {/* Developer tools — collapsed by default so the alarm tester stays
+          out of the way on every dashboard load. Wrapped in a sticker card to
+          match the rest of the game theme. The "Sample data" seeder that used
+          to sit here was removed (2026-12): one click wrote seven PUBLISHED
+          sample quizzes into the live database. */}
+      <details className="admin-game-card rounded-[22px]">
+        <summary className="cursor-pointer select-none flex items-center justify-between gap-3 px-5 py-4">
+          <span className="flex items-center gap-2">
+            <span aria-hidden="true" className="text-lg">🛠️</span>
+            <span className="admin-game-eyebrow">Developer tools</span>
+          </span>
+          <span className="text-[11px] font-semibold normal-case tracking-normal" style={{ color: 'var(--zt-text-muted)' }}>
+            Alarm tester
+          </span>
+        </summary>
+        <div className="px-5 pb-5 pt-1 space-y-4">
+
+          {/* OBS-004 — prove the two alert channels actually reach a human. */}
+          <OpsAlertTester />
+        </div>
+      </details>
     </div>
   )
 }
