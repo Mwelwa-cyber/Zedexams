@@ -3,7 +3,9 @@ import { useParams, Link } from 'react-router-dom'
 import { ArrowLeft, Mail, School, Calendar, Download } from '../../../shared/components/icons'
 import { doc, getDoc } from 'firebase/firestore'
 import { db } from '../../../firebase/config'
-import { getLearnerResultsForAdmin } from '../../../hooks/firestore/adminData.js'
+import {
+  getLearnerResultsForAdmin, getLearnerDailyAttemptsForAdmin, getLearnerGameScoresForAdmin,
+} from '../../../hooks/firestore/adminData.js'
 import Icon from '../../../shared/components/Icon'
 import Skeleton from '../../../shared/components/Skeleton'
 import SeoHelmet from '../../../shared/components/SeoHelmet'
@@ -62,6 +64,40 @@ function StatBlock({ label, value, sub, color = 'green' }) {
   )
 }
 
+function fmtDay(key) {
+  // dailyAttempts.date is a Lusaka calendar day (YYYY-MM-DD), not an instant.
+  const [y, m, d] = String(key || '').split('-').map(Number)
+  if (!y || !m || !d) return '—'
+  return new Date(Date.UTC(y, m - 1, d)).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric', timeZone: 'UTC' })
+}
+
+function ActivitySection({ title, state, emptyText, limit, children }) {
+  const rows = state?.rows || []
+  return (
+    <div>
+      <h2 className="text-eyebrow mb-3">
+        {title}{state?.rows ? ` (${rows.length >= limit ? `latest ${limit}` : rows.length})` : ''}
+      </h2>
+      {state === null ? (
+        <div className="bg-white rounded-2xl border theme-border shadow-elev-sm p-5"><Skeleton height={14} width="50%" /></div>
+      ) : state.error ? (
+        <div role="alert" className="bg-white rounded-2xl border border-red-200 shadow-elev-sm p-5 text-sm font-bold text-red-600">
+          Could not load this section. Reload the page to try again.
+        </div>
+      ) : rows.length === 0 ? (
+        <div className="bg-white rounded-2xl border theme-border shadow-elev-sm p-5 text-sm text-gray-500">{emptyText}</div>
+      ) : (
+        <div className="bg-white rounded-2xl border theme-border overflow-hidden shadow-elev-sm">
+          <div className="overflow-x-auto">{children(rows)}</div>
+        </div>
+      )}
+    </div>
+  )
+}
+
+const TH = 'text-left px-4 py-3 font-black text-gray-600 text-xs'
+const ACTIVITY_LIMIT = 60
+
 export default function AdminLearnerProfile() {
   const { learnerId } = useParams()
 
@@ -71,6 +107,11 @@ export default function AdminLearnerProfile() {
   const [notFound, setNotFound] = useState(false)
   const [loadError, setLoadError] = useState(null)
   const [reloadKey, setReloadKey] = useState(0)
+  // Daily Quiz and games are loaded beside the tests, each on its own: one
+  // failing must not blank the others, and a failure must not read as
+  // "never played". `null` = still loading, `{ error }` = could not load.
+  const [daily, setDaily] = useState(null)
+  const [games, setGames] = useState(null)
 
   useEffect(() => {
     let cancelled = false
@@ -93,6 +134,14 @@ export default function AdminLearnerProfile() {
           return
         }
         setUser({ id: snap.id, ...snap.data() })
+        setDaily(null)
+        setGames(null)
+        getLearnerDailyAttemptsForAdmin(safeId)
+          .then(rows => { if (!cancelled) setDaily({ rows }) })
+          .catch(e => { console.error('AdminLearnerProfile daily:', e); if (!cancelled) setDaily({ error: true }) })
+        getLearnerGameScoresForAdmin(safeId)
+          .then(rows => { if (!cancelled) setGames({ rows }) })
+          .catch(e => { console.error('AdminLearnerProfile games:', e); if (!cancelled) setGames({ error: true }) })
         const r = await getLearnerResultsForAdmin(safeId, 200)
         if (cancelled) return
         setResults(r)
@@ -321,6 +370,83 @@ export default function AdminLearnerProfile() {
           </div>
         </div>
       )}
+
+      <ActivitySection
+        title="Daily Quiz"
+        state={daily}
+        limit={ACTIVITY_LIMIT}
+        emptyText="This learner has not played the Daily Quiz."
+      >
+        {rows => (
+          <table className="w-full text-sm">
+            <thead>
+              <tr className="bg-gray-50 border-b theme-border">
+                <th className={TH}>Day</th>
+                <th className={TH}>Result</th>
+                <th className={TH}>Points</th>
+                <th className={TH}>Leaderboard</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-gray-50">
+              {rows.map(a => {
+                const finished = a.status === 'submitted'
+                return (
+                  <tr key={a.id}>
+                    <td className="px-4 py-3 text-gray-700 text-xs font-bold">{fmtDay(a.date)}</td>
+                    <td className="px-4 py-3 text-xs">
+                      {finished
+                        ? <span className="font-black text-gray-800">{a.correct ?? 0}/{a.total ?? 0} correct</span>
+                        : <span className="text-gray-500">Started, not finished ({(a.perQuestion || []).length}/{a.total ?? 0} answered)</span>}
+                    </td>
+                    <td className="px-4 py-3 text-xs font-black text-gray-800">{finished ? (a.points ?? 0) : '—'}</td>
+                    <td className="px-4 py-3">
+                      {!finished ? <span className="text-gray-400 text-xs">—</span>
+                        : a.ranked && !a.boardHidden
+                          ? <Pill color="bg-green-100 text-green-700">Ranked</Pill>
+                          : <Pill color="bg-gray-100 text-gray-600">Not ranked</Pill>}
+                    </td>
+                  </tr>
+                )
+              })}
+            </tbody>
+          </table>
+        )}
+      </ActivitySection>
+
+      <ActivitySection
+        title="Games"
+        state={games}
+        limit={ACTIVITY_LIMIT}
+        emptyText="This learner has not finished a game round."
+      >
+        {rows => (
+          <table className="w-full text-sm">
+            <thead>
+              <tr className="bg-gray-50 border-b theme-border">
+                <th className={TH}>Game</th>
+                <th className={TH}>Score</th>
+                <th className={TH}>Accuracy</th>
+                <th className={TH}>Time</th>
+                <th className={TH}>Played</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-gray-50">
+              {rows.map(g => (
+                <tr key={g.id}>
+                  <td className="px-4 py-3">
+                    <p className="font-black text-gray-800 text-xs truncate max-w-[220px]">{g.gameTitle || g.gameId || 'Game'}</p>
+                    <p className="text-gray-500 text-xs mt-0.5 capitalize">{g.subject || '—'}{g.grade ? ` · Grade ${g.grade}` : ''}</p>
+                  </td>
+                  <td className="px-4 py-3 font-black text-gray-800 text-xs">{g.score ?? 0}</td>
+                  <td className="px-4 py-3 text-gray-600 text-xs">{g.accuracy != null ? `${Math.round(Number(g.accuracy) || 0)}%` : '—'}</td>
+                  <td className="px-4 py-3 text-gray-600 text-xs">{fmtTime(g.timeSpent)}</td>
+                  <td className="px-4 py-3 text-gray-500 text-xs">{fmtDateTime(g.playedAt)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
+      </ActivitySection>
 
       {/* Tests list */}
       <div>

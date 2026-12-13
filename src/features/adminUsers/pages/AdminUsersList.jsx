@@ -1,7 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useLocation, useSearchParams } from 'react-router-dom'
-import { collection, getDocs, query, where, limit } from 'firebase/firestore'
-import { db } from '../../../firebase/config'
 import { useAuth } from '../../../contexts/AuthContext'
 import PageHeader from '../../../shared/components/PageHeader'
 import Card from '../../../shared/components/Card'
@@ -14,9 +12,8 @@ import { adminSetUserStatus } from '../../../utils/adminUsersService'
 import { ADMIN_QUERY_LIMIT } from '../../../hooks/useFirestore'
 import { useDebouncedValue } from '../../../hooks/useDebouncedValue'
 import { useToast } from '../../../shared/components/Toast'
-import { buildRequestKey } from '../../../utils/requestControl.js'
-import { deduplicatedRequest } from '../../../utils/requestDeduplication.js'
-import { useAbortableRequest } from '../../../hooks/useAbortableRequest.js'
+import { useAdminUsersPaged } from '../../../hooks/useAdminUsersPaged.js'
+import LoadedCountBar from '../../../shared/components/LoadedCountBar'
 
 const ROLE_LABELS = { admin: 'Admin', superAdmin: 'Super admin', teacher: 'Teacher', learner: 'Learner', student: 'Learner' }
 
@@ -55,9 +52,6 @@ function fmtDate(ts) {
 export default function AdminUsersList({ defaultRole = 'all' }) {
   const { currentUser } = useAuth()
   const toast = useToast()
-  const [users, setUsers] = useState([])
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState(null)
   const [search, setSearch] = useState('')
   const debouncedSearch = useDebouncedValue(search, 200)
   const [roleFilter, setRoleFilter] = useState(defaultRole)
@@ -78,39 +72,12 @@ export default function AdminUsersList({ defaultRole = 'all' }) {
   const [suspendReason, setSuspendReason] = useState('')
   const location = useLocation()
 
-  // The listing itself isn't scoped to which admin is viewing it, so two
-  // admins (or two tabs) browsing the same role filter at once can safely
-  // share one Firestore read via `deduplicatedRequest`. `useAbortableRequest`
-  // guards against an out-of-order response — e.g. navigating from
-  // /admin/teachers to /admin/admins and back fast enough that the first
-  // load's stale response would otherwise land after the second's.
-  const { run, cancel } = useAbortableRequest({ timeoutMs: 15_000 })
-  useEffect(() => {
-    setLoading(true)
-    const key = buildRequestKey('admin-users-list', defaultRole)
-    run(({ signal }) => deduplicatedRequest(key, () => {
-      const constraints = []
-      if (defaultRole === 'teacher') constraints.push(where('role', '==', 'teacher'))
-      else if (defaultRole === 'admin') constraints.push(where('role', 'in', ['admin', 'superAdmin']))
-      else if (defaultRole === 'learner') constraints.push(where('role', 'in', ['learner', 'student']))
-      constraints.push(limit(ADMIN_QUERY_LIMIT))
-      return getDocs(query(collection(db, 'users'), ...constraints))
-    }, { signal, timeoutMs: 15_000 })).then((result) => {
-      if (result.status === 'success') {
-        const rows = result.data.docs.map(d => ({ id: d.id, ...d.data() }))
-        setUsers(rows)
-        setError(null)
-        setLoading(false)
-      } else if (result.status === 'error') {
-        console.error('AdminUsersList load:', result.error)
-        setError('Could not load users. Check your permissions and retry.')
-        setLoading(false)
-      }
-      // 'stale' / 'aborted' — a newer load (role switch, or the same route
-      // re-triggered) already owns loading/users/error state.
-    }).catch(() => {}) // run() resolves a status object and never rejects; guards regardless
-    return cancel
-  }, [defaultRole, location.key, run, cancel])
+  // One page at a time, with the true total beside it — see
+  // useAdminUsersPaged. `location.key` reloads when the same route is
+  // re-entered.
+  const {
+    users, setUsers, total, loading, loadingMore, error, done, loadMore, loadAll,
+  } = useAdminUsersPaged(defaultRole, location.key)
 
   const filtered = useMemo(() => {
     const term = debouncedSearch.trim().toLowerCase()
@@ -329,10 +296,18 @@ export default function AdminUsersList({ defaultRole = 'all' }) {
         )}
       </Card>
 
-      <p className="text-xs theme-text-muted">
-        Showing up to {ADMIN_QUERY_LIMIT} users at a time.
-        For larger queries use the dedicated Reports section or the CSV export.
-      </p>
+      {!loading && (
+        <LoadedCountBar
+          loaded={users.length}
+          total={total}
+          done={done}
+          loadingMore={loadingMore}
+          onLoadMore={loadMore}
+          onLoadAll={loadAll}
+          noun="users"
+          pageSize={ADMIN_QUERY_LIMIT}
+        />
+      )}
 
       <ConfirmDialog
         open={Boolean(pendingAction)}

@@ -15,7 +15,7 @@
  */
 import {
   collection, doc, getDoc, getDocs, addDoc, updateDoc, deleteDoc,
-  query, where, orderBy, limit, serverTimestamp, writeBatch, Timestamp,
+  query, where, orderBy, limit, startAfter, serverTimestamp, writeBatch, Timestamp,
   getCountFromServer,
 } from 'firebase/firestore'
 import { db } from '../../firebase/config'
@@ -234,6 +234,73 @@ export async function getAllLearners(limitCount = ADMIN_QUERY_LIMIT) {
     ))
     return snap.docs.map(d => ({ id: d.id, ...d.data() }))
   } catch (e) { reportRead('getAllLearners', e); return [] }
+}
+
+// ── Paged user listings ─────────────────────────────────────────────────────
+// `getAllUsers` / `getAllLearners` above read ONE page of 200 in document-id
+// order and stop, so on a platform with more accounts than that the admin
+// lists showed an arbitrary 200 and called it everyone. These two let a page
+// say how many accounts there are and fetch the rest on request.
+//
+// The cursor is the last document SNAPSHOT and the query carries no explicit
+// orderBy: it pages in Firestore's implicit document-id order, which needs
+// exactly the index the unpaged query already used. Ordering by `createdAt`
+// instead would need a composite index per role filter and would silently
+// drop every account that has no `createdAt`.
+export const USER_ROLE_SETS = {
+  learner: ['learner', 'student'],
+  teacher: ['teacher'],
+  admin: ['admin', 'superAdmin'],
+}
+
+function userRoleConstraints(roleSet) {
+  const roles = USER_ROLE_SETS[roleSet]
+  return roles ? [where('role', 'in', roles)] : []
+}
+
+/** One page of users. THROWS on failure — an empty list must mean empty. */
+export async function getUsersPage({ roleSet = 'all', after = null, pageSize = ADMIN_QUERY_LIMIT } = {}) {
+  const constraints = userRoleConstraints(roleSet)
+  if (after) constraints.push(startAfter(after))
+  constraints.push(limit(pageSize))
+  const snap = await getDocs(query(collection(db, 'users'), ...constraints))
+  return {
+    rows: snap.docs.map(d => ({ id: d.id, ...d.data() })),
+    cursor: snap.docs.length ? snap.docs[snap.docs.length - 1] : after,
+    done: snap.docs.length < pageSize,
+  }
+}
+
+/** How many accounts match. `null` when the count could not be read. */
+export async function countUsers(roleSet = 'all') {
+  try {
+    const agg = await getCountFromServer(query(collection(db, 'users'), ...userRoleConstraints(roleSet)))
+    return agg.data().count
+  } catch (e) { reportRead('countUsers', e); return null }
+}
+
+// ── One learner's Daily Quiz and games activity ─────────────────────────────
+// Quiz `results` are only one of the three things a learner does. Both of
+// these THROW so the profile can say a section failed to load rather than
+// reporting "never played".
+export async function getLearnerDailyAttemptsForAdmin(uid, limitCount = 60) {
+  const snap = await getDocs(query(collection(db, 'dailyAttempts'), where('uid', '==', uid), orderBy('date', 'desc'), limit(limitCount)))
+  return snap.docs.map(d => ({ id: d.id, ...d.data() }))
+}
+
+export async function getLearnerGameScoresForAdmin(uid, limitCount = 60) {
+  const snap = await getDocs(query(collection(db, 'scores'), where('userId', '==', uid), orderBy('playedAt', 'desc'), limit(limitCount)))
+  const rows = snap.docs.map(d => ({ id: d.id, ...d.data() }))
+  // A score row carries only the game's id. The title is looked up once per
+  // distinct game, best effort: a deleted game simply keeps its id.
+  const titles = {}
+  await Promise.all([...new Set(rows.map(r => r.gameId).filter(Boolean))].map(async (gameId) => {
+    try {
+      const g = await getDoc(doc(db, 'games', gameId))
+      if (g.exists()) titles[gameId] = g.data().title || ''
+    } catch { /* title is decoration */ }
+  }))
+  return rows.map(r => ({ ...r, gameTitle: titles[r.gameId] || '' }))
 }
 
 export async function updateUserRole(userId, role) {
