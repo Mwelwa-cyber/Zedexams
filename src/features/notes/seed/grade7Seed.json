@@ -22771,6 +22771,20 @@
           ]
         },
         {
+          "id": "pic1",
+          "type": "image",
+          "url": "/notes/g7-eng-2-3-road-signs.jpg",
+          "caption": "Punctuation marks are a reader's road signs",
+          "size": "small"
+        },
+        {
+          "id": "pic2",
+          "type": "image",
+          "url": "/notes/g7-eng-2-3-assembly.jpg",
+          "caption": "Reading aloud to the class",
+          "size": "small"
+        },
+        {
           "id": "pr2",
           "type": "practice",
           "q": "Where should you make the LONGEST pause in this sentence? “Chanda ate his lunch, then he went home.”",
@@ -23405,6 +23419,13 @@
           ]
         },
         {
+          "id": "pic1",
+          "type": "image",
+          "url": "/notes/g7-eng-2-4-guide-words.jpg",
+          "caption": "Guide words at the top of a dictionary page",
+          "size": "small"
+        },
+        {
           "id": "t1",
           "type": "tip",
           "lines": [
@@ -23704,6 +23725,13 @@
           "lines": [
             "A dash between page numbers means “all the pages in between”: 12–15 means pages 12, 13, 14 and 15."
           ]
+        },
+        {
+          "id": "pic3",
+          "type": "image",
+          "url": "/notes/g7-eng-2-4-library.jpg",
+          "caption": "Finding information in the school library",
+          "size": "small"
         },
         {
           "id": "h7",
@@ -24384,6 +24412,13 @@
           ]
         },
         {
+          "id": "pic2",
+          "type": "image",
+          "url": "/notes/g7-eng-2-5-posting.jpg",
+          "caption": "Handing in a formal letter",
+          "size": "small"
+        },
+        {
           "id": "h7",
           "type": "heading",
           "level": 2,
@@ -24721,6 +24756,13 @@
               ]
             }
           ]
+        },
+        {
+          "id": "pic1",
+          "type": "image",
+          "url": "/notes/g7-eng-2-6-race.jpg",
+          "caption": "Running quickly, walking slowly",
+          "size": "small"
         },
         {
           "id": "pr1",
