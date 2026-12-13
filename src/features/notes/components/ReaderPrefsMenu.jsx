@@ -43,6 +43,9 @@ export function ReaderPrefsMenu({ size, font, page, setSize, setFont, setPage })
           type="button"
           onClick={() => setOpen(o => !o)}
           aria-expanded={open}
+          // With aria-expanded, this is what tells the Android back button a
+          // pop-up is open (backHandlerCore) — without it, back left the note.
+          aria-haspopup="true"
           aria-label="Reading settings"
           className="notes-chip notes-chip-shadow inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold bg-white text-[#0F1B2D] hover:-translate-y-px transition"
         >

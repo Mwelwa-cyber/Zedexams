@@ -6,7 +6,8 @@
  */
 import assert from 'node:assert/strict'
 import {
-  registerBackHandler, handleBackPress, findTopDialog, __resetBackHandlers,
+  registerBackHandler, handleBackPress, findTopDialog, findOpenPopupTrigger,
+  POPUP_TRIGGER_SELECTOR, __resetBackHandlers,
 } from '../src/shared/utils/backHandlerCore.js'
 
 let passed = 0
@@ -37,11 +38,13 @@ function fakeDialog({ attrs = {}, closesOnEscape = true, visible } = {}) {
   return el
 }
 
-function env(dialogs, { activeElement = null } = {}) {
+function env(dialogs, { activeElement = null, popups = [] } = {}) {
   return {
     document: {
       activeElement,
-      querySelectorAll: () => dialogs.filter((d) => d.isConnected),
+      querySelectorAll: (sel) => (sel === POPUP_TRIGGER_SELECTOR
+        ? popups.filter((p) => p.isConnected)
+        : dialogs.filter((d) => d.isConnected)),
     },
     window: { KeyboardEvent: FakeKeyboardEvent, getComputedStyle: () => ({}) },
   }
@@ -174,6 +177,64 @@ test('no KeyboardEvent available → the dialog step is skipped, not thrown', ()
   const e = env([d])
   e.window.KeyboardEvent = undefined
   assert.equal(handleBackPress(e), false)
+})
+
+// ── Pop-up menus ────────────────────────────────────────────────────────
+
+function fakeTrigger({ attrs = {}, ...rest } = {}) {
+  return fakeDialog({ attrs: { 'aria-haspopup': 'menu', 'aria-expanded': 'true', ...attrs }, ...rest })
+}
+
+test('an open menu is sent Escape through its trigger and the press is taken', () => {
+  const t = fakeTrigger()
+  let page = 0
+  registerBackHandler(() => { page += 1 })
+  assert.equal(handleBackPress(env([], { popups: [t] })), true)
+  assert.equal(t.events[0].key, 'Escape')
+  assert.equal(page, 0)
+})
+
+test('a menu is closed before the dialog under it; the next press closes the dialog', () => {
+  const t = fakeTrigger()
+  const d = fakeDialog()
+  const e = env([d], { popups: [t] })
+  assert.equal(handleBackPress(e), true)
+  assert.equal(d.events.length, 0)
+  assert.equal(handleBackPress(e), true)
+  assert.equal(d.events.length, 1)
+})
+
+test('an overlay handler still outranks an open menu', () => {
+  const t = fakeTrigger()
+  let overlay = 0
+  registerBackHandler(() => { overlay += 1 }, { overlay: true })
+  assert.equal(handleBackPress(env([], { popups: [t] })), true)
+  assert.equal(overlay, 1)
+  assert.equal(t.events.length, 0)
+})
+
+test('a menu that ignores Escape does not make back a dead button', () => {
+  const t = fakeTrigger({ closesOnEscape: false })
+  let page = 0
+  registerBackHandler(() => { page += 1 })
+  const e = env([], { popups: [t] })
+  assert.equal(handleBackPress(e), true)
+  assert.equal(page, 0)
+  assert.equal(handleBackPress(e), true)
+  assert.equal(page, 1)
+  assert.equal(t.events.length, 1)
+})
+
+test('a hidden trigger and aria-haspopup="false" are not open menus', () => {
+  const hidden = fakeTrigger({ visible: false })
+  const not = fakeTrigger({ attrs: { 'aria-haspopup': 'false' } })
+  const e = env([], { popups: [hidden, not] })
+  assert.equal(findOpenPopupTrigger(e.document, e.window), null)
+  assert.equal(handleBackPress(e), false)
+})
+
+test('the selector needs BOTH attributes, so an open accordion is not a menu', () => {
+  assert.equal(POPUP_TRIGGER_SELECTOR, '[aria-haspopup][aria-expanded="true"]')
 })
 
 console.log(`\nback-handler core: ${passed} passed`)

@@ -8,11 +8,12 @@
  * dialog that stops listening for Escape, or drops `aria-modal`, fails here.
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { act, render, screen } from '@testing-library/react'
+import { act, fireEvent, render, screen } from '@testing-library/react'
 
 import BottomSheet from './BottomSheet'
 import ConfirmDialog from './ConfirmDialog'
 import ResponsiveModal from './ResponsiveModal'
+import ActionMenu from './ActionMenu'
 import useBackHandler from '../hooks/useBackHandler'
 import { handleBackPress, __resetBackHandlers } from '../utils/backHandlerCore'
 
@@ -56,6 +57,33 @@ describe('Android back closes an open dialog', () => {
 
   it('a non-modal dialog (cookie banner, nudge) is not something to close', () => {
     render(<div role="dialog" aria-label="Cookie consent">We use cookies</div>)
+    expect(press()).toBe(false)
+  })
+})
+
+describe('Android back closes an open pop-up menu', () => {
+  it('ActionMenu — closes the menu, and the page is not asked', () => {
+    const page = vi.fn()
+    function Page() {
+      useBackHandler(true, page)
+      return <ActionMenu label="More" items={[{ label: 'Rename', onSelect: () => {} }]} />
+    }
+    render(<Page />)
+    const trigger = screen.getByRole('button', { expanded: false })
+    fireEvent.click(trigger)
+    expect(screen.getByRole('menu')).toBeInTheDocument()
+
+    expect(press()).toBe(true)
+    expect(screen.queryByRole('menu')).toBeNull()
+    expect(page).not.toHaveBeenCalled()
+
+    // Closed now, so the next press belongs to the page.
+    expect(press()).toBe(true)
+    expect(page).toHaveBeenCalledTimes(1)
+  })
+
+  it('an open accordion (aria-expanded with no aria-haspopup) is not a menu', () => {
+    render(<button type="button" aria-expanded="true">Chapter 1</button>)
     expect(press()).toBe(false)
   })
 })
