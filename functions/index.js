@@ -2151,6 +2151,14 @@ exports.rollUpPlatformMetrics = rollUpPlatformMetricsCron;
 // functions/attendance/). Rules deny direct client writes to the
 // attendance subcollection, so this is the only write path.
 exports.saveClassAttendance = saveClassAttendance;
+// Teacher deletes one of their own classes, roster/marks/attendance included
+// (functions/attendance/deleteClassRegister.js).
+exports.deleteClassRegister = onCall(
+    // Teachers delete a class a few times a year; never worth 100 instances
+    // of the project's Cloud Run CPU quota (see test:function-instance-caps).
+    {region: "us-central1", timeoutSeconds: 120, memory: "256MiB", maxInstances: 5},
+    (request) => require("./attendance/deleteClassRegister").deleteClassRegisterHandler(request),
+);
 
 // B4 follow-up — daily AI cost summary. Runs 02:00 Africa/Lusaka,
 // summarises yesterday's spend, and emails ADMIN_EMAILS when

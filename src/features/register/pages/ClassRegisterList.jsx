@@ -8,15 +8,51 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useAuth } from '../../../contexts/AuthContext'
-import { listTeacherRegisters } from '../../../utils/classRegister'
+import {
+  listTeacherRegisters,
+  unarchiveRegister,
+  deleteRegister,
+  deleteRegisterErrorMessage,
+} from '../../../utils/classRegister'
 import { SUBJECTS } from '../../../config/curriculum'
 import { formatClassGrade } from '../../../shared/schemas/classRegister'
 import SeoHelmet from '../../../shared/components/SeoHelmet'
 import Skeleton from '../../../shared/components/Skeleton'
 import { Users } from '../../../shared/components/icons'
+import ConfirmDialog from '../../../shared/components/ConfirmDialog'
+import { useToast } from '../../../shared/components/Toast'
+import DeleteClassMessage from '../components/DeleteClassMessage'
+
+function classMeta(klass) {
+  const subjectMeta = SUBJECTS.find((s) => s.id === klass.subject || s.label === klass.subject)
+  return `${formatClassGrade(klass.grade)}${klass.term ? ` · ${klass.term}` : ''}${klass.year ? ` · ${klass.year}` : ''}${subjectMeta ? ` · ${subjectMeta.label}` : (klass.subject ? ` · ${klass.subject}` : '')}`
+}
+
+/** An archived class: out of the active list, restorable or deletable here. */
+function ArchivedRow({ klass, busy, onRestore, onDelete }) {
+  return (
+    <li className="flex flex-wrap sm:flex-nowrap items-center gap-3 p-4">
+      <div className="flex-1 min-w-0">
+        <Link to={`/teacher/register/${klass.id}`} className="theme-text font-black text-sm truncate hover:theme-accent-text block">
+          {klass.className}
+        </Link>
+        <p className="theme-text-muted text-xs mt-1">{classMeta(klass)}</p>
+      </div>
+      <div className="flex items-center gap-1">
+        <button type="button" disabled={busy} onClick={() => onRestore(klass)}
+          className="text-sm font-black theme-accent-text px-3 py-1.5 disabled:opacity-50">
+          Restore
+        </button>
+        <button type="button" disabled={busy} onClick={() => onDelete(klass)}
+          className="text-sm font-black text-red-600 hover:text-red-700 px-3 py-1.5 disabled:opacity-50">
+          Delete
+        </button>
+      </div>
+    </li>
+  )
+}
 
 function RegisterRow({ klass }) {
-  const subjectMeta = SUBJECTS.find((s) => s.id === klass.subject || s.label === klass.subject)
   return (
     <li>
       <Link
@@ -28,12 +64,7 @@ function RegisterRow({ klass }) {
         </span>
         <div className="flex-1 min-w-0">
           <p className="theme-text font-black text-sm truncate">{klass.className}</p>
-          <p className="theme-text-muted text-xs mt-1">
-            {formatClassGrade(klass.grade)}
-            {klass.term ? ` · ${klass.term}` : ''}
-            {klass.year ? ` · ${klass.year}` : ''}
-            {subjectMeta ? ` · ${subjectMeta.label}` : (klass.subject ? ` · ${klass.subject}` : '')}
-          </p>
+          <p className="theme-text-muted text-xs mt-1">{classMeta(klass)}</p>
           <p className="theme-text-muted text-[11px] mt-1">
             {klass.learnerCount || 0} learner{klass.learnerCount === 1 ? '' : 's'}
             {klass.school ? ` · ${klass.school}` : ''}
@@ -47,9 +78,16 @@ function RegisterRow({ klass }) {
 
 export default function ClassRegisterList() {
   const { currentUser } = useAuth()
+  const toast = useToast()
   const [classes, setClasses] = useState([])
   const [loading, setLoading] = useState(true)
   const [errored, setErrored] = useState(false)
+  // Archived classes load only when the teacher opens that section.
+  const [showArchived, setShowArchived] = useState(false)
+  const [archived, setArchived] = useState(null)
+  const [archivedErrored, setArchivedErrored] = useState(false)
+  const [busyId, setBusyId] = useState(null)
+  const [pendingDelete, setPendingDelete] = useState(null)
 
   useEffect(() => {
     if (!currentUser) return undefined
@@ -64,6 +102,49 @@ export default function ClassRegisterList() {
       .finally(() => { if (!cancelled) setLoading(false) })
     return () => { cancelled = true }
   }, [currentUser])
+
+  useEffect(() => {
+    if (!currentUser || !showArchived || archived !== null) return undefined
+    let cancelled = false
+    setArchivedErrored(false)
+    listTeacherRegisters(currentUser.uid, { status: 'archived', limit: 100 })
+      .then((rows) => { if (!cancelled) setArchived(rows) })
+      .catch((err) => {
+        console.warn('[ClassRegisterList] archived load failed', err)
+        if (!cancelled) setArchivedErrored(true)
+      })
+    return () => { cancelled = true }
+  }, [currentUser, showArchived, archived])
+
+  async function handleRestore(klass) {
+    setBusyId(klass.id)
+    try {
+      await unarchiveRegister(klass.id)
+      setArchived((rows) => (rows || []).filter((r) => r.id !== klass.id))
+      setClasses((rows) => [{ ...klass, status: 'active' }, ...rows])
+      toast.success(`${klass.className} is back in your class list.`)
+    } catch (err) {
+      toast.error(`Could not restore: ${err.message || 'unexpected error'}`)
+    } finally {
+      setBusyId(null)
+    }
+  }
+
+  async function handleDelete() {
+    const klass = pendingDelete
+    if (!klass) return
+    setBusyId(klass.id)
+    try {
+      await deleteRegister(klass.id)
+      setArchived((rows) => (rows || []).filter((r) => r.id !== klass.id))
+      toast.success(`${klass.className} deleted.`)
+    } catch (err) {
+      toast.error(deleteRegisterErrorMessage(err))
+    } finally {
+      setBusyId(null)
+      setPendingDelete(null)
+    }
+  }
 
   return (
     <div className="space-y-5">
@@ -115,6 +196,50 @@ export default function ClassRegisterList() {
           {classes.map((k) => <RegisterRow key={k.id} klass={k} />)}
         </ul>
       )}
+
+      {!loading && !errored && (
+        <section className="space-y-2">
+          <button
+            type="button"
+            aria-expanded={showArchived}
+            onClick={() => setShowArchived((v) => !v)}
+            className="theme-text-muted text-xs font-black uppercase tracking-wider hover:theme-accent-text"
+          >
+            {showArchived ? '▾' : '▸'} Archived classes
+          </button>
+          {showArchived && (
+            archivedErrored ? (
+              <p role="alert" className="theme-text-muted text-sm">We couldn&apos;t load your archived classes. Please refresh and try again.</p>
+            ) : archived === null ? (
+              <Skeleton className="h-16 rounded-radius-md" />
+            ) : archived.length === 0 ? (
+              <p className="theme-text-muted text-sm">No archived classes.</p>
+            ) : (
+              <ul className="theme-card border theme-border rounded-radius-md divide-y divide-current/10 overflow-hidden">
+                {archived.map((k) => (
+                  <ArchivedRow
+                    key={k.id}
+                    klass={k}
+                    busy={busyId === k.id}
+                    onRestore={handleRestore}
+                    onDelete={setPendingDelete}
+                  />
+                ))}
+              </ul>
+            )
+          )}
+        </section>
+      )}
+
+      <ConfirmDialog
+        open={Boolean(pendingDelete)}
+        title={`Delete ${pendingDelete?.className || 'this class'}?`}
+        message={<DeleteClassMessage />}
+        confirmLabel="Delete class"
+        loading={Boolean(pendingDelete) && busyId === pendingDelete.id}
+        onConfirm={handleDelete}
+        onCancel={() => setPendingDelete(null)}
+      />
     </div>
   )
 }

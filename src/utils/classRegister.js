@@ -5,8 +5,10 @@
  * A register is one official class, wholly owned by the teacher: a roster
  * subcollection of learners (classRoster.js) plus marking records. Roster
  * entries are names the teacher typed, pasted or uploaded — no learner
- * account is involved, and none can be linked to one. All writes are direct
- * and gated by Firestore rules on teacherUid == request.auth.uid.
+ * account is involved, and none can be linked to one. Writes are direct and
+ * gated by Firestore rules on teacherUid == request.auth.uid — except the
+ * permanent delete, which runs server-side (deleteClassRegister) so the
+ * attendance subcollections go with the class.
  *
  * Validation goes through src/shared/schemas/classRegister.js so a bad payload is
  * caught client-side with a named error rather than an opaque rule rejection.
@@ -15,7 +17,6 @@
 import {
   addDoc,
   collection,
-  deleteDoc,
   doc,
   getDoc,
   getDocs,
@@ -26,7 +27,8 @@ import {
   updateDoc,
   where,
 } from 'firebase/firestore'
-import { db } from '../firebase/config'
+import { getFunctions, httpsCallable } from 'firebase/functions'
+import app, { db } from '../firebase/config'
 import { capture } from './analytics'
 import {
   classRegisterWriteSchema,
@@ -35,6 +37,10 @@ import {
 } from '../shared/schemas/classRegister'
 
 const COLLECTION = 'classRegisters'
+
+const deleteClassRegisterCallable = httpsCallable(
+  getFunctions(app, 'us-central1'), 'deleteClassRegister', { timeout: 120_000 },
+)
 
 /** List the registers a teacher owns (active by default, newest first). */
 export async function listTeacherRegisters(teacherUid, { status = 'active', limit = 100 } = {}) {
@@ -111,7 +117,27 @@ export async function unarchiveRegister(classId) {
   await updateRegister(classId, { status: 'active' })
 }
 
-/** Hard delete the register doc (roster/records cleanup is a later concern). */
-export async function hardDeleteRegister(classId) {
-  await deleteDoc(doc(db, COLLECTION, classId))
+// Messages for the deleteClassRegister callable's details.code (the server
+// decides; see functions/attendance/deleteClassRegisterCore.js).
+const DELETE_ERROR_MESSAGES = {
+  ATTENDANCE_LOCKED: 'This class has a locked attendance register, so it can\u2019t be deleted. You can archive it instead.',
+  NOT_CLASS_OWNER: 'Only the teacher who created this class can delete it.',
+  CLASS_NOT_FOUND: 'This class no longer exists.',
+}
+
+/** A teacher-facing message for a failed deleteRegister call. */
+export function deleteRegisterErrorMessage(err) {
+  const code = err?.details?.code
+  return DELETE_ERROR_MESSAGES[code] || 'Could not delete this class. Please try again.'
+}
+
+/**
+ * Permanently delete a class the caller owns — the register doc AND its
+ * roster, marking records and attendance. Goes through the
+ * deleteClassRegister callable: rules deny clients the attendance deletes,
+ * and a client deleteDoc would leave every subcollection behind.
+ */
+export async function deleteRegister(classId) {
+  await deleteClassRegisterCallable({ classId })
+  capture('class_register_deleted', {})
 }
