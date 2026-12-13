@@ -6,6 +6,8 @@ import { useDebouncedValue } from '../../../hooks/useDebouncedValue'
 import Icon from '../../../shared/components/Icon'
 import Skeleton from '../../../shared/components/Skeleton'
 import { downloadCSV } from '../../../utils/csvExport'
+import { useAdminUsersPaged } from '../../../hooks/useAdminUsersPaged.js'
+import LoadedCountBar from '../../../shared/components/LoadedCountBar'
 import SeoHelmet from '../../../shared/components/SeoHelmet'
 import { gradesForFeature, gradeNumberOf } from '../../../config/canonicalEducation'
 
@@ -15,6 +17,7 @@ import { gradesForFeature, gradeNumberOf } from '../../../config/canonicalEducat
 const GRADES = gradesForFeature('learner-catalogue').map((g) => gradeNumberOf(g.code))
 const PAGE_SIZE_OPTIONS = [20, 50, 100]
 const DEFAULT_PAGE_SIZE = 20
+const RESULTS_WINDOW = 1000
 
 function pctColor(p) {
   if (p >= 70) return 'text-green-600'
@@ -55,15 +58,18 @@ function fmtDate(ts) {
 }
 
 export default function AdminLearners() {
-  // Scoped admin reads — getAllLearners filters by role server-side and
-  // getResultsInWindow caps results to the last 90 days. Previously this
-  // page pulled `users` + the full `results` collection on every mount,
-  // which was a top contributor to Firestore overload during admin hours.
-  const { getAllLearners, getResultsInWindow } = useFirestore()
+  // Learners come a page at a time with the true total beside them
+  // (useAdminUsersPaged). Test counts and averages are built from the most
+  // recent RESULTS_WINDOW results of the last 90 days — a window, and the
+  // page says so when it is full.
+  const { getResultsInWindow } = useFirestore()
+  const {
+    users, total, loading: usersLoading, loadingMore, error: usersError, done, loadMore, loadAll,
+  } = useAdminUsersPaged('learner')
 
-  const [users, setUsers]     = useState([])
   const [results, setResults] = useState([])
-  const [loading, setLoading] = useState(true)
+  const [resultsLoading, setResultsLoading] = useState(true)
+  const loading = usersLoading || resultsLoading
 
   const [search, setSearch]   = useState('')
   const debouncedSearch = useDebouncedValue(search, 200)
@@ -74,14 +80,14 @@ export default function AdminLearners() {
   const [pageSize, setPageSize] = useState(DEFAULT_PAGE_SIZE)
 
   useEffect(() => {
-    async function load() {
-      const [u, r] = await Promise.all([getAllLearners(), getResultsInWindow()])
-      setUsers(u)
+    let cancelled = false
+    getResultsInWindow(RESULTS_WINDOW).then((r) => {
+      if (cancelled) return
       setResults(r)
-      setLoading(false)
-    }
-    load()
-  }, [getAllLearners, getResultsInWindow])
+      setResultsLoading(false)
+    }).catch(() => { if (!cancelled) setResultsLoading(false) })
+    return () => { cancelled = true }
+  }, [getResultsInWindow])
 
   // Map: userId → { count, avg, best, weakest, last }
   const perLearner = useMemo(() => {
@@ -248,23 +254,35 @@ export default function AdminLearners() {
         </p>
       </div>
 
-      {/* Capped-result warning — totals and pagination only reflect the first
-          ADMIN_QUERY_LIMIT rows once either collection hits the cap. */}
-      {!loading && (users.length >= ADMIN_QUERY_LIMIT || results.length >= ADMIN_QUERY_LIMIT) && (
+      {usersError && (
+        <div role="alert" className="rounded-2xl border border-red-200 bg-red-50 text-red-700 p-3 text-xs font-bold">
+          {usersError}
+        </div>
+      )}
+
+      {!loading && (
+        <LoadedCountBar
+          loaded={users.length}
+          total={total}
+          done={done}
+          loadingMore={loadingMore}
+          onLoadMore={loadMore}
+          onLoadAll={loadAll}
+          noun="learner accounts"
+          pageSize={ADMIN_QUERY_LIMIT}
+        />
+      )}
+
+      {!loading && results.length >= RESULTS_WINDOW && (
         <div className="rounded-2xl border border-yellow-200 bg-yellow-50 text-yellow-800 p-3 text-xs font-bold">
-          Showing only the most recent {ADMIN_QUERY_LIMIT.toLocaleString()}{' '}
-          {users.length >= ADMIN_QUERY_LIMIT && results.length >= ADMIN_QUERY_LIMIT
-            ? 'users and results'
-            : users.length >= ADMIN_QUERY_LIMIT
-              ? 'users'
-              : 'results'}.
-          Summary stats, search and pagination only reflect this window.
+          Test counts and averages use the most recent {RESULTS_WINDOW.toLocaleString()} results
+          from the last 90 days. Open a learner to see their full history.
         </div>
       )}
 
       {/* Summary cards */}
       <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
-        <StatCard icon="👥" label="Total Learners"   value={summary.totalLearners}        color="green"  loading={loading} />
+        <StatCard icon="👥" label="Total Learners"   value={summary.totalLearners}        color="green"  loading={loading} hint={!done ? 'Loaded so far' : undefined} />
         <StatCard icon="📝" label="Tests Written"    value={summary.totalTests}           color="blue"   loading={loading} />
         <StatCard icon="🔥" label="Most Attempted"   value={summary.mostAttempted}        color="orange" loading={loading} />
         <StatCard icon="🏆" label="Top Scorer"       value={summary.topScorer}            color="purple" loading={loading} />

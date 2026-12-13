@@ -7,6 +7,14 @@ import Skeleton from '../../../shared/components/Skeleton'
 
 const RECENT_DAYS = 14
 
+// A calendar-day key in the VIEWER's time zone. `toISOString()` is UTC, and
+// local midnight in Lusaka (UTC+2) is still the previous day there — so the
+// chart's last bar was labelled yesterday and today's results matched no bar.
+function localDayKey(d) {
+  const p = (n) => String(n).padStart(2, '0')
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`
+}
+
 function startOfDay(daysAgo) {
   const d = new Date()
   d.setHours(0, 0, 0, 0)
@@ -26,6 +34,8 @@ export default function AdminAnalytics() {
   const [trend, setTrend] = useState([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState(null)
+  const [partial, setPartial] = useState(false)
+  const [chartsFailed, setChartsFailed] = useState(false)
 
   useEffect(() => {
     let cancelled = false
@@ -50,16 +60,22 @@ export default function AdminAnalytics() {
           getDoc(doc(db, 'publicStats', 'global')).catch(() => null),
         ])
         if (cancelled) return
+        // A count that could not be read is `null` and renders as "—". It
+        // used to become 0, which reads as "there are no teachers".
+        const n = (agg) => (agg ? agg.data().count : null)
+        const failed = [learnersAgg, studentsAgg, teachersAgg, adminsAgg, publishedQuizAgg, publishedLessonAgg, examsAgg, resultsAgg]
+          .filter(a => !a).length
         setStats({
-          totalLearners: (learnersAgg?.data()?.count ?? 0) + (studentsAgg?.data()?.count ?? 0),
-          totalTeachers: teachersAgg?.data()?.count ?? 0,
-          totalAdmins: adminsAgg?.data()?.count ?? 0,
-          publishedQuizzes: publishedQuizAgg?.data()?.count ?? 0,
-          publishedLessons: publishedLessonAgg?.data()?.count ?? 0,
-          examsLast7: examsAgg?.data()?.count ?? 0,
-          resultsLast7: resultsAgg?.data()?.count ?? 0,
+          totalLearners: learnersAgg && studentsAgg ? n(learnersAgg) + n(studentsAgg) : null,
+          totalTeachers: n(teachersAgg),
+          totalAdmins: n(adminsAgg),
+          publishedQuizzes: n(publishedQuizAgg),
+          publishedLessons: n(publishedLessonAgg),
+          examsLast7: n(examsAgg),
+          resultsLast7: n(resultsAgg),
           publicStats: publicStatsSnap?.exists() ? publicStatsSnap.data() : null,
         })
+        setPartial(failed > 0)
 
         // Performance per subject + top quizzes + weak topics — read the
         // most recent 200 results which is enough for trend signal.
@@ -70,6 +86,7 @@ export default function AdminAnalytics() {
           limit(200),
         )).catch(() => null)
         if (cancelled) return
+        setChartsFailed(!recentResults)
         const rows = recentResults?.docs?.map(d => d.data()) || []
 
         const subjectMap = {}
@@ -97,7 +114,7 @@ export default function AdminAnalytics() {
 
           const completed = typeof r.completedAt?.toDate === 'function' ? r.completedAt.toDate() : new Date(r.completedAt)
           if (completed && !Number.isNaN(completed.getTime?.())) {
-            const key = completed.toISOString().slice(0, 10)
+            const key = localDayKey(completed)
             dayMap[key] = (dayMap[key] || 0) + 1
           }
         })
@@ -128,7 +145,7 @@ export default function AdminAnalytics() {
         const trendArr = []
         for (let i = RECENT_DAYS - 1; i >= 0; i--) {
           const d = startOfDay(i)
-          const key = d.toISOString().slice(0, 10)
+          const key = localDayKey(d)
           trendArr.push({ day: key.slice(5), count: dayMap[key] || 0 })
         }
         setTrend(trendArr)
@@ -154,6 +171,16 @@ export default function AdminAnalytics() {
         description="Platform health at a glance. Performance, top content, and engagement over the last two weeks."
       />
 
+      {(partial || chartsFailed) && !loading && (
+        <Card variant="flat" size="md" className="border-amber-200 bg-amber-50">
+          <p role="alert" className="text-sm font-bold text-amber-700">
+            {partial && 'Some totals could not be loaded and show as "—". '}
+            {chartsFailed && 'Recent results could not be loaded, so the charts below are empty. '}
+            Reload the page to try again.
+          </p>
+        </Card>
+      )}
+
       {error && (
         <Card variant="flat" size="md" className="border-amber-200 bg-amber-50">
           <p className="text-sm font-bold text-amber-700">{error}</p>
@@ -161,13 +188,13 @@ export default function AdminAnalytics() {
       )}
 
       <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-        <Tile label="Learners" value={stats.totalLearners} loading={loading} />
-        <Tile label="Teachers" value={stats.totalTeachers} loading={loading} />
-        <Tile label="Admins" value={stats.totalAdmins} loading={loading} />
-        <Tile label="Published quizzes" value={stats.publishedQuizzes} loading={loading} />
-        <Tile label="Published lessons" value={stats.publishedLessons} loading={loading} />
-        <Tile label="Daily Quiz plays · 7d" value={stats.examsLast7} loading={loading} />
-        <Tile label="Quiz results · 7d" value={stats.resultsLast7} loading={loading} />
+        <Tile label="Learners" value={stats.totalLearners ?? '—'} loading={loading} />
+        <Tile label="Teachers" value={stats.totalTeachers ?? '—'} loading={loading} />
+        <Tile label="Admins" value={stats.totalAdmins ?? '—'} loading={loading} />
+        <Tile label="Published quizzes" value={stats.publishedQuizzes ?? '—'} loading={loading} />
+        <Tile label="Published lessons" value={stats.publishedLessons ?? '—'} loading={loading} />
+        <Tile label="Daily Quiz plays · 7d" value={stats.examsLast7 ?? '—'} loading={loading} />
+        <Tile label="Quiz results · 7d" value={stats.resultsLast7 ?? '—'} loading={loading} />
         <Tile label="Total quizzes taken" value={stats.publicStats?.quizzesTakenAllTime ?? '—'} loading={loading} />
       </div>
 
