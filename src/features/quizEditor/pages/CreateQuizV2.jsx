@@ -7,6 +7,9 @@ import { useAuth } from '../../../contexts/AuthContext'
 import { useRequestLock } from '../../../hooks/useRequestLock'
 import { useAutosavePreference } from '../../../hooks/useAutosavePreference'
 import { useDebouncedDraftWrite } from '../../../hooks/useDebouncedDraftWrite'
+import { sectionRemoval, passageQuestionRemoval, restoreRemoved } from '../lib/removeUndo.js'
+import { useRemoveUndo } from '../hooks/useRemoveUndo.js'
+import UndoRemoveBar from '../components/UndoRemoveBar'
 import {
   clearCreateQuizDraft,
   loadCreateQuizDraft,
@@ -355,6 +358,16 @@ export default function CreateQuizV2() {
   })
   const [sections, setSections] = useState([createStandaloneSection()])
   const [parts, setParts] = useState([])
+  const sectionsRef = useRef(sections)
+  sectionsRef.current = sections
+  const {
+    pending: pendingUndo,
+    offer: offerUndo,
+    take: takeUndo,
+    clear: clearUndo,
+    hold: holdUndo,
+    release: releaseUndo,
+  } = useRemoveUndo()
   const [saving, setSaving] = useState(false)
   const [toast, setToast] = useState(null)
   const [aiForm, setAiForm] = useState({ topic: '', count: 5, type: 'mcq' })
@@ -511,6 +524,7 @@ export default function CreateQuizV2() {
 
   function performClearAll() {
     setPendingClear(false)
+    clearUndo()
     revokeImportedQuizAssets(importedAssets)
     setForm({
       title: '',
@@ -653,8 +667,25 @@ export default function CreateQuizV2() {
     }))
   }
 
+  // Remove has no confirmation, so each removal offers "Question 12 removed.
+  // Undo" for a few seconds. `sectionsRef` is the snapshot the removal is
+  // described from: the bulk "Delete selected" calls this once per card in
+  // one tick, highest index first, so those indexes stay true to it.
   function removeStandaloneSection(sectionIndex) {
+    const removal = sectionRemoval(sectionsRef.current, sectionIndex, questionNumbers)
     setSections(currentSections => currentSections.filter((_, index) => index !== sectionIndex))
+    offerUndo(removal)
+  }
+
+  function undoRemove() {
+    const steps = takeUndo()
+    if (!steps) return
+    const result = restoreRemoved(sectionsRef.current, steps)
+    if (!result.restoredCount) {
+      show('That could not be put back because the quiz has changed since.', true)
+      return
+    }
+    setSections(result.sections)
   }
 
   function updatePassage(sectionIndex, field, value) {
@@ -678,7 +709,9 @@ export default function CreateQuizV2() {
   }
 
   function removePassageSection(sectionIndex) {
+    const removal = sectionRemoval(sectionsRef.current, sectionIndex, questionNumbers)
     setSections(currentSections => currentSections.filter((_, index) => index !== sectionIndex))
+    offerUndo(removal)
   }
 
   function addPassageQuestion(sectionIndex) {
@@ -707,6 +740,7 @@ export default function CreateQuizV2() {
   }
 
   function removePassageQuestion(sectionIndex, questionIndex) {
+    offerUndo(passageQuestionRemoval(sectionsRef.current, sectionIndex, questionIndex, questionNumbers))
     updateSection(sectionIndex, section => ({
       ...section,
       passage: {
@@ -878,6 +912,7 @@ export default function CreateQuizV2() {
         sourceContentType: imported.quiz.sourceContentType,
         importWarnings: imported.warnings,
       }))
+      clearUndo()
       setSections(imported.sections?.length
         ? imported.sections
         : imported.questions.map(question => buildStandaloneSection(question)))
@@ -1408,6 +1443,7 @@ export default function CreateQuizV2() {
 
   async function handleSave({ publish = false, submit = false } = {}) {
     if (!validate()) return
+    clearUndo()
     setSaving(true)
 
     try {
@@ -1466,6 +1502,13 @@ export default function CreateQuizV2() {
   return (
     <div className="theme-text space-y-5">
       <SeoHelmet title="Create quiz" noIndex />
+      <UndoRemoveBar
+        pending={pendingUndo}
+        onUndo={undoRemove}
+        onDismiss={clearUndo}
+        onHold={holdUndo}
+        onRelease={releaseUndo}
+      />
       {toast && (
         <div className={`fixed right-4 top-4 z-50 max-w-xs rounded-2xl px-5 py-3 text-sm font-bold text-white shadow-lg ${
           toast.isErr ? 'bg-red-600' : 'theme-accent-fill theme-on-accent'
