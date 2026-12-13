@@ -34,6 +34,7 @@ Module._load = function(request, ...rest) {
 
 const {Timestamp} = require("firebase-admin/firestore");
 const {_internal} = require("./index");
+const core = require("./emailAgentCore");
 const {runEmailDrafter, sendDraft, handleUnsubscribe, notifyAdminsOfWaitingDrafts, lusakaDay} = _internal;
 
 let passed = 0;
@@ -179,14 +180,29 @@ function seed() {
   return {
     users: {
       newLearner: {role: "learner", email: "adult@example.com", isMinor: false, displayName: "Mutale Phiri", createdAt: ts(2)},
-      newMinor: {role: "learner", email: "kid@example.com", isMinor: true, guardian: {consentStatus: "pending"}, createdAt: ts(1)},
-      newMinorOk: {role: "learner", email: "kid2@example.com", isMinor: true, guardian: {consentStatus: "granted"}, createdAt: ts(3)},
+      // A child whose parent was reached on WhatsApp and has no linked
+      // parent account: no address for a parent, so nothing is drafted.
+      newMinor: {role: "learner", email: "kid@example.com", isMinor: true, displayName: "Kid One",
+        guardian: {consentStatus: "pending", channel: "whatsapp", contact: "+260971234567"}, createdAt: ts(1)},
+      // A child who named a parent's EMAIL for consent: the parent is written to.
+      newMinorOk: {role: "learner", email: "kid2@example.com", isMinor: true, displayName: "Natasha Zulu",
+        guardian: {consentStatus: "granted", channel: "email", contact: "parent2@example.com"}, createdAt: ts(3)},
+      // A child with a linked parent account: that parent's email is used.
+      newMinorLinked: {role: "learner", email: "kid3@example.com", isMinor: true, displayName: "Musonda",
+        guardian: {consentStatus: "pending", channel: "whatsapp", contact: "+260977000000"}, createdAt: ts(2)},
+      // A parent who declined the account: never written to.
+      deniedMinor: {role: "learner", email: "kid4@example.com", isMinor: true,
+        guardian: {consentStatus: "denied", channel: "email", contact: "denied@example.com"}, createdAt: ts(2)},
       newTeacher: {role: "teacher", email: "teacher@example.com", displayName: "Mrs Banda", createdAt: ts(5)},
       optedOut: {role: "teacher", email: "no@example.com", createdAt: ts(1), notificationPrefs: {channels: {email: false}}},
       oldTeacher: {role: "teacher", email: "old@example.com", createdAt: ts(20)},
       veryOldTeacher: {role: "teacher", email: "veryold@example.com", createdAt: ts(200)},
       lapsedLearner: {role: "learner", email: "lapsed@example.com", isMinor: false, displayName: "Bwalya", createdAt: ts(300)},
       admin: {role: "admin", email: "boss@example.com", createdAt: ts(1)},
+    },
+    parentLinks: {
+      p1_newMinorLinked: {learnerUid: "newMinorLinked", parentUid: "p1", parentEmail: "linked@example.com", status: "active"},
+      p9_newMinor: {learnerUid: "newMinor", parentUid: "p9", parentEmail: "unlinked@example.com", status: "revoked"},
     },
     learnerStats: {
       lapsedLearner: {lastActivityDate: ymd(20), examsCompleted: 9, bestPercentage: 74, longestStreak: 5},
@@ -206,9 +222,16 @@ function seed() {
       "reminder_learner_lapsedLearner_" + ymd(20),
       "reminder_teacher_oldTeacher",
       "welcome_newLearner",
+      "welcome_newMinorLinked",
       "welcome_newMinorOk",
       "welcome_newTeacher",
     ]);
+    // Children's emails go to their parents, worded for parents.
+    assert.equal(drafts.welcome_newMinorOk.to, "parent2@example.com");
+    assert.equal(drafts.welcome_newMinorOk.audience, "parent");
+    assert.match(drafts.welcome_newMinorOk.subject, /Natasha has joined ZedExams/);
+    assert.equal(drafts.welcome_newMinorLinked.to, "linked@example.com");
+    assert.equal(drafts.welcome_newLearner.audience, "self");
     for (const d of Object.values(drafts)) {
       assert.equal(d.status, "pending");
       assert.equal(d.mode, "manual");
@@ -216,7 +239,8 @@ function seed() {
     }
     assert.equal(mailer.sent.length, 0);
     assert.equal(s.sent, 0);
-    assert.equal(s.skipped["minor-without-guardian-consent"], 1);
+    assert.equal(s.skipped["no-parent-email"], 1, "a revoked parent link does not count");
+    assert.equal(s.skipped["parent-declined-account"], 1);
     assert.equal(s.skipped["opted-out"], 1);
     assert.equal(s.skipped["not-learner-or-teacher"], 1);
     assert.ok(drafts["reminder_learner_lapsedLearner_" + ymd(20)].text.includes("9 quizzes and exams"));
@@ -227,7 +251,7 @@ function seed() {
     await runEmailDrafter({db, now: NOW, autoSend: false, mailer: null});
     const s = await runEmailDrafter({db, now: NOW, autoSend: false, mailer: null});
     assert.equal(s.drafted, 0);
-    assert.equal(s.alreadyDrafted, 5);
+    assert.equal(s.alreadyDrafted, 6);
   });
 
   await test("Approve sends once, with the edits, the footer and the unsubscribe headers", async () => {
@@ -281,9 +305,12 @@ function seed() {
     const db = fakeDb(seed());
     const mailer = fakeMailer();
     const s = await runEmailDrafter({db, now: NOW, autoSend: true, mailer});
-    assert.equal(s.sent, 5);
-    assert.equal(mailer.sent.length, 5);
-    assert.ok(!mailer.sent.some((m) => ["kid@example.com", "no@example.com", "boss@example.com"].includes(m.to)));
+    assert.equal(s.sent, 6);
+    assert.equal(mailer.sent.length, 6);
+    assert.ok(!mailer.sent.some((m) => /^kid\d?@/.test(m.to)), "no child is ever emailed directly");
+    assert.ok(!mailer.sent.some((m) => ["no@example.com", "boss@example.com", "denied@example.com"].includes(m.to)));
+    const toParent = mailer.sent.find((m) => m.to === "parent2@example.com");
+    assert.match(toParent.text, /your child has a ZedExams account/);
     for (const d of Object.values(db.store.emailDrafts)) {
       assert.equal(d.status, "sent");
       assert.equal(d.approvedBy, "auto");
@@ -291,7 +318,7 @@ function seed() {
     }
     const s2 = await runEmailDrafter({db, now: NOW, autoSend: true, mailer});
     assert.equal(s2.sent, 0);
-    assert.equal(mailer.sent.length, 5, "nobody is emailed twice");
+    assert.equal(mailer.sent.length, 6, "nobody is emailed twice");
   });
 
   await test("unsubscribe: opening the link changes nothing; pressing the button turns email off", async () => {
@@ -356,6 +383,33 @@ function seed() {
     assert.equal(r2.notified, false, "a notify failure never throws into the run");
 
     assert.equal(lusakaDay(new Date("2026-12-13T22:30:00Z")), "2026-12-14", "Lusaka is UTC+2");
+  });
+
+  await test("a parent's Stop link stops parent emails, without touching the child's own switch", async () => {
+    const db = fakeDb(seed());
+    await runEmailDrafter({db, now: NOW, autoSend: false, mailer: null});
+    const mailer = fakeMailer();
+    assert.equal((await sendDraft({db, id: "welcome_newMinorOk", mailer, approvedBy: "a"})).status, "sent");
+    const token = db.store.emailDrafts.welcome_newMinorOk.unsubscribeToken;
+    assert.equal(db.store.emailUnsubscribe[token].audience, "parent");
+    const res = {set() { return res; }, status(c) { res.code = c; return res; }, send() { return res; }};
+    await handleUnsubscribe({method: "POST", query: {t: token}, headers: {}}, res, db);
+    assert.equal(res.code, 200);
+    assert.equal(db.store.users.newMinorOk.guardian.emailOptOut, true);
+    assert.equal(db.store.users.newMinorOk.guardian.consentStatus, "granted", "consent is untouched");
+    assert.equal(db.store.users.newMinorOk.notificationPrefs, undefined, "the child's switch is untouched");
+    assert.equal(core.checkRecipient(db.store.users.newMinorOk, {kind: "reminder"}).reason, "parent-opted-out");
+  });
+
+  await test("a draft is not sent if the parent's address changed after it was written", async () => {
+    const db = fakeDb(seed());
+    await runEmailDrafter({db, now: NOW, autoSend: false, mailer: null});
+    db.store.users.newMinorOk.guardian.contact = "someone-else@example.com";
+    const mailer = fakeMailer();
+    const r = await sendDraft({db, id: "welcome_newMinorOk", mailer, approvedBy: "a"});
+    assert.equal(r.status, "skipped");
+    assert.equal(r.reason, "recipient-changed");
+    assert.equal(mailer.sent.length, 0);
   });
 
   console.log(`\n${passed} passed`);

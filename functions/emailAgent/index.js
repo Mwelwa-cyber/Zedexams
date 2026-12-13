@@ -136,24 +136,36 @@ async function sendDraft({db, id, mailer, approvedBy, edits = {}}) {
 
   // Re-check the person NOW, not as they were when the draft was written.
   const userSnap = await db.collection("users").doc(draft.uid).get();
-  const check = core.checkRecipient(userSnap.exists ? userSnap.data() : null, {kind: draft.kind});
+  const freshUser = userSnap.exists ? userSnap.data() : null;
+  let check = core.checkRecipient(freshUser, {
+    kind: draft.kind,
+    parentEmails: freshUser ? await linkedParentEmails(db, freshUser, draft.uid) : [],
+  });
+  // The admin approved an email to the address shown on the draft. If the
+  // address has changed since (a parent's contact updated, a learner turned
+  // 18), do not send to an address nobody looked at.
+  if (check.ok && draft.to && check.email !== draft.to) {
+    check = {ok: false, reason: "recipient-changed"};
+  }
   if (!check.ok) {
     await ref.update({status: "skipped", skipReason: check.reason, decidedAt: FieldValue.serverTimestamp()});
     return {status: "skipped", reason: check.reason};
   }
+  const audience = check.audience || "self";
 
   const token = draft.unsubscribeToken;
   try {
     await db.collection(TOKENS).doc(token).set({
       uid: draft.uid,
       draftId: id,
+      audience,
       createdAt: FieldValue.serverTimestamp(),
     }, {merge: true});
     await mailer.send({
       to: check.email,
       subject: draft.subject,
-      text: core.renderText(draft.text, token),
-      html: core.renderHtml(draft.text, token),
+      text: core.renderText(draft.text, token, audience),
+      html: core.renderHtml(draft.text, token, audience),
       headers: core.unsubscribeHeaders(token),
     });
   } catch (err) {
@@ -170,6 +182,27 @@ async function sendDraft({db, id, mailer, approvedBy, edits = {}}) {
     error: FieldValue.delete(),
   });
   return {status: "sent"};
+}
+
+/**
+ * Emails of the parent accounts actively linked to a learner. Read only for
+ * a minor whose consent contact was not an email (WhatsApp, same device or
+ * none), so most learners cost no extra read.
+ */
+async function linkedParentEmails(db, user, uid) {
+  if (!core.isParentAudience(user)) return [];
+  if (core.parentEmailFor(user, [])) return [];
+  try {
+    const snap = await db.collection("parentLinks").where("learnerUid", "==", uid).get();
+    return snap.docs
+        .map((d) => d.data() || {})
+        .filter((l) => l.status === "active")
+        .map((l) => l.parentEmail)
+        .filter(Boolean);
+  } catch (err) {
+    console.warn("[emailAgent] parentLinks read failed", uid, clamp(err));
+    return [];
+  }
 }
 
 // ── Drafting ───────────────────────────────────────────────────────────────
@@ -258,7 +291,10 @@ async function runEmailDrafter({db, now = new Date(), autoSend, mailer, createdB
       continue;
     }
     summary.considered += 1;
-    const check = core.checkRecipient(c.user, {kind: c.kind});
+    const check = core.checkRecipient(c.user, {
+      kind: c.kind,
+      parentEmails: await linkedParentEmails(db, c.user, c.uid),
+    });
     if (!check.ok) {
       skip(check.reason);
       continue;
@@ -279,13 +315,14 @@ async function runEmailDrafter({db, now = new Date(), autoSend, mailer, createdB
     const id = core.draftIdFor({kind: c.kind, role: check.role, uid: c.uid,
       lastActivityDate: details.lastActivityDate});
     const {subject, text} = core.buildDraft({kind: c.kind, role: check.role,
-      displayName: c.user.displayName, details});
+      displayName: c.user.displayName, details, audience: check.audience});
 
     try {
       await db.collection(DRAFTS).doc(id).create({
         uid: c.uid,
         role: check.role,
         kind: c.kind,
+        audience: check.audience || "self",
         to: check.email,
         name: core.firstName(c.user.displayName) || null,
         subject,
@@ -479,8 +516,8 @@ async function manageEmailDrafts(request, secrets) {
     await requireMailer(secrets).send({
       to,
       subject: `[Test] ${subject}`.slice(0, core.SUBJECT_MAX + 7),
-      text: core.renderText(text, testToken),
-      html: core.renderHtml(text, testToken),
+      text: core.renderText(text, testToken, draft.audience),
+      html: core.renderHtml(text, testToken, draft.audience),
     });
     return {status: "sent-to-you", to};
   }
@@ -540,7 +577,15 @@ async function handleUnsubscribe(req, res, db = getFirestore()) {
   const userRef = db.collection("users").doc(record.uid);
   const user = await userRef.get();
   if (user.exists) {
-    await userRef.update({"notificationPrefs.channels.email": false});
+    if (record.audience === "parent") {
+      // A parent stopping emails about their child. Stored on the child's
+      // `guardian` map, which only the server can write, so the child cannot
+      // switch the parent's emails back on; and the child's own email
+      // switch is left alone, because it is not the parent's to change.
+      await userRef.update({"guardian.emailOptOut": true});
+    } else {
+      await userRef.update({"notificationPrefs.channels.email": false});
+    }
   }
   await ref.set({usedAt: FieldValue.serverTimestamp()}, {merge: true});
   res.status(200).send(unsubscribePage("done"));
