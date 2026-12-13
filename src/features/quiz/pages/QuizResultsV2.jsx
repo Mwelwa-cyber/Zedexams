@@ -122,7 +122,7 @@ export default function QuizResultsV2() {
   const [showReview, setShowReview] = useState(false)
   const [aiExplanations, setAiExplanations] = useState({})
   const [aiLoading, setAiLoading] = useState({})
-  const { isMuted, toggleMute, playClick, playCheer, primeSounds } = useSoundEffects()
+  const { isMuted, toggleMute, playClick, playFinish, primeSounds } = useSoundEffects()
   // Up next: the note and the topic quiz for this result's weakest topic.
   // Null until something specific is found, and it stays null when nothing is.
   const [upNext, setUpNext] = useState(null)
@@ -152,10 +152,11 @@ export default function QuizResultsV2() {
   // finishing a quiz is worth cheering and a low score already has its own
   // kind words below. (It used to be a warning tone under 50%.) Wrapped in
   // try/catch upstream — autoplay blocks fail silently.
+  // A full score leads the cheer with Level up.
   useEffect(() => {
     if (!result) return
-    playCheer()
-  }, [result, playCheer])
+    playFinish(result.percentage ?? 0)
+  }, [result, playFinish])
 
   // Two reads, made only when this result has a weak topic and is final: one
   // subject's published notes and the public topic-quiz catalog. Either may

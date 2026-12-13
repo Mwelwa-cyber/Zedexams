@@ -178,13 +178,17 @@ export function primeSounds() {
 // Same mute switch as everything else in this file, so muting on the quiz
 // also mutes the results page and the other way round.
 
-/** One note: `freq` Hz, starting `start` s from now, lasting `dur` s. */
-function note(ctx, freq, start, dur, type = 'sine', vol = 0.25) {
+/**
+ * One note: `freq` Hz, starting `start` s from now, lasting `dur` s. With
+ * `slideTo`, the pitch glides to that frequency over the note.
+ */
+function note(ctx, freq, start, dur, type = 'sine', vol = 0.25, slideTo) {
   const osc = ctx.createOscillator()
   const gain = ctx.createGain()
   const t = ctx.currentTime + start
   osc.type = type
   osc.frequency.setValueAtTime(freq, t)
+  if (slideTo) osc.frequency.exponentialRampToValueAtTime(slideTo, t + dur)
   gain.gain.setValueAtTime(0, t)
   gain.gain.linearRampToValueAtTime(vol, t + 0.01)
   gain.gain.exponentialRampToValueAtTime(0.001, t + dur)
@@ -193,7 +197,7 @@ function note(ctx, freq, start, dur, type = 'sine', vol = 0.25) {
   osc.stop(t + dur + 0.05)
 }
 
-/** Note lists: [freq, start, dur, type, vol]. */
+/** Note lists: [freq, start, dur, type, vol, slideTo?]. */
 export const QUIZ_CUES = Object.freeze({
   // Chime — two happy notes.
   right: [[784, 0, 0.15, 'sine', 0.25], [1047, 0.12, 0.35, 'sine', 0.25]],
@@ -205,21 +209,81 @@ export const QUIZ_CUES = Object.freeze({
     [659, 0.45, 0.4, 'square', 0.1], [523, 0.85, 0.2, 'square', 0.1], [659, 1.05, 0.2, 'square', 0.1],
     [784, 1.25, 0.7, 'square', 0.1],
   ],
+  // The rest of the sample page, each kept quiet and short. Where each one
+  // plays is set by the quiz screens:
+  // Ding — one bright bell: moving on to the next question.
+  ding: [[1319, 0, 0.6, 'triangle', 0.2]],
+  // Sparkle — quick rising notes: every 3 right answers in a row.
+  sparkle: [[1047, 0, 0.25, 'triangle', 0.15], [1319, 0.07, 0.25, 'triangle', 0.15],
+    [1568, 0.14, 0.25, 'triangle', 0.15], [2093, 0.21, 0.25, 'triangle', 0.15]],
+  // Level up — a full score, just before the finish cheer.
+  levelup: [[523, 0, 0.2, 'square', 0.08], [659, 0.1, 0.2, 'square', 0.08], [784, 0.2, 0.2, 'square', 0.08],
+    [1047, 0.3, 0.2, 'square', 0.08], [1047, 0.4, 0.5, 'triangle', 0.2]],
+  // Tap — choosing an answer where no right/wrong is shown (exams, practice
+  // sets that are not marked).
+  tap: [[660, 0, 0.08, 'triangle', 0.15]],
+  // Tick — each of the last 5 seconds on an exam clock.
+  tick: [[1000, 0, 0.05, 'square', 0.06]],
+  // Buzz — the exam clock reaching zero. Never used for a wrong answer.
+  buzz: [[180, 0, 0.35, 'square', 0.1]],
+  // Slide down — moving on from a question left blank.
+  slide: [[500, 0, 0.45, 'sawtooth', 0.07, 180]],
 })
 
-function playCue(name) {
+/**
+ * Play a cue by name (a key of QUIZ_CUES), `delay` seconds from now. Unknown
+ * names, mute and missing Web Audio are all silent no-ops.
+ */
+export function playCue(name, delay = 0) {
   if (safeGet()) return
+  const notes = QUIZ_CUES[name]
+  if (!notes) return
   const ctx = getCtx()
   if (!ctx) return
   try {
     if (ctx.state === 'suspended') ctx.resume().catch(() => {})
-    QUIZ_CUES[name].forEach(([f, s, d, type, vol]) => note(ctx, f, s, d, type, vol))
+    const at = Math.max(0, Number(delay) || 0)
+    notes.forEach(([f, s, d, type, vol, slideTo]) => note(ctx, f, at + s, d, type, vol, slideTo))
   } catch { /* audio is a nicety — never throw into a quiz */ }
 }
 
 export function playRight() { playCue('right') }
 export function playWrong() { playCue('wrong') }
 export function playCheer() { playCue('cheer') }
+
+/** Seconds the Level up cue takes before the cheer can start after it. */
+const LEVEL_UP_LEAD = 0.95
+
+/**
+ * The end of a quiz: the finish cheer, led by Level up when every answer was
+ * right. `percent` is 0–100; anything else just cheers.
+ */
+export function playFinish(percent, delay = 0) {
+  if (Number(percent) >= 100) {
+    playCue('levelup', delay)
+    playCue('cheer', delay + LEVEL_UP_LEAD)
+  } else {
+    playCue('cheer', delay)
+  }
+}
+
+/**
+ * Which cue a run of right answers earns: Sparkle on every third in a row
+ * (3, 6, 9 …), nothing otherwise. Pure, so the three quiz screens share it.
+ */
+export function streakCue(streak) {
+  const n = Number(streak)
+  return Number.isInteger(n) && n > 0 && n % 3 === 0 ? 'sparkle' : null
+}
+
+/** Exam clock: Tick in the last 5 seconds, Buzz at zero. */
+export function clockCue(secondsLeft) {
+  const n = Number(secondsLeft)
+  if (!Number.isFinite(n)) return null
+  if (n <= 0) return 'buzz'
+  if (n <= 5) return 'tick'
+  return null
+}
 
 /**
  * Start the audio on the learner's next tap.

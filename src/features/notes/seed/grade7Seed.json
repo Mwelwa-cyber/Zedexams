@@ -15899,6 +15899,13 @@
           "text": "Some conjunctions come in pairs, like [[either … or]] and [[neither … nor]]. When you see the first word, its partner must follow."
         },
         {
+          "id": "pic_either",
+          "type": "image",
+          "url": "/notes/g7-eng-conj-either-or.jpg",
+          "caption": "Either this path or that one: you choose one",
+          "size": "small"
+        },
+        {
           "id": "tb5",
           "type": "table",
           "headers": [
@@ -15953,6 +15960,13 @@
           "id": "p8",
           "type": "paragraph",
           "text": "[[too … to]] means there is so much of something that an action **cannot** happen. [[so … that]] can say the same thing, with a full clause after that. You can change one into the other."
+        },
+        {
+          "id": "pic_tooto",
+          "type": "image",
+          "url": "/notes/g7-eng-conj-too-to.jpg",
+          "caption": "The crate is too heavy for him to lift",
+          "size": "small"
         },
         {
           "id": "tb6",
@@ -21581,6 +21595,13 @@
               ]
             }
           ]
+        },
+        {
+          "id": "pic1",
+          "type": "image",
+          "url": "/notes/g7-eng-1-8-timeline.jpg",
+          "caption": "Yesterday she walked, today she walks, tomorrow she will walk",
+          "size": "small"
         },
         {
           "id": "tp1",
@@ -29786,6 +29807,13 @@
           ]
         },
         {
+          "id": "rpic1",
+          "type": "image",
+          "url": "/notes/g7-eng-3-5-report.jpg",
+          "caption": "A report on the notice board after the clean-up day",
+          "size": "small"
+        },
+        {
           "id": "rt1",
           "type": "tip",
           "lines": [
@@ -31858,6 +31886,13 @@
               ]
             }
           ]
+        },
+        {
+          "id": "pic1",
+          "type": "image",
+          "url": "/notes/g7-eng-3-8-timetable.jpg",
+          "caption": "A revision timetable helps you plan",
+          "size": "small"
         },
         {
           "id": "pr1",

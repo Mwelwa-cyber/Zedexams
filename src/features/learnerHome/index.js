@@ -21,5 +21,9 @@ export {
   SectionSkeleton,
 } from './components/LearnerPrimitives'
 // Pure. The note reader asks it which note follows the one just finished, in
-// the same order the subject screen lists them.
-export { nextSubjectNote, subjectIdOf } from './lib/subjectProgressCore'
+// the same order the subject screen lists them; the Notes hub asks it which
+// term each note sits in.
+export { nextSubjectNote, orderSubjectNotes, subjectIdOf } from './lib/subjectProgressCore'
+// Pure. The Notes hub files each note under Term 1/2/3 by the subject
+// screen's own order, and opens a subject on the term that screen would.
+export { resolveActiveTerm, calendarTermInputs } from './lib/learnerHomeCore'
