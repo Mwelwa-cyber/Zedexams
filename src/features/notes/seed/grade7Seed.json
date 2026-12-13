@@ -24227,6 +24227,13 @@
           ]
         },
         {
+          "id": "pic1",
+          "type": "image",
+          "url": "/notes/g7-eng-2-5-layout.jpg",
+          "caption": "The layout of a formal letter",
+          "size": "small"
+        },
+        {
           "id": "t1",
           "type": "tip",
           "lines": [
