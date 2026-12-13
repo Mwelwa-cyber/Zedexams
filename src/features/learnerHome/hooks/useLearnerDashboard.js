@@ -56,6 +56,7 @@ import {
   buildRecentActivity, extractWeakTopics,
 } from '../lib/learnerHomeCore'
 import { computeSubjectProgress } from '../lib/subjectProgressCore'
+import { weakTopicPractice } from '../lib/weakTopicPractice'
 import {
   preferredTermKey, readJson, writeJson, readQuizSessions,
 } from '../lib/learnerLocal'
@@ -300,9 +301,18 @@ export default function useLearnerDashboard({ extras = false } = {}) {
 
       // Between terms: a short revision list from the term that just closed.
       // Null in term time. Built from what is already loaded — no extra reads.
+      // Each row carries where its Practise button can go (a quiz or note on
+      // the topic, or the quiz it was missed in) — from the catalogues already
+      // loaded above, so the Study Plan never has to fall back to the generic
+      // quiz library. `gradeQuizzes` stays null when its read failed: the
+      // resolver then cannot tell a live quiz from an unpublished one.
       const weakTopicRows = extractWeakTopics(results).map((w) => ({
         ...w,
         subjectLabel: normalizeSubject(w.subject),
+        practice: weakTopicPractice(w, {
+          quizzes: Array.isArray(gradeQuizzes) ? gradeQuizzes : null,
+          notes,
+        }),
       }))
       const holidayRevision = buildHolidayRevision({
         calendar,

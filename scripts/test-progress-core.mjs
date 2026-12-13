@@ -12,6 +12,7 @@
 import assert from 'node:assert/strict'
 import {
   examReadiness, weeklyActivity, buildStudyPlan, focusReason, daysUntil, toMillis,
+  practiceDestination,
 } from '../src/features/learnerProgress/lib/progressCore.js'
 
 let passed = 0
@@ -116,6 +117,59 @@ test('daysUntil counts whole days and never goes negative', () => {
   assert.equal(daysUntil(day(0, 23), NOW), 0)
   assert.equal(daysUntil(day(5), NOW), 0, 'a past date is 0, not -5')
   assert.equal(daysUntil(null, NOW), null)
+})
+
+// ── Where Practise goes ──────────────────────────────────────────────
+// Regression: with the past-paper topic index empty, every Practise button
+// went to the generic quiz library ("Pick a subject"). It must never again.
+
+test('buildStudyPlan carries the practice targets and the display name through', () => {
+  const practice = { displayTopic: 'Reading', untagged: true, subjectId: 'english', quiz: null, note: null, retake: { id: 'q9', title: 'English Paper 1' } }
+  const [row] = buildStudyPlan([{ subject: 'English', topic: 'General', percent: 20, practice }])
+  assert.equal(row.displayTopic, 'Reading')
+  assert.equal(row.untagged, true)
+  assert.equal(row.practice, practice)
+  const [plain] = buildStudyPlan([{ subject: 'English', topic: 'Spelling', percent: 20 }])
+  assert.equal(plain.displayTopic, 'Spelling')
+  assert.equal(plain.practice, null)
+})
+
+test('Practise follows one order: topic quiz, quiz, note, retake, subject', () => {
+  const full = {
+    subject: 'Home Economics',
+    practice: {
+      subjectId: 'home-economics',
+      quiz: { id: 'qz', title: 'Needlework quiz' },
+      note: { id: 'nt', title: 'Needlework' },
+      retake: { id: 'rt', title: 'G7 Home Economics 2025 Specimen' },
+    },
+  }
+  assert.equal(practiceDestination(full, { path: '/topics/7/home-economics/needlework' }).kind, 'topic_quiz')
+  assert.equal(practiceDestination(full).path, '/quiz/qz')
+  const noQuiz = { ...full, practice: { ...full.practice, quiz: null } }
+  assert.deepEqual(
+    [practiceDestination(noQuiz).path, practiceDestination(noQuiz).action],
+    ['/notes/nt', 'Read notes'],
+  )
+  const onlyRetake = { ...full, practice: { ...full.practice, quiz: null, note: null } }
+  const retake = practiceDestination(onlyRetake)
+  assert.equal(retake.path, '/quiz/rt')
+  assert.match(retake.hint, /G7 Home Economics 2025 Specimen/)
+  const bare = { ...full, practice: { ...full.practice, quiz: null, note: null, retake: null } }
+  assert.equal(practiceDestination(bare).path, '/subjects/home-economics')
+})
+
+test('Practise never falls back to the quiz library', () => {
+  // No practice attached (an older view model): the subject page, by id or label.
+  assert.equal(practiceDestination({ subject: 'mathematics' }).path, '/subjects/mathematics')
+  assert.equal(practiceDestination({ subject: 'Integrated Science' }).path, '/subjects/science')
+  // Nothing known about the subject either: no destination, said honestly.
+  const none = practiceDestination({ subject: 'Klingon' })
+  assert.equal(none.path, null)
+  assert.equal(none.kind, 'none')
+  for (const item of [{ subject: 'english' }, { subject: 'Klingon' }, {}]) {
+    assert.notEqual(practiceDestination(item).path, '/quizzes')
+  }
 })
 
 console.log(`\nprogress-core: ${passed} tests passed`)

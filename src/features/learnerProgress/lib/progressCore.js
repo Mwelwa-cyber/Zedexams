@@ -15,6 +15,8 @@
  * as that.
  */
 
+import { SUBJECTS, normalizeSubject } from '../../../config/curriculum.js'
+
 const DAY_MS = 24 * 60 * 60 * 1000
 
 /** Firestore Timestamp | {seconds} | ms | date-ish → epoch ms, or null. */
@@ -102,6 +104,11 @@ export function buildStudyPlan(weakTopics, { limit = 5 } = {}) {
     .filter((t) => t && t.topic)
     .map((t) => ({
       topic: t.topic,
+      // What the card prints. Differs from `topic` only for the untagged
+      // bucket ("General"), which shows the quiz's own topic when it has one.
+      displayTopic: t.practice?.displayTopic || t.topic,
+      untagged: Boolean(t.practice?.untagged),
+      practice: t.practice || null,
       subject: t.subject || null,
       subjectLabel: t.subjectLabel || t.subject || null,
       percent: Number.isFinite(Number(t.percent)) ? Math.round(Number(t.percent)) : null,
@@ -136,4 +143,58 @@ export function daysUntil(at, now = Date.now()) {
   const start = new Date(now); start.setHours(0, 0, 0, 0)
   const end = new Date(t); end.setHours(0, 0, 0, 0)
   return Math.max(0, Math.round((end.getTime() - start.getTime()) / DAY_MS))
+}
+
+/** "English", "english", "Integrated Science" → the curriculum id, or null. */
+function subjectIdFor(value) {
+  const raw = String(value ?? '').trim()
+  if (!raw) return null
+  const label = normalizeSubject(raw)
+  const hit = SUBJECTS.find((s) => s.id === raw.toLowerCase() || s.label === label)
+  return hit ? hit.id : null
+}
+
+/**
+ * Where a Study Plan row's Practise button goes. ONE order, used by the focus
+ * cards and by the "Practise: …" checklist row alike:
+ *
+ *   1. the past-paper topic quiz from the nightly index, when it has the topic;
+ *   2. a published quiz on this topic;
+ *   3. a published note on this topic;
+ *   4. the quiz the learner missed these questions in (a retake);
+ *   5. the subject's own page.
+ *
+ * Never the quiz library. That generic "Pick a subject" screen is where every
+ * button went while the topic index was empty, and it answers a question the
+ * learner did not ask: they pressed "Practise Needlework", not "choose again".
+ *
+ * @param {object} item       a row from {@link buildStudyPlan}
+ * @param {{path: string}|null} topicQuiz  from `findTopicQuiz`, if any
+ * @returns {{kind: 'topic_quiz'|'quiz'|'note'|'retake'|'subject'|'none',
+ *   path: string|null, action: string, hint: string|null}}
+ */
+export function practiceDestination(item, topicQuiz = null) {
+  const p = item?.practice || null
+  if (topicQuiz?.path) {
+    return { kind: 'topic_quiz', path: topicQuiz.path, action: 'Practise', hint: 'Past-paper questions on this topic' }
+  }
+  if (p?.quiz?.id) {
+    return { kind: 'quiz', path: `/quiz/${encodeURIComponent(p.quiz.id)}`, action: 'Practise', hint: 'A quiz on this topic' }
+  }
+  if (p?.note?.id) {
+    return { kind: 'note', path: `/notes/${encodeURIComponent(p.note.id)}`, action: 'Read notes', hint: 'Notes on this topic' }
+  }
+  if (p?.retake?.id) {
+    return {
+      kind: 'retake',
+      path: `/quiz/${encodeURIComponent(p.retake.id)}`,
+      action: 'Try again',
+      hint: p.retake.title ? `From your quiz: ${p.retake.title}` : 'The quiz you missed these in',
+    }
+  }
+  const subjectId = p?.subjectId || subjectIdFor(item?.subject) || subjectIdFor(item?.subjectLabel)
+  if (subjectId) {
+    return { kind: 'subject', path: `/subjects/${encodeURIComponent(subjectId)}`, action: 'Open subject', hint: 'Practice for this topic is coming soon' }
+  }
+  return { kind: 'none', path: null, action: 'Coming soon', hint: 'Practice for this topic is coming soon' }
 }
