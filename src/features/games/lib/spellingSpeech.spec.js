@@ -294,6 +294,18 @@ describe('spellingSpeech — warming the ladder before the word is asked for', (
     const speech = await loadSpeech()
     expect(speech.speechAvailable()).toBe(false)
     expect(await speech.warmWord('NECESSARY', { audioUrl: FILE })).toBe(false)
-    await expect(speech.speakWord('NECESSARY', { audioUrl: FILE })).resolves.toBeUndefined()
+    // With no <audio> the word falls through to the device voice, and
+    // speakWord says so: true means something was heard.
+    await expect(speech.speakWord('NECESSARY', { audioUrl: FILE })).resolves.toBe(true)
+    expect(spoken.map((u) => u.text)).toEqual(['necessary'])
+  })
+
+  it('resolves false when no tier can be heard, so the game can show the word', async () => {
+    // Android's WebView: no device speech engine, and here no <audio> either.
+    delete window.Audio
+    delete window.speechSynthesis
+    delete window.SpeechSynthesisUtterance
+    const speech = await loadSpeech()
+    await expect(speech.speakWord('NECESSARY', { audioUrl: FILE })).resolves.toBe(false)
   })
 })

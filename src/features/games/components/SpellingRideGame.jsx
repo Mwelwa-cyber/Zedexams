@@ -84,6 +84,7 @@ import {
   steer,
   townAt,
   troubleWords,
+  upcomingWords,
   wordsForTown,
 } from '../lib/spellingRideCore'
 import { createRideRenderer } from '../lib/spellingRideRender'
@@ -179,8 +180,13 @@ export default function SpellingRideGame({ game }) {
   const reducedRef = useRef(false)
   const flashTimerRef = useRef(0)
   const revealTimerRef = useRef(0)
-  /** The word the ride is about to reach, once it has been warmed. */
-  const warmedRef = useRef('')
+  /** Words this ride has already asked the voice to fetch ahead. */
+  const warmedRef = useRef(new Set())
+  /**
+   * The ahead-fetches, one after another. Chained so a background download
+   * never competes with the word playing now on a narrow connection.
+   */
+  const warmChainRef = useRef(Promise.resolve())
 
   const [hud, setHud] = useState({
     hearts: MAX_HEARTS, score: 0, streak: 0, town: 0, wordsDone: 0, revealing: false,
@@ -301,16 +307,16 @@ export default function SpellingRideGame({ game }) {
   }, [screen, items, warmTown])
 
   const say = useCallback((challenge) => {
-    if (!voiceRef.current || !challenge) return false
-    if (challenge.kind === 'choice') return speakSentence(challenge.prompt)
+    if (!voiceRef.current || !challenge) return { spoke: false, playing: null }
+    if (challenge.kind === 'choice') return { spoke: speakSentence(challenge.prompt), playing: null }
     // `speakWord` is async (the pre-generated → cloud → browser ladder), so it
     // cannot report success in time to decide whether Dictation must also SHOW
     // the word. `speechAvailable()` is the honest synchronous answer to the
     // question actually being asked — can this device play audio at all — and
-    // the ladder's own three tiers cover everything below that.
-    if (!speechAvailable()) return false
-    speakWord(challenge.word, { audioUrl: challenge.audio })
-    return true
+    // the ladder's own three tiers cover everything below that. The promise
+    // is handed back too, so a ladder that ends in silence can still show it.
+    if (!speechAvailable()) return { spoke: false, playing: null }
+    return { spoke: true, playing: speakWord(challenge.word, { audioUrl: challenge.audio }) }
   }, [])
 
   /**
@@ -325,13 +331,29 @@ export default function SpellingRideGame({ game }) {
   const present = useCallback((challenge) => {
     if (!challenge) return
     clearTimeout(revealTimerRef.current)
-    const spoke = say(challenge)
+    const { spoke, playing } = say(challenge)
     const reveal = challenge.kind === 'spell' ? 2200 : (challenge.kind === 'dictation' && !spoke ? 1400 : 0)
-    if (reveal) {
+    const showFor = (ms) => {
       setHud((h) => ({ ...h, revealing: true }))
-      revealTimerRef.current = setTimeout(() => setHud((h) => ({ ...h, revealing: false })), reveal)
+      revealTimerRef.current = setTimeout(() => setHud((h) => ({ ...h, revealing: false })), ms)
+    }
+    if (reveal) {
+      showFor(reveal)
     } else {
       setHud((h) => ({ ...h, revealing: false }))
+    }
+    // Dictation with a voice that turned out to be silent. Inside the Android
+    // app there is no device voice to fall back on, so when the recording and
+    // the cloud voice both fail (a dropped connection, the day's voice
+    // requests used up) the learner used to get neither sound nor word — an
+    // unplayable row. Show the word briefly instead, as voice-off does.
+    if (challenge.kind === 'dictation' && spoke && playing && typeof playing.then === 'function') {
+      playing.then((ok) => {
+        if (ok !== false) return
+        if (rideRef.current?.active !== challenge) return
+        clearTimeout(revealTimerRef.current)
+        showFor(1400)
+      }).catch(() => { /* a failed play is handled as silence above */ })
     }
   }, [say])
 
@@ -498,10 +520,23 @@ export default function SpellingRideGame({ game }) {
       // to spend a synthesis call ahead of time. Guarded by the word itself
       // rather than a timer: a string compare per frame is nothing, and the
       // warm behind it is deduplicated anyway.
-      const ahead = ride.spawning
-      if (voiceRef.current && ahead && ahead.kind !== 'choice' && ahead.word && ahead.word !== warmedRef.current) {
-        warmedRef.current = ahead.word
-        warmWord(ahead.word, { audioUrl: ahead.audio, cloud: true })
+      //
+      // The ride also picks the NEXT FEW fresh words before their rows exist
+      // (`upcomingWords`, see VOICE_LOOKAHEAD_WORDS in the core), and those are
+      // just as certain, so they are fetched too — in order, one at a time.
+      // Fetching only the word being laid down left about a second for a
+      // word with no recording to come back from the cloud voice, and on a
+      // mobile connection it usually did not, so the word was heard late.
+      if (voiceRef.current && ride.mode !== 'choice') {
+        const ahead = [ride.spawning, ...upcomingWords(ride)]
+        for (const entry of ahead) {
+          if (!entry || entry.kind === 'choice' || !entry.word || warmedRef.current.has(entry.word)) continue
+          warmedRef.current.add(entry.word)
+          const { word, audio } = entry
+          warmChainRef.current = warmChainRef.current
+            .then(() => warmWord(word, { audioUrl: audio, cloud: true }))
+            .catch(() => { /* a warm that fails just means the word waits, as before */ })
+        }
       }
     }
 
@@ -627,8 +662,8 @@ export default function SpellingRideGame({ game }) {
     // The carried-forward words are the ride's actual opening — the learner's
     // own unfinished business is drawn before the town's pool — so they are
     // what gets warmed first.
-    warmedRef.current = ''
-    warmTown(0, rideRef.current.carried)
+    warmedRef.current = new Set()
+    warmTown(0, [...upcomingWords(rideRef.current), ...rideRef.current.carried])
 
     setHud({ hearts: MAX_HEARTS, score: 0, streak: 0, town: 0, wordsDone: 0, revealing: false })
     setScreen('ride')

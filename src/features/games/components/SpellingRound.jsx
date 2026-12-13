@@ -133,10 +133,21 @@ export default function SpellingRound({
     // word in a stage is spoken when it arrives, so the call was always going
     // to be made. It is chained rather than fired alongside so a background
     // download never competes with the word being listened to.
-    warmWord(item.word, { audioUrl: item.audio, cloud: true }).then(() => {
-      const upcoming = queueRef.current[index + 1]
-      if (upcoming) warmWord(upcoming.word, { audioUrl: upcoming.audio, cloud: true })
-    }).catch(() => { /* a warm that fails just means the word waits, as before */ })
+    //
+    // TWO words ahead, not one: a learner who spells quickly can finish a
+    // word before a cloud-voiced next word has come back, and then hears it
+    // late. Both are certain to be spoken (the stage plays every word), so
+    // this spends nothing that would not have been spent anyway.
+    warmWord(item.word, { audioUrl: item.audio, cloud: true })
+      .then(() => {
+        const upcoming = queueRef.current[index + 1]
+        return upcoming ? warmWord(upcoming.word, { audioUrl: upcoming.audio, cloud: true }) : null
+      })
+      .then(() => {
+        const after = queueRef.current[index + 2]
+        if (after) warmWord(after.word, { audioUrl: after.audio, cloud: true })
+      })
+      .catch(() => { /* a warm that fails just means the word waits, as before */ })
     later(() => { speakWord(item.word, { audioUrl: item.audio }); setHeard(true) }, 350)
     if (onPosition) onPosition({ index, firstTryCorrect: firstTryRef.current, missedWords: [...missedRef.current] })
     // eslint-disable-next-line react-hooks/exhaustive-deps

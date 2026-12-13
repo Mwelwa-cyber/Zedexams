@@ -115,6 +115,7 @@ beforeEach(() => {
   store = null
   navigate.mockClear()
   Object.values(speech).forEach((fn) => fn.mockClear())
+  speech.speakWord.mockImplementation(() => undefined)
   window.localStorage.clear()
 })
 
@@ -189,6 +190,35 @@ describe('the ride', () => {
     speech.speakWord.mockClear()
     fireEvent.click(screen.getByRole('button', { name: 'Hear it again' }))
     expect(speech.speakWord).toHaveBeenCalled()
+  })
+
+  it('Dictation shows the word when the voice turns out to be silent (the Android app with no connection)', async () => {
+    speech.speakWord.mockImplementation(async () => false)
+    await reachMenu()
+    fireEvent.click(screen.getByText('Dictation'))
+    fireEvent.click(screen.getByRole('button', { name: /START RIDING/ }))
+    await screen.findByRole('button', { name: 'End the ride' })
+    await screen.findByText('Remember this word')
+  })
+
+  it('Dictation keeps the word hidden when the voice plays', async () => {
+    speech.speakWord.mockImplementation(async () => true)
+    await reachMenu()
+    fireEvent.click(screen.getByText('Dictation'))
+    fireEvent.click(screen.getByRole('button', { name: /START RIDING/ }))
+    await screen.findByRole('button', { name: 'End the ride' })
+    await screen.findByText('Listen and spell it')
+    expect(screen.queryByText('Remember this word')).toBeNull()
+  })
+
+  it('fetches the next words ahead, not only the one on the road', async () => {
+    await startRiding()
+    // The ride picks two fresh words ahead of the one being laid down, so at
+    // least two different words are warmed with the cloud voice allowed.
+    await waitFor(() => {
+      const cloudWarms = speech.warmWord.mock.calls.filter(([, opts]) => opts?.cloud === true)
+      expect(new Set(cloudWarms.map(([word]) => word)).size).toBeGreaterThanOrEqual(2)
+    })
   })
 
   it('ending the ride goes to the results, never back to a blank screen', async () => {

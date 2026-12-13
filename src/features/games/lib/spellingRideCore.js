@@ -350,6 +350,72 @@ export function carriedForwardWords({ items = [], pool = {}, stage = 0, rng = Ma
  * word the learner has just got wrong is the most valuable thing the ride can
  * show them and a town's word list is the least urgent.
  */
+/**
+ * How many fresh words the ride picks BEFORE they are needed, so the voice
+ * can fetch them early.
+ *
+ * Without this the next word was only chosen when its first letter-row was
+ * laid on the road, about a second before it was announced. A word with no
+ * pre-generated recording is made on demand by the cloud voice, which on a
+ * mobile connection takes longer than that — so learners heard the word late,
+ * or after they had already answered its first letter. Picking two ahead gives
+ * the voice the whole of the current word (and the one after) to arrive.
+ *
+ * Kept small on purpose: every cloud fetch spends one of the learner's daily
+ * voice requests, and a word picked ahead is only certain to be spoken if the
+ * ride carries on. Two words is the most a learner who quits can waste.
+ */
+export const VOICE_LOOKAHEAD_WORDS = 2
+
+/** A fresh word for the current town: a carried-forward word first, then the town's pool. */
+function drawFresh(ride) {
+  if (ride.carried.length) return { item: ride.carried.shift(), from: 'carried' }
+  const pool = wordsForTown(ride.items, ride.townIndex)
+  // Not-seen-this-ride first, so a town of forty words does not serve the
+  // same six. Falls back to the whole town once they have all been seen —
+  // repeating beats stopping.
+  const unseen = pool.filter((item) => !ride.seen.has(item.word))
+  const source = unseen.length ? unseen : pool
+  const item = source.length ? source[Math.floor(ride.rng() * source.length)] : null
+  if (!item) return null
+  ride.seen.add(item.word)
+  return { item, from: 'town' }
+}
+
+/** Keep `ride.upcoming` topped up to VOICE_LOOKAHEAD_WORDS fresh words. */
+function topUpUpcoming(ride) {
+  while (ride.upcoming.length < VOICE_LOOKAHEAD_WORDS) {
+    const next = drawFresh(ride)
+    if (!next) break
+    ride.upcoming.push(next)
+  }
+}
+
+/**
+ * The fresh words the ride has already picked and will serve next (after any
+ * missed word that falls due), for the voice to fetch early. Read-only: the
+ * caller gets the bank records, never the ride's own queue.
+ */
+export function upcomingWords(ride) {
+  if (!ride || ride.mode === 'choice' || !Array.isArray(ride.upcoming)) return []
+  return ride.upcoming.map((entry) => entry.item)
+}
+
+/**
+ * Put back the words picked for a town the ride has just left: carried words
+ * go back to the front of their queue (they were never shown), and town words
+ * are forgotten as "seen" so they can still come up on a later visit.
+ */
+function returnUpcoming(ride) {
+  const entries = ride.upcoming || []
+  ride.upcoming = []
+  for (let i = entries.length - 1; i >= 0; i -= 1) {
+    const { item, from } = entries[i]
+    if (from === 'carried') ride.carried.unshift(item)
+    else ride.seen.delete(item.word)
+  }
+}
+
 export function nextChallenge(ride) {
   const rng = ride.rng
 
@@ -368,21 +434,13 @@ export function nextChallenge(ride) {
     }
   }
 
-  if (ride.carried.length) {
-    const item = ride.carried.shift()
-    return buildWordChallenge(item, { mode: ride.mode, rng })
-  }
-
-  const pool = wordsForTown(ride.items, ride.townIndex)
-  // Not-seen-this-ride first, so a town of forty words does not serve the
-  // same six. Falls back to the whole town once they have all been seen —
-  // repeating beats stopping.
-  const unseen = pool.filter((item) => !ride.seen.has(item.word))
-  const source = unseen.length ? unseen : pool
-  const item = source.length ? source[Math.floor(rng() * source.length)] : null
-  if (!item) return null
-  ride.seen.add(item.word)
-  return buildWordChallenge(item, { mode: ride.mode, rng })
+  // Fresh words are picked VOICE_LOOKAHEAD_WORDS ahead (see above), so the
+  // next one is already chosen; the queue is refilled behind it.
+  topUpUpcoming(ride)
+  const next = ride.upcoming.shift() || null
+  topUpUpcoming(ride)
+  if (!next) return null
+  return buildWordChallenge(next.item, { mode: ride.mode, rng })
 }
 
 /** Queue a missed word to come back, at both spacings, without duplicating. */
@@ -485,6 +543,9 @@ export function createRide({
     choiceAt: 0,
     carried: [],
     repeats: [],
+    // Fresh words already picked, so the voice can fetch them early. See
+    // VOICE_LOOKAHEAD_WORDS.
+    upcoming: [],
 
     pool: { ...pool },
     stage: Math.max(0, Math.floor(Number(stage) || 0)),
@@ -727,6 +788,9 @@ export function arriveTown(ride) {
  */
 export function departTown(ride) {
   if (ride.over) return ride
+  // Words picked for the town just left belong to that town's pool; put them
+  // back before the new town draws its own.
+  returnUpcoming(ride)
   ride.townIndex = Math.min(RIDE_TOWNS.length - 1, ride.townIndex + 1)
   ride.speed = speedAtTown(ride.baseSpeed, ride.townIndex)
   ride.rows.length = 0

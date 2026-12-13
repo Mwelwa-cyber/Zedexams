@@ -471,28 +471,34 @@ export async function warmWords(items = [], { rate = 0.85, cloud = false, limit 
  * wait for full buffering first: `playClip` starts it as soon as the element
  * has a source and lets the browser stream, which is exactly what the old
  * `new Audio(url).play()` did.
+ *
+ * Resolves true when some tier started speaking, false when NOTHING could be
+ * played (no file, no cloud voice, no device voice — the usual case inside
+ * the Android app when the connection fails), and undefined when a newer word
+ * or `stopSpeech` took over before the climb finished. Dictation uses the
+ * false to show the word instead of leaving the learner with silence.
  */
 export async function speakWord(word, { audioUrl = '', rate = 0.85 } = {}) {
   const text = String(word || '').trim()
-  if (!text) return
+  if (!text) return false
   const token = ++playToken
 
   // Tier 1 — the pre-generated file, and anything a warm has already
   // prepared. Neither costs the learner a call.
   const ready = await clipFor(text, { audioUrl, rate, cloud: false })
-  if (token !== playToken) return
+  if (token !== playToken) return undefined
   if (ready) {
-    if (await playClip(ready)) return
-    if (token !== playToken) return
+    if (await playClip(ready)) return true
+    if (token !== playToken) return undefined
     drop(ready)
   }
 
   // Tier 2 — the cloud voice, fetched ONCE and held for the session.
   const fetched = await clipFor(text, { rate, cloud: true })
-  if (token !== playToken) return
+  if (token !== playToken) return undefined
   if (fetched) {
-    if (await playClip(fetched)) return
-    if (token !== playToken) return
+    if (await playClip(fetched)) return true
+    if (token !== playToken) return undefined
     drop(fetched)
   }
 
@@ -504,7 +510,7 @@ export async function speakWord(word, { audioUrl = '', rate = 0.85 } = {}) {
   // — signed out, quota spent, a refused origin — stops the repeat too.
   // A device with no speech engine (Android's WebView ships none) is silent
   // here either way; on the app the cloud voice is what must work.
-  speakWithDevice(text, { rate })
+  return speakWithDevice(text, { rate })
 }
 
 /**
