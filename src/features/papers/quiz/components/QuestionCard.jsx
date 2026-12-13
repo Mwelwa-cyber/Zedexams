@@ -24,6 +24,7 @@ import { optionLetter, optionText, questionText } from '../lib/answerKey'
 import { IconCheck, IconX } from './QuizIcons'
 import TickPageQuestion from './TickPageQuestion'
 import { hasTickPage } from '../../../../utils/tickPageCore'
+import { toPlainText } from '../../../../editor/richPlainText'
 
 /**
  * The value to hand <RichContent> for an option, so it renders with real
@@ -73,6 +74,59 @@ export function QuestionStimulus({ question }) {
   )
 }
 
+/**
+ * The printed instruction a run of questions shares ("Choose the word that is
+ * correctly spelt."). The importer stores it on every question of the run as
+ * `sharedInstruction` (HTML) and `sharedInstructionJSON` (Tiptap); the full
+ * quiz runner always showed it, the paper quiz did not, so a learner met
+ * "Choose the answer that gives the right meaning of the underlined word"
+ * without being told what to do. Also used by the results review.
+ */
+export function QuestionInstruction({ question }) {
+  const value = question?.sharedInstructionJSON ?? question?.sharedInstruction
+  if (!value || !toPlainText(value).trim()) return null
+  return (
+    <div className="pq-instruction" data-testid="pq-instruction">
+      <RichContent
+        value={value}
+        fallback={<p>{toPlainText(value)}</p>}
+      />
+    </div>
+  )
+}
+
+/**
+ * The picture for option `index`, wherever it is stored. An object option
+ * carries its own `imageUrl` / `diagram`; a scanned paper keeps the options as
+ * text and puts the pictures beside them in `question.optionMedia[index]`,
+ * which the paper quiz used to ignore (the learner saw "(picture: knife)" and
+ * no knife). Returns null when the option has no picture.
+ */
+export function optionPicture(question, index) {
+  const opt = Array.isArray(question?.options) ? question.options[index] : null
+  const optObj = (opt && typeof opt === 'object') ? opt : null
+  const media = Array.isArray(question?.optionMedia) ? question.optionMedia[index] : null
+  const diagram = optObj?.diagram?.libraryKey ? optObj.diagram
+    : media?.diagram?.libraryKey ? media.diagram : null
+  if (diagram) return { diagram, alt: media?.alt || '' }
+  const imageUrl = optObj?.imageUrl || media?.imageUrl || ''
+  if (imageUrl) return { imageUrl, alt: optObj?.imageAlt || media?.alt || '' }
+  return null
+}
+
+export function OptionPicture({ question, index }) {
+  const pic = optionPicture(question, index)
+  if (!pic) return null
+  const alt = pic.alt || `Option ${optionLetter(index)}`
+  return (
+    <span className="pq-opt-figure">
+      {pic.diagram
+        ? <DiagramSvg libraryKey={pic.diagram.libraryKey} params={pic.diagram.params || {}} alt={alt} />
+        : <img src={pic.imageUrl} alt={alt} />}
+    </span>
+  )
+}
+
 /** The question's own figure: a library diagram, an uploaded image, or the described fallback. */
 export function QuestionFigure({ question }) {
   const figure = resolveQuestionFigure(question)
@@ -100,7 +154,6 @@ export function QuestionFigure({ question }) {
 function Option({ question, index, chosen, revealed, correctIndex, onChoose, shaking }) {
   const options = Array.isArray(question?.options) ? question.options : []
   const opt = options[index]
-  const optObj = (opt && typeof opt === 'object') ? opt : null
   const isCorrect = revealed && correctIndex === index
   const isWrong = revealed && chosen === index && correctIndex !== index
 
@@ -131,15 +184,7 @@ function Option({ question, index, chosen, revealed, correctIndex, onChoose, sha
     >
       <span className="pq-k" aria-hidden="true">{letter}</span>
       <span className="pq-t">
-        {optObj?.diagram?.libraryKey ? (
-          <span className="pq-opt-figure">
-            <DiagramSvg libraryKey={optObj.diagram.libraryKey} params={optObj.diagram.params} alt={`Option ${letter}`} />
-          </span>
-        ) : optObj?.imageUrl ? (
-          <span className="pq-opt-figure">
-            <img src={optObj.imageUrl} alt={`Option ${letter}`} />
-          </span>
-        ) : null}
+        <OptionPicture question={question} index={index} />
         <RichContent
           value={richOptionValue(opt)}
           fallback={<span>{label}</span>}
@@ -169,6 +214,9 @@ export default function QuestionCard({
   const tickPage = hasTickPage(question)
   return (
     <div className="pq-qwrap">
+      {/* First, as on the printed page: "Study the diagrams below." has to
+          come before the diagrams, not after them. */}
+      <QuestionInstruction question={question} />
       <QuestionStimulus question={question} />
       {(question.passage || question.passageJSON) && (
         <div className="pq-passage">

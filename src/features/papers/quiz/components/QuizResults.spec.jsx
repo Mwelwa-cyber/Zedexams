@@ -11,7 +11,7 @@
  */
 
 import { describe, expect, it, vi } from 'vitest'
-import { render, screen, fireEvent } from '@testing-library/react'
+import { render, screen, fireEvent, waitFor } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 
 const requestUnlock = vi.fn()
@@ -202,5 +202,39 @@ describe('reviewing a tick-on-the-paper answer', () => {
     )
     fireEvent.click(screen.getByText(/Question 1 — tick the correct answer/i))
     expect(container.querySelectorAll(`img[src="${url}"]`)).toHaveLength(1)
+  })
+})
+
+describe('reviewing a question shows it as it was asked', () => {
+  const doc = (content) => ({ type: 'doc', content: [{ type: 'paragraph', content }] })
+  const QS = [{
+    id: 'u31', n: 31, section: 'Vocabulary',
+    textJSON: doc([{ type: 'text', text: 'The girl was ' }, { type: 'text', text: 'very tired', marks: [{ type: 'underline' }] }, { type: 'text', text: '.' }]),
+    text: 'The girl was very tired.',
+    sharedInstruction: '<p>Choose the answer that gives the right meaning of the underlined word or group of words.</p>',
+    options: ['(picture: knife)', '(picture: hoe)'],
+    optionMedia: [{ imageUrl: 'https://example.com/knife.png' }, { imageUrl: 'https://example.com/hoe.png' }],
+    correctAnswer: 1,
+  }]
+
+  it('opens a row to the instruction, the underlined stem and both option pictures', async () => {
+    const marked = markPaper({ questions: QS, answers: { u31: 0 } })
+    const { container } = render(
+      <MemoryRouter>
+        <QuizResults
+          paper={{ id: 'p1', title: 'English 2021', year: 2021 }}
+          mode={QUIZ_MODE.PRACTICE} marked={marked} questions={QS}
+          timeUsedSec={60} flagCount={0} reason="completed"
+          onFixup={vi.fn()} onRetry={vi.fn()} onDone={vi.fn()} onOpenNote={vi.fn()} onOpenGame={vi.fn()}
+        />
+      </MemoryRouter>,
+    )
+    fireEvent.click(container.querySelector('.pq-ans-head'))
+    const detail = container.querySelector('.pq-ans-detail')
+    expect(detail.textContent).toContain('Choose the answer that gives the right meaning')
+    // RichContent renders after a lazy import, so wait for the marks.
+    await waitFor(() => expect(detail.querySelector('.pq-ans-stem u')?.textContent).toBe('very tired'))
+    const srcs = [...detail.querySelectorAll('img')].map((i) => i.getAttribute('src'))
+    expect(srcs).toEqual(expect.arrayContaining(['https://example.com/knife.png', 'https://example.com/hoe.png']))
   })
 })
