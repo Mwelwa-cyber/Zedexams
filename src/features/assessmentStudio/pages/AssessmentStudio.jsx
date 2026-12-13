@@ -141,6 +141,9 @@ import { PaperDetailsSheet } from '../components/DocTitle'
 import { shouldCollapsePaperHeader } from '../lib/assessmentHeaderSummary'
 import useFocusWithin from '../hooks/useFocusWithin'
 import { HomeView } from '../components/AssessmentHomeView'
+import StudioGuide from '../../../shared/components/StudioGuide'
+import { useStudioGuide } from '../../../shared/hooks/useStudioGuide'
+import { ASSESSMENT_GUIDE_ID, ASSESSMENT_GUIDE_STEPS } from '../lib/studioGuideContent'
 import { BuilderView } from '../components/AssessmentBuilderView'
 import PaperHealthModal from '../components/PaperHealthModal'
 import TableOfSpecificationView from '../components/views/TableOfSpecificationView'
@@ -511,6 +514,12 @@ export default function AssessmentStudio() {
   const isEditing = Boolean(editId)
   const [searchParams, setSearchParams] = useSearchParams()
   const requestedView = searchParams.get('view')
+  // "How this works". Opens by itself once, and only on a plain first visit:
+  // a saved paper being edited, or a link that asks for something (a view, a
+  // bank insert, a Visual Studio hand-off), is not a first look at the studio.
+  const guide = useStudioGuide(ASSESSMENT_GUIDE_ID, {
+    blocked: isEditing || Boolean(searchParams.toString()),
+  })
 
   // View + slide-over state
   const [view, setView] = useState(
@@ -3589,6 +3598,7 @@ export default function AssessmentStudio() {
   }
 
   return (
+    <>
     <div className="studio-v2">
       <SeoHelmet title={isEditing ? `Edit ${cfg.noun}` : cfg.studioName} noIndex />
 
@@ -3604,6 +3614,7 @@ export default function AssessmentStudio() {
         onSave={view === 'home' ? null : handleSave}
         canSave={questionCount > 0}
         onOpenDetails={() => setDetailsOpen(true)}
+        onHelp={guide.openGuide}
       />
 
       {/* Tapping the title on a phone. The sheet carries the FULL name — the
@@ -3628,6 +3639,7 @@ export default function AssessmentStudio() {
           onCreateWithAi={openCreatePaperFromHome}
           onTemplate={() => setTemplateOpen(true)}
           onLibrary={() => navigate(cfg.routeBase)}
+          onHelp={guide.openGuide}
           questionCount={questionCount}
         />
       )}
@@ -4049,6 +4061,30 @@ export default function AssessmentStudio() {
         onDone={closeImportReview}
       />
     </div>
+    {/* Outside .studio-v2 on purpose: that scope resets every <button>
+        (no border, no fill, no padding), which strips the guide's own.
+        The two shortcuts are offered on Home only. Both start a NEW paper,
+        so from inside a paper they would replace the teacher's work; there
+        the guide is the steps and nothing else. One overlay at a time: the
+        guide closes before the next one opens, since both listen for
+        Escape. */}
+    <StudioGuide
+      open={guide.open}
+      onClose={guide.closeGuide}
+      title={`How the ${cfg.studioName} works`}
+      steps={ASSESSMENT_GUIDE_STEPS}
+      primary={view === 'home' && !isEditing ? {
+        label: 'Create with AI',
+        note: 'Choose the class, subject and topics. You check the plan before anything is written.',
+        onClick: () => { guide.closeGuide(); openCreatePaperFromHome() },
+      } : undefined}
+      secondary={view === 'home' && !isEditing ? {
+        label: 'Start from a template',
+        note: 'A ready-made layout with empty sections for your own questions.',
+        onClick: () => { guide.closeGuide(); setTemplateOpen(true) },
+      } : undefined}
+    />
+    </>
   )
 }
 

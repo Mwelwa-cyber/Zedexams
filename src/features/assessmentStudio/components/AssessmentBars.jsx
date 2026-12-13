@@ -69,7 +69,7 @@ export function describeSaveStatus({ saving, dirty, draftSavedAt, savedToLibrary
  */
 export function TopBar({
   paper, saving, dirty, draftSavedAt, savedToLibrary, autosaveFailed, autosaveOff = false,
-  onBack, onSave, canSave = true, onOpenDetails, titleWidth,
+  onBack, onSave, canSave = true, onOpenDetails, titleWidth, onHelp,
 }) {
   // Distinct, honest states so the teacher always knows where their
   // work lives:
@@ -94,6 +94,11 @@ export function TopBar({
           {status.short}
         </span>
       </div>
+      {onHelp && (
+        <button type="button" className="sv-icon-btn sv-app-bar-help" onClick={onHelp} aria-label="How this works" title="How this works">
+          <Icon name="help" size={18} />
+        </button>
+      )}
       {onSave && (
         <button
           type="button"

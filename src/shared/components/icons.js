@@ -73,6 +73,7 @@ import {
   PresentationChartBarIcon,
   PrinterIcon,
   PuzzlePieceIcon,
+  QuestionMarkCircleIcon,
   QueueListIcon,
   RectangleStackIcon,
   GlobeAltIcon,
@@ -302,6 +303,7 @@ const Scissors = /*#__PURE__*/ withSize(ScissorsIcon)
 const Scale = /*#__PURE__*/ withSize(ScaleIcon)
 const ArrowLeftRight = /*#__PURE__*/ withSize(ArrowsRightLeftIcon)
 const Info = /*#__PURE__*/ withSize(InformationCircleIcon)
+const CircleHelp = /*#__PURE__*/ withSize(QuestionMarkCircleIcon)
 const ZoomIn = /*#__PURE__*/ withSize(MagnifyingGlassPlusIcon)
 const ZoomOut = /*#__PURE__*/ withSize(MagnifyingGlassMinusIcon)
 const MoreHorizontal = /*#__PURE__*/ withSize(EllipsisHorizontalIcon)
@@ -443,6 +445,7 @@ export {
   Scale,
   ArrowLeftRight,
   Info,
+  CircleHelp,
   ZoomIn,
   ZoomOut,
   MoreHorizontal,
