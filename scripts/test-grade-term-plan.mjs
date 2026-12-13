@@ -123,6 +123,14 @@ test('Science terms follow the textbook\'s topics, in book order', () => {
   )
 })
 
+test('every English Term 1 row opens its own note, in plan order', () => {
+  assert.deepEqual(
+    planTopicsForTerm(getTermPlan('english', 7), 1).map((r) => r.note),
+    ['1.1 Conversation and Polite Requests', '1.2 Legends and Myths', '1.3 Intensive Reading', '1.4 Nouns',
+      '1.5 Adjectives: Comparing Things', '1.6 Punctuation', '1.7 Dictation and Spelling'],
+  )
+})
+
 test('unplaced matching does not collapse or explode', () => {
   const plan = [{ term: 1, title: 'Electric Circuits', icon: '🔌', strand: 'materials-energy' }]
   // The syllabus's wording differs from the owner's; it must still match.
@@ -151,7 +159,7 @@ test('every `note` a plan row names is a note that actually exists', () => {
       assert.ok(titles.has(row.note), `${id} "${row.title}" names a missing note: ${row.note}`)
     }
   }
-  assert.equal(named, 17, 'expected 16 Science notes + Conjunctions')
+  assert.equal(named, 24, 'expected 16 Science notes + 7 English Term 1 notes + Conjunctions')
 })
 
 test('no two plan rows open the same note', () => {

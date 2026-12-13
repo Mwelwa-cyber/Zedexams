@@ -61,14 +61,15 @@ export const STRAND_LABELS = Object.freeze({
 })
 
 const ENGLISH_7 = [
-  // Term 1
-  { term: 1, title: 'Conversation & Polite Requests', icon: '🗣️', strand: 'speaking' },
-  { term: 1, title: 'Stories — Legends & Myths', icon: '🦁', strand: 'speaking' },
-  { term: 1, title: 'Intensive Reading', icon: '🔍', strand: 'reading' },
-  { term: 1, title: 'Nouns', icon: '🏷️', strand: 'structure' },
-  { term: 1, title: 'Adjectives — Comparing Things', icon: '⚖️', strand: 'structure' },
-  { term: 1, title: 'Punctuation', icon: '✏️', strand: 'structure' },
-  { term: 1, title: 'Dictation & Spelling', icon: '🔤', strand: 'writing' },
+  // Term 1 — every row has its note (Dec 2026, written from the 2013
+  // syllabus's Grade 7 outcomes; numbered 1.x for Term 1).
+  { term: 1, title: 'Conversation & Polite Requests', icon: '🗣️', strand: 'speaking', note: '1.1 Conversation and Polite Requests' },
+  { term: 1, title: 'Stories — Legends & Myths', icon: '🦁', strand: 'speaking', note: '1.2 Legends and Myths' },
+  { term: 1, title: 'Intensive Reading', icon: '🔍', strand: 'reading', note: '1.3 Intensive Reading' },
+  { term: 1, title: 'Nouns', icon: '🏷️', strand: 'structure', note: '1.4 Nouns' },
+  { term: 1, title: 'Adjectives — Comparing Things', icon: '⚖️', strand: 'structure', note: '1.5 Adjectives: Comparing Things' },
+  { term: 1, title: 'Punctuation', icon: '✏️', strand: 'structure', note: '1.6 Punctuation' },
+  { term: 1, title: 'Dictation & Spelling', icon: '🔤', strand: 'writing', note: '1.7 Dictation and Spelling' },
   // Term 2
   { term: 2, title: 'Debate', icon: '🎤', strand: 'speaking' },
   { term: 2, title: 'Figures of Speech — Riddles, Proverbs & Idioms', icon: '🧩', strand: 'speaking' },
@@ -76,8 +77,8 @@ const ENGLISH_7 = [
   { term: 2, title: 'Using References — Dictionary & Index', icon: '📚', strand: 'reading' },
   { term: 2, title: 'Formal Letters', icon: '✉️', strand: 'writing' },
   { term: 2, title: 'Adverbs', icon: '🏃', strand: 'structure' },
-  // The one English topic with a published note today. The rest carry no
-  // `note` and say "Note coming soon", which is true.
+  // Terms 2 and 3 have only this note so far. The rest carry no `note`
+  // and say "Note coming soon", which is true.
   { term: 2, title: 'Conjunctions — Joining Words', icon: '🔗', strand: 'structure', note: 'Conjunctions — the joining words 🔗' },
   // Term 3
   { term: 3, title: 'Drama & Messages', icon: '🎭', strand: 'speaking' },
