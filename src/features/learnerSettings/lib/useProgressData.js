@@ -7,6 +7,8 @@ import { useEffect, useMemo, useState } from 'react'
 import { useAuth } from '../../../contexts/AuthContext'
 import { useLearnerFirestore } from '../../../hooks/useLearnerFirestore'
 import useLearnerStats from '../../../hooks/useLearnerStats'
+import { displayStreak } from '../../../utils/gamificationCore'
+import { lusakaDayString } from '../../../shared/utils/lusakaWeek.js'
 import { SUBJECT_MAP } from '../../../config/curriculum'
 
 export function subjectLabel(id) {
@@ -159,7 +161,7 @@ export default function useProgressData() {
 
   const insights = useMemo(() => computeInsights(results, weakness), [results, weakness])
 
-  const streak = stats?.currentStreak ?? userProfile?.currentStreak ?? 0
+  const streak = stats ? displayStreak(stats, lusakaDayString(new Date())).count : (userProfile?.currentStreak ?? 0)
   const examsCompleted = stats?.examsCompleted ?? 0
   const grade = userProfile?.grade ?? null
 

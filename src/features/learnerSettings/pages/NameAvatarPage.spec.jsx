@@ -26,7 +26,7 @@ vi.mock('../../../contexts/AuthContext', () => ({
 }))
 
 vi.mock('../../../hooks/useLearnerStats', () => ({
-  default: () => ({ stats: { currentStreak: 12 }, level: 3 }),
+  default: () => ({ stats: { currentStreak: 12, lastActivityDate: new Date(Date.now() + 2 * 3600000).toISOString().slice(0, 10) }, level: 3 }),
 }))
 
 vi.mock('../../../shared/components/SeoHelmet', () => ({ default: () => null }))

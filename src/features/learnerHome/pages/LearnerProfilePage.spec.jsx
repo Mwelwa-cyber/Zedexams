@@ -20,7 +20,7 @@ vi.mock('../../../contexts/AuthContext', () => ({
 
 vi.mock('../../../hooks/useLearnerStats', () => ({
   default: () => ({
-    stats: { xp: 520, currentStreak: 12 },
+    stats: { xp: 520, currentStreak: 12, lastActivityDate: new Date(Date.now() + 2 * 3600000).toISOString().slice(0, 10) },
     // levelFromXp(520): Level 4 (450) → next Level 5 at 700
     level: {
       level: 4, title: 'Achiever', totalXp: 520,

@@ -64,6 +64,120 @@ export function computeStreakAfter(prevStreak, prevDate, todayKey) {
   return 1
 }
 
+// ── The learning-days streak ────────────────────────────────────────
+//
+// A day counts when the learner FINISHES something: the Daily Quiz, a quiz, a
+// note or a game round (see utils/learningDay.js for the four call sites).
+// The streak is forgiving: ONE missed day is forgiven, at most once in any
+// seven days, and the streak carries on as if the days joined up. A longer
+// gap, or a second missed day inside the week, starts again at 1 — and
+// `longestStreak` keeps the best run, so nothing a learner earned is erased.
+//
+// `computeStreakAfter` above is the old strict rule and stays for the retired
+// daily-exam path's history (computeExamCompletion); nothing new calls it.
+
+export const STREAK_FORGIVE_EVERY_DAYS = 7
+
+function ymdToUtcMs(key) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(key || ''))
+  if (!m) return null
+  return Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3]))
+}
+
+function utcMsToYmd(ms) {
+  const d = new Date(ms)
+  return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}-${String(d.getUTCDate()).padStart(2, '0')}`
+}
+
+/** Whole days from one YYYY-MM-DD key to another; null when either is unreadable. */
+export function dayDiff(fromKey, toKey) {
+  const a = ymdToUtcMs(fromKey)
+  const b = ymdToUtcMs(toKey)
+  if (a == null || b == null) return null
+  return Math.round((b - a) / 86400000)
+}
+
+/** May a missed day be forgiven on `todayKey`, given when one last was? */
+export function forgivenessAvailable(streakForgivenOn, todayKey) {
+  if (!streakForgivenOn) return true
+  const since = dayDiff(streakForgivenOn, todayKey)
+  return since == null || since >= STREAK_FORGIVE_EVERY_DAYS
+}
+
+/**
+ * The streak after the learner finishes something on `todayKey`.
+ *
+ * @param {{currentStreak?: number, longestStreak?: number, lastActivityDate?: string|null,
+ *   streakForgivenOn?: string|null}} prev  the stored learnerStats
+ * @param {string} todayKey  YYYY-MM-DD on the Lusaka clock
+ * @returns {{changed: boolean, forgiven: boolean, milestone: number|null,
+ *   next: {currentStreak: number, longestStreak: number, lastActivityDate: string,
+ *   streakForgivenOn: string|null}}}
+ */
+export function computeLearningDay(prev, todayKey) {
+  const before = Math.max(0, Number(prev?.currentStreak) || 0)
+  const longest = Math.max(0, Number(prev?.longestStreak) || 0)
+  const last = prev?.lastActivityDate || null
+  const forgivenOn = prev?.streakForgivenOn || null
+  const keep = {
+    currentStreak: before, longestStreak: longest, lastActivityDate: last, streakForgivenOn: forgivenOn,
+  }
+  const gap = last ? dayDiff(last, todayKey) : null
+
+  // Already counted today — or the stored date is AHEAD of today (a device
+  // with a wrong clock wrote it). Either way today changes nothing.
+  if (gap != null && gap <= 0) {
+    return { changed: false, forgiven: false, milestone: null, next: keep }
+  }
+
+  let current = 1
+  let forgiven = false
+  let nextForgivenOn = forgivenOn
+  if (gap === 1) {
+    current = before + 1
+  } else if (gap === 2 && before > 0 && forgivenessAvailable(forgivenOn, todayKey)) {
+    // Exactly one day missed, and none forgiven this week: the streak carries on.
+    current = before + 1
+    forgiven = true
+    nextForgivenOn = utcMsToYmd(ymdToUtcMs(todayKey) - 86400000)
+  }
+
+  return {
+    changed: true,
+    forgiven,
+    milestone: streakMilestoneReached(before, current),
+    next: {
+      currentStreak: current,
+      longestStreak: Math.max(longest, current),
+      lastActivityDate: todayKey,
+      streakForgivenOn: nextForgivenOn,
+    },
+  }
+}
+
+/**
+ * The streak to SHOW on `todayKey`. The stored number is only true on the day
+ * it was written: a learner who stopped two weeks ago must not still read
+ * "🔥 9". So the count is shown while it is alive — active today or yesterday,
+ * or one day missed with forgiveness still available — and is 0 otherwise.
+ * `keepToday` is true when the streak is alive but today is not counted yet.
+ *
+ * @returns {{count: number, keepToday: boolean, usingForgiveness: boolean}}
+ */
+export function displayStreak(stats, todayKey) {
+  const none = { count: 0, keepToday: false, usingForgiveness: false }
+  const count = Math.max(0, Number(stats?.currentStreak) || 0)
+  if (!count || !stats?.lastActivityDate) return none
+  const gap = dayDiff(stats.lastActivityDate, todayKey)
+  if (gap == null) return none
+  if (gap <= 0) return { count, keepToday: false, usingForgiveness: false }
+  if (gap === 1) return { count, keepToday: true, usingForgiveness: false }
+  if (gap === 2 && forgivenessAvailable(stats.streakForgivenOn, todayKey)) {
+    return { count, keepToday: true, usingForgiveness: true }
+  }
+  return none
+}
+
 /**
  * Compute XP earned for a single submitted exam attempt.
  * Tuned so a daily learner who finishes one exam comfortably climbs ~50 XP/day
@@ -97,6 +211,7 @@ export function defaultStats() {
     currentStreak: 0,
     longestStreak: 0,
     lastActivityDate: null,
+    streakForgivenOn: null,
     bestPercentage: 0,
     examsCompleted: 0,
     subjectBests: {},

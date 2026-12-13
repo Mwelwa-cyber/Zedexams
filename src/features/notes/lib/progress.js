@@ -15,6 +15,7 @@ import {
   collection, doc, getDoc, getDocs, setDoc, query, where, onSnapshot, serverTimestamp,
 } from 'firebase/firestore'
 import { db } from '../../../firebase/config'
+import { recordLearningDay } from '../../../utils/learningDay'
 
 const COL = 'noteProgress'
 
@@ -137,6 +138,8 @@ export function recordNotePercent(uid, note, percent) {
 
 /** Mark the note completed (idempotent — completedAt is merged once). */
 export function recordNoteCompleted(uid, note) {
+  // A finished note counts today towards the streak. Never throws.
+  if (uid && note?.id) recordLearningDay()
   return writeNoteProgress(uid, note, {
     status: NOTE_PROGRESS_STATUS.COMPLETED,
     percent: 100,

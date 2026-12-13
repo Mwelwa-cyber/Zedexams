@@ -25,6 +25,8 @@ import useDayKey, { dayKeyDate } from '../../../hooks/useDayKey'
 import useWeeklySummary from '../hooks/useWeeklySummary'
 import { getMyGameBadges } from '../../../utils/gameBadgesService'
 import { GAME_BADGES } from '../../../data/gameBadges'
+import { displayStreak } from '../../../utils/gamificationCore'
+import { lusakaDayString } from '../../../shared/utils/lusakaWeek.js'
 import { resolveLearnerAccess } from '../../../utils/guardianConsent'
 import { resolveLearnerCalendar, termLabelShort } from '../../../utils/learnerCalendar'
 import { resolveActiveTerm, calendarTermInputs, normalizeTerm, firstNameOf } from '../lib/learnerHomeCore'
@@ -52,7 +54,7 @@ export default function LearnerProfilePage() {
     return () => { alive = false }
   }, [uid])
 
-  const streak = Number(stats?.currentStreak) || 0
+  const streak = displayStreak(stats, lusakaDayString(new Date())).count
   const earnedCount = earnedBadges ? Object.keys(earnedBadges).length : 0
 
   // Earned first (catalogue order), then locked — the mockup's shelf.

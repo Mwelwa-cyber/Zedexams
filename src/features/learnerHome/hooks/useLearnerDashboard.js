@@ -47,6 +47,8 @@ import { useLearnerFirestore } from '../../../hooks/useLearnerFirestore'
 import useExamTimetables from '../../../hooks/useExamTimetables'
 import useDayKey, { dayKeyDate } from '../../../hooks/useDayKey'
 import { getTodaysExamsBySubject, checkTodaysLocks } from '../../../utils/examService'
+import { displayStreak } from '../../../utils/gamificationCore'
+import { lusakaDayString } from '../../../shared/utils/lusakaWeek.js'
 import { resolveLearnerCalendar } from '../../../utils/learnerCalendar'
 import { SUBJECTS, SUBJECT_MAP, getGradeSubjects, normalizeSubject } from '../../../config/curriculum'
 import {
@@ -360,7 +362,9 @@ export default function useLearnerDashboard({ extras = false } = {}) {
           weakTopics,
           todaysExams: { exams: todaysExams, locks },
           subjects,
-          streak: Number(stats?.currentStreak) || 0,
+          // The streak as it stands TODAY: a stored count the learner let
+          // lapse reads 0, not the number from the day they stopped.
+          streak: displayStreak(stats, lusakaDayString(new Date())).count,
           xp: Number(stats?.xp) || 0,
           notesCount: notes.length,
           lessonsCount: slideLessons.length,

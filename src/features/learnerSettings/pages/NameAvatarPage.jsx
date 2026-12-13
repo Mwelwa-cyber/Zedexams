@@ -37,6 +37,8 @@ import { useAuth } from '../../../contexts/AuthContext'
 import SeoHelmet from '../../../shared/components/SeoHelmet'
 import CharacterAvatar from '../../../shared/components/CharacterAvatar'
 import useLearnerStats from '../../../hooks/useLearnerStats'
+import { displayStreak } from '../../../utils/gamificationCore'
+import { lusakaDayString } from '../../../shared/utils/lusakaWeek.js'
 import {
   avatarsInGroup,
   getAvatar,
@@ -120,7 +122,7 @@ export default function NameAvatarPage() {
   const tiles = useMemo(() => avatarsInGroup(groupId), [groupId])
   const ownGroup = groups[0]
 
-  const streak = Number(stats?.currentStreak) || 0
+  const streak = displayStreak(stats, lusakaDayString(new Date())).count
   const shownName = previewName(form)
   const gate = canSave(baseline, form, { saving })
 
