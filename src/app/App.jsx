@@ -26,6 +26,7 @@ import FullScreenLoader from '../shared/components/FullScreenLoader'
 import OfflineBanner from '../shared/components/OfflineBanner'
 import { OfflineIndicator } from '../offline'
 import UpdatePrompt from '../shared/components/UpdatePrompt'
+import LearningMomentToasts from '../shared/components/LearningMomentToasts'
 import CookieConsentBanner from '../components/ui/CookieConsentBanner'
 import WhatsAppHelpButton from '../shared/components/WhatsAppHelpButton'
 import ErrorBoundary from '../shared/components/ErrorBoundary'
@@ -524,6 +525,9 @@ export default function App() {
           when a new SW version is waiting to take over. Self-hides on
           Capacitor + when no update is pending. */}
       <UpdatePrompt />
+      {/* The one line a finished activity earned: a forgiven streak day, a new
+          level, the XP. Renders nothing; speaks through the toast host. */}
+      <LearningMomentToasts />
       {/* Cookie consent (audit D2) — first-visit banner, decline-by-
           default. Self-hides once a decision is recorded. */}
       <CookieConsentBanner />

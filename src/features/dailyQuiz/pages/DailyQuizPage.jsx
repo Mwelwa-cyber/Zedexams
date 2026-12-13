@@ -43,7 +43,7 @@ import { optionLabel } from '../../../utils/mcqChoices'
 // option list below.
 import RichContent, { getRichPlainText, optionPlainText } from '../../../editor/RichContent'
 import { capture } from '../../../utils/analytics'
-import { recordLearningDay } from '../../../utils/learningDay'
+import { recordLearning } from '../../../utils/learningDay'
 import ShareWithParent from '../../../shared/components/ShareWithParent'
 import ConfirmDialog from '../../../shared/components/ConfirmDialog'
 import useBackHandler from '../../../shared/hooks/useBackHandler'
@@ -144,8 +144,13 @@ export default function DailyQuizPage() {
         // The last answer finalises the attempt, so the result arrives with
         // it — there is no separate submit to lose.
         setResult(res.result)
-        // Finishing today's quiz counts today towards the streak.
-        recordLearningDay()
+        // Finishing today's quiz counts today towards the streak and earns XP.
+        recordLearning({
+          kind: 'daily_quiz',
+          percentage: Number(res.result.total) > 0
+            ? (Number(res.result.correct) / Number(res.result.total)) * 100
+            : null,
+        })
         capture('daily_quiz_submitted', {
           points: res.result.points ?? 0,
           ranked: Boolean(res.result.ranked),
@@ -286,7 +291,7 @@ export default function DailyQuizPage() {
         <button
           type="button"
           className="dq-btn dq-btn-primary"
-          onClick={() => { recordLearningDay(); setResult(localPracticeResult(questions, chosen)) }}
+          onClick={() => { recordLearning({ kind: 'daily_quiz' }); setResult(localPracticeResult(questions, chosen)) }}
         >
           See your result
         </button>

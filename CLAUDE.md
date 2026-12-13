@@ -1219,16 +1219,32 @@ of the learner's quiz results, not only the closed term's.
 **The streak counts learning days and forgives one missed day a week (2026-12).**
 `learnerStats.currentStreak` was written only by the retired Daily Exam results
 page, so it had been frozen since 2026-08 and never started for a new learner.
-`recordLearningDay` (`src/utils/learningDay.js`, fire-and-forget, never throws,
-one write a day per device) now counts a day when a learner finishes a quiz
+`recordLearning` (`src/utils/learningDay.js`, fire-and-forget, never throws,
+one transaction per finished activity) now counts a day when a learner finishes a quiz
 (`saveResult`), a note (`recordNoteCompleted`), a game round (`saveScore`) or
 the Daily Quiz. The rule is `computeLearningDay` in `src/utils/gamificationCore.js`
 (`test:gamification-core`): the next day adds one; exactly one missed day is
 forgiven if none was forgiven in the last seven days (`streakForgivenOn` holds
 the forgiven day, validated in `firestore.rules`); anything longer restarts at
 1 and `longestStreak` is kept. Screens show `displayStreak(stats, today)`, never
-the stored number, so a lapsed streak reads 0. Days are Lusaka days. XP and
-level are still written only by the retired page.
+the stored number, so a lapsed streak reads 0. Days are Lusaka days.
+
+**The same write awards XP, and the learner is told what happened (2026-12).**
+`computeLearning` (same file and test) pays a note 20, a quiz 15, the Daily
+Quiz 25 and a game round 8, plus a score bonus at 60/75/90% and 10 for the
+first thing of a day (15 from a 7-day streak). It never pays for rank or
+speed. Because the client writes `learnerStats`, two limits apply: one award
+per key (`learningKey`: a quiz or game once a day, a note once, the Daily Quiz
+once per date; newest 60 kept in `processedAttempts`) and `XP_DAILY_CAP` (150)
+a day, tallied in `xpDay` / `xpToday` (bounded in `firestore.rules`). A capped
+or repeated activity still counts for the streak. XP earned from the old Daily
+Exams is kept and added to. `learningMoment(envelope)` picks the ONE line to
+say — a forgiven day, a new level, a streak milestone, the first thing of the
+day, else the XP (a plain game round says nothing) — and it reaches the screen
+through `shared/utils/learningMoments.js` → `LearningMomentToasts` (mounted
+once in App.jsx). On the one day a missed day can still be forgiven, Home shows
+`StreakSaveNote` ("You missed yesterday. Finish one thing today…"). A
+provisional quiz result earns the base XP only.
 
 Tests: `test:learner-calendar` (the reported date is asserted directly — every
 day of the 2026 Term 2→3 break resolves as a holiday), `test:learner-home`,
