@@ -4,6 +4,9 @@ import { StrictMode, useState } from 'react'
 import LessonPlanStudio from './LessonPlanStudio'
 import { LIBRARY_TYPES } from '../../../config/library'
 import { useTeacherPlanContext } from '../../../shared/hooks/useTeacherPlanContext'
+import { studioGuideKey, STUDIO_GUIDE_SEEN } from '../../../shared/utils/studioGuideCore.js'
+import { LESSON_PLAN_GUIDE_ID } from '../lib/studioGuideContent.js'
+import * as curriculumData from '../../../shared/utils/curriculumDataService.js'
 
 // ── Firebase mocks ────────────────────────────────────────────────────────────
 // vi.hoisted() runs before vi.mock() hoisting so innerCallable is defined
@@ -31,6 +34,8 @@ vi.mock('react-router-dom', () => ({
   useNavigate: vi.fn(() => vi.fn()),
   // New-plan route by default; the edit-mode tests override this.
   useParams: vi.fn(() => ({})),
+  // No query string: a plain visit to the new-plan route.
+  useLocation: vi.fn(() => ({ search: '' })),
   Link: ({ to, children, ...rest }) => <a href={to} {...rest}>{children}</a>,
 }))
 
@@ -100,6 +105,15 @@ vi.mock('../../../utils/lessonMemoryService', () => ({
 }))
 vi.mock('../hooks/useLessonMemory', () => ({
   useLessonMemory: vi.fn(() => ({ plans: [], loading: false, error: null })),
+}))
+
+// The syllabus lookups "Try an example" resolves through. Empty by default —
+// what they returned before this mock existed, since jsdom has no syllabus
+// files to fetch; the guide tests give them data.
+vi.mock('../../../shared/utils/curriculumDataService.js', () => ({
+  getGradesWithSubjects: vi.fn(async () => []),
+  getSubjectsForGrade: vi.fn(async () => []),
+  getTopicsForSubject: vi.fn(async () => []),
 }))
 
 // ── Child component mocks ─────────────────────────────────────────────────────
@@ -288,6 +302,14 @@ function renderStudio(stateOverrides = {}) {
 function renderStudioWithGeneration(stateOverrides = {}) {
   return render(<StudioStateWrapper stateOverrides={stateOverrides} />)
 }
+
+// The "How this works" guide opens by itself on a device's first visit. Every
+// suite below is about something else and several assert on THE dialog on
+// screen, so the device has already seen the guide unless a test says otherwise.
+const GUIDE_KEY = studioGuideKey(LESSON_PLAN_GUIDE_ID)
+beforeEach(() => {
+  window.localStorage.setItem(GUIDE_KEY, STUDIO_GUIDE_SEEN)
+})
 
 // ── Tests ─────────────────────────────────────────────────────────────────────
 
@@ -1409,5 +1431,140 @@ describe('LessonPlanStudio — Generate when the subtopic already has a saved le
     expect(screen.getByRole('dialog')).toHaveTextContent('Lesson 2 already exists')
     fireEvent.click(screen.getByRole('button', { name: /create lesson 3/i }))
     await waitFor(() => expect(innerCallable).toHaveBeenCalledTimes(1))
+  })
+})
+
+// ── "How this works" guide ────────────────────────────────────────────────────
+
+describe('LessonPlanStudio — how-this-works guide', () => {
+  const GUIDE_NAME = 'How the Lesson Plan Studio works'
+  const MATHS = 'Mathematics Syllabus (Grades 4-6)'
+
+  function exampleSetters() {
+    return {
+      setCurriculumMode: vi.fn(),
+      setLessonDetails: vi.fn(),
+      setTopicData: vi.fn(),
+      setSelectedOutcomes: vi.fn(),
+      setLearningEnvironments: vi.fn(),
+      setWizardStep: vi.fn(),
+    }
+  }
+
+  beforeEach(async () => {
+    vi.clearAllMocks()
+    window.localStorage.removeItem(GUIDE_KEY)
+    const routerMod = await import('react-router-dom')
+    vi.mocked(routerMod.useParams).mockReturnValue({})
+    vi.mocked(routerMod.useLocation).mockReturnValue({ search: '' })
+    vi.mocked(curriculumData.getGradesWithSubjects).mockResolvedValue(['Grade 5'])
+    vi.mocked(curriculumData.getSubjectsForGrade).mockResolvedValue([MATHS])
+    vi.mocked(curriculumData.getTopicsForSubject).mockResolvedValue([
+      { label: '5.2 Fractions', subtopics: ['5.2.1 Adding fractions'] },
+    ])
+  })
+  afterEach(async () => {
+    const routerMod = await import('react-router-dom')
+    vi.mocked(routerMod.useParams).mockReturnValue({})
+    vi.mocked(routerMod.useLocation).mockReturnValue({ search: '' })
+    vi.mocked(curriculumData.getGradesWithSubjects).mockResolvedValue([])
+    vi.mocked(curriculumData.getSubjectsForGrade).mockResolvedValue([])
+    vi.mocked(curriculumData.getTopicsForSubject).mockResolvedValue([])
+  })
+
+  it('opens by itself on a first visit to a blank new plan, once', () => {
+    const first = renderStudio()
+    expect(screen.getByRole('dialog', { name: GUIDE_NAME })).toBeInTheDocument()
+    first.unmount()
+    renderStudio()
+    expect(screen.queryByRole('dialog', { name: GUIDE_NAME })).not.toBeInTheDocument()
+  })
+
+  it('stays closed when the teacher came to edit a saved plan', async () => {
+    const routerMod = await import('react-router-dom')
+    vi.mocked(routerMod.useParams).mockReturnValue({ lessonPlanId: 'gen-1' })
+    renderStudio()
+    expect(screen.queryByRole('dialog', { name: GUIDE_NAME })).not.toBeInTheDocument()
+  })
+
+  it('stays closed when a link arrived with its own context', async () => {
+    const routerMod = await import('react-router-dom')
+    vi.mocked(routerMod.useLocation).mockReturnValue({ search: '?grade=Grade%205' })
+    renderStudio()
+    expect(screen.queryByRole('dialog', { name: GUIDE_NAME })).not.toBeInTheDocument()
+  })
+
+  it('"Try an example" fills the blank form from the syllabus data and closes the guide', async () => {
+    const setters = exampleSetters()
+    // A date is already set, so the example keeps it and the test never reads
+    // the clock (a blank date is filled with the next teaching day).
+    renderStudio({
+      ...setters,
+      lessonDetails: { grade: '', subject: '', duration: '40', date: '2026-02-02' },
+    })
+    fireEvent.click(screen.getByRole('button', { name: 'Try an example' }))
+
+    await waitFor(() => expect(setters.setTopicData).toHaveBeenCalled())
+    expect(setters.setCurriculumMode).toHaveBeenCalledWith('cbc')
+    expect(setters.setTopicData).toHaveBeenCalledWith({
+      topic: '5.2 Fractions', subtopic: '5.2.1 Adding fractions', subtopicRow: null,
+    })
+    expect(setters.setLearningEnvironments).toHaveBeenCalledWith(['Artificial'])
+    expect(setters.setWizardStep).toHaveBeenCalledWith(0)
+    // The details updater keeps every field it does not own. (The LAST call:
+    // the profile seed also updates the details once on mount.)
+    const update = setters.setLessonDetails.mock.calls.at(-1)[0]
+    const next = update({ grade: '', subject: '', date: '2026-02-02', teacherName: 'Ms Banda' })
+    expect(next).toEqual({ grade: 'Grade 5', subject: MATHS, date: '2026-02-02', teacherName: 'Ms Banda' })
+
+    expect(screen.queryByRole('dialog', { name: GUIDE_NAME })).not.toBeInTheDocument()
+    expect(screen.getByTestId('example-notice')).toBeInTheDocument()
+  })
+
+  it('"Clear example" puts the form back as it was', async () => {
+    const setters = exampleSetters()
+    const before = {
+      lessonDetails: { grade: '', subject: '', duration: '40', date: '', teacherName: 'Ms Banda' },
+      topicData: { topic: '', subtopic: '', subtopicRow: null },
+    }
+    renderStudio({ ...setters, ...before })
+    fireEvent.click(screen.getByRole('button', { name: 'Try an example' }))
+    await waitFor(() => expect(screen.getByTestId('example-notice')).toBeInTheDocument())
+    vi.clearAllMocks()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Clear example' }))
+    expect(setters.setCurriculumMode).toHaveBeenCalledWith(null)
+    expect(setters.setLessonDetails).toHaveBeenCalledWith(before.lessonDetails)
+    expect(setters.setTopicData).toHaveBeenCalledWith(before.topicData)
+    expect(setters.setLearningEnvironments).toHaveBeenCalledWith([])
+    expect(screen.queryByTestId('example-notice')).not.toBeInTheDocument()
+  })
+
+  it('says so, and changes nothing, when no example can be found', async () => {
+    vi.mocked(curriculumData.getGradesWithSubjects).mockResolvedValue([])
+    const setters = exampleSetters()
+    renderStudio(setters)
+    fireEvent.click(screen.getByRole('button', { name: 'Try an example' }))
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('We could not load an example just now')
+    expect(setters.setCurriculumMode).not.toHaveBeenCalled()
+    expect(setters.setTopicData).not.toHaveBeenCalled()
+    expect(setters.setWizardStep).not.toHaveBeenCalled()
+    expect(screen.getByRole('dialog', { name: GUIDE_NAME })).toBeInTheDocument()
+  })
+
+  it('a failed syllabus lookup is reported, not thrown', async () => {
+    vi.mocked(curriculumData.getGradesWithSubjects).mockRejectedValue(new Error('offline'))
+    renderStudio(exampleSetters())
+    fireEvent.click(screen.getByRole('button', { name: 'Try an example' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent('We could not load an example just now')
+  })
+
+  it('"See a finished lesson plan" swaps the guide for the sample', () => {
+    renderStudio()
+    fireEvent.click(screen.getByRole('button', { name: 'See a finished lesson plan' }))
+    expect(screen.queryByRole('dialog', { name: GUIDE_NAME })).not.toBeInTheDocument()
+    // One dialog on screen: the sample document.
+    expect(screen.getAllByRole('dialog')).toHaveLength(1)
   })
 })
