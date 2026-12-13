@@ -185,8 +185,10 @@ test('the strand tag names the parent topic, without its numbering', () => {
   const addition = rows.find((r) => r.title === 'Operations on Fractions')
   assert.equal(addition.strand, 'Fractions', 'expected "Unit 1: Fractions" to tag as "Fractions"')
   // A row that IS a topic has no parent to name, so it shows no tag.
-  const english = deriveTermPlan(getTopics('english', 7), subsOf('english', 7))
-  assert.ok(english.every((r) => r.strand === null))
+  // Grade 6 English has no sub-topics (Grade 7's headings now map onto its
+  // term plan's topics), so every row is a topic in its own right.
+  const english = deriveTermPlan(getTopics('english', 6), subsOf('english', 6))
+  assert.ok(english && english.every((r) => r.strand === null))
 })
 
 test('topicTagLabel strips numbering but never returns nothing', () => {
