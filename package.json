@@ -342,6 +342,7 @@
     "test:attendance-term-mirror": "node scripts/test-attendance-term-mirror.mjs",
     "test:class-record-export": "node scripts/test-class-record-export.mjs",
     "test:sba-cross-year": "node scripts/test-sba-cross-year.mjs",
+    "test:class-promotion": "node scripts/test-class-promotion.mjs",
     "test:sba-cbc": "node scripts/test-sba-cbc.mjs",
     "test:sba-record-conversion": "node scripts/test-sba-record-conversion.mjs",
     "test:class-progress": "node scripts/test-class-progress.mjs",

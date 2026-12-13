@@ -185,7 +185,7 @@ export async function removeRosterEntry(classId, rosterId) {
  * class list, assigns sequential order from the current max, and commits in
  * chunks (Firestore batch cap is 500). Returns { added, skipped, duplicates }.
  */
-export async function bulkAddRoster(classId, teacherUid, entries) {
+export async function bulkAddRoster(classId, teacherUid, entries, { dedupe = true } = {}) {
   // One roster read up front, reused for both duplicate detection and the
   // starting `order` (avoids a second getDocs via nextOrder).
   const existingSnap = await getDocs(rosterCol(classId))
@@ -198,7 +198,12 @@ export async function bulkAddRoster(classId, teacherUid, entries) {
     // differently on the second file.
     admissionNumber: data.admissionNumber || null,
   }))
-  const { fresh, duplicates } = partitionNewRosterEntries(entries, existing)
+  // `dedupe: false` is for copying a whole class into an empty one (moving a
+  // class up): two real learners can share a name, and name-matching would
+  // silently drop one of them.
+  const { fresh, duplicates } = dedupe
+    ? partitionNewRosterEntries(entries, existing)
+    : { fresh: entries, duplicates: [] }
   const start = existingDocs.reduce((max, data) => Math.max(max, Number(data.order) || 0), 0) + 1
 
   const now = serverTimestamp()

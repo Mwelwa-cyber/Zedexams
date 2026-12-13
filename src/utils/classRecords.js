@@ -50,6 +50,8 @@ export async function createRecordFromRoster({
   // SBA records only: 'cbc' (new curriculum) or 'obc'. Older records have no
   // field and count as the old curriculum.
   curriculum = null,
+  // SBA year records only: the grade the record is for (see the schema).
+  grade = null,
 }) {
   const snapshot = snapshotFromRoster(roster)
   const { stats } = computeRecord({ snapshot, columns, marks })
@@ -58,6 +60,7 @@ export async function createRecordFromRoster({
     assessmentType, sourceAssessmentId, columns,
     rosterSnapshot: snapshot, marks, stats,
     ...(curriculum ? { curriculum } : {}),
+    ...(Number.isInteger(grade) && grade > 0 ? { grade } : {}),
   })
   const now = serverTimestamp()
   const ref = await addDoc(recordsCol(classId), { ...payload, createdAt: now, updatedAt: now })
