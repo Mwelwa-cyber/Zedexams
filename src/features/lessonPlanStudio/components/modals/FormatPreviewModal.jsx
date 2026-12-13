@@ -1,7 +1,6 @@
-import { useEffect } from 'react'
-import { renderPlanHtml } from '../../../../shared/utils/renderPlanHtml'
+import { useEffect, useMemo } from 'react'
+import LessonPlanDocumentPreview from '../LessonPlanDocumentPreview'
 import { resolveLessonFormat } from '../../../../utils/lessonPlanFormat'
-import { lessonPlanPrintCss } from '../../../../utils/lessonPlanPrintCss'
 import {
   CBC_SAMPLE_DATA,
   CBC_SAMPLE_META,
@@ -14,8 +13,11 @@ import {
  * FormatPreviewModal — shows a fully-styled sample lesson plan in the chosen
  * format, so a teacher can see what a format looks like before generating.
  *
- * The sample is rendered through the real renderPlanHtml() renderers, so the
- * preview matches the studio's actual output. The live Advanced-Options toggles
+ * The sample is drawn by LessonPlanDocumentPreview — the same A4 sheets, both
+ * stylesheets and the same paginator the studio canvas and the print window
+ * use — so it looks the way the plan comes out on paper. It used to call
+ * renderPlanHtml() into a bare <div> with one of the two stylesheets, which
+ * drew the stage table as loose borderless columns on no page at all. The live Advanced-Options toggles
  * (compact metadata, lesson evaluation, enrolment, attendance)
  * are honoured so the preview reflects the teacher's current choices.
  *
@@ -28,22 +30,6 @@ import {
 export function FormatPreviewModal({ format, curriculumMode = 'cbc', advanced = {}, formatOptions = null, onClose }) {
   const open = Boolean(format)
 
-  // Ensure the document stylesheet is present so the sample renders exactly as
-  // the plan will print. Idempotent — the paginated preview injects the same
-  // <style> on mount, but the modal can open before that runs, and it is the
-  // one shared stylesheet in either case.
-  useEffect(() => {
-    if (!open) return
-    const id = 'lesson-plan-document-css'
-    let style = document.getElementById(id)
-    if (!style) {
-      style = document.createElement('style')
-      style.id = id
-      document.head.appendChild(style)
-    }
-    style.textContent = lessonPlanPrintCss(formatOptions ?? {}, { includePageRule: false, includeSheets: true })
-  }, [open, formatOptions])
-
   // Close on Escape.
   useEffect(() => {
     if (!open) return
@@ -54,26 +40,29 @@ export function FormatPreviewModal({ format, curriculumMode = 'cbc', advanced = 
     return () => document.removeEventListener('keydown', onKey)
   }, [open, onClose])
 
-  if (!open) return null
-
   const isOld = curriculumMode === 'previous'
   const baseData = isOld ? OLD_SAMPLE_DATA : CBC_SAMPLE_DATA
-  const baseMeta = isOld ? OLD_SAMPLE_META : CBC_SAMPLE_META
 
   // Map the live Format & Options choices onto the renderer's meta, falling
-  // back to the sample defaults when one is absent. The sample is rendered by
-  // the real renderer, so the page budget, margins, environment display and
-  // section toggles all show here exactly as they will print.
-  const meta = {
-    ...baseMeta,
-    format,
-    lessonFormat: resolveLessonFormat(formatOptions ?? {}),
-    compactMeta: advanced.compactMetadata ?? baseMeta.compactMeta,
-    showEnrolment: advanced.includeEnrolment ?? baseMeta.showEnrolment,
-    showAttendance: advanced.includeAttendance ?? baseMeta.showAttendance,
-  }
+  // back to the sample defaults when one is absent, so the page budget,
+  // margins, environment display and section toggles show as they will print.
+  // Memoised: the preview re-lays its sheets whenever this object changes.
+  const compactMetadata = advanced?.compactMetadata
+  const includeEnrolment = advanced?.includeEnrolment
+  const includeAttendance = advanced?.includeAttendance
+  const meta = useMemo(() => {
+    const baseMeta = isOld ? OLD_SAMPLE_META : CBC_SAMPLE_META
+    return {
+      ...baseMeta,
+      format,
+      lessonFormat: resolveLessonFormat(formatOptions ?? {}),
+      compactMeta: compactMetadata ?? baseMeta.compactMeta,
+      showEnrolment: includeEnrolment ?? baseMeta.showEnrolment,
+      showAttendance: includeAttendance ?? baseMeta.showAttendance,
+    }
+  }, [isOld, format, formatOptions, compactMetadata, includeEnrolment, includeAttendance])
 
-  const html = renderPlanHtml(baseData, meta, curriculumMode)
+  if (!open) return null
 
   return (
     <div
@@ -109,12 +98,13 @@ export function FormatPreviewModal({ format, curriculumMode = 'cbc', advanced = 
           </button>
         </div>
 
-        {/* Scrollable sample document */}
-        <div className="flex-1 overflow-auto bg-[#f2ede6] p-4 sm:p-6">
-          <div className="doc-wrap mx-auto">
-            {/* Safe: html is our own renderPlanHtml() output over fixed sample data, never user input */}
-            <div className="doc" dangerouslySetInnerHTML={{ __html: html }} />
-          </div>
+        {/* Scrollable sample document, on real A4 sheets */}
+        <div className="flex-1 overflow-auto bg-[#f2ede6] p-3 sm:p-6">
+          <LessonPlanDocumentPreview
+            planJson={baseData}
+            meta={meta}
+            curriculumMode={curriculumMode}
+          />
         </div>
       </div>
     </div>
