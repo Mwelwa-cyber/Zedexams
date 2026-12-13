@@ -37,7 +37,11 @@
    * If the editor should instead gain a real dark canvas, that is a design
    * change: it means re-drawing the toolbar, the question cards and the
    * rich-text content styles, and deciding what a pasted white-background
-   * table does. This commit fixes the bug and leaves that decision open. */
+   * table does. This commit fixes the bug and leaves that decision open.
+   *
+   * 2026-12: that decision was taken for ONE surface — the quiz editor's rich
+   * fields on Night. See "NIGHT CANVAS" at the end of this file. Everywhere
+   * else the canvas is still light. */
   --text:         #1C1917;
   --text-muted:   #6E6862;
   --border:       #E7D5C0;
@@ -1020,3 +1024,83 @@
   .sym-tab:hover { background: transparent; }
   .sym-tab:active { background: rgba(255,255,255,0.6); }
 }
+
+
+/* ═══════════════════════════════════════════════════════════════
+   NIGHT CANVAS — the quiz editor's rich fields (2026-12)
+   ═══════════════════════════════════════════════════════════════
+   The canvas is pinned light everywhere else (see the top of this file).
+   In the quiz editor on Night that left every question, option and
+   explanation field a white slab on a dark page, so those fields — and only
+   those: the hook is `.qrf`, QuizRichField's wrapper — get a dark canvas.
+
+   What a dark canvas costs is authored colour, and this block pays for it:
+
+   • TEXT COLOUR. The picker's ten colours (TX_COLORS in EditorToolbar.jsx)
+     were chosen for white paper; black and navy vanish on a dark one. Each
+     is DISPLAYED in a lighter twin here. The stored colour is untouched —
+     learners, print and the light themes see what was authored.
+     `test:editor-night-colours` fails if a picker colour has no twin.
+   • HIGHLIGHT. A pale highlight under the theme's pale ink is unreadable,
+     so highlighted text is drawn in dark ink whatever colour it carries.
+
+   Not covered: text pasted in with a colour the picker does not offer, and
+   the modals RichEditor opens (maths, table, fraction), which stay light.
+
+   The palette tokens are pinned on each of these elements individually at
+   the top of the file, so they are re-pinned on each here. */
+[data-theme='night'] .qrf :is(.re-wrap, .toolbar, .tblstrip, .editor-area) {
+  --text:         #F2F2F4;
+  --text-muted:   #AEAEB4;
+  --border:       #48484A;
+  --accent:       #E0825F;
+  --accent-bg:    #3A2A22;
+  --accent-fg:    #F0A988;
+  --danger:       #F87171; --danger-bg:  #4A2A2E;
+  --warning:      #F2C14E; --warning-bg: #4A402A;
+  --tl:   #5EEAD4;
+  --tl2:  #1F4A46;
+  --tl3:  #2F6A64;
+  --sl1:  #2A2A2C;
+  --sl2:  #323234;
+  --white: #232325;
+  color-scheme: dark;
+}
+[data-theme='night'] .qrf .re-wrap,
+[data-theme='night'] .qrf .editor-area { background: #1F1F21; }
+[data-theme='night'] .qrf .tbm { background: var(--vi3); }
+[data-theme='night'] .qrf .tbt,
+[data-theme='night'] .qrf .tblstrip { background: #1F3A3A; }
+[data-theme='night'] .qrf .tbb.tbmath {
+  background: var(--vi3);
+  color: var(--vi);
+  border-color: #6A4636;
+}
+[data-theme='night'] .qrf .tbb.tbmath:hover { background: #4A3428; }
+[data-theme='night'] .qrf .more-math-sheet { background: #2A2A2C; border-bottom-color: var(--sl3); }
+[data-theme='night'] .qrf .more-math-sheet .tbb { background: var(--sl2); }
+[data-theme='night'] .qrf .cpop {
+  background: #2C2C2E;
+  box-shadow: 0 4px 18px rgba(0, 0, 0, .5);
+}
+[data-theme='night'] .qrf .sw { border-color: rgba(255, 255, 255, .22); }
+[data-theme='night'] .qrf .editor-area .mnode { background: var(--vi3); }
+
+/* Highlighted text: dark ink on the pale fill, and that outranks any text
+   colour inside or around it. */
+[data-theme='night'] .qrf .editor-area mark,
+[data-theme='night'] .qrf .editor-area mark * { color: #1C1917 !important; }
+
+/* The picker's text colours, displayed in their Night twins. A browser
+   serialises an inline hex colour as `rgb(r, g, b)`, which is what these
+   match. `!important` because the authored colour is an inline style. */
+[data-theme='night'] .qrf .editor-area [style*='rgb(26, 21, 35)']:not(mark, mark *)   { color: #F2F2F4 !important; } /* #1a1523 */
+[data-theme='night'] .qrf .editor-area [style*='rgb(30, 58, 138)']:not(mark, mark *)  { color: #93B4FF !important; } /* #1e3a8a */
+[data-theme='night'] .qrf .editor-area [style*='rgb(220, 38, 38)']:not(mark, mark *)  { color: #F87171 !important; } /* #dc2626 */
+[data-theme='night'] .qrf .editor-area [style*='rgb(197, 97, 63)']:not(mark, mark *)  { color: #EE9A78 !important; } /* #c5613f */
+[data-theme='night'] .qrf .editor-area [style*='rgb(202, 138, 4)']:not(mark, mark *)  { color: #EBC04A !important; } /* #ca8a04 */
+[data-theme='night'] .qrf .editor-area [style*='rgb(21, 128, 61)']:not(mark, mark *)  { color: #4ADE80 !important; } /* #15803d */
+[data-theme='night'] .qrf .editor-area [style*='rgb(37, 99, 235)']:not(mark, mark *)  { color: #7AA5FF !important; } /* #2563eb */
+[data-theme='night'] .qrf .editor-area [style*='rgb(124, 58, 237)']:not(mark, mark *) { color: #B79CFF !important; } /* #7c3aed */
+[data-theme='night'] .qrf .editor-area [style*='rgb(190, 24, 93)']:not(mark, mark *)  { color: #F472B6 !important; } /* #be185d */
+[data-theme='night'] .qrf .editor-area [style*='rgb(100, 116, 139)']:not(mark, mark *) { color: #A8B3C4 !important; } /* #64748b */

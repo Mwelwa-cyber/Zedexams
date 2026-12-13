@@ -68,8 +68,10 @@ export default function QuizRichField({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [resetKey])
 
+  // `qrf` is the hook the Night canvas in editor.css hangs on: the quiz
+  // editor's fields go dark on Night; RichEditor elsewhere stays light.
   return (
-    <div className={compact ? 'qrf-compact' : ''} style={{ width: '100%' }}>
+    <div className={compact ? 'qrf qrf-compact' : 'qrf'} style={{ width: '100%' }}>
       <RichEditor
         key={mountKey}
         initialContent={value}
