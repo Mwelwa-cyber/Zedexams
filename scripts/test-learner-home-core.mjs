@@ -556,4 +556,85 @@ test('countThisWeek counts only rows dated within the last 7 days', () => {
   assert.equal(timestampMillis('not a date'), null)
 })
 
+// ── Holiday revision ────────────────────────────────────────────────
+{
+  const { buildHolidayRevision } = core
+  const { resolveLearnerCalendar } = await import('../src/utils/learnerCalendar.js')
+  const note = (id, title) => ({ id, title, content: '<p>Some text</p>' })
+  const topic = (name, status, extra = {}) => ({
+    name, status, hasMaterial: true, noteRead: status === 'completed', noteTarget: note(`n-${name}`, name), ...extra,
+  })
+  // The REAL calendar on real dates: the rule must switch on with the school
+  // calendar, not with a hand-written `phase`.
+  const holiday = resolveLearnerCalendar(new Date('2026-12-13T10:00:00+02:00'))
+  const inTerm = resolveLearnerCalendar(new Date('2026-06-10T10:00:00+02:00'))
+  const subjects = [
+    { id: 'mathematics', label: 'Mathematics', topics: [
+      topic('Fractions', 'completed'), topic('Ratio', 'in-progress'), topic('Sets', 'available'),
+    ] },
+    { id: 'science', label: 'Integrated Science', topics: [
+      topic('Forces', 'available'), topic('Light', 'available', { noteTarget: null, hasMaterial: false }),
+    ] },
+  ]
+  const weak = [{ subject: 'english', subjectLabel: 'English', topic: 'Tenses', percent: 41.6 }]
+
+  test('13 December 2026 is a holiday on the real calendar, and 10 June is not', () => {
+    assert.equal(holiday.phase, 'holiday')
+    assert.equal(inTerm.phase, 'in-term')
+  })
+
+  test('no holiday plan in term time', () => {
+    assert.equal(buildHolidayRevision({ calendar: inTerm, term: 2, subjects, weakTopics: weak }), null)
+    assert.equal(buildHolidayRevision({ calendar: null, term: 3, subjects, weakTopics: weak }), null)
+    assert.equal(buildHolidayRevision({ calendar: holiday, term: null, subjects, weakTopics: weak }), null)
+  })
+
+  test('a holiday plan: weak topic, then unfinished, then unread — one per subject first', () => {
+    const plan = buildHolidayRevision({ calendar: holiday, term: 3, subjects, weakTopics: weak })
+    assert.equal(plan.term, 3)
+    assert.equal(plan.nextTerm, 1)
+    assert.equal(plan.daysUntilOpen, holiday.nextTerm.daysUntilOpen)
+    assert.ok(plan.daysUntilOpen > 0)
+    assert.equal(plan.total, 4) // the topic with nothing to do is not counted
+    assert.equal(plan.done, 1)
+    assert.equal(plan.allDone, false)
+    assert.deepEqual(plan.items, [
+      { kind: 'weak', title: 'Tenses', subjectLabel: 'English', percent: 42, to: '/study-plan' },
+      { kind: 'finish', title: 'Ratio', subjectLabel: 'Mathematics', to: '/notes/n-Ratio' },
+      { kind: 'read', title: 'Forces', subjectLabel: 'Integrated Science', to: '/notes/n-Forces' },
+    ])
+  })
+
+  test('one subject only: the list still fills to three, in order', () => {
+    const plan = buildHolidayRevision({ calendar: holiday, term: 3, subjects: [subjects[0]], weakTopics: [] })
+    assert.deepEqual(plan.items.map((i) => `${i.kind}:${i.title}`), ['finish:Ratio', 'read:Sets'])
+  })
+
+  test('never more than three items; "General" and empty notes are left out', () => {
+    const many = [{ id: 'm', label: 'Mathematics', topics: [
+      topic('A', 'available'), topic('B', 'available'), topic('C', 'available'), topic('D', 'available'),
+      topic('Empty', 'available', { noteTarget: { id: 'e', title: 'Empty', content: '' } }),
+    ] }]
+    const plan = buildHolidayRevision({
+      calendar: holiday, term: 3, subjects: many,
+      weakTopics: [{ subject: 'm', subjectLabel: 'Mathematics', topic: 'General', percent: 10 }],
+    })
+    assert.deepEqual(plan.items.map((i) => i.title), ['A', 'B', 'C'])
+  })
+
+  test('everything finished: a plan with no items that says so', () => {
+    const done = [{ id: 'm', label: 'Mathematics', topics: [topic('A', 'completed'), topic('B', 'completed')] }]
+    const plan = buildHolidayRevision({ calendar: holiday, term: 3, subjects: done, weakTopics: [] })
+    assert.equal(plan.allDone, true)
+    assert.deepEqual(plan.items, [])
+    assert.equal(plan.done, 2)
+  })
+
+  test('nothing known at all: no plan rather than an empty card', () => {
+    assert.equal(buildHolidayRevision({ calendar: holiday, term: 3, subjects: [], weakTopics: [] }), null)
+    const bare = [{ id: 'm', label: 'Mathematics', topics: [topic('A', 'available', { noteTarget: null, hasMaterial: false })] }]
+    assert.equal(buildHolidayRevision({ calendar: holiday, term: 3, subjects: bare, weakTopics: [] }), null)
+  })
+}
+
 console.log(`\nlearner-home-core: ${passed} tests passed`)

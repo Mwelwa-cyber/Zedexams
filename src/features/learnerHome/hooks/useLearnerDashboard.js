@@ -50,7 +50,7 @@ import { getTodaysExamsBySubject, checkTodaysLocks } from '../../../utils/examSe
 import { resolveLearnerCalendar } from '../../../utils/learnerCalendar'
 import { SUBJECTS, SUBJECT_MAP, getGradeSubjects, normalizeSubject } from '../../../config/curriculum'
 import {
-  resolveActiveTerm, calendarTermInputs, normalizeTerm, pickLearningResume, noteHasReadableContent, pickStartHere,
+  resolveActiveTerm, calendarTermInputs, normalizeTerm, pickLearningResume, noteHasReadableContent, pickStartHere, buildHolidayRevision,
   buildRecentActivity, extractWeakTopics,
 } from '../lib/learnerHomeCore'
 import { computeSubjectProgress } from '../lib/subjectProgressCore'
@@ -296,6 +296,19 @@ export default function useLearnerDashboard({ extras = false } = {}) {
       // Only when there is nothing to resume: a real thread always wins.
       const startHere = learningResume ? null : pickStartHere(startHereInputs)
 
+      // Between terms: a short revision list from the term that just closed.
+      // Null in term time. Built from what is already loaded — no extra reads.
+      const weakTopicRows = extractWeakTopics(results).map((w) => ({
+        ...w,
+        subjectLabel: normalizeSubject(w.subject),
+      }))
+      const holidayRevision = buildHolidayRevision({
+        calendar,
+        term: activeTerm.term,
+        subjects: startHereInputs,
+        weakTopics: weakTopicRows,
+      })
+
       // ── Guardian Zone extras (opt-in; no extra reads) ──────────
       let recentActivity = null
       let weakTopics = null
@@ -331,10 +344,7 @@ export default function useLearnerDashboard({ extras = false } = {}) {
           })
         }
         recentActivity = buildRecentActivity(activityItems, { limit: 6 })
-        weakTopics = extractWeakTopics(results).map((w) => ({
-          ...w,
-          subjectLabel: normalizeSubject(w.subject),
-        }))
+        weakTopics = weakTopicRows
       }
 
       setState({
@@ -345,6 +355,7 @@ export default function useLearnerDashboard({ extras = false } = {}) {
           calendar,
           learningResume,
           startHere,
+          holidayRevision,
           recentActivity,
           weakTopics,
           todaysExams: { exams: todaysExams, locks },

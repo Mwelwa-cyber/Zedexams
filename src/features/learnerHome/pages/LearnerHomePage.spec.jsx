@@ -507,3 +507,60 @@ describe('the Grade · Term chip', () => {
     expect(chip).toHaveTextContent('Term 2')
   })
 })
+
+describe('LearnerHomePage — holiday revision', () => {
+  const plan = {
+    term: 3, nextTerm: 1, daysUntilOpen: 29, done: 4, total: 9, allDone: false,
+    items: [
+      { kind: 'weak', title: 'Tenses', subjectLabel: 'English', percent: 42, to: '/study-plan' },
+      { kind: 'finish', title: 'Ratio', subjectLabel: 'Mathematics', to: '/notes/n2' },
+    ],
+  }
+  const renderWith = (data) => {
+    mockDashboard = { ...mockDashboard, data }
+    return render(
+      <MemoryRouter initialEntries={['/dashboard']}>
+        <Routes>
+          <Route path="/dashboard" element={<LearnerHomePage />} />
+          <Route path="/study-plan" element={<div>STUDY PLAN ROUTE</div>} />
+          <Route path="/notes/:id" element={<div>NOTE ROUTE</div>} />
+          <Route path="/papers" element={<div>PAPERS ROUTE</div>} />
+        </Routes>
+      </MemoryRouter>,
+    )
+  }
+
+  it('is absent in term time', () => {
+    renderWith({ ...baseData, holidayRevision: null })
+    expect(screen.queryByTestId('holiday-revision')).toBeNull()
+    expect(screen.queryByRole('heading', { name: 'Holiday revision' })).toBeNull()
+  })
+
+  it('lists what to go back over, with when school opens, above Explore', () => {
+    renderWith({ ...baseData, holidayRevision: plan })
+    const card = screen.getByTestId('holiday-revision')
+    expect(within(card).getByText('Term 1 opens in 29 days · 4 of 9 Term 3 topics done')).toBeInTheDocument()
+    expect(within(card).getByRole('button', { name: /Practise: Tenses/ })).toHaveTextContent('English · 42% in quizzes')
+    expect(within(card).getByRole('button', { name: /Finish: Ratio/ })).toBeInTheDocument()
+    const explore = screen.getByRole('heading', { name: 'Explore' })
+    expect(card.compareDocumentPosition(explore) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  })
+
+  it('a weak topic opens the Study Plan and a note item opens the note', () => {
+    const first = renderWith({ ...baseData, holidayRevision: plan })
+    fireEvent.click(screen.getByRole('button', { name: /Practise: Tenses/ }))
+    expect(screen.getByText('STUDY PLAN ROUTE')).toBeInTheDocument()
+    first.unmount()
+    renderWith({ ...baseData, holidayRevision: plan })
+    fireEvent.click(screen.getByRole('button', { name: /Finish: Ratio/ }))
+    expect(screen.getByText('NOTE ROUTE')).toBeInTheDocument()
+  })
+
+  it('with every topic done it says so and offers past papers', () => {
+    renderWith({ ...baseData, holidayRevision: { ...plan, done: 9, allDone: true, items: [] } })
+    const card = screen.getByTestId('holiday-revision')
+    expect(within(card).getByText(/finished every Term 3 topic/)).toBeInTheDocument()
+    fireEvent.click(within(card).getByRole('button', { name: 'Open past papers' }))
+    expect(screen.getByText('PAPERS ROUTE')).toBeInTheDocument()
+  })
+})

@@ -2,7 +2,8 @@
  * LearnerHomePage — the prototype's Home, in its order and with only
  * its blocks: the exam countdown card, Continue where you left off,
  * Today's Quiz, Explore (Papers · Notes · Games — one horizontal row at
- * every width), then My subjects.
+ * every width), then My subjects. Between terms a Holiday revision list
+ * sits above Explore.
  *
  * The Past Papers hero, Today's Exams panel, Recommended, the Daily
  * Game Challenge, Recent Activity and the Achievements summary left
@@ -21,6 +22,7 @@ import { ErrorState } from '../components/LearnerPrimitives'
 import useLearnerDashboard from '../hooks/useLearnerDashboard'
 import ContinueLearningCard from '../sections/ContinueLearningCard'
 import TodaysQuizCard from '../sections/TodaysQuizCard'
+import HolidayRevisionCard from '../sections/HolidayRevisionCard'
 import WelcomeFirstWin from '../components/WelcomeFirstWin'
 import { ExploreGrid, MySubjectsSection } from '../sections/HomeSections'
 import { capture } from '../../../utils/analytics'
@@ -62,6 +64,8 @@ export default function LearnerHomePage() {
                 stage rather than waiting for the dashboard to finish. */}
             <TodaysQuizCard />
           </div>
+          {/* Between terms only: what to go back over from the term just closed. */}
+          <HolidayRevisionCard plan={data?.holidayRevision ?? null} />
           <ExploreGrid />
           <MySubjectsSection subjects={data?.subjects} activeTerm={activeTerm} loading={loading} />
           {/* Once, for a new account: one button to Today's Quiz. */}
