@@ -6,6 +6,7 @@
 import { describe, expect, it } from 'vitest'
 import { render, screen } from '@testing-library/react'
 import QuestionCard from './QuestionCard'
+import { attachStimuli, carryStimuli } from '../lib/stimulus'
 
 const base = { id: 'q56', n: 56, text: 'Which feature is marked Z?', options: ['Lake', 'Swamp'] }
 const props = { chosen: null, revealed: false, correctIndex: null, onChoose: () => {}, shakingIndex: null }
@@ -42,5 +43,41 @@ describe('QuestionStimulus / QuestionFigure (results review)', () => {
     const srcs = [...container.querySelectorAll('img')].map((i) => i.getAttribute('src'))
     expect(srcs).toContain('https://example.com/map.png')
     expect(srcs).toContain('https://example.com/fig.png')
+  })
+})
+
+// The reported case: Grade 7 English ECZ 2021. The reading text is saved on
+// the quiz's passages[] as an editor JSON string; the question carries only
+// its passageId. Practice's fallback catalogue and the submit response are
+// built from the questions alone, so both must have the passage put back.
+describe('comprehension passage on a paper question', () => {
+  const doc = (text) => JSON.stringify({ type: 'doc', content: [{ type: 'paragraph', content: [{ type: 'text', text }] }] })
+  const passages = [{
+    id: 'passage-e0edf5a4', title: 'Text 2', passageKind: 'comprehension',
+    instructions: doc('Read the passage below and answer the questions.'),
+    passageText: doc('The ancient Chinese invented paper about 2,000 years ago.'),
+    imageUrl: '', imageAlt: '', imageDiagram: null,
+  }]
+  const stored = { id: 'q51', text: 'This passage is mainly about ...', options: ['paper', 'China'], passageId: 'passage-e0edf5a4' }
+
+  it('shows the passage on a question from the browser catalogue', async () => {
+    const [question] = attachStimuli([stored], passages)
+    render(<QuestionCard question={question} {...props} />)
+    expect(await screen.findByText(/ancient Chinese invented paper/)).toBeTruthy()
+    expect(screen.getByText('Text 2')).toBeTruthy()
+    expect(await screen.findByText(/Read the passage below/)).toBeTruthy()
+  })
+
+  it('still shows the passage in review after a submit that returned none', async () => {
+    const runner = attachStimuli([stored], passages)
+    const [question] = carryStimuli([{ ...stored, correctAnswer: 0 }], runner)
+    const { QuestionStimulus } = await import('./QuestionCard')
+    render(<QuestionStimulus question={question} />)
+    expect(await screen.findByText(/ancient Chinese invented paper/)).toBeTruthy()
+  })
+
+  it('without the fix the stored question alone has no passage to show', () => {
+    const { container } = render(<QuestionCard question={stored} {...props} />)
+    expect(container.querySelector('.pq-stimulus')).toBeNull()
   })
 })
