@@ -26838,7 +26838,7 @@
               "meaning": "Tells us how a distance on a map matches the real distance on the ground 📐",
               "how": "1 cm = 200 m means each centimetre on the map is 200 metres in real life.",
               "examples": [
-                "The **scale** helps us work out how far the farms are."
+                "The **scale** helps us work out how far the town is."
               ]
             },
             {
@@ -27230,7 +27230,7 @@
         {
           "id": "p6",
           "type": "paragraph",
-          "text": "A map is a drawing of a place seen from above. Most maps have **north at the top**. Use the compass points to give directions, the [[key]] to know what each symbol means, and the [[scale]] to work out real distances."
+          "text": "A map is a drawing of a place seen from above. Most maps have **north at the top**. Use the compass points to give directions, the [[key]] to know what each symbol means, and the [[scale]], when the map has one, to work out real distances."
         },
         {
           "id": "fl1",
@@ -27267,6 +27267,11 @@
           "size": "small"
         },
         {
+          "id": "p8",
+          "type": "paragraph",
+          "text": "On this map, Chisomo Primary School is in the **north-west** corner of the village. Chisomo Stream flows from the **south-west** to the **north-east**, and a bridge crosses it. The Main Road in the **south-east** leads east to town."
+        },
+        {
           "id": "tb5",
           "type": "table",
           "headers": [
@@ -27276,50 +27281,38 @@
           "rows": [
             {
               "cells": [
-                "School",
+                "Houses",
                 "north"
               ]
             },
             {
               "cells": [
-                "Clinic",
-                "north-east"
-              ]
-            },
-            {
-              "cells": [
-                "Bus stop",
+                "Community Ground",
                 "east"
               ]
             },
             {
               "cells": [
-                "Farms",
-                "south-east"
-              ]
-            },
-            {
-              "cells": [
-                "Football ground",
-                "south"
-              ]
-            },
-            {
-              "cells": [
-                "River",
-                "south-west"
-              ]
-            },
-            {
-              "cells": [
-                "Well",
-                "west"
+                "Maize Fields",
+                "east, across the stream"
               ]
             },
             {
               "cells": [
                 "Church",
-                "north-west"
+                "south-east"
+              ]
+            },
+            {
+              "cells": [
+                "Headman Jere's House",
+                "south"
+              ]
+            },
+            {
+              "cells": [
+                "Clinic",
+                "west"
               ]
             }
           ]
@@ -27328,34 +27321,34 @@
           "id": "t2",
           "type": "tip",
           "lines": [
-            "Scale: if the clinic is 2 cm from the market on the map, the real distance is 2 × 200 m = 400 m."
+            "Some maps have a scale. If the scale is 1 cm = 200 m and two places are 2 cm apart on the map, the real distance is 2 × 200 m = 400 m."
           ]
         },
         {
           "id": "mk1",
           "type": "mistake",
-          "wrong": "“The Well is east of the Market.”",
-          "correct": "On this map the Well is to the left of the Market, and left is west: “The Well is **west** of the Market.”"
+          "wrong": "“The Clinic is east of the Market.”",
+          "correct": "On this map the Clinic is to the left of the Market, and left is west: “The Clinic is **west** of the Market.”"
         },
         {
           "id": "pr5",
           "type": "practice",
-          "q": "Which place is north-west of the Market?",
+          "q": "Which place is directly south of the Market?",
           "options": [
             {
-              "text": "Church",
+              "text": "Headman Jere's House",
               "correct": true
             },
             {
-              "text": "Clinic",
+              "text": "the Clinic",
               "correct": false
             },
             {
-              "text": "Farms",
+              "text": "the Maize Fields",
               "correct": false
             }
           ],
-          "correctNote": "✓ Correct! The Church is at the top left: north-west."
+          "correctNote": "✓ Correct! Headman Jere's House is just below the Market, and down is south."
         },
         {
           "id": "h7",
@@ -27364,7 +27357,7 @@
           "text": "Writing from a chart ✍️"
         },
         {
-          "id": "p8",
+          "id": "p9",
           "type": "paragraph",
           "text": "Often you must turn a chart into sentences. Start with what the chart is about, then give the biggest and smallest facts, then a comparison."
         },
@@ -27459,7 +27452,7 @@
             "Bar charts compare amounts. The tallest bar is the biggest number.",
             "Pie charts show parts of a whole: half, a quarter.",
             "Line graphs show change over time: rose, fell.",
-            "Maps use compass points, a key and a scale. North is usually at the top.",
+            "Maps use compass points, a key and often a scale. North is usually at the top.",
             "Write from a chart with words like most, fewest, more than and twice as many."
           ]
         },
@@ -27511,40 +27504,40 @@
         {
           "id": "sc2",
           "type": "sectioncheck",
-          "q": "Look at the map. What is directly south of the Market?",
+          "q": "Look at the map. In which corner of the village is Chisomo Primary School?",
           "options": [
             {
-              "text": "Football ground",
+              "text": "north-west",
               "correct": true
             },
             {
-              "text": "River",
+              "text": "south-east",
               "correct": false
             },
             {
-              "text": "School",
+              "text": "north-east",
               "correct": false
             }
           ],
           "remediation": {
-            "explain": "On a map, south is down. Look at the place just below the Market.",
-            "example": "The School is just above the Market, so it is north of the Market.",
-            "retryQ": "Try again: What is directly east of the Market?",
+            "explain": "North is up and west is left, so the top left corner is the north-west.",
+            "example": "The Church is to the right of the bridge, so it is east of the bridge.",
+            "retryQ": "Try again: What is just south of the bridge?",
             "retryOptions": [
               {
-                "text": "Well",
-                "correct": false
-              },
-              {
-                "text": "Bus stop",
+                "text": "the Borehole",
                 "correct": true
               },
               {
-                "text": "Clinic",
+                "text": "the Church",
+                "correct": false
+              },
+              {
+                "text": "the Clinic",
                 "correct": false
               }
             ],
-            "retryHint": "Hint: east is to the right."
+            "retryHint": "Hint: south is down."
           }
         },
         {
@@ -27591,7 +27584,7 @@
           "type": "quickcheck",
           "level": "Easy",
           "q": "Name four parts you should read first on a chart or map.",
-          "a": "Any four of: the title, the labels, the axes, the key, the scale."
+          "a": "Any four of: the title, the labels, the axes, the key, the scale (if there is one)."
         },
         {
           "id": "qc2",
@@ -27604,7 +27597,7 @@
           "id": "qc3",
           "type": "quickcheck",
           "level": "Medium",
-          "q": "On the map, the scale is 1 cm = 200 m. The farms are 3 cm from the school on the map. How far is that in real life?",
+          "q": "A map has the scale 1 cm = 200 m. The school is 3 cm from the clinic on that map. How far is that in real life?",
           "a": "3 × 200 m = 600 m."
         },
         {
@@ -39972,15 +39965,15 @@
         "image": ""
       },
       {
-        "q": "On the map of Chisomo Village, the Clinic is …… of the Market.",
+        "q": "On the map of Chisomo Village, Headman Jere's House is …… of the Market.",
         "options": [
-          "north-east",
-          "south-west",
-          "west",
-          "south"
+          "north",
+          "south",
+          "east",
+          "west"
         ],
-        "answer": 0,
-        "explanation": "The Clinic is at the top right: north-east.",
+        "answer": 1,
+        "explanation": "It is just below the Market, and down is south.",
         "image": ""
       },
       {
