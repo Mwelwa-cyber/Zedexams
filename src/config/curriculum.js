@@ -514,6 +514,20 @@ export const TOPICS = {
  * textbook table of contents.
  */
 export const SUBTOPICS = {
+  // Grade 7 English: the catalogue's broad headings, mapped onto the term
+  // plan's syllabus topics (config/gradeTermPlan.js). Without this the
+  // headings matched no plan row and showed on every term tab as "Note
+  // coming soon", although every one is taught in the notes. "Tenses &
+  // Sentence Structure" and "Exam Skills & Revision" have plan rows of
+  // their own, so they need no entry here.
+  english: {
+    7: {
+      'Comprehension & Summary': ['Intensive Reading', 'Extensive Reading', 'Reading Aloud', 'Using References — Dictionary & Index', 'Interpreting Charts, Maps & Graphs', 'Notices, Adverts & Summary'],
+      'Composition Writing': ['Guided Essays', 'Dictation & Spelling'],
+      'Functional Writing': ['Formal Letters', 'Notices, Adverts & Summary', 'Drama & Messages'],
+      'Literature Appreciation': ['Stories — Legends & Myths', 'Figures of Speech — Riddles, Proverbs & Idioms', 'Drama & Messages'],
+    },
+  },
   science: {
     7: {
       'The Human Body':     ['Digestive System'],

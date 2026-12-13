@@ -67,9 +67,9 @@ test('both plans cover all three terms with no empty term', () => {
 })
 
 test('the plans are the owner\'s, at the owner\'s sizes', () => {
-  assert.equal(getTermPlan('english', 7).length, 21)
+  assert.equal(getTermPlan('english', 7).length, 23)
   assert.equal(getTermPlan('science', 7).length, 16)
-  assert.deepEqual([1, 2, 3].map((t) => planTopicsForTerm(getTermPlan('english', 7), t).length), [7, 7, 7])
+  assert.deepEqual([1, 2, 3].map((t) => planTopicsForTerm(getTermPlan('english', 7), t).length), [8, 7, 8])
   assert.deepEqual([1, 2, 3].map((t) => planTopicsForTerm(getTermPlan('science', 7), t).length), [5, 5, 6])
 })
 
@@ -105,6 +105,16 @@ test('every planned Science title names real catalogue content', () => {
   assert.deepEqual(unmatched, [])
 })
 
+test('every Grade 7 English catalogue heading has a term, so none shows on every tab', () => {
+  // The old headings ("Comprehension & Summary", "Literature Appreciation"…)
+  // matched no plan row and showed on all three tabs as "Note coming soon".
+  const all = TOPICS.english[7].flatMap((t) => {
+    const subs = getSubtopics('english', 7, t) || []
+    return subs.length > 0 ? subs : [t]
+  })
+  assert.deepEqual(unplacedCatalogueTopics(getTermPlan('english', 7), all), [])
+})
+
 test('Science terms follow the textbook\'s topics, in book order', () => {
   // Term 1 = topics 1-3, Term 2 = topic 4, Term 3 = topic 5. A strand never
   // straddles two terms, and no strand comes back after a later one.
@@ -127,7 +137,8 @@ test('every English Term 1 row opens its own note, in plan order', () => {
   assert.deepEqual(
     planTopicsForTerm(getTermPlan('english', 7), 1).map((r) => r.note),
     ['1.1 Conversation and Polite Requests', '1.2 Legends and Myths', '1.3 Intensive Reading', '1.4 Nouns',
-      '1.5 Adjectives: Comparing Things', '1.6 Punctuation', '1.7 Dictation and Spelling'],
+      '1.5 Adjectives: Comparing Things', '1.6 Punctuation', '1.7 Dictation and Spelling',
+      '1.8 Tenses and Sentence Structure'],
   )
 })
 
@@ -145,7 +156,7 @@ test('every English Term 3 row opens its own note, in plan order', () => {
     planTopicsForTerm(getTermPlan('english', 7), 3).map((r) => r.note),
     ['3.1 Drama and Messages', '3.2 Extensive Reading', '3.3 Interpreting Charts, Maps and Graphs',
       '3.4 Guided Essays', '3.5 Notices, Adverts and Summary', '3.6 Active and Passive Voice',
-      '3.7 Direct and Indirect Speech'],
+      '3.7 Direct and Indirect Speech', '3.8 Exam Skills and Revision'],
   )
 })
 
@@ -177,7 +188,7 @@ test('every `note` a plan row names is a note that actually exists', () => {
       assert.ok(titles.has(row.note), `${id} "${row.title}" names a missing note: ${row.note}`)
     }
   }
-  assert.equal(named, 37, 'expected 16 Science notes + 7 English Term 1 + 6 Term 2 + 7 Term 3 notes + Conjunctions')
+  assert.equal(named, 39, 'expected 16 Science notes + 8 English Term 1 + 6 Term 2 + 8 Term 3 notes + Conjunctions')
 })
 
 test('no two plan rows open the same note', () => {
