@@ -1556,6 +1556,45 @@ Every teacher generate-studio output panel is `src/components/ui/LiveGenerationC
 
 The AI generator studios (Homework, Worksheet, Flashcards, Scheme of Work, Notes, SBA Task) save their output to `aiGenerations` the moment the model returns, but used to keep that document's id in React state only — a refresh landed the teacher on an empty form with the finished result stranded in My Library. `src/hooks/useGenerationInUrl.js` writes `?gen=<id>` (REPLACE, so Back doesn't walk through it) after a generation and, when a page loads with one, reads it back through `getGeneration` and hands `output` to the studio's `onRestore`. A `gen` that is unreadable, another tool's, not `complete`, or output-less is dropped from the URL so a dead id is not retried on every refresh; ownership is `firestore.rules`' job. **Restore shows the result, not the inputs** — input drafts are the Universal Draft Manager's (`src/hooks/draft/`), which also flushes pending edits on `pagehide` / `visibilitychange` / unmount and is governed by Settings → Advanced → "Autosave drafts" (`teacherPreferences.advanced.autosave`, default ON, read once inside `useDraftManager`). Wire a new generator by calling `rememberGeneration(id)` on success and `forgetGeneration()` when it starts over. **Create Quiz and the classic Lesson Editor** keep one localStorage draft each, written through `useDebouncedDraftWrite` (debounced, plus a synchronous write on `pagehide` / `visibilitychange` / unmount; call its `cancel()` BEFORE deleting a draft or the unmount flush writes it back) and gated by `useAutosavePreference` — the single reader of the switch, which `useDraftManager` uses too. The Lesson Editor's draft used to be written but **never read back**, under a toolbar reading "Auto-saved"; its rules now live in `features/lessons/lib/lessonDraftCore.js` (key carries the uid, 7-day TTL, "untouched" judged on content with the random slide ids stripped, an existing lesson restores only if the draft is newer than the saved copy). Create Quiz persisted `form`/`sections`/`creationMode` but dropped `parts`, which its restore then read. **The New Class form** (`features/register/lib/registerDraftCore.js`; a NEW class only — an existing one's saved document is the source of truth; "work" is class name / grade / stream, never what the editor seeds) and **Visual Studio canvas edits** (`features/visualStudio/lib/visualDraftCore.js`) use the same hook. The canvas keeps ONE draft per user — labels, title, version, instructions, follow-ups plus a whitelisted copy of the visual's metadata — and `VisualStudioPage` offers "You have an unsaved visual — Resume / Discard" on Home, because a refresh drops the Studio back to Home. **No draft is written when the working image is a `blob:` URL or a large inline image** (a cropped photo would blow the localStorage quota; a draft that cannot be restored is worse than none), so editing after "Adjust image" is not protected. A real Save to My Visuals `cancel()`s then deletes the draft. **The Assessment Paper Studio honours the switch too (2026-12)**: off stops its device draft, its cloud draft AND its library autosave (`shouldAutosaveToLibrary({autosaveEnabled})`), the status chip says autosave is off, and the paper is kept only by Save or a download. Tests: `test:visual-draft`, `test:register-draft`, `VisualStudio.draft.spec.jsx`, `ClassRegisterEditor.draft.spec.jsx`, `useGenerationInUrl.spec.jsx`, `HomeworkStudio.restore.spec.jsx`, `useDraftManager.spec.js`, `useDebouncedDraftWrite.spec.jsx`, `LessonEditor.draft.spec.jsx`, `CreateQuizV2.draft.spec.jsx`, `test:lesson-draft`.
 
+### A studio's "How this works" guide is a list of steps, not a tour (2026-12)
+
+A teacher who opens a studio for the first time used to get a form and nothing
+else; the only onboarding was the dashboard's spotlight tour. `StudioGuide`
+(`src/shared/components/StudioGuide.jsx` + `studioGuide.css`) is a panel over
+the form — bottom sheet on phones, right-hand panel from 768px — with a short
+numbered list and up to two actions. `useStudioGuide(studioId, { blocked })`
+(`src/shared/hooks/`) owns open/close: it opens by itself ONCE per device per
+studio and is recorded as seen **on open, not on close**
+(`studioGuideCore.js`, key `zedexams:studio-guide:<studioId>`), so a refresh
+cannot bring it back; unreadable storage counts as seen for the same reason.
+After that it opens only from the studio header's "How this works" button.
+
+**Lesson Plan Studio is the first and, so far, only studio wired.** Adding
+another is a steps file in that studio's `lib/` (see
+`lessonPlanStudio/lib/studioGuideContent.js`), the hook, the component and a
+header button. Pass `blocked` when the visit is not a blank first look (editing
+a saved document, a link carrying its own context).
+
+- **"Try an example" is RESOLVED from the syllabus data, never hard-coded**
+  (`lessonPlanStudio/lib/lessonExample.js`). Class lists, subject keys and
+  topic labels come from the loaded syllabi, and the form's stale-value guards
+  silently clear anything that is not on them — a literal "Grade 5 /
+  Mathematics / Fractions" would empty itself the day a syllabus was
+  re-ingested. It fills BLANKS only (a class or subject the teacher or their
+  Teaching Profile set is kept, and a chosen subject with no topics is reported
+  rather than swapped), a notice offers "Clear example" (restores the form as
+  it stood), and a failed lookup says so and changes nothing.
+- **"See a finished lesson plan" is the existing `FormatPreviewModal` sample**:
+  no model call, no usage charge. The guide closes when it opens — both
+  overlays listen for Escape (and so the Android back button), and stacked they
+  would close together.
+- **A spec that asserts on "the dialog" must mark the guide seen first**
+  (`LessonPlanStudio.spec.jsx` does so in a top-level `beforeEach`), or the
+  guide's first-visit opening is a second dialog on screen.
+
+Tests: `test:studio-guide`, `test:lesson-example`, `StudioGuide.spec.jsx`,
+`useStudioGuide.spec.jsx`, and the guide arm of `LessonPlanStudio.spec.jsx`.
+
 ### Secondary SBA (Forms 2–3, language subjects) is its own studio over the same output (2026-12)
 
 `/teacher/generate/sba-secondary` serves the ECZ "Assessment Schemes for ECSEOL

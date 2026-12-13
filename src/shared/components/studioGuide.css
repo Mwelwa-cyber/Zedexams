@@ -1,0 +1,225 @@
+/* ── StudioGuide — the in-studio "How this works" panel ─────────────────────
+ *
+ * A bottom sheet on phones, a right-hand side panel from 768px — the same two
+ * shapes as the Lesson Plan Studio's "My lessons" overlay, so a studio has one
+ * kind of overlay rather than two.
+ *
+ * Colours are the --zt-* teacher tokens (with the Terracotta values as
+ * fallbacks), so the panel follows whichever teacher theme is active without a
+ * per-theme block here.
+ */
+
+.studio-guide {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+}
+
+.studio-guide__scrim {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  background: rgba(0, 0, 0, 0.45);
+  border: 0;
+}
+
+.studio-guide__panel {
+  position: fixed;
+  inset-inline: 0;
+  bottom: 0;
+  z-index: 60;
+  max-height: 88vh;
+  display: flex;
+  flex-direction: column;
+  background: var(--zt-card, #ffffff);
+  color: var(--zt-text, #2e2a24);
+  border: 2px solid var(--zt-card-border, #0f1b2d);
+  border-bottom: none;
+  border-radius: 20px 20px 0 0;
+  box-shadow: 0 -8px 30px -12px rgba(15, 27, 45, 0.45);
+  animation: studioGuideUp 240ms cubic-bezier(0.22, 1, 0.36, 1);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+@keyframes studioGuideUp {
+  from { transform: translateY(24px); opacity: 0.6; }
+  to { transform: translateY(0); opacity: 1; }
+}
+
+@keyframes studioGuideIn {
+  from { transform: translateX(32px); opacity: 0.6; }
+  to { transform: translateX(0); opacity: 1; }
+}
+
+@media (min-width: 768px) {
+  .studio-guide__panel {
+    inset-inline: auto 0;
+    top: 0;
+    bottom: 0;
+    max-height: none;
+    width: 400px;
+    max-width: 92vw;
+    border: none;
+    border-left: 2px solid var(--zt-card-border, #0f1b2d);
+    border-radius: 0;
+    box-shadow: -10px 0 30px -12px rgba(15, 27, 45, 0.45);
+    animation: studioGuideIn 220ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .studio-guide__panel {
+    animation: none;
+  }
+}
+
+.studio-guide__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 8px 12px 18px;
+  border-bottom: 2px solid var(--zt-line, #e5ddd0);
+}
+
+.studio-guide__title {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 800;
+  line-height: 1.25;
+}
+
+.studio-guide__close {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  color: var(--zt-text-muted, #736c5f);
+}
+
+.studio-guide__close:hover,
+.studio-guide__close:focus-visible {
+  color: var(--zt-text, #2e2a24);
+  background: var(--zt-surface, #f5efe1);
+}
+
+.studio-guide__body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 18px;
+}
+
+.studio-guide__steps {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.studio-guide__step {
+  display: flex;
+  gap: 12px;
+}
+
+.studio-guide__num {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 28px;
+  height: 28px;
+  border: 2px solid var(--zt-card-border, #0f1b2d);
+  border-radius: 50%;
+  background: var(--zt-surface, #f5efe1);
+  font-size: 13px;
+  font-weight: 800;
+}
+
+.studio-guide__step-title {
+  margin: 0;
+  font-size: 14.5px;
+  font-weight: 800;
+  line-height: 1.3;
+}
+
+.studio-guide__step-text {
+  margin: 2px 0 0;
+  font-size: 13.5px;
+  line-height: 1.45;
+  color: var(--zt-text-muted, #736c5f);
+}
+
+.studio-guide__actions {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.studio-guide__btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 46px;
+  padding: 8px 16px;
+  border: 2px solid var(--zt-card-border, #0f1b2d);
+  border-radius: 12px;
+  background: var(--zt-card, #ffffff);
+  color: var(--zt-text, #2e2a24);
+  font-size: 14.5px;
+  font-weight: 800;
+  line-height: 1.2;
+  text-align: center;
+}
+
+.studio-guide__btn--primary {
+  background: var(--zt-accent, #d97757);
+  color: var(--zt-on-accent, #0f1b2d);
+  box-shadow: 0 2px 0 var(--zt-card-border, #0f1b2d);
+}
+
+.studio-guide__btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.studio-guide__note {
+  margin: -4px 0 0;
+  font-size: 12.5px;
+  line-height: 1.4;
+  color: var(--zt-text-muted, #736c5f);
+}
+
+.studio-guide__error {
+  margin: 0;
+  padding: 10px 12px;
+  border: 2px solid var(--zt-banner-border, #e0b96a);
+  border-radius: 12px;
+  background: var(--zt-banner-bg, #fff7e6);
+  color: var(--zt-banner-text, #7a4b00);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.studio-guide__done {
+  align-self: center;
+  min-height: 44px;
+  padding: 8px 16px;
+  border: 0;
+  background: transparent;
+  color: var(--zt-text, #2e2a24);
+  font-size: 14px;
+  font-weight: 800;
+  text-decoration: underline;
+}

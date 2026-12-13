@@ -2,10 +2,11 @@ import { useState, useCallback, useRef, useEffect, useMemo } from 'react'
 import '../../../shared/styles/lessonStudio.css'
 import { getFunctions, httpsCallable } from 'firebase/functions'
 import { doc, setDoc, serverTimestamp } from 'firebase/firestore'
-import { useNavigate, useParams } from 'react-router-dom'
+import { useLocation, useNavigate, useParams } from 'react-router-dom'
 import {
   BookOpen,
   ChartNoAxesColumnIncreasing,
+  CircleHelp,
   FileCheck,
   FileText,
   House,
@@ -86,6 +87,22 @@ import { usePlatformSettings } from '../../../contexts/PlatformSettingsContext'
 import useStudioAvailability from '../../../hooks/useStudioAvailability'
 import DraftRecoveryPrompt from '../../../shared/components/DraftRecoveryPrompt'
 import DraftStatusIndicator from '../../../shared/components/DraftStatusIndicator'
+import StudioGuide from '../../../shared/components/StudioGuide.jsx'
+import { useStudioGuide } from '../../../shared/hooks/useStudioGuide.js'
+import {
+  getGradesWithSubjects,
+  getSubjectsForGrade,
+  getTopicsForSubject,
+} from '../../../shared/utils/curriculumDataService.js'
+import { FormatPreviewModal } from '../components/modals/FormatPreviewModal'
+import { resolveLessonExample } from '../lib/lessonExample.js'
+import { gradeListFor } from '../lib/studioGrades.js'
+import { LESSON_PLAN_GUIDE_ID, LESSON_PLAN_GUIDE_STEPS } from '../lib/studioGuideContent.js'
+
+function todayLocalISO() {
+  const d = new Date()
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+}
 
 const functions = getFunctions(app, 'us-central1')
 const generateCallable = httpsCallable(functions, 'studioGenerateLessonPlan', { timeout: 120_000 })
@@ -820,6 +837,104 @@ export default function LessonPlanStudio() {
     })
     return () => { cancelled = true }
   }, [lessonPlanId])
+
+  // ── "How this works" guide ──────────────────────────────────────────────────
+  // Opens by itself once per device, on a blank new plan only: a teacher who
+  // came to edit a saved plan, or through a link that carries its own context
+  // (the Teaching Kit, the weekly forecast), is not looking at an empty form.
+  const { search: locationSearch } = useLocation()
+  const guide = useStudioGuide(LESSON_PLAN_GUIDE_ID, {
+    blocked: Boolean(lessonPlanId) || Boolean(locationSearch),
+  })
+  const [exampleBusy, setExampleBusy] = useState(false)
+  const [exampleError, setExampleError] = useState('')
+  // The form as it stood before "Try an example" filled it — what "Clear
+  // example" puts back. Null when no example is on screen.
+  const [exampleUndo, setExampleUndo] = useState(null)
+  const [sampleOpen, setSampleOpen] = useState(false)
+
+  const handleTryExample = useCallback(async () => {
+    const s = studioStateRef.current
+    setExampleBusy(true)
+    setExampleError('')
+    let example = null
+    try {
+      example = await resolveLessonExample(
+        {
+          curriculumMode: s.curriculumMode,
+          grade: s.lessonDetails.grade,
+          subject: s.lessonDetails.subject,
+          date: s.lessonDetails.date,
+          topic: s.topicData.topic,
+          subtopic: s.topicData.subtopic,
+          learningEnvironments: s.learningEnvironments,
+        },
+        {
+          candidateGrades: (mode) => gradeListFor(mode).map((g) => g.value),
+          getGradesWithSubjects,
+          getSubjectsForGrade,
+          getTopicsForSubject,
+          isNonTeachingDay,
+          todayISO: todayLocalISO(),
+          labelOf: cleanSubjectName,
+        },
+      )
+    } catch {
+      example = null
+    }
+    if (unmountedRef.current) return
+    setExampleBusy(false)
+    if (!example) {
+      setExampleError(
+        s.lessonDetails.subject
+          ? 'We could not find a topic for your class and subject. Pick another subject, or fill in the form yourself.'
+          : 'We could not load an example just now. Check your connection and try again, or fill in the form yourself.',
+      )
+      return
+    }
+    // Read the form again: the lookup above was async and the teacher may have
+    // typed meanwhile. The snapshot is what "Clear example" restores.
+    const now = studioStateRef.current
+    setExampleUndo({
+      curriculumMode: now.curriculumMode,
+      lessonDetails: now.lessonDetails,
+      topicData: now.topicData,
+      selectedOutcomes: now.selectedOutcomes,
+      learningEnvironments: now.learningEnvironments,
+    })
+    const topicChanged =
+      example.topic !== now.topicData.topic || example.subtopic !== now.topicData.subtopic
+    now.setCurriculumMode(example.curriculumMode)
+    now.setLessonDetails((prev) => ({
+      ...prev,
+      grade: example.grade,
+      subject: example.subject,
+      date: example.date || prev.date,
+    }))
+    if (topicChanged) {
+      // The raw setter, as the draft restore uses: the cascade helpers would
+      // clear the subtopic this is setting. The curriculum row loads when the
+      // Topic step mounts.
+      now.setTopicData({ topic: example.topic, subtopic: example.subtopic, subtopicRow: null })
+      now.setSelectedOutcomes([])
+    }
+    now.setLearningEnvironments(example.learningEnvironments)
+    now.setWizardStep(0)
+    setStudioView('form')
+    guide.closeGuide()
+  }, [guide])
+
+  const handleClearExample = useCallback(() => {
+    if (!exampleUndo) return
+    const now = studioStateRef.current
+    now.setCurriculumMode(exampleUndo.curriculumMode)
+    now.setLessonDetails(exampleUndo.lessonDetails)
+    now.setTopicData(exampleUndo.topicData)
+    now.setSelectedOutcomes(exampleUndo.selectedOutcomes)
+    now.setLearningEnvironments(exampleUndo.learningEnvironments)
+    now.setWizardStep(0)
+    setExampleUndo(null)
+  }, [exampleUndo])
 
   // ── Generate handler ──────────────────────────────────────────────────────
 
@@ -1740,6 +1855,31 @@ export default function LessonPlanStudio() {
     >
       <div className="w-full max-w-3xl mx-auto px-4 pt-3">
         <DraftRecoveryPrompt {...draft} label="lesson plan" />
+        {exampleUndo && studioView === 'form' && (
+          <div
+            role="status"
+            data-testid="example-notice"
+            className="mb-3 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 rounded-xl border-2 border-card-border bg-card px-3 py-2 text-[13px] font-semibold text-ink"
+          >
+            <span>Example filled in. Change anything you like, then press Next to carry on.</span>
+            <span className="flex items-center gap-1">
+              <button
+                type="button"
+                onClick={handleClearExample}
+                className="min-h-[44px] px-2 text-[13px] font-bold underline"
+              >
+                Clear example
+              </button>
+              <button
+                type="button"
+                onClick={() => setExampleUndo(null)}
+                className="min-h-[44px] px-2 text-[13px] font-bold underline"
+              >
+                Keep it
+              </button>
+            </span>
+          </div>
+        )}
       </div>
       <StudioShell
         view={studioView}
@@ -1779,6 +1919,14 @@ export default function LessonPlanStudio() {
                 >
                   <ChartNoAxesColumnIncreasing size={15} aria-hidden="true" />
                   My lessons
+                </button>
+                <button
+                  type="button"
+                  onClick={guide.openGuide}
+                  className="lps-btn-ghost min-h-[36px] px-3 py-1.5 text-[12px]"
+                >
+                  <CircleHelp size={15} aria-hidden="true" />
+                  How this works
                 </button>
               </>
             ) : null}
@@ -1928,6 +2076,35 @@ export default function LessonPlanStudio() {
           </div>
         </div>
       )}
+
+      <StudioGuide
+        open={guide.open}
+        onClose={guide.closeGuide}
+        title="How the Lesson Plan Studio works"
+        steps={LESSON_PLAN_GUIDE_STEPS}
+        primary={{
+          label: 'Try an example',
+          busyLabel: 'Finding an example…',
+          busy: exampleBusy,
+          note: 'Fills in a class, subject and topic for you. You can change or clear them.',
+          onClick: handleTryExample,
+        }}
+        secondary={{
+          label: 'See a finished lesson plan',
+          note: 'A ready-made sample. It does not use one of your generations.',
+          // One overlay at a time: both listen for Escape (and the Android
+          // back button), so stacked they would close together.
+          onClick: () => { guide.closeGuide(); setSampleOpen(true) },
+        }}
+        error={exampleError}
+      />
+      <FormatPreviewModal
+        format={sampleOpen ? (studioState.formatOptions.format || 'modern') : null}
+        curriculumMode={studioState.curriculumMode ?? 'cbc'}
+        advanced={studioState.formatOptions.advanced}
+        formatOptions={studioState.formatOptions}
+        onClose={() => setSampleOpen(false)}
+      />
 
       <DuplicateLessonModal
         open={!!dupModal}
