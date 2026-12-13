@@ -79,15 +79,13 @@ const ENGLISH_7 = [
   { term: 2, title: 'Formal Letters', icon: '✉️', strand: 'writing', note: '2.5 Formal Letters' },
   { term: 2, title: 'Adverbs', icon: '🏃', strand: 'structure', note: '2.6 Adverbs' },
   { term: 2, title: 'Conjunctions — Joining Words', icon: '🔗', strand: 'structure', note: 'Conjunctions — the joining words 🔗' },
-  // Term 3 has no notes yet. These rows carry no `note` and say
-  // "Note coming soon", which is true.
-  { term: 3, title: 'Drama & Messages', icon: '🎭', strand: 'speaking' },
-  { term: 3, title: 'Extensive Reading', icon: '📚', strand: 'reading' },
-  { term: 3, title: 'Interpreting Charts, Maps & Graphs', icon: '📊', strand: 'reading' },
-  { term: 3, title: 'Guided Essays', icon: '📝', strand: 'writing' },
-  { term: 3, title: 'Notices, Adverts & Summary', icon: '📋', strand: 'writing' },
-  { term: 3, title: 'Active & Passive Voice', icon: '🔄', strand: 'structure' },
-  { term: 3, title: 'Direct & Indirect Speech', icon: '💬', strand: 'structure' },
+  { term: 3, title: 'Drama & Messages', icon: '🎭', strand: 'speaking', note: '3.1 Drama and Messages' },
+  { term: 3, title: 'Extensive Reading', icon: '📚', strand: 'reading', note: '3.2 Extensive Reading' },
+  { term: 3, title: 'Interpreting Charts, Maps & Graphs', icon: '📊', strand: 'reading', note: '3.3 Interpreting Charts, Maps and Graphs' },
+  { term: 3, title: 'Guided Essays', icon: '📝', strand: 'writing', note: '3.4 Guided Essays' },
+  { term: 3, title: 'Notices, Adverts & Summary', icon: '📋', strand: 'writing', note: '3.5 Notices, Adverts and Summary' },
+  { term: 3, title: 'Active & Passive Voice', icon: '🔄', strand: 'structure', note: '3.6 Active and Passive Voice' },
+  { term: 3, title: 'Direct & Indirect Speech', icon: '💬', strand: 'structure', note: '3.7 Direct and Indirect Speech' },
 ]
 
 // `note` names the published note this row opens.

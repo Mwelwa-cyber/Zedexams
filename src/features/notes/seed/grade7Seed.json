@@ -25391,6 +25391,5079 @@
       ]
     },
     {
+      "seedKey": "g7eng_n_3_1",
+      "title": "3.1 Drama and Messages",
+      "subject": "English",
+      "grade": "7",
+      "blocks": [
+        {
+          "id": "gl",
+          "type": "glossary",
+          "entries": [
+            {
+              "word": "script",
+              "meaning": "The written words of a play, with the names of the characters and what they say 📜",
+              "how": "Actors read the script and learn their lines before they perform.",
+              "examples": [
+                "Mulenga learnt her lines from the **script**."
+              ]
+            },
+            {
+              "word": "character",
+              "meaning": "A person or animal in a play or story 🎭",
+              "how": "Each actor plays one character.",
+              "examples": [
+                "Kabwe played the **character** of the old farmer."
+              ]
+            },
+            {
+              "word": "stage directions",
+              "meaning": "Words in brackets that tell actors what to do or how to speak 🎬",
+              "how": "Stage directions are not read aloud. The actors do what they say.",
+              "examples": [
+                "(She walks to the door slowly.)"
+              ]
+            },
+            {
+              "word": "projection",
+              "meaning": "Speaking loudly and clearly so that people at the back can hear you 📢",
+              "how": "Good projection comes from breathing deeply, not from shouting.",
+              "examples": [
+                "Use voice **projection** so the whole hall can hear you."
+              ]
+            },
+            {
+              "word": "articulation",
+              "meaning": "Saying each sound and word clearly 👄",
+              "how": "Open your mouth and move your lips and tongue so every word is clear.",
+              "examples": [
+                "Clear **articulation** helps the audience follow the play."
+              ]
+            },
+            {
+              "word": "message",
+              "meaning": "Information that one person passes to another 📨",
+              "how": "A message can be spoken, written on paper or sent by phone.",
+              "examples": [
+                "Please give this **message** to your mother."
+              ]
+            }
+          ]
+        },
+        {
+          "id": "ob1",
+          "type": "objectives",
+          "items": [
+            "Read and follow a simple play script with stage directions.",
+            "Perform in a play using voice projection, stress, articulation and gestures.",
+            "Pass on a spoken message correctly.",
+            "Write a short, clear message that answers who, what, when and where."
+          ]
+        },
+        {
+          "id": "p1",
+          "type": "paragraph",
+          "text": "A play is a story that is acted out for an audience. The actors speak the words written in the [[script]]. To act well, you use your voice, your face and your body. In this note you will also learn how to pass on and write a [[message]], a skill you will use at home, at school and at work."
+        },
+        {
+          "id": "th1",
+          "type": "think",
+          "lines": [
+            "Have you ever acted in a play at assembly or watched a drama on television? What made the best actor stand out?"
+          ]
+        },
+        {
+          "id": "h1",
+          "type": "heading",
+          "level": 2,
+          "text": "The parts of a play 🎭"
+        },
+        {
+          "id": "tb1",
+          "type": "table",
+          "headers": [
+            "Part",
+            "What it means"
+          ],
+          "rows": [
+            {
+              "cells": [
+                "Title",
+                "The name of the play"
+              ]
+            },
+            {
+              "cells": [
+                "Characters",
+                "The people or animals in the play, listed at the top"
+              ]
+            },
+            {
+              "cells": [
+                "Scene",
+                "One part of the play that happens in one place and time"
+              ]
+            },
+            {
+              "cells": [
+                "Dialogue",
+                "The words the characters say to each other"
+              ]
+            },
+            {
+              "cells": [
+                "Stage directions",
+                "Words in brackets that tell the actors what to do"
+              ]
+            },
+            {
+              "cells": [
+                "Audience",
+                "The people who watch the play"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "ki1",
+          "type": "keyidea",
+          "text": "In a script, the character's name comes first, then a colon, then the words they say. No speech marks are used."
+        },
+        {
+          "id": "ex1",
+          "type": "picture",
+          "caption": "Sample script: The Lost Goat",
+          "lines": [
+            "Characters: Grandmother, Chanda (a boy), Natasha (his sister), Mr Banda (a neighbour)",
+            "Scene: Outside Grandmother's house in the morning.",
+            "Grandmother: (worried) Chanda! Where is the brown goat?",
+            "Chanda: (rubbing his eyes) I tied it to the mango tree last night, Grandmother.",
+            "Natasha: (pointing to the road) Look! Mr Banda is coming with something.",
+            "Mr Banda: (laughing) Good morning! I found this goat eating my maize.",
+            "Grandmother: (shaking her head) Chanda, next time tie the rope properly.",
+            "Chanda: (looking down) I am sorry, Grandmother. I will be more careful."
+          ]
+        },
+        {
+          "id": "pr1",
+          "type": "practice",
+          "q": "In the script, which words are stage directions?",
+          "options": [
+            {
+              "text": "Grandmother:",
+              "correct": false
+            },
+            {
+              "text": "(worried)",
+              "correct": true
+            },
+            {
+              "text": "Where is the brown goat?",
+              "correct": false
+            }
+          ],
+          "correctNote": "✓ Correct! Stage directions are in brackets and tell the actor how to speak or act."
+        },
+        {
+          "id": "mk1",
+          "type": "mistake",
+          "wrong": "Writing a script like a story: Chanda said, “I tied it to the mango tree.”",
+          "correct": "In a script, write the character's name and a colon, with no speech marks: **Chanda:** I tied it to the mango tree."
+        },
+        {
+          "id": "h2",
+          "type": "heading",
+          "level": 2,
+          "text": "How to act well 🌟"
+        },
+        {
+          "id": "p2",
+          "type": "paragraph",
+          "text": "A good actor uses the voice and the body together. Remember these skills."
+        },
+        {
+          "id": "tb2",
+          "type": "table",
+          "headers": [
+            "Skill",
+            "What to do"
+          ],
+          "rows": [
+            {
+              "cells": [
+                "Voice projection",
+                "Breathe deeply and speak loudly enough for the back row to hear"
+              ]
+            },
+            {
+              "cells": [
+                "Articulation",
+                "Say every word clearly; do not mumble or swallow the ends of words"
+              ]
+            },
+            {
+              "cells": [
+                "Stress",
+                "Make the important word in a sentence a little stronger"
+              ]
+            },
+            {
+              "cells": [
+                "Pace",
+                "Speak slowly enough to be understood; pause before important lines"
+              ]
+            },
+            {
+              "cells": [
+                "Facial expression",
+                "Show the feeling on your face: happy, sad, angry, surprised"
+              ]
+            },
+            {
+              "cells": [
+                "Gestures",
+                "Use your hands and body to show what you mean"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "pic1",
+          "type": "image",
+          "url": "/notes/g7-eng-3-1-mime.jpg",
+          "caption": "Acting out a play in class",
+          "size": "small"
+        },
+        {
+          "id": "t1",
+          "type": "tip",
+          "lines": [
+            "[[projection]] is not shouting. Stand tall, take a deep breath and send your voice to the back of the room."
+          ]
+        },
+        {
+          "id": "pr2",
+          "type": "practice",
+          "q": "Bwalya says her lines so softly that the people at the back cannot hear. What does she need?",
+          "options": [
+            {
+              "text": "better voice projection",
+              "correct": true
+            },
+            {
+              "text": "more stage directions",
+              "correct": false
+            },
+            {
+              "text": "a longer script",
+              "correct": false
+            }
+          ],
+          "correctNote": "✓ Correct! Projection means speaking loudly and clearly enough for everyone to hear."
+        },
+        {
+          "id": "h3",
+          "type": "heading",
+          "level": 2,
+          "text": "Stress changes meaning 🔊"
+        },
+        {
+          "id": "p3",
+          "type": "paragraph",
+          "text": "When you put stress on a different word, the meaning of the sentence changes a little."
+        },
+        {
+          "id": "b1",
+          "type": "bullets",
+          "items": [
+            "**I** did not take the goat. (Someone else took it.)",
+            "I did not take the **goat**. (I took something else.)",
+            "I did **not** take the goat. (I am saying no strongly.)"
+          ]
+        },
+        {
+          "id": "h4",
+          "type": "heading",
+          "level": 3,
+          "text": "Mime and gestures 🤫"
+        },
+        {
+          "id": "p4",
+          "type": "paragraph",
+          "text": "In a mime, the actor tells the story with actions only, and no words. Your face and body must do all the talking."
+        },
+        {
+          "id": "b2",
+          "type": "bullets",
+          "items": [
+            "Pretending to pound maize with a pestle.",
+            "Rubbing your arms to show that you are cold.",
+            "Wiping your forehead to show that you are hot or tired."
+          ]
+        },
+        {
+          "id": "h5",
+          "type": "heading",
+          "level": 2,
+          "text": "Getting ready to perform 📋"
+        },
+        {
+          "id": "fl1",
+          "type": "flow",
+          "steps": [
+            {
+              "text": "Read the script",
+              "note": "understand the story and your character"
+            },
+            {
+              "text": "Learn your lines",
+              "note": "know what you say and when"
+            },
+            {
+              "text": "Rehearse",
+              "note": "practise together many times"
+            },
+            {
+              "text": "Perform",
+              "note": "face the audience and speak clearly"
+            }
+          ]
+        },
+        {
+          "id": "mk2",
+          "type": "mistake",
+          "wrong": "Turning your back to the audience while you speak.",
+          "correct": "Always face the audience, or stand sideways, so they can see your face and hear your voice."
+        },
+        {
+          "id": "h6",
+          "type": "heading",
+          "level": 2,
+          "text": "Passing on a spoken message 🗣️"
+        },
+        {
+          "id": "p5",
+          "type": "paragraph",
+          "text": "Sometimes a person asks you to pass a [[message]] to someone else. Listen carefully, repeat it back to check, and then pass it on with the same meaning."
+        },
+        {
+          "id": "ex2",
+          "type": "picture",
+          "caption": "A spoken message",
+          "lines": [
+            "Mrs Phiri: “Mwila, please tell your father that the meeting at the clinic will be on Thursday at two o'clock.”",
+            "Mwila (at home): “Father, Mrs Phiri asked me to tell you that the meeting at the clinic will be on Thursday at two o'clock.”"
+          ]
+        },
+        {
+          "id": "t2",
+          "type": "tip",
+          "lines": [
+            "Before you leave, repeat the message to the speaker: “So the meeting is on Thursday at two?” This helps you remember it correctly."
+          ]
+        },
+        {
+          "id": "h7",
+          "type": "heading",
+          "level": 2,
+          "text": "Writing a message ✍️"
+        },
+        {
+          "id": "p6",
+          "type": "paragraph",
+          "text": "A written message must be short and clear. It answers these questions."
+        },
+        {
+          "id": "tb3",
+          "type": "table",
+          "headers": [
+            "Question",
+            "Example"
+          ],
+          "rows": [
+            {
+              "cells": [
+                "Who is it for?",
+                "Dear Mrs Mumba,"
+              ]
+            },
+            {
+              "cells": [
+                "What is the message?",
+                "Natasha is sick and cannot come to school."
+              ]
+            },
+            {
+              "cells": [
+                "When or where?",
+                "today, Monday 3rd March"
+              ]
+            },
+            {
+              "cells": [
+                "Who is it from?",
+                "Mrs Zulu (Natasha's mother)"
+              ]
+            },
+            {
+              "cells": [
+                "Time written",
+                "7:00 a.m."
+              ]
+            }
+          ]
+        },
+        {
+          "id": "ex3",
+          "type": "picture",
+          "caption": "Sample written message",
+          "lines": [
+            "Monday, 7:00 a.m.",
+            "Dear Mrs Mumba,",
+            "Kindly tell the class teacher that Natasha is not able to come to school today because she is sick. I am taking her to the clinic.",
+            "Mrs Zulu"
+          ]
+        },
+        {
+          "id": "h8",
+          "type": "heading",
+          "level": 3,
+          "text": "Taking down a phone message 📞"
+        },
+        {
+          "id": "p7",
+          "type": "paragraph",
+          "text": "When someone calls for a person who is not at home, write the message down at once."
+        },
+        {
+          "id": "nm1",
+          "type": "numbers",
+          "items": [
+            "Write the name of the caller.",
+            "Write who the message is for.",
+            "Write the message in a few clear words.",
+            "Write the caller's phone number if they want a call back.",
+            "Write the date and time of the call."
+          ]
+        },
+        {
+          "id": "pic2",
+          "type": "image",
+          "url": "/notes/g7-eng-3-1-phone-message.jpg",
+          "caption": "Taking down a phone message",
+          "size": "small"
+        },
+        {
+          "id": "ex4",
+          "type": "picture",
+          "caption": "Phone message",
+          "lines": [
+            "For: Father",
+            "From: Uncle Kelvin",
+            "Message: He will arrive at the bus station tomorrow at 10 a.m. Please meet him there.",
+            "Call back: 0977 000 000",
+            "Taken by: Chipo, Tuesday 4 p.m."
+          ]
+        },
+        {
+          "id": "pr3",
+          "type": "practice",
+          "q": "Which detail is missing from this message? “Uncle Kelvin called. He will arrive tomorrow. From Chipo.”",
+          "options": [
+            {
+              "text": "who called",
+              "correct": false
+            },
+            {
+              "text": "who took the message",
+              "correct": false
+            },
+            {
+              "text": "the time and place he will arrive",
+              "correct": true
+            }
+          ],
+          "correctNote": "✓ Correct! The reader needs to know when and where to meet Uncle Kelvin."
+        },
+        {
+          "id": "mk3",
+          "type": "mistake",
+          "wrong": "A message that is too long: “Hello Father, today a man called, I think it was Uncle Kelvin, and he was talking about many things...”",
+          "correct": "Keep only what matters: **Uncle Kelvin called. He arrives at the bus station tomorrow at 10 a.m.**"
+        },
+        {
+          "id": "h9",
+          "type": "heading",
+          "level": 2,
+          "text": "Words to know 📖"
+        },
+        {
+          "id": "kt1",
+          "type": "keyterms",
+          "rows": [
+            {
+              "term": "Script",
+              "def": "the written words of a play"
+            },
+            {
+              "term": "Stage directions",
+              "def": "words in brackets that tell actors what to do"
+            },
+            {
+              "term": "Projection",
+              "def": "speaking loudly and clearly for all to hear"
+            },
+            {
+              "term": "Articulation",
+              "def": "saying each word clearly"
+            },
+            {
+              "term": "Message",
+              "def": "information passed from one person to another"
+            }
+          ]
+        },
+        {
+          "id": "su1",
+          "type": "summary",
+          "items": [
+            "A script lists the characters, then each name, a colon and the words they say.",
+            "Stage directions in brackets tell actors how to act or speak; they are not read aloud.",
+            "Act well with projection, articulation, stress, facial expression and gestures.",
+            "Pass on a spoken message with the same meaning; repeat it back to check.",
+            "A written message says who it is for, what, when and where, and who it is from."
+          ]
+        },
+        {
+          "id": "h10",
+          "type": "heading",
+          "level": 2,
+          "text": "Check yourself ✏️"
+        },
+        {
+          "id": "sc1",
+          "type": "sectioncheck",
+          "q": "In a play script, what comes right after the character's name?",
+          "options": [
+            {
+              "text": "speech marks",
+              "correct": false
+            },
+            {
+              "text": "a colon",
+              "correct": true
+            },
+            {
+              "text": "a full stop",
+              "correct": false
+            }
+          ],
+          "remediation": {
+            "explain": "In a [[script]], write the name, then a colon, then the words. No speech marks.",
+            "example": "Mr Banda: Good morning!",
+            "retryQ": "Try again: Which line is written correctly as a script?",
+            "retryOptions": [
+              {
+                "text": "Natasha said, “Look!”",
+                "correct": false
+              },
+              {
+                "text": "Natasha: Look!",
+                "correct": true
+              },
+              {
+                "text": "“Look!” Natasha:",
+                "correct": false
+              }
+            ],
+            "retryHint": "Hint: name, colon, words."
+          }
+        },
+        {
+          "id": "sc2",
+          "type": "sectioncheck",
+          "q": "“(She sits down sadly.)” What is this part of a script called?",
+          "options": [
+            {
+              "text": "dialogue",
+              "correct": false
+            },
+            {
+              "text": "a stage direction",
+              "correct": true
+            },
+            {
+              "text": "the title",
+              "correct": false
+            }
+          ],
+          "remediation": {
+            "explain": "[[stage directions]] are in brackets and tell the actor what to do.",
+            "example": "(He picks up the hoe.)",
+            "retryQ": "Try again: Stage directions are written",
+            "retryOptions": [
+              {
+                "text": "in brackets",
+                "correct": true
+              },
+              {
+                "text": "in speech marks",
+                "correct": false
+              },
+              {
+                "text": "at the end of the play",
+                "correct": false
+              }
+            ],
+            "retryHint": "Hint: look for the round brackets."
+          }
+        },
+        {
+          "id": "sc3",
+          "type": "sectioncheck",
+          "q": "Which message is the clearest?",
+          "options": [
+            {
+              "text": "Come soon.",
+              "correct": false
+            },
+            {
+              "text": "Please come to the school hall on Friday at 9 a.m. From Mr Tembo.",
+              "correct": true
+            },
+            {
+              "text": "Mr Tembo said something about Friday.",
+              "correct": false
+            }
+          ],
+          "remediation": {
+            "explain": "A good [[message]] says what, when, where and who it is from.",
+            "example": "Choir practice is on Wednesday at 3 p.m. in Room 5. From Mrs Lungu.",
+            "retryQ": "Try again: A good message must say",
+            "retryOptions": [
+              {
+                "text": "who it is from and when",
+                "correct": true
+              },
+              {
+                "text": "a long story",
+                "correct": false
+              },
+              {
+                "text": "only the date",
+                "correct": false
+              }
+            ],
+            "retryHint": "Hint: who, what, when, where."
+          }
+        },
+        {
+          "id": "qc1",
+          "type": "quickcheck",
+          "level": "Easy",
+          "q": "Name three things a good actor does with the voice.",
+          "a": "Projection (speaks loudly enough), articulation (speaks clearly), stress (makes important words stronger)."
+        },
+        {
+          "id": "qc2",
+          "type": "quickcheck",
+          "level": "Medium",
+          "q": "Turn this into script form: Mutale said to her friend, “Let us go to the river.”",
+          "a": "Mutale: Let us go to the river."
+        },
+        {
+          "id": "qc3",
+          "type": "quickcheck",
+          "level": "Medium",
+          "q": "You cannot go to choir practice because you are going to a funeral. Write a short message to your choir teacher.",
+          "a": "Possible answer: Dear Mr Lungu, Kindly excuse me from choir practice today. I am going to a funeral with my family. Bupe, Wednesday 8 a.m."
+        },
+        {
+          "id": "qc4",
+          "type": "quickcheck",
+          "level": "Hard",
+          "q": "Write a short script of four lines between a shopkeeper and a learner buying a pen. Add one stage direction.",
+          "a": "Possible answer: Learner: Good afternoon. How much is this pen? Shopkeeper: (smiling) It is five kwacha. Learner: Here is the money, thank you. Shopkeeper: Thank you, come again."
+        },
+        {
+          "id": "qz1",
+          "type": "quiz",
+          "quizKey": "3.1 Drama and Messages",
+          "quizTitle": "3.1 Drama and Messages — Practice Quiz",
+          "questionCount": 10
+        },
+        {
+          "id": "xm1",
+          "type": "exam",
+          "q": "Exam alert: expect questions on the parts of a script, what stage directions are, and writing a short message with all the needed details.",
+          "a": "Name, colon, words. Stage directions in brackets. A message answers who, what, when, where and who it is from."
+        }
+      ]
+    },
+    {
+      "seedKey": "g7eng_n_3_2",
+      "title": "3.2 Extensive Reading",
+      "subject": "English",
+      "grade": "7",
+      "blocks": [
+        {
+          "id": "gl",
+          "type": "glossary",
+          "entries": [
+            {
+              "word": "extensive reading",
+              "meaning": "Reading a lot of different things, mostly for enjoyment and general knowledge 📚",
+              "how": "You read whole books, newspapers and magazines without stopping at every word.",
+              "examples": [
+                "Reading a story book at home every evening is **extensive reading**."
+              ]
+            },
+            {
+              "word": "intensive reading",
+              "meaning": "Reading a short text slowly and carefully to understand every detail 🔎",
+              "how": "This is what you do with a comprehension passage in class.",
+              "examples": [
+                "We did **intensive reading** of the passage and answered questions."
+              ]
+            },
+            {
+              "word": "skim",
+              "meaning": "To read quickly to get the main idea ⚡",
+              "how": "Look at the title, headings, pictures and first sentences.",
+              "examples": [
+                "I **skimmed** the newspaper to see what the main stories were."
+              ]
+            },
+            {
+              "word": "scan",
+              "meaning": "To look quickly through a text for one particular fact 🎯",
+              "how": "Your eyes move fast, looking for a name, date or number.",
+              "examples": [
+                "She **scanned** the timetable for the time of the bus."
+              ]
+            },
+            {
+              "word": "infer",
+              "meaning": "To work something out from clues when the writer does not say it directly 🧠",
+              "how": "Use what the text says and what you already know.",
+              "examples": [
+                "“Her eyes were red and her cheeks were wet.” We **infer** that she was crying."
+              ]
+            },
+            {
+              "word": "silent reading",
+              "meaning": "Reading with your eyes only, without saying the words aloud 🤫",
+              "how": "Silent reading is faster than reading aloud.",
+              "examples": [
+                "During **silent reading**, the library was very quiet."
+              ]
+            }
+          ]
+        },
+        {
+          "id": "ob1",
+          "type": "objectives",
+          "items": [
+            "Explain the difference between intensive and extensive reading.",
+            "Read silently and quickly with understanding.",
+            "Skim for the main idea and scan for particular facts.",
+            "Find facts stated directly and infer facts that are not stated."
+          ]
+        },
+        {
+          "id": "p1",
+          "type": "paragraph",
+          "text": "[[extensive reading]] means reading widely: story books, newspapers, magazines, notices and books from other subjects. The more you read, the more words you learn and the better you become at English and every other subject."
+        },
+        {
+          "id": "th1",
+          "type": "think",
+          "lines": [
+            "What was the last thing you read just because you wanted to? A story, a newspaper, a message on a phone?"
+          ]
+        },
+        {
+          "id": "h1",
+          "type": "heading",
+          "level": 2,
+          "text": "Two kinds of reading 📖"
+        },
+        {
+          "id": "tb1",
+          "type": "table",
+          "headers": [
+            "",
+            "Intensive reading",
+            "Extensive reading"
+          ],
+          "rows": [
+            {
+              "cells": [
+                "What you read",
+                "A short passage",
+                "Long texts: whole books, newspapers"
+              ]
+            },
+            {
+              "cells": [
+                "Speed",
+                "Slow and careful",
+                "Faster, for the main ideas"
+              ]
+            },
+            {
+              "cells": [
+                "Purpose",
+                "To understand every detail and answer questions",
+                "For enjoyment and general knowledge"
+              ]
+            },
+            {
+              "cells": [
+                "Where",
+                "Mostly in class",
+                "At home, in the library, anywhere"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "pr1",
+          "type": "practice",
+          "q": "Natasha reads a whole story book at home over the weekend for fun. This is",
+          "options": [
+            {
+              "text": "intensive reading",
+              "correct": false
+            },
+            {
+              "text": "extensive reading",
+              "correct": true
+            },
+            {
+              "text": "reading aloud",
+              "correct": false
+            }
+          ],
+          "correctNote": "✓ Correct! Reading a whole book for enjoyment is extensive reading."
+        },
+        {
+          "id": "h2",
+          "type": "heading",
+          "level": 2,
+          "text": "Things you can read 🗞️"
+        },
+        {
+          "id": "b1",
+          "type": "bullets",
+          "items": [
+            "Story books: folk tales, adventure stories, books about heroes.",
+            "Newspapers and magazines: news, sport, health and farming pages.",
+            "Notices and posters: on the school notice board, at the clinic, at the market.",
+            "Books from other subjects: Science, Social Studies, Agriculture.",
+            "Instructions: on a medicine packet, a seed packet or a recipe."
+          ]
+        },
+        {
+          "id": "pic1",
+          "type": "image",
+          "url": "/notes/g7-eng-3-2-library.jpg",
+          "caption": "Reading silently in the library",
+          "size": "small"
+        },
+        {
+          "id": "t1",
+          "type": "tip",
+          "lines": [
+            "Join your school or community library. Try to read for at least fifteen minutes every day."
+          ]
+        },
+        {
+          "id": "h3",
+          "type": "heading",
+          "level": 2,
+          "text": "Good silent reading habits 🤫"
+        },
+        {
+          "id": "p2",
+          "type": "paragraph",
+          "text": "[[silent reading]] helps you read faster and understand more. Good readers have these habits."
+        },
+        {
+          "id": "tb2",
+          "type": "table",
+          "headers": [
+            "Do",
+            "Do not"
+          ],
+          "rows": [
+            {
+              "cells": [
+                "Read with your eyes only",
+                "Move your lips or whisper the words"
+              ]
+            },
+            {
+              "cells": [
+                "Read groups of words together",
+                "Read one word at a time"
+              ]
+            },
+            {
+              "cells": [
+                "Keep your head still and move your eyes",
+                "Point at every word with your finger"
+              ]
+            },
+            {
+              "cells": [
+                "Read on and guess a new word from the sentence",
+                "Stop at every new word"
+              ]
+            },
+            {
+              "cells": [
+                "Sit up straight in good light",
+                "Read in the dark or lying flat"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "mk1",
+          "type": "mistake",
+          "wrong": "Pointing at each word with a finger and whispering it.",
+          "correct": "This slows you down. Let your eyes move along the line and read words in groups: **the old man / walked slowly / to the market**."
+        },
+        {
+          "id": "pr2",
+          "type": "practice",
+          "q": "Which habit helps you read faster?",
+          "options": [
+            {
+              "text": "moving your lips",
+              "correct": false
+            },
+            {
+              "text": "reading groups of words together",
+              "correct": true
+            },
+            {
+              "text": "stopping at every new word",
+              "correct": false
+            }
+          ],
+          "correctNote": "✓ Correct! Reading in groups of words is faster than one word at a time."
+        },
+        {
+          "id": "h4",
+          "type": "heading",
+          "level": 2,
+          "text": "Skimming and scanning ⚡🎯"
+        },
+        {
+          "id": "tb3",
+          "type": "table",
+          "headers": [
+            "",
+            "Skimming",
+            "Scanning"
+          ],
+          "rows": [
+            {
+              "cells": [
+                "Purpose",
+                "To get the main idea",
+                "To find one fact"
+              ]
+            },
+            {
+              "cells": [
+                "How",
+                "Read the title, headings, first sentences and pictures",
+                "Move your eyes fast, looking for a name, date or number"
+              ]
+            },
+            {
+              "cells": [
+                "Example",
+                "Skim a newspaper story to see what it is about",
+                "Scan a bus timetable for the time to Kabwe"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "ki1",
+          "type": "keyidea",
+          "text": "Skim for the main idea. Scan for one fact. Both are fast reading."
+        },
+        {
+          "id": "pr3",
+          "type": "practice",
+          "q": "You want to find the date of the school sports day on a long notice. You should",
+          "options": [
+            {
+              "text": "skim",
+              "correct": false
+            },
+            {
+              "text": "scan",
+              "correct": true
+            },
+            {
+              "text": "read every word slowly",
+              "correct": false
+            }
+          ],
+          "correctNote": "✓ Correct! To find one fact, such as a date, you scan."
+        },
+        {
+          "id": "h5",
+          "type": "heading",
+          "level": 2,
+          "text": "Reading from other subjects 🔬"
+        },
+        {
+          "id": "p3",
+          "type": "paragraph",
+          "text": "Extensive reading includes books from Science and Social Studies. Read this Science passage silently, then answer the questions."
+        },
+        {
+          "id": "ex1",
+          "type": "picture",
+          "caption": "Passage: Preventing Malaria",
+          "lines": [
+            "Malaria is a dangerous disease that kills many people in Zambia every year, especially young children. It is spread by the female Anopheles mosquito. When an infected mosquito bites a person, it passes a tiny parasite into the blood.",
+            "Mosquitoes lay their eggs in stagnant water, such as puddles, old tins and blocked drains. They rest in tall grass and bushes during the day and bite mostly at night.",
+            "We can prevent malaria in four main ways. First, sleep under a treated mosquito net every night. Second, clear tall grass and bushes around the house. Third, drain stagnant water and throw away old containers. Finally, allow health workers to spray the inside walls of the house.",
+            "Anyone who has a fever, a headache and shivers should go to the clinic quickly for a test. Malaria can be treated if it is found early."
+          ]
+        },
+        {
+          "id": "pic2",
+          "type": "image",
+          "url": "/notes/g7-eng-3-2-malaria.jpg",
+          "caption": "Reading from other subjects: how to prevent malaria",
+          "size": "small"
+        },
+        {
+          "id": "h6",
+          "type": "heading",
+          "level": 2,
+          "text": "Stated facts and inferred facts 🧠"
+        },
+        {
+          "id": "p4",
+          "type": "paragraph",
+          "text": "Some answers are **stated directly** in the text. You can point to the words. Other answers are not written; you must [[infer]] them from clues."
+        },
+        {
+          "id": "tb4",
+          "type": "table",
+          "headers": [
+            "Question",
+            "Answer",
+            "Type"
+          ],
+          "rows": [
+            {
+              "cells": [
+                "Which mosquito spreads malaria?",
+                "The female Anopheles mosquito.",
+                "Stated directly"
+              ]
+            },
+            {
+              "cells": [
+                "Where do mosquitoes lay their eggs?",
+                "In stagnant water.",
+                "Stated directly"
+              ]
+            },
+            {
+              "cells": [
+                "Why should we throw away old tins?",
+                "Rain water collects in them and mosquitoes can lay eggs there.",
+                "Inferred"
+              ]
+            },
+            {
+              "cells": [
+                "Why do we sleep under a net at night?",
+                "Mosquitoes bite mostly at night.",
+                "Inferred"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "t2",
+          "type": "tip",
+          "lines": [
+            "For an inference question, look for clues in the text and add what you already know. Then explain with “because”."
+          ]
+        },
+        {
+          "id": "pr4",
+          "type": "practice",
+          "q": "“Mosquitoes bite mostly at night.” What can we infer?",
+          "options": [
+            {
+              "text": "Nets are most useful at night.",
+              "correct": true
+            },
+            {
+              "text": "Mosquitoes like sunlight.",
+              "correct": false
+            },
+            {
+              "text": "Malaria only happens in the day.",
+              "correct": false
+            }
+          ],
+          "correctNote": "✓ Correct! If they bite at night, a net over the bed protects us while we sleep."
+        },
+        {
+          "id": "h7",
+          "type": "heading",
+          "level": 2,
+          "text": "Keeping a reading log 📝"
+        },
+        {
+          "id": "p5",
+          "type": "paragraph",
+          "text": "A reading log is a record of what you read. It helps you remember books and see how much you are reading."
+        },
+        {
+          "id": "tb5",
+          "type": "table",
+          "headers": [
+            "Date",
+            "Title",
+            "Kind of text",
+            "What it was about",
+            "My opinion"
+          ],
+          "rows": [
+            {
+              "cells": [
+                "2nd March",
+                "The Lost Goat",
+                "Story",
+                "A boy loses his grandmother's goat",
+                "Funny, 4 stars"
+              ]
+            },
+            {
+              "cells": [
+                "5th March",
+                "Clinic notice",
+                "Notice",
+                "Free malaria tests on Friday",
+                "Useful"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "h8",
+          "type": "heading",
+          "level": 3,
+          "text": "Writing a short book review"
+        },
+        {
+          "id": "nm1",
+          "type": "numbers",
+          "items": [
+            "Write the title and the author.",
+            "Say what kind of book it is.",
+            "Tell the main idea in two or three sentences, without giving away the ending.",
+            "Say what you liked or did not like, and why."
+          ]
+        },
+        {
+          "id": "h9",
+          "type": "heading",
+          "level": 2,
+          "text": "Words to know 📖"
+        },
+        {
+          "id": "kt1",
+          "type": "keyterms",
+          "rows": [
+            {
+              "term": "Extensive reading",
+              "def": "reading widely, mostly for enjoyment"
+            },
+            {
+              "term": "Intensive reading",
+              "def": "reading a short text carefully for details"
+            },
+            {
+              "term": "Skim",
+              "def": "read fast for the main idea"
+            },
+            {
+              "term": "Scan",
+              "def": "read fast to find one fact"
+            },
+            {
+              "term": "Infer",
+              "def": "work out what is not stated, from clues"
+            }
+          ]
+        },
+        {
+          "id": "su1",
+          "type": "summary",
+          "items": [
+            "Intensive reading is slow and careful; extensive reading is wide and for enjoyment.",
+            "Read many kinds of text: stories, newspapers, notices and books from other subjects.",
+            "In silent reading, use your eyes only and read groups of words.",
+            "Skim for the main idea; scan for one fact.",
+            "Some answers are stated directly; others must be inferred from clues."
+          ]
+        },
+        {
+          "id": "h10",
+          "type": "heading",
+          "level": 2,
+          "text": "Check yourself ✏️"
+        },
+        {
+          "id": "sc1",
+          "type": "sectioncheck",
+          "q": "Reading a short comprehension passage carefully to answer questions is",
+          "options": [
+            {
+              "text": "extensive reading",
+              "correct": false
+            },
+            {
+              "text": "intensive reading",
+              "correct": true
+            },
+            {
+              "text": "scanning",
+              "correct": false
+            }
+          ],
+          "remediation": {
+            "explain": "[[intensive reading]] is slow and careful, for every detail.",
+            "example": "Reading the class passage on boreholes and answering ten questions.",
+            "retryQ": "Try again: Reading many story books for fun during the holiday is",
+            "retryOptions": [
+              {
+                "text": "intensive reading",
+                "correct": false
+              },
+              {
+                "text": "extensive reading",
+                "correct": true
+              },
+              {
+                "text": "dictation",
+                "correct": false
+              }
+            ],
+            "retryHint": "Hint: wide reading, for enjoyment."
+          }
+        },
+        {
+          "id": "sc2",
+          "type": "sectioncheck",
+          "q": "You look quickly through a dictionary page for one word. You are",
+          "options": [
+            {
+              "text": "skimming",
+              "correct": false
+            },
+            {
+              "text": "scanning",
+              "correct": true
+            },
+            {
+              "text": "reading aloud",
+              "correct": false
+            }
+          ],
+          "remediation": {
+            "explain": "To [[scan]] is to look fast for one fact or word.",
+            "example": "Scanning a class list for your name.",
+            "retryQ": "Try again: You read the headlines and first lines of a newspaper to see what the news is. You are",
+            "retryOptions": [
+              {
+                "text": "skimming",
+                "correct": true
+              },
+              {
+                "text": "scanning",
+                "correct": false
+              },
+              {
+                "text": "inferring",
+                "correct": false
+              }
+            ],
+            "retryHint": "Hint: the main idea."
+          }
+        },
+        {
+          "id": "sc3",
+          "type": "sectioncheck",
+          "q": "“Mumba came in, dripping wet, and shook his umbrella.” What can we infer?",
+          "options": [
+            {
+              "text": "It was raining outside.",
+              "correct": true
+            },
+            {
+              "text": "Mumba was hungry.",
+              "correct": false
+            },
+            {
+              "text": "It was a sunny day.",
+              "correct": false
+            }
+          ],
+          "remediation": {
+            "explain": "To [[infer]] is to use clues. Wet clothes and an umbrella are clues about rain.",
+            "example": "“The children put on jerseys and rubbed their hands.” We infer it was cold.",
+            "retryQ": "Try again: “The shop was dark and the door was locked.” We infer that",
+            "retryOptions": [
+              {
+                "text": "the shop was closed",
+                "correct": true
+              },
+              {
+                "text": "the shop was busy",
+                "correct": false
+              },
+              {
+                "text": "the shop sold lamps",
+                "correct": false
+              }
+            ],
+            "retryHint": "Hint: what do a locked door and no lights tell you?"
+          }
+        },
+        {
+          "id": "qc1",
+          "type": "quickcheck",
+          "level": "Easy",
+          "q": "Name four kinds of material you can read for extensive reading.",
+          "a": "Story books, newspapers, magazines, notices (also Science or Social Studies books, instructions)."
+        },
+        {
+          "id": "qc2",
+          "type": "quickcheck",
+          "level": "Medium",
+          "q": "Give two bad reading habits and say how to correct them.",
+          "a": "Moving your lips: read with your eyes only. Pointing at every word: move your eyes and read groups of words."
+        },
+        {
+          "id": "qc3",
+          "type": "quickcheck",
+          "level": "Medium",
+          "q": "From the malaria passage: Why should a person with a fever go to the clinic quickly?",
+          "a": "Because malaria can be treated if it is found early."
+        },
+        {
+          "id": "qc4",
+          "type": "quickcheck",
+          "level": "Hard",
+          "q": "Write a short review of a book or story you have read. Include the title, the main idea and your opinion.",
+          "a": "Possible answer: “The Lost Goat” is a funny play about a boy who forgets to tie his grandmother's goat. A neighbour finds it in his maize field. I liked it because it teaches us to be careful."
+        },
+        {
+          "id": "qz1",
+          "type": "quiz",
+          "quizKey": "3.2 Extensive Reading",
+          "quizTitle": "3.2 Extensive Reading — Practice Quiz",
+          "questionCount": 10
+        },
+        {
+          "id": "xm1",
+          "type": "exam",
+          "q": "Exam alert: expect a passage, often from Science or Social Studies, with questions where the answer is stated and questions where you must infer.",
+          "a": "Scan the passage to find stated facts. For inference questions, use clues and explain with because."
+        }
+      ]
+    },
+    {
+      "seedKey": "g7eng_n_3_3",
+      "title": "3.3 Interpreting Charts, Maps and Graphs",
+      "subject": "English",
+      "grade": "7",
+      "blocks": [
+        {
+          "id": "gl",
+          "type": "glossary",
+          "entries": [
+            {
+              "word": "chart",
+              "meaning": "A drawing that shows information in a clear, simple way 📊",
+              "how": "Bar charts and pie charts are two kinds of chart.",
+              "examples": [
+                "The **chart** shows how many books each month."
+              ]
+            },
+            {
+              "word": "graph",
+              "meaning": "A drawing that shows how numbers change or compare 📈",
+              "how": "A line graph shows change over time.",
+              "examples": [
+                "The **graph** shows the temperature rising."
+              ]
+            },
+            {
+              "word": "axis",
+              "meaning": "One of the two lines along the side and bottom of a chart or graph 📏",
+              "how": "The plural is axes. Each axis has a label.",
+              "examples": [
+                "The days of the week are along the bottom **axis**."
+              ]
+            },
+            {
+              "word": "key",
+              "meaning": "A box that explains the colours or symbols used 🔑",
+              "how": "Always read the key before you read the chart or map.",
+              "examples": [
+                "The **key** shows that a cross means a clinic."
+              ]
+            },
+            {
+              "word": "scale",
+              "meaning": "Tells us how a distance on a map matches the real distance on the ground 📐",
+              "how": "1 cm = 200 m means each centimetre on the map is 200 metres in real life.",
+              "examples": [
+                "The **scale** helps us work out how far the town is."
+              ]
+            },
+            {
+              "word": "table",
+              "meaning": "Information set out in rows and columns 🗂️",
+              "how": "Rows go across. Columns go down.",
+              "examples": [
+                "A school timetable is a **table**."
+              ]
+            }
+          ]
+        },
+        {
+          "id": "ob1",
+          "type": "objectives",
+          "items": [
+            "Read the title, labels, key and scale of a chart, graph, map or table.",
+            "Find and compare information in bar charts, pie charts and line graphs.",
+            "Give directions on a map using the compass points.",
+            "Write clear sentences and a short paragraph from a chart."
+          ]
+        },
+        {
+          "id": "p1",
+          "type": "paragraph",
+          "text": "Information does not always come in sentences. Newspapers, textbooks and notice boards often use a [[chart]], a [[graph]], a map or a [[table]]. These drawings let us see a lot of information quickly. In this note you will learn to read them carefully and to turn them back into good English sentences."
+        },
+        {
+          "id": "th1",
+          "type": "think",
+          "lines": [
+            "Have you seen a chart in a newspaper, on a clinic wall or in your Maths book? What was it about?"
+          ]
+        },
+        {
+          "id": "h1",
+          "type": "heading",
+          "level": 2,
+          "text": "Parts to read first 🔍"
+        },
+        {
+          "id": "tb1",
+          "type": "table",
+          "headers": [
+            "Part",
+            "What it tells you"
+          ],
+          "rows": [
+            {
+              "cells": [
+                "Title",
+                "What the whole chart, graph or map is about"
+              ]
+            },
+            {
+              "cells": [
+                "Labels",
+                "What each bar, line, slice or place stands for"
+              ]
+            },
+            {
+              "cells": [
+                "Axes",
+                "What is counted up the side and what is shown along the bottom"
+              ]
+            },
+            {
+              "cells": [
+                "Key",
+                "What each colour or symbol means"
+              ]
+            },
+            {
+              "cells": [
+                "Scale",
+                "How map distances match real distances"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "ki1",
+          "type": "keyidea",
+          "text": "Read the title first, then the labels and the key. Only then look for the answer."
+        },
+        {
+          "id": "h2",
+          "type": "heading",
+          "level": 2,
+          "text": "Bar charts 📊"
+        },
+        {
+          "id": "p2",
+          "type": "paragraph",
+          "text": "A bar chart uses bars of different heights. The taller the bar, the bigger the number. Look at the side [[axis]] to read the number for each bar."
+        },
+        {
+          "id": "pic1",
+          "type": "image",
+          "url": "/notes/g7-eng-3-3-bar-chart.jpg",
+          "caption": "Library books borrowed by Grade 7B",
+          "size": "small"
+        },
+        {
+          "id": "tb2",
+          "type": "table",
+          "headers": [
+            "Month",
+            "Books borrowed"
+          ],
+          "rows": [
+            {
+              "cells": [
+                "January",
+                "20"
+              ]
+            },
+            {
+              "cells": [
+                "February",
+                "35"
+              ]
+            },
+            {
+              "cells": [
+                "March",
+                "50"
+              ]
+            },
+            {
+              "cells": [
+                "April",
+                "15"
+              ]
+            },
+            {
+              "cells": [
+                "May",
+                "40"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "b1",
+          "type": "bullets",
+          "items": [
+            "Grade 7B borrowed the **most** books in March (50).",
+            "They borrowed the **fewest** books in April (15).",
+            "They borrowed **twice as many** books in May (40) as in January (20).",
+            "Altogether they borrowed 160 books in five months."
+          ]
+        },
+        {
+          "id": "pr1",
+          "type": "practice",
+          "q": "In which month did Grade 7B borrow 35 books?",
+          "options": [
+            {
+              "text": "January",
+              "correct": false
+            },
+            {
+              "text": "February",
+              "correct": true
+            },
+            {
+              "text": "May",
+              "correct": false
+            }
+          ],
+          "correctNote": "✓ Correct! The February bar reaches 35."
+        },
+        {
+          "id": "h3",
+          "type": "heading",
+          "level": 2,
+          "text": "Pie charts 🥧"
+        },
+        {
+          "id": "p3",
+          "type": "paragraph",
+          "text": "A pie chart is a circle cut into slices. The whole circle is everything, for example all the learners in a class. A bigger slice means a bigger part of the whole."
+        },
+        {
+          "id": "pic2",
+          "type": "image",
+          "url": "/notes/g7-eng-3-3-pie-chart.jpg",
+          "caption": "How 40 Grade 7 learners travel to school",
+          "size": "small"
+        },
+        {
+          "id": "tb3",
+          "type": "table",
+          "headers": [
+            "How they travel",
+            "Learners",
+            "Part of the class"
+          ],
+          "rows": [
+            {
+              "cells": [
+                "Walk",
+                "20",
+                "half"
+              ]
+            },
+            {
+              "cells": [
+                "Bicycle",
+                "10",
+                "a quarter"
+              ]
+            },
+            {
+              "cells": [
+                "Bus",
+                "6",
+                "less than a quarter"
+              ]
+            },
+            {
+              "cells": [
+                "Car",
+                "4",
+                "the smallest part"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "t1",
+          "type": "tip",
+          "lines": [
+            "Half of the circle means half of the people. Here half of 40 learners is 20, so 20 learners walk."
+          ]
+        },
+        {
+          "id": "pr2",
+          "type": "practice",
+          "q": "How many learners go to school by bus or by car altogether?",
+          "options": [
+            {
+              "text": "6",
+              "correct": false
+            },
+            {
+              "text": "10",
+              "correct": true
+            },
+            {
+              "text": "20",
+              "correct": false
+            }
+          ],
+          "correctNote": "✓ Correct! 6 + 4 = 10, the same number as those who cycle."
+        },
+        {
+          "id": "h4",
+          "type": "heading",
+          "level": 2,
+          "text": "Line graphs 📈"
+        },
+        {
+          "id": "p4",
+          "type": "paragraph",
+          "text": "A line graph has points joined by a line. It shows how something **changes over time**. When the line goes up, the number is rising. When it goes down, the number is falling."
+        },
+        {
+          "id": "pic3",
+          "type": "image",
+          "url": "/notes/g7-eng-3-3-line-graph.jpg",
+          "caption": "Temperature at Chisomo School in one week",
+          "size": "small"
+        },
+        {
+          "id": "b2",
+          "type": "bullets",
+          "items": [
+            "The coolest day was Monday (24 °C).",
+            "The warmest day was Friday (33 °C).",
+            "The temperature **rose** from Monday to Wednesday.",
+            "It **fell** from Wednesday (31 °C) to Thursday (29 °C), then rose again on Friday."
+          ]
+        },
+        {
+          "id": "pr3",
+          "type": "practice",
+          "q": "By how many degrees did the temperature fall from Wednesday to Thursday?",
+          "options": [
+            {
+              "text": "2 degrees",
+              "correct": true
+            },
+            {
+              "text": "4 degrees",
+              "correct": false
+            },
+            {
+              "text": "9 degrees",
+              "correct": false
+            }
+          ],
+          "correctNote": "✓ Correct! 31 − 29 = 2 degrees."
+        },
+        {
+          "id": "h5",
+          "type": "heading",
+          "level": 2,
+          "text": "Tables 🗂️"
+        },
+        {
+          "id": "p5",
+          "type": "paragraph",
+          "text": "A [[table]] puts information in rows (across) and columns (down). To find something, follow the row and the column until they meet. Here is part of Grade 7B's Monday timetable."
+        },
+        {
+          "id": "tb4",
+          "type": "table",
+          "headers": [
+            "Time",
+            "Subject",
+            "Teacher"
+          ],
+          "rows": [
+            {
+              "cells": [
+                "07:30",
+                "Mathematics",
+                "Mr Banda"
+              ]
+            },
+            {
+              "cells": [
+                "08:30",
+                "English",
+                "Mrs Mwale"
+              ]
+            },
+            {
+              "cells": [
+                "09:30",
+                "Break",
+                ""
+              ]
+            },
+            {
+              "cells": [
+                "10:00",
+                "Integrated Science",
+                "Mr Phiri"
+              ]
+            },
+            {
+              "cells": [
+                "11:00",
+                "Social Studies",
+                "Ms Zulu"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "pr4",
+          "type": "practice",
+          "q": "Who teaches English on Monday?",
+          "options": [
+            {
+              "text": "Mr Banda",
+              "correct": false
+            },
+            {
+              "text": "Mrs Mwale",
+              "correct": true
+            },
+            {
+              "text": "Ms Zulu",
+              "correct": false
+            }
+          ],
+          "correctNote": "✓ Correct! Follow the English row to the Teacher column."
+        },
+        {
+          "id": "h6",
+          "type": "heading",
+          "level": 2,
+          "text": "Maps and directions 🗺️"
+        },
+        {
+          "id": "p6",
+          "type": "paragraph",
+          "text": "A map is a drawing of a place seen from above. Most maps have **north at the top**. Use the compass points to give directions, the [[key]] to know what each symbol means, and the [[scale]], when the map has one, to work out real distances."
+        },
+        {
+          "id": "fl1",
+          "type": "flow",
+          "steps": [
+            {
+              "text": "North (N)",
+              "note": "up"
+            },
+            {
+              "text": "East (E)",
+              "note": "right"
+            },
+            {
+              "text": "South (S)",
+              "note": "down"
+            },
+            {
+              "text": "West (W)",
+              "note": "left"
+            }
+          ]
+        },
+        {
+          "id": "p7",
+          "type": "paragraph",
+          "text": "Between them are north-east (NE), south-east (SE), south-west (SW) and north-west (NW)."
+        },
+        {
+          "id": "pic4",
+          "type": "image",
+          "url": "/notes/g7-eng-3-3-village-map.jpg",
+          "caption": "Map of Chisomo Village",
+          "size": "small"
+        },
+        {
+          "id": "p8",
+          "type": "paragraph",
+          "text": "On this map, Chisomo Primary School is in the **north-west** corner of the village. Chisomo Stream flows from the **south-west** to the **north-east**, and a bridge crosses it. The Main Road in the **south-east** leads east to town."
+        },
+        {
+          "id": "tb5",
+          "type": "table",
+          "headers": [
+            "Place",
+            "Direction from the Market"
+          ],
+          "rows": [
+            {
+              "cells": [
+                "Houses",
+                "north"
+              ]
+            },
+            {
+              "cells": [
+                "Community Ground",
+                "east"
+              ]
+            },
+            {
+              "cells": [
+                "Maize Fields",
+                "east, across the stream"
+              ]
+            },
+            {
+              "cells": [
+                "Church",
+                "south-east"
+              ]
+            },
+            {
+              "cells": [
+                "Headman Jere's House",
+                "south"
+              ]
+            },
+            {
+              "cells": [
+                "Clinic",
+                "west"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "t2",
+          "type": "tip",
+          "lines": [
+            "Some maps have a scale. If the scale is 1 cm = 200 m and two places are 2 cm apart on the map, the real distance is 2 × 200 m = 400 m."
+          ]
+        },
+        {
+          "id": "mk1",
+          "type": "mistake",
+          "wrong": "“The Clinic is east of the Market.”",
+          "correct": "On this map the Clinic is to the left of the Market, and left is west: “The Clinic is **west** of the Market.”"
+        },
+        {
+          "id": "pr5",
+          "type": "practice",
+          "q": "Which place is directly south of the Market?",
+          "options": [
+            {
+              "text": "Headman Jere's House",
+              "correct": true
+            },
+            {
+              "text": "the Clinic",
+              "correct": false
+            },
+            {
+              "text": "the Maize Fields",
+              "correct": false
+            }
+          ],
+          "correctNote": "✓ Correct! Headman Jere's House is just below the Market, and down is south."
+        },
+        {
+          "id": "h7",
+          "type": "heading",
+          "level": 2,
+          "text": "Writing from a chart ✍️"
+        },
+        {
+          "id": "p9",
+          "type": "paragraph",
+          "text": "Often you must turn a chart into sentences. Start with what the chart is about, then give the biggest and smallest facts, then a comparison."
+        },
+        {
+          "id": "tb6",
+          "type": "table",
+          "headers": [
+            "To say",
+            "Useful words"
+          ],
+          "rows": [
+            {
+              "cells": [
+                "the biggest or smallest",
+                "the most, the fewest, the least, the highest, the lowest"
+              ]
+            },
+            {
+              "cells": [
+                "a comparison",
+                "more than, fewer than, less than, the same as"
+              ]
+            },
+            {
+              "cells": [
+                "a part of the whole",
+                "half, a quarter, twice as many"
+              ]
+            },
+            {
+              "cells": [
+                "a change",
+                "rose, fell, went up, went down, stayed the same"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "ex1",
+          "type": "picture",
+          "caption": "A paragraph from the pie chart",
+          "lines": [
+            "The pie chart shows how 40 Grade 7 learners travel to school.",
+            "Half of the learners, 20 of them, walk to school. A quarter of them, 10 learners, ride bicycles.",
+            "Six learners go by bus and only four go by car.",
+            "Walking is the most common way to travel, and going by car is the least common."
+          ]
+        },
+        {
+          "id": "mk2",
+          "type": "mistake",
+          "wrong": "“Less learners come by car.”",
+          "correct": "Use **fewer** for things we can count: “**Fewer** learners come by car.” Use less for things we cannot count: less water."
+        },
+        {
+          "id": "h8",
+          "type": "heading",
+          "level": 2,
+          "text": "Words to know 📖"
+        },
+        {
+          "id": "kt1",
+          "type": "keyterms",
+          "rows": [
+            {
+              "term": "Bar chart",
+              "def": "bars of different heights compare numbers"
+            },
+            {
+              "term": "Pie chart",
+              "def": "slices of a circle show parts of a whole"
+            },
+            {
+              "term": "Line graph",
+              "def": "a line shows change over time"
+            },
+            {
+              "term": "Table",
+              "def": "rows and columns of information"
+            },
+            {
+              "term": "Key and scale",
+              "def": "explain the symbols and the real distances on a map"
+            }
+          ]
+        },
+        {
+          "id": "su1",
+          "type": "summary",
+          "items": [
+            "Read the title, labels, axes and key before anything else.",
+            "Bar charts compare amounts. The tallest bar is the biggest number.",
+            "Pie charts show parts of a whole: half, a quarter.",
+            "Line graphs show change over time: rose, fell.",
+            "Maps use compass points, a key and often a scale. North is usually at the top.",
+            "Write from a chart with words like most, fewest, more than and twice as many."
+          ]
+        },
+        {
+          "id": "h9",
+          "type": "heading",
+          "level": 2,
+          "text": "Check yourself ✏️"
+        },
+        {
+          "id": "sc1",
+          "type": "sectioncheck",
+          "q": "Look at the bar chart. In which month were the fewest books borrowed?",
+          "options": [
+            {
+              "text": "January",
+              "correct": false
+            },
+            {
+              "text": "April",
+              "correct": true
+            },
+            {
+              "text": "May",
+              "correct": false
+            }
+          ],
+          "remediation": {
+            "explain": "The fewest means the smallest number, so look for the shortest bar.",
+            "example": "April has the shortest bar: 15 books.",
+            "retryQ": "Try again: In which month were the most books borrowed?",
+            "retryOptions": [
+              {
+                "text": "February",
+                "correct": false
+              },
+              {
+                "text": "March",
+                "correct": true
+              },
+              {
+                "text": "May",
+                "correct": false
+              }
+            ],
+            "retryHint": "Hint: find the tallest bar."
+          }
+        },
+        {
+          "id": "sc2",
+          "type": "sectioncheck",
+          "q": "Look at the map. In which corner of the village is Chisomo Primary School?",
+          "options": [
+            {
+              "text": "north-west",
+              "correct": true
+            },
+            {
+              "text": "south-east",
+              "correct": false
+            },
+            {
+              "text": "north-east",
+              "correct": false
+            }
+          ],
+          "remediation": {
+            "explain": "North is up and west is left, so the top left corner is the north-west.",
+            "example": "The Church is to the right of the bridge, so it is east of the bridge.",
+            "retryQ": "Try again: What is just south of the bridge?",
+            "retryOptions": [
+              {
+                "text": "the Borehole",
+                "correct": true
+              },
+              {
+                "text": "the Church",
+                "correct": false
+              },
+              {
+                "text": "the Clinic",
+                "correct": false
+              }
+            ],
+            "retryHint": "Hint: south is down."
+          }
+        },
+        {
+          "id": "sc3",
+          "type": "sectioncheck",
+          "q": "What does a line graph show best?",
+          "options": [
+            {
+              "text": "parts of a whole",
+              "correct": false
+            },
+            {
+              "text": "change over time",
+              "correct": true
+            },
+            {
+              "text": "places in a village",
+              "correct": false
+            }
+          ],
+          "remediation": {
+            "explain": "A [[graph]] with a line shows how a number goes up or down over days, months or years.",
+            "example": "The temperature rose from Monday to Wednesday.",
+            "retryQ": "Try again: Which drawing shows parts of a whole?",
+            "retryOptions": [
+              {
+                "text": "pie chart",
+                "correct": true
+              },
+              {
+                "text": "line graph",
+                "correct": false
+              },
+              {
+                "text": "map",
+                "correct": false
+              }
+            ],
+            "retryHint": "Hint: think of slices of a circle."
+          }
+        },
+        {
+          "id": "qc1",
+          "type": "quickcheck",
+          "level": "Easy",
+          "q": "Name four parts you should read first on a chart or map.",
+          "a": "Any four of: the title, the labels, the axes, the key, the scale (if there is one)."
+        },
+        {
+          "id": "qc2",
+          "type": "quickcheck",
+          "level": "Medium",
+          "q": "From the bar chart, how many more books were borrowed in March than in January?",
+          "a": "50 − 20 = 30 more books."
+        },
+        {
+          "id": "qc3",
+          "type": "quickcheck",
+          "level": "Medium",
+          "q": "A map has the scale 1 cm = 200 m. The school is 3 cm from the clinic on that map. How far is that in real life?",
+          "a": "3 × 200 m = 600 m."
+        },
+        {
+          "id": "qc4",
+          "type": "quickcheck",
+          "level": "Hard",
+          "q": "Write three sentences about the line graph. Use the words warmest, coolest and fell.",
+          "a": "Possible answer: The warmest day was Friday at 33 °C. The coolest day was Monday at 24 °C. The temperature fell from 31 °C on Wednesday to 29 °C on Thursday."
+        },
+        {
+          "id": "qz1",
+          "type": "quiz",
+          "quizKey": "3.3 Interpreting Charts, Maps and Graphs",
+          "quizTitle": "3.3 Interpreting Charts, Maps and Graphs — Practice Quiz",
+          "questionCount": 10
+        },
+        {
+          "id": "xm1",
+          "type": "exam",
+          "q": "Exam alert: expect a chart, graph, table or map with questions on the most, the fewest, totals, differences and directions.",
+          "a": "Read the title, labels and key first. Add or subtract carefully. North is up, east is right, south is down, west is left."
+        }
+      ]
+    },
+    {
+      "seedKey": "g7eng_n_3_4",
+      "title": "3.4 Guided Essays",
+      "subject": "English",
+      "grade": "7",
+      "blocks": [
+        {
+          "id": "gl",
+          "type": "glossary",
+          "entries": [
+            {
+              "word": "essay",
+              "meaning": "A piece of writing about one topic, set out in paragraphs 📝",
+              "how": "An essay has a title, an introduction, a body and a conclusion.",
+              "examples": [
+                "Write an **essay** on “My Best Day”."
+              ]
+            },
+            {
+              "word": "introduction",
+              "meaning": "The first paragraph, which tells the reader what the essay is about 🚪",
+              "how": "It should be short and make the reader want to read on.",
+              "examples": [
+                "My **introduction** told the reader when and where the day happened."
+              ]
+            },
+            {
+              "word": "body",
+              "meaning": "The middle paragraphs, which give the main points and details 🧱",
+              "how": "Most of your essay is in the body.",
+              "examples": [
+                "The **body** of my essay has three paragraphs."
+              ]
+            },
+            {
+              "word": "conclusion",
+              "meaning": "The last paragraph, which ends the essay 🏁",
+              "how": "It sums up and gives a final thought or feeling.",
+              "examples": [
+                "In my **conclusion**, I said what I learnt from the day."
+              ]
+            },
+            {
+              "word": "paragraph",
+              "meaning": "A group of sentences about one main idea ¶",
+              "how": "Start each new paragraph on a new line.",
+              "examples": [
+                "Each **paragraph** has its own main idea."
+              ]
+            },
+            {
+              "word": "outline",
+              "meaning": "A short plan of the points you will write about 🗒️",
+              "how": "Make an outline before you start writing.",
+              "examples": [
+                "My **outline** had one point for each paragraph."
+              ]
+            }
+          ]
+        },
+        {
+          "id": "ob1",
+          "type": "objectives",
+          "items": [
+            "Name the parts of an essay: title, introduction, body and conclusion.",
+            "Plan an essay with a brainstorm and an outline.",
+            "Write paragraphs with clear topic sentences and linking words.",
+            "Check an essay for spelling, punctuation and tense."
+          ]
+        },
+        {
+          "id": "p1",
+          "type": "paragraph",
+          "text": "An [[essay]] is a piece of writing about one topic. In a guided essay, your teacher or the exam gives you the topic and sometimes some points to help you. Your job is to plan well, write in clear paragraphs and check your work."
+        },
+        {
+          "id": "th1",
+          "type": "think",
+          "lines": [
+            "Think of a day you will never forget. Could you tell it in four short paragraphs?"
+          ]
+        },
+        {
+          "id": "pic1",
+          "type": "image",
+          "url": "/notes/g7-eng-3-4-writing.jpg",
+          "caption": "Writing an essay in class",
+          "size": "small"
+        },
+        {
+          "id": "h1",
+          "type": "heading",
+          "level": 2,
+          "text": "The parts of an essay 🧩"
+        },
+        {
+          "id": "tb1",
+          "type": "table",
+          "headers": [
+            "Part",
+            "What it does"
+          ],
+          "rows": [
+            {
+              "cells": [
+                "Title",
+                "Names the topic. Use capital letters for the main words."
+              ]
+            },
+            {
+              "cells": [
+                "Introduction",
+                "Tells the reader what the essay is about. 2 to 4 sentences."
+              ]
+            },
+            {
+              "cells": [
+                "Body",
+                "Two or three paragraphs. Each gives one main point with details."
+              ]
+            },
+            {
+              "cells": [
+                "Conclusion",
+                "Ends the essay with a summary, a feeling or a lesson."
+              ]
+            }
+          ]
+        },
+        {
+          "id": "ki1",
+          "type": "keyidea",
+          "text": "Title, introduction, body, conclusion. Every essay needs all four."
+        },
+        {
+          "id": "h2",
+          "type": "heading",
+          "level": 2,
+          "text": "Kinds of essays 📚"
+        },
+        {
+          "id": "tb2",
+          "type": "table",
+          "headers": [
+            "Kind",
+            "What you do",
+            "Example topic"
+          ],
+          "rows": [
+            {
+              "cells": [
+                "Narrative",
+                "Tell a story of what happened, in order",
+                "The Day I Got Lost"
+              ]
+            },
+            {
+              "cells": [
+                "Descriptive",
+                "Paint a picture with words: sights, sounds, smells",
+                "Our Village Market"
+              ]
+            },
+            {
+              "cells": [
+                "Explanatory",
+                "Explain how or why something happens",
+                "How to Keep Our School Clean"
+              ]
+            },
+            {
+              "cells": [
+                "Argumentative",
+                "Give your opinion and reasons",
+                "Should Learners Wear Uniforms?"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "pr1",
+          "type": "practice",
+          "q": "“A Visit to Victoria Falls” is most likely a …… essay.",
+          "options": [
+            {
+              "text": "narrative",
+              "correct": true
+            },
+            {
+              "text": "argumentative",
+              "correct": false
+            },
+            {
+              "text": "explanatory",
+              "correct": false
+            }
+          ],
+          "correctNote": "✓ Correct! It tells the story of a visit."
+        },
+        {
+          "id": "h3",
+          "type": "heading",
+          "level": 2,
+          "text": "Plan before you write 🗒️"
+        },
+        {
+          "id": "p2",
+          "type": "paragraph",
+          "text": "Good essays are planned. Spend a few minutes planning. It saves time later."
+        },
+        {
+          "id": "fl1",
+          "type": "flow",
+          "steps": [
+            {
+              "text": "Read the topic",
+              "note": "Underline the key words"
+            },
+            {
+              "text": "Brainstorm",
+              "note": "Write down every idea you have"
+            },
+            {
+              "text": "Choose",
+              "note": "Keep the best three ideas"
+            },
+            {
+              "text": "Outline",
+              "note": "Put the ideas in order, one per paragraph"
+            },
+            {
+              "text": "Write",
+              "note": "Follow your outline"
+            },
+            {
+              "text": "Check",
+              "note": "Read it again and correct mistakes"
+            }
+          ]
+        },
+        {
+          "id": "p3",
+          "type": "paragraph",
+          "text": "Here is a guided [[outline]] for the topic “Tree Planting Day at Our School”."
+        },
+        {
+          "id": "nm1",
+          "type": "numbers",
+          "items": [
+            "Introduction: when it was and why the school planted trees.",
+            "Body 1: getting ready: digging holes and collecting seedlings.",
+            "Body 2: planting and watering the seedlings.",
+            "Body 3: how the teachers and learners felt.",
+            "Conclusion: why trees matter and what we will do next."
+          ]
+        },
+        {
+          "id": "h4",
+          "type": "heading",
+          "level": 2,
+          "text": "Writing good paragraphs ¶"
+        },
+        {
+          "id": "p4",
+          "type": "paragraph",
+          "text": "Each [[paragraph]] has one main idea. The first sentence, called the **topic sentence**, tells the reader what the paragraph is about. The other sentences give details."
+        },
+        {
+          "id": "ex1",
+          "type": "picture",
+          "caption": "A paragraph with a topic sentence",
+          "lines": [
+            "Topic sentence: Early in the morning, we got ready for the work.",
+            "Details: The boys dug holes with hoes. The girls carried the seedlings from the office. Mrs Tembo showed us how deep each hole should be."
+          ]
+        },
+        {
+          "id": "t1",
+          "type": "tip",
+          "lines": [
+            "Start each new paragraph on a new line, and leave a small space at the start or a line between paragraphs."
+          ]
+        },
+        {
+          "id": "mk1",
+          "type": "mistake",
+          "wrong": "Writing the whole essay as one long block of sentences.",
+          "correct": "Break it into paragraphs: an introduction, two or three body paragraphs and a conclusion."
+        },
+        {
+          "id": "h5",
+          "type": "heading",
+          "level": 2,
+          "text": "Linking words 🔗"
+        },
+        {
+          "id": "p5",
+          "type": "paragraph",
+          "text": "Linking words join your ideas so that the essay flows smoothly."
+        },
+        {
+          "id": "tb3",
+          "type": "table",
+          "headers": [
+            "To show",
+            "Linking words"
+          ],
+          "rows": [
+            {
+              "cells": [
+                "order",
+                "first, then, next, after that, finally"
+              ]
+            },
+            {
+              "cells": [
+                "a reason",
+                "because, since"
+              ]
+            },
+            {
+              "cells": [
+                "a result",
+                "therefore, so, as a result"
+              ]
+            },
+            {
+              "cells": [
+                "a contrast",
+                "however, but, although"
+              ]
+            },
+            {
+              "cells": [
+                "adding",
+                "also, in addition, moreover"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "pr2",
+          "type": "practice",
+          "q": "We watered the seedlings every day. ……, they all grew well.",
+          "options": [
+            {
+              "text": "However",
+              "correct": false
+            },
+            {
+              "text": "As a result",
+              "correct": true
+            },
+            {
+              "text": "Although",
+              "correct": false
+            }
+          ],
+          "correctNote": "✓ Correct! Growing well is the result of watering."
+        },
+        {
+          "id": "h6",
+          "type": "heading",
+          "level": 2,
+          "text": "A sample essay ✨"
+        },
+        {
+          "id": "pic2",
+          "type": "image",
+          "url": "/notes/g7-eng-3-4-tree-planting.jpg",
+          "caption": "Tree planting day at our school",
+          "size": "small"
+        },
+        {
+          "id": "ex2",
+          "type": "picture",
+          "caption": "Tree Planting Day at Our School",
+          "lines": [
+            "Last Friday was a special day at Chisomo Primary School. It was our tree planting day. Our head teacher said that trees give us shade, fruit and clean air, so every class would plant some.",
+            "First, we got ready for the work. The boys dug holes with hoes near the fence. The girls collected small seedlings in pots from the office. Mrs Tembo showed us how deep each hole should be.",
+            "Then, we planted the seedlings. We gently put each one in a hole and pressed the soil around it. After that, Natasha and I carried buckets of water and watered every seedling. We also put a ring of stones around each tree so that the goats would not eat them.",
+            "Everyone was happy and proud. Although we were tired and dusty, we laughed and sang as we worked. Mrs Tembo smiled and said that we had done a wonderful job.",
+            "In conclusion, tree planting day taught us that we can all care for our environment. Our class will water the trees every week, and one day we will sit in their shade."
+          ]
+        },
+        {
+          "id": "kp1",
+          "type": "keypoints",
+          "items": [
+            "The title has capital letters for the main words.",
+            "The introduction says when, where and why.",
+            "Each body paragraph has one main idea and starts with a linking word.",
+            "The whole essay is in the past tense.",
+            "The conclusion gives a lesson and a final thought."
+          ]
+        },
+        {
+          "id": "h7",
+          "type": "heading",
+          "level": 2,
+          "text": "Keep the tense the same ⏳"
+        },
+        {
+          "id": "p6",
+          "type": "paragraph",
+          "text": "A story about something that happened is written in the **past tense**. Do not jump between past and present."
+        },
+        {
+          "id": "mk2",
+          "type": "mistake",
+          "wrong": "“We dug holes and then we plant the trees.”",
+          "correct": "Keep both verbs in the past tense: “We dug holes and then we **planted** the trees.”"
+        },
+        {
+          "id": "pr3",
+          "type": "practice",
+          "q": "Choose the sentence that keeps the same tense.",
+          "options": [
+            {
+              "text": "Mapalo woke up early and walks to school.",
+              "correct": false
+            },
+            {
+              "text": "Mapalo woke up early and walked to school.",
+              "correct": true
+            },
+            {
+              "text": "Mapalo wakes up early and walked to school.",
+              "correct": false
+            }
+          ],
+          "correctNote": "✓ Correct! Woke and walked are both in the past tense."
+        },
+        {
+          "id": "h8",
+          "type": "heading",
+          "level": 2,
+          "text": "Check your work ✅"
+        },
+        {
+          "id": "b1",
+          "type": "bullets",
+          "items": [
+            "Does it answer the topic you were given?",
+            "Are there a title, an introduction, a body and a conclusion?",
+            "Does each paragraph have one main idea?",
+            "Are the spelling and punctuation correct: capital letters, full stops, commas?",
+            "Is it about the right length? Count your words if a number is given."
+          ]
+        },
+        {
+          "id": "mk3",
+          "type": "mistake",
+          "wrong": "Learning an essay by heart and writing it for any topic.",
+          "correct": "Examiners can tell. Write a fresh essay that answers the exact topic you were given."
+        },
+        {
+          "id": "h9",
+          "type": "heading",
+          "level": 2,
+          "text": "Words to know 📖"
+        },
+        {
+          "id": "kt1",
+          "type": "keyterms",
+          "rows": [
+            {
+              "term": "Essay",
+              "def": "writing about one topic, in paragraphs"
+            },
+            {
+              "term": "Introduction",
+              "def": "the opening paragraph"
+            },
+            {
+              "term": "Body",
+              "def": "the middle paragraphs with the main points"
+            },
+            {
+              "term": "Conclusion",
+              "def": "the closing paragraph"
+            },
+            {
+              "term": "Topic sentence",
+              "def": "the first sentence of a paragraph, giving its main idea"
+            },
+            {
+              "term": "Outline",
+              "def": "a short plan of your points in order"
+            }
+          ]
+        },
+        {
+          "id": "su1",
+          "type": "summary",
+          "items": [
+            "An essay has a title, an introduction, a body and a conclusion.",
+            "Plan first: read the topic, brainstorm, choose, outline.",
+            "One main idea per paragraph, starting with a topic sentence.",
+            "Use linking words: first, then, finally, however, because, therefore.",
+            "Keep the same tense. Check spelling, punctuation and length."
+          ]
+        },
+        {
+          "id": "h10",
+          "type": "heading",
+          "level": 2,
+          "text": "Check yourself ✏️"
+        },
+        {
+          "id": "sc1",
+          "type": "sectioncheck",
+          "q": "Which part of an essay ends it with a final thought?",
+          "options": [
+            {
+              "text": "introduction",
+              "correct": false
+            },
+            {
+              "text": "body",
+              "correct": false
+            },
+            {
+              "text": "conclusion",
+              "correct": true
+            }
+          ],
+          "remediation": {
+            "explain": "The [[conclusion]] is the last paragraph. It sums up and ends the essay.",
+            "example": "In conclusion, tree planting day taught us to care for our environment.",
+            "retryQ": "Try again: Which part tells the reader what the essay is about?",
+            "retryOptions": [
+              {
+                "text": "introduction",
+                "correct": true
+              },
+              {
+                "text": "body",
+                "correct": false
+              },
+              {
+                "text": "conclusion",
+                "correct": false
+              }
+            ],
+            "retryHint": "Hint: it comes first."
+          }
+        },
+        {
+          "id": "sc2",
+          "type": "sectioncheck",
+          "q": "How many main ideas should one paragraph have?",
+          "options": [
+            {
+              "text": "one",
+              "correct": true
+            },
+            {
+              "text": "two",
+              "correct": false
+            },
+            {
+              "text": "as many as possible",
+              "correct": false
+            }
+          ],
+          "remediation": {
+            "explain": "A [[paragraph]] keeps to one main idea. A new idea needs a new paragraph.",
+            "example": "Body 1 is about getting ready. Body 2 is about planting.",
+            "retryQ": "Try again: What is the first sentence of a paragraph called?",
+            "retryOptions": [
+              {
+                "text": "the title",
+                "correct": false
+              },
+              {
+                "text": "the topic sentence",
+                "correct": true
+              },
+              {
+                "text": "the conclusion",
+                "correct": false
+              }
+            ],
+            "retryHint": "Hint: it tells us the topic of the paragraph."
+          }
+        },
+        {
+          "id": "sc3",
+          "type": "sectioncheck",
+          "q": "Choose the sentence that keeps the same tense.",
+          "options": [
+            {
+              "text": "We went to the river and swim.",
+              "correct": false
+            },
+            {
+              "text": "We went to the river and swam.",
+              "correct": true
+            },
+            {
+              "text": "We go to the river and swam.",
+              "correct": false
+            }
+          ],
+          "remediation": {
+            "explain": "In a story about the past, every verb should be in the past tense.",
+            "example": "We dug holes and planted trees.",
+            "retryQ": "Try again: Choose the correct sentence.",
+            "retryOptions": [
+              {
+                "text": "She cooked nshima and eats it.",
+                "correct": false
+              },
+              {
+                "text": "She cooked nshima and ate it.",
+                "correct": true
+              },
+              {
+                "text": "She cook nshima and ate it.",
+                "correct": false
+              }
+            ],
+            "retryHint": "Hint: cooked and ate are both past."
+          }
+        },
+        {
+          "id": "qc1",
+          "type": "quickcheck",
+          "level": "Easy",
+          "q": "Name the four parts of an essay in order.",
+          "a": "Title, introduction, body, conclusion."
+        },
+        {
+          "id": "qc2",
+          "type": "quickcheck",
+          "level": "Medium",
+          "q": "Write three linking words that show order.",
+          "a": "Any three of: first, then, next, after that, finally."
+        },
+        {
+          "id": "qc3",
+          "type": "quickcheck",
+          "level": "Medium",
+          "q": "Make a five-point outline for the topic “A Visit to the Market”.",
+          "a": "Possible answer: Introduction: who I went with and when. Body 1: what we saw. Body 2: what we bought. Body 3: something funny or interesting. Conclusion: how I felt."
+        },
+        {
+          "id": "qc4",
+          "type": "quickcheck",
+          "level": "Hard",
+          "q": "Write an introduction of three sentences for the essay “The Day It Rained Heavily”.",
+          "a": "Possible answer: It was a hot afternoon in January when dark clouds covered the sky. Suddenly, heavy rain began to fall. I will never forget what happened that day."
+        },
+        {
+          "id": "qz1",
+          "type": "quiz",
+          "quizKey": "3.4 Guided Essays",
+          "quizTitle": "3.4 Guided Essays — Practice Quiz",
+          "questionCount": 10
+        },
+        {
+          "id": "xm1",
+          "type": "exam",
+          "q": "Exam alert: you will be given a topic, sometimes with guide points. Marks go to layout, paragraphs, content, language and spelling.",
+          "a": "Plan in a few minutes. Use all the guide points. Write a title, an introduction, two or three body paragraphs and a conclusion. Check your work at the end."
+        }
+      ]
+    },
+    {
+      "seedKey": "g7eng_n_3_5",
+      "title": "3.5 Notices, Adverts and Summary",
+      "subject": "English",
+      "grade": "7",
+      "blocks": [
+        {
+          "id": "gl",
+          "type": "glossary",
+          "entries": [
+            {
+              "word": "notice",
+              "meaning": "A short piece of writing that gives people important information 📌",
+              "how": "A notice tells people what is happening, when, where and who it is for.",
+              "examples": [
+                "The **notice** on the board said the school would close early on Friday."
+              ]
+            },
+            {
+              "word": "advert",
+              "meaning": "A short piece of writing that tries to make people buy or do something 📣",
+              "how": "Advert is short for advertisement.",
+              "examples": [
+                "The **advert** said: Fresh scones, only K2 each!"
+              ]
+            },
+            {
+              "word": "persuasive",
+              "meaning": "Making people want to agree, buy or act 🤝",
+              "how": "Persuasive words include fresh, best, cheap, delicious and hurry.",
+              "examples": [
+                "“Do not miss out!” is a **persuasive** line."
+              ]
+            },
+            {
+              "word": "catchy",
+              "meaning": "Easy to notice and easy to remember ✨",
+              "how": "A catchy headline is short and lively.",
+              "examples": [
+                "“Hot, fresh and tasty!” is a **catchy** headline."
+              ]
+            },
+            {
+              "word": "summary",
+              "meaning": "A short version of a longer text that keeps only the main points ✂️",
+              "how": "A summary is written in your own words.",
+              "examples": [
+                "Bwalya wrote a **summary** of the story in 40 words."
+              ]
+            },
+            {
+              "word": "main point",
+              "meaning": "An important idea that the reader must know 🎯",
+              "how": "Examples and small details are not main points.",
+              "examples": [
+                "The **main point** of the story is that the boy found the lost goat."
+              ]
+            }
+          ]
+        },
+        {
+          "id": "ob1",
+          "type": "objectives",
+          "items": [
+            "Write a clear notice that answers what, where, when, who and why.",
+            "Write a short advert using persuasive, catchy language.",
+            "Tell the difference between a notice and an advert.",
+            "Summarise a story by keeping the main points in your own words."
+          ]
+        },
+        {
+          "id": "p1",
+          "type": "paragraph",
+          "text": "Every day we read short texts that tell us what is happening or try to make us buy something. A [[notice]] gives people information. An [[advert]] tries to make people buy or do something. A [[summary]] is a short version of a longer text. In this note you will learn to write all three."
+        },
+        {
+          "id": "th1",
+          "type": "think",
+          "lines": [
+            "Think of the notice board at your school or the shops near your home. What notices and adverts have you seen there?"
+          ]
+        },
+        {
+          "id": "h1",
+          "type": "heading",
+          "level": 2,
+          "text": "What is a notice? 📌"
+        },
+        {
+          "id": "p2",
+          "type": "paragraph",
+          "text": "A [[notice]] is short and clear. It must answer the **five Ws**, so that readers know exactly what to do."
+        },
+        {
+          "id": "tb1",
+          "type": "table",
+          "headers": [
+            "Question",
+            "What it tells the reader",
+            "Example"
+          ],
+          "rows": [
+            {
+              "cells": [
+                "What?",
+                "what is happening",
+                "Community clean-up day"
+              ]
+            },
+            {
+              "cells": [
+                "When?",
+                "the day, date and time",
+                "Saturday 13th June, from 07:00 to 11:00"
+              ]
+            },
+            {
+              "cells": [
+                "Where?",
+                "the place",
+                "Chisomo Market"
+              ]
+            },
+            {
+              "cells": [
+                "Who?",
+                "who it is for, or who is writing",
+                "All residents of Chisomo Village"
+              ]
+            },
+            {
+              "cells": [
+                "Why?",
+                "the reason",
+                "To keep our market clean and stop diseases"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "h2",
+          "type": "heading",
+          "level": 3,
+          "text": "How to lay out a notice 🧾"
+        },
+        {
+          "id": "nm1",
+          "type": "numbers",
+          "items": [
+            "The word NOTICE at the top, in capital letters.",
+            "A short heading that says what it is about.",
+            "The main message: what, when, where, who and why.",
+            "What to bring or do, and who to contact.",
+            "The name and position of the writer, and the date."
+          ]
+        },
+        {
+          "id": "ex1",
+          "type": "picture",
+          "caption": "Sample notice",
+          "lines": [
+            "NOTICE",
+            "COMMUNITY CLEAN-UP DAY",
+            "All residents of Chisomo Village are invited to a clean-up day at Chisomo Market on Saturday 13th June, from 07:00 to 11:00.",
+            "We will sweep the market, pick up rubbish and clear the drains to stop diseases such as cholera.",
+            "Please bring a broom, a rake or a hoe.",
+            "For more information, see the village headman.",
+            "Mr J. Phiri, Headman",
+            "1st June"
+          ]
+        },
+        {
+          "id": "pic1",
+          "type": "image",
+          "url": "/notes/g7-eng-3-5-clean-up.jpg",
+          "caption": "Clean-up day in the community",
+          "size": "small"
+        },
+        {
+          "id": "t1",
+          "type": "tip",
+          "lines": [
+            "Keep a notice short. Use short sentences and put the most important words in capital letters or bold."
+          ]
+        },
+        {
+          "id": "pr1",
+          "type": "practice",
+          "q": "Which of these must a notice tell the reader?",
+          "options": [
+            {
+              "text": "the writer's favourite food",
+              "correct": false
+            },
+            {
+              "text": "when and where something will happen",
+              "correct": true
+            },
+            {
+              "text": "a long story about the event",
+              "correct": false
+            }
+          ],
+          "correctNote": "✓ Correct! A notice answers what, when, where, who and why."
+        },
+        {
+          "id": "h3",
+          "type": "heading",
+          "level": 2,
+          "text": "Poster notices 🖼️"
+        },
+        {
+          "id": "p3",
+          "type": "paragraph",
+          "text": "Some notices are posters. They use a big heading, pictures and a few words, so that people understand them at a glance."
+        },
+        {
+          "id": "pic2",
+          "type": "image",
+          "url": "/notes/g7-eng-3-5-hand-washing.jpg",
+          "caption": "A poster notice: how to wash your hands",
+          "size": "small"
+        },
+        {
+          "id": "b1",
+          "type": "bullets",
+          "items": [
+            "The heading is big and easy to read.",
+            "Each step is numbered and has a picture.",
+            "Each step uses only a few words."
+          ]
+        },
+        {
+          "id": "h4",
+          "type": "heading",
+          "level": 2,
+          "text": "What is an advert? 📣"
+        },
+        {
+          "id": "p4",
+          "type": "paragraph",
+          "text": "An [[advert]] tries to make people buy something or come to an event. It uses [[persuasive]] and [[catchy]] language."
+        },
+        {
+          "id": "tb2",
+          "type": "table",
+          "headers": [
+            "Feature",
+            "Example"
+          ],
+          "rows": [
+            {
+              "cells": [
+                "A catchy headline",
+                "Hot, fresh and tasty!"
+              ]
+            },
+            {
+              "cells": [
+                "What is on sale",
+                "Fresh scones"
+              ]
+            },
+            {
+              "cells": [
+                "The price",
+                "K2 each"
+              ]
+            },
+            {
+              "cells": [
+                "When and where",
+                "Friday at break, under the big tree"
+              ]
+            },
+            {
+              "cells": [
+                "Persuasive words",
+                "delicious, best, cheap, hurry, do not miss out"
+              ]
+            },
+            {
+              "cells": [
+                "Who to contact",
+                "Ask any Grade 7 learner"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "ex2",
+          "type": "picture",
+          "caption": "Sample advert",
+          "lines": [
+            "GRADE 7 BAKE SALE",
+            "Hot, fresh and tasty!",
+            "Fresh scones K2",
+            "Friday at break, under the big tree.",
+            "Baked this morning by Grade 7. Hurry, they will not last long!"
+          ]
+        },
+        {
+          "id": "pic3",
+          "type": "image",
+          "url": "/notes/g7-eng-3-5-advert.jpg",
+          "caption": "An advert for the Grade 7 bake sale",
+          "size": "small"
+        },
+        {
+          "id": "mk1",
+          "type": "mistake",
+          "wrong": "“NOTICE: Our scones are the most delicious in Lusaka! Buy now!”",
+          "correct": "This is an advert, not a notice. It tries to sell, and it uses persuasive words. Keep a notice plain and clear, and save persuasive words for adverts."
+        },
+        {
+          "id": "h5",
+          "type": "heading",
+          "level": 3,
+          "text": "Notice or advert? ⚖️"
+        },
+        {
+          "id": "tb3",
+          "type": "table",
+          "headers": [
+            "Notice",
+            "Advert"
+          ],
+          "rows": [
+            {
+              "cells": [
+                "gives information",
+                "tries to sell or persuade"
+              ]
+            },
+            {
+              "cells": [
+                "plain, clear language",
+                "persuasive, catchy language"
+              ]
+            },
+            {
+              "cells": [
+                "answers what, when, where, who, why",
+                "tells what is on sale, the price and where"
+              ]
+            },
+            {
+              "cells": [
+                "ends with the writer's name and the date",
+                "often ends with a contact or “hurry!”"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "pr2",
+          "type": "practice",
+          "q": "“Fresh tomatoes, cheapest in town! Only K5 a heap!” This is",
+          "options": [
+            {
+              "text": "a notice",
+              "correct": false
+            },
+            {
+              "text": "an advert",
+              "correct": true
+            },
+            {
+              "text": "a summary",
+              "correct": false
+            }
+          ],
+          "correctNote": "✓ Correct! It tries to sell, and it uses persuasive words."
+        },
+        {
+          "id": "h6",
+          "type": "heading",
+          "level": 2,
+          "text": "Writing a summary ✂️"
+        },
+        {
+          "id": "p5",
+          "type": "paragraph",
+          "text": "A [[summary]] keeps only the [[main point]]s of a text. It leaves out examples, small details and repetition."
+        },
+        {
+          "id": "fl1",
+          "type": "flow",
+          "steps": [
+            {
+              "text": "Read",
+              "note": "Read the whole story carefully, at least twice."
+            },
+            {
+              "text": "Find",
+              "note": "Underline the main points."
+            },
+            {
+              "text": "Leave out",
+              "note": "Drop examples, small details and repeated ideas."
+            },
+            {
+              "text": "Write",
+              "note": "Join the main points in your own words."
+            },
+            {
+              "text": "Count",
+              "note": "Count the words and keep inside the limit."
+            }
+          ]
+        },
+        {
+          "id": "h7",
+          "type": "heading",
+          "level": 3,
+          "text": "Content words and function words 🔤"
+        },
+        {
+          "id": "p6",
+          "type": "paragraph",
+          "text": "Content words carry the meaning. Function words join the content words together. In a summary, keep the content words."
+        },
+        {
+          "id": "tb4",
+          "type": "table",
+          "headers": [
+            "Content words",
+            "Function words"
+          ],
+          "rows": [
+            {
+              "cells": [
+                "nouns: goat, Mwila, river",
+                "articles: a, an, the"
+              ]
+            },
+            {
+              "cells": [
+                "main verbs: found, ran, lost",
+                "prepositions: in, on, at, of"
+              ]
+            },
+            {
+              "cells": [
+                "adjectives: hungry, lost",
+                "conjunctions: and, but, so"
+              ]
+            },
+            {
+              "cells": [
+                "adverbs: quickly, late",
+                "helping verbs: is, was, have"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "ex3",
+          "type": "picture",
+          "caption": "Story: The Lost Goat",
+          "lines": [
+            "One evening, Mwila was counting her family's goats near the river. There should have been ten, but she counted only nine. She counted again and again. The small brown goat was missing. Mwila felt very worried because the goat belonged to her grandmother. She searched near the river, behind the kraal and in the maize field. Then she heard a soft bleat coming from a thick bush. The little goat was caught in the thorns. Mwila gently freed it and carried it home. Her grandmother thanked her and cooked her favourite meal.",
+            "Model summary (35 words): While counting her family's goats, Mwila found that one was missing. She searched everywhere and finally found it caught in a thorny bush. She freed it and took it home, and her grandmother thanked her."
+          ]
+        },
+        {
+          "id": "ki1",
+          "type": "keyidea",
+          "text": "A good summary is short, keeps the main points, leaves out details and uses your own words."
+        },
+        {
+          "id": "mk2",
+          "type": "mistake",
+          "wrong": "Copying whole sentences from the story into the summary.",
+          "correct": "Use your own words. Join two or three ideas into one sentence: “She searched everywhere and finally found it.”"
+        },
+        {
+          "id": "pr3",
+          "type": "practice",
+          "q": "Which detail should you leave out of a summary of The Lost Goat?",
+          "options": [
+            {
+              "text": "The goat was missing.",
+              "correct": false
+            },
+            {
+              "text": "She searched near the river, behind the kraal and in the maize field.",
+              "correct": true
+            },
+            {
+              "text": "She found the goat and took it home.",
+              "correct": false
+            }
+          ],
+          "correctNote": "✓ Correct! The list of places is a small detail. “She searched everywhere” is enough."
+        },
+        {
+          "id": "h8",
+          "type": "heading",
+          "level": 2,
+          "text": "Words to know 📖"
+        },
+        {
+          "id": "kt1",
+          "type": "keyterms",
+          "rows": [
+            {
+              "term": "Notice",
+              "def": "gives information: what, when, where, who, why"
+            },
+            {
+              "term": "Advert",
+              "def": "tries to make people buy or do something"
+            },
+            {
+              "term": "Persuasive language",
+              "def": "words that make people want to act: fresh, best, hurry"
+            },
+            {
+              "term": "Summary",
+              "def": "a short version that keeps only the main points"
+            }
+          ]
+        },
+        {
+          "id": "su1",
+          "type": "summary",
+          "items": [
+            "A notice gives information and answers what, when, where, who and why.",
+            "A notice starts with NOTICE and ends with the writer's name and the date.",
+            "An advert uses a catchy headline, persuasive words, the price and the place.",
+            "A summary keeps the main points and leaves out examples and details.",
+            "Keep content words, use your own words and count your words."
+          ]
+        },
+        {
+          "id": "h9",
+          "type": "heading",
+          "level": 2,
+          "text": "Check yourself ✏️"
+        },
+        {
+          "id": "sc1",
+          "type": "sectioncheck",
+          "q": "A notice about a football match is missing the time. Which W is missing?",
+          "options": [
+            {
+              "text": "What?",
+              "correct": false
+            },
+            {
+              "text": "When?",
+              "correct": true
+            },
+            {
+              "text": "Who?",
+              "correct": false
+            }
+          ],
+          "remediation": {
+            "explain": "A [[notice]] must answer what, when, where, who and why. The time belongs to when.",
+            "example": "When: Saturday at 14:00.",
+            "retryQ": "Try again: The notice does not say the place of the meeting. Which W is missing?",
+            "retryOptions": [
+              {
+                "text": "Where?",
+                "correct": true
+              },
+              {
+                "text": "Why?",
+                "correct": false
+              },
+              {
+                "text": "What?",
+                "correct": false
+              }
+            ],
+            "retryHint": "Hint: a place answers the question where."
+          }
+        },
+        {
+          "id": "sc2",
+          "type": "sectioncheck",
+          "q": "Which line is the most persuasive?",
+          "options": [
+            {
+              "text": "Scones are sold here.",
+              "correct": false
+            },
+            {
+              "text": "Delicious hot scones, only K2!",
+              "correct": true
+            },
+            {
+              "text": "We have some scones.",
+              "correct": false
+            }
+          ],
+          "remediation": {
+            "explain": "[[persuasive]] words like delicious and only make people want to buy.",
+            "example": "Juicy mangoes, the sweetest in town!",
+            "retryQ": "Try again: Which line is the most catchy for a car wash advert?",
+            "retryOptions": [
+              {
+                "text": "Cars are washed.",
+                "correct": false
+              },
+              {
+                "text": "Sparkling clean cars in ten minutes!",
+                "correct": true
+              },
+              {
+                "text": "We wash cars sometimes.",
+                "correct": false
+              }
+            ],
+            "retryHint": "Hint: look for lively, exciting words."
+          }
+        },
+        {
+          "id": "sc3",
+          "type": "sectioncheck",
+          "q": "Which of these belongs in a summary?",
+          "options": [
+            {
+              "text": "an example",
+              "correct": false
+            },
+            {
+              "text": "a main point",
+              "correct": true
+            },
+            {
+              "text": "a repeated idea",
+              "correct": false
+            }
+          ],
+          "remediation": {
+            "explain": "A [[summary]] keeps only the main points.",
+            "example": "Main point: Mwila found the lost goat.",
+            "retryQ": "Try again: Which of these should you leave out of a summary?",
+            "retryOptions": [
+              {
+                "text": "the main event",
+                "correct": false
+              },
+              {
+                "text": "small details",
+                "correct": true
+              },
+              {
+                "text": "the ending",
+                "correct": false
+              }
+            ],
+            "retryHint": "Hint: details make a text longer, not clearer."
+          }
+        },
+        {
+          "id": "qc1",
+          "type": "quickcheck",
+          "level": "Easy",
+          "q": "Name the five Ws that a notice should answer.",
+          "a": "What, when, where, who and why."
+        },
+        {
+          "id": "qc2",
+          "type": "quickcheck",
+          "level": "Medium",
+          "q": "Write a catchy headline for an advert selling fresh fish at the market.",
+          "a": "Possible answer: Fresh fish straight from the lake!"
+        },
+        {
+          "id": "qc3",
+          "type": "quickcheck",
+          "level": "Medium",
+          "q": "Sort these into content words and function words: the, river, quickly, and, goat, in.",
+          "a": "Content: river, quickly, goat. Function: the, and, in."
+        },
+        {
+          "id": "qc4",
+          "type": "quickcheck",
+          "level": "Hard",
+          "q": "Write a notice telling Grade 7 learners about a school trip to the Lusaka National Museum next Friday.",
+          "a": "Possible answer: NOTICE. SCHOOL TRIP. All Grade 7 learners will visit the Lusaka National Museum on Friday 19th June. The bus leaves the school at 08:00 and returns at 15:00. Bring K10 and a packed lunch. See your class teacher for a form. Mrs B. Mwale, Deputy Head, 12th June."
+        },
+        {
+          "id": "qz1",
+          "type": "quiz",
+          "quizKey": "3.5 Notices, Adverts and Summary",
+          "quizTitle": "3.5 Notices, Adverts and Summary — Practice Quiz",
+          "questionCount": 10
+        },
+        {
+          "id": "xm1",
+          "type": "exam",
+          "q": "Exam alert: expect to write a short notice or advert, to say which W is missing from a notice, and to summarise a short story in a set number of words.",
+          "a": "Notice: NOTICE, heading, what, when, where, who, why, name and date. Advert: catchy headline, persuasive words, price, place. Summary: main points only, your own words, inside the word limit."
+        }
+      ]
+    },
+    {
+      "seedKey": "g7eng_n_3_6",
+      "title": "3.6 Active and Passive Voice",
+      "subject": "English",
+      "grade": "7",
+      "blocks": [
+        {
+          "id": "gl",
+          "type": "glossary",
+          "entries": [
+            {
+              "word": "active voice",
+              "meaning": "A sentence where the subject does the action 💪",
+              "how": "The doer comes first.",
+              "examples": [
+                "**The dog bit Mary.** (The dog does the biting.)"
+              ]
+            },
+            {
+              "word": "passive voice",
+              "meaning": "A sentence where the subject receives the action 📥",
+              "how": "The thing that the action happens to comes first.",
+              "examples": [
+                "**Mary was bitten by the dog.** (Mary receives the biting.)"
+              ]
+            },
+            {
+              "word": "subject",
+              "meaning": "The person or thing that the sentence is about 👤",
+              "how": "The subject usually comes before the verb.",
+              "examples": [
+                "**Chanda** kicked the ball."
+              ]
+            },
+            {
+              "word": "object",
+              "meaning": "The person or thing that receives the action 🎯",
+              "how": "The object usually comes after the verb.",
+              "examples": [
+                "Chanda kicked **the ball**."
+              ]
+            },
+            {
+              "word": "doer",
+              "meaning": "The person or thing that does the action 🏃",
+              "how": "In the passive voice, the doer comes after by, or is left out.",
+              "examples": [
+                "The letter was written **by Bupe**."
+              ]
+            },
+            {
+              "word": "past participle",
+              "meaning": "The verb form used after has, have, had, is, was and were ✍️",
+              "how": "Regular verbs end in -ed: cooked. Irregular verbs change: eaten, written.",
+              "examples": [
+                "The food was **cooked** by my mother."
+              ]
+            }
+          ]
+        },
+        {
+          "id": "ob1",
+          "type": "objectives",
+          "items": [
+            "Tell the difference between active and passive sentences.",
+            "Change active sentences into the passive voice, and back again.",
+            "Use the right form of be and the past participle in different tenses.",
+            "Know when to leave out the doer, and when the passive voice is useful."
+          ]
+        },
+        {
+          "id": "p1",
+          "type": "paragraph",
+          "text": "A sentence can tell us about an action in two ways. In the [[active voice]], the [[subject]] does the action. In the [[passive voice]], the subject receives the action. Both sentences can have the same meaning."
+        },
+        {
+          "id": "b1",
+          "type": "bullets",
+          "items": [
+            "Active: The dog bit Mary.",
+            "Passive: Mary was bitten by the dog."
+          ]
+        },
+        {
+          "id": "th1",
+          "type": "think",
+          "lines": [
+            "Who did the biting in both sentences? The dog! The meaning is the same. Only the order and the verb have changed."
+          ]
+        },
+        {
+          "id": "h1",
+          "type": "heading",
+          "level": 2,
+          "text": "Subject, verb and object 🧩"
+        },
+        {
+          "id": "tb1",
+          "type": "table",
+          "headers": [
+            "Subject (doer)",
+            "Verb",
+            "Object"
+          ],
+          "rows": [
+            {
+              "cells": [
+                "The goat",
+                "ate",
+                "the maize."
+              ]
+            },
+            {
+              "cells": [
+                "Mrs Banda",
+                "teaches",
+                "Grade 7."
+              ]
+            },
+            {
+              "cells": [
+                "The boys",
+                "built",
+                "a wall."
+              ]
+            }
+          ]
+        },
+        {
+          "id": "pic1",
+          "type": "image",
+          "url": "/notes/g7-eng-3-6-goat.jpg",
+          "caption": "The goat ate the maize. The maize was eaten by the goat.",
+          "size": "small"
+        },
+        {
+          "id": "pr1",
+          "type": "practice",
+          "q": "In “The goat ate the maize”, which words are the object?",
+          "options": [
+            {
+              "text": "The goat",
+              "correct": false
+            },
+            {
+              "text": "ate",
+              "correct": false
+            },
+            {
+              "text": "the maize",
+              "correct": true
+            }
+          ],
+          "correctNote": "✓ Correct! The maize receives the action, so it is the object."
+        },
+        {
+          "id": "h2",
+          "type": "heading",
+          "level": 2,
+          "text": "How to change active to passive 🔄"
+        },
+        {
+          "id": "fl1",
+          "type": "flow",
+          "steps": [
+            {
+              "text": "Find the object",
+              "note": "The goat ate the maize."
+            },
+            {
+              "text": "Make it the subject",
+              "note": "The maize ..."
+            },
+            {
+              "text": "Add be + past participle",
+              "note": "The maize was eaten ..."
+            },
+            {
+              "text": "Add by + the doer",
+              "note": "The maize was eaten by the goat."
+            }
+          ]
+        },
+        {
+          "id": "ki1",
+          "type": "keyidea",
+          "text": "Passive = the object moves to the front + a form of be + the past participle + by + the doer."
+        },
+        {
+          "id": "pr2",
+          "type": "practice",
+          "q": "Change to the passive: “Mwila washed the plates.”",
+          "options": [
+            {
+              "text": "The plates washed Mwila.",
+              "correct": false
+            },
+            {
+              "text": "The plates were washed by Mwila.",
+              "correct": true
+            },
+            {
+              "text": "The plates was washed by Mwila.",
+              "correct": false
+            }
+          ],
+          "correctNote": "✓ Correct! Plates is plural, so we use were, then washed, then by Mwila."
+        },
+        {
+          "id": "h3",
+          "type": "heading",
+          "level": 2,
+          "text": "The passive in different tenses ⏳"
+        },
+        {
+          "id": "p2",
+          "type": "paragraph",
+          "text": "Keep the same tense as the active sentence. Only the form of **be** changes."
+        },
+        {
+          "id": "tb2",
+          "type": "table",
+          "headers": [
+            "Tense",
+            "Active",
+            "Passive"
+          ],
+          "rows": [
+            {
+              "cells": [
+                "Present simple",
+                "Mutale sweeps the classroom.",
+                "The classroom is swept by Mutale."
+              ]
+            },
+            {
+              "cells": [
+                "Past simple",
+                "Mutale swept the classroom.",
+                "The classroom was swept by Mutale."
+              ]
+            },
+            {
+              "cells": [
+                "Present continuous",
+                "Mutale is sweeping the classroom.",
+                "The classroom is being swept by Mutale."
+              ]
+            },
+            {
+              "cells": [
+                "Future",
+                "Mutale will sweep the classroom.",
+                "The classroom will be swept by Mutale."
+              ]
+            },
+            {
+              "cells": [
+                "Present perfect",
+                "Mutale has swept the classroom.",
+                "The classroom has been swept by Mutale."
+              ]
+            }
+          ]
+        },
+        {
+          "id": "pic2",
+          "type": "image",
+          "url": "/notes/g7-eng-3-6-garden.jpg",
+          "caption": "The garden is watered every morning.",
+          "size": "small"
+        },
+        {
+          "id": "h4",
+          "type": "heading",
+          "level": 3,
+          "text": "Was or were? Is or are? ⚖️"
+        },
+        {
+          "id": "p3",
+          "type": "paragraph",
+          "text": "The form of be must agree with the **new** subject."
+        },
+        {
+          "id": "b2",
+          "type": "bullets",
+          "items": [
+            "One thing: The window **was** broken by the ball.",
+            "More than one: The windows **were** broken by the ball.",
+            "One thing: The bread **is** baked every morning.",
+            "More than one: The scones **are** baked every morning."
+          ]
+        },
+        {
+          "id": "mk1",
+          "type": "mistake",
+          "wrong": "“The books was collected by the monitor.”",
+          "correct": "Books is plural, so use were: “The books **were** collected by the monitor.”"
+        },
+        {
+          "id": "h5",
+          "type": "heading",
+          "level": 2,
+          "text": "Irregular past participles 📚"
+        },
+        {
+          "id": "p4",
+          "type": "paragraph",
+          "text": "Many common verbs have an irregular [[past participle]]. Learn these."
+        },
+        {
+          "id": "tb3",
+          "type": "table",
+          "headers": [
+            "Verb",
+            "Past simple",
+            "Past participle"
+          ],
+          "rows": [
+            {
+              "cells": [
+                "eat",
+                "ate",
+                "eaten"
+              ]
+            },
+            {
+              "cells": [
+                "write",
+                "wrote",
+                "written"
+              ]
+            },
+            {
+              "cells": [
+                "steal",
+                "stole",
+                "stolen"
+              ]
+            },
+            {
+              "cells": [
+                "sing",
+                "sang",
+                "sung"
+              ]
+            },
+            {
+              "cells": [
+                "bite",
+                "bit",
+                "bitten"
+              ]
+            },
+            {
+              "cells": [
+                "break",
+                "broke",
+                "broken"
+              ]
+            },
+            {
+              "cells": [
+                "give",
+                "gave",
+                "given"
+              ]
+            },
+            {
+              "cells": [
+                "take",
+                "took",
+                "taken"
+              ]
+            },
+            {
+              "cells": [
+                "build",
+                "built",
+                "built"
+              ]
+            },
+            {
+              "cells": [
+                "catch",
+                "caught",
+                "caught"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "mk2",
+          "type": "mistake",
+          "wrong": "“The letter was wrote by Bupe.”",
+          "correct": "After was, use the past participle, not the past simple: “The letter was **written** by Bupe.”"
+        },
+        {
+          "id": "pr3",
+          "type": "practice",
+          "q": "The song was …… by the choir.",
+          "options": [
+            {
+              "text": "sang",
+              "correct": false
+            },
+            {
+              "text": "sung",
+              "correct": true
+            },
+            {
+              "text": "singed",
+              "correct": false
+            }
+          ],
+          "correctNote": "✓ Correct! The past participle of sing is sung."
+        },
+        {
+          "id": "h6",
+          "type": "heading",
+          "level": 2,
+          "text": "Pronouns change too 👥"
+        },
+        {
+          "id": "p5",
+          "type": "paragraph",
+          "text": "When the [[doer]] is a pronoun, it changes after **by**."
+        },
+        {
+          "id": "tb4",
+          "type": "table",
+          "headers": [
+            "Active subject",
+            "After by"
+          ],
+          "rows": [
+            {
+              "cells": [
+                "I",
+                "by me"
+              ]
+            },
+            {
+              "cells": [
+                "he",
+                "by him"
+              ]
+            },
+            {
+              "cells": [
+                "she",
+                "by her"
+              ]
+            },
+            {
+              "cells": [
+                "we",
+                "by us"
+              ]
+            },
+            {
+              "cells": [
+                "they",
+                "by them"
+              ]
+            },
+            {
+              "cells": [
+                "you",
+                "by you"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "b3",
+          "type": "bullets",
+          "items": [
+            "Active: **She** cooked the nshima. Passive: The nshima was cooked **by her**.",
+            "Active: **They** cleaned the hall. Passive: The hall was cleaned **by them**."
+          ]
+        },
+        {
+          "id": "mk3",
+          "type": "mistake",
+          "wrong": "“The ball was kicked by he.”",
+          "correct": "After by, use him: “The ball was kicked **by him**.”"
+        },
+        {
+          "id": "h7",
+          "type": "heading",
+          "level": 2,
+          "text": "When to leave out the doer 🙈"
+        },
+        {
+          "id": "p6",
+          "type": "paragraph",
+          "text": "Sometimes we do not know who did the action, or it is not important. Then we leave out **by** and the doer."
+        },
+        {
+          "id": "b4",
+          "type": "bullets",
+          "items": [
+            "My bicycle was stolen last night. (We do not know who stole it.)",
+            "The school was built in 1990. (Who built it is not important.)",
+            "Maize is grown in many parts of Zambia. (Many people grow it.)"
+          ]
+        },
+        {
+          "id": "h8",
+          "type": "heading",
+          "level": 3,
+          "text": "Where the passive is useful 🔎"
+        },
+        {
+          "id": "tb5",
+          "type": "table",
+          "headers": [
+            "Where",
+            "Example"
+          ],
+          "rows": [
+            {
+              "cells": [
+                "Notices",
+                "Visitors are asked to report to the office."
+              ]
+            },
+            {
+              "cells": [
+                "Science",
+                "The water is boiled for ten minutes."
+              ]
+            },
+            {
+              "cells": [
+                "News",
+                "Two bridges were washed away by the floods."
+              ]
+            }
+          ]
+        },
+        {
+          "id": "t1",
+          "type": "tip",
+          "lines": [
+            "Use the active voice for most of your writing because it is clear and direct. Use the passive voice when the action matters more than the doer."
+          ]
+        },
+        {
+          "id": "h9",
+          "type": "heading",
+          "level": 2,
+          "text": "Words to know 📖"
+        },
+        {
+          "id": "kt1",
+          "type": "keyterms",
+          "rows": [
+            {
+              "term": "Active voice",
+              "def": "the subject does the action: The dog bit Mary."
+            },
+            {
+              "term": "Passive voice",
+              "def": "the subject receives the action: Mary was bitten by the dog."
+            },
+            {
+              "term": "Past participle",
+              "def": "eaten, written, cooked: used after is, was, were, has been"
+            },
+            {
+              "term": "Doer",
+              "def": "who does the action; after by in the passive"
+            }
+          ]
+        },
+        {
+          "id": "su1",
+          "type": "summary",
+          "items": [
+            "Active: the subject does the action. Passive: the subject receives it.",
+            "To make the passive: object to the front + be + past participle + by + doer.",
+            "Keep the tense: is/are, was/were, is being, will be, has been.",
+            "Be agrees with the new subject: was for one, were for more than one.",
+            "After by use me, him, her, us, them. Leave out the doer when it is unknown or not important."
+          ]
+        },
+        {
+          "id": "h10",
+          "type": "heading",
+          "level": 2,
+          "text": "Check yourself ✏️"
+        },
+        {
+          "id": "sc1",
+          "type": "sectioncheck",
+          "q": "Which sentence is in the passive voice?",
+          "options": [
+            {
+              "text": "The cat chased the rat.",
+              "correct": false
+            },
+            {
+              "text": "The rat was chased by the cat.",
+              "correct": true
+            },
+            {
+              "text": "The cat is chasing the rat.",
+              "correct": false
+            }
+          ],
+          "remediation": {
+            "explain": "In the [[passive voice]], the subject receives the action. The rat receives the chasing.",
+            "example": "The window was broken by the ball.",
+            "retryQ": "Try again: Which sentence is passive?",
+            "retryOptions": [
+              {
+                "text": "The fish was caught by Chileshe.",
+                "correct": true
+              },
+              {
+                "text": "Chileshe caught the fish.",
+                "correct": false
+              },
+              {
+                "text": "Chileshe will catch the fish.",
+                "correct": false
+              }
+            ],
+            "retryHint": "Hint: look for was or were + a past participle."
+          }
+        },
+        {
+          "id": "sc2",
+          "type": "sectioncheck",
+          "q": "Change to the passive: “The teacher marks our books.”",
+          "options": [
+            {
+              "text": "Our books are marked by the teacher.",
+              "correct": true
+            },
+            {
+              "text": "Our books were marked by the teacher.",
+              "correct": false
+            },
+            {
+              "text": "Our books is marked by the teacher.",
+              "correct": false
+            }
+          ],
+          "remediation": {
+            "explain": "Keep the same tense. Marks is present, and books is plural, so use are marked.",
+            "example": "Mother cooks lunch. → Lunch is cooked by Mother.",
+            "retryQ": "Try again: Change to the passive: “The boys clean the toilets.”",
+            "retryOptions": [
+              {
+                "text": "The toilets are cleaned by the boys.",
+                "correct": true
+              },
+              {
+                "text": "The toilets were cleaned by the boys.",
+                "correct": false
+              },
+              {
+                "text": "The toilets is cleaned by the boys.",
+                "correct": false
+              }
+            ],
+            "retryHint": "Hint: present tense, plural subject."
+          }
+        },
+        {
+          "id": "sc3",
+          "type": "sectioncheck",
+          "q": "The letter was …… by Mapalo.",
+          "options": [
+            {
+              "text": "wrote",
+              "correct": false
+            },
+            {
+              "text": "written",
+              "correct": true
+            },
+            {
+              "text": "writed",
+              "correct": false
+            }
+          ],
+          "remediation": {
+            "explain": "After was, use the [[past participle]]. Write → wrote → written.",
+            "example": "The cake was eaten by the children.",
+            "retryQ": "Try again: The window was …… by the storm.",
+            "retryOptions": [
+              {
+                "text": "broke",
+                "correct": false
+              },
+              {
+                "text": "broken",
+                "correct": true
+              },
+              {
+                "text": "breaked",
+                "correct": false
+              }
+            ],
+            "retryHint": "Hint: break → broke → broken."
+          }
+        },
+        {
+          "id": "qc1",
+          "type": "quickcheck",
+          "level": "Easy",
+          "q": "Is this active or passive? “The cows were milked by Joseph.”",
+          "a": "Passive. The cows receive the action."
+        },
+        {
+          "id": "qc2",
+          "type": "quickcheck",
+          "level": "Medium",
+          "q": "Change to the passive: “The dog bit Mary.”",
+          "a": "Mary was bitten by the dog."
+        },
+        {
+          "id": "qc3",
+          "type": "quickcheck",
+          "level": "Medium",
+          "q": "Change to the active: “The goal was scored by Natasha.”",
+          "a": "Natasha scored the goal."
+        },
+        {
+          "id": "qc4",
+          "type": "quickcheck",
+          "level": "Hard",
+          "q": "Change to the passive: “They will open the new clinic next week.”",
+          "a": "The new clinic will be opened next week. (By them can be left out because the doer is not important.)"
+        },
+        {
+          "id": "qz1",
+          "type": "quiz",
+          "quizKey": "3.6 Active and Passive Voice",
+          "quizTitle": "3.6 Active and Passive Voice — Practice Quiz",
+          "questionCount": 10
+        },
+        {
+          "id": "xm1",
+          "type": "exam",
+          "q": "Exam alert: expect to change sentences from active to passive and back, to choose was or were, and to choose the right past participle.",
+          "a": "Object to the front + be + past participle + by + doer. Keep the tense. was for one, were for more. bitten, eaten, written, stolen, broken."
+        }
+      ]
+    },
+    {
+      "seedKey": "g7eng_n_3_7",
+      "title": "3.7 Direct and Indirect Speech",
+      "subject": "English",
+      "grade": "7",
+      "blocks": [
+        {
+          "id": "gl",
+          "type": "glossary",
+          "entries": [
+            {
+              "word": "direct speech",
+              "meaning": "The exact words a person said, inside speech marks 💬",
+              "how": "We copy the speaker's words exactly.",
+              "examples": [
+                "John said, **“I will come.”**"
+              ]
+            },
+            {
+              "word": "indirect speech",
+              "meaning": "Telling what someone said without using their exact words 🗣️",
+              "how": "It is also called reported speech. There are no speech marks.",
+              "examples": [
+                "John said **that he would come**."
+              ]
+            },
+            {
+              "word": "speech marks",
+              "meaning": "The marks “ ” that go around the words someone said ❝ ❞",
+              "how": "They are also called inverted commas or quotation marks.",
+              "examples": [
+                "Mutinta said, “I am hungry.”"
+              ]
+            },
+            {
+              "word": "reporting verb",
+              "meaning": "The verb that tells us someone spoke 📢",
+              "how": "Said, told, asked, replied and shouted are reporting verbs.",
+              "examples": [
+                "The teacher **asked**, “Who is absent?”"
+              ]
+            },
+            {
+              "word": "tense",
+              "meaning": "The form of a verb that shows when something happens ⏳",
+              "how": "In indirect speech, the tense usually moves one step back into the past.",
+              "examples": [
+                "is → was; will → would"
+              ]
+            },
+            {
+              "word": "pronoun",
+              "meaning": "A word used in place of a noun 👤",
+              "how": "I, you, he, she, we, they, my and your are pronouns.",
+              "examples": [
+                "**She** said that **her** bag was heavy."
+              ]
+            }
+          ]
+        },
+        {
+          "id": "ob1",
+          "type": "objectives",
+          "items": [
+            "Punctuate direct speech correctly.",
+            "Change direct speech into indirect speech.",
+            "Change pronouns, tenses, and time and place words in indirect speech.",
+            "Report questions, commands and requests correctly."
+          ]
+        },
+        {
+          "id": "p1",
+          "type": "paragraph",
+          "text": "There are two ways to tell what someone said. In [[direct speech]], we write the exact words inside [[speech marks]]. In [[indirect speech]], we report the words without speech marks, and some words change."
+        },
+        {
+          "id": "b1",
+          "type": "bullets",
+          "items": [
+            "Direct: John said, “I will come.”",
+            "Indirect: John said that he would come."
+          ]
+        },
+        {
+          "id": "th1",
+          "type": "think",
+          "lines": [
+            "Think of something your friend said to you this morning. How would you tell your teacher what your friend said?"
+          ]
+        },
+        {
+          "id": "h1",
+          "type": "heading",
+          "level": 2,
+          "text": "Punctuating direct speech ✍️"
+        },
+        {
+          "id": "nm1",
+          "type": "numbers",
+          "items": [
+            "Put speech marks around the exact words that were spoken.",
+            "Start the spoken words with a capital letter.",
+            "Put a comma after the reporting verb, before the opening speech marks: Mapalo said, “...”",
+            "Put the full stop, question mark or exclamation mark inside the closing speech marks.",
+            "Start a new line each time a new person speaks."
+          ]
+        },
+        {
+          "id": "ex1",
+          "type": "picture",
+          "caption": "Speech marks in a conversation",
+          "lines": [
+            "Chanda asked, “Where is my pencil?”",
+            "“It is under your desk,” replied Bupe.",
+            "“Thank you!” shouted Chanda."
+          ]
+        },
+        {
+          "id": "t1",
+          "type": "tip",
+          "lines": [
+            "When the spoken words come first, end them with a comma, not a full stop: “It is under your desk,” replied Bupe."
+          ]
+        },
+        {
+          "id": "mk1",
+          "type": "mistake",
+          "wrong": "Mapalo said “I am tired”.",
+          "correct": "Add a comma before the speech marks and put the full stop inside them: Mapalo said, “I am tired.”"
+        },
+        {
+          "id": "pr1",
+          "type": "practice",
+          "q": "Which sentence is punctuated correctly?",
+          "options": [
+            {
+              "text": "Joseph said, “we are late.”",
+              "correct": false
+            },
+            {
+              "text": "Joseph said, “We are late.”",
+              "correct": true
+            },
+            {
+              "text": "Joseph said “We are late”.",
+              "correct": false
+            }
+          ],
+          "correctNote": "✓ Correct! Comma before the speech marks, capital letter, full stop inside."
+        },
+        {
+          "id": "h2",
+          "type": "heading",
+          "level": 2,
+          "text": "Reporting verbs 📢"
+        },
+        {
+          "id": "tb1",
+          "type": "table",
+          "headers": [
+            "Reporting verb",
+            "Example"
+          ],
+          "rows": [
+            {
+              "cells": [
+                "said",
+                "Mwila said, “I like mangoes.”"
+              ]
+            },
+            {
+              "cells": [
+                "told",
+                "Mwila told me that she liked mangoes."
+              ]
+            },
+            {
+              "cells": [
+                "asked",
+                "The nurse asked, “How old are you?”"
+              ]
+            },
+            {
+              "cells": [
+                "replied",
+                "“I am twelve,” replied Kondwani."
+              ]
+            },
+            {
+              "cells": [
+                "shouted",
+                "“Fire!” shouted the watchman."
+              ]
+            }
+          ]
+        },
+        {
+          "id": "h3",
+          "type": "heading",
+          "level": 3,
+          "text": "Said or told? ⚖️"
+        },
+        {
+          "id": "p2",
+          "type": "paragraph",
+          "text": "**Told** must be followed by a person. **Said** is not."
+        },
+        {
+          "id": "b2",
+          "type": "bullets",
+          "items": [
+            "Natasha **said** that she was ready.",
+            "Natasha **told** me that she was ready."
+          ]
+        },
+        {
+          "id": "mk2",
+          "type": "mistake",
+          "wrong": "“Natasha told that she was ready.”",
+          "correct": "Told needs a person: “Natasha told **me** that she was ready.” Or use said: “Natasha said that she was ready.”"
+        },
+        {
+          "id": "h4",
+          "type": "heading",
+          "level": 2,
+          "text": "What changes in indirect speech? 🔄"
+        },
+        {
+          "id": "p3",
+          "type": "paragraph",
+          "text": "When the reporting verb is in the past (said, told, asked), three things usually change: the [[pronoun]]s, the [[tense]], and words about time and place."
+        },
+        {
+          "id": "h5",
+          "type": "heading",
+          "level": 3,
+          "text": "1. Pronouns 👤"
+        },
+        {
+          "id": "b3",
+          "type": "bullets",
+          "items": [
+            "Bwalya said, “**I** have lost **my** ruler.” → Bwalya said that **he** had lost **his** ruler.",
+            "The girls said, “**We** are ready.” → The girls said that **they** were ready."
+          ]
+        },
+        {
+          "id": "h6",
+          "type": "heading",
+          "level": 3,
+          "text": "2. Tenses move one step back ⏪"
+        },
+        {
+          "id": "tb2",
+          "type": "table",
+          "headers": [
+            "Direct speech",
+            "Indirect speech"
+          ],
+          "rows": [
+            {
+              "cells": [
+                "am / is",
+                "was"
+              ]
+            },
+            {
+              "cells": [
+                "are",
+                "were"
+              ]
+            },
+            {
+              "cells": [
+                "will",
+                "would"
+              ]
+            },
+            {
+              "cells": [
+                "can",
+                "could"
+              ]
+            },
+            {
+              "cells": [
+                "present simple: I like",
+                "past simple: she liked"
+              ]
+            },
+            {
+              "cells": [
+                "past simple: I saw",
+                "had + past participle: he had seen"
+              ]
+            },
+            {
+              "cells": [
+                "have / has",
+                "had"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "pic1",
+          "type": "image",
+          "url": "/notes/g7-eng-3-7-race.jpg",
+          "caption": "The coach said, “You ran very well.”",
+          "size": "small"
+        },
+        {
+          "id": "ex2",
+          "type": "picture",
+          "caption": "Reporting what the coach said",
+          "lines": [
+            "Direct: The coach said, “You ran very well.”",
+            "Indirect: The coach told her that she had run very well.",
+            "You → she, ran → had run."
+          ]
+        },
+        {
+          "id": "h7",
+          "type": "heading",
+          "level": 3,
+          "text": "3. Time and place words 🕒📍"
+        },
+        {
+          "id": "tb3",
+          "type": "table",
+          "headers": [
+            "Direct speech",
+            "Indirect speech"
+          ],
+          "rows": [
+            {
+              "cells": [
+                "today",
+                "that day"
+              ]
+            },
+            {
+              "cells": [
+                "tomorrow",
+                "the next day"
+              ]
+            },
+            {
+              "cells": [
+                "yesterday",
+                "the day before"
+              ]
+            },
+            {
+              "cells": [
+                "now",
+                "then"
+              ]
+            },
+            {
+              "cells": [
+                "here",
+                "there"
+              ]
+            },
+            {
+              "cells": [
+                "this",
+                "that"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "ex3",
+          "type": "picture",
+          "caption": "Putting it all together",
+          "lines": [
+            "Direct: Mutale said, “I will visit my aunt tomorrow.”",
+            "Indirect: Mutale said that she would visit her aunt the next day."
+          ]
+        },
+        {
+          "id": "pic2",
+          "type": "image",
+          "url": "/notes/g7-eng-3-7-market.jpg",
+          "caption": "Mother said, “I will buy tomatoes.”",
+          "size": "small"
+        },
+        {
+          "id": "pr2",
+          "type": "practice",
+          "q": "Mother said, “I will buy tomatoes.” In indirect speech this is:",
+          "options": [
+            {
+              "text": "Mother said that I will buy tomatoes.",
+              "correct": false
+            },
+            {
+              "text": "Mother said that she would buy tomatoes.",
+              "correct": true
+            },
+            {
+              "text": "Mother said that she will bought tomatoes.",
+              "correct": false
+            }
+          ],
+          "correctNote": "✓ Correct! I → she, will → would."
+        },
+        {
+          "id": "ki1",
+          "type": "keyidea",
+          "text": "In indirect speech: no speech marks, add that, change the pronouns, move the tense one step back, and change time and place words."
+        },
+        {
+          "id": "h8",
+          "type": "heading",
+          "level": 2,
+          "text": "Reporting questions ❓"
+        },
+        {
+          "id": "p4",
+          "type": "paragraph",
+          "text": "Use **asked**. Put the words in normal order, with the subject before the verb, and leave out the question mark."
+        },
+        {
+          "id": "tb4",
+          "type": "table",
+          "headers": [
+            "Direct question",
+            "Indirect question"
+          ],
+          "rows": [
+            {
+              "cells": [
+                "Chipo asked, “Are you coming?”",
+                "Chipo asked if I was coming."
+              ]
+            },
+            {
+              "cells": [
+                "Dad asked, “Did you feed the chickens?”",
+                "Dad asked whether I had fed the chickens."
+              ]
+            },
+            {
+              "cells": [
+                "The teacher asked, “Where do you live?”",
+                "The teacher asked where I lived."
+              ]
+            },
+            {
+              "cells": [
+                "Joseph asked, “What is your name?”",
+                "Joseph asked what my name was."
+              ]
+            }
+          ]
+        },
+        {
+          "id": "t2",
+          "type": "tip",
+          "lines": [
+            "For a yes or no question, use if or whether. For a question that starts with who, what, where, when, why or how, keep that word."
+          ]
+        },
+        {
+          "id": "mk3",
+          "type": "mistake",
+          "wrong": "“The teacher asked where did I live?”",
+          "correct": "Use normal word order and no question mark: “The teacher asked where I lived.”"
+        },
+        {
+          "id": "h9",
+          "type": "heading",
+          "level": 2,
+          "text": "Reporting commands and requests 🙏"
+        },
+        {
+          "id": "p5",
+          "type": "paragraph",
+          "text": "Use **told** for a command and **asked** for a request, followed by a person and **to** + verb."
+        },
+        {
+          "id": "b4",
+          "type": "bullets",
+          "items": [
+            "Command: The teacher said, “Sit down.” → The teacher told us to sit down.",
+            "Request: Bupe said, “Please lend me your ruler.” → Bupe asked me to lend her my ruler.",
+            "Do not: Mother said, “Do not play in the rain.” → Mother told us not to play in the rain."
+          ]
+        },
+        {
+          "id": "pr3",
+          "type": "practice",
+          "q": "The teacher said, “Close the door.” In indirect speech this is:",
+          "options": [
+            {
+              "text": "The teacher told me to close the door.",
+              "correct": true
+            },
+            {
+              "text": "The teacher told me close the door.",
+              "correct": false
+            },
+            {
+              "text": "The teacher said me to close the door.",
+              "correct": false
+            }
+          ],
+          "correctNote": "✓ Correct! A command: told + person + to + verb."
+        },
+        {
+          "id": "h10",
+          "type": "heading",
+          "level": 2,
+          "text": "Words to know 📖"
+        },
+        {
+          "id": "kt1",
+          "type": "keyterms",
+          "rows": [
+            {
+              "term": "Direct speech",
+              "def": "the exact words, inside speech marks"
+            },
+            {
+              "term": "Indirect speech",
+              "def": "reported words, with no speech marks"
+            },
+            {
+              "term": "Reporting verb",
+              "def": "said, told, asked, replied, shouted"
+            },
+            {
+              "term": "Backshift",
+              "def": "moving the tense one step back: is → was, will → would"
+            }
+          ]
+        },
+        {
+          "id": "su1",
+          "type": "summary",
+          "items": [
+            "Direct speech uses speech marks, a capital letter and punctuation inside the closing marks.",
+            "Told needs a person: told me. Said does not.",
+            "Indirect speech: change pronouns, move tenses back, change time and place words.",
+            "Questions: asked if, whether, where, what; normal word order; no question mark.",
+            "Commands and requests: told or asked + person + to + verb."
+          ]
+        },
+        {
+          "id": "h11",
+          "type": "heading",
+          "level": 2,
+          "text": "Check yourself ✏️"
+        },
+        {
+          "id": "sc1",
+          "type": "sectioncheck",
+          "q": "Change to indirect speech: Chanda said, “I am hungry.”",
+          "options": [
+            {
+              "text": "Chanda said that I am hungry.",
+              "correct": false
+            },
+            {
+              "text": "Chanda said that he was hungry.",
+              "correct": true
+            },
+            {
+              "text": "Chanda said that he is hungrily.",
+              "correct": false
+            }
+          ],
+          "remediation": {
+            "explain": "In [[indirect speech]], I becomes he and am becomes was.",
+            "example": "Mwila said, “I am late.” → Mwila said that she was late.",
+            "retryQ": "Try again: Bupe said, “I am tired.”",
+            "retryOptions": [
+              {
+                "text": "Bupe said that she was tired.",
+                "correct": true
+              },
+              {
+                "text": "Bupe said that I was tired.",
+                "correct": false
+              },
+              {
+                "text": "Bupe said that she am tired.",
+                "correct": false
+              }
+            ],
+            "retryHint": "Hint: I → she, am → was."
+          }
+        },
+        {
+          "id": "sc2",
+          "type": "sectioncheck",
+          "q": "Which sentence is correct?",
+          "options": [
+            {
+              "text": "Mutinta told that she was sick.",
+              "correct": false
+            },
+            {
+              "text": "Mutinta told me that she was sick.",
+              "correct": true
+            },
+            {
+              "text": "Mutinta said me that she was sick.",
+              "correct": false
+            }
+          ],
+          "remediation": {
+            "explain": "The [[reporting verb]] told must be followed by a person.",
+            "example": "Joseph told his father that he had passed.",
+            "retryQ": "Try again: Which sentence is correct?",
+            "retryOptions": [
+              {
+                "text": "Chipo said that she was ready.",
+                "correct": true
+              },
+              {
+                "text": "Chipo told that she was ready.",
+                "correct": false
+              },
+              {
+                "text": "Chipo said us that she was ready.",
+                "correct": false
+              }
+            ],
+            "retryHint": "Hint: said is not followed by a person."
+          }
+        },
+        {
+          "id": "sc3",
+          "type": "sectioncheck",
+          "q": "Change to indirect speech: Dad asked, “Where are you going?”",
+          "options": [
+            {
+              "text": "Dad asked where was I going?",
+              "correct": false
+            },
+            {
+              "text": "Dad asked where I was going.",
+              "correct": true
+            },
+            {
+              "text": "Dad asked where are you going.",
+              "correct": false
+            }
+          ],
+          "remediation": {
+            "explain": "In a reported question, use normal word order and no question mark.",
+            "example": "She asked, “What is the time?” → She asked what the time was.",
+            "retryQ": "Try again: The nurse asked, “How old are you?”",
+            "retryOptions": [
+              {
+                "text": "The nurse asked how old I was.",
+                "correct": true
+              },
+              {
+                "text": "The nurse asked how old was I?",
+                "correct": false
+              },
+              {
+                "text": "The nurse asked how old are you.",
+                "correct": false
+              }
+            ],
+            "retryHint": "Hint: subject before verb, no question mark."
+          }
+        },
+        {
+          "id": "qc1",
+          "type": "quickcheck",
+          "level": "Easy",
+          "q": "Add the punctuation: the headteacher said we will have a meeting today",
+          "a": "The headteacher said, “We will have a meeting today.”"
+        },
+        {
+          "id": "qc2",
+          "type": "quickcheck",
+          "level": "Medium",
+          "q": "Change to indirect speech: Kondwani said, “I can swim.”",
+          "a": "Kondwani said that he could swim."
+        },
+        {
+          "id": "qc3",
+          "type": "quickcheck",
+          "level": "Medium",
+          "q": "Change to indirect speech: The teacher said to us, “Close your books.”",
+          "a": "The teacher told us to close our books."
+        },
+        {
+          "id": "qc4",
+          "type": "quickcheck",
+          "level": "Hard",
+          "q": "Change to indirect speech: Natasha said, “I saw a snake here yesterday.”",
+          "a": "Natasha said that she had seen a snake there the day before."
+        },
+        {
+          "id": "qz1",
+          "type": "quiz",
+          "quizKey": "3.7 Direct and Indirect Speech",
+          "quizTitle": "3.7 Direct and Indirect Speech — Practice Quiz",
+          "questionCount": 10
+        },
+        {
+          "id": "xm1",
+          "type": "exam",
+          "q": "Exam alert: expect to punctuate direct speech, change direct speech into indirect speech, and choose said or told.",
+          "a": "Comma before the speech marks, punctuation inside. Indirect: that, change pronouns, is → was, will → would, saw → had seen, tomorrow → the next day. Questions: asked if/where, no question mark. Commands: told ... to ..."
+        }
+      ]
+    },
+    {
       "seedKey": "g7math_n_1_1",
       "title": "Operations on Fractions",
       "subject": "Mathematics",
@@ -34559,6 +39632,860 @@
         ],
         "answer": 2,
         "explanation": "Too tells us how much: degree.",
+        "image": ""
+      }
+    ],
+    "3.1 Drama and Messages": [
+      {
+        "q": "The written words of a play are called the",
+        "options": [
+          "audience",
+          "script",
+          "scene",
+          "stage"
+        ],
+        "answer": 1,
+        "explanation": "Actors learn their lines from the script.",
+        "image": ""
+      },
+      {
+        "q": "Words in brackets in a script that tell actors what to do are",
+        "options": [
+          "dialogue",
+          "stage directions",
+          "characters",
+          "titles"
+        ],
+        "answer": 1,
+        "explanation": "Stage directions tell actors how to act or speak.",
+        "image": ""
+      },
+      {
+        "q": "Which line is written correctly as a script?",
+        "options": [
+          "Kabwe said, “Hello.”",
+          "Kabwe: Hello.",
+          "“Hello,” Kabwe:",
+          "Hello Kabwe said."
+        ],
+        "answer": 1,
+        "explanation": "Name, colon, then the words.",
+        "image": ""
+      },
+      {
+        "q": "Speaking loudly and clearly so that people at the back can hear is called",
+        "options": [
+          "projection",
+          "mime",
+          "rehearsal",
+          "dialogue"
+        ],
+        "answer": 0,
+        "explanation": "Projection sends your voice to the back of the room.",
+        "image": ""
+      },
+      {
+        "q": "Saying each word clearly is called",
+        "options": [
+          "stress",
+          "articulation",
+          "gesture",
+          "pace"
+        ],
+        "answer": 1,
+        "explanation": "Articulation means clear sounds and words.",
+        "image": ""
+      },
+      {
+        "q": "A play acted with actions only and no words is a",
+        "options": [
+          "debate",
+          "mime",
+          "speech",
+          "message"
+        ],
+        "answer": 1,
+        "explanation": "In a mime, the body tells the story.",
+        "image": ""
+      },
+      {
+        "q": "Practising a play many times before performing it is called",
+        "options": [
+          "rehearsal",
+          "audience",
+          "projection",
+          "scene"
+        ],
+        "answer": 0,
+        "explanation": "Actors rehearse until they know their lines and moves.",
+        "image": ""
+      },
+      {
+        "q": "A good written message must say",
+        "options": [
+          "who it is from",
+          "a long story",
+          "the weather",
+          "your favourite food"
+        ],
+        "answer": 0,
+        "explanation": "It also says who it is for, what, when and where.",
+        "image": ""
+      },
+      {
+        "q": "When you take a phone message, you should write",
+        "options": [
+          "only the caller's name",
+          "the caller, the message and the time",
+          "nothing until later",
+          "the whole conversation"
+        ],
+        "answer": 1,
+        "explanation": "Write the caller, who it is for, the message and the time.",
+        "image": ""
+      },
+      {
+        "q": "Before passing on a spoken message, it is best to",
+        "options": [
+          "repeat it back to the speaker",
+          "change some words",
+          "forget the time",
+          "add your own ideas"
+        ],
+        "answer": 0,
+        "explanation": "Repeating it back checks that you heard it correctly.",
+        "image": ""
+      }
+    ],
+    "3.2 Extensive Reading": [
+      {
+        "q": "Reading many books and newspapers for enjoyment is called",
+        "options": [
+          "intensive reading",
+          "extensive reading",
+          "dictation",
+          "reading aloud"
+        ],
+        "answer": 1,
+        "explanation": "Extensive reading is wide reading.",
+        "image": ""
+      },
+      {
+        "q": "Reading a short passage slowly to understand every detail is",
+        "options": [
+          "extensive reading",
+          "intensive reading",
+          "skimming",
+          "scanning"
+        ],
+        "answer": 1,
+        "explanation": "Intensive reading is slow and careful.",
+        "image": ""
+      },
+      {
+        "q": "Reading quickly to get the main idea is called",
+        "options": [
+          "scanning",
+          "skimming",
+          "inferring",
+          "spelling"
+        ],
+        "answer": 1,
+        "explanation": "Skim for the main idea.",
+        "image": ""
+      },
+      {
+        "q": "Looking quickly through a text for one fact, such as a date, is called",
+        "options": [
+          "skimming",
+          "scanning",
+          "summarising",
+          "rehearsing"
+        ],
+        "answer": 1,
+        "explanation": "Scan for one fact.",
+        "image": ""
+      },
+      {
+        "q": "Which is a good silent reading habit?",
+        "options": [
+          "whispering each word",
+          "pointing at each word",
+          "reading groups of words",
+          "stopping at every new word"
+        ],
+        "answer": 2,
+        "explanation": "Reading in groups of words is faster.",
+        "image": ""
+      },
+      {
+        "q": "According to the passage, malaria is spread by",
+        "options": [
+          "the male Anopheles mosquito",
+          "the female Anopheles mosquito",
+          "dirty water",
+          "flies"
+        ],
+        "answer": 1,
+        "explanation": "This is stated directly in the passage.",
+        "image": ""
+      },
+      {
+        "q": "Where do mosquitoes lay their eggs?",
+        "options": [
+          "in tall grass",
+          "in stagnant water",
+          "in houses",
+          "on nets"
+        ],
+        "answer": 1,
+        "explanation": "The passage says they lay eggs in stagnant water.",
+        "image": ""
+      },
+      {
+        "q": "Why should we throw away old tins? We can infer that",
+        "options": [
+          "they are heavy",
+          "water collects in them and mosquitoes breed there",
+          "they are expensive",
+          "children play with them"
+        ],
+        "answer": 1,
+        "explanation": "This is inferred: tins hold rain water, and mosquitoes lay eggs in still water.",
+        "image": ""
+      },
+      {
+        "q": "To infer means to",
+        "options": [
+          "copy the text",
+          "work out what is not stated from clues",
+          "read aloud",
+          "find a word in a dictionary"
+        ],
+        "answer": 1,
+        "explanation": "Inference uses clues and what you already know.",
+        "image": ""
+      },
+      {
+        "q": "A record of the books and texts you have read is a",
+        "options": [
+          "reading log",
+          "script",
+          "timetable",
+          "notice"
+        ],
+        "answer": 0,
+        "explanation": "A reading log lists the date, title and your opinion.",
+        "image": ""
+      }
+    ],
+    "3.3 Interpreting Charts, Maps and Graphs": [
+      {
+        "q": "What should you read first on any chart?",
+        "options": [
+          "the title",
+          "the last bar",
+          "the smallest number",
+          "the colours"
+        ],
+        "answer": 0,
+        "explanation": "The title tells you what the chart is about.",
+        "image": ""
+      },
+      {
+        "q": "In the bar chart, how many books did Grade 7B borrow in May?",
+        "options": [
+          "15",
+          "20",
+          "35",
+          "40"
+        ],
+        "answer": 3,
+        "explanation": "The May bar reaches 40.",
+        "image": ""
+      },
+      {
+        "q": "How many books did Grade 7B borrow altogether from January to May?",
+        "options": [
+          "140",
+          "150",
+          "160",
+          "170"
+        ],
+        "answer": 2,
+        "explanation": "20 + 35 + 50 + 15 + 40 = 160.",
+        "image": ""
+      },
+      {
+        "q": "In the pie chart, what part of the 40 learners walk to school?",
+        "options": [
+          "a quarter",
+          "half",
+          "all of them",
+          "a tenth"
+        ],
+        "answer": 1,
+        "explanation": "20 out of 40 is half.",
+        "image": ""
+      },
+      {
+        "q": "How many learners in the pie chart ride bicycles?",
+        "options": [
+          "4",
+          "6",
+          "10",
+          "20"
+        ],
+        "answer": 2,
+        "explanation": "The bicycle slice is a quarter of 40: 10 learners.",
+        "image": ""
+      },
+      {
+        "q": "Which drawing best shows how something changes over time?",
+        "options": [
+          "a pie chart",
+          "a line graph",
+          "a key",
+          "a map"
+        ],
+        "answer": 1,
+        "explanation": "A line graph shows rises and falls over time.",
+        "image": ""
+      },
+      {
+        "q": "On the line graph, which day was the warmest?",
+        "options": [
+          "Monday",
+          "Wednesday",
+          "Thursday",
+          "Friday"
+        ],
+        "answer": 3,
+        "explanation": "Friday was the warmest at 33 °C.",
+        "image": ""
+      },
+      {
+        "q": "On the map of Chisomo Village, Headman Jere's House is …… of the Market.",
+        "options": [
+          "north",
+          "south",
+          "east",
+          "west"
+        ],
+        "answer": 1,
+        "explanation": "It is just below the Market, and down is south.",
+        "image": ""
+      },
+      {
+        "q": "A map scale says 1 cm = 200 m. What is 4 cm on the map in real life?",
+        "options": [
+          "200 m",
+          "400 m",
+          "600 m",
+          "800 m"
+        ],
+        "answer": 3,
+        "explanation": "4 × 200 m = 800 m.",
+        "image": ""
+      },
+      {
+        "q": "Choose the correct sentence.",
+        "options": [
+          "Less learners travel by car than by bus.",
+          "Fewer learners travel by car than by bus.",
+          "More less learners travel by car.",
+          "Learners travel by car fewest than bus."
+        ],
+        "answer": 1,
+        "explanation": "Use fewer for things we can count.",
+        "image": ""
+      }
+    ],
+    "3.4 Guided Essays": [
+      {
+        "q": "Which part comes first in an essay?",
+        "options": [
+          "the body",
+          "the conclusion",
+          "the title",
+          "the outline"
+        ],
+        "answer": 2,
+        "explanation": "The title comes first, then the introduction.",
+        "image": ""
+      },
+      {
+        "q": "The middle paragraphs of an essay are called the",
+        "options": [
+          "introduction",
+          "body",
+          "conclusion",
+          "title"
+        ],
+        "answer": 1,
+        "explanation": "The body holds the main points.",
+        "image": ""
+      },
+      {
+        "q": "What should you do before you start writing?",
+        "options": [
+          "count the words",
+          "make an outline",
+          "write the conclusion",
+          "copy a memorised essay"
+        ],
+        "answer": 1,
+        "explanation": "An outline plans your points in order.",
+        "image": ""
+      },
+      {
+        "q": "A paragraph should have",
+        "options": [
+          "one main idea",
+          "no full stops",
+          "every idea in the essay",
+          "only one sentence"
+        ],
+        "answer": 0,
+        "explanation": "One main idea per paragraph.",
+        "image": ""
+      },
+      {
+        "q": "“Our Village Market” with its sights and smells is a …… essay.",
+        "options": [
+          "narrative",
+          "descriptive",
+          "argumentative",
+          "explanatory"
+        ],
+        "answer": 1,
+        "explanation": "It paints a picture with words.",
+        "image": ""
+      },
+      {
+        "q": "Which linking word shows a result?",
+        "options": [
+          "therefore",
+          "first",
+          "however",
+          "although"
+        ],
+        "answer": 0,
+        "explanation": "Therefore shows a result.",
+        "image": ""
+      },
+      {
+        "q": "Which linking word shows a contrast?",
+        "options": [
+          "finally",
+          "because",
+          "however",
+          "next"
+        ],
+        "answer": 2,
+        "explanation": "However shows a contrast.",
+        "image": ""
+      },
+      {
+        "q": "Choose the sentence with the same tense throughout.",
+        "options": [
+          "I woke up and wash my face.",
+          "I woke up and washed my face.",
+          "I wake up and washed my face.",
+          "I waking up and washed my face."
+        ],
+        "answer": 1,
+        "explanation": "Woke and washed are both past tense.",
+        "image": ""
+      },
+      {
+        "q": "Which is the best title for an essay?",
+        "options": [
+          "my holiday",
+          "My Holiday in Kasama",
+          "my holiday in kasama",
+          "MY holiday in kasama"
+        ],
+        "answer": 1,
+        "explanation": "Capital letters for the main words and names.",
+        "image": ""
+      },
+      {
+        "q": "What is the best thing to do in the last few minutes of an exam essay?",
+        "options": [
+          "start a new essay",
+          "check spelling and punctuation",
+          "add a new topic",
+          "rub out the title"
+        ],
+        "answer": 1,
+        "explanation": "Checking catches careless mistakes.",
+        "image": ""
+      }
+    ],
+    "3.5 Notices, Adverts and Summary": [
+      {
+        "q": "A notice mainly",
+        "options": [
+          "tells a long story",
+          "gives people information",
+          "sells things",
+          "describes a person"
+        ],
+        "answer": 1,
+        "explanation": "A notice gives important information.",
+        "image": ""
+      },
+      {
+        "q": "An advert mainly tries to",
+        "options": [
+          "give a warning",
+          "persuade people to buy or do something",
+          "tell a story",
+          "list the rules"
+        ],
+        "answer": 1,
+        "explanation": "Adverts persuade.",
+        "image": ""
+      },
+      {
+        "q": "Which word should be at the top of a notice?",
+        "options": [
+          "ADVERT",
+          "NOTICE",
+          "STORY",
+          "DEAR"
+        ],
+        "answer": 1,
+        "explanation": "A notice starts with the word NOTICE.",
+        "image": ""
+      },
+      {
+        "q": "“Saturday at 07:00” answers which question?",
+        "options": [
+          "What?",
+          "Where?",
+          "When?",
+          "Why?"
+        ],
+        "answer": 2,
+        "explanation": "A day and time answer when.",
+        "image": ""
+      },
+      {
+        "q": "Which is the most persuasive line for an advert?",
+        "options": [
+          "Bread is sold here.",
+          "Soft, fresh bread, baked this morning!",
+          "There is bread.",
+          "We sell some bread."
+        ],
+        "answer": 1,
+        "explanation": "Soft, fresh and baked this morning make people want to buy.",
+        "image": ""
+      },
+      {
+        "q": "A notice usually ends with",
+        "options": [
+          "a price",
+          "the writer's name and the date",
+          "a riddle",
+          "a question"
+        ],
+        "answer": 1,
+        "explanation": "The writer's name and the date come at the end.",
+        "image": ""
+      },
+      {
+        "q": "A summary should",
+        "options": [
+          "copy the whole story",
+          "keep only the main points",
+          "add new ideas",
+          "include every example"
+        ],
+        "answer": 1,
+        "explanation": "A summary keeps only the main points.",
+        "image": ""
+      },
+      {
+        "q": "Which is a function word?",
+        "options": [
+          "goat",
+          "found",
+          "the",
+          "river"
+        ],
+        "answer": 2,
+        "explanation": "The is an article, a function word.",
+        "image": ""
+      },
+      {
+        "q": "Which is a content word?",
+        "options": [
+          "and",
+          "of",
+          "hungry",
+          "a"
+        ],
+        "answer": 2,
+        "explanation": "Hungry is an adjective. It carries meaning.",
+        "image": ""
+      },
+      {
+        "q": "What should you leave out of a summary?",
+        "options": [
+          "the main event",
+          "the ending",
+          "small details and examples",
+          "the main character"
+        ],
+        "answer": 2,
+        "explanation": "Details and examples are left out.",
+        "image": ""
+      }
+    ],
+    "3.6 Active and Passive Voice": [
+      {
+        "q": "In the active voice, the subject",
+        "options": [
+          "receives the action",
+          "does the action",
+          "is always a pronoun",
+          "comes last"
+        ],
+        "answer": 1,
+        "explanation": "In the active voice, the subject does the action.",
+        "image": ""
+      },
+      {
+        "q": "Which sentence is passive?",
+        "options": [
+          "The girl sang a song.",
+          "A song was sung by the girl.",
+          "The girl is singing.",
+          "The girl will sing."
+        ],
+        "answer": 1,
+        "explanation": "The song receives the action, with was + sung.",
+        "image": ""
+      },
+      {
+        "q": "Change to the passive: “The dog bit Mary.”",
+        "options": [
+          "Mary bit the dog.",
+          "Mary was bit by the dog.",
+          "Mary was bitten by the dog.",
+          "Mary is bitten the dog."
+        ],
+        "answer": 2,
+        "explanation": "Bite → bit → bitten.",
+        "image": ""
+      },
+      {
+        "q": "The houses …… destroyed by the floods.",
+        "options": [
+          "was",
+          "were",
+          "is",
+          "has"
+        ],
+        "answer": 1,
+        "explanation": "Houses is plural, and the sentence is past, so use were.",
+        "image": ""
+      },
+      {
+        "q": "The past participle of steal is",
+        "options": [
+          "stealed",
+          "stole",
+          "stolen",
+          "stealing"
+        ],
+        "answer": 2,
+        "explanation": "steal → stole → stolen.",
+        "image": ""
+      },
+      {
+        "q": "Change to the passive: “Mother is cooking supper.”",
+        "options": [
+          "Supper is cooked by Mother.",
+          "Supper is being cooked by Mother.",
+          "Supper was cooked by Mother.",
+          "Supper has cooked Mother."
+        ],
+        "answer": 1,
+        "explanation": "Present continuous: is being + past participle.",
+        "image": ""
+      },
+      {
+        "q": "The bridge will …… next year.",
+        "options": [
+          "build",
+          "be built",
+          "been built",
+          "builded"
+        ],
+        "answer": 1,
+        "explanation": "Future passive: will be + past participle.",
+        "image": ""
+      },
+      {
+        "q": "Choose the correct sentence.",
+        "options": [
+          "The ball was kicked by he.",
+          "The ball was kicked by him.",
+          "The ball was kicked by his.",
+          "The ball kicked by him."
+        ],
+        "answer": 1,
+        "explanation": "After by, use him.",
+        "image": ""
+      },
+      {
+        "q": "Change to the active: “The fish was caught by Chileshe.”",
+        "options": [
+          "Chileshe was caught by the fish.",
+          "Chileshe caught the fish.",
+          "The fish caught Chileshe.",
+          "Chileshe catches by the fish."
+        ],
+        "answer": 1,
+        "explanation": "The doer, Chileshe, becomes the subject again.",
+        "image": ""
+      },
+      {
+        "q": "Why is the doer left out in “My phone was stolen”?",
+        "options": [
+          "The sentence is active.",
+          "We do not know who stole it.",
+          "It is a question.",
+          "Phone is plural."
+        ],
+        "answer": 1,
+        "explanation": "We leave out the doer when we do not know it.",
+        "image": ""
+      }
+    ],
+    "3.7 Direct and Indirect Speech": [
+      {
+        "q": "Direct speech uses",
+        "options": [
+          "brackets",
+          "speech marks",
+          "a colon only",
+          "no punctuation"
+        ],
+        "answer": 1,
+        "explanation": "The exact words go inside speech marks.",
+        "image": ""
+      },
+      {
+        "q": "Which sentence is punctuated correctly?",
+        "options": [
+          "Mwila said “I am ready”.",
+          "Mwila said, “I am ready.”",
+          "Mwila said, “i am ready.”",
+          "Mwila said, I am ready."
+        ],
+        "answer": 1,
+        "explanation": "Comma, capital letter, and the full stop inside the speech marks.",
+        "image": ""
+      },
+      {
+        "q": "John said, “I will come.” In indirect speech:",
+        "options": [
+          "John said that I will come.",
+          "John said that he would come.",
+          "John said that he will came.",
+          "John said, he would come."
+        ],
+        "answer": 1,
+        "explanation": "I → he, will → would.",
+        "image": ""
+      },
+      {
+        "q": "In indirect speech, “can” usually becomes",
+        "options": [
+          "could",
+          "can't",
+          "will",
+          "would can"
+        ],
+        "answer": 0,
+        "explanation": "can → could.",
+        "image": ""
+      },
+      {
+        "q": "In indirect speech, “tomorrow” becomes",
+        "options": [
+          "yesterday",
+          "today",
+          "the next day",
+          "the day before"
+        ],
+        "answer": 2,
+        "explanation": "tomorrow → the next day.",
+        "image": ""
+      },
+      {
+        "q": "Chipo said, “We are tired.” In indirect speech:",
+        "options": [
+          "Chipo said that we are tired.",
+          "Chipo said that they were tired.",
+          "Chipo said that they are tiring.",
+          "Chipo said that we were tired."
+        ],
+        "answer": 1,
+        "explanation": "We → they, are → were.",
+        "image": ""
+      },
+      {
+        "q": "Choose the correct sentence.",
+        "options": [
+          "Bwalya told that he was late.",
+          "Bwalya told me that he was late.",
+          "Bwalya said me that he was late.",
+          "Bwalya told to me that he late."
+        ],
+        "answer": 1,
+        "explanation": "Told needs a person.",
+        "image": ""
+      },
+      {
+        "q": "The teacher asked, “Are you ready?” In indirect speech:",
+        "options": [
+          "The teacher asked if we were ready.",
+          "The teacher asked are we ready?",
+          "The teacher asked if were we ready.",
+          "The teacher asked that we are ready."
+        ],
+        "answer": 0,
+        "explanation": "Use if, normal word order and no question mark.",
+        "image": ""
+      },
+      {
+        "q": "Mother said, “Wash your hands.” In indirect speech:",
+        "options": [
+          "Mother told us wash our hands.",
+          "Mother told us to wash our hands.",
+          "Mother said us to wash our hands.",
+          "Mother told that wash hands."
+        ],
+        "answer": 1,
+        "explanation": "Command: told + person + to + verb.",
+        "image": ""
+      },
+      {
+        "q": "Joseph said, “I saw the lion.” In indirect speech:",
+        "options": [
+          "Joseph said that he sees the lion.",
+          "Joseph said that he had seen the lion.",
+          "Joseph said that I had seen the lion.",
+          "Joseph said that he has saw the lion."
+        ],
+        "answer": 1,
+        "explanation": "Past simple moves back to had + past participle: had seen.",
         "image": ""
       }
     ]
