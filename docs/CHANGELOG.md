@@ -5,6 +5,71 @@ on every push to `main`. Newest entries at the top.
 
 ## Unreleased
 
+## 2026-12-13
+
+### Added
+
+- Match learners across years by permanent learner id first (#2969)
+- Stamp SBA records with their grade and add "Move class up" (#2965)
+- Android back closes an open sheet and asks before leaving a quiz (#2950)
+- Curriculum-aware SBA tab, progress overview, Final gap warnings (#2936)
+- Honest "Continue" card, plus Start here / Up next (#2935)
+- New-curriculum (2023 CBC) SBA for Grades 4-5 alongside the old SBA (#2933)
+- Add Skip AI toggle so imports can run on the free parser (#2930)
+
+### Fixed
+
+- Hide the mobile dock under full-screen modals (#2979)
+- Show note pictures in the Android app (#2956)
+- Enforce grade schedules and close curriculum-switch races (#2939)
+- One set of rules for back — tabs, arrows, results, scroll (#2938)
+- Place every Grade 7 Science topic in its textbook term (#2932)
+- Raise questionReviewOnWrite memory to 1 GiB (#2931)
+
+### Changed
+
+- Admin: repaint the pastel and literal colours Night was skipping (#2981)
+- Quiz editor: a question's first figure defaults to below the text (#2982)
+- Study Plan: Practise opens the weak topic's own quiz (#2978)
+- Give the learner app a real desktop layout (#2977)
+- Ask teachers and admins to allow notifications on their dashboards (#2976)
+- Quiz editor: collapse a question card to one row (#2975)
+- Quiz editor: make the Night theme work (action bar, banner, text fields) (#2974)
+- Quiz editor: call the crop box 'Last crop' when it is the admin's own (#2973)
+- Tapping the learner tab you are on scrolls to the top (#2972)
+- Notify admins when a contact message arrives (#2971)
+- Quiz editor: undo removing a question (#2970)
+- Lesson plan: give learning activities a visible tick box (#2967)
+- Daily Quiz: show HTML answer options as words, not markup (#2968)
+- Lesson Plan Studio: show the sample lesson plan on A4 pages (#2966)
+- Android back closes an open pop-up menu before leaving the page (#2964)
+- Quiz Editor: numbered strip to jump to any question (#2963)
+- Add the How this works guide to the Assessment Paper Studio (#2962)
+- Daily Quiz: resume a part-way attempt; ask before leaving a quiz or timed run (#2961)
+- Quiz editor: crop an option's picture from the paper (#2960)
+- Admin dashboard: every total and recent result opens its page (#2959)
+- Give the Lesson Plan Studio a "How this works" guide (#2958)
+- Admin: user lists load every account; learner profile shows Daily Quiz and games (#2957)
+- Grade 7 Maths: one fractions note per Term 1 topic row (#2954)
+- Android back: go to the parent page, and ask before closing the app (#2953)
+- Admin: teacher-style shell, glass surfaces and workspace themes (#2952)
+- Quiz Editor: real-browser pointer smoke, and the three bugs it found (#2955)
+- Quiz editor: paste a whole question and it fills the option boxes (#2949)
+- Quiz Editor: move, add and remove the rings on a tick-page question (#2948)
+- Grade 7 Science: Topic 4 Plants and Animals notes from both books (#2944)
+- Quiz Editor: show a tick-page question's page and rings, and keep tickPage on save (#2947)
+- Quiz editor: offer the paper's own time on a linked quiz still at 30 minutes (#2946)
+- Quiz editor: start the crop box on the region a picture was cut from (#2945)
+- Quiz editor: add many multiple-choice questions at once (#2942)
+- Quiz editor: re-crop a picture from the paper without losing the current one (#2941)
+- Quiz editor: add or remove an option on a multiple-choice question (#2940)
+- Quiz editor: crop from paper on every question, paper-time duration, figures below (#2937)
+- Grade 7 Science: 3.1 Separating Substances and 3.2 Water Supply notes from two books (#2934)
+
+### Internal
+
+- Deploy only the functions a push changed (#2951)
+
 ## 2026-12-12
 
 ### Added
