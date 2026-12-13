@@ -79,17 +79,22 @@ function buildAdminNotification(kind, data = {}) {
       // contactMessages is written by the shared ContactDialog: the learner and
       // teacher "Report a problem" / "Suggest a feature" rows and the public
       // contact form. Its `source` says which row; the doc has no `type`.
+      // The server also writes one: a learner reporting that the guardian
+      // linked to their account is not their grown-up (category child_safety).
+      // All of them are read on /admin/reports.
       const source = String(d.source || "");
+      const isChildSafety = d.category === "child_safety" || source === "learner-wrong-guardian";
       const isReport = /report/.test(source);
       const isFeature = /feature/.test(source);
       const who = d.name || d.role || "Someone";
       return {
         type: "admin_new_contact_message",
-        title: isReport ? "New problem report" : isFeature ? "New feature idea" : "New support message",
+        title: isChildSafety ? "Child safety report" :
+          isReport ? "New problem report" : isFeature ? "New feature idea" : "New support message",
         body: `${who}: ${(d.message || "").slice(0, 120)}`,
-        priority: isReport ? "high" : "medium",
+        priority: isChildSafety || isReport ? "high" : "medium",
         icon: "megaphone",
-        action: { label: "Open inbox", url: "/admin/feedback" },
+        action: { label: "Open reports", url: "/admin/reports" },
         dedupeKey: d.messageId ? `admin-contact-${d.messageId}` : null,
       };
     }

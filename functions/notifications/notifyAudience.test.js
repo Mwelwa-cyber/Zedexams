@@ -97,7 +97,14 @@ const { buildAdminNotification, resolveAdminUids, notifyAdmins, ADMIN_ROLES } = 
   ok("contact report → high priority + report title", report.priority === "high" && report.title === "New problem report");
   ok("contact report names the sender", report.body.startsWith("Milton: app froze"));
   ok("contact report dedupeKey", report.dedupeKey === "admin-contact-c1");
-  ok("contact message opens the admin inbox", report.action.url === "/admin/feedback");
+  ok("contact message opens the reports page", report.action.url === "/admin/reports");
+
+  const safety = buildAdminNotification("new_contact_message", {
+    messageId: "c3", source: "learner-wrong-guardian", category: "child_safety", name: "Learner", message: "not my parent",
+  });
+  ok("child safety report → own title, high priority",
+      safety.title === "Child safety report" && safety.priority === "high");
+  ok("child safety report opens the reports page", safety.action.url === "/admin/reports");
 
   const idea = buildAdminNotification("new_contact_message", { messageId: "c2", source: "settings-feature", role: "learner", message: "dark mode" });
   ok("contact feature idea → medium + idea title", idea.priority === "medium" && idea.title === "New feature idea");

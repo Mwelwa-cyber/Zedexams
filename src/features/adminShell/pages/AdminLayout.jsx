@@ -97,20 +97,25 @@ function initialsOf(name) {
  * instead of up to a minute of stale ones.
  */
 function useAdminBadges() {
-  const [badges, setBadges] = useState({ content: 0, agents: 0, payments: 0, feedback: 0, emailDrafts: 0 })
+  const [badges, setBadges] = useState({ content: 0, agents: 0, payments: 0, feedback: 0, emailDrafts: 0, reports: 0 })
   useEffect(() => {
     let cancelled = false
     let interval = null
 
     async function load() {
       try {
-        const [pendingQuiz, pendingLesson, awaitingApproval, pendingPayments, newFeedback, pendingEmails] = await Promise.all([
+        const [pendingQuiz, pendingLesson, awaitingApproval, pendingPayments, newFeedback, pendingEmails, newReports] = await Promise.all([
           getCountFromServer(query(collection(db, 'quizzes'), where('status', '==', 'pending'))).catch(() => null),
           getCountFromServer(query(collection(db, 'lessons'), where('status', '==', 'pending'))).catch(() => null),
           getCountFromServer(query(collection(db, 'agentJobs'), where('status', '==', 'awaiting_approval'))).catch(() => null),
           getCountFromServer(query(collection(db, 'payments'), where('status', '==', 'pending'))).catch(() => null),
           getCountFromServer(query(collection(db, 'feedback'), where('status', '==', 'new'))).catch(() => null),
           getCountFromServer(query(collection(db, 'emailDrafts'), where('status', '==', 'pending'))).catch(() => null),
+          // The server stamps status 'new' on every contact message as it
+          // arrives (adminNotificationTriggers), so this counts what no admin
+          // has picked up yet. Older messages without a status still show as
+          // New on /admin/reports but are not counted here.
+          getCountFromServer(query(collection(db, 'contactMessages'), where('status', '==', 'new'))).catch(() => null),
         ])
         if (cancelled) return
         setBadges({
@@ -119,6 +124,7 @@ function useAdminBadges() {
           payments: pendingPayments?.data()?.count ?? 0,
           feedback: newFeedback?.data()?.count ?? 0,
           emailDrafts: pendingEmails?.data()?.count ?? 0,
+          reports: newReports?.data()?.count ?? 0,
         })
       } catch {
         // Soft-fail: badges are decorative; never block the shell.

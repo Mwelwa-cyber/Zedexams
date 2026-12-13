@@ -64,6 +64,17 @@ const onContactMessageCreatedNotifyAdmins = onDocumentCreated(
     async (event) => {
       const data = event.data && event.data.exists ? event.data.data() : null;
       if (!data) return;
+      // The public create rule cannot set a status, so every message arrives
+      // without one. Stamp "new" so /admin/reports and the sidebar count can
+      // tell what no admin has picked up yet. Server-written messages (the
+      // learner's wrong-guardian report) already carry it and are left alone.
+      if (!data.status) {
+        try {
+          await event.data.ref.set({ status: "new" }, { merge: true });
+        } catch (err) {
+          console.warn("[adminNotify] contact status stamp failed", (err && err.message) || err);
+        }
+      }
       try {
         await notifyAdmins("new_contact_message", {
           messageId: event.params.messageId,
@@ -71,6 +82,7 @@ const onContactMessageCreatedNotifyAdmins = onDocumentCreated(
           name: data.name || "",
           role: data.role || "",
           message: data.message || "",
+          category: data.category || "",
         });
       } catch (err) {
         console.warn("[adminNotify] contact notify failed", (err && err.message) || err);

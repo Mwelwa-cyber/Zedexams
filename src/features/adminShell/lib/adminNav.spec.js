@@ -82,6 +82,7 @@ const OLD_MENU = [
 const ADDED_TO_MENU = [
   ['/admin/visuals', 'Visual Studio'],
   ['/admin/picture-bank', 'Picture bank'],
+  ['/admin/reports', 'Problem reports'],
 ]
 
 // The decision the regrouping recorded. A 17th row is allowed — but as a

@@ -224,6 +224,7 @@ const ContentApprovals = lazy(() => import('../features/adminContent/pages/Conte
 const QuestionReviewQueue = lazy(() => import('../features/adminQuestionBank/pages/QuestionReviewQueue'))
 const ImportQuestionBankPanel = lazy(() => import('../features/adminQuestionBank/pages/ImportQuestionBankPanel'))
 const FeedbackInbox = lazy(() => import('../features/adminFeedback/pages/FeedbackInbox'))
+const ReportsInbox = lazy(() => import('../features/adminFeedback/pages/ReportsInbox'))
 const PaymentsPanel = lazy(() => import('../features/adminPayments/pages/PaymentsPanel'))
 const BulkGrantTrialsPanel = lazy(() => import('../features/adminTrials/pages/BulkGrantTrialsPanel'))
 const AdminLearners = lazy(() => import('../features/adminLearners/pages/AdminLearners'))
@@ -937,6 +938,7 @@ export default function App() {
           <Route path="/admin/question-review"          element={<AdminRoute><QuestionReviewQueue /></AdminRoute>} />
           <Route path="/admin/import-questions"         element={<AdminRoute><ImportQuestionBankPanel /></AdminRoute>} />
           <Route path="/admin/feedback"                 element={<AdminRoute><FeedbackInbox /></AdminRoute>} />
+          <Route path="/admin/reports"                  element={<AdminRoute><ReportsInbox /></AdminRoute>} />
           <Route path="/admin/generations"              element={<AdminRoute><GenerationsAdmin /></AdminRoute>} />
           <Route path="/admin/generations/:id"          element={<AdminRoute><LibraryItemDetail /></AdminRoute>} />
           <Route path="/admin/cbc-kb"                   element={<AdminRoute><CbcKbAdmin /></AdminRoute>} />

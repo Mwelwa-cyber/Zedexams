@@ -190,7 +190,16 @@ export const ADMIN_NAV_SECTIONS = [
           { to: '/admin/email-drafts', label: 'Email drafts', keywords: 'posta email welcome reminder approve unsubscribe auto manual' },
         ],
       },
-      { to: '/admin/feedback', icon: Lightbulb, label: 'Suggestions', badgeKey: 'feedback', keywords: 'feedback ideas reports contact echo' },
+      {
+        to: '/admin/feedback',
+        icon: Lightbulb,
+        label: 'Inbox',
+        badgeKey: 'feedback',
+        tabs: [
+          { to: '/admin/feedback', label: 'Suggestions', badgeKey: 'feedback', keywords: 'feedback ideas suggestions echo' },
+          { to: '/admin/reports', label: 'Problem reports', keywords: 'problem reports contact messages support child safety guardian echo' },
+        ],
+      },
     ],
   },
   {
