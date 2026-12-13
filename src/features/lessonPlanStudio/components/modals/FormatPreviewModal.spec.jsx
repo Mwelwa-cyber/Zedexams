@@ -45,7 +45,7 @@ describe('FormatPreviewModal — title', () => {
 describe('FormatPreviewModal — sample content', () => {
   it('renders the CBC sample document', () => {
     const { container } = renderModal({ format: 'modern', curriculumMode: 'cbc' })
-    expect(container.querySelector('.doc')).toBeInTheDocument()
+    expect(container.querySelector('.lp-sheets')).toBeInTheDocument()
     expect(container.textContent).toMatch(/Tourism/)
   })
 
