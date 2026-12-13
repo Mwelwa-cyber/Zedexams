@@ -21,6 +21,33 @@ vi.mock('../../../contexts/AuthContext', () => ({
 }))
 vi.mock('../../../firebase/config', () => ({ db: {} }))
 
+// The bell reads the app-wide NotificationProvider (main.jsx). A tiny shared
+// store stands in for it, so the bell that opens the centre and the centre
+// itself see the same `open`.
+const notif = vi.hoisted(() => {
+  const listeners = new Set()
+  const state = { open: false, unreadCount: 0 }
+  return {
+    state,
+    set(patch) { Object.assign(state, patch); listeners.forEach((l) => l()) },
+    subscribe(l) { listeners.add(l); return () => listeners.delete(l) },
+  }
+})
+vi.mock('../../../contexts/NotificationContext', async () => {
+  const { useSyncExternalStore } = await import('react')
+  return {
+    useNotifications: () => {
+      const open = useSyncExternalStore(notif.subscribe, () => notif.state.open)
+      const unreadCount = useSyncExternalStore(notif.subscribe, () => notif.state.unreadCount)
+      return {
+        notifications: [], unreadCount, loading: false, feedError: false, hasMore: false, open,
+        setOpen: (v) => notif.set({ open: v }),
+        loadMore: vi.fn(), markRead: vi.fn(), markAllRead: vi.fn(), remove: vi.fn(), removeAll: vi.fn(),
+      }
+    },
+  }
+})
+
 // Five aggregate count queries feed the badges. Each returns `count`, so the
 // "content" badge — pending quizzes PLUS pending notes — reads 2 × count.
 let count = 0
@@ -58,6 +85,7 @@ const highlighted = () => [...sidebar().querySelectorAll(`a.${HIGHLIGHT}`)].map(
 
 beforeEach(() => {
   count = 0
+  notif.set({ open: false, unreadCount: 0 })
 })
 
 describe('AdminLayout navigation', () => {
@@ -139,5 +167,34 @@ describe('AdminLayout navigation', () => {
     expect(sidebarLink(/Payments/)).toHaveTextContent('3')
     expect(sidebarLink(/Suggestions/)).toHaveTextContent('3')
     expect(within(tabRow('Review queue')).getByRole('link', { name: /Content queue/ })).toHaveTextContent('6')
+  })
+})
+
+describe('AdminLayout notification bell', () => {
+  const bell = () => document.querySelector('.adm-topbar button.adm-bell')
+
+  it('puts a bell in the top bar, with the unread count on it', async () => {
+    notif.set({ unreadCount: 4 })
+    renderAt('/admin')
+    expect(bell()).not.toBeNull()
+    expect(bell()).toHaveAccessibleName(/Notifications, 4 unread/)
+    expect(bell()).toHaveTextContent('4')
+  })
+
+  it('opens the centre with what is waiting on the admin, and each row goes to its page', async () => {
+    const user = userEvent.setup()
+    count = 2
+    renderAt('/admin')
+    await waitFor(() => expect(bell()).toHaveAccessibleName(/waiting on you/))
+    await user.click(bell())
+    const dialog = screen.getByRole('dialog', { name: 'Notifications' })
+    const waiting = within(dialog).getByRole('region', { name: 'Waiting on you' })
+    expect(within(waiting).getByRole('button', { name: /2 email drafts to approve/ })).toBeInTheDocument()
+    expect(within(waiting).getByRole('button', { name: /2 AI agent results to review/ })).toBeInTheDocument()
+    // The learner/teacher preferences page has nothing to set for admin alerts.
+    expect(within(dialog).queryByRole('button', { name: 'Notification settings' })).toBeNull()
+    await user.click(within(waiting).getByRole('button', { name: /email drafts to approve/ }))
+    expect(screen.getByTestId('where')).toHaveTextContent('/admin/email-drafts')
+    expect(notif.state.open).toBe(false)
   })
 })

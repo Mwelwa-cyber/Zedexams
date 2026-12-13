@@ -102,7 +102,23 @@ function NotificationRow({ n, onOpen, onDelete }) {
   )
 }
 
-export default function NotificationCenter() {
+/**
+ * @param {object}   [props]
+ * @param {Function} [props.pinned]       `({ close }) => node` drawn above the
+ *   list — the admin shell's "Waiting on you" block. Absent everywhere else.
+ * @param {boolean}  [props.showSettings] the gear → /settings. The admin shell
+ *   turns it off: admin alerts are `system`, always delivered in-app, and the
+ *   learner/teacher preferences page has nothing to set for them.
+ * @param {boolean}  [props.showCategories] the Learning / Lesson Plans / …
+ *   chips. Off in the admin shell, where every item is `system`.
+ * @param {string}   [props.emptyHint]    the "all caught up" line, per audience.
+ */
+export default function NotificationCenter({
+  pinned = null,
+  showSettings = true,
+  showCategories = true,
+  emptyHint = "You're all caught up. New updates about your learning, lessons and account will show here.",
+} = {}) {
   const navigate = useNavigate()
   const {
     notifications,
@@ -200,14 +216,16 @@ export default function NotificationCenter() {
             <h2 className="text-base font-black theme-text">Notifications</h2>
           </div>
           <div className="flex items-center gap-1">
-            <button
-              type="button"
-              onClick={goToSettings}
-              aria-label="Notification settings"
-              className="rounded-lg p-1.5 theme-text-muted transition-colors hover:theme-text hover:theme-bg-subtle"
-            >
-              <Icon as={Settings} size="sm" />
-            </button>
+            {showSettings && (
+              <button
+                type="button"
+                onClick={goToSettings}
+                aria-label="Notification settings"
+                className="rounded-lg p-1.5 theme-text-muted transition-colors hover:theme-text hover:theme-bg-subtle"
+              >
+                <Icon as={Settings} size="sm" />
+              </button>
+            )}
             <button
               type="button"
               onClick={close}
@@ -218,6 +236,8 @@ export default function NotificationCenter() {
             </button>
           </div>
         </div>
+
+        {typeof pinned === 'function' ? pinned({ close }) : null}
 
         {/* Controls */}
         <div className="space-y-2 border-b theme-border px-4 py-2">
@@ -245,7 +265,7 @@ export default function NotificationCenter() {
               Unread
             </label>
           </div>
-          <div className="flex gap-1 overflow-x-auto pb-1">
+          {showCategories && <div className="flex gap-1 overflow-x-auto pb-1">
             {['all', ...NOTIFICATION_CATEGORIES].map((c) => (
               <button
                 key={c}
@@ -258,7 +278,7 @@ export default function NotificationCenter() {
                 {c === 'all' ? 'All' : categoryLabel(c)}
               </button>
             ))}
-          </div>
+          </div>}
           <div className="flex items-center justify-between">
             <button
               type="button"
@@ -296,7 +316,7 @@ export default function NotificationCenter() {
               </p>
               <p className="max-w-[16rem] text-xs theme-text-muted">
                 {notifications.length === 0
-                  ? "You're all caught up. New updates about your learning, lessons and account will show here."
+                  ? emptyHint
                   : 'Try a different category or clear the search.'}
               </p>
             </div>

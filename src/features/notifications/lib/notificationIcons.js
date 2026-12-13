@@ -7,6 +7,8 @@ import {
   User,
   Settings,
   Sparkles,
+  Mail,
+  AlertTriangle,
 } from '../../../shared/components/icons'
 
 /**
@@ -24,6 +26,8 @@ const ICON_BY_KEY = {
   cog: Settings,
   megaphone: Sparkles,
   bell: Bell,
+  mail: Mail,
+  'exclamation-triangle': AlertTriangle,
 }
 
 export function resolveNotificationIcon(key) {

@@ -325,6 +325,40 @@ async function runEmailDrafter({db, now = new Date(), autoSend, mailer, createdB
   return summary;
 }
 
+/**
+ * Lusaka calendar day (UTC+2, no DST) — one bell notification per day's run.
+ */
+function lusakaDay(now = new Date()) {
+  return new Date(now.getTime() + 2 * 60 * 60 * 1000).toISOString().slice(0, 10);
+}
+
+/**
+ * After a Manual-mode run that drafted something, drop one item into every
+ * admin's notification bell: "N email drafts waiting for you". N is the whole
+ * pending queue (older undecided drafts included), not only this run's.
+ * Auto mode sends the drafts itself, so there is nothing to wait on.
+ * Best-effort: never throws back into the run.
+ */
+async function notifyAdminsOfWaitingDrafts({db, summary, autoSend, notify, now = new Date()}) {
+  if (autoSend || !summary || !(summary.drafted > 0)) return {notified: false};
+  let count = summary.drafted;
+  try {
+    const agg = await db.collection(DRAFTS).where("status", "==", "pending").count().get();
+    const pending = agg && agg.data ? Number(agg.data().count) : NaN;
+    if (Number.isFinite(pending) && pending > 0) count = pending;
+  } catch {
+    // Fall back to this run's own number.
+  }
+  try {
+    const send = notify || require("../notifications/notifyAudience").notifyAdmins;
+    await send("email_drafts_waiting", {count, runKey: lusakaDay(now)});
+    return {notified: true, count};
+  } catch (err) {
+    console.warn("[emailAgent] admin notify failed", clamp(err));
+    return {notified: false};
+  }
+}
+
 async function recordRun(db, summary, by) {
   await db.collection(CONTROL_DOC[0]).doc(CONTROL_DOC[1]).set({
     lastRunAt: FieldValue.serverTimestamp(),
@@ -348,6 +382,7 @@ function buildEmailAgentDailyDraftHandler(secrets) {
       db, autoSend, mailer: autoSend ? createMailer(secrets) : null, createdBy: "posta",
     });
     await recordRun(db, summary, "schedule");
+    await notifyAdminsOfWaitingDrafts({db, summary, autoSend});
     console.log("[emailAgent] done", summary);
   };
 }
@@ -523,5 +558,5 @@ module.exports = {
   buildManageEmailDraftsHandler,
   emailUnsubscribeHandler,
   // Exposed for tests.
-  _internal: {runEmailDrafter, sendDraft, handleUnsubscribe},
+  _internal: {runEmailDrafter, sendDraft, handleUnsubscribe, notifyAdminsOfWaitingDrafts, lusakaDay},
 };

@@ -31,7 +31,7 @@ function buildAdminNotification(kind, data = {}) {
         body: `${d.name || d.email || "A teacher"} just created a teacher account.`,
         priority: "low",
         icon: "user-circle",
-        action: { label: "View learners", url: "/admin/learners" },
+        action: { label: "View teachers", url: "/admin/teachers" },
         dedupeKey: d.uid ? `admin-new-teacher-${d.uid}` : null,
       };
     case "new_learner":
@@ -93,13 +93,28 @@ function buildAdminNotification(kind, data = {}) {
         dedupeKey: d.messageId ? `admin-contact-${d.messageId}` : null,
       };
     }
+    case "email_drafts_waiting": {
+      // Posta (the email agent) drafted emails in Manual mode — nothing goes
+      // out until an admin approves them in /admin/email-drafts.
+      const n = Math.max(0, Number(d.count) || 0);
+      const noun = n === 1 ? "email draft" : "email drafts";
+      return {
+        type: "admin_email_drafts_waiting",
+        title: n > 0 ? `${n} ${noun} waiting for you` : "Email drafts waiting for you",
+        body: "Posta drafted welcome and reminder emails. Nothing is sent until you approve them.",
+        priority: "medium",
+        icon: "mail",
+        action: { label: "Review drafts", url: "/admin/email-drafts" },
+        dedupeKey: d.runKey ? `admin-email-drafts-${d.runKey}` : null,
+      };
+    }
     case "incident":
       return {
         type: "admin_incident",
         title: d.title || "System alert",
         body: (d.body || "An operational alert was raised.").slice(0, 500),
         priority: "high",
-        icon: "cog",
+        icon: "exclamation-triangle",
         action: { label: "Open agents", url: "/admin/agents" },
         dedupeKey: d.dedupeKey || null,
       };

@@ -34,7 +34,7 @@ Module._load = function(request, ...rest) {
 
 const {Timestamp} = require("firebase-admin/firestore");
 const {_internal} = require("./index");
-const {runEmailDrafter, sendDraft, handleUnsubscribe} = _internal;
+const {runEmailDrafter, sendDraft, handleUnsubscribe, notifyAdminsOfWaitingDrafts, lusakaDay} = _internal;
 
 let passed = 0;
 async function test(name, fn) {
@@ -328,6 +328,34 @@ function seed() {
     await handleUnsubscribe({method: "POST", query: {t: other}, headers: {}}, goneRes, db);
     assert.equal(goneRes.code, 200);
     assert.equal(db.store.users.newTeacher, undefined);
+  });
+
+  await test("admin bell: a Manual run that drafted tells admins how many wait", async () => {
+    const sent = [];
+    const notify = async (kind, data) => { sent.push({kind, data}); };
+    const countDb = (n) => ({collection: () => ({where: () => ({count: () => ({get: async () => ({data: () => ({count: n})})})})})});
+    const r = await notifyAdminsOfWaitingDrafts({db: countDb(7), summary: {drafted: 2}, autoSend: false, notify, now: NOW});
+    assert.equal(r.notified, true);
+    assert.equal(sent.length, 1);
+    assert.equal(sent[0].kind, "email_drafts_waiting");
+    assert.equal(sent[0].data.count, 7, "the whole pending queue, not only this run");
+    assert.equal(sent[0].data.runKey, "2026-12-13");
+
+    sent.length = 0;
+    const failing = {collection: () => ({where: () => ({count: () => ({get: async () => { throw new Error("offline"); }})})})};
+    await notifyAdminsOfWaitingDrafts({db: failing, summary: {drafted: 3}, autoSend: false, notify, now: NOW});
+    assert.equal(sent[0].data.count, 3, "falls back to this run's count");
+
+    sent.length = 0;
+    assert.equal((await notifyAdminsOfWaitingDrafts({db: countDb(4), summary: {drafted: 2}, autoSend: true, notify})).notified, false);
+    assert.equal((await notifyAdminsOfWaitingDrafts({db: countDb(4), summary: {drafted: 0}, autoSend: false, notify})).notified, false);
+    assert.equal(sent.length, 0, "Auto mode and empty runs stay quiet");
+
+    const throwing = async () => { throw new Error("boom"); };
+    const r2 = await notifyAdminsOfWaitingDrafts({db: countDb(1), summary: {drafted: 1}, autoSend: false, notify: throwing});
+    assert.equal(r2.notified, false, "a notify failure never throws into the run");
+
+    assert.equal(lusakaDay(new Date("2026-12-13T22:30:00Z")), "2026-12-14", "Lusaka is UTC+2");
   });
 
   console.log(`\n${passed} passed`);
