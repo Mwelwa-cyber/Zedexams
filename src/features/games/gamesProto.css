@@ -1377,3 +1377,27 @@ html[data-theme='night'] .lhx-fp-bar { background: #e9ecf6; }
   text-align: center; padding: 48px 20px; font-weight: 800;
   color: var(--lhx-muted);
 }
+
+/* ── Hub: desktop (≥1100px) ────────────────────────────────────────
+ * The hub was one 780px stack on every monitor. On the wide learner
+ * column the two hero cards sit side by side, so do the practice row and
+ * the level strip, and the catalogue is two columns of the same 68px
+ * rows. A wrapping flex row rather than a grid, because three of these
+ * four blocks are conditional: an odd one out grows to fill its row
+ * instead of leaving a hole beside it. */
+@media (min-width: 1100px) {
+  .lhx-page-wide .lhx-gh { flex-direction: row; flex-wrap: wrap; gap: 16px 20px; }
+  .lhx-page-wide .lhx-gh > * { flex: 1 1 100%; min-width: 0; }
+  .lhx-page-wide .lhx-gh > :is(.lhx-gh-hero, .lhx-gh-practice, .lhx-lvl) { flex: 1 1 calc(50% - 10px); }
+  .lhx-page-wide .lhx-gh-title { font-size: 28px; }
+  .lhx-page-wide .lhx-gh-list {
+    display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 20px;
+  }
+  .lhx-page-wide .lhx-gh-endcap { grid-column: 1 / -1; }
+  /* Ten badges fit across at this width — nothing to scroll to. */
+  .lhx-page-wide .lhx-gh .lhx-badge-shelf {
+    display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
+    gap: 14px 10px; overflow: visible;
+  }
+  .lhx-page-wide .lhx-gh .lhx-badge { width: auto; }
+}

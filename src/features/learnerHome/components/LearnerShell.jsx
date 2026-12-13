@@ -24,6 +24,7 @@
  * sign-in funnel intact.
  */
 import { lazy, Suspense, useEffect, useRef, useState } from 'react'
+import { useLocation } from 'react-router-dom'
 import '../../../shared/styles/learnerTheme.css'
 import LearnerBottomNav from './LearnerBottomNav'
 import { OfflineBadge } from './LearnerPrimitives'
@@ -31,6 +32,7 @@ import PlanReminder from './PlanReminder'
 import { useNetworkStatus } from '../../../hooks/useNetworkStatus'
 import { useAuth } from '../../../contexts/AuthContext'
 import { canOpenLearnerRoutes, getRoleLandingPath } from '../../../utils/navigation'
+import { PAGE_WIDTH, learnerPageWidth } from '../lib/learnerPageWidth'
 
 // Lazy, and mounted in the SHELL rather than on a page, because an account
 // counting down to deletion is not something to discover by navigating to the
@@ -43,6 +45,11 @@ const BACK_ONLINE_MS = 4000
 export default function LearnerShell({ children }) {
   const online = useNetworkStatus()
   const offline = online === false
+  // The hubs have a desktop layout and take the wide column; a single list
+  // or a page of reading keeps the narrower one. Decided per route — see
+  // learnerPageWidth.
+  const { pathname } = useLocation()
+  const wide = learnerPageWidth(pathname) === PAGE_WIDTH.WIDE
   // A signed-out visitor is "open": there is no account for the guard to
   // refuse, and tapping a learner tab sends them through sign-in and back to
   // the tab they wanted. `homePath` is read only when the answer is no, so a
@@ -70,7 +77,7 @@ export default function LearnerShell({ children }) {
 
   return (
     <div className="lhx">
-      <div className="lhx-page">
+      <div className={wide ? 'lhx-page lhx-page-wide' : 'lhx-page'}>
         {offline && <OfflineBadge />}
         {/* No Suspense fallback: a banner that flashes a skeleton on every
             navigation would be worse than one that appears a moment late,

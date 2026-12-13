@@ -160,3 +160,10 @@
   margin-inline: calc(var(--lhx-page-pad, 0px) * -1);
   min-height: 0;
 }
+
+/* Desktop, in the shell's wide column: the page's own `max-w-5xl` is a
+   standalone-page limit, and inside the shell it left Papers narrower
+   than Home and Games beside it. The shell's column is the limit here. */
+@media (min-width: 1100px) {
+  .lhx-page-wide > .papers-proto .max-w-5xl { max-width: none; }
+}

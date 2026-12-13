@@ -42,17 +42,22 @@ export default function LearnerHomePage() {
         </div>
       ) : (
         <>
-          <ExamCountdownCard timetables={timetables} />
-          <ContinueLearningCard
-            resume={data?.learningResume}
-            startHere={data?.startHere ?? null}
-            activeTerm={activeTerm}
-            loading={loading}
-          />
-          {/* Fetches its own state from the one daily-quiz read path — it is
-              not part of the dashboard view-model, and it renders at every
-              stage rather than waiting for the dashboard to finish. */}
-          <TodaysQuizCard />
+          {/* One group so a desktop can set the three side by side (the
+              resume card beside the countdown and the quiz). On a phone it
+              is a plain column with the page's own gap, in this order. */}
+          <div className="lhx-home-top">
+            <ExamCountdownCard timetables={timetables} />
+            <ContinueLearningCard
+              resume={data?.learningResume}
+              startHere={data?.startHere ?? null}
+              activeTerm={activeTerm}
+              loading={loading}
+            />
+            {/* Fetches its own state from the one daily-quiz read path — it is
+                not part of the dashboard view-model, and it renders at every
+                stage rather than waiting for the dashboard to finish. */}
+            <TodaysQuizCard />
+          </div>
           <ExploreGrid />
           <MySubjectsSection subjects={data?.subjects} activeTerm={activeTerm} loading={loading} />
         </>

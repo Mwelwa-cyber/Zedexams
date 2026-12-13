@@ -76,6 +76,41 @@ export const STUBS = {
   'src/features/learnerHome/components/DeletionPendingBanner': `
     export default function DeletionPendingBanner() { return null }
   `,
+  // Reads `import.meta.env.VITE_POSTHOG_KEY` at module load, which esbuild
+  // leaves undefined — the same gap as gameTombstones above, from an import
+  // added after the harness. Analytics has no layout.
+  'src/utils/analytics': `
+    export const initAnalytics = () => {}
+    export const identifyUser = () => {}
+    export const resetAnalytics = () => {}
+    export const capture = () => {}
+  `,
+  // The backstop. Every stub above replaces ONE module that reaches
+  // Firebase, and each was added after an import nobody told the harness
+  // about broke it. This replaces the thing they all reach: `config.js`
+  // reads `import.meta.env` at module load, which throws before React
+  // commits. With it inert, a new un-stubbed import can at worst fail its
+  // own read at run time — it can no longer take the whole page down.
+  'src/firebase/config': `
+    const app = {}
+    export const auth = { currentUser: null }
+    export const db = {}
+    export const storage = {}
+    export const perf = null
+    export const googleProvider = {}
+    export const applyAuthPersistence = async () => {}
+    export const authPersistenceReady = Promise.resolve()
+    export const getAppCheckToken = async () => null
+    export const ensureStorageWriteAttestation = async () => {}
+    export const assertStorageWriteAttested = async () => {}
+    export const AUTH_ATTESTATION_BLOCKED_MESSAGE = ''
+    export const ensureAuthAttestation = async () => {}
+    export const assertAuthAttested = async () => {}
+    export const getAppCheckClientState = () => ({})
+    export const whenAppCheckReady = async () => {}
+    export const messaging = Promise.resolve(null)
+    export default app
+  `,
   'src/shared/components/SeoHelmet': `
     export default function SeoHelmet() { return null }
   `,

@@ -226,7 +226,7 @@ export function LearnerNotesList() {
               <div className="lhx-section-head">
                 <h2 className="lhx-section-title">{section.label}</h2>
               </div>
-              <div style={{ display: 'grid', gap: 10 }}>
+              <div className="lhx-note-grid" style={{ display: 'grid', gap: 10 }}>
                 {section.rows.map((row) => {
                   const learned = progressById[row.id]?.status === NOTE_PROGRESS_STATUS.COMPLETED
                   const downloaded = downloadedIds.has(row.id)
