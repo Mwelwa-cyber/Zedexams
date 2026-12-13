@@ -1735,6 +1735,15 @@ service cloud.firestore {
       allow read, write: if false;
     }
 
+    // ── emailDeliveries (one row per person a group email reached) ──
+    // An email an admin writes to a group ("Write email" in
+    // /admin/email-drafts) is sent in batches; a row per person
+    // ({draftId}_{uid}) is how the next batch knows who already has it.
+    // Read and written only by the manageEmailDrafts function (admin SDK).
+    match /emailDeliveries/{deliveryId} {
+      allow read, write: if false;
+    }
+
     // ── assessmentBands (pedagogical rules per stage of the ladder) ──
     // One document per band (early_childhood … senior_secondary) holding the
     // reading requirement, permitted question types, structural rules, default

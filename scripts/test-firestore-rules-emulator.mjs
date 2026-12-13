@@ -366,6 +366,7 @@ async function main() {
       uid: LEARNER_A, to: 'learner@example.com', status: 'pending', subject: 'Welcome', text: 'Hi',
     })
     await setDoc(doc(db, 'emailUnsubscribe', 'a'.repeat(48)), { uid: LEARNER_A })
+    await setDoc(doc(db, 'emailDeliveries', `custom_x_${LEARNER_A}`), { draftId: 'custom_x', uid: LEARNER_A, status: 'sent' })
 
     // aiGeneration owned by TEACHER_A. Clients may only read their own (or
     // admin), may create ONLY a fixed set of pure-client tools with a locked
@@ -1618,6 +1619,12 @@ async function main() {
     await assertFails(getDoc(doc(admin, 'emailUnsubscribe', 'a'.repeat(48))))
     await assertFails(getDoc(doc(learnerA, 'emailUnsubscribe', 'a'.repeat(48))))
     await assertFails(setDoc(doc(learnerA, 'emailUnsubscribe', 'b'.repeat(48)), { uid: LEARNER_A }))
+  })
+
+  await test('group-email delivery rows are invisible to every client and nobody can write one', async () => {
+    await assertFails(getDoc(doc(admin, 'emailDeliveries', `custom_x_${LEARNER_A}`)))
+    await assertFails(getDoc(doc(learnerA, 'emailDeliveries', `custom_x_${LEARNER_A}`)))
+    await assertFails(setDoc(doc(admin, 'emailDeliveries', 'forged'), { status: 'sent' }))
   })
 
   // ── aiGenerations/{genId} — owner scope + create allowlist ───

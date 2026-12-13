@@ -38,8 +38,23 @@ const MS_PER_DAY = 24 * 60 * 60 * 1000;
 const SITE = "https://zedexams.com";
 const UNSUBSCRIBE_PATH = "/api/email/unsubscribe";
 
-const KINDS = ["welcome", "reminder"];
+// "custom" is an email an admin wrote themselves in /admin/email-drafts
+// ("Write email"). It is never drafted by the schedule and never sent by
+// Auto: it waits in the same queue for the same Approve.
+const KINDS = ["welcome", "reminder", "custom"];
 const ROLES = ["learner", "teacher"];
+
+// An email an admin writes to a group is sent in batches: one press of
+// "Approve & send" sends at most GROUP_BATCH, so one call stays well inside
+// the callable's timeout and the mailbox's sending limits. A group larger
+// than GROUP_MAX is refused when it is written.
+const GROUP_BATCH = 100;
+const GROUP_MAX = 5000;
+
+// The groups an admin can write to. A learner group may be narrowed to one
+// grade (users.grade is stored as a number or a string, so it is compared as
+// a string).
+const GROUP_ROLES = {teachers: "teacher", learners: "learner"};
 
 // Welcome only accounts created in the last WELCOME_WINDOW_DAYS: an account
 // that has been using the product for months is not "new", and a sudden
@@ -66,7 +81,7 @@ const CATEGORY = {
 };
 
 function categoryFor(kind, role) {
-  if (kind === "welcome") return CATEGORY.welcome;
+  if (kind === "welcome" || kind === "custom") return CATEGORY.welcome;
   return role === "learner" ? CATEGORY.reminder_learner : CATEGORY.reminder_teacher;
 }
 
@@ -331,6 +346,65 @@ function unsubscribeHeaders(token) {
 }
 
 /**
+ * The rules every subject and text must meet before anything is sent.
+ * @return {{ok: true, subject: string, text: string}|{ok: false, reason: string}}
+ */
+function checkSubjectText(subjectIn, textIn) {
+  const subject = String(subjectIn || "").trim();
+  const text = String(textIn || "").replace(/\r\n/g, "\n").trim();
+  if (!subject) return {ok: false, reason: "empty-subject"};
+  if (!text) return {ok: false, reason: "empty-text"};
+  if (subject.length > SUBJECT_MAX) return {ok: false, reason: "subject-too-long"};
+  if (text.length > BODY_MAX) return {ok: false, reason: "text-too-long"};
+  if (/[\r\n]/.test(subject)) return {ok: false, reason: "subject-has-newline"};
+  return {ok: true, subject, text};
+}
+
+function cleanGrade(value) {
+  if (value === null || value === undefined || value === "") return null;
+  const g = String(value).trim();
+  return /^[0-9]{1,2}$/.test(g) ? String(Number(g)) : undefined;
+}
+
+/**
+ * Who an admin-written email is for, from the page's input.
+ *   {type: "user", uid}
+ *   {type: "group", group: "teachers"|"learners", grade?: "7"}
+ * @return {{ok: true, audience: object}|{ok: false, reason: string}}
+ */
+function normalizeAudience(input) {
+  const a = input && typeof input === "object" ? input : {};
+  if (a.type === "user") {
+    const uid = typeof a.uid === "string" ? a.uid.trim() : "";
+    if (!uid || uid.length > 128 || !/^[A-Za-z0-9_-]+$/.test(uid)) return {ok: false, reason: "bad-audience"};
+    return {ok: true, audience: {type: "user", uid}};
+  }
+  if (a.type === "group") {
+    const role = GROUP_ROLES[a.group];
+    if (!role) return {ok: false, reason: "bad-audience"};
+    const grade = role === "learner" ? cleanGrade(a.grade) : null;
+    if (grade === undefined) return {ok: false, reason: "bad-audience"};
+    return {ok: true, audience: {type: "group", group: a.group, role, grade}};
+  }
+  return {ok: false, reason: "bad-audience"};
+}
+
+/** "All teachers", "All learners", "All Grade 7 learners". */
+function audienceLabel(audience) {
+  if (!audience || audience.type !== "group") return "";
+  if (audience.role === "teacher") return "All teachers";
+  return audience.grade ? `All Grade ${audience.grade} learners` : "All learners";
+}
+
+/** Is this account in the group? (The role is already checked by the query.) */
+function inGroup(user, audience) {
+  if (!user || !audience || audience.type !== "group") return false;
+  if (user.role !== audience.role) return false;
+  if (audience.grade) return String(user.grade ?? "").trim() === audience.grade;
+  return true;
+}
+
+/**
  * Validate an admin's decision on a draft.
  *
  * @param {object} draft current draft document
@@ -341,17 +415,20 @@ function validateDecision(draft, input = {}) {
   if (!draft || typeof draft !== "object") return {ok: false, reason: "not-found"};
   const action = input.action;
   if (action !== "approve" && action !== "reject") return {ok: false, reason: "bad-action"};
-  if (draft.status !== "pending" && !(action === "approve" && draft.status === "failed")) {
+  // A group email part-way through its batches ("partial") can be approved
+  // again to send to the rest, but not rejected and not edited: some people
+  // already have it, and the rest must get the same email.
+  const partial = draft.status === "partial";
+  if (draft.status !== "pending" &&
+      !(action === "approve" && (draft.status === "failed" || partial))) {
     return {ok: false, reason: `already-${draft.status || "decided"}`};
   }
-  const subject = typeof input.subject === "string" ? input.subject.trim() : String(draft.subject || "").trim();
-  const text = typeof input.text === "string" ? input.text.replace(/\r\n/g, "\n").trim() : String(draft.text || "").trim();
+  const subject = !partial && typeof input.subject === "string" ? input.subject.trim() : String(draft.subject || "").trim();
+  const text = !partial && typeof input.text === "string" ?
+    input.text.replace(/\r\n/g, "\n").trim() : String(draft.text || "").trim();
   if (action === "approve") {
-    if (!subject) return {ok: false, reason: "empty-subject"};
-    if (!text) return {ok: false, reason: "empty-text"};
-    if (subject.length > SUBJECT_MAX) return {ok: false, reason: "subject-too-long"};
-    if (text.length > BODY_MAX) return {ok: false, reason: "text-too-long"};
-    if (/[\r\n]/.test(subject)) return {ok: false, reason: "subject-has-newline"};
+    const c = checkSubjectText(subject, text);
+    if (!c.ok) return c;
   }
   return {ok: true, action, subject, text};
 }
@@ -371,6 +448,9 @@ module.exports = {
   TEACHER_REMINDER_MIN_DAYS,
   TEACHER_REMINDER_MAX_DAYS,
   MAX_DRAFTS_PER_RUN,
+  GROUP_BATCH,
+  GROUP_MAX,
+  GROUP_ROLES,
   SUBJECT_MAX,
   BODY_MAX,
   categoryFor,
@@ -390,4 +470,8 @@ module.exports = {
   unsubscribeHeaders,
   validateDecision,
   isAutoSendOn,
+  checkSubjectText,
+  normalizeAudience,
+  audienceLabel,
+  inGroup,
 };

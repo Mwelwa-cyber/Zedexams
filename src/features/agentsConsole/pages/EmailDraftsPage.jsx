@@ -8,6 +8,7 @@ import app, { db } from '../../../firebase/config'
 import { useAuth } from '../../../contexts/AuthContext'
 import Skeleton from '../../../shared/components/Skeleton'
 import SeoHelmet from '../../../shared/components/SeoHelmet'
+import ComposeEmailPanel from '../components/ComposeEmailPanel'
 
 // Posta's approval queue — `/admin/email-drafts`.
 //
@@ -23,6 +24,11 @@ import SeoHelmet from '../../../shared/components/SeoHelmet'
 // opt-out and guardian consent at the moment of sending. The only thing the
 // page writes is the Manual/Auto switch, `agentControl/emailAgent.autoSend`,
 // the same admin-writable control doc the other agents use.
+//
+// "Write email" opens ComposeEmailPanel: an admin's own email to one person
+// or a group, saved through the same callable as a pending draft (kind
+// "custom"). A group email is one card here and goes out 100 people per
+// press of "Approve & send" / "Send to the rest".
 
 const functions = getFunctions(app, 'us-central1')
 const manageEmailDrafts = httpsCallable(functions, 'manageEmailDrafts', { timeout: 300_000 })
@@ -32,6 +38,7 @@ const MAX_BULK = 25
 const STATUS_META = {
   pending:  { label: 'Waiting for you', cls: 'bg-yellow-100 text-yellow-800' },
   sending:  { label: 'Sending',         cls: 'bg-blue-100 text-blue-700' },
+  partial:  { label: 'Partly sent',     cls: 'bg-blue-100 text-blue-700' },
   sent:     { label: 'Sent',            cls: 'bg-green-100 text-green-700' },
   rejected: { label: 'Rejected',        cls: 'bg-gray-200 text-gray-600' },
   skipped:  { label: 'Not sent',        cls: 'bg-orange-100 text-orange-700' },
@@ -39,7 +46,7 @@ const STATUS_META = {
 }
 
 const FILTERS = [
-  ['pending', 'Waiting'], ['sent', 'Sent'], ['failed', 'Failed'],
+  ['pending', 'Waiting'], ['partial', 'Partly sent'], ['sent', 'Sent'], ['failed', 'Failed'],
   ['skipped', 'Not sent'], ['rejected', 'Rejected'], ['all', 'All'],
 ]
 
@@ -48,6 +55,8 @@ const KIND_LABEL = {
   'welcome:teacher': '👋 Welcome · teacher',
   'reminder:learner': '⏰ Come back · learner',
   'reminder:teacher': '⏰ Get started · teacher',
+  'custom:learner': '✍️ Written by you · learner',
+  'custom:teacher': '✍️ Written by you · teacher',
 }
 
 const SKIP_REASON = {
@@ -78,6 +87,7 @@ export default function EmailDraftsPage() {
   const [busy, setBusy] = useState(null)
   const [toast, setToast] = useState(null)
   const [confirmAuto, setConfirmAuto] = useState(false)
+  const [composing, setComposing] = useState(false)
 
   const show = useCallback((msg) => { setToast(msg); setTimeout(() => setToast(null), 4000) }, [])
 
@@ -137,6 +147,8 @@ export default function EmailDraftsPage() {
     setBusy(null)
   }, [show])
 
+  const runCallable = useCallback((payload) => manageEmailDrafts(payload).then((r) => r.data), [])
+
   const draftNow = () => call('draftNow', { op: 'draftNow' }, (r) => {
     const s = r?.summary || {}
     show(`Drafted ${s.drafted || 0} new email${s.drafted === 1 ? '' : 's'}` + (s.sent ? `, sent ${s.sent}` : '') + '.')
@@ -177,15 +189,38 @@ export default function EmailDraftsPage() {
             Posta writes welcome and reminder emails. Read, edit, then approve or reject each one.
           </p>
         </div>
-        <button
-          type="button"
-          onClick={draftNow}
-          disabled={!!busy || paused}
-          className="text-sm font-black px-4 py-2 rounded-full border theme-border hover:theme-bg-subtle disabled:opacity-50"
-        >
-          {busy === 'draftNow' ? 'Drafting…' : 'Draft new emails now'}
-        </button>
+        <div className="flex gap-2 flex-wrap">
+          <button
+            type="button"
+            onClick={() => setComposing(true)}
+            disabled={composing}
+            className="text-sm font-black px-4 py-2 rounded-full bg-gray-800 text-white disabled:opacity-50"
+          >
+            ✍️ Write email
+          </button>
+          <button
+            type="button"
+            onClick={draftNow}
+            disabled={!!busy || paused}
+            className="text-sm font-black px-4 py-2 rounded-full border theme-border hover:theme-bg-subtle disabled:opacity-50"
+          >
+            {busy === 'draftNow' ? 'Drafting…' : 'Draft new emails now'}
+          </button>
+        </div>
       </div>
+
+      {composing && (
+        <ComposeEmailPanel
+          run={runCallable}
+          onClose={() => setComposing(false)}
+          onSaved={(r) => {
+            setComposing(false)
+            setFilter('pending')
+            setSelected(new Set())
+            show(`Saved for ${r?.recipients || 0} ${r?.recipients === 1 ? 'person' : 'people'}. It waits below until you press Approve & send.`)
+          }}
+        />
+      )}
 
       {/* Manual / Auto */}
       <section className="theme-card border theme-border rounded-2xl p-4 space-y-3" aria-label="Sending mode">
@@ -291,7 +326,8 @@ export default function EmailDraftsPage() {
               checked={selected.has(d.id)}
               onToggle={() => toggle(d.id)}
               onApprove={(edits) => call(`approve:${d.id}`, { op: 'approve', id: d.id, ...edits }, (r) => {
-                show(r?.status === 'sent' ? `Sent to ${d.to}.`
+                show(isGroup(d) ? groupResultMessage(r)
+                  : r?.status === 'sent' ? `Sent to ${d.to}.`
                   : r?.status === 'skipped' ? `Not sent: ${SKIP_REASON[r.reason] || r.reason}.`
                   : `Failed: ${r?.reason || 'unknown error'}`)
               })}
@@ -305,12 +341,29 @@ export default function EmailDraftsPage() {
   )
 }
 
+function isGroup(draft) {
+  return draft?.audience?.type === 'group'
+}
+
+function groupResultMessage(r) {
+  if (!r) return 'Done.'
+  if (r.status === 'failed') return `Stopped: ${r.reason || 'unknown error'}. Press Send to the rest to try again.`
+  const sent = `Sent to ${r.sentNow || 0} ${r.sentNow === 1 ? 'person' : 'people'}`
+  if (r.status === 'sent') return `${sent}. Everyone in the group has it now.`
+  return `${sent}. ${r.remaining || 0} still to go: press Send to the rest.`
+}
+
 export function DraftCard({ draft, busy, checked, onToggle, onApprove, onReject, onTest }) {
   const [subject, setSubject] = useState(draft.subject || '')
   const [text, setText] = useState(draft.text || '')
   useEffect(() => { setSubject(draft.subject || ''); setText(draft.text || '') }, [draft.subject, draft.text])
 
+  const group = isGroup(draft)
+  const partial = draft.status === 'partial'
+  // A group email that some people already have cannot be changed: the rest
+  // must get the same email.
   const editable = draft.status === 'pending' || draft.status === 'failed'
+  const actionable = editable || partial
   const edited = subject !== (draft.subject || '') || text !== (draft.text || '')
   const edits = edited ? { subject, text } : {}
   const meta = STATUS_META[draft.status] || { label: draft.status, cls: 'bg-gray-100 text-gray-600' }
@@ -319,7 +372,7 @@ export function DraftCard({ draft, busy, checked, onToggle, onApprove, onReject,
   return (
     <article className="bg-white rounded-2xl border theme-border p-4 space-y-3" aria-label={`Email to ${draft.name || draft.to}`}>
       <div className="flex items-start gap-3">
-        {editable && (
+        {editable && !group && (
           <input
             type="checkbox" checked={checked} onChange={onToggle}
             aria-label={`Select email to ${draft.to}`} className="mt-1.5 h-4 w-4"
@@ -333,9 +386,21 @@ export function DraftCard({ draft, busy, checked, onToggle, onApprove, onReject,
             {draft.edited && <span className="text-xs font-bold text-gray-500">Edited</span>}
             <span className="text-xs text-gray-400">{fmt(draft.createdAt)}</span>
           </div>
-          <p className="text-sm text-gray-700 mt-1">
-            To <span className="font-bold">{draft.name || 'Unknown'}</span> · <span className="break-all">{draft.to}</span>
-          </p>
+          {group ? (
+            <p className="text-sm text-gray-700 mt-1">
+              To <span className="font-bold">{draft.to}</span>
+              {' · '}{draft.recipientCount || 0} {draft.recipientCount === 1 ? 'person' : 'people'} when written
+              {draft.sentCount ? ` · ${draft.sentCount} sent so far` : ''}
+              {partial && draft.remainingCount ? ` · ${draft.remainingCount} still to go` : ''}
+            </p>
+          ) : (
+            <p className="text-sm text-gray-700 mt-1">
+              To <span className="font-bold">{draft.name || 'Unknown'}</span> · <span className="break-all">{draft.to}</span>
+            </p>
+          )}
+          {group && partial && draft.error && (
+            <p className="text-xs font-bold text-red-700 mt-1">Stopped: {draft.error}</p>
+          )}
           {draft.status === 'skipped' && (
             <p className="text-xs font-bold text-orange-700 mt-1">Not sent: {SKIP_REASON[draft.skipReason] || draft.skipReason}</p>
           )}
@@ -366,16 +431,23 @@ export function DraftCard({ draft, busy, checked, onToggle, onApprove, onReject,
       </label>
       <p className="text-xs text-gray-400">An unsubscribe link is added at the bottom when the email is sent.</p>
 
-      {editable && (
+      {group && editable && draft.recipientCount > 100 && (
+        <p className="text-xs theme-text-muted">It goes out 100 at a time. After each 100, press Send to the rest.</p>
+      )}
+
+      {actionable && (
         <div className="flex flex-wrap gap-2">
           <button
-            type="button" disabled={anyBusy || !subject.trim() || !text.trim()} onClick={() => onApprove(edits)}
+            type="button" disabled={anyBusy || !subject.trim() || !text.trim()} onClick={() => onApprove(partial ? {} : edits)}
             className="text-xs font-black px-4 py-2 rounded-full bg-green-600 text-white disabled:opacity-50"
           >
-            {busy === `approve:${draft.id}` ? 'Sending…' : draft.status === 'failed' ? 'Try sending again' : 'Approve & send'}
+            {busy === `approve:${draft.id}` ? 'Sending…'
+              : partial ? 'Send to the rest'
+              : draft.status === 'failed' ? 'Try sending again'
+              : 'Approve & send'}
           </button>
           <button
-            type="button" disabled={anyBusy} onClick={() => onTest(edits)}
+            type="button" disabled={anyBusy} onClick={() => onTest(partial ? {} : edits)}
             className="text-xs font-black px-4 py-2 rounded-full border theme-border disabled:opacity-50"
           >
             {busy === `test:${draft.id}` ? 'Sending test…' : 'Send a test to me'}
