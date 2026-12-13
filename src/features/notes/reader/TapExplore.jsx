@@ -16,6 +16,7 @@
  *     part of the syllabus from the note.
  */
 import { useCallback, useEffect, useRef, useState } from 'react'
+import NoteImage from '../components/NoteImage'
 
 export default function TapExplore({ block }) {
   const items = Array.isArray(block?.items) ? block.items : []
@@ -54,7 +55,7 @@ export default function TapExplore({ block }) {
               onClick={(e) => { openerRef.current = e.currentTarget; setOpenIndex(i) }}
             >
               <span className="lhx-organ-pic" aria-hidden="true">
-                {item.url ? <img src={item.url} alt="" loading="lazy" /> : <span>🔍</span>}
+                {item.url ? <NoteImage src={item.url} alt="" loading="lazy" /> : <span>🔍</span>}
               </span>
               <span className="lhx-organ-name">{item.name}</span>
             </button>
@@ -74,7 +75,7 @@ export default function TapExplore({ block }) {
             onClick={(e) => e.stopPropagation()}
           >
             {active.url && (
-              <img className="lhx-organ-hero" src={active.url} alt={active.name} loading="lazy" />
+              <NoteImage className="lhx-organ-hero" src={active.url} alt={active.name} loading="lazy" />
             )}
             <h3 className="lhx-organ-title">{active.name}</h3>
             <p className="lhx-organ-role">{active.role}</p>

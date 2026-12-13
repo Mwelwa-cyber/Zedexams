@@ -10,6 +10,7 @@
  */
 import { useMemo, useRef, useState } from 'react'
 import { labelBankOrder, labelSlotKey, scoreLabelPlacement } from './readerCore'
+import NoteImage from '../components/NoteImage'
 
 export default function LabelDiagram({ block }) {
   const items = useMemo(() => block.items || [], [block.items])
@@ -103,7 +104,7 @@ export default function LabelDiagram({ block }) {
         <p className="lhx-note-p" style={{ fontSize: '14.5px' }}>{block.instructions}</p>
       )}
       <div className="lhx-lbl-diagram" ref={diagramRef}>
-        <img className="lhx-lbl-img" src={block.url} alt={block.alt || 'Diagram to label'} draggable={false} />
+        <NoteImage className="lhx-lbl-img" src={block.url} alt={block.alt || 'Diagram to label'} draggable={false} />
         {items.map((it) => {
           const key = labelSlotKey(it)
           const label = placed[key]

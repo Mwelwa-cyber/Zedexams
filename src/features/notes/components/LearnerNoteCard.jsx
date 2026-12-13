@@ -17,6 +17,7 @@ import { NOTE_FORMAT } from '../../../config/curriculum'
 import { formatDate } from '../lib/format'
 import { resolveNoteCover } from '../lib/noteCovers'
 import { deriveNoteMeta } from '../lib/noteMeta'
+import NoteImage from './NoteImage'
 
 const NAVY = '#0F1B2D'
 const ORANGE = '#D97757'
@@ -53,7 +54,7 @@ export function LearnerNoteCard({ note, onClick, progress }) {
         className="shrink-0 w-28 sm:w-40 self-stretch overflow-hidden bg-[#F5EFE1] border-r-2 border-[#0F1B2D]"
       >
         {cover ? (
-          <img
+          <NoteImage
             src={cover}
             alt=""
             loading="lazy"

@@ -13,6 +13,7 @@ import { Link } from 'react-router-dom'
 import { tokenizeInline } from './readerCore'
 import LabelDiagram from './LabelDiagram'
 import TapExplore from './TapExplore'
+import NoteImage from '../components/NoteImage'
 
 // Zed's poses (step 8, from the uploaded pack): the tip box gets the
 // map-pointing "let's go" energy; remediation gets the thinking pose
@@ -337,7 +338,7 @@ export default function ReaderBlock({ block, sectionNumber, onWord, revealed = f
     case 'image':
       return (
         <figure style={{ margin: 0 }}>
-          <img className="lhx-note-img" src={block.url} alt={block.caption || ''} loading="lazy" />
+          <NoteImage className="lhx-note-img" src={block.url} alt={block.caption || ''} loading="lazy" />
           {block.caption && <figcaption className="lhx-note-figcap">{block.caption}</figcaption>}
         </figure>
       )
