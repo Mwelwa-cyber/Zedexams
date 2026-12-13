@@ -329,6 +329,177 @@
   background-color: rgba(255, 255, 255, 0.14);
 }
 
+/* ── Night bridge, part two: what the pastel remap skips (2026-12) ─────
+   The app-wide Night remap in index.css repaints `bg-{hue}-50/100` dark and
+   `text-{hue}-600…900` pale, and stops there. Admin pages also use the forms
+   below, and each one left a pale fill under ink the remap had already turned
+   pale (or dark ink on a card the bridge had turned dark):
+
+     • opacity variants   bg-amber-50/40, bg-emerald-50/70 …  (the learner
+       remap skips these on purpose — there they are washes over artwork; in
+       admin they are the panel itself)
+     • the 200 step       bg-amber-200
+     • hover fills        hover:bg-red-50, hover:bg-sky-200 …
+     • the 100 border     border-green-100
+     • hover ink          hover:text-rose-800
+
+   Generated per hue from the same tints index.css uses, so a pastel panel
+   reads the same whichever form it was written in. The fill selectors match
+   a class that STARTS the attribute or follows a space, so `hover:bg-…/40`
+   is not painted at rest. `test:admin-night-coverage` fails when an admin
+   page uses one of these forms with no rule here. */
+[data-theme='night'] .admin-game-theme :is([class^='bg-red-50/'], [class*=' bg-red-50/']) { background-color: #3B2326; }
+[data-theme='night'] .admin-game-theme :is([class^='bg-red-100/'], [class*=' bg-red-100/']) { background-color: #4A2A2E; }
+[data-theme='night'] .admin-game-theme .bg-red-200 { background-color: #63484B; }
+[data-theme='night'] .admin-game-theme :is(.hover\:bg-red-50, [class*='hover:bg-red-50/']):hover { background-color: #4A2A2E; }
+[data-theme='night'] .admin-game-theme :is(.hover\:bg-red-100, .hover\:bg-red-200):hover { background-color: #63484B; }
+[data-theme='night'] .admin-game-theme .border-red-100 { border-color: #7F3A40; }
+[data-theme='night'] .admin-game-theme :is(.hover\:text-red-700, .hover\:text-red-800, .hover\:text-red-900):hover,
+[data-theme='night'] .admin-game-theme :is([class*='text-red-700/'], [class*='text-red-800/'], [class*='text-red-900/']) { color: #FCA5A5; }
+[data-theme='night'] .admin-game-theme :is([class^='bg-rose-50/'], [class*=' bg-rose-50/']) { background-color: #3B2328; }
+[data-theme='night'] .admin-game-theme :is([class^='bg-rose-100/'], [class*=' bg-rose-100/']) { background-color: #4A2A31; }
+[data-theme='night'] .admin-game-theme .bg-rose-200 { background-color: #63484E; }
+[data-theme='night'] .admin-game-theme :is(.hover\:bg-rose-50, [class*='hover:bg-rose-50/']):hover { background-color: #4A2A31; }
+[data-theme='night'] .admin-game-theme :is(.hover\:bg-rose-100, .hover\:bg-rose-200):hover { background-color: #63484E; }
+[data-theme='night'] .admin-game-theme .border-rose-100 { border-color: #7F3A47; }
+[data-theme='night'] .admin-game-theme :is(.hover\:text-rose-700, .hover\:text-rose-800, .hover\:text-rose-900):hover,
+[data-theme='night'] .admin-game-theme :is([class*='text-rose-700/'], [class*='text-rose-800/'], [class*='text-rose-900/']) { color: #FDA4AF; }
+[data-theme='night'] .admin-game-theme :is([class^='bg-orange-50/'], [class*=' bg-orange-50/']) { background-color: #3B2D20; }
+[data-theme='night'] .admin-game-theme :is([class^='bg-orange-100/'], [class*=' bg-orange-100/']) { background-color: #4A3724; }
+[data-theme='night'] .admin-game-theme .bg-orange-200 { background-color: #635343; }
+[data-theme='night'] .admin-game-theme :is(.hover\:bg-orange-50, [class*='hover:bg-orange-50/']):hover { background-color: #4A3724; }
+[data-theme='night'] .admin-game-theme :is(.hover\:bg-orange-100, .hover\:bg-orange-200):hover { background-color: #635343; }
+[data-theme='night'] .admin-game-theme .border-orange-100 { border-color: #7A5530; }
+[data-theme='night'] .admin-game-theme :is(.hover\:text-orange-700, .hover\:text-orange-800, .hover\:text-orange-900):hover,
+[data-theme='night'] .admin-game-theme :is([class*='text-orange-700/'], [class*='text-orange-800/'], [class*='text-orange-900/']) { color: #FDBA74; }
+[data-theme='night'] .admin-game-theme :is([class^='bg-amber-50/'], [class*=' bg-amber-50/']) { background-color: #3A3426; }
+[data-theme='night'] .admin-game-theme :is([class^='bg-amber-100/'], [class*=' bg-amber-100/']) { background-color: #4A402A; }
+[data-theme='night'] .admin-game-theme .bg-amber-200 { background-color: #635B48; }
+[data-theme='night'] .admin-game-theme :is(.hover\:bg-amber-50, [class*='hover:bg-amber-50/']):hover { background-color: #4A402A; }
+[data-theme='night'] .admin-game-theme :is(.hover\:bg-amber-100, .hover\:bg-amber-200):hover { background-color: #635B48; }
+[data-theme='night'] .admin-game-theme .border-amber-100 { border-color: #7A6A3A; }
+[data-theme='night'] .admin-game-theme :is(.hover\:text-amber-700, .hover\:text-amber-800, .hover\:text-amber-900):hover,
+[data-theme='night'] .admin-game-theme :is([class*='text-amber-700/'], [class*='text-amber-800/'], [class*='text-amber-900/']) { color: #F2D58A; }
+[data-theme='night'] .admin-game-theme :is([class^='bg-yellow-50/'], [class*=' bg-yellow-50/']) { background-color: #3A3420; }
+[data-theme='night'] .admin-game-theme :is([class^='bg-yellow-100/'], [class*=' bg-yellow-100/']) { background-color: #4A4224; }
+[data-theme='night'] .admin-game-theme .bg-yellow-200 { background-color: #635C43; }
+[data-theme='night'] .admin-game-theme :is(.hover\:bg-yellow-50, [class*='hover:bg-yellow-50/']):hover { background-color: #4A4224; }
+[data-theme='night'] .admin-game-theme :is(.hover\:bg-yellow-100, .hover\:bg-yellow-200):hover { background-color: #635C43; }
+[data-theme='night'] .admin-game-theme .border-yellow-100 { border-color: #7A6A30; }
+[data-theme='night'] .admin-game-theme :is(.hover\:text-yellow-700, .hover\:text-yellow-800, .hover\:text-yellow-900):hover,
+[data-theme='night'] .admin-game-theme :is([class*='text-yellow-700/'], [class*='text-yellow-800/'], [class*='text-yellow-900/']) { color: #FDE68A; }
+[data-theme='night'] .admin-game-theme :is([class^='bg-green-50/'], [class*=' bg-green-50/']) { background-color: #203A2A; }
+[data-theme='night'] .admin-game-theme :is([class^='bg-green-100/'], [class*=' bg-green-100/']) { background-color: #264A33; }
+[data-theme='night'] .admin-game-theme .bg-green-200 { background-color: #446350; }
+[data-theme='night'] .admin-game-theme :is(.hover\:bg-green-50, [class*='hover:bg-green-50/']):hover { background-color: #264A33; }
+[data-theme='night'] .admin-game-theme :is(.hover\:bg-green-100, .hover\:bg-green-200):hover { background-color: #446350; }
+[data-theme='night'] .admin-game-theme .border-green-100 { border-color: #3A7A50; }
+[data-theme='night'] .admin-game-theme :is(.hover\:text-green-700, .hover\:text-green-800, .hover\:text-green-900):hover,
+[data-theme='night'] .admin-game-theme :is([class*='text-green-700/'], [class*='text-green-800/'], [class*='text-green-900/']) { color: #86EFAC; }
+[data-theme='night'] .admin-game-theme :is([class^='bg-emerald-50/'], [class*=' bg-emerald-50/']) { background-color: #1F3A31; }
+[data-theme='night'] .admin-game-theme :is([class^='bg-emerald-100/'], [class*=' bg-emerald-100/']) { background-color: #254A3D; }
+[data-theme='night'] .admin-game-theme .bg-emerald-200 { background-color: #446358; }
+[data-theme='night'] .admin-game-theme :is(.hover\:bg-emerald-50, [class*='hover:bg-emerald-50/']):hover { background-color: #254A3D; }
+[data-theme='night'] .admin-game-theme :is(.hover\:bg-emerald-100, .hover\:bg-emerald-200):hover { background-color: #446358; }
+[data-theme='night'] .admin-game-theme .border-emerald-100 { border-color: #3A7A66; }
+[data-theme='night'] .admin-game-theme :is(.hover\:text-emerald-700, .hover\:text-emerald-800, .hover\:text-emerald-900):hover,
+[data-theme='night'] .admin-game-theme :is([class*='text-emerald-700/'], [class*='text-emerald-800/'], [class*='text-emerald-900/']) { color: #6EE7B7; }
+[data-theme='night'] .admin-game-theme :is([class^='bg-teal-50/'], [class*=' bg-teal-50/']) { background-color: #1F3A3A; }
+[data-theme='night'] .admin-game-theme :is([class^='bg-teal-100/'], [class*=' bg-teal-100/']) { background-color: #254A4A; }
+[data-theme='night'] .admin-game-theme .bg-teal-200 { background-color: #446363; }
+[data-theme='night'] .admin-game-theme :is(.hover\:bg-teal-50, [class*='hover:bg-teal-50/']):hover { background-color: #254A4A; }
+[data-theme='night'] .admin-game-theme :is(.hover\:bg-teal-100, .hover\:bg-teal-200):hover { background-color: #446363; }
+[data-theme='night'] .admin-game-theme .border-teal-100 { border-color: #3A7A7A; }
+[data-theme='night'] .admin-game-theme :is(.hover\:text-teal-700, .hover\:text-teal-800, .hover\:text-teal-900):hover,
+[data-theme='night'] .admin-game-theme :is([class*='text-teal-700/'], [class*='text-teal-800/'], [class*='text-teal-900/']) { color: #5EEAD4; }
+[data-theme='night'] .admin-game-theme :is([class^='bg-cyan-50/'], [class*=' bg-cyan-50/']) { background-color: #1F3844; }
+[data-theme='night'] .admin-game-theme :is([class^='bg-cyan-100/'], [class*=' bg-cyan-100/']) { background-color: #254755; }
+[data-theme='night'] .admin-game-theme .bg-cyan-200 { background-color: #44616D; }
+[data-theme='night'] .admin-game-theme :is(.hover\:bg-cyan-50, [class*='hover:bg-cyan-50/']):hover { background-color: #254755; }
+[data-theme='night'] .admin-game-theme :is(.hover\:bg-cyan-100, .hover\:bg-cyan-200):hover { background-color: #44616D; }
+[data-theme='night'] .admin-game-theme .border-cyan-100 { border-color: #3A6F80; }
+[data-theme='night'] .admin-game-theme :is(.hover\:text-cyan-700, .hover\:text-cyan-800, .hover\:text-cyan-900):hover,
+[data-theme='night'] .admin-game-theme :is([class*='text-cyan-700/'], [class*='text-cyan-800/'], [class*='text-cyan-900/']) { color: #67E8F9; }
+[data-theme='night'] .admin-game-theme :is([class^='bg-sky-50/'], [class*=' bg-sky-50/']) { background-color: #1F3444; }
+[data-theme='night'] .admin-game-theme :is([class^='bg-sky-100/'], [class*=' bg-sky-100/']) { background-color: #254256; }
+[data-theme='night'] .admin-game-theme .bg-sky-200 { background-color: #445C6E; }
+[data-theme='night'] .admin-game-theme :is(.hover\:bg-sky-50, [class*='hover:bg-sky-50/']):hover { background-color: #254256; }
+[data-theme='night'] .admin-game-theme :is(.hover\:bg-sky-100, .hover\:bg-sky-200):hover { background-color: #445C6E; }
+[data-theme='night'] .admin-game-theme .border-sky-100 { border-color: #3A6A8A; }
+[data-theme='night'] .admin-game-theme :is(.hover\:text-sky-700, .hover\:text-sky-800, .hover\:text-sky-900):hover,
+[data-theme='night'] .admin-game-theme :is([class*='text-sky-700/'], [class*='text-sky-800/'], [class*='text-sky-900/']) { color: #7DD3FC; }
+[data-theme='night'] .admin-game-theme :is([class^='bg-blue-50/'], [class*=' bg-blue-50/']) { background-color: #202E4A; }
+[data-theme='night'] .admin-game-theme :is([class^='bg-blue-100/'], [class*=' bg-blue-100/']) { background-color: #263A5E; }
+[data-theme='night'] .admin-game-theme .bg-blue-200 { background-color: #445675; }
+[data-theme='night'] .admin-game-theme :is(.hover\:bg-blue-50, [class*='hover:bg-blue-50/']):hover { background-color: #263A5E; }
+[data-theme='night'] .admin-game-theme :is(.hover\:bg-blue-100, .hover\:bg-blue-200):hover { background-color: #445675; }
+[data-theme='night'] .admin-game-theme .border-blue-100 { border-color: #3A5A90; }
+[data-theme='night'] .admin-game-theme :is(.hover\:text-blue-700, .hover\:text-blue-800, .hover\:text-blue-900):hover,
+[data-theme='night'] .admin-game-theme :is([class*='text-blue-700/'], [class*='text-blue-800/'], [class*='text-blue-900/']) { color: #93C5FD; }
+[data-theme='night'] .admin-game-theme :is([class^='bg-indigo-50/'], [class*=' bg-indigo-50/']) { background-color: #262B4A; }
+[data-theme='night'] .admin-game-theme :is([class^='bg-indigo-100/'], [class*=' bg-indigo-100/']) { background-color: #2F355E; }
+[data-theme='night'] .admin-game-theme .bg-indigo-200 { background-color: #4C5175; }
+[data-theme='night'] .admin-game-theme :is(.hover\:bg-indigo-50, [class*='hover:bg-indigo-50/']):hover { background-color: #2F355E; }
+[data-theme='night'] .admin-game-theme :is(.hover\:bg-indigo-100, .hover\:bg-indigo-200):hover { background-color: #4C5175; }
+[data-theme='night'] .admin-game-theme .border-indigo-100 { border-color: #4A55A0; }
+[data-theme='night'] .admin-game-theme :is(.hover\:text-indigo-700, .hover\:text-indigo-800, .hover\:text-indigo-900):hover,
+[data-theme='night'] .admin-game-theme :is([class*='text-indigo-700/'], [class*='text-indigo-800/'], [class*='text-indigo-900/']) { color: #A5B4FC; }
+[data-theme='night'] .admin-game-theme :is([class^='bg-violet-50/'], [class*=' bg-violet-50/']) { background-color: #2E2548; }
+[data-theme='night'] .admin-game-theme :is([class^='bg-violet-100/'], [class*=' bg-violet-100/']) { background-color: #3A2E5A; }
+[data-theme='night'] .admin-game-theme .bg-violet-200 { background-color: #564B71; }
+[data-theme='night'] .admin-game-theme :is(.hover\:bg-violet-50, [class*='hover:bg-violet-50/']):hover { background-color: #3A2E5A; }
+[data-theme='night'] .admin-game-theme :is(.hover\:bg-violet-100, .hover\:bg-violet-200):hover { background-color: #564B71; }
+[data-theme='night'] .admin-game-theme .border-violet-100 { border-color: #5A4A90; }
+[data-theme='night'] .admin-game-theme :is(.hover\:text-violet-700, .hover\:text-violet-800, .hover\:text-violet-900):hover,
+[data-theme='night'] .admin-game-theme :is([class*='text-violet-700/'], [class*='text-violet-800/'], [class*='text-violet-900/']) { color: #C4B5FD; }
+[data-theme='night'] .admin-game-theme :is([class^='bg-purple-50/'], [class*=' bg-purple-50/']) { background-color: #32244A; }
+[data-theme='night'] .admin-game-theme :is([class^='bg-purple-100/'], [class*=' bg-purple-100/']) { background-color: #3F2E5C; }
+[data-theme='night'] .admin-game-theme .bg-purple-200 { background-color: #5A4B73; }
+[data-theme='night'] .admin-game-theme :is(.hover\:bg-purple-50, [class*='hover:bg-purple-50/']):hover { background-color: #3F2E5C; }
+[data-theme='night'] .admin-game-theme :is(.hover\:bg-purple-100, .hover\:bg-purple-200):hover { background-color: #5A4B73; }
+[data-theme='night'] .admin-game-theme .border-purple-100 { border-color: #6A4A90; }
+[data-theme='night'] .admin-game-theme :is(.hover\:text-purple-700, .hover\:text-purple-800, .hover\:text-purple-900):hover,
+[data-theme='night'] .admin-game-theme :is([class*='text-purple-700/'], [class*='text-purple-800/'], [class*='text-purple-900/']) { color: #D8B4FE; }
+[data-theme='night'] .admin-game-theme :is([class^='bg-fuchsia-50/'], [class*=' bg-fuchsia-50/']) { background-color: #3A2444; }
+[data-theme='night'] .admin-game-theme :is([class^='bg-fuchsia-100/'], [class*=' bg-fuchsia-100/']) { background-color: #482E54; }
+[data-theme='night'] .admin-game-theme .bg-fuchsia-200 { background-color: #624B6C; }
+[data-theme='night'] .admin-game-theme :is(.hover\:bg-fuchsia-50, [class*='hover:bg-fuchsia-50/']):hover { background-color: #482E54; }
+[data-theme='night'] .admin-game-theme :is(.hover\:bg-fuchsia-100, .hover\:bg-fuchsia-200):hover { background-color: #624B6C; }
+[data-theme='night'] .admin-game-theme .border-fuchsia-100 { border-color: #7A4A88; }
+[data-theme='night'] .admin-game-theme :is(.hover\:text-fuchsia-700, .hover\:text-fuchsia-800, .hover\:text-fuchsia-900):hover,
+[data-theme='night'] .admin-game-theme :is([class*='text-fuchsia-700/'], [class*='text-fuchsia-800/'], [class*='text-fuchsia-900/']) { color: #F0ABFC; }
+[data-theme='night'] .admin-game-theme :is([class^='bg-pink-50/'], [class*=' bg-pink-50/']) { background-color: #3B2333; }
+[data-theme='night'] .admin-game-theme :is([class^='bg-pink-100/'], [class*=' bg-pink-100/']) { background-color: #4A2A3F; }
+[data-theme='night'] .admin-game-theme .bg-pink-200 { background-color: #63485A; }
+[data-theme='night'] .admin-game-theme :is(.hover\:bg-pink-50, [class*='hover:bg-pink-50/']):hover { background-color: #4A2A3F; }
+[data-theme='night'] .admin-game-theme :is(.hover\:bg-pink-100, .hover\:bg-pink-200):hover { background-color: #63485A; }
+[data-theme='night'] .admin-game-theme .border-pink-100 { border-color: #7F3A62; }
+[data-theme='night'] .admin-game-theme :is(.hover\:text-pink-700, .hover\:text-pink-800, .hover\:text-pink-900):hover,
+[data-theme='night'] .admin-game-theme :is([class*='text-pink-700/'], [class*='text-pink-800/'], [class*='text-pink-900/']) { color: #F9A8D4; }
+
+/* ── Night bridge, part three: literal brand colours ───────────────────
+   Manage content and the payments cards were written in hex literals, which
+   no remap can see. Same idea as above: each pale fill gets a dark twin and
+   each dark ink a pale one, so no pair is left half-repainted. */
+[data-theme='night'] .admin-game-theme :is(.bg-\[\#F8EADF\], .bg-\[\#F7EBE7\]) { background-color: #3A2A22; }
+[data-theme='night'] .admin-game-theme .bg-\[\#FFF4EA\] { background-color: #33271F; }
+[data-theme='night'] .admin-game-theme .bg-\[\#F4F0E7\] { background-color: rgba(255, 255, 255, 0.08); }
+[data-theme='night'] .admin-game-theme .text-\[\#A3422E\] { color: #F0A988; }
+[data-theme='night'] .admin-game-theme .border-\[\#E6C5B7\] { border-color: #6A4636; }
+[data-theme='night'] .admin-game-theme :is([class*='bg-[#0F1B2D]/']) { background-color: rgba(255, 255, 255, 0.08); }
+[data-theme='night'] .admin-game-theme :is([class^='border-[#0F1B2D]/'], [class*=' border-[#0F1B2D]/']) { border-color: var(--zt-line); }
+[data-theme='night'] .admin-game-theme :is([class^='ring-[#0F1B2D]/'], [class*=' ring-[#0F1B2D]/']) { --tw-ring-color: var(--zt-line); }
+[data-theme='night'] .admin-game-theme .text-\[\#0B1A2C\] { color: var(--zt-text); }
+[data-theme='night'] .admin-game-theme .bg-\[\#0B1A2C\] { background-color: #E8E8EC; }
+[data-theme='night'] .admin-game-theme .text-\[\#B8860B\] { color: #E0B040; }
+[data-theme='night'] .admin-game-theme .bg-slate-300 { background-color: rgba(255, 255, 255, 0.28); }
+
+/* Zinc is the one neutral the bridge above does not list (the quiz status
+   badge's "Archived" pill). */
+[data-theme='night'] .admin-game-theme .bg-zinc-100 { background-color: rgba(255, 255, 255, 0.10); }
+[data-theme='night'] .admin-game-theme .text-zinc-700 { color: var(--zt-text); }
+[data-theme='night'] .admin-game-theme .border-zinc-200 { border-color: var(--zt-line); }
+
 /* A table row that is a link (the dashboard's recent results): it has to look
    tappable, and show where the keyboard is. */
 .admin-game-theme .adm-row-link { cursor: pointer; }
