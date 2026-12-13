@@ -398,6 +398,7 @@
     "test:route-targets": "node scripts/test-route-targets.mjs",
     "test:dashboard-v2-tour": "node src/features/dashboardV2/lib/onboardingTourCore.test.js",
     "test:welcome-first-win": "node src/shared/utils/welcomeFirstWinCore.test.js",
+    "test:whatsapp-help": "node src/shared/utils/whatsAppHelpCore.test.js",
     "test:prepare-week": "node src/utils/prepareThisWeek.test.js",
     "test:recommendations": "node src/utils/teacherRecommendations.test.js",
     "test:document-actions": "node src/utils/documentActions.test.js",
