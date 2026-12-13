@@ -328,3 +328,12 @@
 [data-theme='night'] .admin-game-theme :is(.bg-slate-900, .bg-gray-800) {
   background-color: rgba(255, 255, 255, 0.14);
 }
+
+/* A table row that is a link (the dashboard's recent results): it has to look
+   tappable, and show where the keyboard is. */
+.admin-game-theme .adm-row-link { cursor: pointer; }
+.admin-game-theme .adm-row-link:hover { background: var(--adm-soft-bg); }
+.admin-game-theme .adm-row-link:focus-visible {
+  outline: 2px solid var(--zt-accent, currentColor);
+  outline-offset: -2px;
+}
