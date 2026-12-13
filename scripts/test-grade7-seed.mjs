@@ -59,7 +59,7 @@ test('every note has Firestore-safe study blocks (write schema)', () => {
   }
 })
 
-test('every quiz item converts cleanly — no dropped questions (395 total)', () => {
+test('every quiz item converts cleanly — no dropped questions (410 total)', () => {
   let total = 0
   for (const [key, items] of Object.entries(bundle.quizzes)) {
     for (const it of items) {
@@ -69,7 +69,7 @@ test('every quiz item converts cleanly — no dropped questions (395 total)', ()
       total++
     }
   }
-  assert(total === 395, `expected 395 questions, got ${total}`)
+  assert(total === 410, `expected 410 questions, got ${total}`)
 })
 
 test('each quiz-linked note references an existing quiz bank (46)', () => {
@@ -208,6 +208,32 @@ for (const [key, title, slug, min] of [
     assert(after.includes('quiz'), 'practice quiz link should close the note')
     const quiz = n.blocks.find((b) => b.type === 'quiz')
     assert((bundle.quizzes[quiz.quizKey] || []).length >= quiz.questionCount, 'the quiz block asks for more questions than the bank has')
+  })
+}
+
+for (const [key, title] of [
+  ['g7sci_ss_1_1', '1.1 What is Democracy?'],
+  ['g7sci_ss_1_2', '1.2 How Government Works'],
+  ['g7sci_ss_1_3', '1.3 What Government Does'],
+  ['g7sci_ss_1_4', '1.4 Government Ministries'],
+  ['g7sci_ss_1_5', '1.5 The Constitution'],
+]) {
+  test(`Social Studies ${title} is a reader-format Governance note with checks and a quiz`, () => {
+    const n = bundle.notes.find((x) => x.seedKey === key)
+    assert(n && n.title === title, `${title} note missing or retitled (its cover and quiz bank use this title)`)
+    assert(isReaderNote(n.blocks), 'not in the reader format, so the admin import would skip it')
+    const types = n.blocks.map((b) => b.type)
+    assert(types.includes('tapexplore') && types.includes('glossary'), 'not in the reader format')
+    const after = types.slice(types.lastIndexOf('heading') + 1)
+    assert(after.filter((t) => t === 'sectioncheck').length >= 3, 'expected section checks after the last heading')
+    assert(after.includes('quiz'), 'practice quiz link should close the note')
+    const quiz = n.blocks.find((b) => b.type === 'quiz')
+    assert(quiz.quizKey === title, 'the quiz block must point at this note\'s own bank')
+    assert((bundle.quizzes[quiz.quizKey] || []).length >= quiz.questionCount, 'the quiz block asks for more questions than the bank has')
+    // Tap cards show plain text, so bold or tap-word marks would print literally.
+    for (const b of n.blocks.filter((x) => x.type === 'tapexplore')) {
+      assert(!/\*\*|\[\[/.test(JSON.stringify(b.items)), 'tap cards cannot show ** or [[ ]] marks')
+    }
   })
 }
 
