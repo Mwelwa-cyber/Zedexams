@@ -943,6 +943,17 @@ exact on the key, never a near match, and a topic locked for a free learner is
 not offered. `topicKey` / `subjectSlug` / `gradeKey` there mirror the server's,
 held by `test:topic-quiz-links`.
 
+**A quiz result names what to do next (2026-12).** When a final result has a
+topic under 70% with at least two questions (`General`, the untagged bucket,
+never counts), `QuizResultsV2` shows an "Up next" card: "Read the note" when a
+published note for that grade and subject has that topic as its title (or its
+`topic` field), and "Practise past-paper questions" when the catalog has the
+topic's quiz. Rule: `src/features/quiz/lib/upNextCore.js` (`test:quiz-up-next`).
+Exact key match only; no match means no card and the two general buttons stay.
+It costs two reads, made only for a weak, non-provisional result: the catalog
+and `fetchLearnerNotesForSubject` (one subject's notes, through the notes
+front door).
+
 Tests: `test:topic-quiz-index`, `test:topic-quiz-pick`, `test:topic-suggest`,
 `test:topic-suggest-review`, `test:rules-emulator`,
 `test:rules-collection-coverage`, `test:account-deletion-drift`, plus

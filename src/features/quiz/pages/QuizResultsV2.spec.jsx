@@ -6,7 +6,7 @@
  * motion.
  */
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { render, screen, waitFor } from '@testing-library/react'
+import { render, screen, waitFor, fireEvent } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 
 // firebase/config.js runs initializeApp at import time — stub it so the
@@ -45,6 +45,14 @@ vi.mock('../../../shared/components/SeoHelmet', () => ({ default: () => null }))
 vi.mock('../../../curriculum/diagrams/DiagramSvg', () => ({ default: () => null }))
 vi.mock('../../../utils/aiAssistant', () => ({ explainQuizAnswer: vi.fn() }))
 
+// Up next reads one subject's notes and the topic-quiz catalog. Both default
+// to "nothing found", which is what every test above this feature relied on.
+const mockNotes = vi.fn()
+const mockCatalog = vi.fn()
+vi.mock('../../notes', () => ({ fetchLearnerNotesForSubject: (...a) => mockNotes(...a) }))
+vi.mock('../../../utils/topicQuizCatalog.js', () => ({ getTopicCatalog: (...a) => mockCatalog(...a) }))
+vi.mock('../../../utils/analytics', () => ({ capture: vi.fn() }))
+
 const mockNavigate = vi.fn()
 vi.mock('react-router-dom', async (importOriginal) => {
   const actual = await importOriginal()
@@ -72,7 +80,11 @@ function renderResults() {
   return render(<MemoryRouter><QuizResultsV2 /></MemoryRouter>)
 }
 
-beforeEach(() => { vi.clearAllMocks(); vi.unstubAllGlobals() })
+beforeEach(() => {
+  vi.clearAllMocks(); vi.unstubAllGlobals()
+  mockNotes.mockResolvedValue([])
+  mockCatalog.mockResolvedValue({ grades: [] })
+})
 
 describe('QuizResultsV2 — pass-state celebration', () => {
   it('shows the confetti burst when the learner passes (well above the mark)', async () => {
@@ -168,5 +180,82 @@ describe('QuizResultsV2 — send to my parent', () => {
     renderResults()
     await waitFor(() => expect(screen.getByText('Good Job!')).toBeInTheDocument())
     expect(screen.queryByTestId('share-with-parent')).toBeNull()
+  })
+})
+
+describe('QuizResultsV2 — up next', () => {
+  const weak = { topicScores: { Fractions: { correct: 1, total: 4 }, Decimals: { correct: 4, total: 4 } } }
+  const catalog = {
+    grades: [{
+      grade: '7',
+      subjects: [{
+        subject: 'Mathematics', slug: 'mathematics',
+        topics: [{ key: 'fractions', label: 'Fractions', count: 12, freeCount: 6 }],
+      }],
+    }],
+  }
+  const ready = () => waitFor(() => expect(screen.getByText('Good Job!')).toBeInTheDocument())
+
+  it('offers the note and the topic quiz for the weakest topic', async () => {
+    mockNotes.mockResolvedValue([{ id: 'n1', title: 'Fractions', noteFormat: 'study' }])
+    mockCatalog.mockResolvedValue(catalog)
+    setupResult(60, weak)
+    renderResults()
+    const card = await screen.findByTestId('quiz-up-next')
+    expect(card).toHaveTextContent('Work on Fractions')
+    expect(card).toHaveTextContent('You got 1 of 4 on this topic.')
+    expect(mockNotes).toHaveBeenCalledWith({ grade: 7, subject: 'Mathematics' })
+
+    fireEvent.click(screen.getByRole('button', { name: /read the note/i }))
+    expect(mockNavigate).toHaveBeenLastCalledWith('/notes/n1')
+    fireEvent.click(screen.getByRole('button', { name: /practise past-paper questions/i }))
+    expect(mockNavigate).toHaveBeenLastCalledWith('/topics/7/mathematics/fractions')
+  })
+
+  it('offers the topic quiz alone when there is no note on the topic', async () => {
+    mockNotes.mockResolvedValue([{ id: 'n9', title: 'Fractions and decimals', noteFormat: 'study' }])
+    mockCatalog.mockResolvedValue(catalog)
+    setupResult(60, weak)
+    renderResults()
+    await screen.findByTestId('quiz-up-next')
+    expect(screen.queryByRole('button', { name: /read the note/i })).toBeNull()
+    expect(screen.getByRole('button', { name: /practise past-paper questions/i })).toBeInTheDocument()
+  })
+
+  it('still offers the note when the catalog cannot be read', async () => {
+    mockNotes.mockResolvedValue([{ id: 'n1', title: 'Fractions', noteFormat: 'study' }])
+    mockCatalog.mockRejectedValue(Object.assign(new Error('offline'), { code: 'unavailable' }))
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    setupResult(60, weak)
+    renderResults()
+    await screen.findByTestId('quiz-up-next')
+    expect(screen.getByRole('button', { name: /read the note/i })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /practise past-paper questions/i })).toBeNull()
+    warn.mockRestore()
+  })
+
+  it('shows no card when nothing specific matches the weak topic', async () => {
+    setupResult(60, weak)
+    renderResults()
+    await ready()
+    await waitFor(() => expect(mockCatalog).toHaveBeenCalled())
+    expect(screen.queryByTestId('quiz-up-next')).toBeNull()
+    expect(screen.getByRole('button', { name: /more quizzes/i })).toBeInTheDocument()
+  })
+
+  it('reads nothing when no topic is weak', async () => {
+    setupResult(60, { topicScores: { Decimals: { correct: 4, total: 4 } } })
+    renderResults()
+    await ready()
+    expect(mockNotes).not.toHaveBeenCalled()
+    expect(mockCatalog).not.toHaveBeenCalled()
+  })
+
+  it('reads nothing while the result is provisional', async () => {
+    setupResult(60, { ...weak, gradingStatus: 'pending' })
+    renderResults()
+    await ready()
+    expect(mockNotes).not.toHaveBeenCalled()
+    expect(screen.queryByTestId('quiz-up-next')).toBeNull()
   })
 })
