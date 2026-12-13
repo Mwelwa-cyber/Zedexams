@@ -15993,6 +15993,5027 @@
       ]
     },
     {
+      "seedKey": "g7eng_n_1_1",
+      "title": "1.1 Conversation and Polite Requests",
+      "subject": "English",
+      "grade": "7",
+      "blocks": [
+        {
+          "id": "gl",
+          "type": "glossary",
+          "entries": [
+            {
+              "word": "conversation",
+              "meaning": "Two or more people talking and listening to each other 🗣️",
+              "how": "A good conversation goes both ways: each person speaks, then listens.",
+              "examples": [
+                "Bwalya and his grandmother had a long **conversation** about the village."
+              ]
+            },
+            {
+              "word": "custom",
+              "meaning": "Something a group of people has done in the same way for a long time",
+              "how": "Customs show how a people greet, eat, dress, marry and celebrate.",
+              "examples": [
+                "Clapping softly when you greet an elder is a **custom** in many Zambian homes."
+              ]
+            },
+            {
+              "word": "ceremony",
+              "meaning": "A special event that follows set steps, often to mark something important 🥁",
+              "how": "Many Zambian peoples hold a traditional ceremony every year.",
+              "examples": [
+                "The Kuomboka **ceremony** is held by the Lozi people of Western Province."
+              ]
+            },
+            {
+              "word": "sequence words",
+              "meaning": "Words that show the order in which things happen 🔢",
+              "how": "Use them when you explain how a custom or event is done, step by step.",
+              "examples": [
+                "**First**, the drums sound. **Then** the people gather. **Finally**, the king arrives."
+              ]
+            },
+            {
+              "word": "polite",
+              "meaning": "Speaking and behaving kindly and with respect 🙏",
+              "how": "Polite words make people more willing to help you.",
+              "examples": [
+                "“Could you please pass the salt?” is a **polite** request."
+              ]
+            },
+            {
+              "word": "request",
+              "meaning": "Asking someone to do something or to give you something",
+              "how": "A request can be polite or rude. The words you choose make the difference.",
+              "examples": [
+                "Mutale made a **request** to borrow a pencil."
+              ]
+            },
+            {
+              "word": "persuade",
+              "meaning": "To make someone agree with you or do something by giving good reasons 💡",
+              "how": "Persuade politely: give a reason, and show how it helps the other person too.",
+              "examples": [
+                "Chanda **persuaded** her father to buy a new school bag by explaining why the old one was torn."
+              ]
+            },
+            {
+              "word": "opinion",
+              "meaning": "What you think or feel about something",
+              "how": "An opinion is not a fact. Other people may think differently.",
+              "examples": [
+                "In my **opinion**, football is the best sport."
+              ]
+            },
+            {
+              "word": "preference",
+              "meaning": "The thing you like better than another",
+              "how": "Use prefer, would rather and like … better than.",
+              "examples": [
+                "My **preference** is rice, but my brother prefers nshima."
+              ]
+            },
+            {
+              "word": "intention",
+              "meaning": "Something you plan to do",
+              "how": "Use intend to, plan to, am going to and want to.",
+              "examples": [
+                "My **intention** is to become a nurse."
+              ]
+            }
+          ]
+        },
+        {
+          "id": "ob1",
+          "type": "objectives",
+          "items": [
+            "Take part in a conversation by taking turns, listening well and showing respect.",
+            "Describe the customs of a people in the right order, using sequence words.",
+            "Make polite requests and persuade others with good reasons.",
+            "Give your opinions, preferences and intentions clearly."
+          ]
+        },
+        {
+          "id": "p1",
+          "type": "paragraph",
+          "text": "Every day you talk to people: your family, your friends, your teachers and people at the market. Talking well is a skill you can learn. In this note you will learn how to hold a good [[conversation]], how to describe a [[custom]] step by step, how to ask for things [[polite]]ly, and how to say what you think."
+        },
+        {
+          "id": "th1",
+          "type": "think",
+          "lines": [
+            "Think of a time someone asked you for something rudely, and a time someone asked you kindly. Which one did you want to help more? Why?"
+          ]
+        },
+        {
+          "id": "h1",
+          "type": "heading",
+          "level": 2,
+          "text": "Holding a good conversation 🗣️"
+        },
+        {
+          "id": "p2",
+          "type": "paragraph",
+          "text": "A [[conversation]] is like a game of catch. One person throws the ball by speaking. The other catches it by listening, then throws it back. If one person holds the ball the whole time, the game stops being fun."
+        },
+        {
+          "id": "kp1",
+          "type": "keypoints",
+          "items": [
+            "**Take turns.** Speak, then stop and let the other person speak.",
+            "**Listen carefully.** Look at the speaker and do not interrupt.",
+            "**Stay on the topic.** Do not jump to something else in the middle.",
+            "**Ask questions** to show you are interested: “What happened next?”",
+            "**Show respect.** Use polite words, and greet elders the way your family taught you."
+          ]
+        },
+        {
+          "id": "te1",
+          "type": "tapexplore",
+          "items": [
+            {
+              "key": "greet",
+              "name": "1 Greet",
+              "role": "Open the conversation with a greeting that fits the person and the time of day: Good morning, Mwashibukeni, Muli bwanji."
+            },
+            {
+              "key": "listen",
+              "name": "2 Listen",
+              "role": "Let the other person finish. Nod or say yes or I see so they know you are listening."
+            },
+            {
+              "key": "reply",
+              "name": "3 Reply",
+              "role": "Answer what they said before you add your own idea. Keep to the topic."
+            },
+            {
+              "key": "ask",
+              "name": "4 Ask",
+              "role": "Ask a question to keep the conversation going: Why do you think so? What did you do next?"
+            },
+            {
+              "key": "close",
+              "name": "5 Close",
+              "role": "End politely: Thank you for telling me, See you tomorrow, Stay well."
+            }
+          ],
+          "prompt": "Tap each step of a good conversation."
+        },
+        {
+          "id": "mk1",
+          "type": "mistake",
+          "wrong": "Interrupting: “No, no, listen to me! I know a better story!”",
+          "correct": "Wait for the speaker to finish, then say: “That is interesting. Can I tell you what happened to me?”"
+        },
+        {
+          "id": "pr1",
+          "type": "practice",
+          "q": "Mutale is telling you about her trip to Livingstone. What is the best thing to say?",
+          "options": [
+            {
+              "text": "“Livingstone is boring. Let us talk about football.”",
+              "correct": false
+            },
+            {
+              "text": "“Wow! Did you see the Victoria Falls?”",
+              "correct": true
+            },
+            {
+              "text": "Say nothing and look at your phone.",
+              "correct": false
+            }
+          ],
+          "correctNote": "✓ Correct! A question shows you are listening and keeps the conversation on her topic."
+        },
+        {
+          "id": "h2",
+          "type": "heading",
+          "level": 2,
+          "text": "Talking about customs 🥁"
+        },
+        {
+          "id": "p3",
+          "type": "paragraph",
+          "text": "Every people in Zambia has its own [[custom]]s: how they greet, how they name a baby, how they celebrate a harvest and how they welcome visitors. When you describe a custom or a [[ceremony]], the listener must understand the **order** in which things happen. That is why we use [[sequence words]]."
+        },
+        {
+          "id": "tb1",
+          "type": "table",
+          "headers": [
+            "Use this word",
+            "When"
+          ],
+          "rows": [
+            {
+              "cells": [
+                "First / Firstly / To begin with",
+                "the first step"
+              ]
+            },
+            {
+              "cells": [
+                "Then / Next / After that",
+                "the steps in the middle"
+              ]
+            },
+            {
+              "cells": [
+                "Thereafter / Later",
+                "a step that comes some time after the one before"
+              ]
+            },
+            {
+              "cells": [
+                "Finally / Lastly / In the end",
+                "the last step"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "ex1",
+          "type": "picture",
+          "caption": "Hear sequence words in action: the Kuomboka ceremony",
+          "lines": [
+            "The Kuomboka is a ceremony of the **Lozi** people of Western Province.",
+            "**First**, when the floods cover the plain, the royal drums tell the people that the king is ready to move.",
+            "**Then**, the Litunga (the Lozi king) boards the royal barge, the **Nalikwanda**, at Lealui.",
+            "**After that**, many paddlers row the barge across the flooded plain while people sing and dance.",
+            "**Finally**, the king arrives at Limulunga, his palace on higher ground, and the people celebrate."
+          ]
+        },
+        {
+          "id": "t1",
+          "type": "tip",
+          "lines": [
+            "When you describe a custom from your own home, start by saying **which people** it belongs to and **when** it happens. Then go through the steps with sequence words."
+          ]
+        },
+        {
+          "id": "pr2",
+          "type": "practice",
+          "q": "Which word best starts the LAST step of a story about a custom?",
+          "options": [
+            {
+              "text": "Firstly",
+              "correct": false
+            },
+            {
+              "text": "Finally",
+              "correct": true
+            },
+            {
+              "text": "Then",
+              "correct": false
+            }
+          ],
+          "correctNote": "✓ Correct! Finally tells the listener that this is the end."
+        },
+        {
+          "id": "qc1",
+          "type": "quickcheck",
+          "level": "Easy",
+          "q": "Put these in order: (a) Then the bride's family receives the gifts. (b) Finally, everyone eats together. (c) First, the groom's family arrives with gifts.",
+          "a": "c, a, b. First … Then … Finally."
+        },
+        {
+          "id": "h3",
+          "type": "heading",
+          "level": 2,
+          "text": "Making polite requests 🙏"
+        },
+        {
+          "id": "p4",
+          "type": "paragraph",
+          "text": "A [[request]] is when you ask someone to do something for you. The same request can sound rude or [[polite]]. Polite words show respect, and people are more willing to help someone who respects them."
+        },
+        {
+          "id": "tb2",
+          "type": "table",
+          "headers": [
+            "Rude ❌",
+            "Polite ✅"
+          ],
+          "rows": [
+            {
+              "cells": [
+                "Give me water.",
+                "May I have some water, please?"
+              ]
+            },
+            {
+              "cells": [
+                "Move!",
+                "Excuse me, could you move a little, please?"
+              ]
+            },
+            {
+              "cells": [
+                "Lend me your ruler.",
+                "Could I borrow your ruler, please? I will return it after the lesson."
+              ]
+            },
+            {
+              "cells": [
+                "Open the window.",
+                "Would you mind opening the window, please?"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "kp2",
+          "type": "keypoints",
+          "items": [
+            "Polite openers: **May I …? Could you …? Would you …? Would you mind …ing? I wonder if you could …**",
+            "Add **please**, and say **thank you** when someone helps you.",
+            "Use a calm, gentle voice. Rude words said softly are still rude, and kind words shouted sound rude."
+          ]
+        },
+        {
+          "id": "mk2",
+          "type": "mistake",
+          "wrong": "“Would you mind to open the door?”",
+          "correct": "After **would you mind**, use the **-ing** form: “Would you mind **opening** the door?”"
+        },
+        {
+          "id": "pr3",
+          "type": "practice",
+          "q": "Which is the most polite way to ask your teacher for more time?",
+          "options": [
+            {
+              "text": "“I want more time.”",
+              "correct": false
+            },
+            {
+              "text": "“Give us more time, sir.”",
+              "correct": false
+            },
+            {
+              "text": "“Could we please have five more minutes, sir?”",
+              "correct": true
+            }
+          ],
+          "correctNote": "✓ Correct! Could we please … is polite and clear."
+        },
+        {
+          "id": "p5",
+          "type": "paragraph",
+          "text": "Sometimes you must say **no** to a request. You can refuse politely too: “I am sorry, I cannot lend you my bicycle today because I need it to go to the clinic.” Say sorry, say no, and give a reason."
+        },
+        {
+          "id": "h4",
+          "type": "heading",
+          "level": 2,
+          "text": "Persuading others 💡"
+        },
+        {
+          "id": "p6",
+          "type": "paragraph",
+          "text": "To [[persuade]] someone is to make them agree with you by giving good reasons. Shouting, crying or bullying is not persuading. Good persuasion is polite and fair."
+        },
+        {
+          "id": "fl1",
+          "type": "flow",
+          "steps": [
+            {
+              "text": "Ask politely",
+              "note": "“Mum, may I go to the school library on Saturday?”"
+            },
+            {
+              "text": "Give a good reason",
+              "note": "“I need to read for my composition on wildlife.”"
+            },
+            {
+              "text": "Show how it helps them too",
+              "note": "“If I do well, you will be proud of my report.”"
+            },
+            {
+              "text": "Offer something",
+              "note": "“I will sweep the yard before I go and be home by 12 o'clock.”"
+            }
+          ]
+        },
+        {
+          "id": "kp3",
+          "type": "keypoints",
+          "items": [
+            "Persuading phrases: **It would help if … · Think about … · If we do this, … · I promise to …**",
+            "Use facts and reasons, not threats."
+          ]
+        },
+        {
+          "id": "h5",
+          "type": "heading",
+          "level": 2,
+          "text": "Saying what you think, like and plan ✨"
+        },
+        {
+          "id": "p7",
+          "type": "paragraph",
+          "text": "In class debates, interviews and ordinary talk, you will often give an [[opinion]] (what you think), a [[preference]] (what you like better) or an [[intention]] (what you plan to do). Each has its own phrases."
+        },
+        {
+          "id": "tb3",
+          "type": "table",
+          "headers": [
+            "To give …",
+            "Say",
+            "Example"
+          ],
+          "rows": [
+            {
+              "cells": [
+                "an opinion",
+                "I think … / In my opinion … / I believe …",
+                "In my opinion, every school should have a garden."
+              ]
+            },
+            {
+              "cells": [
+                "a preference",
+                "I prefer … to … / I would rather … than … / I like … better than …",
+                "I prefer reading to watching TV."
+              ]
+            },
+            {
+              "cells": [
+                "an intention",
+                "I intend to … / I am going to … / I plan to …",
+                "I intend to study science at secondary school."
+              ]
+            }
+          ]
+        },
+        {
+          "id": "mk3",
+          "type": "mistake",
+          "wrong": "“I prefer rice than nshima.”",
+          "correct": "With **prefer**, use **to**: “I prefer rice **to** nshima.” With **would rather**, use **than**: “I would rather eat rice **than** nshima.”"
+        },
+        {
+          "id": "pr4",
+          "type": "practice",
+          "q": "Choose the correct sentence.",
+          "options": [
+            {
+              "text": "I would rather walk than take the bus.",
+              "correct": true
+            },
+            {
+              "text": "I would rather to walk than take the bus.",
+              "correct": false
+            },
+            {
+              "text": "I would rather walking than take the bus.",
+              "correct": false
+            }
+          ],
+          "correctNote": "✓ Correct! Would rather is followed by the plain verb: walk."
+        },
+        {
+          "id": "h6",
+          "type": "heading",
+          "level": 2,
+          "text": "Words to know 📖"
+        },
+        {
+          "id": "kt1",
+          "type": "keyterms",
+          "rows": [
+            {
+              "term": "Conversation",
+              "def": "people taking turns to speak and listen"
+            },
+            {
+              "term": "Custom",
+              "def": "a way of doing things that a people have followed for a long time"
+            },
+            {
+              "term": "Sequence words",
+              "def": "first, then, after that, thereafter, finally"
+            },
+            {
+              "term": "Polite request",
+              "def": "asking with respect: May I …? Could you …? please, thank you"
+            },
+            {
+              "term": "Persuade",
+              "def": "make someone agree by giving good reasons"
+            }
+          ]
+        },
+        {
+          "id": "su1",
+          "type": "summary",
+          "items": [
+            "A good conversation means taking turns, listening, staying on the topic and showing respect.",
+            "Describe customs in order with first, then, after that, thereafter and finally.",
+            "Make requests with May I, Could you, Would you mind + -ing, please and thank you.",
+            "Persuade with reasons, not threats. Prefer … to; would rather … than."
+          ]
+        },
+        {
+          "id": "h7",
+          "type": "heading",
+          "level": 2,
+          "text": "Check yourself ✏️"
+        },
+        {
+          "id": "sc1",
+          "type": "sectioncheck",
+          "q": "Which request is polite?",
+          "options": [
+            {
+              "text": "“Bring my books now.”",
+              "correct": false
+            },
+            {
+              "text": "“Could you bring my books, please?”",
+              "correct": true
+            },
+            {
+              "text": "“You, books, quickly.”",
+              "correct": false
+            }
+          ],
+          "remediation": {
+            "explain": "A [[polite]] request uses a soft opener like **Could you** and the word **please**.",
+            "example": "Could you help me carry this bag, please?",
+            "retryQ": "Try again: which one is polite?",
+            "retryOptions": [
+              {
+                "text": "“May I use your eraser, please?”",
+                "correct": true
+              },
+              {
+                "text": "“Give me your eraser.”",
+                "correct": false
+              },
+              {
+                "text": "“Eraser!”",
+                "correct": false
+              }
+            ],
+            "retryHint": "Hint: look for May I and please."
+          }
+        },
+        {
+          "id": "sc2",
+          "type": "sectioncheck",
+          "q": "“…, the people gather at the river. Then the chief arrives.” Which word fills the gap?",
+          "options": [
+            {
+              "text": "Finally",
+              "correct": false
+            },
+            {
+              "text": "First",
+              "correct": true
+            },
+            {
+              "text": "Lastly",
+              "correct": false
+            }
+          ],
+          "remediation": {
+            "explain": "The gap comes before **Then**, so it is the **first** step.",
+            "example": "First we wash our hands. Then we eat.",
+            "retryQ": "Try again: “We cooked the food. …, we ate it.”",
+            "retryOptions": [
+              {
+                "text": "Firstly",
+                "correct": false
+              },
+              {
+                "text": "After that",
+                "correct": true
+              },
+              {
+                "text": "To begin with",
+                "correct": false
+              }
+            ],
+            "retryHint": "Hint: this step comes after cooking."
+          }
+        },
+        {
+          "id": "sc3",
+          "type": "sectioncheck",
+          "q": "Choose the correct sentence.",
+          "options": [
+            {
+              "text": "She prefers tea to coffee.",
+              "correct": true
+            },
+            {
+              "text": "She prefers tea than coffee.",
+              "correct": false
+            },
+            {
+              "text": "She prefer tea to coffee.",
+              "correct": false
+            }
+          ],
+          "remediation": {
+            "explain": "We say **prefer … to …**, and she takes **prefers** with an s.",
+            "example": "Chilufya prefers singing to dancing.",
+            "retryQ": "Try again: My father prefers walking …… driving.",
+            "retryOptions": [
+              {
+                "text": "than",
+                "correct": false
+              },
+              {
+                "text": "to",
+                "correct": true
+              },
+              {
+                "text": "from",
+                "correct": false
+              }
+            ],
+            "retryHint": "Hint: prefer goes with to."
+          }
+        },
+        {
+          "id": "qc2",
+          "type": "quickcheck",
+          "level": "Easy",
+          "q": "Write a polite request asking your friend to lend you a pen.",
+          "a": "Possible answer: “Could I borrow your pen, please? I will give it back after class.”"
+        },
+        {
+          "id": "qc3",
+          "type": "quickcheck",
+          "level": "Medium",
+          "q": "Rewrite politely: “Close the door!”",
+          "a": "“Would you mind closing the door, please?” or “Could you close the door, please?”"
+        },
+        {
+          "id": "qc4",
+          "type": "quickcheck",
+          "level": "Medium",
+          "q": "Describe how your family greets a visitor in four steps. Use first, then, after that and finally.",
+          "a": "Possible answer: First, we stand up and greet the visitor. Then we offer a seat. After that, we bring water to drink. Finally, we ask about their journey and their family."
+        },
+        {
+          "id": "qc5",
+          "type": "quickcheck",
+          "level": "Hard",
+          "q": "Write three sentences to persuade your class teacher to let your class plant a tree at school.",
+          "a": "Possible answer: Could we please plant a tree near our classroom? It would give us shade during break and help the environment. We promise to water it every morning."
+        },
+        {
+          "id": "qz1",
+          "type": "quiz",
+          "quizKey": "1.1 Conversation and Polite Requests",
+          "quizTitle": "1.1 Conversation and Polite Requests — Practice Quiz",
+          "questionCount": 10
+        },
+        {
+          "id": "xm1",
+          "type": "exam",
+          "q": "Exam alert: questions often ask you to pick the most polite request, the correct sequence word, or prefer … to.",
+          "a": "Look for May I / Could you / Would you mind + -ing and please. First starts, then/after that continue, finally ends. Prefer … to; would rather … than."
+        }
+      ]
+    },
+    {
+      "seedKey": "g7eng_n_1_2",
+      "title": "1.2 Legends and Myths",
+      "subject": "English",
+      "grade": "7",
+      "blocks": [
+        {
+          "id": "gl",
+          "type": "glossary",
+          "entries": [
+            {
+              "word": "myth",
+              "meaning": "A very old story that explains how something began or why something happens in nature 🌍",
+              "how": "Myths often have gods, spirits or magic in them.",
+              "examples": [
+                "The Lozi **myth** of Nyambe explains why God lives in the sky."
+              ]
+            },
+            {
+              "word": "legend",
+              "meaning": "An old story about a hero or a real place, passed down by elders, that may be partly true 🏛️",
+              "how": "A legend often starts from a real person or event, but the story grows bigger as it is retold.",
+              "examples": [
+                "The **legend** of the Bemba journey tells how their people came to settle in Zambia."
+              ]
+            },
+            {
+              "word": "folktale",
+              "meaning": "A story told by ordinary people, often with talking animals and a lesson 🐇",
+              "how": "Stories about Kalulu the clever hare are folktales.",
+              "examples": [
+                "Grandmother told us a **folktale** about Kalulu and the elephant."
+              ]
+            },
+            {
+              "word": "hero",
+              "meaning": "A brave man or boy who does great things and is admired",
+              "how": "The main good character in a legend is often a hero.",
+              "examples": [
+                "The **hero** led his people through the forest to a new land."
+              ]
+            },
+            {
+              "word": "heroine",
+              "meaning": "A brave woman or girl who does great things and is admired",
+              "how": "Heroine is the word for a female hero.",
+              "examples": [
+                "The **heroine** saved the village from the flood."
+              ]
+            },
+            {
+              "word": "moral",
+              "meaning": "The lesson a story teaches 💡",
+              "how": "Ask yourself: what does this story want me to learn?",
+              "examples": [
+                "The **moral** of the story is: do not be greedy."
+              ]
+            },
+            {
+              "word": "setting",
+              "meaning": "Where and when a story happens 🗺️",
+              "how": "Long ago, by a great river, in a village: that is a setting.",
+              "examples": [
+                "The **setting** of the story is the Zambezi valley long ago."
+              ]
+            },
+            {
+              "word": "plot",
+              "meaning": "The events of a story, in order: beginning, middle and end 📈",
+              "how": "The middle usually has a problem, and the end shows how it is solved.",
+              "examples": [
+                "The **plot** moves from a happy village, to a flood, to a new home."
+              ]
+            },
+            {
+              "word": "narrate",
+              "meaning": "To tell a story aloud or in writing 🎙️",
+              "how": "A good narrator tells the events in order and uses an interesting voice.",
+              "examples": [
+                "Chanda **narrated** the legend to the whole class."
+              ]
+            }
+          ]
+        },
+        {
+          "id": "ob1",
+          "type": "objectives",
+          "items": [
+            "Tell the difference between a myth, a legend and a folktale.",
+            "Name the parts of a story: setting, characters, plot and moral.",
+            "Retell a Zambian myth or legend with the events in the right order.",
+            "Narrate a story fluently, with expression and the right speed."
+          ]
+        },
+        {
+          "id": "p1",
+          "type": "paragraph",
+          "text": "Long before there were books, Zambian elders told stories around the fire in the evening. These stories taught children about their people, their land and how to behave. Many of them are [[myth]]s and [[legend]]s. In this note you will meet some of them and learn how to [[narrate]] a story well."
+        },
+        {
+          "id": "th1",
+          "type": "think",
+          "lines": [
+            "Has someone at home ever told you a story about long ago? What was it about? Who were the main characters?"
+          ]
+        },
+        {
+          "id": "h1",
+          "type": "heading",
+          "level": 2,
+          "text": "Myths, legends and folktales 📚"
+        },
+        {
+          "id": "p2",
+          "type": "paragraph",
+          "text": "All three are old stories passed down by word of mouth, but each has its own job."
+        },
+        {
+          "id": "tb1",
+          "type": "table",
+          "headers": [
+            "Kind of story",
+            "What it is about",
+            "Example"
+          ],
+          "rows": [
+            {
+              "cells": [
+                "Myth",
+                "explains how the world, people or nature began; often has gods or spirits",
+                "Nyambe and Kamunu (Lozi)"
+              ]
+            },
+            {
+              "cells": [
+                "Legend",
+                "a hero, a people's history or a real place; may be partly true",
+                "The journey of the Bemba from the Luba kingdom"
+              ]
+            },
+            {
+              "cells": [
+                "Folktale",
+                "ordinary characters, often animals, and a lesson",
+                "Kalulu the clever hare"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "ki1",
+          "type": "keyidea",
+          "text": "A myth explains WHY or HOW something began. A legend is about a HERO or a people's PAST, and may be partly true."
+        },
+        {
+          "id": "pr1",
+          "type": "practice",
+          "q": "A story explains why the moon has dark spots. What kind of story is it?",
+          "options": [
+            {
+              "text": "A myth",
+              "correct": true
+            },
+            {
+              "text": "A legend",
+              "correct": false
+            },
+            {
+              "text": "A news report",
+              "correct": false
+            }
+          ],
+          "correctNote": "✓ Correct! It explains something in nature, so it is a myth."
+        },
+        {
+          "id": "h2",
+          "type": "heading",
+          "level": 2,
+          "text": "The parts of every story 🧩"
+        },
+        {
+          "id": "te1",
+          "type": "tapexplore",
+          "items": [
+            {
+              "key": "setting",
+              "name": "Setting",
+              "role": "Where and when the story happens. Example: long ago, on the plains of the upper Zambezi."
+            },
+            {
+              "key": "characters",
+              "name": "Characters",
+              "role": "The people, animals or spirits in the story. The main good one is the hero or heroine."
+            },
+            {
+              "key": "beginning",
+              "name": "Beginning",
+              "role": "We meet the characters and learn how life was at the start."
+            },
+            {
+              "key": "problem",
+              "name": "Problem",
+              "role": "Something goes wrong in the middle. This makes the story exciting."
+            },
+            {
+              "key": "ending",
+              "name": "Ending",
+              "role": "The problem is solved, or the story explains how things came to be as they are now."
+            },
+            {
+              "key": "moral",
+              "name": "Moral",
+              "role": "The lesson the story teaches. Not every myth or legend has one, but most folktales do."
+            }
+          ],
+          "prompt": "Tap each part of a story."
+        },
+        {
+          "id": "p3",
+          "type": "paragraph",
+          "text": "When you retell a story, the [[plot]] must be in the right order. Use sequence words such as **long ago, one day, then, after that, later, at last** and **from that day on**."
+        },
+        {
+          "id": "h3",
+          "type": "heading",
+          "level": 2,
+          "text": "A Lozi myth: Nyambe and Kamunu 🕸️"
+        },
+        {
+          "id": "p4",
+          "type": "paragraph",
+          "text": "This [[myth]] is told by the Lozi people of Western Province. Nyambe is the name the Lozi give to God, the creator."
+        },
+        {
+          "id": "nm1",
+          "type": "numbers",
+          "items": [
+            "Long ago, Nyambe lived on the earth with his wife. He made the animals, the plants and the first man, **Kamunu**.",
+            "Kamunu was very clever. Whatever Nyambe did, Kamunu copied. When Nyambe made fire, forged iron or carved wood, Kamunu did the same.",
+            "Then Kamunu began to kill animals for meat. Nyambe told him to stop, because the animals were his brothers, but Kamunu did not listen.",
+            "Nyambe was not pleased. He moved far away, across the Zambezi River. But Kamunu made a canoe and followed him.",
+            "Nyambe built a high mountain and lived on top of it. Kamunu climbed it and found him again.",
+            "At last, Nyambe asked a spider to spin a long thread up to the sky. Nyambe climbed the thread and went to live in the sky.",
+            "From that day on, Nyambe has lived in the sky, and people have stayed on the earth."
+          ]
+        },
+        {
+          "id": "t1",
+          "type": "tip",
+          "lines": [
+            "Notice what this myth explains: **why God is far away in the sky**. Many myths end with “from that day on …”."
+          ]
+        },
+        {
+          "id": "qc1",
+          "type": "quickcheck",
+          "level": "Easy",
+          "q": "Why did Nyambe move away from Kamunu?",
+          "a": "Because Kamunu copied everything he did and would not stop killing animals when Nyambe told him to."
+        },
+        {
+          "id": "h4",
+          "type": "heading",
+          "level": 2,
+          "text": "A legend: the journey of the Bemba 🐊"
+        },
+        {
+          "id": "p5",
+          "type": "paragraph",
+          "text": "This [[legend]] is told by the Bemba people of Northern Province. It is about their leaders and how their people came to Zambia. Parts of it may be history, and parts may have grown as it was retold."
+        },
+        {
+          "id": "fl1",
+          "type": "flow",
+          "steps": [
+            {
+              "text": "Long ago, in the Luba kingdom",
+              "note": "The Bemba lived under King Mukulumpe in the land that is now the Democratic Republic of Congo. His wife, Mumbi Mukasa, was of the Crocodile Clan."
+            },
+            {
+              "text": "A tower falls",
+              "note": "The king's sons built a tall tower. It fell down and some people died. The king was very angry and punished them harshly."
+            },
+            {
+              "text": "They leave",
+              "note": "The brothers, Chiti and Nkole among them, left with their followers to find a new home."
+            },
+            {
+              "text": "Many years of travel",
+              "note": "They crossed rivers and forests, and some of their leaders died on the way."
+            },
+            {
+              "text": "The sign",
+              "note": "At last they found a dead crocodile by a stream. The crocodile was their clan's animal, so they took it as a sign and settled there."
+            },
+            {
+              "text": "From that day on",
+              "note": "That land became the home of the Bemba, and their paramount chief is still called Chitimukulu."
+            }
+          ]
+        },
+        {
+          "id": "p6",
+          "type": "paragraph",
+          "text": "Other peoples have legends too. The Tonga of the Zambezi valley speak of **Nyami Nyami**, the river spirit with the body of a snake and the head of a fish. When the Kariba Dam was being built in the 1950s and great floods came, many people said Nyami Nyami was angry about the dam."
+        },
+        {
+          "id": "pr2",
+          "type": "practice",
+          "q": "Why is the story of the Bemba journey a LEGEND and not a myth?",
+          "options": [
+            {
+              "text": "It has talking animals",
+              "correct": false
+            },
+            {
+              "text": "It is about a people's leaders and past, and may be partly true",
+              "correct": true
+            },
+            {
+              "text": "It explains how the world began",
+              "correct": false
+            }
+          ],
+          "correctNote": "✓ Correct! A legend is about a people's history or heroes."
+        },
+        {
+          "id": "h5",
+          "type": "heading",
+          "level": 2,
+          "text": "Heroes and heroines 🦸"
+        },
+        {
+          "id": "p7",
+          "type": "paragraph",
+          "text": "Most legends have a [[hero]] or a [[heroine]]: a person people admire. When you tell a legend, show the listener what makes this person special."
+        },
+        {
+          "id": "b1",
+          "type": "bullets",
+          "items": [
+            "**Brave:** they face danger for the sake of others.",
+            "**Wise:** they solve problems by thinking carefully.",
+            "**Caring:** they protect their people.",
+            "**Never give up:** they keep going, like the Bemba leaders on their long journey."
+          ]
+        },
+        {
+          "id": "h6",
+          "type": "heading",
+          "level": 2,
+          "text": "How to narrate a story well 🎙️"
+        },
+        {
+          "id": "fl2",
+          "type": "flow",
+          "steps": [
+            {
+              "text": "Know the story",
+              "note": "Read or listen to it two or three times until you remember the events in order."
+            },
+            {
+              "text": "Plan",
+              "note": "Write down the main events as short notes: beginning, problem, ending."
+            },
+            {
+              "text": "Begin well",
+              "note": "Start with the setting: “Long ago, on the banks of the Zambezi, there lived …”"
+            },
+            {
+              "text": "Use your voice",
+              "note": "Speak clearly and loudly enough. Go slower at exciting parts and change your voice for different characters."
+            },
+            {
+              "text": "Look at your listeners",
+              "note": "Look up from your notes and watch their faces."
+            },
+            {
+              "text": "End clearly",
+              "note": "Finish with what happened in the end, or the moral."
+            }
+          ]
+        },
+        {
+          "id": "mk1",
+          "type": "mistake",
+          "wrong": "Telling the events in a jumble: “Then he climbed the thread … oh, but first he crossed the river …”",
+          "correct": "Plan first, then tell the events **in order** with sequence words: first, then, after that, at last."
+        },
+        {
+          "id": "t2",
+          "type": "tip",
+          "lines": [
+            "Tell a story in the **past tense**: lived, went, said, climbed. Keep the same tense all the way through."
+          ]
+        },
+        {
+          "id": "pr3",
+          "type": "practice",
+          "q": "Which is the best opening for a legend?",
+          "options": [
+            {
+              "text": "“So yeah, there was a man.”",
+              "correct": false
+            },
+            {
+              "text": "“Long ago, in a land by a great lake, there lived a brave hunter called Mulenga.”",
+              "correct": true
+            },
+            {
+              "text": "“The end.”",
+              "correct": false
+            }
+          ],
+          "correctNote": "✓ Correct! It gives the setting and the main character straight away."
+        },
+        {
+          "id": "h7",
+          "type": "heading",
+          "level": 2,
+          "text": "Words to know 📖"
+        },
+        {
+          "id": "kt1",
+          "type": "keyterms",
+          "rows": [
+            {
+              "term": "Myth",
+              "def": "an old story that explains how something began, often with gods or spirits"
+            },
+            {
+              "term": "Legend",
+              "def": "an old story about a hero or a people's past, which may be partly true"
+            },
+            {
+              "term": "Folktale",
+              "def": "a story of ordinary people or animals, usually with a moral"
+            },
+            {
+              "term": "Plot",
+              "def": "the events of a story in order"
+            },
+            {
+              "term": "Moral",
+              "def": "the lesson a story teaches"
+            }
+          ]
+        },
+        {
+          "id": "su1",
+          "type": "summary",
+          "items": [
+            "Myths explain beginnings and nature. Legends tell of heroes and a people's past. Folktales teach lessons.",
+            "Every story has a setting, characters and a plot with a beginning, a problem and an ending.",
+            "Narrate in the past tense, keep the events in order, and use your voice and eyes."
+          ]
+        },
+        {
+          "id": "h8",
+          "type": "heading",
+          "level": 2,
+          "text": "Check yourself ✏️"
+        },
+        {
+          "id": "sc1",
+          "type": "sectioncheck",
+          "q": "A story tells how the first people got fire from the sky. What kind of story is it?",
+          "options": [
+            {
+              "text": "A legend",
+              "correct": false
+            },
+            {
+              "text": "A myth",
+              "correct": true
+            },
+            {
+              "text": "A letter",
+              "correct": false
+            }
+          ],
+          "remediation": {
+            "explain": "A [[myth]] explains how something **began**, such as fire, the sun or death.",
+            "example": "The story of Nyambe explains why God lives in the sky.",
+            "retryQ": "Try again: a story explains why the tortoise has a cracked shell.",
+            "retryOptions": [
+              {
+                "text": "A myth",
+                "correct": true
+              },
+              {
+                "text": "A legend",
+                "correct": false
+              },
+              {
+                "text": "A report",
+                "correct": false
+              }
+            ],
+            "retryHint": "Hint: does it explain how something came to be?"
+          }
+        },
+        {
+          "id": "sc2",
+          "type": "sectioncheck",
+          "q": "Where and when a story happens is called its",
+          "options": [
+            {
+              "text": "plot",
+              "correct": false
+            },
+            {
+              "text": "moral",
+              "correct": false
+            },
+            {
+              "text": "setting",
+              "correct": true
+            }
+          ],
+          "remediation": {
+            "explain": "The [[setting]] is the **place** and **time** of the story.",
+            "example": "Long ago, in a village near Lake Bangweulu: that is a setting.",
+            "retryQ": "Try again: “At night, deep in the forest.” This tells us the story's",
+            "retryOptions": [
+              {
+                "text": "setting",
+                "correct": true
+              },
+              {
+                "text": "hero",
+                "correct": false
+              },
+              {
+                "text": "moral",
+                "correct": false
+              }
+            ],
+            "retryHint": "Hint: it answers where and when."
+          }
+        },
+        {
+          "id": "sc3",
+          "type": "sectioncheck",
+          "q": "Which tense should you mostly use when you narrate a legend?",
+          "options": [
+            {
+              "text": "Past tense",
+              "correct": true
+            },
+            {
+              "text": "Future tense",
+              "correct": false
+            },
+            {
+              "text": "It does not matter",
+              "correct": false
+            }
+          ],
+          "remediation": {
+            "explain": "Legends happened **long ago**, so tell them in the past tense: lived, walked, said.",
+            "example": "The hunter walked for three days and found a river.",
+            "retryQ": "Try again: choose the verb for a story: Long ago, a brave woman …… in this village.",
+            "retryOptions": [
+              {
+                "text": "lives",
+                "correct": false
+              },
+              {
+                "text": "lived",
+                "correct": true
+              },
+              {
+                "text": "will live",
+                "correct": false
+              }
+            ],
+            "retryHint": "Hint: long ago means the past."
+          }
+        },
+        {
+          "id": "qc2",
+          "type": "quickcheck",
+          "level": "Easy",
+          "q": "Name the two leaders in the Bemba legend mentioned in this note.",
+          "a": "Chiti and Nkole (sons of King Mukulumpe and Mumbi Mukasa)."
+        },
+        {
+          "id": "qc3",
+          "type": "quickcheck",
+          "level": "Medium",
+          "q": "What sign told the Bemba where to settle, and why was it important?",
+          "a": "They found a dead crocodile. The crocodile was their clan's animal, so they took it as a sign."
+        },
+        {
+          "id": "qc4",
+          "type": "quickcheck",
+          "level": "Medium",
+          "q": "Retell the myth of Nyambe and Kamunu in five sentences. Use first, then, after that, at last and from that day on.",
+          "a": "Possible answer: First, Nyambe made Kamunu, the first man. Then Kamunu copied everything Nyambe did and killed animals. After that, Nyambe moved across the river and up a mountain, but Kamunu followed. At last, a spider spun a thread and Nyambe climbed to the sky. From that day on, Nyambe has lived in the sky."
+        },
+        {
+          "id": "qc5",
+          "type": "quickcheck",
+          "level": "Hard",
+          "q": "Ask an elder at home for a story from your people. Write its setting, main characters, problem, ending and moral.",
+          "a": "Answers will differ. Check that each of the five parts is there and the events are in order."
+        },
+        {
+          "id": "qz1",
+          "type": "quiz",
+          "quizKey": "1.2 Legends and Myths",
+          "quizTitle": "1.2 Legends and Myths — Practice Quiz",
+          "questionCount": 10
+        },
+        {
+          "id": "xm1",
+          "type": "exam",
+          "q": "Exam alert: you may be asked to name the kind of story, the parts of a story, or to put a story's events in order.",
+          "a": "Myth = explains beginnings or nature. Legend = hero or a people's past. Folktale = lesson, often animals. Parts: setting, characters, plot (beginning, problem, ending), moral."
+        }
+      ]
+    },
+    {
+      "seedKey": "g7eng_n_1_3",
+      "title": "1.3 Intensive Reading",
+      "subject": "English",
+      "grade": "7",
+      "blocks": [
+        {
+          "id": "gl",
+          "type": "glossary",
+          "entries": [
+            {
+              "word": "intensive reading",
+              "meaning": "Reading a short text slowly and carefully so that you understand every part of it 🔍",
+              "how": "You do intensive reading in comprehension tests.",
+              "examples": [
+                "In **intensive reading**, you read the passage at least twice."
+              ]
+            },
+            {
+              "word": "comprehension",
+              "meaning": "Understanding what you read or hear 🧠",
+              "how": "A comprehension test gives you a passage and questions about it.",
+              "examples": [
+                "We had a **comprehension** passage about a borehole."
+              ]
+            },
+            {
+              "word": "skim",
+              "meaning": "To read quickly to get the general idea ⚡",
+              "how": "Look at the title, the first lines and the last lines.",
+              "examples": [
+                "**Skim** the passage first to see what it is about."
+              ]
+            },
+            {
+              "word": "scan",
+              "meaning": "To look quickly through a text for one particular fact 👀",
+              "how": "You scan for names, numbers, dates and key words.",
+              "examples": [
+                "**Scan** paragraph 3 to find the month the work began."
+              ]
+            },
+            {
+              "word": "main idea",
+              "meaning": "The most important point of a paragraph or passage 🎯",
+              "how": "It is often in the first or last sentence of a paragraph.",
+              "examples": [
+                "The **main idea** of the passage is that the borehole changed the village."
+              ]
+            },
+            {
+              "word": "context clue",
+              "meaning": "Words near an unknown word that help you guess its meaning 🔑",
+              "how": "Read the whole sentence, and the one before and after.",
+              "examples": [
+                "“Clear water **gushed** into her bucket”: the context clue tells us gushed means came out fast."
+              ]
+            },
+            {
+              "word": "inference",
+              "meaning": "Working something out from clues when the passage does not say it directly 🕵️",
+              "how": "Use the facts in the passage and your own good sense.",
+              "examples": [
+                "We can make an **inference** that Mapalo used to be late for school."
+              ]
+            },
+            {
+              "word": "fact question",
+              "meaning": "A question whose answer is written in the passage",
+              "how": "Find the right sentence and use it in your answer.",
+              "examples": [
+                "“Where did the women fetch water?” is a **fact question**."
+              ]
+            },
+            {
+              "word": "summary",
+              "meaning": "A short version of a text that keeps only the main points",
+              "how": "A summary leaves out examples and small details.",
+              "examples": [
+                "Write a **summary** of the passage in 40 words."
+              ]
+            }
+          ]
+        },
+        {
+          "id": "ob1",
+          "type": "objectives",
+          "items": [
+            "Read a passage carefully and follow the order of events.",
+            "Work out the meaning of unfamiliar words from context clues.",
+            "Find the main idea of a paragraph and of the whole passage.",
+            "Answer fact and inference questions in your own words."
+          ]
+        },
+        {
+          "id": "p1",
+          "type": "paragraph",
+          "text": "Every English test has a [[comprehension]] passage. To do well, you must read in a special way called [[intensive reading]]: slowly, carefully and more than once. This note shows you the steps, using a short passage about a village in Central Province."
+        },
+        {
+          "id": "h1",
+          "type": "heading",
+          "level": 2,
+          "text": "The steps of intensive reading 🪜"
+        },
+        {
+          "id": "fl1",
+          "type": "flow",
+          "steps": [
+            {
+              "text": "Skim",
+              "note": "Read the title and the whole passage quickly. Ask: what is this about?"
+            },
+            {
+              "text": "Read the questions",
+              "note": "Now you know what to look for when you read again."
+            },
+            {
+              "text": "Read again, slowly",
+              "note": "Stop at each paragraph and ask: what is the main point here?"
+            },
+            {
+              "text": "Scan for answers",
+              "note": "For each question, find the exact paragraph and sentence."
+            },
+            {
+              "text": "Answer and check",
+              "note": "Write full sentences in your own words, then read your answers once more."
+            }
+          ]
+        },
+        {
+          "id": "t1",
+          "type": "tip",
+          "lines": [
+            "Number the paragraphs in pencil (1, 2, 3 …). Then you can find the right part fast when you scan."
+          ]
+        },
+        {
+          "id": "h2",
+          "type": "heading",
+          "level": 2,
+          "text": "Read the passage 📖"
+        },
+        {
+          "id": "ex1",
+          "type": "picture",
+          "caption": "Passage: The New Borehole",
+          "lines": [
+            "**The New Borehole**",
+            "(1) For many years, the women and children of Kasenga village in Chibombo District walked six kilometres every morning to fetch water from the Mwembeshi stream. In the dry season the stream became shallow and muddy, and many children suffered from diarrhoea.",
+            "(2) In March, the village headman, Mr Mwanza, called a meeting under the big mango tree. He explained that a group of well-wishers had agreed to sink a borehole if the village would build a fence around it and look after the pump. Everyone agreed at once.",
+            "(3) The work began in May. First, a huge drilling machine dug deep into the ground until it reached clean water. Then the workers fitted a strong hand pump. The young men of the village cut poles and built a fence to keep the goats and cattle out.",
+            "(4) On the day the pump was opened, there was singing and dancing. Twelve-year-old Mapalo pushed the handle down and clear water gushed into her bucket. “Now I will be on time for school,” she said with a wide smile.",
+            "(5) Today a committee of five villagers collects a small fee from each family every month. The money is used to repair the pump when it breaks. Since the borehole was sunk, fewer children have fallen sick, and more girls arrive at school before the bell."
+          ]
+        },
+        {
+          "id": "pr1",
+          "type": "practice",
+          "q": "Skim the passage. What is it mostly about?",
+          "options": [
+            {
+              "text": "A football match",
+              "correct": false
+            },
+            {
+              "text": "How a new borehole changed a village",
+              "correct": true
+            },
+            {
+              "text": "A trip to Lusaka",
+              "correct": false
+            }
+          ],
+          "correctNote": "✓ Correct! The title and the first lines of each paragraph tell you."
+        },
+        {
+          "id": "h3",
+          "type": "heading",
+          "level": 2,
+          "text": "Working out unfamiliar words 🔑"
+        },
+        {
+          "id": "p2",
+          "type": "paragraph",
+          "text": "You will meet words you do not know. Do not stop or panic. Use [[context clue]]s: the words around the unknown word."
+        },
+        {
+          "id": "kp1",
+          "type": "keypoints",
+          "items": [
+            "Read the whole sentence, and the ones before and after it.",
+            "Ask: is it a thing, an action or a describing word?",
+            "Put a simpler word in its place. If the sentence still makes sense, you are probably right."
+          ]
+        },
+        {
+          "id": "tb1",
+          "type": "table",
+          "headers": [
+            "Word in the passage",
+            "Clue",
+            "Meaning"
+          ],
+          "rows": [
+            {
+              "cells": [
+                "shallow (para 1)",
+                "the stream became shallow and muddy in the dry season",
+                "not deep"
+              ]
+            },
+            {
+              "cells": [
+                "sink a borehole (para 2)",
+                "a drilling machine dug deep into the ground",
+                "drill a deep hole for water"
+              ]
+            },
+            {
+              "cells": [
+                "gushed (para 4)",
+                "clear water … into her bucket",
+                "poured out fast"
+              ]
+            },
+            {
+              "cells": [
+                "committee (para 5)",
+                "a … of five villagers collects a fee",
+                "a small group chosen to do a job"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "pr2",
+          "type": "practice",
+          "q": "In paragraph 2, “Everyone agreed **at once**.” What does at once mean?",
+          "options": [
+            {
+              "text": "slowly",
+              "correct": false
+            },
+            {
+              "text": "immediately",
+              "correct": true
+            },
+            {
+              "text": "one by one",
+              "correct": false
+            }
+          ],
+          "correctNote": "✓ Correct! They agreed straight away, without waiting."
+        },
+        {
+          "id": "h4",
+          "type": "heading",
+          "level": 2,
+          "text": "Finding the main idea 🎯"
+        },
+        {
+          "id": "p3",
+          "type": "paragraph",
+          "text": "Each paragraph has one [[main idea]]. The other sentences give details that support it. The main idea is often in the first sentence of the paragraph."
+        },
+        {
+          "id": "tb2",
+          "type": "table",
+          "headers": [
+            "Paragraph",
+            "Main idea"
+          ],
+          "rows": [
+            {
+              "cells": [
+                "1",
+                "Getting water used to be hard and caused sickness."
+              ]
+            },
+            {
+              "cells": [
+                "2",
+                "The village agreed to a plan for a borehole."
+              ]
+            },
+            {
+              "cells": [
+                "3",
+                "The borehole was drilled and fenced."
+              ]
+            },
+            {
+              "cells": [
+                "4",
+                "The village celebrated the opening of the pump."
+              ]
+            },
+            {
+              "cells": [
+                "5",
+                "The village looks after the pump, and life is better."
+              ]
+            }
+          ]
+        },
+        {
+          "id": "ki1",
+          "type": "keyidea",
+          "text": "Main idea of the whole passage: a new borehole brought clean, nearby water that made Kasenga village healthier and helped children get to school on time."
+        },
+        {
+          "id": "mk1",
+          "type": "mistake",
+          "wrong": "Choosing a small detail as the main idea: “The fence was made of poles.”",
+          "correct": "A main idea must cover the **whole** paragraph or passage, not one small fact."
+        },
+        {
+          "id": "h5",
+          "type": "heading",
+          "level": 2,
+          "text": "Fact questions and inference questions 🕵️"
+        },
+        {
+          "id": "p4",
+          "type": "paragraph",
+          "text": "A [[fact question]] has its answer written in the passage. An [[inference]] question asks you to work something out from clues, because the passage does not say it directly."
+        },
+        {
+          "id": "tb3",
+          "type": "table",
+          "headers": [
+            "Question",
+            "Kind",
+            "Answer"
+          ],
+          "rows": [
+            {
+              "cells": [
+                "How far did the women walk to fetch water?",
+                "Fact",
+                "They walked six kilometres."
+              ]
+            },
+            {
+              "cells": [
+                "When did the work begin?",
+                "Fact",
+                "It began in May."
+              ]
+            },
+            {
+              "cells": [
+                "Why did Mapalo say she would now be on time for school?",
+                "Inference",
+                "Because she used to spend a long time walking to the stream before school."
+              ]
+            },
+            {
+              "cells": [
+                "Why did the village build a fence?",
+                "Fact",
+                "To keep the goats and cattle out."
+              ]
+            },
+            {
+              "cells": [
+                "Do you think the villagers valued the borehole? Why?",
+                "Inference",
+                "Yes, because they danced and sang, and they pay a fee every month to keep it working."
+              ]
+            }
+          ]
+        },
+        {
+          "id": "kp2",
+          "type": "keypoints",
+          "items": [
+            "Answer in a **full sentence**: “They walked six kilometres.” not just “six km”.",
+            "Use **your own words** where you can. Do not copy a whole paragraph.",
+            "For a **why** question, start your answer with **Because …** or **so that …**."
+          ]
+        },
+        {
+          "id": "pr3",
+          "type": "practice",
+          "q": "“The money is used to repair the pump when it breaks.” Which is an INFERENCE from this?",
+          "options": [
+            {
+              "text": "The pump will never break.",
+              "correct": false
+            },
+            {
+              "text": "The villagers planned ahead to keep the borehole working.",
+              "correct": true
+            },
+            {
+              "text": "The fee is K500.",
+              "correct": false
+            }
+          ],
+          "correctNote": "✓ Correct! The passage does not say it, but the clues show they planned ahead."
+        },
+        {
+          "id": "h6",
+          "type": "heading",
+          "level": 2,
+          "text": "Following the order of events ➡️"
+        },
+        {
+          "id": "p5",
+          "type": "paragraph",
+          "text": "Good readers notice the order in which things happen. Look for sequence words such as **first, then, in March, in May, today**."
+        },
+        {
+          "id": "se1",
+          "type": "startend",
+          "start": "💧 A long walk to a muddy stream",
+          "end": "🚰 Clean water near home"
+        },
+        {
+          "id": "nm1",
+          "type": "numbers",
+          "items": [
+            "The women and children walked far to a muddy stream.",
+            "The headman called a meeting in March.",
+            "Work began in May: drilling, then fitting the pump.",
+            "The young men built a fence.",
+            "The pump was opened with singing and dancing.",
+            "A committee now collects a fee to repair the pump."
+          ]
+        },
+        {
+          "id": "qc1",
+          "type": "quickcheck",
+          "level": "Medium",
+          "q": "Retell the passage in about 40 words, in your own words.",
+          "a": "Possible answer: The people of Kasenga walked far for dirty water, and children fell sick. Well-wishers drilled a borehole, and the villagers fenced it. Now a committee collects money for repairs, fewer children are sick, and girls reach school on time."
+        },
+        {
+          "id": "h7",
+          "type": "heading",
+          "level": 2,
+          "text": "Words to know 📖"
+        },
+        {
+          "id": "kt1",
+          "type": "keyterms",
+          "rows": [
+            {
+              "term": "Skim",
+              "def": "read quickly for the general idea"
+            },
+            {
+              "term": "Scan",
+              "def": "look quickly for one fact"
+            },
+            {
+              "term": "Main idea",
+              "def": "the most important point"
+            },
+            {
+              "term": "Context clue",
+              "def": "nearby words that help you guess a word's meaning"
+            },
+            {
+              "term": "Inference",
+              "def": "working out what the passage does not say directly"
+            }
+          ]
+        },
+        {
+          "id": "su1",
+          "type": "summary",
+          "items": [
+            "Skim first, read the questions, then read again slowly and scan for answers.",
+            "Use context clues for new words.",
+            "Each paragraph has one main idea; details support it.",
+            "Fact answers are in the passage. Inference answers come from clues.",
+            "Answer in full sentences, in your own words."
+          ]
+        },
+        {
+          "id": "h8",
+          "type": "heading",
+          "level": 2,
+          "text": "Check yourself ✏️"
+        },
+        {
+          "id": "sc1",
+          "type": "sectioncheck",
+          "q": "To find the date the work began, you should",
+          "options": [
+            {
+              "text": "skim the whole passage again",
+              "correct": false
+            },
+            {
+              "text": "scan for a month or a number",
+              "correct": true
+            },
+            {
+              "text": "read only the title",
+              "correct": false
+            }
+          ],
+          "remediation": {
+            "explain": "When you want **one fact**, you [[scan]]: let your eyes run over the text looking for that kind of word.",
+            "example": "To find a name, scan for a capital letter.",
+            "retryQ": "Try again: to find how many villagers are on the committee, you should",
+            "retryOptions": [
+              {
+                "text": "scan for a number",
+                "correct": true
+              },
+              {
+                "text": "read the title",
+                "correct": false
+              },
+              {
+                "text": "guess",
+                "correct": false
+              }
+            ],
+            "retryHint": "Hint: you are looking for one fact, a number."
+          }
+        },
+        {
+          "id": "sc2",
+          "type": "sectioncheck",
+          "q": "Which question is an INFERENCE question?",
+          "options": [
+            {
+              "text": "What is the headman's name?",
+              "correct": false
+            },
+            {
+              "text": "In which month was the meeting?",
+              "correct": false
+            },
+            {
+              "text": "Why do you think more girls now arrive at school on time?",
+              "correct": true
+            }
+          ],
+          "remediation": {
+            "explain": "An [[inference]] question asks you to **work out** something from clues. Its answer is not written word for word.",
+            "example": "“Why do you think …?” questions are usually inference questions.",
+            "retryQ": "Try again: which is a FACT question?",
+            "retryOptions": [
+              {
+                "text": "How far did the women walk?",
+                "correct": true
+              },
+              {
+                "text": "How do you think Mapalo felt?",
+                "correct": false
+              },
+              {
+                "text": "Why might the stream get dirty?",
+                "correct": false
+              }
+            ],
+            "retryHint": "Hint: the answer is written in the passage."
+          }
+        },
+        {
+          "id": "sc3",
+          "type": "sectioncheck",
+          "q": "“The stream became **shallow** in the dry season.” Shallow means",
+          "options": [
+            {
+              "text": "very deep",
+              "correct": false
+            },
+            {
+              "text": "not deep",
+              "correct": true
+            },
+            {
+              "text": "very cold",
+              "correct": false
+            }
+          ],
+          "remediation": {
+            "explain": "The clue is **dry season**: there is less water, so the stream is **not deep**.",
+            "example": "The children played in the shallow end of the pool, where the water reached their knees.",
+            "retryQ": "Try again: “The pump was **repaired** and worked again.” Repaired means",
+            "retryOptions": [
+              {
+                "text": "broken",
+                "correct": false
+              },
+              {
+                "text": "fixed",
+                "correct": true
+              },
+              {
+                "text": "sold",
+                "correct": false
+              }
+            ],
+            "retryHint": "Hint: it worked again afterwards."
+          }
+        },
+        {
+          "id": "qc2",
+          "type": "quickcheck",
+          "level": "Easy",
+          "q": "Who called the meeting, and where was it held?",
+          "a": "The village headman, Mr Mwanza, called it. It was held under the big mango tree."
+        },
+        {
+          "id": "qc3",
+          "type": "quickcheck",
+          "level": "Medium",
+          "q": "Give two ways the borehole has improved life in Kasenga.",
+          "a": "Fewer children fall sick, and girls get to school before the bell. (Also: people no longer walk six kilometres.)"
+        },
+        {
+          "id": "qc4",
+          "type": "quickcheck",
+          "level": "Hard",
+          "q": "Suggest a different title for the passage and explain why it fits.",
+          "a": "Possible answer: “Clean Water Comes to Kasenga”, because the whole passage is about how the village got clean water near home."
+        },
+        {
+          "id": "qz1",
+          "type": "quiz",
+          "quizKey": "1.3 Intensive Reading",
+          "quizTitle": "1.3 Intensive Reading — Practice Quiz",
+          "questionCount": 10
+        },
+        {
+          "id": "xm1",
+          "type": "exam",
+          "q": "Exam alert: comprehension questions test word meanings, main ideas, facts, inferences and the best title.",
+          "a": "Skim, read the questions, reread slowly, scan for answers. Use context clues. Write full sentences in your own words. Why → Because …."
+        }
+      ]
+    },
+    {
+      "seedKey": "g7eng_n_1_4",
+      "title": "1.4 Nouns",
+      "subject": "English",
+      "grade": "7",
+      "blocks": [
+        {
+          "id": "gl",
+          "type": "glossary",
+          "entries": [
+            {
+              "word": "noun",
+              "meaning": "A naming word: the name of a person, place, animal, thing or idea 🏷️",
+              "how": "Ask: can I put a, an or the in front of it, or is it a name?",
+              "examples": [
+                "**Chipo** lives in **Kitwe** with her **dog** and her **books**."
+              ]
+            },
+            {
+              "word": "proper noun",
+              "meaning": "The special name of one particular person, place, day, month or thing 🇿🇲",
+              "how": "A proper noun ALWAYS starts with a capital letter.",
+              "examples": [
+                "**Mutale** swam in **Lake Kariba** on **Saturday**."
+              ]
+            },
+            {
+              "word": "common noun",
+              "meaning": "A general name for any person, place, animal or thing",
+              "how": "It starts with a small letter unless it begins a sentence.",
+              "examples": [
+                "The **boy** saw a **lake** and a **bird**."
+              ]
+            },
+            {
+              "word": "countable noun",
+              "meaning": "A noun you can count: one, two, three … 🔢",
+              "how": "It has a singular and a plural form, and can take a or an.",
+              "examples": [
+                "one **mango**, three **mangoes**"
+              ]
+            },
+            {
+              "word": "uncountable noun",
+              "meaning": "A noun you cannot count one by one, like a liquid, a powder or an idea 💧",
+              "how": "It has no plural and does not take a or an.",
+              "examples": [
+                "**water**, **sugar**, **mealie meal**, **advice**, **furniture**"
+              ]
+            },
+            {
+              "word": "plural",
+              "meaning": "The form of a noun that means more than one",
+              "how": "Most nouns add -s or -es.",
+              "examples": [
+                "one cup → two **cups**; one box → two **boxes**"
+              ]
+            },
+            {
+              "word": "regular plural",
+              "meaning": "A plural made by following the usual rules: adding -s, -es or -ies",
+              "how": "Most nouns are regular.",
+              "examples": [
+                "dog → dogs, bus → buses, baby → babies"
+              ]
+            },
+            {
+              "word": "irregular plural",
+              "meaning": "A plural that does not follow the usual rules, so you must learn it ⚠️",
+              "how": "Some change their vowels, some add -en, some do not change at all.",
+              "examples": [
+                "man → **men**, child → **children**, sheep → **sheep**"
+              ]
+            },
+            {
+              "word": "collective noun",
+              "meaning": "A word for a group of people, animals or things 👥",
+              "how": "A herd, a flock and a team are collective nouns.",
+              "examples": [
+                "a **herd** of cattle, a **swarm** of bees"
+              ]
+            },
+            {
+              "word": "abstract noun",
+              "meaning": "The name of an idea, feeling or quality that you cannot see or touch 💭",
+              "how": "Love, honesty, freedom and happiness are abstract nouns.",
+              "examples": [
+                "Zambia gained its **independence** in 1964."
+              ]
+            }
+          ]
+        },
+        {
+          "id": "ob1",
+          "type": "objectives",
+          "items": [
+            "Identify proper and common nouns and use capital letters correctly.",
+            "Make regular and irregular plurals.",
+            "Tell countable from uncountable nouns and use much, many, few and little correctly.",
+            "Use collective nouns for groups."
+          ]
+        },
+        {
+          "id": "p1",
+          "type": "paragraph",
+          "text": "A [[noun]] is a naming word. Everything around you has a name: your **teacher**, your **school**, the **Zambezi**, a **goat**, **happiness**. Nouns are the most common words in English, so using them correctly makes a big difference to your writing."
+        },
+        {
+          "id": "th1",
+          "type": "think",
+          "lines": [
+            "Look around you and name ten things you can see. Every one of those names is a noun!"
+          ]
+        },
+        {
+          "id": "h1",
+          "type": "heading",
+          "level": 2,
+          "text": "Kinds of nouns 🧩"
+        },
+        {
+          "id": "te1",
+          "type": "tapexplore",
+          "items": [
+            {
+              "key": "common",
+              "name": "Common noun",
+              "role": "A general name: girl, city, river, dog, day. Starts with a small letter."
+            },
+            {
+              "key": "proper",
+              "name": "Proper noun",
+              "role": "A special name: Natasha, Ndola, Luangwa River, Monday, Independence Day. Always a capital letter."
+            },
+            {
+              "key": "collective",
+              "name": "Collective noun",
+              "role": "A group word: a team of players, a herd of cattle, a bunch of bananas."
+            },
+            {
+              "key": "abstract",
+              "name": "Abstract noun",
+              "role": "An idea or feeling you cannot touch: love, fear, honesty, freedom, knowledge."
+            },
+            {
+              "key": "concrete",
+              "name": "Concrete noun",
+              "role": "Something you can see, touch, hear, smell or taste: desk, drum, nshima, rain."
+            }
+          ],
+          "prompt": "Tap each kind of noun."
+        },
+        {
+          "id": "h2",
+          "type": "heading",
+          "level": 2,
+          "text": "Proper nouns need capital letters 🔠"
+        },
+        {
+          "id": "p2",
+          "type": "paragraph",
+          "text": "A [[proper noun]] names one particular person, place or thing, so it always begins with a capital letter, even in the middle of a sentence."
+        },
+        {
+          "id": "tb1",
+          "type": "table",
+          "headers": [
+            "Common noun",
+            "Proper noun"
+          ],
+          "rows": [
+            {
+              "cells": [
+                "girl",
+                "Chilufya"
+              ]
+            },
+            {
+              "cells": [
+                "city",
+                "Lusaka"
+              ]
+            },
+            {
+              "cells": [
+                "river",
+                "Kafue River"
+              ]
+            },
+            {
+              "cells": [
+                "month",
+                "December"
+              ]
+            },
+            {
+              "cells": [
+                "day",
+                "Wednesday"
+              ]
+            },
+            {
+              "cells": [
+                "school",
+                "Mansa Primary School"
+              ]
+            },
+            {
+              "cells": [
+                "ceremony",
+                "Kuomboka"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "mk1",
+          "type": "mistake",
+          "wrong": "“We visited livingstone in july.”",
+          "correct": "Livingstone (a town) and July (a month) are proper nouns: “We visited **L**ivingstone in **J**uly.”"
+        },
+        {
+          "id": "pr1",
+          "type": "practice",
+          "q": "Which word in this sentence is a proper noun? “My uncle drives a bus to Kasama.”",
+          "options": [
+            {
+              "text": "uncle",
+              "correct": false
+            },
+            {
+              "text": "bus",
+              "correct": false
+            },
+            {
+              "text": "Kasama",
+              "correct": true
+            }
+          ],
+          "correctNote": "✓ Correct! Kasama is the name of a particular town, so it has a capital letter."
+        },
+        {
+          "id": "h3",
+          "type": "heading",
+          "level": 2,
+          "text": "Regular plurals ➕"
+        },
+        {
+          "id": "p3",
+          "type": "paragraph",
+          "text": "Most nouns make their [[plural]] by following a few rules. These are [[regular plural]]s."
+        },
+        {
+          "id": "tb2",
+          "type": "table",
+          "headers": [
+            "Rule",
+            "Singular → plural"
+          ],
+          "rows": [
+            {
+              "cells": [
+                "Most nouns: add -s",
+                "book → books, goat → goats"
+              ]
+            },
+            {
+              "cells": [
+                "Ending in s, ss, sh, ch, x or z: add -es",
+                "bus → buses, glass → glasses, brush → brushes, church → churches, box → boxes"
+              ]
+            },
+            {
+              "cells": [
+                "Consonant + y: change y to i, add -es",
+                "baby → babies, city → cities, lorry → lorries"
+              ]
+            },
+            {
+              "cells": [
+                "Vowel + y: just add -s",
+                "boy → boys, key → keys, day → days"
+              ]
+            },
+            {
+              "cells": [
+                "Some nouns ending in f or fe: change to -ves",
+                "knife → knives, leaf → leaves, wife → wives, loaf → loaves, half → halves"
+              ]
+            },
+            {
+              "cells": [
+                "Some nouns ending in o: add -es",
+                "tomato → tomatoes, potato → potatoes, hero → heroes, mango → mangoes"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "t1",
+          "type": "tip",
+          "lines": [
+            "Some nouns break the f and o rules and just add -s: **roofs, chiefs, beliefs, radios, photos, pianos, videos**. Learn them as you meet them."
+          ]
+        },
+        {
+          "id": "pr2",
+          "type": "practice",
+          "q": "What is the plural of **lorry**?",
+          "options": [
+            {
+              "text": "lorrys",
+              "correct": false
+            },
+            {
+              "text": "lorries",
+              "correct": true
+            },
+            {
+              "text": "lorryes",
+              "correct": false
+            }
+          ],
+          "correctNote": "✓ Correct! Consonant + y: change y to i and add -es."
+        },
+        {
+          "id": "h4",
+          "type": "heading",
+          "level": 2,
+          "text": "Irregular plurals ⚠️"
+        },
+        {
+          "id": "p4",
+          "type": "paragraph",
+          "text": "Some nouns do not follow the rules. Their plurals are [[irregular plural]]s, and you must learn them by heart."
+        },
+        {
+          "id": "tb3",
+          "type": "table",
+          "headers": [
+            "Change",
+            "Singular → plural"
+          ],
+          "rows": [
+            {
+              "cells": [
+                "The vowel changes",
+                "man → men, woman → women, foot → feet, tooth → teeth, goose → geese, mouse → mice"
+              ]
+            },
+            {
+              "cells": [
+                "Add -en or -ren",
+                "ox → oxen, child → children"
+              ]
+            },
+            {
+              "cells": [
+                "A new word",
+                "person → people"
+              ]
+            },
+            {
+              "cells": [
+                "No change at all",
+                "sheep → sheep, fish → fish, deer → deer"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "mk2",
+          "type": "mistake",
+          "wrong": "“The childrens are playing with the sheeps.”",
+          "correct": "Children is already plural, and sheep does not change: “The **children** are playing with the **sheep**.”"
+        },
+        {
+          "id": "pr3",
+          "type": "practice",
+          "q": "Choose the correct sentence.",
+          "options": [
+            {
+              "text": "Three womans sold tomatoes.",
+              "correct": false
+            },
+            {
+              "text": "Three women sold tomatoes.",
+              "correct": true
+            },
+            {
+              "text": "Three womens sold tomatoes.",
+              "correct": false
+            }
+          ],
+          "correctNote": "✓ Correct! The plural of woman is women."
+        },
+        {
+          "id": "h5",
+          "type": "heading",
+          "level": 2,
+          "text": "Countable and uncountable nouns 💧"
+        },
+        {
+          "id": "p5",
+          "type": "paragraph",
+          "text": "A [[countable noun]] can be counted: one egg, two eggs. An [[uncountable noun]] cannot be counted one by one: we do not say “two waters” or “an advice”."
+        },
+        {
+          "id": "tb4",
+          "type": "table",
+          "headers": [
+            "Countable 🔢",
+            "Uncountable 💧"
+          ],
+          "rows": [
+            {
+              "cells": [
+                "egg, chair, pencil, learner, bag",
+                "water, milk, sugar, mealie meal, rice"
+              ]
+            },
+            {
+              "cells": [
+                "coin, banknote",
+                "money"
+              ]
+            },
+            {
+              "cells": [
+                "suggestion",
+                "advice"
+              ]
+            },
+            {
+              "cells": [
+                "table, bed, chair",
+                "furniture"
+              ]
+            },
+            {
+              "cells": [
+                "fact",
+                "information"
+              ]
+            },
+            {
+              "cells": [
+                "suitcase",
+                "luggage"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "kp1",
+          "type": "keypoints",
+          "items": [
+            "With countable nouns use **many**, **a few**, **a**/**an**, and numbers: many eggs, a few chairs, an orange.",
+            "With uncountable nouns use **much**, **a little**, **some**: much water, a little sugar, some advice.",
+            "To count an uncountable noun, use a measure: **a bag of** mealie meal, **a cup of** tea, **a piece of** advice, **a loaf of** bread."
+          ]
+        },
+        {
+          "id": "mk3",
+          "type": "mistake",
+          "wrong": "“The teacher gave us many informations and advices.”",
+          "correct": "Information and advice are uncountable: “The teacher gave us **a lot of information** and **some advice**.”"
+        },
+        {
+          "id": "pr4",
+          "type": "practice",
+          "q": "How …… sugar do we need for the scones?",
+          "options": [
+            {
+              "text": "many",
+              "correct": false
+            },
+            {
+              "text": "much",
+              "correct": true
+            },
+            {
+              "text": "few",
+              "correct": false
+            }
+          ],
+          "correctNote": "✓ Correct! Sugar is uncountable, so we use much."
+        },
+        {
+          "id": "pr5",
+          "type": "practice",
+          "q": "There were only a …… learners in class because of the rain.",
+          "options": [
+            {
+              "text": "little",
+              "correct": false
+            },
+            {
+              "text": "few",
+              "correct": true
+            },
+            {
+              "text": "much",
+              "correct": false
+            }
+          ],
+          "correctNote": "✓ Correct! Learners can be counted, so we use few."
+        },
+        {
+          "id": "h6",
+          "type": "heading",
+          "level": 2,
+          "text": "Collective nouns 👥"
+        },
+        {
+          "id": "p6",
+          "type": "paragraph",
+          "text": "A [[collective noun]] names a whole group as one."
+        },
+        {
+          "id": "tb5",
+          "type": "table",
+          "headers": [
+            "Group",
+            "Collective noun"
+          ],
+          "rows": [
+            {
+              "cells": [
+                "cattle, goats, elephants",
+                "a herd of"
+              ]
+            },
+            {
+              "cells": [
+                "sheep, birds",
+                "a flock of"
+              ]
+            },
+            {
+              "cells": [
+                "bees, locusts",
+                "a swarm of"
+              ]
+            },
+            {
+              "cells": [
+                "lions",
+                "a pride of"
+              ]
+            },
+            {
+              "cells": [
+                "fish",
+                "a school (or shoal) of"
+              ]
+            },
+            {
+              "cells": [
+                "players",
+                "a team of"
+              ]
+            },
+            {
+              "cells": [
+                "people",
+                "a crowd of"
+              ]
+            },
+            {
+              "cells": [
+                "bananas, keys",
+                "a bunch of"
+              ]
+            },
+            {
+              "cells": [
+                "sticks, firewood",
+                "a bundle of"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "pr6",
+          "type": "practice",
+          "q": "A …… of elephants crossed the Luangwa River.",
+          "options": [
+            {
+              "text": "flock",
+              "correct": false
+            },
+            {
+              "text": "herd",
+              "correct": true
+            },
+            {
+              "text": "swarm",
+              "correct": false
+            }
+          ],
+          "correctNote": "✓ Correct! Large animals like elephants and cattle move in a herd."
+        },
+        {
+          "id": "h7",
+          "type": "heading",
+          "level": 2,
+          "text": "Abstract nouns 💭"
+        },
+        {
+          "id": "p7",
+          "type": "paragraph",
+          "text": "An [[abstract noun]] names a feeling, quality or idea. Many are made from adjectives or verbs."
+        },
+        {
+          "id": "tb6",
+          "type": "table",
+          "headers": [
+            "Word",
+            "Abstract noun"
+          ],
+          "rows": [
+            {
+              "cells": [
+                "happy",
+                "happiness"
+              ]
+            },
+            {
+              "cells": [
+                "kind",
+                "kindness"
+              ]
+            },
+            {
+              "cells": [
+                "honest",
+                "honesty"
+              ]
+            },
+            {
+              "cells": [
+                "free",
+                "freedom"
+              ]
+            },
+            {
+              "cells": [
+                "brave",
+                "bravery"
+              ]
+            },
+            {
+              "cells": [
+                "know",
+                "knowledge"
+              ]
+            },
+            {
+              "cells": [
+                "friend",
+                "friendship"
+              ]
+            },
+            {
+              "cells": [
+                "child",
+                "childhood"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "h8",
+          "type": "heading",
+          "level": 2,
+          "text": "Words to know 📖"
+        },
+        {
+          "id": "kt1",
+          "type": "keyterms",
+          "rows": [
+            {
+              "term": "Proper noun",
+              "def": "a particular name, with a capital letter: Kasama, Monday"
+            },
+            {
+              "term": "Regular plural",
+              "def": "follows the rules: -s, -es, -ies, -ves"
+            },
+            {
+              "term": "Irregular plural",
+              "def": "must be learnt: men, children, teeth, sheep"
+            },
+            {
+              "term": "Uncountable noun",
+              "def": "cannot be counted one by one: water, advice, information"
+            },
+            {
+              "term": "Collective noun",
+              "def": "a group word: herd, flock, swarm, team"
+            }
+          ]
+        },
+        {
+          "id": "su1",
+          "type": "summary",
+          "items": [
+            "Proper nouns name particular people, places, days and months, and take capital letters.",
+            "Regular plurals add -s or -es; y → ies after a consonant; some f/fe → ves.",
+            "Irregular plurals must be learnt: men, women, children, feet, teeth, mice, sheep.",
+            "Many and few go with countable nouns; much and little with uncountable nouns."
+          ]
+        },
+        {
+          "id": "h9",
+          "type": "heading",
+          "level": 2,
+          "text": "Check yourself ✏️"
+        },
+        {
+          "id": "sc1",
+          "type": "sectioncheck",
+          "q": "What is the plural of **tooth**?",
+          "options": [
+            {
+              "text": "tooths",
+              "correct": false
+            },
+            {
+              "text": "teeth",
+              "correct": true
+            },
+            {
+              "text": "teeths",
+              "correct": false
+            }
+          ],
+          "remediation": {
+            "explain": "Tooth has an [[irregular plural]]: the vowel changes, oo → ee.",
+            "example": "one foot → two feet; one goose → two geese",
+            "retryQ": "Try again: what is the plural of **foot**?",
+            "retryOptions": [
+              {
+                "text": "foots",
+                "correct": false
+              },
+              {
+                "text": "feet",
+                "correct": true
+              },
+              {
+                "text": "feets",
+                "correct": false
+              }
+            ],
+            "retryHint": "Hint: it changes like tooth."
+          }
+        },
+        {
+          "id": "sc2",
+          "type": "sectioncheck",
+          "q": "Which noun is UNCOUNTABLE?",
+          "options": [
+            {
+              "text": "chair",
+              "correct": false
+            },
+            {
+              "text": "furniture",
+              "correct": true
+            },
+            {
+              "text": "table",
+              "correct": false
+            }
+          ],
+          "remediation": {
+            "explain": "We cannot say “a furniture” or “two furnitures”. Furniture is an [[uncountable noun]]; chair and table can be counted.",
+            "example": "We bought some furniture: two chairs and a table.",
+            "retryQ": "Try again: which noun is uncountable?",
+            "retryOptions": [
+              {
+                "text": "coin",
+                "correct": false
+              },
+              {
+                "text": "money",
+                "correct": true
+              },
+              {
+                "text": "banknote",
+                "correct": false
+              }
+            ],
+            "retryHint": "Hint: you can count coins, but not ……"
+          }
+        },
+        {
+          "id": "sc3",
+          "type": "sectioncheck",
+          "q": "Choose the correct collective noun: a …… of bees.",
+          "options": [
+            {
+              "text": "herd",
+              "correct": false
+            },
+            {
+              "text": "swarm",
+              "correct": true
+            },
+            {
+              "text": "pride",
+              "correct": false
+            }
+          ],
+          "remediation": {
+            "explain": "Flying insects such as bees and locusts move in a **swarm**.",
+            "example": "A swarm of locusts ate the maize.",
+            "retryQ": "Try again: a …… of lions",
+            "retryOptions": [
+              {
+                "text": "pride",
+                "correct": true
+              },
+              {
+                "text": "flock",
+                "correct": false
+              },
+              {
+                "text": "bunch",
+                "correct": false
+              }
+            ],
+            "retryHint": "Hint: lions are proud animals."
+          }
+        },
+        {
+          "id": "qc1",
+          "type": "quickcheck",
+          "level": "Easy",
+          "q": "Write the plurals: church, city, key, potato, child.",
+          "a": "churches, cities, keys, potatoes, children"
+        },
+        {
+          "id": "qc2",
+          "type": "quickcheck",
+          "level": "Medium",
+          "q": "Correct the sentence: “my brother mwila was born in mansa on a friday in april.”",
+          "a": "My brother Mwila was born in Mansa on a Friday in April."
+        },
+        {
+          "id": "qc3",
+          "type": "quickcheck",
+          "level": "Medium",
+          "q": "Fill in much or many: (a) How …… eggs? (b) How …… milk? (c) Not …… people came.",
+          "a": "(a) many (b) much (c) many"
+        },
+        {
+          "id": "qc4",
+          "type": "quickcheck",
+          "level": "Hard",
+          "q": "Correct this sentence: “The nurse gave my mother many advices and two informations about the babys.”",
+          "a": "The nurse gave my mother a lot of advice (or some advice) and some information about the babies."
+        },
+        {
+          "id": "qz1",
+          "type": "quiz",
+          "quizKey": "1.4 Nouns",
+          "quizTitle": "1.4 Nouns — Practice Quiz",
+          "questionCount": 10
+        },
+        {
+          "id": "xm1",
+          "type": "exam",
+          "q": "Exam alert: expect plurals (especially irregular ones), much/many, collective nouns and capital letters for proper nouns.",
+          "a": "Learn: men, women, children, feet, teeth, mice, oxen, sheep, people. Many/few = countable; much/little = uncountable. Advice, information, furniture, luggage, money have no plural."
+        }
+      ]
+    },
+    {
+      "seedKey": "g7eng_n_1_5",
+      "title": "1.5 Adjectives: Comparing Things",
+      "subject": "English",
+      "grade": "7",
+      "blocks": [
+        {
+          "id": "gl",
+          "type": "glossary",
+          "entries": [
+            {
+              "word": "adjective",
+              "meaning": "A describing word that tells us more about a noun 🎨",
+              "how": "It answers: what kind? which one? how many?",
+              "examples": [
+                "Bwalya has a **red** bicycle with **two** **flat** tyres."
+              ]
+            },
+            {
+              "word": "positive",
+              "meaning": "The plain form of an adjective, used when we describe one thing",
+              "how": "No comparing yet.",
+              "examples": [
+                "Mwila is **tall**."
+              ]
+            },
+            {
+              "word": "comparative",
+              "meaning": "The form of an adjective that compares TWO things ⚖️",
+              "how": "Add -er or put more in front, and use than.",
+              "examples": [
+                "Chanda is **taller than** Mwila."
+              ]
+            },
+            {
+              "word": "superlative",
+              "meaning": "The form of an adjective that compares THREE or more things 🏆",
+              "how": "Add -est or put most in front, and use the.",
+              "examples": [
+                "Bupe is **the tallest** girl in the class."
+              ]
+            },
+            {
+              "word": "syllable",
+              "meaning": "A beat in a word 👏",
+              "how": "Clap as you say the word. tall (1), hap-py (2), beau-ti-ful (3).",
+              "examples": [
+                "**Expensive** has three **syllables**: ex-pen-sive."
+              ]
+            },
+            {
+              "word": "irregular",
+              "meaning": "Not following the usual rule, so it must be learnt ⚠️",
+              "how": "Good, bad, little, many and far have irregular forms.",
+              "examples": [
+                "good → better → best is **irregular**."
+              ]
+            }
+          ]
+        },
+        {
+          "id": "ob1",
+          "type": "objectives",
+          "items": [
+            "Use adjectives to describe nouns.",
+            "Form the comparative and superlative of short and long adjectives.",
+            "Use the superlative correctly to compare more than two things.",
+            "Learn the irregular forms: good, bad, little, many/much, far."
+          ]
+        },
+        {
+          "id": "p1",
+          "type": "paragraph",
+          "text": "An [[adjective]] is a describing word: a **hot** day, a **clever** girl, **three** goats. We also use adjectives to **compare**: to say which thing is bigger, faster or the most beautiful. In this note you will learn the three degrees of comparison."
+        },
+        {
+          "id": "th1",
+          "type": "think",
+          "lines": [
+            "Who is the tallest person in your family? Who is the youngest? You have just used superlatives!"
+          ]
+        },
+        {
+          "id": "h1",
+          "type": "heading",
+          "level": 2,
+          "text": "The three degrees of comparison 📏"
+        },
+        {
+          "id": "tb1",
+          "type": "table",
+          "headers": [
+            "Degree",
+            "Used for",
+            "Example"
+          ],
+          "rows": [
+            {
+              "cells": [
+                "Positive",
+                "describing one thing",
+                "Mwila is **tall**."
+              ]
+            },
+            {
+              "cells": [
+                "Comparative",
+                "comparing two things (+ than)",
+                "Chanda is **taller than** Mwila."
+              ]
+            },
+            {
+              "cells": [
+                "Superlative",
+                "comparing three or more (the …)",
+                "Bupe is **the tallest** of the three."
+              ]
+            }
+          ]
+        },
+        {
+          "id": "ki1",
+          "type": "keyidea",
+          "text": "Two things → comparative + than. Three or more → the + superlative."
+        },
+        {
+          "id": "pr1",
+          "type": "practice",
+          "q": "Mutale is …… than her brother.",
+          "options": [
+            {
+              "text": "old",
+              "correct": false
+            },
+            {
+              "text": "older",
+              "correct": true
+            },
+            {
+              "text": "oldest",
+              "correct": false
+            }
+          ],
+          "correctNote": "✓ Correct! Two people are compared, so we use the comparative + than."
+        },
+        {
+          "id": "h2",
+          "type": "heading",
+          "level": 2,
+          "text": "Short adjectives: -er and -est ✂️"
+        },
+        {
+          "id": "p2",
+          "type": "paragraph",
+          "text": "Adjectives with one [[syllable]] (and many with two that end in -y) add **-er** and **-est**. Watch the spelling!"
+        },
+        {
+          "id": "tb2",
+          "type": "table",
+          "headers": [
+            "Rule",
+            "Positive → comparative → superlative"
+          ],
+          "rows": [
+            {
+              "cells": [
+                "Most short words: add -er, -est",
+                "tall → taller → tallest; fast → faster → fastest"
+              ]
+            },
+            {
+              "cells": [
+                "Ending in -e: add -r, -st",
+                "large → larger → largest; safe → safer → safest"
+              ]
+            },
+            {
+              "cells": [
+                "One vowel + one consonant: double the last letter",
+                "big → bigger → biggest; hot → hotter → hottest; thin → thinner → thinnest"
+              ]
+            },
+            {
+              "cells": [
+                "Consonant + y: change y to i",
+                "happy → happier → happiest; heavy → heavier → heaviest; busy → busier → busiest"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "mk1",
+          "type": "mistake",
+          "wrong": "“Today is hoter than yesterday.”",
+          "correct": "Hot has one vowel and one consonant, so double the t: “Today is **hotter** than yesterday.”"
+        },
+        {
+          "id": "pr2",
+          "type": "practice",
+          "q": "Kitwe is a …… town than Chingola.",
+          "options": [
+            {
+              "text": "biger",
+              "correct": false
+            },
+            {
+              "text": "bigger",
+              "correct": true
+            },
+            {
+              "text": "more big",
+              "correct": false
+            }
+          ],
+          "correctNote": "✓ Correct! Double the g: big → bigger."
+        },
+        {
+          "id": "h3",
+          "type": "heading",
+          "level": 2,
+          "text": "Long adjectives: more and most 📚"
+        },
+        {
+          "id": "p3",
+          "type": "paragraph",
+          "text": "Adjectives with two or more syllables (unless they end in -y) use **more** and **most** in front. The adjective itself does not change."
+        },
+        {
+          "id": "tb3",
+          "type": "table",
+          "headers": [
+            "Positive",
+            "Comparative",
+            "Superlative"
+          ],
+          "rows": [
+            {
+              "cells": [
+                "beautiful",
+                "more beautiful",
+                "the most beautiful"
+              ]
+            },
+            {
+              "cells": [
+                "expensive",
+                "more expensive",
+                "the most expensive"
+              ]
+            },
+            {
+              "cells": [
+                "interesting",
+                "more interesting",
+                "the most interesting"
+              ]
+            },
+            {
+              "cells": [
+                "dangerous",
+                "more dangerous",
+                "the most dangerous"
+              ]
+            },
+            {
+              "cells": [
+                "careful",
+                "more careful",
+                "the most careful"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "mk2",
+          "type": "mistake",
+          "wrong": "“This is the most biggest school in our district.” or “Ruth is more cleverer than me.”",
+          "correct": "Never use more/most AND -er/-est together. Say “the **biggest** school” and “Ruth is **cleverer** than I am.”"
+        },
+        {
+          "id": "pr3",
+          "type": "practice",
+          "q": "A car is …… than a bicycle.",
+          "options": [
+            {
+              "text": "expensiver",
+              "correct": false
+            },
+            {
+              "text": "more expensive",
+              "correct": true
+            },
+            {
+              "text": "most expensive",
+              "correct": false
+            }
+          ],
+          "correctNote": "✓ Correct! Long adjective, two things: more expensive than."
+        },
+        {
+          "id": "h4",
+          "type": "heading",
+          "level": 2,
+          "text": "Irregular adjectives ⚠️"
+        },
+        {
+          "id": "p4",
+          "type": "paragraph",
+          "text": "A few very common adjectives are [[irregular]]. They change completely, so learn them by heart."
+        },
+        {
+          "id": "tb4",
+          "type": "table",
+          "headers": [
+            "Positive",
+            "Comparative",
+            "Superlative"
+          ],
+          "rows": [
+            {
+              "cells": [
+                "good",
+                "better",
+                "the best"
+              ]
+            },
+            {
+              "cells": [
+                "bad",
+                "worse",
+                "the worst"
+              ]
+            },
+            {
+              "cells": [
+                "little (amount)",
+                "less",
+                "the least"
+              ]
+            },
+            {
+              "cells": [
+                "many / much",
+                "more",
+                "the most"
+              ]
+            },
+            {
+              "cells": [
+                "far",
+                "farther / further",
+                "the farthest / the furthest"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "mk3",
+          "type": "mistake",
+          "wrong": "“Nshima is more good than chips.” or “That was the baddest storm.”",
+          "correct": "Say “Nshima is **better** than chips.” and “That was **the worst** storm.”"
+        },
+        {
+          "id": "h5",
+          "type": "heading",
+          "level": 2,
+          "text": "Using superlatives correctly 🏆"
+        },
+        {
+          "id": "p5",
+          "type": "paragraph",
+          "text": "Use the [[superlative]] when you compare **three or more** things, or one thing with all the others in a group. Always put **the** before it, and often add **in** or **of** to show the group."
+        },
+        {
+          "id": "b1",
+          "type": "bullets",
+          "items": [
+            "Lusaka is **the largest** city **in** Zambia.",
+            "The Zambezi is **the longest** river **in** Zambia.",
+            "Of all the fruits on the table, the mango is **the sweetest**.",
+            "Natasha is **the most careful** writer **in** our class."
+          ]
+        },
+        {
+          "id": "t1",
+          "type": "tip",
+          "lines": [
+            "Use **in** with a place or a group name (in Zambia, in the class). Use **of** with a number or “all” (of the three, of all the boys)."
+          ]
+        },
+        {
+          "id": "pr4",
+          "type": "practice",
+          "q": "Choose the best sentence.",
+          "options": [
+            {
+              "text": "Chanda is the faster runner in the school.",
+              "correct": false
+            },
+            {
+              "text": "Chanda is the fastest runner in the school.",
+              "correct": true
+            },
+            {
+              "text": "Chanda is fastest runner in the school.",
+              "correct": false
+            }
+          ],
+          "correctNote": "✓ Correct! A whole school of runners: the + superlative."
+        },
+        {
+          "id": "h6",
+          "type": "heading",
+          "level": 2,
+          "text": "As … as: when things are equal 🟰"
+        },
+        {
+          "id": "p6",
+          "type": "paragraph",
+          "text": "When two things are the same, use **as + positive + as**. When they are not, use **not as … as**."
+        },
+        {
+          "id": "b2",
+          "type": "bullets",
+          "items": [
+            "Mapalo is **as tall as** her mother.",
+            "A bicycle is **not as fast as** a car."
+          ]
+        },
+        {
+          "id": "mk4",
+          "type": "mistake",
+          "wrong": "“Mapalo is as taller as her mother.”",
+          "correct": "With as … as, use the **plain** adjective: “as **tall** as”."
+        },
+        {
+          "id": "h7",
+          "type": "heading",
+          "level": 2,
+          "text": "Words to know 📖"
+        },
+        {
+          "id": "kt1",
+          "type": "keyterms",
+          "rows": [
+            {
+              "term": "Positive",
+              "def": "the plain adjective: big, good, beautiful"
+            },
+            {
+              "term": "Comparative",
+              "def": "two things + than: bigger, better, more beautiful"
+            },
+            {
+              "term": "Superlative",
+              "def": "three or more + the: the biggest, the best, the most beautiful"
+            },
+            {
+              "term": "Irregular",
+              "def": "good, bad, little, many/much, far change completely"
+            }
+          ]
+        },
+        {
+          "id": "su1",
+          "type": "summary",
+          "items": [
+            "Comparative = two things + than. Superlative = three or more + the.",
+            "Short adjectives: -er/-est. Watch the spelling: bigger, larger, happier.",
+            "Long adjectives: more/most. Never use more + -er together.",
+            "Learn good-better-best, bad-worse-worst, little-less-least, many/much-more-most."
+          ]
+        },
+        {
+          "id": "h8",
+          "type": "heading",
+          "level": 2,
+          "text": "Check yourself ✏️"
+        },
+        {
+          "id": "sc1",
+          "type": "sectioncheck",
+          "q": "Lake Tanganyika is …… lake in Africa.",
+          "options": [
+            {
+              "text": "deeper",
+              "correct": false
+            },
+            {
+              "text": "the deepest",
+              "correct": true
+            },
+            {
+              "text": "most deep",
+              "correct": false
+            }
+          ],
+          "remediation": {
+            "explain": "We are comparing it with **all** the lakes in Africa, so we use **the** + [[superlative]].",
+            "example": "Mount Kilimanjaro is the highest mountain in Africa.",
+            "retryQ": "Try again: Victoria Falls is …… waterfall in Zambia.",
+            "retryOptions": [
+              {
+                "text": "the most famous",
+                "correct": true
+              },
+              {
+                "text": "more famous",
+                "correct": false
+              },
+              {
+                "text": "famouser",
+                "correct": false
+              }
+            ],
+            "retryHint": "Hint: compared with all the others, long adjective."
+          }
+        },
+        {
+          "id": "sc2",
+          "type": "sectioncheck",
+          "q": "Which is correct?",
+          "options": [
+            {
+              "text": "happyer",
+              "correct": false
+            },
+            {
+              "text": "happier",
+              "correct": true
+            },
+            {
+              "text": "more happier",
+              "correct": false
+            }
+          ],
+          "remediation": {
+            "explain": "Happy ends in consonant + y, so change **y to i** and add -er.",
+            "example": "busy → busier, easy → easier",
+            "retryQ": "Try again: heavy → ……",
+            "retryOptions": [
+              {
+                "text": "heavyer",
+                "correct": false
+              },
+              {
+                "text": "heavier",
+                "correct": true
+              },
+              {
+                "text": "more heavier",
+                "correct": false
+              }
+            ],
+            "retryHint": "Hint: same rule as happy."
+          }
+        },
+        {
+          "id": "sc3",
+          "type": "sectioncheck",
+          "q": "My marks this term are …… than last term.",
+          "options": [
+            {
+              "text": "gooder",
+              "correct": false
+            },
+            {
+              "text": "better",
+              "correct": true
+            },
+            {
+              "text": "best",
+              "correct": false
+            }
+          ],
+          "remediation": {
+            "explain": "Good is [[irregular]]: good → better → the best.",
+            "example": "Today's weather is better than yesterday's.",
+            "retryQ": "Try again: The rain was bad, but the hail was even ……",
+            "retryOptions": [
+              {
+                "text": "badder",
+                "correct": false
+              },
+              {
+                "text": "worse",
+                "correct": true
+              },
+              {
+                "text": "worst",
+                "correct": false
+              }
+            ],
+            "retryHint": "Hint: bad → …… → the worst."
+          }
+        },
+        {
+          "id": "qc1",
+          "type": "quickcheck",
+          "level": "Easy",
+          "q": "Give the comparative and superlative of: small, wet, funny, important.",
+          "a": "smaller, smallest; wetter, wettest; funnier, funniest; more important, most important"
+        },
+        {
+          "id": "qc2",
+          "type": "quickcheck",
+          "level": "Medium",
+          "q": "Correct: “This is the most cheapest shop and it is more nearer than the market.”",
+          "a": "This is the cheapest shop, and it is nearer than the market."
+        },
+        {
+          "id": "qc3",
+          "type": "quickcheck",
+          "level": "Medium",
+          "q": "Write three sentences comparing three animals using the superlative.",
+          "a": "Possible answer: The elephant is the biggest of the three. The cheetah is the fastest. The giraffe is the tallest."
+        },
+        {
+          "id": "qc4",
+          "type": "quickcheck",
+          "level": "Hard",
+          "q": "Fill in the gaps with the right form of the word in brackets: Of all my friends, Joseph is (kind). He is (helpful) than his brother, and he gets (good) marks than me.",
+          "a": "the kindest; more helpful; better"
+        },
+        {
+          "id": "qz1",
+          "type": "quiz",
+          "quizKey": "1.5 Adjectives: Comparing Things",
+          "quizTitle": "1.5 Adjectives: Comparing Things — Practice Quiz",
+          "questionCount": 10
+        },
+        {
+          "id": "xm1",
+          "type": "exam",
+          "q": "Exam alert: expect fill-in-the-gap questions with comparatives and superlatives, especially irregular ones and spelling changes.",
+          "a": "Two → -er/more + than. Three or more → the -est/most. Double: bigger, hotter. y → i: happier. good-better-best, bad-worse-worst. Never more + -er."
+        }
+      ]
+    },
+    {
+      "seedKey": "g7eng_n_1_6",
+      "title": "1.6 Punctuation",
+      "subject": "English",
+      "grade": "7",
+      "blocks": [
+        {
+          "id": "gl",
+          "type": "glossary",
+          "entries": [
+            {
+              "word": "punctuation",
+              "meaning": "The marks we use in writing to show where sentences start and stop, and how to read them ✏️",
+              "how": "Full stops, commas, question marks and speech marks are all punctuation marks.",
+              "examples": [
+                "Without **punctuation**, a page of writing would be very hard to read."
+              ]
+            },
+            {
+              "word": "capital letter",
+              "meaning": "A big letter, such as A, B, C 🔠",
+              "how": "Use it to start a sentence, for names, for the word I, and for days and months.",
+              "examples": [
+                "**M**y friend **J**oseph and **I** went to **N**dola on **M**onday."
+              ]
+            },
+            {
+              "word": "full stop",
+              "meaning": "The dot . at the end of a statement 🛑",
+              "how": "It tells the reader the sentence is finished.",
+              "examples": [
+                "We planted trees at school**.**"
+              ]
+            },
+            {
+              "word": "comma",
+              "meaning": "The mark , that shows a short pause or separates items 〰️",
+              "how": "Commas separate items in a list and parts of a sentence.",
+              "examples": [
+                "We bought tomatoes**,** onions**,** rape and salt."
+              ]
+            },
+            {
+              "word": "question mark",
+              "meaning": "The mark ? at the end of a direct question ❓",
+              "how": "Use it only when a question is asked directly.",
+              "examples": [
+                "Where is the clinic**?**"
+              ]
+            },
+            {
+              "word": "exclamation mark",
+              "meaning": "The mark ! that shows strong feeling, surprise or a loud command ❗",
+              "how": "Use it for shouts, surprise, joy, anger or danger. Do not use too many.",
+              "examples": [
+                "Watch out**!** What a beautiful dress**!**"
+              ]
+            },
+            {
+              "word": "speech marks",
+              "meaning": "The marks “ ” that go around the exact words someone says 💬",
+              "how": "They are also called inverted commas or quotation marks.",
+              "examples": [
+                "**“**I am hungry,**”** said Mapalo."
+              ]
+            },
+            {
+              "word": "colon",
+              "meaning": "The mark : that introduces a list or an explanation 📋",
+              "how": "It means: here comes what I just told you about.",
+              "examples": [
+                "Bring three things**:** a pen, a ruler and a pencil."
+              ]
+            },
+            {
+              "word": "semicolon",
+              "meaning": "The mark ; that joins two closely linked sentences 🔗",
+              "how": "Each side of a semicolon must be a full sentence.",
+              "examples": [
+                "It was raining heavily**;** the match was cancelled."
+              ]
+            },
+            {
+              "word": "apostrophe",
+              "meaning": "The mark ' that shows owning or a missing letter",
+              "how": "It is not in the syllabus list, but you will use it all the time.",
+              "examples": [
+                "Chipo**'**s bag; don**'**t = do not"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "ob1",
+          "type": "objectives",
+          "items": [
+            "Use capital letters, full stops, question marks and exclamation marks correctly.",
+            "Use commas in lists, after opening words and before speech.",
+            "Use colons and semicolons.",
+            "Punctuate direct speech with speech marks."
+          ]
+        },
+        {
+          "id": "p1",
+          "type": "paragraph",
+          "text": "The [[punctuation]] marks are like road signs for readers. They tell the reader when to stop, when to pause, when a question is being asked and who is speaking. A sentence can change its meaning when the punctuation changes:"
+        },
+        {
+          "id": "ex1",
+          "type": "picture",
+          "caption": "Punctuation changes meaning",
+          "lines": [
+            "“Let us eat**,** Grandma!” 👵🍲 (We are inviting Grandma to eat.)",
+            "“Let us eat Grandma!” 😱 (Oh no!)"
+          ]
+        },
+        {
+          "id": "h1",
+          "type": "heading",
+          "level": 2,
+          "text": "Capital letters 🔠"
+        },
+        {
+          "id": "p2",
+          "type": "paragraph",
+          "text": "Use a [[capital letter]]:"
+        },
+        {
+          "id": "b1",
+          "type": "bullets",
+          "items": [
+            "at the **start of every sentence**: **T**he rain came early.",
+            "for the word **I**: Mapalo and **I** are friends.",
+            "for **names** of people, places, rivers, lakes and mountains: **C**hilufya, **K**abwe, **L**ake **B**angweulu.",
+            "for **days, months** and **special days**: **F**riday, **O**ctober, **I**ndependence **D**ay.",
+            "for **languages** and **nationalities**: **E**nglish, **B**emba, **Z**ambian.",
+            "for the **main words in a title**: **T**he **N**ew **B**orehole."
+          ]
+        },
+        {
+          "id": "mk1",
+          "type": "mistake",
+          "wrong": "“on monday i went to lusaka with my sister.”",
+          "correct": "“**O**n **M**onday **I** went to **L**usaka with my sister.”"
+        },
+        {
+          "id": "h2",
+          "type": "heading",
+          "level": 2,
+          "text": "Ending a sentence: . ? ! 🛑"
+        },
+        {
+          "id": "tb1",
+          "type": "table",
+          "headers": [
+            "Mark",
+            "Use it for",
+            "Example"
+          ],
+          "rows": [
+            {
+              "cells": [
+                "Full stop .",
+                "statements and calm commands",
+                "The bus leaves at six. Please sit down."
+              ]
+            },
+            {
+              "cells": [
+                "Question mark ?",
+                "direct questions",
+                "When does the bus leave?"
+              ]
+            },
+            {
+              "cells": [
+                "Exclamation mark !",
+                "strong feeling, surprise or a loud command",
+                "What a huge fish! Stop!"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "mk2",
+          "type": "mistake",
+          "wrong": "“She asked me where I lived?”",
+          "correct": "This only **reports** a question, so it ends with a full stop: “She asked me where I lived**.**” A direct question needs ?: “Where do you live**?**”"
+        },
+        {
+          "id": "pr1",
+          "type": "practice",
+          "q": "Which mark ends this sentence? “What a lovely surprise”",
+          "options": [
+            {
+              "text": "full stop",
+              "correct": false
+            },
+            {
+              "text": "question mark",
+              "correct": false
+            },
+            {
+              "text": "exclamation mark",
+              "correct": true
+            }
+          ],
+          "correctNote": "✓ Correct! It shows strong feeling."
+        },
+        {
+          "id": "h3",
+          "type": "heading",
+          "level": 2,
+          "text": "The comma , 〰️"
+        },
+        {
+          "id": "p3",
+          "type": "paragraph",
+          "text": "A [[comma]] makes the reader pause for a moment. Use it:"
+        },
+        {
+          "id": "nm1",
+          "type": "numbers",
+          "items": [
+            "**Between items in a list.** Put and (with no comma) before the last item: We need sugar, salt, oil and soap.",
+            "**After an opening word or phrase:** However, the shop was closed. After school, we played football.",
+            "**When you speak to someone by name:** Mutale, please close the door. Come here, Bupe.",
+            "**Before or after direct speech:** He said, “I am ready.” “I am ready,” he said.",
+            "**Before a question tag:** You are coming, aren't you?",
+            "**In dates and addresses:** Friday, 13th December, 2026. Plot 15, Kafue Road, Lusaka."
+          ]
+        },
+        {
+          "id": "pr2",
+          "type": "practice",
+          "q": "Where should the commas go? “We grow maize beans groundnuts and cassava.”",
+          "options": [
+            {
+              "text": "We grow maize, beans, groundnuts and cassava.",
+              "correct": true
+            },
+            {
+              "text": "We grow, maize beans groundnuts, and cassava.",
+              "correct": false
+            },
+            {
+              "text": "We grow maize beans, groundnuts, and, cassava.",
+              "correct": false
+            }
+          ],
+          "correctNote": "✓ Correct! A comma between each item, and no comma before and."
+        },
+        {
+          "id": "h4",
+          "type": "heading",
+          "level": 2,
+          "text": "The colon : and the semicolon ; 📋"
+        },
+        {
+          "id": "p4",
+          "type": "paragraph",
+          "text": "A [[colon]] introduces a **list** or an **explanation**. It often comes after words like **the following**."
+        },
+        {
+          "id": "b2",
+          "type": "bullets",
+          "items": [
+            "Pack the following: a blanket, a plate, a cup and a torch.",
+            "There was only one problem: we had no matches."
+          ]
+        },
+        {
+          "id": "p5",
+          "type": "paragraph",
+          "text": "A [[semicolon]] joins two **full sentences** that are closely linked. It is stronger than a comma but weaker than a full stop."
+        },
+        {
+          "id": "b3",
+          "type": "bullets",
+          "items": [
+            "Chanda studied every evening; she passed with good marks.",
+            "The river was flooded; nobody could cross it."
+          ]
+        },
+        {
+          "id": "t1",
+          "type": "tip",
+          "lines": [
+            "Test a semicolon: cover it and see if each side can stand alone as a sentence. If yes, the semicolon is right."
+          ]
+        },
+        {
+          "id": "mk3",
+          "type": "mistake",
+          "wrong": "“I bought: rice, eggs and salt.”",
+          "correct": "Do not put a colon straight after a verb. Write “I bought rice, eggs and salt.” or “I bought three things: rice, eggs and salt.”"
+        },
+        {
+          "id": "h5",
+          "type": "heading",
+          "level": 2,
+          "text": "Speech marks “ ” 💬"
+        },
+        {
+          "id": "p6",
+          "type": "paragraph",
+          "text": "We put [[speech marks]] around the **exact words** a person says. Follow these rules:"
+        },
+        {
+          "id": "fl1",
+          "type": "flow",
+          "steps": [
+            {
+              "text": "Open the speech marks",
+              "note": "before the first word spoken"
+            },
+            {
+              "text": "Capital letter",
+              "note": "for the first word spoken: “**W**here …"
+            },
+            {
+              "text": "Punctuation inside",
+              "note": "the comma, full stop, ? or ! that ends the speech goes INSIDE the closing marks"
+            },
+            {
+              "text": "Close the speech marks",
+              "note": "after the last word spoken and its punctuation"
+            },
+            {
+              "text": "New speaker, new line",
+              "note": "start a new line each time a different person speaks"
+            }
+          ]
+        },
+        {
+          "id": "ex2",
+          "type": "picture",
+          "caption": "Speech marks in a conversation",
+          "lines": [
+            "“Where are you going?” asked Mr Phiri.",
+            "Mutinta replied, “I am going to the market to buy fish.”",
+            "“Please buy me some kapenta too,” said Mr Phiri.",
+            "“Of course!” she called as she left."
+          ]
+        },
+        {
+          "id": "mk4",
+          "type": "mistake",
+          "wrong": "“I am tired” said Bwalya.",
+          "correct": "The comma goes inside the speech marks: “I am tired**,**” said Bwalya."
+        },
+        {
+          "id": "pr3",
+          "type": "practice",
+          "q": "Which is punctuated correctly?",
+          "options": [
+            {
+              "text": "“Come here” said the teacher.",
+              "correct": false
+            },
+            {
+              "text": "“Come here,” said the teacher.",
+              "correct": true
+            },
+            {
+              "text": "“Come here”, said the teacher.",
+              "correct": false
+            }
+          ],
+          "correctNote": "✓ Correct! The comma goes inside the closing speech marks."
+        },
+        {
+          "id": "h6",
+          "type": "heading",
+          "level": 2,
+          "text": "Bonus: the apostrophe ' ✨"
+        },
+        {
+          "id": "p7",
+          "type": "paragraph",
+          "text": "The [[apostrophe]] shows **who owns something**, or that **letters are missing**."
+        },
+        {
+          "id": "tb2",
+          "type": "table",
+          "headers": [
+            "Use",
+            "Example"
+          ],
+          "rows": [
+            {
+              "cells": [
+                "One owner: 's",
+                "the girl's book (one girl); Mwila's shoes"
+              ]
+            },
+            {
+              "cells": [
+                "Plural owners ending in s: s'",
+                "the girls' books (many girls); the teachers' room"
+              ]
+            },
+            {
+              "cells": [
+                "Plural owners not ending in s: 's",
+                "the children's toys; the women's club"
+              ]
+            },
+            {
+              "cells": [
+                "Missing letters",
+                "do not → don't; I am → I'm; it is → it's; cannot → can't"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "mk5",
+          "type": "mistake",
+          "wrong": "“The dog wagged it's tail.”",
+          "correct": "**its** (belonging to it) has no apostrophe. **it's** means it is. “The dog wagged **its** tail.”"
+        },
+        {
+          "id": "h7",
+          "type": "heading",
+          "level": 2,
+          "text": "Words to know 📖"
+        },
+        {
+          "id": "kt1",
+          "type": "keyterms",
+          "rows": [
+            {
+              "term": "Full stop .",
+              "def": "ends a statement"
+            },
+            {
+              "term": "Question mark ?",
+              "def": "ends a direct question"
+            },
+            {
+              "term": "Exclamation mark !",
+              "def": "shows strong feeling"
+            },
+            {
+              "term": "Comma ,",
+              "def": "a short pause: lists, names, opening words, speech"
+            },
+            {
+              "term": "Colon :",
+              "def": "introduces a list or explanation"
+            },
+            {
+              "term": "Semicolon ;",
+              "def": "joins two linked full sentences"
+            },
+            {
+              "term": "Speech marks “ ”",
+              "def": "go around the exact words spoken"
+            }
+          ]
+        },
+        {
+          "id": "su1",
+          "type": "summary",
+          "items": [
+            "Capital letters start sentences and names; I is always a capital.",
+            "End with . for statements, ? for direct questions, ! for strong feeling.",
+            "Commas: lists, opening words, names, speech, dates and addresses.",
+            "Colon before a list or explanation; semicolon between two linked sentences.",
+            "Speech: “Capital first word, punctuation inside,” new line for each speaker."
+          ]
+        },
+        {
+          "id": "h8",
+          "type": "heading",
+          "level": 2,
+          "text": "Check yourself ✏️"
+        },
+        {
+          "id": "sc1",
+          "type": "sectioncheck",
+          "q": "Which sentence is punctuated correctly?",
+          "options": [
+            {
+              "text": "“Are you coming?” asked Ruth.",
+              "correct": true
+            },
+            {
+              "text": "“Are you coming” asked Ruth?",
+              "correct": false
+            },
+            {
+              "text": "Are you coming? asked Ruth.",
+              "correct": false
+            }
+          ],
+          "remediation": {
+            "explain": "The question mark belongs to the spoken words, so it goes **inside** the [[speech marks]].",
+            "example": "“Is it raining?” asked Grandmother.",
+            "retryQ": "Try again: which is correct?",
+            "retryOptions": [
+              {
+                "text": "“Help” shouted the boy!",
+                "correct": false
+              },
+              {
+                "text": "“Help!” shouted the boy.",
+                "correct": true
+              },
+              {
+                "text": "Help! “shouted the boy.”",
+                "correct": false
+              }
+            ],
+            "retryHint": "Hint: the ! belongs to the shout."
+          }
+        },
+        {
+          "id": "sc2",
+          "type": "sectioncheck",
+          "q": "Which sentence needs a QUESTION MARK?",
+          "options": [
+            {
+              "text": "I wonder where Kunda is",
+              "correct": false
+            },
+            {
+              "text": "Where is Kunda",
+              "correct": true
+            },
+            {
+              "text": "Tell me where Kunda is",
+              "correct": false
+            }
+          ],
+          "remediation": {
+            "explain": "Only a **direct** question takes a [[question mark]]. The other two are a statement and a command.",
+            "example": "Where is the library? (direct)  I asked where the library was. (reported)",
+            "retryQ": "Try again: which needs a question mark?",
+            "retryOptions": [
+              {
+                "text": "Did you finish your homework",
+                "correct": true
+              },
+              {
+                "text": "She asked if I had finished",
+                "correct": false
+              },
+              {
+                "text": "Finish your homework",
+                "correct": false
+              }
+            ],
+            "retryHint": "Hint: which one asks directly?"
+          }
+        },
+        {
+          "id": "sc3",
+          "type": "sectioncheck",
+          "q": "Choose the correct use of the semicolon.",
+          "options": [
+            {
+              "text": "We bought; bread and milk.",
+              "correct": false
+            },
+            {
+              "text": "The sun was hot; we rested under a tree.",
+              "correct": true
+            },
+            {
+              "text": "The; sun was hot.",
+              "correct": false
+            }
+          ],
+          "remediation": {
+            "explain": "A [[semicolon]] joins two full sentences that are linked. Both sides must be able to stand alone.",
+            "example": "The bell rang; the learners ran outside.",
+            "retryQ": "Try again: which is correct?",
+            "retryOptions": [
+              {
+                "text": "My father is a farmer; he grows maize.",
+                "correct": true
+              },
+              {
+                "text": "My father; is a farmer.",
+                "correct": false
+              },
+              {
+                "text": "He grows; maize.",
+                "correct": false
+              }
+            ],
+            "retryHint": "Hint: can both sides stand alone?"
+          }
+        },
+        {
+          "id": "qc1",
+          "type": "quickcheck",
+          "level": "Easy",
+          "q": "Punctuate: we visited lake kariba in august",
+          "a": "We visited Lake Kariba in August."
+        },
+        {
+          "id": "qc2",
+          "type": "quickcheck",
+          "level": "Medium",
+          "q": "Punctuate: mapalo said i will bring my drum tomorrow",
+          "a": "Mapalo said, “I will bring my drum tomorrow.”"
+        },
+        {
+          "id": "qc3",
+          "type": "quickcheck",
+          "level": "Medium",
+          "q": "Punctuate: you will need the following a hoe a bucket and some seeds",
+          "a": "You will need the following: a hoe, a bucket and some seeds."
+        },
+        {
+          "id": "qc4",
+          "type": "quickcheck",
+          "level": "Hard",
+          "q": "Punctuate: oh no shouted mwila the goats have eaten mums cabbages",
+          "a": "“Oh no!” shouted Mwila. “The goats have eaten Mum's cabbages!”"
+        },
+        {
+          "id": "qz1",
+          "type": "quiz",
+          "quizKey": "1.6 Punctuation",
+          "quizTitle": "1.6 Punctuation — Practice Quiz",
+          "questionCount": 10
+        },
+        {
+          "id": "xm1",
+          "type": "exam",
+          "q": "Exam alert: you will often be asked to punctuate a sentence or choose the correctly punctuated one, especially with speech marks.",
+          "a": "Check: capital letters for sentence starts and names; correct end mark; commas in lists; speech marks around spoken words with punctuation inside."
+        }
+      ]
+    },
+    {
+      "seedKey": "g7eng_n_1_7",
+      "title": "1.7 Dictation and Spelling",
+      "subject": "English",
+      "grade": "7",
+      "blocks": [
+        {
+          "id": "gl",
+          "type": "glossary",
+          "entries": [
+            {
+              "word": "dictation",
+              "meaning": "Writing down exactly what someone reads aloud to you 🎧✏️",
+              "how": "It tests listening, spelling and punctuation together.",
+              "examples": [
+                "Our teacher gave us a **dictation** about a trip to the river."
+              ]
+            },
+            {
+              "word": "homophones",
+              "meaning": "Words that sound the same but have different spellings and meanings 👂",
+              "how": "You must use the meaning to choose the right spelling.",
+              "examples": [
+                "**there / their / they're**, **to / too / two**"
+              ]
+            },
+            {
+              "word": "vowel",
+              "meaning": "The letters a, e, i, o and u 🔤",
+              "how": "All the other letters are consonants (y can act like a vowel too).",
+              "examples": [
+                "In **cat**, the **vowel** is a."
+              ]
+            },
+            {
+              "word": "consonant",
+              "meaning": "Any letter that is not a vowel",
+              "how": "b, c, d, f, g and so on.",
+              "examples": [
+                "In **cat**, c and t are **consonants**."
+              ]
+            },
+            {
+              "word": "suffix",
+              "meaning": "Letters added to the END of a word to make a new word ➕",
+              "how": "-ing, -ed, -ful, -ly and -ness are suffixes.",
+              "examples": [
+                "care + **ful** = careful"
+              ]
+            },
+            {
+              "word": "syllable",
+              "meaning": "A beat in a word 👏",
+              "how": "Breaking a long word into syllables helps you spell it.",
+              "examples": [
+                "**Wed-nes-day** has three syllables."
+              ]
+            }
+          ]
+        },
+        {
+          "id": "ob1",
+          "type": "objectives",
+          "items": [
+            "Listen carefully and write a passage from dictation.",
+            "Use spelling rules for adding -ing, -ed, -ful and -ly.",
+            "Choose the right spelling of homophones.",
+            "Spell commonly misspelt words and punctuate what you write."
+          ]
+        },
+        {
+          "id": "p1",
+          "type": "paragraph",
+          "text": "In a [[dictation]], your teacher reads a passage aloud and you write down exactly what you hear. It tests three things at once: **listening**, **spelling** and **punctuation**. Good spelling also helps in every composition, letter and exam you write."
+        },
+        {
+          "id": "th1",
+          "type": "think",
+          "lines": [
+            "Which English words do you find hardest to spell? Write three of them down now, and check them again at the end of this note."
+          ]
+        },
+        {
+          "id": "h1",
+          "type": "heading",
+          "level": 2,
+          "text": "How a dictation works 🎧"
+        },
+        {
+          "id": "fl1",
+          "type": "flow",
+          "steps": [
+            {
+              "text": "First reading",
+              "note": "The teacher reads the whole passage at normal speed. Just listen. Do not write yet."
+            },
+            {
+              "text": "Second reading",
+              "note": "The teacher reads short groups of words slowly, and says the punctuation. Write each group."
+            },
+            {
+              "text": "Third reading",
+              "note": "The teacher reads the whole passage again. Check your work and fill any gaps."
+            },
+            {
+              "text": "Check",
+              "note": "Read your passage carefully: spelling, capital letters, full stops, commas and speech marks."
+            }
+          ]
+        },
+        {
+          "id": "kp1",
+          "type": "keypoints",
+          "items": [
+            "Listen for the **end of sentences**: the teacher's voice drops. Put a full stop.",
+            "Listen for **pauses**: they often mean a comma.",
+            "Names of people and places need **capital letters**.",
+            "If you miss a word, leave a small gap and keep going. Fill it in on the last reading."
+          ]
+        },
+        {
+          "id": "h2",
+          "type": "heading",
+          "level": 2,
+          "text": "Spelling rule 1: doubling the last letter ✌️"
+        },
+        {
+          "id": "p2",
+          "type": "paragraph",
+          "text": "When a short word ends in one [[vowel]] + one [[consonant]], **double the last letter** before adding -ing, -ed, -er or -est."
+        },
+        {
+          "id": "tb1",
+          "type": "table",
+          "headers": [
+            "Word",
+            "+ -ing / -ed"
+          ],
+          "rows": [
+            {
+              "cells": [
+                "run",
+                "running"
+              ]
+            },
+            {
+              "cells": [
+                "swim",
+                "swimming"
+              ]
+            },
+            {
+              "cells": [
+                "stop",
+                "stopped"
+              ]
+            },
+            {
+              "cells": [
+                "clap",
+                "clapped"
+              ]
+            },
+            {
+              "cells": [
+                "plan",
+                "planned"
+              ]
+            },
+            {
+              "cells": [
+                "sit",
+                "sitting"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "t1",
+          "type": "tip",
+          "lines": [
+            "Do NOT double when there are two vowels or two consonants before the end: **rain → raining, jump → jumped, read → reading**."
+          ]
+        },
+        {
+          "id": "pr1",
+          "type": "practice",
+          "q": "Which spelling is correct?",
+          "options": [
+            {
+              "text": "stoped",
+              "correct": false
+            },
+            {
+              "text": "stopped",
+              "correct": true
+            },
+            {
+              "text": "stopt",
+              "correct": false
+            }
+          ],
+          "correctNote": "✓ Correct! One vowel + one consonant: double the p."
+        },
+        {
+          "id": "h3",
+          "type": "heading",
+          "level": 2,
+          "text": "Spelling rule 2: dropping the e ✂️"
+        },
+        {
+          "id": "p3",
+          "type": "paragraph",
+          "text": "When a word ends in a silent **e**, drop the e before a [[suffix]] that starts with a vowel (-ing, -ed, -er)."
+        },
+        {
+          "id": "tb2",
+          "type": "table",
+          "headers": [
+            "Word",
+            "New word"
+          ],
+          "rows": [
+            {
+              "cells": [
+                "make",
+                "making"
+              ]
+            },
+            {
+              "cells": [
+                "write",
+                "writing"
+              ]
+            },
+            {
+              "cells": [
+                "dance",
+                "dancing"
+              ]
+            },
+            {
+              "cells": [
+                "hope",
+                "hoped"
+              ]
+            },
+            {
+              "cells": [
+                "use",
+                "using"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "t2",
+          "type": "tip",
+          "lines": [
+            "Keep the e before a suffix that starts with a consonant: **care → careful, hope → hopeful, safe → safely**."
+          ]
+        },
+        {
+          "id": "mk1",
+          "type": "mistake",
+          "wrong": "“I am writting a letter.”",
+          "correct": "Write has a silent e and a long vowel sound: drop the e, do not double: **writing**. (But **written** has tt.)"
+        },
+        {
+          "id": "h4",
+          "type": "heading",
+          "level": 2,
+          "text": "Spelling rule 3: changing y to i 🔁"
+        },
+        {
+          "id": "p4",
+          "type": "paragraph",
+          "text": "When a word ends in **consonant + y**, change the y to i before adding most endings. Keep the y before -ing."
+        },
+        {
+          "id": "tb3",
+          "type": "table",
+          "headers": [
+            "Word",
+            "New words"
+          ],
+          "rows": [
+            {
+              "cells": [
+                "carry",
+                "carried, carries, but carrying"
+              ]
+            },
+            {
+              "cells": [
+                "try",
+                "tried, tries, but trying"
+              ]
+            },
+            {
+              "cells": [
+                "happy",
+                "happily, happiness"
+              ]
+            },
+            {
+              "cells": [
+                "beauty",
+                "beautiful"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "t3",
+          "type": "tip",
+          "lines": [
+            "After a vowel, keep the y: **play → played, enjoy → enjoyed, stay → stays**."
+          ]
+        },
+        {
+          "id": "pr2",
+          "type": "practice",
+          "q": "Which is correct?",
+          "options": [
+            {
+              "text": "She carryed the bucket.",
+              "correct": false
+            },
+            {
+              "text": "She carried the bucket.",
+              "correct": true
+            },
+            {
+              "text": "She caried the bucket.",
+              "correct": false
+            }
+          ],
+          "correctNote": "✓ Correct! Consonant + y: change y to i, then add -ed."
+        },
+        {
+          "id": "h5",
+          "type": "heading",
+          "level": 2,
+          "text": "Spelling rule 4: -ful has one l ☝️"
+        },
+        {
+          "id": "p5",
+          "type": "paragraph",
+          "text": "When **full** is added to a word, it loses one l: **-ful**. When you add -ly to a word ending in -ful, you get **-fully**."
+        },
+        {
+          "id": "b1",
+          "type": "bullets",
+          "items": [
+            "care → care**ful** → care**fully**",
+            "help → help**ful** → help**fully**",
+            "beauty → beauti**ful** → beauti**fully**"
+          ]
+        },
+        {
+          "id": "mk2",
+          "type": "mistake",
+          "wrong": "“She is very helpfull and carefull.”",
+          "correct": "-ful has only one l: “She is very help**ful** and care**ful**.”"
+        },
+        {
+          "id": "h6",
+          "type": "heading",
+          "level": 2,
+          "text": "Spelling rule 5: i before e 🔤"
+        },
+        {
+          "id": "p6",
+          "type": "paragraph",
+          "text": "A useful rhyme: **i before e, except after c**, when the sound is “ee”."
+        },
+        {
+          "id": "b2",
+          "type": "bullets",
+          "items": [
+            "i before e: bel**ie**ve, f**ie**ld, p**ie**ce, ach**ie**ve, fr**ie**nd",
+            "except after c: rec**ei**ve, c**ei**ling, dec**ei**ve",
+            "some words break the rule: th**ei**r, w**ei**gh, n**ei**ghbour, h**ei**ght, s**ei**ze"
+          ]
+        },
+        {
+          "id": "h7",
+          "type": "heading",
+          "level": 2,
+          "text": "Homophones: sound the same, spelt differently 👂"
+        },
+        {
+          "id": "p7",
+          "type": "paragraph",
+          "text": "Words that are [[homophones]] cause many dictation mistakes, because you hear the same sound. Think about the **meaning** before you write."
+        },
+        {
+          "id": "tb4",
+          "type": "table",
+          "headers": [
+            "Word",
+            "Meaning",
+            "Example"
+          ],
+          "rows": [
+            {
+              "cells": [
+                "there",
+                "a place",
+                "Put it over there."
+              ]
+            },
+            {
+              "cells": [
+                "their",
+                "belonging to them",
+                "They lost their keys."
+              ]
+            },
+            {
+              "cells": [
+                "they're",
+                "they are",
+                "They're late again."
+              ]
+            },
+            {
+              "cells": [
+                "to",
+                "towards",
+                "We walked to school."
+              ]
+            },
+            {
+              "cells": [
+                "too",
+                "also / more than enough",
+                "It is too hot. I want some too."
+              ]
+            },
+            {
+              "cells": [
+                "two",
+                "the number 2",
+                "I have two sisters."
+              ]
+            },
+            {
+              "cells": [
+                "hear",
+                "with your ears",
+                "I hear the drums."
+              ]
+            },
+            {
+              "cells": [
+                "here",
+                "this place",
+                "Come here."
+              ]
+            },
+            {
+              "cells": [
+                "its",
+                "belonging to it",
+                "The cat licked its paw."
+              ]
+            },
+            {
+              "cells": [
+                "it's",
+                "it is",
+                "It's raining."
+              ]
+            },
+            {
+              "cells": [
+                "piece",
+                "a part",
+                "a piece of cake"
+              ]
+            },
+            {
+              "cells": [
+                "peace",
+                "no fighting, calm",
+                "Zambia is a country of peace."
+              ]
+            },
+            {
+              "cells": [
+                "whether",
+                "if",
+                "I do not know whether to go."
+              ]
+            },
+            {
+              "cells": [
+                "weather",
+                "rain, sun, wind",
+                "The weather is cold today."
+              ]
+            }
+          ]
+        },
+        {
+          "id": "pr3",
+          "type": "practice",
+          "q": "The learners packed …… books and went home.",
+          "options": [
+            {
+              "text": "there",
+              "correct": false
+            },
+            {
+              "text": "their",
+              "correct": true
+            },
+            {
+              "text": "they're",
+              "correct": false
+            }
+          ],
+          "correctNote": "✓ Correct! Their means belonging to them."
+        },
+        {
+          "id": "pr4",
+          "type": "practice",
+          "q": "The tea is …… hot to drink.",
+          "options": [
+            {
+              "text": "to",
+              "correct": false
+            },
+            {
+              "text": "too",
+              "correct": true
+            },
+            {
+              "text": "two",
+              "correct": false
+            }
+          ],
+          "correctNote": "✓ Correct! Too means more than enough."
+        },
+        {
+          "id": "h8",
+          "type": "heading",
+          "level": 2,
+          "text": "Words many learners misspell ⚠️"
+        },
+        {
+          "id": "p8",
+          "type": "paragraph",
+          "text": "Learn these by heart. Break long words into [[syllable]]s, and look for a small word hiding inside."
+        },
+        {
+          "id": "tb5",
+          "type": "table",
+          "headers": [
+            "Correct spelling",
+            "Memory help"
+          ],
+          "rows": [
+            {
+              "cells": [
+                "Wednesday",
+                "Wed-nes-day"
+              ]
+            },
+            {
+              "cells": [
+                "February",
+                "Feb-ru-ary: do not forget the r after b"
+              ]
+            },
+            {
+              "cells": [
+                "separate",
+                "there is “a rat” in sep-a-rate"
+              ]
+            },
+            {
+              "cells": [
+                "necessary",
+                "one collar (c), two sleeves (ss)"
+              ]
+            },
+            {
+              "cells": [
+                "government",
+                "govern + ment: do not forget the n"
+              ]
+            },
+            {
+              "cells": [
+                "environment",
+                "environ + ment: iron is hiding inside"
+              ]
+            },
+            {
+              "cells": [
+                "beginning",
+                "be-gin-ning: double n"
+              ]
+            },
+            {
+              "cells": [
+                "address",
+                "double d, double s"
+              ]
+            },
+            {
+              "cells": [
+                "tomorrow",
+                "one m, double r"
+              ]
+            },
+            {
+              "cells": [
+                "beautiful",
+                "big elephants are useful: b-e-a-u"
+              ]
+            },
+            {
+              "cells": [
+                "neighbour",
+                "the British spelling has -our, like colour"
+              ]
+            },
+            {
+              "cells": [
+                "receive",
+                "e before i after c"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "t4",
+          "type": "tip",
+          "lines": [
+            "Zambian schools use **British** spelling: **colour, favourite, neighbour, centre, metre, programme, travelled, organise**. Avoid American forms like color, center or traveled in your exams."
+          ]
+        },
+        {
+          "id": "h9",
+          "type": "heading",
+          "level": 2,
+          "text": "A way to learn any spelling: Look, Say, Cover, Write, Check 👀"
+        },
+        {
+          "id": "fl2",
+          "type": "flow",
+          "steps": [
+            {
+              "text": "Look",
+              "note": "Look carefully at the word. Notice any tricky parts."
+            },
+            {
+              "text": "Say",
+              "note": "Say it aloud, slowly, syllable by syllable."
+            },
+            {
+              "text": "Cover",
+              "note": "Cover the word with your hand or a piece of paper."
+            },
+            {
+              "text": "Write",
+              "note": "Write it from memory."
+            },
+            {
+              "text": "Check",
+              "note": "Uncover it and check. If it is wrong, start again."
+            }
+          ]
+        },
+        {
+          "id": "h10",
+          "type": "heading",
+          "level": 2,
+          "text": "Practise a dictation at home 🏠"
+        },
+        {
+          "id": "p9",
+          "type": "paragraph",
+          "text": "Ask a parent, an older brother or sister, or a friend to read this passage to you, using the three readings above. Then compare what you wrote with the passage."
+        },
+        {
+          "id": "ex1",
+          "type": "picture",
+          "caption": "Read this aloud to the learner",
+          "lines": [
+            "**Dictation passage (about 70 words)**",
+            "Last Saturday, my cousin Natasha and I walked to the river with our grandmother. “Do not go near the deep water,” she warned. We sat under a tall tree and watched the fishermen pull in their nets. Suddenly, a beautiful kingfisher dived into the water and came up with a tiny fish! We clapped our hands with excitement. Before sunset, we carried the fish home for supper."
+          ]
+        },
+        {
+          "id": "qc1",
+          "type": "quickcheck",
+          "level": "Medium",
+          "q": "After the dictation, check: which words in the passage need capital letters, and why?",
+          "a": "Last (start of sentence), Saturday (day), Natasha (name), I (always), Do (start of speech), We, Suddenly, Before (sentence starts)."
+        },
+        {
+          "id": "h11",
+          "type": "heading",
+          "level": 2,
+          "text": "Words to know 📖"
+        },
+        {
+          "id": "kt1",
+          "type": "keyterms",
+          "rows": [
+            {
+              "term": "Dictation",
+              "def": "writing exactly what is read aloud"
+            },
+            {
+              "term": "Homophones",
+              "def": "same sound, different spelling and meaning: there/their/they're"
+            },
+            {
+              "term": "Suffix",
+              "def": "an ending added to a word: -ing, -ed, -ful, -ly"
+            },
+            {
+              "term": "Look, Say, Cover, Write, Check",
+              "def": "a method for learning spellings"
+            }
+          ]
+        },
+        {
+          "id": "su1",
+          "type": "summary",
+          "items": [
+            "In a dictation: listen first, write on the second reading, check on the third.",
+            "Double the last letter after one vowel + one consonant: running, stopped.",
+            "Drop the silent e before -ing: making. Change consonant + y to i: carried.",
+            "-ful has one l. i before e except after c.",
+            "Use meaning to choose homophones. Use British spelling."
+          ]
+        },
+        {
+          "id": "h12",
+          "type": "heading",
+          "level": 2,
+          "text": "Check yourself ✏️"
+        },
+        {
+          "id": "sc1",
+          "type": "sectioncheck",
+          "q": "Which spelling is correct?",
+          "options": [
+            {
+              "text": "swiming",
+              "correct": false
+            },
+            {
+              "text": "swimming",
+              "correct": true
+            },
+            {
+              "text": "swimeing",
+              "correct": false
+            }
+          ],
+          "remediation": {
+            "explain": "Swim ends in one vowel + one consonant, so double the m before -ing.",
+            "example": "run → running, sit → sitting",
+            "retryQ": "Try again: plan + ed = ……",
+            "retryOptions": [
+              {
+                "text": "planed",
+                "correct": false
+              },
+              {
+                "text": "planned",
+                "correct": true
+              },
+              {
+                "text": "plannd",
+                "correct": false
+              }
+            ],
+            "retryHint": "Hint: one vowel, one consonant: double it."
+          }
+        },
+        {
+          "id": "sc2",
+          "type": "sectioncheck",
+          "q": "I could not …… the teacher because of the noise.",
+          "options": [
+            {
+              "text": "here",
+              "correct": false
+            },
+            {
+              "text": "hear",
+              "correct": true
+            },
+            {
+              "text": "hair",
+              "correct": false
+            }
+          ],
+          "remediation": {
+            "explain": "**Hear** is what you do with your ear. **Here** means this place. They are [[homophones]].",
+            "example": "I hear you. Come here.",
+            "retryQ": "Try again: …… is my bag.",
+            "retryOptions": [
+              {
+                "text": "Hear",
+                "correct": false
+              },
+              {
+                "text": "Here",
+                "correct": true
+              },
+              {
+                "text": "Heer",
+                "correct": false
+              }
+            ],
+            "retryHint": "Hint: it means this place."
+          }
+        },
+        {
+          "id": "sc3",
+          "type": "sectioncheck",
+          "q": "Which word is spelt correctly?",
+          "options": [
+            {
+              "text": "Febuary",
+              "correct": false
+            },
+            {
+              "text": "February",
+              "correct": true
+            },
+            {
+              "text": "Februry",
+              "correct": false
+            }
+          ],
+          "remediation": {
+            "explain": "**Feb-ru-ary**: say every syllable and do not forget the r after b.",
+            "example": "Wed-nes-day, Feb-ru-ary",
+            "retryQ": "Try again: which is correct?",
+            "retryOptions": [
+              {
+                "text": "Wenesday",
+                "correct": false
+              },
+              {
+                "text": "Wednesday",
+                "correct": true
+              },
+              {
+                "text": "Wendsday",
+                "correct": false
+              }
+            ],
+            "retryHint": "Hint: Wed-nes-day."
+          }
+        },
+        {
+          "id": "qc2",
+          "type": "quickcheck",
+          "level": "Easy",
+          "q": "Add -ing: hope, run, carry, play, write.",
+          "a": "hoping, running, carrying, playing, writing"
+        },
+        {
+          "id": "qc3",
+          "type": "quickcheck",
+          "level": "Medium",
+          "q": "Choose the right word: (a) (Their / There) house is near the clinic. (b) I have (to / two / too) brothers. (c) (Its / It's) going to rain.",
+          "a": "(a) Their (b) two (c) It's"
+        },
+        {
+          "id": "qc4",
+          "type": "quickcheck",
+          "level": "Medium",
+          "q": "Correct the spelling: The begining of the programe was beautifull.",
+          "a": "The beginning of the programme was beautiful."
+        },
+        {
+          "id": "qc5",
+          "type": "quickcheck",
+          "level": "Hard",
+          "q": "Write five words that follow the doubling rule and five that follow the y-to-i rule.",
+          "a": "Possible answers: running, sitting, stopped, clapped, bigger; carried, tried, happily, cities, babies."
+        },
+        {
+          "id": "qz1",
+          "type": "quiz",
+          "quizKey": "1.7 Dictation and Spelling",
+          "quizTitle": "1.7 Dictation and Spelling — Practice Quiz",
+          "questionCount": 10
+        },
+        {
+          "id": "xm1",
+          "type": "exam",
+          "q": "Exam alert: spelling questions often test doubling, dropping the e, y to i, -ful, homophones and the days and months.",
+          "a": "Run → running, make → making, carry → carried (but carrying), care → careful, Wednesday, February, separate, necessary. Choose homophones by meaning."
+        }
+      ]
+    },
+    {
       "seedKey": "g7math_n_1_1",
       "title": "Operations on Fractions",
       "subject": "Mathematics",
@@ -23575,6 +28596,860 @@
         ],
         "answer": 0,
         "explanation": "9 ÷ 1 1/2 = 9 × 2/3 = 6 pieces.",
+        "image": ""
+      }
+    ],
+    "1.1 Conversation and Polite Requests": [
+      {
+        "q": "Which of these is the most polite request?",
+        "options": [
+          "Give me your book.",
+          "May I borrow your book, please?",
+          "I want your book.",
+          "Book, please, now."
+        ],
+        "answer": 1,
+        "explanation": "May I … please? is polite and respectful.",
+        "image": ""
+      },
+      {
+        "q": "Would you mind …… the window, please?",
+        "options": [
+          "open",
+          "to open",
+          "opening",
+          "opened"
+        ],
+        "answer": 2,
+        "explanation": "After would you mind, we use the -ing form: opening.",
+        "image": ""
+      },
+      {
+        "q": "In a good conversation you should",
+        "options": [
+          "talk all the time",
+          "take turns to speak and listen",
+          "change the topic often",
+          "interrupt to show you are clever"
+        ],
+        "answer": 1,
+        "explanation": "A conversation goes both ways: speak, then listen.",
+        "image": ""
+      },
+      {
+        "q": "Which word shows the LAST step when describing a custom?",
+        "options": [
+          "First",
+          "Then",
+          "After that",
+          "Finally"
+        ],
+        "answer": 3,
+        "explanation": "Finally tells the listener that this is the end.",
+        "image": ""
+      },
+      {
+        "q": "I prefer football …… netball.",
+        "options": [
+          "than",
+          "to",
+          "from",
+          "over"
+        ],
+        "answer": 1,
+        "explanation": "We say prefer … to ….",
+        "image": ""
+      },
+      {
+        "q": "I would rather stay at home …… go to the market.",
+        "options": [
+          "to",
+          "from",
+          "than",
+          "that"
+        ],
+        "answer": 2,
+        "explanation": "Would rather goes with than.",
+        "image": ""
+      },
+      {
+        "q": "“I am going to become a pilot.” This sentence gives",
+        "options": [
+          "an opinion",
+          "an intention",
+          "a request",
+          "a preference"
+        ],
+        "answer": 1,
+        "explanation": "It tells us what the speaker plans to do: an intention.",
+        "image": ""
+      },
+      {
+        "q": "Which sentence gives an opinion?",
+        "options": [
+          "Lusaka is the capital city of Zambia.",
+          "In my opinion, mangoes are the sweetest fruit.",
+          "The bus leaves at six.",
+          "Please close the door."
+        ],
+        "answer": 1,
+        "explanation": "In my opinion … shows what the speaker thinks.",
+        "image": ""
+      },
+      {
+        "q": "The Kuomboka ceremony belongs to the",
+        "options": [
+          "Bemba",
+          "Lozi",
+          "Ngoni",
+          "Tonga"
+        ],
+        "answer": 1,
+        "explanation": "The Kuomboka is the Lozi ceremony in which the Litunga moves to higher ground.",
+        "image": ""
+      },
+      {
+        "q": "Which is the best way to persuade your parent to let you join a school club?",
+        "options": [
+          "Cry until they agree",
+          "Shout at them",
+          "Give good reasons and promise to keep up with your chores",
+          "Join without asking"
+        ],
+        "answer": 2,
+        "explanation": "Good persuasion is polite and gives reasons.",
+        "image": ""
+      }
+    ],
+    "1.2 Legends and Myths": [
+      {
+        "q": "A story that explains how the world or something in nature began is a",
+        "options": [
+          "legend",
+          "myth",
+          "letter",
+          "report"
+        ],
+        "answer": 1,
+        "explanation": "Myths explain beginnings and nature.",
+        "image": ""
+      },
+      {
+        "q": "A story about a people's hero or past, which may be partly true, is a",
+        "options": [
+          "myth",
+          "legend",
+          "riddle",
+          "notice"
+        ],
+        "answer": 1,
+        "explanation": "Legends are about heroes and history.",
+        "image": ""
+      },
+      {
+        "q": "Stories about Kalulu the clever hare are",
+        "options": [
+          "folktales",
+          "legends",
+          "myths",
+          "reports"
+        ],
+        "answer": 0,
+        "explanation": "Kalulu stories are animal folktales with lessons.",
+        "image": ""
+      },
+      {
+        "q": "The lesson that a story teaches is called its",
+        "options": [
+          "setting",
+          "plot",
+          "moral",
+          "title"
+        ],
+        "answer": 2,
+        "explanation": "The moral is the lesson.",
+        "image": ""
+      },
+      {
+        "q": "A female hero is called a",
+        "options": [
+          "heroin",
+          "heroine",
+          "heroess",
+          "herone"
+        ],
+        "answer": 1,
+        "explanation": "Heroine (with -ine) is the word for a female hero.",
+        "image": ""
+      },
+      {
+        "q": "In the Lozi myth, who is Nyambe?",
+        "options": [
+          "The first man",
+          "God, the creator",
+          "A clever hare",
+          "A king of the Bemba"
+        ],
+        "answer": 1,
+        "explanation": "Nyambe is the Lozi name for God.",
+        "image": ""
+      },
+      {
+        "q": "How did Nyambe finally get away from Kamunu?",
+        "options": [
+          "He crossed the river in a canoe",
+          "He climbed a spider's thread to the sky",
+          "He hid in a cave",
+          "He flew on an eagle"
+        ],
+        "answer": 1,
+        "explanation": "A spider spun a thread and Nyambe climbed to the sky.",
+        "image": ""
+      },
+      {
+        "q": "In the Bemba legend, the people settled where they found a dead",
+        "options": [
+          "lion",
+          "elephant",
+          "crocodile",
+          "snake"
+        ],
+        "answer": 2,
+        "explanation": "The crocodile was their clan's animal.",
+        "image": ""
+      },
+      {
+        "q": "Nyami Nyami is a river spirit linked to the",
+        "options": [
+          "Kafue River",
+          "Luangwa River",
+          "Zambezi River",
+          "Chambeshi River"
+        ],
+        "answer": 2,
+        "explanation": "The Tonga of the Zambezi valley speak of Nyami Nyami.",
+        "image": ""
+      },
+      {
+        "q": "When you narrate a story, you should",
+        "options": [
+          "tell the events in any order",
+          "read without looking up",
+          "keep the events in order and use expression",
+          "speak as fast as you can"
+        ],
+        "answer": 2,
+        "explanation": "A good narrator keeps the order and uses voice and expression.",
+        "image": ""
+      }
+    ],
+    "1.3 Intensive Reading": [
+      {
+        "q": "Reading quickly to get the general idea of a passage is called",
+        "options": [
+          "scanning",
+          "skimming",
+          "dictation",
+          "summarising"
+        ],
+        "answer": 1,
+        "explanation": "Skimming gives you the general idea.",
+        "image": ""
+      },
+      {
+        "q": "Looking quickly through a text for one particular fact is called",
+        "options": [
+          "skimming",
+          "scanning",
+          "narrating",
+          "copying"
+        ],
+        "answer": 1,
+        "explanation": "Scanning finds one fact, like a name or a date.",
+        "image": ""
+      },
+      {
+        "q": "In the passage, how far did the women walk to fetch water?",
+        "options": [
+          "two kilometres",
+          "four kilometres",
+          "six kilometres",
+          "ten kilometres"
+        ],
+        "answer": 2,
+        "explanation": "Paragraph 1 says six kilometres.",
+        "image": ""
+      },
+      {
+        "q": "Where was the village meeting held?",
+        "options": [
+          "At the school",
+          "Under the big mango tree",
+          "At the clinic",
+          "By the stream"
+        ],
+        "answer": 1,
+        "explanation": "Paragraph 2: under the big mango tree.",
+        "image": ""
+      },
+      {
+        "q": "Why did the young men build a fence around the borehole?",
+        "options": [
+          "To keep thieves away",
+          "To keep the goats and cattle out",
+          "To mark the school",
+          "To stop the rain"
+        ],
+        "answer": 1,
+        "explanation": "Paragraph 3 gives this reason.",
+        "image": ""
+      },
+      {
+        "q": "“Clear water gushed into her bucket.” Gushed means",
+        "options": [
+          "dripped slowly",
+          "poured out fast",
+          "froze",
+          "dried up"
+        ],
+        "answer": 1,
+        "explanation": "Context clue: the water came out strongly from the pump.",
+        "image": ""
+      },
+      {
+        "q": "A committee is",
+        "options": [
+          "a large crowd",
+          "a small group chosen to do a job",
+          "a kind of pump",
+          "a monthly fee"
+        ],
+        "answer": 1,
+        "explanation": "The committee of five villagers looks after the money for repairs.",
+        "image": ""
+      },
+      {
+        "q": "Which is the best title for the passage?",
+        "options": [
+          "Mapalo's Bucket",
+          "Clean Water Comes to Kasenga",
+          "The Mango Tree",
+          "The Dry Season"
+        ],
+        "answer": 1,
+        "explanation": "It covers the main idea of the whole passage.",
+        "image": ""
+      },
+      {
+        "q": "We can infer that before the borehole, Mapalo",
+        "options": [
+          "lived in Lusaka",
+          "was often late for school",
+          "had a bicycle",
+          "never fetched water"
+        ],
+        "answer": 1,
+        "explanation": "She says that now she will be on time, so she used to be late.",
+        "image": ""
+      },
+      {
+        "q": "The best way to answer a comprehension question is",
+        "options": [
+          "one word copied from the passage",
+          "a full sentence in your own words",
+          "a drawing",
+          "a guess without reading"
+        ],
+        "answer": 1,
+        "explanation": "Full sentences in your own words show you understood.",
+        "image": ""
+      }
+    ],
+    "1.4 Nouns": [
+      {
+        "q": "Which word is a proper noun?",
+        "options": [
+          "city",
+          "river",
+          "Chipata",
+          "teacher"
+        ],
+        "answer": 2,
+        "explanation": "Chipata is the name of a particular town.",
+        "image": ""
+      },
+      {
+        "q": "The plural of baby is",
+        "options": [
+          "babys",
+          "babies",
+          "babyes",
+          "babis"
+        ],
+        "answer": 1,
+        "explanation": "Consonant + y: change y to i and add -es.",
+        "image": ""
+      },
+      {
+        "q": "The plural of knife is",
+        "options": [
+          "knifes",
+          "knives",
+          "knifs",
+          "knivs"
+        ],
+        "answer": 1,
+        "explanation": "Knife changes f to v and adds -es: knives.",
+        "image": ""
+      },
+      {
+        "q": "The plural of child is",
+        "options": [
+          "childs",
+          "childes",
+          "children",
+          "childrens"
+        ],
+        "answer": 2,
+        "explanation": "Child has an irregular plural: children.",
+        "image": ""
+      },
+      {
+        "q": "Which plural is correct?",
+        "options": [
+          "sheeps",
+          "mouses",
+          "oxen",
+          "foots"
+        ],
+        "answer": 2,
+        "explanation": "Ox → oxen. Sheep stays sheep, mouse → mice, foot → feet.",
+        "image": ""
+      },
+      {
+        "q": "Which noun is uncountable?",
+        "options": [
+          "orange",
+          "learner",
+          "advice",
+          "pencil"
+        ],
+        "answer": 2,
+        "explanation": "Advice cannot be counted; say a piece of advice.",
+        "image": ""
+      },
+      {
+        "q": "How …… money do you have?",
+        "options": [
+          "many",
+          "much",
+          "few",
+          "a few"
+        ],
+        "answer": 1,
+        "explanation": "Money is uncountable, so we use much.",
+        "image": ""
+      },
+      {
+        "q": "A …… of cattle was grazing near the dam.",
+        "options": [
+          "flock",
+          "swarm",
+          "herd",
+          "school"
+        ],
+        "answer": 2,
+        "explanation": "Cattle move in a herd.",
+        "image": ""
+      },
+      {
+        "q": "Which word is an abstract noun?",
+        "options": [
+          "drum",
+          "honesty",
+          "village",
+          "mango"
+        ],
+        "answer": 1,
+        "explanation": "Honesty is a quality you cannot see or touch.",
+        "image": ""
+      },
+      {
+        "q": "Which sentence is correct?",
+        "options": [
+          "We bought a new furnitures.",
+          "We bought some new furniture.",
+          "We bought two furniture.",
+          "We bought a furniture."
+        ],
+        "answer": 1,
+        "explanation": "Furniture is uncountable: some furniture, a piece of furniture.",
+        "image": ""
+      }
+    ],
+    "1.5 Adjectives: Comparing Things": [
+      {
+        "q": "Mwape is …… than her sister.",
+        "options": [
+          "tall",
+          "taller",
+          "tallest",
+          "more tall"
+        ],
+        "answer": 1,
+        "explanation": "Two people + than: comparative.",
+        "image": ""
+      },
+      {
+        "q": "Lusaka is …… city in Zambia.",
+        "options": [
+          "large",
+          "larger",
+          "the largest",
+          "most large"
+        ],
+        "answer": 2,
+        "explanation": "Compared with all cities in Zambia: the + superlative.",
+        "image": ""
+      },
+      {
+        "q": "The comparative of big is",
+        "options": [
+          "biger",
+          "bigger",
+          "more big",
+          "biggest"
+        ],
+        "answer": 1,
+        "explanation": "One vowel + one consonant: double the g.",
+        "image": ""
+      },
+      {
+        "q": "The superlative of happy is",
+        "options": [
+          "the happyest",
+          "the most happy",
+          "the happiest",
+          "the happier"
+        ],
+        "answer": 2,
+        "explanation": "Change y to i and add -est.",
+        "image": ""
+      },
+      {
+        "q": "This book is …… than that one.",
+        "options": [
+          "interestinger",
+          "more interesting",
+          "most interesting",
+          "the most interesting"
+        ],
+        "answer": 1,
+        "explanation": "Long adjective, two things: more interesting than.",
+        "image": ""
+      },
+      {
+        "q": "The comparative of good is",
+        "options": [
+          "gooder",
+          "more good",
+          "better",
+          "best"
+        ],
+        "answer": 2,
+        "explanation": "Good is irregular: good, better, best.",
+        "image": ""
+      },
+      {
+        "q": "That was …… day of my life!",
+        "options": [
+          "the worse",
+          "the worst",
+          "the baddest",
+          "more bad"
+        ],
+        "answer": 1,
+        "explanation": "Bad, worse, the worst.",
+        "image": ""
+      },
+      {
+        "q": "Which sentence is correct?",
+        "options": [
+          "He is more taller than me.",
+          "He is the most tallest.",
+          "He is taller than me.",
+          "He is tallest than me."
+        ],
+        "answer": 2,
+        "explanation": "Never use more with -er; taller than is correct.",
+        "image": ""
+      },
+      {
+        "q": "Chikondi is as …… as her twin.",
+        "options": [
+          "clever",
+          "cleverer",
+          "cleverest",
+          "more clever"
+        ],
+        "answer": 0,
+        "explanation": "With as … as, use the plain (positive) adjective.",
+        "image": ""
+      },
+      {
+        "q": "Of the three rivers, the Zambezi is",
+        "options": [
+          "the long",
+          "longer",
+          "the longest",
+          "more long"
+        ],
+        "answer": 2,
+        "explanation": "Three or more: the + superlative.",
+        "image": ""
+      }
+    ],
+    "1.6 Punctuation": [
+      {
+        "q": "Which sentence is correctly punctuated?",
+        "options": [
+          "my sister lives in solwezi.",
+          "My sister lives in Solwezi.",
+          "My Sister lives in solwezi.",
+          "my Sister Lives In Solwezi."
+        ],
+        "answer": 1,
+        "explanation": "Capital letters for the first word and the town.",
+        "image": ""
+      },
+      {
+        "q": "Which mark ends a direct question?",
+        "options": [
+          "full stop",
+          "comma",
+          "question mark",
+          "colon"
+        ],
+        "answer": 2,
+        "explanation": "A direct question ends with ?",
+        "image": ""
+      },
+      {
+        "q": "“What a big snake ……” Which mark fits best?",
+        "options": [
+          ".",
+          "?",
+          "!",
+          ";"
+        ],
+        "answer": 2,
+        "explanation": "The sentence shows surprise, so it takes an exclamation mark.",
+        "image": ""
+      },
+      {
+        "q": "Which sentence uses commas correctly?",
+        "options": [
+          "I like rice, beans, and, fish.",
+          "I like rice, beans and fish.",
+          "I like, rice beans and fish.",
+          "I, like rice beans and fish."
+        ],
+        "answer": 1,
+        "explanation": "Commas between list items, no comma before and.",
+        "image": ""
+      },
+      {
+        "q": "Which sentence is correct?",
+        "options": [
+          "“I am ready” said Joseph.",
+          "“I am ready,” said Joseph.",
+          "“I am ready”, said Joseph.",
+          "I am ready, “said Joseph.”"
+        ],
+        "answer": 1,
+        "explanation": "The comma goes inside the speech marks.",
+        "image": ""
+      },
+      {
+        "q": "Which mark introduces a list?",
+        "options": [
+          "semicolon",
+          "colon",
+          "question mark",
+          "apostrophe"
+        ],
+        "answer": 1,
+        "explanation": "A colon introduces a list: You need the following: …",
+        "image": ""
+      },
+      {
+        "q": "A semicolon is used to",
+        "options": [
+          "end a question",
+          "join two closely linked full sentences",
+          "show who owns something",
+          "start a list of names"
+        ],
+        "answer": 1,
+        "explanation": "Each side of a semicolon must be a full sentence.",
+        "image": ""
+      },
+      {
+        "q": "Which sentence should end with a FULL STOP, not a question mark?",
+        "options": [
+          "Where do you live",
+          "The teacher asked where I lived",
+          "Do you live here",
+          "Is this your house"
+        ],
+        "answer": 1,
+        "explanation": "It reports a question; it does not ask one directly.",
+        "image": ""
+      },
+      {
+        "q": "Which is correct?",
+        "options": [
+          "The childrens' toys",
+          "The children's toys",
+          "The childrens toys'",
+          "The children toy's"
+        ],
+        "answer": 1,
+        "explanation": "Children is already plural without s, so add 's.",
+        "image": ""
+      },
+      {
+        "q": "Which word needs a capital letter? “we went to the clinic on thursday.”",
+        "options": [
+          "clinic only",
+          "we and thursday",
+          "went and clinic",
+          "the and on"
+        ],
+        "answer": 1,
+        "explanation": "We starts the sentence and Thursday is a day.",
+        "image": ""
+      }
+    ],
+    "1.7 Dictation and Spelling": [
+      {
+        "q": "Which word is spelt correctly?",
+        "options": [
+          "runing",
+          "running",
+          "runnin",
+          "runeing"
+        ],
+        "answer": 1,
+        "explanation": "One vowel + one consonant: double the n.",
+        "image": ""
+      },
+      {
+        "q": "Which word is spelt correctly?",
+        "options": [
+          "makeing",
+          "makking",
+          "making",
+          "maeking"
+        ],
+        "answer": 2,
+        "explanation": "Drop the silent e before -ing.",
+        "image": ""
+      },
+      {
+        "q": "Which word is spelt correctly?",
+        "options": [
+          "carryed",
+          "caried",
+          "carried",
+          "carreid"
+        ],
+        "answer": 2,
+        "explanation": "Consonant + y: change y to i, then add -ed.",
+        "image": ""
+      },
+      {
+        "q": "Which word is spelt correctly?",
+        "options": [
+          "beautifull",
+          "beautiful",
+          "beutiful",
+          "beautyful"
+        ],
+        "answer": 1,
+        "explanation": "-ful has only one l, and y changes to i.",
+        "image": ""
+      },
+      {
+        "q": "The children left …… shoes at the door.",
+        "options": [
+          "there",
+          "their",
+          "they're",
+          "theyr"
+        ],
+        "answer": 1,
+        "explanation": "Their means belonging to them.",
+        "image": ""
+      },
+      {
+        "q": "We bought …… loaves of bread.",
+        "options": [
+          "to",
+          "too",
+          "two",
+          "tow"
+        ],
+        "answer": 2,
+        "explanation": "Two is the number 2.",
+        "image": ""
+      },
+      {
+        "q": "Which word is spelt correctly?",
+        "options": [
+          "recieve",
+          "receive",
+          "receeve",
+          "resieve"
+        ],
+        "answer": 1,
+        "explanation": "i before e, except after c: receive.",
+        "image": ""
+      },
+      {
+        "q": "Which day is spelt correctly?",
+        "options": [
+          "Wensday",
+          "Wednesday",
+          "Wedensday",
+          "Wenesday"
+        ],
+        "answer": 1,
+        "explanation": "Wed-nes-day.",
+        "image": ""
+      },
+      {
+        "q": "In a dictation, what should you do on the FIRST reading?",
+        "options": [
+          "Write as fast as you can",
+          "Listen carefully without writing",
+          "Check your spelling",
+          "Ask a friend"
+        ],
+        "answer": 1,
+        "explanation": "On the first reading you just listen to understand the passage.",
+        "image": ""
+      },
+      {
+        "q": "Which word uses BRITISH spelling, as Zambian schools do?",
+        "options": [
+          "color",
+          "center",
+          "neighbour",
+          "traveled"
+        ],
+        "answer": 2,
+        "explanation": "Neighbour (with -our) is the British spelling.",
         "image": ""
       }
     ]

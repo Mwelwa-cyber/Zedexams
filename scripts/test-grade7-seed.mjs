@@ -37,19 +37,18 @@ function itemToRow(it, topic) {
 
 console.log('\ngrade-7 seed bundle')
 
-test('48 notes (17 Science + 25 Social Studies + 1 English + 5 Mathematics), 46 quiz banks', () => {
-  assert(bundle.notes.length === 48, `notes=${bundle.notes.length}`)
+test('55 notes (17 Science + 25 Social Studies + 8 English + 5 Mathematics), 53 quiz banks', () => {
+  assert(bundle.notes.length === 55, `notes=${bundle.notes.length}`)
   const bySubject = bundle.notes.reduce((m, n) => ((m[n.subject] = (m[n.subject] || 0) + 1), m), {})
   assert(bySubject['Integrated Science'] === 17, `Integrated Science=${bySubject['Integrated Science']}`)
   assert(bySubject['Social Studies'] === 25, `Social Studies=${bySubject['Social Studies']}`)
-  // Conjunctions — the reader engine's reference note, and the only
-  // English content published so far. It was written as a test fixture and
-  // rendered by nothing but a spec and a preview page, so the topic row
-  // for it said "Note coming soon" about a note that existed.
-  assert(bySubject.English === 1, `English=${bySubject.English}`)
+  // Conjunctions — the reader engine's reference note, written as a test
+  // fixture and once rendered by nothing but a spec and a preview page — plus
+  // the seven Term 1 notes, one for each Term 1 row on the English plan.
+  assert(bySubject.English === 8, `English=${bySubject.English}`)
   // Grade 7 Maths Unit 1: one note for each Fractions row on the term plan.
   assert(bySubject.Mathematics === 5, `Mathematics=${bySubject.Mathematics}`)
-  assert(Object.keys(bundle.quizzes).length === 46, `quizzes=${Object.keys(bundle.quizzes).length}`)
+  assert(Object.keys(bundle.quizzes).length === 53, `quizzes=${Object.keys(bundle.quizzes).length}`)
 })
 
 test('every note has Firestore-safe study blocks (write schema)', () => {
@@ -59,7 +58,7 @@ test('every note has Firestore-safe study blocks (write schema)', () => {
   }
 })
 
-test('every quiz item converts cleanly — no dropped questions (410 total)', () => {
+test('every quiz item converts cleanly — no dropped questions (480 total)', () => {
   let total = 0
   for (const [key, items] of Object.entries(bundle.quizzes)) {
     for (const it of items) {
@@ -69,7 +68,7 @@ test('every quiz item converts cleanly — no dropped questions (410 total)', ()
       total++
     }
   }
-  assert(total === 410, `expected 410 questions, got ${total}`)
+  assert(total === 480, `expected 480 questions, got ${total}`)
 })
 
 test('each quiz-linked note references an existing quiz bank (46)', () => {
@@ -82,7 +81,7 @@ test('each quiz-linked note references an existing quiz bank (46)', () => {
       }
     }
   }
-  assert(linked === 46, `expected 46 linked, got ${linked}`)
+  assert(linked === 53, `expected 53 linked, got ${linked}`)
 })
 
 test('Social Studies notes carry their diagrams (≥30 image blocks across ≥24 notes)', () => {
@@ -233,6 +232,40 @@ for (const [key, title] of [
     // Tap cards show plain text, so bold or tap-word marks would print literally.
     for (const b of n.blocks.filter((x) => x.type === 'tapexplore')) {
       assert(!/\*\*|\[\[/.test(JSON.stringify(b.items)), 'tap cards cannot show ** or [[ ]] marks')
+    }
+  })
+}
+
+for (const [key, title] of [
+  ['g7eng_n_1_1', '1.1 Conversation and Polite Requests'],
+  ['g7eng_n_1_2', '1.2 Legends and Myths'],
+  ['g7eng_n_1_3', '1.3 Intensive Reading'],
+  ['g7eng_n_1_4', '1.4 Nouns'],
+  ['g7eng_n_1_5', '1.5 Adjectives: Comparing Things'],
+  ['g7eng_n_1_6', '1.6 Punctuation'],
+  ['g7eng_n_1_7', '1.7 Dictation and Spelling'],
+]) {
+  test(`English ${title} is a reader-format Term 1 note with checks and a quiz`, () => {
+    const n = bundle.notes.find((x) => x.seedKey === key)
+    assert(n && n.title === title, `${title} note missing or retitled (the term plan opens it by this title)`)
+    assert(n.subject === 'English' && n.grade === '7', `filed under ${n.subject} grade ${n.grade}`)
+    assert(isReaderNote(n.blocks), 'not in the reader format, so the admin import would skip it')
+    const types = n.blocks.map((b) => b.type)
+    assert(types.includes('glossary') && types.includes('objectives'), 'expected a glossary and objectives')
+    assert(types.filter((t) => t === 'practice').length >= 3, 'expected try-it cards')
+    const after = types.slice(types.lastIndexOf('heading') + 1)
+    assert(after.filter((t) => t === 'sectioncheck').length >= 3, 'expected section checks after the last heading')
+    assert(after.includes('quiz'), 'practice quiz link should close the note')
+    const quiz = n.blocks.find((b) => b.type === 'quiz')
+    assert(quiz.quizKey === title, 'the quiz block must point at this note\'s own bank')
+    assert((bundle.quizzes[quiz.quizKey] || []).length >= quiz.questionCount, 'the quiz block asks for more questions than the bank has')
+    for (const b of n.blocks.filter((x) => x.type === 'tapexplore')) {
+      assert(!/\*\*|\[\[/.test(JSON.stringify(b.items)), 'tap cards cannot show ** or [[ ]] marks')
+    }
+    // Picture spots are added only once the picture exists, so a missing
+    // file can never reach a learner as a broken image.
+    for (const b of n.blocks.filter((x) => x.type === 'image')) {
+      assert(existsSync(new URL(`../public${b.url}`, import.meta.url)), `missing picture ${b.url}`)
     }
   })
 }
