@@ -1,21 +1,33 @@
-import { describe, it, expect, beforeEach } from 'vitest'
-import { render, screen } from '@testing-library/react'
+import { describe, it, expect, beforeEach, vi } from 'vitest'
+import { act, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { MemoryRouter } from 'react-router-dom'
-import OnboardingTour from './OnboardingTour'
+import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { TOUR_REPLAY_EVENT, TOUR_STORAGE_KEY } from '../lib/onboardingTourCore'
+import { WELCOME_EVENTS, WELCOME_STORAGE_KEYS } from '../../../shared/utils/welcomeFirstWinCore'
+import { CONSENT_DECLINED, clearConsent, setConsent } from '../../../utils/analyticsConsent'
 
-function renderTour({ entries = ['/teacher'], isMobile = false, loading = false } = {}) {
+const mockCapture = vi.fn()
+vi.mock('../../../utils/analytics', () => ({ capture: (...args) => mockCapture(...args) }))
+
+import OnboardingTour, { FIRST_WIN_PATH } from './OnboardingTour'
+
+function renderTour({ entries = ['/teacher'], isMobile = false, loading = false, welcome = null } = {}) {
   return render(
     <MemoryRouter initialEntries={entries}>
-      <OnboardingTour isMobile={isMobile} loading={loading} />
+      <Routes>
+        <Route path="/teacher" element={<OnboardingTour isMobile={isMobile} loading={loading} welcome={welcome} />} />
+        <Route path={FIRST_WIN_PATH} element={<p>Lesson Plan Studio</p>} />
+      </Routes>
     </MemoryRouter>,
   )
 }
 
+const NEW_TEACHER = { firstName: 'Mwila', newAccount: true }
+
 describe('OnboardingTour', () => {
   beforeEach(() => {
     localStorage.clear()
+    mockCapture.mockClear()
   })
 
   it('shows the welcome step on a first visit and advances / goes back', async () => {
@@ -79,6 +91,83 @@ describe('OnboardingTour', () => {
     // Escape dismisses again.
     await user.keyboard('{Escape}')
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  })
+
+  describe('welcome card for a new account', () => {
+    // The cookie banner is answered in every case but the one that tests
+    // the wait for it; clear() in the outer beforeEach wipes the answer.
+    beforeEach(() => {
+      setConsent(CONSENT_DECLINED)
+    })
+
+    it('waits for the cookie banner to be answered, then shows', async () => {
+      clearConsent()
+      renderTour({ welcome: NEW_TEACHER })
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+      act(() => setConsent(CONSENT_DECLINED))
+      expect(await screen.findByRole('dialog', { name: 'Welcome to ZedExams, Mwila!' })).toBeInTheDocument()
+    })
+
+    it('comes before the tour, by name, and records that it was shown', () => {
+      renderTour({ welcome: NEW_TEACHER })
+      expect(screen.getByRole('dialog', { name: 'Welcome to ZedExams, Mwila!' })).toBeInTheDocument()
+      expect(screen.getByRole('button', { name: /Make my first lesson plan/ })).toHaveFocus()
+      expect(screen.queryByText(/Step 1 of 5/)).not.toBeInTheDocument()
+      expect(mockCapture).toHaveBeenCalledWith(WELCOME_EVENTS.shown, { role: 'teacher', mobile: false })
+    })
+
+    it('the one button opens the Lesson Plan Studio and retires both the card and the tour', async () => {
+      const user = userEvent.setup()
+      renderTour({ welcome: NEW_TEACHER })
+      await user.click(screen.getByRole('button', { name: /Make my first lesson plan/ }))
+      expect(screen.getByText('Lesson Plan Studio')).toBeInTheDocument()
+      expect(localStorage.getItem(WELCOME_STORAGE_KEYS.teacher)).toBe('started')
+      expect(localStorage.getItem(TOUR_STORAGE_KEY)).toBe('done')
+      expect(mockCapture).toHaveBeenCalledWith(WELCOME_EVENTS.started, { role: 'teacher', mobile: false })
+    })
+
+    it('"Show me around first" carries on into the tour from its first real stop', async () => {
+      const user = userEvent.setup()
+      renderTour({ welcome: NEW_TEACHER })
+      await user.click(screen.getByRole('button', { name: 'Show me around first' }))
+      expect(screen.getByRole('dialog', { name: 'Pick up where you left off' })).toBeInTheDocument()
+      expect(localStorage.getItem(WELCOME_STORAGE_KEYS.teacher)).toBe('tour')
+      expect(mockCapture).toHaveBeenCalledWith(WELCOME_EVENTS.tour, { role: 'teacher', mobile: false })
+    })
+
+    it('"Not now" and Escape close it without starting the tour', async () => {
+      const user = userEvent.setup()
+      const { unmount } = renderTour({ welcome: NEW_TEACHER })
+      await user.click(screen.getByRole('button', { name: 'Not now' }))
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+      expect(localStorage.getItem(WELCOME_STORAGE_KEYS.teacher)).toBe('dismissed')
+      expect(localStorage.getItem(TOUR_STORAGE_KEY)).toBe('done')
+      unmount()
+
+      localStorage.clear()
+      setConsent(CONSENT_DECLINED)
+      renderTour({ welcome: NEW_TEACHER })
+      await user.keyboard('{Escape}')
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    })
+
+    it('shows once per device, never to an older account, and never on a replay', () => {
+      localStorage.setItem(WELCOME_STORAGE_KEYS.teacher, 'started')
+      const first = renderTour({ welcome: NEW_TEACHER })
+      expect(screen.getByRole('dialog', { name: 'Welcome to your new dashboard' })).toBeInTheDocument()
+      first.unmount()
+
+      localStorage.clear()
+      setConsent(CONSENT_DECLINED)
+      const second = renderTour({ welcome: { firstName: 'Mwila', newAccount: false } })
+      expect(screen.getByRole('dialog', { name: 'Welcome to your new dashboard' })).toBeInTheDocument()
+      second.unmount()
+
+      localStorage.clear()
+      setConsent(CONSENT_DECLINED)
+      renderTour({ entries: ['/teacher?tour=1'], welcome: NEW_TEACHER })
+      expect(screen.getByRole('dialog', { name: 'Welcome to your new dashboard' })).toBeInTheDocument()
+    })
   })
 
   it('never points at a dashboard card that no longer exists', async () => {

@@ -1093,6 +1093,17 @@
 }
 .lhx-sheet-grab { width: 40px; height: 4px; border-radius: 999px; background: var(--lhx-line); margin: 2px auto 12px; }
 @media (min-width: 640px) { .lhx-sheet-grab { display: none; } }
+
+/* ── Welcome sheet (WelcomeFirstWin — once, for a NEW learner) ─── */
+.lhx-welcome { text-align: center; padding-top: 10px; }
+@media (min-width: 640px) { .lhx-welcome { top: 50%; transform: translate(-50%, -50%); padding: 24px 22px 20px; } }
+.lhx-welcome-zed { display: block; width: 96px; height: 96px; margin: 4px auto 10px; }
+.lhx-welcome-title { font-size: 21px; font-weight: 900; line-height: 1.25; color: var(--lhx-ink); margin: 0 0 8px; }
+.lhx-welcome-body { font-size: 14.5px; font-weight: 600; line-height: 1.5; color: var(--lhx-muted); margin: 0 auto 18px; max-width: 320px; }
+.lhx-welcome-body strong { color: var(--lhx-ink); font-weight: 900; }
+.lhx-welcome-start { display: block; width: 100%; min-height: 50px; font-size: 16px; }
+.lhx-welcome-later { display: block; width: 100%; min-height: 44px; margin-top: 8px; font-size: 14px; font-weight: 800; color: var(--lhx-link); border-radius: var(--lhx-radius-sm); }
+.lhx-welcome-later:hover { background: var(--lhx-indigo-soft); }
 .lhx-sheet-user { display: flex; align-items: center; gap: 12px; padding-bottom: 14px; border-bottom: 1px solid var(--lhx-line); }
 .lhx-sheet-name { font-size: 16px; font-weight: 900; }
 .lhx-sheet-sub { font-size: 12.5px; font-weight: 700; color: var(--lhx-muted); }

@@ -1,8 +1,9 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../../../contexts/AuthContext'
 import { resolveTeacherPlan, PLAN_LABELS } from '../../../engines/payment-engine/teacherPlans'
 import { capture } from '../../../utils/analytics'
+import { accountCreatedMs, isNewAccount } from '../../../shared/utils/welcomeFirstWinCore'
 import SeoHelmet from '../../../shared/components/SeoHelmet'
 import { UsageReminderBanner, TeacherTrialOfferCard } from '../../subscription'
 import StudioUnavailableNotice from '../components/StudioUnavailableNotice'
@@ -17,7 +18,7 @@ import PushPermissionPrompt from '../../../components/ui/PushPermissionPrompt'
  * chrome and logout belong to the shell, not to this page.
  */
 export default function TeacherDashboardLive() {
-  const { userProfile } = useAuth()
+  const { userProfile, currentUser } = useAuth()
   const navigate = useNavigate()
   const data = useTeacherDashboardData()
   // Display-only plan badge for the mobile hero ('Free' | 'Pro' | 'Max') —
@@ -42,6 +43,16 @@ export default function TeacherDashboardLive() {
   }, [])
 
   const greeting = resolveGreeting({ hour, firstName: data.teacher.firstName })
+
+  // A NEW account meets the first-lesson-plan welcome card before the tour.
+  const createdAtMs = accountCreatedMs({ profile: userProfile, user: currentUser })
+  const welcome = useMemo(
+    () => ({
+      firstName: data.teacher.firstName,
+      newAccount: isNewAccount({ createdAtMs, nowMs: Date.now() }),
+    }),
+    [data.teacher.firstName, createdAtMs],
+  )
 
   const handleContinue = () => {
     navigate(data.lastOpened ? data.lastOpened.to : '/teacher/lesson-plans/new')
@@ -86,6 +97,7 @@ export default function TeacherDashboardLive() {
         activity={data.activity}
         loading={data.loading}
         onRetryFeed={data.reload}
+        welcome={welcome}
       />
     </>
   )
