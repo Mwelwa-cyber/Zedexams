@@ -743,3 +743,692 @@ g.g7eng_n_2_3 = {
   },
 }
 
+g.g7eng_n_2_4 = {
+  noteKey: 'g7eng_n_2_4',
+  title: '2.4 Using References: Dictionary and Index',
+  grade: '7',
+  subject: 'English',
+  minutesPerPeriod: 40,
+  outcomes: [
+    'Put words in alphabetical order to the second and third letter.',
+    'Find words quickly in a dictionary using guide words.',
+    'Read a dictionary entry and choose the right meaning.',
+    'Use a table of contents, an index and a glossary to find information.',
+  ],
+  bigIdeas: [
+    'A reference book is for looking things up, not for reading from start to end.',
+    'Alphabetical order and guide words make searching fast.',
+    'Contents is at the front in page order. Index and glossary are at the back.',
+  ],
+  keyWords: ['reference book', 'alphabetical order', 'dictionary', 'guide words', 'entry', 'part of speech', 'table of contents', 'index', 'glossary'],
+  needs: [
+    'A dictionary or a few pages from one, if the school has it',
+    'A Grade 7 textbook that has a contents page and an index',
+    'Word cards for the alphabetical order game (Period 1)',
+  ],
+  periods: [
+    {
+      label: 'Period 1',
+      title: 'Alphabetical order and guide words',
+      background: [
+        'A reference book helps you find information quickly. You do not read it from the first page to the last. Dictionaries, atlases and encyclopaedias are reference books.',
+        'Alphabetical order puts words in the order of the letters A to Z. The rules in the note: look at the first letter; if the first letters are the same, look at the second; if the first two are the same, look at the third; a short word comes before a longer word that starts the same way (farm, farmer, farming).',
+        'Examples from the note: banana, maize, sugar; cassava, cotton, cucumber; maize, mango, mat; Kabwe, Kafue, Kasama (the third letters b, f, s decide).',
+        'At the top of each dictionary page are two guide words. The left one is the first word on the page and the right one is the last. If your word fits between them alphabetically, it is on that page.',
+        'From the note: for guide words garden … gate, goat is not on the page, because go comes after ga. For give … gold, goat is on the page. For golf … grape, goat is not on the page, because goa comes before gol.',
+        'Tip from the note: open the dictionary near the right part. A to F is near the front, G to P in the middle, Q to Z near the back.',
+      ],
+      say: [
+        'A dictionary is a book we look things up in, not read like a story.',
+        'When the first letters are the same, look at the next letter, and the next.',
+        'Guide words tell us if our word is on this page or if we should turn forward or back.',
+      ],
+      steps: steps(
+        'Ask: when you meet a new word in a story, do you guess, ask someone or look it up? Take some answers.',
+        'Teach alphabetical order with the four rules and the examples. Then guide words, with the three examples for goat. Then the tip about where to open the dictionary.',
+        'Word cards. Groups get cards with town names or words and put them in alphabetical order. Then use the guide-word questions below.',
+        'Exit question.'
+      ),
+      ask: [
+        { q: 'What do we look at if two words begin with the same letter?', a: 'The second letter, and then the third if needed.' },
+        { q: 'What are guide words?', a: 'The two words at the top of a dictionary page, showing the first and last word on that page.' },
+        { q: 'Which comes first, farm or farmer?', a: 'Farm. A short word comes before a longer word that starts the same way.' },
+        { q: 'Where would you open the dictionary to find “zebra”?', a: 'Near the back, because Q to Z is near the back.' },
+      ],
+      activity: {
+        title: 'Order the words and use guide words',
+        rows: [
+          { q: 'Put in order: Ndola, Chipata, Solwezi, Choma, Kabwe', a: 'Chipata, Choma, Kabwe, Ndola, Solwezi' },
+          { q: 'Which comes first: study, stone, stamp?', a: 'stamp (third letters a, o, u)' },
+          { q: 'Which comes first: mango, maize, map?', a: 'maize (third letters i, n, p)' },
+          { q: 'Guide words “lamp” and “leaf”. Is “lazy” on the page?', a: 'Yes. la-z comes after la-m and before le.' },
+          { q: 'Guide words “farm” and “feast”. Is “father” on the page?', a: 'Yes. fa-t comes after fa-r and before fe.' },
+          { q: 'Guide words “sand” and “school”. Is “salt” on the page?', a: 'No. sa-l comes before sa-n, so turn back.' },
+        ],
+      },
+      exit: {
+        q: 'Put in order: dog, goat, cat.',
+        a: 'cat, dog, goat',
+      },
+      reteach: 'Write three words with the same first letter on the board, such as chair, chalk, chat. Draw a line under the first different letter in each.',
+      help: 'Give the learner a card with the alphabet on it and let them tick each letter as they compare two words.',
+      stretch: 'Put these in order and say which letter decided it: chain, chair, chalk, chat. (chain, chair, chalk, chat. All start with cha. The fourth letters are i, i, l, t, so chain and chair come first. Chain and chair both have chai, so the fifth letter decides: n comes before r.)',
+    },
+    {
+      label: 'Period 2',
+      title: 'Reading a dictionary entry and choosing the meaning',
+      background: [
+        'An entry is a word in the dictionary together with all the information about it. It gives the spelling, how to say it, the part of speech, the meanings and often an example sentence.',
+        'The note’s sample entry for harvest: harvest, then the pronunciation, then n. (noun) with its plural harvests; meaning 1, the time of year when crops are gathered, with the example “The maize harvest is in April”; meaning 2, the amount of crops gathered; then v. (verb) with harvested and harvesting, meaning to gather crops.',
+        'Short forms: n. for noun, v. for verb, adj. for adjective.',
+        'Many words have more than one meaning. Read the sentence where you found the word, then choose the meaning that fits.',
+        'From the note: bank has 1 land beside a river and 2 a place that keeps money. “We sat on the bank of the Kafue River” uses meaning 1. Bark has 1 the outer cover of a tree and 2 the sound a dog makes. “The dog began to bark at night” uses meaning 2. Light has 1 not heavy and 2 brightness. “The bag of sugar is light” uses meaning 1.',
+        'Common mistake: taking the first meaning in the dictionary without reading the sentence.',
+      ],
+      say: [
+        'A dictionary entry is like a small card full of information about one word.',
+        'Do not stop at the first meaning. Read the sentence and choose the one that fits.',
+        'The short forms n., v. and adj. tell us the kind of word.',
+      ],
+      steps: steps(
+        'Quick revision: put three words in alphabetical order on the board and ask which guide words would match.',
+        'Show the harvest entry and name each part with the table. Then teach choosing the meaning with bank, bark and light, and read the mistake box.',
+        'Meaning match. Read each sentence below. Groups choose the right meaning number, or write the meaning in their own words.',
+        'Exit question.'
+      ),
+      ask: [
+        { q: 'Name four things a dictionary entry can tell you about a word.', a: 'Any four: spelling, pronunciation, part of speech, meanings, example sentence, plural or other forms.' },
+        { q: 'What does n. mean in an entry?', a: 'Noun.' },
+        { q: 'Why should you read the whole sentence before choosing a meaning?', a: 'Many words have more than one meaning, and only one fits your sentence.' },
+        { q: 'In “We fished from the bank of the river”, which meaning of bank fits?', a: 'Land beside a river.' },
+      ],
+      activity: {
+        title: 'Which meaning fits?',
+        rows: [
+          { q: '“We sat on the bank of the Kafue River.” (1 land beside a river, 2 a place that keeps money)', a: 'Meaning 1' },
+          { q: '“The dog began to bark at night.” (1 outer cover of a tree, 2 the sound a dog makes)', a: 'Meaning 2' },
+          { q: '“The bag of sugar is light.” (1 not heavy, 2 brightness from the sun or a lamp)', a: 'Meaning 1' },
+          { q: '“The bat flew out of the cave at night.” (1 a wooden stick used in games, 2 a small flying animal)', a: 'Meaning 2' },
+          { q: 'In the harvest entry, what does the abbreviation v. tell you?', a: 'That harvest can also be a verb, meaning to gather crops.' },
+        ],
+      },
+      exit: {
+        q: 'Why is it wrong to take the first meaning in the dictionary every time?',
+        a: 'The first meaning may not fit your sentence. Read the sentence and choose the one that makes sense.',
+      },
+      reteach: 'Write the word bank on the board with its two meanings. Say two sentences and ask the class to show 1 or 2 with their fingers.',
+      help: 'Give the learner the entry parts table so they can point to each part of the harvest entry.',
+      stretch: 'Write two sentences that use the word light in two different meanings. (Model answer: The bag is light. The light from the lamp is bright.)',
+    },
+    {
+      label: 'Period 3',
+      title: 'Table of contents, index and glossary',
+      background: [
+        'The table of contents is at the front of a book. It lists the chapters in order, with the page where each one starts.',
+        'The note’s sample contents page: 1 Governance and democracy, page 1; 2 Our natural resources, 19; 3 Population and settlement, 34; 4 Health and disease, 45; 5 Trade and transport, 60.',
+        'The index is at the back. It lists smaller topics in alphabetical order with every page where each is found. Some topics have sub-entries. Sample: cholera 47, 50; Constitution 12–15; copper 21, 24, 63; elections 8–10; malaria 45–46; transport 60 with railways 61, 64 and roads 62.',
+        'A dash between page numbers means all the pages in between: 12–15 means pages 12, 13, 14 and 15.',
+        'A glossary is a list at the back of a book of special words used in that book, with their meanings. It explains only the key words of that book, not every word.',
+        'Which to use: find where a chapter starts, the table of contents; find every page about one small topic, the index; find the meaning of a key word in this book, the glossary; find the meaning, spelling or pronunciation of any word, a dictionary.',
+      ],
+      say: [
+        'Contents is at the front, in page order. Index is at the back, in alphabetical order.',
+        'A glossary explains the key words of one book.',
+        'Pick the tool for the job.',
+      ],
+      steps: steps(
+        'Hold up a textbook. Ask where the contents page is and where the index is. Let learners find them.',
+        'Teach the contents page with the sample table, then the index with the dash tip and the sub-entries, then the glossary. Finish with the table “I want to … use the …” and the key idea.',
+        'Treasure hunt. Learners use the sample tables, or a real textbook, to answer the questions below.',
+        'Exit question.'
+      ),
+      ask: [
+        { q: 'Where is the table of contents, and how is it arranged?', a: 'At the front of the book, in the order of the chapters, with page numbers.' },
+        { q: 'Where is the index, and how is it arranged?', a: 'At the back, in alphabetical order.' },
+        { q: 'What does “malaria 45–46” mean?', a: 'Malaria is on pages 45 and 46.' },
+        { q: 'What does a glossary explain?', a: 'The key words used in that book.' },
+      ],
+      activity: {
+        title: 'Treasure hunt with the sample pages',
+        rows: [
+          { q: 'On which page does the chapter on trade and transport start?', a: 'Page 60' },
+          { q: 'On which page does Chapter 3 start?', a: 'Page 34' },
+          { q: 'You want every page that mentions copper. Which part of the book do you use?', a: 'The index (pages 21, 24, 63)' },
+          { q: 'Which pages does “elections 8–10” cover?', a: 'Pages 8, 9 and 10' },
+          { q: 'Which pages are about railways?', a: 'Pages 61 and 64' },
+          { q: 'You meet a special word in your Science book. Where do you look first?', a: 'The glossary at the back' },
+        ],
+      },
+      exit: {
+        q: 'Give two differences between a table of contents and an index.',
+        a: 'The table of contents is at the front and lists chapters in page order. The index is at the back and lists smaller topics in alphabetical order, often with several page numbers.',
+      },
+      reteach: 'Draw two boxes on the board, one for the front of a book and one for the back. Write contents, index and glossary in the right box.',
+      help: 'Give the learner a real textbook open at the contents page and ask them to find three chapter pages.',
+      stretch: 'Write two questions that need the index and two that need the contents page. (Model answer: Index: Where is cholera? Where is copper? Contents: Which page does Chapter 2 start on? Where does Health and disease start?)',
+    },
+  ],
+  examples: [
+    'The class register, where names are in alphabetical order.',
+    'Looking up an unknown word from a story in the dictionary.',
+    'Using the contents page of the Social Studies book to find a chapter.',
+    'Using the index of a Science book to find every page about malaria.',
+    'Finding a key word in the glossary at the back of a textbook.',
+  ],
+  mixups: [
+    { wrong: 'Only the first letter matters in alphabetical order.', right: 'If the first letters are the same, look at the second, then the third: Kabwe, Kafue, Kasama.' },
+    { wrong: 'The first meaning in the dictionary is always the right one.', right: 'Read every meaning and choose the one that fits your sentence.' },
+    { wrong: 'The index is at the front of the book.', right: 'The table of contents is at the front. The index is at the back.' },
+    { wrong: '“45–46” means the number 4546.', right: 'It means pages 45 and 46, and all the pages in between.' },
+    { wrong: 'A glossary explains every word in the book.', right: 'It explains only the key words of that book.' },
+  ],
+  answers: {
+    quiz: [
+      { letter: 'B', text: 'cat, dog, goat' },
+      { letter: 'B', text: 'chain' },
+      { letter: 'B', text: 'guide words' },
+      { letter: 'A', text: 'father' },
+      { letter: 'B', text: 'noun' },
+      { letter: 'B', text: 'at the front of the book' },
+      { letter: 'B', text: 'in alphabetical order' },
+      { letter: 'A', text: 'glossary' },
+      { letter: 'B', text: 'land beside a river' },
+      { letter: 'C', text: 'pages 45 and 46' },
+    ],
+    sectionChecks: [
+      'maize (third letters i, n, p).',
+      'the index (copper is a small topic listed A to Z).',
+      'lazy (la-z comes after lamp and before leaf).',
+    ],
+    quickChecks: [
+      'Chipata, Choma, Kabwe, Ndola, Solwezi.',
+      'Any four: spelling, pronunciation, part of speech, meaning(s), example sentence, plural or other forms.',
+      'Meaning 2, a small flying animal.',
+      'The table of contents is at the front and lists chapters in page order. The index is at the back and lists smaller topics in alphabetical order, often with several page numbers each.',
+    ],
+  },
+}
+
+g.g7eng_n_2_5 = {
+  noteKey: 'g7eng_n_2_5',
+  title: '2.5 Formal Letters',
+  grade: '7',
+  subject: 'English',
+  minutesPerPeriod: 40,
+  outcomes: [
+    'Know when to write a formal letter.',
+    'Lay out a formal letter correctly with all eight parts.',
+    'Use polite, formal language and avoid slang.',
+    'Match the right closing to the right salutation.',
+  ],
+  bigIdeas: [
+    'A formal letter has a fixed layout and examiners give marks for every part.',
+    'No name in the greeting means Yours faithfully. A name means Yours sincerely.',
+    'Formal language is polite, in full sentences, with no slang or short forms.',
+  ],
+  keyWords: ['formal letter', 'informal letter', 'salutation', 'reference', 'recipient', 'closing', 'signature', 'introduction', 'conclusion'],
+  needs: [
+    'The eight parts written on strips of paper, one set per group (Period 1)',
+    'Chalk and board to draw the layout',
+    'Exercise books for the letter',
+  ],
+  periods: [
+    {
+      label: 'Period 1',
+      title: 'Formal or informal, and the eight parts',
+      background: [
+        'A formal letter is a serious letter to someone you do not know well or a person in charge. We write one when we want something done, when we complain, when we apply for something or when we write to a person in authority. Examiners give marks for every part of the layout.',
+        'An informal letter is a friendly letter to someone you know well, such as a friend or relative. It has only your address, a greeting like Dear Chanda, chatty language and an ending like Your friend.',
+        'A formal letter has two addresses, a greeting like Dear Sir/Madam or Dear Mr Phiri, a reference line, polite and serious language and a closing of Yours faithfully or Yours sincerely.',
+        'The eight parts in order: your address at the top right with the date under it; the recipient’s title and address on the left; the salutation; the reference line (RE: and the subject in capital letters, underlined); the introduction; the main body (one paragraph for each main point); the conclusion; the closing, signature and full name.',
+        'Write the date in full, for example 14 March 2026, and not 14/3/26.',
+        'The sample letter in the note is from a Grade 7 learner at Kalingalinga Primary School to the Council Secretary, Lusaka City Council, asking for the road to the school to be repaired. The note says its address is made up for practice.',
+      ],
+      say: [
+        'When we write to a person in charge, we must follow a fixed layout.',
+        'Formal means polite and serious. A friend’s letter is informal.',
+        'Learn the eight parts in order. Each has its place on the page.',
+      ],
+      steps: steps(
+        'Ask: is there something at your school or in your community you would like a person in charge to fix? Who would you write to?',
+        'Compare formal and informal letters with the table. Then draw the layout on the board and go through the eight parts in order. Use the sample letter to point to each part. Read the date tip.',
+        'Layout strips. Groups put the eight strips in the right order, then say where on the page each goes. Check with the answers below.',
+        'Exit question.'
+      ),
+      ask: [
+        { q: 'When do we write a formal letter?', a: 'When we want something done, complain, apply for something or write to a person in authority.' },
+        { q: 'Where do you write your own address and the date?', a: 'At the top right, with the date under the address.' },
+        { q: 'Where does the recipient’s address go?', a: 'On the left, a little lower, above the salutation.' },
+        { q: 'What does the reference line do?', a: 'It tells the reader what the letter is about. It starts with RE: and is in capital letters and underlined.' },
+      ],
+      activity: {
+        title: 'Put the eight parts in order',
+        rows: [
+          { q: 'Part 1', a: 'Your address (top right) with the date under it' },
+          { q: 'Part 2', a: 'The recipient’s title and address (left)' },
+          { q: 'Part 3', a: 'The salutation, for example Dear Sir/Madam,' },
+          { q: 'Part 4', a: 'The reference line, RE: and the subject in capital letters, underlined' },
+          { q: 'Part 5', a: 'The introduction: why you are writing' },
+          { q: 'Part 6', a: 'The main body: one paragraph for each main point' },
+          { q: 'Part 7', a: 'The conclusion: what you would like to happen, and a thank you' },
+          { q: 'Part 8', a: 'The closing, your signature and your full name' },
+        ],
+      },
+      exit: {
+        q: 'Which needs a formal letter: telling a cousin about a holiday, or asking the District Council to repair a bridge?',
+        a: 'Asking the District Council to repair a bridge, because the council is a body in authority.',
+      },
+      reteach: 'Draw an empty letter on the board with boxes and write the name of each part in its box as you read the note.',
+      help: 'Give the learner the sample letter and ask them to underline each of the eight parts in a different line.',
+      stretch: 'Write a good reference line for a letter asking the head teacher to start a school garden. (RE: REQUEST TO START A SCHOOL GARDEN)',
+    },
+    {
+      label: 'Period 2',
+      title: 'Closings, formal language and writing a letter',
+      background: [
+        'Matching the greeting and the closing: Dear Sir, Dear Madam or Dear Sir/Madam end with Yours faithfully. Dear Mr Mwale, Dear Mrs Tembo or Dear Ms Lungu end with Yours sincerely.',
+        'Key idea in the note: no name means Yours faithfully; a name means Yours sincerely. Only Yours has a capital letter, and there is no apostrophe.',
+        'A formal letter must be polite and serious, in full sentences, with no short forms or slang. The note’s pairs: Hi Sir! becomes Dear Sir; I’m writing coz becomes I am writing because; The road is so bad, it’s crazy becomes The road is in a very poor condition; Fix it quick, please becomes We kindly request that it be repaired as soon as possible; Bye for now! becomes Thank you for your time.',
+        'Useful openings from the note: I am writing to ask …, I am writing to complain about …, I would like to apply for … Useful endings: I look forward to your reply. Thank you for considering my request.',
+        'Plan before you write: who am I writing to; what is it about; what are my points; what do I want; check addresses, date, matching closing, signature, full name and spelling.',
+        'Keep paragraphs short. Three or four short paragraphs are better than one long one.',
+      ],
+      say: [
+        'No name in the greeting, Yours faithfully. A name, Yours sincerely.',
+        'Be polite, even when you are complaining.',
+        'Plan first, write second, check last.',
+      ],
+      steps: steps(
+        'Write “Dear Sir,” and “Dear Mrs Banda,” on the board. Ask the class which closing each needs.',
+        'Teach the matching table and the key idea. Then formal against informal wording with the table of five pairs. Then the five-step plan.',
+        'Write the letter. Each learner writes a formal letter to the head teacher asking for something small, such as sports balls. They use all eight parts. Swap with a partner and check the eight parts. Use the activity answers to correct.',
+        'Exit question.'
+      ),
+      ask: [
+        { q: 'Which closing goes with “Dear Sir/Madam”?', a: 'Yours faithfully, with a small f.' },
+        { q: 'Which closing goes with “Dear Mrs Banda”?', a: 'Yours sincerely.' },
+        { q: 'Why is “Hi Sir!” wrong in a formal letter?', a: 'It is too casual. Use “Dear Sir,”.' },
+        { q: 'How should you write the date in a formal letter?', a: 'In full, for example 14 March 2026, not 14/3/26.' },
+      ],
+      activity: {
+        title: 'Closing and formal language',
+        rows: [
+          { q: 'Dear Madam, … ends with?', a: 'Yours faithfully,' },
+          { q: 'Dear Mr Chanda, … ends with?', a: 'Yours sincerely,' },
+          { q: 'Rewrite formally: I’m writing coz our classroom roof leaks big time.', a: 'I am writing because the roof of our classroom leaks badly.' },
+          { q: 'Rewrite formally: Fix it quick, please.', a: 'We kindly request that it be repaired as soon as possible.' },
+          { q: 'Write a reference line for a request for more desks.', a: 'RE: REQUEST FOR MORE DESKS (model answer)' },
+        ],
+      },
+      exit: {
+        q: 'Correct this closing: “Dear Sir, … Yours Sincerely,”',
+        a: 'Dear Sir has no name, so the closing is “Yours faithfully,” with a small f.',
+      },
+      reteach: 'Write two greetings on the board, one with a name and one without. Draw an arrow from each to its closing.',
+      help: 'Give the learner the table of five informal and formal pairs and let them copy two into their letter.',
+      stretch: 'Write a polite opening and a polite ending for a letter to the District Education Board Secretary asking for more desks. (Model answer: I am writing to ask for more desks for our school. … I look forward to your reply. Thank you for considering my request.)',
+    },
+  ],
+  examples: [
+    'A letter to the headteacher asking for a library corner.',
+    'A letter to the District Council asking for a bridge or road to be repaired.',
+    'A letter to the District Education Board Secretary asking for more desks.',
+    'An application to be a school prefect.',
+    'A letter to a newspaper editor about litter in the market.',
+  ],
+  mixups: [
+    { wrong: 'Dear Sir, … Yours Sincerely,', right: 'Dear Sir has no name, so it takes Yours faithfully, and only Yours has a capital letter.' },
+    { wrong: 'I’m writing coz the toilets are disgusting and you must fix them now!!', right: 'Be polite and use full forms: “I am writing to inform you that the toilets are in a poor condition. We kindly ask that they be repaired.”' },
+    { wrong: 'Writing the date as 14/3/26 in a formal letter.', right: 'Write it in full: 14 March 2026.' },
+    { wrong: 'The recipient’s address goes at the top right.', right: 'Your address goes at the top right. The recipient’s is on the left, above Dear Sir/Madam.' },
+    { wrong: 'Leaving out the reference line.', right: 'A formal letter has a reference line, RE: and the subject in capital letters.' },
+  ],
+  answers: {
+    quiz: [
+      { letter: 'B', text: 'At the top right' },
+      { letter: 'B', text: 'Dear Sir/Madam,' },
+      { letter: 'B', text: 'Yours faithfully,' },
+      { letter: 'B', text: 'Yours sincerely,' },
+      { letter: 'C', text: 'Yours faithfully,' },
+      { letter: 'B', text: 'The subject of the letter' },
+      { letter: 'C', text: 'A letter applying to be a school prefect' },
+      { letter: 'C', text: 'I am writing to inform you that the toilets need repair.' },
+      { letter: 'A', text: 'On the left, above the salutation' },
+      { letter: 'C', text: 'Your signature and full name' },
+    ],
+    sectionChecks: [
+      'Yours faithfully, (small f).',
+      'It tells the reader what the letter is about.',
+      'We kindly request that you send us some books.',
+    ],
+    quickChecks: [
+      'Your address and date; recipient’s address; salutation; reference; introduction; main body; conclusion; closing, signature and full name.',
+      'I am writing because the roof of our classroom leaks badly.',
+      'RE: REQUEST TO START A SCHOOL GARDEN',
+      'Check: your address and date top right; the DEBS’s address on the left; Dear Sir/Madam; RE: REQUEST FOR MORE DESKS; why you are writing; the problem and its effects; a polite request and thanks; Yours faithfully, signature and full name.',
+    ],
+  },
+}
+
+g.g7eng_n_2_6 = {
+  noteKey: 'g7eng_n_2_6',
+  title: '2.6 Adverbs',
+  grade: '7',
+  subject: 'English',
+  minutesPerPeriod: 40,
+  outcomes: [
+    'Identify adverbs and the verbs they describe.',
+    'Form adverbs of manner from adjectives with the right spelling.',
+    'Use adverbs of time, place, frequency and degree in the right position.',
+    'Compare adverbs and use well, fast and hard correctly.',
+  ],
+  bigIdeas: [
+    'An adverb tells us how, when, where, how often or how much.',
+    'Good is an adjective; well is the adverb.',
+    'Adverbs of frequency go before the main verb but after am, is, are, was and were.',
+  ],
+  keyWords: ['adverb', 'verb', 'manner', 'frequency', 'degree', 'modify', 'comparative', 'superlative'],
+  needs: [
+    'Board and chalk',
+    'Cards with adjectives for the -ly game (Period 1)',
+    'Slips with frequency words for the line-up (Period 2)',
+  ],
+  periods: [
+    {
+      label: 'Period 1',
+      title: 'What adverbs tell us, and adverbs of manner',
+      background: [
+        'An adverb tells us more about a verb. It answers: how? when? where? how often? how much? In “The lion roared loudly last night”, loudly and last night add detail.',
+        'The kinds in the note: manner (how: quickly, carefully, loudly, well), time (when: now, today, yesterday, soon, later), place (where: here, there, outside, everywhere, upstairs), frequency (how often: always, usually, often, sometimes, never) and degree (how much: very, too, quite, almost, extremely).',
+        'Most adverbs of manner are made by adding -ly to an adjective. The spelling rules in the note: most words add -ly (quick, quickly; careful, carefully); consonant + y changes y to i (happy, happily; easy, easily; angry, angrily); words ending in -le drop the e and add -y (gentle, gently; simple, simply; terrible, terribly); words ending in -ll add -y (full, fully; dull, dully); words ending in -ic add -ally (basic, basically; tragic, tragically).',
+        'Careful has one l but carefully has two.',
+        'Irregular adverbs do not end in -ly: good, well; fast, fast; hard, hard; late, late; early, early. Natasha writes well. The bus moved fast. Joseph works hard.',
+        'Common mistakes: “He sings good” should be “He sings well”. “Chileshe worked hardly” should be “worked hard”. Hardly means almost not: “I could hardly see” means I could almost not see.',
+      ],
+      say: [
+        'An adverb tells us more about the action.',
+        'Ask the verb a question: how, when, where, how often, how much?',
+        'Good describes a thing. Well describes how something is done.',
+      ],
+      steps: steps(
+        'Ask learners to say how they came to school today: slowly, quickly, happily? They have just used an adverb.',
+        'Teach the five questions and kinds with the table. Then the -ly rules, one by one with the examples. Then the irregular adverbs and the two mistake boxes.',
+        'Make an adverb. Groups get adjective cards, write the adverb and use it in a sentence. Then do the good/well sort below.',
+        'Exit question.'
+      ),
+      ask: [
+        { q: 'What questions does an adverb answer?', a: 'How? When? Where? How often? How much?' },
+        { q: 'How do you change happy into an adverb?', a: 'Change y to i and add -ly: happily.' },
+        { q: 'What is the adverb of good?', a: 'Well.' },
+        { q: 'What does “hardly” mean?', a: 'Almost not. It is not the adverb of hard.' },
+      ],
+      activity: {
+        title: 'Make the adverb',
+        rows: [
+          { q: 'loud', a: 'loudly' },
+          { q: 'happy', a: 'happily' },
+          { q: 'gentle', a: 'gently' },
+          { q: 'careful', a: 'carefully' },
+          { q: 'full', a: 'fully' },
+          { q: 'Chipo works (hard / hardly) and she writes (good / well).', a: 'hard, well' },
+        ],
+      },
+      exit: {
+        q: 'Find the adverb: “Mutinta sang beautifully at assembly.”',
+        a: 'beautifully (it tells how she sang)',
+      },
+      reteach: 'Act a verb, such as walking, in two ways. Ask the class how you did it, then write the adverb next to the verb.',
+      help: 'Give the learner the five spelling rules on a card with one example each.',
+      stretch: 'Change into adverbs and use two in sentences: simple, terrible, basic, angry. (simply, terribly, basically, angrily. Model answer: She angrily closed the door. He explained it simply.)',
+    },
+    {
+      label: 'Period 2',
+      title: 'Time, place, frequency, degree and comparing adverbs',
+      background: [
+        'Adverbs of time and place: We will travel to Livingstone tomorrow. The rains came early this year. Please wait outside. The goats wandered everywhere. Adverbs of time often go at the beginning or end of the sentence: Yesterday, we visited Grandma. We visited Grandma yesterday.',
+        'Adverbs of frequency go before the main verb but after am, is, are, was and were. The scale in the note: always (every time), usually (most of the time), often (many times), sometimes (now and then), never (not at all).',
+        'Examples: Mwila always eats nshima for supper. We sometimes go to the market on Saturday. My brother is never late. Mistake: “I go always to church” should be “I always go to church”.',
+        'Adverbs of degree tell us how much. They often modify an adjective or another adverb: very cold, too heavy, quite fast, almost finished.',
+        'Comparing adverbs: short adverbs take -er and -est (fast, faster, the fastest; hard, harder, the hardest). Adverbs ending in -ly take more and most (quickly, more quickly, the most quickly). Well and badly are irregular: well, better, the best; badly, worse, the worst.',
+        'Key idea: short adverbs take -er/-est. -ly adverbs take more/most. Well and badly are irregular.',
+      ],
+      say: [
+        'Where does the adverb go? Before the main verb, but after is, am, are, was and were.',
+        'Short adverbs take -er. Long ones take more.',
+        'Better and worse do not follow the rules.',
+      ],
+      steps: steps(
+        'Quick revision: write four adjectives on the board and ask for the adverb of each.',
+        'Teach time and place with examples, then frequency with the scale and the position rule. Then degree. Finally comparing adverbs with the table and the key idea.',
+        'Frequency line-up. Five learners hold slips: always, usually, often, sometimes, never. The class says how often they eat nshima or walk to school, and the learners point. Then do the sentence work below.',
+        'Exit question.'
+      ),
+      ask: [
+        { q: 'Where do adverbs of frequency go in a sentence?', a: 'Before the main verb, but after am, is, are, was and were.' },
+        { q: 'What does an adverb of degree tell us?', a: 'How much or how strongly, for example very, too, quite and almost.' },
+        { q: 'What is the comparative of quickly?', a: 'more quickly.' },
+        { q: 'What are the comparative and superlative of well?', a: 'better and the best.' },
+      ],
+      activity: {
+        title: 'Place and compare',
+        rows: [
+          { q: 'Choose: Kondwani always is late / Kondwani is always late.', a: 'Kondwani is always late.' },
+          { q: 'Put the adverb in place: (often) My father reads the newspaper.', a: 'My father often reads the newspaper.' },
+          { q: 'Choose: We never eat meat on Fridays / We eat never meat on Fridays.', a: 'We never eat meat on Fridays.' },
+          { q: 'Chanda ran (fast) than Bwalya.', a: 'faster' },
+          { q: 'Bupe writes (neatly) than her brother.', a: 'more neatly' },
+          { q: '“The tea is too hot.” What kind of adverb is too?', a: 'Degree' },
+        ],
+      },
+      exit: {
+        q: 'Write a sentence with an adverb of frequency and underline it.',
+        a: 'Model answer: I usually wake up at six. (usually)',
+      },
+      reteach: 'Draw a line with the five frequency words from always to never. Write one sentence for each word about the class.',
+      help: 'Give the learner the position rule on a card with two examples and ask them to find the main verb first.',
+      stretch: 'Write three sentences about your morning, with an adverb of manner, one of time and one of frequency. (Model answer: I usually wake up at six. I washed quickly. Today, I walked to school with my sister.)',
+    },
+  ],
+  examples: [
+    'Mutinta sang beautifully at assembly.',
+    'Mwila always eats nshima for supper.',
+    'We will travel to Livingstone tomorrow.',
+    'Joseph works hard and Natasha writes well.',
+    'The tea is too hot to drink.',
+  ],
+  mixups: [
+    { wrong: 'He sings good. / She did good in the test.', right: 'Good is an adjective. Use the adverb well: “He sings well.” “She did well in the test.”' },
+    { wrong: 'Chileshe worked hardly for the exam.', right: 'Hardly means almost not. Use hard: “Chileshe worked hard for the exam.”' },
+    { wrong: 'I go always to church on Sunday.', right: 'Put the adverb of frequency before the main verb: “I always go to church on Sunday.”' },
+    { wrong: 'carefuly or happyly', right: 'careful + ly = carefully (two l’s); happy becomes happily.' },
+    { wrong: 'Bupe writes neatlier than her brother.', right: 'Adverbs ending in -ly take more: “more neatly”.' },
+  ],
+  answers: {
+    quiz: [
+      { letter: 'B', text: 'verb' },
+      { letter: 'C', text: 'happily' },
+      { letter: 'B', text: 'gently' },
+      { letter: 'B', text: 'carefully' },
+      { letter: 'B', text: 'well' },
+      { letter: 'B', text: 'Mutale works hard.' },
+      { letter: 'B', text: 'I often visit my aunt.' },
+      { letter: 'A', text: 'yesterday' },
+      { letter: 'B', text: 'faster' },
+      { letter: 'C', text: 'degree' },
+    ],
+    sectionChecks: [
+      'slowly (it tells how the old man walked).',
+      'Kondwani is always late. (after is)',
+      'well (it tells how Mapalo did the test).',
+    ],
+    quickChecks: [
+      'loudly, happily, gently, carefully, fully.',
+      'Chipo works hard and she writes well.',
+      'My father often reads the newspaper.',
+      'Model answer: I usually wake up at six. I washed quickly. Today, I walked to school with my sister.',
+    ],
+  },
+}
+
+g.g7eng_n_3_1 = {
+  noteKey: 'g7eng_n_3_1',
+  title: '3.1 Drama and Messages',
+  grade: '7',
+  subject: 'English',
+  minutesPerPeriod: 40,
+  outcomes: [
+    'Read and follow a simple play script with stage directions.',
+    'Perform using voice projection, stress, articulation and gestures.',
+    'Pass on a spoken message correctly.',
+    'Write a short, clear message that answers who, what, when and where.',
+  ],
+  bigIdeas: [
+    'A script has a fixed layout: name, colon, words, with stage directions in brackets.',
+    'A good actor uses the voice and the body together.',
+    'A message must be short, clear and complete.',
+  ],
+  keyWords: ['script', 'character', 'stage directions', 'projection', 'articulation', 'message', 'mime', 'rehearse', 'dialogue'],
+  needs: [
+    'The script “The Lost Goat” written on the board or copied for groups',
+    'Slips of paper for written messages (Period 2)',
+    'An empty space at the front of the class for acting',
+  ],
+  periods: [
+    {
+      label: 'Period 1',
+      title: 'Scripts and acting well',
+      background: [
+        'A play is a story acted out for an audience. The actors speak the words written in the script.',
+        'The parts of a play in the note: the title; the characters (listed at the top); a scene (one part that happens in one place and time); the dialogue (the words the characters say); the stage directions (words in brackets that tell actors what to do); and the audience.',
+        'In a script, the character’s name comes first, then a colon, then the words they say. No speech marks are used. Stage directions are in brackets and are not read aloud.',
+        'The sample script in the note, “The Lost Goat”, has Grandmother, Chanda, Natasha and Mr Banda outside Grandmother’s house in the morning.',
+        'Acting skills: voice projection (deep breath, loud enough for the back row, not shouting); articulation (every word clear); stress (the important word a little stronger); pace (slow enough to be understood, with a pause before important lines); facial expression; gestures.',
+        'Stress changes meaning. “I did not take the goat” changes with the stressed word: I (someone else took it), goat (I took something else), not (a strong no). A mime tells the story with actions only, no words. Always face the audience, or stand sideways. Getting ready: read the script, learn your lines, rehearse, then perform.',
+      ],
+      say: [
+        'A play is a story we act out, so we use our voice, our face and our body.',
+        'In a script we write the name, a colon, then the words, with no speech marks.',
+        'Never turn your back to the audience.',
+      ],
+      steps: steps(
+        'Ask: have you acted in a play at assembly, or watched a drama on television? What made the best actor stand out?',
+        'Teach the parts of a play with the table. Read “The Lost Goat” aloud, naming each part as you meet it. Show script layout with the key idea and the mistake box. Then teach the six acting skills, stress and mime.',
+        'Act the script. Groups of four read and act “The Lost Goat” using stage directions, then try it again with better projection. Then the script-writing practice below.',
+        'Exit question.'
+      ),
+      ask: [
+        { q: 'What comes after a character’s name in a script?', a: 'A colon. There are no speech marks.' },
+        { q: 'What are stage directions and how are they written?', a: 'Words in brackets that tell actors what to do or how to speak. They are not read aloud.' },
+        { q: 'What is voice projection?', a: 'Speaking loudly and clearly enough for people at the back to hear. It is not shouting.' },
+        { q: 'What is a mime?', a: 'A story told with actions only and no words.' },
+      ],
+      activity: {
+        title: 'Turn it into script form',
+        rows: [
+          { q: 'Mutale said to her friend, “Let us go to the river.”', a: 'Mutale: Let us go to the river.' },
+          { q: 'Chanda said, “I tied it to the mango tree.”', a: 'Chanda: I tied it to the mango tree.' },
+          { q: 'In “Grandmother: (worried) Chanda!”, which part is the stage direction?', a: '(worried)' },
+          { q: 'Bwalya speaks so softly the back row cannot hear. What does she need?', a: 'Better voice projection' },
+          { q: 'Why should an actor not turn their back to the audience?', a: 'The audience cannot see their face or hear their voice.' },
+        ],
+      },
+      exit: {
+        q: 'Write this as a script line: Kabwe said, “Hello.”',
+        a: 'Kabwe: Hello.',
+      },
+      reteach: 'Write one line on the board as a story and again as a script, and point out the changes: name, colon, no speech marks.',
+      help: 'Give the learner a copy of the script and ask them to underline only the stage directions.',
+      stretch: 'Write four lines between a shopkeeper and a learner buying a pen, with one stage direction. (Model answer: Learner: Good afternoon. How much is this pen? Shopkeeper: (smiling) It is five kwacha. Learner: Here is the money, thank you. Shopkeeper: Thank you, come again.)',
+    },
+    {
+      label: 'Period 2',
+      title: 'Passing on and writing messages',
+      background: [
+        'A message is information one person passes to another. It can be spoken, written on paper or sent by phone.',
+        'Passing on a spoken message: listen carefully, repeat it back to check, then pass it on with the same meaning. In the note, Mrs Phiri asks Mwila to tell his father that the meeting at the clinic will be on Thursday at two o’clock, and Mwila passes it on word for word in meaning.',
+        'Tip: before you leave, repeat the message to the speaker: “So the meeting is on Thursday at two?”',
+        'A written message must be short and clear. It answers: who is it for, what is the message, when or where, who is it from, and the time written.',
+        'The sample in the note is from Mrs Zulu to Mrs Mumba on Monday at 7:00 a.m., saying Natasha cannot come to school because she is sick.',
+        'Taking down a phone message, in the note’s five steps: the name of the caller; who the message is for; the message in a few clear words; the caller’s phone number if they want a call back; the date and time of the call. Keep only what matters.',
+      ],
+      say: [
+        'A message passed on wrongly can cause trouble, so listen carefully.',
+        'Repeat the message back before you go.',
+        'A good message says who, what, when, where and from whom, and nothing extra.',
+      ],
+      steps: steps(
+        'Whisper a short message to one learner and ask them to repeat it to another, then to the class. Check whether it stayed the same.',
+        'Teach passing on a spoken message and the repeat-back tip. Then writing a message with the table of questions and the sample. Then the five steps of a phone message, and the sample phone message.',
+        'Message practice. Pairs do one spoken message and one written message from the cards below. They check that it has who, what, when, where and from whom.',
+        'Exit question.'
+      ),
+      ask: [
+        { q: 'What should you do before you pass on a spoken message?', a: 'Repeat it back to the speaker to check you heard it correctly.' },
+        { q: 'What does a written message have to say?', a: 'Who it is for, what the message is, when or where, and who it is from.' },
+        { q: 'What do you write when someone phones for a person who is out?', a: 'The caller’s name, who it is for, the message, a call-back number if wanted, and the date and time.' },
+        { q: 'Why should a message be short?', a: 'The reader needs only what matters, and a long story hides the important details.' },
+      ],
+      activity: {
+        title: 'Message practice',
+        rows: [
+          { q: 'Which detail is missing: “Uncle Kelvin called. He will arrive tomorrow. From Chipo.”?', a: 'The time and place he will arrive.' },
+          { q: 'Which is clearest: “Come soon.” or “Please come to the school hall on Friday at 9 a.m. From Mr Tembo.”?', a: 'The second one: it says what, when, where and from whom.' },
+          { q: 'Write a message from you to your choir teacher: you cannot come to choir practice today.', a: 'Dear Mr Lungu, Kindly excuse me from choir practice today. I am sorry I cannot come. Bupe, Wednesday 8 a.m. (model answer)' },
+          { q: 'Shorten: “Hello Father, today a man called, I think it was Uncle Kelvin, and he was talking about many things...”', a: 'Uncle Kelvin called. He arrives at the bus station tomorrow at 10 a.m.' },
+        ],
+      },
+      exit: {
+        q: 'Name three things a phone message must include.',
+        a: 'Any three: the caller’s name, who it is for, the message, a call-back number, the date and time.',
+      },
+      reteach: 'Write the questions who, what, when, where and from whom on the board. Ask for each answer before the class writes one message together.',
+      help: 'Give the learner a message card with the five labels already written and let them fill in the details.',
+      stretch: 'Write a short message to a class teacher saying a classmate is sick, using all the details a message needs. (Model answer: Dear Mrs Mumba, Natasha cannot come to school today because she is sick. Mrs Zulu, Monday, 7:00 a.m.)',
+      care: [
+        'Messages about sickness or funerals may touch learners who have been bereaved or whose family member is ill. Use made-up names and situations and do not ask who has been affected.',
+        'If a learner tells you about a death or serious illness at home, listen kindly, thank them and tell the head teacher or guidance teacher the same day.',
+      ],
+    },
+  ],
+  examples: [
+    'A school assembly drama or a class play on a Friday afternoon.',
+    'A mime of pounding maize with a pestle.',
+    'A teacher’s notice about choir practice in the school hall.',
+    'A learner passing on a message from a neighbour to a parent.',
+    'A note left for a parent about a phone call from a relative.',
+  ],
+  mixups: [
+    { wrong: 'Chanda said, “I tied it to the mango tree.” (as a script line)', right: 'In a script, write Chanda: I tied it to the mango tree. No speech marks.' },
+    { wrong: 'Stage directions are read aloud by the actors.', right: 'Stage directions are in brackets and are not read aloud. The actors do what they say.' },
+    { wrong: 'Projection means shouting.', right: 'Projection means a deep breath and sending your voice clearly to the back of the room.' },
+    { wrong: 'Turning your back to the audience while you speak.', right: 'Face the audience, or stand sideways, so they can see your face and hear your voice.' },
+    { wrong: 'A message that tells the whole story.', right: 'Keep only what matters: who, what, when, where and who it is from.' },
+  ],
+  answers: {
+    quiz: [
+      { letter: 'B', text: 'script' },
+      { letter: 'B', text: 'stage directions' },
+      { letter: 'B', text: 'Kabwe: Hello.' },
+      { letter: 'A', text: 'projection' },
+      { letter: 'B', text: 'articulation' },
+      { letter: 'B', text: 'mime' },
+      { letter: 'A', text: 'rehearsal' },
+      { letter: 'A', text: 'who it is from' },
+      { letter: 'B', text: 'the caller, the message and the time' },
+      { letter: 'A', text: 'repeat it back to the speaker' },
+    ],
+    sectionChecks: [
+      'a colon.',
+      'a stage direction.',
+      'Please come to the school hall on Friday at 9 a.m. From Mr Tembo.',
+    ],
+    quickChecks: [
+      'Projection (speaks loudly enough), articulation (speaks clearly), stress (makes important words stronger).',
+      'Mutale: Let us go to the river.',
+      'Model answer: Dear Mr Lungu, Kindly excuse me from choir practice today. I am going to a funeral with my family. Bupe, Wednesday 8 a.m.',
+      'Model answer: Learner: Good afternoon. How much is this pen? Shopkeeper: (smiling) It is five kwacha. Learner: Here is the money, thank you. Shopkeeper: Thank you, come again.',
+    ],
+  },
+}
+
+export default g

@@ -1374,5 +1374,429 @@ export default {
         "Millet (katata), or maize or sorghum (munkoyo)."
       ]
     }
+  },
+  "g7sci_n_3_1": {
+    "noteKey": "g7sci_n_3_1",
+    "title": "3.1 Separating Substances",
+    "grade": "7",
+    "subject": "Integrated Science",
+    "minutesPerPeriod": 40,
+    "outcomes": [
+      "Say what a mixture, a solution, a solute and a solvent are.",
+      "Tell soluble from insoluble substances, and say what sedimentation and a suspension are.",
+      "Separate mixtures by decantation, filtration, evaporation and magnetic separation.",
+      "Choose the right method for a given mixture and use the words residue and filtrate correctly."
+    ],
+    "bigIdeas": [
+      "In a mixture each substance keeps its own properties, so it can be separated again.",
+      "To pick a method, ask: does the solid dissolve in water? Is it attracted by a magnet?",
+      "A dissolved solid is not gone. Evaporation brings it back."
+    ],
+    "keyWords": [
+      "mixture",
+      "soluble",
+      "insoluble",
+      "solute",
+      "solvent",
+      "solution",
+      "sedimentation",
+      "decantation",
+      "filtration",
+      "residue",
+      "filtrate",
+      "evaporation",
+      "magnetic"
+    ],
+    "needs": [
+      "Clear cups or plastic bottles and water",
+      "Salt, sugar, sand, chalk powder, flour and rice, in small amounts",
+      "A clean piece of cloth and an elastic band or string, for filtering",
+      "A magnet, iron filings or pins, and flour or sand; gloves for handling iron filings",
+      "A cooking tin or saucer and a safe heat source or strong sunshine, for the teacher’s evaporation demonstration"
+    ],
+    "periods": [
+      {
+        "label": "Period 1",
+        "title": "Mixtures, solutions and suspensions; settling and decanting",
+        "background": [
+          "When two or more substances are combined they make a mixture. Mixtures are all around us. Air is a mixture of gases. Sea water is a mixture of water and salt. Soil is a mixture of rock particles of different sizes and humus (rotted plant and animal remains).",
+          "A soluble solid dissolves in a liquid. It breaks down and mixes with the liquid until we cannot see it. The solid is the solute, the liquid is the solvent, and the mixture they make is a solution. Water is the most common solvent. Salt, sugar and glucose are soluble in water. Sand, chalk, flour and rice are insoluble: they do not dissolve and we can still see them.",
+          "When salt dissolves it is not gone. The water tastes salty. We can get the salt back by evaporation.",
+          "When an insoluble solid is mixed with water, large heavy bits slowly settle at the bottom. This is sedimentation. Very small bits stay spread through the water and make it cloudy. This is a suspension.",
+          "When soil is mixed with water and left to stand, the heaviest bits sink first: gravel, then coarse sand, fine sand and silt. Tiny clay bits keep the water cloudy, and light pieces of dead plants float on top.",
+          "Decantation separates an insoluble solid from water. Let the solid settle, then slowly tilt the container and pour off the water, stopping before the sand comes out. It is not perfect: a little cloudy water may be left. You can also decant two liquids: oil floats on water, so you can pour the oil off the top."
+        ],
+        "say": [
+          "When salt disappears in water, has it gone? Taste it and find out.",
+          "Some solids disappear in water and some stay. Today we find out why.",
+          "Let it stand, then pour. That is decanting."
+        ],
+        "steps": [
+          {
+            "when": "Start",
+            "mins": "5 min",
+            "what": "Show a cup of water. Stir in a spoon of salt and a spoon of sand. Ask: “Which one has disappeared? Which one is still there? Where did the salt go?” Do not give the answer yet."
+          },
+          {
+            "when": "Teach",
+            "mins": "15 min",
+            "what": "Define mixture, soluble, insoluble, solute, solvent and solution with the salt-and-water example. Explain sedimentation and a suspension. Show a jar of soil and water that has been left to settle (prepare it before class) and point to the layers. Then show how to decant, step by step."
+          },
+          {
+            "when": "Do",
+            "mins": "15 min",
+            "what": "Soluble or insoluble? Groups of four get a cup of water each and a small amount of each solid (salt, sugar, sand, chalk, flour, rice). They stir each in and record whether it dissolves. Then they try decanting the sand. Use the activity below to check."
+          },
+          {
+            "when": "Check",
+            "mins": "5 min",
+            "what": "Exit question."
+          }
+        ],
+        "ask": [
+          {
+            "q": "What is a mixture?",
+            "a": "Two or more substances combined together, each keeping its own properties."
+          },
+          {
+            "q": "In salty water, which is the solute and which is the solvent?",
+            "a": "Salt is the solute; water is the solvent."
+          },
+          {
+            "q": "Why does sand sink but salt seem to disappear?",
+            "a": "Sand is insoluble and heavy, so it settles. Salt is soluble, so it dissolves and breaks into bits too small to see."
+          },
+          {
+            "q": "What is decantation?",
+            "a": "Pouring off a liquid and leaving the settled solid behind."
+          }
+        ],
+        "activity": {
+          "title": "Soluble or insoluble?",
+          "rows": [
+            {
+              "q": "Salt in water",
+              "a": "Soluble. It dissolves and makes a solution."
+            },
+            {
+              "q": "Sand in water",
+              "a": "Insoluble. It settles at the bottom."
+            },
+            {
+              "q": "Sugar in water",
+              "a": "Soluble."
+            },
+            {
+              "q": "Chalk in water",
+              "a": "Insoluble."
+            },
+            {
+              "q": "Flour in water",
+              "a": "Insoluble."
+            },
+            {
+              "q": "Glucose in water",
+              "a": "Soluble."
+            },
+            {
+              "q": "Rice in water",
+              "a": "Insoluble."
+            },
+            {
+              "q": "In sugar water, name the solute, the solvent and the solution.",
+              "a": "Solute: sugar. Solvent: water. Solution: sugar solution (sugar water)."
+            }
+          ]
+        },
+        "exit": {
+          "q": "Name one soluble solid and one insoluble solid.",
+          "a": "Soluble: any of salt, sugar, glucose. Insoluble: any of sand, chalk, flour, rice."
+        },
+        "reteach": "Repeat the cup demonstration slowly. Ask learners to say “dissolved” or “settled” for each solid, and write the word on the board.",
+        "help": "Give a pair three solids already tested and ask them to sort them into two columns, with salt and sand as examples.",
+        "stretch": "Why is decanting not a perfect way to separate sand from water? (A little cloudy water, with very small bits, may be left behind.)"
+      },
+      {
+        "label": "Period 2",
+        "title": "Filtration and evaporation",
+        "background": [
+          "Filtration also separates an insoluble solid from water, and you do not need to wait for it to settle. The filter has tiny holes. Water passes through them but the sand bits are too big. In the laboratory we use filter paper in a funnel or cotton wool; at home a piece of cloth tied over a container works.",
+          "The filter lets liquid through and holds the solid back. The residue is the solid left on the filter (the sand). The filtrate is the liquid that passes through (the clear water). Residue stays, filtrate flows.",
+          "A solution cannot be separated by decanting or filtering, because the dissolved salt passes through the filter with the water. We use heat instead. This is evaporation.",
+          "The steps: put a tablespoon of salt in half a bottle of water and stir until it dissolves; pour the solution into a cooking tin; heat until all the water has boiled away; look at the bottom of the tin. The water turns to vapour and goes into the air, and a white powder is left. This is the salt. In a laboratory the solution is heated in an evaporating dish on a tripod.",
+          "Salt pans use the heat of the sun instead of a burner.",
+          "Fine clay in muddy water makes a suspension and will not settle quickly. The note says to use filtration to separate tiny clay particles from water."
+        ],
+        "say": [
+          "A filter is like a net with very tiny holes. Water goes through, sand is caught.",
+          "Salt is hiding in the water. We cannot filter it out, but heat can bring it back.",
+          "Residue stays, filtrate flows."
+        ],
+        "steps": [
+          {
+            "when": "Start",
+            "mins": "5 min",
+            "what": "Recall: “Which method did we use for sand and water last time?” Then ask: “What if the sand is so fine that it will not settle?” Collect ideas."
+          },
+          {
+            "when": "Teach",
+            "mins": "15 min",
+            "what": "Show filtration with a cloth over a clear container. Pour sand and water through straight away. Name the filter, the residue and the filtrate. Then explain why salt cannot be filtered out. Demonstrate evaporation of salty water (teacher only, with safe heat or strong sun) and show the salt left behind."
+          },
+          {
+            "when": "Do",
+            "mins": "15 min",
+            "what": "Groups do their own filtration with a cloth and a bottle of sand and water, and label residue and filtrate. Then use the activity below to practise choosing between filtration and evaporation."
+          },
+          {
+            "when": "Check",
+            "mins": "5 min",
+            "what": "Exit question."
+          }
+        ],
+        "ask": [
+          {
+            "q": "What is a residue?",
+            "a": "The solid left on the filter."
+          },
+          {
+            "q": "What is a filtrate?",
+            "a": "The liquid that passes through the filter."
+          },
+          {
+            "q": "Why can’t we separate salt from water by filtering?",
+            "a": "The salt is dissolved, so it passes through the filter with the water."
+          },
+          {
+            "q": "What is left in the tin when salty water is boiled dry?",
+            "a": "A white powder, which is the salt."
+          }
+        ],
+        "activity": {
+          "title": "Residue, filtrate or evaporation?",
+          "rows": [
+            {
+              "q": "Sand water is poured through a cloth. What is the sand left on the cloth?",
+              "a": "The residue."
+            },
+            {
+              "q": "What is the clear water that drips through?",
+              "a": "The filtrate."
+            },
+            {
+              "q": "How do you get salt back from salt solution?",
+              "a": "By evaporation: heat until the water has gone."
+            },
+            {
+              "q": "How do you get sugar back from sugar solution?",
+              "a": "By evaporation."
+            },
+            {
+              "q": "How do you separate fine clay from muddy water?",
+              "a": "By filtration, because the clay bits are too small to settle."
+            },
+            {
+              "q": "In evaporation, what happens to the water?",
+              "a": "It turns into vapour and goes into the air."
+            },
+            {
+              "q": "True or false: Salt can be separated from water by filtration.",
+              "a": "False. Salt is dissolved and passes through the filter."
+            }
+          ]
+        },
+        "exit": {
+          "q": "How would you separate (a) sand and water, (b) salt and water?",
+          "a": "(a) Decantation or filtration. (b) Evaporation."
+        },
+        "reteach": "Do the filtration again slowly. Point to the cloth (filter), the sand on top (residue), the water below (filtrate). Learners say each word as you point.",
+        "help": "Give a pair three flash cards (filter, residue, filtrate) and a picture to label.",
+        "stretch": "Why do salt pans work well in a hot, sunny place? (The sun’s heat evaporates the water and leaves the salt.)"
+      },
+      {
+        "label": "Period 3",
+        "title": "Magnetic separation and choosing the right method",
+        "background": [
+          "A magnet attracts magnetic materials and does not attract non-magnetic ones. So we can use a magnet to separate them, even when the mixture is only solids.",
+          "Magnetic materials are iron, steel, nickel and cobalt: iron nails, office pins, iron filings. Non-magnetic materials include copper, aluminium, plastic, glass, sand, rubbers, pencils, paper and clothes.",
+          "The note’s activity: put a piece of cloth on the table, pour sand on it, mix in iron filings, pass a magnet over the mixture, then turn the mixture over with a stick and pass the magnet again. The iron filings stick to the magnet and only sand is left. Handle iron filings with gloves, because they can prick the fingers. If you have no iron filings, use pins or small nails mixed with flour or sand.",
+          "Big industrial magnets pick out iron and steel from scrap metal for recycling, and mines use magnets to separate iron from powdered iron ore.",
+          "Choosing the method: insoluble solid and water, use decantation (after sedimentation) or filtration. Soluble solid and water, use evaporation. Magnetic and non-magnetic, use magnetic separation. Oil and water: oil floats, so decant it off the top.",
+          "The note’s two questions for picking a method: does the solid dissolve in water? Is it attracted by a magnet?"
+        ],
+        "say": [
+          "A magnet has a one-track mind. It only wants iron and steel.",
+          "Before you separate any mixture, ask two questions: does it dissolve? Does a magnet pull it?",
+          "Today you are the scientist and you must choose the method."
+        ],
+        "steps": [
+          {
+            "when": "Start",
+            "mins": "5 min",
+            "what": "Quick recall: hold up a cup of salty water, a cup of sand and water, and ask which method each needs. Then show a magnet and ask what it might pick up."
+          },
+          {
+            "when": "Teach",
+            "mins": "15 min",
+            "what": "Show magnetic and non-magnetic materials with what you have (pins, a nail, a plastic pen, a coin if non-magnetic, a pencil). Do the iron-filings-and-sand demonstration, or pins in flour. Then go through the “Which method?” table in the note, one row at a time."
+          },
+          {
+            "when": "Do",
+            "mins": "15 min",
+            "what": "Which method? Learners work in groups on the activity below and justify each answer using the two questions. Then each group names one mixture at home and the way to separate it."
+          },
+          {
+            "when": "Check",
+            "mins": "5 min",
+            "what": "Exit question."
+          }
+        ],
+        "ask": [
+          {
+            "q": "Name three magnetic materials.",
+            "a": "Any three: iron, steel, nickel, cobalt, iron nails, pins, iron filings."
+          },
+          {
+            "q": "Why can’t a magnet separate salt and sand?",
+            "a": "Neither is magnetic."
+          },
+          {
+            "q": "How would you separate oil from water?",
+            "a": "Decantation: oil floats on top, so pour it off."
+          },
+          {
+            "q": "What two questions help you pick a method?",
+            "a": "Does the solid dissolve in water? Is it attracted by a magnet?"
+          }
+        ],
+        "activity": {
+          "title": "Which method?",
+          "rows": [
+            {
+              "q": "Salt + water",
+              "a": "Evaporation."
+            },
+            {
+              "q": "Sand + water",
+              "a": "Decantation or filtration."
+            },
+            {
+              "q": "Iron filings + sand",
+              "a": "Magnetic separation."
+            },
+            {
+              "q": "Pins + flour",
+              "a": "Use a magnet."
+            },
+            {
+              "q": "Oil + water",
+              "a": "Decantation: pour off the oil from the top."
+            },
+            {
+              "q": "Sugar + water (to get the sugar back)",
+              "a": "Evaporation."
+            },
+            {
+              "q": "Which of these can a magnet pick up: copper, plastic, steel?",
+              "a": "Steel."
+            }
+          ]
+        },
+        "exit": {
+          "q": "A mixture has sand and pins. Which method separates them, and why?",
+          "a": "A magnet. Pins are steel and magnetic; sand is not."
+        },
+        "reteach": "Make a three-row table on the board (dissolves, does not dissolve, magnetic) and put one example mixture in each row with its method.",
+        "help": "Give a pair three mixture cards and a card for each method. They match them.",
+        "stretch": "A mixture has iron filings, sand and salt. How would you separate all three? (Magnet for the iron filings; add water and decant or filter the sand; evaporate the salt solution.)"
+      }
+    ],
+    "examples": [
+      "Sieving or winnowing mealie meal and picking out stones, as a way of separating a mixture.",
+      "Pouring muddy water through a cloth before boiling it.",
+      "Salt made in salt pans using the heat of the sun.",
+      "Sugar dissolved in tea, with the sugar as solute and the tea as solvent.",
+      "Using a magnet to find pins that have fallen into a pile of sand or flour."
+    ],
+    "mixups": [
+      {
+        "wrong": "When salt dissolves in water, it is gone.",
+        "right": "The salt is still there: the water tastes salty. We can get it back by evaporation."
+      },
+      {
+        "wrong": "We can separate salt from water by filtration.",
+        "right": "Salt is dissolved, so it goes through the filter with the water. Use evaporation."
+      },
+      {
+        "wrong": "The residue is the liquid that comes through the filter.",
+        "right": "The residue stays on the filter; the filtrate is the liquid that passes through."
+      },
+      {
+        "wrong": "A magnet attracts all metals.",
+        "right": "Only magnetic materials such as iron, steel, nickel and cobalt. Copper and aluminium are not attracted."
+      }
+    ],
+    "answers": {
+      "quiz": [
+        {
+          "letter": "B",
+          "text": "soluble"
+        },
+        {
+          "letter": "C",
+          "text": "solvent"
+        },
+        {
+          "letter": "B",
+          "text": "solute"
+        },
+        {
+          "letter": "B",
+          "text": "decantation"
+        },
+        {
+          "letter": "C",
+          "text": "evaporation"
+        },
+        {
+          "letter": "B",
+          "text": "magnet"
+        },
+        {
+          "letter": "C",
+          "text": "Iron nail"
+        },
+        {
+          "letter": "B",
+          "text": "residue"
+        },
+        {
+          "letter": "B",
+          "text": "soluble solid"
+        },
+        {
+          "letter": "A",
+          "text": "magnet"
+        }
+      ],
+      "sectionChecks": [
+        "Evaporation.",
+        "Water.",
+        "The residue.",
+        "Flour and iron filings."
+      ],
+      "quickChecks": [
+        "Soluble.",
+        "The solute.",
+        "(a) By evaporation. (b) By decantation or filtration.",
+        "Magnet.",
+        "Glucose.",
+        "Its bits are large and heavy, so they settle (sedimentation) faster than the small bits.",
+        "They are lighter than water, so they do not sink.",
+        "By filtration, because the clay bits are too small to settle (they make a suspension).",
+        "(a) Sugar. (b) Water. (c) By evaporation: heat the solution until the water has gone and the sugar is left.",
+        "Liquid; gas."
+      ]
+    }
   }
 }
