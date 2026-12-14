@@ -1,5 +1,8 @@
 import { describe, it, expect } from 'vitest'
-import { csvDate, csvFilename, filterUsers, sharedNameIds, sortUsersByJoined, userCsvRows } from './userListCore'
+import {
+  csvDate, csvFilename, filterUsers, formatSignInTime, latestSignIn, sharedNameIds, sortUsersByJoined,
+  sortUsersByLastSignIn, userCsvRows,
+} from './userListCore'
 
 const at = (iso) => ({ toMillis: () => Date.parse(iso), seconds: Math.floor(Date.parse(iso) / 1000) })
 
@@ -71,5 +74,47 @@ describe('CSV export', () => {
   it('names the file after the list and the day', () => {
     expect(csvFilename('teacher', new Date('2026-12-13T10:00:00Z'))).toBe('zedexams-teachers-2026-12-13.csv')
     expect(csvFilename('all', new Date('2026-12-13T10:00:00Z'))).toBe('zedexams-users-2026-12-13.csv')
+  })
+})
+
+describe('last signed in', () => {
+  const ms = (iso) => Date.parse(iso)
+  const SIGN_INS = {
+    a: { lastSignInAt: ms('2026-12-01T08:00:00Z'), lastActiveAt: ms('2026-12-14T06:00:00Z') },
+    c: { lastSignInAt: ms('2026-12-10T08:00:00Z'), lastActiveAt: null },
+    d: { lastSignInAt: null, lastActiveAt: null },
+  }
+
+  it('takes the later of signed in and last used', () => {
+    expect(latestSignIn(SIGN_INS.a)).toBe(ms('2026-12-14T06:00:00Z'))
+    expect(latestSignIn(SIGN_INS.c)).toBe(ms('2026-12-10T08:00:00Z'))
+    expect(latestSignIn(SIGN_INS.d)).toBeNull()
+    expect(latestSignIn(undefined)).toBeNull()
+  })
+
+  it('sorts the most recent first, and accounts with no time last by join date', () => {
+    expect(sortUsersByLastSignIn(USERS, SIGN_INS).map((u) => u.id)).toEqual(['a', 'c', 'e', 'b', 'd', 'g', 'f'])
+  })
+
+  it('does not mutate the input', () => {
+    const copy = [...USERS]
+    sortUsersByLastSignIn(USERS, SIGN_INS)
+    expect(USERS).toEqual(copy)
+  })
+
+  it('reads as today, yesterday, a weekday, or a date', () => {
+    const now = new Date(2026, 11, 14, 15, 0)
+    expect(formatSignInTime(new Date(2026, 11, 14, 9, 5).getTime(), now)).toBe('Today, 09:05')
+    expect(formatSignInTime(new Date(2026, 11, 13, 21, 40).getTime(), now)).toBe('Yesterday, 21:40')
+    expect(formatSignInTime(new Date(2026, 11, 10, 7, 0).getTime(), now)).toBe('Thu, 07:00')
+    expect(formatSignInTime(new Date(2026, 10, 2, 7, 0).getTime(), now)).toBe('02 Nov 2026')
+    expect(formatSignInTime(null, now)).toBe('')
+  })
+
+  it('goes into the CSV as dates', () => {
+    const [row] = userCsvRows([USERS[0]], SIGN_INS)
+    expect(row.lastSignedIn).toBe('2026-12-01T08:00:00.000Z')
+    expect(row.lastUsed).toBe('2026-12-14T06:00:00.000Z')
+    expect(userCsvRows([USERS[2]], {})[0].lastSignedIn).toBe('')
   })
 })

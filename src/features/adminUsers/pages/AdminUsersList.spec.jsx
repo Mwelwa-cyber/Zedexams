@@ -18,6 +18,8 @@ const h = vi.hoisted(() => ({
   toast: { success: vi.fn(), error: vi.fn(), info: vi.fn() },
   onlineIds: new Set(),
   onlineRows: [],
+  signIns: {},
+  signInError: null,
 }))
 
 vi.mock('../../../contexts/AuthContext', () => ({ useAuth: () => ({ currentUser: { uid: 'me' } }) }))
@@ -30,6 +32,9 @@ vi.mock('../../../hooks/useAdminUsersPaged.js', () => ({
     users: h.users, setUsers: h.setUsers, total: h.users.length, loading: false, loadingMore: false,
     error: null, done: true, loadMore: vi.fn(), loadAll: vi.fn(),
   }),
+}))
+vi.mock('../hooks/useUserSignIns', () => ({
+  useUserSignIns: () => ({ signIns: h.signIns, loading: false, error: h.signInError }),
 }))
 vi.mock('../../../hooks/useOnlineNow', () => ({
   useOnlineNow: () => ({
@@ -59,6 +64,8 @@ describe('AdminUsersList', () => {
     h.toast.error.mockReset()
     h.onlineIds = new Set()
     h.onlineRows = []
+    h.signIns = {}
+    h.signInError = null
   })
 
   it('lists the newest sign-up first and leaves deleted accounts out by default', () => {
@@ -86,12 +93,12 @@ describe('AdminUsersList', () => {
     const cols = (el) => [...el.children].map((c) => c.getAttribute('data-col'))
     const head = screen.getByTestId('user-list-head')
     expect(head.className).toContain('admin-users-head')
-    expect(cols(head)).toEqual(['user', 'role', 'grade', 'status', 'joined', 'actions'])
+    expect(cols(head)).toEqual(['user', 'role', 'grade', 'status', 'joined', 'signin', 'actions'])
     // "User" and "Role" are two headings, not one run-together "USEROLE".
     expect(within(head).getByText('User')).not.toBe(within(head).getByText('Role'))
     for (const row of screen.getAllByTestId('user-row')) {
       expect(row.className).toContain('admin-users-row')
-      expect(cols(row)).toEqual(['user', 'role', 'grade', 'status', 'joined', 'actions'])
+      expect(cols(row)).toEqual(['user', 'role', 'grade', 'status', 'joined', 'signin', 'actions'])
     }
   })
 
@@ -191,5 +198,52 @@ describe('AdminUsersList', () => {
   it('says plainly when nobody is online', () => {
     renderList()
     expect(screen.getByTestId('online-now-headline')).toHaveTextContent('No teachers online right now')
+  })
+
+  it('shows when each user last signed in, and when the app was used after that', () => {
+    const today = new Date(); today.setHours(9, 5, 0, 0)
+    h.signIns = {
+      new: { lastSignInAt: today.getTime(), lastActiveAt: today.getTime() },
+      old: { lastSignInAt: Date.parse('2026-11-02T08:00:00Z'), lastActiveAt: today.getTime() },
+      me: { lastSignInAt: null, lastActiveAt: null },
+      twin: { lastSignInAt: null, lastActiveAt: null, missing: true },
+    }
+    renderList()
+    expect(within(screen.getByTestId('user-list-head')).getByText('Last signed in')).toBeInTheDocument()
+    const rowOf = (name) => screen.getAllByTestId('user-row').find((r) => within(r).queryByText(name))
+    const cell = (row) => row.querySelector('[data-col="signin"]')
+    expect(cell(rowOf('Bright Mwita')).textContent).toContain('Today, 09:05')
+    expect(cell(rowOf('Bright Mwita')).textContent).not.toContain('Used')
+    expect(cell(rowOf('Martha Phiri')).textContent).toContain('02 Nov 2026')
+    expect(cell(rowOf('Martha Phiri')).textContent).toContain('Used today, 09:05')
+    const mahengas = screen.getAllByTestId('user-row').filter((r) => within(r).queryByText('Mahenga'))
+    expect(mahengas.map((r) => cell(r).textContent).sort()).toEqual(['Last signed in: Never', 'Last signed in: No account'])
+  })
+
+  it('can sort by the most recent sign-in', () => {
+    h.signIns = {
+      old: { lastSignInAt: Date.parse('2026-12-14T08:00:00Z'), lastActiveAt: null },
+      twin: { lastSignInAt: Date.parse('2026-12-01T08:00:00Z'), lastActiveAt: null },
+    }
+    renderList()
+    fireEvent.change(screen.getByLabelText('Sort users'), { target: { value: 'signin' } })
+    const names = screen.getAllByTestId('user-row').map((r) => r.querySelector('[data-col="user"] .truncate').textContent)
+    expect(names.slice(0, 2)).toEqual(['Martha Phiri', 'Mahenga'])
+    expect(names[2]).toBe('Bright Mwita')
+  })
+
+  it('adds the sign-in times to the CSV', () => {
+    h.signIns = { new: { lastSignInAt: Date.parse('2026-12-14T08:00:00Z'), lastActiveAt: null } }
+    renderList()
+    fireEvent.click(screen.getByText('Export CSV'))
+    const rows = h.download.mock.calls[0][1]
+    expect(rows.find((r) => r.id === 'new').lastSignedIn).toBe('2026-12-14T08:00:00.000Z')
+  })
+
+  it('says so when sign-in times could not load, and still lists everyone', () => {
+    h.signInError = 'internal'
+    renderList()
+    expect(screen.getByText(/Could not load sign-in times/)).toBeInTheDocument()
+    expect(screen.getAllByTestId('user-row')).toHaveLength(4)
   })
 })

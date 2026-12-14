@@ -10,6 +10,7 @@ import Icon from '../../../shared/components/Icon'
 import { ArrowLeft } from '../../../shared/components/icons'
 import UserStatusBadge from '../components/UserStatusBadge'
 import TeacherActivityCard from '../components/TeacherActivityCard'
+import UserRecordCard from '../components/UserRecordCard'
 import ConfirmDialog from '../../../shared/components/ConfirmDialog'
 import { adminSetUserStatus, adminSetUserRole } from '../../../utils/adminUsersService'
 import { useToast } from '../../../shared/components/Toast'
@@ -193,6 +194,8 @@ export default function AdminUserProfile() {
           </div>
         </Card>
       </div>
+
+      <UserRecordCard uid={userId} profile={profile} />
 
       {profile.role === 'teacher' && <TeacherActivityCard uid={userId} />}
 

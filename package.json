@@ -590,6 +590,7 @@
     "test:admin-bootstrap": "node functions/security/adminBootstrapCore.test.js",
     "test:self-target-guard": "node functions/security/selfTargetGuardCore.test.js",
     "test:super-admin-guard": "node functions/security/superAdminGuardCore.test.js",
+    "test:admin-user-sign-ins": "node functions/adminUserSignInsCore.test.js",
     "test:ops-alert-secrets": "node functions/opsAlertSecrets.test.js",
     "test:ops-alert-test": "node functions/opsAlertTestCore.test.js",
     "test:deploy-timeouts": "node scripts/test-deploy-timeouts.mjs",
