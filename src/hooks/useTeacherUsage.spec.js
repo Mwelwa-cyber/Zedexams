@@ -103,6 +103,19 @@ describe('useTeacherUsage', () => {
     expect(result.current.data.daily).toBe(10)
   })
 
+  it('shows a trial teacher the TRIAL allowance, not the Pro month', () => {
+    setPlan({ teacherPlan: 'trial', teacherTrialEndsAt: new Date(Date.now() + 2 * 86400000) })
+    const { result } = renderHook(() => useTeacherUsage('t1'))
+    act(() => nextCb(snap({ counters: { lesson_plan: 1 } })))
+
+    expect(result.current.data.plan).toBe('trial')
+    expect(result.current.data.planLabel).toBe('Trial')
+    expect(result.current.data.used.plans).toBe(1)
+    expect(result.current.data.caps.plans).toBe(2) // trial lesson_plan, not Pro's 40
+    expect(result.current.data.caps.schemes).toBe(1) // trial scheme_of_work, not Pro's 6
+    expect(result.current.data.daily).toBe(6)
+  })
+
   it('counts today only when the daily date matches the current UTC day', () => {
     setPlan({ teacherPlan: 'pro' })
     const { result, rerender } = renderHook(() => useTeacherUsage('t1'))
