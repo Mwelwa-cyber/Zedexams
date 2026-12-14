@@ -2676,5 +2676,436 @@ export default {
         "It is a male pawpaw tree. Its flowers have only stamens and no ovaries, so they make pollen but cannot become fruit."
       ]
     }
+  },
+  "g7sci_n_4_2": {
+    "noteKey": "g7sci_n_4_2",
+    "title": "4.2 Pollination and Fertilisation",
+    "grade": "7",
+    "subject": "Integrated Science",
+    "minutesPerPeriod": 40,
+    "outcomes": [
+      "Define pollination and tell self-pollination from cross-pollination.",
+      "Name the agents of pollination and say how wind-pollinated and insect-pollinated flowers differ.",
+      "Describe fertilisation, including the pollen tube, the male nucleus, the egg cell and the zygote.",
+      "Say what happens to each part of the flower after fertilisation."
+    ],
+    "bigIdeas": [
+      "Pollination comes first (pollen from anther to stigma, outside the flower). Fertilisation comes second (inside the ovule, deep in the ovary).",
+      "Pollen cannot move on its own. Wind, water or animals carry it.",
+      "No pollination means no fertilisation, no seeds and no fruit."
+    ],
+    "keyWords": [
+      "pollination",
+      "self-pollination",
+      "cross-pollination",
+      "pollinator",
+      "nectar",
+      "pollen tube",
+      "male nucleus",
+      "egg cell",
+      "fertilisation",
+      "zygote",
+      "embryo"
+    ],
+    "needs": [
+      "A real maize plant part or a picture of the tassel and silks, if available",
+      "A flower of any kind and a small brush or a feather for a hand-pollination demonstration",
+      "Cards with the eight steps of fertilisation from the note, one step on each",
+      "Chalk and board for large drawings of a flower and the pollen tube",
+      "Pictures or drawings of a bee, a sunbird and a bat, if possible"
+    ],
+    "periods": [
+      {
+        "label": "Period 1",
+        "title": "Pollination, self and cross, and wind and water agents",
+        "background": [
+          "Before a flower can make seeds and fruits, two things must happen, one after the other: first pollination, then fertilisation. If no pollination takes place, there are no fruits and no seeds.",
+          "Pollination is the transfer (movement) of pollen grains from the anther of a flower to the stigma of a flower of the same kind. Maize pollen must land on maize silks; it is no use on a bean flower. A pollen grain is not itself the male sex cell; it contains the male sex cell (the male nucleus). An ovule contains the female sex cell (the egg cell).",
+          "In self-pollination, pollen goes from an anther to the stigma of the same flower, or of another flower on the same plant. In cross-pollination, pollen goes from a flower on one plant to the stigma of a flower on a different plant of the same kind. Self-pollination involves one parent; cross-pollination involves two parents, so the young plants get features from both and are often stronger.",
+          "Pollen cannot walk, so something must carry it. Anything that carries pollen from an anther to a stigma is an agent of pollination: wind, water, and animals such as insects, birds and mammals. An animal that pollinates is a pollinator. People sometimes help by hand-pollination.",
+          "Wind-pollinated flowers (maize, sorghum, millet, wheat, grasses) are small and plain, with no bright petals, no scent and no nectar. The anthers hang outside the flower on long filaments. They make huge amounts of pollen, because most of it is blown away, and the pollen is small, light, smooth and dry. The stigmas are large and feathery and hang outside like a net.",
+          "Water pollination is not common. It happens in a few water weeds, such as Hydrilla. The anthers release pollen into the water and it floats until it reaches another flower of the same kind, where a large, feathery stigma catches it. Most water plants, such as water lilies, hold their flowers up in the air, where insects or wind pollinate them."
+        ],
+        "say": [
+          "Pollen cannot walk. Something has to carry it, and that something is an agent of pollination.",
+          "Pollination is only the first step. Seeds come only after the second step, fertilisation.",
+          "Maize does not need bees. It uses the wind."
+        ],
+        "steps": [
+          {
+            "when": "Start",
+            "mins": "5 min",
+            "what": "Ask: “How does pollen get from a maize tassel to the silks?” and “Why do bees and butterflies keep visiting flowers?” Take ideas, then say: today we find out."
+          },
+          {
+            "when": "Teach",
+            "mins": "15 min",
+            "what": "Define pollination. Contrast self- and cross-pollination using the table in the note and the maize pictures. List the four agents. Then explain wind pollination: the features of the flower and of the pollen, and why so much pollen is needed. Briefly mention water pollination and Hydrilla."
+          },
+          {
+            "when": "Do",
+            "mins": "15 min",
+            "what": "Pollination role-play. Learners act as flowers, wind and pollen, or draw arrows on a flower picture. Then use the activity below to practise self- or cross-pollination and the agent."
+          },
+          {
+            "when": "Check",
+            "mins": "5 min",
+            "what": "Exit question."
+          }
+        ],
+        "ask": [
+          {
+            "q": "What is pollination?",
+            "a": "The transfer of pollen grains from the anther of a flower to the stigma of a flower of the same kind."
+          },
+          {
+            "q": "What is the difference between self-pollination and cross-pollination?",
+            "a": "Self: pollen goes to the same flower or another flower on the same plant. Cross: pollen goes to a flower on a different plant of the same kind."
+          },
+          {
+            "q": "Name three agents of pollination.",
+            "a": "Wind, water and animals (insects, birds, mammals). People can also help."
+          },
+          {
+            "q": "Why do wind-pollinated plants make huge amounts of pollen?",
+            "a": "Most of it is blown away and lost, so they need a lot."
+          }
+        ],
+        "activity": {
+          "title": "Self or cross? Which agent?",
+          "rows": [
+            {
+              "q": "Pollen falls from an anther onto the stigma of the same flower.",
+              "a": "Self-pollination."
+            },
+            {
+              "q": "Wind blows pollen from the tassel of one maize plant to the silks of another maize plant.",
+              "a": "Cross-pollination, by wind."
+            },
+            {
+              "q": "Pollen blows from a maize tassel to silks on the same plant.",
+              "a": "Self-pollination, by wind."
+            },
+            {
+              "q": "A flower with no petals, no scent, with feathery stigmas hanging outside",
+              "a": "Wind pollinated."
+            },
+            {
+              "q": "Pollen floats in the water until it reaches a flower of the same kind (a water weed).",
+              "a": "Water pollination."
+            },
+            {
+              "q": "A farmer uses a small brush to move pollen from one flower to another.",
+              "a": "Hand-pollination, by a person."
+            },
+            {
+              "q": "Which young plants are often stronger: from self- or cross-pollination?",
+              "a": "Cross-pollination, because they get features from both parents."
+            }
+          ]
+        },
+        "exit": {
+          "q": "Define pollination in one sentence and name one agent.",
+          "a": "Pollination is the transfer of pollen grains from an anther to a stigma of a flower of the same kind. Agent: wind, water or animals (any one)."
+        },
+        "reteach": "Draw a flower and a maize plant on the board. Use arrows to show pollen going from the anther to the stigma in each case. Learners say “self” or “cross” as you draw.",
+        "help": "Give a pair a simple picture with the anther and stigma already labelled to draw one arrow of pollination.",
+        "stretch": "Why must pollen land on a flower of the same kind? (Maize pollen is no use on a bean flower; only pollen of the same kind can lead to seeds.)"
+      },
+      {
+        "label": "Period 2",
+        "title": "Animal pollinators and comparing flowers",
+        "background": [
+          "Animals are attracted to flowers by bright petals and a nice scent. They come for food: nectar, a sweet, sugary liquid made at the base of the flower, and sometimes pollen too. As they feed, they brush against the anthers and pollen sticks to their bodies. At the next flower of the same kind, some of that pollen rubs onto the stigma.",
+          "Insects (bees, butterflies, moths and wasps) visit brightly coloured, scented flowers with nectar. Some petals have nectar guides, lines that lead the insect to the nectar. Pollen sticks to the tiny hairs on their bodies and legs. Examples: beans, pumpkins, watermelons, passion fruit, sunflowers, oranges and avocados. Flowers that open at night for moths are pale but strongly scented.",
+          "Birds: sunbirds feed on flowers that are usually red or orange, shaped like a tube, with lots of nectar, such as aloes. Pollen rubs onto the bird’s head and neck. These flowers have little or no scent, because birds have a poor sense of smell. Bats feed at night on large, white or pale flowers with a strong scent, such as the baobab (mubuyu). Some small mammals, such as mice, also visit flowers at night.",
+          "In hand-pollination, a farmer moves pollen from an anther to a stigma with a small paintbrush or stick, when there are too few insects. The note says about a third of the food crops we eat depend on animals such as bees for pollination; some farmers even bring beehives to their farms when trees are flowering.",
+          "The note’s comparison table. Wind-pollinated: petals small, dull or none; no scent or nectar; anthers hang outside; pollen huge amounts, small, light, smooth, dry; stigma large and feathery, hanging outside; examples maize, sorghum, millet, wheat, grasses. Insect-pollinated: petals large and bright; usually scented with nectar; anthers inside the flower; less pollen, larger and sticky or rough; stigma small and sticky, inside; examples beans, pumpkins, sunflowers, passion fruit.",
+          "The note’s picture question: A is a grass flower spike with no petals (wind); B is a red, tube-shaped flower like an aloe (sunbirds); C is an open, pink flower with petals (insects such as bees)."
+        ],
+        "say": [
+          "A flower is a shop, and nectar is what it sells. The pollinator pays by carrying pollen.",
+          "Look at the flower, and you can tell who visits it: bright and scented for bees, red tubes for sunbirds, pale and strong-smelling for bats.",
+          "Bees matter to fruit farmers. Without them, many fruit trees would make no fruit."
+        ],
+        "steps": [
+          {
+            "when": "Start",
+            "mins": "5 min",
+            "what": "Recall the four agents from Period 1. Then ask: “Which agent do you think visits a bright, sweet-smelling flower?”"
+          },
+          {
+            "when": "Teach",
+            "mins": "15 min",
+            "what": "Go through insects, birds, bats and small mammals one by one with the flower clues for each. Show the comparison table of wind and insect flowers and stress which features go with which agent. Mention the importance of bees to fruit farmers."
+          },
+          {
+            "when": "Do",
+            "mins": "15 min",
+            "what": "Who pollinates it? Groups read each flower description in the activity below and name the agent. Then groups design a flower for one agent on paper and label its features."
+          },
+          {
+            "when": "Check",
+            "mins": "5 min",
+            "what": "Exit question."
+          }
+        ],
+        "ask": [
+          {
+            "q": "Why do bees and butterflies visit flowers?",
+            "a": "For food: nectar and sometimes pollen. As they feed, pollen sticks to them and is carried to the next flower."
+          },
+          {
+            "q": "What kind of flower does a sunbird visit?",
+            "a": "Usually a red or orange, tube-shaped flower with lots of nectar, such as an aloe."
+          },
+          {
+            "q": "What kind of flower does a bat visit?",
+            "a": "A large, white or pale flower with a strong scent and lots of nectar, which opens at night, such as the baobab."
+          },
+          {
+            "q": "Why are bees important to fruit farmers?",
+            "a": "They carry pollen between fruit tree flowers. Without pollination there is no fertilisation, so no fruit forms."
+          }
+        ],
+        "activity": {
+          "title": "Who pollinates it?",
+          "rows": [
+            {
+              "q": "A grass flower spike with no petals, anthers hanging outside, and feathery stigmas",
+              "a": "Wind."
+            },
+            {
+              "q": "A red, tube-shaped flower full of nectar, with little scent",
+              "a": "A sunbird."
+            },
+            {
+              "q": "An open, bright pink flower with scent and nectar",
+              "a": "Insects such as bees or butterflies."
+            },
+            {
+              "q": "A large, white, strongly scented flower that opens at night, like the baobab",
+              "a": "Bats."
+            },
+            {
+              "q": "A pale, strongly scented flower that opens at night",
+              "a": "Moths (insects)."
+            },
+            {
+              "q": "Lines on the petals that lead insects to the nectar",
+              "a": "Nectar guides."
+            },
+            {
+              "q": "Which has more pollen: a wind- or an insect-pollinated flower?",
+              "a": "Wind-pollinated, because much of it is blown away."
+            },
+            {
+              "q": "Which pollen is sticky or rough?",
+              "a": "Insect-pollinated, so it clings to insects."
+            }
+          ]
+        },
+        "exit": {
+          "q": "Give two features of an insect-pollinated flower and two of a wind-pollinated flower.",
+          "a": "Insect: any two of large bright petals, scent, nectar, anthers inside, sticky pollen. Wind: any two of small dull petals or none, no scent or nectar, anthers hanging outside, light dry pollen, feathery stigmas."
+        },
+        "reteach": "Draw two flowers side by side on the board. Label one for the wind and one for insects, and learners add the features with chalk.",
+        "help": "Give a pair four short clues (red tube, bright petals, no petals, pale and scented at night) and a list of agents to match.",
+        "stretch": "A farmer’s mango trees flower but give little fruit. What could the farmer do? (Help pollination: bring in beehives or encourage bees, or hand-pollinate. Open answer.)"
+      },
+      {
+        "label": "Period 3",
+        "title": "Fertilisation and what happens afterwards",
+        "background": [
+          "Fertilisation comes after pollination. It is the joining (fusion) of a male sex cell with a female sex cell. In a flowering plant, the male nucleus from the pollen grain joins the egg cell inside an ovule to make a zygote. This happens deep inside the ovary.",
+          "The male nucleus gets there by a pollen tube. The sequence in the note: pollen lands on the stigma (pollination); a pollen tube grows out of the pollen grain down the style, and the grain itself stays on the stigma; the tube reaches an ovule inside the ovary; the male nucleus joins the egg cell (this joining is fertilisation); a zygote is formed, the first cell of the new plant; the zygote grows into an embryo; the ovule becomes a seed and the ovary becomes a fruit; the petals, stamens, stigma and style wither and fall.",
+          "Several pollen grains may grow tubes. The tube that reaches an ovule first fertilises it. If pollen never reaches the stigma, no pollen tube grows, so there are no seeds and no fruit.",
+          "After fertilisation: zygote becomes the embryo (the tiny young plant inside a seed). The ovule becomes the seed with a seed coat around it. The ovary becomes the fruit (or pod), which protects the seeds. Petals, stamens, stigma and style wither and drop off. Sepals often dry and fall off later, but in some fruits, such as tomatoes, they stay on.",
+          "An ovary with one ovule grows into a fruit with one seed, like a mango. A pawpaw has many seeds because its ovary had many ovules. Plants need fertilisation to make seeds. Seeds are dispersed, and when one lands in good soil it can grow into a new plant.",
+          "Pollination and fertilisation compared (from the note): pollination is the movement of pollen from anther to stigma, happens outside the flower, comes first and needs an agent. Fertilisation is the male nucleus joining the egg cell, happens inside the ovule in the ovary, comes second and needs a pollen tube."
+        ],
+        "say": [
+          "Pollination gets the pollen to the stigma. Fertilisation is the real joining, hidden deep inside the flower.",
+          "Only the male nucleus travels down the tube. The pollen grain itself stays on the stigma.",
+          "After fertilisation the flower changes: the ovule becomes the seed and the ovary becomes the fruit."
+        ],
+        "steps": [
+          {
+            "when": "Start",
+            "mins": "5 min",
+            "what": "Ask: “Which comes first, pollination or fertilisation? What is the difference?” Take answers and write the key terms on the board."
+          },
+          {
+            "when": "Teach",
+            "mins": "15 min",
+            "what": "Draw the pollen tube on a large flower: pollen on stigma, tube growing down the style, male nucleus reaching the egg cell in the ovule. Tell the story step by step with the eight-step flow in the note. Then explain what each flower part becomes, with the table from the note."
+          },
+          {
+            "when": "Do",
+            "mins": "15 min",
+            "what": "Step cards. Eight learners hold the step cards and stand in the right order, with the class correcting. Then groups complete the activity below, comparing pollination and fertilisation."
+          },
+          {
+            "when": "Check",
+            "mins": "5 min",
+            "what": "Exit question."
+          }
+        ],
+        "ask": [
+          {
+            "q": "What is fertilisation?",
+            "a": "The joining of a male sex cell (the male nucleus) with a female sex cell (the egg cell) inside an ovule."
+          },
+          {
+            "q": "What does the pollen tube carry, and where does it grow?",
+            "a": "It carries the male nucleus. It grows from the pollen grain down through the style to the ovule in the ovary."
+          },
+          {
+            "q": "What do the ovule, ovary and zygote become?",
+            "a": "Ovule: seed. Ovary: fruit. Zygote: embryo."
+          },
+          {
+            "q": "Can fertilisation happen if there has been no pollination?",
+            "a": "No. Without pollen on the stigma, no pollen tube grows and there is no male nucleus to join the egg cell."
+          }
+        ],
+        "activity": {
+          "title": "Pollination or fertilisation? What does it become?",
+          "rows": [
+            {
+              "q": "Pollen moves from the anther to the stigma.",
+              "a": "Pollination."
+            },
+            {
+              "q": "The male nucleus joins the egg cell in the ovule.",
+              "a": "Fertilisation."
+            },
+            {
+              "q": "This happens outside, on the stigma.",
+              "a": "Pollination."
+            },
+            {
+              "q": "This needs a pollen tube.",
+              "a": "Fertilisation."
+            },
+            {
+              "q": "After fertilisation, the ovule becomes a…",
+              "a": "Seed."
+            },
+            {
+              "q": "After fertilisation, the ovary becomes a…",
+              "a": "Fruit."
+            },
+            {
+              "q": "The zygote grows into the…",
+              "a": "Embryo (the tiny young plant)."
+            },
+            {
+              "q": "Which parts wither and fall off after fertilisation?",
+              "a": "Petals, stamens (anthers and filaments), stigma and style."
+            }
+          ]
+        },
+        "exit": {
+          "q": "Give two differences between pollination and fertilisation.",
+          "a": "Any two: pollination is pollen moving from anther to stigma, outside the flower, comes first, needs an agent; fertilisation is the male nucleus joining the egg cell, inside the ovule, comes second, needs a pollen tube."
+        },
+        "reteach": "Use a story: “A bee brings pollen to the stigma. That is pollination. A tube grows down. The male nucleus meets the egg cell. That is fertilisation.” Learners retell it.",
+        "help": "Give a pair the eight step cards with the first and last placed, to sort in order.",
+        "stretch": "A flower’s stigma is cut off. What will happen, and why? (It cannot receive pollen, so no pollination or fertilisation, no seeds or fruit, and the flower withers.)"
+      }
+    ],
+    "examples": [
+      "A maize field in tassel, with the wind moving pollen between plants.",
+      "Bees visiting bean, pumpkin or sunflower flowers in a garden.",
+      "A sunbird feeding at a red aloe flower.",
+      "Bats visiting baobab (mubuyu) flowers at night.",
+      "A farmer brushing pollen onto pumpkin flowers by hand when there are few bees."
+    ],
+    "mixups": [
+      {
+        "wrong": "Maize is pollinated by rain water.",
+        "right": "Maize is wind-pollinated. Rain usually washes pollen away instead of pollinating."
+      },
+      {
+        "wrong": "The bright petals of insect-pollinated flowers attract birds.",
+        "right": "Their bright petals attract insects. Bird-pollinated flowers are usually red or orange tubes."
+      },
+      {
+        "wrong": "The pollen tube carries the pollen grains down to the ovary.",
+        "right": "The pollen grain stays on the stigma. Only its male nucleus travels down the pollen tube."
+      },
+      {
+        "wrong": "The pollen grain and the ovule join together, and the zygote becomes the seed.",
+        "right": "The male nucleus joins the egg cell inside the ovule. The zygote grows into the embryo, and the whole ovule becomes the seed."
+      },
+      {
+        "wrong": "Pollination and fertilisation are the same thing.",
+        "right": "Pollination is pollen reaching the stigma. Fertilisation is the male nucleus joining the egg cell, later and inside the ovule."
+      }
+    ],
+    "answers": {
+      "quiz": [
+        {
+          "letter": "B",
+          "text": "stigma"
+        },
+        {
+          "letter": "B",
+          "text": "self-pollination"
+        },
+        {
+          "letter": "B",
+          "text": "cross-pollination"
+        },
+        {
+          "letter": "B",
+          "text": "Wind"
+        },
+        {
+          "letter": "B",
+          "text": "bright petals, scent and nectar"
+        },
+        {
+          "letter": "B",
+          "text": "ovule (the note is more exact: the male nucleus from the pollen grain joins the egg cell inside the ovule)"
+        },
+        {
+          "letter": "C",
+          "text": "ovary"
+        },
+        {
+          "letter": "B",
+          "text": "style"
+        },
+        {
+          "letter": "B",
+          "text": "seed"
+        },
+        {
+          "letter": "C",
+          "text": "Ovary"
+        }
+      ],
+      "sectionChecks": [
+        "Anther to the stigma.",
+        "Cross-pollination.",
+        "Wind.",
+        "The egg cell inside the ovule."
+      ],
+      "quickChecks": [
+        "The transfer of pollen grains from the anther of a flower to the stigma of a flower of the same kind.",
+        "Wind, water and animals (insects, birds and mammals such as bats).",
+        "Down through the style towards the ovary, to reach an ovule.",
+        "The petals, stamens (anthers and filaments), stigma and style. The sepals often dry and fall off later.",
+        "They have no bright petals, scent or nectar, their anthers hang out of the flower and their stigmas are feathery. Their pollen is small, light and dry, so the wind carries it easily.",
+        "The anthers release pollen into the water. The pollen floats until it reaches another flower of the same kind, and the feathery stigma catches it. It happens in a few water weeds, such as Hydrilla.",
+        "Bees carry pollen between the fruit tree flowers. Without pollination there is no fertilisation, so no fruit forms. More bees mean more and better fruit.",
+        "Pollen lands on the stigma and grows a pollen tube down the style to an ovule. The male nucleus moves down the tube and joins the egg cell inside the ovule. This forms a zygote, which grows into the embryo.",
+        "No. Pollen must first land on the stigma to grow a pollen tube. Without pollen there is no male nucleus to join the egg cell.",
+        "It cannot receive pollen, so pollination and fertilisation cannot happen. No seeds or fruit form, and the flower withers.",
+        "Pollination: pollen moves from anther to stigma; it happens on the outside of the flower; it comes first and needs an agent. Fertilisation: the male nucleus joins the egg cell; it happens inside the ovule in the ovary; it comes second and needs a pollen tube."
+      ]
+    }
   }
 }

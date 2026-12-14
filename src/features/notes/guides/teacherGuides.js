@@ -24,7 +24,7 @@ import eng_b from './data/eng_b'
 import eng_c from './data/eng_c'
 import math from './data/math'
 
-export const TEACHER_GUIDES = Object.freeze({
+const WRITTEN_GUIDES = {
   g7sci_ss_1_1: {
   "noteKey": "g7sci_ss_1_1",
   "title": "1.1 What is Democracy?",
@@ -455,4 +455,49 @@ export const TEACHER_GUIDES = Object.freeze({
   ...eng_b,
   ...eng_c,
   ...math,
-})
+}
+
+/**
+ * Guides written for notes that are not in the reader format yet. The Notes &
+ * Guides page lists reader-format notes only (the learner hub's rule), so a
+ * guide for one of these cannot be reached today. They are kept here, checked
+ * for shape and quiz answers by guideCore.spec.js, and move into
+ * TEACHER_GUIDES the day their note is converted: the spec fails for any key
+ * listed here whose note has become a reader note, to say so.
+ */
+const HELD_KEYS = new Set([
+  'g7sci_n_tips',
+  'g7sci_n_5_1',
+  'g7sci_n_5_2',
+  'g7sci_n_5_3',
+  'g7sci_n_5_4',
+  'g7sci_n_5_5',
+  'g7sci_n_5_6',
+  'g7sci_ss_2_1',
+  'g7sci_ss_2_2',
+  'g7sci_ss_3_1',
+  'g7sci_ss_3_2',
+  'g7sci_ss_3_3',
+  'g7sci_ss_3_4',
+  'g7sci_ss_3_5',
+  'g7sci_ss_3_6',
+  'g7sci_ss_4_1',
+  'g7sci_ss_4_2',
+  'g7sci_ss_5_1',
+  'g7sci_ss_5_2',
+  'g7sci_ss_5_3',
+  'g7sci_ss_5_4',
+  'g7sci_ss_5_5',
+  'g7sci_ss_6_1',
+  'g7sci_ss_6_2',
+  'g7sci_ss_6_3',
+  'g7sci_ss_6_4',
+  'g7sci_ss_6_5',
+])
+
+const split = (wantHeld) => Object.freeze(Object.fromEntries(
+  Object.entries(WRITTEN_GUIDES).filter(([key]) => HELD_KEYS.has(key) === wantHeld),
+))
+
+export const TEACHER_GUIDES = split(false)
+export const HELD_GUIDES = split(true)
