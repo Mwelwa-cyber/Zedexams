@@ -173,6 +173,32 @@ function isMaxOnlyTool(tool) {
   return MAX_ONLY_TOOLS.includes(tool);
 }
 
+// Which plan to suggest when a teacher reaches a limit — and whether to
+// suggest one at all. A teacher may only be told to upgrade when the next
+// plan up actually raises THAT limit: a Pro teacher blocked on schemes of
+// work was once told "Upgrade to continue" while Pro and Free had the same
+// scheme cap, so paying changed nothing and it read as a payment failure.
+// `kind` is "monthly" (the tool's own allowance) or "daily" (the shared
+// generations-per-day cap). Returns "pro" | "max" | null. A trial is
+// treated as Pro (it IS the Pro tier). Mirrored in
+// src/engines/payment-engine/teacherPlans.js (guarded by
+// scripts/test-teacher-plan-resolution.mjs).
+const UPGRADE_LADDER = ["free", "pro", "max"];
+
+function upgradeTargetFor(plan, tool, kind = "monthly") {
+  const current = plan === "trial" ? "pro" : plan;
+  const start = UPGRADE_LADDER.indexOf(current);
+  if (start < 0) return null;
+  const limitOf = (p) => kind === "daily" ?
+    Number(DAILY_LIMITS[p] || 0) :
+    Number((PLAN_LIMITS[p] || {})[tool] || 0);
+  const now = limitOf(current);
+  for (const next of UPGRADE_LADDER.slice(start + 1)) {
+    if (limitOf(next) > now) return next;
+  }
+  return null;
+}
+
 // users.teacherPlan values written before the 2026-06 pro/max rename.
 const LEGACY_PLAN_ALIASES = {
   individual: "pro",
@@ -225,4 +251,5 @@ module.exports = {
   normalizeTeacherPlan,
   isDailyCountedTool,
   isMaxOnlyTool,
+  upgradeTargetFor,
 };

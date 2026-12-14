@@ -40,7 +40,7 @@ describe('ContextualUpgradeModal', () => {
     expect(dialog).toHaveAttribute('aria-labelledby', 'cup-title')
     expect(screen.getByText(scenario.heading)).toHaveAttribute('id', 'cup-title')
     expect(screen.getByText(scenario.description)).toBeInTheDocument()
-    expect(screen.getByText('Your free allowance resets in 4 days.')).toBeInTheDocument()
+    expect(screen.getByText('Your allowance resets in 4 days.')).toBeInTheDocument()
     expect(screen.getByText('Teacher Pro')).toBeInTheDocument()
     for (const benefit of scenario.benefits) {
       expect(screen.getByText(benefit)).toBeInTheDocument()
@@ -94,4 +94,15 @@ describe('ContextualUpgradeModal', () => {
     unmount()
     expect(document.body.style.overflow).toBe('')
   })
+
+  it('shows no upgrade button when no higher plan raises the limit', () => {
+    const scenario = resolveUpgradeScenario('monthly-limit', {
+      feature: 'schemes of work', tool: 'scheme_of_work', plan: 'max', planLabel: 'Max',
+      kind: 'monthly', used: 200, limit: 200, upgradeTo: null, upgradeLimit: null,
+    })
+    renderModal(scenario)
+    expect(screen.queryByRole('button', { name: /Upgrade to/ })).toBeNull()
+    expect(screen.getByRole('button', { name: 'OK' })).toBeInTheDocument()
+  })
 })
+

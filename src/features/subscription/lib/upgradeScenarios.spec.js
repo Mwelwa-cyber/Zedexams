@@ -52,7 +52,7 @@ describe('resolveUpgradeScenario — contextual copy', () => {
 
   it('adds the reset note when resetDays is provided', () => {
     const s = resolveUpgradeScenario('monthly-limit', { feature: 'worksheets', resetDays: 9 })
-    expect(s.note).toBe('Your free allowance resets in 9 days.')
+    expect(s.note).toBe('Your allowance resets in 9 days.')
     expect(resolveUpgradeScenario('monthly-limit', { feature: 'worksheets' }).note).toBeNull()
   })
 
@@ -107,3 +107,66 @@ describe('resolveUpgradeScenario — native (Google Play) rules', () => {
     expect(s.footerNote).not.toMatch(/Play Store/)
   })
 })
+
+// The limit pop-up names the limit, the use and the reset, and suggests a
+// plan only when that plan raises the limit that was hit (2026-12: a Pro
+// teacher read "Upgrade to Pro" on a schemes cap and took it for a failed
+// payment).
+describe('resolveUpgradeScenario — limit facts from the gate', () => {
+  const proSchemes = {
+    feature: 'schemes of work', tool: 'scheme_of_work', plan: 'pro', planLabel: 'Pro',
+    kind: 'monthly', used: 6, limit: 6, upgradeTo: 'max', upgradeLimit: 200, resetDays: 18,
+  }
+
+  it('names the limit and the use for a Pro teacher, and suggests Max — never Pro', () => {
+    const s = resolveUpgradeScenario('monthly-limit', proSchemes)
+    expect(s.heading).toBe("You've used 6 of your 6 schemes of work this month")
+    expect(s.description).toMatch(/Your Pro plan allows 6 schemes of work a month/)
+    expect(s.description).toMatch(/The Max plan allows 200 a month/)
+    expect(s.note).toMatch(/starts again on 1 /)
+    expect(s.planTarget).toBe('max')
+    expect(s.primaryLabel).toMatch(/^Upgrade to Max/)
+  })
+
+  it('offers no upgrade when no higher plan raises the limit', () => {
+    const s = resolveUpgradeScenario('monthly-limit', {
+      ...proSchemes, plan: 'max', planLabel: 'Max', used: 200, limit: 200, upgradeTo: null, upgradeLimit: null,
+    })
+    expect(s.primaryLabel).toBeNull()
+    expect(s.planSummary).toBeNull()
+    expect(s.benefits).toEqual([])
+    expect(s.dismissLabel).toBe('OK')
+    expect(s.description).not.toMatch(/Upgrade/)
+  })
+
+  it('daily cap: says how many a day, how many used, and when it starts again', () => {
+    const resetsAt = Date.UTC(2026, 11, 15, 0, 0)
+    const s = resolveUpgradeScenario('daily-cap', {
+      feature: 'worksheets', tool: 'worksheet', plan: 'pro', planLabel: 'Pro',
+      kind: 'daily', used: 10, limit: 10, upgradeTo: 'max', upgradeLimit: 30, resetsAt,
+    })
+    expect(s.heading).toBe("You've used all 10 of today's generations")
+    expect(s.description).toMatch(/Your Pro plan allows 10 generations a day, across all studios/)
+    expect(s.description).toMatch(/The Max plan allows 30 a day/)
+    expect(s.note).toMatch(/^Your daily allowance starts again at \d\d:\d\d\.$/)
+    expect(s.planTarget).toBe('max')
+  })
+
+  it('a Free teacher at a cap is pointed at Pro', () => {
+    const s = resolveUpgradeScenario('daily-cap', {
+      feature: 'worksheets', tool: 'worksheet', plan: 'free', planLabel: 'Free',
+      kind: 'daily', used: 2, limit: 2, upgradeTo: 'pro', upgradeLimit: 10, resetsAt: Date.now(),
+    })
+    expect(s.planTarget).toBe('pro')
+    expect(s.description).toMatch(/The Pro plan allows 10 a day/)
+  })
+
+  it('native: the no-upgrade pop-up drops the K25 one-off too', () => {
+    const s = resolveUpgradeScenario('monthly-limit', {
+      ...proSchemes, plan: 'max', upgradeTo: null,
+    }, { native: true })
+    expect(s.secondary).toBeNull()
+    expect(s.primaryLabel).toBeNull()
+  })
+})
+

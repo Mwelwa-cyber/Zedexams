@@ -23,13 +23,17 @@ export default function ContextualUpgradeModal({
 
   const footer = (
     <div className="flex flex-col gap-1.5">
-      <button
-        type="button"
-        onClick={onPrimary}
-        className="w-full rounded-2xl bg-[#CF6B51] px-4 py-3 text-[15px] font-bold text-white shadow-[0_6px_18px_rgba(207,107,81,0.28)] transition-colors hover:bg-[#C5613F]"
-      >
-        {scenario.primaryLabel}
-      </button>
+      {/* No primary when no higher plan raises the limit that was hit —
+          the pop-up then only explains the limit (upgradeScenarios). */}
+      {scenario.primaryLabel && (
+        <button
+          type="button"
+          onClick={onPrimary}
+          className="w-full rounded-2xl bg-[#CF6B51] px-4 py-3 text-[15px] font-bold text-white shadow-[0_6px_18px_rgba(207,107,81,0.28)] transition-colors hover:bg-[#C5613F]"
+        >
+          {scenario.primaryLabel}
+        </button>
+      )}
       {scenario.secondary && (
         <button
           type="button"
@@ -42,7 +46,9 @@ export default function ContextualUpgradeModal({
       <button
         type="button"
         onClick={() => onDismiss('not-now')}
-        className="w-full rounded-xl px-3 py-1.5 text-[13px] font-medium text-gray-500 transition-colors hover:text-slate-900"
+        className={scenario.primaryLabel
+          ? 'w-full rounded-xl px-3 py-1.5 text-[13px] font-medium text-gray-500 transition-colors hover:text-slate-900'
+          : 'w-full rounded-2xl bg-slate-900 px-4 py-3 text-[15px] font-bold text-white transition-colors hover:bg-slate-700'}
       >
         {scenario.dismissLabel}
       </button>

@@ -1,0 +1,52 @@
+import { describe, it, expect } from 'vitest'
+import { describeStudioAllowance } from './studioAllowance'
+
+// The always-on line above each studio: the plan, today's generations
+// against the daily cap, and this studio's monthly allowance.
+
+const pro = {
+  plan: 'pro',
+  planLabel: 'Pro',
+  used: { schemes: 4 },
+  caps: { schemes: 6 },
+  daily: 10,
+  today: 3,
+  credits: 0,
+}
+
+describe('describeStudioAllowance', () => {
+  it('states the plan, today against the daily cap, and the monthly allowance', () => {
+    const line = describeStudioAllowance(pro, { feature: 'schemes', label: 'schemes of work', resetClock: '02:00' })
+    expect(line.planLabel).toBe('Pro')
+    expect(line.dailyText).toBe('Today: 3 of 10 generations (starts again at 02:00)')
+    expect(line.monthText).toBe('Schemes of work this month: 4 of 6')
+    expect(line.dailyFull).toBe(false)
+    expect(line.monthFull).toBe(false)
+    expect(line.creditText).toBeNull()
+  })
+
+  it('flags a full daily cap and a full monthly allowance', () => {
+    const line = describeStudioAllowance({ ...pro, today: 10, used: { schemes: 6 } }, { feature: 'schemes', label: 'schemes of work' })
+    expect(line.dailyFull).toBe(true)
+    expect(line.monthFull).toBe(true)
+  })
+
+  it('shows Max monthly use without a cap, like the dashboard meter', () => {
+    const line = describeStudioAllowance({ ...pro, plan: 'max', planLabel: 'Max', caps: { schemes: 200 }, daily: 30 }, { feature: 'schemes', label: 'schemes of work' })
+    expect(line.monthText).toBe('Schemes of work this month: 4 used')
+    expect(line.monthFull).toBe(false)
+    expect(line.dailyText).toBe('Today: 3 of 30 generations')
+  })
+
+  it('mentions banked extra generations', () => {
+    expect(describeStudioAllowance({ ...pro, credits: 2 }, { feature: 'schemes' }).creditText).toBe('2 extra generations ready')
+    expect(describeStudioAllowance({ ...pro, credits: 1 }, { feature: 'schemes' }).creditText).toBe('1 extra generation ready')
+  })
+
+  it('renders nothing while loading, for admins, for unknown studios and for studios not on the plan', () => {
+    expect(describeStudioAllowance(null, { feature: 'schemes' })).toBeNull()
+    expect(describeStudioAllowance({ ...pro, planLabel: 'Admin' }, { feature: 'schemes' })).toBeNull()
+    expect(describeStudioAllowance(pro, { feature: null })).toBeNull()
+    expect(describeStudioAllowance({ ...pro, caps: { schemes: 0 } }, { feature: 'schemes' })).toBeNull()
+  })
+})

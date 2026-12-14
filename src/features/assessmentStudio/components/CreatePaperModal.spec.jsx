@@ -70,6 +70,7 @@ vi.mock('../../../contexts/AuthContext', () => ({
 }))
 vi.mock('../../../hooks/useGenerationGate', () => ({
   useGenerationGate: () => ({ ensureCanGenerate: () => true }),
+  quotaPaywallFromDetails: () => null,
 }))
 
 vi.mock('../../../utils/aiPaperToSections', () => ({

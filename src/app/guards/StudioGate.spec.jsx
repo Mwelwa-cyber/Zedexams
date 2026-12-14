@@ -27,6 +27,7 @@ vi.mock('./LockedStudio', () => ({
 // covers it; here it's a marker so the gate's contract stays the focus.
 vi.mock('../../features/subscription', () => ({
   UsageReminderBanner: (props) => <div data-testid="usage-reminder" data-tool={props.tool} />,
+  StudioAllowanceLine: (props) => <div data-testid="studio-allowance" data-tool={props.tool} />,
 }))
 
 beforeEach(() => {
@@ -89,5 +90,11 @@ describe('StudioGate', () => {
     resolveTeacherPlan.mockReturnValue('pro')
     render(<StudioGate tool="rubric"><div data-testid="studio" /></StudioGate>)
     expect(resolveTeacherPlan).toHaveBeenCalledWith(userProfile)
+  })
+
+  it('mounts the always-on allowance line for an open studio', () => {
+    resolveTeacherPlan.mockReturnValue('pro')
+    render(<StudioGate tool="scheme_of_work"><div data-testid="studio" /></StudioGate>)
+    expect(screen.getByTestId('studio-allowance')).toHaveAttribute('data-tool', 'scheme_of_work')
   })
 })

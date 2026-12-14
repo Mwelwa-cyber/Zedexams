@@ -10,7 +10,7 @@ import { generateAssessment, planAssessment } from '../../../utils/teacherTools'
 import { normalizeChoiceCount } from '../../../utils/mcqChoices'
 import { paywall } from '../../../engines/payment-engine/paywall'
 import { useAuth } from '../../../contexts/AuthContext'
-import { useGenerationGate } from '../../../hooks/useGenerationGate'
+import { useGenerationGate, quotaPaywallFromDetails } from '../../../hooks/useGenerationGate'
 import { useAiOperationLock } from '../../../hooks/useAiOperationLock'
 import { stableFingerprint } from '../../../hooks/aiOperationLockCore'
 import { aiAssessmentToStudioBlocks } from '../../../utils/aiPaperToSections'
@@ -657,14 +657,9 @@ export default function CreatePaperModal({ paperMeta, onApply, onClose }) {
       // are an allowance-based entitlement now, so exhaustion is 'monthly-limit'
       // (the paywall adapts Free→Pro / Pro→Max copy); 'max-only' stays
       // handled for any tool still anchored to Max.
-      const reason = res.details?.reason
-      if (reason === 'max-only') {
-        paywall.show('max-feature', { feature: 'Assessment papers' })
-        setStatus('idle')
-        return
-      }
-      if (reason === 'monthly-limit' || reason === 'daily-cap') {
-        paywall.show(reason, { feature: 'assessment papers', tool: 'assessment' })
+      const quota = quotaPaywallFromDetails(res.details, 'assessment papers')
+      if (quota) {
+        paywall.show(quota.reason, { tool: 'assessment', ...quota.ctx })
         setStatus('idle')
         return
       }

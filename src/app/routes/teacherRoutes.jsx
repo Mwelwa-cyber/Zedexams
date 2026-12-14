@@ -260,10 +260,12 @@ export const TEACHER_ROUTES = [
   page('/teacher/lessons/:lessonId/edit', <LessonEditor />),
   // Lesson Plan Studio stays open on Free (the one studio every plan can
   // use). Canonical routes: list (library filtered to lesson plans),
-  // create, edit-by-id.
+  // create, edit-by-id. Behind StudioGate only for the allowance line and
+  // the usage reminder — Free's lesson_plan allowance is above 0, so the
+  // gate never locks it.
   redirect('/teacher/lesson-plans', <Navigate to="/teacher/library?type=lesson_plans" replace />),
-  page('/teacher/lesson-plans/new', <LessonPlanStudio />),
-  page('/teacher/lesson-plans/:lessonPlanId/edit', <LessonPlanStudio />),
+  page('/teacher/lesson-plans/new', <StudioGate tool="lesson_plan"><LessonPlanStudio /></StudioGate>),
+  page('/teacher/lesson-plans/:lessonPlanId/edit', <StudioGate tool="lesson_plan"><LessonPlanStudio /></StudioGate>),
   redirect('/teacher/generate/lesson-plan', <LegacyLessonPlanStudioRedirect />),
 
   // ── Generator studios (Pro/Max — Free sees a read-only sample) ─────

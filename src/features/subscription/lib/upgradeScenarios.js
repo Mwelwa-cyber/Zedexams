@@ -92,6 +92,74 @@ function proScenario(overrides) {
   }
 }
 
+// The gate (useGenerationGate) passes the facts of the limit that stopped
+// the teacher: plan, used, limit and `upgradeTo` ('pro' | 'max' | null —
+// null when no higher plan raises this limit). Older callers pass only a
+// feature name and keep the earlier copy.
+function hasLimitFacts(ctx) {
+  return typeof ctx.plan === 'string' && Number.isFinite(Number(ctx.limit)) && 'upgradeTo' in ctx
+}
+
+// "02:00" — when the daily allowance starts again, in the device's own time.
+function clockOf(ms) {
+  return new Date(ms).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', hour12: false })
+}
+
+// "1 January" — the first day of next month (the meter's months are UTC).
+function nextMonthStart(now = new Date()) {
+  const d = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + 1, 1))
+  return d.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', timeZone: 'UTC' })
+}
+
+// A limit pop-up that says what the limit is, how much was used and when it
+// starts again — and offers an upgrade only when a higher plan actually raises
+// THAT limit. A Pro teacher once read "Upgrade to Pro" on a cap Pro shared
+// with Free and took it for a failed payment.
+function limitScenario(kind, feature, ctx) {
+  const used = Number(ctx.used || 0)
+  const limit = Number(ctx.limit || 0)
+  const planLabel = ctx.planLabel || capitalize(ctx.plan)
+  const target = ctx.upgradeTo === 'pro' || ctx.upgradeTo === 'max' ? ctx.upgradeTo : null
+  const targetName = target === 'max' ? 'Max' : 'Pro'
+  const upgradeLimit = Number(ctx.upgradeLimit) || 0
+  const noun = lower(feature) || 'documents'
+
+  let heading
+  let description
+  let note
+  if (kind === 'daily') {
+    heading = `You've used all ${limit} of today's generations`
+    description =
+      `Your ${planLabel} plan allows ${limit} generations a day, across all studios. ` +
+      `You've used ${used} today. Your saved work is safe.`
+    const at = Number(ctx.resetsAt) > 0 ? clockOf(Number(ctx.resetsAt)) : null
+    note = at ? `Your daily allowance starts again at ${at}.` : 'Your daily allowance starts again tomorrow.'
+    if (target && upgradeLimit) description += ` The ${targetName} plan allows ${upgradeLimit} a day.`
+  } else {
+    heading = `You've used ${used} of your ${limit} ${noun} this month`
+    description =
+      `Your ${planLabel} plan allows ${limit} ${noun} a month. Your saved work is safe.`
+    note = `Your ${noun} allowance starts again on ${nextMonthStart()}.`
+    if (target && upgradeLimit) description += ` The ${targetName} plan allows ${upgradeLimit} a month.`
+  }
+
+  const base = {
+    icon: kind === 'daily' ? '⏳' : '📄',
+    tag: kind === 'daily' ? '⏱ Daily limit reached' : '⏱ Monthly limit reached',
+    heading,
+    description,
+    note,
+    secondary: TOPUP_SECONDARY,
+  }
+  if (!target) {
+    // Nothing to sell: say what happened and let them close it.
+    return { ...base, planTarget: null, planIds: null, defaultPlanId: null, benefits: [], noUpgrade: true }
+  }
+  return target === 'max'
+    ? { ...PLAN_TARGETS.max, benefits: MAX_BENEFITS, ...base }
+    : proScenario(base)
+}
+
 /**
  * @param {string} reason  paywall bus reason
  * @param {object} ctx     bus context: { feature, tool, resetDays }
@@ -115,27 +183,31 @@ export function resolveUpgradeScenario(reason, ctx = {}, { native = false } = {}
       secondary: null,
     })
   } else if (reason === 'monthly-limit') {
-    scenario = proScenario({
-      icon: '📄',
-      tag: '⏱ Monthly limit reached',
-      heading: `You've reached this month's ${lower(feature) || 'generation'} limit`,
-      description:
-        TOOL_DESCRIPTIONS[ctx.tool] ||
-        'Your saved work is safe. Upgrade to continue preparing teaching materials without interruption.',
-      note: Number(ctx.resetDays) > 0
-        ? `Your free allowance resets in ${ctx.resetDays} day${Number(ctx.resetDays) === 1 ? '' : 's'}.`
-        : null,
-      secondary: TOPUP_SECONDARY,
-    })
+    scenario = hasLimitFacts(ctx)
+      ? limitScenario('monthly', feature, ctx)
+      : proScenario({
+        icon: '📄',
+        tag: '⏱ Monthly limit reached',
+        heading: `You've reached this month's ${lower(feature) || 'generation'} limit`,
+        description:
+          TOOL_DESCRIPTIONS[ctx.tool] ||
+          'Your saved work is safe. Upgrade to continue preparing teaching materials without interruption.',
+        note: Number(ctx.resetDays) > 0
+          ? `Your allowance resets in ${ctx.resetDays} day${Number(ctx.resetDays) === 1 ? '' : 's'}.`
+          : null,
+        secondary: TOPUP_SECONDARY,
+      })
   } else if (reason === 'daily-cap') {
-    scenario = proScenario({
-      icon: '⏳',
-      tag: '⏱ Daily cap reached',
-      heading: "You've used today's generations",
-      description:
-        'Your work is saved. Upgrade for a higher daily allowance, or come back tomorrow when it resets.',
-      secondary: TOPUP_SECONDARY,
-    })
+    scenario = hasLimitFacts(ctx)
+      ? limitScenario('daily', feature, ctx)
+      : proScenario({
+        icon: '⏳',
+        tag: '⏱ Daily cap reached',
+        heading: "You've used today's generations",
+        description:
+          'Your work is saved. Upgrade for a higher daily allowance, or come back tomorrow when it resets.',
+        secondary: TOPUP_SECONDARY,
+      })
   } else if (reason === 'max-feature') {
     scenario = {
       ...PLAN_TARGETS.max,
@@ -149,6 +221,18 @@ export function resolveUpgradeScenario(reason, ctx = {}, { native = false } = {}
   }
 
   if (!scenario) return null
+
+  if (scenario.noUpgrade) {
+    return {
+      reason,
+      ...scenario,
+      primaryLabel: null,
+      secondary: native ? null : scenario.secondary || null,
+      planSummary: null,
+      dismissLabel: 'OK',
+      footerNote: null,
+    }
+  }
 
   const price = shortPrice(scenario.defaultPlanId)
   const planLabel = scenario.planTarget === 'max' ? 'Upgrade to Max' : 'Upgrade to Pro'

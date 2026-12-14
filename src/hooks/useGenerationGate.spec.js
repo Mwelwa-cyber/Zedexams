@@ -20,7 +20,7 @@ vi.mock('../engines/payment-engine/paywall', () => ({ paywall: { show: vi.fn() }
 
 import { useAuth } from '../contexts/AuthContext'
 import { paywall } from '../engines/payment-engine/paywall'
-import { useGenerationGate } from './useGenerationGate.js'
+import { useGenerationGate, quotaPaywallFromDetails } from './useGenerationGate.js'
 
 // Every tool key a live studio actually passes to ensureCanGenerate —
 // grep-verified against src/components/teacher. A new studio's key belongs
@@ -183,3 +183,58 @@ describe('useGenerationGate', () => {
     expect(paywall.show).not.toHaveBeenCalled()
   })
 })
+
+// What the paywall is told when a limit stops a teacher: the limit, the use,
+// and a plan to suggest ONLY when it raises that limit.
+describe('useGenerationGate — limit facts for the pop-up', () => {
+  it('a Pro teacher at the schemes cap is pointed at Max, with the numbers', () => {
+    const { result } = mountGate({ teacherPlan: 'pro' }, { counters: { scheme_of_work: 6 } })
+    expect(result.current.ensureCanGenerate('scheme_of_work')).toBe(false)
+    expect(paywall.show).toHaveBeenCalledWith('monthly-limit', expect.objectContaining({
+      tool: 'scheme_of_work', plan: 'pro', planLabel: 'Pro', kind: 'monthly',
+      used: 6, limit: 6, upgradeTo: 'max', upgradeLimit: 200,
+    }))
+  })
+
+  it('a Max teacher at a cap is not offered an upgrade', () => {
+    const { result } = mountGate({ teacherPlan: 'max' }, { counters: { assessment: 200 } })
+    expect(result.current.ensureCanGenerate('assessment')).toBe(false)
+    expect(paywall.show).toHaveBeenCalledWith('monthly-limit', expect.objectContaining({
+      plan: 'max', upgradeTo: null, upgradeLimit: null,
+    }))
+  })
+
+  it('the daily cap carries today, the cap and when it starts again', () => {
+    const { result } = mountGate(
+      { teacherPlan: 'pro' },
+      { counters: {}, daily: { date: todayKey(), count: 10 } }
+    )
+    expect(result.current.ensureCanGenerate('worksheet')).toBe(false)
+    const ctx = paywall.show.mock.calls[0][1]
+    expect(ctx).toMatchObject({ kind: 'daily', used: 10, limit: 10, upgradeTo: 'max', upgradeLimit: 30 })
+    expect(ctx.resetsAt).toBeGreaterThan(Date.now())
+  })
+})
+
+describe('quotaPaywallFromDetails — the server refusal reads like the client one', () => {
+  it('maps a server monthly refusal to the same context', () => {
+    const shown = quotaPaywallFromDetails(
+      { reason: 'monthly-limit', tool: 'scheme_of_work', plan: 'pro', used: 6, limit: 6, upgradeTo: 'max', resetsAt: '2027-01-01T00:00:00.000Z' },
+      'schemes of work'
+    )
+    expect(shown.reason).toBe('monthly-limit')
+    expect(shown.ctx).toMatchObject({ plan: 'pro', planLabel: 'Pro', used: 6, limit: 6, upgradeTo: 'max', upgradeLimit: 200 })
+  })
+
+  it('keeps a server "no upgrade" answer', () => {
+    const shown = quotaPaywallFromDetails({ reason: 'daily-cap', tool: 'worksheet', plan: 'max', used: 30, limit: 30, upgradeTo: null }, 'worksheets')
+    expect(shown.ctx.upgradeTo).toBeNull()
+  })
+
+  it('maps max-only to the Max paywall and ignores other errors', () => {
+    expect(quotaPaywallFromDetails({ reason: 'max-only', tool: 'exam_paper', plan: 'pro', used: 1, limit: 1, upgradeTo: 'max' }, 'exam papers').reason).toBe('max-feature')
+    expect(quotaPaywallFromDetails({ reason: 'something-else' }, 'x')).toBeNull()
+    expect(quotaPaywallFromDetails(null, 'x')).toBeNull()
+  })
+})
+

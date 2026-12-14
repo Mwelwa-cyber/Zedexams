@@ -19,7 +19,7 @@ import { lazy, Suspense } from 'react'
 import { useAuth } from '../../contexts/AuthContext'
 import { resolveTeacherPlan, PLAN_LIMITS } from '../../engines/payment-engine/teacherPlans'
 import PageLoader from '../../shared/components/PageLoader'
-import { UsageReminderBanner } from '../../features/subscription'
+import { UsageReminderBanner, StudioAllowanceLine } from '../../features/subscription'
 
 const LockedStudio = lazy(() => import('./LockedStudio'))
 
@@ -47,6 +47,10 @@ export default function StudioGate({ tool, children }) {
       {/* Soft usage reminder (~80% of this studio's allowance) — a slim
           dismissible strip, so a paying teacher approaching a cap is warned
           BEFORE the contextual paywall interrupts a generation. */}
+      {/* Always-on line with the plan, today's generations against the
+          daily cap and this studio's monthly allowance, so a limit is seen
+          before it stops a generation. */}
+      <StudioAllowanceLine tool={tool} className="mt-3 px-1 sm:px-2" />
       <UsageReminderBanner tool={tool} className="mt-3 px-1 sm:px-2" />
       {children}
     </>

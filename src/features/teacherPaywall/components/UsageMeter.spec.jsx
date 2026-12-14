@@ -78,8 +78,17 @@ describe('UsageMeter — K25 top-up credit acknowledgement', () => {
   it('shows the Pay K25 banner when capped and holding no credit', () => {
     usageState.data = cappedData({ credits: 0 })
     render(<UsageMeter />)
-    expect(screen.getByText(/hit your exam papers limit/i)).toBeInTheDocument()
+    expect(screen.getByText(/used all 1 exam papers for this month/i)).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /^Upgrade$/ })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: /Pay K25/i })).toBeInTheDocument()
+  })
+
+  it('offers no Upgrade to a Max teacher at a cap — no higher plan raises it', () => {
+    usageState.data = cappedData({ plan: 'max', planLabel: 'Max', used: { exams: 200 }, caps: { exams: 200 } })
+    render(<UsageMeter />)
+    // Max shows the bar as "used" only, but a cap reached still gets the banner.
+    expect(screen.getByText(/It starts again in 5 days/i)).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /^Upgrade$/ })).not.toBeInTheDocument()
   })
 
   it('acknowledges a purchased credit and hides the Pay K25 nag', () => {
@@ -94,7 +103,7 @@ describe('UsageMeter — K25 top-up credit acknowledgement', () => {
     // on the dashboard after paying.
     expect(screen.getByRole('button', { name: /Open exam papers/i })).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /Pay K25/i })).not.toBeInTheDocument()
-    expect(screen.queryByText(/hit your exam papers limit/i)).not.toBeInTheDocument()
+    expect(screen.queryByText(/used all 1 exam papers for this month/i)).not.toBeInTheDocument()
   })
 
   it('pluralises the credit count', () => {
