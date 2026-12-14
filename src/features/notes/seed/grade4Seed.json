@@ -302,6 +302,23 @@
         {
           "id": "h3",
           "type": "heading",
+          "level": 3,
+          "text": "Try it: draw and label ✏️"
+        },
+        {
+          "id": "nm2",
+          "type": "numbers",
+          "items": [
+            "Draw the outline of a person's head and chest.",
+            "Draw the nose and mouth, then the trachea going down into the chest.",
+            "Split the trachea into two bronchi, one for each side.",
+            "Draw a lung at the end of each bronchus, and the diaphragm as a curved line under the lungs.",
+            "Label the nose, mouth, trachea, bronchi, lungs and diaphragm. Then check your drawing against the picture above."
+          ]
+        },
+        {
+          "id": "h4",
+          "type": "heading",
           "level": 2,
           "text": "How air moves in and out 🔄"
         },
@@ -390,23 +407,45 @@
           ]
         },
         {
-          "id": "h4",
+          "id": "h5",
+          "type": "heading",
+          "level": 3,
+          "text": "Try it: make a chart 📊"
+        },
+        {
+          "id": "p6",
+          "type": "paragraph",
+          "text": "Work in a group to make a chart that shows air moving in and out."
+        },
+        {
+          "id": "nm3",
+          "type": "numbers",
+          "items": [
+            "On a big sheet of paper, draw the nose, trachea, bronchi and lungs.",
+            "Draw blue arrows going in and down to the lungs. Write 'Breathing in: oxygen comes in'.",
+            "Draw red arrows coming up and out of the nose. Write 'Breathing out: carbon dioxide goes out'.",
+            "Add the diaphragm: write 'moves down' next to breathing in and 'moves up' next to breathing out.",
+            "Put your chart on the classroom wall and use it to explain breathing to another group."
+          ]
+        },
+        {
+          "id": "h6",
           "type": "heading",
           "level": 3,
           "text": "Try it: a model lung 🧪"
         },
         {
-          "id": "p6",
+          "id": "p7",
           "type": "paragraph",
           "text": "Scientists use models to show how something works. You can make a model of the lungs with things from home."
         },
         {
-          "id": "p7",
+          "id": "p8",
           "type": "paragraph",
           "text": "You will need: a clean plastic bottle with the bottom cut off, two drinking straws, two small balloons, one big balloon (or a piece of plastic bag), tape and some plasticine."
         },
         {
-          "id": "nm2",
+          "id": "nm4",
           "type": "numbers",
           "items": [
             "Tape a small balloon to the end of each straw. These are the lungs.",
@@ -424,18 +463,18 @@
           ]
         },
         {
-          "id": "p8",
+          "id": "p9",
           "type": "paragraph",
           "text": "Pulling the diaphragm down is like breathing in. Pushing it up is like breathing out."
         },
         {
-          "id": "h5",
+          "id": "h7",
           "type": "heading",
           "level": 3,
           "text": "Try it: count your breaths ⏱️"
         },
         {
-          "id": "nm3",
+          "id": "nm5",
           "type": "numbers",
           "items": [
             "Sit quietly. Count how many times you breathe in during one minute.",
@@ -444,18 +483,18 @@
           ]
         },
         {
-          "id": "p9",
+          "id": "p10",
           "type": "paragraph",
           "text": "You breathe faster after running, because your busy muscles need more oxygen."
         },
         {
-          "id": "h6",
+          "id": "h8",
           "type": "heading",
           "level": 2,
           "text": "Diseases of the respiratory system 🤒"
         },
         {
-          "id": "p10",
+          "id": "p11",
           "type": "paragraph",
           "text": "Some diseases make it hard to breathe. Many are caused by germs that spread when a sick person coughs or sneezes. Others are caused or made worse by smoke and dust."
         },
@@ -553,7 +592,7 @@
           ]
         },
         {
-          "id": "h7",
+          "id": "h9",
           "type": "heading",
           "level": 2,
           "text": "Caring for your lungs 💚"
@@ -566,7 +605,7 @@
           "size": "small"
         },
         {
-          "id": "p11",
+          "id": "p12",
           "type": "paragraph",
           "text": "You can do many things to keep your lungs strong and to stop germs from spreading."
         },
@@ -593,13 +632,13 @@
           ]
         },
         {
-          "id": "h8",
+          "id": "h10",
           "type": "heading",
           "level": 3,
           "text": "Make your own self-care plan 📝"
         },
         {
-          "id": "p12",
+          "id": "p13",
           "type": "paragraph",
           "text": "A self-care plan is a list of things you will do to look after yourself. Copy this table into your book and fill it in."
         },
@@ -632,12 +671,12 @@
           ]
         },
         {
-          "id": "p13",
+          "id": "p14",
           "type": "paragraph",
           "text": "Add at least three more ideas of your own, then share your plan with a friend."
         },
         {
-          "id": "h9",
+          "id": "h11",
           "type": "heading",
           "level": 2,
           "text": "Key words 🔑"
@@ -688,7 +727,7 @@
           ]
         },
         {
-          "id": "h10",
+          "id": "h12",
           "type": "heading",
           "level": 2,
           "text": "Check yourself ✅"
@@ -1340,6 +1379,50 @@
         {
           "id": "h6",
           "type": "heading",
+          "level": 3,
+          "text": "Try it: draw and label the heart together ✏️"
+        },
+        {
+          "id": "p12",
+          "type": "paragraph",
+          "text": "Work in a group of four. Each person draws and labels one part, then passes the paper on."
+        },
+        {
+          "id": "nm3",
+          "type": "numbers",
+          "items": [
+            "The first person draws a big heart shape and a line down the middle for the septum.",
+            "The second person splits each side into an upper and a lower chamber, and labels the right atrium, right ventricle, left atrium and left ventricle.",
+            "The third person draws the vena cava, pulmonary artery, pulmonary vein and aorta, and labels them.",
+            "The fourth person adds blue arrows for oxygen-poor blood and red arrows for oxygen-rich blood.",
+            "Check your drawing together against the heart picture above."
+          ]
+        },
+        {
+          "id": "h7",
+          "type": "heading",
+          "level": 3,
+          "text": "Try it: a clay heart model 🫀"
+        },
+        {
+          "id": "p13",
+          "type": "paragraph",
+          "text": "Make a model of the heart cut down the middle, so you can see inside."
+        },
+        {
+          "id": "nm4",
+          "type": "numbers",
+          "items": [
+            "Make a heart shape from plasticine or clay, about the size of your fist.",
+            "With an adult's help, cut it down the middle from top to bottom. Lay one half flat.",
+            "Press a thin strip of clay down the middle for the septum.",
+            "Make four hollows: two small ones at the top (atria) and two bigger ones at the bottom (ventricles). Make the left ventricle wall the thickest.",
+            "Push in four short straws for the big blood vessels, and label each part with a small paper flag."
+          ]
+        },
+        {
+          "id": "h8",
+          "type": "heading",
           "level": 2,
           "text": "Arteries and veins 🛣️"
         },
@@ -1351,7 +1434,7 @@
           "size": "small"
         },
         {
-          "id": "p12",
+          "id": "p14",
           "type": "paragraph",
           "text": "There are two main kinds of blood vessel. An [[artery]] carries blood away from the heart. A [[vein]] brings blood back to the heart."
         },
@@ -1395,7 +1478,7 @@
           ]
         },
         {
-          "id": "p13",
+          "id": "p15",
           "type": "paragraph",
           "text": "Arteries split into smaller and smaller tubes that reach every part of the body. There the blood drops off oxygen and food and picks up waste. Then it flows back into the veins."
         },
@@ -1406,13 +1489,13 @@
           "correct": "Blood is always red. Oxygen-poor blood is a darker red. Books colour veins blue only to make the pictures easy to read."
         },
         {
-          "id": "h7",
+          "id": "h9",
           "type": "heading",
           "level": 2,
           "text": "The path of blood 🔁"
         },
         {
-          "id": "p14",
+          "id": "p16",
           "type": "paragraph",
           "text": "Blood goes around the body again and again in a loop. It passes through the heart twice on every trip: once on the way to the lungs, and once on the way to the body."
         },
@@ -1454,13 +1537,13 @@
           ]
         },
         {
-          "id": "h8",
+          "id": "h10",
           "type": "heading",
           "level": 3,
           "text": "Try it: a string and bead model 🧵"
         },
         {
-          "id": "p15",
+          "id": "p17",
           "type": "paragraph",
           "text": "Draw a heart in the middle of a big sheet of paper, with lungs above it and a body shape below. Use red string for the arteries and blue string for the veins to make two loops: one from the heart to the lungs and back, and one from the heart to the body and back. Move a bead along the strings to show the trip of one blood cell."
         },
@@ -1472,7 +1555,7 @@
           ]
         },
         {
-          "id": "h9",
+          "id": "h11",
           "type": "heading",
           "level": 2,
           "text": "Why is the circulatory system important? ⭐"
@@ -1490,23 +1573,23 @@
           ]
         },
         {
-          "id": "p16",
+          "id": "p18",
           "type": "paragraph",
           "text": "If blood stops reaching the brain, even for a few minutes, the brain is badly hurt. That is why the heart never stops."
         },
         {
-          "id": "h10",
+          "id": "h12",
           "type": "heading",
           "level": 2,
           "text": "Your pulse rate 🥁"
         },
         {
-          "id": "p17",
+          "id": "p19",
           "type": "paragraph",
           "text": "Each time the heart pumps, blood pushes through the arteries. You can feel this push in places where an artery is close to the skin, like your wrist and your neck. This beat is called your [[pulse]]."
         },
         {
-          "id": "p18",
+          "id": "p20",
           "type": "paragraph",
           "text": "Your pulse rate is the number of beats in one minute."
         },
@@ -1518,7 +1601,7 @@
           "size": "small"
         },
         {
-          "id": "nm3",
+          "id": "nm5",
           "type": "numbers",
           "items": [
             "Sit quietly for a minute.",
@@ -1572,12 +1655,12 @@
           ]
         },
         {
-          "id": "p19",
+          "id": "p21",
           "type": "paragraph",
           "text": "Your heart beats faster when you run or play, and when you feel excited or scared. It slows down when you rest or sleep."
         },
         {
-          "id": "p20",
+          "id": "p22",
           "type": "paragraph",
           "text": "Copy the table and fill it in. Your pulse is faster after running, because your muscles need more oxygen, so the heart pumps faster. When you are resting, a child your age usually has a pulse of about 70 to 110 beats a minute."
         },
@@ -1609,13 +1692,13 @@
           "correctNote": "✓ Correct! 20 × 4 = 80 beats per minute."
         },
         {
-          "id": "h11",
+          "id": "h13",
           "type": "heading",
           "level": 2,
           "text": "Heart diseases 🏥"
         },
         {
-          "id": "p21",
+          "id": "p23",
           "type": "paragraph",
           "text": "A disease of the heart is called a cardiac disease. Here are some that people get in our communities:"
         },
@@ -1654,7 +1737,7 @@
           ]
         },
         {
-          "id": "h12",
+          "id": "h14",
           "type": "heading",
           "level": 3,
           "text": "What causes heart diseases? 🍩"
@@ -1697,7 +1780,7 @@
           "prompt": "Tap each cause."
         },
         {
-          "id": "h13",
+          "id": "h15",
           "type": "heading",
           "level": 3,
           "text": "Keep your heart healthy 💚"
@@ -1721,7 +1804,7 @@
           ]
         },
         {
-          "id": "h14",
+          "id": "h16",
           "type": "heading",
           "level": 2,
           "text": "Key words 🔑"
@@ -1777,7 +1860,7 @@
           ]
         },
         {
-          "id": "h15",
+          "id": "h17",
           "type": "heading",
           "level": 2,
           "text": "Check yourself ✅"
@@ -2100,15 +2183,15 @@
         "image": ""
       },
       {
-        "q": "How do trees help our lungs?",
+        "q": "In which disease do the bronchi get swollen and red, with a cough that brings up thick mucus?",
         "options": [
-          "They give out smoke",
-          "They take in oxygen",
-          "They give out oxygen",
-          "They make the air dusty"
+          "Asthma",
+          "Bronchitis",
+          "Common cold",
+          "TB"
         ],
-        "answer": 2,
-        "explanation": "Trees take in carbon dioxide and give out oxygen, which helps keep the air clean.",
+        "answer": 1,
+        "explanation": "In bronchitis the bronchi get swollen. The person coughs up thick mucus (phlegm).",
         "image": ""
       }
     ],
@@ -2198,15 +2281,15 @@
         "image": ""
       },
       {
-        "q": "Where does blood pick up oxygen?",
+        "q": "In which heart disease do the blood vessels that feed the heart muscle get blocked with fat?",
         "options": [
-          "In the lungs",
-          "In the stomach",
-          "In the legs",
-          "In the brain"
+          "Heart failure",
+          "Coronary heart disease",
+          "Asthma",
+          "Rheumatic heart disease"
         ],
-        "answer": 0,
-        "explanation": "The pulmonary artery takes blood to the lungs, where it picks up oxygen.",
+        "answer": 1,
+        "explanation": "In coronary heart disease, fat blocks the vessels that feed the heart. This can cause a heart attack.",
         "image": ""
       },
       {
