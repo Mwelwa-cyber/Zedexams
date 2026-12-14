@@ -177,7 +177,7 @@ test('user self-update blocks all subscription fields', () => {
     // indefinitely; usageMeter.js trusts it exactly like teacherPlanExpiresAt.
     'teacherTrialEndsAt', 'teacherTrialStartedAt', 'teacherTrialReminderSentAt',
     // "Your plan is ending" email stamps (planEndingReminderEmails cron).
-    'planEndingRemindersSent',
+    'planEndingRemindersSent', 'planEndingReminderLog', 'planEndingReminderLastAt',
     // The existing-teacher trial offer record (functions/teacherTrial/
     // existingTeacherOffer.js) — self-writable would let a teacher mint
     // their own 'active' offer.
@@ -236,7 +236,7 @@ test('user create pins paid-portal / referral / lifecycle fields', () => {
     'teacherPlan', 'teacherPlanExpiresAt', 'teacherPlanActivatedAt',
     'teacherTrialEndsAt', 'teacherTrialStartedAt', 'teacherTrialReminderSentAt',
     // "Your plan is ending" email stamps (planEndingReminderEmails cron).
-    'planEndingRemindersSent',
+    'planEndingRemindersSent', 'planEndingReminderLog', 'planEndingReminderLastAt',
     'teacherTrialOffer',
   ]
   for (const f of MUST_PIN) {
