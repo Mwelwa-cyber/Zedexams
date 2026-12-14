@@ -569,6 +569,150 @@ function seed() {
     assert.deepEqual(await searchRecipients(db, "a"), []);
   });
 
+  // ── Teacher feedback + "we miss you" ──────────────────────────────────
+
+  function teacherSeed() {
+    return {
+      users: {
+        // 9 days in: due a feedback email.
+        fbTeacher: {role: "teacher", email: "fb@example.com", displayName: "Mr. Phiri", createdAt: ts(9)},
+        // 9 days in, but a learner (and a child): never a feedback email.
+        fbLearner: {role: "learner", email: "kid9@example.com", isMinor: true, createdAt: ts(9),
+          guardian: {consentStatus: "granted", channel: "email", contact: "p9@example.com"}},
+        fbAdult: {role: "learner", email: "adult9@example.com", isMinor: false, createdAt: ts(9)},
+        // 10 days in, but emailed 2 days ago: feedback waits.
+        fbRecent: {role: "teacher", email: "fbr@example.com", createdAt: ts(10)},
+        // Quiet teachers.
+        quiet: {role: "teacher", email: "quiet@example.com", displayName: "Mrs Banda", createdAt: ts(120)},
+        active: {role: "teacher", email: "active@example.com", createdAt: ts(120)},
+        gone: {role: "teacher", email: "gone@example.com", createdAt: ts(400)},
+        missedRecently: {role: "teacher", email: "mr@example.com", createdAt: ts(200)},
+        noRecord: {role: "teacher", email: "nr@example.com", createdAt: ts(200)},
+        quietOptedOut: {role: "teacher", email: "qo@example.com", createdAt: ts(200),
+          notificationPrefs: {channels: {email: false}}},
+        // A quiet adult learner: we-miss-you is for teachers only.
+        quietLearner: {role: "learner", email: "ql@example.com", isMinor: false, createdAt: ts(200)},
+      },
+      emailDrafts: {
+        welcome_fbRecent: {uid: "fbRecent", kind: "welcome", role: "teacher", status: "sent",
+          createdAt: ts(2), sentAt: ts(2)},
+        missyou_teacher_missedRecently_old: {uid: "missedRecently", kind: "missyou", role: "teacher",
+          status: "sent", createdAt: ts(30), sentAt: ts(30)},
+      },
+    };
+  }
+
+  const lastActiveDays = {quiet: 20, active: 2, gone: 300, missedRecently: 40, quietOptedOut: 30, quietLearner: 40};
+  function fakeActivity(days = lastActiveDays) {
+    const calls = [];
+    const fn = async (uids) => {
+      calls.push(uids);
+      const m = new Map();
+      for (const uid of uids) if (days[uid] !== undefined) m.set(uid, NOW.getTime() - days[uid] * DAY);
+      return m;
+    };
+    fn.calls = calls;
+    return fn;
+  }
+
+  await test("feedback: one email to a teacher 7–13 days in, never to a learner or a parent", async () => {
+    const db = fakeDb(teacherSeed());
+    const mailer = fakeMailer();
+    const s = await runEmailDrafter({db, now: NOW, autoSend: false, mailer});
+    const ids = Object.keys(db.store.emailDrafts).filter((id) => id.startsWith("feedback_"));
+    assert.deepEqual(ids, ["feedback_teacher_fbTeacher"]);
+    const d = db.store.emailDrafts.feedback_teacher_fbTeacher;
+    assert.equal(d.to, "fb@example.com");
+    assert.equal(d.sendTo, "self");
+    assert.equal(d.status, "pending");
+    assert.equal(d.subject, "How is ZedExams going for you?");
+    assert.ok(d.text.startsWith("Hi Mr. Phiri,"));
+    assert.equal(s.skipped["emailed-recently"], 1, "the teacher emailed 2 days ago waits");
+    assert.equal(mailer.sent.length, 0, "Manual sends nothing");
+    // No activity reader: the we-miss-you stage does not run at all.
+    assert.ok(!Object.keys(db.store.emailDrafts).some((id) => id.startsWith("missyou_teacher_quiet")));
+    // A second run, even after it was sent, never drafts a second feedback email.
+    db.store.emailDrafts.feedback_teacher_fbTeacher.status = "sent";
+    const s2 = await runEmailDrafter({db, now: new Date(NOW.getTime() + DAY), autoSend: false, mailer});
+    assert.equal(Object.keys(db.store.emailDrafts).filter((id) => id.startsWith("feedback_")).length, 1);
+    assert.ok(s2.alreadyDrafted >= 1);
+  });
+
+  await test("we miss you: only quiet teachers, once in 60 days, nothing sent in Manual", async () => {
+    const db = fakeDb(teacherSeed());
+    const mailer = fakeMailer();
+    const activity = fakeActivity();
+    const s = await runEmailDrafter({db, now: NOW, autoSend: false, mailer, lastActive: activity});
+    const ids = Object.keys(db.store.emailDrafts).filter((id) => id.startsWith("missyou_teacher_") && !id.endsWith("_old"));
+    assert.deepEqual(ids, ["missyou_teacher_quiet_" + ymd(20)]);
+    const d = db.store.emailDrafts[ids[0]];
+    assert.equal(d.kind, "missyou");
+    assert.equal(d.to, "quiet@example.com");
+    assert.equal(d.subject, "We miss you on ZedExams");
+    assert.ok(d.text.startsWith("Hi Mrs Banda,"));
+    assert.equal(d.details.idleDays, 20);
+    assert.equal(mailer.sent.length, 0);
+    assert.equal(s.skipped["missyou:inactive-too-long"], 1);
+    assert.equal(s.skipped["missyou:missyou-sent-recently"], 1);
+    assert.equal(s.skipped["missyou:no-activity-record"], 1);
+    assert.equal(s.skipped["opted-out"] >= 1, true, "a teacher who switched email off is not drafted");
+    // Learners were never asked about: only teacher accounts are scanned.
+    assert.ok(activity.calls.flat().every((uid) => db.store.users[uid].role === "teacher"));
+    // The next day: the same lapse is not drafted again.
+    const s2 = await runEmailDrafter({db, now: new Date(NOW.getTime() + DAY), autoSend: false, mailer, lastActive: activity});
+    assert.equal(Object.keys(db.store.emailDrafts).filter((id) => id.startsWith("missyou_teacher_quiet")).length, 1);
+    assert.equal(s2.skipped["missyou:missyou-sent-recently"], 2, "quiet (pending one) and missedRecently");
+  });
+
+  await test("we miss you: at most 25 a run", async () => {
+    const seedData = {users: {}};
+    const days = {};
+    for (let i = 0; i < 40; i += 1) {
+      seedData.users[`q${i}`] = {role: "teacher", email: `q${i}@example.com`, createdAt: ts(100)};
+      days[`q${i}`] = 30;
+    }
+    const db = fakeDb(seedData);
+    const s = await runEmailDrafter({db, now: NOW, autoSend: false, mailer: null, lastActive: fakeActivity(days)});
+    assert.equal(s.drafted, core.MISSYOU_MAX_PER_RUN);
+    assert.equal(s.skipped["missyou-run-cap"], 40 - core.MISSYOU_MAX_PER_RUN);
+  });
+
+  await test("we miss you is not sent to a teacher who came back after it was written", async () => {
+    const db = fakeDb(teacherSeed());
+    await runEmailDrafter({db, now: NOW, autoSend: false, mailer: null, lastActive: fakeActivity()});
+    const id = "missyou_teacher_quiet_" + ymd(20);
+    const mailer = fakeMailer();
+    const back = await sendDraft({db, id, mailer, approvedBy: "a", now: () => NOW,
+      lastActive: fakeActivity({quiet: 1})});
+    assert.equal(back.status, "skipped");
+    assert.equal(back.reason, "came-back");
+    assert.equal(mailer.sent.length, 0);
+
+    const db2 = fakeDb(teacherSeed());
+    await runEmailDrafter({db: db2, now: NOW, autoSend: false, mailer: null, lastActive: fakeActivity()});
+    const broken = async () => {
+      throw new Error("auth down");
+    };
+    const f = await sendDraft({db: db2, id, mailer, approvedBy: "a", now: () => NOW, lastActive: broken});
+    assert.equal(f.status, "failed", "an activity check that cannot run sends nothing, and can be retried");
+    assert.equal(mailer.sent.length, 0);
+    const ok = await sendDraft({db: db2, id, mailer, approvedBy: "a", now: () => NOW, lastActive: fakeActivity()});
+    assert.equal(ok.status, "sent");
+    assert.equal(mailer.sent.length, 1);
+    assert.equal(mailer.sent[0].to, "quiet@example.com");
+    assert.ok(mailer.sent[0].text.includes("/api/email/unsubscribe?t="), "carries the Stop these emails link");
+    assert.ok(mailer.sent[0].headers["List-Unsubscribe"]);
+  });
+
+  await test("Auto: feedback and we-miss-you reach only teachers", async () => {
+    const db = fakeDb(teacherSeed());
+    const mailer = fakeMailer();
+    await runEmailDrafter({db, now: NOW, autoSend: true, mailer, lastActive: fakeActivity()});
+    const to = mailer.sent.map((m) => m.to).sort();
+    assert.deepEqual(to, ["fb@example.com", "quiet@example.com"]);
+    for (const m of mailer.sent) assert.ok(!["kid9@example.com", "p9@example.com", "adult9@example.com", "ql@example.com"].includes(m.to));
+  });
+
   console.log(`\n${passed} passed`);
 })().catch((err) => {
   console.error(err);

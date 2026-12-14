@@ -1,7 +1,8 @@
 "use strict";
 
 /**
- * Posta — the email agent (welcome + reminder emails, admin-approved).
+ * Posta — the email agent (welcome, reminder, teacher feedback and teacher
+ * "we miss you" emails, admin-approved).
  *
  * Three functions, all us-central1 (their builders + options live in
  * functions/index.js; the bodies live here):
@@ -41,6 +42,7 @@ const {runAnchor} = require("../agents/runners/anchor");
 const core = require("./emailAgentCore");
 const {unsubscribePage} = require("./unsubscribePage");
 const {sendReportReply} = require("./reportReply");
+const {MAX_UIDS: AUTH_BATCH, signInFromRecord} = require("../adminUserSignInsCore");
 
 const DRAFTS = "emailDrafts";
 const TOKENS = "emailUnsubscribe";
@@ -52,6 +54,8 @@ const MS_PER_DAY = 24 * 60 * 60 * 1000;
 const MAX_BULK = 25;
 const USERS_SCAN_LIMIT = 1000;
 const LEARNER_SAMPLE = 500;
+// "We miss you" looks at up to this many teacher accounts a run.
+const TEACHER_SCAN_LIMIT = 3000;
 
 function clamp(err) {
   return String((err && err.message) || err || "").slice(0, 300);
@@ -95,6 +99,39 @@ function createMailer(secrets) {
   };
 }
 
+// ── Teacher activity ───────────────────────────────────────────────────────
+
+/**
+ * When each account last used the app, from Firebase Auth: the last token
+ * refresh (about hourly while the app is open), else the last sign-in.
+ * Nothing new is stored anywhere. Map uid -> ms, or null when unknown.
+ *
+ * @param {string[]} uids
+ * @return {Promise<Map<string, number|null>>}
+ */
+async function authLastActive(uids) {
+  const {getAuth} = require("firebase-admin/auth");
+  const out = new Map();
+  for (let i = 0; i < uids.length; i += AUTH_BATCH) {
+    const batch = uids.slice(i, i + AUTH_BATCH);
+    if (!batch.length) continue;
+    const result = await getAuth().getUsers(batch.map((uid) => ({uid})));
+    for (const record of result.users || []) {
+      const {lastActiveAt, lastSignInAt} = signInFromRecord(record);
+      out.set(record.uid, lastActiveAt ?? lastSignInAt ?? null);
+    }
+  }
+  return out;
+}
+
+/** This person's own Posta drafts (not group emails), newest kept. */
+async function draftsForUid(db, uid) {
+  const snap = await db.collection(DRAFTS).where("uid", "==", uid).limit(100).get();
+  const out = [];
+  snap.forEach((d) => out.push(d.data() || {}));
+  return out;
+}
+
 // ── Control (Manual / Auto) ────────────────────────────────────────────────
 
 async function readControl(db) {
@@ -115,7 +152,7 @@ async function readControl(db) {
  * @param {string} args.approvedBy admin uid, or "auto"
  * @param {{subject?: string, text?: string}} [args.edits]
  */
-async function sendDraft({db, id, mailer, approvedBy, edits = {}}) {
+async function sendDraft({db, id, mailer, approvedBy, edits = {}, lastActive = authLastActive, now = () => new Date()}) {
   const ref = db.collection(DRAFTS).doc(id);
 
   // Claim it: only one caller can move a draft to "sending".
@@ -156,6 +193,20 @@ async function sendDraft({db, id, mailer, approvedBy, edits = {}}) {
   // 18), do not send to an address nobody looked at.
   if (check.ok && draft.to && check.email !== draft.to) {
     check = {ok: false, reason: "recipient-changed"};
+  }
+  // "We miss you" to a teacher who has since come back would be wrong:
+  // look at their activity again, now.
+  if (check.ok && draft.kind === "missyou") {
+    let lastMs;
+    try {
+      lastMs = (await lastActive([draft.uid])).get(draft.uid);
+    } catch (err) {
+      console.warn("[emailAgent] activity check failed", id, clamp(err));
+      await ref.update({status: "failed", error: `activity check failed: ${clamp(err)}`, decidedAt: FieldValue.serverTimestamp()});
+      return {status: "failed", reason: "activity-check-failed"};
+    }
+    const idleDays = typeof lastMs === "number" ? (now().getTime() - lastMs) / MS_PER_DAY : null;
+    if (idleDays !== null && idleDays < core.MISSYOU_MIN_IDLE_DAYS) check = {ok: false, reason: "came-back"};
   }
   if (!check.ok) {
     await ref.update({status: "skipped", skipReason: check.reason, decidedAt: FieldValue.serverTimestamp()});
@@ -498,8 +549,10 @@ async function loadUsersByIds(db, uids) {
  * @param {boolean} args.autoSend
  * @param {{from: string, send: Function}|null} args.mailer needed only when autoSend
  * @param {string} [args.createdBy]
+ * @param {Function|null} [args.lastActive] (uids) => Map uid -> last-used ms.
+ *   Needed for "we miss you"; without it that stage is not run.
  */
-async function runEmailDrafter({db, now = new Date(), autoSend, mailer, createdBy = "posta"}) {
+async function runEmailDrafter({db, now = new Date(), autoSend, mailer, createdBy = "posta", lastActive = null}) {
   const summary = {considered: 0, drafted: 0, alreadyDrafted: 0, skipped: {}, sent: 0, failed: 0,
     autoSend: !!autoSend, errors: []};
   const skip = (reason) => {
@@ -537,7 +590,82 @@ async function runEmailDrafter({db, now = new Date(), autoSend, mailer, createdB
     summary.errors.push({stage: "teacher-query", message: clamp(err)});
   }
 
-  // 3. Learner reminder — Anchor's lapsed-but-engaged cohort.
+  // 3. Teacher feedback — once, 7–13 days after sign-up, and not within a
+  //    few days of another Posta email (it is tried again the next day).
+  try {
+    const snap = await db.collection("users")
+        .where("createdAt", ">=", Timestamp.fromMillis(nowMs - core.FEEDBACK_MAX_DAYS * MS_PER_DAY))
+        .where("createdAt", "<=", Timestamp.fromMillis(nowMs - core.FEEDBACK_MIN_DAYS * MS_PER_DAY))
+        .limit(USERS_SCAN_LIMIT)
+        .get();
+    const due = [];
+    snap.forEach((d) => {
+      const u = d.data() || {};
+      if (core.isFeedbackDue(u, now)) due.push({uid: d.id, user: u});
+    });
+    for (const t of due) {
+      const drafts = await draftsForUid(db, t.uid);
+      if (drafts.some((d) => d.kind === "feedback")) {
+        summary.alreadyDrafted += 1;
+        continue;
+      }
+      if (core.hasRecentDraft(drafts, now, core.FEEDBACK_QUIET_DAYS)) {
+        skip("emailed-recently");
+        continue;
+      }
+      candidates.push({uid: t.uid, user: t.user, kind: "feedback"});
+    }
+  } catch (err) {
+    summary.errors.push({stage: "feedback-query", message: clamp(err)});
+  }
+
+  // 4. Teacher "we miss you" — the app not used for a while. Needs the
+  //    activity reader; at most MISSYOU_MAX_PER_RUN a run.
+  if (typeof lastActive === "function") {
+    try {
+      const snap = await db.collection("users")
+          .where("role", "==", "teacher")
+          .limit(TEACHER_SCAN_LIMIT)
+          .get();
+      const oldEnough = [];
+      snap.forEach((d) => {
+        const u = d.data() || {};
+        const created = core.toMillis(u.createdAt);
+        if (u.role === "teacher" && created !== null &&
+            nowMs - created >= core.MISSYOU_MIN_ACCOUNT_DAYS * MS_PER_DAY) {
+          oldEnough.push({uid: d.id, user: u});
+        }
+      });
+      const activity = await lastActive(oldEnough.map((t) => t.uid));
+      let picked = 0;
+      for (const t of oldEnough) {
+        if (picked >= core.MISSYOU_MAX_PER_RUN) {
+          skip("missyou-run-cap");
+          continue;
+        }
+        const lastMs = activity.get(t.uid);
+        // The cheap checks first, so only real candidates cost a read.
+        const pre = core.checkMissYou(t.user, {lastActiveMs: lastMs ?? null, drafts: [], now});
+        if (!pre.ok) {
+          if (pre.reason !== "still-active") skip(`missyou:${pre.reason}`);
+          continue;
+        }
+        const drafts = await draftsForUid(db, t.uid);
+        const m = core.checkMissYou(t.user, {lastActiveMs: lastMs, drafts, now});
+        if (!m.ok) {
+          skip(`missyou:${m.reason}`);
+          continue;
+        }
+        picked += 1;
+        candidates.push({uid: t.uid, user: t.user, kind: "missyou",
+          details: {lastActivityDate: core.ymd(lastMs), idleDays: m.idleDays}});
+      }
+    } catch (err) {
+      summary.errors.push({stage: "missyou-query", message: clamp(err)});
+    }
+  }
+
+  // 5. Learner reminder — Anchor's lapsed-but-engaged cohort.
   try {
     const anchor = await runAnchor({db, nowMs, opts: {sampleSize: LEARNER_SAMPLE}});
     if (anchor.errors && anchor.errors.length) summary.errors.push(...anchor.errors);
@@ -577,7 +705,7 @@ async function runEmailDrafter({db, now = new Date(), autoSend, mailer, createdB
       continue;
     }
 
-    const details = c.lapse ? {
+    const details = c.details ? c.details : c.lapse ? {
       daysInactive: c.lapse.daysInactive,
       examsCompleted: c.lapse.examsCompleted,
       bestPercentage: c.lapse.bestPercentage,
@@ -622,7 +750,8 @@ async function runEmailDrafter({db, now = new Date(), autoSend, mailer, createdB
       summary.errors.push({stage: "auto-send", message: "Email is not configured (SMTP secrets missing)."});
     } else {
       for (const id of created) {
-        const r = await sendDraft({db, id, mailer, approvedBy: "auto"});
+        const r = await sendDraft({db, id, mailer, approvedBy: "auto",
+          lastActive: lastActive || authLastActive, now: () => now});
         if (r.status === "sent") summary.sent += 1;
         else if (r.status === "failed") summary.failed += 1;
         else skip(`at-send:${r.reason || r.status}`);
@@ -687,7 +816,7 @@ function buildEmailAgentDailyDraftHandler(secrets) {
     }
     const autoSend = core.isAutoSendOn(control);
     const summary = await runEmailDrafter({
-      db, autoSend, mailer: autoSend ? createMailer(secrets) : null, createdBy: "posta",
+      db, autoSend, mailer: autoSend ? createMailer(secrets) : null, createdBy: "posta", lastActive: authLastActive,
     });
     await recordRun(db, summary, "schedule");
     await notifyAdminsOfWaitingDrafts({db, summary, autoSend});
@@ -715,6 +844,9 @@ const REASON_MESSAGES = {
   "no-email": "That account has no email address.",
   "no-profile": "That account no longer exists.",
   "suspended": "That account is suspended.",
+  "teachers-only": "Feedback and \"we miss you\" emails go to teachers only.",
+  "came-back": "They have used ZedExams again since this was written, so it was not sent.",
+  "activity-check-failed": "Could not check when they last used ZedExams. Try again.",
   "not-learner-or-teacher": "You can only write to learners and teachers here.",
   "report-not-found": "That report no longer exists.",
   "child-safety-no-email": "Child safety reports are not answered by email from here.",
@@ -860,7 +992,7 @@ async function manageEmailDrafts(request, secrets) {
     if (control.paused === true) throw new HttpsError("failed-precondition", "The email agent is paused.");
     const autoSend = core.isAutoSendOn(control);
     const summary = await runEmailDrafter({
-      db, autoSend, mailer: autoSend ? requireMailer(secrets) : null, createdBy: actor.uid,
+      db, autoSend, mailer: autoSend ? requireMailer(secrets) : null, createdBy: actor.uid, lastActive: authLastActive,
     });
     await recordRun(db, summary, actor.uid);
     return {summary};
@@ -937,5 +1069,5 @@ module.exports = {
   emailUnsubscribeHandler,
   // Exposed for tests.
   _internal: {runEmailDrafter, sendDraft, handleUnsubscribe, notifyAdminsOfWaitingDrafts, lusakaDay,
-    composeEmail, sendGroupDraft, approveDraft, searchRecipients, loadGroup, countGroup},
+    composeEmail, sendGroupDraft, approveDraft, searchRecipients, loadGroup, countGroup, authLastActive},
 };
