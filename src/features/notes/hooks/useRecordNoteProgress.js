@@ -9,6 +9,15 @@
 //   • at the bottom→ status 'completed' (≥95% scrolled, or, for notes that fit
 //                    on one screen, after a short dwell)
 //
+// PACED notes (the reader's Learn pass, which reveals one section at a
+// time) pass `{ paced: { reached, maxStep } }`. For those the page is only
+// as long as the sections revealed so far, so "scrolled to the bottom"
+// used to mean "reached the bottom of section 1" — and the note was
+// recorded Learned (and earned its XP) after one section. Now a paced note
+// completes only once its LAST section has been revealed and read to the
+// bottom, and its progress percentage is the sections reached
+// (recordNoteStep, written by the page), not a scroll position.
+//
 // Safe to call before the note has loaded — it no-ops until `note?.id` exists.
 
 import { useEffect, useRef } from 'react'
@@ -32,11 +41,18 @@ function scrollPercent() {
   return Math.round(Math.min(1, y / max) * 100)
 }
 
-export function useRecordNoteProgress(note) {
+export function useRecordNoteProgress(note, { paced = null } = {}) {
   const { currentUser } = useAuth()
   const uid = currentUser?.uid
   const noteId = note?.id
   const ref = useRef({ completed: false, maxPercent: 0, lastWritten: 0 })
+  // Read through a ref inside the listeners, which are bound once per note.
+  const pacedRef = useRef(paced)
+  pacedRef.current = paced
+  const canComplete = !paced || paced.reached >= paced.maxStep
+  const canCompleteRef = useRef(canComplete)
+  canCompleteRef.current = canComplete
+  const checkRef = useRef(null)
 
   // Record the open once we know the existing state (so we never downgrade a
   // completed note back to in-progress).
@@ -67,16 +83,19 @@ export function useRecordNoteProgress(note) {
     let dwellTimer = null
 
     const complete = () => {
-      if (st.completed) return
+      if (st.completed || !canCompleteRef.current) return
       st.completed = true
       st.maxPercent = 100
-      recordNoteCompleted(uid, note)
+      const p = pacedRef.current
+      recordNoteCompleted(uid, note, p ? { maxStep: p.maxStep } : undefined)
     }
 
     const onScroll = () => {
       if (st.completed) return
       const p = scrollPercent()
-      if (p >= COMPLETE_AT) { complete(); return }
+      if (p >= COMPLETE_AT && canCompleteRef.current) { complete(); return }
+      // A paced note's progress is its sections (the page writes them).
+      if (pacedRef.current) return
       if (p > st.maxPercent) {
         st.maxPercent = p
         if (p - st.lastWritten >= WRITE_STEP) {
@@ -88,12 +107,17 @@ export function useRecordNoteProgress(note) {
 
     // A note that already fits on one screen has nothing to scroll — count it
     // as read after a short dwell so it doesn't complete the instant it opens.
-    if (scrollPercent() >= COMPLETE_AT) {
-      dwellTimer = setTimeout(complete, FIT_DWELL_MS)
+    const check = () => {
+      if (st.completed || !canCompleteRef.current) return
+      if (scrollPercent() >= COMPLETE_AT) {
+        if (!dwellTimer) dwellTimer = setTimeout(complete, FIT_DWELL_MS)
+      }
     }
+    checkRef.current = check
+    check()
 
     const flush = () => {
-      if (st.completed) return
+      if (st.completed || pacedRef.current) return
       if (st.maxPercent > st.lastWritten && st.maxPercent > 0) {
         st.lastWritten = st.maxPercent
         recordNotePercent(uid, note, st.maxPercent)
@@ -109,8 +133,16 @@ export function useRecordNoteProgress(note) {
       window.removeEventListener('resize', onScroll)
       document.removeEventListener('visibilitychange', onVisibility)
       if (dwellTimer) clearTimeout(dwellTimer)
+      checkRef.current = null
       flush()
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [uid, noteId])
+
+  // The last section was just revealed: a short final section may already
+  // sit fully on screen, with nothing left to scroll — check now rather
+  // than waiting for a scroll that may never come.
+  useEffect(() => {
+    if (canComplete) checkRef.current?.()
+  }, [canComplete])
 }

@@ -24,6 +24,7 @@
  * while reading), so mount it full-screen — not inside LearnerLayout.
  */
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { Link } from 'react-router-dom'
 import '../../../shared/styles/learnerTheme.css'
 import './reader.css'
 import {
@@ -84,6 +85,16 @@ export default function ReaderEngine({
   // (lib/learnStep.js). Revise's "Learn this properly" resumes here.
   resumeStep = 0,
   onStepReached = null,
+  // "Welcome back" — when the learner stopped part-way through on an
+  // earlier visit (this device or another), open by asking whether to
+  // carry on from there or start over, with a short recap of the last
+  // section read ({ section, heading, text } from readingResume). Opt-in:
+  // without it the engine resumes silently, as it always has.
+  askResume = false,
+  resumeRecap = null,
+  // The note's end-of-topic quiz ({ quizId, quizTitle }), offered on the
+  // card that closes the Learn pass.
+  endQuiz = null,
   // Called whenever the learner flips doorway, so the page can keep the
   // URL honest and stop writing reading progress in Revise.
   onModeChange = null,
@@ -101,6 +112,9 @@ export default function ReaderEngine({
   const [word, setWord] = useState(null) // glossary entry in the sheet
   const [practiceOpen, setPracticeOpen] = useState(false)
   const continueRef = useRef(null)
+  const [asking, setAsking] = useState(
+    Boolean(askResume) && initialMode !== 'revise' && cap(resumeStep) > 0,
+  )
 
   const glossary = useMemo(() => buildGlossary(blocks), [blocks])
   const meta = useMemo(() => readerMeta(blocks), [blocks])
@@ -144,7 +158,18 @@ export default function ReaderEngine({
   // Flipping doorway never re-enters content — it re-places the SAME
   // blocks (readerCore.planNoteView). Learn resumes at the furthest
   // section already reached rather than restarting the note.
+  const carryOn = () => {
+    setAsking(false)
+    setTimeout(() => continueRef.current?.scrollIntoView?.({ behavior: 'smooth', block: 'center' }), 70)
+  }
+  const startOver = () => {
+    setAsking(false)
+    setShown(0)
+    window.scrollTo?.({ top: 0, behavior: 'smooth' })
+  }
+
   const switchMode = (m) => {
+    setAsking(false)
     setMode(m)
     setWord(null)
     setPracticeOpen(false)
@@ -221,9 +246,19 @@ export default function ReaderEngine({
           {/* Revise hoists the key points above the note body. They are
               POSITIONED here, never re-entered — the same keypoints
               block the author wrote once. */}
+          {asking && mode === 'learn' && (
+            <ResumePrompt
+              step={cap(resumeStep)}
+              maxStep={maxStep}
+              recap={resumeRecap}
+              onCarryOn={carryOn}
+              onStartOver={startOver}
+            />
+          )}
+
           {inPreview(plan.top).map(renderEntry)}
 
-          {body}
+          {!(asking && mode === 'learn') && body}
 
           {/* Practice these later — the exercises Revise collapses.
               Children stay unmounted until the accordion is opened, so a
@@ -247,7 +282,7 @@ export default function ReaderEngine({
             </div>
           )}
 
-          {paced && shown < maxStep && (
+          {paced && shown < maxStep && !asking && (
             <>
               <div className="lhx-rv-dots" aria-hidden="true">
                 {Array.from({ length: maxStep + 1 }, (_, i) => (
@@ -270,6 +305,16 @@ export default function ReaderEngine({
           {/* End of the Learn pass: the note is already in the Notes tab
               — say so, and open the revision doorway onto the same note
               rather than leaving the learner to find it. */}
+          {mode === 'learn' && shown >= maxStep && !previewEnded && endQuiz && (
+            <div className="lhx-end-quiz" data-testid="end-quiz">
+              <div className="lhx-end-quiz-title">🎉 You finished this note!</div>
+              <p className="lhx-end-quiz-sub">Ready to test yourself? The quiz shows what stuck.</p>
+              <Link to={`/quiz/${endQuiz.quizId}`} className="lhx-btn lhx-btn-primary lhx-btn-block">
+                📝 Take the {endQuiz.quizTitle || 'topic quiz'}
+              </Link>
+            </div>
+          )}
+
           {mode === 'learn' && shown >= maxStep && !previewEnded && (
             <div className="lhx-saved-note">
               <div className="lhx-saved-note-line">📌 Saved to your Notes for revision</div>
@@ -296,5 +341,30 @@ export default function ReaderEngine({
 
       <WordSheet entry={word} onClose={() => setWord(null)} />
     </div>
+  )
+}
+
+// "Welcome back" — carry on from where they stopped, or start over.
+function ResumePrompt({ step, maxStep, recap, onCarryOn, onStartOver }) {
+  const total = Math.max(maxStep, 1)
+  return (
+    <section className="lhx-resume" aria-label="Carry on where you stopped" data-testid="resume-prompt">
+      <div className="lhx-resume-kicker">Welcome back!</div>
+      <p className="lhx-resume-where">
+        You stopped after section {step} of {total}
+        {recap?.heading ? <>: <b>{recap.heading}</b></> : null}
+      </p>
+      {recap?.text && (
+        <p className="lhx-resume-recap"><span>Quick reminder:</span> {recap.text}</p>
+      )}
+      <div className="lhx-resume-actions">
+        <button type="button" className="lhx-btn lhx-btn-primary lhx-btn-block" onClick={onCarryOn}>
+          ▶ Carry on from section {Math.min(step + 1, total)}
+        </button>
+        <button type="button" className="lhx-btn lhx-btn-soft lhx-btn-block" onClick={onStartOver}>
+          ↺ Start over
+        </button>
+      </div>
+    </section>
   )
 }

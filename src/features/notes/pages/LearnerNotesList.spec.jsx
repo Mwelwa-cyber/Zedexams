@@ -22,10 +22,12 @@
  */
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { fireEvent, render, screen, within } from '@testing-library/react'
-import { MemoryRouter, Route, Routes } from 'react-router-dom'
+import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom'
 import { CONJUNCTIONS_BLOCKS } from '../reader/fixtures/conjunctionsDemo'
 
 let notes = []
+let progress = {}
+let quizScores = new Map()
 
 vi.mock('../hooks/useLearnerProfile', () => ({
   useLearnerProfile: () => ({ profile: { grade: 7 } }),
@@ -34,8 +36,12 @@ vi.mock('../hooks/useLearnerNotes', () => ({
   useLearnerNotes: () => ({ allNotes: notes, loading: false, error: null, reload: vi.fn() }),
 }))
 vi.mock('../hooks/useNoteProgressMap', () => ({
-  useNoteProgressMap: () => ({ progressById: {} }),
+  useNoteProgressMap: () => ({ progressById: progress }),
 }))
+vi.mock('../hooks/useNoteQuizScores', () => ({
+  useNoteQuizScores: () => quizScores,
+}))
+
 vi.mock('../hooks/useDownloadedNotes', () => ({
   useDownloadedNotes: () => ({ downloadedIds: new Set(), refresh: vi.fn() }),
 }))
@@ -91,6 +97,8 @@ const renderHub = (entry = '/notes') =>
 describe('LearnerNotesList — the revision hub', () => {
   beforeEach(() => {
     notes = []
+    progress = {}
+    quizScores = new Map()
   })
 
   it('opens on the subjects, not on every note at once', () => {
@@ -116,12 +124,12 @@ describe('LearnerNotesList — the revision hub', () => {
     expect(within(tabs).getAllByRole('tab').map((t) => t.textContent)).toEqual(['Term 1', 'Term 2', 'Term 3'])
 
     fireEvent.click(within(tabs).getByRole('tab', { name: 'Term 1' }))
-    expect(await screen.findByText('1.4 Nouns')).toBeInTheDocument()
-    expect(screen.queryByText('2.1 Debate')).not.toBeInTheDocument()
+    expect(await screen.findByRole('button', { name: /^1\.4 Nouns/ })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /^2\.1 Debate/ })).not.toBeInTheDocument()
 
     fireEvent.click(within(tabs).getByRole('tab', { name: 'Term 2' }))
-    expect(await screen.findByText('2.1 Debate')).toBeInTheDocument()
-    expect(screen.queryByText('1.4 Nouns')).not.toBeInTheDocument()
+    expect(await screen.findByRole('button', { name: /^2\.1 Debate/ })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /^1\.4 Nouns/ })).not.toBeInTheDocument()
   })
 
   it('a note it cannot place in a term is listed under every term as Other notes', async () => {
@@ -132,7 +140,7 @@ describe('LearnerNotesList — the revision hub', () => {
     renderHub('/notes?subject=science&term=3')
     const other = await screen.findByRole('region', { name: 'Other Integrated Science notes' })
     expect(other).toHaveTextContent('How to Study & Exam Tips')
-    expect(screen.queryByText('1.1 The Digestive System')).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /^1\.1 The Digestive System/ })).not.toBeInTheDocument()
   })
 
   it('search still finds a note in any subject and term', () => {
@@ -142,8 +150,8 @@ describe('LearnerNotesList — the revision hub', () => {
     ]
     renderHub()
     fireEvent.change(screen.getByRole('searchbox', { name: 'Search notes' }), { target: { value: 'debate' } })
-    expect(screen.getByText('2.1 Debate')).toBeInTheDocument()
-    expect(screen.queryByText('1.1 The Digestive System')).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /^2\.1 Debate/ })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /^1\.1 The Digestive System/ })).not.toBeInTheDocument()
   })
 
   it('shows the Conjunctions demo under English Term 2 while no real English note exists', async () => {
@@ -185,5 +193,85 @@ describe('LearnerNotesList — the revision hub', () => {
     // No intermediate wrapper: page blocks mount directly in the shell's
     // flex column (the RTL container stands in for `.lhx-page` here).
     expect(section.parentElement).toBe(container)
+  })
+})
+
+function OpenedNote() {
+  const loc = useLocation()
+  return <div data-testid="opened">{loc.pathname + loc.search}</div>
+}
+const renderWithReader = () =>
+  render(
+    <MemoryRouter initialEntries={['/notes?subject=english&term=1']}>
+      <Routes>
+        <Route path="/notes" element={<LearnerNotesList />} />
+        <Route path="/notes/:id" element={<OpenedNote />} />
+      </Routes>
+    </MemoryRouter>,
+  )
+
+describe('LearnerNotesList — a term\'s topic list (design A)', () => {
+  beforeEach(() => {
+    notes = []
+    progress = {}
+    quizScores = new Map()
+  })
+
+  const termOne = () => [
+    // Newest published first, as Firestore returns them.
+    readerNote({ id: 'e8', title: '1.8 Tenses' }),
+    readerNote({ id: 'e3', title: '1.3 Pronouns' }),
+    readerNote({ id: 'e1', title: '1.1 Greetings', blocks: [...CONJUNCTIONS_BLOCKS, { type: 'quiz', quizId: 'quiz-greet' }] }),
+  ]
+
+  it('lists the term\'s topics in textbook order, 1.1 first', async () => {
+    notes = termOne()
+    renderHub('/notes?subject=english&term=1')
+    await screen.findByRole('button', { name: /^1\.1 Greetings/ })
+    const names = screen.getAllByRole('button', { name: /^1\.\d/ }).map((b) => b.getAttribute('aria-label').split(',')[0])
+    expect(names).toEqual(['1.1 Greetings', '1.3 Pronouns', '1.8 Tenses'])
+  })
+
+  it('shows the term\'s progress and each topic\'s real state', async () => {
+    notes = termOne()
+    progress = {
+      e1: { status: 'completed', percent: 100 },
+      e3: { status: 'in-progress', percent: 40 },
+    }
+    renderHub('/notes?subject=english&term=1')
+    const bar = await screen.findByTestId('term-progress')
+    expect(bar).toHaveTextContent('1 of 3 topics learned')
+    expect(within(bar).getByRole('progressbar')).toHaveAttribute('aria-valuenow', '1')
+    expect(screen.getByRole('button', { name: /^1\.1 Greetings/ })).toHaveTextContent('Learned')
+    expect(screen.getByRole('button', { name: /^1\.3 Pronouns/ })).toHaveTextContent('Started · 40%')
+    expect(screen.getByRole('button', { name: /^1\.8 Tenses/ })).toHaveTextContent('Not started')
+  })
+
+  it('shows the learner\'s best quiz score on a topic with a quiz', async () => {
+    notes = termOne()
+    quizScores = new Map([['quiz-greet', { score: 8, totalMarks: 10, percentage: 80 }]])
+    renderHub('/notes?subject=english&term=1')
+    expect(await screen.findByRole('button', { name: /^1\.1 Greetings/ })).toHaveTextContent('Quiz 8/10')
+    expect(screen.getByRole('button', { name: /^1\.3 Pronouns/ })).not.toHaveTextContent('Quiz')
+  })
+
+  it('labels the offline button in words', async () => {
+    notes = termOne()
+    renderHub('/notes?subject=english&term=1')
+    const save = await screen.findByRole('button', { name: 'Save Greetings for offline' })
+    expect(save).toHaveTextContent('Save')
+  })
+
+  it('opens a topic not learned yet in Learn, and a learned one in Revise', async () => {
+    notes = termOne()
+    progress = { e1: { status: 'completed' } }
+    const opened = () => screen.getByTestId('opened').textContent
+    const first = renderWithReader()
+    fireEvent.click(await screen.findByRole('button', { name: /^1\.3 Pronouns/ }))
+    expect(opened()).toBe('/notes/e3')
+    first.unmount()
+    renderWithReader()
+    fireEvent.click(await screen.findByRole('button', { name: /^1\.1 Greetings/ }))
+    expect(opened()).toBe('/notes/e1?mode=revise')
   })
 })
