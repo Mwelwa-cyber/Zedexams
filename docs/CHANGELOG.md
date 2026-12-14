@@ -5,6 +5,74 @@ on every push to `main`. Newest entries at the top.
 
 ## Unreleased
 
+## 2026-12-14
+
+### Added
+
+- Notification bell in the admin shell (#2993)
+
+### Fixed
+
+- Bump protobufjs 7.6.5 -> 7.6.6 in root and functions lockfiles (#3030)
+- Keep pupil names off public share links (#3019)
+- Fetch the voice for the next words early; show the word when Dictation is silent (#3014)
+- Live races open to all learners with a one-time agreement, nickname only (#3011)
+- No posting-schedule promise, retire the Grade 9 post, sign-up link (#3010)
+- Show reading passages on Android app builds that predate stimulus (#3006)
+- Open a saved paper offline instead of hanging on the skeleton (#3005)
+- Keep reading passages on the results review and practice fallback (#2991)
+
+### Changed
+
+- Deploy firestore.rules without its comments so it fits Firebase's limit (#3038)
+- Add "Report a mistake" to quiz questions (#3037)
+- Live challenge: real pop-up with Play / No thanks and a chime (#3036)
+- Surveys: admin asks learners/teachers, pop-up after 3 minutes of use (#3035)
+- Notes: reading settings for text size, font and page style (#3033)
+- Grade 7 English: add Mahenga's five pictures to the new notes (#3034)
+- Notes: open on the subjects, then Term 1/2/3, then that term's notes (#3032)
+- Quiz sounds: Ding, Sparkle, Level up, Tap, Tick, Buzz and Slide down (#3031)
+- Grade 7 English: Conjunctions, report writing, Tenses and Exam Skills notes (#3029)
+- Quiz sound effects: right, wrong and finish cheer, with a mute button (#3028)
+- Admin: a Problem reports page for contactMessages, child safety first (#3026)
+- Grade 7 English Term 3 notes (3.1-3.7) (#3027)
+- Grade 7 English Term 2: six notes in the reader format, with 14 pictures (#3025)
+- Grade 7 English 1.7: add the Look, Say, Cover, Write, Check poster (#3024)
+- Grade 7 English Term 1: 16 pictures in the notes, kept small (#3023)
+- Quiz library: stop hiding new Create-quiz quizzes and Creative and Technology Studies (#3021)
+- Spelling: keep saved word sounds on the device and load a round's before it starts (#3022)
+- Quiz reactions: Zed's real poses, taking turns with Chipo and Madam Mwila (#3018)
+- Bigger back button on learner pages, note contents panel on tablets and computers (#3016)
+- Blog: heading for learners, teachers and parents (#3015)
+- Grade 7 English: Term 1 notes (#3012)
+- Blog: four new posts for teachers and learners (#3013)
+- Grade 7 Social Studies: Governance notes in the reader format (#2999)
+- WhatsApp help: floating button for signed-out visitors only; teachers get it on Help & Support (#3009)
+- Award XP when a learner finishes something, and tell them when a missed day was forgiven (#3008)
+- Posta: send learner emails to the parent, worded for parents (#3004)
+- Admin user lists: stop the sidebar squeezing names to one letter (#3003)
+- Study Plan: send Practise to the topic's own material, never the quiz library (#3001)
+- Let admins write their own emails from Email drafts (#3000)
+- Add a floating WhatsApp help button on every page (#3002)
+- Run the node test suite in parallel, without npm run (#2998)
+- Let teachers delete a class, not only archive it (#2997)
+- Bring the learner streak back as a learning-days streak that forgives one missed day a week (#2996)
+- Log the page path to Crashlytics so Android crash reports show where the user was (#2995)
+- Paper quiz: show shared instructions and option pictures; fuller review (#2994)
+- Remove the unused server Gemini client and its key (#2985)
+- Learner Home: holiday revision list between terms (#2992)
+- Live challenge: show learners who's online to race (#2990)
+- Posta: email agent that drafts welcome and reminder emails for admin approval (#2988)
+- Lock legacy permission fields on users against self-writes (#2989)
+- Note reader: an Up next card for the note that follows (#2987)
+- Admin: teacher activity, tidy user lists, and who is online now (#2986)
+- Welcome pop-up: one first win for new teachers and learners (#2984)
+- Quiz result: an Up next card for the weakest topic (#2980)
+
+### Internal
+
+- Stop slow-machine timeouts failing specs that pass alone (#3017)
+
 ## 2026-12-13
 
 ### Added
