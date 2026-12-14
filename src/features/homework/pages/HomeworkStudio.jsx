@@ -1,3 +1,4 @@
+import { noteStudioItemMade } from '../../studioFeedback'
 import { useState, useRef } from 'react'
 import {
   generateHomework,
@@ -272,6 +273,7 @@ export default function HomeworkStudio() {
       return
     }
     setHomework(res.data.homework)
+    noteStudioItemMade('homework')
     setGenerationId(res.data.generationId)
     rememberGeneration(res.data.generationId)
     setUsage(res.data.usage)

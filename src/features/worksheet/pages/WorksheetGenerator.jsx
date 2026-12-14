@@ -1,3 +1,4 @@
+import { noteStudioItemMade } from '../../studioFeedback'
 import { useState, useRef, useEffect } from 'react'
 import {
   generateWorksheet,
@@ -238,6 +239,7 @@ export default function WorksheetGenerator() {
             setUsage(data.usage)
             setWarning(data.warning || '')
             setStatus('success')
+            noteStudioItemMade('worksheet')
             cancelRef.current = null
             // The output is now persisted server-side (aiGenerations) — the
             // input draft is no longer "unfinished", so clear it to avoid a

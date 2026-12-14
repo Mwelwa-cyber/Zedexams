@@ -15,6 +15,7 @@
  * Cloud Function also reads.
  */
 
+import { noteStudioItemMade } from '../../studioFeedback'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { generateSecondarySbaTask } from '../../../utils/teacherTools'
@@ -236,6 +237,7 @@ export default function SbaSecondaryStudio() {
       return
     }
     setTask(res.data.task)
+    noteStudioItemMade('sba_task')
     setGenerationId(res.data.generationId)
     rememberGeneration(res.data.generationId)
     setUsage(res.data.usage)

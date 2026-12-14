@@ -17,7 +17,13 @@ export const FEEDBACK_TYPES = [
   { value: 'other',      label: '💬 Something else',       hint: '' },
 ]
 
-export const FEEDBACK_TYPE_VALUES = FEEDBACK_TYPES.map(t => t.value)
+// A teacher's one-off rating of a studio tool, sent from the small card in
+// src/features/studioFeedback — never offered in the suggestion box's own
+// type picker, but the admin inbox labels and filters it like the others.
+export const STUDIO_FEEDBACK_TYPE = { value: 'studio', label: '⭐ Studio rating', hint: '' }
+
+// Every type the feedback rule accepts (the box's own five + studio ratings).
+export const FEEDBACK_TYPE_VALUES = [...FEEDBACK_TYPES, STUDIO_FEEDBACK_TYPE].map(t => t.value)
 
 // Roles the feedback rule accepts. Mirrors the contactMessages role set
 // plus 'admin' (an admin can dogfood the box too).

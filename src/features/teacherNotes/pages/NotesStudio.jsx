@@ -1,3 +1,4 @@
+import { noteStudioItemMade } from '../../studioFeedback'
 import { useEffect, useMemo, useState, useRef } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../../../contexts/AuthContext'
@@ -450,6 +451,7 @@ export default function NotesStudio() {
       return
     }
     setNotes(res.data.notes)
+    noteStudioItemMade('notes')
     setGenerationId(res.data.generationId)
     rememberGeneration(res.data.generationId)
     setUsage(res.data.usage)

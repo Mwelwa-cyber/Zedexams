@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import {
   FEEDBACK_TYPES,
   FEEDBACK_TYPE_VALUES,
+  STUDIO_FEEDBACK_TYPE,
   KNOWN_FEEDBACK_ROLES,
   FEEDBACK_STATUSES,
   isValidFeedbackType,
@@ -20,8 +21,14 @@ function test(name, fn) { fn(); pass++; console.log(`  ok  ${name}`) }
 test('type values match the rule allowlist exactly', () => {
   assert.deepEqual(
     [...FEEDBACK_TYPE_VALUES].sort(),
-    ['bug', 'content', 'feature', 'other', 'suggestion'],
+    ['bug', 'content', 'feature', 'other', 'studio', 'suggestion'],
   )
+})
+
+test('the suggestion box never offers the studio rating type itself', () => {
+  assert.equal(FEEDBACK_TYPES.some((t) => t.value === 'studio'), false)
+  assert.equal(STUDIO_FEEDBACK_TYPE.value, 'studio')
+  assert.equal(isValidFeedbackType('studio'), true)
 })
 
 test('every type option has a value + label', () => {
