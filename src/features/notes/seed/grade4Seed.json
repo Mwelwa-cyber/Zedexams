@@ -311,6 +311,13 @@
           "text": "Breathing has two parts: breathing in, called [[inhale]], and breathing out, called [[exhale]]."
         },
         {
+          "id": "pic2",
+          "type": "image",
+          "url": "/notes/g4-sci-4-1-1-breathing-in-out.jpg",
+          "caption": "Breathing in and breathing out",
+          "size": "small"
+        },
+        {
           "id": "tb2",
           "type": "table",
           "headers": [
