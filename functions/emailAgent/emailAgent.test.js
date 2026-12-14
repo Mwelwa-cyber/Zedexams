@@ -16,6 +16,9 @@
 const assert = require("node:assert/strict");
 const Module = require("node:module");
 
+/** True when `line` is exactly one of the text's lines. */
+const hasLine = (text, line) => text.split("\n").includes(line);
+
 // CI's coverage job runs with ROOT deps only, where firebase-functions is not
 // installed. The module needs just HttpsError from it, so stub that shape
 // (as aiService.test.js does) instead of requiring the runtime.
@@ -281,7 +284,8 @@ function seed() {
     const parent = drafts.welcome_newMinorOk;
     assert.equal(parent.to, "parent2@example.com");
     assert.match(parent.text, /Natasha is 60% of the way through the Science note "Separating substances"/);
-    assert.ok(parent.text.split("\n").includes("https://zedexams.com/notes/g7sci31"), "links to the note on its own line");
+    // Exact whole-line match (not a substring check): the note link sits on its own line.
+    assert.ok(hasLine(parent.text, "https://zedexams.com/notes/g7sci31"), "links to the note on its own line");
     assert.doesNotMatch(parent.text, /Water supply|typed by the learner/);
     assert.equal(parent.activity.type, "note");
 
