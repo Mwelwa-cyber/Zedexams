@@ -486,6 +486,20 @@
 }
 .pq-figure img, .pq-figure svg { display: block; margin: 0 auto; max-height: 52vh; max-width: 100%; }
 
+/* A figure the teacher placed below or beside the question (imagePosition).
+   The default, above, draws no wrapper at all. Below reverses the pair; left
+   and right sit side by side on a wide screen and stack, figure first, on a
+   phone, the same as the quiz runner. The wrapper owns the spacing, so the
+   figure's and stem's own margins are dropped inside it. */
+.pq-figpos { display: flex; flex-direction: column; gap: 14px; margin: 12px 0 20px; }
+.pq-figpos[data-image-position="below"] { flex-direction: column-reverse; }
+.pq-figpos > .pq-figure, .pq-figpos > .pq-stem, .pq-figpos > .pq-ans-stem { margin: 0; }
+@media (min-width: 640px) {
+  .pq-figpos[data-image-position="left"] { flex-direction: row; align-items: flex-start; }
+  .pq-figpos[data-image-position="right"] { flex-direction: row-reverse; align-items: flex-start; }
+  .pq-figpos[data-image-position="left"] > *, .pq-figpos[data-image-position="right"] > * { flex: 1 1 0; min-width: 0; }
+}
+
 .pq-opts { display: flex; flex-direction: column; gap: 10px; }
 .pq-opt {
   display: flex; align-items: center; gap: 13px; width: 100%; text-align: left;

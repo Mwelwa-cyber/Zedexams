@@ -46,9 +46,8 @@ import ProgressRing from './ProgressRing'
 import ZedReaction from './ZedReaction'
 import useSoundEffects from '../../../../hooks/useSoundEffects'
 import { IconBolt, IconBook, IconChevronDown, IconPlay } from './QuizIcons'
-import { OptionPicture, QuestionFigure, QuestionInstruction, QuestionStimulus } from './QuestionCard'
+import { OptionPicture, QuestionFigureAndStem, QuestionInstruction, QuestionStimulus } from './QuestionCard'
 import RichContent from '../../../../editor/RichContent'
-import ExtraQuestionImages from '../../../../shared/components/ExtraQuestionImages'
 import TickPageQuestion from './TickPageQuestion'
 import { hasTickPage } from '../../../../utils/tickPageCore'
 
@@ -92,12 +91,14 @@ function AnswerRow({ row, question, onOpenNote, onOpenGame }) {
               <RichContent value={question.passageJSON ?? question.passage ?? ''} fallback={<p>{question.passage}</p>} />
             </div>
           )}
-          {!hasTickPage(question) && <QuestionFigure question={question} />}
-          {question && <ExtraQuestionImages question={question} />}
-          {!hasTickPage(question) && stem && (
-            <div className="pq-ans-stem">
-              <RichContent value={question.textJSON ?? question.text ?? ''} fallback={<p>{stem}</p>} />
-            </div>
+          {question && (
+            <QuestionFigureAndStem question={question} showFigure={!hasTickPage(question)}>
+              {!hasTickPage(question) && stem && (
+                <div className="pq-ans-stem">
+                  <RichContent value={question.textJSON ?? question.text ?? ''} fallback={<p>{stem}</p>} />
+                </div>
+              )}
+            </QuestionFigureAndStem>
           )}
           {/* A question answered on the printed page is reviewed on the page:
               their ring, and the right one, drawn over the same scan. */}
