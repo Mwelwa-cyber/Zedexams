@@ -24,21 +24,22 @@ function memoryStorage(initial = {}) {
   }
 }
 
-test('defaults are plain page, rounded font, normal size', () => {
+test('defaults are lined page, rounded font, normal size', () => {
   assert.deepEqual(normalizeReadingPrefs(null), { ...DEFAULT_READING_PREFS })
-  assert.deepEqual(DEFAULT_READING_PREFS, { size: 'm', font: 'rounded', page: 'plain' })
+  assert.deepEqual(DEFAULT_READING_PREFS, { size: 'm', font: 'rounded', page: 'lines' })
 })
 
 test('unknown values fall back one field at a time', () => {
   assert.deepEqual(
     normalizeReadingPrefs({ size: 'huge', font: 'book', page: 'dots' }),
-    { size: 'm', font: 'book', page: 'plain' },
+    { size: 'm', font: 'book', page: 'lines' },
   )
 })
 
-test('defaults add no class, so the page is unchanged', () => {
-  assert.equal(readingClassName(DEFAULT_READING_PREFS), '')
-  assert.equal(readingClassName({ size: 'xl' }), '')
+test('the default page is lined; a plain page with the default font adds no class', () => {
+  assert.equal(readingClassName(DEFAULT_READING_PREFS), 'rp-page-lines')
+  assert.equal(readingClassName({ size: 'xl' }), 'rp-page-lines')
+  assert.equal(readingClassName({ size: 'xl', page: 'plain' }), '')
 })
 
 test('font and page choices become classes', () => {
@@ -58,6 +59,11 @@ test('a written choice reads back on the same device', () => {
   assert.equal(writeReadingPrefs(storage, { size: 'l', font: 'clear', page: 'squares' }), true)
   assert.deepEqual(readReadingPrefs(storage), { size: 'l', font: 'clear', page: 'squares' })
   assert.ok(storage.map.has(READING_PREFS_KEY))
+})
+
+test('a learner who already saved the plain page keeps it', () => {
+  const storage = memoryStorage({ [READING_PREFS_KEY]: JSON.stringify({ size: 'm', font: 'rounded', page: 'plain' }) })
+  assert.equal(readReadingPrefs(storage).page, 'plain')
 })
 
 test('broken or missing storage reads as the defaults and never throws', () => {

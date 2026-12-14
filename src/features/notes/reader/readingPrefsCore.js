@@ -32,14 +32,17 @@ export const READING_FONTS = Object.freeze([
   Object.freeze({ id: 'clear', label: 'Clear' }),
 ])
 
-/** Page styles. 'plain' is the page the reader always had. */
+/**
+ * Page styles. New readers start on 'lines' (notebook paper lines); 'plain'
+ * is the page the reader had before, still one tap away.
+ */
 export const READING_PAGES = Object.freeze([
   Object.freeze({ id: 'plain', label: 'Plain' }),
   Object.freeze({ id: 'lines', label: 'Lines' }),
   Object.freeze({ id: 'squares', label: 'Squares' }),
 ])
 
-export const DEFAULT_READING_PREFS = Object.freeze({ size: 'm', font: 'rounded', page: 'plain' })
+export const DEFAULT_READING_PREFS = Object.freeze({ size: 'm', font: 'rounded', page: 'lines' })
 
 const pick = (list, value, fallback) => (list.some((o) => o.id === value) ? value : fallback)
 
@@ -79,8 +82,8 @@ export function readingScale(size) {
 }
 
 /**
- * Class names for the note body. Defaults add nothing, so a learner who
- * never opens the settings gets exactly the page they had before.
+ * Class names for the note body. Default font and plain page add nothing;
+ * the default page (lines) adds rp-page-lines.
  */
 export function readingClassName(prefs) {
   const p = normalizeReadingPrefs(prefs)
