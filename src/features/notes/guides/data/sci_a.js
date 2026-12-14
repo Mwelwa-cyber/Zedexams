@@ -938,5 +938,441 @@ export default {
         "Any two: building more clinics and hospitals, opening training centres for health workers, giving ARVs and other medicines free, giving free vaccines to children."
       ]
     }
+  },
+  "g7sci_n_2_2": {
+    "noteKey": "g7sci_n_2_2",
+    "title": "2.2 Fruits",
+    "grade": "7",
+    "subject": "Integrated Science",
+    "minutesPerPeriod": 40,
+    "outcomes": [
+      "Say what a fruit is and tell indigenous fruits from exotic fruits, with examples.",
+      "Name the two classes of seeds we eat, legumes and cereals, and say what each gives the body.",
+      "Explain how legumes make the soil richer through their root nodules.",
+      "Name the main vitamins and minerals in fruits and seeds and what each does."
+    ],
+    "bigIdeas": [
+      "A fruit grows from the ovary of a flower and holds the seeds.",
+      "Legumes give proteins and enrich the soil; cereals give carbohydrates for energy.",
+      "Eating a variety of fruits and seeds keeps the body healthy."
+    ],
+    "keyWords": [
+      "fruit",
+      "indigenous",
+      "exotic",
+      "legume",
+      "cereal",
+      "root nodules",
+      "staple food",
+      "proteins",
+      "carbohydrates",
+      "vitamins",
+      "minerals",
+      "fibre"
+    ],
+    "needs": [
+      "Real fruits if available (mango, orange, masuku, pawpaw), or pictures drawn on paper",
+      "Samples or drawings of beans, groundnuts, maize, millet",
+      "A knife for the teacher to cut open a fruit and show the seeds",
+      "Cards with the names of fruits and seeds, and chalk and board"
+    ],
+    "periods": [
+      {
+        "label": "Period 1",
+        "title": "What a fruit is, and indigenous and exotic fruits",
+        "background": [
+          "In lower grades learners learnt the parts of a flower. The ovary is the female part. After fertilisation, its walls grow bigger and it becomes a fruit, and the ovules inside become seeds. So a fruit is the part of a plant that holds the seeds.",
+          "Fruits are an important part of our diet. They have many useful nutrients for growth and they keep the body healthy. Most fruits are eaten raw, so we get all their minerals. We also eat dried fruits, canned fruits and fresh fruit juice. Dieticians say every meal should include some fruit.",
+          "Fruits grown in Zambia fall into two groups. Indigenous fruits grow naturally in the wild and nobody needs to plant them: masuku, muzilili, murula, muchinga-chinga, mawi (monkey orange), manego (snot apple), mubuyu (baobab), mpundu and black plum.",
+          "Exotic fruits first came from other countries and are planted on farms and in gardens: mangoes, avocados, oranges, pawpaws, passion fruits, bananas, grapes and pineapples. Some exotic fruits grow on huge farms in Zambia, for example mangoes and pineapples.",
+          "The note gives a “did you know?”: from the end of October to mid-November about ten million straw-coloured fruit bats fly to Kasanka National Park and eat ripe fruits around the park, such as mangoes, waterberries and mpundu.",
+          "A fruit with many seeds, like a pawpaw, grew from an ovary with many ovules. A mango has one big seed, so its ovary had one ovule."
+        ],
+        "say": [
+          "A fruit is not only something sweet to eat. It is the part of a plant that holds the seeds.",
+          "Some fruits grow wild all by themselves. Others came from far away and farmers plant them.",
+          "Think of the fruits near your home. Which ones did somebody plant?"
+        ],
+        "steps": [
+          {
+            "when": "Start",
+            "mins": "5 min",
+            "what": "Hold up a fruit (or draw one). Ask: “Is this a fruit? How do you know?” Cut it open and show the seeds. Then ask which part of the flower it came from."
+          },
+          {
+            "when": "Teach",
+            "mins": "15 min",
+            "what": "Explain that the ovary becomes the fruit and the ovules become the seeds. Introduce indigenous and exotic fruits using the comparison table in the note. Name three examples of each. Mention that some exotic fruits are grown on big farms in Zambia."
+          },
+          {
+            "when": "Do",
+            "mins": "15 min",
+            "what": "Indigenous or exotic? Groups sort name cards into two columns on the floor or board. Then each group draws one fruit from each column and writes one sentence about where it grows."
+          },
+          {
+            "when": "Check",
+            "mins": "5 min",
+            "what": "Exit question."
+          }
+        ],
+        "ask": [
+          {
+            "q": "What is a fruit?",
+            "a": "The part of a plant that holds the seeds. It grows from the ovary of a flower after fertilisation."
+          },
+          {
+            "q": "What is the difference between indigenous and exotic fruits?",
+            "a": "Indigenous fruits grow naturally in the wild and nobody needs to plant them. Exotic fruits first came from other countries and are planted on farms and in gardens."
+          },
+          {
+            "q": "Why do we eat most fruits raw?",
+            "a": "So that we get all their minerals."
+          },
+          {
+            "q": "Why does a pawpaw have many seeds but a mango only one?",
+            "a": "A pawpaw’s ovary had many ovules; a mango’s ovary had one."
+          }
+        ],
+        "activity": {
+          "title": "Indigenous or exotic?",
+          "rows": [
+            {
+              "q": "Masuku",
+              "a": "Indigenous."
+            },
+            {
+              "q": "Mango",
+              "a": "Exotic."
+            },
+            {
+              "q": "Mubuyu (baobab)",
+              "a": "Indigenous."
+            },
+            {
+              "q": "Orange",
+              "a": "Exotic."
+            },
+            {
+              "q": "Mawi (monkey orange)",
+              "a": "Indigenous."
+            },
+            {
+              "q": "Pineapple",
+              "a": "Exotic."
+            },
+            {
+              "q": "Manego (snot apple)",
+              "a": "Indigenous."
+            },
+            {
+              "q": "Avocado",
+              "a": "Exotic."
+            }
+          ]
+        },
+        "exit": {
+          "q": "Name one indigenous fruit and one exotic fruit.",
+          "a": "Any one of each, for example masuku (indigenous) and mango (exotic)."
+        },
+        "reteach": "Cut a fruit open again. Point to the seeds and say: “The seeds were the ovules. The fruit was the ovary.” Then re-sort three fruit names.",
+        "help": "Give a pair five name cards with the first two already sorted, and a table to copy from the note.",
+        "stretch": "Why do we not need to plant indigenous fruit trees? (They grow naturally in the wild in Zambia.)"
+      },
+      {
+        "label": "Period 2",
+        "title": "Seeds we eat: legumes and cereals",
+        "background": [
+          "Plants store food in their seeds. The seed uses this food when it germinates and a new plant starts to grow. When we eat seeds we use this stored food too. The seeds we eat are in two main groups: legumes and cereals.",
+          "Legumes are plants in the pea and bean families that bear their seeds in pods: beans, peas, cowpeas, groundnuts, soya beans and lentils. They are a very good source of proteins, which build and repair body cells, tissues and muscles. Groundnuts and soya beans also give fats and oils for energy.",
+          "Groundnuts are made into cooking oil, peanut butter and sweets, eaten raw, boiled or roasted, or ground into sauces. Beans are baked or dried, cowpeas are usually eaten green, and green beans give fibre. The note says soya flour has twice as much protein as lean meat.",
+          "Cereals are grass plants grown for their grains, so they are also called grain crops: maize, sorghum, millet, rice, wheat, oats and barley. Their grains have a lot of carbohydrates, which give a lot of energy. Cereals are often dried and some are ground into meal or flour: maize meal, sorghum meal, bread flour, pasta, cornflakes and puffed rice.",
+          "Legumes have root nodules on their roots. They take nitrogen from the air, which plants cannot use as it is, and change it into nitrates, a plant food. The nitrates go into the soil, so it becomes more fertile for the next crop. This is part of why farmers plant beans and groundnuts. Cereals have no root nodules.",
+          "Staple food is the main food in a person’s diet. In Zambia it is nshima, made from maize meal. We also make porridge from sorghum, millet, oats and wheat. Katata is a drink made from millet with no alcohol. Munkoyo is made from maize meal or sorghum meal and dried munkoyo roots. Chibwantu is also made from cereals."
+        ],
+        "say": [
+          "Seeds are tiny packets of food. The plant stored it for its own baby, and we eat it too.",
+          "A groundnut grows in a pod, so it is a legume, not a cereal.",
+          "Beans feed us and they also feed the soil."
+        ],
+        "steps": [
+          {
+            "when": "Start",
+            "mins": "5 min",
+            "what": "Show or draw a bean pod and a maize cob. Ask: “How are they alike? How are they different?” Take two or three answers."
+          },
+          {
+            "when": "Teach",
+            "mins": "15 min",
+            "what": "Explain legumes and cereals using the comparison table. Draw the flow chart of root nodules: nitrogen in the air, root nodules capture it, changed into nitrates, nitrates go into the soil. Name nshima as the staple food and give the Zambian drinks made from cereals."
+          },
+          {
+            "when": "Do",
+            "mins": "15 min",
+            "what": "Legume or cereal? Name cards on the floor, groups sort them. Then act out the root-nodule story with four learners holding cards in order."
+          },
+          {
+            "when": "Check",
+            "mins": "5 min",
+            "what": "Exit question."
+          }
+        ],
+        "ask": [
+          {
+            "q": "What is a legume?",
+            "a": "A plant in the pea and bean families that bears its seeds in pods."
+          },
+          {
+            "q": "What do legumes give the body, and what do cereals give?",
+            "a": "Legumes give proteins (to build and repair). Cereals give carbohydrates (energy)."
+          },
+          {
+            "q": "What do root nodules do?",
+            "a": "They take nitrogen from the air and change it into nitrates, which make the soil richer."
+          },
+          {
+            "q": "What is our staple food in Zambia?",
+            "a": "Nshima, made from maize meal."
+          }
+        ],
+        "activity": {
+          "title": "Legume or cereal?",
+          "rows": [
+            {
+              "q": "Groundnuts",
+              "a": "Legume."
+            },
+            {
+              "q": "Maize",
+              "a": "Cereal."
+            },
+            {
+              "q": "Soya beans",
+              "a": "Legume."
+            },
+            {
+              "q": "Millet",
+              "a": "Cereal."
+            },
+            {
+              "q": "Cowpeas",
+              "a": "Legume."
+            },
+            {
+              "q": "Rice",
+              "a": "Cereal."
+            },
+            {
+              "q": "Beans",
+              "a": "Legume."
+            },
+            {
+              "q": "Wheat",
+              "a": "Cereal."
+            }
+          ]
+        },
+        "exit": {
+          "q": "Why do farmers plant beans or groundnuts in a field?",
+          "a": "Their root nodules make the soil richer, and the seeds give us proteins."
+        },
+        "reteach": "Say the rule again with two sentences on the board: “Seeds in pods = legume = proteins.” “Grass grain = cereal = carbohydrates.” Learners sort four more crops.",
+        "help": "Give a pair only the six crops from the table, with a picture or word hint, to place under legume or cereal.",
+        "stretch": "Why can a bean field help the crop that follows it? (Root nodules change nitrogen from the air into nitrates, so the soil is more fertile.)"
+      },
+      {
+        "label": "Period 3",
+        "title": "Fruits and seeds for good health: vitamins and minerals",
+        "background": [
+          "It is important to eat a variety of fruits and seeds because they give us the nutrients we need to stay healthy. The note lists what fruits do: they give energy (fruit sugars, which are carbohydrates), protect the body from disease with vitamins and minerals, give some proteins that build and repair cells, help the body get better faster when sick, give fibre, strengthen the immune system, are low in fat and are mostly water.",
+          "Fibre is the rough part of food that we cannot digest. It helps food move through the gut and prevents constipation. Water makes up about 60 percent of the body.",
+          "Citrus fruits like oranges are rich in vitamin C, which protects us from scurvy. Vitamin C keeps bones, teeth, gums and blood vessels healthy, helps the body take in iron, helps wounds heal and helps the brain work. It is found in citrus fruits, strawberries, kiwi fruit, guavas and pineapples.",
+          "Vitamin A is found in orange fruits such as apricots, peaches, pawpaws and mangoes. It prevents eye problems, strengthens the immune system, helps cells grow and keeps the skin healthy. Vitamin B1 helps change carbohydrates into energy; B2 is needed for growth and for red blood cells; B3 helps change food into energy and keeps the skin healthy; B6 is important for the brain and nerves; B9 (folic acid) helps make red blood cells.",
+          "Minerals in the note: iron (found in beans, lentils, chickpeas, avocados and pears) carries oxygen in the blood. Calcium (beans, raw lentils, soya beans) builds strong bones and teeth. Magnesium (soya beans, peanuts, avocados, pears) helps nerves and muscles work.",
+          "The note says sick people, especially those who are HIV positive, should eat enough fruit, because fruits taste nice and are easy to eat even when a person does not feel hungry. Treat this kindly and in general; see the care notes."
+        ],
+        "say": [
+          "The more colours and kinds of fruit and seeds you eat, the more kinds of goodness your body gets.",
+          "An orange a day keeps scurvy away. Vitamin C is the one to remember.",
+          "Fruit helps us stay well and helps us get well."
+        ],
+        "steps": [
+          {
+            "when": "Start",
+            "mins": "5 min",
+            "what": "Quick recall: “Name one fruit, one legume and one cereal.” Then ask which fruits learners eat often and which they rarely eat."
+          },
+          {
+            "when": "Teach",
+            "mins": "15 min",
+            "what": "Go through what fruits do for the body (energy, protection, building, healing, fibre, water). Then three vitamins in detail (A, C and the B group) and three minerals (iron, calcium, magnesium). Use the “quick link” from the note: vitamin C, oranges and guavas, no scurvy; legumes, proteins; cereals, carbohydrates."
+          },
+          {
+            "when": "Do",
+            "mins": "15 min",
+            "what": "Match the food to the job. Read each food or job and learners answer in groups using the activity below. Then each learner writes a menu for one day with at least one fruit and one seed food."
+          },
+          {
+            "when": "Check",
+            "mins": "5 min",
+            "what": "Exit question."
+          }
+        ],
+        "ask": [
+          {
+            "q": "Why is fibre important?",
+            "a": "It helps digestion and prevents constipation."
+          },
+          {
+            "q": "Which vitamin do oranges give us, and what does it prevent?",
+            "a": "Vitamin C. It prevents scurvy."
+          },
+          {
+            "q": "Which vitamin is found in mangoes and pawpaws, and what does it do?",
+            "a": "Vitamin A. It prevents eye problems, strengthens the immune system and keeps the skin healthy."
+          },
+          {
+            "q": "What does calcium do for the body?",
+            "a": "It builds strong bones and teeth."
+          }
+        ],
+        "activity": {
+          "title": "Which nutrient, which job?",
+          "rows": [
+            {
+              "q": "Oranges and guavas are rich in this vitamin. It protects us from scurvy.",
+              "a": "Vitamin C."
+            },
+            {
+              "q": "Mangoes and pawpaws give this vitamin, which helps prevent eye problems.",
+              "a": "Vitamin A."
+            },
+            {
+              "q": "This mineral in beans carries oxygen in the blood.",
+              "a": "Iron."
+            },
+            {
+              "q": "This mineral in soya beans and beans builds strong bones and teeth.",
+              "a": "Calcium."
+            },
+            {
+              "q": "The rough part of food that helps digestion and prevents constipation.",
+              "a": "Fibre."
+            },
+            {
+              "q": "Beans, peas and groundnuts are rich in this, which builds and repairs the body.",
+              "a": "Proteins."
+            },
+            {
+              "q": "Maize and millet are rich in this, which gives energy.",
+              "a": "Carbohydrates."
+            }
+          ]
+        },
+        "exit": {
+          "q": "Give two ways fruits help the body stay healthy.",
+          "a": "Any two: energy, protection from disease, helping the body heal, fibre for digestion, strengthening the immune system, low in fat, water."
+        },
+        "reteach": "Use the quick link from the note: vitamin C, oranges, no scurvy; legumes, proteins; cereals, carbohydrates. Say each one together three times, then test with one question each.",
+        "help": "Give a pair a card with three foods and ask them to name one nutrient each, using the note’s tables.",
+        "stretch": "A child eats only nshima every day. What might be missing, and which foods could be added? (Open answer: vitamins and minerals from fruit, and proteins from beans or groundnuts.)",
+        "care": [
+          "Some learners may go to school hungry or may not have fruit at home. Do not ask who eats what, and never compare homes.",
+          "Talk about fruit that grows wild near the school, such as masuku or mpundu, so that every learner can find something.",
+          "The note says sick people, including those who are HIV positive, should eat enough fruit. Say it kindly and in general. Never single out or ask a learner about their health.",
+          "If a learner says they are always hungry or seems very thin or tired, tell the head teacher or guidance teacher on the same day so help can be found."
+        ]
+      }
+    ],
+    "examples": [
+      "Fruit sellers at a market stall with mangoes, oranges and bananas.",
+      "Masuku and mpundu picked from the bush in season.",
+      "Nshima served with beans, groundnut sauce or soya pieces.",
+      "Katata and munkoyo as drinks made from cereals.",
+      "A farmer rotating a maize field with groundnuts or beans to keep the soil rich."
+    ],
+    "mixups": [
+      {
+        "wrong": "A groundnut is a nut, so it is a cereal.",
+        "right": "A groundnut grows in a pod, so it is a legume. Cereals are grains like maize and millet."
+      },
+      {
+        "wrong": "Cereals have root nodules that make the soil richer.",
+        "right": "Only legumes have root nodules. Cereals do not."
+      },
+      {
+        "wrong": "Mango and orange are indigenous fruits because they grow in Zambia.",
+        "right": "They first came from other countries, so they are exotic. Indigenous fruits grow naturally in the wild."
+      },
+      {
+        "wrong": "Legumes are the best source of energy.",
+        "right": "Legumes are rich in proteins; cereals are rich in carbohydrates, which give energy."
+      },
+      {
+        "wrong": "Vitamin A is the one that prevents scurvy.",
+        "right": "Vitamin C prevents scurvy. Vitamin A helps the eyes, skin and immune system."
+      }
+    ],
+    "answers": {
+      "quiz": [
+        {
+          "letter": "B",
+          "text": "ovary"
+        },
+        {
+          "letter": "B",
+          "text": "grows naturally in the wild"
+        },
+        {
+          "letter": "C",
+          "text": "Snot apple (manego)"
+        },
+        {
+          "letter": "D",
+          "text": "Mango"
+        },
+        {
+          "letter": "B",
+          "text": "legumes"
+        },
+        {
+          "letter": "B",
+          "text": "proteins"
+        },
+        {
+          "letter": "C",
+          "text": "carbohydrates"
+        },
+        {
+          "letter": "C",
+          "text": "Maize"
+        },
+        {
+          "letter": "C",
+          "text": "Vitamin C"
+        },
+        {
+          "letter": "B",
+          "text": "preventing constipation and aiding digestion"
+        }
+      ],
+      "sectionChecks": [
+        "Masuku (indigenous). Mango and orange are exotic.",
+        "Proteins.",
+        "Their root nodules turn nitrogen from the air into nitrates.",
+        "Vitamin C."
+      ],
+      "quickChecks": [
+        "The part of a plant that holds the seeds; it grows from the ovary of a flower after fertilisation.",
+        "Any two: mangoes, avocados, oranges, pawpaws, passion fruits, bananas, grapes, pineapples.",
+        "(a) Proteins build and repair body cells and tissues. (b) Carbohydrates give energy to do work.",
+        "(a) Legumes and cereals. (b) Legume: beans, peas, cowpeas or soya beans. Cereal: maize, sorghum, millet, rice or wheat.",
+        "Any two: cooking oil, peanut butter, sweets, groundnut sauce.",
+        "Maize.",
+        "Nshima, made from maize meal.",
+        "Any two: sorghum, millet, oats, wheat.",
+        "Wheat is made into flour; bread and pasta are made from flour. (Maize meal is also a flour.)",
+        "Millet (katata), or maize or sorghum (munkoyo)."
+      ]
+    }
   }
 }
