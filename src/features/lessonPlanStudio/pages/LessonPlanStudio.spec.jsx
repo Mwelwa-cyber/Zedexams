@@ -592,6 +592,33 @@ describe('LessonPlanStudio — length gate condense call', () => {
   })
 })
 
+describe('LessonPlanStudio — plan already being written (Safari retry)', () => {
+  beforeEach(() => {
+    vi.clearAllMocks()
+  })
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+
+  it('keeps asking with the same key until the plan arrives, instead of a stuck spinner', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true })
+    const { renderPlanHtml } = await import('../../../shared/utils/renderPlanHtml')
+    innerCallable
+      .mockResolvedValueOnce({ data: { status: 'processing', operationId: 'k' } })
+      .mockResolvedValue({ data: { text: '{"topic":"Test","stages":[]}', resumed: true } })
+    renderPlanHtml.mockReturnValue('<p>rendered plan</p>')
+
+    renderStudioWithGeneration()
+    fireEvent.click(screen.getByTestId('trigger-generate'))
+
+    await vi.advanceTimersByTimeAsync(10_000)
+    await waitFor(() => {
+      expect(screen.getByTestId('canvas-status')).toHaveTextContent('done')
+    })
+    expect(innerCallable.mock.calls[1][0].idempotencyKey).toBe('11111111-1111-4111-8111-111111111111')
+  })
+})
+
 describe('LessonPlanStudio — auto-illustration', () => {
   beforeEach(() => {
     vi.clearAllMocks()
