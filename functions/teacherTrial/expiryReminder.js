@@ -1,8 +1,9 @@
 "use strict";
 
 /**
- * runTeacherTrialExpiryReminder — one email, once, before a teacher's free
- * trial ends.
+ * runTeacherTrialExpiryReminder — two emails before a teacher's free trial
+ * ends: "ends soon" (inside the last 48h) and "last day" (inside the last
+ * 24h, at least 12h after the first; see isTrialLastDayReminderDue).
  *
  * Only the BODY lives here; the trigger (`onSchedule({schedule: "0 8 * * *",
  * region: "us-central1", secrets: [emailSmtpUser, emailSmtpPassword], ...},
@@ -29,7 +30,13 @@
 const {FieldValue, Timestamp, getFirestore} = require("firebase-admin/firestore");
 // nodemailer is required lazily at its use site — see invoiceGenerator.js.
 
-const {isTrialReminderDue, buildTrialReminderEmail, trialReminderQueryWindow} = require("./teacherTrialCore");
+const {
+  isTrialReminderDue,
+  buildTrialReminderEmail,
+  trialReminderQueryWindow,
+  isTrialLastDayReminderDue,
+  buildTrialLastDayEmail,
+} = require("./teacherTrialCore");
 
 // Defensive cap — the trial population is expected to be tiny, but a stuck
 // reminder flag (or a burst of signups) must not turn one run into an
@@ -87,11 +94,22 @@ async function runTeacherTrialExpiryReminder({senderEmail, senderPassword, now =
       ? sentAt.toDate().getTime()
       : null;
 
-    const due = isTrialReminderDue({
+    const lastDaySentAt = user.teacherTrialLastDayReminderSentAt;
+    const lastDaySentAtMs = lastDaySentAt && typeof lastDaySentAt.toDate === "function"
+      ? lastDaySentAt.toDate().getTime()
+      : null;
+    const fields = {
       teacherPlan: user.teacherPlan,
       teacherTrialEndsAtMs: endsAtMs,
       teacherTrialReminderSentAtMs: sentAtMs,
-    }, now);
+      teacherTrialLastDayReminderSentAtMs: lastDaySentAtMs,
+    };
+    // The first ("ends soon") email, else the second ("last day") one —
+    // never both in one run (isTrialLastDayReminderDue needs the first to
+    // have gone out at least LAST_DAY_MIN_GAP_HOURS earlier).
+    const firstDue = isTrialReminderDue(fields, now);
+    const lastDayDue = !firstDue && isTrialLastDayReminderDue(fields, now);
+    const due = firstDue || lastDayDue;
 
     if (!due) {
       summary.skipped += 1;
@@ -107,11 +125,9 @@ async function runTeacherTrialExpiryReminder({senderEmail, senderPassword, now =
       continue;
     }
 
-    const {subject, text, html} = buildTrialReminderEmail({
-      displayName: user.displayName,
-      endsAtMs,
-      now,
-    });
+    const {subject, text, html} = firstDue
+      ? buildTrialReminderEmail({displayName: user.displayName, endsAtMs, now})
+      : buildTrialLastDayEmail({displayName: user.displayName, endsAtMs});
 
     try {
       await transporter.sendMail({
@@ -124,9 +140,9 @@ async function runTeacherTrialExpiryReminder({senderEmail, senderPassword, now =
       // Stamp ONLY on success — a failed send must be retried by tomorrow's
       // run, not silently marked done (mirrors sendExpiryReminders' cooldown
       // stamp in messagingHandlers.js).
-      await doc.ref.set({
-        teacherTrialReminderSentAt: FieldValue.serverTimestamp(),
-      }, {merge: true});
+      await doc.ref.set(firstDue
+        ? {teacherTrialReminderSentAt: FieldValue.serverTimestamp()}
+        : {teacherTrialLastDayReminderSentAt: FieldValue.serverTimestamp()}, {merge: true});
       summary.sent += 1;
     } catch (err) {
       console.warn("[teacherTrialExpiryReminder] send failed", doc.id, err?.message);

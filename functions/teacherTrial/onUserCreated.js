@@ -24,9 +24,30 @@
  * degrades to "no trial", never to an unintended one.
  */
 
-const {FieldValue, Timestamp} = require("firebase-admin/firestore");
+const {FieldValue, Timestamp, getFirestore} = require("firebase-admin/firestore");
 
-const {resolveTeacherTrialGrant} = require("./teacherTrialCore");
+const {resolveTeacherTrialGrant, schoolTrialKey} = require("./teacherTrialCore");
+
+/**
+ * Has another teacher account at this school already had the free trial?
+ * Matches on users.teacherTrialSchoolKey, which this trigger stamps on every
+ * trial it grants. Trials granted before that stamp existed carry no key, so
+ * they don't count. Fails open (returns false) on a read error, so a
+ * Firestore hiccup never costs a genuine new teacher their trial.
+ */
+async function schoolAlreadyTrialled(key, uid) {
+  if (!key) return false;
+  try {
+    const snap = await getFirestore().collection("users")
+      .where("teacherTrialSchoolKey", "==", key)
+      .limit(2)
+      .get();
+    return snap.docs.some((d) => d.id !== uid);
+  } catch (err) {
+    console.error("[teacherTrialOnUserCreated] school check failed:", err);
+    return false;
+  }
+}
 
 async function teacherTrialOnUserCreatedHandler(event) {
   const snap = event.data;
@@ -38,10 +59,19 @@ async function teacherTrialOnUserCreatedHandler(event) {
     const grant = resolveTeacherTrialGrant(user);
     if (!grant) return;
 
+    // One free trial per school: a second teacher account naming the same
+    // school starts on Free (an admin can still grant a trial by hand).
+    const key = schoolTrialKey(user.school);
+    if (await schoolAlreadyTrialled(key, snap.id)) {
+      console.log("[teacherTrialOnUserCreated] no trial: school already had one", {uid: snap.id});
+      return;
+    }
+
     await snap.ref.set({
       teacherPlan: grant.teacherPlan,
       teacherTrialEndsAt: Timestamp.fromMillis(grant.teacherTrialEndsAtMs),
       teacherTrialStartedAt: FieldValue.serverTimestamp(),
+      ...(key ? {teacherTrialSchoolKey: key} : {}),
     }, {merge: true});
   } catch (err) {
     console.error("[teacherTrialOnUserCreated] failed:", err);

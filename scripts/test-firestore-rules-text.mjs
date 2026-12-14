@@ -176,6 +176,7 @@ test('user self-update blocks all subscription fields', () => {
     // teacherTrialEndsAt would let a teacher extend their own trial
     // indefinitely; usageMeter.js trusts it exactly like teacherPlanExpiresAt.
     'teacherTrialEndsAt', 'teacherTrialStartedAt', 'teacherTrialReminderSentAt',
+    'teacherTrialSchoolKey', 'teacherTrialLastDayReminderSentAt',
     // "Your plan is ending" email stamps (planEndingReminderEmails cron).
     'planEndingRemindersSent',
     // The existing-teacher trial offer record (functions/teacherTrial/
@@ -235,6 +236,7 @@ test('user create pins paid-portal / referral / lifecycle fields', () => {
     'googlePlayPurchaseToken', 'googlePlayProductId', 'googlePlayAutoRenewing',
     'teacherPlan', 'teacherPlanExpiresAt', 'teacherPlanActivatedAt',
     'teacherTrialEndsAt', 'teacherTrialStartedAt', 'teacherTrialReminderSentAt',
+    'teacherTrialSchoolKey', 'teacherTrialLastDayReminderSentAt',
     // "Your plan is ending" email stamps (planEndingReminderEmails cron).
     'planEndingRemindersSent',
     'teacherTrialOffer',
