@@ -4,7 +4,8 @@ import {
   collection, query, orderBy, limit, onSnapshot,
   doc, updateDoc, serverTimestamp,
 } from 'firebase/firestore'
-import { db } from '../../../firebase/config'
+import { getFunctions, httpsCallable } from 'firebase/functions'
+import app, { db } from '../../../firebase/config'
 import { useAuth } from '../../../contexts/AuthContext'
 import Skeleton from '../../../shared/components/Skeleton'
 import SeoHelmet from '../../../shared/components/SeoHelmet'
@@ -23,10 +24,16 @@ import {
 // Problem reports, support messages and child-safety reports — everything in
 // `contactMessages`. Admins read and update it (firestore.rules); nobody else
 // can. Echo's triage (category, priority, a drafted reply) is shown when it
-// has run; nothing here sends anything. See lib/reportsCore.js for why this
-// page exists.
+// has run. The drafted reply is editable, and "Send reply" emails it to the
+// person who wrote the report through the `manageEmailDrafts` callable
+// (op "replyToReport", functions/emailAgent/reportReply.js), only after the
+// admin confirms. Nothing is sent automatically. Child safety reports have no
+// Send button. See lib/reportsCore.js for why this page exists.
 
 const PAGE_SIZE = 300
+
+const functions = getFunctions(app, 'us-central1')
+const manageEmailDrafts = httpsCallable(functions, 'manageEmailDrafts', { timeout: 120_000 })
 
 const STATUS_STYLES = {
   new: 'bg-yellow-100 text-yellow-700',
@@ -40,15 +47,108 @@ function fmt(ts) {
   return d.toLocaleString('en-GB', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })
 }
 
-function ReportCard({ item, onSetStatus, busy }) {
-  const [showDraft, setShowDraft] = useState(false)
+function ReplyPanel({ item, safety, onNotice }) {
+  const [open, setOpen] = useState(false)
+  const [text, setText] = useState(item.echoDraftReply || '')
+  const [sending, setSending] = useState(false)
+  const [error, setError] = useState('')
+  const canSend = !safety && !!item.email
+  const reply = item.reply || null
+  const sent = reply?.state === 'sent'
+
+  if (!item.echoDraftReply && !canSend) return null
+
+  function copyReply() {
+    if (!navigator?.clipboard?.writeText) return
+    navigator.clipboard.writeText(text).catch(() => {})
+  }
+
+  async function sendReply() {
+    const body = text.trim()
+    if (!body || sending) return
+    if (!window.confirm(`Send this reply to ${item.email}?`)) return
+    setSending(true)
+    setError('')
+    try {
+      const res = await manageEmailDrafts({ op: 'replyToReport', id: item.id, text: body, to: item.email })
+      onNotice(`Reply sent to ${res?.data?.to || item.email}`)
+      setOpen(false)
+    } catch (e) {
+      setError(e?.message || 'Could not send the reply.')
+    }
+    setSending(false)
+  }
+
+  const toggleLabel = open
+    ? (item.echoDraftReply ? 'Hide suggested reply' : 'Hide reply')
+    : sent
+      ? 'Write another reply'
+      : (item.echoDraftReply ? 'Show suggested reply' : 'Write a reply')
+
+  return (
+    <div className="text-xs space-y-2">
+      {sent && (
+        <p data-testid="report-replied" className="text-green-700">
+          <span className="font-black">Replied</span> {fmt(reply.sentAt)} to {reply.to}
+        </p>
+      )}
+      {reply?.state === 'failed' && (
+        <p className="text-red-700">The last reply could not be sent. You can try again.</p>
+      )}
+      <button type="button" className="font-bold theme-accent-text underline" onClick={() => setOpen((v) => !v)}>
+        {toggleLabel}
+      </button>
+      {open && (
+        <div className="rounded-xl bg-gray-50 border theme-border p-3 space-y-2">
+          {canSend ? (
+            <>
+              <label className="sr-only" htmlFor={`reply-${item.id}`}>Reply to {item.name || item.email}</label>
+              <textarea
+                id={`reply-${item.id}`}
+                data-testid="report-reply-text"
+                value={text}
+                onChange={(e) => setText(e.target.value)}
+                rows={10}
+                maxLength={5000}
+                className="w-full rounded-lg border theme-border bg-white p-2 text-xs text-gray-700"
+              />
+              <p className="text-gray-400">
+                {item.echoDraftReply ? 'Written by Echo. ' : ''}
+                Check it, then press Send reply. It goes to {item.email} from ZedExams. Nothing is sent until you press Send.
+              </p>
+            </>
+          ) : (
+            <>
+              <p className="whitespace-pre-wrap text-gray-700">{item.echoDraftReply}</p>
+              <p className="text-gray-400">
+                {safety ? 'Child safety reports are not answered by email from here.' : 'This report has no email address, so it cannot be sent from here.'}
+              </p>
+            </>
+          )}
+          {error && <p role="alert" className="text-red-700">{error}</p>}
+          <div className="flex flex-wrap gap-2">
+            <button type="button" onClick={copyReply} className="font-bold px-2.5 py-1 rounded-full border theme-border hover:theme-bg-subtle">Copy reply</button>
+            {canSend && (
+              <button
+                type="button"
+                data-testid="report-reply-send"
+                onClick={sendReply}
+                disabled={sending || !text.trim()}
+                className="font-black px-3 py-1 rounded-full bg-gray-800 text-white disabled:opacity-50"
+              >
+                {sending ? 'Sending…' : 'Send reply'}
+              </button>
+            )}
+          </div>
+        </div>
+      )}
+    </div>
+  )
+}
+
+function ReportCard({ item, onSetStatus, busy, onNotice }) {
   const status = reportStatus(item)
   const safety = isChildSafety(item)
-
-  function copyDraft() {
-    if (!navigator?.clipboard?.writeText) return
-    navigator.clipboard.writeText(item.echoDraftReply).catch(() => {})
-  }
 
   return (
     <div
@@ -83,20 +183,7 @@ function ReportCard({ item, onSetStatus, busy }) {
         </p>
       )}
 
-      {item.echoDraftReply && (
-        <div className="text-xs">
-          <button type="button" className="font-bold theme-accent-text underline" onClick={() => setShowDraft((v) => !v)}>
-            {showDraft ? 'Hide suggested reply' : 'Show suggested reply'}
-          </button>
-          {showDraft && (
-            <div className="mt-2 rounded-xl bg-gray-50 border theme-border p-3 space-y-2">
-              <p className="whitespace-pre-wrap text-gray-700">{item.echoDraftReply}</p>
-              <p className="text-gray-400">Written by Echo. Nothing is sent from here.</p>
-              <button type="button" onClick={copyDraft} className="font-bold px-2.5 py-1 rounded-full border theme-border hover:theme-bg-subtle">Copy reply</button>
-            </div>
-          )}
-        </div>
-      )}
+      <ReplyPanel item={item} safety={safety} onNotice={onNotice} />
 
       <div className="flex flex-wrap gap-2">
         {REPORT_STATUSES.filter((s) => s !== status).map((s) => (
@@ -223,7 +310,7 @@ export default function ReportsInbox() {
       ) : (
         <div className="space-y-3">
           {shown.map((item) => (
-            <ReportCard key={item.id} item={item} onSetStatus={setStatus} busy={busy} />
+            <ReportCard key={item.id} item={item} onSetStatus={setStatus} busy={busy} onNotice={show} />
           ))}
           {items.length >= PAGE_SIZE && (
             <p className="text-xs text-gray-400 text-center">Showing the newest {PAGE_SIZE} messages.</p>

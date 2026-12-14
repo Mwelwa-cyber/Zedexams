@@ -106,6 +106,16 @@ const { buildAdminNotification, resolveAdminUids, notifyAdmins, ADMIN_ROLES } = 
       safety.title === "Child safety report" && safety.priority === "high");
   ok("child safety report opens the reports page", safety.action.url === "/admin/reports");
 
+  const urgent = buildAdminNotification("new_contact_message", {
+    messageId: "c4", source: "teacher-help-contact", name: "Banda", message: "paid but still locked", highPriority: true,
+  });
+  ok("high priority contact message → own title, high priority",
+      urgent.title === "High priority report" && urgent.priority === "high");
+  const safetyHigh = buildAdminNotification("new_contact_message", {
+    messageId: "c5", source: "learner-wrong-guardian", category: "child_safety", message: "x", highPriority: true,
+  });
+  ok("child safety keeps its own title even when also high priority", safetyHigh.title === "Child safety report");
+
   const idea = buildAdminNotification("new_contact_message", { messageId: "c2", source: "settings-feature", role: "learner", message: "dark mode" });
   ok("contact feature idea → medium + idea title", idea.priority === "medium" && idea.title === "New feature idea");
 

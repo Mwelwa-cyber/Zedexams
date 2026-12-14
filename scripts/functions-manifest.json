@@ -2317,14 +2317,15 @@
         "document": "\"contactMessages/{messageId}\"",
         "region": "\"africa-south1\"",
         "timeoutSeconds": "60",
-        "memory": "\"256MiB\""
+        "memory": "\"256MiB\"",
+        "secrets": "opsAlertSecrets([emailSmtpUser, emailSmtpPassword])"
       },
       "optionsFrom": "./notifications/adminNotificationTriggers",
       "optionsUnresolved": null,
       "target": "onContactMessageCreatedNotifyAdmins",
       "rewritePath": null,
       "rewriteRegion": null,
-      "classification": "mechanical",
+      "classification": "secrets-bound",
       "batch": null
     },
     "onFeedbackCreatedNotifyAdmins": {

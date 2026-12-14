@@ -14,6 +14,8 @@
  *                            email to one person or a group, which is saved
  *                            as a pending draft in the same queue and sent
  *                            by the same Approve, with the same re-checks.
+ *                            Also "replyToReport": the Send reply button on a
+ *                            report in /admin/reports (./reportReply.js).
  *   • apiEmailUnsubscribe    onRequest behind /api/email/unsubscribe. The
  *                            link in every email's footer; turns the user's
  *                            email channel off (notificationPrefs.channels.email).
@@ -38,6 +40,7 @@ const {enforceRateLimit, standardBuckets, resolveClientIp} = require("../rateLim
 const {runAnchor} = require("../agents/runners/anchor");
 const core = require("./emailAgentCore");
 const {unsubscribePage} = require("./unsubscribePage");
+const {sendReportReply} = require("./reportReply");
 
 const DRAFTS = "emailDrafts";
 const TOKENS = "emailUnsubscribe";
@@ -713,6 +716,11 @@ const REASON_MESSAGES = {
   "no-profile": "That account no longer exists.",
   "suspended": "That account is suspended.",
   "not-learner-or-teacher": "You can only write to learners and teachers here.",
+  "report-not-found": "That report no longer exists.",
+  "child-safety-no-email": "Child safety reports are not answered by email from here.",
+  "report-has-no-email": "That report has no email address to reply to.",
+  "recipient-changed": "The report's email address changed. Reload the page and check it.",
+  "reply-already-sending": "A reply to this report is already being sent.",
 };
 
 function reasonMessage(reason) {
@@ -805,6 +813,18 @@ async function manageEmailDrafts(request, secrets) {
       html: core.renderHtml(text, testToken, draft.sendTo),
     });
     return {status: "sent-to-you", to};
+  }
+
+  if (op === "replyToReport") {
+    // A reply typed in /admin/reports, sent to the person who wrote the
+    // report. See ./reportReply.js for the checks.
+    const id = cleanId(data.id);
+    const r = await sendReportReply({
+      db, id, text: data.text, to: data.to, mailer: requireMailer(secrets), sentBy: actor.uid,
+    });
+    if (r.status === "refused") throw new HttpsError("failed-precondition", reasonMessage(r.reason));
+    if (r.status === "failed") throw new HttpsError("unavailable", "The email could not be sent. Try again in a moment.");
+    return r;
   }
 
   if (op === "findRecipients") {

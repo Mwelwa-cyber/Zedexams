@@ -87,12 +87,17 @@ function buildAdminNotification(kind, data = {}) {
       const isReport = /report/.test(source);
       const isFeature = /feature/.test(source);
       const who = d.name || d.role || "Someone";
+      // `highPriority` is set by the trigger when the message reads as urgent
+      // by the same rule Echo uses for its "High priority" label (money,
+      // access loss, an upset tone — agents/runners/echo.js classifyItem).
+      const isHigh = d.highPriority === true;
       return {
         type: "admin_new_contact_message",
         title: isChildSafety ? "Child safety report" :
+          isHigh ? "High priority report" :
           isReport ? "New problem report" : isFeature ? "New feature idea" : "New support message",
         body: `${who}: ${(d.message || "").slice(0, 120)}`,
-        priority: isChildSafety || isReport ? "high" : "medium",
+        priority: isChildSafety || isReport || isHigh ? "high" : "medium",
         icon: "megaphone",
         action: { label: "Open reports", url: "/admin/reports" },
         dedupeKey: d.messageId ? `admin-contact-${d.messageId}` : null,
