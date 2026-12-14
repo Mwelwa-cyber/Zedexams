@@ -1,19 +1,19 @@
 import { Component, createRef } from 'react'
 import { reportClientError } from '../../utils/clientErrorReporting'
-import { isChunkLoadError, recoverFromChunkError } from '../../utils/swRecovery'
+import { isChunkLoadError, recoverFromChunkError, handleChunkLoadFailure } from '../../utils/swRecovery'
 
 // After a Firebase Hosting release, the previous build's hashed JS chunks stop
 // resolving on zedexams.com. Any user mid-session who triggers a lazy import
 // then sees this boundary's recovery card. Detecting that specific failure and
-// recovering once turns the bug into a silent refresh to the new build.
+// recovering turns the bug into a silent refresh to the new build.
 //
-// A plain reload isn't enough: the PWA service worker precaches index.html and
-// keeps serving the stale shell that points at the dead chunk hashes, so the
-// reload loops straight back into the same failed import. recoverFromChunkError
-// evicts the SW shell (clears Cache Storage + unregisters the SW) BEFORE
-// reloading so the next navigation pulls the live index.html + new chunks.
-const RELOAD_FLAG = 'zedexams:chunk-reload-at'
-const RELOAD_COOLDOWN_MS = 30_000
+// Recovery is a ladder (src/utils/swRecovery.js → planChunkRecovery): a plain
+// reload first, because the new service worker has usually already taken over
+// and serves the new build; only if the failure comes straight back do we evict
+// the SW shell (clear Cache Storage + unregister the SW) and reload; after that
+// the boundary stops and shows its card, so it can never loop. Purging first
+// (the old behaviour) threw away the freshly downloaded update and made the
+// next load re-download the whole app — minutes of a frozen site on a slow line.
 
 /**
  * ErrorBoundary — catches render-time exceptions anywhere in the React tree
@@ -62,18 +62,7 @@ export default class ErrorBoundary extends Component {
     reportClientError(error, 'error_boundary')
 
     if (isChunkLoadError(error)) {
-      // The cooldown stamp prevents an infinite reload loop if a real bug
-      // happens to throw a chunk-shaped message — after a single retry inside
-      // 30 s the boundary falls through to the normal recovery card.
-      try {
-        const last = Number(sessionStorage.getItem(RELOAD_FLAG) || 0)
-        if (Date.now() - last > RELOAD_COOLDOWN_MS) {
-          sessionStorage.setItem(RELOAD_FLAG, String(Date.now()))
-          recoverFromChunkError()
-        }
-      } catch {
-        recoverFromChunkError()
-      }
+      handleChunkLoadFailure()
     }
   }
 

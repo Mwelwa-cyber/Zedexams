@@ -12,9 +12,23 @@
  * back into the same failed import (observed in production: 28 chunk-load
  * failures across 5 users reaching the error boundary, May 2026).
  *
- * The only reliable recovery is to evict the service-worker shell before
- * reloading: clear Cache Storage and unregister the SW, then reload so the
- * browser fetches the live `index.html` (which references the new chunks).
+ * The only reliable recovery for THAT case is to evict the service-worker
+ * shell before reloading: clear Cache Storage and unregister the SW, then
+ * reload so the browser fetches the live `index.html` (new chunks).
+ *
+ * But it is no longer the common case, and it is expensive. The SW is
+ * `autoUpdate` + skipWaiting + clientsClaim (vite.config.js), so by the time a
+ * page hits a dead chunk the NEW worker has usually already taken over — the
+ * page is simply an old tab that has not reloaded yet (a phone tab that was in
+ * the background when the update landed, or a user who tapped "Later"). A plain
+ * reload fixes that: the new worker serves the new shell. Purging instead
+ * unregisters that new worker and throws away its precache (~14 MB, ~780
+ * files), so the next load re-downloads ALL of it, one file at a time, while
+ * the user is trying to log in — minutes of a frozen-feeling site on a slow
+ * Zambian mobile line. So recovery is a ladder (planChunkRecovery):
+ *   1. first chunk failure          → plain reload (cheap, usually enough);
+ *   2. it fails again within window → purge the SW + caches, then reload;
+ *   3. it fails again after that    → stop, show the recovery card (no loop).
  *
  * Pure, dependency-injectable functions so the behaviour can be unit-tested
  * without a browser (see scripts/test-sw-recovery.mjs).
@@ -103,4 +117,91 @@ export async function recoverFromChunkError({ purge, reload, timeoutMs = 4000 } 
   ])
 
   doReload()
+}
+
+/**
+ * sessionStorage key for the recovery ladder. Per-tab on purpose: a second tab
+ * recovering on its own must not push this one straight to a purge.
+ */
+export const CHUNK_RECOVERY_KEY = 'zedexams:chunk-recovery'
+
+/**
+ * How long a recovery attempt counts as "recent". A repeat failure inside this
+ * window means the previous step did not help, so we climb one rung. Generous
+ * because the reload itself can take a long time on a slow mobile line, and a
+ * failure that only comes back after the window is a NEW stale tab, which
+ * deserves the cheap fix again.
+ */
+export const CHUNK_RECOVERY_WINDOW_MS = 2 * 60 * 1000
+
+export const CHUNK_RELOAD = 'reload'
+export const CHUNK_PURGE = 'purge'
+export const CHUNK_GIVE_UP = 'give-up'
+
+/**
+ * Pure decision for a chunk-load failure.
+ *
+ * @param {{ now: number, previous?: { at: number, step: number } | null, windowMs?: number }} input
+ * @returns {{ action: 'reload'|'purge'|'give-up', record: { at: number, step: number } | null }}
+ *   `record` is what to store before acting (null for give-up: leave the stored
+ *   attempt in place so the window still runs out from the last real attempt).
+ */
+export function planChunkRecovery({ now, previous = null, windowMs = CHUNK_RECOVERY_WINDOW_MS }) {
+  const recent =
+    previous &&
+    Number.isFinite(previous.at) &&
+    Number.isFinite(previous.step) &&
+    now - previous.at >= 0 &&
+    now - previous.at <= windowMs
+  const lastStep = recent ? previous.step : 0
+  if (lastStep <= 0) return { action: CHUNK_RELOAD, record: { at: now, step: 1 } }
+  if (lastStep === 1) return { action: CHUNK_PURGE, record: { at: now, step: 2 } }
+  return { action: CHUNK_GIVE_UP, record: null }
+}
+
+/** Read the stored attempt; anything unreadable counts as "no recent attempt". */
+export function readChunkRecovery(storage) {
+  try {
+    const raw = storage?.getItem(CHUNK_RECOVERY_KEY)
+    if (!raw) return null
+    const parsed = JSON.parse(raw)
+    if (!parsed || !Number.isFinite(parsed.at) || !Number.isFinite(parsed.step)) return null
+    return { at: parsed.at, step: parsed.step }
+  } catch {
+    return null
+  }
+}
+
+export function writeChunkRecovery(storage, record) {
+  storage.setItem(CHUNK_RECOVERY_KEY, JSON.stringify(record))
+}
+
+/**
+ * Run the ladder for one chunk-load failure. Returns the action taken.
+ *
+ * If the storage cannot be written (private mode quirks, quota) we cannot
+ * remember the attempt, so we fall back to the old single behaviour — purge and
+ * reload — rather than risk an unbounded loop of plain reloads.
+ *
+ * Dependencies injectable for testing.
+ */
+export function handleChunkLoadFailure({
+  storage = typeof sessionStorage !== 'undefined' ? sessionStorage : null,
+  now = Date.now(),
+  reload = () => {
+    if (typeof window !== 'undefined') window.location.reload()
+  },
+  recover = recoverFromChunkError,
+} = {}) {
+  let plan
+  try {
+    plan = planChunkRecovery({ now, previous: readChunkRecovery(storage) })
+    if (plan.record) writeChunkRecovery(storage, plan.record)
+  } catch {
+    recover()
+    return CHUNK_PURGE
+  }
+  if (plan.action === CHUNK_RELOAD) reload()
+  else if (plan.action === CHUNK_PURGE) recover()
+  return plan.action
 }
