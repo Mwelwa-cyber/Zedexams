@@ -43,6 +43,15 @@ public class MainActivity extends BridgeActivity {
         SplashScreen splashScreen = SplashScreen.installSplashScreen(this);
         splashScreen.setKeepOnScreenCondition(() -> keepSplashOnScreen);
 
+        // The short opening sound plays with the launch logo, once per launch.
+        // savedInstanceState is null only on a fresh start, so returning to the
+        // app, rotating, or a restore after the system killed it stays silent.
+        // OpeningSound decides off the main thread and stays quiet on
+        // silent/vibrate/Do Not Disturb/zero media volume.
+        if (savedInstanceState == null) {
+            OpeningSound.play(this);
+        }
+
         // Enable native edge-to-edge so the WebView draws under fully
         // transparent system bars. @capacitor-community/safe-area then bridges
         // the real bar insets into CSS env(safe-area-inset-*) so content stays
