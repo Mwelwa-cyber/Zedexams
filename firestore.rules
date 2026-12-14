@@ -666,6 +666,9 @@ service cloud.firestore {
         && incoming().get('teacherTrialEndsAt', null) == null
         && incoming().get('teacherTrialStartedAt', null) == null
         && incoming().get('teacherTrialReminderSentAt', null) == null
+        // One-trial-per-school stamp (teacherTrialOnUserCreated, admin SDK).
+        && incoming().get('teacherTrialSchoolKey', null) == null
+        && incoming().get('teacherTrialLastDayReminderSentAt', null) == null
         // "Your plan is ending" email stamps — written only by the
         // planEndingReminderEmails cron (admin SDK).
         && incoming().get('planEndingRemindersSent', null) == null
@@ -834,6 +837,9 @@ service cloud.firestore {
           // teacherTrialReminderSentAt are blocked alongside it on the same
           // principle even though neither gates access on its own.
           'teacherTrialEndsAt', 'teacherTrialStartedAt', 'teacherTrialReminderSentAt',
+          // One-trial-per-school stamp — a self-writable key would let a
+          // teacher block colleagues' trials or dodge the school check.
+          'teacherTrialSchoolKey', 'teacherTrialLastDayReminderSentAt',
           // Which "your plan is ending" emails were sent — written only by
           // the planEndingReminderEmails cron (admin SDK). Blocked so a
           // tampered client cannot fake or clear the record. The log and

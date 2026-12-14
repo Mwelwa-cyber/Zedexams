@@ -13,6 +13,9 @@ const {
   TEACHER_TRIAL_DAYS,
   REMINDER_WINDOW_HOURS,
   resolveTeacherTrialGrant,
+  schoolTrialKey,
+  isTrialLastDayReminderDue,
+  buildTrialLastDayEmail,
   isTrialReminderDue,
   trialReminderQueryWindow,
   daysRemaining,
@@ -317,6 +320,45 @@ test("trialReminderQueryWindow reads only trials ending inside the reminder wind
   assert.strictEqual(isTrialReminderDue(atEnd, now), true);
   assert.strictEqual(isTrialReminderDue(past, now), false);
   assert.strictEqual(isTrialReminderDue(beyond, now), false);
+});
+
+// ── one trial per school ─────────────────────────────────────────────
+test("schoolTrialKey matches the same school written different ways", () => {
+  const k = schoolTrialKey("SANGA SECONDARY");
+  assert.strictEqual(k, "sanga secondary");
+  assert.strictEqual(schoolTrialKey("Sanga Secondary School."), k);
+  assert.strictEqual(schoolTrialKey("  sanga   secondary  "), k);
+  assert.notStrictEqual(schoolTrialKey("Sanga Primary School"), k);
+});
+
+test("schoolTrialKey gives no key for an empty or too-short school", () => {
+  for (const v of ["", "  ", "School", "ab", null, undefined, 7]) {
+    assert.strictEqual(schoolTrialKey(v), null, `input=${v}`);
+  }
+});
+
+// ── the last-day email ───────────────────────────────────────────────
+test("last-day email is due in the final 24h, once, after the first email", () => {
+  const now = new Date("2026-12-16T08:00:00Z");
+  const H = 60 * 60 * 1000;
+  const base = {teacherPlan: "trial", teacherTrialEndsAtMs: now.getTime() + 2 * H,
+    teacherTrialReminderSentAtMs: now.getTime() - 24 * H};
+  assert.strictEqual(isTrialLastDayReminderDue(base, now), true);
+  assert.strictEqual(isTrialLastDayReminderDue({...base, teacherTrialLastDayReminderSentAtMs: now.getTime() - H}, now), false);
+  assert.strictEqual(isTrialLastDayReminderDue({...base, teacherTrialReminderSentAtMs: null}, now), false);
+  assert.strictEqual(isTrialLastDayReminderDue({...base, teacherTrialReminderSentAtMs: now.getTime() - H}, now), false);
+  assert.strictEqual(isTrialLastDayReminderDue({...base, teacherTrialEndsAtMs: now.getTime() + 30 * H}, now), false);
+  assert.strictEqual(isTrialLastDayReminderDue({...base, teacherTrialEndsAtMs: now.getTime() - H}, now), false);
+  assert.strictEqual(isTrialLastDayReminderDue({...base, teacherPlan: "pro"}, now), false);
+});
+
+test("last-day email names the end time in Zambia and the Pro price", () => {
+  const {subject, text, html} = buildTrialLastDayEmail({displayName: "Ruth",
+    endsAtMs: Date.parse("2026-12-16T09:05:00Z")});
+  assert.strictEqual(subject, "Last day of your ZedExams trial");
+  assert.ok(text.includes("11:05 on Wednesday 16 December"), text);
+  assert.ok(/K59 a month/.test(text));
+  assert.ok(html.includes("Hi Ruth"));
 });
 
 console.log(`\nteacherTrialCore: ${passed} tests passed`);

@@ -95,7 +95,7 @@ test('super admins resolve to max regardless of teacherPlan / expiry', () => {
 })
 
 // ── the free teacher trial ────────────────────────────────────────────────
-test('an active trial resolves to trial (Pro-tier limits)', () => {
+test('an active trial resolves to trial', () => {
   const future = new Date(Date.now() + 24 * 60 * 60 * 1000)
   assert.equal(resolveTeacherPlan({ teacherPlan: 'trial', teacherTrialEndsAt: future }), 'trial')
 })
@@ -114,9 +114,11 @@ test('a trial with no teacherTrialEndsAt stamped at all is free, not indefinitel
   assert.equal(resolveTeacherPlan({ teacherPlan: 'trial' }), 'free')
 })
 
-test('PLAN_LIMITS.trial is a plain alias of PLAN_LIMITS.pro (never a diverging copy)', () => {
-  assert.equal(PLAN_LIMITS.trial, PLAN_LIMITS.pro)
-  assert.equal(server.PLAN_LIMITS.trial, server.PLAN_LIMITS.pro)
+test('PLAN_LIMITS.trial is its own allowance, matching the server', () => {
+  assert.notEqual(PLAN_LIMITS.trial, PLAN_LIMITS.pro)
+  assert.deepEqual(PLAN_LIMITS.trial, server.PLAN_LIMITS.trial)
+  assert.equal(PLAN_LIMITS.trial.scheme_of_work, 1)
+  assert.equal(PLAN_LIMITS.trial.lesson_plan, 2)
 })
 
 test('TEACHER_TRIAL_DAYS matches the server', () => {
@@ -167,9 +169,11 @@ test('upgradeTargetFor never suggests a plan that does not raise the limit', () 
   assert.equal(upgradeTargetFor('max', 'scheme_of_work', 'monthly'), null)
   assert.equal(upgradeTargetFor('max', 'worksheet', 'daily'), null)
   assert.equal(upgradeTargetFor('pro', 'scheme_of_work', 'monthly'), 'max')
-  assert.equal(upgradeTargetFor('trial', 'worksheet', 'daily'), 'max')
+  assert.equal(upgradeTargetFor('trial', 'worksheet', 'daily'), 'pro')
+  assert.equal(upgradeTargetFor('trial', 'scheme_of_work', 'monthly'), 'pro')
+  assert.equal(upgradeTargetFor('trial', 'exam_paper', 'monthly'), 'pro')
   assert.equal(upgradeTargetFor('free', 'scheme_of_work', 'monthly'), 'pro')
-  for (const plan of ['free', 'pro']) {
+  for (const plan of ['free', 'trial', 'pro']) {
     for (const tool of Object.keys(PLAN_LIMITS.free)) {
       const target = upgradeTargetFor(plan, tool, 'monthly')
       if (target) assert.ok(PLAN_LIMITS[target][tool] > PLAN_LIMITS[plan][tool], `${plan}/${tool}`)

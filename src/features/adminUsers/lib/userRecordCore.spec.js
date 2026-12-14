@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { formatKwacha, paymentRows, totalPaidZMW, usagePeriod, usageRows } from './userRecordCore'
+import { formatKwacha, paymentRows, teacherPlanSummary, totalPaidZMW, usagePeriod, usageRows } from './userRecordCore'
 
 const at = (iso) => ({ toMillis: () => Date.parse(iso) })
 
@@ -47,5 +47,29 @@ describe('usage', () => {
       { tool: 'flashcards', label: 'flashcards', used: 1, cap: 0 },
     ])
     expect(usageRows(null, {}, {}, {})).toEqual([])
+  })
+})
+
+describe('teacherPlanSummary', () => {
+  // A Firestore Timestamp has both toDate and toMillis.
+  const at = (iso) => ({ toDate: () => new Date(iso), toMillis: () => Date.parse(iso) })
+  const now = new Date('2026-12-14T19:00:00Z')
+  const ends = Date.parse('2026-12-16T09:05:00Z')
+  it('shows an active trial with its end, even though subscriptionPlan says free', () => {
+    const p = { role: 'teacher', subscriptionPlan: 'free', teacherPlan: 'trial', teacherTrialEndsAt: at('2026-12-16T09:05:00Z') }
+    expect(teacherPlanSummary(p, now)).toEqual({ plan: 'trial', label: 'Trial', endsAtMs: ends, ended: false })
+  })
+  it('says when a trial has ended', () => {
+    const p = { role: 'teacher', teacherPlan: 'trial', teacherTrialEndsAt: at('2026-12-16T09:05:00Z') }
+    expect(teacherPlanSummary(p, new Date('2026-12-20T00:00:00Z'))).toMatchObject({ plan: 'free', label: 'Free (trial ended)', ended: true })
+  })
+  it('shows a paid plan and a lapsed one', () => {
+    const pro = { role: 'teacher', teacherPlan: 'pro', teacherPlanExpiresAt: at('2027-01-07T00:00:00Z') }
+    expect(teacherPlanSummary(pro, now)).toMatchObject({ plan: 'pro', label: 'Pro', ended: false })
+    const lapsed = { role: 'teacher', teacherPlan: 'pro', teacherPlanExpiresAt: at('2026-10-07T00:00:00Z') }
+    expect(teacherPlanSummary(lapsed, now)).toMatchObject({ plan: 'free', label: 'Free (Pro ended)', ended: true })
+  })
+  it('is plain Free with no plan on the profile', () => {
+    expect(teacherPlanSummary({ role: 'teacher' }, now)).toEqual({ plan: 'free', label: 'Free', endsAtMs: null, ended: false })
   })
 })
