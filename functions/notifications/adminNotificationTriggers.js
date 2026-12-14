@@ -8,7 +8,19 @@
  */
 
 const { onDocumentCreated } = require("firebase-functions/v2/firestore");
+const { defineSecret } = require("firebase-functions/params");
 const { notifyAdmins } = require("./notifyAudience");
+const { opsAlertSecrets } = require("../opsAlertSecrets");
+const {
+  isHighPriorityReport,
+  buildHighPriorityReportAlert,
+} = require("./highPriorityReportCore");
+
+// SMTP for the high priority report email (same mailbox every other admin
+// alert uses — see functions/opsAlert.js). opsAlertSecrets adds the ops
+// webhook too, so the alert also reaches the team chat like other alerts.
+const emailSmtpUser = defineSecret("EMAIL_SMTP_USER");
+const emailSmtpPassword = defineSecret("EMAIL_SMTP_PASSWORD");
 
 const COMMON_OPTS = {
   region: "africa-south1",
@@ -56,11 +68,49 @@ const onFeedbackCreatedNotifyAdmins = onDocumentCreated(
     },
 );
 
+/**
+ * Email the admins about a high priority report, once. Firestore triggers are
+ * delivered at least once, so the doc is claimed in a transaction
+ * (`highPriorityAlertAt`) before anything is sent: a redelivered event finds
+ * the claim and sends nothing. Best-effort — never throws.
+ *
+ * Recipients are OPS_ALERT_EMAILS (functions/opsAlertRecipients.js), falling
+ * back to the sending mailbox so the alert is never silently dropped. The bell
+ * copy is NOT sent from here: the trigger's own new_contact_message
+ * notification already carries the "High priority report" title.
+ *
+ * @returns {Promise<{sent: boolean, skipped?: string}>}
+ */
+async function emailHighPriorityReport({ ref, messageId, data, sendAlert, smtpUser }) {
+  try {
+    const claimed = await ref.firestore.runTransaction(async (tx) => {
+      const snap = await tx.get(ref);
+      if (!snap.exists || (snap.data() || {}).highPriorityAlertAt) return false;
+      tx.update(ref, { highPriorityAlertAt: new Date() });
+      return true;
+    });
+    if (!claimed) return { sent: false, skipped: "already-alerted" };
+    const send = sendAlert || require("../opsAlert").sendOpsAlert;
+    const alert = buildHighPriorityReportAlert({ messageId, data });
+    const user = String(smtpUser || process.env.EMAIL_SMTP_USER || "").trim();
+    const res = await send({ ...alert, inApp: false, fallbackSender: user || undefined });
+    return { sent: !!(res && res.delivered) };
+  } catch (err) {
+    console.warn("[adminNotify] high priority email failed", (err && err.message) || err);
+    return { sent: false, skipped: "error" };
+  }
+}
+
 // New contact message (Report a problem / Suggest a feature / Message support /
 // the public contact form) → tell the admins. These go to contactMessages, not
-// feedback, so the feedback trigger above never saw them.
+// feedback, so the feedback trigger above never saw them. A high priority one
+// (Echo's rule, or a child safety report) is also emailed to the admins.
 const onContactMessageCreatedNotifyAdmins = onDocumentCreated(
-    { document: "contactMessages/{messageId}", ...COMMON_OPTS },
+    {
+      document: "contactMessages/{messageId}",
+      ...COMMON_OPTS,
+      secrets: opsAlertSecrets([emailSmtpUser, emailSmtpPassword]),
+    },
     async (event) => {
       const data = event.data && event.data.exists ? event.data.data() : null;
       if (!data) return;
@@ -75,6 +125,7 @@ const onContactMessageCreatedNotifyAdmins = onDocumentCreated(
           console.warn("[adminNotify] contact status stamp failed", (err && err.message) || err);
         }
       }
+      const highPriority = isHighPriorityReport(data);
       try {
         await notifyAdmins("new_contact_message", {
           messageId: event.params.messageId,
@@ -83,14 +134,23 @@ const onContactMessageCreatedNotifyAdmins = onDocumentCreated(
           role: data.role || "",
           message: data.message || "",
           category: data.category || "",
+          highPriority,
         });
       } catch (err) {
         console.warn("[adminNotify] contact notify failed", (err && err.message) || err);
+      }
+      if (highPriority) {
+        await emailHighPriorityReport({
+          ref: event.data.ref,
+          messageId: event.params.messageId,
+          data,
+        });
       }
     },
 );
 
 module.exports = {
+  emailHighPriorityReport,
   onUserCreatedNotifyAdmins,
   onFeedbackCreatedNotifyAdmins,
   onContactMessageCreatedNotifyAdmins,
