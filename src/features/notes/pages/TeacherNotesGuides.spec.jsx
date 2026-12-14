@@ -34,6 +34,8 @@ import TeacherNotesGuides from './TeacherNotesGuides'
 const seedNote = (key) => seed.notes.find((n) => n.seedKey === key)
 const asDoc = (key, id) => ({ id, ...seedNote(key), isPublished: true })
 // The seed links its quiz by bank key; an imported note carries the quiz id.
+// Every seed note now has a guide, so a note with none is a seed note under a new key.
+const asUnguidedDoc = (key, id) => ({ ...asDoc(key, id), seedKey: 'g7_no_guide_yet' })
 const withQuiz = (doc) => ({
   ...doc,
   blocks: doc.blocks.map((b) => (b.type === 'quiz' ? { ...b, quizId: 'quiz-democracy', quizTitle: 'Democracy Quiz' } : b)),
@@ -90,7 +92,7 @@ describe('TeacherNotesGuides', () => {
   })
 
   it('does not offer a Teacher\'s Guide tab that has nothing behind it', async () => {
-    notes = [asDoc('g7sci_n_2_1', 'diseases')]
+    notes = [asUnguidedDoc('g7sci_n_2_1', 'diseases')]
     renderPage()
     await waitFor(() => expect(screen.getByRole('tab', { name: 'Teacher\'s Guide' }).disabled).toBe(true))
     expect(screen.getByRole('tab', { name: 'Learner Notes' }).getAttribute('aria-selected')).toBe('true')
@@ -106,7 +108,7 @@ describe('TeacherNotesGuides', () => {
   })
 
   it('says the guide is coming when a topic has none', async () => {
-    notes = [asDoc('g7sci_n_2_1', 'diseases')]
+    notes = [asUnguidedDoc('g7sci_n_2_1', 'diseases')]
     renderPage()
     await waitFor(() => expect(screen.getByText(/Teacher's Guide for this topic is coming/)).toBeTruthy())
     expect(screen.queryByText('Lesson plan, period by period')).toBeNull()

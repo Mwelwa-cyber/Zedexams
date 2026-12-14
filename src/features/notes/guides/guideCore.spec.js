@@ -11,7 +11,7 @@
 import { describe, it, expect } from 'vitest'
 import seed from '../seed/grade7Seed.json'
 import { isReaderNote } from '../reader/readerCore'
-import { TEACHER_GUIDES } from './teacherGuides'
+import { TEACHER_GUIDES, HELD_GUIDES } from './teacherGuides'
 import {
   guideForNote, topicNumber, compareTopics, groupNotesBySubject, guideTiming, validateGuide,
 } from './guideCore'
@@ -52,6 +52,30 @@ describe('every Teacher\'s Guide', () => {
     const quick = (note?.blocks || []).filter((b) => b.type === 'quickcheck')
     expect(guide.answers.sectionChecks.length).toBe(checks.length)
     expect(guide.answers.quickChecks.length).toBe(quick.length)
+  })
+})
+
+describe('guides held for notes not yet in the reader format', () => {
+  const entries = Object.entries(HELD_GUIDES)
+
+  it.each(entries)('%s is whole and matches its note and quiz', (key, guide) => {
+    expect(validateGuide(guide, key)).toEqual([])
+    const note = noteByKey.get(key)
+    expect(note, `${key} has no note in the Grade-7 bundle`).toBeTruthy()
+    expect(guide.title).toBe(note.title)
+    const quizBlock = (note.blocks || []).find((b) => b.type === 'quiz')
+    const bank = quizBlock ? seed.quizzes?.[quizBlock.quizKey] : null
+    expect(guide.answers.quiz.map((q) => q.letter)).toEqual((bank || []).map((q) => 'ABCD'[q.answer]))
+    expect(guide.answers.sectionChecks.length).toBe(note.blocks.filter((b) => b.type === 'sectioncheck').length)
+    expect(guide.answers.quickChecks.length).toBe(note.blocks.filter((b) => b.type === 'quickcheck').length)
+  })
+
+  it.each(entries)('%s: its note is still not a reader note (move the guide to TEACHER_GUIDES once it is)', (key) => {
+    expect(isReaderNote(noteByKey.get(key).blocks)).toBe(false)
+  })
+
+  it('no key is both live and held', () => {
+    for (const [key] of entries) expect(TEACHER_GUIDES[key]).toBeUndefined()
   })
 })
 
