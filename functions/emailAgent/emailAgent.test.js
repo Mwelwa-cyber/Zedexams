@@ -281,7 +281,7 @@ function seed() {
     const parent = drafts.welcome_newMinorOk;
     assert.equal(parent.to, "parent2@example.com");
     assert.match(parent.text, /Natasha is 60% of the way through the Science note "Separating substances"/);
-    assert.match(parent.text, /zedexams\.com\/notes\/g7sci31/);
+    assert.ok(parent.text.split("\n").includes("https://zedexams.com/notes/g7sci31"), "links to the note on its own line");
     assert.doesNotMatch(parent.text, /Water supply|typed by the learner/);
     assert.equal(parent.activity.type, "note");
 

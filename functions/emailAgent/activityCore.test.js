@@ -150,6 +150,9 @@ test("a topic a teacher typed as a link never reaches the email", () => {
 
 // ── The emails themselves ──────────────────────────────────────────────────
 
+/** The link sits alone on its own line, exactly (an exact match, not a pattern). */
+const hasLink = (text, url) => text.split("\n").includes(url);
+
 const noteHook = {type: "note", noteId: "g7-sci-3-1", title: "Separating substances", subject: "Science", percent: 60};
 
 test("learner reminder about an unfinished note links straight to the note", () => {
@@ -158,7 +161,7 @@ test("learner reminder about an unfinished note links straight to the note", () 
   assert.equal(d.subject, "Finish your note: Separating substances");
   assert.match(d.text, /^Hi Bwalya,/);
   assert.match(d.text, /60% of the way through the Science note "Separating substances"/);
-  assert.match(d.text, /https:\/\/zedexams\.com\/notes\/g7-sci-3-1/);
+  assert.ok(hasLink(d.text, "https://zedexams.com/notes/g7-sci-3-1"));
   assert.match(d.text, /9 quizzes and exams, with a best score of 74%/);
   assert.ok(core.checkSubjectText(d.subject, d.text).ok);
 });
@@ -169,7 +172,7 @@ test("parent emails talk about the child, never to the child", () => {
   assert.equal(d.subject, "Natasha's next topic to practise: Fractions");
   assert.match(d.text, /^Hello,/);
   assert.match(d.text, /Natasha's past paper quizzes show that Fractions in Mathematics/);
-  assert.match(d.text, /zedexams\.com\/topics/);
+  assert.ok(hasLink(d.text, "https://zedexams.com/topics"));
   assert.doesNotMatch(d.text, /\byou are\b|\byour quizzes\b/i);
   const w = core.buildDraft({kind: "welcome", role: "learner", sendTo: "parent", displayName: "Natasha",
     activity: noteHook});
@@ -182,14 +185,14 @@ test("teacher emails suggest the next studio with its own link", () => {
     activity: {type: "plan-to-test", label: "lesson plan", work: "Grade 5 Science: Photosynthesis"}});
   assert.equal(d.subject, "A test to go with your lesson plan");
   assert.match(d.text, /You made a lesson plan for Grade 5 Science: Photosynthesis on ZedExams/);
-  assert.match(d.text, /zedexams\.com\/teacher\/assessment-papers\/new/);
+  assert.ok(hasLink(d.text, "https://zedexams.com/teacher/assessment-papers/new"));
   const sba = core.buildDraft({kind: "reminder", role: "teacher",
     activity: {type: "test-to-plan", label: "SBA task", work: "English"}});
   assert.match(sba.text, /You made an SBA task for English/);
   const reg = core.buildDraft({kind: "welcome", role: "teacher",
     activity: {type: "register", count: 1, label: "worksheet", work: ""}});
   assert.match(reg.text, /made 1 document on ZedExams so far, most recently a worksheet\./);
-  assert.match(reg.text, /zedexams\.com\/teacher\/register/);
+  assert.ok(hasLink(reg.text, "https://zedexams.com/teacher/register"));
 });
 
 test("a title alone is not used as the name", () => {
