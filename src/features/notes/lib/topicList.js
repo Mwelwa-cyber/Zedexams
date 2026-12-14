@@ -12,12 +12,19 @@
 // Pure: no DOM, no React, no Firebase.
 
 /** "1.4 Nouns" → { number: '1.4', major: 1, minor: 4, name: 'Nouns' }.
+ * New-curriculum notes number their sub-topics in three parts:
+ * "4.1.2 Blood" → { number: '4.1.2', major: 4, minor: 1, part: 2, name: 'Blood' }.
  * A title with no leading "N.N " keeps its whole text as the name. */
 export function splitTopicTitle(title) {
   const text = String(title ?? '').trim()
-  const m = /^(\d+)\.(\d+)\s+(\S.*)$/.exec(text)
+  const m = /^(\d+)\.(\d+)(?:\.(\d+))?\s+(\S.*)$/.exec(text)
   if (!m) return { number: null, major: null, minor: null, name: text }
-  return { number: `${m[1]}.${m[2]}`, major: Number(m[1]), minor: Number(m[2]), name: m[3] }
+  const out = { number: `${m[1]}.${m[2]}`, major: Number(m[1]), minor: Number(m[2]), name: m[4] }
+  if (m[3] !== undefined) {
+    out.number += `.${m[3]}`
+    out.part = Number(m[3])
+  }
+  return out
 }
 
 /** Sort comparator: numbered topics first in textbook order (1.2 before
@@ -30,6 +37,7 @@ export function compareTopicRows(a, b) {
   if (x.number && y.number) {
     if (x.major !== y.major) return x.major - y.major
     if (x.minor !== y.minor) return x.minor - y.minor
+    if ((x.part || 0) !== (y.part || 0)) return (x.part || 0) - (y.part || 0)
   }
   return String(a?.title ?? '').localeCompare(String(b?.title ?? ''))
 }

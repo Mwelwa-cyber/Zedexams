@@ -175,6 +175,13 @@
           "text": "Air travels along a path of parts, one after the other: the nose, the [[trachea]], the [[bronchi]] and the [[lungs]]. Tap each part to learn its job."
         },
         {
+          "id": "pic1",
+          "type": "image",
+          "url": "/notes/g4-sci-4-1-1-breathing-system.jpg",
+          "caption": "The main parts of the respiratory system",
+          "size": "small"
+        },
+        {
           "id": "te1",
           "type": "tapexplore",
           "items": [
@@ -543,6 +550,13 @@
           "type": "heading",
           "level": 2,
           "text": "Caring for your lungs 💚"
+        },
+        {
+          "id": "pic3",
+          "type": "image",
+          "url": "/notes/g4-sci-4-1-1-caring-for-lungs.jpg",
+          "caption": "Ways to keep your lungs healthy",
+          "size": "small"
         },
         {
           "id": "p11",
@@ -1070,6 +1084,13 @@
           "text": "Blood looks like a plain red liquid, but it is made of four parts. Each part has its own job: red blood cells, white blood cells, [[platelets]] and [[plasma]]."
         },
         {
+          "id": "pic1",
+          "type": "image",
+          "url": "/notes/g4-sci-4-1-2-parts-of-blood.jpg",
+          "caption": "The four parts of blood",
+          "size": "small"
+        },
+        {
           "id": "te1",
           "type": "tapexplore",
           "items": [
@@ -1178,6 +1199,13 @@
           "id": "p6",
           "type": "paragraph",
           "text": "The [[heart]] is a muscle about the size of your fist. It sits in the middle of your chest, a little to the left, between the two lungs. It beats about 100 000 times every day and never takes a rest."
+        },
+        {
+          "id": "pic2",
+          "type": "image",
+          "url": "/notes/g4-sci-4-1-2-heart.jpg",
+          "caption": "The parts of the heart",
+          "size": "small"
         },
         {
           "id": "p7",
@@ -1460,6 +1488,13 @@
           "id": "p18",
           "type": "paragraph",
           "text": "Your pulse rate is the number of beats in one minute."
+        },
+        {
+          "id": "pic4",
+          "type": "image",
+          "url": "/notes/g4-sci-4-1-2-pulse.jpg",
+          "caption": "Taking your pulse at the wrist",
+          "size": "small"
         },
         {
           "id": "nm3",
