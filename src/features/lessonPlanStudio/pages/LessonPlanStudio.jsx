@@ -1,3 +1,4 @@
+import { noteStudioItemMade } from '../../studioFeedback'
 import { useState, useCallback, useRef, useEffect, useMemo } from 'react'
 import '../../../shared/styles/lessonStudio.css'
 import { getFunctions, httpsCallable } from 'firebase/functions'
@@ -1262,6 +1263,7 @@ export default function LessonPlanStudio() {
       const html = renderPlanHtml(planJson, meta, curriculumMode)
       current.setGeneratedPlan(html)
       current.setGenerationStatus('done')
+      noteStudioItemMade('lesson_plan')
       setLastPlanJson(planJson)
       setLastMeta(meta)
       setDiagrams([])

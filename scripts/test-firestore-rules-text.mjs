@@ -534,7 +534,7 @@ test('feedback box is owner-create / admin-read', () => {
     block[1].includes("incoming().status == 'new'"),
     'feedback create must pin status to new',
   )
-  for (const t of ['suggestion', 'content', 'feature', 'bug', 'other']) {
+  for (const t of ['suggestion', 'content', 'feature', 'bug', 'other', 'studio']) {
     assert(
       block[1].includes(`'${t}'`),
       `feedback type allowlist is missing '${t}' — UI offers it but the rule rejects it`,
@@ -543,6 +543,20 @@ test('feedback box is owner-create / admin-read', () => {
   assert(
     block[1].includes('incoming().createdAt == request.time'),
     'feedback create must use server time',
+  )
+  // Studio ratings: one per teacher per tool, so the doc id is pinned to the
+  // tool and the caller, and the owner may get only that one doc back.
+  assert(
+    block[1].includes("feedbackId == 'studio_' + incoming().tool + '_' + request.auth.uid"),
+    'studio feedback create must pin the doc id to studio_{tool}_{uid}',
+  )
+  assert(
+    /allow get: if isVerified\(\)\s*&& feedbackId\.matches\('\^studio_\[a-z_\]\+_' \+ request\.auth\.uid \+ '\$'\)/.test(block[1]),
+    'a teacher may get only their own studio rating doc',
+  )
+  assert(
+    /incoming\(\)\.rating is int && incoming\(\)\.rating >= 1 && incoming\(\)\.rating <= 5/.test(block[1]),
+    'studio rating must be an int 1 to 5',
   )
 })
 

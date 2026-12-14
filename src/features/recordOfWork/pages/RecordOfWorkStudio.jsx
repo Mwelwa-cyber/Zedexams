@@ -15,6 +15,7 @@
  * section.
  */
 
+import { noteStudioItemMade } from '../../studioFeedback'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { useAuth } from '../../../contexts/AuthContext'
@@ -348,6 +349,7 @@ export default function RecordOfWorkStudio() {
     setSaving(true)
     try {
       const id = await saveRecordOfWorkGeneration({ uid, existingId: generationId, artifact })
+      if (!generationId) noteStudioItemMade('record_of_work')
       setGenerationId(id)
       setDirtySinceSave(false)
       if (!silent) toast.success(generationId ? 'Library copy updated.' : 'Saved to your library.')

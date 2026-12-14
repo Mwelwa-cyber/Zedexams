@@ -1,3 +1,4 @@
+import { noteStudioItemMade } from '../../studioFeedback'
 import { useState, useCallback, useRef } from 'react'
 import {
   generateFlashcards,
@@ -238,6 +239,7 @@ export default function FlashcardGenerator() {
       return
     }
     setFlashcards(res.data.flashcards)
+    noteStudioItemMade('flashcards')
     setGenerationId(res.data.generationId)
     rememberGeneration(res.data.generationId)
     setUsage(res.data.usage)

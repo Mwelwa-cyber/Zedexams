@@ -26,6 +26,7 @@
  * is client-side; only the optional resource assistant calls AI).
  */
 
+import { noteStudioItemMade } from '../../studioFeedback'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { useAuth } from '../../../contexts/AuthContext'
@@ -639,6 +640,7 @@ export default function WeeklyForecastStudio() {
     setSaving(true)
     try {
       const id = await saveWeeklyForecastGeneration({ uid, existingId: generationId, artifact })
+      if (!generationId) noteStudioItemMade('weekly_forecast')
       setGenerationId(id)
       setDirtySinceSave(false)
       if (!silent) toast.success(generationId ? 'Library copy updated.' : 'Saved to your library.')
