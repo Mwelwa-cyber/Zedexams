@@ -7,6 +7,11 @@
  * view); Zambian examples and common mix-ups. The "At a glance" card sits
  * beside the plan on a wide screen and above it on a phone.
  *
+ * `paper` is the page picked on Notes & Guides (plain, lines or squares,
+ * the learner reader's ids). On lines and squares the guide's cards become
+ * exercise-book sheets and each line of their text sits on a rule
+ * (teacherGuides.css, `.tng-guide[data-paper]`); plain is the page as it was.
+ *
  * Read-only: the guide comes from teacherGuides.js and nothing is written.
  */
 import { useState } from 'react'
@@ -136,7 +141,9 @@ function Answers({ answers }) {
   )
 }
 
-export default function TeacherGuideView({ guide, endQuiz = null, onOpenNote }) {
+const PAPERS = ['plain', 'lines', 'squares']
+
+export default function TeacherGuideView({ guide, endQuiz = null, onOpenNote, paper = 'plain' }) {
   const [view, setView] = useState(0) // a period index, or 'answers'
   const { periods, minutes } = guideTiming(guide)
   const plan = guide?.periods || []
@@ -144,7 +151,11 @@ export default function TeacherGuideView({ guide, endQuiz = null, onOpenNote }) 
   const quizCount = guide?.answers?.quiz?.length || 0
 
   return (
-    <div className="flex flex-col-reverse gap-5 xl:flex-row xl:items-start">
+    <div
+      className="tng-guide flex flex-col-reverse gap-5 xl:flex-row xl:items-start"
+      data-paper={PAPERS.includes(paper) ? paper : 'plain'}
+      data-testid="guide-paper"
+    >
       <div className="flex min-w-0 flex-1 flex-col gap-4">
         <section className="tng-card tng-two p-5">
           <div>

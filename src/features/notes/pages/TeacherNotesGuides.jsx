@@ -8,6 +8,9 @@
  *   • Teacher's Guide — the guide written for that note (guides/), or a
  *     plain "guide coming" line where none is written yet.
  *
+ * Both tabs follow the Page picker (Plain / Lines / Squares), which starts
+ * on Lines like the learner reader.
+ *
  * The note's practice quiz is NOT offered as the learner's timed quiz here.
  * Teachers get TeacherQuizTools instead: the quiz and a separate answer key
  * as printable PDFs, plus an untimed "try it as a learner" preview.
@@ -27,6 +30,8 @@ import { LEARNER_GRADES } from '../../../config/curriculum'
 import { fetchLearnerNotes } from '../lib/firestore'
 import { isReaderNote } from '../reader/readerCore'
 import BlocksPreview from '../reader/BlocksPreview'
+import { READING_PAGES } from '../reader/readingPrefsCore'
+import { useReadingPrefs } from '../reader/useReadingPrefs'
 import TeacherGuideView from '../guides/TeacherGuideView'
 import TeacherQuizTools from '../guides/TeacherQuizTools'
 import { endQuizOf } from '../lib/readingResume'
@@ -69,6 +74,27 @@ function TopicList({ notes, selectedId, onPick }) {
   )
 }
 
+// Plain / Lines / Squares for both tabs. It is the learner reader's own
+// page setting (useReadingPrefs, kept on this device), so it starts on
+// Lines like the learner reader, and a choice made here is also the page
+// the learner reader opens on, on this device.
+function PaperPicker({ value, onPick }) {
+  return (
+    <div className="tng-paper" role="radiogroup" aria-label="Page">
+      <span className="tng-muted tng-paper-label" aria-hidden="true">Page</span>
+      {READING_PAGES.map((o) => (
+        <button
+          key={o.id} type="button" role="radio" className="tng-paper-choice"
+          aria-checked={value === o.id} aria-label={o.label} onClick={() => onPick(o.id)}
+        >
+          <span className={`tng-paper-swatch tng-paper-swatch-${o.id}`} aria-hidden="true" />
+          {o.label}
+        </button>
+      ))}
+    </div>
+  )
+}
+
 export default function TeacherNotesGuides() {
   const [grade, setGrade] = useState(GRADES[GRADES.length - 1] || '7')
   const [state, setState] = useState({ status: 'loading', notes: [] })
@@ -79,6 +105,8 @@ export default function TeacherNotesGuides() {
   const [showTopic, setShowTopic] = useState(false)
   // The note follows the WORKSPACE theme, not the account's reading theme.
   const nightWorkspace = DARK_TEACHER_THEME_IDS.includes(useTeacherThemeValue())
+  const [readingPrefs, setReadingPrefs] = useReadingPrefs()
+  const page = readingPrefs.page
 
   useEffect(() => {
     let live = true
@@ -169,9 +197,16 @@ export default function TeacherNotesGuides() {
                 </div>
               </div>
 
+              <div className="mb-4 flex justify-end">
+                <PaperPicker value={page} onPick={(p) => setReadingPrefs({ page: p })} />
+              </div>
+
               <div role="tabpanel">
                 {activeTab === 'guide' && guide ? (
-                  <TeacherGuideView key={selected.id} guide={guide} endQuiz={endQuiz} onOpenNote={() => setTab('notes')} />
+                  <TeacherGuideView
+                    key={selected.id} guide={guide} endQuiz={endQuiz} paper={page}
+                    onOpenNote={() => setTab('notes')}
+                  />
                 ) : (
                   <>
                     {!guide ? (
@@ -179,10 +214,11 @@ export default function TeacherNotesGuides() {
                         The Teacher's Guide for this topic is coming. The learner note is below.
                       </div>
                     ) : null}
-                    <div className="tng-note">
+                    {/* Plain has no sheet of its own, so it sits in a card. */}
+                    <div className={page === 'plain' ? 'tng-note tng-card overflow-hidden p-4' : 'tng-note'}>
                       <BlocksPreview
                         blocks={selected.blocks}
-                        paper="lines"
+                        paper={page}
                         tone={nightWorkspace ? 'auto' : 'day'}
                         renderQuiz={(block) => (
                           block.quizId ? <TeacherQuizTools quizId={block.quizId} quizTitle={block.quizTitle} /> : null
