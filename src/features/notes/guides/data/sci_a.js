@@ -2081,8 +2081,8 @@ export default {
             "a": "Chemicals make tiny bits of dirt clump into big flakes that can settle."
           },
           {
-            "q": "What step comes just before disinfection?",
-            "a": "Removing extra mineral salts (and filtration just before that). The note’s section check answer is filtration."
+            "q": "Which step kills the germs that are left, just before the water is piped out?",
+            "a": "Disinfection, the final chlorination."
           },
           {
             "q": "Why is treated water important?",
@@ -2145,7 +2145,7 @@ export default {
     ],
     "examples": [
       "A hand-pump borehole in a village and the queue of containers at it.",
-      "ZESCO-powered pumps and a council water tank in a town.",
+      "Water pumped from a river or dam to the town’s waterworks and then piped to taps.",
       "A water tanker or a tricycle with drums delivering water to a compound.",
       "A household using Waterguard or a capful of bleach in a 25-litre drum.",
       "Washing-up water used to water vegetables, or a bucket in place of a running hose."
@@ -2222,7 +2222,7 @@ export default {
       "sectionChecks": [
         "Boiling.",
         "Cholera.",
-        "Filtration.",
+        "Filtration (the note’s answer; in its flow chart neutralising and removing mineral salts also come before disinfection, so accept filtration but mention this if a learner asks).",
         "Mulching."
       ],
       "quickChecks": [
@@ -2236,6 +2236,444 @@ export default {
         "To kill germs and remove dirt and harmful chemicals, so people do not get waterborne diseases such as cholera.",
         "One teaspoon (or one capful). Let it stand for at least 2 hours, best overnight.",
         "Only a small part of the Earth’s water is fresh and usable. Saving and protecting it means there is enough clean water for people, animals and crops, even in the dry season."
+      ]
+    }
+  },
+  "g7sci_n_4_1": {
+    "noteKey": "g7sci_n_4_1",
+    "title": "4.1 The Flower",
+    "grade": "7",
+    "subject": "Integrated Science",
+    "minutesPerPeriod": 40,
+    "outcomes": [
+      "Name the parts of a flower and say which are male, which are female and which are neither.",
+      "State the job of each part: anther, filament, stigma, style, ovary, ovules, sepals, petals, receptacle, stalk and nectaries.",
+      "Say what happens to the ovary and the ovules after fertilisation.",
+      "Explain how maize and pawpaw flowers differ from flowers with both male and female parts."
+    ],
+    "bigIdeas": [
+      "The flower is the reproductive organ of a plant. It makes seeds.",
+      "Male = stamen (anther + filament). Female = pistil (stigma + style + ovary with ovules).",
+      "The ovary becomes the fruit and the ovules become the seeds."
+    ],
+    "keyWords": [
+      "stamen",
+      "anther",
+      "filament",
+      "pollen grain",
+      "pistil",
+      "stigma",
+      "style",
+      "ovary",
+      "ovule",
+      "sepal",
+      "petal",
+      "receptacle",
+      "nectar"
+    ],
+    "needs": [
+      "Several real flowers of one kind (a garden flower, bean, pumpkin or hibiscus) and a hand lens, if possible",
+      "A maize cob with silks and a tassel, if in season, or pictures",
+      "Paper for each group, divided into four parts: Sepals, Petals, Male parts, Female parts",
+      "A knife or razor blade, to be used by the teacher only",
+      "Chalk and board for a large flower drawing"
+    ],
+    "periods": [
+      {
+        "label": "Period 1",
+        "title": "The male and female parts of a flower",
+        "background": [
+          "A flower is the reproductive organ of a plant: it makes the seeds, and the seeds later grow into new plants. Flowers do not all look the same, but most have the same parts arranged in rings called whorls around the top of the flower stalk.",
+          "The note groups the parts. Male parts: anther and filament, together called the stamen. Female parts: stigma, style and ovary (with ovules inside), together called the pistil or carpel. Neither male nor female: sepals, petals, receptacle, stalk and nectaries.",
+          "The stamen has only two parts. The anther is at the top; it makes pollen grains and splits open when the pollen is ripe. The filament is a thin stalk that holds up the anther so the pollen can be carried away by wind or animals. A pollen grain is very tiny and carries the male sex cells. Pollen grains are not a third part of the stamen; they are made inside the anther.",
+          "The pistil stands in the middle of the flower. The stigma at the top receives pollen grains; it is sticky or feathery. The style is a narrow stalk that holds up the stigma and joins it to the ovary. The ovary is the swollen part at the bottom; it makes and protects the ovules. Each ovule holds a female sex cell (the egg cell).",
+          "After fertilisation, the ovary becomes the fruit and each ovule becomes a seed. A pistil has one ovary, with one or many ovules inside it.",
+          "Most flowers have both male and female parts in the same flower, for example bean and pea flowers. A memory aid from the note: “stamen = men”, so the stamen is the male part."
+        ],
+        "say": [
+          "A flower is not only for beauty. It is the part of the plant that makes seeds.",
+          "Stamen sounds like men, so the stamen is male. The pistil in the middle is the female part.",
+          "Every part has a job. Today we find the male jobs and the female jobs."
+        ],
+        "steps": [
+          {
+            "when": "Start",
+            "mins": "5 min",
+            "what": "Hold up a flower. Ask: “How many different parts can you see? Which parts do you think help the plant make seeds?” Collect a few ideas without correcting them."
+          },
+          {
+            "when": "Teach",
+            "mins": "15 min",
+            "what": "Draw a large flower, cut open down the middle. Add the stamen (anther and filament) and the pistil (stigma, style, ovary, ovules). Colour the male parts one colour and the female parts another. Say what each part does. Then read the table of male, female and neither parts in the note."
+          },
+          {
+            "when": "Do",
+            "mins": "15 min",
+            "what": "Male or female? Groups say which group each part belongs to using the activity below. Then each learner draws a flower and labels the stamen and the pistil with their parts."
+          },
+          {
+            "when": "Check",
+            "mins": "5 min",
+            "what": "Exit question."
+          }
+        ],
+        "ask": [
+          {
+            "q": "What is a flower?",
+            "a": "The reproductive organ of a plant. It makes seeds."
+          },
+          {
+            "q": "Name the two parts of a stamen and say what each does.",
+            "a": "The anther makes pollen grains. The filament holds up the anther."
+          },
+          {
+            "q": "Name the three parts of the pistil.",
+            "a": "The stigma, the style and the ovary (with ovules inside the ovary)."
+          },
+          {
+            "q": "What do the ovary and the ovules become after fertilisation?",
+            "a": "The ovary becomes the fruit; the ovules become the seeds."
+          }
+        ],
+        "activity": {
+          "title": "Male or female?",
+          "rows": [
+            {
+              "q": "Anther",
+              "a": "Male (part of the stamen)."
+            },
+            {
+              "q": "Stigma",
+              "a": "Female (part of the pistil)."
+            },
+            {
+              "q": "Filament",
+              "a": "Male (part of the stamen)."
+            },
+            {
+              "q": "Ovary",
+              "a": "Female (part of the pistil)."
+            },
+            {
+              "q": "Style",
+              "a": "Female (part of the pistil)."
+            },
+            {
+              "q": "Ovule",
+              "a": "Female. It is inside the ovary and holds the egg cell."
+            },
+            {
+              "q": "Pollen grains are made in which part?",
+              "a": "The anther."
+            },
+            {
+              "q": "Which part receives pollen grains?",
+              "a": "The stigma."
+            }
+          ]
+        },
+        "exit": {
+          "q": "Write the male parts and the female parts of a flower.",
+          "a": "Male: anther and filament (the stamen). Female: stigma, style and ovary with ovules (the pistil or carpel)."
+        },
+        "reteach": "Use two colours of chalk on the large drawing, one for male parts and one for female. Learners call out each part and the colour.",
+        "help": "Give a pair a partly labelled flower drawing and a list of five names to add.",
+        "stretch": "Why does the stigma need to be sticky or feathery? (So the pollen grains stick to it and are caught.)"
+      },
+      {
+        "label": "Period 2",
+        "title": "The other parts, and what each part does",
+        "background": [
+          "Sepals are small, usually green, leaf-like parts on the outside. They protect the flower when it is a bud, and green sepals can also make a little food. All the sepals together are the calyx.",
+          "Petals are usually brightly coloured. Their colour and scent attract insects and birds for pollination, and they protect the inner parts. All the petals together are the corolla.",
+          "The receptacle is the swollen top of the stalk; all the flower parts are attached to it. The flower stalk joins the flower to the plant and holds it firmly in a good position for pollination.",
+          "Nectaries are small parts, usually at the bottom of the petals in the middle of the flower. They make nectar, a sweet liquid that insects and birds drink. As they reach in for it, they pick up pollen.",
+          "The note says not every flower is the same. Some have no sepals. Flowers pollinated by wind, such as maize and grass flowers, have tiny dull petals or none, and no nectar, because they do not need to attract animals. In many flowers the sepals dry and fall off after the fruit starts to grow; in a few, such as tomato and guava, they stay on the fruit.",
+          "The journey in short (details in 4.2): the anther makes pollen; pollen lands on a stigma (pollination); a pollen tube grows down the style; the male sex cell joins the egg cell in the ovule (fertilisation); ovules become seeds and the ovary becomes the fruit; petals, stamens, stigma and style wither and fall off."
+        ],
+        "say": [
+          "The outside parts protect and attract. The inside parts make the seeds.",
+          "Bright petals are like a sign saying: come here, there is food.",
+          "Calyx is the sepals; corolla is the petals. Write them down together."
+        ],
+        "steps": [
+          {
+            "when": "Start",
+            "mins": "5 min",
+            "what": "Recall: call out a part name from Period 1 and learners say male or female."
+          },
+          {
+            "when": "Teach",
+            "mins": "15 min",
+            "what": "On the same big drawing, add sepals, petals, receptacle, stalk and nectaries and give the job of each. Use the “What each part does” table in the note. Then say the short journey of seed-making in five steps, without detail, and tell learners details come in 4.2."
+          },
+          {
+            "when": "Do",
+            "mins": "15 min",
+            "what": "Name the part and the job. Use the activity below. Then learners label the flower on a blank outline or in their books, ten labels, as in the exam: stigma, style, anther, petal, filament, sepal, receptacle, flower stalk, ovary, ovule."
+          },
+          {
+            "when": "Check",
+            "mins": "5 min",
+            "what": "Exit question."
+          }
+        ],
+        "ask": [
+          {
+            "q": "What do sepals do?",
+            "a": "They protect the flower when it is a bud. Green sepals can also make a little food."
+          },
+          {
+            "q": "What do petals do?",
+            "a": "Their bright colours and scent attract insects and birds for pollination, and they protect the inner parts."
+          },
+          {
+            "q": "What is the calyx, and what is the corolla?",
+            "a": "The calyx is all the sepals together. The corolla is all the petals together."
+          },
+          {
+            "q": "What do nectaries make?",
+            "a": "Nectar, a sweet liquid that attracts insects and birds."
+          }
+        ],
+        "activity": {
+          "title": "Part and job",
+          "rows": [
+            {
+              "q": "Protects the flower when it is a bud",
+              "a": "Sepals."
+            },
+            {
+              "q": "Attracts insects and birds",
+              "a": "Petals (also nectar)."
+            },
+            {
+              "q": "Holds all the flower parts together at the top of the stalk",
+              "a": "Receptacle."
+            },
+            {
+              "q": "Joins the flower to the plant",
+              "a": "Flower stalk."
+            },
+            {
+              "q": "Makes nectar",
+              "a": "Nectaries."
+            },
+            {
+              "q": "Holds up the anther",
+              "a": "Filament."
+            },
+            {
+              "q": "Makes and protects the ovules; becomes the fruit",
+              "a": "Ovary."
+            },
+            {
+              "q": "Match: 1 Ovary, 2 Petal, 3 Anther, 4 Filament, 5 Sepal. Jobs: (a) attracts pollinators (b) protects a bud (c) makes pollen (d) holds up the anther (e) produces ovules",
+              "a": "1-e, 2-a, 3-c, 4-d, 5-b."
+            }
+          ]
+        },
+        "exit": {
+          "q": "Name two parts that are neither male nor female and give the job of each.",
+          "a": "Any two: sepals protect the bud; petals attract insects and birds; receptacle holds all the parts; stalk joins the flower to the plant; nectaries make nectar."
+        },
+        "reteach": "Make two lists on the board, “Inside parts” and “Outside parts”, and sort every part into them. Then give the job of each.",
+        "help": "Give a pair a drawing with seven labels already on and ask them to add three: sepal, receptacle and flower stalk.",
+        "stretch": "Why do wind-pollinated flowers like maize have tiny dull petals and no nectar? (They do not need to attract animals, because the wind carries the pollen.)"
+      },
+      {
+        "label": "Period 3",
+        "title": "Maize and pawpaw flowers, and taking a flower apart",
+        "background": [
+          "In some plants a flower has only male parts or only female parts. Maize is a good example. Its male flowers and female flowers are on the same plant, but in different places. The male flowers are in the tassel at the top; many small flowers have anthers hanging out. The female flowers are on the cob in the middle of the plant; long silks come out of the husk.",
+          "The silks are long styles with feathery stigmas. Each silk on a maize cob is joined to one ovule. Each ovule that is fertilised becomes one maize grain. A cob with gaps had some silks that caught no pollen. Pumpkins also have separate male and female flowers on the same plant, and only the female flowers grow into pumpkins.",
+          "Pawpaw is different again: most pawpaw trees are either male or female. A male pawpaw tree has many small flowers on long, hanging stalks. They make pollen but no fruit. A female pawpaw tree has bigger flowers close to the trunk, each with an ovary that grows into a pawpaw. A few pawpaw trees have flowers with both parts.",
+          "The note’s activity: take a flower apart. You need a few flowers (petunias, lilies or any large garden flower), a hand lens, tweezers, a razor blade or scalpel, white paper and a notebook. Pick only a few flowers and let the teacher help with the blade.",
+          "Steps: divide the paper into four parts (sepals, petals, male parts, female parts); look from the top and sides and note the colours; pull off the sepals, then the petals, and put them on the paper; find the stamens and rub an anther gently with a finger (yellow pollen sticks); pull off the stamens; cut the pistil down the middle and draw it; look inside the ovary and see the ovules.",
+          "What learners should find: the outside parts are sepals, petals and stalk; the stamens are thin filaments with anthers on top; in the middle is the pistil with stigma, style and ovary; the small round objects inside the ovary are the ovules. The stigma may be flat, round, sticky or feathery."
+        ],
+        "say": [
+          "Not every flower has both parts. Maize has its male and female flowers in different places on the same plant.",
+          "A pawpaw tree with long hanging bunches of small flowers is a male tree, and it will never bear pawpaws.",
+          "Today we take a real flower apart and find every part, just as the picture shows."
+        ],
+        "steps": [
+          {
+            "when": "Start",
+            "mins": "5 min",
+            "what": "Show a maize cob with silks and a tassel (or draw them). Ask: “Where does the pollen come from? Where must it land?”"
+          },
+          {
+            "when": "Teach",
+            "mins": "15 min",
+            "what": "Explain maize: male flowers in the tassel, female flowers on the cob, one silk for each grain. Then pumpkin and pawpaw, with the male and female pawpaw trees. Show how the male pawpaw flowers hang in long bunches and the female ones sit close to the trunk."
+          },
+          {
+            "when": "Do",
+            "mins": "15 min",
+            "what": "Take a flower apart. Groups of three or four dissect one flower each, sorting the parts onto a divided sheet (sepals, petals, male parts, female parts). The teacher cuts the pistil open. Groups draw what they find and label it. Use the activity below if there are no flowers."
+          },
+          {
+            "when": "Check",
+            "mins": "5 min",
+            "what": "Exit question."
+          }
+        ],
+        "ask": [
+          {
+            "q": "Where are the male and female flowers on a maize plant?",
+            "a": "Male: in the tassel at the top. Female: on the cob in the middle."
+          },
+          {
+            "q": "What are maize silks?",
+            "a": "Long styles with feathery stigmas. Each silk is joined to one ovule."
+          },
+          {
+            "q": "Why does a pawpaw tree with long hanging bunches of small flowers never bear fruit?",
+            "a": "It is a male tree. Its flowers have only stamens and no ovaries, so they make pollen but cannot become fruit."
+          },
+          {
+            "q": "A maize cob has gaps. What happened?",
+            "a": "Some silks caught no pollen, so those ovules were not fertilised and made no grains."
+          }
+        ],
+        "activity": {
+          "title": "Maize, pumpkin and pawpaw",
+          "rows": [
+            {
+              "q": "Which part of the maize plant has the male flowers?",
+              "a": "The tassel."
+            },
+            {
+              "q": "What grows on the cob, from each fertilised ovule?",
+              "a": "One maize grain."
+            },
+            {
+              "q": "In a pumpkin plant, which flowers grow into pumpkins?",
+              "a": "Only the female flowers."
+            },
+            {
+              "q": "Small flowers on long hanging stalks on a pawpaw tree: male or female tree?",
+              "a": "Male. It makes pollen but no fruit."
+            },
+            {
+              "q": "Bigger flowers close to the trunk of a pawpaw tree: what will they become?",
+              "a": "Pawpaw fruit, because each has an ovary."
+            },
+            {
+              "q": "In the flower you took apart, which part held the small round ovules?",
+              "a": "The ovary."
+            },
+            {
+              "q": "What did the yellow dust from the anther turn out to be?",
+              "a": "Pollen."
+            }
+          ]
+        },
+        "exit": {
+          "q": "Explain why a male pawpaw tree never bears fruit.",
+          "a": "Its flowers have only stamens and no ovary, so they make pollen but cannot grow into fruit."
+        },
+        "reteach": "Draw the maize plant on the board with the tassel and the cob. Label male and female. Add one silk and one grain to show the link.",
+        "help": "Give a pair a picture of a maize plant and ask them to label the tassel and the cob, using the note’s figure.",
+        "stretch": "Why is a good supply of pollen reaching the silks important for the farmer? (Each silk that catches pollen makes one grain, so more pollen means a fuller cob.)"
+      }
+    ],
+    "examples": [
+      "A maize field in the rains, with the tassel above and the cob in the middle.",
+      "A pumpkin patch beside a homestead, with the yellow flowers visible.",
+      "A pawpaw tree at home: male trees with hanging flower bunches, female trees with fruit near the trunk.",
+      "A bean or pea flower in a garden, which has both male and female parts.",
+      "Honey bees visiting flowers, and honey being sold at a roadside stall."
+    ],
+    "mixups": [
+      {
+        "wrong": "Pollen grains are one of the parts of the stamen, like the anther and the filament.",
+        "right": "The stamen has only two parts: the anther and the filament. Pollen grains are made inside the anther and then leave it."
+      },
+      {
+        "wrong": "A flower’s pistil has many ovaries.",
+        "right": "A pistil has one ovary, with one or many ovules inside it."
+      },
+      {
+        "wrong": "A pawpaw tree with long hanging bunches of small flowers is a female tree.",
+        "right": "That is a male tree. Female flowers sit close to the trunk and grow into fruit."
+      },
+      {
+        "wrong": "The stamen is the female part of a flower.",
+        "right": "The stamen is male. The pistil is female. (Remember: stamen = men.)"
+      }
+    ],
+    "answers": {
+      "quiz": [
+        {
+          "letter": "B",
+          "text": "reproductive"
+        },
+        {
+          "letter": "B",
+          "text": "stamen"
+        },
+        {
+          "letter": "B",
+          "text": "pistil"
+        },
+        {
+          "letter": "C",
+          "text": "Anther"
+        },
+        {
+          "letter": "B",
+          "text": "anther"
+        },
+        {
+          "letter": "B",
+          "text": "stigma"
+        },
+        {
+          "letter": "C",
+          "text": "ovary"
+        },
+        {
+          "letter": "B",
+          "text": "corolla"
+        },
+        {
+          "letter": "B",
+          "text": "calyx"
+        },
+        {
+          "letter": "B",
+          "text": "attract insects for pollination"
+        },
+        {
+          "letter": "C",
+          "text": "ovary"
+        },
+        {
+          "letter": "A",
+          "text": "anther"
+        }
+      ],
+      "sectionChecks": [
+        "The anther.",
+        "The pistil.",
+        "The ovary.",
+        "To protect the flower when it is a bud."
+      ],
+      "quickChecks": [
+        "The stamen (the anther and the filament).",
+        "The pistil, also called the carpel.",
+        "The stigma, the style and the ovary, with ovules inside the ovary.",
+        "The anther and the filament (together, the stamen). Pollen grains are made in the anther.",
+        "Pollen grains; ovules.",
+        "They protect the flower at bud stage. Green sepals can also make a little food for the young flower.",
+        "They attract insects and birds for pollination with their bright colours and scent, and they protect the inner parts of the flower.",
+        "It cannot receive pollen grains, so pollination and fertilisation cannot take place. No seeds or fruit form, and the flower withers and falls off.",
+        "1-f, 2-a, 3-d, 4-e, 5-c. (b, supports the flower, is the job of the stalk.)",
+        "Anther: makes pollen grains. Filament: holds up the anther.",
+        "Ovary.",
+        "It is a male pawpaw tree. Its flowers have only stamens and no ovaries, so they make pollen but cannot become fruit."
       ]
     }
   }
