@@ -31,7 +31,8 @@
 
 /* ── Topic list ─────────────────────────────────────────────────────── */
 .tng-topic {
-  display: block;
+  display: flex;
+  gap: 10px;
   width: 100%;
   text-align: left;
   min-height: 44px;
@@ -55,8 +56,42 @@
   outline: 2px solid var(--zt-accent);
   outline-offset: 2px;
 }
-.tng-topic-status { display: block; font-size: 12.5px; font-weight: 500; color: var(--zt-text-muted); }
-.tng-topic-status[data-ready='true'] { color: var(--zt-accent-text); font-weight: 600; }
+.tng-topic-num {
+  flex: 0 0 2.1em;
+  color: var(--zt-text-muted);
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+}
+.tng-topic[aria-current='true'] .tng-topic-num { color: var(--zt-accent-text); }
+.tng-topic-name { min-width: 0; }
+.tng-topic-status { display: block; font-size: 12.5px; font-weight: 600; color: var(--zt-accent-text); }
+
+/* From the two-column width up, the topic list stays beside the note
+   while the note scrolls, with its own scroll for a long subject. 80px
+   clears the teacher top bar, which is sticky from 768px. */
+@media (min-width: 1024px) {
+  /* The list is on screen beside the note, so there is nowhere to go back
+     to. A utility class cannot do this: .tng-btn's own display wins. */
+  .tng-btn.tng-back { display: none; }
+  .tng-topics {
+    position: sticky;
+    top: 80px;
+    max-height: calc(100vh - 96px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+}
+
+/* ── The learner note, on the reader's ruled paper ──────────────────── */
+/* The sheet sits straight on the workspace surface: the learner page's
+   own backdrop colour would be a second surface behind it. A reading
+   column, not the full width, so a line stays a comfortable length. */
+.tng-note { max-width: 760px; }
+.tng-note .lhx.lhx-preview { background: transparent; }
+.tng-note .lhx-note-body {
+  border: 1px solid var(--zt-line);
+  border-radius: 14px;
+}
 
 /* ── Buttons, tabs and chips ────────────────────────────────────────── */
 .tng-tabs {
@@ -77,6 +112,7 @@
   font-weight: 700;
   cursor: pointer;
 }
+.tng-tab:disabled { opacity: 0.55; cursor: not-allowed; }
 .tng-tab[aria-selected='true'] {
   background: var(--zt-card);
   color: var(--zt-text);
