@@ -1337,6 +1337,13 @@
           "text": "Arteries and veins 🛣️"
         },
         {
+          "id": "pic3",
+          "type": "image",
+          "url": "/notes/g4-sci-4-1-2-arteries-veins.jpg",
+          "caption": "Arteries (red) and veins (blue) in the body",
+          "size": "small"
+        },
+        {
           "id": "p12",
           "type": "paragraph",
           "text": "There are two main kinds of blood vessel. An [[artery]] carries blood away from the heart. A [[vein]] brings blood back to the heart."
