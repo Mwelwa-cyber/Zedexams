@@ -19,7 +19,7 @@ import DiagramSvg from '../../../../curriculum/diagrams/DiagramSvg'
 import ZoomableImage from '../../../../shared/components/ZoomableImage'
 import ExtraQuestionImages from '../../../../shared/components/ExtraQuestionImages'
 import TextToSpeechButton from '../../../../shared/components/TextToSpeechButton'
-import { resolveQuestionFigure } from '../../../../utils/questionFigure'
+import { hasQuestionFigure, resolveQuestionFigure, usesFigurePositionWrapper } from '../../../../utils/questionFigure'
 import { optionLetter, optionText, questionText } from '../lib/answerKey'
 import { IconCheck, IconX } from './QuizIcons'
 import TickPageQuestion from './TickPageQuestion'
@@ -127,6 +127,44 @@ export function OptionPicture({ question, index }) {
   )
 }
 
+/**
+ * The question's figure and its stem, in the order the teacher chose.
+ *
+ * `question.imagePosition` ('below' / 'left' / 'right') is set in the quiz
+ * editor and honoured by the quiz runner and the editor preview, but this card
+ * used to draw the figure first whatever it said, so a picture placed below
+ * the question still showed above it. The stacked default ('above', 'inline'
+ * or no value) keeps the exact DOM it always had: figure, extra images, stem.
+ * A positioned figure goes in a `.pq-figpos` wrapper that orders the two, and
+ * the extra images follow the wrapper, as they do in QuizRunnerV2.
+ *
+ * `showFigure` is false for a tick-page question, which draws its own page.
+ */
+export function QuestionFigureAndStem({ question, showFigure = true, children }) {
+  const pos = question?.imagePosition
+  const figureShown = showFigure && hasQuestionFigure(question)
+  const figure = showFigure ? <QuestionFigure question={question} /> : null
+  const extras = <ExtraQuestionImages question={question} />
+  if (!usesFigurePositionWrapper(pos, figureShown)) {
+    return (
+      <>
+        {figure}
+        {extras}
+        {children}
+      </>
+    )
+  }
+  return (
+    <>
+      <div className="pq-figpos" data-image-position={pos}>
+        {figure}
+        {children}
+      </div>
+      {extras}
+    </>
+  )
+}
+
 /** The question's own figure: a library diagram, an uploaded image, or the described fallback. */
 export function QuestionFigure({ question }) {
   const figure = resolveQuestionFigure(question)
@@ -229,23 +267,22 @@ export default function QuestionCard({
 
       {/* A tick-page question draws its own page (with the rings on it); its
           `imageUrl` is only a fallback for apps that cannot. */}
-      {!tickPage && <QuestionFigure question={question} />}
-      <ExtraQuestionImages question={question} />
-
-      <div className="pq-stem">
-        <RichContent
-          value={question.textJSON ?? question.text ?? ''}
-          fallback={<p>{questionText(question)}</p>}
-        />
-        {readAloud?.enabled && (
-          <TextToSpeechButton
-            id={`pq-q:${index}`}
-            label="question"
-            getText={() => questionText(question)}
-            tts={readAloud}
+      <QuestionFigureAndStem question={question} showFigure={!tickPage}>
+        <div className="pq-stem">
+          <RichContent
+            value={question.textJSON ?? question.text ?? ''}
+            fallback={<p>{questionText(question)}</p>}
           />
-        )}
-      </div>
+          {readAloud?.enabled && (
+            <TextToSpeechButton
+              id={`pq-q:${index}`}
+              label="question"
+              getText={() => questionText(question)}
+              tts={readAloud}
+            />
+          )}
+        </div>
+      </QuestionFigureAndStem>
 
       {tickPage ? (
         <TickPageQuestion
