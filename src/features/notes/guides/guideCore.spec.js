@@ -1,0 +1,105 @@
+/**
+ * Teacher's Guides: every guide is whole, and its answers agree with the
+ * learner note and practice quiz it sits beside.
+ *
+ * The guide repeats the quiz answers so a teacher can mark without opening
+ * the quiz. A repeated answer can drift: if a question bank is rewritten and
+ * the guide is not, a teacher marks learners wrong for a right answer. The
+ * check below reads the bank in the Grade-7 bundle and fails on any letter
+ * that no longer matches.
+ */
+import { describe, it, expect } from 'vitest'
+import seed from '../seed/grade7Seed.json'
+import { isReaderNote } from '../reader/readerCore'
+import { TEACHER_GUIDES } from './teacherGuides'
+import {
+  guideForNote, topicNumber, compareTopics, groupNotesBySubject, guideTiming, validateGuide,
+} from './guideCore'
+
+const noteByKey = new Map((seed.notes || []).map((n) => [n.seedKey, n]))
+
+describe('every Teacher\'s Guide', () => {
+  const entries = Object.entries(TEACHER_GUIDES)
+
+  it('there is at least one guide', () => {
+    expect(entries.length).toBeGreaterThan(0)
+  })
+
+  it.each(entries)('%s is whole', (key, guide) => {
+    expect(validateGuide(guide, key)).toEqual([])
+  })
+
+  it.each(entries)('%s goes with a learner note in the reader format', (key, guide) => {
+    const note = noteByKey.get(key)
+    expect(note, `${key} has no note in the Grade-7 bundle`).toBeTruthy()
+    expect(isReaderNote(note.blocks)).toBe(true)
+    expect(guide.title).toBe(note.title)
+    expect(guide.subject).toBe(note.subject)
+    expect(String(guide.grade)).toBe(String(note.grade))
+  })
+
+  it.each(entries)('%s has the same quiz answers as the practice quiz', (key, guide) => {
+    const note = noteByKey.get(key)
+    const quizBlock = (note?.blocks || []).find((b) => b.type === 'quiz')
+    const bank = quizBlock ? seed.quizzes?.[quizBlock.quizKey] : null
+    expect(bank, `${key} has no practice quiz bank`).toBeTruthy()
+    expect(guide.answers.quiz.map((q) => q.letter)).toEqual(bank.map((q) => 'ABCD'[q.answer]))
+  })
+
+  it.each(entries)('%s answers every Check yourself question in the note', (key, guide) => {
+    const note = noteByKey.get(key)
+    const checks = (note?.blocks || []).filter((b) => b.type === 'sectioncheck')
+    const quick = (note?.blocks || []).filter((b) => b.type === 'quickcheck')
+    expect(guide.answers.sectionChecks.length).toBe(checks.length)
+    expect(guide.answers.quickChecks.length).toBe(quick.length)
+  })
+})
+
+describe('guideForNote', () => {
+  it('finds a guide by the note\'s seedKey', () => {
+    expect(guideForNote({ seedKey: 'g7sci_ss_1_1' })?.title).toBe('1.1 What is Democracy?')
+  })
+
+  it('returns null for a note with no guide, or no seedKey', () => {
+    expect(guideForNote({ seedKey: 'no_such_note' })).toBeNull()
+    expect(guideForNote({})).toBeNull()
+    expect(guideForNote(null)).toBeNull()
+  })
+})
+
+describe('topic order', () => {
+  it('reads the topic number from the title', () => {
+    expect(topicNumber('2.1 Diseases')).toEqual([2, 1])
+    expect(topicNumber('10 Revision')).toEqual([10, 0])
+  })
+
+  it('sorts 2.10 after 2.9 and unnumbered titles last', () => {
+    const titles = ['Extra reading', '2.10 B', '2.9 A', '1.2 C', '1.1 D']
+    const sorted = titles.map((title) => ({ title })).sort(compareTopics).map((n) => n.title)
+    expect(sorted).toEqual(['1.1 D', '1.2 C', '2.9 A', '2.10 B', 'Extra reading'])
+  })
+
+  it('groups notes by subject, each in topic order', () => {
+    const groups = groupNotesBySubject([
+      { subject: 'Social Studies', title: '1.2 B' },
+      { subject: 'Integrated Science', title: '2.1 Diseases' },
+      { subject: 'Social Studies', title: '1.1 A' },
+    ])
+    expect(groups.map((g) => [g.subject, g.notes.map((n) => n.title)])).toEqual([
+      ['Integrated Science', ['2.1 Diseases']],
+      ['Social Studies', ['1.1 A', '1.2 B']],
+    ])
+  })
+})
+
+describe('validateGuide', () => {
+  it('names what is missing', () => {
+    const problems = validateGuide({ noteKey: 'x', title: 'X', grade: '7', subject: 'S', minutesPerPeriod: 40, periods: [{}] }, 'x')
+    expect(problems.some((p) => p.includes('period 1 has no background'))).toBe(true)
+    expect(problems.some((p) => p.includes('quiz answers'))).toBe(true)
+  })
+
+  it('works out the teaching time', () => {
+    expect(guideTiming(TEACHER_GUIDES.g7sci_ss_1_1)).toEqual({ periods: 3, minutes: 40 })
+  })
+})

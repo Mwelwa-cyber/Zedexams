@@ -1,0 +1,168 @@
+/**
+ * TeacherNotesGuides — /teacher/notes-guides ("Notes & Guides" in the
+ * teacher sidebar).
+ *
+ * Teachers pick a topic and see two tabs:
+ *   • Learner Notes — the published learner note, exactly as learners get
+ *     it (BlocksPreview renders through the learner reader's ReaderBlock);
+ *   • Teacher's Guide — the guide written for that note (guides/), or a
+ *     plain "guide coming" line where none is written yet.
+ *
+ * Teachers cannot open the learner reader at /notes (LearnerOnlyRoute), so
+ * this page is how they read the notes their learners use. It reads the
+ * same published notes the learner hub lists — reader-format notes for the
+ * learner grades — and writes nothing.
+ *
+ * Lives in the notes feature rather than its own because the Learner Notes
+ * tab IS the notes feature's reader; a separate feature would have to reach
+ * into this one's internals for it.
+ */
+import { useEffect, useMemo, useState } from 'react'
+import SeoHelmet from '../../../shared/components/SeoHelmet'
+import { LEARNER_GRADES } from '../../../config/curriculum'
+import { fetchLearnerNotes } from '../lib/firestore'
+import { isReaderNote } from '../reader/readerCore'
+import BlocksPreview from '../reader/BlocksPreview'
+import TeacherGuideView from '../guides/TeacherGuideView'
+import { groupNotesBySubject, guideForNote } from '../guides/guideCore'
+import '../guides/teacherGuides.css'
+
+const GRADES = LEARNER_GRADES.map(String)
+
+function TopicList({ notes, selectedId, onPick }) {
+  return (
+    <nav aria-label="Topics" className="flex flex-col gap-0.5">
+      {notes.map((note) => {
+        const ready = !!guideForNote(note)
+        return (
+          <button
+            key={note.id} type="button" className="tng-topic"
+            aria-current={note.id === selectedId ? 'true' : undefined}
+            onClick={() => onPick(note.id)}
+          >
+            {note.title}
+            <span className="tng-topic-status" data-ready={ready ? 'true' : 'false'}>
+              {ready ? 'Notes and Teacher\'s Guide' : 'Notes · guide coming'}
+            </span>
+          </button>
+        )
+      })}
+    </nav>
+  )
+}
+
+export default function TeacherNotesGuides() {
+  const [grade, setGrade] = useState(GRADES[GRADES.length - 1] || '7')
+  const [state, setState] = useState({ status: 'loading', notes: [] })
+  const [subject, setSubject] = useState('')
+  const [selectedId, setSelectedId] = useState('')
+  const [tab, setTab] = useState('guide')
+  // Phone: the topic list and the topic are two screens.
+  const [showTopic, setShowTopic] = useState(false)
+
+  useEffect(() => {
+    let live = true
+    setState({ status: 'loading', notes: [] })
+    fetchLearnerNotes({ grade }).then((notes) => {
+      if (!live) return
+      const readable = (notes || []).filter((n) => isReaderNote(n.blocks))
+      setState({ status: 'ready', notes: readable })
+    }).catch(() => {
+      // fetchLearnerNotes never throws; this only guards a future change.
+      if (live) setState({ status: 'ready', notes: [] })
+    })
+    return () => { live = false }
+  }, [grade])
+
+  const groups = useMemo(() => groupNotesBySubject(state.notes), [state.notes])
+  const group = groups.find((g) => g.subject === subject) || groups[0] || null
+  const topics = group?.notes || []
+  const selected = topics.find((n) => n.id === selectedId)
+    || topics.find((n) => guideForNote(n))
+    || topics[0]
+    || null
+  const guide = guideForNote(selected)
+  const activeTab = guide ? tab : 'notes'
+
+  const pickSubject = (s) => { setSubject(s); setSelectedId(''); setShowTopic(false) }
+  const pickTopic = (id) => { setSelectedId(id); setTab('guide'); setShowTopic(true) }
+
+  return (
+    <div className="tng">
+      <SeoHelmet title="Notes & Guides" path="/teacher/notes-guides" noIndex />
+
+      <header className="mb-5">
+        <h1 className="tng-title text-3xl">Notes &amp; Guides</h1>
+        <p className="tng-muted mt-1">The notes your learners read, with a Teacher's Guide for each topic.</p>
+      </header>
+
+      <div className="mb-4 flex flex-wrap gap-2" aria-label="Grade and subject">
+        {GRADES.map((g) => (
+          <button key={g} type="button" className="tng-chip" aria-pressed={g === grade} onClick={() => { setGrade(g); pickSubject('') }}>
+            Grade {g}
+          </button>
+        ))}
+        {groups.map((g) => (
+          <button key={g.subject} type="button" className="tng-chip" aria-pressed={g.subject === group?.subject} onClick={() => pickSubject(g.subject)}>
+            {g.subject}
+          </button>
+        ))}
+      </div>
+
+      {state.status === 'loading' ? (
+        <div className="tng-card tng-muted p-6" aria-busy="true">Loading the notes…</div>
+      ) : !topics.length ? (
+        <div className="tng-card p-6">
+          <p className="font-bold">No notes for Grade {grade} yet.</p>
+          <p className="tng-muted mt-1">Notes show here once they are published for learners.</p>
+        </div>
+      ) : (
+        <div className="flex flex-col gap-5 lg:flex-row lg:items-start">
+          <aside className={`tng-card p-3 lg:block lg:w-[280px] lg:flex-none ${showTopic ? 'hidden' : ''}`}>
+            <div className="tng-muted px-3 pb-1 pt-1 text-xs font-bold uppercase tracking-wider">{group?.subject}</div>
+            <TopicList notes={topics} selectedId={selected?.id} onPick={pickTopic} />
+          </aside>
+
+          {selected ? (
+            <section className={`min-w-0 flex-1 ${showTopic ? '' : 'hidden lg:block'}`}>
+              <button type="button" className="tng-btn mb-3 lg:hidden" onClick={() => setShowTopic(false)}>
+                ← All topics
+              </button>
+              <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
+                <div>
+                  <div className="tng-muted text-sm">Grade {selected.grade} · {selected.subject}</div>
+                  <h2 className="tng-title text-2xl">{selected.title}</h2>
+                </div>
+                <div role="tablist" aria-label="Notes or guide" className="tng-tabs">
+                  <button type="button" role="tab" className="tng-tab" aria-selected={activeTab === 'notes'} onClick={() => setTab('notes')}>
+                    Learner Notes
+                  </button>
+                  <button type="button" role="tab" className="tng-tab" aria-selected={activeTab === 'guide'} onClick={() => setTab('guide')}>
+                    Teacher's Guide
+                  </button>
+                </div>
+              </div>
+
+              <div role="tabpanel">
+                {activeTab === 'guide' && guide ? (
+                  <TeacherGuideView key={selected.id} guide={guide} onOpenNote={() => setTab('notes')} />
+                ) : (
+                  <>
+                    {!guide ? (
+                      <div className="tng-box tng-box-warn mb-4">
+                        The Teacher's Guide for this topic is coming. The learner note is below.
+                      </div>
+                    ) : null}
+                    <div className="tng-card overflow-hidden p-4">
+                      <BlocksPreview blocks={selected.blocks} />
+                    </div>
+                  </>
+                )}
+              </div>
+            </section>
+          ) : null}
+        </div>
+      )}
+    </div>
+  )
+}

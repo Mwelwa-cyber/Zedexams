@@ -5,6 +5,7 @@
  * links/labels, never data.
  */
 import {
+  BookMarked,
   BookOpen,
   BookOpenCheck,
   CalendarRange,
@@ -67,6 +68,7 @@ export const TEACHER_NAV_GROUPS = [
     items: [
       { id: 'library', label: 'My Library', icon: FolderOpen, to: '/teacher/library' },
       { id: 'assessments', label: 'Assessments', icon: FileText, to: '/teacher/assessment-papers' },
+      { id: 'notes-guides', label: 'Notes & Guides', icon: BookMarked, to: '/teacher/notes-guides' },
       { id: 'register', label: 'Class List', icon: ListChecks, to: '/teacher/register' },
       { id: 'attendance', label: 'Class Register', icon: ClipboardCheck, to: '/teacher/attendance' },
       { id: 'syllabi', label: 'Syllabi Studio', icon: Files, to: '/teacher/syllabi' },
@@ -113,6 +115,7 @@ export const CANONICAL_TOOL_LABELS = {
   '/teacher/assessment-papers': 'Assessments',
   '/teacher/register': 'Class List',
   '/teacher/attendance': 'Class Register',
+  '/teacher/notes-guides': 'Notes & Guides',
   '/teacher/syllabi': 'Syllabi Studio',
   '/teacher/curriculum': 'Curriculum',
   '/teacher/calendar': 'School Calendar',
@@ -268,6 +271,7 @@ export const ALL_TOOLS = [
   { id: 'worksheet', label: 'Worksheets', icon: Files, to: '/teacher/generate/worksheet' },
   { id: 'homework', label: 'Homework', icon: BookOpenCheck, to: '/teacher/generate/homework' },
   { id: 'notes', label: 'Teacher Notes', icon: BookOpen, to: '/teacher/generate/notes' },
+  { id: 'notes-guides', label: 'Notes & Guides', icon: BookMarked, to: '/teacher/notes-guides' },
   { id: 'flashcards', label: 'Flashcards', icon: Files, to: '/teacher/generate/flashcards' },
   { id: 'assessment-papers', label: 'Assessments', icon: FileText, to: '/teacher/assessment-papers' },
   { id: 'mark-schedule', label: 'Mark Schedule', icon: ListChecks, to: '/teacher/generate/mark-schedule' },

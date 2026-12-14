@@ -82,6 +82,7 @@ const TemplateBankDetail = lazy(() => import('../../features/templateBank/pages/
 
 const SchoolCalendar = lazy(() => import('../../features/teacherHome/pages/SchoolCalendar'))
 const SyllabiLibrary = lazy(() => import('../../features/teacherHome/pages/SyllabiLibrary'))
+const TeacherNotesGuides = lazy(() => import('../../features/notes/pages/TeacherNotesGuides'))
 const CurriculumHome = lazy(() => import('../../features/curriculumBrowsers/pages/CurriculumHome'))
 const ECECurriculum = lazy(() => import('../../features/curriculumBrowsers/pages/ECECurriculum'))
 const PrimaryCurriculum = lazy(() => import('../../features/curriculumBrowsers/pages/PrimaryCurriculum'))
@@ -306,6 +307,9 @@ export const TEACHER_ROUTES = [
   redirect('/teacher/question-bank', <LegacyQuestionBankRedirect />),
 
   // ── Syllabi, curriculum, calendar ─────────────────────────────────
+  // Learner notes beside a Teacher's Guide for each topic. Read-only and
+  // ungated, like the curriculum reference.
+  page('/teacher/notes-guides', <TeacherNotesGuides />),
   page('/teacher/syllabi', <SyllabiLibrary />),
   page('/teacher/calendar', <SchoolCalendar />),
   page('/teacher/curriculum', <CurriculumHome />),
