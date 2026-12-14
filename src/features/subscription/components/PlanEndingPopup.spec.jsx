@@ -1,0 +1,195 @@
+/**
+ * PlanEndingPopup — the "your plan is ending" pop-up the owner approved on
+ * 2026-12-14: the right words for each step, nobody who should not see it,
+ * once per step, and only when the interruption budget allows.
+ */
+
+import { describe, expect, it, vi, beforeEach } from 'vitest'
+import { render, screen, act } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { MemoryRouter, Routes, Route, useLocation } from 'react-router-dom'
+
+let mockProfile = null
+vi.mock('../../../contexts/AuthContext', () => ({
+  useAuth: () => ({ currentUser: { uid: 'u1' }, userProfile: mockProfile }),
+}))
+vi.mock('../../../hooks/useTeacherUsage', () => ({
+  useTeacherUsage: () => ({ data: null, loading: false, error: null }),
+  TOOL_TO_FEATURE: { lesson_plan: 'plans' },
+}))
+vi.mock('../../../utils/analytics', () => ({ capture: vi.fn() }))
+let mockNative = false
+vi.mock('../../../utils/runtime', () => ({ isNativePlatform: () => mockNative }))
+
+import { interruptionBudget } from '../../../services/entitlements'
+import PlanEndingPopup from './PlanEndingPopup'
+import { SHOWN_KEY, STEP, calendarDaysBetween, planEndingCopy, resolvePlanEnding } from '../lib/planEndingReminder'
+
+const DAY = 864e5
+const NOW = new Date(2026, 11, 14, 9, 0)
+const at = (days, hour = 10) => new Date(2026, 11, 14 + days, hour, 0)
+
+const learner = (extra = {}) => ({
+  role: 'learner', premium: true, subscriptionPlan: 'monthly', subscriptionExpiry: at(3), ...extra,
+})
+const teacher = (extra = {}) => ({
+  role: 'teacher', teacherPlan: 'pro', subscriptionPlan: 'pro_monthly', teacherPlanExpiresAt: at(1), ...extra,
+})
+
+function settleBudget() {
+  interruptionBudget.hydrate({ sessions: 20, firstSeenAt: new Date(Date.now() - 30 * DAY).toISOString() })
+}
+
+let lastLocation = null
+function Spy() {
+  lastLocation = useLocation()
+  return null
+}
+function renderAt(path = '/dashboard') {
+  return render(
+    <MemoryRouter initialEntries={[path]}>
+      <PlanEndingPopup />
+      <Routes><Route path="*" element={<Spy />} /></Routes>
+    </MemoryRouter>,
+  )
+}
+
+beforeEach(() => {
+  interruptionBudget.__reset({ appOpenAt: Date.now() - 60_000 })
+  localStorage.removeItem(SHOWN_KEY)
+  mockNative = false
+  mockProfile = null
+  lastLocation = null
+})
+
+describe('resolvePlanEnding — which step', () => {
+  it.each([
+    [4, null], [3, STEP.D3], [2, STEP.D3], [1, STEP.D1], [0, STEP.D0], [-1, null],
+  ])('%i calendar days left → %s', (days, step) => {
+    const r = resolvePlanEnding(learner({ subscriptionExpiry: at(days) }), { now: NOW })
+    expect(r?.step ?? null).toBe(step)
+  })
+
+  it('counts calendar days, not 24-hour blocks', () => {
+    expect(calendarDaysBetween(new Date(2026, 11, 14, 23, 50), new Date(2026, 11, 15, 0, 10))).toBe(1)
+  })
+
+  it('the day it ends, after the hour, reads as ended', () => {
+    const r = resolvePlanEnding(learner({ subscriptionExpiry: at(0, 7) }), { now: NOW })
+    expect(r.ended).toBe(true)
+    expect(planEndingCopy(r).heading).toBe('Your Pro plan ended today')
+  })
+})
+
+describe('resolvePlanEnding — who never sees it', () => {
+  it.each([
+    ['a free learner', learner({ premium: false })],
+    ['a Day pass', learner({ subscriptionPlan: 'day_pass' })],
+    ['a plan set to stop', learner({ cancelAtPeriodEnd: true })],
+    ['Google Play renewing by itself', learner({ googlePlayAutoRenewing: true })],
+    ['a child whose guardian pays', learner({ subscriptionGrantedByGuardian: 'mum' })],
+    ['a teacher on a trial', teacher({ teacherPlan: 'trial' })],
+    ['an admin', learner({ role: 'admin' })],
+  ])('%s', (_name, profile) => {
+    expect(resolvePlanEnding(profile, { now: NOW })).toBeNull()
+  })
+})
+
+describe('the words', () => {
+  it('teacher, 1 day — as in the approved mock-up', () => {
+    const copy = planEndingCopy(resolvePlanEnding(teacher(), { now: NOW }))
+    expect(copy.heading).toBe('Your Pro plan ends tomorrow')
+    expect(copy.dateLine).toMatch(/^Ends Tuesday 15 December at 10:00$/)
+    expect(copy.body).toBe('Renew now to keep making schemes of work, lesson plans and tests.')
+    expect(copy.planName).toBe('Pro · Monthly')
+    expect(copy.price).toBe('K59')
+    expect(copy.primary).toBe('Renew now')
+    expect(copy.secondary).toBe('Remind me later')
+  })
+
+  it('learner, 3 days', () => {
+    const copy = planEndingCopy(resolvePlanEnding(learner(), { now: NOW }))
+    expect(copy.heading).toBe('Your Pro plan ends in 3 days')
+    expect(copy.body).toBe('Renew now to keep your full quizzes, past papers, notes and results.')
+  })
+
+  it('Max teachers see Max', () => {
+    const copy = planEndingCopy(resolvePlanEnding(teacher({ teacherPlan: 'max', subscriptionPlan: 'max_monthly' }), { now: NOW }))
+    expect(copy.heading).toBe('Your Max plan ends tomorrow')
+  })
+
+  it('no price on Android, where Google Play shows it', () => {
+    const copy = planEndingCopy(resolvePlanEnding(teacher(), { now: NOW }), { native: true })
+    expect(copy.price).toBeNull()
+  })
+})
+
+describe('the pop-up', () => {
+  it('shows for a teacher whose plan ends tomorrow', () => {
+    settleBudget()
+    mockProfile = teacher({ teacherPlanExpiresAt: new Date(Date.now() + DAY) })
+    renderAt()
+    expect(screen.getByRole('dialog')).toBeInTheDocument()
+    expect(screen.getByRole('heading')).toHaveTextContent(/Your Pro plan ends (tomorrow|today)/)
+  })
+
+  it('Renew now opens the subscription page with the checkout', async () => {
+    settleBudget()
+    mockProfile = teacher({ teacherPlanExpiresAt: new Date(Date.now() + DAY) })
+    renderAt()
+    await userEvent.click(screen.getByRole('button', { name: 'Renew now' }))
+    expect(lastLocation.pathname).toBe('/teacher/subscription')
+    expect(lastLocation.state).toEqual({ planId: 'pro_monthly' })
+    expect(screen.queryByRole('dialog')).toBeNull()
+  })
+
+  it('Remind me later closes it, and the same step does not come back', async () => {
+    settleBudget()
+    mockProfile = learner({ subscriptionExpiry: new Date(Date.now() + 2.5 * DAY) })
+    const first = renderAt()
+    await userEvent.click(screen.getByRole('button', { name: 'Remind me later' }))
+    expect(screen.queryByRole('dialog')).toBeNull()
+    first.unmount()
+    interruptionBudget.__reset({ appOpenAt: Date.now() - 60_000 })
+    settleBudget()
+    renderAt()
+    expect(screen.queryByRole('dialog')).toBeNull()
+  })
+
+  it('stays away while the budget says not now (app just opened)', () => {
+    interruptionBudget.__reset({ appOpenAt: Date.now() })
+    settleBudget()
+    mockProfile = learner({ subscriptionExpiry: new Date(Date.now() + 2.5 * DAY) })
+    renderAt()
+    expect(screen.queryByRole('dialog')).toBeNull()
+  })
+
+  it('waits until the budget allows, then shows', () => {
+    vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval', 'Date'] })
+    try {
+      interruptionBudget.__reset({ appOpenAt: Date.now() })
+      settleBudget()
+      mockProfile = learner({ subscriptionExpiry: new Date(Date.now() + 2.5 * DAY) })
+      renderAt()
+      expect(screen.queryByRole('dialog')).toBeNull()
+      act(() => { vi.advanceTimersByTime(16_000) })
+      expect(screen.getByRole('dialog')).toBeInTheDocument()
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('stays quiet on the subscription page itself', () => {
+    settleBudget()
+    mockProfile = teacher({ teacherPlanExpiresAt: new Date(Date.now() + DAY) })
+    renderAt('/teacher/subscription')
+    expect(screen.queryByRole('dialog')).toBeNull()
+  })
+
+  it('nothing for a learner with no paid plan', () => {
+    settleBudget()
+    mockProfile = { role: 'learner' }
+    renderAt()
+    expect(screen.queryByRole('dialog')).toBeNull()
+  })
+})

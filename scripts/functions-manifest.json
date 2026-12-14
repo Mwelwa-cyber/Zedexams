@@ -2613,6 +2613,26 @@
       "classification": "mechanical",
       "batch": null
     },
+    "planEndingReminderEmails": {
+      "kind": "onSchedule",
+      "inline": false,
+      "options": {
+        "maxInstances": "1",
+        "schedule": "\"15 8 * * *\"",
+        "timeZone": "\"Africa/Lusaka\"",
+        "region": "\"us-central1\"",
+        "timeoutSeconds": "540",
+        "memory": "\"256MiB\"",
+        "secrets": "[emailSmtpUser, emailSmtpPassword]"
+      },
+      "optionsFrom": "index.js",
+      "optionsUnresolved": null,
+      "target": null,
+      "rewritePath": null,
+      "rewriteRegion": null,
+      "classification": "secrets-bound",
+      "batch": null
+    },
     "previewTtsVoice": {
       "kind": "onCall",
       "inline": false,
