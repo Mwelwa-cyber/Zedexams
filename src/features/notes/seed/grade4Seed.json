@@ -1417,6 +1417,18 @@
           "text": "Blood goes around the body again and again in a loop. It passes through the heart twice on every trip: once on the way to the lungs, and once on the way to the body."
         },
         {
+          "id": "pic4",
+          "type": "image",
+          "url": "/notes/g4-sci-4-1-2-heart-beat.svg",
+          "caption": "Watch the heart beat and the blood move",
+          "size": "small"
+        },
+        {
+          "id": "p15",
+          "type": "paragraph",
+          "text": "Watch the moving heart. The **blue** dots are oxygen-poor blood going to the lungs. The **red** dots are oxygen-rich blood going out to the body."
+        },
+        {
           "id": "fl1",
           "type": "flow",
           "steps": [
@@ -1453,7 +1465,7 @@
           "text": "Try it: a string and bead model 🧵"
         },
         {
-          "id": "p15",
+          "id": "p16",
           "type": "paragraph",
           "text": "Draw a heart in the middle of a big sheet of paper, with lungs above it and a body shape below. Use red string for the arteries and blue string for the veins to make two loops: one from the heart to the lungs and back, and one from the heart to the body and back. Move a bead along the strings to show the trip of one blood cell."
         },
@@ -1483,7 +1495,7 @@
           ]
         },
         {
-          "id": "p16",
+          "id": "p17",
           "type": "paragraph",
           "text": "If blood stops reaching the brain, even for a few minutes, the brain is badly hurt. That is why the heart never stops."
         },
@@ -1494,17 +1506,17 @@
           "text": "Your pulse rate 🥁"
         },
         {
-          "id": "p17",
+          "id": "p18",
           "type": "paragraph",
           "text": "Each time the heart pumps, blood pushes through the arteries. You can feel this push in places where an artery is close to the skin, like your wrist and your neck. This beat is called your [[pulse]]."
         },
         {
-          "id": "p18",
+          "id": "p19",
           "type": "paragraph",
           "text": "Your pulse rate is the number of beats in one minute."
         },
         {
-          "id": "pic4",
+          "id": "pic5",
           "type": "image",
           "url": "/notes/g4-sci-4-1-2-pulse.jpg",
           "caption": "Taking your pulse at the wrist",
@@ -1565,12 +1577,12 @@
           ]
         },
         {
-          "id": "p19",
+          "id": "p20",
           "type": "paragraph",
           "text": "Your heart beats faster when you run or play, and when you feel excited or scared. It slows down when you rest or sleep."
         },
         {
-          "id": "p20",
+          "id": "p21",
           "type": "paragraph",
           "text": "Copy the table and fill it in. Your pulse is faster after running, because your muscles need more oxygen, so the heart pumps faster. When you are resting, a child your age usually has a pulse of about 70 to 110 beats a minute."
         },
@@ -1608,7 +1620,7 @@
           "text": "Heart diseases 🏥"
         },
         {
-          "id": "p21",
+          "id": "p22",
           "type": "paragraph",
           "text": "A disease of the heart is called a cardiac disease. Here are some that people get in our communities:"
         },
