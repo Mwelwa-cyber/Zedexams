@@ -72,7 +72,7 @@ export function SeedImportPanel() {
       <button
         onClick={openPanel}
         className="inline-flex items-center gap-2 px-4 py-2.5 rounded-full text-white text-sm font-medium transition hover:scale-[1.02] active:scale-[0.98] shadow-sm bg-emerald-600"
-        title="Import the Grade-7 sample study notes + quizzes (Integrated Science + Social Studies)"
+        title="Import the Grade-7 study notes + quizzes, and the Grade 4 new-curriculum notes"
       >
         <Sparkles size={16} /> Import Grade-7 set
       </button>
@@ -93,7 +93,7 @@ export function SeedImportPanel() {
               {!result && (
                 <p className="text-sm text-neutral-700 leading-relaxed">
                   {summary
-                    ? <>This creates <strong>{summary.notes} study notes</strong> + <strong>{summary.quizzes} practice quizzes</strong> ({summary.questions} questions), published for Grade&nbsp;7. Notes already imported are <strong>skipped</strong>, so it's safe to run again.{summary.oldNotes ? <> The {summary.oldNotes} old-style notes are <strong>left as they are</strong>, so notes you took offline stay offline.</> : ''}</>
+                    ? <>This creates <strong>{summary.notes} study notes</strong> + <strong>{summary.quizzes} practice quizzes</strong> ({summary.questions} questions), published for Grade&nbsp;7, with the Grade&nbsp;4 new-curriculum notes that every learner can open. Notes already imported are <strong>skipped</strong>, so it's safe to run again.{summary.oldNotes ? <> The {summary.oldNotes} old-style notes are <strong>left as they are</strong>, so notes you took offline stay offline.</> : ''}</>
                     : 'Loading…'}
                 </p>
               )}

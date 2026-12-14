@@ -1,0 +1,2182 @@
+{
+  "notes": [
+    {
+      "seedKey": "g4sci_n_4_1_1",
+      "title": "4.1.1 The Respiratory System",
+      "subject": "Integrated Science",
+      "grade": "4",
+      "blocks": [
+        {
+          "id": "gl",
+          "type": "glossary",
+          "entries": [
+            {
+              "word": "respiratory system",
+              "meaning": "The parts of the body we use to breathe 🫁",
+              "how": "It takes in fresh air and pushes out used air.",
+              "examples": [
+                "The nose, trachea, bronchi and lungs are all part of the **respiratory system**."
+              ]
+            },
+            {
+              "word": "trachea",
+              "meaning": "The windpipe: the tube that carries air from the throat down to the chest 🌬️",
+              "how": "You can feel its hard rings at the front of your neck.",
+              "examples": [
+                "Air goes down the **trachea** to the bronchi."
+              ]
+            },
+            {
+              "word": "bronchi",
+              "meaning": "The two tubes that branch off the trachea, one into each lung 🌿",
+              "how": "One tube is a bronchus. Two or more are bronchi.",
+              "examples": [
+                "The **bronchi** carry air into the lungs and out again."
+              ]
+            },
+            {
+              "word": "lungs",
+              "meaning": "Two soft, spongy organs in the chest that fill with air 🎈",
+              "how": "They sit inside the ribs, one on each side of the heart.",
+              "examples": [
+                "When you breathe in, your **lungs** get bigger."
+              ]
+            },
+            {
+              "word": "diaphragm",
+              "meaning": "A sheet of muscle under the lungs that helps us breathe 💪",
+              "how": "It moves down when we breathe in and up when we breathe out.",
+              "examples": [
+                "Put your hand under your ribs to feel your **diaphragm** working."
+              ]
+            },
+            {
+              "word": "oxygen",
+              "meaning": "The gas in air that our body needs to stay alive 🌱",
+              "how": "We breathe it in. The blood carries it to every part of the body.",
+              "examples": [
+                "Trees give out **oxygen** during the day."
+              ]
+            },
+            {
+              "word": "carbon dioxide",
+              "meaning": "The used gas that our body does not need 💨",
+              "how": "We breathe it out.",
+              "examples": [
+                "The air we breathe out has more **carbon dioxide** in it."
+              ]
+            },
+            {
+              "word": "inhale",
+              "meaning": "To breathe in ⬇️",
+              "how": "Air goes in through the nose.",
+              "examples": [
+                "**Inhale** slowly through your nose."
+              ]
+            },
+            {
+              "word": "exhale",
+              "meaning": "To breathe out ⬆️",
+              "how": "Air comes out through the nose or mouth.",
+              "examples": [
+                "**Exhale** slowly and feel your chest go down."
+              ]
+            }
+          ]
+        },
+        {
+          "id": "ob1",
+          "type": "objectives",
+          "items": [
+            "Say what the respiratory system does.",
+            "Name the main parts: nose, trachea, bronchi and lungs.",
+            "Explain how air moves into the lungs and out again.",
+            "Name some respiratory diseases and how to prevent them.",
+            "Make a plan to keep your lungs healthy."
+          ]
+        },
+        {
+          "id": "p1",
+          "type": "paragraph",
+          "text": "Breathe in slowly. Now breathe out. You did that without thinking! You breathe all day and all night, even when you are asleep. The parts of the body that do this work are called the [[respiratory system]]."
+        },
+        {
+          "id": "th1",
+          "type": "think",
+          "lines": [
+            "Hold your breath for a few seconds. How does it feel? Your body is telling you that it needs fresh air."
+          ]
+        },
+        {
+          "id": "t1",
+          "type": "tip",
+          "lines": [
+            "In Grade 3 you learnt that the lungs are inside your chest. Now you will find out how air gets into them and what happens there."
+          ]
+        },
+        {
+          "id": "h1",
+          "type": "heading",
+          "level": 2,
+          "text": "What does the respiratory system do? 🤔"
+        },
+        {
+          "id": "p2",
+          "type": "paragraph",
+          "text": "The respiratory system has two big jobs:"
+        },
+        {
+          "id": "nm1",
+          "type": "numbers",
+          "items": [
+            "It brings fresh air, full of [[oxygen]], into the body.",
+            "It takes used air, full of [[carbon dioxide]], out of the body."
+          ]
+        },
+        {
+          "id": "p3",
+          "type": "paragraph",
+          "text": "Every part of your body needs oxygen to work, play and think. The lungs pass the oxygen into the blood, and the blood carries it all around the body. The blood brings carbon dioxide back to the lungs, and we breathe it out."
+        },
+        {
+          "id": "ki1",
+          "type": "keyidea",
+          "text": "We breathe in oxygen. We breathe out carbon dioxide."
+        },
+        {
+          "id": "pr1",
+          "type": "practice",
+          "q": "Which gas does the body need from the air?",
+          "options": [
+            {
+              "text": "Carbon dioxide",
+              "correct": false
+            },
+            {
+              "text": "Oxygen",
+              "correct": true
+            },
+            {
+              "text": "Smoke",
+              "correct": false
+            }
+          ],
+          "correctNote": "✓ Correct! We breathe in oxygen. Carbon dioxide is the used gas we breathe out."
+        },
+        {
+          "id": "h2",
+          "type": "heading",
+          "level": 2,
+          "text": "The main parts 🫁"
+        },
+        {
+          "id": "p4",
+          "type": "paragraph",
+          "text": "Air travels along a path of parts, one after the other: the nose, the [[trachea]], the [[bronchi]] and the [[lungs]]. Tap each part to learn its job."
+        },
+        {
+          "id": "te1",
+          "type": "tapexplore",
+          "items": [
+            {
+              "key": "nose",
+              "name": "Nose 👃",
+              "role": "Air comes in here. Tiny hairs and sticky mucus trap dust and germs, and the air is warmed.",
+              "parts": "Two holes called nostrils"
+            },
+            {
+              "key": "mouth",
+              "name": "Mouth 👄",
+              "role": "We can also breathe through the mouth, for example when the nose is blocked."
+            },
+            {
+              "key": "trachea",
+              "name": "Trachea (windpipe) 🌬️",
+              "role": "A tube that carries air from the throat down into the chest. Hard rings keep it open.",
+              "parts": "The voice box is at the top of it"
+            },
+            {
+              "key": "bronchi",
+              "name": "Bronchi 🌿",
+              "role": "Two tubes that branch off the trachea, one into each lung. Inside the lung they split into smaller and smaller tubes, like the branches of a tree."
+            },
+            {
+              "key": "lungs",
+              "name": "Lungs 🎈",
+              "role": "Two spongy bags in the chest. Here oxygen passes into the blood and carbon dioxide passes out."
+            },
+            {
+              "key": "diaphragm",
+              "name": "Diaphragm 💪",
+              "role": "A sheet of muscle under the lungs. It moves to make the lungs fill with air and empty again."
+            }
+          ],
+          "prompt": "Tap each part of the respiratory system."
+        },
+        {
+          "id": "tb1",
+          "type": "table",
+          "headers": [
+            "Part",
+            "Where it is",
+            "Its job"
+          ],
+          "rows": [
+            {
+              "cells": [
+                "Nose and mouth",
+                "Face",
+                "Let air in and out. The nose cleans and warms the air."
+              ]
+            },
+            {
+              "cells": [
+                "Trachea",
+                "Neck",
+                "Carries air down to the chest"
+              ]
+            },
+            {
+              "cells": [
+                "Bronchi",
+                "Chest",
+                "Carry air into each lung"
+              ]
+            },
+            {
+              "cells": [
+                "Lungs",
+                "Chest, inside the ribs",
+                "Pass oxygen into the blood and take carbon dioxide out"
+              ]
+            },
+            {
+              "cells": [
+                "Diaphragm",
+                "Under the lungs",
+                "Helps us breathe in and out"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "n1",
+          "type": "note",
+          "lines": [
+            "The voice box sits at the top of the trachea. Air going past it lets us talk and sing. That is why you cannot talk while you are swallowing!"
+          ]
+        },
+        {
+          "id": "mk1",
+          "type": "mistake",
+          "wrong": "Air goes from the nose straight into the lungs.",
+          "correct": "Air goes nose → trachea → bronchi → lungs. It always passes through the tubes first."
+        },
+        {
+          "id": "pr2",
+          "type": "practice",
+          "q": "Which tube carries air from the throat down into the chest?",
+          "options": [
+            {
+              "text": "Bronchi",
+              "correct": false
+            },
+            {
+              "text": "Trachea",
+              "correct": true
+            },
+            {
+              "text": "Diaphragm",
+              "correct": false
+            }
+          ],
+          "correctNote": "✓ Correct! The trachea, or windpipe, carries air down into the chest."
+        },
+        {
+          "id": "h3",
+          "type": "heading",
+          "level": 2,
+          "text": "How air moves in and out 🔄"
+        },
+        {
+          "id": "p5",
+          "type": "paragraph",
+          "text": "Breathing has two parts: breathing in, called [[inhale]], and breathing out, called [[exhale]]."
+        },
+        {
+          "id": "tb2",
+          "type": "table",
+          "headers": [
+            "",
+            "Breathing in (inhale)",
+            "Breathing out (exhale)"
+          ],
+          "rows": [
+            {
+              "cells": [
+                "Diaphragm",
+                "Moves down",
+                "Moves up"
+              ]
+            },
+            {
+              "cells": [
+                "Chest",
+                "Gets bigger",
+                "Gets smaller"
+              ]
+            },
+            {
+              "cells": [
+                "Lungs",
+                "Fill with air",
+                "Push air out"
+              ]
+            },
+            {
+              "cells": [
+                "Gas",
+                "Oxygen comes in",
+                "Carbon dioxide goes out"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "fl1",
+          "type": "flow",
+          "steps": [
+            {
+              "text": "Breathe in through the nose",
+              "note": "The air is cleaned and warmed."
+            },
+            {
+              "text": "Down the trachea",
+              "note": "The windpipe carries it into the chest."
+            },
+            {
+              "text": "Into the bronchi",
+              "note": "One tube goes to each lung."
+            },
+            {
+              "text": "Into the lungs",
+              "note": "Oxygen passes into the blood."
+            },
+            {
+              "text": "Back out the same way",
+              "note": "Used air, with carbon dioxide, leaves through the nose or mouth."
+            }
+          ]
+        },
+        {
+          "id": "th2",
+          "type": "think",
+          "lines": [
+            "Put your hands on your ribs and breathe in deeply. Do your hands move out? Now breathe out. What happens?"
+          ]
+        },
+        {
+          "id": "h4",
+          "type": "heading",
+          "level": 3,
+          "text": "Try it: a model lung 🧪"
+        },
+        {
+          "id": "p6",
+          "type": "paragraph",
+          "text": "Scientists use models to show how something works. You can make a model of the lungs with things from home."
+        },
+        {
+          "id": "p7",
+          "type": "paragraph",
+          "text": "You will need: a clean plastic bottle with the bottom cut off, two drinking straws, two small balloons, one big balloon (or a piece of plastic bag), tape and some plasticine."
+        },
+        {
+          "id": "nm2",
+          "type": "numbers",
+          "items": [
+            "Tape a small balloon to the end of each straw. These are the lungs.",
+            "Tape the two straws together at the top, like the letter Y. This is the trachea and the bronchi.",
+            "Push the top of the straws through the bottle's neck, with the balloons inside. Seal the neck with plasticine.",
+            "Stretch the big balloon over the open bottom of the bottle. This is the diaphragm.",
+            "Pull the big balloon down gently. Watch the small balloons fill up. Now push it up. Watch them go flat."
+          ]
+        },
+        {
+          "id": "n2",
+          "type": "note",
+          "lines": [
+            "Ask an adult to help you cut the bottle. Cut edges can be sharp."
+          ]
+        },
+        {
+          "id": "p8",
+          "type": "paragraph",
+          "text": "Pulling the diaphragm down is like breathing in. Pushing it up is like breathing out."
+        },
+        {
+          "id": "h5",
+          "type": "heading",
+          "level": 3,
+          "text": "Try it: count your breaths ⏱️"
+        },
+        {
+          "id": "nm3",
+          "type": "numbers",
+          "items": [
+            "Sit quietly. Count how many times you breathe in during one minute.",
+            "Run or skip on the spot for one minute.",
+            "Count your breaths for one minute again."
+          ]
+        },
+        {
+          "id": "p9",
+          "type": "paragraph",
+          "text": "You breathe faster after running, because your busy muscles need more oxygen."
+        },
+        {
+          "id": "h6",
+          "type": "heading",
+          "level": 2,
+          "text": "Diseases of the respiratory system 🤒"
+        },
+        {
+          "id": "p10",
+          "type": "paragraph",
+          "text": "Some diseases make it hard to breathe. Many are caused by germs that spread when a sick person coughs or sneezes. Others are caused or made worse by smoke and dust."
+        },
+        {
+          "id": "tb3",
+          "type": "table",
+          "headers": [
+            "Disease",
+            "What happens",
+            "Signs"
+          ],
+          "rows": [
+            {
+              "cells": [
+                "Common cold",
+                "A germ infects the nose and throat",
+                "Runny nose, sneezing, sore throat"
+              ]
+            },
+            {
+              "cells": [
+                "Influenza (flu)",
+                "A germ infects the nose, throat and lungs",
+                "Fever, cough, sore body, feeling very tired"
+              ]
+            },
+            {
+              "cells": [
+                "Bronchitis",
+                "The bronchi get swollen and red",
+                "A cough with thick mucus (phlegm), hard to breathe"
+              ]
+            },
+            {
+              "cells": [
+                "Pneumonia",
+                "Germs infect the lungs and fill them with fluid",
+                "Fast or difficult breathing, fever, cough"
+              ]
+            },
+            {
+              "cells": [
+                "Tuberculosis (TB)",
+                "Germs mostly attack the lungs",
+                "A cough for more than two weeks, sweating at night, losing weight"
+              ]
+            },
+            {
+              "cells": [
+                "Asthma",
+                "The small tubes in the lungs get narrow and swollen",
+                "Wheezing (a whistling sound), tight chest, hard to breathe"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "te2",
+          "type": "tapexplore",
+          "items": [
+            {
+              "key": "flu",
+              "name": "Influenza 🤧",
+              "role": "The flu spreads through coughs and sneezes. Rest, drink plenty of water and see a health worker if you get very sick."
+            },
+            {
+              "key": "pneumonia",
+              "name": "Pneumonia 🏥",
+              "role": "Pneumonia is serious, especially for small children. If someone breathes very fast or struggles to breathe, take them to a clinic quickly."
+            },
+            {
+              "key": "tb",
+              "name": "TB 💊",
+              "role": "TB spreads through the air when a sick person coughs. It can be cured with medicine taken every day for about six months. TB treatment is free at government clinics. Babies get a BCG injection to help protect them."
+            },
+            {
+              "key": "asthma",
+              "name": "Asthma 💨",
+              "role": "Asthma does not spread from person to person. Dust, smoke and cold air can start an attack. An inhaler (pump) opens the tubes and helps the person breathe."
+            }
+          ],
+          "prompt": "Tap each disease to learn more."
+        },
+        {
+          "id": "mk2",
+          "type": "mistake",
+          "wrong": "You can catch asthma from a friend.",
+          "correct": "Asthma is not caused by germs, so it does not spread. Flu, colds, pneumonia and TB can spread."
+        },
+        {
+          "id": "t2",
+          "type": "tip",
+          "lines": [
+            "Try this with a friend: put a little flour on a plate and blow a puff of air at it through a straw. See how far it spreads? Germs spread like that when we sneeze without covering our mouth."
+          ]
+        },
+        {
+          "id": "h7",
+          "type": "heading",
+          "level": 2,
+          "text": "Caring for your lungs 💚"
+        },
+        {
+          "id": "p11",
+          "type": "paragraph",
+          "text": "You can do many things to keep your lungs strong and to stop germs from spreading."
+        },
+        {
+          "id": "b1",
+          "type": "bullets",
+          "items": [
+            "Cough or sneeze into your elbow or a tissue, not into your hands.",
+            "Wash your hands with soap and water, especially after coughing and before eating.",
+            "Stay at home when you are sick, so your friends do not catch it.",
+            "Stay away from cigarette smoke. Never smoke. Ask adults not to smoke near you.",
+            "Keep away from smoke from burning rubbish and bush fires.",
+            "Open windows so that fresh air comes into the house.",
+            "Play and exercise outside. It makes your lungs stronger.",
+            "Plant trees. Trees take in carbon dioxide and give out oxygen.",
+            "If a health worker gives you medicine, take all of it."
+          ]
+        },
+        {
+          "id": "n3",
+          "type": "note",
+          "lines": [
+            "Never sleep in a closed room with a burning mbaula (charcoal brazier). Its smoke has a poison gas that you cannot see or smell."
+          ]
+        },
+        {
+          "id": "h8",
+          "type": "heading",
+          "level": 3,
+          "text": "Make your own self-care plan 📝"
+        },
+        {
+          "id": "p12",
+          "type": "paragraph",
+          "text": "A self-care plan is a list of things you will do to look after yourself. Copy this table into your book and fill it in."
+        },
+        {
+          "id": "tb4",
+          "type": "table",
+          "headers": [
+            "Things I will do",
+            "Things I will not do"
+          ],
+          "rows": [
+            {
+              "cells": [
+                "Cough into my elbow",
+                "Stand near people who are smoking"
+              ]
+            },
+            {
+              "cells": [
+                "Wash my hands with soap",
+                "Burn plastic or rubbish near the house"
+              ]
+            },
+            {
+              "cells": [
+                "…",
+                "…"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "p13",
+          "type": "paragraph",
+          "text": "Add at least three more ideas of your own, then share your plan with a friend."
+        },
+        {
+          "id": "h9",
+          "type": "heading",
+          "level": 2,
+          "text": "Key words 🔑"
+        },
+        {
+          "id": "kt1",
+          "type": "keyterms",
+          "rows": [
+            {
+              "term": "Respiratory system",
+              "def": "The parts of the body we use to breathe"
+            },
+            {
+              "term": "Trachea",
+              "def": "The windpipe, which carries air to the chest"
+            },
+            {
+              "term": "Bronchi",
+              "def": "Two tubes that carry air into the lungs"
+            },
+            {
+              "term": "Lungs",
+              "def": "Spongy organs where oxygen enters the blood"
+            },
+            {
+              "term": "Diaphragm",
+              "def": "The muscle under the lungs that helps us breathe"
+            },
+            {
+              "term": "Oxygen",
+              "def": "The gas the body needs, which we breathe in"
+            },
+            {
+              "term": "Carbon dioxide",
+              "def": "The used gas we breathe out"
+            }
+          ]
+        },
+        {
+          "id": "su1",
+          "type": "summary",
+          "items": [
+            "The respiratory system takes in oxygen and gets rid of carbon dioxide.",
+            "Air travels nose → trachea → bronchi → lungs.",
+            "The diaphragm moves down when we breathe in and up when we breathe out.",
+            "Flu, colds, bronchitis, pneumonia, TB and asthma affect the respiratory system.",
+            "Cover coughs, wash hands, avoid smoke and get fresh air to keep your lungs healthy."
+          ]
+        },
+        {
+          "id": "h10",
+          "type": "heading",
+          "level": 2,
+          "text": "Check yourself ✅"
+        },
+        {
+          "id": "sc1",
+          "type": "sectioncheck",
+          "q": "What is the main job of the respiratory system?",
+          "options": [
+            {
+              "text": "To pump blood",
+              "correct": false
+            },
+            {
+              "text": "To take in oxygen and get rid of carbon dioxide",
+              "correct": true
+            },
+            {
+              "text": "To digest food",
+              "correct": false
+            }
+          ],
+          "remediation": {
+            "explain": "The respiratory system is for breathing. We breathe in [[oxygen]] and breathe out [[carbon dioxide]].",
+            "example": "Breathing in brings oxygen. Breathing out takes away the used gas.",
+            "retryQ": "Try again: Which gas do we breathe out?",
+            "retryOptions": [
+              {
+                "text": "Oxygen",
+                "correct": false
+              },
+              {
+                "text": "Carbon dioxide",
+                "correct": true
+              },
+              {
+                "text": "Water",
+                "correct": false
+              }
+            ],
+            "retryHint": "Hint: it is the used gas the body does not need."
+          }
+        },
+        {
+          "id": "sc2",
+          "type": "sectioncheck",
+          "q": "Which order does air travel in when we breathe in?",
+          "options": [
+            {
+              "text": "Nose → bronchi → trachea → lungs",
+              "correct": false
+            },
+            {
+              "text": "Nose → trachea → bronchi → lungs",
+              "correct": true
+            },
+            {
+              "text": "Lungs → bronchi → trachea → nose",
+              "correct": false
+            }
+          ],
+          "remediation": {
+            "explain": "Air goes down the windpipe first, then into the two branches, then into the lungs.",
+            "example": "Think of a tree: the trunk (trachea) comes before the branches (bronchi).",
+            "retryQ": "Try again: After the trachea, air goes into the …",
+            "retryOptions": [
+              {
+                "text": "bronchi",
+                "correct": true
+              },
+              {
+                "text": "nose",
+                "correct": false
+              },
+              {
+                "text": "diaphragm",
+                "correct": false
+              }
+            ],
+            "retryHint": "Hint: the two tubes, one for each lung."
+          }
+        },
+        {
+          "id": "sc3",
+          "type": "sectioncheck",
+          "q": "What does the diaphragm do when we breathe in?",
+          "options": [
+            {
+              "text": "It moves up",
+              "correct": false
+            },
+            {
+              "text": "It moves down",
+              "correct": true
+            },
+            {
+              "text": "It stops moving",
+              "correct": false
+            }
+          ],
+          "remediation": {
+            "explain": "When the [[diaphragm]] moves down, the chest gets bigger and air rushes into the lungs.",
+            "example": "In the bottle model, pulling the big balloon down made the small balloons fill up.",
+            "retryQ": "Try again: When we breathe out, the diaphragm moves …",
+            "retryOptions": [
+              {
+                "text": "up",
+                "correct": true
+              },
+              {
+                "text": "down",
+                "correct": false
+              },
+              {
+                "text": "sideways",
+                "correct": false
+              }
+            ],
+            "retryHint": "Hint: it is the opposite of breathing in."
+          }
+        },
+        {
+          "id": "sc4",
+          "type": "sectioncheck",
+          "q": "Which disease makes the small tubes in the lungs narrow, so a person wheezes?",
+          "options": [
+            {
+              "text": "Asthma",
+              "correct": true
+            },
+            {
+              "text": "Influenza",
+              "correct": false
+            },
+            {
+              "text": "Common cold",
+              "correct": false
+            }
+          ],
+          "remediation": {
+            "explain": "In asthma the small tubes get narrow and swollen. An inhaler helps to open them.",
+            "example": "Dust and smoke can start an asthma attack.",
+            "retryQ": "Try again: Which of these can be cured with medicine taken every day for about six months?",
+            "retryOptions": [
+              {
+                "text": "Asthma",
+                "correct": false
+              },
+              {
+                "text": "TB",
+                "correct": true
+              },
+              {
+                "text": "A broken arm",
+                "correct": false
+              }
+            ],
+            "retryHint": "Hint: it is caused by germs and makes a person cough for weeks."
+          }
+        },
+        {
+          "id": "qc1",
+          "type": "quickcheck",
+          "level": "Easy",
+          "q": "Name the two gases we breathe in and out.",
+          "a": "We breathe in oxygen and breathe out carbon dioxide."
+        },
+        {
+          "id": "qc2",
+          "type": "quickcheck",
+          "level": "Easy",
+          "q": "What is another name for the trachea?",
+          "a": "The windpipe."
+        },
+        {
+          "id": "qc3",
+          "type": "quickcheck",
+          "level": "Medium",
+          "q": "Why should you cough into your elbow and not your hands?",
+          "a": "Germs on your hands spread to everything you touch. Your elbow does not touch other people or food."
+        },
+        {
+          "id": "qc4",
+          "type": "quickcheck",
+          "level": "Medium",
+          "q": "Why do you breathe faster after running?",
+          "a": "Your muscles are working hard and need more oxygen."
+        },
+        {
+          "id": "qc5",
+          "type": "quickcheck",
+          "level": "Hard",
+          "q": "Chanda has had a cough for three weeks and sweats at night. What should Chanda do, and why?",
+          "a": "Go to a clinic to be tested for TB. TB can be cured with medicine, and getting help early stops it spreading."
+        },
+        {
+          "id": "qz1",
+          "type": "quiz",
+          "quizKey": "4.1.1 The Respiratory System",
+          "quizTitle": "4.1.1 The Respiratory System — Practice Quiz",
+          "questionCount": 10
+        },
+        {
+          "id": "xm1",
+          "type": "exam",
+          "q": "Exam alert: expect to name the parts of the respiratory system in order, to say which gas goes in and which goes out, and to name a respiratory disease and one way to prevent it.",
+          "a": "Nose → trachea → bronchi → lungs. In: oxygen. Out: carbon dioxide. Diseases: flu, bronchitis, pneumonia, TB, asthma. Prevent: cover coughs, wash hands, avoid smoke."
+        }
+      ]
+    },
+    {
+      "seedKey": "g4sci_n_4_1_2",
+      "title": "4.1.2 The Blood Circulatory System",
+      "subject": "Integrated Science",
+      "grade": "4",
+      "blocks": [
+        {
+          "id": "gl",
+          "type": "glossary",
+          "entries": [
+            {
+              "word": "circulatory system",
+              "meaning": "The heart, blood vessels and blood working together to move blood around the body ❤️",
+              "how": "It is the body's transport system.",
+              "examples": [
+                "The **circulatory system** carries oxygen and food to every part of the body."
+              ]
+            },
+            {
+              "word": "heart",
+              "meaning": "A strong muscle that pumps blood around the body 💓",
+              "how": "It is about the size of your fist and sits in your chest, a little to the left.",
+              "examples": [
+                "Your **heart** beats all day and all night."
+              ]
+            },
+            {
+              "word": "blood vessels",
+              "meaning": "The tubes that carry blood around the body 🛣️",
+              "how": "Arteries and veins are blood vessels.",
+              "examples": [
+                "Blood travels along **blood vessels** like cars on roads."
+              ]
+            },
+            {
+              "word": "artery",
+              "meaning": "A blood vessel that carries blood away from the heart ➡️",
+              "how": "Arteries have thick, strong walls.",
+              "examples": [
+                "The aorta is the biggest **artery** in the body."
+              ]
+            },
+            {
+              "word": "vein",
+              "meaning": "A blood vessel that carries blood back to the heart ⬅️",
+              "how": "You can see some veins as blue-green lines under the skin of your wrist.",
+              "examples": [
+                "The vena cava is a big **vein** that brings blood back to the heart."
+              ]
+            },
+            {
+              "word": "plasma",
+              "meaning": "The yellowish, watery part of blood 💧",
+              "how": "The blood cells float in it.",
+              "examples": [
+                "**Plasma** carries food and waste around the body."
+              ]
+            },
+            {
+              "word": "platelets",
+              "meaning": "Tiny bits in the blood that stop bleeding 🩹",
+              "how": "They stick together to make a plug, called a clot, over a cut.",
+              "examples": [
+                "**Platelets** helped my cut knee stop bleeding."
+              ]
+            },
+            {
+              "word": "pulse",
+              "meaning": "The beat you can feel when the heart pumps blood through an artery 🥁",
+              "how": "Each beat of your pulse is one beat of your heart.",
+              "examples": [
+                "I felt my **pulse** at my wrist."
+              ]
+            }
+          ]
+        },
+        {
+          "id": "ob1",
+          "type": "objectives",
+          "items": [
+            "Say what the blood circulatory system does.",
+            "Name the parts of blood and the job of each.",
+            "Name the parts of the heart.",
+            "Tell the difference between arteries and veins and follow the path of blood.",
+            "Find your pulse rate.",
+            "Name some heart diseases and their causes."
+          ]
+        },
+        {
+          "id": "p1",
+          "type": "paragraph",
+          "text": "Put your hand on the left side of your chest. Can you feel a beat? That is your heart pumping blood around your body. The heart, the blood vessels and the blood work together. We call them the blood [[circulatory system]]."
+        },
+        {
+          "id": "th1",
+          "type": "think",
+          "lines": [
+            "Your body is like a big town. Buses carry people and goods along the roads to every house. What do you think carries oxygen and food to every part of your body?"
+          ]
+        },
+        {
+          "id": "t1",
+          "type": "tip",
+          "lines": [
+            "In Grade 2 you learnt that the heart is in your chest. In 4.1.1 you learnt that the lungs put oxygen into the blood. Now you will see how the blood carries it everywhere."
+          ]
+        },
+        {
+          "id": "h1",
+          "type": "heading",
+          "level": 2,
+          "text": "The body's transport system 🚌"
+        },
+        {
+          "id": "p2",
+          "type": "paragraph",
+          "text": "The circulatory system has three main parts:"
+        },
+        {
+          "id": "tb1",
+          "type": "table",
+          "headers": [
+            "Part",
+            "Like in a town",
+            "Its job"
+          ],
+          "rows": [
+            {
+              "cells": [
+                "The heart",
+                "The bus station and engine",
+                "Pumps blood around the body"
+              ]
+            },
+            {
+              "cells": [
+                "Blood vessels",
+                "The roads",
+                "Carry blood to every part of the body and back"
+              ]
+            },
+            {
+              "cells": [
+                "The blood",
+                "The buses",
+                "Carries oxygen and food to the body, and takes away waste"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "p3",
+          "type": "paragraph",
+          "text": "Blood flows through tubes called [[blood vessels]]. Blood takes oxygen from the lungs and food from the stomach to every part of the body. It picks up waste, like carbon dioxide, and takes it away to be removed."
+        },
+        {
+          "id": "ki1",
+          "type": "keyidea",
+          "text": "Heart + blood vessels + blood = the circulatory system."
+        },
+        {
+          "id": "pr1",
+          "type": "practice",
+          "q": "Which part of the circulatory system pumps the blood?",
+          "options": [
+            {
+              "text": "The heart",
+              "correct": true
+            },
+            {
+              "text": "The veins",
+              "correct": false
+            },
+            {
+              "text": "The plasma",
+              "correct": false
+            }
+          ],
+          "correctNote": "✓ Correct! The heart is a muscle that pumps blood around the body."
+        },
+        {
+          "id": "h2",
+          "type": "heading",
+          "level": 2,
+          "text": "What is blood made of? 🩸"
+        },
+        {
+          "id": "p4",
+          "type": "paragraph",
+          "text": "Blood looks like a plain red liquid, but it is made of four parts. Each part has its own job: red blood cells, white blood cells, [[platelets]] and [[plasma]]."
+        },
+        {
+          "id": "te1",
+          "type": "tapexplore",
+          "items": [
+            {
+              "key": "red",
+              "name": "Red blood cells 🔴",
+              "role": "Carry oxygen from the lungs to every part of the body. There are more of them than any other blood cell, and they make blood red.",
+              "parts": "Tiny round cells, thinner in the middle"
+            },
+            {
+              "key": "white",
+              "name": "White blood cells ⚪",
+              "role": "Fight germs. They are the body's soldiers. When germs get in, white blood cells rush there to attack them.",
+              "parts": "Bigger than red blood cells, but fewer"
+            },
+            {
+              "key": "platelets",
+              "name": "Platelets 🩹",
+              "role": "Stop bleeding. When you cut yourself, they stick together to make a clot that plugs the cut."
+            },
+            {
+              "key": "plasma",
+              "name": "Plasma 💧",
+              "role": "The yellowish, watery part. The cells float in it. It carries food, water and waste around the body.",
+              "parts": "More than half of blood is plasma"
+            }
+          ],
+          "prompt": "Tap each part of blood."
+        },
+        {
+          "id": "tb2",
+          "type": "table",
+          "headers": [
+            "Part of blood",
+            "Its job"
+          ],
+          "rows": [
+            {
+              "cells": [
+                "Red blood cells",
+                "Carry oxygen"
+              ]
+            },
+            {
+              "cells": [
+                "White blood cells",
+                "Fight germs"
+              ]
+            },
+            {
+              "cells": [
+                "Platelets",
+                "Stop bleeding"
+              ]
+            },
+            {
+              "cells": [
+                "Plasma",
+                "Carries cells, food and waste"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "th2",
+          "type": "think",
+          "lines": [
+            "Think of the last time you cut your finger. What did you see at first? What did the cut look like a day later? Which part of blood made the change?"
+          ]
+        },
+        {
+          "id": "mk1",
+          "type": "mistake",
+          "wrong": "Red blood cells are the biggest blood cells.",
+          "correct": "Red blood cells are very small. White blood cells are bigger, but there are far fewer of them."
+        },
+        {
+          "id": "h3",
+          "type": "heading",
+          "level": 3,
+          "text": "Try it: blood in a jar 🫙"
+        },
+        {
+          "id": "p5",
+          "type": "paragraph",
+          "text": "Make a model of blood with your group."
+        },
+        {
+          "id": "nm1",
+          "type": "numbers",
+          "items": [
+            "Half fill a clear jar or bottle with water. Add a few drops of yellow food colouring. This is the plasma.",
+            "Add a spoon of small red beads or red seeds. These are the red blood cells.",
+            "Add a few white beans. These are the white blood cells.",
+            "Add a pinch of small pieces of paper or glitter. These are the platelets.",
+            "Close the lid and swirl gently. Which part is there the most of?"
+          ]
+        },
+        {
+          "id": "h4",
+          "type": "heading",
+          "level": 2,
+          "text": "The heart 💓"
+        },
+        {
+          "id": "p6",
+          "type": "paragraph",
+          "text": "The [[heart]] is a muscle about the size of your fist. It sits in the middle of your chest, a little to the left, between the two lungs. It beats about 100 000 times every day and never takes a rest."
+        },
+        {
+          "id": "p7",
+          "type": "paragraph",
+          "text": "The heart has four rooms, called chambers: two upper chambers called atria, and two lower chambers called ventricles. A wall called the septum keeps the right side and the left side apart."
+        },
+        {
+          "id": "tb3",
+          "type": "table",
+          "headers": [
+            "Chamber",
+            "Where",
+            "Its job"
+          ],
+          "rows": [
+            {
+              "cells": [
+                "Right atrium",
+                "Upper right",
+                "Collects oxygen-poor blood from the body"
+              ]
+            },
+            {
+              "cells": [
+                "Right ventricle",
+                "Lower right",
+                "Pumps oxygen-poor blood to the lungs"
+              ]
+            },
+            {
+              "cells": [
+                "Left atrium",
+                "Upper left",
+                "Collects oxygen-rich blood from the lungs"
+              ]
+            },
+            {
+              "cells": [
+                "Left ventricle",
+                "Lower left",
+                "Pumps oxygen-rich blood to the whole body. It is the strongest chamber."
+              ]
+            }
+          ]
+        },
+        {
+          "id": "p8",
+          "type": "paragraph",
+          "text": "The heart also has four valves. A valve is like a one-way door: it lets blood go forward and stops it flowing backwards."
+        },
+        {
+          "id": "n1",
+          "type": "note",
+          "lines": [
+            "In heart pictures, the heart's right side is drawn on the LEFT of the page, because the picture shows a person facing you."
+          ]
+        },
+        {
+          "id": "p9",
+          "type": "paragraph",
+          "text": "Four big blood vessels join the heart:"
+        },
+        {
+          "id": "b1",
+          "type": "bullets",
+          "items": [
+            "**Vena cava**: a big vein that brings oxygen-poor blood from the body to the right atrium.",
+            "**Pulmonary artery**: takes oxygen-poor blood from the right ventricle to the lungs.",
+            "**Pulmonary vein**: brings oxygen-rich blood from the lungs to the left atrium.",
+            "**Aorta**: the biggest artery. It takes oxygen-rich blood from the left ventricle to the body."
+          ]
+        },
+        {
+          "id": "mk2",
+          "type": "mistake",
+          "wrong": "The pulmonary vein brings oxygen-poor blood into the heart.",
+          "correct": "The pulmonary vein brings oxygen-RICH blood from the lungs. The vena cava brings oxygen-poor blood from the body."
+        },
+        {
+          "id": "h5",
+          "type": "heading",
+          "level": 3,
+          "text": "Try it: squeeze like a heart 💦"
+        },
+        {
+          "id": "p10",
+          "type": "paragraph",
+          "text": "The heart works by squeezing and relaxing, again and again. Try this with a partner, outside."
+        },
+        {
+          "id": "nm2",
+          "type": "numbers",
+          "items": [
+            "Fill a small plastic packet with water and tie the top.",
+            "Make a tiny hole in one corner.",
+            "Squeeze the packet. What happens to the water?",
+            "Let go, then squeeze again. What happens each time?"
+          ]
+        },
+        {
+          "id": "p11",
+          "type": "paragraph",
+          "text": "Each squeeze pushes water out, just as each squeeze of the heart pushes blood out into the blood vessels. When the heart relaxes, it fills up with blood again."
+        },
+        {
+          "id": "pr2",
+          "type": "practice",
+          "q": "Which chamber pumps blood to the whole body?",
+          "options": [
+            {
+              "text": "Right atrium",
+              "correct": false
+            },
+            {
+              "text": "Left ventricle",
+              "correct": true
+            },
+            {
+              "text": "Right ventricle",
+              "correct": false
+            }
+          ],
+          "correctNote": "✓ Correct! The left ventricle is the strongest chamber. It pumps blood out through the aorta."
+        },
+        {
+          "id": "h6",
+          "type": "heading",
+          "level": 2,
+          "text": "Arteries and veins 🛣️"
+        },
+        {
+          "id": "p12",
+          "type": "paragraph",
+          "text": "There are two main kinds of blood vessel. An [[artery]] carries blood away from the heart. A [[vein]] brings blood back to the heart."
+        },
+        {
+          "id": "tb4",
+          "type": "table",
+          "headers": [
+            "",
+            "Arteries",
+            "Veins"
+          ],
+          "rows": [
+            {
+              "cells": [
+                "Which way?",
+                "Carry blood AWAY from the heart",
+                "Carry blood BACK to the heart"
+              ]
+            },
+            {
+              "cells": [
+                "What blood?",
+                "Mostly oxygen-rich (bright red)",
+                "Mostly oxygen-poor (dark red)"
+              ]
+            },
+            {
+              "cells": [
+                "Example",
+                "Aorta",
+                "Vena cava"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "t2",
+          "type": "tip",
+          "lines": [
+            "Remember: A for Artery, A for Away from the heart."
+          ]
+        },
+        {
+          "id": "p13",
+          "type": "paragraph",
+          "text": "Arteries split into smaller and smaller tubes that reach every part of the body. There the blood drops off oxygen and food and picks up waste. Then it flows back into the veins."
+        },
+        {
+          "id": "mk3",
+          "type": "mistake",
+          "wrong": "The blood in our veins is blue.",
+          "correct": "Blood is always red. Oxygen-poor blood is a darker red. Books colour veins blue only to make the pictures easy to read."
+        },
+        {
+          "id": "h7",
+          "type": "heading",
+          "level": 2,
+          "text": "The path of blood 🔁"
+        },
+        {
+          "id": "p14",
+          "type": "paragraph",
+          "text": "Blood goes around the body again and again in a loop. It passes through the heart twice on every trip: once on the way to the lungs, and once on the way to the body."
+        },
+        {
+          "id": "fl1",
+          "type": "flow",
+          "steps": [
+            {
+              "text": "Body → vena cava",
+              "note": "Oxygen-poor blood comes back to the heart."
+            },
+            {
+              "text": "Right atrium → right ventricle",
+              "note": "The right side of the heart collects it and pumps it."
+            },
+            {
+              "text": "Pulmonary artery → lungs",
+              "note": "In the lungs the blood drops off carbon dioxide and picks up oxygen."
+            },
+            {
+              "text": "Pulmonary vein → left atrium",
+              "note": "Oxygen-rich blood comes back to the heart."
+            },
+            {
+              "text": "Left ventricle → aorta",
+              "note": "The strongest chamber pumps it out to the body."
+            },
+            {
+              "text": "Arteries → body",
+              "note": "Oxygen and food go to every part. Then the blood goes back into the veins, and the trip starts again."
+            }
+          ]
+        },
+        {
+          "id": "h8",
+          "type": "heading",
+          "level": 3,
+          "text": "Try it: a string and bead model 🧵"
+        },
+        {
+          "id": "p15",
+          "type": "paragraph",
+          "text": "Draw a heart in the middle of a big sheet of paper, with lungs above it and a body shape below. Use red string for the arteries and blue string for the veins to make two loops: one from the heart to the lungs and back, and one from the heart to the body and back. Move a bead along the strings to show the trip of one blood cell."
+        },
+        {
+          "id": "th3",
+          "type": "think",
+          "lines": [
+            "Why do you think the heart sends blood to the lungs before it sends it to the body?"
+          ]
+        },
+        {
+          "id": "h9",
+          "type": "heading",
+          "level": 2,
+          "text": "Why is the circulatory system important? ⭐"
+        },
+        {
+          "id": "b2",
+          "type": "bullets",
+          "items": [
+            "It carries oxygen to every part of the body, including the brain.",
+            "It carries food from the stomach to the body.",
+            "It takes away waste, like carbon dioxide.",
+            "It helps fight germs, with white blood cells.",
+            "It stops bleeding, with platelets.",
+            "It spreads heat around the body, which helps keep you at the right temperature."
+          ]
+        },
+        {
+          "id": "p16",
+          "type": "paragraph",
+          "text": "If blood stops reaching the brain, even for a few minutes, the brain is badly hurt. That is why the heart never stops."
+        },
+        {
+          "id": "h10",
+          "type": "heading",
+          "level": 2,
+          "text": "Your pulse rate 🥁"
+        },
+        {
+          "id": "p17",
+          "type": "paragraph",
+          "text": "Each time the heart pumps, blood pushes through the arteries. You can feel this push in places where an artery is close to the skin, like your wrist and your neck. This beat is called your [[pulse]]."
+        },
+        {
+          "id": "p18",
+          "type": "paragraph",
+          "text": "Your pulse rate is the number of beats in one minute."
+        },
+        {
+          "id": "nm3",
+          "type": "numbers",
+          "items": [
+            "Sit quietly for a minute.",
+            "Turn one hand palm up. Put two fingers of your other hand on the inside of your wrist, below your thumb. Do not use your thumb, because it has its own pulse.",
+            "Press gently until you feel a beat.",
+            "Watch a clock with a second hand. Count the beats for 15 seconds.",
+            "Multiply your count by 4. That is your pulse rate for one minute."
+          ]
+        },
+        {
+          "id": "ex1",
+          "type": "picture",
+          "caption": "Working it out",
+          "lines": [
+            "Mutale counts 22 beats in 15 seconds.",
+            "There are 4 lots of 15 seconds in one minute.",
+            "22 × 4 = 88",
+            "Mutale's pulse rate is 88 beats per minute."
+          ]
+        },
+        {
+          "id": "t3",
+          "type": "tip",
+          "lines": [
+            "You can also count for 30 seconds and multiply by 2."
+          ]
+        },
+        {
+          "id": "tb5",
+          "type": "table",
+          "headers": [
+            "Type of heart rate",
+            "Beats in 15 seconds",
+            "Beats per minute"
+          ],
+          "rows": [
+            {
+              "cells": [
+                "Resting (sitting quietly)",
+                "",
+                ""
+              ]
+            },
+            {
+              "cells": [
+                "Active (after running for 1 minute)",
+                "",
+                ""
+              ]
+            }
+          ]
+        },
+        {
+          "id": "p19",
+          "type": "paragraph",
+          "text": "Your heart beats faster when you run or play, and when you feel excited or scared. It slows down when you rest or sleep."
+        },
+        {
+          "id": "p20",
+          "type": "paragraph",
+          "text": "Copy the table and fill it in. Your pulse is faster after running, because your muscles need more oxygen, so the heart pumps faster. When you are resting, a child your age usually has a pulse of about 70 to 110 beats a minute."
+        },
+        {
+          "id": "n2",
+          "type": "note",
+          "lines": [
+            "Doctors and nurses check your pulse, and listen to your heart with a stethoscope, to see if your heart is working well."
+          ]
+        },
+        {
+          "id": "pr3",
+          "type": "practice",
+          "q": "Bwalya counts 20 beats in 15 seconds. What is Bwalya's pulse rate?",
+          "options": [
+            {
+              "text": "35 beats per minute",
+              "correct": false
+            },
+            {
+              "text": "60 beats per minute",
+              "correct": false
+            },
+            {
+              "text": "80 beats per minute",
+              "correct": true
+            }
+          ],
+          "correctNote": "✓ Correct! 20 × 4 = 80 beats per minute."
+        },
+        {
+          "id": "h11",
+          "type": "heading",
+          "level": 2,
+          "text": "Heart diseases 🏥"
+        },
+        {
+          "id": "p21",
+          "type": "paragraph",
+          "text": "A disease of the heart is called a cardiac disease. Here are some that people get in our communities:"
+        },
+        {
+          "id": "tb6",
+          "type": "table",
+          "headers": [
+            "Disease",
+            "What happens"
+          ],
+          "rows": [
+            {
+              "cells": [
+                "Heart failure",
+                "The heart is weak and does not pump as well as it should. The person feels very tired and short of breath."
+              ]
+            },
+            {
+              "cells": [
+                "Coronary heart disease",
+                "The blood vessels that feed the heart muscle get blocked with fat. This can cause a heart attack."
+              ]
+            },
+            {
+              "cells": [
+                "Rheumatic heart disease",
+                "A sore throat that is not treated can harm the heart's valves."
+              ]
+            },
+            {
+              "cells": [
+                "Heart defects",
+                "Some babies are born with a hole in the heart or a valve that is too small."
+              ]
+            }
+          ]
+        },
+        {
+          "id": "h12",
+          "type": "heading",
+          "level": 3,
+          "text": "What causes heart diseases? 🍩"
+        },
+        {
+          "id": "te2",
+          "type": "tapexplore",
+          "items": [
+            {
+              "key": "diet",
+              "name": "Unhealthy diet 🍟",
+              "role": "Too much fat, sugar and salt. Fat can build up inside the blood vessels and make them narrow, so the heart has to work harder."
+            },
+            {
+              "key": "tobacco",
+              "name": "Tobacco 🚬",
+              "role": "Smoking damages the blood vessels and makes them stiff. Even breathing other people's smoke is harmful."
+            },
+            {
+              "key": "alcohol",
+              "name": "Alcohol abuse 🍺",
+              "role": "Drinking too much alcohol weakens the heart muscle over time."
+            },
+            {
+              "key": "diabetes",
+              "name": "Diabetes 🩸",
+              "role": "The body cannot control the sugar in the blood. Too much sugar damages the blood vessels."
+            },
+            {
+              "key": "pressure",
+              "name": "High blood pressure 📈",
+              "role": "The blood pushes too hard against the vessel walls. Over time the heart and vessels wear out."
+            },
+            {
+              "key": "exercise",
+              "name": "Not exercising 🛋️",
+              "role": "Sitting all day makes the heart weak. Playing and moving make it strong."
+            }
+          ],
+          "prompt": "Tap each cause."
+        },
+        {
+          "id": "h13",
+          "type": "heading",
+          "level": 3,
+          "text": "Keep your heart healthy 💚"
+        },
+        {
+          "id": "b3",
+          "type": "bullets",
+          "items": [
+            "Eat fruit, vegetables, beans and nshima. Eat fewer sweets, fizzy drinks and fried snacks.",
+            "Play, run, skip and dance every day.",
+            "Say NO to cigarettes, alcohol and drugs.",
+            "Drink clean water.",
+            "If you have a sore throat that does not get better, go to the clinic."
+          ]
+        },
+        {
+          "id": "n3",
+          "type": "note",
+          "lines": [
+            "Say NO to drugs and harmful substances. They damage your heart and your body."
+          ]
+        },
+        {
+          "id": "h14",
+          "type": "heading",
+          "level": 2,
+          "text": "Key words 🔑"
+        },
+        {
+          "id": "kt1",
+          "type": "keyterms",
+          "rows": [
+            {
+              "term": "Circulatory system",
+              "def": "The heart, blood vessels and blood"
+            },
+            {
+              "term": "Artery",
+              "def": "Carries blood away from the heart"
+            },
+            {
+              "term": "Vein",
+              "def": "Carries blood back to the heart"
+            },
+            {
+              "term": "Red blood cells",
+              "def": "Carry oxygen"
+            },
+            {
+              "term": "White blood cells",
+              "def": "Fight germs"
+            },
+            {
+              "term": "Platelets",
+              "def": "Stop bleeding"
+            },
+            {
+              "term": "Plasma",
+              "def": "The watery part of blood"
+            },
+            {
+              "term": "Pulse rate",
+              "def": "The number of heartbeats in one minute"
+            }
+          ]
+        },
+        {
+          "id": "su1",
+          "type": "summary",
+          "items": [
+            "The circulatory system is the heart, the blood vessels and the blood.",
+            "Blood has red cells (carry oxygen), white cells (fight germs), platelets (stop bleeding) and plasma (carries everything).",
+            "The heart has four chambers: two atria at the top and two ventricles at the bottom.",
+            "Arteries carry blood away from the heart. Veins bring it back.",
+            "To find your pulse rate, count beats for 15 seconds and multiply by 4.",
+            "Unhealthy food, tobacco, alcohol, diabetes and high blood pressure can cause heart disease."
+          ]
+        },
+        {
+          "id": "h15",
+          "type": "heading",
+          "level": 2,
+          "text": "Check yourself ✅"
+        },
+        {
+          "id": "sc1",
+          "type": "sectioncheck",
+          "q": "Which part of blood fights germs?",
+          "options": [
+            {
+              "text": "Red blood cells",
+              "correct": false
+            },
+            {
+              "text": "White blood cells",
+              "correct": true
+            },
+            {
+              "text": "Platelets",
+              "correct": false
+            }
+          ],
+          "remediation": {
+            "explain": "White blood cells are the body's soldiers. They attack germs.",
+            "example": "When you have a cut that gets dirty, white blood cells rush there.",
+            "retryQ": "Try again: Which part of blood carries oxygen?",
+            "retryOptions": [
+              {
+                "text": "Red blood cells",
+                "correct": true
+              },
+              {
+                "text": "Plasma",
+                "correct": false
+              },
+              {
+                "text": "Platelets",
+                "correct": false
+              }
+            ],
+            "retryHint": "Hint: they make blood red."
+          }
+        },
+        {
+          "id": "sc2",
+          "type": "sectioncheck",
+          "q": "Which blood vessels carry blood away from the heart?",
+          "options": [
+            {
+              "text": "Veins",
+              "correct": false
+            },
+            {
+              "text": "Arteries",
+              "correct": true
+            },
+            {
+              "text": "Bronchi",
+              "correct": false
+            }
+          ],
+          "remediation": {
+            "explain": "A for Artery, A for Away. Veins bring blood back.",
+            "example": "The aorta is an artery. It takes blood from the heart to the body.",
+            "retryQ": "Try again: The vena cava brings blood back to the heart. It is a …",
+            "retryOptions": [
+              {
+                "text": "vein",
+                "correct": true
+              },
+              {
+                "text": "artery",
+                "correct": false
+              },
+              {
+                "text": "valve",
+                "correct": false
+              }
+            ],
+            "retryHint": "Hint: blood coming BACK travels in veins."
+          }
+        },
+        {
+          "id": "sc3",
+          "type": "sectioncheck",
+          "q": "What is the job of the valves in the heart?",
+          "options": [
+            {
+              "text": "To make blood red",
+              "correct": false
+            },
+            {
+              "text": "To stop blood flowing backwards",
+              "correct": true
+            },
+            {
+              "text": "To fight germs",
+              "correct": false
+            }
+          ],
+          "remediation": {
+            "explain": "A valve is like a one-way door. Blood can go forward but not back.",
+            "example": "When a valve is damaged, blood can leak backwards and the heart has to work harder.",
+            "retryQ": "Try again: How many chambers does the heart have?",
+            "retryOptions": [
+              {
+                "text": "Two",
+                "correct": false
+              },
+              {
+                "text": "Four",
+                "correct": true
+              },
+              {
+                "text": "Six",
+                "correct": false
+              }
+            ],
+            "retryHint": "Hint: two atria and two ventricles."
+          }
+        },
+        {
+          "id": "sc4",
+          "type": "sectioncheck",
+          "q": "Mapalo counts 25 beats in 15 seconds. What is the pulse rate?",
+          "options": [
+            {
+              "text": "50 beats per minute",
+              "correct": false
+            },
+            {
+              "text": "75 beats per minute",
+              "correct": false
+            },
+            {
+              "text": "100 beats per minute",
+              "correct": true
+            }
+          ],
+          "remediation": {
+            "explain": "Multiply the 15-second count by 4: 25 × 4 = 100.",
+            "example": "18 beats in 15 seconds → 18 × 4 = 72 beats per minute.",
+            "retryQ": "Try again: Chola counts 40 beats in 30 seconds. What is the pulse rate?",
+            "retryOptions": [
+              {
+                "text": "80 beats per minute",
+                "correct": true
+              },
+              {
+                "text": "70 beats per minute",
+                "correct": false
+              },
+              {
+                "text": "160 beats per minute",
+                "correct": false
+              }
+            ],
+            "retryHint": "Hint: a 30-second count is multiplied by 2."
+          }
+        },
+        {
+          "id": "qc1",
+          "type": "quickcheck",
+          "level": "Easy",
+          "q": "Name the three main parts of the circulatory system.",
+          "a": "The heart, the blood vessels and the blood."
+        },
+        {
+          "id": "qc2",
+          "type": "quickcheck",
+          "level": "Easy",
+          "q": "What do platelets do?",
+          "a": "They stop bleeding by making a clot over a cut."
+        },
+        {
+          "id": "qc3",
+          "type": "quickcheck",
+          "level": "Medium",
+          "q": "Why does your pulse get faster when you run?",
+          "a": "Your muscles need more oxygen, so the heart pumps faster to carry more blood to them."
+        },
+        {
+          "id": "qc4",
+          "type": "quickcheck",
+          "level": "Medium",
+          "q": "Name two things that can cause heart disease.",
+          "a": "Any two of: unhealthy diet, tobacco, alcohol abuse, diabetes, high blood pressure, not exercising."
+        },
+        {
+          "id": "qc5",
+          "type": "quickcheck",
+          "level": "Hard",
+          "q": "Why does blood go to the lungs before it goes to the body?",
+          "a": "Blood coming back from the body has little oxygen. It goes to the lungs to pick up oxygen and drop off carbon dioxide, then the heart pumps the oxygen-rich blood to the body."
+        },
+        {
+          "id": "qz1",
+          "type": "quiz",
+          "quizKey": "4.1.2 The Blood Circulatory System",
+          "quizTitle": "4.1.2 The Blood Circulatory System — Practice Quiz",
+          "questionCount": 10
+        },
+        {
+          "id": "xm1",
+          "type": "exam",
+          "q": "Exam alert: expect to name the parts of blood and their jobs, the four chambers of the heart, the difference between arteries and veins, and to work out a pulse rate.",
+          "a": "Red cells: oxygen. White cells: germs. Platelets: bleeding. Plasma: carries. Arteries away, veins back. Pulse = count in 15 seconds × 4."
+        }
+      ]
+    }
+  ],
+  "quizzes": {
+    "4.1.1 The Respiratory System": [
+      {
+        "q": "What is another name for the trachea?",
+        "options": [
+          "Voice box",
+          "Windpipe",
+          "Food pipe",
+          "Lung"
+        ],
+        "answer": 1,
+        "explanation": "The trachea is the windpipe. It carries air down to the chest.",
+        "image": ""
+      },
+      {
+        "q": "Which gas does our body need from the air we breathe in?",
+        "options": [
+          "Carbon dioxide",
+          "Smoke",
+          "Oxygen",
+          "Steam"
+        ],
+        "answer": 2,
+        "explanation": "We breathe in oxygen. Every part of the body needs it.",
+        "image": ""
+      },
+      {
+        "q": "Which part is a sheet of muscle under the lungs?",
+        "options": [
+          "Diaphragm",
+          "Bronchi",
+          "Nose",
+          "Trachea"
+        ],
+        "answer": 0,
+        "explanation": "The diaphragm moves down and up to help us breathe.",
+        "image": ""
+      },
+      {
+        "q": "Which list shows the path of air when we breathe in?",
+        "options": [
+          "Nose, lungs, trachea, bronchi",
+          "Trachea, nose, bronchi, lungs",
+          "Nose, bronchi, lungs, trachea",
+          "Nose, trachea, bronchi, lungs"
+        ],
+        "answer": 3,
+        "explanation": "Air goes nose → trachea → bronchi → lungs.",
+        "image": ""
+      },
+      {
+        "q": "What happens to the lungs when we breathe in?",
+        "options": [
+          "They fill with air",
+          "They get smaller",
+          "They stop working",
+          "They fill with blood"
+        ],
+        "answer": 0,
+        "explanation": "When we breathe in, the chest gets bigger and the lungs fill with air.",
+        "image": ""
+      },
+      {
+        "q": "Which disease makes a person wheeze because the small tubes in the lungs get narrow?",
+        "options": [
+          "Tuberculosis",
+          "Asthma",
+          "Influenza",
+          "Common cold"
+        ],
+        "answer": 1,
+        "explanation": "In asthma the small tubes get narrow and swollen.",
+        "image": ""
+      },
+      {
+        "q": "A cough that lasts more than two weeks, with sweating at night, can be a sign of",
+        "options": [
+          "TB",
+          "asthma",
+          "a cold",
+          "hiccups"
+        ],
+        "answer": 0,
+        "explanation": "These are signs of TB. The person should go to a clinic to be tested.",
+        "image": ""
+      },
+      {
+        "q": "What is the best way to cover a cough?",
+        "options": [
+          "Into your hands",
+          "Into your elbow",
+          "Into the air",
+          "Into a friend's shirt"
+        ],
+        "answer": 1,
+        "explanation": "Coughing into your elbow keeps germs off your hands.",
+        "image": ""
+      },
+      {
+        "q": "Why is it dangerous to sleep with a burning mbaula in a closed room?",
+        "options": [
+          "It makes too much light",
+          "Its smoke has a poison gas you cannot see or smell",
+          "It makes the room cold",
+          "It uses up the water"
+        ],
+        "answer": 1,
+        "explanation": "Charcoal smoke has a poison gas. Never sleep with a burning mbaula in a closed room.",
+        "image": ""
+      },
+      {
+        "q": "How do trees help our lungs?",
+        "options": [
+          "They give out smoke",
+          "They take in oxygen",
+          "They give out oxygen",
+          "They make the air dusty"
+        ],
+        "answer": 2,
+        "explanation": "Trees take in carbon dioxide and give out oxygen, which helps keep the air clean.",
+        "image": ""
+      }
+    ],
+    "4.1.2 The Blood Circulatory System": [
+      {
+        "q": "What are the three main parts of the circulatory system?",
+        "options": [
+          "Nose, trachea and lungs",
+          "Heart, blood vessels and blood",
+          "Stomach, liver and kidneys",
+          "Brain, nerves and muscles"
+        ],
+        "answer": 1,
+        "explanation": "The heart pumps, the blood vessels carry, and the blood transports.",
+        "image": ""
+      },
+      {
+        "q": "Which part of blood carries oxygen?",
+        "options": [
+          "White blood cells",
+          "Platelets",
+          "Plasma",
+          "Red blood cells"
+        ],
+        "answer": 3,
+        "explanation": "Red blood cells carry oxygen from the lungs to the body.",
+        "image": ""
+      },
+      {
+        "q": "Which part of blood helps to stop bleeding?",
+        "options": [
+          "Platelets",
+          "Red blood cells",
+          "Plasma",
+          "White blood cells"
+        ],
+        "answer": 0,
+        "explanation": "Platelets stick together to make a clot.",
+        "image": ""
+      },
+      {
+        "q": "What is plasma?",
+        "options": [
+          "A type of germ",
+          "The yellowish, watery part of blood",
+          "A chamber of the heart",
+          "A blood vessel"
+        ],
+        "answer": 1,
+        "explanation": "Plasma is the watery part of blood. The cells float in it.",
+        "image": ""
+      },
+      {
+        "q": "Which blood vessels carry blood away from the heart?",
+        "options": [
+          "Veins",
+          "Capillaries",
+          "Arteries",
+          "Bronchi"
+        ],
+        "answer": 2,
+        "explanation": "A for Artery, A for Away from the heart.",
+        "image": ""
+      },
+      {
+        "q": "Which chamber of the heart pumps blood to the whole body?",
+        "options": [
+          "Left ventricle",
+          "Right atrium",
+          "Left atrium",
+          "Right ventricle"
+        ],
+        "answer": 0,
+        "explanation": "The left ventricle is the strongest chamber. It pumps blood into the aorta.",
+        "image": ""
+      },
+      {
+        "q": "What do the valves in the heart do?",
+        "options": [
+          "Make blood",
+          "Fight germs",
+          "Stop blood flowing backwards",
+          "Carry oxygen"
+        ],
+        "answer": 2,
+        "explanation": "Valves are like one-way doors.",
+        "image": ""
+      },
+      {
+        "q": "Where does blood pick up oxygen?",
+        "options": [
+          "In the lungs",
+          "In the stomach",
+          "In the legs",
+          "In the brain"
+        ],
+        "answer": 0,
+        "explanation": "The pulmonary artery takes blood to the lungs, where it picks up oxygen.",
+        "image": ""
+      },
+      {
+        "q": "Natasha counts 20 beats in 15 seconds. What is her pulse rate in one minute?",
+        "options": [
+          "35",
+          "60",
+          "80",
+          "100"
+        ],
+        "answer": 2,
+        "explanation": "20 × 4 = 80 beats per minute.",
+        "image": ""
+      },
+      {
+        "q": "Which of these can cause heart disease?",
+        "options": [
+          "Eating fruit",
+          "Smoking tobacco",
+          "Drinking clean water",
+          "Playing football"
+        ],
+        "answer": 1,
+        "explanation": "Tobacco damages the blood vessels and the heart.",
+        "image": ""
+      }
+    ]
+  }
+}

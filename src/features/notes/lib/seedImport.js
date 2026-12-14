@@ -5,6 +5,11 @@
 // publishes each note's practice quiz where one exists, and links them.
 // Idempotent per note via seedKey. Each note carries its own subject/grade.
 //
+// The same button also brings in the Grade 4 new-curriculum notes
+// (seed/grade4Seed.json, OPEN_NOTE_GRADES in config/curriculum.js). They are
+// a bundle of their own so the Grade 7 bundle and its pinned counts stay as
+// they are; the two are walked as one list, Grade 7 first.
+//
 // Reuses the app's gated write paths:
 //   - questions: standalone item → CSV row → rowToQuestion (same as /admin/import/csv)
 //   - quiz doc:  createQuiz (quizWriteSchema-validated), published directly (admin)
@@ -12,7 +17,8 @@
 // Quiz/diagram images resolve to /notes/<file> (committed in public/notes/);
 // note pictures are stored as the full site address of that file.
 
-import seed from '../seed/grade7Seed.json'
+import grade7Seed from '../seed/grade7Seed.json'
+import grade4Seed from '../seed/grade4Seed.json'
 import { rowToQuestion } from '../../../utils/csvQuizImport'
 import { isReaderNote } from '../reader/readerCore'
 import { SITE_ORIGIN } from '../../../utils/runtime'
@@ -31,6 +37,13 @@ import { withWebNotePictures } from './noteImageCore'
  * the import the day it is rewritten in the reader format.
  */
 const importable = (note) => isReaderNote(note?.blocks)
+
+/** Every bundle the button imports, as one. Quiz banks are keyed by note
+ *  title, and no two bundles share a title (test:grade4-seed checks). */
+const seed = {
+  notes: [...(grade7Seed.notes || []), ...(grade4Seed.notes || [])],
+  quizzes: { ...grade7Seed.quizzes, ...grade4Seed.quizzes },
+}
 
 /** Counts for the pre-import confirmation. */
 export function seedSummary() {

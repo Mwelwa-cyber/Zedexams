@@ -16,7 +16,7 @@ import { useNavigate, useParams, Navigate, useSearchParams } from 'react-router-
 import '../../../shared/styles/learnerTheme.css'
 import { useOfflineNote } from '../hooks/useOfflineNote'
 import { useRecordNoteProgress } from '../hooks/useRecordNoteProgress'
-import { NOTE_FORMAT } from '../../../config/curriculum'
+import { NOTE_FORMAT, isOpenNoteGrade } from '../../../config/curriculum'
 import ReaderEngine from '../reader/ReaderEngine'
 import { assignRevealSteps, isReaderNote } from '../reader/readerCore'
 import { useEntitlements } from '../../../services/entitlements'
@@ -93,11 +93,13 @@ function NoteRead({ id }) {
 
   // Free preview: a learner without a paid plan reads the first sections and
   // meets the lock at the end of them (NOTES_CONTINUE). `planState.unlocked`
-  // already covers paid, grace, lifetime and staff accounts.
+  // already covers paid, grace, lifetime and staff accounts. New-curriculum
+  // notes (OPEN_NOTE_GRADES) are free for everyone, so they never lock.
   const fullMaxStep = useMemo(() => (studyData ? assignRevealSteps(studyData).maxStep : 0), [studyData])
+  const openNote = isOpenNoteGrade(note?.grade)
   const preview = useMemo(
-    () => resolveNotePreview(fullMaxStep, planState?.unlocked),
-    [fullMaxStep, planState?.unlocked],
+    () => resolveNotePreview(fullMaxStep, planState?.unlocked || openNote),
+    [fullMaxStep, planState?.unlocked, openNote],
   )
 
   // The sections this learner may pace through (a locked note stops at
@@ -227,7 +229,7 @@ function NoteRead({ id }) {
 
   // The one learner reading experience: the prototype reader engine.
   if (note.noteFormat === NOTE_FORMAT.STUDY && isReaderNote(studyData)) {
-    const kicker = [note.subject, note.grade ? `GRADE ${note.grade}` : null]
+    const kicker = [note.subject, note.grade ? `GRADE ${note.grade}` : null, openNote ? 'New curriculum' : null]
       .filter(Boolean).join(' · ').toUpperCase()
     return (
       <>

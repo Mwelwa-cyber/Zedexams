@@ -83,6 +83,24 @@ export const LEARNER_GRADES = Object.freeze([7])
 export const isLearnerGrade = (grade) => LEARNER_GRADES.includes(Number(grade))
 
 /**
+ * OPEN_NOTE_GRADES — grades whose study notes are written for the NEW
+ * curriculum (Zambia's competence-based curriculum, CBC) and are open to
+ * EVERY learner, free, whatever grade the learner signed up for.
+ *
+ * This does not open the grade to learners (that is `LEARNER_GRADES`): no
+ * learner can pick Grade 4 at sign-up because of this list. It only means
+ *   - the learner Notes hub shows these notes on a "New curriculum notes"
+ *     shelf beside the learner's own grade's subjects,
+ *   - the reader shows them in full with no plan lock and a NEW CURRICULUM
+ *     label, and
+ *   - the teacher Notes & Guides page lists the grade.
+ */
+export const OPEN_NOTE_GRADES = Object.freeze([4])
+
+/** Are this grade's notes new-curriculum notes open to every learner? */
+export const isOpenNoteGrade = (grade) => OPEN_NOTE_GRADES.includes(Number(grade))
+
+/**
  * A grade that exists in the catalogue but has not opened to learners yet.
  * Drives the waitlist screen's "Grade 5 is coming soon" copy.
  */
