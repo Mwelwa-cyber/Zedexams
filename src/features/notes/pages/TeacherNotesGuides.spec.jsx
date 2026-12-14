@@ -9,7 +9,9 @@
  *   • only reader-format notes are listed (the learner hub's rule), in
  *     topic order;
  *   • the note's practice quiz is offered to teachers as printable PDFs
- *     (TeacherQuizTools), never as the learner's timed "Take the quiz" link.
+ *     (TeacherQuizTools), never as the learner's timed "Take the quiz" link;
+ *   • the Page picker (Plain / Lines / Squares) starts on Lines and sets the
+ *     paper of both tabs, through the learner reader's own page setting.
  */
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
@@ -47,6 +49,8 @@ function renderPage() {
 
 describe('TeacherNotesGuides', () => {
   beforeEach(() => {
+    // The Page picker is a device setting; start every test on the default.
+    window.localStorage.clear()
     notes = [
       asDoc('g7sci_ss_1_1', 'democracy'),
       { id: 'flat', title: '0.1 Old flat note', subject: 'Social Studies', grade: '7', blocks: [{ type: 'paragraph', text: 'old' }] },
@@ -125,5 +129,32 @@ describe('TeacherNotesGuides', () => {
     expect(screen.getByRole('button', { name: 'Download answer key (PDF)' })).toBeTruthy()
     expect(screen.getByRole('button', { name: 'Try it as a learner' })).toBeTruthy()
     expect(screen.queryByRole('link', { name: /Take the/ })).toBeNull()
+  })
+
+  it('starts both tabs on lined paper, like the learner reader', async () => {
+    renderPage()
+    await screen.findByText('Rule by the people')
+    const picker = screen.getByRole('radiogroup', { name: 'Page' })
+    expect(within(picker).getByRole('radio', { name: 'Lines' }).getAttribute('aria-checked')).toBe('true')
+    expect(screen.getByTestId('guide-paper').getAttribute('data-paper')).toBe('lines')
+  })
+
+  it('changes the paper of both tabs from the Page picker, and remembers it', async () => {
+    renderPage()
+    await screen.findByText('Rule by the people')
+    const picker = screen.getByRole('radiogroup', { name: 'Page' })
+
+    fireEvent.click(within(picker).getByRole('radio', { name: 'Squares' }))
+    expect(screen.getByTestId('guide-paper').getAttribute('data-paper')).toBe('squares')
+    fireEvent.click(screen.getByRole('tab', { name: 'Learner Notes' }))
+    expect(screen.getByTestId('note-paper').className).toContain('rp-page-squares')
+
+    fireEvent.click(within(picker).getByRole('radio', { name: 'Plain' }))
+    expect(screen.queryByTestId('note-paper')).toBeNull()
+    fireEvent.click(screen.getByRole('tab', { name: 'Teacher\'s Guide' }))
+    expect(screen.getByTestId('guide-paper').getAttribute('data-paper')).toBe('plain')
+
+    // The learner reader's own setting, kept on this device.
+    expect(JSON.parse(window.localStorage.getItem('zx:noteReading')).page).toBe('plain')
   })
 })
