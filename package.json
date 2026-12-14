@@ -802,6 +802,8 @@
     "test:note-image-core": "node src/features/notes/lib/noteImageCore.test.js",
     "test:reading-prefs": "node src/features/notes/reader/readingPrefsCore.test.js",
     "test:hub-terms": "node src/features/notes/lib/hubTerms.test.js",
+    "test:notes-topic-list": "node src/features/notes/lib/topicList.test.js",
+    "test:reading-resume": "node src/features/notes/lib/readingResume.test.js",
     "test:note-meta": "node src/features/notes/lib/noteMeta.test.js",
     "test:note-import": "node functions/noteImport.test.js",
     "test:note-import-client": "node src/features/notes/lib/noteImport.test.js",

@@ -344,6 +344,33 @@
 }
 .lhx-saved-note .lhx-btn { background: var(--lhx-card); color: var(--lhx-indigo-text); box-shadow: var(--lhx-shadow); }
 
+/* Learn, re-opened part-way: "carry on where you stopped, or start
+   over?" with a one-line recap of the last section read. */
+.lhx-resume {
+  background: var(--lhx-card); border-radius: 18px; box-shadow: var(--lhx-shadow);
+  padding: 16px 16px 14px; margin: 6px 0 18px;
+}
+.lhx-resume-kicker {
+  font-size: 11.5px; font-weight: 900; letter-spacing: 0.06em; text-transform: uppercase;
+  color: var(--lhx-indigo-text); margin-bottom: 6px;
+}
+.lhx-resume-where { font-size: 15px; font-weight: 700; line-height: 1.4; margin: 0 0 8px; }
+.lhx-resume-recap {
+  font-size: 13.5px; line-height: 1.5; color: var(--lhx-muted); margin: 0 0 14px;
+  padding: 10px 12px; border-radius: 12px; background: var(--lhx-indigo-soft);
+}
+.lhx-resume-recap span { font-weight: 800; color: var(--lhx-indigo-text); }
+.lhx-resume-actions { display: flex; flex-direction: column; gap: 8px; }
+
+/* End of the Learn pass: offer the note's own quiz. */
+.lhx-end-quiz {
+  background: var(--lhx-card); border-radius: 18px; box-shadow: var(--lhx-shadow);
+  padding: 16px; margin: 6px 0 12px; text-align: center;
+}
+.lhx-end-quiz-title { font-size: 16px; font-weight: 900; margin-bottom: 4px; }
+.lhx-end-quiz-sub { font-size: 13px; color: var(--lhx-muted); margin: 0 0 12px; }
+.lhx-end-quiz .lhx-btn { text-decoration: none; }
+
 /* "Practice these later" — Revise's collapsed exercises. Quiet by
    design: revision is a reading pass, so this must not compete with
    the note body for attention. */

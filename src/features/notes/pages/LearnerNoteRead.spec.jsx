@@ -30,8 +30,22 @@ vi.mock('../hooks/useOfflineNote', () => ({
   fetchNoteForCache: vi.fn(),
 }))
 vi.mock('../hooks/useRecordNoteProgress', () => ({
-  useRecordNoteProgress: (note) => recordProgress(note),
+  useRecordNoteProgress: (note, opts) => recordProgress(note, opts),
 }))
+// Where the learner stopped. The device marker is the real one
+// (localStorage); the account's record is `mockRemote`.
+let mockRemote = null
+const recordStep = vi.fn()
+vi.mock('../hooks/useNoteResume', async () => {
+  const { writeLearnStep } = await vi.importActual('../lib/learnStep')
+  return {
+    useNoteResume: (id) => ({
+      remote: mockRemote,
+      settled: true,
+      recordStep: (step, maxStep) => { writeLearnStep(id, step); recordStep(step, maxStep) },
+    }),
+  }
+})
 // Paid by default; individual tests flip it to exercise the free preview.
 let mockUnlocked = true
 vi.mock('../../../services/entitlements', () => ({
@@ -78,6 +92,8 @@ function renderAt(path) {
 
 /** The note passed to the progress recorder on the latest render. */
 const trackedNote = () => recordProgress.mock.calls.at(-1)?.[0]
+/** The paced-reading state passed with it: sections reached / total. */
+const trackedPaced = () => recordProgress.mock.calls.at(-1)?.[1]?.paced
 
 describe('LearnerNoteRead — load failure vs a removed note', () => {
   afterEach(() => { mockNoteState = null })
@@ -209,5 +225,91 @@ describe('LearnerNoteRead — up next', () => {
     expect(await screen.findByRole('region', { name: /unlock the rest of this note/i })).toBeInTheDocument()
     expect(screen.queryByTestId('note-up-next')).toBeNull()
     expect(nextSubjectNote).not.toHaveBeenCalled()
+  })
+})
+
+describe('LearnerNoteRead — carry on where you stopped', () => {
+  beforeEach(() => {
+    recordProgress.mockClear()
+    recordStep.mockClear()
+    window.localStorage.clear()
+    mockUnlocked = true
+    mockRemote = null
+  })
+  afterEach(() => { mockNoteState = null; mockRemote = null })
+
+  it('asks a learner who stopped part-way, with a recap of the last section read', () => {
+    window.localStorage.setItem('zedexams:note-learn-step:note-1', '1')
+    renderAt('/notes/note-1')
+    const prompt = screen.getByTestId('resume-prompt')
+    expect(prompt).toHaveTextContent(/welcome back/i)
+    expect(prompt).toHaveTextContent(/section 1 of 3/i)
+    expect(prompt).toHaveTextContent(/Coordinating — joining equals/)
+    // The sections stay closed until they choose.
+    expect(screen.queryByRole('button', { name: /^continue/i })).toBeNull()
+  })
+
+  it('carries on from the next section', () => {
+    window.localStorage.setItem('zedexams:note-learn-step:note-1', '1')
+    renderAt('/notes/note-1')
+    fireEvent.click(screen.getByRole('button', { name: /carry on from section 2/i }))
+    expect(screen.queryByTestId('resume-prompt')).toBeNull()
+    expect(screen.getByRole('heading', { name: /Coordinating — joining equals/ })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /^continue/i })).toBeInTheDocument()
+  })
+
+  it('starts over from the top', () => {
+    window.localStorage.setItem('zedexams:note-learn-step:note-1', '2')
+    renderAt('/notes/note-1')
+    fireEvent.click(screen.getByRole('button', { name: /start over/i }))
+    expect(screen.queryByTestId('resume-prompt')).toBeNull()
+    expect(screen.queryByRole('heading', { name: /Coordinating — joining equals/ })).toBeNull()
+    expect(screen.getByRole('button', { name: /let's begin/i })).toBeInTheDocument()
+  })
+
+  it('follows the learner from another device: the account says section 2', () => {
+    mockRemote = { status: 'in-progress', step: 2, maxStep: 3, percent: 66 }
+    renderAt('/notes/note-1')
+    expect(screen.getByTestId('resume-prompt')).toHaveTextContent(/section 2 of 3/i)
+  })
+
+  it('a finished note opens from the top without asking', () => {
+    window.localStorage.setItem('zedexams:note-learn-step:note-1', '2')
+    mockRemote = { status: 'completed', step: 3, maxStep: 3, percent: 100 }
+    renderAt('/notes/note-1')
+    expect(screen.queryByTestId('resume-prompt')).toBeNull()
+  })
+
+  it('does not ask in Revise', () => {
+    window.localStorage.setItem('zedexams:note-learn-step:note-1', '1')
+    renderAt('/notes/note-1?mode=revise')
+    expect(screen.queryByTestId('resume-prompt')).toBeNull()
+  })
+
+  it('records each section reached, and allows Learned only once the last is revealed', () => {
+    renderAt('/notes/note-1')
+    expect(trackedPaced()).toEqual({ reached: 0, maxStep: 3 })
+    fireEvent.click(screen.getByRole('button', { name: /let's begin/i }))
+    fireEvent.click(screen.getByRole('button', { name: /^continue/i }))
+    expect(recordStep.mock.calls.map((c) => c[0])).toEqual([1, 2])
+    expect(trackedPaced()).toEqual({ reached: 2, maxStep: 3 })
+    fireEvent.click(screen.getByRole('button', { name: /^continue/i }))
+    expect(trackedPaced()).toEqual({ reached: 3, maxStep: 3 })
+  })
+
+  it('offers the note\'s quiz at the end', () => {
+    mockNoteState = {
+      note: { ...NOTE, blocks: [...CONJUNCTIONS_BLOCKS, { id: 'qz', type: 'quiz', quizId: 'quiz-9', quizTitle: 'Conjunctions quiz', questionCount: 5 }] },
+      loading: false,
+      error: null,
+    }
+    renderAt('/notes/note-1')
+    expect(screen.queryByTestId('end-quiz')).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: /let's begin/i }))
+    fireEvent.click(screen.getByRole('button', { name: /^continue/i }))
+    fireEvent.click(screen.getByRole('button', { name: /^continue/i }))
+    const card = screen.getByTestId('end-quiz')
+    expect(card).toHaveTextContent(/you finished this note/i)
+    expect(card.querySelector('a')).toHaveAttribute('href', '/quiz/quiz-9')
   })
 })

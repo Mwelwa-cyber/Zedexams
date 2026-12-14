@@ -8,7 +8,10 @@
 //   /notes                       → the subjects that have notes
 //   /notes?subject=science       → Term 1 / 2 / 3 tabs for that subject,
 //                                  and the chosen term's notes
-//   tap a note                   → the reader, in Revise mode
+//   tap a note                   → the reader: Learn for a topic not
+//                                  learned yet (the guided read, the only
+//                                  mode that records progress), Revise
+//                                  for one already learned
 //
 // The page used to be one long list of every subject's notes. With the
 // Grade 7 English, Science and Maths sets published it ran to dozens of
@@ -30,6 +33,13 @@
 //
 // Search still runs across every subject and term at once — it is the
 // quick way to a topic whose term the learner does not know.
+//
+// The term's list is design A (chosen by the owner, 2026-12-14): topics
+// in textbook order (1.1 first — Firestore hands them over newest
+// published first), a progress bar for the term, a number badge and a
+// real state per topic (Learned / Started · N% / Not started) with the
+// learner's best score on the topic's quiz, and a labelled Save button
+// for offline in place of a bare ⬇ glyph (lib/topicList.js).
 import { useEffect, useMemo, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import '../../../shared/styles/learnerTheme.css'
@@ -38,7 +48,10 @@ import { useLearnerProfile } from '../hooks/useLearnerProfile'
 import { useLearnerNotes } from '../hooks/useLearnerNotes'
 import { useNoteProgressMap } from '../hooks/useNoteProgressMap'
 import { useDownloadedNotes } from '../hooks/useDownloadedNotes'
-import { NOTE_PROGRESS_STATUS } from '../lib/progress'
+import { useNoteQuizScores } from '../hooks/useNoteQuizScores'
+import {
+  quizIdsOfBlocks, quizScoreLabel, sortTopicRows, splitTopicTitle, termProgress, topicHref, topicState,
+} from '../lib/topicList'
 import { fetchNoteForCache } from '../hooks/useOfflineNote'
 import { downloadForOffline } from '../../../offline/contentCache.js'
 import { buildNoteSearchText, isReaderNote, matchesNoteSearch, reviseMinutes } from '../reader/readerCore'
@@ -123,6 +136,7 @@ export function LearnerNotesList() {
 
   const { allNotes, loading, error, reload } = useLearnerNotes({ grade })
   const { progressById } = useNoteProgressMap()
+  const quizScores = useNoteQuizScores()
   const { downloadedIds, refresh: refreshDownloads } = useDownloadedNotes()
   const { order, settled: orderSettled } = useSubjectOrder()
 
@@ -146,7 +160,7 @@ export function LearnerNotesList() {
           icon: subjectIcon(note.subject),
           title: note.title,
           minutes: reviseMinutes(blocks),
-          to: `/notes/${note.id}?mode=revise`,
+          quizIds: quizIdsOfBlocks(blocks),
           // Stamped on write; recomputed here for notes authored before
           // the field existed, by the same function that stamps it.
           searchText: note.searchText || buildNoteSearchText(note, blocks),
@@ -242,21 +256,43 @@ export function LearnerNotesList() {
   }
 
   const renderRow = (row) => {
-    const learned = progressById[row.id]?.status === NOTE_PROGRESS_STATUS.COMPLETED
+    const state = topicState(progressById[row.id])
     const downloaded = downloadedIds.has(row.id)
+    const { number, name } = splitTopicTitle(row.title)
+    const best = (row.quizIds || []).map((qid) => quizScores.get(qid)).find(Boolean)
+    // The demo row keeps its fixed link; every real note opens by its state.
+    const to = row.to || topicHref(row.id, state)
+    // One sentence for a screen reader: the badge and the pills are
+    // separate boxes on screen, and would otherwise run together.
+    const spoken = [
+      number ? `${number} ${name}` : name,
+      state.label,
+      `${row.minutes} min`,
+      best ? `quiz ${quizScoreLabel(best)}` : null,
+      downloaded ? 'saved offline' : null,
+    ].filter(Boolean).join(', ')
     return (
-      <div key={row.id} className="lhx-note-row">
+      <div key={row.id} className={`lhx-note-row is-${state.kind}`}>
         <button
           type="button"
           className="lhx-topic-row"
-          onClick={() => navigate(row.to)}
+          aria-label={spoken}
+          onClick={() => navigate(to)}
         >
-          <span className="lhx-topic-ic" aria-hidden="true">{row.icon}</span>
+          {number ? (
+            <span className="lhx-topic-num" aria-hidden="true">{number}</span>
+          ) : (
+            <span className="lhx-topic-ic" aria-hidden="true">{row.icon}</span>
+          )}
           <span style={{ flex: 1, minWidth: 0 }}>
-            <span className="lhx-topic-name" style={{ display: 'block' }}>{row.title}</span>
-            <span className="lhx-topic-sub" style={{ display: 'block' }}>
-              {learned ? '✓ Learned' : 'Not learned yet'} · {row.minutes} min revise
-              {downloaded && <span className="lhx-note-offline-badge"> · ⬇ Offline</span>}
+            <span className="lhx-topic-name" style={{ display: 'block' }}>{name}</span>
+            <span className="lhx-topic-sub lhx-topic-meta">
+              <span className={`lhx-topic-state is-${state.kind}`}>
+                {state.kind === 'learned' && <CheckIcon />}{state.label}
+              </span>
+              <span>{row.minutes} min</span>
+              {best && <span className="lhx-topic-quiz">Quiz {quizScoreLabel(best)}</span>}
+              {downloaded && <span className="lhx-note-offline-badge">Saved offline</span>}
             </span>
           </span>
           <span className="lhx-gc-chev" aria-hidden="true">›</span>
@@ -265,11 +301,12 @@ export function LearnerNotesList() {
           <button
             type="button"
             className="lhx-note-dl"
-            aria-label={`Download ${row.title} for offline`}
+            aria-label={`Save ${name} for offline`}
             disabled={downloadingId === row.id}
             onClick={() => downloadOne(row.id)}
           >
-            {downloadingId === row.id ? '…' : '⬇'}
+            {downloadingId === row.id ? <span aria-hidden="true">…</span> : <DownloadIcon />}
+            <span className="lhx-note-dl-label">{downloadingId === row.id ? 'Saving' : 'Save'}</span>
           </button>
         )}
       </div>
@@ -290,6 +327,7 @@ export function LearnerNotesList() {
           setParams(next, { replace: true })
         }}
         renderRow={renderRow}
+        progressById={progressById}
         // Until the term order arrives a note's term is not known yet;
         // listing it under "Other notes" for a moment and then moving it
         // reads as the list jumping about.
@@ -429,19 +467,52 @@ function SubjectListShell({ grade, children }) {
 }
 
 /** Step two: one subject, the Term 1/2/3 tabs, and the chosen term's notes. */
-function SubjectTerms({ section, grade, term, onTerm, renderRow, loading }) {
+function SubjectTerms({ section, grade, term, onTerm, renderRow, progressById, loading }) {
   const goUp = useGoUp('/notes')
-  const termRows = section.rows.filter((r) => r.term === term)
-  const otherRows = section.rows.filter((r) => r.term == null)
+  // Textbook order: 1.1 first. The rows arrive newest-published first.
+  const termRows = sortTopicRows(section.rows.filter((r) => r.term === term))
+  const otherRows = sortTopicRows(section.rows.filter((r) => r.term == null))
+  const realRows = termRows.filter((r) => r.downloadable)
+  const bar = termProgress(realRows, progressById)
   return (
     <>
       <SeoHelmet title={`${section.label} notes`} path="/notes" noIndex />
       <div className="lhx-back-row">
         <LearnerBackButton label="Back to Notes" onClick={goUp} />
-        <div>
-          <div className="lhx-back-title">{section.label}</div>
-          <div className="lhx-back-sub">Notes{grade ? ` · Grade ${grade}` : ''} · Term {term}</div>
+        <div className="lhx-back-sub">Notes</div>
+      </div>
+
+      {/* The subject's card: where this term stands at a glance. */}
+      <div className="lhx-subject-card">
+        <div className="lhx-subject-card-top">
+          <span className="lhx-subject-card-ic" aria-hidden="true"><BookIcon /></span>
+          <div>
+            <h1 className="lhx-subject-card-title">{section.label}</h1>
+            <div className="lhx-subject-card-sub">
+              {[grade ? `Grade ${grade}` : null, `Term ${term}`, !loading && realRows.length > 0
+                ? `${realRows.length} ${realRows.length === 1 ? 'topic' : 'topics'}` : null]
+                .filter(Boolean).join(' · ')}
+            </div>
+          </div>
         </div>
+        {!loading && realRows.length > 0 && (
+          <div className="lhx-term-progress" data-testid="term-progress">
+            <div className="lhx-term-progress-line">
+              <span>{bar.learned} of {bar.total} {bar.total === 1 ? 'topic' : 'topics'} learned</span>
+              <span>{bar.percent}%</span>
+            </div>
+            <div
+              className="lhx-term-progress-bar"
+              role="progressbar"
+              aria-label={`Term ${term} topics learned`}
+              aria-valuemin={0}
+              aria-valuemax={bar.total}
+              aria-valuenow={bar.learned}
+            >
+              <i style={{ width: `${bar.percent}%` }} />
+            </div>
+          </div>
+        )}
       </div>
 
       <div className="lhx-terms" role="tablist" aria-label="School terms">
@@ -488,5 +559,32 @@ function SubjectTerms({ section, grade, term, onTerm, renderRow, loading }) {
         </section>
       )}
     </>
+  )
+}
+
+// Small line icons (stroke follows the text colour, so night mode needs nothing).
+function BookIcon() {
+  return (
+    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">
+      <path d="M17.5 3h-11A2.5 2.5 0 0 0 4 5.5v13A2.5 2.5 0 0 0 6.5 21h11a1 1 0 0 0 1-1V4a1 1 0 0 0-1-1" />
+      <path d="M4 18.5A2.5 2.5 0 0 1 6.5 16h12" />
+      <path d="M9 8h6M9 11.5h4" />
+    </svg>
+  )
+}
+function CheckIcon() {
+  return (
+    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">
+      <path d="M5 12.5l4.5 4.5L19 7.5" />
+    </svg>
+  )
+}
+function DownloadIcon() {
+  return (
+    <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">
+      <path d="M12 4v11" />
+      <path d="M7 10.5l5 5 5-5" />
+      <path d="M5 19.5h14" />
+    </svg>
   )
 }

@@ -9,6 +9,9 @@
 //   { uid, noteId, grade, subject, title,
 //     status: 'in-progress' | 'completed',
 //     percent: 0..100,
+//     step?, maxStep?   (reader notes: furthest section revealed in Learn,
+//                        and the note's section count — the resume point
+//                        that follows the learner across devices)
 //     startedAt?, lastOpenedAt?, completedAt?, updatedAt }
 
 import {
@@ -136,13 +139,25 @@ export function recordNotePercent(uid, note, percent) {
   })
 }
 
+/** Record the furthest Learn section reached (reader notes). `patch` is
+ * readingResume.stepProgress's `{ step, maxStep, percent }` — never 100:
+ * finishing is recordNoteCompleted's job, once the last section is read. */
+export function recordNoteStep(uid, note, { step, maxStep, percent }) {
+  return writeNoteProgress(uid, note, {
+    step, maxStep, percent,
+    status: NOTE_PROGRESS_STATUS.IN_PROGRESS,
+  })
+}
+
 /** Mark the note completed (idempotent — completedAt is merged once). */
-export function recordNoteCompleted(uid, note) {
+export function recordNoteCompleted(uid, note, { maxStep } = {}) {
   // A finished note counts today towards the streak and earns XP. Never throws.
   if (uid && note?.id) recordLearning({ kind: 'note', id: note.id })
-  return writeNoteProgress(uid, note, {
+  const patch = {
     status: NOTE_PROGRESS_STATUS.COMPLETED,
     percent: 100,
     completedAt: serverTimestamp(),
-  })
+  }
+  if (Number.isFinite(maxStep) && maxStep >= 0) Object.assign(patch, { step: maxStep, maxStep })
+  return writeNoteProgress(uid, note, patch)
 }

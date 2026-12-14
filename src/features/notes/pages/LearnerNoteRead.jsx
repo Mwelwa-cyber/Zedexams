@@ -25,7 +25,9 @@ import NoteContinueLock from '../components/NoteContinueLock'
 import { coerceStudyBlocks } from '../lib/studySchema'
 import { SaveOfflineButton } from '../components/SaveOfflineButton'
 import NextNoteCard from '../components/NextNoteCard'
-import { readLearnStep, writeLearnStep } from '../lib/learnStep'
+import { readLearnStep } from '../lib/learnStep'
+import { useNoteResume } from '../hooks/useNoteResume'
+import { resolveResume, sectionRecap, endQuizOf } from '../lib/readingResume'
 import SeoHelmet from '../../../shared/components/SeoHelmet'
 import TopLine from '../../../shared/components/TopLine'
 import { useGoUp } from '../../../shared/hooks/useGoBack.js'
@@ -66,9 +68,9 @@ function NoteRead({ id }) {
   // segment control, which reports back through onModeChange.
   const [mode, setMode] = useState(searchParams.get('mode') === 'revise' ? 'revise' : 'learn')
 
-  // Furthest Learn section reached on this device — what Revise's
-  // "Learn this properly" resumes at.
-  const resumeStep = useMemo(() => readLearnStep(id), [id])
+  // Furthest Learn section reached on this device. The account's copy
+  // (useNoteResume, below) is merged in once the note's shape is known.
+  const localStep = useMemo(() => readLearnStep(id), [id])
 
   const handleModeChange = useCallback((next) => {
     setMode(next)
@@ -84,8 +86,6 @@ function NoteRead({ id }) {
     )
   }, [setSearchParams])
 
-  const handleStepReached = useCallback((step) => writeLearnStep(id, step), [id])
-
   const studyData = useMemo(
     () => (note?.noteFormat === NOTE_FORMAT.STUDY ? coerceStudyBlocks(note.blocks) : null),
     [note],
@@ -94,24 +94,58 @@ function NoteRead({ id }) {
   // Free preview: a learner without a paid plan reads the first sections and
   // meets the lock at the end of them (NOTES_CONTINUE). `planState.unlocked`
   // already covers paid, grace, lifetime and staff accounts.
+  const fullMaxStep = useMemo(() => (studyData ? assignRevealSteps(studyData).maxStep : 0), [studyData])
   const preview = useMemo(
-    () => resolveNotePreview(
-      studyData ? assignRevealSteps(studyData).maxStep : 0,
-      planState?.unlocked,
-    ),
-    [studyData, planState?.unlocked],
+    () => resolveNotePreview(fullMaxStep, planState?.unlocked),
+    [fullMaxStep, planState?.unlocked],
   )
 
-  // Records opened / scroll-% / completed for the signed-in learner —
+  // The sections this learner may pace through (a locked note stops at
+  // its free preview).
+  const pacedMax = preview.limit == null ? fullMaxStep : Math.min(fullMaxStep, preview.limit)
+
+  // Where they stopped — this device and their account — and whether to
+  // ask "carry on or start over?". Asked only when opening in Learn.
+  const recording = mode === 'learn' && !preview.locked
+  const { remote, settled: resumeSettled, recordStep } = useNoteResume(id, note, { record: recording })
+  const resume = useMemo(
+    () => resolveResume({ localStep, remote, maxStep: pacedMax }),
+    [localStep, remote, pacedMax],
+  )
+  const resumeRecap = useMemo(
+    () => (resume.ask ? sectionRecap(studyData, resume.step) : null),
+    [resume.ask, resume.step, studyData],
+  )
+  const endQuiz = useMemo(() => endQuizOf(studyData), [studyData])
+
+  // Furthest section revealed so far (the resume point counts: those
+  // sections were revealed on an earlier visit). The note completes only
+  // once this reaches the last section.
+  const [reachedThisVisit, setReachedThisVisit] = useState(0)
+  const reached = Math.max(resume.step, reachedThisVisit)
+  const handleStepReached = useCallback((step) => {
+    setReachedThisVisit((r) => Math.max(r, step))
+    recordStep(step, fullMaxStep)
+  }, [recordStep, fullMaxStep])
+
+  // Records opened / sections / completed for the signed-in learner —
   // in LEARN mode only. Revising is not re-learning: a scroll to the
   // bottom of the flat revise view is not evidence the guided pass was
   // made, and counting it would mark a never-taught topic complete.
   // The same reasoning holds for a locked note: scrolling to the bottom of
   // the free preview is not having read the note, so a locked learner is
   // never recorded as completing it.
-  useRecordNoteProgress(mode === 'learn' && !preview.locked && note?.noteFormat ? note : null)
+  // A paced (reader) note completes only once its last section has been
+  // revealed — not when the bottom of section 1 scrolls into view.
+  const pacedNote = Boolean(studyData && isReaderNote(studyData) && fullMaxStep > 0)
+  useRecordNoteProgress(
+    recording && note?.noteFormat ? note : null,
+    { paced: pacedNote ? { reached, maxStep: fullMaxStep } : null },
+  )
 
-  if (loading) {
+  // Wait (briefly — the read gives up after a moment) for the account's
+  // resume point: the reader opens at it, so it must be known first.
+  if (loading || (note && !resumeSettled)) {
     // A skeleton of the note rather than a 20px spinner in the middle of a
     // blank screen. This is the screen the whole funnel exists to reach,
     // and on a slow Zambian connection its loading state is a real part of
@@ -202,7 +236,10 @@ function NoteRead({ id }) {
           note={{ title: note.title, kicker }}
           blocks={studyData}
           initialMode={mode}
-          resumeStep={resumeStep}
+          resumeStep={resume.step}
+          askResume={resume.ask}
+          resumeRecap={resumeRecap}
+          endQuiz={endQuiz}
           onStepReached={handleStepReached}
           onModeChange={handleModeChange}
           onBack={goUp}
