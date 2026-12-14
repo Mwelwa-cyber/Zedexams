@@ -74,7 +74,8 @@ vi.mock('../../../hooks/useAiOperationLock', () => ({
   useAiOperationLock: () => ({
     run: async ({ action }) => {
       try {
-        return { ok: true, data: await action('11111111-1111-4111-8111-111111111111') }
+        const idempotencyKey = '11111111-1111-4111-8111-111111111111'
+        return { ok: true, data: await action(idempotencyKey), idempotencyKey }
       } catch (error) {
         return { ok: false, reason: 'error', error }
       }
@@ -207,6 +208,13 @@ vi.mock('../../../utils/teacherLibraryService', () => ({
   saveLessonPlanGeneration: mockSaveLessonPlanGeneration,
   getGeneration: mockGetGeneration,
 }))
+
+// The length gate runs for real by default; one test below makes it ask for a
+// repair so the condense call's shape can be asserted.
+vi.mock('../lib/lessonPlanCondense', async (importOriginal) => {
+  const actual = await importOriginal()
+  return { ...actual, runLengthGate: vi.fn(actual.runLengthGate) }
+})
 
 vi.mock('../lib/studioSystemPrompt', () => ({
   STUDIO_SYSTEM_PROMPT_CBC: 'MOCK_CBC_PROMPT',
@@ -544,6 +552,70 @@ describe('LessonPlanStudio — generate flow (success path)', () => {
     await waitFor(() => {
       expect(screen.getByTestId('canvas-status')).toHaveTextContent('loading')
     })
+  })
+})
+
+describe('LessonPlanStudio — length gate condense call', () => {
+  beforeEach(() => {
+    vi.clearAllMocks()
+  })
+
+  it('shortens the plan with a light condense call tied to the plan it just made', async () => {
+    const { renderPlanHtml } = await import('../../../shared/utils/renderPlanHtml')
+    const { runLengthGate } = await import('../lib/lessonPlanCondense')
+    runLengthGate.mockImplementationOnce(async (plan, _format, callModel) => {
+      await callModel('CONDENSE PROMPT')
+      return { plan, repaired: false, measured: { over: [] }, error: null }
+    })
+    innerCallable.mockResolvedValue({
+      data: { text: '{"topic":"Test","stages":[]}' },
+    })
+    renderPlanHtml.mockReturnValue('<p>rendered plan</p>')
+
+    renderStudioWithGeneration()
+    fireEvent.click(screen.getByTestId('trigger-generate'))
+
+    await waitFor(() => {
+      expect(screen.getByTestId('canvas-status')).toHaveTextContent('done')
+    })
+    // Regression: the repair used to re-send a full plan request (its own
+    // system prompt and a fresh key), which the server charged as a second
+    // lesson plan and grounded all over again.
+    expect(innerCallable).toHaveBeenCalledTimes(2)
+    const repairArg = innerCallable.mock.calls[1][0]
+    expect(repairArg).toEqual({
+      mode: 'condense',
+      parentIdempotencyKey: '11111111-1111-4111-8111-111111111111',
+      userPrompt: 'CONDENSE PROMPT',
+    })
+    expect(repairArg.systemPrompt).toBeUndefined()
+  })
+})
+
+describe('LessonPlanStudio — plan already being written (Safari retry)', () => {
+  beforeEach(() => {
+    vi.clearAllMocks()
+  })
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+
+  it('keeps asking with the same key until the plan arrives, instead of a stuck spinner', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true })
+    const { renderPlanHtml } = await import('../../../shared/utils/renderPlanHtml')
+    innerCallable
+      .mockResolvedValueOnce({ data: { status: 'processing', operationId: 'k' } })
+      .mockResolvedValue({ data: { text: '{"topic":"Test","stages":[]}', resumed: true } })
+    renderPlanHtml.mockReturnValue('<p>rendered plan</p>')
+
+    renderStudioWithGeneration()
+    fireEvent.click(screen.getByTestId('trigger-generate'))
+
+    await vi.advanceTimersByTimeAsync(10_000)
+    await waitFor(() => {
+      expect(screen.getByTestId('canvas-status')).toHaveTextContent('done')
+    })
+    expect(innerCallable.mock.calls[1][0].idempotencyKey).toBe('11111111-1111-4111-8111-111111111111')
   })
 })
 

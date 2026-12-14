@@ -48,6 +48,7 @@ import {
   toStoredPreferences,
 } from '../../../utils/lessonPlanFormat'
 import { runLengthGate } from '../lib/lessonPlanCondense'
+import { awaitStudioPlan } from '../lib/awaitStudioPlan'
 import { blockNotationDirective } from '../../../utils/lessonPlanBlocks'
 import { normalizeTeacherPreferences } from '../../../utils/teacherSettingsCore'
 import { downloadLessonPlanDocx } from '../../../engines/export-engine/lessonPlanToDocx'
@@ -107,6 +108,10 @@ function todayLocalISO() {
 
 const functions = getFunctions(app, 'us-central1')
 const generateCallable = httpsCallable(functions, 'studioGenerateLessonPlan', { timeout: 120_000 })
+// Same function, `mode: 'condense'`: a short call, so a short client timeout —
+// a slow repair must not hold a finished plan back (runLengthGate keeps the
+// plan as generated on any failure).
+const condenseCallable = httpsCallable(functions, 'studioGenerateLessonPlan', { timeout: 45_000 })
 
 // Teaching Kit tools surfaced once a plan exists. `id` drives openKitTool().
 // Lucide components, not emoji — the teacher surfaces draw every icon at the
@@ -1202,15 +1207,24 @@ export default function LessonPlanStudio() {
       })
       if (lockResult.reason === 'locked') return
       if (!lockResult.ok) throw (lockResult.error || new Error('Generation failed'))
-      const result = lockResult.data
+      const planKey = lockResult.idempotencyKey
 
       // Bail if Stop was clicked while this generation was in-flight.
       // The finally block still runs and releases the critical-work lock.
       if (run !== runRef.current) return
 
-      // The server already has this exact request in flight (a retried call or
-      // another tab) — leave the canvas as-is; the owning call completes it.
-      if (result?.data?.status === 'processing') return
+      // The server already has this exact request in flight (a retried call
+      // after Safari dropped the first, or another tab). Ask again with the
+      // same key until the plan is ready — see awaitStudioPlan.
+      const followed = await awaitStudioPlan({
+        first: lockResult.data,
+        ask: () => generateCallable({
+          systemPrompt, userPrompt, context: genContext, idempotencyKey: planKey,
+        }),
+        isCancelled: () => run !== runRef.current,
+      })
+      if (followed.cancelled) return
+      const result = followed.result
 
       const raw = String(result.data?.text || '')
         .trim()
@@ -1230,15 +1244,15 @@ export default function LessonPlanStudio() {
       // the offending cells, not a regeneration — the parts that came back
       // right are not re-rolled. Any failure leaves the plan exactly as
       // generated (see runLengthGate), so this can cost a page but never a plan.
+      // The condense call names the plan it shortens (`parentIdempotencyKey`):
+      // the server allows one per plan, charges no second lesson plan and skips
+      // the curriculum lookups, so it is a short call rather than a second plan.
       const gate = await runLengthGate(rawPlanJson, lessonFormat, async (condensePrompt) => {
-        // A distinct sub-operation (condense specific cells), so it carries its
-        // own idempotency key — the server now refuses a keyless call. Minted
-        // fresh per repair; it is auto-triggered and best-effort, not a
-        // double-click surface.
-        const repair = await generateCallable({
-          systemPrompt: 'You condense Zambian teachers\' lesson-plan cells. You reply with JSON only.',
+        if (!planKey) throw new Error('no plan key to condense against')
+        const repair = await condenseCallable({
+          mode: 'condense',
+          parentIdempotencyKey: planKey,
           userPrompt: condensePrompt,
-          idempotencyKey: crypto.randomUUID(),
         })
         return String(repair.data?.text || '')
       })
