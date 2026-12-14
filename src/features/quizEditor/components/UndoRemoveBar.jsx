@@ -11,7 +11,8 @@ export default function UndoRemoveBar({ pending, onUndo, onDismiss, onHold, onRe
   return (
     <div
       className="fixed bottom-24 left-3 right-16 z-40 flex justify-start sm:bottom-28 sm:left-0 sm:right-0 sm:justify-center"
-      style={{ pointerEvents: 'none' }}
+      // The margin keeps it left of the docked paper panel; 0 where there is none.
+      style={{ pointerEvents: 'none', marginRight: 'var(--quiz-paper-panel-w, 0px)' }}
     >
       <div
         role="status"

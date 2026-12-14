@@ -1609,6 +1609,7 @@ over each printed option letter; the learner taps a ring.
   the ring letters, the answer follows its ring, and the correct ring cannot be
   removed. A drag is written once, on release. The page image itself is still
   chosen only in Past Paper Studio.
+- **The paper sits beside the questions in the Quiz Editor (2026-12).** "Show paper" on Edit Quiz (only for a quiz with `linkedPaperId` / `sourcePastPaperId`) opens `components/PaperSidePanel.jsx`: docked on the right from 1280px, full screen below, one page at a time with page and zoom controls. It shares the editor's ONE `paperPageProvider` with "Crop from page" (`getPaperPageProvider` in `EditQuizV2.jsx`), and a crop for a question with no known page opens on the page the panel shows. Rules are pure in `lib/paperPanel.js` (`test:paper-panel`); `questionPaperPage` decides which questions get "Show on paper". The docked width is written twice and must match: the panel's `xl:w-[…]` and `--quiz-paper-panel-w` on the page root, which the action bar, floating buttons and undo bar read to stop short of the panel. A fixed child of the page root needs `margin: 0`, because the root's `space-y-5` gives it a top margin. Nothing about the panel is saved on the quiz; the mark scheme is not shown.
 - **`npm run smoke:quiz-editor` drags for real** (`scripts/test-quiz-editor-pointer.mjs`,
   a real Chromium, mouse and a phone-sized touch screen; NOT a `test:*`
   script). It mounts the shipped `TickPagePreview`, the learner's

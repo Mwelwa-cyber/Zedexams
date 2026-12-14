@@ -27,6 +27,7 @@ import TickPagePreview from './TickPagePreview'
 import { hasTickPage } from '../../../utils/tickPageCore.js'
 import { figureIsTickPageFallback } from '../lib/tickPageEditor.js'
 import { imagePositionForUpload } from '../lib/paperCropDefaults.js'
+import { questionPaperPage } from '../lib/paperPanel.js'
 import { safeImageSrc } from '../../../shared/utils/safeImageSrc.js'
 import DiagramSvg from '../../../curriculum/diagrams/DiagramSvg.jsx'
 import DiagramPicker from '../../../curriculum/diagrams/DiagramPicker.jsx'
@@ -105,6 +106,25 @@ function ImportProvenanceBadge({ question }) {
         </span>
       )}
     </span>
+  )
+}
+
+// "Show on paper": turns the paper panel to the page this question is known
+// to be printed on (the importer recorded it, or its picture was cropped from
+// it). Nothing for a question with no known page, or with no panel to turn.
+function ShowOnPaperLink({ question, onShowOnPaper }) {
+  const page = onShowOnPaper ? questionPaperPage(question) : null
+  if (!page) return null
+  return (
+    <button
+      type="button"
+      onClick={() => onShowOnPaper(page)}
+      className="theme-text-muted min-h-0 rounded-full px-2 py-0.5 text-[11px] font-black underline decoration-dotted underline-offset-2 hover:bg-black/5"
+      aria-label={`Show page ${page} on the paper`}
+      title="Open the paper beside the questions on this page"
+    >
+      📄 Show on paper · p.{page}
+    </button>
   )
 }
 
@@ -936,6 +956,7 @@ const StandaloneQuestionCard = memo(function StandaloneQuestionCard({
   onOptionImageUpload,
   onOptionImageRemove,
   onOptionCropFromPage,
+  onShowOnPaper,
   onAssignToPart,
   // Collapse to one row. Optional — with no onToggleCollapse the card has no
   // Collapse button and always draws in full.
@@ -1833,6 +1854,7 @@ const StandaloneQuestionCard = memo(function StandaloneQuestionCard({
           </div>
           <ValidationStatusChip question={question} />
           <ImportProvenanceBadge question={question} />
+          <ShowOnPaperLink question={question} onShowOnPaper={onShowOnPaper} />
         </div>
         <CbcMetaFields question={question} theme={theme} set={set} />
       </div>
@@ -1853,6 +1875,7 @@ const PassageQuestionCard = memo(function PassageQuestionCard({
   onOptionImageUpload,
   onOptionImageRemove,
   onOptionCropFromPage,
+  onShowOnPaper,
   passageOptions = null,
   currentSectionId = null,
   onMoveToPassage,
@@ -2191,9 +2214,10 @@ const PassageQuestionCard = memo(function PassageQuestionCard({
             className="theme-text w-10 bg-transparent text-center text-xs font-black outline-none"
           />
         </div>
-        <div className="flex items-center">
+        <div className="flex flex-wrap items-center gap-1.5">
           <ValidationStatusChip question={question} />
           <ImportProvenanceBadge question={question} />
+          <ShowOnPaperLink question={question} onShowOnPaper={onShowOnPaper} />
         </div>
       </div>
       <CbcMetaFields question={question} theme={theme || THEMES.create} set={set} />
@@ -2236,6 +2260,7 @@ const PassageSectionCard = memo(function PassageSectionCard({
   onPassageQuestionOptionImageUpload,
   onPassageQuestionOptionImageRemove,
   onPassageQuestionOptionCropFromPage,
+  onShowOnPaper,
   onPassageAddQuestion,
   onAssignToPart,
   comprehensionPassages = null,
@@ -2470,6 +2495,7 @@ const PassageSectionCard = memo(function PassageSectionCard({
                     onOptionImageUpload={onPassageQuestionOptionImageUpload}
                     onOptionImageRemove={onPassageQuestionOptionImageRemove}
                     onOptionCropFromPage={onPassageQuestionOptionCropFromPage}
+                    onShowOnPaper={onShowOnPaper}
                     passageOptions={isMap ? null : comprehensionPassages}
                     currentSectionId={section.id}
                     onMoveToPassage={isMap ? null : onMoveQuestionToPassage}
@@ -2983,6 +3009,9 @@ export default function QuizSectionsEditor({
   // Optional — the Merge button only renders when the parent wires this in.
   //   onMergeSections(sectionIds: string[])
   onMergeSections,
+  // (page) => void — turn the paper panel to a page. Optional: with none, no
+  // card offers "Show on paper".
+  onShowOnPaper,
   // A jump asking for one question's card to be opened: { localId }. The
   // parent passes a NEW object per jump; the same object is acted on once.
   revealQuestion = null,
@@ -3128,6 +3157,7 @@ export default function QuizSectionsEditor({
           onPassageQuestionOptionImageUpload={onPassageQuestionOptionImageUpload}
           onPassageQuestionOptionImageRemove={onPassageQuestionOptionImageRemove}
           onPassageQuestionOptionCropFromPage={onPassageQuestionOptionCropFromPage}
+          onShowOnPaper={onShowOnPaper}
           onPassageAddQuestion={onPassageAddQuestion}
           onAssignToPart={onAssignSectionToPart}
           comprehensionPassages={comprehensionPassages}
@@ -3160,6 +3190,7 @@ export default function QuizSectionsEditor({
         onOptionImageUpload={onStandaloneOptionImageUpload}
         onOptionImageRemove={onStandaloneOptionImageRemove}
         onOptionCropFromPage={onStandaloneOptionCropFromPage}
+        onShowOnPaper={onShowOnPaper}
         onAssignToPart={onAssignSectionToPart}
         isCollapsed={collapsedIds.has(section.id)}
         onToggleCollapse={toggleCollapse}
