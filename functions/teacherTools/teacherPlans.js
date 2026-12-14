@@ -102,13 +102,37 @@ const PLAN_LIMITS = {
   },
 };
 
-// The free teacher trial (§ "teacher trial period") grants the Pro tier for
-// TEACHER_TRIAL_DAYS — an alias of the same object, never a duplicated copy,
-// so the two tiers cannot drift apart the way two hand-typed literals would.
-// The alias means every `PLAN_LIMITS[plan][tool]` / `DAILY_LIMITS[plan]`
-// lookup already elsewhere in this file (assertAndIncrement, isMaxOnlyTool's
-// `plan !== "max"` check) treats a trial exactly like Pro with no extra code.
-PLAN_LIMITS.trial = PLAN_LIMITS.pro;
+// The free teacher trial (functions/teacherTrial/) lasts TEACHER_TRIAL_DAYS
+// and has its OWN small allowance — a taste of every Pro studio, not a full
+// Pro month. It used to be a plain alias of PLAN_LIMITS.pro, which let a
+// brand-new teacher make 6 full schemes of work in their first three days
+// (2026-12-14). The operator set scheme_of_work 1 and lesson_plan 2; every
+// other value below is a SUGGESTION awaiting the operator's approval, chosen
+// so a trial is never smaller than Free for a tool Free already offers
+// (except scheme_of_work, where the trial's 1 is a full-term scheme against
+// Free's two 2-week previews). Counts share the teacher's normal monthly
+// meter, so what is used in the trial also counts once they drop to Free.
+// Keep in sync with the client mirror in src/engines/payment-engine/teacherPlans.js.
+PLAN_LIMITS.trial = {
+  lesson_plan: 2,
+  worksheet: 4,
+  flashcards: 5,
+  quiz: 2,
+  rubric: 2,
+  scheme_of_work: 1,
+  notes: 3,
+  homework: 4,
+  lesson_activities: 2,
+  assessment: 2,
+  sba_task: 2,
+  exam_paper: 0,
+  diagram: 5,
+  slide_notes: 1,
+  slide_notes_images: 12,
+  suggest_answer: 30,
+  revise_question: 30,
+  revise_lesson_section: 40,
+};
 
 // Human labels for quota error messages ("…on the Pro plan this month").
 const PLAN_LABELS = {
@@ -127,7 +151,9 @@ const DAILY_LIMITS = {
   pro: 10,
   max: 30,
 };
-DAILY_LIMITS.trial = DAILY_LIMITS.pro;
+// Trial daily cap: between Free (2) and Pro (10). A suggestion awaiting the
+// operator's approval, like the trial allowances above.
+DAILY_LIMITS.trial = 6;
 
 // Length of the free teacher trial granted on signup (functions/teacherTrial/).
 // Canonical value — the client mirror (src/engines/payment-engine/teacherPlans.js)
@@ -180,19 +206,21 @@ function isMaxOnlyTool(tool) {
 // scheme cap, so paying changed nothing and it read as a payment failure.
 // `kind` is "monthly" (the tool's own allowance) or "daily" (the shared
 // generations-per-day cap). Returns "pro" | "max" | null. A trial is
-// treated as Pro (it IS the Pro tier). Mirrored in
+// compared on its own limits and can upgrade to Pro or Max. Mirrored in
 // src/engines/payment-engine/teacherPlans.js (guarded by
 // scripts/test-teacher-plan-resolution.mjs).
 const UPGRADE_LADDER = ["free", "pro", "max"];
 
 function upgradeTargetFor(plan, tool, kind = "monthly") {
-  const current = plan === "trial" ? "pro" : plan;
-  const start = UPGRADE_LADDER.indexOf(current);
+  // A trial has its own (small) limits but sits on the Free rung of the
+  // ladder: paying for Pro or Max is the next step up from it.
+  const rung = plan === "trial" ? "free" : plan;
+  const start = UPGRADE_LADDER.indexOf(rung);
   if (start < 0) return null;
   const limitOf = (p) => kind === "daily" ?
     Number(DAILY_LIMITS[p] || 0) :
     Number((PLAN_LIMITS[p] || {})[tool] || 0);
-  const now = limitOf(current);
+  const now = limitOf(plan);
   for (const next of UPGRADE_LADDER.slice(start + 1)) {
     if (limitOf(next) > now) return next;
   }
@@ -230,7 +258,7 @@ function normalizeTeacherPlan(raw) {
 // explain the preview before the teacher generates.
 // Bumped whenever plan allowances change, so a rollout can be traced from
 // analytics/support reports back to the exact catalogue revision.
-const PLAN_CATALOG_VERSION = "2026-12-free-lesson-plans-2";
+const PLAN_CATALOG_VERSION = "2026-12-trial-own-limits-1";
 
 const FREE_PREVIEW_LIMITS = {
   schemePreviewWeeks: 2,

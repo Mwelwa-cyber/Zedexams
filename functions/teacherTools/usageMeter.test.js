@@ -226,8 +226,10 @@ async function caught(promise) {
   ok("Max teacher is not told to upgrade (monthly)", maxScheme.upgradeTo === null && !/plan allows/.test(maxScheme.message));
   const maxDaily = quotaMessage({kind: "daily", tool: "worksheet", plan: "max", used: 30, limit: 30, periodEnd});
   ok("Max teacher is not told to upgrade (daily)", maxDaily.upgradeTo === null && !/plan allows/.test(maxDaily.message));
-  const trialDaily = quotaMessage({kind: "daily", tool: "worksheet", plan: "trial", used: 10, limit: 10, periodEnd});
-  ok("a trial at the daily cap is pointed at Max (trial already has Pro's cap)", trialDaily.upgradeTo === "max");
+  const trialDaily = quotaMessage({kind: "daily", tool: "worksheet", plan: "trial", used: 6, limit: 6, periodEnd});
+  ok("a trial at the daily cap is pointed at Pro", trialDaily.upgradeTo === "pro" && /Pro plan allows 10 a day/.test(trialDaily.message));
+  const trialScheme = quotaMessage({kind: "monthly", tool: "scheme_of_work", plan: "trial", used: 1, limit: 1, periodEnd});
+  ok("a trial at its 1 scheme is pointed at Pro", trialScheme.upgradeTo === "pro" && /Trial plan.*Pro plan allows 6 a month/.test(trialScheme.message));
   const freeNotes = quotaMessage({kind: "monthly", tool: "notes", plan: "free", used: 0, limit: 0, periodEnd});
   ok("a tool not on the plan says so", /Teacher notes are not included in the Free plan/.test(freeNotes.message) && freeNotes.upgradeTo === "pro");
 

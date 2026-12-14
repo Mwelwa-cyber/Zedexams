@@ -95,11 +95,31 @@ export const PLAN_LIMITS = {
   },
 }
 
-// The free teacher trial (see functions/teacherTrial/) grants the Pro tier for
-// TEACHER_TRIAL_DAYS — an alias of the same object, never a duplicated copy,
-// mirroring the server's PLAN_LIMITS.trial = PLAN_LIMITS.pro exactly (the
-// deep-equal check in scripts/test-teacher-plan-resolution.mjs pins it).
-PLAN_LIMITS.trial = PLAN_LIMITS.pro
+// The free teacher trial (see functions/teacherTrial/) has its OWN small
+// allowance for TEACHER_TRIAL_DAYS — a taste of every Pro studio, not a full
+// Pro month. Mirror of the server's PLAN_LIMITS.trial (the deep-equal check
+// in scripts/test-teacher-plan-resolution.mjs pins the two together; the
+// reasoning for each value lives beside the server copy).
+PLAN_LIMITS.trial = {
+  lesson_plan: 2,
+  worksheet: 4,
+  flashcards: 5,
+  quiz: 2,
+  rubric: 2,
+  scheme_of_work: 1,
+  notes: 3,
+  homework: 4,
+  lesson_activities: 2,
+  assessment: 2,
+  sba_task: 2,
+  exam_paper: 0,
+  diagram: 5,
+  slide_notes: 1,
+  slide_notes_images: 12,
+  suggest_answer: 30,
+  revise_question: 30,
+  revise_lesson_section: 40,
+}
 
 // Free-preview shaping enforced server-side inside the generators — mirror
 // of functions/teacherTools/teacherPlans.js FREE_PREVIEW_LIMITS (guarded by
@@ -107,7 +127,7 @@ PLAN_LIMITS.trial = PLAN_LIMITS.pro
 // explain the preview before the teacher generates.
 // Bumped whenever plan allowances change — mirror of the server constant so
 // client analytics can stamp which catalogue revision a teacher saw.
-export const PLAN_CATALOG_VERSION = '2026-12-free-lesson-plans-2'
+export const PLAN_CATALOG_VERSION = '2026-12-trial-own-limits-1'
 
 export const FREE_PREVIEW_LIMITS = {
   schemePreviewWeeks: 2,
@@ -129,7 +149,8 @@ export const DAILY_LIMITS = {
   pro: 10,
   max: 30,
 }
-DAILY_LIMITS.trial = DAILY_LIMITS.pro
+// Trial daily cap sits between Free and Pro — mirror of the server.
+DAILY_LIMITS.trial = 6
 
 // Length of the free teacher trial granted on signup. Canonical value lives
 // server-side (functions/teacherTools/teacherPlans.js TEACHER_TRIAL_DAYS);
@@ -151,19 +172,21 @@ export function isMaxOnlyTool(tool) {
 // Which plan to suggest when a teacher reaches a limit — and whether to
 // suggest one at all: only when the next plan up actually raises THAT limit.
 // `kind` is 'monthly' (the tool's own allowance) or 'daily' (the shared
-// generations-per-day cap). Returns 'pro' | 'max' | null; a trial counts as
-// Pro. Mirror of functions/teacherTools/teacherPlans.js upgradeTargetFor
+// generations-per-day cap). Returns 'pro' | 'max' | null; a trial is
+// compared on its own limits and can upgrade to Pro or Max. Mirror of functions/teacherTools/teacherPlans.js upgradeTargetFor
 // (guarded by scripts/test-teacher-plan-resolution.mjs).
 const UPGRADE_LADDER = ['free', 'pro', 'max']
 
 export function upgradeTargetFor(plan, tool, kind = 'monthly') {
-  const current = plan === 'trial' ? 'pro' : plan
-  const start = UPGRADE_LADDER.indexOf(current)
+  // A trial has its own (small) limits but sits on the Free rung of the
+  // ladder: paying for Pro or Max is the next step up from it.
+  const rung = plan === 'trial' ? 'free' : plan
+  const start = UPGRADE_LADDER.indexOf(rung)
   if (start < 0) return null
   const limitOf = (p) => kind === 'daily'
     ? Number(DAILY_LIMITS[p] || 0)
     : Number((PLAN_LIMITS[p] || {})[tool] || 0)
-  const now = limitOf(current)
+  const now = limitOf(plan)
   for (const next of UPGRADE_LADDER.slice(start + 1)) {
     if (limitOf(next) > now) return next
   }
