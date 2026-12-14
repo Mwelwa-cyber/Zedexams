@@ -772,4 +772,406 @@ export default {
       ]
     }
   },
+  "g7sci_n_4_5": {
+    "noteKey": "g7sci_n_4_5",
+    "title": "4.5 Propagation",
+    "grade": "7",
+    "subject": "Integrated Science",
+    "minutesPerPeriod": 40,
+    "outcomes": [
+      "Say what plant propagation is and name its two kinds, sexual and vegetative.",
+      "Describe row planting and broadcasting, and say which crops use each.",
+      "Describe natural and artificial vegetative propagation: suckers, tubers, bulbs, runners, cuttings, grafting, budding and layering.",
+      "Match a crop to its usual method and give the advantages and disadvantages of vegetative propagation."
+    ],
+    "bigIdeas": [
+      "New plants come from seeds (sexual) or from parts of one parent plant (vegetative).",
+      "Row planting spaces plants well; broadcasting is quick and suits small seeds.",
+      "Vegetative propagation gives plants the same as the parent, and often earlier fruit."
+    ],
+    "keyWords": [
+      "propagation",
+      "sexual propagation",
+      "vegetative propagation",
+      "row planting",
+      "broadcasting",
+      "thinning",
+      "sucker",
+      "tuber",
+      "bulb",
+      "runner",
+      "cutting",
+      "grafting",
+      "scion",
+      "stock",
+      "budding",
+      "layering"
+    ],
+    "needs": [
+      "Cassava or sugarcane stem, and a sweet potato vine piece, if you can get them",
+      "A sprouting Irish potato, an onion or a garlic clove",
+      "A few maize or bean seeds and a handful of millet or sorghum seeds",
+      "Cards with crop names and cards with method names",
+      "Space in a school garden or tins of soil, for the cutting activity",
+      "The learner note on a projector or phone, if you have one"
+    ],
+    "periods": [
+      {
+        "label": "Period 1",
+        "title": "Propagation by seeds: row planting, broadcasting and thinning",
+        "background": [
+          "Plant propagation is the formation and growth of new plants from seeds or from parts of an existing plant, such as stems, roots, leaves, bulbs or buds. It makes sure a kind of plant keeps existing.",
+          "There are two kinds. Sexual propagation uses seeds, usually from two parents, and the new plants can differ from the parents. Vegetative (asexual) propagation uses a part of one parent, and the new plant is the same as the parent.",
+          "To get a good crop, choose seeds that are fresh, of good quality and not diseased; clean, with no weed seeds or other crops mixed in; from a type that grows well in your area; and from strong plants that give good yields and resist disease and drought.",
+          "Row planting: holes are dug in ploughed land in straight, evenly spaced rows. The hole size depends on the seed size. Manure or fertiliser goes in first, then two or three seeds, then soil. Maize and beans are planted in rows.",
+          "Broadcasting: the farmer scatters seeds all over the field, usually by hand, then covers them with soil. On big farms a machine spreader behind a tractor does it. Millet and sorghum, with small seeds, are often broadcast.",
+          "Row planting: even spacing, little seed wasted, easy weeding, fertilising and harvesting, but slow and more work. Broadcasting: quick, less work, suits small seeds and big fields, but plants are uneven and crowded, more seed is wasted, weeding is hard and uncovered seeds are eaten by birds.",
+          "Thinning means pulling out the weakest seedlings when they come up too close together, so the strongest have space, light, water and nutrients. Tomatoes and cabbages are first sown in a protected nursery bed, and only the strongest seedlings are moved to the field."
+        ],
+        "say": [
+          "Today we learn how a farmer plants seeds so that every seed gets the best chance.",
+          "Maize goes in holes in straight rows. Millet is scattered over the field.",
+          "When seedlings are too close, we pull out the weakest ones and keep the strongest."
+        ],
+        "steps": [
+          {
+            "when": "Start",
+            "mins": "5 min",
+            "what": "Ask who has helped plant maize or beans at home, and who has seen millet being scattered. Ask: how did the farmer plant it, in lines or all over?"
+          },
+          {
+            "when": "Teach",
+            "mins": "15 min",
+            "what": "Propagation, then sexual and vegetative in the table in the note. Then row planting and broadcasting, with the advantages and disadvantages of each. End with thinning, and why we pull out the weakest, never the strongest."
+          },
+          {
+            "when": "Do",
+            "mins": "15 min",
+            "what": "Row or broadcast? Read each crop or situation below. Groups say ROW or BROADCAST and give a reason."
+          },
+          {
+            "when": "Check",
+            "mins": "5 min",
+            "what": "Exit question."
+          }
+        ],
+        "ask": [
+          {
+            "q": "What is plant propagation?",
+            "a": "The formation and growth of new plants from seeds or from parts of an existing plant, so the kind of plant continues."
+          },
+          {
+            "q": "What is the difference between sexual and vegetative propagation?",
+            "a": "Sexual uses seeds, usually from two parents, and the young plants can differ from the parents. Vegetative uses a part of one parent, and the new plant is the same as the parent."
+          },
+          {
+            "q": "Give two advantages of row planting.",
+            "a": "Any two: plants are evenly spaced, less seed is wasted, weeding, fertilising and harvesting are easy."
+          },
+          {
+            "q": "When seedlings are too close, which ones do we pull out and why?",
+            "a": "The weakest, so the strongest have enough space, light, water and nutrients."
+          }
+        ],
+        "activity": {
+          "title": "Row or broadcast?",
+          "rows": [
+            {
+              "q": "Maize",
+              "a": "Row planting"
+            },
+            {
+              "q": "Millet",
+              "a": "Broadcasting (small seeds)"
+            },
+            {
+              "q": "Beans",
+              "a": "Row planting"
+            },
+            {
+              "q": "Sorghum",
+              "a": "Broadcasting (small seeds)"
+            },
+            {
+              "q": "A farmer wants plants evenly spaced so weeding and harvesting are easy.",
+              "a": "Row planting"
+            },
+            {
+              "q": "A farmer must sow a very big field quickly with small seeds.",
+              "a": "Broadcasting"
+            },
+            {
+              "q": "Millet seedlings have come up too close. Which ones do we pull out?",
+              "a": "The weakest ones (thinning)"
+            }
+          ]
+        },
+        "exit": {
+          "q": "Name two methods of propagating plants from seeds and give a crop for each.",
+          "a": "Row planting (maize or beans) and broadcasting (millet or sorghum)."
+        },
+        "reteach": "Draw a field on the board two ways: dots in straight lines for row planting and dots all over for broadcasting. Ask which one is easier to weed with a hoe.",
+        "help": "Give pairs a ROW card and a BROADCAST card and read the crops slowly so they can choose a card.",
+        "stretch": "You are a farmer planting maize. Name another method of planting seeds and say why you would not use it for maize. (Broadcasting: it spaces plants unevenly, wastes seed, makes weeding hard and leaves some seeds uncovered for birds. It suits small seeds like millet.)"
+      },
+      {
+        "label": "Period 2",
+        "title": "Vegetative propagation: natural methods and cuttings",
+        "background": [
+          "In vegetative propagation a new plant grows from a part of one parent, with no seeds, and is exactly the same as its parent. It can be natural, when the plant makes new plants by itself, or artificial, when people do it.",
+          "Natural methods in the note: suckers (young plants from the base or roots, for example bananas and pineapples), tubers (swollen underground stems with buds called eyes, for example Irish potato), bulbs (short underground stems with thick fleshy leaves, for example onion and garlic), rhizomes (underground stems growing sideways, for example ginger) and runners (thin stems along the ground that root where they touch soil, for example strawberries).",
+          "A sucker grows by itself from the parent plant, so it is natural. Do not confuse it with budding, which people do.",
+          "A cutting is a piece of a plant that is cut off and planted. Most plants are grown from stem cuttings: roots and shoots grow from the buds at the nodes. Cassava and sugarcane are grown from pieces of stem, sweet potatoes from pieces of vine (also a stem) and roses from stem cuttings. A few plants, such as leaf-of-life (bryophyllum), can grow from a leaf. Yams are grown from tubers, not leaves.",
+          "In the home garden activity, plant cassava or sugarcane pieces with several nodes the right way up, buds pointing up, with part of each piece in the soil. Water every day for five days, then look for new shoots and leaves."
+        ],
+        "say": [
+          "Some plants make new plants without any seeds at all. The new plant is exactly like its parent.",
+          "A small banana plant beside a big one is a sucker. Dig it out with its roots and plant it somewhere else.",
+          "A piece of cassava stem with buds on it can grow into a new cassava plant."
+        ],
+        "steps": [
+          {
+            "when": "Start",
+            "mins": "5 min",
+            "what": "Show a sprouting potato, an onion or a garlic clove. Ask: where do you think the new shoot will come from, and is there a seed anywhere?"
+          },
+          {
+            "when": "Teach",
+            "mins": "15 min",
+            "what": "Natural and artificial vegetative propagation. Go through suckers, tubers, bulbs, rhizomes and runners with the tap panel in the note. Then cuttings: show a cassava or sugarcane stem and point out the nodes where roots and shoots come from."
+          },
+          {
+            "when": "Do",
+            "mins": "15 min",
+            "what": "Match the crop to the plant part or method. Then start the cutting activity in the school garden or in tins of soil, with cassava or sugarcane pieces and sweet potato vines, buds pointing up. Learners look at them again in five days."
+          },
+          {
+            "when": "Check",
+            "mins": "5 min",
+            "what": "Exit question."
+          }
+        ],
+        "ask": [
+          {
+            "q": "What is the difference between natural and artificial vegetative propagation?",
+            "a": "In natural, the plant makes the new plants by itself. In artificial, people do it, using cuttings, grafting, budding or layering."
+          },
+          {
+            "q": "What do we call the small plants that grow beside a banana plant?",
+            "a": "Suckers."
+          },
+          {
+            "q": "Where do the roots and shoots on a stem cutting come from?",
+            "a": "From the buds at the nodes."
+          },
+          {
+            "q": "How are sweet potatoes usually propagated?",
+            "a": "From vine (stem) cuttings."
+          }
+        ],
+        "activity": {
+          "title": "How is it grown?",
+          "rows": [
+            {
+              "q": "Cassava",
+              "a": "Stem cuttings (artificial)"
+            },
+            {
+              "q": "Sugarcane",
+              "a": "Stem cuttings (artificial)"
+            },
+            {
+              "q": "Sweet potato",
+              "a": "Vine (stem) cuttings (artificial)"
+            },
+            {
+              "q": "Banana",
+              "a": "Suckers (natural)"
+            },
+            {
+              "q": "Irish potato",
+              "a": "Tubers (natural)"
+            },
+            {
+              "q": "Onion or garlic",
+              "a": "Bulbs (natural)"
+            },
+            {
+              "q": "Strawberry",
+              "a": "Runners (natural)"
+            }
+          ]
+        },
+        "exit": {
+          "q": "Describe one method of vegetative propagation.",
+          "a": "Any one, for example cuttings: a piece of stem with buds is planted and grows roots and shoots (cassava); or suckers: young plants beside the parent are dug out with their roots and replanted (banana)."
+        },
+        "reteach": "Hold up a cassava stem and ask: where are the buds? Say: each bud is a place where a shoot and roots can grow, so each piece with buds can become a plant.",
+        "help": "Give pairs cards with the crop names and cards with SUCKER, TUBER, BULB, CUTTING and let them match, one pair at a time.",
+        "stretch": "A farmer says, Sweet potatoes, cassava and yams all grow from leaves. What do you tell him? (Cassava and sugarcane grow from stem cuttings, sweet potatoes from vine cuttings, which are stems, and yams from tubers.)"
+      },
+      {
+        "label": "Period 3",
+        "title": "Grafting, budding, layering and choosing a method",
+        "background": [
+          "Grafting: a twig with buds, the scion, is joined onto the stem of a rooted plant, the stock or rootstock. The two must be closely related, for example a sweet orange scion on a lemon stock. They heal and grow together as one plant. Oranges, lemons, mangoes and avocados are often grafted.",
+          "The steps: choose a young healthy rooted stock; cut off its top and make a split down the middle; prepare a scion with 2 or 3 buds from a good tree, with its lower end cut into a wedge; push the wedge into the split so the inner growing layers touch; tie firmly and wrap to stop drying and germs; keep the joint above the soil, water the plant and break off shoots that grow from the stock.",
+          "Why graft? The stock gives strong roots that resist disease and drought, and the scion gives good fruit. A grafted mango or orange tree bears fruit in a few years, much sooner than a tree grown from seed. The joint must stay above the soil, or it can rot and the scion can grow its own roots.",
+          "Budding is a kind of grafting where only one bud is joined, with a shield of bark and a little wood, into a T-shaped cut in the rootstock. The joint is wrapped but the bud is left uncovered so it can grow. Citrus, roses and mangoes can be budded.",
+          "Layering: a branch grows roots while still joined to the parent. A low branch is bent down, a shallow cut is made in the bark at a node, and that part is pegged down and covered with soil. When roots form, often after 4 to 8 weeks, the branch is cut off and planted. Passion fruit is a climbing vine that can be layered. Ground layering is what the note describes. Air layering, also called marcotting, wraps the cut part in moist soil or moss up on the tree.",
+          "Vegetative propagation: advantages are that new plants are the same as the parent so good qualities are kept, plants bear sooner than from seed, and it works for plants with few good seeds, like bananas and sugarcane. Disadvantages are that one disease can kill all the plants because they are the same, diseases in the parent pass on, no new varieties form, grafting, budding and layering need skill and time, and natural new plants grow close to the parent and compete with it."
+        ],
+        "say": [
+          "Today the farmer joins two plants into one. The roots come from one and the fruit from the other.",
+          "The scion is the twig. The stock is the rooted plant. Scion on top, stock below.",
+          "Keep the joint above the soil."
+        ],
+        "steps": [
+          {
+            "when": "Start",
+            "mins": "5 min",
+            "what": "Ask the Period 2 questions again: what is a sucker, where do roots on a cutting come from. Ask who has seen a mango tree bear fruit in only a few years."
+          },
+          {
+            "when": "Teach",
+            "mins": "15 min",
+            "what": "Draw the seven grafting steps on the board with the flow in the note. Then budding as one bud, then layering as roots on a branch still joined to the parent. End with the advantages and disadvantages table."
+          },
+          {
+            "when": "Do",
+            "mins": "15 min",
+            "what": "Which method for which plant? Read each crop below. Groups name the usual method of propagation."
+          },
+          {
+            "when": "Check",
+            "mins": "5 min",
+            "what": "Exit question."
+          }
+        ],
+        "ask": [
+          {
+            "q": "In grafting, what is the scion and what is the stock?",
+            "a": "The scion is the twig with buds from the good plant. The stock is the rooted plant it is joined onto."
+          },
+          {
+            "q": "Why must the graft joint be kept above the soil?",
+            "a": "The stock is already a rooted plant. A buried joint can rot and the scion can grow its own roots, so the strong rootstock is lost."
+          },
+          {
+            "q": "What is the difference between grafting and budding?",
+            "a": "Grafting joins a whole twig with buds. Budding joins only one bud, with a shield of bark."
+          },
+          {
+            "q": "Give two disadvantages of vegetative propagation.",
+            "a": "Any two: one disease can kill all the plants, diseases in the parent pass on, no new varieties form, grafting needs skill and time, natural new plants compete with the parent."
+          }
+        ],
+        "activity": {
+          "title": "Which method for which plant?",
+          "rows": [
+            {
+              "q": "Maize and beans",
+              "a": "Seeds, by row planting"
+            },
+            {
+              "q": "Millet and sorghum",
+              "a": "Seeds, by broadcasting"
+            },
+            {
+              "q": "Cassava and sugarcane",
+              "a": "Stem cuttings"
+            },
+            {
+              "q": "Mango, orange and avocado",
+              "a": "Grafting or budding"
+            },
+            {
+              "q": "Banana and pineapple",
+              "a": "Suckers"
+            },
+            {
+              "q": "Passion fruit",
+              "a": "Layering"
+            },
+            {
+              "q": "Irish potato",
+              "a": "Tubers"
+            },
+            {
+              "q": "Onion and garlic",
+              "a": "Bulbs"
+            }
+          ]
+        },
+        "exit": {
+          "q": "How is passion fruit grown by layering? Give the main steps.",
+          "a": "Cut a little bark from a low branch, bend it down and peg the cut part into moist soil, wait a few weeks for roots to grow, then cut the branch from the parent and plant it elsewhere."
+        },
+        "reteach": "Use two hands. Left hand is the stock with roots, right hand is the scion with buds. Press them together and say: they heal and grow as one plant.",
+        "help": "Keep the exam list from the note on the board and let pairs match each crop to its method one at a time.",
+        "stretch": "Why do farmers graft a mango tree instead of growing one from seed? (A grafted tree bears fruit in a few years, much sooner, and its fruit is as good as the parent’s. A tree from seed can take many years and may bear different fruit.)"
+      }
+    ],
+    "examples": [
+      "Maize and beans planted in rows at the start of the rains.",
+      "Millet and sorghum scattered over a field.",
+      "Cassava stems cut into pieces and planted in ridges.",
+      "Small banana plants growing beside a big one, dug out and replanted.",
+      "A mango or orange tree grafted by a farmer, bearing fruit in a few years."
+    ],
+    "mixups": [
+      {
+        "wrong": "When seedlings are too close, thin out the strongest ones.",
+        "right": "Thin out the weakest seedlings. Keep the strongest, because they will give the best crop."
+      },
+      {
+        "wrong": "Budding and suckering are the same thing.",
+        "right": "A sucker grows by itself from the parent plant, which is natural. Budding is done by people and is a kind of grafting."
+      },
+      {
+        "wrong": "Sweet potatoes, cassava, yams and sugarcane are grown from leaves.",
+        "right": "Cassava and sugarcane are grown from stem cuttings, sweet potatoes from vine (stem) cuttings and yams from tubers."
+      },
+      {
+        "wrong": "After grafting, the joined stem is buried in the soil.",
+        "right": "The graft joint must stay above the soil, or it can rot and the scion can grow its own roots."
+      },
+      {
+        "wrong": "Row planting and broadcasting are ways of propagating by cuttings.",
+        "right": "They are ways of planting seeds, which is sexual propagation."
+      }
+    ],
+    "answers": {
+      "quiz": [
+        { "letter": "B", "text": "vegetative" },
+        { "letter": "B", "text": "row planting" },
+        { "letter": "B", "text": "broadcasting" },
+        { "letter": "B", "text": "broadcasting" },
+        { "letter": "B", "text": "stem cuttings" },
+        { "letter": "B", "text": "grafting" },
+        { "letter": "B", "text": "stock" },
+        { "letter": "B", "text": "layering (marcotting)" },
+        { "letter": "A", "text": "suckers" },
+        { "letter": "B", "text": "improve the quality and yield of a plant" }
+      ],
+      "sectionChecks": [
+        "Millet",
+        "The weakest",
+        "scion",
+        "From stem cuttings"
+      ],
+      "quickChecks": [
+        "The formation and growth of new plants from seeds or parts of existing plants, so a kind of plant continues.",
+        "Row planting and broadcasting.",
+        "Suckers.",
+        "(a) and (b) seeds, row planting. (c) and (d) seeds, broadcasting. (e) stem cuttings. (f) vine (stem) cuttings.",
+        "Any two methods described correctly, for example cuttings, grafting, suckers or layering.",
+        "Sexual uses seeds, usually two parents, and the young plants can differ. Vegetative uses a part of one parent and the new plant is the same as the parent.",
+        "Choose fresh, good-quality, disease-free seeds with no weed seeds, of a variety that suits the area, gives a good yield and resists disease and drought.",
+        "Row planting. Plants are evenly spaced so each gets light, water and nutrients; less seed is wasted; weeding, fertilising and harvesting are easy.",
+        "Broadcasting. It spaces plants unevenly, wastes seed, makes weeding hard and leaves seeds uncovered for birds. It suits small seeds like millet, not maize.",
+        "The stock is already a rooted plant. A buried joint can rot and the scion may grow its own roots, so the strong rootstock is lost."
+      ]
+    }
+  },
 }
