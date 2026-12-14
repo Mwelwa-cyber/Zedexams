@@ -23,6 +23,7 @@ vi.mock('../../../utils/clientErrorReporting', () => ({ reportClientError: vi.fn
 vi.mock('../../../utils/swRecovery', () => ({
   isChunkLoadError: () => false,
   recoverFromChunkError: vi.fn(),
+  handleChunkLoadFailure: vi.fn(),
 }))
 
 import LearnerShell from './LearnerShell'

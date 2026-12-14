@@ -14,7 +14,11 @@
  *   1. chunk-load errors are detected across browser message shapes,
  *   2. the purge clears every cache key and unregisters every SW,
  *   3. recovery always reloads — even if the purge hangs or rejects,
- *   4. recovery purges BEFORE it reloads.
+ *   4. recovery purges BEFORE it reloads,
+ *   5. the recovery LADDER: a plain reload first (the new SW has usually
+ *      already taken over, and purging would throw away its freshly
+ *      downloaded ~14 MB precache and force the whole app to re-download),
+ *      purge only if the failure comes straight back, then stop — no loop.
  *
  * Plain `node` script (no test runner) per repo convention; throws on failure.
  */
@@ -24,6 +28,14 @@ import {
   isChunkLoadError,
   purgeServiceWorkerCaches,
   recoverFromChunkError,
+  planChunkRecovery,
+  readChunkRecovery,
+  handleChunkLoadFailure,
+  CHUNK_RECOVERY_KEY,
+  CHUNK_RECOVERY_WINDOW_MS,
+  CHUNK_RELOAD,
+  CHUNK_PURGE,
+  CHUNK_GIVE_UP,
 } from '../src/utils/swRecovery.js'
 
 let passed = 0
@@ -138,6 +150,78 @@ await test('recovery reloads even if the purge hangs forever (timeout wins)', as
     timeoutMs: 20,
   })
   assert.equal(reloaded, true)
+})
+
+function memStorage(initial = {}) {
+  const map = new Map(Object.entries(initial))
+  return {
+    getItem: (k) => (map.has(k) ? map.get(k) : null),
+    setItem: (k, v) => { map.set(k, String(v)) },
+    map,
+  }
+}
+
+await test('ladder: first chunk failure is a plain reload, not a purge', () => {
+  const plan = planChunkRecovery({ now: 1000, previous: null })
+  assert.equal(plan.action, CHUNK_RELOAD)
+  assert.deepEqual(plan.record, { at: 1000, step: 1 })
+})
+
+await test('ladder: a repeat inside the window escalates to purge, then gives up', () => {
+  const t0 = 1_000_000
+  const p2 = planChunkRecovery({ now: t0 + 5_000, previous: { at: t0, step: 1 } })
+  assert.equal(p2.action, CHUNK_PURGE)
+  const p3 = planChunkRecovery({ now: t0 + 9_000, previous: p2.record })
+  assert.equal(p3.action, CHUNK_GIVE_UP)
+  assert.equal(p3.record, null)
+})
+
+await test('ladder: a failure after the window starts again with a plain reload', () => {
+  const t0 = 1_000_000
+  const plan = planChunkRecovery({
+    now: t0 + CHUNK_RECOVERY_WINDOW_MS + 1,
+    previous: { at: t0, step: 2 },
+  })
+  assert.equal(plan.action, CHUNK_RELOAD)
+})
+
+await test('ladder: a clock that went backwards counts as no recent attempt', () => {
+  const plan = planChunkRecovery({ now: 1000, previous: { at: 50_000, step: 2 } })
+  assert.equal(plan.action, CHUNK_RELOAD)
+})
+
+await test('readChunkRecovery tolerates junk', () => {
+  assert.equal(readChunkRecovery(memStorage({ [CHUNK_RECOVERY_KEY]: 'not json' })), null)
+  assert.equal(readChunkRecovery(memStorage({ [CHUNK_RECOVERY_KEY]: '{"at":"x"}' })), null)
+  assert.equal(readChunkRecovery(null), null)
+})
+
+await test('handleChunkLoadFailure walks reload → purge → stop across page loads', () => {
+  const storage = memStorage()
+  const calls = []
+  const deps = (now) => ({
+    storage,
+    now,
+    reload: () => calls.push('reload'),
+    recover: () => calls.push('purge'),
+  })
+  assert.equal(handleChunkLoadFailure(deps(10_000)), CHUNK_RELOAD)
+  assert.equal(handleChunkLoadFailure(deps(20_000)), CHUNK_PURGE)
+  assert.equal(handleChunkLoadFailure(deps(30_000)), CHUNK_GIVE_UP)
+  assert.deepEqual(calls, ['reload', 'purge'])
+})
+
+await test('handleChunkLoadFailure falls back to purge when storage is unusable', () => {
+  const calls = []
+  const storage = { getItem: () => null, setItem: () => { throw new Error('quota') } }
+  const action = handleChunkLoadFailure({
+    storage,
+    now: 1,
+    reload: () => calls.push('reload'),
+    recover: () => calls.push('purge'),
+  })
+  assert.equal(action, CHUNK_PURGE)
+  assert.deepEqual(calls, ['purge'])
 })
 
 console.log(`\nsw-recovery: ${passed} checks passed`)

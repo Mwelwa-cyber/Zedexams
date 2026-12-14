@@ -28,6 +28,9 @@ import { isNativePlatform } from '../utils/runtime'
  *   3. sw-reload-clients.js posts SW_RELOAD_REQUEST when a new SW
  *      activates; we surface the "New version available" prompt so the
  *      user can reload at a safe moment.
+ *   4. onNeedReload (below) does the same from the page side, and — more
+ *      importantly — stops vite-plugin-pwa from hard-reloading the tab itself
+ *      the instant the new SW activates.
  *
  * The focus event is intentionally NOT used as an update trigger. Opening
  * an OS file picker (e.g. during document import) fires focus/blur on the
@@ -58,6 +61,24 @@ export function usePwaUpdate() {
       .then(({ registerSW }) => {
         if (cancelled) return
         const update = registerSW({
+          // REQUIRED for the "safe moment" crossover to exist at all. In
+          // autoUpdate mode vite-plugin-pwa's registerSW listens for the new
+          // worker's `activated` event and, when no onNeedReload is given,
+          // calls window.location.reload() on the spot — in EVERY open tab,
+          // mid-login or mid-typing (see vite-plugin-pwa
+          // dist/client/build/register.js). That forced reload is what users
+          // saw as "the site refreshing by itself and freezing". Passing this
+          // callback replaces the reload: we surface <UpdatePrompt />, which
+          // crosses over on the next in-app navigation or when the user taps
+          // "Refresh now". Fires only for an update (event.isUpdate) or a
+          // worker another tab installed (event.isExternal), never on a
+          // first-ever install. test:pwa-no-forced-reload pins it.
+          onNeedReload() {
+            if (cancelled) return
+            console.info('[pwa] new version active — prompt instead of forced reload')
+            setUpdateReady(true)
+            setDismissed(false)
+          },
           onNeedRefresh() {
             if (cancelled) return
             console.info('[pwa] new version available — prompt user')
