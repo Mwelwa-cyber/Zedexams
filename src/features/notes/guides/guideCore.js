@@ -4,7 +4,7 @@
  * No React and no Firebase here, so guideCore.spec.js can check every guide
  * and the topic ordering without mounting anything.
  */
-import { TEACHER_GUIDES } from './teacherGuides'
+import { TEACHER_GUIDES } from './teacherGuides.js'
 
 /** The guide written for a learner note, matched on the note's seedKey. */
 export function guideForNote(note, guides = TEACHER_GUIDES) {

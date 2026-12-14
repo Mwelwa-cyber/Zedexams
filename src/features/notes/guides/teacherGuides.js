@@ -14,15 +14,15 @@
  * A note with no entry here shows "Guide coming" on the teacher page.
  */
 
-import sci_a from './data/sci_a'
-import sci_b from './data/sci_b'
-import soc_a from './data/soc_a'
-import soc_b from './data/soc_b'
-import soc_c from './data/soc_c'
-import eng_a from './data/eng_a'
-import eng_b from './data/eng_b'
-import eng_c from './data/eng_c'
-import math from './data/math'
+import sci_a from './data/sci_a.js'
+import sci_b from './data/sci_b.js'
+import soc_a from './data/soc_a.js'
+import soc_b from './data/soc_b.js'
+import soc_c from './data/soc_c.js'
+import eng_a from './data/eng_a.js'
+import eng_b from './data/eng_b.js'
+import eng_c from './data/eng_c.js'
+import math from './data/math.js'
 
 const WRITTEN_GUIDES = {
   g7sci_ss_1_1: {
