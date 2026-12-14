@@ -77,11 +77,32 @@ describe('TeacherNotesGuides', () => {
     expect(screen.getAllByText(/Two types of democracy/).length).toBeGreaterThan(0)
   })
 
+  it('lays the learner note on the reader\'s ruled paper, in the workspace\'s light look', async () => {
+    renderPage()
+    await screen.findByText('Rule by the people')
+    fireEvent.click(screen.getByRole('tab', { name: 'Learner Notes' }))
+    const paper = screen.getByTestId('note-paper')
+    // The learner reader's own classes, so its rules draw the lines.
+    expect(paper.className).toContain('lhx-note-body')
+    expect(paper.className).toContain('rp-page-lines')
+    // A light workspace keeps the note light whatever the reading theme is.
+    expect(paper.closest('.lhx').className).toContain('lhx-day')
+  })
+
+  it('does not offer a Teacher\'s Guide tab that has nothing behind it', async () => {
+    notes = [asDoc('g7sci_n_2_1', 'diseases')]
+    renderPage()
+    await waitFor(() => expect(screen.getByRole('tab', { name: 'Teacher\'s Guide' }).disabled).toBe(true))
+    expect(screen.getByRole('tab', { name: 'Learner Notes' }).getAttribute('aria-selected')).toBe('true')
+  })
+
   it('lists reader-format notes only', async () => {
     renderPage()
     const nav = await screen.findByRole('navigation', { name: 'Topics' })
-    expect(within(nav).getByText('1.1 What is Democracy?')).toBeTruthy()
-    expect(within(nav).queryByText('0.1 Old flat note')).toBeNull()
+    // The section number sits in its own column, so the row is found by its
+    // accessible name, which is the whole title.
+    expect(within(nav).getByRole('button', { name: /^1\.1 What is Democracy\?/ })).toBeTruthy()
+    expect(within(nav).queryByRole('button', { name: /Old flat note/ })).toBeNull()
   })
 
   it('says the guide is coming when a topic has none', async () => {

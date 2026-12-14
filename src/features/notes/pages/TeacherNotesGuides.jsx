@@ -31,24 +31,36 @@ import TeacherGuideView from '../guides/TeacherGuideView'
 import TeacherQuizTools from '../guides/TeacherQuizTools'
 import { endQuizOf } from '../lib/readingResume'
 import { groupNotesBySubject, guideForNote } from '../guides/guideCore'
+import { DARK_TEACHER_THEME_IDS } from '../../../contexts/teacherThemeCore'
+import { useTeacherThemeValue } from '../../../contexts/teacherThemeStore'
 import '../guides/teacherGuides.css'
 
 const GRADES = LEARNER_GRADES.map(String)
+
+// "1.1 Conversation and Polite Requests" → ['1.1', 'Conversation and …'].
+// A title with no leading section number keeps its whole text.
+function splitTopicTitle(title) {
+  const m = /^(\d+(?:\.\d+)*)\s+(.+)$/.exec(String(title || ''))
+  return m ? [m[1], m[2]] : ['', String(title || '')]
+}
 
 function TopicList({ notes, selectedId, onPick }) {
   return (
     <nav aria-label="Topics" className="flex flex-col gap-0.5">
       {notes.map((note) => {
         const ready = !!guideForNote(note)
+        const [num, name] = splitTopicTitle(note.title)
         return (
           <button
             key={note.id} type="button" className="tng-topic"
+            aria-label={note.title + (ready ? ', with Teacher\'s Guide' : '')}
             aria-current={note.id === selectedId ? 'true' : undefined}
             onClick={() => onPick(note.id)}
           >
-            {note.title}
-            <span className="tng-topic-status" data-ready={ready ? 'true' : 'false'}>
-              {ready ? 'Notes and Teacher\'s Guide' : 'Notes · guide coming'}
+            {num ? <span className="tng-topic-num">{num}</span> : null}
+            <span className="tng-topic-name">
+              {name}
+              {ready ? <span className="tng-topic-status">Teacher's Guide</span> : null}
             </span>
           </button>
         )
@@ -65,6 +77,8 @@ export default function TeacherNotesGuides() {
   const [tab, setTab] = useState('guide')
   // Phone: the topic list and the topic are two screens.
   const [showTopic, setShowTopic] = useState(false)
+  // The note follows the WORKSPACE theme, not the account's reading theme.
+  const nightWorkspace = DARK_TEACHER_THEME_IDS.includes(useTeacherThemeValue())
 
   useEffect(() => {
     let live = true
@@ -125,14 +139,16 @@ export default function TeacherNotesGuides() {
         </div>
       ) : (
         <div className="flex flex-col gap-5 lg:flex-row lg:items-start">
-          <aside className={`tng-card p-3 lg:block lg:w-[280px] lg:flex-none ${showTopic ? 'hidden' : ''}`}>
-            <div className="tng-muted px-3 pb-1 pt-1 text-xs font-bold uppercase tracking-wider">{group?.subject}</div>
+          <aside className={`tng-card tng-topics p-3 lg:block lg:w-[280px] lg:flex-none ${showTopic ? 'hidden' : ''}`}>
+            <div className="tng-muted px-3 pb-1 pt-1 text-xs font-bold uppercase tracking-wider">
+              {group?.subject} · {topics.length} {topics.length === 1 ? 'topic' : 'topics'}
+            </div>
             <TopicList notes={topics} selectedId={selected?.id} onPick={pickTopic} />
           </aside>
 
           {selected ? (
             <section className={`min-w-0 flex-1 ${showTopic ? '' : 'hidden lg:block'}`}>
-              <button type="button" className="tng-btn mb-3 lg:hidden" onClick={() => setShowTopic(false)}>
+              <button type="button" className="tng-btn tng-back mb-3" onClick={() => setShowTopic(false)}>
                 ← All topics
               </button>
               <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
@@ -144,7 +160,10 @@ export default function TeacherNotesGuides() {
                   <button type="button" role="tab" className="tng-tab" aria-selected={activeTab === 'notes'} onClick={() => setTab('notes')}>
                     Learner Notes
                   </button>
-                  <button type="button" role="tab" className="tng-tab" aria-selected={activeTab === 'guide'} onClick={() => setTab('guide')}>
+                  <button
+                    type="button" role="tab" className="tng-tab" disabled={!guide}
+                    aria-selected={activeTab === 'guide'} onClick={() => setTab('guide')}
+                  >
                     Teacher's Guide
                   </button>
                 </div>
@@ -160,9 +179,11 @@ export default function TeacherNotesGuides() {
                         The Teacher's Guide for this topic is coming. The learner note is below.
                       </div>
                     ) : null}
-                    <div className="tng-card overflow-hidden p-4">
+                    <div className="tng-note">
                       <BlocksPreview
                         blocks={selected.blocks}
+                        paper="lines"
+                        tone={nightWorkspace ? 'auto' : 'day'}
                         renderQuiz={(block) => (
                           block.quizId ? <TeacherQuizTools quizId={block.quizId} quizTitle={block.quizTitle} /> : null
                         )}

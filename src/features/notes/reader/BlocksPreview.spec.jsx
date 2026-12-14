@@ -97,4 +97,23 @@ describe('BlocksPreview', () => {
     expect(() => draw([])).not.toThrow()
     expect(() => draw([null, undefined, { type: 'not_a_real_block' }])).not.toThrow()
   })
+  it('stays on the plain page unless a paper is asked for', () => {
+    draw()
+    expect(document.querySelector('.lhx-note-body')).toBeNull()
+    expect(document.querySelector('.lhx').className).not.toContain('lhx-day')
+  })
+
+  it('lays the note on the reader\'s ruled paper, with text blocks as its direct children', () => {
+    render(<MemoryRouter><BlocksPreview blocks={[{ id: 'p', type: 'paragraph', text: 'On a line.' }]} paper="lines" tone="day" /></MemoryRouter>)
+    const paper = screen.getByTestId('note-paper')
+    expect(paper.className).toBe('lhx-note-body rp-page-lines')
+    // reader.css rules each paragraph through `.lhx-note-body > .lhx-note-p`.
+    expect(screen.getByText('On a line.').closest('.lhx-note-p').parentElement).toBe(paper)
+    expect(paper.parentElement.className).toContain('lhx-day')
+  })
+
+  it('ignores a paper it does not know', () => {
+    render(<MemoryRouter><BlocksPreview blocks={NOTE} paper="graph" /></MemoryRouter>)
+    expect(document.querySelector('.lhx-note-body')).toBeNull()
+  })
 })

@@ -223,7 +223,7 @@
 /* ── Night mode (prototype `#phone.night`) ─────────────────────────
  * One token flip; component-level cases that don't invert on their own
  * are collected at the foot of the file. */
-:is(body.theme-midnight, html[data-theme='night'] body) .lhx {
+:is(body.theme-midnight, html[data-theme='night'] body) .lhx:where(:not(.lhx-day)) {
   --lhx-bg: #1C1C1E;
   --lhx-card: #2A2A2C;
   --lhx-ink: #f2f2f4;
@@ -1638,35 +1638,35 @@ button.lhx-tt-altpill { cursor: pointer; }
 .lhx-notif-time { font-size: 11px; color: var(--lhx-muted); font-weight: 800; margin-top: 4px; }
 
 /* ══ Night mode — component cases (prototype `#phone.night …`) ═══ */
-:is(body.theme-midnight, html[data-theme='night'] body) .lhx .lhx-notif-dot { border-color: #1C1C1E; }
-:is(body.theme-midnight, html[data-theme='night'] body) .lhx .lhx-set-ic { background: #3a3a3d; }
-:is(body.theme-midnight, html[data-theme='night'] body) .lhx .lhx-prof-xp-bar { background: #3a3a3d; }
-:is(body.theme-midnight, html[data-theme='night'] body) .lhx .lhx-badge-medal.is-locked { background: #3a3a3d; }
-:is(body.theme-midnight, html[data-theme='night'] body) .lhx .lhx-ask-zed-inline { color: #b9c2ff; border-color: #48484b; }
-:is(body.theme-midnight, html[data-theme='night'] body) .lhx .lhx-ask-zed-inline img { background: #424242; }
-:is(body.theme-midnight, html[data-theme='night'] body) .lhx .lhx-tt-alt { background: #332c18; color: #e6c473; }
-:is(body.theme-midnight, html[data-theme='night'] body) .lhx .lhx-tt-altpill { background: #2A2A2C; color: #e6c473; }
-:is(body.theme-midnight, html[data-theme='night'] body) .lhx .lhx-tt-altpill[aria-pressed='true'] { background: linear-gradient(135deg, var(--lhx-indigo1), var(--lhx-indigo2)); color: #fff; }
-:is(body.theme-midnight, html[data-theme='night'] body) .lhx .lhx-tt-remind { background: #33301f; color: #f2f2f4; }
-:is(body.theme-midnight, html[data-theme='night'] body) .lhx .lhx-switch { background: #3a3a3d; }
-:is(body.theme-midnight, html[data-theme='night'] body) .lhx .lhx-gz-input { border-color: #48484b; }
-:is(body.theme-midnight, html[data-theme='night'] body) .lhx .lhx-switch[aria-checked='true'] { background: linear-gradient(135deg, #7c8bf5, #5b63dd); }
+:is(body.theme-midnight, html[data-theme='night'] body) .lhx:where(:not(.lhx-day)) .lhx-notif-dot { border-color: #1C1C1E; }
+:is(body.theme-midnight, html[data-theme='night'] body) .lhx:where(:not(.lhx-day)) .lhx-set-ic { background: #3a3a3d; }
+:is(body.theme-midnight, html[data-theme='night'] body) .lhx:where(:not(.lhx-day)) .lhx-prof-xp-bar { background: #3a3a3d; }
+:is(body.theme-midnight, html[data-theme='night'] body) .lhx:where(:not(.lhx-day)) .lhx-badge-medal.is-locked { background: #3a3a3d; }
+:is(body.theme-midnight, html[data-theme='night'] body) .lhx:where(:not(.lhx-day)) .lhx-ask-zed-inline { color: #b9c2ff; border-color: #48484b; }
+:is(body.theme-midnight, html[data-theme='night'] body) .lhx:where(:not(.lhx-day)) .lhx-ask-zed-inline img { background: #424242; }
+:is(body.theme-midnight, html[data-theme='night'] body) .lhx:where(:not(.lhx-day)) .lhx-tt-alt { background: #332c18; color: #e6c473; }
+:is(body.theme-midnight, html[data-theme='night'] body) .lhx:where(:not(.lhx-day)) .lhx-tt-altpill { background: #2A2A2C; color: #e6c473; }
+:is(body.theme-midnight, html[data-theme='night'] body) .lhx:where(:not(.lhx-day)) .lhx-tt-altpill[aria-pressed='true'] { background: linear-gradient(135deg, var(--lhx-indigo1), var(--lhx-indigo2)); color: #fff; }
+:is(body.theme-midnight, html[data-theme='night'] body) .lhx:where(:not(.lhx-day)) .lhx-tt-remind { background: #33301f; color: #f2f2f4; }
+:is(body.theme-midnight, html[data-theme='night'] body) .lhx:where(:not(.lhx-day)) .lhx-switch { background: #3a3a3d; }
+:is(body.theme-midnight, html[data-theme='night'] body) .lhx:where(:not(.lhx-day)) .lhx-gz-input { border-color: #48484b; }
+:is(body.theme-midnight, html[data-theme='night'] body) .lhx:where(:not(.lhx-day)) .lhx-switch[aria-checked='true'] { background: linear-gradient(135deg, #7c8bf5, #5b63dd); }
 
-:is(body.theme-midnight, html[data-theme='night'] body) .lhx .lhx-logo,
-:is(body.theme-midnight, html[data-theme='night'] body) .lhx .lhx-nav-brand { color: #b9c2ff; }
-:is(body.theme-midnight, html[data-theme='night'] body) .lhx .lhx-pill { box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3); }
-:is(body.theme-midnight, html[data-theme='night'] body) .lhx :is(.lhx-terms, .lhx-seg) { background: #3a3a3d; }
-:is(body.theme-midnight, html[data-theme='night'] body) .lhx .lhx-term-tab[aria-selected='true'],
-:is(body.theme-midnight, html[data-theme='night'] body) .lhx .lhx-seg-btn[aria-selected='true'] { background: #414141; color: #f2f2f4; }
-:is(body.theme-midnight, html[data-theme='night'] body) .lhx .lhx-skel { background: #3a3a3d; }
-:is(body.theme-midnight, html[data-theme='night'] body) .lhx .lhx-skel::after { background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.08), transparent); }
-:is(body.theme-midnight, html[data-theme='night'] body) .lhx .lhx-offline { background: #33301f; color: #e6c473; }
-:is(body.theme-midnight, html[data-theme='night'] body) .lhx .lhx-soon-badge { background: #3a3a3d; }
-:is(body.theme-midnight, html[data-theme='night'] body) .lhx .lhx-streak-save { background: #33301f; color: #ffce7a; }
-:is(body.theme-midnight, html[data-theme='night'] body) .lhx .lhx-streak-pill,
-:is(body.theme-midnight, html[data-theme='night'] body) .lhx .lhx-streak-chip { background: #33301f; color: #ffce7a; box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3); }
-:is(body.theme-midnight, html[data-theme='night'] body) .lhx .lhx-exams-next { background: #1d3328; }
-:is(body.theme-midnight, html[data-theme='night'] body) .lhx .lhx-chevron { color: #8e8e94; }
+:is(body.theme-midnight, html[data-theme='night'] body) .lhx:where(:not(.lhx-day)) .lhx-logo,
+:is(body.theme-midnight, html[data-theme='night'] body) .lhx:where(:not(.lhx-day)) .lhx-nav-brand { color: #b9c2ff; }
+:is(body.theme-midnight, html[data-theme='night'] body) .lhx:where(:not(.lhx-day)) .lhx-pill { box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3); }
+:is(body.theme-midnight, html[data-theme='night'] body) .lhx:where(:not(.lhx-day)) :is(.lhx-terms, .lhx-seg) { background: #3a3a3d; }
+:is(body.theme-midnight, html[data-theme='night'] body) .lhx:where(:not(.lhx-day)) .lhx-term-tab[aria-selected='true'],
+:is(body.theme-midnight, html[data-theme='night'] body) .lhx:where(:not(.lhx-day)) .lhx-seg-btn[aria-selected='true'] { background: #414141; color: #f2f2f4; }
+:is(body.theme-midnight, html[data-theme='night'] body) .lhx:where(:not(.lhx-day)) .lhx-skel { background: #3a3a3d; }
+:is(body.theme-midnight, html[data-theme='night'] body) .lhx:where(:not(.lhx-day)) .lhx-skel::after { background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.08), transparent); }
+:is(body.theme-midnight, html[data-theme='night'] body) .lhx:where(:not(.lhx-day)) .lhx-offline { background: #33301f; color: #e6c473; }
+:is(body.theme-midnight, html[data-theme='night'] body) .lhx:where(:not(.lhx-day)) .lhx-soon-badge { background: #3a3a3d; }
+:is(body.theme-midnight, html[data-theme='night'] body) .lhx:where(:not(.lhx-day)) .lhx-streak-save { background: #33301f; color: #ffce7a; }
+:is(body.theme-midnight, html[data-theme='night'] body) .lhx:where(:not(.lhx-day)) .lhx-streak-pill,
+:is(body.theme-midnight, html[data-theme='night'] body) .lhx:where(:not(.lhx-day)) .lhx-streak-chip { background: #33301f; color: #ffce7a; box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3); }
+:is(body.theme-midnight, html[data-theme='night'] body) .lhx:where(:not(.lhx-day)) .lhx-exams-next { background: #1d3328; }
+:is(body.theme-midnight, html[data-theme='night'] body) .lhx:where(:not(.lhx-day)) .lhx-chevron { color: #8e8e94; }
 
 /* ── Strand tags on a subject's topic rows (prototype `.strand-tag`) ──
  * Which part of the syllabus a topic belongs to — Speaking/Reading/
@@ -1874,7 +1874,7 @@ button.lhx-tt-altpill { cursor: pointer; }
 /* Night mode. The podium blocks keep their metal colours — gold, silver
  * and bronze are the RANK, not decoration — so only the avatar ring,
  * which reads as a cut-out of the page, follows the surface token. */
-:is(body.theme-midnight, html[data-theme='night'] body) .lhx .lhx-pod-av { border-color: var(--lhx-card); }
+:is(body.theme-midnight, html[data-theme='night'] body) .lhx:where(:not(.lhx-day)) .lhx-pod-av { border-color: var(--lhx-card); }
 
 /* ── /settings/profile — Name & avatar ───────────────────────────────
  *

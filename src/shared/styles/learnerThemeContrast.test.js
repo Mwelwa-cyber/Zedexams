@@ -171,7 +171,9 @@ const DAY = readBlock(css, /^\.lhx \{/m, 'the `.lhx` palette')
  */
 const NIGHT = {
   ...DAY,
-  ...readBlock(css, /:is\(body\.theme-midnight, html\[data-theme='night'\] body\) \.lhx \{/, 'the Night override'),
+  // `:where(:not(.lhx-day))` lets a note previewed in the teacher workspace
+  // stay light under a Midnight reading theme (BlocksPreview `tone`).
+  ...readBlock(css, /:is\(body\.theme-midnight, html\[data-theme='night'\] body\) \.lhx:where\(:not\(\.lhx-day\)\) \{/, 'the Night override'),
 }
 
 const QUIZ_DAY = readBlock(quizCss, /^\.quiz-proto \{/m, 'the `.quiz-proto` palette')

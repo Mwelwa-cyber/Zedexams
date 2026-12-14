@@ -28,6 +28,16 @@
  * quiz and its answer key rather than sit the timed learner quiz. Without
  * it the block renders exactly as learners see it.
  *
+ * `paper` (optional) lays the note on the learner reader's own exercise-book
+ * page: 'lines' or 'squares' (readingPrefsCore). It reuses the reader's
+ * `.lhx-note-body` rules, so the sheet a teacher sees is the sheet a learner
+ * reads on. Without it the preview is the plain page, as before.
+ *
+ * `tone="day"` keeps the note on the light palette even when the account's
+ * READING theme is Midnight. The teacher workspace has its own theme, and a
+ * light workspace with a black note in the middle of it is two themes on one
+ * screen. A Night workspace (`html[data-theme='night']`) still goes dark.
+ *
  * Section numbers are assigned over level-2 headings in authored order —
  * the same rule planNoteView uses, so a heading previews as the number it
  * will carry.
@@ -35,14 +45,21 @@
 import '../../../shared/styles/learnerTheme.css'
 import './reader.css'
 import ReaderBlock from './ReaderBlock'
+import { READING_PAGES, readingClassName } from './readingPrefsCore'
 
-export default function BlocksPreview({ blocks = [], renderQuiz = null }) {
+export default function BlocksPreview({ blocks = [], renderQuiz = null, paper = '', tone = 'auto' }) {
   const list = Array.isArray(blocks) ? blocks : []
   let section = 0
+  // Only a page the reader knows. readingClassName alone would turn an
+  // unknown id into the reader's default (lines); here unknown means plain.
+  const paperClass = READING_PAGES.some((o) => o.id === paper) ? readingClassName({ page: paper }) : ''
+  const bodyProps = paperClass
+    ? { className: `lhx-note-body ${paperClass}`, 'data-testid': 'note-paper' }
+    : { className: 'lhx-page', style: { padding: 0 } }
 
   return (
-    <div className="lhx lhx-preview">
-      <div className="lhx-page" style={{ padding: 0 }}>
+    <div className={`lhx lhx-preview${tone === 'day' ? ' lhx-day' : ''}`}>
+      <div {...bodyProps}>
         {list.map((block, i) => {
           if (!block) return null
           const isSection = block.type === 'heading' && (block.level ?? 2) === 2
