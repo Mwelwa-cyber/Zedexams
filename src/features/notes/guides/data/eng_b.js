@@ -426,3 +426,320 @@ g.g7eng_n_2_1 = {
   },
 }
 
+g.g7eng_n_2_2 = {
+  noteKey: 'g7eng_n_2_2',
+  title: '2.2 Figures of Speech: Riddles, Proverbs and Idioms',
+  grade: '7',
+  subject: 'English',
+  minutesPerPeriod: 40,
+  outcomes: [
+    'Explain what riddles, proverbs and idioms are.',
+    'Work out the answers to riddles and the meanings of proverbs and idioms.',
+    'Tell a riddle, a proverb and an idiom apart.',
+    'Use proverbs and idioms correctly in speech and writing.',
+  ],
+  bigIdeas: [
+    'Riddle: guess the answer. Proverb: learn the lesson. Idiom: learn the hidden meaning.',
+    'An idiom must never be read word for word.',
+    'Use figures of speech where they fit, one or two at a time.',
+  ],
+  keyWords: ['figure of speech', 'riddle', 'proverb', 'idiom', 'literal', 'wisdom', 'clue'],
+  needs: [
+    'Slips of paper for riddle and idiom cards',
+    'Board and chalk',
+    'A box or bag to draw cards from (Period 2)',
+  ],
+  periods: [
+    {
+      label: 'Period 1',
+      title: 'Riddles and proverbs',
+      background: [
+        'A figure of speech is a way of using words that makes speech clever, wise or colourful. Riddles, proverbs and idioms are all figures of speech.',
+        'A riddle describes something in a hidden way. The listener uses each clue to guess the answer. Riddles train you to think carefully and notice details.',
+        'The note’s riddles: no door and no window, an egg; teeth but cannot bite, a comb; goes all around the house but never inside, a path; a head and a tail but no body, a coin; runs all day and night but has no legs, a river; the more you take, the more you leave behind, footsteps.',
+        'To solve a riddle, ask: what shape is it? What does it do? Where would I find it?',
+        'A proverb is a short saying that teaches a lesson and carries the wisdom of the elders. Examples with meanings are in the note: many hands make light work; look before you leap; don’t count your chickens before they hatch; actions speak louder than words; where there is a will there is a way; too many cooks spoil the broth.',
+        'African proverbs in the note: it takes a village to raise a child (the whole community helps bring up children); when elephants fight it is the grass that suffers (when powerful people quarrel, ordinary people get hurt); if you want to go fast, go alone, if you want to go far, go together.',
+      ],
+      say: [
+        'In many Zambian homes, children and elders sit around the fire and share riddles and sayings.',
+        'A riddle hides its answer. A proverb gives us advice.',
+        'Listen to each clue, then guess.',
+      ],
+      steps: steps(
+        'Ask: has an elder ever given you advice in a short saying? Take two or three, and ask what it meant.',
+        'Teach riddles: clues about shape, use and place. Read two or three from the note and let the class guess. Then teach proverbs: a short saying that gives a lesson. Go through the table of meanings and the African proverbs.',
+        'Riddle and proverb relay. Groups answer the riddles and match proverbs to meanings (below). Then each group tells one riddle of its own.',
+        'Exit question.'
+      ),
+      ask: [
+        { q: 'What is a riddle?', a: 'A puzzling question or statement that describes something in a hidden way. We use the clues to guess the answer.' },
+        { q: 'What is a proverb?', a: 'A short, well-known saying that gives advice or teaches a lesson.' },
+        { q: 'What do you ask yourself to solve a riddle?', a: 'What shape is it? What does it do? Where would I find it?' },
+        { q: 'When might you say “Many hands make light work”?', a: 'When many people are helping with a job, such as a class sweeping the hall together.' },
+      ],
+      activity: {
+        title: 'Riddles and proverbs',
+        rows: [
+          { q: 'I have teeth, but I cannot bite.', a: 'a comb' },
+          { q: 'I run all day and all night, but I have no legs.', a: 'a river' },
+          { q: 'My house has no door and no window.', a: 'an egg' },
+          { q: 'Look before you leap.', a: 'Think carefully before you act.' },
+          { q: 'Actions speak louder than words.', a: 'What you do shows more than what you say.' },
+          { q: 'It takes a village to raise a child.', a: 'The whole community helps to bring up children.' },
+        ],
+      },
+      exit: {
+        q: 'Explain “When elephants fight, it is the grass that suffers.”',
+        a: 'When powerful people quarrel, ordinary people who are not part of the fight get hurt.',
+      },
+      reteach: 'Take one proverb and act it out in a short scene, then ask what lesson the scene taught.',
+      help: 'Give the learner the proverb table and let them match each proverb to its meaning.',
+      stretch: 'Make up your own riddle about something at home, and give its answer. (Model answer: I have four legs but I cannot walk. You sit on me. A chair.)',
+    },
+    {
+      label: 'Period 2',
+      title: 'Idioms and telling the three apart',
+      background: [
+        'An idiom is a group of words with a special meaning. If you read it word for word, its literal meaning makes no sense. You have to learn what the whole idiom means.',
+        'The note’s idioms: a piece of cake, very easy; break the ice, start a friendly conversation with new people; under the weather, feeling a little ill; let the cat out of the bag, tell a secret by mistake; cost an arm and a leg, be very expensive; once in a blue moon, very rarely; hit the books, study hard; raining cats and dogs, raining very heavily.',
+        'Do not take an idiom literally. “Musonda is under the weather” does not mean he is standing outside in the rain.',
+        'Telling them apart: a riddle asks you to guess something described in a hidden way. A proverb gives advice or a lesson in a short saying. An idiom has a meaning different from its words.',
+        'Key idea in the note: riddle, guess the answer. Proverb, learn the lesson. Idiom, learn the hidden meaning.',
+        'Use proverbs and idioms where they fit, one or two at a time. Too many make speech sound strange.',
+      ],
+      say: [
+        'An idiom does not mean what the words say. We have to learn the whole group of words.',
+        'Today we will learn to tell a riddle, a proverb and an idiom apart.',
+        'One or two in a speech is enough.',
+      ],
+      steps: steps(
+        'Write “It is raining cats and dogs” on the board. Ask what it would look like if it were literal, then what it really means.',
+        'Teach idioms with the table of eight. Read the mistake box on taking an idiom literally. Then teach the three-way comparison table and the key idea.',
+        'Idiom cards. Each group draws a card with an idiom, explains it in its own words and uses it in a sentence. Then sort the sayings below into riddle, proverb or idiom.',
+        'Exit question.'
+      ),
+      ask: [
+        { q: 'What is an idiom?', a: 'A group of words whose meaning is different from the meanings of the separate words.' },
+        { q: 'What does “under the weather” mean?', a: 'Feeling a little ill.' },
+        { q: 'What does “let the cat out of the bag” mean?', a: 'To tell a secret by mistake.' },
+        { q: 'How are an idiom and a proverb different?', a: 'An idiom has a hidden meaning that differs from its words. A proverb gives advice or a lesson.' },
+      ],
+      activity: {
+        title: 'Riddle, proverb or idiom? And what does it mean?',
+        rows: [
+          { q: 'A piece of cake', a: 'Idiom: very easy' },
+          { q: 'Too many cooks spoil the broth.', a: 'Proverb: when too many people try to control a job, it goes wrong' },
+          { q: 'I have a head and a tail, but no body.', a: 'Riddle: a coin' },
+          { q: 'Cost an arm and a leg', a: 'Idiom: be very expensive' },
+          { q: 'Once in a blue moon', a: 'Idiom: very rarely' },
+          { q: 'Hit the books', a: 'Idiom: study hard' },
+        ],
+      },
+      exit: {
+        q: 'Write one sentence using “once in a blue moon”.',
+        a: 'Model answer: My uncle visits us once in a blue moon.',
+      },
+      reteach: 'Put two meanings next to an idiom on the board, the literal one and the real one, and ask which one a person actually means.',
+      help: 'Give the learner the idiom table with the examples and let them copy one sentence pattern.',
+      stretch: 'Write a short paragraph about preparing for exams with one proverb and one idiom. (Model answer: Exams start next week, so it is time to hit the books. My friends and I will study together, because many hands make light work.)',
+    },
+  ],
+  examples: [
+    'Elders telling riddles and proverbs around the fire in the evening.',
+    'A teacher saying “Many hands make light work” when the class sweeps the hall together.',
+    'Saying “It is raining cats and dogs” during a heavy rainy-season storm.',
+    'A learner who stays home “under the weather”.',
+    'A class quiz game of riddles.',
+  ],
+  mixups: [
+    { wrong: 'Musonda is under the weather, so he is standing outside in the rain.', right: 'Do not take an idiom literally. Under the weather means feeling ill.' },
+    { wrong: 'A proverb and an idiom are the same thing.', right: 'A proverb gives advice. An idiom has a meaning different from its words.' },
+    { wrong: 'A riddle gives advice.', right: 'A riddle hides something for the listener to guess.' },
+    { wrong: 'Use as many idioms and proverbs as possible in a speech.', right: 'Use one or two where they fit. Too many make the speech sound strange.' },
+  ],
+  answers: {
+    quiz: [
+      { letter: 'B', text: 'a proverb' },
+      { letter: 'B', text: 'a comb' },
+      { letter: 'B', text: 'it is raining very heavily' },
+      { letter: 'B', text: 'a job is easier when many people help' },
+      { letter: 'B', text: 'started a friendly conversation' },
+      { letter: 'C', text: 'a piece of cake' },
+      { letter: 'B', text: 'rely on something good before it happens' },
+      { letter: 'B', text: 'feeling a little ill' },
+      { letter: 'B', text: 'the whole community helps bring up children' },
+      { letter: 'B', text: 'reading it word for word' },
+    ],
+    sectionChecks: [
+      'a proverb (it gives advice).',
+      'told a secret by mistake.',
+      'a river.',
+    ],
+    quickChecks: [
+      'Very rarely. Model sentence: My uncle visits us once in a blue moon.',
+      'When powerful people quarrel, ordinary people who are not part of the fight get hurt.',
+      'Model answer: I have four legs but I cannot walk. You sit on me. A chair.',
+      'Model answer: Exams start next week, so it is time to hit the books. My friends and I will study together, because many hands make light work.',
+    ],
+  },
+}
+
+g.g7eng_n_2_3 = {
+  noteKey: 'g7eng_n_2_3',
+  title: '2.3 Reading Aloud',
+  grade: '7',
+  subject: 'English',
+  minutesPerPeriod: 40,
+  outcomes: [
+    'Prepare a text before reading it aloud.',
+    'Read at a good pace and volume with clear pronunciation.',
+    'Pause correctly at commas, full stops and other punctuation marks.',
+    'Use intonation, stress and expression to read with life and understanding.',
+  ],
+  bigIdeas: [
+    'Read silently first so you understand what you are reading.',
+    'Punctuation marks are the reader’s road signs.',
+    'Yes or no questions rise; statements and wh- questions fall.',
+    'Stress, phrasing and expression make a text come alive.',
+  ],
+  keyWords: ['reading aloud', 'pace', 'volume', 'pronunciation', 'intonation', 'stress', 'phrasing', 'expression', 'audience'],
+  needs: [
+    'The practice passage “Market Day in Mongu” written on the board or copied by each learner',
+    'Chalk, with symbols / and // and the arrows ↗ and ↘',
+    'A short sentence on a card for each group',
+  ],
+  periods: [
+    {
+      label: 'Period 1',
+      title: 'Prepare, then pace, volume, pauses and intonation',
+      background: [
+        'Reading aloud means sharing a text with other people: in class, at assembly, in church or at home. The listeners should understand the story from your voice.',
+        'Prepare in five steps: read silently, find hard words, look at the punctuation, find the feelings, practise. You cannot read with understanding if you do not understand.',
+        'Pace: read steadily, a little slower than you talk, not rushing and not so slow that it is boring. Volume: loud enough for the back row, not mumbling and not shouting. Pronunciation: say each word with its endings. Posture: stand straight and hold the book low.',
+        'Pauses: comma, a short pause; full stop, a longer pause and the voice goes down; exclamation mark, strong feeling; speech marks, change your voice for the speaker.',
+        'Intonation is the music of your voice. A statement falls (We are going to Livingstone ↘). A yes or no question rises (Are you coming with us? ↗). A wh- question (who, what, where, when, why, how) falls (Where do you live? ↘). An exclamation is strong and often high.',
+        'Common mistake: reading as fast as possible to finish quickly. Listeners need time to understand.',
+      ],
+      say: [
+        'A good reader is easy to follow and pleasant to listen to.',
+        'Read silently first, then read aloud.',
+        'If you can answer the question with yes or no, your voice goes up.',
+      ],
+      steps: steps(
+        'Ask who they think reads or speaks well, perhaps a radio presenter, and what makes them easy to listen to.',
+        'Go through the five preparation steps, then pace, volume and pronunciation with the table. Teach the pause marks as road signs. Then intonation with the key idea: yes or no question up, statement or wh- question down.',
+        'Voice up, voice down. Read each sentence below aloud as a class. Learners show the voice with their hand: up for rising, down for falling. Then pairs practise two sentences of their own.',
+        'Exit question.'
+      ),
+      ask: [
+        { q: 'What do you do first before you read aloud?', a: 'Read it silently so you understand it.' },
+        { q: 'What does a comma tell you to do?', a: 'Make a short pause.' },
+        { q: 'What does your voice do at the end of “Are you coming with us?”', a: 'It rises, because the answer is yes or no.' },
+        { q: 'What does your voice do at the end of “Where do you live?”', a: 'It falls, because it is a wh- question.' },
+      ],
+      activity: {
+        title: 'Voice up or voice down?',
+        rows: [
+          { q: 'Did you finish your homework?', a: 'Rises ↗ (yes or no question)' },
+          { q: 'Where is the clinic?', a: 'Falls ↘ (wh- question)' },
+          { q: 'We are going to Livingstone.', a: 'Falls ↘ (statement)' },
+          { q: 'Is the clinic open today?', a: 'Rises ↗ (yes or no question)' },
+          { q: 'What is your name?', a: 'Falls ↘ (wh- question)' },
+        ],
+      },
+      exit: {
+        q: 'Where is the longest pause in: “Chanda ate his lunch, then he went home.”?',
+        a: 'After “home.” A full stop needs a longer pause than a comma.',
+      },
+      reteach: 'Write a short sentence on the board and use / and // for the pauses together. Read it once without pauses and once with them.',
+      help: 'Let the learner read one sentence at a time with a finger under each word and a pause at every mark.',
+      stretch: 'Mark the pauses with / and // in: After the rain the children ran outside and they played in the puddles. (After the rain, / the children ran outside / and they played in the puddles. //)',
+    },
+    {
+      label: 'Period 2',
+      title: 'Stress, phrasing, expression and a practice passage',
+      background: [
+        'Stress means saying one word more strongly than the others. We stress the words that carry the meaning. Moving the stress changes the meaning a little.',
+        'From the note: “I did not take your PEN” means I took something else. “I did not take YOUR pen” means I took someone else’s pen. “I did NOT take your pen” is a strong no. “I did not TAKE your pen” means perhaps I borrowed it.',
+        'Words like the, a, of and to are usually not stressed. Nouns, main verbs and describing words usually are.',
+        'Phrasing means reading in groups of words that belong together: “The girl walked / to the well / in the morning.” Not one word at a time.',
+        'Expression means showing feelings with the voice. Read an angry part strongly, a sad part softly and an exciting part a little faster. “Help! The house is on fire!” must not be read in a calm, flat voice.',
+        'Remember your audience. Look up at the end of a sentence, then look down and continue. Keep a finger near the line so you do not lose your place.',
+      ],
+      say: [
+        'Change the stressed word and the meaning changes.',
+        'Read in groups of words, like “to the well”.',
+        'Let your voice show how the character feels.',
+      ],
+      steps: steps(
+        'Quick revision: say two sentences and ask the class whether the voice goes up or down at the end.',
+        'Teach stress with the four pen sentences. Then phrasing with the word-by-word and phrase examples, then expression and audience. Explain the symbols / // CAPITALS ↗ ↘ used in the practice passage.',
+        'Read “Market Day in Mongu” in groups. One learner reads the narrator and one reads the trader. Stop after each line and check pauses, stress and voice. Then change roles.',
+        'Exit question.'
+      ),
+      ask: [
+        { q: 'What is stress?', a: 'Saying one word, or part of a word, more strongly than the others.' },
+        { q: 'What is phrasing?', a: 'Reading words in small meaningful groups instead of one word at a time.' },
+        { q: 'How should you read “Help! The house is on fire!”?', a: 'Loudly and quickly, with strong feeling, because of the exclamation marks.' },
+        { q: 'Which kinds of words are usually not stressed?', a: 'Small words such as the, a, of and to.' },
+      ],
+      activity: {
+        title: 'Same words, different meaning',
+        rows: [
+          { q: 'I did not take your PEN.', a: 'I took something else, not the pen.' },
+          { q: 'I did not take YOUR pen.', a: 'I took someone else’s pen.' },
+          { q: 'I did NOT take your pen.', a: 'I am saying strongly that I did not take it.' },
+          { q: 'MAPALO sang at the party.', a: 'It was Mapalo, not someone else, who sang.' },
+          { q: 'Mapalo sang at the PARTY.', a: 'She sang at the party, not somewhere else.' },
+        ],
+      },
+      exit: {
+        q: 'Explain how you would read: “Run! The lion is coming!” shouted the guide.',
+        a: 'Read the spoken words loudly, quickly and with fear. Then use your normal voice for “shouted the guide”.',
+      },
+      reteach: 'Write one sentence on the board and underline a different word each time. Read it aloud and ask what each reading means.',
+      help: 'Give the learner a sentence with the stressed word already in capitals and let them read it aloud twice.',
+      stretch: 'Choose a sentence of your own and write two meanings by stressing two different words. (Model answer: I want RICE for supper, not beans. I WANT rice for supper, so please do not forget.)',
+    },
+  ],
+  examples: [
+    'Reading the notices aloud at morning assembly.',
+    'Reading a Bible passage or a prayer in church.',
+    'A radio presenter reading the news clearly.',
+    'Reading a story aloud to younger brothers and sisters at home.',
+    'A pupil reading the announcements at a school meeting.',
+  ],
+  mixups: [
+    { wrong: 'Reading as fast as possible to finish quickly.', right: 'Listeners need time to understand. Keep a steady pace and pause at punctuation marks.' },
+    { wrong: 'Every question must go up at the end.', right: 'Yes or no questions rise; wh- questions fall, like “Where is the clinic?”.' },
+    { wrong: 'Reading “Help! The house is on fire!” in a calm, flat voice.', right: 'The exclamation marks show fear and urgency. Read it loudly and quickly with strong feeling.' },
+    { wrong: 'Reading a passage aloud without reading it first.', right: 'Always read silently first so you understand it.' },
+  ],
+  answers: {
+    quiz: [
+      { letter: 'A', text: 'read it silently' },
+      { letter: 'B', text: 'make a short pause' },
+      { letter: 'B', text: 'falls' },
+      { letter: 'A', text: 'rise' },
+      { letter: 'B', text: 'fall' },
+      { letter: 'C', text: 'intonation' },
+      { letter: 'A', text: 'pace' },
+      { letter: 'A', text: 'I took another person’s pen' },
+      { letter: 'B', text: 'The boy ran / to the shop / after school.' },
+      { letter: 'B', text: 'strong feeling' },
+    ],
+    sectionChecks: [
+      'comma (a short pause).',
+      'It should fall ↘, because it is a wh- question.',
+      'Read it silently to understand it.',
+    ],
+    quickChecks: [
+      'Any four: good pace, enough volume, clear pronunciation, pausing at punctuation, correct intonation, stress on key words, expression, looking at the audience.',
+      'After the rain, / the children ran outside / and they played in the puddles. //',
+      '(a) It was Mapalo, not someone else, who sang. (b) She sang at the party, not somewhere else.',
+      'Read the spoken words loudly, quickly and with fear. Then use your normal voice for “shouted the guide”.',
+    ],
+  },
+}
+

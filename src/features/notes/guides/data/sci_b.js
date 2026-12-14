@@ -389,4 +389,387 @@ export default {
       ]
     }
   },
+  "g7sci_n_4_4": {
+    "noteKey": "g7sci_n_4_4",
+    "title": "4.4 Seed Dispersal",
+    "grade": "7",
+    "subject": "Integrated Science",
+    "minutesPerPeriod": 40,
+    "outcomes": [
+      "Say what seed dispersal is and name the four ways seeds are dispersed.",
+      "Link the features of a fruit or seed to its method of dispersal.",
+      "Describe how a coconut floats and how a pod bursts.",
+      "Give the benefits of seed dispersal to plants."
+    ],
+    "bigIdeas": [
+      "Plants cannot walk, so wind, water, animals or the plant itself must move their seeds.",
+      "The look of a seed tells you its helper: wings or hairs, air and a waterproof cover, hooks or juicy flesh, or a dry pod that splits.",
+      "Dispersal gives young plants room to grow and carries the kind of plant to new places."
+    ],
+    "keyWords": [
+      "seed dispersal",
+      "parent plant",
+      "mature",
+      "germinate",
+      "wind",
+      "water",
+      "animal",
+      "self-dispersal",
+      "pod",
+      "lines of weakness",
+      "husk",
+      "hooks",
+      "competition",
+      "habitat"
+    ],
+    "needs": [
+      "Real seeds and fruits if you can find them: a bean pod, a blackjack seed head, a guava, a dry jacaranda pod or any winged seed, a coconut if available",
+      "A basin of water and a few light and heavy objects, to show floating",
+      "Four cards or papers marked WIND, WATER, ANIMALS, SELF",
+      "A bowl of water and a piece of fibre or a sponge, to show trapped air (optional)",
+      "The learner note on a projector or phone, if you have one"
+    ],
+    "periods": [
+      {
+        "label": "Period 1",
+        "title": "What is seed dispersal? Wind and water",
+        "background": [
+          "Seed dispersal is the spreading or moving of seeds away from the parent plant. It only happens when the seeds are mature (ripe) and ready to germinate. It is successful only if a seed lands in a place with the right conditions to grow.",
+          "There are four main ways: wind, water, animals (including people) and self-dispersal, also called explosive dispersal.",
+          "Wind-dispersed seeds are small and light. Many have wings, which are thin papery flaps that make the seed glide or spin as it falls, like jacaranda. Others have many tiny hairs that act like a parachute, like dandelion. Wings are not parachutes: the fluffy hairs are the parachute.",
+          "Water-dispersed seeds or fruits float. They have air spaces and a waterproof cover that stops them rotting. Examples are the coconut, the water lily and the mangrove.",
+          "A coconut is a heavy fruit with one seed. It floats because the fibres of its husk trap a lot of air, and a smooth waterproof skin covers the husk. Ocean currents can carry it very far. It does not split open: the seed germinates inside it and the shoot pushes out through a soft eye.",
+          "Plants that use wind or water make a lot of seeds, because many land in the wrong place and never grow."
+        ],
+        "say": [
+          "A plant cannot walk. So how do its seeds get away from it?",
+          "Look at the seed and ask what helps it travel. Wings or hairs mean wind. Floating means water.",
+          "A coconut is heavy, but it floats because its husk is full of air."
+        ],
+        "steps": [
+          {
+            "when": "Start",
+            "mins": "5 min",
+            "what": "Ask: why would it be bad if all the mango seeds fell and grew under the same mango tree? Collect ideas about crowding, shade and water, and keep them for Period 3."
+          },
+          {
+            "when": "Teach",
+            "mins": "15 min",
+            "what": "Define seed dispersal and name the four ways. Then wind: small, light, wings or hairs. Then water: air spaces and a waterproof cover, with the coconut, water lily and mangrove. Drop a heavy object with air trapped in it (a closed empty plastic bottle) and a stone into a basin of water if you have one, to show that heavy things can float when they hold air."
+          },
+          {
+            "when": "Do",
+            "mins": "15 min",
+            "what": "Wind or water? Read each description below. Groups hold up the WIND or WATER card and give the feature as their reason."
+          },
+          {
+            "when": "Check",
+            "mins": "5 min",
+            "what": "Exit question."
+          }
+        ],
+        "ask": [
+          {
+            "q": "What is seed dispersal?",
+            "a": "The spreading or moving of mature seeds away from the parent plant."
+          },
+          {
+            "q": "Name two features of seeds dispersed by wind.",
+            "a": "Any two: small, light, wings (like jacaranda), many tiny hairs (like dandelion)."
+          },
+          {
+            "q": "Why does a heavy coconut float?",
+            "a": "Its fibrous husk traps a lot of air, and a waterproof skin covers the husk."
+          },
+          {
+            "q": "Why do plants that use wind or water make so many seeds?",
+            "a": "Most seeds land where they cannot grow, so making many means at least some will germinate."
+          }
+        ],
+        "activity": {
+          "title": "Wind or water?",
+          "rows": [
+            {
+              "q": "A small, flat seed with a thin papery wing",
+              "a": "Wind (the wing makes it glide or spin)"
+            },
+            {
+              "q": "A seed with many tiny hairs, like a dandelion",
+              "a": "Wind (the hairs act like a parachute)"
+            },
+            {
+              "q": "A big fruit with a fibrous husk full of trapped air",
+              "a": "Water (it floats)"
+            },
+            {
+              "q": "A fruit with a waterproof cover that floats down a river",
+              "a": "Water"
+            },
+            {
+              "q": "Water lily seeds that float for a while, then sink to the mud",
+              "a": "Water"
+            },
+            {
+              "q": "Very small, light seeds that the breeze lifts off a plant",
+              "a": "Wind"
+            }
+          ]
+        },
+        "exit": {
+          "q": "Name two plants whose seeds are dispersed by water.",
+          "a": "Any two: coconut, water lily, mangrove."
+        },
+        "reteach": "Hold up two things at once, a piece of paper dropped flat and a pebble. Say: the light, flat one is carried by the air, which is why wind seeds are small, light and winged. Then float a closed empty bottle to show that trapped air keeps things up.",
+        "help": "Give pairs a WIND card and a WATER card and read each description twice, slowly, so they can choose one card.",
+        "stretch": "A coconut is heavy. Explain how it can still travel from one continent to another. (Its fibrous husk is full of trapped air so it floats, its waterproof skin protects the seed, and ocean currents carry it.)"
+      },
+      {
+        "label": "Period 2",
+        "title": "Animals and self-dispersal",
+        "background": [
+          "In animal dispersal birds, mammals, insects and people carry seeds away. Some fruits and seeds have hooks, spines or sticky mucus. They cling to the fur of animals and to people’s clothes, then fall off far away. Blackjack is the example in the note.",
+          "Other fruits are eaten. Birds and other animals eat brightly coloured, juicy, fleshy fruits such as guavas, tomatoes and berries. The hard seed coats are not digested, so the seeds pass out in the droppings, far from the parent plant.",
+          "People also disperse seeds. We throw away the seeds of mangoes and oranges, and we carry seeds on clothes, shoes and cars. Ants carry seeds to their nests, and some rodents and birds hide stores of seeds and forget some, which then grow. Elephants eat mongongo nuts and drop the seeds in their dung far away.",
+          "In self-dispersal the plant scatters its own seeds. The seeds grow in a pod. When the pod is ripe it dries in the sun, its walls dry unevenly and pull against each other, and it bursts suddenly along its lines of weakness. The seeds are flung away. Peas, beans, balsam, and the muputu and muombo trees do this.",
+          "Pods burst by themselves when they dry. A pod that is stepped on is only crushed. A poppy fruit does not burst: it is a dry cup with small holes at the top, and the wind shakes the seeds out like salt from a shaker."
+        ],
+        "say": [
+          "Today we meet the helpers that are alive: animals, people, and the plant itself.",
+          "When you pick blackjack seeds off your socks after walking in the bush, you are dispersing them.",
+          "A bean pod is not pushed open by anyone. The sun dries it and it bursts by itself."
+        ],
+        "steps": [
+          {
+            "when": "Start",
+            "mins": "5 min",
+            "what": "Ask the Period 1 questions: name the four ways, name two features of wind seeds. Ask who has found blackjack seeds on their clothes after walking in the bush."
+          },
+          {
+            "when": "Teach",
+            "mins": "15 min",
+            "what": "Animal dispersal in two ways: seeds that stick on (hooks, blackjack) and fruits that are eaten (guava, tomato), plus people. Then self-dispersal with the flow in the note: pod ripens, dries in the sun, bursts along its lines of weakness, seeds are flung out. If you have a dry bean pod, hold it up and show where it splits."
+          },
+          {
+            "when": "Do",
+            "mins": "15 min",
+            "what": "Who helps this seed? Read each situation below. Groups hold up ANIMALS, SELF or WIND and give a reason."
+          },
+          {
+            "when": "Check",
+            "mins": "5 min",
+            "what": "Exit question."
+          }
+        ],
+        "ask": [
+          {
+            "q": "How do blackjack seeds travel?",
+            "a": "Their hooks cling to the fur of animals and to people’s clothes, and then they fall off far away."
+          },
+          {
+            "q": "Why do the seeds of a guava still grow after they pass through a bird?",
+            "a": "Their hard seed coats are not digested, so they come out whole in the droppings."
+          },
+          {
+            "q": "Why does a bean pod burst open?",
+            "a": "It dries in the sun and splits suddenly along its lines of weakness, flinging out the seeds."
+          },
+          {
+            "q": "How are poppy seeds dispersed?",
+            "a": "The poppy fruit does not burst. The wind shakes the seeds out through small holes at the top."
+          }
+        ],
+        "activity": {
+          "title": "Who helps this seed?",
+          "rows": [
+            {
+              "q": "Hooked seeds stick to a dog’s fur on a walk.",
+              "a": "Animals"
+            },
+            {
+              "q": "A bird eats a guava and drops the seeds from the sky.",
+              "a": "Animals (the seeds pass out in the droppings)"
+            },
+            {
+              "q": "A dry bean pod cracks open on a hot afternoon and the seeds fly out.",
+              "a": "Self (explosive) dispersal"
+            },
+            {
+              "q": "A child eats a mango and throws the stone away.",
+              "a": "Animals (people disperse seeds too)"
+            },
+            {
+              "q": "Winged jacaranda seeds spin out of an opened pod.",
+              "a": "Wind"
+            },
+            {
+              "q": "A pea pod splits and curls back, flinging out the peas.",
+              "a": "Self (explosive) dispersal"
+            }
+          ]
+        },
+        "exit": {
+          "q": "Give one example of a plant that disperses its seeds by explosion and say how it does it.",
+          "a": "Beans, peas or balsam. The ripe pod dries in the sun, splits suddenly along its lines of weakness and flings the seeds away."
+        },
+        "reteach": "Ask one question for each seed: did the seed stick on, get eaten, float, fly or burst by itself? The answer to that question is the helper.",
+        "help": "Give pairs four cards, WIND, WATER, ANIMALS and SELF, and read each activity row slowly so they can choose a card.",
+        "stretch": "A seed is covered in hooked spines. Name its method of dispersal and give a reason. (Animals: the hooks catch on the fur and clothes of animals and people and the seed is carried away.)"
+      },
+      {
+        "label": "Period 3",
+        "title": "The four ways side by side, and why dispersal matters",
+        "background": [
+          "The table in the note puts the four ways side by side. Wind: small and light, with wings or fine hairs (jacaranda, dandelion). Water: floats, with air spaces, a fibrous husk and a waterproof cover (coconut, water lily, mangrove). Animals: hooks or stickiness, or juicy, fleshy, brightly coloured fruit with hard seeds (blackjack, guava, tomato, mango, orange). Self: a dry pod with lines of weakness that bursts (peas, beans, balsam).",
+          "To identify a method in an exam, find the feature first, then name the method, then give the feature as the reason. The note’s Look for list does this: wings or hairs mean wind, floats means water, hooks or juicy flesh means animals, a dry pod that splits means the plant itself.",
+          "Why dispersal matters: it makes sure the type of plant keeps going; it reduces competition, because young plants do not fight for light, water, mineral salts and space; plants spread to new habitats, including bare places; and plants are spread more evenly, so more kinds can grow in an area.",
+          "Competition is when living things struggle for the same things they need. Do not let learners think it is only about nutrients: it is for light, water, mineral salts and space.",
+          "A nature walk is Activity 4.2 in the note. If it is not possible, bring seeds and fruits to class instead and sort them by their features."
+        ],
+        "say": [
+          "Today we put the four ways side by side and ask why a plant bothers to spread its seeds at all.",
+          "To name the helper, look at the seed first. The feature gives away the method.",
+          "If all the seeds fell in one place, the young plants would fight for light, water, nutrients and space."
+        ],
+        "steps": [
+          {
+            "when": "Start",
+            "mins": "5 min",
+            "what": "Return to the Period 1 question: why is it bad if all the mango seeds fall under the same tree? Compare the answers learners gave then with the four benefits in the note."
+          },
+          {
+            "when": "Teach",
+            "mins": "15 min",
+            "what": "Draw the four-way table on the board and fill it in with learners. Then the four reasons dispersal matters. Remind them how to answer an exam question: feature, method, reason."
+          },
+          {
+            "when": "Do",
+            "mins": "15 min",
+            "what": "Sorting game. Read out a feature. Groups hold up the card for the method and say one plant that uses it. If you have real seeds and fruits, let groups sort them by their features first."
+          },
+          {
+            "when": "Check",
+            "mins": "5 min",
+            "what": "Exit question."
+          }
+        ],
+        "ask": [
+          {
+            "q": "A seed has air spaces and a waterproof cover. How is it dispersed?",
+            "a": "By water. The air keeps it afloat and the waterproof cover stops it rotting."
+          },
+          {
+            "q": "What is competition between plants?",
+            "a": "A struggle for the same things they need: light, water, mineral salts and space."
+          },
+          {
+            "q": "Give three benefits of seed dispersal.",
+            "a": "Any three: the type of plant survives, less competition, plants reach new places including bare land, plants are spread out evenly."
+          },
+          {
+            "q": "A pod splits along its sides when dry. Which method is this?",
+            "a": "Self (explosive) dispersal."
+          }
+        ],
+        "activity": {
+          "title": "Feature to method",
+          "rows": [
+            {
+              "q": "Wings or fine hairs",
+              "a": "Wind (jacaranda, dandelion)"
+            },
+            {
+              "q": "Air spaces, a fibrous husk, and it floats",
+              "a": "Water (coconut)"
+            },
+            {
+              "q": "Hooks or spines",
+              "a": "Animals (blackjack)"
+            },
+            {
+              "q": "Juicy, fleshy, brightly coloured fruit with a hard seed",
+              "a": "Animals (guava)"
+            },
+            {
+              "q": "A dry pod that splits along its sides",
+              "a": "Self or explosive dispersal (beans, peas, balsam)"
+            },
+            {
+              "q": "A fruit that is small, light and has a papery wing",
+              "a": "Wind"
+            }
+          ]
+        },
+        "exit": {
+          "q": "Give two reasons why seed dispersal is important to plants.",
+          "a": "Any two: it keeps the type of plant going, it reduces competition for light, water, mineral salts and space, plants reach new places, plants spread evenly."
+        },
+        "reteach": "Draw the four-way table on the board with only the headings. Add one feature at a time and let learners say the method before you write it in.",
+        "help": "Keep a small chart on the wall for pairs: wings or hairs is wind; floats is water; hooks or juicy is animals; dry pod is self.",
+        "stretch": "Why must a plant that uses wind or water make many more seeds than one that uses an animal? (Wind and water carry seeds to places by chance, so most land where they cannot grow.)"
+      }
+    ],
+    "examples": [
+      "Jacaranda seeds spinning down from an opened pod, dispersed by wind.",
+      "Blackjack seeds sticking to socks and trouser legs after a walk in the bush.",
+      "A bird eating a guava and dropping the seeds far away.",
+      "Bean and pea pods drying in the sun and splitting open.",
+      "Muputu and muombo trees, whose bursting pods throw seeds up to 25 metres away."
+    ],
+    "mixups": [
+      {
+        "wrong": "Wings on a seed act like a parachute.",
+        "right": "Wings make a seed glide or spin. It is the fluffy hairs, as on a dandelion, that act like a parachute."
+      },
+      {
+        "wrong": "A coconut floats because it is light.",
+        "right": "A coconut is heavy. It floats because its fibrous husk is full of trapped air."
+      },
+      {
+        "wrong": "Pods burst because people and animals trample on them.",
+        "right": "Pods burst by themselves when they dry out. A pod that is stepped on is just crushed."
+      },
+      {
+        "wrong": "Poppy seeds are dispersed by explosion.",
+        "right": "A poppy fruit does not burst. The wind shakes the seeds out through small holes."
+      },
+      {
+        "wrong": "Dispersal only stops plants competing for nutrients.",
+        "right": "It stops them competing for light, water, mineral salts and space too."
+      }
+    ],
+    "answers": {
+      "quiz": [
+        { "letter": "B", "text": "moving of seeds away from the parent plant" },
+        { "letter": "B", "text": "light and small" },
+        { "letter": "B", "text": "wind" },
+        { "letter": "B", "text": "water" },
+        { "letter": "C", "text": "animals" },
+        { "letter": "B", "text": "self (explosive) dispersal" },
+        { "letter": "C", "text": "Beans and peas" },
+        { "letter": "C", "text": "animals" },
+        { "letter": "B", "text": "water" },
+        { "letter": "A", "text": "reduces overcrowding and competition" }
+      ],
+      "sectionChecks": [
+        "Animals; its hooks cling to fur and clothes.",
+        "Its fibrous husk traps air.",
+        "Small size and wings or hairs.",
+        "They dry out in the sun."
+      ],
+      "quickChecks": [
+        "The spreading or moving of mature seeds away from the parent plant.",
+        "Wind, water, animals and self-dispersal (explosion).",
+        "Animals.",
+        "Any two: small; light; wings; many tiny hairs.",
+        "Any two: coconut, water lily, mangrove.",
+        "They float because they hold air (for example the coconut’s fibrous husk) and they have a waterproof cover. Air keeps them on top of the water and the cover stops them rotting.",
+        "(a) Juicy, fleshy, brightly coloured fruits with hard seeds that are not digested. (b) Hooks, spines or a sticky coat that cling to fur or clothes.",
+        "Beans, peas or balsam. The ripe pod dries in the sun, splits suddenly along its lines of weakness and flings out the seeds.",
+        "The plant type survives; less competition for light, water, mineral salts and space; plants reach new places; plants spread out evenly.",
+        "Animals: the hooks catch on animals’ fur and the seed is carried away.",
+        "Most seeds land where they cannot grow, so making many means at least some will germinate.",
+        "Its fibrous husk is full of trapped air, so it floats, its waterproof skin protects the seed, and ocean currents carry it far away."
+      ]
+    }
+  },
 }
