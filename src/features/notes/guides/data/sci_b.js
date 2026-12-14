@@ -1174,4 +1174,729 @@ export default {
       ]
     }
   },
+  "g7sci_n_5_1": {
+    "noteKey": "g7sci_n_5_1",
+    "title": "5.1 Energy",
+    "grade": "7",
+    "subject": "Integrated Science",
+    "minutesPerPeriod": 40,
+    "outcomes": [
+      "Say what energy is and name the types of energy.",
+      "Tell kinetic energy from potential energy with an example of each.",
+      "Explain energy conversion and the law of conservation of energy.",
+      "Write the energy changes in a torch, a burning fire and a striking match."
+    ],
+    "bigIdeas": [
+      "Energy is the ability to do work.",
+      "Energy comes in different forms and can change from one form to another.",
+      "Energy is never created or destroyed, only changed."
+    ],
+    "keyWords": [
+      "energy",
+      "work",
+      "kinetic energy",
+      "potential energy",
+      "mechanical",
+      "chemical",
+      "electrical",
+      "thermal (heat)",
+      "light",
+      "sound",
+      "energy conversion",
+      "conservation"
+    ],
+    "needs": [
+      "A rubber band and a ruler or stick",
+      "A small drum, tin or ruler for making sound by vibration",
+      "A working torch with a cell, if you have one",
+      "A box of matches (teacher only) and a candle or small fire, for the match demonstration",
+      "Cards with the names of the types of energy",
+      "The learner note on a projector or phone, if you have one"
+    ],
+    "periods": [
+      {
+        "label": "Period 1",
+        "title": "What is energy? Types of energy",
+        "background": [
+          "Energy is the ability to do work. We use energy when we walk, lift, dig, sweep or wash.",
+          "Mechanical energy is energy due to motion and position, the sum of kinetic and potential energy. Kinetic energy is the energy of a moving object, such as the wind or running water. Potential energy is stored energy due to position or state, for example a stretched rubber band.",
+          "Electrical energy comes from batteries, generators or dynamos and solar panels. Sound energy is produced when objects vibrate. Chemical energy is stored in fuels, food and batteries, and is released when they are burnt or used.",
+          "Thermal (heat) energy is energy related to temperature, and its main source is the Sun. Light energy lets us see. Natural sources of light are the Sun and fireflies. Artificial sources are a torch, a bulb and, in the quiz, a candle.",
+          "Link these to things learners know: a footballer running uses energy from food, nshima gives chemical energy, a stretched catapult stores potential energy, and a drum makes sound when its skin vibrates."
+        ],
+        "say": [
+          "Energy is the ability to do work. Nothing moves, grows or lights up without it.",
+          "A moving thing has kinetic energy. A stretched rubber band has potential energy.",
+          "The food you eat holds chemical energy, and it gives you the energy to run and play."
+        ],
+        "steps": [
+          {
+            "when": "Start",
+            "mins": "5 min",
+            "what": "Ask: what gives you the energy to run and play? Take a few answers (food, nshima), then say that food holds energy and write the word energy on the board."
+          },
+          {
+            "when": "Teach",
+            "mins": "15 min",
+            "what": "Say what energy is. Go through the eight types in the table in the note, one line each, with an example learners know. Show kinetic and potential: roll a ball and stretch a rubber band, then let it go. Show sound by making a ruler or tin vibrate."
+          },
+          {
+            "when": "Do",
+            "mins": "15 min",
+            "what": "What type of energy? Read each situation below. Groups name the type of energy."
+          },
+          {
+            "when": "Check",
+            "mins": "5 min",
+            "what": "Exit question."
+          }
+        ],
+        "ask": [
+          {
+            "q": "What is energy?",
+            "a": "The ability to do work."
+          },
+          {
+            "q": "What is the difference between kinetic and potential energy?",
+            "a": "Kinetic energy is the energy of a moving object. Potential energy is stored energy because of position or state."
+          },
+          {
+            "q": "Name two things that store chemical energy.",
+            "a": "Any two: fuels, food, batteries."
+          },
+          {
+            "q": "What is the main natural source of heat and light?",
+            "a": "The Sun."
+          }
+        ],
+        "activity": {
+          "title": "What type of energy?",
+          "rows": [
+            {
+              "q": "A stretched rubber band, held still",
+              "a": "Potential energy"
+            },
+            {
+              "q": "Running water in a river",
+              "a": "Kinetic energy"
+            },
+            {
+              "q": "Food in your lunch box, and firewood",
+              "a": "Chemical energy"
+            },
+            {
+              "q": "A drum being beaten",
+              "a": "Sound energy (the drum vibrates)"
+            },
+            {
+              "q": "A firefly glowing in the dark",
+              "a": "Light energy (a natural source of light)"
+            },
+            {
+              "q": "A torch",
+              "a": "An artificial source of light"
+            },
+            {
+              "q": "Energy from a solar panel",
+              "a": "Electrical energy"
+            }
+          ]
+        },
+        "exit": {
+          "q": "Name two natural sources of light.",
+          "a": "The Sun and fireflies."
+        },
+        "reteach": "Say the word energy and act it out: walk (kinetic), hold a stretched rubber band (potential), tap a desk (sound). Ask which one is stored and which one is moving.",
+        "help": "Give pairs cards with the eight types of energy and read each example slowly so they can point to the card.",
+        "stretch": "Why does a stretched rubber band have energy even when it is not moving? (Potential energy is stored because of its stretched state, and it is released when the band is let go.)"
+      },
+      {
+        "label": "Period 2",
+        "title": "Energy conversion and the law of conservation of energy",
+        "background": [
+          "Energy conversion is changing energy from one form to another. The law of conservation of energy says energy cannot be created or destroyed, only changed from one form to another.",
+          "The note gives three chains to learn. A torch: chemical, then electrical, then heat, then light. Burning wood: chemical, then heat, then light. Striking a match: chemical, then mechanical, then heat and light.",
+          "In a torch the cell stores chemical energy. When the switch is closed the cell gives electrical energy, and the bulb changes it into heat and light. We want the light, but some heat is also made.",
+          "Practise writing the chain with arrows. A question often shows a device and asks for the energy change. The torch and the bulb are favourites.",
+          "A common mistake is to say that energy is used up or lost. It is changed into other forms."
+        ],
+        "say": [
+          "Energy is never made and never destroyed. It only changes form.",
+          "In a torch the energy goes chemical, electrical, heat, light.",
+          "Practise it with arrows."
+        ],
+        "steps": [
+          {
+            "when": "Start",
+            "mins": "5 min",
+            "what": "Quick check: What is energy? What do we call the energy of a moving object? Then ask: can energy ever disappear completely?"
+          },
+          {
+            "when": "Teach",
+            "mins": "15 min",
+            "what": "Energy conversion and the law of conservation of energy. Show the torch chain on the board with arrows. If you have a torch, switch it on and ask what energy goes in and what comes out. Show a striking match (teacher only) and a candle: chemical, mechanical, heat and light."
+          },
+          {
+            "when": "Do",
+            "mins": "15 min",
+            "what": "Arrow chains. Read each device below. Groups write the energy change with arrows on a slate or paper and read it out."
+          },
+          {
+            "when": "Check",
+            "mins": "5 min",
+            "what": "Exit question."
+          }
+        ],
+        "ask": [
+          {
+            "q": "What is energy conversion?",
+            "a": "Changing energy from one form to another."
+          },
+          {
+            "q": "State the law of conservation of energy.",
+            "a": "Energy cannot be created or destroyed, only changed from one form to another."
+          },
+          {
+            "q": "What energy changes happen when wood burns?",
+            "a": "Chemical to heat to light."
+          },
+          {
+            "q": "What energy changes happen in a torch?",
+            "a": "Chemical to electrical to heat to light."
+          }
+        ],
+        "activity": {
+          "title": "Energy chains",
+          "rows": [
+            {
+              "q": "A torch",
+              "a": "Chemical → electrical → heat → light"
+            },
+            {
+              "q": "Burning wood on a cooking fire",
+              "a": "Chemical → heat → light"
+            },
+            {
+              "q": "Striking a match",
+              "a": "Chemical → mechanical → heat and light"
+            },
+            {
+              "q": "The cell in a torch stores which form of energy?",
+              "a": "Chemical energy"
+            },
+            {
+              "q": "A learner says, The energy in the burnt wood has disappeared. What is the correct statement?",
+              "a": "It has not disappeared. It has changed into heat and light."
+            }
+          ]
+        },
+        "exit": {
+          "q": "State the energy changes that happen in a torch.",
+          "a": "Chemical to electrical to heat to light."
+        },
+        "reteach": "Write the three chains on the board with a different colour for each arrow. Then cover one word at a time and ask learners to say the missing word.",
+        "help": "Give pairs four cards, CHEMICAL, ELECTRICAL, HEAT and LIGHT, and ask them to put the cards in order for the torch.",
+        "stretch": "A learner says, Energy is used up when a fire burns out. Explain why this is wrong. (Energy is never destroyed. The chemical energy in the wood changed into heat and light.)"
+      }
+    ],
+    "examples": [
+      "Food such as nshima giving chemical energy for work and play.",
+      "A stretched catapult or rubber band storing potential energy.",
+      "A torch changing the chemical energy in its cell into light.",
+      "A cooking fire changing the chemical energy in wood into heat and light.",
+      "The Sun as the main source of heat and light."
+    ],
+    "mixups": [
+      {
+        "wrong": "Energy can be created and destroyed.",
+        "right": "Energy cannot be created or destroyed. It only changes from one form to another."
+      },
+      {
+        "wrong": "Only moving things have energy.",
+        "right": "A stretched rubber band at rest has potential energy, and food and fuel store chemical energy."
+      },
+      {
+        "wrong": "A torch bulb makes energy.",
+        "right": "The bulb only changes electrical energy into heat and light."
+      },
+      {
+        "wrong": "A candle is a natural source of light.",
+        "right": "A candle, a torch and a bulb are artificial sources. The Sun and fireflies are natural."
+      }
+    ],
+    "answers": {
+      "quiz": [
+        { "letter": "B", "text": "do work" },
+        { "letter": "B", "text": "kinetic energy" },
+        { "letter": "B", "text": "potential energy" },
+        { "letter": "B", "text": "chemical energy" },
+        { "letter": "B", "text": "vibrate" },
+        { "letter": "B", "text": "Sun" },
+        { "letter": "C", "text": "Firefly" },
+        { "letter": "D", "text": "Torch" },
+        { "letter": "C", "text": "changed from one form to another" },
+        { "letter": "B", "text": "light (and heat) energy" },
+        { "letter": "A", "text": "chemical to heat to light" },
+        { "letter": "B", "text": "potential" }
+      ],
+      "sectionChecks": [],
+      "quickChecks": [
+        "The ability to do work.",
+        "Kinetic energy."
+      ]
+    }
+  },
+  "g7sci_n_5_2": {
+    "noteKey": "g7sci_n_5_2",
+    "title": "5.2 Electric Current and Circuits",
+    "grade": "7",
+    "subject": "Integrated Science",
+    "minutesPerPeriod": 40,
+    "outcomes": [
+      "Say what an electric current is and why a circuit must be complete.",
+      "Name the parts of a simple circuit and what each one does.",
+      "Describe how a switch works.",
+      "Tell series circuits from parallel circuits and say what happens when one bulb is removed."
+    ],
+    "bigIdeas": [
+      "Current only flows in a complete circuit.",
+      "A switch opens or closes the circuit.",
+      "In series everything goes off together; in parallel the bulbs work independently."
+    ],
+    "keyWords": [
+      "electric current",
+      "circuit",
+      "dry cell",
+      "conductor",
+      "converter",
+      "switch",
+      "series",
+      "parallel",
+      "voltage",
+      "complete circuit"
+    ],
+    "needs": [
+      "Torch cells (dry cells), pieces of wire with the ends bare, and two or three torch bulbs, if you can get them",
+      "A paper clip and two drawing pins on a piece of card, to make a simple switch",
+      "Chalk and a board for drawing circuits",
+      "Slips of paper marked SERIES and PARALLEL",
+      "The learner note on a projector or phone, if you have one"
+    ],
+    "periods": [
+      {
+        "label": "Period 1",
+        "title": "Current, the parts of a circuit, and the switch",
+        "background": [
+          "An electric current is the flow of charge (electrons) from the positive to the negative terminal of a cell. An electric circuit is the pathway, usually a wire, that lets the current flow. For current to flow, the circuit must be complete.",
+          "The parts of a simple circuit are: a dry cell or battery, the source of electrical energy, which stores chemical energy; a conductor or wire, which lets the current flow; a converter, which changes electrical energy into another form, for example a bulb into heat and light; and a switch, which opens (breaks) or closes (completes) the circuit.",
+          "An open switch leaves a gap, so the circuit is incomplete and the bulb is off. A closed switch completes the circuit and the bulb is on.",
+          "Safety: use only dry cells in class. Never let learners experiment with the mains supply, sockets or ZESCO wires.",
+          "If you have no bulbs or cells, use cards: draw the circuit on the board and let learners trace the path with a finger. A gap anywhere means the bulb is off."
+        ],
+        "say": [
+          "A current is a flow of charge, a bit like water flowing in a pipe.",
+          "The circuit has to be a complete loop. If there is a gap anywhere, nothing flows.",
+          "A switch is a tidy way to make or break the gap."
+        ],
+        "steps": [
+          {
+            "when": "Start",
+            "mins": "5 min",
+            "what": "Show a torch. Ask: what makes the bulb light up? Switch it on and off, and ask what the switch is doing."
+          },
+          {
+            "when": "Teach",
+            "mins": "15 min",
+            "what": "Draw a simple circuit on the board: cell, wires, bulb, switch. Trace the path of the current from positive to negative. Name each part and what it does. Show an open switch as a gap, and a closed switch as a complete loop."
+          },
+          {
+            "when": "Do",
+            "mins": "15 min",
+            "what": "Build or draw. If you have a cell, wires and a bulb, groups build a circuit and make the bulb light. Then they open the switch (lift the paper clip off the pin) and see the bulb go off. If you have no equipment, groups draw the circuit and mark where the gap is."
+          },
+          {
+            "when": "Check",
+            "mins": "5 min",
+            "what": "Exit question."
+          }
+        ],
+        "ask": [
+          {
+            "q": "What is an electric current?",
+            "a": "The flow of charge (electrons) in a circuit, from the positive to the negative terminal of the cell."
+          },
+          {
+            "q": "What must a circuit be for the current to flow?",
+            "a": "Complete (closed)."
+          },
+          {
+            "q": "Which part of a circuit is the source of electrical energy?",
+            "a": "The dry cell or battery."
+          },
+          {
+            "q": "What does the bulb change electrical energy into?",
+            "a": "Heat and light."
+          }
+        ],
+        "activity": {
+          "title": "Parts and jobs",
+          "rows": [
+            {
+              "q": "Dry cell or battery",
+              "a": "Source of electrical energy (it stores chemical energy)"
+            },
+            {
+              "q": "Wire",
+              "a": "A conductor that lets the current flow"
+            },
+            {
+              "q": "Bulb",
+              "a": "A converter: changes electrical energy into heat and light"
+            },
+            {
+              "q": "Switch",
+              "a": "Opens or closes the circuit"
+            },
+            {
+              "q": "The switch is open. Is the bulb on or off? Why?",
+              "a": "Off, because the gap means the circuit is incomplete"
+            },
+            {
+              "q": "The switch is closed. Is the bulb on or off? Why?",
+              "a": "On, because the circuit is complete"
+            }
+          ]
+        },
+        "exit": {
+          "q": "What does a switch do?",
+          "a": "It opens (breaks) or closes (completes) the circuit to control the current."
+        },
+        "reteach": "Draw a circle on the board with the parts on it. Ask learners to trace it with a finger without lifting. If the finger has to jump a gap, the bulb would be off.",
+        "help": "Give pairs a picture of a circuit and ask them to point to the cell, the wire, the bulb and the switch.",
+        "stretch": "Why does a torch go off when you flick its switch? (The switch breaks the circuit, so the path is no longer complete and the current stops.)"
+      },
+      {
+        "label": "Period 2",
+        "title": "Series and parallel circuits",
+        "background": [
+          "In a series circuit the bulbs are in one line, one path, with one switch. If one bulb is removed, the others go off, because the circuit is broken. The bulbs share the voltage, so they light dimly.",
+          "In a parallel circuit the bulbs are in separate lines (branches), and each can have its own switch. If one bulb goes off or is removed, the others keep lighting. The bulbs do not share voltage, so they light fully.",
+          "Cells in series: the voltages add up, and they do not last long. Cells in parallel: the voltage is like one cell, and they last longer.",
+          "Memory rule: series is one path, dim, all go off together. Parallel is many paths, bright, independent.",
+          "Link to the think question in the note: some string lights go off together when one bulb breaks because they are in series."
+        ],
+        "say": [
+          "In a series circuit there is one road for the current. Block it anywhere and everything stops.",
+          "In a parallel circuit there are many roads. Block one and the others still work.",
+          "That is why a house is wired with branches, so one light going off does not put the others out."
+        ],
+        "steps": [
+          {
+            "when": "Start",
+            "mins": "5 min",
+            "what": "Ask the Period 1 questions: what is a current, what makes a circuit complete. Then ask: why do some string lights all go off when one bulb breaks?"
+          },
+          {
+            "when": "Teach",
+            "mins": "15 min",
+            "what": "Draw both circuits on the board with two bulbs. Trace the series path with chalk and then the two branches of the parallel circuit. Go through the four rows of the table in the note. If you have a cell, wires and two bulbs, show it live: remove one bulb in each arrangement."
+          },
+          {
+            "when": "Do",
+            "mins": "15 min",
+            "what": "Series or parallel? Read each statement or drawing below. Groups hold up a SERIES or PARALLEL slip and predict what happens if one bulb is removed."
+          },
+          {
+            "when": "Check",
+            "mins": "5 min",
+            "what": "Exit question."
+          }
+        ],
+        "ask": [
+          {
+            "q": "In which circuit do all the bulbs go off if one is removed?",
+            "a": "A series circuit."
+          },
+          {
+            "q": "In which circuit do the bulbs light fully?",
+            "a": "A parallel circuit."
+          },
+          {
+            "q": "Why do bulbs in series light dimly?",
+            "a": "They share the cell’s voltage."
+          },
+          {
+            "q": "How can you tell a series circuit from a parallel one in a drawing?",
+            "a": "In series the bulbs are in one line, one loop. In parallel each bulb is on its own separate line (branch)."
+          }
+        ],
+        "activity": {
+          "title": "Series or parallel? What happens?",
+          "rows": [
+            {
+              "q": "Three bulbs in one loop. One is removed. What happens to the other two?",
+              "a": "Series: both go off"
+            },
+            {
+              "q": "Three bulbs, each on its own branch. One is removed. What happens to the other two?",
+              "a": "Parallel: both stay on"
+            },
+            {
+              "q": "Bulbs that share the voltage and light dimly",
+              "a": "Series"
+            },
+            {
+              "q": "Bulbs that each light at full brightness",
+              "a": "Parallel"
+            },
+            {
+              "q": "String lights that all go off when one bulb breaks",
+              "a": "Series"
+            },
+            {
+              "q": "Bulbs that can each have their own switch",
+              "a": "Parallel"
+            }
+          ]
+        },
+        "exit": {
+          "q": "Explain one advantage of a parallel circuit over a series circuit.",
+          "a": "In parallel each bulb lights at full brightness and the others keep working if one fails."
+        },
+        "reteach": "Draw both circuits and put a cross over one bulb in each. Ask: can the current still get round? In series no, so all go off. In parallel yes, through the other branches.",
+        "help": "Give pairs a drawing of each circuit and ask them to trace the current with a finger, then count how many paths it has.",
+        "stretch": "A learner says the bulbs in a parallel circuit are dimmer because there are more of them. What do you tell him? (Bulbs in parallel do not share the voltage, so each lights fully. It is the bulbs in series that share it and light dimly.)"
+      }
+    ],
+    "examples": [
+      "A torch: cell, wire, bulb and switch in one small circuit.",
+      "String lights that all go off together when one bulb breaks (series).",
+      "Lights in a house that stay on when one is switched off (parallel, each with its own switch).",
+      "A dry cell used in a classroom, never the mains supply.",
+      "A paper clip and two drawing pins used as a home-made switch."
+    ],
+    "mixups": [
+      {
+        "wrong": "In a series circuit the others stay on if one bulb is removed.",
+        "right": "In series, removing one bulb breaks the circuit and all go off. In parallel they stay on."
+      },
+      {
+        "wrong": "A bulb is the source of energy in a circuit.",
+        "right": "The dry cell is the source. The bulb is a converter."
+      },
+      {
+        "wrong": "An open switch lets the current flow.",
+        "right": "An open switch leaves a gap, so the circuit is incomplete and the current stops."
+      },
+      {
+        "wrong": "Bulbs in parallel are dimmer than bulbs in series.",
+        "right": "Bulbs in parallel light fully. Bulbs in series share the voltage and are dim."
+      }
+    ],
+    "answers": {
+      "quiz": [
+        { "letter": "B", "text": "charges (electrons)" },
+        { "letter": "A", "text": "positive" },
+        { "letter": "C", "text": "complete" },
+        { "letter": "C", "text": "Dry cell" },
+        { "letter": "B", "text": "heat and light" },
+        { "letter": "C", "text": "switch" },
+        { "letter": "B", "text": "does not light" },
+        { "letter": "B", "text": "go off" },
+        { "letter": "B", "text": "series" },
+        { "letter": "B", "text": "parallel" },
+        { "letter": "A", "text": "series" },
+        { "letter": "B", "text": "parallel" }
+      ],
+      "sectionChecks": [],
+      "quickChecks": [
+        "Complete (closed).",
+        "Parallel."
+      ]
+    }
+  },
+  "g7sci_n_5_3": {
+    "noteKey": "g7sci_n_5_3",
+    "title": "5.3 Lightning",
+    "grade": "7",
+    "subject": "Integrated Science",
+    "minutesPerPeriod": 40,
+    "outcomes": [
+      "Say what causes lightning.",
+      "Describe the effects of lightning on people, plants, animals and buildings.",
+      "Explain how a lightning arrester protects a building and how to stay safe in a storm.",
+      "State how lightning helps farming."
+    ],
+    "bigIdeas": [
+      "Lightning is a huge electric spark caused by static electricity in clouds.",
+      "Lightning strikes the tallest things, so tall trees and open fields are not safe places.",
+      "A copper lightning arrester carries the charge safely to the ground, and lightning also adds nitrates to the soil."
+    ],
+    "keyWords": [
+      "lightning",
+      "static electricity",
+      "thunderstorm",
+      "lightning arrester",
+      "copper",
+      "conductor",
+      "nitrogen",
+      "nitrates",
+      "protein"
+    ],
+    "needs": [
+      "A plastic comb or ruler, a few tiny scraps of paper and a dry head of hair or a woollen cloth, for the static demonstration",
+      "Cards marked SAFE and UNSAFE",
+      "A drawing of a building with a lightning arrester (from the note)",
+      "The learner note on a projector or phone, if you have one"
+    ],
+    "periods": [
+      {
+        "label": "Period 1",
+        "title": "What lightning is, what it does, and how to stay safe",
+        "background": [
+          "Lightning is a flash of bright light caused by an electric spark, a sudden, powerful flow of electricity between charged clouds during thunderstorms. It is caused by static electricity that builds up as rain falls through the air. In the drawing in the note, the bottom of the cloud has negative charges and the ground below has positive charges, and the flash is the spark between them.",
+          "Small static electricity can be seen at home: rub a plastic comb on dry hair or a woollen cloth and it will pick up tiny scraps of paper. Lightning is the same kind of electricity, only very much bigger. Do not suggest that learners try anything with the mains or real storms.",
+          "Effects: on people, burns, heart and breathing problems, paralysis and even death. On plants, it strikes the tallest trees and is a major cause of forest fires. On animals, direct strikes or ground currents can kill many at once, and thunder can damage eardrums. On buildings, structural damage, fires and damage to electronics.",
+          "A lightning arrester (Franklin’s rod) fitted to tall buildings is a thick copper wire with a pointed metal rod. Copper is a very good conductor, so it carries the charge safely to the ground, down an earth wire.",
+          "Safety during a thunderstorm: do not lean on walls or stand in water; wear thick rubber-soled shoes; avoid sharp metal objects; do not shelter under trees or walk in open fields; do not swim; indoors, stay away from windows and appliances and do not use the phone.",
+          "Lightning is also useful: a flash breaks nitrogen in the air into nitrates, which are washed into the soil. Plants use nitrates to make proteins. Examiners like two facts: a lightning arrester is made of thick copper, and lightning fixes nitrogen as nitrates."
+        ],
+        "say": [
+          "Lightning is a giant spark. It comes from static electricity in the clouds.",
+          "It goes for the tallest things, so a tree in the open is the worst place to stand.",
+          "A copper rod on a tall building gives lightning an easy path to the ground."
+        ],
+        "steps": [
+          {
+            "when": "Start",
+            "mins": "5 min",
+            "what": "Do the static demonstration: rub a plastic comb on dry hair or cloth and pick up tiny scraps of paper. Ask what they think is happening. Then ask who has seen lightning during a thunderstorm."
+          },
+          {
+            "when": "Teach",
+            "mins": "15 min",
+            "what": "What causes lightning, with the drawing in the note. The effects on people, plants, animals and buildings. How the lightning arrester works and why it is copper. The safety list. End with how lightning helps farming. Read the care lines first."
+          },
+          {
+            "when": "Do",
+            "mins": "15 min",
+            "what": "Safe or unsafe in a thunderstorm? Read each action below. Groups hold up SAFE or UNSAFE and give a reason."
+          },
+          {
+            "when": "Check",
+            "mins": "5 min",
+            "what": "Exit question."
+          }
+        ],
+        "ask": [
+          {
+            "q": "What causes lightning?",
+            "a": "Static electricity that builds up in clouds during thunderstorms."
+          },
+          {
+            "q": "Why does a lightning arrester carry the charge safely to the ground?",
+            "a": "It is made of thick copper, which is a very good conductor."
+          },
+          {
+            "q": "Give two effects of lightning.",
+            "a": "Any two: it burns or kills people, it causes forest fires, it kills animals, it damages buildings and electronics."
+          },
+          {
+            "q": "How does lightning help farmers?",
+            "a": "It breaks nitrogen in the air into nitrates, which are washed into the soil and used by plants to make proteins."
+          }
+        ],
+        "activity": {
+          "title": "Safe or unsafe in a thunderstorm?",
+          "rows": [
+            {
+              "q": "Sheltering under a tall tree",
+              "a": "Unsafe (lightning strikes the tallest objects)"
+            },
+            {
+              "q": "Wearing shoes with thick rubber soles",
+              "a": "Safe"
+            },
+            {
+              "q": "Swimming in a river or pool",
+              "a": "Unsafe"
+            },
+            {
+              "q": "Using the phone indoors",
+              "a": "Unsafe"
+            },
+            {
+              "q": "Standing in water or leaning on a wall",
+              "a": "Unsafe"
+            },
+            {
+              "q": "Walking across an open field",
+              "a": "Unsafe"
+            },
+            {
+              "q": "Staying indoors, away from windows and appliances",
+              "a": "Safe"
+            }
+          ]
+        },
+        "exit": {
+          "q": "State one importance of lightning in farming.",
+          "a": "Lightning helps to change nitrogen in the air into nitrates, which plants use to make proteins."
+        },
+        "reteach": "Draw a cloud, a flash and a building with a rod on the roof. Trace the charge with chalk down the copper rod to the ground and say: the rod is the easy road for the charge.",
+        "help": "Give pairs SAFE and UNSAFE cards and read each action slowly so they can choose a card.",
+        "stretch": "Why is a lightning arrester made of copper and not rubber or plastic? (Copper is a very good conductor and carries the charge to the ground. Rubber and plastic are insulators and would not.)",
+        "care": [
+          "Some learners may have seen a person or an animal hurt or killed by lightning, or lost a relative. Speak about it in general and never point at a learner.",
+          "If a learner is upset, let them step out for a moment with a friend and speak to them kindly afterwards.",
+          "Tell the head teacher or guidance teacher the same day if a learner has lost someone and seems to be struggling.",
+          "Close with the safety rules, so learners leave knowing what to do and feeling more able to protect themselves."
+        ]
+      }
+    ],
+    "examples": [
+      "A tall tree in an open field struck during a storm, and cattle standing under it.",
+      "A thunderstorm in the rainy season, with the bright flash seen before the thunder is heard.",
+      "A school building with a lightning arrester on its roof.",
+      "A veld or forest fire started by a strike.",
+      "Crops growing well after the first heavy rains, helped by nitrates in the soil."
+    ],
+    "mixups": [
+      {
+        "wrong": "Lightning is caused by fire in the sky.",
+        "right": "Lightning is caused by static electricity."
+      },
+      {
+        "wrong": "A tall tree is a safe place to shelter in a storm.",
+        "right": "Lightning strikes the tallest objects, so do not shelter under trees."
+      },
+      {
+        "wrong": "A lightning arrester is made of rubber so the charge cannot pass.",
+        "right": "It is made of thick copper, a very good conductor, to carry the charge to the ground."
+      },
+      {
+        "wrong": "Lightning does nothing good.",
+        "right": "Lightning changes nitrogen in the air into nitrates, which plants use to make proteins."
+      }
+    ],
+    "answers": {
+      "quiz": [
+        { "letter": "B", "text": "static electricity" },
+        { "letter": "B", "text": "spark" },
+        { "letter": "B", "text": "tallest" },
+        { "letter": "A", "text": "forest fires" },
+        { "letter": "A", "text": "lightning arrester" },
+        { "letter": "B", "text": "copper wire" },
+        { "letter": "B", "text": "wear shoes with thick rubber soles" },
+        { "letter": "B", "text": "Using a phone" },
+        { "letter": "B", "text": "fixes nitrogen in the air into nitrates in the soil" },
+        { "letter": "B", "text": "proteins" }
+      ],
+      "sectionChecks": [],
+      "quickChecks": [
+        "Static electricity that builds up in clouds during thunderstorms.",
+        "Copper is a very good conductor, so it carries the charge safely to the ground."
+      ]
+    }
+  },
 }

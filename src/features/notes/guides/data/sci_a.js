@@ -1798,5 +1798,445 @@ export default {
         "Liquid; gas."
       ]
     }
+  },
+  "g7sci_n_3_2": {
+    "noteKey": "g7sci_n_3_2",
+    "title": "3.2 Water Supply Systems",
+    "grade": "7",
+    "subject": "Integrated Science",
+    "minutesPerPeriod": 40,
+    "outcomes": [
+      "Name the sources of water in villages and towns and say how water reaches people.",
+      "Say why water must be treated and name the three kinds of contaminant.",
+      "Describe the home methods of treating water, and what each does and does not remove.",
+      "List the steps of treatment at the waterworks in order and give ways to conserve water."
+    ],
+    "bigIdeas": [
+      "Only about 3 percent of Earth’s water is fresh, so we must keep it clean and use it carefully.",
+      "Clear water can still be unsafe. Boiling and chlorine kill germs; filtering and settling remove dirt.",
+      "No single home method removes everything, so use two or more together.",
+      "Conserving water means preventing its loss, waste or pollution."
+    ],
+    "keyWords": [
+      "borehole",
+      "reservoir",
+      "water treatment",
+      "contaminant",
+      "chlorination",
+      "coagulation",
+      "flocculation",
+      "distillation",
+      "waterborne disease",
+      "water conservation",
+      "mulching",
+      "reafforestation"
+    ],
+    "needs": [
+      "Two clear containers of water, one with a little soil stirred in",
+      "A clean cloth for filtering, and a plastic bottle for a simple filter",
+      "A bucket for water, and a teaspoon",
+      "Cards for the waterworks steps (11 cards, one step on each)",
+      "Chalk and board"
+    ],
+    "periods": [
+      {
+        "label": "Period 1",
+        "title": "Where our water comes from, and why it must be treated",
+        "background": [
+          "All living things need water. About 97 percent of the water on Earth is salty sea water. Only about 3 percent is fresh water, and most of that is frozen as ice or is deep underground. So the water we can use is precious.",
+          "Sources of water in villages: underground water (wells, boreholes and springs, usually cleaner because the soil filters it), upland lakes and dams (water can flow down to the village through pipes by gravity), rivers and streams (people fetch water in containers), and rain water trapped from roofs into tanks, drums and buckets. Seas and oceans are too salty to drink without treatment.",
+          "Towns use the same kinds of sources, mostly rivers, lakes and boreholes. The water is pumped and stored in a reservoir or dam, treated at the waterworks, then sent through pipes to homes, schools and factories. Where there are no pipes, water is carried by road in tankers, on tricycles or in pick-ups, and stored in tanks.",
+          "Treatment in villages is done at home: boil, filter, add chlorine. In towns it is done at the waterworks before it reaches the taps.",
+          "Water can look clear and still be unsafe. Water treatment removes three kinds of contaminant: living things (bacteria, viruses, parasites such as worms, and algae), dissolved chemicals (from farms, factories and mines) and solids and gases (soil, sand, leaves and bad smells).",
+          "Rivers get dirty when faeces, rubbish and waste get into them."
+        ],
+        "say": [
+          "Most of the world’s water is salty. The fresh water we can use is only a small part, so we look after it.",
+          "How do you know water is safe? You cannot always tell by looking.",
+          "Where does your drinking water come from? Think of it as a journey."
+        ],
+        "steps": [
+          {
+            "when": "Start",
+            "mins": "5 min",
+            "what": "Ask: “Where does the water you drink at home come from?” Write the answers on the board in two columns: village and town sources."
+          },
+          {
+            "when": "Teach",
+            "mins": "15 min",
+            "what": "Explain the 97 percent / 3 percent fact. Go through the sources of water in villages, then towns, and the village against town table in the note. Show two containers: one clear, one muddy. Ask which is safe. Then explain that clear water can still carry germs and chemicals, and name the three kinds of contaminant."
+          },
+          {
+            "when": "Do",
+            "mins": "15 min",
+            "what": "Sort and sketch. Use the activity below to sort water sources. Then each group draws a simple picture of a village or a town water supply and labels the source, the treatment and the way water reaches homes."
+          },
+          {
+            "when": "Check",
+            "mins": "5 min",
+            "what": "Exit question."
+          }
+        ],
+        "ask": [
+          {
+            "q": "What fraction of the Earth’s water is fresh?",
+            "a": "About 3 percent. About 97 percent is salty sea water."
+          },
+          {
+            "q": "Why is underground water usually cleaner?",
+            "a": "The soil filters it."
+          },
+          {
+            "q": "How is water carried where there are no pipes?",
+            "a": "By tankers, tricycles or pick-ups, and stored in tanks."
+          },
+          {
+            "q": "Name the three kinds of contaminant.",
+            "a": "Living things (bacteria, viruses, parasites, algae), dissolved chemicals, and solids and gases."
+          }
+        ],
+        "activity": {
+          "title": "Village source or town source?",
+          "rows": [
+            {
+              "q": "A borehole with a hand pump",
+              "a": "Underground water; common in villages."
+            },
+            {
+              "q": "Rain water caught from a roof into a drum",
+              "a": "Rain water; a village source."
+            },
+            {
+              "q": "A reservoir behind a dam, pumped to a waterworks",
+              "a": "Town source."
+            },
+            {
+              "q": "A water tanker driving along the road",
+              "a": "Town transport where there are no pipes."
+            },
+            {
+              "q": "A stream where people fetch water in buckets",
+              "a": "River or stream; a village source."
+            },
+            {
+              "q": "Water from the sea",
+              "a": "Too salty to drink without treatment."
+            },
+            {
+              "q": "Which contaminant is a germ: soil, bacteria, sand?",
+              "a": "Bacteria."
+            }
+          ]
+        },
+        "exit": {
+          "q": "Name two sources of water in a village and one in a town.",
+          "a": "Village: any two of wells, boreholes, springs, rivers, streams, rain water, dams. Town: any one of rivers, lakes, dams, boreholes (stored in a reservoir and piped)."
+        },
+        "reteach": "Draw the journey of water from source to home on the board in five boxes with arrows, once for a village and once for a town.",
+        "help": "Give a pair pictures or names of four sources and ask them to place each under “village” or “town”.",
+        "stretch": "Why is it a problem when faeces and rubbish get into a river? (They bring germs and make the water dirty and unsafe for people who use the river.)"
+      },
+      {
+        "label": "Period 2",
+        "title": "Treating water at home",
+        "background": [
+          "The note lists seven ways to treat water at home. Each one removes something and leaves something behind, so learners must know what each does.",
+          "Boiling: boil the water for about 10 minutes, then let it cool in a clean, covered container. It kills germs. It does not remove dissolved chemicals or dirt.",
+          "Filtering: pour the water through a clean cloth, or through a bottle filled with layers of sand, gravel and charcoal. It removes solid bits such as soil and sand but does not kill all germs.",
+          "Settling and decanting: leave the water to stand so dirt settles, then pour off the clear water. It removes heavy solid bits; germs stay in the water. A carbon filter bought from a shop has a carbon (charcoal) part. It removes many germs, colour and bad smells, but some chemicals remain, and it suits rural homes.",
+          "Chlorination: add one teaspoon (or one capful) of bleach to 25 litres of water, or use a product such as Waterguard. Let it stand for at least 2 hours, best overnight. It kills germs, including the ones that cause cholera. Sunlight (UV): fill clear plastic bottles with clear water and leave them in strong sun for a day; ultraviolet rays kill germs.",
+          "Distillation: boil the water and cool the steam to collect it. It removes chemicals, germs and minerals, but needs a lot of fuel. No single home method removes everything. Use two or more together, for example filter first and then boil. Store treated water in clean, closed containers."
+        ],
+        "say": [
+          "Boiling kills germs. Filtering takes out the dirt. You often need both.",
+          "Clean water in a dirty container will not stay clean. Keep it closed.",
+          "Never use water that is polluted with chemicals; boiling does not remove them."
+        ],
+        "steps": [
+          {
+            "when": "Start",
+            "mins": "5 min",
+            "what": "Show the muddy water from Period 1. Ask: “If we boil this, will it be safe to drink? Why or why not?” Take answers and say we will find out."
+          },
+          {
+            "when": "Teach",
+            "mins": "15 min",
+            "what": "Go through the seven home methods using a two-column table on the board: What it removes and What it leaves. Show how to make a simple filter: cut the bottom off a plastic bottle, turn it upside down with a cloth in the neck, and add layers of sand, gravel and charcoal if you have it. Pour muddy water through it."
+          },
+          {
+            "when": "Do",
+            "mins": "15 min",
+            "what": "Match the method. Groups use the activity below to decide which home method answers each need. Then compare the water before and after your filter."
+          },
+          {
+            "when": "Check",
+            "mins": "5 min",
+            "what": "Exit question."
+          }
+        ],
+        "ask": [
+          {
+            "q": "Which home method kills germs but not chemicals?",
+            "a": "Boiling."
+          },
+          {
+            "q": "How much bleach do you add to 25 litres of water, and how long must it stand?",
+            "a": "One teaspoon or one capful. At least 2 hours, best overnight."
+          },
+          {
+            "q": "Why is filtering alone not enough?",
+            "a": "It removes solid bits but does not kill all the germs."
+          },
+          {
+            "q": "Why should treated water be stored in clean, closed containers?",
+            "a": "So it does not get dirty again."
+          }
+        ],
+        "activity": {
+          "title": "Which home method?",
+          "rows": [
+            {
+              "q": "To kill germs by heating the water for about 10 minutes",
+              "a": "Boiling."
+            },
+            {
+              "q": "To remove soil and sand using a cloth",
+              "a": "Filtering."
+            },
+            {
+              "q": "To pour off clear water after the dirt has sunk",
+              "a": "Settling and decanting."
+            },
+            {
+              "q": "To kill germs by adding a little bleach, such as Waterguard",
+              "a": "Chlorination."
+            },
+            {
+              "q": "To kill germs by leaving clear bottles of water in strong sun for a day",
+              "a": "Sunlight (UV)."
+            },
+            {
+              "q": "To remove chemicals, germs and minerals by collecting steam",
+              "a": "Distillation."
+            },
+            {
+              "q": "Muddy river water: which two methods, in order, make it safer to drink?",
+              "a": "Filter (or settle and decant) first to remove dirt, then boil or add chlorine to kill germs."
+            }
+          ]
+        },
+        "exit": {
+          "q": "Name two ways to treat water at home and say what each does.",
+          "a": "Any two: boiling kills germs; filtering removes solid bits; chlorination kills germs; settling and decanting removes heavy solids; sunlight (UV) kills germs; distillation removes chemicals, germs and minerals."
+        },
+        "reteach": "Make a card for each of the seven methods. Read a need aloud and learners hold up the card that fits.",
+        "help": "Give a pair only boiling, filtering and chlorination, with the note’s one-line description for each, to match to three needs.",
+        "stretch": "Why does the note say “use two or more together”? (No single home method removes everything; for example, filtering removes dirt but not all germs, boiling kills germs but leaves dirt.)"
+      },
+      {
+        "label": "Period 3",
+        "title": "The waterworks, why treated water matters, and saving water",
+        "background": [
+          "At a treatment works, the steps in the note are in this order: pumping from the river or lake; storage in a reservoir; screening (screens catch sticks, leaves and rubbish); prechlorination (a first dose of chlorine kills some germs); coagulation and flocculation (chemicals make dirt stick into big flakes); sedimentation and decantation (flakes settle and clear water is drawn off); filtration through layers of sand and gravel; neutralising (acidity is corrected and fluoride may be added for teeth); removing extra mineral salts (calcium and magnesium are taken out, so the water is soft); disinfection (final chlorination); distribution (pipes carry the water to homes and taps).",
+          "The note’s short version: coagulation (with flocculation), sedimentation, filtration, chlorination (disinfection). Coagulation adds a chemical that makes tiny dirt bits stick together; flocculation is gently stirring so the small clumps join into bigger flakes (flocs) that are heavy enough to settle.",
+          "Treated water is important because it prevents waterborne diseases such as cholera, typhoid and dysentery, removes dirt and solid bits, keeps people healthy so they can go to school and work, saves money that would be spent treating illness, and lowers the risk of illnesses caused by harmful chemicals.",
+          "Water conservation means preventing the loss, waste or pollution of water. Recycling is treating used water so it can be used again. Reusing is using water a second time for a different job, for example washing water to mop the floor or wash a car. Using water sparingly: wash in a basin, use a cup when brushing teeth, turn off taps and fix leaks, and use drip irrigation.",
+          "Mulching: cover the soil around plants with dry grass or leaves so the sun does not dry it out. Shading: put grass or sacks over young plants so less water evaporates. Harvesting rain water: gutters lead rain from a roof into tanks. Planting trees: afforestation is new trees on bare land; reafforestation is planting trees again where they were cut. Trees protect rivers from soil and help rain soak into the ground.",
+          "Also: boil only the water you need, wash clothes with a full load, water gardens in the early morning or evening, and use a bucket and not a running hose to wash a car."
+        ],
+        "say": [
+          "A treatment works does in one big place what you do at home with a cloth and a pot, but with more steps.",
+          "Clean water is not just good for drinking. It keeps whole towns free of cholera.",
+          "Every drop saved at home is a drop left for tomorrow."
+        ],
+        "steps": [
+          {
+            "when": "Start",
+            "mins": "5 min",
+            "what": "Recall: “Which two home methods kill germs?” (Boiling and chlorine, also sunlight.) Say that a waterworks does all the jobs in many steps."
+          },
+          {
+            "when": "Teach",
+            "mins": "15 min",
+            "what": "Walk through the waterworks flow chart in the note step by step, using the short version for the main idea. Explain coagulation and flocculation with the simple picture of dirt sticking into flakes that sink. Then say why treated water matters and give the main ways of conserving water."
+          },
+          {
+            "when": "Do",
+            "mins": "15 min",
+            "what": "Waterworks relay. Eleven learners each hold one step card and must stand in the right order, with the class correcting. Then groups write three ways their own home can save water this week."
+          },
+          {
+            "when": "Check",
+            "mins": "5 min",
+            "what": "Exit question."
+          }
+        ],
+        "ask": [
+          {
+            "q": "What is the first step at the waterworks, and the last?",
+            "a": "First: pumping water from the source. Last: distribution through pipes to homes."
+          },
+          {
+            "q": "What happens at coagulation and flocculation?",
+            "a": "Chemicals make tiny bits of dirt clump into big flakes that can settle."
+          },
+          {
+            "q": "What step comes just before disinfection?",
+            "a": "Removing extra mineral salts (and filtration just before that). The note’s section check answer is filtration."
+          },
+          {
+            "q": "Why is treated water important?",
+            "a": "It prevents waterborne diseases such as cholera, removes dirt, keeps people healthy and saves money on treating illness."
+          }
+        ],
+        "activity": {
+          "title": "Put the steps in order, then name the saving method",
+          "rows": [
+            {
+              "q": "Step 1 of the waterworks",
+              "a": "Pumping."
+            },
+            {
+              "q": "Step 2",
+              "a": "Storage in a reservoir."
+            },
+            {
+              "q": "Step 3",
+              "a": "Screening."
+            },
+            {
+              "q": "Step 4",
+              "a": "Prechlorination."
+            },
+            {
+              "q": "Steps 5 and 6",
+              "a": "Coagulation and flocculation, then sedimentation and decantation."
+            },
+            {
+              "q": "Steps 7 to 9",
+              "a": "Filtration, neutralising, removing extra mineral salts."
+            },
+            {
+              "q": "Steps 10 and 11",
+              "a": "Disinfection, then distribution."
+            },
+            {
+              "q": "Covering soil around plants with dry grass",
+              "a": "Mulching."
+            },
+            {
+              "q": "Using washing water to mop the floor",
+              "a": "Reusing."
+            },
+            {
+              "q": "Planting trees again where they were cut down",
+              "a": "Reafforestation."
+            }
+          ]
+        },
+        "exit": {
+          "q": "Give two ways to save water and one reason why it matters.",
+          "a": "Any two: turn off taps and fix leaks, reuse washing water, mulching, shading, harvesting rain water, planting trees. Reason: only a small part of Earth’s water is fresh and usable, so we must protect it."
+        },
+        "reteach": "Write the short version on the board: coagulation (with flocculation) → sedimentation → filtration → chlorination. Learners explain each in one phrase.",
+        "help": "Give a pair the eleven steps on strips of paper, with the first, fifth and last already placed, to put in order.",
+        "stretch": "Why is chlorination left until the end at the waterworks as well as being used at the start? (Prechlorination kills some germs early; the final chlorination kills any germs left before the water is piped to homes.)"
+      }
+    ],
+    "examples": [
+      "A hand-pump borehole in a village and the queue of containers at it.",
+      "ZESCO-powered pumps and a council water tank in a town.",
+      "A water tanker or a tricycle with drums delivering water to a compound.",
+      "A household using Waterguard or a capful of bleach in a 25-litre drum.",
+      "Washing-up water used to water vegetables, or a bucket in place of a running hose."
+    ],
+    "mixups": [
+      {
+        "wrong": "Boiled water is always safe, whatever is in it.",
+        "right": "Boiling kills germs, but chemicals and dirt stay. Filter dirty water first, and do not use water polluted with chemicals."
+      },
+      {
+        "wrong": "Clear water is always safe to drink.",
+        "right": "Water can look clear and still carry germs or chemicals. It must be treated."
+      },
+      {
+        "wrong": "Filtering kills all the germs.",
+        "right": "Filtering removes solid bits but does not kill all germs. Add boiling or chlorine."
+      },
+      {
+        "wrong": "Afforestation and reafforestation mean the same thing.",
+        "right": "Afforestation is planting trees where there were none; reafforestation is planting them again where they were cut down."
+      }
+    ],
+    "answers": {
+      "quiz": [
+        {
+          "letter": "B",
+          "text": "salty"
+        },
+        {
+          "letter": "B",
+          "text": "borehole or well"
+        },
+        {
+          "letter": "B",
+          "text": "treated"
+        },
+        {
+          "letter": "A",
+          "text": "boiling"
+        },
+        {
+          "letter": "C",
+          "text": "distillation"
+        },
+        {
+          "letter": "B",
+          "text": "chlorination"
+        },
+        {
+          "letter": "B",
+          "text": "pumping from the source"
+        },
+        {
+          "letter": "B",
+          "text": "make tiny particles clump together"
+        },
+        {
+          "letter": "B",
+          "text": "protect teeth from decay"
+        },
+        {
+          "letter": "B",
+          "text": "recycling"
+        },
+        {
+          "letter": "B",
+          "text": "mulching"
+        },
+        {
+          "letter": "A",
+          "text": "Preventing loss, wastage and pollution of water"
+        }
+      ],
+      "sectionChecks": [
+        "Boiling.",
+        "Cholera.",
+        "Filtration.",
+        "Mulching."
+      ],
+      "quickChecks": [
+        "Any three: wells, boreholes, springs, rivers, streams, lakes, dams, rain water.",
+        "Any two: through pipes, by tankers, by tricycles, by pick-ups.",
+        "Sparingly: wash in a basin, turn off taps, fix leaks, use a cup when brushing teeth, drip irrigation. Reusing: washing water to mop the floor, wash a car or flush a toilet.",
+        "(a) Storage. (b) Screening. (c) Sedimentation (and decantation).",
+        "Treating used water so that it can be used again.",
+        "Covering the soil with dry grass or leaves so that it stays moist.",
+        "Planting trees again in places where trees were cut down.",
+        "To kill germs and remove dirt and harmful chemicals, so people do not get waterborne diseases such as cholera.",
+        "One teaspoon (or one capful). Let it stand for at least 2 hours, best overnight.",
+        "Only a small part of the Earth’s water is fresh and usable. Saving and protecting it means there is enough clean water for people, animals and crops, even in the dry season."
+      ]
+    }
   }
 }
