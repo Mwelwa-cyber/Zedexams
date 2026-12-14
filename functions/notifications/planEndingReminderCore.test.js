@@ -102,12 +102,12 @@ ok("teacher d3 subject", e.subject === "Your ZedExams Pro plan ends in 3 days");
 ok("greets by first name", e.text.startsWith("Hi Mary,"));
 ok("gives the end date and time in Lusaka", e.text.includes("It ends on Thursday 17 December at 10:00."));
 ok("teacher benefit line", e.text.includes("schemes of work, lesson plans and tests"));
-ok("teacher renew link", e.text.includes("https://zedexams.com/teacher/subscription"));
+ok("teacher renew link", e.text.split("\n").includes("Renew now: https://zedexams.com/teacher/subscription"));
 
 e = buildPlanEndingEmail({kind: "learner", step: STEP.D1, daysLeft: 1, expiryMs: endsOn(1), nowMs: NOW});
 ok("learner d1 subject", e.subject === "Your ZedExams Pro plan ends tomorrow");
 ok("no name → Hi there", e.text.startsWith("Hi there,"));
-ok("learner renew link", e.text.includes("https://zedexams.com/my-subscription"));
+ok("learner renew link", e.text.split("\n").includes("Renew now: https://zedexams.com/my-subscription"));
 
 e = buildPlanEndingEmail({kind: "learner", step: STEP.D0, daysLeft: 0, expiryMs: endsOn(0, 3), nowMs: NOW});
 ok("d0 after the hour → ended today", e.subject === "Your ZedExams Pro plan ended today" &&
