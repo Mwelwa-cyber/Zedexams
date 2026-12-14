@@ -57,6 +57,11 @@ function parseTopLevelCollections(src) {
 // consciously classified, so it does not fail the guard, but it is flagged for
 // an owner decision.
 const RETAINED = new Map([
+  ["surveys",
+    "An in-app survey an ADMIN wrote — a title, a short message, who it is " +
+    "for and its questions. Shared by every learner or teacher it is sent " +
+    "to; the only uid it holds is the admin who wrote it (operator action). " +
+    "The answers live in `surveyResponses`, which IS purged"],
   ["spellingWords",
     "Reviewed spelling CONTENT for a grade — the word, its context sentence, " +
     "where to cut it and why people get it wrong. Curriculum material an " +

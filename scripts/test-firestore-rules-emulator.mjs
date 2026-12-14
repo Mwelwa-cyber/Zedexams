@@ -712,6 +712,72 @@ async function main() {
     })
   }
 
+  // ── surveys + surveyResponses (in-app surveys) ───────────────
+  // Admin writes the survey; signed-in accounts read OPEN ones; each person
+  // answers once at surveyResponses/{surveyId}_{uid}, create-only, with
+  // answers limited to the q1…q8 slots; only admins list the answers.
+  section('surveys + surveyResponses — admin writes, one answer per person')
+  {
+    const SURVEY = { title: 'How is ZedExams?', intro: 'Two questions', audience: 'both', status: 'active',
+      questions: [{ id: 'q1', type: 'rating', text: 'How is it?' }, { id: 'q2', type: 'text', text: 'Improve?' }] }
+    await testEnv.withSecurityRulesDisabled(async (ctx) => {
+      await setDoc(doc(ctx.firestore(), 'surveys', 'svOpen'), SURVEY)
+      await setDoc(doc(ctx.firestore(), 'surveys', 'svShut'), { ...SURVEY, status: 'closed' })
+    })
+    const rid = (sid, uid) => `${sid}_${uid}`
+    const answer = (sid, uid, extra = {}) => ({
+      surveyId: sid, uid, role: 'learner', answers: { q1: 4, q2: 'More videos' }, createdAt: serverTimestamp(), ...extra,
+    })
+
+    await test('signed-in accounts read an open survey, not a closed one', async () => {
+      await assertSucceeds(getDoc(doc(learnerA, 'surveys', 'svOpen')))
+      await assertSucceeds(getDocs(query(collection(teacherA, 'surveys'), where('status', '==', 'active'))))
+      await assertFails(getDoc(doc(learnerA, 'surveys', 'svShut')))
+      await assertFails(getDoc(doc(guest, 'surveys', 'svOpen')))
+      await assertSucceeds(getDoc(doc(admin, 'surveys', 'svShut')))
+    })
+    await test('only admins create or change a survey, nobody deletes one', async () => {
+      await assertSucceeds(setDoc(doc(admin, 'surveys', 'svNew'), { ...SURVEY, createdAt: serverTimestamp() }))
+      await assertSucceeds(updateDoc(doc(admin, 'surveys', 'svNew'), { status: 'closed' }))
+      await assertFails(setDoc(doc(teacherA, 'surveys', 'svT'), SURVEY))
+      await assertFails(updateDoc(doc(learnerA, 'surveys', 'svOpen'), { status: 'closed' }))
+      await assertFails(setDoc(doc(admin, 'surveys', 'svBad'), { ...SURVEY, audience: 'everyone' }))
+      await assertFails(deleteDoc(doc(admin, 'surveys', 'svOpen')))
+    })
+    await test('a learner answers an open survey once, under their own id', async () => {
+      await assertSucceeds(setDoc(doc(learnerA, 'surveyResponses', rid('svOpen', LEARNER_A)), answer('svOpen', LEARNER_A)))
+      await assertFails(setDoc(doc(learnerA, 'surveyResponses', rid('svOpen', LEARNER_A)), answer('svOpen', LEARNER_A)))
+      await assertSucceeds(setDoc(doc(teacherA, 'surveyResponses', rid('svOpen', TEACHER_A)),
+        answer('svOpen', TEACHER_A, { role: 'teacher' })))
+    })
+    await test('answers for someone else, a closed survey or a mismatched id are refused', async () => {
+      await assertFails(setDoc(doc(learnerA, 'surveyResponses', rid('svOpen', LEARNER_B)), answer('svOpen', LEARNER_B)))
+      await assertFails(setDoc(doc(learnerB, 'surveyResponses', rid('svShut', LEARNER_B)), answer('svShut', LEARNER_B)))
+      await assertFails(setDoc(doc(learnerB, 'surveyResponses', rid('svOther', LEARNER_B)), answer('svOpen', LEARNER_B)))
+      await assertFails(setDoc(doc(guest, 'surveyResponses', rid('svOpen', 'nobody')), answer('svOpen', 'nobody')))
+    })
+    await test('answers are only rating 1-5 or short text, in the q1-q8 slots, with no extra fields', async () => {
+      const id = rid('svOpen', LEARNER_B)
+      await assertFails(setDoc(doc(learnerB, 'surveyResponses', id), answer('svOpen', LEARNER_B, { answers: { q1: 9 } })))
+      await assertFails(setDoc(doc(learnerB, 'surveyResponses', id), answer('svOpen', LEARNER_B, { answers: { q2: 'x'.repeat(501) } })))
+      await assertFails(setDoc(doc(learnerB, 'surveyResponses', id), answer('svOpen', LEARNER_B, { answers: { email: 'a@b.c' } })))
+      await assertFails(setDoc(doc(learnerB, 'surveyResponses', id), answer('svOpen', LEARNER_B, { name: 'Mwila' })))
+      await assertFails(setDoc(doc(learnerB, 'surveyResponses', id), answer('svOpen', LEARNER_B, { role: 'admin' })))
+      await assertSucceeds(setDoc(doc(learnerB, 'surveyResponses', id), answer('svOpen', LEARNER_B, { answers: { q1: 1 } })))
+    })
+    await test('the owner can check their own answer exists; only admins read the rest', async () => {
+      await assertSucceeds(getDoc(doc(learnerA, 'surveyResponses', rid('svOpen', LEARNER_A))))
+      await assertSucceeds(getDoc(doc(learnerA, 'surveyResponses', rid('svShut', LEARNER_A))))
+      await assertFails(getDoc(doc(learnerA, 'surveyResponses', rid('svOpen', TEACHER_A))))
+      await assertFails(getDocs(query(collection(teacherA, 'surveyResponses'), where('surveyId', '==', 'svOpen'))))
+      await assertSucceeds(getDocs(query(collection(admin, 'surveyResponses'), where('surveyId', '==', 'svOpen'))))
+    })
+    await test('nobody edits or deletes an answer from the client', async () => {
+      await assertFails(updateDoc(doc(learnerA, 'surveyResponses', rid('svOpen', LEARNER_A)), { answers: { q1: 1 } }))
+      await assertFails(deleteDoc(doc(admin, 'surveyResponses', rid('svOpen', LEARNER_A))))
+    })
+  }
+
   // ── users/{uid}/loginSessions ────────────────────────────────
   // Settings › Security's Active devices + Login history. A SECURITY LOG:
   // owner-only, no delete, set-once endedAt/revokedAt.
