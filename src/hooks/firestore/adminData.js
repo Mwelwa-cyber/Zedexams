@@ -289,6 +289,15 @@ export async function getLearnerDailyAttemptsForAdmin(uid, limitCount = 60) {
   return snap.docs.map(d => ({ id: d.id, ...d.data() }))
 }
 
+// One learner's notes reading records (noteProgress), for the admin profile's
+// day-by-day view. The rules let an admin `list` these when filtered on uid.
+// Equality only, no orderBy, so no composite index is needed; the caller
+// sorts. One doc per note, so the cap counts notes, not visits.
+export async function getLearnerNoteProgressForAdmin(uid, limitCount = 200) {
+  const snap = await getDocs(query(collection(db, 'noteProgress'), where('uid', '==', uid), limit(limitCount)))
+  return snap.docs.map(d => ({ id: d.id, ...d.data() }))
+}
+
 export async function getLearnerGameScoresForAdmin(uid, limitCount = 60) {
   const snap = await getDocs(query(collection(db, 'scores'), where('userId', '==', uid), orderBy('playedAt', 'desc'), limit(limitCount)))
   const rows = snap.docs.map(d => ({ id: d.id, ...d.data() }))

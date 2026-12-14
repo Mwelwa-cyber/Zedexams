@@ -7,11 +7,12 @@
  * docs/MIGRATION_TEMPLATE.md. A move: same components, same Firestore reads
  * and writes, same routes.
  *
- * **This front door is deliberately empty.** Both pages are reached only by
- * `lazy(() => import('…/pages/…'))` in App.jsx under the route-mount exception
- * Phase 1 recorded, and `UserStatusBadge` is used by those two pages and
- * nothing else. Phase 2's rule is to export what is consumed today; that set
- * is empty. The file exists because the boundary is real to state (§14.7).
+ * **This front door exports one thing: `UserRecordCard`.** Both pages are
+ * reached only by `lazy(() => import('…/pages/…'))` in App.jsx under the
+ * route-mount exception Phase 1 recorded, and `UserStatusBadge` is used by
+ * those two pages and nothing else. Phase 2's rule is to export what is
+ * consumed today; the one outside consumer is the admin learner profile
+ * (`adminLearners`), which shows the same Account record (§14.7).
  *
  * ── Why no util travelled with it ───────────────────────────────────────
  *
@@ -39,4 +40,7 @@
  * review rather than riding along inside a file move.
  */
 
-export {}
+// The admin learner profile (/admin/learners/:learnerId) shows the same
+// read-only Account record (sign-in times from Firebase Auth, payments) that
+// a profile here does, so a learner's record reads like a teacher's.
+export { default as UserRecordCard } from './components/UserRecordCard'

@@ -5,7 +5,10 @@ import { doc, getDoc } from 'firebase/firestore'
 import { db } from '../../../firebase/config'
 import {
   getLearnerResultsForAdmin, getLearnerDailyAttemptsForAdmin, getLearnerGameScoresForAdmin,
+  getLearnerNoteProgressForAdmin,
 } from '../../../hooks/firestore/adminData.js'
+import { UserRecordCard } from '../../adminUsers/index.js'
+import LearnerDayActivityCard from '../components/LearnerDayActivityCard'
 import Icon from '../../../shared/components/Icon'
 import Skeleton from '../../../shared/components/Skeleton'
 import SeoHelmet from '../../../shared/components/SeoHelmet'
@@ -112,6 +115,7 @@ export default function AdminLearnerProfile() {
   // "never played". `null` = still loading, `{ error }` = could not load.
   const [daily, setDaily] = useState(null)
   const [games, setGames] = useState(null)
+  const [notes, setNotes] = useState(null)
 
   useEffect(() => {
     let cancelled = false
@@ -136,12 +140,16 @@ export default function AdminLearnerProfile() {
         setUser({ id: snap.id, ...snap.data() })
         setDaily(null)
         setGames(null)
+        setNotes(null)
         getLearnerDailyAttemptsForAdmin(safeId)
           .then(rows => { if (!cancelled) setDaily({ rows }) })
           .catch(e => { console.error('AdminLearnerProfile daily:', e); if (!cancelled) setDaily({ error: true }) })
         getLearnerGameScoresForAdmin(safeId)
           .then(rows => { if (!cancelled) setGames({ rows }) })
           .catch(e => { console.error('AdminLearnerProfile games:', e); if (!cancelled) setGames({ error: true }) })
+        getLearnerNoteProgressForAdmin(safeId)
+          .then(rows => { if (!cancelled) setNotes({ rows }) })
+          .catch(e => { console.error('AdminLearnerProfile notes:', e); if (!cancelled) setNotes({ error: true }) })
         const r = await getLearnerResultsForAdmin(safeId, 200)
         if (cancelled) return
         setResults(r)
@@ -177,6 +185,12 @@ export default function AdminLearnerProfile() {
     const weakest = subjEntries.slice().sort((a, b) => a.avg - b.avg)[0] || null
     return { count: results.length, avg, pass, best, weakest, subjects: subjEntries }
   }, [results])
+
+  // Stable, so the Day by day card regroups only when a source changes.
+  const daySources = useMemo(
+    () => ({ results: { rows: results }, daily, games, notes }),
+    [results, daily, games, notes],
+  )
 
   function handleExport() {
     const rows = results.map(r => ({
@@ -328,6 +342,8 @@ export default function AdminLearnerProfile() {
         </div>
       </div>
 
+      <UserRecordCard uid={user.id} profile={user} />
+
       {/* Stats grid */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
         <StatBlock label="Total Tests"   value={stats.count}                             color="blue"   />
@@ -347,6 +363,8 @@ export default function AdminLearnerProfile() {
           )
         })()}
       </div>
+
+      <LearnerDayActivityCard sources={daySources} />
 
       {/* Subject breakdown */}
       {stats.subjects && stats.subjects.length > 0 && (
