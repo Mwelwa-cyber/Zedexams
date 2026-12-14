@@ -22,6 +22,50 @@ export function sortUsersByJoined(users = []) {
   })
 }
 
+/**
+ * Most recent sign-in first. Uses the later of "signed in" and "last used"
+ * (an app that stays signed in renews its token while in use), so someone on
+ * the app this morning is not sorted under someone who typed a password last
+ * week. Accounts with no time go last, newest sign-up first among them.
+ */
+export function sortUsersByLastSignIn(users = [], signIns = {}) {
+  const joined = sortUsersByJoined(users)
+  const order = new Map(joined.map((u, i) => [u, i]))
+  return joined.sort((a, b) => {
+    const ta = latestSignIn(signIns[a?.id])
+    const tb = latestSignIn(signIns[b?.id])
+    if (ta == null && tb == null) return order.get(a) - order.get(b)
+    if (ta == null) return 1
+    if (tb == null) return -1
+    return tb - ta
+  })
+}
+
+/** The later of lastSignInAt / lastActiveAt, in ms; null when neither is known. */
+export function latestSignIn(entry) {
+  if (!entry) return null
+  const times = [entry.lastSignInAt, entry.lastActiveAt].filter((t) => Number.isFinite(t))
+  return times.length ? Math.max(...times) : null
+}
+
+/**
+ * Short, readable time for the list: "Today, 14:05", "Yesterday, 09:12",
+ * "Mon, 16:40" within the week, otherwise "12 Dec 2026". Local time.
+ */
+export function formatSignInTime(ms, now = new Date()) {
+  if (!Number.isFinite(ms)) return ''
+  const d = new Date(ms)
+  const time = d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })
+  const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime()
+  const day = 24 * 60 * 60 * 1000
+  if (ms >= startOfToday && ms < startOfToday + day) return `Today, ${time}`
+  if (ms >= startOfToday - day && ms < startOfToday) return `Yesterday, ${time}`
+  if (ms >= startOfToday - 6 * day && ms < startOfToday) {
+    return `${d.toLocaleDateString('en-GB', { weekday: 'short' })}, ${time}`
+  }
+  return d.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })
+}
+
 function nameOf(u) {
   return String(u?.displayName || u?.email || '').trim()
 }
@@ -59,7 +103,7 @@ export function csvDate(value) {
  * Rows for the CSV export. The old export passed a Firestore Timestamp through
  * JSON.stringify, so "Joined" came out as {"seconds":…,"nanoseconds":…}.
  */
-export function userCsvRows(users = []) {
+export function userCsvRows(users = [], signIns = {}) {
   return users.map((u) => ({
     id: u.id || '',
     name: u.displayName || '',
@@ -70,6 +114,8 @@ export function userCsvRows(users = []) {
     status: u.status || 'active',
     emailVerified: u.emailVerified === true ? 'yes' : u.emailVerified === false ? 'no' : 'unknown',
     joined: csvDate(u.createdAt),
+    lastSignedIn: csvDate(signIns[u.id]?.lastSignInAt),
+    lastUsed: csvDate(signIns[u.id]?.lastActiveAt),
   }))
 }
 

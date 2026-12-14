@@ -18,8 +18,10 @@ import { downloadCSV } from '../../../utils/csvExport'
 import { useOnlineNow } from '../../../hooks/useOnlineNow'
 import AdminOnlineNow from '../../../components/ui/AdminOnlineNow'
 import {
-  ROLE_LABELS, csvFilename, filterUsers, sharedNameIds, sortUsersByJoined, userCsvRows,
+  ROLE_LABELS, csvFilename, filterUsers, formatSignInTime, sharedNameIds, sortUsersByJoined,
+  sortUsersByLastSignIn, userCsvRows,
 } from '../lib/userListCore'
+import { useUserSignIns } from '../hooks/useUserSignIns'
 import './adminUsersList.css'
 
 function fmtDate(ts) {
@@ -29,6 +31,41 @@ function fmtDate(ts) {
     if (!d || Number.isNaN(d.getTime?.())) return '—'
     return d.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })
   } catch { return '—' }
+}
+
+/**
+ * "Last signed in" for one row. Firebase Auth's sign-in time only moves when
+ * someone types a password or picks Google; a phone that stays signed in
+ * keeps an old date there. So when the app was used later than that, a
+ * second line says when ("Used today, 06:00").
+ */
+function SignInCell({ entry, loading }) {
+  const label = <span className="admin-users-cell-label">Last signed in: </span>
+  if (!entry) {
+    return (
+      <div data-col="signin" className="text-xs theme-text-muted whitespace-nowrap">
+        {label}{loading ? '…' : '—'}
+      </div>
+    )
+  }
+  if (entry.missing) {
+    return (
+      <div data-col="signin" className="text-xs theme-text-muted whitespace-nowrap" title="This profile has no sign-in account behind it.">
+        {label}No account
+      </div>
+    )
+  }
+  const signedIn = formatSignInTime(entry.lastSignInAt)
+  const usedLater = Number.isFinite(entry.lastActiveAt)
+    && (!Number.isFinite(entry.lastSignInAt) || entry.lastActiveAt - entry.lastSignInAt > 60 * 60 * 1000)
+  return (
+    <div data-col="signin" className="text-xs whitespace-nowrap">
+      <span className="theme-text font-bold">{label}{signedIn || 'Never'}</span>
+      {usedLater && (
+        <span className="block theme-text-muted">Used {formatSignInTime(entry.lastActiveAt).replace(/^(Today|Yesterday)/, (m) => m.toLowerCase())}</span>
+      )}
+    </div>
+  )
 }
 
 /**
@@ -71,13 +108,24 @@ export default function AdminUsersList({ defaultRole = 'all' }) {
     users, setUsers, total, loading, loadingMore, error, done, loadMore, loadAll,
   } = useAdminUsersPaged(defaultRole, location.key)
 
+  // Last sign-in times come from Firebase Auth through an admin-only
+  // callable, fetched for each page as it loads.
+  const userIds = useMemo(() => users.map((u) => u.id), [users])
+  const signInState = useUserSignIns(userIds)
+  const { signIns } = signInState
+  const [sortBy, setSortBy] = useState('joined')
+
   const group = defaultRole === 'all' ? 'all' : defaultRole
   const online = useOnlineNow({ group })
   const [onlineOnly, setOnlineOnly] = useState(false)
 
   // Newest sign-ups first, so the teacher who joined this morning is the
   // first row rather than wherever Firestore's id order put them.
-  const sorted = useMemo(() => sortUsersByJoined(users), [users])
+  // "Last signed in" sorts what is loaded; Load all sorts everyone.
+  const sorted = useMemo(
+    () => (sortBy === 'signin' ? sortUsersByLastSignIn(users, signIns) : sortUsersByJoined(users)),
+    [users, sortBy, signIns],
+  )
   const sameName = useMemo(() => sharedNameIds(users), [users])
 
   const filtered = useMemo(() => filterUsers(sorted, {
@@ -200,10 +248,19 @@ export default function AdminUsersList({ defaultRole = 'all' }) {
             <option value="verified">Email verified</option>
             <option value="unverified">Email unverified</option>
           </select>
+          <select
+            value={sortBy}
+            onChange={e => setSortBy(e.target.value)}
+            aria-label="Sort users"
+            className="theme-input rounded-xl border theme-border px-3 py-2 text-sm font-bold"
+          >
+            <option value="joined">Newest sign-ups first</option>
+            <option value="signin">Last signed in first</option>
+          </select>
           <Button
             variant="secondary"
             size="md"
-            onClick={() => downloadCSV(csvFilename(defaultRole), userCsvRows(filtered))}
+            onClick={() => downloadCSV(csvFilename(defaultRole), userCsvRows(filtered, signIns))}
             disabled={!filtered.length}
             leadingIcon={<Icon as={Download} size="sm" />}
           >
@@ -223,6 +280,12 @@ export default function AdminUsersList({ defaultRole = 'all' }) {
         onToggleOnlineOnly={() => setOnlineOnly(v => !v)}
       />
 
+      {signInState.error && (
+        <p className="text-xs font-bold text-amber-700">
+          Could not load sign-in times right now. The rest of the list is up to date.
+        </p>
+      )}
+
       {error && (
         <Card variant="flat" size="md" className="border-red-200 bg-red-50">
           <p className="text-sm font-bold text-red-700">{error}</p>
@@ -240,6 +303,7 @@ export default function AdminUsersList({ defaultRole = 'all' }) {
           <span data-col="grade">Grade</span>
           <span data-col="status">Status</span>
           <span data-col="joined">Joined</span>
+          <span data-col="signin">Last signed in</span>
           <span data-col="actions" className="text-right">Actions</span>
         </div>
         {loading ? (
@@ -282,6 +346,7 @@ export default function AdminUsersList({ defaultRole = 'all' }) {
                 <div data-col="grade" className="text-sm theme-text-muted whitespace-nowrap">{u.grade ? `G${u.grade}` : '—'}</div>
                 <div data-col="status"><UserStatusBadge status={status} /></div>
                 <div data-col="joined" className="text-xs theme-text-muted whitespace-nowrap">{fmtDate(u.createdAt)}</div>
+                <SignInCell entry={signIns[u.id]} loading={signInState.loading} />
                 <div data-col="actions" className="flex flex-wrap items-center gap-2">
                   <Link
                     to={`/admin/users/${u.id}`}

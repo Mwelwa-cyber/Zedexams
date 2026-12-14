@@ -2986,6 +2986,12 @@ exports.apiImageProxy = imageProxy.apiImageProxy;
 // falls back to a direct write if a callable is momentarily undeployed.
 exports.adminSetUserStatus = require("./adminUsers").adminSetUserStatus;
 exports.adminSetUserRole = require("./adminUsers").adminSetUserRole;
+// Read-only: Firebase Auth's last sign-in / last refresh times for the admin
+// Users page's "Last signed in" column. See functions/adminUserSignIns.js.
+exports.adminGetUserSignIns = onCall(
+    {maxInstances: 2, region: "us-central1", timeoutSeconds: 30},
+    (request) => require("./adminUserSignIns").adminGetUserSignInsHandler(request),
+);
 
 // Super-admin MFA recovery — remove a locked-out admin's TOTP factors, revoke
 // their sessions, force re-enrolment. See functions/security/resetAdminMfa.js.

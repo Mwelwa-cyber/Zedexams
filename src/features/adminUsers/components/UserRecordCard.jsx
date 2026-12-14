@@ -1,0 +1,140 @@
+import { useEffect, useMemo, useState } from 'react'
+import Card from '../../../shared/components/Card'
+import { TOOL_TO_FEATURE, FEATURE_LABELS } from '../../../hooks/useTeacherUsage'
+import { PLAN_LIMITS, PLAN_LABELS, resolveTeacherPlan } from '../../../engines/payment-engine/teacherPlans'
+import { fetchUserSignIns } from '../services/userSignIns'
+import { loadUserPayments, loadUsageThisMonth } from '../services/userRecord'
+import { formatSignInTime } from '../lib/userListCore'
+import { formatKwacha, paymentRows, totalPaidZMW, usageRows } from '../lib/userRecordCore'
+
+const STATUS_TONE = {
+  Paid: 'bg-green-100 text-green-800',
+  Pending: 'bg-amber-100 text-amber-800',
+}
+
+function useSource(load, deps) {
+  const [state, setState] = useState({ status: 'loading', data: null })
+  useEffect(() => {
+    let cancelled = false
+    setState({ status: 'loading', data: null })
+    load()
+      .then((data) => { if (!cancelled) setState({ status: 'ready', data }) })
+      .catch(() => { if (!cancelled) setState({ status: 'error', data: null }) })
+    return () => { cancelled = true }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, deps)
+  return state
+}
+
+function Section({ title, children }) {
+  return (
+    <div className="px-5 py-4 border-b theme-border last:border-b-0 space-y-2">
+      <h4 className="text-xs font-black uppercase tracking-wider theme-text-muted">{title}</h4>
+      {children}
+    </div>
+  )
+}
+
+const muted = (text) => <p className="text-sm theme-text-muted">{text}</p>
+
+/**
+ * Admin "Account record" for one user: when they last signed in, every
+ * payment made by or for them, and (teachers) this month's tool usage.
+ * Read-only, and nothing here is newly collected — see userRecordCore.js.
+ */
+export default function UserRecordCard({ uid, profile }) {
+  const signIn = useSource(() => fetchUserSignIns([uid]).then((m) => m[uid] || null), [uid])
+  const payments = useSource(() => loadUserPayments(uid), [uid])
+  const isTeacher = profile?.role === 'teacher'
+  const usage = useSource(() => (isTeacher ? loadUsageThisMonth(uid) : Promise.resolve(null)), [uid, isTeacher])
+
+  const payRows = useMemo(
+    () => (payments.data ? paymentRows(payments.data.byUser, payments.data.forUser, uid) : []),
+    [payments.data, uid],
+  )
+  const plan = isTeacher ? resolveTeacherPlan(profile) : null
+  const useRows = useMemo(
+    () => (isTeacher ? usageRows(usage.data, PLAN_LIMITS[plan] || {}, TOOL_TO_FEATURE, FEATURE_LABELS) : []),
+    [isTeacher, usage.data, plan],
+  )
+
+  const s = signIn.data
+  return (
+    <Card variant="flat" size="md" className="!p-0 overflow-hidden" data-testid="user-record">
+      <div className="px-5 py-3 border-b theme-border">
+        <h3 className="font-black theme-text">Account record</h3>
+      </div>
+
+      <Section title="Sign-ins">
+        {signIn.status === 'loading' && muted('Loading…')}
+        {signIn.status === 'error' && muted('Could not load sign-in times right now.')}
+        {signIn.status === 'ready' && (!s || s.missing
+          ? muted('No sign-in account behind this profile.')
+          : (
+            <dl className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">
+              <div>
+                <dt className="text-xs theme-text-muted">Last signed in</dt>
+                <dd className="font-bold theme-text">{formatSignInTime(s.lastSignInAt) || 'Never'}</dd>
+              </div>
+              <div>
+                <dt className="text-xs theme-text-muted">Last used the app</dt>
+                <dd className="font-bold theme-text">{formatSignInTime(s.lastActiveAt) || '—'}</dd>
+              </div>
+            </dl>
+          ))}
+      </Section>
+
+      <Section title="Payments">
+        {payments.status === 'loading' && muted('Loading…')}
+        {payments.status === 'error' && muted('Could not load payments right now.')}
+        {payments.status === 'ready' && payRows.length === 0 && muted('No payments on record.')}
+        {payments.status === 'ready' && payRows.length > 0 && (
+          <>
+            <p className="text-sm theme-text">
+              <span className="font-black">{formatKwacha(totalPaidZMW(payRows))}</span> paid in total
+              {' '}across {payRows.filter((r) => r.paid).length} paid of {payRows.length} payment{payRows.length === 1 ? '' : 's'}.
+            </p>
+            <ul className="divide-y theme-border">
+              {payRows.map((r) => (
+                <li key={r.id} data-testid="payment-row" className="py-2 flex items-start justify-between gap-3 text-sm">
+                  <div className="min-w-0">
+                    <p className="font-bold theme-text truncate">{r.plan}</p>
+                    <p className="text-xs theme-text-muted">
+                      {r.at ? formatSignInTime(r.at) : 'No date'} · {r.provider}
+                      {r.reference ? ` · Ref ${r.reference}` : ''}
+                    </p>
+                    {r.note && <p className="text-xs theme-text-muted">{r.note}</p>}
+                  </div>
+                  <div className="text-right shrink-0">
+                    <p className="font-black theme-text">{r.currency === 'ZMW' ? formatKwacha(r.amount) : `${r.amount ?? '—'} ${r.currency}`}</p>
+                    <span className={`inline-block rounded-full px-2 py-0.5 text-[11px] font-bold ${STATUS_TONE[r.statusLabel] || 'theme-bg-subtle theme-text-muted'}`}>
+                      {r.statusLabel}
+                    </span>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          </>
+        )}
+      </Section>
+
+      {isTeacher && (
+        <Section title={`Tool use this month · ${PLAN_LABELS[plan] || 'Free'} plan`}>
+          {usage.status === 'loading' && muted('Loading…')}
+          {usage.status === 'error' && muted('Could not load usage right now.')}
+          {usage.status === 'ready' && useRows.length === 0 && muted('Nothing made this month.')}
+          {usage.status === 'ready' && useRows.length > 0 && (
+            <ul className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-1 text-sm">
+              {useRows.map((r) => (
+                <li key={r.tool} className="flex justify-between gap-3">
+                  <span className="theme-text capitalize">{r.label}</span>
+                  <span className="font-bold theme-text">{r.used}{r.cap ? ` of ${r.cap >= 99999 ? '∞' : r.cap}` : ''}</span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </Section>
+      )}
+    </Card>
+  )
+}

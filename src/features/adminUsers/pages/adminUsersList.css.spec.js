@@ -57,7 +57,7 @@ describe('admin user list columns', () => {
   })
 
   it('names every column in each layout', () => {
-    for (const area of ['user', 'role', 'grade', 'status', 'joined', 'actions']) {
+    for (const area of ['user', 'role', 'grade', 'status', 'joined', 'signin', 'actions']) {
       expect(css).toContain(`[data-col='${area}'] { grid-area: ${area}; }`)
     }
   })
