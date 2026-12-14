@@ -17,6 +17,11 @@
  *      does not eat the token budget and truncate the JSON.
  *   5. Returns { text } — the plan as a clean JSON string (studio parses it).
  *
+ * `mode: "condense"` is the studio's post-generation length gate: it shortens
+ * the cells of a plan this caller just generated (`parentIdempotencyKey`),
+ * once per plan, without a quota slot or the grounding lookups — see
+ * runStudioCondense.
+ *
  * Why mode "tool" + thinking off (the fix for "studio fails to create plans"):
  * Sonnet 4.6 defaults to effort "high" when `outputConfig` is unset, so a
  * plain `mode: "json"` call spent most of its 6144-token budget thinking and
@@ -38,6 +43,7 @@ const {callClaude, DEFAULT_MODEL} = require("./anthropicClient");
 const {assertAndIncrement, refundGeneration} = require("./usageMeter");
 const {requireAndReserveAiOperation, completeAiOperation, failAiOperation} =
   require("../aiOperations");
+const {isValidIdempotencyKey} = require("../aiOperationsCore");
 const {resolveTeacherPlanContext} = require("./teacherPlanContext");
 const {resolveCbcContext} = require("./cbcKnowledge");
 
@@ -49,6 +55,19 @@ const STUDIO_OUTPUT_CONFIG = {effort: "low"};
 // format can be large; with thinking off the full budget goes to the plan, so
 // give it room rather than risk a truncated tool call.
 const STUDIO_MAX_TOKENS = 8000;
+
+// The length gate's condense call (mode "condense") returns only the cells
+// that overshot their word budget, as an id → text map, so it needs a fraction
+// of a plan's budget. It used to run as a full second plan: CBC + teacher-plan
+// lookups, a second lesson_plan quota slot, and the emit_lesson_plan tool with
+// an 8000-token budget. A teacher on Free (2 plans a month) could spend both
+// slots on one plan, and the wait roughly doubled.
+const CONDENSE_MAX_TOKENS = 3000;
+const CONDENSE_MAX_PROMPT_CHARS = 16000;
+// Server-owned: the condense call is free of quota, so the client must not be
+// able to repurpose it with a system prompt of its own.
+const CONDENSE_SYSTEM_PROMPT =
+  "You condense Zambian teachers' lesson-plan cells. You reply with JSON only.";
 
 // Permissive top-level shape. Its job is to anchor Claude to an object response
 // and force tool use (which eliminates JSON-parse failures) — the studio's own
@@ -104,6 +123,61 @@ const STUDIO_TOOL_SCHEMA = {
 
 function sanitize(v, max) {
   return typeof v === "string" ? v.replace(/^@/g, "").trim().slice(0, max) : "";
+}
+
+/**
+ * Why a condense request may not run against this parent plan, or null when
+ * it may. The parent is the aiGenerations row the plan's own generation wrote
+ * at its idempotency key. One condense per plan: the quota was charged once,
+ * for the plan, and the condense is part of delivering that plan.
+ *
+ * @param {object|null} parent  aiGenerations/{parentIdempotencyKey} data
+ * @param {string} uid          caller
+ * @returns {null|"not-found"|"not-owner"|"not-a-plan"|"already-condensed"}
+ */
+function condenseRefusal(parent, uid) {
+  if (!parent) return "not-found";
+  if (parent.ownerUid !== uid) return "not-owner";
+  if (parent.tool !== "lesson_plan_studio" || parent.status !== "complete") return "not-a-plan";
+  if (parent.condenseStartedAt) return "already-condensed";
+  return null;
+}
+
+/**
+ * Shorten the over-budget cells of a plan the caller has just generated.
+ * No quota slot, no grounding lookups, a small token budget and a
+ * server-owned system prompt; allowed once per completed plan.
+ */
+async function runStudioCondense({uid, userPrompt, parentIdempotencyKey, apiKey}) {
+  if (!isValidIdempotencyKey(parentIdempotencyKey)) {
+    throw new HttpsError("invalid-argument", "parentIdempotencyKey is required.");
+  }
+  if (!userPrompt) {
+    throw new HttpsError("invalid-argument", "userPrompt is required.");
+  }
+  const db = getFirestore();
+  const parentRef = db.collection("aiGenerations").doc(parentIdempotencyKey);
+  await db.runTransaction(async (tx) => {
+    const snap = await tx.get(parentRef);
+    const refusal = condenseRefusal(snap.exists ? snap.data() : null, uid);
+    if (refusal) {
+      throw new HttpsError("failed-precondition",
+          "This lesson plan can't be shortened.", {code: refusal});
+    }
+    tx.update(parentRef, {condenseStartedAt: FieldValue.serverTimestamp()});
+  });
+
+  const response = await callClaude(apiKey, {
+    track: {uid, tool: "lesson_plan"},
+    systemPrompt: CONDENSE_SYSTEM_PROMPT,
+    messages: [{role: "user", content: userPrompt}],
+    maxTokens: CONDENSE_MAX_TOKENS,
+    temperature: 0.2,
+    thinking: STUDIO_THINKING,
+    outputConfig: STUDIO_OUTPUT_CONFIG,
+    mode: "json",
+  });
+  return {text: (response && response.text) || "", usage: (response && response.usage) || null};
 }
 
 /**
@@ -353,6 +427,15 @@ function createStudioGenerateLessonPlan(anthropicApiKeySecret) {
         );
       }
 
+      if (request.data && request.data.mode === "condense") {
+        return runStudioCondense({
+          uid,
+          userPrompt: sanitize(request.data.userPrompt, CONDENSE_MAX_PROMPT_CHARS),
+          parentIdempotencyKey: request.data.parentIdempotencyKey,
+          apiKey: getAnthropicApiKey(anthropicApiKeySecret),
+        });
+      }
+
       const systemPrompt = sanitize(request.data && request.data.systemPrompt, 20000);
       // 9000 (was 4000): the studio now appends Style-control and (for
       // Maths/Science) Diagram-spec blocks to the user prompt on top of the
@@ -383,5 +466,8 @@ module.exports = {
   createStudioGenerateLessonPlan,
   // Exported for unit tests of the generation core.
   runStudioLessonPlan,
+  runStudioCondense,
+  condenseRefusal,
   STUDIO_TOOL_SCHEMA,
+  CONDENSE_SYSTEM_PROMPT,
 };

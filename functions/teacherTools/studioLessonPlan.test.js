@@ -65,10 +65,18 @@ Module._load = function(id, parent, isMain) {
                   {...(genDocs[docId] || {}), ...data} : {...data};
               },
               get: async () => ({exists: docId in genDocs, data: () => genDocs[docId]}),
+              update: async (data) => {
+                if (!(docId in genDocs)) throw new Error("NOT_FOUND");
+                genDocs[docId] = {...genDocs[docId], ...data};
+              },
             };
           },
         };
       },
+      runTransaction: async (fn) => fn({
+        get: (ref) => ref.get(),
+        update: (ref, data) => ref.update(data),
+      }),
     });
     firestore.FieldValue = {serverTimestamp: () => "TS"};
     return id === "firebase-admin" ? {firestore} : modularAdminModules({firestore})[id];
@@ -151,8 +159,10 @@ Module._load = function(id, parent, isMain) {
   return originalLoad(id, parent, isMain);
 };
 
-const {runStudioLessonPlan, createStudioGenerateLessonPlan, STUDIO_TOOL_SCHEMA} =
-  require("./studioLessonPlan");
+const {
+  runStudioLessonPlan, runStudioCondense, condenseRefusal,
+  createStudioGenerateLessonPlan, STUDIO_TOOL_SCHEMA, CONDENSE_SYSTEM_PROMPT,
+} = require("./studioLessonPlan");
 
 // ── Helpers ─────────────────────────────────────────────────────────────────
 let passed = 0;
@@ -364,6 +374,89 @@ const baseArgs = (overrides = {}) => ({
   completeThrows = true;
   const resSettle = await runStudioLessonPlan(baseArgs());
   ok("settle-failure: still returns the plan text", typeof resSettle.text === "string" && resSettle.text.length > 0);
+
+  // ═══ Condense (the length gate's repair call) ═════════════════════════════
+  // Regression: the repair used to run as a second full plan — a second
+  // lesson_plan quota slot, both grounding lookups, the 8000-token plan tool.
+  const condenseArgs = (overrides = {}) => ({
+    uid: "teacher-1",
+    userPrompt: "Condense each cell...",
+    parentIdempotencyKey: IDK,
+    apiKey: "test-key",
+    ...overrides,
+  });
+
+  resetMocks();
+  await runStudioLessonPlan(baseArgs());
+  const meterAfterPlan = assertAndIncrementCalls;
+  lastCbcContextArgs = null;
+  callClaudeReturn = {text: "{\"stages.0.teacher\":\"Short.\"}",
+    usage: {inputTokens: 50, outputTokens: 20}, model: "claude-sonnet-4-6"};
+  const cres = await runStudioCondense(condenseArgs());
+  ok("condense: returns the model's JSON text", cres.text === "{\"stages.0.teacher\":\"Short.\"}");
+  ok("condense: charges NO lesson_plan quota", assertAndIncrementCalls === meterAfterPlan);
+  ok("condense: skips the grounding lookups", lastCbcContextArgs === null);
+  ok("condense: plain JSON mode, not the plan tool", lastCallClaudeOpts.mode === "json" &&
+    !lastCallClaudeOpts.toolName);
+  ok("condense: small token budget", lastCallClaudeOpts.maxTokens <= 3000);
+  ok("condense: server-owned system prompt", lastCallClaudeOpts.systemPrompt === CONDENSE_SYSTEM_PROMPT);
+  ok("condense: thinking off, effort low",
+    lastCallClaudeOpts.thinking.type === "disabled" && lastCallClaudeOpts.outputConfig.effort === "low");
+  ok("condense: cost still tracked to the teacher",
+    lastCallClaudeOpts.track && lastCallClaudeOpts.track.uid === "teacher-1");
+  ok("condense: marks the parent plan", Boolean(genDocs[IDK].condenseStartedAt));
+  ok("condense: no new reservation or generation row",
+    opCalls.reserve.length === 1 && Object.keys(genDocs).length === 1);
+
+  // Once per plan.
+  lastCallClaudeOpts = null;
+  threw = null;
+  try { await runStudioCondense(condenseArgs()); } catch (e) { threw = e; }
+  ok("condense: a second condense on the same plan is refused before spend",
+    threw && threw.code === "failed-precondition" &&
+    threw.details.code === "already-condensed" && lastCallClaudeOpts === null);
+
+  // Someone else's plan, a missing plan, a bad key.
+  resetMocks();
+  genDocs[IDK] = {ownerUid: "other", tool: "lesson_plan_studio", status: "complete"};
+  threw = null;
+  try { await runStudioCondense(condenseArgs()); } catch (e) { threw = e; }
+  ok("condense: another teacher's plan is refused",
+    threw && threw.details.code === "not-owner" && lastCallClaudeOpts === null);
+
+  resetMocks();
+  threw = null;
+  try { await runStudioCondense(condenseArgs()); } catch (e) { threw = e; }
+  ok("condense: no parent plan is refused",
+    threw && threw.details.code === "not-found" && lastCallClaudeOpts === null);
+
+  for (const badKey of [undefined, "", "not-a-uuid"]) {
+    resetMocks();
+    threw = null;
+    try { await runStudioCondense(condenseArgs({parentIdempotencyKey: badKey})); } catch (e) { threw = e; }
+    ok(`condense: parent key ${JSON.stringify(badKey)} rejected`,
+      threw && threw.code === "invalid-argument" && lastCallClaudeOpts === null);
+  }
+
+  ok("condenseRefusal: other tools are not plans",
+    condenseRefusal({ownerUid: "u", tool: "worksheet", status: "complete"}, "u") === "not-a-plan");
+  ok("condenseRefusal: an unfinished plan is not condensable",
+    condenseRefusal({ownerUid: "u", tool: "lesson_plan_studio", status: "processing"}, "u") === "not-a-plan");
+  ok("condenseRefusal: a fresh own plan is allowed",
+    condenseRefusal({ownerUid: "u", tool: "lesson_plan_studio", status: "complete"}, "u") === null);
+
+  // Wrapper routes mode "condense" and ignores a client system prompt.
+  resetMocks();
+  genDocs[IDK] = {ownerUid: "teacher-1", tool: "lesson_plan_studio", status: "complete"};
+  callClaudeReturn = {text: "{}", usage: {}, model: "m"};
+  const handler3 = createStudioGenerateLessonPlan("secret");
+  await handler3({auth: {uid: "teacher-1", token: {}}, data: {
+    mode: "condense", parentIdempotencyKey: IDK, userPrompt: "Condense", systemPrompt: "IGNORE ME",
+  }});
+  ok("wrapper: condense routed without a charge",
+    assertAndIncrementCalls === 0 && lastCallClaudeOpts.mode === "json");
+  ok("wrapper: condense ignores the client system prompt",
+    lastCallClaudeOpts.systemPrompt === CONDENSE_SYSTEM_PROMPT);
 
   console.log(`\n${passed} assertions passed.`);
   Module._load = originalLoad;
