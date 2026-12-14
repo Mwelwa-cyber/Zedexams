@@ -3,13 +3,20 @@
 /**
  * emailAgentCore — Posta, the email agent's pure decisions.
  *
- * Posta drafts two kinds of email for learners and teachers:
+ * Posta drafts these kinds of email for learners and teachers:
  *   • welcome  — once per account, in the first week after sign-up;
  *   • reminder — learners: once per lapse, when an engaged learner went
  *                quiet 14–45 days ago (Anchor's cohort);
  *                teachers: once, 14–45 days after sign-up, a short "what
- *                you can do this week" note (there is no teacher activity
- *                field to judge a lapse by, so it never claims one).
+ *                you can do this week" note;
+ *   • feedback — TEACHERS ONLY: once, 7–13 days after sign-up, "how is it
+ *                going?", asking them to reply;
+ *   • missyou  — TEACHERS ONLY: "we miss you", when a teacher's account has
+ *                not been used for MISSYOU_MIN_IDLE_DAYS (judged by Firebase
+ *                Auth's last token refresh, which happens while the app is
+ *                open). At most once every MISSYOU_REPEAT_DAYS.
+ * The two teacher-only kinds are never drafted for, or sent to, a learner
+ * or a parent: checkRecipient refuses them for any role but teacher.
  *
  * Nothing is sent from here. Every draft lands in `emailDrafts` with status
  * `pending` and waits for an admin to approve it in /admin/email-drafts —
@@ -45,7 +52,9 @@ const UNSUBSCRIBE_PATH = "/api/email/unsubscribe";
 // "custom" is an email an admin wrote themselves in /admin/email-drafts
 // ("Write email"). It is never drafted by the schedule and never sent by
 // Auto: it waits in the same queue for the same Approve.
-const KINDS = ["welcome", "reminder", "custom"];
+const KINDS = ["welcome", "reminder", "custom", "feedback", "missyou"];
+// Kinds that only ever go to a teacher's own address.
+const TEACHER_ONLY_KINDS = ["feedback", "missyou"];
 const ROLES = ["learner", "teacher"];
 
 // An email an admin writes to a group is sent in batches: one press of
@@ -68,6 +77,31 @@ const WELCOME_WINDOW_DAYS = 7;
 const TEACHER_REMINDER_MIN_DAYS = 14;
 const TEACHER_REMINDER_MAX_DAYS = 45;
 
+// Teachers' feedback email: once, between these many days after sign-up
+// (after the welcome week, before the 14-day reminder).
+const FEEDBACK_MIN_DAYS = 7;
+const FEEDBACK_MAX_DAYS = 13;
+
+// Teachers' "we miss you" email.
+//   • the account is at least MISSYOU_MIN_ACCOUNT_DAYS old, so a new
+//     teacher's first weeks are left to welcome / feedback / reminder;
+//   • the app has not been used for MISSYOU_MIN_IDLE_DAYS, but for no more
+//     than MISSYOU_MAX_IDLE_DAYS (past that the account is long gone, and a
+//     sudden email would read as spam);
+//   • never twice within MISSYOU_REPEAT_DAYS, and never within
+//     MISSYOU_QUIET_DAYS of any other Posta email to the same teacher;
+//   • at most MISSYOU_MAX_PER_RUN in one run, so the first run after this
+//     ships cannot turn into a flood.
+const MISSYOU_MIN_ACCOUNT_DAYS = 30;
+const MISSYOU_MIN_IDLE_DAYS = 14;
+const MISSYOU_MAX_IDLE_DAYS = 180;
+const MISSYOU_REPEAT_DAYS = 60;
+const MISSYOU_QUIET_DAYS = 14;
+const MISSYOU_MAX_PER_RUN = 25;
+// The feedback email waits until no other Posta email went out in the last
+// FEEDBACK_QUIET_DAYS (it is tried again next day, inside its window).
+const FEEDBACK_QUIET_DAYS = 5;
+
 // Per-run caps, so one run can never turn into a flood of drafts (or, in
 // Auto, of emails).
 const MAX_DRAFTS_PER_RUN = 100;
@@ -86,6 +120,7 @@ const CATEGORY = {
 
 function categoryFor(kind, role) {
   if (kind === "welcome" || kind === "custom") return CATEGORY.welcome;
+  if (TEACHER_ONLY_KINDS.includes(kind)) return CATEGORY.reminder_teacher;
   return role === "learner" ? CATEGORY.reminder_learner : CATEGORY.reminder_teacher;
 }
 
@@ -106,10 +141,16 @@ function cleanEmail(value) {
   return e;
 }
 
+// Many teachers sign up as "Mrs Banda" or "Mr. Phiri". "Hi Mrs," reads as a
+// mistake, so a title keeps the word after it: "Hi Mrs Banda,".
+const TITLE_RE = /^(mr|mrs|ms|miss|madam|dr|sir|teacher|tr)\.?$/i;
+
 function firstName(displayName) {
   const n = typeof displayName === "string" ? displayName.trim() : "";
   if (!n) return "";
-  return n.split(/\s+/)[0].slice(0, 40);
+  const words = n.split(/\s+/);
+  if (words.length > 1 && TITLE_RE.test(words[0])) return `${words[0]} ${words[1]}`.slice(0, 40);
+  return words[0].slice(0, 40);
 }
 
 /** Who an email about this account is written to. */
@@ -160,6 +201,9 @@ function checkRecipient(user, {kind, parentEmails = []} = {}) {
   const role = typeof user.role === "string" ? user.role.trim() : "";
   if (!ROLES.includes(role)) return {ok: false, reason: "not-learner-or-teacher"};
   if (!KINDS.includes(kind)) return {ok: false, reason: "unknown-kind"};
+  // Feedback and "we miss you" are written to a teacher about their own
+  // work. They never go to a learner, and never to a learner's parent.
+  if (TEACHER_ONLY_KINDS.includes(kind) && role !== "teacher") return {ok: false, reason: "teachers-only"};
 
   if (user.suspended === true) return {ok: false, reason: "suspended"};
   const status = typeof user.status === "string" ? user.status.trim() : "";
@@ -215,6 +259,68 @@ function isTeacherReminderDue(user, now = new Date()) {
   return days >= TEACHER_REMINDER_MIN_DAYS && days <= TEACHER_REMINDER_MAX_DAYS;
 }
 
+function daysSince(value, now) {
+  const t = toMillis(value);
+  if (t === null) return null;
+  return (now.getTime() - t) / MS_PER_DAY;
+}
+
+/** Is this teacher inside the feedback window? */
+function isFeedbackDue(user, now = new Date()) {
+  if (!user || user.role !== "teacher") return false;
+  const days = daysSince(user.createdAt, now);
+  return days !== null && days >= FEEDBACK_MIN_DAYS && days <= FEEDBACK_MAX_DAYS;
+}
+
+/**
+ * Has Posta drafted this person an email recently? Drafts an admin rejected,
+ * or that were skipped or failed, did not reach them and do not count.
+ *
+ * @param {object[]} drafts emailDrafts documents for this uid
+ * @param {Date} now
+ * @param {number} withinDays
+ * @param {string} [kind] only drafts of this kind
+ */
+function hasRecentDraft(drafts, now, withinDays, kind) {
+  for (const d of Array.isArray(drafts) ? drafts : []) {
+    if (!d || typeof d !== "object") continue;
+    if (["rejected", "skipped", "failed"].includes(d.status)) continue;
+    if (kind && d.kind !== kind) continue;
+    const days = daysSince(d.sentAt || d.createdAt, now);
+    if (days !== null && days < withinDays) return true;
+  }
+  return false;
+}
+
+/**
+ * May this teacher be drafted a "we miss you" email today?
+ *
+ * @param {object} user users/{uid}
+ * @param {object} args
+ * @param {number|null} args.lastActiveMs last use of the app (Auth
+ *   lastRefreshTime, else lastSignInTime); null when unknown
+ * @param {object[]} [args.drafts] this teacher's emailDrafts
+ * @param {Date} [args.now]
+ * @return {{ok: boolean, reason: string, idleDays?: number}}
+ */
+function checkMissYou(user, {lastActiveMs, drafts = [], now = new Date()} = {}) {
+  if (!user || user.role !== "teacher") return {ok: false, reason: "teachers-only"};
+  const age = daysSince(user.createdAt, now);
+  if (age === null || age < MISSYOU_MIN_ACCOUNT_DAYS) return {ok: false, reason: "account-too-new"};
+  if (typeof lastActiveMs !== "number" || !Number.isFinite(lastActiveMs)) return {ok: false, reason: "no-activity-record"};
+  const idle = (now.getTime() - lastActiveMs) / MS_PER_DAY;
+  if (idle < MISSYOU_MIN_IDLE_DAYS) return {ok: false, reason: "still-active"};
+  if (idle > MISSYOU_MAX_IDLE_DAYS) return {ok: false, reason: "inactive-too-long"};
+  if (hasRecentDraft(drafts, now, MISSYOU_REPEAT_DAYS, "missyou")) return {ok: false, reason: "missyou-sent-recently"};
+  if (hasRecentDraft(drafts, now, MISSYOU_QUIET_DAYS)) return {ok: false, reason: "emailed-recently"};
+  return {ok: true, reason: "ok", idleDays: Math.floor(idle)};
+}
+
+/** The day (YYYY-MM-DD, UTC) of a time in ms, for draft ids. */
+function ymd(ms) {
+  return Number.isFinite(ms) ? new Date(ms).toISOString().slice(0, 10) : "unknown";
+}
+
 /**
  * The draft's document id. Deterministic, so drafting is idempotent: a
  * second run (or a retried one) finds the id taken and drafts nothing.
@@ -222,11 +328,19 @@ function isTeacherReminderDue(user, now = new Date()) {
  *   reminder_teacher_{uid}              — one teacher reminder, ever
  *   reminder_learner_{uid}_{lastActive} — one per lapse; a learner who came
  *                                         back and lapsed again is a new one
+ *   feedback_teacher_{uid}              — one feedback email, ever
+ *   missyou_teacher_{uid}_{lastActive}  — one per lapse (and checkMissYou
+ *                                         keeps them 60 days apart)
  */
 function draftIdFor({kind, role, uid, lastActivityDate}) {
   const safeUid = String(uid || "").replace(/[^A-Za-z0-9_-]/g, "");
   if (!safeUid) throw new TypeError("uid is required");
   if (kind === "welcome") return `welcome_${safeUid}`;
+  if (kind === "feedback") return `feedback_teacher_${safeUid}`;
+  if (kind === "missyou") {
+    const day = String(lastActivityDate || "").replace(/[^0-9-]/g, "").slice(0, 10) || "unknown";
+    return `missyou_teacher_${safeUid}_${day}`;
+  }
   if (role === "teacher") return `reminder_teacher_${safeUid}`;
   const day = String(lastActivityDate || "").replace(/[^0-9-]/g, "").slice(0, 10) || "unknown";
   return `reminder_learner_${safeUid}_${day}`;
@@ -238,7 +352,7 @@ function draftIdFor({kind, role, uid, lastActivityDate}) {
  * approved is exactly what goes out.
  *
  * @param {object} args
- * @param {'welcome'|'reminder'} args.kind
+ * @param {'welcome'|'reminder'|'feedback'|'missyou'} args.kind
  * @param {'learner'|'teacher'} args.role
  * @param {string} [args.displayName]
  * @param {object} [args.details] learner reminder: {daysInactive, examsCompleted, bestPercentage}
@@ -249,7 +363,57 @@ function buildDraft({kind, role, displayName, details = {}, sendTo = "self"}) {
   const hi = name ? `Hi ${name},` : "Hi there,";
   const sign = "The ZedExams team";
 
+  if (TEACHER_ONLY_KINDS.includes(kind) && role !== "teacher") {
+    throw new TypeError(`${kind} emails are for teachers only`);
+  }
+
   if (sendTo === "parent" && role === "learner") return buildParentDraft({kind, name, details, sign});
+
+  if (kind === "feedback") {
+    return {
+      subject: "How is ZedExams going for you?",
+      text: [
+        hi,
+        "",
+        "You joined ZedExams about a week ago, and we would love to hear how it is going.",
+        "",
+        "Could you reply to this email with a line or two?",
+        "- What has been most useful so far?",
+        "- What was hard to find, or did not work?",
+        "- What would you like us to add for your class?",
+        "",
+        "Our team reads every reply, and teachers' ideas shape what we build next.",
+        "",
+        `Open your workspace: ${SITE}/teacher`,
+        "",
+        "Thank you for teaching with us.",
+        "",
+        sign,
+      ].join("\n"),
+    };
+  }
+
+  if (kind === "missyou") {
+    return {
+      subject: "We miss you on ZedExams",
+      text: [
+        hi,
+        "",
+        "We have not seen you on ZedExams for a while, and we miss you.",
+        "",
+        "Your workspace is still there whenever you need it. If you have a few minutes, here are some quick things to try:",
+        "- Plan next week's lessons with the lesson plan studio.",
+        "- Make a short topic test and print it for your class.",
+        "- Catch up on the class register and marks.",
+        "",
+        `Open your workspace: ${SITE}/teacher`,
+        "",
+        "If something stopped you from using ZedExams, reply and tell us. We read every reply.",
+        "",
+        sign,
+      ].join("\n"),
+    };
+  }
 
   if (kind === "welcome" && role === "learner") {
     return {
@@ -562,6 +726,16 @@ module.exports = {
   WELCOME_WINDOW_DAYS,
   TEACHER_REMINDER_MIN_DAYS,
   TEACHER_REMINDER_MAX_DAYS,
+  TEACHER_ONLY_KINDS,
+  FEEDBACK_MIN_DAYS,
+  FEEDBACK_MAX_DAYS,
+  FEEDBACK_QUIET_DAYS,
+  MISSYOU_MIN_ACCOUNT_DAYS,
+  MISSYOU_MIN_IDLE_DAYS,
+  MISSYOU_MAX_IDLE_DAYS,
+  MISSYOU_REPEAT_DAYS,
+  MISSYOU_QUIET_DAYS,
+  MISSYOU_MAX_PER_RUN,
   MAX_DRAFTS_PER_RUN,
   GROUP_BATCH,
   GROUP_MAX,
@@ -578,6 +752,10 @@ module.exports = {
   checkRecipient,
   isWelcomeDue,
   isTeacherReminderDue,
+  isFeedbackDue,
+  hasRecentDraft,
+  checkMissYou,
+  ymd,
   draftIdFor,
   buildDraft,
   unsubscribeUrl,

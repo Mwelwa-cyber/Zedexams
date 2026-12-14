@@ -138,6 +138,8 @@ test("every kind Posta writes, and every role, has a draft, greeted by first nam
   // "custom" is written by an admin, so it has no template.
   for (const kind of core.KINDS.filter((k) => k !== "custom")) {
     for (const role of core.ROLES) {
+      // Feedback and "we miss you" have teacher templates only.
+      if (core.TEACHER_ONLY_KINDS.includes(kind) && role !== "teacher") continue;
       const d = core.buildDraft({kind, role, displayName: "Chanda Mwale",
         details: {examsCompleted: 7, bestPercentage: 82}});
       assert.ok(d.subject && d.subject.length <= core.SUBJECT_MAX);
@@ -235,6 +237,74 @@ test("subject and text rules, and a part-sent group email cannot be edited or re
   assert.equal(again.subject, "Holiday notice", "the rest get the same email the first batch got");
   assert.equal(again.text, "School opens on Monday.");
   assert.equal(core.validateDecision(partial, {action: "reject"}).reason, "already-partial");
+});
+
+test("feedback and we-miss-you go to teachers only, never to a learner or a parent", () => {
+  for (const kind of ["feedback", "missyou"]) {
+    assert.equal(core.checkRecipient(teacher, {kind}).ok, true);
+    assert.equal(core.checkRecipient(teacher, {kind}).sendTo, "self");
+    assert.equal(core.checkRecipient(adultLearner, {kind}).reason, "teachers-only");
+    const minor = {...adultLearner, isMinor: true,
+      guardian: {consentStatus: "granted", channel: "email", contact: "parent@example.com"}};
+    assert.equal(core.checkRecipient(minor, {kind}).reason, "teachers-only");
+    assert.equal(core.checkRecipient({role: "admin", email: "a@example.com"}, {kind}).ok, false);
+    // A teacher who switched email off is left alone.
+    assert.equal(core.checkRecipient({...teacher, notificationPrefs: {channels: {email: false}}}, {kind}).reason, "opted-out");
+    assert.throws(() => core.buildDraft({kind, role: "learner", displayName: "Chanda"}), /teachers only/);
+  }
+});
+
+test("feedback is due 7 to 13 days after a teacher signs up", () => {
+  const t = (d) => ({...teacher, createdAt: daysAgo(d)});
+  assert.equal(core.isFeedbackDue(t(6), NOW), false);
+  assert.equal(core.isFeedbackDue(t(7), NOW), true);
+  assert.equal(core.isFeedbackDue(t(13), NOW), true);
+  assert.equal(core.isFeedbackDue(t(14), NOW), false);
+  assert.equal(core.isFeedbackDue({...adultLearner, createdAt: daysAgo(8)}, NOW), false);
+});
+
+test("we miss you: idle 14 to 180 days, account 30+ days, at most once in 60 days", () => {
+  const t = {...teacher, createdAt: daysAgo(100)};
+  const idle = (d) => NOW.getTime() - d * DAY;
+  assert.equal(core.checkMissYou(t, {lastActiveMs: idle(20), now: NOW}).ok, true);
+  assert.equal(core.checkMissYou(t, {lastActiveMs: idle(20), now: NOW}).idleDays, 20);
+  assert.equal(core.checkMissYou(t, {lastActiveMs: idle(13), now: NOW}).reason, "still-active");
+  assert.equal(core.checkMissYou(t, {lastActiveMs: idle(181), now: NOW}).reason, "inactive-too-long");
+  assert.equal(core.checkMissYou(t, {lastActiveMs: null, now: NOW}).reason, "no-activity-record");
+  assert.equal(core.checkMissYou({...t, createdAt: daysAgo(25)}, {lastActiveMs: idle(20), now: NOW}).reason, "account-too-new");
+  assert.equal(core.checkMissYou({...adultLearner, createdAt: daysAgo(100)}, {lastActiveMs: idle(20), now: NOW}).reason, "teachers-only");
+  // One 40 days ago: not again yet. One 61 days ago: may go again.
+  const sent = (kind, d, status = "sent") => ({kind, status, createdAt: daysAgo(d), sentAt: daysAgo(d)});
+  assert.equal(core.checkMissYou(t, {lastActiveMs: idle(20), drafts: [sent("missyou", 40)], now: NOW}).reason,
+      "missyou-sent-recently");
+  assert.equal(core.checkMissYou(t, {lastActiveMs: idle(20), drafts: [sent("missyou", 61)], now: NOW}).ok, true);
+  // Any other Posta email in the last 14 days holds it back.
+  assert.equal(core.checkMissYou(t, {lastActiveMs: idle(20), drafts: [sent("reminder", 5)], now: NOW}).reason,
+      "emailed-recently");
+  // A pending one counts (it may go out today); a rejected one never reached them.
+  assert.equal(core.checkMissYou(t, {lastActiveMs: idle(20), drafts: [sent("reminder", 5, "pending")], now: NOW}).ok, false);
+  assert.equal(core.checkMissYou(t, {lastActiveMs: idle(20), drafts: [sent("missyou", 10, "rejected")], now: NOW}).ok, true);
+});
+
+test("feedback and we-miss-you drafts: ids, wording, no claims they cannot back", () => {
+  assert.equal(core.draftIdFor({kind: "feedback", role: "teacher", uid: "u1"}), "feedback_teacher_u1");
+  assert.equal(core.draftIdFor({kind: "missyou", role: "teacher", uid: "u1", lastActivityDate: "2026-11-20"}),
+      "missyou_teacher_u1_2026-11-20");
+  const f = core.buildDraft({kind: "feedback", role: "teacher", displayName: "Mrs Banda"});
+  assert.equal(f.subject, "How is ZedExams going for you?");
+  assert.ok(f.text.startsWith("Hi Mrs Banda,"), "a title keeps the name after it");
+  assert.equal(core.firstName("Mr. Phiri John"), "Mr. Phiri");
+  assert.equal(core.firstName("Chanda Mwale"), "Chanda");
+  assert.equal(core.firstName("Mrs"), "Mrs");
+  assert.ok(f.text.includes("reply to this email"));
+  assert.ok(f.text.includes("https://zedexams.com/teacher"));
+  const m = core.buildDraft({kind: "missyou", role: "teacher", displayName: ""});
+  assert.equal(m.subject, "We miss you on ZedExams");
+  assert.ok(m.text.startsWith("Hi there,"));
+  assert.ok(m.text.includes("https://zedexams.com/teacher"));
+  for (const d of [f, m]) assert.equal(core.checkSubjectText(d.subject, d.text).ok, true);
+  assert.equal(core.categoryFor("feedback", "teacher"), "announcements");
+  assert.equal(core.categoryFor("missyou", "teacher"), "announcements");
 });
 
 test("the unsubscribe page asks first and escapes the token", () => {
