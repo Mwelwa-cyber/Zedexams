@@ -7,7 +7,9 @@
  *   • a topic with no guide yet says so and shows the note, rather than an
  *     empty guide;
  *   • only reader-format notes are listed (the learner hub's rule), in
- *     topic order.
+ *     topic order;
+ *   • the note's practice quiz is offered to teachers as printable PDFs
+ *     (TeacherQuizTools), never as the learner's timed "Take the quiz" link.
  */
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
@@ -19,11 +21,23 @@ vi.mock('../lib/firestore', () => ({
   fetchLearnerNotes: vi.fn(async () => notes),
 }))
 vi.mock('../../../shared/components/SeoHelmet', () => ({ default: () => null }))
+vi.mock('../../../hooks/useFirestore', () => ({
+  useFirestore: () => ({ getQuizById: vi.fn(async () => null), getQuestions: vi.fn(async () => []) }),
+}))
+vi.mock('../../../utils/teacherLibraryService', () => ({ isFreePlanTeacher: () => false }))
+vi.mock('../../../contexts/AuthContext', () => ({
+  useAuth: () => ({ userProfile: { role: 'teacher' }, isAdmin: false }),
+}))
 
 import TeacherNotesGuides from './TeacherNotesGuides'
 
 const seedNote = (key) => seed.notes.find((n) => n.seedKey === key)
 const asDoc = (key, id) => ({ id, ...seedNote(key), isPublished: true })
+// The seed links its quiz by bank key; an imported note carries the quiz id.
+const withQuiz = (doc) => ({
+  ...doc,
+  blocks: doc.blocks.map((b) => (b.type === 'quiz' ? { ...b, quizId: 'quiz-democracy', quizTitle: 'Democracy Quiz' } : b)),
+})
 
 function renderPage() {
   return render(<MemoryRouter><TeacherNotesGuides /></MemoryRouter>)
@@ -75,5 +89,18 @@ describe('TeacherNotesGuides', () => {
     renderPage()
     await waitFor(() => expect(screen.getByText(/Teacher's Guide for this topic is coming/)).toBeTruthy())
     expect(screen.queryByText('Lesson plan, period by period')).toBeNull()
+  })
+
+  it('gives teachers printable quiz PDFs instead of the timed quiz link', async () => {
+    notes = [withQuiz(asDoc('g7sci_ss_1_1', 'democracy'))]
+    renderPage()
+    await screen.findByText('Rule by the people')
+    // Beside the guide …
+    expect(screen.getByRole('button', { name: 'Download quiz (PDF)' })).toBeTruthy()
+    // … and in place of the learner's button on the Learner Notes tab.
+    fireEvent.click(screen.getByRole('tab', { name: 'Learner Notes' }))
+    expect(screen.getByRole('button', { name: 'Download answer key (PDF)' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Try it as a learner' })).toBeTruthy()
+    expect(screen.queryByRole('link', { name: /Take the/ })).toBeNull()
   })
 })

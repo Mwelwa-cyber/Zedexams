@@ -547,6 +547,7 @@
     "test:assessment-docx": "node src/utils/assessmentToDocx.test.js",
     "test:lesson-plan-docx-client": "node src/engines/export-engine/lessonPlanToDocx.test.js",
     "test:lesson-plan-pdf-client": "node src/engines/export-engine/lessonPlanToPdf.test.js",
+    "test:note-quiz-pdf": "node src/engines/export-engine/noteQuizToPdf.test.js",
     "test:assessment-mcq-layout": "node scripts/test-assessment-mcq-layout.mjs",
     "test:assessment-layout": "node src/utils/assessmentPaperLayout.test.js",
     "test:paper-renderers-sync": "node src/utils/paperRenderersSync.test.js",

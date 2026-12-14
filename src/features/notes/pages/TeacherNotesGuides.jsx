@@ -8,6 +8,10 @@
  *   • Teacher's Guide — the guide written for that note (guides/), or a
  *     plain "guide coming" line where none is written yet.
  *
+ * The note's practice quiz is NOT offered as the learner's timed quiz here.
+ * Teachers get TeacherQuizTools instead: the quiz and a separate answer key
+ * as printable PDFs, plus an untimed "try it as a learner" preview.
+ *
  * Teachers cannot open the learner reader at /notes (LearnerOnlyRoute), so
  * this page is how they read the notes their learners use. It reads the
  * same published notes the learner hub lists — reader-format notes for the
@@ -24,6 +28,8 @@ import { fetchLearnerNotes } from '../lib/firestore'
 import { isReaderNote } from '../reader/readerCore'
 import BlocksPreview from '../reader/BlocksPreview'
 import TeacherGuideView from '../guides/TeacherGuideView'
+import TeacherQuizTools from '../guides/TeacherQuizTools'
+import { endQuizOf } from '../lib/readingResume'
 import { groupNotesBySubject, guideForNote } from '../guides/guideCore'
 import '../guides/teacherGuides.css'
 
@@ -82,6 +88,7 @@ export default function TeacherNotesGuides() {
     || topics[0]
     || null
   const guide = guideForNote(selected)
+  const endQuiz = useMemo(() => endQuizOf(selected?.blocks), [selected])
   const activeTab = guide ? tab : 'notes'
 
   const pickSubject = (s) => { setSubject(s); setSelectedId(''); setShowTopic(false) }
@@ -145,7 +152,7 @@ export default function TeacherNotesGuides() {
 
               <div role="tabpanel">
                 {activeTab === 'guide' && guide ? (
-                  <TeacherGuideView key={selected.id} guide={guide} onOpenNote={() => setTab('notes')} />
+                  <TeacherGuideView key={selected.id} guide={guide} endQuiz={endQuiz} onOpenNote={() => setTab('notes')} />
                 ) : (
                   <>
                     {!guide ? (
@@ -154,7 +161,12 @@ export default function TeacherNotesGuides() {
                       </div>
                     ) : null}
                     <div className="tng-card overflow-hidden p-4">
-                      <BlocksPreview blocks={selected.blocks} />
+                      <BlocksPreview
+                        blocks={selected.blocks}
+                        renderQuiz={(block) => (
+                          block.quizId ? <TeacherQuizTools quizId={block.quizId} quizTitle={block.quizTitle} /> : null
+                        )}
+                      />
                     </div>
                   </>
                 )}
