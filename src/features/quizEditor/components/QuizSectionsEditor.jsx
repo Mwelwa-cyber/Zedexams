@@ -1,4 +1,4 @@
-import { memo, useCallback, useMemo, useRef, useState } from 'react'
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { countBlanks, statementLabel, BLANK_TOKEN } from '../../../utils/fillBlanks.js'
 import { clampInt } from '../../../utils/inputs.js'
 import { questionValidationStatus } from '../../../utils/quizEngineAdapter.js'
@@ -22,6 +22,14 @@ import {
   finishedSectionIds,
   toggleCollapsed,
 } from '../lib/questionCollapse.js'
+import {
+  canDeferCards,
+  eagerSectionIds,
+  idsToDrawOnAdd,
+  isCardDrawn,
+  sectionIdForQuestion,
+  withDrawn,
+} from '../lib/deferredCards.js'
 import { richTextToPlainText } from '../../../utils/quizRichText.js'
 import TickPagePreview from './TickPagePreview'
 import { hasTickPage } from '../../../utils/tickPageCore.js'
@@ -417,6 +425,7 @@ import AiTopicSuggestModal from './AiTopicSuggestModal.jsx'
 // Used wherever we previously showed RichTextContent.
 import RichContent from '../../../editor/RichContent'
 import ConfirmDialog from '../../../shared/components/ConfirmDialog'
+import DeferredCardPlaceholder from './DeferredCardPlaceholder'
 
 const THEMES = {
   create: {
@@ -3050,6 +3059,15 @@ export default function QuizSectionsEditor({
   // survives a reorder, never written to the quiz, and gone on reload. A new
   // card is not in the set, so it starts open. Rules: lib/questionCollapse.
   const [collapsedIds, setCollapsedIds] = useState(() => new Set())
+  // Cards drawn so far (lib/deferredCards). Opening a long quiz used to build
+  // every card's rich-text editors at once — ~7 per question — which froze
+  // the page. Now the first few cards are drawn straight away and the rest
+  // when they scroll near the screen. Monotonic: a drawn card stays drawn.
+  const [canDefer] = useState(() => canDeferCards())
+  const [drawnIds, setDrawnIds] = useState(() => new Set())
+  const markDrawn = useCallback(function markDrawn(sectionId) {
+    setDrawnIds(prev => withDrawn(prev, [sectionId]))
+  }, [])
   const toggleCollapse = useCallback(function toggleCollapse(sectionId) {
     setCollapsedIds(prev => toggleCollapsed(prev, sectionId))
   }, [])
@@ -3060,6 +3078,10 @@ export default function QuizSectionsEditor({
     setHandledReveal(revealQuestion)
     const sectionId = collapsedSectionForQuestion(sections, collapsedIds, revealQuestion.localId)
     if (sectionId) setCollapsedIds(prev => toggleCollapsed(prev, sectionId))
+    // A jump to a card that is not drawn yet draws it, so the jump's second
+    // pass (scrollToCard) lands on the real card.
+    const holderId = sectionIdForQuestion(sections, revealQuestion.localId)
+    if (holderId) setDrawnIds(prev => withDrawn(prev, [holderId]))
   }
   const collapseTotals = collapseCounts(sections, collapsedIds, issueCountsByLocalId, COLLAPSE_OPTIONS)
   function collapseFinished() {
@@ -3129,8 +3151,41 @@ export default function QuizSectionsEditor({
   )
   const canAutoGroup = Boolean(onAutoGroupComprehension) && comprehensionPassages.length >= 2
 
+  // Which cards are drawn now. The first few in display order always are;
+  // a handful of newly added cards are drawn at once (a teacher who adds a
+  // question expects to see it), but a whole imported paper stays deferred.
+  const displayIdsKey = allInOrder.map(section => section.id).join('|')
+  const eagerIds = useMemo(
+    () => eagerSectionIds(allInOrder),
+    // displayIdsKey captures every input that affects the output.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [displayIdsKey],
+  )
+  const previousDisplayIdsRef = useRef(null)
+  useEffect(() => {
+    if (!canDefer) return
+    const ids = displayIdsKey ? displayIdsKey.split('|') : []
+    const added = idsToDrawOnAdd(previousDisplayIdsRef.current, ids)
+    previousDisplayIdsRef.current = ids
+    // Eager cards join the drawn set so they stay drawn if they move down.
+    setDrawnIds(prev => withDrawn(prev, [...eagerIds, ...added]))
+  }, [canDefer, displayIdsKey, eagerIds])
+
   function renderSection(section) {
     const sectionIndex = sectionIndexById.get(section.id) ?? 0
+    if (!isCardDrawn({ sectionId: section.id, canDefer, eagerIds, drawn: drawnIds })) {
+      const number = section.kind === 'passage'
+        ? null
+        : (questionNumbers?.[section.question?.localId] || sectionIndex + 1)
+      return (
+        <DeferredCardPlaceholder
+          key={section.id}
+          section={section}
+          label={number ? `Question ${number}…` : 'Passage…'}
+          onNear={markDrawn}
+        />
+      )
+    }
     if (section.kind === 'passage') {
       return (
         <PassageSectionCard
