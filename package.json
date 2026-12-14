@@ -798,6 +798,7 @@
     "test:cbc-kb": "node functions/scripts/validate-cbc-kb.mjs",
     "test:email-agent-core": "node functions/emailAgent/emailAgentCore.test.js",
     "test:email-agent": "node functions/emailAgent/emailAgent.test.js",
+    "test:email-agent-activity": "node functions/emailAgent/activityCore.test.js",
     "test:report-reply": "node functions/emailAgent/reportReply.test.js",
     "test:rules-emulator": "npx -y firebase-tools@latest emulators:exec --only firestore --project examsprepzambia-test \"node scripts/test-firestore-rules-emulator.mjs\"",
     "test:school-membership-rules": "npx -y firebase-tools@latest emulators:exec --only firestore --project examsprepzambia-test \"node scripts/test-school-membership-rules-emulator.mjs\"",

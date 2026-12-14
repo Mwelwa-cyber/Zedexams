@@ -411,6 +411,18 @@ export function DraftCard({ draft, busy, checked, onToggle, onApprove, onReject,
                 : <span className="font-bold">{draft.name || 'Unknown'}</span>} · <span className="break-all">{draft.to}</span>
             </p>
           )}
+          {!group && Array.isArray(draft.basedOn) && draft.basedOn.length > 0 && (
+            <div className="mt-2 rounded-xl bg-gray-50 border theme-border px-3 py-2" aria-label="Why this email">
+              <p className="text-xs font-black text-gray-600">
+                {draft.activity ? 'Written from what they did' : 'Nothing to mention yet, so this is the general email'}
+              </p>
+              <ul className="mt-1 space-y-0.5">
+                {draft.basedOn.slice(0, 6).map((line) => (
+                  <li key={line} className="text-xs text-gray-600">{line}</li>
+                ))}
+              </ul>
+            </div>
+          )}
           {group && partial && draft.error && (
             <p className="text-xs font-bold text-red-700 mt-1">Stopped: {draft.error}</p>
           )}
