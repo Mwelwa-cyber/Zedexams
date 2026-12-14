@@ -91,6 +91,7 @@ vi.mock('../../../hooks/useAiOperationLock', () => ({
 // overrides this to assert the paywall path.
 vi.mock('../../../hooks/useGenerationGate', () => ({
   useGenerationGate: vi.fn(() => ({ ensureCanGenerate: vi.fn(() => true), usage: null })),
+  quotaPaywallFromDetails: vi.fn(() => null),
 }))
 
 // Persistent lesson memory — mocked so its Firestore writes don't flow through

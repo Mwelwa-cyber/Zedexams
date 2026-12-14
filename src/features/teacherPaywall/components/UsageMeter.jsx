@@ -5,7 +5,8 @@ import { paywall } from '../../../engines/payment-engine/paywall'
 import { topup } from '../../../utils/topup'
 import { recoverMyPendingPayments } from '../../../utils/lenco'
 import { isNativePlatform } from '../../../utils/runtime'
-import { MAX_ONLY_TOOLS } from '../../../engines/payment-engine/teacherPlans'
+import { MAX_ONLY_TOOLS, PLAN_LIMITS, upgradeTargetFor } from '../../../engines/payment-engine/teacherPlans'
+import { formatResetClock } from '../../../utils/usageReset'
 import { ensureProFonts } from '../../../utils/proFonts'
 import useStudioAvailability from '../../../hooks/useStudioAvailability'
 import { useEffect, useState } from 'react'
@@ -152,6 +153,13 @@ export default function UsageMeter() {
     (f) => data.caps[f.key] > 0 && data.used[f.key] >= data.caps[f.key]
   )
 
+  // Offer "Upgrade" on the capped studio only when a higher plan raises
+  // that studio's monthly allowance (never on Max).
+  const cappedTool = cappedFeature
+    ? Object.keys(TOOL_TO_FEATURE).find((t) => TOOL_TO_FEATURE[t] === cappedFeature.key)
+    : null
+  const cappedCanUpgrade = Boolean(cappedTool && upgradeTargetFor(data.plan, cappedTool, 'monthly'))
+
   function openPricing() {
     navigate('/pricing')
   }
@@ -163,8 +171,20 @@ export default function UsageMeter() {
       paywall.show('max-feature', { feature: FEATURE_LABELS[featureKey] })
       return
     }
+    // Same facts the studio gate passes, so the pop-up names the limit and
+    // only offers an upgrade when a higher plan raises it.
+    const tool = Object.keys(TOOL_TO_FEATURE).find((t) => TOOL_TO_FEATURE[t] === featureKey)
+    const upgradeTo = tool ? upgradeTargetFor(data.plan, tool, 'monthly') : null
     paywall.show('monthly-limit', {
       feature: FEATURE_LABELS[featureKey],
+      tool,
+      plan: data.plan,
+      planLabel: data.planLabel,
+      kind: 'monthly',
+      used: data.used[featureKey] || 0,
+      limit: data.caps[featureKey] || 0,
+      upgradeTo,
+      upgradeLimit: upgradeTo && tool ? PLAN_LIMITS[upgradeTo]?.[tool] || null : null,
       resetDays: data.resetDays,
     })
   }
@@ -216,6 +236,7 @@ export default function UsageMeter() {
         <div className="zum-daily">
           <span>
             Today: <strong>{data.today}</strong> of <strong>{data.daily}</strong> generations
+            {' '}· starts again at {formatResetClock()}
           </span>
           <div className="zum-daily-bar">
             <div className="zum-daily-fill" style={{ width: `${data.daily > 0 ? Math.min(100, (data.today / data.daily) * 100) : 0}%` }} />
@@ -252,10 +273,12 @@ export default function UsageMeter() {
         {cappedFeature && data.credits === 0 && (
           <div className="zum-limit-banner">
             <div className="zum-limit-msg">
-              <strong>You've hit your {FEATURE_LABELS[cappedFeature.key]} limit for this month.</strong><br />
-              {native
-                ? 'Upgrade to keep working.'
-                : 'Upgrade to keep working, or pay K25 for one extra now.'}
+              <strong>You've used all {data.caps[cappedFeature.key]} {FEATURE_LABELS[cappedFeature.key]} for this month.</strong><br />
+              {cappedCanUpgrade
+                ? (native ? 'Upgrade to keep working.' : 'Upgrade to keep working, or pay K25 for one extra now.')
+                : (native
+                  ? `It starts again in ${data.resetDays} day${data.resetDays === 1 ? '' : 's'}.`
+                  : `It starts again in ${data.resetDays} day${data.resetDays === 1 ? '' : 's'}, or pay K25 for one extra now.`)}
             </div>
             <div className="zum-limit-actions">
               {/* Android: no K25 one-off — it's a Lenco mobile-money product.
@@ -266,9 +289,11 @@ export default function UsageMeter() {
                   Pay K25
                 </button>
               )}
-              <button type="button" onClick={() => openMonthlyLimit(cappedFeature.key)}>
-                Upgrade
-              </button>
+              {cappedCanUpgrade && (
+                <button type="button" onClick={() => openMonthlyLimit(cappedFeature.key)}>
+                  Upgrade
+                </button>
+              )}
             </div>
             {!native && (
               <div className="zum-recover">

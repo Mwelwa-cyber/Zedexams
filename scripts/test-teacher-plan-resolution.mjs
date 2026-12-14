@@ -24,6 +24,7 @@ const {
   FREE_PREVIEW_LIMITS,
   PLAN_CATALOG_VERSION,
   TEACHER_TRIAL_DAYS,
+  upgradeTargetFor,
 } = await import('../src/engines/payment-engine/teacherPlans.js')
 
 // Server-side catalogue the client mirror must stay in sync with.
@@ -145,6 +146,35 @@ test('client FREE_PREVIEW_LIMITS deep-equals the server', () => {
 
 test('client PLAN_CATALOG_VERSION matches the server', () => {
   assert.equal(PLAN_CATALOG_VERSION, server.PLAN_CATALOG_VERSION)
+})
+
+// ── upgrade suggestions: only when the next plan raises that limit ────────
+test('client upgradeTargetFor matches the server for every plan × tool × kind', () => {
+  for (const plan of ['free', 'trial', 'pro', 'max', 'nope']) {
+    for (const tool of Object.keys(PLAN_LIMITS.free)) {
+      for (const kind of ['monthly', 'daily']) {
+        assert.equal(
+          upgradeTargetFor(plan, tool, kind),
+          server.upgradeTargetFor(plan, tool, kind),
+          `${plan}/${tool}/${kind}`,
+        )
+      }
+    }
+  }
+})
+
+test('upgradeTargetFor never suggests a plan that does not raise the limit', () => {
+  assert.equal(upgradeTargetFor('max', 'scheme_of_work', 'monthly'), null)
+  assert.equal(upgradeTargetFor('max', 'worksheet', 'daily'), null)
+  assert.equal(upgradeTargetFor('pro', 'scheme_of_work', 'monthly'), 'max')
+  assert.equal(upgradeTargetFor('trial', 'worksheet', 'daily'), 'max')
+  assert.equal(upgradeTargetFor('free', 'scheme_of_work', 'monthly'), 'pro')
+  for (const plan of ['free', 'pro']) {
+    for (const tool of Object.keys(PLAN_LIMITS.free)) {
+      const target = upgradeTargetFor(plan, tool, 'monthly')
+      if (target) assert.ok(PLAN_LIMITS[target][tool] > PLAN_LIMITS[plan][tool], `${plan}/${tool}`)
+    }
+  }
 })
 
 console.log(`\nteacher-plan-resolution: ${passed} tests passed`)

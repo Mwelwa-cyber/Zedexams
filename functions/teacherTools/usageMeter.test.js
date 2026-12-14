@@ -130,7 +130,7 @@ Module._load = function (request, ...rest) {
   return origLoad.call(this, request, ...rest);
 };
 
-const {assertAndIncrement, refundGeneration} = require("./usageMeter");
+const {assertAndIncrement, refundGeneration, quotaMessage} = require("./usageMeter");
 
 // Path helpers mirroring the module under test.
 function yyyymm(d = new Date()) {
@@ -198,6 +198,38 @@ async function caught(promise) {
   store[meterPath("u6")] = {counters: {lesson_plan: 0}, daily: {date: yyyymmdd(), count: 2}};
   const e6 = await caught(assertAndIncrement("u6", "lesson_plan"));
   ok("daily cap + no credit throws reason=daily-cap", e6 instanceof HttpsError && e6.details.reason === "daily-cap");
+
+  // ── What the teacher reads when a limit stops them ──────────────────────
+  // The limit, how much was used and when it starts again — and an upgrade
+  // suggestion ONLY when a higher plan raises that limit (a Pro teacher was
+  // once told "Upgrade to continue" when Pro's scheme cap equalled Free's).
+  console.log("\nusageMeter (limit messages)");
+  ok("monthly throw names the limit and use",
+    /used 2 of your 2 lesson plans for this month on the Free plan/.test(e2.message));
+  ok("monthly throw says when it starts again", /starts again on 1 /.test(e2.message));
+  ok("Free monthly throw points at Pro (raises the cap)", e2.details.upgradeTo === "pro");
+  ok("monthly throw carries resetsAt", typeof e2.details.resetsAt === "string");
+  ok("daily throw names today's use and the cap",
+    /used 2 of your 2 generations for today on the Free plan/.test(e6.message));
+  ok("daily throw says when it starts again", /02:00 in Zambia/.test(e6.message));
+  ok("Free daily throw points at Pro", e6.details.upgradeTo === "pro");
+
+  const periodEnd = new Date(Date.UTC(2027, 0, 1));
+  const proScheme = quotaMessage({kind: "monthly", tool: "scheme_of_work", plan: "pro", used: 6, limit: 6, periodEnd});
+  ok("Pro scheme cap names schemes of work",
+    proScheme.message.startsWith("You've used 6 of your 6 schemes of work for this month on the Pro plan."));
+  ok("Pro scheme cap resets on 1 January", /starts again on 1 January\./.test(proScheme.message));
+  ok("Pro scheme cap suggests Max, not Pro", proScheme.upgradeTo === "max" && /Max plan allows 200 a month/.test(proScheme.message));
+  ok("no message ever says 'Upgrade to continue'", !/Upgrade to continue/.test(proScheme.message));
+
+  const maxScheme = quotaMessage({kind: "monthly", tool: "scheme_of_work", plan: "max", used: 200, limit: 200, periodEnd});
+  ok("Max teacher is not told to upgrade (monthly)", maxScheme.upgradeTo === null && !/plan allows/.test(maxScheme.message));
+  const maxDaily = quotaMessage({kind: "daily", tool: "worksheet", plan: "max", used: 30, limit: 30, periodEnd});
+  ok("Max teacher is not told to upgrade (daily)", maxDaily.upgradeTo === null && !/plan allows/.test(maxDaily.message));
+  const trialDaily = quotaMessage({kind: "daily", tool: "worksheet", plan: "trial", used: 10, limit: 10, periodEnd});
+  ok("a trial at the daily cap is pointed at Max (trial already has Pro's cap)", trialDaily.upgradeTo === "max");
+  const freeNotes = quotaMessage({kind: "monthly", tool: "notes", plan: "free", used: 0, limit: 0, periodEnd});
+  ok("a tool not on the plan says so", /Teacher notes are not included in the Free plan/.test(freeNotes.message) && freeNotes.upgradeTo === "pro");
 
   // Super admins resolve to the Max tier and are never charged a credit for a
   // within-quota generation (they also skip the daily cap).

@@ -54,7 +54,7 @@ import { saveLessonPlanGeneration, getGeneration } from '../../../utils/teacherL
 import { LIBRARY_TYPES } from '../../../config/library'
 import { generateDiagram } from '../../../utils/generateDiagram'
 import { buildLessonDiagramPrompt } from '../../../utils/lessonDiagramPrompt'
-import { useGenerationGate } from '../../../hooks/useGenerationGate'
+import { useGenerationGate, quotaPaywallFromDetails } from '../../../hooks/useGenerationGate'
 import { paywall } from '../../../engines/payment-engine/paywall'
 import { beginCriticalWork } from '../../../utils/criticalWork'
 import { useLessonMemory } from '../hooks/useLessonMemory'
@@ -132,21 +132,12 @@ const KIT_TOOLS = [
 // generic error panel); false for any non-quota failure.
 function showQuotaPaywallForError(err) {
   const code = err && err.code ? String(err.code) : ''
-  const reason = err && err.details && err.details.reason ? String(err.details.reason) : ''
-  if (code !== 'functions/failed-precondition' && !reason) return false
-  switch (reason) {
-    case 'max-only':
-      paywall.show('max-feature', { feature: 'Lesson plans', tool: 'lesson_plan' })
-      return true
-    case 'daily-cap':
-      paywall.show('daily-cap', { feature: 'lesson plans', tool: 'lesson_plan' })
-      return true
-    case 'monthly-limit':
-      paywall.show('monthly-limit', { feature: 'lesson plans', tool: 'lesson_plan' })
-      return true
-    default:
-      return false
-  }
+  const details = err && err.details ? err.details : null
+  if (code !== 'functions/failed-precondition' && !(details && details.reason)) return false
+  const shown = quotaPaywallFromDetails(details, 'lesson plans')
+  if (!shown) return false
+  paywall.show(shown.reason, { tool: 'lesson_plan', ...shown.ctx })
+  return true
 }
 
 // Pick the stage an auto/manual illustration should sit under. Prefers the

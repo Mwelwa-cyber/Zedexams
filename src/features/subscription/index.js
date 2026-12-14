@@ -50,6 +50,7 @@
 
 export { default as SubscriptionStatusBanner } from './components/SubscriptionStatusBanner'
 export { default as UsageReminderBanner } from './components/UsageReminderBanner'
+export { default as StudioAllowanceLine } from './components/StudioAllowanceLine'
 export { default as UpgradeModal } from './components/UpgradeModal'
 export { default as RenewalBanner } from './components/RenewalBanner'
 export { default as SubscriptionReminderCard } from './components/SubscriptionReminderCard'

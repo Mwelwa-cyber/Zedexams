@@ -23,7 +23,93 @@ const {
   normalizeTeacherPlan,
   isDailyCountedTool,
   isMaxOnlyTool,
+  upgradeTargetFor,
 } = require("./teacherPlans");
+
+// Plural nouns teachers read in limit messages ("6 of 6 schemes of work").
+// Anything not listed falls back to the tool id with spaces.
+const TOOL_NOUNS = {
+  lesson_plan: "lesson plans",
+  worksheet: "worksheets",
+  flashcards: "flashcard sets",
+  quiz: "quizzes",
+  rubric: "rubrics",
+  scheme_of_work: "schemes of work",
+  notes: "teacher notes",
+  homework: "homework sets",
+  lesson_activities: "lesson activity sets",
+  assessment: "test papers",
+  sba_task: "SBA tasks",
+  exam_paper: "exam papers",
+  diagram: "diagrams",
+  slide_notes: "slide notes",
+  slide_notes_images: "slide pictures",
+  suggest_answer: "answer suggestions",
+  revise_question: "question rewrites",
+  revise_lesson_section: "lesson section rewrites",
+};
+
+function toolNoun(tool) {
+  return TOOL_NOUNS[tool] || String(tool).replace(/_/g, " ");
+}
+
+// "1 January" — the first day of the next metering month, in UTC (the
+// month key is UTC, so this is the day the counters start again).
+function formatResetDay(date) {
+  return date.toLocaleDateString("en-GB", {day: "numeric", month: "long", timeZone: "UTC"});
+}
+
+// Next 00:00 UTC — when the daily counter starts again (02:00 in Zambia).
+function nextDailyReset(d = new Date()) {
+  return new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate() + 1));
+}
+
+/**
+ * The words a teacher reads when a limit stops a generation. Pure, so the
+ * wording is unit-tested. It names the limit, how much was used and when it
+ * starts again, and suggests upgrading ONLY when a higher plan raises that
+ * limit (upgradeTargetFor) — a Pro teacher once read "Upgrade to continue"
+ * when Pro had the same cap as Free, and took it for a failed payment.
+ */
+function quotaMessage({kind, tool, plan, used, limit, periodEnd, now = new Date()}) {
+  const planLabel = PLAN_LABELS[plan] || plan;
+  const target = upgradeTargetFor(plan, tool, kind === "daily" ? "daily" : "monthly");
+  const targetLabel = target ? (PLAN_LABELS[target] || target) : "";
+  if (kind === "daily") {
+    const upgrade = target ?
+      ` The ${targetLabel} plan allows ${DAILY_LIMITS[target]} a day.` : "";
+    return {
+      message:
+        `You've used ${used} of your ${limit} generations for today on the ` +
+        `${planLabel} plan. Your daily allowance starts again at midnight UTC ` +
+        `(02:00 in Zambia).${upgrade}`,
+      upgradeTo: target,
+      resetsAt: nextDailyReset(now).toISOString(),
+    };
+  }
+  const noun = toolNoun(tool);
+  const resetDay = formatResetDay(periodEnd);
+  if (limit <= 0) {
+    return {
+      message:
+        `${noun.charAt(0).toUpperCase() + noun.slice(1)} are not included in ` +
+        `the ${planLabel} plan.` +
+        (target ? ` They are included in the ${targetLabel} plan.` : ""),
+      upgradeTo: target,
+      resetsAt: periodEnd.toISOString(),
+    };
+  }
+  const upgrade = target ?
+    ` The ${targetLabel} plan allows ${PLAN_LIMITS[target][tool]} a month.` : "";
+  return {
+    message:
+      `You've used ${used} of your ${limit} ${noun} for this month on the ` +
+      `${planLabel} plan. Your ${noun} allowance starts again on ` +
+      `${resetDay}.${upgrade}`,
+    upgradeTo: target,
+    resetsAt: periodEnd.toISOString(),
+  };
+}
 
 function yyyymm(d = new Date()) {
   const y = d.getUTCFullYear();
@@ -157,36 +243,38 @@ async function assertAndIncrement(uid, tool) {
     }
 
     if (monthlyBlocked) {
-      // Assessment + Exam Paper are Max-only studios: Free/Pro get a single
-      // monthly taster, then must upgrade to Max (not Pro). Surface a
-      // Max-specific message + a structured `details.reason` so the client
-      // can open the "Upgrade to Max" paywall rather than the generic one.
+      // Exam Paper is a Max-only studio: Free/Pro get at most a single
+      // monthly taster, then must upgrade to Max (not Pro). The structured
+      // `details.reason` lets the client open the "Upgrade to Max" paywall
+      // rather than the generic one.
       const maxOnly = isMaxOnlyTool(tool) && plan !== "max";
-      const toolLabel = tool.replace(/_/g, " ");
-      const message = maxOnly ?
-        `${toolLabel.charAt(0).toUpperCase() + toolLabel.slice(1)}s are a ` +
-          `Max studio. You've used your ${limit} free ${toolLabel} this ` +
-          `month on the ${PLAN_LABELS[plan] || plan} plan — upgrade to Max ` +
-          `for unlimited.` :
-        `You have used ${used}/${limit} ${toolLabel}s on the ` +
-          `${PLAN_LABELS[plan] || plan} plan this month. Upgrade to continue.`;
+      const {message, upgradeTo, resetsAt} = quotaMessage({
+        kind: "monthly", tool, plan, used, limit, periodEnd: end,
+      });
       throw new HttpsError("failed-precondition", message, {
         reason: maxOnly ? "max-only" : "monthly-limit",
         tool,
         plan,
         used,
         limit,
+        upgradeTo,
+        resetsAt,
       });
     }
 
     if (dailyBlocked) {
-      throw new HttpsError(
-        "failed-precondition",
-        `You have used ${todayUsed}/${dailyLimit} generations today on the ` +
-        `${PLAN_LABELS[plan] || plan} plan. Your daily allowance resets ` +
-        `tomorrow${plan === "max" ? "" : " — or upgrade for a higher cap"}.`,
-        {reason: "daily-cap", tool, plan, used: todayUsed, limit: dailyLimit},
-      );
+      const {message, upgradeTo, resetsAt} = quotaMessage({
+        kind: "daily", tool, plan, used: todayUsed, limit: dailyLimit, periodEnd: end,
+      });
+      throw new HttpsError("failed-precondition", message, {
+        reason: "daily-cap",
+        tool,
+        plan,
+        used: todayUsed,
+        limit: dailyLimit,
+        upgradeTo,
+        resetsAt,
+      });
     }
 
     const next = {
@@ -214,16 +302,17 @@ async function assertAndIncrement(uid, tool) {
       const threshold = Math.ceil(limit * 0.8);
       if (result.used >= threshold && result.used - 1 < threshold && result.used < limit) {
         const {createNotification} = require("../notifications/createNotification");
-        const toolLabel = tool.replace(/_/g, " ");
+        // Only point at /pricing when a higher plan raises this limit.
+        const target = upgradeTargetFor(plan, tool, "monthly");
         await createNotification({
           uid,
           category: "account",
           type: "ai_limit_warning",
           title: "You're close to your monthly limit",
-          body: `You've used ${result.used} of ${limit} ${toolLabel} generations this month on the ${PLAN_LABELS[plan] || plan} plan.`,
+          body: `You've used ${result.used} of your ${limit} ${toolNoun(tool)} for this month on the ${PLAN_LABELS[plan] || plan} plan.`,
           priority: "medium",
           icon: "user-circle",
-          action: {label: "Upgrade plan", url: "/pricing"},
+          ...(target ? {action: {label: "See plans", url: "/pricing"}} : {}),
           dedupeKey: `ai-limit-${tool}-${period}`,
           source: "usage-meter",
         });
@@ -318,6 +407,7 @@ async function refundGeneration(uid, usageResult, tool) {
 
 module.exports = {
   PLAN_LIMITS,
+  quotaMessage,
   yyyymm,
   getUserTeacherPlan,
   assertAndIncrement,
