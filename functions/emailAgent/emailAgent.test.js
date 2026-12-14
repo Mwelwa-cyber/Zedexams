@@ -16,6 +16,9 @@
 const assert = require("node:assert/strict");
 const Module = require("node:module");
 
+/** True when `line` is exactly one of the text's lines. */
+const hasLine = (text, line) => text.split("\n").includes(line);
+
 // CI's coverage job runs with ROOT deps only, where firebase-functions is not
 // installed. The module needs just HttpsError from it, so stub that shape
 // (as aiService.test.js does) instead of requiring the runtime.
@@ -253,6 +256,76 @@ function seed() {
     const s = await runEmailDrafter({db, now: NOW, autoSend: false, mailer: null});
     assert.equal(s.drafted, 0);
     assert.equal(s.alreadyDrafted, 6);
+  });
+
+  await test("drafts talk about what each person did, and say why on the draft", async () => {
+    const base = seed();
+    base.noteProgress = {
+      newMinorOk_g7sci31: {uid: "newMinorOk", noteId: "g7sci31", status: "in-progress", step: 3, maxStep: 5,
+        lastOpenedAt: ts(1), title: "typed by the learner"},
+      // Someone else's progress is never read into Natasha's email.
+      other_g7sci32: {uid: "someoneElse", noteId: "g7sci32", status: "in-progress", step: 1, maxStep: 5},
+    };
+    base.lessons = {
+      g7sci31: {title: "Separating substances", subject: "Science", isPublished: true},
+      g7sci32: {title: "Water supply", subject: "Science", isPublished: true},
+    };
+    base.learnerTopicStats = {
+      lapsedLearner_fr: {learnerId: "lapsedLearner", topic: "Fractions", subject: "Mathematics", seen: 10, wrong: 7},
+    };
+    base.aiGenerations = {
+      g1: {ownerUid: "oldTeacher", tool: "lesson_plan", status: "complete", createdAt: ts(3),
+        inputs: {grade: "5", subject: "Science", topic: "Photosynthesis"}},
+    };
+    const db = fakeDb(base);
+    const s = await runEmailDrafter({db, now: NOW, autoSend: false, mailer: null});
+    const drafts = db.store.emailDrafts;
+
+    const parent = drafts.welcome_newMinorOk;
+    assert.equal(parent.to, "parent2@example.com");
+    assert.match(parent.text, /Natasha is 60% of the way through the Science note "Separating substances"/);
+    // Exact whole-line match (not a substring check): the note link sits on its own line.
+    assert.ok(hasLine(parent.text, "https://zedexams.com/notes/g7sci31"), "links to the note on its own line");
+    assert.doesNotMatch(parent.text, /Water supply|typed by the learner/);
+    assert.equal(parent.activity.type, "note");
+
+    const lapsed = drafts["reminder_learner_lapsedLearner_" + ymd(20)];
+    assert.equal(lapsed.subject, "A quick practice on Fractions");
+    assert.match(lapsed.text, /9 quizzes and exams/);
+    assert.ok(lapsed.basedOn.some((l) => /Most missed topic: Fractions/.test(l)));
+
+    const teacher = drafts.reminder_teacher_oldTeacher;
+    assert.equal(teacher.subject, "A test to go with your lesson plan");
+    assert.match(teacher.text, /lesson plan for Grade 5 Science: Photosynthesis/);
+    assert.ok(teacher.basedOn.includes("No class register yet"));
+
+    // Nothing on record → the general email, with the reason shown.
+    assert.equal(drafts.welcome_newTeacher.subject, "Welcome to ZedExams for teachers");
+    assert.match(drafts.welcome_newTeacher.text, /Here is what you can do straight away/);
+    assert.equal(drafts.welcome_newTeacher.activity, null);
+    assert.ok(s.personalised >= 3);
+    for (const d of Object.values(drafts)) assert.equal(d.status, "pending", "still waits for Approve");
+  });
+
+  await test("a failed activity read still drafts the general email", async () => {
+    const db = fakeDb(seed());
+    const realCollection = db.collection.bind(db);
+    db.collection = (name) => {
+      if (["noteProgress", "learnerTopicStats", "aiGenerations", "classRegisters"].includes(name)) {
+        return {where() {
+          return {limit: () => ({get: async () => Promise.reject(new Error("missing index"))}),
+            where() {
+              return this;
+            }, orderBy() {
+              return this;
+            }};
+        }};
+      }
+      return realCollection(name);
+    };
+    const s = await runEmailDrafter({db, now: NOW, autoSend: false, mailer: null});
+    assert.equal(s.drafted, 6);
+    assert.match(db.store.emailDrafts.reminder_teacher_oldTeacher.text, /three things teachers find most useful/);
   });
 
   await test("Approve sends once, with the edits, the footer and the unsubscribe headers", async () => {

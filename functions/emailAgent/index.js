@@ -21,6 +21,11 @@
  *                            link in every email's footer; turns the user's
  *                            email channel off (notificationPrefs.channels.email).
  *
+ * Before drafting, it reads the person's own recent ZedExams activity
+ * (loadActivity: learnerStats, noteProgress, learnerTopicStats, aiGenerations,
+ * classRegisters — only that person's own documents) so the email can talk
+ * about what they did. A failed read just means the general email.
+ *
  * Manual is the default and the only mode until an admin switches the agent
  * to Auto in /admin/email-drafts (agentControl/emailAgent.autoSend === true).
  * In Manual nothing is ever sent without an admin pressing Approve. Every
@@ -40,6 +45,7 @@ const {requireAdminMfa} = require("../security/requireAdminMfa");
 const {enforceRateLimit, standardBuckets, resolveClientIp} = require("../rateLimit");
 const {runAnchor} = require("../agents/runners/anchor");
 const core = require("./emailAgentCore");
+const activityCore = require("./activityCore");
 const {unsubscribePage} = require("./unsubscribePage");
 const {sendReportReply} = require("./reportReply");
 const {MAX_UIDS: AUTH_BATCH, signInFromRecord} = require("../adminUserSignInsCore");
@@ -527,6 +533,73 @@ async function approveDraft({db, id, mailer, approvedBy, edits}) {
   return sendDraft({db, id, mailer, approvedBy, edits});
 }
 
+// ── What each person did (read only, own activity only) ────────────────────
+
+/** A read that fails gives [] / null, so one missing index never blocks a draft. */
+async function settle(promise, fallback, label, uid) {
+  try {
+    return await promise;
+  } catch (err) {
+    console.warn(`[emailAgent] activity ${label} read failed`, uid, clamp(err));
+    return fallback;
+  }
+}
+
+async function rows(query) {
+  const snap = await query.get();
+  return snap.docs.map((d) => ({id: d.id, ...(d.data() || {})}));
+}
+
+/**
+ * A learner's own activity: their stats, the notes they opened (each with the
+ * published note it belongs to, for the real title), and their past-paper
+ * topic results. Every query is on the learner's own uid.
+ */
+async function loadLearnerActivity(db, uid, now) {
+  const [stats, notes, topics] = await Promise.all([
+    settle(db.collection("learnerStats").doc(uid).get().then((s) => (s.exists ? s.data() : null)), null, "stats", uid),
+    settle(rows(db.collection("noteProgress").where("uid", "==", uid).limit(activityCore.NOTE_LIMIT)), [], "notes", uid),
+    settle(rows(db.collection("learnerTopicStats").where("learnerId", "==", uid).limit(activityCore.TOPIC_LIMIT)),
+        [], "topics", uid),
+  ]);
+  // Look up the published note only for the notes still in progress (the
+  // ones an email could mention), newest first, a few at most.
+  const open = notes
+      .filter((n) => n.status === "in-progress" && activityCore.cleanId(n.noteId) &&
+        (!n.resourceType || n.resourceType === "note"))
+      .sort((a, b) => (core.toMillis(b.lastOpenedAt ?? b.updatedAt) ?? 0) - (core.toMillis(a.lastOpenedAt ?? a.updatedAt) ?? 0))
+      .slice(0, 5);
+  if (open.length) {
+    const snaps = await settle(db.getAll(...open.map((n) => db.collection("lessons").doc(n.noteId))), [], "lessons", uid);
+    const byId = new Map(snaps.filter((s) => s.exists).map((s) => [s.id, s.data() || {}]));
+    for (const n of open) n.lesson = byId.get(n.noteId) || null;
+  }
+  const summary = activityCore.summarizeLearner({stats, notes, topics, now});
+  return {hook: activityCore.pickLearnerHook(summary), basedOn: activityCore.learnerBasedOn(summary)};
+}
+
+/** A teacher's own activity: what they made in the studios, and their registers. */
+async function loadTeacherActivity(db, uid) {
+  const [generations, registers] = await Promise.all([
+    settle(rows(db.collection("aiGenerations").where("ownerUid", "==", uid)
+        .orderBy("createdAt", "desc").limit(activityCore.GENERATION_LIMIT)), [], "generations", uid),
+    settle(rows(db.collection("classRegisters").where("teacherUid", "==", uid).where("status", "==", "active")
+        .orderBy("updatedAt", "desc").limit(activityCore.REGISTER_LIMIT)), [], "registers", uid),
+  ]);
+  const summary = activityCore.summarizeTeacher({generations, registers});
+  return {hook: activityCore.pickTeacherHook(summary), basedOn: activityCore.teacherBasedOn(summary)};
+}
+
+async function loadActivity(db, {uid, role, now}) {
+  try {
+    if (role === "learner") return await loadLearnerActivity(db, uid, now);
+    if (role === "teacher") return await loadTeacherActivity(db, uid);
+  } catch (err) {
+    console.warn("[emailAgent] activity failed", uid, clamp(err));
+  }
+  return {hook: null, basedOn: []};
+}
+
 // ── Drafting ───────────────────────────────────────────────────────────────
 
 async function loadUsersByIds(db, uids) {
@@ -713,8 +786,28 @@ async function runEmailDrafter({db, now = new Date(), autoSend, mailer, createdB
     } : {};
     const id = core.draftIdFor({kind: c.kind, role: check.role, uid: c.uid,
       lastActivityDate: details.lastActivityDate});
+
+    // Already drafted (an earlier run): skip before reading any activity.
+    try {
+      const existing = await db.collection(DRAFTS).doc(id).get();
+      if (existing.exists) {
+        summary.alreadyDrafted += 1;
+        continue;
+      }
+    } catch {
+      // Fall through: create() below refuses a duplicate anyway.
+    }
+
+    // What this person actually did, so the email can talk about it. No
+    // useful activity → no hook → the general email, as before. Only the
+    // welcome and reminder emails use it; feedback and "we miss you" keep
+    // their own text, so they skip the reads.
+    const personal = c.kind === "welcome" || c.kind === "reminder";
+    const activity = personal ? await loadActivity(db, {uid: c.uid, role: check.role, now}) :
+      {hook: null, basedOn: []};
     const {subject, text} = core.buildDraft({kind: c.kind, role: check.role,
-      displayName: c.user.displayName, details, sendTo: check.sendTo});
+      displayName: c.user.displayName, details, sendTo: check.sendTo, activity: activity.hook});
+    if (activity.hook) summary.personalised = (summary.personalised || 0) + 1;
 
     try {
       await db.collection(DRAFTS).doc(id).create({
@@ -727,6 +820,10 @@ async function runEmailDrafter({db, now = new Date(), autoSend, mailer, createdB
         subject,
         text,
         details,
+        // For the admin page only ("Why this email"): the activity the email
+        // was written from, and the one thing it talks about.
+        activity: activity.hook || null,
+        basedOn: activity.basedOn.slice(0, 6),
         status: "pending",
         mode: autoSend ? "auto" : "manual",
         createdBy,
@@ -1068,6 +1165,6 @@ module.exports = {
   buildManageEmailDraftsHandler,
   emailUnsubscribeHandler,
   // Exposed for tests.
-  _internal: {runEmailDrafter, sendDraft, handleUnsubscribe, notifyAdminsOfWaitingDrafts, lusakaDay,
+  _internal: {runEmailDrafter, loadActivity, sendDraft, handleUnsubscribe, notifyAdminsOfWaitingDrafts, lusakaDay,
     composeEmail, sendGroupDraft, approveDraft, searchRecipients, loadGroup, countGroup, authLastActive},
 };

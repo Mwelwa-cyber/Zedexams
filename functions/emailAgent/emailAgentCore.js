@@ -18,6 +18,11 @@
  * The two teacher-only kinds are never drafted for, or sent to, a learner
  * or a parent: checkRecipient refuses them for any role but teacher.
  *
+ * When the person has done something useful on ZedExams (see ./activityCore.js:
+ * an unfinished note, a weak topic, a streak; for teachers what they made
+ * with the AI tools), the welcome/reminder names it and offers ONE next step.
+ * With nothing to say it falls back to the general email, word for word.
+ *
  * Nothing is sent from here. Every draft lands in `emailDrafts` with status
  * `pending` and waits for an admin to approve it in /admin/email-drafts —
  * unless an admin has switched the agent to Auto
@@ -143,7 +148,7 @@ function cleanEmail(value) {
 
 // Many teachers sign up as "Mrs Banda" or "Mr. Phiri". "Hi Mrs," reads as a
 // mistake, so a title keeps the word after it: "Hi Mrs Banda,".
-const TITLE_RE = /^(mr|mrs|ms|miss|madam|dr|sir|teacher|tr)\.?$/i;
+const TITLE_RE = /^(mr|mrs|ms|miss|madam|madame|dr|sir|teacher|tr|prof|rev|pastor)\.?$/i;
 
 function firstName(displayName) {
   const n = typeof displayName === "string" ? displayName.trim() : "";
@@ -346,6 +351,121 @@ function draftIdFor({kind, role, uid, lastActivityDate}) {
   return `reminder_learner_${safeUid}_${day}`;
 }
 
+// ── What they did (activity hooks from ./activityCore.js) ──────────────────
+//
+// A hook is the ONE thing about a person's own activity an email talks about,
+// with one next step and its link. Its text fields were cleaned in
+// activityCore (one short line, no links, no addresses); the links here are
+// always to our own pages.
+
+function article(word) {
+  return /^(?:[aeiou]|SBA\b)/i.test(String(word || "")) ? "an" : "a";
+}
+
+function quote(title) {
+  return `"${title}"`;
+}
+
+/**
+ * Learner hook → {subject, lines, link}. `who` is null for the learner
+ * themselves, or {name} when the email goes to a parent.
+ */
+function learnerHookText(hook, kind, who) {
+  if (!hook || typeof hook !== "object") return null;
+  const parent = !!who;
+  const name = parent ? who.name : "";
+  const Child = name || "Your child";
+  const subj = hook.subject ? `${hook.subject} ` : "";
+  const inSubj = hook.subject ? ` in ${hook.subject}` : "";
+
+  if (hook.type === "note" && hook.noteId && hook.title) {
+    const where = Number(hook.percent) >= 10 ?
+      `${Number(hook.percent)}% of the way through the ${subj}note ${quote(hook.title)}` :
+      null;
+    const line = parent ?
+      (where ? `${Child} is ${where} on ZedExams.` : `${Child} started the ${subj}note ${quote(hook.title)} on ZedExams.`) +
+        " They can carry on from where they stopped, and it only takes a few minutes:" :
+      (where ? `You are ${where}.` : `You started the ${subj}note ${quote(hook.title)}.`) +
+        " You can carry on from where you stopped, and it only takes a few minutes:";
+    return {
+      subject: parent ? `${name || "Your child"} is part way through a note on ZedExams` : `Finish your note: ${hook.title}`,
+      lines: [line],
+      link: `${SITE}/notes/${hook.noteId}`,
+    };
+  }
+
+  if (hook.type === "topic" && hook.topic) {
+    const next = kind === "welcome" ? "a good next step" : "a good place to start again";
+    const line = parent ?
+      `${name ? `${name}'s` : "Your child's"} past paper quizzes show that ${hook.topic}${inSubj} is the topic ` +
+        `where they can gain the most marks. A short topic quiz on it is ${next}:` :
+      `Your past paper quizzes show that ${hook.topic}${inSubj} is the topic where you can gain the most marks. ` +
+        `A short topic quiz on it is ${next}:`;
+    return {
+      subject: parent ? `${name ? `${name}'s` : "Your child's"} next topic to practise: ${hook.topic}` :
+        `A quick practice on ${hook.topic}`,
+      lines: [line],
+      link: `${SITE}/topics`,
+    };
+  }
+
+  if (hook.type === "streak" && Number(hook.days) > 0) {
+    const days = Math.trunc(Number(hook.days));
+    const line = parent ?
+      `${Child}'s best run on ZedExams was ${days} days of practice in a row. Today's quiz is a good way to ` +
+        "start a new one, and it takes a few minutes:" :
+      `Your best run on ZedExams was ${days} days of practice in a row. Today's quiz is a good way to start a new one:`;
+    return {
+      subject: parent ? `Help ${name || "your child"} start a new practice streak` : "Start a new practice streak",
+      lines: [line],
+      link: `${SITE}/dashboard`,
+    };
+  }
+  return null;
+}
+
+/** Teacher hook → {subject, lines, link}. */
+function teacherHookText(hook) {
+  if (!hook || typeof hook !== "object" || !hook.label) return null;
+  const forWork = hook.work ? ` for ${hook.work}` : "";
+  const made = (count) => (count ? `${count} ${count === 1 ? "document" : "documents"}` : "several documents");
+
+  if (hook.type === "plan-to-test") {
+    return {
+      subject: "A test to go with your lesson plan",
+      lines: [`You made a lesson plan${forWork} on ZedExams. The Assessment Paper studio can now make a short ` +
+        "test on the same topic, ready to print for your class:"],
+      link: `${SITE}/teacher/assessment-papers/new`,
+    };
+  }
+  if (hook.type === "test-to-plan") {
+    return {
+      subject: `Plan the lessons for your ${hook.label}`,
+      lines: [`You made ${article(hook.label)} ${hook.label}${forWork} on ZedExams. The Lesson Plan studio can ` +
+        "plan the lessons that lead up to it in a few minutes:"],
+      link: `${SITE}/teacher/lesson-plans/new`,
+    };
+  }
+  if (hook.type === "register") {
+    return {
+      subject: "Keep your class register on ZedExams",
+      lines: [`You have made ${made(hook.count)} on ZedExams so far, most recently ${article(hook.label)} ` +
+        `${hook.label}${forWork}. You can also keep your class list, attendance and marks in the class ` +
+        "register, and print term reports from it:"],
+      link: `${SITE}/teacher/register`,
+    };
+  }
+  if (hook.type === "library") {
+    return {
+      subject: "Your ZedExams library",
+      lines: [`Thank you for using ZedExams. You have made ${made(hook.count)} so far, most recently ` +
+        `${article(hook.label)} ${hook.label}${forWork}. They are all saved in your library, ready to edit or print:`],
+      link: `${SITE}/teacher/library`,
+    };
+  }
+  return null;
+}
+
 /**
  * Write the email. Plain text only: this is what the admin reads and edits,
  * and the HTML is derived from it at send time (renderHtml), so what was
@@ -356,9 +476,12 @@ function draftIdFor({kind, role, uid, lastActivityDate}) {
  * @param {'learner'|'teacher'} args.role
  * @param {string} [args.displayName]
  * @param {object} [args.details] learner reminder: {daysInactive, examsCompleted, bestPercentage}
+ * @param {'self'|'parent'} [args.sendTo]
+ * @param {object|null} [args.activity] the hook from activityCore (pickLearnerHook /
+ *   pickTeacherHook); null or unusable → the general email
  * @return {{subject: string, text: string}}
  */
-function buildDraft({kind, role, displayName, details = {}, sendTo = "self"}) {
+function buildDraft({kind, role, displayName, details = {}, sendTo = "self", activity = null}) {
   const name = firstName(displayName);
   const hi = name ? `Hi ${name},` : "Hi there,";
   const sign = "The ZedExams team";
@@ -367,7 +490,39 @@ function buildDraft({kind, role, displayName, details = {}, sendTo = "self"}) {
     throw new TypeError(`${kind} emails are for teachers only`);
   }
 
-  if (sendTo === "parent" && role === "learner") return buildParentDraft({kind, name, details, sign});
+  if (sendTo === "parent" && role === "learner") return buildParentDraft({kind, name, details, sign, activity});
+
+  const hook = role === "learner" ? learnerHookText(activity, kind, null) :
+    role === "teacher" ? teacherHookText(activity) : null;
+
+  if (hook && kind === "welcome" && role === "learner") {
+    return {
+      subject: "Welcome to ZedExams",
+      text: [hi, "", "Welcome to ZedExams! We are glad you joined, and you have already made a start.", "",
+        ...hook.lines, hook.link, "", "A little practice every day adds up. Good luck!", "", sign].join("\n"),
+    };
+  }
+  if (hook && kind === "welcome" && role === "teacher") {
+    return {
+      subject: "Welcome to ZedExams for teachers",
+      text: [hi, "", "Welcome to ZedExams! Thank you for joining.", "", ...hook.lines, hook.link, "",
+        "If you need help, reply to this email and we will get back to you.", "", sign].join("\n"),
+    };
+  }
+  if (hook && kind === "reminder" && role === "learner") {
+    return {
+      subject: hook.subject.slice(0, SUBJECT_MAX),
+      text: [hi, "", ...hook.lines, hook.link, "", learnerProgressLine(details, null),
+        "Keep going. Every quiz brings you closer to your exams.", "", sign].filter((l) => l !== null).join("\n"),
+    };
+  }
+  if (hook && kind === "reminder" && role === "teacher") {
+    return {
+      subject: hook.subject.slice(0, SUBJECT_MAX),
+      text: [hi, "", ...hook.lines, hook.link, "",
+        "If you need help, reply to this email and we will get back to you.", "", sign].join("\n"),
+    };
+  }
 
   if (kind === "feedback") {
     return {
@@ -503,10 +658,58 @@ function buildDraft({kind, role, displayName, details = {}, sendTo = "self"}) {
   throw new TypeError(`no template for ${kind}/${role}`);
 }
 
+/**
+ * "You have already finished 9 quizzes and exams, with a best score of 74%."
+ * plus an empty line, or null when there is nothing to say.
+ */
+function learnerProgressLine(details, childName) {
+  const exams = Number.isFinite(Number(details && details.examsCompleted)) ? Math.trunc(Number(details.examsCompleted)) : 0;
+  const best = Number.isFinite(Number(details && details.bestPercentage)) ? Math.trunc(Number(details.bestPercentage)) : 0;
+  if (exams <= 0) return null;
+  const who = childName === null ? "You have" : `${childName} has`;
+  return `${who} already finished ${exams} quizzes and exams${best > 0 ? `, with a best score of ${best}%` : ""}.\n`;
+}
+
 /** Learner emails written to a parent: about the child, never to the child. */
-function buildParentDraft({kind, name, details, sign}) {
+function buildParentDraft({kind, name, details, sign, activity = null}) {
   const child = name || "Your child";
   const childLower = name || "your child";
+  const hook = learnerHookText(activity, kind, {name});
+  if (hook && kind === "welcome") {
+    return {
+      subject: name ? `${name} has joined ZedExams` : "Your child has joined ZedExams",
+      text: [
+        "Hello,",
+        "",
+        `${child} has joined ZedExams, a place to practise for school exams in Zambia. We are writing to you as ${childLower}'s parent or guardian.`,
+        "",
+        ...hook.lines,
+        hook.link,
+        "",
+        "If you have a question, reply to this email and we will get back to you.",
+        "",
+        sign,
+      ].join("\n"),
+    };
+  }
+  if (hook && kind === "reminder") {
+    return {
+      subject: hook.subject.slice(0, SUBJECT_MAX),
+      text: [
+        "Hello,",
+        "",
+        `We are writing to you as ${childLower}'s parent or guardian. ${child} has not practised on ZedExams for a while.`,
+        "",
+        ...hook.lines,
+        hook.link,
+        "",
+        learnerProgressLine(details, child),
+        "Thank you for supporting their learning.",
+        "",
+        sign,
+      ].filter((l) => l !== null).join("\n"),
+    };
+  }
   if (kind === "welcome") {
     return {
       subject: name ? `${name} has joined ZedExams` : "Your child has joined ZedExams",
@@ -758,6 +961,8 @@ module.exports = {
   ymd,
   draftIdFor,
   buildDraft,
+  learnerHookText,
+  teacherHookText,
   unsubscribeUrl,
   escapeHtml,
   footerText,

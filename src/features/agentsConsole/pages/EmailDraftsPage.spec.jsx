@@ -59,6 +59,19 @@ describe('EmailDraftsPage', () => {
     expect(screen.getByText('parent@example.com')).toBeInTheDocument()
   })
 
+  it('shows what a draft was written from, so the admin can check it before approving', async () => {
+    draftsDocs = [
+      { ...PENDING, activity: { type: 'note' }, basedOn: ['Unfinished note: Plants (Science), 60% read'] },
+      { ...PENDING, id: 'welcome_u2', activity: null, basedOn: ['Nothing made in the studios yet'] },
+      { ...PENDING, id: 'welcome_u3' },
+    ]
+    render(<EmailDraftsPage />)
+    expect(screen.getByText('Written from what they did')).toBeInTheDocument()
+    expect(screen.getByText('Unfinished note: Plants (Science), 60% read')).toBeInTheDocument()
+    expect(screen.getByText('Nothing to mention yet, so this is the general email')).toBeInTheDocument()
+    expect(screen.getAllByLabelText('Why this email')).toHaveLength(2)
+  })
+
   it('starts on Manual and shows only waiting drafts by default', async () => {
     render(<EmailDraftsPage />)
     expect(screen.getByRole('radio', { name: 'Manual' })).toHaveAttribute('aria-checked', 'true')
