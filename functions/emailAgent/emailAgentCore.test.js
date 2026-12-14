@@ -297,11 +297,12 @@ test("feedback and we-miss-you drafts: ids, wording, no claims they cannot back"
   assert.equal(core.firstName("Chanda Mwale"), "Chanda");
   assert.equal(core.firstName("Mrs"), "Mrs");
   assert.ok(f.text.includes("reply to this email"));
-  assert.ok(f.text.includes("https://zedexams.com/teacher"));
+  const workspaceLine = "Open your workspace: https://zedexams.com/teacher";
+  assert.ok(f.text.split("\n").includes(workspaceLine));
   const m = core.buildDraft({kind: "missyou", role: "teacher", displayName: ""});
   assert.equal(m.subject, "We miss you on ZedExams");
   assert.ok(m.text.startsWith("Hi there,"));
-  assert.ok(m.text.includes("https://zedexams.com/teacher"));
+  assert.ok(m.text.split("\n").includes(workspaceLine));
   for (const d of [f, m]) assert.equal(core.checkSubjectText(d.subject, d.text).ok, true);
   assert.equal(core.categoryFor("feedback", "teacher"), "announcements");
   assert.equal(core.categoryFor("missyou", "teacher"), "announcements");
