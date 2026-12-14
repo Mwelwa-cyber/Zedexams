@@ -187,6 +187,12 @@ function architectureClaims(archSrc) {
  * so it must not drift behind reality in either direction.
  */
 const COVERED = [
+  // "Report a mistake" on quiz questions (2026-12): a learner creates one
+  // report per question (id derived from uid + question), in the same batch as
+  // a bump of their own daily quota; admins read and resolve. Client-writable,
+  // so proven rather than acknowledged.
+  'questionReports',
+  'questionReportQuota',
   // In-app surveys (2026-12): admins write surveys; each person answers once
   // at surveyResponses/{surveyId}_{uid}, create-only, admin-listed. Client-
   // writable, so proven rather than acknowledged.

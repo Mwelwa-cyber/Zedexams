@@ -458,6 +458,10 @@
   background: var(--pq-sunk); font-size: 11.5px; font-weight: 800; letter-spacing: .04em; color: var(--pq-ink-2);
 }
 .pq-flag-btn[aria-pressed="true"] { background: var(--pq-amber-100); color: var(--pq-amber-ink); }
+/* "Report a mistake" sits at the end of the row: after Flag in an exam, on its
+   own at the right in practice. */
+.pq-qmeta .pq-report { margin-left: auto; text-transform: none; letter-spacing: normal; }
+.pq-qmeta .pq-flag-btn + .pq-report { margin-left: 0; }
 
 .pq-qscroll { flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch; padding: 0 16px 20px; }
 .pq-qwrap { max-width: 640px; margin: 0 auto; width: 100%; }

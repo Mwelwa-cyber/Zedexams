@@ -3970,6 +3970,94 @@ service cloud.firestore {
       allow update, delete: if false;
     }
 
+    // ── questionReports + questionReportQuota ("Report a mistake") ────
+    //
+    // A learner flags a mistake in a quiz question. Shapes and limits mirror
+    // src/shared/utils/questionReportCore.js (pinned by
+    // scripts/test-question-report-core.mjs).
+    //
+    //   questionReports/{uid}__{questionPath with / as |}
+    //     The id is derived from the reporter and the question, and a report
+    //     is create-only, so one learner reports one question once.
+    //   questionReportQuota/{uid}  { day, count }
+    //     Bumped in the SAME batch as every report (checked with get/getAfter
+    //     below), capped at 20 a day. `day` is days since the epoch; a day
+    //     either side of the server's is accepted for clock skew, it may
+    //     never go backwards, and the count only goes up by one, so neither
+    //     the window nor the count can be reset.
+    //
+    // Only admins list reports. A reporter may get the id of their own (it
+    // starts with their uid), so the sheet can ask "already reported?" with
+    // one read whether or not the report exists. Admins change only status.
+    function reportDayNow() {
+      return math.floor(request.time.toMillis() / 86400000);
+    }
+    function questionReportQuotaCharged(uid) {
+      let quotaPath = /databases/$(database)/documents/questionReportQuota/$(uid);
+      let after = getAfter(quotaPath).data;
+      return existsAfter(quotaPath)
+        && (exists(quotaPath) && get(quotaPath).data.day == after.day
+              ? after.count == get(quotaPath).data.count + 1
+              : after.count == 1);
+    }
+    match /questionReports/{reportId} {
+      allow get: if isAdmin()
+        || (isVerified() && reportId.matches(request.auth.uid + '__.+'));
+      allow list: if isAdmin();
+      allow create: if isVerified()
+        && incoming().keys().hasOnly([
+              'reporterUid', 'surface', 'questionPath', 'reason', 'status', 'note',
+              'questionNumber', 'questionText', 'optionsText', 'chosenIndex',
+              'context', 'createdAt'
+            ])
+        && incoming().keys().hasAll([
+              'reporterUid', 'surface', 'questionPath', 'reason', 'status', 'createdAt'
+            ])
+        && incoming().reporterUid == request.auth.uid
+        && incoming().questionPath is string
+        && incoming().questionPath.matches('quizzes/[^/|]{1,200}/questions/[^/|]{1,200}|questionBank/[^/|]{1,200}')
+        && reportId == request.auth.uid + '__' + incoming().questionPath.replace('/', '|')
+        && incoming().surface in ['past_paper', 'topic_quiz', 'quiz', 'daily_quiz']
+        && incoming().reason in ['wrong_answer', 'spelling', 'unclear', 'picture', 'other']
+        && incoming().status == 'open'
+        && incoming().createdAt == request.time
+        && (!('note' in incoming()) || (incoming().note is string && incoming().note.size() <= 300))
+        && (!('questionText' in incoming()) || (incoming().questionText is string && incoming().questionText.size() <= 600))
+        && (!('optionsText' in incoming()) || (incoming().optionsText is string && incoming().optionsText.size() <= 1200))
+        && (!('context' in incoming()) || (incoming().context is string && incoming().context.size() <= 120))
+        && (!('questionNumber' in incoming())
+              || (incoming().questionNumber is int && incoming().questionNumber >= 1 && incoming().questionNumber <= 500))
+        && (!('chosenIndex' in incoming())
+              || (incoming().chosenIndex is int && incoming().chosenIndex >= 0 && incoming().chosenIndex <= 9))
+        && questionReportQuotaCharged(request.auth.uid);
+      allow update: if isAdmin()
+        && changedKeys().hasOnly(['status', 'resolvedAt', 'resolvedBy'])
+        && incoming().status in ['open', 'fixed', 'dismissed']
+        && (!('resolvedBy' in changedKeys()) || incoming().resolvedBy == request.auth.uid);
+      allow delete: if isAdmin();
+    }
+    match /questionReportQuota/{uid} {
+      allow get: if isVerified() && request.auth.uid == uid;
+      allow create, update: if isVerified() && request.auth.uid == uid
+        && incoming().keys().hasOnly(['day', 'count'])
+        && incoming().keys().hasAll(['day', 'count'])
+        && incoming().day is int
+        && incoming().count is int
+        && incoming().day >= reportDayNow() - 1
+        && incoming().day <= reportDayNow() + 1
+        && incoming().count >= 1
+        && incoming().count <= 20
+        // Only ever counts up: the same day goes up by one, a later day
+        // starts again at one. So the count cannot be reset to get round
+        // the daily cap.
+        && (resource == null
+              ? incoming().count == 1
+              : (incoming().day == resource.data.day
+                  ? incoming().count == resource.data.count + 1
+                  : (incoming().day > resource.data.day && incoming().count == 1)));
+      allow list, delete: if false;
+    }
+
     // ── newsletterSubscribers (audit C6 — list builder) ───────────────
     //
     // Writes are routed exclusively through the subscribeToNewsletter

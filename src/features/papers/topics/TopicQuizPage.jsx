@@ -29,7 +29,7 @@ const SCREEN = { LOADING: 'loading', RUNNER: 'runner', RESULTS: 'results', MISSI
 
 export default function TopicQuizPage() {
   const { grade, subject, topic } = useParams()
-  const { userProfile } = useAuth()
+  const { currentUser, userProfile } = useAuth()
   const unlocked = useMemo(() => hasPremiumAccess(userProfile), [userProfile])
 
   const [screen, setScreen] = useState(SCREEN.LOADING)
@@ -123,6 +123,12 @@ export default function TopicQuizPage() {
           onAbandon={() => window.history.back()}
           onSwitchToPractice={() => {}}
           onExit={() => window.history.back()}
+          report={currentUser?.uid ? {
+            uid: currentUser.uid,
+            surface: 'topic_quiz',
+            quizId: null,
+            context: meta?.label || meta?.title || topic || '',
+          } : null}
         />
       </>
     )

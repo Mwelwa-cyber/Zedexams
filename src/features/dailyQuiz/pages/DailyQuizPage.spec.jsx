@@ -13,6 +13,9 @@ import { MemoryRouter, Routes, Route } from 'react-router-dom'
 
 vi.mock('../../../firebase/config', () => ({ default: {}, auth: {}, db: {} }))
 vi.mock('../../../utils/analytics', () => ({ capture: vi.fn() }))
+// Signed out: the page's "Report a mistake" button renders nothing, so these
+// tests see the screen as it was.
+vi.mock('../../../contexts/AuthContext', () => ({ useAuth: () => ({ currentUser: null }) }))
 
 const mocks = vi.hoisted(() => ({
   getTodaysQuiz: vi.fn(),

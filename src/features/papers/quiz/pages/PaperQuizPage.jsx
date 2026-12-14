@@ -374,6 +374,12 @@ export default function PaperQuizPage() {
           onAbandon={handleAbandon}
           onSwitchToPractice={handleSwitchToPractice}
           onExit={() => setScreen(SCREEN.COVER)}
+          report={uid && paper?.quizId ? {
+            uid,
+            surface: 'past_paper',
+            quizId: paper.quizId,
+            context: paper.title || '',
+          } : null}
         />
       </div>
     )

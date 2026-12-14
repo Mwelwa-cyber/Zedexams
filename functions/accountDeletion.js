@@ -57,6 +57,9 @@ const UID_DOC_COLLECTIONS = [
   "passkeyUserHandles", // opaque WebAuthn user handle (server-only)
   // "Who is online now": one lastActiveAt stamp per account, doc id is the uid.
   "presence",
+  // "Report a mistake": how many question reports this account sent today.
+  // Doc id is the uid.
+  "questionReportQuota",
 ];
 
 // A field on the doc holds the uid. `recursive: true` for collections whose
@@ -196,6 +199,10 @@ const FIELD_QUERY_COLLECTIONS = [
   // One person's answers to an in-app survey (role + answers). The uid is
   // the only thing tying it to them, and it goes with the account.
   {collection: "surveyResponses", field: "uid"},
+  // A learner's "Report a mistake" on a quiz question: which question, the
+  // reason, an optional note. The reporter's uid ties it to them; the admin
+  // page never shows it, and it goes with the account.
+  {collection: "questionReports", field: "reporterUid"},
 ];
 
 // The uid identifies a doc in a SUBCOLLECTION, reachable only by collection
