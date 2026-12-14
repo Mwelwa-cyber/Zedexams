@@ -161,13 +161,41 @@ export function normalizeNudgeLog(raw) {
   }
 }
 
-/** Paths where the nudge stays away: the games hub already shows the same
- *  news on its Live challenge card. (Race and quiz screens are outside the
- *  learner shell, so the nudge is never mounted there.) */
+/** Paths where the pop-up stays away: the race screens themselves, where
+ *  the learner is already searching or racing. (Quiz and paper screens are
+ *  outside the learner shell, so it is never mounted there.) The games hub
+ *  is NOT quiet: a learner browsing games is the likeliest to say yes, and
+ *  the hub card alone was easy to miss. */
 export function nudgeQuietPath(pathname) {
   const p = String(pathname || '').replace(/\/+$/, '') || '/'
-  return p === '/games' || p.startsWith('/games/duel')
+  return p === '/games/duel' || p.startsWith('/games/duel/')
 }
+
+/**
+ * How many of the waiting learners are somebody ELSE.
+ *
+ * The lobby lists queue times only, so a learner searching on another
+ * device or tab is counted too. When this account has its own live queue
+ * entry, its time is taken out, so nobody is invited to race themself.
+ *
+ * @param {{ waitingNow: number }} view lobbyView(...)
+ * @param {{ createdAtMs?: number, matchId?: string }|null} ownEntry this
+ *   account's duelQueue doc, or null when it is not queued
+ * @param {number} [now]
+ * @return {number}
+ */
+export function othersWaiting(view, ownEntry, now = Date.now()) {
+  const n = Math.max(0, Number(view?.waitingNow) || 0)
+  if (!ownEntry || ownEntry.matchId) return n
+  const ms = Number(ownEntry.createdAtMs)
+  const ownIsLive = Number.isFinite(ms) && now - ms <= WAITING_FRESH_MS && ms - now <= 5000
+  return ownIsLive ? Math.max(0, n - 1) : n
+}
+
+/** How often the search screen renews its queue entry, so a learner who
+ *  keeps waiting stays matchable (the matcher drops entries older than
+ *  QUEUE_TTL_MS) and stays advertised (WAITING_FRESH_MS). */
+export const QUEUE_RENEW_MS = 80 * 1000
 
 /**
  * Should the nudge appear now?

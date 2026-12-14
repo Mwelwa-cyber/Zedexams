@@ -125,3 +125,18 @@ export function playStreak(level = 0) {
 export function playTick() {
   beep(520, 40, 0.06, 'triangle')
 }
+
+/**
+ * Friendly "come and play" chime for the live-challenge pop-up: two bright
+ * rising notes and a short buzz. Follows the same games mute switch as every
+ * other game sound. Before the learner has tapped anything in this visit a
+ * browser may keep audio locked, so it can be silent then; it never throws.
+ */
+export function playChallengeInvite() {
+  if (getMuted()) return
+  const c = ctx()
+  if (c && c.state === 'suspended') c.resume().catch(() => {})
+  haptic([20, 60, 20])
+  beep(784, 120, 0.11, 'triangle')
+  setTimeout(() => beep(1047, 200, 0.11, 'triangle'), 130)
+}

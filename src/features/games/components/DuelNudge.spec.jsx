@@ -1,15 +1,18 @@
 /**
- * The "a learner is ready to race" pop-up: shows only when a same-grade
- * learner is waiting, names nobody, caps itself, and respects the
- * guardian's Challenges switch and the learner's notification settings.
+ * The "someone wants to race" pop-up: shows only when ANOTHER same-grade
+ * learner is waiting, offers Play or No thanks, chimes, names nobody, caps
+ * itself, and respects the guardian's Challenges switch and the learner's
+ * notification settings.
  */
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { render, screen, fireEvent } from '@testing-library/react'
+import { render, screen, fireEvent, waitFor } from '@testing-library/react'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 
 const mocks = vi.hoisted(() => ({
   auth: null,
   lobby: null,
+  ownEntry: null,
+  chime: null,
 }))
 
 vi.mock('../../../contexts/AuthContext', () => ({
@@ -17,6 +20,10 @@ vi.mock('../../../contexts/AuthContext', () => ({
 }))
 vi.mock('../services/duelService', () => ({
   watchLobby: (grade, onChange) => { onChange(mocks.lobby); return () => {} },
+  readMyQueueEntry: () => Promise.resolve(mocks.ownEntry),
+}))
+vi.mock('../lib/gameSounds', () => ({
+  playChallengeInvite: () => mocks.chime(),
 }))
 
 import DuelNudge from './DuelNudge'
@@ -45,65 +52,112 @@ beforeEach(() => {
   window.localStorage.clear()
   mocks.auth = { ...LEARNER, userProfile: { ...LEARNER.userProfile } }
   mocks.lobby = waitingNow()
+  mocks.ownEntry = null
+  mocks.chime = vi.fn()
 })
 
+const HEADLINE = 'A Grade 7 learner wants to race you'
+const seen = () => screen.findByRole('dialog')
+// The pop-up decides after one async read; give it the chance, then check.
+async function staysAway() {
+  await new Promise((r) => setTimeout(r, 20))
+  expect(screen.queryByText(/wants? to race/)).toBeNull()
+}
+
 describe('DuelNudge', () => {
-  it('appears when a same-grade learner is waiting, and Play opens the race', () => {
+  it('pops up with a chime when another same-grade learner is waiting, and Play opens the race', async () => {
     mount()
-    expect(screen.getByText('A Grade 7 learner is ready to race')).toBeInTheDocument()
+    const dialog = await seen()
+    expect(dialog).toHaveAttribute('aria-modal', 'true')
+    expect(screen.getByText(HEADLINE)).toBeInTheDocument()
+    expect(mocks.chime).toHaveBeenCalledTimes(1)
     fireEvent.click(screen.getByRole('button', { name: 'Play' }))
     expect(screen.getByText('LIVE RACE')).toBeInTheDocument()
+    expect(screen.queryByRole('dialog')).toBeNull()
   })
 
-  it('stays away when nobody is waiting, even with learners online', () => {
+  it('stays away when nobody is waiting, even with learners online', async () => {
     mocks.lobby = { online: 9, onlineUpdatedAtMs: Date.now(), waitingSince: [] }
     mount()
-    expect(screen.queryByText(/ready to race/)).toBeNull()
+    await staysAway()
+    expect(mocks.chime).not.toHaveBeenCalled()
   })
 
-  it('stays off the games hub, which shows the same news on its card', () => {
+  it('shows on the games hub too', async () => {
     mount('/games')
-    expect(screen.queryByText(/ready to race/)).toBeNull()
+    expect(await seen()).toBeInTheDocument()
   })
 
-  it('never shows when a guardian has switched challenges off', () => {
+  it('stays off the race screen itself', async () => {
+    mount('/games/duel/live')
+    await staysAway()
+  })
+
+  it('does not invite a learner to race themself (searching on another device)', async () => {
+    mocks.ownEntry = { grade: 7, createdAtMs: Date.now() - 3000 }
+    mount()
+    await staysAway()
+  })
+
+  it('never shows when a guardian has switched challenges off', async () => {
     mocks.auth.userProfile.guardianControls = { challenges: false }
     mount()
-    expect(screen.queryByText(/ready to race/)).toBeNull()
+    await staysAway()
   })
 
-  it('never shows to a teacher', () => {
+  it('never shows to a teacher', async () => {
     mocks.auth.userProfile.role = 'teacher'
     mount()
-    expect(screen.queryByText(/ready to race/)).toBeNull()
+    await staysAway()
   })
 
-  it('follows the learner’s notification settings', () => {
+  it('follows the learner’s notification settings', async () => {
     mocks.auth.userProfile.notificationPrefs = { categories: { learning: false } }
     mount()
-    expect(screen.queryByText(/ready to race/)).toBeNull()
+    await staysAway()
   })
 
-  it('"Not now" closes it and it does not come straight back', () => {
+  it('waits while another pop-up is open', async () => {
+    const other = document.createElement('div')
+    other.setAttribute('role', 'dialog')
+    document.body.appendChild(other)
+    try {
+      mount()
+      await staysAway()
+    } finally {
+      other.remove()
+    }
+  })
+
+  it('"No thanks" closes it and it does not come straight back', async () => {
     const first = mount()
-    fireEvent.click(screen.getByRole('button', { name: 'Not now' }))
-    expect(screen.queryByText(/ready to race/)).toBeNull()
+    await seen()
+    fireEvent.click(screen.getByRole('button', { name: 'No thanks' }))
+    expect(screen.queryByRole('dialog')).toBeNull()
     first.unmount()
     mount()
-    expect(screen.queryByText(/ready to race/)).toBeNull()
+    await staysAway()
   })
 
-  it('shows at most once in the gap, even without a tap', () => {
+  it('Escape means No thanks', async () => {
+    mount()
+    await seen()
+    fireEvent.keyDown(window, { key: 'Escape' })
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+  })
+
+  it('shows at most once in the gap, even without a tap', async () => {
     const first = mount()
-    expect(screen.getByText(/ready to race/)).toBeInTheDocument()
+    await seen()
     first.unmount()
     mount()
-    expect(screen.queryByText(/ready to race/)).toBeNull()
+    await staysAway()
   })
 
-  it('names nobody', () => {
+  it('names nobody', async () => {
     mocks.lobby = { ...waitingNow(), names: { x: 'Chipo' } }
     mount()
+    await seen()
     expect(screen.queryByText(/Chipo/)).toBeNull()
   })
 })

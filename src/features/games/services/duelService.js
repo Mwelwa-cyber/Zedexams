@@ -13,7 +13,7 @@
  */
 
 import {
-  doc, setDoc, deleteDoc, onSnapshot,
+  doc, getDoc, setDoc, deleteDoc, onSnapshot,
 } from 'firebase/firestore'
 import { getFunctions, httpsCallable } from 'firebase/functions'
 import app, { db, auth } from '../../../firebase/config'
@@ -54,6 +54,25 @@ export function joinQueue({ grade, onMatched, onError }) {
     stopped = true
     unsubscribe()
     deleteDoc(ref).catch(() => { /* best-effort: the TTL ages out leftovers */ })
+  }
+}
+
+/**
+ * This account's own queue entry, if it has one — e.g. the learner is on
+ * the search screen on another device. Rules allow a learner to `get` their
+ * own duelQueue doc only. Resolves null when there is none or the read is
+ * refused, so a failed read never blocks the race pop-up.
+ *
+ * @return {Promise<{createdAtMs:number, matchId?:string}|null>}
+ */
+export async function readMyQueueEntry() {
+  const user = auth.currentUser
+  if (!user) return null
+  try {
+    const snap = await getDoc(doc(db, 'duelQueue', user.uid))
+    return snap.exists() ? snap.data() : null
+  } catch {
+    return null
   }
 }
 
