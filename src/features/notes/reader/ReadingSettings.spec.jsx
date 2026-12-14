@@ -35,10 +35,10 @@ beforeEach(() => {
 })
 
 describe('ReaderEngine reading settings', () => {
-  it('starts on the plain page at normal size, with the panel closed', () => {
+  it('starts on the lined page at normal size, with the panel closed', () => {
     renderEngine()
     const body = screen.getByTestId('note-body')
-    expect(body.className).toBe('lhx-note-body')
+    expect(body.className).toBe('lhx-note-body rp-page-lines')
     expect(body.style.getPropertyValue('--rp-scale')).toBe('1')
     expect(screen.queryByRole('dialog', { name: 'Reading settings' })).toBeNull()
   })
@@ -48,6 +48,9 @@ describe('ReaderEngine reading settings', () => {
     openSettings()
     fireEvent.click(screen.getByRole('radio', { name: 'Large' }))
     fireEvent.click(screen.getByRole('radio', { name: 'Book' }))
+    expect(screen.getByRole('radio', { name: 'Lines' })).toHaveAttribute('aria-checked', 'true')
+    fireEvent.click(screen.getByRole('radio', { name: 'Plain' }))
+    expect(screen.getByTestId('note-body').className).not.toContain('rp-page-')
     fireEvent.click(screen.getByRole('radio', { name: 'Lines' }))
     const body = screen.getByTestId('note-body')
     expect(body.style.getPropertyValue('--rp-scale')).toBe('1.15')
@@ -68,6 +71,12 @@ describe('ReaderEngine reading settings', () => {
     const body = screen.getByTestId('note-body')
     expect(body.className).toContain('rp-page-squares')
     expect(body.style.getPropertyValue('--rp-scale')).toBe('1.3')
+  })
+
+  it('keeps a plain page that a learner already saved on this device', () => {
+    window.localStorage.setItem(READING_PREFS_KEY, JSON.stringify({ size: 'm', font: 'rounded', page: 'plain' }))
+    renderEngine()
+    expect(screen.getByTestId('note-body').className).toBe('lhx-note-body')
   })
 
   it('closes with Escape', () => {
