@@ -115,7 +115,7 @@ function nextMonthStart(now = new Date()) {
 // starts again — and offers an upgrade only when a higher plan actually raises
 // THAT limit. A Pro teacher once read "Upgrade to Pro" on a cap Pro shared
 // with Free and took it for a failed payment.
-function limitScenario(kind, feature, ctx) {
+function limitScenario(kind, feature, ctx, { native = false } = {}) {
   const used = Number(ctx.used || 0)
   const limit = Number(ctx.limit || 0)
   const planLabel = ctx.planLabel || capitalize(ctx.plan)
@@ -135,6 +135,18 @@ function limitScenario(kind, feature, ctx) {
     const at = Number(ctx.resetsAt) > 0 ? clockOf(Number(ctx.resetsAt)) : null
     note = at ? `Your daily allowance starts again at ${at}.` : 'Your daily allowance starts again tomorrow.'
     if (target && upgradeLimit) description += ` The ${targetName} plan allows ${upgradeLimit} a day.`
+  } else if (ctx.plan === 'trial') {
+    // The free trial is a small taste, not a month: say what it included and
+    // what Pro gives, with the price (operator decision, 2026-12-14). Native
+    // leaves the ZMW price out (Play shows its own), like every price here.
+    const price = native ? '' : longPrice('pro_monthly').replace('/month', ' a month')
+    heading = `You've used your trial's ${limit} ${noun}`
+    description = `Your free trial includes ${limit} ${noun}. Your saved work is safe.`
+    note = null
+    if (target && upgradeLimit) {
+      description += ` ${target === 'max' ? 'Teacher Max' : 'Teacher Pro'} gives you ${upgradeLimit} ${noun} a month` +
+        (target === 'pro' && price ? `, for ${price}.` : '.')
+    }
   } else {
     heading = `You've used ${used} of your ${limit} ${noun} this month`
     description =
@@ -184,7 +196,7 @@ export function resolveUpgradeScenario(reason, ctx = {}, { native = false } = {}
     })
   } else if (reason === 'monthly-limit') {
     scenario = hasLimitFacts(ctx)
-      ? limitScenario('monthly', feature, ctx)
+      ? limitScenario('monthly', feature, ctx, { native })
       : proScenario({
         icon: '📄',
         tag: '⏱ Monthly limit reached',
@@ -199,7 +211,7 @@ export function resolveUpgradeScenario(reason, ctx = {}, { native = false } = {}
       })
   } else if (reason === 'daily-cap') {
     scenario = hasLimitFacts(ctx)
-      ? limitScenario('daily', feature, ctx)
+      ? limitScenario('daily', feature, ctx, { native })
       : proScenario({
         icon: '⏳',
         tag: '⏱ Daily cap reached',

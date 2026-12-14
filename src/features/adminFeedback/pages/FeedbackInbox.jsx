@@ -7,16 +7,30 @@ import { db } from '../../../firebase/config'
 import { useAuth } from '../../../contexts/AuthContext'
 import Skeleton from '../../../shared/components/Skeleton'
 import SeoHelmet from '../../../shared/components/SeoHelmet'
-import { FEEDBACK_TYPES, FEEDBACK_STATUSES } from '../../feedback'
+import { FEEDBACK_TYPES, FEEDBACK_STATUSES, STUDIO_FEEDBACK_TYPE } from '../../feedback'
+import { STUDIO_FEEDBACK_RATING_LABELS, studioToolLabel } from '../../studioFeedback'
 
 // Private inbox for the learner/teacher suggestion box. Admins read every
 // submission (per firestore.rules) and move each one through new → planned
 // → done / declined. Submitters never see this surface or each other's
 // requests.
 
+// The box's own types plus teachers' one-off studio ratings
+// (features/studioFeedback), which arrive with a tool and a 1–5 rating.
+const INBOX_TYPES = [...FEEDBACK_TYPES, STUDIO_FEEDBACK_TYPE]
+
 const TYPE_META = Object.fromEntries(
-  FEEDBACK_TYPES.map((t) => [t.value, { emoji: t.label.split(' ')[0], label: t.label.replace(/^\S+\s/, '') }]),
+  INBOX_TYPES.map((t) => [t.value, { emoji: t.label.split(' ')[0], label: t.label.replace(/^\S+\s/, '') }]),
 )
+
+function studioRatingLine(item) {
+  if (item.type !== 'studio') return ''
+  const parts = [studioToolLabel(item.tool)]
+  if (Number.isInteger(item.rating) && item.rating >= 1 && item.rating <= 5) {
+    parts.push(`${STUDIO_FEEDBACK_RATING_LABELS[item.rating - 1]} (${item.rating} of 5)`)
+  }
+  return parts.join(' · ')
+}
 
 const STATUS_STYLES = {
   new:      'bg-yellow-100 text-yellow-700',
@@ -45,6 +59,9 @@ function FeedbackCard({ item, onSetStatus, busy }) {
         </div>
         <div className="flex-1 min-w-0">
           <p className="font-black text-gray-800 text-sm whitespace-pre-wrap break-words">{item.message}</p>
+          {item.type === 'studio' && (
+            <p className="text-xs font-bold text-amber-700 mt-1" data-testid="studio-rating-line">{studioRatingLine(item)}</p>
+          )}
           <div className="flex gap-1.5 mt-2 flex-wrap items-center">
             <span className="text-xs text-gray-500 font-bold">{meta.label}</span>
             {item.role && <span className="bg-violet-100 text-violet-700 text-xs font-bold px-2 py-0.5 rounded-full capitalize">{item.role}</span>}
@@ -164,7 +181,7 @@ export default function FeedbackInbox() {
           label="Type"
           value={typeFilter}
           onChange={setTypeFilter}
-          options={[['all', 'All'], ...FEEDBACK_TYPES.map((t) => [t.value, t.label])]}
+          options={[['all', 'All'], ...INBOX_TYPES.map((t) => [t.value, t.label])]}
         />
       </div>
 

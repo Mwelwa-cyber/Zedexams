@@ -251,7 +251,7 @@ export const AGENTS = [
     name: 'Posta',
     role: 'Email Writer',
     department: 'growth',
-    mission: 'Daily: drafts welcome emails for new learners and teachers and come-back reminders for quiet ones. Each draft waits in /admin/email-drafts for an admin to approve, edit or reject, unless an admin has switched Auto on. Learners under 18 are never emailed themselves: their emails go to the parent\'s email (from the consent request or a linked parent account), worded for a parent. Honours every opt-out, and every email carries an unsubscribe link.',
+    mission: 'Daily: drafts welcome emails for new learners and teachers, come-back reminders for quiet ones, and two teacher-only emails (a "how is it going?" feedback email a week after sign-up, and "we miss you" when a teacher has not used the app for 14+ days, at most once every 60 days). Each draft waits in /admin/email-drafts for an admin to approve, edit or reject, unless an admin has switched Auto on. Learners under 18 are never emailed themselves: their emails go to the parent\'s email (from the consent request or a linked parent account), worded for a parent. Honours every opt-out, and every email carries an unsubscribe link.',
     inputs: 'cron (daily) + users/ + parentLinks/ + Anchor\'s at-risk cohort (learnerStats/)',
     outputs: 'emailDrafts/ queue; sends through the site SMTP sender only once approved',
     wraps: 'functions/emailAgent/ (deterministic templates, no LLM)',

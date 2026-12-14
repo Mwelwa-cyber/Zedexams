@@ -13,7 +13,9 @@ import ComposeEmailPanel from '../components/ComposeEmailPanel'
 // Posta's approval queue — `/admin/email-drafts`.
 //
 // Posta (functions/emailAgent) drafts welcome emails for new learners and
-// teachers and "come back" reminders for people who have gone quiet. Every
+// teachers, "come back" reminders for people who have gone quiet, and two
+// teacher-only emails: "how is it going?" feedback a week after sign-up and
+// "we miss you" when a teacher has not used the app for a while. Every
 // draft lands here as `pending`. Nothing reaches a learner or teacher until an
 // admin presses "Approve & send" — or, only after an admin has switched it on,
 // the Auto mode below sends new drafts straight away.
@@ -55,6 +57,8 @@ const KIND_LABEL = {
   'welcome:teacher': '👋 Welcome · teacher',
   'reminder:learner': '⏰ Come back · learner',
   'reminder:teacher': '⏰ Get started · teacher',
+  'feedback:teacher': '💬 Feedback · teacher',
+  'missyou:teacher': '💛 We miss you · teacher',
   'custom:learner': '✍️ Written by you · learner',
   'custom:teacher': '✍️ Written by you · teacher',
   'welcome:learner:parent': '👋 Welcome · to a parent',
@@ -197,7 +201,7 @@ export default function EmailDraftsPage() {
         <div>
           <h1 className="text-2xl font-black text-gray-800">✉️ Email drafts</h1>
           <p className="text-gray-500 text-sm mt-0.5">
-            Posta writes welcome and reminder emails. Read, edit, then approve or reject each one.
+            Posta writes welcome, reminder, feedback and "we miss you" emails. Read, edit, then approve or reject each one.
           </p>
         </div>
         <div className="flex gap-2 flex-wrap">
@@ -266,7 +270,7 @@ export default function EmailDraftsPage() {
         {confirmAuto && !autoOn && (
           <div className="rounded-xl bg-yellow-50 border border-yellow-200 p-3 text-sm space-y-2">
             <p className="font-bold text-yellow-900">
-              Turn on Auto? From the next run, Posta will send every new welcome and reminder email without asking you.
+              Turn on Auto? From the next run, Posta will send every new welcome, reminder, feedback and "we miss you" email without asking you.
               Emails already waiting here stay waiting.
             </p>
             <div className="flex gap-2">

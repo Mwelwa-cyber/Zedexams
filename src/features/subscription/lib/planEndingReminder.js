@@ -17,7 +17,13 @@
  * Nobody is shown it whose plan is set to stop (`cancelAtPeriodEnd`), whose
  * Google Play subscription renews by itself, whose learner plan is a Day pass,
  * or whose plan a guardian pays for (the guardian is emailed instead — the
- * child has no way to pay). Trials are left to their own reminders.
+ * child has no way to pay).
+ *
+ * A teacher's free trial (3 days) gets only the last two steps, "ends
+ * tomorrow" and "ends today", worded as a trial with Teacher Pro and its
+ * price to move on to. The owner asked for this day-before pop-up on
+ * 2026-12-14; it goes with the second trial email in
+ * functions/teacherTrial/expiryReminder.js.
  */
 import { PLANS } from '../../../engines/payment-engine/subscriptionConfig'
 import { normalizeTeacherPlan } from '../../../engines/payment-engine/teacherPlans'
@@ -80,7 +86,15 @@ export function resolvePlanEnding(profile, opts = {}) {
   let planWord = 'Pro'
   let planId = null
 
-  if (profile.role === 'teacher') {
+  let trial = false
+  if (profile.role === 'teacher' && normalizeTeacherPlan(profile.teacherPlan) === 'trial') {
+    expiry = toDate(profile.teacherTrialEndsAt)
+    if (!expiry) return null
+    audience = 'teacher'
+    planWord = 'trial'
+    planId = 'pro_monthly'
+    trial = true
+  } else if (profile.role === 'teacher') {
     const tier = normalizeTeacherPlan(profile.teacherPlan)
     if (tier !== 'pro' && tier !== 'max') return null
     expiry = toDate(profile.teacherPlanExpiresAt)
@@ -103,10 +117,14 @@ export function resolvePlanEnding(profile, opts = {}) {
   const daysLeft = calendarDaysBetween(now, expiry)
   const step = stepFor(daysLeft)
   if (!step) return null
+  // A three-day trial would otherwise be told "ends in 3 days" the day it
+  // starts; it hears only "tomorrow" and "today".
+  if (trial && step === STEP.D3) return null
 
   const plan = planId ? PLANS[planId] : null
   return {
     audience,
+    trial,
     step,
     daysLeft,
     ended: expiry.getTime() <= now.getTime(),
@@ -117,22 +135,35 @@ export function resolvePlanEnding(profile, opts = {}) {
     priceZMW: Number.isFinite(plan?.priceZMW) ? plan.priceZMW : null,
     // One pop-up per step per plan end: a renewal moves the end, which makes
     // a new key, so the next period is reminded afresh.
-    key: `${audience}:${expiry.toISOString()}:${step}`,
+    key: `${trial ? 'trial' : audience}:${expiry.toISOString()}:${step}`,
   }
 }
 
 /** The words on the card, from the mock-up the owner approved. */
 export function planEndingCopy(reminder, { native = false } = {}) {
   if (!reminder) return null
-  const { step, daysLeft, ended, expiry, planWord, audience, planName, priceZMW } = reminder
+  const { step, daysLeft, ended, expiry, planWord, audience, planName, priceZMW, trial } = reminder
+  const day = expiry.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' })
+  const time = expiry.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', hour12: false })
+  if (trial) {
+    return {
+      heading: step === STEP.D0
+        ? (ended ? 'Your free trial ended today' : 'Your free trial ends today')
+        : 'Your free trial ends tomorrow',
+      dateLine: ended ? `Ended ${day} at ${time}` : `Ends ${day} at ${time}`,
+      body: 'Upgrade to Teacher Pro to keep making schemes of work, lesson plans and tests every month. Your saved work stays either way.',
+      planName: 'Teacher Pro',
+      price: !native && priceZMW != null ? `K${priceZMW} a month` : null,
+      primary: 'Upgrade to Pro',
+      secondary: 'Remind me later',
+    }
+  }
   const heading = step === STEP.D0
     ? (ended ? `Your ${planWord} plan ended today` : `Your ${planWord} plan ends today`)
     : step === STEP.D1
       ? `Your ${planWord} plan ends tomorrow`
       : `Your ${planWord} plan ends in ${daysLeft} days`
 
-  const day = expiry.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' })
-  const time = expiry.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', hour12: false })
   const dateLine = ended ? `Ended ${day} at ${time}` : `Ends ${day} at ${time}`
 
   const body = audience === 'teacher'

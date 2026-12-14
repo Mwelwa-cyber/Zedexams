@@ -38,4 +38,4 @@
 export { default as FeedbackButton } from './components/FeedbackButton'
 export { default as FeedbackDialog } from './components/FeedbackDialog'
 export { default as SuggestionNudge } from './components/SuggestionNudge'
-export { FEEDBACK_TYPES, FEEDBACK_STATUSES } from './lib/feedbackOptions'
+export { FEEDBACK_TYPES, FEEDBACK_STATUSES, STUDIO_FEEDBACK_TYPE } from './lib/feedbackOptions'

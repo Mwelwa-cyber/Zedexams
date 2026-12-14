@@ -161,6 +161,20 @@ describe('resolveUpgradeScenario — limit facts from the gate', () => {
     expect(s.description).toMatch(/The Pro plan allows 10 a day/)
   })
 
+  it('a trial teacher at a limit hears what the trial included and what Pro gives, with the price', () => {
+    const ctx = {
+      feature: 'schemes of work', tool: 'scheme_of_work', plan: 'trial', planLabel: 'Trial',
+      kind: 'monthly', used: 1, limit: 1, upgradeTo: 'pro', upgradeLimit: 6,
+    }
+    const s = resolveUpgradeScenario('monthly-limit', ctx)
+    expect(s.heading).toBe("You've used your trial's 1 schemes of work")
+    expect(s.description).toBe('Your free trial includes 1 schemes of work. Your saved work is safe. Teacher Pro gives you 6 schemes of work a month, for K59 a month.')
+    expect(s.planTarget).toBe('pro')
+    expect(s.primaryLabel).toMatch(/^Upgrade to Pro/)
+    const n = resolveUpgradeScenario('monthly-limit', ctx, { native: true })
+    expect(n.description).not.toMatch(/K\d/)
+  })
+
   it('native: the no-upgrade pop-up drops the K25 one-off too', () => {
     const s = resolveUpgradeScenario('monthly-limit', {
       ...proSchemes, plan: 'max', upgradeTo: null,

@@ -160,7 +160,7 @@ async function getUserPlanContext(uid) {
   // expiry field, deliberately not folded into the pro/max check below: a
   // trial's teacherTrialEndsAt must never be confused with a
   // teacherPlanExpiresAt a real payment set (see teacherPlans.js comment on
-  // PLAN_LIMITS.trial for why the tier itself is a plain alias of pro).
+  // PLAN_LIMITS.trial for the trial's own small allowance).
   if (plan === "trial") {
     const exp = data.teacherTrialEndsAt;
     if (exp && typeof exp.toDate === "function" && exp.toDate() > new Date()) {

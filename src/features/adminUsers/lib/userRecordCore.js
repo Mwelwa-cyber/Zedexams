@@ -9,6 +9,7 @@
  * teacher tools on and the teacher's own dashboard reads.
  */
 import { toMillis } from '../../../shared/utils/loginSessionCore'
+import { PLAN_LABELS, normalizeTeacherPlan, resolveTeacherPlan } from '../../../engines/payment-engine/teacherPlans'
 
 export const PROVIDER_LABELS = {
   lenco: 'Mobile money / card',
@@ -96,4 +97,32 @@ export function usageRows(meterData, planLimits = {}, toolToFeature = {}, featur
       cap: Number(planLimits[tool] ?? 0),
     }))
     .filter((r) => r.used > 0 || r.cap > 0)
+}
+
+/**
+ * The teacher plan for the profile's "Plan" box. That box used to show
+ * subscriptionPlan, the learner/payment plan, which is 'free' for every
+ * teacher on the free trial — so a trial teacher read "free" beside a usage
+ * card headed "Trial plan". This reads the same live teacher plan the server
+ * gates studio tools on (resolveTeacherPlan) and says when it ends or ended.
+ *
+ * @return {{ plan: string, label: string, endsAtMs: number|null, ended: boolean }}
+ */
+export function teacherPlanSummary(profile, now = new Date()) {
+  const live = resolveTeacherPlan(profile, now)
+  const stored = normalizeTeacherPlan(profile?.teacherPlan)
+  const label = PLAN_LABELS[live] || 'Free'
+  if (live === 'trial') {
+    return { plan: live, label, endsAtMs: toMillis(profile?.teacherTrialEndsAt), ended: false }
+  }
+  if (live === 'free' && stored === 'trial') {
+    return { plan: live, label: 'Free (trial ended)', endsAtMs: toMillis(profile?.teacherTrialEndsAt), ended: true }
+  }
+  if (live === 'free' && (stored === 'pro' || stored === 'max')) {
+    return { plan: live, label: `Free (${PLAN_LABELS[stored]} ended)`, endsAtMs: toMillis(profile?.teacherPlanExpiresAt), ended: true }
+  }
+  if (live === 'pro' || live === 'max') {
+    return { plan: live, label, endsAtMs: toMillis(profile?.teacherPlanExpiresAt), ended: false }
+  }
+  return { plan: live, label, endsAtMs: null, ended: false }
 }

@@ -11,6 +11,7 @@ import { ArrowLeft } from '../../../shared/components/icons'
 import UserStatusBadge from '../components/UserStatusBadge'
 import TeacherActivityCard from '../components/TeacherActivityCard'
 import UserRecordCard from '../components/UserRecordCard'
+import { teacherPlanSummary } from '../lib/userRecordCore'
 import ConfirmDialog from '../../../shared/components/ConfirmDialog'
 import { adminSetUserStatus, adminSetUserRole } from '../../../utils/adminUsersService'
 import { useToast } from '../../../shared/components/Toast'
@@ -22,6 +23,22 @@ function fmt(ts) {
     if (!d || Number.isNaN(d.getTime?.())) return '—'
     return d.toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' })
   } catch { return '—' }
+}
+
+// A teacher's Plan box shows the teacher plan the studio tools are gated on
+// (trial / pro / max / free) and when it ends, not the learner plan.
+function TeacherPlanField({ profile }) {
+  const summary = teacherPlanSummary(profile)
+  const when = summary.endsAtMs != null ? fmt(summary.endsAtMs) : null
+  return (
+    <div>
+      <dt className="text-xs theme-text-muted">Teacher plan</dt>
+      <dd className="font-bold theme-text">{summary.label}</dd>
+      {when && when !== '—' && (
+        <dd className="text-xs theme-text-muted">{summary.ended ? 'Ended' : 'Ends'} {when}</dd>
+      )}
+    </div>
+  )
 }
 
 export default function AdminUserProfile() {
@@ -147,7 +164,11 @@ export default function AdminUserProfile() {
           </div>
           <dl className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">
             <div><dt className="text-xs theme-text-muted">School</dt><dd className="font-bold theme-text">{profile.school || '—'}</dd></div>
-            <div><dt className="text-xs theme-text-muted">Plan</dt><dd className="font-bold theme-text">{profile.subscriptionPlan || profile.plan || 'free'}</dd></div>
+            {profile.role === 'teacher' ? (
+              <TeacherPlanField profile={profile} />
+            ) : (
+              <div><dt className="text-xs theme-text-muted">Plan</dt><dd className="font-bold theme-text">{profile.subscriptionPlan || profile.plan || 'free'}</dd></div>
+            )}
             <div><dt className="text-xs theme-text-muted">Premium</dt><dd className="font-bold theme-text">{profile.isPremium ? 'Yes' : 'No'}</dd></div>
             <div><dt className="text-xs theme-text-muted">Joined</dt><dd className="font-bold theme-text">{fmt(profile.createdAt)}</dd></div>
             {profile.suspendedAt && (

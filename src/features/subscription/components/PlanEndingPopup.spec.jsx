@@ -124,6 +124,37 @@ describe('the words', () => {
   })
 })
 
+const trialTeacher = (extra = {}) => ({
+  role: 'teacher', teacherPlan: 'trial', subscriptionPlan: 'free', teacherTrialEndsAt: at(1), ...extra,
+})
+
+describe('a teacher on the free trial', () => {
+  it.each([
+    [3, null], [2, null], [1, STEP.D1], [0, STEP.D0], [-1, null],
+  ])('%i calendar days left → %s (only the last day and the day itself)', (days, step) => {
+    const r = resolvePlanEnding(trialTeacher({ teacherTrialEndsAt: at(days) }), { now: NOW })
+    expect(r?.step ?? null).toBe(step)
+  })
+
+  it('the day before: trial words, Teacher Pro and its price', () => {
+    const r = resolvePlanEnding(trialTeacher(), { now: NOW })
+    expect(r.trial).toBe(true)
+    expect(r.planId).toBe('pro_monthly')
+    const copy = planEndingCopy(r)
+    expect(copy.heading).toBe('Your free trial ends tomorrow')
+    expect(copy.dateLine).toBe('Ends Tuesday 15 December at 10:00')
+    expect(copy.planName).toBe('Teacher Pro')
+    expect(copy.price).toBe('K59 a month')
+    expect(copy.primary).toBe('Upgrade to Pro')
+    expect(planEndingCopy(r, { native: true }).price).toBeNull()
+  })
+
+  it('a trial and a paid plan never share a "shown" mark', () => {
+    const r = resolvePlanEnding(trialTeacher(), { now: NOW })
+    expect(r.key.startsWith('trial:')).toBe(true)
+  })
+})
+
 describe('the pop-up', () => {
   it('shows for a teacher whose plan ends tomorrow', () => {
     settleBudget()

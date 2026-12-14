@@ -22,6 +22,7 @@
  * a refresh.
  */
 
+import { noteStudioItemMade } from '../../studioFeedback'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useAuth } from '../../../contexts/AuthContext'
 import { SUBJECTS } from '../../../config/curriculum'
@@ -297,6 +298,7 @@ export default function MarkScheduleStudio() {
     setSaving(true)
     try {
       const id = await saveMarkScheduleGeneration({ uid, existingId: generationId, artifact })
+      if (!generationId) noteStudioItemMade('mark_schedule')
       setGenerationId(id)
       setDirtySinceSave(false)
       if (!silent) toast.success(generationId ? 'Library copy updated.' : 'Saved to your library.')

@@ -11,6 +11,7 @@
  * (/teacher/generate/sba-tracker).
  */
 
+import { noteStudioItemMade } from '../../studioFeedback'
 import { useEffect, useMemo, useState, useRef } from 'react'
 import { Link } from 'react-router-dom'
 import { generateSbaTask, TEACHER_LANGUAGES } from '../../../utils/teacherTools'
@@ -316,6 +317,7 @@ export default function SbaTaskStudio() {
       return
     }
     setTask(res.data.task)
+    noteStudioItemMade('sba_task')
     setGenerationId(res.data.generationId)
     rememberGeneration(res.data.generationId)
     setUsage(res.data.usage)

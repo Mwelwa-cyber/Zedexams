@@ -15,7 +15,8 @@
  * under plain `node` instead of argued about against a live emulator.
  */
 
-const {TEACHER_TRIAL_DAYS, normalizeTeacherPlan} = require("../teacherTools/teacherPlans");
+const {TEACHER_TRIAL_DAYS, PLAN_LIMITS, normalizeTeacherPlan} = require("../teacherTools/teacherPlans");
+const {PLANS} = require("../plans");
 
 const MS_PER_DAY = 24 * 60 * 60 * 1000;
 
@@ -61,6 +62,31 @@ function resolveTeacherTrialGrant(user, now = new Date()) {
     teacherPlan: "trial",
     teacherTrialEndsAtMs: now.getTime() + TEACHER_TRIAL_DAYS * MS_PER_DAY,
   };
+}
+
+/**
+ * One free trial per school (operator decision, 2026-12-14). The only detail
+ * a teacher signup gives that two accounts at one school share is the free
+ * text `school` field, so the key is that text made comparable: lower case,
+ * punctuation and extra spaces dropped, and the word "school" removed, so
+ * "SANGA SECONDARY SCHOOL", "Sanga Secondary School." and "sanga secondary"
+ * all match. It does NOT treat "Sanga Sec" and "Sanga Secondary" as one, and
+ * an empty school gives no key (the trial is then granted as before).
+ *
+ * @param {string} school
+ * @return {string|null}
+ */
+function schoolTrialKey(school) {
+  if (typeof school !== "string") return null;
+  const key = school
+    .toLowerCase()
+    .normalize("NFKD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/[^a-z0-9]+/g, " ")
+    .split(" ")
+    .filter((w) => w && w !== "school" && w !== "schools")
+    .join(" ");
+  return key.length >= 3 ? key : null;
 }
 
 /**
@@ -157,6 +183,81 @@ function buildTrialReminderEmail({displayName, endsAtMs, now = new Date()}) {
     <p>— The ZedExams team</p>
   `.trim();
 
+  return {subject, text, html};
+}
+
+// ── The day-before ("last day") email ──────────────────────────────────
+// A SECOND email (operator decision, 2026-12-14), on top of the "ends soon"
+// one above. The 08:00 UTC daily cron passes through the last 24 hours of
+// every trial exactly once, so the band (0, LAST_DAY_WINDOW_HOURS] catches
+// each trial in one run. It goes only to a trial that already had the first
+// email at least MIN_GAP_HOURS earlier, so nobody gets both in one morning
+// (a trial whose first email was itself sent inside the last day gets one).
+const LAST_DAY_WINDOW_HOURS = 24;
+const LAST_DAY_MIN_GAP_HOURS = 12;
+
+/**
+ * @param {object} user  teacherPlan, teacherTrialEndsAtMs,
+ *   teacherTrialReminderSentAtMs, teacherTrialLastDayReminderSentAtMs
+ *   (plain millis, unwrapped by the caller).
+ * @param {Date} [now]
+ * @return {boolean}
+ */
+function isTrialLastDayReminderDue(user, now = new Date()) {
+  if (!user || typeof user !== "object") return false;
+  if (user.teacherPlan !== "trial") return false;
+  if (user.teacherTrialLastDayReminderSentAtMs) return false;
+  const firstSentMs = Number(user.teacherTrialReminderSentAtMs);
+  if (!Number.isFinite(firstSentMs) || firstSentMs <= 0) return false;
+  const endsAtMs = Number(user.teacherTrialEndsAtMs);
+  if (!Number.isFinite(endsAtMs)) return false;
+  const nowMs = now.getTime();
+  if (nowMs - firstSentMs < LAST_DAY_MIN_GAP_HOURS * 60 * 60 * 1000) return false;
+  return endsAtMs > nowMs && endsAtMs - nowMs <= LAST_DAY_WINDOW_HOURS * 60 * 60 * 1000;
+}
+
+// "11:05 on Wednesday 16 December", Zambia time.
+function formatZambiaTime(ms) {
+  const d = new Date(ms);
+  const time = d.toLocaleTimeString("en-GB", {hour: "2-digit", minute: "2-digit", timeZone: "Africa/Lusaka"});
+  const day = d.toLocaleDateString("en-GB", {weekday: "long", day: "numeric", month: "long", timeZone: "Africa/Lusaka"});
+  return `${time} on ${day}`;
+}
+
+/**
+ * The last-day email, as plain data. Names what Pro gives each month and its
+ * price, read from the plan catalogue rather than typed in, so a price or
+ * limit change can't leave the email saying something else.
+ *
+ * @param {{displayName?: string, endsAtMs: number}} params
+ * @return {{subject: string, text: string, html: string}}
+ */
+function buildTrialLastDayEmail({displayName, endsAtMs}) {
+  const name = (displayName || "").trim() || "there";
+  const when = formatZambiaTime(endsAtMs);
+  const price = PLANS.pro_monthly.priceZMW;
+  const pro = PLAN_LIMITS.pro;
+  const gives = `${pro.lesson_plan} lesson plans, ${pro.scheme_of_work} schemes of work, ` +
+    `${pro.worksheet} worksheets and ${pro.assessment} full test papers a month`;
+  const subject = "Last day of your ZedExams trial";
+  const text = [
+    `Hi ${name},`,
+    "",
+    `Your free ZedExams trial ends at ${when} (Zambia time). After that your account moves to the Free plan.`,
+    "",
+    `Pro gives you ${gives}, for K${price} a month.`,
+    "Upgrade any time from My Subscription:",
+    "https://zedexams.com/teacher/subscription",
+    "",
+    "— The ZedExams team",
+  ].join("\n");
+  const html = `
+    <p>Hi ${escapeHtml(name)},</p>
+    <p>Your free ZedExams trial ends at ${escapeHtml(when)} (Zambia time). After that your account moves to the Free plan.</p>
+    <p>Pro gives you ${escapeHtml(gives)}, for K${escapeHtml(String(price))} a month.</p>
+    <p><a href="https://zedexams.com/teacher/subscription">Upgrade from My Subscription</a></p>
+    <p>— The ZedExams team</p>
+  `.trim();
   return {subject, text, html};
 }
 
@@ -357,6 +458,11 @@ function resolveTeacherTrialOfferBackfillDecision(user, now = new Date()) {
 }
 
 module.exports = {
+  LAST_DAY_WINDOW_HOURS,
+  LAST_DAY_MIN_GAP_HOURS,
+  isTrialLastDayReminderDue,
+  buildTrialLastDayEmail,
+  schoolTrialKey,
   TEACHER_TRIAL_DAYS,
   REMINDER_WINDOW_HOURS,
   resolveTeacherTrialGrant,

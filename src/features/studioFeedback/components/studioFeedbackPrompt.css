@@ -1,0 +1,59 @@
+/* StudioFeedbackPrompt — a small corner card, not a sheet. No backdrop: the
+   teacher keeps reading the plan behind it. Carries its own light colours,
+   like the survey sheet, so it reads the same on every studio theme.
+   Phones: a strip above the bottom bars. From 640px: bottom-right corner. */
+.zsf-card {
+  position: fixed; z-index: 65;
+  left: 12px; right: 12px;
+  bottom: calc(env(safe-area-inset-bottom, 0px) + 84px);
+  background: #ffffff; color: #13233a;
+  border: 1px solid #e2e8f0; border-radius: 18px;
+  box-shadow: 0 10px 28px rgba(18, 49, 79, 0.22);
+  padding: 12px 14px;
+  font-family: inherit;
+  animation: zsf-rise 0.25s ease-out;
+}
+@media (min-width: 640px) {
+  .zsf-card { left: auto; right: 20px; bottom: 20px; width: 320px; }
+}
+@keyframes zsf-rise { from { opacity: 0; transform: translateY(10px); } }
+@media (prefers-reduced-motion: reduce) { .zsf-card { animation: none; } }
+
+.zsf-head { display: flex; align-items: center; gap: 8px; }
+.zsf-title { flex: 1; margin: 0; font-size: 15px; font-weight: 900; line-height: 1.3; color: #13233a; }
+.zsf-x {
+  flex: none; width: 28px; height: 28px; border-radius: 999px; border: 0;
+  background: #eef2f7; color: #3b4a60; font-size: 18px; line-height: 1; cursor: pointer;
+}
+
+.zsf-rating { margin-top: 8px; display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
+.zsf-face {
+  height: 40px; border-radius: 12px; border: 2px solid #e2e8f0;
+  background: #f8fafc; cursor: pointer; padding: 0;
+}
+.zsf-face span { font-size: 22px; line-height: 1; }
+.zsf-face.is-on { border-color: #1d6fe0; background: #e8f1ff; }
+
+.zsf-text {
+  display: block; width: 100%; box-sizing: border-box; resize: none; margin-top: 8px;
+  border-radius: 12px; border: 2px solid #e2e8f0; background: #f8fafc;
+  padding: 8px 10px; font: inherit; font-size: 13.5px; color: #13233a;
+}
+.zsf-text:focus { outline: none; border-color: #1d6fe0; background: #ffffff; }
+
+.zsf-error { margin: 6px 0 0; font-size: 12.5px; font-weight: 700; color: #b42318; }
+.zsf-actions { margin-top: 8px; display: flex; justify-content: flex-end; gap: 6px; }
+.zsf-send {
+  min-height: 36px; padding: 0 18px; border-radius: 999px; border: 0; cursor: pointer;
+  background: #1d6fe0; color: #ffffff; font-size: 14px; font-weight: 900;
+}
+.zsf-send:disabled { background: #b8c4d6; cursor: not-allowed; }
+.zsf-later {
+  min-height: 36px; padding: 0 10px; border: 0; background: transparent; cursor: pointer;
+  color: #51607a; font-size: 13.5px; font-weight: 800;
+}
+.zsf-face:focus-visible, .zsf-send:focus-visible, .zsf-later:focus-visible, .zsf-x:focus-visible {
+  outline: 3px solid #1d6fe0; outline-offset: 2px;
+}
+
+.zsf-thanks { margin: 0; font-size: 14px; font-weight: 800; color: #13233a; text-align: center; padding: 4px 0; }

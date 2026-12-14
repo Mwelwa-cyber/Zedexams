@@ -666,6 +666,9 @@ service cloud.firestore {
         && incoming().get('teacherTrialEndsAt', null) == null
         && incoming().get('teacherTrialStartedAt', null) == null
         && incoming().get('teacherTrialReminderSentAt', null) == null
+        // One-trial-per-school stamp (teacherTrialOnUserCreated, admin SDK).
+        && incoming().get('teacherTrialSchoolKey', null) == null
+        && incoming().get('teacherTrialLastDayReminderSentAt', null) == null
         // "Your plan is ending" email stamps — written only by the
         // planEndingReminderEmails cron (admin SDK).
         && incoming().get('planEndingRemindersSent', null) == null
@@ -834,6 +837,9 @@ service cloud.firestore {
           // teacherTrialReminderSentAt are blocked alongside it on the same
           // principle even though neither gates access on its own.
           'teacherTrialEndsAt', 'teacherTrialStartedAt', 'teacherTrialReminderSentAt',
+          // One-trial-per-school stamp — a self-writable key would let a
+          // teacher block colleagues' trials or dodge the school check.
+          'teacherTrialSchoolKey', 'teacherTrialLastDayReminderSentAt',
           // Which "your plan is ending" emails were sent — written only by
           // the planEndingReminderEmails cron (admin SDK). Blocked so a
           // tampered client cannot fake or clear the record. The log and
@@ -3908,16 +3914,29 @@ service cloud.firestore {
     // validator mirrors src/components/feedback/feedbackOptions.js — the
     // type + role allowlists must stay in sync with that module, which is
     // pinned by scripts/test-firestore-rules-text.mjs.
+    //
+    // type 'studio' is the teacher's one-off rating of a studio tool
+    // (src/features/studioFeedback). Its doc id is studio_{tool}_{uid}, so
+    // one teacher files one rating per tool: create-only (update stays
+    // admin), and the owner may get just that doc to learn "already rated".
     match /feedback/{feedbackId} {
       allow read, update, delete: if isAdmin();
+      allow get: if isVerified()
+        && feedbackId.matches('^studio_[a-z_]+_' + request.auth.uid + '$');
       allow create: if isVerified()
         && incoming().keys().hasOnly([
-              'uid', 'role', 'type', 'message', 'status', 'source', 'context', 'name', 'email', 'createdAt'
+              'uid', 'role', 'type', 'message', 'status', 'source', 'context', 'name', 'email', 'tool', 'rating', 'createdAt'
             ])
         && incoming().keys().hasAll(['uid', 'role', 'type', 'message', 'status', 'createdAt'])
         && incoming().uid == request.auth.uid
         && incoming().role is string && incoming().role in ['parent', 'teacher', 'school', 'learner', 'admin', 'other']
-        && incoming().type is string && incoming().type in ['suggestion', 'content', 'feature', 'bug', 'other']
+        && incoming().type is string && incoming().type in ['suggestion', 'content', 'feature', 'bug', 'other', 'studio']
+        && (incoming().type != 'studio' || (
+              incoming().role == 'teacher'
+              && incoming().tool is string
+              && feedbackId == 'studio_' + incoming().tool + '_' + request.auth.uid))
+        && (!('tool'   in incoming()) || (incoming().type == 'studio' && incoming().tool is string && incoming().tool.matches('^[a-z_]{1,40}$')))
+        && (!('rating' in incoming()) || (incoming().type == 'studio' && incoming().rating is int && incoming().rating >= 1 && incoming().rating <= 5))
         && incoming().message is string && incoming().message.size() > 0 && incoming().message.size() <= 2000
         && incoming().status == 'new'
         && incoming().createdAt == request.time

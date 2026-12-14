@@ -5,6 +5,7 @@
 // blocks via aiPaperToSections. The teacher reviews/edits before saving
 // — nothing is auto-saved.
 
+import { noteStudioItemMade } from '../../studioFeedback'
 import { useEffect, useMemo, useState, useRef } from 'react'
 import { generateAssessment, planAssessment } from '../../../utils/teacherTools'
 import { normalizeChoiceCount } from '../../../utils/mcqChoices'
@@ -692,6 +693,7 @@ export default function CreatePaperModal({ paperMeta, onApply, onClose }) {
     })
     if (res.data?.preview) capture('free_preview_generated', { tool: 'assessment' })
     setStatus('done')
+    noteStudioItemMade('assessment')
   }
 
   function apply(mode) {

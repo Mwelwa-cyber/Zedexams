@@ -1,3 +1,4 @@
+import { noteStudioItemMade } from '../../studioFeedback'
 import { useState, useEffect, useMemo, useRef } from 'react'
 import { useAuth } from '../../../contexts/AuthContext'
 import { useGenerationGate } from '../../../hooks/useGenerationGate'
@@ -498,6 +499,7 @@ export default function SchemeOfWorkGenerator() {
       return
     }
     setScheme(res.data.schemeOfWork)
+    noteStudioItemMade('scheme_of_work')
     setGenerationId(res.data.generationId)
     rememberGeneration(res.data.generationId)
     setUsage(res.data.usage)

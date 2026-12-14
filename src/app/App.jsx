@@ -180,6 +180,7 @@ const UnlockSheetHost = lazy(() => import('../features/subscription/components/U
 const PlanEndingPopup = lazy(() => import('../features/subscription/components/PlanEndingPopup'))
 const GraceRibbon = lazy(() => import('../features/subscription/components/GraceRibbon'))
 const SurveyPrompt = lazy(() => import('../components/ui/SurveyPrompt'))
+const StudioFeedbackPrompt = lazy(() => import('../features/studioFeedback/components/StudioFeedbackPrompt'))
 const NotFound = lazy(() => import('../components/ui/NotFound'))
 const Marketing = lazy(() => import('../features/marketing/pages/Marketing'))
 const Plans = lazy(() => import('../features/marketing/pages/Plans'))
@@ -593,6 +594,10 @@ export default function App() {
           admins and signed-out visitors). Surveys are written in Admin ›
           Inbox › Surveys. */}
       <Suspense fallback={null}><SurveyPrompt /></Suspense>
+      {/* Small corner card asking a teacher, once per studio tool, how the
+          item they just made turned out — about a minute after it was made
+          (no-op for learners, admins and signed-out visitors). */}
+      <Suspense fallback={null}><StudioFeedbackPrompt /></Suspense>
       <div id="main" tabIndex={-1}>
         <Suspense fallback={<PageLoader />}>
           <RouteErrorBoundary>
