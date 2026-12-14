@@ -3911,6 +3911,65 @@ service cloud.firestore {
         && (!('email'   in incoming()) || (incoming().email   is string && incoming().email.size() <= 200));
     }
 
+    // ── surveys + surveyResponses (in-app surveys) ────────────────────
+    //
+    // An admin writes a short survey about the app in Admin › Inbox ›
+    // Surveys; learners and/or teachers answer it in a pop-up
+    // (components/ui/SurveyPrompt). Shapes and limits mirror
+    // src/shared/utils/surveyCore.js (question ids are the fixed slots
+    // q1…q8 so each answer can be checked by name here).
+    //   • surveys: any signed-in, verified account may read an OPEN survey
+    //     (it is a list of questions, nothing private); admins read all and
+    //     are the only writers.
+    //   • surveyResponses/{surveyId}_{uid}: one per person per survey. The
+    //     owner may create it once (no update — it is create-only) and may
+    //     get their own to learn "already answered"; only admins list them.
+    //     It holds role + answers + the uid (for the account purge,
+    //     FIELD_QUERY_COLLECTIONS in functions/accountDeletion.js) and
+    //     nothing else — no name, grade or email.
+    match /surveys/{surveyId} {
+      allow read: if isAdmin() || (isVerified() && resource.data.status == 'active');
+      allow create, update: if isAdmin()
+        && incoming().keys().hasOnly([
+              'title', 'intro', 'audience', 'status', 'questions', 'createdBy', 'createdAt', 'updatedAt'
+            ])
+        && incoming().title is string && incoming().title.size() > 0 && incoming().title.size() <= 120
+        && (!('intro' in incoming()) || (incoming().intro is string && incoming().intro.size() <= 300))
+        && incoming().audience in ['learners', 'teachers', 'both']
+        && incoming().status in ['active', 'closed']
+        && incoming().questions is list && incoming().questions.size() > 0 && incoming().questions.size() <= 8;
+      allow delete: if false;
+    }
+    function validSurveyAnswer(a, key) {
+      return !(key in a)
+        || (a[key] is int && a[key] >= 1 && a[key] <= 5)
+        || (a[key] is string && a[key].size() <= 500);
+    }
+    match /surveyResponses/{responseId} {
+      allow get: if isAdmin()
+        || (isVerified() && responseId.matches('^[A-Za-z0-9]+_' + request.auth.uid + '$'));
+      allow list: if isAdmin();
+      allow create: if isVerified()
+        && incoming().keys().hasOnly(['surveyId', 'uid', 'role', 'answers', 'createdAt'])
+        && incoming().uid == request.auth.uid
+        && incoming().surveyId is string
+        && responseId == incoming().surveyId + '_' + request.auth.uid
+        && get(/databases/$(database)/documents/surveys/$(incoming().surveyId)).data.status == 'active'
+        && incoming().role in ['learner', 'teacher']
+        && incoming().createdAt == request.time
+        && incoming().answers is map
+        && incoming().answers.keys().hasOnly(['q1', 'q2', 'q3', 'q4', 'q5', 'q6', 'q7', 'q8'])
+        && validSurveyAnswer(incoming().answers, 'q1')
+        && validSurveyAnswer(incoming().answers, 'q2')
+        && validSurveyAnswer(incoming().answers, 'q3')
+        && validSurveyAnswer(incoming().answers, 'q4')
+        && validSurveyAnswer(incoming().answers, 'q5')
+        && validSurveyAnswer(incoming().answers, 'q6')
+        && validSurveyAnswer(incoming().answers, 'q7')
+        && validSurveyAnswer(incoming().answers, 'q8');
+      allow update, delete: if false;
+    }
+
     // ── newsletterSubscribers (audit C6 — list builder) ───────────────
     //
     // Writes are routed exclusively through the subscribeToNewsletter

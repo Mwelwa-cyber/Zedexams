@@ -193,6 +193,9 @@ const FIELD_QUERY_COLLECTIONS = [
   // Who an admin-written group email reached: the uid and the address it
   // went to. Purged with the account.
   {collection: "emailDeliveries", field: "uid"},
+  // One person's answers to an in-app survey (role + answers). The uid is
+  // the only thing tying it to them, and it goes with the account.
+  {collection: "surveyResponses", field: "uid"},
 ];
 
 // The uid identifies a doc in a SUBCOLLECTION, reachable only by collection

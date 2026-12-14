@@ -1,0 +1,91 @@
+/* SurveyPrompt — in-app survey sheet. A light card on every theme: it sits
+   over the learner Home, the teacher dashboard and the notes reader alike, so
+   it carries its own colours instead of borrowing one shell's tokens.
+   Bottom sheet on phones, centred card from 640px. */
+.zsv-backdrop {
+  position: fixed; inset: 0; z-index: 70;
+  background: rgba(10, 12, 30, 0.5);
+  backdrop-filter: blur(3px); -webkit-backdrop-filter: blur(3px);
+  animation: zsv-fade 0.2s ease-out;
+}
+.zsv-sheet {
+  position: fixed; z-index: 71; left: 0; right: 0; bottom: 0;
+  max-height: 88vh; overflow-y: auto;
+  background: #ffffff; color: #13233a;
+  border-radius: 24px 24px 0 0;
+  box-shadow: 0 -12px 34px rgba(18, 49, 79, 0.28);
+  padding: 18px 18px calc(env(safe-area-inset-bottom, 0px) + 18px);
+  font-family: inherit;
+  animation: zsv-rise 0.25s ease-out;
+}
+@media (min-width: 640px) {
+  .zsv-sheet {
+    left: 50%; right: auto; bottom: auto; top: 50%;
+    transform: translate(-50%, -50%);
+    width: 440px; border-radius: 22px;
+    box-shadow: 0 24px 60px rgba(18, 49, 79, 0.32);
+  }
+}
+@keyframes zsv-fade { from { opacity: 0; } }
+@keyframes zsv-rise { from { opacity: 0.6; margin-top: 24px; } }
+@media (prefers-reduced-motion: reduce) {
+  .zsv-backdrop, .zsv-sheet { animation: none; }
+}
+
+.zsv-head { display: flex; align-items: flex-start; gap: 10px; }
+.zsv-title { flex: 1; margin: 0; font-size: 19px; font-weight: 900; line-height: 1.3; color: #13233a; }
+.zsv-x {
+  flex: none; width: 34px; height: 34px; border-radius: 999px; border: 0;
+  background: #eef2f7; color: #3b4a60; font-size: 22px; line-height: 1; cursor: pointer;
+}
+.zsv-intro { margin: 6px 0 0; font-size: 14px; line-height: 1.5; color: #51607a; font-weight: 600; }
+
+.zsv-questions { margin-top: 14px; display: grid; gap: 16px; }
+.zsv-q { border: 0; margin: 0; padding: 0; min-width: 0; }
+.zsv-q-text { padding: 0; margin-bottom: 8px; font-size: 15px; font-weight: 800; color: #13233a; }
+
+.zsv-rating { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
+.zsv-face {
+  display: flex; flex-direction: column; align-items: center; gap: 2px;
+  padding: 8px 2px; border-radius: 14px; border: 2px solid #e2e8f0;
+  background: #f8fafc; cursor: pointer; color: #51607a;
+}
+.zsv-face span { font-size: 26px; line-height: 1; }
+.zsv-face small { font-size: 10.5px; font-weight: 700; line-height: 1.2; text-align: center; }
+.zsv-face.is-on { border-color: #1d6fe0; background: #e8f1ff; color: #13233a; }
+
+.zsv-choices { display: flex; flex-wrap: wrap; gap: 8px; }
+.zsv-choice {
+  padding: 9px 14px; border-radius: 999px; border: 2px solid #e2e8f0;
+  background: #f8fafc; color: #13233a; font-size: 14px; font-weight: 700; cursor: pointer;
+}
+.zsv-choice.is-on { border-color: #1d6fe0; background: #e8f1ff; }
+
+.zsv-text {
+  display: block; width: 100%; box-sizing: border-box; resize: vertical;
+  border-radius: 14px; border: 2px solid #e2e8f0; background: #f8fafc;
+  padding: 10px 12px; font: inherit; font-size: 14px; color: #13233a;
+}
+.zsv-text:focus { outline: none; border-color: #1d6fe0; background: #ffffff; }
+.zsv-hint { margin: 4px 2px 0; font-size: 12px; color: #6b7891; }
+
+.zsv-error { margin: 12px 0 0; font-size: 13px; font-weight: 700; color: #b42318; }
+.zsv-actions { margin-top: 16px; display: grid; gap: 6px; }
+.zsv-primary {
+  min-height: 48px; border-radius: 999px; border: 0; cursor: pointer;
+  background: #1d6fe0; color: #ffffff; font-size: 16px; font-weight: 900;
+}
+.zsv-primary:disabled { background: #b8c4d6; cursor: not-allowed; }
+.zsv-later {
+  min-height: 40px; border: 0; background: transparent; cursor: pointer;
+  color: #51607a; font-size: 14px; font-weight: 800;
+}
+.zsv-face:focus-visible, .zsv-choice:focus-visible, .zsv-primary:focus-visible,
+.zsv-later:focus-visible, .zsv-x:focus-visible {
+  outline: 3px solid #1d6fe0; outline-offset: 2px;
+}
+
+.zsv-thanks { text-align: center; padding: 8px 4px 2px; }
+.zsv-thanks-mark { font-size: 40px; margin: 0 0 6px; }
+.zsv-thanks .zsv-intro { margin-bottom: 16px; }
+.zsv-thanks .zsv-primary { width: 100%; }

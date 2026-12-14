@@ -178,6 +178,7 @@ const QuizLimitPopup = lazy(() => import('../features/subscription/components/Qu
 const MySubscriptionRoute = lazy(() => import('../features/subscription/pages/MySubscriptionRoute'))
 const UnlockSheetHost = lazy(() => import('../features/subscription/components/UnlockSheetHost'))
 const GraceRibbon = lazy(() => import('../features/subscription/components/GraceRibbon'))
+const SurveyPrompt = lazy(() => import('../components/ui/SurveyPrompt'))
 const NotFound = lazy(() => import('../components/ui/NotFound'))
 const Marketing = lazy(() => import('../features/marketing/pages/Marketing'))
 const Plans = lazy(() => import('../features/marketing/pages/Plans'))
@@ -225,6 +226,7 @@ const QuestionReviewQueue = lazy(() => import('../features/adminQuestionBank/pag
 const ImportQuestionBankPanel = lazy(() => import('../features/adminQuestionBank/pages/ImportQuestionBankPanel'))
 const FeedbackInbox = lazy(() => import('../features/adminFeedback/pages/FeedbackInbox'))
 const ReportsInbox = lazy(() => import('../features/adminFeedback/pages/ReportsInbox'))
+const SurveysAdmin = lazy(() => import('../features/adminFeedback/pages/SurveysAdmin'))
 const PaymentsPanel = lazy(() => import('../features/adminPayments/pages/PaymentsPanel'))
 const BulkGrantTrialsPanel = lazy(() => import('../features/adminTrials/pages/BulkGrantTrialsPanel'))
 const AdminLearners = lazy(() => import('../features/adminLearners/pages/AdminLearners'))
@@ -583,6 +585,11 @@ export default function App() {
       {/* Stamps presence/{uid} while a signed-in tab is in view, for the
           admin user lists' Online now (headless; no-op when signed out). */}
       <PresenceHeartbeat />
+      {/* In-app survey pop-up for learners/teachers: after 3+ minutes of use,
+          at most twice per survey, never over a quiz/exam/game (no-op for
+          admins and signed-out visitors). Surveys are written in Admin ›
+          Inbox › Surveys. */}
+      <Suspense fallback={null}><SurveyPrompt /></Suspense>
       <div id="main" tabIndex={-1}>
         <Suspense fallback={<PageLoader />}>
           <RouteErrorBoundary>
@@ -939,6 +946,7 @@ export default function App() {
           <Route path="/admin/import-questions"         element={<AdminRoute><ImportQuestionBankPanel /></AdminRoute>} />
           <Route path="/admin/feedback"                 element={<AdminRoute><FeedbackInbox /></AdminRoute>} />
           <Route path="/admin/reports"                  element={<AdminRoute><ReportsInbox /></AdminRoute>} />
+          <Route path="/admin/surveys"                  element={<AdminRoute><SurveysAdmin /></AdminRoute>} />
           <Route path="/admin/generations"              element={<AdminRoute><GenerationsAdmin /></AdminRoute>} />
           <Route path="/admin/generations/:id"          element={<AdminRoute><LibraryItemDetail /></AdminRoute>} />
           <Route path="/admin/cbc-kb"                   element={<AdminRoute><CbcKbAdmin /></AdminRoute>} />

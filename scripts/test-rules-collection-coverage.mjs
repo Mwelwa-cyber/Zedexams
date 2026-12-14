@@ -187,6 +187,11 @@ function architectureClaims(archSrc) {
  * so it must not drift behind reality in either direction.
  */
 const COVERED = [
+  // In-app surveys (2026-12): admins write surveys; each person answers once
+  // at surveyResponses/{surveyId}_{uid}, create-only, admin-listed. Client-
+  // writable, so proven rather than acknowledged.
+  'surveys',
+  'surveyResponses',
   // "Who is online now" (2026-12): owner stamps lastActiveAt with the server
   // clock, admins read, nobody deletes. Client-writable, so it is proven, not
   // acknowledged.
