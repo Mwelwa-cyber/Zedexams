@@ -89,3 +89,9 @@
 .zsv-thanks-mark { font-size: 40px; margin: 0 0 6px; }
 .zsv-thanks .zsv-intro { margin-bottom: 16px; }
 .zsv-thanks .zsv-primary { width: 100%; }
+
+/* Admin preview only: says nothing tapped is saved. */
+.zsv-preview-note {
+  margin: 0 0 12px; padding: 8px 12px; border-radius: 12px;
+  background: #fff7e0; color: #7a5200; font-size: 12.5px; font-weight: 800; line-height: 1.4;
+}
