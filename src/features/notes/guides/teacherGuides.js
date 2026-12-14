@@ -14,6 +14,16 @@
  * A note with no entry here shows "Guide coming" on the teacher page.
  */
 
+import sci_a from './data/sci_a'
+import sci_b from './data/sci_b'
+import soc_a from './data/soc_a'
+import soc_b from './data/soc_b'
+import soc_c from './data/soc_c'
+import eng_a from './data/eng_a'
+import eng_b from './data/eng_b'
+import eng_c from './data/eng_c'
+import math from './data/math'
+
 export const TEACHER_GUIDES = Object.freeze({
   g7sci_ss_1_1: {
   "noteKey": "g7sci_ss_1_1",
@@ -436,4 +446,13 @@ export const TEACHER_GUIDES = Object.freeze({
     ]
   }
 },
+  ...sci_a,
+  ...sci_b,
+  ...soc_a,
+  ...soc_b,
+  ...soc_c,
+  ...eng_a,
+  ...eng_b,
+  ...eng_c,
+  ...math,
 })
