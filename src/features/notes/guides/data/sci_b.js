@@ -1899,4 +1899,737 @@ export default {
       ]
     }
   },
+  "g7sci_n_5_4": {
+    "noteKey": "g7sci_n_5_4",
+    "title": "5.4 The Solar System",
+    "grade": "7",
+    "subject": "Integrated Science",
+    "minutesPerPeriod": 40,
+    "outcomes": [
+      "Describe the solar system and tell the Sun from its planets.",
+      "Name the eight planets in order and give a key fact about each.",
+      "Explain what causes day and night and what causes the seasons.",
+      "Compare the movements of the Earth and the Moon, and describe solar and lunar eclipses."
+    ],
+    "bigIdeas": [
+      "The Sun is a luminous star at the centre; the planets are non-luminous and reflect its light.",
+      "Day and night come from the Earth spinning; seasons come from the tilt of its axis.",
+      "A solar eclipse has the Moon in the middle; a lunar eclipse has the Earth in the middle."
+    ],
+    "keyWords": [
+      "solar system",
+      "star",
+      "luminous",
+      "non-luminous",
+      "planet",
+      "rotate",
+      "revolve",
+      "axis",
+      "tilt",
+      "satellite",
+      "eclipse",
+      "umbra",
+      "penumbra"
+    ],
+    "needs": [
+      "A torch, to be the Sun",
+      "A ball, orange or round stone, to be the Earth, and a smaller ball or stone to be the Moon",
+      "Eight cards, one for each planet, and some string or a long space for lining up",
+      "A stick or pencil pushed through the ball, to show the axis",
+      "A dark corner or a closed classroom",
+      "The learner note on a projector or phone, if you have one"
+    ],
+    "periods": [
+      {
+        "label": "Period 1",
+        "title": "The Sun and the eight planets",
+        "background": [
+          "The solar system is the Sun at the centre, the eight planets and their moons, plus comets, asteroids and constellations (as the note lists them). The Sun is a star: it makes its own light and heat, so it is luminous. Planets are non-luminous: they only reflect light from the Sun.",
+          "The eight planets in order from the Sun: Mercury, Venus, Earth, Mars, Jupiter, Saturn, Uranus, Neptune.",
+          "Key facts from the note. Mercury: closest to the Sun, smallest, no moon, shortest orbit. Venus: the brightest planet, called the morning or evening star, no moon. Earth: third from the Sun, the only planet known to support life, one moon. Mars: reddish, two small moons. Jupiter: fifth planet, the largest, many moons. Saturn: sixth, second largest, with rings of rock and ice. Uranus: seventh, very cold, third largest. Neptune: eighth and farthest, coldest, longest orbit.",
+          "Teach this with a model: learners stand in a line as the planets, in order, with the torch as the Sun. Make a sentence from the first letters of the planets so they remember the order.",
+          "Safety: never look straight at the Sun, even for a moment. Use only the torch for the model."
+        ],
+        "say": [
+          "The Sun is a star. It makes its own light, so we say it is luminous.",
+          "The planets make no light of their own. We see them because they reflect the light of the Sun.",
+          "Earth is the third planet from the Sun and the only one known to have life."
+        ],
+        "steps": [
+          {
+            "when": "Start",
+            "mins": "5 min",
+            "what": "Ask: why do we have day and night? Take a few ideas, but do not correct them yet. Tell learners that today they will build the solar system in the classroom."
+          },
+          {
+            "when": "Teach",
+            "mins": "15 min",
+            "what": "The Sun as a star at the centre, luminous. Planets as non-luminous. The eight planets in order with the key fact for each from the table in the note. Show luminous and non-luminous with a torch (luminous) and a ball (non-luminous: it only shows when the torch lights it)."
+          },
+          {
+            "when": "Do",
+            "mins": "15 min",
+            "what": "Planet line-up. Eight learners hold a planet card and stand in order from the Sun (a learner with the torch). The class asks each planet a question from the activity below. Swap and repeat."
+          },
+          {
+            "when": "Check",
+            "mins": "5 min",
+            "what": "Exit question."
+          }
+        ],
+        "ask": [
+          {
+            "q": "What is at the centre of the solar system?",
+            "a": "The Sun."
+          },
+          {
+            "q": "What is the difference between luminous and non-luminous?",
+            "a": "A luminous object makes its own light, like the Sun. A non-luminous object only reflects light, like a planet."
+          },
+          {
+            "q": "Which planet is the closest to the Sun and which is the farthest?",
+            "a": "Mercury is the closest and Neptune is the farthest."
+          },
+          {
+            "q": "Why is Earth special?",
+            "a": "It is the only planet known to support life."
+          }
+        ],
+        "activity": {
+          "title": "Which planet am I?",
+          "rows": [
+            {
+              "q": "I am closest to the Sun, the smallest planet, and I have no moon.",
+              "a": "Mercury"
+            },
+            {
+              "q": "I am the brightest planet, the morning or evening star, and I have no moon.",
+              "a": "Venus"
+            },
+            {
+              "q": "I am the third planet and the only one known to support life.",
+              "a": "Earth"
+            },
+            {
+              "q": "I am reddish and have two small moons.",
+              "a": "Mars"
+            },
+            {
+              "q": "I am the fifth planet and the largest.",
+              "a": "Jupiter"
+            },
+            {
+              "q": "I am the sixth planet and have rings of rock and ice.",
+              "a": "Saturn"
+            },
+            {
+              "q": "I am the eighth and farthest planet and the coldest.",
+              "a": "Neptune"
+            }
+          ]
+        },
+        "exit": {
+          "q": "Why can we see the planets?",
+          "a": "They reflect light from the Sun."
+        },
+        "reteach": "Use only the torch and one ball in a dark corner. Show that the ball makes no light, but shows when the torch shines on it. Say: planets are like the ball.",
+        "help": "Write the eight planet names on the board in order and let pairs read them aloud together, then match each to a key fact card.",
+        "stretch": "Venus is called a star in the morning or evening. Is it really a star? (No. It is a planet. It only looks like a bright star because it reflects the Sun’s light.)"
+      },
+      {
+        "label": "Period 2",
+        "title": "Day and night, seasons, and eclipses",
+        "background": [
+          "Day and night are caused by the Earth spinning (rotating) on its own axis every 24 hours. The side facing the Sun has day, and the other side has night.",
+          "Seasons are caused by the tilt of the Earth’s axis as it revolves around the Sun. They are not caused by the Earth’s distance from the Sun.",
+          "The Earth takes about 365¼ days (one year) to revolve around the Sun, and the extra quarter day gives a leap year every four years. The Moon is a natural satellite of the Earth and takes about 28 days to orbit it.",
+          "A solar eclipse is when the Moon comes between the Sun and the Earth and blocks the Sun’s light. It happens only at new moon. A lunar eclipse is when the Earth comes between the Sun and the Moon and the Earth’s shadow falls on the Moon. It happens only at full moon.",
+          "The umbra is the dark, total shadow in a total eclipse. The penumbra is the lighter, partial shadow in a partial eclipse.",
+          "Memory aid: day and night mean rotation (spinning); seasons mean tilt. Solar eclipse means the Moon is in the middle; lunar eclipse means the Earth is in the middle. Umbra is total (dark), penumbra is partial.",
+          "Safety: never look straight at the Sun, even during an eclipse. Use the torch and balls to model it instead."
+        ],
+        "say": [
+          "Day and night come from the spinning of the Earth. Seasons come from its tilt.",
+          "The Earth takes one year to go round the Sun, and the Moon takes about a month to go round the Earth.",
+          "In a solar eclipse the Moon is in the middle. In a lunar eclipse the Earth is in the middle."
+        ],
+        "steps": [
+          {
+            "when": "Start",
+            "mins": "5 min",
+            "what": "Quick questions: What is at the centre of the solar system? Which planet is the largest? Why can we see the planets?"
+          },
+          {
+            "when": "Teach",
+            "mins": "15 min",
+            "what": "In a dark corner, shine the torch (Sun) on a ball on a stick (Earth). Spin it slowly to show day and night. Then show the tilt and the orbit. Then use the two balls to show a solar eclipse (Moon between Sun and Earth) and a lunar eclipse (Earth between Sun and Moon). Use the diagram in the note."
+          },
+          {
+            "when": "Do",
+            "mins": "15 min",
+            "what": "Spinning or tilt? Read each statement below. Groups answer, then three learners model an eclipse with the torch and two balls."
+          },
+          {
+            "when": "Check",
+            "mins": "5 min",
+            "what": "Exit question."
+          }
+        ],
+        "ask": [
+          {
+            "q": "What causes day and night?",
+            "a": "The Earth spinning (rotating) on its axis every 24 hours."
+          },
+          {
+            "q": "What causes the seasons?",
+            "a": "The tilt of the Earth’s axis as it revolves around the Sun."
+          },
+          {
+            "q": "How long does the Earth take to go round the Sun, and the Moon to go round the Earth?",
+            "a": "The Earth takes about 365¼ days (one year). The Moon takes about 28 days."
+          },
+          {
+            "q": "What is the difference between a solar eclipse and a lunar eclipse?",
+            "a": "In a solar eclipse the Moon comes between the Sun and the Earth. In a lunar eclipse the Earth comes between the Sun and the Moon."
+          }
+        ],
+        "activity": {
+          "title": "Spinning, tilt, or eclipse?",
+          "rows": [
+            {
+              "q": "It is dark in Zambia because the Earth has turned away from the Sun. What causes this?",
+              "a": "The Earth spinning on its axis (rotation)"
+            },
+            {
+              "q": "It is hot in some months and cool in others. What causes this?",
+              "a": "The tilt of the Earth’s axis, not distance from the Sun"
+            },
+            {
+              "q": "The Moon passes between the Sun and the Earth.",
+              "a": "Solar eclipse (at new moon)"
+            },
+            {
+              "q": "The Earth’s shadow falls on the Moon.",
+              "a": "Lunar eclipse (at full moon)"
+            },
+            {
+              "q": "The dark, total shadow in an eclipse",
+              "a": "Umbra"
+            },
+            {
+              "q": "The lighter, partial shadow in an eclipse",
+              "a": "Penumbra"
+            }
+          ]
+        },
+        "exit": {
+          "q": "Explain the difference between a solar and a lunar eclipse.",
+          "a": "A solar eclipse is when the Moon comes between the Sun and the Earth. A lunar eclipse is when the Earth comes between the Sun and the Moon."
+        },
+        "reteach": "Use the torch and two balls again. Put the small ball in front of the torch and ask: whose light is blocked? Then put the Earth ball in front and ask: whose shadow?",
+        "help": "Write the pairs on the board: day and night with spinning; seasons with tilt; solar with Moon in the middle; lunar with Earth in the middle.",
+        "stretch": "A learner says it is hotter in summer because Earth is closer to the Sun. What is wrong? (Seasons are caused by the tilt of the Earth’s axis, not by distance from the Sun.)"
+      }
+    ],
+    "examples": [
+      "A torch and a ball in a dark classroom as the Sun and the Earth.",
+      "Day in Zambia while it is night on the other side of the Earth.",
+      "Hot months and cool months through the year as the Earth goes round the Sun.",
+      "The Moon, our natural satellite, taking about a month to go round the Earth.",
+      "Venus shining brightly in the sky early in the morning or in the evening."
+    ],
+    "mixups": [
+      {
+        "wrong": "Seasons are caused by the Earth’s distance from the Sun.",
+        "right": "Seasons are caused by the tilt of the Earth’s axis."
+      },
+      {
+        "wrong": "Day and night are caused by the Earth going round the Sun.",
+        "right": "Day and night are caused by the Earth spinning on its own axis every 24 hours."
+      },
+      {
+        "wrong": "Planets make their own light.",
+        "right": "Planets are non-luminous. They only reflect light from the Sun."
+      },
+      {
+        "wrong": "A solar eclipse is when the Earth’s shadow falls on the Moon.",
+        "right": "That is a lunar eclipse. In a solar eclipse the Moon comes between the Sun and the Earth."
+      },
+      {
+        "wrong": "Venus is a star because it is bright.",
+        "right": "Venus is a planet. The Sun is the star of our solar system."
+      }
+    ],
+    "answers": {
+      "quiz": [
+        { "letter": "C", "text": "Sun" },
+        { "letter": "B", "text": "star" },
+        { "letter": "B", "text": "luminous" },
+        { "letter": "B", "text": "reflect light from the Sun" },
+        { "letter": "C", "text": "Mercury" },
+        { "letter": "C", "text": "Jupiter" },
+        { "letter": "C", "text": "Earth" },
+        { "letter": "B", "text": "spinning (rotating) on its own axis" },
+        { "letter": "B", "text": "tilt of the Earth’s axis" },
+        { "letter": "C", "text": "365 1/4 days" },
+        { "letter": "B", "text": "28 days" },
+        { "letter": "A", "text": "Moon" },
+        { "letter": "B", "text": "solar eclipse" },
+        { "letter": "B", "text": "umbra" }
+      ],
+      "sectionChecks": [],
+      "quickChecks": [
+        "The Earth spinning (rotating) on its axis.",
+        "The tilt of the Earth’s axis as it orbits the Sun."
+      ]
+    }
+  },
+  "g7sci_n_5_5": {
+    "noteKey": "g7sci_n_5_5",
+    "title": "5.5 Metals and Non-metals",
+    "grade": "7",
+    "subject": "Integrated Science",
+    "minutesPerPeriod": 40,
+    "outcomes": [
+      "Give examples and uses of common metals and non-metals.",
+      "Say which materials are conductors and which are insulators.",
+      "Explain what an alloy is and name brass and bronze.",
+      "Link a material’s properties to its use."
+    ],
+    "bigIdeas": [
+      "Most metals are good conductors; most non-metals are insulators.",
+      "A material is chosen for a job because of its properties.",
+      "An alloy is a mixture, for example brass and bronze."
+    ],
+    "keyWords": [
+      "metal",
+      "non-metal",
+      "conductor",
+      "insulator",
+      "alloy",
+      "brass",
+      "bronze",
+      "galvanise",
+      "mercury",
+      "aluminium"
+    ],
+    "needs": [
+      "A cell, wires and a bulb from the circuit lesson, if you have them",
+      "Small things to test: a nail, a coin, a piece of wood, a plastic pen, a rubber band, a stone or glass piece",
+      "Cards for the metals and their uses",
+      "A cooking pot with a plastic or wooden handle, if you have one",
+      "The learner note on a projector or phone, if you have one"
+    ],
+    "periods": [
+      {
+        "label": "Period 1",
+        "title": "Metals, non-metals, conductors, insulators and alloys",
+        "background": [
+          "Substances can be classified as metals or non-metals, and their properties decide how they are used. Most metals conduct electricity and heat, so they are good conductors. Most non-metals do not, so they are insulators.",
+          "Metals and uses from the note. Aluminium: light but strong, used for aeroplane bodies, power lines, pots and foil. Copper: an excellent conductor that does not rust easily, used for cables, coins and water pipes. Iron: strong, used for tools, nails and roofing sheets, and alloyed with carbon to make steel. Zinc: coats (galvanises) iron to stop rust, and is used for battery cases. Silver: the best conductor of electricity, used for cutlery and jewellery. Gold: conducts well and does not tarnish, used for jewellery and electrical parts. Mercury: the only metal that is liquid at room temperature, used in thermometers.",
+          "Non-metals and uses: wood is strong and light, used for tool handles, fuel and building. Glass is transparent and a poor conductor, used for window panes and insulators. Plastic and rubber are light, do not rust or conduct, and make insulators on handles and wires.",
+          "An alloy is a mixture of two or more metals. Brass is copper and zinc. Bronze is copper and tin.",
+          "A cooking pot has a metal body (a good conductor, so heat gets to the food) and a plastic or wooden handle (a non-metal, so the heat does not reach your hand)."
+        ],
+        "say": [
+          "Metals let electricity and heat pass through them. Most non-metals do not.",
+          "A pot is made of metal and its handle of plastic, because we want one to carry heat and the other to stop it.",
+          "An alloy is a mixture of metals, like brass and bronze."
+        ],
+        "steps": [
+          {
+            "when": "Start",
+            "mins": "5 min",
+            "what": "Show a pot with a plastic or wooden handle, or draw one. Ask: why is the pot made of metal but the handle of plastic or wood?"
+          },
+          {
+            "when": "Teach",
+            "mins": "15 min",
+            "what": "Metals and non-metals. The table of metals and uses, the list of non-metals, then the three key terms. If you have the circuit from the last topic, test a nail, a coin, a piece of wood, a plastic pen and a rubber band: the bulb lights only with the metal ones."
+          },
+          {
+            "when": "Do",
+            "mins": "15 min",
+            "what": "Sorting. Read each item below. Groups say CONDUCTOR or INSULATOR, then match a metal to its use."
+          },
+          {
+            "when": "Check",
+            "mins": "5 min",
+            "what": "Exit question."
+          }
+        ],
+        "ask": [
+          {
+            "q": "What is the difference between a conductor and an insulator?",
+            "a": "A conductor lets electricity or heat pass through it, like most metals. An insulator does not, like most non-metals."
+          },
+          {
+            "q": "Which metal is liquid at room temperature?",
+            "a": "Mercury."
+          },
+          {
+            "q": "Which metal is the best conductor of electricity?",
+            "a": "Silver."
+          },
+          {
+            "q": "What is an alloy? Name two.",
+            "a": "A mixture of two or more metals. Brass (copper and zinc) and bronze (copper and tin)."
+          }
+        ],
+        "activity": {
+          "title": "Conductor or insulator? Which metal?",
+          "rows": [
+            {
+              "q": "A copper wire",
+              "a": "Conductor"
+            },
+            {
+              "q": "A plastic pen",
+              "a": "Insulator"
+            },
+            {
+              "q": "A rubber band",
+              "a": "Insulator"
+            },
+            {
+              "q": "A glass window pane",
+              "a": "Insulator (a poor conductor)"
+            },
+            {
+              "q": "A metal that makes thermometers",
+              "a": "Mercury"
+            },
+            {
+              "q": "A metal that coats iron to stop it rusting",
+              "a": "Zinc"
+            },
+            {
+              "q": "A light but strong metal for aeroplane bodies",
+              "a": "Aluminium"
+            }
+          ]
+        },
+        "exit": {
+          "q": "Define an alloy and give one example.",
+          "a": "An alloy is a mixture of two or more metals, for example brass (copper and zinc)."
+        },
+        "reteach": "Draw two columns on the board, CONDUCTORS (most metals) and INSULATORS (most non-metals). Add each material together as learners say where it goes.",
+        "help": "Give pairs cards with the metals and cards with their uses and let them match one at a time. Keep the table from the note in view.",
+        "stretch": "Why are electric cables made of copper but covered in plastic? (Copper is an excellent conductor so the current flows; plastic is an insulator so it keeps the current in and keeps people safe.)"
+      }
+    ],
+    "examples": [
+      "A cooking pot with a plastic handle.",
+      "Copper water pipes and electric cables.",
+      "Iron roofing sheets coated with zinc to stop rust (galvanised).",
+      "A glass window pane in a classroom.",
+      "Brass and bronze items, such as door handles, taps and statues."
+    ],
+    "mixups": [
+      {
+        "wrong": "All non-metals conduct electricity.",
+        "right": "Most non-metals are insulators. Metals are the good conductors."
+      },
+      {
+        "wrong": "An alloy is a single pure metal.",
+        "right": "An alloy is a mixture of metals, for example brass and bronze."
+      },
+      {
+        "wrong": "Gold is the best conductor of electricity.",
+        "right": "Silver is the best conductor. Gold conducts well and does not tarnish."
+      },
+      {
+        "wrong": "All metals are solid at room temperature.",
+        "right": "Mercury is a metal that is liquid at room temperature."
+      }
+    ],
+    "answers": {
+      "quiz": [
+        { "letter": "B", "text": "good conductors" },
+        { "letter": "B", "text": "insulators (bad conductors)" },
+        { "letter": "B", "text": "mercury" },
+        { "letter": "B", "text": "silver" },
+        { "letter": "B", "text": "alloy" },
+        { "letter": "B", "text": "zinc" },
+        { "letter": "B", "text": "Aluminium" },
+        { "letter": "B", "text": "zinc" },
+        { "letter": "C", "text": "Oxygen" },
+        { "letter": "B", "text": "transparent and a poor conductor" }
+      ],
+      "sectionChecks": [],
+      "quickChecks": [
+        "Mercury.",
+        "Copper and zinc."
+      ]
+    }
+  },
+  "g7sci_n_5_6": {
+    "noteKey": "g7sci_n_5_6",
+    "title": "5.6 Mining",
+    "grade": "7",
+    "subject": "Integrated Science",
+    "minutesPerPeriod": 40,
+    "outcomes": [
+      "Say what mining and an ore are, and name the two mining methods.",
+      "Name minerals mined in Zambia and give the properties of copper.",
+      "Describe how copper is extracted and refined.",
+      "Describe the benefits and the harm of mining to the environment."
+    ],
+    "bigIdeas": [
+      "Copper is Zambia’s most important mineral and highest export earner.",
+      "Copper is extracted in three stages, crushing, floatation and smelting, then refined by electrolysis.",
+      "Mining brings jobs and income but harms land, water, air and habitats."
+    ],
+    "keyWords": [
+      "mining",
+      "ore",
+      "shaft",
+      "open-cast",
+      "copper",
+      "floatation",
+      "smelting",
+      "refining",
+      "electrolysis",
+      "Copperbelt",
+      "environment"
+    ],
+    "needs": [
+      "A map of Zambia, or a drawing on the board, with the Copperbelt and Solwezi marked",
+      "A piece of copper wire or a copper coin, if you have one",
+      "Cards for the stages of extraction, to put in order",
+      "Plain paper for drawing the stages",
+      "The learner note on a projector or phone, if you have one"
+    ],
+    "periods": [
+      {
+        "label": "Period 1",
+        "title": "Minerals of Zambia and the properties of copper",
+        "background": [
+          "Mining is the process of getting mineral ores from underground. An ore is a rock that contains minerals mixed with impurities. Ores deep in the earth are mined by the shaft method, and ores near the surface by the open-cast method.",
+          "Minerals mined in Zambia, from the note: copper (the most important, mined on the Copperbelt and at Kansanshi and Lumwana in Solwezi), cobalt, iron, gold, lead, zinc, tin, coal (at Maamba), manganese and uranium. Copper is Zambia’s highest export earner. Diamond is not among the minerals mined in Zambia.",
+          "Properties of copper: a very good conductor of electricity and heat; resists corrosion, so it does not rust easily and is used in water pipes; malleable, so it can be hammered into shape; ductile, so it can be stretched into wires; shiny; and it mixes easily to form alloys such as brass and bronze.",
+          "Link the properties to uses learners know: cables and wires (conductor and ductile), water pipes (resists corrosion), coins and ornaments (shiny and can be hammered into shape)."
+        ],
+        "say": [
+          "Copper is Zambia’s most important mineral. It is mined mostly on the Copperbelt.",
+          "An ore is a rock with minerals mixed in. We have to get the metal out of it.",
+          "Each property of copper matches a use: conductor for cables, ductile for wires, resists rust for pipes."
+        ],
+        "steps": [
+          {
+            "when": "Start",
+            "mins": "5 min",
+            "what": "Ask: which minerals have you heard are mined in Zambia, and why is copper so important to our country? Write the answers on the board."
+          },
+          {
+            "when": "Teach",
+            "mins": "15 min",
+            "what": "What mining is and what an ore is. Shaft and open-cast. Then the minerals mined in Zambia on a map, and the properties of copper. Show a piece of copper wire if you have one and ask which property makes it good for wires."
+          },
+          {
+            "when": "Do",
+            "mins": "15 min",
+            "what": "Match the property to the use. Read each use below. Groups name the property of copper that makes it right for the job."
+          },
+          {
+            "when": "Check",
+            "mins": "5 min",
+            "what": "Exit question."
+          }
+        ],
+        "ask": [
+          {
+            "q": "What is mining? What is an ore?",
+            "a": "Mining is getting mineral ores from underground. An ore is a rock that contains minerals mixed with impurities."
+          },
+          {
+            "q": "Which method is used for ores deep in the earth, and which for ores near the surface?",
+            "a": "The shaft method for deep ores. The open-cast method for ores near the surface."
+          },
+          {
+            "q": "Where in Zambia is copper mined?",
+            "a": "On the Copperbelt, and at Kansanshi and Lumwana in Solwezi."
+          },
+          {
+            "q": "Give two properties of copper.",
+            "a": "Any two: a very good conductor, resists corrosion, malleable, ductile, shiny, mixes to form alloys."
+          }
+        ],
+        "activity": {
+          "title": "Which property fits the use?",
+          "rows": [
+            {
+              "q": "Copper is used for electric cables.",
+              "a": "It is a very good conductor of electricity."
+            },
+            {
+              "q": "Copper is used for water pipes.",
+              "a": "It resists corrosion, so it does not rust easily."
+            },
+            {
+              "q": "Copper is drawn out into thin wire.",
+              "a": "It is ductile (can be stretched into wires)."
+            },
+            {
+              "q": "Copper is hammered into shape.",
+              "a": "It is malleable."
+            },
+            {
+              "q": "Copper is mixed with zinc to make brass.",
+              "a": "It mixes easily to form alloys."
+            },
+            {
+              "q": "Coal is mined at which place, and which mineral is Zambia’s highest export earner?",
+              "a": "Maamba; copper"
+            }
+          ]
+        },
+        "exit": {
+          "q": "Name three minerals mined in Zambia.",
+          "a": "Any three: copper, cobalt, iron, gold, lead, zinc, tin, coal, manganese, uranium."
+        },
+        "reteach": "Hold up a piece of copper wire (or draw one). Ask: it carries electricity, bends without breaking and can be drawn thin. Which words describe that? Conductor, malleable, ductile.",
+        "help": "Give pairs a list of the properties and a list of the uses and let them draw a line from each use to its property.",
+        "stretch": "Why are water pipes made of copper and not iron? (Copper resists corrosion and does not rust easily, but iron rusts.)"
+      },
+      {
+        "label": "Period 2",
+        "title": "Extracting and refining copper, and the effects of mining",
+        "background": [
+          "Copper is extracted in three stages. Crushing: the ore is broken up and crushed into powder in a ball mill. Floatation: the powder is mixed with water and oil, air is blown through and the copper floats, giving about 96% pure copper. Smelting: the concentrate is heated in a furnace to melt and separate the copper, giving about 98% pure copper.",
+          "Refining is the last stage: it removes the remaining impurities to give 100% pure copper, using electrolysis. The impure copper is the anode and the pure copper is the cathode. Pure copper builds up on the cathode and impurities sink as sludge.",
+          "Benefits: making copper items in Zambia creates jobs, brings foreign exchange and raises government revenue.",
+          "Harm to the environment: mining destroys the landscape, clears vegetation and habitats, pollutes air, land and water (acid rain), and uses huge amounts of electricity and water.",
+          "Teach the order as a story: crush, float, smelt, then refine. Do not let learners put refining among the three extraction stages."
+        ],
+        "say": [
+          "The ore is crushed, then floated, then smelted. After that the copper is refined to make it 100 percent pure.",
+          "Electrolysis uses electricity to take the last impurities out.",
+          "Mining gives jobs and money, but it can also harm the land, the water and the air."
+        ],
+        "steps": [
+          {
+            "when": "Start",
+            "mins": "5 min",
+            "what": "Ask the Period 1 questions: what is an ore, which two methods of mining, which province is the Copperbelt in. Then ask: what do you think we do to an ore to get the copper out?"
+          },
+          {
+            "when": "Teach",
+            "mins": "15 min",
+            "what": "Draw the stages as a flow chart: crushing, floatation, smelting, refining. Give one line for each with the purity from the note. Then electrolysis: impure anode, pure cathode, sludge. End with the benefits and the harm."
+          },
+          {
+            "when": "Do",
+            "mins": "15 min",
+            "what": "Order the stages. Groups get four cards and put the stages in order, then say what happens at each. Then sort the effects below into benefits and harm."
+          },
+          {
+            "when": "Check",
+            "mins": "5 min",
+            "what": "Exit question."
+          }
+        ],
+        "ask": [
+          {
+            "q": "What are the three stages of copper extraction?",
+            "a": "Crushing, floatation and smelting."
+          },
+          {
+            "q": "Which process gives 100% pure copper?",
+            "a": "Refining, by electrolysis."
+          },
+          {
+            "q": "What happens to the impurities during electrolysis?",
+            "a": "They sink as sludge. Pure copper builds up on the cathode."
+          },
+          {
+            "q": "Give two ways in which mining harms the environment.",
+            "a": "Any two: it destroys the landscape, clears vegetation and habitats, pollutes air, land and water, and uses huge amounts of electricity and water."
+          }
+        ],
+        "activity": {
+          "title": "Stages and effects",
+          "rows": [
+            {
+              "q": "Stage 1: the ore is broken up and crushed into powder in a ball mill.",
+              "a": "Crushing"
+            },
+            {
+              "q": "Stage 2: the powder is mixed with water and oil and air is blown through, so copper floats (about 96% pure).",
+              "a": "Floatation"
+            },
+            {
+              "q": "Stage 3: the concentrate is heated in a furnace (about 98% pure).",
+              "a": "Smelting"
+            },
+            {
+              "q": "Last stage: electricity removes the remaining impurities.",
+              "a": "Refining by electrolysis (100% pure)"
+            },
+            {
+              "q": "Mining creates jobs and brings foreign exchange. Benefit or harm?",
+              "a": "Benefit"
+            },
+            {
+              "q": "Mining clears vegetation and pollutes air, land and water. Benefit or harm?",
+              "a": "Harm"
+            }
+          ]
+        },
+        "exit": {
+          "q": "State two ways mining harms the environment.",
+          "a": "It pollutes air, land and water, and it destroys vegetation and animal habitats."
+        },
+        "reteach": "Say the four words in order with a clap for each: crush, float, smelt, refine. Then ask learners which of the four gives 100 percent pure copper.",
+        "help": "Give pairs four cards with the four stage names to put in order, with the note open to check.",
+        "stretch": "Mining earns Zambia a lot of money. How could mining companies reduce the harm to the environment? (Open answer, for example: control pollution of air and water, and replant the cleared land. Look for answers that match the harms in the note.)"
+      }
+    ],
+    "examples": [
+      "Copper mines on the Copperbelt, and at Kansanshi and Lumwana in Solwezi.",
+      "Coal mined at Maamba.",
+      "Copper wire inside electric cables and copper water pipes.",
+      "Jobs for mine workers and foreign exchange earned from copper exports.",
+      "Cleared land and polluted rivers near a mine, as the harm mining can cause."
+    ],
+    "mixups": [
+      {
+        "wrong": "Diamond is one of the main minerals mined in Zambia.",
+        "right": "Diamond is not mined in Zambia. Copper is the main mineral."
+      },
+      {
+        "wrong": "Refining is one of the three stages of extraction.",
+        "right": "The three stages are crushing, floatation and smelting. Refining comes last, to reach 100% pure copper."
+      },
+      {
+        "wrong": "Smelting gives 100% pure copper.",
+        "right": "Smelting gives about 98% pure copper. Refining by electrolysis gives 100%."
+      },
+      {
+        "wrong": "Mining only brings benefits.",
+        "right": "Mining brings jobs and income but also harms land, water, air and habitats."
+      }
+    ],
+    "answers": {
+      "quiz": [
+        { "letter": "B", "text": "minerals (ores)" },
+        { "letter": "B", "text": "ore" },
+        { "letter": "B", "text": "shaft" },
+        { "letter": "C", "text": "copper" },
+        { "letter": "A", "text": "Copperbelt" },
+        { "letter": "B", "text": "Good conductor of electricity" },
+        { "letter": "B", "text": "smelting" },
+        { "letter": "D", "text": "refining" },
+        { "letter": "B", "text": "electrolysis" },
+        { "letter": "C", "text": "Diamond" },
+        { "letter": "B", "text": "pollution of air, land and water" },
+        { "letter": "B", "text": "Copperbelt" }
+      ],
+      "sectionChecks": [],
+      "quickChecks": [
+        "Crushing, floatation and smelting.",
+        "Refining by electrolysis."
+      ]
+    }
+  },
 }
