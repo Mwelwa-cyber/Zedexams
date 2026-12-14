@@ -53,9 +53,12 @@ import { streakCue } from '../../../utils/soundEffects'
 import useBackHandler from '../../../shared/hooks/useBackHandler'
 import { useGoBack } from '../../../shared/hooks/useGoBack'
 import { buildResultMessage } from '../../../shared/utils/parentShare'
+import { useAuth } from '../../../contexts/AuthContext'
+import { ReportMistakeButton } from '../../questionReports'
 import '../dailyQuiz.css'
 
 export default function DailyQuizPage() {
+  const { currentUser } = useAuth()
   const navigate = useNavigate()
   const [payload, setPayload] = useState(null)
   const [loading, setLoading] = useState(true)
@@ -257,6 +260,17 @@ export default function DailyQuizPage() {
           <span className="dq-subject">{q.subject}</span>
           <span className="dq-qnum">Question {index + 1} of {questions.length}</span>
           <SoundToggle className="dq-sound" />
+          {/* A past-paper question's id is `pp~{quizId}~{questionId}`; any
+              other id is a question-bank question. */}
+          <ReportMistakeButton
+            uid={currentUser?.uid}
+            surface="daily_quiz"
+            question={q}
+            questionNumber={index + 1}
+            chosenIndex={Number.isInteger(picked) ? picked : null}
+            context="Today's quiz"
+            bank={!String(q.id || '').startsWith('pp~')}
+          />
         </div>
         {/* Where a past-paper question came from — "From the 2019 past paper".
             A bank question has no source and shows nothing here. */}

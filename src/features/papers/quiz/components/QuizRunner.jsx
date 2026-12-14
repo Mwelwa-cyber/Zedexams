@@ -40,6 +40,7 @@ import { ExitSheet, ReviewGridSheet, SubmitSheet } from './QuizSheets'
 import { preloadImages } from '../lib/preloadImages'
 import { upcomingTickPageUrls } from '../../../../utils/tickPageCore'
 import { IconAa, IconBack, IconClock, IconFlag, IconGrid, IconNext, IconPrev } from './QuizIcons'
+import { ReportMistakeButton } from '../../../questionReports'
 
 const FONT_STEPS = [1, 1.15, 1.3, 0.9]
 
@@ -121,6 +122,9 @@ export default function QuizRunner({
   onAbandon,
   onSwitchToPractice,
   onExit,
+  // "Report a mistake": { uid, surface, quizId, context } from the page, or
+  // null for no button (guests, specs).
+  report = null,
 }) {
   const [fontStep, setFontStep] = useState(0)
   const [sheet, setSheet] = useState(null)
@@ -325,6 +329,18 @@ export default function QuizRunner({
                 <IconFlag size={13} />
                 {flags[question.id] ? 'Flagged' : 'Flag'}
               </button>
+            )}
+            {report && question && (
+              <ReportMistakeButton
+                uid={report.uid}
+                surface={report.surface}
+                quizId={report.quizId}
+                question={question}
+                questionNumber={currentIndex + 1}
+                chosenIndex={Number.isInteger(chosen) ? chosen : null}
+                context={report.context}
+                className="pq-report"
+              />
             )}
           </div>
 

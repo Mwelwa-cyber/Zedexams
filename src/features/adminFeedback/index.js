@@ -1,8 +1,11 @@
 /**
- * Public surface of the admin feedback area — the Inbox entry's two pages:
- * Suggestions at `/admin/feedback` (the `feedback` collection) and Problem
+ * Public surface of the admin feedback area — the Inbox entry's pages:
+ * Suggestions at `/admin/feedback` (the `feedback` collection), Problem
  * reports at `/admin/reports` (`contactMessages`: problem reports, support
- * messages and child safety reports), each with Echo's triage beside it.
+ * messages and child safety reports), each with Echo's triage beside it,
+ * Surveys at `/admin/surveys`, and Question reports at
+ * `/admin/question-reports` (`questionReports`: "Report a mistake" from the
+ * quiz screens; the learner button lives in src/features/questionReports).
  *
  * Migrated under docs/architecture.md Phase 4 (Wave 4, admin), following
  * docs/MIGRATION_TEMPLATE.md. A move: same page, same Firestore reads and

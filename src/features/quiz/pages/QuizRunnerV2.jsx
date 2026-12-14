@@ -65,6 +65,7 @@ import QuizReaction from '../../../shared/components/quizReaction/QuizReaction'
 import useBackHandler from '../../../shared/hooks/useBackHandler'
 import { useGoBack } from '../../../shared/hooks/useGoBack'
 import { friendlyTemplate, toFriendlyError } from '../../../utils/friendlyErrors'
+import { ReportMistakeButton } from '../../questionReports'
 
 function fmt(seconds) {
   return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`
@@ -1085,6 +1086,16 @@ export default function QuizRunnerV2() {
               <span className="zx-pill-dark zx-pill-orange">{question.marks} marks</span>
             )}
           </div>
+          <div className="flex items-center gap-2">
+          <ReportMistakeButton
+            uid={currentUser?.uid}
+            surface="quiz"
+            quizId={quizId}
+            question={question}
+            questionNumber={question.questionNumber}
+            chosenIndex={Number.isInteger(userAnswer) ? userAnswer : null}
+            context={quiz?.title || ''}
+          />
           <button
             type="button"
             onClick={() => setFlagged(current => ({ ...current, [question.id]: !current[question.id] }))}
@@ -1102,6 +1113,7 @@ export default function QuizRunnerV2() {
               <path d="M6 3h12a1 1 0 0 1 1 1v17l-7-4-7 4V4a1 1 0 0 1 1-1z" />
             </svg>
           </button>
+          </div>
         </div>
 
         {/* Legacy / null / 'above' renders the image and text as two direct

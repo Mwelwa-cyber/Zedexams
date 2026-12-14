@@ -38,6 +38,7 @@ import {
 } from '../src/shared/utils/paperTaxonomy.js'
 import { classifyForLibrary } from '../src/utils/libraryClassification.js'
 import { LIBRARY_TYPES } from '../src/config/library.js'
+import { buildReport, reportDay, reportIdFor } from '../src/shared/utils/questionReportCore.js'
 import {
   doc,
   getDoc,
@@ -50,6 +51,7 @@ import {
   serverTimestamp,
   query,
   where,
+  writeBatch,
 } from 'firebase/firestore'
 
 const __dirname = dirname(fileURLToPath(import.meta.url))
@@ -775,6 +777,84 @@ async function main() {
     await test('nobody edits or deletes an answer from the client', async () => {
       await assertFails(updateDoc(doc(learnerA, 'surveyResponses', rid('svOpen', LEARNER_A)), { answers: { q1: 1 } }))
       await assertFails(deleteDoc(doc(admin, 'surveyResponses', rid('svOpen', LEARNER_A))))
+    })
+  }
+
+  // ── questionReports + questionReportQuota ("Report a mistake") ─
+  // A learner reports a quiz question once, at an id derived from their uid
+  // and the question, in the SAME batch as a +1 on their daily quota (max 20).
+  // Only admins list reports or change their status.
+  section('questionReports — one report per learner per question, quota in the same batch')
+  {
+    const PATH = 'quizzes/qzR/questions/q1'
+    const PATH2 = 'quizzes/qzR/questions/q2'
+    const today = reportDay(Date.now())
+    const report = (uid, path, extra = {}) => ({
+      ...buildReport({ uid, surface: 'past_paper', questionPath: path, reason: 'wrong_answer', note: 'B is right',
+        questionNumber: 4, questionText: 'What is 2+2?', options: ['3', '4'], chosenIndex: 0, context: 'Paper 1' }),
+      createdAt: serverTimestamp(),
+      ...extra,
+    })
+    const send = (db, uid, path, quota, extra = {}) => {
+      const b = writeBatch(db)
+      b.set(doc(db, 'questionReports', reportIdFor(uid, path)), report(uid, path, extra))
+      b.set(doc(db, 'questionReportQuota', uid), quota)
+      return b.commit()
+    }
+
+    await test('a learner reports a question with a quota bump, and sees only their own', async () => {
+      await assertSucceeds(send(learnerA, LEARNER_A, PATH, { day: today, count: 1 }))
+      await assertSucceeds(getDoc(doc(learnerA, 'questionReports', reportIdFor(LEARNER_A, PATH))))
+      // "Already reported?" works on a report that does not exist yet.
+      await assertSucceeds(getDoc(doc(learnerA, 'questionReports', reportIdFor(LEARNER_A, PATH2))))
+      await assertFails(getDoc(doc(learnerB, 'questionReports', reportIdFor(LEARNER_A, PATH))))
+      await assertFails(getDocs(collection(learnerA, 'questionReports')))
+      await assertSucceeds(getDocs(collection(admin, 'questionReports')))
+    })
+    await test('the same learner cannot report the same question twice', async () => {
+      await assertFails(send(learnerA, LEARNER_A, PATH, { day: today, count: 2 }))
+    })
+    await test('a report without the quota bump, or with a wrong count, is refused', async () => {
+      await assertFails(setDoc(doc(learnerA, 'questionReports', reportIdFor(LEARNER_A, PATH2)), report(LEARNER_A, PATH2)))
+      await assertFails(send(learnerA, LEARNER_A, PATH2, { day: today, count: 1 }))
+      await assertFails(send(learnerA, LEARNER_A, PATH2, { day: today, count: 3 }))
+      await assertSucceeds(send(learnerA, LEARNER_A, PATH2, { day: today, count: 2 }))
+    })
+    await test('a report for someone else, under a mismatched id, or with made-up values is refused', async () => {
+      const P = 'quizzes/qzR/questions/q3'
+      await assertFails(send(learnerB, LEARNER_A, P, { day: today, count: 1 }))
+      const b = writeBatch(learnerB)
+      b.set(doc(learnerB, 'questionReports', reportIdFor(LEARNER_B, 'quizzes/other/questions/q9')), report(LEARNER_B, P))
+      b.set(doc(learnerB, 'questionReportQuota', LEARNER_B), { day: today, count: 1 })
+      await assertFails(b.commit())
+      await assertFails(send(learnerB, LEARNER_B, P, { day: today, count: 1 }, { reason: 'rude' }))
+      await assertFails(send(learnerB, LEARNER_B, P, { day: today, count: 1 }, { status: 'fixed' }))
+      await assertFails(send(learnerB, LEARNER_B, P, { day: today, count: 1 }, { note: 'x'.repeat(301) }))
+      await assertFails(send(learnerB, LEARNER_B, P, { day: today, count: 1 }, { email: 'a@b.c' }))
+      await assertFails(send(learnerB, LEARNER_B, 'users/x', { day: today, count: 1 }))
+      await assertFails(send(guest, 'nobody', P, { day: today, count: 1 }))
+      await assertSucceeds(send(learnerB, LEARNER_B, P, { day: today, count: 1 }))
+    })
+    await test('the daily quota stops at 20 and cannot be reset or edited by anyone else', async () => {
+      await testEnv.withSecurityRulesDisabled(async (ctx) => {
+        await setDoc(doc(ctx.firestore(), 'questionReportQuota', TEACHER_A), { day: today, count: 20 })
+      })
+      await assertFails(send(teacherA, TEACHER_A, 'questionBank/bq1', { day: today, count: 21 }))
+      await assertFails(setDoc(doc(teacherA, 'questionReportQuota', TEACHER_A), { day: today, count: 1 }))
+      await assertFails(setDoc(doc(teacherA, 'questionReportQuota', TEACHER_A), { day: today - 1, count: 1 }))
+      await assertFails(setDoc(doc(learnerA, 'questionReportQuota', TEACHER_A), { day: today, count: 1 }))
+      await assertFails(getDoc(doc(learnerA, 'questionReportQuota', TEACHER_A)))
+      await assertSucceeds(getDoc(doc(teacherA, 'questionReportQuota', TEACHER_A)))
+    })
+    await test('only admins change a report, and only its status', async () => {
+      const id = reportIdFor(LEARNER_A, PATH)
+      await assertSucceeds(updateDoc(doc(admin, 'questionReports', id), { status: 'fixed', resolvedAt: serverTimestamp(), resolvedBy: ADMIN }))
+      await assertFails(updateDoc(doc(admin, 'questionReports', id), { status: 'deleted' }))
+      await assertFails(updateDoc(doc(admin, 'questionReports', id), { note: 'edited' }))
+      await assertFails(updateDoc(doc(admin, 'questionReports', id), { status: 'open', resolvedBy: 'someone_else' }))
+      await assertFails(updateDoc(doc(learnerA, 'questionReports', id), { status: 'dismissed' }))
+      await assertFails(deleteDoc(doc(learnerA, 'questionReports', id)))
+      await assertFails(deleteDoc(doc(learnerA, 'questionReportQuota', LEARNER_A)))
     })
   }
 
