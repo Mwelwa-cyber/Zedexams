@@ -669,6 +669,8 @@ service cloud.firestore {
         // "Your plan is ending" email stamps — written only by the
         // planEndingReminderEmails cron (admin SDK).
         && incoming().get('planEndingRemindersSent', null) == null
+        && incoming().get('planEndingReminderLog', null) == null
+        && incoming().get('planEndingReminderLastAt', null) == null
         // The existing-teacher trial OFFER (functions/teacherTrial/
         // existingTeacherOffer.js) — an audit/display object written only by
         // the backfill script (eligibility mark) and the
@@ -834,8 +836,9 @@ service cloud.firestore {
           'teacherTrialEndsAt', 'teacherTrialStartedAt', 'teacherTrialReminderSentAt',
           // Which "your plan is ending" emails were sent — written only by
           // the planEndingReminderEmails cron (admin SDK). Blocked so a
-          // tampered client cannot fake or clear the record.
-          'planEndingRemindersSent',
+          // tampered client cannot fake or clear the record. The log and
+          // its time feed the admin Plan reminders page.
+          'planEndingRemindersSent', 'planEndingReminderLog', 'planEndingReminderLastAt',
           // The existing-teacher trial offer record — written ONLY by the
           // backfill script (eligibility mark) and
           // activateExistingTeacherTrialOffer (claim), both admin SDK. A

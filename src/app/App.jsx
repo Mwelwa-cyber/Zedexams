@@ -230,6 +230,7 @@ const ReportsInbox = lazy(() => import('../features/adminFeedback/pages/ReportsI
 const SurveysAdmin = lazy(() => import('../features/adminFeedback/pages/SurveysAdmin'))
 const QuestionReports = lazy(() => import('../features/adminFeedback/pages/QuestionReports'))
 const PaymentsPanel = lazy(() => import('../features/adminPayments/pages/PaymentsPanel'))
+const PlanRemindersPanel = lazy(() => import('../features/adminPayments/pages/PlanRemindersPanel'))
 const BulkGrantTrialsPanel = lazy(() => import('../features/adminTrials/pages/BulkGrantTrialsPanel'))
 const AdminLearners = lazy(() => import('../features/adminLearners/pages/AdminLearners'))
 const AdminLearnerProfile = lazy(() => import('../features/adminLearners/pages/AdminLearnerProfile'))
@@ -996,6 +997,7 @@ export default function App() {
           <Route path="/admin/results"                  element={<AdminRoute><AdminResults /></AdminRoute>} />
           <Route path="/admin/payments"                 element={<AdminRoute><PaymentsPanel /></AdminRoute>} />
           <Route path="/admin/demo-trials"              element={<AdminRoute><BulkGrantTrialsPanel /></AdminRoute>} />
+          <Route path="/admin/plan-reminders"           element={<AdminRoute><PlanRemindersPanel /></AdminRoute>} />
           {/* The admin copies of five teacher studios were removed (2026-12):
               nothing linked to them, and "Teacher view" opens the same
               studios. Each old address now redirects to its teacher studio,

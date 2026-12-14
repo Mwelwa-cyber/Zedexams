@@ -19,13 +19,20 @@
  *   • `planEndingRemindersSent.<key>` is stamped on the EXPIRING account only
  *     after a successful send, so a step is never emailed twice and a failed
  *     send is retried by the next run while that step's window is open.
+ *   • every sent, failed or skipped reminder is also written to
+ *     `planEndingReminderLog.<key>` ({status, to, at, reason|code}) with
+ *     `planEndingReminderLastAt`, so the admin Plan reminders page
+ *     (/admin/plan-reminders) can list them newest first. Outcome only: no
+ *     address, no email text, no error message.
  *
  * `db` and `transporter` are injectable so the runner is tested with fakes —
  * no real email is sent by the tests.
  */
 
-const {resolvePlanEndingReminders, buildPlanEndingEmail, reminderQueryWindow} =
-  require("./planEndingReminderCore");
+const {
+  resolvePlanEndingReminders, buildPlanEndingEmail, reminderQueryWindow,
+  planEndingLogEntry, SKIP_REASON,
+} = require("./planEndingReminderCore");
 const {emailEnabled} = require("./notificationPrefsCore");
 const {normalizeTeacherPlan} = require("../teacherTools/teacherPlans");
 
@@ -108,6 +115,19 @@ async function runPlanEndingReminderEmails(deps = {}) {
     for (const d of docs) byId.set(d.id, d);
   }
 
+  // One write per outcome: the admin log entry, the "last touched" time the
+  // admin page sorts by, and (for a send) the dedupe stamp.
+  async function record(doc, r, entry, extra = {}) {
+    const at = FieldValue.serverTimestamp();
+    await doc.ref.update({
+      ...extra,
+      [`planEndingReminderLog.${r.key}`]: {...entry, at},
+      planEndingReminderLastAt: at,
+    }).catch((err) => {
+      console.warn("[planEndingReminderEmails] record failed", doc.id, r.key, err?.message);
+    });
+  }
+
   for (const doc of byId.values()) {
     summary.checked += 1;
     const data = doc.data() || {};
@@ -121,8 +141,18 @@ async function runPlanEndingReminderEmails(deps = {}) {
         recipient = g && g.exists ? (g.data() || {}) : null;
       }
       const to = recipient ? cleanEmail(recipient.email) : "";
-      if (!to || !transporter || !emailEnabled(recipient.notificationPrefs, "payments")) {
+      if (!transporter) {
+        // A missing SMTP secret is a set-up problem, not this person's:
+        // count it, but write nothing on their account.
         summary.skipped += 1;
+        continue;
+      }
+      if (!to || !emailEnabled(recipient.notificationPrefs, "payments")) {
+        summary.skipped += 1;
+        await record(doc, r, planEndingLogEntry({
+          status: "skipped", guardianRouted: r.guardianRouted,
+          reason: to ? SKIP_REASON.EMAILS_OFF : SKIP_REASON.NO_EMAIL,
+        }));
         continue;
       }
 
@@ -143,14 +173,15 @@ async function runPlanEndingReminderEmails(deps = {}) {
       } catch (err) {
         console.warn("[planEndingReminderEmails] send failed", doc.id, r.key, err?.message);
         summary.failed += 1;
+        await record(doc, r, planEndingLogEntry({
+          status: "failed", guardianRouted: r.guardianRouted, err,
+        }));
         continue;
       }
       summary.sent += 1;
       // Stamp only after the send — see the header.
-      await doc.ref.update({
+      await record(doc, r, planEndingLogEntry({status: "sent", guardianRouted: r.guardianRouted}), {
         [`planEndingRemindersSent.${r.key}`]: FieldValue.serverTimestamp(),
-      }).catch((err) => {
-        console.warn("[planEndingReminderEmails] stamp failed", doc.id, r.key, err?.message);
       });
     }
   }

@@ -258,8 +258,28 @@ function buildPlanEndingEmail({
   return {subject, text, html};
 }
 
+// ── Admin log entry ─────────────────────────────────────────────────────────
+// What the runner records on the expiring account for each reminder it acts
+// on, so the admin "Plan reminders" page can show what happened. It holds the
+// outcome only: no address, no email text, no error message (an SMTP message
+// can quote the address). `code` is a short SMTP/transport code at most.
+const SKIP_REASON = Object.freeze({NO_EMAIL: "no_email", EMAILS_OFF: "emails_off"});
+
+function planEndingLogEntry({status, guardianRouted, reason, err} = {}) {
+  const entry = {status, to: guardianRouted ? "parent" : "self"};
+  if (status === "skipped" && reason) entry.reason = reason;
+  if (status === "failed") {
+    const raw = err && (err.responseCode || err.code);
+    const code = raw == null ? "" : String(raw).slice(0, 20);
+    entry.code = /^[A-Za-z0-9_]+$/.test(code) ? code : "error";
+  }
+  return entry;
+}
+
 module.exports = {
   STEP,
+  SKIP_REASON,
+  planEndingLogEntry,
   lusakaDayNumber,
   lusakaDayKey,
   reminderQueryWindow,

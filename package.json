@@ -587,6 +587,7 @@
     "test:ai-service": "node functions/aiService.test.js",
     "test:subscription-expiry-reminder": "node functions/notifications/subscriptionExpiryReminderCore.test.js",
     "test:plan-ending-reminder": "node functions/notifications/planEndingReminderCore.test.js",
+    "test:plan-reminder-log": "node src/features/adminPayments/lib/planReminderLog.test.js",
     "test:ops-alert": "node functions/opsAlert.test.js",
     "test:ops-alert-recipients": "node functions/opsAlertRecipients.test.js",
     "test:admin-bootstrap": "node functions/security/adminBootstrapCore.test.js",

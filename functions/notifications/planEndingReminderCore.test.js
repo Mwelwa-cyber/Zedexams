@@ -12,6 +12,7 @@
 const assert = require("node:assert");
 const {
   STEP, planEndingStep, resolvePlanEndingReminders, buildPlanEndingEmail, reminderQueryWindow,
+  planEndingLogEntry,
 } = require("./planEndingReminderCore");
 const {runPlanEndingReminderEmails} = require("./planEndingEmails");
 
@@ -94,6 +95,15 @@ ok("teacher trial → nothing (it has its own email)",
     resolvePlanEndingReminders({uid: "t1", data: teacher({teacherPlan: "trial"}), nowMs: NOW}).length === 0);
 ok("teacher on Free → nothing",
     resolvePlanEndingReminders({uid: "t1", data: teacher({teacherPlan: "free"}), nowMs: NOW}).length === 0);
+
+// ── planEndingLogEntry ────────────────────────────────────────────────────
+ok("log entry: sent to self", JSON.stringify(planEndingLogEntry({status: "sent"})) ===
+    JSON.stringify({status: "sent", to: "self"}));
+ok("log entry: SMTP response code kept", planEndingLogEntry({status: "failed", err: {responseCode: 550}}).code === "550");
+ok("log entry: odd code becomes 'error'",
+    planEndingLogEntry({status: "failed", err: {code: "bad code: x@y.z"}}).code === "error");
+ok("log entry: skipped keeps its reason",
+    planEndingLogEntry({status: "skipped", reason: "no_email", guardianRouted: true}).reason === "no_email");
 
 // ── buildPlanEndingEmail ──────────────────────────────────────────────────
 let e = buildPlanEndingEmail({kind: "teacher", step: STEP.D3, daysLeft: 3, expiryMs: endsOn(3),
@@ -187,9 +197,22 @@ function fakeDb(users) {
   ok("email turned off in settings → skipped", summary.skipped === 1);
   ok("the child is not emailed", !to.includes("kid@example.com"));
   ok("summary counts sends", summary.sent === 3 && summary.failed === 0);
+  const sendStamps = db.updates.filter((u) => Object.keys(u.patch).some((k) => k.startsWith("planEndingRemindersSent.")));
   ok("each send is stamped on the expiring account",
-      db.updates.length === 3 &&
-      db.updates.some((u) => u.id === "kid" && u.patch["planEndingRemindersSent.learner_20261217_d3"] === "SERVER_TS"));
+      sendStamps.length === 3 &&
+      sendStamps.some((u) => u.id === "kid" && u.patch["planEndingRemindersSent.learner_20261217_d3"] === "SERVER_TS"));
+  const kidLog = db.updates.find((u) => u.id === "kid").patch["planEndingReminderLog.learner_20261217_d3"];
+  ok("a parent-routed send is logged as sent to the parent",
+      kidLog && kidLog.status === "sent" && kidLog.to === "parent" && kidLog.at === "SERVER_TS");
+  ok("each logged account gets a last-reminder time for the admin page",
+      db.updates.every((u) => u.patch.planEndingReminderLastAt === "SERVER_TS"));
+  const offLog = db.updates.find((u) => u.id === "l2");
+  ok("email turned off → logged as skipped, not stamped as sent",
+      offLog && offLog.patch["planEndingReminderLog.learner_20261217_d3"].status === "skipped" &&
+      offLog.patch["planEndingReminderLog.learner_20261217_d3"].reason === "emails_off" &&
+      !Object.keys(offLog.patch).some((k) => k.startsWith("planEndingRemindersSent.")));
+  ok("the log never holds an address or email text",
+      !JSON.stringify(db.updates).includes("@"));
 
   // A failed send is not stamped, so the next run tries again.
   const db2 = fakeDb({l1: learner()});
@@ -199,7 +222,18 @@ function fakeDb(users) {
       throw new Error("smtp down");
     }},
   });
-  ok("failed send → counted, not stamped", s2.failed === 1 && db2.updates.length === 0);
+  ok("failed send → counted, not stamped as sent", s2.failed === 1 &&
+      !db2.updates.some((u) => Object.keys(u.patch).some((k) => k.startsWith("planEndingRemindersSent."))));
+  const failLog = db2.updates[0] && db2.updates[0].patch["planEndingReminderLog.learner_20261217_d3"];
+  ok("failed send → logged as failed with no error message",
+      failLog && failLog.status === "failed" && failLog.code === "error" && !("message" in failLog));
+
+  // No SMTP set up → nothing written on anyone's account.
+  const db3 = fakeDb({l1: learner()});
+  const s3 = await runPlanEndingReminderEmails({
+    now: new Date(NOW), db: db3, Timestamp: db3.Timestamp, FieldValue: db3.FieldValue,
+  });
+  ok("no sender set up → skipped, nothing written", s3.skipped === 1 && db3.updates.length === 0);
 
   console.log(`planEndingReminderCore: ${passed} passed`);
 })().catch((err) => {
