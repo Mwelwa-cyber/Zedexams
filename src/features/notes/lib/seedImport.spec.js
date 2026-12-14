@@ -154,7 +154,8 @@ describe('importGrade7Seed — old flat notes stay as they are', () => {
     const s = seedSummary()
     expect(s.notes).toBeGreaterThanOrEqual(3)
     expect(s.oldNotes).toBeGreaterThan(0)
-    expect(s.notes + s.oldNotes).toBe(70)
+    // 70 Grade 7 notes + 2 Grade 4 new-curriculum notes.
+    expect(s.notes + s.oldNotes).toBe(72)
   })
 })
 
@@ -225,5 +226,40 @@ describe('importGrade7Seed — rewritten question banks', () => {
 
     expect(eventFor(d, DIGESTION)).toMatchObject({ status: 'skipped' })
     expect(d.updateQuiz).not.toHaveBeenCalledWith('quiz-existing', expect.anything())
+  })
+})
+
+describe('importGrade7Seed — Grade 4 new-curriculum notes', () => {
+  it('creates and publishes the Grade 4 notes with their quizzes', async () => {
+    const { default: g4 } = await import('../seed/grade4Seed.json')
+    const d = deps({})
+    await importGrade7Seed(d)
+    const created = d.createNote.mock.calls.map((c) => c[0])
+    for (const n of g4.notes) {
+      const c = created.find((x) => x.seedKey === n.seedKey)
+      expect(c, n.seedKey).toBeTruthy()
+      expect(c.grade).toBe('4')
+      expect(c.subject).toBe('Integrated Science')
+      const quiz = c.blocks.find((b) => b.type === 'quiz')
+      expect(quiz.quizId).toBe('quiz-new')
+    }
+    const quizTitles = d.createQuiz.mock.calls.map((c) => c[0])
+    expect(quizTitles.some((q) => q.grade === '4' && q.questionCount === 10)).toBe(true)
+  })
+
+  it('keeps the Grade 4 quizzes out of the learner quiz library (teachers only)', async () => {
+    const d = deps({})
+    await importGrade7Seed(d)
+    const quizzes = d.createQuiz.mock.calls.map((c) => c[0])
+    const g4 = quizzes.filter((q) => q.grade === '4')
+    const g7 = quizzes.filter((q) => q.grade === '7')
+    expect(g4.length).toBeGreaterThan(0)
+    // Published, so a teacher can open it; not 'practice', so no learner list shows it.
+    for (const q of g4) {
+      expect(q.isPublished).toBe(true)
+      expect(q.quizType).toBeNull()
+    }
+    expect(g7.length).toBeGreaterThan(0)
+    for (const q of g7) expect(q.quizType).toBe('practice')
   })
 })

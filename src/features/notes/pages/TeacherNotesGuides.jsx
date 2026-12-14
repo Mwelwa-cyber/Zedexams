@@ -26,7 +26,7 @@
  */
 import { useEffect, useMemo, useState } from 'react'
 import SeoHelmet from '../../../shared/components/SeoHelmet'
-import { LEARNER_GRADES } from '../../../config/curriculum'
+import { LEARNER_GRADES, TEACHER_ONLY_NOTE_GRADES, isTeacherOnlyNoteGrade } from '../../../config/curriculum'
 import { fetchLearnerNotes } from '../lib/firestore'
 import { isReaderNote } from '../reader/readerCore'
 import BlocksPreview from '../reader/BlocksPreview'
@@ -40,7 +40,10 @@ import { DARK_TEACHER_THEME_IDS } from '../../../contexts/teacherThemeCore'
 import { useTeacherThemeValue } from '../../../contexts/teacherThemeStore'
 import '../guides/teacherGuides.css'
 
-const GRADES = LEARNER_GRADES.map(String)
+// The learner grades plus the new-curriculum grades whose notes are for
+// teachers only (TEACHER_ONLY_NOTE_GRADES), lowest first. The page opens on the
+// highest learner grade.
+const GRADES = [...new Set([...TEACHER_ONLY_NOTE_GRADES, ...LEARNER_GRADES])].sort((a, b) => a - b).map(String)
 
 // "1.1 Conversation and Polite Requests" → ['1.1', 'Conversation and …'].
 // A title with no leading section number keeps its whole text.
@@ -96,7 +99,7 @@ function PaperPicker({ value, onPick }) {
 }
 
 export default function TeacherNotesGuides() {
-  const [grade, setGrade] = useState(GRADES[GRADES.length - 1] || '7')
+  const [grade, setGrade] = useState(String(LEARNER_GRADES[LEARNER_GRADES.length - 1] || 7))
   const [state, setState] = useState({ status: 'loading', notes: [] })
   const [subject, setSubject] = useState('')
   const [selectedId, setSelectedId] = useState('')
@@ -148,7 +151,7 @@ export default function TeacherNotesGuides() {
       <div className="mb-4 flex flex-wrap gap-2" aria-label="Grade and subject">
         {GRADES.map((g) => (
           <button key={g} type="button" className="tng-chip" aria-pressed={g === grade} onClick={() => { setGrade(g); pickSubject('') }}>
-            Grade {g}
+            Grade {g}{isTeacherOnlyNoteGrade(g) ? ' · New curriculum' : ''}
           </button>
         ))}
         {groups.map((g) => (

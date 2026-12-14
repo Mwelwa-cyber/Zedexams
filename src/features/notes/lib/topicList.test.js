@@ -20,6 +20,12 @@ test('splits a numbered title into its number and name', () => {
   assert.deepEqual(splitTopicTitle('  2.10 Debate and speeches '), { number: '2.10', major: 2, minor: 10, name: 'Debate and speeches' })
 })
 
+test('a new-curriculum title numbers its sub-topic in three parts', () => {
+  assert.deepEqual(splitTopicTitle('4.1.2 The Blood Circulatory System'), { number: '4.1.2', major: 4, minor: 1, part: 2, name: 'The Blood Circulatory System' })
+  const rows = ['4.1.10 Z', '4.1.2 Blood', '4.1.1 Breathing'].map((title) => ({ title }))
+  assert.deepEqual(sortTopicRows(rows).map((r) => r.title), ['4.1.1 Breathing', '4.1.2 Blood', '4.1.10 Z'])
+})
+
 test('a title with no number keeps its whole text', () => {
   assert.deepEqual(splitTopicTitle('Conjunctions — Joining Words'), { number: null, major: null, minor: null, name: 'Conjunctions — Joining Words' })
   assert.equal(splitTopicTitle(undefined).name, '')

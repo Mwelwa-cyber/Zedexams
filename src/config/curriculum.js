@@ -83,6 +83,23 @@ export const LEARNER_GRADES = Object.freeze([7])
 export const isLearnerGrade = (grade) => LEARNER_GRADES.includes(Number(grade))
 
 /**
+ * TEACHER_ONLY_NOTE_GRADES — grades whose study notes are written for the NEW
+ * curriculum (Zambia's competence-based curriculum, CBC) and are shown on the
+ * TEACHER side only, because learner work for the grade has not started.
+ *
+ * This opens nothing on the learner side (that is `LEARNER_GRADES`). It only
+ * means
+ *   - the teacher Notes & Guides page lists the grade, and
+ *   - the admin import files each note's end quiz with no `quizType`, so the
+ *     quiz stays out of the learner quiz library and learner search (both
+ *     list `quizType == 'practice'` only) while teachers can still open it.
+ */
+export const TEACHER_ONLY_NOTE_GRADES = Object.freeze([4])
+
+/** Are this grade's notes for teachers only (not yet on the learner side)? */
+export const isTeacherOnlyNoteGrade = (grade) => TEACHER_ONLY_NOTE_GRADES.includes(Number(grade))
+
+/**
  * A grade that exists in the catalogue but has not opened to learners yet.
  * Drives the waitlist screen's "Grade 5 is coming soon" copy.
  */
