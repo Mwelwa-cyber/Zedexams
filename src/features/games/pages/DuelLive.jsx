@@ -31,7 +31,7 @@ import { useAuth } from '../../../contexts/AuthContext'
 import { duelAllowed, liveRaceAgreed, LIVE_RACE_AGREEMENT_VERSION } from '../lib/duelAccess'
 import { correctIndexFor } from '../lib/timedQuizCore'
 import { joinQueue, watchMatch, submitAnswers } from '../services/duelService'
-import { searchScreenLine } from '../lib/duelLobbyCore'
+import { QUEUE_RENEW_MS, searchScreenLine } from '../lib/duelLobbyCore'
 import { useDuelLobby } from '../hooks/useDuelLobby'
 import { playCorrect, playWrong, playWin, primeSounds } from '../lib/gameSounds'
 import SeoHelmet from '../../../shared/components/SeoHelmet'
@@ -62,8 +62,20 @@ export default function DuelLive() {
   const cancelRef = useRef(() => {})
   const matchUnsubRef = useRef(() => {})
 
+  // A learner who keeps waiting renews their queue entry every
+  // QUEUE_RENEW_MS. The matcher ignores entries older than its 2-minute TTL,
+  // so without this a learner who waited longer could never be matched, and
+  // the "someone wants to race" pop-up stopped advertising them.
+  const [searchRound, setSearchRound] = useState(0)
+  useEffect(() => {
+    if (screen !== 'search') return undefined
+    const t = setInterval(() => setSearchRound((r) => r + 1), QUEUE_RENEW_MS)
+    return () => clearInterval(t)
+  }, [screen])
+
   // Queue on mount; the cancel function doubles as leave-queue on unmount
-  // so a closed page never strands a ghost entry.
+  // so a closed page never strands a ghost entry. Each renewal (searchRound)
+  // leaves and re-joins, which also asks the matcher again.
   useEffect(() => {
     if (!challengesAllowed || !uid || !grade || !agreed) return undefined
     if (screen !== 'search') return undefined
@@ -83,7 +95,7 @@ export default function DuelLive() {
     })
     cancelRef.current = cancel
     return cancel
-  }, [challengesAllowed, uid, grade, agreed, screen])
+  }, [challengesAllowed, uid, grade, agreed, screen, searchRound])
 
   useEffect(() => () => matchUnsubRef.current(), [])
 

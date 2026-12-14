@@ -40,7 +40,7 @@ import { PAGE_WIDTH, learnerPageWidth } from '../lib/learnerPageWidth'
 // learners — no request, no banner, and the chunk is never fetched.
 const DeletionPendingBanner = lazy(() => import('./DeletionPendingBanner'))
 
-// "A learner in your grade is ready to race" — the live-challenge nudge.
+// "A learner in your grade wants to race you" — the live-challenge pop-up.
 // In the shell so it can reach a learner on Home, Notes or Papers, and never
 // over a quiz, paper or race (those screens are outside the shell). It
 // renders nothing unless a same-grade learner is actually waiting.

@@ -4,6 +4,7 @@ import {
   NUDGE_MIN_GAP_MS,
   NUDGE_SNOOZE_MS,
   ONLINE_STALE_MS,
+  QUEUE_RENEW_MS,
   QUEUE_TTL_MS,
   WAITING_FRESH_MS,
   dayKey,
@@ -14,6 +15,7 @@ import {
   logSnoozed,
   normalizeNudgeLog,
   nudgeQuietPath,
+  othersWaiting,
   prefsAllowNudge,
   searchScreenLine,
   shouldNudge,
@@ -123,12 +125,32 @@ describe('the nudge', () => {
     expect(shouldNudge({ ...ok, view: { waitingNow: 0, othersOnline: 9 } })).toBe(false)
   })
 
-  it('stays away from the games hub and the race itself', () => {
-    expect(nudgeQuietPath('/games')).toBe(true)
-    expect(nudgeQuietPath('/games/')).toBe(true)
+  it('stays away from the race screens, but shows on the games hub', () => {
     expect(nudgeQuietPath('/games/duel/live')).toBe(true)
+    expect(nudgeQuietPath('/games/duel')).toBe(true)
+    expect(nudgeQuietPath('/games/duel/')).toBe(true)
+    expect(nudgeQuietPath('/games')).toBe(false)
+    expect(nudgeQuietPath('/games/')).toBe(false)
+    expect(nudgeQuietPath('/games/duelling-words')).toBe(false)
     expect(nudgeQuietPath('/games/leaderboard')).toBe(false)
-    expect(shouldNudge({ ...ok, pathname: '/games' })).toBe(false)
+    expect(shouldNudge({ ...ok, pathname: '/games' })).toBe(true)
+    expect(shouldNudge({ ...ok, pathname: '/games/duel/live' })).toBe(false)
+  })
+
+  it('does not count this account’s own live queue entry', () => {
+    const view = { waitingNow: 1 }
+    expect(othersWaiting(view, null, NOW)).toBe(1)
+    expect(othersWaiting(view, { createdAtMs: NOW - 5000 }, NOW)).toBe(0)
+    expect(othersWaiting({ waitingNow: 2 }, { createdAtMs: NOW - 5000 }, NOW)).toBe(1)
+    // An old or already-matched entry of ours is not in the lobby's list.
+    expect(othersWaiting(view, { createdAtMs: NOW - WAITING_FRESH_MS - 1 }, NOW)).toBe(1)
+    expect(othersWaiting(view, { createdAtMs: NOW - 5000, matchId: 'm1' }, NOW)).toBe(1)
+    expect(othersWaiting({ waitingNow: 0 }, { createdAtMs: NOW }, NOW)).toBe(0)
+  })
+
+  it('renews a waiting learner’s queue entry before the matcher or the pop-up drop it', () => {
+    expect(QUEUE_RENEW_MS).toBeLessThan(WAITING_FRESH_MS)
+    expect(QUEUE_RENEW_MS).toBeLessThan(QUEUE_TTL_MS)
   })
 
   it('never shows to an account that may not race', () => {
