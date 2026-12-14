@@ -4,6 +4,7 @@ import PageHeader from '../../../shared/components/PageHeader'
 import Card from '../../../shared/components/Card'
 import Button from '../../../shared/components/Button'
 import { useToast } from '../../../shared/components/Toast'
+import SurveySheet from '../../../components/ui/SurveySheet'
 import {
   createSurvey,
   listAllSurveys,
@@ -17,9 +18,11 @@ import {
   SURVEY_QUESTION_TYPES,
   SURVEY_QUESTION_TYPE_LABELS,
   SURVEY_RATING_LABELS,
+  hasAnyAnswer,
   starterQuestions,
   summariseResponses,
   toMs,
+  validateSurveyDraft,
 } from '../../../shared/utils/surveyCore'
 
 // In-app surveys (Admin › Inbox › Surveys). An admin writes a few short
@@ -29,6 +32,10 @@ import {
 // questions are not editable — changing them halfway would mix answers to two
 // different questions — so the controls are Close (stops the pop-up, keeps
 // the answers) and Reopen.
+//
+// Admins never get the real pop-up, so Preview draws the same sheet here —
+// for a sent survey or for the draft before it is sent. A preview saves
+// nothing, sends nothing and records no analytics event.
 
 const LABEL = 'block text-xs font-black uppercase tracking-wider theme-text-muted mb-1'
 const INPUT = 'theme-input w-full rounded-xl border theme-border px-3 py-2 text-sm'
@@ -57,6 +64,23 @@ function toPayload(draft) {
       options: q.type === 'choice' ? q.optionsText.split('\n') : undefined,
     })),
   }
+}
+
+function SurveyPreview({ survey, onClose }) {
+  const [answers, setAnswers] = useState({})
+  const [sent, setSent] = useState(false)
+  return (
+    <SurveySheet
+      preview
+      survey={survey}
+      answers={answers}
+      onAnswer={(id, value) => setAnswers((a) => ({ ...a, [id]: value }))}
+      canSend={hasAnyAnswer(survey, answers)}
+      sent={sent}
+      onSend={() => setSent(true)}
+      onClose={onClose}
+    />
+  )
 }
 
 function Bar({ value, max }) {
@@ -152,6 +176,8 @@ export default function SurveysAdmin() {
   const [saving, setSaving] = useState(false)
   const [openId, setOpenId] = useState(null)
   const [busyId, setBusyId] = useState(null)
+  const [previewSurvey, setPreviewSurvey] = useState(null)
+  const closePreview = useCallback(() => setPreviewSurvey(null), [])
 
   const reload = useCallback(async () => {
     setLoading(true)
@@ -195,6 +221,16 @@ export default function SurveysAdmin() {
     } finally {
       setSaving(false)
     }
+  }
+
+  function previewDraft() {
+    const { survey } = validateSurveyDraft(toPayload(draft))
+    if (!survey.questions.length) {
+      setErrors(['Add at least one question to preview.'])
+      return
+    }
+    setErrors([])
+    setPreviewSurvey(survey)
   }
 
   async function toggleStatus(item) {
@@ -290,9 +326,12 @@ export default function SurveysAdmin() {
               {errors.map((er) => <li key={er}>{er}</li>)}
             </ul>
           )}
-          <Button type="submit" variant="primary" disabled={saving}>
-            {saving ? 'Sending…' : 'Send survey'}
-          </Button>
+          <div className="flex flex-wrap items-center gap-2">
+            <Button type="submit" variant="primary" disabled={saving}>
+              {saving ? 'Sending…' : 'Send survey'}
+            </Button>
+            <Button type="button" variant="secondary" onClick={previewDraft}>Preview</Button>
+          </div>
         </form>
       </Card>
 
@@ -320,6 +359,7 @@ export default function SurveysAdmin() {
                   <span className={`text-xs font-black px-2 py-0.5 rounded-full ${item.status === 'active' ? 'bg-green-100 text-green-700' : 'bg-gray-100 text-gray-600'}`}>
                     {item.status === 'active' ? 'Open' : 'Closed'}
                   </span>
+                  <Button size="sm" variant="ghost" onClick={() => setPreviewSurvey(item)}>Preview</Button>
                   <Button size="sm" variant="secondary" onClick={() => setOpenId(openId === item.id ? null : item.id)}>
                     {openId === item.id ? 'Hide answers' : 'See answers'}
                   </Button>
@@ -333,6 +373,8 @@ export default function SurveysAdmin() {
           ))
         )}
       </Card>
+
+      {previewSurvey && <SurveyPreview survey={previewSurvey} onClose={closePreview} />}
     </div>
   )
 }

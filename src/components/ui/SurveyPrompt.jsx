@@ -13,7 +13,7 @@
  * banner or another dialog is up, and never for admins or signed-out
  * visitors. Every question is optional; "Not now" always closes it.
  */
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { useLocation } from 'react-router-dom'
 import { useAuth } from '../../contexts/AuthContext'
 import { capture } from '../../utils/analytics'
@@ -21,10 +21,7 @@ import useConsentAnswered from '../../shared/hooks/useConsentAnswered'
 import { hasAnswered, listActiveSurveys, submitSurveyResponse } from '../../services/surveys'
 import {
   SURVEY_EVENTS,
-  SURVEY_RATING_LABELS,
-  SURVEY_TEXT_MAX,
   activeLongEnough,
-  cleanQuestions,
   hasAnyAnswer,
   isSurveyQuietPath,
   markDone,
@@ -34,10 +31,9 @@ import {
   seenStorageKey,
   surveyRoleFor,
 } from '../../shared/utils/surveyCore'
-import './surveyPrompt.css'
+import SurveySheet from './SurveySheet'
 
 const TICK_MS = 5000
-const RATING_FACES = ['😞', '🙁', '😐', '🙂', '😄']
 
 function tabVisible() {
   return typeof document === 'undefined' || document.visibilityState !== 'hidden'
@@ -79,8 +75,6 @@ export default function SurveyPrompt() {
   const [sending, setSending] = useState(false)
   const [error, setError] = useState('')
   const [sent, setSent] = useState(false)
-  const sheetRef = useRef(null)
-  const firstRef = useRef(null)
   const loadedRef = useRef(false)
 
   // 1. Count the time this tab is in view, from the moment someone who could
@@ -169,144 +163,21 @@ export default function SurveyPrompt() {
     }
   }, [candidate, sending, uid, role, answers])
 
-  useLayoutEffect(() => {
-    if (open) firstRef.current?.focus()
-  }, [open, sent])
-
-  useEffect(() => {
-    if (!open) return undefined
-    const onKey = (e) => {
-      if (e.key === 'Escape') {
-        e.stopPropagation()
-        close()
-        return
-      }
-      if (e.key !== 'Tab') return
-      const focusables = Array.from(sheetRef.current?.querySelectorAll('button, textarea') || [])
-        .filter((el) => !el.disabled)
-      if (!focusables.length) return
-      const first = focusables[0]
-      const last = focusables[focusables.length - 1]
-      if (e.shiftKey && document.activeElement === first) {
-        e.preventDefault()
-        last.focus()
-      } else if (!e.shiftKey && document.activeElement === last) {
-        e.preventDefault()
-        first.focus()
-      }
-    }
-    document.addEventListener('keydown', onKey, true)
-    return () => document.removeEventListener('keydown', onKey, true)
-  }, [open, close])
-
   if (!open || !candidate) return null
 
-  const questions = cleanQuestions(candidate.questions)
   const setAnswer = (id, value) => setAnswers((a) => ({ ...a, [id]: value }))
-  const canSend = hasAnyAnswer(candidate, answers) && !sending
 
   return (
-    <>
-      <div className="zsv-backdrop" aria-hidden="true" onClick={close} />
-      <div
-        className="zsv-sheet"
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="zsv-title"
-        ref={sheetRef}
-        data-testid="survey-prompt"
-      >
-        {sent ? (
-          <div className="zsv-thanks">
-            <p className="zsv-thanks-mark" aria-hidden="true">🎉</p>
-            <h2 id="zsv-title" className="zsv-title">Thank you!</h2>
-            <p className="zsv-intro">Your answers help us make ZedExams better.</p>
-            <button type="button" className="zsv-primary" ref={firstRef} onClick={close}>Close</button>
-          </div>
-        ) : (
-          <>
-            <div className="zsv-head">
-              <h2 id="zsv-title" className="zsv-title">{candidate.title || 'Quick question'}</h2>
-              <button type="button" className="zsv-x" aria-label="Close" onClick={close}>×</button>
-            </div>
-            {candidate.intro ? <p className="zsv-intro">{candidate.intro}</p> : null}
-            <div className="zsv-questions">
-              {questions.map((q, i) => (
-                <fieldset key={q.id} className="zsv-q">
-                  <legend className="zsv-q-text">{q.text}</legend>
-                  {q.type === 'rating' && (
-                    <div className="zsv-rating" role="radiogroup" aria-label={q.text}>
-                      {RATING_FACES.map((face, idx) => {
-                        const value = idx + 1
-                        const on = answers[q.id] === value
-                        return (
-                          <button
-                            key={value}
-                            type="button"
-                            role="radio"
-                            aria-checked={on}
-                            aria-label={SURVEY_RATING_LABELS[idx]}
-                            className={`zsv-face${on ? ' is-on' : ''}`}
-                            ref={i === 0 && idx === 0 ? firstRef : undefined}
-                            onClick={() => setAnswer(q.id, value)}
-                          >
-                            <span aria-hidden="true">{face}</span>
-                            <small>{SURVEY_RATING_LABELS[idx]}</small>
-                          </button>
-                        )
-                      })}
-                    </div>
-                  )}
-                  {q.type === 'choice' && (
-                    <div className="zsv-choices" role="radiogroup" aria-label={q.text}>
-                      {q.options.map((opt, idx) => {
-                        const on = answers[q.id] === opt
-                        return (
-                          <button
-                            key={opt}
-                            type="button"
-                            role="radio"
-                            aria-checked={on}
-                            className={`zsv-choice${on ? ' is-on' : ''}`}
-                            ref={i === 0 && idx === 0 ? firstRef : undefined}
-                            onClick={() => setAnswer(q.id, opt)}
-                          >
-                            {opt}
-                          </button>
-                        )
-                      })}
-                    </div>
-                  )}
-                  {q.type === 'text' && (
-                    <>
-                      <textarea
-                        className="zsv-text"
-                        rows={3}
-                        maxLength={SURVEY_TEXT_MAX}
-                        value={answers[q.id] || ''}
-                        ref={i === 0 ? firstRef : undefined}
-                        onChange={(e) => setAnswer(q.id, e.target.value)}
-                        aria-label={q.text}
-                        aria-describedby={`zsv-hint-${q.id}`}
-                      />
-                      <p id={`zsv-hint-${q.id}`} className="zsv-hint">
-                        Please don’t write your name or phone number.
-                      </p>
-                    </>
-                  )}
-                </fieldset>
-              ))}
-            </div>
-            {error ? <p className="zsv-error" role="alert">{error}</p> : null}
-            <div className="zsv-actions">
-              <button type="button" className="zsv-primary" disabled={!canSend} onClick={send}>
-                {sending ? 'Sending…' : 'Send'}
-              </button>
-              <button type="button" className="zsv-later" onClick={close}>Not now</button>
-            </div>
-          </>
-        )}
-      </div>
-    </>
+    <SurveySheet
+      survey={candidate}
+      answers={answers}
+      onAnswer={setAnswer}
+      canSend={hasAnyAnswer(candidate, answers) && !sending}
+      sending={sending}
+      error={error}
+      sent={sent}
+      onSend={send}
+      onClose={close}
+    />
   )
 }
