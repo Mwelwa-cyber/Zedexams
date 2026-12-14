@@ -134,20 +134,6 @@ describe('LearnerNoteRead — one note, two doorways', () => {
     expect(screen.queryByRole('region', { name: /unlock the rest of this note/i })).toBeNull()
   })
 
-  it('a new-curriculum (Grade 4) note is free: a non-paying learner meets no lock', () => {
-    mockUnlocked = false
-    mockNoteState = { note: { ...NOTE, grade: '4' }, loading: false, error: null }
-    try {
-      renderAt('/notes/note-1')
-      fireEvent.click(screen.getByRole('button', { name: /let's begin/i }))
-      fireEvent.click(screen.getByRole('button', { name: /continue/i }))
-      expect(screen.queryByRole('region', { name: /unlock the rest of this note/i })).toBeNull()
-      expect(screen.getAllByText(/new curriculum/i).length).toBeGreaterThan(0)
-    } finally {
-      mockNoteState = null
-    }
-  })
-
   it('records reading progress in Learn mode', () => {
     renderAt('/notes/note-1')
     expect(trackedNote()).toBe(NOTE)

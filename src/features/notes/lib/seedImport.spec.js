@@ -246,4 +246,20 @@ describe('importGrade7Seed — Grade 4 new-curriculum notes', () => {
     const quizTitles = d.createQuiz.mock.calls.map((c) => c[0])
     expect(quizTitles.some((q) => q.grade === '4' && q.questionCount === 10)).toBe(true)
   })
+
+  it('keeps the Grade 4 quizzes out of the learner quiz library (teachers only)', async () => {
+    const d = deps({})
+    await importGrade7Seed(d)
+    const quizzes = d.createQuiz.mock.calls.map((c) => c[0])
+    const g4 = quizzes.filter((q) => q.grade === '4')
+    const g7 = quizzes.filter((q) => q.grade === '7')
+    expect(g4.length).toBeGreaterThan(0)
+    // Published, so a teacher can open it; not 'practice', so no learner list shows it.
+    for (const q of g4) {
+      expect(q.isPublished).toBe(true)
+      expect(q.quizType).toBeNull()
+    }
+    expect(g7.length).toBeGreaterThan(0)
+    for (const q of g7) expect(q.quizType).toBe('practice')
+  })
 })

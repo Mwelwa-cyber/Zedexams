@@ -40,11 +40,6 @@
 // real state per topic (Learned / Started · N% / Not started) with the
 // learner's best score on the topic's quiz, and a labelled Save button
 // for offline in place of a bare ⬇ glyph (lib/topicList.js).
-//
-// Under the subjects sits a "New curriculum notes" shelf: the notes of
-// OPEN_NOTE_GRADES (config/curriculum.js), written for the new
-// competence-based curriculum and free for every learner whatever their
-// grade. It shows only once such a note is published.
 import { useEffect, useMemo, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import '../../../shared/styles/learnerTheme.css'
@@ -62,7 +57,7 @@ import { downloadForOffline } from '../../../offline/contentCache.js'
 import { buildNoteSearchText, isReaderNote, matchesNoteSearch, reviseMinutes } from '../reader/readerCore'
 import { coerceStudyBlocks } from '../lib/studySchema'
 import { HUB_TERMS, assignNoteTerms } from '../lib/hubTerms'
-import { NOTE_FORMAT, OPEN_NOTE_GRADES, getGradeSubjects } from '../../../config/curriculum'
+import { NOTE_FORMAT, getGradeSubjects } from '../../../config/curriculum'
 import { reportClientError } from '../../../utils/clientErrorReporting'
 import { resolveLearnerCalendar } from '../../../utils/learnerCalendar'
 import useDayKey, { dayKeyDate } from '../../../hooks/useDayKey'
@@ -105,28 +100,6 @@ const DEMO_ROW = {
   searchText: 'conjunctions joining words and but so because english',
   downloadable: false,
   term: 2,
-}
-
-/** Hub rows for the reader-format notes in `notes` (see the header). */
-function toHubRows(notes) {
-  return notes
-    .filter((n) => n.noteFormat === NOTE_FORMAT.STUDY)
-    .map((n) => ({ note: n, blocks: coerceStudyBlocks(n.blocks) }))
-    .filter(({ blocks }) => isReaderNote(blocks))
-    .map(({ note, blocks }) => ({
-      id: note.id,
-      subject: note.subject,
-      topic: note.topic,
-      rawTerm: note.term,
-      icon: subjectIcon(note.subject),
-      title: note.title,
-      minutes: reviseMinutes(blocks),
-      quizIds: quizIdsOfBlocks(blocks),
-      // Stamped on write; recomputed here for notes authored before
-      // the field existed, by the same function that stamps it.
-      searchText: note.searchText || buildNoteSearchText(note, blocks),
-      downloadable: true,
-    }))
 }
 
 /**
@@ -173,17 +146,27 @@ export function LearnerNotesList() {
   // the Subjects doorway opens. Each row is a reference (the note id)
   // plus state (progress, downloaded); nothing here can drift from the
   // note because nothing here is authored.
-  const baseRows = useMemo(() => toHubRows(allNotes), [allNotes])
-
-  // New-curriculum notes open to every learner (OPEN_NOTE_GRADES). One
-  // such grade today; a learner already in that grade meets its notes
-  // under their own subjects instead. Kept to notes that really carry the
-  // grade, in topic order (4.1.1 before 4.1.2).
-  const openGrade = OPEN_NOTE_GRADES.map(String).find((g) => g !== String(grade ?? '')) || null
-  const { allNotes: openNotes } = useLearnerNotes({ grade: openGrade })
-  const openRows = useMemo(
-    () => sortTopicRows(toHubRows(openNotes.filter((n) => String(n.grade) === openGrade))),
-    [openNotes, openGrade],
+  const baseRows = useMemo(
+    () =>
+      allNotes
+        .filter((n) => n.noteFormat === NOTE_FORMAT.STUDY)
+        .map((n) => ({ note: n, blocks: coerceStudyBlocks(n.blocks) }))
+        .filter(({ blocks }) => isReaderNote(blocks))
+        .map(({ note, blocks }) => ({
+          id: note.id,
+          subject: note.subject,
+          topic: note.topic,
+          rawTerm: note.term,
+          icon: subjectIcon(note.subject),
+          title: note.title,
+          minutes: reviseMinutes(blocks),
+          quizIds: quizIdsOfBlocks(blocks),
+          // Stamped on write; recomputed here for notes authored before
+          // the field existed, by the same function that stamps it.
+          searchText: note.searchText || buildNoteSearchText(note, blocks),
+          downloadable: true,
+        })),
+    [allNotes],
   )
 
   const readerNotes = useMemo(() => {
@@ -356,7 +339,7 @@ export function LearnerNotesList() {
   // Search reaches into the note (title, headings, key points) and runs
   // across every subject and term at once.
   const searchSections = q
-    ? [...sections, ...(openRows.length ? [{ key: 'new-curriculum', label: 'New curriculum', rows: openRows }] : [])]
+    ? sections
         .map((s) => ({ ...s, rows: s.rows.filter((r) => matchesNoteSearch(r.searchText || r.title.toLowerCase(), q)) }))
         .filter((s) => s.rows.length > 0)
     : []
@@ -432,18 +415,6 @@ export function LearnerNotesList() {
                     <span className="lhx-gc-chev" aria-hidden="true">›</span>
                   </button>
                 ))}
-              </div>
-            </section>
-          )}
-
-          {!q && openRows.length > 0 && (
-            <section className="lhx-section" aria-label="New curriculum notes">
-              <div className="lhx-section-head">
-                <h2 className="lhx-section-title">New curriculum notes</h2>
-              </div>
-              <p className="lhx-topic-sub">Grade {openGrade} notes for the new curriculum. Free for everyone.</p>
-              <div className="lhx-note-grid" style={{ display: 'grid', gap: 10 }}>
-                {openRows.map(renderRow)}
               </div>
             </section>
           )}

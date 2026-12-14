@@ -1211,7 +1211,7 @@
           "id": "pic2",
           "type": "image",
           "url": "/notes/g4-sci-4-1-2-heart.jpg",
-          "caption": "The parts of the heart",
+          "caption": "The parts of the heart. Blue arrows show oxygen-poor blood. Red arrows show oxygen-rich blood.",
           "size": "small"
         },
         {
@@ -1419,6 +1419,13 @@
         {
           "id": "pic4",
           "type": "image",
+          "url": "/notes/g4-sci-4-1-2-blood-path.gif",
+          "caption": "Blood going around the body. Red means oxygen-rich blood, blue means oxygen-poor blood.",
+          "size": "small"
+        },
+        {
+          "id": "pic5",
+          "type": "image",
           "url": "/notes/g4-sci-4-1-2-heart-beat.svg",
           "caption": "Watch the heart beat and the blood move",
           "size": "small"
@@ -1516,7 +1523,7 @@
           "text": "Your pulse rate is the number of beats in one minute."
         },
         {
-          "id": "pic5",
+          "id": "pic6",
           "type": "image",
           "url": "/notes/g4-sci-4-1-2-pulse.jpg",
           "caption": "Taking your pulse at the wrist",
@@ -2155,15 +2162,15 @@
         "image": ""
       },
       {
-        "q": "What is plasma?",
+        "q": "Which blood vessel brings oxygen-poor blood from the body into the heart?",
         "options": [
-          "A type of germ",
-          "The yellowish, watery part of blood",
-          "A chamber of the heart",
-          "A blood vessel"
+          "Aorta",
+          "Pulmonary vein",
+          "Vena cava",
+          "Pulmonary artery"
         ],
-        "answer": 1,
-        "explanation": "Plasma is the watery part of blood. The cells float in it.",
+        "answer": 2,
+        "explanation": "The vena cava brings oxygen-poor blood from the body into the right atrium.",
         "image": ""
       },
       {
@@ -2191,15 +2198,15 @@
         "image": ""
       },
       {
-        "q": "What do the valves in the heart do?",
+        "q": "Where does the pulmonary artery take blood?",
         "options": [
-          "Make blood",
-          "Fight germs",
-          "Stop blood flowing backwards",
-          "Carry oxygen"
+          "To the brain",
+          "To the lungs",
+          "To the legs",
+          "To the stomach"
         ],
-        "answer": 2,
-        "explanation": "Valves are like one-way doors.",
+        "answer": 1,
+        "explanation": "The pulmonary artery takes oxygen-poor blood from the heart to the lungs.",
         "image": ""
       },
       {

@@ -26,7 +26,7 @@
  */
 import { useEffect, useMemo, useState } from 'react'
 import SeoHelmet from '../../../shared/components/SeoHelmet'
-import { LEARNER_GRADES, OPEN_NOTE_GRADES, isOpenNoteGrade } from '../../../config/curriculum'
+import { LEARNER_GRADES, TEACHER_ONLY_NOTE_GRADES, isTeacherOnlyNoteGrade } from '../../../config/curriculum'
 import { fetchLearnerNotes } from '../lib/firestore'
 import { isReaderNote } from '../reader/readerCore'
 import BlocksPreview from '../reader/BlocksPreview'
@@ -40,10 +40,10 @@ import { DARK_TEACHER_THEME_IDS } from '../../../contexts/teacherThemeCore'
 import { useTeacherThemeValue } from '../../../contexts/teacherThemeStore'
 import '../guides/teacherGuides.css'
 
-// The learner grades plus the new-curriculum grades whose notes are open to
-// every learner (OPEN_NOTE_GRADES), lowest first. The page opens on the
+// The learner grades plus the new-curriculum grades whose notes are for
+// teachers only (TEACHER_ONLY_NOTE_GRADES), lowest first. The page opens on the
 // highest learner grade.
-const GRADES = [...new Set([...OPEN_NOTE_GRADES, ...LEARNER_GRADES])].sort((a, b) => a - b).map(String)
+const GRADES = [...new Set([...TEACHER_ONLY_NOTE_GRADES, ...LEARNER_GRADES])].sort((a, b) => a - b).map(String)
 
 // "1.1 Conversation and Polite Requests" → ['1.1', 'Conversation and …'].
 // A title with no leading section number keeps its whole text.
@@ -151,7 +151,7 @@ export default function TeacherNotesGuides() {
       <div className="mb-4 flex flex-wrap gap-2" aria-label="Grade and subject">
         {GRADES.map((g) => (
           <button key={g} type="button" className="tng-chip" aria-pressed={g === grade} onClick={() => { setGrade(g); pickSubject('') }}>
-            Grade {g}{isOpenNoteGrade(g) ? ' · New curriculum' : ''}
+            Grade {g}{isTeacherOnlyNoteGrade(g) ? ' · New curriculum' : ''}
           </button>
         ))}
         {groups.map((g) => (

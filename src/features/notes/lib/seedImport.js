@@ -6,9 +6,12 @@
 // Idempotent per note via seedKey. Each note carries its own subject/grade.
 //
 // The same button also brings in the Grade 4 new-curriculum notes
-// (seed/grade4Seed.json, OPEN_NOTE_GRADES in config/curriculum.js). They are
-// a bundle of their own so the Grade 7 bundle and its pinned counts stay as
-// they are; the two are walked as one list, Grade 7 first.
+// (seed/grade4Seed.json, TEACHER_ONLY_NOTE_GRADES in config/curriculum.js).
+// They are for teachers only: the notes are published so the teacher Notes &
+// Guides page can list them (no learner screen lists Grade 4), and their end
+// quizzes get no quizType, so they stay out of the learner quiz library. They
+// are a bundle of their own so the Grade 7 bundle and its pinned counts stay
+// as they are; the two are walked as one list, Grade 7 first.
 //
 // Reuses the app's gated write paths:
 //   - questions: standalone item → CSV row → rowToQuestion (same as /admin/import/csv)
@@ -23,6 +26,7 @@ import { rowToQuestion } from '../../../utils/csvQuizImport'
 import { isReaderNote } from '../reader/readerCore'
 import { SITE_ORIGIN } from '../../../utils/runtime'
 import { withWebNotePictures } from './noteImageCore'
+import { isTeacherOnlyNoteGrade } from '../../../config/curriculum'
 
 /**
  * Only the new interactive notes are imported.
@@ -70,6 +74,8 @@ export function buildSeedQuestions(items, topic) {
 }
 
 /** Create a published practice quiz for `note` from bundle bank `quizKey`.
+ *  A teacher-only grade's quiz gets no quizType: published (so a teacher can
+ *  open it) but outside the learner quiz library, which lists 'practice' only.
  *  Returns { quizId, count } or null when the bank yields no valid questions. */
 async function createNoteQuiz(note, quizKey, { createQuiz, saveQuestions, currentUid }) {
   const questions = buildSeedQuestions(seed.quizzes[quizKey], note.title)
@@ -81,7 +87,9 @@ async function createNoteQuiz(note, quizKey, { createQuiz, saveQuestions, curren
     totalMarks: questions.reduce((s, q) => s + (q.marks || 1), 0),
     questionCount: questions.length,
     isPublished: true, status: 'published',
-    createdBy: currentUid, quizType: 'practice', mode: 'seed_import',
+    createdBy: currentUid,
+    quizType: isTeacherOnlyNoteGrade(note.grade) ? null : 'practice',
+    mode: 'seed_import',
   })
   await saveQuestions(quizId, questions)
   return { quizId, count: questions.length }
