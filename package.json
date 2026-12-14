@@ -37,6 +37,7 @@
     "test:paper-duration-hint": "node src/features/quizEditor/lib/paperDurationHint.test.js",
     "test:image-upload-patches": "node src/features/quizEditor/lib/imageUploadPatches.test.js",
     "test:question-collapse": "node src/features/quizEditor/lib/questionCollapse.test.js",
+    "test:deferred-cards": "node src/features/quizEditor/lib/deferredCards.test.js",
     "test:paper-panel": "node src/features/quizEditor/lib/paperPanel.test.js",
     "test:paper-quiz-duration": "node src/utils/paperQuizDuration.test.js",
     "test:quiz-library-subjects": "node src/features/quiz/lib/quizLibrarySubjects.test.js",
