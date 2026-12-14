@@ -267,6 +267,14 @@ jobs:
             echo "only=firestore,storage${fn_only:+,${fn_only}}" >> "$GITHUB_OUTPUT"
           fi
 
+      # Firebase refuses a ruleset over 262,144 bytes, and firestore.rules is
+      # mostly comments. Deploy it without its full-line comments; the
+      # repository keeps them. Rewrites the CI checkout only. See
+      # scripts/deploy/firestoreRulesSize.js (test:firestore-rules-size).
+      - name: Strip comments from firestore.rules for the deploy
+        if: contains(steps.target.outputs.only, 'firestore')
+        run: node scripts/deploy/stripFirestoreRulesComments.mjs firestore.rules
+
       # Deploy once, fail fast, never trust a 0 exit code.
       #
       # Deploying the Gen 2 functions can make Cloud Functions return

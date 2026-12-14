@@ -2597,6 +2597,20 @@ silent. Three verdicts — `both` / `one` (delivered, but the redundancy is gone
 first press. Tests: `test:ops-alert`, `test:ops-alert-secrets`,
 `test:ops-alert-test`, `OpsAlertTester.spec.jsx`.
 
+### firestore.rules is deployed without its comments (2026-12-14)
+
+Firebase refuses a ruleset over **262,144 bytes**, and `firestore.rules` is
+mostly explanation (about 155 KB of full-line `//` comments). On 2026-12-14 it
+reached 264,025 bytes (#3037): the deploy failed at the rules check and Hosting,
+which waits on it, did not ship. `deploy-firebase.yml` now runs
+`scripts/deploy/stripFirestoreRulesComments.mjs` on its own checkout before
+deploying Firestore, dropping only lines that START with `//` (rules strings
+never span lines, so those are always comments; inline comments stay). The
+repository keeps every comment. `test:firestore-rules-size` fails a pull
+request once the stripped file passes 230,000 bytes, and checks the workflow
+still strips. A hand deploy of `firestore:rules` from a workstation would send
+the full file and be refused; deploy rules through CI.
+
 ### A cross-service read in a rules predicate cannot be validated by the emulator
 
 **Any rules change that adds a `firestore.get` / `firestore.exists` to a SHARED

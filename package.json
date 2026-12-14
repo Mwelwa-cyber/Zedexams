@@ -190,6 +190,7 @@
     "test:deploy-log": "node scripts/deploy/functionsDeployLog.test.js",
     "test:affected-functions": "node scripts/deploy/affectedFunctions.test.js",
     "test:storage-rules-drift": "node scripts/deploy/storageRulesDrift.test.js",
+    "test:firestore-rules-size": "node scripts/deploy/firestoreRulesSize.test.js",
     "test:visual-baseline-scope": "node scripts/visual/baselinePrScope.test.js",
     "test:visual-anchors": "node scripts/visual/anchors.test.js",
     "test:svg-rasterizer": "node src/utils/svgRasterizer.test.js",
