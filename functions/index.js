@@ -2928,6 +2928,22 @@ exports.teacherTrialExpiryReminder = onSchedule({
 }, require('./teacherTrial/expiryReminder')
     .buildTeacherTrialExpiryReminderHandler({emailSmtpUser, emailSmtpPassword}));
 
+// "Your plan is ending" emails for paid learner and teacher plans — 3 days
+// before, 1 day before and on the day the plan ends (owner request,
+// 2026-12-14). Decisions live in notifications/planEndingReminderCore.js; the
+// in-app pop-up for the same three steps is PlanEndingPopup in
+// src/features/subscription. Runs after the 08:00 in-app expiry cron.
+exports.planEndingReminderEmails = onSchedule({
+  maxInstances: 1,
+  schedule: "15 8 * * *",
+  timeZone: "Africa/Lusaka",
+  region: "us-central1",
+  timeoutSeconds: 540,
+  memory: "256MiB",
+  secrets: [emailSmtpUser, emailSmtpPassword],
+}, require('./notifications/planEndingEmails')
+    .buildPlanEndingReminderEmailsHandler({emailSmtpUser, emailSmtpPassword}));
+
 // The OPTIONAL existing-teacher trial offer — "Start Free Trial" on the
 // dashboard card (functions/teacherTrial/existingTeacherOffer.js). Grants
 // the exact same trial as teacherTrialOnUserCreated above, on demand rather

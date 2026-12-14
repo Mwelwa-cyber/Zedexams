@@ -1,0 +1,176 @@
+/**
+ * planEndingReminder — the pure decision behind the "your plan is ending"
+ * pop-up (PlanEndingPopup).
+ *
+ * The owner asked (2026-12-14) for learners and teachers to be reminded in the
+ * app, and by email, 3 days before, 1 day before and on the day a paid plan
+ * ends — once per step, never on every visit. The email side is decided by
+ * functions/notifications/planEndingReminderCore.js on Zambia's calendar; this
+ * decides the same steps on the device's own calendar (for our users the two
+ * are the same day).
+ *
+ * Steps, by calendar days left:
+ *   3 or 2 → 'd3'   (someone who first opens the app on day 2 still sees it)
+ *   1      → 'd1'
+ *   0      → 'd0'   (the day it ends, before or after the hour)
+ *
+ * Nobody is shown it whose plan is set to stop (`cancelAtPeriodEnd`), whose
+ * Google Play subscription renews by itself, whose learner plan is a Day pass,
+ * or whose plan a guardian pays for (the guardian is emailed instead — the
+ * child has no way to pay). Trials are left to their own reminders.
+ */
+import { PLANS } from '../../../engines/payment-engine/subscriptionConfig'
+import { normalizeTeacherPlan } from '../../../engines/payment-engine/teacherPlans'
+
+export const STEP = Object.freeze({ D3: 'd3', D1: 'd1', D0: 'd0' })
+export const SHOWN_KEY = 'zedexams.planEndingPopup.shown'
+
+const MS_PER_DAY = 24 * 60 * 60 * 1000
+
+function toDate(value) {
+  if (!value) return null
+  if (typeof value?.toDate === 'function') return value.toDate()
+  const d = new Date(value)
+  return Number.isNaN(d.getTime()) ? null : d
+}
+
+/** Whole local calendar days from `now` to `then` (negative if past). */
+export function calendarDaysBetween(now, then) {
+  const a = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate())
+  const b = Date.UTC(then.getFullYear(), then.getMonth(), then.getDate())
+  return Math.round((b - a) / MS_PER_DAY)
+}
+
+export function stepFor(daysLeft) {
+  if (daysLeft === 3 || daysLeft === 2) return STEP.D3
+  if (daysLeft === 1) return STEP.D1
+  if (daysLeft === 0) return STEP.D0
+  return null
+}
+
+function hasActiveLearnerFlag(p) {
+  return p.premium === true || p.isPremium === true ||
+    p.paymentStatus === 'active' || p.subscriptionStatus === 'active'
+}
+
+function teacherPlanId(profile, tier) {
+  const id = profile?.subscriptionPlan
+  if (typeof id === 'string' && PLANS[id]?.tier === tier) return id
+  return tier === 'max' ? 'max_monthly' : 'pro_monthly'
+}
+
+/**
+ * @param {object|null} profile  userProfile
+ * @param {{now?: Date}} [opts]
+ * @returns {null | {
+ *   audience: 'learner'|'teacher', step: string, daysLeft: number, ended: boolean,
+ *   expiry: Date, planWord: string, planId: string|null, planName: string|null,
+ *   priceZMW: number|null, key: string,
+ * }}
+ */
+export function resolvePlanEnding(profile, opts = {}) {
+  const now = opts.now instanceof Date ? opts.now : new Date()
+  if (!profile || typeof profile !== 'object') return null
+  if (profile.role === 'admin' || profile.role === 'superAdmin') return null
+  if (profile.cancelAtPeriodEnd === true) return null
+  if (profile.googlePlayAutoRenewing === true) return null
+
+  let audience = null
+  let expiry = null
+  let planWord = 'Pro'
+  let planId = null
+
+  if (profile.role === 'teacher') {
+    const tier = normalizeTeacherPlan(profile.teacherPlan)
+    if (tier !== 'pro' && tier !== 'max') return null
+    expiry = toDate(profile.teacherPlanExpiresAt)
+    audience = 'teacher'
+    planWord = tier === 'max' ? 'Max' : 'Pro'
+    planId = teacherPlanId(profile, tier)
+  } else {
+    if (!hasActiveLearnerFlag(profile)) return null
+    if (profile.subscriptionPlan === 'day_pass') return null
+    if (typeof profile.subscriptionGrantedByGuardian === 'string' &&
+      profile.subscriptionGrantedByGuardian.trim()) return null
+    expiry = toDate(profile.subscriptionExpiry)
+    audience = 'learner'
+    planId = typeof profile.subscriptionPlan === 'string' && PLANS[profile.subscriptionPlan]
+      ? profile.subscriptionPlan
+      : null
+  }
+  if (!expiry) return null
+
+  const daysLeft = calendarDaysBetween(now, expiry)
+  const step = stepFor(daysLeft)
+  if (!step) return null
+
+  const plan = planId ? PLANS[planId] : null
+  return {
+    audience,
+    step,
+    daysLeft,
+    ended: expiry.getTime() <= now.getTime(),
+    expiry,
+    planWord,
+    planId,
+    planName: plan?.name || null,
+    priceZMW: Number.isFinite(plan?.priceZMW) ? plan.priceZMW : null,
+    // One pop-up per step per plan end: a renewal moves the end, which makes
+    // a new key, so the next period is reminded afresh.
+    key: `${audience}:${expiry.toISOString()}:${step}`,
+  }
+}
+
+/** The words on the card, from the mock-up the owner approved. */
+export function planEndingCopy(reminder, { native = false } = {}) {
+  if (!reminder) return null
+  const { step, daysLeft, ended, expiry, planWord, audience, planName, priceZMW } = reminder
+  const heading = step === STEP.D0
+    ? (ended ? `Your ${planWord} plan ended today` : `Your ${planWord} plan ends today`)
+    : step === STEP.D1
+      ? `Your ${planWord} plan ends tomorrow`
+      : `Your ${planWord} plan ends in ${daysLeft} days`
+
+  const day = expiry.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' })
+  const time = expiry.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', hour12: false })
+  const dateLine = ended ? `Ended ${day} at ${time}` : `Ends ${day} at ${time}`
+
+  const body = audience === 'teacher'
+    ? 'Renew now to keep making schemes of work, lesson plans and tests.'
+    : 'Renew now to keep your full quizzes, past papers, notes and results.'
+
+  return {
+    heading,
+    dateLine,
+    body,
+    planName: planName || `ZedExams ${planWord}`,
+    // Google Play's sheet owns the price on Android, so the app prints none.
+    price: !native && priceZMW != null ? `K${priceZMW}` : null,
+    primary: 'Renew now',
+    secondary: 'Remind me later',
+  }
+}
+
+// ── "already shown" record (this device) ─────────────────────────────────
+
+export function readShown() {
+  try {
+    const raw = localStorage.getItem(SHOWN_KEY)
+    const list = raw ? JSON.parse(raw) : []
+    return Array.isArray(list) ? list : []
+  } catch {
+    return []
+  }
+}
+
+export function markShown(key) {
+  try {
+    const list = readShown().filter((k) => k !== key)
+    list.push(key)
+    localStorage.setItem(SHOWN_KEY, JSON.stringify(list.slice(-12)))
+  } catch { /* private mode — it may show again next visit, never twice now */ }
+}
+
+export function wasShown(key) {
+  return readShown().includes(key)
+}

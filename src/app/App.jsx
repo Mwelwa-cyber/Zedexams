@@ -177,6 +177,7 @@ const LockedFeatureModal = lazy(() => import('../features/subscription/component
 const QuizLimitPopup = lazy(() => import('../features/subscription/components/QuizLimitPopup'))
 const MySubscriptionRoute = lazy(() => import('../features/subscription/pages/MySubscriptionRoute'))
 const UnlockSheetHost = lazy(() => import('../features/subscription/components/UnlockSheetHost'))
+const PlanEndingPopup = lazy(() => import('../features/subscription/components/PlanEndingPopup'))
 const GraceRibbon = lazy(() => import('../features/subscription/components/GraceRibbon'))
 const SurveyPrompt = lazy(() => import('../components/ui/SurveyPrompt'))
 const NotFound = lazy(() => import('../components/ui/NotFound'))
@@ -1069,6 +1070,12 @@ export default function App() {
               intent moment of the day, before any value had landed, and it
               showed a price to learners who have no mobile money account. */}
           <UnlockSheetHost />
+          {/* "Your plan ends in 3 days / tomorrow / today" — for people who
+              HAVE paid, at most once per step, and only when the interruption
+              budget allows (owner request 2026-12-14). Not the deleted
+              interstitial above: that one spoke to everyone who had not paid,
+              on every visit. */}
+          <PlanEndingPopup />
         </Suspense>
       </div>
       </PlatformSettingsProvider>
