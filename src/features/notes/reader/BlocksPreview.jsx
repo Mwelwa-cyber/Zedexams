@@ -23,6 +23,11 @@
  *     how they look on the page) but tapping one does nothing here rather
  *     than opening a second copy of ReaderEngine's WordSheet.
  *
+ * `renderQuiz` (optional) replaces the quiz block's "Take the quiz" button.
+ * The teacher Notes & Guides page passes one, because teachers print the
+ * quiz and its answer key rather than sit the timed learner quiz. Without
+ * it the block renders exactly as learners see it.
+ *
  * Section numbers are assigned over level-2 headings in authored order —
  * the same rule planNoteView uses, so a heading previews as the number it
  * will carry.
@@ -31,7 +36,7 @@ import '../../../shared/styles/learnerTheme.css'
 import './reader.css'
 import ReaderBlock from './ReaderBlock'
 
-export default function BlocksPreview({ blocks = [] }) {
+export default function BlocksPreview({ blocks = [], renderQuiz = null }) {
   const list = Array.isArray(blocks) ? blocks : []
   let section = 0
 
@@ -42,6 +47,9 @@ export default function BlocksPreview({ blocks = [] }) {
           if (!block) return null
           const isSection = block.type === 'heading' && (block.level ?? 2) === 2
           if (isSection) section += 1
+          if (block.type === 'quiz' && typeof renderQuiz === 'function') {
+            return <div key={block.id || i}>{renderQuiz(block)}</div>
+          }
           return (
             <ReaderBlock
               key={block.id || i}

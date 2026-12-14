@@ -12,6 +12,7 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { guideTiming } from './guideCore'
+import TeacherQuizTools from './TeacherQuizTools'
 
 function Lines({ items, className }) {
   return (
@@ -135,7 +136,7 @@ function Answers({ answers }) {
   )
 }
 
-export default function TeacherGuideView({ guide, onOpenNote }) {
+export default function TeacherGuideView({ guide, endQuiz = null, onOpenNote }) {
   const [view, setView] = useState(0) // a period index, or 'answers'
   const { periods, minutes } = guideTiming(guide)
   const plan = guide?.periods || []
@@ -222,6 +223,8 @@ export default function TeacherGuideView({ guide, onOpenNote }) {
           <Link to="/teacher/lesson-plans/new" className="tng-btn tng-btn-primary">Make a lesson plan</Link>
           <p className="tng-muted text-[13px]">The practice quiz has {quizCount} questions. Its answers are under All answers.</p>
         </div>
+
+        {endQuiz?.quizId ? <TeacherQuizTools quizId={endQuiz.quizId} quizTitle={endQuiz.quizTitle} /> : null}
       </aside>
     </div>
   )
