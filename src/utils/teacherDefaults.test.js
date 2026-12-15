@@ -180,6 +180,13 @@ console.log('\npreferredTermYear')
 
 console.log('\nteachingCounts')
 {
+  // Sign-up subjects count when there is no Teaching Profile yet.
+  assert(teachingCounts({ subject: 'Mathematics' }).subjects === 1, 'old single sign-up subject counts')
+  assert(teachingCounts({ subject: 'Mathematics', subjects: ['Mathematics', 'Science'] }).subjects === 2, 'several sign-up subjects count')
+  assert(teachingCounts({ subjects: ['Science'], teaching: { subjects: ['science', 'History'] } }).subjects === 2, 'sign-up and legacy subjects are not double-counted')
+  assert(teachingCounts({ subjects: ['Science', 'History'] }, [{ subject: 'mathematics' }]).subjects === 1, 'a Teaching Profile still wins')
+}
+{
   const counts = teachingCounts({
     teaching: { grades: ['G5', 'G6'], subjects: ['mathematics', 'english', 'integrated_science'], streams: ['5A', '5B', '6A'] },
   })

@@ -125,7 +125,9 @@ export default function Register() {
     // teacher account type; anything else falls back to learner.
     role: searchParams.get('role') === 'teacher' ? 'teacher' : 'learner',
     province: '',
-    subject: '',
+    // Teachers tick every subject they teach, in the order picked. The first
+    // is saved as `subject` too, for readers of the old single field.
+    subjects: [],
     // Teacher only. Stored as the boolean attestation it is —
     // `ageConfirmed18Plus: true` — never as a date, because a checkbox is not
     // a birthday and recording it as one would put us back where we started.
@@ -209,6 +211,16 @@ export default function Register() {
       // Clear a field's error the moment the user starts fixing it.
       setFieldErrors(prev => (prev[field] ? { ...prev, [field]: '' } : prev))
     }
+  }
+
+  function toggleSubject(name) {
+    setForm(f => ({
+      ...f,
+      subjects: f.subjects.includes(name)
+        ? f.subjects.filter(s => s !== name)
+        : [...f.subjects, name],
+    }))
+    setFieldErrors(prev => (prev.subject ? { ...prev, subject: '' } : prev))
   }
 
   function pickRole(role) {
@@ -344,7 +356,12 @@ export default function Register() {
     if (blockedByAdultConfirmation()) return
     // Client-side validation: name the exact field, show its message inline,
     // and scroll to + focus the first offending field (spec requirement).
-    const errors = validateFields(form, buildSchema(), VALIDATION_LABELS)
+    // `subject` is validated as "at least one ticked": the first pick.
+    const errors = validateFields(
+      { ...form, subject: form.subjects[0] || '' },
+      buildSchema(),
+      VALIDATION_LABELS,
+    )
     if (hasErrors(errors)) {
       setFieldErrors(errors)
       setError('')
@@ -373,7 +390,9 @@ export default function Register() {
         form.school.trim(),
         form.role,
         {
-          ...(isTeacher ? { province: form.province, subject: form.subject } : {}),
+          ...(isTeacher
+            ? { province: form.province, subject: form.subjects[0] || '', subjects: form.subjects }
+            : {}),
           // Learners only. The age screen ran before this form and
           // resolveStep refuses to render it without an answer, so this is
           // always present on the learner path — and always absent on the
@@ -757,29 +776,51 @@ export default function Register() {
               setup wizard's first step — see buildSchema above. */}
 
           {isTeacher && (
-            <div className="grid grid-cols-2 gap-2.5">
-              <div>
-                <label htmlFor="subject" className="block text-[13px] font-medium text-[#1A1F2E] mb-1.5">Subject</label>
-                <div className="relative">
-                  <select
-                    id="subject"
-                    name="subject"
-                    value={form.subject}
-                    onChange={set('subject')}
-                    required
-                    aria-invalid={fieldErrors.subject ? 'true' : undefined}
-                    aria-describedby={fieldErrors.subject ? 'subject-error' : undefined}
-                    className={`${SELECT_CLASS} ${fieldErrors.subject ? '!border-red-500' : ''}`}
-                  >
-                    <option value="">Select subject</option>
-                    {TEACHER_SUBJECTS.map(s => <option key={s} value={s}>{s}</option>)}
-                  </select>
-                  <span className="absolute right-3 top-1/2 -translate-y-1/2 text-[#6E7280] text-[13px] pointer-events-none" aria-hidden="true">▾</span>
+            <div className="space-y-3">
+              <fieldset
+                aria-invalid={fieldErrors.subject ? 'true' : undefined}
+                aria-describedby={`subject-hint${fieldErrors.subject ? ' subject-error' : ''}`}
+              >
+                <legend className="block text-[13px] font-medium text-[#1A1F2E] mb-1">Subjects you teach</legend>
+                <p id="subject-hint" className="text-[11.5px] text-[#6E7280] mb-1.5 leading-[1.4]">
+                  Tick every subject you teach. The first one you tick is your main subject.
+                </p>
+                {form.subjects.length > 0 && (
+                  <p className="text-[12px] text-[#1A1F2E] mb-1.5 leading-[1.4]" aria-live="polite">
+                    <span className="font-semibold">Picked:</span>{' '}
+                    {form.subjects.map((s, i) => (i === 0 ? `${s} (main)` : s)).join(', ')}
+                  </p>
+                )}
+                <div
+                  className={
+                    'max-h-[200px] overflow-y-auto rounded-[10px] border-[1.5px] bg-white px-2 py-1.5 grid grid-cols-1 sm:grid-cols-2 gap-x-2 ' +
+                    (fieldErrors.subject ? 'border-red-500' : 'border-[#E4E9F0]')
+                  }
+                >
+                  {TEACHER_SUBJECTS.map((s, i) => {
+                    const id = `subject-opt-${i}`
+                    return (
+                      <label key={s} htmlFor={id} className="flex items-center gap-2 py-1.5 px-1 rounded-md cursor-pointer hover:bg-[#F6F8FB]">
+                        <input
+                          id={id}
+                          // name="subject" lets the form's "jump to the first
+                          // error" find the first box when none is ticked.
+                          name="subject"
+                          type="checkbox"
+                          value={s}
+                          checked={form.subjects.includes(s)}
+                          onChange={() => toggleSubject(s)}
+                          className="h-[17px] w-[17px] flex-shrink-0 accent-[var(--accent)]"
+                        />
+                        <span className="text-[13px] text-[#1A1F2E] leading-[1.3]">{s}</span>
+                      </label>
+                    )
+                  })}
                 </div>
                 {fieldErrors.subject && (
                   <p id="subject-error" className="text-red-600 text-[11.5px] mt-1">{fieldErrors.subject}</p>
                 )}
-              </div>
+              </fieldset>
               <div>
                 <label htmlFor="province" className="block text-[13px] font-medium text-[#1A1F2E] mb-1.5">Province</label>
                 <div className="relative">

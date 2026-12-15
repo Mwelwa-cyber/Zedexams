@@ -58,6 +58,7 @@ import { markAuthReady } from '../utils/authReadyGate'
 import { endCurrentSession } from '../services/loginSessions'
 import { AUTH_HINT_KEY, hasAuthSessionHint, setAuthSessionHint } from '../firebase/authSessionHint'
 import { disarmAuthSessionGuard } from '../firebase/authSessionGuard'
+import { cleanSubjectList } from '../utils/profileSubjects'
 import {
   shouldTryFallback,
   isContinueUrlError,
@@ -408,7 +409,14 @@ export function AuthProvider({ children }) {
     })
     if (isTeacherSignup) {
       userRecord.province = String(extras.province || '').trim()
-      userRecord.subject  = String(extras.subject  || '').trim()
+      // Teachers may pick several subjects. `subjects` keeps them all, in the
+      // order picked; `subject` stays the FIRST one so every reader written
+      // for the old single string keeps working. See utils/profileSubjects.js.
+      const subjects = cleanSubjectList(
+        Array.isArray(extras.subjects) ? extras.subjects : [extras.subject],
+      )
+      userRecord.subject  = subjects[0] || String(extras.subject || '').trim()
+      if (subjects.length > 0) userRecord.subjects = subjects
     }
 
     // Age gate + guardian consent (Play Families policy / Zambia DPA).
