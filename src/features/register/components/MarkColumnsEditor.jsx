@@ -40,12 +40,12 @@ export default function MarkColumnsEditor({ columns, setColumns, presetButton = 
         {presetButton}
       </div>
       {columns.map((c, i) => (
-        <div key={i} className="flex items-center gap-2">
-          <input className={`${inputCls} flex-1`} placeholder="Column label" value={c.label} onChange={setCol(i, 'label')} maxLength={80} />
+        <div key={i} className={`flex items-center gap-2${withTopics ? ' flex-wrap' : ''}`}>
+          <input className={`${inputCls} flex-1 min-w-0`} placeholder="Column label" value={c.label} onChange={setCol(i, 'label')} maxLength={80} />
           <span className="theme-text-muted text-xs">out of</span>
           <input className={`${inputCls} w-20`} type="number" min={1} max={1000} value={c.max} onChange={setCol(i, 'max')} />
           {withTopics && (
-            <input className={`${inputCls} flex-1 min-w-0`} placeholder="Topic (optional)" value={c.topic || ''} onChange={setCol(i, 'topic')} maxLength={80} aria-label={`Topic for ${c.label || 'column'}`} />
+            <input className={`${inputCls} order-last w-full sm:order-none sm:w-auto sm:flex-1 min-w-0`} placeholder="Topic (optional)" value={c.topic || ''} onChange={setCol(i, 'topic')} maxLength={80} aria-label={`Topic for ${c.label || 'column'}`} />
           )}
           {columns.length > 1 && (
             <button type="button" onClick={() => removeCol(i)} className="text-red-500 text-sm font-black px-1" aria-label="Remove column">×</button>

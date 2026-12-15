@@ -25,6 +25,10 @@ const GRADE_TONE = {
   'Needs Improvement': 'text-red-500',
 }
 
+// Sex comes from the class list; shown so the teacher sees boys and girls
+// while marking (the results analysis splits on it).
+const SEX_LABEL = { M: 'M', F: 'F' }
+
 function Stat({ label, value, suffix = '' }) {
   return (
     <div className="theme-card border theme-border rounded-radius-md px-3 py-2 text-center">
@@ -162,6 +166,7 @@ export default function MarkEntryGrid({ classId, record, onClose, onSaved, onOpe
               <tr className="theme-text-muted text-[11px] uppercase tracking-wider text-left border-b theme-border">
                 <th className="px-2 py-2 w-10">#</th>
                 <th className="px-2 py-2 min-w-[140px]">Learner</th>
+                <th className="px-2 py-2 text-center" title="From the class list">Sex</th>
                 {columns.map((c) => (
                   <th key={c.key} className="px-2 py-2 text-center whitespace-nowrap">
                     {c.label}<span className="theme-text-muted font-normal"> /{c.max}</span>
@@ -182,6 +187,7 @@ export default function MarkEntryGrid({ classId, record, onClose, onSaved, onOpe
                   <tr key={s.rosterId} className="border-b theme-border last:border-0">
                     <td className="px-2 py-1.5 theme-text-muted">{s.learnerNumber || i + 1}</td>
                     <td className="px-2 py-1.5 theme-text font-bold whitespace-nowrap">{s.fullName}</td>
+                    <td className="px-2 py-1.5 text-center theme-text-muted text-xs">{SEX_LABEL[s.gender] || ''}</td>
                     {columns.map((c) => (
                       <td key={c.key} className="px-2 py-1.5 text-center">
                         <input

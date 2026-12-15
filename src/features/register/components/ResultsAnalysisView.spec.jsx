@@ -97,4 +97,11 @@ describe('MarkEntryGrid results analysis button', () => {
     render(<MarkEntryGrid classId="c1" record={record} onClose={() => {}} onSaved={() => {}} />)
     expect(screen.queryByRole('button', { name: 'Results analysis' })).not.toBeInTheDocument()
   })
+
+  it('shows each learner’s sex from the class list beside their name', () => {
+    render(<MarkEntryGrid classId="c1" record={record} onClose={() => {}} onSaved={() => {}} />)
+    expect(screen.getByRole('columnheader', { name: 'Sex' })).toBeInTheDocument()
+    const row = screen.getByText('Peter Mumba').closest('tr')
+    expect(row.textContent).toContain('M')
+  })
 })
