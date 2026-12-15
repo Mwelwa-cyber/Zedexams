@@ -5,6 +5,44 @@ on every push to `main`. Newest entries at the top.
 
 ## Unreleased
 
+## 2026-12-15
+
+### Added
+
+- Record grade, subject and topic on each lesson plan row (#3078)
+
+### Fixed
+
+- Four admin pages show the full picture (#3077)
+- Skip the paid review for exact repeats of a banked question (#3073)
+
+### Changed
+
+- Notes: tapping a word reads only while Listen is on (#3086)
+- Notes: Listen carries on from the learner's section, and reads from a tapped word (#3084)
+- Notes: import the notes bundle by itself; lock the end quiz when the plan can't open it (#3083)
+- Send sign-up confirmation emails from ZedExams Support (#3085)
+- Pricing: learner day pass K5 -> K7 (#3082)
+- Notes: Listen button reads a note aloud and highlights each word (#3079)
+- Notifications: show a small unread number on every learner and teacher bell (#3081)
+- Emails to learners, parents and teachers come from ZedExams Support (#3080)
+- Spot payment problems and draft sorry emails once fixed (#3076)
+- Posta: one-off 'payments work again' drafts for the Lenco outage (#3075)
+- Notes & Guides: list the 27 held Grade 7 Teacher's Guides as teacher-only topics (#3074)
+- Notes: fix four Grade 7 note and quiz mistakes found by the guide writers (#3072)
+- Lesson Plan Studio: quick shortening step, and no stuck spinner after Safari drops a request (#3071)
+- Posta: write each email from what the person did on ZedExams (#3070)
+- Posta: teacher feedback and "we miss you" emails (#3069)
+- Add a small first-time feedback card after a teacher makes something in the studio (#3068)
+- Admin learner profile: day-by-day activity and account record (#3067)
+- Teacher trial: its own small limits, one per school, last-day reminders, and the admin page shows the trial (#3066)
+- Grade 4 Science notes: add scheme-of-work activities that were missing (#3065)
+- Admin page listing plan-ending reminder emails (#3063)
+- Notes: Grade 4 Human Body notes (new curriculum), free for every learner (#3064)
+- Surveys: Preview button on the admin Surveys page (#3062)
+- Notes & Guides: Page picker for teachers, and the Teacher's Guide on lined paper (#3061)
+- Teacher's Guides for the rest of the Grade 7 notes (#3060)
+
 ## 2026-12-14
 
 ### Added
