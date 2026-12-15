@@ -37,6 +37,7 @@ import CrashPageLogger from './CrashPageLogger'
 import VisitorTracker from '../components/ui/VisitorTracker'
 import PresenceHeartbeat from '../components/ui/PresenceHeartbeat'
 import { ActiveAssignmentSync } from '../hooks/useActiveAssignmentSync'
+import { ResultOutboxSync } from '../hooks/useResultOutboxSync'
 
 // The saved reading theme applies EVERYWHERE, public routes included. The
 // old PUBLIC_THEME_PATHS pin reset /login, /papers, /pricing, … to the brand
@@ -576,6 +577,9 @@ export default function App() {
           (headless; no-op unless a teacher is signed in). Notifies open
           studios via the Switch / Keep notice — never mutates form state. */}
       <ActiveAssignmentSync />
+      {/* Sends quiz results a weak network held back on this phone (headless;
+          no-op when signed out or when nothing is waiting). */}
+      <ResultOutboxSync />
       {/* Reset scroll to the top on every client-side navigation so new
           pages don't inherit the previous page's scroll offset. */}
       <ScrollToTop />

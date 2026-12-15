@@ -18,6 +18,7 @@ import {
   query, where, orderBy, limit, serverTimestamp, writeBatch,
 } from 'firebase/firestore'
 import { db } from '../../firebase/config'
+import { getDocsPreferCache } from './fastRead.js'
 import { deleteQuizWithQuestions } from '../../utils/deleteQuizWithQuestions.js'
 import { isAssessmentDeleted } from '../../utils/assessmentDeletion.js'
 import { coerceQuestion } from '../../editor/schema/question.js'
@@ -64,9 +65,14 @@ export async function deleteQuiz(quizId) {
   await deleteQuizWithQuestions(db, quizId)
 }
 
-export async function getQuestions(quizId) {
+// `preferCache` is for the learner's read-only screens (the quiz runner and the
+// results review): once the server has taken a few seconds, the copy already
+// on this phone is used. Editors must leave it off — saving back a cached
+// question list could overwrite newer work. See fastRead.js.
+export async function getQuestions(quizId, { preferCache = false } = {}) {
   try {
-    const snap = await getDocs(query(collection(db, 'quizzes', quizId, 'questions'), orderBy('order', 'asc')))
+    const q = query(collection(db, 'quizzes', quizId, 'questions'), orderBy('order', 'asc'))
+    const snap = await (preferCache ? getDocsPreferCache(q) : getDocs(q))
     return snap.docs.map(d => coerceQuestion({ id: d.id, ...d.data() })).filter(Boolean)
   } catch (e) { reportRead('getQuestions', e); return [] }
 }

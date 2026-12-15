@@ -41,6 +41,8 @@ import {
   isSequenceType,
 } from '../../../utils/quizScoring'
 import { buildQuizResultPayload } from '../../../utils/quizResultPayload'
+import { leaveResultHandoff } from '../lib/resultHandoff.js'
+import { coerceResult } from '../../../shared/schemas/result.js'
 import { useExamCountdown } from '../../../shared/hooks/useExamCountdown'
 import { useAssessmentEngineFlag } from '../../../hooks/useAssessmentEngineFlag'
 import { fromQuiz, markAttempt, unrenderableTypes } from '../../../engines/assessment-engine'
@@ -372,11 +374,21 @@ export default function QuizRunnerV2() {
   // auto-fire and a manual tap landing in the same tick would both pass a
   // state check and write two `results` docs. A ref flips immediately.
   const submittedRef = useRef(false)
+  // Every question as loaded (before the difficulty filter), kept so the
+  // results page can show the review without reading them all again.
+  const questionDocsRef = useRef([])
 
   useEffect(() => {
     async function load() {
       try {
-        const [quizDoc, questionDocs] = await Promise.all([getQuizById(quizId), getQuestions(quizId)])
+        // preferCache: on a weak connection, a quiz this phone has opened
+        // before shows from its saved copy after a few seconds instead of
+        // waiting on the server (src/hooks/firestore/fastRead.js).
+        const [quizDoc, questionDocs] = await Promise.all([
+          getQuizById(quizId, { preferCache: true }),
+          getQuestions(quizId, { preferCache: true }),
+        ])
+        questionDocsRef.current = questionDocs
         if (!quizDoc) {
           setError(friendlyTemplate('quizNotFound'))
           setLoading(false)
@@ -476,6 +488,14 @@ export default function QuizRunnerV2() {
     // under a new id or filter.
     return () => stopTimer()
   }, [quizId, getQuizById, getQuestions, canAccessFullContent, navigate, currentUser, difficultyFilter, shuffleParam, stopTimer])
+
+  // Fetch the results page's code while the learner is answering, so submit
+  // does not wait on a download before it can show the score. It is fetched
+  // after submit anyway, so this costs no extra data — only earlier.
+  useEffect(() => {
+    if (!started) return
+    import('./QuizResultsV2').catch(() => {})
+  }, [started])
 
   // Warm the next section's images in the browser cache while the learner
   // is still on the current one, so advancing shows the picture instantly
@@ -950,8 +970,18 @@ export default function QuizRunnerV2() {
           startTime,
           nowMs,
         })
+      // Resolves within a few seconds even on a weak network: the write stays
+      // queued on this phone (and copied to the result outbox) until the
+      // server has it. See saveResult in src/hooks/firestore/learnerData.js.
       const resultId = await saveResult(payload)
-      // Clear saved session now that results are safely in Firestore
+      // The results page shows the score from this, with no network reads.
+      leaveResultHandoff(resultId, {
+        result: coerceResult({ id: resultId, ...payload, completedAt: new Date(nowMs) }),
+        quiz,
+        questionDocs: questionDocsRef.current,
+      })
+      // The result is saved or queued to save — either way the session copy
+      // is no longer the only record of these answers.
       clearQuizSession(quizId, currentUser.uid)
       // REPLACE, not push: with the runner left in history, back from the
       // results page landed inside a quiz that was already submitted.

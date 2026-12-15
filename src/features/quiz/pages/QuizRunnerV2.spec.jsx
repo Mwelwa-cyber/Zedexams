@@ -93,6 +93,7 @@ vi.mock('react-router-dom', async (importOriginal) => {
 })
 
 import QuizRunnerV2 from './QuizRunnerV2'
+import { peekResultHandoff } from '../lib/resultHandoff.js'
 
 function mcq(overrides = {}) {
   return {
@@ -476,6 +477,14 @@ describe('QuizRunnerV2 — answering', () => {
     )
     // …and we route to the results page for the returned id.
     await waitFor(() => expect(mockNavigate).toHaveBeenCalledWith('/results/result-99', { replace: true }))
+    // The results page gets the score, quiz and questions in memory, so it
+    // shows the percentage without reading them back over the network.
+    const handoff = peekResultHandoff('result-99')
+    expect(handoff?.result).toEqual(expect.objectContaining({ id: 'result-99', percentage: 100, quizId: 'quiz-1' }))
+    expect(handoff?.questionDocs).toHaveLength(1)
+    // The quiz loads prefer this phone's copy when the server is slow.
+    expect(mockGetQuizById).toHaveBeenCalledWith('quiz-1', { preferCache: true })
+    expect(mockGetQuestions).toHaveBeenCalledWith('quiz-1', { preferCache: true })
   })
 })
 
