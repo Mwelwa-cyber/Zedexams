@@ -11,6 +11,7 @@ import { QUICK_CREATE } from '../lib/teacherNav'
 import { Bell, Plus, X } from '../../../shared/components/icons'
 import PlanChip from '../../../shared/components/PlanChip'
 import Icon from '../../../shared/components/Icon'
+import { formatUnreadBadge } from '../../../shared/utils/unreadBadgeCore'
 
 export default function TeacherTopBar() {
   const { currentUser } = useAuth()
@@ -41,6 +42,7 @@ export default function TeacherTopBar() {
   useClickAway(createRef, () => setCreateOpen(false))
 
   const { reminders, unreadCount } = useTeacherReminders(currentUser, { open: bellOpen })
+  const unreadBadge = formatUnreadBadge(unreadCount)
 
   useEffect(() => {
     function onKey(e) {
@@ -74,12 +76,13 @@ export default function TeacherTopBar() {
           style={{ background: 'var(--zt-card)', borderColor: 'var(--zt-card-border)', width: 40, height: 40 }}
         >
           <Icon as={Bell} size="sm" />
-          {unreadCount > 0 && (
+          {unreadBadge && (
             <span
+              aria-hidden="true"
               className="absolute -top-1.5 -right-1.5 flex items-center justify-center rounded-full text-[10px] font-black"
               style={{ background: 'var(--zt-accent)', color: 'var(--zt-on-accent)', minWidth: 18, height: 18, padding: '0 5px', border: '2px solid var(--zt-card)' }}
             >
-              {unreadCount}
+              {unreadBadge}
             </span>
           )}
         </button>
