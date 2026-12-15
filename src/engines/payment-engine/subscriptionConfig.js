@@ -41,7 +41,7 @@ export const PLANS = {
     id: 'day_pass',
     name: 'Day pass',
     tagline: "Tonight's revision",
-    priceZMW: 5,
+    priceZMW: 7,
     durationDays: 1,
     dailyQuizLimit: Infinity,
     weaknessAnalysis: true,

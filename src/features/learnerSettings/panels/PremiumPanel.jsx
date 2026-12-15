@@ -1,6 +1,6 @@
 // Premium — the Go Premium screen, to the prototype's view-plans upper half:
 // the Weekly/Monthly cycle toggle, the gradient price card with its feature
-// list, and the K5 day / K120 term pass tiles. Every price is read from the
+// list, and the K7 day / K120 term pass tiles. Every price is read from the
 // checkout catalogue (subscriptionConfig PLANS) so this screen can never
 // disagree with what Lenco charges; tapping any plan opens the existing
 // UpgradeModal checkout pre-selected — the payment flow itself is not
