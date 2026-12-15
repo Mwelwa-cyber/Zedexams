@@ -60,12 +60,12 @@ const UNSUBSCRIBE_PATH = "/api/email/unsubscribe";
 // "incident" is the "sorry, it is fixed now" email to someone a problem on
 // our side hit (functions/incidents/). It is drafted only when an admin marks
 // the problem fixed, and it is never sent by Auto (NEVER_AUTO_KINDS).
-const KINDS = ["welcome", "reminder", "custom", "feedback", "missyou", "incident"];
+const KINDS = ["welcome", "reminder", "custom", "feedback", "missyou", "paymentfixed", "incident"];
 // Kinds that only ever go to a teacher's own address.
 const TEACHER_ONLY_KINDS = ["feedback", "missyou"];
 // Kinds Auto never sends, whatever agentControl/emailAgent.autoSend says:
 // each one waits for an admin's Approve.
-const NEVER_AUTO_KINDS = ["custom", "incident"];
+const NEVER_AUTO_KINDS = ["custom", "paymentfixed", "incident"];
 const ROLES = ["learner", "teacher"];
 
 // An email an admin writes to a group is sent in batches: one press of
@@ -132,7 +132,7 @@ const CATEGORY = {
 
 function categoryFor(kind, role) {
   if (kind === "incident") return CATEGORY.incident;
-  if (kind === "welcome" || kind === "custom") return CATEGORY.welcome;
+  if (kind === "welcome" || kind === "custom" || kind === "paymentfixed") return CATEGORY.welcome;
   if (TEACHER_ONLY_KINDS.includes(kind)) return CATEGORY.reminder_teacher;
   return role === "learner" ? CATEGORY.reminder_learner : CATEGORY.reminder_teacher;
 }
@@ -344,13 +344,12 @@ function ymd(ms) {
  *   feedback_teacher_{uid}              — one feedback email, ever
  *   missyou_teacher_{uid}_{lastActive}  — one per lapse (and checkMissYou
  *                                         keeps them 60 days apart)
- *   incident_{incidentId}_{uid}         — one per person per problem
- *                                         (incidentDraftId)
  */
 function draftIdFor({kind, role, uid, lastActivityDate}) {
   const safeUid = String(uid || "").replace(/[^A-Za-z0-9_-]/g, "");
   if (!safeUid) throw new TypeError("uid is required");
   if (kind === "welcome") return `welcome_${safeUid}`;
+  if (kind === "paymentfixed") return `paymentfixed_${safeUid}`;
   if (kind === "feedback") return `feedback_teacher_${safeUid}`;
   if (kind === "missyou") {
     const day = String(lastActivityDate || "").replace(/[^0-9-]/g, "").slice(0, 10) || "unknown";
@@ -500,6 +499,7 @@ function buildDraft({kind, role, displayName, details = {}, sendTo = "self", act
     throw new TypeError(`${kind} emails are for teachers only`);
   }
 
+  if (kind === "paymentfixed") return paymentFixedDraft({name, hi, sign, sendTo, role});
   // The sorry-it-is-fixed email after a payment problem has its own builder.
   if (kind === "incident") return buildIncidentDraft({role, displayName, sendTo, details});
 
@@ -769,6 +769,111 @@ function buildParentDraft({kind, name, details, sign, activity = null}) {
   throw new TypeError(`no parent template for ${kind}`);
 }
 
+// ── One-off: payments that failed while Lenco blocked us (Dec 2026) ───────
+//
+// After emergency maintenance Lenco made every API caller whitelist a fixed
+// IP. Our Cloud Functions have none, so from 11 December 2026 every mobile
+// money payment was refused, until Lenco lifted the rule for us on
+// 14 December at about 15:54 Lusaka. These emails tell the people whose
+// payment failed in those days that it works again. They are drafted only
+// until the end of December, and always wait for an admin's Approve (never
+// sent by Auto).
+
+const PAYMENT_OUTAGE = Object.freeze({
+  startMs: Date.parse("2026-12-10T22:00:00Z"), // 11 Dec 00:00 Lusaka
+  endMs: Date.parse("2026-12-14T14:00:00Z"), // 14 Dec 16:00 Lusaka
+  draftUntilMs: Date.parse("2027-01-01T00:00:00Z"),
+});
+
+/** Is the one-off "payments work again" drafting still open? */
+function isPaymentFixedOpen(now = new Date()) {
+  return now.getTime() < PAYMENT_OUTAGE.draftUntilMs;
+}
+
+/** The account a payment was for: the child on a parent's payment, else the payer. */
+function paymentAccountUid(pay) {
+  const beneficiary = pay && typeof pay.beneficiaryUid === "string" ? pay.beneficiaryUid.trim() : "";
+  const payer = pay && typeof pay.userId === "string" ? pay.userId.trim() : "";
+  return beneficiary || payer || null;
+}
+
+/**
+ * Who had a payment fail during the outage and has not paid since?
+ *
+ * @param {object[]} payments payments documents created since the outage began
+ * @param {Date} now
+ * @return {{uid: string, failedOn: string, planName: string|null}[]}
+ */
+function paymentFixedPeople(payments, now = new Date()) {
+  if (!isPaymentFixedOpen(now)) return [];
+  const failed = new Map();
+  const paid = new Set();
+  for (const pay of Array.isArray(payments) ? payments : []) {
+    const uid = paymentAccountUid(pay);
+    const at = toMillis(pay && pay.createdAt);
+    if (!uid || at === null || at < PAYMENT_OUTAGE.startMs) continue;
+    const status = typeof pay.status === "string" ? pay.status : "";
+    if (status === "successful") {
+      paid.add(uid);
+      continue;
+    }
+    if (status !== "failed" || at > PAYMENT_OUTAGE.endMs) continue;
+    if (pay.provider && pay.provider !== "lenco") continue;
+    const prev = failed.get(uid);
+    if (!prev || at < prev.at) {
+      failed.set(uid, {at, planName: typeof pay.planName === "string" ? pay.planName.slice(0, 60) : null});
+    }
+  }
+  return [...failed.entries()]
+      .filter(([uid]) => !paid.has(uid))
+      .map(([uid, f]) => ({uid, failedOn: ymd(f.at), planName: f.planName}));
+}
+
+/** Does this account have a plan running now (paid another way, or granted)? */
+function hasActivePlan(user, now = new Date()) {
+  const expiry = toMillis(user && user.subscriptionExpiry);
+  return expiry !== null && expiry > now.getTime();
+}
+
+function paymentFixedDraft({name, hi, sign, sendTo, role}) {
+  const sorry = "Our payment partner made a change that stopped mobile money payments for a few days, and it's fixed now.";
+  const money = "If money left your mobile money account for the failed try, reply to this email and we'll sort it out.";
+  if (sendTo === "parent" && role === "learner") {
+    const child = name || "Your child";
+    const childLower = name || "your child";
+    return {
+      subject: "ZedExams payments are working again",
+      text: [
+        "Hello,",
+        "",
+        `We are writing to you as ${childLower}'s parent or guardian. ${child} tried to pay for ZedExams between 11 and 14 December, and the payment didn't go through. We're sorry about that. ${sorry}`,
+        "",
+        `You can try again on ${childLower}'s account here, with mobile money as before:`,
+        `${SITE}/pricing`,
+        "",
+        money,
+        "",
+        sign,
+      ].join("\n"),
+    };
+  }
+  return {
+    subject: "Your ZedExams payment works now",
+    text: [
+      hi,
+      "",
+      `We're sorry your ZedExams payment didn't go through between 11 and 14 December. ${sorry}`,
+      "",
+      "You can try again here. Pick your plan and pay with mobile money as before:",
+      `${SITE}/pricing`,
+      "",
+      money,
+      "",
+      sign,
+    ].join("\n"),
+  };
+}
+
 // ── "Sorry, it is fixed now" (incident) ───────────────────────────────────
 
 /** One draft per person per problem: a second "fixed" press drafts nothing new. */
@@ -1016,6 +1121,10 @@ function isAutoSendOn(control) {
 
 module.exports = {
   KINDS,
+  PAYMENT_OUTAGE,
+  isPaymentFixedOpen,
+  paymentFixedPeople,
+  hasActivePlan,
   ROLES,
   STATUSES,
   SITE,
@@ -1025,6 +1134,9 @@ module.exports = {
   TEACHER_REMINDER_MAX_DAYS,
   TEACHER_ONLY_KINDS,
   NEVER_AUTO_KINDS,
+  incidentDraftId,
+  buildIncidentDraft,
+  autoSendAllowed,
   FEEDBACK_MIN_DAYS,
   FEEDBACK_MAX_DAYS,
   FEEDBACK_QUIET_DAYS,
@@ -1056,9 +1168,6 @@ module.exports = {
   ymd,
   draftIdFor,
   buildDraft,
-  incidentDraftId,
-  buildIncidentDraft,
-  autoSendAllowed,
   learnerHookText,
   teacherHookText,
   unsubscribeUrl,

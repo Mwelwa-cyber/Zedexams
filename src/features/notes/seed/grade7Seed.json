@@ -3569,7 +3569,7 @@
         {
           "id": "sc3",
           "type": "sectioncheck",
-          "q": "At the waterworks, which step comes just before disinfection?",
+          "q": "At the waterworks, which step comes straight after sedimentation and decantation?",
           "options": [
             {
               "text": "Screening",
@@ -3585,8 +3585,8 @@
             }
           ],
           "remediation": {
-            "explain": "After the flakes settle, water is **filtered** through sand and gravel. Then the final chlorine (**disinfection**) kills the germs left.",
-            "example": "Pumping → storage → screening → … → filtration → disinfection → distribution.",
+            "explain": "After the flakes settle and the clear water is drawn off, the water is **filtered** through layers of sand and gravel.",
+            "example": "Pumping → storage → screening → prechlorination → coagulation and flocculation → sedimentation → **filtration** → neutralising → removing mineral salts → disinfection → distribution.",
             "retryQ": "Try again: What is the FIRST step at the waterworks?",
             "retryOptions": [
               {
@@ -8157,7 +8157,8 @@
           "type": "quiz",
           "quizKey": "4.5 Propagation",
           "quizTitle": "4.5 Propagation — Practice Quiz",
-          "questionCount": 10
+          "questionCount": 10,
+          "quizRev": 2
         },
         {
           "id": "ex1",
@@ -36218,12 +36219,12 @@
         "q": "Pegging a branch into the soil so it grows roots, then cutting it off, is called",
         "options": [
           "budding",
-          "layering (marcotting)",
+          "layering",
           "grafting",
           "broadcasting"
         ],
         "answer": 1,
-        "explanation": "Layering (marcotting) induces roots on a branch still attached to the parent.",
+        "explanation": "In layering, a branch is pegged into the soil and grows roots while it is still joined to the parent plant. Marcotting (air layering) is different: the cut part is wrapped in moist soil or moss up on the tree.",
         "image": ""
       },
       {
@@ -36937,11 +36938,11 @@
         "options": [
           "Copper",
           "Iron",
-          "Oxygen",
+          "Plastic",
           "Zinc"
         ],
         "answer": 2,
-        "explanation": "Oxygen is a non-metal; the others are metals.",
+        "explanation": "Plastic is a non-metal: it is light, does not rust and does not conduct electricity. Copper, iron and zinc are metals.",
         "image": ""
       },
       {
@@ -38515,7 +38516,7 @@
         "options": [
           "adopted",
           "orphaned",
-          "fostered chiefs",
+          "cousins",
           "refugees"
         ],
         "answer": 0,

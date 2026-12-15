@@ -458,10 +458,11 @@ const WRITTEN_GUIDES = {
 }
 
 /**
- * Guides written for notes that are not in the reader format yet. The Notes &
- * Guides page lists reader-format notes only (the learner hub's rule), so a
- * guide for one of these cannot be reached today. They are kept here, checked
- * for shape and quiz answers by guideCore.spec.js, and move into
+ * Guides written for notes that are not in the reader format yet. Learners
+ * cannot open those notes (the import skips them), so the Notes & Guides page
+ * lists each as a teacher-only topic, with the bundle's first version of the
+ * note from data/heldNotes.json (npm run sync:held-guide-notes). They are
+ * checked for shape and quiz answers by guideCore.spec.js, and move into
  * TEACHER_GUIDES the day their note is converted: the spec fails for any key
  * listed here whose note has become a reader note, to say so.
  */

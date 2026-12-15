@@ -66,6 +66,9 @@ const KIND_LABEL = {
   'incident:learner': '🛠️ Sorry, payments fixed · learner',
   'incident:teacher': '🛠️ Sorry, payments fixed · teacher',
   'incident:learner:parent': '🛠️ Sorry, payments fixed · to a parent',
+  'paymentfixed:learner': '💳 Payments work again · learner',
+  'paymentfixed:teacher': '💳 Payments work again · teacher',
+  'paymentfixed:learner:parent': '💳 Payments work again · to a parent',
 }
 
 export function kindLabel(draft) {
@@ -75,6 +78,7 @@ export function kindLabel(draft) {
 
 const SKIP_REASON = {
   'opted-out': 'They turned off email',
+  'has-plan': 'They have a plan now',
   'minor-without-guardian-consent': 'Under 18 without a parent’s consent',
   'no-parent-email': 'Under 18 and no parent email on the account',
   'parent-opted-out': 'The parent turned off these emails',

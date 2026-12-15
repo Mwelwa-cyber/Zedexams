@@ -1150,7 +1150,7 @@ export default {
         { "letter": "B", "text": "stem cuttings" },
         { "letter": "B", "text": "grafting" },
         { "letter": "B", "text": "stock" },
-        { "letter": "B", "text": "layering (marcotting)" },
+        { "letter": "B", "text": "layering" },
         { "letter": "A", "text": "suckers" },
         { "letter": "B", "text": "improve the quality and yield of a plant" }
       ],
@@ -2353,7 +2353,7 @@ export default {
         { "letter": "B", "text": "zinc" },
         { "letter": "B", "text": "Aluminium" },
         { "letter": "B", "text": "zinc" },
-        { "letter": "C", "text": "Oxygen" },
+        { "letter": "C", "text": "Plastic" },
         { "letter": "B", "text": "transparent and a poor conductor" }
       ],
       "sectionChecks": [],
