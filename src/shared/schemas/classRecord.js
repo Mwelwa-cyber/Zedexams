@@ -16,6 +16,8 @@ const columnSchema = z.object({
   key: z.string().min(1).max(60),
   label: z.string().min(1).max(80),
   max: z.number().min(0).max(1000),
+  // Optional: the topic a per-question column tests (results analysis).
+  topic: z.string().max(80).optional(),
 }).passthrough()
 
 const snapshotEntrySchema = z.object({
@@ -41,7 +43,10 @@ export const classRecordWriteSchema = z
     // SBA year records: the grade the record was made for, so it stays right
     // if the class register is later moved up a grade. Absent on older records.
     grade: z.number().int().min(1).max(13).optional(),
-    columns: z.array(columnSchema).max(30).default([]),
+    // Up to 100 so a test can be marked one column per question (a Grade 7
+    // paper often has 60 questions) for the results analysis. Keep in step
+    // with MAX_QUESTION_COLUMNS in src/features/register/lib/resultsAnalysis.js.
+    columns: z.array(columnSchema).max(100).default([]),
     rosterSnapshot: z.array(snapshotEntrySchema).max(2000).default([]),
     // marks + stats are recomputed on every save; kept permissive.
     marks: z.record(z.string(), z.any()).default({}),

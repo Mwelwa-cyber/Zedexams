@@ -17,6 +17,7 @@ import { useToast } from '../../../shared/components/Toast'
 import Button from '../../../shared/components/Button'
 import ClassRecordsPanel from './ClassRecordsPanel'
 import MarkColumnsEditor, { cleanColumns } from './MarkColumnsEditor'
+import { columnsFromQuestions, numberedColumns, MAX_QUESTION_COLUMNS } from '../lib/resultsAnalysis'
 
 const TERMS = ['Term 1', 'Term 2', 'Term 3']
 const ASSESSMENT_TYPES = [
@@ -29,7 +30,7 @@ const ASSESSMENT_TYPES = [
 
 function CreateForm({ register, roster, onCreated, onCancel }) {
   const { currentUser } = useAuth()
-  const { getMyAssessments } = useFirestore()
+  const { getMyAssessments, getAssessmentQuestions } = useFirestore()
   const toast = useToast()
   const [assessments, setAssessments] = useState([])
   // True when the load threw (network blip, permission failure) — shown as a
@@ -42,6 +43,12 @@ function CreateForm({ register, roster, onCreated, onCancel }) {
   const [term, setTerm] = useState(register.term || 'Term 1')
   const [columns, setColumns] = useState([{ label: 'Score', max: 100 }])
   const [saving, setSaving] = useState(false)
+  // One column per question powers the results analysis (which question
+  // numbers most learners got wrong). Loaded from the linked paper when there
+  // is one; otherwise the teacher types how many questions there are.
+  const [paperQuestions, setPaperQuestions] = useState([])
+  const [questionCount, setQuestionCount] = useState('')
+  const [marksEach, setMarksEach] = useState(1)
   const activeCount = roster.filter((r) => r.status === 'active').length
 
   useEffect(() => {
@@ -57,6 +64,12 @@ function CreateForm({ register, roster, onCreated, onCancel }) {
 
   function pickAssessment(id) {
     setSourceId(id)
+    setPaperQuestions([])
+    if (id) {
+      getAssessmentQuestions(id)
+        .then((qs) => setPaperQuestions(Array.isArray(qs) ? qs : []))
+        .catch((err) => console.warn('[AssessmentResultsTab] questions load failed', err))
+    }
     const a = assessments.find((x) => x.id === id)
     if (a) {
       setTitle(a.title || '')
@@ -136,7 +149,38 @@ function CreateForm({ register, roster, onCreated, onCancel }) {
         </div>
       </div>
 
-      <MarkColumnsEditor columns={columns} setColumns={setColumns} />
+      <div className="rounded-radius-md border theme-border p-3 space-y-2">
+        <p className="text-xs font-black theme-text-muted uppercase tracking-wider">Mark each question (for results analysis)</p>
+        <p className="theme-text-muted text-xs">
+          One column per question shows you which question numbers most learners got wrong.
+        </p>
+        {paperQuestions.length > 0 && (
+          <Button
+            size="sm"
+            variant="secondary"
+            onClick={() => setColumns(columnsFromQuestions(paperQuestions.slice(0, MAX_QUESTION_COLUMNS)))}
+          >
+            Use the paper&apos;s {Math.min(paperQuestions.length, MAX_QUESTION_COLUMNS)} questions
+          </Button>
+        )}
+        <div className="flex flex-wrap items-center gap-2">
+          <input className={`${inputCls} w-20`} type="number" min={1} max={MAX_QUESTION_COLUMNS} placeholder="e.g. 40"
+            value={questionCount} onChange={(e) => setQuestionCount(e.target.value)} aria-label="Number of questions" />
+          <span className="theme-text-muted text-xs">questions, each out of</span>
+          <input className={`${inputCls} w-16`} type="number" min={1} max={100}
+            value={marksEach} onChange={(e) => setMarksEach(e.target.value)} aria-label="Marks for each question" />
+          <Button
+            size="sm"
+            variant="secondary"
+            disabled={!(Number(questionCount) > 0)}
+            onClick={() => setColumns(numberedColumns(questionCount, marksEach))}
+          >
+            Set up questions
+          </Button>
+        </div>
+      </div>
+
+      <MarkColumnsEditor columns={columns} setColumns={setColumns} withTopics={columns.length > 1} />
       <p className="theme-text-muted text-xs">{activeCount} active learner{activeCount === 1 ? '' : 's'} will be added automatically.</p>
       <div className="flex gap-2">
         <Button onClick={handleCreate} loading={saving}>Create &amp; enter marks</Button>

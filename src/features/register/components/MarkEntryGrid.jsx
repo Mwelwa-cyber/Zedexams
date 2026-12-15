@@ -34,7 +34,7 @@ function Stat({ label, value, suffix = '' }) {
   )
 }
 
-export default function MarkEntryGrid({ classId, record, onClose, onSaved }) {
+export default function MarkEntryGrid({ classId, record, onClose, onSaved, onOpenAnalysis = null }) {
   const toast = useToast()
   const columns = useMemo(() => record.columns || [], [record.columns])
   const snapshot = useMemo(() => record.rosterSnapshot || [], [record.rosterSnapshot])
@@ -124,9 +124,14 @@ export default function MarkEntryGrid({ classId, record, onClose, onSaved }) {
           </button>
           <h3 className="theme-text font-display font-black text-xl mt-1">{record.title}</h3>
         </div>
-        <Button onClick={handleSave} loading={saving} disabled={!dirty}>
-          {dirty ? 'Save marks' : 'Saved'}
-        </Button>
+        <div className="flex gap-2">
+          {onOpenAnalysis && (
+            <Button variant="secondary" onClick={() => onOpenAnalysis(marks)}>Results analysis</Button>
+          )}
+          <Button onClick={handleSave} loading={saving} disabled={!dirty}>
+            {dirty ? 'Save marks' : 'Saved'}
+          </Button>
+        </div>
       </div>
 
       {/* Live class stats */}
