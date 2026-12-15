@@ -40,10 +40,15 @@ describe('StudioUnavailableNotice', () => {
     expect(screen.getByRole('status')).toHaveTextContent('This tool is no longer available.')
   })
 
-  it('explains that Worksheet Studio is coming back', () => {
-    renderAt('/teacher?unavailable=worksheet')
+  it('tells a teacher on an old Flashcards link that their decks are safe', () => {
+    renderAt('/teacher?unavailable=flashcards')
     expect(screen.getByRole('status'))
-      .toHaveTextContent('Worksheet Studio is being rebuilt and will return.')
+      .toHaveTextContent('Flashcards are no longer offered. Decks you already made are still in My Library.')
+  })
+
+  it('explains that Visual Studio is now for the ZedExams team', () => {
+    renderAt('/teacher?unavailable=visual-studio')
+    expect(screen.getByRole('status')).toHaveTextContent(/ZedExams team/)
   })
 
   it('consumes the parameter on dismiss so a back-navigation does not replay it', async () => {

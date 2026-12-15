@@ -163,6 +163,24 @@ export const TEACHER_STUDIOS = [
 
   // ── Teaching Materials ───────────────────────────────────────────────
   {
+    // Not a generator: the ready-made Grade 7 learner notes with a Teacher's
+    // Guide for each topic (/teacher/notes-guides). Added to the tools list
+    // in 2026-12 when Notes Studio left it.
+    id: 'notes-guides',
+    title: 'Notes & Guides',
+    description: 'Ready learner notes with a teacher’s guide for each topic.',
+    route: '/teacher/notes-guides',
+    savedWorkTo: null,
+    category: 'materials',
+    icon: BookOpen,
+    image: imgNotes,
+    tint: 'teal',
+    countKey: null,
+    badge: 'new',
+    permission: 'teacher',
+    keywords: ['notes', 'guides', 'teacher guide', 'learner notes', 'topics'],
+  },
+  {
     id: 'worksheets',
     title: 'Worksheets',
     description: 'Create classroom practice, exercises and consolidation tasks.',

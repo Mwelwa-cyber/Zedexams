@@ -2863,225 +2863,199 @@ body:has(.fixed.inset-0[aria-modal="true"]) .tdv2m-dockbar {
   margin-bottom: 10px;
 }
 
-/* Kept for Help & Support's mobile search field */
-.tdv2m-search {
-  min-height: 50px;
-  border-radius: 16px;
-  max-width: none;
+/* Banner slot (trial, usage, push prompt, unavailable-studio notice): the
+   column's gap already spaces it, so the cards' own bottom margins would
+   double it, and a wrapper whose prompt rendered nothing must not leave a
+   gap-sized hole above the tools. */
+.tdv2m-content > .mb-4 {
+  margin-bottom: 0;
+}
+.tdv2m-content > div:empty {
+  display: none;
 }
 
-/* ── Hero — compact deep teal with term progress ────────────────────── */
-.tdv2m-hero {
-  position: relative;
-  overflow: hidden;
-  border-radius: 22px;
-  padding: 20px;
-  min-height: 220px;
+/* ── Greeting row — one line, plan pill beside it ───────────────────── */
+.tdv2m-greet {
   display: flex;
-  align-items: stretch;
-  color: #f2f7f7;
-  background:
-    radial-gradient(120% 90% at 100% 0%, rgba(6, 42, 55, 0.9) 0%, rgba(6, 42, 55, 0) 60%),
-    radial-gradient(90% 140% at 92% -20%, rgba(31, 122, 122, 0.5) 0%, rgba(11, 48, 56, 0) 55%),
-    linear-gradient(135deg, #0a2b33 0%, #0e3a42 55%, #0b3a42 100%);
-  border: 1px solid rgba(255, 255, 255, 0.09);
-  box-shadow: 0 14px 34px rgba(6, 28, 74, 0.26), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
 }
 
-.tdv2m-hero-main {
-  position: relative;
-  z-index: 1;
-  min-width: 0;
+.tdv2m-greet-name {
   flex: 1;
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  gap: 9px;
-}
-
-/* Rows overlapped by the book keep clear of it; the progress bar and the
-   days-left line run underneath its bottom edge at full width. */
-.tdv2m-hero-name,
-.tdv2m-hero-school,
-.tdv2m-hero-term {
-  padding-right: 104px;
-}
-
-.tdv2m-hero-name {
-  margin: 0 0 2px;
-  font-family: var(--font-display);
-  font-weight: 700;
-  /* Between 351px and 400px the greeting has the book's 104px clearance to
-     work around and only ~184px left, which broke "Good morning, Mahenga 👋"
-     across FOUR lines and made the hero the tallest thing on the phone. It
-     is two lines at 320px (no book) and two at 412px (enough width); this
-     band was the one that lost. Scaling with the viewport keeps it at two
-     everywhere without a second breakpoint to maintain. */
-  font-size: clamp(21px, 5.9vw, 28px);
-  line-height: 1.18;
-  color: var(--on-sidebar);
-  overflow-wrap: anywhere;
-}
-
-/* Dark-glass inset holding the school name and the term/holiday rows. The
-   hero itself keeps its deep-green gradient; this is the one panel laid on
-   it. The surface recipe (`glass-dark-inset`) is theme-invariant, because
-   the hero is dark in every theme.
-
-   The panel stops at the book rather than running under it: the illustration
-   is an opaque rectangle, so a real overlap is a hard edge either way round
-   — over the panel if the book wins the z-order, over the book if the panel
-   does. It reaches ~8px into the illustration's left margin, which is plain
-   background matched to the hero gradient (verified: that band averages
-   rgb(7,39,48) with almost no variance), so nothing drawn is covered.
-
-   The clearance moves from the rows to the panel around them. Kept tight,
-   because it is not a straight swap: the rows carried 104px each and the
-   "N teaching days left" line carried none at all, so a generous panel would
-   truncate a line that used to fit. At 390px and 430px nothing clips; at
-   360px the school name and term line clip exactly as they did before. */
-.tdv2m-hero-inset {
-  display: flex;
-  flex-direction: column;
-  gap: 7px;
-  margin-top: 4px;
-  /* Ends just clear of the book. Kept tight — the rows inside used to have
-     104px of clearance each and one of them ("N teaching days left") had
-     none at all, so the panel has to buy back what wrapping it cost. */
-  margin-right: 86px;
-  padding: 10px 11px;
-  border-radius: 15px;
   min-width: 0;
+  margin: 0;
+  font-size: 19px;
+  line-height: 1.25;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  color: var(--ink);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
-/* Clearance now belongs to the inset. The greeting sits outside it and keeps
-   its own. */
-.tdv2m-hero-inset .tdv2m-hero-school,
-.tdv2m-hero-inset .tdv2m-hero-term {
-  padding-right: 0;
+.tdv2m-greet-pill {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 28px;
+  padding: 0 11px;
+  border-radius: 999px;
+  background: var(--copper-tint);
+  color: var(--copper);
+  font-size: 12px;
+  font-weight: 750;
+  white-space: nowrap;
 }
 
-.tdv2m-hero-row {
+/* ── "This week" bar — term, checklist and AI folded into one row ───── */
+.tdv2m-week {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.tdv2 .tdv2m-week-bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 48px;
+  padding: 8px 14px;
+  border-radius: 16px;
+  /* Re-asserted: as a <button> it would otherwise lose its surface to the
+     .tdv2 button reset. */
+  background: var(--surface);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow-card);
+  color: var(--ink);
+  text-align: left;
+  transition: background 140ms var(--ease), transform 120ms var(--ease);
+}
+
+.tdv2 .tdv2m-week-bar:active {
+  transform: translateY(1px);
+  background: var(--copper-tint);
+}
+
+.tdv2m-week-label {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--ink-2);
+  white-space: nowrap;
+}
+
+.tdv2m-week-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  flex-shrink: 0;
+}
+.tdv2m-week-chip.tone-copper { color: var(--copper); }
+.tdv2m-week-chip.tone-ai { color: var(--blue); }
+
+.tdv2m-week-count {
+  display: grid;
+  place-items: center;
+  min-width: 22px;
+  height: 22px;
+  padding: 0 7px;
+  border-radius: 999px;
+  background: var(--copper);
+  color: var(--zt-on-accent);
+  font-size: 12px;
+  font-weight: 750;
+  line-height: 1;
+}
+.tdv2m-week-chip.tone-ai .tdv2m-week-count {
+  background: var(--blue);
+}
+
+.tdv2m-week-chev {
+  margin-left: auto;
+  flex-shrink: 0;
+  color: var(--ink-2);
+  transition: transform 160ms var(--ease);
+}
+.tdv2m-week-bar[aria-expanded="true"] .tdv2m-week-chev {
+  transform: rotate(180deg);
+}
+
+.tdv2m-week-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.tdv2m-week-term {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 14px 16px;
+}
+
+.tdv2m-week-row {
   display: flex;
   align-items: center;
   gap: 8px;
   margin: 0;
   min-width: 0;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--ink);
 }
-
-.tdv2m-hero-row svg {
+.tdv2m-week-row svg {
   flex-shrink: 0;
-  opacity: 0.85;
+  color: var(--copper);
 }
-
-.tdv2m-hero-row span {
+.tdv2m-week-row > span {
+  min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-
-/* The holiday row ("School holiday · next term opens 9 September 2026") runs
-   longer than "Term N · Week W of T" — the row it reuses .tdv2m-hero-term's
-   type from — and the reopen date is the one fact a teacher opens this card
-   to check during a break. Ellipsising it (the default above) truncated the
-   date itself on every phone width the inset is narrow on. Let it wrap
-   instead: the icon moves to the top of the row rather than its vertical
-   centre, so it stays level with the first line instead of drifting toward
-   the middle of the now-taller, three-line text block. */
-.tdv2m-hero-holiday {
-  align-items: flex-start;
+.tdv2m-week-days {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--ink-2);
 }
-
-.tdv2m-hero-holiday svg {
-  margin-top: 1px;
-}
-
-.tdv2m-hero-holiday span {
-  overflow: visible;
-  text-overflow: clip;
+/* The reopen date is the point of the row — wrap, never ellipsise. */
+.tdv2m-week-holiday > span {
   white-space: normal;
+  overflow: visible;
 }
 
-.tdv2m-hero-school {
-  font-size: 15px;
-  font-weight: 650;
-  color: rgba(255, 255, 255, 0.94);
-}
-
-.tdv2m-hero-term {
-  font-size: 14px;
-  font-weight: 550;
-  color: rgba(255, 255, 255, 0.85);
-}
-
-/* Thin term-progress bar */
-.tdv2m-hero-bar {
+.tdv2m-week-progress {
   height: 6px;
-  max-width: 230px;
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.18);
+  background: var(--copper-tint);
   overflow: hidden;
 }
-
-.tdv2m-hero-bar > span {
+.tdv2m-week-progress > span {
   display: block;
   height: 100%;
-  border-radius: 999px;
-  background: linear-gradient(90deg, var(--mobile-orange-bright), #d88962);
+  border-radius: inherit;
+  background: var(--copper);
 }
 
-/* Supporting line — intentionally smaller than the term line */
-.tdv2m-hero-days {
-  font-size: 12.5px;
-  font-weight: 550;
-  color: rgba(255, 255, 255, 0.72);
+/* ── All Teacher Tools, inline on the dashboard ─────────────────────── */
+.tdv2m-alltools-list {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.tdv2m-alltools-list > .tdv2m-section-head {
+  margin-bottom: -6px;
 }
 
-/* Book illustration column. Stays BELOW .tdv2m-hero-main (z-index 1): the
-   illustration is an opaque rectangle whose background is painted to match
-   the hero gradient, so raising it above the text column would punch that
-   rectangle through the dark-glass inset. The inset stops short of it
-   instead — see .tdv2m-hero-inset. */
-.tdv2m-hero-side {
-  position: absolute;
-  top: 0;
-  right: 0;
-  bottom: 0;
-  width: 120px;
-  pointer-events: none;
-  user-select: none;
-}
-
-.tdv2m-hero-book {
-  position: absolute;
-  top: 46%;
-  right: 4px;
-  transform: translateY(-58%);
-  width: 110px;
-  opacity: 0.94;
-  -webkit-mask-image: radial-gradient(85% 85% at 50% 50%, #000 58%, transparent 88%);
-  mask-image: radial-gradient(85% 85% at 50% 50%, #000 58%, transparent 88%);
-}
-
-/* Subscription pill — near the book's lower-right corner */
-.tdv2m-plan-pill {
-  position: absolute;
-  z-index: 2;
-  right: 14px;
-  bottom: 14px;
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  height: 30px;
-  padding: 0 13px;
-  border-radius: 999px;
-  background: linear-gradient(180deg, var(--mobile-orange-bright), var(--mobile-orange));
-  color: var(--zt-on-accent);
-  font-size: 12.5px;
-  font-weight: 750;
-  letter-spacing: 0.01em;
-  white-space: nowrap;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.28);
+/* Kept for Help & Support's mobile search field */
+.tdv2m-search {
+  min-height: 50px;
+  border-radius: 16px;
+  max-width: none;
 }
 
 /* ── Weekly checklist (compact) ─────────────────────────────────────── */
@@ -3413,47 +3387,6 @@ body:has(.fixed.inset-0[aria-modal="true"]) .tdv2m-dockbar {
   overflow: hidden;
 }
 
-/* ── Recently used tools — four large app-style icons ───────────────── */
-.tdv2m-recent-grid {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 12px 10px;
-}
-
-.tdv2m-recent-tool {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 8px;
-  min-width: 0;
-  min-height: 44px;
-  text-align: center;
-  -webkit-tap-highlight-color: transparent;
-  transform: translateZ(0);
-  transition: transform 0.15s ease;
-}
-
-/* Press lands on the whole cell. The artwork floats with no tile behind it,
-   so there is no inner surface left to press — and pressing the cell is the
-   truer target anyway, since the name under the icon is part of the link. */
-.tdv2m-recent-tool.is-pressed {
-  transform: scale(0.965);
-  transition: transform 0.09s ease;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .tdv2m-recent-tool { transition: none; }
-  .tdv2m-recent-tool.is-pressed { transform: none; }
-}
-
-/* Sizing only — the tile surface, press, sheen and NEW-badge shimmer all
-   come from GlassToolTile + glassSurface.css. */
-.tdv2m-recent-tile {
-  width: 100%;
-  max-width: 84px;
-  aspect-ratio: 1;
-}
-
 /* ── Shared mobile glass tool tile (GlassToolTile.jsx) ───────────────
    The studio's 3D artwork sits ON the glass rather than being the whole
    tile, so mobile matches the desktop cards' glass-with-artwork look. */
@@ -3493,19 +3426,6 @@ body:has(.fixed.inset-0[aria-modal="true"]) .tdv2m-dockbar {
 .tdv2m-glass-chip.tint-blue { color: #1d4ed8; background: #e5edfd; }
 .tdv2m-glass-chip.tint-rose { color: #be123c; background: #fde8ec; }
 
-.tdv2m-recent-name {
-  font-size: 13px;
-  font-weight: 600;
-  line-height: 1.25;
-  color: var(--ink);
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-  line-clamp: 2;
-  overflow: hidden;
-  overflow-wrap: break-word;
-}
-
 /* Inside a glass TILE the badge must sit within the tile's bounds — that
    surface clips at its edge (overflow: hidden, for the sheen), so an
    overhanging offset would be cut off. A bare artwork tile does not clip,
@@ -3534,69 +3454,6 @@ body:has(.fixed.inset-0[aria-modal="true"]) .tdv2m-dockbar {
   letter-spacing: 0.04em;
   text-transform: uppercase;
   box-shadow: 0 2px 6px rgba(0, 0, 0, 0.18);
-}
-
-.tdv2m-tool-saved {
-  padding: 2px 8px;
-  border-radius: 999px;
-  background: color-mix(in srgb, var(--green) 14%, var(--surface));
-  color: #14683c;
-  font-size: 10.5px;
-  font-weight: 750;
-  letter-spacing: 0.03em;
-  text-transform: uppercase;
-  white-space: nowrap;
-}
-
-.tdv2.is-dark .tdv2m-tool-saved {
-  background: rgba(31, 161, 91, 0.2);
-  color: #4fd48d;
-}
-
-/* ── All Teacher Tools shortcut card ────────────────────────────────── */
-.tdv2 .tdv2m-alltools {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  width: 100%;
-  padding: 16px;
-  text-align: left;
-  color: var(--ink);
-  /* Re-assert the .tdv2-card visual — as a <button> it would otherwise
-     lose background/border to the .tdv2 button reset */
-  background: var(--surface);
-  border: 1px solid var(--border);
-  box-shadow: var(--shadow-card);
-  transition: background 140ms var(--ease), transform 120ms var(--ease);
-}
-
-.tdv2 .tdv2m-alltools:active {
-  transform: translateY(1px);
-  background: var(--copper-tint);
-}
-
-.tdv2m-alltools-icon {
-  display: grid;
-  place-items: center;
-  width: 46px;
-  height: 46px;
-  flex-shrink: 0;
-  border-radius: 14px;
-  background: var(--copper-tint);
-  color: var(--copper);
-}
-
-.tdv2m-alltools-title {
-  display: block;
-  font-size: 17px;
-  font-weight: 700;
-}
-
-.tdv2m-alltools-sub {
-  display: block;
-  font-size: 13.5px;
-  color: var(--ink-2);
-  margin-top: 1px;
 }
 
 /* ── All Teacher Tools screen (full-screen launcher) ────────────────── */
@@ -3725,7 +3582,7 @@ body:has(.fixed.inset-0[aria-modal="true"]) .tdv2m-dockbar {
   align-items: stretch;
 }
 
-/* ── Floating dock navigation + Quick Create button ─────────────────── */
+/* ── Floating dock navigation (full width, five destinations) ───────── */
 .tdv2m-dockbar {
   position: fixed;
   left: 16px;
@@ -3794,24 +3651,6 @@ body:has(.fixed.inset-0[aria-modal="true"]) .tdv2m-dockbar {
   max-width: 100%;
   overflow: hidden;
   text-overflow: ellipsis;
-}
-
-.tdv2 .tdv2m-dock-plus {
-  flex-shrink: 0;
-  display: grid;
-  place-items: center;
-  width: 62px;
-  height: 62px;
-  border-radius: 999px;
-  background: linear-gradient(180deg, var(--mobile-orange-bright), var(--mobile-orange));
-  color: var(--zt-on-accent);
-  border: 1px solid rgba(255, 255, 255, 0.25);
-  box-shadow: 0 10px 26px rgba(196, 99, 70, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.32);
-  transition: transform 130ms var(--ease);
-}
-
-.tdv2 .tdv2m-dock-plus:active {
-  transform: scale(0.93);
 }
 
 /* ── Bottom sheets ───────────────────────────────────────────────────── */
@@ -3919,45 +3758,6 @@ body:has(.fixed.inset-0[aria-modal="true"]) .tdv2m-dockbar {
   flex-direction: column;
 }
 
-/* Quick Create sheet — large app-style tiles, two per row */
-.tdv2m-qcsheet-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 14px;
-}
-
-.tdv2m-qcsheet-item {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 8px;
-  padding: 14px 10px;
-  border-radius: 18px;
-  border: 1px solid var(--border);
-  background: var(--cream);
-  text-align: center;
-  color: var(--ink);
-  transition: background 140ms var(--ease), transform 120ms var(--ease);
-}
-
-.tdv2m-qcsheet-item:active {
-  transform: scale(0.97);
-  background: var(--copper-tint);
-}
-
-/* Sizing only — surface and behaviours come from GlassToolTile. */
-.tdv2m-qcsheet-tile {
-  width: 68px;
-  height: 68px;
-  color: var(--copper);
-}
-
-.tdv2m-qcsheet-label {
-  font-size: 14px;
-  font-weight: 650;
-  line-height: 1.25;
-}
-
 /* ── Drawer ──────────────────────────────────────────────────────────── */
 .tdv2m-drawer-root {
   position: fixed;
@@ -4057,7 +3857,7 @@ body:has(.fixed.inset-0[aria-modal="true"]) .tdv2m-dockbar {
   }
 }
 
-/* Narrow phones (≤ 350px): tighter padding, no hero art */
+/* Narrow phones (≤ 350px): tighter padding, smaller dock labels */
 @media (max-width: 350px) {
   .tdv2m-content {
     padding-left: 12px;
@@ -4076,39 +3876,15 @@ body:has(.fixed.inset-0[aria-modal="true"]) .tdv2m-dockbar {
   .tdv2m-help-btn {
     display: none;
   }
-  .tdv2m-hero-side {
-    display: none;
-  }
-  .tdv2m-hero-name,
-  .tdv2m-hero-school,
-  .tdv2m-hero-term {
-    padding-right: 0;
-  }
-  /* No book to clear, so the inset takes the full width like the rows do */
-  .tdv2m-hero-inset {
-    margin-right: 0;
-  }
-  .tdv2m-hero {
-    min-height: 0;
-    /* Without the book, give the plan pill its own strip so it never
-       overlaps the days-left line */
-    padding-bottom: 56px;
-  }
   .tdv2m-dock-label {
     font-size: 10px;
   }
-  /* The plan pill keeps its lower-right anchor even without the book */
   .tdv2m-dockbar {
     left: 10px;
     right: 10px;
-    gap: 8px;
   }
-  .tdv2m-dock-plus {
-    width: 56px;
-    height: 56px;
-  }
-  .tdv2m-recent-grid {
-    gap: 12px 8px;
+  .tdv2m-dock {
+    padding: 6px;
   }
   /* Two card columns still fit at ≤350px; only the gutter tightens */
   .tdv2m-tool-grid {

@@ -425,8 +425,8 @@ describe('LibraryItemDetail — load failure vs not found', () => {
  * exportable. What they lose is every route back INTO the studio.
  *
  * No PlatformSettingsProvider is mounted here, so the flags are the context's
- * defaults — which is exactly the launch state: Rubric retired, Worksheet
- * withdrawn.
+ * defaults: Rubric retired; Worksheets, Notes, Homework and Flashcards
+ * removed from the teacher tools (2026-12).
  */
 describe('LibraryItemDetail — documents of a studio that is no longer offered', () => {
   beforeEach(() => {
@@ -447,18 +447,18 @@ describe('LibraryItemDetail — documents of a studio that is no longer offered'
     expect(screen.getByText(/Export PDF/)).toBeInTheDocument()
   })
 
-  it('labels a saved worksheet as returning, and keeps its answer key', async () => {
+  it('labels a saved worksheet as from a removed tool, and keeps its answer key', async () => {
     mockItem.current = {
       id: 'gen-w', tool: 'worksheet', title: 'Fractions practice',
       output: { header: {}, questions: [] }, inputs: {}, createdAt: null, status: 'ready',
     }
     renderDetail()
-    await screen.findByText('Worksheet (tool returning soon)')
+    await screen.findByText('Worksheet (tool removed)')
     expect(screen.queryByText(/Generate similar/)).toBeNull()
     expect(screen.getByText(/Answer key/i)).toBeInTheDocument()
   })
 
-  it('a lesson plan no longer offers "Create Worksheet", but still offers Homework', async () => {
+  it('a lesson plan no longer offers Create Worksheet, Create Homework or Generate Notes', async () => {
     mockItem.current = {
       id: 'gen-p', tool: 'lesson_plan', title: 'Fractions',
       output: { header: {} }, inputs: {}, createdAt: null, status: 'ready',
@@ -466,7 +466,8 @@ describe('LibraryItemDetail — documents of a studio that is no longer offered'
     renderDetail()
     await screen.findByText('Fractions')
     expect(screen.queryByText(/Create Worksheet/)).toBeNull()
-    expect(screen.getByText(/Create Homework/)).toBeInTheDocument()
+    expect(screen.queryByText(/Create Homework/)).toBeNull()
+    expect(screen.queryByText(/Generate Notes/)).toBeNull()
   })
 })
 

@@ -1031,20 +1031,24 @@ export default function LibraryItemDetail() {
                     📝 Create Worksheet
                   </button>
                 )}
-                <button
-                  onClick={() => onCreateFromPlan('homework')}
-                  disabled={creatingKit}
-                  className="studio-btn-ghost disabled:opacity-50"
-                  title="Turn this lesson plan into a take-home activity"
-                >
-                  🏠 Create Homework
-                </button>
-                <button
-                  onClick={() => navigate(`/teacher/generate/notes?lessonPlanId=${item.id}`)}
-                  className="studio-btn-primary"
-                >
-                  📓 Generate Notes
-                </button>
+                {isAvailable('homework') && (
+                  <button
+                    onClick={() => onCreateFromPlan('homework')}
+                    disabled={creatingKit}
+                    className="studio-btn-ghost disabled:opacity-50"
+                    title="Turn this lesson plan into a take-home activity"
+                  >
+                    🏠 Create Homework
+                  </button>
+                )}
+                {isAvailable('notes') && (
+                  <button
+                    onClick={() => navigate(`/teacher/generate/notes?lessonPlanId=${item.id}`)}
+                    className="studio-btn-primary"
+                  >
+                    📓 Generate Notes
+                  </button>
+                )}
               </>
             )}
             <button

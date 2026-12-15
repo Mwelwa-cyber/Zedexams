@@ -6,7 +6,8 @@ import { capture } from '../../../utils/analytics'
 
 // Every teacher navigation surface now asks studioAvailability which studios
 // are on offer, and that reads settings/global. Stubbed to the LAUNCH state
-// (no flags set → Worksheet Studio withdrawn, Rubric Studio retired).
+// (no flags set; Rubric retired; Worksheets, Notes, Homework and Flashcards
+// removed; Visual Studio for admins only).
 vi.mock('../../../contexts/PlatformSettingsContext', () => ({
   usePlatformSettings: () => ({ settings: { featureFlags: {} }, loaded: true, live: true }),
 }))
@@ -44,19 +45,19 @@ describe('TeacherWorkspace', () => {
   it('shows only primary tools by default; the rest appear after expanding', () => {
     renderWs()
     expect(screen.getByText('Schemes of Work')).toBeInTheDocument()
-    expect(screen.getByText('Notes Studio')).toBeInTheDocument()
-    // Worksheet Studio is withdrawn behind a feature flag; its tile is
-    // filtered out of the group rather than removed from the catalogue.
-    expect(screen.queryByText('Worksheets')).not.toBeInTheDocument()
+    // Worksheets, Notes, Homework, Flashcards (removed) and Visual Studio
+    // (admins only) are filtered out of their groups, not deleted.
+    for (const name of ['Worksheets', 'Notes Studio', 'Homework Studio', 'Visual Studio', 'Flashcards']) {
+      expect(screen.queryByText(name)).not.toBeInTheDocument()
+    }
     // Secondary tools are hidden until expansion — nothing is deleted.
-    expect(screen.queryByText('Flashcards')).not.toBeInTheDocument()
     expect(screen.queryByText('SBA Studio')).not.toBeInTheDocument()
     expect(screen.queryByText('My Library')).not.toBeInTheDocument()
 
     const toggle = screen.getByRole('button', { name: /view all teacher tools/i })
     expect(toggle).toHaveAttribute('aria-expanded', 'false')
     fireEvent.click(toggle)
-    expect(screen.getByText('Flashcards')).toBeInTheDocument()
+    expect(screen.queryByText('Flashcards')).not.toBeInTheDocument()
     expect(screen.getByText('SBA Studio')).toBeInTheDocument()
     expect(screen.getByText('My Library')).toBeInTheDocument()
     expect(screen.getByText('Recovery Centre')).toBeInTheDocument()
@@ -65,7 +66,7 @@ describe('TeacherWorkspace', () => {
     const collapse = screen.getByRole('button', { name: /show fewer tools/i })
     expect(collapse).toHaveAttribute('aria-expanded', 'true')
     fireEvent.click(collapse)
-    expect(screen.queryByText('Flashcards')).not.toBeInTheDocument()
+    expect(screen.queryByText('SBA Studio')).not.toBeInTheDocument()
   })
 
   it('never renders a "0 saved" badge but shows real counts with accessible labels', () => {
@@ -85,11 +86,11 @@ describe('TeacherWorkspace', () => {
 
   it('tracks tool selections with their area and collapse events', () => {
     renderWs()
-    fireEvent.click(screen.getByText('Notes Studio').closest('a'))
-    expect(capture).toHaveBeenCalledWith('workspace_tool_selected', { tool: 'Notes Studio', area: 'primary' })
+    fireEvent.click(screen.getByText('Lesson Plans').closest('a'))
+    expect(capture).toHaveBeenCalledWith('workspace_tool_selected', { tool: 'Lesson Plans', area: 'primary' })
     fireEvent.click(screen.getByRole('button', { name: /view all teacher tools/i }))
-    fireEvent.click(screen.getByText('Flashcards').closest('a'))
-    expect(capture).toHaveBeenCalledWith('workspace_tool_selected', { tool: 'Flashcards', area: 'expanded' })
+    fireEvent.click(screen.getByText('SBA Studio').closest('a'))
+    expect(capture).toHaveBeenCalledWith('workspace_tool_selected', { tool: 'SBA Studio', area: 'expanded' })
     fireEvent.click(screen.getByRole('button', { name: /show fewer tools/i }))
     expect(capture).toHaveBeenCalledWith('teacher_workspace_collapsed', { from: 'workspace' })
   })

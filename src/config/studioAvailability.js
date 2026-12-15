@@ -21,6 +21,20 @@
  *     remotely toggleable). Flipping it on restores every entry point below —
  *     which is only true because no surface deletes its worksheet entry.
  *
+ * In 2026-12 the owner trimmed the teacher tools list further:
+ *
+ *   • **Flashcards, Notes Studio, Homework Studio and Worksheets are
+ *     REMOVED.** They are hidden from every teacher surface and their routes
+ *     redirect with a notice. Their code, routes and saved documents stay, so
+ *     bringing one back is a one-line change here. Worksheets were WITHDRAWN
+ *     behind `worksheetStudioEnabled` until then; that switch no longer
+ *     restores the studio.
+ *
+ *   • **Visual Studio is ADMIN ONLY.** The ZedExams team draws the diagrams
+ *     that go into the Picture Bank, so the studio stays open to admins and
+ *     is hidden from teachers. This is the one status that depends on WHO is
+ *     asking, which is why the resolvers take an optional `{ isAdmin }`.
+ *
  * **Nothing here touches saved documents.** A retired tool's documents stay in
  * My Library, open, render and export exactly as before; what they lose is the
  * paths back INTO the studio ("Generate similar", "Create worksheet from this
@@ -35,7 +49,7 @@
  * @typedef {object} StudioAvailabilityDef
  * @property {string} tool        the tool id studios/library documents use
  * @property {string} route       the studio route that is no longer offered
- * @property {'retired'|'withdrawn'} status
+ * @property {'retired'|'withdrawn'|'removed'|'adminOnly'} status
  * @property {string|null} flag   featureFlags key that can restore it, or null
  * @property {string} notice      shown once, on the page the route redirects to
  * @property {string} libraryLabel  what a saved document of this tool is called
@@ -54,10 +68,42 @@ export const UNAVAILABLE_STUDIOS = Object.freeze({
   worksheet: Object.freeze({
     tool: 'worksheet',
     route: '/teacher/generate/worksheet',
-    status: 'withdrawn',
-    flag: 'worksheetStudioEnabled',
-    notice: 'Worksheet Studio is being rebuilt and will return.',
-    libraryLabel: 'Worksheet (tool returning soon)',
+    status: 'removed',
+    flag: null,
+    notice: 'Worksheets are no longer offered. Worksheets you already made are still in My Library.',
+    libraryLabel: 'Worksheet (tool removed)',
+  }),
+  notes: Object.freeze({
+    tool: 'notes',
+    route: '/teacher/generate/notes',
+    status: 'removed',
+    flag: null,
+    notice: 'Notes Studio is no longer offered. Notes you already made are still in My Library.',
+    libraryLabel: 'Teacher notes (tool removed)',
+  }),
+  homework: Object.freeze({
+    tool: 'homework',
+    route: '/teacher/generate/homework',
+    status: 'removed',
+    flag: null,
+    notice: 'Homework Studio is no longer offered. Homework you already made is still in My Library.',
+    libraryLabel: 'Homework (tool removed)',
+  }),
+  flashcards: Object.freeze({
+    tool: 'flashcards',
+    route: '/teacher/generate/flashcards',
+    status: 'removed',
+    flag: null,
+    notice: 'Flashcards are no longer offered. Decks you already made are still in My Library.',
+    libraryLabel: 'Flashcards (tool removed)',
+  }),
+  'visual-studio': Object.freeze({
+    tool: 'visual-studio',
+    route: '/teacher/visual-studio',
+    status: 'adminOnly',
+    flag: null,
+    notice: 'Visual Studio is now used by the ZedExams team to draw pictures for the Picture Bank.',
+    libraryLabel: 'Picture (made in Visual Studio)',
   }),
 })
 
@@ -93,20 +139,24 @@ export function gatedToolForRoute(to) {
  * that appears late, and the other way round is a teacher landing in a studio
  * we know produces mislabelled material.
  *
+ * `viewer.isAdmin` matters only to an `adminOnly` studio, and only an
+ * explicit `true` opens it — an unknown role is a teacher.
+ *
  * A tool that is not gated at all is always available: this function answers
- * only for the two studios above, and must never become a general allow-list.
+ * only for the studios above, and must never become a general allow-list.
  */
-export function isToolAvailable(tool, featureFlags) {
+export function isToolAvailable(tool, featureFlags, viewer) {
   const def = UNAVAILABLE_STUDIOS[tool]
   if (!def) return true
+  if (def.status === 'adminOnly') return viewer?.isAdmin === true
   if (!def.flag) return false
   return featureFlags?.[def.flag] === true
 }
 
 /** The same question, asked with a route instead of a tool id. */
-export function isRouteAvailable(to, featureFlags) {
+export function isRouteAvailable(to, featureFlags, viewer) {
   const tool = gatedToolForRoute(to)
-  return tool ? isToolAvailable(tool, featureFlags) : true
+  return tool ? isToolAvailable(tool, featureFlags, viewer) : true
 }
 
 /**
@@ -115,17 +165,17 @@ export function isRouteAvailable(to, featureFlags) {
  * (`to` on the nav configs and tiles, `route` on the studio registry), which
  * is exactly why this takes the field rather than guessing.
  */
-export function filterAvailableEntries(items, featureFlags, key = 'to') {
+export function filterAvailableEntries(items, featureFlags, key = 'to', viewer) {
   if (!Array.isArray(items)) return items
-  return items.filter((item) => isRouteAvailable(item?.[key], featureFlags))
+  return items.filter((item) => isRouteAvailable(item?.[key], featureFlags, viewer))
 }
 
 /**
  * The label a SAVED document of a gated tool carries in My Library, or null
  * when the tool is available and its documents need no explanation.
  */
-export function retiredLabelForTool(tool, featureFlags) {
-  if (isToolAvailable(tool, featureFlags)) return null
+export function retiredLabelForTool(tool, featureFlags, viewer) {
+  if (isToolAvailable(tool, featureFlags, viewer)) return null
   return UNAVAILABLE_STUDIOS[tool]?.libraryLabel || null
 }
 

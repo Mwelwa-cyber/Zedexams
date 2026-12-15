@@ -8,6 +8,7 @@ import { resolveActiveAssignment } from '../../../utils/plannedTeachingMeta.js'
 import { buildGeneratorQueryString } from '../../../utils/useFormDefaultsFromUrl'
 import ReminderPanel from '../../../shared/components/ReminderPanel'
 import { QUICK_CREATE } from '../lib/teacherNav'
+import useStudioAvailability from '../../../hooks/useStudioAvailability'
 import { Bell, Plus, X } from '../../../shared/components/icons'
 import PlanChip from '../../../shared/components/PlanChip'
 import Icon from '../../../shared/components/Icon'
@@ -15,6 +16,9 @@ import { formatUnreadBadge } from '../../../shared/utils/unreadBadgeCore'
 
 export default function TeacherTopBar() {
   const { currentUser } = useAuth()
+  // The Create menu offers only studios a teacher may still open.
+  const { filterEntries } = useStudioAvailability()
+  const createItems = filterEntries(QUICK_CREATE)
 
   const [bellOpen, setBellOpen] = useState(false)
   const [createOpen, setCreateOpen] = useState(false)
@@ -121,7 +125,7 @@ export default function TeacherTopBar() {
               </p>
             </div>
             <ul>
-              {QUICK_CREATE.map((item) => (
+              {createItems.map((item) => (
                 <li key={item.to}>
                   <Link
                     to={`${item.to}${createQuery}`}
