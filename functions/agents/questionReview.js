@@ -34,6 +34,7 @@ const {embedText} = require("../openaiEmbeddings");
 const {
   MODEL,
   CANDIDATE_LIMIT,
+  FINGERPRINT_LIMIT,
   DEDUP_CANDIDATE_FIELDS,
   SYSTEM_PROMPT,
   REVIEW_TOOL,
@@ -45,6 +46,8 @@ const {
   embedTextFor,
   shouldReviewQuestion,
   collectDedupCandidates,
+  pickFingerprintMatches,
+  mergeDedupCandidates,
   isReadableReview,
   buildAiReviewUpdate,
   buildDuplicateUpdate,
@@ -68,7 +71,38 @@ function serverTimestamp() {
 
 /* --------------------------- dedup candidate read --------------------------- */
 
+/**
+ * Earlier copies of this exact question anywhere in the bank (same
+ * fingerprint). Uses the automatic single-field index, so no new index.
+ * Any failure returns [] and the review carries on as before.
+ */
+async function fetchFingerprintMatches(db, docData, selfId) {
+  const fp = docData && docData.fingerprint;
+  if (!fp) return [];
+  try {
+    const snap = await db.collection("questionBank")
+      .where("fingerprint", "==", String(fp))
+      .select(...DEDUP_CANDIDATE_FIELDS)
+      .limit(FINGERPRINT_LIMIT)
+      .get();
+    const rows = [];
+    snap.forEach((d) => rows.push({id: d.id, data: d.data()}));
+    return pickFingerprintMatches(rows, selfId);
+  } catch (err) {
+    console.warn("[qix] fingerprint lookup failed", err && err.message);
+    return [];
+  }
+}
+
 async function fetchDedupCandidates(db, docData, selfId) {
+  const [fingerprintHits, siblings] = await Promise.all([
+    fetchFingerprintMatches(db, docData, selfId),
+    fetchSiblingCandidates(db, docData, selfId),
+  ]);
+  return mergeDedupCandidates(fingerprintHits, siblings);
+}
+
+async function fetchSiblingCandidates(db, docData, selfId) {
   let q = db.collection("questionBank")
     .where("subject", "==", String(docData.subject || ""))
     .where("grade", "==", String(docData.grade || ""));
@@ -145,6 +179,10 @@ async function reviewQuestion({db, jobRef, questionId, docData, anthropicApiKeyS
   } catch {
     // CBC context is a nice-to-have; the review still runs without it.
   }
+
+  // One line per paid review, so Cloud Logging shows which capture path and
+  // owner fed a spike (the cost rollup only records the tool name).
+  console.info("[qix] paid review", {questionId, ownerId: docData.ownerId || null, source: docData.source || null});
 
   const {callAnthropic} = require("../aiService");
   let raw;

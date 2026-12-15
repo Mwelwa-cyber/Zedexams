@@ -27,6 +27,9 @@ const MODEL = "claude-haiku-4-5-20251001";
 // hot (subject, grade, topic) bucket would be wasteful.
 const CANDIDATE_LIMIT = 200;
 
+// An exact repeat rarely has more than a handful of copies; read a few.
+const FINGERPRINT_LIMIT = 10;
+
 /**
  * The only fields collectDedupCandidates reads from a sibling row. The trigger
  * passes this to Firestore's select() so a dedup scan never loads whole docs.
@@ -224,6 +227,52 @@ function buildScores(parsed) {
   };
 }
 
+/**
+ * Exact-repeat candidates from a fingerprint lookup ({id, data} rows whose
+ * fingerprint equals this question's). The subject/grade/topic sibling scan
+ * reads at most CANDIDATE_LIMIT rows, so in a big bucket it often misses the
+ * earlier copy of a question a teacher saved again (every publish of a quiz
+ * and every save of a paper captures all of its questions afresh). A direct
+ * fingerprint lookup finds that copy wherever it sits, so the repeat is
+ * flagged as a duplicate with no model call.
+ *
+ * Two copies still awaiting review (a paper saved twice within seconds, or
+ * the same question twice in one paper) would otherwise flag each other and
+ * neither would be reviewed. So a pending row only counts when its id sorts
+ * before this one: exactly one of the pair, the lower id, gets the review.
+ */
+function pickFingerprintMatches(rows, selfId) {
+  const out = [];
+  for (const row of rows || []) {
+    if (!row || !row.id || row.id === selfId) continue;
+    const data = row.data || {};
+    if (data.reviewStatus === "rejected") continue; // don't link to rejected
+    if (data.reviewStatus === "pending_review" && !(String(row.id) < String(selfId))) continue;
+    out.push({
+      id: row.id,
+      fingerprint: data.fingerprint,
+      simhashTokens: data.simhashTokens,
+      embedding: data.embedding,
+    });
+  }
+  return out;
+}
+
+/**
+ * Merge fingerprint hits ahead of the sibling scan, one entry per id, so the
+ * exact repeat is the first thing classifyDuplicate sees.
+ */
+function mergeDedupCandidates(fingerprintHits, siblings) {
+  const seen = new Set();
+  const out = [];
+  for (const c of [...(fingerprintHits || []), ...(siblings || [])]) {
+    if (!c || !c.id || seen.has(c.id)) continue;
+    seen.add(c.id);
+    out.push(c);
+  }
+  return out;
+}
+
 /** The text we embed for semantic comparison: stem + options (mirrors the
  * identity text behind the fingerprint). */
 function embedTextFor(question) {
@@ -361,6 +410,7 @@ function buildFailClosedUpdate(summary, serverTimestamp) {
 module.exports = {
   MODEL,
   CANDIDATE_LIMIT,
+  FINGERPRINT_LIMIT,
   DEDUP_CANDIDATE_FIELDS,
   SYSTEM_PROMPT,
   REVIEW_TOOL,
@@ -375,6 +425,8 @@ module.exports = {
   embedTextFor,
   shouldReviewQuestion,
   collectDedupCandidates,
+  pickFingerprintMatches,
+  mergeDedupCandidates,
   isReadableReview,
   buildAiReviewUpdate,
   buildDuplicateUpdate,

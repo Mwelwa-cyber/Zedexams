@@ -25,6 +25,8 @@ const {
   embedTextFor,
   shouldReviewQuestion,
   collectDedupCandidates,
+  pickFingerprintMatches,
+  mergeDedupCandidates,
   isReadableReview,
   buildAiReviewUpdate,
   buildDuplicateUpdate,
@@ -247,6 +249,32 @@ for (const bad of [null, undefined, "", "{broken json", "approve",
   ok("extra fields (e.g. embedding) merge onto the doc", JSON.stringify(withExtra.embedding) === "[0.5]");
   ok("extra defaults safely when omitted",
       buildDuplicateUpdate(dup, undefined, serverTimestamp).reviewStatus === "duplicate");
+}
+
+// ── pickFingerprintMatches / mergeDedupCandidates (exact repeats) ──────────
+{
+  const rows = [
+    {id: "self", data: {reviewStatus: "pending_review", fingerprint: "f"}},
+    {id: "a1", data: {reviewStatus: "needs_admin", fingerprint: "f", simhashTokens: ["x"]}},
+    {id: "a2", data: {reviewStatus: "rejected", fingerprint: "f"}},
+    {id: "a0", data: {reviewStatus: "pending_review", fingerprint: "f"}},
+    {id: "zz", data: {reviewStatus: "pending_review", fingerprint: "f"}},
+  ];
+  const ids = pickFingerprintMatches(rows, "self").map((c) => c.id);
+  ok("an earlier reviewed copy counts", ids.includes("a1"));
+  ok("the question itself is skipped", !ids.includes("self"));
+  ok("a rejected copy is not linked", !ids.includes("a2"));
+  ok("a pending copy with a lower id counts", ids.includes("a0"));
+  ok("a pending copy with a higher id does not", !ids.includes("zz"));
+  // Two pending copies: exactly one is flagged, so one still gets reviewed.
+  const pair = [{id: "p1", data: {reviewStatus: "pending_review"}}, {id: "p2", data: {reviewStatus: "pending_review"}}];
+  ok("of two pending copies only the higher id is flagged",
+      pickFingerprintMatches(pair, "p1").length === 0 && pickFingerprintMatches(pair, "p2").length === 1);
+  ok("handles empty input", pickFingerprintMatches(undefined, "x").length === 0);
+
+  const merged = mergeDedupCandidates([{id: "a"}, {id: "b"}], [{id: "b"}, {id: "c"}, null]);
+  ok("merge keeps fingerprint hits first and drops repeats",
+      JSON.stringify(merged.map((c) => c.id)) === JSON.stringify(["a", "b", "c"]));
 }
 
 console.log(`\n✓ ${passed} questionReviewCore assertions passed.`);
