@@ -236,10 +236,10 @@ export default function GradePackLanding({ gradeSlug: gradeSlugProp } = {}) {
           {/* Price cards */}
           {native ? (
             // Android: one CTA card, priced by Google Play at checkout.
-            <div className="bg-white rounded-2xl border-2 border-gray-200 p-6">
-              <p className="text-xs uppercase tracking-wider text-gray-500 font-bold">Premium access</p>
-              <p className="text-2xl font-black text-gray-800 mt-1">Billed through Google Play</p>
-              <p className="text-sm text-gray-600 mt-2">Choose a plan on the next screen — manage or cancel anytime in the Play Store.</p>
+            <div className="theme-card rounded-2xl border-2 theme-border p-6">
+              <p className="text-xs uppercase tracking-wider theme-text-muted font-bold">Premium access</p>
+              <p className="text-2xl font-black theme-text mt-1">Billed through Google Play</p>
+              <p className="text-sm theme-text-muted mt-2">Choose a plan on the next screen — manage or cancel anytime in the Play Store.</p>
               <Button variant="primary" size="lg" fullWidth className="mt-4" onClick={() => handleStart(pack.monthlyPlanId)}>
                 Get started
               </Button>
@@ -247,10 +247,10 @@ export default function GradePackLanding({ gradeSlug: gradeSlugProp } = {}) {
           ) : (
             <>
               <div className={`grid gap-4 ${termly ? 'sm:grid-cols-2' : ''}`}>
-                <div className="bg-white rounded-2xl border-2 border-gray-200 p-6 hover:border-[#B8860B] transition-colors">
-                  <p className="text-xs uppercase tracking-wider text-gray-500 font-bold">{monthly.tagline}</p>
-                  <p className="text-4xl font-black text-gray-800 mt-1">K{monthly.priceZMW}<span className="text-base font-bold text-gray-500"> / 30 days</span></p>
-                  <p className="text-sm text-gray-600 mt-2">Pay once. No auto-renewal. Cancel just by not topping up.</p>
+                <div className="theme-card rounded-2xl border-2 theme-border p-6 hover:border-[#B8860B] transition-colors">
+                  <p className="text-xs uppercase tracking-wider theme-text-muted font-bold">{monthly.tagline}</p>
+                  <p className="text-4xl font-black theme-text mt-1">K{monthly.priceZMW}<span className="text-base font-bold theme-text-muted"> / 30 days</span></p>
+                  <p className="text-sm theme-text-muted mt-2">Pay once. No auto-renewal. Cancel just by not topping up.</p>
                   <Button variant="primary" size="lg" fullWidth className="mt-4" onClick={() => handleStart(pack.monthlyPlanId)}>
                     Get the pack · K{monthly.priceZMW}
                   </Button>
@@ -269,7 +269,7 @@ export default function GradePackLanding({ gradeSlug: gradeSlugProp } = {}) {
                   </div>
                 )}
               </div>
-              <p className="text-xs text-gray-500 mt-4 text-center">
+              <p className="text-xs theme-text-muted mt-4 text-center">
                 Pay via Airtel Money or MTN MoMo · Confirm on WhatsApp · Activated in 30 minutes
               </p>
             </>
@@ -286,7 +286,7 @@ export default function GradePackLanding({ gradeSlug: gradeSlugProp } = {}) {
           </p>
           <div className="grid sm:grid-cols-2 gap-4">
             {WHAT_YOU_GET.map((item) => (
-              <div key={item.title} className="bg-white border theme-border rounded-2xl p-5">
+              <div key={item.title} className="theme-card border theme-border rounded-2xl p-5">
                 <div className="text-3xl mb-3" aria-hidden="true">{item.icon}</div>
                 <h3 className="font-display font-bold text-lg mb-1">{item.title}</h3>
                 <p className="text-sm theme-text-muted leading-relaxed">{item.body}</p>
@@ -301,7 +301,7 @@ export default function GradePackLanding({ gradeSlug: gradeSlugProp } = {}) {
           <p className="theme-text-muted mb-6">All {pack.subjects.length} ECZ composite-exam subjects in one pack.</p>
           <div className="flex flex-wrap gap-2">
             {pack.subjects.map((subject) => (
-              <span key={subject} className="inline-flex items-center gap-1.5 bg-white border-2 theme-border rounded-full px-4 py-2 text-sm font-bold theme-text">
+              <span key={subject} className="inline-flex items-center gap-1.5 theme-card border-2 theme-border rounded-full px-4 py-2 text-sm font-bold theme-text">
                 ✓ {subject}
               </span>
             ))}
@@ -325,12 +325,12 @@ export default function GradePackLanding({ gradeSlug: gradeSlugProp } = {}) {
                   { n: 4, h: 'Start studying', b: 'We activate within 30 minutes. Login at zedexams.com and the pack is unlocked.' },
                 ]
             ).map((step) => (
-              <div key={step.n} className="bg-white border theme-border rounded-2xl p-4 flex gap-4 items-start">
+              <div key={step.n} className="theme-card border theme-border rounded-2xl p-4 flex gap-4 items-start">
                 <span className="flex-shrink-0 grid place-items-center w-10 h-10 rounded-full bg-[#B8860B] text-white font-black">
                   {step.n}
                 </span>
                 <div>
-                  <h3 className="font-bold text-gray-800">{step.h}</h3>
+                  <h3 className="font-bold theme-text">{step.h}</h3>
                   <p className="text-sm theme-text-muted">{step.b}</p>
                 </div>
               </div>
@@ -343,7 +343,7 @@ export default function GradePackLanding({ gradeSlug: gradeSlugProp } = {}) {
           <h2 className="font-display font-black text-3xl sm:text-4xl mb-6">Common questions</h2>
           <div className="space-y-3">
             {(native ? FAQ_NATIVE : FAQ).map((item) => (
-              <details key={item.q} className="bg-white border theme-border rounded-2xl px-5 py-4 [&[open]]:border-[#B8860B]">
+              <details key={item.q} className="theme-card border theme-border rounded-2xl px-5 py-4 [&[open]]:border-[#B8860B]">
                 <summary className="cursor-pointer list-none font-bold text-base flex items-center justify-between gap-4">
                   <span>{item.q}</span>
                   <span className="text-2xl theme-text-muted leading-none">

@@ -10,7 +10,11 @@ import {
   THEME_ATTRIBUTE,
   isTeacherThemeId,
   normalizeTeacherThemeId,
+  DARK_TEACHER_THEME_IDS,
 } from './teacherThemeCore'
+import { isLightPinned } from './lightPinnedRoutes'
+
+const isDarkTeacherThemeId = (id) => DARK_TEACHER_THEME_IDS.includes(id)
 
 /**
  * The single live value of the teacher workspace theme.
@@ -132,7 +136,13 @@ export function getTeacherThemeServerSnapshot() {
 
 export function applyTeacherThemeAttribute(id) {
   if (typeof document === 'undefined') return
-  document.documentElement.setAttribute(THEME_ATTRIBUTE, normalizeTeacherThemeId(id))
+  const next = normalizeTeacherThemeId(id)
+  // On an always-light page (sign-in / sign-up — see lightPinnedRoutes.js) a
+  // saved Night must not reach the DOM: `html[data-theme='night'] body`
+  // restates every reading token in dark. Only the ATTRIBUTE is held back;
+  // the stored choice is untouched and returns on the next page.
+  const shown = isLightPinned() && isDarkTeacherThemeId(next) ? DEFAULT_TEACHER_THEME : next
+  document.documentElement.setAttribute(THEME_ATTRIBUTE, shown)
 }
 
 export function subscribeTeacherTheme(listener) {

@@ -1,7 +1,9 @@
 import { lazy, Suspense, useEffect } from 'react'
 import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom'
 import { useAuth, hasAuthSessionHint } from '../contexts/AuthContext'
-import { useTheme, applyThemeToBody, DEFAULT_THEME } from '../contexts/ThemeContext'
+import { useTheme, applyThemeToBody, applyTeacherTheme, DEFAULT_THEME } from '../contexts/ThemeContext'
+import { isDarkReadingThemeId } from '../contexts/readingThemeCore'
+import { isLightPinnedPath, setLightPinned } from '../contexts/lightPinnedRoutes'
 import { getTeacherTheme } from '../contexts/teacherThemeCore'
 import TeacherThemeSync from '../contexts/TeacherThemeSync'
 import ReadingThemeSync from '../contexts/ReadingThemeSync'
@@ -67,7 +69,20 @@ function ThemeApplicator() {
   const { theme, teacherTheme } = useTheme()
   const { pathname } = useLocation()
   useEffect(() => {
-    applyThemeToBody(isBrandPinnedPath(pathname) ? DEFAULT_THEME : theme)
+    // Sign-in / sign-up stay light whatever the device or saved theme says
+    // (contexts/lightPinnedRoutes.js). A learner on a light palette keeps it;
+    // only a dark one is swapped for the brand default.
+    const lightPinned = isLightPinnedPath(pathname)
+    setLightPinned(lightPinned)
+    const root = document.documentElement
+    root.classList.toggle('light-pinned', lightPinned)
+    const schemeMeta = document.querySelector('meta[name="color-scheme"]')
+    if (schemeMeta) schemeMeta.setAttribute('content', lightPinned ? 'only light' : 'light dark')
+    // Re-applied every navigation so the pin both takes and lifts: the store
+    // holds Night back from the attribute only while the pin is on.
+    applyTeacherTheme(teacherTheme)
+    const readingTheme = lightPinned && isDarkReadingThemeId(theme) ? DEFAULT_THEME : theme
+    applyThemeToBody(isBrandPinnedPath(pathname) ? DEFAULT_THEME : readingTheme)
     // applyThemeToBody just set <meta name="theme-color"> from the learner
     // palette; override it with the workspace surface where that is what is
     // actually on screen.

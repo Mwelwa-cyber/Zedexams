@@ -72,7 +72,7 @@ function QuickCheck({ block }) {
           type="button"
           onClick={() => setOpen(o => !o)}
           aria-expanded={open}
-          className="shrink-0 text-xs font-semibold px-3 py-1.5 rounded-full bg-[var(--accent)] text-white hover:opacity-90 transition"
+          className="shrink-0 text-xs font-semibold px-3 py-1.5 rounded-full bg-[var(--accent)] text-[color:var(--accent-text)] hover:opacity-90 transition"
         >
           {open ? 'Hide answer' : 'Show answer'}
         </button>

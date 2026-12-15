@@ -486,7 +486,7 @@ export default function Login() {
                     type="button"
                     onClick={() => setShowPw(v => !v)}
                     onMouseDown={e => e.preventDefault()}
-                    className="absolute right-2 top-1/2 -translate-y-1/2 flex items-center justify-center w-11 h-11 rounded-xl text-[color:var(--text-muted)] hover:text-[color:var(--text)] transition-colors bg-transparent shadow-none p-0 min-h-0"
+                    className="absolute right-2 top-1/2 -translate-y-1/2 z-[2] flex items-center justify-center w-11 h-11 rounded-xl text-[color:var(--text-muted)] hover:text-[color:var(--text)] transition-colors bg-transparent shadow-none p-0 min-h-0"
                     aria-label={showPw ? 'Hide password' : 'Show password'}
                     aria-pressed={showPw}
                   >
