@@ -786,6 +786,66 @@ function seed() {
     for (const m of mailer.sent) assert.ok(!["kid9@example.com", "p9@example.com", "adult9@example.com", "ql@example.com"].includes(m.to));
   });
 
+  await test("Payments work again: drafts the people whose payment failed in the outage, Manual only", async () => {
+    const at = (iso) => Timestamp.fromMillis(Date.parse(iso));
+    const db = fakeDb({
+      users: {
+        adultFail: {role: "learner", email: "adultfail@example.com", isMinor: false, displayName: "Chanda Mwale", createdAt: ts(300)},
+        kidFail: {role: "learner", email: "kidfail@example.com", isMinor: true, displayName: "Taonga",
+          guardian: {consentStatus: "granted", channel: "email", contact: "taongaparent@example.com"}, createdAt: ts(300)},
+        paidLater: {role: "learner", email: "paidlater@example.com", isMinor: false, createdAt: ts(300)},
+        granted: {role: "teacher", email: "granted@example.com", createdAt: ts(300),
+          subscriptionExpiry: Timestamp.fromMillis(NOW.getTime() + 20 * DAY)},
+        beforeOutage: {role: "learner", email: "before@example.com", isMinor: false, createdAt: ts(300)},
+        afterFix: {role: "learner", email: "after@example.com", isMinor: false, createdAt: ts(300)},
+      },
+      payments: {
+        p1: {userId: "adultFail", status: "failed", provider: "lenco", planName: "Monthly", createdAt: at("2026-12-12T09:00:00Z")},
+        p1b: {userId: "adultFail", status: "failed", provider: "lenco", createdAt: at("2026-12-13T09:00:00Z")},
+        p2: {userId: "kidFail", status: "failed", provider: "lenco", createdAt: at("2026-12-11T10:00:00Z")},
+        p3: {userId: "paidLater", status: "failed", provider: "lenco", createdAt: at("2026-12-12T10:00:00Z")},
+        p3b: {userId: "paidLater", status: "successful", provider: "lenco", createdAt: at("2026-12-14T15:00:00Z")},
+        p4: {userId: "granted", status: "failed", provider: "lenco", createdAt: at("2026-12-12T11:00:00Z")},
+        p5: {userId: "beforeOutage", status: "failed", provider: "lenco", createdAt: at("2026-12-09T11:00:00Z")},
+        p6: {userId: "afterFix", status: "failed", provider: "lenco", createdAt: at("2026-12-14T18:00:00Z")},
+      },
+    });
+    const mailer = fakeMailer();
+    const now = new Date("2026-12-15T08:00:00Z");
+    await runEmailDrafter({db, now, autoSend: true, mailer});
+    const drafts = db.store.emailDrafts || {};
+    const pf = Object.keys(drafts).filter((k) => k.startsWith("paymentfixed_")).sort();
+    assert.deepEqual(pf, ["paymentfixed_adultFail", "paymentfixed_kidFail"]);
+    assert.equal(mailer.sent.filter((m) => /payment/i.test(m.subject)).length, 0, "Auto never sends these");
+    assert.equal(drafts.paymentfixed_adultFail.mode, "manual");
+    assert.equal(drafts.paymentfixed_adultFail.to, "adultfail@example.com");
+    assert.equal(drafts.paymentfixed_adultFail.subject, "Your ZedExams payment works now");
+    assert.ok(hasLine(drafts.paymentfixed_adultFail.text, "Hi Chanda,"));
+    assert.ok(hasLine(drafts.paymentfixed_adultFail.text, "https://zedexams.com/pricing"));
+    assert.equal(drafts.paymentfixed_kidFail.sendTo, "parent");
+    assert.equal(drafts.paymentfixed_kidFail.to, "taongaparent@example.com");
+    assert.ok(drafts.paymentfixed_kidFail.text.includes("Taonga tried to pay for ZedExams"));
+
+    // A second run drafts nothing new.
+    await runEmailDrafter({db, now, autoSend: false, mailer: null});
+    assert.equal(Object.keys(db.store.emailDrafts).filter((k) => k.startsWith("paymentfixed_")).length, 2);
+
+    // Someone who has a plan by the time Approve is pressed is not emailed.
+    db.store.users.adultFail.subscriptionExpiry = Timestamp.fromMillis(now.getTime() + 30 * DAY);
+    const r = await sendDraft({db, id: "paymentfixed_adultFail", mailer, approvedBy: "a", now: () => now});
+    assert.equal(r.status, "skipped");
+    assert.equal(r.reason, "has-plan");
+    const ok = await sendDraft({db, id: "paymentfixed_kidFail", mailer, approvedBy: "a", now: () => now});
+    assert.equal(ok.status, "sent");
+    assert.equal(mailer.sent.at(-1).to, "taongaparent@example.com");
+
+    // After December nothing more is drafted.
+    const late = fakeDb({users: {adultFail: {role: "learner", email: "x@example.com", isMinor: false, createdAt: ts(300)}},
+      payments: {p1: {userId: "adultFail", status: "failed", provider: "lenco", createdAt: at("2026-12-12T09:00:00Z")}}});
+    await runEmailDrafter({db: late, now: new Date("2027-01-02T08:00:00Z"), autoSend: false, mailer: null});
+    assert.ok(!Object.keys(late.store.emailDrafts || {}).some((k) => k.startsWith("paymentfixed_")));
+  });
+
   console.log(`\n${passed} passed`);
 })().catch((err) => {
   console.error(err);

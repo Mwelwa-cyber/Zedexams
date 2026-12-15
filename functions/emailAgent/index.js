@@ -62,6 +62,9 @@ const USERS_SCAN_LIMIT = 1000;
 const LEARNER_SAMPLE = 500;
 // "We miss you" looks at up to this many teacher accounts a run.
 const TEACHER_SCAN_LIMIT = 3000;
+// Payments read for the one-off "payments work again" emails (all payments
+// made since the Lenco outage began, so later successful ones are seen too).
+const PAYMENTS_SCAN_LIMIT = 3000;
 
 function clamp(err) {
   return String((err && err.message) || err || "").slice(0, 300);
@@ -213,6 +216,11 @@ async function sendDraft({db, id, mailer, approvedBy, edits = {}, lastActive = a
     }
     const idleDays = typeof lastMs === "number" ? (now().getTime() - lastMs) / MS_PER_DAY : null;
     if (idleDays !== null && idleDays < core.MISSYOU_MIN_IDLE_DAYS) check = {ok: false, reason: "came-back"};
+  }
+  // A "payments work again" email to someone who has a plan by now (paid
+  // later, or was given access) would be wrong.
+  if (check.ok && draft.kind === "paymentfixed" && core.hasActivePlan(freshUser, now())) {
+    check = {ok: false, reason: "has-plan"};
   }
   if (!check.ok) {
     await ref.update({status: "skipped", skipReason: check.reason, decidedAt: FieldValue.serverTimestamp()});
@@ -634,6 +642,37 @@ async function runEmailDrafter({db, now = new Date(), autoSend, mailer, createdB
   const nowMs = now.getTime();
   const candidates = [];
 
+  // 0. One-off, until the end of December 2026: people whose payment failed
+  //    while Lenco blocked us (11–14 Dec) and who have not paid since. First,
+  //    so the run cap never pushes them out. Always Manual (see below).
+  if (core.isPaymentFixedOpen(now)) {
+    try {
+      const snap = await db.collection("payments")
+          .where("createdAt", ">=", Timestamp.fromMillis(core.PAYMENT_OUTAGE.startMs))
+          .limit(PAYMENTS_SCAN_LIMIT)
+          .get();
+      const rows = [];
+      snap.forEach((d) => rows.push(d.data() || {}));
+      const people = core.paymentFixedPeople(rows, now);
+      const users = await loadUsersByIds(db, people.map((p) => p.uid));
+      for (const p of people) {
+        const u = users.get(p.uid);
+        if (!u) {
+          skip("no-profile");
+          continue;
+        }
+        if (core.hasActivePlan(u, now)) {
+          skip("paymentfixed:has-plan");
+          continue;
+        }
+        candidates.push({uid: p.uid, user: u, kind: "paymentfixed",
+          details: {failedOn: p.failedOn, planName: p.planName}});
+      }
+    } catch (err) {
+      summary.errors.push({stage: "paymentfixed-query", message: clamp(err)});
+    }
+  }
+
   // 1. Welcome — accounts created in the last WELCOME_WINDOW_DAYS.
   try {
     const snap = await db.collection("users")
@@ -825,13 +864,14 @@ async function runEmailDrafter({db, now = new Date(), autoSend, mailer, createdB
         activity: activity.hook || null,
         basedOn: activity.basedOn.slice(0, 6),
         status: "pending",
-        mode: autoSend ? "auto" : "manual",
+        // The one-off payment emails always wait for an admin's Approve.
+        mode: autoSend && c.kind !== "paymentfixed" ? "auto" : "manual",
         createdBy,
         createdAt: FieldValue.serverTimestamp(),
         unsubscribeToken: crypto.randomBytes(24).toString("hex"),
       });
       summary.drafted += 1;
-      created.push(id);
+      if (c.kind !== "paymentfixed") created.push(id);
     } catch (err) {
       // 6 = ALREADY_EXISTS: this person already has this email drafted.
       if (err && (err.code === 6 || /already exists/i.test(String(err.message)))) {

@@ -57,7 +57,7 @@ const UNSUBSCRIBE_PATH = "/api/email/unsubscribe";
 // "custom" is an email an admin wrote themselves in /admin/email-drafts
 // ("Write email"). It is never drafted by the schedule and never sent by
 // Auto: it waits in the same queue for the same Approve.
-const KINDS = ["welcome", "reminder", "custom", "feedback", "missyou"];
+const KINDS = ["welcome", "reminder", "custom", "feedback", "missyou", "paymentfixed"];
 // Kinds that only ever go to a teacher's own address.
 const TEACHER_ONLY_KINDS = ["feedback", "missyou"];
 const ROLES = ["learner", "teacher"];
@@ -124,7 +124,7 @@ const CATEGORY = {
 };
 
 function categoryFor(kind, role) {
-  if (kind === "welcome" || kind === "custom") return CATEGORY.welcome;
+  if (kind === "welcome" || kind === "custom" || kind === "paymentfixed") return CATEGORY.welcome;
   if (TEACHER_ONLY_KINDS.includes(kind)) return CATEGORY.reminder_teacher;
   return role === "learner" ? CATEGORY.reminder_learner : CATEGORY.reminder_teacher;
 }
@@ -341,6 +341,7 @@ function draftIdFor({kind, role, uid, lastActivityDate}) {
   const safeUid = String(uid || "").replace(/[^A-Za-z0-9_-]/g, "");
   if (!safeUid) throw new TypeError("uid is required");
   if (kind === "welcome") return `welcome_${safeUid}`;
+  if (kind === "paymentfixed") return `paymentfixed_${safeUid}`;
   if (kind === "feedback") return `feedback_teacher_${safeUid}`;
   if (kind === "missyou") {
     const day = String(lastActivityDate || "").replace(/[^0-9-]/g, "").slice(0, 10) || "unknown";
@@ -489,6 +490,8 @@ function buildDraft({kind, role, displayName, details = {}, sendTo = "self", act
   if (TEACHER_ONLY_KINDS.includes(kind) && role !== "teacher") {
     throw new TypeError(`${kind} emails are for teachers only`);
   }
+
+  if (kind === "paymentfixed") return paymentFixedDraft({name, hi, sign, sendTo, role});
 
   if (sendTo === "parent" && role === "learner") return buildParentDraft({kind, name, details, sign, activity});
 
@@ -756,6 +759,111 @@ function buildParentDraft({kind, name, details, sign, activity = null}) {
   throw new TypeError(`no parent template for ${kind}`);
 }
 
+// ── One-off: payments that failed while Lenco blocked us (Dec 2026) ───────
+//
+// After emergency maintenance Lenco made every API caller whitelist a fixed
+// IP. Our Cloud Functions have none, so from 11 December 2026 every mobile
+// money payment was refused, until Lenco lifted the rule for us on
+// 14 December at about 15:54 Lusaka. These emails tell the people whose
+// payment failed in those days that it works again. They are drafted only
+// until the end of December, and always wait for an admin's Approve (never
+// sent by Auto).
+
+const PAYMENT_OUTAGE = Object.freeze({
+  startMs: Date.parse("2026-12-10T22:00:00Z"), // 11 Dec 00:00 Lusaka
+  endMs: Date.parse("2026-12-14T14:00:00Z"), // 14 Dec 16:00 Lusaka
+  draftUntilMs: Date.parse("2027-01-01T00:00:00Z"),
+});
+
+/** Is the one-off "payments work again" drafting still open? */
+function isPaymentFixedOpen(now = new Date()) {
+  return now.getTime() < PAYMENT_OUTAGE.draftUntilMs;
+}
+
+/** The account a payment was for: the child on a parent's payment, else the payer. */
+function paymentAccountUid(pay) {
+  const beneficiary = pay && typeof pay.beneficiaryUid === "string" ? pay.beneficiaryUid.trim() : "";
+  const payer = pay && typeof pay.userId === "string" ? pay.userId.trim() : "";
+  return beneficiary || payer || null;
+}
+
+/**
+ * Who had a payment fail during the outage and has not paid since?
+ *
+ * @param {object[]} payments payments documents created since the outage began
+ * @param {Date} now
+ * @return {{uid: string, failedOn: string, planName: string|null}[]}
+ */
+function paymentFixedPeople(payments, now = new Date()) {
+  if (!isPaymentFixedOpen(now)) return [];
+  const failed = new Map();
+  const paid = new Set();
+  for (const pay of Array.isArray(payments) ? payments : []) {
+    const uid = paymentAccountUid(pay);
+    const at = toMillis(pay && pay.createdAt);
+    if (!uid || at === null || at < PAYMENT_OUTAGE.startMs) continue;
+    const status = typeof pay.status === "string" ? pay.status : "";
+    if (status === "successful") {
+      paid.add(uid);
+      continue;
+    }
+    if (status !== "failed" || at > PAYMENT_OUTAGE.endMs) continue;
+    if (pay.provider && pay.provider !== "lenco") continue;
+    const prev = failed.get(uid);
+    if (!prev || at < prev.at) {
+      failed.set(uid, {at, planName: typeof pay.planName === "string" ? pay.planName.slice(0, 60) : null});
+    }
+  }
+  return [...failed.entries()]
+      .filter(([uid]) => !paid.has(uid))
+      .map(([uid, f]) => ({uid, failedOn: ymd(f.at), planName: f.planName}));
+}
+
+/** Does this account have a plan running now (paid another way, or granted)? */
+function hasActivePlan(user, now = new Date()) {
+  const expiry = toMillis(user && user.subscriptionExpiry);
+  return expiry !== null && expiry > now.getTime();
+}
+
+function paymentFixedDraft({name, hi, sign, sendTo, role}) {
+  const sorry = "Our payment partner made a change that stopped mobile money payments for a few days, and it's fixed now.";
+  const money = "If money left your mobile money account for the failed try, reply to this email and we'll sort it out.";
+  if (sendTo === "parent" && role === "learner") {
+    const child = name || "Your child";
+    const childLower = name || "your child";
+    return {
+      subject: "ZedExams payments are working again",
+      text: [
+        "Hello,",
+        "",
+        `We are writing to you as ${childLower}'s parent or guardian. ${child} tried to pay for ZedExams between 11 and 14 December, and the payment didn't go through. We're sorry about that. ${sorry}`,
+        "",
+        `You can try again on ${childLower}'s account here, with mobile money as before:`,
+        `${SITE}/pricing`,
+        "",
+        money,
+        "",
+        sign,
+      ].join("\n"),
+    };
+  }
+  return {
+    subject: "Your ZedExams payment works now",
+    text: [
+      hi,
+      "",
+      `We're sorry your ZedExams payment didn't go through between 11 and 14 December. ${sorry}`,
+      "",
+      "You can try again here. Pick your plan and pay with mobile money as before:",
+      `${SITE}/pricing`,
+      "",
+      money,
+      "",
+      sign,
+    ].join("\n"),
+  };
+}
+
 function unsubscribeUrl(token) {
   return `${SITE}${UNSUBSCRIBE_PATH}?t=${encodeURIComponent(String(token || ""))}`;
 }
@@ -922,6 +1030,10 @@ function isAutoSendOn(control) {
 
 module.exports = {
   KINDS,
+  PAYMENT_OUTAGE,
+  isPaymentFixedOpen,
+  paymentFixedPeople,
+  hasActivePlan,
   ROLES,
   STATUSES,
   SITE,
