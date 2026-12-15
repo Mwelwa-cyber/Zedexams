@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { render, screen, fireEvent, waitFor } from '@testing-library/react'
+import { render, screen, fireEvent, waitFor, within } from '@testing-library/react'
 
 import ResultsAnalysisView from './ResultsAnalysisView'
 import MarkEntryGrid from './MarkEntryGrid'
@@ -47,10 +47,32 @@ describe('ResultsAnalysisView', () => {
     expect(screen.getAllByText('50%').length).toBeGreaterThan(0)
     expect(screen.getByText('Boys')).toBeInTheDocument()
     expect(screen.getByText('Girls')).toBeInTheDocument()
-    expect(screen.getByText('Re-teach these questions')).toBeInTheDocument()
+    expect(screen.getByText(/^Re-teach th/)).toBeInTheDocument()
     expect(screen.getAllByText('Q2').length).toBeGreaterThan(0)
     expect(screen.getByText('Failed Q1, Q2')).toBeInTheDocument()
-    expect(screen.getByText(/Absent: Peter Mumba/)).toBeInTheDocument()
+    expect(screen.getByText('Absent (1)')).toBeInTheDocument()
+    expect(screen.getByText('Peter Mumba')).toBeInTheDocument()
+  })
+
+  it('opens a question tile to show who failed it', () => {
+    render(<ResultsAnalysisView record={record} register={register} />)
+    const tile = screen.getByRole('button', { name: /^Q1: \d+% failed$/ })
+    fireEvent.click(tile)
+    expect(tile).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.getByText(/^Failed:/).parentElement.textContent).toMatch(/John Phiri/)
+  })
+
+  it('prints a separate report page, not the screen', () => {
+    const doc = { open: vi.fn(), write: vi.fn(), close: vi.fn() }
+    const open = vi.spyOn(window, 'open').mockReturnValue({ document: doc })
+    render(<ResultsAnalysisView record={record} register={register} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Print report' }))
+    expect(open).toHaveBeenCalledTimes(1)
+    const html = doc.write.mock.calls[0][0]
+    expect(html).toContain('Results Analysis')
+    expect(html).toContain('Test School')
+    expect(html).toContain('window.print()')
+    open.mockRestore()
   })
 
   it('uses the live marks it is given over the saved ones', () => {
@@ -103,5 +125,17 @@ describe('MarkEntryGrid results analysis button', () => {
     expect(screen.getByRole('columnheader', { name: 'Sex' })).toBeInTheDocument()
     const row = screen.getByText('Peter Mumba').closest('tr')
     expect(row.textContent).toContain('M')
+  })
+
+  it('lets a teacher mark one learner at a time with big number buttons', () => {
+    const onOpenAnalysis = vi.fn()
+    render(<MarkEntryGrid classId="c1" record={record} onClose={() => {}} onSaved={() => {}} onOpenAnalysis={onOpenAnalysis} />)
+    fireEvent.click(screen.getByRole('tab', { name: 'One learner' }))
+    const q2 = screen.getByRole('group', { name: '2 mark for Mary Banda' })
+    fireEvent.click(within(q2).getByRole('button', { name: '1' }))
+    fireEvent.click(screen.getByRole('button', { name: /Next learner/ }))
+    expect(screen.getByRole('group', { name: '1 mark for John Phiri' })).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Results analysis' }))
+    expect(onOpenAnalysis.mock.calls[0][0].a).toEqual({ q1: 1, q2: 1 })
   })
 })

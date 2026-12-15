@@ -16,6 +16,7 @@ import { sbaYearFigure, sbaYearLabel, sbaFinalOutOf30, recordCurriculum } from '
 import { useToast } from '../../../shared/components/Toast'
 import Button from '../../../shared/components/Button'
 import { useMarkUnsaved } from './registerUnsavedGuard'
+import OneLearnerEntry from './OneLearnerEntry'
 
 const GRADE_TONE = {
   Excellent: 'text-emerald-600',
@@ -23,6 +24,12 @@ const GRADE_TONE = {
   Good: 'text-blue-600',
   Developing: 'text-amber-600',
   'Needs Improvement': 'text-red-500',
+}
+
+// Phones open on one learner at a time; wider screens on the table.
+function startsNarrow() {
+  return typeof window !== 'undefined' && typeof window.matchMedia === 'function'
+    && window.matchMedia('(max-width: 639px)').matches
 }
 
 // Sex comes from the class list; shown so the teacher sees boys and girls
@@ -45,6 +52,8 @@ export default function MarkEntryGrid({ classId, record, onClose, onSaved, onOpe
   const [marks, setMarks] = useState(() => ({ ...(record.marks || {}) }))
   const [dirty, setDirty] = useState(false)
   const [saving, setSaving] = useState(false)
+  const [view, setView] = useState(() => (startsNarrow() ? 'one' : 'table'))
+  const [learnerIndex, setLearnerIndex] = useState(0)
 
   const { rows, stats } = useMemo(
     () => computeRecord({ snapshot, columns, marks }),
@@ -160,6 +169,32 @@ export default function MarkEntryGrid({ classId, record, onClose, onSaved, onOpe
           This record has no learners. Add learners to the class list, then create a new schedule.
         </div>
       ) : (
+        <>
+        <div className="grid grid-cols-2 gap-1 rounded-full border theme-border p-1 max-w-xs" role="tablist" aria-label="How to enter marks">
+          {[['one', 'One learner'], ['table', 'Whole table']].map(([value, label]) => (
+            <button
+              key={value}
+              type="button"
+              role="tab"
+              aria-selected={view === value}
+              onClick={() => setView(value)}
+              className={`text-xs font-black py-2 rounded-full ${view === value ? 'theme-accent-text bg-black/5' : 'theme-text-muted'}`}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+        {view === 'one' ? (
+          <OneLearnerEntry
+            snapshot={snapshot}
+            columns={columns}
+            marks={marks}
+            rowByRoster={rowByRoster}
+            setMark={setMark}
+            index={learnerIndex}
+            setIndex={setLearnerIndex}
+          />
+        ) : (
         <div className="overflow-x-auto theme-card border theme-border rounded-radius-md">
           <table className="w-full text-sm">
             <thead>
@@ -218,6 +253,8 @@ export default function MarkEntryGrid({ classId, record, onClose, onSaved, onOpe
             </tbody>
           </table>
         </div>
+        )}
+        </>
       )}
     </div>
   )

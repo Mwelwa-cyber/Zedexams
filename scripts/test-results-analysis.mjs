@@ -17,6 +17,7 @@ const {
 } = await import('../src/features/register/lib/resultsAnalysis.js')
 const { buildResultsAnalysisDocument } = await import('../src/engines/export-engine/resultsAnalysisToDocx.js')
 const { classRecordWriteSchema } = await import('../src/shared/schemas/classRecord.js')
+const { buildResultsAnalysisPrintHtml, escapeHtml } = await import('../src/features/register/lib/resultsAnalysisPrint.js')
 
 let pass = 0
 let fail = 0
@@ -251,6 +252,29 @@ await test('a single-score record exports without the question sections', async 
   const xml = strFromU8(unzipSync(new Uint8Array(buf))['word/document.xml'])
   assert(!xml.includes('To re-teach'), 'no re-teach section without per-question columns')
   assert(xml.includes('SCHOOL NAME'), 'a blank school falls back to a placeholder line')
+})
+
+await test('the printed report is its own A4 page with the school, tables and signatures', () => {
+  const a = analyseRecord({ snapshot, columns, marks })
+  const html = buildResultsAnalysisPrintHtml(a, { school: 'Kabulonga Primary School', title: 'End of Term 3 Test', className: '7A' })
+  for (const needle of ['<!DOCTYPE html>', '@page', 'size: A4', 'Kabulonga Primary School', 'Results Analysis', 'Boys and girls', 'Question by question', 'Questions to re-teach', 'Head teacher', 'Q4']) {
+    assert(html.includes(needle), `print html should contain "${needle}"`)
+  }
+  assert(!html.includes('window.print()'), 'no print dialog unless asked')
+  assert(buildResultsAnalysisPrintHtml(a, {}, { autoPrint: true }).includes('window.print()'), 'autoPrint opens the dialog')
+})
+
+await test('the printed report escapes names typed by teachers', () => {
+  const a = analyseRecord({
+    snapshot: [{ rosterId: 'x', fullName: '<img src=x onerror=alert(1)>', gender: 'M' }],
+    columns: [{ key: 's', label: 'Score', max: 10 }],
+    marks: { x: { s: 2 } },
+  })
+  const html = buildResultsAnalysisPrintHtml(a, { school: 'A & B "School"' })
+  assert(!html.includes('<img src=x'), 'learner name must not become markup')
+  assert(html.includes('A &amp; B &quot;School&quot;'), 'school name is escaped')
+  assert(escapeHtml("<'&>") === '&lt;&#39;&amp;&gt;', 'escapeHtml covers the five characters')
+  assert(!html.includes('Question by question'), 'no question table for a one-score test')
 })
 
 console.log(`\n${pass} passed, ${fail} failed`)
