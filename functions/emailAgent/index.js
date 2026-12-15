@@ -53,6 +53,10 @@ const {supportMailHeaders} = require("../mailIdentity");
 
 const DRAFTS = "emailDrafts";
 const TOKENS = "emailUnsubscribe";
+// The landing page's newsletter list (functions/newsletter.js writes it; doc
+// id = the lowercase address). Posta drafts each new subscriber a welcome and
+// an admin can write to the whole list from "Write email".
+const SUBSCRIBERS = "newsletterSubscribers";
 // One row per person an admin-written GROUP email went to
 // ({draftId}_{uid}), so "Send to the rest" never emails anyone twice.
 const DELIVERIES = "emailDeliveries";
@@ -199,6 +203,12 @@ async function sendDraft({db, id, mailer, approvedBy, edits = {}, lastActive = a
     return {status: "refused", reason: err.reason || clamp(err)};
   }
 
+  // A newsletter subscriber's welcome: re-check the list entry NOW (still
+  // there, not unsubscribed). There may be no ZedExams account at all.
+  if (draft.kind === "newsletterwelcome") {
+    return sendSubscriberDraft({db, id, ref, draft, mailer});
+  }
+
   // Re-check the person NOW, not as they were when the draft was written.
   const userSnap = await db.collection("users").doc(draft.uid).get();
   const freshUser = userSnap.exists ? userSnap.data() : null;
@@ -269,6 +279,52 @@ async function sendDraft({db, id, mailer, approvedBy, edits = {}, lastActive = a
 }
 
 /**
+ * Send a claimed single draft to a newsletter subscriber (sendDraft's second
+ * half for kind "newsletterwelcome"). The subscriber is re-checked against
+ * the list as it is now; someone who unsubscribed is skipped, not emailed.
+ */
+async function sendSubscriberDraft({db, id, ref, draft, mailer}) {
+  const to = core.cleanEmail(draft.to).toLowerCase();
+  const subSnap = to ? await db.collection(SUBSCRIBERS).doc(to).get() : null;
+  let check = core.checkSubscriber(subSnap && subSnap.exists ? subSnap.data() : null);
+  if (check.ok && check.email !== to) check = {ok: false, reason: "recipient-changed"};
+  if (!check.ok) {
+    await ref.update({status: "skipped", skipReason: check.reason, decidedAt: FieldValue.serverTimestamp()});
+    return {status: "skipped", reason: check.reason};
+  }
+
+  const token = draft.unsubscribeToken;
+  try {
+    await db.collection(TOKENS).doc(token).set({
+      subscriberEmail: check.email,
+      draftId: id,
+      sendTo: "subscriber",
+      createdAt: FieldValue.serverTimestamp(),
+    }, {merge: true});
+    await mailer.send({
+      to: check.email,
+      subject: draft.subject,
+      text: core.renderText(draft.text, token, "subscriber"),
+      html: core.renderHtml(draft.text, token, "subscriber"),
+      headers: core.unsubscribeHeaders(token),
+    });
+  } catch (err) {
+    console.warn("[emailAgent] send failed", id, clamp(err));
+    await ref.update({status: "failed", error: clamp(err), decidedAt: FieldValue.serverTimestamp()});
+    return {status: "failed", reason: clamp(err)};
+  }
+
+  await ref.update({
+    status: "sent",
+    sentTo: check.email,
+    sentAt: FieldValue.serverTimestamp(),
+    decidedAt: FieldValue.serverTimestamp(),
+    error: FieldValue.delete(),
+  });
+  return {status: "sent"};
+}
+
+/**
  * Emails of the parent accounts actively linked to a learner. Read only for
  * a minor whose consent contact was not an email (WhatsApp, same device or
  * none), so most learners cost no extra read.
@@ -300,6 +356,7 @@ function newToken() {
  * Throws {reason: "too-many-recipients"} past GROUP_MAX.
  */
 async function loadGroup(db, audience) {
+  if (audience.role === core.SUBSCRIBER_ROLE) return loadSubscribers(db);
   const base = db.collection("users").where("role", "==", audience.role);
   // A grade is stored as a number on some accounts and a string on others.
   const queries = audience.grade ?
@@ -321,12 +378,38 @@ async function loadGroup(db, audience) {
   return [...byUid.entries()].map(([uid, user]) => ({uid, user}));
 }
 
+/**
+ * Everyone on the newsletter list, unsubscribed ones included (they are
+ * counted as left out), as {uid, user, subscriber: true}. `uid` is a key made
+ * from the address, so emailDeliveries rows work as they do for accounts.
+ * Throws {reason: "too-many-recipients"} past GROUP_MAX.
+ */
+async function loadSubscribers(db) {
+  const snap = await db.collection(SUBSCRIBERS).limit(core.GROUP_MAX + 1).get();
+  const out = [];
+  snap.forEach((d) => {
+    const sub = d.data() || {};
+    out.push({uid: `nl_${core.subscriberKey(sub.email || d.id)}`, user: sub, subscriber: true});
+  });
+  if (out.length > core.GROUP_MAX) {
+    const e = new Error("too-many-recipients");
+    e.reason = "too-many-recipients";
+    throw e;
+  }
+  return out;
+}
+
+/** May this group member get an admin-written email now? */
+function checkMember(m) {
+  return m.subscriber ? core.checkSubscriber(m.user) : core.checkRecipient(m.user, {kind: "custom"});
+}
+
 /** How many people in a group can get an email now, and why the rest cannot. */
 function countGroup(members) {
   const leftOut = {};
   let canEmail = 0;
   for (const m of members) {
-    const check = core.checkRecipient(m.user, {kind: "custom"});
+    const check = checkMember(m);
     if (check.ok) canEmail += 1;
     else leftOut[check.reason] = (leftOut[check.reason] || 0) + 1;
   }
@@ -411,6 +494,9 @@ async function composeEmail({db, actor, data}) {
   await db.collection(DRAFTS).doc(id).create({
     ...base,
     role: audience.role,
+    // Only for the footer of a test copy; each person's own copy gets the
+    // footer that fits them at send time.
+    ...(audience.role === core.SUBSCRIBER_ROLE ? {sendTo: "subscriber"} : {}),
     audience,
     to: core.audienceLabel(audience),
     name: core.audienceLabel(audience),
@@ -490,7 +576,7 @@ async function sendGroupBatch({db, id, ref, draft, mailer, started, nowMs, deadl
   const leftOut = {};
   for (const m of members) {
     if (done.has(m.uid)) continue;
-    const check = core.checkRecipient(m.user, {kind: "custom"});
+    const check = checkMember(m);
     if (!check.ok) {
       leftOut[check.reason] = (leftOut[check.reason] || 0) + 1;
       continue;
@@ -502,12 +588,15 @@ async function sendGroupBatch({db, id, ref, draft, mailer, started, nowMs, deadl
     const token = newToken();
     const rowRef = db.collection(DELIVERIES).doc(`${id}_${m.uid}`);
     try {
-      await db.collection(TOKENS).doc(token).set({uid: m.uid, draftId: id, createdAt: FieldValue.serverTimestamp()});
+      const sendTo = check.sendTo === "subscriber" ? "subscriber" : "self";
+      await db.collection(TOKENS).doc(token).set(m.subscriber ?
+        {subscriberEmail: check.email, draftId: id, sendTo, createdAt: FieldValue.serverTimestamp()} :
+        {uid: m.uid, draftId: id, createdAt: FieldValue.serverTimestamp()});
       await mailer.send({
         to: check.email,
         subject: draft.subject,
-        text: core.renderText(draft.text, token),
-        html: core.renderHtml(draft.text, token),
+        text: core.renderText(draft.text, token, sendTo),
+        html: core.renderHtml(draft.text, token, sendTo),
         headers: core.unsubscribeHeaders(token),
       });
     } catch (err) {
@@ -965,6 +1054,60 @@ async function runEmailDrafter({db, now = new Date(), autoSend, mailer, createdB
     }
   }
 
+  // 6. Newsletter welcome — people who signed up in the landing page's
+  //    newsletter box in the last WELCOME_WINDOW_DAYS. Always Manual: anyone
+  //    can type any address into a public form, so an admin approves each
+  //    one (core.autoSendAllowed). One welcome per address, ever.
+  try {
+    const snap = await db.collection(SUBSCRIBERS)
+        .where("createdAt", ">=", Timestamp.fromMillis(nowMs - core.WELCOME_WINDOW_DAYS * MS_PER_DAY))
+        .limit(USERS_SCAN_LIMIT)
+        .get();
+    const due = [];
+    snap.forEach((d) => {
+      const sub = d.data() || {};
+      if (core.isNewsletterWelcomeDue(sub, now)) due.push(sub);
+    });
+    for (const sub of due) {
+      if (summary.drafted >= core.MAX_DRAFTS_PER_RUN) {
+        skip("run-cap-reached");
+        continue;
+      }
+      summary.considered += 1;
+      const check = core.checkSubscriber(sub);
+      const id = core.newsletterWelcomeDraftId(check.email);
+      const {subject, text} = core.buildNewsletterWelcome();
+      try {
+        await db.collection(DRAFTS).doc(id).create({
+          role: core.SUBSCRIBER_ROLE,
+          kind: "newsletterwelcome",
+          sendTo: "subscriber",
+          to: check.email,
+          name: null,
+          subject,
+          text,
+          details: {},
+          activity: null,
+          basedOn: [],
+          status: "pending",
+          mode: "manual",
+          createdBy,
+          createdAt: FieldValue.serverTimestamp(),
+          unsubscribeToken: crypto.randomBytes(24).toString("hex"),
+        });
+        summary.drafted += 1;
+      } catch (err) {
+        if (err && (err.code === 6 || /already exists/i.test(String(err.message)))) {
+          summary.alreadyDrafted += 1;
+        } else {
+          summary.errors.push({stage: "newsletter-create", message: clamp(err)});
+        }
+      }
+    }
+  } catch (err) {
+    summary.errors.push({stage: "newsletter-query", message: clamp(err)});
+  }
+
   if (autoSend && created.length) {
     if (!mailer) {
       summary.errors.push({stage: "auto-send", message: "Email is not configured (SMTP secrets missing)."});
@@ -1074,6 +1217,8 @@ const REASON_MESSAGES = {
   "recipient-changed": "The report's email address changed. Reload the page and check it.",
   "reply-already-sending": "A reply to this report is already being sent.",
   "needs-approve": "This email waits for an admin to approve it.",
+  "unsubscribed": "They unsubscribed from the newsletter.",
+  "not-subscribed": "That address is no longer on the newsletter list.",
 };
 
 function reasonMessage(reason) {
@@ -1241,7 +1386,7 @@ async function handleUnsubscribe(req, res, db = getFirestore()) {
   const ref = token ? db.collection(TOKENS).doc(token) : null;
   const snap = ref ? await ref.get() : null;
   const record = snap && snap.exists ? snap.data() : null;
-  if (!record || !record.uid) {
+  if (!record || (!record.uid && !record.subscriberEmail)) {
     res.status(404).send(unsubscribePage("invalid"));
     return;
   }
@@ -1258,6 +1403,18 @@ async function handleUnsubscribe(req, res, db = getFirestore()) {
 
   // A POST is a real choice: the page's button, or a mail app's one-click
   // Unsubscribe (RFC 8058 "List-Unsubscribe=One-Click").
+  if (!record.uid && record.subscriberEmail) {
+    // A newsletter subscriber: take them off the list. update(), not set(),
+    // so a list entry deleted since is not brought back.
+    const subRef = db.collection(SUBSCRIBERS).doc(String(record.subscriberEmail));
+    const sub = await subRef.get();
+    if (sub.exists) {
+      await subRef.update({unsubscribedAt: FieldValue.serverTimestamp(), unsubscribedVia: "email-link"});
+    }
+    await ref.set({usedAt: FieldValue.serverTimestamp()}, {merge: true});
+    res.status(200).send(unsubscribePage("done"));
+    return;
+  }
   // update(), not set(merge): a token whose account has since been deleted
   // must not bring back a stub users/{uid} doc. Nothing to switch off then.
   const userRef = db.collection("users").doc(record.uid);
@@ -1291,5 +1448,6 @@ module.exports = {
   draftIncidentEmails,
   // Exposed for tests.
   _internal: {runEmailDrafter, loadActivity, sendDraft, handleUnsubscribe, notifyAdminsOfWaitingDrafts, lusakaDay,
-    composeEmail, sendGroupDraft, approveDraft, searchRecipients, loadGroup, countGroup, authLastActive},
+    composeEmail, sendGroupDraft, approveDraft, searchRecipients, loadGroup, countGroup, authLastActive,
+    loadSubscribers},
 };

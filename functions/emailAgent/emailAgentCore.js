@@ -60,12 +60,17 @@ const UNSUBSCRIBE_PATH = "/api/email/unsubscribe";
 // "incident" is the "sorry, it is fixed now" email to someone a problem on
 // our side hit (functions/incidents/). It is drafted only when an admin marks
 // the problem fixed, and it is never sent by Auto (NEVER_AUTO_KINDS).
-const KINDS = ["welcome", "reminder", "custom", "feedback", "missyou", "paymentfixed", "incident"];
+// "newsletterwelcome" is the first email to someone who typed their address
+// into the newsletter box on the landing page (newsletterSubscribers, see
+// functions/newsletter.js). Anyone can type any address into a public form,
+// so it is never sent by Auto: an admin approves each one.
+const KINDS = ["welcome", "reminder", "custom", "feedback", "missyou", "paymentfixed", "incident",
+  "newsletterwelcome"];
 // Kinds that only ever go to a teacher's own address.
 const TEACHER_ONLY_KINDS = ["feedback", "missyou"];
 // Kinds Auto never sends, whatever agentControl/emailAgent.autoSend says:
 // each one waits for an admin's Approve.
-const NEVER_AUTO_KINDS = ["custom", "paymentfixed", "incident"];
+const NEVER_AUTO_KINDS = ["custom", "paymentfixed", "incident", "newsletterwelcome"];
 const ROLES = ["learner", "teacher"];
 
 // An email an admin writes to a group is sent in batches: one press of
@@ -77,8 +82,10 @@ const GROUP_MAX = 5000;
 
 // The groups an admin can write to. A learner group may be narrowed to one
 // grade (users.grade is stored as a number or a string, so it is compared as
-// a string).
-const GROUP_ROLES = {teachers: "teacher", learners: "learner"};
+// a string). "newsletter" is everyone on the landing page's newsletter list
+// who has not unsubscribed (newsletterSubscribers, not users).
+const GROUP_ROLES = {teachers: "teacher", learners: "learner", newsletter: "subscriber"};
+const SUBSCRIBER_ROLE = "subscriber";
 
 // Welcome only accounts created in the last WELCOME_WINDOW_DAYS: an account
 // that has been using the product for months is not "new", and a sudden
@@ -166,8 +173,9 @@ function firstName(displayName) {
   return words[0].slice(0, 40);
 }
 
-/** Who an email about this account is written to. */
-const SEND_TO = ["self", "parent"];
+/** Who an email about this account is written to. "subscriber": a newsletter
+ * subscriber, who may have no ZedExams account at all. */
+const SEND_TO = ["self", "parent", "subscriber"];
 
 /** Does this learner's email go to a parent? Anyone not explicitly 18+. */
 function isParentAudience(user) {
@@ -981,6 +989,9 @@ function linkify(escapedLine) {
 }
 
 function whyLine(sendTo) {
+  if (sendTo === "subscriber") {
+    return "You are getting this email because this address was signed up for ZedExams news on zedexams.com.";
+  }
   return sendTo === "parent"
     ? "You are getting this email because your child has a ZedExams account and gave us your address."
     : "You are getting this email because you have a ZedExams account.";
@@ -1073,6 +1084,7 @@ function normalizeAudience(input) {
 /** "All teachers", "All learners", "All Grade 7 learners". */
 function audienceLabel(audience) {
   if (!audience || audience.type !== "group") return "";
+  if (audience.role === SUBSCRIBER_ROLE) return "Newsletter subscribers";
   if (audience.role === "teacher") return "All teachers";
   return audience.grade ? `All Grade ${audience.grade} learners` : "All learners";
 }
@@ -1114,6 +1126,62 @@ function validateDecision(draft, input = {}) {
   return {ok: true, action, subject, text};
 }
 
+// ── Newsletter subscribers (newsletterSubscribers/{lowercase email}) ─────────
+
+/** Short, stable key for a subscriber's address (used in draft and delivery ids). */
+function subscriberKey(email) {
+  const crypto = require("crypto");
+  return crypto.createHash("sha256").update(String(email || "").trim().toLowerCase()).digest("hex").slice(0, 32);
+}
+
+/** The id of a subscriber's welcome draft: one per address, ever. */
+function newsletterWelcomeDraftId(email) {
+  return `newsletterwelcome_${subscriberKey(email)}`;
+}
+
+/**
+ * May a newsletter email go to this subscriber now?
+ *
+ * @param {object|null} sub newsletterSubscribers/{email} document
+ * @return {{ok: boolean, reason: string, email?: string, role?: string, sendTo?: string}}
+ */
+function checkSubscriber(sub) {
+  if (!sub || typeof sub !== "object") return {ok: false, reason: "not-subscribed"};
+  if (sub.unsubscribedAt) return {ok: false, reason: "unsubscribed"};
+  const email = cleanEmail(sub.email).toLowerCase();
+  if (!email) return {ok: false, reason: "no-email"};
+  return {ok: true, reason: "ok", email, role: SUBSCRIBER_ROLE, sendTo: "subscriber"};
+}
+
+/** Is this subscriber new enough for the welcome? (Older ones get the next newsletter.) */
+function isNewsletterWelcomeDue(sub, now = new Date()) {
+  if (!checkSubscriber(sub).ok) return false;
+  const created = toMillis(sub.createdAt);
+  if (created === null) return false;
+  return now.getTime() - created <= WELCOME_WINDOW_DAYS * MS_PER_DAY;
+}
+
+/** The welcome to a new newsletter subscriber. They may have no account. */
+function buildNewsletterWelcome() {
+  return {
+    subject: "Thanks for signing up for ZedExams news",
+    text: [
+      "Hi there,",
+      "",
+      "Thank you for signing up for news from ZedExams.",
+      "",
+      "Now and then we will email you about new past papers, new features for the new curriculum (CBC), " +
+        "and education news from Zambia. We will not email you often.",
+      "",
+      "You can see what is on ZedExams now at https://zedexams.com",
+      "",
+      "If you did not sign up, you can ignore this email, or use the link at the bottom to stop these emails.",
+      "",
+      "The ZedExams team",
+    ].join("\n"),
+  };
+}
+
 /** Auto mode is on only when an admin set it to exactly true. */
 function isAutoSendOn(control) {
   return !!(control && typeof control === "object" && control.autoSend === true && control.paused !== true);
@@ -1121,6 +1189,12 @@ function isAutoSendOn(control) {
 
 module.exports = {
   KINDS,
+  SUBSCRIBER_ROLE,
+  subscriberKey,
+  newsletterWelcomeDraftId,
+  checkSubscriber,
+  isNewsletterWelcomeDue,
+  buildNewsletterWelcome,
   PAYMENT_OUTAGE,
   isPaymentFixedOpen,
   paymentFixedPeople,

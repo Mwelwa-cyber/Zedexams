@@ -3,9 +3,10 @@
  *
  * Audit C6: list builder for parent / teacher / school decision-makers
  * who want to keep an eye on ZedExams without creating an account
- * yet. Today the list lives in Firestore (`newsletterSubscribers`);
- * we'll export it into a real sending platform (Buttondown /
- * Mailchimp / Beehiiv) when we're ready to actually send.
+ * yet. The list lives in Firestore (`newsletterSubscribers`). Posta
+ * (functions/emailAgent) drafts each new subscriber a welcome, admins
+ * write newsletters to the list from /admin/email-drafts, and every
+ * email is approved by an admin and carries an unsubscribe link.
  *
  * Anti-spam:
  *   - Honeypot: the `companyWebsite` field is rendered visually
@@ -138,7 +139,7 @@ export default function NewsletterSignup({ source = 'marketing-footer' }) {
         <p className="mt-2 text-xs text-rose-700" role="alert">{error}</p>
       )}
       <p className="mt-2 text-xs theme-text-help">
-        We never share your email. Unsubscribe any time by replying to a message.
+        We never share your email. Every email has a link to unsubscribe.
       </p>
     </form>
   )

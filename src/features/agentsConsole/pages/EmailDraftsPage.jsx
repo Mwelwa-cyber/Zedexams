@@ -9,6 +9,7 @@ import { useAuth } from '../../../contexts/AuthContext'
 import Skeleton from '../../../shared/components/Skeleton'
 import SeoHelmet from '../../../shared/components/SeoHelmet'
 import ComposeEmailPanel from '../components/ComposeEmailPanel'
+import NewsletterSubscribersPanel from '../components/NewsletterSubscribersPanel'
 
 // Posta's approval queue — `/admin/email-drafts`.
 //
@@ -31,6 +32,11 @@ import ComposeEmailPanel from '../components/ComposeEmailPanel'
 // or a group, saved through the same callable as a pending draft (kind
 // "custom"). A group email is one card here and goes out 100 people per
 // press of "Approve & send" / "Send to the rest".
+//
+// Newsletter: Posta also drafts a welcome for each new subscriber to the
+// landing page's newsletter box (kind "newsletterwelcome", never sent by
+// Auto), "Write email" can go to all newsletter subscribers, and the
+// "Newsletter subscribers" button shows the list (NewsletterSubscribersPanel).
 
 const functions = getFunctions(app, 'us-central1')
 const manageEmailDrafts = httpsCallable(functions, 'manageEmailDrafts', { timeout: 300_000 })
@@ -69,6 +75,8 @@ const KIND_LABEL = {
   'paymentfixed:learner': '💳 Payments work again · learner',
   'paymentfixed:teacher': '💳 Payments work again · teacher',
   'paymentfixed:learner:parent': '💳 Payments work again · to a parent',
+  'newsletterwelcome:subscriber': '📰 Welcome · newsletter subscriber',
+  'custom:subscriber': '✍️ Written by you · newsletter subscribers',
 }
 
 export function kindLabel(draft) {
@@ -87,6 +95,8 @@ const SKIP_REASON = {
   'no-email': 'No email address',
   suspended: 'Account suspended',
   'no-profile': 'Account deleted',
+  unsubscribed: 'They unsubscribed from the newsletter',
+  'not-subscribed': 'No longer on the newsletter list',
 }
 
 function fmt(ts) {
@@ -110,6 +120,7 @@ export default function EmailDraftsPage() {
   const [toast, setToast] = useState(null)
   const [confirmAuto, setConfirmAuto] = useState(false)
   const [composing, setComposing] = useState(false)
+  const [showSubscribers, setShowSubscribers] = useState(false)
 
   const show = useCallback((msg) => { setToast(msg); setTimeout(() => setToast(null), 4000) }, [])
 
@@ -208,7 +219,7 @@ export default function EmailDraftsPage() {
         <div>
           <h1 className="text-2xl font-black text-gray-800">✉️ Email drafts</h1>
           <p className="text-gray-500 text-sm mt-0.5">
-            Posta writes welcome, reminder, feedback and "we miss you" emails. Read, edit, then approve or reject each one.
+            Posta writes welcome, reminder, feedback and "we miss you" emails, and a welcome for each newsletter subscriber. Read, edit, then approve or reject each one.
           </p>
         </div>
         <div className="flex gap-2 flex-wrap">
@@ -219,6 +230,14 @@ export default function EmailDraftsPage() {
             className="text-sm font-black px-4 py-2 rounded-full bg-gray-800 text-white disabled:opacity-50"
           >
             ✍️ Write email
+          </button>
+          <button
+            type="button"
+            onClick={() => setShowSubscribers(true)}
+            disabled={showSubscribers}
+            className="text-sm font-black px-4 py-2 rounded-full border theme-border hover:theme-bg-subtle disabled:opacity-50"
+          >
+            📰 Newsletter subscribers
           </button>
           <button
             type="button"
@@ -244,6 +263,8 @@ export default function EmailDraftsPage() {
         />
       )}
 
+      {showSubscribers && <NewsletterSubscribersPanel onClose={() => setShowSubscribers(false)} />}
+
       {/* Manual / Auto */}
       <section className="theme-card border theme-border rounded-2xl p-4 space-y-3" aria-label="Sending mode">
         <div className="flex items-center justify-between gap-3 flex-wrap">
@@ -251,7 +272,7 @@ export default function EmailDraftsPage() {
             <p className="font-black theme-text">Sending mode</p>
             <p className="text-sm theme-text-muted">
               {autoOn
-                ? 'Auto: new drafts are sent straight away. Opt-outs and parent consent are still checked. Emails you write and "sorry, payments are fixed" emails still wait for you.'
+                ? 'Auto: new drafts are sent straight away. Opt-outs and parent consent are still checked. Emails you write, newsletter welcomes and "sorry, payments are fixed" emails still wait for you.'
                 : 'Manual: every email waits here until you approve it.'}
             </p>
           </div>
@@ -419,7 +440,9 @@ export function DraftCard({ draft, busy, checked, onToggle, onApprove, onReject,
             <p className="text-sm text-gray-700 mt-1">
               To {draft.sendTo === 'parent'
                 ? <span className="font-bold">the parent of {draft.name || 'a learner'}</span>
-                : <span className="font-bold">{draft.name || 'Unknown'}</span>} · <span className="break-all">{draft.to}</span>
+                : draft.sendTo === 'subscriber'
+                  ? <span className="font-bold">a newsletter subscriber</span>
+                  : <span className="font-bold">{draft.name || 'Unknown'}</span>} · <span className="break-all">{draft.to}</span>
             </p>
           )}
           {!group && Array.isArray(draft.basedOn) && draft.basedOn.length > 0 && (

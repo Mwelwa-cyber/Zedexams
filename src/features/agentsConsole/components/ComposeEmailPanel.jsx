@@ -1,8 +1,9 @@
 import { useState, useEffect } from 'react'
 
 // "Write email" on /admin/email-drafts — an admin writes their own email to
-// one learner or teacher, or to a group (all teachers, all learners, or the
-// learners of one grade). Saving it does NOT send it: the email becomes a
+// one learner or teacher, or to a group (all teachers, all learners, the
+// learners of one grade, or everyone on the landing page's newsletter list
+// who has not unsubscribed). Saving it does NOT send it: the email becomes a
 // pending draft in the same queue and goes out only when an admin presses
 // "Approve & send", through the same manageEmailDrafts re-checks (email
 // opt-out, parent consent for under-18s, suspended accounts) and with the same
@@ -20,6 +21,7 @@ const LEFT_OUT_LABEL = {
   suspended: 'suspended',
   'status-suspended': 'suspended',
   'status-deleted': 'deleted',
+  unsubscribed: 'unsubscribed from the newsletter',
 }
 
 function errMessage(e) {
@@ -130,6 +132,7 @@ export default function ComposeEmailPanel({ run, onSaved, onClose }) {
               >
                 <option value="learners">Learners</option>
                 <option value="teachers">Teachers</option>
+                <option value="newsletter">Newsletter subscribers</option>
               </select>
             </label>
             {group === 'learners' && (
