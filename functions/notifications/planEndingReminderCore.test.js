@@ -197,6 +197,8 @@ function fakeDb(users) {
   ok("email turned off in settings → skipped", summary.skipped === 1);
   ok("the child is not emailed", !to.includes("kid@example.com"));
   ok("summary counts sends", summary.sent === 3 && summary.failed === 0);
+  ok("reminders are from ZedExams Support, replies go to support",
+      sent.every((m) => m.from === "\"ZedExams Support\" <support@zedexams.com>" && m.replyTo === "support@zedexams.com"));
   const sendStamps = db.updates.filter((u) => Object.keys(u.patch).some((k) => k.startsWith("planEndingRemindersSent.")));
   ok("each send is stamped on the expiring account",
       sendStamps.length === 3 &&
