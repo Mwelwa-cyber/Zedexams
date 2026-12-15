@@ -206,3 +206,105 @@ describe('Listen goes where the voice goes', () => {
     expect(screen.getByTestId('listen-caption')).toHaveTextContent('Finished. Press ▶ to hear it again.')
   })
 })
+
+describe('Listen carries on where the learner is, and reads from a tapped word', () => {
+  const BLOCKS = [
+    { id: 'p1', type: 'paragraph', text: 'A conjunction is a joining word.' },
+    { id: 'h1', type: 'heading', level: 2, text: 'More 🤝' },
+    { id: 'p2', type: 'paragraph', text: 'Hidden words come later here.' },
+    { id: 'h2', type: 'heading', level: 2, text: 'Last' },
+    { id: 'p3', type: 'paragraph', text: 'Final words end it.' },
+    { id: 'p4', type: 'paragraph', text: 'Nobody reads this part at all.' },
+  ]
+  const SPOKEN = 'A conjunction is a joining word. More. Hidden words come later here. Last. Final words end it.'
+    .split(' ').map((text, i) => ({ text, start: i * 0.5, end: i * 0.5 + 0.4 }))
+  const startOf = (word) => SPOKEN[SPOKEN.findIndex((w) => w.text.startsWith(word))].start - 0.05
+
+  beforeEach(() => {
+    vi.stubGlobal('fetch', vi.fn(() => Promise.resolve({ ok: true, json: () => Promise.resolve({ words: SPOKEN }) })))
+  })
+
+  const setup = (props, url) => {
+    render(
+      <MemoryRouter>
+        <ReaderEngine note={{ title: 'Test' }} blocks={BLOCKS} reading={{ ...READING, part: 'the whole note', words: url }} onBack={vi.fn()} {...props} />
+      </MemoryRouter>,
+    )
+    const audio = document.querySelector('audio')
+    const times = []
+    Object.defineProperty(audio, 'currentTime', { get: () => times.at(-1) ?? 0, set: (v) => { times.push(v) }, configurable: true })
+    return { audio, times }
+  }
+
+  it('a learner coming back hears their section first, and can start from the beginning instead', async () => {
+    const { audio, times } = setup({ resumeStep: 1 }, '/notes/audio/carry.words.json')
+    expect(screen.getByTestId('listen-btn')).toHaveTextContent('Listen on')
+    expect(screen.getByTestId('listen-btn')).toHaveTextContent('From: More')
+    await act(async () => { fireEvent.click(screen.getByTestId('listen-btn')) })
+    await act(async () => { await Promise.resolve() })
+    expect(times.at(-1)).toBeCloseTo(startOf('More'))
+    expect(audio.muted).toBe(false)
+    expect(playSpy).toHaveBeenCalled()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Stop reading' }))
+    await act(async () => { fireEvent.click(screen.getByTestId('listen-top')) })
+    expect(times.at(-1)).toBe(0)
+  })
+
+  it('a new learner just gets Listen, from the start', () => {
+    setup({}, '/notes/audio/fresh.words.json')
+    expect(screen.getByTestId('listen-btn')).toHaveTextContent('Listen')
+    expect(screen.queryByTestId('listen-top')).toBeNull()
+  })
+
+  it('tapping a word reads from that word; a part the reading skips says so', async () => {
+    const { times } = setup({ initialMode: 'revise' }, '/notes/audio/tap.words.json')
+    const textOf = (s) => {
+      const el = screen.getByText(s)
+      const w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT)
+      return w.nextNode()
+    }
+    const node = textOf('Hidden words come later here.')
+    document.caretRangeFromPoint = () => ({ startContainer: node, startOffset: 8 })
+    await act(async () => { fireEvent.click(node.parentElement, { clientX: 5, clientY: 5 }) })
+    await act(async () => { await Promise.resolve() })
+    expect(times.at(-1)).toBeCloseTo(startOf('words'))
+    expect(screen.getByTestId('listen-bar')).toBeInTheDocument()
+
+    const skipped = textOf('Nobody reads this part at all.')
+    document.caretRangeFromPoint = () => ({ startContainer: skipped, startOffset: 2 })
+    await act(async () => { fireEvent.click(skipped.parentElement, { clientX: 5, clientY: 5 }) })
+    expect(screen.getByTestId('listen-caption')).toHaveTextContent('That part is not in the reading yet.')
+    delete document.caretRangeFromPoint
+  })
+})
+
+describe('Read from a purple word', () => {
+  it('the word meaning offers Read from here, which starts the reading at that word', async () => {
+    const r = render(
+      <MemoryRouter>
+        <ReaderEngine
+          note={{ title: CONJUNCTIONS_NOTE.title }}
+          blocks={CONJUNCTIONS_BLOCKS}
+          reading={{ ...READING, words: '/notes/audio/purple.words.json' }}
+          onBack={vi.fn()}
+        />
+      </MemoryRouter>,
+    )
+    const audio = r.container.querySelector('audio')
+    const times = []
+    Object.defineProperty(audio, 'currentTime', { get: () => times.at(-1) ?? 0, set: (v) => { times.push(v) }, configurable: true })
+    fireEvent.click(screen.getAllByRole('button', { name: 'conjunction' })[0])
+    const sheet = screen.getByRole('dialog', { name: /meaning of conjunction/i })
+    await act(async () => { fireEvent.click(within(sheet).getByTestId('read-from-here')) })
+    await act(async () => { await Promise.resolve() })
+    expect(times.at(-1)).toBeCloseTo(0.25)
+    expect(screen.queryByRole('dialog', { name: /meaning of conjunction/i })).toBeNull()
+  })
+
+  it('no Read from here on a note without a recording', () => {
+    renderEngine()
+    fireEvent.click(screen.getAllByRole('button', { name: 'conjunction' })[0])
+    expect(screen.queryByTestId('read-from-here')).toBeNull()
+  })
+})

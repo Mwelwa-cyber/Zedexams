@@ -46,7 +46,7 @@ export function InlineText({ text, onWord }) {
     if (tk.t === 'bold') return <b key={i}><MathText text={tk.v} /></b>
     if (tk.t === 'kw') {
       return (
-        <button key={i} type="button" className="lhx-kw" onClick={() => onWord?.(tk.v)}>
+        <button key={i} type="button" className="lhx-kw" onClick={(e) => onWord?.(tk.v, e.currentTarget)}>
           {tk.v}
         </button>
       )

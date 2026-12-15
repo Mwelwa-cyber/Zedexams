@@ -19,12 +19,14 @@
  * is called inside the press itself so phones and the Android webview
  * allow the sound.
  */
-import { createContext, useCallback, useEffect, useRef, useState } from 'react'
+import { createContext, useCallback, useEffect, useImperativeHandle, useRef, useState } from 'react'
 import {
   activeWordIndex,
   alignWords,
+  backToSentence,
   captionRange,
   parseReadingWords,
+  spokenIndexForPageWord,
   spokenNorm,
   tokenizeText,
 } from './readAlongCore'
@@ -83,13 +85,56 @@ function clearHighlight() {
   if (highlightSupported()) CSS.highlights.delete(HIGHLIGHT)
 }
 
+/** The text position under a tap: { node, offset } in a text node, or null. */
+function caretAt(x, y) {
+  if (typeof document === 'undefined') return null
+  if (typeof document.caretPositionFromPoint === 'function') {
+    const p = document.caretPositionFromPoint(x, y)
+    if (p?.offsetNode?.nodeType === 3) return { node: p.offsetNode, offset: p.offset }
+  }
+  if (typeof document.caretRangeFromPoint === 'function') {
+    const r = document.caretRangeFromPoint(x, y)
+    if (r?.startContainer?.nodeType === 3) return { node: r.startContainer, offset: r.startOffset }
+  }
+  return null
+}
+
+/** True when the audio can jump to `t` without fetching again. */
+function canSeek(a, t) {
+  const r = a.seekable
+  if (!r || typeof r.length !== 'number') return false
+  for (let i = 0; i < r.length; i += 1) if (t >= r.start(i) && t <= r.end(i)) return true
+  return false
+}
+
+/** True unless the word's box is known and the tap is clearly off it
+ * (a tap in the margin beside a line, not on a word). */
+function tapIsOnWord(pw, x, y) {
+  if (x == null || y == null || typeof Range !== 'function') return true
+  const r = new Range()
+  r.setStart(pw.node, pw.start)
+  r.setEnd(pw.node, pw.end)
+  const box = r.getBoundingClientRect?.()
+  if (!box || (!box.width && !box.height)) return true
+  const slack = 6
+  return x >= box.left - slack && x <= box.right + slack && y >= box.top - slack && y <= box.bottom + slack
+}
+
 /**
  * The tap-to-explore card the reading has reached, so its card opens by
  * itself (`{ key, n }`; n changes so the same card can be asked again).
  */
 export const ReadFocusContext = createContext(null)
 
-export default function ReadAlong({ reading, getRoots, onMissing, onLeaveCard }) {
+/**
+ * `startAt(spokenNorms)` → the spoken word Listen should start from (a
+ * learner coming back carries on at their section), with `resumeLabel`
+ * naming that section; without it Listen starts at the beginning.
+ * `onStart` runs on every press that starts the reading. `ref` gets
+ * `readFromPoint(x, y)` and `readFromElement(el)`: start the reading at
+ * the word the learner tapped.
+ */
+export default function ReadAlong({ reading, getRoots, onMissing, onLeaveCard, startAt = null, resumeLabel = null, onStart = null, ref = null }) {
   const audioRef = useRef(null)
   const wordsRef = useRef(null)
   const pageRef = useRef({ dirty: true, words: [], map: [], askedAt: -99 })
@@ -101,6 +146,8 @@ export default function ReadAlong({ reading, getRoots, onMissing, onLeaveCard })
   const [active, setActive] = useState(-1)
   const [progress, setProgress] = useState(0)
   const [words, setWords] = useState(null)
+  const [notice, setNotice] = useState('')
+  const seekRef = useRef(null) // a start time waiting for the audio to load
 
   // The page under the reading changes (a Learn section opens, Revise
   // re-lays the note, a reading setting changes): match again lazily.
@@ -131,17 +178,24 @@ export default function ReadAlong({ reading, getRoots, onMissing, onLeaveCard })
     return () => evs.forEach((e) => window.removeEventListener(e, mark))
   }, [open])
 
-  const paint = useCallback((i) => {
-    if (!highlightSupported()) return
-    const spoken = wordsRef.current
-    if (!spoken || i < 0) { clearHighlight(); return }
+  // The page's words, matched to the reading's (again if the page changed).
+  const alignPage = useCallback(() => {
     const page = pageRef.current
-    if (page.dirty) {
+    const spoken = wordsRef.current
+    if (page.dirty && spoken) {
       page.words = collectPageWords((getRoots?.() || []).filter(Boolean))
       page.map = alignWords(spoken.map((w) => spokenNorm(w.text)), page.words.map((w) => w.norm))
       page.dirty = false
       page.askedAt = -99
     }
+    return page
+  }, [getRoots])
+
+  const paint = useCallback((i) => {
+    if (!highlightSupported()) return
+    const spoken = wordsRef.current
+    if (!spoken || i < 0) { clearHighlight(); return }
+    const page = alignPage()
     const hit = page.words[page.map[i]]
     if (!hit || !hit.node.isConnected) {
       clearHighlight()
@@ -167,7 +221,7 @@ export default function ReadAlong({ reading, getRoots, onMissing, onLeaveCard })
     if (rect && h && (rect.top < 70 || rect.bottom > h - 150)) {
       window.scrollBy?.({ top: rect.top - h * 0.35, behavior: 'smooth' })
     }
-  }, [getRoots, onMissing, onLeaveCard])
+  }, [alignPage, onMissing, onLeaveCard])
 
   const tick = useCallback(() => {
     const audio = audioRef.current
@@ -195,22 +249,134 @@ export default function ReadAlong({ reading, getRoots, onMissing, onLeaveCard })
     if (audio) { audio.pause(); releaseAudio(audio) }
   }, [])
 
-  const play = () => {
-    const audio = audioRef.current
-    if (!audio || !reading) return
-    setOpen(true)
-    if (!audio.src) audio.src = reading.audio
-    if (!wordsRef.current) {
-      loadTimings(reading.words)
-        .then((w) => { wordsRef.current = w; pageRef.current.dirty = true; setWords(w) })
-        .catch(() => { /* the sound still plays; only the highlight is lost */ })
-    }
-    if (audio.ended) audio.currentTime = 0
+  const ensureWords = () => {
+    if (wordsRef.current) return Promise.resolve(wordsRef.current)
+    return loadTimings(reading.words).then((w) => {
+      wordsRef.current = w
+      pageRef.current.dirty = true
+      setWords(w)
+      return w
+    })
+  }
+
+  const go = (audio) => {
     claimAudio(audio)
-    setStatus((s) => (s === 'idle' ? 'loading' : s))
+    setStatus((s) => (s === 'idle' || s === 'ended' || s === 'error' ? 'loading' : s))
     const p = audio.play()
     if (p && typeof p.catch === 'function') p.catch(() => setStatus('error'))
   }
+
+  // Some servers send the recording only from its start (no byte
+  // ranges), and then the audio can't jump ahead. When that happens the
+  // whole file (about 1 MB) is fetched once and played from memory, where
+  // every place can be reached.
+  const blobRef = useRef(false)
+  const applySeek = () => {
+    const a = audioRef.current
+    const t = seekRef.current
+    if (!a || t == null || !(a.readyState >= 1)) return
+    if (t === 0 || canSeek(a, t)) {
+      if (Math.abs(a.currentTime - t) > 0.3) a.currentTime = t
+      return
+    }
+    if (blobRef.current || typeof fetch !== 'function' || typeof URL?.createObjectURL !== 'function') return
+    blobRef.current = true
+    a.pause()
+    fetch(reading.audio)
+      .then((r) => (r.ok ? r.blob() : Promise.reject(new Error(`audio ${r.status}`))))
+      .then((blob) => {
+        a.src = URL.createObjectURL(blob)
+        go(a)
+      })
+      .catch(() => setStatus('error'))
+  }
+
+  const seekTo = (audio, t) => {
+    const at = Math.max(0, t)
+    seekRef.current = at
+    try { audio.currentTime = at } catch { /* applied once the audio has loaded */ }
+    activeRef.current = -2 // repaint at the new place
+    applySeek()
+  }
+
+  /**
+   * Starts the reading. `pick(words)` → the spoken word to start at, or
+   * -1 when there is nothing to read there (the reading then stops with
+   * `missText`). Without `pick` it plays on from where it is.
+   */
+  const start = (pick = null, missText = '') => {
+    const audio = audioRef.current
+    if (!audio || !reading) return
+    setOpen(true)
+    setNotice('')
+    onStart?.()
+    if (!audio.src) audio.src = reading.audio
+    if (!pick) {
+      ensureWords().catch(() => { /* the sound still plays; only the highlight is lost */ })
+      if (audio.ended) audio.currentTime = 0
+      go(audio)
+      return
+    }
+    const apply = (w) => {
+      const i = pick(w)
+      if (i == null || i < 0) return false
+      seekTo(audio, w[i].start - 0.05)
+      return true
+    }
+    if (wordsRef.current) {
+      if (apply(wordsRef.current)) go(audio)
+      else if (missText) setNotice(missText)
+      return
+    }
+    // Timings not here yet: start the sound now, inside the tap (phones
+    // only allow sound that starts in a tap), but silent, and move it to
+    // the right word once the timings arrive.
+    audio.muted = true
+    go(audio)
+    ensureWords()
+      .then((w) => {
+        if (!apply(w)) {
+          audio.pause()
+          seekTo(audio, 0)
+          if (missText) setNotice(missText)
+        }
+      })
+      .catch(() => { audio.pause(); setStatus('error') })
+      .finally(() => { audio.muted = false })
+  }
+
+  const play = () => start(startAt ? (w) => backToSentence(w, startAt(w.map((x) => spokenNorm(x.text)))) : null)
+  const playFromTop = () => start(() => 0)
+  const resume = () => start()
+
+  // A word the learner tapped on the page: read from there.
+  const fromPageWord = (find) => (w) => {
+    if (!w) return -1
+    const page = alignPage()
+    const k = page.words.findIndex(find)
+    return spokenIndexForPageWord(page.map, k)
+  }
+  const NOT_READ = 'That part is not in the reading yet.'
+  useImperativeHandle(ref, () => ({
+    readFromPoint(x, y) {
+      if (!reading) return false
+      const c = caretAt(x, y)
+      if (!c) return false
+      pageRef.current.dirty = true
+      const words = collectPageWords((getRoots?.() || []).filter(Boolean))
+      const pw = words.find((p) => p.node === c.node && c.offset >= p.start && c.offset <= p.end)
+        || words.find((p) => p.node === c.node && p.start >= c.offset)
+      if (!pw || !tapIsOnWord(pw, x, y)) return false
+      start(fromPageWord((p) => p.node === pw.node && p.start === pw.start), NOT_READ)
+      return true
+    },
+    readFromElement(el) {
+      if (!reading || !el) return false
+      pageRef.current.dirty = true
+      start(fromPageWord((p) => el.contains(p.node)), NOT_READ)
+      return true
+    },
+  }))
 
   const pause = () => audioRef.current?.pause()
 
@@ -232,7 +398,7 @@ export default function ReadAlong({ reading, getRoots, onMissing, onLeaveCard })
     if (!audio || !d) return
     const box = e.currentTarget.getBoundingClientRect()
     const x = Math.min(1, Math.max(0, (e.clientX - box.left) / (box.width || 1)))
-    audio.currentTime = x * d
+    seekTo(audio, x * d)
     tick()
   }
 
@@ -250,21 +416,36 @@ export default function ReadAlong({ reading, getRoots, onMissing, onLeaveCard })
       <audio
         ref={audioRef}
         preload="none"
+        onLoadedMetadata={applySeek}
+        onSeeked={() => {
+          const a = audioRef.current
+          if (a && seekRef.current != null && Math.abs(a.currentTime - seekRef.current) < 0.5) seekRef.current = null
+        }}
         onPlaying={() => { setStatus('playing'); stopLoop(); rafRef.current = requestAnimationFrame(tick) }}
-        onPause={() => { stopLoop(); setStatus((s) => (s === 'idle' ? s : 'paused')) }}
+        onPause={() => { stopLoop(); setStatus((s) => (s === 'idle' || s === 'error' ? s : 'paused')) }}
         onEnded={() => { stopLoop(); clearHighlight(); activeRef.current = -1; setActive(-1); setProgress(1); setStatus('ended') }}
         onError={() => { if (audioRef.current?.src) setStatus('error') }}
         hidden
       />
 
       {!open && (
-        <button type="button" className="lhx-btn lhx-btn-soft lhx-btn-block lhx-listen-btn" onClick={play} data-testid="listen-btn">
-          <span className="lhx-listen-icon" aria-hidden="true">🔊</span>
-          <span className="lhx-listen-text">
-            <b>Listen</b>
-            {sub && <small>{sub}</small>}
-          </span>
-        </button>
+        <>
+          <div className={resumeLabel ? 'lhx-listen-pair' : undefined}>
+            <button type="button" className="lhx-btn lhx-btn-soft lhx-btn-block lhx-listen-btn" onClick={play} data-testid="listen-btn">
+              <span className="lhx-listen-icon" aria-hidden="true">🔊</span>
+              <span className="lhx-listen-text">
+                <b>{resumeLabel ? 'Listen on' : 'Listen'}</b>
+                {resumeLabel ? <small>From: {resumeLabel}</small> : sub && <small>{sub}</small>}
+              </span>
+            </button>
+            {resumeLabel && (
+              <button type="button" className="lhx-btn lhx-btn-soft lhx-listen-top" onClick={playFromTop} data-testid="listen-top">
+                ↺ Start from the beginning
+              </button>
+            )}
+          </div>
+          <p className="lhx-note-hint lhx-listen-tip">👆 Tap any word and {reading.voice || 'the reading'} reads from there.</p>
+        </>
       )}
 
       {open && (
@@ -286,15 +467,16 @@ export default function ReadAlong({ reading, getRoots, onMissing, onLeaveCard })
                 type="button"
                 className="lhx-listen-play"
                 aria-label={playing ? 'Pause reading' : 'Play reading'}
-                onClick={playing ? pause : play}
+                onClick={playing ? pause : resume}
               >
                 {playing ? '❚❚' : '▶'}
               </button>
               <p className="lhx-listen-caption" aria-live="off" data-testid="listen-caption">
-                {status === 'error' && 'This reading could not play. Check your connection and try again.'}
-                {status !== 'error' && status === 'ended' && endedText(reading)}
-                {status !== 'error' && status !== 'ended' && !caption && (status === 'loading' ? 'Starting…' : '')}
-                {status !== 'error' && status !== 'ended' && caption && caption.map((w, k) => (
+                {notice && status !== 'error' && notice}
+                {!notice && status === 'error' && 'This reading could not play. Check your connection and try again.'}
+                {!notice && status === 'ended' && endedText(reading)}
+                {!notice && status !== 'error' && status !== 'ended' && !caption && (status === 'loading' ? 'Starting…' : '')}
+                {!notice && status !== 'error' && status !== 'ended' && caption && caption.map((w, k) => (
                   <span key={from + k} className={from + k === active ? 'is-on' : undefined}>
                     {w.text}{' '}
                   </span>
