@@ -55,7 +55,7 @@ const hookData = {
     { id: 'g1', title: 'Living Things Lesson', meta: 'Lesson Plan • Grade 4 • Science', date: '2d ago', status: 'Ready', tool: 'lesson_plan', to: '/teacher/library/g1' },
   ],
   savedCounts: { scheme_of_work: 1, weekly_forecast: 0, lesson_plan: 4, record_of_work: 0 },
-  checklist: [{ id: 'focus', label: 'Weekly Focus: 2 of 5 days prepared', done: 2, total: 5, to: '/x' }],
+  checklist: [{ id: 'focus', label: 'Weekly Forecast: 2 of 5 days prepared', done: 2, total: 5, to: '/x' }],
   feed: [{ id: 'feed-error', kind: 'error', title: 'Couldn’t load your library', body: 'Check your connection and try again.', retry: true }],
   activity: [{ id: 'g1', title: 'Lesson Plan created', meta: 'Lesson Plan • Grade 4', time: '2d ago', tool: 'lesson_plan', to: '/teacher/library/g1' }],
   recommendations: [
@@ -111,7 +111,7 @@ describe('TeacherDashboardLive', () => {
     expect(screen.getByText('Mathematics is not planned yet')).toBeInTheDocument()
     // Second recommendation renders as a compact row below the primary card
     expect(screen.getByText('Record of Work needs updating')).toBeInTheDocument()
-    expect(screen.getByText('Weekly Focus: 2 of 5 days prepared')).toBeInTheDocument()
+    expect(screen.getByText('Weekly Forecast: 2 of 5 days prepared')).toBeInTheDocument()
     // No preview chrome on the live dashboard
     expect(screen.queryByText(/Preview Mode/)).not.toBeInTheDocument()
   })

@@ -82,7 +82,7 @@ Android SDK, so R8 only actually runs there.
 
 ## Downloads go to the phone, not to a share sheet
 
-Tapping **Download** on a lesson plan or weekly focus used to open the system
+Tapping **Download** on a lesson plan or weekly forecast used to open the system
 share sheet — a grid of WhatsApp contacts, Bluetooth and Huawei Share — and
 leave nothing in the phone's storage. The only copy written was in app-private
 cache, somewhere the teacher could not reach and the OS deletes at will.

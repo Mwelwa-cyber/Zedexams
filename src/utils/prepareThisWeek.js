@@ -15,7 +15,7 @@
  *    (periods per week for the subject) when one exists; else the active
  *    Teaching Profile assignment's periods (teacher-entered, or the CBC
  *    framework allocation, via teachingTargets.weeklyTargetForAssignment);
- *    else the week's saved Weekly Focus day count; else a conservative
+ *    else the week's saved Weekly Forecast day count; else a conservative
  *    default. We never assume every subject runs five times a week.
  *  - A Record of Work week counts as "updated" only when the teacher filled
  *    its coverage (workDone is pre-seeded from the scheme, so it can't be
@@ -30,7 +30,7 @@ const DAY_MS = 24 * 60 * 60 * 1000
 const DEFAULT_WEEKLY_TARGET = 5
 // A school week has at most five teaching days; a period-based target (which
 // can exceed 5 for double-period subjects like English) is clamped to this
-// when used as a DAY target (the Weekly Focus is day-by-day).
+// when used as a DAY target (the Weekly Forecast is day-by-day).
 const SCHOOL_WEEK_DAYS = 5
 
 /* ── small normalisers ─────────────────────────────────────────────── */
@@ -154,7 +154,7 @@ export function timetableAllocation(generations, { subject, grade } = {}) {
  * teacher still has any evidence of teaching that subject — so the card
  * never silently switches subject just because another subject's document
  * was edited more recently. Otherwise the newest relevant saved documents
- * decide: this week's Weekly Focus, then the current term's Scheme of
+ * decide: this week's Weekly Forecast, then the current term's Scheme of
  * Work, then the current term's Record of Work, then the newest Class
  * Timetable (grade) + profile subject. Null when no subject can be
  * determined — the card then shows its set-up empty state.
@@ -219,7 +219,7 @@ export function resolveWeekContext({ generations = [], calendar, profileSubject 
         (lesson plans store it as meta.date from a native date input;
         output.header.date and inputs.plannedDate are accepted for other/
         future doc shapes).
-     2. Linked Weekly Focus week — no link field exists yet (backlog).
+     2. Linked Weekly Forecast week — no link field exists yet (backlog).
      3. Stored term: a doc stamped with a DIFFERENT term never counts
         toward this week, whatever its creation date.
      4. Creation date, as a legacy fallback — flagged `estimated` so the
@@ -331,7 +331,7 @@ export function buildWeekPrep({ generations = [], calendar = null, profileSubjec
     g.tool === 'scheme_of_work' && genTerm(g) === termNumber && sameSubject(g)
   ))[0] || null
 
-  // This week's Weekly Focus for the subject.
+  // This week's Weekly Forecast for the subject.
   const focus = newestFirst(generations.filter((g) =>
     g.tool === 'weekly_forecast' &&
     genTerm(g) === termNumber &&
@@ -342,7 +342,7 @@ export function buildWeekPrep({ generations = [], calendar = null, profileSubjec
     ? focus.output.days.length
     : null
 
-  // Weekly Focus is a day-by-day plan, so a period count (which can exceed the
+  // Weekly Forecast is a day-by-day plan, so a period count (which can exceed the
   // number of school days for double-period subjects) is clamped when used as a
   // DAY target; the lessons row uses the raw period count.
   const assignmentDayTarget = assignmentTarget ? Math.min(assignmentTarget, SCHOOL_WEEK_DAYS) : null
@@ -387,7 +387,7 @@ export function buildWeekPrep({ generations = [], calendar = null, profileSubjec
     },
     {
       key: 'focus',
-      label: `Weekly Focus: ${focusPrepared} of ${dayTarget} days prepared`,
+      label: `Weekly Forecast: ${focusPrepared} of ${dayTarget} days prepared`,
       detail: focus ? 'Day-by-day plan for this week' : 'Plan this week from your scheme',
       status: focusPrepared >= dayTarget ? 'done' : focusPrepared > 0 ? 'progress' : 'todo',
       done: focusPrepared,

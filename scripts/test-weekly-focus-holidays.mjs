@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Tests for Weekly Focus holiday availability (real 2026 MoE calendar).
+ * Tests for Weekly Forecast holiday availability (real 2026 MoE calendar).
  * Run: npm run test:weekly-focus-holidays
  */
 import {

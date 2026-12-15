@@ -35,7 +35,7 @@ function test(name, fn) {
  */
 const TEACHER_STUDIOS = [
   { id: 'schemes', title: 'Schemes of Work', description: 'Map term pacing and outcomes.', route: '/teacher/generate/scheme-of-work', category: 'planning', countKey: 'scheme_of_work', badge: null, permission: 'teacher', keywords: ['scheme', 'sow'] },
-  { id: 'weekly-focus', title: 'Weekly Focus', description: 'Plan the week day by day.', route: '/teacher/generate/weekly-forecast', category: 'planning', countKey: 'weekly_forecast', badge: null, permission: 'teacher', keywords: ['weekly'] },
+  { id: 'weekly-focus', title: 'Weekly Forecast', description: 'Plan the week day by day.', route: '/teacher/generate/weekly-forecast', category: 'planning', countKey: 'weekly_forecast', badge: null, permission: 'teacher', keywords: ['weekly'] },
   { id: 'lesson-plans', title: 'Lesson Plans', description: 'Prepare CBC lessons with stages.', route: '/teacher/lesson-plans/new', category: 'planning', countKey: 'lesson_plan', badge: null, permission: 'teacher', keywords: ['lesson'] },
   { id: 'notes', title: 'Notes Studio', description: 'Write clear CBC notes.', route: '/teacher/generate/notes', category: 'materials', countKey: 'notes', badge: null, permission: 'teacher', keywords: ['notes'] },
   { id: 'worksheets', title: 'Worksheets', description: 'Create classroom practice tasks.', route: '/teacher/generate/worksheet', category: 'materials', countKey: 'worksheet', badge: null, permission: 'teacher', keywords: ['worksheet'] },

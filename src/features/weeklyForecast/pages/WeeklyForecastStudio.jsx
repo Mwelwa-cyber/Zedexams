@@ -1,5 +1,5 @@
 /**
- * Weekly Focus studio — /teacher/generate/weekly-forecast
+ * Weekly Forecast studio — /teacher/generate/weekly-forecast
  *
  * Plans the school week day-by-day, connected to the rest of the teacher's
  * curriculum data. It sources content in priority order:
@@ -218,7 +218,7 @@ export default function WeeklyForecastStudio() {
   const [schemes, setSchemes] = useState([])
   const [schemesStatus, setSchemesStatus] = useState('loading')
   const [schemeId, setSchemeId] = useState('')
-  // Connected workflow (§14): the Scheme studio's "Create Weekly Focus"
+  // Connected workflow (§14): the Scheme studio's "Create Weekly Forecast"
   // hand-off deep-links here with ?schemeId= so the freshly generated scheme
   // arrives pre-selected in the picker — grade, subject and term then flow
   // from the scheme itself. Applied once when the scheme list loads; the
@@ -674,10 +674,10 @@ export default function WeeklyForecastStudio() {
 
   return (
     <div className="studio-page">
-      <SeoHelmet title="Weekly focus" noIndex />
+      <SeoHelmet title="Weekly forecast" noIndex />
       <div className="w-full">
         <StudioPageHeader
-          eyebrow="Weekly Focus"
+          eyebrow="Weekly Forecast"
           title="This week's plan, day by day"
           subtitle="Pull the week from your scheme of work, the syllabus or your timetable — then fine-tune each day and print the official forecast."
           emoji="📅"

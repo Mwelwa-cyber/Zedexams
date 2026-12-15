@@ -1,8 +1,8 @@
-// Weekly Focus — school-calendar day availability (pure, unit-testable).
+// Weekly Forecast — school-calendar day availability (pure, unit-testable).
 //
 // Turns a week's Monday date into the teaching-day availability for that week:
 // which weekdays are teaching days and which are closed by a public holiday.
-// Weekly Focus uses this so a week with a Friday public holiday offers FOUR
+// Weekly Forecast uses this so a week with a Friday public holiday offers FOUR
 // teaching days, not five, and never auto-creates a lesson slot on a closed day.
 //
 // Delegates the date/holiday math to calendarResolver.teachingDaysInWeek.

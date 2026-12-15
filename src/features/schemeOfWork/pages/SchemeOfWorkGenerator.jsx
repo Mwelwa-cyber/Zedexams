@@ -838,18 +838,18 @@ export default function SchemeOfWorkGenerator() {
                   <FreePreviewUpsell
                     context="scheme-preview"
                     title={`Your first ${previewInfo.weeks} weeks are ready.`}
-                    text="Upgrade to generate the complete term, include school holidays and connect your Scheme of Work to Weekly Focus — this preview stays yours either way."
+                    text="Upgrade to generate the complete term, include school holidays and connect your Scheme of Work to Weekly Forecast — this preview stays yours either way."
                   />
                 )}
                 {/* Connected workflow (§14): the freshly saved scheme flows
-                    straight into Weekly Focus (?schemeId pre-selects it, so
+                    straight into Weekly Forecast (?schemeId pre-selects it, so
                     grade/subject/term come from the scheme itself). */}
                 <StudioNextSteps
                   context="scheme-of-work"
                   actions={[
                     {
                       key: 'weekly-focus',
-                      label: 'Create Weekly Focus from this scheme',
+                      label: 'Create Weekly Forecast from this scheme',
                       to: `/teacher/generate/weekly-forecast${generationId ? `?schemeId=${generationId}` : ''}`,
                     },
                     {

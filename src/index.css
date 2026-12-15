@@ -7708,7 +7708,7 @@ html.dark .dark\:text-slate-400 { color: #AEAEB4; }
 /* ── Translucent-white and amber surfaces, teacher Night (2026-12-06) ──────
  * `bg-white/60` over a dark page is mid-grey, and the cream `#faf6ee` panels
  * were inline styles: both left light-on-light or grey-on-grey text in the SBA
- * hub, Notes Studio's Format panel and the Weekly Focus forecast. The learner
+ * hub, Notes Studio's Format panel and the Weekly Forecast. The learner
  * remap above deliberately skips opacity variants (washes over artwork); on the
  * studio surfaces they ARE the card, so they get the card token here. */
 .studio-tint-panel { background: #faf6ee; }

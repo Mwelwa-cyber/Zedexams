@@ -107,7 +107,7 @@ describe('MobileDashboardView (via preview page)', () => {
     // Mock data: 4 items, 0 fully complete → overall count + first two only
     const card = screen.getByRole('region', { name: 'This Week’s Checklist' })
     expect(within(card).getByText('0 of 4 complete')).toBeInTheDocument()
-    expect(within(card).getByText('Weekly Focus: 2 of 5 days')).toBeInTheDocument()
+    expect(within(card).getByText('Weekly Forecast: 2 of 5 days')).toBeInTheDocument()
     expect(within(card).getByText('Lesson Plans')).toBeInTheDocument()
     expect(within(card).queryByText('Record of Work')).not.toBeInTheDocument()
 
@@ -158,7 +158,7 @@ describe('MobileDashboardView (via preview page)', () => {
     const expected = [
       ['Lesson Plans', '/teacher/lesson-plans/new'],
       ['Assessments', '/teacher/assessment-papers/new'],
-      ['Weekly Focus', '/teacher/generate/weekly-forecast'],
+      ['Weekly Forecast', '/teacher/generate/weekly-forecast'],
       ['Homework', '/teacher/generate/homework'],
     ]
     for (const [label, href] of expected) {
