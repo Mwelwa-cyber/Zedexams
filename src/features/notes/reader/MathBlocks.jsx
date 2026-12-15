@@ -20,6 +20,7 @@ import { InlineText, MathText } from './ReaderBlock'
 import {
   barCells, barFine, cutApplies, checkTypedFraction, combinedRows, fractionText, matchTypedHint,
 } from './mathBlocksCore'
+import { checkTypedNumber, matchNumberHint, withUnit } from './proportionCore'
 
 /* ───────────────────────── fraction bars ───────────────────────── */
 
@@ -396,13 +397,50 @@ function TryTyped({ block, onWord }) {
   )
 }
 
+/**
+ * Try it with a typed number (`number: { value, prefix, unit, money }`):
+ * K 144, 15 days, 2.5 km. The box takes "K144", "1 350" or "11.5" as the
+ * learner would write them; a wrong value gets the hint authored for that
+ * exact mistake (`numberHints: [{ value, text }]`), else the general hint.
+ */
+function TryNumber({ block, onWord }) {
+  const ans = block.number || {}
+  const [val, setVal] = useState('')
+  const [fb, setFb] = useState(null)
+  const run = () => {
+    const r = checkTypedNumber(ans, val)
+    if (r.result === 'empty') setFb({ ok: false, text: 'Type your answer as a number first.' })
+    else if (r.result === 'exact') setFb({ ok: true, text: block.correctNote || `✓ Correct! ${withUnit(ans.value, ans)}.` })
+    else setFb({ ok: false, text: matchNumberHint(block.numberHints, r.typed) || block.hint || 'Not quite. Check each step and try again.' })
+  }
+  const onKey = (e) => { if (e.key === 'Enter') run() }
+  return (
+    <>
+      <div className="lhx-ty-ans">
+        {ans.prefix ? <span className="lhx-ty-unit" aria-hidden="true">{String(ans.prefix).trim()}</span> : null}
+        <input
+          className="lhx-ty-in lhx-ty-num"
+          inputMode="decimal"
+          aria-label={`Your answer${ans.unit ? ` in ${ans.unit}` : ''}`}
+          value={val}
+          onChange={(e) => setVal(e.target.value.slice(0, 12))}
+          onKeyDown={onKey}
+        />
+        {ans.unit ? <span className="lhx-ty-unit" aria-hidden="true">{ans.unit}</span> : null}
+        <button type="button" className="lhx-fb-go" onClick={run}>Check</button>
+      </div>
+      {fb && <p className={`lhx-try-fb ${fb.ok ? 'is-ok' : 'is-no'}`} role="status"><InlineText text={fb.text} onWord={onWord} /></p>}
+    </>
+  )
+}
+
 export function TryIt({ block, onWord }) {
   const chips = Array.isArray(block.options) && block.options.length >= 2
   return (
     <div className="lhx-try-card lhx-ty-card">
       <div className="lhx-try-label">✏️ TRY IT</div>
       <div className="lhx-try-q"><InlineText text={block.q} onWord={onWord} /></div>
-      {chips ? <TryChips block={block} onWord={onWord} /> : block.answer ? <TryTyped block={block} onWord={onWord} /> : null}
+      {chips ? <TryChips block={block} onWord={onWord} /> : block.number ? <TryNumber block={block} onWord={onWord} /> : block.answer ? <TryTyped block={block} onWord={onWord} /> : null}
     </div>
   )
 }

@@ -236,11 +236,51 @@ const blockSchemas = {
       den: z.number().int().optional(),
       text: str,
     })).optional().default([]),
+    // A typed whole or decimal number (K 144, 15 days, 2.5 km) for the
+    // proportion notes, with a hint per wrong value.
+    number: z.object({
+      value: z.number(),
+      prefix: str.optional().default(''),
+      unit: str.optional().default(''),
+      money: z.boolean().optional().default(false),
+    }).optional(),
+    numberHints: z.array(z.object({
+      value: z.number(),
+      text: str,
+    })).optional().default([]),
     hint: str.optional().default(''),
     correctNote: str.optional().default(''),
     replaces: strArr.optional().default([]),
-  }).refine((b) => (Array.isArray(b.options) && b.options.length >= 2) || !!b.answer, {
+  }).refine((b) => (Array.isArray(b.options) && b.options.length >= 2) || !!b.answer || !!b.number, {
     message: 'a try-it needs two or more choices or a typed answer',
+  }),
+
+  // Proportion explorer: a slider over `x.values` drives a table and a
+  // graph of y = k × x (direct) or y = k ÷ x (inverse). Grade 7 Unit 4.
+  proportionlab: z.object({
+    id: str.optional(),
+    type: z.literal('proportionlab'),
+    mode: z.enum(['direct', 'inverse']),
+    title: str.optional().default(''),
+    lead: str.optional().default(''),
+    k: z.number().positive(),
+    x: z.object({
+      label: str,
+      values: z.array(z.number().positive()).min(2).max(12),
+      prefix: str.optional().default(''),
+      unit: str.optional().default(''),
+      money: z.boolean().optional().default(false),
+    }),
+    y: z.object({
+      label: str,
+      prefix: str.optional().default(''),
+      unit: str.optional().default(''),
+      money: z.boolean().optional().default(false),
+    }),
+    start: z.number().optional(),
+    say: str.optional().default(''),
+    graph: z.boolean().optional().default(true),
+    replaces: strArr.optional().default([]),
   }),
 }
 

@@ -37,8 +37,8 @@ function itemToRow(it, topic) {
 
 console.log('\ngrade-7 seed bundle')
 
-test('70 notes (17 Science + 25 Social Studies + 23 English + 5 Mathematics), 69 quiz banks', () => {
-  assert(bundle.notes.length === 70, `notes=${bundle.notes.length}`)
+test('73 notes (17 Science + 25 Social Studies + 23 English + 8 Mathematics), 72 quiz banks', () => {
+  assert(bundle.notes.length === 73, `notes=${bundle.notes.length}`)
   const bySubject = bundle.notes.reduce((m, n) => ((m[n.subject] = (m[n.subject] || 0) + 1), m), {})
   assert(bySubject['Integrated Science'] === 17, `Integrated Science=${bySubject['Integrated Science']}`)
   assert(bySubject['Social Studies'] === 25, `Social Studies=${bySubject['Social Studies']}`)
@@ -47,9 +47,10 @@ test('70 notes (17 Science + 25 Social Studies + 23 English + 5 Mathematics), 69
   // the eight Term 1, six Term 2 and eight Term 3 notes, one for each of those rows
   // on the English plan (Term 2's Conjunctions row opens the reference note).
   assert(bySubject.English === 23, `English=${bySubject.English}`)
-  // Grade 7 Maths Unit 1: one note for each Fractions row on the term plan.
-  assert(bySubject.Mathematics === 5, `Mathematics=${bySubject.Mathematics}`)
-  assert(Object.keys(bundle.quizzes).length === 69, `quizzes=${Object.keys(bundle.quizzes).length}`)
+  // Grade 7 Maths: one note for each Fractions row (Unit 1) and each
+  // Ratio and Proportion row (Unit 4) on the plan.
+  assert(bySubject.Mathematics === 8, `Mathematics=${bySubject.Mathematics}`)
+  assert(Object.keys(bundle.quizzes).length === 72, `quizzes=${Object.keys(bundle.quizzes).length}`)
 })
 
 test('every note has Firestore-safe study blocks (write schema)', () => {
@@ -59,7 +60,7 @@ test('every note has Firestore-safe study blocks (write schema)', () => {
   }
 })
 
-test('every quiz item converts cleanly — no dropped questions (642 total)', () => {
+test('every quiz item converts cleanly — no dropped questions (666 total)', () => {
   let total = 0
   for (const [key, items] of Object.entries(bundle.quizzes)) {
     for (const it of items) {
@@ -69,10 +70,10 @@ test('every quiz item converts cleanly — no dropped questions (642 total)', ()
       total++
     }
   }
-  assert(total === 642, `expected 642 questions, got ${total}`)
+  assert(total === 666, `expected 666 questions, got ${total}`)
 })
 
-test('each quiz-linked note references an existing quiz bank (46)', () => {
+test('each quiz-linked note references an existing quiz bank (72)', () => {
   let linked = 0
   for (const n of bundle.notes) {
     for (const b of n.blocks) {
@@ -82,7 +83,7 @@ test('each quiz-linked note references an existing quiz bank (46)', () => {
       }
     }
   }
-  assert(linked === 69, `expected 69 linked, got ${linked}`)
+  assert(linked === 72, `expected 72 linked, got ${linked}`)
 })
 
 test('Social Studies notes carry their diagrams (≥30 image blocks across ≥24 notes)', () => {
@@ -177,6 +178,39 @@ for (const [key, title, min] of [
     const urls = JSON.stringify(n.blocks).match(/\/notes\/g7-math-1-\d-[a-z]+\.jpg/g) || []
     for (const u of urls) assert(existsSync(new URL(`../public${u}`, import.meta.url)), `missing picture ${u}`)
     assert(new Set(urls).size >= min, `expected at least ${min} pictures`)
+    const after = types.slice(types.lastIndexOf('heading') + 1)
+    assert(after.filter((t) => t === 'sectioncheck').length >= 3, 'expected section checks after the last heading')
+    assert(after.includes('quiz'), 'practice quiz link should close the note')
+    const quiz = n.blocks.find((b) => b.type === 'quiz')
+    assert(quiz.quizKey === title, 'quiz bank should be named after the note')
+    assert((bundle.quizzes[quiz.quizKey] || []).length >= quiz.questionCount, 'the quiz block asks for more questions than the bank has')
+  })
+}
+
+// Each Ratio and Proportion row on the Grade 7 Maths plan opens its own
+// interactive note, matched by title, with worked examples, exercises and a
+// practice quiz whose answers were checked when the notes were written.
+for (const [key, title] of [
+  ['g7math_n_4_1', 'Direct Proportion'],
+  ['g7math_n_4_2', 'Inverse / Indirect Proportion'],
+  ['g7math_n_4_3', 'Graphs in Direct and Indirect Proportion'],
+]) {
+  test(`${title} is an interactive reader-format Grade 7 Maths note with exercises`, () => {
+    const n = bundle.notes.find((x) => x.seedKey === key)
+    assert(n && n.title === title, `${title} note missing or retitled`)
+    assert(n.subject === 'Mathematics' && n.grade === '7', `filed under ${n.subject} grade ${n.grade}`)
+    assert(isReaderNote(n.blocks), 'not in the reader format, so the admin import would skip it')
+    const types = n.blocks.map((b) => b.type)
+    assert(types.includes('proportionlab'), 'expected the proportion explorer')
+    assert(types.filter((t) => t === 'guesssteps').length >= 2, 'expected guess-the-step examples')
+    assert(types.filter((t) => t === 'tryit').length >= 3, 'expected try-it questions')
+    assert(types.filter((t) => t === 'quickcheck').length >= 6, 'expected exercises with answers')
+    const ids = new Set(n.blocks.map((b) => b.id))
+    for (const b of n.blocks) for (const r of b.replaces || []) assert(ids.has(r), `${b.id} replaces missing block ${r}`)
+    // Every interactive block hides an older-app fallback, so old apps still teach the same thing.
+    for (const b of n.blocks.filter((x) => ['proportionlab', 'guesssteps', 'tryit'].includes(x.type))) {
+      assert((b.replaces || []).length >= 1, `${b.id} has no fallback for older apps`)
+    }
     const after = types.slice(types.lastIndexOf('heading') + 1)
     assert(after.filter((t) => t === 'sectioncheck').length >= 3, 'expected section checks after the last heading')
     assert(after.includes('quiz'), 'practice quiz link should close the note')

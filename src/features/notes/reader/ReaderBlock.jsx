@@ -14,6 +14,7 @@ import { fractionSpeech, splitFractions, tokenizeInline } from './readerCore'
 import LabelDiagram from './LabelDiagram'
 import TapExplore from './TapExplore'
 import { FractionBars, GuessSteps, TryIt } from './MathBlocks'
+import ProportionLab from './ProportionLab'
 import NoteImage from '../components/NoteImage'
 
 // Zed's poses (step 8, from the uploaded pack): the tip box gets the
@@ -375,6 +376,8 @@ export default function ReaderBlock({ block, sectionNumber, sectionId, onWord, r
       return <GuessSteps block={block} onWord={onWord} revealed={revealed} />
     case 'tryit':
       return <TryIt block={block} onWord={onWord} />
+    case 'proportionlab':
+      return <ProportionLab block={block} onWord={onWord} />
     case 'startend':
       return (
         <div className="lhx-startend">

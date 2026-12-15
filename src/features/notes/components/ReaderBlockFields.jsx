@@ -318,7 +318,8 @@ function SectionCheckFields({ block, patch }) {
 const MATH_HELP = {
   fractionbars: 'bars: [{ den, shade, label, prompt, done }], optional cut: { to, button, text, after, title } and combine: { mode: join | takeaway | part | count, button, text, title }.',
   guesssteps: 'steps: [{ ask, options: [{ text, correct, hint }], show, yes }], optional lead and end.',
-  tryit: 'q plus either options: [{ text, correct, hint }] or answer: { whole?, num, den } with hints: [{ whole?, num?, den?, text }], hint, simplest, correctNote.',
+  tryit: 'q plus either options: [{ text, correct, hint }], answer: { whole?, num, den } with hints: [{ whole?, num?, den?, text }], or number: { value, prefix, unit, money } with numberHints: [{ value, text }]; also hint, simplest, correctNote.',
+  proportionlab: 'mode: direct | inverse, k (y ÷ x for direct, x × y for inverse), x: { label, values: [..], prefix, unit, money }, y: { label, prefix, unit, money }, start, say (use {x} {y} {k}), graph.',
 }
 
 function MathBlockFields({ block, patch }) {
@@ -358,7 +359,7 @@ function MathBlockFields({ block, patch }) {
 
 /* ───────────────────────── entry point ───────────────────────── */
 
-export const READER_EDITABLE_TYPES = ['glossary', 'startend', 'flow', 'tapexplore', 'labeldiagram', 'practice', 'sectioncheck', 'fractionbars', 'guesssteps', 'tryit']
+export const READER_EDITABLE_TYPES = ['glossary', 'startend', 'flow', 'tapexplore', 'labeldiagram', 'practice', 'sectioncheck', 'fractionbars', 'guesssteps', 'tryit', 'proportionlab']
 
 export default function ReaderBlockFields({ block, patch, ownerUid, assetBatchId, allBlocks }) {
   switch (block.type) {
@@ -371,7 +372,8 @@ export default function ReaderBlockFields({ block, patch, ownerUid, assetBatchId
     case 'sectioncheck': return <SectionCheckFields block={block} patch={patch} />
     case 'fractionbars':
     case 'guesssteps':
-    case 'tryit': return <MathBlockFields block={block} patch={patch} />
+    case 'tryit':
+    case 'proportionlab': return <MathBlockFields block={block} patch={patch} />
     default: return null
   }
 }

@@ -823,6 +823,7 @@
     "test:reading-prefs": "node src/features/notes/reader/readingPrefsCore.test.js",
     "test:read-along": "node src/features/notes/reader/readAlongCore.test.js",
     "test:math-blocks-core": "node src/features/notes/reader/mathBlocksCore.test.js",
+    "test:proportion-core": "node src/features/notes/reader/proportionCore.test.js",
     "test:hub-terms": "node src/features/notes/lib/hubTerms.test.js",
     "test:notes-topic-list": "node src/features/notes/lib/topicList.test.js",
     "test:reading-resume": "node src/features/notes/lib/readingResume.test.js",

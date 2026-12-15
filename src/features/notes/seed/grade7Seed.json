@@ -36071,6 +36071,2435 @@
           "a": "Change mixed numbers first, then keep the first fraction, change ÷ to ×, flip the second, and multiply. Simplify your answer."
         }
       ]
+    },
+    {
+      "seedKey": "g7math_n_4_1",
+      "title": "Direct Proportion",
+      "subject": "Mathematics",
+      "grade": "7",
+      "blocks": [
+        {
+          "id": "gl",
+          "type": "glossary",
+          "entries": [
+            {
+              "word": "direct proportion",
+              "meaning": "Two amounts that grow together at the same rate: double one and the other doubles 📈",
+              "how": "Divide one amount by the other. If the answer is always the same, they are in direct proportion.",
+              "examples": [
+                "1 book costs K 12, 2 books cost K 24 and 3 books cost K 36."
+              ]
+            },
+            {
+              "word": "unitary method",
+              "meaning": "Find the value of ONE first, then multiply to get as many as you need ☝️",
+              "how": "Divide to get one, multiply to get many.",
+              "examples": [
+                "5 bags cost K 1 150, so 1 bag costs K 230 and 8 bags cost K 1 840."
+              ]
+            },
+            {
+              "word": "ratio",
+              "meaning": "A way of comparing two amounts of the same kind, like 6 : 10 ⚖️",
+              "how": "Keep the amounts in the same order and in the same units.",
+              "examples": [
+                "6 litres compared with 10 litres is the ratio 6 : 10."
+              ]
+            },
+            {
+              "word": "rule of three",
+              "meaning": "Another name for the ratio method: use three numbers you know to find the fourth 3️⃣",
+              "how": "Old answer × new amount ÷ old amount.",
+              "examples": [
+                "6 litres → 75 km, so 10 litres → 75 × 10 ÷ 6 = 125 km."
+              ]
+            },
+            {
+              "word": "constant",
+              "meaning": "A number that stays the same while the other numbers change 🔒",
+              "how": "In direct proportion it is the answer you get when you divide, like the price of one item.",
+              "examples": [
+                "Books at K 12 each: 12 is the constant."
+              ]
+            }
+          ]
+        },
+        {
+          "id": "p1",
+          "type": "paragraph",
+          "text": "Mwila buys exercise books at **K 12 each**. 1 book costs K 12, 2 books cost K 24 and 3 books cost K 36. When the number of books **doubles**, the cost **doubles** too. When there are **3 times** as many books, the cost is **3 times** as much. Amounts that change together like this are in [[direct proportion]]."
+        },
+        {
+          "id": "tb1",
+          "type": "table",
+          "headers": [
+            "Exercise books 📒",
+            "Cost"
+          ],
+          "rows": [
+            {
+              "cells": [
+                "1",
+                "K 12"
+              ]
+            },
+            {
+              "cells": [
+                "2",
+                "K 24"
+              ]
+            },
+            {
+              "cells": [
+                "3",
+                "K 36"
+              ]
+            },
+            {
+              "cells": [
+                "4",
+                "K 48"
+              ]
+            },
+            {
+              "cells": [
+                "5",
+                "K 60"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "pl1",
+          "type": "proportionlab",
+          "mode": "direct",
+          "title": "Exercise books at K 12 each",
+          "lead": "Move the slider and watch the cost, the table and the graph change together.",
+          "k": 12,
+          "x": {
+            "label": "Books",
+            "values": [
+              1,
+              2,
+              3,
+              4,
+              5,
+              6,
+              8,
+              10
+            ]
+          },
+          "y": {
+            "label": "Cost (K)",
+            "prefix": "K "
+          },
+          "start": 3,
+          "say": "{x} books cost K {y}.",
+          "graph": true,
+          "replaces": [
+            "tb1"
+          ]
+        },
+        {
+          "id": "t1",
+          "type": "tip",
+          "lines": [
+            "**The test for direct proportion:** divide the cost by the number of books. 12 ÷ 1, 24 ÷ 2 and 36 ÷ 3 all give **12**. When you always get the same answer, the amounts are in direct proportion. That answer is the [[constant]]."
+          ]
+        },
+        {
+          "id": "h1",
+          "type": "heading",
+          "level": 2,
+          "text": "Is it direct proportion? 🔍"
+        },
+        {
+          "id": "p2",
+          "type": "paragraph",
+          "text": "Two amounts are in direct proportion when **both go up together at the same rate**, or both go down together. Double one and the other doubles. Halve one and the other halves. Going up together is not enough: they must go up at the **same rate**."
+        },
+        {
+          "id": "pr1",
+          "type": "practice",
+          "q": "Which of these is in direct proportion?",
+          "options": [
+            {
+              "text": "The number of loaves bought and the cost, at K 25 a loaf",
+              "correct": true
+            },
+            {
+              "text": "A child's age and the child's height",
+              "correct": false
+            },
+            {
+              "text": "A taxi fare of K 10 to get in plus K 5 a kilometre",
+              "correct": false
+            }
+          ],
+          "correctNote": "✓ Correct! Every loaf costs the same, so 2 loaves cost twice as much as 1."
+        },
+        {
+          "id": "ty1",
+          "type": "tryit",
+          "q": "Which of these is in direct proportion?",
+          "options": [
+            {
+              "text": "The number of loaves bought and the cost, at K 25 a loaf",
+              "correct": true,
+              "hint": ""
+            },
+            {
+              "text": "A child's age and the child's height",
+              "correct": false,
+              "hint": "Children grow, but not by the same amount every year. A 10-year-old is not twice as tall as a 5-year-old."
+            },
+            {
+              "text": "A taxi fare of K 10 to get in plus K 5 a kilometre",
+              "correct": false,
+              "hint": "The K 10 is paid even for 0 km. 2 km cost K 20 but 4 km cost K 30, which is not double."
+            }
+          ],
+          "correctNote": "✓ Correct! Every loaf costs the same, so 2 loaves cost twice as much as 1.",
+          "replaces": [
+            "pr1"
+          ]
+        },
+        {
+          "id": "mk1",
+          "type": "mistake",
+          "wrong": "Both amounts go up, so they must be in direct proportion.",
+          "correct": "They must go up at the **same rate**. Divide one by the other each time: in direct proportion the answer never changes."
+        },
+        {
+          "id": "h2",
+          "type": "heading",
+          "level": 2,
+          "text": "Method 1: the unitary method ☝️"
+        },
+        {
+          "id": "p3",
+          "type": "paragraph",
+          "text": "In the [[unitary method]] you find the value of **one** first. Then you multiply to find the value of as many as you need."
+        },
+        {
+          "id": "p4",
+          "type": "paragraph",
+          "text": "**Example 1:** 5 bags of mealie meal cost K 1 150. Find the cost of 8 bags."
+        },
+        {
+          "id": "fl1",
+          "type": "flow",
+          "steps": [
+            {
+              "text": "Find the cost of 1 bag",
+              "note": "divide: K 1 150 ÷ 5 = K 230"
+            },
+            {
+              "text": "Find the cost of 8 bags",
+              "note": "multiply: K 230 × 8 = **K 1 840**"
+            }
+          ]
+        },
+        {
+          "id": "gs1",
+          "type": "guesssteps",
+          "title": "5 bags cost K 1 150. What do 8 bags cost?",
+          "lead": "Guess each step before it opens.",
+          "steps": [
+            {
+              "ask": "What do we find first?",
+              "options": [
+                {
+                  "text": "The cost of 1 bag",
+                  "correct": true,
+                  "hint": ""
+                },
+                {
+                  "text": "The cost of 13 bags (5 + 8)",
+                  "correct": false,
+                  "hint": "Adding the bags does not help. Find the cost of ONE bag first, then you can find any number of bags."
+                },
+                {
+                  "text": "K 1 150 × 8",
+                  "correct": false,
+                  "hint": "K 1 150 is the cost of 5 bags, not 1 bag. K 1 150 × 8 would be the cost of 40 bags."
+                }
+              ],
+              "show": "1 bag costs K 1 150 ÷ 5 = **K 230**.",
+              "yes": ""
+            },
+            {
+              "ask": "1 bag costs K 230. How do we get the cost of 8 bags?",
+              "options": [
+                {
+                  "text": "K 230 × 8",
+                  "correct": true,
+                  "hint": ""
+                },
+                {
+                  "text": "K 230 ÷ 8",
+                  "correct": false,
+                  "hint": "8 bags cost MORE than 1 bag, so we multiply, not divide."
+                },
+                {
+                  "text": "K 230 + 8",
+                  "correct": false,
+                  "hint": "Each of the 8 bags costs K 230, so it is 8 lots of K 230."
+                }
+              ],
+              "show": "8 bags cost K 230 × 8 = **K 1 840**.",
+              "yes": ""
+            }
+          ],
+          "end": "**Check it makes sense.** 8 bags are more than 5 bags, so the cost must be more than K 1 150. And K 1 840 is.",
+          "replaces": [
+            "fl1"
+          ]
+        },
+        {
+          "id": "pr2",
+          "type": "practice",
+          "q": "4 pens cost K 18. What do 7 pens cost?",
+          "options": [
+            {
+              "text": "K 31.50",
+              "correct": true
+            },
+            {
+              "text": "K 72",
+              "correct": false
+            },
+            {
+              "text": "K 126",
+              "correct": false
+            }
+          ],
+          "correctNote": "✓ Correct! 1 pen costs K 18 ÷ 4 = K 4.50, so 7 pens cost K 4.50 × 7 = K 31.50."
+        },
+        {
+          "id": "ty2",
+          "type": "tryit",
+          "q": "4 pens cost K 18. What do 7 pens cost?",
+          "number": {
+            "value": 31.5,
+            "prefix": "K ",
+            "money": true
+          },
+          "numberHints": [
+            {
+              "value": 72,
+              "text": "You multiplied K 18 by 4. Find the cost of ONE pen first: K 18 ÷ 4."
+            },
+            {
+              "value": 126,
+              "text": "You multiplied K 18 by 7, but K 18 is for 4 pens, not 1 pen. Divide by 4 first."
+            },
+            {
+              "value": 4.5,
+              "text": "That is the cost of 1 pen. Now multiply it by 7."
+            }
+          ],
+          "hint": "Find the cost of 1 pen first, then multiply by 7.",
+          "correctNote": "✓ Correct! 1 pen costs K 18 ÷ 4 = K 4.50, so 7 pens cost K 4.50 × 7 = K 31.50.",
+          "replaces": [
+            "pr2"
+          ]
+        },
+        {
+          "id": "h3",
+          "type": "heading",
+          "level": 2,
+          "text": "Method 2: the ratio method (rule of three) ⚖️"
+        },
+        {
+          "id": "p5",
+          "type": "paragraph",
+          "text": "The [[ratio]] method compares the new amount with the old amount. The answer grows by the same fraction: **new answer = old answer × new amount ÷ old amount**. Some books call it the [[rule of three]], because you use three numbers you know to find the fourth."
+        },
+        {
+          "id": "p6",
+          "type": "paragraph",
+          "text": "**Example 2:** A minibus uses 6 litres of fuel to travel 75 km. How far can it travel on 10 litres?"
+        },
+        {
+          "id": "fl2",
+          "type": "flow",
+          "steps": [
+            {
+              "text": "Write the fuel as a fraction, new over old",
+              "note": "10/6"
+            },
+            {
+              "text": "Multiply the old distance by it",
+              "note": "75 × 10/6"
+            },
+            {
+              "text": "Work it out",
+              "note": "750 ÷ 6 = **125 km**"
+            }
+          ]
+        },
+        {
+          "id": "gs2",
+          "type": "guesssteps",
+          "title": "6 litres → 75 km. 10 litres → ? km",
+          "lead": "Guess each step before it opens.",
+          "steps": [
+            {
+              "ask": "10 litres is more fuel than 6 litres. Will the minibus go further or less far?",
+              "options": [
+                {
+                  "text": "Further",
+                  "correct": true,
+                  "hint": ""
+                },
+                {
+                  "text": "Less far",
+                  "correct": false,
+                  "hint": "More fuel lets the minibus drive MORE kilometres, not fewer."
+                },
+                {
+                  "text": "The same distance",
+                  "correct": false,
+                  "hint": "With more fuel it can keep driving for longer."
+                }
+              ],
+              "show": "More fuel → further. So the answer must be **more than 75 km**.",
+              "yes": ""
+            },
+            {
+              "ask": "Which fraction makes 75 km bigger?",
+              "options": [
+                {
+                  "text": "10/6",
+                  "correct": true,
+                  "hint": ""
+                },
+                {
+                  "text": "6/10",
+                  "correct": false,
+                  "hint": "6/10 is less than 1, so it would make the distance smaller. Put the bigger number on top to make the answer bigger."
+                },
+                {
+                  "text": "75/10",
+                  "correct": false,
+                  "hint": "75 is a distance and 10 is fuel. Compare fuel with fuel: 10 litres with 6 litres."
+                }
+              ],
+              "show": "Fuel compared with fuel: new 10 over old 6, so we work out 75 × 10/6.",
+              "yes": ""
+            },
+            {
+              "ask": "Work out 75 × 10/6.",
+              "options": [
+                {
+                  "text": "125 km",
+                  "correct": true,
+                  "hint": ""
+                },
+                {
+                  "text": "45 km",
+                  "correct": false,
+                  "hint": "That is 75 × 6/10, the fraction upside down. It made the distance smaller, but more fuel should go further."
+                },
+                {
+                  "text": "750 km",
+                  "correct": false,
+                  "hint": "Do not forget to divide by 6: 750 ÷ 6."
+                }
+              ],
+              "show": "75 × 10/6 = 750 ÷ 6 = **125 km**.",
+              "yes": ""
+            }
+          ],
+          "end": "**Check with the unitary method:** 1 litre takes the minibus 75 ÷ 6 = 12.5 km, so 10 litres take it 12.5 × 10 = 125 km. Both methods agree.",
+          "replaces": [
+            "fl2"
+          ]
+        },
+        {
+          "id": "mk2",
+          "type": "mistake",
+          "wrong": "In the rule of three, put the old amount on top: 75 × 6/10 = 45 km.",
+          "correct": "Compare the amounts **new over old**: 75 × 10/6 = **125 km**. Then check the answer goes the right way: more fuel must give a longer distance."
+        },
+        {
+          "id": "pr3",
+          "type": "practice",
+          "q": "3 m of chitenge cloth cost K 87. What do 5 m cost?",
+          "options": [
+            {
+              "text": "K 145",
+              "correct": true
+            },
+            {
+              "text": "K 52.20",
+              "correct": false
+            },
+            {
+              "text": "K 435",
+              "correct": false
+            }
+          ],
+          "correctNote": "✓ Correct! K 87 × 5/3 = K 145."
+        },
+        {
+          "id": "ty3",
+          "type": "tryit",
+          "q": "3 m of chitenge cloth cost K 87. What do 5 m cost?",
+          "number": {
+            "value": 145,
+            "prefix": "K "
+          },
+          "numberHints": [
+            {
+              "value": 52.2,
+              "text": "You turned the fraction upside down. 5 m cost MORE than 3 m, so use 5/3: K 87 × 5/3."
+            },
+            {
+              "value": 435,
+              "text": "K 87 is for 3 m, so divide by 3 before you multiply by 5."
+            },
+            {
+              "value": 29,
+              "text": "That is the cost of 1 m. Now multiply it by 5."
+            }
+          ],
+          "hint": "1 m costs K 87 ÷ 3. Or work out K 87 × 5/3.",
+          "correctNote": "✓ Correct! K 87 × 5/3 = K 145. (1 m costs K 29, and 5 × K 29 = K 145.)",
+          "replaces": [
+            "pr3"
+          ]
+        },
+        {
+          "id": "h4",
+          "type": "heading",
+          "level": 2,
+          "text": "More worked examples 🇿🇲"
+        },
+        {
+          "id": "p7",
+          "type": "paragraph",
+          "text": "**Example 3 (wages):** Bwalya is paid K 1 350 for 9 days of work. At the same rate, how much is she paid for 15 days?"
+        },
+        {
+          "id": "fl3",
+          "type": "flow",
+          "steps": [
+            {
+              "text": "Pay for 1 day",
+              "note": "K 1 350 ÷ 9 = K 150"
+            },
+            {
+              "text": "Pay for 15 days",
+              "note": "K 150 × 15 = **K 2 250**"
+            }
+          ]
+        },
+        {
+          "id": "p8",
+          "type": "paragraph",
+          "text": "**Example 4 (cooking):** A recipe for 4 people uses 600 g of mealie meal. How much is needed for 10 people?"
+        },
+        {
+          "id": "fl4",
+          "type": "flow",
+          "steps": [
+            {
+              "text": "Mealie meal for 1 person",
+              "note": "600 g ÷ 4 = 150 g"
+            },
+            {
+              "text": "Mealie meal for 10 people",
+              "note": "150 g × 10 = **1 500 g**, which is 1.5 kg"
+            }
+          ]
+        },
+        {
+          "id": "p9",
+          "type": "paragraph",
+          "text": "**Example 5 (getting smaller together):** 12 bars of soap cost K 102. How much do 5 bars cost?"
+        },
+        {
+          "id": "fl5",
+          "type": "flow",
+          "steps": [
+            {
+              "text": "Cost of 1 bar",
+              "note": "K 102 ÷ 12 = K 8.50"
+            },
+            {
+              "text": "Cost of 5 bars",
+              "note": "K 8.50 × 5 = **K 42.50**"
+            }
+          ]
+        },
+        {
+          "id": "t2",
+          "type": "tip",
+          "lines": [
+            "**Keep the units the same.** If one time is in minutes and another is in hours, change them first. 48 minutes is 48/60 = 4/5 of an hour, not 0.48 of an hour."
+          ]
+        },
+        {
+          "id": "th1",
+          "type": "think",
+          "lines": [
+            "A bus travels 180 km in 3 hours at a steady speed. How far does it travel in 5 hours? Which method did you use, and why?"
+          ]
+        },
+        {
+          "id": "h5",
+          "type": "heading",
+          "level": 2,
+          "text": "Key terms 📌"
+        },
+        {
+          "id": "kt1",
+          "type": "keyterms",
+          "rows": [
+            {
+              "term": "Direct proportion",
+              "def": "two amounts that go up or down together at the same rate"
+            },
+            {
+              "term": "Unitary method",
+              "def": "find the value of one, then multiply"
+            },
+            {
+              "term": "Ratio method (rule of three)",
+              "def": "old answer × new amount ÷ old amount"
+            },
+            {
+              "term": "Constant",
+              "def": "the answer that stays the same when you divide one amount by the other"
+            }
+          ]
+        },
+        {
+          "id": "h6",
+          "type": "heading",
+          "level": 2,
+          "text": "Check yourself ✅"
+        },
+        {
+          "id": "sc1",
+          "type": "sectioncheck",
+          "q": "6 eggs cost K 21. What do 10 eggs cost?",
+          "options": [
+            {
+              "text": "K 35",
+              "correct": true
+            },
+            {
+              "text": "K 12.60",
+              "correct": false
+            },
+            {
+              "text": "K 25",
+              "correct": false
+            }
+          ],
+          "remediation": {
+            "explain": "Find the cost of 1 egg: K 21 ÷ 6 = K 3.50. Then 10 eggs cost K 3.50 × 10 = **K 35**.",
+            "example": "Divide to find one, multiply to find many.",
+            "retryQ": "Try again: 4 oranges cost K 10. What do 6 oranges cost?",
+            "retryOptions": [
+              {
+                "text": "K 15",
+                "correct": true
+              },
+              {
+                "text": "K 6.67",
+                "correct": false
+              },
+              {
+                "text": "K 12",
+                "correct": false
+              }
+            ],
+            "retryHint": "Hint: 1 orange costs K 10 ÷ 4 = K 2.50."
+          }
+        },
+        {
+          "id": "sc2",
+          "type": "sectioncheck",
+          "q": "Which table shows direct proportion?",
+          "options": [
+            {
+              "text": "Bags 1, 2, 3 cost K 40, K 80, K 120",
+              "correct": true
+            },
+            {
+              "text": "Bags 1, 2, 3 cost K 40, K 70, K 100",
+              "correct": false
+            },
+            {
+              "text": "Bags 1, 2, 3 cost K 120, K 60, K 40",
+              "correct": false
+            }
+          ],
+          "remediation": {
+            "explain": "Divide each cost by the number of bags. 40 ÷ 1, 80 ÷ 2 and 120 ÷ 3 all give **40**, so that table is direct proportion. In the second table 70 ÷ 2 = 35, not 40. In the third the cost goes down while the bags go up.",
+            "example": "Same answer every time you divide → direct proportion.",
+            "retryQ": "Try again: which pair is in direct proportion?",
+            "retryOptions": [
+              {
+                "text": "2 kg for K 30 and 6 kg for K 90",
+                "correct": true
+              },
+              {
+                "text": "2 kg for K 30 and 6 kg for K 80",
+                "correct": false
+              },
+              {
+                "text": "2 kg for K 30 and 6 kg for K 10",
+                "correct": false
+              }
+            ],
+            "retryHint": "Hint: divide the cost by the kilograms for each pair."
+          }
+        },
+        {
+          "id": "sc3",
+          "type": "sectioncheck",
+          "q": "A car uses 8 litres of petrol for 100 km. How much petrol does it use for 250 km?",
+          "options": [
+            {
+              "text": "20 litres",
+              "correct": true
+            },
+            {
+              "text": "3.2 litres",
+              "correct": false
+            },
+            {
+              "text": "31.25 litres",
+              "correct": false
+            }
+          ],
+          "remediation": {
+            "explain": "250 km is 250/100 = 2.5 times as far, so the car uses 2.5 times the petrol: 8 × 2.5 = **20 litres**.",
+            "example": "New over old: 8 × 250/100.",
+            "retryQ": "Try again: 3 litres of paint cover 24 m² of wall. How much wall do 5 litres cover?",
+            "retryOptions": [
+              {
+                "text": "40 m²",
+                "correct": true
+              },
+              {
+                "text": "14.4 m²",
+                "correct": false
+              },
+              {
+                "text": "15 m²",
+                "correct": false
+              }
+            ],
+            "retryHint": "Hint: 1 litre covers 24 ÷ 3 = 8 m²."
+          }
+        },
+        {
+          "id": "qc1",
+          "type": "quickcheck",
+          "level": "Easy",
+          "q": "1 notebook costs K 9. What do 7 notebooks cost?",
+          "a": "K 9 × 7 = **K 63**."
+        },
+        {
+          "id": "qc2",
+          "type": "quickcheck",
+          "level": "Easy",
+          "q": "3 kg of tomatoes cost K 45. What does 1 kg cost?",
+          "a": "K 45 ÷ 3 = **K 15**."
+        },
+        {
+          "id": "qc3",
+          "type": "quickcheck",
+          "level": "Medium",
+          "q": "A tap fills 4 buckets in 10 minutes. How many buckets does it fill in 25 minutes?",
+          "a": "In 1 minute it fills 4 ÷ 10 = 0.4 of a bucket, so in 25 minutes it fills 0.4 × 25 = **10 buckets**."
+        },
+        {
+          "id": "qc4",
+          "type": "quickcheck",
+          "level": "Medium",
+          "q": "A worker earns K 840 for 6 days. How much does she earn for 11 days?",
+          "a": "1 day: K 840 ÷ 6 = K 140. 11 days: K 140 × 11 = **K 1 540**."
+        },
+        {
+          "id": "qc5",
+          "type": "quickcheck",
+          "level": "Medium",
+          "q": "Is this direct proportion? 2 kg of sugar cost K 50, 5 kg cost K 125 and 8 kg cost K 190.",
+          "a": "Divide: 50 ÷ 2 = 25 and 125 ÷ 5 = 25, but 190 ÷ 8 = 23.75. The answer changes, so **no**, it is not direct proportion."
+        },
+        {
+          "id": "qc6",
+          "type": "quickcheck",
+          "level": "Medium",
+          "q": "A machine makes 120 bricks in 48 minutes. How many bricks does it make in 2 hours?",
+          "a": "Change 2 hours to 120 minutes first. In 1 minute it makes 120 ÷ 48 = 2.5 bricks, so in 120 minutes it makes 2.5 × 120 = **300 bricks**."
+        },
+        {
+          "id": "qc7",
+          "type": "quickcheck",
+          "level": "Hard",
+          "q": "A school gives out 15 exercise books for every 3 learners. How many books are needed for 47 learners?",
+          "a": "1 learner gets 15 ÷ 3 = 5 books, so 47 learners need 5 × 47 = **235 books**."
+        },
+        {
+          "id": "qc8",
+          "type": "quickcheck",
+          "level": "Hard",
+          "q": "A recipe for 6 fritters uses 250 g of flour. Mutale has 1 kg of flour. How many fritters can she make?",
+          "a": "Change 1 kg to 1 000 g. That is 1 000 ÷ 250 = 4 times as much flour, so she can make 6 × 4 = **24 fritters**."
+        },
+        {
+          "id": "qz1",
+          "type": "quiz",
+          "quizKey": "Direct Proportion",
+          "quizTitle": "Direct Proportion — Practice Quiz",
+          "questionCount": 8
+        },
+        {
+          "id": "ex1",
+          "type": "exam",
+          "q": "Exam alert: read the question and decide what one item costs (or does) before you multiply.",
+          "a": "Find the value of ONE first, then multiply. Check the answer goes the right way: more items must cost more, fewer items must cost less, and both amounts must be in the same units."
+        }
+      ]
+    },
+    {
+      "seedKey": "g7math_n_4_2",
+      "title": "Inverse / Indirect Proportion",
+      "subject": "Mathematics",
+      "grade": "7",
+      "blocks": [
+        {
+          "id": "gl",
+          "type": "glossary",
+          "entries": [
+            {
+              "word": "inverse proportion",
+              "meaning": "When one amount goes up, the other goes down at the same rate: double one and the other halves 🔄",
+              "how": "Multiply the two amounts. If the answer is always the same, they are in inverse proportion.",
+              "examples": [
+                "Feed lasts 300 chickens 20 days, or 600 chickens 10 days."
+              ]
+            },
+            {
+              "word": "indirect proportion",
+              "meaning": "Another name for inverse proportion 🔄",
+              "how": "The two names mean the same thing.",
+              "examples": [
+                "More workers → fewer days to finish the same job."
+              ]
+            },
+            {
+              "word": "product",
+              "meaning": "The answer you get when you multiply ✖️",
+              "how": "In inverse proportion the product of the two amounts stays the same.",
+              "examples": [
+                "300 × 20 = 6 000 and 600 × 10 = 6 000."
+              ]
+            },
+            {
+              "word": "constant",
+              "meaning": "A number that stays the same while the other numbers change 🔒",
+              "how": "In inverse proportion it is the product of the two amounts.",
+              "examples": [
+                "Chickens × days = 6 000 every time, so 6 000 is the constant."
+              ]
+            },
+            {
+              "word": "speed",
+              "meaning": "How far something travels in one hour 🚌",
+              "how": "Distance = speed × time. For the same journey, a faster speed takes less time.",
+              "examples": [
+                "A bus at 60 km/h travels 60 km in each hour."
+              ]
+            }
+          ]
+        },
+        {
+          "id": "p1",
+          "type": "paragraph",
+          "text": "A farmer in Chibombo has a store of chicken feed. It can feed **300 chickens for 20 days**. If she keeps **600 chickens**, the same feed lasts only **10 days**. If she keeps 150 chickens, it lasts 40 days. When one amount goes **up**, the other goes **down** at the same rate. This is [[inverse proportion]]. Some books call it [[indirect proportion]]."
+        },
+        {
+          "id": "tb1",
+          "type": "table",
+          "headers": [
+            "Chickens 🐔",
+            "Days the feed lasts"
+          ],
+          "rows": [
+            {
+              "cells": [
+                "100",
+                "60"
+              ]
+            },
+            {
+              "cells": [
+                "200",
+                "30"
+              ]
+            },
+            {
+              "cells": [
+                "300",
+                "20"
+              ]
+            },
+            {
+              "cells": [
+                "400",
+                "15"
+              ]
+            },
+            {
+              "cells": [
+                "500",
+                "12"
+              ]
+            },
+            {
+              "cells": [
+                "600",
+                "10"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "pl1",
+          "type": "proportionlab",
+          "mode": "inverse",
+          "title": "Feed for 6 000 chicken-days",
+          "lead": "Move the slider. More chickens eat the feed faster, so it lasts fewer days.",
+          "k": 6000,
+          "x": {
+            "label": "Chickens",
+            "values": [
+              100,
+              150,
+              200,
+              300,
+              400,
+              500,
+              600
+            ]
+          },
+          "y": {
+            "label": "Days",
+            "unit": "days"
+          },
+          "start": 300,
+          "say": "{x} chickens: the feed lasts {y} days.",
+          "graph": true,
+          "replaces": [
+            "tb1"
+          ]
+        },
+        {
+          "id": "t1",
+          "type": "tip",
+          "lines": [
+            "**The test for inverse proportion:** multiply the two amounts. 300 × 20, 600 × 10 and 150 × 40 all give **6 000**. That [[product]] stays the same, so it is the [[constant]]."
+          ]
+        },
+        {
+          "id": "mk1",
+          "type": "mistake",
+          "wrong": "Inverse proportion can be written as equal ratios: 300 : 20 = 600 : □.",
+          "correct": "Equal ratios are for **direct** proportion. In inverse proportion the **products** are equal: 300 × 20 = 600 × □, so □ = 6 000 ÷ 600 = **10 days**."
+        },
+        {
+          "id": "h1",
+          "type": "heading",
+          "level": 2,
+          "text": "Is it inverse proportion? 🔍"
+        },
+        {
+          "id": "p2",
+          "type": "paragraph",
+          "text": "Two amounts are in inverse proportion when one goes **up** while the other goes **down at the same rate**. Double one and the other halves. Make one 3 times as big and the other becomes a third. Look out for: more workers → fewer days, a faster speed → less time, more people sharing → less food each."
+        },
+        {
+          "id": "pr1",
+          "type": "practice",
+          "q": "Which of these is in inverse proportion?",
+          "options": [
+            {
+              "text": "The number of taps filling a tank and the time it takes",
+              "correct": true
+            },
+            {
+              "text": "The number of bags of cement bought and the cost",
+              "correct": false
+            },
+            {
+              "text": "The hours worked and the pay",
+              "correct": false
+            }
+          ],
+          "correctNote": "✓ Correct! Twice as many taps fill the same tank in half the time."
+        },
+        {
+          "id": "ty1",
+          "type": "tryit",
+          "q": "Which of these is in inverse proportion?",
+          "options": [
+            {
+              "text": "The number of taps filling a tank and the time it takes",
+              "correct": true,
+              "hint": ""
+            },
+            {
+              "text": "The number of bags of cement bought and the cost",
+              "correct": false,
+              "hint": "More bags cost MORE money. Both go up together, so that is direct proportion."
+            },
+            {
+              "text": "The hours worked and the pay",
+              "correct": false,
+              "hint": "More hours worked → more pay. Both go up together: that is direct proportion."
+            }
+          ],
+          "correctNote": "✓ Correct! Twice as many taps fill the same tank in half the time.",
+          "replaces": [
+            "pr1"
+          ]
+        },
+        {
+          "id": "h2",
+          "type": "heading",
+          "level": 2,
+          "text": "Method 1: the unitary method ☝️"
+        },
+        {
+          "id": "p3",
+          "type": "paragraph",
+          "text": "Find the answer for **one** first. But careful: in inverse proportion **one** worker takes **longer**, so you **multiply** to get to one and then **divide** to get to many."
+        },
+        {
+          "id": "p4",
+          "type": "paragraph",
+          "text": "**Example 1:** 4 builders can build a wall in 6 days. How long would 3 builders take?"
+        },
+        {
+          "id": "fl1",
+          "type": "flow",
+          "steps": [
+            {
+              "text": "Time for 1 builder",
+              "note": "1 builder takes 4 times as long: 6 × 4 = 24 days"
+            },
+            {
+              "text": "Time for 3 builders",
+              "note": "3 builders share the work: 24 ÷ 3 = **8 days**"
+            }
+          ]
+        },
+        {
+          "id": "gs1",
+          "type": "guesssteps",
+          "title": "4 builders → 6 days. 3 builders → ? days",
+          "lead": "Guess each step before it opens.",
+          "steps": [
+            {
+              "ask": "There are fewer builders. Will the wall take more days or fewer days?",
+              "options": [
+                {
+                  "text": "More days",
+                  "correct": true,
+                  "hint": ""
+                },
+                {
+                  "text": "Fewer days",
+                  "correct": false,
+                  "hint": "With fewer people working, each one has more to do, so it takes LONGER."
+                },
+                {
+                  "text": "The same number of days",
+                  "correct": false,
+                  "hint": "The wall is the same size but there are fewer hands, so the time changes."
+                }
+              ],
+              "show": "Fewer builders → **more days**. The answer must be more than 6.",
+              "yes": ""
+            },
+            {
+              "ask": "How long would 1 builder take on his own?",
+              "options": [
+                {
+                  "text": "24 days",
+                  "correct": true,
+                  "hint": ""
+                },
+                {
+                  "text": "1.5 days",
+                  "correct": false,
+                  "hint": "That is 6 ÷ 4. But one builder alone is SLOWER than four, so multiply: 6 × 4."
+                },
+                {
+                  "text": "6 days",
+                  "correct": false,
+                  "hint": "One builder does all the work alone, so he takes 4 times as long as 4 builders."
+                }
+              ],
+              "show": "1 builder takes 6 × 4 = **24 days**. The wall is 24 builder-days of work.",
+              "yes": ""
+            },
+            {
+              "ask": "Now 3 builders share those 24 days of work. How long do they take?",
+              "options": [
+                {
+                  "text": "8 days",
+                  "correct": true,
+                  "hint": ""
+                },
+                {
+                  "text": "72 days",
+                  "correct": false,
+                  "hint": "More builders finish FASTER, so divide: 24 ÷ 3."
+                },
+                {
+                  "text": "4.5 days",
+                  "correct": false,
+                  "hint": "That is 6 × 3 ÷ 4, the direct proportion way. Here fewer builders need more days."
+                }
+              ],
+              "show": "3 builders take 24 ÷ 3 = **8 days**.",
+              "yes": ""
+            }
+          ],
+          "end": "**Check:** 4 × 6 = 24 and 3 × 8 = 24. The products are equal, so the answer is right.",
+          "replaces": [
+            "fl1"
+          ]
+        },
+        {
+          "id": "pr2",
+          "type": "practice",
+          "q": "5 men can dig a trench in 12 days. How long would 6 men take?",
+          "options": [
+            {
+              "text": "10 days",
+              "correct": true
+            },
+            {
+              "text": "14.4 days",
+              "correct": false
+            },
+            {
+              "text": "13 days",
+              "correct": false
+            }
+          ],
+          "correctNote": "✓ Correct! 5 × 12 = 60 man-days of work, and 60 ÷ 6 = 10 days."
+        },
+        {
+          "id": "ty2",
+          "type": "tryit",
+          "q": "5 men can dig a trench in 12 days. How long would 6 men take?",
+          "number": {
+            "value": 10,
+            "unit": "days"
+          },
+          "numberHints": [
+            {
+              "value": 14.4,
+              "text": "You worked it out as direct proportion. More men finish FASTER: 1 man takes 12 × 5 = 60 days, then share by 6."
+            },
+            {
+              "value": 60,
+              "text": "That is how long ONE man takes. Now share it among 6 men."
+            }
+          ],
+          "hint": "Multiply 5 × 12 to get the total work, then divide by 6.",
+          "correctNote": "✓ Correct! 5 × 12 = 60 man-days of work, and 60 ÷ 6 = 10 days.",
+          "replaces": [
+            "pr2"
+          ]
+        },
+        {
+          "id": "h3",
+          "type": "heading",
+          "level": 2,
+          "text": "Method 2: the product method ✖️"
+        },
+        {
+          "id": "p5",
+          "type": "paragraph",
+          "text": "The [[product]] stays the same, so **old amount × old answer = new amount × new answer**. Multiply the pair you know, then divide by the new amount."
+        },
+        {
+          "id": "p6",
+          "type": "paragraph",
+          "text": "**Example 2:** A bus travelling at 60 km/h takes 4 hours for a journey. How long does the same journey take at 80 km/h?"
+        },
+        {
+          "id": "fl2",
+          "type": "flow",
+          "steps": [
+            {
+              "text": "Multiply the pair you know",
+              "note": "60 × 4 = 240, the length of the journey in km"
+            },
+            {
+              "text": "Divide by the new speed",
+              "note": "240 ÷ 80 = **3 hours**"
+            }
+          ]
+        },
+        {
+          "id": "gs2",
+          "type": "guesssteps",
+          "title": "60 km/h → 4 hours. 80 km/h → ? hours",
+          "lead": "Guess each step before it opens.",
+          "steps": [
+            {
+              "ask": "The bus goes faster. Will the journey take more time or less?",
+              "options": [
+                {
+                  "text": "Less time",
+                  "correct": true,
+                  "hint": ""
+                },
+                {
+                  "text": "More time",
+                  "correct": false,
+                  "hint": "A faster bus covers the same road sooner, so it takes LESS time."
+                },
+                {
+                  "text": "The same time",
+                  "correct": false,
+                  "hint": "Changing the speed changes how long the trip takes."
+                }
+              ],
+              "show": "Faster → **less time**. The answer must be under 4 hours.",
+              "yes": ""
+            },
+            {
+              "ask": "What stays the same for this journey?",
+              "options": [
+                {
+                  "text": "Speed × time = 240",
+                  "correct": true,
+                  "hint": ""
+                },
+                {
+                  "text": "Speed ÷ time = 15",
+                  "correct": false,
+                  "hint": "Dividing is the test for DIRECT proportion. Here the speed goes up while the time goes down, so multiply."
+                },
+                {
+                  "text": "Speed + time = 64",
+                  "correct": false,
+                  "hint": "Adding does not stay the same: 80 + 3 = 83."
+                }
+              ],
+              "show": "60 × 4 = **240**. That is the length of the journey: 240 km.",
+              "yes": ""
+            },
+            {
+              "ask": "Divide 240 by the new speed, 80.",
+              "options": [
+                {
+                  "text": "3 hours",
+                  "correct": true,
+                  "hint": ""
+                },
+                {
+                  "text": "5 1/3 hours",
+                  "correct": false,
+                  "hint": "That is 4 × 80 ÷ 60, the direct way. A faster bus must take LESS time."
+                },
+                {
+                  "text": "320 hours",
+                  "correct": false,
+                  "hint": "80 × 4 multiplies the new speed by the OLD time. Use 240 ÷ 80."
+                }
+              ],
+              "show": "240 ÷ 80 = **3 hours**.",
+              "yes": ""
+            }
+          ],
+          "end": "**Check:** 60 × 4 = 240 and 80 × 3 = 240. The products match.",
+          "replaces": [
+            "fl2"
+          ]
+        },
+        {
+          "id": "t2",
+          "type": "tip",
+          "lines": [
+            "**Units first.** If a speed is in km per hour and a time is in minutes, change the minutes to hours before you multiply. 30 minutes = 1/2 hour and 45 minutes = 3/4 hour."
+          ]
+        },
+        {
+          "id": "pr3",
+          "type": "practice",
+          "q": "A car at 90 km/h takes 2 hours for a trip. How long does the trip take at 60 km/h?",
+          "options": [
+            {
+              "text": "3 hours",
+              "correct": true
+            },
+            {
+              "text": "1 1/3 hours",
+              "correct": false
+            },
+            {
+              "text": "2 hours",
+              "correct": false
+            }
+          ],
+          "correctNote": "✓ Correct! 90 × 2 = 180 km, and 180 ÷ 60 = 3 hours."
+        },
+        {
+          "id": "ty3",
+          "type": "tryit",
+          "q": "A car at 90 km/h takes 2 hours for a trip. How long does the trip take at 60 km/h?",
+          "number": {
+            "value": 3,
+            "unit": "hours"
+          },
+          "numberHints": [
+            {
+              "value": 180,
+              "text": "That is the distance, 90 × 2 = 180 km. Now divide it by the new speed, 60."
+            },
+            {
+              "value": 2,
+              "text": "A slower car takes MORE time than 2 hours."
+            }
+          ],
+          "hint": "Multiply 90 × 2 for the distance, then divide by 60.",
+          "correctNote": "✓ Correct! 90 × 2 = 180 km, and 180 ÷ 60 = 3 hours.",
+          "replaces": [
+            "pr3"
+          ]
+        },
+        {
+          "id": "h4",
+          "type": "heading",
+          "level": 2,
+          "text": "More worked examples 🇿🇲"
+        },
+        {
+          "id": "p7",
+          "type": "paragraph",
+          "text": "**Example 3 (food at a camp):** A school packs food for 40 learners for 9 days. If 60 learners come instead, how long will the food last?"
+        },
+        {
+          "id": "fl3",
+          "type": "flow",
+          "steps": [
+            {
+              "text": "Food in learner-days",
+              "note": "40 × 9 = 360 learner-days"
+            },
+            {
+              "text": "Share among 60 learners",
+              "note": "360 ÷ 60 = **6 days**"
+            }
+          ]
+        },
+        {
+          "id": "p8",
+          "type": "paragraph",
+          "text": "**Example 4 (more people join part-way):** Food at a camp is enough for 30 scouts for 10 days. After 4 days, 10 more scouts join. How many more days does the food last?"
+        },
+        {
+          "id": "fl4",
+          "type": "flow",
+          "steps": [
+            {
+              "text": "Food left after 4 days",
+              "note": "30 scouts have 10 − 4 = 6 days of food left: 30 × 6 = 180 scout-days"
+            },
+            {
+              "text": "Scouts now",
+              "note": "30 + 10 = 40 scouts"
+            },
+            {
+              "text": "Days the food lasts",
+              "note": "180 ÷ 40 = **4.5 days**"
+            }
+          ]
+        },
+        {
+          "id": "p9",
+          "type": "paragraph",
+          "text": "**Example 5 (taps):** 3 taps fill a tank in 40 minutes. How long would 5 taps take?"
+        },
+        {
+          "id": "fl5",
+          "type": "flow",
+          "steps": [
+            {
+              "text": "Time for 1 tap",
+              "note": "40 × 3 = 120 minutes"
+            },
+            {
+              "text": "Time for 5 taps",
+              "note": "120 ÷ 5 = **24 minutes**"
+            }
+          ]
+        },
+        {
+          "id": "mk2",
+          "type": "mistake",
+          "wrong": "Fewer workers, fewer days: 4 builders take 6 days, so 2 builders take 3 days.",
+          "correct": "Fewer workers need **more** days: 2 builders take 6 × 4 ÷ 2 = **12 days**. Always ask first: should the answer go up or down?"
+        },
+        {
+          "id": "th1",
+          "type": "think",
+          "lines": [
+            "Is the number of learners sharing a 2-litre bottle of Maheu in inverse proportion to the amount each learner gets? Try it for 2, 4 and 8 learners."
+          ]
+        },
+        {
+          "id": "h5",
+          "type": "heading",
+          "level": 2,
+          "text": "Key terms 📌"
+        },
+        {
+          "id": "kt1",
+          "type": "keyterms",
+          "rows": [
+            {
+              "term": "Inverse (indirect) proportion",
+              "def": "one amount goes up while the other goes down at the same rate"
+            },
+            {
+              "term": "Product",
+              "def": "the answer when you multiply; it stays the same in inverse proportion"
+            },
+            {
+              "term": "Unitary method",
+              "def": "find the answer for one, then share among many"
+            },
+            {
+              "term": "Product method",
+              "def": "old amount × old answer = new amount × new answer"
+            }
+          ]
+        },
+        {
+          "id": "h6",
+          "type": "heading",
+          "level": 2,
+          "text": "Check yourself ✅"
+        },
+        {
+          "id": "sc1",
+          "type": "sectioncheck",
+          "q": "6 workers finish a job in 10 days. How long would 4 workers take?",
+          "options": [
+            {
+              "text": "15 days",
+              "correct": true
+            },
+            {
+              "text": "6 2/3 days",
+              "correct": false
+            },
+            {
+              "text": "12 days",
+              "correct": false
+            }
+          ],
+          "remediation": {
+            "explain": "Fewer workers → more days. Total work: 6 × 10 = 60 worker-days. 4 workers: 60 ÷ 4 = **15 days**.",
+            "example": "Multiply the pair you know, then divide by the new number.",
+            "retryQ": "Try again: 8 painters paint a school in 3 days. How long would 12 painters take?",
+            "retryOptions": [
+              {
+                "text": "2 days",
+                "correct": true
+              },
+              {
+                "text": "4.5 days",
+                "correct": false
+              },
+              {
+                "text": "1 day",
+                "correct": false
+              }
+            ],
+            "retryHint": "Hint: 8 × 3 = 24 painter-days."
+          }
+        },
+        {
+          "id": "sc2",
+          "type": "sectioncheck",
+          "q": "Which table shows inverse proportion?",
+          "options": [
+            {
+              "text": "Taps 1, 2, 4 take 60, 30, 15 minutes",
+              "correct": true
+            },
+            {
+              "text": "Taps 1, 2, 4 take 60, 40, 20 minutes",
+              "correct": false
+            },
+            {
+              "text": "Taps 1, 2, 4 take 15, 30, 60 minutes",
+              "correct": false
+            }
+          ],
+          "remediation": {
+            "explain": "Multiply each pair: 1 × 60, 2 × 30 and 4 × 15 all give **60**, so that table is inverse proportion. In the second, 2 × 40 = 80, not 60. In the third both go up together, which is direct proportion.",
+            "example": "Inverse: multiply, and get the same answer every time.",
+            "retryQ": "Try again: which pair is in inverse proportion?",
+            "retryOptions": [
+              {
+                "text": "12 workers for 5 days and 6 workers for 10 days",
+                "correct": true
+              },
+              {
+                "text": "12 workers for 5 days and 24 workers for 10 days",
+                "correct": false
+              },
+              {
+                "text": "12 workers for 5 days and 8 workers for 10 days",
+                "correct": false
+              }
+            ],
+            "retryHint": "Hint: multiply the workers by the days in each pair."
+          }
+        },
+        {
+          "id": "sc3",
+          "type": "sectioncheck",
+          "q": "A cyclist at 15 km/h takes 2 hours. How long does the same ride take at 20 km/h?",
+          "options": [
+            {
+              "text": "1.5 hours",
+              "correct": true
+            },
+            {
+              "text": "2 2/3 hours",
+              "correct": false
+            },
+            {
+              "text": "1 hour",
+              "correct": false
+            }
+          ],
+          "remediation": {
+            "explain": "Faster → less time. Distance: 15 × 2 = 30 km. At 20 km/h: 30 ÷ 20 = **1.5 hours** (1 hour 30 minutes).",
+            "example": "Speed × time stays the same.",
+            "retryQ": "Try again: a lorry at 40 km/h takes 3 hours. How long does it take at 60 km/h?",
+            "retryOptions": [
+              {
+                "text": "2 hours",
+                "correct": true
+              },
+              {
+                "text": "4.5 hours",
+                "correct": false
+              },
+              {
+                "text": "1 hour",
+                "correct": false
+              }
+            ],
+            "retryHint": "Hint: 40 × 3 = 120 km."
+          }
+        },
+        {
+          "id": "qc1",
+          "type": "quickcheck",
+          "level": "Easy",
+          "q": "8 learners share a bag of oranges and each gets 6. If 12 learners share the same bag, how many does each get?",
+          "a": "8 × 6 = 48 oranges. 48 ÷ 12 = **4 oranges** each."
+        },
+        {
+          "id": "qc2",
+          "type": "quickcheck",
+          "level": "Easy",
+          "q": "2 taps fill a drum in 30 minutes. How long would 1 tap take?",
+          "a": "1 tap does all the work alone, so it takes twice as long: 30 × 2 = **60 minutes**."
+        },
+        {
+          "id": "qc3",
+          "type": "quickcheck",
+          "level": "Medium",
+          "q": "10 men can harvest a field in 6 days. How many men are needed to harvest it in 4 days?",
+          "a": "10 × 6 = 60 man-days. To finish in 4 days: 60 ÷ 4 = **15 men**."
+        },
+        {
+          "id": "qc4",
+          "type": "quickcheck",
+          "level": "Medium",
+          "q": "A train at 80 km/h takes 3 hours for a trip. How fast must it go to make the trip in 2 hours?",
+          "a": "80 × 3 = 240 km. 240 ÷ 2 = **120 km/h**."
+        },
+        {
+          "id": "qc5",
+          "type": "quickcheck",
+          "level": "Medium",
+          "q": "Is this inverse proportion? 2 workers take 12 days, 3 workers take 8 days and 6 workers take 5 days.",
+          "a": "Multiply: 2 × 12 = 24 and 3 × 8 = 24, but 6 × 5 = 30. The product changes, so **no**, it is not inverse proportion."
+        },
+        {
+          "id": "qc6",
+          "type": "quickcheck",
+          "level": "Medium",
+          "q": "A car takes 45 minutes to travel between two towns at 80 km/h. How long does it take at 60 km/h?",
+          "a": "Change 45 minutes to 3/4 of an hour. Distance: 80 × 3/4 = 60 km. At 60 km/h: 60 ÷ 60 = **1 hour**."
+        },
+        {
+          "id": "qc7",
+          "type": "quickcheck",
+          "level": "Hard",
+          "q": "Food at a boarding school lasts 120 learners for 15 days. If 30 more learners arrive at the start, how long will the food last?",
+          "a": "120 × 15 = 1 800 learner-days. 120 + 30 = 150 learners. 1 800 ÷ 150 = **12 days**."
+        },
+        {
+          "id": "qc8",
+          "type": "quickcheck",
+          "level": "Hard",
+          "q": "Food on a boat is enough for 20 people for 12 days. After 3 days, 5 people leave. How many more days does the food last?",
+          "a": "After 3 days, 20 people have 9 days of food left: 20 × 9 = 180 person-days. 20 − 5 = 15 people stay. 180 ÷ 15 = **12 days**."
+        },
+        {
+          "id": "qz1",
+          "type": "quiz",
+          "quizKey": "Inverse / Indirect Proportion",
+          "quizTitle": "Inverse / Indirect Proportion — Practice Quiz",
+          "questionCount": 8
+        },
+        {
+          "id": "ex1",
+          "type": "exam",
+          "q": "Exam alert: before you calculate, decide whether it is direct or inverse proportion.",
+          "a": "Ask: when one amount goes up, does the other go up (direct: divide to find the constant) or down (inverse: multiply to find the constant)? Then check that your answer goes the right way."
+        }
+      ]
+    },
+    {
+      "seedKey": "g7math_n_4_3",
+      "title": "Graphs in Direct and Indirect Proportion",
+      "subject": "Mathematics",
+      "grade": "7",
+      "blocks": [
+        {
+          "id": "gl",
+          "type": "glossary",
+          "entries": [
+            {
+              "word": "graph",
+              "meaning": "A picture of how two amounts are linked 📊",
+              "how": "Each pair of numbers in the table becomes one point on the graph.",
+              "examples": [
+                "The pair (4, 20) becomes the point 4 across and 20 up."
+              ]
+            },
+            {
+              "word": "axis",
+              "meaning": "One of the two number lines of a graph ↔️",
+              "how": "The horizontal axis goes across; the vertical axis goes up. Two of them are called axes.",
+              "examples": [
+                "Put the amount you choose, like the number of mangoes, on the horizontal axis."
+              ]
+            },
+            {
+              "word": "origin",
+              "meaning": "The point where the two axes meet, at (0, 0) 🎯",
+              "how": "A direct proportion line always starts here.",
+              "examples": [
+                "0 mangoes cost K 0, so the line starts at the origin."
+              ]
+            },
+            {
+              "word": "plot",
+              "meaning": "To mark a point on a graph ✏️",
+              "how": "Go across first, then up.",
+              "examples": [
+                "To plot (6, 30), go 6 across and 30 up."
+              ]
+            },
+            {
+              "word": "curve",
+              "meaning": "A smooth, bending line, not a straight one 〰️",
+              "how": "Draw it freehand, not with a ruler.",
+              "examples": [
+                "An inverse proportion graph is a curve."
+              ]
+            }
+          ]
+        },
+        {
+          "id": "p1",
+          "type": "paragraph",
+          "text": "A table and a [[graph]] tell the same story, but a graph lets you **see** the kind of proportion at a glance. **Direct proportion** gives a straight line that starts at the [[origin]]. **Inverse proportion** gives a [[curve]] that slopes down and never touches the axes."
+        },
+        {
+          "id": "h1",
+          "type": "heading",
+          "level": 2,
+          "text": "Direct proportion: a straight line through the origin 📈"
+        },
+        {
+          "id": "p2",
+          "type": "paragraph",
+          "text": "**Example 1:** Mangoes cost K 5 each. Make a table, then draw the graph of the cost against the number of mangoes."
+        },
+        {
+          "id": "tb1",
+          "type": "table",
+          "headers": [
+            "Mangoes 🥭",
+            "Cost"
+          ],
+          "rows": [
+            {
+              "cells": [
+                "0",
+                "K 0"
+              ]
+            },
+            {
+              "cells": [
+                "2",
+                "K 10"
+              ]
+            },
+            {
+              "cells": [
+                "4",
+                "K 20"
+              ]
+            },
+            {
+              "cells": [
+                "6",
+                "K 30"
+              ]
+            },
+            {
+              "cells": [
+                "8",
+                "K 40"
+              ]
+            },
+            {
+              "cells": [
+                "10",
+                "K 50"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "pl1",
+          "type": "proportionlab",
+          "mode": "direct",
+          "title": "Mangoes at K 5 each",
+          "lead": "Move the slider. The dot runs along a straight line that starts at the origin.",
+          "k": 5,
+          "x": {
+            "label": "Mangoes",
+            "values": [
+              2,
+              4,
+              6,
+              8,
+              10
+            ]
+          },
+          "y": {
+            "label": "Cost (K)",
+            "prefix": "K "
+          },
+          "start": 6,
+          "say": "{x} mangoes cost K {y}.",
+          "graph": true,
+          "replaces": [
+            "tb1"
+          ]
+        },
+        {
+          "id": "fl1",
+          "type": "flow",
+          "steps": [
+            {
+              "text": "Make a table of values",
+              "note": "include 0 mangoes → K 0"
+            },
+            {
+              "text": "Draw and label both axes",
+              "note": "mangoes across, cost (K) up, each with an equal scale"
+            },
+            {
+              "text": "Plot each pair as a point",
+              "note": "(2, 10), (4, 20), (6, 30) and so on"
+            },
+            {
+              "text": "Join the points with a ruler",
+              "note": "one straight line that passes through the **origin** (0, 0)"
+            }
+          ]
+        },
+        {
+          "id": "gs1",
+          "type": "guesssteps",
+          "title": "Draw the graph for mangoes at K 5 each",
+          "lead": "Guess each step before it opens.",
+          "steps": [
+            {
+              "ask": "Where does the line start?",
+              "options": [
+                {
+                  "text": "At the origin (0, 0)",
+                  "correct": true,
+                  "hint": ""
+                },
+                {
+                  "text": "At (1, 5)",
+                  "correct": false,
+                  "hint": "0 mangoes cost K 0, so (0, 0) is a point too. The line starts there."
+                },
+                {
+                  "text": "Anywhere on the cost axis",
+                  "correct": false,
+                  "hint": "Only (0, 0) works: no mangoes, no money."
+                }
+              ],
+              "show": "0 mangoes cost K 0, so the line starts at the **origin**.",
+              "yes": ""
+            },
+            {
+              "ask": "To plot (6, 30), what do you do?",
+              "options": [
+                {
+                  "text": "Go 6 across, then 30 up",
+                  "correct": true,
+                  "hint": ""
+                },
+                {
+                  "text": "Go 30 across, then 6 up",
+                  "correct": false,
+                  "hint": "The first number goes ACROSS (mangoes), the second goes UP (cost)."
+                },
+                {
+                  "text": "Go 6 up, then 30 across",
+                  "correct": false,
+                  "hint": "Always go across first, then up."
+                }
+              ],
+              "show": "Go **6 across** on the mangoes axis, then **30 up** on the cost axis.",
+              "yes": ""
+            },
+            {
+              "ask": "How do you join the points?",
+              "options": [
+                {
+                  "text": "One straight line, with a ruler",
+                  "correct": true,
+                  "hint": ""
+                },
+                {
+                  "text": "A smooth curve, freehand",
+                  "correct": false,
+                  "hint": "Every extra mango adds the same K 5, so the points lie in a straight line."
+                },
+                {
+                  "text": "Short lines between the points only",
+                  "correct": false,
+                  "hint": "Join them all with one straight line that starts at the origin."
+                }
+              ],
+              "show": "All the points lie on **one straight line through the origin**.",
+              "yes": ""
+            }
+          ],
+          "end": "**Reading the graph:** go to 7 on the mangoes axis, up to the line, then across: 7 mangoes cost **K 35**.",
+          "replaces": [
+            "fl1"
+          ]
+        },
+        {
+          "id": "pr1",
+          "type": "practice",
+          "q": "Use the mango graph. What do 9 mangoes cost?",
+          "options": [
+            {
+              "text": "K 45",
+              "correct": true
+            },
+            {
+              "text": "K 14",
+              "correct": false
+            },
+            {
+              "text": "K 40",
+              "correct": false
+            }
+          ],
+          "correctNote": "✓ Correct! 9 × K 5 = K 45."
+        },
+        {
+          "id": "ty1",
+          "type": "tryit",
+          "q": "Use the mango graph. What do 9 mangoes cost?",
+          "number": {
+            "value": 45,
+            "prefix": "K "
+          },
+          "numberHints": [
+            {
+              "value": 14,
+              "text": "You added 9 + 5. Each mango costs K 5, so 9 mangoes cost 9 × K 5."
+            },
+            {
+              "value": 40,
+              "text": "That is the cost of 8 mangoes. Go up from 9, not 8."
+            }
+          ],
+          "hint": "Go up from 9 to the line, then across. Or work out 9 × K 5.",
+          "correctNote": "✓ Correct! 9 × K 5 = K 45.",
+          "replaces": [
+            "pr1"
+          ]
+        },
+        {
+          "id": "mk1",
+          "type": "mistake",
+          "wrong": "A direct proportion line can start anywhere on the cost axis.",
+          "correct": "It must start at the **origin** (0, 0), because 0 of something costs K 0. A straight line that does **not** pass through the origin is **not** direct proportion."
+        },
+        {
+          "id": "mk2",
+          "type": "mistake",
+          "wrong": "Once the points are plotted, the graph must be right.",
+          "correct": "Check every point against the table. For 2 mangoes the point must be exactly at **10** on the cost axis, not just near it. One point in the wrong place spoils the whole graph."
+        },
+        {
+          "id": "h2",
+          "type": "heading",
+          "level": 2,
+          "text": "Inverse proportion: a curve that never touches the axes 〰️"
+        },
+        {
+          "id": "p3",
+          "type": "paragraph",
+          "text": "**Example 2:** A trip is 120 km long. The faster you go, the less time it takes, and speed × time is always 120."
+        },
+        {
+          "id": "tb2",
+          "type": "table",
+          "headers": [
+            "Speed (km/h)",
+            "Time (hours)"
+          ],
+          "rows": [
+            {
+              "cells": [
+                "20",
+                "6"
+              ]
+            },
+            {
+              "cells": [
+                "30",
+                "4"
+              ]
+            },
+            {
+              "cells": [
+                "40",
+                "3"
+              ]
+            },
+            {
+              "cells": [
+                "60",
+                "2"
+              ]
+            },
+            {
+              "cells": [
+                "80",
+                "1.5"
+              ]
+            },
+            {
+              "cells": [
+                "100",
+                "1.2"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "pl2",
+          "type": "proportionlab",
+          "mode": "inverse",
+          "title": "A 120 km trip: speed × time = 120",
+          "lead": "Move the slider. The faster the speed, the lower the dot, but it never reaches the axis.",
+          "k": 120,
+          "x": {
+            "label": "Speed (km/h)",
+            "values": [
+              20,
+              30,
+              40,
+              60,
+              80,
+              100
+            ]
+          },
+          "y": {
+            "label": "Time (hours)",
+            "unit": "hours"
+          },
+          "start": 40,
+          "say": "At {x} km/h the trip takes {y} hours.",
+          "graph": true,
+          "replaces": [
+            "tb2"
+          ]
+        },
+        {
+          "id": "fl2",
+          "type": "flow",
+          "steps": [
+            {
+              "text": "Make a table and check the products",
+              "note": "20 × 6 = 120, 30 × 4 = 120, 40 × 3 = 120 …"
+            },
+            {
+              "text": "Draw and label both axes",
+              "note": "speed across, time up"
+            },
+            {
+              "text": "Plot each pair as a point",
+              "note": "(20, 6), (30, 4), (40, 3) and so on"
+            },
+            {
+              "text": "Join the points with a smooth curve, freehand",
+              "note": "do **not** use a ruler, and do **not** let the curve touch either axis"
+            }
+          ]
+        },
+        {
+          "id": "gs2",
+          "type": "guesssteps",
+          "title": "Draw the graph for speed × time = 120",
+          "lead": "Guess each step before it opens.",
+          "steps": [
+            {
+              "ask": "As the speed goes up, what happens to the points?",
+              "options": [
+                {
+                  "text": "They go down",
+                  "correct": true,
+                  "hint": ""
+                },
+                {
+                  "text": "They go up",
+                  "correct": false,
+                  "hint": "Faster means LESS time, so each point is lower than the one before."
+                },
+                {
+                  "text": "They stay level",
+                  "correct": false,
+                  "hint": "The time changes with every speed."
+                }
+              ],
+              "show": "Faster → less time, so the graph **slopes down** from left to right.",
+              "yes": ""
+            },
+            {
+              "ask": "How do you join the points?",
+              "options": [
+                {
+                  "text": "With a smooth curve, freehand",
+                  "correct": true,
+                  "hint": ""
+                },
+                {
+                  "text": "With straight lines and a ruler",
+                  "correct": false,
+                  "hint": "The drop gets smaller each time (6 → 4 → 3 → 2), so the points bend. Join them with a smooth curve."
+                },
+                {
+                  "text": "With one straight line through the origin",
+                  "correct": false,
+                  "hint": "That is a direct proportion graph. This one slopes down and bends."
+                }
+              ],
+              "show": "Join them with a **smooth curve**, drawn freehand.",
+              "yes": ""
+            },
+            {
+              "ask": "Does the curve ever touch the time axis or the speed axis?",
+              "options": [
+                {
+                  "text": "No, it only gets closer",
+                  "correct": true,
+                  "hint": ""
+                },
+                {
+                  "text": "Yes, it reaches the speed axis",
+                  "correct": false,
+                  "hint": "That would mean the trip takes 0 hours, which no speed can do."
+                },
+                {
+                  "text": "Yes, it starts at the origin",
+                  "correct": false,
+                  "hint": "At a speed of 0 the trip would never end. An inverse graph never touches the axes."
+                }
+              ],
+              "show": "The curve gets **closer and closer** to the axes but **never touches** them.",
+              "yes": ""
+            }
+          ],
+          "end": "**Check a point:** at 40 km/h the graph shows 3 hours, and 40 × 3 = 120.",
+          "replaces": [
+            "fl2"
+          ]
+        },
+        {
+          "id": "mk3",
+          "type": "mistake",
+          "wrong": "An inverse proportion graph is a straight line sloping down.",
+          "correct": "It is a **curve**. Each step down is smaller than the one before, so join the points with a smooth, freehand curve that never touches the axes."
+        },
+        {
+          "id": "h3",
+          "type": "heading",
+          "level": 2,
+          "text": "Which graph is it? 🤔"
+        },
+        {
+          "id": "pr2",
+          "type": "practice",
+          "q": "A straight-line graph goes up but starts at K 10 on the cost axis. What does it show?",
+          "options": [
+            {
+              "text": "Not direct proportion, because it does not start at the origin",
+              "correct": true
+            },
+            {
+              "text": "Direct proportion",
+              "correct": false
+            },
+            {
+              "text": "Inverse proportion",
+              "correct": false
+            }
+          ],
+          "correctNote": "✓ Correct! A direct proportion line must pass through (0, 0)."
+        },
+        {
+          "id": "ty2",
+          "type": "tryit",
+          "q": "A straight-line graph goes up but starts at K 10 on the cost axis. What does it show?",
+          "options": [
+            {
+              "text": "Not direct proportion, because it does not start at the origin",
+              "correct": true,
+              "hint": ""
+            },
+            {
+              "text": "Direct proportion",
+              "correct": false,
+              "hint": "A direct proportion line must pass through (0, 0). This one starts at K 10, like a taxi that charges K 10 just to get in."
+            },
+            {
+              "text": "Inverse proportion",
+              "correct": false,
+              "hint": "An inverse graph slopes DOWN and bends. This line goes up."
+            }
+          ],
+          "correctNote": "✓ Correct! A direct proportion line must pass through (0, 0).",
+          "replaces": [
+            "pr2"
+          ]
+        },
+        {
+          "id": "t1",
+          "type": "tip",
+          "lines": [
+            "**Reading a graph:** go along one axis to your number, straight up (or across) to the line or curve, then straight to the other axis. Use a ruler to keep these reading lines straight."
+          ]
+        },
+        {
+          "id": "pr3",
+          "type": "practice",
+          "q": "For the 120 km trip, how long does it take at 50 km/h?",
+          "options": [
+            {
+              "text": "2.4 hours",
+              "correct": true
+            },
+            {
+              "text": "2.5 hours",
+              "correct": false
+            },
+            {
+              "text": "70 hours",
+              "correct": false
+            }
+          ],
+          "correctNote": "✓ Correct! 120 ÷ 50 = 2.4 hours, which is 2 hours 24 minutes."
+        },
+        {
+          "id": "ty3",
+          "type": "tryit",
+          "q": "For the 120 km trip, how long does it take at 50 km/h?",
+          "number": {
+            "value": 2.4,
+            "unit": "hours"
+          },
+          "numberHints": [
+            {
+              "value": 70,
+              "text": "You subtracted 120 − 50. Divide instead: time = 120 ÷ speed."
+            },
+            {
+              "value": 6000,
+              "text": "You multiplied. Time = 120 ÷ speed."
+            }
+          ],
+          "hint": "Divide 120 by 50.",
+          "correctNote": "✓ Correct! 120 ÷ 50 = 2.4 hours, which is 2 hours 24 minutes.",
+          "replaces": [
+            "pr3"
+          ]
+        },
+        {
+          "id": "th1",
+          "type": "think",
+          "lines": [
+            "One tap fills a tank in 60 minutes. Make a table for 1, 2, 3, 4 and 6 taps. Will the graph be a straight line or a curve? Why?"
+          ]
+        },
+        {
+          "id": "h4",
+          "type": "heading",
+          "level": 2,
+          "text": "Key terms 📌"
+        },
+        {
+          "id": "kt1",
+          "type": "keyterms",
+          "rows": [
+            {
+              "term": "Origin",
+              "def": "the point (0, 0) where the axes meet"
+            },
+            {
+              "term": "Direct proportion graph",
+              "def": "a straight line through the origin"
+            },
+            {
+              "term": "Inverse proportion graph",
+              "def": "a smooth curve that slopes down and never touches the axes"
+            },
+            {
+              "term": "Plot",
+              "def": "mark a point: across first, then up"
+            }
+          ]
+        },
+        {
+          "id": "h5",
+          "type": "heading",
+          "level": 2,
+          "text": "Check yourself ✅"
+        },
+        {
+          "id": "sc1",
+          "type": "sectioncheck",
+          "q": "What does a direct proportion graph look like?",
+          "options": [
+            {
+              "text": "A straight line through the origin",
+              "correct": true
+            },
+            {
+              "text": "A curve that slopes down",
+              "correct": false
+            },
+            {
+              "text": "A straight line that starts above the origin",
+              "correct": false
+            }
+          ],
+          "remediation": {
+            "explain": "In direct proportion, 0 of one amount gives 0 of the other, and each step adds the same amount. So the graph is a **straight line through the origin**.",
+            "example": "Mangoes at K 5: (0, 0), (2, 10) and (4, 20) all lie on one straight line.",
+            "retryQ": "Try again: which points lie on a direct proportion graph?",
+            "retryOptions": [
+              {
+                "text": "(0, 0), (1, 3), (2, 6)",
+                "correct": true
+              },
+              {
+                "text": "(0, 2), (1, 3), (2, 4)",
+                "correct": false
+              },
+              {
+                "text": "(1, 6), (2, 3), (3, 2)",
+                "correct": false
+              }
+            ],
+            "retryHint": "Hint: divide the second number by the first. Direct proportion gives the same answer each time."
+          }
+        },
+        {
+          "id": "sc2",
+          "type": "sectioncheck",
+          "q": "Which points lie on an inverse proportion graph?",
+          "options": [
+            {
+              "text": "(1, 12), (2, 6), (3, 4)",
+              "correct": true
+            },
+            {
+              "text": "(1, 12), (2, 24), (3, 36)",
+              "correct": false
+            },
+            {
+              "text": "(1, 12), (2, 10), (3, 8)",
+              "correct": false
+            }
+          ],
+          "remediation": {
+            "explain": "Multiply each pair: 1 × 12, 2 × 6 and 3 × 4 all give **12**. The product stays the same, so the points lie on one inverse curve.",
+            "example": "Inverse: multiply, and get the same answer every time.",
+            "retryQ": "Try again: which set is inverse proportion?",
+            "retryOptions": [
+              {
+                "text": "(2, 15), (3, 10), (5, 6)",
+                "correct": true
+              },
+              {
+                "text": "(2, 15), (3, 14), (5, 12)",
+                "correct": false
+              },
+              {
+                "text": "(2, 15), (4, 30), (6, 45)",
+                "correct": false
+              }
+            ],
+            "retryHint": "Hint: multiply the two numbers in each pair."
+          }
+        },
+        {
+          "id": "sc3",
+          "type": "sectioncheck",
+          "q": "On a direct proportion graph, 4 kg of rice cost K 100. What do 6 kg cost?",
+          "options": [
+            {
+              "text": "K 150",
+              "correct": true
+            },
+            {
+              "text": "K 102",
+              "correct": false
+            },
+            {
+              "text": "K 600",
+              "correct": false
+            }
+          ],
+          "remediation": {
+            "explain": "Each kg costs K 100 ÷ 4 = K 25, so the line rises K 25 for every kg. 6 kg cost 6 × K 25 = **K 150**.",
+            "example": "Go up from 6 to the line, then across to the cost axis.",
+            "retryQ": "Try again: on the same graph, how many kg can you buy for K 200?",
+            "retryOptions": [
+              {
+                "text": "8 kg",
+                "correct": true
+              },
+              {
+                "text": "5 kg",
+                "correct": false
+              },
+              {
+                "text": "50 kg",
+                "correct": false
+              }
+            ],
+            "retryHint": "Hint: K 200 ÷ K 25."
+          }
+        },
+        {
+          "id": "qc1",
+          "type": "quickcheck",
+          "level": "Easy",
+          "q": "A graph of cost against pencils is a straight line through the origin, and 1 pencil costs K 3. What do 5 pencils cost?",
+          "a": "5 × K 3 = **K 15**, so the point (5, 15) is on the line."
+        },
+        {
+          "id": "qc2",
+          "type": "quickcheck",
+          "level": "Easy",
+          "q": "Is the graph of speed against time for the same journey a straight line or a curve?",
+          "a": "A **curve**. Speed and time are in inverse proportion, so the graph slopes down and bends."
+        },
+        {
+          "id": "qc3",
+          "type": "quickcheck",
+          "level": "Medium",
+          "q": "Make a table for bread at K 25 a loaf for 0, 1, 2, 3 and 4 loaves. What shape is the graph?",
+          "a": "K 0, K 25, K 50, K 75 and K 100. The graph is a **straight line that starts at the origin**."
+        },
+        {
+          "id": "qc4",
+          "type": "quickcheck",
+          "level": "Medium",
+          "q": "Make a table for 24 sweets shared equally among 1, 2, 3, 4, 6 and 8 children.",
+          "a": "24, 12, 8, 6, 4 and 3 sweets each. Every product is 24, so the graph is an **inverse curve**."
+        },
+        {
+          "id": "qc5",
+          "type": "quickcheck",
+          "level": "Medium",
+          "q": "The points (2, 8), (4, 16) and (5, 21) are plotted. Do they lie on one direct proportion line?",
+          "a": "Divide: 8 ÷ 2 = 4 and 16 ÷ 4 = 4, but 21 ÷ 5 = 4.2. **No**, (5, 21) is off the line. It should be (5, 20)."
+        },
+        {
+          "id": "qc6",
+          "type": "quickcheck",
+          "level": "Medium",
+          "q": "An inverse proportion graph passes through (4, 9). Find the missing numbers: (6, □) and (□, 12).",
+          "a": "The product is 4 × 9 = 36. 36 ÷ 6 = **6** and 36 ÷ 12 = **3**, so the points are (6, 6) and (3, 12)."
+        },
+        {
+          "id": "qc7",
+          "type": "quickcheck",
+          "level": "Hard",
+          "q": "A phone plan costs K 20 a month plus K 1 for each minute of calls. Is the cost in direct proportion to the minutes?",
+          "a": "**No.** 0 minutes still cost K 20, so the line starts at K 20, not at the origin. 10 minutes cost K 30 and 20 minutes cost K 40, which is not double."
+        },
+        {
+          "id": "qz1",
+          "type": "quiz",
+          "quizKey": "Graphs in Direct and Indirect Proportion",
+          "quizTitle": "Graphs in Direct and Indirect Proportion — Practice Quiz",
+          "questionCount": 8
+        },
+        {
+          "id": "ex1",
+          "type": "exam",
+          "q": "Exam alert: graph questions lose marks for missing labels and a wrong shape.",
+          "a": "Label both axes with names and units, use an equal scale, draw a direct line with a ruler from the origin, and draw an inverse curve freehand without touching the axes."
+        }
+      ]
     }
   ],
   "quizzes": {
@@ -41083,6 +43512,300 @@
         ],
         "answer": 0,
         "explanation": "9 ÷ 1 1/2 = 9 × 2/3 = 6 pieces.",
+        "image": ""
+      }
+    ],
+    "Direct Proportion": [
+      {
+        "q": "5 books cost K 60. How much do 8 books cost?",
+        "options": [
+          "K 480",
+          "K 96",
+          "K 68",
+          "K 37.50"
+        ],
+        "answer": 1,
+        "explanation": "1 book: K 60 ÷ 5 = K 12. 8 books: K 12 × 8 = K 96.",
+        "image": ""
+      },
+      {
+        "q": "Which pair is in direct proportion?",
+        "options": [
+          "3 pens for K 15 and 6 pens for K 7.50",
+          "3 pens for K 15 and 6 pens for K 30",
+          "3 pens for K 15 and 6 pens for K 25",
+          "3 pens for K 15 and 6 pens for K 18"
+        ],
+        "answer": 1,
+        "explanation": "15 ÷ 3 = 5 and 30 ÷ 6 = 5, so one pen costs K 5 each time.",
+        "image": ""
+      },
+      {
+        "q": "A car travels 240 km on 20 litres of fuel. How far does it travel on 35 litres?",
+        "options": [
+          "255 km",
+          "400 km",
+          "8 400 km",
+          "420 km"
+        ],
+        "answer": 3,
+        "explanation": "1 litre: 240 ÷ 20 = 12 km. 35 litres: 12 × 35 = 420 km.",
+        "image": ""
+      },
+      {
+        "q": "4 kg of beans cost K 112. What does 1 kg cost?",
+        "options": [
+          "K 28",
+          "K 448",
+          "K 108",
+          "K 116"
+        ],
+        "answer": 0,
+        "explanation": "K 112 ÷ 4 = K 28.",
+        "image": ""
+      },
+      {
+        "q": "A worker is paid K 1 200 for 8 days. How much is he paid for 5 days?",
+        "options": [
+          "K 1 197",
+          "K 1 920",
+          "K 600",
+          "K 750"
+        ],
+        "answer": 3,
+        "explanation": "1 day: K 1 200 ÷ 8 = K 150. 5 days: K 150 × 5 = K 750.",
+        "image": ""
+      },
+      {
+        "q": "In direct proportion, when one amount is halved, the other amount is …",
+        "options": [
+          "doubled",
+          "multiplied by 4",
+          "halved",
+          "unchanged"
+        ],
+        "answer": 2,
+        "explanation": "Direct proportion: both amounts change at the same rate, so both are halved.",
+        "image": ""
+      },
+      {
+        "q": "On a map, 2 cm stand for 5 km. What real distance do 9 cm stand for?",
+        "options": [
+          "3.6 km",
+          "45 km",
+          "22.5 km",
+          "18 km"
+        ],
+        "answer": 2,
+        "explanation": "1 cm stands for 5 ÷ 2 = 2.5 km, so 9 cm stand for 2.5 × 9 = 22.5 km.",
+        "image": ""
+      },
+      {
+        "q": "A machine makes 90 bottles in 15 minutes. How many bottles does it make in 1 hour?",
+        "options": [
+          "540",
+          "360",
+          "1 350",
+          "6"
+        ],
+        "answer": 1,
+        "explanation": "Change 1 hour to 60 minutes. 1 minute: 90 ÷ 15 = 6 bottles. 60 minutes: 6 × 60 = 360 bottles.",
+        "image": ""
+      }
+    ],
+    "Inverse / Indirect Proportion": [
+      {
+        "q": "4 workers build a hut in 9 days. How long would 6 workers take?",
+        "options": [
+          "6 days",
+          "11 days",
+          "4 days",
+          "13.5 days"
+        ],
+        "answer": 0,
+        "explanation": "4 × 9 = 36 worker-days. 36 ÷ 6 = 6 days.",
+        "image": ""
+      },
+      {
+        "q": "In inverse proportion, if one amount is doubled, the other amount is …",
+        "options": [
+          "multiplied by 4",
+          "doubled",
+          "halved",
+          "unchanged"
+        ],
+        "answer": 2,
+        "explanation": "The product stays the same, so when one amount doubles the other must halve.",
+        "image": ""
+      },
+      {
+        "q": "Which pair is in inverse proportion?",
+        "options": [
+          "10 men in 6 days and 15 men in 9 days",
+          "10 men in 6 days and 15 men in 4 days",
+          "10 men in 6 days and 5 men in 3 days",
+          "10 men in 6 days and 20 men in 4 days"
+        ],
+        "answer": 1,
+        "explanation": "10 × 6 = 60 and 15 × 4 = 60: the products are equal.",
+        "image": ""
+      },
+      {
+        "q": "A bus at 50 km/h takes 6 hours. How long does the same trip take at 75 km/h?",
+        "options": [
+          "5 hours",
+          "3 hours",
+          "4 hours",
+          "9 hours"
+        ],
+        "answer": 2,
+        "explanation": "50 × 6 = 300 km. 300 ÷ 75 = 4 hours.",
+        "image": ""
+      },
+      {
+        "q": "Food lasts 30 learners for 8 days. How many days will it last 40 learners?",
+        "options": [
+          "4 days",
+          "12 days",
+          "6 days",
+          "8 days"
+        ],
+        "answer": 2,
+        "explanation": "30 × 8 = 240 learner-days. 240 ÷ 40 = 6 days.",
+        "image": ""
+      },
+      {
+        "q": "3 taps fill a tank in 20 minutes. How long would 4 taps take?",
+        "options": [
+          "12 minutes",
+          "20 minutes",
+          "27 minutes",
+          "15 minutes"
+        ],
+        "answer": 3,
+        "explanation": "1 tap: 20 × 3 = 60 minutes. 4 taps: 60 ÷ 4 = 15 minutes.",
+        "image": ""
+      },
+      {
+        "q": "Which of these is in inverse proportion?",
+        "options": [
+          "The speed of a car and the time for the same journey",
+          "The hours worked and the pay at K 40 an hour",
+          "The length of cloth bought and its price",
+          "The number of tickets bought and the total cost"
+        ],
+        "answer": 0,
+        "explanation": "A faster car takes less time for the same journey. The others all go up together.",
+        "image": ""
+      },
+      {
+        "q": "A farmer has feed for 200 goats for 15 days. He sells 50 goats on the first day. How long will the feed last now?",
+        "options": [
+          "20 days",
+          "25 days",
+          "11.25 days",
+          "15 days"
+        ],
+        "answer": 0,
+        "explanation": "200 × 15 = 3 000 goat-days. 200 − 50 = 150 goats. 3 000 ÷ 150 = 20 days.",
+        "image": ""
+      }
+    ],
+    "Graphs in Direct and Indirect Proportion": [
+      {
+        "q": "The graph of a direct proportion is …",
+        "options": [
+          "a straight line that slopes down",
+          "a curve through the origin",
+          "a straight line through the origin",
+          "a curve that slopes down"
+        ],
+        "answer": 2,
+        "explanation": "0 of one amount gives 0 of the other, and each step adds the same amount.",
+        "image": ""
+      },
+      {
+        "q": "The graph of an inverse proportion is …",
+        "options": [
+          "a straight line through the origin",
+          "a flat line across the page",
+          "a curve that never touches the axes",
+          "a straight line that touches both axes"
+        ],
+        "answer": 2,
+        "explanation": "As one amount goes up the other goes down by smaller and smaller steps, so the graph bends and never reaches an axis.",
+        "image": ""
+      },
+      {
+        "q": "A direct proportion graph passes through (3, 12). Which point is also on it?",
+        "options": [
+          "(6, 18)",
+          "(12, 3)",
+          "(5, 14)",
+          "(5, 20)"
+        ],
+        "answer": 3,
+        "explanation": "12 ÷ 3 = 4, so every point has y = 4 × x. 4 × 5 = 20.",
+        "image": ""
+      },
+      {
+        "q": "An inverse proportion graph passes through (2, 15). Which point is also on it?",
+        "options": [
+          "(5, 6)",
+          "(4, 30)",
+          "(3, 14)",
+          "(15, 15)"
+        ],
+        "answer": 0,
+        "explanation": "2 × 15 = 30 and 5 × 6 = 30.",
+        "image": ""
+      },
+      {
+        "q": "On a graph of cost against kilograms, 2 kg cost K 30. What do 7 kg cost?",
+        "options": [
+          "K 37",
+          "K 105",
+          "K 210",
+          "K 35"
+        ],
+        "answer": 1,
+        "explanation": "1 kg costs K 30 ÷ 2 = K 15, so 7 kg cost K 15 × 7 = K 105.",
+        "image": ""
+      },
+      {
+        "q": "On a graph, speed × time = 90 for a trip. How long does the trip take at 45 km/h?",
+        "options": [
+          "45 hours",
+          "4 hours",
+          "135 hours",
+          "2 hours"
+        ],
+        "answer": 3,
+        "explanation": "Time = 90 ÷ 45 = 2 hours.",
+        "image": ""
+      },
+      {
+        "q": "Pens cost K 4 each. Which point is plotted wrongly: (1, 4), (2, 8), (3, 13) or (4, 16)?",
+        "options": [
+          "(2, 8)",
+          "(3, 13)",
+          "(1, 4)",
+          "(4, 16)"
+        ],
+        "answer": 1,
+        "explanation": "3 pens cost 3 × K 4 = K 12, so the point should be (3, 12), not (3, 13).",
+        "image": ""
+      },
+      {
+        "q": "Why does a direct proportion line start at the origin?",
+        "options": [
+          "Because 0 items cost K 0",
+          "Because the line slopes down",
+          "Because the axes are drawn there",
+          "Because every graph starts there"
+        ],
+        "answer": 0,
+        "explanation": "In direct proportion, 0 of one amount always goes with 0 of the other.",
         "image": ""
       }
     ],
