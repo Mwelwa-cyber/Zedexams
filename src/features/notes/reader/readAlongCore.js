@@ -207,3 +207,77 @@ export function upcomingPhrases(spokenNorms, i, size = 3, tries = 3) {
   }
   return out
 }
+
+/**
+ * Where each section of a note starts in its reading. `entries` are the
+ * note's blocks in page order as `{ step, words }` (comparison-form
+ * words; a picture card's words in place of its block). Returns, for
+ * every section step, the index of the first spoken word of that section,
+ * or -1 where the recording never reaches it. A section counts as reached
+ * only on two words in a row that belong to it, so one stray match can't
+ * move a start.
+ */
+export function sectionStarts(spokenNorms, entries) {
+  const written = []
+  const steps = []
+  for (const e of entries || []) {
+    for (const w of e.words || []) { written.push(w); steps.push(e.step) }
+  }
+  const maxStep = steps.reduce((m, s) => Math.max(m, s), 0)
+  const out = new Array(maxStep + 1).fill(-1)
+  const map = alignWords(spokenNorms, written)
+  const hits = []
+  map.forEach((k, i) => { if (k >= 0) hits.push(i) })
+  // Sections come in order: each one starts after the one before it (the
+  // note's title, said first, can also sit in a later section's words).
+  let after = -1
+  for (let s = 0; s <= maxStep; s += 1) {
+    for (let h = 0; h + 1 < hits.length; h += 1) {
+      if (hits[h] <= after) continue
+      if (steps[map[hits[h]]] === s && steps[map[hits[h + 1]]] === s) {
+        out[s] = hits[h]
+        after = hits[h]
+        break
+      }
+    }
+  }
+  return out
+}
+
+/** The spoken word to start a reading at so it carries on at section
+ * `step`: that section's start, or the nearest earlier section the
+ * recording reaches. 0 for the start of the note. */
+export function startForSection(starts, step) {
+  for (let s = Math.min(step, (starts || []).length - 1); s > 0; s -= 1) {
+    if (starts[s] >= 0) return starts[s]
+  }
+  return 0
+}
+
+/**
+ * The spoken word to start from when the learner taps page word `k`:
+ * the word itself when the reading says it, or else the next word the
+ * reading says, if that comes within a few words (a heading the voice
+ * reads differently). -1 when the reading doesn't cover that part.
+ */
+export function spokenIndexForPageWord(map, k, { within = 12 } = {}) {
+  if (!Array.isArray(map) || k < 0) return -1
+  let best = -1
+  for (let i = 0; i < map.length; i += 1) {
+    const m = map[i]
+    if (m === k) return i
+    if (m > k && m - k <= within && (best < 0 || m < map[best])) best = i
+  }
+  return best
+}
+
+/** Spoken word `i`, moved back to the start of its sentence when that is
+ * at most `max` words earlier ("The" before "journey of food"), so a
+ * section's reading doesn't start mid-phrase. */
+export function backToSentence(words, i, max = 3) {
+  if (!Array.isArray(words) || i <= 0) return Math.max(0, i)
+  for (let b = 1; b <= max && i - b >= 0; b += 1) {
+    if (/[.!?:]["'’”)]*$/.test(words[i - b].text || '')) return i - b + 1
+  }
+  return i
+}

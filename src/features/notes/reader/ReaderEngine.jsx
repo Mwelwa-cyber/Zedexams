@@ -35,7 +35,7 @@ import {
   planNoteView,
   readerMeta,
 } from './readerCore'
-import { blockTexts, containsPhrase, textNorms, upcomingPhrases } from './readAlongCore'
+import { blockTexts, containsPhrase, sectionStarts, startForSection, textNorms, upcomingPhrases } from './readAlongCore'
 import ReaderBlock, { InlineText, MathText, ZED_ART } from './ReaderBlock'
 import NoteSidePanel, { noteSectionId } from './NoteSidePanel'
 import LearnerBackButton from '../../../shared/components/LearnerBackButton'
@@ -46,7 +46,7 @@ import ReadAlong, { ReadFocusContext, WordClipContext, useWordClip } from './Rea
 import { clipKey } from './noteReadings'
 
 /** Word-explainer bottom sheet (prototype .word-sheet). */
-function WordSheet({ entry, clipUrl = null, onClose }) {
+function WordSheet({ entry, clipUrl = null, onClose, onReadFrom = null, voice = '' }) {
   // A recorded clip of the word and its meaning plays while the sheet is
   // open; with none recorded, nothing plays.
   useWordClip(entry ? clipUrl : null)
@@ -73,6 +73,11 @@ function WordSheet({ entry, clipUrl = null, onClose }) {
                     <div key={i}><InlineText text={ex} /></div>
                   ))}
                 </div>
+              )}
+              {onReadFrom && (
+                <button type="button" className="lhx-btn lhx-btn-soft lhx-ws-read" onClick={onReadFrom} data-testid="read-from-here">
+                  🔊 Read from here{voice ? ` (${voice})` : ''}
+                </button>
               )}
             </div>
           </div>
@@ -158,9 +163,10 @@ export default function ReaderEngine({
     return () => window.removeEventListener('scroll', update)
   }, [])
 
-  const openWord = (raw) => {
+  const wordElRef = useRef(null) // the purple word that was tapped
+  const openWord = (raw, el = null) => {
     const entry = glossary.get(normalizeKeyword(raw))
-    if (entry) setWord(entry)
+    if (entry) { wordElRef.current = el; setWord(entry) }
   }
 
   const advance = () => {
@@ -255,6 +261,42 @@ export default function ReaderEngine({
     setReadFocus((f) => (f && f.key == null ? f : { key: null, n: Date.now() }))
   }, [])
 
+  // Listen carries on where the learner is: in Learn, at the start of the
+  // last section they opened (on this visit or an earlier one), with a
+  // button beside it to start from the beginning instead.
+  const readAlongRef = useRef(null)
+  const sectionWords = useMemo(() => readTexts.map((e) => ({
+    step: e.step,
+    words: e.cards.length ? e.cards.flatMap((c) => c.words) : e.words,
+  })), [readTexts])
+  const listenFrom = reading && paced && shown > 0 ? shown : 0
+  const listenFromHeading = useMemo(() => {
+    if (!listenFrom) return null
+    const { steps } = assignRevealSteps(blocks)
+    const i = (blocks || []).findIndex((b, n) => b?.type === 'heading' && (b.level ?? 2) === 2 && steps[n] === listenFrom)
+    return i >= 0 ? plainInline(blocks[i].text || '').replace(/\s*\p{Extended_Pictographic}+\s*$/u, '').trim() || `Section ${listenFrom}` : `Section ${listenFrom}`
+  }, [blocks, listenFrom])
+  const listenStart = useCallback(
+    (spokenNorms) => startForSection(sectionStarts(spokenNorms, sectionWords), listenFrom),
+    [sectionWords, listenFrom],
+  )
+  // A tap on any word of a recorded note reads from that word. Buttons,
+  // links, pictures and open cards keep their own taps.
+  const onNoteTap = (e) => {
+    if (!reading || e.defaultPrevented || e.button > 0) return
+    const t = e.target
+    if (!t || typeof t.closest !== 'function') return
+    if (t.closest('button, a, input, textarea, select, label, summary, img, svg, [role="button"], [role="tab"], [role="dialog"], .lhx-resume')) return
+    const sel = typeof window.getSelection === 'function' ? window.getSelection() : null
+    if (sel && !sel.isCollapsed) return
+    readAlongRef.current?.readFromPoint(e.clientX, e.clientY)
+  }
+  const readFromWord = () => {
+    const el = wordElRef.current
+    setWord(null)
+    if (el && el.isConnected) readAlongRef.current?.readFromElement(el)
+  }
+
   // Flipping doorway never re-enters content — it re-places the SAME
   // blocks (readerCore.planNoteView). Learn resumes at the furthest
   // section already reached rather than restarting the note.
@@ -320,7 +362,7 @@ export default function ReaderEngine({
 
         <div>
           {note.kicker && <div className="lhx-note-kicker">{note.kicker}</div>}
-          <h1 className="lhx-note-title" ref={titleRef}>{note.title}</h1>
+          <h1 className="lhx-note-title" ref={titleRef} onClick={onNoteTap}>{note.title}</h1>
           <p className="lhx-note-meta">
             {meta.minutes} min read · {meta.sections} {meta.sections === 1 ? 'section' : 'sections'}
           </p>
@@ -332,7 +374,16 @@ export default function ReaderEngine({
               ⚡ Revise
             </button>
           </div>
-          <ReadAlong reading={reading} getRoots={readRoots} onMissing={onReadMissing} onLeaveCard={onReadLeaveCard} />
+          <ReadAlong
+            ref={readAlongRef}
+            reading={reading}
+            getRoots={readRoots}
+            onMissing={onReadMissing}
+            onLeaveCard={onReadLeaveCard}
+            startAt={listenFrom ? listenStart : null}
+            resumeLabel={listenFromHeading}
+            onStart={() => setAsking(false)}
+          />
           {hasKeywords && mode === 'learn' && (
             <p className="lhx-note-hint">💡 Tap any purple word to see how to use it, with extra examples.</p>
           )}
@@ -345,7 +396,7 @@ export default function ReaderEngine({
           )}
         </div>
 
-        <div className={bodyClass} style={bodyStyle} data-testid="note-body" ref={bodyRef}>
+        <div className={bodyClass} style={bodyStyle} data-testid="note-body" ref={bodyRef} onClick={onNoteTap}>
           {/* Revise hoists the key points above the note body. They are
               POSITIONED here, never re-entered — the same keypoints
               block the author wrote once. */}
@@ -457,6 +508,8 @@ export default function ReaderEngine({
         entry={word}
         clipUrl={word ? wordClip?.(clipKey('word', word.word)) ?? null : null}
         onClose={() => setWord(null)}
+        onReadFrom={reading ? readFromWord : null}
+        voice={reading?.voice || ''}
       />
     </div>
     </ReadFocusContext.Provider>

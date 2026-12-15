@@ -14,6 +14,10 @@ import {
   spokenNorm,
   tokenizeText,
   wordsMatch,
+  sectionStarts,
+  backToSentence,
+  startForSection,
+  spokenIndexForPageWord,
 } from './readAlongCore.js'
 import {
   NOTE_READINGS,
@@ -24,7 +28,7 @@ import {
   wordClipFor,
   wordClipScripts,
 } from './noteReadings.js'
-import { plainInline } from './readerCore.js'
+import { assignRevealSteps, plainInline } from './readerCore.js'
 
 let passed = 0
 const test = (name, fn) => {
@@ -216,5 +220,53 @@ test('the real 1.1 recording runs into the hidden food-tube section and the mout
   const at = spoken.indexOf('putting')
   assert.ok(at > 0)
   assert.ok(upcomingPhrases(spoken, at).some((p) => containsPhrase(card, p)))
+})
+
+test('sectionStarts finds where each section begins, on two words in a row', () => {
+  const entries = [
+    { step: 0, words: ['digestion', 'breaks', 'food'] },
+    { step: 1, words: ['the', 'organs', 'of', 'digestion'] },
+    { step: 2, words: ['helper', 'organs', 'help'] },
+  ]
+  const spoken = ['digestion', 'breaks', 'food', 'now', 'the', 'organs', 'of', 'digestion', 'helper', 'organs', 'help']
+  assert.deepEqual(sectionStarts(spoken, entries), [0, 4, 8])
+  assert.equal(startForSection([0, 4, 8], 2), 8)
+  assert.equal(startForSection([0, 4, -1], 2), 4)
+  assert.equal(startForSection([0, 4, 8], 0), 0)
+})
+
+test('backToSentence steps back over a little word that opens the sentence', () => {
+  const w = ['tip.', 'The', 'journey', 'of', 'food.'].map((text) => ({ text }))
+  assert.equal(backToSentence(w, 2), 1)
+  assert.equal(backToSentence(w, 1), 1)
+  const h = ['juice.', 'Helper', 'organs.'].map((text) => ({ text }))
+  assert.equal(backToSentence(h, 1), 1)
+  const long = ['a', 'b', 'c', 'd', 'e', 'f'].map((text) => ({ text }))
+  assert.equal(backToSentence(long, 5), 5)
+})
+
+test('spokenIndexForPageWord picks the tapped word, or the next word read soon after', () => {
+  assert.equal(spokenIndexForPageWord([0, 1, -1, 3], 1), 1)
+  assert.equal(spokenIndexForPageWord([0, 1, -1, 5], 3), 3)
+  assert.equal(spokenIndexForPageWord([0, 1, 40], 3), -1)
+  assert.equal(spokenIndexForPageWord([0, 1], -1), -1)
+})
+
+test('the real 1.1 recording: every section it reads has a start, in order', () => {
+  const note = seed.notes.find((n) => n.seedKey === 'g7sci_n_1_1')
+  const timing = JSON.parse(readFileSync(new URL('./notes/audio/g7sci_n_1_1-chinasa.words.json', `${publicDir.href}/`), 'utf8'))
+  const spoken = timing.words.map((w) => spokenNorm(w.text))
+  const { steps } = assignRevealSteps(note.blocks)
+  const entries = note.blocks.map((b, i) => (b.type === 'glossary' ? null : {
+    step: steps[i],
+    words: textNorms(blockTexts(b, plainInline).join(' ')),
+  })).filter(Boolean)
+  const starts = sectionStarts(spoken, entries)
+  // Organs part starts at "The food tube", Helper organs at "Helper".
+  assert.equal(spoken[starts[1] + 1], 'food')
+  assert.equal(spoken[starts[2]], 'helper')
+  const reached = starts.filter((i) => i >= 0)
+  assert.ok(reached.length >= 4)
+  assert.deepEqual(reached, [...reached].sort((a, b) => a - b))
 })
 console.log(`readAlongCore: ${passed} passed`)

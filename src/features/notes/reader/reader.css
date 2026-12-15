@@ -670,6 +670,12 @@
   margin-top: 10px; min-height: 48px; text-align: left;
 }
 .lhx-listen-icon { font-size: 20px; line-height: 1; }
+/* Coming back part-way: "Listen on" from their section, and beside it a
+   way back to the start. */
+.lhx-listen-pair { display: flex; gap: 8px; align-items: stretch; margin-top: 10px; }
+.lhx-listen-pair .lhx-listen-btn { flex: 1; min-width: 0; margin-top: 0; }
+.lhx-listen-top { flex: 0 0 auto; max-width: 42%; min-height: 48px; font-size: 12.5px; line-height: 1.2; padding: 6px 10px; }
+.lhx-note-hint.lhx-listen-tip { margin: 8px 0 8px; font-weight: 700; color: var(--lhx-muted); }
 .lhx-listen-text { display: flex; flex-direction: column; line-height: 1.2; }
 .lhx-listen-text small { font-weight: 700; font-size: 12px; opacity: 0.8; }
 /* The page's inline bottom padding is set by the engine; the player bar
@@ -703,3 +709,4 @@ body.lhx-listening .lhx .lhx-page { padding-bottom: 120px !important; }
    the card, and the card's last line clear of the bar. */
 body.lhx-listening .lhx-listen-bar { z-index: 70; }
 body.lhx-listening .lhx-organ-sheet { padding-bottom: calc(110px + env(safe-area-inset-bottom, 0px)); }
+.lhx-ws-read { margin-top: 10px; min-height: 40px; font-size: 13px; padding: 8px 12px; }
