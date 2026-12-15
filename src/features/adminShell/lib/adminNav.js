@@ -216,6 +216,7 @@ export const ADMIN_NAV_SECTIONS = [
           { to: '/admin/payments', label: 'Payments', badgeKey: 'payments', keywords: 'billing money lenco refund subscription invoice mtn airtel' },
           { to: '/admin/demo-trials', label: 'Demo trials', keywords: 'trial grant free access billing' },
           { to: '/admin/plan-reminders', label: 'Plan reminders', keywords: 'subscription ending expiry expiring renew reminder emails sent failed teachers learners' },
+          { to: '/admin/payment-problems', label: 'Payment problems', keywords: 'failed payments outage incident broken lenco error sorry emails fixed alert' },
         ],
       },
       {

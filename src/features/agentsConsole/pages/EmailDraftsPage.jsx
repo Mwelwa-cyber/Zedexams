@@ -63,6 +63,9 @@ const KIND_LABEL = {
   'custom:teacher': '✍️ Written by you · teacher',
   'welcome:learner:parent': '👋 Welcome · to a parent',
   'reminder:learner:parent': '⏰ Come back · to a parent',
+  'incident:learner': '🛠️ Sorry, payments fixed · learner',
+  'incident:teacher': '🛠️ Sorry, payments fixed · teacher',
+  'incident:learner:parent': '🛠️ Sorry, payments fixed · to a parent',
   'paymentfixed:learner': '💳 Payments work again · learner',
   'paymentfixed:teacher': '💳 Payments work again · teacher',
   'paymentfixed:learner:parent': '💳 Payments work again · to a parent',
@@ -248,7 +251,7 @@ export default function EmailDraftsPage() {
             <p className="font-black theme-text">Sending mode</p>
             <p className="text-sm theme-text-muted">
               {autoOn
-                ? 'Auto: new drafts are sent straight away. Opt-outs and parent consent are still checked.'
+                ? 'Auto: new drafts are sent straight away. Opt-outs and parent consent are still checked. Emails you write and "sorry, payments are fixed" emails still wait for you.'
                 : 'Manual: every email waits here until you approve it.'}
             </p>
           </div>

@@ -3187,6 +3187,21 @@ service cloud.firestore {
       allow read, write: if false;
     }
 
+    // ── opsIncidents (payment problems spotted by paymentIncidentWatch) ──
+    // One doc per problem, with one row per person it hit under /affected.
+    // Admins read them in /admin/payment-problems. Every change (open, add
+    // failures, mark fixed, dismiss) is made by functions/incidents/ with the
+    // admin SDK; "It's fixed" goes through the manageOpsIncidents callable,
+    // which also has Posta draft the sorry emails. Clients never write here.
+    match /opsIncidents/{incidentId} {
+      allow read:   if isAdmin();
+      allow write:  if false;
+      match /affected/{uid} {
+        allow read:   if isAdmin();
+        allow write:  if false;
+      }
+    }
+
     // ── aiAutomationSettings (admin-managed learner-AI policy) ────────
     //
     // The /global doc carries the master enabled switch, daily caps,

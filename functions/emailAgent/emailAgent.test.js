@@ -786,6 +786,57 @@ function seed() {
     for (const m of mailer.sent) assert.ok(!["kid9@example.com", "p9@example.com", "adult9@example.com", "ql@example.com"].includes(m.to));
   });
 
+  await test("incident: one sorry email per person per problem, to a parent for a child, never sent by Auto", async () => {
+    const db = fakeDb(seed());
+    const {draftIncidentEmails} = require("./index");
+    const people = [
+      {uid: "newLearner", failedOn: "14 December 2026", planName: "Pro Monthly", reason: "Lenco 500", cause: "system"},
+      {uid: "newMinorOk", failedOn: "14 December 2026", planName: "Pro Monthly", reason: "", cause: "unclear"},
+      {uid: "optedOut", failedOn: "14 December 2026"},
+      {uid: "admin", failedOn: "14 December 2026"},
+      {uid: "gone", failedOn: "14 December 2026"},
+    ];
+    const r = await draftIncidentEmails({db, incidentId: "payments_20261214-0800", people, createdBy: "admin1"});
+    assert.equal(r.newLearner.status, "drafted");
+    assert.equal(r.newMinorOk.status, "drafted");
+    assert.deepEqual([r.optedOut.reason, r.admin.reason, r.gone.reason],
+        ["opted-out", "not-learner-or-teacher", "no-profile"]);
+
+    const adult = db.store.emailDrafts["incident_payments_20261214-0800_newLearner"];
+    assert.equal(adult.kind, "incident");
+    assert.equal(adult.status, "pending");
+    assert.equal(adult.mode, "manual");
+    assert.equal(adult.to, "adult@example.com");
+    assert.ok(hasLine(adult.text, "Hi Mutale,"));
+    assert.ok(adult.text.includes("for the Pro Monthly plan"));
+    assert.ok(hasLine(adult.text, "https://zedexams.com/pricing"), "the pricing link is a line of its own");
+    assert.deepEqual(adult.basedOn, ["Payment failed on 14 December 2026: Lenco 500"]);
+
+    const child = db.store.emailDrafts["incident_payments_20261214-0800_newMinorOk"];
+    assert.equal(child.to, "parent2@example.com", "a child's email goes to the parent");
+    assert.equal(child.sendTo, "parent");
+    assert.ok(hasLine(child.text, "Hello,"));
+    assert.ok(child.text.includes("Natasha's ZedExams account"));
+    assert.equal(child.basedOn.length, 2, "an unclear reason is pointed out to the admin");
+
+    // Again: nobody gets a second draft for the same problem.
+    const again = await draftIncidentEmails({db, incidentId: "payments_20261214-0800", people, createdBy: "admin1"});
+    assert.equal(again.newLearner.status, "already-drafted");
+    assert.equal(Object.keys(db.store.emailDrafts).length, 2);
+
+    // Auto never sends it; an admin's Approve does.
+    const mailer = fakeMailer();
+    const id = "incident_payments_20261214-0800_newLearner";
+    const auto = await sendDraft({db, id, mailer, approvedBy: "auto", now: () => NOW});
+    assert.equal(auto.status, "refused");
+    assert.equal(auto.reason, "needs-approve");
+    assert.equal(mailer.sent.length, 0);
+    assert.equal(db.store.emailDrafts[id].status, "pending");
+    const manual = await sendDraft({db, id, mailer, approvedBy: "admin1", now: () => NOW});
+    assert.equal(manual.status, "sent");
+    assert.equal(mailer.sent[0].to, "adult@example.com");
+  });
+
   await test("Payments work again: drafts the people whose payment failed in the outage, Manual only", async () => {
     const at = (iso) => Timestamp.fromMillis(Date.parse(iso));
     const db = fakeDb({

@@ -257,6 +257,8 @@ const COVERED = [
   'accountDeletionAudit', 'accountDeletionRequests',
   'accountPurgeJobs', 'adminAuditLogs', 'agentControl', 'agentJobs', 'aiDailyLimits', 'aiGenerations',
   'emailDrafts', 'emailUnsubscribe', 'emailDeliveries',
+  // Payment problems (2026-12): admin-read, server-written, with /affected rows.
+  'opsIncidents',
   'aiOperations', 'aiUsage', 'aiUsageDaily', 'announcements', 'assessmentDrafts', 'assessmentExports', 'assessments',
   'classRegisters', 'curriculum', 'downloadTickets', 'duelLobby', 'duelQueue', 'exam_attempts',
   'familyInviteCodes', 'flashcardProgress', 'generatedContent', 'invoices',

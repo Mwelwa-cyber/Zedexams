@@ -229,6 +229,12 @@ const RETAINED = new Map([
     "rather than `rows` or `learners`. A learner deleting their account " +
     "takes their games board rows with them and needs no second list to " +
     "keep in step"],
+  ["opsIncidents",
+    "A payment problem spotted by paymentIncidentWatch: when it started, " +
+    "counts, the most common failure reasons and the ADMIN who closed it. " +
+    "The TOP-LEVEL doc holds no learner's uid. Its `affected/{uid}` " +
+    "SUBCOLLECTION is one row per person hit and IS purged: see " +
+    "COLLECTION_GROUP_COLLECTIONS in accountDeletion.js"],
   ["lessonPlanTemplates", "anonymised shared templates; server-maintained"],
   ["noteInsights", "AI summary cache keyed by noteId; about a note, not a user"],
   ["noteSmart", "AI highlight layer keyed by noteId; about a note, not a user"],

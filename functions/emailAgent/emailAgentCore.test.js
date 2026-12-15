@@ -316,4 +316,24 @@ test("the unsubscribe page asks first and escapes the token", () => {
   assert.ok(unsubscribePage("whatever").includes("not valid"));
 });
 
+test("a sorry email after a payment problem: plain, to the parent for a child, never sent by Auto", () => {
+  const d = core.buildIncidentDraft({role: "learner", displayName: "Mutale Banda", sendTo: "self",
+    details: {failedOn: "14 December 2026", planName: "Pro Monthly"}});
+  assert.equal(d.subject, "Payments on ZedExams are working again");
+  assert.ok(d.text.split("\n").includes("Hi Mutale,"));
+  assert.ok(d.text.includes("On 14 December 2026, you tried to pay for the Pro Monthly plan"));
+  assert.ok(d.text.includes("not by anything you did"));
+  assert.equal(core.checkSubjectText(d.subject, d.text).ok, true);
+  const p = core.buildIncidentDraft({role: "learner", displayName: "Natasha", sendTo: "parent",
+    details: {failedOn: "14 December 2026", planName: ""}});
+  assert.ok(p.text.split("\n").includes("Hello,"));
+  assert.ok(p.text.includes("Natasha's ZedExams account"));
+  assert.equal(core.incidentDraftId({incidentId: "payments_20261214-0800", uid: "u1"}),
+      "incident_payments_20261214-0800_u1");
+  assert.equal(core.categoryFor("incident", "learner"), "payments");
+  assert.equal(core.autoSendAllowed("incident"), false);
+  assert.equal(core.autoSendAllowed("custom"), false);
+  assert.equal(core.autoSendAllowed("reminder"), true);
+});
+
 console.log(`\n${passed} passed`);
