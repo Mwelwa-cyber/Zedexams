@@ -73,7 +73,7 @@ describe('TeacherLayout (V2 shell sidebar)', () => {
     const sidebar = screen.getByLabelText('Teacher navigation')
     expect(screen.queryByText('Teacher Panel')).not.toBeInTheDocument()
     // Full-coverage destinations the dashboard's curated nav does not list
-    for (const label of ['Weekly Focus', 'Record of Work', 'Class Register', 'School Calendar', 'Syllabi Studio', 'Curriculum']) {
+    for (const label of ['Weekly Forecast', 'Record of Work', 'Class Register', 'School Calendar', 'Syllabi Studio', 'Curriculum']) {
       expect(within(sidebar).getByText(label)).toBeInTheDocument()
     }
     // V2 settings group + page content still render

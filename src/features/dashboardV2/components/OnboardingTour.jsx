@@ -80,7 +80,7 @@ const STEPS = [
     title: 'Create in one tap',
     body: 'Lesson plans, assessment papers, homework, notes and more — every studio starts here, and every document exports to PDF or Word.',
     bodyMobile:
-      'Tap the orange plus button any time to start a lesson plan, homework, test paper or weekly focus.',
+      'Tap the orange plus button any time to start a lesson plan, homework, test paper or weekly forecast.',
   },
   {
     id: 'ai-recs',

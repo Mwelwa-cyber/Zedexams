@@ -50,7 +50,7 @@ function addDaysISO(iso, n) {
  * Choose a valid planned teaching date for a NEW lesson plan, in priority order
  * (section 3):
  *   1. explicitDate     — a date the teacher already set
- *   2. forecastDate     — a date carried from Weekly Focus
+ *   2. forecastDate     — a date carried from Weekly Forecast
  *   3. next teaching day in the current school week (>= today)
  *   4. next available teaching day from the calendar (bounded forward scan,
  *      within the term)

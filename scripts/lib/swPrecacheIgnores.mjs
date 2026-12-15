@@ -34,6 +34,21 @@ export const PRECACHE_GLOB_IGNORES = [
   // does fall through to them, they load from the network as normal.
   '**/KaTeX_*.woff',
   '**/KaTeX_*.ttf',
+  // Teacher- and admin-only screens. Every visitor's phone downloaded these
+  // on first install and again after each deploy that changed them — about
+  // 2.5 MB before compression, most of it on learners' phones that never
+  // open them. On a weak connection that background download competes with
+  // the pages the learner is actually waiting for. A teacher's or admin's
+  // first online visit caches each one through the app-assets runtime rule
+  // in vite.config.js, so later visits still work offline.
+  //   seedImport — Admin › Notes "Import Grade-7 set" and its auto-sync (admins)
+  //   TeacherNotesGuides, AssessmentStudio, LessonPlanStudio,
+  //   ClassTimetableStudio — teacher studio routes (src/app/routes/teacherRoutes.jsx)
+  '**/seedImport-*.js',
+  '**/TeacherNotesGuides-*.js',
+  '**/AssessmentStudio-*.js',
+  '**/LessonPlanStudio-*.js',
+  '**/ClassTimetableStudio-*.js',
   // Referenced only by the password-reset EMAIL (functions/index.js), which
   // loads it from https://zedexams.com — never by the app itself.
   '**/password-reset-logo.png',

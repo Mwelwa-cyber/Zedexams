@@ -595,7 +595,7 @@ export default function Marketing() {
       </Section>
 
       {/* What you can make — the teacher studio grid */}
-      <Section id="what-you-can-make" className="py-16 sm:py-20">
+      <Section id="what-you-can-make" className="pt-8 pb-16 sm:py-20">
         <div className="text-center mb-12">
           <p className="text-sm font-black uppercase tracking-wider theme-accent-text mb-2">
             For teachers · 18 AI studios

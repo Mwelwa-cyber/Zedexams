@@ -230,7 +230,7 @@ check('subjectLabelOf title-cases slug', subjectLabelOf('integrated_science') ==
 }
 {
   // A period count above the 5-day school week is clamped for the DAY target
-  // (Weekly Focus is day-by-day) but kept whole for the lessons target.
+  // (Weekly Forecast is day-by-day) but kept whole for the lessons target.
   const gens = [gen('scheme_of_work', { subject: 'english', grade: 'G4', term: 2, createdAt: BEFORE_WEEK })]
   const activeAssignment = { grade: 'G4', subject: 'english', periodsPerWeek: 6 }
   const out = buildWeekPrep({

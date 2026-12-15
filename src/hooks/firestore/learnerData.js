@@ -22,10 +22,15 @@
  * (this module only) — see `../useFirestore.js`.
  */
 import {
-  collection, doc, getDoc, getDocs, addDoc,
-  query, where, orderBy, limit, serverTimestamp,
+  collection, doc, getDoc, getDocs, setDoc, getDocFromServer, waitForPendingWrites,
+  query, where, orderBy, limit, serverTimestamp, Timestamp,
 } from 'firebase/firestore'
 import { db } from '../../firebase/config'
+import { getDocPreferCache } from './fastRead.js'
+import {
+  addToOutbox, removeFromOutbox, noteOutboxFailure, listOutbox,
+  trackResultSync, settleWithin, OUTBOX_RETRY_LIMIT,
+} from './resultOutbox.js'
 import { capture as captureAnalytics } from '../../utils/analytics.js'
 import { recordLearning } from '../../utils/learningDay.js'
 import { coerceQuiz } from '../../shared/schemas/quiz.js'
@@ -78,9 +83,12 @@ export async function getQuizzes(filters = {}) {
   } catch (e) { reportRead('getQuizzes', e); return [] }
 }
 
-export async function getQuizById(quizId) {
+// `preferCache` (learner screens only — see fastRead.js): once the server has
+// taken a few seconds, use the copy already on this phone.
+export async function getQuizById(quizId, { preferCache = false } = {}) {
   try {
-    const snap = await getDoc(doc(db, 'quizzes', quizId))
+    const ref = doc(db, 'quizzes', quizId)
+    const snap = await (preferCache ? getDocPreferCache(ref) : getDoc(ref))
     return snap.exists() ? coerceQuiz({ id: snap.id, ...snap.data() }) : null
   } catch (e) { reportRead('getQuizById', e); return null }
 }
@@ -104,8 +112,51 @@ export async function getLessonById(lessonId) {
   } catch (e) { reportRead('getLessonById', e); return null }
 }
 
-export async function saveResult(data) {
-  const ref = await addDoc(collection(db, 'results'), { ...data, completedAt: serverTimestamp() })
+/**
+ * How long submit waits for the server to acknowledge a result before showing
+ * the score anyway. A normal connection acknowledges well inside this, so the
+ * common path is unchanged; past it the write stays queued (Firestore's
+ * persistent queue, plus the localStorage copy in resultOutbox.js) and goes
+ * out when the network allows.
+ */
+export const RESULT_ACK_WAIT_MS = 3000
+
+/**
+ * Save a finished quiz and return its id — quickly, whatever the network.
+ *
+ * The id is chosen on the phone (`doc(collection(...))`), so the result page
+ * can open before the server has replied. The write is a CREATE either way,
+ * which is all firestore.rules lets a learner do to `results`.
+ *
+ * Throws only when the server REFUSES the write inside the wait (the caller
+ * then shows "Failed to save" and lets the learner retry, as before). A slow
+ * or absent acknowledgement is not a failure: see RESULT_ACK_WAIT_MS.
+ */
+export async function saveResult(data, { ackWaitMs = RESULT_ACK_WAIT_MS } = {}) {
+  const ref = doc(collection(db, 'results'))
+  const uid = data?.userId
+  // The copy goes in BEFORE the write starts, so there is no moment when the
+  // result exists only in memory.
+  addToOutbox(uid, ref.id, data)
+  const write = setDoc(ref, { ...data, completedAt: serverTimestamp() })
+  write
+    .then(
+      () => removeFromOutbox(uid, ref.id),
+      (e) => noteOutboxFailure(uid, ref.id, e?.code || e?.message),
+    )
+    .catch(() => {})
+  trackResultSync(ref.id, write)
+
+  // A refusal inside the wait reaches the caller exactly like the old
+  // `await addDoc` did. The copy is dropped then, because the learner is still
+  // on the quiz and will retry (a retry writes a NEW id).
+  try {
+    await settleWithin(write, ackWaitMs, null)
+  } catch (e) {
+    removeFromOutbox(uid, ref.id)
+    throw e
+  }
+
   // A finished quiz counts today towards the streak and earns XP. Never
   // awaited, never throws. A provisional result (short answers still being
   // marked) carries a partial percentage, so it earns the base XP only.
@@ -128,9 +179,58 @@ export async function saveResult(data) {
   return ref.id
 }
 
-export async function getResultById(resultId) {
+/**
+ * Re-send results that a previous session saved on this phone but the server
+ * never confirmed. Safe to call on every start: it does nothing when the
+ * outbox is empty, and it never creates a second copy of a result.
+ *
+ * Order matters. `waitForPendingWrites` first lets Firestore's own queue (the
+ * original write, replayed from IndexedDB) land; only then is the server asked
+ * whether each result exists. A result the server has is forgotten; one it
+ * does not have is created again under the SAME id with its original
+ * completion time. Re-sending before the queue drained would race the
+ * original write, and the loser — an update — is refused by the rules.
+ */
+export async function drainResultOutbox(uid) {
+  const waiting = listOutbox(uid).filter((e) => e.attempts < OUTBOX_RETRY_LIMIT)
+  if (!waiting.length) return { resent: 0, confirmed: 0 }
+  await waitForPendingWrites(db)
+  let resent = 0
+  let confirmed = 0
+  for (const entry of waiting) {
+    const ref = doc(db, 'results', entry.resultId)
+    try {
+      let exists = false
+      try {
+        exists = (await getDocFromServer(ref)).exists()
+      } catch (readErr) {
+        // The read rule checks `resource.data.userId`, so reading a result
+        // that does not exist is answered permission-denied rather than
+        // "missing". That answer means "not there yet" here.
+        if (readErr?.code !== 'permission-denied') throw readErr
+      }
+      if (exists) {
+        removeFromOutbox(uid, entry.resultId)
+        confirmed++
+        continue
+      }
+      const completedAt = entry.savedAtMs ? Timestamp.fromMillis(entry.savedAtMs) : serverTimestamp()
+      await setDoc(ref, { ...entry.payload, completedAt })
+      removeFromOutbox(uid, entry.resultId)
+      resent++
+    } catch (e) {
+      // Offline again: leave it for next time without counting it against the
+      // retry limit. Anything else (a rules refusal) counts.
+      if (e?.code !== 'unavailable') noteOutboxFailure(uid, entry.resultId, e?.code || e?.message)
+    }
+  }
+  return { resent, confirmed }
+}
+
+export async function getResultById(resultId, { preferCache = false } = {}) {
   try {
-    const snap = await getDoc(doc(db, 'results', resultId))
+    const ref = doc(db, 'results', resultId)
+    const snap = await (preferCache ? getDocPreferCache(ref) : getDoc(ref))
     return snap.exists() ? coerceResult({ id: snap.id, ...snap.data() }) : null
   } catch (e) { reportRead('getResultById', e); return null }
 }

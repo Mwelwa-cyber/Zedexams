@@ -28,6 +28,18 @@ assert.ok(ignored('assets/pdf-vendor-4aI8i2js.js'))
 assert.ok(ignored('notes/heart.png'))
 assert.ok(ignored('studio/vendor/html-docx.js'))
 
+// Teacher- and admin-only screens stay out of every learner's install.
+for (const chunk of ['assets/seedImport-BpmIOUCr.js', 'assets/TeacherNotesGuides-CqeM9RUi.js',
+  'assets/AssessmentStudio-CutEGS9t.js', 'assets/LessonPlanStudio-Bk7PiHtM.js',
+  'assets/ClassTimetableStudio-D2hHGrll.js']) {
+  assert.ok(ignored(chunk), `${chunk} should not be precached`)
+}
+// ...but nothing a learner opens may be caught by those patterns.
+for (const learnerChunk of ['assets/QuizRunnerV2-Dbh04bFH.js', 'assets/QuizResultsV2-abc.js',
+  'assets/LearnerNotesReader-abc.js', 'assets/firebase-firestore-BNbWpG_J.js']) {
+  assert.equal(ignored(learnerChunk), false, `${learnerChunk} must stay precached`)
+}
+
 // The shell must never be excluded — an SW with no index.html in its
 // precache cannot answer an offline navigation at all.
 for (const shell of ['index.html', 'assets/index-B1OjMJsW.js', 'assets/index-B25C64B0.css',

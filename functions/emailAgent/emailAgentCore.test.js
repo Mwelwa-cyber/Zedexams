@@ -135,8 +135,9 @@ test("draft ids make drafting idempotent", () => {
 });
 
 test("every kind Posta writes, and every role, has a draft, greeted by first name", () => {
-  // "custom" is written by an admin, so it has no template.
-  for (const kind of core.KINDS.filter((k) => k !== "custom")) {
+  // "custom" is written by an admin, so it has no template. A newsletter
+  // welcome is written to a subscriber, not an account (its own test below).
+  for (const kind of core.KINDS.filter((k) => k !== "custom" && k !== "newsletterwelcome")) {
     for (const role of core.ROLES) {
       // Feedback and "we miss you" have teacher templates only.
       if (core.TEACHER_ONLY_KINDS.includes(kind) && role !== "teacher") continue;
@@ -150,6 +151,30 @@ test("every kind Posta writes, and every role, has a draft, greeted by first nam
   assert.ok(core.buildDraft({kind: "reminder", role: "learner", details: {examsCompleted: 7, bestPercentage: 82}})
       .text.includes("7 quizzes and exams, with a best score of 82%"));
   assert.ok(core.buildDraft({kind: "welcome", role: "teacher"}).text.startsWith("Hi there,"));
+});
+
+test("newsletter: subscribers are checked against the list, and their welcome never goes by Auto", () => {
+  assert.deepEqual(core.checkSubscriber({email: "A@Example.com", unsubscribedAt: null}),
+      {ok: true, reason: "ok", email: "a@example.com", role: "subscriber", sendTo: "subscriber"});
+  assert.equal(core.checkSubscriber(null).reason, "not-subscribed");
+  assert.equal(core.checkSubscriber({email: "a@example.com", unsubscribedAt: new Date()}).reason, "unsubscribed");
+  assert.equal(core.checkSubscriber({email: "not an email"}).reason, "no-email");
+  const now = new Date("2026-12-15T08:00:00Z");
+  const daysAgo = (n) => new Date(now.getTime() - n * 86400000);
+  assert.equal(core.isNewsletterWelcomeDue({email: "a@example.com", createdAt: daysAgo(2)}, now), true);
+  assert.equal(core.isNewsletterWelcomeDue({email: "a@example.com", createdAt: daysAgo(30)}, now), false);
+  assert.equal(core.isNewsletterWelcomeDue({email: "a@example.com", createdAt: daysAgo(1), unsubscribedAt: daysAgo(0)}, now), false);
+  assert.equal(core.autoSendAllowed("newsletterwelcome"), false);
+  assert.equal(core.newsletterWelcomeDraftId("A@example.com"), core.newsletterWelcomeDraftId("a@example.com"));
+  assert.match(core.newsletterWelcomeDraftId("a@example.com"), /^newsletterwelcome_[a-f0-9]{32}$/);
+  const w = core.buildNewsletterWelcome();
+  assert.ok(w.subject && w.subject.length <= core.SUBJECT_MAX && !/[\r\n]/.test(w.subject));
+  assert.ok(w.text.startsWith("Hi there,"));
+  assert.ok(core.checkSubjectText(w.subject, w.text).ok);
+  const a = core.normalizeAudience({type: "group", group: "newsletter", grade: "7"});
+  assert.deepEqual(a.audience, {type: "group", group: "newsletter", role: "subscriber", grade: null});
+  assert.equal(core.audienceLabel(a.audience), "Newsletter subscribers");
+  assert.match(core.renderText("Hello.", "b".repeat(48), "subscriber"), /signed up for ZedExams news/);
 });
 
 test("the sent email always carries an unsubscribe link the editor cannot remove", () => {

@@ -6,7 +6,7 @@
  *
  * Two passes, because the two halves of the app gate differently:
  *
- *  1. LIVE public routes — /, /login, /papers, /pricing, /teachers — walked
+ *  1. LIVE public routes — /, /login, /register, /papers, /pricing, /teachers — walked
  *     in a real headless Chromium against the built bundle, with the saved
  *     Midnight theme seeded into localStorage before any script runs (the
  *     exact path a returning dark-theme visitor takes, boot.js pre-paint
@@ -38,6 +38,7 @@ import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { MEASURE } from './lib/contrastMeasure.mjs'
 import { settleByMeasurement } from './lib/settleByMeasurement.mjs'
+import { LIGHT_PINNED_PATHS } from '../src/contexts/lightPinnedRoutes.js'
 
 const __dirname = dirname(fileURLToPath(import.meta.url))
 const ROOT = resolve(__dirname, '..')
@@ -54,7 +55,7 @@ const MIN_MEASURED_PAIRS = 15
 
 /* ── Pass 1: live public routes under the saved Midnight theme ─────────── */
 
-const LIVE_ROUTES = ['/', '/login', '/papers', '/pricing', '/teachers']
+const LIVE_ROUTES = ['/', '/login', '/register', '/papers', '/pricing', '/teachers']
 
 /* ── Pass 2: gated routes as risk-surface fixtures ─────────────────────── */
 // Markup is the real class/inline-token vocabulary of each page — when a
@@ -311,8 +312,14 @@ async function main() {
         })
         // The saved theme must actually be showing — this is the regression
         // where navigation reset the body class to the default palette.
+        // EXCEPT on the always-light pages (src/contexts/lightPinnedRoutes.js):
+        // there the saved Midnight must NOT show, and the page must be light.
         const bodyTheme = await page.evaluate(() => document.body.className)
-        if (!/theme-midnight/.test(bodyTheme)) {
+        if (LIGHT_PINNED_PATHS.includes(route)) {
+          if (/theme-midnight/.test(bodyTheme)) {
+            failures.push(`${route} [midnight]: always-light page painted Midnight (classes: "${bodyTheme}")`)
+          }
+        } else if (!/theme-midnight/.test(bodyTheme)) {
           failures.push(`${route} [midnight]: body lost the saved theme (classes: "${bodyTheme}")`)
         }
         const result = await page.evaluate(MEASURE)

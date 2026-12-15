@@ -22,7 +22,7 @@ describe('QuickCreate', () => {
     )
     expect(screen.getByRole('link', { name: /lesson plan/i }))
       .toHaveAttribute('href', '/teacher/lesson-plans/new')
-    expect(screen.getByRole('link', { name: /weekly focus/i }))
+    expect(screen.getByRole('link', { name: /weekly forecast/i }))
       .toHaveAttribute('href', '/teacher/generate/weekly-forecast')
     expect(screen.getByRole('link', { name: /assessment paper/i }))
       .toHaveAttribute('href', '/teacher/assessment-papers/new')
@@ -86,7 +86,7 @@ describe('QuickCreate', () => {
         <QuickCreate />
       </MemoryRouter>,
     )
-    fireEvent.click(screen.getByRole('link', { name: /weekly focus/i }))
+    fireEvent.click(screen.getByRole('link', { name: /weekly forecast/i }))
     expect(capture).toHaveBeenCalledWith('quick_create_selected', { tool: 'weekly_focus' })
   })
 

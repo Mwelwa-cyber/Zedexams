@@ -141,14 +141,14 @@ assert.deepEqual(launcherWarningsFromResources([]), [])
 // ── checklist from buildWeekPrep rows ────────────────────────────────
 const weekPrep = {
   rows: [
-    { key: 'focus', label: 'Weekly Focus: 2 of 5 days prepared', done: 2, target: 5, to: '/x' },
+    { key: 'focus', label: 'Weekly Forecast: 2 of 5 days prepared', done: 2, target: 5, to: '/x' },
     { key: 'lessons', label: 'Lesson plans: 1 of 6 completed', done: 1, target: 6, to: '/y' },
     { key: 'broken', label: 'No target row', done: 0, target: 0 },
   ],
 }
 const checklist = checklistFromWeekPrep(weekPrep)
 assert.equal(checklist.length, 2)
-assert.deepEqual(checklist[0], { id: 'focus', label: 'Weekly Focus: 2 of 5 days prepared', done: 2, total: 5, to: '/x' })
+assert.deepEqual(checklist[0], { id: 'focus', label: 'Weekly Forecast: 2 of 5 days prepared', done: 2, total: 5, to: '/x' })
 assert.deepEqual(checklistFromWeekPrep({ empty: true, rows: [] }), [])
 assert.deepEqual(checklistFromWeekPrep(null), [])
 

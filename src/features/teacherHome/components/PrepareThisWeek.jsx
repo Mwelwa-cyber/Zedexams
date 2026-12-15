@@ -130,7 +130,7 @@ export default function PrepareThisWeek({ loading, error, prep, onRetry, assignm
               Try again
             </button>
             <Link to="/teacher/generate/weekly-forecast" className="teacher-prepweek__btn teacher-prepweek__btn--ghost">
-              Open Weekly Focus
+              Open Weekly Forecast
             </Link>
           </div>
         </div>

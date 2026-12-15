@@ -1,7 +1,7 @@
 /**
  * Guard: "Download" saves a file to the phone. It does not open a share sheet.
  *
- * The reported bug was that tapping Download on a lesson plan or weekly focus
+ * The reported bug was that tapping Download on a lesson plan or weekly forecast
  * offered a grid of WhatsApp contacts, Bluetooth and Huawei Share, and left
  * nothing in the phone's storage. Two independent routes caused it — the mobile
  * browser's `navigator.share`, and the native shell's cache-then-share — and

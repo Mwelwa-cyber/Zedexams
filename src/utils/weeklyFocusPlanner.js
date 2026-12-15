@@ -1,6 +1,6 @@
 /**
- * Weekly Focus planner — the deterministic, curriculum-aware core of the
- * Weekly Focus / Weekly Forecast studio.
+ * Weekly Forecast planner — the deterministic, curriculum-aware core of the
+ * Weekly Forecast studio.
  *
  * The studio plans a week day-by-day, sourcing curriculum data in order:
  *   1. a saved Scheme of Work (handled by weeklyForecast.js — a scheme week

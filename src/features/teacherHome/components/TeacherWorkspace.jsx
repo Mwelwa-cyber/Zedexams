@@ -70,7 +70,7 @@ export const PRIMARY_GROUPS = [
         tone: 'blue',
         badge: null,
         libraryKey: 'weekly-forecast',
-        title: 'Weekly Focus',
+        title: 'Weekly Forecast',
         tagline: 'Plan the week day by day from your scheme, syllabus and timetable.',
         to: '/teacher/generate/weekly-forecast',
       },

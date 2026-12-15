@@ -917,7 +917,9 @@ function RoleCard({ active, onClick, emoji, name, hint }) {
         }
         aria-hidden="true"
       >
-        ✓
+        {/* Only draw the tick when picked: an unpicked card used to keep a
+            transparent "✓" in the DOM, which contrast checks read as 1:1 text. */}
+        {active ? '✓' : null}
       </span>
       <span className="text-[28px]" aria-hidden="true">{emoji}</span>
       <span className="text-[13.5px] font-semibold text-[#1A1F2E]">{name}</span>
@@ -960,7 +962,7 @@ function EyeBtn({ shown, onClick }) {
       type="button"
       onClick={onClick}
       onMouseDown={e => e.preventDefault()}
-      className="absolute right-2.5 top-1/2 -translate-y-1/2 flex items-center justify-center w-9 h-9 rounded-lg text-[15px] leading-none select-none text-[#6E7280] hover:text-[#1A1F2E] transition-transform active:scale-90 bg-transparent shadow-none p-0 min-h-0"
+      className="absolute right-2.5 top-1/2 -translate-y-1/2 z-[2] flex items-center justify-center w-9 h-9 rounded-lg text-[15px] leading-none select-none text-[#6E7280] hover:text-[#1A1F2E] transition-transform active:scale-90 bg-transparent shadow-none p-0 min-h-0"
       aria-label={shown ? 'Hide password' : 'Show password'}
       aria-pressed={shown}
       tabIndex={-1}
@@ -992,7 +994,7 @@ function SignupProgress({ index, total }) {
           style={{ width: `${pct}%` }}
         />
       </div>
-      <span className="text-[11px] font-black text-[#8A8378] whitespace-nowrap">
+      <span className="text-[11px] font-black text-[#6B655C] whitespace-nowrap">
         Step {index + 1} of {total}
       </span>
     </div>

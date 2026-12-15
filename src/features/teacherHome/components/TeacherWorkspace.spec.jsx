@@ -36,7 +36,7 @@ describe('TeacherWorkspace', () => {
     // destination of its own (it is a view inside that studio) — 2 items.
     expect(PRIMARY_GROUPS[2].items).toHaveLength(2)
     expect(PRIMARY_GROUPS[0].items.map((i) => i.title))
-      .toEqual(['Schemes of Work', 'Weekly Focus', 'Lesson Plans', 'Record of Work'])
+      .toEqual(['Schemes of Work', 'Weekly Forecast', 'Lesson Plans', 'Record of Work'])
     expect(PRIMARY_GROUPS[2].items.map((i) => i.title))
       .toEqual(['Assessment Paper Studio', 'Mark Schedule'])
   })
