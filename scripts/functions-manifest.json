@@ -2201,6 +2201,22 @@
       "classification": "secrets-bound",
       "batch": null
     },
+    "manageOpsIncidents": {
+      "kind": "onCall",
+      "inline": true,
+      "options": {
+        "region": "\"us-central1\"",
+        "timeoutSeconds": "300",
+        "memory": "\"256MiB\""
+      },
+      "optionsFrom": "index.js",
+      "optionsUnresolved": null,
+      "target": null,
+      "rewritePath": null,
+      "rewriteRegion": null,
+      "classification": "mechanical",
+      "batch": 1
+    },
     "modelExistenceCheck": {
       "kind": "onSchedule",
       "inline": false,
@@ -2614,6 +2630,25 @@
       "rewriteRegion": null,
       "classification": "mechanical",
       "batch": 1
+    },
+    "paymentIncidentWatch": {
+      "kind": "onSchedule",
+      "inline": true,
+      "options": {
+        "maxInstances": "1",
+        "schedule": "\"every 15 minutes\"",
+        "region": "\"us-central1\"",
+        "timeoutSeconds": "120",
+        "memory": "\"256MiB\"",
+        "secrets": "opsAlertSecrets([emailSmtpUser, emailSmtpPassword])"
+      },
+      "optionsFrom": "index.js",
+      "optionsUnresolved": null,
+      "target": null,
+      "rewritePath": null,
+      "rewriteRegion": null,
+      "classification": "payment-webhook",
+      "batch": 3
     },
     "planAssessment": {
       "kind": "factory",

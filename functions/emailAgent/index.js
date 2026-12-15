@@ -173,6 +173,12 @@ async function sendDraft({db, id, mailer, approvedBy, edits = {}, lastActive = a
         e.reason = decision.reason;
         throw e;
       }
+      // Some kinds wait for a person's Approve even when Auto is on.
+      if (approvedBy === "auto" && !core.autoSendAllowed(current.kind)) {
+        const e = new Error("needs-approve");
+        e.reason = "needs-approve";
+        throw e;
+      }
       tx.update(ref, {
         status: "sending",
         subject: decision.subject,
@@ -531,6 +537,80 @@ async function approveDraft({db, id, mailer, approvedBy, edits}) {
     return sendGroupDraft({db, id, mailer, approvedBy, edits});
   }
   return sendDraft({db, id, mailer, approvedBy, edits});
+}
+
+// ── "Sorry, it is fixed now" drafts (functions/incidents/) ─────────────────
+
+/**
+ * Write one pending "sorry, it is fixed now" draft for each person a problem
+ * hit. Called only when an admin marks the problem fixed. Never sends: these
+ * drafts wait for Approve in /admin/email-drafts even when Auto is on (see
+ * core.autoSendAllowed). The draft id is incident_{incidentId}_{uid}, so a
+ * person gets at most one draft per problem, however often this runs.
+ *
+ * @param {object} args
+ * @param {FirebaseFirestore.Firestore} args.db
+ * @param {string} args.incidentId
+ * @param {{uid: string, failedOn?: string, planName?: string, reason?: string, cause?: string}[]} args.people
+ * @param {string} args.createdBy admin uid
+ * @return {Promise<Object<string, {status: string, reason?: string, id?: string}>>} by uid
+ */
+async function draftIncidentEmails({db, incidentId, people, createdBy}) {
+  const out = {};
+  const uids = [...new Set((people || []).map((p) => p && p.uid).filter(Boolean))];
+  const users = await loadUsersByIds(db, uids);
+  for (const p of people || []) {
+    if (!p || !p.uid || out[p.uid]) continue;
+    const user = users.get(p.uid) || null;
+    const check = core.checkRecipient(user, {
+      kind: "incident",
+      parentEmails: user ? await linkedParentEmails(db, user, p.uid) : [],
+    });
+    if (!check.ok) {
+      out[p.uid] = {status: "skipped", reason: check.reason};
+      continue;
+    }
+    const id = core.incidentDraftId({incidentId, uid: p.uid});
+    const details = {failedOn: p.failedOn || null, planName: p.planName || null, incidentId};
+    // For the admin page ("Why this email"): the failure the email is about.
+    const reason = String(p.reason || "").replace(/\s+/g, " ").trim().slice(0, 120);
+    const basedOn = [
+      `Payment failed${p.failedOn ? ` on ${p.failedOn}` : ""}${reason ? `: ${reason}` : ""}`,
+      ...(p.cause === "unclear" ?
+        ["The reason looks like the payer's own; it was counted because no payments were going through"] : []),
+    ];
+    const {subject, text} = core.buildIncidentDraft({role: check.role, displayName: user.displayName,
+      sendTo: check.sendTo, details});
+    try {
+      await db.collection(DRAFTS).doc(id).create({
+        uid: p.uid,
+        role: check.role,
+        kind: "incident",
+        incidentId,
+        sendTo: check.sendTo || "self",
+        to: check.email,
+        name: core.firstName(user.displayName) || null,
+        subject,
+        text,
+        details,
+        activity: null,
+        basedOn,
+        status: "pending",
+        mode: "manual",
+        createdBy,
+        createdAt: FieldValue.serverTimestamp(),
+        unsubscribeToken: newToken(),
+      });
+      out[p.uid] = {status: "drafted", id};
+    } catch (err) {
+      if (err && (err.code === 6 || /already exists/i.test(String(err.message)))) {
+        out[p.uid] = {status: "already-drafted", id};
+      } else {
+        out[p.uid] = {status: "failed", reason: clamp(err)};
+      }
+    }
+  }
+  return out;
 }
 
 // ── What each person did (read only, own activity only) ────────────────────
@@ -950,6 +1030,7 @@ const REASON_MESSAGES = {
   "report-has-no-email": "That report has no email address to reply to.",
   "recipient-changed": "The report's email address changed. Reload the page and check it.",
   "reply-already-sending": "A reply to this report is already being sent.",
+  "needs-approve": "This email waits for an admin to approve it.",
 };
 
 function reasonMessage(reason) {
@@ -1164,6 +1245,7 @@ module.exports = {
   buildEmailAgentDailyDraftHandler,
   buildManageEmailDraftsHandler,
   emailUnsubscribeHandler,
+  draftIncidentEmails,
   // Exposed for tests.
   _internal: {runEmailDrafter, loadActivity, sendDraft, handleUnsubscribe, notifyAdminsOfWaitingDrafts, lusakaDay,
     composeEmail, sendGroupDraft, approveDraft, searchRecipients, loadGroup, countGroup, authLastActive},

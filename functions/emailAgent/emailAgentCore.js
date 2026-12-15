@@ -57,9 +57,15 @@ const UNSUBSCRIBE_PATH = "/api/email/unsubscribe";
 // "custom" is an email an admin wrote themselves in /admin/email-drafts
 // ("Write email"). It is never drafted by the schedule and never sent by
 // Auto: it waits in the same queue for the same Approve.
-const KINDS = ["welcome", "reminder", "custom", "feedback", "missyou"];
+// "incident" is the "sorry, it is fixed now" email to someone a problem on
+// our side hit (functions/incidents/). It is drafted only when an admin marks
+// the problem fixed, and it is never sent by Auto (NEVER_AUTO_KINDS).
+const KINDS = ["welcome", "reminder", "custom", "feedback", "missyou", "incident"];
 // Kinds that only ever go to a teacher's own address.
 const TEACHER_ONLY_KINDS = ["feedback", "missyou"];
+// Kinds Auto never sends, whatever agentControl/emailAgent.autoSend says:
+// each one waits for an admin's Approve.
+const NEVER_AUTO_KINDS = ["custom", "incident"];
 const ROLES = ["learner", "teacher"];
 
 // An email an admin writes to a group is sent in batches: one press of
@@ -121,9 +127,11 @@ const CATEGORY = {
   welcome: "announcements",
   reminder_learner: "learning",
   reminder_teacher: "announcements",
+  incident: "payments",
 };
 
 function categoryFor(kind, role) {
+  if (kind === "incident") return CATEGORY.incident;
   if (kind === "welcome" || kind === "custom") return CATEGORY.welcome;
   if (TEACHER_ONLY_KINDS.includes(kind)) return CATEGORY.reminder_teacher;
   return role === "learner" ? CATEGORY.reminder_learner : CATEGORY.reminder_teacher;
@@ -336,6 +344,8 @@ function ymd(ms) {
  *   feedback_teacher_{uid}              — one feedback email, ever
  *   missyou_teacher_{uid}_{lastActive}  — one per lapse (and checkMissYou
  *                                         keeps them 60 days apart)
+ *   incident_{incidentId}_{uid}         — one per person per problem
+ *                                         (incidentDraftId)
  */
 function draftIdFor({kind, role, uid, lastActivityDate}) {
   const safeUid = String(uid || "").replace(/[^A-Za-z0-9_-]/g, "");
@@ -489,6 +499,9 @@ function buildDraft({kind, role, displayName, details = {}, sendTo = "self", act
   if (TEACHER_ONLY_KINDS.includes(kind) && role !== "teacher") {
     throw new TypeError(`${kind} emails are for teachers only`);
   }
+
+  // The sorry-it-is-fixed email after a payment problem has its own builder.
+  if (kind === "incident") return buildIncidentDraft({role, displayName, sendTo, details});
 
   if (sendTo === "parent" && role === "learner") return buildParentDraft({kind, name, details, sign, activity});
 
@@ -756,6 +769,87 @@ function buildParentDraft({kind, name, details, sign, activity = null}) {
   throw new TypeError(`no parent template for ${kind}`);
 }
 
+// ── "Sorry, it is fixed now" (incident) ───────────────────────────────────
+
+/** One draft per person per problem: a second "fixed" press drafts nothing new. */
+function incidentDraftId({incidentId, uid}) {
+  const safeIncident = String(incidentId || "").replace(/[^A-Za-z0-9_-]/g, "");
+  const safeUid = String(uid || "").replace(/[^A-Za-z0-9_-]/g, "");
+  if (!safeIncident || !safeUid) throw new TypeError("incidentId and uid are required");
+  return `incident_${safeIncident}_${safeUid}`;
+}
+
+/** One line of plain text, or "" — no links, no line breaks. */
+function oneLine(value, max) {
+  const s = String(value || "").replace(/[\r\n\t]+/g, " ").replace(/\s+/g, " ").trim();
+  if (!s || /https?:|www\.|@/i.test(s)) return "";
+  return s.slice(0, max);
+}
+
+/**
+ * The email to someone whose payment failed because of a problem on our
+ * side, written once an admin has marked the problem fixed.
+ *
+ * @param {object} args
+ * @param {'learner'|'teacher'} args.role
+ * @param {string} [args.displayName]
+ * @param {'self'|'parent'} [args.sendTo]
+ * @param {{failedOn?: string, planName?: string}} [args.details] failedOn is
+ *   a day already written for people ("14 December 2026")
+ * @return {{subject: string, text: string}}
+ */
+function buildIncidentDraft({role, displayName, sendTo = "self", details = {}}) {
+  if (!ROLES.includes(role)) throw new TypeError(`no incident template for ${role}`);
+  const name = firstName(displayName);
+  const sign = "The ZedExams team";
+  const day = oneLine(details.failedOn, 40);
+  const plan = oneLine(details.planName, 60);
+  const when = day ? `On ${day}` : "Recently";
+  const planPart = plan ? ` for the ${plan} plan` : "";
+
+  if (sendTo === "parent" && role === "learner") {
+    const child = name || "your child";
+    return {
+      subject: "Payments on ZedExams are working again",
+      text: [
+        "Hello,",
+        "",
+        `${when}, a payment${planPart} on ${child}'s ZedExams account did not go through. ` +
+          "This was caused by a problem on our side, not by anything you did. We are sorry.",
+        "",
+        "We have fixed it, and payments are working again. If you still want the plan, you can try again here:",
+        `${SITE}/pricing`,
+        "",
+        "If money left your mobile money account but the plan did not start, reply to this email and we will sort it out.",
+        "",
+        sign,
+      ].join("\n"),
+    };
+  }
+
+  return {
+    subject: "Payments on ZedExams are working again",
+    text: [
+      name ? `Hi ${name},` : "Hi there,",
+      "",
+      `${when}, you tried to pay${planPart} on ZedExams, and the payment did not go through. ` +
+        "This was caused by a problem on our side, not by anything you did. We are sorry.",
+      "",
+      "We have fixed it, and payments are working again. If you still want the plan, you can try again here:",
+      `${SITE}/pricing`,
+      "",
+      "If money left your mobile money account but your plan did not start, reply to this email and we will sort it out.",
+      "",
+      sign,
+    ].join("\n"),
+  };
+}
+
+/** May Auto send a draft of this kind? Never for NEVER_AUTO_KINDS. */
+function autoSendAllowed(kind) {
+  return KINDS.includes(kind) && !NEVER_AUTO_KINDS.includes(kind);
+}
+
 function unsubscribeUrl(token) {
   return `${SITE}${UNSUBSCRIBE_PATH}?t=${encodeURIComponent(String(token || ""))}`;
 }
@@ -930,6 +1024,7 @@ module.exports = {
   TEACHER_REMINDER_MIN_DAYS,
   TEACHER_REMINDER_MAX_DAYS,
   TEACHER_ONLY_KINDS,
+  NEVER_AUTO_KINDS,
   FEEDBACK_MIN_DAYS,
   FEEDBACK_MAX_DAYS,
   FEEDBACK_QUIET_DAYS,
@@ -961,6 +1056,9 @@ module.exports = {
   ymd,
   draftIdFor,
   buildDraft,
+  incidentDraftId,
+  buildIncidentDraft,
+  autoSendAllowed,
   learnerHookText,
   teacherHookText,
   unsubscribeUrl,

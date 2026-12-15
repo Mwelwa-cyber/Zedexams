@@ -2648,6 +2648,33 @@ exports.apiEmailUnsubscribe = onRequest({
   memory: "256MiB",
 }, require('./emailAgent').emailUnsubscribeHandler);
 
+// Payment problem spotting (owner request, 2026-12-14). Every 15 minutes the
+// watch reads the last two hours of Lenco payments; when failures that look
+// like our side's or the payment company's (not the payer's) add up, it opens
+// ONE problem in opsIncidents, records who was hit and alerts the ops address
+// once. When an admin presses "It's fixed" in /admin/payment-problems,
+// manageOpsIncidents closes it and Posta drafts one "sorry, it is fixed now"
+// email per person into emailDrafts, where each waits for Approve (Auto never
+// sends this kind). Kill switch: agentControl/paymentIncidentWatch.paused.
+// Built here, like functionErrorWatch, so the frozen-surface guard reads the
+// options. See functions/incidents/.
+exports.paymentIncidentWatch = onSchedule({
+  maxInstances: 1,
+  schedule: "every 15 minutes",
+  region: "us-central1",
+  timeoutSeconds: 120,
+  memory: "256MiB",
+  secrets: opsAlertSecrets([emailSmtpUser, emailSmtpPassword]),
+}, async () => {
+  const summary = await require('./incidents/paymentIncidents').runPaymentIncidentWatch();
+  console.log("[paymentIncidentWatch]", JSON.stringify(summary));
+});
+exports.manageOpsIncidents = onCall({
+  region: "us-central1",
+  timeoutSeconds: 300,
+  memory: "256MiB",
+}, (request) => require('./incidents/paymentIncidents').manageOpsIncidents(request));
+
 // "Ask your guardian to unlock this" — the under-18 half of the paywall. A
 // learner under 18 is never shown a price; they tap a lock and this sends
 // their guardian a progress report with the offer at the end of it. Rate

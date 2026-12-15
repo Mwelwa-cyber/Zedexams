@@ -369,6 +369,10 @@ async function main() {
     })
     await setDoc(doc(db, 'emailUnsubscribe', 'a'.repeat(48)), { uid: LEARNER_A })
     await setDoc(doc(db, 'emailDeliveries', `custom_x_${LEARNER_A}`), { draftId: 'custom_x', uid: LEARNER_A, status: 'sent' })
+    // Payment problems spotted by paymentIncidentWatch, with the people they
+    // hit. Admin read only; every change goes through functions/incidents/.
+    await setDoc(doc(db, 'opsIncidents', 'payments_20261214-0800'), { kind: 'payments', status: 'open', affectedCount: 1 })
+    await setDoc(doc(db, 'opsIncidents', 'payments_20261214-0800', 'affected', LEARNER_A), { uid: LEARNER_A, reason: 'Lenco 500' })
 
     // aiGeneration owned by TEACHER_A. Clients may only read their own (or
     // admin), may create ONLY a fixed set of pure-client tools with a locked
@@ -1765,6 +1769,16 @@ async function main() {
     await assertFails(getDoc(doc(admin, 'emailUnsubscribe', 'a'.repeat(48))))
     await assertFails(getDoc(doc(learnerA, 'emailUnsubscribe', 'a'.repeat(48))))
     await assertFails(setDoc(doc(learnerA, 'emailUnsubscribe', 'b'.repeat(48)), { uid: LEARNER_A }))
+  })
+
+  await test('payment problems: admin reads them, nobody writes them, learners see none', async () => {
+    await assertSucceeds(getDoc(doc(admin, 'opsIncidents', 'payments_20261214-0800')))
+    await assertSucceeds(getDoc(doc(admin, 'opsIncidents', 'payments_20261214-0800', 'affected', LEARNER_A)))
+    await assertFails(getDoc(doc(learnerA, 'opsIncidents', 'payments_20261214-0800')))
+    await assertFails(getDoc(doc(learnerA, 'opsIncidents', 'payments_20261214-0800', 'affected', LEARNER_A)))
+    await assertFails(updateDoc(doc(admin, 'opsIncidents', 'payments_20261214-0800'), { status: 'fixed' }))
+    await assertFails(setDoc(doc(admin, 'opsIncidents', 'payments_20261214-0800', 'affected', 'x'), { uid: 'x' }))
+    await assertFails(setDoc(doc(teacherA, 'opsIncidents', 'forged'), { status: 'open' }))
   })
 
   await test('group-email delivery rows are invisible to every client and nobody can write one', async () => {
