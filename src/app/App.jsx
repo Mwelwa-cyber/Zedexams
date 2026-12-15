@@ -180,6 +180,7 @@ const UnlockSheetHost = lazy(() => import('../features/subscription/components/U
 const PlanEndingPopup = lazy(() => import('../features/subscription/components/PlanEndingPopup'))
 const GraceRibbon = lazy(() => import('../features/subscription/components/GraceRibbon'))
 const SurveyPrompt = lazy(() => import('../components/ui/SurveyPrompt'))
+const NotesSeedAutoSync = lazy(() => import('../features/notes/components/NotesSeedAutoSync'))
 const StudioFeedbackPrompt = lazy(() => import('../features/studioFeedback/components/StudioFeedbackPrompt'))
 const NotFound = lazy(() => import('../components/ui/NotFound'))
 const Marketing = lazy(() => import('../features/marketing/pages/Marketing'))
@@ -590,6 +591,10 @@ export default function App() {
       {/* Stamps presence/{uid} while a signed-in tab is in view, for the
           admin user lists' Online now (headless; no-op when signed out). */}
       <PresenceHeartbeat />
+      {/* Brings the live notes and their end quizzes up to date with the
+          deployed notes bundle, the same import as Admin › Notes › "Import
+          Grade-7 set", whenever the bundle changed (headless; admins only). */}
+      <Suspense fallback={null}><NotesSeedAutoSync /></Suspense>
       {/* In-app survey pop-up for learners/teachers: after 3+ minutes of use,
           at most twice per survey, never over a quiz/exam/game (no-op for
           admins and signed-out visitors). Surveys are written in Admin ›

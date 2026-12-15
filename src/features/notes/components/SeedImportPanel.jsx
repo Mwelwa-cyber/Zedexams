@@ -7,12 +7,12 @@
 // when the panel is opened, to keep the admin notes list lean.
 
 import { useRef, useState } from 'react'
-import { collection, getDocs, limit, query, where } from 'firebase/firestore'
-import { db } from '../../../firebase/config'
 import { useAuth } from '../../../contexts/AuthContext'
 import { useFirestore } from '../../../hooks/useFirestore'
 import { Sparkles, Loader2, Check, X as XIcon } from '../../../shared/components/icons'
 import { createNote, updateNote, publishNote } from '../lib/firestore'
+import { findNoteBySeedKey, readSeedSyncMarker, recordSeedSync } from '../lib/seedAutoSync'
+import { seedSyncStatusLine } from '../lib/seedSyncCore'
 
 const STATUS_META = {
   created:   { icon: '✓', cls: 'text-emerald-600' },
@@ -33,6 +33,9 @@ export function SeedImportPanel() {
   const [running, setRunning] = useState(false)
   const [log, setLog] = useState([])
   const [result, setResult] = useState(null)
+  // What the last import did, whether it ran by itself (NotesSeedAutoSync)
+  // or from this button.
+  const [lastRun, setLastRun] = useState(null)
   const modRef = useRef(null)
 
   const openPanel = async () => {
@@ -42,24 +45,23 @@ export function SeedImportPanel() {
     const mod = await import('../lib/seedImport')
     modRef.current = mod
     setSummary(mod.seedSummary())
+    readSeedSyncMarker().then((m) => setLastRun(seedSyncStatusLine(m)))
   }
   const close = () => { if (!running) setOpen(false) }
-
-  const findBySeedKey = async (key) => {
-    const snap = await getDocs(query(collection(db, 'lessons'), where('seedKey', '==', key), limit(1)))
-    return snap.empty ? null : { id: snap.docs[0].id, ...snap.docs[0].data() }
-  }
 
   const run = async () => {
     if (!modRef.current || !currentUser?.uid) return
     setRunning(true); setLog([]); setResult(null)
     try {
       const res = await modRef.current.importGrade7Seed({
-        createQuiz, saveQuestions, getQuizById, updateQuiz, createNote, updateNote, publishNote, findBySeedKey,
+        createQuiz, saveQuestions, getQuizById, updateQuiz, createNote, updateNote, publishNote,
+        findBySeedKey: findNoteBySeedKey,
         currentUid: currentUser.uid,
         onProgress: (evt) => setLog((l) => [...l, evt]),
       })
       setResult(res)
+      // Tell the auto-import this bundle is in, so it does not run it again.
+      recordSeedSync(modRef.current.seedFingerprint(), res, { auto: false })
     } catch (err) {
       setResult({ error: err?.message || String(err) })
     } finally {
@@ -95,6 +97,12 @@ export function SeedImportPanel() {
                   {summary
                     ? <>This creates <strong>{summary.notes} study notes</strong> + <strong>{summary.quizzes} practice quizzes</strong> ({summary.questions} questions), published for Grade&nbsp;7, plus the Grade&nbsp;4 new-curriculum notes for <strong>teachers only</strong> (learners don't see them yet). Notes already imported are <strong>skipped</strong>, so it's safe to run again.{summary.oldNotes ? <> The {summary.oldNotes} old-style notes are <strong>left as they are</strong>, so notes you took offline stay offline.</> : ''}</>
                     : 'Loading…'}
+                </p>
+              )}
+              {!result && (
+                <p className="mt-3 text-xs text-neutral-500 leading-relaxed">
+                  The app also runs this import by itself when an admin opens it after the notes change, so you rarely need this button.
+                  {lastRun ? <> {lastRun}</> : null}
                 </p>
               )}
 

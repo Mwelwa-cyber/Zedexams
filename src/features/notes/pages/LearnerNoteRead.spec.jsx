@@ -48,9 +48,14 @@ vi.mock('../hooks/useNoteResume', async () => {
 })
 // Paid by default; individual tests flip it to exercise the free preview.
 let mockUnlocked = true
+// Whether the learner's plan opens quizzes (AuthContext's
+// canAccessFullContent). Notes can stay open without it, during the grace
+// days after a plan ends.
+let mockFullAccess = true
+const requestUnlock = vi.fn()
 vi.mock('../../../services/entitlements', () => ({
   useEntitlements: () => ({ planState: { unlocked: mockUnlocked } }),
-  useUnlockFlow: () => ({ requestUnlock: vi.fn(), showsPrice: true }),
+  useUnlockFlow: () => ({ requestUnlock, showsPrice: true }),
 }))
 vi.mock('../components/SaveOfflineButton', () => ({
   SaveOfflineButton: () => null,
@@ -66,7 +71,7 @@ let mockSubjectNotes = []
 let mockCompleted = new Set()
 const nextSubjectNote = vi.fn()
 vi.mock('../../../contexts/AuthContext', () => ({
-  useAuth: () => ({ currentUser: { uid: 'learner-1' } }),
+  useAuth: () => ({ currentUser: { uid: 'learner-1' }, canAccessFullContent: mockFullAccess }),
 }))
 vi.mock('../../../utils/analytics', () => ({ capture: vi.fn() }))
 vi.mock('../lib/firestore', () => ({
@@ -311,5 +316,29 @@ describe('LearnerNoteRead — carry on where you stopped', () => {
     const card = screen.getByTestId('end-quiz')
     expect(card).toHaveTextContent(/you finished this note/i)
     expect(card.querySelector('a')).toHaveAttribute('href', '/quiz/quiz-9')
+  })
+
+  it('offers the plan, not a dead quiz link, when the plan no longer opens quizzes', () => {
+    mockFullAccess = false
+    requestUnlock.mockClear()
+    try {
+      mockNoteState = {
+        note: { ...NOTE, blocks: [...CONJUNCTIONS_BLOCKS, { id: 'qz', type: 'quiz', quizId: 'quiz-9', quizTitle: 'Conjunctions quiz', questionCount: 5 }] },
+        loading: false,
+        error: null,
+      }
+      renderAt('/notes/note-1')
+      fireEvent.click(screen.getByRole('button', { name: /let's begin/i }))
+      fireEvent.click(screen.getByRole('button', { name: /^continue/i }))
+      fireEvent.click(screen.getByRole('button', { name: /^continue/i }))
+      const card = screen.getByTestId('end-quiz')
+      expect(card).toHaveTextContent(/needs an active plan/i)
+      expect(card.querySelector('a[href="/quiz/quiz-9"]')).toBeNull()
+      expect(document.querySelector('a[href="/quiz/quiz-9"]')).toBeNull()
+      fireEvent.click(screen.getByRole('button', { name: /see plans/i }))
+      expect(requestUnlock).toHaveBeenCalledWith('FULL_ACCESS', expect.objectContaining({ noteId: 'note-1' }))
+    } finally {
+      mockFullAccess = true
+    }
   })
 })
