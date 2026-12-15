@@ -265,7 +265,7 @@ describe('Register — teachers (criterion 7)', () => {
     fireEvent.change(screen.getByLabelText(/^password$/i), { target: { value: 'pass123' } })
     fireEvent.change(screen.getByLabelText(/confirm password/i), { target: { value: 'pass123' } })
     fireEvent.change(screen.getByLabelText(/school name/i), { target: { value: 'Lusaka Academy' } })
-    fireEvent.change(screen.getByLabelText(/^subject$/i), { target: { value: 'Mathematics' } })
+    fireEvent.click(screen.getByLabelText(/^mathematics$/i))
     fireEvent.change(screen.getByLabelText(/^province$/i), { target: { value: 'Lusaka' } })
     fireEvent.click(screen.getByRole('button', { name: /request teacher account/i }))
 
@@ -273,6 +273,37 @@ describe('Register — teachers (criterion 7)', () => {
     const extras = mockRegister.mock.calls[0][6]
     expect(extras.ageConfirmed18Plus).toBe(true)
     expect(extras).not.toHaveProperty('dob')
+  })
+
+  it('lets a teacher pick several subjects and keeps the first as the main one', async () => {
+    mockRegister.mockResolvedValue({ user: { uid: 'uid-1' } })
+    mockEnsureUserProfile.mockResolvedValue({ uid: 'uid-1', role: 'teacher' })
+    mount()
+    pickRole('teacher')
+    await waitFor(() => expect(screen.getByLabelText(/full name/i)).toBeInTheDocument())
+    fireEvent.click(screen.getByLabelText(/18 years or older/i))
+    fireEvent.change(screen.getByLabelText(/full name/i), { target: { value: 'T Banda' } })
+    fireEvent.change(screen.getByLabelText(/email address/i), { target: { value: 't@school.com' } })
+    fireEvent.change(screen.getByLabelText(/^password$/i), { target: { value: 'pass123' } })
+    fireEvent.change(screen.getByLabelText(/confirm password/i), { target: { value: 'pass123' } })
+    fireEvent.change(screen.getByLabelText(/school name/i), { target: { value: 'Lusaka Academy' } })
+    fireEvent.change(screen.getByLabelText(/^province$/i), { target: { value: 'Lusaka' } })
+
+    // Nothing ticked: the form asks for a subject and creates no account.
+    fireEvent.click(screen.getByRole('button', { name: /request teacher account/i }))
+    expect(await screen.findByText(/please select a subject/i)).toBeInTheDocument()
+    expect(mockRegister).not.toHaveBeenCalled()
+
+    fireEvent.click(screen.getByLabelText(/^science$/i))
+    fireEvent.click(screen.getByLabelText(/^mathematics$/i))
+    fireEvent.click(screen.getByLabelText(/^history$/i))
+    fireEvent.click(screen.getByLabelText(/^history$/i)) // unticked again
+    fireEvent.click(screen.getByRole('button', { name: /request teacher account/i }))
+
+    await waitFor(() => expect(mockRegister).toHaveBeenCalledTimes(1))
+    const extras = mockRegister.mock.calls[0][6]
+    expect(extras.subjects).toEqual(['Science', 'Mathematics'])
+    expect(extras.subject).toBe('Science')
   })
 })
 

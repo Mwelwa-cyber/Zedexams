@@ -939,6 +939,7 @@
     "test:reading-theme-core": "node src/contexts/readingThemeCore.test.js",
     "test:reading-theme-contrast": "node src/contexts/readingThemeContrast.test.js",
     "test:light-pinned-routes": "node src/contexts/lightPinnedRoutes.test.js",
+    "test:profile-subjects": "node src/utils/profileSubjects.test.js",
     "test:learner-contrast": "node src/shared/styles/learnerThemeContrast.test.js",
     "test:learner-tabs": "node scripts/test-learner-tabs.mjs",
     "test:navbar-audience": "node scripts/test-navbar-audience.mjs",

@@ -26,6 +26,7 @@ import {
 } from './teacherSettingsCore.js'
 import { normalizeSchoolProfile } from './schoolProfile.js'
 import { teachingLanguageLabel } from '../config/zambia.js'
+import { profileSubjects } from './profileSubjects.js'
 
 // The AI Memory "Remember my preferences" toggle gates ALL auto-seeding —
 // when it's off, saved defaults stay saved but stop pre-filling studios.
@@ -155,8 +156,12 @@ export function teachingCounts(userProfile, assignments = null) {
   }
 
   const t = normalizeTeaching(userProfile?.teaching)
+  // Subjects picked at sign-up (users.subjects, or the older single
+  // users.subject) count too, so a new teacher's hero does not read 0.
+  const subjectSet = new Set(t.subjects.map((s) => String(s).toLowerCase()))
+  for (const s of profileSubjects(userProfile)) subjectSet.add(s.toLowerCase())
   return {
     classes: t.streams.length > 0 ? t.streams.length : t.grades.length,
-    subjects: t.subjects.length,
+    subjects: subjectSet.size,
   }
 }
