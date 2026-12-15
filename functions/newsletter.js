@@ -26,15 +26,20 @@
  *     newsletterSignupRateLimit/{ip-day}).
  *   - Email validation: RFC 5321 length + a permissive regex.
  *
- * What's NOT in this PR:
- *   - Double opt-in / confirmation email. The MVP is just a list
- *     builder; double opt-in lands when we pick a sending platform.
- *   - Unsubscribe link. Same — surfaces with the sending platform.
+ * Sending (functions/emailAgent, "Posta"):
+ *   - The daily run drafts a welcome for each subscriber who signed up
+ *     in the last week (kind "newsletterwelcome"). It is never sent by
+ *     Auto: anyone can type any address here, so an admin approves each
+ *     one in /admin/email-drafts.
+ *   - "Write email" → Newsletter subscribers writes to everyone who has
+ *     not unsubscribed, sent on an admin's Approve.
+ *   - Every email has its own unsubscribe link; using it sets
+ *     `unsubscribedAt` here, and nothing more is sent to that address.
+ *   - Still no double opt-in: `confirmed` stays false.
  *
  * Reading / exporting:
- *   - Admin SDK reads the collection from /admin (future feature).
- *   - Manual export: Firebase console → Firestore → newsletterSubscribers
- *     → "Export" or via gcloud firestore export.
+ *   - /admin/email-drafts → "Newsletter subscribers" shows the list
+ *     and downloads it as CSV (admin-only read in firestore.rules).
  */
 
 const {FieldValue, getFirestore} = require("firebase-admin/firestore");

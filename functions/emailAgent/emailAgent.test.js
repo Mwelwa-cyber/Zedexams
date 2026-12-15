@@ -897,6 +897,123 @@ function seed() {
     assert.ok(!Object.keys(late.store.emailDrafts || {}).some((k) => k.startsWith("paymentfixed_")));
   });
 
+  // ── Newsletter subscribers (landing page box → newsletterSubscribers) ──
+
+  const subSeed = () => ({
+    newsletterSubscribers: {
+      "fresh@example.com": {email: "fresh@example.com", source: "marketing-footer", createdAt: ts(1), unsubscribedAt: null},
+      "old@sub.example.com": {email: "old@sub.example.com", source: "marketing-footer", createdAt: ts(40), unsubscribedAt: null},
+      "gone@example.com": {email: "gone@example.com", source: "marketing-footer", createdAt: ts(2), unsubscribedAt: ts(1)},
+    },
+  });
+  const nlFakeRes = () => {
+    const r = {code: 0, body: "", headers: {}};
+    r.set = (k, val) => { r.headers[k] = val; return r; };
+    r.status = (c) => { r.code = c; return r; };
+    r.send = (b) => { r.body = b; return r; };
+    return r;
+  };
+
+  await test("newsletter: a new subscriber gets one welcome draft that waits for Approve, even in Auto", async () => {
+    const db = fakeDb(subSeed());
+    const mailer = fakeMailer();
+    const s = await runEmailDrafter({db, now: NOW, autoSend: true, mailer});
+    const id = core.newsletterWelcomeDraftId("fresh@example.com");
+    const nl = Object.entries(db.store.emailDrafts).filter(([, d]) => d.kind === "newsletterwelcome");
+    assert.deepEqual(nl.map(([k]) => k), [id], "only the new one; not an old or an unsubscribed one");
+    const d = db.store.emailDrafts[id];
+    assert.equal(d.status, "pending");
+    assert.equal(d.mode, "manual");
+    assert.equal(d.to, "fresh@example.com");
+    assert.equal(d.sendTo, "subscriber");
+    assert.equal(d.uid, undefined, "a subscriber may have no account");
+    assert.equal(mailer.sent.length, 0, "Auto never sends a newsletter welcome");
+    assert.equal(s.sent, 0);
+    const s2 = await runEmailDrafter({db, now: NOW, autoSend: false, mailer: null});
+    assert.equal(s2.drafted, 0);
+    assert.equal(s2.alreadyDrafted, 1);
+    // Auto refuses it at send time too.
+    const auto = await sendDraft({db, id, mailer, approvedBy: "auto"});
+    assert.equal(auto.status, "refused");
+    assert.equal(auto.reason, "needs-approve");
+  });
+
+  await test("newsletter: Approve sends the welcome with a subscriber footer, and its link takes them off the list", async () => {
+    const db = fakeDb(subSeed());
+    await runEmailDrafter({db, now: NOW, autoSend: false, mailer: null});
+    const id = core.newsletterWelcomeDraftId("fresh@example.com");
+    const mailer = fakeMailer();
+    const r = await sendDraft({db, id, mailer, approvedBy: "admin1"});
+    assert.equal(r.status, "sent");
+    assert.equal(mailer.sent.length, 1);
+    const msg = mailer.sent[0];
+    assert.equal(msg.to, "fresh@example.com");
+    assert.match(msg.text, /signed up for ZedExams news/);
+    assert.ok(msg.headers["List-Unsubscribe"]);
+    const token = db.store.emailDrafts[id].unsubscribeToken;
+    assert.equal(db.store.emailUnsubscribe[token].subscriberEmail, "fresh@example.com");
+    assert.equal(db.store.emailUnsubscribe[token].uid, undefined);
+
+    const getRes = nlFakeRes();
+    await handleUnsubscribe({method: "GET", query: {t: token}, headers: {}}, getRes, db);
+    assert.equal(getRes.code, 200);
+    assert.ok(!db.store.newsletterSubscribers["fresh@example.com"].unsubscribedAt, "a GET must not unsubscribe");
+    const postRes = nlFakeRes();
+    await handleUnsubscribe({method: "POST", query: {}, body: {t: token}, headers: {}}, postRes, db);
+    assert.equal(postRes.code, 200);
+    assert.ok(db.store.newsletterSubscribers["fresh@example.com"].unsubscribedAt);
+    assert.deepEqual(db.store.users || {}, {}, "no account is created or touched");
+
+    // A list entry deleted since is not brought back.
+    delete db.store.newsletterSubscribers["fresh@example.com"];
+    const again = nlFakeRes();
+    await handleUnsubscribe({method: "POST", query: {}, body: {t: token}, headers: {}}, again, db);
+    assert.equal(again.code, 200);
+    assert.equal(db.store.newsletterSubscribers["fresh@example.com"], undefined);
+  });
+
+  await test("newsletter: someone who unsubscribed before Approve is skipped, not emailed", async () => {
+    const db = fakeDb(subSeed());
+    await runEmailDrafter({db, now: NOW, autoSend: false, mailer: null});
+    const id = core.newsletterWelcomeDraftId("fresh@example.com");
+    db.store.newsletterSubscribers["fresh@example.com"].unsubscribedAt = ts(0);
+    const mailer = fakeMailer();
+    const r = await sendDraft({db, id, mailer, approvedBy: "admin1"});
+    assert.equal(r.status, "skipped");
+    assert.equal(r.reason, "unsubscribed");
+    assert.equal(mailer.sent.length, 0);
+  });
+
+  await test("newsletter: an email to all subscribers waits for Approve, then reaches only those still subscribed", async () => {
+    const db = fakeDb(subSeed());
+    const counted = _internal.countGroup(await _internal.loadGroup(db,
+        core.normalizeAudience({type: "group", group: "newsletter"}).audience));
+    assert.deepEqual(counted, {inGroup: 3, canEmail: 2, leftOut: {unsubscribed: 1}});
+
+    const r = await composeEmail({db, actor: ADMIN, data: {
+      audience: {type: "group", group: "newsletter"}, subject: "New Grade 7 past papers", text: "Hello,\n\nNew papers are up."}});
+    assert.equal(r.ok, true);
+    assert.equal(r.recipients, 2);
+    const d = db.store.emailDrafts[r.id];
+    assert.equal(d.status, "pending");
+    assert.equal(d.to, "Newsletter subscribers");
+    assert.equal(d.sendTo, "subscriber");
+
+    // Someone unsubscribes after it was written, before it is sent.
+    db.store.newsletterSubscribers["old@sub.example.com"].unsubscribedAt = ts(0);
+    const mailer = fakeMailer();
+    const res = await approveDraft({db, id: r.id, mailer, approvedBy: "admin1"});
+    assert.equal(res.status, "sent");
+    assert.deepEqual(mailer.sent.map((m) => m.to), ["fresh@example.com"]);
+    assert.match(mailer.sent[0].text, /signed up for ZedExams news/);
+    const tok = Object.values(db.store.emailUnsubscribe);
+    assert.deepEqual(tok.map((t) => t.subscriberEmail), ["fresh@example.com"]);
+    // A second press emails nobody twice.
+    const again = await approveDraft({db, id: r.id, mailer, approvedBy: "admin1"});
+    assert.equal(again.status, "refused");
+    assert.equal(mailer.sent.length, 1);
+  });
+
   console.log(`\n${passed} passed`);
 })().catch((err) => {
   console.error(err);
