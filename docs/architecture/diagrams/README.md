@@ -18,7 +18,7 @@ All architecture diagrams are authored as **inline Mermaid** in the document tha
 | 10 | Syllabus data flow | [`06-curriculum-architecture.md`](../06-curriculum-architecture.md#f-topics--subtopics--outcomes) + [`20`](../20-change-impact-register.md) (Syllabus parser row) |
 | 11 | Lesson Plan Studio flow | [`08-studio-flows.md`](../08-studio-flows.md#generic-studio-sequence) (+ per-studio table) |
 | 12 | Schemes of Work Studio flow | [`08-studio-flows.md`](../08-studio-flows.md#per-studio-specifics) |
-| 13 | Weekly Focus (Forecast) Studio flow | [`08-studio-flows.md`](../08-studio-flows.md#per-studio-specifics) |
+| 13 | Weekly Forecast Studio flow | [`08-studio-flows.md`](../08-studio-flows.md#per-studio-specifics) |
 | 14 | Test Studio flow | [`08-studio-flows.md`](../08-studio-flows.md#per-studio-specifics) |
 | 15 | Exam Studio flow | [`08-studio-flows.md`](../08-studio-flows.md#per-studio-specifics) |
 | 16 | Quiz Studio flow | [`08-studio-flows.md`](../08-studio-flows.md#per-studio-specifics) + [`05`](../05-component-dependencies.md) |

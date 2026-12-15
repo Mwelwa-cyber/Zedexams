@@ -17,7 +17,7 @@
  *      step per content section, then a final "formatting" step.
  *   3. `TOOL_SECTION_CONFIG` — per-tool ordering / labels / icons / skip lists so
  *      the same generic machinery reads well for notes, worksheets, lesson
- *      plans, rubrics, schemes, flashcards, homework, exams and weekly focus.
+ *      plans, rubrics, schemes, flashcards, homework, exams and weekly forecast.
  *
  * The canvas never invents content: it only ever reveals what the model already
  * returned. The reveal is paced client-side (the generators return the whole

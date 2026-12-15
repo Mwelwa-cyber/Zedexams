@@ -39,7 +39,7 @@ const ACTIONS = [
     key: 'weekly_focus',
     img: iconWeeklyForecast,
     tone: 'violet',
-    title: 'Weekly Focus',
+    title: 'Weekly Forecast',
     text: 'Prepare the teaching week from your Scheme of Work and timetable.',
     to: '/teacher/generate/weekly-forecast',
   },

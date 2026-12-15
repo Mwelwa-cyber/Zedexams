@@ -31,14 +31,14 @@ describe('StudioNextSteps', () => {
     renderPanel({
       context: 'scheme-of-work',
       actions: [
-        { key: 'weekly-focus', label: 'Create Weekly Focus from this scheme', to: '/teacher/generate/weekly-forecast?schemeId=abc' },
+        { key: 'weekly-focus', label: 'Create Weekly Forecast from this scheme', to: '/teacher/generate/weekly-forecast?schemeId=abc' },
         { key: 'later', label: 'Save and return later', to: '/teacher' },
       ],
       facts: ['Questions saved to your Question Bank'],
     })
     expect(screen.getByText('What would you like to do next?')).toBeInTheDocument()
     expect(screen.getByText(/questions saved to your question bank/i)).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: /create weekly focus from this scheme/i }))
+    expect(screen.getByRole('link', { name: /create weekly forecast from this scheme/i }))
       .toHaveAttribute('href', '/teacher/generate/weekly-forecast?schemeId=abc')
     expect(screen.getByRole('link', { name: /save and return later/i }))
       .toHaveAttribute('href', '/teacher')

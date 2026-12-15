@@ -1,5 +1,5 @@
 /**
- * AI suggestion assistant for the Weekly Focus studio's Teacher's / Learner's
+ * AI suggestion assistant for the Weekly Forecast studio's Teacher's / Learner's
  * resources. Given the grade, subject, topic and (optional) sub-topic, asks
  * Gemini (via Firebase AI Logic) for a short list of practical, locally
  * realistic teaching/learning materials a Zambian CBC classroom can use —

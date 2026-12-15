@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /* global console, process */
 /**
- * Unit tests for the Weekly Focus planner (src/utils/weeklyFocusPlanner.js):
+ * Unit tests for the Weekly Forecast planner (src/utils/weeklyFocusPlanner.js):
  * timetable→schedule derivation, syllabus topic catalogue, per-topic field
  * auto-fill (with module fallback flag), and the forecast alerts.
  *

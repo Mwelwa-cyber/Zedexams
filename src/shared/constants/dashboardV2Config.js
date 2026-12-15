@@ -58,7 +58,7 @@ export const TEACHER_NAV_GROUPS = [
     items: [
       { id: 'lesson-plan', label: 'Lesson Plans', icon: NotebookPen, to: '/teacher/lesson-plans/new', activePrefix: '/teacher/lesson-plans' },
       { id: 'schemes', label: 'Schemes of Work', icon: CalendarRange, to: '/teacher/generate/scheme-of-work' },
-      { id: 'weekly-focus', label: 'Weekly Focus', icon: ClipboardList, to: '/teacher/generate/weekly-forecast' },
+      { id: 'weekly-focus', label: 'Weekly Forecast', icon: ClipboardList, to: '/teacher/generate/weekly-forecast' },
       { id: 'record-of-work', label: 'Record of Work', icon: ChartNoAxesColumnIncreasing, to: '/teacher/generate/record-of-work' },
     ],
   },
@@ -109,7 +109,7 @@ export const TEACHER_NAV_GROUPS = [
 export const CANONICAL_TOOL_LABELS = {
   '/teacher/lesson-plans/new': 'Lesson Plans',
   '/teacher/generate/scheme-of-work': 'Schemes of Work',
-  '/teacher/generate/weekly-forecast': 'Weekly Focus',
+  '/teacher/generate/weekly-forecast': 'Weekly Forecast',
   '/teacher/generate/record-of-work': 'Record of Work',
   '/teacher/library': 'My Library',
   '/teacher/assessment-papers': 'Assessments',
@@ -165,7 +165,7 @@ export const QUICK_CREATE_TILES = [
   },
   {
     id: 'weekly-focus',
-    title: 'Weekly Focus',
+    title: 'Weekly Forecast',
     description: 'Prepare the week from your Scheme of Work and timetable.',
     icon: CalendarRange,
     to: '/teacher/generate/weekly-forecast',
@@ -209,7 +209,7 @@ export const WORKSPACE_TILES = [
   },
   {
     id: 'weekly-focus',
-    title: 'Weekly Focus',
+    title: 'Weekly Forecast',
     description: 'Plan the week day by day from your scheme, syllabus and timetable.',
     countKey: 'weekly_forecast',
     icon: ClipboardList,
@@ -266,7 +266,7 @@ export const WORKSPACE_EXPANDABLE = [
 export const ALL_TOOLS = [
   { id: 'lesson-plan', label: 'Lesson Plans', icon: NotebookPen, to: '/teacher/lesson-plans/new' },
   { id: 'scheme-of-work', label: 'Schemes of Work', icon: CalendarRange, to: '/teacher/generate/scheme-of-work' },
-  { id: 'weekly-focus', label: 'Weekly Focus', icon: ClipboardList, to: '/teacher/generate/weekly-forecast' },
+  { id: 'weekly-focus', label: 'Weekly Forecast', icon: ClipboardList, to: '/teacher/generate/weekly-forecast' },
   { id: 'record-of-work', label: 'Record of Work', icon: ChartNoAxesColumnIncreasing, to: '/teacher/generate/record-of-work' },
   { id: 'worksheet', label: 'Worksheets', icon: Files, to: '/teacher/generate/worksheet' },
   { id: 'homework', label: 'Homework', icon: BookOpenCheck, to: '/teacher/generate/homework' },

@@ -29,7 +29,7 @@ const allItems = (groups) => groups.flatMap((g) => g.items)
    thing under test cannot fail. */
 const CANONICAL_MENU = [
   ['root', null, ['Dashboard']],
-  ['create', 'Create', ['Lesson Plans', 'Schemes of Work', 'Weekly Focus', 'Record of Work']],
+  ['create', 'Create', ['Lesson Plans', 'Schemes of Work', 'Weekly Forecast', 'Record of Work']],
   ['manage', 'Manage', [
     'My Library', 'Assessments', 'Notes & Guides', 'Class List', 'Class Register',
     'Syllabi Studio', 'Curriculum', 'School Calendar',

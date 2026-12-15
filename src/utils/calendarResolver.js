@@ -176,7 +176,7 @@ export function isTermBreak(dateLike) {
 /**
  * A day on which no teaching happens: a term break, a non-teaching weekday
  * (weekend by default), or a public holiday. Used to exclude closed days from
- * Weekly Focus / lesson-date pickers (sections 18–19). Pass a `teachingDays`
+ * Weekly Forecast / lesson-date pickers (sections 18–19). Pass a `teachingDays`
  * override for a future Saturday-teaching school.
  */
 export function isNonTeachingDay(dateLike, teachingDays = DEFAULT_TEACHING_DAYS) {
@@ -268,7 +268,7 @@ export function isContextUsable(context) {
  * NON-EMPTY id we don't recognise is 'unavailable'.
  *
  * `referenceDate` is the date to resolve the term/week for — a Lesson Plan's
- * planned date, a Weekly Focus week, a historical Record of Work, etc. It
+ * planned date, a Weekly Forecast week, a historical Record of Work, etc. It
  * defaults to today ONLY when no date is supplied, so a consumer resolving a
  * document for another date never accidentally gets "today". (`date` is kept as
  * a backwards-compatible alias.)

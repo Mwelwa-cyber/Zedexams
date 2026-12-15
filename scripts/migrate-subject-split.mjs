@@ -28,7 +28,7 @@
  *   AI generations       aiGenerations/{id}                (inputs.subject)
  *   schemes of work      aiGenerations/{id} tool=scheme_of_work
  *   lesson plans         aiGenerations/{id} tool=lesson_plan
- *   weekly focus         aiGenerations/{id} tool=weekly_forecast
+ *   weekly forecast         aiGenerations/{id} tool=weekly_forecast
  *   topic references     questionBank/{id}, quizzes/{id}
  *   teacher assignments  teacherProfiles/{uid}/teachingAssignments/{id}
  *   syllabus selections  teacherProfiles/{uid}          (default/current pick)
@@ -94,7 +94,7 @@ function loadTopicIndex() {
 /**
  * `subjectPath` is where the subject key lives; `groupBy` splits the report for
  * collections that hold several families (aiGenerations holds schemes of work,
- * lesson plans and weekly focus alongside everything else).
+ * lesson plans and weekly forecast alongside everything else).
  */
 const FAMILIES = [
   { id: 'assessments', label: 'Saved assessments', collection: 'assessments', subjectPath: 'subject' },

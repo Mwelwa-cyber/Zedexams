@@ -102,7 +102,7 @@ export const TEACHER_STUDIOS = [
   },
   {
     id: 'weekly-focus',
-    title: 'Weekly Focus',
+    title: 'Weekly Forecast',
     description: 'Plan the week day by day from your scheme, syllabus and timetable.',
     route: '/teacher/generate/weekly-forecast',
     savedWorkTo: '/teacher/library?type=weekly_forecasts',

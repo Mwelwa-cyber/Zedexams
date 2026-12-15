@@ -86,7 +86,7 @@ export function initialsOf(displayName) {
 export const TOOL_LABELS = {
   lesson_plan: 'Lesson Plan',
   scheme_of_work: 'Scheme of Work',
-  weekly_forecast: 'Weekly Focus',
+  weekly_forecast: 'Weekly Forecast',
   worksheet: 'Worksheet',
   flashcards: 'Flashcards',
   rubric: 'Rubric',
