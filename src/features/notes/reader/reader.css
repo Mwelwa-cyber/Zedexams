@@ -666,15 +666,29 @@
    word stays readable in every theme. */
 ::highlight(zx-read-along) { background-color: #ffe27a; color: #1d1f3a; }
 .lhx-listen-btn {
-  display: flex; align-items: center; justify-content: center; gap: 10px;
-  margin-top: 10px; min-height: 48px; text-align: left;
+  display: flex; align-items: center; justify-content: flex-start; gap: 14px;
+  margin-top: 12px; min-height: 68px; padding: 10px 16px; text-align: left;
 }
+/* Off: a full-width white bar with a purple outline and a big speaker,
+   so it is easy to spot; on is the filled purple bar below. */
+.lhx .lhx-listen-btn.lhx-btn-soft {
+  background: var(--lhx-card); color: var(--lhx-indigo2);
+  border: 2px solid var(--lhx-indigo2); border-radius: 18px;
+  box-shadow: 0 4px 14px rgba(43, 45, 81, 0.12);
+}
+.lhx-listen-btn .lhx-listen-icon {
+  font-size: 26px; width: 46px; height: 46px; flex-shrink: 0;
+  display: grid; place-items: center; border-radius: 50%;
+  background: var(--lhx-indigo2); color: var(--lhx-on-brand);
+}
+.lhx-listen-btn .lhx-listen-text b { font-size: 17px; }
+.lhx-listen-btn .lhx-listen-text small { font-size: 12.5px; color: var(--lhx-muted); opacity: 1; }
 .lhx-listen-icon { font-size: 20px; line-height: 1; }
 /* Coming back part-way: "Listen on" from their section, and beside it a
    way back to the start. */
-.lhx-listen-pair { display: flex; gap: 8px; align-items: stretch; margin-top: 10px; }
-.lhx-listen-pair .lhx-listen-btn { flex: 1; min-width: 0; margin-top: 0; }
-.lhx-listen-top { flex: 0 0 auto; max-width: 42%; min-height: 48px; font-size: 12.5px; line-height: 1.2; padding: 6px 10px; }
+.lhx-listen-pair { display: flex; flex-direction: column; gap: 8px; margin-top: 12px; }
+.lhx-listen-pair .lhx-listen-btn { margin-top: 0; }
+.lhx-listen-top { align-self: flex-start; min-height: 40px; font-size: 13px; line-height: 1.2; padding: 6px 14px; }
 .lhx-note-hint.lhx-listen-tip { margin: 8px 0 8px; font-weight: 700; color: var(--lhx-muted); }
 .lhx-listen-state {
   display: inline-block; margin-left: 8px; padding: 1px 7px; border-radius: 999px;

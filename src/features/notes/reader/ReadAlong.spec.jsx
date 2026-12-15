@@ -253,7 +253,7 @@ describe('Listen carries on where the learner is, and reads from a tapped word',
 
   it('a new learner just gets Listen, from the start', () => {
     setup({}, '/notes/audio/fresh.words.json')
-    expect(screen.getByTestId('listen-btn')).toHaveTextContent('Listen')
+    expect(screen.getByTestId('listen-btn')).toHaveTextContent('Tap to listen with Chinasa')
     expect(screen.queryByTestId('listen-top')).toBeNull()
   })
 

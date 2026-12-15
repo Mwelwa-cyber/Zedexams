@@ -437,7 +437,7 @@ export default function ReadAlong({ reading, getRoots, onMissing, onLeaveCard, s
             <button type="button" className="lhx-btn lhx-btn-soft lhx-btn-block lhx-listen-btn" onClick={play} data-testid="listen-btn">
               <span className="lhx-listen-icon" aria-hidden="true">🔊</span>
               <span className="lhx-listen-text">
-                <b>{resumeLabel ? 'Carry on listening' : 'Listen'}<span className="lhx-listen-state">OFF</span></b>
+                <b>{resumeLabel ? 'Carry on listening' : `Tap to listen with ${reading.voice || 'the reading'}`}<span className="lhx-listen-state">OFF</span></b>
                 {resumeLabel ? <small>From: {resumeLabel}</small> : sub && <small>{sub}</small>}
               </span>
             </button>
