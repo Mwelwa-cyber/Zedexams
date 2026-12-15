@@ -10,12 +10,14 @@
  * the live /teacher dashboard, sharing DashboardView + dashboardV2.css — over
  * the full viewport matrix, asserting at each size:
  *
- *   < 768px   mobile IA only: NO desktop sidebar in layout, floating dock +
- *             Quick Create button + compact header visible, content starts
- *             at the 16px page padding (not after a sidebar offset), key
- *             surfaces (hero, checklist, recently-used tiles, All Teacher
- *             Tools card) fully inside the viewport, content clears the
- *             floating dock, no horizontal overflow.
+ *   < 768px   mobile IA only: NO desktop sidebar in layout, full-width
+ *             five-item dock (no Quick Create button) + compact header
+ *             visible, content starts at the 16px page padding (not after a
+ *             sidebar offset), key surfaces (greeting, plan pill, This week
+ *             bar, All Teacher Tools panels and every tool card) fully inside
+ *             the viewport, no tool taken off the teacher tools in the
+ *             panels, content clears the floating dock, no horizontal
+ *             overflow.
  *   768–1023  desktop DOM with the compact icon rail only (≤100px), main
  *             content ≥620px, no mobile bottom nav.
  *   ≥ 1024px  full desktop sidebar, no mobile chrome.
@@ -88,14 +90,15 @@ function snapshotPage() {
   const sidebar = document.querySelector('.tdv2-sidebar')
   const dockBar = document.querySelector('.tdv2m-dockbar')
   const dockPlus = document.querySelector('.tdv2m-dock-plus')
+  const dockItems = [...document.querySelectorAll('.tdv2m-dock-item')]
   const header = document.querySelector('.tdv2m-header')
   const mobileContent = document.querySelector('.tdv2m-content')
   const desktopMain = document.querySelector('.tdv2-main')
-  const hero = document.querySelector('.tdv2m-hero') || document.querySelector('.tdv2-hero')
-  const planPill = document.querySelector('.tdv2m-plan-pill')
-  const checklist = document.querySelector('.tdv2m-check')
-  const allTools = document.querySelector('.tdv2m-alltools')
-  const tiles = [...document.querySelectorAll('.tdv2m-recent-tool')]
+  const greeting = document.querySelector('.tdv2m-greet')
+  const planPill = document.querySelector('.tdv2m-greet-pill')
+  const weekBar = document.querySelector('.tdv2m-week-bar')
+  const allTools = document.querySelector('.tdv2m-alltools-list')
+  const tiles = allTools ? [...allTools.querySelectorAll('.tdv2m-tool-grid a')] : []
   return {
     viewportWidth: doc.clientWidth,
     overflowPx: doc.scrollWidth - doc.clientWidth,
@@ -103,18 +106,22 @@ function snapshotPage() {
     sidebarWidth: sidebar ? sidebar.getBoundingClientRect().width : 0,
     bottomNavInLayout: inLayout(dockBar),
     bottomNavHeight: dockBar ? dockBar.getBoundingClientRect().height : null,
-    dockPlusRect: rect(dockPlus),
+    dockPlusInLayout: inLayout(dockPlus),
+    dockItemRects: dockItems.map((d) => {
+      const r = d.getBoundingClientRect()
+      return { left: r.left, right: r.right, width: r.width, height: r.height }
+    }),
     headerInLayout: inLayout(header),
     mobileContentRect: rect(mobileContent),
     mobileContentPadBottom: mobileContent?.parentElement
       ? parseFloat(getComputedStyle(mobileContent.parentElement).paddingBottom)
       : null,
     desktopMainRect: rect(desktopMain),
-    heroRect: rect(hero),
-    heroHeight: hero ? hero.getBoundingClientRect().height : null,
+    greetingRect: rect(greeting),
     planPillRect: rect(planPill),
-    checklistRect: rect(checklist),
+    weekBarRect: rect(weekBar),
     allToolsRect: rect(allTools),
+    allToolsText: allTools ? allTools.innerText : '',
     tileRects: tiles.map((t) => {
       const r = t.getBoundingClientRect()
       return { left: r.left, right: r.right, width: r.width }
@@ -151,30 +158,32 @@ function checkSnapshot(snap, { width, kind }, problems) {
       if (c.right > vw + 1) problems.push(`content right edge ${Math.round(c.right)}px past viewport`)
     }
     for (const [name, r] of [
-      ['greeting hero', snap.heroRect],
+      ['greeting', snap.greetingRect],
       ['plan pill', snap.planPillRect],
-      ['weekly checklist', snap.checklistRect],
-      ['All Teacher Tools card', snap.allToolsRect],
-      ['Quick Create button', snap.dockPlusRect],
+      ['This week bar', snap.weekBarRect],
+      ['All Teacher Tools panels', snap.allToolsRect],
     ]) {
       if (!r) problems.push(`${name} not found`)
       else if (r.right > vw + 1 || r.left < -1) {
         problems.push(`${name} clipped (left ${Math.round(r.left)}, right ${Math.round(r.right)}, viewport ${vw})`)
       }
     }
-    // Hero stays compact — the design targets ~220–260px.
-    if (snap.heroHeight != null && snap.heroHeight > 300) {
-      problems.push(`hero ${Math.round(snap.heroHeight)}px tall — expected a compact (~220–260px) hero`)
+    // The orange Quick Create button is gone; the dock is five real targets.
+    if (snap.dockPlusInLayout) problems.push('Quick Create button still in the dock')
+    if (snap.dockItemRects.length !== 5) problems.push(`${snap.dockItemRects.length} dock items — expected 5`)
+    for (const r of snap.dockItemRects) {
+      if (r.height < 44) problems.push(`dock item only ${Math.round(r.height)}px tall (<44px)`)
+      if (r.right > vw + 1 || r.left < -1) problems.push(`dock item clipped at ${Math.round(r.left)}–${Math.round(r.right)}px`)
     }
-    // The Quick Create button must be a real touch target.
-    if (snap.dockPlusRect && snap.dockPlusRect.width < 44) {
-      problems.push(`Quick Create button only ${Math.round(snap.dockPlusRect.width)}px wide (<44px)`)
-    }
-    // Recently-used tools: up to four tiles, four per row, none clipped.
-    if (snap.tileRects.length === 0) problems.push('recently-used tool tiles not found')
-    if (snap.tileRects.length > 4) problems.push(`${snap.tileRects.length} recently-used tiles — max is 4`)
+    // Every tool card on the front page, none clipped.
+    if (snap.tileRects.length < 10) problems.push(`only ${snap.tileRects.length} tool cards on the front page`)
     for (const r of snap.tileRects) {
-      if (r.right > vw + 1) problems.push(`recently-used tile clipped at ${Math.round(r.right)}px`)
+      if (r.right > vw + 1 || r.left < -1) problems.push(`tool card clipped at ${Math.round(r.left)}–${Math.round(r.right)}px`)
+    }
+    // Tools taken off the teacher tools (and admin-only Visual Studio) must
+    // not reappear on the phone front page.
+    for (const gone of ['Flashcards', 'Notes Studio', 'Homework Studio', 'Worksheets', 'Visual Studio']) {
+      if (snap.allToolsText.includes(gone)) problems.push(`"${gone}" still shows in the tool panels`)
     }
     // Content must clear the floating dock: the page's bottom padding
     // covers the dock's on-screen height plus 16px breathing room.

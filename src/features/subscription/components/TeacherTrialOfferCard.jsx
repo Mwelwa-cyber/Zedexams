@@ -46,12 +46,17 @@ function formatExpiry(expiryMs) {
  *     deliberately the same presentation for both, since they are the same
  *     entitlement (teacherPlan: 'trial' + teacherTrialEndsAt) under the hood.
  *
+ * `compact` (the phone dashboard) draws the ACTIVE body as one short row —
+ * days left and Upgrade — instead of the full card, so a running trial does
+ * not push the teacher's tools a screen down. The offer body is unchanged:
+ * it is a decision the teacher has not made yet.
+ *
  * Renders nothing for every other teacher, and nothing at all for a
  * non-teacher. Mounted on the teacher dashboard (dismissible) and on My
  * Subscription (dismissible=false — a page the teacher navigated to on
  * purpose is not a place to hide things from them).
  */
-export default function TeacherTrialOfferCard({ dismissible = true, hideActive = false, className = '' }) {
+export default function TeacherTrialOfferCard({ dismissible = true, hideActive = false, compact = false, className = '' }) {
   const { userProfile } = useAuth()
   const navigate = useNavigate()
 
@@ -123,6 +128,34 @@ export default function TeacherTrialOfferCard({ dismissible = true, hideActive =
     const liveExpiryMs = toDate(userProfile.teacherTrialEndsAt)?.getTime()
     const effectiveExpiryMs = Number.isFinite(liveExpiryMs) ? liveExpiryMs : justActivated?.teacherTrialEndsAtMs
     const remaining = daysLeft(effectiveExpiryMs)
+    const remainingLabel = remaining != null
+      ? `${remaining} day${remaining === 1 ? '' : 's'} left`
+      : 'Trial active'
+
+    if (compact) {
+      return (
+        <section
+          role="status"
+          aria-label="Teacher Pro trial"
+          className={`flex items-center gap-3 rounded-2xl border border-[#F0D8C4] bg-[#FFF4ED] px-3.5 py-2.5 ${className}`}
+        >
+          <span className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-xl bg-[#C65A24] text-white">
+            <Icon as={Sparkles} size="sm" strokeWidth={2.1} />
+          </span>
+          <span className="min-w-0 flex-1">
+            <span className="block text-[11px] font-black uppercase tracking-widest text-[#C65A24]">Teacher Pro Trial</span>
+            <span className="block truncate text-sm font-black text-slate-900">{remainingLabel}</span>
+          </span>
+          <button
+            type="button"
+            onClick={() => navigate('/teacher/subscription')}
+            className="inline-flex min-h-[40px] flex-shrink-0 items-center rounded-xl bg-[#C65A24] px-3.5 text-sm font-black text-white transition-colors hover:bg-[#B14F1E]"
+          >
+            Upgrade
+          </button>
+        </section>
+      )
+    }
 
     return (
       <section
@@ -138,11 +171,7 @@ export default function TeacherTrialOfferCard({ dismissible = true, hideActive =
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="min-w-0">
             <p className="text-xs font-black uppercase tracking-widest text-[#C65A24]">Teacher Pro Trial</p>
-            <h2 className="mt-1 text-xl font-black text-slate-900">
-              {remaining != null
-                ? `${remaining} day${remaining === 1 ? '' : 's'} left`
-                : 'Trial active'}
-            </h2>
+            <h2 className="mt-1 text-xl font-black text-slate-900">{remainingLabel}</h2>
             {effectiveExpiryMs != null && (
               <p className="mt-1 text-sm font-bold text-slate-600">
                 Ends {formatExpiry(effectiveExpiryMs)}

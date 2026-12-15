@@ -1,8 +1,8 @@
 /**
  * The ONE binding between `src/config/studioAvailability.js` and React.
  *
- * It supplies the decision's single input — the live `settings/global`
- * feature flags — and contains no condition of its own, deliberately: the
+ * It supplies the decision's inputs — the live `settings/global`
+ * feature flags and whether the viewer is an admin — and contains no condition of its own, deliberately: the
  * moment a component starts deciding for itself which studios exist, there
  * are two answers and the flag can no longer be trusted to hide the studio
  * everywhere. Same split as `useAssessmentEngineFlag` over
@@ -28,17 +28,24 @@ import {
   retiredLabelForTool as retiredLabelFor,
 } from '../config/studioAvailability'
 
-export function useStudioAvailability() {
+export function useStudioAvailability({ isAdmin: viewerIsAdmin = false } = {}) {
   const { settings, live } = usePlatformSettings()
   const featureFlags = live === false ? undefined : settings?.featureFlags
+  // The viewer's role, read only by the admin-only studio (Visual Studio).
+  // Passed in by the caller (which already reads useAuth), so a surface that
+  // does not say is a teacher's surface and keeps the studio hidden.
+  const isAdmin = viewerIsAdmin === true
 
-  return useMemo(() => ({
-    featureFlags,
-    isAvailable: (tool) => isToolAvailableFor(tool, featureFlags),
-    isRouteAvailable: (to) => isRouteAvailableFor(to, featureFlags),
-    filterEntries: (items, key = 'to') => filterAvailableEntries(items, featureFlags, key),
-    retiredLabel: (tool) => retiredLabelFor(tool, featureFlags),
-  }), [featureFlags])
+  return useMemo(() => {
+    const viewer = { isAdmin }
+    return {
+      featureFlags,
+      isAvailable: (tool) => isToolAvailableFor(tool, featureFlags, viewer),
+      isRouteAvailable: (to) => isRouteAvailableFor(to, featureFlags, viewer),
+      filterEntries: (items, key = 'to') => filterAvailableEntries(items, featureFlags, key, viewer),
+      retiredLabel: (tool) => retiredLabelFor(tool, featureFlags, viewer),
+    }
+  }, [featureFlags, isAdmin])
 }
 
 export default useStudioAvailability

@@ -16,27 +16,19 @@
  * to draw a bottom bar.
  *
  * The cut was mechanical rather than judged: the two halves referenced NOTHING
- * of each other. `MobileBottomNav -> QuickCreateSheet` is entirely inside this
- * file, and the page half's four components are entirely inside that one.
- *
- * `QuickCreateSheet` stays unexported — `MobileBottomNav` is its only caller,
- * exactly as before.
+ * of each other.
  */
 
 import { useEffect, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
-import { Bell, ChevronUp, CircleHelp, CreditCard, FolderOpen, Home, ListChecks, LogOut, Menu, MessageSquare, Moon, Plus, Settings, Sun, UserRound, UsersRound, X } from 'lucide-react'
+import { Bell, CalendarDays, ChevronUp, CircleHelp, CreditCard, FolderOpen, Home, ListChecks, LogOut, Menu, MessageSquare, Moon, Settings, Sun, UserRound, UsersRound, X } from 'lucide-react'
 import { useNotifications } from '../../../contexts/NotificationContext'
 import useHideOnScroll from '../../../hooks/useHideOnScroll'
 import { NotificationCenter } from '../../notifications'
-import BottomSheet from '../../../shared/components/BottomSheet'
-import GlassToolTile from '../../../shared/components/GlassToolTile'
-import { TEACHER_NAV_GROUPS, canonicalToolLabel } from '../../../shared/constants/dashboardV2Config'
+import { TEACHER_NAV_GROUPS } from '../../../shared/constants/dashboardV2Config'
 import { buildActiveMatcher } from '../lib/teacherNavActive'
 import { confirmShellNavigation } from '../../../shared/utils/shellNavGuardCore'
 import { formatUnreadBadge } from '../../../shared/utils/unreadBadgeCore'
-import { STUDIO_BY_ID } from '../../../shared/constants/teacherStudios'
-import useStudioAvailability from '../../../hooks/useStudioAvailability'
 
 const LOGO_WEBP = '/zedexams-logo.webp?v=2'
 const LOGO_PNG = '/zedexams-logo.png?v=5'
@@ -47,22 +39,8 @@ const BOTTOM_NAV = [
   { id: 'register', label: 'Register', icon: UsersRound, to: '/teacher/attendance' },
   { id: 'library', label: 'Library', icon: FolderOpen, to: '/teacher/library' },
   { id: 'assessments', label: 'Assessments', icon: ListChecks, to: '/teacher/assessment-papers' },
+  { id: 'calendar', label: 'Calendar', icon: CalendarDays, to: '/teacher/calendar' },
 ]
-/** Quick Create — the four fastest studios; routes are the canonical ones.
-    Labels come from CANONICAL_TOOL_LABELS so this sheet cannot call a tool
-    something the sidebar doesn't (it used to say "Test Paper").
-
-    Five are declared and four are shown, for the same reason as the desktop
-    tiles: Worksheets is withdrawn behind a flag and Homework — the practice
-    surface in the meantime — takes the freed slot rather than leaving one. */
-const QUICK_CREATE_COUNT = 4
-const QUICK_CREATE = [
-  { id: 'lesson-plans', to: '/teacher/lesson-plans/new' },
-  { id: 'worksheets', to: '/teacher/generate/worksheet' },
-  { id: 'assessment-papers', to: '/teacher/assessment-papers/new' },
-  { id: 'weekly-focus', to: '/teacher/generate/weekly-forecast' },
-  { id: 'homework', to: '/teacher/generate/homework' },
-].map((tile) => ({ ...tile, label: canonicalToolLabel(tile.to) }))
 const ACCOUNT_ITEMS = [
   { id: 'view-profile', label: 'View profile', icon: UserRound, to: '/settings/profile' },
   { id: 'account-settings', label: 'Account settings', icon: Settings, to: '/settings' },
@@ -333,86 +311,42 @@ export function MobileHeader({ drawerOpen, onOpenMenu }) {
   )
 }
 
-/** Quick Create bottom sheet — the four fastest creation flows. */
-function QuickCreateSheet({ open, onClose }) {
-  const { filterEntries } = useStudioAvailability()
-  return (
-    <BottomSheet open={open} onClose={onClose} title="Quick Create">
-      <div className="tdv2m-qcsheet-grid">
-        {filterEntries(QUICK_CREATE).slice(0, QUICK_CREATE_COUNT).map(({ id, label, to }) => {
-          const studio = STUDIO_BY_ID[id]
-          if (!studio) return null
-          return (
-            <Link key={id} to={to} className="tdv2m-qcsheet-item" onClick={onClose}>
-              {/* No sheen inside the sheet — it remounts on every open, and a
-                  sweep replaying each time would break "once per page load".
-                  No tile press either: the item card around it already gives
-                  the press response, and two nested scales read as jitter. */}
-              <GlassToolTile studio={studio} sizeClass="tdv2m-qcsheet-tile" sheen={false} press={false} />
-              <span className="tdv2m-qcsheet-label">{label}</span>
-            </Link>
-          )
-        })}
-      </div>
-    </BottomSheet>
-  )
-}
-
 /**
- * Floating dock navigation — a dark-teal rounded pill (Home, Register,
- * Library, Assessments) plus a separate circular orange Quick Create
- * button. Shared by the dashboard, Help & Support and the studio shell;
- * < 768px only (the ≥768px CSS rule removes it from layout entirely).
+ * Floating dock navigation — one full-width dark-teal pill: Home, Register,
+ * Library, Assessments and Calendar. It used to stop short for a separate
+ * orange Quick Create button; every tool now sits on the phone dashboard
+ * itself, so the button went and the pill took its space. Shared by the
+ * dashboard, Help & Support and the studio shell; < 768px only (the ≥768px
+ * CSS rule removes it from layout entirely).
  */
 export function MobileBottomNav() {
   const { pathname } = useLocation()
-  const [createOpen, setCreateOpen] = useState(false)
   // Matches the header: slides down on scroll-down, reveals on scroll-up.
   const hidden = useHideOnScroll()
   return (
-    <>
-      <div
-        className={`tdv2m-dockbar tdv2m-autohide ${hidden && !createOpen ? 'is-hidden-bottom' : ''}`}
-        data-tour="nav"
-      >
-        <nav className="tdv2m-dock" aria-label="Quick navigation">
-          {BOTTOM_NAV.map(({ id, label, icon: NavIcon, to }) => {
-            const active =
-              to === '/teacher'
-                ? pathname === '/teacher' || pathname === '/teacher/dashboard-preview'
-                : pathname === to || pathname.startsWith(`${to}/`)
-            return (
-              <Link
-                key={id}
-                to={to}
-                className={`tdv2m-dock-item ${active ? 'is-active' : ''}`}
-                aria-current={active ? 'page' : undefined}
-              >
-                <NavIcon size={22} strokeWidth={1.75} aria-hidden="true" />
-                <span className="tdv2m-dock-label">{label}</span>
-              </Link>
-            )
-          })}
-        </nav>
-        <button
-          type="button"
-          className="tdv2m-dock-plus"
-          aria-label="Quick create"
-          aria-haspopup="dialog"
-          aria-expanded={createOpen}
-          data-tour="quick-create"
-          onClick={() => setCreateOpen(true)}
-        >
-          <Plus size={28} strokeWidth={2.4} aria-hidden="true" />
-        </button>
-      </div>
-      <QuickCreateSheet open={createOpen} onClose={() => setCreateOpen(false)} />
-    </>
+    <div
+      className={`tdv2m-dockbar tdv2m-autohide ${hidden ? 'is-hidden-bottom' : ''}`}
+      data-tour="nav"
+    >
+      <nav className="tdv2m-dock" aria-label="Quick navigation">
+        {BOTTOM_NAV.map(({ id, label, icon: NavIcon, to }) => {
+          const active =
+            to === '/teacher'
+              ? pathname === '/teacher' || pathname === '/teacher/dashboard-preview'
+              : pathname === to || pathname.startsWith(`${to}/`)
+          return (
+            <Link
+              key={id}
+              to={to}
+              className={`tdv2m-dock-item ${active ? 'is-active' : ''}`}
+              aria-current={active ? 'page' : undefined}
+            >
+              <NavIcon size={22} strokeWidth={1.75} aria-hidden="true" />
+              <span className="tdv2m-dock-label">{label}</span>
+            </Link>
+          )
+        })}
+      </nav>
+    </div>
   )
 }
-
-/**
- * Deep-teal hero: greeting, school, term progress and teaching days left,
- * with the open-book illustration and the subscription badge pinned near
- * its lower-right corner.
- */

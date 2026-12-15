@@ -86,7 +86,7 @@ export default function TeacherAppLauncher({ savedCounts = null, loading = false
   // non-teachers keep the permission filter.
   const auth = useAuth() || {}
   const isTeacher = auth.currentUser ? auth.isTeacher : true
-  const { filterEntries } = useStudioAvailability()
+  const { filterEntries } = useStudioAvailability({ isAdmin: auth.isAdmin === true })
   const { columns, recentLimit } = useLauncherBreakpoint()
 
   const { favourites, favouriteSet, toggle: toggleFavourite } = useStudioFavourites()

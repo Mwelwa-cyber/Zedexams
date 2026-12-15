@@ -11,6 +11,7 @@ import { resolveGreeting } from '../lib/dashboardV2Core'
 import useTeacherDashboardData from '../hooks/useTeacherDashboardData'
 import DashboardView from '../components/DashboardView'
 import PushPermissionPrompt from '../../../components/ui/PushPermissionPrompt'
+import useIsMobile from '../../../shared/hooks/useIsMobile'
 
 /**
  * The LIVE /teacher dashboard — Dashboard V2 wired to real data. Renders
@@ -21,6 +22,7 @@ export default function TeacherDashboardLive() {
   const { userProfile, currentUser } = useAuth()
   const navigate = useNavigate()
   const data = useTeacherDashboardData()
+  const isMobile = useIsMobile()
   // Display-only plan badge for the mobile hero ('Free' | 'Pro' | 'Max') —
   // resolved from the SAME authoritative teacher-plan entitlement that
   // StudioGate and useTeacherUsage gate on (users.teacherPlan via
@@ -79,7 +81,7 @@ export default function TeacherDashboardLive() {
             {/* The existing-teacher trial offer (or, once claimed, the
                 active-trial status) — dismissible here; still reachable from
                 My Subscription even after "Maybe Later". */}
-            <TeacherTrialOfferCard className="mb-4" />
+            <TeacherTrialOfferCard className="mb-4" compact={isMobile} />
             <UsageReminderBanner />
             {/* Once per device: the only place a teacher is asked to allow
                 notifications without going into Settings. It used to sit on

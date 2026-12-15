@@ -6,7 +6,8 @@ import { capture } from '../../../utils/analytics'
 
 // Every teacher navigation surface now asks studioAvailability which studios
 // are on offer, and that reads settings/global. Stubbed to the LAUNCH state
-// (no flags set → Worksheet Studio withdrawn, Rubric Studio retired).
+// (no flags set; Rubric retired; Worksheets, Notes, Homework and Flashcards
+// removed from the teacher tools).
 vi.mock('../../../contexts/PlatformSettingsContext', () => ({
   usePlatformSettings: () => ({ settings: { featureFlags: {} }, loaded: true, live: true }),
 }))
@@ -14,7 +15,7 @@ vi.mock('../../../contexts/PlatformSettingsContext', () => ({
 vi.mock('../../../utils/analytics', () => ({ capture: vi.fn() }))
 
 describe('QuickCreate', () => {
-  it('renders the four primary actions routed to the existing studios', () => {
+  it('renders the primary actions routed to the studios still offered', () => {
     render(
       <MemoryRouter>
         <QuickCreate />
@@ -26,17 +27,16 @@ describe('QuickCreate', () => {
       .toHaveAttribute('href', '/teacher/generate/weekly-forecast')
     expect(screen.getByRole('link', { name: /assessment paper/i }))
       .toHaveAttribute('href', '/teacher/assessment-papers/new')
-    // Worksheet Studio is withdrawn, so Homework — the practice-generation
-    // surface in the meantime — takes the fourth slot. The row stays four.
-    expect(screen.getByRole('link', { name: /homework/i }))
-      .toHaveAttribute('href', '/teacher/generate/homework')
+    // Worksheets and Homework were taken off the teacher tools (2026-12), so
+    // neither card shows and the row is three.
+    expect(screen.queryByRole('link', { name: /homework/i })).toBeNull()
     expect(screen.queryByRole('link', { name: /worksheet/i })).toBeNull()
-    expect(screen.getAllByRole('link')).toHaveLength(4)
+    expect(screen.getAllByRole('link')).toHaveLength(3)
   })
 
-  it('restores the Worksheet card when the studio flag is on', async () => {
-    // Re-imported under a settings stub with the flag SET, proving the tile is
-    // hidden rather than deleted — and that Homework yields the slot back.
+  it('keeps Worksheets hidden even with the old flag on', async () => {
+    // Re-imported under a settings stub with the old flag SET (it is still on
+    // in production settings): the switch no longer brings the studio back.
     vi.resetModules()
     vi.doMock('../../../contexts/PlatformSettingsContext', () => ({
       usePlatformSettings: () => ({
@@ -51,9 +51,9 @@ describe('QuickCreate', () => {
         <FlaggedQuickCreate />
       </MemoryRouter>,
     )
-    expect(screen.getByRole('link', { name: /worksheet/i }))
-      .toHaveAttribute('href', '/teacher/generate/worksheet')
+    expect(screen.queryByRole('link', { name: /worksheet/i })).toBeNull()
     expect(screen.queryByRole('link', { name: /^homework/i })).toBeNull()
+    expect(screen.getAllByRole('link')).toHaveLength(3)
     vi.doUnmock('../../contexts/PlatformSettingsContext')
     vi.resetModules()
   })
@@ -99,6 +99,6 @@ describe('QuickCreate', () => {
     expect(screen.getByText(/teaching stages, resources and assessment/i)).toBeInTheDocument()
     expect(screen.getByText(/from your scheme of work and timetable/i)).toBeInTheDocument()
     expect(screen.getByText(/tests, mock exams and formal examinations/i)).toBeInTheDocument()
-    expect(screen.getByText(/model answers and marking guidance/i)).toBeInTheDocument()
+    expect(screen.queryByText(/model answers and marking guidance/i)).not.toBeInTheDocument()
   })
 })

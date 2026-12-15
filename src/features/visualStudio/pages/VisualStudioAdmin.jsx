@@ -5,6 +5,7 @@
    for teacher-owned visualAssets oversight + cost. */
 
 import { useCallback, useEffect, useState } from 'react'
+import { Link } from 'react-router-dom'
 import PageHeader from '../../../shared/components/PageHeader'
 import SeoHelmet from '../../../shared/components/SeoHelmet'
 import {
@@ -84,6 +85,17 @@ export default function VisualStudioAdmin() {
           eyebrow="Admin"
           title="Visual Studio"
           description="Moderate teacher visuals and track estimated AI image costs."
+          actions={(
+            // The drawing studio itself is admin only since 2026-12: the
+            // team draws the Picture Bank's diagrams there. Teachers no
+            // longer see it, so this is the admin's way in.
+            <Link
+              to="/teacher/visual-studio"
+              className="inline-flex items-center rounded-xl bg-slate-900 px-4 py-2 text-sm font-bold text-white hover:bg-slate-700"
+            >
+              Open Visual Studio
+            </Link>
+          )}
         />
 
         {msg && <p className="theme-text" style={{ fontSize: 13, margin: '8px 0' }}>{msg}</p>}

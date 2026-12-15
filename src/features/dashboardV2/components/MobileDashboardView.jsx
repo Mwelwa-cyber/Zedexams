@@ -1,117 +1,27 @@
 /**
  * The dashboard's own mobile content — everything BELOW the shell chrome.
  *
- * The mobile information architecture for `/teacher` specifically: the hero
- * card, the weekly checklist, the AI recommendations and the recently-used
- * tools row. A CONTENT decision only; the header, drawer and bottom bar around
- * it belong to `TeacherLayout` at every width and now live in
- * `MobileChrome.jsx`.
+ * The mobile information architecture for `/teacher` specifically: a
+ * one-line greeting, a "This week" bar that folds the term, the weekly
+ * checklist and the AI recommendations away until it is tapped, and then
+ * EVERY teacher tool, grouped in the same tinted panels and cards as the
+ * "All Teacher Tools" screen. Tools come first on a phone because opening
+ * one is what a teacher came to the page to do; the week's status is one tap
+ * away instead of three screens of scrolling.
  *
- * `NavDrawer`, `MobileHeader` and `MobileBottomNav` used to be exported from
- * here too, so this one file answered for both the shell and the page. They
- * moved to `MobileChrome.jsx` — see that file's note for why the split had to
- * happen before this surface could migrate into a feature.
+ * A CONTENT decision only; the header, drawer and bottom bar around it
+ * belong to `TeacherLayout` at every width and live in `MobileChrome.jsx`.
  */
 
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { ArrowRight, BellOff, CalendarCheck, CalendarDays, CheckCircle2, ChevronRight, Circle, Crown, LayoutGrid, ListChecks, School, Sparkles, X } from 'lucide-react'
+import { ArrowRight, BellOff, CalendarCheck, CalendarDays, CheckCircle2, ChevronDown, ChevronRight, Circle, Crown, ListChecks, School, Search, Sparkles, X } from 'lucide-react'
 import { useAuth } from '../../../contexts/AuthContext'
 import { usePressFeedback } from '../../../hooks/useGlassTile'
 import BottomSheet from '../../../shared/components/BottomSheet'
-import GlassToolTile from '../../../shared/components/GlassToolTile'
 import MobileToolsScreen from './MobileToolsScreen'
-import { STUDIO_BY_ID } from '../../../shared/constants/teacherStudios'
-import useStudioAvailability from '../../../hooks/useStudioAvailability'
-import { resolveBadge } from '../../../shared/utils/teacherLauncherCore'
-import useRecentStudios from '../../../hooks/useRecentStudios'
+import StudioGroupPanels, { groupStudiosByCategory, usePermittedStudios } from './StudioGroupPanels'
 import { progressFraction } from '../lib/dashboardV2Core'
-import heroDesk from '../../../assets/teacher/hero-desk.webp'
-
-/** Default "recently used" row until this device has real visits. */
-const DEFAULT_RECENT_IDS = ['assessment-papers', 'lesson-plans', 'worksheet', 'weekly-focus']
-
-function MobileHeroCard({ greeting, hero }) {
-  const term = hero?.term
-  const plan = hero?.plan
-  const weekKnown = Number.isFinite(term?.weekNumber) && Number.isFinite(term?.totalWeeks)
-  const fraction = weekKnown ? progressFraction(term.weekNumber, term.totalWeeks) : 0
-  const hasInset = Boolean(hero?.schoolName || term || hero?.nextTermOpens)
-  return (
-    <section className="tdv2m-hero" aria-label="Greeting" data-tour="hero">
-      <div className="tdv2m-hero-main">
-        <h1 className="tdv2m-hero-name">
-          {greeting.label}, {greeting.name}{' '}
-          <span aria-hidden="true">👋</span>
-        </h1>
-        {/* School name and the term/holiday rows sit in a dark-glass inset:
-            the hero keeps its own deep-green identity and gradient, and the
-            factual rows read as one panel laid on it rather than as loose
-            text. The recipe is theme-invariant like the hero itself, so it
-            carries no Night override.
-
-            Rendered only when there is something to put in it — an empty
-            inset is a visible empty panel, not an invisible no-op. */}
-        {hasInset ? (
-          <div className="tdv2m-hero-inset glass-dark-inset">
-            {hero?.schoolName ? (
-              <p className="tdv2m-hero-row tdv2m-hero-school">
-                <School size={17} strokeWidth={1.9} aria-hidden="true" />
-                <span>{hero.schoolName}</span>
-              </p>
-            ) : null}
-            {term ? (
-              <>
-                <p className="tdv2m-hero-row tdv2m-hero-term">
-                  <CalendarCheck size={17} strokeWidth={1.9} aria-hidden="true" />
-                  <span>
-                    Term {term.termNumber}
-                    {weekKnown ? <> · Week {term.weekNumber} of {term.totalWeeks}</> : null}
-                  </span>
-                </p>
-                {weekKnown ? (
-                  <div
-                    className="tdv2m-hero-bar"
-                    role="progressbar"
-                    aria-valuemin={0}
-                    aria-valuemax={term.totalWeeks}
-                    aria-valuenow={term.weekNumber}
-                    aria-label={`Week ${term.weekNumber} of ${term.totalWeeks}`}
-                  >
-                    <span style={{ width: `${Math.round(fraction * 100)}%` }} />
-                  </div>
-                ) : null}
-                {Number.isFinite(term.daysLeft) ? (
-                  <p className="tdv2m-hero-row tdv2m-hero-days">
-                    <CalendarDays size={14} strokeWidth={1.9} aria-hidden="true" />
-                    <span>{term.daysLeft} teaching day{term.daysLeft === 1 ? '' : 's'} left</span>
-                  </p>
-                ) : null}
-              </>
-            ) : hero?.nextTermOpens ? (
-              // Longer than "Term N · Week W of T" and the one fact this row
-              // exists to show — see .tdv2m-hero-holiday in dashboardV2.css
-              // for why it wraps instead of sharing the term row's ellipsis.
-              <p className="tdv2m-hero-row tdv2m-hero-term tdv2m-hero-holiday">
-                <CalendarCheck size={17} strokeWidth={1.9} aria-hidden="true" />
-                <span>School holiday · next term opens {hero.nextTermOpens}</span>
-              </p>
-            ) : null}
-          </div>
-        ) : null}
-      </div>
-      <div className="tdv2m-hero-side" aria-hidden="true">
-        <img className="tdv2m-hero-book" src={heroDesk} alt="" loading="lazy" draggable="false" />
-      </div>
-      {plan?.label ? (
-        <span className={`tdv2m-plan-pill tier-${plan.tier || 'free'}`}>
-          {plan.tier === 'max' ? <Crown size={13} strokeWidth={2.2} aria-hidden="true" /> : null}
-          {plan.label}
-        </span>
-      ) : null}
-    </section>
-  )
-}
 
 /**
  * A Link that presses. Feedback comes from the shared glass hook, so its
@@ -272,23 +182,19 @@ function saveHiddenRecs(storageKey, map) {
 }
 
 /**
- * One collapsed AI recommendation. Tapping opens a bottom sheet with the
- * full text and actions (create, dismiss, remind later, next, view all).
- * All recommendations still come from the existing
- * buildProfileRecommendations output — this only changes presentation.
+ * The recommendations this teacher has not dismissed or snoozed on this
+ * device. Lifted out of the card so the "This week" bar can count the same
+ * list the card shows.
  */
-function MobileAiRecommendation({ recommendations = [] }) {
+function useVisibleRecommendations(recommendations = []) {
   const { currentUser } = useAuth() || {}
   const storageKey = recHiddenKey(currentUser?.uid)
   const [hidden, setHidden] = useState(() => loadHiddenRecs(storageKey))
-  const [index, setIndex] = useState(0)
-  const [view, setView] = useState(null) // null | 'detail' | 'all'
 
   // Re-read from storage when the signed-in teacher changes (sign-in/out on a
   // shared device swaps to that account's dismissals).
   useEffect(() => {
     setHidden(loadHiddenRecs(storageKey))
-    setIndex(0)
   }, [storageKey])
 
   const visible = useMemo(() => {
@@ -301,12 +207,35 @@ function MobileAiRecommendation({ recommendations = [] }) {
     })
   }, [recommendations, hidden])
 
+  const hide = useCallback((id, value) => {
+    setHidden((prev) => {
+      const next = { ...prev, [id]: value }
+      saveHiddenRecs(storageKey, next)
+      return next
+    })
+  }, [storageKey])
+
+  return { visible, hide, storageKey }
+}
+
+/**
+ * One collapsed AI recommendation. Tapping opens a bottom sheet with the
+ * full text and actions (create, dismiss, remind later, next, view all).
+ * All recommendations still come from the existing
+ * buildProfileRecommendations output — this only changes presentation.
+ */
+function MobileAiRecommendation({ visible, onHide, storageKey }) {
+  const [index, setIndex] = useState(0)
+  const [view, setView] = useState(null) // null | 'detail' | 'all'
+
+  useEffect(() => {
+    setIndex(0)
+  }, [storageKey])
+
   const rec = visible.length ? visible[index % visible.length] : null
 
   const hide = (id, value) => {
-    const next = { ...hidden, [id]: value }
-    saveHiddenRecs(storageKey, next)
-    setHidden(next)
+    onHide(id, value)
     setIndex(0)
     if (visible.length <= 1) setView(null)
   }
@@ -429,71 +358,134 @@ function MobileAiRecommendation({ recommendations = [] }) {
   )
 }
 
-/** Up to four recently used tools as large app-style icons. */
-function RecentlyUsedTools({ savedCounts, warnings = [], onViewAll }) {
-  const { recents } = useRecentStudios()
-  const { filterEntries } = useStudioAvailability()
-  const warningSet = useMemo(() => new Set(warnings), [warnings])
-  const studios = useMemo(() => {
-    // Real recents are the activity signal. Only fall back to the curated
-    // defaults when this device has no visits yet — otherwise a teacher with
-    // one or two genuine visits would see unopened studios padded in under
-    // "Recently Used", which misreports what they've actually used.
-    const ids = recents.length ? recents : DEFAULT_RECENT_IDS
-    // A stored visit to a studio that has since been withdrawn is the one way
-    // a hidden tool can walk back onto the dashboard — the id is on the
-    // device, not in the registry.
-    return filterEntries(ids.map((id) => STUDIO_BY_ID[id]).filter(Boolean), 'route').slice(0, 4)
-  }, [recents, filterEntries])
-
+/** "Good afternoon, Mahenga 👋" with the plan pill beside it — one line. */
+function GreetingRow({ greeting, plan }) {
   return (
-    <section aria-labelledby="tdv2m-recent-h">
-      <div className="tdv2m-section-head">
-        <h2 className="tdv2-eyebrow" id="tdv2m-recent-h">Recently Used</h2>
-        <button type="button" className="tdv2-link-action" onClick={onViewAll}>
-          View all
-          <ArrowRight size={15} strokeWidth={2} aria-hidden="true" />
-        </button>
-      </div>
-      <div className="tdv2m-recent-grid">
-        {studios.map((studio) => {
-          const badge = resolveBadge(studio, savedCounts, { warnings: warningSet })
-          return (
-            <PressLink
-              key={studio.id}
-              to={studio.route}
-              className="tdv2m-recent-tool"
-              aria-label={`${studio.title}${badge ? `, ${badge.label}` : ''}`}
+    <div className="tdv2m-greet">
+      <h1 className="tdv2m-greet-name">
+        {greeting.label}, {greeting.name}{' '}
+        <span aria-hidden="true">👋</span>
+      </h1>
+      {plan?.label ? (
+        <span className={`tdv2m-greet-pill tier-${plan.tier || 'free'}`}>
+          {plan.tier === 'max' ? <Crown size={13} strokeWidth={2.2} aria-hidden="true" /> : null}
+          {plan.label}
+        </span>
+      ) : null}
+    </div>
+  )
+}
+
+/** School, term progress and days left — or the holiday reopen date. */
+function TermRows({ hero }) {
+  const term = hero?.term
+  const weekKnown = Number.isFinite(term?.weekNumber) && Number.isFinite(term?.totalWeeks)
+  const fraction = weekKnown ? progressFraction(term.weekNumber, term.totalWeeks) : 0
+  if (!hero?.schoolName && !term && !hero?.nextTermOpens) return null
+  return (
+    <div className="tdv2-card tdv2m-week-term glass-surface">
+      {hero?.schoolName ? (
+        <p className="tdv2m-week-row tdv2m-week-school">
+          <School size={16} strokeWidth={1.9} aria-hidden="true" />
+          <span>{hero.schoolName}</span>
+        </p>
+      ) : null}
+      {term ? (
+        <>
+          <p className="tdv2m-week-row">
+            <CalendarCheck size={16} strokeWidth={1.9} aria-hidden="true" />
+            <span>
+              Term {term.termNumber}
+              {weekKnown ? <> · Week {term.weekNumber} of {term.totalWeeks}</> : null}
+            </span>
+          </p>
+          {weekKnown ? (
+            <div
+              className="tdv2m-week-progress"
+              role="progressbar"
+              aria-valuemin={0}
+              aria-valuemax={term.totalWeeks}
+              aria-valuenow={term.weekNumber}
+              aria-label={`Week ${term.weekNumber} of ${term.totalWeeks}`}
             >
-              <GlassToolTile
-                studio={studio}
-                badge={badge}
-                sizeClass="tdv2m-recent-tile"
-                iconSize={30}
-              />
-              <span className="tdv2m-recent-name">{studio.title}</span>
-              {badge?.type === 'saved' ? (
-                <span className="tdv2m-tool-saved" aria-hidden="true">{badge.count} saved</span>
-              ) : null}
-            </PressLink>
-          )
-        })}
-      </div>
+              <span style={{ width: `${Math.round(fraction * 100)}%` }} />
+            </div>
+          ) : null}
+          {Number.isFinite(term.daysLeft) ? (
+            <p className="tdv2m-week-row tdv2m-week-days">
+              <CalendarDays size={14} strokeWidth={1.9} aria-hidden="true" />
+              <span>{term.daysLeft} teaching day{term.daysLeft === 1 ? '' : 's'} left</span>
+            </p>
+          ) : null}
+        </>
+      ) : hero?.nextTermOpens ? (
+        // The reopen date is the one fact this row exists to show, so it
+        // wraps rather than ellipsising (.tdv2m-week-holiday).
+        <p className="tdv2m-week-row tdv2m-week-holiday">
+          <CalendarCheck size={16} strokeWidth={1.9} aria-hidden="true" />
+          <span>School holiday · next term opens {hero.nextTermOpens}</span>
+        </p>
+      ) : null}
+    </div>
+  )
+}
+
+/**
+ * "This week" — one bar holding what used to be the hero, the checklist and
+ * the AI card. Collapsed it shows only the counts; tapped it opens the term
+ * rows, the checklist and the recommendation in place.
+ */
+function ThisWeek({ hero, checklist = [], loading, recommendations }) {
+  const [open, setOpen] = useState(false)
+  const panelId = useId()
+  const { visible, hide, storageKey } = useVisibleRecommendations(recommendations)
+  const complete = checklist.filter((i) => (i.done || 0) >= i.total).length
+  const summary = [
+    checklist.length ? `checklist ${complete} of ${checklist.length} done` : null,
+    visible.length ? `${visible.length} AI suggestion${visible.length === 1 ? '' : 's'}` : null,
+  ].filter(Boolean).join(', ')
+  return (
+    <section className="tdv2m-week" data-tour="hero">
+      <button
+        type="button"
+        className="tdv2m-week-bar"
+        aria-expanded={open}
+        aria-controls={panelId}
+        aria-label={summary ? `This week: ${summary}` : 'This week'}
+        onClick={() => setOpen((v) => !v)}
+      >
+        <span className="tdv2m-week-label">This week</span>
+        {checklist.length ? (
+          <span className="tdv2m-week-chip tone-copper" aria-hidden="true">
+            <ListChecks size={15} strokeWidth={2} />
+            <span className="tdv2m-week-count">{complete}/{checklist.length}</span>
+          </span>
+        ) : null}
+        {visible.length ? (
+          <span className="tdv2m-week-chip tone-ai" aria-hidden="true">
+            <Sparkles size={15} strokeWidth={2} />
+            <span className="tdv2m-week-count">{visible.length}</span>
+          </span>
+        ) : null}
+        <ChevronDown size={18} strokeWidth={2} className="tdv2m-week-chev" aria-hidden="true" />
+      </button>
+      {open ? (
+        <div className="tdv2m-week-panel" id={panelId}>
+          <TermRows hero={hero} />
+          <WeeklyChecklistCard items={checklist} loading={loading} />
+          <MobileAiRecommendation visible={visible} onHide={hide} storageKey={storageKey} />
+        </div>
+      ) : null}
     </section>
   )
 }
 
 /**
  * Dedicated MOBILE information architecture for the dashboard (< 768px) —
- * deep-teal hero with term progress, compact weekly checklist, one collapsed
- * AI recommendation, four recently used tools and an All Teacher Tools
- * launcher. Same props contract as the desktop layout inside DashboardView,
- * so live data and the mock preview both flow through unchanged.
- *
- * CONTENT only. The header, drawer and floating dock that used to be mounted
- * here are exported above and mounted by TeacherLayout instead, for every
- * teacher page — so the dashboard and a studio page cannot show different
- * navigation, and the drawer's state does not live inside one page's tree.
+ * a one-line greeting, the folded "This week" bar, then every teacher tool
+ * in the All Teacher Tools panels. Same props contract as the desktop layout
+ * inside DashboardView, so live data and the mock preview both flow through
+ * unchanged.
  */
 export default function MobileDashboardContent({
   greeting,
@@ -507,34 +499,33 @@ export default function MobileDashboardContent({
 }) {
   const [toolsOpen, setToolsOpen] = useState(false)
   const closeTools = useCallback(() => setToolsOpen(false), [])
+  const permitted = usePermittedStudios()
+  const groups = useMemo(() => groupStudiosByCategory(permitted), [permitted])
 
   return (
     <div className="tdv2m">
       <main className="tdv2m-content">
-        {banner}
+        <GreetingRow greeting={greeting} plan={hero?.plan} />
 
-        <MobileHeroCard greeting={greeting} hero={hero} />
-
-        <WeeklyChecklistCard items={checklist} loading={loading} />
-
-        <MobileAiRecommendation recommendations={recommendations} />
-
-        <RecentlyUsedTools
-          savedCounts={savedCounts}
-          warnings={launcherWarnings}
-          onViewAll={() => setToolsOpen(true)}
+        <ThisWeek
+          hero={hero}
+          checklist={checklist}
+          loading={loading}
+          recommendations={recommendations}
         />
 
-        <button type="button" className="tdv2-card tdv2m-alltools" onClick={() => setToolsOpen(true)}>
-          <span className="tdv2m-alltools-icon" aria-hidden="true">
-            <LayoutGrid size={22} strokeWidth={1.9} />
-          </span>
-          <span style={{ minWidth: 0, flex: 1 }}>
-            <span className="tdv2m-alltools-title">All Teacher Tools</span>
-            <span className="tdv2m-alltools-sub">Explore all studios and resources</span>
-          </span>
-          <ChevronRight size={19} strokeWidth={2} aria-hidden="true" />
-        </button>
+        {banner}
+
+        <section className="tdv2m-alltools-list" aria-labelledby="tdv2m-alltools-h" data-tour="quick-create">
+          <div className="tdv2m-section-head">
+            <h2 className="tdv2-eyebrow" id="tdv2m-alltools-h">All Teacher Tools</h2>
+            <button type="button" className="tdv2-link-action" onClick={() => setToolsOpen(true)}>
+              <Search size={15} strokeWidth={2} aria-hidden="true" />
+              Search tools
+            </button>
+          </div>
+          <StudioGroupPanels groups={groups} savedCounts={savedCounts} warnings={launcherWarnings} />
+        </section>
       </main>
 
       {toolsOpen ? (

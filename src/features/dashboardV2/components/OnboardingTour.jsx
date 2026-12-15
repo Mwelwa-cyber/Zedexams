@@ -71,7 +71,7 @@ const STEPS = [
     body: 'Your last-opened document stays one tap away up here — press Continue and you’re straight back into it.',
     titleMobile: 'Your week at a glance',
     bodyMobile:
-      'Your school, term progress and the teaching days left in the term live up here — so you always know where the term stands.',
+      'Tap This week to see your term progress, this week’s checklist and what to prepare next — it stays folded away until you need it.',
   },
   {
     id: 'quick-create',
@@ -80,7 +80,7 @@ const STEPS = [
     title: 'Create in one tap',
     body: 'Lesson plans, assessment papers, homework, notes and more — every studio starts here, and every document exports to PDF or Word.',
     bodyMobile:
-      'Tap the orange plus button any time to start a lesson plan, homework, test paper or weekly forecast.',
+      'Every teacher tool is right here on your home screen, grouped into Planning, Teaching Materials and Assessment. Tap one to start.',
   },
   {
     id: 'ai-recs',
@@ -88,6 +88,8 @@ const STEPS = [
     target: 'ai-recs',
     title: 'Ideas tuned to your classes',
     body: 'ZedExams reads your Teaching Profile and the school calendar to suggest what to prepare next. Each suggestion generates in one tap.',
+    bodyMobile:
+      'Inside This week, ZedExams suggests what to prepare next from your Teaching Profile and the school calendar. Each suggestion starts in one tap.',
   },
   {
     id: 'nav',
@@ -96,7 +98,7 @@ const STEPS = [
     title: 'Find everything else',
     body: 'The sidebar holds the rest — your Class Register, library, calendar and settings. Help & Support is always one click away.',
     bodyMobile:
-      'The dock jumps between Home, your Class Register, Library and Assessments. Settings, help and your profile live behind the menu, top-left.',
+      'The bar at the bottom jumps between Home, your Class Register, Library, Assessments and the School Calendar. Settings, help and your profile live behind the menu, top-left.',
   },
 ]
 

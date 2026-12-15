@@ -138,14 +138,14 @@ describe('responsive navigation — one nav system at a time', () => {
       expect(desktopSidebar()).toBeNull()
       expect(screen.queryByLabelText('Teacher navigation')).not.toBeInTheDocument()
 
-      // Mobile chrome: the floating dock's four destinations + the separate
-      // Quick Create button + compact header.
+      // Mobile chrome: the full-width floating dock's five destinations +
+      // compact header. The orange Quick Create button is gone.
       expect(mobileHeader()).not.toBeNull()
       const nav = screen.getByRole('navigation', { name: 'Quick navigation' })
-      for (const label of ['Home', 'Register', 'Library', 'Assessments']) {
+      for (const label of ['Home', 'Register', 'Library', 'Assessments', 'Calendar']) {
         expect(nav.textContent).toContain(label)
       }
-      expect(screen.getByRole('button', { name: 'Quick create' })).toBeInTheDocument()
+      expect(screen.queryByRole('button', { name: 'Quick create' })).not.toBeInTheDocument()
 
       // The shell mounts no sidebar scope at all, so no sidebar column can
       // reserve space even before CSS media queries apply.

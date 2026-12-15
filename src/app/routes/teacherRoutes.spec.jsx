@@ -19,6 +19,7 @@ import { render, screen, cleanup } from '@testing-library/react'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { HelmetProvider } from 'react-helmet-async'
 import { TEACHER_ROUTES } from './teacherRoutes'
+import { UNAVAILABLE_STUDIOS, gatedToolForRoute } from '../../config/studioAvailability'
 
 // Worksheet Studio is withdrawn behind a feature flag, and with the flag off
 // its route resolves to a redirect — which has no shell, correctly, and would
@@ -82,6 +83,13 @@ function renderRoute({ path, element }) {
 }
 
 const shellRoutes = TEACHER_ROUTES.filter((r) => r.shell)
+/* A route config/studioAvailability.js takes off the teacher tools redirects
+   a teacher away, so it cannot be asked to render a shell. Visual Studio is
+   admin only, so it is rendered as an admin; the removed studios are checked
+   below for keeping their route and page instead. */
+const isRemoved = (r) => UNAVAILABLE_STUDIOS[gatedToolForRoute(r.path)]?.status === 'removed'
+const renderableShellRoutes = shellRoutes.filter((r) => !isRemoved(r))
+const removedShellRoutes = shellRoutes.filter(isRemoved)
 const exemptRoutes = TEACHER_ROUTES.filter((r) => !r.shell)
 
 /* The shell is identified by the marker TeacherLayout puts on its root, not
@@ -140,7 +148,8 @@ describe('every teacher route renders inside TeacherLayout', () => {
     expect(shellRoutes.length).toBeGreaterThan(40)
   })
 
-  it.each(shellRoutes.map((r) => [r.path, r]))('%s', async (_path, route) => {
+  it.each(renderableShellRoutes.map((r) => [r.path, r]))('%s', async (_path, route) => {
+    auth.isAdmin = UNAVAILABLE_STUDIOS[gatedToolForRoute(route.path)]?.status === 'adminOnly'
     renderRoute(route)
     // TeacherLayout is itself lazy (it must not land in the entry chunk), so
     // wait for it rather than asserting on the first frame.
@@ -183,10 +192,14 @@ describe('every teacher route renders inside TeacherLayout', () => {
     cleanup()
   })
 
-  it('the withdrawn Worksheet Studio keeps its route and its page', () => {
-    const worksheet = TEACHER_ROUTES.find((r) => r.path === '/teacher/generate/worksheet')
-    expect(worksheet, 'the studio is hidden, never deleted').toBeTruthy()
-    expect(worksheet.shell).toBe(true)
+  it('the studios taken off the teacher tools keep their routes and pages', () => {
+    const paths = removedShellRoutes.map((r) => r.path).sort()
+    expect(paths, 'hidden, never deleted').toEqual([
+      '/teacher/generate/flashcards',
+      '/teacher/generate/homework',
+      '/teacher/generate/notes',
+      '/teacher/generate/worksheet',
+    ])
   })
 
   it('every route path is unique', () => {

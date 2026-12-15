@@ -7,7 +7,8 @@ import { STUDIO_CATEGORIES, TEACHER_STUDIOS } from '../../../shared/constants/te
 
 // Every teacher navigation surface now asks studioAvailability which studios
 // are on offer, and that reads settings/global. Stubbed to the LAUNCH state
-// (no flags set → Worksheet Studio withdrawn, Rubric Studio retired).
+// (no flags set; Rubric retired; Worksheets, Notes, Homework and Flashcards
+// removed; Visual Studio for admins only).
 vi.mock('../../../contexts/PlatformSettingsContext', () => ({
   usePlatformSettings: () => ({ settings: { featureFlags: {} }, loaded: true, live: true }),
 }))
@@ -48,14 +49,16 @@ afterEach(() => { vi.useRealTimers() })
 const lessonIcon = () => screen.getByLabelText(/^Lesson Plans.*Open studio$/)
 
 describe('registry integrity', () => {
-  it('has 19 unique studios across the four categories with real /teacher routes', () => {
+  it('has 20 unique studios across the four categories with real /teacher routes', () => {
     // 21 until Rubric Studio was retired and the Question Bank stopped being a
-    // destination of its own (both 2026-08). Worksheets is still here: it is
-    // withdrawn behind a feature flag, and the launcher filters it at render —
-    // the registry keeps it so flipping the flag restores it.
-    expect(TEACHER_STUDIOS).toHaveLength(19)
+    // destination of its own (both 2026-08); Notes & Guides joined in 2026-12.
+    // Worksheets, Notes, Homework and Flashcards are still here: they were
+    // taken off the teacher tools, and the launcher filters them at render —
+    // the registry keeps them so bringing one back is a one-line change.
+    expect(TEACHER_STUDIOS).toHaveLength(20)
     const ids = new Set(TEACHER_STUDIOS.map((s) => s.id))
-    expect(ids.size).toBe(19)
+    expect(ids.size).toBe(20)
+    expect(ids.has('notes-guides')).toBe(true)
     expect(ids.has('rubrics')).toBe(false)
     // The bank is a VIEW of the Assessment Paper Studio, not a studio tile.
     expect(ids.has('question-bank')).toBe(false)
@@ -93,11 +96,25 @@ describe('TeacherAppLauncher', () => {
 
   it('shows a live saved-count badge and a static New badge', () => {
     renderLauncher({ savedCounts: { lesson_plan: 4, assessment: 2 } })
-    // 4 saved on Lesson Plans (dynamic), New on Visual Studio (static)
+    // 4 saved on Lesson Plans (dynamic), New on Notes & Guides (static)
     expect(screen.getByText('4 saved')).toBeInTheDocument()
-    expect(within(screen.getByLabelText(/^Visual Studio/)).getByText('New')).toBeInTheDocument()
+    expect(within(screen.getByLabelText(/^Notes & Guides/)).getByText('New')).toBeInTheDocument()
     // a live count overrides the static New on Assessment Paper Studio
     expect(screen.getByLabelText(/^Assessment Paper Studio, 2 saved/)).toBeInTheDocument()
+  })
+
+  it('hides the removed tools, and shows Visual Studio to admins only', () => {
+    renderLauncher()
+    for (const name of ['Flashcards', 'Notes Studio', 'Homework Studio', 'Worksheets', 'Visual Studio']) {
+      expect(screen.queryByLabelText(new RegExp(`^${name}.*Open studio$`))).not.toBeInTheDocument()
+    }
+  })
+
+  it('an admin still sees Visual Studio', () => {
+    authValue = { ...authValue, isAdmin: true }
+    renderLauncher()
+    expect(screen.getByLabelText(/^Visual Studio.*Open studio$/)).toBeInTheDocument()
+    expect(screen.queryByLabelText(/^Flashcards.*Open studio$/)).not.toBeInTheDocument()
   })
 
   it('renders skeleton (not zeros) while counts load', () => {
@@ -148,47 +165,50 @@ describe('TeacherAppLauncher', () => {
 
   it('Favourites chip shows only pinned studios', async () => {
     const user = userEvent.setup()
-    localStorage.setItem('zedexams:teacher-favourites:u1', JSON.stringify(['notes']))
+    localStorage.setItem('zedexams:teacher-favourites:u1', JSON.stringify(['schemes']))
     renderLauncher()
     await user.click(screen.getByRole('tab', { name: /Favourites/ }))
-    expect(screen.getByLabelText(/^Notes Studio.*Open studio$/)).toBeInTheDocument()
+    expect(screen.getByLabelText(/^Schemes of Work.*Open studio$/)).toBeInTheDocument()
     expect(screen.queryByLabelText(/^Lesson Plans.*Open studio$/)).not.toBeInTheDocument()
   })
 
   it('surfaces a Recently used row in most-recent-first order', () => {
-    localStorage.setItem('zedexams:teacher-recents:u1', JSON.stringify({ ids: ['notes', 'schemes'], at: {} }))
+    localStorage.setItem('zedexams:teacher-recents:u1', JSON.stringify({ ids: ['curriculum', 'schemes'], at: {} }))
     const { container } = renderLauncher()
     const recent = container.querySelector('.tsl-recent')
     expect(recent).toBeTruthy()
     const names = within(recent).getAllByLabelText(/Open studio$/).map((n) => n.getAttribute('data-studio'))
-    expect(names.slice(0, 2)).toEqual(['notes', 'schemes'])
+    expect(names.slice(0, 2)).toEqual(['curriculum', 'schemes'])
   })
 
   /* Recents and favourites are stored on the DEVICE, so they are the one way
      a studio the registry no longer offers could walk back onto the grid. */
-  it('drops a withdrawn studio from recents and favourites', () => {
-    localStorage.setItem('zedexams:teacher-recents:u1', JSON.stringify({ ids: ['worksheets', 'schemes'], at: {} }))
-    localStorage.setItem('zedexams:teacher-favourites:u1', JSON.stringify(['worksheets', 'notes']))
+  it('drops a removed studio from recents and favourites', () => {
+    localStorage.setItem('zedexams:teacher-recents:u1', JSON.stringify({ ids: ['worksheets', 'notes', 'schemes'], at: {} }))
+    localStorage.setItem('zedexams:teacher-favourites:u1', JSON.stringify(['worksheets', 'flashcards', 'schemes']))
     const { container } = renderLauncher()
     const recentIds = within(container.querySelector('.tsl-recent'))
       .getAllByLabelText(/Open studio$/).map((n) => n.getAttribute('data-studio'))
     expect(recentIds).not.toContain('worksheets')
+    expect(recentIds).not.toContain('notes')
     const favIds = within(container.querySelector('.tsl-favs'))
       .getAllByLabelText(/Open studio$/).map((n) => n.getAttribute('data-studio'))
-    expect(favIds).toEqual(['notes'])
+    expect(favIds).toEqual(['schemes'])
   })
 
   it('search filters to matching tools and shows an empty state otherwise', async () => {
     const user = userEvent.setup()
     renderLauncher()
     const box = screen.getByRole('searchbox', { name: 'Search teacher tools' })
-    await user.type(box, 'flashcard')
-    expect(screen.getByLabelText(/^Flashcards.*Open studio$/)).toBeInTheDocument()
+    await user.type(box, 'calendar')
+    expect(screen.getByLabelText(/^School Calendar.*Open studio$/)).toBeInTheDocument()
     expect(screen.queryByLabelText(/^Lesson Plans.*Open studio$/)).not.toBeInTheDocument()
     // Search must not be a back door into a studio the grid has hidden.
-    await user.clear(box)
-    await user.type(box, 'worksheet')
-    expect(screen.queryByLabelText(/^Worksheets.*Open studio$/)).not.toBeInTheDocument()
+    for (const [term, name] of [['worksheet', 'Worksheets'], ['flashcard', 'Flashcards'], ['homework', 'Homework Studio']]) {
+      await user.clear(box)
+      await user.type(box, term)
+      expect(screen.queryByLabelText(new RegExp(`^${name}.*Open studio$`))).not.toBeInTheDocument()
+    }
     await user.clear(box)
     await user.type(box, 'zzznope')
     expect(screen.getByText(/No tools match/)).toBeInTheDocument()
@@ -287,12 +307,12 @@ describe('TeacherAppLauncher', () => {
   })
 
   it('pinned favourites surface as a row on the default view', () => {
-    localStorage.setItem('zedexams:teacher-favourites:u1', JSON.stringify(['notes', 'flashcards']))
+    localStorage.setItem('zedexams:teacher-favourites:u1', JSON.stringify(['schemes', 'curriculum']))
     const { container } = renderLauncher()
     const favRow = container.querySelector('.tsl-favs')
     expect(favRow).toBeTruthy()
     const ids = within(favRow).getAllByLabelText(/Open studio$/).map((n) => n.getAttribute('data-studio'))
-    expect(ids).toEqual(['notes', 'flashcards'])
+    expect(ids).toEqual(['schemes', 'curriculum'])
   })
 
   it('warning dot renders from the warnings prop and outranks the saved count', () => {

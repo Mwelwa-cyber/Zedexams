@@ -319,7 +319,7 @@ export const SETTINGS_CATEGORIES = [
         description: 'Live switches read by every connected client via settings/global.',
         fields: [
           { key: 'featureFlags.universalDrafts', label: 'Universal studio drafts', type: 'toggle', default: true, help: 'Auto-saves teacher studio inputs as drafts. Turning this off disables draft restore everywhere.', keywords: ['drafts', 'autosave', 'studios'] },
-          { key: 'featureFlags.worksheetStudioEnabled', label: 'Worksheet Studio', type: 'toggle', default: false, help: 'Worksheet Studio was withdrawn for launch: its picture-dependent output (tracing sheets, labelled diagrams) is mislabelled often enough to be unusable in children\'s materials. Turning this on restores the studio and every entry point to it — the tile, the menus, Quick Create, the usage bar and the lesson-plan hand-off. Leave it off until worksheets are rebuilt on the curated Diagram Library. Saved worksheets stay readable and exportable either way.', keywords: ['worksheet', 'studio', 'withdrawn', 'launch', 'diagram library'] },
+          { key: 'featureFlags.worksheetStudioEnabled', label: 'Worksheet Studio', type: 'toggle', default: false, help: 'No longer used. Worksheets were taken off the teacher tools in December 2026, so this switch no longer brings Worksheet Studio back; that is now a code change in src/config/studioAvailability.js. Saved worksheets stay readable and exportable.', keywords: ['worksheet', 'studio', 'withdrawn', 'launch', 'diagram library'] },
         ],
       },
       {

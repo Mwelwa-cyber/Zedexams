@@ -18,6 +18,7 @@
  */
 import { lazy } from 'react'
 import { Navigate, useLocation, useParams } from 'react-router-dom'
+import { useAuth } from '../../contexts/AuthContext'
 import ProtectedRoute from '../guards/ProtectedRoute'
 import PageLoader from '../../shared/components/PageLoader'
 import { usePlatformSettings } from '../../contexts/PlatformSettingsContext'
@@ -152,8 +153,10 @@ function UnavailableStudioRedirect({ tool }) {
 }
 
 /**
- * A studio held behind a feature flag — Worksheet Studio, withdrawn for launch
- * and due back once the curated Diagram Library exists.
+ * A studio that `config/studioAvailability.js` gates — removed from the
+ * teacher tools (Worksheets, Notes, Homework, Flashcards) or open to admins
+ * only (Visual Studio). Teachers are sent to the tools list with a notice;
+ * the studio's code and the teacher's saved documents are untouched.
  *
  * The wait on `loaded` is not decoration. `settings/global` arrives over a
  * snapshot, so for the first frames of a cold load the flags are the context's
@@ -164,7 +167,8 @@ function UnavailableStudioRedirect({ tool }) {
  */
 export function FlaggedStudioRoute({ tool, children }) {
   const { loaded } = usePlatformSettings()
-  const { isAvailable } = useStudioAvailability()
+  const { isAdmin } = useAuth()
+  const { isAvailable } = useStudioAvailability({ isAdmin })
   if (!loaded) return <PageLoader />
   if (!isAvailable(tool)) return <UnavailableStudioRedirect tool={tool} />
   return children
@@ -269,15 +273,20 @@ export const TEACHER_ROUTES = [
   redirect('/teacher/generate/lesson-plan', <LegacyLessonPlanStudioRedirect />),
 
   // ── Generator studios (Pro/Max — Free sees a read-only sample) ─────
-  studio('/teacher/generate/homework', 'homework', <HomeworkStudio />),
-  // Worksheet Studio is WITHDRAWN for launch, not deleted: its
-  // picture-dependent output cannot be generated reliably yet. The module
-  // still builds and this route still mounts it — behind
-  // featureFlags.worksheetStudioEnabled (default off, admin-toggleable).
+  // Homework, Worksheets, Flashcards and Notes Studio were taken off the
+  // teacher tools in 2026-12 (config/studioAvailability.js). Not deleted: the
+  // modules still build and these routes still mount them behind the gate,
+  // so an old link lands on the tools list with a notice and bringing a
+  // studio back is a one-line change there.
+  studio('/teacher/generate/homework', 'homework', (
+    <FlaggedStudioRoute tool="homework"><HomeworkStudio /></FlaggedStudioRoute>
+  )),
   studio('/teacher/generate/worksheet', 'worksheet', (
     <FlaggedStudioRoute tool="worksheet"><WorksheetGenerator /></FlaggedStudioRoute>
   )),
-  studio('/teacher/generate/flashcards', 'flashcards', <FlashcardGenerator />),
+  studio('/teacher/generate/flashcards', 'flashcards', (
+    <FlaggedStudioRoute tool="flashcards"><FlashcardGenerator /></FlaggedStudioRoute>
+  )),
   studio('/teacher/generate/scheme-of-work', 'scheme_of_work', <SchemeOfWorkGenerator />),
   studio('/teacher/generate/mark-schedule', 'mark_schedule', <MarkScheduleStudio />),
   studio('/teacher/generate/weekly-forecast', 'weekly_forecast', <WeeklyForecastStudio />),
@@ -288,13 +297,18 @@ export const TEACHER_ROUTES = [
   // Library, read-only; the studio itself is gone and the path is kept only so
   // an old bookmark lands somewhere useful instead of on the SPA fallback.
   redirect('/teacher/generate/rubric', <UnavailableStudioRedirect tool="rubric" />),
-  studio('/teacher/generate/notes', 'notes', <NotesStudio />),
+  studio('/teacher/generate/notes', 'notes', (
+    <FlaggedStudioRoute tool="notes"><NotesStudio /></FlaggedStudioRoute>
+  )),
   studio('/teacher/generate/sba', 'sba_task', <SbaTaskStudio />),
   studio('/teacher/generate/sba-secondary', 'sba_task', <SbaSecondaryStudio />),
   studio('/teacher/generate/sba-tracker', 'sba_tracker', <SbaMarkTracker />),
   studio('/teacher/generate/sba-planner', 'sba_planner', <SbaYearPlanner />),
   page('/teacher/sba', <SbaHub />),
-  page('/teacher/visual-studio', <VisualStudioPage />),
+  // Admin only: the ZedExams team draws the Picture Bank's diagrams here.
+  page('/teacher/visual-studio', (
+    <FlaggedStudioRoute tool="visual-studio"><VisualStudioPage /></FlaggedStudioRoute>
+  )),
   redirect('/teacher/generate/visual-studio', <Navigate to="/teacher/visual-studio" replace />),
   // The old exam generator was upgraded to the block-based Assessment Paper
   // Studio; keep the path so saved links still land in the studio.
