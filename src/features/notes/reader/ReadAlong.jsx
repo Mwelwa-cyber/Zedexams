@@ -131,8 +131,11 @@ export const ReadFocusContext = createContext(null)
  * learner coming back carries on at their section), with `resumeLabel`
  * naming that section; without it Listen starts at the beginning.
  * `onStart` runs on every press that starts the reading. `ref` gets
- * `readFromPoint(x, y)` and `readFromElement(el)`: start the reading at
- * the word the learner tapped.
+ * `readFromPoint(x, y)`: while listening is on (the learner pressed
+ * Listen and hasn't turned it off), start the reading at the tapped word;
+ * with listening off a tap does nothing, so a learner can just read.
+ * `readFromElement(el)`: start at that element's words (a deliberate
+ * "Read from here" press, so it works either way).
  */
 export default function ReadAlong({ reading, getRoots, onMissing, onLeaveCard, startAt = null, resumeLabel = null, onStart = null, ref = null }) {
   const audioRef = useRef(null)
@@ -359,7 +362,7 @@ export default function ReadAlong({ reading, getRoots, onMissing, onLeaveCard, s
   const NOT_READ = 'That part is not in the reading yet.'
   useImperativeHandle(ref, () => ({
     readFromPoint(x, y) {
-      if (!reading) return false
+      if (!reading || !open) return false
       const c = caretAt(x, y)
       if (!c) return false
       pageRef.current.dirty = true
@@ -428,24 +431,42 @@ export default function ReadAlong({ reading, getRoots, onMissing, onLeaveCard, s
         hidden
       />
 
-      {!open && (
-        <>
-          <div className={resumeLabel ? 'lhx-listen-pair' : undefined}>
-            <button type="button" className="lhx-btn lhx-btn-soft lhx-btn-block lhx-listen-btn" onClick={play} data-testid="listen-btn">
-              <span className="lhx-listen-icon" aria-hidden="true">🔊</span>
-              <span className="lhx-listen-text">
-                <b>{resumeLabel ? 'Listen on' : 'Listen'}</b>
+      <div className={`lhx-listen-switch${open ? ' is-on' : ''}`} data-testid={open ? 'listen-on' : undefined}>
+        <button
+          type="button"
+          role="switch"
+          aria-checked={open}
+          className="lhx-listen-toggle"
+          onClick={open ? close : play}
+          data-testid={open ? 'listen-off' : 'listen-btn'}
+        >
+          <span className="lhx-listen-icon" aria-hidden="true">{open ? '🔊' : '🔈'}</span>
+          <span className="lhx-listen-text">
+            {open ? (
+              <>
+                <b>Listening is ON</b>
+                <small>Tap any word to hear {reading.voice || 'the reading'} from there</small>
+              </>
+            ) : (
+              <>
+                <b>{resumeLabel ? 'Carry on listening' : `Listen with ${reading.voice || 'the reading'}`}</b>
                 {resumeLabel ? <small>From: {resumeLabel}</small> : sub && <small>{sub}</small>}
-              </span>
-            </button>
-            {resumeLabel && (
-              <button type="button" className="lhx-btn lhx-btn-soft lhx-listen-top" onClick={playFromTop} data-testid="listen-top">
-                ↺ Start from the beginning
-              </button>
+              </>
             )}
-          </div>
-          <p className="lhx-note-hint lhx-listen-tip">👆 Tap any word and {reading.voice || 'the reading'} reads from there.</p>
-        </>
+          </span>
+          <span className="lhx-lsw" aria-hidden="true">
+            <span className="lhx-lsw-word">{open ? 'ON' : 'OFF'}</span>
+            <i />
+          </span>
+        </button>
+        {!open && resumeLabel && (
+          <button type="button" className="lhx-btn lhx-btn-soft lhx-listen-top" onClick={playFromTop} data-testid="listen-top">
+            ↺ Start from the beginning
+          </button>
+        )}
+      </div>
+      {!open && (
+        <p className="lhx-note-hint lhx-listen-tip">Switch listening on, then tap any word to hear {reading.voice || 'the reading'} read from there.</p>
       )}
 
       {open && (
@@ -482,7 +503,7 @@ export default function ReadAlong({ reading, getRoots, onMissing, onLeaveCard, s
                   </span>
                 ))}
               </p>
-              <button type="button" className="lhx-listen-x" aria-label="Stop reading" onClick={close}>✕</button>
+              <button type="button" className="lhx-listen-x" aria-label="Turn off listening" onClick={close}>✕</button>
             </div>
           </div>
         </>
