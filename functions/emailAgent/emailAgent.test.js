@@ -809,7 +809,7 @@ function seed() {
     assert.equal(adult.to, "adult@example.com");
     assert.ok(hasLine(adult.text, "Hi Mutale,"));
     assert.ok(adult.text.includes("for the Pro Monthly plan"));
-    assert.ok(adult.text.includes("https://zedexams.com/pricing"));
+    assert.ok(hasLine(adult.text, "https://zedexams.com/pricing"), "the pricing link is a line of its own");
     assert.deepEqual(adult.basedOn, ["Payment failed on 14 December 2026: Lenco 500"]);
 
     const child = db.store.emailDrafts["incident_payments_20261214-0800_newMinorOk"];
