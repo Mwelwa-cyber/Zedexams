@@ -19,6 +19,9 @@
 export const READER_BLOCK_TYPES = [
   'keypoints', 'glossary', 'practice', 'sectioncheck', 'labeldiagram',
   'tapexplore', 'flow', 'startend',
+  // The interactive maths blocks (Grade 7 fractions): drag-to-shade fraction
+  // bars, guess-the-next-step worked examples and try-it questions.
+  'fractionbars', 'guesssteps', 'tryit',
 ]
 
 /** True when a study note should render through the new ReaderEngine. */
@@ -69,7 +72,7 @@ const REVISE_TOP = new Set(['keypoints'])
 // diagram ✏️" as a heading with a gap under it.
 const REVISE_HIDDEN = new Set(['quiz'])
 // "Practice these later" — collapsed behind a closed accordion.
-const REVISE_PRACTICE = new Set(['practice', 'sectioncheck'])
+const REVISE_PRACTICE = new Set(['practice', 'sectioncheck', 'tryit'])
 
 /** Where a block of `type` lands in `mode`. */
 export function blockPlacement(type, mode) {
@@ -108,6 +111,7 @@ export function blockVisibleInMode(type, mode) {
 export function planNoteView(blocks, mode = 'learn') {
   const list = Array.isArray(blocks) ? blocks : []
   const { steps, maxStep } = assignRevealSteps(list)
+  const replaced = replacedBlockIds(list)
   const top = []
   const main = []
   const practice = []
@@ -116,6 +120,7 @@ export function planNoteView(blocks, mode = 'learn') {
   list.forEach((block, index) => {
     if (!block) return
     if (block.type === 'heading' && (block.level ?? 2) === 2) section += 1
+    if (block.id && replaced.has(block.id)) return
     const entry = {
       block,
       index,
@@ -132,6 +137,31 @@ export function planNoteView(blocks, mode = 'learn') {
   })
 
   return { top, main: dropEmptySections(main), practice, maxStep }
+}
+
+/**
+ * Ids of the blocks that a newer interactive block stands in for.
+ *
+ * An interactive maths block (`fractionbars`, `guesssteps`, `tryit`) may
+ * name, in `replaces`, the older blocks it does the job of: the flow recipe
+ * a guess-the-step example walks through, the practice card a try-it asks
+ * again with hints. The note keeps both, so an app that does not know the
+ * new type (it is dropped by coerceStudyBlocks there) still shows the older
+ * blocks; a reader that does know it shows the new block alone, rather than
+ * the same recipe twice. Headings are never hidden this way, so section
+ * numbers and saved reading progress are the same in both.
+ */
+export function replacedBlockIds(blocks) {
+  const out = new Set()
+  for (const b of Array.isArray(blocks) ? blocks : []) {
+    if (!b || !Array.isArray(b.replaces)) continue
+    for (const id of b.replaces) if (typeof id === 'string' && id) out.add(id)
+  }
+  // A heading carries the section structure; never let a replacement remove one.
+  for (const b of Array.isArray(blocks) ? blocks : []) {
+    if (b && b.type === 'heading' && b.id) out.delete(b.id)
+  }
+  return out
 }
 
 /**
@@ -276,7 +306,7 @@ export function readerMeta(blocks) {
   for (const b of blocks || []) {
     if (!b) continue
     if (b.type === 'heading' && (b.level ?? 2) === 2) sections += 1
-    if (['practice', 'sectioncheck', 'labeldiagram', 'quickcheck'].includes(b.type)) interactive += 1
+    if (['practice', 'sectioncheck', 'labeldiagram', 'quickcheck', 'fractionbars', 'guesssteps', 'tryit'].includes(b.type)) interactive += 1
     const texts = [b.text, b.q, b.caption, ...(b.items || []), ...(b.lines || [])]
     for (const t of texts) if (typeof t === 'string') words += t.split(/\s+/).filter(Boolean).length
   }

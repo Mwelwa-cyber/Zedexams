@@ -309,9 +309,56 @@ function SectionCheckFields({ block, patch }) {
   )
 }
 
+/* ───────────────────── interactive maths blocks ───────────────────── */
+
+// Fraction bars, guess-the-next-step and try-it carry nested steps, bars and
+// hints. They are written as data (the Grade 7 fractions notes ship in the
+// seed bundle), so the studio edits them as JSON rather than through a form
+// with a field for every bar and hint. A bad edit is shown, not saved.
+const MATH_HELP = {
+  fractionbars: 'bars: [{ den, shade, label, prompt, done }], optional cut: { to, button, text, after, title } and combine: { mode: join | takeaway | part | count, button, text, title }.',
+  guesssteps: 'steps: [{ ask, options: [{ text, correct, hint }], show, yes }], optional lead and end.',
+  tryit: 'q plus either options: [{ text, correct, hint }] or answer: { whole?, num, den } with hints: [{ whole?, num?, den?, text }], hint, simplest, correctNote.',
+}
+
+function MathBlockFields({ block, patch }) {
+  const { id, type, ...rest } = block
+  const [text, setText] = useState(() => JSON.stringify(rest, null, 2))
+  const [error, setError] = useState('')
+  return (
+    <div className="space-y-2">
+      <p className="text-[11px] text-neutral-500">{MATH_HELP[type]} Add <code>replaces: [block ids]</code> to hide a plain block this one stands in for (older app versions still show the plain one).</p>
+      <Field label="Block data (JSON)">
+        <AutoTextarea
+          value={text}
+          minRows={8}
+          className={`${inputCls} font-mono text-xs`}
+          onChange={(e) => {
+            const next = e.target.value
+            setText(next)
+            try {
+              const parsed = JSON.parse(next)
+              if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) throw new Error('not an object')
+              setError('')
+              patch((b) => {
+                const out = { ...parsed, id, type }
+                for (const k of Object.keys(b)) if (!(k in out)) out[k] = undefined
+                return out
+              })
+            } catch {
+              setError('This is not valid JSON yet, so it is not saved.')
+            }
+          }}
+        />
+      </Field>
+      {error && <BlockIssues issues={[error]} />}
+    </div>
+  )
+}
+
 /* ───────────────────────── entry point ───────────────────────── */
 
-export const READER_EDITABLE_TYPES = ['glossary', 'startend', 'flow', 'tapexplore', 'labeldiagram', 'practice', 'sectioncheck']
+export const READER_EDITABLE_TYPES = ['glossary', 'startend', 'flow', 'tapexplore', 'labeldiagram', 'practice', 'sectioncheck', 'fractionbars', 'guesssteps', 'tryit']
 
 export default function ReaderBlockFields({ block, patch, ownerUid, assetBatchId, allBlocks }) {
   switch (block.type) {
@@ -322,6 +369,9 @@ export default function ReaderBlockFields({ block, patch, ownerUid, assetBatchId
     case 'labeldiagram': return <LabelDiagramFields block={block} patch={patch} ownerUid={ownerUid} assetBatchId={assetBatchId} />
     case 'practice': return <PracticeFields block={block} patch={patch} />
     case 'sectioncheck': return <SectionCheckFields block={block} patch={patch} />
+    case 'fractionbars':
+    case 'guesssteps':
+    case 'tryit': return <MathBlockFields block={block} patch={patch} />
     default: return null
   }
 }

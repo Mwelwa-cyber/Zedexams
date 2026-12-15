@@ -67,6 +67,9 @@ export const STUDY_BLOCK_LABELS = {
   tapexplore: '👆 Tap to explore',
   flow:       '➡️ Journey / flow',
   startend:   '🎯 Starts in / ends in',
+  fractionbars: '🧱 Fraction bars',
+  guesssteps: '🔍 Guess the next step',
+  tryit: '✏️ Try it (hints)',
 }
 
 export const STUDY_BLOCK_TYPES = Object.keys(STUDY_BLOCK_LABELS)
@@ -183,6 +186,9 @@ export function newStudyBlock(type) {
     case 'practice':   return { id: uid(), type, q: 'A fill-in question with a …… gap.', options: [{ text: 'right', correct: true }, { text: 'wrong', correct: false }], correctNote: '✓ Correct!' }
     case 'sectioncheck': return { id: uid(), type, label: 'SECTION CHECK', q: 'A question that proves the section landed.', options: [{ text: 'right', correct: true }, { text: 'wrong', correct: false }], remediation: { explain: 'Re-teach the idea in one or two sentences.', example: 'A worked example.', retryQ: 'Try a similar one: ……', retryOptions: [{ text: 'right', correct: true }, { text: 'wrong', correct: false }], retryHint: 'A hint if the retry also misses.' } }
     case 'labeldiagram': return { id: uid(), type, url: '', alt: '', instructions: 'Drag each word onto the right box — or tap a word, then tap a box.', items: [{ key: 'a', label: 'Part A', x: 0.2, y: 0.2 }, { key: 'b', label: 'Part B', x: 0.8, y: 0.6 }] }
+    case 'fractionbars': return { id: uid(), type, title: '1/2', bars: [{ den: 2, shade: 1, label: 'One half', prompt: 'Drag along the bar to shade 1/2.', done: 'Well done! That is 1/2.' }], replaces: [] }
+    case 'guesssteps': return { id: uid(), type, title: '', lead: '', steps: [{ ask: 'What is the first step?', options: [{ text: 'The right step', correct: true, hint: '' }, { text: 'A wrong step', correct: false, hint: 'Why this is not the next step.' }], show: 'What the step looks like, worked out.', yes: '' }], end: '', replaces: [] }
+    case 'tryit': return { id: uid(), type, q: 'Your question', options: [{ text: 'Right answer', correct: true, hint: '' }, { text: 'Wrong answer', correct: false, hint: 'A hint for this mistake.' }], hints: [], hint: '', correctNote: '', replaces: [] }
     case 'tapexplore': return { id: uid(), type, prompt: 'Tap each part to find out what it does.', items: [{ key: 'part-1', name: 'Part one', url: '', role: 'What this part does.', parts: '' }, { key: 'part-2', name: 'Part two', url: '', role: 'What this part does.', parts: '' }] }
     case 'flow':       return { id: uid(), type, steps: [{ text: 'First step', note: '' }, { text: 'Second step', note: '' }] }
     case 'startend':   return { id: uid(), type, startLabel: 'STARTS IN', endLabel: 'ENDS IN', start: 'Where it starts', end: 'Where it ends' }

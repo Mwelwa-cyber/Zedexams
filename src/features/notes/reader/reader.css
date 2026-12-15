@@ -742,3 +742,91 @@ body.lhx-listening .lhx .lhx-page { padding-bottom: 120px !important; }
 body.lhx-listening .lhx-listen-bar { z-index: 70; }
 body.lhx-listening .lhx-organ-sheet { padding-bottom: calc(110px + env(safe-area-inset-bottom, 0px)); }
 .lhx-ws-read { margin-top: 10px; min-height: 40px; font-size: 13px; padding: 8px 12px; }
+
+/* ── Interactive maths blocks (MathBlocks.jsx) ─────────────────────
+   Fraction bars, guess-the-next-step worked examples and try-it
+   questions. They are ordinary cards on the reader's page: white card on
+   the usual lined/plain paper, the usual ink, and they follow Midnight
+   through the same --lhx-* colours. They never paint the page itself. */
+.lhx-fb-card,
+.lhx-gs-card {
+  background: var(--lhx-card); border-radius: 20px; box-shadow: var(--lhx-shadow);
+  padding: 16px; margin-bottom: 16px; color: var(--lhx-ink);
+}
+.lhx-fb-tag,
+.lhx-gs-tag { font-size: 11px; font-weight: 900; letter-spacing: 0.1em; color: var(--lhx-indigo-text); margin-bottom: 8px; }
+.lhx-fb-eq { font-size: 18px; font-weight: 900; line-height: 1.5; margin-bottom: 10px; }
+.lhx-fb-barwrap { margin-bottom: 12px; }
+.lhx-fb-lab { display: flex; justify-content: space-between; gap: 8px; font-size: 12.5px; font-weight: 800; color: var(--lhx-muted); margin-bottom: 5px; }
+.lhx-fb-lab strong { color: var(--lhx-ink); font-weight: 900; }
+
+/* One bar: a row of equal pieces. Drag along it (finger or mouse), tap a
+   piece, or use the arrow keys. touch-action stops the page scrolling
+   sideways while a finger drags along the bar; up/down still scrolls. */
+.lhx-fb-bar {
+  display: flex; height: 48px; border: 2px solid var(--lhx-line); border-radius: 12px;
+  overflow: hidden; background: var(--lhx-track);
+  touch-action: pan-y; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent;
+}
+.lhx-fb-bar.is-active { cursor: pointer; border-color: var(--lhx-indigo1); box-shadow: 0 0 0 3px var(--lhx-indigo-soft); touch-action: none; }
+.lhx-fb-bar.is-active:focus-visible { outline: 3px solid var(--lhx-indigo2); outline-offset: 2px; }
+.lhx-fb-bar span {
+  flex: 1 1 0; min-width: 0; position: relative;
+  border-left: 2px solid var(--lhx-line); transition: background-color 0.15s ease;
+  display: flex; align-items: center; justify-content: center;
+}
+.lhx-fb-bar span:first-child { border-left: 0; }
+.lhx-fb-bar.is-cut span { border-left-width: 1px; border-left-style: dashed; }
+.lhx-fb-bar.is-cut span.is-major { border-left: 3px solid var(--lhx-muted); }
+.lhx-fb-bar span:first-child,
+.lhx-fb-bar.is-cut span:first-child { border-left: 0; }
+.lhx-fb-bar.is-a span.is-on,
+.lhx-fb-bar span.is-on-a { background: var(--lhx-indigo1); }
+.lhx-fb-bar.is-c span.is-on,
+.lhx-fb-bar span.is-on-c { background: var(--lhx-coral1); }
+.lhx-fb-bar span.is-gone { background: var(--lhx-track); background-image: repeating-linear-gradient(135deg, transparent 0 5px, var(--lhx-red) 5px 7px); }
+.lhx-fb-bar span.is-pick { background: var(--lhx-green); }
+.lhx-fb-bar span i { font-style: normal; font-size: 11px; font-weight: 900; color: var(--lhx-on-brand); }
+.lhx-fb-bar.is-result { height: 34px; margin-bottom: 6px; }
+.lhx-fb-total { margin-bottom: 8px; animation: lhx-fadein 0.3s ease; }
+.lhx-fb-say { font-size: 14px; font-weight: 700; line-height: 1.6; margin: 8px 0 4px; animation: lhx-fadein 0.3s ease; }
+.lhx-fb-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.lhx-fb-go,
+.lhx-fb-again,
+.lhx-gs-skip {
+  min-height: 44px; border-radius: 13px; padding: 10px 18px; font-family: inherit; font-weight: 900; font-size: 15px; cursor: pointer;
+}
+.lhx-fb-go { border: 0; background: var(--lhx-indigo2); color: var(--lhx-on-brand); }
+.lhx-fb-go:disabled { opacity: 0.45; cursor: default; }
+.lhx-fb-again,
+.lhx-gs-skip { border: 2px solid var(--lhx-line); background: var(--lhx-card); color: var(--lhx-ink); }
+.lhx-gs-skip { min-height: 40px; padding: 8px 14px; font-size: 13.5px; margin-top: 10px; }
+
+/* Guess the next step. */
+.lhx-gs-lead { font-size: 14px; font-weight: 700; line-height: 1.6; margin: 0 0 10px; }
+.lhx-gs-step { border-top: 2px dashed var(--lhx-line); padding-top: 12px; margin-top: 12px; animation: lhx-fadein 0.3s ease; }
+.lhx-gs-step:first-of-type { border-top: 0; margin-top: 0; }
+.lhx-gs-num { font-size: 11px; font-weight: 900; letter-spacing: 0.08em; color: var(--lhx-coral-text); margin-bottom: 4px; }
+.lhx-gs-ask { font-size: 15px; font-weight: 800; line-height: 1.55; margin-bottom: 10px; }
+.lhx-gs-show {
+  margin-top: 10px; padding: 10px 12px; border-radius: 12px; background: var(--lhx-indigo-soft);
+  font-size: 14.5px; font-weight: 700; line-height: 1.6; animation: lhx-fadein 0.3s ease;
+}
+.lhx-gs-step .lhx-try-chips button { min-height: 44px; }
+
+/* Try it with a typed fraction: whole number box, then top over bottom. */
+.lhx-ty-ans { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; }
+.lhx-ty-stack { display: inline-flex; flex-direction: column; align-items: center; gap: 4px; }
+.lhx-ty-stack hr { width: 64px; border: 0; border-top: 3px solid var(--lhx-ink); margin: 0; }
+.lhx-ty-in {
+  width: 64px; height: 44px; text-align: center; font-family: inherit; font-size: 18px; font-weight: 900;
+  border: 2px solid var(--lhx-line); border-radius: 10px; background: var(--lhx-card); color: var(--lhx-ink);
+}
+.lhx-ty-in:focus { outline: none; border-color: var(--lhx-indigo1); box-shadow: 0 0 0 3px var(--lhx-indigo-soft); }
+.lhx-ty-whole { height: 56px; font-size: 22px; }
+
+.lhx-note-body .lhx-fb-say,
+.lhx-note-body .lhx-gs-lead,
+.lhx-note-body .lhx-gs-show { font-size: calc(14px * var(--rp-scale, 1)); }
+.lhx-note-body .lhx-gs-ask { font-size: calc(15px * var(--rp-scale, 1)); }
+.lhx-note-body .lhx-fb-eq { font-size: calc(18px * var(--rp-scale, 1)); }

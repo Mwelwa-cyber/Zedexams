@@ -32487,6 +32487,28 @@
           ]
         },
         {
+          "id": "fb1",
+          "type": "fractionbars",
+          "title": "3/4 = ?/12",
+          "bars": [
+            {
+              "den": 4,
+              "shade": 3,
+              "label": "Three quarters",
+              "prompt": "Drag along the bar to shade 3/4.",
+              "done": "That is 3/4: three of the four equal parts."
+            }
+          ],
+          "cut": {
+            "to": 12,
+            "button": "Cut each quarter into 3",
+            "text": "Now cut every quarter into 3 smaller pieces. Watch: the shaded amount does not change.",
+            "after": "Count the small pieces: 9 of the 12 are shaded. It is the same amount, so 3/4 = **9/12**.",
+            "title": "3/4 = 9/12"
+          },
+          "replaces": []
+        },
+        {
           "id": "pr1",
           "type": "practice",
           "q": "Which fraction is the same amount as 2/5?",
@@ -32505,6 +32527,32 @@
             }
           ],
           "correctNote": "✓ Correct! Multiply the top and the bottom by 3."
+        },
+        {
+          "id": "ty1",
+          "type": "tryit",
+          "q": "Which fraction is the same amount as 2/5?",
+          "options": [
+            {
+              "text": "4/7",
+              "correct": false,
+              "hint": "You added 2 to the top and the bottom. Adding changes the amount. Multiply both by the same number instead."
+            },
+            {
+              "text": "6/15",
+              "correct": true,
+              "hint": ""
+            },
+            {
+              "text": "2/10",
+              "correct": false,
+              "hint": "Only the bottom was multiplied by 2. Multiply the top by 2 as well: 2/5 = 4/10."
+            }
+          ],
+          "correctNote": "✓ Correct! Multiply the top and the bottom by 3.",
+          "replaces": [
+            "pr1"
+          ]
         },
         {
           "id": "h1c",
@@ -32539,6 +32587,84 @@
               "text": "Keep the same denominator",
               "note": "so 2 3/4 = **11/4**"
             }
+          ]
+        },
+        {
+          "id": "gs1",
+          "type": "guesssteps",
+          "title": "2 3/4 = ?/4",
+          "lead": "Guess each step before it opens.",
+          "steps": [
+            {
+              "ask": "2 3/4 is 2 wholes and 3 quarters. How many quarters are in the 2 wholes?",
+              "options": [
+                {
+                  "text": "8",
+                  "correct": true,
+                  "hint": ""
+                },
+                {
+                  "text": "6",
+                  "correct": false,
+                  "hint": "Each whole holds 4 quarters, so 2 wholes hold 2 × 4."
+                },
+                {
+                  "text": "2",
+                  "correct": false,
+                  "hint": "That is the number of wholes. Each whole holds 4 quarters."
+                }
+              ],
+              "show": "Multiply the whole number by the denominator: 2 × 4 = **8** quarters.",
+              "yes": ""
+            },
+            {
+              "ask": "Now add the 3 quarters. How many quarters is that altogether?",
+              "options": [
+                {
+                  "text": "11",
+                  "correct": true,
+                  "hint": ""
+                },
+                {
+                  "text": "12",
+                  "correct": false,
+                  "hint": "Count again: 8 + 3."
+                },
+                {
+                  "text": "5",
+                  "correct": false,
+                  "hint": "Use the 8 quarters from the wholes, not the 2: 8 + 3."
+                }
+              ],
+              "show": "Add the numerator: 8 + 3 = **11** quarters.",
+              "yes": ""
+            },
+            {
+              "ask": "Which number goes on the bottom?",
+              "options": [
+                {
+                  "text": "4, the same denominator",
+                  "correct": true,
+                  "hint": ""
+                },
+                {
+                  "text": "11",
+                  "correct": false,
+                  "hint": "11 is how many pieces we have. The pieces are still quarters, so the bottom is 4."
+                },
+                {
+                  "text": "12",
+                  "correct": false,
+                  "hint": "We did not cut anything into twelfths. The pieces are still quarters."
+                }
+              ],
+              "show": "Keep the same denominator, so 2 3/4 = **11/4**.",
+              "yes": ""
+            }
+          ],
+          "end": "",
+          "replaces": [
+            "fl3"
           ]
         },
         {
@@ -32596,6 +32722,33 @@
             }
           ],
           "correctNote": "✓ Correct! Divide the top and the bottom by 6."
+        },
+        {
+          "id": "ty2",
+          "type": "tryit",
+          "q": "Write 18/30 in simplest form. Type the top and the bottom.",
+          "answer": {
+            "num": 3,
+            "den": 5
+          },
+          "simplest": true,
+          "hints": [
+            {
+              "num": 9,
+              "den": 15,
+              "text": "Good start! But 9 and 15 can both still be divided by 3."
+            },
+            {
+              "num": 6,
+              "den": 10,
+              "text": "Good start! But 6 and 10 can both still be divided by 2."
+            }
+          ],
+          "hint": "Find a number that divides both 18 and 30. The biggest one is 6.",
+          "correctNote": "✓ Correct! Divide the top and the bottom by 6.",
+          "replaces": [
+            "pr2"
+          ]
         },
         {
           "id": "h2",
@@ -33031,6 +33184,41 @@
           "caption": "🧱 Two thirds and three quarters, both cut into twelfths, then added"
         },
         {
+          "id": "fb1",
+          "type": "fractionbars",
+          "title": "2/3 + 3/4",
+          "bars": [
+            {
+              "den": 3,
+              "shade": 2,
+              "label": "Two thirds",
+              "prompt": "Drag along the bar to shade 2/3.",
+              "done": "Well done! That is 2/3: two of the three equal parts."
+            },
+            {
+              "den": 4,
+              "shade": 3,
+              "label": "Three quarters",
+              "prompt": "Now shade 3/4 on this bar.",
+              "done": "Good! That is 3/4: three of the four equal parts."
+            }
+          ],
+          "cut": {
+            "to": 12,
+            "button": "Cut both into twelfths",
+            "text": "Thirds and quarters are different sizes, so we cannot add them yet. Cut both bars into pieces of the same size.",
+            "after": "Now both bars are in twelfths: 2/3 = 8/12 and 3/4 = 9/12. The pieces are the same size, so we can add them.",
+            "title": "8/12 + 9/12"
+          },
+          "combine": {
+            "mode": "join",
+            "button": "Put them together",
+            "text": "8 twelfths and 9 twelfths make 17 twelfths. That is one whole (12/12) and 5 twelfths more, so 2/3 + 3/4 = **1 5/12**.",
+            "title": "2/3 + 3/4 = 17/12 = 1 5/12"
+          },
+          "replaces": []
+        },
+        {
           "id": "h1",
           "type": "heading",
           "level": 2,
@@ -33060,6 +33248,32 @@
             }
           ],
           "correctNote": "✓ Correct! Fifths add to fifths, so the bottom stays 5."
+        },
+        {
+          "id": "ty1",
+          "type": "tryit",
+          "q": "Work out 1/5 + 2/5.",
+          "options": [
+            {
+              "text": "3/10",
+              "correct": false,
+              "hint": "You added the bottoms too. The pieces are still fifths, so the bottom stays 5. Add only the tops."
+            },
+            {
+              "text": "3/5",
+              "correct": true,
+              "hint": ""
+            },
+            {
+              "text": "2/25",
+              "correct": false,
+              "hint": "You multiplied. When the bottoms are the same, keep the bottom and add the tops."
+            }
+          ],
+          "correctNote": "✓ Correct! Fifths add to fifths, so the bottom stays 5.",
+          "replaces": [
+            "pr1"
+          ]
         },
         {
           "id": "h2",
@@ -33102,6 +33316,107 @@
           ]
         },
         {
+          "id": "gs1",
+          "type": "guesssteps",
+          "title": "2/3 + 3/4",
+          "lead": "Guess each step before it opens.",
+          "steps": [
+            {
+              "ask": "The denominators are 3 and 4. What do we find first?",
+              "options": [
+                {
+                  "text": "The LCM of 3 and 4",
+                  "correct": true,
+                  "hint": ""
+                },
+                {
+                  "text": "3 + 4 = 7",
+                  "correct": false,
+                  "hint": "Adding the bottoms gives sevenths, which do not fit thirds or quarters. We need a number that 3 and 4 both go into."
+                },
+                {
+                  "text": "The bigger denominator, 4",
+                  "correct": false,
+                  "hint": "4 is not in the 3 times table, so thirds cannot be changed into quarters."
+                }
+              ],
+              "show": "The LCM of 3 and 4 is **12**, so we change both fractions into twelfths.",
+              "yes": ""
+            },
+            {
+              "ask": "How do we write 2/3 in twelfths?",
+              "options": [
+                {
+                  "text": "8/12",
+                  "correct": true,
+                  "hint": ""
+                },
+                {
+                  "text": "2/12",
+                  "correct": false,
+                  "hint": "Whatever you do to the bottom, do to the top. 3 × 4 = 12, so the top is 2 × 4."
+                },
+                {
+                  "text": "6/12",
+                  "correct": false,
+                  "hint": "3 × 4 = 12, so multiply the top by 4 too: 2 × 4 = 8."
+                }
+              ],
+              "show": "2/3 = 8/12 (× 4 top and bottom) and 3/4 = 9/12 (× 3 top and bottom).",
+              "yes": ""
+            },
+            {
+              "ask": "Now add 8/12 + 9/12.",
+              "options": [
+                {
+                  "text": "17/12",
+                  "correct": true,
+                  "hint": ""
+                },
+                {
+                  "text": "17/24",
+                  "correct": false,
+                  "hint": "The pieces are all twelfths, so the bottom stays 12. Add only the tops."
+                },
+                {
+                  "text": "1/12",
+                  "correct": false,
+                  "hint": "That is taking away. We are adding: 8 + 9."
+                }
+              ],
+              "show": "8/12 + 9/12 = **17/12**.",
+              "yes": ""
+            },
+            {
+              "ask": "17/12 is an improper fraction. What is it as a mixed number?",
+              "options": [
+                {
+                  "text": "1 5/12",
+                  "correct": true,
+                  "hint": ""
+                },
+                {
+                  "text": "1 7/12",
+                  "correct": false,
+                  "hint": "12 twelfths make 1 whole. 17 − 12 = 5 twelfths are left over."
+                },
+                {
+                  "text": "12 5/12",
+                  "correct": false,
+                  "hint": "17 ÷ 12 is 1 remainder 5, so there is only 1 whole."
+                }
+              ],
+              "show": "17 ÷ 12 = 1 remainder 5, so 17/12 = **1 5/12**.",
+              "yes": ""
+            }
+          ],
+          "end": "**Check your answer makes sense.** 2/3 and 3/4 are each more than a half, so their total must be more than 1. And 1 5/12 is.",
+          "replaces": [
+            "fl1",
+            "t1"
+          ]
+        },
+        {
           "id": "pr2",
           "type": "practice",
           "q": "Work out 3/5 + 1/4.",
@@ -33120,6 +33435,35 @@
             }
           ],
           "correctNote": "✓ Correct! 12/20 + 5/20 = 17/20."
+        },
+        {
+          "id": "ty2",
+          "type": "tryit",
+          "q": "Work out 3/5 + 1/4. Type the top and the bottom of your answer.",
+          "answer": {
+            "num": 17,
+            "den": 20
+          },
+          "hints": [
+            {
+              "den": 9,
+              "text": "You added the bottoms. Change both fractions into twentieths first: the LCM of 5 and 4 is 20."
+            },
+            {
+              "num": 4,
+              "den": 20,
+              "text": "The bottom is right, but the tops must change too: 3/5 = 12/20 and 1/4 = 5/20."
+            },
+            {
+              "den": 20,
+              "text": "Twentieths is right. Check the tops: 3/5 = 12/20 and 1/4 = 5/20."
+            }
+          ],
+          "hint": "Change both fractions into twentieths, then add the tops.",
+          "correctNote": "✓ Correct! 12/20 + 5/20 = 17/20.",
+          "replaces": [
+            "pr2"
+          ]
         },
         {
           "id": "mk1",
@@ -33168,6 +33512,97 @@
           ]
         },
         {
+          "id": "gs2",
+          "type": "guesssteps",
+          "title": "2 1/2 + 1 2/3",
+          "lead": "Guess each step before it opens.",
+          "steps": [
+            {
+              "ask": "What do we add first?",
+              "options": [
+                {
+                  "text": "The whole numbers: 2 + 1",
+                  "correct": true,
+                  "hint": ""
+                },
+                {
+                  "text": "The denominators: 2 + 3",
+                  "correct": false,
+                  "hint": "Never add the denominators. Add the wholes first, then the fractions."
+                }
+              ],
+              "show": "2 + 1 = **3** wholes.",
+              "yes": ""
+            },
+            {
+              "ask": "Now add the fractions 1/2 + 2/3. What is the LCM of 2 and 3?",
+              "options": [
+                {
+                  "text": "6",
+                  "correct": true,
+                  "hint": ""
+                },
+                {
+                  "text": "5",
+                  "correct": false,
+                  "hint": "5 is 2 + 3. Count in 2s and in 3s: 6 is the first number in both."
+                },
+                {
+                  "text": "3",
+                  "correct": false,
+                  "hint": "2 does not go into 3."
+                }
+              ],
+              "show": "1/2 + 2/3 = 3/6 + 4/6 = **7/6**.",
+              "yes": ""
+            },
+            {
+              "ask": "7/6 is more than one whole. What is it as a mixed number?",
+              "options": [
+                {
+                  "text": "1 1/6",
+                  "correct": true,
+                  "hint": ""
+                },
+                {
+                  "text": "1 7/6",
+                  "correct": false,
+                  "hint": "6 sixths make one whole, so 7/6 is 1 whole and 1/6 left over."
+                },
+                {
+                  "text": "7 1/6",
+                  "correct": false,
+                  "hint": "7 ÷ 6 is 1 remainder 1, so there is only 1 whole."
+                }
+              ],
+              "show": "7/6 = **1 1/6**.",
+              "yes": ""
+            },
+            {
+              "ask": "Put the two parts together: 3 + 1 1/6 = ?",
+              "options": [
+                {
+                  "text": "4 1/6",
+                  "correct": true,
+                  "hint": ""
+                },
+                {
+                  "text": "3 1/6",
+                  "correct": false,
+                  "hint": "Do not forget the whole from 7/6: 3 + 1 = 4."
+                }
+              ],
+              "show": "3 + 1 1/6 = **4 1/6**.",
+              "yes": ""
+            }
+          ],
+          "end": "**Another way:** change each number into an [[improper fraction]] first: 5/2 + 5/3 = 15/6 + 10/6 = 25/6 = 4 1/6. Both ways give the same answer, so use the one you find easier.",
+          "replaces": [
+            "fl2",
+            "t2"
+          ]
+        },
+        {
           "id": "pr3",
           "type": "practice",
           "q": "Work out 2 1/4 + 1 1/2.",
@@ -33186,6 +33621,41 @@
             }
           ],
           "correctNote": "✓ Correct! 3 wholes, and 1/4 + 2/4 = 3/4."
+        },
+        {
+          "id": "ty3",
+          "type": "tryit",
+          "q": "Work out 2 1/4 + 1 1/2. Type the whole number, then the fraction.",
+          "answer": {
+            "whole": 3,
+            "num": 3,
+            "den": 4
+          },
+          "hints": [
+            {
+              "whole": 3,
+              "num": 2,
+              "den": 6,
+              "text": "You added the bottoms (4 + 2). Change 1/2 into quarters first: 1/2 = 2/4."
+            },
+            {
+              "whole": 3,
+              "num": 2,
+              "den": 4,
+              "text": "1/2 is 2/4, so 1/4 + 2/4 = 3/4, not 2/4."
+            },
+            {
+              "whole": 3,
+              "num": 1,
+              "den": 4,
+              "text": "Change 1/2 into quarters before you add: 1/4 + 2/4 = 3/4."
+            }
+          ],
+          "hint": "Add the wholes (2 + 1), then the fractions: 1/4 + 2/4.",
+          "correctNote": "✓ Correct! 3 wholes, and 1/4 + 2/4 = 3/4.",
+          "replaces": [
+            "pr3"
+          ]
         },
         {
           "id": "mk2",
@@ -33510,6 +33980,41 @@
           "caption": "✂️ Five sixths take away one quarter, both cut into twelfths"
         },
         {
+          "id": "fb1",
+          "type": "fractionbars",
+          "title": "5/6 − 1/4",
+          "bars": [
+            {
+              "den": 6,
+              "shade": 5,
+              "label": "Five sixths",
+              "prompt": "Drag along the bar to shade 5/6.",
+              "done": "That is 5/6: five of the six equal parts."
+            },
+            {
+              "den": 4,
+              "shade": 1,
+              "label": "One quarter",
+              "prompt": "Now shade 1/4 on this bar. This is the part we take away.",
+              "done": "That is 1/4."
+            }
+          ],
+          "cut": {
+            "to": 12,
+            "button": "Cut both into twelfths",
+            "text": "Sixths and quarters are different sizes. Cut both bars into twelfths first.",
+            "after": "Now 5/6 = 10/12 and 1/4 = 3/12. The pieces are the same size, so we can take away.",
+            "title": "10/12 − 3/12"
+          },
+          "combine": {
+            "mode": "takeaway",
+            "button": "Take away",
+            "text": "Take 3 twelfths away from 10 twelfths: **7/12** are left. So 5/6 − 1/4 = 7/12.",
+            "title": "5/6 − 1/4 = 7/12"
+          },
+          "replaces": []
+        },
+        {
           "id": "h1",
           "type": "heading",
           "level": 2,
@@ -33541,6 +34046,32 @@
           "correctNote": "✓ Correct! 4/8 simplifies to 1/2."
         },
         {
+          "id": "ty1",
+          "type": "tryit",
+          "q": "Work out 5/8 − 1/8.",
+          "options": [
+            {
+              "text": "4/16",
+              "correct": false,
+              "hint": "The pieces are eighths, so the bottom stays 8. Take away only the tops: 5 − 1 = 4, giving 4/8."
+            },
+            {
+              "text": "1/2",
+              "correct": true,
+              "hint": ""
+            },
+            {
+              "text": "3/8",
+              "correct": false,
+              "hint": "Check the tops: 5 − 1 = 4, so it is 4/8. Then simplify."
+            }
+          ],
+          "correctNote": "✓ Correct! 4/8 simplifies to 1/2.",
+          "replaces": [
+            "pr1"
+          ]
+        },
+        {
           "id": "h2",
           "type": "heading",
           "level": 2,
@@ -33565,6 +34096,84 @@
           ]
         },
         {
+          "id": "gs1",
+          "type": "guesssteps",
+          "title": "5/6 − 1/4",
+          "lead": "Guess each step before it opens.",
+          "steps": [
+            {
+              "ask": "What is the LCM of 6 and 4?",
+              "options": [
+                {
+                  "text": "12",
+                  "correct": true,
+                  "hint": ""
+                },
+                {
+                  "text": "24",
+                  "correct": false,
+                  "hint": "24 works, but 12 is the smallest number both go into, so the numbers stay small."
+                },
+                {
+                  "text": "10",
+                  "correct": false,
+                  "hint": "10 is 6 + 4, and 4 does not go into 10."
+                }
+              ],
+              "show": "The LCM of 6 and 4 is **12**.",
+              "yes": ""
+            },
+            {
+              "ask": "Change both fractions into twelfths.",
+              "options": [
+                {
+                  "text": "10/12 and 3/12",
+                  "correct": true,
+                  "hint": ""
+                },
+                {
+                  "text": "5/12 and 1/12",
+                  "correct": false,
+                  "hint": "Multiply the tops as well: 5 × 2 = 10 and 1 × 3 = 3."
+                },
+                {
+                  "text": "10/12 and 1/12",
+                  "correct": false,
+                  "hint": "1/4 needs × 3 on the top and the bottom: 3/12."
+                }
+              ],
+              "show": "5/6 = 10/12 and 1/4 = 3/12.",
+              "yes": ""
+            },
+            {
+              "ask": "Now take away the numerators.",
+              "options": [
+                {
+                  "text": "7/12",
+                  "correct": true,
+                  "hint": ""
+                },
+                {
+                  "text": "7/0",
+                  "correct": false,
+                  "hint": "Keep the bottom. The pieces are still twelfths."
+                },
+                {
+                  "text": "13/12",
+                  "correct": false,
+                  "hint": "That is adding. Take away: 10 − 3."
+                }
+              ],
+              "show": "10/12 − 3/12 = **7/12**.",
+              "yes": ""
+            }
+          ],
+          "end": "",
+          "replaces": [
+            "fl1"
+          ]
+        },
+        {
           "id": "pr2",
           "type": "practice",
           "q": "Work out 7/8 − 1/3.",
@@ -33583,6 +34192,35 @@
             }
           ],
           "correctNote": "✓ Correct! 21/24 − 8/24 = 13/24."
+        },
+        {
+          "id": "ty2",
+          "type": "tryit",
+          "q": "Work out 7/8 − 1/3. Type the top and the bottom of your answer.",
+          "answer": {
+            "num": 13,
+            "den": 24
+          },
+          "hints": [
+            {
+              "den": 5,
+              "text": "You took away the bottoms. Change both into twenty-fourths first: the LCM of 8 and 3 is 24."
+            },
+            {
+              "num": 6,
+              "den": 24,
+              "text": "The bottom is right, but change the tops too: 7/8 = 21/24 and 1/3 = 8/24."
+            },
+            {
+              "den": 24,
+              "text": "Twenty-fourths is right. Check the tops: 7/8 = 21/24 and 1/3 = 8/24."
+            }
+          ],
+          "hint": "Change both fractions into twenty-fourths, then take away the tops.",
+          "correctNote": "✓ Correct! 21/24 − 8/24 = 13/24.",
+          "replaces": [
+            "pr2"
+          ]
         },
         {
           "id": "mk1",
@@ -33624,6 +34262,74 @@
           ]
         },
         {
+          "id": "gs2",
+          "type": "guesssteps",
+          "title": "4 1/5 − 1 2/3",
+          "lead": "Guess each step before it opens.",
+          "steps": [
+            {
+              "ask": "Make the denominators the same. The LCM of 5 and 3 is 15. What do we get?",
+              "options": [
+                {
+                  "text": "4 3/15 − 1 10/15",
+                  "correct": true,
+                  "hint": ""
+                },
+                {
+                  "text": "4 1/15 − 1 2/15",
+                  "correct": false,
+                  "hint": "Multiply the tops too: 1 × 3 = 3 and 2 × 5 = 10."
+                }
+              ],
+              "show": "4 1/5 − 1 2/3 = 4 3/15 − 1 10/15.",
+              "yes": ""
+            },
+            {
+              "ask": "3/15 is smaller than 10/15. What do we do?",
+              "options": [
+                {
+                  "text": "Borrow 1 whole from the 4",
+                  "correct": true,
+                  "hint": ""
+                },
+                {
+                  "text": "Take 3 away from 10 instead",
+                  "correct": false,
+                  "hint": "We must take the second number away from the first. Borrow a whole so there are enough fifteenths."
+                }
+              ],
+              "show": "1 whole = 15/15, so 4 3/15 becomes **3 18/15**.",
+              "yes": ""
+            },
+            {
+              "ask": "Now take away: 3 18/15 − 1 10/15 = ?",
+              "options": [
+                {
+                  "text": "2 8/15",
+                  "correct": true,
+                  "hint": ""
+                },
+                {
+                  "text": "3 8/15",
+                  "correct": false,
+                  "hint": "We borrowed 1 from the 4, so there are 3 wholes left, and 3 − 1 = 2."
+                },
+                {
+                  "text": "2 28/15",
+                  "correct": false,
+                  "hint": "Take away the tops: 18 − 10 = 8."
+                }
+              ],
+              "show": "3 − 1 = 2 and 18/15 − 10/15 = 8/15, so the answer is **2 8/15**.",
+              "yes": ""
+            }
+          ],
+          "end": "",
+          "replaces": [
+            "fl2"
+          ]
+        },
+        {
           "id": "t1",
           "type": "tip",
           "lines": [
@@ -33649,6 +34355,41 @@
             }
           ],
           "correctNote": "✓ Correct! 4 1/3 becomes 3 4/3, and 3 4/3 − 1 2/3 = 2 2/3."
+        },
+        {
+          "id": "ty3",
+          "type": "tryit",
+          "q": "Work out 4 1/3 − 1 2/3. Type the whole number, then the fraction.",
+          "answer": {
+            "whole": 2,
+            "num": 2,
+            "den": 3
+          },
+          "hints": [
+            {
+              "whole": 3,
+              "num": 1,
+              "den": 3,
+              "text": "You took 1/3 away from 2/3, the wrong way round. Borrow a whole first: 4 1/3 = 3 4/3."
+            },
+            {
+              "whole": 2,
+              "num": 1,
+              "den": 3,
+              "text": "Check the fractions after borrowing: 4/3 − 2/3 = 2/3."
+            },
+            {
+              "whole": 3,
+              "num": 2,
+              "den": 3,
+              "text": "You borrowed a whole, so there are 3 wholes left: 3 − 1 = 2."
+            }
+          ],
+          "hint": "Borrow a whole: 4 1/3 = 3 4/3. Then take away the wholes and the fractions.",
+          "correctNote": "✓ Correct! 4 1/3 becomes 3 4/3, and 3 4/3 − 1 2/3 = 2 2/3.",
+          "replaces": [
+            "pr3"
+          ]
         },
         {
           "id": "mk2",
@@ -34004,6 +34745,35 @@
           "caption": "🟪 Two thirds of three fifths: 6 of the 15 small boxes"
         },
         {
+          "id": "fb1",
+          "type": "fractionbars",
+          "title": "2/3 × 3/5",
+          "bars": [
+            {
+              "den": 5,
+              "shade": 3,
+              "label": "Three fifths",
+              "prompt": "Drag along the bar to shade 3/5.",
+              "done": "That is 3/5: three of the five equal parts."
+            }
+          ],
+          "cut": {
+            "to": 15,
+            "button": "Cut each fifth into 3",
+            "text": "2/3 × 3/5 means two thirds of 3/5. Cut every fifth into 3 equal pieces.",
+            "after": "Now the bar has 15 pieces, and 3/5 = 9/15.",
+            "title": "3/5 = 9/15"
+          },
+          "combine": {
+            "mode": "part",
+            "button": "Take two thirds of it",
+            "count": 6,
+            "text": "Split the 9 shaded pieces into 3 equal groups of 3 and take 2 groups: **6 pieces**. So 2/3 × 3/5 = 6/15 = 2/5. Look: 2 × 3 = 6 on top and 3 × 5 = 15 on the bottom.",
+            "title": "2/3 × 3/5 = 6/15"
+          },
+          "replaces": []
+        },
+        {
           "id": "p2",
           "type": "paragraph",
           "text": "The picture shows why it works. Cut a square into fifths one way and thirds the other way. That makes 15 small boxes. Shade 3/5 one way and 2/3 the other way. The overlap is 6 of the 15 boxes, so 2/3 × 3/5 = 6/15 = 2/5."
@@ -34040,6 +34810,74 @@
           ]
         },
         {
+          "id": "gs1",
+          "type": "guesssteps",
+          "title": "2/3 × 3/5",
+          "lead": "Guess each step before it opens.",
+          "steps": [
+            {
+              "ask": "What do we multiply first?",
+              "options": [
+                {
+                  "text": "The numerators: 2 × 3",
+                  "correct": true,
+                  "hint": ""
+                },
+                {
+                  "text": "Make the denominators the same",
+                  "correct": false,
+                  "hint": "That is for adding and taking away. To multiply, just multiply the tops, then the bottoms."
+                }
+              ],
+              "show": "2 × 3 = **6**.",
+              "yes": ""
+            },
+            {
+              "ask": "Now the denominators. What do we get?",
+              "options": [
+                {
+                  "text": "3 × 5 = 15",
+                  "correct": true,
+                  "hint": ""
+                },
+                {
+                  "text": "3 + 5 = 8",
+                  "correct": false,
+                  "hint": "Multiply the bottoms too. Do not add them."
+                },
+                {
+                  "text": "Keep the 5",
+                  "correct": false,
+                  "hint": "With multiplication the bottom changes as well: 3 × 5."
+                }
+              ],
+              "show": "3 × 5 = **15**, so we have 6/15.",
+              "yes": ""
+            },
+            {
+              "ask": "Can 6/15 be simplified?",
+              "options": [
+                {
+                  "text": "Yes: divide both by 3 to get 2/5",
+                  "correct": true,
+                  "hint": ""
+                },
+                {
+                  "text": "No, it is already in simplest form",
+                  "correct": false,
+                  "hint": "6 and 15 are both in the 3 times table."
+                }
+              ],
+              "show": "6/15 = **2/5**.",
+              "yes": ""
+            }
+          ],
+          "end": "",
+          "replaces": [
+            "fl1"
+          ]
+        },
+        {
           "id": "pr1",
           "type": "practice",
           "q": "Work out 1/2 × 3/4.",
@@ -34058,6 +34896,35 @@
             }
           ],
           "correctNote": "✓ Correct! 1 × 3 = 3 and 2 × 4 = 8."
+        },
+        {
+          "id": "ty1",
+          "type": "tryit",
+          "q": "Work out 1/2 × 3/4. Type the top and the bottom of your answer.",
+          "answer": {
+            "num": 3,
+            "den": 8
+          },
+          "hints": [
+            {
+              "num": 4,
+              "den": 6,
+              "text": "You added the tops and the bottoms. Multiply them instead: 1 × 3 and 2 × 4."
+            },
+            {
+              "den": 4,
+              "text": "Multiply the bottoms too: 2 × 4 = 8."
+            },
+            {
+              "den": 8,
+              "text": "The bottom is right. Now multiply the tops: 1 × 3."
+            }
+          ],
+          "hint": "Multiply the tops (1 × 3), then the bottoms (2 × 4).",
+          "correctNote": "✓ Correct! 1 × 3 = 3 and 2 × 4 = 8.",
+          "replaces": [
+            "pr1"
+          ]
         },
         {
           "id": "h2",
@@ -34140,6 +35007,32 @@
           "correctNote": "✓ Correct! 5 cancels with 15 and 4 with 8: 1/2 × 1/3 = 1/6."
         },
         {
+          "id": "ty3",
+          "type": "tryit",
+          "q": "Work out 5/8 × 4/15. Cancel first.",
+          "options": [
+            {
+              "text": "9/23",
+              "correct": false,
+              "hint": "You added the tops and the bottoms. Multiply them, and cancel first."
+            },
+            {
+              "text": "1/6",
+              "correct": true,
+              "hint": ""
+            },
+            {
+              "text": "20/120",
+              "correct": false,
+              "hint": "That is the right amount, but not in simplest form. Cancel first so the numbers stay small: 5 with 15, and 4 with 8."
+            }
+          ],
+          "correctNote": "✓ Correct! 5 cancels with 15 and 4 with 8: 1/2 × 1/3 = 1/6.",
+          "replaces": [
+            "pr3"
+          ]
+        },
+        {
           "id": "h4",
           "type": "heading",
           "level": 2,
@@ -34166,6 +35059,74 @@
               "text": "Multiply what is left",
               "note": "1 × 4 = **4**"
             }
+          ]
+        },
+        {
+          "id": "gs3",
+          "type": "guesssteps",
+          "title": "1 1/2 × 2 2/3",
+          "lead": "Guess each step before it opens.",
+          "steps": [
+            {
+              "ask": "What do we do first with mixed numbers?",
+              "options": [
+                {
+                  "text": "Change them into improper fractions",
+                  "correct": true,
+                  "hint": ""
+                },
+                {
+                  "text": "Multiply the wholes: 1 × 2",
+                  "correct": false,
+                  "hint": "Multiplying the wholes and the fractions on their own gives the wrong answer. Change both into improper fractions first."
+                }
+              ],
+              "show": "1 1/2 = 3/2 and 2 2/3 = 8/3, so we work out 3/2 × 8/3.",
+              "yes": ""
+            },
+            {
+              "ask": "Which numbers can we cancel?",
+              "options": [
+                {
+                  "text": "The 3s, and 8 with 2",
+                  "correct": true,
+                  "hint": ""
+                },
+                {
+                  "text": "Nothing cancels",
+                  "correct": false,
+                  "hint": "Look for a top and a bottom that share a factor: there is a 3 on top and a 3 on the bottom."
+                }
+              ],
+              "show": "The 3s cancel to 1, and 8 and 2 both divide by 2: 1/1 × 4/1.",
+              "yes": ""
+            },
+            {
+              "ask": "Multiply what is left.",
+              "options": [
+                {
+                  "text": "4",
+                  "correct": true,
+                  "hint": ""
+                },
+                {
+                  "text": "2",
+                  "correct": false,
+                  "hint": "Multiply: 1 × 4 = 4."
+                },
+                {
+                  "text": "4/2",
+                  "correct": false,
+                  "hint": "The 2 already cancelled into the 8. What is left is 1 × 4."
+                }
+              ],
+              "show": "1 × 4 = **4**.",
+              "yes": ""
+            }
+          ],
+          "end": "",
+          "replaces": [
+            "fl3"
           ]
         },
         {
@@ -34485,6 +35446,41 @@
           "caption": "🍕 Three wholes hold twelve quarters"
         },
         {
+          "id": "fb1",
+          "type": "fractionbars",
+          "title": "3 ÷ 1/4",
+          "bars": [
+            {
+              "den": 4,
+              "shade": 4,
+              "label": "Whole 1",
+              "prompt": "3 ÷ 1/4 asks how many quarters fit into 3 wholes. Drag along the bar to shade the first whole.",
+              "done": "1 whole holds 4 quarters."
+            },
+            {
+              "den": 4,
+              "shade": 4,
+              "label": "Whole 2",
+              "prompt": "Shade the second whole.",
+              "done": "2 wholes are shaded."
+            },
+            {
+              "den": 4,
+              "shade": 4,
+              "label": "Whole 3",
+              "prompt": "Shade the third whole.",
+              "done": "All 3 wholes are shaded."
+            }
+          ],
+          "combine": {
+            "mode": "count",
+            "button": "Count the quarters",
+            "text": "Count every quarter in the 3 wholes: **12**. So 3 ÷ 1/4 = 12. That is the same as 3 × 4 = 12, which is why we flip and multiply.",
+            "title": "3 ÷ 1/4 = 12"
+          },
+          "replaces": []
+        },
+        {
           "id": "p2",
           "type": "paragraph",
           "text": "So dividing by 1/4 gives the same answer as multiplying by 4. That is the whole trick: to divide by a fraction, multiply by its [[reciprocal]], which is the fraction turned upside down."
@@ -34525,6 +35521,69 @@
           ]
         },
         {
+          "id": "gs1",
+          "type": "guesssteps",
+          "title": "2/5 ÷ 3/4",
+          "lead": "Guess each step before it opens.",
+          "steps": [
+            {
+              "ask": "Keep the first fraction. What happens to the ÷ sign?",
+              "options": [
+                {
+                  "text": "It changes to ×",
+                  "correct": true,
+                  "hint": ""
+                },
+                {
+                  "text": "It stays ÷",
+                  "correct": false,
+                  "hint": "Dividing by a fraction is the same as multiplying by its flip, so ÷ becomes ×."
+                }
+              ],
+              "show": "2/5 ÷ 3/4 becomes 2/5 × …",
+              "yes": ""
+            },
+            {
+              "ask": "Which fraction do we flip?",
+              "options": [
+                {
+                  "text": "The second one: 3/4 becomes 4/3",
+                  "correct": true,
+                  "hint": ""
+                },
+                {
+                  "text": "The first one: 2/5 becomes 5/2",
+                  "correct": false,
+                  "hint": "Keep the first fraction as it is. Only the one you divide by is flipped."
+                }
+              ],
+              "show": "3/4 flips to **4/3**, so we work out 2/5 × 4/3.",
+              "yes": ""
+            },
+            {
+              "ask": "Now multiply: 2/5 × 4/3 = ?",
+              "options": [
+                {
+                  "text": "8/15",
+                  "correct": true,
+                  "hint": ""
+                },
+                {
+                  "text": "6/20",
+                  "correct": false,
+                  "hint": "That multiplies without flipping. Use 4/3: 2 × 4 = 8 and 5 × 3 = 15."
+                }
+              ],
+              "show": "2/5 × 4/3 = **8/15**.",
+              "yes": ""
+            }
+          ],
+          "end": "",
+          "replaces": [
+            "fl1"
+          ]
+        },
+        {
           "id": "pr1",
           "type": "practice",
           "q": "Work out 4 ÷ 1/2. (How many halves fit into 4?)",
@@ -34543,6 +35602,32 @@
             }
           ],
           "correctNote": "✓ Correct! Each whole holds 2 halves, so 4 wholes hold 8."
+        },
+        {
+          "id": "ty1",
+          "type": "tryit",
+          "q": "Work out 4 ÷ 1/2. (How many halves fit into 4?)",
+          "options": [
+            {
+              "text": "2",
+              "correct": false,
+              "hint": "That is 4 × 1/2. Ask how many halves fit into 4: each whole holds 2 halves."
+            },
+            {
+              "text": "8",
+              "correct": true,
+              "hint": ""
+            },
+            {
+              "text": "4 1/2",
+              "correct": false,
+              "hint": "Dividing is not adding. Count the halves in 4 wholes: 2 + 2 + 2 + 2."
+            }
+          ],
+          "correctNote": "✓ Correct! Each whole holds 2 halves, so 4 wholes hold 8.",
+          "replaces": [
+            "pr1"
+          ]
         },
         {
           "id": "mk1",
@@ -34609,6 +35694,69 @@
           ]
         },
         {
+          "id": "gs3",
+          "type": "guesssteps",
+          "title": "3 3/4 ÷ 1 1/4",
+          "lead": "Guess each step before it opens.",
+          "steps": [
+            {
+              "ask": "What do we do first?",
+              "options": [
+                {
+                  "text": "Change both into improper fractions",
+                  "correct": true,
+                  "hint": ""
+                },
+                {
+                  "text": "Divide the wholes: 3 ÷ 1",
+                  "correct": false,
+                  "hint": "Dividing the wholes and the fractions on their own gives the wrong answer. Change both into improper fractions first."
+                }
+              ],
+              "show": "3 3/4 = 15/4 and 1 1/4 = 5/4, so we work out 15/4 ÷ 5/4.",
+              "yes": ""
+            },
+            {
+              "ask": "Keep, change, flip. What do we get?",
+              "options": [
+                {
+                  "text": "15/4 × 4/5",
+                  "correct": true,
+                  "hint": ""
+                },
+                {
+                  "text": "4/15 × 5/4",
+                  "correct": false,
+                  "hint": "Keep the first fraction. Flip only the second one."
+                }
+              ],
+              "show": "15/4 ÷ 5/4 = 15/4 × 4/5.",
+              "yes": ""
+            },
+            {
+              "ask": "Cancel and multiply.",
+              "options": [
+                {
+                  "text": "3",
+                  "correct": true,
+                  "hint": ""
+                },
+                {
+                  "text": "3/4",
+                  "correct": false,
+                  "hint": "The 4s cancel completely, and 15 ÷ 5 = 3. So the answer is a whole number."
+                }
+              ],
+              "show": "The 4s cancel and 15 ÷ 5 = 3, so the answer is **3**.",
+              "yes": ""
+            }
+          ],
+          "end": "",
+          "replaces": [
+            "fl3"
+          ]
+        },
+        {
           "id": "pr2",
           "type": "practice",
           "q": "Work out 2 1/2 ÷ 1 1/4.",
@@ -34627,6 +35775,32 @@
             }
           ],
           "correctNote": "✓ Correct! 5/2 × 4/5 = 20/10 = 2."
+        },
+        {
+          "id": "ty2",
+          "type": "tryit",
+          "q": "Work out 2 1/2 ÷ 1 1/4.",
+          "options": [
+            {
+              "text": "2 1/8",
+              "correct": false,
+              "hint": "Change both into improper fractions before you divide: 5/2 ÷ 5/4."
+            },
+            {
+              "text": "2",
+              "correct": true,
+              "hint": ""
+            },
+            {
+              "text": "1/2",
+              "correct": false,
+              "hint": "You flipped the first fraction. Keep 5/2 and flip 5/4: 5/2 × 4/5."
+            }
+          ],
+          "correctNote": "✓ Correct! 5/2 × 4/5 = 20/10 = 2.",
+          "replaces": [
+            "pr2"
+          ]
         },
         {
           "id": "t2",
