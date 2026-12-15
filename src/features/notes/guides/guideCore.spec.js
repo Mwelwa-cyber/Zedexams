@@ -12,8 +12,10 @@ import { describe, it, expect } from 'vitest'
 import seed from '../seed/grade7Seed.json'
 import { isReaderNote } from '../reader/readerCore'
 import { TEACHER_GUIDES, HELD_GUIDES } from './teacherGuides'
+import heldNotes from './data/heldNotes.json'
 import {
   guideForNote, topicNumber, compareTopics, groupNotesBySubject, guideTiming, validateGuide,
+  guideForTopic, gradeHasHeldGuides, heldNotesFromBundle, withHeldTopics,
 } from './guideCore'
 
 const noteByKey = new Map((seed.notes || []).map((n) => [n.seedKey, n]))
@@ -88,6 +90,41 @@ describe('guideForNote', () => {
     expect(guideForNote({ seedKey: 'no_such_note' })).toBeNull()
     expect(guideForNote({})).toBeNull()
     expect(guideForNote(null)).toBeNull()
+  })
+})
+
+describe('held topics on the teacher page', () => {
+  const heldKeys = Object.keys(HELD_GUIDES)
+
+  it('data/heldNotes.json is the bundle\'s copy of every held note (npm run sync:held-guide-notes)', () => {
+    expect(heldNotes).toEqual(heldNotesFromBundle(seed, HELD_GUIDES))
+    expect(heldNotes.map((n) => n.seedKey).sort()).toEqual([...heldKeys].sort())
+  })
+
+  it('adds a teacher-only topic for each held guide of the grade', () => {
+    const topics = withHeldTopics([], heldNotes, '7')
+    expect(topics).toHaveLength(heldKeys.length)
+    expect(topics.every((t) => t.learnerReady === false && t.id === `held:${t.seedKey}`)).toBe(true)
+    expect(withHeldTopics([], heldNotes, '6')).toEqual([])
+  })
+
+  it('keeps published notes first and never lists a topic twice', () => {
+    const published = { id: 'doc1', seedKey: heldKeys[0], title: 'x', subject: 's', grade: '7', blocks: [] }
+    const topics = withHeldTopics([published], heldNotes, '7')
+    expect(topics[0]).toBe(published)
+    expect(topics.filter((t) => t.seedKey === heldKeys[0])).toHaveLength(1)
+  })
+
+  it('finds a held guide only for a held topic', () => {
+    expect(guideForTopic({ seedKey: heldKeys[0], learnerReady: false })?.noteKey).toBe(heldKeys[0])
+    expect(guideForTopic({ seedKey: heldKeys[0] })).toBeNull()
+    expect(guideForTopic({ seedKey: 'g7sci_ss_1_1' })?.title).toBe('1.1 What is Democracy?')
+  })
+
+  it('knows which grades have held guides', () => {
+    expect(gradeHasHeldGuides('7')).toBe(true)
+    expect(gradeHasHeldGuides(7)).toBe(true)
+    expect(gradeHasHeldGuides('4')).toBe(false)
   })
 })
 

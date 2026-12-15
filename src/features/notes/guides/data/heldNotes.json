@@ -1,0 +1,3668 @@
+[
+ {
+  "seedKey": "g7sci_n_tips",
+  "title": "How to Study & Exam Tips",
+  "subject": "Integrated Science",
+  "grade": "7",
+  "blocks": [
+   {
+    "type": "paragraph",
+    "text": "Good revision is not just reading — it is **doing**. These tips will help you remember more and score better in Grade 7 Integrated Science (ECZ)."
+   },
+   {
+    "type": "heading",
+    "level": 3,
+    "text": "Before you start"
+   },
+   {
+    "type": "bullets",
+    "items": [
+     "Make a simple timetable and study a little every day, not everything the night before.",
+     "Find a quiet, well-lit place and keep your phone away.",
+     "Gather what you need: your notes, a pen, and blank paper for practice."
+    ]
+   },
+   {
+    "type": "heading",
+    "level": 3,
+    "text": "While studying a topic"
+   },
+   {
+    "type": "bullets",
+    "items": [
+     "Read a section, then **cover it and say or write** the main points from memory.",
+     "Turn headings into questions and try to answer them.",
+     "Draw and label the diagrams yourself — flowers, the digestive system, circuits, eclipses.",
+     "Make your own short lists and tables; the act of writing them helps you remember."
+    ]
+   },
+   {
+    "type": "heading",
+    "level": 3,
+    "text": "Memory tricks"
+   },
+   {
+    "type": "bullets",
+    "items": [
+     "Use a made-up sentence (mnemonic) to remember an order, e.g. the planets or the parts of the gut.",
+     "Group facts: viral vs bacterial diseases; metals vs non-metals; series vs parallel.",
+     "Always learn one clear **example** for each idea."
+    ]
+   },
+   {
+    "type": "heading",
+    "level": 3,
+    "text": "Practising questions"
+   },
+   {
+    "type": "bullets",
+    "items": [
+     "Do the quiz for each subtopic, then check your answers and re-read anything you got wrong.",
+     "In multiple-choice, read all four options before choosing.",
+     "Cross out the answers you know are wrong first, then choose from what is left.",
+     "Watch for the words NOT, EXCEPT and TRUE/FALSE — they change the meaning."
+    ]
+   },
+   {
+    "type": "heading",
+    "level": 3,
+    "text": "In the exam"
+   },
+   {
+    "type": "bullets",
+    "items": [
+     "Read each question slowly; underline the key word.",
+     "Answer the easy questions first, then come back to the hard ones.",
+     "Do not leave blanks — make your best choice.",
+     "Check your work if there is time."
+    ]
+   },
+   {
+    "type": "note",
+    "lines": [
+     "Health reminder: sleep well and eat before an exam. A rested brain remembers far more than a tired one."
+    ]
+   },
+   {
+    "type": "summary",
+    "items": [
+     "Study a little each day and test yourself from memory.",
+     "Draw the diagrams and make your own tables.",
+     "Practise past questions and learn from your mistakes.",
+     "In the exam, read carefully, do the easy ones first, and never leave blanks."
+    ]
+   }
+  ]
+ },
+ {
+  "seedKey": "g7sci_n_5_1",
+  "title": "5.1 Energy",
+  "subject": "Integrated Science",
+  "grade": "7",
+  "blocks": [
+   {
+    "type": "objectives",
+    "items": [
+     "Explain what energy is and identify different types.",
+     "Explain how energy is converted from one form to another."
+    ]
+   },
+   {
+    "type": "think",
+    "lines": [
+     "What gives you the energy to run and play?",
+     "Can energy ever disappear completely?"
+    ]
+   },
+   {
+    "type": "keyterms",
+    "rows": [
+     {
+      "term": "Energy",
+      "def": "The ability to do work."
+     },
+     {
+      "term": "Kinetic energy",
+      "def": "The energy of a moving object."
+     },
+     {
+      "term": "Potential energy",
+      "def": "Stored energy due to position or state."
+     },
+     {
+      "term": "Energy conversion",
+      "def": "Changing energy from one form to another."
+     }
+    ]
+   },
+   {
+    "type": "paragraph",
+    "text": "**Energy** is the ability to do work. We use energy when we walk, lift, dig, sweep or wash."
+   },
+   {
+    "type": "heading",
+    "level": 3,
+    "text": "Types of energy"
+   },
+   {
+    "type": "table",
+    "headers": [
+     "Type",
+     "Description / source"
+    ],
+    "rows": [
+     {
+      "cells": [
+       "Mechanical",
+       "Energy due to motion and position; sum of kinetic and potential energy."
+      ]
+     },
+     {
+      "cells": [
+       "Kinetic",
+       "Energy in a moving object (wind, running water)."
+      ]
+     },
+     {
+      "cells": [
+       "Potential",
+       "Stored energy due to position or state (a stretched rubber band)."
+      ]
+     },
+     {
+      "cells": [
+       "Electrical",
+       "From batteries, generators/dynamos and solar panels."
+      ]
+     },
+     {
+      "cells": [
+       "Sound",
+       "Produced when objects vibrate."
+      ]
+     },
+     {
+      "cells": [
+       "Chemical",
+       "Stored in fuels, food and batteries; released when burnt or used."
+      ]
+     },
+     {
+      "cells": [
+       "Thermal (heat)",
+       "Energy related to temperature; main source is the Sun."
+      ]
+     },
+     {
+      "cells": [
+       "Light",
+       "Lets us see. Natural: Sun, fireflies. Artificial: torch, bulb."
+      ]
+     }
+    ]
+   },
+   {
+    "type": "heading",
+    "level": 3,
+    "text": "Energy conversion"
+   },
+   {
+    "type": "paragraph",
+    "text": "**Energy conversion** is changing energy from one form to another. The **law of conservation of energy** says energy cannot be created or destroyed — only changed from one form to another."
+   },
+   {
+    "type": "bullets",
+    "items": [
+     "Torch: chemical → electrical → heat → light.",
+     "Burning wood: chemical → heat → light.",
+     "Striking a match: chemical → mechanical → heat and light."
+    ]
+   },
+   {
+    "type": "tip",
+    "lines": [
+     "Practise writing energy-change chains with arrows. Many questions show a device and ask for the energy change — the torch and the bulb are favourites."
+    ]
+   },
+   {
+    "type": "quickcheck",
+    "q": "What is energy?",
+    "a": "The ability to do work.",
+    "level": "Easy"
+   },
+   {
+    "type": "quickcheck",
+    "q": "Energy in a moving object is called?",
+    "a": "Kinetic energy.",
+    "level": "Medium"
+   },
+   {
+    "type": "mistake",
+    "wrong": "Energy can be created and destroyed.",
+    "correct": "Energy cannot be created or destroyed; it only changes from one form to another."
+   },
+   {
+    "type": "exam",
+    "q": "State the energy changes that happen in a torch.",
+    "a": "Chemical to electrical to heat to light."
+   },
+   {
+    "type": "summary",
+    "items": [
+     "Energy is the ability to do work.",
+     "Types include kinetic, potential, chemical, electrical, sound, heat and light.",
+     "Energy cannot be created or destroyed, only converted from one form to another."
+    ]
+   },
+   {
+    "type": "quiz",
+    "quizKey": "5.1 Energy",
+    "quizTitle": "5.1 Energy — Practice Quiz",
+    "questionCount": 12
+   }
+  ]
+ },
+ {
+  "seedKey": "g7sci_n_5_2",
+  "title": "5.2 Electric Current and Circuits",
+  "subject": "Integrated Science",
+  "grade": "7",
+  "blocks": [
+   {
+    "type": "objectives",
+    "items": [
+     "Explain what an electric current does.",
+     "Construct a simple electric circuit.",
+     "Distinguish between series and parallel circuits.",
+     "Describe the action of a switch."
+    ]
+   },
+   {
+    "type": "think",
+    "lines": [
+     "What makes a bulb light up in a torch?",
+     "Why do some string lights all go off when one bulb breaks?"
+    ]
+   },
+   {
+    "type": "keyterms",
+    "rows": [
+     {
+      "term": "Electric current",
+      "def": "The flow of charge (electrons) in a circuit."
+     },
+     {
+      "term": "Circuit",
+      "def": "The path that lets the current flow."
+     },
+     {
+      "term": "Series circuit",
+      "def": "One path; bulbs share voltage and all go off if one is removed."
+     },
+     {
+      "term": "Parallel circuit",
+      "def": "Separate paths; bulbs stay bright and work independently."
+     },
+     {
+      "term": "Conductor",
+      "def": "A material that lets electricity pass through."
+     }
+    ]
+   },
+   {
+    "type": "paragraph",
+    "text": "An **electric current** is the flow of charge (electrons) from the positive to the negative terminal of a cell. An **electric circuit** is the pathway (usually a wire) that lets the current flow. For current to flow, the circuit must be complete."
+   },
+   {
+    "type": "heading",
+    "level": 3,
+    "text": "Parts of a simple circuit"
+   },
+   {
+    "type": "bullets",
+    "items": [
+     "**Dry cell / battery** — the source of electrical energy (stores chemical energy).",
+     "**Conductor / wire** — allows the current to flow.",
+     "**Converter** — changes electrical energy into another form, e.g. a bulb (to heat and light).",
+     "**Switch** — opens (breaks) or closes (completes) the circuit."
+    ]
+   },
+   {
+    "type": "heading",
+    "level": 3,
+    "text": "Series and parallel circuits"
+   },
+   {
+    "type": "image",
+    "url": "/notes/q_bulbs_series.png",
+    "caption": "Bulbs connected in series"
+   },
+   {
+    "type": "image",
+    "url": "/notes/q_bulbs_parallel.png",
+    "caption": "Bulbs connected in parallel"
+   },
+   {
+    "type": "table",
+    "headers": [
+     "Series circuit",
+     "Parallel circuit"
+    ],
+    "rows": [
+     {
+      "cells": [
+       "Bulbs are in one line, one switch.",
+       "Bulbs are in separate lines, each can have its own switch."
+      ]
+     },
+     {
+      "cells": [
+       "If one bulb is removed, the others go off.",
+       "If one bulb goes off, the others keep lighting."
+      ]
+     },
+     {
+      "cells": [
+       "Bulbs share the voltage — they light dimly.",
+       "Bulbs do not share voltage — they light fully."
+      ]
+     },
+     {
+      "cells": [
+       "Cells in series: voltages add up, do not last long.",
+       "Cells in parallel: voltage like one cell, last longer."
+      ]
+     }
+    ]
+   },
+   {
+    "type": "note",
+    "lines": [
+     "A switch controls the current. Open switch = gap = incomplete circuit = bulb off. Closed switch = complete circuit = bulb on."
+    ]
+   },
+   {
+    "type": "tip",
+    "lines": [
+     "Series = one path, dim, all go off together. Parallel = many paths, bright, independent. Practise drawing both and predicting what happens if one bulb is removed."
+    ]
+   },
+   {
+    "type": "quickcheck",
+    "q": "What must a circuit be for current to flow?",
+    "a": "Complete (closed).",
+    "level": "Easy"
+   },
+   {
+    "type": "quickcheck",
+    "q": "In which circuit do the other bulbs stay on if one is removed?",
+    "a": "Parallel.",
+    "level": "Exam Level"
+   },
+   {
+    "type": "mistake",
+    "wrong": "In a series circuit the others stay on if one bulb is removed.",
+    "correct": "In series, removing one bulb breaks the circuit and all go off; in parallel they stay on."
+   },
+   {
+    "type": "exam",
+    "q": "Explain one advantage of a parallel circuit over a series circuit.",
+    "a": "In parallel, each bulb lights at full brightness and the others keep working if one fails."
+   },
+   {
+    "type": "summary",
+    "items": [
+     "Current is the flow of charge from positive to negative; the circuit must be complete.",
+     "A simple circuit has a cell, wires, a converter (bulb) and a switch.",
+     "Series: share voltage, dim, all go off if one is removed. Parallel: full brightness, others stay on."
+    ]
+   },
+   {
+    "type": "quiz",
+    "quizKey": "5.2 Electric Current and Circuits",
+    "quizTitle": "5.2 Electric Current and Circuits — Practice Quiz",
+    "questionCount": 12
+   }
+  ]
+ },
+ {
+  "seedKey": "g7sci_n_5_3",
+  "title": "5.3 Lightning",
+  "subject": "Integrated Science",
+  "grade": "7",
+  "blocks": [
+   {
+    "type": "objectives",
+    "items": [
+     "Identify the causes of lightning.",
+     "Explain its effects on people, plants, animals and buildings.",
+     "Demonstrate how to prevent damage from lightning.",
+     "State the importance of lightning in farming."
+    ]
+   },
+   {
+    "type": "think",
+    "lines": [
+     "Have you ever seen lightning during a thunderstorm?",
+     "What do you think causes it?"
+    ]
+   },
+   {
+    "type": "keyterms",
+    "rows": [
+     {
+      "term": "Lightning",
+      "def": "A flash of bright light caused by electricity in the clouds."
+     },
+     {
+      "term": "Static electricity",
+      "def": "Electric charge that builds up on objects or in clouds."
+     },
+     {
+      "term": "Lightning arrester",
+      "def": "A metal (copper) rod that protects buildings from lightning."
+     },
+     {
+      "term": "Nitrates",
+      "def": "Substances formed when lightning fixes nitrogen; plants use them to make proteins."
+     }
+    ]
+   },
+   {
+    "type": "paragraph",
+    "text": "**Lightning** is a flash of bright light caused by an electric spark — a sudden, powerful flow of electricity between charged clouds during thunderstorms. It is caused by **static electricity** that builds up as rain falls through the air."
+   },
+   {
+    "type": "heading",
+    "level": 3,
+    "text": "Effects of lightning"
+   },
+   {
+    "type": "bullets",
+    "items": [
+     "**People** — burns, heart and breathing problems, paralysis, even death.",
+     "**Plants** — strikes the tallest trees; a major cause of forest fires.",
+     "**Animals** — direct strikes or ground currents can kill many at once; thunder can damage eardrums.",
+     "**Buildings** — structural damage, fires, and damage to electronics."
+    ]
+   },
+   {
+    "type": "heading",
+    "level": 3,
+    "text": "Preventing damage"
+   },
+   {
+    "type": "paragraph",
+    "text": "Tall buildings are fitted with a **lightning arrester** (Franklin's rod) — a thick **copper** wire with a pointed metal rod that carries the lightning charge safely to the ground."
+   },
+   {
+    "type": "bullets",
+    "items": [
+     "Do not lean on walls or stand in water.",
+     "Wear thick rubber-soled shoes.",
+     "Avoid sharp metal objects.",
+     "Do not shelter under trees or walk in open fields; do not swim.",
+     "Indoors, stay away from windows and appliances and do not use the phone."
+    ]
+   },
+   {
+    "type": "note",
+    "lines": [
+     "Importance in farming: a lightning flash breaks nitrogen in the air into nitrates, which are washed into the soil. Plants use nitrates to make proteins."
+    ]
+   },
+   {
+    "type": "tip",
+    "lines": [
+     "Two things examiners love: a lightning arrester is made of thick COPPER, and lightning's farming benefit is fixing NITROGEN into the soil as nitrates."
+    ]
+   },
+   {
+    "type": "picture",
+    "caption": "A lightning strike and a lightning arrester",
+    "lines": [
+     "Cloud with negative charges at the bottom",
+     "Positive charges on the ground below",
+     "The bright lightning flash between cloud and ground",
+     "A lightning arrester (pointed copper rod) on the building",
+     "The earth wire running down to the ground"
+    ]
+   },
+   {
+    "type": "quickcheck",
+    "q": "What causes lightning?",
+    "a": "Lightning is caused by static electricity that builds up in clouds during thunderstorms.",
+    "level": "Easy"
+   },
+   {
+    "type": "quickcheck",
+    "q": "Why are lightning arresters made of copper?",
+    "a": "Copper is a very good conductor, so it carries the charge safely to the ground.",
+    "level": "Exam Level"
+   },
+   {
+    "type": "mistake",
+    "wrong": "Lightning is caused by fire in the sky.",
+    "correct": "Lightning is caused by static electricity."
+   },
+   {
+    "type": "exam",
+    "q": "State one importance of lightning in farming.",
+    "a": "Lightning helps to change nitrogen in the air into nitrates, which plants use to make proteins."
+   },
+   {
+    "type": "summary",
+    "items": [
+     "Lightning is caused by static electricity in clouds and strikes the tallest objects.",
+     "It can harm people, plants, animals and buildings.",
+     "A lightning arrester (thick copper wire) carries the charge safely to the ground.",
+     "Lightning fixes nitrogen into the soil as nitrates, which plants use to make proteins."
+    ]
+   },
+   {
+    "type": "quiz",
+    "quizKey": "5.3 Lightning",
+    "quizTitle": "5.3 Lightning — Practice Quiz",
+    "questionCount": 10
+   }
+  ]
+ },
+ {
+  "seedKey": "g7sci_n_5_4",
+  "title": "5.4 The Solar System",
+  "subject": "Integrated Science",
+  "grade": "7",
+  "blocks": [
+   {
+    "type": "objectives",
+    "items": [
+     "Describe the solar system and the difference between the Sun and its planets.",
+     "State the reasons for seasons and day & night.",
+     "Compare the movements of the Earth and the Moon.",
+     "Describe solar and lunar eclipses, and the uses of solar energy."
+    ]
+   },
+   {
+    "type": "think",
+    "lines": [
+     "Why do we have day and night?",
+     "Why is it hotter in some months than in others?"
+    ]
+   },
+   {
+    "type": "paragraph",
+    "text": "The **solar system** is the **Sun** at the centre, the eight planets and their moons, plus comets, asteroids and constellations. The Sun is a **star** — it produces its own light and heat (it is **luminous**). Planets are **non-luminous**: they only reflect light from the Sun."
+   },
+   {
+    "type": "heading",
+    "level": 3,
+    "text": "The eight planets (in order from the Sun)"
+   },
+   {
+    "type": "table",
+    "headers": [
+     "Planet",
+     "Key facts"
+    ],
+    "rows": [
+     {
+      "cells": [
+       "Mercury",
+       "Closest to the Sun; smallest; no moon; shortest orbit."
+      ]
+     },
+     {
+      "cells": [
+       "Venus",
+       "Brightest planet ('morning/evening star'); no moon."
+      ]
+     },
+     {
+      "cells": [
+       "Earth",
+       "Third from the Sun; only planet known to support life; has 1 moon."
+      ]
+     },
+     {
+      "cells": [
+       "Mars",
+       "Reddish; has 2 small moons."
+      ]
+     },
+     {
+      "cells": [
+       "Jupiter",
+       "Fifth planet; the largest; many moons."
+      ]
+     },
+     {
+      "cells": [
+       "Saturn",
+       "Sixth; second largest; has rings of rock and ice."
+      ]
+     },
+     {
+      "cells": [
+       "Uranus",
+       "Seventh; very cold; third largest."
+      ]
+     },
+     {
+      "cells": [
+       "Neptune",
+       "Eighth and farthest; coldest; longest orbit."
+      ]
+     }
+    ]
+   },
+   {
+    "type": "heading",
+    "level": 3,
+    "text": "Day & night and the seasons"
+   },
+   {
+    "type": "bullets",
+    "items": [
+     "**Day and night** are caused by the Earth spinning (rotating) on its own axis every 24 hours.",
+     "**Seasons** are caused by the **tilt** of the Earth's axis as it revolves around the Sun — NOT by distance from the Sun."
+    ]
+   },
+   {
+    "type": "note",
+    "lines": [
+     "The Earth takes about 365¼ days (one year) to revolve around the Sun; the extra ¼ day gives a leap year every four years. The Moon is a natural satellite of the Earth and takes about 28 days to orbit it."
+    ]
+   },
+   {
+    "type": "heading",
+    "level": 3,
+    "text": "Eclipses"
+   },
+   {
+    "type": "image",
+    "url": "/notes/q_solar_eclipse.png",
+    "caption": "Formation of a solar eclipse"
+   },
+   {
+    "type": "table",
+    "headers": [
+     "Type",
+     "What happens"
+    ],
+    "rows": [
+     {
+      "cells": [
+       "Solar eclipse",
+       "The Moon comes between the Sun and the Earth and blocks the Sun's light. Happens only at new moon."
+      ]
+     },
+     {
+      "cells": [
+       "Lunar eclipse",
+       "The Earth comes between the Sun and the Moon; the Earth's shadow falls on the Moon. Happens only at full moon."
+      ]
+     }
+    ]
+   },
+   {
+    "type": "keyterms",
+    "rows": [
+     {
+      "term": "Umbra",
+      "def": "The dark, total shadow formed during a total eclipse."
+     },
+     {
+      "term": "Penumbra",
+      "def": "The lighter, partial shadow formed during a partial eclipse."
+     }
+    ]
+   },
+   {
+    "type": "tip",
+    "lines": [
+     "Remember: day/night = rotation (spinning), seasons = tilt. Solar eclipse = Moon in the middle; lunar eclipse = Earth in the middle. Umbra = total (dark), penumbra = partial."
+    ]
+   },
+   {
+    "type": "quickcheck",
+    "q": "What causes day and night?",
+    "a": "The Earth spinning (rotating) on its axis.",
+    "level": "Easy"
+   },
+   {
+    "type": "quickcheck",
+    "q": "What causes the seasons?",
+    "a": "The tilt of the Earth's axis as it orbits the Sun.",
+    "level": "Exam Level"
+   },
+   {
+    "type": "mistake",
+    "wrong": "Seasons are caused by the Earth's distance from the Sun.",
+    "correct": "Seasons are caused by the tilt of the Earth's axis."
+   },
+   {
+    "type": "exam",
+    "q": "Explain the difference between a solar and a lunar eclipse.",
+    "a": "A solar eclipse happens when the Moon comes between the Sun and the Earth. A lunar eclipse happens when the Earth comes between the Sun and the Moon."
+   },
+   {
+    "type": "summary",
+    "items": [
+     "The Sun (a luminous star) is at the centre; the planets are non-luminous and reflect its light.",
+     "Day and night come from rotation; seasons come from the tilt of the axis.",
+     "Earth orbits the Sun in ~365¼ days; the Moon orbits Earth in ~28 days.",
+     "Solar eclipse: Moon between Sun and Earth. Lunar eclipse: Earth between Sun and Moon."
+    ]
+   },
+   {
+    "type": "quiz",
+    "quizKey": "5.4 The Solar System",
+    "quizTitle": "5.4 The Solar System — Practice Quiz",
+    "questionCount": 14
+   }
+  ]
+ },
+ {
+  "seedKey": "g7sci_n_5_5",
+  "title": "5.5 Metals and Non-metals",
+  "subject": "Integrated Science",
+  "grade": "7",
+  "blocks": [
+   {
+    "type": "objectives",
+    "items": [
+     "Give examples and uses of common metals and non-metals.",
+     "Explain alloys, conductors and insulators."
+    ]
+   },
+   {
+    "type": "think",
+    "lines": [
+     "Why are cooking pots made of metal but their handles of plastic?",
+     "Which materials let electricity pass through them?"
+    ]
+   },
+   {
+    "type": "paragraph",
+    "text": "Substances can be classified as **metals** or **non-metals**, and their properties decide how they are used. Most metals conduct electricity and heat (good conductors); most non-metals do not (insulators)."
+   },
+   {
+    "type": "heading",
+    "level": 3,
+    "text": "Common metals and their uses"
+   },
+   {
+    "type": "table",
+    "headers": [
+     "Metal",
+     "Uses (because of its properties)"
+    ],
+    "rows": [
+     {
+      "cells": [
+       "Aluminium",
+       "Light but strong: aeroplane bodies, power lines, pots, foil."
+      ]
+     },
+     {
+      "cells": [
+       "Copper",
+       "Excellent conductor; does not rust easily: cables, coins, water pipes."
+      ]
+     },
+     {
+      "cells": [
+       "Iron",
+       "Strong: tools, nails, roofing sheets; alloyed with carbon to make steel."
+      ]
+     },
+     {
+      "cells": [
+       "Zinc",
+       "Coats (galvanises) iron to stop rust; battery cases."
+      ]
+     },
+     {
+      "cells": [
+       "Silver",
+       "Best conductor of electricity; cutlery, jewellery."
+      ]
+     },
+     {
+      "cells": [
+       "Gold",
+       "Conducts well, does not tarnish: jewellery, electrical parts."
+      ]
+     },
+     {
+      "cells": [
+       "Mercury",
+       "The only metal that is liquid at room temperature: thermometers."
+      ]
+     }
+    ]
+   },
+   {
+    "type": "heading",
+    "level": 3,
+    "text": "Non-metals and their uses"
+   },
+   {
+    "type": "bullets",
+    "items": [
+     "**Wood** — strong, light; tool handles, fuel, building.",
+     "**Glass** — transparent, poor conductor; window panes, insulators.",
+     "**Plastic & rubber** — light, do not rust or conduct; insulators on handles and wires."
+    ]
+   },
+   {
+    "type": "keyterms",
+    "rows": [
+     {
+      "term": "Alloy",
+      "def": "A mixture of two or more metals; e.g. brass (copper + zinc), bronze (copper + tin)."
+     },
+     {
+      "term": "Conductor",
+      "def": "A material that lets electricity (or heat) pass through it — most metals."
+     },
+     {
+      "term": "Insulator",
+      "def": "A material that does not let electricity pass through it — most non-metals."
+     }
+    ]
+   },
+   {
+    "type": "tip",
+    "lines": [
+     "Learn the odd ones out: mercury is the only liquid metal, silver is the best conductor, and brass/bronze are the common alloys."
+    ]
+   },
+   {
+    "type": "quickcheck",
+    "q": "Which metal is liquid at room temperature?",
+    "a": "Mercury.",
+    "level": "Easy"
+   },
+   {
+    "type": "quickcheck",
+    "q": "Brass is an alloy of which two metals?",
+    "a": "Copper and zinc.",
+    "level": "Medium"
+   },
+   {
+    "type": "mistake",
+    "wrong": "All non-metals conduct electricity.",
+    "correct": "Most non-metals are insulators; metals are the good conductors."
+   },
+   {
+    "type": "exam",
+    "q": "Define an alloy and give one example.",
+    "a": "An alloy is a mixture of two or more metals, for example brass (copper + zinc)."
+   },
+   {
+    "type": "summary",
+    "items": [
+     "Metals are good conductors; non-metals are insulators.",
+     "Mercury is the only liquid metal; silver is the best conductor of electricity.",
+     "An alloy is a mixture of metals: brass = copper + zinc, bronze = copper + tin."
+    ]
+   },
+   {
+    "type": "quiz",
+    "quizKey": "5.5 Metals and Non-metals",
+    "quizTitle": "5.5 Metals and Non-metals — Practice Quiz",
+    "questionCount": 10
+   }
+  ]
+ },
+ {
+  "seedKey": "g7sci_n_5_6",
+  "title": "5.6 Mining",
+  "subject": "Integrated Science",
+  "grade": "7",
+  "blocks": [
+   {
+    "type": "objectives",
+    "items": [
+     "Identify minerals mined in Zambia and the properties of copper.",
+     "Explain how copper is extracted and refined.",
+     "Describe the impact of mining on the environment."
+    ]
+   },
+   {
+    "type": "think",
+    "lines": [
+     "Which minerals have you heard are mined in Zambia?",
+     "Why is copper so important to our country?"
+    ]
+   },
+   {
+    "type": "keyterms",
+    "rows": [
+     {
+      "term": "Mining",
+      "def": "Getting minerals (ores) from underground."
+     },
+     {
+      "term": "Ore",
+      "def": "A rock containing minerals mixed with impurities."
+     },
+     {
+      "term": "Smelting",
+      "def": "Heating copper concentrate to melt and separate the copper."
+     },
+     {
+      "term": "Electrolysis",
+      "def": "Using electricity to refine copper to 100% purity."
+     },
+     {
+      "term": "Refining",
+      "def": "Removing the last impurities to get pure metal."
+     }
+    ]
+   },
+   {
+    "type": "paragraph",
+    "text": "**Mining** is the process of getting mineral **ores** from underground. An ore is a rock that contains minerals mixed with impurities. Deep ores are mined by the **shaft** method; ores near the surface by the **open-cast** method."
+   },
+   {
+    "type": "heading",
+    "level": 3,
+    "text": "Minerals mined in Zambia"
+   },
+   {
+    "type": "image",
+    "url": "/notes/q_zambia_minerals_map.png",
+    "caption": "Map of Zambia showing where minerals are mined"
+   },
+   {
+    "type": "paragraph",
+    "text": "Copper (the most important, mined on the Copperbelt and at Kansanshi and Lumwana in Solwezi), cobalt, iron, gold, lead, zinc, tin, coal (at Maamba), manganese and uranium. **Copper is Zambia's highest export earner.**"
+   },
+   {
+    "type": "heading",
+    "level": 3,
+    "text": "Properties of copper"
+   },
+   {
+    "type": "bullets",
+    "items": [
+     "A very good conductor of electricity and heat.",
+     "Resists corrosion — does not rust easily (used in water pipes).",
+     "Malleable — can be hammered into shape.",
+     "Ductile — can be stretched into wires.",
+     "Shiny; mixes easily to form alloys (brass, bronze)."
+    ]
+   },
+   {
+    "type": "heading",
+    "level": 3,
+    "text": "Extraction of copper (three stages)"
+   },
+   {
+    "type": "numbers",
+    "items": [
+     "Crushing — the ore is broken up and crushed into powder in a ball mill.",
+     "Floatation — the powder is mixed with water and oil; air is blown through and copper floats (about 96% pure).",
+     "Smelting — the concentrate is heated in a furnace to melt and separate the copper (about 98% pure)."
+    ]
+   },
+   {
+    "type": "paragraph",
+    "text": "**Refining** is the last stage — removing the remaining impurities to get 100% pure copper, using **electrolysis**. The impure copper is the anode and pure copper the cathode; pure copper builds up on the cathode and impurities sink as sludge."
+   },
+   {
+    "type": "paragraph",
+    "text": "Making copper items in Zambia creates jobs, brings foreign exchange and raises government revenue. But mining harms the environment: it destroys the landscape, clears vegetation and habitats, pollutes air, land and water (acid rain), and uses huge amounts of electricity and water."
+   },
+   {
+    "type": "tip",
+    "lines": [
+     "Memorise copper extraction in three steps — Crushing, Floatation, Smelting — then Refining by electrolysis. Remember copper is Zambia's top export earner."
+    ]
+   },
+   {
+    "type": "quickcheck",
+    "q": "What are the three stages of copper extraction?",
+    "a": "Crushing, floatation and smelting.",
+    "level": "Medium"
+   },
+   {
+    "type": "quickcheck",
+    "q": "Which process gives 100% pure copper?",
+    "a": "Refining by electrolysis.",
+    "level": "Exam Level"
+   },
+   {
+    "type": "mistake",
+    "wrong": "Diamond is one of the main minerals mined in Zambia.",
+    "correct": "Diamond is not mined in Zambia; copper is the main mineral."
+   },
+   {
+    "type": "exam",
+    "q": "State two ways mining harms the environment.",
+    "a": "It pollutes air, land and water, and it destroys vegetation and animal habitats."
+   },
+   {
+    "type": "summary",
+    "items": [
+     "Mining gets mineral ores from underground (shaft or open-cast methods).",
+     "Copper is the most mined mineral and Zambia's highest export earner.",
+     "Copper extraction: crushing, floatation, smelting; refined by electrolysis.",
+     "Mining brings jobs and revenue but pollutes air, land and water and destroys habitats."
+    ]
+   },
+   {
+    "type": "quiz",
+    "quizKey": "5.6 Mining",
+    "quizTitle": "5.6 Mining — Practice Quiz",
+    "questionCount": 12
+   }
+  ]
+ },
+ {
+  "seedKey": "g7sci_ss_2_1",
+  "title": "2.1 The Continents",
+  "subject": "Social Studies",
+  "grade": "7",
+  "blocks": [
+   {
+    "type": "objectives",
+    "items": [
+     "Name the seven continents of the world.",
+     "Compare the continents by size and by population.",
+     "Say where the continents are, and which line crosses them.",
+     "Locate the continents on a world map."
+    ]
+   },
+   {
+    "type": "think",
+    "lines": [
+     "How many continents can you name without looking?",
+     "Which one do you live on — and which do you think is the biggest?"
+    ]
+   },
+   {
+    "type": "paragraph",
+    "text": "A continent is one of the seven huge landmasses of the world. The world has seven continents: Africa, Asia, Europe, North America, South America, Antarctica and Australia. Between the continents lie the great oceans, which separate one landmass from another."
+   },
+   {
+    "type": "image",
+    "url": "/notes/g7-ss-2-1-1.png",
+    "caption": "The seven continents, with one key fact about each"
+   },
+   {
+    "type": "heading",
+    "level": 3,
+    "text": "Comparing the continents by size"
+   },
+   {
+    "type": "paragraph",
+    "text": "The continents are not the same size. Asia is by far the largest — it covers about 30% of all the world's land — and it also has the most people (more than 4 billion). Africa is the second largest. The smallest is Australia. Look at how the sizes compare:"
+   },
+   {
+    "type": "image",
+    "url": "/notes/g7-ss-2-1-2.png",
+    "caption": "How much of the world's land each continent covers"
+   },
+   {
+    "type": "note",
+    "lines": [
+     "Antarctica has no towns and no permanent people — only scientists who visit to do research. It is the coldest place on Earth and is almost completely covered in thick ice."
+    ]
+   },
+   {
+    "type": "heading",
+    "level": 3,
+    "text": "Where the continents are"
+   },
+   {
+    "type": "paragraph",
+    "text": "The equator is an imaginary line around the middle of the Earth. It passes through Africa and South America, which is why those continents have hot, tropical weather near the middle. Antarctica is at the very bottom of the Earth (the South Pole), which is why it is so cold."
+   },
+   {
+    "type": "keyterms",
+    "rows": [
+     {
+      "term": "Continent",
+      "def": "One of the seven huge landmasses of the world."
+     },
+     {
+      "term": "Landmass",
+      "def": "A very large area of land."
+     },
+     {
+      "term": "Population",
+      "def": "The number of people living in a place."
+     },
+     {
+      "term": "Equator",
+      "def": "An imaginary line around the middle of the Earth."
+     },
+     {
+      "term": "Ocean",
+      "def": "A very large body of salt water between the continents."
+     }
+    ]
+   },
+   {
+    "type": "keyidea",
+    "text": "Remember the seven continents and their extremes: Asia is the largest and most crowded, Australia is the smallest, and Antarctica is the coldest and emptiest."
+   },
+   {
+    "type": "quickcheck",
+    "q": "Which is the largest continent, and which has the most people?",
+    "a": "Asia is both the largest and the most populated.",
+    "level": "Easy"
+   },
+   {
+    "type": "quickcheck",
+    "q": "Which continent is the coldest and least populated?",
+    "a": "Antarctica.",
+    "level": "Easy"
+   },
+   {
+    "type": "quickcheck",
+    "q": "Through which two continents does the equator pass?",
+    "a": "Africa and South America.",
+    "level": "Medium"
+   },
+   {
+    "type": "mistake",
+    "wrong": "Africa is the largest continent.",
+    "correct": "Asia is the largest continent; Africa is the second largest."
+   },
+   {
+    "type": "exam",
+    "q": "Name the seven continents of the world.",
+    "a": "Africa, Asia, Europe, North America, South America, Antarctica and Australia."
+   },
+   {
+    "type": "summary",
+    "items": [
+     "There are seven continents, separated by oceans.",
+     "Asia is the largest and most populated; Australia is the smallest; Antarctica is the coldest and least populated.",
+     "The equator passes through Africa and South America."
+    ]
+   },
+   {
+    "type": "quiz",
+    "quizKey": "2.1 The Continents",
+    "quizTitle": "2.1 The Continents — Practice Quiz",
+    "questionCount": 8
+   }
+  ]
+ },
+ {
+  "seedKey": "g7sci_ss_2_2",
+  "title": "2.2 Physical Features of the World",
+  "subject": "Social Studies",
+  "grade": "7",
+  "blocks": [
+   {
+    "type": "objectives",
+    "items": [
+     "Say what a physical feature is.",
+     "Describe rivers, lakes, oceans, mountains, deserts, plains, plateaus and valleys.",
+     "Give a real example of each feature.",
+     "Tell the difference between features that are alike (e.g. a river and a lake)."
+    ]
+   },
+   {
+    "type": "think",
+    "lines": [
+     "What different landforms have you seen — hills, rivers, flat plains?",
+     "How do you think tall mountains were made?"
+    ]
+   },
+   {
+    "type": "paragraph",
+    "text": "A physical feature is a natural landform — something on the Earth's surface that nature made, not people. There are two big groups: water features (rivers, lakes, oceans and seas) and land features (mountains, plateaus, plains, valleys and deserts). Often you can see many of them in one view, like this:"
+   },
+   {
+    "type": "image",
+    "url": "/notes/g7-ss-2-2-1.png",
+    "caption": "Many physical features shown together in one landscape"
+   },
+   {
+    "type": "heading",
+    "level": 3,
+    "text": "Water features"
+   },
+   {
+    "type": "bullets",
+    "items": [
+     "A river is flowing water that moves across the land towards the sea.",
+     "A lake is a body of water with land all around it. Lake Victoria is Africa's largest lake.",
+     "There are four oceans — huge bodies of salt water. A sea is smaller and is often bordered by land (for example the Red Sea).",
+     "An island is land with water all around it — from tiny ones to large ones like Madagascar."
+    ]
+   },
+   {
+    "type": "heading",
+    "level": 3,
+    "text": "Land features"
+   },
+   {
+    "type": "bullets",
+    "items": [
+     "Mountains are the most common feature. Fold mountains were pushed up when the continents slowly shifted — examples are the Atlas, Andes, Alps, Rockies and Drakensberg. The Himalayas are the highest range in the world.",
+     "Deserts are very dry land and cover about one-third of the Earth — hot deserts like the Sahara and Kalahari, and some cold deserts too.",
+     "A valley is low land between hills or mountains. The huge Great Rift Valley runs through East Africa.",
+     "A plain is a large area of low, flat grassland used for crops and grazing (such as the prairies and the steppes).",
+     "A plateau is high, flat land (a 'tableland'). Much of southern Africa is the Great African Plateau."
+    ]
+   },
+   {
+    "type": "image",
+    "url": "/notes/g7-ss-2-2-2.png",
+    "caption": "The main physical features and an example of each"
+   },
+   {
+    "type": "note",
+    "lines": [
+     "The Great Rift Valley is so large that it can be seen from space. It was formed over millions of years as the Earth's surface slowly pulled apart in East Africa."
+    ]
+   },
+   {
+    "type": "keyterms",
+    "rows": [
+     {
+      "term": "Physical feature",
+      "def": "A natural landform such as a mountain, river or desert."
+     },
+     {
+      "term": "Fold mountain",
+      "def": "A mountain pushed up when the continents shifted."
+     },
+     {
+      "term": "Plateau",
+      "def": "A large area of high, flat land (a tableland)."
+     },
+     {
+      "term": "Plain",
+      "def": "A large area of low, flat land, often grassland."
+     },
+     {
+      "term": "Valley",
+      "def": "Low land between hills or mountains."
+     },
+     {
+      "term": "Island",
+      "def": "Land with water all around it."
+     }
+    ]
+   },
+   {
+    "type": "keyidea",
+    "text": "Group the features in your mind: water features (river, lake, sea, ocean, island) and land features (mountain, plateau, plain, valley, desert). A river flows, but a lake stays still with land all around it."
+   },
+   {
+    "type": "quickcheck",
+    "q": "What is the highest mountain range in the world?",
+    "a": "The Himalayas.",
+    "level": "Medium"
+   },
+   {
+    "type": "quickcheck",
+    "q": "About what fraction of the Earth is desert?",
+    "a": "About one-third.",
+    "level": "Medium"
+   },
+   {
+    "type": "quickcheck",
+    "q": "What is the difference between a plateau and a plain?",
+    "a": "A plateau is high, flat land (a tableland); a plain is low, flat land.",
+    "level": "Exam Level"
+   },
+   {
+    "type": "mistake",
+    "wrong": "A lake and a river are the same thing.",
+    "correct": "A river flows across the land; a lake is a body of water surrounded by land and does not flow."
+   },
+   {
+    "type": "exam",
+    "q": "Explain the difference between a river and a lake.",
+    "a": "A river flows across the land towards the sea, while a lake is an area of water surrounded by land that does not flow."
+   },
+   {
+    "type": "summary",
+    "items": [
+     "A physical feature is a natural landform; the two groups are water features and land features.",
+     "Water features: rivers, lakes (Lake Victoria), four oceans, seas and islands (Madagascar).",
+     "Land features: mountains (Himalayas highest), deserts (Sahara, Kalahari), valleys (Great Rift Valley), plains and plateaus (Great African Plateau).",
+     "A river flows; a lake is still water surrounded by land."
+    ]
+   },
+   {
+    "type": "quiz",
+    "quizKey": "2.2 Physical Features of the World",
+    "quizTitle": "2.2 Physical Features of the World — Practice Quiz",
+    "questionCount": 8
+   }
+  ]
+ },
+ {
+  "seedKey": "g7sci_ss_3_1",
+  "title": "3.1 Population Growth",
+  "subject": "Social Studies",
+  "grade": "7",
+  "blocks": [
+   {
+    "type": "objectives",
+    "items": [
+     "Explain the reasons why populations grow quickly.",
+     "Describe the effects of rapid population growth.",
+     "Suggest solutions to the problems it causes."
+    ]
+   },
+   {
+    "type": "think",
+    "lines": [
+     "Is your town more crowded than it was a few years ago?",
+     "What problems happen when too many people live in one place?"
+    ]
+   },
+   {
+    "type": "paragraph",
+    "text": "The population is the number of people living in a place. The world's population is growing faster than ever before — it has more than doubled since 1950. When the number of people grows much faster than the food, schools, jobs and hospitals can keep up, we call it overpopulation."
+   },
+   {
+    "type": "image",
+    "url": "/notes/g7-ss-3-1-1.png",
+    "caption": "The world's population has grown very quickly over the years"
+   },
+   {
+    "type": "heading",
+    "level": 3,
+    "text": "Why populations grow"
+   },
+   {
+    "type": "paragraph",
+    "text": "A population grows when the birth rate (births per thousand people each year) is higher than the death rate (deaths per thousand people each year). Several things push the numbers up:"
+   },
+   {
+    "type": "bullets",
+    "items": [
+     "Better science and technology means more food can be grown.",
+     "Better health care means people live longer and fewer children die.",
+     "Early marriages and poor family planning lead to large families.",
+     "Polygamy and improved sanitation also raise the population."
+    ]
+   },
+   {
+    "type": "image",
+    "url": "/notes/g7-ss-3-1-2.png",
+    "caption": "The causes, effects and solutions of rapid population growth"
+   },
+   {
+    "type": "heading",
+    "level": 3,
+    "text": "Effects of rapid growth"
+   },
+   {
+    "type": "paragraph",
+    "text": "When a population grows too fast there are not enough hospitals, schools or jobs. This leads to disease, unemployment, crime, slums (shanty compounds), food shortages and environmental problems such as deforestation and pollution."
+   },
+   {
+    "type": "note",
+    "lines": [
+     "It took until about 1800 for the world to reach its first billion people. It now adds another billion in only about 12 years — that is how fast modern population growth is."
+    ]
+   },
+   {
+    "type": "heading",
+    "level": 3,
+    "text": "Solutions"
+   },
+   {
+    "type": "bullets",
+    "items": [
+     "Family planning and education so families can choose their size.",
+     "Better farming methods to grow more food on the same land.",
+     "New industries to create more jobs."
+    ]
+   },
+   {
+    "type": "keyterms",
+    "rows": [
+     {
+      "term": "Birth rate",
+      "def": "The number of births per thousand people per year."
+     },
+     {
+      "term": "Death rate",
+      "def": "The number of deaths per thousand people per year."
+     },
+     {
+      "term": "Overpopulation",
+      "def": "Too many people for the resources available."
+     },
+     {
+      "term": "Family planning",
+      "def": "Choosing how many children to have and when."
+     },
+     {
+      "term": "Industrialised",
+      "def": "When a country's economy moves from farming to factories."
+     }
+    ]
+   },
+   {
+    "type": "keyidea",
+    "text": "Population grows for good reasons (more food, better health) but too‑fast growth strains a country's resources. The answer is not fewer people overnight, but family planning, better farming and more jobs."
+   },
+   {
+    "type": "quickcheck",
+    "q": "What is the birth rate?",
+    "a": "The number of births per thousand people per year.",
+    "level": "Medium"
+   },
+   {
+    "type": "quickcheck",
+    "q": "Give two effects of rapid population growth.",
+    "a": "Any two: not enough schools/hospitals/jobs, slums, crime, food shortages, pollution.",
+    "level": "Medium"
+   },
+   {
+    "type": "quickcheck",
+    "q": "Why can better health care actually make a population grow?",
+    "a": "Because fewer people die and they live longer, so the death rate falls while births continue.",
+    "level": "Exam Level"
+   },
+   {
+    "type": "mistake",
+    "wrong": "Population grows only because more babies are born.",
+    "correct": "It also grows because people live longer (a lower death rate) thanks to better health care."
+   },
+   {
+    "type": "exam",
+    "q": "Suggest two ways to solve the problems of rapid population growth.",
+    "a": "Family planning and education, better farming methods, and creating new industries to provide jobs (any two)."
+   },
+   {
+    "type": "summary",
+    "items": [
+     "Populations grow because of better health care, more food, early marriages and poor family planning.",
+     "Rapid growth strains schools, hospitals and jobs and causes slums and food shortages.",
+     "Solutions: family planning, education, better farming and new industries."
+    ]
+   },
+   {
+    "type": "quiz",
+    "quizKey": "3.1 Population Growth",
+    "quizTitle": "3.1 Population Growth — Practice Quiz",
+    "questionCount": 7
+   }
+  ]
+ },
+ {
+  "seedKey": "g7sci_ss_3_2",
+  "title": "3.2 Corruption",
+  "subject": "Social Studies",
+  "grade": "7",
+  "blocks": [
+   {
+    "type": "objectives",
+    "items": [
+     "Explain what corruption is.",
+     "Discuss the causes and effects of corruption.",
+     "Give examples of corruption, large and small."
+    ]
+   },
+   {
+    "type": "think",
+    "lines": [
+     "Have you heard the phrase 'paying under the table'?",
+     "Why is it unfair when an official takes a bribe?"
+    ]
+   },
+   {
+    "type": "paragraph",
+    "text": "Corruption is when people in positions of power behave dishonestly for their own benefit. Because the government decides how to spend public money and who gets services, officials have power — and some people try to bribe them, paying money 'under the table' where no one can see."
+   },
+   {
+    "type": "image",
+    "url": "/notes/g7-ss-3-2-1.png",
+    "caption": "Common forms of corruption"
+   },
+   {
+    "type": "heading",
+    "level": 3,
+    "text": "Examples of corruption"
+   },
+   {
+    "type": "bullets",
+    "items": [
+     "Bribing an official to get an NRC or a driving licence.",
+     "Bribing a school principal to accept a child.",
+     "Bribing a teacher to leak an exam paper (called rigging an exam).",
+     "Bribing a police officer to free a criminal.",
+     "Bribing officials to win large government contracts, or stealing public money."
+    ]
+   },
+   {
+    "type": "heading",
+    "level": 3,
+    "text": "Why corruption is harmful"
+   },
+   {
+    "type": "paragraph",
+    "text": "Corruption is unfair: it lets some people get what they have not earned, while honest people lose out. It wastes public money that should build schools and clinics, and it makes people lose trust in their leaders. In Zambia the Anti‑Corruption Commission (ACC) works to stop it, and citizens are encouraged to report it."
+   },
+   {
+    "type": "note",
+    "lines": [
+     "Even a small bribe — a few kwacha to jump a queue or get a form stamped — is corruption. Corruption is not only about huge sums of money."
+    ]
+   },
+   {
+    "type": "keyterms",
+    "rows": [
+     {
+      "term": "Corruption",
+      "def": "Dishonest behaviour by people in positions of power."
+     },
+     {
+      "term": "Bribe",
+      "def": "Money or favours given to make someone act dishonestly."
+     },
+     {
+      "term": "Rigging",
+      "def": "Cheating to fix a result, e.g. leaking an exam paper."
+     },
+     {
+      "term": "Accountable",
+      "def": "Taking responsibility for what you say and do."
+     }
+    ]
+   },
+   {
+    "type": "keyidea",
+    "text": "Corruption is the misuse of power for private gain. It can be big or small, and it hurts everyone because it wastes shared resources and treats people unequally."
+   },
+   {
+    "type": "quickcheck",
+    "q": "What is corruption?",
+    "a": "Dishonest behaviour by people in positions of power, such as taking bribes.",
+    "level": "Easy"
+   },
+   {
+    "type": "quickcheck",
+    "q": "What is it called when an exam paper is leaked through bribery?",
+    "a": "Rigging an exam.",
+    "level": "Medium"
+   },
+   {
+    "type": "quickcheck",
+    "q": "Why does corruption hurt people who are not even involved?",
+    "a": "It wastes public money meant for schools and clinics, and gives unfair advantages, so honest people lose out.",
+    "level": "Exam Level"
+   },
+   {
+    "type": "mistake",
+    "wrong": "Corruption only happens on a very large scale.",
+    "correct": "Corruption can be large or small — even a small bribe for a document is corruption."
+   },
+   {
+    "type": "exam",
+    "q": "Give two examples of corruption.",
+    "a": "Any two: bribing an official for a document, leaking an exam paper, bribing a police officer, or paying a bribe to win a contract."
+   },
+   {
+    "type": "summary",
+    "items": [
+     "Corruption is dishonest behaviour by people in power, often through bribes.",
+     "It happens on a large or small scale.",
+     "It is unfair and wasteful; the Anti‑Corruption Commission works to stop it."
+    ]
+   },
+   {
+    "type": "quiz",
+    "quizKey": "3.2 Corruption",
+    "quizTitle": "3.2 Corruption — Practice Quiz",
+    "questionCount": 7
+   }
+  ]
+ },
+ {
+  "seedKey": "g7sci_ss_3_3",
+  "title": "3.3 Food Shortages",
+  "subject": "Social Studies",
+  "grade": "7",
+  "blocks": [
+   {
+    "type": "objectives",
+    "items": [
+     "List the causes of food shortages.",
+     "Explain food security and malnutrition.",
+     "Suggest ways to make sure there is enough food."
+    ]
+   },
+   {
+    "type": "think",
+    "lines": [
+     "What would happen if the rains failed for a whole year?",
+     "Why do some countries have to buy food from others?"
+    ]
+   },
+   {
+    "type": "paragraph",
+    "text": "A food shortage is when there is not enough food for the people who need it. Many things can cause it — some are natural, like the weather, and some are caused by people."
+   },
+   {
+    "type": "image",
+    "url": "/notes/g7-ss-3-3-1.png",
+    "caption": "The main causes of food shortages"
+   },
+   {
+    "type": "heading",
+    "level": 3,
+    "text": "Causes of food shortages"
+   },
+   {
+    "type": "bullets",
+    "items": [
+     "Overpopulation — food is produced more slowly than people are born.",
+     "Climate change, droughts, floods and other natural disasters.",
+     "Deforestation and overgrazing turn farmland into desert.",
+     "Soil erosion and poor farming methods.",
+     "Wars (people flee and land is unfarmed) and diseases (sick people cannot work).",
+     "Growing cash crops instead of food, so food must be imported (which costs more)."
+    ]
+   },
+   {
+    "type": "heading",
+    "level": 3,
+    "text": "Food security"
+   },
+   {
+    "type": "paragraph",
+    "text": "Food security means making sure there is enough food for everyone now and in the future. Too little food causes malnutrition, so people are weak and cannot work or learn well. Governments can help by promoting good farming, supplying seeds and fertilisers, irrigating dry areas, improving storage and creating markets for crops."
+   },
+   {
+    "type": "note",
+    "lines": [
+     "Irrigation — bringing water to fields through canals or pipes — lets farmers grow food even in the dry season, instead of waiting for the rains. It is one of the best ways to fight food shortages."
+    ]
+   },
+   {
+    "type": "keyterms",
+    "rows": [
+     {
+      "term": "Food security",
+      "def": "Making sure there is enough food now and in the future."
+     },
+     {
+      "term": "Malnutrition",
+      "def": "Illness caused by not getting enough good food."
+     },
+     {
+      "term": "Cash crop",
+      "def": "A crop grown to sell for money rather than to eat."
+     },
+     {
+      "term": "Drought",
+      "def": "A long period with little or no rain."
+     },
+     {
+      "term": "Irrigation",
+      "def": "Bringing water to crops through canals or pipes."
+     }
+    ]
+   },
+   {
+    "type": "keyidea",
+    "text": "Food shortages have natural causes (drought, floods) and human causes (overpopulation, war, poor farming). Food security is the goal: enough good food for everyone, today and tomorrow."
+   },
+   {
+    "type": "quickcheck",
+    "q": "What does 'food security' mean?",
+    "a": "Making sure there is enough food to feed the people now and in the future.",
+    "level": "Medium"
+   },
+   {
+    "type": "quickcheck",
+    "q": "Name two causes of food shortages.",
+    "a": "Any two: overpopulation, drought/floods, deforestation, overgrazing, soil erosion, poor farming, wars, diseases, cash crops.",
+    "level": "Medium"
+   },
+   {
+    "type": "quickcheck",
+    "q": "How can irrigation improve food security?",
+    "a": "It brings water to fields so crops can grow even when there is little rain.",
+    "level": "Exam Level"
+   },
+   {
+    "type": "mistake",
+    "wrong": "Growing cash crops always increases a country's food supply.",
+    "correct": "Cash crops are grown to sell, not to eat, so a country may still have to import food."
+   },
+   {
+    "type": "exam",
+    "q": "State two ways a country can make sure there is enough food for the future.",
+    "a": "Use good farming methods and supply seeds/fertilisers; irrigate dry areas; improve storage; ensure a market for crops (any two)."
+   },
+   {
+    "type": "summary",
+    "items": [
+     "Food shortages are caused by overpopulation, climate change, disasters, poor farming, wars and cash crops.",
+     "Food security means enough food now and in future; too little causes malnutrition.",
+     "Good farming, irrigation, better storage and markets improve food security."
+    ]
+   },
+   {
+    "type": "quiz",
+    "quizKey": "3.3 Food Shortages",
+    "quizTitle": "3.3 Food Shortages — Practice Quiz",
+    "questionCount": 7
+   }
+  ]
+ },
+ {
+  "seedKey": "g7sci_ss_3_4",
+  "title": "3.4 HIV and AIDS",
+  "subject": "Social Studies",
+  "grade": "7",
+  "blocks": [
+   {
+    "type": "objectives",
+    "items": [
+     "Explain why HIV and AIDS is a global challenge.",
+     "Describe how HIV and AIDS affects food security and the economy.",
+     "Explain why it is everyone's concern, not only the sick person's."
+    ]
+   },
+   {
+    "type": "think",
+    "lines": [
+     "How can illness in a community affect how much food is grown?",
+     "Why is HIV and AIDS a challenge for the whole country, not just the sick person?"
+    ]
+   },
+   {
+    "type": "paragraph",
+    "text": "HIV is the virus that causes AIDS (Acquired Immune Deficiency Syndrome), which weakens the body's defences against disease. HIV and AIDS is one of the world's great challenges. It affects not only health, but also food security and the economy of a whole country."
+   },
+   {
+    "type": "image",
+    "url": "/notes/g7-ss-3-4-1.png",
+    "caption": "HIV and AIDS affects health, food and the economy"
+   },
+   {
+    "type": "heading",
+    "level": 3,
+    "text": "How it affects food and the economy"
+   },
+   {
+    "type": "bullets",
+    "items": [
+     "People who are sick with AIDS cannot work as hard, so less food is produced.",
+     "Families may leave their small farms when members fall ill, threatening food security.",
+     "Money and time are spent caring for the sick instead of on development.",
+     "The workplace loses skilled workers, which slows the economy."
+    ]
+   },
+   {
+    "type": "note",
+    "lines": [
+     "People living with HIV can now stay healthy and keep working for many years by taking ARV (antiretroviral) medicines, which are given free at government clinics in Zambia."
+    ]
+   },
+   {
+    "type": "keyterms",
+    "rows": [
+     {
+      "term": "HIV",
+      "def": "The virus that causes AIDS."
+     },
+     {
+      "term": "AIDS",
+      "def": "Acquired Immune Deficiency Syndrome; it weakens the body's defences."
+     },
+     {
+      "term": "ARVs",
+      "def": "Antiretroviral medicines that keep people with HIV healthy."
+     },
+     {
+      "term": "Economy",
+      "def": "How a country produces, sells and uses goods, services and money."
+     }
+    ]
+   },
+   {
+    "type": "keyidea",
+    "text": "HIV and AIDS is more than a health problem. Because it removes healthy workers and farmers, it weakens food production and the economy of the whole nation."
+   },
+   {
+    "type": "quickcheck",
+    "q": "How does HIV and AIDS affect food production?",
+    "a": "Sick people cannot work as hard, so less food is grown; families may leave their farms.",
+    "level": "Exam Level"
+   },
+   {
+    "type": "quickcheck",
+    "q": "What do ARV medicines do?",
+    "a": "They keep people living with HIV healthy so they can continue to work and live normally.",
+    "level": "Medium"
+   },
+   {
+    "type": "mistake",
+    "wrong": "HIV and AIDS only affects the person who is sick.",
+    "correct": "It affects the whole community — food production, families and the economy all suffer."
+   },
+   {
+    "type": "exam",
+    "q": "Explain how HIV and AIDS can reduce a country's food supply.",
+    "a": "People who are sick cannot farm properly, families may abandon small farms, and there are fewer healthy workers, so less food is produced."
+   },
+   {
+    "type": "summary",
+    "items": [
+     "HIV and AIDS is a global challenge that goes beyond health.",
+     "It reduces food production because sick people cannot work.",
+     "It harms the economy by removing healthy, skilled workers; ARVs help people stay well."
+    ]
+   },
+   {
+    "type": "quiz",
+    "quizKey": "3.4 HIV and AIDS",
+    "quizTitle": "3.4 HIV and AIDS — Practice Quiz",
+    "questionCount": 6
+   }
+  ]
+ },
+ {
+  "seedKey": "g7sci_ss_3_5",
+  "title": "3.5 Pollution",
+  "subject": "Social Studies",
+  "grade": "7",
+  "blocks": [
+   {
+    "type": "objectives",
+    "items": [
+     "List the different forms of pollution.",
+     "Discuss the effects of pollution.",
+     "Suggest solutions to pollution."
+    ]
+   },
+   {
+    "type": "think",
+    "lines": [
+     "What rubbish or smoke do you see around your area?",
+     "What harm do you think it does?"
+    ]
+   },
+   {
+    "type": "paragraph",
+    "text": "Pollution is when harmful substances make the environment dirty and unhealthy. There are four main forms — air, water, soil and noise pollution — and most of them come from the way people live and work."
+   },
+   {
+    "type": "image",
+    "url": "/notes/g7-ss-3-5-1.png",
+    "caption": "The four forms of pollution and where they come from"
+   },
+   {
+    "type": "heading",
+    "level": 3,
+    "text": "Forms of pollution"
+   },
+   {
+    "type": "bullets",
+    "items": [
+     "Air pollution — burning fossil fuels in power stations, factories and cars.",
+     "Soil pollution — rubbish, human waste, pesticides and soil erosion.",
+     "Noise pollution — vehicles, machinery, aircraft and loud music.",
+     "Water pollution — factory waste, sewage, oil spills and fertilisers (which make algae use up the oxygen so fish die)."
+    ]
+   },
+   {
+    "type": "heading",
+    "level": 3,
+    "text": "Effects"
+   },
+   {
+    "type": "paragraph",
+    "text": "Air pollution damages lungs and eyes and causes acid rain, which kills trees and eats into rocks and buildings. Water pollution causes diseases like cholera and harms fish and seabirds. Pollution also adds to global warming."
+   },
+   {
+    "type": "note",
+    "lines": [
+     "When fertiliser washes into a lake it feeds tiny green algae that spread fast and use up the water's oxygen — so the fish suffocate and die. This shows how one kind of pollution can harm a whole food chain."
+    ]
+   },
+   {
+    "type": "keyterms",
+    "rows": [
+     {
+      "term": "Pollution",
+      "def": "Harmful substances that make the environment dirty and unhealthy."
+     },
+     {
+      "term": "Acid rain",
+      "def": "Rain made acidic by gases from factories and vehicles."
+     },
+     {
+      "term": "Sewage",
+      "def": "Human body waste."
+     },
+     {
+      "term": "Fossil fuels",
+      "def": "Coal, oil and natural gas that formed over millions of years."
+     }
+    ]
+   },
+   {
+    "type": "keyidea",
+    "text": "Remember the four forms: air, water, soil and noise. Most pollution comes from burning fossil fuels and dumping waste, so the cures are cleaner fuels, less waste and careful disposal."
+   },
+   {
+    "type": "quickcheck",
+    "q": "Name the four main forms of pollution.",
+    "a": "Air, soil (land), noise and water pollution.",
+    "level": "Medium"
+   },
+   {
+    "type": "quickcheck",
+    "q": "What causes acid rain?",
+    "a": "Gases from factories and vehicles that mix with moisture in the air.",
+    "level": "Exam Level"
+   },
+   {
+    "type": "quickcheck",
+    "q": "Why do fish die when fertiliser washes into a lake?",
+    "a": "It feeds algae that use up the oxygen in the water, so the fish cannot breathe.",
+    "level": "Exam Level"
+   },
+   {
+    "type": "mistake",
+    "wrong": "Only factories cause pollution.",
+    "correct": "Pollution also comes from cars, homes (cleaning chemicals), farms (pesticides) and noise."
+   },
+   {
+    "type": "exam",
+    "q": "List three ways we can reduce pollution from cars.",
+    "a": "Use public transport, walk or cycle, keep engines well serviced, and use cleaner fuels (any three)."
+   },
+   {
+    "type": "summary",
+    "items": [
+     "Pollution can be of air, soil, noise or water.",
+     "It harms health, causes acid rain and global warming, and kills wildlife.",
+     "We reduce it by burning fewer fossil fuels, managing waste and using cleaner methods."
+    ]
+   },
+   {
+    "type": "quiz",
+    "quizKey": "3.5 Pollution",
+    "quizTitle": "3.5 Pollution — Practice Quiz",
+    "questionCount": 7
+   }
+  ]
+ },
+ {
+  "seedKey": "g7sci_ss_3_6",
+  "title": "3.6 Other World Challenges",
+  "subject": "Social Studies",
+  "grade": "7",
+  "blocks": [
+   {
+    "type": "objectives",
+    "items": [
+     "Identify other world challenges such as war, global warming and poverty.",
+     "Explain how each one harms people.",
+     "Suggest solutions to these challenges."
+    ]
+   },
+   {
+    "type": "think",
+    "lines": [
+     "Why do people sometimes have to leave their homes and country?",
+     "What does it mean to be poor?"
+    ]
+   },
+   {
+    "type": "paragraph",
+    "text": "Besides the challenges already studied, the world faces three more big ones: war, global warming and poverty. They are connected — war and global warming can both make people poorer."
+   },
+   {
+    "type": "image",
+    "url": "/notes/g7-ss-3-6-1.png",
+    "caption": "Three more big challenges facing the world"
+   },
+   {
+    "type": "heading",
+    "level": 3,
+    "text": "War and refugees"
+   },
+   {
+    "type": "paragraph",
+    "text": "War forces people to leave their homes; these people are called refugees and often live in camps with too little food, water or schools. The United Nations (UN) and the African Union (AU) help fighting groups make peace, and the International Court of Justice helps solve conflicts."
+   },
+   {
+    "type": "heading",
+    "level": 3,
+    "text": "Global warming"
+   },
+   {
+    "type": "paragraph",
+    "text": "Burning fossil fuels releases greenhouse gases that trap the Sun's heat and make the Earth warmer. This melts ice caps, raises sea levels, causes droughts and disturbs natural habitats."
+   },
+   {
+    "type": "heading",
+    "level": 3,
+    "text": "Poverty"
+   },
+   {
+    "type": "paragraph",
+    "text": "Poverty is not having enough money for basic needs. Poor people often cannot afford education, so they remain illiterate and cannot get well‑paid jobs. Education is the key to ending poverty, which is why Zambia provides basic education for all children."
+   },
+   {
+    "type": "note",
+    "lines": [
+     "The United Nations has set goals for the whole world — including ending extreme poverty and hunger — known as the Sustainable Development Goals. Many countries, including Zambia, are working towards them."
+    ]
+   },
+   {
+    "type": "keyterms",
+    "rows": [
+     {
+      "term": "Refugee",
+      "def": "A person who flees their home, usually because of war."
+     },
+     {
+      "term": "Global warming",
+      "def": "The warming of the Earth caused by greenhouse gases."
+     },
+     {
+      "term": "Poverty",
+      "def": "Not having enough money for food, clothes, health care and schooling."
+     },
+     {
+      "term": "Illiterate",
+      "def": "Unable to read or write."
+     }
+    ]
+   },
+   {
+    "type": "keyidea",
+    "text": "War, global warming and poverty are global problems — too big for one country alone — so nations work together through bodies like the UN and the AU, and education helps people lift themselves out of poverty."
+   },
+   {
+    "type": "quickcheck",
+    "q": "What is a refugee?",
+    "a": "A person who flees their home, usually because of war.",
+    "level": "Easy"
+   },
+   {
+    "type": "quickcheck",
+    "q": "What is the main key to ending poverty?",
+    "a": "Education.",
+    "level": "Medium"
+   },
+   {
+    "type": "quickcheck",
+    "q": "Which two organisations help fighting groups make peace?",
+    "a": "The United Nations (UN) and the African Union (AU).",
+    "level": "Medium"
+   },
+   {
+    "type": "mistake",
+    "wrong": "Global warming is caused by the Earth moving closer to the Sun.",
+    "correct": "Global warming is caused by greenhouse gases from burning fossil fuels trapping the Sun's heat."
+   },
+   {
+    "type": "exam",
+    "q": "Explain how global warming can affect cities near the sea.",
+    "a": "Global warming melts the ice caps, raising sea levels, which can flood low‑lying cities near the sea."
+   },
+   {
+    "type": "summary",
+    "items": [
+     "Other challenges include war (refugees), global warming and poverty.",
+     "The UN and AU help solve conflicts.",
+     "Global warming comes from greenhouse gases; education helps end poverty."
+    ]
+   },
+   {
+    "type": "quiz",
+    "quizKey": "3.6 Other World Challenges",
+    "quizTitle": "3.6 Other World Challenges — Practice Quiz",
+    "questionCount": 7
+   }
+  ]
+ },
+ {
+  "seedKey": "g7sci_ss_4_1",
+  "title": "4.1 Family Ties",
+  "subject": "Social Studies",
+  "grade": "7",
+  "blocks": [
+   {
+    "type": "objectives",
+    "items": [
+     "Explain the importance of family life in Zambia.",
+     "Describe the different types of families.",
+     "Explain how family life gives security, love and care."
+    ]
+   },
+   {
+    "type": "think",
+    "lines": [
+     "Who looks after you and teaches you right from wrong?",
+     "What does the saying 'It takes a village to raise a child' mean?"
+    ]
+   },
+   {
+    "type": "paragraph",
+    "text": "A family is a group of people related by blood, marriage or adoption. Families are the building blocks of society — it is within our family that we first learn the values and traditions of our culture. Our parents feed, clothe and care for us until we are old enough to look after ourselves."
+   },
+   {
+    "type": "image",
+    "url": "/notes/g7-ss-4-1-1.png",
+    "caption": "The many things a family gives a child"
+   },
+   {
+    "type": "heading",
+    "level": 3,
+    "text": "Why family life is important"
+   },
+   {
+    "type": "bullets",
+    "items": [
+     "Children receive security, protection, love and care.",
+     "Family members support each other — the weak, sick, old and orphaned are cared for.",
+     "Children are taught religious beliefs and moral values.",
+     "Children raised in caring families tend to be healthier and to have better relationships as adults."
+    ]
+   },
+   {
+    "type": "heading",
+    "level": 3,
+    "text": "Types of families"
+   },
+   {
+    "type": "paragraph",
+    "text": "Families come in different shapes. The two most common are the nuclear family (a mother, father and their children) and the extended family, which also includes grandparents, uncles, aunts and cousins. There are also single‑parent families and families caring for orphans or adopted children."
+   },
+   {
+    "type": "image",
+    "url": "/notes/g7-ss-4-1-2.png",
+    "caption": "Four common types of family"
+   },
+   {
+    "type": "note",
+    "lines": [
+     "In the African saying, 'It takes a village to raise a child.' In Zambian tradition the whole extended family and community — not just the parents — help to raise, teach and protect a child."
+    ]
+   },
+   {
+    "type": "keyterms",
+    "rows": [
+     {
+      "term": "Family",
+      "def": "A group of people related by blood, marriage or adoption."
+     },
+     {
+      "term": "Nuclear family",
+      "def": "A mother, father and their children."
+     },
+     {
+      "term": "Extended family",
+      "def": "Parents, children and other relatives such as grandparents, uncles and aunts."
+     },
+     {
+      "term": "Single‑parent family",
+      "def": "A family with one parent raising the children."
+     },
+     {
+      "term": "Orphan",
+      "def": "A child whose parents have died."
+     }
+    ]
+   },
+   {
+    "type": "keyidea",
+    "text": "The family is the first and most important group a child belongs to. It provides not just food and shelter, but love, security, values and support that shape the kind of adult a child becomes."
+   },
+   {
+    "type": "quickcheck",
+    "q": "What is a nuclear family?",
+    "a": "A mother, father and their children.",
+    "level": "Easy"
+   },
+   {
+    "type": "quickcheck",
+    "q": "Complete the saying: 'It takes a ___ to raise a ___.'",
+    "a": "It takes a village to raise a child.",
+    "level": "Medium"
+   },
+   {
+    "type": "quickcheck",
+    "q": "Why might a child be raised by grandparents or an older brother or sister?",
+    "a": "Because they are an orphan whose parents have died, or from a single‑parent family.",
+    "level": "Medium"
+   },
+   {
+    "type": "mistake",
+    "wrong": "An extended family is just a mother and father.",
+    "correct": "That is a nuclear family. An extended family also includes grandparents, uncles, aunts and cousins."
+   },
+   {
+    "type": "exam",
+    "q": "List three reasons why family life is important.",
+    "a": "It gives children security, love and care; family members support each other and care for the weak; and children are taught values (any three)."
+   },
+   {
+    "type": "summary",
+    "items": [
+     "Families are the building blocks of society and teach us values.",
+     "Family life gives security, love, care and support.",
+     "Types include nuclear, extended, single‑parent and families with orphans or adopted children."
+    ]
+   },
+   {
+    "type": "quiz",
+    "quizKey": "4.1 Family Ties",
+    "quizTitle": "4.1 Family Ties — Practice Quiz",
+    "questionCount": 7
+   }
+  ]
+ },
+ {
+  "seedKey": "g7sci_ss_4_2",
+  "title": "4.2 Parents and Children",
+  "subject": "Social Studies",
+  "grade": "7",
+  "blocks": [
+   {
+    "type": "objectives",
+    "items": [
+     "Describe the relationship between parents and children in a Zambian family.",
+     "Explain matrilineal and patrilineal family systems.",
+     "Explain the duties of children towards their parents."
+    ]
+   },
+   {
+    "type": "think",
+    "lines": [
+     "How do you show respect to your parents and elders?",
+     "What do your parents teach you that you will need as an adult?"
+    ]
+   },
+   {
+    "type": "paragraph",
+    "text": "In Zambian tradition, family ties are very strong, and there are two systems of family belonging. In matrilineal tribes (such as the Tonga and Bemba) children belong more to the mother's side. In patrilineal tribes (such as the Lozi and Ngoni) children belong to the father's side. The system decides which relatives a child is closest to and how property and names are passed on."
+   },
+   {
+    "type": "image",
+    "url": "/notes/g7-ss-4-2-1.png",
+    "caption": "The two Zambian family systems"
+   },
+   {
+    "type": "heading",
+    "level": 3,
+    "text": "Duties of parents and children"
+   },
+   {
+    "type": "paragraph",
+    "text": "The bond between parents and children is a two‑way relationship: each has duties to the other."
+   },
+   {
+    "type": "image",
+    "url": "/notes/g7-ss-4-2-2.png",
+    "caption": "Parents and children both have duties"
+   },
+   {
+    "type": "bullets",
+    "items": [
+     "Parents love and care for their children and train them in the skills they will need in adult life.",
+     "Children are expected to respect and obey their parents — for example, kneeling to show respect.",
+     "Children must care for their parents in old age, bury them when they die and look after their graves, and may name their own children after them."
+    ]
+   },
+   {
+    "type": "note",
+    "lines": [
+     "In many Zambian homes a child kneels when handing something to a parent or elder. This small action is a sign of deep respect that is taught from a young age."
+    ]
+   },
+   {
+    "type": "keyterms",
+    "rows": [
+     {
+      "term": "Matrilineal",
+      "def": "A family system where children belong more to the mother's side (e.g. Tonga, Bemba)."
+     },
+     {
+      "term": "Patrilineal",
+      "def": "A family system where children belong to the father's side (e.g. Lozi, Ngoni)."
+     },
+     {
+      "term": "Respect",
+      "def": "Treating parents and elders with honour and obedience."
+     }
+    ]
+   },
+   {
+    "type": "keyidea",
+    "text": "Zambian families are built on strong ties and mutual duty. Parents raise and train their children; in return children respect, obey and later care for their parents. Whether a child belongs to the mother's or father's side depends on whether the tribe is matrilineal or patrilineal."
+   },
+   {
+    "type": "quickcheck",
+    "q": "Name the two family systems and give one tribe for each.",
+    "a": "Matrilineal (Tonga or Bemba) and patrilineal (Lozi or Ngoni).",
+    "level": "Exam Level"
+   },
+   {
+    "type": "quickcheck",
+    "q": "Give one way children show respect to parents in Zambian tradition.",
+    "a": "By kneeling when giving something to a parent (or obeying and caring for them).",
+    "level": "Easy"
+   },
+   {
+    "type": "quickcheck",
+    "q": "In a patrilineal tribe, to which side does a child mainly belong?",
+    "a": "The father's side.",
+    "level": "Medium"
+   },
+   {
+    "type": "mistake",
+    "wrong": "In matrilineal tribes children belong to the father's side.",
+    "correct": "In matrilineal tribes children belong to the mother's side; in patrilineal tribes they belong to the father's side."
+   },
+   {
+    "type": "exam",
+    "q": "Explain the difference between matrilineal and patrilineal family systems.",
+    "a": "In a matrilineal system children belong more to the mother's side (e.g. Tonga, Bemba); in a patrilineal system they belong to the father's side (e.g. Lozi, Ngoni)."
+   },
+   {
+    "type": "summary",
+    "items": [
+     "Zambian families have strong ties and a two‑way relationship of duties.",
+     "Matrilineal tribes trace children through the mother; patrilineal through the father.",
+     "Parents train and care for children; children respect, obey and later care for their parents."
+    ]
+   },
+   {
+    "type": "quiz",
+    "quizKey": "4.2 Parents and Children",
+    "quizTitle": "4.2 Parents and Children — Practice Quiz",
+    "questionCount": 7
+   }
+  ]
+ },
+ {
+  "seedKey": "g7sci_ss_5_1",
+  "title": "5.1 The Prairies",
+  "subject": "Social Studies",
+  "grade": "7",
+  "blocks": [
+   {
+    "type": "objectives",
+    "items": [
+     "Say where the Prairies are and what the word means.",
+     "Describe the climate, vegetation and farming of the Prairies.",
+     "Explain why the Prairies needed special ploughs."
+    ]
+   },
+   {
+    "type": "think",
+    "lines": [
+     "Imagine flat grassland stretching as far as you can see — where might that be?",
+     "Why might such land be good for growing crops?"
+    ]
+   },
+   {
+    "type": "paragraph",
+    "text": "This unit looks at the world's great temperate grasslands — huge plains of grass on five different continents. Each has its own name. Here are all five at a glance before we study the first one:"
+   },
+   {
+    "type": "image",
+    "url": "/notes/g7-ss-5-1-1.png",
+    "caption": "The five great grasslands and where they are"
+   },
+   {
+    "type": "paragraph",
+    "text": "The Prairies are the temperate grasslands of North America. The word 'prairie' means grassland or meadow. Some parts are wet (rich soil, good for farming), some mesic (good drainage and soil) and some dry (and may suffer drought)."
+   },
+   {
+    "type": "image",
+    "url": "/notes/g7-ss-5-1-2.png",
+    "caption": "The Prairies — climate, crops and conservation"
+   },
+   {
+    "type": "heading",
+    "level": 3,
+    "text": "Vegetation and farming"
+   },
+   {
+    "type": "bullets",
+    "items": [
+     "Originally tall, mixed and short grass with few trees, because regular fires killed off the trees.",
+     "The soil was so thick with roots that strong iron (steel) ploughs had to be invented to break it.",
+     "Today vast fields grow maize, soya beans, sorghum, barley, oats, sugar beet, cotton, sunflower and groundnuts.",
+     "In 2012 the USA prairies produced about 36% of the world's maize.",
+     "Farming has reduced the natural biodiversity, so some land is now being conserved."
+    ]
+   },
+   {
+    "type": "note",
+    "lines": [
+     "The Prairie soil was packed so tightly with grass roots that ordinary wooden ploughs simply bounced off it. In the 1830s John Deere invented a strong steel plough that could finally cut through — and it opened up the Prairies to farming."
+    ]
+   },
+   {
+    "type": "keyterms",
+    "rows": [
+     {
+      "term": "Prairie",
+      "def": "A large area of temperate grassland in North America."
+     },
+     {
+      "term": "Temperate",
+      "def": "A mild climate, not very hot or very cold."
+     },
+     {
+      "term": "Biodiversity",
+      "def": "The variety of living things in an area."
+     }
+    ]
+   },
+   {
+    "type": "keyidea",
+    "text": "The Prairies are North America's grain basket: flat temperate grassland with deep, rich soil that — once steel ploughs broke it — became some of the best farmland on Earth, though at the cost of much wild biodiversity."
+   },
+   {
+    "type": "quickcheck",
+    "q": "On which continent are the Prairies?",
+    "a": "North America.",
+    "level": "Easy"
+   },
+   {
+    "type": "quickcheck",
+    "q": "Why were steel ploughs invented for the Prairie?",
+    "a": "Because the soil was so thickly matted with roots that wooden ploughs could not break it.",
+    "level": "Exam Level"
+   },
+   {
+    "type": "quickcheck",
+    "q": "Why did the Prairies have so few trees naturally?",
+    "a": "Regular grass fires killed young trees, so only grass survived.",
+    "level": "Medium"
+   },
+   {
+    "type": "mistake",
+    "wrong": "The Prairies are natural forests.",
+    "correct": "The Prairies are grasslands with few trees, because regular fires stopped trees from growing."
+   },
+   {
+    "type": "exam",
+    "q": "Give three examples of crops grown on the Prairies.",
+    "a": "Any three: maize, soya beans, sorghum, barley, oats, sugar beet, cotton, sunflower, groundnuts."
+   },
+   {
+    "type": "summary",
+    "items": [
+     "The Prairies are temperate grasslands in North America.",
+     "They had few trees because of fire, and needed steel ploughs to farm.",
+     "They grow maize and other crops, but have lost much natural biodiversity."
+    ]
+   },
+   {
+    "type": "quiz",
+    "quizKey": "5.1 The Prairies",
+    "quizTitle": "5.1 The Prairies — Practice Quiz",
+    "questionCount": 7
+   }
+  ]
+ },
+ {
+  "seedKey": "g7sci_ss_5_2",
+  "title": "5.2 The Pampas",
+  "subject": "Social Studies",
+  "grade": "7",
+  "blocks": [
+   {
+    "type": "objectives",
+    "items": [
+     "Say where the Pampas are and what the word means.",
+     "Describe the climate and farming of the Pampas.",
+     "Explain why the Pampas are an endangered habitat."
+    ]
+   },
+   {
+    "type": "think",
+    "lines": [
+     "Where in South America might you find huge grassy plains?",
+     "What animals would do well on rich grazing land?"
+    ]
+   },
+   {
+    "type": "paragraph",
+    "text": "The Pampas are fertile plains covering large parts of Argentina, Uruguay and parts of Brazil — about 750,000 km². The word 'pampas' means 'plain'. They lie in a temperate region with regular rainfall, which makes them one of the world's richest grazing lands."
+   },
+   {
+    "type": "image",
+    "url": "/notes/g7-ss-5-2-1.png",
+    "caption": "The Pampas — location, farming and threats"
+   },
+   {
+    "type": "heading",
+    "level": 3,
+    "text": "Farming and threats"
+   },
+   {
+    "type": "bullets",
+    "items": [
+     "At first the Pampas were used mainly for raising cattle and horses.",
+     "Today the rich soil grows maize, wheat, flax and alfalfa, and high‑quality cattle and sheep are raised; it is also good for dairy, wine and vegetables.",
+     "Threats include pollution from fertilisers and pesticides and overgrazing, so little of the original grassland remains — it is an endangered habitat."
+    ]
+   },
+   {
+    "type": "note",
+    "lines": [
+     "The famous cattle herders of the Pampas are called gauchos — the South American cowboys. Argentine beef from the Pampas is sold all over the world."
+    ]
+   },
+   {
+    "type": "keyterms",
+    "rows": [
+     {
+      "term": "Pampas",
+      "def": "Fertile temperate grassland plains in South America."
+     },
+     {
+      "term": "Livestock",
+      "def": "Farm animals such as cattle and sheep."
+     },
+     {
+      "term": "Overgrazing",
+      "def": "When too many animals eat the grass faster than it can grow back."
+     },
+     {
+      "term": "Endangered habitat",
+      "def": "A natural area at risk of being destroyed."
+     }
+    ]
+   },
+   {
+    "type": "keyidea",
+    "text": "The Pampas are South America's grazing land: deep soil and regular rain grow lush grass for world‑famous cattle and sheep — but pollution and overgrazing now put this habitat at risk."
+   },
+   {
+    "type": "quickcheck",
+    "q": "What does the word 'pampas' mean, and where are they?",
+    "a": "'Plain'; they are in South America (Argentina, Uruguay and parts of Brazil).",
+    "level": "Medium"
+   },
+   {
+    "type": "quickcheck",
+    "q": "What two things threaten the Pampas?",
+    "a": "Pollution (fertilisers and pesticides) and overgrazing by livestock.",
+    "level": "Exam Level"
+   },
+   {
+    "type": "quickcheck",
+    "q": "Why do the Pampas grow such good grass for animals?",
+    "a": "They are temperate with regular rainfall and deep, rich soil.",
+    "level": "Medium"
+   },
+   {
+    "type": "mistake",
+    "wrong": "The Pampas are in Africa.",
+    "correct": "The Pampas are in South America (Argentina, Uruguay and parts of Brazil)."
+   },
+   {
+    "type": "exam",
+    "q": "Why do the Pampas make ideal grazing land?",
+    "a": "They lie in a temperate region with regular rainfall and deep, rich soil, which produces lush grass for livestock."
+   },
+   {
+    "type": "summary",
+    "items": [
+     "The Pampas are fertile temperate grasslands of South America; 'pampas' means plain.",
+     "Regular rainfall makes them rich grazing for cattle and sheep, and good for crops.",
+     "Pollution and overgrazing have made them an endangered habitat."
+    ]
+   },
+   {
+    "type": "quiz",
+    "quizKey": "5.2 The Pampas",
+    "quizTitle": "5.2 The Pampas — Practice Quiz",
+    "questionCount": 7
+   }
+  ]
+ },
+ {
+  "seedKey": "g7sci_ss_5_3",
+  "title": "5.3 The Downs",
+  "subject": "Social Studies",
+  "grade": "7",
+  "blocks": [
+   {
+    "type": "objectives",
+    "items": [
+     "Say where the Downs are.",
+     "Describe the climate, soil and farming of the Darling Downs.",
+     "Explain where the Downs get their irrigation water."
+    ]
+   },
+   {
+    "type": "think",
+    "lines": [
+     "Australia has famous farming areas — can you name one?",
+     "Where would farmers get water in a dry country?"
+    ]
+   },
+   {
+    "type": "paragraph",
+    "text": "The Downs (the Darling Downs) is a farming region in Queensland, Australia, on the western slopes of the Great Dividing Range. It has a humid sub‑tropical climate with rainfall of about 600–1000 mm a year."
+   },
+   {
+    "type": "image",
+    "url": "/notes/g7-ss-5-3-1.png",
+    "caption": "The Downs — location, farming and its underground water"
+   },
+   {
+    "type": "heading",
+    "level": 3,
+    "text": "Soil, crops and water"
+   },
+   {
+    "type": "bullets",
+    "items": [
+     "The soil is rich and black, with rolling hills covered by pastures.",
+     "Crops include vegetables, legumes, cotton, wheat, barley and sorghum.",
+     "Livestock includes beef and dairy cattle, pigs and sheep.",
+     "Irrigation water is pumped from underground — the Great Artesian Basin, the largest underground body of water in the world."
+    ]
+   },
+   {
+    "type": "note",
+    "lines": [
+     "The Great Artesian Basin lies under about one‑fifth of the whole of Australia. Without this underground water, much of the Downs would be far too dry to farm."
+    ]
+   },
+   {
+    "type": "keyterms",
+    "rows": [
+     {
+      "term": "Darling Downs",
+      "def": "A farming region in Queensland, Australia."
+     },
+     {
+      "term": "Pasture",
+      "def": "Grassland used for grazing animals."
+     },
+     {
+      "term": "Great Artesian Basin",
+      "def": "The world's largest underground body of water, used for irrigation."
+     }
+    ]
+   },
+   {
+    "type": "keyidea",
+    "text": "The Downs show how underground water can turn grassland into rich farmland: black soil plus water from the Great Artesian Basin make Queensland's Downs one of Australia's best farming regions."
+   },
+   {
+    "type": "quickcheck",
+    "q": "In which country are the Downs found?",
+    "a": "Australia (Queensland).",
+    "level": "Easy"
+   },
+   {
+    "type": "quickcheck",
+    "q": "Where does the irrigation water for the Downs come from?",
+    "a": "Underground, from the Great Artesian Basin.",
+    "level": "Exam Level"
+   },
+   {
+    "type": "quickcheck",
+    "q": "What colour and quality is the soil of the Downs?",
+    "a": "Rich and black.",
+    "level": "Easy"
+   },
+   {
+    "type": "mistake",
+    "wrong": "The Downs get their irrigation water from a large river.",
+    "correct": "The water is pumped from underground — the Great Artesian Basin."
+   },
+   {
+    "type": "exam",
+    "q": "Name two crops and two types of livestock farmed in the Downs.",
+    "a": "Crops: any two of vegetables, legumes, cotton, wheat, barley, sorghum. Livestock: beef cattle, dairy cattle, pigs or sheep (any two)."
+   },
+   {
+    "type": "summary",
+    "items": [
+     "The Downs (Darling Downs) is a farming region in Queensland, Australia.",
+     "It has a humid sub‑tropical climate, rich black soil and pastures.",
+     "It grows wheat, cotton and sorghum and raises cattle, pigs and sheep, using water from the Great Artesian Basin."
+    ]
+   },
+   {
+    "type": "quiz",
+    "quizKey": "5.3 The Downs",
+    "quizTitle": "5.3 The Downs — Practice Quiz",
+    "questionCount": 7
+   }
+  ]
+ },
+ {
+  "seedKey": "g7sci_ss_5_4",
+  "title": "5.4 The Steppes",
+  "subject": "Social Studies",
+  "grade": "7",
+  "blocks": [
+   {
+    "type": "objectives",
+    "items": [
+     "Say where the Steppes are.",
+     "Explain why there is little farming on the Steppes.",
+     "Describe the natural vegetation of the Steppes."
+    ]
+   },
+   {
+    "type": "think",
+    "lines": [
+     "What happens to land that is far from the sea and high near mountains?",
+     "Would you expect much rain there?"
+    ]
+   },
+   {
+    "type": "paragraph",
+    "text": "The Steppes are dry, cold grasslands that usually lie between forests and deserts. They are found mostly in Mongolia, Siberia, Tibet and China, and similar land in the USA is called dry prairie. Together Europe and Asia make up Eurasia, where most of the steppes are."
+   },
+   {
+    "type": "image",
+    "url": "/notes/g7-ss-5-4-1.png",
+    "caption": "The Steppes — location, climate and farming"
+   },
+   {
+    "type": "heading",
+    "level": 3,
+    "text": "Climate and vegetation"
+   },
+   {
+    "type": "bullets",
+    "items": [
+     "The air is dry because the Steppes are far from the ocean and close to mountains, which block the rain.",
+     "There is little farming because the soil is poor and the climate is cold; rainfall is only about 250–750 mm.",
+     "The natural plants are mostly grasses — tall grass near the forest, short grass near the desert, and mixed grass in between."
+    ]
+   },
+   {
+    "type": "note",
+    "lines": [
+     "Mountains can create dry grassland: as wind rises over a mountain it drops its rain on one side, leaving the far side in a dry 'rain shadow'. This is one reason the steppes are so dry."
+    ]
+   },
+   {
+    "type": "keyterms",
+    "rows": [
+     {
+      "term": "Steppe",
+      "def": "A dry, cold grassland, mostly in Asia."
+     },
+     {
+      "term": "Eurasia",
+      "def": "The combined landmass of Europe and Asia."
+     },
+     {
+      "term": "Rain shadow",
+      "def": "The dry side of a mountain, where little rain falls."
+     }
+    ]
+   },
+   {
+    "type": "keyidea",
+    "text": "The Steppes are the opposite of the Prairies and Pampas: being far from the sea and shut off by mountains makes them dry and cold, with poor soil and little farming — just grass that feeds grazing herds."
+   },
+   {
+    "type": "quickcheck",
+    "q": "Why is there little farming on the Steppes?",
+    "a": "Because the soil is poor and the climate is dry and cold.",
+    "level": "Exam Level"
+   },
+   {
+    "type": "quickcheck",
+    "q": "Name two places where Steppes are found.",
+    "a": "Any two: Mongolia, Siberia, Tibet, China, the USA.",
+    "level": "Medium"
+   },
+   {
+    "type": "quickcheck",
+    "q": "Why are the Steppes so dry?",
+    "a": "They are far from the ocean and near mountains, which block the rain.",
+    "level": "Medium"
+   },
+   {
+    "type": "mistake",
+    "wrong": "The Steppes are warm, wet grasslands.",
+    "correct": "The Steppes are dry, cold grasslands with low rainfall."
+   },
+   {
+    "type": "exam",
+    "q": "Describe the natural vegetation of the Steppes.",
+    "a": "Mostly grasses — tall grass near the forest, short grass near the desert, and mixed grasses in between, with some shrubs and flowers."
+   },
+   {
+    "type": "summary",
+    "items": [
+     "The Steppes are dry, cold grasslands of Eurasia (and dry prairies in the USA).",
+     "Little farming happens because the soil is poor and the climate cold and dry.",
+     "The vegetation is mainly grass: tall near forests, short near deserts."
+    ]
+   },
+   {
+    "type": "quiz",
+    "quizKey": "5.4 The Steppes",
+    "quizTitle": "5.4 The Steppes — Practice Quiz",
+    "questionCount": 7
+   }
+  ]
+ },
+ {
+  "seedKey": "g7sci_ss_5_5",
+  "title": "5.5 The Veld",
+  "subject": "Social Studies",
+  "grade": "7",
+  "blocks": [
+   {
+    "type": "objectives",
+    "items": [
+     "Explain what the veld is and name its main types.",
+     "Describe the farming done on each type of veld.",
+     "Say which type of veld is found in parts of Zambia."
+    ]
+   },
+   {
+    "type": "think",
+    "lines": [
+     "What word do we use for grassland in southern Africa?",
+     "Which type of land would suit cattle, and which would suit growing crops?"
+    ]
+   },
+   {
+    "type": "paragraph",
+    "text": "The veld is the open grassland of southern Africa — our own region's grassland, just as the Prairies belong to North America. There are three main types, which differ mainly by height above the sea and climate."
+   },
+   {
+    "type": "image",
+    "url": "/notes/g7-ss-5-5-1.png",
+    "caption": "The three main types of veld and their farming"
+   },
+   {
+    "type": "table",
+    "headers": [
+     "Type of veld",
+     "Height / climate",
+     "Farming"
+    ],
+    "rows": [
+     {
+      "cells": [
+       "Highveld",
+       "High plateau, 1500–2100 m",
+       "Commercial farming: livestock, cereal crops and market gardening."
+      ]
+     },
+     {
+      "cells": [
+       "Lowveld",
+       "Below 500 m, wetter and warmer",
+       "Timber, fruit, tea, coffee, livestock, game farms and vegetables; many wild animals."
+      ]
+     },
+     {
+      "cells": [
+       "Thornveld",
+       "Grass with thorny acacia trees",
+       "Mainly cattle farming."
+      ]
+     }
+    ]
+   },
+   {
+    "type": "paragraph",
+    "text": "Parts of Zambia are covered by bushveld / thornveld, which suits cattle farming."
+   },
+   {
+    "type": "note",
+    "lines": [
+     "The 'thorn' in thornveld comes from the acacia tree, whose long sharp thorns protect it from being eaten by animals. Cattle graze the grass between the thorn trees."
+    ]
+   },
+   {
+    "type": "keyterms",
+    "rows": [
+     {
+      "term": "Veld",
+      "def": "Open grassland in southern Africa."
+     },
+     {
+      "term": "Highveld",
+      "def": "High plateau veld (1500–2100 m) used for commercial farming."
+     },
+     {
+      "term": "Lowveld",
+      "def": "Lower, warmer veld (below 500 m) with a wetter climate."
+     },
+     {
+      "term": "Thornveld",
+      "def": "Veld covered with grass and thorny acacia trees."
+     }
+    ]
+   },
+   {
+    "type": "keyidea",
+    "text": "The veld is southern Africa's grassland. Its type depends on altitude: the cool highveld grows cereals and livestock, the warm lowveld grows fruit, tea and game, and the thornveld (found in parts of Zambia) is for cattle."
+   },
+   {
+    "type": "quickcheck",
+    "q": "What are the three main types of veld?",
+    "a": "Highveld, lowveld and thornveld.",
+    "level": "Medium"
+   },
+   {
+    "type": "quickcheck",
+    "q": "Which type of veld is best for cattle farming?",
+    "a": "The thornveld.",
+    "level": "Easy"
+   },
+   {
+    "type": "quickcheck",
+    "q": "Which type of veld is highest and coolest, and what is grown there?",
+    "a": "The highveld (1500–2100 m); cereals and livestock.",
+    "level": "Exam Level"
+   },
+   {
+    "type": "mistake",
+    "wrong": "The veld is found in North America.",
+    "correct": "The veld is the grassland of southern Africa."
+   },
+   {
+    "type": "exam",
+    "q": "Name the three types of veld and one farming activity for each.",
+    "a": "Highveld (cereals/livestock), lowveld (fruit/tea/game farming) and thornveld (cattle farming)."
+   },
+   {
+    "type": "summary",
+    "items": [
+     "The veld is southern African grassland.",
+     "Highveld is used for cereals and livestock; lowveld for fruit, tea and game; thornveld for cattle.",
+     "Parts of Zambia are thornveld, suited to cattle."
+    ]
+   },
+   {
+    "type": "quiz",
+    "quizKey": "5.5 The Veld",
+    "quizTitle": "5.5 The Veld — Practice Quiz",
+    "questionCount": 7
+   }
+  ]
+ },
+ {
+  "seedKey": "g7sci_ss_6_1",
+  "title": "6.1 Building Africa Together",
+  "subject": "Social Studies",
+  "grade": "7",
+  "blocks": [
+   {
+    "type": "objectives",
+    "items": [
+     "Explain the aims of SADC and COMESA.",
+     "Explain how working together improves trade.",
+     "Say what a free trade zone is."
+    ]
+   },
+   {
+    "type": "think",
+    "lines": [
+     "Why might countries agree to work together?",
+     "How could removing border taxes help trade?"
+    ]
+   },
+   {
+    "type": "paragraph",
+    "text": "No country can do everything on its own, so African countries join groups that help them work together. Two important ones are SADC and COMESA."
+   },
+   {
+    "type": "image",
+    "url": "/notes/g7-ss-6-1-1.png",
+    "caption": "SADC and COMESA — two ways African countries work together"
+   },
+   {
+    "type": "heading",
+    "level": 3,
+    "text": "SADC and COMESA"
+   },
+   {
+    "type": "paragraph",
+    "text": "SADC (the Southern African Development Community) is a group of southern African countries that work together on infrastructure — roads, railways, power, water and electricity — to improve their economies."
+   },
+   {
+    "type": "paragraph",
+    "text": "COMESA (the Common Market for Eastern and Southern Africa) is a free trade zone of about 20 countries that remove customs controls and taxes on goods moving between them. This lets goods travel freely, making transport quicker and cheaper and improving trade."
+   },
+   {
+    "type": "note",
+    "lines": [
+     "Zambia is a landlocked country — it has no coastline of its own. So good roads and railways through its neighbours, and trade groups like SADC and COMESA, are especially important for getting Zambian goods to the sea and on to the world."
+    ]
+   },
+   {
+    "type": "keyterms",
+    "rows": [
+     {
+      "term": "SADC",
+      "def": "Southern African Development Community."
+     },
+     {
+      "term": "COMESA",
+      "def": "Common Market for Eastern and Southern Africa."
+     },
+     {
+      "term": "Free trade zone",
+      "def": "A group of countries that remove customs and taxes on goods between them."
+     },
+     {
+      "term": "Infrastructure",
+      "def": "Roads, railways and power supplies a country needs."
+     }
+    ]
+   },
+   {
+    "type": "keyidea",
+    "text": "SADC shares infrastructure (roads, rail, power); COMESA removes trade barriers (customs and taxes). Both help African countries trade more easily and grow their economies together."
+   },
+   {
+    "type": "quickcheck",
+    "q": "What do the letters SADC and COMESA stand for?",
+    "a": "SADC = Southern African Development Community; COMESA = Common Market for Eastern and Southern Africa.",
+    "level": "Exam Level"
+   },
+   {
+    "type": "quickcheck",
+    "q": "What is a free trade zone?",
+    "a": "A group of countries that remove customs controls and taxes on goods moving between them.",
+    "level": "Medium"
+   },
+   {
+    "type": "quickcheck",
+    "q": "Why is trade especially important for Zambia?",
+    "a": "Zambia is landlocked, so it depends on its neighbours' roads, railways and trade agreements to reach the sea and world markets.",
+    "level": "Medium"
+   },
+   {
+    "type": "mistake",
+    "wrong": "SADC and COMESA make each country trade only by itself.",
+    "correct": "They help countries work together — sharing infrastructure and removing trade barriers."
+   },
+   {
+    "type": "exam",
+    "q": "How does belonging to a free trade zone improve trade?",
+    "a": "Removing customs and taxes lets goods move freely, so transport is quicker and cheaper and more goods are traded."
+   },
+   {
+    "type": "summary",
+    "items": [
+     "SADC members cooperate on infrastructure to improve their economies.",
+     "COMESA is a free trade zone of about 20 countries that removes customs and taxes.",
+     "Working together makes trade quicker, cheaper and easier — important for landlocked Zambia."
+    ]
+   },
+   {
+    "type": "quiz",
+    "quizKey": "6.1 Building Africa Together",
+    "quizTitle": "6.1 Building Africa Together — Practice Quiz",
+    "questionCount": 6
+   }
+  ]
+ },
+ {
+  "seedKey": "g7sci_ss_6_2",
+  "title": "6.2 Transport Systems",
+  "subject": "Social Studies",
+  "grade": "7",
+  "blocks": [
+   {
+    "type": "objectives",
+    "items": [
+     "Name the five types of transport systems.",
+     "Describe road and air transport and their importance.",
+     "Explain why roads are the basis of all transport."
+    ]
+   },
+   {
+    "type": "think",
+    "lines": [
+     "How do goods get from a farm to a town, or to another country?",
+     "Which way of travelling is fastest?"
+    ]
+   },
+   {
+    "type": "paragraph",
+    "text": "A transport system is a way of moving people and goods from place to place. There are five of them: road, air, rail, shipping and pipelines. Each suits different needs — some are cheap, some are fast, some carry very heavy loads."
+   },
+   {
+    "type": "image",
+    "url": "/notes/g7-ss-6-2-1.png",
+    "caption": "The five transport systems"
+   },
+   {
+    "type": "heading",
+    "level": 3,
+    "text": "Road and air transport"
+   },
+   {
+    "type": "bullets",
+    "items": [
+     "Roads are the basis of all transport systems — even goods that travel by rail, ship or air begin and end their journey on a road. Vehicles include trucks, buses, cars, bicycles, ox‑carts and farm vehicles. Where rural roads are poor, people use bicycles and ox‑carts.",
+     "Air transport is the quickest but most expensive. It uses aeroplanes and airfields. It lets fresh farm produce (such as peas or flowers) reach Europe within hours, creating new industries and jobs."
+    ]
+   },
+   {
+    "type": "note",
+    "lines": [
+     "A pipeline can carry fuel for hundreds of kilometres without a single truck. The Tazama pipeline brings oil all the way from Dar es Salaam in Tanzania to the refinery at Ndola in Zambia."
+    ]
+   },
+   {
+    "type": "keyterms",
+    "rows": [
+     {
+      "term": "Transport system",
+      "def": "A way of moving people and goods (road, air, rail, shipping, pipeline)."
+     },
+     {
+      "term": "Infrastructure",
+      "def": "The roads, railways and facilities transport needs."
+     },
+     {
+      "term": "Pipeline",
+      "def": "A long pipe that carries oil, fuel, gas or water over long distances."
+     }
+    ]
+   },
+   {
+    "type": "keyidea",
+    "text": "Five transport systems — road, air, rail, shipping, pipelines — each have a job. Roads link them all together; air is fastest but dearest; pipelines quietly move fuel and water over long distances."
+   },
+   {
+    "type": "quickcheck",
+    "q": "Name the five types of transport systems.",
+    "a": "Road, air, rail, shipping and pipelines.",
+    "level": "Medium"
+   },
+   {
+    "type": "quickcheck",
+    "q": "Which transport system is the quickest but most expensive?",
+    "a": "Air transport.",
+    "level": "Easy"
+   },
+   {
+    "type": "quickcheck",
+    "q": "Why are roads called the basis of all transport?",
+    "a": "Because goods carried by rail, ship or air still begin and end their journey by road.",
+    "level": "Exam Level"
+   },
+   {
+    "type": "mistake",
+    "wrong": "Air transport is the cheapest way to move goods.",
+    "correct": "Air transport is the quickest but the most expensive way to move goods."
+   },
+   {
+    "type": "exam",
+    "q": "Explain one benefit of air transport for farmers.",
+    "a": "Fresh produce such as flowers or peas can be flown to other parts of the world within hours and sold fresh, creating new markets."
+   },
+   {
+    "type": "summary",
+    "items": [
+     "The five transport systems are road, air, rail, shipping and pipelines.",
+     "Roads are the basis of transport; bicycles and ox‑carts help in rural areas.",
+     "Air transport is quickest but most expensive, and lets fresh produce be exported."
+    ]
+   },
+   {
+    "type": "quiz",
+    "quizKey": "6.2 Transport Systems",
+    "quizTitle": "6.2 Transport Systems — Practice Quiz",
+    "questionCount": 6
+   }
+  ]
+ },
+ {
+  "seedKey": "g7sci_ss_6_3",
+  "title": "6.3 Communication Systems",
+  "subject": "Social Studies",
+  "grade": "7",
+  "blocks": [
+   {
+    "type": "objectives",
+    "items": [
+     "Identify the main communication systems.",
+     "Compare fixed lines, fibre‑optic cables and radio.",
+     "Explain how communication helps commerce."
+    ]
+   },
+   {
+    "type": "think",
+    "lines": [
+     "How do you send a message to someone far away?",
+     "How is this faster than writing a letter?"
+    ]
+   },
+   {
+    "type": "paragraph",
+    "text": "Communication is the sending of messages from one place to another. The main systems are fixed lines, fibre‑optic cables and radio. Electronic communication has largely replaced writing letters, because it is much faster — a message can cross the world in seconds."
+   },
+   {
+    "type": "image",
+    "url": "/notes/g7-ss-6-3-1.png",
+    "caption": "The three main communication systems"
+   },
+   {
+    "type": "heading",
+    "level": 3,
+    "text": "How each system works"
+   },
+   {
+    "type": "table",
+    "headers": [
+     "System",
+     "How it works"
+    ],
+    "rows": [
+     {
+      "cells": [
+       "Fixed lines",
+       "Copper wires that carry an electrical signal from one device to another."
+      ]
+     },
+     {
+      "cells": [
+       "Fibre‑optic cables",
+       "Glass or plastic cables that carry light signals; faster and carry more data than copper."
+      ]
+     },
+     {
+      "cells": [
+       "Radio",
+       "Uses microwave towers and satellites to send signals between devices."
+      ]
+     }
+    ]
+   },
+   {
+    "type": "heading",
+    "level": 3,
+    "text": "Communication and commerce"
+   },
+   {
+    "type": "paragraph",
+    "text": "These days we use the internet for commerce — buying and selling goods worldwide (for example, buying a book online and paying through an electronic payment system). Buyers and sellers no longer need to be in the same place, which has changed the way the whole world does business."
+   },
+   {
+    "type": "note",
+    "lines": [
+     "A signal in a fibre‑optic cable travels as flashes of light — close to the speed of light. That is how a video call can reach the other side of the world almost instantly."
+    ]
+   },
+   {
+    "type": "keyterms",
+    "rows": [
+     {
+      "term": "Fixed line",
+      "def": "Copper wires on telephone poles that carry an electrical signal."
+     },
+     {
+      "term": "Fibre‑optic cable",
+      "def": "Glass or plastic cable that carries light signals; very fast."
+     },
+     {
+      "term": "Radio",
+      "def": "Communication using microwave towers and satellites."
+     },
+     {
+      "term": "Commerce",
+      "def": "Buying and selling goods and services."
+     }
+    ]
+   },
+   {
+    "type": "keyidea",
+    "text": "Fixed lines use electricity in copper, fibre‑optic cables use light in glass (fastest, most data), and radio uses towers and satellites through the air. Together they power the internet and worldwide commerce."
+   },
+   {
+    "type": "quickcheck",
+    "q": "What is the difference between a fixed line and a fibre‑optic cable?",
+    "a": "A fixed line is copper wire carrying an electrical signal; a fibre‑optic cable is glass/plastic carrying light signals, and is faster with more data.",
+    "level": "Exam Level"
+   },
+   {
+    "type": "quickcheck",
+    "q": "Which communication system uses microwave towers and satellites?",
+    "a": "Radio.",
+    "level": "Medium"
+   },
+   {
+    "type": "quickcheck",
+    "q": "How does the internet help commerce?",
+    "a": "It lets buyers and sellers trade and pay from anywhere, without being in the same place.",
+    "level": "Medium"
+   },
+   {
+    "type": "mistake",
+    "wrong": "Fixed lines carry more data faster than fibre‑optic cables.",
+    "correct": "Fibre‑optic cables are faster and carry far more data than copper fixed lines."
+   },
+   {
+    "type": "exam",
+    "q": "Why are fibre‑optic cables important for global communication?",
+    "a": "They carry large amounts of data as light signals at very high speed, which copper fixed lines cannot do."
+   },
+   {
+    "type": "summary",
+    "items": [
+     "Communication systems: fixed lines (copper/electrical), fibre‑optic cables (glass/light, fast) and radio (towers and satellites).",
+     "Electronic communication is faster than letters.",
+     "The internet allows commerce between buyers and sellers anywhere."
+    ]
+   },
+   {
+    "type": "quiz",
+    "quizKey": "6.3 Communication Systems",
+    "quizTitle": "6.3 Communication Systems — Practice Quiz",
+    "questionCount": 6
+   }
+  ]
+ },
+ {
+  "seedKey": "g7sci_ss_6_4",
+  "title": "6.4 Road Safety (the Bicycle)",
+  "subject": "Social Studies",
+  "grade": "7",
+  "blocks": [
+   {
+    "type": "objectives",
+    "items": [
+     "Identify the main parts of a bicycle.",
+     "Explain the function of each part.",
+     "List uses of a bicycle."
+    ]
+   },
+   {
+    "type": "think",
+    "lines": [
+     "Do you ride, or have you seen, a bicycle?",
+     "Which part keeps you balanced and steering?"
+    ]
+   },
+   {
+    "type": "paragraph",
+    "text": "A bicycle is a common and cheap form of transport, especially useful where roads are poor. It is made of many parts, each with its own job. Study the labelled bicycle below."
+   },
+   {
+    "type": "image",
+    "url": "/notes/g7-ss-6-4-1.png",
+    "caption": "A bicycle and its main parts"
+   },
+   {
+    "type": "heading",
+    "level": 3,
+    "text": "The parts and what they do"
+   },
+   {
+    "type": "table",
+    "headers": [
+     "Part",
+     "Function"
+    ],
+    "rows": [
+     {
+      "cells": [
+       "Frame",
+       "Tubular steel body; strong enough to carry the rider and load."
+      ]
+     },
+     {
+      "cells": [
+       "Handle bars",
+       "Used to steer; keep both hands on them."
+      ]
+     },
+     {
+      "cells": [
+       "Saddle",
+       "The seat; can be adjusted to the rider's size."
+      ]
+     },
+     {
+      "cells": [
+       "Pedals & chain",
+       "Turned by the feet to drive the rear wheel."
+      ]
+     },
+     {
+      "cells": [
+       "Brakes",
+       "Stop the bicycle (for example, the coaster/pedal brake)."
+      ]
+     },
+     {
+      "cells": [
+       "Wheels & spokes",
+       "Carry the bicycle along; the spokes keep the wheel strong."
+      ]
+     },
+     {
+      "cells": [
+       "Luggage rack",
+       "A strong holder for carrying goods or a passenger."
+      ]
+     },
+     {
+      "cells": [
+       "Bicycle stand",
+       "Holds the bicycle up so it does not fall over."
+      ]
+     }
+    ]
+   },
+   {
+    "type": "note",
+    "lines": [
+     "A bicycle is one of the most efficient machines ever made: with just the energy of your legs it can carry you and a load many kilometres — using no fuel and causing no pollution."
+    ]
+   },
+   {
+    "type": "keyterms",
+    "rows": [
+     {
+      "term": "Frame",
+      "def": "The tubular steel body of the bicycle."
+     },
+     {
+      "term": "Handle bars",
+      "def": "Used to steer the bicycle."
+     },
+     {
+      "term": "Saddle",
+      "def": "The seat of the bicycle (adjustable)."
+     },
+     {
+      "term": "Luggage rack",
+      "def": "A strong holder for carrying things."
+     }
+    ]
+   },
+   {
+    "type": "keyidea",
+    "text": "Each part has a job: the frame carries the weight, the handle bars steer, the pedals and chain drive the wheel, and the brakes stop it. Knowing the parts helps you ride and look after a bicycle safely."
+   },
+   {
+    "type": "quickcheck",
+    "q": "What is the frame of a bicycle made of, and what does it do?",
+    "a": "Tubular steel; it carries the weight of the rider and load.",
+    "level": "Medium"
+   },
+   {
+    "type": "quickcheck",
+    "q": "What are the handle bars used for?",
+    "a": "To steer the bicycle.",
+    "level": "Easy"
+   },
+   {
+    "type": "quickcheck",
+    "q": "Which parts work together to make the rear wheel turn?",
+    "a": "The pedals and the chain.",
+    "level": "Medium"
+   },
+   {
+    "type": "mistake",
+    "wrong": "The saddle is used to steer the bicycle.",
+    "correct": "The handle bars steer the bicycle; the saddle is the seat."
+   },
+   {
+    "type": "exam",
+    "q": "Name three parts of a bicycle and the function of each.",
+    "a": "Frame (carries the rider), handle bars (steer), saddle (seat), brakes (stop), luggage rack (carry goods) — any three."
+   },
+   {
+    "type": "summary",
+    "items": [
+     "A bicycle's main parts are the frame, handle bars, saddle, pedals, chain, brakes, spokes, rims, luggage rack and stand.",
+     "The frame is tubular steel; handle bars steer; the saddle is the adjustable seat.",
+     "Bicycles carry people and goods cheaply, especially where roads are poor."
+    ]
+   },
+   {
+    "type": "quiz",
+    "quizKey": "6.4 Road Safety (the Bicycle)",
+    "quizTitle": "6.4 Road Safety (the Bicycle) — Practice Quiz",
+    "questionCount": 7
+   }
+  ]
+ },
+ {
+  "seedKey": "g7sci_ss_6_5",
+  "title": "6.5 Safe Cycling",
+  "subject": "Social Studies",
+  "grade": "7",
+  "blocks": [
+   {
+    "type": "objectives",
+    "items": [
+     "Explain how alcohol and drugs affect road safety.",
+     "State the rules a cyclist must obey to be safe.",
+     "Explain why being visible matters."
+    ]
+   },
+   {
+    "type": "think",
+    "lines": [
+     "Why is it dangerous to cycle on a busy road?",
+     "What could make a driver fail to see a cyclist at night?"
+    ]
+   },
+   {
+    "type": "paragraph",
+    "text": "Roads are getting busier, so there are more accidents. Alcohol and drugs slow people's reactions and judgement and cause many accidents, so cyclists and drivers must never use them on the road. Cyclists should also not use earphones, because then they cannot hear the traffic around them."
+   },
+   {
+    "type": "image",
+    "url": "/notes/g7-ss-6-5-1.png",
+    "caption": "The rules for safe cycling"
+   },
+   {
+    "type": "heading",
+    "level": 3,
+    "text": "Rules of the road for cyclists"
+   },
+   {
+    "type": "bullets",
+    "items": [
+     "Ride on the left‑hand side of the road, with the flow of traffic.",
+     "Always observe what is happening around you; do not assume drivers have seen you.",
+     "Make sure you can be seen — use reflectors and wear bright colours, especially at night.",
+     "Use hand signals to show what you intend to do.",
+     "Do not use earphones while cycling."
+    ]
+   },
+   {
+    "type": "note",
+    "lines": [
+     "Most cycling accidents happen because a driver did not see the cyclist. That is why reflectors, lights and bright clothing save lives — being seen is being safe."
+    ]
+   },
+   {
+    "type": "keyterms",
+    "rows": [
+     {
+      "term": "Reflector",
+      "def": "A part that shines in light so others can see you."
+     },
+     {
+      "term": "Hand signal",
+      "def": "Using your hand to show what you intend to do."
+     },
+     {
+      "term": "Reactions",
+      "def": "How quickly your body responds — slowed by alcohol and drugs."
+     }
+    ]
+   },
+   {
+    "type": "keyidea",
+    "text": "Stay safe by being sober, seen and signalling: never cycle after alcohol or drugs, make yourself visible with reflectors and bright colours, ride on the left, and use hand signals while staying alert."
+   },
+   {
+    "type": "quickcheck",
+    "q": "On which side of the road should a cyclist ride in Zambia?",
+    "a": "On the left‑hand side, with the flow of traffic.",
+    "level": "Easy"
+   },
+   {
+    "type": "quickcheck",
+    "q": "Why should a cyclist not wear earphones on the road?",
+    "a": "Because they cannot hear the traffic around them.",
+    "level": "Medium"
+   },
+   {
+    "type": "quickcheck",
+    "q": "Why do reflectors and bright colours help keep a cyclist safe?",
+    "a": "Because most accidents happen when a driver does not see the cyclist; being visible prevents them.",
+    "level": "Exam Level"
+   },
+   {
+    "type": "mistake",
+    "wrong": "It is safe to cycle after drinking a little alcohol.",
+    "correct": "Alcohol slows reactions and judgement and causes accidents — never cycle (or drive) after drinking."
+   },
+   {
+    "type": "exam",
+    "q": "Write three rules of the road that a cyclist must obey.",
+    "a": "Ride on the left with the traffic; be visible with reflectors and bright colours; use hand signals; do not use earphones; stay alert (any three)."
+   },
+   {
+    "type": "summary",
+    "items": [
+     "Alcohol and drugs cause accidents; cyclists must avoid them and not wear earphones.",
+     "Cyclists ride on the left with the traffic and stay alert.",
+     "Be visible with reflectors and bright colours, and use hand signals."
+    ]
+   },
+   {
+    "type": "quiz",
+    "quizKey": "6.5 Safe Cycling",
+    "quizTitle": "6.5 Safe Cycling — Practice Quiz",
+    "questionCount": 6
+   }
+  ]
+ }
+]
