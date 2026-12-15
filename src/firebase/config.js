@@ -208,6 +208,19 @@ export const authPersistenceReady = applyAuthPersistence()
 // a failed attestation is precisely what the placeholder path papers over.
 const APPCHECK_RECAPTCHA_KEY = envValue(import.meta.env.VITE_FIREBASE_APPCHECK_RECAPTCHA_KEY)
 
+// Android DEBUG APK only (android-debug-apk.yml passes it; the two release
+// workflows and the web deploy never do). A debug APK is signed with the CI
+// runner's throwaway debug key and is not installed from Play, so Play
+// Integrity can never attest it — with App Check enforced on Firebase Auth,
+// every email/password sign-in in a debug APK was refused with "We couldn't
+// verify this device just now". When this value is set ON NATIVE, the app
+// skips Play Integrity and uses the Firebase JS SDK's debug provider with this
+// fixed token, which the operator registers once in Firebase Console → App
+// Check → Apps → (web app) → Manage debug tokens. Ignored on the web build
+// even if someone sets it, so a website visitor can never get debug
+// attestation.
+const APPCHECK_NATIVE_DEBUG_TOKEN = envValue(import.meta.env.VITE_APPCHECK_DEBUG_TOKEN)
+
 // Report a placeholder App Check token to product analytics.
 //
 // Until this existed the fail-open path was unmeasurable BY CONSTRUCTION:
@@ -289,6 +302,24 @@ async function initAppCheck() {
   // the plugin's web-shim module-load code (which caused a white
   // screen earlier — possibly a Capacitor 7 / 8 peer-dep clash with
   // the codex branch).
+  if (isNativePlatform() && APPCHECK_NATIVE_DEBUG_TOKEN) {
+    // Debug APK: attest with the registered debug token instead of Play
+    // Integrity (see APPCHECK_NATIVE_DEBUG_TOKEN). With the global set before
+    // initializeAppCheck, the JS SDK exchanges the debug token directly and
+    // never calls the provider, so the provider only has to exist.
+    try {
+      self.FIREBASE_APPCHECK_DEBUG_TOKEN = APPCHECK_NATIVE_DEBUG_TOKEN
+      jsAppCheck = initializeAppCheck(app, {
+        provider: new CustomProvider({
+          getToken: async () => { throw new Error('debug provider in use') },
+        }),
+        isTokenAutoRefreshEnabled: true,
+      })
+    } catch (err) {
+      console.warn('[appCheck] native debug-token init failed:', err?.message || err)
+    }
+    return
+  }
   if (isNativePlatform()) {
     let FirebaseAppCheck = null
     try {
@@ -473,8 +504,7 @@ async function initAppCheck() {
  */
 export async function getAppCheckToken() {
   try {
-    if (isNativePlatform()) {
-      if (!nativeAppCheck) return ''
+    if (isNativePlatform() && nativeAppCheck) {
       const res = await nativeAppCheck.getToken()
       return (res && res.token) || ''
     }
@@ -516,8 +546,7 @@ export async function ensureStorageWriteAttestation() {
     configured: Boolean(jsAppCheck || nativeAppCheck),
     placeholderToken: APPCHECK_PLACEHOLDER_TOKEN,
     mintToken: async (forceRefresh) => {
-      if (isNativePlatform()) {
-        if (!nativeAppCheck) return ''
+      if (isNativePlatform() && nativeAppCheck) {
         const res = await nativeAppCheck.getToken({ forceRefresh: Boolean(forceRefresh) })
         return (res && res.token) || ''
       }
@@ -589,8 +618,7 @@ export async function ensureAuthAttestation() {
     configured: Boolean(jsAppCheck || nativeAppCheck),
     placeholderToken: APPCHECK_PLACEHOLDER_TOKEN,
     mintToken: async (forceRefresh) => {
-      if (isNativePlatform()) {
-        if (!nativeAppCheck) return ''
+      if (isNativePlatform() && nativeAppCheck) {
         const res = await nativeAppCheck.getToken({ forceRefresh: Boolean(forceRefresh) })
         return (res && res.token) || ''
       }
