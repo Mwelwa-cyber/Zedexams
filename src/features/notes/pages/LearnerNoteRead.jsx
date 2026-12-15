@@ -20,7 +20,8 @@ import { NOTE_FORMAT } from '../../../config/curriculum'
 import ReaderEngine from '../reader/ReaderEngine'
 import { assignRevealSteps, isReaderNote } from '../reader/readerCore'
 import { readingForNote, wordClipFor } from '../reader/noteReadings'
-import { useEntitlements } from '../../../services/entitlements'
+import { useEntitlements, useUnlockFlow } from '../../../services/entitlements'
+import { useAuth } from '../../../contexts/AuthContext'
 import { resolveNotePreview } from '../lib/notePreview'
 import NoteContinueLock from '../components/NoteContinueLock'
 import { coerceStudyBlocks } from '../lib/studySchema'
@@ -63,6 +64,14 @@ function NoteRead({ id }) {
   const [searchParams, setSearchParams] = useSearchParams()
   const { note, loading, error } = useOfflineNote(id)
   const { planState } = useEntitlements()
+  // The quiz runner opens a note's quiz only for this same flag (or a demo
+  // quiz, which note quizzes never are), and the Firestore rules hold its
+  // questions to the same check. The note itself unlocks on planState, which
+  // also covers the 3-day grace after a plan ends, so a learner in grace
+  // could read the whole note, tap the quiz and be sent to the quiz list.
+  const { canAccessFullContent } = useAuth()
+  const quizOpen = Boolean(canAccessFullContent)
+  const { requestUnlock } = useUnlockFlow()
 
   // Which doorway the learner is standing in. Seeded from `?mode=` (the
   // Notes tab deep-links to Revise) and then owned by the reader's own
@@ -117,7 +126,22 @@ function NoteRead({ id }) {
     () => (resume.ask ? sectionRecap(studyData, resume.step) : null),
     [resume.ask, resume.step, studyData],
   )
-  const endQuiz = useMemo(() => endQuizOf(studyData), [studyData])
+  const endQuiz = useMemo(() => {
+    const q = endQuizOf(studyData)
+    return q && !quizOpen ? { ...q, locked: true } : q
+  }, [studyData, quizOpen])
+  // The blocks the reader shows. When the quiz cannot open, its in-note
+  // button and the side panel's are left out (their block renders nothing
+  // without a quizId); the end card offers the plan instead.
+  const readerBlocks = useMemo(
+    () => (quizOpen || !studyData
+      ? studyData
+      : studyData.map((b) => (b && b.type === 'quiz' ? { ...b, quizId: '' } : b))),
+    [studyData, quizOpen],
+  )
+  const unlockQuiz = useCallback(() => {
+    requestUnlock('FULL_ACCESS', { screen: 'note-reader', noteId: id })
+  }, [requestUnlock, id])
   const reading = useMemo(() => readingForNote(note), [note])
   const wordClip = useCallback((key) => wordClipFor(note, key), [note])
 
@@ -237,12 +261,13 @@ function NoteRead({ id }) {
         <SeoHelmet title={note.title || 'Note'} path={`/notes/${id}`} noIndex />
         <ReaderEngine
           note={{ title: note.title, kicker }}
-          blocks={studyData}
+          blocks={readerBlocks}
           initialMode={mode}
           resumeStep={resume.step}
           askResume={resume.ask}
           resumeRecap={resumeRecap}
           endQuiz={endQuiz}
+          onUnlockQuiz={unlockQuiz}
           onStepReached={handleStepReached}
           onModeChange={handleModeChange}
           onBack={goUp}

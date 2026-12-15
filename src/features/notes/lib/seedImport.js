@@ -27,6 +27,7 @@ import { isReaderNote } from '../reader/readerCore'
 import { SITE_ORIGIN } from '../../../utils/runtime'
 import { withWebNotePictures } from './noteImageCore'
 import { isTeacherOnlyNoteGrade } from '../../../config/curriculum'
+import { fingerprintText } from './seedSyncCore'
 
 /**
  * Only the new interactive notes are imported.
@@ -47,6 +48,15 @@ const importable = (note) => isReaderNote(note?.blocks)
 const seed = {
   notes: [...(grade7Seed.notes || []), ...(grade4Seed.notes || [])],
   quizzes: { ...grade7Seed.quizzes, ...grade4Seed.quizzes },
+}
+
+/** Fingerprint of everything the import reads. It changes whenever a merged
+ *  change touches either bundle, which is what tells the auto-import
+ *  (components/NotesSeedAutoSync.jsx) that the live notes are out of date. */
+let fingerprintMemo = null
+export function seedFingerprint() {
+  if (!fingerprintMemo) fingerprintMemo = fingerprintText(JSON.stringify(seed))
+  return fingerprintMemo
 }
 
 /** Counts for the pre-import confirmation. */

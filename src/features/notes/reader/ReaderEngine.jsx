@@ -100,9 +100,12 @@ export default function ReaderEngine({
   // without it the engine resumes silently, as it always has.
   askResume = false,
   resumeRecap = null,
-  // The note's end-of-topic quiz ({ quizId, quizTitle }), offered on the
-  // card that closes the Learn pass.
+  // The note's end-of-topic quiz ({ quizId, quizTitle, locked }), offered
+  // on the card that closes the Learn pass. `locked` means this learner's
+  // plan does not open quizzes: the card offers `onUnlockQuiz` instead of a
+  // link the quiz runner would turn away.
   endQuiz = null,
+  onUnlockQuiz = null,
   // Called whenever the learner flips doorway, so the page can keep the
   // URL honest and stop writing reading progress in Revise.
   onModeChange = null,
@@ -408,10 +411,21 @@ export default function ReaderEngine({
           {mode === 'learn' && shown >= maxStep && !previewEnded && endQuiz && (
             <div className="lhx-end-quiz" data-testid="end-quiz">
               <div className="lhx-end-quiz-title">🎉 You finished this note!</div>
-              <p className="lhx-end-quiz-sub">Ready to test yourself? The quiz shows what stuck.</p>
-              <Link to={`/quiz/${endQuiz.quizId}`} className="lhx-btn lhx-btn-primary lhx-btn-block">
-                📝 Take the {endQuiz.quizTitle || 'topic quiz'}
-              </Link>
+              {endQuiz.locked ? (
+                <>
+                  <p className="lhx-end-quiz-sub">The quiz for this note needs an active plan.</p>
+                  <button type="button" className="lhx-btn lhx-btn-primary lhx-btn-block" onClick={() => onUnlockQuiz?.()}>
+                    🔒 See plans to take the quiz
+                  </button>
+                </>
+              ) : (
+                <>
+                  <p className="lhx-end-quiz-sub">Ready to test yourself? The quiz shows what stuck.</p>
+                  <Link to={`/quiz/${endQuiz.quizId}`} className="lhx-btn lhx-btn-primary lhx-btn-block">
+                    📝 Take the {endQuiz.quizTitle || 'topic quiz'}
+                  </Link>
+                </>
+              )}
             </div>
           )}
 
