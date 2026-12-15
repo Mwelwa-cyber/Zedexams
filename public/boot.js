@@ -43,6 +43,23 @@
   //    (color-scheme) match from the first frame.
   var resolvedReadingTheme = 'oatmeal';
   var prefersReadingDark = false;
+  // 0. Always-light pages (sign-in / sign-up). Mirrors
+  //    src/contexts/lightPinnedRoutes.js — test:light-pinned-routes fails if
+  //    the two lists drift. Neither theme is allowed to paint dark here, and
+  //    `only light` opts the page out of the browser's automatic darkening.
+  var lightPinnedPage = false;
+  try {
+    var pinPath = location.pathname.length > 1
+      ? location.pathname.replace(/\/+$/, '')
+      : location.pathname;
+    lightPinnedPage = ['/login', '/register', '/auth/action', '/verify-email']
+      .indexOf(pinPath) !== -1;
+    if (lightPinnedPage) {
+      document.documentElement.classList.add('light-pinned');
+      var schemeMeta = document.querySelector('meta[name="color-scheme"]');
+      if (schemeMeta) schemeMeta.setAttribute('content', 'only light');
+    }
+  } catch (e) {}
   try {
     var prefersDark = false;
     try {
@@ -81,6 +98,7 @@
     var resolved = mode === 'dark'
       ? 'midnight'
       : (mode === 'light' ? light : (prefersDark ? 'midnight' : light));
+    if (lightPinnedPage && resolved === 'midnight') resolved = light;
     document.body.classList.add('theme-' + resolved);
     if (resolved === 'midnight') document.documentElement.classList.add('dark');
     // Both read by the workspace guard below. Assigned here rather than read
@@ -131,6 +149,8 @@
         ? 'night'
         : (teacherDark ? 'night' : 'terracotta');
     }
+    // teacherIds[0] is the default workspace theme (terracotta).
+    if (lightPinnedPage && savedTeacher === 'night') savedTeacher = teacherIds[0];
     document.documentElement.setAttribute('data-theme', savedTeacher);
   } catch (e) {
     document.documentElement.setAttribute('data-theme', 'terracotta');

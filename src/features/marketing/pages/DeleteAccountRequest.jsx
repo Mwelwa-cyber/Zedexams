@@ -192,7 +192,7 @@ export default function DeleteAccountRequest() {
               <button
                 type="submit"
                 disabled={status === 'sending'}
-                className="mt-5 w-full rounded-radius-md bg-[color:var(--accent)] text-white
+                className="mt-5 w-full rounded-radius-md bg-[color:var(--accent)] text-[color:var(--accent-text)]
                            font-black py-3 text-sm disabled:opacity-60 disabled:cursor-not-allowed"
               >
                 {status === 'sending' ? 'Submitting…' : 'Submit deletion request'}

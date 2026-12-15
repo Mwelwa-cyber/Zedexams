@@ -4157,6 +4157,11 @@ html[data-theme='night'] { color-scheme: dark; }
    light with it. */
 html.dark .force-light-theme,
 html[data-theme='night'] .force-light-theme { color-scheme: light; }
+/* Always-light pages (sign-in / sign-up — src/contexts/lightPinnedRoutes.js).
+   Declared after the two dark rules so it wins at equal specificity. `only`
+   also stops the browser's own automatic darkening (Chrome's "darken
+   websites") from inverting the light page. */
+html.light-pinned { color-scheme: only light; }
 
 /* Some platforms render <option> with a transparent fill that inherits
    whatever sits behind the popup, so the pair is stated explicitly. Read from
