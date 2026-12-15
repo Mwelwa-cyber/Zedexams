@@ -103,16 +103,16 @@ purchase token can't be claimed by another account:
 
    | Product ID | Type | Mirrors web plan |
    |---|---|---|
-   | `learner_premium_day_pass` | One-time (managed) | day_pass (K5/1d) |
+   | `learner_premium_day_pass` | One-time (managed) | day_pass (K7/1d) |
    | `learner_premium_term_pass` | One-time (managed) | term_pass (K120/120d) |
 
    **Price parity is the rule, and Play's ZMW tiers are where it breaks.**
    Play prices in fixed tiers, so a kwacha figure may not be selectable
    exactly. Pick the NEAREST tier and record any product where Android and
    web would quote different numbers — a parent comparing the two must not
-   find a discrepancy nobody decided on. The K5 day pass is the one most
+   find a discrepancy nobody decided on. The K7 day pass is the one most
    likely to have no exact tier: check it first, and if it cannot land on
-   K5, raise it before launch rather than shipping two prices for one
+   K7, raise it before launch rather than shipping two prices for one
    product.
 4. **Licence testers** — Play Console ▸ Settings ▸ Licence testing: add tester
    Gmail accounts (test purchases are free, renew on an accelerated clock).

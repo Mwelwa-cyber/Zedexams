@@ -1476,8 +1476,8 @@ Two rules override everything else in this area:
   RUN at the free-set boundary and goes to the results screen; the offer is an
   inline `PaperContinueLock` that leads the results body (2026-10: directly under the
   score, not below a 30-row review) and states what finishing costs — "you need to
-  pay K5 for 24 hours or K15 for a week or K50 for a month" — with Day pass, Weekly and
-  Monthly cards that open the checkout on that plan (`context.planId`). The K5 day pass
+  pay K7 for 24 hours or K15 for a week or K50 for a month" — with Day pass, Weekly and
+  Monthly cards that open the checkout on that plan (`context.planId`). The K7 day pass
   is a WEB-ONLY rung (`webOnly` in `src/config/plans.js`; `availablePlans(now, {native})`
   drops it in the Android build, whose learner Play panel sells subscriptions only). Inside the Android build the cards name the
   plan and print no Kwacha figure; Google Play's sheet owns the price. The free score,

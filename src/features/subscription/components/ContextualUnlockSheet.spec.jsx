@@ -105,7 +105,7 @@ describe('the sheet for an under-18 learner on the web', () => {
   it('shows the Day pass, Weekly and Monthly, and says a parent pays with their own number', () => {
     mockProfile.current = { role: 'learner', isMinor: true }
     const dialog = openCheckoutSheet()
-    expect(dialog.textContent).toMatch(/Day pass\s*K5\s*24 hours/)
+    expect(dialog.textContent).toMatch(/Day pass\s*K7\s*24 hours/)
     expect(dialog.textContent).toMatch(/K15/)
     expect(dialog.textContent).toMatch(/K50/)
     expect(dialog.textContent).not.toMatch(/K120|K99/)

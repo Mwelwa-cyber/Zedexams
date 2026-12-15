@@ -60,8 +60,8 @@ describe('/pricing — learner plans', () => {
     expect(within(section).getByText('Monthly')).toBeInTheDocument()
   })
 
-  it('prices the day pass at K5 from the ladder and opens the checkout on it', async () => {
-    expect(getPlan('day').price).toBe(5)
+  it('prices the day pass at K7 from the ladder and opens the checkout on it', async () => {
+    expect(getPlan('day').price).toBe(7)
     mockAuth = { currentUser: { uid: 'u1' }, isTeacher: false, userProfile: { role: 'learner', isMinor: false } }
     renderPage()
     const section = learnerSection()

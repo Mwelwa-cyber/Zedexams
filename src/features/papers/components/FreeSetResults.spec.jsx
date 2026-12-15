@@ -198,7 +198,7 @@ describe('ACCEPTANCE 10 — the lock is rendered and tappable', () => {
   it('states what finishing the paper costs, and lists the Day pass, Weekly and Monthly, straight away', () => {
     renderResults()
     const lock = screen.getByText(/40 more questions/i).closest('section')
-    expect(lock.textContent).toMatch(/to continue and finish this paper you need to pay K5 for 24 hours or K15 for a week or K50 for a month/i)
+    expect(lock.textContent).toMatch(/to continue and finish this paper you need to pay K7 for 24 hours or K15 for a week or K50 for a month/i)
     expect(screen.getByRole('button', { name: /day pass/i })).toBeTruthy()
     expect(screen.getByRole('button', { name: /weekly/i })).toBeTruthy()
     expect(screen.getByRole('button', { name: /monthly/i })).toBeTruthy()

@@ -20,7 +20,7 @@ const PLANS = {
   // the other three were added with it. Every rung's `checkoutPlanId` must
   // resolve here — test:plans-ladder fails the build otherwise, because a
   // rung that cannot be paid for is a button that takes money nowhere.
-  day_pass: {id: "day_pass", name: "Day pass", priceZMW: 5, durationDays: 1},
+  day_pass: {id: "day_pass", name: "Day pass", priceZMW: 7, durationDays: 1},
   weekly: {id: "weekly", name: "Weekly", priceZMW: 15, durationDays: 7},
   monthly: {id: "monthly", name: "Monthly", priceZMW: 50, durationDays: 30},
   // "4 months" as sold; 120 days as charged. School fees are budgeted per

@@ -161,7 +161,7 @@ test('upgradePortal routes audiences to the right plans', () => {
   assert(upgradePortal(AUDIENCE.TEACHER).portal === 'teacher', 'teacher portal')
   assert(upgradePortal(AUDIENCE.TEACHER).defaultPlanId === 'pro_monthly', 'teacher plan')
   assert(upgradePortal(AUDIENCE.LEARNER).portal === 'learner', 'learner portal')
-  // The learner offer is the K5 day pass, Weekly (K15) and Monthly (K50); the
+  // The learner offer is the K7 day pass, Weekly (K15) and Monthly (K50); the
   // generic termly/yearly plans were retired. Monthly is the default (best
   // value). The day pass is web-only: resolveNativePlanIds drops it on Android.
   assert(upgradePortal(AUDIENCE.LEARNER).defaultPlanId === 'monthly', 'learner plan')

@@ -715,9 +715,9 @@ test('the web lists Day, Weekly and Monthly; Term and Exam stay in the catalogue
   }
 })
 
-test('the K5 day pass is a web-only rung: the Android build lists Weekly and Monthly', () => {
+test('the K7 day pass is a web-only rung: the Android build lists Weekly and Monthly', () => {
   const day = PLANS.find((p) => p.id === 'day')
-  assert.equal(day.price, 5)
+  assert.equal(day.price, 7)
   assert.equal(day.checkoutPlanId, 'day_pass')
   assert.equal(CHECKOUT_PLANS.day_pass.durationDays, 1)
   // The learner's own Play panel sells subscriptions only, so a native rung

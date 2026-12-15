@@ -104,7 +104,7 @@ describe('the free-set lock on the live results screen', () => {
     mockIsUnder18 = true
     renderResults({ freeSet: FREE_SET, unlocked: false })
     expect(screen.getByText(/30 more questions in this paper/i)).toBeTruthy()
-    expect(screen.getByText(/you need to pay K5 for 24 hours or K15 for a week or K50 for a month/i)).toBeTruthy()
+    expect(screen.getByText(/you need to pay K7 for 24 hours or K15 for a week or K50 for a month/i)).toBeTruthy()
     expect(screen.getByRole('button', { name: /day pass/i })).toBeTruthy()
     expect(screen.getByRole('button', { name: /weekly/i })).toBeTruthy()
     expect(screen.getByRole('button', { name: /monthly/i })).toBeTruthy()

@@ -49,7 +49,7 @@ export const PLANS = [
     // there when the caller says it is native.
     webOnly: true,
     checkoutPlanId: 'day_pass',
-    price: 5,
+    price: 7,
     label: 'Day pass',
     // 24 hours from payment (durationDays: 1), not "until midnight" — a pass
     // bought at 22:00 must not be sold as "today".
@@ -175,7 +175,7 @@ export function savingLabel(plan) {
   return `Save ${formatKwacha(saving.amount)} vs ${saving.versus}`
 }
 
-/** The cheapest rung on offer — the "from K5" the lock card quotes. */
+/** The cheapest rung on offer — the "from K7" the lock card quotes. */
 export function cheapestPlan(now = new Date(), { native = false } = {}) {
   const offered = availablePlans(now, { native })
   if (!offered.length) return null
