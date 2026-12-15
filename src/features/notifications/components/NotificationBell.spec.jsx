@@ -55,6 +55,33 @@ describe('NotificationBell', () => {
     expect(screen.getByText('3')).toBeInTheDocument()
   })
 
+  it('caps the badge at 9+ but announces the exact count', () => {
+    setCtx({ unreadCount: 14 })
+    renderBell()
+    expect(screen.getByRole('button', { name: 'Notifications, 14 unread' })).toBeInTheDocument()
+    expect(screen.getByText('9+')).toBeInTheDocument()
+    expect(screen.queryByText('14')).not.toBeInTheDocument()
+  })
+
+  it('shows no badge when nothing is unread', () => {
+    setCtx({ unreadCount: 0 })
+    const { container } = renderBell()
+    expect(screen.getByRole('button', { name: 'Notifications' })).toBeInTheDocument()
+    expect(container.querySelector('.bg-danger')).toBeNull()
+  })
+
+  it('the badge follows the count as notifications are read', () => {
+    setCtx({ unreadCount: 2 })
+    const { rerender } = renderBell()
+    expect(screen.getByText('2')).toBeInTheDocument()
+    setCtx({ unreadCount: 1 })
+    rerender(<MemoryRouter><NotificationBell /></MemoryRouter>)
+    expect(screen.getByText('1')).toBeInTheDocument()
+    setCtx({ unreadCount: 0 })
+    rerender(<MemoryRouter><NotificationBell /></MemoryRouter>)
+    expect(screen.queryByText('1')).not.toBeInTheDocument()
+  })
+
   it('renders the panel when open', () => {
     setCtx({ open: true })
     renderBell()

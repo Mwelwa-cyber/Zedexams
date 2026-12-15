@@ -435,6 +435,29 @@ describe('LearnerHomePage', () => {
     expect(within(header).getByRole('button', { name: 'Alerts, 3 unread' })).toBeInTheDocument()
   })
 
+  it('the Alerts bell shows the unread number, capped at 9+, and none at zero', () => {
+    const before = mockNotifications.unreadCount
+    try {
+      const { unmount } = renderHome()
+      const bell = screen.getByRole('button', { name: 'Alerts, 3 unread' })
+      expect(bell.querySelector('.lhx-pill-count')?.textContent).toBe('3')
+      unmount()
+
+      mockNotifications.unreadCount = 27
+      const second = renderHome()
+      const capped = screen.getByRole('button', { name: 'Alerts, 27 unread' })
+      expect(capped.querySelector('.lhx-pill-count')?.textContent).toBe('9+')
+      second.unmount()
+
+      mockNotifications.unreadCount = 0
+      renderHome()
+      const clear = screen.getByRole('button', { name: 'Alerts' })
+      expect(clear.querySelector('.lhx-pill-count')).toBeNull()
+    } finally {
+      mockNotifications.unreadCount = before
+    }
+  })
+
   it('the topbar avatar navigates to the Profile view (prototype-v6)', () => {
     renderHome()
     const account = screen.getByRole('button', { name: /my profile, Lydia Mwansa/i })

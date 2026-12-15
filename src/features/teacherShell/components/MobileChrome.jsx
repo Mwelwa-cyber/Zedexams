@@ -34,6 +34,7 @@ import GlassToolTile from '../../../shared/components/GlassToolTile'
 import { TEACHER_NAV_GROUPS, canonicalToolLabel } from '../../../shared/constants/dashboardV2Config'
 import { buildActiveMatcher } from '../lib/teacherNavActive'
 import { confirmShellNavigation } from '../../../shared/utils/shellNavGuardCore'
+import { formatUnreadBadge } from '../../../shared/utils/unreadBadgeCore'
 import { STUDIO_BY_ID } from '../../../shared/constants/teacherStudios'
 import useStudioAvailability from '../../../hooks/useStudioAvailability'
 
@@ -282,6 +283,7 @@ export function NavDrawer({
  */
 export function MobileHeader({ drawerOpen, onOpenMenu }) {
   const { unreadCount, open: notifOpen, setOpen: setNotifOpen } = useNotifications()
+  const unreadBadge = formatUnreadBadge(unreadCount)
   // Auto-hide on scroll, like the learner/runner chrome: slides up on
   // scroll-down, reveals on scroll-up. Stays pinned while the drawer is open.
   const hidden = useHideOnScroll()
@@ -316,9 +318,9 @@ export function MobileHeader({ drawerOpen, onOpenMenu }) {
           onClick={() => setNotifOpen(true)}
         >
           <Bell size={21} strokeWidth={1.75} aria-hidden="true" />
-          {unreadCount > 0 ? (
+          {unreadBadge ? (
             <span className="tdv2-badge-dot" aria-hidden="true">
-              {unreadCount > 99 ? '99+' : unreadCount}
+              {unreadBadge}
             </span>
           ) : null}
         </button>

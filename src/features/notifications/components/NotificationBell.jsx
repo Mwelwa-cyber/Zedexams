@@ -1,6 +1,7 @@
 import { useNotifications } from '../../../contexts/NotificationContext'
 import { Bell, BellRing } from '../../../shared/components/icons'
 import Icon from '../../../shared/components/Icon'
+import { formatUnreadBadge } from '../../../shared/utils/unreadBadgeCore'
 import NotificationCenter from './NotificationCenter'
 
 /**
@@ -16,6 +17,7 @@ import NotificationCenter from './NotificationCenter'
 export default function NotificationBell({ withPanel = true }) {
   const { unreadCount, open, setOpen } = useNotifications()
   const hasUnread = unreadCount > 0
+  const badge = formatUnreadBadge(unreadCount)
 
   return (
     <>
@@ -28,12 +30,12 @@ export default function NotificationBell({ withPanel = true }) {
         className="relative inline-flex items-center justify-center w-9 h-9 rounded-lg theme-text-muted hover:theme-text hover:theme-bg-subtle transition-colors min-h-0 bg-transparent shadow-none"
       >
         <Icon as={hasUnread ? BellRing : Bell} size="md" />
-        {hasUnread && (
+        {badge && (
           <span
             className="absolute -top-0.5 -right-0.5 inline-flex min-w-[18px] h-[18px] items-center justify-center rounded-full bg-danger px-1 text-[10px] font-black leading-none text-white"
             aria-hidden="true"
           >
-            {unreadCount > 99 ? '99+' : unreadCount}
+            {badge}
           </span>
         )}
       </button>

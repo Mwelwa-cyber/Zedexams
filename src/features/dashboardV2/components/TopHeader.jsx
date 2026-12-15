@@ -9,11 +9,13 @@ import {
 } from 'lucide-react'
 import { useNotifications } from '../../../contexts/NotificationContext'
 import { NotificationCenter } from '../../notifications'
+import { formatUnreadBadge } from '../../../shared/utils/unreadBadgeCore'
 
 export default function TopHeader({ termChip }) {
   // Real notification feed (notifications/{uid}/feed) — same source as the
   // learner/admin shells; unread count is 0 when signed out (preview route).
   const { unreadCount, open: notifOpen, setOpen: setNotifOpen } = useNotifications()
+  const unreadBadge = formatUnreadBadge(unreadCount)
   const [isMac, setIsMac] = useState(false)
   const [query, setQuery] = useState('')
   const navigate = useNavigate()
@@ -64,9 +66,9 @@ export default function TopHeader({ termChip }) {
           onClick={() => setNotifOpen(true)}
         >
           <Bell size={19} strokeWidth={1.75} aria-hidden="true" />
-          {unreadCount > 0 ? (
+          {unreadBadge ? (
             <span className="tdv2-badge-dot" aria-hidden="true">
-              {unreadCount > 99 ? '99+' : unreadCount}
+              {unreadBadge}
             </span>
           ) : null}
         </button>

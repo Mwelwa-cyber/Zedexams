@@ -37,6 +37,7 @@ import CharacterAvatar from '../../../shared/components/CharacterAvatar'
 import LearnerIcon from './LearnerIcon'
 import { firstNameOf } from '../lib/learnerHomeCore'
 import { gradeTermChip } from '../../../utils/learnerCalendar'
+import { formatUnreadBadge } from '../../../shared/utils/unreadBadgeCore'
 
 /**
  * Night toggle — the prototype's 🌙/☀️ pill. Rides on the existing theme
@@ -81,6 +82,7 @@ export default function LearnerHeader({ activeTerm, calendar = null, showGreetin
   // Notifications and Profile views), not overlays — so the topbar has no
   // anchored dialogs to keep pinned any more.
   const { unreadCount } = useNotifications()
+  const unreadBadge = formatUnreadBadge(unreadCount)
   const topbarHidden = useHideOnScroll()
 
   const firstName = firstNameOf(userProfile?.displayName)
@@ -133,9 +135,9 @@ export default function LearnerHeader({ activeTerm, calendar = null, showGreetin
             aria-label={unreadCount > 0 ? `Alerts, ${unreadCount} unread` : 'Alerts'}
           >
             <LearnerIcon name="notification" size={19} />
-            {/* Unread is a red dot (prototype-v6 .notif-dot); the count is
-                surfaced to assistive tech through the label above. */}
-            {unreadCount > 0 && <span className="lhx-notif-dot" aria-hidden="true" />}
+            {/* A small number, capped at 9+ so it stays on the 40px pill;
+                the exact count reaches assistive tech through the label. */}
+            {unreadBadge && <span className="lhx-pill-count" aria-hidden="true">{unreadBadge}</span>}
           </button>
           <button
             type="button"
