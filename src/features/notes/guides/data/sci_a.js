@@ -2222,7 +2222,7 @@ export default {
       "sectionChecks": [
         "Boiling.",
         "Cholera.",
-        "Filtration (the note’s answer; in its flow chart neutralising and removing mineral salts also come before disinfection, so accept filtration but mention this if a learner asks).",
+        "Filtration.",
         "Mulching."
       ],
       "quickChecks": [
