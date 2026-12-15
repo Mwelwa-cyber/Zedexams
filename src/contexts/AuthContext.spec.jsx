@@ -1181,3 +1181,59 @@ describe('AuthProvider — a session the SDK gave up on but the guard kept', () 
     expect(readSettle().uid).toBe('u1')
   })
 })
+
+describe('AuthProvider resendVerificationEmail — ZedExams Support first, Firebase as backup', () => {
+  function ProbeResend({ onResult }) {
+    const a = useAuth()
+    return (
+      <button onClick={() => a.resendVerificationEmail().then(
+        (r) => onResult({ ok: r }),
+        (e) => onResult({ err: e }),
+      )}>resend</button>
+    )
+  }
+
+  async function resendWith(callableImpl) {
+    const { auth } = await import('../firebase/config')
+    const { sendEmailVerification } = await import('firebase/auth')
+    sendEmailVerification.mockClear()
+    h.callable.mockReset()
+    h.callable.mockImplementation(callableImpl)
+    const user = { uid: 'u1', emailVerified: false, getIdToken: vi.fn() }
+    auth.currentUser = user
+    let result = null
+    render(<AuthProvider><ProbeResend onResult={(r) => { result = r }} /></AuthProvider>)
+    act(() => { h.onAuthCb.current(user) })
+    await act(async () => { screen.getByText('resend').click() })
+    auth.currentUser = null
+    const out = { result, firebaseCalls: sendEmailVerification.mock.calls.length }
+    h.callable.mockReset()
+    h.callable.mockImplementation(() => Promise.resolve({ data: {} }))
+    return out
+  }
+
+  beforeEach(() => {
+    h.onAuthCb.current = null
+    h.snap.next = null
+  })
+
+  it('sends from support and does not also send Firebase’s email', async () => {
+    const { result, firebaseCalls } = await resendWith(() => Promise.resolve({ data: { status: 'sent' } }))
+    expect(result).toEqual({ ok: 'support' })
+    expect(firebaseCalls).toBe(0)
+  })
+
+  it('falls back to Firebase’s email when our send fails', async () => {
+    const err = Object.assign(new Error('Could not send'), { code: 'functions/internal' })
+    const { result, firebaseCalls } = await resendWith(() => Promise.reject(err))
+    expect(result).toEqual({ ok: 'firebase' })
+    expect(firebaseCalls).toBe(1)
+  })
+
+  it('does NOT fall back on our own rate limit, so a tap never sends two emails', async () => {
+    const err = Object.assign(new Error('Please wait a minute'), { code: 'functions/resource-exhausted' })
+    const { result, firebaseCalls } = await resendWith(() => Promise.reject(err))
+    expect(result.err).toBe(err)
+    expect(firebaseCalls).toBe(0)
+  })
+})

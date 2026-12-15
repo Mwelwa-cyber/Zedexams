@@ -1078,6 +1078,39 @@ exports.sendPasswordResetEmail = onCall(
   messagingHandlers.sendPasswordResetEmail,
 );;
 
+// ── Sign-up verification email, from ZedExams Support (2026-12-15) ──
+// Replaces Firebase's own firebaseapp.com verification email as the first
+// try; the client falls back to Firebase's email when this throws
+// `internal`. See functions/account/verificationEmailCore.js.
+let verificationTransporter = null;
+exports.sendVerificationEmail = onCall(
+  {secrets: [emailSmtpUser, emailSmtpPassword], region: "us-central1", timeoutSeconds: 30},
+  require("./account/verificationEmail").buildSendVerificationEmailHandler({
+    HttpsError,
+    getAuth,
+    getFirestore,
+    serverTimestamp: () => FieldValue.serverTimestamp(),
+    smtpUser: () => cleanString(emailSmtpUser.value(), 254),
+    createTransport: (senderEmail) => {
+      if (verificationTransporter) return verificationTransporter;
+      // Lazy, for the same reason as sendPasswordResetEmail above.
+      const nodemailer = require("nodemailer");
+      verificationTransporter = nodemailer.createTransport({
+        host: "mail.privateemail.com",
+        port: 587,
+        secure: false,
+        requireTLS: true,
+        auth: {user: senderEmail, pass: emailSmtpPassword.value()},
+        tls: {minVersion: "TLSv1.2", servername: "mail.privateemail.com"},
+      });
+      return verificationTransporter;
+    },
+    rateLimit: (request) => assertCallableRateLimit(request, {
+      action: "sendVerificationEmail", userPerMin: 3, ipPerMin: 20,
+    }),
+  }),
+);
+
 exports.generateStudyPlan = createGenerateStudyPlan(anthropicApiKey, {
   enforceAppCheck: shouldEnforceAppCheck("generateStudyPlan"),
   recordAppCheckCallable,

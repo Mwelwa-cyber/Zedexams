@@ -23,6 +23,7 @@ import { setSentryUser, clearSentryUser, setAuthStateTag, reportAuthInitFailure 
 import { capture, identifyUser, resetAnalytics } from '../utils/analytics'
 import { requiresGuardianConsent } from '../utils/guardianConsent'
 import { isKnownDobSource } from '../utils/ageAnswerCore'
+import { shouldFallBackToFirebaseVerification } from '../utils/verification'
 // (The guardian consent request is sent from the sign-up flow's guardian
 // screen, which is the only place a guardian's address is collected.)
 import { refreshTokenIfGranted, clearPushUser } from '../services/notifications/fcm'
@@ -92,6 +93,25 @@ export const AUTH_INIT_PROBE_MS = 2000
 const functions = getFunctions(app, 'us-central1')
 const bootstrapUserProfileCallable = httpsCallable(functions, 'bootstrapUserProfile')
 const sendPasswordResetEmailCallable = httpsCallable(functions, 'sendPasswordResetEmail')
+const sendVerificationEmailCallable = httpsCallable(functions, 'sendVerificationEmail')
+
+// The verification email. First from ZedExams Support through our own mail
+// server (functions/account/verificationEmail.js) — Firebase's own email comes
+// from a firebaseapp.com address that learners reported never arriving, and a
+// failed send left no trace. If our send fails for any reason but our own
+// rate limit, Firebase's email goes instead, so nobody is worse off than
+// before. Throws what the caller should show.
+async function sendVerificationEmailWithFallback(user) {
+  try {
+    await sendVerificationEmailCallable({})
+    return 'support'
+  } catch (err) {
+    if (!shouldFallBackToFirebaseVerification(err)) throw err
+    console.warn('sendVerificationEmail (support) failed, using Firebase email:', err?.code || err)
+    await sendEmailVerification(user)
+    return 'firebase'
+  }
+}
 
 export function useAuth() {
   const ctx = useContext(AuthContext)
@@ -442,7 +462,7 @@ export function AuthProvider({ children }) {
     // (e.g. rate-limited, transient Firebase Auth outage). The user lands on
     // /verify-email, which has its own Resend button for the retry.
     try {
-      await sendEmailVerification(cred.user)
+      await sendVerificationEmailWithFallback(cred.user)
     } catch (err) {
       console.warn('sendEmailVerification failed:', err)
     }
@@ -587,7 +607,7 @@ export function AuthProvider({ children }) {
   const resendVerificationEmail = useCallback(async () => {
     const user = auth.currentUser
     if (!user) throw new Error('No signed-in user.')
-    return sendEmailVerification(user)
+    return sendVerificationEmailWithFallback(user)
   }, [])
 
   const fetchUserProfile = useCallback(async (uid, { updateState = true } = {}) => {

@@ -40,7 +40,21 @@ export function friendlyVerificationError(err) {
     case 'auth/user-token-expired':
     case 'auth/user-disabled':
       return 'Your session has ended. Please sign in again.'
+    // Our own sendVerificationEmail callable's limits: its message is
+    // already written for the learner ("wait a minute" / "try tomorrow").
+    case 'functions/resource-exhausted':
+      return err.message || 'Too many attempts — please wait a few minutes and try again.'
     default:
       return "Couldn't complete that right now. Please try again shortly."
   }
+}
+
+// After our own sendVerificationEmail callable throws, should the client try
+// Firebase's own verification email instead? Yes for every failure EXCEPT our
+// rate limit: the callable refusing because an email went out a moment ago is
+// not an outage, and falling back would let every tap send a second email.
+// (Before the function is deployed the call fails as not-found/internal and
+// lands here too, which is what keeps sign-up working through the rollout.)
+export function shouldFallBackToFirebaseVerification(err) {
+  return err?.code !== 'functions/resource-exhausted'
 }

@@ -61,4 +61,27 @@ describe('UserRecordCard', () => {
     expect(await screen.findByText('Could not load sign-in times right now.')).toBeInTheDocument()
     expect(await screen.findByTestId('payment-row')).toBeInTheDocument()
   })
+
+  it('shows the confirmation email record, including a failed try', async () => {
+    render(<UserRecordCard uid="u" profile={{
+      role: 'learner',
+      emailVerified: false,
+      verificationEmail: {
+        lastStatus: 'failed',
+        lastSentAt: at('2026-11-01T08:00:00Z'),
+        lastAttemptAt: at('2026-11-02T08:00:00Z'),
+        lastFailedStage: 'send',
+        lastError: 'EAUTH',
+      },
+    }} />)
+    const box = await screen.findByTestId('verification-email')
+    expect(within(box).getByText('Not yet')).toBeInTheDocument()
+    expect(within(box).getByText('Last try failed')).toBeInTheDocument()
+    expect(within(box).getByText(/at send · EAUTH/)).toBeInTheDocument()
+  })
+
+  it('says when there is no confirmation email on record', async () => {
+    render(<UserRecordCard uid="u" profile={{ role: 'learner' }} />)
+    expect(await screen.findByText(/No confirmation email on record yet/)).toBeInTheDocument()
+  })
 })
