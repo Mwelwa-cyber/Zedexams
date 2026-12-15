@@ -23,7 +23,7 @@
  * The engine brings its own chrome (the prototype hides the bottom nav
  * while reading), so mount it full-screen — not inside LearnerLayout.
  */
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import '../../../shared/styles/learnerTheme.css'
 import './reader.css'
@@ -39,9 +39,14 @@ import LearnerBackButton from '../../../shared/components/LearnerBackButton'
 import ReadingSettings from './ReadingSettings'
 import { useReadingPrefs } from './useReadingPrefs'
 import { readingClassName, readingScale } from './readingPrefsCore'
+import ReadAlong, { WordClipContext, useWordClip } from './ReadAlong'
+import { clipKey } from './noteReadings'
 
 /** Word-explainer bottom sheet (prototype .word-sheet). */
-function WordSheet({ entry, onClose }) {
+function WordSheet({ entry, clipUrl = null, onClose }) {
+  // A recorded clip of the word and its meaning plays while the sheet is
+  // open; with none recorded, nothing plays.
+  useWordClip(entry ? clipUrl : null)
   return (
     <div
       className={`lhx-word-sheet ${entry ? 'is-open' : ''}`}
@@ -105,6 +110,10 @@ export default function ReaderEngine({
   // enough, the lock must be the end of the page.
   previewLimit = null,
   lockSlot = null,
+  // The note's recorded "Listen" reading (noteReadings.readingForNote),
+  // and the lookup for its tap-to-hear word clips. Both optional.
+  reading = null,
+  wordClip = null,
 }) {
   const [mode, setMode] = useState(initialMode === 'revise' ? 'revise' : 'learn')
   const cap = (n) => (previewLimit == null ? n : Math.min(n, previewLimit))
@@ -112,6 +121,9 @@ export default function ReaderEngine({
   const [word, setWord] = useState(null) // glossary entry in the sheet
   const [practiceOpen, setPracticeOpen] = useState(false)
   const continueRef = useRef(null)
+  const titleRef = useRef(null)
+  const bodyRef = useRef(null)
+  const readRoots = useCallback(() => [titleRef.current, bodyRef.current], [])
   const [asking, setAsking] = useState(
     Boolean(askResume) && initialMode !== 'revise' && cap(resumeStep) > 0,
   )
@@ -206,6 +218,7 @@ export default function ReaderEngine({
   const bodyStyle = { '--rp-scale': readingScale(readingPrefs.size) }
 
   return (
+    <WordClipContext.Provider value={wordClip}>
     <div className="lhx">
       <div className="lhx-note-prog" aria-hidden="true"><i style={{ width: `${progress}%` }} /></div>
       <div className="lhx-page" style={{ paddingBottom: 40 }}>
@@ -218,7 +231,7 @@ export default function ReaderEngine({
 
         <div>
           {note.kicker && <div className="lhx-note-kicker">{note.kicker}</div>}
-          <h1 className="lhx-note-title">{note.title}</h1>
+          <h1 className="lhx-note-title" ref={titleRef}>{note.title}</h1>
           <p className="lhx-note-meta">
             {meta.minutes} min read · {meta.sections} {meta.sections === 1 ? 'section' : 'sections'}
           </p>
@@ -230,6 +243,7 @@ export default function ReaderEngine({
               ⚡ Revise
             </button>
           </div>
+          <ReadAlong reading={reading} getRoots={readRoots} />
           {hasKeywords && mode === 'learn' && (
             <p className="lhx-note-hint">💡 Tap any purple word to see how to use it, with extra examples.</p>
           )}
@@ -242,7 +256,7 @@ export default function ReaderEngine({
           )}
         </div>
 
-        <div className={bodyClass} style={bodyStyle} data-testid="note-body">
+        <div className={bodyClass} style={bodyStyle} data-testid="note-body" ref={bodyRef}>
           {/* Revise hoists the key points above the note body. They are
               POSITIONED here, never re-entered — the same keypoints
               block the author wrote once. */}
@@ -339,8 +353,13 @@ export default function ReaderEngine({
         previewLimit={previewLimit}
       />
 
-      <WordSheet entry={word} onClose={() => setWord(null)} />
+      <WordSheet
+        entry={word}
+        clipUrl={word ? wordClip?.(clipKey('word', word.word)) ?? null : null}
+        onClose={() => setWord(null)}
+      />
     </div>
+    </WordClipContext.Provider>
   )
 }
 

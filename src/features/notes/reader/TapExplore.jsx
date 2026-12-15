@@ -15,8 +15,10 @@
  *     drawn yet must not become untappable — that would quietly remove a
  *     part of the syllabus from the note.
  */
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useContext, useEffect, useRef, useState } from 'react'
 import NoteImage from '../components/NoteImage'
+import { WordClipContext, useWordClip } from './ReadAlong'
+import { clipKey } from './noteReadings'
 
 export default function TapExplore({ block }) {
   const items = Array.isArray(block?.items) ? block.items : []
@@ -39,8 +41,12 @@ export default function TapExplore({ block }) {
     return () => document.removeEventListener('keydown', onKey)
   }, [openIndex, close])
 
+  const active = openIndex == null ? null : items[openIndex] || null
+  // The card's recorded clip (its name and what it does), if one exists.
+  const clipFor = useContext(WordClipContext)
+  useWordClip(active ? clipFor?.(clipKey('tap', active.key || active.name)) ?? null : null)
+
   if (items.length === 0) return null
-  const active = openIndex == null ? null : items[openIndex]
 
   return (
     <>

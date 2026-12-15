@@ -19,6 +19,7 @@ import { useRecordNoteProgress } from '../hooks/useRecordNoteProgress'
 import { NOTE_FORMAT } from '../../../config/curriculum'
 import ReaderEngine from '../reader/ReaderEngine'
 import { assignRevealSteps, isReaderNote } from '../reader/readerCore'
+import { readingForNote, wordClipFor } from '../reader/noteReadings'
 import { useEntitlements } from '../../../services/entitlements'
 import { resolveNotePreview } from '../lib/notePreview'
 import NoteContinueLock from '../components/NoteContinueLock'
@@ -117,6 +118,8 @@ function NoteRead({ id }) {
     [resume.ask, resume.step, studyData],
   )
   const endQuiz = useMemo(() => endQuizOf(studyData), [studyData])
+  const reading = useMemo(() => readingForNote(note), [note])
+  const wordClip = useCallback((key) => wordClipFor(note, key), [note])
 
   // Furthest section revealed so far (the resume point counts: those
   // sections were revealed on an earlier visit). The note completes only
@@ -245,6 +248,8 @@ function NoteRead({ id }) {
           onBack={goUp}
           previewLimit={preview.limit}
           lockSlot={preview.locked ? <NoteContinueLock noteId={id} lockedSections={preview.lockedSections} /> : null}
+          reading={reading}
+          wordClip={wordClip}
           footer={(
             <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
               <NextNoteCard note={note} />

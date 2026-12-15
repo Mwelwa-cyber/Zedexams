@@ -658,3 +658,43 @@
   font-size: 0.72em; line-height: 1;
 }
 .lhx-note-body:is(.rp-page-lines, .rp-page-squares) img { background-color: var(--lhx-card); }
+
+/* ── Listen: the recorded reading with read-along highlighting ──────────
+   The word being read is painted with the CSS Custom Highlight API, so
+   the note's own markup (keyword bubbles, stacked fractions, lined
+   pages) is never wrapped or moved. The colours are set together so the
+   word stays readable in every theme. */
+::highlight(zx-read-along) { background-color: #ffe27a; color: #1d1f3a; }
+.lhx-listen-btn {
+  display: flex; align-items: center; justify-content: center; gap: 10px;
+  margin-top: 10px; min-height: 48px; text-align: left;
+}
+.lhx-listen-icon { font-size: 20px; line-height: 1; }
+.lhx-listen-text { display: flex; flex-direction: column; line-height: 1.2; }
+.lhx-listen-text small { font-weight: 700; font-size: 12px; opacity: 0.8; }
+/* The page's inline bottom padding is set by the engine; the player bar
+   needs more while it is open. */
+body.lhx-listening .lhx .lhx-page { padding-bottom: 120px !important; }
+.lhx-listen-bar {
+  position: fixed; bottom: 0; left: 50%; transform: translateX(-50%);
+  width: min(100%, 640px); z-index: 50;
+  background: var(--lhx-card); color: var(--lhx-ink);
+  border-top: 1px solid var(--lhx-line); border-radius: 18px 18px 0 0;
+  box-shadow: 0 -6px 24px rgba(43, 45, 81, 0.14);
+  padding: 0 12px calc(10px + env(safe-area-inset-bottom, 0px));
+}
+.lhx-listen-track { height: 14px; display: flex; align-items: center; cursor: pointer; }
+.lhx-listen-track::before { content: ''; position: absolute; left: 12px; right: 12px; height: 4px; border-radius: 4px; background: var(--lhx-track); }
+.lhx-listen-track i { position: relative; display: block; height: 4px; border-radius: 4px; background: var(--lhx-indigo2); max-width: 100%; }
+.lhx-listen-row { display: flex; align-items: center; gap: 10px; }
+.lhx-listen-play, .lhx-listen-x {
+  flex-shrink: 0; width: 44px; height: 44px; border-radius: 50%; border: 0;
+  font: inherit; font-weight: 900; cursor: pointer;
+}
+.lhx-listen-play { background: var(--lhx-indigo2); color: var(--lhx-on-brand); font-size: 15px; }
+.lhx-listen-x { background: transparent; color: var(--lhx-muted); font-size: 16px; }
+.lhx-listen-caption {
+  flex: 1; min-width: 0; margin: 0; font-size: 14px; line-height: 1.4; font-weight: 600;
+  max-height: 2.8em; overflow: hidden; color: var(--lhx-muted);
+}
+.lhx-listen-caption .is-on { background: #ffe27a; border-radius: 4px; color: #1d1f3a; }
