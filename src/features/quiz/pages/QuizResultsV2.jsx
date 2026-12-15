@@ -27,6 +27,8 @@ import { capture } from '../../../utils/analytics'
 import { getTopicCatalog } from '../../../utils/topicQuizCatalog.js'
 import { fetchLearnerNotesForSubject } from '../../notes'
 import { buildUpNext, pickWeakTopic } from '../lib/upNextCore.js'
+import { peekResultHandoff } from '../lib/resultHandoff.js'
+import { resultSyncState, whenResultSynced } from '../../../hooks/firestore/resultOutbox.js'
 import '../quizTheme.css'
 
 // A learner "passes" at 50% — the same threshold that plays the success
@@ -115,10 +117,21 @@ export default function QuizResultsV2() {
   const { getResultById, getQuestions, getQuizById } = useFirestore()
   const homePath = getRoleLandingPath(userProfile)
 
-  const [result, setResult] = useState(null)
-  const [sections, setSections] = useState([])
-  const [questions, setQuestions] = useState([])
-  const [loading, setLoading] = useState(true)
+  // A quiz finished a moment ago in this tab left its result, quiz and
+  // questions here, so the score shows at once with no network reads. A
+  // reload or a shared link finds nothing and reads from Firestore below.
+  const [initial] = useState(() => {
+    const handoff = peekResultHandoff(resultId)
+    if (!handoff) return null
+    const built = buildQuizDisplaySections(handoff.questionDocs || [], handoff.quiz?.passages || [])
+    return { result: handoff.result, sections: built.sections, questions: built.questions }
+  })
+  const [result, setResult] = useState(initial?.result ?? null)
+  const [sections, setSections] = useState(initial?.sections ?? [])
+  const [questions, setQuestions] = useState(initial?.questions ?? [])
+  const [loading, setLoading] = useState(!initial)
+  // 'pending' while this phone still holds the result for the server.
+  const [syncState, setSyncState] = useState(() => resultSyncState(resultId))
   const [showReview, setShowReview] = useState(false)
   const [aiExplanations, setAiExplanations] = useState({})
   const [aiLoading, setAiLoading] = useState({})
@@ -129,16 +142,27 @@ export default function QuizResultsV2() {
   const unlocked = hasPremiumAccess(userProfile)
 
   useEffect(() => {
+    const handoff = peekResultHandoff(resultId)
+    if (handoff) {
+      const built = buildQuizDisplaySections(handoff.questionDocs || [], handoff.quiz?.passages || [])
+      setResult(handoff.result)
+      setSections(built.sections)
+      setQuestions(built.questions)
+      setLoading(false)
+      return
+    }
     async function load() {
-      const resultDoc = await getResultById(resultId)
+      // preferCache: a slow server does not hold the page when this phone
+      // already has the result and quiz (src/hooks/firestore/fastRead.js).
+      const resultDoc = await getResultById(resultId, { preferCache: true })
       if (!resultDoc) {
         setLoading(false)
         return
       }
       setResult(resultDoc)
       const [quizDoc, questionDocs] = await Promise.all([
-        getQuizById(resultDoc.quizId),
-        getQuestions(resultDoc.quizId),
+        getQuizById(resultDoc.quizId, { preferCache: true }),
+        getQuestions(resultDoc.quizId, { preferCache: true }),
       ])
       const built = buildQuizDisplaySections(questionDocs, quizDoc?.passages || [])
       setSections(built.sections)
@@ -147,6 +171,18 @@ export default function QuizResultsV2() {
     }
     load()
   }, [resultId, getResultById, getQuizById, getQuestions])
+
+  // Follow the server acknowledgement of a result this tab just wrote.
+  useEffect(() => {
+    setSyncState(resultSyncState(resultId))
+    const pending = whenResultSynced(resultId)
+    if (!pending) return undefined
+    let stale = false
+    pending
+      .then((ok) => { if (!stale) setSyncState(ok ? 'synced' : 'failed') })
+      .catch(() => {})
+    return () => { stale = true }
+  }, [resultId])
 
   // The finish cheer once the result is on screen — for every score, because
   // finishing a quiz is worth cheering and a low score already has its own
@@ -427,6 +463,20 @@ export default function QuizResultsV2() {
         <h1 className="text-display-xl theme-text">{message.text}</h1>
         <p className="theme-text-muted text-body mt-1">{message.sub}</p>
       </div>
+
+      {/* The score above was worked out on this phone. While the server has
+          not confirmed it yet (a weak network), say so plainly; the result
+          is kept on the phone and sent when the network allows. */}
+      {syncState === 'pending' && (
+        <div role="status" className="theme-card theme-border mb-4 rounded-2xl border p-3 text-center text-sm theme-text-muted">
+          📶 Your score is saved on this phone. It will be sent when your network is better.
+        </div>
+      )}
+      {syncState === 'failed' && (
+        <div role="status" className="mb-4 rounded-2xl border-2 border-amber-300 bg-amber-50 p-3 text-center text-sm text-amber-900">
+          We couldn’t send this result yet. It is kept on this phone, and ZedExams will try again next time you open it.
+        </div>
+      )}
 
       {/* Gate 1: a provisional attempt still has answers awaiting AI marking.
           Be honest that this percentage is not final rather than presenting an

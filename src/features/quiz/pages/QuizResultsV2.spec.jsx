@@ -65,6 +65,8 @@ vi.mock('react-router-dom', async (importOriginal) => {
 })
 
 import QuizResultsV2 from './QuizResultsV2'
+import { leaveResultHandoff, _clearResultHandoffs } from '../lib/resultHandoff.js'
+import { trackResultSync, _resetResultSyncRegistry } from '../../../hooks/firestore/resultOutbox.js'
 
 // 🎊 appears only in the celebration overlay — none of the score messages
 // (🏆 / 👏 / 💪 / 📖) use it, so it's an unambiguous marker for "did the
@@ -262,5 +264,62 @@ describe('QuizResultsV2 — up next', () => {
     await ready()
     expect(mockNotes).not.toHaveBeenCalled()
     expect(screen.queryByTestId('quiz-up-next')).toBeNull()
+  })
+})
+
+describe('QuizResultsV2 — straight after submit on a weak network', () => {
+  // The runner leaves the finished result, quiz and questions in memory, so
+  // the score must show without waiting on any read — on a weak connection
+  // those reads were most of the minute a learner waited for their score.
+  beforeEach(() => { _clearResultHandoffs(); _resetResultSyncRegistry() })
+
+  function leaveHandoff(percentage) {
+    leaveResultHandoff('r1', {
+      result: {
+        id: 'r1', quizId: 'q1', percentage, score: percentage, totalMarks: 100,
+        grade: 7, subject: 'Mathematics', mode: 'practice', timeSpent: 60,
+        answers: {}, topicScores: {},
+      },
+      quiz: { passages: [] },
+      questionDocs: [],
+    })
+  }
+
+  it('shows the score from the handoff with no Firestore reads', async () => {
+    leaveHandoff(80)
+    renderResults()
+    expect(screen.getByText('Excellent!')).toBeInTheDocument()
+    expect(mockGetResultById).not.toHaveBeenCalled()
+    expect(mockGetQuizById).not.toHaveBeenCalled()
+    expect(mockGetQuestions).not.toHaveBeenCalled()
+    _clearResultHandoffs()
+  })
+
+  it('says the score is kept on the phone until the server has it, then stops saying so', async () => {
+    leaveHandoff(70)
+    let ack
+    trackResultSync('r1', new Promise((r) => { ack = r }))
+    renderResults()
+    expect(screen.getByText(/saved on this phone/i)).toBeInTheDocument()
+    ack()
+    await waitFor(() => expect(screen.queryByText(/saved on this phone/i)).toBeNull())
+    expect(screen.queryByText(/couldn’t send this result/i)).toBeNull()
+    _clearResultHandoffs()
+  })
+
+  it('tells the learner plainly when the server refused the result', async () => {
+    leaveHandoff(70)
+    trackResultSync('r1', Promise.reject(new Error('refused')))
+    renderResults()
+    await waitFor(() => expect(screen.getByText(/couldn’t send this result yet/i)).toBeInTheDocument())
+    _clearResultHandoffs()
+  })
+
+  it('a reload (no handoff) still reads the result, preferring the phone’s copy when the server is slow', async () => {
+    setupResult(80)
+    renderResults()
+    await waitFor(() => expect(screen.getByText('Excellent!')).toBeInTheDocument())
+    expect(mockGetResultById).toHaveBeenCalledWith('r1', { preferCache: true })
+    expect(screen.queryByText(/saved on this phone/i)).toBeNull()
   })
 })
