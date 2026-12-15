@@ -209,8 +209,8 @@ function attributeToRows(rows, items, getName) {
  * The plan names its own note, so that is looked up first and exactly — the
  * two Grade 7 Science "Fruits & Seeds" rows are different topics whose titles
  * share every meaningful word, and no similarity score can separate them.
- * Otherwise: an exact topic tag, then a title containing the row's name, then
- * the shared fuzzy match. The term's notes are searched first and the whole
+ * Otherwise: an exact topic tag, an exact title, then a title containing the
+ * row's name, then the shared fuzzy match. The term's notes are searched first and the whole
  * subject second, because a note filed under another term is still this
  * topic's note.
  */
@@ -227,6 +227,10 @@ function findNoteForRow(row, termNotes, subjectNotes, strandStems = []) {
     const fits = pool.filter((n) => !namesOtherStrand(row, n?.title, strandStems))
     if (fits.length === 0) return null
     return fits.find((n) => lower(n?.topic) === needle)
+      // An exact title before a containing one: "Indirect Proportion"
+      // contains "direct proportion", so the Direct Proportion row would
+      // otherwise open whichever proportion note came first.
+      || fits.find((n) => lower(n?.title) === needle)
       || fits.find((n) => lower(n?.title).includes(needle))
       || bestTitleMatch(fits, name, (n) => n?.topic || n?.title)
       || null

@@ -227,6 +227,23 @@ test('a sub-topic name shared by two parent topics opens only its own parent\'s 
   assert.deepEqual(topics.map((t) => t.noteTarget?.id ?? null), ['m', 'd', null, null])
 })
 
+test('the Grade 7 proportion rows each open their own note', () => {
+  // "Indirect Proportion" contains "direct proportion", so a title that only
+  // CONTAINS the row's name is not enough: the exact title must win.
+  const rows = [
+    { name: 'Direct Proportion', strand: 'Unit 4: Ratio and Proportion' },
+    { name: 'Inverse / Indirect Proportion', strand: 'Unit 4: Ratio and Proportion' },
+    { name: 'Graphs in Direct and Indirect Proportion', strand: 'Unit 4: Ratio and Proportion' },
+  ]
+  const notes = [
+    { id: 'graphs', title: 'Graphs in Direct and Indirect Proportion' },
+    { id: 'inverse', title: 'Inverse / Indirect Proportion' },
+    { id: 'direct', title: 'Direct Proportion' },
+  ]
+  const topics = buildSubjectTopics({ rows, subjectNotes: notes, termNotes: notes })
+  assert.deepEqual(topics.map((t) => t.noteTarget?.id ?? null), ['direct', 'inverse', 'graphs'])
+})
+
 test('a plan row that names its note gets that note exactly', () => {
   // "Fruits & Seeds as Food" (Health) and "Fruits & Seeds" (Plants) share
   // every meaningful word; only the stated title separates them.
