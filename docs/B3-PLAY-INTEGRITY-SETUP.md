@@ -145,3 +145,26 @@ Unset the env var + redeploy to flip back.
 - **DEBUG token in dev** — set `self.FIREBASE_APPCHECK_DEBUG_TOKEN = true`
   before App Check init, then register the logged token in
   Firebase Console → App Check → Apps → Manage debug tokens.
+
+## Debug APKs (android-debug-apk.yml)
+
+A debug APK can never pass Play Integrity: it is signed with the CI
+runner's throwaway debug key and is not installed from Play. Because App
+Check is enforced on Firebase Auth, email/password sign-in in a debug APK
+fails with "We couldn't verify this device just now" unless the APK uses a
+registered debug token instead:
+
+1. Make a UUID (any online UUID generator, or `uuidgen`).
+2. Firebase Console → **App Check** → **Apps** → the **web** app row →
+   ⋮ → **Manage debug tokens** → **Add debug token** → paste the UUID.
+   (The WebView's JS SDK attests as the web app, so the token goes there,
+   not on the Android app row.)
+3. GitHub → repo **Settings** → **Secrets and variables** → **Actions** →
+   **New repository secret**: name `APPCHECK_DEBUG_TOKEN`, value the same
+   UUID.
+4. Run **Android Debug APK** again and install the new APK.
+
+The token is baked into the debug APK's bundle, so share debug APKs only
+with testers; delete the token in the Console to cut every old debug APK
+off at once. Release and Play builds never receive it, and the web build
+ignores it.

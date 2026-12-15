@@ -135,4 +135,41 @@ describe('Native App Check bridge (firebase/config.js)', () => {
 
     expect(initializeAppCheck).not.toHaveBeenCalled()
   })
+
+  describe('debug APK token (VITE_APPCHECK_DEBUG_TOKEN)', () => {
+    afterEach(() => {
+      delete self.FIREBASE_APPCHECK_DEBUG_TOKEN
+    })
+
+    it('uses the registered debug token instead of Play Integrity', async () => {
+      vi.stubEnv('VITE_APPCHECK_DEBUG_TOKEN', ' 11111111-2222-3333-4444-555555555555 \n')
+      const mod = await loadConfigAndRunDeferredInit()
+
+      // Play Integrity is never touched in a debug APK.
+      expect(pluginInitialize).not.toHaveBeenCalled()
+      expect(initializeAppCheck).toHaveBeenCalledTimes(1)
+      expect(self.FIREBASE_APPCHECK_DEBUG_TOKEN).toBe('11111111-2222-3333-4444-555555555555')
+
+      // The sign-in gate mints through the JS SDK (which exchanges the debug
+      // token), not the absent native plugin — so it is attested, not blocked.
+      const verdict = await mod.ensureAuthAttestation()
+      expect(verdict.ok).toBe(true)
+      expect(await mod.getAppCheckToken()).toBe('tok')
+    })
+
+    it('leaves the Play Integrity path unchanged when no debug token is set', async () => {
+      await loadConfigAndRunDeferredInit()
+      expect(pluginInitialize).toHaveBeenCalledTimes(1)
+      expect(self.FIREBASE_APPCHECK_DEBUG_TOKEN).toBeUndefined()
+    })
+
+    it('is only ever passed by the debug APK workflow', async () => {
+      const { readFileSync } = await import('node:fs')
+      const read = (f) => readFileSync(`${process.cwd()}/.github/workflows/${f}`, 'utf8')
+      expect(read('android-debug-apk.yml')).toContain('VITE_APPCHECK_DEBUG_TOKEN')
+      for (const f of ['android-release.yml', 'android-play-release.yml']) {
+        expect(read(f)).not.toContain('APPCHECK_DEBUG_TOKEN')
+      }
+    })
+  })
 })
