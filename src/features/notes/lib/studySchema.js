@@ -152,6 +152,96 @@ const blockSchemas = {
       parts: str.optional().default(''),
     })).min(2),
   }),
+
+  // ── Interactive maths blocks (Grade 7 fractions) ──────────────────
+  // Each of these may name, in `replaces`, the ids of older blocks it
+  // stands in for (a flow recipe, a practice card). The reader that knows
+  // the new type hides those ids (readerCore.replacedBlockIds); an older
+  // app drops the unknown type here in coerceStudyBlocks and keeps showing
+  // the older blocks, so a note never loses content on an app that has
+  // not updated yet.
+
+  // Fraction bars the learner shades by dragging or tapping, then (optional)
+  // cuts into a common size and puts together, takes away, or marks a part.
+  fractionbars: z.object({
+    id: str.optional(),
+    type: z.literal('fractionbars'),
+    title: str.optional().default(''),
+    bars: z.array(z.object({
+      den: z.number().int().min(1).max(24),
+      shade: z.number().int().min(0).max(24),
+      label: str.optional().default(''),
+      prompt: str,
+      done: str.optional().default(''),
+    })).min(1).max(4),
+    cut: z.object({
+      to: z.number().int().min(1).max(24),
+      button: str,
+      text: str,
+      after: str.optional().default(''),
+      title: str.optional().default(''),
+    }).optional(),
+    combine: z.object({
+      mode: z.enum(['join', 'takeaway', 'part', 'count']),
+      button: str,
+      count: z.number().int().min(0).max(96).optional(),
+      text: str,
+      title: str.optional().default(''),
+    }).optional(),
+    replaces: strArr.optional().default([]),
+  }),
+
+  // Worked example where the learner guesses each next step before it
+  // opens; a wrong guess shows that option's hint and stays tappable.
+  guesssteps: z.object({
+    id: str.optional(),
+    type: z.literal('guesssteps'),
+    title: str.optional().default(''),
+    lead: str.optional().default(''),
+    steps: z.array(z.object({
+      ask: str,
+      options: z.array(z.object({
+        text: str,
+        correct: z.boolean().optional().default(false),
+        hint: str.optional().default(''),
+      })).min(2),
+      show: str,
+      yes: str.optional().default(''),
+    })).min(1),
+    end: str.optional().default(''),
+    replaces: strArr.optional().default([]),
+  }),
+
+  // Try-it question with instant feedback and a hint matched to the
+  // mistake. Either chips (`options`, each wrong one with its own hint) or
+  // a typed fraction (`answer`, with `hints` matched against what was typed).
+  tryit: z.object({
+    id: str.optional(),
+    type: z.literal('tryit'),
+    q: str,
+    options: z.array(z.object({
+      text: str,
+      correct: z.boolean().optional().default(false),
+      hint: str.optional().default(''),
+    })).optional(),
+    answer: z.object({
+      whole: z.number().int().min(0).optional(),
+      num: z.number().int().min(0),
+      den: z.number().int().min(1),
+    }).optional(),
+    simplest: z.boolean().optional().default(false),
+    hints: z.array(z.object({
+      whole: z.number().int().optional(),
+      num: z.number().int().optional(),
+      den: z.number().int().optional(),
+      text: str,
+    })).optional().default([]),
+    hint: str.optional().default(''),
+    correctNote: str.optional().default(''),
+    replaces: strArr.optional().default([]),
+  }).refine((b) => (Array.isArray(b.options) && b.options.length >= 2) || !!b.answer, {
+    message: 'a try-it needs two or more choices or a typed answer',
+  }),
 }
 
 export const studyBlockSchema = z.discriminatedUnion(

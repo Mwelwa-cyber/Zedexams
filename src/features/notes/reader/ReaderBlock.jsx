@@ -13,6 +13,7 @@ import { Link } from 'react-router-dom'
 import { fractionSpeech, splitFractions, tokenizeInline } from './readerCore'
 import LabelDiagram from './LabelDiagram'
 import TapExplore from './TapExplore'
+import { FractionBars, GuessSteps, TryIt } from './MathBlocks'
 import NoteImage from '../components/NoteImage'
 
 // Zed's poses (step 8, from the uploaded pack): the tip box gets the
@@ -368,6 +369,12 @@ export default function ReaderBlock({ block, sectionNumber, sectionId, onWord, r
       return <LabelDiagram block={block} />
     case 'tapexplore':
       return <TapExplore block={block} />
+    case 'fractionbars':
+      return <FractionBars block={block} onWord={onWord} revealed={revealed} />
+    case 'guesssteps':
+      return <GuessSteps block={block} onWord={onWord} revealed={revealed} />
+    case 'tryit':
+      return <TryIt block={block} onWord={onWord} />
     case 'startend':
       return (
         <div className="lhx-startend">

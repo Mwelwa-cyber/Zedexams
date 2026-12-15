@@ -46,9 +46,15 @@ import '../../../shared/styles/learnerTheme.css'
 import './reader.css'
 import ReaderBlock from './ReaderBlock'
 import { READING_PAGES, readingClassName } from './readingPrefsCore'
+import { replacedBlockIds } from './readerCore'
 
 export default function BlocksPreview({ blocks = [], renderQuiz = null, paper = '', tone = 'auto' }) {
-  const list = Array.isArray(blocks) ? blocks : []
+  const all = Array.isArray(blocks) ? blocks : []
+  // A block another block `replaces` (an interactive maths card standing in
+  // for its plain version) is hidden from learners on the new reader, so
+  // the preview hides it too. Older app builds still show the plain one.
+  const replaced = replacedBlockIds(all)
+  const list = replaced.size ? all.filter((b) => !(b && b.id && replaced.has(b.id))) : all
   let section = 0
   // Only a page the reader knows. readingClassName alone would turn an
   // unknown id into the reader's default (lines); here unknown means plain.
