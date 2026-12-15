@@ -1,17 +1,20 @@
-import { useState, useEffect, useCallback } from 'react'
+import { useState, useEffect, useCallback, useMemo } from 'react'
 import { doc, onSnapshot, setDoc, serverTimestamp } from 'firebase/firestore'
 import { db } from '../../../firebase/config'
 import { useAuth } from '../../../contexts/AuthContext'
 import Button from '../../../shared/components/Button'
-import StatusBadge from '../../../shared/components/StatusBadge'
+import LoadedCountBar from '../../../shared/components/LoadedCountBar'
 import Skeleton from '../../../shared/components/Skeleton'
 import SeoHelmet from '../../../shared/components/SeoHelmet'
 import { parseBankQuestion } from '../../../utils/questionBankService'
 import { extractRichTextPlain } from '../../../utils/quizRichText.js'
 import {
-  loadReviewQueue, approveQuestion, editAndApproveQuestion, rejectQuestion,
+  loadReviewQueue, countReviewQueue, QUEUE_LIMIT, approveQuestion, editAndApproveQuestion, rejectQuestion,
   archiveQuestion, keepPrivateQuestion, mergeWithExisting,
 } from '../lib/adminQuestionBankService'
+import {
+  QUEUE_FILTERS, gradeLabel, hasTopic, matchesQueueFilter, readableLabel, recommendationLabel, summarizeQueue,
+} from '../lib/reviewQueueCore'
 
 /**
  * Live toggle for agentControl/qix.autoApprove. When ON, Qix promotes any
@@ -121,15 +124,21 @@ function ReviewCard({ row, busy, onAction }) {
         <div className="flex-1 min-w-0">
           <p className="font-bold text-gray-800 text-sm leading-snug">{plain(row.preview) || plain(q?.text) || '(no text)'}</p>
           <div className="flex gap-1.5 mt-1.5 flex-wrap items-center">
-            {row.grade && <span className="bg-green-100 text-green-700 text-xs font-bold px-2 py-0.5 rounded-full">Grade {row.grade}</span>}
-            {row.subject && <span className="bg-blue-100 text-blue-700 text-xs font-bold px-2 py-0.5 rounded-full">{row.subject}</span>}
-            {row.topic && <span className="bg-gray-100 text-gray-600 text-xs font-bold px-2 py-0.5 rounded-full">{row.topic}</span>}
-            {row.type && <span className="bg-purple-100 text-purple-700 text-xs font-bold px-2 py-0.5 rounded-full">{row.type}</span>}
+            {row.grade && <span className="bg-green-100 text-green-700 text-xs font-bold px-2 py-0.5 rounded-full">{gradeLabel(row.grade)}</span>}
+            {row.subject && <span className="bg-blue-100 text-blue-700 text-xs font-bold px-2 py-0.5 rounded-full">{readableLabel(row.subject)}</span>}
+            {hasTopic(row)
+              ? <span className="bg-gray-100 text-gray-600 text-xs font-bold px-2 py-0.5 rounded-full">{row.topic}</span>
+              : <span className="bg-red-50 text-red-700 border border-red-200 text-xs font-bold px-2 py-0.5 rounded-full" title="Qix marks curriculum fit down when a question has no topic. Edit the quiz to add one.">No topic</span>}
+            {row.type && <span className="bg-purple-100 text-purple-700 text-xs font-bold px-2 py-0.5 rounded-full">{row.type === 'mcq' ? 'Multiple choice' : readableLabel(row.type)}</span>}
             <span className="bg-gray-100 text-gray-600 text-xs font-bold px-2 py-0.5 rounded-full">{row.marks || 1} mark{(row.marks || 1) === 1 ? '' : 's'}</span>
             {row.source && <span className="bg-amber-50 text-amber-700 text-xs font-bold px-2 py-0.5 rounded-full">{row.source}</span>}
           </div>
         </div>
-        <StatusBadge status={isDup ? 'pending' : 'pending'} />
+        <span className={`inline-flex items-center text-xs font-bold px-2.5 py-1 rounded-full whitespace-nowrap flex-shrink-0 ${
+          isDup ? 'bg-orange-100 text-orange-700' : 'bg-warning-subtle text-warning'
+        }`}>
+          {isDup ? 'Possible duplicate' : 'Needs review'}
+        </span>
       </div>
 
       <div className="text-xs text-gray-600"><span className="font-bold">Answer:</span> {answerText(q)}</div>
@@ -139,7 +148,7 @@ function ReviewCard({ row, busy, onAction }) {
       <div className="bg-gray-50 rounded-xl p-3 space-y-1.5">
         <div className="flex items-center justify-between">
           <span className="text-xs font-black text-gray-700">
-            AI: {ai.recommendation || (isDup ? 'duplicate' : 'needs review')}
+            {recommendationLabel(row)}
             {ai.qualityScore != null && <span className="ml-2 text-gray-500">quality {ai.qualityScore}%</span>}
             {ai.confidenceScore != null && <span className="ml-1 text-gray-500">· confidence {ai.confidenceScore}%</span>}
           </span>
@@ -236,18 +245,54 @@ export default function QuestionReviewQueue() {
   const [loading, setLoading] = useState(true)
   const [busy, setBusy] = useState(false)
   const [toast, setToast] = useState(null)
+  // The whole queue's size (an aggregate count), so the badge stops showing
+  // the page size. null until counted, or when it can't be.
+  const [total, setTotal] = useState(null)
+  const [cursor, setCursor] = useState(null)
+  const [done, setDone] = useState(true)
+  const [loadingMore, setLoadingMore] = useState(false)
+  const [filter, setFilter] = useState('all')
 
   function show(msg) { setToast(msg); setTimeout(() => setToast(null), 3000) }
 
   const load = useCallback(async () => {
     setLoading(true)
-    const { rows: data, error } = await loadReviewQueue()
-    if (error) show('⚠ ' + error)
-    setRows(data)
+    countReviewQueue().then(setTotal).catch(() => setTotal(null))
+    const page = await loadReviewQueue()
+    if (page.error) show('⚠ ' + page.error)
+    setRows(page.rows)
+    setCursor(page.cursor)
+    setDone(page.done)
     setLoading(false)
   }, [])
 
   useEffect(() => { load() }, [load])
+
+  async function loadMore({ all = false } = {}) {
+    if (done || loadingMore) return
+    setLoadingMore(true)
+    let next = cursor
+    try {
+      for (;;) {
+        const page = await loadReviewQueue({ cursor: next })
+        if (page.error) { show('⚠ ' + page.error); break }
+        next = page.cursor
+        setRows(prev => {
+          const seen = new Set(prev.map(r => r.id))
+          return [...prev, ...page.rows.filter(r => !seen.has(r.id))]
+        })
+        setCursor(page.cursor)
+        setDone(page.done)
+        if (page.done || !all) break
+      }
+    } finally {
+      setLoadingMore(false)
+    }
+  }
+
+  const counts = useMemo(() => summarizeQueue(rows), [rows])
+  const shown = useMemo(() => rows.filter(r => matchesQueueFilter(r, filter)), [rows, filter])
+  const waiting = total ?? rows.length
 
   async function handleAction(row, fn) {
     setBusy(true)
@@ -255,6 +300,7 @@ export default function QuestionReviewQueue() {
       await fn(row.id, currentUser?.uid)
       show('Done.')
       setRows(prev => prev.filter(r => r.id !== row.id))
+      setTotal(t => (t == null ? t : Math.max(0, t - 1)))
     } catch (e) {
       show('⚠ ' + (e?.message || 'Action failed'))
     }
@@ -267,20 +313,56 @@ export default function QuestionReviewQueue() {
       {toast && (
         <div className="fixed top-4 right-4 z-50 bg-gray-800 text-white font-bold px-5 py-3 rounded-2xl shadow-lg text-sm max-w-xs">{toast}</div>
       )}
-      <div className="flex items-center justify-between">
-        <div>
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="min-w-0 flex-1 basis-72">
           <h1 className="text-2xl font-black text-gray-800">🧠 Question Review Queue</h1>
           <p className="text-gray-500 text-sm mt-0.5">Questions Qix flagged for a human — approve into the Master Bank, fix, reject, or merge duplicates.</p>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <AutoApproveToggle />
           {!loading && (
-            <span className={`text-sm font-black px-3 py-1.5 rounded-full ${rows.length > 0 ? 'bg-yellow-100 text-yellow-700' : 'bg-gray-100 text-gray-500'}`}>
-              {rows.length} to review
+            <span className={`text-sm font-black px-3 py-1.5 rounded-full whitespace-nowrap ${waiting > 0 ? 'bg-yellow-100 text-yellow-700' : 'bg-gray-100 text-gray-500'}`}>
+              {waiting.toLocaleString()} to review
             </span>
           )}
         </div>
       </div>
+
+      {!loading && rows.length > 0 && (
+        <LoadedCountBar
+          loaded={rows.length}
+          total={total}
+          done={done}
+          loadingMore={loadingMore}
+          onLoadMore={() => loadMore()}
+          onLoadAll={() => loadMore({ all: true })}
+          noun="questions"
+          pageSize={QUEUE_LIMIT}
+        />
+      )}
+
+      {!loading && rows.length > 0 && (
+        <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Show">
+          {QUEUE_FILTERS.map(f => (
+            <button
+              key={f.value}
+              type="button"
+              onClick={() => setFilter(f.value)}
+              aria-pressed={filter === f.value}
+              className={`text-xs font-bold px-3 py-1.5 rounded-full border whitespace-nowrap ${
+                filter === f.value ? 'bg-gray-800 text-white border-gray-800' : 'bg-white text-gray-600 border-gray-200 hover:bg-gray-50'
+              }`}
+            >
+              {f.label} ({counts[f.value].toLocaleString()})
+            </button>
+          ))}
+          {counts.no_topic > 0 && (
+            <span className="text-xs text-gray-500">
+              {counts.no_topic.toLocaleString()} of the loaded questions have no topic, which lowers Qix's curriculum score.
+            </span>
+          )}
+        </div>
+      )}
 
       {loading ? (
         <div className="space-y-3">{Array.from({ length: 3 }).map((_, i) => <Skeleton key={i} height={180} className="!rounded-2xl" />)}</div>
@@ -291,9 +373,15 @@ export default function QuestionReviewQueue() {
           <p className="theme-text-muted text-sm mt-1">No questions waiting for review.</p>
         </div>
       ) : (
-        <div className="space-y-3">
-          {rows.map(row => <ReviewCard key={row.id} row={row} busy={busy} onAction={handleAction} />)}
-        </div>
+        shown.length === 0 ? (
+          <div className="theme-card border theme-border rounded-2xl py-10 text-center text-sm theme-text-muted">
+            None of the loaded questions match this filter.
+          </div>
+        ) : (
+          <div className="space-y-3">
+            {shown.map(row => <ReviewCard key={row.id} row={row} busy={busy} onAction={handleAction} />)}
+          </div>
+        )
       )}
     </div>
   )

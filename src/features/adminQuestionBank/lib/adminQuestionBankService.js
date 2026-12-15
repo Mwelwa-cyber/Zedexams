@@ -8,32 +8,62 @@
 
 import {
   collection, query, where, limit, getDocs, doc, getDoc, updateDoc,
-  serverTimestamp, increment, writeBatch,
+  serverTimestamp, increment, writeBatch, orderBy, startAfter, documentId,
+  getCountFromServer,
 } from 'firebase/firestore'
 import { db } from '../../../firebase/config'
 import { parseBankQuestion, bumpQuestionUsage } from '../../../utils/questionBankService'
 import { bankPreview, REVIEW_STATUS } from '../../../utils/questionBankCore.js'
 
-const QUEUE_LIMIT = 200
+export const QUEUE_LIMIT = 200
+const QUEUE_STATUSES = ['needs_admin', 'duplicate']
+
+function queueQuery(...rest) {
+  return query(
+    collection(db, 'questionBank'),
+    where('reviewStatus', 'in', QUEUE_STATUSES),
+    ...rest,
+  )
+}
 
 /**
- * Load the review queue: questions the AI sent to a human (needs_admin) plus
- * detected duplicates (which an admin can confirm-merge or override). Sorted
- * newest-first client-side to avoid a composite index.
+ * Load one page of the review queue: questions the AI sent to a human
+ * (needs_admin) plus detected duplicates (which an admin can confirm-merge or
+ * override). Paged by document id, which needs no composite index; pass the
+ * `cursor` a page returned to get the next one. Each page is sorted
+ * newest-first client-side.
+ *
+ * The page used to stop here with no way on, and its badge counted only what
+ * it had loaded, so "200 to review" was the page size, not the queue.
  */
-export async function loadReviewQueue() {
+export async function loadReviewQueue({ cursor = null, pageSize = QUEUE_LIMIT } = {}) {
   try {
-    const snap = await getDocs(query(
-      collection(db, 'questionBank'),
-      where('reviewStatus', 'in', ['needs_admin', 'duplicate']),
-      limit(QUEUE_LIMIT),
-    ))
+    const parts = [orderBy(documentId())]
+    if (cursor) parts.push(startAfter(cursor))
+    parts.push(limit(pageSize))
+    const snap = await getDocs(queueQuery(...parts))
     const rows = snap.docs.map(d => ({ id: d.id, ...d.data() }))
     rows.sort((a, b) => (b.updatedAt?.seconds ?? 0) - (a.updatedAt?.seconds ?? 0))
-    return { rows, error: null }
+    return {
+      rows,
+      error: null,
+      cursor: snap.docs.length ? snap.docs[snap.docs.length - 1].id : cursor,
+      done: snap.docs.length < pageSize,
+    }
   } catch (err) {
     console.error('loadReviewQueue failed', err)
-    return { rows: [], error: err?.message || 'Could not load the review queue.' }
+    return { rows: [], error: err?.message || 'Could not load the review queue.', cursor, done: true }
+  }
+}
+
+/** How many questions are waiting in all (one aggregate read), or null if it can't be counted. */
+export async function countReviewQueue() {
+  try {
+    const snap = await getCountFromServer(queueQuery())
+    return snap.data().count
+  } catch (err) {
+    console.warn('countReviewQueue failed', err)
+    return null
   }
 }
 

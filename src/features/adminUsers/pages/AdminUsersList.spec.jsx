@@ -235,7 +235,7 @@ describe('AdminUsersList', () => {
   it('adds the sign-in times to the CSV', () => {
     h.signIns = { new: { lastSignInAt: Date.parse('2026-12-14T08:00:00Z'), lastActiveAt: null } }
     renderList()
-    fireEvent.click(screen.getByText('Export CSV'))
+    fireEvent.click(screen.getByRole('button', { name: /Export CSV/ }))
     const rows = h.download.mock.calls[0][1]
     expect(rows.find((r) => r.id === 'new').lastSignedIn).toBe('2026-12-14T08:00:00.000Z')
   })

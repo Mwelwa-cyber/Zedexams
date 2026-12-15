@@ -21,14 +21,56 @@
  */
 
 import {
-  collection, doc, deleteDoc, getDocs, limit, orderBy, query,
-  serverTimestamp, updateDoc,
+  collection, doc, deleteDoc, getCountFromServer, getDocs, limit, orderBy, query,
+  serverTimestamp, startAfter, updateDoc,
 } from 'firebase/firestore'
 import { db } from '../firebase/config'
 import { loadUserDirectory } from './adminUserDirectory'
 import { isUnresolvedFailure, ownerDisplay, summarizeGenerationRows } from './generationsSummary'
 
-const PAGE_SIZE = 200
+export const PAGE_SIZE = 200
+
+function loadError(err) {
+  return new Error(
+    err?.code === 'failed-precondition' ?
+      'The generations index is still being built. Try again in a minute.' :
+      'Could not load generations. Check admin permissions.',
+  )
+}
+
+/**
+ * One page of generations, newest first. Pass the `cursor` a page returned to
+ * get the next one. `done` is true once a page comes back short, so the
+ * admin list can offer "Load more" instead of stopping at the first 200.
+ */
+export async function listGenerationsPage({ cursor = null, pageSize = PAGE_SIZE } = {}) {
+  const parts = [orderBy('createdAt', 'desc')]
+  if (cursor) parts.push(startAfter(cursor))
+  parts.push(limit(pageSize))
+  let snap
+  try {
+    snap = await getDocs(query(collection(db, 'aiGenerations'), ...parts))
+  } catch (err) {
+    console.error('listGenerationsPage failed', err)
+    throw loadError(err)
+  }
+  return {
+    rows: snap.docs.map((d) => ({ id: d.id, ...d.data() })),
+    cursor: snap.docs.length ? snap.docs[snap.docs.length - 1] : cursor,
+    done: snap.docs.length < pageSize,
+  }
+}
+
+/** How many generations there are in all (one aggregate read), or null if it can't be counted. */
+export async function countGenerations() {
+  try {
+    const snap = await getCountFromServer(collection(db, 'aiGenerations'))
+    return snap.data().count
+  } catch (err) {
+    console.warn('countGenerations failed', err)
+    return null
+  }
+}
 
 /**
  * List generations, newest first, optionally filtered.
@@ -47,11 +89,7 @@ export async function listAllGenerations(opts = {}) {
     snap = await getDocs(q)
   } catch (err) {
     console.error('listAllGenerations failed', err)
-    throw new Error(
-      err?.code === 'failed-precondition' ?
-        'The generations index is still being built. Try again in a minute.' :
-        'Could not load generations. Check admin permissions.',
-    )
+    throw loadError(err)
   }
 
   const rows = snap.docs.map((d) => ({ id: d.id, ...d.data() }))
@@ -145,7 +183,7 @@ export function exportGenerationsCsv(rows, filename = 'zedexams-generations.csv'
   if (!rows?.length) return
 
   const headers = [
-    'id', 'tool', 'status', 'ownerUid',
+    'id', 'tool', 'status', 'ownerUid', 'teacher', 'teacherEmail',
     'grade', 'subject', 'topic', 'subtopic',
     'modelUsed', 'promptVersion', 'kbVersion',
     'tokensIn', 'tokensOut', 'costUsdCents',
@@ -159,12 +197,17 @@ export function exportGenerationsCsv(rows, filename = 'zedexams-generations.csv'
     return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s
   }
 
+  // A row may carry `display` — what the admin table shows for it (grade,
+  // topic and teacher read from wherever that tool keeps them) — so the CSV
+  // matches the screen. Without it, the raw inputs are used as before.
   const flatten = (r) => ({
     ...r,
-    grade: r.inputs?.grade || '',
-    subject: r.inputs?.subject || '',
-    topic: r.inputs?.topic || '',
-    subtopic: r.inputs?.subtopic || '',
+    teacher: r.display?.teacher || '',
+    teacherEmail: r.display?.teacherEmail || '',
+    grade: r.display?.grade || r.inputs?.grade || '',
+    subject: r.display?.subject || r.inputs?.subject || '',
+    topic: r.display?.topic || r.inputs?.topic || '',
+    subtopic: r.display?.subtopic || r.inputs?.subtopic || '',
   })
 
   const lines = [
@@ -210,6 +253,7 @@ export const STATUS_COLOURS = {
 
 export const TOOL_META = {
   lesson_plan:    { label: 'Lesson Plan',     icon: '✨' },
+  lesson_plan_studio: { label: 'Lesson Plan Studio', icon: '🧑‍🏫' },
   scheme_of_work: { label: 'Scheme of Work',  icon: '🗓️' },
   worksheet:      { label: 'Worksheet',       icon: '📝' },
   flashcards:     { label: 'Flashcards',      icon: '🎴' },
