@@ -665,51 +665,49 @@
    pages) is never wrapped or moved. The colours are set together so the
    word stays readable in every theme. */
 ::highlight(zx-read-along) { background-color: #ffe27a; color: #1d1f3a; }
-.lhx-listen-btn {
-  display: flex; align-items: center; justify-content: flex-start; gap: 14px;
-  margin-top: 12px; min-height: 68px; padding: 10px 16px; text-align: left;
+/* Listen is an on/off switch. Off: a white card with a purple outline
+   and the knob on the left. On: the card fills purple and the knob slides
+   right. The words beside it change with it. */
+.lhx-listen-switch { display: flex; flex-direction: column; gap: 8px; margin: 12px 0 10px; }
+.lhx-listen-toggle {
+  display: flex; align-items: center; gap: 12px; width: 100%; min-height: 72px;
+  padding: 10px 14px; border-radius: 18px; text-align: left; cursor: pointer;
+  font: inherit; background: var(--lhx-card); color: var(--lhx-indigo2);
+  border: 2px solid var(--lhx-indigo2); box-shadow: 0 4px 14px rgba(43, 45, 81, 0.12);
+  transition: background 0.2s, color 0.2s;
 }
-/* Off: a full-width white bar with a purple outline and a big speaker,
-   so it is easy to spot; on is the filled purple bar below. */
-.lhx .lhx-listen-btn.lhx-btn-soft {
-  background: var(--lhx-card); color: var(--lhx-indigo2);
-  border: 2px solid var(--lhx-indigo2); border-radius: 18px;
-  box-shadow: 0 4px 14px rgba(43, 45, 81, 0.12);
-}
-.lhx-listen-btn .lhx-listen-icon {
-  font-size: 26px; width: 46px; height: 46px; flex-shrink: 0;
+.lhx-listen-toggle .lhx-listen-icon {
+  font-size: 24px; width: 46px; height: 46px; flex-shrink: 0;
   display: grid; place-items: center; border-radius: 50%;
-  background: var(--lhx-indigo2); color: var(--lhx-on-brand);
+  background: var(--lhx-indigo2); color: var(--lhx-on-brand); transition: background 0.2s;
 }
-.lhx-listen-btn .lhx-listen-text b { font-size: 17px; }
-.lhx-listen-btn .lhx-listen-text small { font-size: 12.5px; color: var(--lhx-muted); opacity: 1; }
-.lhx-listen-icon { font-size: 20px; line-height: 1; }
-/* Coming back part-way: "Listen on" from their section, and beside it a
-   way back to the start. */
-.lhx-listen-pair { display: flex; flex-direction: column; gap: 8px; margin-top: 12px; }
-.lhx-listen-pair .lhx-listen-btn { margin-top: 0; }
-.lhx-listen-top { align-self: flex-start; min-height: 40px; font-size: 13px; line-height: 1.2; padding: 6px 14px; }
-.lhx-note-hint.lhx-listen-tip { margin: 8px 0 8px; font-weight: 700; color: var(--lhx-muted); }
-.lhx-listen-state {
-  display: inline-block; margin-left: 8px; padding: 1px 7px; border-radius: 999px;
-  font-size: 10.5px; letter-spacing: 0.06em; vertical-align: 2px;
-  background: var(--lhx-track); color: var(--lhx-muted);
+.lhx-listen-toggle .lhx-listen-text { flex: 1; min-width: 0; }
+.lhx-listen-toggle .lhx-listen-text b { font-size: 17px; }
+.lhx-listen-toggle .lhx-listen-text small { font-size: 12.5px; color: var(--lhx-muted); opacity: 1; }
+.lhx-lsw {
+  position: relative; flex-shrink: 0; width: 76px; height: 38px; border-radius: 999px;
+  background: #c9cbe0; transition: background 0.2s;
 }
-/* Listening is on: a filled bar where the Listen button was, so on and
-   off look nothing alike. */
-.lhx-listen-on {
-  display: flex; align-items: center; gap: 10px; margin: 10px 0 8px;
-  padding: 10px 12px; border-radius: 16px;
+.lhx-lsw i {
+  position: absolute; top: 4px; left: 4px; width: 30px; height: 30px; border-radius: 50%;
+  background: #fff; box-shadow: 0 2px 6px rgba(0, 0, 0, 0.25); transition: transform 0.2s;
+}
+.lhx-lsw-word {
+  position: absolute; top: 0; bottom: 0; right: 10px; display: grid; place-items: center;
+  font-size: 12px; font-weight: 900; letter-spacing: 0.05em; color: #4a4d6e;
+}
+.lhx-listen-switch.is-on .lhx-listen-toggle {
   background: var(--lhx-indigo2); color: var(--lhx-on-brand);
   box-shadow: 0 0 0 3px rgba(108, 99, 255, 0.25);
 }
-.lhx-listen-on .lhx-listen-icon { font-size: 20px; }
-.lhx-listen-on .lhx-listen-text { flex: 1; min-width: 0; }
-.lhx-listen-on .lhx-listen-text small { opacity: 0.9; }
-.lhx-listen-off {
-  flex-shrink: 0; min-height: 40px; padding: 6px 14px; border-radius: 999px; border: 0;
-  background: var(--lhx-card); color: var(--lhx-ink); font: inherit; font-weight: 900; font-size: 13px; cursor: pointer;
-}
+.lhx-listen-switch.is-on .lhx-listen-icon { background: rgba(255, 255, 255, 0.2); }
+.lhx-listen-switch.is-on .lhx-listen-text small { color: var(--lhx-on-brand); opacity: 0.9; }
+.lhx-listen-switch.is-on .lhx-lsw { background: #34c759; }
+.lhx-listen-switch.is-on .lhx-lsw i { transform: translateX(38px); }
+.lhx-listen-switch.is-on .lhx-lsw-word { right: auto; left: 10px; color: #fff; }
+.lhx-listen-icon { font-size: 20px; line-height: 1; }
+.lhx-listen-top { align-self: flex-start; min-height: 40px; font-size: 13px; line-height: 1.2; padding: 6px 14px; }
+.lhx-note-hint.lhx-listen-tip { margin: 8px 0 8px; font-weight: 700; color: var(--lhx-muted); }
 .lhx-listen-text { display: flex; flex-direction: column; line-height: 1.2; }
 .lhx-listen-text small { font-weight: 700; font-size: 12px; opacity: 0.8; }
 /* The page's inline bottom padding is set by the engine; the player bar

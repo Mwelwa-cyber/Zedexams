@@ -431,36 +431,46 @@ export default function ReadAlong({ reading, getRoots, onMissing, onLeaveCard, s
         hidden
       />
 
-      {!open && (
-        <>
-          <div className={resumeLabel ? 'lhx-listen-pair' : undefined}>
-            <button type="button" className="lhx-btn lhx-btn-soft lhx-btn-block lhx-listen-btn" onClick={play} data-testid="listen-btn">
-              <span className="lhx-listen-icon" aria-hidden="true">🔊</span>
-              <span className="lhx-listen-text">
-                <b>{resumeLabel ? 'Carry on listening' : `Tap to listen with ${reading.voice || 'the reading'}`}<span className="lhx-listen-state">OFF</span></b>
+      <div className={`lhx-listen-switch${open ? ' is-on' : ''}`} data-testid={open ? 'listen-on' : undefined}>
+        <button
+          type="button"
+          role="switch"
+          aria-checked={open}
+          className="lhx-listen-toggle"
+          onClick={open ? close : play}
+          data-testid={open ? 'listen-off' : 'listen-btn'}
+        >
+          <span className="lhx-listen-icon" aria-hidden="true">{open ? '🔊' : '🔈'}</span>
+          <span className="lhx-listen-text">
+            {open ? (
+              <>
+                <b>Listening is ON</b>
+                <small>Tap any word to hear {reading.voice || 'the reading'} from there</small>
+              </>
+            ) : (
+              <>
+                <b>{resumeLabel ? 'Carry on listening' : `Listen with ${reading.voice || 'the reading'}`}</b>
                 {resumeLabel ? <small>From: {resumeLabel}</small> : sub && <small>{sub}</small>}
-              </span>
-            </button>
-            {resumeLabel && (
-              <button type="button" className="lhx-btn lhx-btn-soft lhx-listen-top" onClick={playFromTop} data-testid="listen-top">
-                ↺ Start from the beginning
-              </button>
+              </>
             )}
-          </div>
-          <p className="lhx-note-hint lhx-listen-tip">Press Listen, then tap any word to hear {reading.voice || 'the reading'} read from there.</p>
-        </>
+          </span>
+          <span className="lhx-lsw" aria-hidden="true">
+            <span className="lhx-lsw-word">{open ? 'ON' : 'OFF'}</span>
+            <i />
+          </span>
+        </button>
+        {!open && resumeLabel && (
+          <button type="button" className="lhx-btn lhx-btn-soft lhx-listen-top" onClick={playFromTop} data-testid="listen-top">
+            ↺ Start from the beginning
+          </button>
+        )}
+      </div>
+      {!open && (
+        <p className="lhx-note-hint lhx-listen-tip">Switch listening on, then tap any word to hear {reading.voice || 'the reading'} read from there.</p>
       )}
 
       {open && (
         <>
-          <div className="lhx-listen-on" data-testid="listen-on">
-            <span className="lhx-listen-icon" aria-hidden="true">🔊</span>
-            <span className="lhx-listen-text">
-              <b>Listening is ON</b>
-              <small>Tap any word to hear {reading.voice || 'the reading'} from there</small>
-            </span>
-            <button type="button" className="lhx-listen-off" onClick={close} data-testid="listen-off">Turn off</button>
-          </div>
           <div className="lhx-listen-bar" role="region" aria-label="Note reading" data-testid="listen-bar">
             <div
               className="lhx-listen-track"
