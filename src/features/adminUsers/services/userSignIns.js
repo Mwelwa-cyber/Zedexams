@@ -27,13 +27,23 @@ export async function fetchUserSignIns(uids = []) {
   const out = {}
   const list = [...new Set(uids.filter(Boolean))]
   for (let i = 0; i < list.length; i += SIGN_IN_BATCH) {
-    const batch = list.slice(i, i + SIGN_IN_BATCH)
-    const res = await getCallable()({ uids: batch })
-    const { signIns = {}, missing = [] } = res?.data || {}
-    for (const uid of batch) {
-      if (signIns[uid]) out[uid] = signIns[uid]
-      else if (missing.includes(uid)) out[uid] = { lastSignInAt: null, lastActiveAt: null, missing: true }
-    }
+    Object.assign(out, await fetchUserSignInBatch(list.slice(i, i + SIGN_IN_BATCH)))
+  }
+  return out
+}
+
+/**
+ * One call's worth (at most SIGN_IN_BATCH uids). The admin list asks batch
+ * by batch so each page of rows fills in as soon as its own answer arrives.
+ */
+export async function fetchUserSignInBatch(batch = []) {
+  const out = {}
+  if (!batch.length) return out
+  const res = await getCallable()({ uids: batch })
+  const { signIns = {}, missing = [] } = res?.data || {}
+  for (const uid of batch) {
+    if (signIns[uid]) out[uid] = signIns[uid]
+    else if (missing.includes(uid)) out[uid] = { lastSignInAt: null, lastActiveAt: null, missing: true }
   }
   return out
 }

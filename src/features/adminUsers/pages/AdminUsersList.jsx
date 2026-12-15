@@ -39,12 +39,12 @@ function fmtDate(ts) {
  * keeps an old date there. So when the app was used later than that, a
  * second line says when ("Used today, 06:00").
  */
-function SignInCell({ entry, loading }) {
+function SignInCell({ entry, loading, failed }) {
   const label = <span className="admin-users-cell-label">Last signed in: </span>
   if (!entry) {
     return (
       <div data-col="signin" className="text-xs theme-text-muted whitespace-nowrap">
-        {label}{loading ? '…' : '—'}
+        {label}{loading ? 'Loading…' : failed ? 'Not loaded' : '—'}
       </div>
     )
   }
@@ -205,8 +205,10 @@ export default function AdminUsersList({ defaultRole = 'all' }) {
       />
 
       <Card variant="flat" size="md">
-        <div className="flex flex-col md:flex-row md:items-center gap-3">
-          <div className="flex-1 relative">
+        {/* Wraps instead of overflowing: with the admin sidebar open, five
+            controls on one row pushed Export CSV out past the card's edge. */}
+        <div className="flex flex-wrap items-center gap-3">
+          <div className="flex-1 min-w-[12rem] relative">
             <Icon as={Search} size="sm" className="absolute left-3 top-1/2 -translate-y-1/2 theme-text-muted" />
             <input
               type="text"
@@ -260,11 +262,12 @@ export default function AdminUsersList({ defaultRole = 'all' }) {
           <Button
             variant="secondary"
             size="md"
+            className="shrink-0 whitespace-nowrap"
             onClick={() => downloadCSV(csvFilename(defaultRole), userCsvRows(filtered, signIns))}
             disabled={!filtered.length}
             leadingIcon={<Icon as={Download} size="sm" />}
           >
-            Export CSV
+            Export CSV ({filtered.length})
           </Button>
         </div>
       </Card>
@@ -281,8 +284,17 @@ export default function AdminUsersList({ defaultRole = 'all' }) {
       />
 
       {signInState.error && (
-        <p className="text-xs font-bold text-amber-700">
-          Could not load sign-in times right now. The rest of the list is up to date.
+        <p className="text-xs font-bold text-amber-700 flex flex-wrap items-center gap-2">
+          <span>Could not load sign-in times right now. The rest of the list is up to date.</span>
+          {signInState.retry && (
+            <button
+              type="button"
+              onClick={signInState.retry}
+              className="rounded-lg bg-amber-100 hover:bg-amber-200 px-2 py-0.5 text-amber-800"
+            >
+              Try again
+            </button>
+          )}
         </p>
       )}
 
@@ -346,7 +358,11 @@ export default function AdminUsersList({ defaultRole = 'all' }) {
                 <div data-col="grade" className="text-sm theme-text-muted whitespace-nowrap">{u.grade ? `G${u.grade}` : '—'}</div>
                 <div data-col="status"><UserStatusBadge status={status} /></div>
                 <div data-col="joined" className="text-xs theme-text-muted whitespace-nowrap">{fmtDate(u.createdAt)}</div>
-                <SignInCell entry={signIns[u.id]} loading={signInState.loading} />
+                <SignInCell
+                  entry={signIns[u.id]}
+                  loading={signInState.pending ? signInState.pending.has(u.id) : signInState.loading}
+                  failed={Boolean(signInState.error)}
+                />
                 <div data-col="actions" className="flex flex-wrap items-center gap-2">
                   <Link
                     to={`/admin/users/${u.id}`}

@@ -43,13 +43,21 @@ function StatCard({ icon, label, value, color = 'green', loading, hint }) {
         {loading ? <Skeleton height={20} width={40} /> : value}
       </div>
       <div className="text-xs font-bold mt-0.5" style={{ color: 'inherit' }}>{label}</div>
-      {hint && <div className="text-xs text-gray-500 mt-0.5 truncate">{hint}</div>}
+      {/* Wraps rather than truncating: "Avg < 50% (min 2 attempts)" was cut
+          to "Avg < 50% (…" on the narrow six-card row. */}
+      {hint && <div className="text-xs text-gray-500 mt-0.5 leading-snug break-words">{hint}</div>}
     </div>
   )
 }
 
 function Pill({ children, color }) {
-  return <span className={`text-xs font-bold px-2 py-0.5 rounded-full ${color}`}>{children}</span>
+  return <span className={`inline-block whitespace-nowrap text-xs font-bold px-2 py-0.5 rounded-full ${color}`}>{children}</span>
+}
+
+// A learner who signed up (often with Google) but has not finished the setup
+// wizard has no `grade` on their profile yet — the wizard asks for it.
+function hasGrade(l) {
+  return l.grade !== null && l.grade !== undefined && String(l.grade).trim() !== ''
 }
 
 function fmtDate(ts) {
@@ -143,6 +151,7 @@ export default function AdminLearners() {
     const totalTests    = results.length
     const activeIds     = new Set(results.map(r => r.userId))
     const inactive      = learners.filter(l => !activeIds.has(l.id)).length
+    const noGrade       = learners.filter(l => !hasGrade(l)).length
 
     // Most attempted subject
     const subjectCounts = {}
@@ -171,6 +180,7 @@ export default function AdminLearners() {
         ? `${topScorer.learner.displayName || 'Learner'} — ${topScorer.agg.avg}%`
         : '—',
       struggling,
+      noGrade,
     }
   }, [learners, results, perLearner])
 
@@ -178,7 +188,8 @@ export default function AdminLearners() {
   const filtered = useMemo(() => {
     const q = debouncedSearch.trim().toLowerCase()
     const rows = learners.filter(l => {
-      if (gradeF && String(l.grade) !== gradeF) return false
+      if (gradeF === 'none') { if (hasGrade(l)) return false }
+      else if (gradeF && String(l.grade) !== gradeF) return false
       if (statusF === 'premium' && !(l.isPremium || l.premium)) return false
       if (statusF === 'free'    && (l.isPremium || l.premium))  return false
       if (statusF === 'active'  && !perLearner[l.id]?.count)     return false
@@ -297,12 +308,15 @@ export default function AdminLearners() {
 
       {/* Summary cards */}
       <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
-        <StatCard icon="👥" label="Total Learners"   value={summary.totalLearners}        color="green"  loading={loading} hint={!done ? 'Loaded so far' : undefined} />
+        <StatCard
+          icon="👥" label="Total Learners" value={summary.totalLearners} color="green" loading={loading}
+          hint={[!done ? 'Loaded so far' : '', summary.noGrade ? `${summary.noGrade} with no grade yet` : ''].filter(Boolean).join(' · ') || undefined}
+        />
         <StatCard icon="📝" label="Tests Written"    value={summary.totalTests}           color="blue"   loading={loading} />
         <StatCard icon="🔥" label="Most Attempted"   value={summary.mostAttempted}        color="orange" loading={loading} />
         <StatCard icon="🏆" label="Top Scorer"       value={summary.topScorer}            color="purple" loading={loading} />
         <StatCard icon="📭" label="No Tests Yet"     value={summary.inactive}             color="yellow" loading={loading} />
-        <StatCard icon="⚠️" label="Below Expected"   value={summary.struggling}           color="red"    loading={loading} hint="Avg < 50% (min 2 attempts)" />
+        <StatCard icon="⚠️" label="Below Expected"   value={summary.struggling}           color="red"    loading={loading} hint="Average under 50%, 2+ tests" />
       </div>
 
       {/* Filter bar */}
@@ -327,6 +341,7 @@ export default function AdminLearners() {
           >
             <option value="">All Grades</option>
             {GRADES.map(g => <option key={g} value={g}>Grade {g}</option>)}
+            <option value="none">No grade yet</option>
           </select>
           <select
             value={statusF}
@@ -419,7 +434,9 @@ export default function AdminLearners() {
                           </div>
                         </td>
                         <td className="px-4 py-3">
-                          {l.grade ? <Pill color="bg-green-100 text-green-700">Grade {l.grade}</Pill> : <span className="text-gray-400 text-xs">—</span>}
+                          {hasGrade(l)
+                            ? <Pill color="bg-green-100 text-green-700">Grade {l.grade}</Pill>
+                            : <span className="text-gray-400 text-xs whitespace-nowrap" title="Has not picked a grade in the setup steps yet">Not set</span>}
                         </td>
                         <td className="px-4 py-3 text-gray-600 text-xs">{fmtDate(l.createdAt)}</td>
                         <td className="px-4 py-3">
