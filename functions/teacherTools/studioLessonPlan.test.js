@@ -237,6 +237,11 @@ const baseArgs = (overrides = {}) => ({
     genDocs[IDK] && genDocs[IDK].tool === "lesson_plan_studio" && genDocs[IDK].status === "complete");
   ok("the keyed row stores the plan text for resume",
     genDocs[IDK].output && typeof genDocs[IDK].output.text === "string");
+  ok("the keyed row records what the plan was for (grade, subject, topic, term)",
+    genDocs[IDK].inputs && genDocs[IDK].inputs.grade === "Grade 5" &&
+    genDocs[IDK].inputs.subject === "integrated_science" &&
+    genDocs[IDK].inputs.topic === "Matter" && genDocs[IDK].inputs.subtopic === "States" &&
+    genDocs[IDK].inputs.term === "1" && !("week" in genDocs[IDK].inputs));
 
   // Grounding: KB block + teacher-plan block BOTH passed, composed KB-first.
   resetMocks();

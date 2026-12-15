@@ -386,6 +386,10 @@ async function runStudioLessonPlan({uid, systemPrompt, userPrompt, context, apiK
     ownerUid: uid,
     tool: "lesson_plan_studio",
     status: "complete",
+    // What the plan was for, in the same `inputs` shape the other tools
+    // write, so the admin Generations list (and anything else reading
+    // aiGenerations) can show its grade and topic without parsing the plan.
+    inputs: studioInputs(ctx, {grade, subject, topic, subtopic}),
     output: {text, kbWarning},
     modelUsed: (response && response.model) || DEFAULT_MODEL,
     tokensIn: Number(response && response.usage && response.usage.inputTokens || 0),
@@ -410,6 +414,25 @@ async function runStudioLessonPlan({uid, systemPrompt, userPrompt, context, apiK
     // knowledge" notice the schema-based generator shows. Null when grounded.
     kbWarning,
   };
+}
+
+/**
+ * The studio's selection as an aiGenerations `inputs` map: short strings
+ * only, and no undefined values (Firestore rejects them).
+ */
+function studioInputs(ctx, picked) {
+  const out = {};
+  const put = (key, value, max) => {
+    if (typeof value === "number" && Number.isFinite(value)) out[key] = value;
+    else if (typeof value === "string" && value.trim()) out[key] = value.trim().slice(0, max);
+  };
+  put("grade", picked.grade, 40);
+  put("subject", picked.subject, 80);
+  put("topic", picked.topic, 200);
+  put("subtopic", picked.subtopic, 200);
+  put("term", ctx && ctx.term, 10);
+  put("week", ctx && ctx.week, 10);
+  return out;
 }
 
 function createStudioGenerateLessonPlan(anthropicApiKeySecret) {
