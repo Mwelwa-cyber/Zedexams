@@ -7,7 +7,8 @@
  *   • a topic with no guide yet says so and shows the note, rather than an
  *     empty guide;
  *   • only reader-format notes are listed (the learner hub's rule), in
- *     topic order;
+ *     topic order, plus a teacher-only topic for each held guide (its note
+ *     is not in the reader format), marked as not open to learners;
  *   • the note's practice quiz is offered to teachers as printable PDFs
  *     (TeacherQuizTools), never as the learner's timed "Take the quiz" link;
  *   • the Page picker (Plain / Lines / Squares) starts on Lines and sets the
@@ -109,6 +110,23 @@ describe('TeacherNotesGuides', () => {
     // accessible name, which is the whole title.
     expect(within(nav).getByRole('button', { name: /^1\.1 What is Democracy\?/ })).toBeTruthy()
     expect(within(nav).queryByRole('button', { name: /Old flat note/ })).toBeNull()
+  })
+
+  it('lists a held guide\'s topic, says learners cannot open it, and does not open on it', async () => {
+    renderPage()
+    await screen.findByText('Rule by the people')
+    fireEvent.click(screen.getByRole('button', { name: 'Integrated Science' }))
+    const nav = await screen.findByRole('navigation', { name: 'Topics' })
+    fireEvent.click(within(nav).getByRole('button', { name: /^5\.3 Lightning, with Teacher's Guide, not open to learners yet$/ }))
+    expect(await screen.findByRole('heading', { name: '5.3 Lightning' })).toBeTruthy()
+    expect(screen.getByRole('note').textContent).toMatch(/Learners can't open this note/)
+    expect(screen.getByRole('tab', { name: 'Teacher\'s Guide' }).getAttribute('aria-selected')).toBe('true')
+    expect(screen.getByRole('button', { name: 'Read the first version of the note' })).toBeTruthy()
+    // The first version of the note, from the bundle, with no quiz button.
+    fireEvent.click(screen.getByRole('tab', { name: 'Learner Notes' }))
+    expect(screen.getAllByText(/lightning arrester/i).length).toBeGreaterThan(0)
+    expect(screen.queryByRole('button', { name: 'Download quiz (PDF)' })).toBeNull()
+    expect(screen.queryByRole('link', { name: /Take the/ })).toBeNull()
   })
 
   it('says the guide is coming when a topic has none', async () => {

@@ -12,6 +12,10 @@
  * exercise-book sheets and each line of their text sits on a rule
  * (teacherGuides.css, `.tng-guide[data-paper]`); plain is the page as it was.
  *
+ * `learnerReady` is false for a held guide (teacherGuides.js HELD_GUIDES):
+ * its note is not open to learners yet, so the note button names the first
+ * version of the note and the quiz line does not offer a quiz learners have.
+ *
  * Read-only: the guide comes from teacherGuides.js and nothing is written.
  */
 import { useState } from 'react'
@@ -143,7 +147,7 @@ function Answers({ answers }) {
 
 const PAPERS = ['plain', 'lines', 'squares']
 
-export default function TeacherGuideView({ guide, endQuiz = null, onOpenNote, paper = 'plain' }) {
+export default function TeacherGuideView({ guide, endQuiz = null, onOpenNote, paper = 'plain', learnerReady = true }) {
   const [view, setView] = useState(0) // a period index, or 'answers'
   const { periods, minutes } = guideTiming(guide)
   const plan = guide?.periods || []
@@ -230,9 +234,15 @@ export default function TeacherGuideView({ guide, endQuiz = null, onOpenNote, pa
 
         <div className="tng-card flex flex-col gap-2.5 p-5">
           <h2 className="text-base font-bold">On ZedExams</h2>
-          <button type="button" className="tng-btn" onClick={onOpenNote}>Read the learner note</button>
+          <button type="button" className="tng-btn" onClick={onOpenNote}>
+            {learnerReady ? 'Read the learner note' : 'Read the first version of the note'}
+          </button>
           <Link to="/teacher/lesson-plans/new" className="tng-btn tng-btn-primary">Make a lesson plan</Link>
-          <p className="tng-muted text-[13px]">The practice quiz has {quizCount} questions. Its answers are under All answers.</p>
+          <p className="tng-muted text-[13px]">
+            {learnerReady
+              ? `The practice quiz has ${quizCount} questions. Its answers are under All answers.`
+              : `Learners can't take this topic's practice quiz on ZedExams yet. Its ${quizCount} answers are under All answers.`}
+          </p>
         </div>
 
         {endQuiz?.quizId ? <TeacherQuizTools quizId={endQuiz.quizId} quizTitle={endQuiz.quizTitle} /> : null}

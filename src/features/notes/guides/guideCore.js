@@ -4,12 +4,56 @@
  * No React and no Firebase here, so guideCore.spec.js can check every guide
  * and the topic ordering without mounting anything.
  */
-import { TEACHER_GUIDES } from './teacherGuides.js'
+import { TEACHER_GUIDES, HELD_GUIDES } from './teacherGuides.js'
 
 /** The guide written for a learner note, matched on the note's seedKey. */
 export function guideForNote(note, guides = TEACHER_GUIDES) {
   const key = note && typeof note.seedKey === 'string' ? note.seedKey : ''
   return (key && guides[key]) || null
+}
+
+/**
+ * Held guides (teacherGuides.js) go with notes that are not in the reader
+ * format, so no learner can open the note and it is not in Firestore. The
+ * teacher page still lists them, from the bundle's first version of the
+ * note, marked `learnerReady: false`.
+ */
+export const HELD_TOPIC_PREFIX = 'held:'
+
+/** The guide for a topic on the teacher page: live, or held for a held topic. */
+export function guideForTopic(note) {
+  return note?.learnerReady === false ? guideForNote(note, HELD_GUIDES) : guideForNote(note)
+}
+
+/** True when `grade` has any held guide (so the page needs the held notes). */
+export function gradeHasHeldGuides(grade, guides = HELD_GUIDES) {
+  return Object.values(guides).some((g) => String(g.grade) === String(grade))
+}
+
+/**
+ * The bundle notes a held guide goes with, in bundle order, as
+ * { seedKey, title, subject, grade, blocks }: what
+ * scripts/build-held-guide-notes.mjs writes to data/heldNotes.json.
+ */
+export function heldNotesFromBundle(seed, guides = HELD_GUIDES) {
+  return (seed?.notes || [])
+    .filter((n) => n && Object.prototype.hasOwnProperty.call(guides, n.seedKey))
+    .map(({ seedKey, title, subject, grade, blocks }) => ({ seedKey, title, subject, grade, blocks }))
+}
+
+/**
+ * The published notes for a grade plus a teacher-only topic for each held
+ * guide of that grade. A held topic is left out when a published note with
+ * the same seedKey is already listed (the note has been converted and its
+ * guide released), so a topic never shows twice.
+ */
+export function withHeldTopics(publishedNotes, heldNotes, grade, guides = HELD_GUIDES) {
+  const published = Array.isArray(publishedNotes) ? publishedNotes : []
+  const listed = new Set(published.map((n) => n?.seedKey).filter(Boolean))
+  const held = (Array.isArray(heldNotes) ? heldNotes : [])
+    .filter((n) => n && String(n.grade) === String(grade) && guides[n.seedKey] && !listed.has(n.seedKey))
+    .map((n) => ({ ...n, id: `${HELD_TOPIC_PREFIX}${n.seedKey}`, learnerReady: false }))
+  return [...published, ...held]
 }
 
 /**

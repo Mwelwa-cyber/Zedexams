@@ -20,6 +20,11 @@
  * same published notes the learner hub lists — reader-format notes for the
  * learner grades — and writes nothing.
  *
+ * Guides written for notes that are not in the reader format yet (HELD_GUIDES)
+ * are listed too, as teacher-only topics built from the bundle's first
+ * version of the note (guides/data/heldNotes.json, loaded only for a grade
+ * that has one). Learners cannot open those notes, and both tabs say so.
+ *
  * Lives in the notes feature rather than its own because the Learner Notes
  * tab IS the notes feature's reader; a separate feature would have to reach
  * into this one's internals for it.
@@ -35,7 +40,7 @@ import { useReadingPrefs } from '../reader/useReadingPrefs'
 import TeacherGuideView from '../guides/TeacherGuideView'
 import TeacherQuizTools from '../guides/TeacherQuizTools'
 import { endQuizOf } from '../lib/readingResume'
-import { groupNotesBySubject, guideForNote } from '../guides/guideCore'
+import { gradeHasHeldGuides, groupNotesBySubject, guideForTopic, withHeldTopics } from '../guides/guideCore'
 import { DARK_TEACHER_THEME_IDS } from '../../../contexts/teacherThemeCore'
 import { useTeacherThemeValue } from '../../../contexts/teacherThemeStore'
 import '../guides/teacherGuides.css'
@@ -44,6 +49,12 @@ import '../guides/teacherGuides.css'
 // teachers only (TEACHER_ONLY_NOTE_GRADES), lowest first. The page opens on the
 // highest learner grade.
 const GRADES = [...new Set([...TEACHER_ONLY_NOTE_GRADES, ...LEARNER_GRADES])].sort((a, b) => a - b).map(String)
+
+const loadHeldNotes = () => import('../guides/data/heldNotes.json')
+  .then((m) => m.default || [])
+  .catch(() => [])
+
+const NOT_FOR_LEARNERS = 'Learners can\'t open this note in ZedExams yet. It is still in its first, shorter form, so their notes list leaves it out. You can teach from the guide, and the first version of the note is under Learner Notes.'
 
 // "1.1 Conversation and Polite Requests" → ['1.1', 'Conversation and …'].
 // A title with no leading section number keeps its whole text.
@@ -56,19 +67,20 @@ function TopicList({ notes, selectedId, onPick }) {
   return (
     <nav aria-label="Topics" className="flex flex-col gap-0.5">
       {notes.map((note) => {
-        const ready = !!guideForNote(note)
+        const ready = !!guideForTopic(note)
+        const forLearners = note.learnerReady !== false
         const [num, name] = splitTopicTitle(note.title)
         return (
           <button
             key={note.id} type="button" className="tng-topic"
-            aria-label={note.title + (ready ? ', with Teacher\'s Guide' : '')}
+            aria-label={note.title + (ready ? ', with Teacher\'s Guide' : '') + (forLearners ? '' : ', not open to learners yet')}
             aria-current={note.id === selectedId ? 'true' : undefined}
             onClick={() => onPick(note.id)}
           >
             {num ? <span className="tng-topic-num">{num}</span> : null}
             <span className="tng-topic-name">
               {name}
-              {ready ? <span className="tng-topic-status">Teacher's Guide</span> : null}
+              {ready ? <span className="tng-topic-status">Teacher's Guide{forLearners ? '' : ' · not for learners yet'}</span> : null}
             </span>
           </button>
         )
@@ -114,10 +126,13 @@ export default function TeacherNotesGuides() {
   useEffect(() => {
     let live = true
     setState({ status: 'loading', notes: [] })
-    fetchLearnerNotes({ grade }).then((notes) => {
+    Promise.all([
+      fetchLearnerNotes({ grade }),
+      gradeHasHeldGuides(grade) ? loadHeldNotes() : [],
+    ]).then(([notes, heldNotes]) => {
       if (!live) return
       const readable = (notes || []).filter((n) => isReaderNote(n.blocks))
-      setState({ status: 'ready', notes: readable })
+      setState({ status: 'ready', notes: withHeldTopics(readable, heldNotes, grade) })
     }).catch(() => {
       // fetchLearnerNotes never throws; this only guards a future change.
       if (live) setState({ status: 'ready', notes: [] })
@@ -126,13 +141,21 @@ export default function TeacherNotesGuides() {
   }, [grade])
 
   const groups = useMemo(() => groupNotesBySubject(state.notes), [state.notes])
-  const group = groups.find((g) => g.subject === subject) || groups[0] || null
+  // Unless a subject or topic was picked, open on what learners can read.
+  const forLearners = (n) => n.learnerReady !== false
+  const group = groups.find((g) => g.subject === subject)
+    || groups.find((g) => g.notes.some(forLearners))
+    || groups[0]
+    || null
   const topics = group?.notes || []
   const selected = topics.find((n) => n.id === selectedId)
-    || topics.find((n) => guideForNote(n))
+    || topics.find((n) => forLearners(n) && guideForTopic(n))
+    || topics.find(forLearners)
+    || topics.find((n) => guideForTopic(n))
     || topics[0]
     || null
-  const guide = guideForNote(selected)
+  const guide = guideForTopic(selected)
+  const learnerReady = !selected || forLearners(selected)
   const endQuiz = useMemo(() => endQuizOf(selected?.blocks), [selected])
   const activeTab = guide ? tab : 'notes'
 
@@ -200,6 +223,10 @@ export default function TeacherNotesGuides() {
                 </div>
               </div>
 
+              {!learnerReady ? (
+                <div className="tng-box tng-box-warn mb-4" role="note">{NOT_FOR_LEARNERS}</div>
+              ) : null}
+
               <div className="mb-4 flex justify-end">
                 <PaperPicker value={page} onPick={(p) => setReadingPrefs({ page: p })} />
               </div>
@@ -208,6 +235,7 @@ export default function TeacherNotesGuides() {
                 {activeTab === 'guide' && guide ? (
                   <TeacherGuideView
                     key={selected.id} guide={guide} endQuiz={endQuiz} paper={page}
+                    learnerReady={learnerReady}
                     onOpenNote={() => setTab('notes')}
                   />
                 ) : (

@@ -13,7 +13,7 @@ import { readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { TEACHER_GUIDES, HELD_GUIDES } from '../src/features/notes/guides/teacherGuides.js'
-import { validateGuide, guideForNote } from '../src/features/notes/guides/guideCore.js'
+import { validateGuide, guideForNote, guideForTopic, heldNotesFromBundle } from '../src/features/notes/guides/guideCore.js'
 import { isReaderNote } from '../src/features/notes/reader/readerCore.js'
 
 const REPO = join(dirname(fileURLToPath(import.meta.url)), '..')
@@ -52,6 +52,14 @@ if (live.some((k) => held.includes(k))) bad('a guide is both live and held')
 if (live.length + held.length !== 70) bad(`expected 70 guides, found ${live.length + held.length}`)
 if (guideForNote({ seedKey: 'g7sci_ss_1_1' })?.title !== '1.1 What is Democracy?') bad('guideForNote misses a live guide')
 if (guideForNote({ seedKey: held[0] }) !== null) bad('guideForNote returns a held guide')
+
+// The teacher page shows held guides beside this copy of their notes.
+const heldNotes = JSON.parse(readFileSync(join(REPO, 'src/features/notes/guides/data/heldNotes.json'), 'utf8'))
+if (JSON.stringify(heldNotes) !== JSON.stringify(heldNotesFromBundle(seed, HELD_GUIDES))) {
+  bad('guides/data/heldNotes.json is out of date with the bundle or HELD_KEYS: run npm run sync:held-guide-notes')
+}
+if (guideForTopic({ seedKey: held[0], learnerReady: false })?.noteKey !== held[0]) bad('guideForTopic misses a held guide')
+if (guideForTopic({ seedKey: held[0] }) !== null) bad('guideForTopic gives a held guide to a published note')
 
 if (problems.length) {
   console.error(problems.join('\n'))
