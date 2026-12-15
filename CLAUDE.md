@@ -2842,6 +2842,21 @@ declaration in a stylesheet (this is why `.tdv2-topbar` exists rather than an
 inline style on TeacherTopBar). `test:color-mix-fallback` fails on a new inline
 use, on a token left defined only as a mix, and if the plugin is unwired.
 
+### Media queries ship in the old `max-width:` form (2026-12-15)
+
+Same handsets as the `color-mix()` note above, different door. With no
+`build.cssTarget`, Vite 8's Lightning CSS minifier rewrites every
+`@media (max-width: 860px)` into range syntax (`@media (width<=860px)`), which
+only parses from Chrome/WebView 104 — older engines read it as `not all`, so
+every breakpoint (the mobile `max-width` overrides and Tailwind's `sm:`/`lg:`)
+silently stops applying. Reported as the landing page's "Your Grade 7 week"
+preview keeping its desktop two-column grid on a 360px Android phone.
+`vite.config.js` sets `cssTarget` from `scripts/lib/cssBuildTarget.mjs`
+(`chrome80`, `safari13`); keep Chrome below 104 and Safari below 16.4.
+`test:css-build-target` fails if the target is unwired or raised, or if the
+minified `src/index.css` contains a range query. Write breakpoints however you
+like in source; the build fixes the form.
+
 ### Schemas
 
 Quiz/attempt/result Zod schemas live in `src/shared/schemas/` (moved there from `src/schemas/` on 2026-08-16 — the root directory is gone). There's also a parallel server-side schema at `scripts/test-quiz-attempt-schemas.mjs` for the migration tooling. The teacher-tool generators each have their own JSON schema in `functions/teacherTools/<tool>Schema.js` — they describe the LLM output shape, not Firestore docs.

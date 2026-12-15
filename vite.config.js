@@ -5,6 +5,7 @@ import { readFileSync, writeFileSync, readdirSync, rmSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { NAVIGATE_FALLBACK_DENYLIST } from './scripts/lib/swNavigateFallback.mjs'
 import { PRECACHE_GLOB_IGNORES } from './scripts/lib/swPrecacheIgnores.mjs'
+import { CSS_BUILD_TARGET } from './scripts/lib/cssBuildTarget.mjs'
 
 import { buildReleaseName } from './src/utils/releaseName.js'
 
@@ -385,6 +386,11 @@ export default defineConfig(async ({ mode }) => {
     ],
     build: {
       outDir: 'dist',
+      // Keep media queries in the `max-width:` / `min-width:` form older
+      // Android WebViews can parse. Without a target, Lightning CSS rewrites
+      // them to range syntax (`width<=860px`, Chrome 104+) and every
+      // breakpoint silently stops applying on those phones — see the module.
+      cssTarget: CSS_BUILD_TARGET,
       // 'hidden' source maps ONLY when uploading to Sentry — emitted for the
       // symbol upload, stripped of their sourceMappingURL comment so the shipped
       // JS doesn't reference them, then deleted from dist/ by the Sentry plugin.
