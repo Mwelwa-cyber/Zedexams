@@ -3450,6 +3450,22 @@
       "classification": "secrets-bound",
       "batch": null
     },
+    "sendVerificationEmail": {
+      "kind": "onCall",
+      "inline": true,
+      "options": {
+        "secrets": "[emailSmtpUser, emailSmtpPassword]",
+        "region": "\"us-central1\"",
+        "timeoutSeconds": "30"
+      },
+      "optionsFrom": "index.js",
+      "optionsUnresolved": null,
+      "target": null,
+      "rewritePath": null,
+      "rewriteRegion": null,
+      "classification": "secrets-bound",
+      "batch": 2
+    },
     "setGuardianControl": {
       "kind": "delegated",
       "inline": false,

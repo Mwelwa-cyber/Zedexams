@@ -37,6 +37,44 @@ function Section({ title, children }) {
 
 const muted = (text) => <p className="text-sm theme-text-muted">{text}</p>
 
+const toMs = (t) => (t && typeof t.toMillis === 'function' ? t.toMillis() : Number.isFinite(t) ? t : NaN)
+
+/**
+ * What the sign-up confirmation email did for this person, from the record
+ * the sendVerificationEmail function keeps on users/{uid}.verificationEmail.
+ * Sends from before that function existed were never logged.
+ */
+function VerificationEmailSection({ profile }) {
+  const rec = profile?.verificationEmail || null
+  const confirmed = profile?.emailVerified === true
+  if (!rec && !confirmed) {
+    return muted('No confirmation email on record yet. Emails sent before 15 Dec 2026 were not logged.')
+  }
+  const failed = rec?.lastStatus === 'failed'
+  return (
+    <dl className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm" data-testid="verification-email">
+      <div>
+        <dt className="text-xs theme-text-muted">Email confirmed</dt>
+        <dd className="font-bold theme-text">{confirmed ? 'Yes' : 'Not yet'}</dd>
+      </div>
+      <div>
+        <dt className="text-xs theme-text-muted">Last confirmation email sent</dt>
+        <dd className="font-bold theme-text">{formatSignInTime(toMs(rec?.lastSentAt)) || '—'}</dd>
+      </div>
+      {failed && (
+        <div className="sm:col-span-2">
+          <dt className="text-xs theme-text-muted">Last try failed</dt>
+          <dd className="font-bold text-red-700">
+            {formatSignInTime(toMs(rec.lastAttemptAt)) || 'Unknown time'}
+            {rec.lastFailedStage ? ` · at ${rec.lastFailedStage}` : ''}
+            {rec.lastError ? ` · ${rec.lastError}` : ''}
+          </dd>
+        </div>
+      )}
+    </dl>
+  )
+}
+
 /**
  * Admin "Account record" for one user: when they last signed in, every
  * payment made by or for them, and (teachers) this month's tool usage.
@@ -82,6 +120,10 @@ export default function UserRecordCard({ uid, profile }) {
               </div>
             </dl>
           ))}
+      </Section>
+
+      <Section title="Confirmation email">
+        <VerificationEmailSection profile={profile} />
       </Section>
 
       <Section title="Payments">
