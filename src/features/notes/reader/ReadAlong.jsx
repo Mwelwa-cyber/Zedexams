@@ -89,7 +89,7 @@ function clearHighlight() {
  */
 export const ReadFocusContext = createContext(null)
 
-export default function ReadAlong({ reading, getRoots, onMissing }) {
+export default function ReadAlong({ reading, getRoots, onMissing, onLeaveCard }) {
   const audioRef = useRef(null)
   const wordsRef = useRef(null)
   const pageRef = useRef({ dirty: true, words: [], map: [], askedAt: -99 })
@@ -154,6 +154,9 @@ export default function ReadAlong({ reading, getRoots, onMissing }) {
       }
       return
     }
+    // The voice has moved on from an open picture card to the page.
+    const sheet = onLeaveCard && document.querySelector('.lhx-organ-sheet')
+    if (sheet && !sheet.contains(hit.node)) onLeaveCard()
     const range = new Range()
     range.setStart(hit.node, hit.start)
     range.setEnd(hit.node, hit.end)
@@ -164,7 +167,7 @@ export default function ReadAlong({ reading, getRoots, onMissing }) {
     if (rect && h && (rect.top < 70 || rect.bottom > h - 150)) {
       window.scrollBy?.({ top: rect.top - h * 0.35, behavior: 'smooth' })
     }
-  }, [getRoots, onMissing])
+  }, [getRoots, onMissing, onLeaveCard])
 
   const tick = useCallback(() => {
     const audio = audioRef.current

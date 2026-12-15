@@ -21,12 +21,13 @@
 import { normalizeKeyword, plainInline } from './readerCore.js'
 
 export const NOTE_READINGS = Object.freeze({
-  // 1.1 The Digestive System — the title and opening (the food's journey
-  // through the mouth), in Chinasa's voice.
+  // 1.1 The Digestive System, read whole in Chinasa's voice: the opening,
+  // every organ card, helper organs, the journey of food and the two-jobs
+  // tip (it stops before the labelling activity and the checks).
   g7sci_n_1_1: Object.freeze({
     voice: 'Chinasa',
-    part: 'the opening',
-    seconds: 51,
+    part: 'the whole note',
+    seconds: 174,
     audio: '/notes/audio/g7sci_n_1_1-chinasa.mp3',
     words: '/notes/audio/g7sci_n_1_1-chinasa.words.json',
   }),

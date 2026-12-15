@@ -66,6 +66,8 @@ export function wordsMatch(a, b) {
  * @returns {number[]} for each spoken word, the index of its written
  *   word, or -1 when it has none.
  */
+const LITTLE_WORDS = new Set(['a', 'an', 'the', 'and', 'or', 'is', 'are', 'it', 'its', 'of', 'to', 'in', 'into', 'on', 'by', 'for', 'with', 'from', 'that', 'this', 'which', 'where'])
+
 export function alignWords(spoken, written, { lookahead = 30 } = {}) {
   const out = []
   let j = 0
@@ -93,9 +95,13 @@ export function alignWords(spoken, written, { lookahead = 30 } = {}) {
     // Not nearby: the page may show this part elsewhere (Revise lifts
     // the key points to the top). Re-anchor anywhere, but only on three
     // words in a row.
-    if (found < 0 && spoken[i + 2] != null) {
-      for (let k = 0; k < written.length; k += 1) {
-        if (k >= j && k < stop) continue
+    // Ahead first, then behind, and never on a little word ("the", "is"),
+    // which repeats everywhere and would pull the highlight backwards.
+    if (found < 0 && spoken[i + 2] != null && !LITTLE_WORDS.has(s)) {
+      const order = []
+      for (let k = stop; k < written.length; k += 1) order.push(k)
+      for (let k = 0; k < j; k += 1) order.push(k)
+      for (const k of order) {
         if (wordsMatch(s, written[k]) && agrees(i, k, 2)) { found = k; break }
       }
     }

@@ -74,7 +74,8 @@ test('alignWords does not look beyond its window', () => {
 
 test('alignWords finds a part shown earlier on the page, on three words in a row', () => {
   const written = ['the', 'food', 'tube', 'mouth', 'gullet', 'digestion', 'is', 'breaking', 'down']
-  assert.deepEqual(alignWords(['digestion', 'is', 'breaking', 'the', 'food', 'tube'], written), [5, 6, 7, 0, 1, 2])
+  // Never on a little word: "the" stays unlit, "food tube mouth" re-anchors.
+  assert.deepEqual(alignWords(['digestion', 'is', 'breaking', 'the', 'food', 'tube', 'mouth'], written), [5, 6, 7, -1, 1, 2, 3])
   assert.deepEqual(alignWords(['digestion', 'is', 'breaking', 'the', 'food', 'pipe'], written), [5, 6, 7, -1, -1, -1])
 })
 
@@ -174,10 +175,7 @@ for (const [key, reading] of Object.entries(NOTE_READINGS)) {
 
     // Title, then the note's readable text in block order.
     const texts = [note.title]
-    for (const b of note.blocks) {
-      if (b.text) texts.push(b.text)
-      for (const l of [...(b.lines || []), ...(b.items || [])]) if (typeof l === 'string') texts.push(l)
-    }
+    for (const b of note.blocks) if (b.type !== 'glossary') texts.push(...blockTexts(b, plainInline))
     const written = texts.flatMap((t) => tokenizeText(plainInline(t)).map((x) => x.norm))
     const map = alignWords(spokenWords.map((w) => spokenNorm(w.text)), written)
     const matched = map.filter((k) => k >= 0).length

@@ -135,11 +135,16 @@ describe('Listen goes where the voice goes', () => {
     { id: 'p1', type: 'paragraph', text: 'A conjunction is a joining word.' },
     { id: 'h1', type: 'heading', level: 2, text: 'More' },
     { id: 'p2', type: 'paragraph', text: 'Hidden words come later here.' },
-    { id: 'te', type: 'tapexplore', items: [{ key: 'mouth', name: 'Mouth', role: 'Teeth mash the food well.' }] },
+    { id: 'te', type: 'tapexplore', items: [
+      { key: 'mouth', name: 'Mouth', role: 'Teeth mash the food well.' },
+      { key: 'gut', name: 'Gut', role: 'A long tube.' },
+    ] },
+    { id: 'hh', type: 'heading', level: 2, text: 'Helpers' },
+    { id: 'p4', type: 'paragraph', text: 'Then come the helper parts.' },
     { id: 'h2', type: 'heading', level: 2, text: 'Not read' },
     { id: 'p3', type: 'paragraph', text: 'Nobody reads this part, though hidden words come later here too.' },
   ]
-  const SPOKEN = 'A conjunction is a joining word. Hidden words come later here. Teeth mash the food well.'
+  const SPOKEN = 'A conjunction is a joining word. Hidden words come later here. Teeth mash the food well. A long tube where teeth mash bits. Then come the helper parts.'
     .split(' ').map((text, i) => ({ text, start: i * 0.5, end: i * 0.5 + 0.4 }))
 
   beforeEach(() => {
@@ -174,7 +179,30 @@ describe('Listen goes where the voice goes', () => {
     expect(screen.getByRole('dialog', { name: 'Mouth' })).toHaveTextContent('Teeth mash the food well.')
     expect(screen.queryByText(/Nobody reads this part/)).toBeNull()
 
+    await at(audio, 'long')
+    expect(screen.getByRole('dialog', { name: 'Gut' })).toHaveTextContent('A long tube.')
+    // Words that also sit on the earlier Mouth card never send it back.
+    await at(audio, 'where')
+    expect(screen.getByRole('dialog', { name: 'Gut' })).toBeInTheDocument()
+    expect(screen.queryByRole('dialog', { name: 'Mouth' })).toBeNull()
+
+    await at(audio, 'Then')
+    expect(screen.getByText('Then come the helper parts.')).toBeInTheDocument()
+    expect(screen.queryByRole('dialog', { name: 'Mouth' })).toBeNull()
+    expect(screen.queryByText(/Nobody reads this part/)).toBeNull()
+
     await act(async () => { fireEvent(audio, new Event('ended')) })
     expect(screen.getByTestId('listen-caption')).toHaveTextContent('Chinasa has read the opening. The rest of this note is not recorded yet.')
+  })
+
+  it('a whole-note reading just says it has finished', async () => {
+    render(
+      <MemoryRouter>
+        <ReaderEngine note={{ title: 'Test' }} blocks={BLOCKS} reading={{ ...READING, part: 'the whole note', words: '/notes/audio/go.words.json' }} onBack={vi.fn()} />
+      </MemoryRouter>,
+    )
+    await act(async () => { fireEvent.click(screen.getByTestId('listen-btn')) })
+    await act(async () => { fireEvent(document.querySelector('audio'), new Event('ended')) })
+    expect(screen.getByTestId('listen-caption')).toHaveTextContent('Finished. Press ▶ to hear it again.')
   })
 })

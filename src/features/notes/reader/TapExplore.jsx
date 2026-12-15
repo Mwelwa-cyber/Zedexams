@@ -43,11 +43,18 @@ export default function TapExplore({ block }) {
 
   // Listen has reached this card's words: open it, as if tapped.
   const readFocus = useContext(ReadFocusContext)
+  // A card the reading opened closes again when the reading moves on; a
+  // card the learner opened stays until they close it.
+  const byReadingRef = useRef(false)
   useEffect(() => {
     if (!readFocus) return
+    if (readFocus.key == null) {
+      if (byReadingRef.current) { byReadingRef.current = false; setOpenIndex(null) }
+      return
+    }
     const list = Array.isArray(block?.items) ? block.items : []
     const i = list.findIndex((it) => (it.key || it.name) === readFocus.key)
-    if (i >= 0) setOpenIndex(i)
+    if (i >= 0) { byReadingRef.current = true; setOpenIndex(i) }
   }, [readFocus, block])
 
   const active = openIndex == null ? null : items[openIndex] || null
@@ -67,7 +74,7 @@ export default function TapExplore({ block }) {
               type="button"
               className="lhx-organ-chip lhx-press"
               aria-haspopup="dialog"
-              onClick={(e) => { openerRef.current = e.currentTarget; setOpenIndex(i) }}
+              onClick={(e) => { openerRef.current = e.currentTarget; byReadingRef.current = false; setOpenIndex(i) }}
             >
               <span className="lhx-organ-pic" aria-hidden="true">
                 {item.url ? <NoteImage src={item.url} alt="" loading="lazy" /> : <span>🔍</span>}

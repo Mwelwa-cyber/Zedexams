@@ -206,7 +206,13 @@ export default function ReaderEngine({
         : [],
     } : null)).filter(Boolean)
   }, [blocks])
+  const readCards = useMemo(() => readTexts.flatMap((e) => e.cards), [readTexts])
+  // How far through the picture cards the reading has gone; listening
+  // again from the start (or going back) starts the count again.
+  const cardsRead = useRef({ i: -1, n: -1 })
   const onReadMissing = useCallback((spokenNorms, i) => {
+    if (i < cardsRead.current.i) cardsRead.current.n = -1
+    cardsRead.current.i = i
     const phrases = upcomingPhrases(spokenNorms, i)
     // A short phrase ("food tube") as the voice starts a new part.
     const pairs = upcomingPhrases(spokenNorms, i, 2, 2).filter((p) => p.every((w) => w.length >= 4))
@@ -221,8 +227,12 @@ export default function ReaderEngine({
       if (list.length === 0) continue
       const has = (words) => list.some((p) => containsPhrase(words, p))
       for (const e of near) {
-        const card = e.cards.find((c) => has(c.words))
+        // The voice only moves forward: a few words that also sit on a
+        // card it has already read ("food mixes with ...", "gall bladder"
+        // in a later part) never send it back to that card.
+        const card = e.cards.find((c) => readCards.indexOf(c) > cardsRead.current.n && has(c.words))
         if (card) {
+          cardsRead.current.n = readCards.indexOf(card)
           if (paced && e.step > open) openNext()
           setReadFocus({ key: card.key, n: Date.now() })
           return
@@ -231,9 +241,16 @@ export default function ReaderEngine({
       // Words in a part already open (said a little differently, or not
       // shown in this mode): nothing to open.
       if (near.some((e) => covered(e) && has(e.words))) return
-      if (paced && near.some((e) => e.step === open + 1 && has(e.words))) { openNext(); return }
+      if (paced && near.some((e) => e.step === open + 1 && has(e.words))) {
+        setReadFocus({ key: null, n: Date.now() }) // a card the reading opened closes
+        openNext()
+        return
+      }
     }
-  }, [readTexts, paced, openTo, openNext])
+  }, [readTexts, readCards, paced, openTo, openNext])
+  const onReadLeaveCard = useCallback(() => {
+    setReadFocus((f) => (f && f.key == null ? f : { key: null, n: Date.now() }))
+  }, [])
 
   // Flipping doorway never re-enters content — it re-places the SAME
   // blocks (readerCore.planNoteView). Learn resumes at the furthest
@@ -312,7 +329,7 @@ export default function ReaderEngine({
               ⚡ Revise
             </button>
           </div>
-          <ReadAlong reading={reading} getRoots={readRoots} onMissing={onReadMissing} />
+          <ReadAlong reading={reading} getRoots={readRoots} onMissing={onReadMissing} onLeaveCard={onReadLeaveCard} />
           {hasKeywords && mode === 'learn' && (
             <p className="lhx-note-hint">💡 Tap any purple word to see how to use it, with extra examples.</p>
           )}
