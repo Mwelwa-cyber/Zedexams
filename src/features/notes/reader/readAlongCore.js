@@ -148,3 +148,53 @@ export function parseReadingWords(data) {
     .sort((a, b) => a.start - b.start)
   return words.length ? words : null
 }
+
+/**
+ * Every piece of text a note block holds (its words, captions, list
+ * items, card names and roles…), flattened, so the reading can tell
+ * whether words it is about to speak live in a part of the note that
+ * is not on screen yet. Markup (**bold**, [[word]]) is stripped by the
+ * caller's `plain` function.
+ */
+export function blockTexts(block, plain = (s) => s) {
+  const out = []
+  const walk = (v, key) => {
+    if (typeof v === 'string') {
+      if (!['id', 'type', 'url', 'key', 'quizKey', 'alt'].includes(key)) out.push(plain(v))
+    } else if (Array.isArray(v)) v.forEach((x) => walk(x, key))
+    else if (v && typeof v === 'object') Object.entries(v).forEach(([k, x]) => walk(x, k))
+  }
+  walk(block, '')
+  return out
+}
+
+/** Comparison-form words of some text. */
+export function textNorms(text) {
+  return tokenizeText(text).map((t) => t.norm)
+}
+
+/** True when the words of `phrase` occur together, in order, in `tokens`. */
+export function containsPhrase(tokens, phrase) {
+  if (!phrase.length || tokens.length < phrase.length) return false
+  outer: for (let i = 0; i + phrase.length <= tokens.length; i += 1) {
+    for (let k = 0; k < phrase.length; k += 1) {
+      if (!wordsMatch(tokens[i + k], phrase[k])) continue outer
+    }
+    return true
+  }
+  return false
+}
+
+/**
+ * The next few spoken phrases from word `i` on: three-word windows
+ * starting at i, i+1 and i+2, so one odd spoken word ("1.1", a number
+ * read out) can't stop the match.
+ */
+export function upcomingPhrases(spokenNorms, i, size = 3, tries = 3) {
+  const out = []
+  for (let s = Math.max(0, i); s < Math.max(0, i) + tries; s += 1) {
+    const p = spokenNorms.slice(s, s + size).filter(Boolean)
+    if (p.length === size) out.push(p)
+  }
+  return out
+}

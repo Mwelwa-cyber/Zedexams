@@ -698,3 +698,8 @@ body.lhx-listening .lhx .lhx-page { padding-bottom: 120px !important; }
   max-height: 2.8em; overflow: hidden; color: var(--lhx-muted);
 }
 .lhx-listen-caption .is-on { background: #ffe27a; border-radius: 4px; color: #1d1f3a; }
+
+/* Listen opens picture cards as it reads them: keep the player bar above
+   the card, and the card's last line clear of the bar. */
+body.lhx-listening .lhx-listen-bar { z-index: 70; }
+body.lhx-listening .lhx-organ-sheet { padding-bottom: calc(110px + env(safe-area-inset-bottom, 0px)); }

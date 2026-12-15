@@ -129,3 +129,52 @@ describe('Tap-to-hear word clips', () => {
     expect(audioInstances).toHaveLength(0)
   })
 })
+
+describe('Listen goes where the voice goes', () => {
+  const BLOCKS = [
+    { id: 'p1', type: 'paragraph', text: 'A conjunction is a joining word.' },
+    { id: 'h1', type: 'heading', level: 2, text: 'More' },
+    { id: 'p2', type: 'paragraph', text: 'Hidden words come later here.' },
+    { id: 'te', type: 'tapexplore', items: [{ key: 'mouth', name: 'Mouth', role: 'Teeth mash the food well.' }] },
+    { id: 'h2', type: 'heading', level: 2, text: 'Not read' },
+    { id: 'p3', type: 'paragraph', text: 'Nobody reads this part, though hidden words come later here too.' },
+  ]
+  const SPOKEN = 'A conjunction is a joining word. Hidden words come later here. Teeth mash the food well.'
+    .split(' ').map((text, i) => ({ text, start: i * 0.5, end: i * 0.5 + 0.4 }))
+
+  beforeEach(() => {
+    vi.stubGlobal('fetch', vi.fn(() => Promise.resolve({ ok: true, json: () => Promise.resolve({ words: SPOKEN }) })))
+    vi.stubGlobal('CSS', { highlights: new Map() })
+    vi.stubGlobal('Highlight', class { constructor(...ranges) { this.ranges = ranges } })
+  })
+
+  const at = async (audio, word) => {
+    const i = SPOKEN.findIndex((w) => w.text.startsWith(word))
+    Object.defineProperty(audio, 'currentTime', { value: SPOKEN[i].start + 0.1, configurable: true, writable: true })
+    await act(async () => { fireEvent(audio, new Event('playing')) })
+    await act(async () => { await Promise.resolve() })
+    await act(async () => { fireEvent(audio, new Event('playing')) })
+  }
+
+  it('opens the next Learn section and the picture card it reads, and nothing past the recording', async () => {
+    render(
+      <MemoryRouter>
+        <ReaderEngine note={{ title: 'Test' }} blocks={BLOCKS} reading={{ ...READING, words: '/notes/audio/go.words.json' }} onBack={vi.fn()} />
+      </MemoryRouter>,
+    )
+    expect(screen.queryByText('Hidden words come later here.')).toBeNull()
+    await act(async () => { fireEvent.click(screen.getByTestId('listen-btn')) })
+    const audio = document.querySelector('audio')
+
+    await at(audio, 'Hidden')
+    expect(screen.getByText('Hidden words come later here.')).toBeInTheDocument()
+    expect(CSS.highlights.get('zx-read-along')).toBeTruthy()
+
+    await at(audio, 'Teeth')
+    expect(screen.getByRole('dialog', { name: 'Mouth' })).toHaveTextContent('Teeth mash the food well.')
+    expect(screen.queryByText(/Nobody reads this part/)).toBeNull()
+
+    await act(async () => { fireEvent(audio, new Event('ended')) })
+    expect(screen.getByTestId('listen-caption')).toHaveTextContent('Chinasa has read the opening. The rest of this note is not recorded yet.')
+  })
+})

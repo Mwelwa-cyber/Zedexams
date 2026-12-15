@@ -29,17 +29,20 @@ import '../../../shared/styles/learnerTheme.css'
 import './reader.css'
 import {
   buildGlossary,
+  assignRevealSteps,
   normalizeKeyword,
+  plainInline,
   planNoteView,
   readerMeta,
 } from './readerCore'
+import { blockTexts, containsPhrase, textNorms, upcomingPhrases } from './readAlongCore'
 import ReaderBlock, { InlineText, MathText, ZED_ART } from './ReaderBlock'
 import NoteSidePanel, { noteSectionId } from './NoteSidePanel'
 import LearnerBackButton from '../../../shared/components/LearnerBackButton'
 import ReadingSettings from './ReadingSettings'
 import { useReadingPrefs } from './useReadingPrefs'
 import { readingClassName, readingScale } from './readingPrefsCore'
-import ReadAlong, { WordClipContext, useWordClip } from './ReadAlong'
+import ReadAlong, { ReadFocusContext, WordClipContext, useWordClip } from './ReadAlong'
 import { clipKey } from './noteReadings'
 
 /** Word-explainer bottom sheet (prototype .word-sheet). */
@@ -167,6 +170,71 @@ export default function ReaderEngine({
     setTimeout(() => continueRef.current?.scrollIntoView?.({ behavior: 'smooth', block: 'center' }), 70)
   }
 
+  // Listen: when the voice reaches words that are not on screen yet, open
+  // the part of the note that holds them — the picture card it is reading
+  // (tap-to-explore), or, in Learn, the next section. Only words that are
+  // really in the note count, so the reading never opens a section it
+  // does not cover.
+  const [readFocus, setReadFocus] = useState(null)
+  const shownRef = useRef(shown)
+  const advanceRef = useRef(advance)
+  useEffect(() => {
+    shownRef.current = shown
+    advanceRef.current = advance
+  })
+  // A section asked for but not rendered yet counts as open, so the
+  // reading never opens two sections for one phrase.
+  const askedRef = useRef({ from: -1, to: -1 })
+  const openTo = useCallback(() => {
+    const a = askedRef.current
+    return a.from === shownRef.current ? a.to : shownRef.current
+  }, [])
+  const openNext = useCallback(() => {
+    const now = openTo()
+    askedRef.current = { from: shownRef.current, to: now + 1 }
+    advanceRef.current()
+  }, [openTo])
+  // Every block with its AUTHORED section: a key-points line that Learn
+  // leaves out still belongs to its section.
+  const readTexts = useMemo(() => {
+    const { steps } = assignRevealSteps(blocks)
+    return (blocks || []).map((block, index) => (block && block.type !== 'glossary' ? {
+      step: steps[index] ?? 0,
+      words: block.type === 'tapexplore' ? [] : textNorms(blockTexts(block, plainInline).join(' ')),
+      cards: block.type === 'tapexplore'
+        ? (block.items || []).map((it) => ({ key: it.key || it.name, words: textNorms(blockTexts(it, plainInline).join(' ')) }))
+        : [],
+    } : null)).filter(Boolean)
+  }, [blocks])
+  const onReadMissing = useCallback((spokenNorms, i) => {
+    const phrases = upcomingPhrases(spokenNorms, i)
+    // A short phrase ("food tube") as the voice starts a new part.
+    const pairs = upcomingPhrases(spokenNorms, i, 2, 2).filter((p) => p.every((w) => w.length >= 4))
+    const open = openTo()
+    // Only this section and the next one count: the reading never jumps
+    // ahead into parts it doesn't cover.
+    const near = readTexts.filter((e) => !paced || e.step <= open + 1)
+    // A part already open covers its words, shown on the page or not
+    // (Learn leaves the key-points line out).
+    const covered = (e) => !paced || e.step <= open
+    for (const list of [phrases, pairs]) {
+      if (list.length === 0) continue
+      const has = (words) => list.some((p) => containsPhrase(words, p))
+      for (const e of near) {
+        const card = e.cards.find((c) => has(c.words))
+        if (card) {
+          if (paced && e.step > open) openNext()
+          setReadFocus({ key: card.key, n: Date.now() })
+          return
+        }
+      }
+      // Words in a part already open (said a little differently, or not
+      // shown in this mode): nothing to open.
+      if (near.some((e) => covered(e) && has(e.words))) return
+      if (paced && near.some((e) => e.step === open + 1 && has(e.words))) { openNext(); return }
+    }
+  }, [readTexts, paced, openTo, openNext])
+
   // Flipping doorway never re-enters content — it re-places the SAME
   // blocks (readerCore.planNoteView). Learn resumes at the furthest
   // section already reached rather than restarting the note.
@@ -219,6 +287,7 @@ export default function ReaderEngine({
 
   return (
     <WordClipContext.Provider value={wordClip}>
+    <ReadFocusContext.Provider value={readFocus}>
     <div className="lhx">
       <div className="lhx-note-prog" aria-hidden="true"><i style={{ width: `${progress}%` }} /></div>
       <div className="lhx-page" style={{ paddingBottom: 40 }}>
@@ -243,7 +312,7 @@ export default function ReaderEngine({
               ⚡ Revise
             </button>
           </div>
-          <ReadAlong reading={reading} getRoots={readRoots} />
+          <ReadAlong reading={reading} getRoots={readRoots} onMissing={onReadMissing} />
           {hasKeywords && mode === 'learn' && (
             <p className="lhx-note-hint">💡 Tap any purple word to see how to use it, with extra examples.</p>
           )}
@@ -359,6 +428,7 @@ export default function ReaderEngine({
         onClose={() => setWord(null)}
       />
     </div>
+    </ReadFocusContext.Provider>
     </WordClipContext.Provider>
   )
 }

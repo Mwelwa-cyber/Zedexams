@@ -69,14 +69,30 @@ export function collectPageWords(roots) {
   return out
 }
 
+/** What the bar says when the recording ends. A reading of only part of
+ * a note says so, so silence after it isn't taken for a fault. */
+export function endedText(reading) {
+  const part = reading?.part
+  if (part && !/whole|all of/i.test(part)) {
+    return `${reading.voice || 'The reading'} has read ${part}. The rest of this note is not recorded yet. Press ▶ to hear it again.`
+  }
+  return 'Finished. Press ▶ to hear it again.'
+}
+
 function clearHighlight() {
   if (highlightSupported()) CSS.highlights.delete(HIGHLIGHT)
 }
 
-export default function ReadAlong({ reading, getRoots }) {
+/**
+ * The tap-to-explore card the reading has reached, so its card opens by
+ * itself (`{ key, n }`; n changes so the same card can be asked again).
+ */
+export const ReadFocusContext = createContext(null)
+
+export default function ReadAlong({ reading, getRoots, onMissing }) {
   const audioRef = useRef(null)
   const wordsRef = useRef(null)
-  const pageRef = useRef({ dirty: true, words: [], map: [] })
+  const pageRef = useRef({ dirty: true, words: [], map: [], askedAt: -99 })
   const rafRef = useRef(0)
   const lastScrollRef = useRef(0)
   const activeRef = useRef(-1)
@@ -124,9 +140,20 @@ export default function ReadAlong({ reading, getRoots }) {
       page.words = collectPageWords((getRoots?.() || []).filter(Boolean))
       page.map = alignWords(spoken.map((w) => spokenNorm(w.text)), page.words.map((w) => w.norm))
       page.dirty = false
+      page.askedAt = -99
     }
     const hit = page.words[page.map[i]]
-    if (!hit || !hit.node.isConnected) { clearHighlight(); return }
+    if (!hit || !hit.node.isConnected) {
+      clearHighlight()
+      // The voice has reached words that are not on screen: a Learn
+      // section not opened yet, or a picture card still closed. Ask the
+      // note to open it (once per change of page, or every few words).
+      if (onMissing && i - page.askedAt >= 3) {
+        page.askedAt = i
+        onMissing(spoken.map((w) => spokenNorm(w.text)), i)
+      }
+      return
+    }
     const range = new Range()
     range.setStart(hit.node, hit.start)
     range.setEnd(hit.node, hit.end)
@@ -137,7 +164,7 @@ export default function ReadAlong({ reading, getRoots }) {
     if (rect && h && (rect.top < 70 || rect.bottom > h - 150)) {
       window.scrollBy?.({ top: rect.top - h * 0.35, behavior: 'smooth' })
     }
-  }, [getRoots])
+  }, [getRoots, onMissing])
 
   const tick = useCallback(() => {
     const audio = audioRef.current
@@ -148,6 +175,8 @@ export default function ReadAlong({ reading, getRoots }) {
       activeRef.current = i
       paint(i)
       setActive(i)
+    } else if (pageRef.current.dirty && i >= 0) {
+      paint(i) // a section or card just opened under the current word
     }
     const d = audio.duration || reading?.seconds || 0
     setProgress(d ? Math.min(1, t / d) : 0)
@@ -260,7 +289,7 @@ export default function ReadAlong({ reading, getRoots }) {
               </button>
               <p className="lhx-listen-caption" aria-live="off" data-testid="listen-caption">
                 {status === 'error' && 'This reading could not play. Check your connection and try again.'}
-                {status !== 'error' && status === 'ended' && 'Finished. Press ▶ to hear it again.'}
+                {status !== 'error' && status === 'ended' && endedText(reading)}
                 {status !== 'error' && status !== 'ended' && !caption && (status === 'loading' ? 'Starting…' : '')}
                 {status !== 'error' && status !== 'ended' && caption && caption.map((w, k) => (
                   <span key={from + k} className={from + k === active ? 'is-on' : undefined}>

@@ -17,7 +17,7 @@
  */
 import { useCallback, useContext, useEffect, useRef, useState } from 'react'
 import NoteImage from '../components/NoteImage'
-import { WordClipContext, useWordClip } from './ReadAlong'
+import { ReadFocusContext, WordClipContext, useWordClip } from './ReadAlong'
 import { clipKey } from './noteReadings'
 
 export default function TapExplore({ block }) {
@@ -40,6 +40,15 @@ export default function TapExplore({ block }) {
     document.addEventListener('keydown', onKey)
     return () => document.removeEventListener('keydown', onKey)
   }, [openIndex, close])
+
+  // Listen has reached this card's words: open it, as if tapped.
+  const readFocus = useContext(ReadFocusContext)
+  useEffect(() => {
+    if (!readFocus) return
+    const list = Array.isArray(block?.items) ? block.items : []
+    const i = list.findIndex((it) => (it.key || it.name) === readFocus.key)
+    if (i >= 0) setOpenIndex(i)
+  }, [readFocus, block])
 
   const active = openIndex == null ? null : items[openIndex] || null
   // The card's recorded clip (its name and what it does), if one exists.

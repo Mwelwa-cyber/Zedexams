@@ -4,6 +4,10 @@ import { readFileSync } from 'node:fs'
 import {
   activeWordIndex,
   alignWords,
+  blockTexts,
+  containsPhrase,
+  textNorms,
+  upcomingPhrases,
   captionRange,
   normalizeWord,
   parseReadingWords,
@@ -183,4 +187,26 @@ for (const [key, reading] of Object.entries(NOTE_READINGS)) {
   })
 }
 
+
+test('containsPhrase / upcomingPhrases / blockTexts: find words that live in a hidden part', () => {
+  const tokens = textNorms('Putting food in the mouth is called ingestion.')
+  assert.equal(containsPhrase(tokens, ['food', 'in', 'the']), true)
+  assert.equal(containsPhrase(tokens, ['food', 'the', 'mouth']), false)
+  assert.equal(containsPhrase(tokens, []), false)
+  assert.deepEqual(upcomingPhrases(['a', 'b', 'c', 'd', 'e'], 1, 3, 3), [['b', 'c', 'd'], ['c', 'd', 'e']])
+  const card = { type: 'tapexplore', items: [{ key: 'mouth', url: '/x/mouth.jpg', name: 'Mouth', role: 'Teeth **mash** the food' }] }
+  const texts = blockTexts(card, (s) => s.replace(/\*\*/g, ''))
+  assert.deepEqual(texts, ['Mouth', 'Teeth mash the food'])
+})
+
+test('the real 1.1 recording runs into the hidden food-tube section and the mouth card', () => {
+  const note = seed.notes.find((n) => n.seedKey === 'g7sci_n_1_1')
+  const timing = JSON.parse(readFileSync(new URL('./notes/audio/g7sci_n_1_1-chinasa.words.json', `${publicDir.href}/`), 'utf8'))
+  const spoken = timing.words.map((w) => spokenNorm(w.text))
+  const mouth = note.blocks.find((b) => b.type === 'tapexplore').items.find((it) => it.key === 'mouth')
+  const card = textNorms(blockTexts(mouth, plainInline).join(' '))
+  const at = spoken.indexOf('putting')
+  assert.ok(at > 0)
+  assert.ok(upcomingPhrases(spoken, at).some((p) => containsPhrase(card, p)))
+})
 console.log(`readAlongCore: ${passed} passed`)
