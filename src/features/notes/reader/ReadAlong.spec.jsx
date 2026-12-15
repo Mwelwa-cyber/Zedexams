@@ -96,7 +96,7 @@ describe('Listen (read-along)', () => {
   it('stopping closes the player and brings the Listen button back', async () => {
     renderEngine({ reading: READING })
     await act(async () => { fireEvent.click(screen.getByTestId('listen-btn')) })
-    fireEvent.click(screen.getByRole('button', { name: 'Stop reading' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Turn off listening' }))
     expect(screen.queryByTestId('listen-bar')).toBeNull()
     expect(screen.getByTestId('listen-btn')).toBeInTheDocument()
   })
@@ -238,7 +238,7 @@ describe('Listen carries on where the learner is, and reads from a tapped word',
 
   it('a learner coming back hears their section first, and can start from the beginning instead', async () => {
     const { audio, times } = setup({ resumeStep: 1 }, '/notes/audio/carry.words.json')
-    expect(screen.getByTestId('listen-btn')).toHaveTextContent('Listen on')
+    expect(screen.getByTestId('listen-btn')).toHaveTextContent('Carry on listening')
     expect(screen.getByTestId('listen-btn')).toHaveTextContent('From: More')
     await act(async () => { fireEvent.click(screen.getByTestId('listen-btn')) })
     await act(async () => { await Promise.resolve() })
@@ -246,7 +246,7 @@ describe('Listen carries on where the learner is, and reads from a tapped word',
     expect(audio.muted).toBe(false)
     expect(playSpy).toHaveBeenCalled()
 
-    fireEvent.click(screen.getByRole('button', { name: 'Stop reading' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Turn off listening' }))
     await act(async () => { fireEvent.click(screen.getByTestId('listen-top')) })
     expect(times.at(-1)).toBe(0)
   })
@@ -257,13 +257,28 @@ describe('Listen carries on where the learner is, and reads from a tapped word',
     expect(screen.queryByTestId('listen-top')).toBeNull()
   })
 
-  it('tapping a word reads from that word; a part the reading skips says so', async () => {
+  it('with listening off, tapping a word does nothing; the learner just reads', async () => {
+    const { times } = setup({ initialMode: 'revise' }, '/notes/audio/tap.words.json')
+    const el = screen.getByText('Hidden words come later here.')
+    const node = document.createTreeWalker(el, NodeFilter.SHOW_TEXT).nextNode()
+    document.caretRangeFromPoint = () => ({ startContainer: node, startOffset: 8 })
+    await act(async () => { fireEvent.click(el, { clientX: 5, clientY: 5 }) })
+    expect(times).toEqual([])
+    expect(screen.queryByTestId('listen-bar')).toBeNull()
+    expect(screen.getByTestId('listen-btn')).toHaveTextContent('OFF')
+    delete document.caretRangeFromPoint
+  })
+
+  it('with listening on, tapping a word reads from that word; Turn off stops it', async () => {
     const { times } = setup({ initialMode: 'revise' }, '/notes/audio/tap.words.json')
     const textOf = (s) => {
       const el = screen.getByText(s)
       const w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT)
       return w.nextNode()
     }
+    await act(async () => { fireEvent.click(screen.getByTestId('listen-btn')) })
+    await act(async () => { await Promise.resolve() })
+    expect(screen.getByTestId('listen-on')).toHaveTextContent('Listening is ON')
     const node = textOf('Hidden words come later here.')
     document.caretRangeFromPoint = () => ({ startContainer: node, startOffset: 8 })
     await act(async () => { fireEvent.click(node.parentElement, { clientX: 5, clientY: 5 }) })
@@ -275,6 +290,14 @@ describe('Listen carries on where the learner is, and reads from a tapped word',
     document.caretRangeFromPoint = () => ({ startContainer: skipped, startOffset: 2 })
     await act(async () => { fireEvent.click(skipped.parentElement, { clientX: 5, clientY: 5 }) })
     expect(screen.getByTestId('listen-caption')).toHaveTextContent('That part is not in the reading yet.')
+
+    await act(async () => { fireEvent.click(screen.getByTestId('listen-off')) })
+    expect(screen.queryByTestId('listen-on')).toBeNull()
+    const n = times.length
+    document.caretRangeFromPoint = () => ({ startContainer: node, startOffset: 8 })
+    await act(async () => { fireEvent.click(node.parentElement, { clientX: 5, clientY: 5 }) })
+    expect(times.length).toBe(n)
+    expect(screen.queryByTestId('listen-bar')).toBeNull()
     delete document.caretRangeFromPoint
   })
 })
