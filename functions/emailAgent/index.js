@@ -49,6 +49,7 @@ const activityCore = require("./activityCore");
 const {unsubscribePage} = require("./unsubscribePage");
 const {sendReportReply} = require("./reportReply");
 const {MAX_UIDS: AUTH_BATCH, signInFromRecord} = require("../adminUserSignInsCore");
+const {supportMailHeaders} = require("../mailIdentity");
 
 const DRAFTS = "emailDrafts";
 const TOKENS = "emailUnsubscribe";
@@ -101,10 +102,12 @@ function createMailer(secrets) {
       tls: {minVersion: "TLSv1.2", servername: "mail.privateemail.com"},
     });
   }
-  const from = `"ZedExams" <${user}>`;
+  // People see these from "ZedExams Support" <support@zedexams.com>, and a
+  // reply goes there; the SMTP login stays the hidden envelope sender. See
+  // ../mailIdentity.js.
   return {
-    from,
-    send: (msg) => cachedTransporter.sendMail({from, replyTo: user, ...msg}),
+    from: supportMailHeaders(user).from,
+    send: (msg) => cachedTransporter.sendMail({...supportMailHeaders(user, msg), ...msg}),
   };
 }
 

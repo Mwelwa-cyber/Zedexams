@@ -37,6 +37,7 @@ const {
   isTrialLastDayReminderDue,
   buildTrialLastDayEmail,
 } = require("./teacherTrialCore");
+const {supportMailHeaders} = require("../mailIdentity");
 
 // Defensive cap — the trial population is expected to be tiny, but a stuck
 // reminder flag (or a burst of signups) must not turn one run into an
@@ -131,7 +132,8 @@ async function runTeacherTrialExpiryReminder({senderEmail, senderPassword, now =
 
     try {
       await transporter.sendMail({
-        from: `"ZedExams" <${senderEmail}>`,
+        // Shown as from "ZedExams Support" <support@zedexams.com>; see ../mailIdentity.js.
+        ...supportMailHeaders(senderEmail, {to: email}),
         to: email,
         subject,
         text,

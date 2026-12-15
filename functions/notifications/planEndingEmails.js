@@ -35,6 +35,7 @@ const {
 } = require("./planEndingReminderCore");
 const {emailEnabled} = require("./notificationPrefsCore");
 const {normalizeTeacherPlan} = require("../teacherTools/teacherPlans");
+const {supportMailHeaders} = require("../mailIdentity");
 
 const PAGE = 500;
 const MAX_PAGES = 20;
@@ -100,7 +101,8 @@ async function runPlanEndingReminderEmails(deps = {}) {
   const FieldValue = deps.FieldValue || firestore.FieldValue;
   const transporter = deps.transporter ||
     getTransporter(deps.senderEmail, deps.senderPassword);
-  const from = `"ZedExams" <${deps.senderEmail || "noreply@zedexams.com"}>`;
+  // Shown as from "ZedExams Support" <support@zedexams.com>; see ../mailIdentity.js.
+  const senderEmail = deps.senderEmail || "";
 
   const summary = {checked: 0, due: 0, sent: 0, skipped: 0, failed: 0};
   const {fromMs, toMs} = reminderQueryWindow(nowMs);
@@ -169,7 +171,7 @@ async function runPlanEndingReminderEmails(deps = {}) {
       });
 
       try {
-        await transporter.sendMail({from, to, subject, text, html});
+        await transporter.sendMail({...supportMailHeaders(senderEmail, {to}), to, subject, text, html});
       } catch (err) {
         console.warn("[planEndingReminderEmails] send failed", doc.id, r.key, err?.message);
         summary.failed += 1;
