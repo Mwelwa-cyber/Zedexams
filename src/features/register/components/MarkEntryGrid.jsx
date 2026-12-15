@@ -16,6 +16,7 @@ import { sbaYearFigure, sbaYearLabel, sbaFinalOutOf30, recordCurriculum } from '
 import { useToast } from '../../../shared/components/Toast'
 import Button from '../../../shared/components/Button'
 import { useMarkUnsaved } from './registerUnsavedGuard'
+import OneLearnerEntry from './OneLearnerEntry'
 
 const GRADE_TONE = {
   Excellent: 'text-emerald-600',
@@ -24,6 +25,16 @@ const GRADE_TONE = {
   Developing: 'text-amber-600',
   'Needs Improvement': 'text-red-500',
 }
+
+// Phones open on one learner at a time; wider screens on the table.
+function startsNarrow() {
+  return typeof window !== 'undefined' && typeof window.matchMedia === 'function'
+    && window.matchMedia('(max-width: 639px)').matches
+}
+
+// Sex comes from the class list; shown so the teacher sees boys and girls
+// while marking (the results analysis splits on it).
+const SEX_LABEL = { M: 'M', F: 'F' }
 
 function Stat({ label, value, suffix = '' }) {
   return (
@@ -34,13 +45,15 @@ function Stat({ label, value, suffix = '' }) {
   )
 }
 
-export default function MarkEntryGrid({ classId, record, onClose, onSaved }) {
+export default function MarkEntryGrid({ classId, record, onClose, onSaved, onOpenAnalysis = null }) {
   const toast = useToast()
   const columns = useMemo(() => record.columns || [], [record.columns])
   const snapshot = useMemo(() => record.rosterSnapshot || [], [record.rosterSnapshot])
   const [marks, setMarks] = useState(() => ({ ...(record.marks || {}) }))
   const [dirty, setDirty] = useState(false)
   const [saving, setSaving] = useState(false)
+  const [view, setView] = useState(() => (startsNarrow() ? 'one' : 'table'))
+  const [learnerIndex, setLearnerIndex] = useState(0)
 
   const { rows, stats } = useMemo(
     () => computeRecord({ snapshot, columns, marks }),
@@ -124,9 +137,14 @@ export default function MarkEntryGrid({ classId, record, onClose, onSaved }) {
           </button>
           <h3 className="theme-text font-display font-black text-xl mt-1">{record.title}</h3>
         </div>
-        <Button onClick={handleSave} loading={saving} disabled={!dirty}>
-          {dirty ? 'Save marks' : 'Saved'}
-        </Button>
+        <div className="flex gap-2">
+          {onOpenAnalysis && (
+            <Button variant="secondary" onClick={() => onOpenAnalysis(marks)}>Results analysis</Button>
+          )}
+          <Button onClick={handleSave} loading={saving} disabled={!dirty}>
+            {dirty ? 'Save marks' : 'Saved'}
+          </Button>
+        </div>
       </div>
 
       {/* Live class stats */}
@@ -151,12 +169,39 @@ export default function MarkEntryGrid({ classId, record, onClose, onSaved }) {
           This record has no learners. Add learners to the class list, then create a new schedule.
         </div>
       ) : (
+        <>
+        <div className="grid grid-cols-2 gap-1 rounded-full border theme-border p-1 max-w-xs" role="tablist" aria-label="How to enter marks">
+          {[['one', 'One learner'], ['table', 'Whole table']].map(([value, label]) => (
+            <button
+              key={value}
+              type="button"
+              role="tab"
+              aria-selected={view === value}
+              onClick={() => setView(value)}
+              className={`text-xs font-black py-2 rounded-full ${view === value ? 'theme-accent-text bg-black/5' : 'theme-text-muted'}`}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+        {view === 'one' ? (
+          <OneLearnerEntry
+            snapshot={snapshot}
+            columns={columns}
+            marks={marks}
+            rowByRoster={rowByRoster}
+            setMark={setMark}
+            index={learnerIndex}
+            setIndex={setLearnerIndex}
+          />
+        ) : (
         <div className="overflow-x-auto theme-card border theme-border rounded-radius-md">
           <table className="w-full text-sm">
             <thead>
               <tr className="theme-text-muted text-[11px] uppercase tracking-wider text-left border-b theme-border">
                 <th className="px-2 py-2 w-10">#</th>
                 <th className="px-2 py-2 min-w-[140px]">Learner</th>
+                <th className="px-2 py-2 text-center" title="From the class list">Sex</th>
                 {columns.map((c) => (
                   <th key={c.key} className="px-2 py-2 text-center whitespace-nowrap">
                     {c.label}<span className="theme-text-muted font-normal"> /{c.max}</span>
@@ -177,6 +222,7 @@ export default function MarkEntryGrid({ classId, record, onClose, onSaved }) {
                   <tr key={s.rosterId} className="border-b theme-border last:border-0">
                     <td className="px-2 py-1.5 theme-text-muted">{s.learnerNumber || i + 1}</td>
                     <td className="px-2 py-1.5 theme-text font-bold whitespace-nowrap">{s.fullName}</td>
+                    <td className="px-2 py-1.5 text-center theme-text-muted text-xs">{SEX_LABEL[s.gender] || ''}</td>
                     {columns.map((c) => (
                       <td key={c.key} className="px-2 py-1.5 text-center">
                         <input
@@ -207,6 +253,8 @@ export default function MarkEntryGrid({ classId, record, onClose, onSaved }) {
             </tbody>
           </table>
         </div>
+        )}
+        </>
       )}
     </div>
   )

@@ -17,8 +17,13 @@ import Button from '../../../shared/components/Button'
 import ConfirmDialog from '../../../shared/components/ConfirmDialog'
 import Skeleton from '../../../shared/components/Skeleton'
 import MarkEntryGrid from './MarkEntryGrid'
+import ResultsAnalysisView from './ResultsAnalysisView'
 import TermPeriodFilter from './TermPeriodFilter'
 import { useAbortableRequest } from '../../../hooks/useAbortableRequest.js'
+
+// SBA records turn marks into ECZ figures rather than a test result, so the
+// results analysis is offered on tests and mark schedules only.
+const ANALYSIS_TYPES = ['assessment', 'mark_schedule']
 
 export default function ClassRecordsPanel({
   register,
@@ -43,6 +48,9 @@ export default function ClassRecordsPanel({
   const [loadError, setLoadError] = useState(false)
   const [creating, setCreating] = useState(false)
   const [openRecord, setOpenRecord] = useState(null)
+  // { record, marks } — marks are the grid's live marks when opened
+  // from the grid, so unsaved typing shows in the analysis too.
+  const [analysis, setAnalysis] = useState(null)
   const [deleteTarget, setDeleteTarget] = useState(null)
   const [viewPeriod, setViewPeriod] = useState('current')
 
@@ -109,16 +117,46 @@ export default function ClassRecordsPanel({
       + (rec.stats?.count ? ` · avg ${rec.stats.classAverage}% · pass ${rec.stats.passRate}%` : ' · not marked yet')
   }
 
+  async function openAnalysis(recordId) {
+    try {
+      const rec = await getRecord(classId, recordId)
+      if (rec) setAnalysis({ record: rec, marks: null })
+    } catch (err) {
+      toast.error(`Could not open the analysis: ${err.message || 'unexpected error'}`)
+    }
+  }
+
+  const analysisView = analysis && (
+    <ResultsAnalysisView
+      record={analysis.record}
+      register={register}
+      marks={analysis.marks}
+      onBack={() => setAnalysis(null)}
+    />
+  )
+
   if (openRecord) {
+    // The grid stays mounted (hidden) while its analysis is open, so typed but
+    // unsaved marks are still there when the teacher comes back.
     return (
-      <MarkEntryGrid
-        classId={classId}
-        record={openRecord}
-        onClose={() => { setOpenRecord(null); refresh() }}
-        onSaved={() => refresh()}
-      />
+      <>
+        {analysisView}
+        <div hidden={Boolean(analysis)}>
+          <MarkEntryGrid
+            classId={classId}
+            record={openRecord}
+            onClose={() => { setOpenRecord(null); refresh() }}
+            onSaved={() => refresh()}
+            onOpenAnalysis={ANALYSIS_TYPES.includes(openRecord.type)
+              ? (liveMarks) => setAnalysis({ record: openRecord, marks: liveMarks })
+              : null}
+          />
+        </div>
+      </>
     )
   }
+
+  if (analysisView) return analysisView
 
   return (
     <div className="space-y-4">
@@ -170,6 +208,9 @@ export default function ClassRecordsPanel({
                 <p className="theme-text font-black text-sm truncate">{rec.title}</p>
                 <p className="theme-text-muted text-xs mt-1">{(describeRecord || defaultDescribe)(rec)}</p>
               </button>
+              {ANALYSIS_TYPES.includes(rec.type) && rec.stats?.count > 0 && (
+                <button type="button" onClick={() => openAnalysis(rec.id)} className="theme-accent-text text-xs font-black whitespace-nowrap">Analysis</button>
+              )}
               <button type="button" onClick={() => openGrid(rec.id)} className="theme-accent-text text-xs font-black whitespace-nowrap">Enter marks →</button>
               <button type="button" onClick={() => setDeleteTarget(rec)} className="theme-text-muted hover:text-red-500 text-xs font-black">Delete</button>
             </li>

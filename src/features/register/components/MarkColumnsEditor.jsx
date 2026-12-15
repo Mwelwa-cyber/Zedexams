@@ -12,14 +12,22 @@ export function slugKey(label, i) {
   return base ? `${base}_${i}` : `col_${i}`
 }
 
-/** Normalise the editor rows into persistable { key, label, max } columns. */
+/**
+ * Normalise the editor rows into persistable { key, label, max } columns.
+ * A non-empty `topic` (per-question columns, for the results analysis) is
+ * kept; blank topics are dropped so older-shaped columns stay unchanged.
+ */
 export function cleanColumns(columns) {
   return (columns || [])
-    .map((c, i) => ({ key: slugKey(c.label, i), label: String(c.label || '').trim(), max: Number(c.max) || 0 }))
+    .map((c, i) => {
+      const col = { key: slugKey(c.label, i), label: String(c.label || '').trim(), max: Number(c.max) || 0 }
+      const topic = String(c.topic || '').trim().slice(0, 80)
+      return topic ? { ...col, topic } : col
+    })
     .filter((c) => c.label && c.max > 0)
 }
 
-export default function MarkColumnsEditor({ columns, setColumns, presetButton = null }) {
+export default function MarkColumnsEditor({ columns, setColumns, presetButton = null, withTopics = false }) {
   const setCol = (i, key) => (e) =>
     setColumns((cols) => cols.map((c, j) => (j === i ? { ...c, [key]: e.target.value } : c)))
   const addCol = () => setColumns((cols) => [...cols, { label: '', max: 50 }])
@@ -32,10 +40,13 @@ export default function MarkColumnsEditor({ columns, setColumns, presetButton = 
         {presetButton}
       </div>
       {columns.map((c, i) => (
-        <div key={i} className="flex items-center gap-2">
-          <input className={`${inputCls} flex-1`} placeholder="Column label" value={c.label} onChange={setCol(i, 'label')} maxLength={80} />
+        <div key={i} className={`flex items-center gap-2${withTopics ? ' flex-wrap' : ''}`}>
+          <input className={`${inputCls} flex-1 min-w-0`} placeholder="Column label" value={c.label} onChange={setCol(i, 'label')} maxLength={80} />
           <span className="theme-text-muted text-xs">out of</span>
           <input className={`${inputCls} w-20`} type="number" min={1} max={1000} value={c.max} onChange={setCol(i, 'max')} />
+          {withTopics && (
+            <input className={`${inputCls} order-last w-full sm:order-none sm:w-auto sm:flex-1 min-w-0`} placeholder="Topic (optional)" value={c.topic || ''} onChange={setCol(i, 'topic')} maxLength={80} aria-label={`Topic for ${c.label || 'column'}`} />
+          )}
           {columns.length > 1 && (
             <button type="button" onClick={() => removeCol(i)} className="text-red-500 text-sm font-black px-1" aria-label="Remove column">×</button>
           )}

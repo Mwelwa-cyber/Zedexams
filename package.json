@@ -350,6 +350,7 @@
     "test:paper-asset-url": "node functions/teacherTools/paperAssetUrl.test.js",
     "test:roster-import": "node scripts/test-roster-import.mjs",
     "test:class-record": "node scripts/test-class-record.mjs",
+    "test:results-analysis": "node scripts/test-results-analysis.mjs",
     "test:attendance-calc": "node scripts/test-attendance-calculator.mjs",
     "test:attendance-calendar": "node scripts/test-attendance-calendar.mjs",
     "test:attendance-day-core": "node scripts/test-attendance-day-core.mjs",
