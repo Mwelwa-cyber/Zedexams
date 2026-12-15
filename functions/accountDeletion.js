@@ -223,6 +223,12 @@ const COLLECTION_GROUP_COLLECTIONS = [
   // classifying the parent as retained says nothing about the subcollection,
   // which is exactly how a child's name survives their account deletion.
   {group: "entries", field: "uid"},
+  // A payment problem's people: opsIncidents/{incidentId}/affected/{uid}
+  // (functions/incidents/). Each row is one person's failed payments, the
+  // reason Lenco gave and their plan, so it goes with the account. The
+  // top-level opsIncidents doc holds only counts and reasons and stays.
+  // Needs the collection-group `affected.uid` index in firestore.indexes.json.
+  {group: "affected", field: "uid"},
 ];
 
 // uid lives inside an array on a doc owned by another user.
