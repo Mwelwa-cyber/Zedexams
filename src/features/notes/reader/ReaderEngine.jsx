@@ -23,25 +23,33 @@
  * The engine brings its own chrome (the prototype hides the bottom nav
  * while reading), so mount it full-screen — not inside LearnerLayout.
  */
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import '../../../shared/styles/learnerTheme.css'
 import './reader.css'
 import {
   buildGlossary,
+  assignRevealSteps,
   normalizeKeyword,
+  plainInline,
   planNoteView,
   readerMeta,
 } from './readerCore'
+import { blockTexts, containsPhrase, textNorms, upcomingPhrases } from './readAlongCore'
 import ReaderBlock, { InlineText, MathText, ZED_ART } from './ReaderBlock'
 import NoteSidePanel, { noteSectionId } from './NoteSidePanel'
 import LearnerBackButton from '../../../shared/components/LearnerBackButton'
 import ReadingSettings from './ReadingSettings'
 import { useReadingPrefs } from './useReadingPrefs'
 import { readingClassName, readingScale } from './readingPrefsCore'
+import ReadAlong, { ReadFocusContext, WordClipContext, useWordClip } from './ReadAlong'
+import { clipKey } from './noteReadings'
 
 /** Word-explainer bottom sheet (prototype .word-sheet). */
-function WordSheet({ entry, onClose }) {
+function WordSheet({ entry, clipUrl = null, onClose }) {
+  // A recorded clip of the word and its meaning plays while the sheet is
+  // open; with none recorded, nothing plays.
+  useWordClip(entry ? clipUrl : null)
   return (
     <div
       className={`lhx-word-sheet ${entry ? 'is-open' : ''}`}
@@ -105,6 +113,10 @@ export default function ReaderEngine({
   // enough, the lock must be the end of the page.
   previewLimit = null,
   lockSlot = null,
+  // The note's recorded "Listen" reading (noteReadings.readingForNote),
+  // and the lookup for its tap-to-hear word clips. Both optional.
+  reading = null,
+  wordClip = null,
 }) {
   const [mode, setMode] = useState(initialMode === 'revise' ? 'revise' : 'learn')
   const cap = (n) => (previewLimit == null ? n : Math.min(n, previewLimit))
@@ -112,6 +124,9 @@ export default function ReaderEngine({
   const [word, setWord] = useState(null) // glossary entry in the sheet
   const [practiceOpen, setPracticeOpen] = useState(false)
   const continueRef = useRef(null)
+  const titleRef = useRef(null)
+  const bodyRef = useRef(null)
+  const readRoots = useCallback(() => [titleRef.current, bodyRef.current], [])
   const [asking, setAsking] = useState(
     Boolean(askResume) && initialMode !== 'revise' && cap(resumeStep) > 0,
   )
@@ -154,6 +169,88 @@ export default function ReaderEngine({
     // Bring the next section's continue point into view once it renders.
     setTimeout(() => continueRef.current?.scrollIntoView?.({ behavior: 'smooth', block: 'center' }), 70)
   }
+
+  // Listen: when the voice reaches words that are not on screen yet, open
+  // the part of the note that holds them — the picture card it is reading
+  // (tap-to-explore), or, in Learn, the next section. Only words that are
+  // really in the note count, so the reading never opens a section it
+  // does not cover.
+  const [readFocus, setReadFocus] = useState(null)
+  const shownRef = useRef(shown)
+  const advanceRef = useRef(advance)
+  useEffect(() => {
+    shownRef.current = shown
+    advanceRef.current = advance
+  })
+  // A section asked for but not rendered yet counts as open, so the
+  // reading never opens two sections for one phrase.
+  const askedRef = useRef({ from: -1, to: -1 })
+  const openTo = useCallback(() => {
+    const a = askedRef.current
+    return a.from === shownRef.current ? a.to : shownRef.current
+  }, [])
+  const openNext = useCallback(() => {
+    const now = openTo()
+    askedRef.current = { from: shownRef.current, to: now + 1 }
+    advanceRef.current()
+  }, [openTo])
+  // Every block with its AUTHORED section: a key-points line that Learn
+  // leaves out still belongs to its section.
+  const readTexts = useMemo(() => {
+    const { steps } = assignRevealSteps(blocks)
+    return (blocks || []).map((block, index) => (block && block.type !== 'glossary' ? {
+      step: steps[index] ?? 0,
+      words: block.type === 'tapexplore' ? [] : textNorms(blockTexts(block, plainInline).join(' ')),
+      cards: block.type === 'tapexplore'
+        ? (block.items || []).map((it) => ({ key: it.key || it.name, words: textNorms(blockTexts(it, plainInline).join(' ')) }))
+        : [],
+    } : null)).filter(Boolean)
+  }, [blocks])
+  const readCards = useMemo(() => readTexts.flatMap((e) => e.cards), [readTexts])
+  // How far through the picture cards the reading has gone; listening
+  // again from the start (or going back) starts the count again.
+  const cardsRead = useRef({ i: -1, n: -1 })
+  const onReadMissing = useCallback((spokenNorms, i) => {
+    if (i < cardsRead.current.i) cardsRead.current.n = -1
+    cardsRead.current.i = i
+    const phrases = upcomingPhrases(spokenNorms, i)
+    // A short phrase ("food tube") as the voice starts a new part.
+    const pairs = upcomingPhrases(spokenNorms, i, 2, 2).filter((p) => p.every((w) => w.length >= 4))
+    const open = openTo()
+    // Only this section and the next one count: the reading never jumps
+    // ahead into parts it doesn't cover.
+    const near = readTexts.filter((e) => !paced || e.step <= open + 1)
+    // A part already open covers its words, shown on the page or not
+    // (Learn leaves the key-points line out).
+    const covered = (e) => !paced || e.step <= open
+    for (const list of [phrases, pairs]) {
+      if (list.length === 0) continue
+      const has = (words) => list.some((p) => containsPhrase(words, p))
+      for (const e of near) {
+        // The voice only moves forward: a few words that also sit on a
+        // card it has already read ("food mixes with ...", "gall bladder"
+        // in a later part) never send it back to that card.
+        const card = e.cards.find((c) => readCards.indexOf(c) > cardsRead.current.n && has(c.words))
+        if (card) {
+          cardsRead.current.n = readCards.indexOf(card)
+          if (paced && e.step > open) openNext()
+          setReadFocus({ key: card.key, n: Date.now() })
+          return
+        }
+      }
+      // Words in a part already open (said a little differently, or not
+      // shown in this mode): nothing to open.
+      if (near.some((e) => covered(e) && has(e.words))) return
+      if (paced && near.some((e) => e.step === open + 1 && has(e.words))) {
+        setReadFocus({ key: null, n: Date.now() }) // a card the reading opened closes
+        openNext()
+        return
+      }
+    }
+  }, [readTexts, readCards, paced, openTo, openNext])
+  const onReadLeaveCard = useCallback(() => {
+    setReadFocus((f) => (f && f.key == null ? f : { key: null, n: Date.now() }))
+  }, [])
 
   // Flipping doorway never re-enters content — it re-places the SAME
   // blocks (readerCore.planNoteView). Learn resumes at the furthest
@@ -206,6 +303,8 @@ export default function ReaderEngine({
   const bodyStyle = { '--rp-scale': readingScale(readingPrefs.size) }
 
   return (
+    <WordClipContext.Provider value={wordClip}>
+    <ReadFocusContext.Provider value={readFocus}>
     <div className="lhx">
       <div className="lhx-note-prog" aria-hidden="true"><i style={{ width: `${progress}%` }} /></div>
       <div className="lhx-page" style={{ paddingBottom: 40 }}>
@@ -218,7 +317,7 @@ export default function ReaderEngine({
 
         <div>
           {note.kicker && <div className="lhx-note-kicker">{note.kicker}</div>}
-          <h1 className="lhx-note-title">{note.title}</h1>
+          <h1 className="lhx-note-title" ref={titleRef}>{note.title}</h1>
           <p className="lhx-note-meta">
             {meta.minutes} min read · {meta.sections} {meta.sections === 1 ? 'section' : 'sections'}
           </p>
@@ -230,6 +329,7 @@ export default function ReaderEngine({
               ⚡ Revise
             </button>
           </div>
+          <ReadAlong reading={reading} getRoots={readRoots} onMissing={onReadMissing} onLeaveCard={onReadLeaveCard} />
           {hasKeywords && mode === 'learn' && (
             <p className="lhx-note-hint">💡 Tap any purple word to see how to use it, with extra examples.</p>
           )}
@@ -242,7 +342,7 @@ export default function ReaderEngine({
           )}
         </div>
 
-        <div className={bodyClass} style={bodyStyle} data-testid="note-body">
+        <div className={bodyClass} style={bodyStyle} data-testid="note-body" ref={bodyRef}>
           {/* Revise hoists the key points above the note body. They are
               POSITIONED here, never re-entered — the same keypoints
               block the author wrote once. */}
@@ -339,8 +439,14 @@ export default function ReaderEngine({
         previewLimit={previewLimit}
       />
 
-      <WordSheet entry={word} onClose={() => setWord(null)} />
+      <WordSheet
+        entry={word}
+        clipUrl={word ? wordClip?.(clipKey('word', word.word)) ?? null : null}
+        onClose={() => setWord(null)}
+      />
     </div>
+    </ReadFocusContext.Provider>
+    </WordClipContext.Provider>
   )
 }
 

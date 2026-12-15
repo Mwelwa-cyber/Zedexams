@@ -1,0 +1,208 @@
+/**
+ * The note "Listen" read-along and the tap-to-hear word clips: the
+ * button shows only on a note with a recording, nothing loads before the
+ * press, the caption marks the word being spoken, and a tapped word
+ * plays its clip only when one was recorded.
+ */
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
+import { render, screen, fireEvent, within, act } from '@testing-library/react'
+import { MemoryRouter } from 'react-router-dom'
+import ReaderEngine from './ReaderEngine'
+import { collectPageWords } from './ReadAlong'
+import { CONJUNCTIONS_NOTE, CONJUNCTIONS_BLOCKS } from './fixtures/conjunctionsDemo'
+
+const READING = {
+  voice: 'Chinasa',
+  part: 'the opening',
+  seconds: 10,
+  audio: '/notes/audio/test.mp3',
+  words: '/notes/audio/test.words.json',
+}
+
+const TIMINGS = {
+  words: [
+    { text: 'A', start: 0, end: 0.2 },
+    { text: 'conjunction', start: 0.3, end: 0.9 },
+    { text: 'is', start: 1, end: 1.1 },
+    { text: 'a', start: 1.2, end: 1.3 },
+    { text: 'joining', start: 1.4, end: 1.8 },
+    { text: 'word.', start: 1.9, end: 2.3 },
+  ],
+}
+
+function renderEngine(props = {}) {
+  return render(
+    <MemoryRouter>
+      <ReaderEngine
+        note={{ title: CONJUNCTIONS_NOTE.title, kicker: CONJUNCTIONS_NOTE.kicker }}
+        blocks={CONJUNCTIONS_BLOCKS}
+        onBack={vi.fn()}
+        {...props}
+      />
+    </MemoryRouter>,
+  )
+}
+
+let playSpy
+let audioInstances
+
+beforeEach(() => {
+  playSpy = vi.spyOn(window.HTMLMediaElement.prototype, 'play').mockImplementation(() => Promise.resolve())
+  vi.spyOn(window.HTMLMediaElement.prototype, 'pause').mockImplementation(() => {})
+  vi.stubGlobal('fetch', vi.fn(() => Promise.resolve({ ok: true, json: () => Promise.resolve(TIMINGS) })))
+  vi.stubGlobal('requestAnimationFrame', (cb) => { cb(); return 1 })
+  vi.stubGlobal('cancelAnimationFrame', () => {})
+  audioInstances = []
+  vi.stubGlobal('Audio', class {
+    constructor(src) { this.src = src; this.play = vi.fn(() => Promise.resolve()); this.pause = vi.fn(); audioInstances.push(this) }
+  })
+})
+
+afterEach(() => {
+  vi.restoreAllMocks()
+  vi.unstubAllGlobals()
+})
+
+describe('Listen (read-along)', () => {
+  it('shows no Listen button on a note without a recording', () => {
+    renderEngine()
+    expect(screen.queryByTestId('listen-btn')).toBeNull()
+  })
+
+  it('loads nothing until Listen is pressed', () => {
+    renderEngine({ reading: READING })
+    expect(screen.getByTestId('listen-btn')).toHaveTextContent('Chinasa reads the opening · 1 min')
+    expect(fetch).not.toHaveBeenCalled()
+    expect(document.querySelector('audio').getAttribute('src')).toBeNull()
+    expect(playSpy).not.toHaveBeenCalled()
+  })
+
+  it('plays on the press and marks the word being spoken in the caption', async () => {
+    renderEngine({ reading: READING })
+    await act(async () => { fireEvent.click(screen.getByTestId('listen-btn')) })
+    const audio = document.querySelector('audio')
+    expect(audio.getAttribute('src')).toBe(READING.audio)
+    expect(playSpy).toHaveBeenCalledTimes(1)
+    expect(fetch).toHaveBeenCalledWith(READING.words)
+
+    Object.defineProperty(audio, 'currentTime', { value: 1.5, configurable: true, writable: true })
+    act(() => { fireEvent(audio, new Event('playing')) })
+    const caption = screen.getByTestId('listen-caption')
+    expect(caption.querySelector('.is-on')).toHaveTextContent('joining')
+    expect(caption).toHaveTextContent('A conjunction is a joining word.')
+    expect(screen.getByRole('button', { name: 'Pause reading' })).toBeInTheDocument()
+  })
+
+  it('stopping closes the player and brings the Listen button back', async () => {
+    renderEngine({ reading: READING })
+    await act(async () => { fireEvent.click(screen.getByTestId('listen-btn')) })
+    fireEvent.click(screen.getByRole('button', { name: 'Stop reading' }))
+    expect(screen.queryByTestId('listen-bar')).toBeNull()
+    expect(screen.getByTestId('listen-btn')).toBeInTheDocument()
+  })
+
+  it('reads the page words in order, leaving out hidden parts and fractions', () => {
+    const root = document.createElement('div')
+    root.innerHTML = '<p>Add <span class="lhx-mixed"><span aria-hidden="true">3</span></span> cups <span aria-hidden="true">9</span>now</p>'
+    expect(collectPageWords([root]).map((w) => w.norm)).toEqual(['add', 'cups', 'now'])
+  })
+})
+
+describe('Tap-to-hear word clips', () => {
+  it('plays the recorded clip when a purple word is tapped, and stops on close', () => {
+    const wordClip = vi.fn((key) => (key === 'word:conjunction' ? '/notes/audio/x/conjunction.mp3' : null))
+    renderEngine({ wordClip })
+    fireEvent.click(screen.getAllByRole('button', { name: 'conjunction' })[0])
+    expect(wordClip).toHaveBeenCalledWith('word:conjunction')
+    expect(audioInstances).toHaveLength(1)
+    expect(audioInstances[0].src).toBe('/notes/audio/x/conjunction.mp3')
+    expect(audioInstances[0].play).toHaveBeenCalled()
+    const sheet = screen.getByRole('dialog', { name: /meaning of conjunction/i })
+    fireEvent.click(within(sheet).getByRole('button', { name: /close word meaning/i }))
+    expect(audioInstances[0].pause).toHaveBeenCalled()
+  })
+
+  it('plays nothing for a word with no recording', () => {
+    renderEngine({ wordClip: () => null })
+    fireEvent.click(screen.getAllByRole('button', { name: 'conjunction' })[0])
+    expect(screen.getByRole('dialog', { name: /meaning of conjunction/i })).toBeInTheDocument()
+    expect(audioInstances).toHaveLength(0)
+  })
+})
+
+describe('Listen goes where the voice goes', () => {
+  const BLOCKS = [
+    { id: 'p1', type: 'paragraph', text: 'A conjunction is a joining word.' },
+    { id: 'h1', type: 'heading', level: 2, text: 'More' },
+    { id: 'p2', type: 'paragraph', text: 'Hidden words come later here.' },
+    { id: 'te', type: 'tapexplore', items: [
+      { key: 'mouth', name: 'Mouth', role: 'Teeth mash the food well.' },
+      { key: 'gut', name: 'Gut', role: 'A long tube.' },
+    ] },
+    { id: 'hh', type: 'heading', level: 2, text: 'Helpers' },
+    { id: 'p4', type: 'paragraph', text: 'Then come the helper parts.' },
+    { id: 'h2', type: 'heading', level: 2, text: 'Not read' },
+    { id: 'p3', type: 'paragraph', text: 'Nobody reads this part, though hidden words come later here too.' },
+  ]
+  const SPOKEN = 'A conjunction is a joining word. Hidden words come later here. Teeth mash the food well. A long tube where teeth mash bits. Then come the helper parts.'
+    .split(' ').map((text, i) => ({ text, start: i * 0.5, end: i * 0.5 + 0.4 }))
+
+  beforeEach(() => {
+    vi.stubGlobal('fetch', vi.fn(() => Promise.resolve({ ok: true, json: () => Promise.resolve({ words: SPOKEN }) })))
+    vi.stubGlobal('CSS', { highlights: new Map() })
+    vi.stubGlobal('Highlight', class { constructor(...ranges) { this.ranges = ranges } })
+  })
+
+  const at = async (audio, word) => {
+    const i = SPOKEN.findIndex((w) => w.text.startsWith(word))
+    Object.defineProperty(audio, 'currentTime', { value: SPOKEN[i].start + 0.1, configurable: true, writable: true })
+    await act(async () => { fireEvent(audio, new Event('playing')) })
+    await act(async () => { await Promise.resolve() })
+    await act(async () => { fireEvent(audio, new Event('playing')) })
+  }
+
+  it('opens the next Learn section and the picture card it reads, and nothing past the recording', async () => {
+    render(
+      <MemoryRouter>
+        <ReaderEngine note={{ title: 'Test' }} blocks={BLOCKS} reading={{ ...READING, words: '/notes/audio/go.words.json' }} onBack={vi.fn()} />
+      </MemoryRouter>,
+    )
+    expect(screen.queryByText('Hidden words come later here.')).toBeNull()
+    await act(async () => { fireEvent.click(screen.getByTestId('listen-btn')) })
+    const audio = document.querySelector('audio')
+
+    await at(audio, 'Hidden')
+    expect(screen.getByText('Hidden words come later here.')).toBeInTheDocument()
+    expect(CSS.highlights.get('zx-read-along')).toBeTruthy()
+
+    await at(audio, 'Teeth')
+    expect(screen.getByRole('dialog', { name: 'Mouth' })).toHaveTextContent('Teeth mash the food well.')
+    expect(screen.queryByText(/Nobody reads this part/)).toBeNull()
+
+    await at(audio, 'long')
+    expect(screen.getByRole('dialog', { name: 'Gut' })).toHaveTextContent('A long tube.')
+    // Words that also sit on the earlier Mouth card never send it back.
+    await at(audio, 'where')
+    expect(screen.getByRole('dialog', { name: 'Gut' })).toBeInTheDocument()
+    expect(screen.queryByRole('dialog', { name: 'Mouth' })).toBeNull()
+
+    await at(audio, 'Then')
+    expect(screen.getByText('Then come the helper parts.')).toBeInTheDocument()
+    expect(screen.queryByRole('dialog', { name: 'Mouth' })).toBeNull()
+    expect(screen.queryByText(/Nobody reads this part/)).toBeNull()
+
+    await act(async () => { fireEvent(audio, new Event('ended')) })
+    expect(screen.getByTestId('listen-caption')).toHaveTextContent('Chinasa has read the opening. The rest of this note is not recorded yet.')
+  })
+
+  it('a whole-note reading just says it has finished', async () => {
+    render(
+      <MemoryRouter>
+        <ReaderEngine note={{ title: 'Test' }} blocks={BLOCKS} reading={{ ...READING, part: 'the whole note', words: '/notes/audio/go.words.json' }} onBack={vi.fn()} />
+      </MemoryRouter>,
+    )
+    await act(async () => { fireEvent.click(screen.getByTestId('listen-btn')) })
+    await act(async () => { fireEvent(document.querySelector('audio'), new Event('ended')) })
+    expect(screen.getByTestId('listen-caption')).toHaveTextContent('Finished. Press ▶ to hear it again.')
+  })
+})
