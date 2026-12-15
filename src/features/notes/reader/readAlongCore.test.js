@@ -59,6 +59,16 @@ test('alignWords follows the page in order and skips reworded words', () => {
   assert.deepEqual(map, [0, 1, 2, 3, -1, -1, 4, 5, 6, 7])
 })
 
+test('alignWords keeps a long word that sits between words the page leaves out', () => {
+  // Chinasa: "It has two parts: the duodenum, where food mixes"
+  // Card: "2 parts: ① Duodenum — food mixes"
+  const spoken = textNorms('It has two parts: the duodenum, where food mixes')
+  const written = textNorms('2 parts: ① Duodenum — food mixes')
+  const map = alignWords(spoken, written)
+  assert.equal(written[map[spoken.indexOf('duodenum')]], 'duodenum')
+  assert.equal(map[spoken.indexOf('mixes')], written.indexOf('mixes'))
+})
+
 test('alignWords ignores a stray skip forward that the next word does not confirm', () => {
   const spoken = ['teeth', 'mash', 'the', 'food']
   const written = ['helper', 'organs', 'are', 'the', 'liver', 'and', 'the', 'pancreas']

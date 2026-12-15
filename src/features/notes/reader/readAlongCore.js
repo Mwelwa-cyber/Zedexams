@@ -87,7 +87,10 @@ export function alignWords(spoken, written, { lookahead = 30 } = {}) {
     const stop = Math.min(written.length, j + lookahead)
     for (let k = j; k < stop; k += 1) {
       if (!wordsMatch(s, written[k])) continue
-      if (k === j || agrees(i, k, k - j > 6 ? 2 : 1)) {
+      // A longer word a step or two ahead ("duodenum" after "the", which
+      // the page leaves out) is taken on its own: it cannot be confused.
+      const sure = k - j <= 3 && s.length >= 5 && !LITTLE_WORDS.has(s)
+      if (k === j || sure || agrees(i, k, k - j > 6 ? 2 : 1)) {
         found = k
         break
       }
