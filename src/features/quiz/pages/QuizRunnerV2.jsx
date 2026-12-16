@@ -2263,7 +2263,7 @@ export default function QuizRunnerV2() {
         aiResults={aiResults}
       />
 
-      <div className="zx-hero-strip sticky top-0 z-30">
+      <div className="zx-hero-strip zx-quiz-top sticky top-0 z-30">
         <div className="mx-auto max-w-5xl px-3 py-3 sm:px-4">
           <div className="mb-3 flex items-center justify-between gap-3">
             <span aria-hidden="true" className="grid h-10 w-10 flex-shrink-0 place-items-center rounded-[14px] border-2 theme-border theme-accent-bg text-xl">
@@ -2323,7 +2323,7 @@ export default function QuizRunnerV2() {
         </div>
       </div>
 
-      <div className="mx-auto flex min-h-[calc(100vh-10rem)] w-full max-w-5xl flex-1 flex-col px-3 py-4 pb-44 sm:px-4">
+      <div className="zx-quiz-body mx-auto flex min-h-[calc(100vh-10rem)] w-full max-w-5xl flex-1 flex-col px-3 py-4 pb-44 sm:px-4">
         {activeSection.kind === 'passage' ? (
           <div className="grid gap-4 lg:grid-cols-[minmax(0,0.92fr)_minmax(0,1.08fr)]">
             <div id="quiz-passage-card" className="min-w-0 lg:sticky lg:top-24 lg:self-start">
@@ -2363,14 +2363,14 @@ export default function QuizRunnerV2() {
         )}
       </div>
 
-      <div className="zx-glass-bottom fixed bottom-0 left-0 right-0 z-30 safe-area-bottom">
+      <div className="zx-glass-bottom zx-quiz-bottom fixed bottom-0 left-0 right-0 z-30 safe-area-bottom">
         <div className="mx-auto max-w-3xl px-3 py-3 sm:px-4">
-          <div className="mb-2 flex items-center justify-between px-1">
+          <div className="zx-quiz-bottom-progress mb-2 flex items-center justify-between px-1">
             <span className="zx-pill-dark zx-pill-light">Section {activeSectionIndex + 1} / {sections.length}</span>
             <span className="text-xs font-bold theme-text-muted">{answered}/{questions.length} answered</span>
           </div>
           {sections.length <= 20 ? (
-            <div className="mb-3 flex gap-1.5">
+            <div className="zx-quiz-bottom-progress mb-3 flex gap-1.5">
               {sections.map((section, index) => {
                 const current = index === activeSectionIndex
                 const complete = sectionAnswered(section)
@@ -2392,7 +2392,7 @@ export default function QuizRunnerV2() {
               })}
             </div>
           ) : (
-            <div className="mb-3 h-3 overflow-hidden rounded-full border-2 theme-border theme-card">
+            <div className="zx-quiz-bottom-progress mb-3 h-3 overflow-hidden rounded-full border-2 theme-border theme-card">
               <div className="h-full rounded-full theme-accent-fill transition-all duration-300" style={{ width: `${sections.length ? Math.round(((activeSectionIndex + 1) / sections.length) * 100) : 0}%` }} />
             </div>
           )}

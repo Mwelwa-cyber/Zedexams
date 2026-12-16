@@ -42,6 +42,7 @@
     "test:paper-panel": "node src/features/quizEditor/lib/paperPanel.test.js",
     "test:paper-quiz-duration": "node src/utils/paperQuizDuration.test.js",
     "test:quiz-library-subjects": "node src/features/quiz/lib/quizLibrarySubjects.test.js",
+    "test:quiz-landscape-layout": "node src/features/quiz/pages/quizLandscapeLayout.test.js",
     "test:diagram-clean": "node src/utils/diagramClean.test.js",
     "test:shared-rules": "node functions/shared/assessment/sharedRules.test.js",
     "test:diagram-catalog": "node functions/shared/assessment/diagramCatalogCore.test.js",
