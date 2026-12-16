@@ -14,11 +14,13 @@
  * review list does not follow them to another phone. The round's score is
  * saved through useGameFinish like every other game.
  *
- * VOICE: a word plays its stored recording when the bank entry carries one
- * (`audio`). Until the words are recorded, "Hear the word" uses the device's
- * own voice only, never the cloud voice, so it spends no learner's daily AI
- * calls and no voice credits. A device with no voice of its own shows no
- * button rather than a button that does nothing.
+ * VOICE: every word and its example sentence are recorded in the Mahenga
+ * voice and ship with the site (src/data/vocabularyRecordings.js). "Hear the
+ * word" and "Hear the sentence" play those files; when a file will not play,
+ * or a word has no recording, the device's own voice reads it instead. The
+ * cloud voice is never used (speakRecorded), so Word Power spends no learner's
+ * daily AI calls and no voice credits. A button that has neither a recording
+ * nor a device voice behind it is not shown.
  */
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
@@ -28,7 +30,8 @@ import { useAuth } from '../../../contexts/AuthContext'
 import { useGameFinish } from '../hooks/useGameFinish'
 import { reportGameStart } from '../services/gamesService'
 import { playCorrect, playWrong, playWin, primeSounds } from '../lib/gameSounds'
-import { deviceSpeechAvailable, speakSentence, speakWord, speechAvailable, stopSpeech } from '../lib/spellingSpeech'
+import { deviceSpeechAvailable, speakRecorded, speechAvailable, stopSpeech } from '../lib/spellingSpeech'
+import { vocabularyAudioUrl, vocabularySentenceAudioUrl } from '../../../data/vocabularyRecordings'
 import { VOCABULARY_BANK } from '../../../data/vocabularyBank'
 import {
   ROUND_SIZE,
@@ -61,15 +64,23 @@ function saveProgress(uid, progress) {
   }
 }
 
-function canHear(entry) {
-  if (entry?.audio && speechAvailable()) return true
+function wordAudio(entry) {
+  return entry?.audio || vocabularyAudioUrl(entry?.word)
+}
+
+function canHear(audioUrl) {
+  if (audioUrl && speechAvailable()) return true
   return deviceSpeechAvailable()
 }
 
-function hear(entry) {
-  if (!entry) return
-  if (entry.audio) speakWord(entry.word, { audioUrl: entry.audio })
-  else speakSentence(entry.word)
+function hearWord(entry) {
+  if (!entry?.word) return
+  speakRecorded(entry.word, { audioUrl: wordAudio(entry) })
+}
+
+function hearSentence(entry) {
+  if (!entry?.sentence) return
+  speakRecorded(entry.sentence, { audioUrl: vocabularySentenceAudioUrl(entry.word) })
 }
 
 /* ── One round ─────────────────────────────────────────────────── */
@@ -139,8 +150,8 @@ function PlayScreen({ words, onExit, onAnswer, onEnd }) {
 
       <div className="lhx-wp-card">
         <div className="lhx-wp-word">{entry.word}</div>
-        {canHear(entry) && (
-          <button type="button" className="lhx-wp-hear" onClick={() => hear(entry)}>
+        {canHear(wordAudio(entry)) && (
+          <button type="button" className="lhx-wp-hear" onClick={() => hearWord(entry)}>
             ▶ Hear the word
           </button>
         )}
@@ -173,6 +184,11 @@ function PlayScreen({ words, onExit, onAnswer, onEnd }) {
             <strong>{entry.word}</strong> means {entry.meaning}.
           </p>
           <p className="lhx-wp-sentence">“{entry.sentence}”</p>
+          {canHear(vocabularySentenceAudioUrl(entry.word)) && (
+            <button type="button" className="lhx-wp-hear" onClick={() => hearSentence(entry)}>
+              ▶ Hear the sentence
+            </button>
+          )}
           <button type="button" className="lhx-wp-next" onClick={next}>
             {index + 1 >= words.length ? 'See my score' : 'Next word'}
           </button>
