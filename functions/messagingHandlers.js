@@ -44,11 +44,9 @@ exports.buildMessagingHandlers = (deps) => {
         throw new HttpsError("invalid-argument", "Valid email address is required.");
       }
 
-      // Uniform reply for success, unknown-account, AND rate-limited alike.
-      // Never reveal whether an account exists (was an enumeration oracle
-      // via the old auth/user-not-found → "No account found" throw) and
-      // never signal throttling — so this endpoint can't be used to mine
-      // the user base or amplify an email-bomb.
+      // Uniform reply for success and unknown-account alike. Never reveal
+      // whether an account exists (was an enumeration oracle via the old
+      // auth/user-not-found → "No account found" throw).
       const uniformOk = {
         success: true,
         message:
@@ -67,7 +65,20 @@ exports.buildMessagingHandlers = (deps) => {
         rateLimitKeys[0] || null,
         rateLimitKeys[1] || null,
       );
-      if (limited) return uniformOk;
+      // Over a daily limit: say so with an error rather than the uniform
+      // "a link has been sent", because nothing is sent here. The learner's
+      // app then falls back to Firebase's own reset email (AuthContext
+      // resetPassword), which has its own throttling, so the learner still
+      // gets a link. This reveals nothing about accounts: both counters are
+      // charged before any account lookup, for real and unknown addresses
+      // alike. It matters most in a school lab, where a whole class shares
+      // one internet address.
+      if (limited) {
+        throw new HttpsError(
+            "resource-exhausted",
+            "Too many reset requests today. Please try again later.",
+        );
+      }
 
       // Which step failed, for the log line in the catch. The reply is
       // deliberately uniform, so this variable is the only thing that can

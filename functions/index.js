@@ -1012,13 +1012,19 @@ exports.assessRecaptcha = onCall(
 //   - per IP     → stops one source spraying / enumerating many addresses
 const PWRESET_RL_COLLECTION = "passwordResetRateLimit";
 const PWRESET_MAX_PER_EMAIL_PER_DAY = 5;
-const PWRESET_MAX_PER_IP_PER_DAY = 15;
+// A whole school computer lab shares one internet address, so 15 a day locked
+// out a class after a handful of forgotten passwords. 100 covers a big lab
+// and is still far below what a spray of guessed addresses would need. When
+// it is reached the learner's app falls back to Firebase's own reset email
+// (see messagingHandlers.js), so nobody is told a link went that did not.
+const PWRESET_MAX_PER_IP_PER_DAY = 100;
 
 function passwordResetDayKey(date = new Date()) {
   return date.toISOString().slice(0, 10); // UTC civil day
 }
 
-// Returns true if either the email or IP bucket is already at its cap.
+// Returns "email" or "ip" (truthy) when that bucket is already at its cap,
+// or false when neither is.
 // Best-effort: a counter read/write failure never blocks a real reset.
 async function passwordResetRateLimited(db, emailKey, ipKey) {
   const checks = [
@@ -1033,7 +1039,7 @@ async function passwordResetRateLimited(db, emailKey, ipKey) {
   for (let i = 0; i < checks.length; i += 1) {
     const snap = snaps[i];
     const count = snap && snap.exists ? (snap.data()?.count || 0) : 0;
-    if (count >= checks[i].max) return true;
+    if (count >= checks[i].max) return checks[i].key === emailKey ? "email" : "ip";
   }
   for (const c of checks) {
     db.collection(PWRESET_RL_COLLECTION).doc(c.key).set({

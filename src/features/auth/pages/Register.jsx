@@ -28,6 +28,7 @@ import {
   stepsForRole,
 } from '../../../utils/signupFlowCore'
 import {
+  clearAgeAnswer,
   clearSignupFlow,
   lockAgeAnswer,
   readLockedAgeAnswer,
@@ -35,6 +36,7 @@ import {
   writeSignupFlow,
 } from '../../../utils/signupOnboarding'
 import { CANONICAL_SUBJECTS, subjectName } from '../../../config/canonicalEducation'
+import { releaseAgeGateDevice } from '../../../utils/ageGateService'
 
 // Auth-error copy is centralised in src/utils/friendlyErrors.js
 // (friendlyAuthMessage with flow: 'signup') so Login + Register share one
@@ -101,6 +103,18 @@ const SELECT_CLASS = INPUT_CLASS + ' appearance-none pr-8 cursor-pointer'
  * asks for is passed through resolveStep, which answers with the furthest
  * step the answers on file have actually earned.
  */
+/**
+ * The learner's account now holds their date of birth, so this device no
+ * longer needs to hold anyone to it. Clearing both locks lets the next child
+ * on a shared school-lab computer answer for themselves, instead of being
+ * shown the previous child's birthday or told they "already answered".
+ * Fire-and-forget: it must never slow or break sign-up.
+ */
+function releaseAgeLockForNextLearner() {
+  clearAgeAnswer()
+  releaseAgeGateDevice().catch(() => null)
+}
+
 export default function Register() {
   const { register, loginWithGoogle, ensureUserProfile } = useAuth()
   const navigate     = useNavigate()
@@ -322,6 +336,7 @@ export default function Register() {
           : { ageConfirmed18Plus: form.ageConfirmed18Plus === true },
       })
       const profile = await ensureUserProfile(cred.user)
+      if (isLearner && cred.isNewAccount !== false) releaseAgeLockForNextLearner()
 
       // An account that already existed means this was a sign-IN through the
       // sign-up page. No onboarding writes happened; send them to their
@@ -421,6 +436,7 @@ export default function Register() {
       // moment they verify (failure is fine: AuthContext's onSnapshot listener
       // populates it on its own).
       ensureUserProfile(cred.user).catch(() => null)
+      if (isLearner) releaseAgeLockForNextLearner()
 
       if (isLearner && flow.isMinor) {
         // The guardian hand-off comes before the verification page. The
