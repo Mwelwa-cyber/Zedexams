@@ -143,6 +143,7 @@ export default function ReadAlong({ reading, getRoots, onMissing, onLeaveCard, s
   const pageRef = useRef({ dirty: true, words: [], map: [], askedAt: -99 })
   const rafRef = useRef(0)
   const lastScrollRef = useRef(0)
+  const readInRef = useRef(null) // the picture card the voice has read in
   const activeRef = useRef(-1)
   const [open, setOpen] = useState(false)
   const [status, setStatus] = useState('idle') // idle | loading | playing | paused | ended | error
@@ -211,9 +212,16 @@ export default function ReadAlong({ reading, getRoots, onMissing, onLeaveCard, s
       }
       return
     }
-    // The voice has moved on from an open picture card to the page.
+    // The voice has moved on from an open picture card to the page. Only
+    // once it has read in the card: a card opens a word or two early (as
+    // the voice ends the line before it), and in Revise those last words
+    // are on the page too, so leaving straight away shut it again.
+    // (A card is told apart by its name: the next card can reuse the
+    // same sheet on the page.)
     const sheet = onLeaveCard && document.querySelector('.lhx-organ-sheet')
-    if (sheet && !sheet.contains(hit.node)) onLeaveCard()
+    const card = sheet && sheet.getAttribute('aria-label')
+    if (sheet && sheet.contains(hit.node)) readInRef.current = card
+    else if (sheet && readInRef.current === card) onLeaveCard()
     const range = new Range()
     range.setStart(hit.node, hit.start)
     range.setEnd(hit.node, hit.end)
