@@ -355,6 +355,14 @@ describe('LearnerHomePage', () => {
     // The status sits on its own line under the count, not run on beside it.
     expect(within(rows[1]).getByText('Term 2 · 5 topics')).toBeInTheDocument()
     expect(within(rows[1]).getByText('Not started').classList.contains('lhx-subject-status')).toBe(true)
+    // The owner's design: the term as a pill by the heading, each card in its subject's colour.
+    expect(section.querySelector('.lhx-term-pill').textContent).toBe('Term 2')
+    expect(rows[0].style.getPropertyValue('--lhx-sub-tone')).toBe('var(--lhx-green)')
+    expect(rows[2].style.getPropertyValue('--lhx-sub-tone')).toBe('var(--lhx-blue)')
+    expect(rows[1].style.getPropertyValue('--lhx-sub-tone')).toBe('var(--lhx-orange)')
+    // Each pictured subject shows the owner's picture tile, not the line icon.
+    expect(rows[0].querySelector('.lhx-subject-icon img').getAttribute('src')).toBe('/assets/learner/subject-tiles/english.webp')
+    expect(rows[2].querySelector('.lhx-subject-icon img').getAttribute('src')).toBe('/assets/learner/subject-tiles/mathematics.webp')
   })
 
   it('the row states the fraction its percentage is made of', () => {

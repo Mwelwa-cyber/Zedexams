@@ -13,7 +13,7 @@
  * render only (spec §18: no per-card queries).
  */
 import { useNavigate } from 'react-router-dom'
-import { ChevronRight } from 'lucide-react'
+import { ChevronRight, Clock3 } from 'lucide-react'
 import LearnerIcon, { subjectIconName } from '../components/LearnerIcon'
 import { ProgressBar, EmptyState, SectionSkeleton } from '../components/LearnerPrimitives'
 import { subjectRowParts, isQuietSubject, orderSubjectsForHome } from '../lib/subjectProgressCore'
@@ -79,6 +79,37 @@ const SUBJECT_TONES = ['var(--lhx-green)', 'var(--lhx-blue)', 'var(--lhx-pink)',
 const SUBJECT_INKS = ['var(--lhx-green-deep)', 'var(--lhx-blue-deep)', 'var(--lhx-pink-deep)', 'var(--lhx-orange-deep)', 'var(--lhx-purple-deep)']
 
 /**
+ * The owner's subject pictures (cut from their own design, Dec 2026): each is
+ * an illustration already sitting on its rounded coloured tile, ~5 KB WebP.
+ * Keyed by curriculum subject id. A subject without one keeps the line icon
+ * on a tinted tile.
+ */
+const SUBJECT_PICTURE_BASE = '/assets/learner/subject-tiles'
+const SUBJECT_PICTURES = {
+  english: 'english',
+  mathematics: 'mathematics',
+  science: 'integrated-science',
+  'social-studies': 'social-studies',
+  technology: 'technology',
+  'expressive-arts': 'expressive-arts',
+  'home-economics': 'home-economics',
+}
+/**
+ * Each pictured subject's card colour, as an index into the TONES/INKS above,
+ * so the border and pills match the colour baked into its picture whatever
+ * order the subjects arrive in. Others fall back to their slot.
+ */
+const SUBJECT_TONE_SLOT = {
+  english: 0,
+  mathematics: 1,
+  science: 2,
+  'social-studies': 3,
+  technology: 4,
+  'expressive-arts': 0,
+  'home-economics': 1,
+}
+
+/**
  * Is there a percentage to show?
  *
  * Only when the term was actually measured AND the learner has done something
@@ -104,7 +135,7 @@ export function MySubjectsSection({ subjects, activeTerm, loading }) {
         {/* The mockup's "Term 2" see-all slot. It states the term the
             percentages are measured over, which is the one thing that
             makes them readable — it is a label, not a link. */}
-        {activeTerm && <span className="lhx-see-all">Term {activeTerm}</span>}
+        {activeTerm && <span className="lhx-term-pill">Term {activeTerm}</span>}
       </div>
       {loading ? (
         <SectionSkeleton lines={4} height={56} />
@@ -117,7 +148,8 @@ export function MySubjectsSection({ subjects, activeTerm, loading }) {
               subject's place in the grade's list, so its colour stays its
               own however the order changes. */}
           {orderSubjectsForHome(subjects).map((s) => {
-            const i = s.slot
+            const i = SUBJECT_TONE_SLOT[s.id] ?? s.slot
+            const picture = SUBJECT_PICTURES[s.id]
             const quiet = isQuietSubject(s)
             const { line, status } = subjectRowParts({ term: activeTerm, summary: s })
             return (
@@ -125,14 +157,27 @@ export function MySubjectsSection({ subjects, activeTerm, loading }) {
                 key={s.id}
                 type="button"
                 className={`lhx-subject-row lhx-press${quiet ? ' is-quiet' : ''}`}
+                /* The subject's own colour, handed to the card once: its
+                   border, its % pill, its bar's track and its status pill
+                   all draw from these two, so they stay one hue. */
+                style={{
+                  '--lhx-sub-tone': SUBJECT_TONES[i % SUBJECT_TONES.length],
+                  '--lhx-sub-ink': SUBJECT_INKS[i % SUBJECT_INKS.length],
+                }}
                 onClick={() => {
                   capture('subject_opened', { subject: s.id, from: 'dashboard' })
                   navigate(`/subjects/${s.id}`)
                 }}
               >
-                <span className={`lhx-subject-icon ${SUBJECT_TINTS[i % SUBJECT_TINTS.length]}`} aria-hidden="true">
-                  <LearnerIcon name={subjectIconName(s.id)} size={22} />
-                </span>
+                {picture ? (
+                  <span className="lhx-subject-icon has-picture" aria-hidden="true">
+                    <img src={`${SUBJECT_PICTURE_BASE}/${picture}.webp`} alt="" width="60" height="60" decoding="async" />
+                  </span>
+                ) : (
+                  <span className={`lhx-subject-icon ${SUBJECT_TINTS[i % SUBJECT_TINTS.length]}`} aria-hidden="true">
+                    <LearnerIcon name={subjectIconName(s.id)} size={24} />
+                  </span>
+                )}
                 <span className="lhx-subject-main">
                   <span className="lhx-subject-name">{s.label}</span>
                   {/* The term and the count, then — on its own line, on every
@@ -144,7 +189,10 @@ export function MySubjectsSection({ subjects, activeTerm, loading }) {
                       disagree. */}
                   <span className="lhx-subject-meta" style={{ display: 'block' }}>{line}</span>
                   {status && (
-                    <span className={`lhx-subject-status${quiet ? ' is-soon' : ' is-todo'}`}>{status}</span>
+                    <span className={`lhx-subject-status${quiet ? ' is-soon' : ' is-todo'}`}>
+                      {quiet && <Clock3 size={14} strokeWidth={2.4} aria-hidden="true" />}
+                      {status}
+                    </span>
                   )}
                   {/* A bar is drawn only where there is a measurement behind it.
                       "0%" beside an empty bar is not a measurement — it is five
@@ -152,13 +200,13 @@ export function MySubjectsSection({ subjects, activeTerm, loading }) {
                       find the one they started — and a bar over material that
                       does not exist is worse: it is a claim. */}
                   {showPercent(s) && (
-                    <ProgressBar percent={s.percent} tone={SUBJECT_TONES[i % SUBJECT_TONES.length]} label={`${s.label}: ${s.percent}% complete`} />
+                    <span className="lhx-subject-progress">
+                      <ProgressBar percent={s.percent} tone={SUBJECT_TONES[i % SUBJECT_TONES.length]} label={`${s.label}: ${s.percent}% complete`} />
+                      <span className="lhx-subject-pct">{s.percent}%</span>
+                    </span>
                   )}
                 </span>
-                {showPercent(s) && (
-                  <span className="lhx-subject-pct" style={{ color: SUBJECT_INKS[i % SUBJECT_INKS.length] }}>{s.percent}%</span>
-                )}
-                <ChevronRight size={18} className="lhx-chevron" aria-hidden="true" />
+                <ChevronRight size={20} className="lhx-chevron" aria-hidden="true" />
               </button>
             )
           })}
