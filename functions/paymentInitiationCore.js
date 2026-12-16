@@ -33,6 +33,21 @@ const {normalizePhone} = require("./lencoService");
 // legitimate (the old doc stays pending until the webhook/Till settles it).
 const REUSE_WINDOW_MS = 3 * 60 * 1000;
 
+// A pending attempt OLDER than the reuse window but younger than this is not
+// simply replaced: Lenco is asked about it first. A mobile-money prompt can
+// still be approved after the reuse window, and a second collection started
+// meanwhile means two prompts on the buyer's phone and, if both are approved,
+// two charges. Past this age the prompt has certainly lapsed (the Till sweep
+// settles the doc), so a new attempt needs no lookup.
+const VERIFY_WINDOW_MS = 30 * 60 * 1000;
+
+// lencoStatus stamped when the call that starts a collection failed in a way
+// that does not tell us whether Lenco received it (network error, timeout,
+// 5xx, 429). The doc stays `pending`, so the webhook, the client's poll and
+// the Till sweep can still settle it, and the next attempt asks Lenco before
+// starting another collection.
+const UNKNOWN_LENCO_STATUS = "unknown";
+
 // Lenco statuses under which a pending collection can still complete. A
 // missing lencoStatus means the winning request is still mid-initiation
 // (doc created in the lock transaction, Lenco call in flight) — the
@@ -45,6 +60,48 @@ function toMillis(value) {
   if (typeof value?.toDate === "function") return value.toDate().getTime();
   const parsed = new Date(value).getTime();
   return Number.isNaN(parsed) ? null : parsed;
+}
+
+/**
+ * True when a failed call to start a collection leaves it UNKNOWN whether
+ * Lenco received it: no HTTP status at all (network error, timeout), a 5xx,
+ * a 408 or a 429. A plain 4xx is Lenco refusing the request, so nothing was
+ * started and a retry is a fresh attempt.
+ *
+ * @param {{status?: number}|null|undefined} err
+ * @returns {boolean}
+ */
+function isAmbiguousInitiationError(err) {
+  const status = Number(err?.status);
+  if (!Number.isFinite(status) || status <= 0) return true;
+  if (status >= 500) return true;
+  return status === 408 || status === 429;
+}
+
+/**
+ * Read a Lenco status lookup for an earlier attempt into one of four answers:
+ *   "paid"        — Lenco collected it; activate it, never start another.
+ *   "pending"     — the prompt can still be approved; resume it.
+ *   "failed"      — it ended without payment; a new attempt is fine.
+ *   "not-found"   — Lenco refused the lookup with a 4xx, so it never received
+ *                   the collection; a new attempt is fine.
+ *   "unreachable" — we could not tell. Fail closed: start nothing.
+ *
+ * @param {{response?: object, error?: {status?: number}}} args
+ * @returns {"paid"|"pending"|"failed"|"not-found"|"unreachable"}
+ */
+function classifyStatusCheck({response, error} = {}) {
+  if (error) {
+    return isAmbiguousInitiationError(error) ? "unreachable" : "not-found";
+  }
+  const data = response?.data;
+  if (!data || typeof data !== "object") return "unreachable";
+  const status = String(data.status || "").toLowerCase();
+  if (status === "successful") return "paid";
+  if (status === "failed") return "failed";
+  // pending / otp-required / pay-offline, and any status this code does not
+  // know yet: the collection may still complete, so never start a second one.
+  return "pending";
 }
 
 /**
@@ -63,13 +120,19 @@ function toMillis(value) {
  *   guardian buying for a child. Absent/null on every ordinary payment.
  * @param {number} [args.nowMs]
  * @param {number} [args.reuseWindowMs]
+ * @param {number} [args.verifyWindowMs]
  * @returns {{action: 'create'} |
  *           {action: 'reuse-pending', payment: {id, data}} |
- *           {action: 'reuse-paid',    payment: {id, data}}}
+ *           {action: 'reuse-paid',    payment: {id, data}} |
+ *           {action: 'verify',        payment: {id, data}}}
+ *   `verify` means: ask Lenco about this attempt before deciding (see
+ *   classifyStatusCheck), because starting another collection now could put
+ *   a second prompt on the buyer's phone.
  */
 function decideLockedInitiation({
   existing, planId, phone, beneficiaryUid = null,
   nowMs = Date.now(), reuseWindowMs = REUSE_WINDOW_MS,
+  verifyWindowMs = VERIFY_WINDOW_MS,
 } = {}) {
   const CREATE = {action: "create"};
   const normalized = normalizePhone(phone);
@@ -91,19 +154,39 @@ function decideLockedInitiation({
   // an ordinary payment rather than to every guardian one.
   if ((d.beneficiaryUid || null) !== (beneficiaryUid || null)) return CREATE;
 
-  // Stale attempt → the prompt has long expired; a fresh attempt is fine.
   // (Guard against clock skew: a createdAt more than a minute in the future
   // is treated as invalid.)
   const created = toMillis(d.createdAt);
-  if (created == null || nowMs - created > reuseWindowMs || nowMs < created - 60 * 1000) return CREATE;
+  if (created == null || nowMs < created - 60 * 1000) return CREATE;
+  const ageMs = nowMs - created;
+  const lencoStatus = String(d.lencoStatus || "pending");
+
+  // Long past → the prompt has certainly lapsed; a fresh attempt is fine.
+  if (ageMs > verifyWindowMs) return CREATE;
+
+  // Past the reuse window but the attempt never settled → its prompt may
+  // still be live on the buyer's phone. Ask Lenco before starting another.
+  if (ageMs > reuseWindowMs) {
+    if (d.status === "pending" && lencoStatus !== "failed") {
+      return {action: "verify", payment: existing};
+    }
+    return CREATE;
+  }
 
   // The FIRST attempt already completed (webhook landed before the retry's
   // poll, or the response was lost) → already paid, never charge twice.
   if (d.status === "successful") return {action: "reuse-paid", payment: existing};
 
+  // The call that started it failed without saying whether Lenco got it →
+  // ask Lenco rather than resume a reference that may not exist there, or
+  // start a second collection beside one that does.
+  if (d.status === "pending" && lencoStatus === UNKNOWN_LENCO_STATUS) {
+    return {action: "verify", payment: existing};
+  }
+
   // Still awaiting the customer (including mid-initiation, before Lenco has
   // confirmed the collection) → resume the same reference.
-  if (d.status === "pending" && REUSABLE_LENCO_STATUSES.has(String(d.lencoStatus || "pending"))) {
+  if (d.status === "pending" && REUSABLE_LENCO_STATUSES.has(lencoStatus)) {
     return {action: "reuse-pending", payment: existing};
   }
 
@@ -163,9 +246,52 @@ function statusLookupMessage({freshMessage, currentStatus, persistedStatus, pers
   return null;
 }
 
+const DUPLICATE_CHARGE_WINDOW_MS = 24 * 60 * 60 * 1000;
+
+/**
+ * Pick out, from a user's recent payments, the OTHER successful Lenco
+ * payments made close to the one that just succeeded. Two in a short span is
+ * the shape of a double charge (two prompts both approved), which only a
+ * person can sort out, so the caller alerts the admins.
+ *
+ * Google Play payments are left out: the store owns renewals and refunds.
+ *
+ * @param {object} args
+ * @param {string} args.paymentId   the payment that just succeeded
+ * @param {Array<{id: string, data: object}>} args.recent  the user's recent payments
+ * @param {number} [args.windowMs]
+ * @param {number} [args.nowMs]
+ * @returns {Array<{id: string, data: object}>}
+ */
+function findPossibleDuplicateCharges({
+  paymentId, recent = [], windowMs = DUPLICATE_CHARGE_WINDOW_MS, nowMs = Date.now(),
+} = {}) {
+  const current = recent.find((p) => p?.id === paymentId);
+  const beneficiary = current?.data?.beneficiaryUid || null;
+  const planId = current?.data?.planId || null;
+  return recent.filter((p) => {
+    if (!p || p.id === paymentId) return false;
+    const d = p.data || {};
+    if (d.status !== "successful" && d.status !== "confirmed") return false;
+    if ((d.provider || "lenco") !== "lenco") return false;
+    // A different plan (a top-up beside a subscription) is a second purchase.
+    if ((d.planId || null) !== planId) return false;
+    // A guardian paying for two children is two purchases, not a duplicate.
+    if ((d.beneficiaryUid || null) !== beneficiary) return false;
+    const at = toMillis(d.confirmedAt) ?? toMillis(d.createdAt);
+    return at != null && nowMs - at <= windowMs && at <= nowMs + 60 * 1000;
+  });
+}
+
 module.exports = {
   REUSE_WINDOW_MS,
+  VERIFY_WINDOW_MS,
+  UNKNOWN_LENCO_STATUS,
+  DUPLICATE_CHARGE_WINDOW_MS,
   PAY_OFFLINE_STATUS,
+  isAmbiguousInitiationError,
+  classifyStatusCheck,
+  findPossibleDuplicateCharges,
   decideLockedInitiation,
   quoteMismatch,
   reuseInitiationMessage,

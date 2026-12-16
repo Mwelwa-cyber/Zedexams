@@ -16,6 +16,10 @@
 const assert = require("node:assert");
 const {
   REUSE_WINDOW_MS,
+  VERIFY_WINDOW_MS,
+  isAmbiguousInitiationError,
+  classifyStatusCheck,
+  findPossibleDuplicateCharges,
   decideLockedInitiation,
   quoteMismatch,
   reuseInitiationMessage,
@@ -95,8 +99,23 @@ ok("an ordinary attempt is never reused by a guardian payment",
 // payment, not to every guardian one.
 ok("a pre-field payment doc still reuses for an ordinary payment",
     decide(existing({beneficiaryUid: undefined})).action === "reuse-pending");
-ok("stale attempt (outside the reuse window) → new attempt",
-    decide(existing({createdAt: agoMs(REUSE_WINDOW_MS + 1000)})).action === "create");
+// A pending attempt past the reuse window used to be replaced outright. Its
+// prompt can still be approved after the window, so replacing it put a second
+// prompt on the phone and two approvals meant two charges: Lenco is asked first.
+ok("unsettled attempt past the reuse window → ask Lenco before a second collection",
+    decide(existing({createdAt: agoMs(REUSE_WINDOW_MS + 1000)})).action === "verify");
+ok("…and the lookup targets that same attempt",
+    decide(existing({createdAt: agoMs(REUSE_WINDOW_MS + 1000)})).payment.id === "pay1");
+ok("pay-offline attempt past the reuse window is checked too",
+    decide(existing({lencoStatus: "pay-offline", createdAt: agoMs(10 * 60 * 1000)})).action === "verify");
+ok("long-abandoned attempt (past the verify window) → new attempt, no lookup",
+    decide(existing({createdAt: agoMs(VERIFY_WINDOW_MS + 1000)})).action === "create");
+ok("settled-failed attempt past the reuse window → new attempt, no lookup",
+    decide(existing({lencoStatus: "failed", createdAt: agoMs(REUSE_WINDOW_MS + 1000)})).action === "create");
+ok("paid attempt past the reuse window → a new purchase (renewal)",
+    decide(existing({status: "successful", createdAt: agoMs(REUSE_WINDOW_MS + 1000)})).action === "create");
+ok("start call ended unclear (lencoStatus unknown) → ask Lenco, even inside the window",
+    decide(existing({lencoStatus: "unknown", createdAt: agoMs(20 * 1000)})).action === "verify");
 ok("failed attempt → retry is a legitimate new attempt",
     decide(existing({status: "failed", lencoStatus: "failed"})).action === "create");
 ok("pending doc whose collection already settled failed (status lag) → new attempt",
@@ -109,6 +128,61 @@ ok("future-dated createdAt (clock skew) → create",
     decide(existing({createdAt: new Date(NOW + 5 * 60 * 1000).toISOString()})).action === "create");
 ok("Timestamp-like createdAt supported",
     decide(existing({createdAt: {toMillis: () => NOW - 10_000}})).action === "reuse-pending");
+
+// ── isAmbiguousInitiationError ─────────────────────────────────────────────
+ok("network error with no HTTP status is unclear", isAmbiguousInitiationError(new Error("socket hang up")));
+ok("5xx is unclear", isAmbiguousInitiationError({status: 502}));
+ok("408 and 429 are unclear",
+    isAmbiguousInitiationError({status: 408}) && isAmbiguousInitiationError({status: 429}));
+ok("400 is Lenco refusing: nothing started", isAmbiguousInitiationError({status: 400}) === false);
+ok("401 is Lenco refusing: nothing started", isAmbiguousInitiationError({status: 401}) === false);
+
+// ── classifyStatusCheck ────────────────────────────────────────────────────
+ok("Lenco says successful → paid",
+    classifyStatusCheck({response: {data: {status: "successful"}}}) === "paid");
+ok("Lenco says failed → failed",
+    classifyStatusCheck({response: {data: {status: "failed"}}}) === "failed");
+ok("pending / otp-required / pay-offline → still pending",
+    ["pending", "otp-required", "pay-offline"].every((st) =>
+      classifyStatusCheck({response: {data: {status: st}}}) === "pending"));
+ok("a status this code does not know → treated as pending (never a second charge)",
+    classifyStatusCheck({response: {data: {status: "processing"}}}) === "pending");
+ok("404 on lookup → Lenco never received it",
+    classifyStatusCheck({error: {status: 404}}) === "not-found");
+ok("lookup network error → unreachable (fail closed)",
+    classifyStatusCheck({error: new Error("ETIMEDOUT")}) === "unreachable");
+ok("lookup 503 → unreachable", classifyStatusCheck({error: {status: 503}}) === "unreachable");
+ok("empty lookup body → unreachable", classifyStatusCheck({response: {}}) === "unreachable");
+
+// ── findPossibleDuplicateCharges ───────────────────────────────────────────
+const paid = (id, over = {}) => ({
+  id,
+  data: {status: "successful", provider: "lenco", planId: "max_monthly", amountZMW: 150,
+    confirmedAt: agoMs(60 * 1000), ...over},
+});
+ok("same plan paid twice within a day → flagged",
+    findPossibleDuplicateCharges({paymentId: "b", nowMs: NOW,
+      recent: [paid("b"), paid("a", {confirmedAt: agoMs(2 * 60 * 60 * 1000)})]}).map((p) => p.id).join() === "a");
+ok("a payment is never its own duplicate",
+    findPossibleDuplicateCharges({paymentId: "b", nowMs: NOW, recent: [paid("b")]}).length === 0);
+ok("earlier payment over a day ago → not flagged",
+    findPossibleDuplicateCharges({paymentId: "b", nowMs: NOW,
+      recent: [paid("b"), paid("a", {confirmedAt: agoMs(25 * 60 * 60 * 1000)})]}).length === 0);
+ok("a failed or pending earlier attempt → not flagged",
+    findPossibleDuplicateCharges({paymentId: "b", nowMs: NOW,
+      recent: [paid("b"), paid("a", {status: "failed"}), paid("c", {status: "pending"})]}).length === 0);
+ok("a different plan (top-up beside a subscription) → not flagged",
+    findPossibleDuplicateCharges({paymentId: "b", nowMs: NOW,
+      recent: [paid("b"), paid("a", {planId: "topup_25"})]}).length === 0);
+ok("a guardian paying for two children → not flagged",
+    findPossibleDuplicateCharges({paymentId: "b", nowMs: NOW,
+      recent: [paid("b", {beneficiaryUid: "kid-b"}), paid("a", {beneficiaryUid: "kid-a"})]}).length === 0);
+ok("Google Play payments are left to the store",
+    findPossibleDuplicateCharges({paymentId: "b", nowMs: NOW,
+      recent: [paid("b"), paid("a", {provider: "google_play"})]}).length === 0);
+ok("falls back to createdAt when confirmedAt is missing",
+    findPossibleDuplicateCharges({paymentId: "b", nowMs: NOW,
+      recent: [paid("b"), paid("a", {confirmedAt: undefined, createdAt: agoMs(60 * 60 * 1000)})]}).length === 1);
 
 // ── quoteMismatch ──────────────────────────────────────────────────────────
 ok("matching amount → no mismatch", quoteMismatch(57, 57) === false);

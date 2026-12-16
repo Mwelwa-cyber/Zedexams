@@ -281,8 +281,10 @@ exports.buildPaymentHandlers = (deps) => {
       // must refresh its quote and re-confirm with the buyer. Legacy clients
       // that send nothing skip the check (the server amount is charged either
       // way; this only protects the display promise).
-      const {decideLockedInitiation, quoteMismatch, reuseInitiationMessage, statusLookupMessage} =
-        require("./paymentInitiationCore");
+      const {
+        decideLockedInitiation, quoteMismatch, reuseInitiationMessage, statusLookupMessage,
+        classifyStatusCheck, isAmbiguousInitiationError, UNKNOWN_LENCO_STATUS,
+      } = require("./paymentInitiationCore");
       if (quoteMismatch(request.data?.expectedAmountZMW, amount)) {
         const renewal = projectRenewalDate(user, planId);
         throw new HttpsError(
@@ -326,7 +328,7 @@ exports.buildPaymentHandlers = (deps) => {
       // doc by a direct lookup (no query/index).
       const lockRef = db.collection("paymentLocks").doc(uid);
       const newPayRef = db.collection("payments").doc();
-      const outcome = await db.runTransaction(async (tx) => {
+      const runLockedInitiation = () => db.runTransaction(async (tx) => {
         const lockSnap = await tx.get(lockRef);
         const lock = lockSnap.exists ? (lockSnap.data() || {}) : null;
         let existing = null;
@@ -382,6 +384,105 @@ exports.buildPaymentHandlers = (deps) => {
         });
         return {action: "created"};
       });
+
+      // An earlier attempt at this purchase never settled and its prompt may
+      // still be live (see decideLockedInitiation's `verify`). Ask Lenco about
+      // it before starting a second collection. Returns the reply for the
+      // client when the earlier attempt is still going or already paid, or
+      // null once it is settled as not paid and a new attempt may start.
+      const settleUnclearAttempt = async (payment) => {
+        const prevRef = db.collection("payments").doc(payment.id);
+        let response = null;
+        let error = null;
+        try {
+          response = await lenco.getCollectionStatus({apiKey, reference: payment.id});
+        } catch (err) {
+          error = err;
+        }
+        const verdict = classifyStatusCheck({response, error});
+        const data = response?.data || {};
+
+        if (verdict === "paid") {
+          const {activateSubscriptionFromPayment} = require("./subscriptionActivation");
+          await activateSubscriptionFromPayment({
+            paymentId: payment.id, lencoStatus: "successful",
+            collectedAmount: data.amount, collectedCurrency: data.currency,
+            emailSecrets: lencoEmailSecrets(),
+          }).catch((err) => console.error("[initiateLencoPayment] earlier-attempt activation failed", err));
+          return {
+            paymentId: payment.id,
+            reference: payment.id,
+            status: "successful",
+            requiresOtp: false,
+            amountZMW: Number(payment.data.amountZMW) || amount,
+            reused: true,
+            alreadyPaid: true,
+            message: "Your earlier payment went through — your access is active.",
+            authorization: null,
+          };
+        }
+        if (verdict === "pending") {
+          const lencoStatus = String(data.status || "pending");
+          await prevRef.update({
+            lencoStatus,
+            ...(data.id ? {lencoCollectionId: data.id} : {}),
+            ...(data.message ? {lencoMessage: data.message} : {}),
+          }).catch(() => {});
+          return {
+            paymentId: payment.id,
+            reference: payment.id,
+            status: lencoStatus,
+            requiresOtp: lencoStatus === "otp-required",
+            amountZMW: Number(payment.data.amountZMW) || amount,
+            reused: true,
+            message: reuseInitiationMessage(lencoStatus, data.message || payment.data.lencoMessage),
+            authorization: null,
+          };
+        }
+        if (verdict === "failed") {
+          const {markPaymentFailed} = require("./subscriptionActivation");
+          await markPaymentFailed({
+            paymentId: payment.id, lencoStatus: "failed",
+            reason: data.reasonForFailure || data.message || "",
+          }).catch(() => {});
+          return null;
+        }
+        if (verdict === "not-found") {
+          // Lenco has no such collection, so nothing can still be charged.
+          // Closed quietly: the buyer already saw this attempt fail to start.
+          await prevRef.update({
+            status: "failed",
+            lencoStatus: "failed",
+            failureReason: "Lenco has no record of this collection.",
+          }).catch(() => {});
+          return null;
+        }
+        // Could not tell. Starting another collection now risks a second
+        // charge, so refuse; the webhook or the Till sweep will settle it.
+        console.warn("[initiateLencoPayment] earlier attempt could not be checked", {
+          paymentId: payment.id, status: error?.status, message: error?.message,
+        });
+        throw new HttpsError(
+            "unavailable",
+            "We're still checking your last payment. Please wait a minute, then try again.",
+            {code: "payment-unclear"},
+        );
+      };
+
+      let outcome = await runLockedInitiation();
+      if (outcome.action === "verify") {
+        const reply = await settleUnclearAttempt(outcome.payment);
+        if (reply) return reply;
+        outcome = await runLockedInitiation();
+        // Another request moved the lock between the two transactions.
+        if (outcome.action === "verify") {
+          throw new HttpsError(
+              "unavailable",
+              "We're still checking your last payment. Please wait a minute, then try again.",
+              {code: "payment-unclear"},
+          );
+        }
+      }
 
       if (outcome.action === "reuse-paid") {
         const existing = outcome.payment.data;
@@ -453,6 +554,25 @@ exports.buildPaymentHandlers = (deps) => {
           authorization: null,
         };
       } catch (err) {
+        // A network error, timeout, 5xx or 429 does not tell us whether Lenco
+        // started the collection. Marking it failed would let the next tap
+        // start a second one beside it — two prompts, possibly two charges —
+        // so it stays pending as "unknown" and the next attempt asks Lenco.
+        if (!(err instanceof HttpsError) && isAmbiguousInitiationError(err)) {
+          await payRef.update({
+            lencoStatus: UNKNOWN_LENCO_STATUS,
+            failureReason: String(err?.message || err).slice(0, 300),
+          }).catch(() => {});
+          console.error("[initiateLencoPayment] Lenco call ended without a clear answer", {
+            code: err?.code, status: err?.status, message: err?.message,
+          });
+          throw new HttpsError(
+              "unavailable",
+              "We couldn't confirm the payment started. If a prompt appears on your phone, " +
+              "approve it. Otherwise wait a minute, then try again.",
+              {code: "payment-unclear"},
+          );
+        }
         await payRef.update({
           status: "failed",
           lencoStatus: "failed",
