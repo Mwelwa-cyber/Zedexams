@@ -597,6 +597,7 @@
     "test:pdf-extractor": "node functions/pdfTextExtractor.test.js",
     "test:ai-service": "node functions/aiService.test.js",
     "test:subscription-expiry-reminder": "node functions/notifications/subscriptionExpiryReminderCore.test.js",
+    "test:practice-day": "node functions/notifications/practiceDayCore.test.js",
     "test:plan-ending-reminder": "node functions/notifications/planEndingReminderCore.test.js",
     "test:mail-identity": "node functions/mailIdentity.test.js",
     "test:verification-email": "node functions/account/verificationEmail.test.js",
