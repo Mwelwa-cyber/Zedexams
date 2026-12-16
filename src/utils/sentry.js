@@ -29,15 +29,18 @@
 
 import { resolveAnalyticsPolicy } from './analyticsPolicy'
 import { buildReleaseName } from './releaseName'
+import { readBuildSha } from './buildStamp'
 
 // Assembled by utils/releaseName so this string and the one vite.config.js
 // stamps on the uploaded source maps come from the same function rather than
 // from two hand-synchronised template literals. Includes the build sha, so a
 // deploy is distinguishable from the one before it — see that module for why
-// that turned out to matter.
+// that turned out to matter. The sha is read from index.html rather than
+// inlined into the bundle — see utils/buildStamp for the ~320-file re-download
+// on every deploy that inlining it caused.
 const RELEASE = buildReleaseName({
   version: import.meta.env.VITE_APP_VERSION,
-  sha: import.meta.env.VITE_BUILD_SHA,
+  sha: readBuildSha(),
   mode: import.meta.env.MODE,
 })
 
