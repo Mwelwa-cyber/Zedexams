@@ -1,5 +1,8 @@
 /**
- * Streak-milestone notifications.
+ * Streak-milestone notifications, and the practice day the reminders use.
+ *
+ * Also stamps users/{uid}.lastAttemptDate on each new learning day, which is
+ * what the learner reminder crons query (practiceDayCore.js).
  *
  * Watches learnerStats/{uid} (where gamificationService writes currentStreak)
  * and fires a celebratory notification when a learner's streak crosses 7, 30 or
@@ -13,6 +16,8 @@
 
 const {onDocumentWritten} = require("firebase-functions/v2/firestore");
 const {createNotification} = require("./createNotification");
+const {recordedNewLearningDay, practiceDayPatch} = require("./practiceDayCore");
+const {lusakaDayString} = require("../lusakaTime");
 
 const COMMON_OPTS = {
   region: "africa-south1",
@@ -31,6 +36,27 @@ const onLearnerStatsWritten = onDocumentWritten(
       const after = event.data && event.data.after && event.data.after.exists ?
         event.data.after.data() : null;
       if (!after) return;
+
+      // A new learning day: stamp users/{uid}.lastAttemptDate so the learner
+      // reminder jobs find this learner (see practiceDayCore.js). Its own
+      // try/catch, so a failure here never blocks the milestone below.
+      if (recordedNewLearningDay(before, after)) {
+        try {
+          const {getFirestore} = require("firebase-admin/firestore");
+          const userRef = getFirestore().collection("users").doc(uid);
+          const userSnap = await userRef.get();
+          const patch = practiceDayPatch(
+              userSnap.exists ? userSnap.data() : null,
+              lusakaDayString(new Date()),
+          );
+          if (patch) await userRef.update(patch);
+        } catch (err) {
+          console.warn(
+              `[practiceDay] stamping lastAttemptDate for ${uid} failed`,
+              (err && err.message) || err,
+          );
+        }
+      }
 
       const prevStreak = Number((before && before.currentStreak) || 0);
       const curStreak = Number(after.currentStreak || 0);

@@ -34,12 +34,11 @@ const REMINDER_OPTS = {
   memory: "512MiB",
 };
 
-// users.lastAttemptDate is written client-side via
-// `new Date().toISOString().slice(0,10)` — i.e. a UTC YYYY-MM-DD. This
-// cron fires at 16:00 Africa/Lusaka (UTC+2, no DST) which is 14:00 UTC,
-// so the UTC date and the Lusaka date are always the same calendar day
-// at fire time. Sticking to UTC avoids drift relative to the field
-// already in Firestore.
+// users.lastAttemptDate is stamped server-side by onLearnerStatsWritten
+// (notifications/practiceDayCore.js) with the Lusaka day, each time a learner
+// finishes a quiz, note, game round or the Daily Quiz. This cron fires at
+// 16:00 Africa/Lusaka (UTC+2, no DST) which is 14:00 UTC, so the UTC date
+// below and the Lusaka date are always the same calendar day at fire time.
 function dateKey(offsetDays = 0) {
   const d = new Date();
   d.setUTCDate(d.getUTCDate() + offsetDays);
