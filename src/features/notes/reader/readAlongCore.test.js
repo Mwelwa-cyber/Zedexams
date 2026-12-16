@@ -181,7 +181,8 @@ for (const [key, reading] of Object.entries(NOTE_READINGS)) {
     const note = seed.notes.find((n) => n.seedKey === key)
     assert.ok(note, `no seeded note ${key}`)
     const audio = readFileSync(new URL(`.${reading.audio}`, `${publicDir.href}/`))
-    assert.ok(audio.length > 1000 && audio.length < 2_000_000, 'audio file missing or too big')
+    // About 48 kbit/s: well under 10 kB a second of reading.
+    assert.ok(audio.length > 1000 && audio.length < reading.seconds * 10_000, 'audio file missing or too big')
     const timing = JSON.parse(readFileSync(new URL(`.${reading.words}`, `${publicDir.href}/`), 'utf8'))
     const spokenWords = parseReadingWords(timing)
     assert.ok(spokenWords, 'no usable word timings')
@@ -194,8 +195,11 @@ for (const [key, reading] of Object.entries(NOTE_READINGS)) {
     const map = alignWords(spokenWords.map((w) => spokenNorm(w.text)), written)
     const matched = map.filter((k) => k >= 0).length
     assert.ok(matched / map.length > 0.7, `only ${matched}/${map.length} spoken words found in the note`)
-    const increasing = map.filter((k) => k >= 0).every((k, i, a) => i === 0 || k > a[i - 1])
-    assert.ok(increasing, 'highlight would jump backwards')
+    // The highlight only moves forward, apart from a short step back
+    // inside a table the voice reads row by row (its header words).
+    const hops = []
+    map.filter((k) => k >= 0).forEach((k, i, a) => { if (i > 0 && k <= a[i - 1]) hops.push(a[i - 1] - k) })
+    assert.ok(hops.length <= 3 && hops.every((d) => d < 80), `highlight would jump backwards: ${hops.join(', ')}`)
   })
 }
 
