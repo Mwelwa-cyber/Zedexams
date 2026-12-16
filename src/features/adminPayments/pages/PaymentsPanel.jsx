@@ -577,7 +577,7 @@ export default function PaymentsPanel() {
                   <div className={`rounded-xl p-3 text-sm border ${isPrem ? 'bg-emerald-50 border-emerald-200' : 'bg-gray-50 border-gray-200'}`}>
                     <div className="flex items-start justify-between gap-2 flex-wrap">
                       <div className="min-w-0">
-                        <p className="font-bold text-gray-800">
+                        <p className="font-bold text-gray-800 break-words">
                           {u.displayName || u.email}
                           {u.role && u.role !== 'learner' && (
                             <span className="ml-2 text-[10px] font-black uppercase tracking-wider bg-gray-200 text-gray-700 px-1.5 py-0.5 rounded">{u.role}</span>
@@ -777,9 +777,9 @@ export default function PaymentsPanel() {
           {payments.map(p => (
             <div key={p.id} className="bg-white rounded-2xl shadow-sm border theme-border p-4">
               <div className="flex items-start justify-between gap-3 flex-wrap">
-                <div>
+                <div className="min-w-0">
                   <div className="flex items-center gap-2 flex-wrap mb-1">
-                    <span className="font-black text-gray-800">{p.displayName || '—'}</span>
+                    <span className="font-black text-gray-800 break-words min-w-0">{p.displayName || '—'}</span>
                     <span className={`px-2 py-0.5 rounded-full text-xs font-bold ${statusColors[p.status] || statusColors.pending}`}>{statusIcons[p.status] || '⏳'} {p.status}</span>
                     <span className="bg-green-100 text-green-700 px-2 py-0.5 rounded-full text-xs font-bold">{PLANS[p.planId ?? p.plan]?.name ?? p.planId ?? p.plan} K{p.amountZMW}</span>
                   </div>
@@ -852,7 +852,7 @@ export default function PaymentsPanel() {
                   return (
                   <tr key={u.id} className="border-b theme-border hover:bg-gray-50">
                     <td className="px-4 py-3">
-                      <div className="font-bold text-gray-800">{u.displayName || '—'}</div>
+                      <div className="font-bold text-gray-800 break-words max-w-[16rem]">{u.displayName || '—'}</div>
                       <button
                         type="button"
                         onClick={() => handleCopyUid(u.id)}

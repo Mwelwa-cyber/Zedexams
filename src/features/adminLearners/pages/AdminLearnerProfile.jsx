@@ -293,7 +293,7 @@ export default function AdminLearnerProfile() {
             {((user.displayName || user.email || 'L').charAt(0) || 'L').toUpperCase()}
           </div>
           <div className="flex-1 min-w-0">
-            <h1 className="text-display-xl text-gray-800" style={{ fontSize: 22 }}>{user.displayName || 'Learner'}</h1>
+            <h1 className="text-display-xl text-gray-800 break-words" style={{ fontSize: 22 }}>{user.displayName || 'Learner'}</h1>
             <div className="flex flex-wrap gap-2 mt-1.5">
               {user.grade && <Pill color="bg-green-100 text-green-700">Grade {user.grade}</Pill>}
               <Pill color={isPremium ? 'bg-yellow-100 text-yellow-700' : 'bg-gray-100 text-gray-600'}>

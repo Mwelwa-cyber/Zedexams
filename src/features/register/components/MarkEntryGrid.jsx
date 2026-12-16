@@ -221,7 +221,7 @@ export default function MarkEntryGrid({ classId, record, onClose, onSaved, onOpe
                 return (
                   <tr key={s.rosterId} className="border-b theme-border last:border-0">
                     <td className="px-2 py-1.5 theme-text-muted">{s.learnerNumber || i + 1}</td>
-                    <td className="px-2 py-1.5 theme-text font-bold whitespace-nowrap">{s.fullName}</td>
+                    <td className="px-2 py-1.5 theme-text font-bold min-w-[8rem] max-w-[14rem] break-words">{s.fullName}</td>
                     <td className="px-2 py-1.5 text-center theme-text-muted text-xs">{SEX_LABEL[s.gender] || ''}</td>
                     {columns.map((c) => (
                       <td key={c.key} className="px-2 py-1.5 text-center">

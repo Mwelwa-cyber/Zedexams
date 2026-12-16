@@ -123,7 +123,7 @@ export default function ProgressTab({ register }) {
               const avg = progress.averages[l.rosterId] || 0
               return (
                 <tr key={l.rosterId} className="border-b theme-border last:border-0">
-                  <td className="px-3 py-1.5 theme-text font-bold whitespace-nowrap sticky left-0 theme-card">{l.fullName}</td>
+                  <td className="px-3 py-1.5 theme-text font-bold min-w-[8rem] max-w-[14rem] break-words sticky left-0 theme-card">{l.fullName}</td>
                   {progress.records.map((r) => {
                     const cell = progress.cells[l.rosterId]?.[r.id]
                     return (
