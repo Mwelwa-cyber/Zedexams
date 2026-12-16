@@ -1129,6 +1129,64 @@ async function main() {
     }))
   })
 
+  await test('lapsed learner cannot self-grant a lifetime plan', async () => {
+    // The paid flags (premium, subscriptionStatus) are never cleared when a
+    // plan ends, and hasValidEntitlement() / paperQuizCore.js accept
+    // subscriptionLifetime == true in place of a future expiry. Before this
+    // pin, an expired subscriber setting it got premium forever.
+    await assertFails(updateDoc(doc(expiredLearner, 'users', EXPIRED_LEARNER), {
+      subscriptionLifetime: true,
+    }))
+    await assertFails(updateDoc(doc(learnerA, 'users', LEARNER_A), {
+      subscriptionLifetime: true,
+    }))
+  })
+
+  await test('self-update cannot start a learner trial', async () => {
+    for (const patch of [
+      {planType: 'trial'},
+      {trialEndsAt: new Date('2099-01-01')},
+      {trialExpiry: new Date('2099-01-01')},
+    ]) {
+      await assertFails(updateDoc(doc(learnerA, 'users', LEARNER_A), patch))
+    }
+  })
+
+  await test('self-create cannot mint a lifetime plan or a trial', async () => {
+    for (const [i, extra] of [
+      {subscriptionLifetime: true},
+      {planType: 'trial'},
+      {trialEndsAt: new Date('2099-01-01')},
+      {trialExpiry: new Date('2099-01-01')},
+    ].entries()) {
+      const newUid = `rogue_lifetime_signup_${i}`
+      const newCtx = testEnv.authenticatedContext(newUid, unverifiedToken(newUid)).firestore()
+      await assertFails(setDoc(doc(newCtx, 'users', newUid), {
+        role: 'learner', dob: '2015-06-03', isMinor: true,
+        ...SIGNUP_DEFAULTS, ...extra,
+      }))
+    }
+  })
+
+  await test('self-create with the real signup planType still succeeds', async () => {
+    // AuthContext writes planType: 'free' on every new account.
+    const newUid = 'plantype_free_signup'
+    const newCtx = testEnv.authenticatedContext(newUid, unverifiedToken(newUid)).firestore()
+    await assertSucceeds(setDoc(doc(newCtx, 'users', newUid), {
+      role: 'learner', dob: '2015-06-03', isMinor: true,
+      ...SIGNUP_DEFAULTS, planType: 'free', subscriptionLifetime: false,
+    }))
+  })
+
+  await test('admin can still grant a lifetime plan', async () => {
+    await assertSucceeds(updateDoc(doc(admin, 'users', EXPIRED_LEARNER), {
+      subscriptionLifetime: true,
+    }))
+    await assertSucceeds(updateDoc(doc(admin, 'users', EXPIRED_LEARNER), {
+      subscriptionLifetime: false,
+    }))
+  })
+
   await test('self-update of safe profile field (displayName) succeeds', async () => {
     await assertSucceeds(updateDoc(doc(learnerA, 'users', LEARNER_A), { displayName: 'Alice' }))
   })

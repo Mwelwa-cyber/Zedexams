@@ -193,6 +193,23 @@ test('user self-update blocks all subscription fields', () => {
   }
 })
 
+test('user self-update blocklist itself holds the lifetime + trial fields', () => {
+  // A bare rules.includes() is not enough for these: subscriptionLifetime is
+  // already named in hasValidEntitlement(), so the check above would pass
+  // even with it missing from the blocklist — which is exactly how a lapsed
+  // subscriber could give themselves premium forever. Look inside the
+  // owner self-update rule's changedKeys().hasAny([...]) list only.
+  const start = rules.indexOf('allow update: if isAuthed() && isOwner(userId) && notBeingDeleted()')
+  assert(start !== -1, 'users self-update rule not found')
+  const listStart = rules.indexOf('changedKeys().hasAny([', start)
+  const listEnd = rules.indexOf('])', listStart)
+  assert(listStart !== -1 && listEnd !== -1, 'self-update blocklist not found')
+  const list = rules.slice(listStart, listEnd)
+  for (const f of ['subscriptionLifetime', 'planType', 'trialEndsAt', 'trialExpiry', 'premium', 'subscriptionExpiry']) {
+    assert(list.includes(`'${f}'`), `user self-update blocklist is missing '${f}'`)
+  }
+})
+
 test('token-capability collections split get from list (no enumeration)', () => {
   // progressShares + shares use "the token IS the permission": a `get` by
   // the unguessable doc id is public, but a bare `allow read: if true`
@@ -240,6 +257,9 @@ test('user create pins paid-portal / referral / lifecycle fields', () => {
     // "Your plan is ending" email stamps (planEndingReminderEmails cron).
     'planEndingRemindersSent', 'planEndingReminderLog', 'planEndingReminderLastAt',
     'teacherTrialOffer',
+    // Lifetime/comp grant + learner trial: a crafted signup with
+    // subscriptionLifetime: true would be premium the day it first pays.
+    'subscriptionLifetime', 'planType', 'trialEndsAt', 'trialExpiry',
   ]
   for (const f of MUST_PIN) {
     assert(
