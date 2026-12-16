@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { apiUrl } from '../utils/runtime'
-import { ttsAuthHeaders } from '../utils/ttsAuth'
+import { noteCloudVoiceRefusal, ttsAuthHeaders } from '../utils/ttsAuth'
 
 /**
  * useSpeech — Cloud-TTS-powered (Google Cloud Text-to-Speech via /api/tts)
@@ -180,7 +180,10 @@ export function useSpeech() {
           rate: 0.98,                // gentle teacher pacing
         }),
       })
-      if (!res.ok) throw new Error(`Cloud TTS ${res.status}`)
+      if (!res.ok) {
+        await noteCloudVoiceRefusal(res)
+        throw new Error(`Cloud TTS ${res.status}`)
+      }
 
       const blob  = await res.blob()
       const url   = URL.createObjectURL(blob)

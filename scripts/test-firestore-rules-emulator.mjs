@@ -1129,6 +1129,64 @@ async function main() {
     }))
   })
 
+  await test('lapsed learner cannot self-grant a lifetime plan', async () => {
+    // The paid flags (premium, subscriptionStatus) are never cleared when a
+    // plan ends, and hasValidEntitlement() / paperQuizCore.js accept
+    // subscriptionLifetime == true in place of a future expiry. Before this
+    // pin, an expired subscriber setting it got premium forever.
+    await assertFails(updateDoc(doc(expiredLearner, 'users', EXPIRED_LEARNER), {
+      subscriptionLifetime: true,
+    }))
+    await assertFails(updateDoc(doc(learnerA, 'users', LEARNER_A), {
+      subscriptionLifetime: true,
+    }))
+  })
+
+  await test('self-update cannot start a learner trial', async () => {
+    for (const patch of [
+      {planType: 'trial'},
+      {trialEndsAt: new Date('2099-01-01')},
+      {trialExpiry: new Date('2099-01-01')},
+    ]) {
+      await assertFails(updateDoc(doc(learnerA, 'users', LEARNER_A), patch))
+    }
+  })
+
+  await test('self-create cannot mint a lifetime plan or a trial', async () => {
+    for (const [i, extra] of [
+      {subscriptionLifetime: true},
+      {planType: 'trial'},
+      {trialEndsAt: new Date('2099-01-01')},
+      {trialExpiry: new Date('2099-01-01')},
+    ].entries()) {
+      const newUid = `rogue_lifetime_signup_${i}`
+      const newCtx = testEnv.authenticatedContext(newUid, unverifiedToken(newUid)).firestore()
+      await assertFails(setDoc(doc(newCtx, 'users', newUid), {
+        role: 'learner', dob: '2015-06-03', isMinor: true,
+        ...SIGNUP_DEFAULTS, ...extra,
+      }))
+    }
+  })
+
+  await test('self-create with the real signup planType still succeeds', async () => {
+    // AuthContext writes planType: 'free' on every new account.
+    const newUid = 'plantype_free_signup'
+    const newCtx = testEnv.authenticatedContext(newUid, unverifiedToken(newUid)).firestore()
+    await assertSucceeds(setDoc(doc(newCtx, 'users', newUid), {
+      role: 'learner', dob: '2015-06-03', isMinor: true,
+      ...SIGNUP_DEFAULTS, planType: 'free', subscriptionLifetime: false,
+    }))
+  })
+
+  await test('admin can still grant a lifetime plan', async () => {
+    await assertSucceeds(updateDoc(doc(admin, 'users', EXPIRED_LEARNER), {
+      subscriptionLifetime: true,
+    }))
+    await assertSucceeds(updateDoc(doc(admin, 'users', EXPIRED_LEARNER), {
+      subscriptionLifetime: false,
+    }))
+  })
+
   await test('self-update of safe profile field (displayName) succeeds', async () => {
     await assertSucceeds(updateDoc(doc(learnerA, 'users', LEARNER_A), { displayName: 'Alice' }))
   })
@@ -1575,9 +1633,9 @@ async function main() {
   })
 
   // ── scores (public leaderboard surface) ──────────────────────
-  section('scores — public read, self-write only')
+  section('scores — signed-in read, self-write only')
 
-  await test('unauthenticated client can read scores (public leaderboard)', async () => {
+  await test('unauthenticated client cannot read scores (children\'s names)', async () => {
     await testEnv.withSecurityRulesDisabled(async (ctx) => {
       await setDoc(doc(ctx.firestore(), 'scores', 'score_seed'), {
         userId: LEARNER_A,
@@ -1588,7 +1646,15 @@ async function main() {
         playedAt: new Date(),
       })
     })
-    await assertSucceeds(getDoc(doc(guest, 'scores', 'score_seed')))
+    await assertFails(getDoc(doc(guest, 'scores', 'score_seed')))
+  })
+
+  await test('a signed-in learner can read scores (per-game board)', async () => {
+    await assertSucceeds(getDoc(doc(learnerB, 'scores', 'score_seed')))
+  })
+
+  await test('a learner can read their own score', async () => {
+    await assertSucceeds(getDoc(doc(learnerA, 'scores', 'score_seed')))
   })
 
   await test('learner cannot create a score under another userId', async () => {
@@ -4104,8 +4170,8 @@ async function main() {
   })
 
   await test("a learner cannot read another learner's profile", async () => {
-    // The asymmetry that matters: `scores` is world-readable because it powers
-    // a leaderboard, and this collection is derived from the same rounds but
+    // The asymmetry that matters: `scores` is readable by any signed-in
+    // learner because it powers a leaderboard, and this collection is derived from the same rounds but
     // holds weak topics and per-topic accuracy. Reading it is reading a
     // learner's difficulties, which is why it is owner-only.
     await assertFails(getDoc(doc(learnerB, 'learner_profiles', LEARNER_A)))

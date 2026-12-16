@@ -26,6 +26,7 @@ import {
   saveOfferedVoices,
   summariseTtsDay,
 } from '../lib/ttsControlRoom'
+import { fetchSpeechSwitch, saveSpeechSwitch } from '../lib/speechSwitch'
 
 const usd = new Intl.NumberFormat('en-US', {
   style: 'currency', currency: 'USD', minimumFractionDigits: 2, maximumFractionDigits: 4,
@@ -85,6 +86,10 @@ export default function AdminVoice() {
   const [saving, setSaving] = useState(false)
   const [testText, setTestText] = useState('Chipolopolo won at Levy Mwanawasa Stadium in Ndola.')
   const [speakingId, setSpeakingId] = useState(null)
+  // Google Cloud TTS for learners (settings/speech). null = not read yet.
+  const [googleOn, setGoogleOn] = useState(null)
+  const [switching, setSwitching] = useState(false)
+  const [switchNote, setSwitchNote] = useState(null)
   const audioRef = useRef(null)
   const urlRef = useRef(null)
 
@@ -172,6 +177,33 @@ export default function AdminVoice() {
 
   useEffect(() => { load() }, [load])
 
+  useEffect(() => {
+    fetchSpeechSwitch()
+      .then(setGoogleOn)
+      .catch(() => setSwitchNote('Could not read the Google switch. Refresh to try again.'))
+  }, [])
+
+  const flipGoogle = useCallback(async () => {
+    if (googleOn === null) return
+    const next = !googleOn
+    if (!next && !window.confirm(
+      'Switch Google Cloud TTS off for learners?\n\nLearners will hear recorded words and notes, and the phone\'s own voice for everything else. In the Android app there is no phone voice, so anything without a recording will be silent there. Admins can still use Google. Nothing is deleted, and you can switch it back on here.',
+    )) return
+    setSwitching(true)
+    setSwitchNote(null)
+    try {
+      await saveSpeechSwitch(next)
+      setGoogleOn(next)
+      setSwitchNote(next
+        ? 'Google is on for learners again. It takes up to a minute to reach them.'
+        : 'Google is off for learners. It takes up to a minute to reach them.')
+    } catch (err) {
+      setSwitchNote(messageFromError(err))
+    } finally {
+      setSwitching(false)
+    }
+  }, [googleOn])
+
   const elRate = room?.rates?.elevenlabs?.usdPerMchar ?? null
   const spend = summariseTtsDay(day || [], { usdPerMchar: elRate })
   const el = room?.providers?.elevenlabs
@@ -218,6 +250,24 @@ export default function AdminVoice() {
               <div>
                 <StatusDot ok label="Google Cloud TTS" />
                 <p className="theme-text-muted text-xs mt-1">{room?.providers?.google?.note}</p>
+                <div className="mt-3 flex flex-wrap items-center gap-2">
+                  <span className="theme-text text-sm font-bold">
+                    For learners: {googleOn === null ? '…' : googleOn ? 'On' : 'Off'}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={flipGoogle}
+                    disabled={googleOn === null || switching}
+                    aria-pressed={googleOn === true}
+                    className="rounded-radius-md border-2 border-slate-900/70 px-3 py-1 text-xs font-bold theme-text disabled:opacity-50"
+                  >
+                    {switching ? 'Saving…' : googleOn ? 'Switch off for learners' : 'Switch on for learners'}
+                  </button>
+                </div>
+                <p className="theme-text-muted text-xs mt-1">
+                  Off: learners hear recordings and the phone&rsquo;s own voice. Admins can still use Google.
+                </p>
+                {switchNote && <p role="status" className="theme-text text-xs mt-1">{switchNote}</p>}
               </div>
               <div>
                 <StatusDot

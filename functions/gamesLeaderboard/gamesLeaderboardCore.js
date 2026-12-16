@@ -214,8 +214,38 @@ function roundPoints(rawScore) {
   return {points: n, clamped: false};
 }
 
+/**
+ * The most points one learner can add to the weekly board in one Lusaka day.
+ *
+ * `scores` is written straight from the client, so one round is bounded
+ * (MAX_ROUND_POINTS) but the NUMBER of rounds is not: posting the same round
+ * again and again used to climb the board without limit. 2000 a day is about
+ * twenty honest rounds at a good score, more than a keen learner plays, and
+ * caps a scripted flood at one strong day per day.
+ */
+const MAX_DAILY_BOARD_POINTS = 2000;
+
+/**
+ * How many of a round's points count, given what the learner already added
+ * today. `prevDayKey`/`prevDayPoints` are read from the board entry; a new
+ * day starts from zero.
+ *
+ * @param {{points: number, dayKey: string, prevDayKey?: string, prevDayPoints?: number}} args
+ * @return {{counted: number, dayPoints: number, capped: boolean}}
+ */
+function dailyCappedPoints({points, dayKey, prevDayKey, prevDayPoints}) {
+  const p = Math.max(0, Math.floor(Number(points)) || 0);
+  const used = prevDayKey === dayKey ?
+    Math.max(0, Math.floor(Number(prevDayPoints)) || 0) : 0;
+  const room = Math.max(0, MAX_DAILY_BOARD_POINTS - used);
+  const counted = Math.min(p, room);
+  return {counted, dayPoints: used + counted, capped: counted < p};
+}
+
 module.exports = {
   MAX_ROUND_POINTS,
+  MAX_DAILY_BOARD_POINTS,
+  dailyCappedPoints,
   SKIP,
   stripIdentifiers,
   looksLikeIdentifier,

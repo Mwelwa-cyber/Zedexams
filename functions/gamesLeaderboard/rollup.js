@@ -157,17 +157,48 @@ async function handleScoreCreated({
       .collection("weeks").doc(weekId)
       .collection("entries").doc(uid);
 
-  try {
-    await ref.set({
+  // Points count towards a DAILY cap (core.dailyCappedPoints), so posting the
+  // same round again and again cannot climb the board without limit. The
+  // day's running total lives on the entry itself (dayKey + dayPoints). A
+  // transaction where the database offers one, so rounds landing at the same
+  // moment cannot all read "nothing yet today" and slip past the cap.
+  const dayKey = lusakaDayString(
+      typeof row.playedAt?.toDate === "function" ? row.playedAt.toDate() : new Date(),
+  );
+  let counted = points;
+  const writeEntry = async (read, write) => {
+    const snap = await read(ref);
+    const prev = snap && snap.exists ? (snap.data() || {}) : {};
+    const day = core.dailyCappedPoints({
+      points, dayKey, prevDayKey: prev.dayKey, prevDayPoints: prev.dayPoints,
+    });
+    if (day.capped) {
+      console.info(`[gamesLeaderboard] daily cap reached for ${uid} on ${dayKey}`);
+    }
+    counted = day.counted;
+    await write(ref, {
       uid,
       grade: verdict.grade,
       weekId,
       displayName,
-      points: increment(points),
+      points: increment(day.counted),
       plays: increment(1),
+      dayKey,
+      dayPoints: day.dayPoints,
       lastPlayedAt: row.playedAt || serverTimestamp(),
       updatedAt: serverTimestamp(),
-    }, {merge: true});
+    });
+  };
+
+  try {
+    if (typeof db.runTransaction === "function") {
+      await db.runTransaction((tx) => writeEntry(
+          (r) => tx.get(r),
+          (r, data) => tx.set(r, data, {merge: true}),
+      ));
+    } else {
+      await writeEntry((r) => r.get(), (r, data) => r.set(data, {merge: true}));
+    }
   } catch (err) {
     // A failed board write must never look like a failed round. The score
     // is already saved; this is the derived view of it.
@@ -175,7 +206,7 @@ async function handleScoreCreated({
     return {written: false, reason: "write-failed"};
   }
 
-  return {written: true, path, weekId, grade: verdict.grade, points, displayName};
+  return {written: true, path, weekId, grade: verdict.grade, points: counted, displayName};
 }
 
 module.exports = {COLLECTION, handleScoreCreated, mayRank, weekIdForRound};
