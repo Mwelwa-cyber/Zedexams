@@ -118,6 +118,7 @@ export const GAME_TYPE_THEMES = {
   speed: { label: 'Speed', icon: BoltIcon },
   memory_match: { label: 'Match', icon: PuzzlePieceIcon },
   word_power: { label: 'Vocabulary', icon: BookOpenIcon },
+  label_diagram: { label: 'Labelling', icon: MapIcon },
   word_builder: { label: 'Builder', icon: Squares2X2Icon },
   reading: { label: 'Reading', icon: BookOpenIcon },
   true_false: { label: 'True / False', icon: CheckBadgeIcon },

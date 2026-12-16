@@ -248,8 +248,8 @@ describe('GamesHub', () => {
     // Two live packs replace their seed twins, and every other Grade 7 pack
     // lists behind them. The old ceiling was four rows, whatever the number.
     // 17: Spelling Ride was removed on 2026-12-16 and Word Power joined as a
-    // sixth mechanic.
-    expect(document.querySelectorAll('a.lhx-game')).toHaveLength(17)
+    // sixth mechanic; 18 since Label It joined.
+    expect(document.querySelectorAll('a.lhx-game')).toHaveLength(18)
 
     // …but a Grade 6 quiz is still not a Grade 7 learner's game. Widening
     // WHAT lists must not widen WHICH GRADE lists.
@@ -315,12 +315,13 @@ describe('GamesHub', () => {
     // it is still `word_builder` — the registry key did not move.
     //
     // 'Word Power' sits beside Meaning Match: both practise word meanings.
-    expect(names.slice(0, 5)).toEqual(['Number Path', 'Spelling', 'Meaning Match', 'Word Power', 'Punctuation Pro'])
+    // 'Label It' closes the named mechanics: maps and diagrams.
+    expect(names.slice(0, 6)).toEqual(['Number Path', 'Spelling', 'Meaning Match', 'Word Power', 'Punctuation Pro', 'Label It'])
     expect(names.at(-1)).toBe('Map Quest')
     // The tail is ordered by TYPE and then by title — fraction_ladder, then
     // map_place, then the timed_quiz packs alphabetically — so the order is a
     // property of the data rather than of which pool answered first.
-    expect(names.slice(5, -1)).toEqual([
+    expect(names.slice(6, -1)).toEqual([
       // fraction_ladder, then the six map_place modes by title, then the
       // timed_quiz packs by title.
       'Fraction Ladder',

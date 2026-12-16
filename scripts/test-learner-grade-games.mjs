@@ -31,9 +31,11 @@ import {
   RETIRED_GAME_TYPES,
   isDemoGame,
 } from '../src/data/gamesSeed.js'
-import { ZAMBIA_PROVINCES_GEO } from '../src/data/zambiaGeography.js'
+import { ZAMBIA_FACTS, ZAMBIA_PHYSICAL, ZAMBIA_PROVINCES_GEO } from '../src/data/zambiaGeography.js'
 import { VOCABULARY_BANK } from '../src/data/vocabularyBank.js'
 import { isValidEntry as isValidVocabEntry } from '../src/features/games/lib/vocabularyCore.js'
+import { LABEL_DIAGRAMS } from '../src/data/labelDiagramBank.js'
+import { diagramProblems } from '../src/features/games/lib/labelItCore.js'
 
 let failures = 0
 function test(name, fn) {
@@ -149,6 +151,17 @@ for (const grade of LEARNER_GRADES) {
         )
         for (const entry of VOCABULARY_BANK) {
           assert.ok(isValidVocabEntry(entry), `${pack.id}: word "${entry?.word}" is incomplete`)
+        }
+        continue
+      }
+      // Label It's content is the bundled diagram list, not the document, so
+      // it is checked against that list and the map data it draws from.
+      if (pack.type === 'label_diagram') {
+        assert.ok(LABEL_DIAGRAMS.length >= 3, `${pack.id}: only ${LABEL_DIAGRAMS.length} diagrams to choose from`)
+        const data = { geo: ZAMBIA_PROVINCES_GEO, facts: ZAMBIA_FACTS, physical: ZAMBIA_PHYSICAL }
+        for (const diagram of LABEL_DIAGRAMS) {
+          const problems = diagramProblems(diagram, data)
+          assert.equal(problems.length, 0, `${pack.id}: ${problems.join('; ')}`)
         }
         continue
       }

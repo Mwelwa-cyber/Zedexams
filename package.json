@@ -343,6 +343,7 @@
     "test:word-builder": "node scripts/test-word-builder.mjs",
     "test:meaning-match": "node scripts/test-meaning-match.mjs",
     "test:word-power": "node scripts/test-word-power.mjs",
+    "test:label-it": "node scripts/test-label-it.mjs",
     "test:punctuation": "node scripts/test-punctuation.mjs",
     "test:duel": "node scripts/test-duel.mjs",
     "cleanup:odd-notes:dry": "node scripts/cleanup-odd-notes.mjs",

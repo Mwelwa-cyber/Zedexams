@@ -504,6 +504,28 @@ const WORD_POWER_G7 = {
   questions: [],
 }
 
+/**
+ * Label It — Grade 7 labelling of maps and diagrams: a map of Zambia with
+ * ECZ-style questions, a flower and the digestive system. Its content is the
+ * bundled diagram list in src/data/labelDiagramBank.js, not this document, so
+ * `questions` is empty the same way Word Power's is; test:learner-grade-games
+ * checks the diagrams instead. Placing and marking is lib/labelItCore.js.
+ */
+const LABEL_IT_G7 = {
+  id: 'label_it_g7',
+  title: 'Label It',
+  subject: 'social',
+  grade: 7,
+  type: 'label_diagram',
+  difficulty: 'medium',
+  description: 'Drag each name to its box on a map of Zambia, a flower or the digestive system, then answer exam-style map questions.',
+  timer: 0,
+  points: 10,
+  active: true,
+  cbc_topic: 'Maps and diagrams',
+  questions: [],
+}
+
 export const GAMES_SEED = [
   // GRADE 7 ONLY. The app is open to Grade 7 alone (LEARNER_GRADES), and on
   // 2026-08-20 the other 44 entries were removed: grades 1-3 and 8-9 were
@@ -517,6 +539,7 @@ export const GAMES_SEED = [
   PUNCTUATION_G7,
   MEANING_MATCH_G7,
   WORD_POWER_G7,
+  LABEL_IT_G7,
   NUMBER_TARGET_G7,
   WORD_BUILDER_G7,
   RATIO_PERCENT_G7,
@@ -627,6 +650,9 @@ export const CATALOGUE_MECHANICS = [
   // the same skill as a timed matching round.
   { type: 'word_power',    name: 'Word Power' },
   { type: 'punctuation',   name: 'Punctuation Pro' },
+  // Labelling: put names on a map of Zambia or a science diagram, then the
+  // map's exam-style questions (the last part of the ECZ Social Studies paper).
+  { type: 'label_diagram', name: 'Label It' },
 ]
 
 /** The same four, as a membership test. Derived so the two cannot drift. */

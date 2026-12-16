@@ -20,6 +20,7 @@ import TimedQuizGame from '../components/TimedQuizGame'
 import MeaningMatchGame from '../components/MeaningMatchGame'
 import WordPowerGame from '../components/WordPowerGame'
 import PunctuationProGame from '../components/PunctuationProGame'
+import LabelItGame from '../components/LabelItGame'
 import WordBuilderGame from '../components/WordBuilderGame'
 import NumberTargetGame from '../components/NumberTargetGame'
 import KnowZambiaGame from '../components/KnowZambiaGame'
@@ -46,6 +47,7 @@ const PROTO_ENGINES = new Set([
   'memory_match',
   'word_power',
   'punctuation',
+  'label_diagram',
   'map_place',
   'fraction_ladder',
 ])
@@ -310,6 +312,7 @@ function GameEngine({ game }) {
   if (game.type === 'memory_match') return <MeaningMatchGame game={game} />
   if (game.type === 'word_power') return <WordPowerGame game={game} />
   if (game.type === 'punctuation') return <PunctuationProGame game={game} />
+  if (game.type === 'label_diagram') return <LabelItGame game={game} />
   if (game.type === 'word_builder') return <WordBuilderGame game={game} />
   if (game.type === 'number_target') return <NumberTargetGame game={game} />
   if (game.type === 'map_place') return <KnowZambiaGame game={game} />

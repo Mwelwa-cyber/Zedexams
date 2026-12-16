@@ -147,6 +147,7 @@ const GAME_TYPE_META = {
   sentence_scramble: { icon: QueueListIcon, label: 'Scramble' },
   market_challenge: { icon: BanknotesIcon,  label: 'Market' },
   punctuation:  { icon: CheckBadgeIcon,   label: 'Punctuation' },
+  label_diagram: { icon: MapIcon,        label: 'Labelling' },
 }
 
 export function gameTypeMeta(type) {
