@@ -5,6 +5,23 @@ on every push to `main`. Newest entries at the top.
 
 ## Unreleased
 
+## 2026-12-16
+
+### Added
+
+- Interactive Grade 7 proportion notes with a slider, table and graph explorer (#3098)
+- Interactive fraction bars, guess-the-step and try-it blocks for Grade 7 fractions (#3097)
+
+### Changed
+
+- My subjects: cards in the owner's design (#3103)
+- My subjects: notes-first order, quieter empty subjects, status on its own line (#3102)
+- Keep a picture card open until Listen has read it (#3101)
+- Read note 4.1 The Flower aloud in Mahenga's voice (#3100)
+- Let the Android debug APK sign in: use a registered App Check debug token instead of Play Integrity (#3099)
+- Results analysis for one test in the class register (#3090)
+- Teacher phone front page: all tools grouped, This week bar, full-width dock; trim teacher tools (#3096)
+
 ## 2026-12-15
 
 ### Added
