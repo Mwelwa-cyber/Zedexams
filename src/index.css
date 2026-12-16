@@ -7802,3 +7802,29 @@ html[data-theme='night'] body [class*='bg-gradient-to-'][class*='from-'][class*=
   background-image: none;
   background-color: #2E2E30;
 }
+
+/* ── Quiz runner on a phone turned sideways ─────────────────────────────────
+ * In landscape a phone is only ~360-420px tall. The quiz runner pinned a
+ * header at the top AND a three-row bar (section label, section dots, Prev /
+ * Submit / Next) at the bottom, which left a thin strip for the question. On a
+ * short landscape screen the header now scrolls away with the page, the bottom
+ * bar keeps only the Prev / Submit / Next row, and the page's bottom padding
+ * shrinks to match. Answered/left counts stay in the header.
+ * Unlayered so it outranks the Tailwind utilities on the same elements.
+ * Guarded by src/features/quiz/pages/quizLandscapeLayout.test.js. */
+@media (orientation: landscape) and (max-height: 500px) {
+  .zx-quiz-top {
+    position: static !important;
+  }
+  .zx-quiz-bottom-progress {
+    display: none !important;
+  }
+  .zx-quiz-bottom > div {
+    padding-top: 0.5rem !important;
+    padding-bottom: 0.5rem !important;
+  }
+  .zx-quiz-body {
+    min-height: 0 !important;
+    padding-bottom: 5rem !important;
+  }
+}
