@@ -74,7 +74,7 @@ import {
  *   tabs      the pages this entry groups, in the order the tab row shows
  *             them. Each tab is `{ to, label, keywords, badgeKey?, match? }`.
  *             A tab keeps the label its page had as a sidebar row, so ⌘K
- *             still finds "Spelling Ride" by the name admins learned.
+ *             still finds "Spelling content" by the name admins learned.
  *   match     extra routes that count as being on a tab, for pages with no
  *             tab of their own (editing a quiz is "Manage content"). Written
  *             exactly as App.jsx declares them — `:param` matches any one
@@ -159,7 +159,6 @@ export const ADMIN_NAV_SECTIONS = [
           { to: '/admin/daily-quiz', label: 'Daily quiz', keywords: 'generator cron runway bank health leaderboard five questions' },
           { to: '/admin/games-seed', label: 'Games seed', keywords: 'games data seed' },
           { to: '/admin/spelling', label: 'Spelling content', keywords: 'spelling words chunks coach approve bank ladder stages tricky' },
-          { to: '/admin/spelling-ride', label: 'Spelling Ride', keywords: 'spelling ride road game word choice homophones sentences cohort class report which words learners miss' },
         ],
       },
     ],

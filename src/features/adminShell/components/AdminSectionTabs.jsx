@@ -21,7 +21,7 @@ import '../adminShell.css'
  * one tab is a heading that looks like a control.
  *
  * On a phone the row scrolls sideways, and the current tab is scrolled into
- * view on arrival: "Spelling Ride" is the fourth of four and would otherwise
+ * view on arrival: a tab at the end of a long row would otherwise
  * open off-screen. Only the row scrolls — never the page — so landing on a
  * tab cannot move the page the admin came to read.
  *
