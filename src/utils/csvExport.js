@@ -15,16 +15,14 @@
  */
 
 import { saveBlob } from './saveBlob.js'
+import { csvCell } from './csvCell.js'
 
 export function toCSV(rows) {
   if (!rows.length) return ''
   const headers = Object.keys(rows[0])
-  const escape = (v) => {
-    const s = String(v ?? '')
-    if (/[",\n]/.test(s)) return `"${s.replace(/"/g, '""')}"`
-    return s
-  }
-  return [headers.join(','), ...rows.map((r) => headers.map((h) => escape(r[h])).join(','))].join('\n')
+  // csvCell quotes as before and also writes a cell that starts like a
+  // spreadsheet formula (= + - @) as text — names here are typed by users.
+  return [headers.join(','), ...rows.map((r) => headers.map((h) => csvCell(r[h])).join(','))].join('\n')
 }
 
 export function downloadCSV(filename, rows) {

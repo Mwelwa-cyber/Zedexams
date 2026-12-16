@@ -59,6 +59,25 @@ function invoiceDescriptionLines({plan, invoice}) {
   ];
 }
 
+/**
+ * HTML-escape text a user typed (their display name) before it goes into a
+ * receipt email's HTML body. Without this, a name like `<a href=...>` became
+ * a live link in the email. The plain-text body keeps the name as typed.
+ */
+function escapeHtml(value) {
+  return String(value ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
+/** "Hi Mahenga," greeting for the HTML body, with the name escaped. */
+function htmlGreeting(user) {
+  return `Hi${user.displayName ? ` ${escapeHtml(user.displayName)}` : ""},`;
+}
+
 /** Domain used in the RFC 5322 Message-ID; falls back to the company domain. */
 function senderDomainOf(senderEmail) {
   return senderEmail.split("@")[1] || "zedexams.com";
@@ -83,7 +102,7 @@ function buildReceiptEmailContent({user, plan, payment, number}) {
       "",
       "— ZedExams",
     ].join("\n"),
-    html: `<p>Hi${user.displayName ? ` ${user.displayName}` : ""},</p>
+    html: `<p>${htmlGreeting(user)}</p>
 <p>Thanks for your payment. Your <strong>${plan.name}</strong> subscription is active for <strong>${plan.durationDays} days</strong>.</p>
 <p><strong>Invoice:</strong> ${number}<br />
 <strong>Amount:</strong> ${fmtMoney(payment.amount, payment.currency)}</p>
@@ -111,7 +130,7 @@ function buildResendReceiptEmailContent({user, invoice}) {
       "",
       "— ZedExams",
     ].join("\n"),
-    html: `<p>Hi${user.displayName ? ` ${user.displayName}` : ""},</p>
+    html: `<p>${htmlGreeting(user)}</p>
 <p>As requested, here&rsquo;s a fresh copy of your receipt.</p>
 <p><strong>Invoice:</strong> ${invoice.number}<br />
 <strong>Amount:</strong> ${fmtMoney(invoice.amount, invoice.currency)}</p>
@@ -122,6 +141,7 @@ function buildResendReceiptEmailContent({user, invoice}) {
 
 module.exports = {
   COMPANY_NAME,
+  escapeHtml,
   COMPANY_TAGLINE,
   COMPANY_EMAIL,
   COMPANY_WEBSITE,

@@ -27,6 +27,7 @@ import {
 import { db } from '../firebase/config'
 import { loadUserDirectory } from './adminUserDirectory'
 import { isUnresolvedFailure, ownerDisplay, summarizeGenerationRows } from './generationsSummary'
+import { csvCell } from './csvCell.js'
 
 export const PAGE_SIZE = 200
 
@@ -194,7 +195,7 @@ export function exportGenerationsCsv(rows, filename = 'zedexams-generations.csv'
     if (v == null) return ''
     const s = typeof v === 'object' && typeof v.toDate === 'function' ?
       v.toDate().toISOString() : String(v)
-    return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s
+    return csvCell(s)
   }
 
   // A row may carry `display` — what the admin table shows for it (grade,

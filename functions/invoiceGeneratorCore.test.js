@@ -146,4 +146,26 @@ ok("falls back to the company domain for a malformed sender", senderDomainOf("no
       !content.text.includes("NaN") && content.text.includes("ZMW 0.00"));
 }
 
+// ── a name with HTML in it can't turn into a link in the email ─────────────
+{
+  const evil = `<a href="http://x">Click</a>`;
+  const first = buildReceiptEmailContent({
+    user: {displayName: evil},
+    plan: {name: "Monthly", durationDays: 30},
+    payment: {amount: 50, currency: "ZMW"},
+    number: "ZE-1",
+  });
+  ok("receipt html escapes the name", !first.html.includes("<a href") &&
+      first.html.includes("Hi &lt;a href=&quot;http://x&quot;&gt;Click&lt;/a&gt;,"));
+  ok("receipt text keeps the name as typed", first.text.includes(`Hi ${evil},`));
+  const resend = buildResendReceiptEmailContent({
+    user: {displayName: evil},
+    invoice: {number: "ZE-2", amount: 50, currency: "ZMW"},
+  });
+  ok("resend html escapes the name", !resend.html.includes("<a href"));
+  ok("an ordinary name is unchanged in html",
+      buildResendReceiptEmailContent({user: {displayName: "Chanda"}, invoice: {number: "ZE-3", amount: 1, currency: "ZMW"}})
+        .html.startsWith("<p>Hi Chanda,</p>"));
+}
+
 console.log(`\ninvoiceGeneratorCore.test.js: all ${passed} assertions passed`);

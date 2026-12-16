@@ -20,6 +20,7 @@
     "test:scanned-import": "node functions/scannedQuizImport.test.js && node functions/scannedQuizReask.test.js && node src/services/quizImport/scannedQuizImporter.test.js && node src/services/quizImport/scannedQuizImporter.math.test.js",
     "test:quiz-grading-status": "node scripts/test-quiz-grading-status.mjs",
     "test:result-outbox": "node src/hooks/firestore/resultOutbox.test.js",
+    "test:csv-cell": "node src/utils/csvCell.test.js",
     "test:past-paper-parts": "node src/services/quizImport/pastPaperParts.test.js",
     "test:answer-key": "node src/features/quizEditor/lib/answerKeyUtils.test.js",
     "test:scan": "node scripts/test-scan-pages.mjs",
