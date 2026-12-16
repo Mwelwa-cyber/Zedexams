@@ -268,8 +268,8 @@ export default function Navbar() {
               className="flex items-center gap-3 py-3 mb-2 border-b theme-border rounded-xl px-1 transition-colors hover:theme-bg-subtle"
             >
               {renderAvatar('h-10 w-10')}
-              <div>
-                <p className="font-black theme-text text-sm">{userProfile?.displayName ?? 'User'}</p>
+              <div className="min-w-0 flex-1">
+                <p className="font-black theme-text text-sm truncate">{userProfile?.displayName ?? 'User'}</p>
                 <div className="flex items-center gap-1.5 flex-wrap mt-0.5">
                   <p className="theme-text-muted text-xs capitalize">{userProfile?.role ?? 'learner'}</p>
                   {userProfile?.grade && <p className="theme-text-muted text-xs">· Grade {userProfile.grade}</p>}

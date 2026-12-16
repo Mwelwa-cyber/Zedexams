@@ -8,6 +8,7 @@ import { useSettingsSave } from '../components/SaveContext'
 import { Panel, Section, Field, TextInput, SelectField } from '../components/ui'
 import AvatarStudio from '../components/AvatarStudio'
 import { formatLongDate } from '../../../utils/ageAnswerCore'
+import { NAME_MAX_LENGTH } from '../../../config/nameLimits'
 import {
   GRADE_NUMBERS,
   GENDER_OPTIONS,
@@ -76,6 +77,7 @@ export function ProfileBody({ pushToast }) {
               onChange={(v) => setText('displayName', v)}
               placeholder="Your full name"
               autoComplete="name"
+              maxLength={NAME_MAX_LENGTH}
             />
           </Field>
           <Field label="Preferred name" hint="What you'd like to be called (optional)" htmlFor="lset-preferred">
@@ -83,6 +85,7 @@ export function ProfileBody({ pushToast }) {
               id="lset-preferred"
               value={form.preferredName}
               onChange={(v) => setText('preferredName', v)}
+              maxLength={NAME_MAX_LENGTH}
               placeholder="e.g. Chanda"
             />
           </Field>

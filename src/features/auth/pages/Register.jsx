@@ -7,6 +7,7 @@ import { captureReferralFromUrl } from '../../../utils/referrals'
 import { friendlyAuthMessage } from '../../../utils/friendlyErrors'
 import { assessAction, shouldBlock } from '../../../utils/recaptcha'
 import { validateFields, hasErrors, focusFirstError } from '../../../utils/formValidation'
+import { NAME_MAX_LENGTH } from '../../../config/nameLimits'
 import { MIN_PASSWORD_LENGTH } from '../../../utils/passwordPolicy'
 import { requiresGuardianConsent } from '../../../utils/guardianConsent'
 import { DOB_SOURCE, isKnownDobSource } from '../../../utils/ageAnswerCore'
@@ -683,6 +684,7 @@ export default function Register() {
             onChange={set('displayName')}
             placeholder="Your full name"
             autoComplete="name"
+            maxLength={NAME_MAX_LENGTH}
             icon="👤"
             error={fieldErrors.displayName}
           />

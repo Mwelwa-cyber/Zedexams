@@ -118,6 +118,12 @@ it('does not ask a learner for their grade — that is the setup wizard\'s first
   expect(screen.getByLabelText(/school name/i)).toBeInTheDocument()
 })
 
+it('caps the full name, so a very long name cannot break menus and register rows', async () => {
+  await renderRegister()
+  // 80 = NAME_MAX_LENGTH in src/config/nameLimits.js.
+  expect(screen.getByLabelText(/full name/i)).toHaveAttribute('maxlength', '80')
+})
+
 beforeEach(() => {
   vi.clearAllMocks()
   sessionStorage.clear()

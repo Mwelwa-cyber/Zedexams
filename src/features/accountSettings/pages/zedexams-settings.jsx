@@ -34,6 +34,7 @@ import {
   normalizeNotificationPrefs,
 } from '../../../engines/notification-engine/notificationPrefs';
 import { LEARNER_GRADES } from '../../../config/curriculum';
+import { NAME_MAX_LENGTH } from '../../../config/nameLimits';
 
 /* ============================================================================
  * ZedExams — Settings module
@@ -201,7 +202,7 @@ function FieldError({ children }) {
 
 function TextField({
   label, value, onChange, type = 'text', required, error, hint,
-  placeholder, autoComplete, disabled, id,
+  placeholder, autoComplete, disabled, id, maxLength,
 }) {
   const inputId = id || `zx-${label?.toLowerCase().replace(/\s+/g, '-') || uid()}`;
   return (
@@ -216,6 +217,7 @@ function TextField({
         placeholder={placeholder}
         autoComplete={autoComplete}
         disabled={disabled}
+        maxLength={maxLength}
         style={{
           width: '100%', boxSizing: 'border-box',
           padding: '10px 12px',
@@ -807,6 +809,7 @@ function LearnerProfilePanel({ pushToast }) {
             onChange={setDisplayName}
             error={errors.displayName}
             autoComplete="name"
+            maxLength={NAME_MAX_LENGTH}
           />
           <TextField
             label="School"
