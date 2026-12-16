@@ -30,7 +30,8 @@
  * That last one is not hypothetical — it is exactly the question that could not
  * be answered about PYTHON-K after its fix shipped.
  *
- * The commit sha is already published to the bundle as `VITE_BUILD_SHA` by
+ * The commit sha is already published to the page (index.html's build meta
+ * tag, read by utils/buildStamp — deliberately not the JS bundle) by
  * deploy-hosting.yml, whose own comment notes that the version secret "is
  * identical across deploys, so it cannot tell two shells apart during a rollout
  * hold — the sha can". It simply was never wired into the release name. It is

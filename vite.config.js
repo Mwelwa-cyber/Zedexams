@@ -8,6 +8,7 @@ import { PRECACHE_GLOB_IGNORES } from './scripts/lib/swPrecacheIgnores.mjs'
 import { CSS_BUILD_TARGET } from './scripts/lib/cssBuildTarget.mjs'
 
 import { buildReleaseName } from './src/utils/releaseName.js'
+import { BUILD_META_NAME } from './src/utils/buildStamp.js'
 
 const pkg = JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 'utf8'))
 
@@ -86,6 +87,34 @@ async function maybeSentryPlugin(mode, env) {
   } catch (err) {
     console.warn('[sentry] vite plugin unavailable — skipping source-map upload:', err?.message || err)
     return []
+  }
+}
+
+/**
+ * Stamp the deploy's commit sha into index.html as
+ * `<meta name="zedexams-build" content="<sha>">`, read at runtime by
+ * src/utils/buildStamp.js.
+ *
+ * It must NOT go into the JS bundle. A value that changes on every deploy,
+ * inlined into a chunk, gives that chunk a new content hash every deploy — and
+ * every chunk that imports it too, statically or through Vite's preload map.
+ * That was ~320 renamed files (~5 MB) per deploy, even a functions-only one,
+ * and the service worker re-downloads every renamed precache file one at a
+ * time before the update can land: the "site freezes after an update" report.
+ * index.html is revisioned on every deploy regardless, so the sha rides along
+ * for free. test:build-stamp-outside-bundle pins both halves.
+ */
+function buildStampMeta(env) {
+  return {
+    name: 'build-stamp-meta',
+    transformIndexHtml() {
+      const sha = String(process.env.VITE_BUILD_SHA || env.VITE_BUILD_SHA || '').trim()
+      // Local dev / smoke builds have no sha; the runtime reads that as 'dev'.
+      if (!/^[0-9a-f]{7,40}$/i.test(sha)) return []
+      return [
+        { tag: 'meta', attrs: { name: BUILD_META_NAME, content: sha }, injectTo: 'head' },
+      ]
+    },
   }
 }
 
@@ -215,6 +244,7 @@ export default defineConfig(async ({ mode }) => {
   return {
     plugins: [
       react(),
+      buildStampMeta(env),
       // ── PWA ────────────────────────────────────────────────────────────
       // First half of audit A1 (full PWA + offline). The manifest already
       // ships from public/manifest.webmanifest (#274) so VitePWA is told

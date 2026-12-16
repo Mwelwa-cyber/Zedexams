@@ -1,6 +1,6 @@
 /**
- * Which BUILD of the app shell is running — the short commit sha stamped by
- * deploy-hosting.yml, or 'dev' anywhere no deploy stamped one (local dev,
+ * Which BUILD of the app shell is running — the short commit sha that
+ * deploy-hosting.yml stamps into index.html (utils/buildStamp), or 'dev' anywhere no deploy stamped one (local dev,
  * tests, the smoke build).
  *
  * Why telemetry needs this: flag changes travel over the live Firestore
@@ -12,5 +12,9 @@
  * Stamping the build makes it legible instead.
  */
 import { shortBuildId } from './releaseName'
+// The sha is read from index.html, not inlined into the bundle: a per-deploy
+// value inside a chunk renamed ~320 precached files on every deploy. See
+// utils/buildStamp.
+import { readBuildSha } from './buildStamp'
 
-export const BUILD_ID = shortBuildId(import.meta.env.VITE_BUILD_SHA)
+export const BUILD_ID = shortBuildId(readBuildSha())
