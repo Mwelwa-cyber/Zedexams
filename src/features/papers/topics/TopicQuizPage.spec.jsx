@@ -37,6 +37,7 @@ describe('TopicQuizPage', () => {
   beforeEach(() => {
     getTopicIndex.mockReset()
     loadTopicQuestions.mockReset()
+    localStorage.clear()
     vi.spyOn(console, 'warn').mockImplementation(() => {})
   })
 
@@ -81,5 +82,30 @@ describe('TopicQuizPage', () => {
     fireEvent.click(await screen.findByText('See how you did'))
     expect(await screen.findByText('1 of 1')).toBeTruthy()
     expect(screen.getByText('Try another ten')).toBeTruthy()
+    // A finished run is not offered again.
+    expect(localStorage.getItem('zx.topicQuizRun.v1:7/integrated-science/plants')).toBeNull()
+  })
+
+  it('keeps the questions and answers when the learner goes back and returns', async () => {
+    getTopicIndex.mockResolvedValue({
+      grade: '7', subject: 'Integrated Science',
+      topics: [{ key: 'plants', label: 'Plants', refs }],
+    })
+    loadTopicQuestions.mockImplementation(async (picked) => picked.map((r) => ({
+      id: `qa~${r.id}`, type: 'mcq', text: `Which part of a plant makes food? (${r.id})`,
+      options: ['Root', 'Leaf', 'Stem', 'Flower'], correctAnswer: 1,
+      section: `From the 2019 past paper, question ${r.n}`,
+    })))
+    const first = renderAt()
+    fireEvent.click(await screen.findByText('Leaf'))
+    const firstPick = loadTopicQuestions.mock.calls[0][0]
+    first.unmount()
+
+    renderAt()
+    await waitFor(() => expect(loadTopicQuestions).toHaveBeenCalledTimes(2))
+    // The same ten (here five), not a fresh random draw…
+    expect(loadTopicQuestions.mock.calls[1][0]).toEqual(firstPick)
+    // …and the runner says it picked up where the learner left off.
+    expect(await screen.findByText(/carrying on where you left off/)).toBeTruthy()
   })
 })

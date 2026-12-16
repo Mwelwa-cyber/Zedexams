@@ -232,6 +232,7 @@
     "test:daily-quiz-past-papers": "node functions/dailyQuiz/pastPaperPoolCore.test.js",
     "test:topic-quiz-index": "node functions/topicQuiz/topicQuizIndexCore.test.js",
     "test:topic-quiz-pick": "node src/features/papers/topics/topicQuizCore.test.js",
+    "test:topic-quiz-run": "node src/features/papers/topics/topicQuizRunCore.test.js",
     "test:topic-quiz-links": "node scripts/test-topic-quiz-links.mjs",
     "test:quiz-up-next": "node scripts/test-quiz-up-next.mjs",
     "test:next-note": "node scripts/test-next-note.mjs",
