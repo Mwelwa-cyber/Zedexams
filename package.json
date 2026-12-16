@@ -353,6 +353,7 @@
     "test:results-analysis": "node scripts/test-results-analysis.mjs",
     "test:attendance-calc": "node scripts/test-attendance-calculator.mjs",
     "test:attendance-calendar": "node scripts/test-attendance-calendar.mjs",
+    "test:attendance-sticky-offsets": "node src/features/register/components/attendance/stickyOffsetsCore.test.js",
     "test:attendance-day-core": "node scripts/test-attendance-day-core.mjs",
     "test:attendance-export": "node scripts/test-attendance-export.mjs",
     "test:attendance-server": "node functions/attendance/attendanceServer.test.js",
