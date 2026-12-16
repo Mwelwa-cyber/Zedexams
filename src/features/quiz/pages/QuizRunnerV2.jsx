@@ -2272,7 +2272,7 @@ export default function QuizRunnerV2() {
             <div className="min-w-0 flex-1">
               <span className="zx-eyebrow-shared">{mascot.name}</span>
               <p className="truncate text-[11px] font-semibold theme-text-muted">{quiz.subject} · Grade {quiz.grade}</p>
-              <p className="truncate text-sm font-black leading-tight theme-text">{quiz.title}</p>
+              <p className="line-clamp-2 break-words text-sm font-black leading-tight theme-text" title={quiz.title}>{quiz.title}</p>
             </div>
             <div className="flex items-center gap-2">
               {difficultyState === 'active' && (

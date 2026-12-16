@@ -10,10 +10,11 @@
  * surface.
  */
 
-import { memo, useMemo, useRef, useState } from 'react'
+import { memo, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { ATTENDANCE_STATUSES, ATTENDANCE_STATUS_ORDER, MARKABLE_STATUSES } from '../../../../utils/attendanceConstants'
 import { computeLearnerTotals, formatPercent, isLearnerEligibleOn } from '../../../../utils/attendanceCalculator'
 import { groupDaysByMonth, groupDaysByWeek, markableDays } from '../../../../utils/attendanceCalendarResolver'
+import { stickyOffsetVars } from './stickyOffsetsCore'
 
 // Click cycles through the statuses in marking order; keyboard uses the same.
 function nextStatus(current) {
@@ -27,8 +28,8 @@ const GridRow = memo(function GridRow({
   return (
     <tr className="border-b theme-border">
       <td className="sticky left-0 z-10 theme-card px-2 py-1 text-xs font-black theme-text-muted text-right">{position}</td>
-      <td className="sticky left-8 z-10 theme-card px-2 py-1 text-xs theme-text-muted whitespace-nowrap">{learner.learnerNumber || '—'}</td>
-      <td className="sticky left-28 z-10 theme-card px-2 py-1 text-sm font-bold theme-text whitespace-nowrap max-w-[160px] truncate">{learner.fullName}</td>
+      <td className="sticky left-[var(--reg-col2-left,2rem)] z-10 theme-card px-2 py-1 text-xs theme-text-muted whitespace-nowrap">{learner.learnerNumber || '—'}</td>
+      <td className="sticky left-[var(--reg-col3-left,7rem)] z-10 theme-card px-2 py-1 text-sm font-bold theme-text whitespace-nowrap max-w-[160px] truncate">{learner.fullName}</td>
       {weeks.map((week) => week.days.map((day, di) => {
         const eligible = isLearnerEligibleOn(learner, day.date, termWindow)
         const record = day.records?.[learner.id]
@@ -141,6 +142,30 @@ export default function AttendanceGridView({
     return attended
   }), [shownDays, learners])
 
+  // ── sticky offsets follow the real header and column sizes ──
+  // With large text or a long admission number the first header row grows
+  // taller and the first columns wider; fixed offsets let the pinned row and
+  // columns slide over them. See stickyOffsetsCore.js.
+  const headRowRef = useRef(null)
+  const noColRef = useRef(null)
+  const admColRef = useRef(null)
+  const [stickyVars, setStickyVars] = useState({})
+  useLayoutEffect(() => {
+    const measure = () => {
+      const next = stickyOffsetVars({
+        headerRowHeight: headRowRef.current?.offsetHeight,
+        noColWidth: noColRef.current?.offsetWidth,
+        admColWidth: admColRef.current?.offsetWidth,
+      })
+      setStickyVars((prev) => (JSON.stringify(prev) === JSON.stringify(next) ? prev : next))
+    }
+    measure()
+    if (typeof ResizeObserver === 'undefined') return undefined
+    const ro = new ResizeObserver(measure)
+    for (const el of [headRowRef.current, noColRef.current, admColRef.current]) if (el) ro.observe(el)
+    return () => ro.disconnect()
+  }, [])
+
   // ── keyboard navigation: arrows move focus, Enter/Space cycles the cell ──
   const cellRefs = useRef(new Map())
   const registerRef = (key, el) => {
@@ -210,12 +235,12 @@ export default function AttendanceGridView({
           documents are separate HTML (attendanceExportService) and never
           inherit any of this positioning. */}
       <div className="overflow-auto max-h-[75vh] border theme-border rounded-radius-md" onKeyDown={handleKeyDown}>
-        <table className="border-collapse text-left w-max min-w-full">
+        <table className="border-collapse text-left w-max min-w-full" style={stickyVars}>
           <thead>
-            <tr className="border-b theme-border">
-              <th className="sticky top-0 left-0 z-40 theme-card h-8 px-2 py-1.5 text-xs theme-text-muted">No.</th>
-              <th className="sticky top-0 left-8 z-40 theme-card h-8 px-2 py-1.5 text-xs theme-text-muted">Adm</th>
-              <th className="sticky top-0 left-28 z-40 theme-card h-8 px-2 py-1.5 text-xs theme-text-muted">Learner</th>
+            <tr ref={headRowRef} className="border-b theme-border">
+              <th ref={noColRef} className="sticky top-0 left-0 z-40 theme-card h-8 px-2 py-1.5 text-xs theme-text-muted">No.</th>
+              <th ref={admColRef} className="sticky top-0 left-[var(--reg-col2-left,2rem)] z-40 theme-card h-8 px-2 py-1.5 text-xs theme-text-muted">Adm</th>
+              <th className="sticky top-0 left-[var(--reg-col3-left,7rem)] z-40 theme-card h-8 px-2 py-1.5 text-xs theme-text-muted">Learner</th>
               {weeks.map((week) => (
                 <th key={week.key} colSpan={week.days.length}
                   className="sticky top-0 z-30 theme-card h-8 px-1 py-1.5 text-center text-[11px] font-black theme-text-muted border-l theme-border whitespace-nowrap">
@@ -225,18 +250,18 @@ export default function AttendanceGridView({
               <th colSpan={7} className="sticky top-0 z-30 theme-card h-8 px-2 py-1.5 text-center text-[11px] font-black theme-text-muted border-l theme-border">Term totals</th>
             </tr>
             <tr className="border-b theme-border">
-              <th className="sticky top-8 left-0 z-40 theme-card" aria-hidden="true" />
-              <th className="sticky top-8 left-8 z-40 theme-card" aria-hidden="true" />
-              <th className="sticky top-8 left-28 z-40 theme-card" aria-hidden="true" />
+              <th className="sticky top-[var(--reg-head-top,2rem)] left-0 z-40 theme-card" aria-hidden="true" />
+              <th className="sticky top-[var(--reg-head-top,2rem)] left-[var(--reg-col2-left,2rem)] z-40 theme-card" aria-hidden="true" />
+              <th className="sticky top-[var(--reg-head-top,2rem)] left-[var(--reg-col3-left,7rem)] z-40 theme-card" aria-hidden="true" />
               {weeks.map((week) => week.days.map((day, di) => (
                 <th key={day.date} title={day.holidayName || day.closureLabel || undefined}
-                  className={`sticky top-8 z-30 theme-card px-0 py-1 text-center text-[10px] font-black theme-text-muted ${di === 0 ? 'border-l theme-border' : ''} ${day.isToday ? 'theme-accent-text' : ''}`}>
+                  className={`sticky top-[var(--reg-head-top,2rem)] z-30 theme-card px-0 py-1 text-center text-[10px] font-black theme-text-muted ${di === 0 ? 'border-l theme-border' : ''} ${day.isToday ? 'theme-accent-text' : ''}`}>
                   {['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'][day.weekday]}<br />{Number(day.date.slice(8, 10))}
                 </th>
               )))}
               {['P', 'A', 'S', 'L', 'E', 'Elig', '%'].map((h, i) => (
                 <th key={h} title={h === 'Elig' ? 'Eligible days' : undefined}
-                  className={`sticky top-8 z-30 theme-card px-2 py-1 text-center text-[10px] font-black theme-text-muted ${i === 0 ? 'border-l theme-border' : ''}`}>{h}</th>
+                  className={`sticky top-[var(--reg-head-top,2rem)] z-30 theme-card px-2 py-1 text-center text-[10px] font-black theme-text-muted ${i === 0 ? 'border-l theme-border' : ''}`}>{h}</th>
               ))}
             </tr>
           </thead>
@@ -260,8 +285,8 @@ export default function AttendanceGridView({
           <tfoot>
             <tr className="theme-card border-t theme-border">
               <td className="sticky left-0 z-10 theme-card" />
-              <td className="sticky left-8 z-10 theme-card" />
-              <td className="sticky left-28 z-10 theme-card px-2 py-1.5 text-xs font-black theme-text-muted">Present + late (shown days)</td>
+              <td className="sticky left-[var(--reg-col2-left,2rem)] z-10 theme-card" />
+              <td className="sticky left-[var(--reg-col3-left,7rem)] z-10 theme-card px-2 py-1.5 text-xs font-black theme-text-muted">Present + late (shown days)</td>
               {shownDays.map((day, i) => (
                 <td key={day.date} className={`text-center text-xs font-black theme-text ${i === 0 ? 'border-l theme-border' : ''}`}>{columnTotals[i]}</td>
               ))}

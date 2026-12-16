@@ -48,7 +48,11 @@ describe('AttendanceGridView', () => {
     const headerCells = container.querySelectorAll('thead th')
     for (const th of headerCells) {
       expect(th.className).toContain('sticky')
-      expect(/top-0|top-8/.test(th.className)).toBe(true)
+      // The second header row sits under the first at its MEASURED height
+      // (a CSS variable, 2rem until measured), not a fixed top-8: with large
+      // text the first row grows and a fixed offset hid it.
+      expect(/top-0|top-\[var\(--reg-head-top,2rem\)\]/.test(th.className)).toBe(true)
+      expect(th.className).not.toMatch(/\btop-8\b/)
       expect(th.className).toContain('theme-card') // opaque, nothing shows through
     }
     const intersection = container.querySelector('thead th.left-0')
