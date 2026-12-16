@@ -589,6 +589,35 @@ export async function speakWord(word, { audioUrl = '', rate = 0.85 } = {}) {
 }
 
 /**
+ * Play a recording, and if it cannot be played, read `text` with the device
+ * voice. NEVER the cloud voice.
+ *
+ * `speakWord` climbs to /api/tts when the file fails, which spends one of the
+ * learner's 60 daily AI calls. That is right for spelling, where hearing the
+ * word IS the question. Word Power shows the word on screen, so a missing
+ * clip is worth a device voice and not a learner's call; and its example
+ * sentences are long enough that one cloud request each would be wasteful.
+ *
+ * @returns {Promise<boolean|undefined>} true when something was heard,
+ *   undefined when `stopSpeech` abandoned it.
+ */
+export async function speakRecorded(text, { audioUrl = '', rate = 0.85 } = {}) {
+  const said = String(text || '').trim()
+  if (!said) return false
+  const token = ++playToken
+  if (isPlayableAudioUrl(audioUrl)) {
+    const ready = await clipFor(said, { audioUrl, rate, cloud: false })
+    if (token !== playToken) return undefined
+    if (ready) {
+      if (await playClip(ready)) return true
+      if (token !== playToken) return undefined
+      drop(ready)
+    }
+  }
+  return speakWithDevice(said, { rate })
+}
+
+/**
  * Say one chunk of a word — "sep", "a", "rate".
  *
  * Never pre-generated: a chunk is a fragment, it only appears after a miss on
