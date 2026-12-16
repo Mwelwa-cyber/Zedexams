@@ -152,11 +152,11 @@ describe('AdminLayout navigation', () => {
   it('moves to a sibling page from the tab row, keeping the entry current', async () => {
     const user = userEvent.setup()
     renderAt('/admin/daily-quiz')
-    await user.click(within(tabRow('Learner practice')).getByRole('link', { name: 'Spelling Ride' }))
-    expect(screen.getByTestId('where')).toHaveTextContent('/admin/spelling-ride')
+    await user.click(within(tabRow('Learner practice')).getByRole('link', { name: 'Spelling content' }))
+    expect(screen.getByTestId('where')).toHaveTextContent('/admin/spelling')
     expect(sidebarLink('Learner practice')).toHaveAttribute('aria-current', 'page')
     expect(highlighted()).toEqual(['Learner practice'])
-    expect(within(tabRow('Learner practice')).getByRole('link', { name: 'Spelling Ride' })).toHaveAttribute('aria-current', 'page')
+    expect(within(tabRow('Learner practice')).getByRole('link', { name: 'Spelling content' })).toHaveAttribute('aria-current', 'page')
   })
 
   it('still puts the pending counts on the sidebar entries and their tabs', async () => {

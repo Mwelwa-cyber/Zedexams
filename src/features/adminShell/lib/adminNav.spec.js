@@ -57,7 +57,6 @@ const OLD_MENU = [
   ['/admin/curriculum-upload', 'Curriculum uploads'],
   ['/admin/games-seed', 'Games seed'],
   ['/admin/spelling', 'Spelling content'],
-  ['/admin/spelling-ride', 'Spelling Ride'],
   ['/admin/daily-quiz', 'Daily quiz'],
   ['/admin/approvals', 'Content queue'],
   ['/admin/question-review', 'Question review'],
@@ -125,7 +124,7 @@ describe('admin menu registry', () => {
       else if (page.label !== label) missing.push(`${to} is labelled "${page.label}", was "${label}"`)
     }
     expect(missing).toEqual([])
-    expect(OLD_MENU).toHaveLength(36)
+    expect(OLD_MENU).toHaveLength(35)
   })
 
   it('now lists the visual pages the old menu left out', () => {
@@ -245,12 +244,12 @@ describe('⌘K over the shipped registry', () => {
 
   it('finds a grouped entry\'s pages by the entry\'s name', () => {
     const found = searchAdminCommands(commands, 'learner practice').map((c) => c.to)
-    expect(found).toEqual(['/admin/daily-quiz', '/admin/games-seed', '/admin/spelling', '/admin/spelling-ride'])
+    expect(found).toEqual(['/admin/daily-quiz', '/admin/games-seed', '/admin/spelling'])
   })
 
   it('shows a tab under its entry, so the palette says where the page now lives', () => {
-    const ride = commands.find((c) => c.to === '/admin/spelling-ride')
-    expect(ride.section).toBe('Learner practice')
+    const spelling = commands.find((c) => c.to === '/admin/spelling')
+    expect(spelling.section).toBe('Learner practice')
     const papers = commands.find((c) => c.to === '/admin/papers')
     expect(papers.section).toBe('Content')
   })
