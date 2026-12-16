@@ -16,7 +16,7 @@ import { useNavigate } from 'react-router-dom'
 import { ChevronRight } from 'lucide-react'
 import LearnerIcon, { subjectIconName } from '../components/LearnerIcon'
 import { ProgressBar, EmptyState, SectionSkeleton } from '../components/LearnerPrimitives'
-import { subjectRowMeta } from '../lib/subjectProgressCore'
+import { subjectRowParts, isQuietSubject, orderSubjectsForHome } from '../lib/subjectProgressCore'
 import { capture } from '../../../utils/analytics'
 
 // ── Explore (prototype .big-grid / .big-tile) ───────────────────────
@@ -112,45 +112,56 @@ export function MySubjectsSection({ subjects, activeTerm, loading }) {
         <div className="lhx-card"><EmptyState icon="learn">Your subjects will appear here once your grade is set.</EmptyState></div>
       ) : (
         <div className="lhx-subjects">
-          {(subjects || []).map((s, i) => (
-            <button
-              key={s.id}
-              type="button"
-              className="lhx-subject-row lhx-press"
-              onClick={() => {
-                capture('subject_opened', { subject: s.id, from: 'dashboard' })
-                navigate(`/subjects/${s.id}`)
-              }}
-            >
-              <span className={`lhx-subject-icon ${SUBJECT_TINTS[i % SUBJECT_TINTS.length]}`} aria-hidden="true">
-                <LearnerIcon name={subjectIconName(s.id)} size={22} />
-              </span>
-              <span className="lhx-subject-main">
-                <span className="lhx-subject-name">{s.label}</span>
-                {/* One line, and it states which of four things is true:
-                    nothing published yet, nothing started, how far through,
-                    or — when the catalogue could not be read — the topic
-                    count alone and no claim at all. `subjectRowMeta` writes
-                    it from the same verdict the bar is drawn from, so the
-                    words and the number cannot disagree. */}
-                <span className="lhx-subject-meta" style={{ display: 'block' }}>
-                  {subjectRowMeta({ term: activeTerm, summary: s })}
+          {/* Subjects with something to open come first; the ones whose
+              material is still coming sit below, quieter. `slot` is the
+              subject's place in the grade's list, so its colour stays its
+              own however the order changes. */}
+          {orderSubjectsForHome(subjects).map((s) => {
+            const i = s.slot
+            const quiet = isQuietSubject(s)
+            const { line, status } = subjectRowParts({ term: activeTerm, summary: s })
+            return (
+              <button
+                key={s.id}
+                type="button"
+                className={`lhx-subject-row lhx-press${quiet ? ' is-quiet' : ''}`}
+                onClick={() => {
+                  capture('subject_opened', { subject: s.id, from: 'dashboard' })
+                  navigate(`/subjects/${s.id}`)
+                }}
+              >
+                <span className={`lhx-subject-icon ${SUBJECT_TINTS[i % SUBJECT_TINTS.length]}`} aria-hidden="true">
+                  <LearnerIcon name={subjectIconName(s.id)} size={22} />
                 </span>
-                {/* A bar is drawn only where there is a measurement behind it.
-                    "0%" beside an empty bar is not a measurement — it is five
-                    subjects' worth of zeroes the learner has to read past to
-                    find the one they started — and a bar over material that
-                    does not exist is worse: it is a claim. */}
+                <span className="lhx-subject-main">
+                  <span className="lhx-subject-name">{s.label}</span>
+                  {/* The term and the count, then — on its own line, on every
+                      card alike — what is true of it: nothing published yet,
+                      or not started. A started subject's line already says how
+                      far through it is, and its bar sits where the status
+                      would. Both come from `subjectRowParts`, the same verdict
+                      the bar is drawn from, so the words and the number cannot
+                      disagree. */}
+                  <span className="lhx-subject-meta" style={{ display: 'block' }}>{line}</span>
+                  {status && (
+                    <span className={`lhx-subject-status${quiet ? ' is-soon' : ' is-todo'}`}>{status}</span>
+                  )}
+                  {/* A bar is drawn only where there is a measurement behind it.
+                      "0%" beside an empty bar is not a measurement — it is five
+                      subjects' worth of zeroes the learner has to read past to
+                      find the one they started — and a bar over material that
+                      does not exist is worse: it is a claim. */}
+                  {showPercent(s) && (
+                    <ProgressBar percent={s.percent} tone={SUBJECT_TONES[i % SUBJECT_TONES.length]} label={`${s.label}: ${s.percent}% complete`} />
+                  )}
+                </span>
                 {showPercent(s) && (
-                  <ProgressBar percent={s.percent} tone={SUBJECT_TONES[i % SUBJECT_TONES.length]} label={`${s.label}: ${s.percent}% complete`} />
+                  <span className="lhx-subject-pct" style={{ color: SUBJECT_INKS[i % SUBJECT_INKS.length] }}>{s.percent}%</span>
                 )}
-              </span>
-              {showPercent(s) && (
-                <span className="lhx-subject-pct" style={{ color: SUBJECT_INKS[i % SUBJECT_INKS.length] }}>{s.percent}%</span>
-              )}
-              <ChevronRight size={18} className="lhx-chevron" aria-hidden="true" />
-            </button>
-          ))}
+                <ChevronRight size={18} className="lhx-chevron" aria-hidden="true" />
+              </button>
+            )
+          })}
         </div>
       )}
     </section>

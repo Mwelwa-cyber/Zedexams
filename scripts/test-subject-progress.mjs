@@ -13,6 +13,9 @@ import {
   summariseSubjectProgress,
   computeSubjectProgress,
   subjectRowMeta,
+  subjectRowParts,
+  isQuietSubject,
+  orderSubjectsForHome,
 } from '../src/features/learnerHome/lib/subjectProgressCore.js'
 
 const tests = []
@@ -338,6 +341,49 @@ test('the percentage divides by the topic count the row prints', () => {
 })
 
 // ── Runner ──────────────────────────────────────────────────────────
+
+// ── Home's two-line row and its order ───────────────────────────────
+
+test('the home row puts the status on its own line, and the one-line form is unchanged', () => {
+  const notStarted = { state: 'not-started', total: 5, done: 0 }
+  assert.deepEqual(subjectRowParts({ term: 3, summary: notStarted }), { line: 'Term 3 · 5 topics', status: 'Not started' })
+  assert.equal(subjectRowMeta({ term: 3, summary: notStarted }), 'Term 3 · 5 topics · Not started')
+  const empty = { state: 'no-material', total: 23, done: 0 }
+  assert.deepEqual(subjectRowParts({ term: 3, summary: empty }), { line: 'Term 3 · 23 topics', status: 'Material coming soon' })
+  assert.deepEqual(subjectRowParts({ term: 3, summary: { state: 'no-topics', total: 0 } }), { line: 'Term 3', status: 'Topics coming soon' })
+  assert.deepEqual(subjectRowParts({ term: 3, summary: { state: 'in-progress', total: 6, done: 2 } }), { line: 'Term 3 · 2 of 6 topics done', status: null })
+  assert.deepEqual(subjectRowParts({ term: 3, summary: { state: 'unknown', total: 3 } }), { line: 'Term 3 · 3 topics', status: null })
+})
+
+test('subjects with something to open come first, in the grade order, each keeping its slot', () => {
+  const subjects = [
+    { id: 'english', state: 'not-started' },
+    { id: 'mathematics', state: 'no-material' },
+    { id: 'science', state: 'in-progress' },
+    { id: 'social-studies', state: 'not-started' },
+    { id: 'technology', state: 'no-topics' },
+    { id: 'expressive-arts', state: 'unknown' },
+  ]
+  const ordered = orderSubjectsForHome(subjects)
+  assert.deepEqual(ordered.map((s) => s.id), ['english', 'science', 'social-studies', 'expressive-arts', 'mathematics', 'technology'])
+  // The slot is the subject's place in the grade's list, so its colour follows it.
+  assert.deepEqual(ordered.map((s) => s.slot), [0, 2, 3, 5, 1, 4])
+  // A failed read is not an empty subject, so it is not quietened.
+  assert.equal(isQuietSubject({ state: 'unknown' }), false)
+  assert.equal(isQuietSubject({ state: 'no-material' }), true)
+  assert.deepEqual(orderSubjectsForHome(null), [])
+})
+
+test('Grade 7 Mathematics Term 3 really is 23 distinct sub-topics', () => {
+  // Reported as looking too many beside the other subjects' 2 to 8. It is
+  // the syllabus: Mathematics has no owner's term plan, so the suggested
+  // split divides its sub-topics across the year, and Term 3 holds 23 of
+  // them — none repeated.
+  const { rows, planSource } = buildSubjectTermRows({ subjectId: 'mathematics', grade: 7, term: 3 })
+  assert.equal(planSource, 'derived')
+  assert.equal(rows.length, 23)
+  assert.equal(new Set(rows.map((r) => r.name)).size, rows.length)
+})
 
 let failed = 0
 for (const [name, fn] of tests) {
