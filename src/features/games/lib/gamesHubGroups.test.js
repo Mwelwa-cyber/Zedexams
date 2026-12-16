@@ -55,7 +55,6 @@ assert.equal(gameGroupKey(row('q', 'timed_quiz', 'music')), OTHER_GAME_GROUP.key
   const rows = [
     row('Number Path', 'number_target', 'mathematics'),
     row('Spelling', 'word_builder', 'english'),
-    row('Spelling Ride', 'spelling_ride', 'english'),
     row('Meaning Match', 'memory_match', 'english'),
     row('Word Power', 'word_power', 'english'),
     row('Punctuation Pro', 'punctuation', 'english'),
@@ -72,9 +71,9 @@ assert.equal(gameGroupKey(row('q', 'timed_quiz', 'music')), OTHER_GAME_GROUP.key
 
   const words = groups.find((g) => g.key === 'words')
   assert.deepEqual(words.rows.map((r) => r.name),
-    ['Spelling', 'Word Power', 'Spelling Ride', 'Meaning Match', 'Punctuation Pro', 'Grammar'],
+    ['Spelling', 'Word Power', 'Meaning Match', 'Punctuation Pro', 'Grammar'],
     'Spelling and Word Power lead, the rest keep catalogue order')
-  assert.equal(words.count, 6)
+  assert.equal(words.count, 5)
 
   const social = groups.find((g) => g.key === 'social')
   assert.deepEqual(social.rows.map((r) => r.name), ['Know Zambia', 'Map Quest'],

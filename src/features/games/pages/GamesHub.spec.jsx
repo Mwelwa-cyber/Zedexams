@@ -247,9 +247,9 @@ describe('GamesHub', () => {
     expect(screen.getByText('Body Systems & Energy')).toBeInTheDocument()
     // Two live packs replace their seed twins, and every other Grade 7 pack
     // lists behind them. The old ceiling was four rows, whatever the number.
-    // 17 since Spelling Ride joined the catalogue as a fifth mechanic, and 18
-    // since Word Power joined as a sixth.
-    expect(document.querySelectorAll('a.lhx-game')).toHaveLength(18)
+    // 17: Spelling Ride was removed on 2026-12-16 and Word Power joined as a
+    // sixth mechanic.
+    expect(document.querySelectorAll('a.lhx-game')).toHaveLength(17)
 
     // …but a Grade 6 quiz is still not a Grade 7 learner's game. Widening
     // WHAT lists must not widen WHICH GRADE lists.
@@ -323,7 +323,7 @@ describe('GamesHub', () => {
     expect(groups).toEqual([
       {
         title: 'Words and spelling',
-        rows: ['Spelling', 'Word Power', 'Spelling Ride', 'Meaning Match', 'Punctuation Pro', 'Grammar & Meaning'],
+        rows: ['Spelling', 'Word Power', 'Meaning Match', 'Punctuation Pro', 'Grammar & Meaning'],
       },
       {
         title: 'Maths',
@@ -347,19 +347,19 @@ describe('GamesHub', () => {
 
     const words = screen.getByRole('heading', { name: 'Words and spelling' }).closest('.lhx-gh-group')
     // The header says how many games the group has. Map Quest is not one.
-    expect(within(words).getByText('6 games')).toBeInTheDocument()
+    expect(within(words).getByText('5 games')).toBeInTheDocument()
     const social = screen.getByRole('heading', { name: 'Social Studies' }).closest('.lhx-gh-group')
     expect(within(social).getByText('7 games')).toBeInTheDocument()
 
     const shown = (group) => [...group.querySelectorAll('.lhx-game')].filter((r) => !r.hidden).length
     expect(shown(words)).toBe(3)
     // Hidden rows stay in the page, so every game is still a link.
-    expect(words.querySelectorAll('.lhx-game')).toHaveLength(6)
+    expect(words.querySelectorAll('.lhx-game')).toHaveLength(5)
 
-    const more = within(words).getByRole('button', { name: 'Show all 6' })
+    const more = within(words).getByRole('button', { name: 'Show all 5' })
     expect(more).toHaveAttribute('aria-expanded', 'false')
     fireEvent.click(more)
-    expect(shown(words)).toBe(6)
+    expect(shown(words)).toBe(5)
     const fewer = within(words).getByRole('button', { name: 'Show fewer' })
     expect(fewer).toHaveAttribute('aria-expanded', 'true')
     // Opening one group leaves the others as they were.

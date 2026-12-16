@@ -300,7 +300,6 @@ export const GROUP_PREVIEW_ROWS = 3
 const TYPE_GROUP = {
   word_builder: 'words',
   word_power: 'words',
-  spelling_ride: 'words',
   memory_match: 'words',
   punctuation: 'words',
   number_target: 'maths',
