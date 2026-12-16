@@ -357,7 +357,7 @@ jobs:
       - uses: actions/setup-java@v6
         with:
           distribution: temurin
-          java-version: "21"
+          java-version: "25"
       - name: Install dependencies
         run: npm ci
       - name: Firestore rules tests
@@ -502,7 +502,7 @@ jobs:
       - uses: actions/setup-java@v6
         with:
           distribution: temurin
-          java-version: "21"
+          java-version: "25"
       - name: Install dependencies
         run: npm ci
       - name: Storage rules tests
@@ -532,7 +532,7 @@ jobs:
       - uses: actions/setup-java@v6
         with:
           distribution: temurin
-          java-version: "21"
+          java-version: "25"
       - name: Install dependencies
         run: npm ci
       - name: Install functions dependencies

@@ -300,6 +300,30 @@ describe('spellingSpeech — warming the ladder before the word is asked for', (
     expect(spoken.map((u) => u.text)).toEqual(['necessary'])
   })
 
+  it('plays a recording without ever asking the cloud (Word Power)', async () => {
+    const speech = await loadSpeech()
+    await expect(speech.speakRecorded('generous', { audioUrl: FILE })).resolves.toBe(true)
+    expect(audios).toHaveLength(1)
+    expect(audios[0].plays).toBe(1)
+    expect(tts.fetchSpeechUrl).not.toHaveBeenCalled()
+  })
+
+  it('reads the text with the device voice when the recording will not play, still with no cloud call', async () => {
+    stubAudio({ playFails: true })
+    const speech = await loadSpeech()
+    await speech.speakRecorded('The rain came late.', { audioUrl: FILE })
+    expect(tts.fetchSpeechUrl).not.toHaveBeenCalled()
+    expect(spoken.at(-1)?.text).toBe('the rain came late.')
+  })
+
+  it('uses the device voice, not the cloud, when there is no recording at all', async () => {
+    const speech = await loadSpeech()
+    await speech.speakRecorded('drought')
+    expect(tts.fetchSpeechUrl).not.toHaveBeenCalled()
+    expect(audios).toHaveLength(0)
+    expect(spoken.at(-1)?.text).toBe('drought')
+  })
+
   it('resolves false when no tier can be heard, so the game can show the word', async () => {
     // Android's WebView: no device speech engine, and here no <audio> either.
     delete window.Audio
