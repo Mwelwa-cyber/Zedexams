@@ -12,6 +12,7 @@ import LearnerDayActivityCard from '../components/LearnerDayActivityCard'
 import Icon from '../../../shared/components/Icon'
 import Skeleton from '../../../shared/components/Skeleton'
 import SeoHelmet from '../../../shared/components/SeoHelmet'
+import { csvCell } from '../../../utils/csvCell'
 
 function pctColor(p) {
   if (p >= 70) return 'text-green-600'
@@ -207,12 +208,7 @@ export default function AdminLearnerProfile() {
     }))
     if (!rows.length) return
     const headers = Object.keys(rows[0])
-    const escape = (v) => {
-      const s = String(v ?? '')
-      if (/[",\n]/.test(s)) return `"${s.replace(/"/g, '""')}"`
-      return s
-    }
-    const csv = [headers.join(','), ...rows.map(r => headers.map(h => escape(r[h])).join(','))].join('\n')
+    const csv = [headers.join(','), ...rows.map(r => headers.map(h => csvCell(r[h])).join(','))].join('\n')
     const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' })
     const url = URL.createObjectURL(blob)
     const a = document.createElement('a')

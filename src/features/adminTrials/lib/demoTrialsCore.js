@@ -15,6 +15,7 @@
  */
 
 import { passwordIssue } from '../../../utils/passwordPolicy.js'
+import { csvCell } from '../../../utils/csvCell.js'
 
 /** The plans a demo trial may be granted on. */
 export const PLAN_OPTIONS = [
@@ -137,10 +138,9 @@ export function summariseResults(rows) {
 
 export const CREDENTIALS_CSV_HEADER = ['name', 'email', 'password', 'uid', 'status', 'error']
 
-function csvEscape(v) {
-  const s = String(v ?? '')
-  return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s
-}
+// Names and errors here are typed by an admin; csvCell also writes a cell that
+// starts like a spreadsheet formula as text.
+const csvEscape = csvCell
 
 /**
  * The credentials CSV, as text.

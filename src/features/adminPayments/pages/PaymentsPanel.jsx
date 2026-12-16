@@ -16,6 +16,7 @@ import Skeleton from '../../../shared/components/Skeleton'
 import ConfirmDialog from '../../../shared/components/ConfirmDialog'
 import SeoHelmet from '../../../shared/components/SeoHelmet'
 import RevenueTrendCard from '../components/RevenueTrendCard'
+import { csvCell } from '../../../utils/csvCell'
 
 // Products surfaced in the admin grant dropdown. Ordered by what we
 // actually sell most. Each entry resolves to a plan id in PLANS.
@@ -283,10 +284,6 @@ export default function PaymentsPanel() {
       show('No activations today yet.')
       return
     }
-    const escape = (v) => {
-      const s = String(v ?? '').replace(/"/g, '""')
-      return /[",\n]/.test(s) ? `"${s}"` : s
-    }
     const lines = [
       ['confirmedAt', 'email', 'displayName', 'plan', 'amountZMW', 'paymentReference', 'paymentId'].join(','),
       ...todaysRows.map((p) => [
@@ -297,7 +294,7 @@ export default function PaymentsPanel() {
         p.amountZMW || 0,
         p.paymentReference || '',
         p.id,
-      ].map(escape).join(',')),
+      ].map(csvCell).join(',')),
     ]
     const blob = new Blob([lines.join('\n')], { type: 'text/csv;charset=utf-8' })
     const url = URL.createObjectURL(blob)
