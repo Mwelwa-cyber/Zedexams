@@ -31,6 +31,16 @@ export const NOTE_READINGS = Object.freeze({
     audio: '/notes/audio/g7sci_n_1_1-chinasa.mp3',
     words: '/notes/audio/g7sci_n_1_1-chinasa.words.json',
   }),
+  // 4.1 The Flower, read in Mahenga's own (cloned) voice: from the opening
+  // to the end of the "take a flower apart" activity (it stops before
+  // Words to know and the checks).
+  g7sci_n_4_1: Object.freeze({
+    voice: 'Mahenga',
+    part: 'the whole note',
+    seconds: 696,
+    audio: '/notes/audio/g7sci_n_4_1-mahenga.mp3',
+    words: '/notes/audio/g7sci_n_4_1-mahenga.words.json',
+  }),
 })
 
 const STORAGE_PREFIXES = [
