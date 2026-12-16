@@ -7,10 +7,12 @@
  * question number each one came from.
  *
  * Marking is the paper quiz's own (`markPaper`), in the browser, as practice
- * mode always is. Nothing is written: a topic quiz is a quick go, not an
- * attempt on a paper.
+ * mode always is. Nothing is written to the server: a topic quiz is a quick
+ * go, not an attempt on a paper. The run in progress IS kept on this device
+ * (topicQuizRunCore.js), so Back, or a reload, does not throw the answers
+ * away and draw a different ten.
  */
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { useAuth } from '../../../contexts/AuthContext'
 import { hasPremiumAccess } from '../../../engines/payment-engine/subscriptionConfig'
@@ -21,9 +23,22 @@ import { QUIZ_MODE } from '../quiz/lib/quizModes'
 import { correctIndexOf } from '../quiz/lib/answerKey'
 import { markPaper } from '../quiz/lib/attemptMarking'
 import { getTopicIndex, loadTopicQuestions } from './topicQuizService'
-import { pickTopicQuestions, scoreLine } from './topicQuizCore'
+import { availableRefs, pickTopicQuestions, scoreLine } from './topicQuizCore'
+import { packTopicRun, topicRunKey, unpackTopicRun } from './topicQuizRunCore'
 import '../quiz/paperQuiz.css'
 import './topicQuiz.css'
+
+// localStorage can be missing or full (private mode, old WebViews). Saving the
+// run is a convenience, so a failure is swallowed, never shown.
+function readSaved(key) {
+  try { return window.localStorage.getItem(key) } catch { return null }
+}
+function writeSaved(key, value) {
+  try {
+    if (value == null) window.localStorage.removeItem(key)
+    else window.localStorage.setItem(key, value)
+  } catch { /* not available: the run simply is not kept */ }
+}
 
 const SCREEN = { LOADING: 'loading', RUNNER: 'runner', RESULTS: 'results', MISSING: 'missing', FAILED: 'failed' }
 
@@ -40,6 +55,10 @@ export default function TopicQuizPage() {
   const [currentIndex, setCurrentIndex] = useState(0)
   const [marked, setMarked] = useState(null)
   const [round, setRound] = useState(0)
+  const [resumed, setResumed] = useState(false)
+  // The refs this run was drawn from, so the run can be saved and picked up.
+  const pickedRef = useRef(null)
+  const runKey = topicRunKey({ grade, subject, topic })
 
   useEffect(() => {
     let cancelled = false
@@ -48,6 +67,8 @@ export default function TopicQuizPage() {
     setRevealed({})
     setCurrentIndex(0)
     setMarked(null)
+    setResumed(false)
+    pickedRef.current = null
     ;(async () => {
       try {
         const index = await getTopicIndex(grade, subject)
@@ -56,9 +77,26 @@ export default function TopicQuizPage() {
           if (!cancelled) setScreen(SCREEN.MISSING)
           return
         }
-        const picked = pickTopicQuestions(entry.refs, { unlocked })
+        // "Try another ten" (round > 0) asks for a fresh set; otherwise an
+        // unfinished run on this topic is picked up where it stopped.
+        const saved = round === 0
+          ? unpackTopicRun(readSaved(runKey), { allowed: availableRefs(entry.refs, { unlocked }) })
+          : null
+        // A run that cannot be picked up is NOT deleted here: the profile can
+        // load after this first pass, and a premium learner's run only
+        // becomes valid once `unlocked` is known. It is replaced as soon as
+        // a new run has an answer, and cleared on finish or "Try another ten".
+        if (round > 0) writeSaved(runKey, null)
+        const picked = saved ? saved.picked : pickTopicQuestions(entry.refs, { unlocked })
         const loaded = await loadTopicQuestions(picked)
         if (cancelled) return
+        pickedRef.current = picked
+        if (saved) {
+          setAnswers(saved.answers)
+          setRevealed(saved.revealed)
+          setCurrentIndex(Math.min(saved.currentIndex, Math.max(loaded.length - 1, 0)))
+          setResumed(true)
+        }
         setMeta({ subject: index.subject, grade: index.grade, label: entry.label })
         if (!loaded.length) {
           setScreen(SCREEN.MISSING)
@@ -73,7 +111,16 @@ export default function TopicQuizPage() {
       }
     })()
     return () => { cancelled = true }
-  }, [grade, subject, topic, unlocked, round])
+  }, [grade, subject, topic, unlocked, round, runKey])
+
+  // Keep the run on this device while it is under way. Nothing is written
+  // until there is an answer, so merely opening a topic never replaces a
+  // run the learner has started.
+  useEffect(() => {
+    if (screen !== SCREEN.RUNNER || !pickedRef.current) return
+    if (!Object.keys(answers).length) return
+    writeSaved(runKey, packTopicRun({ picked: pickedRef.current, answers, revealed, currentIndex }))
+  }, [screen, answers, revealed, currentIndex, runKey])
 
   const handleChoose = useCallback((question, index) => {
     setAnswers((prev) => ({ ...prev, [question.id]: index }))
@@ -83,10 +130,11 @@ export default function TopicQuizPage() {
 
   const handleSubmit = useCallback(() => {
     const out = markPaper({ questions, answers })
+    writeSaved(runKey, null)
     setMarked(out)
     setScreen(SCREEN.RESULTS)
     capture('topic_quiz_finished', { grade, subject, topic, right: out.right, total: out.total })
-  }, [questions, answers, grade, subject, topic])
+  }, [questions, answers, grade, subject, topic, runKey])
 
   const title = meta ? `Grade ${meta.grade} ${meta.subject}: ${meta.label}` : 'Topic quiz'
   const seo = (
@@ -111,7 +159,7 @@ export default function TopicQuizPage() {
           revealed={revealed}
           strictForward={false}
           currentIndex={currentIndex}
-          resumed={false}
+          resumed={resumed}
           readAloud={null}
           submitting={false}
           freeSet={null}
