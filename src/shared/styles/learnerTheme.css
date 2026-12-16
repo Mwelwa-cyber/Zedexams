@@ -814,24 +814,59 @@
 .lhx-subject-meta { font-size: 12.5px; font-weight: 700; color: var(--lhx-muted); margin: 2px 0 8px; }
 .lhx-subject-pct { font-size: 13px; font-weight: 900; color: var(--lhx-coral-text); flex-shrink: 0; }
 .lhx-chevron { color: #c3c8ef; flex-shrink: 0; }
-/* The status under the count — "Not started", "Material coming soon" —
-   as a small chip on its own line, the same place on every card. Each
-   pair is one the contrast test already measures: the orange chip label
-   on its wash, the indigo chip label on its wash, in both looks. */
-.lhx-subject-status {
-  display: inline-block; margin: -2px 0 2px; padding: 3px 10px;
-  border-radius: 999px; font-size: 12px; font-weight: 800; line-height: 1.4;
+/* ── My subjects cards: the owner's design (Dec 2026) ─────────────
+   Each card wears its subject's colour three ways — a border, a square
+   icon tile, and the soft pills — from the two custom properties the
+   row sets (--lhx-sub-tone for fills, --lhx-sub-ink for words). The
+   washes are a small share of the tone over the card, so the deep ink
+   on them keeps the contrast the test measures on the card itself, and
+   the same rules read in Night, where the inks are the light ones. */
+.lhx-subjects .lhx-subject-row {
+  border: 2px solid color-mix(in srgb, var(--lhx-sub-tone, var(--lhx-line)) 55%, transparent);
+  border-radius: 22px; padding: 16px 14px 16px 16px; gap: 16px;
+  align-items: center;
 }
-.lhx-subject-status.is-todo { background: var(--lhx-coral-soft); color: var(--lhx-coral-soft-text); }
-.lhx-subject-status.is-soon { background: var(--lhx-indigo-soft); color: var(--lhx-indigo-text); }
+.lhx-subjects .lhx-subject-icon { width: 60px; height: 60px; border-radius: 18px; }
+.lhx-subjects .lhx-subject-name { font-size: 17px; color: var(--lhx-ink); }
+.lhx-subjects .lhx-subject-meta { font-size: 13.5px; margin: 3px 0 8px; }
+.lhx-subject-progress { display: flex; align-items: center; gap: 10px; }
+.lhx-subject-progress .lhx-track {
+  flex: 1; min-width: 0;
+  background: color-mix(in srgb, var(--lhx-sub-tone, var(--lhx-track)) 16%, var(--lhx-card));
+}
+.lhx-subjects .lhx-subject-pct {
+  flex-shrink: 0; padding: 3px 10px; border-radius: 999px;
+  font-size: 13px; font-weight: 900; line-height: 1.4;
+  color: var(--lhx-sub-ink, var(--lhx-coral-text));
+  background: color-mix(in srgb, var(--lhx-sub-tone, var(--lhx-track)) 12%, var(--lhx-card));
+}
+/* The status under the count — "Not started", "Material coming soon" —
+   as a pill in the subject's colour on its own line, the same place on
+   every card. "Coming soon" carries a clock. */
+.lhx-subject-status {
+  display: inline-flex; align-items: center; gap: 6px;
+  margin: -2px 0 2px; padding: 4px 12px; border-radius: 999px;
+  font-size: 12.5px; font-weight: 800; line-height: 1.4;
+  color: var(--lhx-sub-ink, var(--lhx-indigo-text));
+  background: color-mix(in srgb, var(--lhx-sub-tone, var(--lhx-indigo2)) 12%, var(--lhx-card));
+}
+.lhx-subjects .lhx-chevron { color: var(--lhx-faint); }
 /* A subject with nothing to open yet: still a card, still tappable (its
    page lists the topics to come), but quieter than the ones with notes —
-   flatter, a faded icon and the name in the secondary ink. The words stay
-   at full contrast; only the picture and the lift are toned down. */
-.lhx-subject-row.is-quiet { box-shadow: var(--lhx-shadow-sm); }
-.lhx-subject-row.is-quiet .lhx-subject-icon { opacity: 0.5; filter: saturate(0.5); box-shadow: none; }
-.lhx-subject-row.is-quiet .lhx-subject-name { color: var(--lhx-muted); }
-.lhx-subject-row.is-quiet .lhx-subject-meta { margin-bottom: 6px; }
+   a fainter border, no lift, a faded icon tile. The words stay at full
+   contrast; only the colour and the lift are toned down. */
+.lhx-subjects .lhx-subject-row.is-quiet {
+  box-shadow: none;
+  border-color: color-mix(in srgb, var(--lhx-sub-tone, var(--lhx-line)) 28%, transparent);
+}
+.lhx-subjects .lhx-subject-row.is-quiet .lhx-subject-icon { opacity: 0.55; filter: saturate(0.6); box-shadow: none; }
+.lhx-subjects .lhx-subject-row.is-quiet .lhx-subject-meta { margin-bottom: 6px; }
+/* The term the list is measured over, as a soft pill by the heading. */
+.lhx-term-pill {
+  flex-shrink: 0; padding: 5px 14px; border-radius: 999px;
+  font-size: 13px; font-weight: 800;
+  color: var(--lhx-indigo-text); background: var(--lhx-indigo-soft);
+}
 
 /* ── Holiday revision (Home, between terms only) ───────────────── */
 

@@ -355,6 +355,10 @@ describe('LearnerHomePage', () => {
     // The status sits on its own line under the count, not run on beside it.
     expect(within(rows[1]).getByText('Term 2 · 5 topics')).toBeInTheDocument()
     expect(within(rows[1]).getByText('Not started').classList.contains('lhx-subject-status')).toBe(true)
+    // The owner's design: the term as a pill by the heading, each card in its subject's colour.
+    expect(section.querySelector('.lhx-term-pill').textContent).toBe('Term 2')
+    expect(rows[0].style.getPropertyValue('--lhx-sub-tone')).toBe('var(--lhx-green)')
+    expect(rows[2].style.getPropertyValue('--lhx-sub-tone')).toBe('var(--lhx-blue)')
   })
 
   it('the row states the fraction its percentage is made of', () => {
