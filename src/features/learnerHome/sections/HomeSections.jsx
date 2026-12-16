@@ -79,6 +79,37 @@ const SUBJECT_TONES = ['var(--lhx-green)', 'var(--lhx-blue)', 'var(--lhx-pink)',
 const SUBJECT_INKS = ['var(--lhx-green-deep)', 'var(--lhx-blue-deep)', 'var(--lhx-pink-deep)', 'var(--lhx-orange-deep)', 'var(--lhx-purple-deep)']
 
 /**
+ * The owner's subject pictures (cut from their own design, Dec 2026): each is
+ * an illustration already sitting on its rounded coloured tile, ~5 KB WebP.
+ * Keyed by curriculum subject id. A subject without one keeps the line icon
+ * on a tinted tile.
+ */
+const SUBJECT_PICTURE_BASE = '/assets/learner/subject-tiles'
+const SUBJECT_PICTURES = {
+  english: 'english',
+  mathematics: 'mathematics',
+  science: 'integrated-science',
+  'social-studies': 'social-studies',
+  technology: 'technology',
+  'expressive-arts': 'expressive-arts',
+  'home-economics': 'home-economics',
+}
+/**
+ * Each pictured subject's card colour, as an index into the TONES/INKS above,
+ * so the border and pills match the colour baked into its picture whatever
+ * order the subjects arrive in. Others fall back to their slot.
+ */
+const SUBJECT_TONE_SLOT = {
+  english: 0,
+  mathematics: 1,
+  science: 2,
+  'social-studies': 3,
+  technology: 4,
+  'expressive-arts': 0,
+  'home-economics': 1,
+}
+
+/**
  * Is there a percentage to show?
  *
  * Only when the term was actually measured AND the learner has done something
@@ -117,7 +148,8 @@ export function MySubjectsSection({ subjects, activeTerm, loading }) {
               subject's place in the grade's list, so its colour stays its
               own however the order changes. */}
           {orderSubjectsForHome(subjects).map((s) => {
-            const i = s.slot
+            const i = SUBJECT_TONE_SLOT[s.id] ?? s.slot
+            const picture = SUBJECT_PICTURES[s.id]
             const quiet = isQuietSubject(s)
             const { line, status } = subjectRowParts({ term: activeTerm, summary: s })
             return (
@@ -137,9 +169,15 @@ export function MySubjectsSection({ subjects, activeTerm, loading }) {
                   navigate(`/subjects/${s.id}`)
                 }}
               >
-                <span className={`lhx-subject-icon ${SUBJECT_TINTS[i % SUBJECT_TINTS.length]}`} aria-hidden="true">
-                  <LearnerIcon name={subjectIconName(s.id)} size={24} />
-                </span>
+                {picture ? (
+                  <span className="lhx-subject-icon has-picture" aria-hidden="true">
+                    <img src={`${SUBJECT_PICTURE_BASE}/${picture}.webp`} alt="" width="60" height="60" decoding="async" />
+                  </span>
+                ) : (
+                  <span className={`lhx-subject-icon ${SUBJECT_TINTS[i % SUBJECT_TINTS.length]}`} aria-hidden="true">
+                    <LearnerIcon name={subjectIconName(s.id)} size={24} />
+                  </span>
+                )}
                 <span className="lhx-subject-main">
                   <span className="lhx-subject-name">{s.label}</span>
                   {/* The term and the count, then — on its own line, on every

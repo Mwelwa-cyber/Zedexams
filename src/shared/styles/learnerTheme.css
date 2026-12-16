@@ -827,6 +827,8 @@
   align-items: center;
 }
 .lhx-subjects .lhx-subject-icon { width: 60px; height: 60px; border-radius: 18px; }
+.lhx-subjects .lhx-subject-icon.has-picture { background: none; overflow: hidden; box-shadow: 0 4px 10px rgba(30, 40, 90, 0.12); }
+.lhx-subjects .lhx-subject-icon.has-picture img { width: 100%; height: 100%; display: block; object-fit: cover; }
 .lhx-subjects .lhx-subject-name { font-size: 17px; color: var(--lhx-ink); }
 .lhx-subjects .lhx-subject-meta { font-size: 13.5px; margin: 3px 0 8px; }
 .lhx-subject-progress { display: flex; align-items: center; gap: 10px; }
@@ -860,6 +862,8 @@
   border-color: color-mix(in srgb, var(--lhx-sub-tone, var(--lhx-line)) 28%, transparent);
 }
 .lhx-subjects .lhx-subject-row.is-quiet .lhx-subject-icon { opacity: 0.55; filter: saturate(0.6); box-shadow: none; }
+/* A picture stays readable when quiet: softened, not washed out. */
+.lhx-subjects .lhx-subject-row.is-quiet .lhx-subject-icon.has-picture { opacity: 0.8; filter: saturate(0.85); }
 .lhx-subjects .lhx-subject-row.is-quiet .lhx-subject-meta { margin-bottom: 6px; }
 /* The term the list is measured over, as a soft pill by the heading. */
 .lhx-term-pill {

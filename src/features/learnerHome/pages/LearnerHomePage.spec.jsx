@@ -359,6 +359,10 @@ describe('LearnerHomePage', () => {
     expect(section.querySelector('.lhx-term-pill').textContent).toBe('Term 2')
     expect(rows[0].style.getPropertyValue('--lhx-sub-tone')).toBe('var(--lhx-green)')
     expect(rows[2].style.getPropertyValue('--lhx-sub-tone')).toBe('var(--lhx-blue)')
+    expect(rows[1].style.getPropertyValue('--lhx-sub-tone')).toBe('var(--lhx-orange)')
+    // Each pictured subject shows the owner's picture tile, not the line icon.
+    expect(rows[0].querySelector('.lhx-subject-icon img').getAttribute('src')).toBe('/assets/learner/subject-tiles/english.webp')
+    expect(rows[2].querySelector('.lhx-subject-icon img').getAttribute('src')).toBe('/assets/learner/subject-tiles/mathematics.webp')
   })
 
   it('the row states the fraction its percentage is made of', () => {
