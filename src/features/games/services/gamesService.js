@@ -233,20 +233,40 @@ export async function saveScore({ game, score, accuracy, timeSpent, correct, wro
  * ───────────────────────────────────────────────────────────────── */
 
 /**
+ * Keep the first (best) row for each learner, in order, up to `max`.
+ * Rows must already be sorted best first.
+ */
+export function bestRoundPerLearner(rows, max = 10) {
+  const seen = new Set()
+  const out = []
+  for (const row of rows || []) {
+    const key = row?.userId || row?.id
+    if (seen.has(key)) continue
+    seen.add(key)
+    out.push(row)
+    if (out.length >= max) break
+  }
+  return out
+}
+
+/**
  * Top-N scores for a specific game, ordered by score desc (best first).
  * Returns [] on any error (leaderboard should fail silent).
  */
 export async function getLeaderboard(gameId, max = 10) {
   if (!gameId) return []
   try {
+    // Read a few times more than shown, then keep each learner's best round
+    // only, so one learner posting the same round again and again cannot
+    // fill the whole board.
     const snap = await getDocs(query(
       collection(db, 'scores'),
       where('gameId', '==', gameId),
       orderBy('score', 'desc'),
       orderBy('playedAt', 'desc'),
-      fsLimit(max),
+      fsLimit(max * 5),
     ))
-    return snap.docs.map((d) => ({ id: d.id, ...d.data() }))
+    return bestRoundPerLearner(snap.docs.map((d) => ({ id: d.id, ...d.data() })), max)
   } catch (err) {
     console.warn('getLeaderboard failed (likely no index yet)', err?.code || err?.message)
     return []

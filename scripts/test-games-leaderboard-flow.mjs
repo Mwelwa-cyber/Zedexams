@@ -280,6 +280,24 @@ await test('a round survives a board-write failure — the score is already save
   assert.equal(result.reason, 'write-failed')
 })
 
+await test('posting rounds again and again stops adding points at the daily cap', async () => {
+  const db = makeDb({ me: { grade: 7, displayName: 'Chanda Mwale' } })
+  let last
+  for (let i = 0; i < 10; i++) last = await play(db, round({ uid: 'me', score: 1000 }))
+  const entry = db.docs.get(last.path)
+  assert.equal(entry.points, 2000)
+  assert.equal(entry.plays, 10)
+  assert.equal(last.points, 0)
+})
+
+await test('the daily cap starts again the next day', async () => {
+  const db = makeDb({ me: { grade: 7, displayName: 'Chanda Mwale' } })
+  for (let i = 0; i < 3; i++) await play(db, round({ uid: 'me', score: 1000, at: '2026-08-20T09:00:00Z' }))
+  const next = await play(db, round({ uid: 'me', score: 400, at: '2026-08-21T09:00:00Z' }))
+  assert.equal(next.points, 400)
+  assert.equal(db.docs.get(next.path).points, 2400)
+})
+
 if (failures) {
   console.error(`games leaderboard flow — ${failures} failed`)
   process.exit(1)

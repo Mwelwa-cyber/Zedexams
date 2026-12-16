@@ -1633,9 +1633,9 @@ async function main() {
   })
 
   // ── scores (public leaderboard surface) ──────────────────────
-  section('scores — public read, self-write only')
+  section('scores — signed-in read, self-write only')
 
-  await test('unauthenticated client can read scores (public leaderboard)', async () => {
+  await test('unauthenticated client cannot read scores (children\'s names)', async () => {
     await testEnv.withSecurityRulesDisabled(async (ctx) => {
       await setDoc(doc(ctx.firestore(), 'scores', 'score_seed'), {
         userId: LEARNER_A,
@@ -1646,7 +1646,15 @@ async function main() {
         playedAt: new Date(),
       })
     })
-    await assertSucceeds(getDoc(doc(guest, 'scores', 'score_seed')))
+    await assertFails(getDoc(doc(guest, 'scores', 'score_seed')))
+  })
+
+  await test('a signed-in learner can read scores (per-game board)', async () => {
+    await assertSucceeds(getDoc(doc(learnerB, 'scores', 'score_seed')))
+  })
+
+  await test('a learner can read their own score', async () => {
+    await assertSucceeds(getDoc(doc(learnerA, 'scores', 'score_seed')))
   })
 
   await test('learner cannot create a score under another userId', async () => {
@@ -4162,8 +4170,8 @@ async function main() {
   })
 
   await test("a learner cannot read another learner's profile", async () => {
-    // The asymmetry that matters: `scores` is world-readable because it powers
-    // a leaderboard, and this collection is derived from the same rounds but
+    // The asymmetry that matters: `scores` is readable by any signed-in
+    // learner because it powers a leaderboard, and this collection is derived from the same rounds but
     // holds weak topics and per-topic accuracy. Reading it is reading a
     // learner's difficulties, which is why it is owner-only.
     await assertFails(getDoc(doc(learnerB, 'learner_profiles', LEARNER_A)))
