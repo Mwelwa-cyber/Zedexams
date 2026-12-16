@@ -179,6 +179,36 @@ test("a fractional score floors — the board shows whole points", () => {
   assert.equal(core.roundPoints(12.9).points, 12);
 });
 
+test("a day's board points stop at the daily cap", () => {
+  const cap = core.MAX_DAILY_BOARD_POINTS;
+  const first = core.dailyCappedPoints({points: 300, dayKey: "2026-12-16"});
+  assert.deepEqual(first, {counted: 300, dayPoints: 300, capped: false});
+  const near = core.dailyCappedPoints({
+    points: 300, dayKey: "2026-12-16", prevDayKey: "2026-12-16", prevDayPoints: cap - 100,
+  });
+  assert.deepEqual(near, {counted: 100, dayPoints: cap, capped: true});
+  const full = core.dailyCappedPoints({
+    points: 300, dayKey: "2026-12-16", prevDayKey: "2026-12-16", prevDayPoints: cap,
+  });
+  assert.equal(full.counted, 0);
+  assert.equal(full.dayPoints, cap);
+});
+
+test("a new day starts the daily cap again", () => {
+  const next = core.dailyCappedPoints({
+    points: 300, dayKey: "2026-12-17", prevDayKey: "2026-12-16", prevDayPoints: core.MAX_DAILY_BOARD_POINTS,
+  });
+  assert.deepEqual(next, {counted: 300, dayPoints: 300, capped: false});
+});
+
+test("bad stored day totals never add points", () => {
+  const r = core.dailyCappedPoints({
+    points: 50, dayKey: "2026-12-16", prevDayKey: "2026-12-16", prevDayPoints: "junk",
+  });
+  assert.equal(r.counted, 50);
+  assert.equal(core.dailyCappedPoints({points: -5, dayKey: "2026-12-16"}).counted, 0);
+});
+
 if (failures) {
   console.error(`games leaderboard core — ${failures} failed`);
   process.exit(1);

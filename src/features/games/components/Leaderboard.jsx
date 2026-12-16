@@ -19,7 +19,12 @@ export default function Leaderboard({ gameId, limit = 10 }) {
   const { currentUser } = useAuth()
   const [rows, setRows] = useState(null)
 
+  const signedIn = !!currentUser
+
   useEffect(() => {
+    // Scores name children, so the board is for signed-in learners only
+    // (firestore.rules, scores). A signed-out read would only be refused.
+    if (!signedIn) return undefined
     let cancelled = false
     async function load() {
       const data = await getLeaderboard(gameId, limit)
@@ -27,7 +32,18 @@ export default function Leaderboard({ gameId, limit = 10 }) {
     }
     load()
     return () => { cancelled = true }
-  }, [gameId, limit])
+  }, [gameId, limit, signedIn])
+
+  if (!signedIn) {
+    return (
+      <div className="zx-card rounded-[22px] bg-white p-6 text-center">
+        <h3 className="font-display text-lg font-bold text-slate-900">Sign in to see the leaderboard</h3>
+        <p className="mt-2 text-sm leading-6 text-slate-600">
+          Top scores are shown to signed-in learners only.
+        </p>
+      </div>
+    )
+  }
 
   if (rows == null) return <LeaderboardSkeleton />
 

@@ -768,6 +768,15 @@ test('leaderboard writes are gated on guardian consent', () => {
   )
 })
 
+test('game scores are not readable by signed-out visitors', () => {
+  // Each scores row names a child. An anonymous visitor must not be able to
+  // list them; the weekly games board already requires a verified account.
+  const start = rules.indexOf('match /scores/{scoreId}')
+  const block = rules.slice(start, rules.indexOf('match /', start + 10))
+  assert(!/allow read:\s*if true;/.test(block), 'scores must not be world-readable')
+  assert(block.includes('allow read:   if isAuthed() &&'), 'scores reads must require sign-in')
+})
+
 test('a game score is bounded, not merely numeric', () => {
   // `score is number` alone accepted `score: 50000`. The bound must stay
   // equal to MAX_ROUND_POINTS in the rollup core, which clamps the same

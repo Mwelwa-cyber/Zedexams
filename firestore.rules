@@ -2364,11 +2364,15 @@ service cloud.firestore {
     }
 
     // ── scores (student-submitted play results) ───────────────
-    // Read: public (powers leaderboards — only name + score leak out).
+    // Read: signed-in only. Each row carries a child's name, and the per-game
+    // board ranks them, so an anonymous visitor with a URL must not be able
+    // to list a grade's children by name. This matches the weekly games board
+    // (gamesLeaderboards, below). A learner can always read their own rows,
+    // even outside the email-verification grace window.
     // Create: signed-in players only; can only write their own userId.
     // Update/delete: admin only (prevents tampering with leaderboards).
     match /scores/{scoreId} {
-      allow read:   if true;
+      allow read:   if isAuthed() && (resource.data.userId == request.auth.uid || isVerified());
       // A score is a public leaderboard row carrying a learner's name, so
       // writing one is the LEADERBOARD capability. An unapproved under-18
       // learner is refused here rather than merely hidden in the UI — this
