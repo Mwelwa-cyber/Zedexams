@@ -7,7 +7,7 @@
  * which is worse than reporting nothing.
  */
 import assert from 'node:assert/strict'
-import { runStatusChip, describeSwapState, formatRelaxed } from './adminDailyQuizCore.js'
+import { runStatusChip, describeSwapState, formatRelaxed, skippedBankCount, formatSkipped } from './adminDailyQuizCore.js'
 
 let failures = 0
 function test(name, fn) {
@@ -114,6 +114,17 @@ test('relaxed rules are named in plain words, not machine keys', () => {
 
 test('an unknown rule key is shown rather than swallowed', () => {
   assert.match(formatRelaxed(['someNewRule']), /someNewRule/)
+})
+
+test('bank questions the quiz cannot draw are counted and named in plain words', () => {
+  assert.strictEqual(skippedBankCount(undefined), 0)
+  assert.strictEqual(skippedBankCount({}), 0)
+  assert.strictEqual(skippedBankCount({image: 3, figure_reference: 12, junk: 'x'}), 15)
+  const words = formatSkipped({image: 3, figure_reference: 12})
+  assert.match(words, /^12 point to a figure/, 'biggest reason first')
+  assert.match(words, /3 have a picture/)
+  assert.ok(!/figure_reference/.test(words), 'no machine keys')
+  assert.match(formatSkipped({newReason: 2}), /2 newReason/)
 })
 
 if (failures) {

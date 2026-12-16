@@ -19,7 +19,7 @@
  * The daily runner draws a stem and lettered options and nothing else: no
  * passage, no map, no picture, no table, no "use the diagram above". A
  * question that leans on any of those would reach a learner without the thing
- * it asks about, so `isDailyEligible` admits only a self-contained,
+ * it asks about, so `dailyEligibility` admits only a self-contained,
  * single-answer multiple-choice question with a key that marks. Everything
  * else stays where it belongs, on its paper.
  *
@@ -170,6 +170,106 @@ function keyIndex(correctAnswer, optionCount) {
 }
 
 /**
+ * Rich text as plain words, for matching only — the result is never rendered.
+ * Reads a string (HTML or a stringified Tiptap doc) or a live Tiptap doc.
+ */
+function plainText(value) {
+  if (value === null || value === undefined) return "";
+  if (typeof value === "string") {
+    const trimmed = value.trim();
+    if (trimmed.startsWith("{")) {
+      try {
+        return plainText(JSON.parse(trimmed));
+      } catch {
+        // Not JSON after all; read it as text below.
+      }
+    }
+    let text = trimmed;
+    let previous;
+    do {
+      previous = text;
+      text = text.replace(/<[^>]*>/g, " ");
+    } while (text !== previous);
+    return text.replace(/&nbsp;/g, " ");
+  }
+  if (typeof value === "object") {
+    const own = typeof value.text === "string" ? value.text : "";
+    const kids = Array.isArray(value.content) ? value.content.map(plainText).join(" ") : "";
+    return `${own} ${kids}`;
+  }
+  return "";
+}
+
+/**
+ * Words in a stem that point at something drawn: "Identify the stitch shown in
+ * Figure 5", "Study the diagram", "the table below". A question worded like
+ * that is only answerable with its picture, and the daily runner draws none —
+ * so it is refused even when the question itself carries no picture, because
+ * the picture may have lived on a shared section of its paper (the bank keeps
+ * no passage) or never been attached at all.
+ *
+ * Deliberately broad. A false match only keeps one question off the daily
+ * quiz; a missed one shows a child a question about a picture that is not
+ * there. "the table" alone is NOT a match ("set the table" is Home Economics).
+ */
+const FIGURE_REFERENCE_PATTERNS = Object.freeze([
+  // "Figure 5", "Fig. 2", "fig 3", "Figure (4)"
+  /\bfig(?:ure)?\.?\s*\(?\s*\d+/i,
+  // "the diagram", "this picture", "the following graphs", "the map"
+  /\b(?:the|this|these|following|given)\s+(?:diagrams?|pictures?|figures?|illustrations?|drawings?|photographs?|photos?|sketch(?:es)?|graphs?|charts?|maps?)\b/i,
+  // "the diagram below", "table above", "pictures shown"
+  /\b(?:diagrams?|pictures?|figures?|illustrations?|drawings?|photographs?|photos?|images?|sketch(?:es)?|graphs?|charts?|maps?|tables?)\s+(?:below|above|provided|shown|given)\b/i,
+  // "shown below", "drawn above", "illustrated here"
+  /\b(?:shown|drawn|illustrated|pictured)\s+(?:below|above|here|opposite)\b/i,
+]);
+
+/** Does this question's stem point at a figure, diagram, picture or map? */
+function refersToFigure(question) {
+  const text = plainText(stemOf(question)).replace(/\s+/g, " ");
+  return FIGURE_REFERENCE_PATTERNS.some((re) => re.test(text));
+}
+
+/** Any option that is a picture rather than words. Empty slots are not. */
+function hasOptionMedia(optionMedia) {
+  if (!optionMedia || typeof optionMedia !== "object") return false;
+  return Object.values(optionMedia).some((m) => {
+    if (!m) return false;
+    if (typeof m !== "object") return true;
+    return ["imageUrl", "url", "src", "diagram", "imageDiagram", "libraryKey"].some((k) => Boolean(m[k]));
+  });
+}
+
+/**
+ * Why the daily runner could not draw this question, or null when it can.
+ *
+ * The runner draws a stem and lettered options and nothing else, so anything
+ * the question leans on beyond those — a passage, a tick page, a picture, a
+ * table, a shared instruction, or words that point at a figure — refuses it.
+ * Shared by past-paper questions and approved bank rows: both reach the same
+ * runner.
+ */
+function undrawableReason(question) {
+  const q = question && typeof question === "object" ? question : {};
+  if (q.passageId) return "passage";
+  if (q.tickPage) return "tick_page";
+  if (q.imageUrl || q.imageDiagram || (Array.isArray(q.images) && q.images.length)) return "image";
+  if (hasOptionMedia(q.optionMedia)) return "option_media";
+  if (hasTable(q.tableData)) return "table";
+  if (Array.isArray(q.subParts) && q.subParts.length) return "sub_parts";
+  for (const f of STIMULUS_TEXT_FIELDS) {
+    if (hasContent(q[f])) return "stimulus";
+  }
+  for (const f of STIMULUS_DOC_FIELDS) {
+    if (hasContent(q[f])) return "stimulus";
+  }
+  // An inline picture inside the stem itself.
+  if (typeof q.text === "string" && /<img\b/i.test(q.text)) return "image";
+  if (q.textJSON && JSON.stringify(q.textJSON).includes("\"image\"")) return "image";
+  if (refersToFigure(q)) return "figure_reference";
+  return null;
+}
+
+/**
  * May this past-paper question be served in the daily runner?
  *
  * Returns `{ok: true}` or `{ok: false, reason}`. The reason is for the
@@ -189,26 +289,26 @@ function dailyEligibility(question) {
   if (!options.every(hasContent)) return {ok: false, reason: "blank_option"};
   if (keyIndex(q.correctAnswer, options.length) === null) return {ok: false, reason: "no_key"};
 
-  // Anything the runner cannot draw.
-  if (q.passageId) return {ok: false, reason: "passage"};
-  if (q.tickPage) return {ok: false, reason: "tick_page"};
-  if (q.imageUrl || q.imageDiagram || (Array.isArray(q.images) && q.images.length)) {
+  const reason = undrawableReason(q);
+  return reason ? {ok: false, reason} : {ok: true};
+}
+
+/**
+ * May this approved BANK row be served in the daily runner?
+ *
+ * Only the drawing rules apply here — the bank's own approval decides the
+ * rest, as it did before. `row` is the Firestore doc (its `hasDiagram` is the
+ * capture-time flag), `question` the parsed JSON `data`. A row whose data will
+ * not parse is refused: the loaders would drop it later anyway.
+ */
+function bankRowEligibility(row, question) {
+  if (!question || typeof question !== "object") return {ok: false, reason: "unreadable"};
+  if (row && row.hasDiagram === true) return {ok: false, reason: "image"};
+  if (Array.isArray(question.diagramLabels) && question.diagramLabels.length) {
     return {ok: false, reason: "image"};
   }
-  if (q.optionMedia && Object.values(q.optionMedia).some(Boolean)) {
-    return {ok: false, reason: "option_media"};
-  }
-  if (hasTable(q.tableData)) return {ok: false, reason: "table"};
-  if (Array.isArray(q.subParts) && q.subParts.length) return {ok: false, reason: "sub_parts"};
-  for (const f of STIMULUS_TEXT_FIELDS) {
-    if (hasContent(q[f])) return {ok: false, reason: "stimulus"};
-  }
-  for (const f of STIMULUS_DOC_FIELDS) {
-    if (hasContent(q[f])) return {ok: false, reason: "stimulus"};
-  }
-  // An inline picture inside the stem itself.
-  if (typeof q.text === "string" && /<img\b/i.test(q.text)) return {ok: false, reason: "image"};
-  return {ok: true};
+  const reason = undrawableReason(question);
+  return reason ? {ok: false, reason} : {ok: true};
 }
 
 /** How many of a paper's questions are free. Mirrors paperQuizFns' read. */
@@ -312,7 +412,11 @@ module.exports = {
   stemOf,
   wireText,
   keyIndex,
+  plainText,
+  refersToFigure,
+  undrawableReason,
   dailyEligibility,
+  bankRowEligibility,
   freeSetLimit,
   papersForGrade,
   sourceLabel,

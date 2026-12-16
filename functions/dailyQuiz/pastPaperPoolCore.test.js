@@ -117,6 +117,65 @@ it("empty leftovers from the editor do not disqualify a question", () => {
   assert.deepStrictEqual(core.dailyEligibility(q), {ok: true});
 });
 
+// ── words that point at a picture ──────────────────────────────────────
+it("a stem that points at a figure is refused even with no picture attached", () => {
+  const pointing = [
+    "<p>Identify the stitch shown in Figure 5.</p>",
+    "Name the part labelled X in fig. 2",
+    "Study the diagram and name the organ.",
+    "Which of the following pictures shows a mammal?",
+    "Use the map to find the capital.",
+    "What does the graph show about rainfall?",
+    "Read the table below and answer.",
+    "Which tool is shown below?",
+    JSON.stringify({type: "doc", content: [{type: "paragraph", content: [
+      {type: "text", text: "Identify the stitch shown in "}, {type: "text", text: "Figure 5."},
+    ]}]}),
+  ];
+  for (const text of pointing) {
+    assert.deepStrictEqual(core.dailyEligibility(mcq({text})), {ok: false, reason: "figure_reference"}, text);
+  }
+});
+
+it("ordinary words are not read as a figure", () => {
+  const plain = [
+    "Which of these items is used to set the table?",
+    "A figure of speech that compares using 'like' is a ...",
+    "How many figures are in 1 204?",
+    "What is 3 + 4?",
+    "Which stitch is used to neaten a raw edge?",
+  ];
+  for (const text of plain) {
+    assert.deepStrictEqual(core.dailyEligibility(mcq({text})), {ok: true}, text);
+  }
+});
+
+// ── approved bank rows ─────────────────────────────────────────────────
+it("a bank row the runner cannot draw is refused, with its reason", () => {
+  const plain = {type: "mcq", text: "What is 3 + 4?", options: ["5", "6", "7", "8"], correctAnswer: 2};
+  assert.deepStrictEqual(core.bankRowEligibility({}, plain), {ok: true});
+  // The stitch question: captured from a quiz with its figure on a shared
+  // section, so the row holds the words and no picture.
+  assert.deepStrictEqual(
+      core.bankRowEligibility({source: "quiz_studio"}, {...plain, text: "Identify the stitch shown in Figure 5."}),
+      {ok: false, reason: "figure_reference"});
+  assert.deepStrictEqual(core.bankRowEligibility({hasDiagram: true}, plain), {ok: false, reason: "image"});
+  assert.deepStrictEqual(core.bankRowEligibility({}, {...plain, imageUrl: "https://x/y.png"}),
+      {ok: false, reason: "image"});
+  assert.deepStrictEqual(core.bankRowEligibility({}, {...plain, diagramLabels: ["A"]}),
+      {ok: false, reason: "image"});
+  assert.deepStrictEqual(core.bankRowEligibility({}, {...plain, optionMedia: [{imageUrl: "x"}, null]}),
+      {ok: false, reason: "option_media"});
+  assert.deepStrictEqual(core.bankRowEligibility({}, null), {ok: false, reason: "unreadable"});
+});
+
+it("a bank row's empty option slots are not pictures", () => {
+  // sanitizeQuestionForBank strips blob: URLs and leaves the slot object.
+  const q = {type: "mcq", text: "What is 3 + 4?", options: ["5", "6", "7", "8"], correctAnswer: 2,
+    optionMedia: [{}, {alt: ""}, null, {}]};
+  assert.deepStrictEqual(core.bankRowEligibility({}, q), {ok: true});
+});
+
 // ── free set ───────────────────────────────────────────────────────────
 it("only the paper's free set is drawn from", () => {
   const questions = Array.from({length: 40}, (_, i) => mcq({id: `q${i}`, order: i}));
@@ -139,6 +198,21 @@ it("the free-set default mirrors the browser's", () => {
   const m = src.match(/export const DEFAULT_FREE_TO_QUESTION = (\d+)/);
   assert.ok(m, "could not find DEFAULT_FREE_TO_QUESTION in freeSet.js");
   assert.strictEqual(Number(m[1]), core.DEFAULT_FREE_TO_QUESTION);
+});
+
+it("the bank half of the pool passes the same drawing rules, and a bank row shows no source", () => {
+  // Text-level: the service needs firebase-admin, which this plain-node test
+  // does not load. The stitch question ("shown in Figure 5", no picture) came
+  // in through the bank, which had no drawing check, and its capture source
+  // reached the card as "From the quiz_studio".
+  const svc = fs.readFileSync(path.join(__dirname, "dailyQuizService.js"), "utf8");
+  const bank = svc.slice(svc.indexOf("async function fetchBankPool"), svc.indexOf("async function fetchEligiblePool"));
+  assert.match(bank, /pastPapers\.bankRowEligibility\(/, "fetchBankPool must filter with bankRowEligibility");
+  assert.match(svc, /async function fetchEligiblePool[\s\S]{0,120}fetchBankPool\(/,
+      "the practice set must use the filtered pool too");
+  const learner = svc.slice(svc.indexOf("async function loadLearnerQuestions"), svc.indexOf("async function loadAnswerKey"));
+  assert.match(learner, /source: pastPapers\.isPastPaperQuestionId\(row\.id\)/,
+      "only a past-paper question may carry a source label");
 });
 
 it("pool rows carry the paper's subject, normalised, and skip ineligible questions", () => {

@@ -886,6 +886,23 @@ past paper" under the subject. The past-paper half is best effort: if it
 fails, the day is built from the bank alone and `pastPaperError` is logged.
 `buildPracticeSet` and the runway alert still count the bank only.
 
+**Bank rows pass the same drawing rules (2026-12-16).** The runner draws a
+stem and options and nothing else, but only past-paper questions were
+checked for that: an approved bank row captured from a quiz whose figure sat
+on a shared section (the bank keeps no passage) reached a learner as
+"Identify the stitch shown in Figure 5" with no picture. `fetchBankPool` now
+parses each row and drops it through `bankRowEligibility`
+(`pastPaperPoolCore.js`): `hasDiagram`, a picture, picture options, a table,
+a passage or stimulus, or a stem whose words point at a figure, diagram, map
+or graph (`refersToFigure`, deliberately broad — a false match only keeps one
+question off the daily quiz). The practice set uses the same filtered pool.
+The skips are counted by reason as `bankSkipped` on the build event and the
+console funnel. The runway count (`bankHealth`) is a cheap `count()` and does
+NOT apply the filter, so it over-states the runway by the skipped rows. A
+bank row also sends no `source`: its stored `source` is where it was captured
+(`quiz_studio`), which the card used to print as "From the quiz_studio".
+Both changes are server-side, so the installed Android app needs no update.
+
 **Home's card has a bounded wait.** `getTodaysQuiz` is called with a
 20-second timeout (the SDK default is 70), the card says "Still loading" after
 six seconds and retries once on its own before showing the failure state. A

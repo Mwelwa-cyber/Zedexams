@@ -25,7 +25,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { getFunctions, httpsCallable } from 'firebase/functions'
 import app from '../../../firebase/config'
-import { describeSwapState, formatRelaxed, runStatusChip } from '../lib/adminDailyQuizCore'
+import { describeSwapState, formatRelaxed, formatSkipped, runStatusChip, skippedBankCount } from '../lib/adminDailyQuizCore'
 // A bank stem may be a plain string, legacy HTML, or a *stringified* Tiptap doc.
 // These are one-line previews in a dense list, so they are flattened to text
 // rather than rendered — but flattened by the one extractor that knows all
@@ -248,6 +248,11 @@ function FunnelTab({ grades, date }) {
               past papers (self-contained multiple-choice questions in each paper&apos;s free set)
               {funnel.sources.pastPaperError && (
                 <><br />Past papers could not be read just now, so the pick used the bank alone.</>
+              )}
+              {skippedBankCount(funnel.sources.bankSkipped) > 0 && (
+                <><br />{skippedBankCount(funnel.sources.bankSkipped)} approved bank questions left out
+                  because they have, or point to, a picture, table or passage the quiz cannot show
+                  ({formatSkipped(funnel.sources.bankSkipped)}).</>
               )}
             </div>
           )}
