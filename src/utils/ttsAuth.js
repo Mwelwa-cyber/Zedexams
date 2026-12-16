@@ -39,6 +39,33 @@
 
 import { auth, getAppCheckToken } from '../firebase/config'
 
+// ── The admin's learner switch for Google ───────────────────────────────
+// When an admin switches Google Cloud TTS off for learners (/admin/voice),
+// /api/tts answers 403 with `cloudVoiceOff: true`. Both callers report that
+// reply here, and from then on ttsAuthHeaders() returns null for this account,
+// so they read with the phone's own voice straight away instead of paying a
+// round trip to be refused on every sentence. It is remembered per account
+// and per page load: an admin who signs in on the same tab is asked again,
+// and switching Google back on reaches learners on their next visit.
+let cloudVoiceOffFor = null
+
+/**
+ * Call with a failed /api/tts Response. Never throws.
+ * @param {Response} res
+ */
+export async function noteCloudVoiceRefusal(res) {
+  if (!res || res.status !== 403) return
+  try {
+    const body = await res.clone().json()
+    if (body?.cloudVoiceOff === true) cloudVoiceOffFor = auth?.currentUser?.uid || null
+  } catch { /* not the switch's reply */ }
+}
+
+/** Test seam. */
+export function _resetCloudVoiceSwitch() {
+  cloudVoiceOffFor = null
+}
+
 /**
  * Build the headers for a POST to /api/tts.
  *
@@ -49,6 +76,7 @@ import { auth, getAppCheckToken } from '../firebase/config'
 export async function ttsAuthHeaders() {
   const user = auth?.currentUser
   if (!user) return null
+  if (cloudVoiceOffFor === user.uid) return null
 
   let token = ''
   try {

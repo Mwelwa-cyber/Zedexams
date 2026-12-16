@@ -1,6 +1,6 @@
 const { onRequest } = require('firebase-functions/v2/https');
 const { getAuth }   = require('firebase-admin/auth');
-const { getUserRole, assertDailyLimit } = require('./aiService');
+const { getUserRole, assertDailyLimit, isAdminRole } = require('./aiService');
 const { assertDecodedVerified } = require('./authGuard');
 const { applyCors } = require('./cors');
 const { guardHttpRateLimit } = require('./rateLimit');
@@ -92,6 +92,26 @@ exports.apiTextToSpeech = onRequest(
       return res.status(403).json({ error: 'App Check verification failed.' });
     }
 
+    // The admin's learner switch for Google (/admin/voice → settings/speech).
+    // Off means only admins are served; everyone else gets a 403 that names
+    // the switch, and the client stops asking for the rest of the session and
+    // reads with the phone's own voice. Checked before the body is looked at,
+    // so a switched-off request costs one cached read and no synthesis.
+    let callerRole = null;
+    {
+      const {readSpeechSwitchDoc} = require('./ttsVoiceConfig');
+      const {googleOnForLearners} = require('./speechSwitchCore');
+      if (!googleOnForLearners(await readSpeechSwitchDoc())) {
+        try { callerRole = await getUserRole(decoded.uid); } catch { callerRole = null; }
+        if (!isAdminRole(callerRole)) {
+          return res.status(403).json({
+            error: 'The cloud voice is switched off for learners.',
+            cloudVoiceOff: true,
+          });
+        }
+      }
+    }
+
     const { text, voice = '', rate = 1.0, pitch = 0 } = req.body || {};
 
     if (!text || typeof text !== 'string' || !text.trim())
@@ -131,7 +151,7 @@ exports.apiTextToSpeech = onRequest(
     // budget as chat/explain/etc. (house helper). Fail-closed: if the
     // meter can't be checked we refuse rather than synthesise uncapped.
     try {
-      const role = await getUserRole(decoded.uid);
+      const role = callerRole || await getUserRole(decoded.uid);
       await assertDailyLimit(decoded.uid, role, 'tts');
     } catch (err) {
       if (err && err.code === 'resource-exhausted') {

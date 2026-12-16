@@ -26,8 +26,8 @@ vi.mock('./runtime', () => ({
   isNativePlatform: () => false,
 }))
 
-import { ttsAuthHeaders } from './ttsAuth.js'
-import { speak, stopSpeaking } from './tts.js'
+import { _resetCloudVoiceSwitch, ttsAuthHeaders } from './ttsAuth.js'
+import { fetchSpeechUrl, speak, stopSpeaking } from './tts.js'
 
 function signIn(token = 'id-token-123') {
   auth.currentUser = { getIdToken: vi.fn(async () => token) }
@@ -36,6 +36,7 @@ function signIn(token = 'id-token-123') {
 
 beforeEach(() => {
   auth.currentUser = null
+  _resetCloudVoiceSwitch()
   getAppCheckToken.mockReset()
   getAppCheckToken.mockResolvedValue('')
   vi.spyOn(console, 'warn').mockImplementation(() => {})
@@ -149,5 +150,49 @@ describe('speak() — the request that reaches /api/tts', () => {
     // assertion that matters is that no doomed 401 request was made.
     await speak('Photosynthesis').catch(() => {})
     expect(fetchMock).not.toHaveBeenCalled()
+  })
+})
+
+describe('the admin switch that takes Google offline for learners', () => {
+  function refusal(body) {
+    const res = {
+      ok: false,
+      status: 403,
+      json: async () => body,
+    }
+    res.clone = () => res
+    return res
+  }
+
+  it('stops asking /api/tts for the rest of the visit once the switch is off', async () => {
+    auth.currentUser = { uid: 'learner-1', getIdToken: vi.fn(async () => 'tok') }
+    const fetchMock = vi.fn(async () => refusal({ error: 'off', cloudVoiceOff: true }))
+    globalThis.fetch = fetchMock
+
+    expect(await fetchSpeechUrl('apple')).toBeNull()
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+
+    // The next word goes straight to the phone voice: no second refusal.
+    expect(await fetchSpeechUrl('banana')).toBeNull()
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+    expect(await ttsAuthHeaders()).toBeNull()
+  })
+
+  it('a different 403 does not switch the cloud voice off', async () => {
+    auth.currentUser = { uid: 'learner-2', getIdToken: vi.fn(async () => 'tok') }
+    globalThis.fetch = vi.fn(async () => refusal({ error: 'Please verify your email address to continue.' }))
+
+    expect(await fetchSpeechUrl('apple')).toBeNull()
+    expect(await ttsAuthHeaders()).not.toBeNull()
+  })
+
+  it('another account on the same tab is asked again', async () => {
+    auth.currentUser = { uid: 'learner-3', getIdToken: vi.fn(async () => 'tok') }
+    globalThis.fetch = vi.fn(async () => refusal({ cloudVoiceOff: true }))
+    await fetchSpeechUrl('apple')
+    expect(await ttsAuthHeaders()).toBeNull()
+
+    auth.currentUser = { uid: 'admin-1', getIdToken: vi.fn(async () => 'admin-tok') }
+    expect((await ttsAuthHeaders()).Authorization).toBe('Bearer admin-tok')
   })
 })
