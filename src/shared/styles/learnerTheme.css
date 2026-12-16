@@ -814,6 +814,24 @@
 .lhx-subject-meta { font-size: 12.5px; font-weight: 700; color: var(--lhx-muted); margin: 2px 0 8px; }
 .lhx-subject-pct { font-size: 13px; font-weight: 900; color: var(--lhx-coral-text); flex-shrink: 0; }
 .lhx-chevron { color: #c3c8ef; flex-shrink: 0; }
+/* The status under the count — "Not started", "Material coming soon" —
+   as a small chip on its own line, the same place on every card. Each
+   pair is one the contrast test already measures: the orange chip label
+   on its wash, the indigo chip label on its wash, in both looks. */
+.lhx-subject-status {
+  display: inline-block; margin: -2px 0 2px; padding: 3px 10px;
+  border-radius: 999px; font-size: 12px; font-weight: 800; line-height: 1.4;
+}
+.lhx-subject-status.is-todo { background: var(--lhx-coral-soft); color: var(--lhx-coral-soft-text); }
+.lhx-subject-status.is-soon { background: var(--lhx-indigo-soft); color: var(--lhx-indigo-text); }
+/* A subject with nothing to open yet: still a card, still tappable (its
+   page lists the topics to come), but quieter than the ones with notes —
+   flatter, a faded icon and the name in the secondary ink. The words stay
+   at full contrast; only the picture and the lift are toned down. */
+.lhx-subject-row.is-quiet { box-shadow: var(--lhx-shadow-sm); }
+.lhx-subject-row.is-quiet .lhx-subject-icon { opacity: 0.5; filter: saturate(0.5); box-shadow: none; }
+.lhx-subject-row.is-quiet .lhx-subject-name { color: var(--lhx-muted); }
+.lhx-subject-row.is-quiet .lhx-subject-meta { margin-bottom: 6px; }
 
 /* ── Holiday revision (Home, between terms only) ───────────────── */
 

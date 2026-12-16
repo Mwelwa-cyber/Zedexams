@@ -337,6 +337,26 @@ describe('LearnerHomePage', () => {
     expect(row.querySelector('[role="progressbar"]')).toBeNull()
   })
 
+  it('lists subjects with notes first and quietens the ones still coming', () => {
+    mockDashboard.data = {
+      ...baseData,
+      subjects: [
+        { id: 'english', label: 'English', topicCount: 8, total: 8, done: 0, percent: 0, state: 'not-started', started: false, measurable: true },
+        { id: 'mathematics', label: 'Mathematics', topicCount: 23, total: 23, done: 0, percent: null, state: 'no-material', started: false, measurable: false },
+        { id: 'social-studies', label: 'Social Studies', topicCount: 5, total: 5, done: 0, percent: 0, state: 'not-started', started: false, measurable: true },
+      ],
+    }
+    renderHome()
+    const section = screen.getByRole('heading', { name: 'My subjects' }).closest('section')
+    const rows = [...section.querySelectorAll('.lhx-subject-row')]
+    expect(rows.map((r) => r.querySelector('.lhx-subject-name').textContent)).toEqual(['English', 'Social Studies', 'Mathematics'])
+    expect(rows[2].classList.contains('is-quiet')).toBe(true)
+    expect(rows[1].classList.contains('is-quiet')).toBe(false)
+    // The status sits on its own line under the count, not run on beside it.
+    expect(within(rows[1]).getByText('Term 2 · 5 topics')).toBeInTheDocument()
+    expect(within(rows[1]).getByText('Not started').classList.contains('lhx-subject-status')).toBe(true)
+  })
+
   it('the row states the fraction its percentage is made of', () => {
     // A percentage nobody can check is a percentage nobody should trust: the
     // count beside the subject name is the denominator, not a different list.

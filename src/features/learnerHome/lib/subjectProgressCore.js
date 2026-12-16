@@ -601,17 +601,56 @@ export function computeSubjectProgress({
  * and mean opposite things.
  */
 export function subjectRowMeta({ term, summary } = {}) {
+  const { line, status } = subjectRowParts({ term, summary })
+  return [line, status].filter(Boolean).join(' · ')
+}
+
+/**
+ * The same verdict as `subjectRowMeta`, split in two for the home row.
+ *
+ * `line` is the term and the count ("Term 3 · 5 topics", or "Term 3 · 2 of 6
+ * topics done"); `status` is the word that goes on its own line under it
+ * ("Material coming soon", "Not started"), or null when the line already says
+ * everything. Home prints them on two lines so every card reads the same
+ * way — the count first, the status below — instead of some cards running
+ * the status on beside the count. `subjectRowMeta` is built FROM this, so the
+ * one-line and two-line forms cannot drift apart.
+ */
+export function subjectRowParts({ term, summary } = {}) {
   const s = summary || {}
   const termLabel = term ? `Term ${term}` : null
   const topicWord = s.total === 1 ? 'topic' : 'topics'
-  if (s.state === 'no-topics') return [termLabel, 'Topics coming soon'].filter(Boolean).join(' · ')
+  const join = (...parts) => parts.filter(Boolean).join(' · ')
+  if (s.state === 'no-topics') return { line: join(termLabel), status: 'Topics coming soon' }
   // Nothing is claimed about a subject whose catalogue could not be read.
-  if (s.state === 'unknown') return [termLabel, `${s.total} ${topicWord}`].filter(Boolean).join(' · ')
-  if (s.state === 'no-material') {
-    return [termLabel, `${s.total} ${topicWord}`, 'Material coming soon'].filter(Boolean).join(' · ')
-  }
-  if (s.state === 'not-started') {
-    return [termLabel, `${s.total} ${topicWord}`, 'Not started'].filter(Boolean).join(' · ')
-  }
-  return [termLabel, `${s.done} of ${s.total} ${topicWord} done`].filter(Boolean).join(' · ')
+  if (s.state === 'unknown') return { line: join(termLabel, `${s.total} ${topicWord}`), status: null }
+  if (s.state === 'no-material') return { line: join(termLabel, `${s.total} ${topicWord}`), status: 'Material coming soon' }
+  if (s.state === 'not-started') return { line: join(termLabel, `${s.total} ${topicWord}`), status: 'Not started' }
+  return { line: join(termLabel, `${s.done} of ${s.total} ${topicWord} done`), status: null }
+}
+
+/**
+ * Has this subject got nothing to open yet?
+ *
+ * True only for the two states that SAY so — nothing published, or no topics
+ * at all. A catalogue that could not be read ('unknown') is not an empty one,
+ * and is not quietened on the strength of a failed read.
+ */
+export function isQuietSubject(summary) {
+  const state = summary && summary.state
+  return state === 'no-material' || state === 'no-topics'
+}
+
+/**
+ * Home's subject order: subjects with something to open first, then the ones
+ * whose material is still coming. Stable — within each group the grade's own
+ * subject order is kept — and each entry carries `slot`, its place in the
+ * grade's list, so a subject keeps its own colour wherever it lands.
+ */
+export function orderSubjectsForHome(subjects = []) {
+  const list = (Array.isArray(subjects) ? subjects : []).map((s, slot) => ({ ...s, slot }))
+  return [
+    ...list.filter((s) => !isQuietSubject(s)),
+    ...list.filter((s) => isQuietSubject(s)),
+  ]
 }
