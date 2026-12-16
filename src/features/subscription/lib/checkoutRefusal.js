@@ -10,7 +10,11 @@
  * price problem with a Try again button that can never work.
  *
  * Only a `permission-denied` carries it: every other failure is a real fault
- * and keeps its ordinary wording.
+ * and keeps its ordinary wording. The one exception is a failure tagged
+ * `details.code: 'payment-unclear'`: the server could not tell whether an
+ * earlier mobile-money prompt is still live, and its message ("approve it if
+ * it appears, otherwise wait a minute") is what stops a second charge. The
+ * generic mapping would read it as a connection problem and invite a retry.
  */
 
 const MAX_LENGTH = 300
@@ -21,7 +25,8 @@ const MAX_LENGTH = 300
  */
 export function checkoutRefusalMessage(err) {
   const code = typeof err?.code === 'string' ? err.code : ''
-  if (code !== 'permission-denied' && code !== 'functions/permission-denied') return ''
+  const unclearPayment = err?.details?.code === 'payment-unclear'
+  if (!unclearPayment && code !== 'permission-denied' && code !== 'functions/permission-denied') return ''
   const message = typeof err?.message === 'string' ? err.message.trim() : ''
   return message ? message.slice(0, MAX_LENGTH) : ''
 }

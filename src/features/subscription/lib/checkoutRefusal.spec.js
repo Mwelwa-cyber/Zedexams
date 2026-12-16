@@ -16,6 +16,11 @@ describe('checkoutRefusalMessage', () => {
     }
   })
 
+  it('returns the server message when an earlier payment could not be checked', () => {
+    const wait = "We're still checking your last payment. Please wait a minute, then try again."
+    expect(checkoutRefusalMessage({ code: 'functions/unavailable', message: wait, details: { code: 'payment-unclear' } })).toBe(wait)
+  })
+
   it('returns nothing when there is no usable message', () => {
     expect(checkoutRefusalMessage({ code: 'permission-denied' })).toBe('')
     expect(checkoutRefusalMessage({ code: 'permission-denied', message: '   ' })).toBe('')

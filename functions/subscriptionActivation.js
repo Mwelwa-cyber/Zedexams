@@ -507,6 +507,42 @@ async function activateSubscriptionFromPayment({
     }
   }
 
+  // ── Two charges for one purchase ───────────────────────────────────────
+  //
+  // Initiation asks Lenco before starting a second collection, but a buyer
+  // can still end up paying twice (two devices, a prompt approved very late).
+  // Nothing here can refund mobile money, so the admins are told and decide.
+  // Best-effort: an alert failure never touches the activation.
+  if (payloadForInvoice.provider !== "google_play") {
+    try {
+      const {findPossibleDuplicateCharges} = require("./paymentInitiationCore");
+      const recentSnap = await db.collection("payments")
+          .where("userId", "==", payloadForInvoice.userId)
+          .orderBy("createdAt", "desc")
+          .limit(10)
+          .get();
+      const recent = recentSnap.docs.map((d) => ({id: d.id, data: d.data() || {}}));
+      const duplicates = findPossibleDuplicateCharges({paymentId, recent});
+      if (duplicates.length > 0) {
+        const {sendOpsAlert} = require("./opsAlert");
+        await sendOpsAlert({
+          title: "Possible double charge — same plan paid twice in 24 hours",
+          severity: "warning",
+          lines: [
+            `User: ${payloadForInvoice.userId}`,
+            `Plan: ${planForInvoice?.name || payloadForInvoice.planId || ""}`,
+            `Payment just confirmed: ${paymentId} (${payloadForInvoice.amount} ${payloadForInvoice.currency || "ZMW"})`,
+            ...duplicates.map((p) => `Earlier payment: ${p.id} (${p.data.amountZMW} ${p.data.currency || "ZMW"})`),
+            "Check both collections in Lenco. If the buyer was charged twice, refund one in Lenco " +
+              "or tell them the extra time was added.",
+          ],
+        });
+      }
+    } catch (err) {
+      console.error("[subscriptionActivation] duplicate-charge check failed", err);
+    }
+  }
+
   return {ok: true, activated: true, topUp: isTopUp, overCollected};
 }
 
