@@ -32,6 +32,8 @@ import {
   isDemoGame,
 } from '../src/data/gamesSeed.js'
 import { ZAMBIA_PROVINCES_GEO } from '../src/data/zambiaGeography.js'
+import { VOCABULARY_BANK } from '../src/data/vocabularyBank.js'
+import { isValidEntry as isValidVocabEntry } from '../src/features/games/lib/vocabularyCore.js'
 
 let failures = 0
 function test(name, fn) {
@@ -136,6 +138,18 @@ for (const grade of LEARNER_GRADES) {
           pack.questions.length >= 9,
           `${pack.id}: ${pack.questions.length} questions across nine levels is not a ladder`,
         )
+        continue
+      }
+      // Word Power's content is the bundled vocabulary list, not the
+      // document, so it is checked against that list.
+      if (pack.type === 'word_power') {
+        assert.ok(
+          VOCABULARY_BANK.length >= 30,
+          `${pack.id}: ${VOCABULARY_BANK.length} words is too few for a daily round`,
+        )
+        for (const entry of VOCABULARY_BANK) {
+          assert.ok(isValidVocabEntry(entry), `${pack.id}: word "${entry?.word}" is incomplete`)
+        }
         continue
       }
       if (pack.type === 'map_place') {

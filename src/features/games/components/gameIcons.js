@@ -136,6 +136,7 @@ export function subjectTheme(slugOrColor) {
 const GAME_TYPE_META = {
   timed_quiz:   { icon: BoltIcon,         label: 'Speed' },
   memory_match: { icon: PuzzlePieceIcon,  label: 'Match' },
+  word_power:   { icon: BookOpenIcon,     label: 'Vocabulary' },
   word_builder: { icon: Squares2X2Icon,   label: 'Builder' },
   quiz:         { icon: DocumentTextIcon, label: 'Quiz' },
   reading:      { icon: BookOpenIcon,     label: 'Reading' },

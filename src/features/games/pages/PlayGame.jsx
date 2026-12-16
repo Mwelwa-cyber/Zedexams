@@ -18,6 +18,7 @@ import '../../../shared/styles/learnerTheme.css'
 import '../gamesProto.css'
 import TimedQuizGame from '../components/TimedQuizGame'
 import MeaningMatchGame from '../components/MeaningMatchGame'
+import WordPowerGame from '../components/WordPowerGame'
 import PunctuationProGame from '../components/PunctuationProGame'
 import WordBuilderGame from '../components/WordBuilderGame'
 import NumberTargetGame from '../components/NumberTargetGame'
@@ -43,6 +44,7 @@ const PROTO_ENGINES = new Set([
   'number_target',
   'word_builder',
   'memory_match',
+  'word_power',
   'punctuation',
   'map_place',
   'fraction_ladder',
@@ -306,6 +308,7 @@ function PremiumLockedState({ currentUser, onUpgrade }) {
 function GameEngine({ game }) {
   if (game.type === 'timed_quiz') return <TimedQuizGame game={game} />
   if (game.type === 'memory_match') return <MeaningMatchGame game={game} />
+  if (game.type === 'word_power') return <WordPowerGame game={game} />
   if (game.type === 'punctuation') return <PunctuationProGame game={game} />
   if (game.type === 'word_builder') return <WordBuilderGame game={game} />
   if (game.type === 'number_target') return <NumberTargetGame game={game} />
