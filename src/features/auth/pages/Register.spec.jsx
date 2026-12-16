@@ -38,6 +38,7 @@ vi.mock('../../../utils/ageGateService', () => ({
   previewGuardianConsentRequest: (...a) => mockPreviewGuardianConsent(...a),
   startSameDeviceConsent: vi.fn(),
   getDeviceId: () => 'device-test',
+  releaseAgeGateDevice: vi.fn().mockResolvedValue({ released: true }),
 }))
 
 const mockNavigate = vi.fn()

@@ -48,6 +48,8 @@ const {onCall, onRequest, HttpsError} = require("firebase-functions/v2/https");
 const {defineSecret} = require("firebase-functions/params");
 const {FieldValue, getFirestore} = require("firebase-admin/firestore");
 const crypto = require("crypto");
+const {getAuth} = require("firebase-admin/auth");
+const {mayReleaseAgeGate} = require("./ageGateReleaseCore");
 // nodemailer is required lazily at its use site — see invoiceGenerator.js.
 
 const {applyCors} = require("../cors");
@@ -730,6 +732,23 @@ exports.recordAgeGateAttempt = onCall(
 
       const id = crypto.createHash("sha256").update(raw).digest("hex");
       const ref = db.collection("ageGateAttempts").doc(id);
+
+      // Release: the learner who answered on this device has just made their
+      // account, so the device is free for the next child (shared school-lab
+      // computers). Only a signed-in account made in the last hour may do
+      // this — see ageGateReleaseCore.js.
+      if (request.data?.release === true) {
+        const uid = request.auth?.uid;
+        if (!uid) throw new HttpsError("unauthenticated", "Sign in required.");
+        const user = await getAuth().getUser(uid);
+        const creationTimeMs = Date.parse(user?.metadata?.creationTime || "");
+        if (!mayReleaseAgeGate({creationTimeMs, nowMs: Date.now()})) {
+          return {released: false};
+        }
+        await ref.delete().catch(() => null);
+        return {released: true};
+      }
+
       const snap = await ref.get();
       const now = Date.now();
       const at = snap.exists ? snap.data()?.at?.toDate?.() : null;

@@ -73,6 +73,24 @@ export async function recordAgeGateAttempt() {
 }
 
 /**
+ * After a learner's account is made, free this device for the next child.
+ *
+ * On a shared school-lab computer the age-screen cooldown used to hold the
+ * device for 24 hours after the first child signed up, so the next child was
+ * told they had "already answered". The server only releases the device for
+ * an account made in the last hour. Never throws.
+ */
+export async function releaseAgeGateDevice() {
+  try {
+    const call = httpsCallable(fns(), 'recordAgeGateAttempt')
+    const res = await call({ deviceId: getDeviceId(), release: true })
+    return { released: res?.data?.released === true }
+  } catch {
+    return { released: false }
+  }
+}
+
+/**
  * Ask the server to message the learner's guardian with an approval link.
  *
  * Called from the guardian step during sign-up, and again from the Resend
