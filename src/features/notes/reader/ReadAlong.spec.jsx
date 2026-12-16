@@ -108,6 +108,54 @@ describe('Listen (read-along)', () => {
   })
 })
 
+describe('Listen opens the picture card it reads', () => {
+  // The voice ends the line before the card ("...and anus") with a word
+  // the page leaves out, so the card opens a word early. In Revise those
+  // last words are on the page too: the card must stay open, not shut
+  // again before the voice reads it.
+  const CARD_BLOCKS = [
+    { id: 'p1', type: 'paragraph', text: 'The tube ends at the anus.' },
+    { id: 'te', type: 'tapexplore', items: [
+      { key: 'mouth', name: 'Mouth', url: '', role: 'Putting food in the mouth is called ingestion.' },
+      { key: 'gullet', name: 'Gullet', url: '', role: 'A muscular tube that pushes food down.' },
+    ] },
+  ]
+  const words = ['The', 'tube', 'ends', 'at', 'the', 'um', 'anus.', 'Putting', 'food', 'in', 'the', 'mouth', 'is', 'called', 'ingestion.']
+  const CARD_TIMINGS = { words: words.map((text, i) => ({ text, start: i, end: i + 0.8 })) }
+
+  beforeEach(() => {
+    vi.stubGlobal('fetch', vi.fn(() => Promise.resolve({ ok: true, json: () => Promise.resolve(CARD_TIMINGS) })))
+    vi.stubGlobal('CSS', { highlights: new Map() })
+    vi.stubGlobal('Highlight', class { constructor(...r) { this.ranges = r } })
+  })
+
+  it('keeps a card it opened early until the voice has read in it', async () => {
+    render(
+      <MemoryRouter>
+        <ReaderEngine note={{ title: 'Organs' }} blocks={CARD_BLOCKS} reading={{ ...READING, words: '/notes/audio/card.words.json' }} onBack={vi.fn()} />
+      </MemoryRouter>,
+    )
+    await act(async () => { fireEvent.click(screen.getByTestId('listen-btn')) })
+    const audio = document.querySelector('audio')
+    const at = async (t) => {
+      Object.defineProperty(audio, 'currentTime', { value: t, configurable: true, writable: true })
+      await act(async () => { fireEvent(audio, new Event('playing')) })
+      await act(async () => { await Promise.resolve() })
+      await act(async () => { fireEvent(audio, new Event('playing')) })
+    }
+    // The card sheet (the Word meaning sheet is a dialog too, so look it up by name).
+    const mouthCard = () => document.querySelector('[role="dialog"][aria-label="Mouth"]')
+    for (const t of [0.1, 1.1, 2.1, 3.1, 4.1]) await at(t) // "The tube ends at the"
+    await at(5.1) // "um": not on the page, so the card ahead opens
+    expect(mouthCard()).not.toBeNull()
+    await at(6.1) // "anus.": still on the page, behind the open card
+    expect(mouthCard()).not.toBeNull()
+    await at(7.1) // "Putting": read in the card
+    await at(8.1)
+    expect(mouthCard()).not.toBeNull()
+  })
+})
+
 describe('Tap-to-hear word clips', () => {
   it('plays the recorded clip when a purple word is tapped, and stops on close', () => {
     const wordClip = vi.fn((key) => (key === 'word:conjunction' ? '/notes/audio/x/conjunction.mp3' : null))
