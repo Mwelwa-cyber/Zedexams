@@ -66,9 +66,12 @@ export function isKnownPack(packId) {
  *
  * @param {Array} bank   rows of `{ word, band, sentence }`
  * @param {object} coach word → `{ chunks, trap, strategy, why }`, may be empty
+ * @param {{ audioFor?: (word: string) => string }} [opts] the bundled recording
+ *   for a word ('' for none); `loadWordPack` passes the one in
+ *   `src/data/spellingRecordings.js`
  * @returns {Array} question rows: `{ question, options, answer, band, … }`
  */
-export function toPackQuestions(bank = [], coach = {}) {
+export function toPackQuestions(bank = [], coach = {}, { audioFor = null } = {}) {
   return bank
     .filter((row) => row && typeof row.word === 'string' && row.word.length >= 2)
     .map((row) => {
@@ -78,11 +81,12 @@ export function toPackQuestions(bank = [], coach = {}) {
         options: [],
         answer: row.word.toUpperCase(),
         band: row.band || null,
-        // The pre-generated pronunciation, when the word has one. The bundled
-        // bank carries none (it is a file in the repo, not a Firestore
-        // record); a word gets its `audio` when an admin voices it, which
-        // reaches the learner through `mergeIntoPack` below.
-        audio: row.audio || '',
+        // The pre-generated pronunciation, when the word has one. The bank
+        // rows carry none themselves; the recordings bundled with the site
+        // (public/spelling/audio, listed in spellingRecordings.js) come in
+        // through `audioFor`, and a word an admin voices later still reaches
+        // the learner through `mergeIntoPack` below and wins.
+        audio: row.audio || (audioFor ? audioFor(row.word) || '' : ''),
       }
       // A word with no authored cut carries none. `spellingCoachCore` gives no
       // coach rather than inventing a split, which is the rule that stops a
@@ -130,7 +134,9 @@ export function mergeIntoPack(packRows = [], approvedWords = []) {
       options: [],
       answer,
       band: record.band || null,
-      audio: record.audio || '',
+      // An admin-voiced file wins. A record edited for its sentence or cut but
+      // never voiced keeps the bundled recording rather than losing its sound.
+      audio: record.audio || byWord.get(answer)?.audio || '',
     }
     if (Array.isArray(record.chunks) && record.chunks.length) {
       row.chunks = record.chunks.map((chunk) => String(chunk).toUpperCase())
@@ -160,11 +166,16 @@ export function mergeIntoPack(packRows = [], approvedWords = []) {
 export async function loadWordPack(packId, { fetchApproved = null } = {}) {
   if (!isKnownPack(packId)) return []
   try {
-    const [bank, coach] = await Promise.all([
+    const [bank, coach, recordings] = await Promise.all([
       import('../../../data/spellingBank.js'),
       import('../../../data/spellingCoach.js'),
+      // A missing list costs the sound, never the round.
+      import('../../../data/spellingRecordings.js').catch(() => null),
     ])
-    const rows = toPackQuestions(bank.SPELLING_BANK, coach.SPELLING_COACH)
+    const audioFor = recordings?.bundledAudioUrl
+      ? (word) => recordings.bundledAudioUrl(word)
+      : null
+    const rows = toPackQuestions(bank.SPELLING_BANK, coach.SPELLING_COACH, { audioFor })
     if (!fetchApproved) return rows
     try {
       const approved = await fetchApproved(gradeForPack(packId) ?? bank.SPELLING_GRADE)
