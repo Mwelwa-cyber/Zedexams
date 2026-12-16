@@ -16,7 +16,7 @@
  * `npm run smoke:games-hub`.
  */
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { render, screen, within } from '@testing-library/react'
+import { render, screen, within, fireEvent } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 
 const mocks = vi.hoisted(() => ({
@@ -307,32 +307,69 @@ describe('GamesHub', () => {
     expect(document.querySelector('a[href="/games/play/g-wb-g6"]')).toBeNull()
     expect(screen.queryByText('Spell the Planet')).toBeNull()
 
-    // The named mechanics lead in the registry's order, whatever else lists
-    // behind them; Map Quest closes the list.
-    const names = [...document.querySelectorAll('.lhx-game b')].map((el) => el.textContent)
+    // The games are grouped by subject, each group in a fixed order. Inside
+    // a group, Spelling and Word Power lead the word games; every other row
+    // keeps the catalogue's order (mechanics first, then by type and title),
+    // so the order is a property of the data rather than of which pool
+    // answered first. Map Quest closes Social Studies.
+    //
     // 'Spelling' rather than 'Word Builder': the card opens the spelling
     // ladder, and the mechanic NAME is what a child reads. The `type` behind
     // it is still `word_builder` — the registry key did not move.
-    //
-    // 'Spelling Ride' sits beside it rather than replacing it: the ladder and
-    // the ride are two mechanics over ONE word bank and one learner record,
-    // so listing only one would hide the other.
-    //
-    // 'Word Power' sits beside Meaning Match: both practise word meanings.
-    expect(names.slice(0, 6)).toEqual(['Number Path', 'Spelling', 'Spelling Ride', 'Meaning Match', 'Word Power', 'Punctuation Pro'])
-    expect(names.at(-1)).toBe('Map Quest')
-    // The tail is ordered by TYPE and then by title — fraction_ladder, then
-    // map_place, then the timed_quiz packs alphabetically — so the order is a
-    // property of the data rather than of which pool answered first.
-    expect(names.slice(6, -1)).toEqual([
-      // fraction_ladder, then the six map_place modes by title, then the
-      // timed_quiz packs by title.
-      'Fraction Ladder',
-      'Know Zambia', 'Zambia: Journey', 'Zambia: Odd one out', 'Zambia: Our neighbours',
-      'Zambia: Where’s the capital?', 'Zambia: Where’s the ceremony?',
-      'Body Systems & Energy', 'Grammar & Meaning', 'Integer Battle',
-      'Ratio & Percentage', 'Zambia: Land & Government',
+    const groups = [...document.querySelectorAll('.lhx-gh-group')].map((g) => ({
+      title: g.querySelector('h3').textContent,
+      rows: [...g.querySelectorAll('.lhx-game b')].map((el) => el.textContent),
+    }))
+    expect(groups).toEqual([
+      {
+        title: 'Words and spelling',
+        rows: ['Spelling', 'Word Power', 'Spelling Ride', 'Meaning Match', 'Punctuation Pro', 'Grammar & Meaning'],
+      },
+      {
+        title: 'Maths',
+        rows: ['Number Path', 'Fraction Ladder', 'Integer Battle', 'Ratio & Percentage'],
+      },
+      { title: 'Science', rows: ['Body Systems & Energy'] },
+      {
+        title: 'Social Studies',
+        rows: [
+          'Know Zambia', 'Zambia: Journey', 'Zambia: Odd one out', 'Zambia: Our neighbours',
+          'Zambia: Where’s the capital?', 'Zambia: Where’s the ceremony?',
+          'Zambia: Land & Government', 'Map Quest',
+        ],
+      },
     ])
+  })
+
+  it('shows three games per group and the rest behind "Show all"', async () => {
+    renderHub()
+    await screen.findByText('Spelling')
+
+    const words = screen.getByRole('heading', { name: 'Words and spelling' }).closest('.lhx-gh-group')
+    // The header says how many games the group has. Map Quest is not one.
+    expect(within(words).getByText('6 games')).toBeInTheDocument()
+    const social = screen.getByRole('heading', { name: 'Social Studies' }).closest('.lhx-gh-group')
+    expect(within(social).getByText('7 games')).toBeInTheDocument()
+
+    const shown = (group) => [...group.querySelectorAll('.lhx-game')].filter((r) => !r.hidden).length
+    expect(shown(words)).toBe(3)
+    // Hidden rows stay in the page, so every game is still a link.
+    expect(words.querySelectorAll('.lhx-game')).toHaveLength(6)
+
+    const more = within(words).getByRole('button', { name: 'Show all 6' })
+    expect(more).toHaveAttribute('aria-expanded', 'false')
+    fireEvent.click(more)
+    expect(shown(words)).toBe(6)
+    const fewer = within(words).getByRole('button', { name: 'Show fewer' })
+    expect(fewer).toHaveAttribute('aria-expanded', 'true')
+    // Opening one group leaves the others as they were.
+    expect(shown(social)).toBe(3)
+    fireEvent.click(fewer)
+    expect(shown(words)).toBe(3)
+
+    // A group with three games or fewer has nothing to show, so no button.
+    const science = screen.getByRole('heading', { name: 'Science' }).closest('.lhx-gh-group')
+    expect(within(science).queryByRole('button')).toBeNull()
   })
 
   it('asks the games list for the learner\'s grade too, not just the daily', async () => {

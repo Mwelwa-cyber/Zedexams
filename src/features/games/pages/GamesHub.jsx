@@ -89,6 +89,9 @@ import {
   dailyHeroCopy,
   gameMetaLine,
   gameStatusPill,
+  GROUP_PREVIEW_ROWS,
+  groupCatalogue,
+  groupCountLabel,
   isRecentlyAdded,
   progressBlockMode,
   progressStarterRow,
@@ -260,6 +263,17 @@ export default function GamesHub() {
     grade,
   }), [state.games, state.deletedIds, grade])
 
+  // The catalogue grouped by subject. Map Quest has no engine yet, so it
+  // joins Social Studies as a teaser row at the end of that group.
+  const groups = useMemo(() => groupCatalogue(catalogue, { teasers: [MAP_QUEST_TEASER] }), [catalogue])
+  const [openGroups, setOpenGroups] = useState(() => new Set())
+  const toggleGroup = (key) => setOpenGroups((prev) => {
+    const next = new Set(prev)
+    if (next.has(key)) next.delete(key)
+    else next.add(key)
+    return next
+  })
+
   const challengeGame = state.challenge?.game || null
   const streakDays = Number(state.streak?.streak) || 0
   // The card names the game it opens (and the destination's own word,
@@ -423,48 +437,23 @@ export default function GamesHub() {
             ))}
           </div>
         ) : (
-          <div className="lhx-gh-list">
-            {/* `entry.key` rather than `entry.type`: a type can now own
-                more than one row, so the type is no longer a unique key —
-                React would collapse a grade's second Meaning Match onto
-                its first, which is the same disappearance in a different
-                layer. `entry.name` rather than the doc's title: the
-                catalogue decides when a row speaks for its mechanic and
-                when it must speak for its own pack. */}
-            {catalogue.map((entry) => (entry.game ? (
-              <GameCard
-                key={entry.key}
-                name={entry.name}
-                game={entry.game}
-                best={bestByGame.get(entry.game.id) || 0}
-              />
-            ) : (
-              // The icon is the MECHANIC's, not the pack's — TYPE_SKIN is
-              // keyed by type — so a grade with no pack still shows the
-              // game it is waiting for rather than a generic tile.
-              <UnavailableRow
-                key={entry.key}
-                name={entry.name}
+          <>
+            {/* One block per subject instead of one long list. Each block
+                shows its first GROUP_PREVIEW_ROWS rows and keeps the rest
+                in the page behind "Show all", so every game is still a
+                link a learner (or a test) can reach. */}
+            {groups.map((group) => (
+              <GameGroup
+                key={group.key}
+                group={group}
                 grade={grade}
-                icon={TYPE_SKIN[entry.type]?.emoji}
-                skin={TYPE_SKIN[entry.type]?.cls}
+                bestByGame={bestByGame}
+                open={openGroups.has(group.key)}
+                onToggle={() => toggleGroup(group.key)}
               />
-            )))}
-            {/* Map Quest — the mockup's fifth row. No engine at all yet,
-                as against a mechanic that has one but no pack for this
-                grade, so it states its own subject and its own reason.
-                The mockup draws it with a New pill; New is what the other
-                rows use for a game a learner CAN open, and a row that
-                looks openable and is not is worse than one that says what
-                it is. */}
-            <UnavailableRow
-              name="Map Quest"
-              icon="🗺️"
-              skin="g-map"
-              meta={gameMetaLine('Social Studies', 'Maps')}
-            />
+            ))}
             <p className="lhx-gh-endcap">More games unlock as you level up 🎉</p>
-          </div>
+          </>
         )}
       </section>
 
@@ -517,6 +506,100 @@ function HeroCard({ as: Tag, to, variant, avatar, eyebrow, grade, title, sub, ac
 }
 
 /**
+ * Map Quest — no engine at all yet, as against a mechanic that has one but
+ * no pack for this grade, so it states its own subject and its own reason.
+ * It never shows a New pill: a row that looks openable and is not is worse
+ * than one that says what it is.
+ */
+const MAP_QUEST_TEASER = {
+  key: 'teaser:map-quest',
+  type: 'map_place',
+  name: 'Map Quest',
+  game: null,
+  teaser: true,
+  group: 'social',
+  icon: '🗺️',
+  skin: 'g-map',
+  meta: gameMetaLine('Social Studies', 'Maps'),
+}
+
+/**
+ * One subject block: a header with the subject's icon, name and how many
+ * games it has, then its rows.
+ *
+ * Rows past the first GROUP_PREVIEW_ROWS stay in the page with `hidden`
+ * rather than being left out, so "Show all" only changes what is drawn.
+ * `entry.key` rather than `entry.type`: a type can own more than one row.
+ * `entry.name` rather than the doc's title: the catalogue decides when a
+ * row speaks for its mechanic and when it must speak for its own pack.
+ */
+function GameGroup({ group, grade, bestByGame, open, onToggle }) {
+  const extra = group.rows.length - GROUP_PREVIEW_ROWS
+  const listId = `lhx-gh-group-${group.key}`
+  return (
+    <section className="lhx-gh-group" aria-labelledby={`${listId}-title`}>
+      <div className="lhx-gh-group-head">
+        <span className={`lhx-game-icon lhx-gh-group-ic ${group.cls}`} aria-hidden="true">{group.emoji}</span>
+        <h3 className="lhx-gh-group-title" id={`${listId}-title`}>{group.name}</h3>
+        <span className="lhx-gh-group-count">{groupCountLabel(group.count)}</span>
+      </div>
+      <div className="lhx-gh-list" id={listId}>
+        {group.rows.map((entry, i) => {
+          const hidden = !open && i >= GROUP_PREVIEW_ROWS
+          if (entry.game) {
+            return (
+              <GameCard
+                key={entry.key}
+                name={entry.name}
+                game={entry.game}
+                best={bestByGame.get(entry.game.id) || 0}
+                hidden={hidden}
+              />
+            )
+          }
+          if (entry.teaser) {
+            return (
+              <UnavailableRow
+                key={entry.key}
+                name={entry.name}
+                icon={entry.icon}
+                skin={entry.skin}
+                meta={entry.meta}
+                hidden={hidden}
+              />
+            )
+          }
+          // The icon is the MECHANIC's, not the pack's — TYPE_SKIN is keyed
+          // by type — so a grade with no pack still shows the game it is
+          // waiting for rather than a generic tile.
+          return (
+            <UnavailableRow
+              key={entry.key}
+              name={entry.name}
+              grade={grade}
+              icon={TYPE_SKIN[entry.type]?.emoji}
+              skin={TYPE_SKIN[entry.type]?.cls}
+              hidden={hidden}
+            />
+          )
+        })}
+      </div>
+      {extra > 0 && (
+        <button
+          type="button"
+          className="lhx-gh-group-more"
+          aria-expanded={open}
+          aria-controls={listId}
+          onClick={onToggle}
+        >
+          {open ? 'Show fewer' : `Show all ${group.rows.length}`}
+        </button>
+      )}
+    </section>
+  )
+}
+
+/**
  * A row for something the learner cannot open yet.
  *
  * Two callers with the same shape and different reasons: a catalogue
@@ -528,10 +611,10 @@ function HeroCard({ as: Tag, to, variant, avatar, eyebrow, grade, title, sub, ac
  * Structurally identical to `GameCard` so the list keeps one row height;
  * `aria-disabled` and the absence of a link are what say it does not open.
  */
-function UnavailableRow({ name, grade, icon, skin, meta }) {
+function UnavailableRow({ name, grade, icon, skin, meta, hidden = false }) {
   const copy = grade == null ? null : unavailableRowCopy(grade)
   return (
-    <div className="lhx-game" aria-disabled="true">
+    <div className="lhx-game" aria-disabled="true" hidden={hidden}>
       <span className={`lhx-game-icon ${skin || 'g-math'}`} aria-hidden="true">{icon || '🎮'}</span>
       <span className="lhx-game-main">
         <b>{name}</b>
@@ -556,7 +639,7 @@ function UnavailableRow({ name, grade, icon, skin, meta }) {
  * packs a mechanic has, so only the catalogue can choose between the
  * mechanic's name and the pack's own title.
  */
-function GameCard({ name, game, best }) {
+function GameCard({ name, game, best, hidden = false }) {
   const subjectKey = String(game.subject || '').toLowerCase()
   const skin = TYPE_SKIN[game.type] || SUBJECT_SKIN[subjectKey] || { emoji: '🎮', cls: 'g-math' }
   const subjectLabel = SUBJECTS.find((s) => s.slug === subjectKey)?.label || 'Game'
@@ -568,7 +651,7 @@ function GameCard({ name, game, best }) {
   const status = gameStatusPill({ best, isNew: isRecentlyAdded(game.createdAt, Date.now()) })
 
   return (
-    <Link to={`/games/play/${game.id}`} className="lhx-game">
+    <Link to={`/games/play/${game.id}`} className="lhx-game" hidden={hidden}>
       <span className={`lhx-game-icon ${skin.cls}`} aria-hidden="true">{skin.emoji}</span>
       <span className="lhx-game-main">
         <b>{name}</b>
