@@ -102,3 +102,34 @@ export function formatRelaxed(rulesRelaxed) {
     : `${listed.slice(0, -1).join(', ')} and ${listed[listed.length - 1]}`
   return `Relaxed ${tail} — the pool could not fill five slots otherwise.`
 }
+
+/**
+ * How many approved bank questions the day's pool left out because the daily
+ * runner cannot draw them. `bankSkipped` is `{reason: count}` from the server;
+ * anything else counts as none.
+ */
+export function skippedBankCount(bankSkipped) {
+  if (!bankSkipped || typeof bankSkipped !== 'object') return 0
+  return Object.values(bankSkipped).reduce((sum, n) => sum + (Number(n) > 0 ? Number(n) : 0), 0)
+}
+
+/** The skip reasons in plain words, biggest first: "12 point to a figure, 3 have a picture". */
+export function formatSkipped(bankSkipped) {
+  if (!bankSkipped || typeof bankSkipped !== 'object') return ''
+  const words = {
+    figure_reference: 'point to a figure, diagram or map',
+    image: 'have a picture',
+    option_media: 'have picture options',
+    table: 'have a table',
+    passage: 'belong to a passage',
+    stimulus: 'need shared text',
+    sub_parts: 'have sub-parts',
+    tick_page: 'are answered on a page',
+    unreadable: 'could not be read',
+  }
+  return Object.entries(bankSkipped)
+    .filter(([, n]) => Number(n) > 0)
+    .sort((a, b) => Number(b[1]) - Number(a[1]))
+    .map(([reason, n]) => `${n} ${words[reason] || reason}`)
+    .join(', ')
+}

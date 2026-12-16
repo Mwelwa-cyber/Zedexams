@@ -591,6 +591,7 @@ exports.adminDailyQuizFunnelHandler = async (request) => {
       bank: daily.bankCount,
       pastPapers: daily.pastPaperCount,
       pastPaperError: daily.pastPaperError,
+      bankSkipped: daily.bankSkipped || {},
     },
     questions,
   };

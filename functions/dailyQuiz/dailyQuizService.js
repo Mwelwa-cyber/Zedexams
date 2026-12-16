@@ -127,21 +127,44 @@ async function logEvent(db, entry) {
  * Grade is stored as a STRING on bank rows; querying with a number matches
  * nothing and would report every grade as starved.
  */
-async function fetchEligiblePool(db, grade) {
+async function fetchBankPool(db, grade) {
   const snap = await db.collection(BANK)
       .where("masterEligible", "==", true)
       .where("grade", "==", String(grade))
       .get();
-  return snap.docs.map((d) => {
+  const rows = [];
+  const skipped = {};
+  for (const d of snap.docs) {
     const data = d.data() || {};
-    return {
+    // The daily runner draws a stem and options and nothing else. A bank row
+    // that carries a picture, or whose words point at one ("Identify the
+    // stitch shown in Figure 5"), would reach a child without the thing it
+    // asks about — the same rule past-paper questions already pass.
+    let question = null;
+    try {
+      question = data.data ? JSON.parse(data.data) : null;
+    } catch {
+      question = null;
+    }
+    const verdict = pastPapers.bankRowEligibility(data, question);
+    if (!verdict.ok) {
+      skipped[verdict.reason] = (skipped[verdict.reason] || 0) + 1;
+      continue;
+    }
+    rows.push({
       id: d.id,
       subject: data.subject,
       difficulty: data.difficulty,
       topic: data.topic,
       grade: data.grade,
-    };
-  });
+    });
+  }
+  return {rows, skipped};
+}
+
+/** The approved bank rows the daily runner can draw, without the skip counts. */
+async function fetchEligiblePool(db, grade) {
+  return (await fetchBankPool(db, grade)).rows;
 }
 
 /**
@@ -199,7 +222,7 @@ async function fetchPastPaperPool(db, grade) {
  */
 async function fetchDailyPool(db, grade) {
   const [bank, pastPaper] = await Promise.all([
-    fetchEligiblePool(db, grade),
+    fetchBankPool(db, grade),
     fetchPastPaperPool(db, grade).then(
         (rows) => ({rows, error: null}),
         (err) => {
@@ -209,8 +232,12 @@ async function fetchDailyPool(db, grade) {
     ),
   ]);
   return {
-    pool: [...bank, ...pastPaper.rows],
-    bankCount: bank.length,
+    pool: [...bank.rows, ...pastPaper.rows],
+    bankCount: bank.rows.length,
+    // Approved bank rows left out because the runner cannot draw them, by
+    // reason ({image: 3, figure_reference: 12, ...}). For the console and the
+    // event log; a learner never sees it.
+    bankSkipped: bank.skipped,
     pastPaperCount: pastPaper.rows.length,
     pastPaperError: pastPaper.error,
   };
@@ -306,6 +333,7 @@ async function ensureDailyQuiz(db, {grade, date, createdBy, actorUid = null}) {
       bankPoolSize: daily.bankCount,
       pastPaperPoolSize: daily.pastPaperCount,
       pastPaperError: daily.pastPaperError,
+      bankSkipped: daily.bankSkipped || {},
     });
   }
   return {doc: written, created};
@@ -419,7 +447,10 @@ async function loadLearnerQuestions(db, questionIds) {
       options: Array.isArray(clean.options) ? clean.options.map(wireOption) : [],
       marks: Number(question.marks) > 0 ? Number(question.marks) : 1,
       // "2019 past paper" for a past-paper question; empty for a bank row.
-      source: String(raw.source || ""),
+      // A bank row's own `source` is where it was CAPTURED ("quiz_studio"),
+      // which is not for a learner's eyes — the card would read "From the
+      // quiz_studio". Only a past-paper id carries a label worth showing.
+      source: pastPapers.isPastPaperQuestionId(row.id) ? String(raw.source || "") : "",
     });
   }
   return out;
@@ -624,6 +655,7 @@ module.exports = {
   lusakaNowParts,
   logEvent,
   fetchEligiblePool,
+  fetchBankPool,
   fetchPastPaperPool,
   fetchDailyPool,
   fetchRecentQuizDocs,
