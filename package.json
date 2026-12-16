@@ -596,6 +596,7 @@
     "test:ai-prompt-policy": "node functions/aiPromptPolicy.test.js",
     "test:pdf-extractor": "node functions/pdfTextExtractor.test.js",
     "test:ai-service": "node functions/aiService.test.js",
+    "test:speech-switch": "node functions/speechSwitchCore.test.js",
     "test:subscription-expiry-reminder": "node functions/notifications/subscriptionExpiryReminderCore.test.js",
     "test:practice-day": "node functions/notifications/practiceDayCore.test.js",
     "test:plan-ending-reminder": "node functions/notifications/planEndingReminderCore.test.js",

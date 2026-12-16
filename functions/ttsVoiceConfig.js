@@ -39,6 +39,26 @@ async function readVoiceConfigDoc({now = Date.now()} = {}) {
   return cache.doc;
 }
 
+// The learner switch for Google (settings/speech, see speechSwitchCore.js),
+// cached the same way and for the same reason. A read failure keeps the last
+// value it saw, and with none it reports "no doc", which means ON: a config
+// outage must not silence the Android app, whose WebView has no phone voice.
+let switchCache = {expiresAt: 0, doc: null};
+
+/** Raw settings/speech data (null when absent), cached 60s. Never throws. */
+async function readSpeechSwitchDoc({now = Date.now()} = {}) {
+  if (now < switchCache.expiresAt) return switchCache.doc;
+  try {
+    const {SPEECH_SWITCH_PATH} = require("./speechSwitchCore");
+    const snap = await getFirestore().doc(SPEECH_SWITCH_PATH).get();
+    switchCache = {expiresAt: now + CONFIG_TTL_MS, doc: snap.exists ? snap.data() : null};
+  } catch (err) {
+    console.warn("[ttsVoiceConfig] speech switch read failed — keeping last value", err?.message || err);
+    switchCache = {expiresAt: now + CONFIG_TTL_MS, doc: switchCache.doc};
+  }
+  return switchCache.doc;
+}
+
 /** The endpoint's effective voice list right now. */
 async function getEffectiveVoices() {
   const doc = await readVoiceConfigDoc();
@@ -53,6 +73,7 @@ async function resolveRequestedVoice(id) {
 /** Test seam. */
 function _resetVoiceConfigCache() {
   cache = {expiresAt: 0, doc: null};
+  switchCache = {expiresAt: 0, doc: null};
 }
 
-module.exports = {readVoiceConfigDoc, getEffectiveVoices, resolveRequestedVoice, _resetVoiceConfigCache};
+module.exports = {readVoiceConfigDoc, readSpeechSwitchDoc, getEffectiveVoices, resolveRequestedVoice, _resetVoiceConfigCache};

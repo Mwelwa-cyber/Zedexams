@@ -1,5 +1,5 @@
 import { apiUrl } from './runtime';
-import { ttsAuthHeaders } from './ttsAuth';
+import { noteCloudVoiceRefusal, ttsAuthHeaders } from './ttsAuth';
 
 const TTS_ENDPOINT = '/api/tts';
 
@@ -52,7 +52,10 @@ export async function fetchSpeechUrl(rawText, options = {}) {
       headers,
       body:    JSON.stringify({ text, ...(voice ? { voice } : {}), rate, pitch }),
     });
-    if (!res.ok) throw new Error(`Cloud TTS ${res.status}`);
+    if (!res.ok) {
+      await noteCloudVoiceRefusal(res);
+      throw new Error(`Cloud TTS ${res.status}`);
+    }
     return URL.createObjectURL(await res.blob());
   } catch (err) {
     console.warn('[tts] cloud failed', err?.message);
