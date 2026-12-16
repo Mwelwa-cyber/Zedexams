@@ -1,0 +1,270 @@
+/**
+ * Word Power — Grade 7 vocabulary practice (`type: 'word_power'`).
+ *
+ * One word at a time: the learner hears it, picks what it means from three
+ * choices, and is then shown the meaning and the word used in a sentence
+ * whether they were right or not. Ten words make a round. A missed word
+ * comes back tomorrow; a word answered right on three separate days counts
+ * as known.
+ *
+ * The words come from src/data/vocabularyBank.js. Which words, when they
+ * come back and what a round scores are decided in lib/vocabularyCore.js.
+ *
+ * Progress is kept on this device (localStorage) for now, so a learner's
+ * review list does not follow them to another phone. The round's score is
+ * saved through useGameFinish like every other game.
+ *
+ * VOICE: a word plays its stored recording when the bank entry carries one
+ * (`audio`). Until the words are recorded, "Hear the word" uses the device's
+ * own voice only, never the cloud voice, so it spends no learner's daily AI
+ * calls and no voice credits. A device with no voice of its own shows no
+ * button rather than a button that does nothing.
+ */
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { useNavigate } from 'react-router-dom'
+import '../../../shared/styles/learnerTheme.css'
+import '../gamesProto.css'
+import { useAuth } from '../../../contexts/AuthContext'
+import { useGameFinish } from '../hooks/useGameFinish'
+import { reportGameStart } from '../services/gamesService'
+import { playCorrect, playWrong, playWin, primeSounds } from '../lib/gameSounds'
+import { deviceSpeechAvailable, speakSentence, speakWord, speechAvailable, stopSpeech } from '../lib/spellingSpeech'
+import { VOCABULARY_BANK } from '../../../data/vocabularyBank'
+import {
+  ROUND_SIZE,
+  buildDailySet,
+  choicesFor,
+  countMastered,
+  dayKey,
+  normalizeProgress,
+  recordAnswer,
+  roundResult,
+  starsForScore,
+  storageKey,
+} from '../lib/vocabularyCore'
+import { BadgePop, GameTopBar, WinScreen, buildSaveNote } from './protoGameChrome'
+
+function loadProgress(uid) {
+  try {
+    const raw = window.localStorage.getItem(storageKey(uid))
+    return normalizeProgress(raw ? JSON.parse(raw) : null)
+  } catch {
+    return normalizeProgress(null)
+  }
+}
+
+function saveProgress(uid, progress) {
+  try {
+    window.localStorage.setItem(storageKey(uid), JSON.stringify(progress))
+  } catch {
+    // A full or blocked storage loses the review list, never the round.
+  }
+}
+
+function canHear(entry) {
+  if (entry?.audio && speechAvailable()) return true
+  return deviceSpeechAvailable()
+}
+
+function hear(entry) {
+  if (!entry) return
+  if (entry.audio) speakWord(entry.word, { audioUrl: entry.audio })
+  else speakSentence(entry.word)
+}
+
+/* ── One round ─────────────────────────────────────────────────── */
+
+function PlayScreen({ words, onExit, onAnswer, onEnd }) {
+  const [index, setIndex] = useState(0)
+  const [picked, setPicked] = useState(null)
+  const [score, setScore] = useState(0)
+  const round = useRef({ correct: 0, wrong: 0, streak: 0, best: 0, missed: [] })
+  const startedAtRef = useRef(Date.now())
+
+  const entry = words[index]
+  const choices = useMemo(() => (entry ? choicesFor(entry) : []), [entry])
+  const answered = picked !== null
+  const gotIt = answered && choices[picked]?.correct
+
+  useEffect(() => () => stopSpeech(), [])
+
+  const pick = (i) => {
+    if (answered) return
+    setPicked(i)
+    const correct = choices[i].correct
+    const r = round.current
+    if (correct) {
+      r.correct += 1
+      r.streak += 1
+      r.best = Math.max(r.best, r.streak)
+      setScore((s) => s + 15)
+      playCorrect()
+    } else {
+      r.wrong += 1
+      r.streak = 0
+      r.missed.push(entry.word)
+      playWrong()
+    }
+    onAnswer(entry.word, correct)
+  }
+
+  const next = () => {
+    stopSpeech()
+    if (index + 1 >= words.length) {
+      const r = round.current
+      onEnd({
+        correct: r.correct,
+        wrong: r.wrong,
+        bestStreak: r.best,
+        missed: r.missed,
+        timeSpent: Math.round((Date.now() - startedAtRef.current) / 1000),
+      })
+      return
+    }
+    setIndex((n) => n + 1)
+    setPicked(null)
+  }
+
+  if (!entry) return null
+
+  return (
+    <>
+      <div className="lhx-nt-head">
+        <GameTopBar onExit={onExit} done={index + (answered ? 1 : 0)} total={words.length} score={score} />
+        <div className="lhx-nt-goal">
+          <div className="lhx-nt-goal-lab">WHAT DOES IT MEAN?</div>
+        </div>
+        <div className="lhx-nt-best">Word {index + 1} of {words.length}</div>
+      </div>
+
+      <div className="lhx-wp-card">
+        <div className="lhx-wp-word">{entry.word}</div>
+        {canHear(entry) && (
+          <button type="button" className="lhx-wp-hear" onClick={() => hear(entry)}>
+            ▶ Hear the word
+          </button>
+        )}
+      </div>
+
+      <div className="lhx-pn-opts" role="group" aria-label="Choose the meaning">
+        {choices.map((choice, i) => {
+          let state = ''
+          if (answered && choice.correct) state = 'is-ok'
+          else if (answered && i === picked) state = 'is-no'
+          return (
+            <button
+              key={choice.text}
+              type="button"
+              className={`lhx-pn-opt ${state}`}
+              disabled={answered}
+              aria-pressed={i === picked}
+              onClick={() => pick(i)}
+            >
+              {choice.text}
+            </button>
+          )
+        })}
+      </div>
+
+      {answered && (
+        <div className={`lhx-wp-feedback ${gotIt ? 'is-ok' : 'is-no'}`} role="status">
+          <div className="lhx-wp-verdict">{gotIt ? 'Correct!' : 'Not quite. Remember this one.'}</div>
+          <p className="lhx-wp-meaning">
+            <strong>{entry.word}</strong> means {entry.meaning}.
+          </p>
+          <p className="lhx-wp-sentence">“{entry.sentence}”</p>
+          <button type="button" className="lhx-wp-next" onClick={next}>
+            {index + 1 >= words.length ? 'See my score' : 'Next word'}
+          </button>
+        </div>
+      )}
+    </>
+  )
+}
+
+/* ── The engine ────────────────────────────────────────────────── */
+
+export default function WordPowerGame({ game, bank = VOCABULARY_BANK, now = () => new Date() }) {
+  const navigate = useNavigate()
+  const { currentUser } = useAuth()
+  const uid = currentUser?.uid || null
+  const today = useMemo(() => dayKey(now()), [now])
+
+  // Read once at mount: the round's words must not change while it is played.
+  const [progress, setProgress] = useState(() => loadProgress(uid))
+  const [words] = useState(() => buildDailySet(bank, progress, today, ROUND_SIZE))
+  const [screen, setScreen] = useState('play')
+  const [outcome, setOutcome] = useState({ correct: 0, wrong: 0, missed: [] })
+  const { saveResult, newBadges, streakResult, finish } = useGameFinish()
+
+  useEffect(() => {
+    primeSounds()
+    reportGameStart(game)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+
+  const onAnswer = (word, correct) => {
+    setProgress((prev) => {
+      const next = recordAnswer(prev, word, correct, today)
+      saveProgress(uid, next)
+      return next
+    })
+  }
+
+  const endRound = (result) => {
+    setOutcome(result)
+    playWin()
+    setScreen('win')
+    finish(roundResult({ game, ...result }))
+  }
+
+  if (!words.length) {
+    return (
+      <div className="lhx lhx-bare">
+        <div className="lhx-page">
+          <p className="lhx-wp-empty">No words are ready yet. Please check back soon.</p>
+        </div>
+      </div>
+    )
+  }
+
+  const total = outcome.correct + outcome.wrong
+  const known = countMastered(progress)
+
+  return (
+    <div className="lhx lhx-bare">
+      <div className="lhx-page">
+        {screen === 'play' && (
+          <PlayScreen words={words} onExit={() => navigate('/games')} onAnswer={onAnswer} onEnd={endRound} />
+        )}
+        {screen === 'win' && (
+          <WinScreen
+            stars={starsForScore(outcome.correct, total)}
+            title="Word Power done!"
+            sub={`You knew ${outcome.correct} of ${total} words.`}
+            score={outcome.correct * 15}
+            saveNote={buildSaveNote({ signedIn: !!currentUser, saveResult, streakResult })}
+            onContinue={() => navigate('/games')}
+          >
+            <div className="lhx-wp-review">
+              {outcome.missed.length ? (
+                <>
+                  <div className="lhx-wp-review-lab">These come back tomorrow:</div>
+                  <div className="lhx-wp-review-words">{outcome.missed.join(', ')}</div>
+                </>
+              ) : (
+                <div className="lhx-wp-review-lab">Every word right. Well done!</div>
+              )}
+              {known > 0 && (
+                <div className="lhx-wp-review-known">
+                  Words you know: {known} of {bank.length}
+                </div>
+              )}
+            </div>
+          </WinScreen>
+        )}
+      </div>
+      <BadgePop badges={newBadges} />
+    </div>
+  )
+}

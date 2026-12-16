@@ -36,6 +36,8 @@ import { SPELLING_BANK } from '../src/data/spellingBank.js'
 import { SPELLING_CHOICE_BANK } from '../src/data/spellingChoiceBank.js'
 import { isKnownPack } from '../src/features/games/lib/spellingPack.js'
 import { CHOICE_WORDS_PER_RIDE } from '../src/features/games/lib/spellingRideCore.js'
+import { VOCABULARY_BANK } from '../src/data/vocabularyBank.js'
+import { isValidEntry as isValidVocabEntry } from '../src/features/games/lib/vocabularyCore.js'
 
 let failures = 0
 function test(name, fn) {
@@ -162,6 +164,18 @@ for (const grade of LEARNER_GRADES) {
           SPELLING_CHOICE_BANK.length >= CHOICE_WORDS_PER_RIDE,
           `${pack.id}: ${SPELLING_CHOICE_BANK.length} Word Choice sentences cannot fill a ${CHOICE_WORDS_PER_RIDE}-sentence ride`,
         )
+        continue
+      }
+      // Word Power's content is the bundled vocabulary list, not the
+      // document, so it is checked against that list.
+      if (pack.type === 'word_power') {
+        assert.ok(
+          VOCABULARY_BANK.length >= 30,
+          `${pack.id}: ${VOCABULARY_BANK.length} words is too few for a daily round`,
+        )
+        for (const entry of VOCABULARY_BANK) {
+          assert.ok(isValidVocabEntry(entry), `${pack.id}: word "${entry?.word}" is incomplete`)
+        }
         continue
       }
       if (pack.type === 'map_place') {

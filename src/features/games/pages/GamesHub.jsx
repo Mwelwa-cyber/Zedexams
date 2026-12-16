@@ -127,6 +127,7 @@ const TYPE_SKIN = {
   number_target: { emoji: '🔢', cls: 'g-math' },
   word_builder:  { emoji: '🔤', cls: 'g-word' },
   memory_match:  { emoji: '🧠', cls: 'g-sci' },
+  word_power:    { emoji: '📖', cls: 'g-sci' },
   punctuation:   { emoji: '✒️', cls: 'g-gold' },
 }
 

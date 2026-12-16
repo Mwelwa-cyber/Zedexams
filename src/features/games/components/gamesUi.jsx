@@ -117,6 +117,7 @@ export const GAME_TYPE_THEMES = {
   quiz: { label: 'Quiz', icon: DocumentTypeIcon() },
   speed: { label: 'Speed', icon: BoltIcon },
   memory_match: { label: 'Match', icon: PuzzlePieceIcon },
+  word_power: { label: 'Vocabulary', icon: BookOpenIcon },
   word_builder: { label: 'Builder', icon: Squares2X2Icon },
   reading: { label: 'Reading', icon: BookOpenIcon },
   true_false: { label: 'True / False', icon: CheckBadgeIcon },
