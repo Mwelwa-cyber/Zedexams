@@ -656,6 +656,51 @@
   animation: lhx-wb-shake 0.3s;
 }
 
+/* ── Word Power: one word, three meanings, then the word in a sentence ── */
+
+.lhx-wp-card {
+  margin-top: 18px; padding: 22px 16px 18px;
+  background: var(--lhx-card); border: 2px solid var(--lhx-line); border-bottom-width: 4px;
+  border-radius: 20px; text-align: center;
+}
+.lhx-wp-word {
+  margin: 0; color: var(--lhx-ink);
+  font-weight: 900; font-size: 30px; line-height: 1.15; letter-spacing: 0.01em;
+  overflow-wrap: anywhere;
+}
+.lhx-wp-hear {
+  margin-top: 14px; min-height: 44px;
+  background: var(--lhx-indigo-soft); color: var(--lhx-indigo-text);
+  border-radius: 14px; font-weight: 900; font-size: 14px; padding: 10px 18px;
+}
+.lhx-wp-hear:active { transform: scale(0.96); }
+.lhx-wp-feedback {
+  margin-top: 16px; padding: 16px 15px; border-radius: 16px;
+  border: 2px solid var(--lhx-line); background: var(--lhx-card); color: var(--lhx-ink);
+}
+.lhx-wp-feedback.is-ok { background: var(--lhx-green-wash); border-color: #7bd9a3; }
+.lhx-wp-feedback.is-no { background: var(--lhx-red-wash); border-color: var(--lhx-red-line); }
+.lhx-wp-verdict { margin: 0; font-weight: 900; font-size: 16px; }
+.lhx-wp-feedback.is-ok .lhx-wp-verdict { color: var(--lhx-green-dark); }
+.lhx-wp-feedback.is-no .lhx-wp-verdict { color: var(--lhx-red-ink); }
+.lhx-wp-meaning { margin: 8px 0 0; font-weight: 700; font-size: 15px; line-height: 1.4; }
+.lhx-wp-sentence { margin: 8px 0 0; color: var(--lhx-muted); font-style: italic; font-size: 15px; line-height: 1.45; }
+.lhx-wp-next {
+  display: block; width: 100%; margin-top: 14px; min-height: 48px;
+  background: var(--lhx-green-btn); color: #fff;
+  border-radius: 14px; font-weight: 900; font-size: 15px; padding: 12px 18px;
+}
+.lhx-wp-next:active { transform: scale(0.98); }
+.lhx-wp-review {
+  margin: 18px auto 0; max-width: 420px; padding: 14px 15px;
+  background: var(--lhx-card); border: 2px solid var(--lhx-line); border-radius: 16px;
+  text-align: left; color: var(--lhx-ink);
+}
+.lhx-wp-review-lab { margin: 0; font-weight: 900; font-size: 14px; }
+.lhx-wp-review-words { margin: 6px 0 0; font-weight: 700; font-size: 15px; line-height: 1.5; }
+.lhx-wp-review-known { margin: 10px 0 0; color: var(--lhx-muted); font-weight: 700; font-size: 13.5px; }
+.lhx-wp-empty { padding: 40px 12px; text-align: center; color: var(--lhx-muted); font-weight: 700; }
+
 /* ── Win screen ────────────────────────────────────────────────── */
 
 .lhx-win {
@@ -852,6 +897,10 @@
 :is(body.theme-midnight, html[data-theme='night'] body) .lhx .lhx-wb-tile { box-shadow: 0 5px 0 #1C1C1E; }
 :is(body.theme-midnight, html[data-theme='night'] body) .lhx .lhx-mm-chip.is-wrong { background: #3a2024; border-color: #8a4046; color: #f4a5a8; }
 :is(body.theme-midnight, html[data-theme='night'] body) .lhx .lhx-pn-opt.is-no { background: #3a2024; border-color: #8a4046; color: #f4a5a8; }
+:is(body.theme-midnight, html[data-theme='night'] body) .lhx .lhx-wp-feedback.is-ok { background: #1f3428; border-color: #3f8a5f; }
+:is(body.theme-midnight, html[data-theme='night'] body) .lhx .lhx-wp-feedback.is-no { background: #3a2024; border-color: #8a4046; }
+:is(body.theme-midnight, html[data-theme='night'] body) .lhx .lhx-wp-feedback.is-ok .lhx-wp-verdict { color: #7fe0a6; }
+:is(body.theme-midnight, html[data-theme='night'] body) .lhx .lhx-wp-feedback.is-no .lhx-wp-verdict { color: #f4a5a8; }
 :is(body.theme-midnight, html[data-theme='night'] body) .lhx .lhx-quiz-bar { background: #3a3a3d; }
 :is(body.theme-midnight, html[data-theme='night'] body) .lhx .lhx-opt.is-wrong { background: #3a2024; border-color: #8a4046; color: #f4a5a8; }
 :is(body.theme-midnight, html[data-theme='night'] body) .lhx .lhx-node.is-locked { background: #3a3a3d; box-shadow: 0 5px 0 #212121; color: #8e8e94; }

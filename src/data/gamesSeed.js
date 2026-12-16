@@ -515,6 +515,27 @@ const SPELLING_RIDE_G7 = {
   questions: [],
 }
 
+/**
+ * Word Power — Grade 7 vocabulary. Its content is the bundled word list in
+ * src/data/vocabularyBank.js, not this document, so `questions` is empty the
+ * same way Spelling Ride's is; test:learner-grade-games checks the list
+ * instead. Which words a learner sees each day is lib/vocabularyCore.js.
+ */
+const WORD_POWER_G7 = {
+  id: 'english_word_power_g7',
+  title: 'Word Power',
+  subject: 'english',
+  grade: 7,
+  type: 'word_power',
+  difficulty: 'medium',
+  description: 'Hear a new word, pick what it means, then see it used in a sentence.',
+  timer: 0,
+  points: 15,
+  active: true,
+  cbc_topic: 'Vocabulary',
+  questions: [],
+}
+
 export const GAMES_SEED = [
   // GRADE 7 ONLY. The app is open to Grade 7 alone (LEARNER_GRADES), and on
   // 2026-08-20 the other 44 entries were removed: grades 1-3 and 8-9 were
@@ -527,6 +548,7 @@ export const GAMES_SEED = [
   // grade opened without content.
   PUNCTUATION_G7,
   MEANING_MATCH_G7,
+  WORD_POWER_G7,
   NUMBER_TARGET_G7,
   WORD_BUILDER_G7,
   SPELLING_RIDE_G7,
@@ -633,6 +655,10 @@ export const CATALOGUE_MECHANICS = [
   // NAME is what a child reads and the TYPE is the registry key.
   { type: 'spelling_ride', name: 'Spelling Ride' },
   { type: 'memory_match',  name: 'Meaning Match' },
+  // Vocabulary: a new word, its meaning and a sentence, with missed words
+  // coming back on later days. Sits beside Meaning Match, which practises
+  // the same skill as a timed matching round.
+  { type: 'word_power',    name: 'Word Power' },
   { type: 'punctuation',   name: 'Punctuation Pro' },
 ]
 
