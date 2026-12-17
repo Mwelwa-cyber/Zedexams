@@ -5,6 +5,28 @@ on every push to `main`. Newest entries at the top.
 
 ## Unreleased
 
+## 2026-12-17
+
+### Changed
+
+- Group the learner games page by subject (#3122)
+- Word Power: recorded words and example sentences (#3121)
+- Remove the Spelling Ride game (#3120)
+- Games: Word Power, a Grade 7 vocabulary game (#3119)
+- Stop every deploy renaming ~320 files the service worker re-downloads one by one (#3117)
+- Bundle Mahenga-voice recordings for all 879 Grade 7 spelling words (#3118)
+- Let school labs reset passwords and sign up more than one child (#3115)
+- Add an admin switch that takes Google speech offline for learners (#3116)
+- Stop games-board score padding and hide names from signed-out visitors (#3114)
+- Let the learner reminders find learners again (#3113)
+- Stop learners giving themselves a lifetime plan (#3112)
+- Keep a topic quiz's questions and answers when the learner goes back (#3111)
+- Give the question room when a phone is turned sideways in a quiz (#3110)
+- Keep register headers and quiz titles readable with large text (#3109)
+- Cap name length and let long names wrap instead of breaking layouts (#3108)
+- Stop names acting as spreadsheet formulas or email links (#3107)
+- Stop a late mobile-money prompt turning into a second charge (#3106)
+
 ## 2026-12-16
 
 ### Added
