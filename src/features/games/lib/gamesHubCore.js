@@ -269,6 +269,116 @@ function gameRow(game, type, mechanicLabel) {
   }
 }
 
+/* ── Groups ──────────────────────────────────────────────────────────
+ *
+ * The catalogue is one list, and at Grade 7 it is twenty rows long. On a
+ * phone a learner scrolled past every game to find the one subject they
+ * wanted. `groupCatalogue` sorts the SAME rows into subject groups; it adds
+ * no row and drops none, so the catalogue's rules (one row per pack, the
+ * grade scope, live-or-seed) still decide what is on the page.
+ *
+ * A row's group comes from its game's subject first, because a pack can be
+ * about a subject its mechanic is not: "African Capitals" is a Meaning Match
+ * about Social Studies. Only a row with no game (a mechanic waiting for a
+ * pack) or a subject nobody recognises falls back to its mechanic's group,
+ * and only a row neither can place goes to "More games", which is drawn
+ * only when something is in it.
+ */
+
+export const GAME_GROUPS = [
+  { key: 'words', name: 'Words and spelling', emoji: '🔤', cls: 'g-word' },
+  { key: 'maths', name: 'Maths', emoji: '🔢', cls: 'g-math' },
+  { key: 'science', name: 'Science', emoji: '🔬', cls: 'g-sci' },
+  { key: 'social', name: 'Social Studies', emoji: '🗺️', cls: 'g-map' },
+]
+
+export const OTHER_GAME_GROUP = { key: 'other', name: 'More games', emoji: '🎮', cls: 'g-gold' }
+
+/** How many rows a group shows before "Show all". */
+export const GROUP_PREVIEW_ROWS = 3
+
+const TYPE_GROUP = {
+  word_builder: 'words',
+  word_power: 'words',
+  memory_match: 'words',
+  punctuation: 'words',
+  number_target: 'maths',
+  fraction_ladder: 'maths',
+  map_place: 'social',
+  label_diagram: 'social',
+}
+
+/**
+ * Spelling and Word Power lead the words group: they are the two games
+ * built for practising words every day, and a learner opening the group
+ * should meet them before the quizzes. Done here rather than by moving them
+ * in CATALOGUE_MECHANICS, which also orders every other surface.
+ */
+const GROUP_LEAD_TYPES = { words: ['word_builder', 'word_power'] }
+
+/** Which group a catalogue row belongs to. */
+export function gameGroupKey(entry) {
+  const subject = String(entry?.game?.subject || entry?.subject || '').toLowerCase()
+  if (/english|literacy|language/.test(subject)) return 'words'
+  if (/math/.test(subject)) return 'maths'
+  if (/science/.test(subject)) return 'science'
+  if (/social/.test(subject)) return 'social'
+  return TYPE_GROUP[entry?.type] || OTHER_GAME_GROUP.key
+}
+
+/**
+ * Sort catalogue rows into groups.
+ *
+ * Within a group, rows a learner can open come first (so the three a group
+ * shows before "Show all" are games, not "Soon" rows), the group's lead
+ * types first among them, then catalogue order. `teasers` are rows with no
+ * engine yet (Map Quest); each joins the end of its own group.
+ *
+ * `count` is the number of games a learner can open, which is what the
+ * header promises. A group with nothing in it is left out.
+ */
+export function groupCatalogue(rows = [], { teasers = [] } = {}) {
+  const buckets = new Map()
+  const put = (entry, rank) => {
+    const key = entry.group || gameGroupKey(entry)
+    if (!buckets.has(key)) buckets.set(key, [])
+    buckets.get(key).push({ entry, rank, at: buckets.get(key).length })
+  }
+  for (const entry of Array.isArray(rows) ? rows : []) {
+    if (entry) put(entry, entry.game ? 0 : 1)
+  }
+  for (const entry of Array.isArray(teasers) ? teasers : []) {
+    if (entry) put(entry, 2)
+  }
+
+  const groups = []
+  for (const def of [...GAME_GROUPS, OTHER_GAME_GROUP]) {
+    const items = buckets.get(def.key)
+    if (!items?.length) continue
+    const lead = GROUP_LEAD_TYPES[def.key] || []
+    const leadRank = (item) => {
+      if (item.rank !== 0) return lead.length
+      const i = lead.indexOf(item.entry.type)
+      return i === -1 ? lead.length : i
+    }
+    items.sort((a, b) => (a.rank - b.rank) || (leadRank(a) - leadRank(b)) || (a.at - b.at))
+    const groupRows = items.map((item) => item.entry)
+    groups.push({
+      ...def,
+      rows: groupRows,
+      count: groupRows.filter((entry) => entry.game).length,
+    })
+  }
+  return groups
+}
+
+/** The group header's count line. */
+export function groupCountLabel(count) {
+  const n = Number(count) || 0
+  if (n <= 0) return 'Coming soon'
+  return n === 1 ? '1 game' : `${n} games`
+}
+
 /**
  * What a catalogue row that has no pack for this grade says.
  *

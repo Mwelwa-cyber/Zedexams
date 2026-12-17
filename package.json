@@ -959,6 +959,7 @@
     "test:quiz-surface-theme": "node scripts/test-quiz-surface-theme.mjs",
     "test:games-dark-surface": "node src/features/games/gamesDarkSurface.test.js",
     "test:games-hub-core": "node src/features/games/lib/gamesHubCore.test.js",
+    "test:games-hub-groups": "node src/features/games/lib/gamesHubGroups.test.js",
     "test:games-seed-admin": "node src/features/games/lib/gamesSeedAdminCore.test.js",
     "test:games-seed-fallback": "node src/data/gamesSeedFallback.test.js",
     "test:games-leaderboard": "node src/features/games/lib/gamesLeaderboardCore.test.js",
