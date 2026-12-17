@@ -311,7 +311,37 @@
 .lhx-game[aria-disabled='true'] .lhx-game-icon { filter: grayscale(0.55); opacity: 0.85; }
 .lhx-game-chev { color: var(--lhx-faint); font-size: 19px; font-weight: 900; line-height: 1; margin-left: -2px; }
 
+/* `hidden` on a row would lose to `.lhx-game`'s own display, so it is
+   restated here. Rows past a group's first three stay in the page this way
+   behind "Show all". */
+.lhx-game[hidden] { display: none; }
+
+/* ── Hub: subject groups ───────────────────────────────────────── */
+
+/* "Your games" is split into one block per subject so the page reads as
+   four short lists rather than one long one. */
+.lhx-gh-group + .lhx-gh-group { margin-top: 16px; }
+.lhx-gh-group-head {
+  display: flex; align-items: center; gap: 9px;
+  margin: 0 2px 8px;
+}
+.lhx-game-icon.lhx-gh-group-ic { width: 28px; height: 28px; border-radius: 9px; font-size: 15px; }
+.lhx-gh-group-title {
+  flex: 1; min-width: 0; margin: 0;
+  font-size: 14px; font-weight: 900; letter-spacing: -0.01em; color: var(--lhx-ink);
+}
+.lhx-gh-group-count { flex: none; font-size: 12px; font-weight: 800; color: var(--lhx-muted); white-space: nowrap; }
+.lhx-gh-group-more {
+  display: flex; align-items: center; justify-content: center;
+  width: 100%; min-height: 44px; margin-top: 8px;
+  border: 1px dashed var(--lhx-line); border-radius: 14px;
+  background: transparent; color: var(--lhx-indigo-text);
+  font: inherit; font-size: 13px; font-weight: 900; cursor: pointer;
+}
+.lhx-gh-group-more:focus-visible { outline: 2px solid var(--lhx-indigo-text); outline-offset: 2px; }
+
 .lhx-gh-endcap {
+  margin-top: 12px;
   text-align: center; padding: 6px 0 0;
   font-size: 11.5px; font-weight: 700; color: var(--lhx-muted);
 }
