@@ -390,7 +390,7 @@ describe('useStudioState — updateFormatOption (advanced)', () => {
     const { result } = renderHook(() => useStudioState())
     act(() => result.current.updateFormatOption('advanced', { autoIllustrations: true }))
     expect(result.current.formatOptions.pageBudget).toBe('2')
-    expect(result.current.formatOptions.format).toBe('modern')
+    expect(result.current.formatOptions.format).toBe('classic')
   })
 
   it('changing the page budget re-applies that budget\'s paper defaults', () => {

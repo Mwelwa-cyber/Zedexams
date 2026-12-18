@@ -5,6 +5,7 @@
 
 import assert from 'node:assert/strict'
 import {
+  DEFAULT_LESSON_PLAN_LAYOUT,
   DEFAULT_MINISTRY_LINE,
   FIT_MIN_TABLE_PT,
   MARGIN_PRESETS,
@@ -13,12 +14,15 @@ import {
   defaultWritingStyle,
   environmentPlace,
   headerLines,
+  initialFormatOptions,
   isBlankEnvironment,
+  layoutForNewPlan,
   marginWarning,
   nextFitStep,
   normalizePageBudget,
   resolveEnvironmentLines,
   resolveLessonFormat,
+  SELECTABLE_LESSON_PLAN_LAYOUTS,
   selectedEnvironments,
   toStoredPreferences,
 } from './lessonPlanFormat.js'
@@ -283,6 +287,21 @@ check('stored preferences round-trip through resolve', () => {
   assert.equal(back.environmentDisplay, original.environmentDisplay)
   assert.equal(back.headerStyle, original.headerStyle)
   assert.deepEqual(back.sections, original.sections)
+})
+
+check('a new plan starts in the Classic layout, the only one on offer', () => {
+  assert.equal(DEFAULT_LESSON_PLAN_LAYOUT, 'classic')
+  assert.equal(initialFormatOptions().format, 'classic')
+  assert.deepEqual(SELECTABLE_LESSON_PLAN_LAYOUTS, ['classic'])
+  assert.ok(SELECTABLE_LESSON_PLAN_LAYOUTS.includes(DEFAULT_LESSON_PLAN_LAYOUT))
+})
+
+check('a draft that still carries a hidden layout generates in Classic', () => {
+  assert.equal(layoutForNewPlan('classic'), 'classic')
+  assert.equal(layoutForNewPlan('modern'), 'classic')
+  assert.equal(layoutForNewPlan('official'), 'classic')
+  assert.equal(layoutForNewPlan(undefined), 'classic')
+  assert.equal(layoutForNewPlan(''), 'classic')
 })
 
 console.log(`\n✅ lessonPlanFormat — ${passed} checks passed\n`)

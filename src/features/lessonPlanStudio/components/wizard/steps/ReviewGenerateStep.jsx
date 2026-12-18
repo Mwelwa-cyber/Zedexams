@@ -7,6 +7,7 @@ import {
   OPTIONAL_SECTION_LABELS,
   PAGE_BUDGET_LABELS,
   WRITING_STYLE_LABELS,
+  layoutForNewPlan,
 } from '../../../../../utils/lessonPlanFormat.js'
 
 const FORMAT_LABELS = { modern: 'Modern Clean', classic: 'Classic', official: 'Official CBC' }
@@ -162,7 +163,7 @@ export function ReviewGenerateStep({ studioState, onEditStep, hasPlan = false, o
       <Section title="Format & Options" stepIndex={3} onEditStep={onEditStep}>
         <Row label="Page budget" value={PAGE_BUDGET_LABELS[formatOptions.pageBudget] ?? formatOptions.pageBudget} />
         <Row label="Writing style" value={WRITING_STYLE_LABELS[formatOptions.writingStyle] ?? formatOptions.writingStyle} />
-        <Row label="Format" value={FORMAT_LABELS[formatOptions.format] ?? formatOptions.format} />
+        <Row label="Format" value={FORMAT_LABELS[layoutForNewPlan(formatOptions.format)]} />
         <Row label="Margins" value={formatOptions.marginMm ? `${formatOptions.marginMm} mm` : ''} />
         <Row label="Medium" value={lessonDetails.medium || 'English'} />
         {classExercise.include && (
