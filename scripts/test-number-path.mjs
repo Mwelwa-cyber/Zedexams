@@ -21,7 +21,7 @@ import {
   normalizeProgress,
   replaceMatched,
   roundResult,
-  starsForScore,
+  starsForRound,
   sumOf,
   targetTileCount,
   tileMax,
@@ -126,8 +126,14 @@ assert(matchGain(0) === 20, 'combo floors at ×1')
   assert(next[1] >= 1 && next[1] <= 9 && next[3] >= 1 && next[3] <= 9, 'matched tiles become small fresh numbers')
   assert(tiles[1] === 15, 'replaceMatched does not mutate its input')
 }
-assert(starsForScore(200) === 3 && starsForScore(120) === 3, '120+ earns three stars')
-assert(starsForScore(80) === 2 && starsForScore(20) === 1, 'star thresholds match the prototype')
+// Stars follow how cleanly the level was played, never the score: a level
+// cannot end below 8 × 20 = 160 points, so the old 120-point bar handed
+// three stars to every finished level.
+assert(starsForRound({ cleanTargets: LEVEL_TARGETS }) === 3, 'every target hit without going over earns three stars')
+assert(starsForRound({ cleanTargets: LEVEL_TARGETS - 1 }) === 2 && starsForRound({ cleanTargets: LEVEL_TARGETS - 2 }) === 2, 'one or two slips earn two stars')
+assert(starsForRound({ cleanTargets: LEVEL_TARGETS - 3 }) === 1 && starsForRound({ cleanTargets: 0 }) === 1, 'three or more slips earn one star')
+assert(starsForRound({}) === 1 && starsForRound() === 1 && starsForRound({ cleanTargets: 'x' }) === 1, 'a missing or junk count never earns more than one star')
+assert(starsForRound({ cleanTargets: 99 }) === 3, 'the clean count clamps to the level length')
 
 /* ── Progress persistence ──────────────────────────────────────── */
 {
@@ -141,13 +147,18 @@ assert(starsForScore(80) === 2 && starsForScore(20) === 1, 'star thresholds matc
 }
 {
   let p = normalizeProgress(null)
-  p = applyRound(p, { level: 1, score: 140 })
+  p = applyRound(p, { level: 1, score: 140, cleanTargets: LEVEL_TARGETS })
   assert(p.completed === 1 && p.best === 140 && p.stars[1] === 3, 'clearing the current level unlocks the next')
-  p = applyRound(p, { level: 1, score: 60 })
+  p = applyRound(p, { level: 1, score: 60, cleanTargets: 2 })
   assert(p.completed === 1 && p.best === 140 && p.stars[1] === 3, 'a weaker replay never downgrades')
-  p = applyRound(p, { level: 5, score: 90 })
+  p = applyRound(p, { level: 5, score: 90, cleanTargets: LEVEL_TARGETS - 1 })
   assert(p.completed === 1 && p.stars[5] === 2, 'a non-sequential level records stars without skipping the path')
   assert(totalStars(p) === 5, 'stars total across levels')
+  // The regression itself: a high score with a messy round is one star.
+  const messy = applyRound(normalizeProgress(null), { level: 1, score: 720, cleanTargets: 4 })
+  assert(messy.stars[1] === 1 && messy.best === 720, 'a big score cannot buy stars a messy round did not earn')
+  const better = applyRound(messy, { level: 1, score: 200, cleanTargets: LEVEL_TARGETS })
+  assert(better.stars[1] === 3 && better.completed === 1 && better.best === 720, 'replaying a cleared level cleanly raises its stars and nothing else')
   const states = nodeStates(p)
   assert(states[0].state === 'done' && states[1].state === 'current' && states[7].state === 'locked', 'node states follow progress')
 }

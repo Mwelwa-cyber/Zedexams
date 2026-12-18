@@ -105,10 +105,22 @@ export function replaceMatched(tiles, sel, rng = Math.random) {
   return next
 }
 
-/** Stars for a finished round — prototype showWin thresholds. */
-export function starsForScore(score) {
-  const s = Number(score) || 0
-  return s >= 120 ? 3 : s >= 80 ? 2 : 1
+/**
+ * Stars for a finished level, from how many of its targets were hit
+ * without once going over: every target clean is three, up to two
+ * slips is two, anything else is one.
+ *
+ * Stars must NOT be read off the score. A level only ends once all
+ * `LEVEL_TARGETS` targets are hit and each pays at least 20, so the
+ * lowest possible finishing score (160) already cleared the prototype's
+ * 120-point bar — every finished level earned three stars and the stars
+ * told a learner nothing about how they played.
+ */
+export function starsForRound({ cleanTargets, targets = LEVEL_TARGETS } = {}) {
+  const total = Math.max(1, Math.floor(Number(targets) || LEVEL_TARGETS))
+  const clean = Math.min(total, Math.max(0, Math.floor(Number(cleanTargets) || 0)))
+  if (clean >= total) return 3
+  return clean >= total - 2 ? 2 : 1
 }
 
 /* ── Level-path progress (persisted per game id by the engine) ────── */
@@ -142,10 +154,10 @@ export function currentLevel(progress) {
  * Fold a finished round into the saved progress. Completing the current
  * level unlocks the next; a replayed level can only improve its stars.
  */
-export function applyRound(progress, { level, score }) {
+export function applyRound(progress, { level, score, cleanTargets }) {
   const p = normalizeProgress(progress)
   const lvl = clampLevel(level)
-  const stars = { ...p.stars, [lvl]: Math.max(p.stars[lvl] || 0, starsForScore(score)) }
+  const stars = { ...p.stars, [lvl]: Math.max(p.stars[lvl] || 0, starsForRound({ cleanTargets })) }
   return {
     completed: lvl === p.completed + 1 ? lvl : p.completed,
     best: Math.max(p.best, Math.max(0, Math.floor(Number(score) || 0))),

@@ -4,8 +4,9 @@
  * the four rebuilt mechanics).
  *
  * Three screens, exactly the prototype's flow:
- *   path — the 8-node level path under the indigo stats head. Only the
- *          current level starts a round; cleared nodes show their star.
+ *   path — the 8-node level path under the indigo stats head. The
+ *          current level and every cleared level start a round; a
+ *          cleared node shows the stars it earned.
  *   play — the tap-to-sum board: a 4×4 tile grid, a target that is by
  *          construction the sum of tiles on the board, 20 × combo per
  *          match, the yellow bar filling with the learner's progress
@@ -52,7 +53,7 @@ import {
   normalizeProgress,
   replaceMatched,
   roundResult,
-  starsForScore,
+  starsForRound,
   sumOf,
   toggleTile,
   totalStars,
@@ -114,10 +115,13 @@ function PathScreen({ game, progress, onBack, onStart }) {
         </svg>
         {states.map(({ level, state }) => {
           const [x, y] = NODE_POS[level - 1]
+          const earned = p.stars[level] || 0
           const label =
-            state === 'done' ? `Level ${level} done`
+            state === 'done' ? `Level ${level} done, ${earned} of 3 stars. Play again`
             : state === 'current' ? `Start level ${level}`
             : `Level ${level} locked — finish level ${current} first`
+          // A cleared level must stay playable: its stars are a best-of, and
+          // the only way to improve them is to play the level again.
           return (
             <button
               key={level}
@@ -126,9 +130,16 @@ function PathScreen({ game, progress, onBack, onStart }) {
               style={{ left: `${x}%`, top: `${(y / PATH_VIEW_HEIGHT) * 100}%` }}
               aria-label={label}
               disabled={state === 'locked'}
-              onClick={state === 'current' ? () => onStart(level) : undefined}
+              onClick={state === 'locked' ? undefined : () => onStart(level)}
             >
-              {state === 'done' ? '⭐' : state === 'current' ? level : '🔒'}
+              {state === 'done' ? (
+                <>
+                  <span className="lhx-node-num">{level}</span>
+                  <span className="lhx-node-stars" aria-hidden="true">
+                    {'★'.repeat(earned)}{'☆'.repeat(3 - earned)}
+                  </span>
+                </>
+              ) : state === 'current' ? level : '🔒'}
             </button>
           )
         })}
@@ -177,7 +188,9 @@ function PlayScreen({ level, best, onExit, onEnd }) {
   const [combo, setCombo] = useState({ text: '', show: false })
 
   // Round tallies that outlive renders but never draw anything.
-  const round = useRef({ combo: 1, peakCombo: 1, matches: 0, busts: 0 })
+  // `clean` counts targets hit without going over; `slipped` marks the
+  // target on the board as already gone over once. Stars come from these.
+  const round = useRef({ combo: 1, peakCombo: 1, matches: 0, busts: 0, clean: 0, slipped: false })
   const startedAtRef = useRef(Date.now())
   const timeouts = useRef([])
   const later = (fn, ms) => { timeouts.current.push(setTimeout(fn, ms)) }
@@ -196,6 +209,7 @@ function PlayScreen({ level, best, onExit, onEnd }) {
       score: finalScore,
       matches: round.current.matches,
       busts: round.current.busts,
+      cleanTargets: round.current.clean,
       peakCombo: round.current.peakCombo,
       timeSpent: Math.round((Date.now() - startedAtRef.current) / 1000),
     })
@@ -210,6 +224,8 @@ function PlayScreen({ level, best, onExit, onEnd }) {
       const comboNow = round.current.combo
       const gained = matchGain(comboNow)
       round.current.matches += 1
+      if (!round.current.slipped) round.current.clean += 1
+      round.current.slipped = false
       round.current.peakCombo = Math.max(round.current.peakCombo, comboNow)
       playCorrect()
       setScore((s) => s + gained)
@@ -231,6 +247,7 @@ function PlayScreen({ level, best, onExit, onEnd }) {
       }
     } else if (verdict === 'bust') {
       round.current.busts += 1
+      round.current.slipped = true
       playWrong()
       later(() => {
         round.current.combo = 1
@@ -273,6 +290,20 @@ function PlayScreen({ level, best, onExit, onEnd }) {
   )
 }
 
+/* ── Win screen wording ────────────────────────────────────────── */
+
+const STAR_TIP = `Hit all ${LEVEL_TARGETS} targets without going over the number to earn 3 stars.`
+
+function winMessage({ level, isReplay, stars, bestStars }) {
+  const tip = bestStars < 3 ? ` ${STAR_TIP}` : ''
+  if (isReplay) {
+    const best = `Your best for Level ${level} is ${bestStars} of 3 stars.`
+    return stars >= 3 ? `A clean run! ${best}` : `${best}${tip}`
+  }
+  if (level < TOTAL_LEVELS) return `You've unlocked Level ${level + 1}. Keep going!${tip}`
+  return `You finished the whole path! 🎉${tip}`
+}
+
 /* ── The engine ────────────────────────────────────────────────── */
 
 export default function NumberTargetGame({ game }) {
@@ -282,6 +313,10 @@ export default function NumberTargetGame({ game }) {
   const [progress, setProgress] = useState(() => loadProgress(game?.id))
   const [playingLevel, setPlayingLevel] = useState(1)
   const [finalScore, setFinalScore] = useState(0)
+  const [finalStars, setFinalStars] = useState(1)
+  // Whether the round on screen replays a level that was already cleared —
+  // the win screen must not announce an unlock that did not happen.
+  const [isReplay, setIsReplay] = useState(false)
   const { saveResult, newBadges, streakResult, finish, reset } = useGameFinish()
 
   const start = (level) => {
@@ -289,12 +324,18 @@ export default function NumberTargetGame({ game }) {
     primeSounds()
     reportGameStart(game)
     setPlayingLevel(level)
+    setIsReplay(level <= progress.completed)
     setScreen('play')
   }
 
   const endRound = (outcome) => {
     setFinalScore(outcome.score)
-    const next = applyRound(progress, { level: playingLevel, score: outcome.score })
+    setFinalStars(starsForRound({ cleanTargets: outcome.cleanTargets }))
+    const next = applyRound(progress, {
+      level: playingLevel,
+      score: outcome.score,
+      cleanTargets: outcome.cleanTargets,
+    })
     setProgress(next)
     saveProgress(game?.id, next)
     playWin()
@@ -325,13 +366,14 @@ export default function NumberTargetGame({ game }) {
         )}
         {screen === 'win' && (
           <WinScreen
-            stars={starsForScore(finalScore)}
+            stars={finalStars}
             title={`Level ${playingLevel} complete!`}
-            sub={
-              playingLevel < TOTAL_LEVELS
-                ? `You've unlocked Level ${playingLevel + 1}. Keep going!`
-                : 'You finished the whole path! 🎉'
-            }
+            sub={winMessage({
+              level: playingLevel,
+              isReplay,
+              stars: finalStars,
+              bestStars: progress.stars[playingLevel] || finalStars,
+            })}
             score={finalScore}
             saveNote={buildSaveNote({ signedIn: !!currentUser, saveResult, streakResult })}
             onContinue={() => setScreen('path')}

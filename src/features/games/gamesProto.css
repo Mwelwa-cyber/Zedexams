@@ -504,8 +504,11 @@
 .lhx-node.is-done {
   background: linear-gradient(180deg, #ffd54f, #ffab2e);
   box-shadow: 0 5px 0 #e08c12, 0 10px 20px rgba(255, 171, 46, 0.35);
-  color: #fff;
+  /* Dark ink, not white: the level number and its stars are text on gold. */
+  color: #4a2f00; flex-direction: column; gap: 1px;
 }
+.lhx-node-num { font-size: 22px; line-height: 1; }
+.lhx-node-stars { font-size: 13px; line-height: 1; letter-spacing: 1px; }
 .lhx-node.is-current {
   background: linear-gradient(180deg, var(--lhx-coral1), var(--lhx-coral2));
   box-shadow: 0 5px 0 var(--lhx-coral-shadow), 0 10px 22px rgba(255, 92, 57, 0.4);
