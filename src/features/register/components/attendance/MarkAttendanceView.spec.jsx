@@ -262,3 +262,21 @@ describe('MarkAttendanceView — a class of 100', () => {
     expect(screen.queryByText('Learner 43')).not.toBeInTheDocument()
   })
 })
+
+describe('MarkAttendanceView — before the term starts', () => {
+  it('says when marking opens instead of showing an empty day', () => {
+    render(
+      <MarkAttendanceView
+        registerHook={makeHook({
+          termInfo: { ...TERM, termLabel: 'Term 2' },
+          todayIso: '2026-05-04',
+          days: [{ date: '2026-05-11', markable: false, isFuture: true }],
+          selectedDate: null,
+        })}
+        canMark={{ allowed: false, reason: 'no_day' }}
+      />,
+    )
+    expect(screen.getByText(/Term 2 starts on/)).toBeInTheDocument()
+    expect(screen.queryByText('Mark all present')).not.toBeInTheDocument()
+  })
+})

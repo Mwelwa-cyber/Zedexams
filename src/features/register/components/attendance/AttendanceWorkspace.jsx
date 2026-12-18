@@ -15,7 +15,7 @@ import useClassRegister from '../../hooks/useClassRegister'
 import { resolveAttendancePolicy, REGISTER_STATES } from '../../../../utils/attendanceConstants'
 import { canMarkDay } from '../../lib/attendanceDayCore'
 import {
-  calendarMetaForTerm, formatDateLong, groupDaysByMonth, isValidIsoDate, markableDays,
+  calendarMetaForTerm, formatDateLong, groupDaysByMonth, isValidIsoDate, registerDays,
 } from '../../../../utils/attendanceCalendarResolver'
 import { classDisplayName } from '../../../../shared/schemas/classRegister'
 import { saveAttendanceTermSettings, setAttendanceTermState } from '../../services/attendanceService'
@@ -213,7 +213,7 @@ export default function AttendanceWorkspace({ register, termSelection }) {
           <p className="theme-text-muted text-xs">
             {formatDateLong(termInfo.startDate)} → {formatDateLong(termInfo.endDate)}
             {' · '}
-            <span className="tabular-nums">{markableDays(days).length}</span> teaching days
+            <span className="tabular-nums">{registerDays(days).length}</span> teaching days
             <span
               className="ml-1 underline decoration-dotted cursor-help"
               title={`Calendar source: ${calendarMetaForTerm(termInfo).label}`}
