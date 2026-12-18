@@ -182,6 +182,17 @@ export function choicesFor(entry, rng = Math.random) {
   )
 }
 
+/**
+ * The letter shown on a choice, by its place on screen: A, B, C. The letter
+ * belongs to the PLACE, not the meaning, so after the shuffle the right
+ * meaning is not always "A". Learners use it to say which one they mean
+ * ("I think it is B"), the way the exam paper letters its answers.
+ */
+export const CHOICE_LETTERS = 'ABC'
+export function choiceLetter(index) {
+  return CHOICE_LETTERS[index] || ''
+}
+
 /* ── scoring ──────────────────────────────────────────────────────── */
 
 /** Stars are accuracy only: 9–10 right = 3, 6–8 = 2, otherwise 1. */

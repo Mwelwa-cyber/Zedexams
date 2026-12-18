@@ -704,6 +704,10 @@
   border-radius: 14px; font-weight: 900; font-size: 14px; padding: 10px 18px;
 }
 .lhx-wp-hear:active { transform: scale(0.96); }
+/* The three meanings carry the quiz's A/B/C badge (.lhx-opt-letter). */
+.lhx-wp-opt { display: flex; align-items: center; gap: 12px; }
+.lhx-wp-opt.is-ok .lhx-opt-letter { background: var(--lhx-green-btn); color: #fff; }
+.lhx-wp-opt.is-no .lhx-opt-letter { background: var(--lhx-red); color: #fff; }
 .lhx-wp-feedback {
   margin-top: 16px; padding: 16px 15px; border-radius: 16px;
   border: 2px solid var(--lhx-line); background: var(--lhx-card); color: var(--lhx-ink);

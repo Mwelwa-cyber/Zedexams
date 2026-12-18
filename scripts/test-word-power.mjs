@@ -15,6 +15,7 @@ import {
   ROUND_SIZE,
   addDays,
   buildDailySet,
+  choiceLetter,
   choicesFor,
   countMastered,
   dayKey,
@@ -154,6 +155,15 @@ for (let i = 0; i < 40; i += 1) {
   positions.add(choices.findIndex((c) => c.correct))
 }
 assert(positions.size === 3, 'the right meaning is not always in the same place')
+
+// The choices used to have no letters, so a learner could not say which one
+// they meant. Letters go by place: first is A whatever was shuffled into it.
+assert(choiceLetter(0) === 'A' && choiceLetter(1) === 'B' && choiceLetter(2) === 'C', 'choices are lettered A, B, C by place')
+assert(choiceLetter(3) === '' && choiceLetter(-1) === '' && choiceLetter(undefined) === '', 'a place with no choice has no letter')
+{
+  const lettered = choicesFor(VOCABULARY_BANK[0], mulberry32(11)).map((c, i) => choiceLetter(i))
+  assert(lettered.join('') === 'ABC', 'every one of a word\'s choices gets its own letter')
+}
 
 /* ── scoring ───────────────────────────────────────────────────── */
 
