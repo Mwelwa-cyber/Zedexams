@@ -87,6 +87,21 @@ describe('useClassRegister', () => {
     expect(result.current.selectedDate).toBe('2026-06-15')
   })
 
+  it('hydrates a term that has not started yet, with no date to select', () => {
+    // Term 2 2026 opens 2026-05-11; a week before it, no day is markable, so
+    // no day doc is ever subscribed. The hook must not wait on one forever.
+    vi.setSystemTime(new Date('2026-05-04T09:00:00'))
+    const { result } = setup()
+    act(() => {
+      subs.roster(ROSTER)
+      subs.term(null)
+      subs.termAtt([])
+    })
+    expect(result.current.selectedDate).toBe(null)
+    expect(result.current.days.length).toBeGreaterThan(0)
+    expect(result.current.hydrated).toBe(true)
+  })
+
   it('never mutates before hydration (no submit during initial load)', () => {
     const { result } = setup()
     act(() => { result.current.setStatus('a', 'present') })

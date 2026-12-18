@@ -38,6 +38,7 @@ import {
   customTermInfo,
   defaultRegisterDate,
   localTodayIso,
+  markableDays,
   resolveTermInfo,
   termNumberFromLabel,
 } from '../../../utils/attendanceCalendarResolver'
@@ -406,7 +407,13 @@ export default function useClassRegister({ register, termSelection, uid, onConfl
   }, [])
 
   // ── mutations ──────────────────────────────────────────────────
-  const hydrated = roster !== null && selectedDayDoc !== undefined && termDoc !== undefined
+  // A term with no markable day yet (it has not started, or every day so far
+  // is a holiday/closure) never gets a selected date, so no day doc is ever
+  // subscribed. Waiting on that doc here kept every tab on its loading
+  // skeleton forever; with nothing to select there is nothing to wait for.
+  const hasMarkableDay = useMemo(() => markableDays(days).length > 0, [days])
+  const dayReady = selectedDayDoc !== undefined || (termInfo !== null && !hasMarkableDay)
+  const hydrated = roster !== null && dayReady && termDoc !== undefined
 
   // Latest displayed records for the selected day (server + pending overlay),
   // kept in a ref so mutation callbacks read fresh state without re-creating.

@@ -356,6 +356,27 @@ export default function MarkAttendanceView({ registerHook, canMark }) {
 
   const oneLearner = visible[Math.min(oneIndex, Math.max(0, visible.length - 1))] || null
 
+  // No markable day yet: the term has not started, or every day so far is a
+  // holiday or closure. There is no date to mark, so say when marking opens.
+  if (!selectedDate) {
+    const notStarted = termInfo?.startDate && todayIso && termInfo.startDate > todayIso
+    return (
+      <div role="status" className="theme-card border theme-border rounded-radius-md p-6 flex flex-col items-center text-center gap-2">
+        <span className="grid place-items-center w-12 h-12 rounded-radius-sm theme-accent-fill theme-on-accent">
+          <CalendarDays size={22} aria-hidden="true" />
+        </span>
+        <p className="theme-text font-display font-black text-lg">
+          {notStarted ? `${termInfo.termLabel || 'This term'} starts on ${formatDateLong(termInfo.startDate)}` : 'No school day to mark yet'}
+        </p>
+        <p className="theme-text-muted text-sm max-w-md">
+          {notStarted
+            ? `You can mark attendance from the first school day. Your ${roster.length} learner${roster.length === 1 ? ' is' : 's are'} ready on the register.`
+            : 'Attendance opens on the next teaching day of this term.'}
+        </p>
+      </div>
+    )
+  }
+
   return (
     <div className="space-y-3">
       {/* ── the day ── */}
