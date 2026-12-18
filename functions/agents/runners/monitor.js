@@ -21,6 +21,8 @@
  *                  pay, verifyGooglePlayPurchase throws, and Google refunds
  *                  the unacknowledged purchase after 3 days — without this
  *                  probe the first detector is a paying customer.
+ *                  A Google 5xx / network blip is retried inside the run and
+ *                  emailed only after three consecutive failing runs.
  *
  * On failure the cron asks Anthropic (Haiku) for likely causes + fixes
  * (suggestFixes), then notifyFailures() reports them — de-duplicated so an
@@ -58,11 +60,25 @@ const FETCH_TIMEOUT_MS = 8000;
 const PAGE_TIMEOUT_MS = 15000;
 const PAGE_ATTEMPTS = 2;
 const MAX_ISSUES_PER_RUN = 3;  // ceiling on bug issues filed in one run
+// The Play probe is one GET against Google. A single 5xx/429/network blip from
+// Google says nothing about OUR wiring, so retry inside the run before calling
+// it a failure at all, and email only when it lasts several hourly runs in a
+// row: a Google 503 that clears itself is not something an admin can act on.
+const PLAY_PROBE_BACKOFF_MS = [2000, 5000]; // waits before attempts 2 and 3
+const PLAY_TRANSIENT_ESCALATE_AFTER_RUNS = 3;
+// Two sightings belong to one streak only if they are consecutive hourly runs.
+// A healthy run in between never calls notifyFailures, so the state doc cannot
+// be relied on to reset the count — the gap between sightings does it instead.
+const CONSECUTIVE_RUN_GAP_MS = 90 * 60 * 1000;
 // Only code/infra failures are plausibly fixable by a code-fixer agent;
 // content/data failures (images, quizzes) are reported but not routed to Mendi.
 const MENDI_CHECKS = new Set(["pages", "firebase"]);
 
 // ── small helpers ────────────────────────────────────────────────────
+
+function delay(ms) {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
 
 async function fetchWithTimeout(url, opts = {}) {
   const {timeoutMs = FETCH_TIMEOUT_MS, ...fetchOpts} = opts;
@@ -509,24 +525,41 @@ async function checkDailyQuiz(db, {now = new Date(), build} = {}) {
  * probe asks the Play Developer API about a garbage token — a "token doesn't
  * exist" answer means the credentials were accepted, i.e. the wiring works.
  *
- * `probe` is injectable for plain-node tests; the default lazy-requires
- * googlePlayBilling so loading this module never drags in google-auth-library.
- * Config failures are critical (buyers are paying and getting nothing);
- * transient Play/network errors are warnings the next run retries.
+ * `probe` and `sleep` are injectable for plain-node tests; the default probe
+ * lazy-requires googlePlayBilling so loading this module never drags in
+ * google-auth-library.
+ *
+ * Config failures are critical (buyers are paying and getting nothing) and are
+ * NOT retried — they are deterministic. A transient Play/network error (a Google
+ * 5xx, a 429, a dropped connection) is retried inside the run; only one that
+ * survives every attempt becomes a warning, and that warning carries
+ * `escalateAfterRuns` so notifyFailures emails it only once it has persisted
+ * for several consecutive runs.
  */
-async function checkPlayBilling({saJson, probe} = {}) {
+async function checkPlayBilling({saJson, probe, sleep = delay, backoffMs = PLAY_PROBE_BACKOFF_MS} = {}) {
+  const runProbe = probe || require("../../googlePlayBilling").probePlayConfig;
+  const attempts = backoffMs.length + 1;
   let result;
-  try {
-    const runProbe = probe || require("../../googlePlayBilling").probePlayConfig;
-    result = await runProbe({saJson});
-  } catch (err) {
-    result = {ok: false, reason: "transient", message: String(err?.message || err)};
+  for (let attempt = 1; attempt <= attempts; attempt += 1) {
+    try {
+      result = await runProbe({saJson});
+    } catch (err) {
+      result = {ok: false, reason: "transient", message: String(err?.message || err)};
+    }
+    if (!result || typeof result !== "object") {
+      result = {ok: false, reason: "transient", message: "probe returned nothing"};
+    }
+    if (result.ok || result.reason !== "transient" || attempt === attempts) break;
+    await sleep(backoffMs[attempt - 1]);
   }
   if (result.ok) return {ok: true, status: "ok", failures: []};
   if (result.reason === "transient") {
     return {ok: false, status: result.reason, failures: [{
       check: "playBilling", id: "probe", severity: "warning",
-      message: `Play verification probe hit a transient error (re-checked next run): ${result.message}.`,
+      escalateAfterRuns: PLAY_TRANSIENT_ESCALATE_AFTER_RUNS,
+      message: `Play verification probe got a temporary error from Google on all ${attempts} ` +
+        `attempts this run: ${result.message}. A Google 5xx or a network error is not a ` +
+        "fault in our config — that would be reported as critical.",
     }]};
   }
   return {ok: false, status: result.reason, failures: [{
@@ -732,33 +765,73 @@ async function fileBugIssue({token, repo, failure, suggestions}) {
 }
 
 /**
+ * Decide which of this run's failures to escalate. Pure: no I/O, no clock.
+ *
+ * Two rules:
+ *   - A failure is escalated at most once per RENOTIFY_MS (24h).
+ *   - A failure carrying `escalateAfterRuns: N` is held back until it has been
+ *     seen on N CONSECUTIVE runs. Sightings more than CONSECUTIVE_RUN_GAP_MS
+ *     apart start a new streak, because a healthy run in between never reaches
+ *     this code to clear the state. Everything else keeps N = 1, i.e. escalates
+ *     on first sight exactly as before.
+ *
+ * `lastNotified` stays null for a failure that has never been escalated, so a
+ * held-back failure is still due the moment its streak reaches N.
+ *
+ * @returns {{next: object, newlyEscalated: Array<{f, key, seenRuns}>, heldBack: string[]}}
+ */
+function planEscalation(failures, prev, now) {
+  const next = {};
+  const newlyEscalated = [];
+  const heldBack = [];
+  for (const f of failures || []) {
+    const key = failureKey(f);
+    const existing = prev?.[key];
+    const lastSeen = Number(existing?.lastSeen) || 0;
+    const continues = lastSeen > 0 && now - lastSeen <= CONSECUTIVE_RUN_GAP_MS;
+    const seenRuns = continues ? (Number(existing?.seenRuns) || 1) + 1 : 1;
+    const needed = Math.max(1, Math.floor(Number(f.escalateAfterRuns) || 1));
+    const lastNotified = Number(existing?.lastNotified) || null;
+    const renotifyDue = !lastNotified || now - lastNotified > RENOTIFY_MS;
+    const persistent = seenRuns >= needed;
+    const due = renotifyDue && persistent;
+    next[key] = {
+      firstSeen: existing?.firstSeen || now,
+      lastSeen: now,
+      seenRuns,
+      lastNotified: due ? now : lastNotified,
+      issueNumber: existing?.issueNumber || null,
+      message: f.message,
+    };
+    if (due) newlyEscalated.push({f, key, seenRuns});
+    else if (renotifyDue && !persistent) heldBack.push(key);
+  }
+  return {next, newlyEscalated, heldBack};
+}
+
+/**
  * Report failures with de-duplication: a given failure is escalated at most
- * once per 24h. Sends one summary email covering all newly escalated failures,
- * and files `bug` issues (→ Mendi) for the code/infra ones only, capped per
- * run. Persists de-dup state to Firestore. Every channel degrades gracefully
- * when its secret is missing.
+ * once per 24h, and one marked `escalateAfterRuns` only once it has persisted
+ * that many consecutive runs (see planEscalation). Sends one summary email
+ * covering all newly escalated failures, and files `bug` issues (→ Mendi) for
+ * the code/infra ones only, capped per run. Persists de-dup state to Firestore.
+ * Every channel degrades gracefully when its secret is missing.
  */
 async function notifyFailures({db, report, smtpUser, smtpPass, adminEmails, github = {}}) {
   const now = Date.now();
   const stateRef = db.doc(STATE_DOC);
   const prev = (await stateRef.get().catch(() => null))?.data()?.failures || {};
 
-  const next = {};
-  const newlyEscalated = [];
-  for (const f of report.failures) {
-    const key = failureKey(f);
-    const existing = prev[key];
-    const due = !existing || (now - (existing.lastNotified || 0) > RENOTIFY_MS);
-    next[key] = {
-      firstSeen: existing?.firstSeen || now,
-      lastNotified: due ? now : (existing?.lastNotified || now),
-      issueNumber: existing?.issueNumber || null,
-      message: f.message,
-    };
-    if (due) newlyEscalated.push({f, key});
-  }
+  const {next, newlyEscalated, heldBack} = planEscalation(report.failures, prev, now);
 
-  const out = {emailed: false, issuesFiled: [], githubAuth: null, skipped: {}};
+  const out = {
+    emailed: false,
+    issuesFiled: [],
+    githubAuth: null,
+    escalated: newlyEscalated.map(({key}) => key),
+    heldBack,
+    skipped: {},
+  };
 
   // GitHub issues → Mendi. Only code/infra failures (pages, firebase) are
   // plausibly fixable by a code-fixer; content/data failures (images, quizzes)
@@ -797,8 +870,10 @@ async function notifyFailures({db, report, smtpUser, smtpPass, adminEmails, gith
   // One summary email for this run's newly escalated failures.
   const transporter = buildTransporter(smtpUser, smtpPass);
   if (transporter && smtpUser && adminEmails.length && newlyEscalated.length) {
-    const lines = newlyEscalated.map(({f, key}) =>
-      `  · [${f.severity}] ${f.message}` + (next[key].issueNumber ? ` (issue #${next[key].issueNumber})` : ""));
+    const lines = newlyEscalated.map(({f, key, seenRuns}) =>
+      `  · [${f.severity}] ${f.message}` +
+      (seenRuns > 1 ? ` Seen on ${seenRuns} hourly runs in a row.` : "") +
+      (next[key].issueNumber ? ` (issue #${next[key].issueNumber})` : ""));
     const text = [
       `Vigil hourly monitor — ${report.counts.critical} critical, ${report.counts.warning} warning.`,
       "",
@@ -840,6 +915,7 @@ module.exports = {
   runStructuralChecks,
   extractPlainText,
   failureKey,
+  planEscalation,
   isMendiEligible,
   suggestFixes,
   notifyFailures,

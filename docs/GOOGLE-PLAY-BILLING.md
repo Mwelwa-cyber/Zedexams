@@ -134,7 +134,10 @@ purchase token can't be claimed by another account:
    (`checkPlayBilling` in `functions/agents/runners/monitor.js` →
    `googlePlayBilling.probePlayConfig`) and escalates a broken config as a
    critical failure, so a misconfiguration is caught within an hour instead
-   of by a paying customer.
+   of by a paying customer. A temporary error from Google (a 5xx, a 429, a
+   dropped connection) is not a config fault: the probe retries it twice
+   inside the run, and if it still fails it is a warning that is emailed only
+   after three hourly runs in a row (`escalateAfterRuns` → `planEscalation`).
 
 ## Config-failure diagnosability
 
