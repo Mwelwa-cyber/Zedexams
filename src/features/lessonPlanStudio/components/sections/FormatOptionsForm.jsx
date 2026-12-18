@@ -12,8 +12,10 @@ import {
   OPTIONAL_SECTION_LABELS,
   PAGE_BUDGETS,
   PAGE_BUDGET_LABELS,
+  SELECTABLE_LESSON_PLAN_LAYOUTS,
   WRITING_STYLE_LABELS,
   defaultSections,
+  layoutForNewPlan,
   marginWarning,
 } from '../../../../utils/lessonPlanFormat'
 import { CLASS_EXERCISE_MAX_DETAILS } from '../../lib/classExercise'
@@ -127,11 +129,18 @@ const OFFICIAL_PREVIEW = svgUri(
   `<rect x="14" y="146" width="48" height="3.5" rx="1" fill="#9ca3af"/>`,
 )
 
-const FORMAT_OPTIONS = [
+// Every layout the studio can draw. Only the ones listed in
+// SELECTABLE_LESSON_PLAN_LAYOUTS are offered for a new plan; the rest are
+// hidden, not removed, so plans saved in them still open and print as saved.
+const ALL_FORMAT_OPTIONS = [
   { formatId: 'modern',   label: 'Modern Clean',  previewSrc: MODERN_PREVIEW },
   { formatId: 'classic',  label: 'Classic',        previewSrc: CLASSIC_PREVIEW },
   { formatId: 'official', label: 'Official CBC',   previewSrc: OFFICIAL_PREVIEW },
 ]
+
+const FORMAT_OPTIONS = ALL_FORMAT_OPTIONS.filter((opt) =>
+  SELECTABLE_LESSON_PLAN_LAYOUTS.includes(opt.formatId),
+)
 
 const ILLUSTRATION_OPTIONS = [
   { value: 'none',     label: 'None' },
@@ -482,7 +491,7 @@ export function FormatOptionsForm({ formatOptions, onUpdateFormat, onUpdateAdvan
                   formatId={opt.formatId}
                   label={opt.label}
                   previewSrc={opt.previewSrc}
-                  selected={formatOptions.format === opt.formatId}
+                  selected={layoutForNewPlan(formatOptions.format) === opt.formatId}
                   onSelect={() => onUpdateFormat('format', opt.formatId)}
                   onPreview={() => setPreviewFormat(opt.formatId)}
                 />

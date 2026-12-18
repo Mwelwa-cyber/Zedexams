@@ -286,11 +286,11 @@ describe('FormatOptionsForm — Writing Style', () => {
 // ── Lesson Plan Format (FormatCard) ───────────────────────────────────────────
 
 describe('FormatOptionsForm — Lesson Plan Format cards', () => {
-  it('renders Modern Clean, Classic, Official CBC format cards', () => {
+  it('offers Classic only — Modern Clean and Official CBC are hidden from the picker', () => {
     renderForm()
-    expect(screen.getByAltText('Modern Clean format preview')).toBeInTheDocument()
     expect(screen.getByAltText('Classic format preview')).toBeInTheDocument()
-    expect(screen.getByAltText('Official CBC format preview')).toBeInTheDocument()
+    expect(screen.queryByAltText('Modern Clean format preview')).not.toBeInTheDocument()
+    expect(screen.queryByAltText('Official CBC format preview')).not.toBeInTheDocument()
   })
 
   it('calls onUpdateFormat("format", "classic") when Classic card is clicked', () => {
@@ -298,13 +298,6 @@ describe('FormatOptionsForm — Lesson Plan Format cards', () => {
     const classicCard = screen.getByAltText('Classic format preview').closest('button')
     fireEvent.click(classicCard)
     expect(onUpdateFormat).toHaveBeenCalledWith('format', 'classic')
-  })
-
-  it('calls onUpdateFormat("format", "official") when Official CBC card is clicked', () => {
-    const { onUpdateFormat } = renderForm()
-    const officialCard = screen.getByAltText('Official CBC format preview').closest('button')
-    fireEvent.click(officialCard)
-    expect(onUpdateFormat).toHaveBeenCalledWith('format', 'official')
   })
 
   it('selected format card has aria-pressed="true"', () => {
@@ -319,7 +312,10 @@ describe('FormatOptionsForm — Lesson Plan Format cards', () => {
     expect(classicCard).toHaveAttribute('aria-pressed', 'true')
   })
 
-  it('unselected format cards have aria-pressed="false"', () => {
+  it('shows Classic as selected when an older draft still carries a hidden layout', () => {
+    // A draft started before Modern Clean was hidden restores `format: 'modern'`.
+    // The new plan is generated in Classic (layoutForNewPlan), so the one card
+    // on offer must say so rather than look unselected.
     renderForm({
       formatOptions: {
         ...DEFAULT_FORMAT_OPTIONS,
@@ -328,7 +324,7 @@ describe('FormatOptionsForm — Lesson Plan Format cards', () => {
       },
     })
     const classicCard = screen.getByAltText('Classic format preview').closest('button')
-    expect(classicCard).toHaveAttribute('aria-pressed', 'false')
+    expect(classicCard).toHaveAttribute('aria-pressed', 'true')
   })
 })
 

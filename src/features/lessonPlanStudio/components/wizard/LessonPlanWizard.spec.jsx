@@ -308,7 +308,7 @@ describe('LessonPlanWizard — Review & Generate', () => {
     expect(screen.getByText('4.1.1 Counting')).toBeInTheDocument()
     expect(screen.getByText('Natural')).toBeInTheDocument()
     expect(screen.getByText('Single Lesson')).toBeInTheDocument()
-    expect(screen.getByText('Modern Clean')).toBeInTheDocument()
+    expect(screen.getByText('Classic')).toBeInTheDocument()
   })
 
   it('Edit jumps back to the owning step and keeps every value', () => {

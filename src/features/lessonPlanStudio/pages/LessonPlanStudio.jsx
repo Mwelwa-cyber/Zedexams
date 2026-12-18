@@ -44,6 +44,7 @@ import { buildAlignmentInstructions } from '../../../shared/utils/teacherPlanCon
 import { buildGeneratorQueryString } from '../../../utils/useFormDefaultsFromUrl'
 import {
   WRITING_STYLE_DIRECTIVES,
+  layoutForNewPlan,
   resolveLessonFormat,
   toStoredPreferences,
 } from '../../../utils/lessonPlanFormat'
@@ -1144,7 +1145,9 @@ export default function LessonPlanStudio() {
       plannedDate,
     })
     const meta = {
-      format: formatOptions.format || 'modern',
+      // New plans only draw a layout the picker still offers (see
+      // layoutForNewPlan) — an older draft may carry a hidden one.
+      format: layoutForNewPlan(formatOptions.format),
       // The resolved paper format travels WITH the plan, so the preview, the
       // print window, the PDF and the Word export all draw the document the
       // teacher chose — and reopening a saved plan reproduces it rather than
@@ -2106,7 +2109,7 @@ export default function LessonPlanStudio() {
         error={exampleError}
       />
       <FormatPreviewModal
-        format={sampleOpen ? (studioState.formatOptions.format || 'modern') : null}
+        format={sampleOpen ? layoutForNewPlan(studioState.formatOptions.format) : null}
         curriculumMode={studioState.curriculumMode ?? 'cbc'}
         advanced={studioState.formatOptions.advanced}
         formatOptions={studioState.formatOptions}

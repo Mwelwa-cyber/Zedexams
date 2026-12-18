@@ -562,6 +562,37 @@ export function toStoredPreferences(format) {
   }
 }
 
+// ── Layouts ───────────────────────────────────────────────────────────────────
+
+/**
+ * The layout a NEW lesson plan is drawn in. 'classic' is the single
+ * four-column progression table of the Ministry's lesson plan format.
+ */
+export const DEFAULT_LESSON_PLAN_LAYOUT = 'classic'
+
+/**
+ * The layouts a teacher may pick for a new plan. 'modern' and 'official' are
+ * hidden from the picker, NOT removed: `renderPlanHtml` and the exporters still
+ * draw them, because a saved plan carries its own `meta.format` and must reopen
+ * and print the way it was saved. Add a key back here to offer it again.
+ */
+export const SELECTABLE_LESSON_PLAN_LAYOUTS = ['classic']
+
+/**
+ * The layout to use for a plan that is about to be generated.
+ *
+ * A draft started before the other layouts were hidden can still carry
+ * 'modern' or 'official'; with no picker left to change it, the teacher would
+ * be stuck on a layout they cannot see. Never call this for a SAVED plan —
+ * those keep whatever layout they were saved with.
+ *
+ * @param {string} format
+ * @returns {string}
+ */
+export function layoutForNewPlan(format) {
+  return SELECTABLE_LESSON_PLAN_LAYOUTS.includes(format) ? format : DEFAULT_LESSON_PLAN_LAYOUT
+}
+
 // ── Studio defaults ───────────────────────────────────────────────────────────
 
 /**
@@ -577,7 +608,7 @@ export function initialFormatOptions(pageBudget = '2') {
   return {
     pageBudget: budget,
     writingStyle: defaultWritingStyle(budget),
-    format: 'modern', // 'modern' | 'classic' | 'official'
+    format: DEFAULT_LESSON_PLAN_LAYOUT, // 'classic' for new plans; 'modern' | 'official' still draw saved ones
     illustrations: 'none', // defaults to 'none' while the Illustrations bar is hidden (see SHOW_ILLUSTRATIONS in FormatOptionsForm)
     environmentDisplay: 'simple',
     environmentPlace: '',
