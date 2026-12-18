@@ -10,7 +10,7 @@
 
 const assert = require("node:assert");
 const crypto = require("node:crypto");
-const {runStructuralChecks, extractPlainText, failureKey, isMendiEligible, makeAppJwt, normalizePem, resolveGithubToken, checkQuizzes, checkDailyQuiz, checkPlayBilling, dailyQuizCheckWindow} = require("./monitor");
+const {runStructuralChecks, extractPlainText, failureKey, planEscalation, notifyFailures, isMendiEligible, makeAppJwt, normalizePem, resolveGithubToken, checkQuizzes, checkDailyQuiz, checkPlayBilling, dailyQuizCheckWindow} = require("./monitor");
 const {lusakaDayString} = require("../../lusakaTime");
 
 let passed = 0;
@@ -489,7 +489,7 @@ test("checkPlayBilling escalates a config failure as critical with the stage + r
 });
 
 test("checkPlayBilling treats a transient probe failure as a warning, not critical", async () => {
-  const res = await checkPlayBilling({saJson: "x", probe: async () => ({
+  const res = await checkPlayBilling({saJson: "x", sleep: async () => {}, probe: async () => ({
     ok: false, reason: "transient", message: "Play API error 503",
   })});
   assert.strictEqual(res.ok, false);
@@ -497,7 +497,7 @@ test("checkPlayBilling treats a transient probe failure as a warning, not critic
 });
 
 test("checkPlayBilling never throws — a probe crash becomes a warning", async () => {
-  const res = await checkPlayBilling({saJson: "x", probe: async () => { throw new Error("boom"); }});
+  const res = await checkPlayBilling({saJson: "x", sleep: async () => {}, probe: async () => { throw new Error("boom"); }});
   assert.strictEqual(res.ok, false);
   assert.strictEqual(res.failures[0].severity, "warning");
   assert.ok(res.failures[0].message.includes("boom"));
@@ -582,6 +582,139 @@ testAsync("checkQuizzes still reads a whole ordinary quiz and reports it clean",
   assert.strictEqual(res.failures.length, 0);
   assert.strictEqual(res.ok, true);
   assert.strictEqual(res.checked, 1);
+});
+
+// ── A Google 503 is retried, and emailed only if it persists ────────
+//
+// The report this guards: one hourly run's probe got "Play API error 503" and
+// Vigil emailed "[ZedExams] Vigil: 0 critical, 1 warning" at once — for an
+// error on Google's side that the next run was going to re-check anyway.
+
+/** A probe that answers from a script, one entry per call. */
+function scriptedProbe(answers) {
+  const calls = [];
+  const probe = async (args) => {
+    calls.push(args);
+    const next = answers[Math.min(calls.length - 1, answers.length - 1)];
+    if (next instanceof Error) throw next;
+    return next;
+  };
+  return {probe, calls};
+}
+const TRANSIENT_503 = {ok: false, reason: "transient", message: "Play API error 503"};
+
+testAsync("checkPlayBilling retries a transient 503 and passes when Google recovers within the run", async () => {
+  const {probe, calls} = scriptedProbe([TRANSIENT_503, {ok: true}]);
+  const waits = [];
+  const res = await checkPlayBilling({saJson: "x", probe, sleep: async (ms) => { waits.push(ms); }});
+  assert.strictEqual(res.ok, true);
+  assert.strictEqual(res.failures.length, 0);
+  assert.strictEqual(calls.length, 2);
+  assert.strictEqual(waits.length, 1);
+  assert.ok(waits[0] > 0, "it waits before retrying");
+});
+
+testAsync("checkPlayBilling recovers from a thrown probe error on retry", async () => {
+  const {probe, calls} = scriptedProbe([new Error("socket hang up"), {ok: true}]);
+  const res = await checkPlayBilling({saJson: "x", probe, sleep: async () => {}});
+  assert.strictEqual(res.ok, true);
+  assert.strictEqual(calls.length, 2);
+});
+
+testAsync("checkPlayBilling gives up after three attempts and marks the warning to wait for a streak", async () => {
+  const {probe, calls} = scriptedProbe([TRANSIENT_503]);
+  const res = await checkPlayBilling({saJson: "x", probe, sleep: async () => {}});
+  assert.strictEqual(calls.length, 3);
+  assert.strictEqual(res.ok, false);
+  const [f] = res.failures;
+  assert.strictEqual(f.severity, "warning");
+  assert.strictEqual(f.id, "probe");
+  assert.ok(f.escalateAfterRuns > 1, "a transient warning must not escalate on first sight");
+  assert.ok(f.message.includes("Play API error 503"), f.message);
+  assert.ok(f.message.includes("3 attempts"), f.message);
+});
+
+testAsync("checkPlayBilling never retries a config failure — it is deterministic and critical", async () => {
+  const {probe, calls} = scriptedProbe([{ok: false, reason: "play-api-rejected", message: "403"}]);
+  const waits = [];
+  const res = await checkPlayBilling({saJson: "x", probe, sleep: async (ms) => { waits.push(ms); }});
+  assert.strictEqual(calls.length, 1);
+  assert.strictEqual(waits.length, 0);
+  assert.strictEqual(res.failures[0].severity, "critical");
+  assert.strictEqual(res.failures[0].escalateAfterRuns, undefined);
+});
+
+const HOUR = 60 * 60 * 1000;
+const T0 = Date.UTC(2026, 11, 18, 20, 3);
+
+/** Drive planEscalation across runs the way notifyFailures does. */
+function runSequence(failuresPerRun, {step = HOUR} = {}) {
+  let state = {};
+  return failuresPerRun.map((failures, i) => {
+    if (!failures) return null; // a healthy run: notifyFailures is never called
+    const plan = planEscalation(failures, state, T0 + i * step);
+    state = plan.next;
+    return plan;
+  });
+}
+
+testAsync("a transient warning is held back until it persists three consecutive runs, then emailed once", async () => {
+  const {failures: [warn]} = await checkPlayBilling({
+    saJson: "x", probe: async () => TRANSIENT_503, sleep: async () => {},
+  });
+  const plans = runSequence([[warn], [warn], [warn], [warn]]);
+  assert.deepStrictEqual(plans.map((p) => p.newlyEscalated.length), [0, 0, 1, 0]);
+  assert.deepStrictEqual(plans[0].heldBack, ["playBilling:probe"]);
+  assert.deepStrictEqual(plans[1].heldBack, ["playBilling:probe"]);
+  assert.strictEqual(plans[2].newlyEscalated[0].seenRuns, 3);
+  // Fourth run: still failing, already emailed inside 24h → neither escalated nor "held back".
+  assert.deepStrictEqual(plans[3].heldBack, []);
+});
+
+testAsync("a healthy run in between breaks the streak even though nothing cleared the state", async () => {
+  const warn = {check: "playBilling", id: "probe", severity: "warning", escalateAfterRuns: 3, message: "503"};
+  // fail, fail, OK (notify not called), fail, fail → never three in a row.
+  const plans = runSequence([[warn], [warn], null, [warn], [warn]]);
+  for (const p of plans.filter(Boolean)) assert.strictEqual(p.newlyEscalated.length, 0);
+  assert.strictEqual(plans[4].next["playBilling:probe"].seenRuns, 2);
+});
+
+testAsync("an ordinary failure still escalates on first sight and is de-duplicated for 24h", async () => {
+  const crit = {check: "pages", id: "/", severity: "critical", message: "site down"};
+  const plans = runSequence([[crit], [crit]]);
+  assert.strictEqual(plans[0].newlyEscalated.length, 1);
+  assert.strictEqual(plans[1].newlyEscalated.length, 0);
+  const later = planEscalation([crit], plans[1].next, T0 + 25 * HOUR);
+  assert.strictEqual(later.newlyEscalated.length, 1, "re-notified after 24h");
+});
+
+testAsync("state written before this change (no lastSeen/seenRuns) keeps its 24h de-dup", async () => {
+  const warn = {check: "playBilling", id: "probe", severity: "warning", escalateAfterRuns: 3, message: "503"};
+  const legacy = {"playBilling:probe": {firstSeen: T0 - HOUR, lastNotified: T0 - HOUR, issueNumber: null, message: "503"}};
+  const plan = planEscalation([warn], legacy, T0);
+  assert.strictEqual(plan.newlyEscalated.length, 0);
+  assert.strictEqual(plan.next["playBilling:probe"].seenRuns, 1);
+  assert.strictEqual(plan.next["playBilling:probe"].lastNotified, T0 - HOUR);
+});
+
+testAsync("notifyFailures sends no email for a first-sight transient warning", async () => {
+  let saved = null;
+  const db = {doc: () => ({
+    get: async () => ({data: () => ({failures: {}})}),
+    set: async (data) => { saved = data; },
+  })};
+  const warn = {check: "playBilling", id: "probe", severity: "warning", escalateAfterRuns: 3, message: "503"};
+  const out = await notifyFailures({
+    db,
+    report: {failures: [warn], counts: {critical: 0, warning: 1}},
+    smtpUser: "", smtpPass: "", adminEmails: ["ops@example.com"],
+  });
+  assert.strictEqual(out.emailed, false);
+  assert.deepStrictEqual(out.escalated, []);
+  assert.deepStrictEqual(out.heldBack, ["playBilling:probe"]);
+  assert.strictEqual(out.skipped.email, undefined, "nothing was due, so nothing was skipped either");
+  assert.strictEqual(saved.failures["playBilling:probe"].seenRuns, 1);
+  assert.strictEqual(saved.failures["playBilling:probe"].lastNotified, null);
 });
 
 Promise.all(pending)
