@@ -444,6 +444,23 @@ describe('FormatOptionsForm — Advanced toggle rows', () => {
     expect(screen.getByRole('checkbox', { name: 'Prior knowledge' })).toBeChecked()
   })
 
+  it('a new plan starts with remedial work and extension activity off, at any budget', () => {
+    // Neither is in the Ministry's lesson plan template, so a teacher opts in.
+    renderWithAdvancedOpen()
+    expect(screen.getByRole('checkbox', { name: 'Remedial work' })).not.toBeChecked()
+    expect(screen.getByRole('checkbox', { name: 'Extension activity' })).not.toBeChecked()
+    // Lesson evaluation is not part of that change and stays on.
+    expect(screen.getByRole('checkbox', { name: 'Lesson evaluation' })).toBeChecked()
+  })
+
+  it('ticking remedial work or extension activity switches it on', () => {
+    const { onUpdateSection } = renderWithAdvancedOpen()
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Remedial work' }))
+    expect(onUpdateSection).toHaveBeenCalledWith('remedialWork', true)
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Extension activity' }))
+    expect(onUpdateSection).toHaveBeenCalledWith('extensionActivity', true)
+  })
+
   it('does NOT render the "Auto-add AI Illustrations" toggle while illustrations are hidden', () => {
     renderWithAdvancedOpen()
     expect(screen.queryByText('Auto-add AI Illustrations')).not.toBeInTheDocument()

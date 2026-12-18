@@ -16,7 +16,12 @@
 // Run tests: node src/utils/teacherSettingsCore.test.js
 
 import { TEACHING_LANGUAGE_VALUES } from '../config/zambia.js'
-import { resolveLessonFormat, toStoredPreferences } from './lessonPlanFormat.js'
+import {
+  OPT_IN_SECTIONS,
+  SECTIONS_PREFERENCE_VERSION,
+  resolveLessonFormat,
+  toStoredPreferences,
+} from './lessonPlanFormat.js'
 
 // Value spaces shared with the studios. planDetail is the pre-2026-07 Detail
 // Level vocabulary; the Lesson Plan Studio has since replaced it with Page
@@ -148,7 +153,18 @@ export function normalizeAdvancedPreferences(data = {}) {
  * it tolerates every field here being absent or wrong.
  */
 export function normalizeLessonPlanFormat(data = {}) {
-  return toStoredPreferences(resolveLessonFormat(data && typeof data === 'object' ? data : {}))
+  const raw = data && typeof data === 'object' ? data : {}
+  const stored = toStoredPreferences(resolveLessonFormat(raw))
+  // A format remembered before remedial work and extension activity became
+  // opt-in holds `true` for both only because they used to be on by default.
+  // Read back as it stands it would switch them on for every new plan, so an
+  // unversioned format (and no remembered format at all) starts with them off.
+  // Once the teacher makes a plan the format is stored with the version, and
+  // whatever they chose for the two sections is remembered from then on.
+  if (Number(raw.sectionsVersion) >= SECTIONS_PREFERENCE_VERSION) return stored
+  const sections = { ...stored.sections }
+  for (const key of OPT_IN_SECTIONS) sections[key] = false
+  return { ...stored, sections }
 }
 
 export function normalizeTeacherPreferences(data = {}) {

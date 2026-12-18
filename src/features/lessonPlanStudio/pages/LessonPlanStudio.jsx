@@ -86,6 +86,7 @@ import { lessonPlanInputDescriptor } from '../../../hooks/draft/descriptors/inde
 import { useAiOperationLock } from '../../../hooks/useAiOperationLock'
 import { stableFingerprint } from '../../../hooks/aiOperationLockCore'
 import { applyLessonPlanRestore } from '../../../hooks/draft/restoreLessonPlan'
+import { planWithSavedHeader } from '../../../utils/lessonPlanHeader'
 import { usePlatformSettings } from '../../../contexts/PlatformSettingsContext'
 import useStudioAvailability from '../../../hooks/useStudioAvailability'
 import DraftRecoveryPrompt from '../../../shared/components/DraftRecoveryPrompt'
@@ -1661,23 +1662,12 @@ export default function LessonPlanStudio() {
     const grade   = m.grade   ?? ''
     const filename = `lesson-plan-${grade}-${subject}.docx`.replace(/\s+/g, '-').toLowerCase()
 
-    // The generated plan JSON has no `header` object — its identity/coordinate
+    // The generated plan JSON has no complete `header` — its identity/coordinate
     // fields live in `meta`. The Word builder reads `plan.header.*`, so without
     // this mapping the .docx came out with no teacher / date / class / subject /
-    // topic (the "Word export not working" report). Build the header the docx
-    // expects from the studio meta, keeping any header the plan already carries.
-    const header = {
-      ...(lastPlanJson.header || {}),
-      school: m.school || '',
-      teacherName: m.teacherName || '',
-      date: m.date || '',
-      time: m.time || '',
-      class: m.grade || '',
-      durationMinutes: Number(m.duration) || undefined,
-      subject: m.subject || '',
-      topic: m.topic || '',
-      subtopic: m.subtopic || '',
-    }
+    // topic (the "Word export not working" report). The library's download
+    // uses the same helper, so the two cannot drift apart.
+    const { header } = planWithSavedHeader(lastPlanJson, m)
 
     // Carry the on-screen illustration into the Word file. The preview attaches
     // figures as plan.diagrams[]; the docx embeds the single plan.lessonDiagram.

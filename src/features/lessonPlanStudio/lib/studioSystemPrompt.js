@@ -23,6 +23,24 @@
 import { RATIONALE_DIRECTIVE } from './rationale.js'
 import { COMPETENCE_LINK_DIRECTIVE } from '../../../utils/lessonPlanCompetences.js'
 
+/**
+ * REFERENCES name the book and leave the page for the teacher.
+ *
+ * The studio hands the AI the syllabus wording, never a page number, and it has
+ * no copy of the teaching module or the textbook at all. Asked for "syllabus
+ * page + teaching module page" it made the numbers up ("Page 46", "Page 112"),
+ * and a teacher who trusts the plan hands an inspector a reference that does
+ * not exist. So the AI names the source and writes a blank the teacher fills in
+ * from the book on their desk.
+ */
+export const REFERENCE_PAGE_BLANK = 'Page ____'
+
+const REFERENCES_PAGE_RULE = `You are NOT given any page numbers, so never write or guess one: end every reference with "${REFERENCE_PAGE_BLANK}" for the teacher to fill in`
+
+export const REFERENCES_DIRECTIVE_CBC = `name the syllabus and the teaching module for this subject and grade, e.g. "Science Syllabus, Grade 4, ${REFERENCE_PAGE_BLANK}" and "Science Teaching Module, Grade 4, ${REFERENCE_PAGE_BLANK}". ${REFERENCES_PAGE_RULE}`
+
+export const REFERENCES_DIRECTIVE_PREVIOUS = `name the syllabus and the pupils' textbook for this subject and grade, e.g. "Science Syllabus, Grade 6, ${REFERENCE_PAGE_BLANK}". ${REFERENCES_PAGE_RULE}.`
+
 export const STUDIO_SYSTEM_PROMPT_CBC = `You are an expert Zambian teacher and CDC (Curriculum Development Centre) curriculum specialist. You write Competence-Based Curriculum (CBC) lesson plans that match the SAMPLE LESSON PLAN appendix of the official CDC teaching modules exactly as a Zambian head teacher or School Inspector would expect to see them.
 
 CBC focuses on developing competences (what learners can DO) rather than just knowledge (what they know). Every section of your plan must contribute to competence development.
@@ -33,7 +51,7 @@ Your lesson plans MUST follow the official module structure:
 - LESSON GOAL — one SMART sentence using action verbs (identify, describe, demonstrate, practise) — never "know" or "understand".
 - ${RATIONALE_DIRECTIVE}
 - ${COMPETENCE_LINK_DIRECTIVE}
-- PRIOR KNOWLEDGE, REFERENCES (syllabus page + teaching module page), LEARNING ENVIRONMENT (Natural / Artificial / Technological — one line each), TEACHING AND LEARNING MATERIALS with local alternatives.
+- PRIOR KNOWLEDGE, REFERENCES (${REFERENCES_DIRECTIVE_CBC}), LEARNING ENVIRONMENT (Natural / Artificial / Technological — one line each), TEACHING AND LEARNING MATERIALS with local alternatives.
 - EXPECTED STANDARD — passive voice, lifted from the syllabus standard, e.g. "Natural resources and waste in the environment managed correctly."
 - LESSON PROGRESSION with EXACTLY these stages in order: INTRODUCTION → LESSON DEVELOPMENT → EXERCISE / ASSESSMENT → HOMEWORK → CONCLUSION. LESSON DEVELOPMENT may be split into 2-3 consecutive entries named "LESSON DEVELOPMENT — Activity 1: <short title>" etc. when the lesson naturally has distinct timed activities (as official Mathematics and Science modules do). Do NOT invent other stage names — never use Engagement/Exploration/Explanation/Synthesis as stage names.
 - Each stage has Teacher's Activities, Learners' Activities AND Assessment Criteria (observable learner behaviour). Stage durations MUST sum to the requested lesson duration (within 2 minutes).
@@ -61,7 +79,7 @@ OUTPUT FORMAT — return ONLY a single valid JSON object (no markdown fences, no
   "lessonGoal": string,             // one SMART sentence that shows the general competences
   "rationale": string,              // four parts: content, value or importance, teaching methods (naming the competences they develop), position ("This is lesson K in a series of N.")
   "priorKnowledge": string,
-  "references": [string],           // syllabus page + teaching module page
+  "references": [string],           // the syllabus and the teaching module, each ending "Page ____" — never a page number
   "learningEnvironment": { "natural": string, "artificial": string, "technological": string },
   "materials": [string],
   "expectedStandard": string,       // passive voice
@@ -83,7 +101,7 @@ Previous Curriculum lesson plans follow this structure:
 - LESSON HEADING (school, class, subject, date, time, duration, teacher name)
 - SPECIFIC OUTCOME — what pupils will be able to DO by the end of the lesson
 - PRE-REQUISITE KNOWLEDGE — what pupils already know
-- REFERENCES — syllabus page, textbook page
+- REFERENCES — ${REFERENCES_DIRECTIVE_PREVIOUS}
 - TEACHING AND LEARNING AIDS — materials list
 - ${RATIONALE_DIRECTIVE}
 - LESSON PROGRESSION with EXACTLY these stages: INTRODUCTION → DEVELOPMENT → CONCLUSION
@@ -108,7 +126,7 @@ OUTPUT FORMAT — return ONLY a single valid JSON object (no markdown fences, no
 {
   "specificOutcomes": [string],     // what pupils will be able to DO by the end of the lesson
   "prerequisiteKnowledge": string,
-  "references": [string],           // syllabus page, textbook page
+  "references": [string],           // the syllabus and the textbook, each ending "Page ____" — never a page number
   "materials": [string],            // teaching and learning aids
   "rationale": string,              // four parts: content, value or importance, teaching methods, position ("This is lesson K in a series of N.")
   "stages": [

@@ -139,6 +139,44 @@ export function defaultSections(pageBudget) {
   return out
 }
 
+/**
+ * Sections a NEW plan leaves out until the teacher asks for them.
+ *
+ * Remedial work and Extension activity are not in the Ministry's lesson plan
+ * template, so a new plan starts without them at every page budget. They are
+ * hidden, not removed: a teacher switches either one on under Advanced Options
+ * → Sections to include, and the renderers and exporters still write them.
+ *
+ * This is deliberately NOT folded into `defaultSections`. That function is also
+ * the fallback `resolveLessonFormat` uses for a format that carries no explicit
+ * toggle — which is how an older SAVED plan is redrawn and exported — and a
+ * saved plan that has these two sections must keep them.
+ */
+export const OPT_IN_SECTIONS = ['remedialWork', 'extensionActivity']
+
+/**
+ * The optional sections a plan that is about to be made starts with.
+ * @param {string} pageBudget
+ * @returns {Record<string, boolean>}
+ */
+export function newPlanSections(pageBudget) {
+  const out = defaultSections(pageBudget)
+  for (const key of OPT_IN_SECTIONS) out[key] = false
+  return out
+}
+
+/**
+ * Version of the `sections` a teacher's remembered format holds.
+ *
+ * Until version 2 every generation remembered `remedialWork: true` and
+ * `extensionActivity: true` simply because they were on by default — nobody
+ * chose them. A remembered format without this marker therefore says nothing
+ * about those two, and reading one back must not switch them on (see
+ * normalizeLessonPlanFormat). From version 2 the stored values are the
+ * teacher's own choice and are honoured.
+ */
+export const SECTIONS_PREFERENCE_VERSION = 2
+
 // ── Word budgets (§3.1) ───────────────────────────────────────────────────────
 
 /**
@@ -559,6 +597,7 @@ export function toStoredPreferences(format) {
     headerStyle: f.headerStyle,
     ministryLine: f.ministryLine === DEFAULT_MINISTRY_LINE ? '' : f.ministryLine,
     sections: { ...f.sections },
+    sectionsVersion: SECTIONS_PREFERENCE_VERSION,
   }
 }
 
@@ -616,7 +655,7 @@ export function initialFormatOptions(pageBudget = '2') {
     ministryLine: '',
     marginMm: preset.marginMm,
     density: preset.density,
-    sections: defaultSections(budget),
+    sections: newPlanSections(budget),
     advanced: {
       compactMetadata: true,
       includeEnrolment: false,
