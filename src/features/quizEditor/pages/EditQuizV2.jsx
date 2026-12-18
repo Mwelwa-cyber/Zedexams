@@ -107,6 +107,11 @@ import QuizWizardSteps from '../components/QuizWizardSteps'
 import QuizStatusBadge from '../components/QuizStatusBadge'
 import QuizPublishStep from '../components/QuizPublishStep'
 import { deriveQuizStatus } from '../../../utils/quizStatus'
+import {
+  editorStatusOf,
+  offlineWarning,
+  wouldTakePaperQuizOffline,
+} from '../lib/livePaperQuiz.js'
 import { normalizeSubject } from '../../../config/curriculum.js'
 import SeoHelmet from '../../../shared/components/SeoHelmet'
 import { PAPER_SUBJECTS } from '../../../config/curriculum'
@@ -364,6 +369,11 @@ export default function EditQuizV2() {
   // Clear-whole-quiz waits on ConfirmDialog approval (distinct from
   // pendingImport, which drives the import-diff modal below).
   const [pendingClearQuiz, setPendingClearQuiz] = useState(false)
+  // A save that would take a past paper's LIVE quiz offline waits here for
+  // the admin's confirmation: { kind: 'save', mode } or { kind: 'toggle' }.
+  // The paper stays visible when its quiz is un-published, so without the
+  // question the outage is invisible from this side. See lib/livePaperQuiz.js.
+  const [pendingOffline, setPendingOffline] = useState(null)
   // Set when the questions subcollection came back EMPTY but the quiz doc's
   // own counters say it should have content (questionCount / reviewCount /
   // passages). getQuestions() swallows a failed read and returns [] — without
@@ -639,7 +649,12 @@ export default function EditQuizV2() {
         // admin can hop straight back to the Studio.
         linkedPaperId: quiz.linkedPaperId ?? null,
       })
-      setQuizStatus(quiz.status ?? (quiz.isPublished ? 'published' : 'draft'))
+      // A quiz that is live for learners opens as published even when its
+      // `status` label is stale. The Past Paper Studio used to publish a
+      // paper's quiz without touching the label, so it stayed 'draft'; reading
+      // the label first left autosave on, and autosave writes
+      // isPublished:false — the paper's quiz went offline after one edit.
+      setQuizStatus(editorStatusOf(quiz))
       setQuizOwner(quiz.createdBy)
       setOrigClassification({ quizType: quiz.quizType, examOnly: quiz.examOnly })
       const hydrated = hydrateQuizSections(questions, quiz.passages || [], quiz.parts || [])
@@ -2179,7 +2194,7 @@ export default function EditQuizV2() {
     }
   }
 
-  async function handleSave(mode = 'draft') {
+  async function handleSave(mode = 'draft', { confirmedOffline = false } = {}) {
     // Same protection as autosave: if the questions failed to load, an explicit
     // save would still overwrite the real questions/passages with the empty
     // view. Refuse and tell the admin to reload rather than lose the paper.
@@ -2219,6 +2234,14 @@ export default function EditQuizV2() {
       return
     }
     if (saving) return
+    // Saving a past paper's live quiz as a draft (or sending it for review)
+    // un-publishes it while the paper stays up. Ask first, once every other
+    // guard has passed, so the question is only ever about a save that would
+    // really go through.
+    if (!confirmedOffline && wouldTakePaperQuizOffline({ quizStatus, nextStatus: mode, quiz: form })) {
+      setPendingOffline({ kind: 'save', mode })
+      return
+    }
     // An explicit save makes any pending removal final.
     clearUndo()
     setSaving(true)
@@ -2302,7 +2325,9 @@ export default function EditQuizV2() {
     }
   }
 
-  async function handleTogglePublish() {
+  // `opts` is the click event when this is wired straight to a button, so
+  // only an explicit `confirmedOffline: true` counts as the confirmation.
+  async function handleTogglePublish(opts) {
     if (!isAdmin) return
     // Guard against persisting an empty-view over a quiz whose questions never
     // loaded (see suspectEmptyLoad). Publishing/unpublishing rewrites the
@@ -2319,6 +2344,12 @@ export default function EditQuizV2() {
     // a bad grade on a legacy doc.
     if (nextStatus === 'published' && !isSaveableGrade(form.grade)) {
       show(GRADE_REQUIRED_MESSAGE, true)
+      return
+    }
+    // Unpublishing a past paper's quiz leaves the paper up with a dead Start
+    // Quiz button — same question as the draft save above.
+    if (opts?.confirmedOffline !== true && wouldTakePaperQuizOffline({ quizStatus, nextStatus, quiz: form })) {
+      setPendingOffline({ kind: 'toggle' })
       return
     }
     clearUndo()
@@ -2990,6 +3021,20 @@ export default function EditQuizV2() {
         variant="danger"
         onConfirm={performClearForm}
         onCancel={() => setPendingClearQuiz(false)}
+      />
+
+      <ConfirmDialog
+        open={Boolean(pendingOffline)}
+        {...offlineWarning(pendingOffline?.kind === 'toggle' ? 'unpublish' : pendingOffline?.mode)}
+        variant="danger"
+        onConfirm={() => {
+          const pending = pendingOffline
+          setPendingOffline(null)
+          if (!pending) return
+          if (pending.kind === 'toggle') handleTogglePublish({ confirmedOffline: true })
+          else handleSave(pending.mode, { confirmedOffline: true })
+        }}
+        onCancel={() => setPendingOffline(null)}
       />
     </div>
   )
