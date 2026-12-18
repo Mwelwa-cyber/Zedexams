@@ -247,9 +247,15 @@ describe('GamesHub', () => {
     expect(screen.getByText('Body Systems & Energy')).toBeInTheDocument()
     // Two live packs replace their seed twins, and every other Grade 7 pack
     // lists behind them. The old ceiling was four rows, whatever the number.
-    // 17: Spelling Ride was removed on 2026-12-16 and Word Power joined as a
-    // sixth mechanic.
-    expect(document.querySelectorAll('a.lhx-game')).toHaveLength(17)
+    // 17 packs: Spelling Ride was removed on 2026-12-16 and Word Power
+    // joined as a sixth mechanic. 12 rows: since 2026-12-18 the six Know
+    // Zambia packs sit behind ONE row that opens their menu, so the hub
+    // links 11 games directly and the menu once (17 - 6 + 1). The six are
+    // still reachable — the Know Zambia test below pins the card, and
+    // KnowZambiaMenu.spec.jsx pins all six play links on the menu.
+    expect(document.querySelectorAll('a.lhx-game')).toHaveLength(12)
+    expect(document.querySelectorAll('a.lhx-game[href^="/games/play/"]')).toHaveLength(11)
+    expect(document.querySelectorAll('a.lhx-game[href="/games/know-zambia"]')).toHaveLength(1)
 
     // …but a Grade 6 quiz is still not a Grade 7 learner's game. Widening
     // WHAT lists must not widen WHICH GRADE lists.
