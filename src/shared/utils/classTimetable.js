@@ -17,7 +17,7 @@
  * test it — see scripts/test-class-timetable.mjs.
  */
 
-import { getSubjectsForGradeForm } from '../../config/library.js'
+import { getCoreSubjectsForGradeForm } from '../../config/library.js'
 import { resolveGradeForm } from '../../utils/libraryClassification.js'
 import {
   resolveTimetableCurriculum,
@@ -795,7 +795,7 @@ export function curriculumSubjectsForGrade(grade, curriculumId = DEFAULT_CURRICU
     }))
   }
   const { syllabus, gradeForm } = resolveGradeForm(grade)
-  const labels = getSubjectsForGradeForm(syllabus, gradeForm)
+  const labels = getCoreSubjectsForGradeForm(syllabus, gradeForm)
   return labels.map((l) => makeSubject(l))
 }
 

@@ -166,14 +166,20 @@ export function coordsFromDraft(draft, section) {
   if (!section) return null
   const dims = moveDimensions(section)
   const pick = (dim) => (dims.includes(dim) && draft[dim] ? draft[dim] : null)
-  return buildLibraryCoords({
-    libraryType:    section.id,
-    syllabus:       pick('syllabus'),
-    gradeForm:      pick('gradeForm'),
-    term:           pick('term'),
-    subject:        pick('subject'),
-    assessmentType: pick('assessmentType'),
-  })
+  return {
+    ...buildLibraryCoords({
+      libraryType:    section.id,
+      syllabus:       pick('syllabus'),
+      gradeForm:      pick('gradeForm'),
+      term:           pick('term'),
+      subject:        pick('subject'),
+      assessmentType: pick('assessmentType'),
+    }),
+    // The teacher chose this folder. The library infers a missing term when it
+    // reads a document (resolveFiledLibrary, src/utils/libraryClassification.js);
+    // this stops it inferring one for a document deliberately moved to Unsorted.
+    movedByTeacher: true,
+  }
 }
 
 /** Has anything actually changed? Drives the Move button's disabled state. */

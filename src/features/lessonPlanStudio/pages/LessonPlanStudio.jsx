@@ -37,7 +37,7 @@ import { getSchoolProfile } from '../../../utils/schoolProfileService'
 import { useAILessonCount } from '../hooks/useAILessonCount'
 import { useTeacherPlanContext } from '../../../shared/hooks/useTeacherPlanContext'
 import { useActiveAssignmentContext } from '../hooks/useActiveAssignmentContext'
-import { buildPlannedTeachingMeta } from '../../../utils/plannedTeachingMeta'
+import { buildPlannedTeachingMeta, filingTermNumber } from '../../../utils/plannedTeachingMeta'
 import { isNonTeachingDay, isWeekend, publicHolidayOn, resolveTeachingContext } from '../../../utils/calendarResolver'
 import { useCoverageAnalysis } from '../hooks/useCoverageAnalysis'
 import { buildAlignmentInstructions } from '../../../shared/utils/teacherPlanContext'
@@ -1335,7 +1335,11 @@ export default function LessonPlanStudio() {
               // filed every lesson plan — not just the ones missing a grade —
               // under Unsorted at the term level, because classifyForLibrary
               // reads this object and never looks at `inputs`.
-              term: plannedMeta?.termNumber != null ? String(plannedMeta.termNumber) : null,
+              //
+              // With no planned term (no teaching assignment, no lesson date)
+              // the folder falls back to the calendar's current term — see
+              // filingTermNumber. `inputs.term` above deliberately does not.
+              term: filingTermNumber(plannedMeta, ac.context),
             },
           })
           setSavedPlanId(savedId)
@@ -1570,8 +1574,9 @@ export default function LessonPlanStudio() {
         grade: s.lessonDetails.grade,
         subject: s.lessonDetails.subject,
         // See the auto-save path above: this has to carry the same term
-        // `inputs` does, or the plan files under Unsorted at the term level.
-        term: lastMeta?.planned?.termNumber != null ? String(lastMeta.planned.termNumber) : null,
+        // `inputs` does, or the plan files under Unsorted at the term level —
+        // and the same calendar fallback when no term was planned.
+        term: filingTermNumber(lastMeta?.planned, assignmentContextRef.current?.context),
       },
     })
     setSavedPlanId(id)

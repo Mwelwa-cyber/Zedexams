@@ -14,7 +14,7 @@ import {
 } from 'firebase/firestore'
 import { db } from '../firebase/config'
 import { LIBRARY_SECTION_BY_ID, LIBRARY_TYPES } from '../config/library'
-import { TOOL_TO_LIBRARY_TYPE, classifyForLibrary } from './libraryClassification'
+import { TOOL_TO_LIBRARY_TYPE, classifyForLibrary, resolveFiledLibrary } from './libraryClassification'
 import { buildRequestKey } from './requestControl.js'
 import { deduplicatedRequest } from './requestDeduplication.js'
 
@@ -877,7 +877,11 @@ export function bucketIntoTree(rows = []) {
   for (const row of rows) {
     const section = librarySectionForGeneration(row)
     if (!section) continue
-    const lib = row.library || {}
+    // Filed coords, not the stored ones: resolveFiledLibrary repairs a subject
+    // stored under a raw syllabus key and a missing term AT READ TIME, so a
+    // document saved before the studios filed correctly opens in the real
+    // folder without its saved copy being rewritten.
+    const lib = resolveFiledLibrary(row, section) || {}
     const path = [
       section.id,
       normalizeSyllabus(lib.syllabus) || 'Unsorted',
