@@ -331,14 +331,56 @@ describe('GamesHub', () => {
       },
       { title: 'Science', rows: ['Body Systems & Energy'] },
       {
+        // ONE Know Zambia row for the six map games (2026-12-18). They
+        // used to be six rows here, three of them behind "Show all".
         title: 'Social Studies',
-        rows: [
-          'Know Zambia', 'Zambia: Journey', 'Zambia: Odd one out', 'Zambia: Our neighbours',
-          'Zambia: Where’s the capital?', 'Zambia: Where’s the ceremony?',
-          'Zambia: Land & Government', 'Map Quest',
-        ],
+        rows: ['Know Zambia', 'Zambia: Land & Government', 'Map Quest'],
       },
     ])
+  })
+
+  it('puts the six Know Zambia games behind one card that opens their menu', async () => {
+    // Live list empty for the type, so the bundled Grade 7 packs answer —
+    // the six map games a learner actually has today.
+    mocks.listGames.mockResolvedValue([])
+    renderHub()
+
+    const card = (await screen.findByText('Know Zambia')).closest('a')
+    // The card opens the menu, not one of the games…
+    expect(card).toHaveAttribute('href', '/games/know-zambia')
+    // …and says how many games are behind it.
+    expect(within(card).getByText('Social Studies · 6 games')).toBeInTheDocument()
+    expect(within(card).getByText('Play')).toBeInTheDocument()
+
+    // None of the six is a row of its own any more, by name or by link.
+    for (const title of [
+      'Zambia: Journey', 'Zambia: Odd one out', 'Zambia: Our neighbours',
+      'Zambia: Where’s the capital?', 'Zambia: Where’s the ceremony?',
+    ]) {
+      expect(screen.queryByText(title)).toBeNull()
+    }
+    expect(document.querySelectorAll('a[href^="/games/play/social_know_zambia"]')).toHaveLength(0)
+
+    // One card for six games is still six games: the group's count is the
+    // number a learner can open, and it did not shrink with the list.
+    const social = screen.getByRole('heading', { name: 'Social Studies' }).closest('.lhx-gh-group')
+    expect(within(social).getByText('7 games')).toBeInTheDocument()
+    // Three rows, so nothing is hidden and there is no "Show all".
+    expect(social.querySelectorAll('.lhx-game')).toHaveLength(3)
+    expect(within(social).queryByRole('button')).toBeNull()
+  })
+
+  it('leaves a single map game as its own row — a menu of one is no menu', async () => {
+    // A live map pack answers for the type, so the six bundled ones stand
+    // down (live-or-seed), and one game needs no card in front of it.
+    mocks.listGames.mockResolvedValue([
+      { id: 'kz-live', title: 'Know Zambia', type: 'map_place', grade: 7, subject: 'social', cbc_topic: 'Zambia' },
+    ])
+    renderHub()
+
+    const row = (await screen.findByText('Know Zambia')).closest('a')
+    expect(row).toHaveAttribute('href', '/games/play/kz-live')
+    expect(document.querySelector('a[href="/games/know-zambia"]')).toBeNull()
   })
 
   it('shows three games per group and the rest behind "Show all"', async () => {

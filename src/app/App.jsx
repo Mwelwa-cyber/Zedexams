@@ -336,6 +336,7 @@ const DuelRace = lazy(() => import('../features/games/pages/DuelRace'))
 const DuelLive = lazy(() => import('../features/games/pages/DuelLive'))
 const GamesLeaderboard = lazy(() => import('../features/games/pages/GamesLeaderboard'))
 const StickerCollection = lazy(() => import('../features/games/pages/StickerCollection'))
+const KnowZambiaMenu = lazy(() => import('../features/games/pages/KnowZambiaMenu'))
 const DailyIntro = lazy(() => import('../features/games/pages/DailyIntro'))
 
 // Admin — games seed importer
@@ -754,6 +755,10 @@ export default function App() {
           <Route element={<LearnerLayout />}>
             <Route path="/games"                       element={<GamesHub />} />
             <Route path="/games/stickers"              element={<StickerCollection />} />
+            {/* The six Know Zambia map games, behind the hub's one Know
+                Zambia card. A menu of links to /games/play/:id — public
+                like the hub, for the same reason. */}
+            <Route path="/games/know-zambia"           element={<KnowZambiaMenu />} />
             <Route path="/games/daily"                 element={<DailyIntro />} />
             {/* The weekly, grade-scoped board. INSIDE the learner shell, with
                 /games and /games/daily — the board it replaced mounted the

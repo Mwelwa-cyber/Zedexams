@@ -334,7 +334,9 @@ export function gameGroupKey(entry) {
  * engine yet (Map Quest); each joins the end of its own group.
  *
  * `count` is the number of games a learner can open, which is what the
- * header promises. A group with nothing in it is left out.
+ * header promises. A collection row (see `collectMapGames`) opens, so it
+ * ranks with the games, and it counts as every game behind it: one card
+ * for six games is still six games. A group with nothing in it is left out.
  */
 export function groupCatalogue(rows = [], { teasers = [] } = {}) {
   const buckets = new Map()
@@ -344,7 +346,7 @@ export function groupCatalogue(rows = [], { teasers = [] } = {}) {
     buckets.get(key).push({ entry, rank, at: buckets.get(key).length })
   }
   for (const entry of Array.isArray(rows) ? rows : []) {
-    if (entry) put(entry, entry.game ? 0 : 1)
+    if (entry) put(entry, entry.game || entry.collection ? 0 : 1)
   }
   for (const entry of Array.isArray(teasers) ? teasers : []) {
     if (entry) put(entry, 2)
@@ -365,10 +367,16 @@ export function groupCatalogue(rows = [], { teasers = [] } = {}) {
     groups.push({
       ...def,
       rows: groupRows,
-      count: groupRows.filter((entry) => entry.game).length,
+      count: groupRows.reduce((n, entry) => n + openableGames(entry), 0),
     })
   }
   return groups
+}
+
+/** How many games a learner can open from one row. */
+function openableGames(entry) {
+  if (entry?.collection) return entry.collection.games.length
+  return entry?.game ? 1 : 0
 }
 
 /** The group header's count line. */
@@ -376,6 +384,150 @@ export function groupCountLabel(count) {
   const n = Number(count) || 0
   if (n <= 0) return 'Coming soon'
   return n === 1 ? '1 game' : `${n} games`
+}
+
+/* ── One card for the map games ──────────────────────────────────────
+ *
+ * Know Zambia is six packs of one engine (`type: 'map_place'`, one per
+ * `mode`), and each pack used to be its own row. At Grade 7 that was six
+ * of the seven Social Studies games, three of them behind "Show all", and
+ * the owner chose one card on 2026-12-18.
+ *
+ * `collectMapGames` folds those rows into ONE row that opens a menu page
+ * (`MAP_MENU_PATH`), and `mapMenuItems` is what that page lists. Nothing
+ * else about the packs changes: each keeps its own id, so its own play
+ * link, best score, leaderboard points and place in the daily rotation.
+ * This is a change to how the hub LISTS them and to nothing they are.
+ *
+ * A grade with a single map pack keeps its plain row — a menu of one
+ * would be a screen between the learner and the game for no reason.
+ */
+
+export const MAP_MENU_PATH = '/games/know-zambia'
+export const MAP_COLLECTION_KEY = 'collection:know-zambia'
+export const MAP_COLLECTION_NAME = 'Know Zambia'
+
+/**
+ * The six ways to play, in the order the menu shows them. `mode` is the
+ * pack's own `mode:` field (knowZambiaCore's MAP_MODES — the test pins the
+ * two lists together); a pack that names none plays 'place'.
+ *
+ * `name` and `blurb` describe the MODE, which is why they can live here:
+ * they stay true whichever pack plays it. The packs' own titles all start
+ * "Zambia:" because each had to identify itself alone on the hub; under a
+ * "Know Zambia" heading that prefix would be said seven times.
+ */
+export const MAP_MENU_MODES = [
+  { mode: 'place', name: 'Provinces', blurb: 'Put each province in its place', emoji: '🧩' },
+  { mode: 'capital', name: 'Capitals', blurb: 'Match each town to its province', emoji: '🏙️' },
+  { mode: 'journey', name: 'Journey', blurb: 'Cross Zambia province by province', emoji: '🚌' },
+  { mode: 'odd', name: 'Odd one out', blurb: 'Spot the province that does not fit', emoji: '🔎' },
+  { mode: 'neighbours', name: 'Neighbours', blurb: 'Place the countries around Zambia', emoji: '🌍' },
+  { mode: 'ceremony', name: 'Ceremonies', blurb: 'Find where each ceremony is held', emoji: '🥁' },
+]
+
+function mapModeIndex(game) {
+  const at = MAP_MENU_MODES.findIndex((m) => m.mode === game?.mode)
+  return at === -1 ? 0 : at
+}
+
+const isMapGameRow = (row) => !!row?.game && row.type === 'map_place'
+
+/**
+ * The map games among catalogue rows, in menu order: by mode, and two
+ * packs of one mode in the order the catalogue had them.
+ *
+ * It reads the catalogue's ROWS rather than a list of games on purpose —
+ * the catalogue has already applied the grade, live-or-seed and the
+ * deleted-games list, so the hub's card and the menu behind it cannot
+ * disagree about which games exist.
+ */
+export function mapGamesOf(rows = []) {
+  return (Array.isArray(rows) ? rows : [])
+    .filter(isMapGameRow)
+    .map((row, at) => ({ game: row.game, at }))
+    .sort((a, b) => (mapModeIndex(a.game) - mapModeIndex(b.game)) || (a.at - b.at))
+    .map((item) => item.game)
+}
+
+/**
+ * Fold the catalogue's map-game rows into one collection row.
+ *
+ * The collection takes the place of the FIRST map row, so the group's
+ * order is still the catalogue's. It carries `game: null` because it is
+ * not a game — it has no id to play and no best score — and `collection`
+ * for what it opens. Fewer than two map games: the rows come back as they
+ * were.
+ */
+export function collectMapGames(rows = []) {
+  const list = Array.isArray(rows) ? rows : []
+  const games = mapGamesOf(list)
+  if (games.length < 2) return list
+  const out = []
+  let placed = false
+  for (const row of list) {
+    if (!isMapGameRow(row)) {
+      out.push(row)
+      continue
+    }
+    if (placed) continue
+    placed = true
+    out.push({
+      key: MAP_COLLECTION_KEY,
+      type: 'map_place',
+      name: MAP_COLLECTION_NAME,
+      game: null,
+      subject: games[0].subject,
+      collection: { to: MAP_MENU_PATH, games },
+    })
+  }
+  return out
+}
+
+/**
+ * The menu's cards, one per game.
+ *
+ * A mode with exactly one pack is named for the mode. Two packs of one
+ * mode would both print the mode's name and identify neither, so each
+ * falls back to its own title and description — the same rule
+ * `buildCatalogue` applies to a mechanic with two packs.
+ *
+ * @param {Array}  games               from `mapGamesOf`
+ * @param {object} [options]
+ * @param {Map}    [options.bestByGame] gameId → best saved score
+ * @param {number} [options.now]        for the New pill; no clock, no New
+ */
+export function mapMenuItems(games = [], { bestByGame, now } = {}) {
+  const list = (Array.isArray(games) ? games : []).filter(Boolean)
+  const packsOfMode = new Map()
+  for (const game of list) {
+    const at = mapModeIndex(game)
+    packsOfMode.set(at, (packsOfMode.get(at) || 0) + 1)
+  }
+  return list.map((game) => {
+    const at = mapModeIndex(game)
+    const def = MAP_MENU_MODES[at]
+    const alone = packsOfMode.get(at) === 1
+    return {
+      key: String(game.id),
+      to: `/games/play/${game.id}`,
+      mode: def.mode,
+      emoji: def.emoji,
+      name: alone ? def.name : (String(game.title || '').trim() || def.name),
+      blurb: alone ? def.blurb : (String(game.description || '').trim() || def.blurb),
+      status: gameStatusPill({
+        best: bestByGame?.get?.(game.id) || 0,
+        isNew: isRecentlyAdded(game.createdAt, now),
+      }),
+    }
+  })
+}
+
+/** The menu's heading line: how many ways there are to play. */
+export function mapMenuLead(count) {
+  const n = Number(count) || 0
+  if (n <= 0) return 'No map games for your grade yet'
+  return n === 1 ? 'One way to play, one map' : `${n} ways to play, one map`
 }
 
 /**
