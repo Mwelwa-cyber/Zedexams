@@ -7,9 +7,10 @@
  * SET of `ROUND_ITEMS` sentences drawn from a shuffled queue, each
  * showing two or three versions of the same sentence with only one
  * punctuated correctly. Tapping the right one locks it green, pays
- * 20 × combo and deals the next after a beat; tapping a wrong one shakes
- * it red and resets the combo, with the item staying live for another
- * try. The round ends when the set is finished.
+ * 20 × combo and deals the next after a beat; tapping a wrong one marks
+ * it red, resets the combo and shows the correct sentence — the item is
+ * over, pays nothing, and the learner moves on when ready. The round
+ * ends when the set is finished.
  *
  * The prototype ran this on a 60-second countdown. PROMPT 7b deleted it:
  * spotting a missing comma is a reading skill, not a reflex, and the

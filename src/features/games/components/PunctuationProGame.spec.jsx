@@ -2,10 +2,11 @@
  * Behaviour tests for the prototype-v3 Punctuation Pro engine (learner
  * redesign step 4): the round starts on mount with the game doc's own
  * items (shuffled options), tapping the correct sentence locks it
- * green for 20 × combo and deals the next, a wrong tap shakes and
- * resets the combo with the item staying live, and finishing the fixed
- * set lands on the shared win screen with the round saved through the
- * KEPT backend plumbing (saveScore via useGameFinish).
+ * green for 20 × combo and deals the next, a wrong tap resets the combo,
+ * SHOWS the correct sentence and waits for the learner to move on (the
+ * item is over and pays nothing), and finishing the fixed set lands on
+ * the shared win screen with the round saved through the KEPT backend
+ * plumbing (saveScore via useGameFinish).
  *
  * There is no countdown (PROMPT 7b), and the "no clock ever ends the
  * round" test is what pins it: ten minutes of fake time pass with the
@@ -64,6 +65,10 @@ function renderGame() {
   )
 }
 
+// The line under the play area after a miss. Found by class, not by role:
+// the badge pop-up is a second, always-mounted status region on the page.
+const feedback = () => document.querySelector('.lhx-wp-feedback')
+
 const opts = () => [...document.querySelectorAll('.lhx-pn-opt')]
 
 beforeEach(() => {
@@ -97,18 +102,81 @@ describe('PunctuationProGame', () => {
     }
   })
 
-  it('a wrong pick shakes, resets the combo, and the item stays live for a retry', async () => {
+  it('a wrong pick shows the right sentence, pays nothing, and waits for the learner to move on', async () => {
     vi.useFakeTimers()
     try {
       renderGame()
       fireEvent.click(screen.getByRole('button', { name: 'watch out!' }))
       expect(screen.getByText('⭐ 0')).toBeInTheDocument()
-      expect(screen.getByRole('button', { name: 'watch out!' }).className).toContain('is-no')
-      await act(async () => { vi.advanceTimersByTime(500) })
-      expect(screen.getByRole('button', { name: 'watch out!' }).className).not.toContain('is-no')
-      // The recovery on the SAME item still scores at the restarted ×1 combo.
+      // The learner's pick is marked, and the correct sentence is SHOWN —
+      // in words as well as colour. It used to shake and say nothing.
+      expect(screen.getByRole('button', { name: 'watch out! Your answer' }).className).toContain('is-no')
+      expect(screen.getByRole('button', { name: 'Watch out! Right answer' }).className).toContain('is-ok')
+      expect(screen.getByRole('button', { name: 'Watch out.' }).className).not.toMatch(/is-(ok|no)/)
+      expect(feedback()).toHaveAttribute('role', 'status')
+      expect(feedback()).toHaveTextContent('Not quite.')
+      expect(feedback()).toHaveTextContent('The right sentence is: Watch out!')
+
+      // Nothing moves on by itself, however long the learner reads.
+      await act(async () => { vi.advanceTimersByTime(600_000) })
+      expect(feedback()).toHaveTextContent('Not quite.')
+      // The item is over: tapping the sentence that was just shown pays nothing.
+      fireEvent.click(screen.getByRole('button', { name: 'Watch out! Right answer' }))
+      expect(screen.getByText('⭐ 0')).toBeInTheDocument()
+
+      fireEvent.click(screen.getByRole('button', { name: 'Next sentence' }))
+      expect(feedback()).toBeNull()
+      expect(opts().every((o) => !/is-(ok|no)/.test(o.className))).toBe(true)
+      expect(screen.getByText(/Sentence 2 of 10 · combo ×1/)).toBeInTheDocument()
+      // The next sentence scores as usual, at the restarted ×1 combo.
       fireEvent.click(screen.getByRole('button', { name: 'Watch out!' }))
       expect(screen.getByText('⭐ 20')).toBeInTheDocument()
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('a missed sentence is not replayed: the round is still ten sentences and the miss is saved', async () => {
+    vi.useFakeTimers()
+    try {
+      renderGame()
+      fireEvent.click(screen.getByRole('button', { name: 'watch out!' }))
+      fireEvent.click(screen.getByRole('button', { name: 'Next sentence' }))
+      for (let i = 1; i < ROUND_ITEMS; i += 1) {
+        fireEvent.click(screen.getByRole('button', { name: 'Watch out!' }))
+        await act(async () => { vi.advanceTimersByTime(550) })
+      }
+      expect(screen.getByText('Punctuation Pro done!')).toBeInTheDocument()
+      expect(screen.getByText(/You punctuated 9 sentences correctly/)).toBeInTheDocument()
+      expect(saveScore).toHaveBeenCalledTimes(1)
+      expect(saveScore.mock.calls[0][0]).toMatchObject({
+        // 20 × combo, combo climbing 1…9 across the nine right answers.
+        game: GAME, score: 900, correct: 9, wrong: 1, bestStreak: 9,
+      })
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('a miss on the last sentence ends the round from its own button, not from a timer', async () => {
+    vi.useFakeTimers()
+    try {
+      renderGame()
+      for (let i = 1; i < ROUND_ITEMS; i += 1) {
+        fireEvent.click(screen.getByRole('button', { name: 'Watch out!' }))
+        await act(async () => { vi.advanceTimersByTime(550) })
+      }
+      fireEvent.click(screen.getByRole('button', { name: 'Watch out.' }))
+      await act(async () => { vi.advanceTimersByTime(600_000) })
+      expect(screen.queryByText('Punctuation Pro done!')).not.toBeInTheDocument()
+      expect(saveScore).not.toHaveBeenCalled()
+
+      await act(async () => {
+        fireEvent.click(screen.getByRole('button', { name: 'See my score' }))
+      })
+      expect(screen.getByText('Punctuation Pro done!')).toBeInTheDocument()
+      expect(saveScore).toHaveBeenCalledTimes(1)
+      expect(saveScore.mock.calls[0][0]).toMatchObject({ score: 900, correct: 9, wrong: 1 })
     } finally {
       vi.useRealTimers()
     }

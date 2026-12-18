@@ -11,6 +11,15 @@
  * clearing the LAST one lands on the shared win screen (140/60 star
  * thresholds).
  *
+ * A wrong pairing used to shake and say nothing more, so a learner who
+ * did not know a word could only tap down the column until something
+ * stuck. Now the first miss says in words which pairing was wrong and
+ * leaves the word picked for another go, and the second miss on the same
+ * word (`MISSES_BEFORE_REVEAL`) SHOWS the right pair: it locks green with
+ * a dashed edge, pays nothing, and a line under the board says what the
+ * word goes with. Nothing is timed — the line stays until the learner
+ * plays on.
+ *
  * There is no countdown (PROMPT 7b). The head's bar fills with the
  * learner's progress through the set instead of draining, and the round
  * ends when the work is finished rather than when a clock runs out.
@@ -38,12 +47,17 @@ import {
   dealBoard,
   matchGain,
   meaningOrder,
+  missesLeft,
   pairPool,
   playablePairs,
   roundPairs,
   roundResult,
+  shouldReveal,
   starsForScore,
 } from '../lib/meaningMatchCore'
+
+/** A pair side as the start of a sentence — "fragile" → "Fragile". */
+const sentenceStart = (text) => text.charAt(0).toUpperCase() + text.slice(1)
 
 /* ── Play screen ───────────────────────────────────────────────── */
 
@@ -52,9 +66,15 @@ function PlayScreen({ game, onExit, onEnd }) {
   const poolRef = useRef(null)
   const [board, setBoard] = useState([])
   const [order, setOrder] = useState([])
-  const [matched, setMatched] = useState([])   // board indices locked green
+  const [matched, setMatched] = useState([])   // board indices the learner matched
+  const [shown, setShown] = useState([])       // board indices the game had to show
   const [selWord, setSelWord] = useState(null) // selected word's board index
   const [wrong, setWrong] = useState(null)     // { word, meaning } shaking red
+  // The line under the board after a miss: { kind: 'miss', word, meaning, left }
+  // or { kind: 'shown', word }. Indices into `board`.
+  const [note, setNote] = useState(null)
+  // Wrong tries per word on THIS board, by board index.
+  const missesRef = useRef({})
   const [score, setScore] = useState(0)
   // Boards cleared so far — the round's progress, where the countdown was.
   const [boardsDone, setBoardsDone] = useState(0)
@@ -63,7 +83,9 @@ function PlayScreen({ game, onExit, onEnd }) {
     [allPairs],
   )
 
-  const round = useRef({ combo: 1, peakCombo: 1, solved: 0, misses: 0 })
+  // `solved` counts pairs the learner matched; `shownPairs` the ones the game
+  // showed. Together they are the progress through the set.
+  const round = useRef({ combo: 1, peakCombo: 1, solved: 0, shownPairs: 0, misses: 0 })
   const startedAtRef = useRef(Date.now())
   const timeouts = useRef([])
   const later = (fn, ms) => { timeouts.current.push(setTimeout(fn, ms)) }
@@ -75,8 +97,11 @@ function PlayScreen({ game, onExit, onEnd }) {
     setBoard(dealt.board)
     setOrder(meaningOrder(dealt.board.length))
     setMatched([])
+    setShown([])
     setSelWord(null)
     setWrong(null)
+    setNote(null)
+    missesRef.current = {}
   }
 
   // First board on mount.
@@ -104,13 +129,28 @@ function PlayScreen({ game, onExit, onEnd }) {
     })
   }
 
+  const isLocked = (index) => matched.includes(index) || shown.includes(index)
+
+  // A board is cleared when every pair is locked, matched or shown. `finalScore`
+  // is passed in because `setScore` is async and the end-of-round callback
+  // must not close over a stale value.
+  const afterLock = (lockedCount, finalScore) => {
+    if (lockedCount < board.length) return
+    const cleared = boardsDone + 1
+    setBoardsDone(cleared)
+    if (cleared >= ROUND_BOARDS) later(() => endRound(finalScore), 500)
+    else later(nextBoard, 500)
+  }
+
   const tapWord = (index) => {
-    if (endedRef.current || matched.includes(index) || wrong) return
+    if (endedRef.current || isLocked(index) || wrong) return
     setSelWord(index)
+    // Picking a different word starts a fresh thought; the old line goes.
+    if (index !== selWord) setNote(null)
   }
 
   const tapMeaning = (index) => {
-    if (endedRef.current || matched.includes(index) || wrong || selWord === null) return
+    if (endedRef.current || isLocked(index) || wrong || selWord === null) return
     if (index === selWord) {
       const comboNow = round.current.combo
       const gained = matchGain(comboNow)
@@ -122,35 +162,51 @@ function PlayScreen({ game, onExit, onEnd }) {
       const nowMatched = [...matched, index]
       setMatched(nowMatched)
       setSelWord(null)
-      if (nowMatched.length >= board.length) {
-        const cleared = boardsDone + 1
-        setBoardsDone(cleared)
-        // The score is read here, synchronously — `setScore` above is async
-        // and the end-of-round callback must not close over a stale value.
-        if (cleared >= ROUND_BOARDS) later(() => endRound(score + gained), 500)
-        else later(nextBoard, 500)
-      }
+      setNote(null)
+      afterLock(nowMatched.length + shown.length, score + gained)
     } else {
+      const word = selWord
+      const missesOnWord = (missesRef.current[word] || 0) + 1
+      missesRef.current[word] = missesOnWord
       round.current.misses += 1
       round.current.combo = 1
       playWrong()
-      setWrong({ word: selWord, meaning: index })
-      later(() => {
-        setWrong(null)
-        setSelWord(null)
-      }, 500)
+      setWrong({ word, meaning: index })
+      if (shouldReveal(missesOnWord)) {
+        // The learner does not know this word: show its meaning. The pair
+        // locks green and pays nothing. The 500ms is the shake, as before;
+        // the line that follows stays for as long as the learner reads it.
+        setNote(null)
+        later(() => {
+          round.current.shownPairs += 1
+          const nowShown = [...shown, word]
+          setWrong(null)
+          setSelWord(null)
+          setShown(nowShown)
+          setNote({ kind: 'shown', word })
+          afterLock(matched.length + nowShown.length, score)
+        }, 500)
+      } else {
+        // Say in words which pairing was wrong, and leave the word picked so
+        // "try another one" is one tap away.
+        setNote({ kind: 'miss', word, meaning: index, left: missesLeft(missesOnWord) })
+        later(() => setWrong(null), 500)
+      }
     }
   }
+
+  const done = round.current.solved + round.current.shownPairs
+  const chipLock = (index) => (matched.includes(index) ? 'is-matched' : shown.includes(index) ? 'is-matched is-shown' : '')
 
   return (
     <>
       <div className="lhx-nt-head">
-        <GameTopBar onExit={onExit} done={round.current.solved} total={totalPairs} score={score} />
+        <GameTopBar onExit={onExit} done={done} total={totalPairs} score={score} />
         <div className="lhx-nt-goal">
           <div className="lhx-nt-goal-lab">MATCH THE WORD TO ITS MEANING</div>
         </div>
         <div className="lhx-nt-best">
-          Pair {Math.min(totalPairs, round.current.solved + 1)} of {totalPairs} · combo ×{round.current.combo}
+          Pair {Math.min(totalPairs, done + 1)} of {totalPairs} · combo ×{round.current.combo}
         </div>
       </div>
 
@@ -160,9 +216,9 @@ function PlayScreen({ game, onExit, onEnd }) {
             <button
               key={`w-${pair.word}-${i}`}
               type="button"
-              className={`lhx-mm-chip lhx-mm-word ${matched.includes(i) ? 'is-matched' : selWord === i ? 'is-sel' : ''} ${wrong?.word === i ? 'is-wrong' : ''}`}
+              className={`lhx-mm-chip lhx-mm-word ${chipLock(i) || (selWord === i ? 'is-sel' : '')} ${wrong?.word === i ? 'is-wrong' : ''}`}
               aria-pressed={selWord === i}
-              disabled={matched.includes(i)}
+              disabled={isLocked(i)}
               onClick={() => tapWord(i)}
             >
               {pair.word}
@@ -174,8 +230,8 @@ function PlayScreen({ game, onExit, onEnd }) {
             <button
               key={`m-${board[boardIndex]?.meaning}-${boardIndex}`}
               type="button"
-              className={`lhx-mm-chip ${matched.includes(boardIndex) ? 'is-matched' : ''} ${wrong?.meaning === boardIndex ? 'is-wrong' : ''}`}
-              disabled={matched.includes(boardIndex)}
+              className={`lhx-mm-chip ${chipLock(boardIndex)} ${wrong?.meaning === boardIndex ? 'is-wrong' : ''}`}
+              disabled={isLocked(boardIndex)}
               onClick={() => tapMeaning(boardIndex)}
             >
               {board[boardIndex]?.meaning}
@@ -183,6 +239,29 @@ function PlayScreen({ game, onExit, onEnd }) {
           ))}
         </div>
       </div>
+
+      {note?.kind === 'miss' && board[note.word] && board[note.meaning] && (
+        <div className="lhx-wp-feedback is-no" role="status">
+          <div className="lhx-wp-verdict">Not this one.</div>
+          <p className="lhx-wp-meaning">
+            {sentenceStart(board[note.word].word)} does not go with “{board[note.meaning].meaning}”. Try another one.
+          </p>
+          <p className="lhx-mm-hint">
+            {note.left === 1
+              ? 'One more miss and you will see the right pair.'
+              : `${note.left} more misses and you will see the right pair.`}
+          </p>
+        </div>
+      )}
+      {note?.kind === 'shown' && board[note.word] && (
+        <div className="lhx-wp-feedback is-ok" role="status">
+          <div className="lhx-wp-verdict">Here is the right pair.</div>
+          <p className="lhx-wp-meaning">
+            {sentenceStart(board[note.word].word)} goes with “{board[note.word].meaning}”.
+          </p>
+          <p className="lhx-mm-hint">No points for this pair. Keep going with the others.</p>
+        </div>
+      )}
     </>
   )
 }
