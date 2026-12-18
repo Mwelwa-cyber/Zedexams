@@ -108,9 +108,27 @@ const options = () => within(optionCard()).getAllByRole('button')
 const scoreValue = () => screen.getByText('Score').parentElement.querySelector('.font-display').textContent
 const wrongValue = () => screen.getByText('Wrong').parentElement.querySelector('.font-display').textContent
 
-/** Run the 700ms reveal beat so the deck advances to the next question. */
+const questionText = () => screen.getByRole('heading', { level: 2 }).textContent
+/** The button that ends the wait after a WRONG answer — null when none is up. */
+const moveOnButton = () => screen.queryByRole('button', { name: /^(next question|see my score)$/i })
+
+/**
+ * Get past the answer just given, the way a learner does.
+ *
+ * After a RIGHT answer that is the 700ms reveal beat, as it always was. After
+ * a WRONG one the round no longer moves on by itself — it names the right
+ * answer and waits — so the learner's tap on the move-on button is what
+ * advances the deck. Burning the beat first is deliberate: it proves, on every
+ * wrong pick in this file, that the beat alone did not move the round on (the
+ * button would be gone and the click below would have nothing to press).
+ *
+ * The recorded numbers the cases below pin are untouched by this: the wait
+ * changes WHEN the round moves on, never what it scored.
+ */
 function advancePastReveal() {
   act(() => { vi.advanceTimersByTime(700) })
+  const waiting = moveOnButton()
+  if (waiting) fireEvent.click(waiting)
 }
 
 /**
@@ -376,6 +394,105 @@ describe('TimedQuizGame — the legacy path, after the reducer extraction', () =
     await endRoundEarly()
     expect(saveScore).toHaveBeenCalledTimes(2)
     expect(saveScore.mock.calls[1][0]).toMatchObject({ score: 0, correct: 0, wrong: 1 })
+  })
+
+  // ── 6. a wrong answer waits; a right one does not ──────────────────────────
+
+  it('a WRONG answer waits: the round never moves on by itself', async () => {
+    // The regression. The 700ms beat used to follow every answer, so a learner
+    // who got one wrong had under a second to find the green row. Ten minutes
+    // of fake time later the same question is still up, the right answer is
+    // named in words, and nothing has been saved.
+    mountGame()
+    startRound()
+    fireEvent.click(options()[0])
+    act(() => { vi.advanceTimersByTime(600_000) })
+    expect(questionText()).toBe('6 x 7')
+    expect(screen.getByText('Not quite')).toBeTruthy()
+    expect(screen.getByText('Right answer: B. 42')).toBeTruthy()
+    expect(moveOnButton().textContent).toBe('Next question')
+    expect(saveScore).not.toHaveBeenCalled()
+    // The verdict was scored when it was given, not when the learner moves on.
+    expect(scoreValue()).toBe('0')
+    expect(wrongValue()).toBe('1')
+  })
+
+  it('the learner moves on from a wrong answer, and the next question plays', async () => {
+    mountGame()
+    startRound()
+    fireEvent.click(options()[0])
+    fireEvent.click(moveOnButton())
+    expect(questionText()).toBe('8 x 4')
+    // The line belongs to the question it was about, and goes with it.
+    expect(screen.queryByText('Not quite')).toBeNull()
+    expect(moveOnButton()).toBeNull()
+    // Moving on scored nothing more, and the guard released for this question.
+    expect(wrongValue()).toBe('1')
+    fireEvent.click(options()[2])
+    expect(scoreValue()).toBe('10')
+  })
+
+  it('two taps on Next question inside one batch do not skip a question', async () => {
+    // Same shape as the double-pick case above: both handlers run before React
+    // commits. An unguarded `setQuestionNo(n => n + 1)` would apply twice and
+    // the learner would never see question 2.
+    mountGame()
+    startRound()
+    fireEvent.click(options()[0])
+    const next = moveOnButton()
+    act(() => {
+      next.click()
+      next.click()
+    })
+    expect(questionText()).toBe('8 x 4')
+    expect(screen.getByText('2/3')).toBeTruthy()
+  })
+
+  it('a RIGHT answer still moves on by itself after the beat, with no wait', async () => {
+    mountGame()
+    startRound()
+    fireEvent.click(options()[1])
+    expect(screen.queryByText('Not quite')).toBeNull()
+    expect(moveOnButton()).toBeNull()
+    act(() => { vi.advanceTimersByTime(699) })
+    expect(questionText()).toBe('6 x 7')
+    act(() => { vi.advanceTimersByTime(1) })
+    expect(questionText()).toBe('8 x 4')
+  })
+
+  it('a wrong LAST answer ends from See my score, with the same saved round', async () => {
+    mountGame()
+    startRound()
+    fireEvent.click(options()[1])
+    act(() => { vi.advanceTimersByTime(700) })
+    fireEvent.click(options()[2])
+    act(() => { vi.advanceTimersByTime(700) })
+    fireEvent.click(options()[2])
+    act(() => { vi.advanceTimersByTime(600_000) })
+    await flushFinish()
+    // Still on the last question: the set does not end under a learner who is
+    // reading what the answer was.
+    expect(saveScore).not.toHaveBeenCalled()
+    expect(screen.getByText('Right answer: A. 27')).toBeTruthy()
+    expect(moveOnButton().textContent).toBe('See my score')
+    fireEvent.click(moveOnButton())
+    await flushFinish()
+    expect(saveScore).toHaveBeenCalledTimes(1)
+    // The numbers `the last answer of the set is counted` pins: 10 + 10 − 2.
+    expect(saveScore.mock.calls[0][0]).toMatchObject({ score: 18, correct: 2, wrong: 1 })
+  })
+
+  it('a fresh round does not inherit the last round\'s wait', async () => {
+    mountGame()
+    startRound()
+    fireEvent.click(options()[0])
+    await endRoundEarly()
+    expect(saveScore.mock.calls[0][0]).toMatchObject({ score: 0, wrong: 1 })
+    fireEvent.click(screen.getByRole('button', { name: /play again/i }))
+    expect(screen.queryByText('Not quite')).toBeNull()
+    expect(moveOnButton()).toBeNull()
+    fireEvent.click(options()[1])
+    expect(scoreValue()).toBe('10')
   })
 
   it('the round the leaderboard gets is the round the screen showed', async () => {
