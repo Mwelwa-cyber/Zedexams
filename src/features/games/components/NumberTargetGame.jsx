@@ -7,6 +7,13 @@
  *   path — the 8-node level path under the indigo stats head. The
  *          current level and every cleared level start a round; a
  *          cleared node shows the stars it earned.
+ *          Replaying a cleared level is PRACTICE: it can raise that
+ *          level's stars, and nothing else. The round is not saved, so
+ *          it adds no points to the weekly leaderboard — every saved
+ *          round does, and a level that could be replayed for points
+ *          would let one easy level be farmed up the board. The path
+ *          says so before the learner taps, and the win screen says so
+ *          again.
  *   play — the tap-to-sum board: a 4×4 tile grid, a target that is by
  *          construction the sum of tiles on the board, 20 × combo per
  *          match, the yellow bar filling with the learner's progress
@@ -15,10 +22,12 @@
  *          target's tile span, never by giving a child less time).
  *   win  — stars, "Level N complete!", the XP + SCORE cards, confetti.
  *
- * The backend contract is UNCHANGED (locked scope): the finished round
- * flows through useGameFinish → saveScore / badges / daily streak, the
- * same plumbing every engine shares, and reportGameStart keeps the
- * start/completion funnel intact. What is new and local is the level
+ * The backend contract is UNCHANGED (locked scope): the first finished
+ * round of a level flows through useGameFinish → saveScore / badges /
+ * daily streak, the same plumbing every engine shares, and
+ * reportGameStart keeps the start/completion funnel intact. A practice
+ * replay calls neither, so the funnel never counts a start that has no
+ * completion to match. What is new and local is the level
  * path itself — per-game progress lives in localStorage (there is no
  * server-side per-game level model, and building one is out of scope),
  * so the path survives reloads on this device while score/XP/badges
@@ -74,6 +83,11 @@ function saveProgress(gameId, progress) {
   writeJson(progressKey(gameId), progress)
 }
 
+// Shown on the path, where a replay starts, and repeated on a replay's win
+// screen: a learner should know before they tap that a replay is for stars.
+const LEADERBOARD_NOTE = 'Your first play of each level counts for the leaderboard. Play a level again to win more stars.'
+const PRACTICE_NOTE = 'Practice round: this one is for stars. Leaderboard points come from your first play of a level.'
+
 /* ── Level path screen ─────────────────────────────────────────── */
 
 function PathScreen({ game, progress, onBack, onStart }) {
@@ -100,6 +114,8 @@ function PathScreen({ game, progress, onBack, onStart }) {
           <div className="lhx-stat-box"><div className="lhx-stat-num">⭐ {totalStars(p)}</div><div className="lhx-stat-lab">STARS</div></div>
         </div>
       </div>
+
+      <p className="lhx-path-note">{LEADERBOARD_NOTE}</p>
 
       <div className="lhx-path-wrap">
         <svg className="lhx-path-svg" viewBox={`0 0 100 ${PATH_VIEW_HEIGHT}`} preserveAspectRatio="none" aria-hidden="true">
@@ -314,17 +330,18 @@ export default function NumberTargetGame({ game }) {
   const [playingLevel, setPlayingLevel] = useState(1)
   const [finalScore, setFinalScore] = useState(0)
   const [finalStars, setFinalStars] = useState(1)
-  // Whether the round on screen replays a level that was already cleared —
-  // the win screen must not announce an unlock that did not happen.
+  // Whether the round on screen replays a level that was already cleared.
+  // Such a round is practice: no unlock to announce, and nothing is saved.
   const [isReplay, setIsReplay] = useState(false)
   const { saveResult, newBadges, streakResult, finish, reset } = useGameFinish()
 
   const start = (level) => {
+    const replay = level <= progress.completed
     reset()
     primeSounds()
-    reportGameStart(game)
+    if (!replay) reportGameStart(game)
     setPlayingLevel(level)
-    setIsReplay(level <= progress.completed)
+    setIsReplay(replay)
     setScreen('play')
   }
 
@@ -341,7 +358,9 @@ export default function NumberTargetGame({ game }) {
     playWin()
     setScreen('win')
     // The shared end-of-round plumbing: score save, badges, daily streak.
-    finish(roundResult({ game, ...outcome }))
+    // Skipped for a practice replay — saving the round is what puts its
+    // points on the weekly leaderboard.
+    if (playingLevel > progress.completed) finish(roundResult({ game, ...outcome }))
   }
 
   return (
@@ -375,7 +394,8 @@ export default function NumberTargetGame({ game }) {
               bestStars: progress.stars[playingLevel] || finalStars,
             })}
             score={finalScore}
-            saveNote={buildSaveNote({ signedIn: !!currentUser, saveResult, streakResult })}
+            xp={isReplay ? 0 : finalScore}
+            saveNote={isReplay ? PRACTICE_NOTE : buildSaveNote({ signedIn: !!currentUser, saveResult, streakResult })}
             onContinue={() => setScreen('path')}
           />
         )}

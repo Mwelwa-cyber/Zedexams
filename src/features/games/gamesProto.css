@@ -491,6 +491,10 @@
 .lhx-stat-num { font-size: 18px; font-weight: 900; }
 .lhx-stat-lab { font-size: 10px; font-weight: 800; opacity: 0.8; letter-spacing: 0.6px; }
 
+.lhx-path-note {
+  margin: 14px 4px 0; text-align: center;
+  font-size: 13.5px; font-weight: 800; line-height: 1.4; color: var(--lhx-muted);
+}
 .lhx-path-wrap { position: relative; height: 760px; margin-top: 8px; }
 .lhx-path-svg { position: absolute; inset: 0; width: 100%; height: 100%; }
 .lhx-node {

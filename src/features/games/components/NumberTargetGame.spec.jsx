@@ -194,6 +194,9 @@ describe('NumberTargetGame', () => {
       const scoreCard = screen.getByText('SCORE').closest('.lhx-win-stat')
       // 20 × combo, combo climbing 1…8 across the set.
       expect(within(scoreCard).getByText('720')).toBeInTheDocument()
+      expect(within(screen.getByText('XP EARNED').closest('.lhx-win-stat')).getByText('+720')).toBeInTheDocument()
+      // A first play is not a practice round, and must not be labelled one.
+      expect(screen.queryByText(/Practice round/)).not.toBeInTheDocument()
       expect(saveScore).toHaveBeenCalledTimes(1)
       expect(saveScore.mock.calls[0][0]).toMatchObject({
         game: GAME, score: 720, correct: LEVEL_TARGETS, wrong: 0,
@@ -261,6 +264,7 @@ describe('NumberTargetGame', () => {
       renderGame()
       fireEvent.click(screen.getByRole('button', { name: 'Start level 1' }))
       await playLevel({ slips: 3 })
+      expect(saveScore).toHaveBeenCalledTimes(1)
       await act(async () => {
         fireEvent.click(screen.getByRole('button', { name: /CONTINUE/ }))
       })
@@ -268,7 +272,6 @@ describe('NumberTargetGame', () => {
       // The cleared node is a real way back into the level.
       fireEvent.click(screen.getByRole('button', { name: 'Level 1 done, 1 of 3 stars. Play again' }))
       expect(screen.getByText('MAKE THIS NUMBER')).toBeInTheDocument()
-      expect(reportGameStart).toHaveBeenCalledTimes(2)
       await playLevel()
 
       expect(screen.getByText('Level 1 complete!')).toBeInTheDocument()
@@ -276,7 +279,6 @@ describe('NumberTargetGame', () => {
       // Level 2 was unlocked by the first run; the replay must not claim it.
       expect(screen.queryByText(/unlocked/)).not.toBeInTheDocument()
       expect(screen.getByText(/Your best for Level 1 is 3 of 3 stars\./)).toBeInTheDocument()
-      expect(saveScore).toHaveBeenCalledTimes(2)
 
       await act(async () => {
         fireEvent.click(screen.getByRole('button', { name: /CONTINUE/ }))
@@ -287,6 +289,52 @@ describe('NumberTargetGame', () => {
       const stored = JSON.parse(window.localStorage.getItem('zx:number-path:math_number_target_g4'))
       expect(stored.completed).toBe(1)
       expect(stored.stars).toEqual({ 1: 3 })
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('the path tells the learner, before any tap, that only a first play counts for the leaderboard', () => {
+    renderGame()
+    expect(screen.getByText(
+      'Your first play of each level counts for the leaderboard. Play a level again to win more stars.',
+    )).toBeInTheDocument()
+  })
+
+  it('a replay is practice: it is not saved, so it adds no leaderboard points, and the win screen says so', async () => {
+    vi.useFakeTimers()
+    try {
+      window.localStorage.setItem(
+        'zx:number-path:math_number_target_g4',
+        JSON.stringify({ completed: 1, best: 720, stars: { 1: 2 } }),
+      )
+      renderGame()
+      fireEvent.click(screen.getByRole('button', { name: 'Level 1 done, 2 of 3 stars. Play again' }))
+      // Every saved round adds its points to the weekly board, so a replay
+      // must reach neither the save nor the start that pairs with it.
+      expect(reportGameStart).not.toHaveBeenCalled()
+      await playLevel()
+
+      expect(screen.getByText('Level 1 complete!')).toBeInTheDocument()
+      expect(saveScore).not.toHaveBeenCalled()
+      expect(screen.getByText(
+        'Practice round: this one is for stars. Leaderboard points come from your first play of a level.',
+      )).toBeInTheDocument()
+      // The round's own score still shows; the XP card promises nothing.
+      expect(within(screen.getByText('SCORE').closest('.lhx-win-stat')).getByText('720')).toBeInTheDocument()
+      expect(within(screen.getByText('XP EARNED').closest('.lhx-win-stat')).getByText('+0')).toBeInTheDocument()
+
+      // The first play of the NEXT level is saved as before.
+      await act(async () => {
+        fireEvent.click(screen.getByRole('button', { name: /CONTINUE/ }))
+      })
+      expect(screen.getByRole('button', { name: 'Level 1 done, 3 of 3 stars. Play again' })).toBeInTheDocument()
+      fireEvent.click(screen.getByRole('button', { name: 'Start level 2' }))
+      expect(reportGameStart).toHaveBeenCalledTimes(1)
+      await playLevel()
+      expect(screen.getByText('Level 2 complete!')).toBeInTheDocument()
+      expect(saveScore).toHaveBeenCalledTimes(1)
+      expect(screen.queryByText(/Practice round/)).not.toBeInTheDocument()
     } finally {
       vi.useRealTimers()
     }
