@@ -16,6 +16,7 @@
  *   Finishing every stage passes the level and opens the next one; replaying a
  *   stage never pays twice.
  */
+import { readFileSync } from 'node:fs'
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { render, screen, fireEvent, within } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
@@ -181,6 +182,75 @@ describe('the ladder', () => {
     expect(screen.getByRole('button', { name: /^Stage 1: Cutting things up.*Not played yet/ })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: /^Stage 2: Writing them down.*Not played yet/ })).toBeInTheDocument()
     expect(screen.getByText('0 of 2 stages done')).toBeInTheDocument()
+  })
+
+  it('no stage of an open level is drawn as locked — every row says it can be played', () => {
+    // Stage 2 is neither done nor next. It used to get the pale `is-l` number
+    // and nothing else, which is the ladder's own lock look, on a stage that
+    // was playable all along.
+    const { container } = draw()
+    fireEvent.click(screen.getByRole('button', { name: /^Level 1: What a fraction is/ }))
+    const rows = [...container.querySelectorAll('.lhx-fl-stage')]
+    expect(rows).toHaveLength(2)
+    for (const row of rows) {
+      expect(row).not.toBeDisabled()
+      expect(within(row).getByText('Play ▸')).toBeInTheDocument()
+    }
+    expect(rows[0].querySelector('.lhx-fl-sd').className).toBe('lhx-fl-sd is-n')
+    expect(rows[1].querySelector('.lhx-fl-sd').className).toBe('lhx-fl-sd is-o')
+    expect(container.querySelector('.lhx-fl-sd.is-l')).toBeNull()
+    // Only the next stage is the filled button; the other is open, not next.
+    expect(rows[0].querySelector('.lhx-fl-go').className).toBe('lhx-fl-go is-primary')
+    expect(rows[1].querySelector('.lhx-fl-go').className).toBe('lhx-fl-go')
+    expect(screen.getByRole('button', { name: /^Stage 2: Writing them down.*Not played yet\. Play it$/ })).toBeInTheDocument()
+
+    // …and it really does open, out of order.
+    fireEvent.click(rows[1])
+    expect(screen.getByRole('button', { name: /^Start/ })).toBeInTheDocument()
+  })
+
+  it('a finished stage shows its stars and offers to be played again', () => {
+    window.localStorage.setItem(STORE, JSON.stringify({
+      version: 2, stars: { 'basics:1': 2 }, pool: {}, resume: null,
+    }))
+    const { container } = draw()
+    fireEvent.click(screen.getByRole('button', { name: /^Level 1: What a fraction is/ }))
+    const [first, second] = [...container.querySelectorAll('.lhx-fl-stage')]
+    expect(first.querySelector('.lhx-fl-sd').className).toBe('lhx-fl-sd is-d')
+    expect(within(first).getByLabelText('2 of 3 stars')).toBeInTheDocument()
+    expect(within(first).getByText('Again')).toBeInTheDocument()
+    expect(within(second).getByText('Play ▸')).toBeInTheDocument()
+    expect(second.querySelector('.lhx-fl-go').className).toBe('lhx-fl-go is-primary')
+  })
+})
+
+describe('the stylesheet keeps the states apart', () => {
+  // jsdom applies no stylesheet, so these read the rules themselves. Both
+  // failures were invisible to every rendering test above: the markup was
+  // right and the paint was wrong.
+  const css = readFileSync('src/features/games/gamesProto.css', 'utf8')
+  const NIGHT = ":is(body.theme-midnight, html[data-theme='night'] body)"
+
+  it('an open stage number is full ink, and the lock-coloured variant is gone', () => {
+    expect(css).toMatch(/\.lhx-fl-sd\.is-o \{[^}]*color: var\(--lhx-ink\)/)
+    expect(css).not.toMatch(/\.lhx-fl-sd\.is-l\b/)
+  })
+
+  it('Night restates right, wrong and picked, which the Night card rule outranks', () => {
+    // `<night> .lhx-fl-opt` beats `.lhx-fl-opt.is-ok` on specificity, so each
+    // state needs its own Night rule or all three paint as the plain card.
+    for (const state of ['is-picked', 'is-ok', 'is-no']) {
+      expect(css).toContain(`${NIGHT} :is(.lhx-fl-opt, .lhx-fl-po).${state} {`)
+    }
+    expect(css).toContain(`${NIGHT} .lhx-fl-sd.is-o {`)
+    expect(css).toContain(`${NIGHT} .lhx-fl-go {`)
+  })
+
+  it('the Night rules answer to the learner Night theme, not only the workspace one', () => {
+    // Learner Night is `body.theme-midnight`. The workspace attribute on
+    // <html> only comes up 'night' when the device also prefers dark, so a
+    // rule keyed to it alone leaves Night ink on a white card.
+    expect(css).not.toMatch(/^html\[data-theme='night'\] \.lhx-f/m)
   })
 })
 

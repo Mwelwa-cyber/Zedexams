@@ -222,22 +222,33 @@ function LevelScreen({ game, levelId, progress, onPlay, onBack }) {
           const done = stageDone(progress, levelId, stage.number)
           const stars = starsFor(progress, levelId, stage.number)
           const isNext = stage.number === next
+          // Every stage of an open level is playable, so none of them may be
+          // drawn the way the ladder draws a LOCKED level. A stage that is
+          // neither done nor next used to get a pale grey number and nothing
+          // else, which read as locked and left learners waiting for a stage
+          // that was already theirs to play. `is-o` (open) is a full-ink
+          // number, and every row carries a word that says what a tap does.
           return (
             <li key={stage.number}>
               <button
                 type="button"
                 className={`lhx-fl-stage ${done ? 'is-done' : ''} ${isNext ? 'is-next' : ''}`.trim()}
-                aria-label={`Stage ${stage.number}: ${stage.title}. ${done ? `Done, ${stars} of 3 stars. Play it again` : 'Not played yet'}`}
+                aria-label={`Stage ${stage.number}: ${stage.title}. ${done ? `Done, ${stars} of 3 stars. Play it again` : 'Not played yet. Play it'}`}
                 onClick={() => onPlay(stage.number)}
               >
-                <span className={`lhx-fl-sd ${done ? 'is-d' : isNext ? 'is-n' : 'is-l'}`} aria-hidden="true">
+                <span className={`lhx-fl-sd ${done ? 'is-d' : isNext ? 'is-n' : 'is-o'}`} aria-hidden="true">
                   {done ? '✓' : stage.number}
                 </span>
                 <span className="lhx-fl-text">
                   <b>{stage.title}</b>
                   <small>{stage.blurb || `${stage.questions.length} questions`}</small>
                 </span>
-                {done && <Stars earned={stars} />}
+                <span className="lhx-fl-stage-rt">
+                  {done && <Stars earned={stars} />}
+                  <span className={`lhx-fl-go ${isNext ? 'is-primary' : ''}`.trim()} aria-hidden="true">
+                    {done ? 'Again' : 'Play ▸'}
+                  </span>
+                </span>
               </button>
             </li>
           )

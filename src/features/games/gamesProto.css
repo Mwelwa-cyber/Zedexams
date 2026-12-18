@@ -1157,12 +1157,29 @@
 .lhx-fl-stage.is-next { border-color: #ffd9c7; }
 .lhx-fl-sd {
   width: 34px; height: 34px; border-radius: 11px; display: grid; place-items: center;
-  font-size: 13px; font-weight: 900; flex: 0 0 auto;
+  font-size: 13px; font-weight: 900; flex: 0 0 auto; border: 2px solid transparent;
 }
-.lhx-fl-sd.is-d { background: #e7f5f0; color: #009e73; }
-.lhx-fl-sd.is-n { background: #ffe8df; color: #f4592c; }
-.lhx-fl-sd.is-l { background: #eef0fb; color: #a6adc8; }
-.lhx-fl-stage .lhx-fl-stars { margin-left: auto; }
+/* Three states, and NONE of them is "locked": every stage in an open level can
+ * be played. Done is the ladder's solid green, next is solid orange, and a
+ * stage that is merely waiting its turn keeps a full-ink number in an outlined
+ * box. The pale grey-on-grey it used to wear is the ladder's own lock colour,
+ * which is exactly what an open stage must not look like. #cf470c rather than
+ * the brand coral because white on it clears 4.5:1 at this size. */
+.lhx-fl-sd.is-d { background: #009e73; color: #fff; }
+.lhx-fl-sd.is-n { background: #cf470c; color: #fff; }
+.lhx-fl-sd.is-o { background: #fff; color: var(--lhx-ink); border-color: #c9cdea; }
+.lhx-fl-stage-rt {
+  margin-left: auto; flex: 0 0 auto; display: flex; flex-direction: column;
+  align-items: flex-end; gap: 4px;
+}
+/* The word that says a row is a button. A span, not a nested button: the whole
+ * row is already the control, and its accessible name carries the same words. */
+.lhx-fl-go {
+  font-size: 12px; font-weight: 900; line-height: 1; white-space: nowrap;
+  padding: 7px 11px; border-radius: 99px;
+  background: #fff; color: var(--lhx-ink); border: 2px solid #d9dcf0;
+}
+.lhx-fl-go.is-primary { background: #cf470c; border-color: #cf470c; color: #fff; }
 
 /* ── the stage intro ────────────────────────────────────────────────── */
 
@@ -1401,28 +1418,41 @@
 
 /* Dark reading themes: the game surface follows the page, and the cards keep
  * their contrast rather than staying white on a midnight background. */
-html[data-theme='night'] .lhx-fl-level,
-html[data-theme='night'] .lhx-fl-stage,
-html[data-theme='night'] .lhx-fl-card,
-html[data-theme='night'] .lhx-fl-levelcard,
-html[data-theme='night'] .lhx-fl-intro,
-html[data-theme='night'] .lhx-fl-opt,
-html[data-theme='night'] .lhx-fl-po,
-html[data-theme='night'] .lhx-fl-compare,
-html[data-theme='night'] .lhx-fl-orderslots,
-html[data-theme='night'] .lhx-fl-reviewrow,
-html[data-theme='night'] .lhx-fw-head,
-html[data-theme='night'] .lhx-fw-step,
-html[data-theme='night'] .lhx-fp-answer,
-html[data-theme='night'] .lhx-fp-key {
+:is(body.theme-midnight, html[data-theme='night'] body) .lhx-fl-level,
+:is(body.theme-midnight, html[data-theme='night'] body) .lhx-fl-stage,
+:is(body.theme-midnight, html[data-theme='night'] body) .lhx-fl-card,
+:is(body.theme-midnight, html[data-theme='night'] body) .lhx-fl-levelcard,
+:is(body.theme-midnight, html[data-theme='night'] body) .lhx-fl-intro,
+:is(body.theme-midnight, html[data-theme='night'] body) .lhx-fl-opt,
+:is(body.theme-midnight, html[data-theme='night'] body) .lhx-fl-po,
+:is(body.theme-midnight, html[data-theme='night'] body) .lhx-fl-compare,
+:is(body.theme-midnight, html[data-theme='night'] body) .lhx-fl-orderslots,
+:is(body.theme-midnight, html[data-theme='night'] body) .lhx-fl-reviewrow,
+:is(body.theme-midnight, html[data-theme='night'] body) .lhx-fw-head,
+:is(body.theme-midnight, html[data-theme='night'] body) .lhx-fw-step,
+:is(body.theme-midnight, html[data-theme='night'] body) .lhx-fp-answer,
+:is(body.theme-midnight, html[data-theme='night'] body) .lhx-fp-key {
   background: #232323; color: #e9ecf6; border-color: #393939;
 }
-html[data-theme='night'] .lhx-fl-text b,
-html[data-theme='night'] .lhx-fl-q,
-html[data-theme='night'] .lhx-fl-levelcard h2,
-html[data-theme='night'] .lhx-fp-box { color: #e9ecf6; }
-html[data-theme='night'] .lhx-fp-box { background: #1B1B1B; border-color: #444444; }
-html[data-theme='night'] .lhx-fp-bar { background: #e9ecf6; }
+:is(body.theme-midnight, html[data-theme='night'] body) .lhx-fl-text b,
+:is(body.theme-midnight, html[data-theme='night'] body) .lhx-fl-q,
+:is(body.theme-midnight, html[data-theme='night'] body) .lhx-fl-levelcard h2,
+:is(body.theme-midnight, html[data-theme='night'] body) .lhx-fp-box { color: #e9ecf6; }
+:is(body.theme-midnight, html[data-theme='night'] body) .lhx-fp-box { background: #1B1B1B; border-color: #444444; }
+:is(body.theme-midnight, html[data-theme='night'] body) .lhx-fp-bar { background: #e9ecf6; }
+/* The stage rows and the answer states, restated for Night. The card rule
+ * above outranks every light-theme state class on the same element
+ * (`.lhx-fl-opt.is-ok` and friends), so without these a right answer, a wrong
+ * answer and a picked tile all came out as the same dark card. */
+:is(body.theme-midnight, html[data-theme='night'] body) .lhx-fl-sd.is-o { background: #232323; color: #e9ecf6; border-color: #5c5c61; }
+:is(body.theme-midnight, html[data-theme='night'] body) .lhx-fl-go { background: #2e2e30; color: #e9ecf6; border-color: #4a4a4e; }
+:is(body.theme-midnight, html[data-theme='night'] body) .lhx-fl-go.is-primary { background: #cf470c; border-color: #cf470c; color: #fff; }
+:is(body.theme-midnight, html[data-theme='night'] body) .lhx-fl-stage.is-next,
+:is(body.theme-midnight, html[data-theme='night'] body) .lhx-fl-level.is-open { border-color: #b4532a; }
+:is(body.theme-midnight, html[data-theme='night'] body) .lhx-fl-why { color: #ffb27a; }
+:is(body.theme-midnight, html[data-theme='night'] body) :is(.lhx-fl-opt, .lhx-fl-po).is-picked { background: #2c2c4a; border-color: #8f96f7; }
+:is(body.theme-midnight, html[data-theme='night'] body) :is(.lhx-fl-opt, .lhx-fl-po).is-ok { background: #1f3428; border-color: #3f8a5f; color: #7fe0a6; }
+:is(body.theme-midnight, html[data-theme='night'] body) :is(.lhx-fl-opt, .lhx-fl-po).is-no { background: #3a2024; border-color: #8a4046; color: #f4a5a8; }
 
 /* ── The "break it up" coach, shown after a miss ─────────────────────── */
 .lhx-wb-coach-slot { margin: 14px 12px 20px; }
