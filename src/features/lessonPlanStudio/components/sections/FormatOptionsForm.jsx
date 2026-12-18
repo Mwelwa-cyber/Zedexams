@@ -14,7 +14,7 @@ import {
   PAGE_BUDGET_LABELS,
   SELECTABLE_LESSON_PLAN_LAYOUTS,
   WRITING_STYLE_LABELS,
-  defaultSections,
+  newPlanSections,
   layoutForNewPlan,
   marginWarning,
 } from '../../../../utils/lessonPlanFormat'
@@ -247,7 +247,7 @@ export function FormatOptionsForm({ formatOptions, onUpdateFormat, onUpdateAdvan
   const density = formatOptions.density ?? 'compact'
   const marginMm = formatOptions.marginMm ?? MARGIN_PRESETS.normal
   const margin = marginWarning(marginMm)
-  const sections = formatOptions.sections ?? defaultSections(pageBudget)
+  const sections = formatOptions.sections ?? newPlanSections(pageBudget)
   const classExerciseInclude = formatOptions.classExercise?.include === true
   const classExerciseDetails = typeof formatOptions.classExercise?.details === 'string'
     ? formatOptions.classExercise.details

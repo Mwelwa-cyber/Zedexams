@@ -69,6 +69,7 @@ import { downloadSbaPlannerDocx } from '../../../engines/export-engine/sbaPlanne
 import { buildSbaPlan } from '../../../utils/sbaPlanner'
 import { buildDownloadName } from '../../../utils/downloadFilename'
 import { resolvePlanPayload } from '../lib/planPayload'
+import { planWithSavedHeader } from '../../../utils/lessonPlanHeader'
 import { SchemeEditableTable } from '../../schemeOfWork'
 import { WeeklyForecastEditableTable } from '../../weeklyForecast'
 import { stampEditHistory, lastEditedAt, editHistoryOf } from '../../../utils/schemeEditHistory'
@@ -367,18 +368,32 @@ export default function LibraryItemDetail() {
 
     try {
     if (item.tool === 'lesson_plan') {
-      // Prefer the server-generated download: it streams from zedexams.com with
-      // the correct filename (no Firebase, no upload) and works on browsers that
-      // mangle in-page blob: download names. Falls back to the in-app generator
-      // if the server path isn't available (unsaved item, native shell, error,
-      // or a studio-saved plan the server can't rebuild yet).
-      const served = await downloadLibraryItemViaServer({ generationId: item.id, filename: name() })
-      // Hand the SAVED meta to the exporter: it carries the paper format the
-      // plan was generated with (page budget, margins, environment display) and
-      // which curriculum it belongs to. Without it a 1-page OBC plan downloaded
-      // as a 2-page CBC one — the plan the teacher approved is not the plan
-      // that came out of the printer.
-      if (!served) await downloadLessonPlanDocx(exportable, name(), lessonPlanExportMeta(item))
+      // A plan made in the Lesson Plan Studio (saved under `data`, no `output`)
+      // is built here in the app, the same way the studio's own Download
+      // builds it: with the SAVED meta. That meta carries the teacher's own
+      // details (name, date, class, time, duration, school, sub-topic) and the
+      // paper format the plan was generated with (page budget, margins, which
+      // sections are on, which curriculum). The server rebuild reads neither,
+      // so its file did not match the plan on screen — and before the details
+      // were mapped into the header here, neither did this one: the download
+      // came out with the teacher, date, class, duration and sub-topic blank.
+      const studioSaved = !(item.output && typeof item.output === 'object')
+      // Everything else prefers the server-generated download: it streams from
+      // zedexams.com with the correct filename (no Firebase, no upload) and
+      // works on browsers that mangle in-page blob: download names. Falls back
+      // to the in-app generator if the server path isn't available (native
+      // shell, error).
+      const served = studioSaved
+        ? false
+        : await downloadLibraryItemViaServer({ generationId: item.id, filename: name() })
+      if (!served) {
+        const meta = lessonPlanExportMeta(item)
+        // Only a studio-saved plan takes its header from the saved meta. A plan
+        // with an `output` carries its own header there, including any details
+        // the teacher has since edited on this page, and those must stand.
+        const plan = studioSaved ? planWithSavedHeader(exportable, meta) : exportable
+        await downloadLessonPlanDocx(plan, name(), meta)
+      }
       recordExport(item.id, 'docx')
     } else if (item.tool === 'worksheet') {
       await downloadWorksheetDocx(item.output, name(), { mode: 'worksheet' })

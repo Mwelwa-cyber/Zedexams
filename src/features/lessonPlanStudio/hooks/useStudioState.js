@@ -3,7 +3,7 @@ import { useCurriculumMode } from './useCurriculumMode.js'
 import { DEFAULT_SCHOOL_RESOURCES } from '../../../config/schoolResources.js'
 import {
   TYPOGRAPHY_PRESETS,
-  defaultSections,
+  newPlanSections,
   defaultWritingStyle,
   initialFormatOptions,
   normalizePageBudget,
@@ -126,7 +126,7 @@ export function useStudioState() {
         writingStyle: defaultWritingStyle(budget),
         marginMm: preset.marginMm,
         density: preset.density,
-        sections: defaultSections(budget),
+        sections: newPlanSections(budget),
       }))
       return
     }
@@ -137,7 +137,7 @@ export function useStudioState() {
   const setSectionOption = useCallback((key, value) => {
     setFormatOptions((prev) => ({
       ...prev,
-      sections: { ...(prev.sections ?? defaultSections(prev.pageBudget)), [key]: Boolean(value) },
+      sections: { ...(prev.sections ?? newPlanSections(prev.pageBudget)), [key]: Boolean(value) },
     }))
   }, [])
 

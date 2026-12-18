@@ -11,6 +11,9 @@ import {
   MARGIN_PRESETS,
   OPTIONAL_SECTIONS,
   defaultSections,
+  newPlanSections,
+  OPT_IN_SECTIONS,
+  SECTIONS_PREFERENCE_VERSION,
   defaultWritingStyle,
   environmentPlace,
   headerLines,
@@ -116,6 +119,38 @@ check('1 page drops rationale, remedial and extension', () => {
   assert.equal(s.extensionActivity, false)
   assert.equal(s.priorKnowledge, true)
   assert.equal(s.lessonEvaluation, true)
+})
+check('a new plan leaves out remedial work and extension activity at every budget', () => {
+  assert.deepEqual(OPT_IN_SECTIONS, ['remedialWork', 'extensionActivity'])
+  for (const budget of ['1', '2', 'none']) {
+    const s = newPlanSections(budget)
+    assert.equal(s.remedialWork, false, `remedial work off at ${budget}`)
+    assert.equal(s.extensionActivity, false, `extension activity off at ${budget}`)
+    // Nothing else moves: every other section keeps its budget default.
+    const base = defaultSections(budget)
+    for (const key of OPTIONAL_SECTIONS) {
+      if (!OPT_IN_SECTIONS.includes(key)) assert.equal(s[key], base[key], `${key} at ${budget}`)
+    }
+  }
+  const fresh = initialFormatOptions().sections
+  assert.equal(fresh.remedialWork, false)
+  assert.equal(fresh.extensionActivity, false)
+  assert.equal(fresh.lessonEvaluation, true, 'lesson evaluation is untouched')
+})
+check('a saved plan with no explicit toggles keeps remedial work and extension activity', () => {
+  // resolveLessonFormat is how an older saved plan is redrawn and exported. It
+  // must keep falling back to the full budget defaults, not the new-plan ones.
+  const f = resolveLessonFormat({ pageBudget: '2' })
+  assert.equal(f.sections.remedialWork, true)
+  assert.equal(f.sections.extensionActivity, true)
+})
+check('a teacher can switch the two sections on for a new plan', () => {
+  const f = resolveLessonFormat({
+    pageBudget: '2',
+    sections: { ...newPlanSections('2'), remedialWork: true, extensionActivity: true },
+  })
+  assert.equal(f.sections.remedialWork, true)
+  assert.equal(f.sections.extensionActivity, true)
 })
 check('an explicit toggle beats the budget default', () => {
   const f = resolveLessonFormat({ pageBudget: '1', sections: { rationale: true } })
@@ -265,8 +300,9 @@ console.log('\npersisted preferences')
 check('only the raw choices are stored', () => {
   const stored = toStoredPreferences(resolveLessonFormat({ pageBudget: '1', marginMm: 7 }))
   assert.deepEqual(Object.keys(stored).sort(), [
-    'density', 'environmentDisplay', 'headerStyle', 'marginMm', 'ministryLine', 'pageBudget', 'sections', 'writingStyle',
+    'density', 'environmentDisplay', 'headerStyle', 'marginMm', 'ministryLine', 'pageBudget', 'sections', 'sectionsVersion', 'writingStyle',
   ])
+  assert.equal(stored.sectionsVersion, SECTIONS_PREFERENCE_VERSION)
   assert.equal(stored.pageBudget, '1')
   assert.equal(stored.marginMm, 7)
   assert.equal(stored.ministryLine, '')

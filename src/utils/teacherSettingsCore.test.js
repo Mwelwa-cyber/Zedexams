@@ -109,6 +109,23 @@ console.log('\nnormalizeTeacherPreferences')
   assert(normalizeAiPreferences({ teachingLanguage: 'french' }).teachingLanguage === 'english', 'unknown language → english')
   assert(normalizeCurriculumDefaults({ curriculum: 'ib' }).curriculum === 'cbc', 'unknown curriculum → cbc')
   assert(normalizeAdvancedPreferences({ defaultDownloadFormat: 'xls' }).defaultDownloadFormat === 'pdf', 'unknown format → pdf')
+
+  // Remedial work and Extension activity are opt-in for new plans. A format
+  // remembered before that change holds `true` for both only because they were
+  // on by default, so it must not switch them on.
+  assert(blank.lessonPlanFormat.sections.remedialWork === false, 'no remembered format → remedial work off')
+  assert(blank.lessonPlanFormat.sections.extensionActivity === false, 'no remembered format → extension activity off')
+  assert(blank.lessonPlanFormat.sections.lessonEvaluation === true, 'no remembered format → lesson evaluation stays on')
+  const old = normalizeTeacherPreferences({
+    lessonPlanFormat: { pageBudget: '2', sections: { remedialWork: true, extensionActivity: true, rationale: false } },
+  }).lessonPlanFormat
+  assert(old.sections.remedialWork === false, 'format remembered before the change → remedial work off')
+  assert(old.sections.extensionActivity === false, 'format remembered before the change → extension activity off')
+  assert(old.sections.rationale === false, 'format remembered before the change keeps its other choices')
+  assert(old.pageBudget === '2', 'format remembered before the change keeps its page budget')
+  const chosen = normalizeTeacherPreferences({ lessonPlanFormat: { ...old, sections: { ...old.sections, remedialWork: true } } }).lessonPlanFormat
+  assert(chosen.sections.remedialWork === true, 'a choice made after the change is remembered')
+  assert(chosen.sections.extensionActivity === false, 'the section the teacher left off stays off')
 }
 
 console.log('\nnormalizeTimetable')

@@ -147,15 +147,14 @@ assert.match(
 )
 
 // 3. The progression table: bordered, four columns, STAGES first, ASSESSMENT
-//    (not ASSESSMENT CRITERIA) last, and a <thead> so the paginator can repeat
-//    the header row on a continuation sheet.
+//    CRITERIA last (the Ministry template's own heading), and a <thead> so the
+//    paginator can repeat the header row on a continuation sheet.
 assert.match(html, /<div class="progression-title">LESSON PROGRESSION<\/div>/)
 assert.match(html, /<table class="lp-table official-table" border="1"/)
 assert.match(html, /<thead><tr><th[^>]*>STAGES<\/th>/)
 assert.match(html, /<th[^>]*>TEACHER'S ACTIVITIES<\/th>/)
 assert.match(html, /<th[^>]*>LEARNERS' ACTIVITIES<\/th>/)
-assert.match(html, /<th[^>]*>ASSESSMENT<\/th>/)
-assert.doesNotMatch(html, /ASSESSMENT CRITERIA/, 'the classic table says ASSESSMENT')
+assert.match(html, /<th[^>]*>ASSESSMENT CRITERIA<\/th>/, 'the classic table says ASSESSMENT CRITERIA')
 assert.match(html, /border:1px solid #000/, 'cells carry their borders inline')
 
 // The duration is a separate node from the stage name. This is the regression:

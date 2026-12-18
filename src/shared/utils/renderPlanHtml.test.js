@@ -243,6 +243,12 @@ check('switching off the homework row removes the row, not just its text', () =>
   assert.match(html, />CONCLUSION</)
 })
 
+check('the Classic progression table heads its last column ASSESSMENT CRITERIA', () => {
+  const html = render(CBC_PLAN, { format: 'classic' })
+  assert.match(html, /<th[^>]*>ASSESSMENT CRITERIA<\/th>/)
+  assert.doesNotMatch(html, /<th[^>]*>ASSESSMENT<\/th>/)
+})
+
 console.log('\n§4.6 OBC parity')
 check('an OBC plan uses the OBC column headings', () => {
   const html = renderPlanHtml(OBC_PLAN, { ...META, format: 'classic' }, 'previous')
