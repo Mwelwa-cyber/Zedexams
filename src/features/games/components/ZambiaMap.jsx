@@ -18,6 +18,14 @@
  *   "North-Western" straight through "Copperbelt". `labelSizeFor` uses the
  *   inscribed radius.
  *
+ *   AND THEN BY WHAT A CHILD CAN READ. Room-based sizes are in viewBox
+ *   units; on a 360px phone they came out at 5–9px, and at 3.5–6px in the
+ *   neighbours mode, which pulls the camera back. `layoutLabels` lifts every
+ *   name to a floor measured in real pixels, from the same rendered width
+ *   the halos use, and steps two names down together only where they would
+ *   touch. The ✓, ✗, crossing numbers, neighbour names and the town pin get
+ *   the same floor.
+ *
  *   TAPPABILITY IS IN THE MARKUP, NOT IN THE HANDLER. When a mode dims
  *   provinces (odd one out lights four and dims six), the dimmed ones get no
  *   click target, no tabIndex and no halo. Filtering them in the handler
@@ -34,7 +42,17 @@
  * the same grey and a lot of these screens get photocopied or projected.
  */
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { haloRadius, labelSizeFor, project } from '../lib/knowZambiaCore'
+import {
+  haloRadius,
+  layoutLabels,
+  markSizeFor,
+  pinLabelFor,
+  project,
+  zoneAskSizeFor,
+  zoneBox,
+  zoneLabelSizeFor,
+  zoneMarkSizeFor,
+} from '../lib/knowZambiaCore'
 
 /* The words a screen reader hears for each state. The place-the-province mode
    calls a finished province "placed" where the question modes call it
@@ -67,7 +85,11 @@ export default function ZambiaMap({
 }) {
   const svgRef = useRef(null)
   const [scale, setScale] = useState(0)
-  const viewWidth = Number(String(viewBox || '0 0 100 81.5').split(/\s+/)[2]) || 100
+  const bounds = useMemo(() => {
+    const parts = String(viewBox || '0 0 100 81.5').trim().split(/\s+/).map(Number)
+    return parts.length === 4 && parts.every(Number.isFinite) ? parts : [0, 0, 100, 81.5]
+  }, [viewBox])
+  const viewWidth = bounds[2] || 100
 
   // Measured, not assumed — and re-measured when the window changes, which is
   // what a rotated phone does.
@@ -100,6 +122,22 @@ export default function ZambiaMap({
   }, [geo, state, labels])
 
   const pinAt = pin && projection ? project(projection, pin.lon, pin.lat) : null
+  const pinLabel = pinAt ? pinLabelFor(pinAt, pin.label, { scale, bounds }) : null
+
+  // Sizes and line breaks for the names on show, from the measured width.
+  // Before the first measure `scale` is 0 and this is the room-based layout.
+  // Ten names at most, so it is simply worked out on every render. The town
+  // pin and the neighbour boxes are fixed; a name gives way to them.
+  const layout = layoutLabels(named, {
+    scale,
+    bounds,
+    marked: named
+      .filter((s) => state[s.code] === 'ok' || (state[s.code] === 'step' && order[s.code]))
+      .map((s) => s.code),
+    avoid: [pinLabel?.box, pinLabel?.dot, ...(zones || []).map(zoneBox)],
+  })
+  const markSize = markSizeFor(scale)
+  const sized = (size) => ({ fontSize: `${size.toFixed(2)}px` })
 
   return (
     <div className="lhx-kz-map">
@@ -117,6 +155,12 @@ export default function ZambiaMap({
           const st = zoneState[zone.code] || ''
           const open = !st && !!onTapZone
           const [x, y, w, h] = zone.zone
+          const cx = x + w / 2
+          const cy = y + h / 2
+          const nameSize = zoneLabelSizeFor(zone, scale)
+          const tickSize = zoneMarkSizeFor(zone, scale)
+          const askSize = zoneAskSizeFor(zone, scale)
+          const nameY = cy + 1 + (nameSize - 3.1) / 2
           return (
             <g key={`zone-${zone.code}`}>
               <rect
@@ -136,12 +180,14 @@ export default function ZambiaMap({
               </rect>
               {st === 'ok' && (
                 <>
-                  <text className="lhx-kz-zlab is-on" x={x + w / 2} y={y + h / 2 + 1}>{zone.name}</text>
-                  <text className="lhx-kz-mark" x={x + w / 2} y={y + h / 2 - 3.4}>✓</text>
+                  <text className="lhx-kz-zlab is-on" x={cx} y={nameY} style={sized(nameSize)}>{zone.name}</text>
+                  <text className="lhx-kz-mark" x={cx} y={nameY - nameSize - 1.3} style={sized(tickSize)}>✓</text>
                 </>
               )}
-              {st === 'no' && <text className="lhx-kz-mark is-wrong" x={x + w / 2} y={y + h / 2 + 1.4}>✗</text>}
-              {!st && <text className="lhx-kz-zlab" x={x + w / 2} y={y + h / 2 + 1}>?</text>}
+              {st === 'no' && (
+                <text className="lhx-kz-mark is-wrong" x={cx} y={cy + tickSize / 3} style={sized(tickSize)}>✗</text>
+              )}
+              {!st && <text className="lhx-kz-zlab" x={cx} y={cy + askSize * 0.32} style={sized(askSize)}>?</text>}
             </g>
           )
         })}
@@ -170,24 +216,29 @@ export default function ZambiaMap({
         })}
 
         {named.map((shape) => {
-          const size = labelSizeFor(shape)
+          const placed = layout[shape.code]
+          if (!placed) return null
           const st = state[shape.code]
           const muted = st === 'anchor' || st === 'live' || !st
           return (
             <g key={`label-${shape.code}`} aria-hidden="true">
               <text
-                className={`lhx-kz-label ${muted ? 'is-anchor' : ''}`}
-                x={shape.anchor[0]}
-                y={shape.anchor[1]}
-                style={{ fontSize: `${size.toFixed(2)}px` }}
+                className={['lhx-kz-label', muted && 'is-anchor', placed.over && 'is-over'].filter(Boolean).join(' ')}
+                x={placed.x}
+                y={placed.lines[0].y}
+                style={sized(placed.size)}
               >
-                {shape.name}
+                {placed.lines.length === 1
+                  ? shape.name
+                  : placed.lines.map((line) => (
+                    <tspan key={line.text} x={placed.x} y={line.y}>{line.text}</tspan>
+                  ))}
               </text>
               {st === 'ok' && (
-                <text className="lhx-kz-mark" x={shape.anchor[0]} y={shape.anchor[1] - size - 1.2}>✓</text>
+                <text className="lhx-kz-mark" x={placed.x} y={placed.markY} style={sized(markSize)}>✓</text>
               )}
               {st === 'step' && order[shape.code] && (
-                <text className="lhx-kz-mark is-step" x={shape.anchor[0]} y={shape.anchor[1] - size - 1.2}>
+                <text className="lhx-kz-mark is-step" x={placed.x} y={placed.markY} style={sized(markSize)}>
                   {order[shape.code]}
                 </text>
               )}
@@ -202,6 +253,7 @@ export default function ZambiaMap({
             aria-hidden="true"
             x={shape.anchor[0]}
             y={shape.anchor[1]}
+            style={sized(markSize)}
           >
             ✗
           </text>
@@ -210,7 +262,7 @@ export default function ZambiaMap({
         {pinAt && (
           <g className="lhx-kz-pin" aria-hidden="true">
             <circle cx={pinAt[0].toFixed(2)} cy={pinAt[1].toFixed(2)} r="1.5" />
-            <text x={pinAt[0].toFixed(2)} y={(pinAt[1] - 2.6).toFixed(2)}>{pin.label}</text>
+            <text x={pinLabel.x.toFixed(2)} y={pinLabel.y.toFixed(2)} style={sized(pinLabel.size)}>{pin.label}</text>
           </g>
         )}
 

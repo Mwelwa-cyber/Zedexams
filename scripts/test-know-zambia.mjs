@@ -23,7 +23,10 @@ import {
   distanceToEdge,
   journeyVerdict,
   journeysFor,
+  labelLinesFor,
   labelSizeFor,
+  layoutLabels,
+  markSizeFor,
   modeOf,
   neighbourSteps,
   oddRuleHolds,
@@ -37,11 +40,18 @@ import {
   haloRadius,
   hintFor,
   placeGain,
+  pinLabelFor,
   placementsIn,
   pointInPolygon,
   project,
   starsForScore,
   wavesFor,
+  zoneAskSizeFor,
+  zoneBox,
+  zoneLabelSizeFor,
+  zoneMarkSizeFor,
+  MIN_LABEL_PX,
+  MIN_MARK_PX,
 } from '../src/features/games/lib/knowZambiaCore.js'
 
 let failures = 0
@@ -359,6 +369,165 @@ test('a name is sized by the room at its anchor, not by its bounding box', () =>
     'North-Western is the case this rule exists for: its box is far wider than the room at its anchor',
   )
   assert.equal(distanceToEdge([0, 0], [[0, 1], [1, 1], [1, 0]]) > 0, true)
+})
+
+/* ── names a learner can read ──────────────────────────────────────────
+ *
+ * The map card is the page (360px on a small phone, 480px at most) less the
+ * page's 18px padding, the card's 12px margin and its 8px padding, each side.
+ * The neighbours mode shows 154 viewBox units across that same card.
+ */
+const MAP_PX = { 320: 244, 360: 284, 412: 336, 480: 404 }
+const MAIN_VIEW = [0, 0, 100, 81.5]
+const WORLD_VIEW = [-27, -23, 154, 130]
+const allShapes = PROVINCE_CODES.map((code) => geometry[code])
+const touches = (a, b) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom
+
+test('province names are readable on a phone, not just sized to fit their province', () => {
+  /* The bug: sizes were only ever in viewBox units. On a 360px phone
+     "Copperbelt" was drawn 5.4px tall and "Lusaka" 5.9px, and nothing said
+     so, because every size was inside its own clamp. */
+  const scale = MAP_PX[360] / MAIN_VIEW[2]
+  const before = Math.min(...allShapes.map((shape) => labelSizeFor(shape) * scale))
+  assert.ok(before < 6, `the case this guards: the smallest name used to be ${before.toFixed(1)}px on a 360px phone`)
+
+  const layout = layoutLabels(allShapes, { scale, bounds: MAIN_VIEW })
+  for (const shape of allShapes) {
+    const px = layout[shape.code].size * scale
+    assert.ok(px >= 10, `${shape.name} is ${px.toFixed(1)}px on a 360px phone with all ten named`)
+    assert.ok(px <= MIN_LABEL_PX + 0.01 || layout[shape.code].size === labelSizeFor(shape),
+      `${shape.name}: the floor lifts a small name, it does not enlarge one that was already readable`)
+  }
+  // One province named on its own has no neighbour to give way to.
+  for (const shape of allShapes) {
+    const alone = layoutLabels([shape], { scale, bounds: MAIN_VIEW })[shape.code]
+    assert.ok(alone.size * scale >= MIN_LABEL_PX - 0.01, `${shape.name} alone is under ${MIN_LABEL_PX}px`)
+  }
+})
+
+test('no two names touch, and no name is smaller than it used to be, at any width', () => {
+  const sets = [allShapes, ...(ZAMBIA_FACTS.oddOneOut || []).map((set) => (set.set || set.provinces || []).map((code) => geometry[code]).filter(Boolean))]
+  for (const [view, bounds] of [['main', MAIN_VIEW], ['neighbours', WORLD_VIEW]]) {
+    for (const [phone, px] of Object.entries(MAP_PX)) {
+      const scale = px / bounds[2]
+      for (const shapes of sets) {
+        if (shapes.length < 2) continue
+        for (const marked of [[], shapes.map((s) => s.code)]) {
+          const layout = layoutLabels(shapes, { scale, bounds, marked })
+          for (const shape of shapes) {
+            const placed = layout[shape.code]
+            assert.ok(placed.size >= labelSizeFor(shape) - 1e-9, `${view} ${phone}px: ${shape.name} shrank below its room-based size`)
+            assert.ok(placed.box.left >= bounds[0] - 1e-9 && placed.box.right <= bounds[0] + bounds[2] + 1e-9,
+              `${view} ${phone}px: ${shape.name} runs off the side of the map`)
+          }
+          for (let i = 0; i < shapes.length; i += 1) {
+            for (let j = i + 1; j < shapes.length; j += 1) {
+              const a = layout[shapes[i].code]
+              const b = layout[shapes[j].code]
+              const hit = [a.box, a.markBox].some((one) => [b.box, b.markBox].some((other) => one && other && touches(one, other)))
+              assert.ok(!hit, `${view} ${phone}px${marked.length ? ' with ticks' : ''}: ${shapes[i].name} prints over ${shapes[j].name}`)
+            }
+          }
+        }
+      }
+    }
+  }
+})
+
+test('before the map is measured the layout is the old one, exactly', () => {
+  /* scale 0 is the first render and every jsdom test. One line per name, at
+     the room-based size, with the ✓ where it always was. */
+  for (const scale of [0, undefined, NaN, -3]) {
+    const layout = layoutLabels(allShapes, { scale, bounds: MAIN_VIEW, marked: ['lu'] })
+    for (const shape of allShapes) {
+      const placed = layout[shape.code]
+      const size = labelSizeFor(shape)
+      assert.equal(placed.size, size)
+      assert.deepEqual(placed.lines, [{ text: shape.name, y: shape.anchor[1] }])
+      assert.equal(placed.markY, shape.anchor[1] - size - 1.2)
+      assert.equal(placed.over, false)
+    }
+  }
+  assert.equal(markSizeFor(0), 4.2)
+  assert.equal(zoneLabelSizeFor(ZAMBIA_FACTS.neighbours[0], 0), 3.1)
+  assert.equal(zoneAskSizeFor(ZAMBIA_FACTS.neighbours[0], 0), 3.1)
+  assert.equal(zoneMarkSizeFor(ZAMBIA_FACTS.neighbours[0], 0), 4.2)
+})
+
+test('North-Western breaks after its hyphen, and nothing else breaks', () => {
+  assert.deepEqual(labelLinesFor('North-Western'), ['North-', 'Western'])
+  for (const shape of allShapes) {
+    if (shape.code !== 'nw') assert.deepEqual(labelLinesFor(shape.name), [shape.name])
+  }
+  assert.deepEqual(labelLinesFor('-odd'), ['-odd'])
+  assert.deepEqual(labelLinesFor('odd-'), ['odd-'])
+  assert.deepEqual(labelLinesFor(''), [''])
+  const scale = MAP_PX[360] / MAIN_VIEW[2]
+  const nw = layoutLabels(allShapes, { scale, bounds: MAIN_VIEW }).nw
+  assert.equal(nw.lines.length, 2, 'on a phone the longest name takes two lines so Copperbelt beside it can be read')
+  assert.ok(nw.lines[0].y < geometry.nw.anchor[1] && nw.lines[1].y > geometry.nw.anchor[1], 'the two lines sit either side of the anchor')
+})
+
+test('a name wider than its province is flagged, so it is drawn to read on any ground', () => {
+  /* White-on-green stops at the province border; past it the letters are on
+     a pale neighbour or on the white card. `over` is what switches the map
+     to ink with a white outline. */
+  const scale = MAP_PX[360] / MAIN_VIEW[2]
+  const layout = layoutLabels(allShapes, { scale, bounds: MAIN_VIEW })
+  assert.equal(layout.cb.over, true, 'Copperbelt at a readable size is wider than Copperbelt')
+  assert.equal(layout.lu.over, true, 'so is Lusaka')
+  assert.equal(layout.we.over, false, 'Western has the room and keeps its plain style')
+})
+
+test('the neighbours view is readable too: names, ticks and question marks', () => {
+  /* That mode pulls the camera back to 154 units, so everything on it was
+     drawn at about 60% of the size the other modes got. */
+  const scale = MAP_PX[360] / WORLD_VIEW[2]
+  const zones = ZAMBIA_FACTS.neighbours
+  const layout = layoutLabels(allShapes, { scale, bounds: WORLD_VIEW, avoid: zones.map(zoneBox) })
+  const before = Math.min(...allShapes.map((shape) => labelSizeFor(shape) * scale))
+  const after = Math.min(...allShapes.map((shape) => layout[shape.code].size * scale))
+  assert.ok(before < 4 && after >= 6.5, `the smallest province name went from ${before.toFixed(1)}px to ${after.toFixed(1)}px`)
+  for (const shape of allShapes) {
+    for (const zone of zones) {
+      assert.ok(!touches(layout[shape.code].box, zoneBox(zone)), `${shape.name} prints over the ${zone.name} box`)
+    }
+  }
+  assert.ok(Math.abs(markSizeFor(scale) * scale - MIN_MARK_PX) < 0.01, 'a ✓ or ✗ is 12px on screen')
+  for (const zone of zones) {
+    const size = zoneLabelSizeFor(zone, scale)
+    const [, , w, h] = zone.zone
+    assert.ok(size >= 3.1, `${zone.name}: never smaller than it was`)
+    assert.ok(size * scale > 3.1 * scale + 0.5, `${zone.name}: its name did not grow`)
+    assert.ok(zone.name.length * 0.62 * size <= w - 2 + 1e-9, `${zone.name}: its name is wider than its box, and it is white on the box's green`)
+    const tick = zoneMarkSizeFor(zone, scale)
+    assert.ok(size + 1.3 + tick * 0.78 + 0.22 * size <= h, `${zone.name}: the ✓ and the name do not both fit the box`)
+    assert.ok(zoneAskSizeFor(zone, scale) * scale >= 11.9, `${zone.name}: its "?" is under 12px`)
+  }
+})
+
+test('a town name stays on the map, and the province name gives way to it', () => {
+  for (const px of Object.values(MAP_PX)) {
+    const scale = px / MAIN_VIEW[2]
+    for (const capital of capitalSteps(ZAMBIA_FACTS)) {
+      const at = project(ZAMBIA_PROVINCES_GEO.projection, capital.lon, capital.lat)
+      const pin = pinLabelFor(at, capital.town, { scale, bounds: MAIN_VIEW })
+      assert.ok(Math.abs(pin.size * scale - MIN_LABEL_PX) < 0.01 || pin.size === 3.1, `${capital.town}: wrong size`)
+      assert.ok(pin.box.left >= -1e-9 && pin.box.right <= 100 + 1e-9, `${capital.town} is cut off at ${px}px`)
+      assert.equal(pin.y, at[1] - 2.6)
+      const shape = geometry[capital.answer]
+      const placed = layoutLabels([shape], { scale, bounds: MAIN_VIEW, marked: [shape.code], avoid: [pin.box, pin.dot] })[shape.code]
+      assert.ok(placed.size >= labelSizeFor(shape), `${shape.name}: smaller than before beside ${capital.town}`)
+      const clear = ![pin.box, pin.dot].some((fixed) => touches(placed.box, fixed))
+      assert.ok(clear || placed.size === labelSizeFor(shape),
+        `${shape.name}: still over ${capital.town}'s pin, yet larger than the old layout made it`)
+    }
+  }
+  // Chipata is the town nearest an edge: its name slides in rather than clipping.
+  const chipata = capitalSteps(ZAMBIA_FACTS).find((c) => c.town === 'Chipata')
+  const at = project(ZAMBIA_PROVINCES_GEO.projection, chipata.lon, chipata.lat)
+  assert.ok(pinLabelFor(at, 'Chipata', { scale: 2.44, bounds: MAIN_VIEW }).x < at[0], 'Chipata slides left on a 320px phone')
+  assert.equal(pinLabelFor(at, 'Chipata').x, at[0], 'and stays put when unmeasured')
 })
 
 test('the emphasis in a question is parsed, never injected', () => {

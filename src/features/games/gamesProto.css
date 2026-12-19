@@ -999,6 +999,11 @@
   paint-order: stroke; stroke: rgba(0, 0, 0, .18); stroke-width: .35;
 }
 .lhx-kz-label.is-anchor { fill: #333a58; stroke: rgba(255, 255, 255, .7); }
+/* A name lifted to a readable size can be wider than its province. Part of it
+   then lies on a neighbour or on the white card, where white letters vanish,
+   so it is drawn the way the town pin's name is: ink, with a white outline
+   that reads on green, on blue, on the pale provinces and on white alike. */
+.lhx-kz-label.is-over { fill: #1b2140; stroke: #fff; stroke-width: 1; stroke-linejoin: round; }
 .lhx-kz-mark {
   font-size: 4.2px; font-weight: 900; text-anchor: middle; pointer-events: none;
   fill: #fff; paint-order: stroke; stroke: rgba(0, 0, 0, .25); stroke-width: .9;
