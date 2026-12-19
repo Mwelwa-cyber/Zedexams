@@ -303,3 +303,86 @@ describe('PaperBlocks — rich paper text', () => {
     expect(container.querySelector('.sv-qbody').innerHTML).toBe(block.textHtml)
   })
 })
+
+// Header designs A, B and D (utils/paperHeaderDesign.js). The print window
+// writes them as an HTML string from a small tree; the preview walks the same
+// tree into elements. These hold the two together, and hold the current header
+// exactly where it was for every paper that never chose a design.
+describe('PaperBlocks — header designs', () => {
+  afterEach(cleanup)
+
+  const paper = {
+    schoolName: 'Kabulonga Primary', motto: 'Learn and serve', subject: 'Integrated Science', grade: '4',
+    assessmentType: 'end_of_term', term: '1', year: 2026, duration: 60,
+    showNameField: true, showDateField: true, showClassField: true, showMarksField: true,
+  }
+  const questions = [{ id: 'q1', order: 1, type: 'short_answer', marks: 5, text: 'Name a planet.' }]
+  const renderTop = (extra = {}) => {
+    const blocks = buildAssessmentDocument({ ...paper, ...extra }, questions).blocks
+    const top = blocks.filter((b) => b.kind === 'header' || b.kind === 'learnerFields')
+    return render(<>{top.map((block) => <PaperBlock key={block.kind} block={block} />)}</>)
+  }
+
+  it('draws the current header, untouched, for a paper that chose no design', () => {
+    const { container } = renderTop()
+    expect(container.querySelector('.sv-paper-banner')).toBeTruthy()
+    expect(container.querySelector('.sv-paper-name-row')).toBeTruthy()
+    expect(container.querySelector('.phd')).toBeNull()
+    expect(container.querySelector('style')).toBeNull()
+  })
+
+  it('draws design A between ruled lines and keeps the standard name line', () => {
+    const { container } = renderTop({ headerStyle: { design: 'classic' } })
+    expect(container.querySelector('.sv-paper-banner')).toBeNull()
+    expect(container.querySelector('.phd.phd-d-classic.phd-a-centre .phd-band .phd-school'))
+      .toHaveTextContent('KABULONGA PRIMARY')
+    expect(container.querySelector('.sv-paper-name-row')).toBeTruthy()
+    // The stylesheet travels with the block that needs it.
+    expect(container.querySelector('style').textContent).toContain('.phd-d-classic .phd-band')
+  })
+
+  it('draws design B from the same tree the print window writes', () => {
+    const { container } = renderTop({ headerStyle: { design: 'badge' } })
+    expect(container.querySelector('.phd.phd-d-badge .phd-time')).toHaveTextContent('TIME: 60 MINUTES')
+    // The name line is the boxed row, not the standard rows as well.
+    expect(container.querySelectorAll('.phd-fields-boxed .phd-cell')).toHaveLength(4)
+    expect(container.querySelector('.sv-paper-name-row')).toBeNull()
+    expect(container.querySelector('.sv-paper-total-marks')).toBeNull()
+    // Same markup in both renderers: what the teacher previews is what prints.
+    const printed = buildPrintableHtml({ ...paper, headerStyle: { design: 'badge' } }, questions, 'paper')
+    expect(printed).toContain(container.querySelector('.phd-id').outerHTML)
+    expect(printed).toContain(container.querySelector('.phd-rule-row').outerHTML)
+    for (const cell of container.querySelectorAll('.phd-cell-label')) {
+      expect(printed).toContain(cell.outerHTML)
+    }
+  })
+
+  it('draws design D with the marks in a box beside the title, and no second marks line', () => {
+    const { container } = renderTop({ headerStyle: { design: 'bold' } })
+    expect(container.querySelector('.phd-d-bold .phd-subject')).toHaveTextContent('Integrated Science')
+    expect(container.querySelector('.phd-marks-box .phd-marks-total')).toHaveTextContent('/ 5')
+    expect(container.querySelectorAll('.phd-fields-lines .phd-f-line')).toHaveLength(3)
+    // The marks are in the header's box, so the name line has no marks of its
+    // own and the standard "TOTAL MARKS" line is not drawn as well.
+    expect(container.querySelector('.phd-fields')).not.toHaveTextContent(/marks/i)
+    expect(container.querySelector('.sv-paper-total-marks')).toBeNull()
+  })
+
+  it('draws no name line at all when a design owns it and every field is off', () => {
+    const { container } = renderTop({
+      headerStyle: { design: 'badge' },
+      showNameField: false, showDateField: false, showClassField: false, showMarksField: false,
+    })
+    expect(container.querySelector('.phd-d-badge')).toBeTruthy()
+    expect(container.querySelector('.phd-fields')).toBeNull()
+    expect(container.querySelector('.sv-paper-name-row')).toBeNull()
+  })
+
+  it('shows the badge when the paper has one, and leaves it off when the header says so', () => {
+    const withBadge = renderTop({ schoolLogoUrl: 'https://example.test/badge.png', headerStyle: { design: 'badge' } })
+    expect(withBadge.container.querySelector('img.phd-logo')).toHaveAttribute('src', 'https://example.test/badge.png')
+    cleanup()
+    const off = renderTop({ schoolLogoUrl: 'https://example.test/badge.png', headerStyle: { design: 'badge', showBadge: false } })
+    expect(off.container.querySelector('img')).toBeNull()
+  })
+})

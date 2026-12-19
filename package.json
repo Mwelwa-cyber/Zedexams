@@ -294,6 +294,7 @@
     "test:paper-health": "node src/features/assessmentStudio/lib/paperHealth.test.js",
     "test:paper-progress": "node src/features/assessmentStudio/lib/paperProgress.test.js",
     "test:next-question": "node src/features/assessmentStudio/lib/nextQuestion.test.js",
+    "test:paper-header-design": "node src/utils/paperHeaderDesign.test.js",
     "test:answer-key-balance": "node src/features/assessmentStudio/lib/answerKeyBalance.test.js",
     "test:topic-spread": "node src/features/assessmentStudio/lib/topicSpread.test.js",
     "test:paper-footer": "node src/features/assessmentStudio/lib/paperFooter.test.js",

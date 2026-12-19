@@ -29,6 +29,8 @@ import { PAGE_SIZES, MARGIN_PRESETS, FONT_FAMILIES, BODY_SIZE_PT } from '../../.
 import { isEarlyYearsLevel } from '../../../config/earlyYearsPrint.js'
 import { GRADE_NUMBER_STYLES, LEARNER_NAME_LABELS } from '../../../utils/paperMetadata'
 import { paperHeaderSummarySegments } from '../lib/assessmentHeaderSummary'
+import { headerDesignLabel } from '../../../utils/paperHeaderDesign'
+import '../styles/headerDesign.css'
 import { MoreHorizontal } from 'lucide-react'
 import ActionMenu from '../../../shared/components/ActionMenu'
 import ConfirmDialog from '../../../shared/components/ConfirmDialog'
@@ -196,6 +198,9 @@ export function HeaderBlock({
   // 'summary' — the one-line card
   // 'drawer'  — the card, with the full form over it
   mode = 'form', onOpenHeader, onCloseHeader, timingNote,
+  // Opens the header design chooser (HeaderDesignSlide). Optional: a caller
+  // that does not pass it simply shows no row for it.
+  onOpenHeaderDesign,
 }) {
   const docInputRef = useRef(null)
   const earlyYears = isEarlyYearsLevel(form.grade)
@@ -598,6 +603,20 @@ export function HeaderBlock({
       <div className="sv-import-row-hint" style={{ display: 'block', marginTop: 6 }}>
         Saved in your library as <strong>{(form.title || '').trim() || buildTitleFromForm(form)}</strong>
       </div>
+
+      {/* The look of the header at the top of page 1. The card above shows the
+          WORDS; this picks the design they are printed in. */}
+      {onOpenHeaderDesign && (
+        <div className="sv-hd-entry">
+          <div className="sv-hd-entry-text">
+            <span className="sv-hd-entry-label">Header design</span>
+            <strong>{headerDesignLabel(form.headerDesign)}</strong>
+          </div>
+          <button type="button" className="sv-btn sv-btn-outline sv-btn-sm" onClick={onOpenHeaderDesign}>
+            <Icon name="header" size={13} /> Change header design
+          </button>
+        </div>
+      )}
 
       <div className="sv-import-row">
         <span className="sv-import-row-hint">

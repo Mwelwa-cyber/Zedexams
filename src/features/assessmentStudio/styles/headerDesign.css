@@ -1,0 +1,272 @@
+/* ==================================================================
+ * Header design — the chooser and the Edit header step
+ * (components/HeaderDesignSlide.jsx), and the row in the paper details
+ * form that opens it (HeaderBlock in components/AssessmentBlocks.jsx).
+ *
+ * This file styles the STUDIO'S controls only. How a design is drawn on
+ * the paper is `HEADER_DESIGN_CSS` in src/utils/paperHeaderDesign.js —
+ * one string the preview and the print window share — and none of it is
+ * here, so nothing in this file can change a printed page.
+ * ================================================================== */
+
+/* ---- The row in the paper details form ---- */
+.studio-v2 .sv-hd-entry {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--sv-s2) var(--sv-s3);
+  margin-top: var(--sv-s3);
+  padding: var(--sv-s3);
+  background: var(--sv-tinted);
+  border: 1px solid var(--sv-border);
+  border-radius: var(--sv-r);
+}
+.studio-v2 .sv-hd-entry-text {
+  flex: 1 1 160px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 13.5px;
+}
+.studio-v2 .sv-hd-entry-label {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--sv-muted);
+}
+.studio-v2 .sv-hd-entry .sv-btn { min-height: 44px; }
+
+/* ---- The design cards ---- */
+.studio-v2 .sv-hd-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sv-s3);
+}
+.studio-v2 .sv-hd-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sv-s2);
+  padding: var(--sv-s3);
+  background: var(--sv-paper);
+  border: 2px solid var(--sv-border);
+  border-radius: 14px;
+  cursor: pointer;
+}
+.studio-v2 .sv-hd-card.on { border-color: var(--sv-primary); }
+.studio-v2 .sv-hd-card:focus-within {
+  outline: 2px solid var(--sv-primary);
+  outline-offset: 2px;
+}
+.studio-v2 .sv-hd-card-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  /* The whole card is the label, so the tap target is the card; this keeps
+     the row itself a comfortable height for a thumb on its own. */
+  min-height: 44px;
+}
+.studio-v2 .sv-hd-card-head input[type='radio'] {
+  width: 22px;
+  height: 22px;
+  margin: 1px 0 0;
+  flex: none;
+  accent-color: var(--sv-primary);
+}
+.studio-v2 .sv-hd-card-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 14.5px;
+  line-height: 1.35;
+}
+.studio-v2 .sv-hd-card-text small {
+  font-size: 12.5px;
+  color: var(--sv-muted);
+}
+
+/* ---- The thumbnail: a real sheet, scaled ----
+   The box is as wide as its container; the sheet inside is a full A4 width
+   and is scaled (in HeaderDesignSlide) to fill the box exactly. The box's
+   height crops the page a little way below the header. */
+.studio-v2 .sv-hd-thumb {
+  width: 100%;
+  overflow: hidden;
+  background: #ffffff;
+  border-radius: 2px;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.28), 0 4px 12px rgba(0, 0, 0, 0.14);
+}
+.studio-v2 .sv-hd-thumb-sheet,
+.sv-hd-thumb .sv-hd-thumb-sheet {
+  width: 210mm;
+  padding: 12mm 20mm 0;
+  transform-origin: top left;
+  /* The paper's default body type, so a design that inherits the body font
+     (the current header's name line, design A) is drawn as it prints. */
+  font-family: 'Times New Roman', 'Liberation Serif', serif;
+  font-size: 11.5pt;
+  line-height: 1.45;
+  box-shadow: none;
+  overflow: visible;
+  /* A picture of the page, not a part of the form. */
+  pointer-events: none;
+  user-select: none;
+}
+
+/* ---- Edit header ---- */
+.studio-v2 .sv-hd-preview {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sv-s2);
+  padding: var(--sv-s3);
+  margin-bottom: var(--sv-s2);
+  background: var(--sv-canvas-2);
+  border-radius: var(--sv-r);
+}
+.studio-v2 .sv-hd-preview-label {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--sv-muted);
+}
+.studio-v2 .sv-hd-fields {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sv-s3);
+}
+.studio-v2 .sv-hd-note {
+  margin: var(--sv-s2) 0 0;
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: var(--sv-muted);
+}
+.studio-v2 .sv-hd-fields .sv-hd-note { margin-top: 0; }
+
+.studio-v2 .sv-hd-badge-row {
+  display: flex;
+  align-items: center;
+  gap: var(--sv-s3);
+}
+.studio-v2 .sv-hd-badge-thumb,
+.studio-v2 .sv-hd-badge-empty {
+  width: 56px;
+  height: 56px;
+  flex: none;
+  border-radius: 8px;
+}
+.studio-v2 .sv-hd-badge-thumb {
+  object-fit: contain;
+  background: #ffffff;
+  border: 1px solid var(--sv-border);
+}
+.studio-v2 .sv-hd-badge-empty {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1.5px dashed var(--sv-border-strong);
+  font-size: 11px;
+  color: var(--sv-muted);
+}
+.studio-v2 .sv-hd-badge-text {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 1.45;
+  color: var(--sv-muted);
+}
+.studio-v2 .sv-hd-badge-text p { margin: 0 0 var(--sv-s2); }
+.studio-v2 .sv-hd-badge-text a { color: var(--sv-primary); font-weight: 600; }
+.studio-v2 .sv-hd-badge-text .sv-btn { min-height: 44px; }
+.studio-v2 .sv-hd-check {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  font-size: 14px;
+  cursor: pointer;
+}
+.studio-v2 .sv-hd-check input {
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  flex: none;
+  accent-color: var(--sv-primary);
+}
+
+/* The two lines the header takes from the paper details: shown, not typed. */
+.studio-v2 .sv-hd-fixed {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sv-s2);
+  margin: 0;
+  padding: var(--sv-s3);
+  background: var(--sv-tinted);
+  border-radius: var(--sv-r);
+}
+.studio-v2 .sv-hd-fixed div { display: flex; flex-direction: column; gap: 2px; }
+.studio-v2 .sv-hd-fixed dt {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--sv-muted);
+}
+.studio-v2 .sv-hd-fixed dd {
+  margin: 0;
+  font-size: 13.5px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.studio-v2 .sv-hd-look-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--sv-s2) var(--sv-s3);
+}
+.studio-v2 .sv-hd-look-label { font-size: 13.5px; font-weight: 600; }
+.studio-v2 .sv-hd-look-row .sv-seg-btn {
+  min-height: 40px;
+  padding: 4px 16px;
+  font-size: 13px;
+}
+.studio-v2 .sv-hd-swatches { display: flex; gap: 6px; }
+.studio-v2 .sv-hd-swatch {
+  width: 44px;
+  height: 44px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  padding: 0;
+  background: transparent;
+  border: 2px solid transparent;
+  border-radius: 99px;
+  cursor: pointer;
+}
+.studio-v2 .sv-hd-swatch.on { border-color: var(--sv-text); }
+.studio-v2 .sv-hd-swatch:focus-visible {
+  outline: 2px solid var(--sv-primary);
+  outline-offset: 2px;
+}
+.studio-v2 .sv-hd-swatch-dot {
+  width: 28px;
+  height: 28px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 99px;
+  border: 1px solid rgba(255, 255, 255, 0.4);
+  color: #ffffff;
+}
+
+/* ---- The slide's footer: the main action takes the spare width ---- */
+.studio-v2 .sv-hd-slide .sv-slideover-foot .sv-btn { min-height: 44px; }
+.studio-v2 .sv-hd-slide .sv-slideover-foot .sv-hd-main {
+  flex: 1;
+  justify-content: center;
+}

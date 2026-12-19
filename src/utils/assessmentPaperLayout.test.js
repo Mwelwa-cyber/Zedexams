@@ -8,7 +8,7 @@
  * Run: node src/utils/assessmentPaperLayout.test.js
  */
 
-import { computeSmartWarnings, buildPaperLayout } from './assessmentPaperLayout.js'
+import { computeSmartWarnings, buildPaperLayout, buildPaperHeadBlocks } from './assessmentPaperLayout.js'
 import { latexToReadableText } from './quizRichText.js'
 
 let failures = 0
@@ -426,6 +426,58 @@ console.log('\nbuildPaperLayout — a Tiptap stem is readable, never raw JSON')
     }
     assert(!block.text.includes('[object Object]'), `${label} stem — never stringified to [object Object]`)
   }
+}
+
+console.log('\nbuildPaperLayout — header designs (paperHeaderDesign.js)')
+{
+  const paper = {
+    schoolName: 'Kabulonga Primary', schoolLogoUrl: 'https://example.test/badge.png',
+    subject: 'Integrated Science', grade: '4', assessmentType: 'end_of_term', term: '1', year: 2026,
+    duration: 60,
+  }
+  const qs = [{ id: 'q1', order: 1, type: 'short_answer', text: 'Name a planet.', marks: 5 }]
+  const find = (blocks, kind) => blocks.find((b) => b.kind === kind)
+
+  // The promise the visual gate rests on: a paper that never chose a design
+  // carries NO design on either block, so every renderer takes its old path.
+  const plain = buildPaperLayout(paper, qs)
+  assert(!('design' in find(plain, 'header')), 'no headerStyle → the header block has no design key')
+  assert(!('design' in find(plain, 'learnerFields')), 'no headerStyle → the learner block has no design key')
+  assert(Object.keys(find(plain, 'header')).join(',')
+    === 'kind,schoolName,schoolLogoUrl,motto,address,emisNumber,title,subject,paperName,mode',
+  'the default header block has exactly the fields it has always had')
+  const current = buildPaperLayout({ ...paper, headerStyle: { design: 'current', accent: 'navy', titleAlign: 'left' } }, qs)
+  assert(!('design' in find(current, 'header')), 'design "current" is not a design, whatever else is set')
+  assert(find(plain, 'header').schoolLogoUrl === paper.schoolLogoUrl, 'the badge shows by default')
+
+  const hidden = buildPaperLayout({ ...paper, headerStyle: { showBadge: false } }, qs)
+  assert(find(hidden, 'header').schoolLogoUrl === '', 'showBadge: false leaves the badge off the header')
+
+  const classic = buildPaperLayout({ ...paper, headerStyle: { design: 'classic', accent: 'maroon' } }, qs)
+  assert(find(classic, 'header').design.id === 'classic', 'design A reaches the header block')
+  assert(find(classic, 'header').design.accent === '#7A1F2B', 'the accent arrives as a colour')
+  assert(find(classic, 'header').design.titleAlign === 'centre', 'design A centres the title by default')
+  assert(find(classic, 'header').design.marksBox === null, 'design A has no marks box')
+  assert(!('design' in find(classic, 'learnerFields')), 'design A leaves the standard name line alone')
+
+  const badge = buildPaperLayout({ ...paper, headerStyle: { design: 'badge' } }, qs)
+  assert(find(badge, 'header').design.durationMinutes === 60, 'the duration reaches the header for the time line')
+  assert(find(badge, 'learnerFields').design.id === 'badge', 'design B draws the name line itself')
+  assert(find(badge, 'header').design.marksBox === null, 'design B keeps the marks in the boxed row')
+
+  const bold = buildPaperLayout({ ...paper, headerStyle: { design: 'bold' } }, qs)
+  assert(find(bold, 'header').design.titleAlign === 'left', 'design D is left-aligned by default')
+  assert(find(bold, 'header').design.subjectLabel === 'Integrated Science', 'design D keeps the subject as typed')
+  assert(find(bold, 'header').subject === 'INTEGRATED SCIENCE', 'the header subject itself is unchanged')
+  assert(find(bold, 'header').design.marksBox.total === 5, 'design D takes the paper total into its marks box')
+  assert(find(bold, 'header').design.marksBox.label === 'Total marks', 'with the paper\'s own marks label')
+  const boldNoMarks = buildPaperLayout({ ...paper, showMarksField: false, headerStyle: { design: 'bold' } }, qs)
+  assert(find(boldNoMarks, 'header').design.marksBox === null, 'no marks field → no marks box')
+
+  // The chooser draws its thumbnails from the same two blocks.
+  const [headBlock, learnerBlock] = buildPaperHeadBlocks({ ...paper, headerStyle: { design: 'bold' } }, { totalMarks: 5 })
+  assert(JSON.stringify(headBlock) === JSON.stringify(find(bold, 'header')), 'buildPaperHeadBlocks returns the header block the paper gets')
+  assert(JSON.stringify(learnerBlock) === JSON.stringify(find(bold, 'learnerFields')), '…and the same learner block')
 }
 
 if (failures > 0) {

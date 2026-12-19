@@ -158,6 +158,8 @@ import {
   EditorSlide,
   PasteImportSlide,
 } from '../components/AssessmentSlideOvers'
+import { HeaderDesignSlide } from '../components/HeaderDesignSlide'
+import { headerFormFields, headerStyleFromForm } from '../../../utils/paperHeaderDesign'
 import { estimatePaperMinutes } from '../../../utils/assessmentTiming'
 import { normalizeSubject } from '../../../config/curriculum'
 import { shouldBlockHydration } from '../lib/assessmentLoadGuard'
@@ -354,6 +356,11 @@ function mapAssessmentToForm(a = {}) {
   // A footer the teacher typed comes back; a generated one keeps following
   // the paper's own fields.
   Object.assign(out, footerFormFields(a))
+  // The header design and its settings. Always set, unlike the optional keys
+  // above: a paper saved before designs existed has no `headerStyle` and must
+  // open on the current header, not inherit the design of whichever paper the
+  // studio had open before it.
+  Object.assign(out, headerFormFields(a))
   copy('mode')
   copy('importStatus')
   copy('sourceFileName')
@@ -468,6 +475,12 @@ function makeDefaultForm() {
     // '' = the automatic footer code (buildFooterCode). Anything typed here is
     // printed instead and saved as the teacher's own (paperFooter.js).
     customFooterCode: '',
+    // The header at the top of page 1 (utils/paperHeaderDesign.js). 'current'
+    // is the header the studio has always drawn, and stays the default.
+    headerDesign: 'current',          // 'current' | 'classic' (A) | 'badge' (B) | 'bold' (D)
+    headerTitleAlign: 'auto',         // 'auto' | 'left' | 'centre'
+    headerAccent: 'black',            // line colour: black | maroon | navy | green
+    headerShowBadge: true,
     // Where the block of loose / ungrouped questions sits relative to the
     // sections: the number of sections that print before it. 0 = the loose
     // questions lead the paper (the historical default); the teacher can push
@@ -534,7 +547,7 @@ export default function AssessmentStudio() {
       ? (requestedView === 'bank' ? 'bank' : 'builder')
       : (['home', 'builder', 'preview', 'marking-key', 'tos', 'bank'].includes(requestedView) ? requestedView : 'home'),
   )
-  const [slideover, setSlideover] = useState(null) // 'blocks' | 'ai' | 'editor' | null
+  const [slideover, setSlideover] = useState(null) // 'blocks' | 'ai' | 'editor' | 'header-design' | null
   const [editorTargetKey, setEditorTargetKey] = useState(null)
   const [insertAfterIndex, setInsertAfterIndex] = useState(null) // for block picker
   // Question-bank side panel. afterIndex is captured when the block picker
@@ -773,6 +786,7 @@ export default function AssessmentStudio() {
       bodySize: form.bodySize || 'auto',
     },
     optionLetterCase: form.optionLetterCase || 'auto',
+    headerStyle: headerStyleFromForm(form),
     ungroupedOrder: form.ungroupedOrder ?? 0,
     passages: serializedPreview.passages,
     pagebreaks: serializedPreview.pagebreaks,
@@ -2700,6 +2714,8 @@ export default function AssessmentStudio() {
         bodySize: form.bodySize || 'auto',
       },
       optionLetterCase: form.optionLetterCase || 'auto',
+      // The header design and its settings, as one small map beside `layout`.
+      headerStyle: headerStyleFromForm(form),
       ungroupedOrder: form.ungroupedOrder ?? 0,
       endOfPaperText: form.endOfPaperText,
       footerCode,
@@ -3794,6 +3810,7 @@ export default function AssessmentStudio() {
           headerMode={headerMode}
           onOpenHeader={() => setHeaderEditorOpen(true)}
           onCloseHeader={() => setHeaderEditorOpen(false)}
+          onOpenHeaderDesign={() => openSlide('header-design')}
           health={paperHealth}
           progress={paperProgress}
           onShowHealth={() => setHealthOpen(true)}
@@ -3866,6 +3883,18 @@ export default function AssessmentStudio() {
         onClose={closeSlide}
         onPick={handleBlockPick}
         earlyYears={isEarlyYearsLevel(form.grade)}
+      />
+      <HeaderDesignSlide
+        open={slideover === 'header-design'}
+        onClose={closeSlide}
+        form={form}
+        assessment={assessmentDoc}
+        totalMarks={totalMarks}
+        profileBadgeUrl={schoolProfile?.schoolLogoUrl || ''}
+        onApply={(changes) => {
+          setForm((current) => ({ ...current, ...changes }))
+          closeSlide()
+        }}
       />
       <AiSlide
         open={slideover === 'ai'}

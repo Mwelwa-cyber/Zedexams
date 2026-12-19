@@ -20,6 +20,9 @@ import { resolveFigureLabels, resolveAnswerKeyLabels } from '../../utils/figureL
 import { splitStatementSegments, statementLabel } from '../../utils/fillBlanks'
 import { subPartLabel, splitPartBlanks, countPartBlanks } from '../../utils/questionParts'
 import { DEFAULT_ANSWER_LINES } from '../../utils/assessmentPaperLayout'
+import {
+  HEADER_DESIGN_CSS, buildHeaderDesignTree, buildLearnerFieldsDesignTree, designDrawsLearnerFields,
+} from '../../utils/paperHeaderDesign'
 import '../../shared/styles/assessmentStudio.css'
 
 const SECTION_LETTERS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('')
@@ -132,7 +135,50 @@ export function PaperBlock({ block }) {
   }
 }
 
+/* Header designs A, B and D (utils/paperHeaderDesign.js).
+ *
+ * The print window writes these designs as an HTML string from a small tree of
+ * nodes; this walks the SAME tree into elements, and both use the same
+ * stylesheet, so the preview and the printed page cannot drift apart. The
+ * stylesheet travels with the block that needs it rather than living in
+ * assessmentStudio.css, which keeps it one string for both renderers. */
+function renderDesignNode(node, key) {
+  if (!node) return null
+  if (node.tag === 'img') {
+    return (
+      <img
+        key={key}
+        className={node.cls}
+        src={node.attrs?.src}
+        alt=""
+        crossOrigin="anonymous"
+      />
+    )
+  }
+  const Tag = node.tag === 'span' ? 'span' : 'div'
+  return (
+    <Tag key={key} className={node.cls} style={node.style}>
+      {node.text != null
+        ? node.text
+        : (node.children || []).map((child, i) => renderDesignNode(child, i))}
+    </Tag>
+  )
+}
+
+function PaperDesignTree({ tree }) {
+  return (
+    <>
+      <style>{HEADER_DESIGN_CSS}</style>
+      {renderDesignNode(tree)}
+    </>
+  )
+}
+
 function PaperHeaderBlock({ block }) {
+  // A paper that chose a design draws it; everything below is the current
+  // header, untouched, for every paper that did not.
+  const designTree = buildHeaderDesignTree(block)
+  if (designTree) return <PaperDesignTree tree={designTree} />
   // Address / EMIS share one small line under the school name; the motto sits
   // in italics below it. All are optional (Teacher Settings → My School).
   const addressLine = [block.address, block.emisNumber ? `EMIS: ${block.emisNumber}` : '']
@@ -177,6 +223,12 @@ function PaperLearnerFieldsBlock({ block }) {
   // here before, so a block built without labels is unchanged.
   const labels = block.labels || {}
   const label = (key, fallback) => String(labels[key] || fallback).toUpperCase()
+  // Designs B and D draw the name line themselves. With every field switched
+  // off the tree is null and nothing is drawn — not the standard rows.
+  if (block.design && designDrawsLearnerFields(block.design.id)) {
+    const designTree = buildLearnerFieldsDesignTree(block)
+    return designTree ? <PaperDesignTree tree={designTree} /> : null
+  }
   return (
     <>
       {(block.name || block.date) && (

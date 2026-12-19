@@ -20,6 +20,10 @@ import { resolveFigureLabels, resolveAnswerKeyLabels } from './figureLabelLayout
 import { resolveImageWidthPercent } from './imageWidth.js'
 import { FOOTER_MM, FOOTER_RESERVE_MM } from '../config/paperPageGeometry.js'
 import { buildAssessmentDocument } from './assessmentDocument.js'
+import {
+  HEADER_DESIGN_CSS, buildHeaderDesignTree, buildLearnerFieldsDesignTree,
+  designDrawsLearnerFields, headerTreeToHtml,
+} from './paperHeaderDesign.js'
 
 const SECTION_LETTERS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('')
 // The letter printed before answer choice `i` — lower case on a paper whose
@@ -133,13 +137,17 @@ export function buildPrintableHtml(assessment, questions, mode, { attribution = 
   const docTitle = mode === 'scheme'
     ? `${assessment.title || 'Marking Key'} — Marking Key`
     : (assessment.title || 'Assessment')
+  // The stylesheet for header designs A, B and D is added only for a paper that
+  // chose one, so a paper on the current header gets the same document, byte
+  // for byte, that it got before designs existed.
+  const designCss = blocks.some((b) => b && b.design) ? HEADER_DESIGN_CSS : ''
 
   return `<!DOCTYPE html>
 <html>
 <head>
   <meta charset="utf-8">
   <title>${escapeHtml(docTitle)}</title>
-  <style>${documentCss(layout)}${PRINT_CSS}</style>
+  <style>${documentCss(layout)}${PRINT_CSS}${designCss}</style>
 </head>
 <body>
 ${attribution ? attributionHtml() : ''}
@@ -883,6 +891,10 @@ function renderBlock(block) {
 }
 
 function renderHeader(b) {
+  // A paper that chose header design A, B or D draws the tree the preview
+  // draws (paperHeaderDesign.js). Everything below is the current header.
+  const designTree = buildHeaderDesignTree(b)
+  if (designTree) return headerTreeToHtml(designTree)
   const school = b.schoolName || 'YOUR SCHOOL NAME'
   // Subject is required and always rendered. Paper name only when present.
   const subjectLine = b.subject
@@ -945,6 +957,11 @@ function renderHeader(b) {
 }
 
 function renderLearnerFields(b) {
+  // Designs B and D draw the name line themselves. With every field switched
+  // off the tree is null and nothing prints — not the standard rows.
+  if (b.design && designDrawsLearnerFields(b.design.id)) {
+    return headerTreeToHtml(buildLearnerFieldsDesignTree(b))
+  }
   // The labels come off the block (§9), so a mock examination can say
   // "CANDIDATE'S NAME" and a Grade 3 test "PUPIL'S NAME" — and the preview, the
   // PDF and Word print the same words because all three read the same resolved

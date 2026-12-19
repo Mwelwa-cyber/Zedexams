@@ -34,7 +34,7 @@ export function BuilderView(props) {
     onCreatePaper, onVerifyPaper, onClearAll, onOpenDiagramFix, diagramsNeeded = 0, onOpenAi,
     health, progress, onShowHealth, onShowTemplates,
     canUndo = false, canRedo = false, onUndo, onRedo,
-    headerMode = 'form', onOpenHeader, onCloseHeader,
+    headerMode = 'form', onOpenHeader, onCloseHeader, onOpenHeaderDesign,
     assessmentTypes = ['topic', 'weekly', 'mid_term', 'end_of_term'],
     assessmentTypeLabel = 'Assessment',
   } = props
@@ -248,6 +248,7 @@ export function BuilderView(props) {
           timingNote={timingWarning?.message || ''}
           onOpenHeader={onOpenHeader}
           onCloseHeader={onCloseHeader}
+          onOpenHeaderDesign={onOpenHeaderDesign}
         />
 
         {/* No-content recovery: route the teacher into a template, AI, import,

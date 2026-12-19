@@ -41,6 +41,9 @@ export const PRINT_AFFECTING_PATHS = Object.freeze([
   'src/utils/assessmentToPdf.js',
   'src/utils/assessmentPaperLayout.js',
   'src/utils/assessmentAnswerSheet.js',
+  // The header designs a paper can choose (A, B, D): the trees and the one
+  // stylesheet the preview and the print window both draw them from.
+  'src/utils/paperHeaderDesign.js',
   'src/engines/export-engine/sbaTaskToDocx.js',
   'src/engines/export-engine/sbaTaskToPdf.js',
   'src/utils/htmlToPdf.js',
