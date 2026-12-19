@@ -591,6 +591,17 @@ function topicTotals(results, { excludeMocks = true } = {}) {
   }))
 }
 
+/**
+ * Every topic the learner has answered quiz questions on, with its totals
+ * ({ subject, grade, topic, correct, total, percent }). The same aggregation
+ * the weak and strong lists read, so a topic's score is one number wherever
+ * it is shown (Take a quiz, study goals). Mock papers are left out.
+ */
+export function topicScoreTotals(results, { excludeMocks = true } = {}) {
+  return topicTotals(results, { excludeMocks })
+    .map(({ subject, grade, topic, correct, total, percent }) => ({ subject, grade, topic, correct, total, percent }))
+}
+
 export function extractWeakTopics(results, { minAttempted = 4, excludeMocks = true } = {}) {
   return topicTotals(results, { excludeMocks })
     .filter((t) => t.total >= minAttempted)

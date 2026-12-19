@@ -32,3 +32,6 @@ export { resolveActiveTerm, calendarTermInputs } from './lib/learnerHomeCore'
 // same words, so the two screens cannot disagree.
 export { overallPercent } from './lib/zStudyHomeCore'
 export { subjectRowParts, orderSubjectsForHome } from './lib/subjectProgressCore'
+// The owner's subject pictures, so Take a quiz shows a subject with the same
+// picture Home and the sidebar do.
+export { subjectPictureUrl, SUBJECT_PICTURES } from './lib/subjectPictures'

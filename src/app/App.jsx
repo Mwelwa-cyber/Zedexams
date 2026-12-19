@@ -150,6 +150,9 @@ const MyProgressPage = lazy(() => import('../features/learnerProgress/pages/MyPr
 const StudyPlanPage = lazy(() => import('../features/learnerProgress/pages/StudyPlanPage'))
 const StudyTimetablePage = lazy(() => import('../features/studyTimetable/pages/StudyTimetablePage'))
 const FocusRoomPage = lazy(() => import('../features/focusRoom/pages/FocusRoomPage'))
+// Z-Study "Take a quiz": subject, topic and length, then topic-quiz questions
+// one at a time with Z's answer straight away, inside the learner shell.
+const TakeQuizPage = lazy(() => import('../features/papers/takeQuiz/TakeQuizPage'))
 // Exam timetable hub: /timetable is the interactive per-grade exam schedule
 // (Firestore-driven with a bundled fallback); /timetable/pdf keeps the inline
 // viewer for the official ECZ PDF because Android/Capacitor WebViews silently
@@ -819,6 +822,7 @@ export default function App() {
             <Route path="/study-plan"      element={<ProtectedRoute><LearnerOnlyRoute><StudyPlanPage /></LearnerOnlyRoute></ProtectedRoute>} />
             <Route path="/study-timetable" element={<ProtectedRoute><LearnerOnlyRoute><StudyTimetablePage /></LearnerOnlyRoute></ProtectedRoute>} />
             <Route path="/focus"           element={<ProtectedRoute><LearnerOnlyRoute><FocusRoomPage /></LearnerOnlyRoute></ProtectedRoute>} />
+            <Route path="/take-quiz"       element={<ProtectedRoute><LearnerOnlyRoute><TakeQuizPage /></LearnerOnlyRoute></ProtectedRoute>} />
             {/* The weekly daily-quiz board. Inside the shell because the
                 mockup keeps the four tabs visible here — it is a place a
                 learner browses to, not an immersive run. */}

@@ -95,7 +95,8 @@ export function TodayPlanCard({ rows }) {
 
 const TOOLS = [
   { key: 'topic', label: 'Study a topic', to: '/notes', picture: 'study-topic' },
-  { key: 'quiz', label: 'Take a quiz', to: '/quizzes', picture: 'take-quiz' },
+  // Z-Study's own Take a quiz. The quiz library stays a link at its foot.
+  { key: 'quiz', label: 'Take a quiz', to: '/take-quiz', picture: 'take-quiz' },
   // The mockup's "My timetable": the learner's own study timetable. The
   // Study Plan stays one tap away from My progress and Today's plan.
   { key: 'timetable', label: 'My timetable', to: '/study-timetable', picture: 'timetable' },

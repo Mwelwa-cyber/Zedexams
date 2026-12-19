@@ -1208,8 +1208,8 @@ hand — through `lib/zStudyHomeCore.js` (`test:zstudy-home`), fed by
 loads (no extra reads; a result with `quizType: 'past_paper'` counts as a
 paper). Styles live in `features/learnerHome/zStudyHome.css`, scoped under
 `.lhx .zs-home`; the layout is guarded in CI by `smoke:zstudy-home`
-(`scripts/test-zstudy-home-layout.mjs`). The Study tools open Notes, the
-quiz list, the learner's own timetable (`/study-timetable`) and the Focus room
+(`scripts/test-zstudy-home-layout.mjs`). The Study tools open Notes, Take a
+quiz (`/take-quiz`), the learner's own timetable (`/study-timetable`) and the Focus room
 (`/focus`). The exam timetable left the tools for the Focus room, as in the mockup; it stays
 on Home's exam chip and the Papers hub.
 
@@ -1401,6 +1401,26 @@ choice (`zs:focus:sound`) and today's count of finished study sessions
 (`zs:focus:sessions`, Lusaka day) live in the device's storage. Rules in
 `lib/focusRoomCore.js` (`test:focus-room`); the mockup's "from today's
 timetable" choices wait for the learner's own timetable.
+
+**Z-Study Take a quiz (2026-12).** `/take-quiz`
+(`features/papers/takeQuiz/TakeQuizPage.jsx`, inside the learner shell) is
+Home's "Take a quiz" tool: pick a subject (its picture), a topic (the
+learner's own quiz score beside it from `data.progress.topicScores`, under 60%
+marked "Needs work", a premium-only topic shown locked) and 5, 10 or 20
+questions (only lengths the topic can fill), then one question at a time.
+The questions are the topic quizzes' own (`topicQuizIndex`, the free set
+holds), drawn by `pickTopicQuestions` and shown by the paper quiz's
+`QuestionCard` with raised answers and round A–D badges. An answer locks at
+once: Z pops up with what was picked, the right answer (always green) and the
+approved explanation only (`resolveCoaching`), then Next; only forward. Aa
+(Normal, Large, Largest) and Report this question (`surface: 'topic_quiz'`)
+sit above the question. Results: the score, "N to look at again" with each
+missed question's right answer, and up to two weak topics that have a quiz
+here (`weakTopicLinks`, linking `/take-quiz?subject=&topic=`). Marked in the
+browser by `markPaper`; nothing is written to the server, as with /topics, so
+the mockup's "topic went up from X% to Y%" is left out. The quiz library
+(`/quizzes`) is a link at the foot of step 1. Rules: `takeQuizCore.js`
+(`test:take-quiz`); styles `takeQuiz.css` under `.lhx .zs-tq`.
 
 ### A parent hears about results because the learner sends them (2026-10)
 
