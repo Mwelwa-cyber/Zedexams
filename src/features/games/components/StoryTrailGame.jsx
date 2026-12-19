@@ -27,7 +27,7 @@
  * document: the texts are long and shared by every Grade 7 learner, the way
  * Word Power reads its bundled word list.
  */
-import { Fragment, useEffect, useMemo, useRef, useState } from 'react'
+import { Fragment, useMemo, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import '../../../shared/styles/learnerTheme.css'
 import '../gamesProto.css'
