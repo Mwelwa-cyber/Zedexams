@@ -2014,6 +2014,70 @@ cascade), `test:immersive-routes`, `test:paper-progress`, `test:next-question`,
 `StudioTabs.spec.jsx`, `AssessmentBuilderView.spec.jsx`, and the tabs arm of
 `AssessmentStudio.spec.jsx`.
 
+### Paper header designs: the current header is not one of them (2026-12)
+
+A teacher can choose how the top of page 1 looks: the header the studio has
+always drawn ("Current · Grey band"), or design **A · Classic lines**,
+**B · Badge on the left** or **D · Bold subject** (C was dropped before the
+build; the letters are the ones the designs were agreed under). Everything lives
+in `src/utils/paperHeaderDesign.js`, which is pure and import-free.
+
+- **`current` is not a design.** A paper that never chose one carries NO
+  `design` key on its `header` / `learnerFields` blocks, so `PaperHeaderBlock`,
+  `renderHeader` and `headerParagraphs` take the path they always took and the
+  visual gate's baselines hold. `resolveHeaderDesign` returning `null` is that
+  promise; the print window adds the design stylesheet only for a paper that
+  chose a design, so the default document is byte-identical. Do not "tidy" the
+  current header into the design system — the grey band printing is a separate,
+  owner-held change.
+- **One description, two HTML renderers.** A design is a small tree of
+  `{tag, cls, text, style, attrs, children}` nodes (`buildHeaderDesignTree`,
+  `buildLearnerFieldsDesignTree`). The print window writes it with
+  `headerTreeToHtml`; `PaperBlocks.jsx` walks the same tree into elements; both
+  style it with the ONE string `HEADER_DESIGN_CSS` (in points — a preview sheet
+  is real millimetres, scaled). The preview emits that string in a `<style>`
+  beside the block, so it is NOT in `assessmentStudio.css`. Word cannot read
+  either, so `assessmentToDocx.js` lays the same block fields out itself
+  (`designedHeaderParagraphs`, `designedLearnerFields`). A new design is a tree,
+  its rules in that string, and a Word branch — three places, all tested.
+- **The name line belongs to the design.** B prints Name / Class / Date / Marks
+  as one boxed row; D rules the lines and moves the marks into a box beside the
+  title. So `buildPaperHeadBlocks` (split out of `buildPaperLayout`, which calls
+  it) stamps the design on the `learnerFields` block as well and gives D's
+  header its `marksBox`. WHICH fields show and what they are called is still
+  `resolveLearnerFields` — a design only changes how they are drawn. With every
+  field off a design draws nothing; it must not fall back to the standard rows
+  (`designDrawsLearnerFields`).
+- **Saved as one map, `headerStyle: {design, titleAlign, accent, showBadge}`**,
+  beside `layout` on the assessment document; the studio form keeps the four as
+  flat fields (`headerStyleFromForm` / `headerFormFields`). `firestore.rules`
+  does not list assessment fields, so no rule changed. `mapAssessmentToForm`
+  always sets the four, so a paper saved before designs existed opens on the
+  current header rather than inheriting the last open paper's design.
+  `showBadge: false` leaves the badge off the header in every design, the
+  current one included, without deleting `schoolLogoUrl`.
+- **The accent colours LINES only.** Text is always `#111` and no design fills
+  a background, so a design prints the same on a black-and-white printer;
+  `test:paper-header-design` holds the stylesheet to that and every accent to a
+  7:1 contrast on white.
+- **The test line and the subject are not editable in "Edit header".** They are
+  `buildPaperTitle` and the paper's subject — the same values the library name,
+  the spec table and the answer sheet read (§9, "one value, not four
+  derivations"). The chooser shows them and points at the paper details.
+- **The chooser** is `components/HeaderDesignSlide.jsx`, opened from the paper
+  details form ("Change header design"). It edits a DRAFT of seven form fields
+  and returns them in one `onApply`; closing it any other way changes nothing.
+  Its thumbnails are the real header blocks drawn by `PaperBlock` on a scaled
+  sheet, not pictures. Its own styles are `styles/headerDesign.css`. The badge
+  comes from School details (`schoolLogoUrl`); the slide does not upload one,
+  because that uploader lives in `features/teacherSettings` and a new
+  cross-feature import is debt `test:import-boundaries` counts.
+
+Tests: `test:paper-header-design`, the header-design arms of
+`test:assessment-layout`, `test:assessment-pdf` and `test:assessment-docx`,
+`PaperBlocks.spec.jsx`, `HeaderDesignSlide.spec.jsx` and
+`AssessmentBlocks.spec.jsx`.
+
 ### The Question Bank is a view of the Assessment Paper Studio, not a page
 
 There is no `/teacher/question-bank` page any more (2026-08). A bank you could

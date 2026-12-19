@@ -137,6 +137,31 @@ describe('HeaderBlock — the header title and the library name are shown separa
   })
 })
 
+/*
+ * The paper details form names the header design the paper uses and opens the
+ * chooser. The row is optional: a caller that passes no handler gets no row,
+ * so the form still works wherever it is rendered without the chooser.
+ */
+describe('HeaderBlock — header design row', () => {
+  it('names the current design and opens the chooser', () => {
+    const onOpenHeaderDesign = vi.fn()
+    renderHeader({ onOpenHeaderDesign })
+    expect(screen.getByText('Current · Grey band')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: /Change header design/ }))
+    expect(onOpenHeaderDesign).toHaveBeenCalledTimes(1)
+  })
+
+  it('names the design the paper chose', () => {
+    renderHeader({ onOpenHeaderDesign: vi.fn(), form: { ...baseForm, headerDesign: 'badge' } })
+    expect(screen.getByText('Design B · Badge on the left')).toBeInTheDocument()
+  })
+
+  it('shows no row when no chooser is wired in', () => {
+    renderHeader()
+    expect(screen.queryByRole('button', { name: /Change header design/ })).toBeNull()
+  })
+})
+
 describe('HeaderBlock — import summary banner', () => {
   it('renders no banner when importSummary is null', () => {
     renderHeader({ importSummary: null })
