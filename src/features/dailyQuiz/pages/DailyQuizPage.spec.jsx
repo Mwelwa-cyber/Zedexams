@@ -20,10 +20,12 @@ vi.mock('../../../contexts/AuthContext', () => ({ useAuth: () => ({ currentUser:
 const mocks = vi.hoisted(() => ({
   getTodaysQuiz: vi.fn(),
   answerDailyQuizQuestion: vi.fn(),
+  warmDailyQuizMarker: vi.fn(),
 }))
 vi.mock('../services/dailyQuizService', () => ({
   getTodaysQuiz: mocks.getTodaysQuiz,
   answerDailyQuizQuestion: mocks.answerDailyQuizQuestion,
+  warmDailyQuizMarker: mocks.warmDailyQuizMarker,
 }))
 
 import DailyQuizPage from './DailyQuizPage'
@@ -75,6 +77,32 @@ beforeEach(() => {
 })
 
 describe('DailyQuizPage', () => {
+  it('opens on the copy Home just loaded and wakes the marker for a quiz to play', async () => {
+    renderPage()
+    await screen.findByText('Start today’s quiz')
+    // A recent copy may be reused rather than asking the server twice.
+    expect(mocks.getTodaysQuiz).toHaveBeenCalledWith({ maxAgeMs: expect.any(Number) })
+    expect(mocks.getTodaysQuiz.mock.calls[0][0].maxAgeMs).toBeGreaterThan(0)
+    expect(mocks.warmDailyQuizMarker).toHaveBeenCalledTimes(1)
+  })
+
+  it('does not wake the marker for a practice set or a finished quiz', async () => {
+    mocks.getTodaysQuiz.mockResolvedValue(ranked({ ranked: false, status: 'practice' }))
+    const first = renderPage()
+    await waitFor(() => expect(mocks.getTodaysQuiz).toHaveBeenCalled())
+    await act(async () => {})
+    first.unmount()
+    mocks.getTodaysQuiz.mockResolvedValue(ranked({
+      alreadyPlayed: true,
+      result: { correct: 2, credited: 2, total: 2, points: 30, allCorrect: true, ranked: true,
+        perQuestion: QUESTIONS.map((q) => ({ questionId: q.id, subject: q.subject, correct: true, chosen: 0, correctAnswer: 0 })) },
+    }))
+    renderPage()
+    await waitFor(() => expect(mocks.getTodaysQuiz).toHaveBeenCalledTimes(2))
+    await act(async () => {})
+    expect(mocks.warmDailyQuizMarker).not.toHaveBeenCalled()
+  })
+
   it('starts from the intro and shows the first question', async () => {
     renderPage()
     fireEvent.click(await screen.findByText('Start today’s quiz'))

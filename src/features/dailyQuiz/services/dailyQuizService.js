@@ -23,7 +23,7 @@ import { getFunctions, httpsCallable } from 'firebase/functions'
 import {
   collection, doc, getDoc, getDocs, query, orderBy, limit,
 } from 'firebase/firestore'
-import app, { db } from '../../../firebase/config'
+import app, { auth, db } from '../../../firebase/config'
 // Re-exported, never re-implemented — see the mirror note on weekIdFor.
 export { weekIdFor } from '../lib/dailyQuizCore'
 
@@ -39,6 +39,19 @@ const getTodaysQuizCallable = httpsCallable(fns, 'getTodaysQuiz', { timeout: TOD
 const answerCallable = httpsCallable(fns, 'answerDailyQuizQuestion')
 
 /**
+ * The last `getTodaysQuiz` call, kept so the quiz page can open on what
+ * Home's card has just loaded instead of asking the server again. Only a
+ * caller that passes `maxAgeMs` reuses a finished one; any recorded answer
+ * clears it, so a copy taken before an answer is never shown after it.
+ */
+let recent = null
+
+/** Forget the kept copy (an answer was recorded, or the user changed). */
+export function forgetTodaysQuiz() {
+  recent = null
+}
+
+/**
  * Today's quiz for the signed-in learner.
  *
  * Returns `{ date, grade, ranked, questions, alreadyPlayed, result, ... }`.
@@ -49,10 +62,49 @@ const answerCallable = httpsCallable(fns, 'answerDailyQuizQuestion')
  * carries either a ranked quiz or a labelled practice set. A THROW here
  * means the call itself failed, which the card renders as "we could not
  * load it" — never as "there is no quiz".
+ *
+ * `maxAgeMs` lets a caller reuse a result fetched in the last few moments
+ * (the quiz page, opened from Home's card). The default, 0, always asks the
+ * server, except that a call already on its way is joined rather than doubled.
  */
-export async function getTodaysQuiz() {
-  const res = await getTodaysQuizCallable()
-  return res?.data || null
+export async function getTodaysQuiz({ maxAgeMs = 0 } = {}) {
+  const uid = auth?.currentUser?.uid || null
+  const now = Date.now()
+  const last = recent
+  if (last && last.uid === uid) {
+    // A call already on its way is always worth joining: Home's card asks as
+    // the learner taps through to the quiz, and a second call would make
+    // them wait for the server twice for the same five questions.
+    if (!last.settled) return last.promise
+    if (maxAgeMs > 0 && now - last.at <= maxAgeMs) return last.promise
+  }
+  const entry = { uid, at: now, settled: false, promise: null }
+  entry.promise = getTodaysQuizCallable()
+    .then((res) => {
+      entry.settled = true
+      entry.at = Date.now()
+      return res?.data || null
+    })
+    .catch((err) => {
+      // A failure is never reused — the next ask goes to the server.
+      if (recent === entry) recent = null
+      throw err
+    })
+  recent = entry
+  return entry.promise
+}
+
+/**
+ * Wake the marking function while the learner reads the intro.
+ *
+ * Each callable is its own server, and one that has been idle starts cold —
+ * several seconds the learner would otherwise spend on "Marking…" after
+ * their first tap. This sends an empty request: the server checks who is
+ * asking and refuses it for having no question, which is enough to have it
+ * running. Nothing is recorded and the refusal is ignored.
+ */
+export function warmDailyQuizMarker() {
+  answerCallable({}).catch(() => {})
 }
 
 /**
@@ -69,6 +121,9 @@ export async function getTodaysQuiz() {
  * call to lose halfway through.
  */
 export async function answerDailyQuizQuestion({ questionId, chosen, elapsedMs }) {
+  // Whatever happens next, a copy of today's quiz taken before this answer
+  // is out of date: Home must not show "not played" from it.
+  forgetTodaysQuiz()
   const res = await answerCallable({ questionId, chosen, elapsedMs })
   return res?.data || null
 }
