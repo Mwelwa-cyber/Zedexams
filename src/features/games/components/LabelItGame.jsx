@@ -27,14 +27,15 @@ import { LABEL_DIAGRAMS, MAP_VIEWBOX } from '../../../data/labelDiagramBank'
 import { ZAMBIA_FACTS, ZAMBIA_PHYSICAL, ZAMBIA_PROVINCES_GEO } from '../../../data/zambiaGeography'
 import {
   POINTS_PER_ANSWER,
+  SLOT,
   allPlaced,
-  boxPercent,
   clearSlot,
   featurePoint,
   mapLayers,
   markPlacement,
   placeLabel,
   roundResult,
+  slotLayout,
   starsFor,
   unplacedItems,
 } from '../lib/labelItCore'
@@ -42,6 +43,9 @@ import { BadgePop, GameTopBar, WinScreen, buildSaveNote } from './protoGameChrom
 
 const DEFAULT_MAP_DATA = { geo: ZAMBIA_PROVINCES_GEO, facts: ZAMBIA_FACTS, physical: ZAMBIA_PHYSICAL }
 const DRAG_START_PX = 6
+// The dragged copy of a name hangs off <body>, outside the .lhx root where
+// these colours are set, so it takes them from the name it was copied from.
+const GHOST_TOKENS = ['--lhx-card', '--lhx-line', '--lhx-ink', '--lhx-indigo-soft', '--lhx-indigo-text']
 
 /* ── The map ───────────────────────────────────────────────────── */
 
@@ -116,17 +120,25 @@ function MapKey() {
 
 /* ── Labelling ─────────────────────────────────────────────────── */
 
-function boxStyle(diagram, item) {
-  if (diagram.kind === 'map') {
-    const { left, top } = boxPercent(item.box, MAP_VIEWBOX)
-    return { left: `${left}%`, top: `${top}%`, width: `${diagram.boxWidth || 22}%` }
+// Sizes come from slotLayout, which keeps the boxes apart on a 320px phone.
+// The text is sized in cqi, against the picture (.lhx-li-fig is the
+// container); a browser without cqi keeps the CSS's small fixed size.
+function boxStyle(layout, itemId) {
+  const box = layout.boxes[itemId]
+  const height = `min(${layout.height}%, ${SLOT.maxHeight}px)`
+  return {
+    left: `${box.left}%`,
+    top: `calc(${box.middle}% - ${height} / 2)`,
+    width: `${layout.width}%`,
+    height,
+    fontSize: `min(${SLOT.maxFont}px, ${layout.font}cqi)`,
   }
-  return { left: `${item.x * 100}%`, top: `${item.y * 100}%`, width: `${diagram.boxWidth || 22}%` }
 }
 
 function LabelScreen({ diagram, mapData, onExit, onDone }) {
   const items = diagram.items
   const byId = useMemo(() => Object.fromEntries(items.map((i) => [i.id, i])), [items])
+  const layout = useMemo(() => slotLayout(diagram, MAP_VIEWBOX), [diagram])
   const [placed, setPlaced] = useState({})
   const [selected, setSelected] = useState(null)
   const [marks, setMarks] = useState(null)
@@ -181,6 +193,12 @@ function LabelScreen({ diagram, mapData, onExit, onDone }) {
       ghost.classList.add('lhx-li-ghost')
       ghost.removeAttribute('id')
       ghost.setAttribute('aria-hidden', 'true')
+      const computed = window.getComputedStyle(d.el)
+      for (const token of GHOST_TOKENS) {
+        const value = computed.getPropertyValue(token)
+        if (value) ghost.style.setProperty(token, value)
+      }
+      ghost.style.fontFamily = computed.fontFamily
       document.body.appendChild(ghost)
       d.ghost = ghost
     }
@@ -241,6 +259,7 @@ function LabelScreen({ diagram, mapData, onExit, onDone }) {
             mark === 'no' ? 'is-no' : '',
             overSlot === item.id ? 'is-over' : '',
             selected ? 'is-armed' : '',
+            `mark-${layout.boxes[item.id].markSide}`,
           ].filter(Boolean).join(' ')
           const markWord = mark === 'ok' ? ', correct' : mark === 'no' ? ', wrong' : ''
           return (
@@ -249,12 +268,12 @@ function LabelScreen({ diagram, mapData, onExit, onDone }) {
               type="button"
               data-slot={item.id}
               className={cls}
-              style={boxStyle(diagram, item)}
+              style={boxStyle(layout, item.id)}
               aria-label={inBox ? `Box holding ${byId[inBox].label}${markWord}` : 'Empty box'}
               onClick={() => tapSlot(item.id)}
             >
-              {mark === 'ok' && <span aria-hidden="true">✓ </span>}
-              {mark === 'no' && <span aria-hidden="true">✗ </span>}
+              {mark === 'ok' && <span className="lhx-li-mark" aria-hidden="true">✓</span>}
+              {mark === 'no' && <span className="lhx-li-mark" aria-hidden="true">✗</span>}
               {inBox ? byId[inBox].label : ''}
             </button>
           )

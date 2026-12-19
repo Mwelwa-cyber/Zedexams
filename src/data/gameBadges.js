@@ -26,6 +26,8 @@
  * already in their badges/{uid} doc before showing toast.
  */
 
+import { resolveStoredSubject } from '../config/canonicalEducation.js'
+
 export const GAME_BADGES = [
   {
     id: 'first-game',
@@ -120,6 +122,23 @@ export const GAME_BADGES = [
 ]
 
 export const GAME_BADGE_MAP = Object.fromEntries(GAME_BADGES.map((b) => [b.id, b]))
+
+/**
+ * The distinct subjects among `subjects`, for `subjectsPlayed`. Saved scores
+ * spell one subject several ways ('social' and 'social studies', 'science'
+ * and 'integrated science'), so each is folded to its canonical id first;
+ * counting the raw strings would hand out the different-subjects badge early.
+ * A value with no canonical id counts as itself, lower-cased.
+ */
+export function distinctSubjects(subjects = []) {
+  const keys = new Set()
+  for (const raw of subjects) {
+    const value = String(raw ?? '').trim()
+    if (!value) continue
+    keys.add(resolveStoredSubject(value)?.id || value.toLowerCase())
+  }
+  return keys
+}
 
 /**
  * Evaluate which game badges the current run earned.

@@ -1560,13 +1560,21 @@
 
 /* ── Label It (label_diagram): put each name in its box ──────────────
  *
- * Right and wrong boxes are told apart by a ✓ / ✗ in the box first; the
- * green and red only agree with the glyph. Names and boxes are buttons at
- * least 40px tall so a finger can drag or tap them on a phone. Names carry
+ * Right and wrong boxes are told apart by a ✓ / ✗ beside the box first;
+ * the green and red only agree with the glyph. Names in the bank are at least
+ * 44px tall so a finger can drag or tap them on a phone. Names carry
  * touch-action: none so a drag on a phone moves the name, not the page.
+ *
+ * The boxes sit on the picture, so they can only be as big as the picture
+ * leaves room for: on a phone the flower's right-hand column has about 20px
+ * between boxes. Their place, size and text size come from slotLayout
+ * (lib/labelItCore.js) as inline styles, worked out so no two boxes overlap
+ * and none leaves the picture; the pixel sizes below are the ones it uses
+ * (SLOT there), so change both together. scripts/test-label-it.mjs checks it.
  */
 .lhx-li-fig {
   position: relative; margin: 14px 0 0;
+  container-type: inline-size;
   background: #fff; border: 2px solid var(--lhx-line); border-radius: 18px;
   overflow: hidden;
 }
@@ -1596,15 +1604,26 @@
 .lhx-li-key-land { background: #f3e6c4; border: 1px solid #a8916a; }
 
 .lhx-li-slot {
-  position: absolute; transform: translate(-50%, -50%);
-  min-height: 40px; padding: 4px 6px;
-  border: 2px dashed #7c8bf5; border-radius: 10px;
+  position: absolute;
+  padding: 0 2px;
+  border: 2px dashed #7c8bf5; border-radius: 8px;
   background: rgba(255, 255, 255, 0.94); color: #1c1c1e;
-  font-weight: 800; font-size: 12.5px; line-height: 1.15;
+  font-weight: 800; font-size: 8px; line-height: 1.15;
   display: flex; align-items: center; justify-content: center; text-align: center;
   overflow-wrap: anywhere;
   touch-action: manipulation;
 }
+.lhx-li-mark {
+  position: absolute; top: 50%; width: 15px; height: 15px; margin-top: -7.5px;
+  border-radius: 50%; color: #fff;
+  font-size: 10px; line-height: 15px; font-weight: 900; text-align: center;
+  pointer-events: none;
+}
+/* 4px = the box's 2px border plus a 2px gap (SLOT.border + SLOT.markGap). */
+.lhx-li-slot.mark-left .lhx-li-mark { right: calc(100% + 4px); }
+.lhx-li-slot.mark-right .lhx-li-mark { left: calc(100% + 4px); }
+.lhx-li-slot.is-ok .lhx-li-mark { background: #2e9e5b; }
+.lhx-li-slot.is-no .lhx-li-mark { background: #d64545; }
 .lhx-li-slot.is-armed:not(.is-filled) { background: #eef0ff; border-color: #4a4fc9; }
 .lhx-li-slot.is-over { background: #e3e7ff; border-style: solid; border-color: #4a4fc9; box-shadow: 0 0 0 3px rgba(74, 79, 201, 0.25); }
 .lhx-li-slot.is-filled { border-style: solid; border-color: #7c8bf5; background: #fff; }
@@ -1626,6 +1645,7 @@
 .lhx-li-chip.is-selected { border-color: #4a4fc9; background: var(--lhx-indigo-soft); color: var(--lhx-indigo-text); }
 .lhx-li-ghost {
   position: fixed; z-index: 1000; pointer-events: none;
+  box-sizing: border-box;
   transform: translate(-50%, -60%) scale(1.05);
   box-shadow: 0 10px 22px rgba(0, 0, 0, 0.22);
   opacity: 0.95;

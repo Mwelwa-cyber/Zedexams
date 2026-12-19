@@ -975,6 +975,7 @@
     "test:games-hub-groups": "node src/features/games/lib/gamesHubGroups.test.js",
     "test:games-seed-admin": "node src/features/games/lib/gamesSeedAdminCore.test.js",
     "test:games-seed-fallback": "node src/data/gamesSeedFallback.test.js",
+    "test:game-badges-subjects": "node src/data/gameBadges.test.js",
     "test:games-leaderboard": "node src/features/games/lib/gamesLeaderboardCore.test.js",
     "test:games-leaderboard-core": "node functions/gamesLeaderboard/gamesLeaderboardCore.test.js",
     "test:games-leaderboard-mirror": "node scripts/test-games-leaderboard-mirror.mjs",

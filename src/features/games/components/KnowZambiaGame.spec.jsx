@@ -13,10 +13,12 @@
  *   grey anchor — that is what the next hint points at.
  *   The round grows 3 → 5 → 10 and ends by finishing the work, not on a
  *   clock, so the saved `timeSpent` is measured rather than a round length.
+ *   Leaving a round goes back to the Know Zambia menu the six map games are
+ *   picked from, not to the games hub.
  */
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { render, screen, fireEvent, act } from '@testing-library/react'
-import { MemoryRouter } from 'react-router-dom'
+import { MemoryRouter, Route, Routes } from 'react-router-dom'
 
 vi.mock('../../../contexts/AuthContext', () => ({
   useAuth: () => ({ currentUser: { uid: 'learner-1', displayName: 'Chanda' } }),
@@ -149,5 +151,20 @@ describe('KnowZambiaGame', () => {
     } finally {
       vi.useRealTimers()
     }
+  })
+
+  it('leaving the round goes back to the Know Zambia menu, not the games hub', () => {
+    render(
+      <MemoryRouter initialEntries={['/games/play/social_know_zambia_g7']}>
+        <Routes>
+          <Route path="/games/play/:gameId" element={<KnowZambiaGame game={GAME} />} />
+          <Route path="/games/know-zambia" element={<p>Know Zambia menu</p>} />
+          <Route path="/games" element={<p>Games hub</p>} />
+        </Routes>
+      </MemoryRouter>,
+    )
+    fireEvent.click(screen.getByRole('button', { name: 'Leave the round' }))
+    expect(screen.getByText('Know Zambia menu')).toBeInTheDocument()
+    expect(screen.queryByText('Games hub')).toBeNull()
   })
 })
