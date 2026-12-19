@@ -1,23 +1,27 @@
 /**
- * LearnerHomePage — the prototype's Home, in its order and with only
- * its blocks: the exam countdown card, Continue where you left off,
- * Today's Quiz, Explore (Papers · Notes · Games — one horizontal row at
- * every width), then My subjects. Between terms a Holiday revision list
- * sits above Explore.
+ * LearnerHomePage — the Z-Study Home (2026-12, from the owner's Z-Study
+ * mockup). Z-Study is the learner's study corner, and Home is where it lives:
  *
- * The Past Papers hero, Today's Exams panel, Recommended, the Daily
- * Game Challenge, Recent Activity and the Achievements summary left
- * with this step — the mockup's Home is five blocks, and each of those
- * surfaces has a home of its own (Explore tiles, /my-results,
- * /profile, the games hub). One view-model hook still feeds every
- * card; sections own their empty/loading states.
+ *   1. the greeting card — greeting, Grade · Term chip, exam countdown chip,
+ *      and three numbers: today's plan, the study streak, days this week
+ *   2. Continue learning — one slim orange row
+ *   3. Today's plan (three rows that tick from recorded study) beside the
+ *      Study tools
+ *   4. Today's Quiz
+ *   5. My subjects — tiles on a computer, a swipe row on a phone
  *
- * A NEW account also gets WelcomeFirstWin once — a sheet with one button to
- * Today's Quiz, so the first visit ends in something tried.
+ * Between terms a Holiday revision list sits above My subjects, and a new
+ * account gets WelcomeFirstWin once.
+ *
+ * Today's Quiz is not in the mockup. It stays, below the plan, because it is
+ * the daily habit the leaderboard is built on and the mockup gives it no
+ * other home; the owner decides whether it goes.
+ *
+ * One view-model hook still feeds every card; sections own their
+ * empty/loading states.
  */
-import { useEffect } from 'react'
+import { useEffect, useMemo } from 'react'
 import LearnerHeader from '../components/LearnerHeader'
-import ExamCountdownCard from '../components/ExamCountdownCard'
 import { ErrorState } from '../components/LearnerPrimitives'
 import useLearnerDashboard from '../hooks/useLearnerDashboard'
 import ContinueLearningCard from '../sections/ContinueLearningCard'
@@ -25,8 +29,12 @@ import TodaysQuizCard from '../sections/TodaysQuizCard'
 import HolidayRevisionCard from '../sections/HolidayRevisionCard'
 import WelcomeFirstWin from '../components/WelcomeFirstWin'
 import StreakSaveNote from '../components/StreakSaveNote'
-import { ExploreGrid, MySubjectsSection } from '../sections/HomeSections'
+import { MySubjectsSection } from '../sections/HomeSections'
+import ZStudyGreeting from '../sections/ZStudyGreeting'
+import { TodayPlanCard, StudyTools } from '../sections/ZStudySections'
+import { buildTodayPlan, planProgress, overallPercent } from '../lib/zStudyHomeCore'
 import { capture } from '../../../utils/analytics'
+import '../zStudyHome.css'
 
 export default function LearnerHomePage() {
   const { loading, error, data, timetables, refresh } = useLearnerDashboard()
@@ -35,12 +43,26 @@ export default function LearnerHomePage() {
 
   const activeTerm = data?.activeTerm?.term ?? null
 
+  const plan = useMemo(() => buildTodayPlan({
+    resume: data?.learningResume ?? null,
+    startHere: data?.startHere ?? null,
+    weakTopic: data?.planWeakTopic ?? null,
+    done: data?.studyToday ?? {},
+  }), [data?.learningResume, data?.startHere, data?.planWeakTopic, data?.studyToday])
+  const overall = useMemo(() => overallPercent(data?.subjects), [data?.subjects])
+
   return (
-    <>
-      {/* The chip states the calendar's answer and opens the School
-          Calendar; `activeTerm` rides along as the fallback for dates the
-          calendar holds no data for. */}
-      <LearnerHeader activeTerm={activeTerm} calendar={data?.calendar ?? null} streak={data?.streak ?? null} />
+    <div className="zs-home">
+      <LearnerHeader>
+        <ZStudyGreeting
+          activeTerm={activeTerm}
+          calendar={data?.calendar ?? null}
+          timetables={timetables}
+          plan={planProgress(plan)}
+          streak={data?.streak ?? 0}
+          weekDays={data?.studyDaysThisWeek ?? 0}
+        />
+      </LearnerHeader>
       {error ? (
         <div className="lhx-card">
           <ErrorState onRetry={refresh}>
@@ -49,32 +71,29 @@ export default function LearnerHomePage() {
         </div>
       ) : (
         <>
-          {/* One group so a desktop can set the three side by side (the
-              resume card beside the countdown and the quiz). On a phone it
-              is a plain column with the page's own gap, in this order. */}
           {/* Only on the day a missed day can still be forgiven. */}
           <StreakSaveNote streak={data?.streak ?? 0} atRisk={Boolean(data?.streakAtRisk)} />
-          <div className="lhx-home-top">
-            <ExamCountdownCard timetables={timetables} />
-            <ContinueLearningCard
-              resume={data?.learningResume}
-              startHere={data?.startHere ?? null}
-              activeTerm={activeTerm}
-              loading={loading}
-            />
-            {/* Fetches its own state from the one daily-quiz read path — it is
-                not part of the dashboard view-model, and it renders at every
-                stage rather than waiting for the dashboard to finish. */}
-            <TodaysQuizCard />
+          <ContinueLearningCard
+            resume={data?.learningResume}
+            startHere={data?.startHere ?? null}
+            activeTerm={activeTerm}
+            loading={loading}
+          />
+          <div className="zs-row">
+            <TodayPlanCard rows={plan} />
+            <StudyTools />
           </div>
+          {/* Fetches its own state from the one daily-quiz read path — it is
+              not part of the dashboard view-model, and it renders at every
+              stage rather than waiting for the dashboard to finish. */}
+          <TodaysQuizCard />
           {/* Between terms only: what to go back over from the term just closed. */}
           <HolidayRevisionCard plan={data?.holidayRevision ?? null} />
-          <ExploreGrid />
-          <MySubjectsSection subjects={data?.subjects} activeTerm={activeTerm} loading={loading} />
+          <MySubjectsSection subjects={data?.subjects} activeTerm={activeTerm} loading={loading} overall={overall} />
           {/* Once, for a new account: one button to Today's Quiz. */}
           <WelcomeFirstWin />
         </>
       )}
-    </>
+    </div>
   )
 }

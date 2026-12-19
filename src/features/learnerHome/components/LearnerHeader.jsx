@@ -1,23 +1,16 @@
 /**
  * LearnerHeader — the prototype glass topbar: logo on the left; Night
- * toggle, streak pill, the alerts bell and the avatar on the right. On
- * Home it also renders the "Hi, {name}! 👋" greeting with the
- * Grade · Term chip.
+ * toggle, streak pill, the alerts bell and the avatar on the right. A page
+ * may pass its greeting as children, which renders inside the banner — Home
+ * passes the Z-Study greeting card (the greeting, the Grade · Term chip, the
+ * exam chip and the three numbers).
  *
  * The bar is frosted glass that STAYS while the page scrolls under it
  * (see the sticky note on the markup below) — so the blur has moving
  * content to work on, which is the only thing that makes glass glass.
  *
- * The exam countdown is no longer a chip here: prototype v7 puts it
- * back as the coral card directly under this greeting
- * (ExamCountdownCard), which can name the next paper as well as count
- * the days.
- *
- * The Grade · Term chip is a BUTTON: it states where the school year has
- * actually got to (the calendar's answer, holiday included) and opens the
- * School Calendar. It is the "small thing" the calendar hangs off — a term
- * printed with nowhere to check it is exactly how "Term 1" sat on this
- * screen through an August holiday without anyone being able to see why.
+ * The Grade · Term chip and the exam countdown chip moved into the greeting
+ * card with the Z-Study Home (sections/ZStudyGreeting.jsx).
  *
  * Since prototype-v6 (step 10) the bell and the avatar NAVIGATE — to the
  * full-screen /notifications centre and to /profile — instead of opening
@@ -36,7 +29,6 @@ import PlanChip from '../../../shared/components/PlanChip'
 import CharacterAvatar from '../../../shared/components/CharacterAvatar'
 import LearnerIcon from './LearnerIcon'
 import { firstNameOf } from '../lib/learnerHomeCore'
-import { gradeTermChip } from '../../../utils/learnerCalendar'
 import { formatUnreadBadge } from '../../../shared/utils/unreadBadgeCore'
 
 /**
@@ -73,7 +65,7 @@ function NightToggle() {
   )
 }
 
-export default function LearnerHeader({ activeTerm, calendar = null, showGreeting = true, streak = null }) {
+export default function LearnerHeader({ streak = null, children = null }) {
   const { userProfile } = useAuth()
   const navigate = useNavigate()
   // The app-wide notification feed — one listener in NotificationProvider,
@@ -87,10 +79,6 @@ export default function LearnerHeader({ activeTerm, calendar = null, showGreetin
 
   const firstName = firstNameOf(userProfile?.displayName)
   const showStreak = Number.isFinite(Number(streak)) && Number(streak) > 0
-  // The calendar answers when it can; `activeTerm` — the term the app is
-  // actually scoped to — is the fallback for the dates the calendar has no
-  // data for, so the chip never empties out to a bare grade.
-  const gradeChip = gradeTermChip(userProfile?.grade, calendar, activeTerm)
 
   return (
     /*
@@ -153,26 +141,10 @@ export default function LearnerHeader({ activeTerm, calendar = null, showGreetin
           </button>
         </div>
       </div>
-      {showGreeting && (
-        <div>
-          <h1 className="lhx-greeting">
-            Hi{firstName ? ', ' : ''}<span>{firstName ? `${firstName}!` : 'there!'}</span> 👋
-          </h1>
-          {gradeChip && (
-            <div className="lhx-header-meta lhx-chip-row">
-              <button
-                type="button"
-                className="lhx-term-chip"
-                onClick={() => { capture('school_calendar_opened', { from: 'home_chip' }); navigate('/school-calendar') }}
-                aria-label={`${gradeChip.replace(/🎓\s*/, '')} — open the school calendar`}
-              >
-                <span className="lhx-term-chip-text">{gradeChip}</span>
-                <span className="lhx-term-chip-caret" aria-hidden="true">›</span>
-              </button>
-            </div>
-          )}
-        </div>
-      )}
+      {/* The page's greeting (Home's Z-Study greeting card) sits inside the
+          banner, so "the greeting is in the header" stays true for a screen
+          reader. The header no longer draws one of its own. */}
+      {children}
     </header>
   )
 }

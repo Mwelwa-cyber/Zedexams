@@ -1188,8 +1188,29 @@ opened — one per subject first, with the days until the next term opens and
 "N of M Term X topics done". With every topic done it offers past papers; with
 nothing known it returns null and no card is drawn. It is built in
 `useLearnerDashboard` from what Home already loads (no extra reads) and drawn
-by `sections/HolidayRevisionCard.jsx` above Explore. Weak topics come from all
+by `sections/HolidayRevisionCard.jsx` above My subjects. Weak topics come from all
 of the learner's quiz results, not only the closed term's.
+
+**Home is the Z-Study Home (2026-12), built from the owner's Z-Study mockup.**
+`LearnerHomePage` renders, in order: the greeting card inside the banner
+(`sections/ZStudyGreeting.jsx` — "Good evening, {name}" on the Lusaka clock,
+the Grade · Term chip, the exam countdown, now a chip from
+`ExamCountdownCard.jsx`, and three numbers: Today's plan done, the streak, days
+studied this Monday-to-Sunday week), the slim orange Continue row, Today's plan
+beside the Study tools (`sections/ZStudySections.jsx`), Today's Quiz, Holiday
+revision (between terms) and My subjects as tiles (a swipe row on a phone, with
+"Term N, X% done" and a See my progress link). Explore left Home: Papers, Notes
+and Games are the navigation tabs. Today's plan has three rows (read, practise,
+one past-paper section) that tick ONLY from study recorded today — never by
+hand — through `lib/zStudyHomeCore.js` (`test:zstudy-home`), fed by
+`studyToday`, `studyDaysThisWeek` and `planWeakTopic`, which
+`useLearnerDashboard` derives from the results and noteProgress it already
+loads (no extra reads; a result with `quizType: 'past_paper'` counts as a
+paper). Styles live in `features/learnerHome/zStudyHome.css`, scoped under
+`.lhx .zs-home`; the layout is guarded in CI by `smoke:zstudy-home`
+(`scripts/test-zstudy-home-layout.mjs`). The mockup's own timetable, Focus room,
+backgrounds and sidebar Terms list are separate builds; until they ship the
+Study tools open Notes, the quiz list, the Study Plan and the exam timetable.
 
 **The streak counts learning days and forgives one missed day a week (2026-12).**
 `learnerStats.currentStreak` was written only by the retired Daily Exam results

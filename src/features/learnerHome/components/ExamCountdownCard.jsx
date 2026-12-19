@@ -1,13 +1,12 @@
 /**
- * ExamCountdownCard — the prototype's coral `.exam-countdown` card, the
- * first thing under the Grade · Term chip on Home: calendar tile, the
- * "EXAMS ARE COMING" label, the season name, the next paper's date and
- * subject, and the days-to-go badge. Tapping it opens /timetable.
+ * ExamCountdownCard — since the Z-Study Home (2026-12) a small coral chip
+ * in the greeting card: "2026 PSLE in 55 days · Next paper: Tue 27 Oct ·
+ * English Language". Tapping it opens /timetable. It was a full coral card
+ * above Continue; the mockup made it a chip because on a phone the card
+ * pushed everything else below the fold.
  *
- * This replaces the chip step 2 shipped in its place. The chip could
- * only ever say "Exams in 12 days"; the mockup's card says WHICH paper
- * is next and WHEN, which is the part a learner plans around — so the
- * sub-line is built from a real session's papers, not from a count.
+ * It keeps what the card was for: it says WHICH paper is next and WHEN,
+ * which is the part a learner plans around, not only a count of days.
  *
  * Two things it is careful about:
  *   - The named paper is the next paper session that has NOT started,
@@ -67,23 +66,23 @@ export default function ExamCountdownCard({ timetables }) {
   const title = active?.shortName || active?.examName || 'Exams'
   const sub = nextPaperLine(sessions.find((s) => s.startsAt > now) || null)
   const label = days > 0 ? `${days} ${days === 1 ? 'day' : 'days'} to go` : 'exams are on today'
+  const lead = days > 0 ? `${title} in ${days} ${days === 1 ? 'day' : 'days'}` : `${title}: exams are on today`
 
   return (
     <button
       type="button"
-      className="lhx-exam-card lhx-press"
+      className="zs-exam-chip lhx-press"
       onClick={() => { capture('timetable_opened', { from: 'home_countdown' }); navigate('/timetable') }}
       aria-label={`${title} — ${label}. Open the exam timetable.`}
     >
-      <span className="lhx-exam-cal" aria-hidden="true">📅</span>
-      <span className="lhx-exam-body">
-        <span className="lhx-exam-label">EXAMS ARE COMING</span>
-        <span className="lhx-exam-title">{title}</span>
-        {sub && <span className="lhx-exam-sub">{sub}</span>}
-      </span>
-      <span className="lhx-exam-days" aria-hidden="true">
-        {days > 0 ? <><b>{days}</b><span>{days === 1 ? 'DAY' : 'DAYS'}</span></> : <b>NOW</b>}
-      </span>
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <rect x="3.5" y="5" width="17" height="15.5" rx="2.5" /><path d="M3.5 10h17M8 3v4M16 3v4" />
+      </svg>
+      <span className="zs-exam-lead">{lead}</span>
+      {/* The next paper, by date and name: the part a learner plans around.
+          Hidden on a phone, where the chip has room for the count only; the
+          timetable it opens names every paper. */}
+      {sub && <span className="zs-exam-sub">· {sub}</span>}
     </button>
   )
 }

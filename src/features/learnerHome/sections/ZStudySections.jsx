@@ -1,0 +1,125 @@
+/**
+ * Two blocks of the Z-Study Home (mockup, 2026-12): Today's plan and the
+ * Study tools.
+ *
+ * TODAY'S PLAN is three rows — read, practise, one past-paper section —
+ * built by `buildTodayPlan` (zStudyHomeCore). A row shows Done only when
+ * something of its kind was finished today; the learner cannot tick one by
+ * hand. On a phone the card shows the next row not yet done, with "See all 3"
+ * to open the rest, so the plan never pushes Home past two screens.
+ *
+ * STUDY TOOLS are doors to screens that exist today. The mockup's My
+ * timetable and Focus room are their own builds and join this grid when they
+ * ship; until then the tools are Study a topic (Notes), Take a quiz, the
+ * Study Plan and the exam timetable.
+ */
+import { useState } from 'react'
+import { useNavigate } from 'react-router-dom'
+import { capture } from '../../../utils/analytics'
+
+const ArrowIcon = () => (
+  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
+)
+const TickIcon = () => (
+  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5" /></svg>
+)
+
+function PlanRow({ row, isNext, onStart }) {
+  return (
+    <li className={`zs-plan-row${row.done ? ' is-done' : ''}${isNext ? ' is-next' : ''}`}>
+      <span className="zs-plan-mark" aria-hidden="true">
+        {row.done ? <span className="zs-plan-tick"><TickIcon /></span> : <span className="zs-plan-ring" />}
+      </span>
+      <span className="zs-plan-text">
+        <span className="zs-plan-title">{row.title}</span>
+        <span className="zs-plan-detail">{row.detail}</span>
+      </span>
+      {row.done ? (
+        <span className="zs-plan-done">Done</span>
+      ) : (
+        <button
+          type="button"
+          className="zs-plan-start"
+          onClick={() => onStart(row)}
+          aria-label={`Start: ${row.detail}`}
+        >
+          Start<ArrowIcon />
+        </button>
+      )}
+    </li>
+  )
+}
+
+export function TodayPlanCard({ rows }) {
+  const navigate = useNavigate()
+  const [showAll, setShowAll] = useState(false)
+  const list = Array.isArray(rows) ? rows : []
+  const done = list.filter((r) => r.done).length
+  const allDone = list.length > 0 && done === list.length
+  const nextKey = list.find((r) => !r.done)?.key ?? null
+
+  const start = (row) => {
+    capture('today_plan_started', { row: row.key })
+    navigate(row.to)
+  }
+
+  return (
+    <section
+      className={`zs-card zs-plan${showAll ? ' is-open' : ''}${allDone ? ' is-all-done' : ''}`}
+      aria-labelledby="zs-plan-title"
+    >
+      <div className="zs-card-head">
+        <h2 id="zs-plan-title" className="zs-card-title">Today’s plan</h2>
+        <span className="zs-plan-count">{done} of {list.length} done</span>
+        {/* Phone only (CSS): the closed card shows the next row that is not
+            done yet; this opens the rest. */}
+        <button
+          type="button"
+          className="zs-plan-toggle"
+          aria-expanded={showAll}
+          aria-controls="zs-plan-list"
+          onClick={() => setShowAll((v) => !v)}
+        >
+          {showAll ? 'Show less' : `See all ${list.length}`}
+        </button>
+      </div>
+      <ul id="zs-plan-list" className="zs-plan-list">
+        {list.map((row) => (
+          <PlanRow key={row.key} row={row} isNext={row.key === nextKey} onStart={start} />
+        ))}
+      </ul>
+      {allDone && <p className="zs-plan-alldone">All {list.length} done today. Well done!</p>}
+    </section>
+  )
+}
+
+const TOOLS = [
+  { key: 'topic', label: 'Study a topic', to: '/notes', picture: 'study-topic' },
+  { key: 'quiz', label: 'Take a quiz', to: '/quizzes', picture: 'take-quiz' },
+  { key: 'plan', label: 'My study plan', to: '/study-plan', picture: 'timetable' },
+  // The stopwatch is the mockup's Focus room picture, lent to the exam
+  // timetable until the Focus room ships and takes it back.
+  { key: 'exams', label: 'Exam timetable', to: '/timetable', picture: 'focus-room' },
+]
+
+export function StudyTools() {
+  const navigate = useNavigate()
+  return (
+    <section className="zs-card zs-tools" aria-labelledby="zs-tools-title">
+      <h2 id="zs-tools-title" className="zs-card-title">Study tools</h2>
+      <div className="zs-tools-grid">
+        {TOOLS.map((tool) => (
+          <button
+            key={tool.key}
+            type="button"
+            className="zs-tool lhx-press"
+            onClick={() => { capture('study_tool_opened', { tool: tool.key }); navigate(tool.to) }}
+          >
+            <img src={`/assets/learner/study-tools/${tool.picture}.webp`} alt="" width="44" height="44" decoding="async" />
+            <span className="zs-tool-label">{tool.label}</span>
+          </button>
+        ))}
+      </div>
+    </section>
+  )
+}

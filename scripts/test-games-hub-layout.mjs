@@ -49,7 +49,7 @@
  * output, so what is measured is what ships.
  *
  * Needs a real Chromium, so — like test-mobile-smoke.mjs and
- * test-learner-explore-row.mjs — it is NOT a `test:*` script (CI sets
+ * test-zstudy-home-layout.mjs — it is NOT a `test:*` script (CI sets
  * PUPPETEER_SKIP_DOWNLOAD=true outside the smoke job). Locally:
  *     npm run smoke:games-hub
  * (set PUPPETEER_EXECUTABLE_PATH to reuse a system/Playwright Chromium.)

@@ -1,10 +1,11 @@
 /**
  * Behaviour tests for the learner home (LearnerHomePage) and its shell.
  * The view-model hook is stubbed with fixture data so these exercise the
- * render contract: the prototype's five blocks in its order, greeting/
- * meta, real-data-only rendering (no fake values), empty states, the
- * conditional countdown and Today's-Quiz cards, and the bottom-nav
- * information architecture (Games present, Profile absent).
+ * render contract: the Z-Study Home's blocks (greeting card, Continue,
+ * Today's plan, Study tools, Today's Quiz, My subjects), real-data-only
+ * rendering (no fake values), empty states, the conditional countdown chip
+ * and Today's-Quiz card, and the bottom-nav information architecture
+ * (Games present, Profile absent).
  */
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { render, screen, within, fireEvent } from '@testing-library/react'
@@ -100,6 +101,7 @@ function renderHome() {
         <Route path="/profile" element={<div>PROFILE ROUTE</div>} />
         <Route path="/notifications" element={<div>NOTIFICATIONS ROUTE</div>} />
         <Route path="/timetable" element={<div>TIMETABLE ROUTE</div>} />
+        <Route path="/study-plan" element={<div>STUDY PLAN ROUTE</div>} />
         <Route path="/daily" element={<div>DAILY ROUTE</div>} />
         <Route path="/daily/leaderboard" element={<div>LEADERBOARD ROUTE</div>} />
         <Route path="/school-calendar" element={<div>SCHOOL CALENDAR ROUTE</div>} />
@@ -129,35 +131,83 @@ beforeEach(() => {
 
 describe('LearnerHomePage', () => {
   it('greets the learner by first name with the Grade · Term chip and no curriculum label', () => {
+    vi.useFakeTimers()
+    vi.setSystemTime(new Date('2026-12-19T19:00:00+02:00'))
     renderHome()
     const header = screen.getByRole('banner')
-    expect(within(header).getByRole('heading', { level: 1 }).textContent).toMatch(/Hi, Lydia!/)
+    // The greeting follows the Lusaka clock: 19:00 is evening.
+    expect(within(header).getByRole('heading', { level: 1 }).textContent).toBe('Good evening, Lydia')
     expect(within(header).getByText(/Grade 7\s+·\s+Term 2/)).toBeInTheDocument()
     // The old header hardcoded "CBC" — wrong for Grade 7 (frameworks:
-    // ['2013']) — and the prototype chip carries Grade · Term only.
+    // ['2013']) — and the chip carries Grade · Term only.
     expect(within(header).queryByText(/CBC/)).toBeNull()
+    vi.useRealTimers()
   })
 
-  it('renders THREE Explore tiles — no Timetable', () => {
+  it('the greeting card shows today\'s plan, the streak and the days studied this week', () => {
+    mockDashboard.data = { ...baseData, studyToday: { note: true, quiz: false, paper: false }, studyDaysThisWeek: 4 }
     renderHome()
-    const section = screen.getByRole('heading', { name: 'Explore' }).closest('section')
-    const tiles = Array.from(section.querySelectorAll('.lhx-tile .lhx-tile-name')).map((n) => n.textContent)
-    expect(tiles).toEqual(['Past Papers', 'Notes', 'Games'])
+    const card = screen.getByRole('banner')
+    expect(within(card).getByText('1 of 3 done')).toBeInTheDocument()
+    expect(within(card).getByRole('progressbar', { name: /Today’s plan: 1 of 3 done/ })).toBeInTheDocument()
+    expect(within(card).getByText('3 days')).toBeInTheDocument()
+    expect(within(card).getByText('4 of 7 days')).toBeInTheDocument()
+    expect(within(card).getByText('2 more to finish today’s plan.')).toBeInTheDocument()
   })
 
-  it('the timetable is reached from the countdown card, not a second Explore tile', () => {
-    // Two doors to one room, a scroll apart, is clutter. The countdown
-    // card sits directly above Explore and already opens the timetable.
+  it('has no Explore tiles: Papers, Notes and Games are the navigation tabs', () => {
     renderHome()
-    expect(screen.queryByRole('button', { name: /Timetable — Exam dates/i })).toBeNull()
+    expect(screen.queryByRole('heading', { name: 'Explore' })).toBeNull()
+    const nav = screen.getByRole('navigation', { name: 'Learner navigation' })
+    const labels = Array.from(nav.querySelectorAll('a')).map((a) => a.textContent)
+    for (const tab of ['Papers', 'Notes', 'Games']) {
+      expect(labels.some((l) => l.includes(tab))).toBe(true)
+    }
   })
 
-  it('shows the Continue hero with subject, term and progress', () => {
+  it('Today\'s plan ticks only what was done today and sends Start to the right place', () => {
+    mockDashboard.data = {
+      ...baseData,
+      studyToday: { note: true, quiz: false, paper: false },
+      planWeakTopic: { topic: 'Tenses', displayTopic: 'Tenses', subjectLabel: 'English', untagged: false },
+    }
     renderHome()
-    expect(screen.getByText('CONTINUE WHERE YOU LEFT OFF')).toBeInTheDocument()
-    expect(screen.getByText('The Human Body — Respiratory System')).toBeInTheDocument()
-    expect(screen.getByText('Integrated Science · Term 2')).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: /Continue learning/ })).toBeInTheDocument()
+    const plan = screen.getByRole('heading', { name: 'Today’s plan' }).closest('section')
+    const rows = [...plan.querySelectorAll('.zs-plan-row')]
+    expect(rows).toHaveLength(3)
+    expect(within(rows[0]).getByText('Done')).toBeInTheDocument()
+    expect(within(rows[0]).getByText('Read: The Human Body — Respiratory System')).toBeInTheDocument()
+    // The next row not done is the one a closed phone card shows.
+    expect(rows[1].classList.contains('is-next')).toBe(true)
+    expect(within(plan).getByText('1 of 3 done')).toBeInTheDocument()
+    fireEvent.click(within(rows[1]).getByRole('button', { name: 'Start: Practise: Tenses' }))
+    expect(screen.getByText('STUDY PLAN ROUTE')).toBeInTheDocument()
+  })
+
+  it('Today\'s plan opens and closes its full list on a phone', () => {
+    renderHome()
+    const toggle = screen.getByRole('button', { name: 'See all 3' })
+    expect(toggle).toHaveAttribute('aria-expanded', 'false')
+    fireEvent.click(toggle)
+    expect(screen.getByRole('button', { name: 'Show less' })).toHaveAttribute('aria-expanded', 'true')
+  })
+
+  it('Study tools open screens that exist', () => {
+    renderHome()
+    const tools = screen.getByRole('heading', { name: 'Study tools' }).closest('section')
+    const labels = [...tools.querySelectorAll('.zs-tool-label')].map((n) => n.textContent)
+    expect(labels).toEqual(['Study a topic', 'Take a quiz', 'My study plan', 'Exam timetable'])
+    fireEvent.click(within(tools).getByRole('button', { name: 'Exam timetable' }))
+    expect(screen.getByText('TIMETABLE ROUTE')).toBeInTheDocument()
+  })
+
+  it('shows the Continue row with subject, topic, term and progress', () => {
+    renderHome()
+    expect(screen.getByText('CONTINUE LEARNING')).toBeInTheDocument()
+    expect(screen.getByText('· The Human Body — Respiratory System')).toBeInTheDocument()
+    expect(screen.getByText(/Integrated Science/, { selector: '.zs-continue-subject' })).toBeInTheDocument()
+    expect(screen.getByText('Term 2')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /Continue learning The Human Body/ })).toBeInTheDocument()
     // Progress is a real bar, not a number the card invented.
     const bar = screen.getByRole('progressbar', { name: /Respiratory System: 57% complete/ })
     expect(bar.firstChild.style.width).toBe('57%')
@@ -180,10 +230,10 @@ describe('LearnerHomePage', () => {
     }
     renderHome()
     expect(screen.getByText('START HERE')).toBeInTheDocument()
-    expect(screen.queryByText('CONTINUE WHERE YOU LEFT OFF')).toBeNull()
-    expect(screen.getByText('1.1 Cells')).toBeInTheDocument()
-    expect(screen.getByText('Integrated Science · Term 2 · Topic 1 of 5')).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: /Start learning/ })).toBeInTheDocument()
+    expect(screen.queryByText('CONTINUE LEARNING')).toBeNull()
+    expect(screen.getByText('· 1.1 Cells')).toBeInTheDocument()
+    expect(screen.getByText('Term 2 · Topic 1 of 5')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /Start learning 1.1 Cells/ })).toBeInTheDocument()
     expect(screen.queryByRole('progressbar', { name: /Cells/ })).toBeNull()
   })
 
@@ -206,7 +256,7 @@ describe('LearnerHomePage', () => {
       startHere: { kind: 'start', reason: 'first', id: 'x', title: 'Other', subjectLabel: 'Maths', position: 1, total: 3 },
     }
     renderHome()
-    expect(screen.getByText('CONTINUE WHERE YOU LEFT OFF')).toBeInTheDocument()
+    expect(screen.getByText('CONTINUE LEARNING')).toBeInTheDocument()
     expect(screen.queryByText('START HERE')).toBeNull()
   })
 
@@ -352,17 +402,26 @@ describe('LearnerHomePage', () => {
     expect(rows.map((r) => r.querySelector('.lhx-subject-name').textContent)).toEqual(['English', 'Social Studies', 'Mathematics'])
     expect(rows[2].classList.contains('is-quiet')).toBe(true)
     expect(rows[1].classList.contains('is-quiet')).toBe(false)
-    // The status sits on its own line under the count, not run on beside it.
+    // The status and the count each sit on their own line.
     expect(within(rows[1]).getByText('Term 2 · 5 topics')).toBeInTheDocument()
     expect(within(rows[1]).getByText('Not started').classList.contains('lhx-subject-status')).toBe(true)
-    // The owner's design: the term as a pill by the heading, each card in its subject's colour.
-    expect(section.querySelector('.lhx-term-pill').textContent).toBe('Term 2')
+    // The term beside the heading (no "% done" until something is started),
+    // each tile in its subject's colour.
+    expect(section.querySelector('.zs-subjects-sum').textContent).toBe('· Term 2')
     expect(rows[0].style.getPropertyValue('--lhx-sub-tone')).toBe('var(--lhx-green)')
     expect(rows[2].style.getPropertyValue('--lhx-sub-tone')).toBe('var(--lhx-blue)')
     expect(rows[1].style.getPropertyValue('--lhx-sub-tone')).toBe('var(--lhx-orange)')
     // Each pictured subject shows the owner's picture tile, not the line icon.
     expect(rows[0].querySelector('.lhx-subject-icon img').getAttribute('src')).toBe('/assets/learner/subject-tiles/english.webp')
     expect(rows[2].querySelector('.lhx-subject-icon img').getAttribute('src')).toBe('/assets/learner/subject-tiles/mathematics.webp')
+  })
+
+  it('states the share of the grade done overall once a subject is started', () => {
+    renderHome()
+    const section = screen.getByRole('heading', { name: 'My subjects' }).closest('section')
+    // 3 of 5 science topics and 5 of 6 maths topics: 8 of 11.
+    expect(section.querySelector('.zs-subjects-sum').textContent).toBe('· Term 2, 73% done')
+    expect(within(section).getByRole('link', { name: 'See my progress ›' })).toHaveAttribute('href', '/progress')
   })
 
   it('the row states the fraction its percentage is made of', () => {
@@ -405,12 +464,12 @@ describe('LearnerHomePage', () => {
     mockDashboard.timetables = { active: PSLE_2026, archived: [], loading: false, error: null }
     renderHome()
     const card = screen.getByRole('button', { name: /2026 PSLE — 55 days to go/i })
-    expect(card.classList.contains('lhx-exam-card')).toBe(true)
-    expect(within(card).getByText('EXAMS ARE COMING')).toBeInTheDocument()
-    // The card names the paper as well as counting the days — the chip it
-    // replaced could only ever count.
+    expect(card.classList.contains('zs-exam-chip')).toBe(true)
+    // It sits in the greeting card, and names the paper as well as counting
+    // the days.
+    expect(within(screen.getByRole('banner')).getByRole('button', { name: /55 days to go/ })).toBe(card)
+    expect(within(card).getByText('2026 PSLE in 55 days')).toBeInTheDocument()
     expect(within(card).getByText(/Next paper: Tue 27 Oct · English Language/)).toBeInTheDocument()
-    expect(within(card).getByText('55')).toBeInTheDocument()
     fireEvent.click(card)
     expect(screen.getByText('TIMETABLE ROUTE')).toBeInTheDocument()
     vi.useRealTimers()
@@ -430,7 +489,7 @@ describe('LearnerHomePage', () => {
 
   it('renders no countdown card without a published timetable', () => {
     renderHome()
-    expect(document.querySelector('.lhx-exam-card')).toBeNull()
+    expect(document.querySelector('.zs-exam-chip')).toBeNull()
     expect(screen.queryByText('The examination timetable has not been published yet.')).toBeNull()
   })
 
@@ -454,11 +513,13 @@ describe('LearnerHomePage', () => {
     expect(active.textContent).toBe('Home')
   })
 
-  it('topbar carries the Night toggle, streak pill and Alerts', () => {
+  it('topbar carries the Night toggle and Alerts; the streak is in the greeting card', () => {
     renderHome()
     const header = screen.getByRole('banner')
     expect(within(header).getByRole('button', { name: /switch to night mode/i })).toBeInTheDocument()
-    expect(within(header).getByLabelText('3 day streak')).toBeInTheDocument()
+    // One streak on the screen: the greeting card's "Study streak".
+    expect(within(header).queryByLabelText('3 day streak')).toBeNull()
+    expect(within(header).getByText('Study streak')).toBeInTheDocument()
     // Unread count is surfaced to assistive tech, not just as a dot.
     expect(within(header).getByRole('button', { name: 'Alerts, 3 unread' })).toBeInTheDocument()
   })
@@ -587,14 +648,14 @@ describe('LearnerHomePage — holiday revision', () => {
     expect(screen.queryByRole('heading', { name: 'Holiday revision' })).toBeNull()
   })
 
-  it('lists what to go back over, with when school opens, above Explore', () => {
+  it('lists what to go back over, with when school opens, above My subjects', () => {
     renderWith({ ...baseData, holidayRevision: plan })
     const card = screen.getByTestId('holiday-revision')
     expect(within(card).getByText('Term 1 opens in 29 days · 4 of 9 Term 3 topics done')).toBeInTheDocument()
     expect(within(card).getByRole('button', { name: /Practise: Tenses/ })).toHaveTextContent('English · 42% in quizzes')
     expect(within(card).getByRole('button', { name: /Finish: Ratio/ })).toBeInTheDocument()
-    const explore = screen.getByRole('heading', { name: 'Explore' })
-    expect(card.compareDocumentPosition(explore) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    const subjects = screen.getByRole('heading', { name: 'My subjects' })
+    expect(card.compareDocumentPosition(subjects) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
   })
 
   it('a weak topic opens the Study Plan and a note item opens the note', () => {
