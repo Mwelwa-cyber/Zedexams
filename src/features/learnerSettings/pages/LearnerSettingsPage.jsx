@@ -44,6 +44,8 @@ import { resolveLearnerAccess } from '../../../utils/guardianConsent'
 import SeoHelmet from '../../../shared/components/SeoHelmet'
 import { useGoUp } from '../../../shared/hooks/useGoBack.js'
 import LearnerBackButton from '../../../shared/components/LearnerBackButton'
+import useLearnerBackground from '../../../shared/hooks/useLearnerBackground.js'
+import { backgroundName } from '../../../shared/utils/learnerBackground.js'
 
 const CHILDLINE = 'Childline Zambia · 116'
 
@@ -124,6 +126,7 @@ const SECTION_ANCHORS = {
 
 export default function LearnerSettingsPage() {
   const navigate = useNavigate()
+  const [background] = useLearnerBackground()
   const goUp = useGoUp('/profile')
   const { userProfile, currentUser, updateProfileFields } = useAuth()
   const { theme, setThemeMode } = useTheme()
@@ -204,6 +207,10 @@ export default function LearnerSettingsPage() {
           icon="🔊" title="Sound & effects" desc="Taps and correct/wrong sounds"
           checked={learning.soundEffects}
           onChange={(on) => save({ learningPrefs: { ...learning, soundEffects: on } })}
+        />
+        <LinkRow
+          icon="🖼️" title="Background" value={backgroundName(background)}
+          onClick={() => navigate('/settings/background')}
         />
       </div>
 

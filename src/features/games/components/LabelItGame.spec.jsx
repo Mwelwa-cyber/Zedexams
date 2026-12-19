@@ -1,0 +1,210 @@
+/**
+ * Behaviour tests for Label It (`label_diagram`): choosing a diagram, placing
+ * names by tapping and by dragging, marking, fixing red boxes, and the map's
+ * exam-style questions, with the round saved once through useGameFinish.
+ *
+ * The diagrams here are small fixtures so the names on screen are known; the
+ * real diagrams are checked by scripts/test-label-it.mjs.
+ */
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
+import { render, screen, fireEvent, waitFor, within } from '@testing-library/react'
+import { MemoryRouter } from 'react-router-dom'
+
+vi.mock('../../../contexts/AuthContext', () => ({
+  useAuth: () => ({ currentUser: { uid: 'learner-1', displayName: 'Chanda' } }),
+}))
+vi.mock('../services/gamesService', () => ({
+  saveScore: vi.fn(async () => ({ ok: true, id: 'score-1' })),
+  reportGameStart: vi.fn(),
+  readRoundBaseline: vi.fn(async () => ({})),
+  readRoundOutcome: vi.fn(async () => ({ levelChange: null, personalBest: null })),
+}))
+vi.mock('../../../utils/gameBadgesService', () => ({
+  evaluateAndAwardGameBadges: vi.fn(async () => ({ newlyEarned: [] })),
+}))
+vi.mock('../../../utils/dailyChallengeService', () => ({
+  getTodaysChallenge: vi.fn(async () => ({ game: null })),
+  recordDailyPlay: vi.fn(async () => ({ isDaily: false })),
+}))
+vi.mock('../lib/gameSounds', () => ({
+  playCorrect: vi.fn(),
+  playWrong: vi.fn(),
+  playWin: vi.fn(),
+  primeSounds: vi.fn(),
+  isMuted: vi.fn(() => false),
+  toggleMute: vi.fn(() => true),
+}))
+
+import LabelItGame from './LabelItGame'
+import { saveScore, reportGameStart } from '../services/gamesService'
+
+const GAME = { id: 'label_it_g7', title: 'Label It', type: 'label_diagram', grade: 7, subject: 'social' }
+
+const PLANT = {
+  id: 'plant',
+  title: 'A plant',
+  kind: 'picture',
+  subject: 'science',
+  src: '/notes/plant.jpg',
+  width: 400,
+  height: 300,
+  alt: 'A plant with four parts to label',
+  prompt: 'Put each name in its box.',
+  items: [
+    { id: 'leaf', label: 'Leaf', x: 0.2, y: 0.2 },
+    { id: 'stem', label: 'Stem', x: 0.5, y: 0.5 },
+    { id: 'root', label: 'Root', x: 0.5, y: 0.9 },
+    { id: 'flower', label: 'Flower', x: 0.8, y: 0.1 },
+  ],
+}
+
+const MAP = {
+  id: 'zambia',
+  title: 'Map of Zambia',
+  kind: 'map',
+  subject: 'social',
+  boxWidth: 25,
+  alt: 'A map of Zambia',
+  prompt: 'Put each name in its box.',
+  items: [
+    { id: 'bangweulu', label: 'Lake Bangweulu', at: { lake: 'bangweulu' }, box: [45, 21] },
+    { id: 'kariba', label: 'Lake Kariba', at: { lake: 'kariba' }, box: [70, 79] },
+    { id: 'northern', label: 'Northern Province', at: { province: 'no' }, box: [88, 21] },
+    { id: 'lusaka', label: 'Lusaka', at: { town: 'Lusaka' }, box: [74, 62] },
+  ],
+  letters: [{ letter: 'L', at: { lake: 'kariba' } }],
+  questions: [
+    {
+      id: 'lake_l',
+      question: 'Name the lake marked L.',
+      options: ['Kariba', 'Mweru', 'Tanganyika', 'Bangweulu'],
+      answer: 'Kariba',
+      why: 'Lake Kariba is on the Zambezi, in the south.',
+      exam: 'ECZ 2024',
+    },
+  ],
+}
+
+function renderGame(diagrams = [PLANT, MAP]) {
+  return render(
+    <MemoryRouter>
+      <LabelItGame game={GAME} diagrams={diagrams} />
+    </MemoryRouter>,
+  )
+}
+
+const bank = () => screen.getByRole('group', { name: 'Names to place' })
+const chip = (name) => within(bank()).getByRole('button', { name })
+const boxFor = (id) => document.querySelector(`[data-slot="${id}"]`)
+const place = (name, slotId) => {
+  fireEvent.click(chip(name))
+  fireEvent.click(boxFor(slotId))
+}
+
+beforeEach(() => {
+  vi.clearAllMocks()
+})
+
+describe('LabelItGame', () => {
+  it('opens on the chooser, reports the start, and a card opens its diagram', () => {
+    renderGame()
+    expect(reportGameStart).toHaveBeenCalledWith(GAME)
+    expect(screen.getByText('A plant')).toBeInTheDocument()
+    expect(screen.getByText(/1 exam-style question$/)).toBeInTheDocument()
+    fireEvent.click(screen.getByText('A plant').closest('button'))
+    expect(screen.getByRole('img', { name: PLANT.alt })).toBeInTheDocument()
+    // The bank is alphabetical, so box order gives nothing away.
+    expect(within(bank()).getAllByRole('button').map((b) => b.textContent)).toEqual(['Flower', 'Leaf', 'Root', 'Stem'])
+    expect(screen.getByRole('button', { name: 'Place every name, then check' })).toBeDisabled()
+  })
+
+  it('tap a name, then a box: the name moves into the box; tap the box to take it back', () => {
+    renderGame()
+    fireEvent.click(screen.getByText('A plant').closest('button'))
+    fireEvent.click(chip('Leaf'))
+    expect(chip('Leaf')).toHaveAttribute('aria-pressed', 'true')
+    fireEvent.click(boxFor('leaf'))
+    expect(boxFor('leaf')).toHaveTextContent('Leaf')
+    expect(within(bank()).queryByRole('button', { name: 'Leaf' })).toBeNull()
+    fireEvent.click(boxFor('leaf'))
+    expect(boxFor('leaf')).not.toHaveTextContent('Leaf')
+    expect(chip('Leaf')).toBeInTheDocument()
+  })
+
+  it('dragging a name onto a box places it', () => {
+    renderGame()
+    fireEvent.click(screen.getByText('A plant').closest('button'))
+    const target = boxFor('stem')
+    const original = document.elementFromPoint
+    document.elementFromPoint = () => target
+    try {
+      const c = chip('Stem')
+      fireEvent.pointerDown(c, { clientX: 10, clientY: 10, button: 0, pointerId: 1 })
+      fireEvent.pointerMove(c, { clientX: 60, clientY: 80, pointerId: 1 })
+      fireEvent.pointerUp(c, { clientX: 60, clientY: 80, pointerId: 1 })
+    } finally {
+      document.elementFromPoint = original
+    }
+    expect(boxFor('stem')).toHaveTextContent('Stem')
+    // The floating copy is gone once the name lands.
+    expect(document.querySelector('.lhx-li-ghost')).toBeNull()
+  })
+
+  it('check marks each box, only the first check scores, and the round saves once', async () => {
+    renderGame()
+    fireEvent.click(screen.getByText('A plant').closest('button'))
+    place('Leaf', 'leaf')
+    place('Root', 'root')
+    place('Stem', 'flower')
+    place('Flower', 'stem')
+    fireEvent.click(screen.getByRole('button', { name: 'Check my answers' }))
+    expect(screen.getByText(/You got 2 of 4/)).toBeInTheDocument()
+    expect(boxFor('leaf').className).toContain('is-ok')
+    expect(boxFor('stem').className).toContain('is-no')
+
+    // Fix the two red boxes: take the names back and put them right.
+    fireEvent.click(boxFor('stem'))
+    fireEvent.click(boxFor('flower'))
+    place('Stem', 'stem')
+    place('Flower', 'flower')
+    fireEvent.click(screen.getByRole('button', { name: 'Check my answers' }))
+    expect(screen.getByText('Every box is right. Well done!')).toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('button', { name: 'See my score' }))
+    expect(screen.getByText('A plant done!')).toBeInTheDocument()
+    expect(screen.getByText('You got 2 of 4 right first time.')).toBeInTheDocument()
+    await waitFor(() => expect(saveScore).toHaveBeenCalledTimes(1))
+    expect(saveScore.mock.calls[0][0]).toMatchObject({ score: 20, correct: 2, wrong: 2, accuracy: 50 })
+
+    // Back to the chooser, where the plant shows its stars.
+    fireEvent.click(screen.getByRole('button', { name: 'LABEL ANOTHER ▸' }))
+    expect(screen.getByLabelText('Done, 1 of 3 stars')).toBeInTheDocument()
+  })
+
+  it('the map labels, then asks its questions with the reason after each answer', async () => {
+    renderGame()
+    fireEvent.click(screen.getByText('Map of Zambia').closest('button'))
+    expect(screen.getByRole('img', { name: 'A map of Zambia' })).toBeInTheDocument()
+    place('Lake Bangweulu', 'bangweulu')
+    place('Lake Kariba', 'kariba')
+    place('Northern Province', 'northern')
+    place('Lusaka', 'lusaka')
+    fireEvent.click(screen.getByRole('button', { name: 'Check my answers' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Answer the map questions' }))
+
+    expect(screen.getByText('Like the exam')).toBeInTheDocument()
+    expect(screen.getByText('Name the lake marked L.')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: /Mweru/ }))
+    expect(screen.getByText('Not quite. The answer is Kariba.')).toBeInTheDocument()
+    expect(screen.getByText(MAP.questions[0].why)).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'See my score' }))
+
+    expect(screen.getByText('Map of Zambia done!')).toBeInTheDocument()
+    await waitFor(() => expect(saveScore).toHaveBeenCalledTimes(1))
+    expect(saveScore.mock.calls[0][0]).toMatchObject({ score: 40, correct: 4, wrong: 1 })
+  })
+})
+
+afterEach(() => {
+  vi.useRealTimers()
+})
