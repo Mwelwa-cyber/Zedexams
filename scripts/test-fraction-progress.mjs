@@ -15,8 +15,10 @@ import assert from 'node:assert/strict'
 
 import { GAMES_SEED } from '../src/data/gamesSeed.js'
 import { FRACTION_LEVELS } from '../src/features/games/lib/fractionLadderCore.js'
+import { learnerProgressKey, readLearnerProgress } from '../src/features/games/lib/learnerProgressStore.js'
 import {
   MASTERY_SESSIONS,
+  claimStage,
   clearResume,
   composeStage,
   dueSkills,
@@ -37,6 +39,7 @@ import {
   skillEntry,
   snapshotStage,
   stageDone,
+  stageClaimed,
   stageRound,
   stagesForLevel,
   starsFor,
@@ -382,8 +385,8 @@ test('the first finish of a stage counts, and pays its score as XP', () => {
   assert.deepEqual(round, { isReplay: false, counts: true, xp: 60 })
 })
 
-test('a finished stage played again is a replay: not counted, no XP', () => {
-  const progress = recordStage(emptyProgress(), 'basics', 1, 2)
+test('a finished stage whose score was saved, played again, is a replay: not counted, no XP', () => {
+  const progress = claimStage(recordStage(emptyProgress(), 'basics', 1, 2), 'basics', 1)
   assert.deepEqual(stageRound(progress, 'basics', 1, 80), { isReplay: true, counts: false, xp: 0 })
   // Only that stage. The next stage's first play still counts.
   assert.equal(stageRound(progress, 'basics', 2, 80).counts, true)
@@ -392,7 +395,7 @@ test('a finished stage played again is a replay: not counted, no XP', () => {
 
 test('a stage that ended on no stars still makes the next go a replay', () => {
   // The farm this closes: fail a stage on purpose, bank the points, repeat.
-  const progress = recordStage(emptyProgress(), 'basics', 1, 0)
+  const progress = claimStage(recordStage(emptyProgress(), 'basics', 1, 0), 'basics', 1)
   assert.equal(stageRound(progress, 'basics', 1, 40).isReplay, true)
   assert.equal(stageRound(progress, 'basics', 1, 40).xp, 0)
 })
@@ -403,6 +406,95 @@ test('a level carried over from the old stored shape still gets one counted play
   const progress = readProgress(['basics'])
   assert.equal(levelPassed(progress, game, 'basics'), true, 'the fixture really is a passed level')
   assert.equal(stageRound(progress, 'basics', 1, 50).counts, true)
+})
+
+/* ── points count once they are SAVED, for the learner who saved them ──
+ *
+ * Stars are kept the moment a stage ends; a stage is only "paid" once its
+ * score save succeeds. Before, finishing was enough, so a save that failed —
+ * or a stage played signed out — turned the stage into a replay for good, and
+ * on a shared phone one learner's stages were every other learner's replays.
+ */
+
+/** A localStorage stand-in for learnerProgressStore. */
+function memoryStore() {
+  const map = new Map()
+  return {
+    map,
+    read: (key) => (map.has(key) ? JSON.parse(map.get(key)) : null),
+    write: (key, value) => { map.set(key, JSON.stringify(value)) },
+  }
+}
+const BASE = 'zedexams:fraction-ladder:math_fraction_ladder_g7'
+
+test('(a) a stage whose save failed still counts next time', () => {
+  // The stage ended — stars recorded — but `onSaved` never ran.
+  const progress = recordStage(emptyProgress(), 'basics', 1, 3)
+  assert.equal(stageDone(progress, 'basics', 1), true)
+  assert.equal(stageClaimed(progress, 'basics', 1), false)
+  assert.deepEqual(stageRound(progress, 'basics', 1, 60), { isReplay: false, counts: true, xp: 60 })
+  // Once the save succeeds, the same stage is practice.
+  const saved = claimStage(progress, 'basics', 1)
+  assert.equal(stageRound(saved, 'basics', 1, 60).counts, false)
+  assert.equal(claimStage(saved, 'basics', 1), saved, 'claiming twice changes nothing')
+  assert.equal(starsFor(saved, 'basics', 1), 3, 'the claim leaves the stars alone')
+})
+
+test('claims survive the stored round trip, and junk claims are dropped', () => {
+  const saved = claimStage(recordStage(emptyProgress(), 'basics', 1, 2), 'basics', 1)
+  const back = readProgress(JSON.parse(JSON.stringify(saved)))
+  assert.equal(stageClaimed(back, 'basics', 1), true)
+  assert.deepEqual(readProgress({ claimed: ['basics:1', 7, null] }).claimed, ['basics:1'])
+  assert.deepEqual(readProgress({ claimed: 'basics:1' }).claimed, [])
+  assert.deepEqual(readProgress(['basics']).claimed, [], 'the legacy array shape has no claims')
+})
+
+test('(b) stages played signed out keep their stars after sign-in, and still count once', () => {
+  const store = memoryStore()
+  // Signed out: the original key, as before this change.
+  const guest = recordStage(emptyProgress(), 'basics', 1, 3)
+  store.write(BASE, guest)
+  assert.deepEqual(readLearnerProgress(store, BASE, null), guest)
+  // The learner signs in: their record starts from what the device had…
+  const mine = readProgress(readLearnerProgress(store, BASE, 'learner-a'))
+  assert.equal(starsFor(mine, 'basics', 1), 3, 'no stars are lost')
+  // …and the stage was never saved, so its first signed-in play counts.
+  assert.equal(stageRound(mine, 'basics', 1, 60).counts, true)
+  assert.ok(store.map.has(learnerProgressKey(BASE, 'learner-a')), 'the copy is now the learner\'s own record')
+  assert.deepEqual(readLearnerProgress(store, BASE, null), guest, 'the original key is left as it was')
+})
+
+test('(b) a claim carried in the original key is never taken over', () => {
+  // Whatever wrote a claim there, the original key cannot say whose it was.
+  const store = memoryStore()
+  store.write(BASE, claimStage(recordStage(emptyProgress(), 'basics', 1, 3), 'basics', 1))
+  const mine = readProgress(readLearnerProgress(store, BASE, 'learner-a'))
+  assert.equal(stageClaimed(mine, 'basics', 1), false)
+  assert.equal(starsFor(mine, 'basics', 1), 3)
+})
+
+test('(c) on a shared device each learner has their own stages and claims', () => {
+  const store = memoryStore()
+  store.write(BASE, recordStage(emptyProgress(), 'basics', 1, 2))
+  // Learner A opens first and takes over the device's old record.
+  const keyA = learnerProgressKey(BASE, 'learner-a')
+  readLearnerProgress(store, BASE, 'learner-a')
+  store.write(keyA, claimStage(readProgress(store.read(keyA)), 'basics', 1))
+  assert.equal(stageRound(readProgress(readLearnerProgress(store, BASE, 'learner-a')), 'basics', 1, 50).counts, false,
+    'A\'s saved stage is practice for A')
+  // Learner B on the same phone starts fresh: nothing of A's is a replay for B.
+  const b = readProgress(readLearnerProgress(store, BASE, 'learner-b'))
+  assert.equal(stageDone(b, 'basics', 1), false, 'B does not inherit A\'s stages')
+  assert.equal(stageRound(b, 'basics', 1, 50).counts, true)
+  assert.equal(store.map.has(learnerProgressKey(BASE, 'learner-b')), false, 'nothing was copied for B')
+})
+
+test('a read-only look (no write) moves nothing', () => {
+  const store = memoryStore()
+  store.write(BASE, recordStage(emptyProgress(), 'basics', 1, 2))
+  const peek = readLearnerProgress({ read: store.read }, BASE, 'learner-a')
+  assert.equal(starsFor(readProgress(peek), 'basics', 1), 2)
+  assert.equal(store.map.size, 1)
 })
 
 test('a junk score never becomes XP', () => {

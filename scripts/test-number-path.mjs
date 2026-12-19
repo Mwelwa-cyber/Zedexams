@@ -6,15 +6,18 @@
  * Run: node scripts/test-number-path.mjs
  * Plain node script, throws on assertion failure — repo test convention.
  */
+import { learnerProgressKey, readLearnerProgress } from '../src/features/games/lib/learnerProgressStore.js'
 import {
   GRID_SIZE,
   NODE_POS,
   TOTAL_LEVELS,
   applyRound,
+  claimLevel,
   currentLevel,
   fillTiles,
   judgeSelection,
   LEVEL_TARGETS,
+  levelCounts,
   matchGain,
   newTarget,
   nodeStates,
@@ -161,6 +164,73 @@ assert(starsForRound({ cleanTargets: 99 }) === 3, 'the clean count clamps to the
   assert(better.stars[1] === 3 && better.completed === 1 && better.best === 720, 'replaying a cleared level cleanly raises its stars and nothing else')
   const states = nodeStates(p)
   assert(states[0].state === 'done' && states[1].state === 'current' && states[7].state === 'locked', 'node states follow progress')
+}
+
+/* ── Points count once they are SAVED, for the learner who saved them ──
+ * A level is cleared the moment its round ends; it is "paid" only once its
+ * score save succeeds (`claimLevel`, from useGameFinish's onSaved). Before,
+ * clearing was enough, so a failed save or a signed-out play turned the level
+ * into a stars-only replay for good, and on a shared phone one learner's
+ * levels were every other learner's replays. */
+{
+  const empty = normalizeProgress(null)
+  assert(Array.isArray(empty.claimed) && empty.claimed.length === 0, 'fresh progress has no claimed levels')
+  assert(normalizeProgress({ claimed: [3, '1', 1, 99, 0, 'x'] }).claimed.join() === '1,3', 'claims normalise to valid, unique, sorted levels')
+  assert(normalizeProgress({ claimed: '1' }).claimed.length === 0, 'a junk claims value reads as none')
+
+  // (a) the round ended but the save failed: cleared, not claimed — still counts.
+  const cleared = applyRound(empty, { level: 1, score: 720, cleanTargets: LEVEL_TARGETS })
+  assert(cleared.completed === 1 && cleared.claimed.length === 0, 'finishing a round claims nothing')
+  assert(levelCounts(cleared, 1) === true, '(a) a cleared level whose save failed still counts next time')
+  const saved = claimLevel(cleared, 1)
+  assert(levelCounts(saved, 1) === false, 'once saved, the level is practice')
+  assert(levelCounts(saved, 2) === true, 'only that level')
+  assert(claimLevel(saved, 1).claimed.join() === '1', 'claiming twice changes nothing')
+  assert(saved.stars[1] === 3 && saved.completed === 1, 'the claim leaves stars and the path alone')
+  const replayed = applyRound(saved, { level: 1, score: 100, cleanTargets: 2 })
+  assert(replayed.claimed.join() === '1', 'a replay keeps the claim')
+  assert(JSON.stringify(normalizeProgress(JSON.parse(JSON.stringify(saved)))) === JSON.stringify(saved), 'claims survive the stored round trip')
+}
+{
+  // localStorage stand-in for learnerProgressStore.
+  const map = new Map()
+  const store = {
+    read: (key) => (map.has(key) ? JSON.parse(map.get(key)) : null),
+    write: (key, value) => { map.set(key, JSON.stringify(value)) },
+  }
+  const BASE = 'zx:number-path:math_number_target_g7'
+
+  // (b) played signed out: the original key, exactly as before.
+  const guest = applyRound(applyRound(normalizeProgress(null), { level: 1, score: 400, cleanTargets: 8 }), { level: 2, score: 300, cleanTargets: 6 })
+  store.write(BASE, guest)
+  assert(normalizeProgress(readLearnerProgress(store, BASE, null)).completed === 2, 'signed out reads the original key')
+  // Signing in keeps the stars and the unlocked levels…
+  const a = normalizeProgress(readLearnerProgress(store, BASE, 'learner-a'))
+  assert(a.completed === 2 && totalStars(a) === totalStars(guest), '(b) signing in loses no stars or levels')
+  // …and none of those levels was saved, so each still counts once.
+  assert(levelCounts(a, 1) && levelCounts(a, 2), '(b) levels played signed out still count after sign-in')
+  assert(map.has(learnerProgressKey(BASE, 'learner-a')), 'the copy is the learner\'s own record now')
+  assert(JSON.stringify(store.read(BASE)) === JSON.stringify(guest), 'the original key is left as it was')
+
+  // A claims level 1 (their save succeeded).
+  store.write(learnerProgressKey(BASE, 'learner-a'), claimLevel(a, 1))
+  assert(!levelCounts(normalizeProgress(readLearnerProgress(store, BASE, 'learner-a')), 1), 'A\'s saved level is practice for A')
+
+  // (c) learner B on the same phone: a fresh path, nothing of A's is a replay.
+  const b = normalizeProgress(readLearnerProgress(store, BASE, 'learner-b'))
+  assert(b.completed === 0 && totalStars(b) === 0, '(c) B does not inherit A\'s levels')
+  assert(levelCounts(b, 1), '(c) A\'s levels are not replays for B')
+  assert(!map.has(learnerProgressKey(BASE, 'learner-b')), 'nothing was copied for B')
+
+  // A claim in the original key is never carried over: it cannot say whose it was.
+  const map2 = new Map([[BASE, JSON.stringify(claimLevel(guest, 1))]])
+  const store2 = { read: (k) => (map2.has(k) ? JSON.parse(map2.get(k)) : null), write: (k, v) => map2.set(k, JSON.stringify(v)) }
+  assert(levelCounts(normalizeProgress(readLearnerProgress(store2, BASE, 'learner-a')), 1), 'claims are not taken over from the original key')
+
+  // A read-only look (the hub's level label) moves nothing.
+  const map3 = new Map([[BASE, JSON.stringify(guest)]])
+  const peek = normalizeProgress(readLearnerProgress({ read: (k) => (map3.has(k) ? JSON.parse(map3.get(k)) : null) }, BASE, 'learner-a'))
+  assert(peek.completed === 2 && map3.size === 1, 'a read-only look shows the record without moving it')
 }
 
 /* ── useGameFinish result mapping ──────────────────────────────── */

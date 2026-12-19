@@ -27,8 +27,20 @@ import { resolveLearnerGrade } from '../lib/gamesHubCore'
  *   }
  *
  * Returns:
- *   { phase, saveResult, newBadges, streakResult, finish(result), reset() }
+ *   { phase, saveResult, newBadges, streakResult, finish(result, options),
+ *     finishPractice(game), reset() }
  *   phase ∈ 'playing' | 'done'
+ *
+ * `options.onSaved(save)` runs as soon as the score is saved, and only then.
+ * An engine that pays points once per level (Number Path, Fraction Ladder)
+ * records the level as paid here, not when the round ends: a round that was
+ * never saved — signed out, or a dropped connection — has earned nothing yet.
+ *
+ * `finishPractice(game)` ends a round that is deliberately NOT saved (a
+ * replay that earns stars only). It writes no score; it still counts the play
+ * towards today's daily challenge, which is a "did you play it today" streak
+ * and not leaderboard points. Without it a learner who had finished every
+ * level of the day's game could never complete the daily challenge.
  */
 export function useGameFinish() {
   // The daily-challenge lookup below has to ask for the SAME grade the hub
@@ -71,7 +83,30 @@ export function useGameFinish() {
     setPersonalBest(null)
   }
 
-  async function finish(result) {
+  // Daily streak — today's pick for this learner's grade, if this was it.
+  async function recordDaily(gameId) {
+    try {
+      const { game: todaysGame } = await getTodaysChallenge({ grade })
+      if (todaysGame?.id) {
+        const streakOutcome = await recordDailyPlay({
+          gameId,
+          dailyGameId: todaysGame.id,
+        })
+        if (streakOutcome.isDaily) setStreakResult(streakOutcome)
+      }
+    } catch (err) {
+      console.warn('daily streak update failed', err)
+    }
+  }
+
+  async function finishPractice(game) {
+    if (finishingRef.current) return
+    finishingRef.current = true
+    setPhase('done')
+    if (game?.id) await recordDaily(game.id)
+  }
+
+  async function finish(result, { onSaved } = {}) {
     if (finishingRef.current) return
     finishingRef.current = true
     setPhase('done')
@@ -93,6 +128,7 @@ export function useGameFinish() {
     setSaveResult(save)
 
     if (!save?.ok) return
+    try { onSaved?.(save) } catch (err) { console.warn('onSaved failed', err) }
 
     try {
       const { levelChange: lc, personalBest: pb } = await readRoundOutcome({
@@ -118,20 +154,8 @@ export function useGameFinish() {
       console.warn('badge evaluation failed', err)
     }
 
-    // Daily streak
-    try {
-      const { game: todaysGame } = await getTodaysChallenge({ grade })
-      if (todaysGame?.id) {
-        const streakOutcome = await recordDailyPlay({
-          gameId: result.game.id,
-          dailyGameId: todaysGame.id,
-        })
-        if (streakOutcome.isDaily) setStreakResult(streakOutcome)
-      }
-    } catch (err) {
-      console.warn('daily streak update failed', err)
-    }
+    await recordDaily(result.game?.id)
   }
 
-  return { phase, setPhase, saveResult, newBadges, streakResult, levelChange, personalBest, finish, reset }
+  return { phase, setPhase, saveResult, newBadges, streakResult, levelChange, personalBest, finish, finishPractice, reset }
 }

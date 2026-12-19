@@ -38,6 +38,7 @@ vi.mock('../../../utils/dailyChallengeService', () => ({
 
 import { useGameFinish } from './useGameFinish'
 import { saveScore } from '../services/gamesService'
+import { getTodaysChallenge, recordDailyPlay } from '../../../utils/dailyChallengeService'
 
 const ROUND = {
   game: { id: 'game-1', type: 'timed_quiz', grade: 7, subject: 'Mathematics' },
@@ -129,5 +130,43 @@ describe('useGameFinish — one round, one score', () => {
     await act(async () => { await api.finish(ROUND) })
 
     expect(saveScore).toHaveBeenCalledTimes(2)
+  })
+})
+
+/*
+ * Number Path and Fraction Ladder pay a level's points once. They record the
+ * level as paid through `onSaved`, so it must run when — and only when — the
+ * score was actually saved. A replay they deliberately do not save goes
+ * through `finishPractice`, which writes no score but still counts for the
+ * daily challenge.
+ */
+describe('useGameFinish — onSaved and practice rounds', () => {
+  it('calls onSaved once the score is saved', async () => {
+    const onSaved = vi.fn()
+    const api = mountHook()
+    await act(async () => { await api.finish(ROUND, { onSaved }) })
+    expect(onSaved).toHaveBeenCalledTimes(1)
+    expect(onSaved).toHaveBeenCalledWith(expect.objectContaining({ ok: true }))
+  })
+
+  it('does not call onSaved when the save failed or was skipped (signed out)', async () => {
+    const onSaved = vi.fn()
+    saveScore.mockResolvedValueOnce({ ok: false, reason: 'unavailable' })
+    const api = mountHook()
+    await act(async () => { await api.finish(ROUND, { onSaved }) })
+    await act(async () => { api.reset() })
+    saveScore.mockResolvedValueOnce({ ok: false, skipped: true, reason: 'not_signed_in' })
+    await act(async () => { await api.finish(ROUND, { onSaved }) })
+    expect(onSaved).not.toHaveBeenCalled()
+  })
+
+  it('a practice round writes no score but still counts for the daily challenge', async () => {
+    getTodaysChallenge.mockResolvedValueOnce({ game: { id: 'game-1' } })
+    recordDailyPlay.mockResolvedValueOnce({ isDaily: true, bumped: true, streak: 2, longestStreak: 2 })
+    const api = mountHook()
+    await act(async () => { await api.finishPractice(ROUND.game) })
+    expect(saveScore).not.toHaveBeenCalled()
+    expect(recordDailyPlay).toHaveBeenCalledWith({ gameId: 'game-1', dailyGameId: 'game-1' })
+    expect(api.streakResult).toMatchObject({ isDaily: true, streak: 2 })
   })
 })
