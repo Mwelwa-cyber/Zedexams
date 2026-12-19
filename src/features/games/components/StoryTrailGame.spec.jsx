@@ -4,7 +4,8 @@
  * five questions are answered A to D with the right answer shown after a
  * miss; the first play of a stage is saved through the shared plumbing (so it
  * counts for the leaderboard) while a replay and the Second look round are
- * practice and save nothing.
+ * practice and save nothing. Leaving a first play after an answer has been
+ * shown ends it, so it cannot be opened again as a fresh first play.
  */
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { render, screen, fireEvent, waitFor } from '@testing-library/react'
@@ -185,12 +186,81 @@ describe('StoryTrailGame', () => {
     expect(saved.completed).toBe(1)
   })
 
-  it('✕ leaves the questions for the trail without saving', () => {
+  it('✕ before any answer leaves the questions for the trail without saving', () => {
     renderGame()
     fireEvent.click(screen.getByRole('button', { name: 'Stage 1, play now' }))
     fireEvent.click(screen.getByRole('button', { name: /I have read it/ }))
     fireEvent.click(screen.getByRole('button', { name: 'Leave the round' }))
+    expect(screen.queryByRole('alertdialog')).toBeNull()
     expect(screen.getByRole('button', { name: 'Stage 1, play now' })).toBeInTheDocument()
+    expect(saveScore).not.toHaveBeenCalled()
+    expect(window.localStorage.getItem(`zx:story-trail:${GAME.id}`)).toBeNull()
+  })
+
+  it('going back from the text, before any question, keeps the first play', () => {
+    renderGame()
+    fireEvent.click(screen.getByRole('button', { name: 'Stage 1, play now' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Back to the trail' }))
+    expect(screen.getByRole('button', { name: 'Stage 1, play now' })).toBeInTheDocument()
+    expect(saveScore).not.toHaveBeenCalled()
+  })
+
+  it('✕ after an answer asks first; Keep answering goes back to the question', () => {
+    renderGame()
+    fireEvent.click(screen.getByRole('button', { name: 'Stage 1, play now' }))
+    fireEvent.click(screen.getByRole('button', { name: /I have read it/ }))
+    answer(FIRST.questions[0], false)
+    fireEvent.click(screen.getByRole('button', { name: 'Leave the round' }))
+    expect(screen.getByRole('alertdialog', { name: 'Leave this stage?' })).toBeInTheDocument()
+    expect(screen.getByText(/this stage's points end here/)).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Keep answering' }))
+    expect(screen.queryByRole('alertdialog')).toBeNull()
+    expect(screen.getByText(/Question 1 of 5/)).toBeInTheDocument()
+    expect(saveScore).not.toHaveBeenCalled()
+  })
+
+  it('leaving a first play after answering ends the stage: saved once, and the next go is practice', async () => {
+    renderGame()
+    fireEvent.click(screen.getByRole('button', { name: 'Stage 1, play now' }))
+    fireEvent.click(screen.getByRole('button', { name: /I have read it/ }))
+    answer(FIRST.questions[0], true)
+    next()
+    answer(FIRST.questions[1], false)
+    fireEvent.click(screen.getByRole('button', { name: 'Leave the round' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Leave the stage' }))
+
+    expect(screen.getByText('Stage 1 ended')).toBeInTheDocument()
+    expect(screen.getByText(/You answered 2 of 5 questions and got 1 right first time/)).toBeInTheDocument()
+    // One right of the whole five is one star.
+    expect(screen.getByLabelText('1 of 3 stars')).toBeInTheDocument()
+    await waitFor(() => expect(saveScore).toHaveBeenCalledTimes(1))
+    expect(saveScore.mock.calls[0][0]).toMatchObject({ score: 20, correct: 1, wrong: 1 })
+    const saved = JSON.parse(window.localStorage.getItem(`zx:story-trail:${GAME.id}`))
+    expect(saved.completed).toBe(1)
+    expect(saved.stars['1']).toBe(1)
+    expect(saved.missed).toEqual([`${FIRST.id}#1`])
+
+    // Opening stage 1 again is a replay: practice, stars only, nothing saved.
+    fireEvent.click(screen.getByRole('button', { name: /CONTINUE/ }))
+    vi.clearAllMocks()
+    fireEvent.click(screen.getByRole('button', { name: /Stage 1, cleared with 1 of 3 stars/ }))
+    expect(screen.getByText(/Practice round: this one is for stars/)).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: /I have read it/ }))
+    FIRST.questions.forEach((q) => { answer(q, true); next() })
+    expect(saveScore).not.toHaveBeenCalled()
+  })
+
+  it('leaving a replay after answering asks nothing and saves nothing', () => {
+    renderGame()
+    playFirstStage()
+    fireEvent.click(screen.getByRole('button', { name: /CONTINUE/ }))
+    vi.clearAllMocks()
+    fireEvent.click(screen.getByRole('button', { name: /Stage 1, cleared with 3 of 3 stars/ }))
+    fireEvent.click(screen.getByRole('button', { name: /I have read it/ }))
+    answer(FIRST.questions[0], false)
+    fireEvent.click(screen.getByRole('button', { name: 'Leave the round' }))
+    expect(screen.queryByRole('alertdialog')).toBeNull()
+    expect(screen.getByRole('button', { name: /Stage 1, cleared with 3 of 3 stars/ })).toBeInTheDocument()
     expect(saveScore).not.toHaveBeenCalled()
   })
 })

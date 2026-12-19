@@ -138,16 +138,30 @@ export function isReplay(progress, stage) {
 }
 
 /**
+ * Whether leaving a stage now uses up its first play. Once a first-play stage
+ * has shown one answer, the learner has seen right answers revealed: opening
+ * it again as a fresh first play would let them answer from memory for full
+ * points. So leaving then ends the round and saves what was answered. Before
+ * any answer (only the text read), leaving costs nothing. A replay and the
+ * Second look round are practice and never need this.
+ */
+export function leavingEndsFirstPlay({ mode, answered }) {
+  return mode === 'stage' && Math.floor(Number(answered) || 0) > 0
+}
+
+/**
  * Fold a finished stage into the saved progress. Clearing the current stage
  * opens the next; a replay can only raise its stars. `answers` is one entry
  * per question, in order: { index, rightFirstTime }. A miss is saved for
  * Second look; a question answered right first time on a replay is taken off.
+ * `total` is how many questions the stage has: a round left early holds fewer
+ * answers, and its stars are still out of the whole stage.
  */
-export function applyStageRound(progress, { stage, stageId, score, answers = [] }, stageCount) {
+export function applyStageRound(progress, { stage, stageId, score, answers = [], total }, stageCount) {
   const p = normalizeProgress(progress, stageCount)
   const number = Math.max(1, Math.floor(Number(stage) || 1))
   const right = answers.filter((a) => a?.rightFirstTime).length
-  const earned = starsForStage(right, answers.length || 5)
+  const earned = starsForStage(right, total || answers.length || 5)
   const missed = new Set(p.missed)
   for (const a of answers) {
     const key = missedKey(stageId, a?.index)
