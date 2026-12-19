@@ -3645,7 +3645,14 @@ export default function AssessmentStudio() {
           savedToLibrary={savedToLibrary}
           autosaveFailed={autosaveFailed}
           autosaveOff={!autosaveEnabled}
-          onBack={() => navigate(cfg.routeBase)}
+          // Back steps out one level. From inside a NEW paper that is the
+          // studio's Home (templates, Create with AI, recent papers) — the
+          // bottom dock used to carry a Home button for this, and the dock is
+          // gone. From Home, and from a saved paper being edited, it leaves
+          // for the papers list: dropping an edit into the new-paper Home
+          // would put its "New paper" reset one tap from overwriting the
+          // loaded paper with a blank.
+          onBack={() => (isEditing || view === 'home' ? navigate(cfg.routeBase) : changeView('home'))}
           onSave={view === 'home' ? null : handleSave}
           canSave={questionCount > 0}
           onOpenDetails={() => setDetailsOpen(true)}
