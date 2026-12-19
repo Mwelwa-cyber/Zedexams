@@ -10,11 +10,17 @@
  */
 
 import {
+  LIBRARY_SECTION_BY_ID,
   LIBRARY_TYPES,
   SYLLABUS_TYPES,
+  TERMS,
   buildLibraryCoords,
   getSubjectsForGradeForm,
 } from '../config/library.js'
+import { cleanSubjectName } from '../shared/utils/subjectName.js'
+import { toKbSubjectKey } from '../shared/utils/paperTaxonomy.js'
+import { MOE_CALENDAR } from './moeCalendar.js'
+import { resolveTeachingContext } from './calendarResolver.js'
 
 /* ── Grade / Form translation ────────────────────────────────── */
 
@@ -125,72 +131,150 @@ export function resolveGradeForm(grade, syllabusHint) {
 
 /* ── Subject translation ─────────────────────────────────────── */
 
-// Internal subject id → preferred academic label (matches the canonical
-// strings in `src/config/library.js`). We then verify the label against
-// the subject list for the resolved (syllabus, gradeForm) and snap it to
-// a member of that list when available — that way Grade-3 mathematics
-// becomes 'Mathematics and Science' (the combined lower-primary subject)
-// instead of staying 'Mathematics'.
-const SUBJECT_LABEL_MAP = {
-  english:                          'English Language',
-  literacy:                         'Literacy and Language',
-  cinyanja:                         'Zambian Language',
-  zambian_language:                 'Zambian Language',
-  mathematics:                      'Mathematics',
-  numeracy:                         'Mathematics and Science',
-  integrated_science:               'Integrated Science',
-  environmental_science:            'Integrated Science',
-  biology:                          'Integrated Science',
-  chemistry:                        'Chemistry',
-  physics:                          'Physics',
-  social_studies:                   'Social Studies',
-  history:                          'History',
-  geography:                        'Geography',
-  civic_education:                  'Social Studies',
-  religious_education:              'Religious Education',
-  religious_education_2044:         'Religious Education',
-  religious_education_2046:         'Religious Education',
-  technology_studies:               'Technology Studies',
-  creative_and_technology_studies:  'Creative and Technology Studies',
-  home_economics:                   'Home Economics',
-  expressive_arts:                  'Expressive Arts',
-  physical_education:               'Expressive Arts',
+// A subject reaches this file in three shapes, and the library has to file all
+// three into the SAME folder:
+//
+//   • an internal id            'integrated_science'      (most studios)
+//   • a folder label            'Integrated Science'      (already filed)
+//   • a raw syllabus key        'Science Syllabus (Grades 4-6)'
+//                               'Lower Primary Syllabi (Grades 1-3)::Grade 1 - English Language'
+//                                                         (Lesson Plan Studio)
+//
+// The third was never translated: it matched nothing below, so it was stored
+// as it came and the library showed it as a grey folder of its own beside the
+// real, empty "Integrated Science" one. Every subject the Lesson Plan Studio
+// offers arrived that way.
+//
+// So all three are reduced to one slug first — the same reduction the shared
+// curriculum selector uses (subjectSlugOf) — and the folder is found by slug.
+
+function subjectSlug(value) {
+  return toKbSubjectKey(cleanSubjectName(value))
 }
 
+// A subject's own name, for the slugs whose name is not just the slug
+// title-cased. Used when the grade has no folder for it at all.
+const OWN_LABEL = {
+  english:                  'English Language',
+  literacy:                 'Literacy and Language',
+  cinyanja:                 'Zambian Language',
+  numeracy:                 'Mathematics and Science',
+  mathematics_ii:           'Additional Mathematics',
+  travel_tourism:           'Travel and Tourism',
+  religious_education_2044: 'Religious Education',
+  religious_education_2046: 'Religious Education',
+}
+
+// Where a subject files when the grade has no folder under its own name, in
+// order of preference. Tried only AFTER the grade's own folders, so Biology
+// lands in "Biology" wherever that folder exists and folds into "Integrated
+// Science" only where it does not — it used to fold unconditionally, which sent
+// Forms 3–4 Biology to a folder those forms do not have.
+const FOLDER_ALIASES = {
+  literacy:                      ['Literacy and Language'],
+  cinyanja:                      ['Zambian Language'],
+  environmental_science:         ['Integrated Science'],
+  biology:                       ['Integrated Science'],
+  integrated_science:            ['Science'],
+  civic_education:               ['Social Studies'],
+  physical_education:            ['Expressive Arts'],
+  // The reverse of the two folds above, for documents ALREADY stored under the
+  // folded name in a grade that has no such folder: senior-secondary Civic
+  // Education was stored as "Social Studies" and Physical Education as
+  // "Expressive Arts", and nothing else at those grades produced either name.
+  social_studies:                ['Civic Education'],
+  expressive_arts:               ['Physical Education'],
+  religious_education_2044:      ['Religious Education'],
+  religious_education_2046:      ['Religious Education'],
+  // The Forms 1–4 ICT syllabus is taught as Computer Studies.
+  technology_studies:            ['Computer Studies'],
+  design_and_technology_studies: ['Design and Technology'],
+  mathematics_ii:                ['Additional Mathematics'],
+  travel_tourism:                ['Travel and Tourism'],
+}
+
+// Grades 1–3 teach combined subjects, so a separate subject collapses into the
+// combined folder. Keyed by slug.
 const LOWER_PRIMARY_FALLBACK = {
-  Mathematics:           'Mathematics and Science',
-  'Integrated Science':  'Mathematics and Science',
-  'Technology Studies':  'Creative and Technology Studies',
-  'Expressive Arts':     'Creative and Technology Studies',
-  'Home Economics':      'Creative and Technology Studies',
-  'Social Studies':      'Literacy and Language',
+  mathematics:         'Mathematics and Science',
+  integrated_science:  'Mathematics and Science',
+  technology_studies:  'Creative and Technology Studies',
+  expressive_arts:     'Creative and Technology Studies',
+  home_economics:      'Creative and Technology Studies',
+  social_studies:      'Literacy and Language',
+}
+const LOWER_PRIMARY_GRADES = ['Grade 1', 'Grade 2', 'Grade 3']
+
+// The folder list for a grade, keyed by slug. The lists are module constants,
+// so one pass per list is enough.
+const FOLDERS_BY_SLUG = new WeakMap()
+function foldersBySlug(allowed) {
+  let map = FOLDERS_BY_SLUG.get(allowed)
+  if (!map) {
+    map = new Map()
+    for (const label of allowed) {
+      const slug = subjectSlug(label)
+      if (slug && !map.has(slug)) map.set(slug, label)
+    }
+    FOLDERS_BY_SLUG.set(allowed, map)
+  }
+  return map
+}
+
+const SMALL_WORDS = new Set(['and', 'in', 'of', 'the', 'for'])
+
+// A readable name for a subject no folder list knows: the syllabus wrapper is
+// dropped ("Chinese Syllabus (Forms 1-4)" → "Chinese"), '&' is spelt out, and
+// an id is title-cased ("my_custom_subject" → "My Custom Subject").
+function ownSubjectLabel(raw, slug) {
+  if (OWN_LABEL[slug]) return OWN_LABEL[slug]
+  const name = cleanSubjectName(raw).replace(/_/g, ' ').replace(/\s*&\s*/g, ' and ').replace(/\s+/g, ' ').trim()
+  return name
+    .split(' ')
+    .map((word, i) => {
+      const lower = word.toLowerCase()
+      if (/^[ivx]+$/.test(lower) && lower.length > 1) return lower.toUpperCase()
+      if (i > 0 && SMALL_WORDS.has(lower)) return lower
+      return word.charAt(0).toUpperCase() + word.slice(1)
+    })
+    .join(' ')
 }
 
 /**
- * Resolve an academic subject string from any incoming subject hint.
- * Falls back to title-casing the raw value when no mapping exists.
+ * Resolve the library folder for a subject, given in any of the three shapes
+ * above. A value that is already one of the grade's folders is returned
+ * unchanged, so re-resolving a filed document is a no-op.
+ *
+ * Falls back to the subject's own readable name when the grade has no folder
+ * for it — the document is never dropped, it shows as a folder of its own.
  */
 export function resolveSubject(subject, syllabus, gradeForm) {
   if (!subject) return null
   const raw = String(subject).trim()
+  if (!raw) return null
 
-  // Already an academic label?
+  // Already one of this grade's folders?
   const allowed = getSubjectsForGradeForm(syllabus, gradeForm)
   if (allowed.includes(raw)) return raw
 
-  // Map from internal id.
-  const mapped = SUBJECT_LABEL_MAP[raw.toLowerCase()] || raw.replace(/_/g, ' ')
-    .replace(/\b\w/g, (c) => c.toUpperCase())
+  const slug = subjectSlug(raw)
 
-  if (allowed.includes(mapped)) return mapped
+  // The grade's own folder for this subject.
+  const own = foldersBySlug(allowed).get(slug)
+  if (own) return own
 
-  // Lower-primary subjects collapse — try the fallback.
-  if (gradeForm && ['Grade 1', 'Grade 2', 'Grade 3'].includes(gradeForm)) {
-    const collapsed = LOWER_PRIMARY_FALLBACK[mapped]
+  // A folder this subject is taught under at this grade.
+  for (const alias of FOLDER_ALIASES[slug] || []) {
+    if (allowed.includes(alias)) return alias
+  }
+
+  // Lower-primary subjects collapse into the combined folders.
+  if (LOWER_PRIMARY_GRADES.includes(gradeForm)) {
+    const collapsed = LOWER_PRIMARY_FALLBACK[slug]
     if (collapsed && allowed.includes(collapsed)) return collapsed
   }
 
-  return mapped
+  return ownSubjectLabel(raw, slug)
 }
 
 /* ── Term translation ────────────────────────────────────────── */
@@ -230,6 +314,90 @@ export function classifyForLibrary({
     subject: academicSubject,
     assessmentType: assessmentType || null,
   })
+}
+
+/* ── Read side: where a SAVED document files ─────────────────── */
+
+const TERM_VALUES = TERMS.map((t) => t.value)
+
+function knownTerm(value) {
+  const term = resolveTerm(value)
+  return TERM_VALUES.includes(term) ? term : null
+}
+
+// A Firestore Timestamp, a Date, epoch millis or an ISO string → the calendar
+// day in Zambia (UTC+2, no daylight saving), as 'YYYY-MM-DD'.
+function zambianDay(value) {
+  if (!value) return ''
+  if (typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value)) return value
+  const ms = typeof value.toMillis === 'function' ? value.toMillis()
+    : typeof value.seconds === 'number' ? value.seconds * 1000
+    : new Date(value).getTime()
+  if (!Number.isFinite(ms)) return ''
+  return new Date(ms + 2 * 60 * 60 * 1000).toISOString().slice(0, 10)
+}
+
+// The school term a day belongs to on the national calendar — the upcoming
+// term when the day falls in a holiday, which is the term a plan written in
+// the holidays is for. Null for a day outside the years the calendar holds,
+// where "the next term" would be a guess years away from the document.
+export function calendarTermForDay(day) {
+  const iso = zambianDay(day)
+  if (!iso || !MOE_CALENDAR[Number(iso.slice(0, 4))]) return null
+  const context = resolveTeachingContext({ referenceDate: iso })
+  return context.status === 'ok' && context.termNumber != null
+    ? knownTerm(context.termNumber)
+    : null
+}
+
+/**
+ * The library coords a saved row files under WHEN READ — the stored `library`
+ * map with two repairs, neither of which writes anything back:
+ *
+ *   • subject — re-resolved through resolveSubject, so a document stored under
+ *     a raw syllabus key ("Science Syllabus (Grades 4-6)") opens in the real
+ *     "Integrated Science" folder. A value that is already a folder is left
+ *     exactly as it is.
+ *   • term — when none was stored, taken from what the document itself
+ *     recorded (inputs.term, meta.planned.termNumber, meta.termWeek). A lesson
+ *     plan with none of those files under the term its planned date — or,
+ *     failing that, the day it was made — falls in.
+ *
+ * A document the teacher moved by hand (`movedByTeacher`, written by the Move
+ * dialog) keeps the term they gave it, INCLUDING none: Unsorted is a real
+ * destination there, and inferring a term would undo their choice.
+ *
+ * Returns the stored map itself when nothing changes, so callers can compare
+ * by identity. Returns null for a row with no `library`.
+ */
+export function resolveFiledLibrary(row, sectionOverride = null) {
+  const lib = row && row.library
+  if (!lib || typeof lib !== 'object') return null
+  const section = sectionOverride || LIBRARY_SECTION_BY_ID[lib.libraryType] || null
+
+  const syllabus = lib.syllabus === 'CDC' ? SYLLABUS_TYPES.OBC : lib.syllabus
+  const subject = lib.subject ? resolveSubject(lib.subject, syllabus, lib.gradeForm) : (lib.subject || null)
+
+  let term = lib.term || null
+  if (!term && section?.hasTerm && !lib.movedByTeacher) {
+    const meta = row.meta || {}
+    const weekMatch = String(meta.termWeek || '').match(/Term\s*(\d)/i)
+    term = knownTerm(row.inputs?.term)
+      || knownTerm(meta.planned?.termNumber)
+      || (weekMatch ? knownTerm(weekMatch[1]) : null)
+    if (!term && section.id === LIBRARY_TYPES.LESSON_PLANS) {
+      term = calendarTermForDay(meta.planned?.plannedDate) || calendarTermForDay(row.createdAt)
+    }
+  }
+
+  if (subject === (lib.subject || null) && term === (lib.term || null)) return lib
+  return {
+    ...lib,
+    ...buildLibraryCoords({ ...lib, subject, term }),
+    // buildLibraryCoords normalises nothing about the syllabus; keep the
+    // stored value so a later write cannot silently rewrite it.
+    syllabus: lib.syllabus || null,
+  }
 }
 
 /* ── Tool → library type lookup ──────────────────────────────── */

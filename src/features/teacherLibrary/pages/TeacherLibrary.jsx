@@ -27,7 +27,7 @@ import {
 // there surfaces its card here with no change to this file.
 import { STUDIOS, STUDIO_BY_ID, creatableStudios } from '../../../lib/library/studios'
 import { NEUTRAL_TINT, studioIcon, studioTint } from '../lib/studioPresentation'
-import { classifyForLibrary } from '../../../utils/libraryClassification'
+import { classifyForLibrary, resolveFiledLibrary } from '../../../utils/libraryClassification'
 import SeoHelmet from '../../../shared/components/SeoHelmet'
 import Icon from '../../../shared/components/Icon'
 import {
@@ -382,8 +382,16 @@ export default function TeacherLibrary() {
     }))
   }, [assessments])
 
+  // Every row carries the coords it FILES under, not just the ones it was
+  // saved with: resolveFiledLibrary repairs a subject stored under a raw
+  // syllabus key and a missing term when the row is read. Doing it here, once,
+  // keeps the folder tree, the search, the path printed on each card and the
+  // Move dialog's starting point in agreement. Nothing is written back.
   const allRows = useMemo(
-    () => [...indexedGenerations, ...assessmentRows],
+    () => [...indexedGenerations, ...assessmentRows].map((row) => {
+      const filed = resolveFiledLibrary(row, librarySectionForGeneration(row))
+      return filed && filed !== row.library ? { ...row, library: filed } : row
+    }),
     [indexedGenerations, assessmentRows],
   )
 

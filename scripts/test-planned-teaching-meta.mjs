@@ -9,6 +9,7 @@ import {
   gradeToStudioFormat,
   pickPlannedDate,
   buildPlannedTeachingMeta,
+  filingTermNumber,
 } from '../src/utils/plannedTeachingMeta.js'
 
 let pass = 0
@@ -101,6 +102,20 @@ test('calendar-unavailable → empty calendar fields, still records assignment +
 })
 test('null when nothing to record', () => {
   eq(buildPlannedTeachingMeta({ assignment: null, plannedDate: '' }), null)
+})
+
+console.log('\nfilingTermNumber')
+test('the planned term wins', () => {
+  eq(filingTermNumber({ termNumber: 3 }, OK), '3')
+})
+test('no planned term → the calendar term, so the plan does not file under Unsorted', () => {
+  // No teaching assignment and no lesson date: buildPlannedTeachingMeta is null.
+  eq(filingTermNumber(buildPlannedTeachingMeta({ assignment: null, plannedDate: '' }), OK), '2')
+  eq(filingTermNumber({ termNumber: null }, OK), '2')
+})
+test('a calendar that did not resolve still gives no term', () => {
+  eq(filingTermNumber(null, { status: 'unavailable', calendarId: 'x' }), null)
+  eq(filingTermNumber(null, null), null)
 })
 
 console.log('')

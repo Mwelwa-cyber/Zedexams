@@ -282,13 +282,32 @@ export const TERMS = [
 //
 // CBC Grades 1–3:  combined subjects (Mathematics & Science is ONE subject)
 // CBC Grades 4–6:  fully separated subjects
+// CBC Nursery / Reception: the four early-childhood learning areas
 // CBC Forms 1–2:   junior-secondary subjects
 // CBC Forms 3–4:   senior-secondary subjects (sciences split out)
-// OBC Grade 3:     same combined list as CBC Grades 1–3
+// OBC Grades 1–3:  the combined CBC Grades 1–3 list, plus Social Studies
+// OBC Grade 4:     the 2013 Grade 4 subjects
 // OBC Grades 5–7:  same list as CBC upper primary
+// OBC Grades 8–9:  junior secondary subjects
 // OBC Grades 10–12: senior secondary subjects
 //
+// EVERY subject a studio offers for a grade needs a folder here. A subject
+// with no folder is not lost — the library shows it as a grey tile of its own
+// beside the real folders — which is exactly what "my lesson plan made its own
+// folder" looks like to a teacher. scripts/test-library-subject-folders.mjs
+// walks the syllabus data and fails when a subject has nowhere to land.
+//
 // IMPORTANT: do NOT separate "Mathematics and Science" in Grades 1–3.
+
+// Nursery and Reception — the four learning areas of the early-childhood
+// syllabus. The maths/science area takes its pre-formal name here, the one
+// mathsScienceLabelForGrade (src/config/mathsScienceArea.js) gives these years.
+const CBC_ECE_SUBJECTS = [
+  'English Language',
+  'Zambian Language',
+  'Pre-Mathematics and Science',
+  'Creative and Technology Studies',
+]
 
 const CBC_LOWER_PRIMARY_SUBJECTS = [
   'English Language',
@@ -328,6 +347,27 @@ const CBC_JUNIOR_SECONDARY_SUBJECTS = [
   'Zambian Language',
 ]
 
+// Library folders for Forms 1–2: the core list above plus every other Forms
+// 1–4 syllabus the studios offer for these forms, so each has a folder to land
+// in. Kept apart from the core list because the class timetable seeds its rows
+// from the core list, and a timetable should not start with 28 subjects.
+const CBC_JUNIOR_SECONDARY_FOLDERS = [
+  ...CBC_JUNIOR_SECONDARY_SUBJECTS,
+  'Biology',
+  'Physics',
+  'Additional Mathematics',
+  'Literature in English',
+  'Commerce',
+  'Principles of Accounts',
+  'Food and Nutrition',
+  'Fashion and Fabrics',
+  'Hospitality Management',
+  'Travel and Tourism',
+  'Art and Design',
+  'Music and Creative Arts',
+  'Physical Education',
+]
+
 // CBC senior secondary (Forms 3–4) — sciences split into separate
 // disciplines and commercial subjects added.
 const CBC_SENIOR_SECONDARY_SUBJECTS = [
@@ -353,8 +393,53 @@ const CBC_SENIOR_SECONDARY_SUBJECTS = [
   'Physical Education',
 ]
 
+// Library folders for Forms 3–4: the core list plus the remaining syllabi.
+const CBC_SENIOR_SECONDARY_FOLDERS = [
+  ...CBC_SENIOR_SECONDARY_SUBJECTS,
+  'Literature in English',
+  'Design and Technology',
+  'Fashion and Fabrics',
+  'Hospitality Management',
+  'Travel and Tourism',
+  'Music and Creative Arts',
+  'Zambian Language',
+]
+
+// OBC Grades 1–3. Grade 3 has always filed into the combined lower-primary
+// folders, so those stay (documents already sit in them). The 2013 syllabus
+// also teaches Social Studies as its own subject in these grades, which the
+// combined list has no home for.
+const OBC_LOWER_PRIMARY_SUBJECTS = [...CBC_LOWER_PRIMARY_SUBJECTS, 'Social Studies']
+
+// OBC Grade 4 — the 2013 syllabus still teaches Creative and Technology
+// Studies as one subject here; it splits into the upper-primary three at Grade 5.
+const OBC_GRADE_4_SUBJECTS = [
+  'Mathematics',
+  'English Language',
+  'Integrated Science',
+  'Social Studies',
+  'Creative and Technology Studies',
+  'Zambian Language',
+]
+
 // OBC Grades 5–7 mirror the CBC upper-primary list — same subjects.
 const OBC_UPPER_PRIMARY_SUBJECTS = CBC_UPPER_PRIMARY_SUBJECTS
+
+const OBC_JUNIOR_SECONDARY_SUBJECTS = [
+  'English Language',
+  'Mathematics',
+  'Integrated Science',
+  'Social Studies',
+  'Religious Education',
+  'Business Studies',
+  'Computer Studies',
+  'Home Economics',
+  'Design and Technology',
+  'Agricultural Science',
+  'Art and Design',
+  'Physical Education',
+  'Zambian Language',
+]
 
 const OBC_SENIOR_SECONDARY_SUBJECTS = [
   'Mathematics',
@@ -376,13 +461,17 @@ const OBC_SENIOR_SECONDARY_SUBJECTS = [
 ]
 
 /**
- * Returns the canonical subject list for a (syllabus, gradeForm) pair.
- * Falls back to an empty array if the combination is unknown.
+ * Returns the library's subject FOLDERS for a (syllabus, gradeForm) pair —
+ * every subject a studio can save for that grade has one. Falls back to an
+ * empty array if the combination is unknown.
  */
 export function getSubjectsForGradeForm(syllabus, gradeForm) {
   if (!syllabus || !gradeForm) return []
 
   if (syllabus === SYLLABUS_TYPES.CBC) {
+    if (['Nursery', 'Reception'].includes(gradeForm)) {
+      return CBC_ECE_SUBJECTS
+    }
     if (['Grade 1', 'Grade 2', 'Grade 3'].includes(gradeForm)) {
       return CBC_LOWER_PRIMARY_SUBJECTS
     }
@@ -390,11 +479,42 @@ export function getSubjectsForGradeForm(syllabus, gradeForm) {
       return CBC_UPPER_PRIMARY_SUBJECTS
     }
     if (['Form 1', 'Form 2'].includes(gradeForm)) {
-      return CBC_JUNIOR_SECONDARY_SUBJECTS
+      return CBC_JUNIOR_SECONDARY_FOLDERS
     }
     if (['Form 3', 'Form 4'].includes(gradeForm)) {
-      return CBC_SENIOR_SECONDARY_SUBJECTS
+      return CBC_SENIOR_SECONDARY_FOLDERS
     }
+    return []
+  }
+
+  if (syllabus === SYLLABUS_TYPES.OBC) {
+    if (['Grade 1', 'Grade 2', 'Grade 3'].includes(gradeForm)) return OBC_LOWER_PRIMARY_SUBJECTS
+    if (gradeForm === 'Grade 4') return OBC_GRADE_4_SUBJECTS
+    if (['Grade 5', 'Grade 6', 'Grade 7'].includes(gradeForm)) return OBC_UPPER_PRIMARY_SUBJECTS
+    if (['Grade 8', 'Grade 9'].includes(gradeForm)) return OBC_JUNIOR_SECONDARY_SUBJECTS
+    if (['Grade 10', 'Grade 11', 'Grade 12'].includes(gradeForm)) return OBC_SENIOR_SECONDARY_SUBJECTS
+    return []
+  }
+
+  return []
+}
+
+/**
+ * The short core subject list a class timetable starts from when the
+ * curriculum prescribes no weekly allocation for the grade. Deliberately NOT
+ * the folder list above: the library needs a folder for every subject a
+ * teacher might save, a timetable needs only the subjects a class usually
+ * takes. Empty for grades with no core list (the timetable then seeds its own
+ * minimal set).
+ */
+export function getCoreSubjectsForGradeForm(syllabus, gradeForm) {
+  if (!syllabus || !gradeForm) return []
+
+  if (syllabus === SYLLABUS_TYPES.CBC) {
+    if (['Grade 1', 'Grade 2', 'Grade 3'].includes(gradeForm)) return CBC_LOWER_PRIMARY_SUBJECTS
+    if (['Grade 4', 'Grade 5', 'Grade 6'].includes(gradeForm)) return CBC_UPPER_PRIMARY_SUBJECTS
+    if (['Form 1', 'Form 2'].includes(gradeForm)) return CBC_JUNIOR_SECONDARY_SUBJECTS
+    if (['Form 3', 'Form 4'].includes(gradeForm)) return CBC_SENIOR_SECONDARY_SUBJECTS
     return []
   }
 
