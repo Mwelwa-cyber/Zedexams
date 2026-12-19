@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Settings, AlignLeft, FileText, Layers } from '../../../../shared/components/icons'
+import { Settings, AlignLeft, FileText, Layers, Check } from '../../../../shared/components/icons'
 import { FormatCard } from '../cards/FormatCard'
 import { FormatPreviewModal } from '../modals/FormatPreviewModal'
 import {
@@ -17,6 +17,7 @@ import {
   newPlanSections,
   layoutForNewPlan,
   marginWarning,
+  writingStyleForBudget,
 } from '../../../../utils/lessonPlanFormat'
 import { CLASS_EXERCISE_MAX_DETAILS } from '../../lib/classExercise'
 
@@ -39,12 +40,28 @@ const MEDIUM_OPTIONS = ['English', 'Bemba', 'Nyanja', 'Tonga', 'Lozi', 'Kaonde',
 // length. What a teacher actually cares about is how much paper the plan costs,
 // so that is what the primary control asks.
 const BUDGET_DESCRIPTIONS = {
-  1: 'Tightest wording, optional sections off',
-  2: 'Point form, all standard sections',
-  none: 'Comprehensive notes, no page limit',
+  1: 'Shortest. Optional parts left out.',
+  2: 'All the usual parts. Most teachers pick this.',
+  none: 'Full notes for every stage.',
 }
 
-const WRITING_STYLE_OPTIONS = ['point', 'simple', 'standard', 'professional']
+// What the teacher reads on the card. PAGE_BUDGET_LABELS stays the short form
+// the rest of the studio prints ("No limit"); on its own card the option needs
+// to say what has no limit.
+const BUDGET_CARD_LABELS = { ...PAGE_BUDGET_LABELS, none: 'No page limit' }
+
+// Offered only when the plan has NO page limit — a plan with one is always
+// written in point form (see writingStyleForBudget), so there is nothing to
+// pick there. 'point' is not listed: it stays selectable only for a teacher
+// whose saved choice it already is.
+const WRITING_STYLE_OPTIONS = ['simple', 'standard', 'professional']
+
+const WRITING_STYLE_HINTS = {
+  point: 'Short notes, as in a plan book',
+  simple: 'Short sentences, everyday words',
+  standard: 'Clear teacher language',
+  professional: 'Formal, for an inspector',
+}
 
 const MARGIN_OPTIONS = [
   { value: 'normal',  label: 'Normal',  mm: MARGIN_PRESETS.normal },
@@ -191,6 +208,10 @@ function Segmented({ options, value, onChange, ariaLabel }) {
   )
 }
 
+// The wizard's card surface — the same one every other step's card uses.
+const CARD_CLS = 'rounded-2xl border-2 border-card-border bg-card p-4 shadow-[0_2px_0_var(--zt-card-border)]'
+const FIELD_LABEL_CLS = 'mb-1.5 block text-[12.5px] font-semibold text-ink'
+
 // ── Sub-section label ─────────────────────────────────────────────────────────
 
 function SubLabel({ children }) {
@@ -242,6 +263,11 @@ export function FormatOptionsForm({ formatOptions, onUpdateFormat, onUpdateAdvan
   const localLanguageEnabled = LOCAL_LANGUAGES.has(lessonMedium)
 
   const pageBudget = formatOptions.pageBudget ?? '2'
+  const pageLimited = pageBudget !== 'none'
+  const writingStyle = writingStyleForBudget(pageBudget, formatOptions.writingStyle)
+  const writingStyleOptions = writingStyle === 'point'
+    ? ['point', ...WRITING_STYLE_OPTIONS]
+    : WRITING_STYLE_OPTIONS
   const environmentDisplay = formatOptions.environmentDisplay ?? 'simple'
   const headerStyle = formatOptions.headerStyle ?? 'school'
   const density = formatOptions.density ?? 'compact'
@@ -300,264 +326,118 @@ export function FormatOptionsForm({ formatOptions, onUpdateFormat, onUpdateAdvan
 
       {/* ── Collapsible body ── */}
       {(open || embedded) && (
-        <div className={embedded ? 'space-y-5' : 'lps-section-enter px-4 pb-4 space-y-5'}>
+        <div className={embedded ? 'space-y-4' : 'lps-section-enter px-4 pb-4 space-y-5'}>
 
-          {/* 1. Page Budget (§2.1) — how much paper, not how much prose. */}
+          <div className={embedded ? `${CARD_CLS} space-y-4` : 'space-y-5'}>
+          {/* 1. Plan length (§2.1) — how much paper, not how much prose. */}
           <div>
-            <SubLabel>Page Budget</SubLabel>
-            <div className="space-y-2">
+            <h3 className="mb-2.5 text-[15px] font-extrabold text-ink">How long should the plan be?</h3>
+            <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3" role="group" aria-label="Plan length">
               {PAGE_BUDGETS.map((value) => {
-                const opt = { value, label: PAGE_BUDGET_LABELS[value], description: BUDGET_DESCRIPTIONS[value] }
-                const selected = pageBudget === opt.value
-                const DetailIcon = BUDGET_ICONS[opt.value] ?? FileText
-                return (
-                  <button
-                    key={opt.value}
-                    type="button"
-                    onClick={() => handleBudgetChange(opt.value)}
-                    aria-pressed={selected}
-                    className={[
-                      'lps-lift flex w-full items-center gap-3 rounded-xl border px-3 py-2.5 text-left transition-all',
-                      selected
-                        ? 'border-blue-500 bg-blue-50 lps-card-glow'
-                        : 'border-[#e0d7c8] bg-white hover:border-[#cfc3ae] hover:bg-[#f9f5ef]',
-                    ].join(' ')}
-                  >
-                    <span
-                      className={[
-                        'grid h-8 w-8 flex-shrink-0 place-items-center rounded-lg',
-                        selected ? 'bg-blue-100 text-blue-600' : 'bg-[#f5efe1] text-[#a99e8b]',
-                      ].join(' ')}
-                      aria-hidden="true"
-                    >
-                      <DetailIcon size={15} />
-                    </span>
-                    <span className="min-w-0 flex-1">
-                      <span
-                        className={[
-                          'block text-[12px] font-semibold',
-                          selected ? 'text-blue-700' : 'text-[#3d3529]',
-                        ].join(' ')}
-                      >
-                        {opt.label}
-                      </span>
-                      <span className="mt-0.5 block text-[11px] text-[#7a6d5d]">
-                        {opt.description}
-                      </span>
-                    </span>
-                    {selected && (
-                      <span
-                        className="ml-auto grid h-5 w-5 flex-shrink-0 place-items-center self-center rounded-full bg-blue-600 text-white"
-                        aria-hidden="true"
-                      >
-                        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
-                          <polyline points="20 6 9 17 4 12" />
-                        </svg>
-                      </span>
-                    )}
-                  </button>
-                )
-              })}
-            </div>
-          </div>
-
-          {/* 2. Writing Style (§2.2) — Point form is what a teacher's plan book
-              actually contains, and it is the only style that changes LENGTH
-              rather than tone. It is the default at any limited page budget. */}
-          <div>
-            <SubLabel>Writing Style</SubLabel>
-            <div className="grid grid-cols-2 gap-2">
-              {WRITING_STYLE_OPTIONS.map((value) => {
-                const selected = formatOptions.writingStyle === value
+                const selected = pageBudget === value
+                const DetailIcon = BUDGET_ICONS[value] ?? FileText
                 return (
                   <button
                     key={value}
                     type="button"
-                    onClick={() => onUpdateFormat('writingStyle', value)}
+                    onClick={() => handleBudgetChange(value)}
                     aria-pressed={selected}
                     className={[
-                      'rounded-full border px-3 py-1.5 text-[11px] font-semibold transition-all',
+                      'lps-lift flex w-full min-h-[64px] items-center gap-3 rounded-2xl border-2 px-3.5 py-3 text-left transition-all',
                       selected
-                        ? 'border-blue-500 lps-brand-gradient text-white shadow-sm'
-                        : 'border-[#d9cfbe] bg-white text-[#3d3529] hover:bg-[#f9f5ef]',
+                        ? 'border-accent bg-accent-tint'
+                        : 'border-line bg-card hover:bg-surface',
                     ].join(' ')}
                   >
-                    {WRITING_STYLE_LABELS[value]}
+                    <span
+                      className={[
+                        'grid h-9 w-9 flex-shrink-0 place-items-center rounded-xl',
+                        selected ? 'bg-accent text-on-accent' : 'bg-surface text-ink-muted',
+                      ].join(' ')}
+                      aria-hidden="true"
+                    >
+                      {selected ? <Check size={18} strokeWidth={3} /> : <DetailIcon size={17} />}
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block text-[14px] font-bold text-ink">{BUDGET_CARD_LABELS[value]}</span>
+                      <span className="mt-0.5 block text-[12px] text-ink-muted">
+                        {BUDGET_DESCRIPTIONS[value]}
+                      </span>
+                    </span>
                   </button>
                 )
               })}
             </div>
-            {formatOptions.writingStyle === 'point' && (
-              <p className="mt-1.5 text-[11px] italic text-[#7a6d5d]">
-                Sentence fragments, as teachers write in a plan book.
-              </p>
-            )}
           </div>
 
-          {/* 3. Learning Environment display (§2.3) — CBC only; the OBC plan has
-              no learning-environment section to display. */}
-          {curriculumMode !== 'previous' && (
-            <div>
-              <SubLabel>Learning Environment</SubLabel>
-              <Segmented
-                ariaLabel="Learning environment display"
-                options={ENVIRONMENT_DISPLAYS.map((v) => ({ value: v, label: ENVIRONMENT_OPTIONS[v].label }))}
-                value={environmentDisplay}
-                onChange={(v) => onUpdateFormat('environmentDisplay', v)}
-              />
-              <p className="mt-1.5 text-[11px] italic text-[#7a6d5d]">
-                {ENVIRONMENT_OPTIONS[environmentDisplay].hint}
-              </p>
-            </div>
-          )}
-
-          {/* 4. Header style (§4.3) */}
-          <div>
-            <SubLabel>Header</SubLabel>
-            <Segmented
-              ariaLabel="Header style"
-              options={HEADER_STYLES.map((v) => ({ value: v, label: HEADER_STYLE_OPTIONS[v].label }))}
-              value={headerStyle}
-              onChange={(v) => onUpdateFormat('headerStyle', v)}
-            />
-            <p className="mt-1.5 text-[11px] italic text-[#7a6d5d]">
-              {HEADER_STYLE_OPTIONS[headerStyle].hint}
+          {/* 2. Writing (§2.2). A plan with a page limit is always point form —
+              what a teacher's plan book actually contains, and the only style
+              that changes LENGTH rather than tone — so the picker only appears
+              when there is no limit to keep. */}
+          {pageLimited ? (
+            <p
+              data-testid="writing-point-form-note"
+              className="flex items-start gap-2.5 rounded-xl bg-surface px-3.5 py-3 text-[13px] leading-snug text-ink"
+            >
+              <Check size={17} strokeWidth={2.6} className="mt-0.5 flex-shrink-0 text-accent-text" aria-hidden="true" />
+              <span>
+                <strong>Writing: point form</strong>, the way a plan book is written. A plan with
+                a page limit always uses point form, so there is nothing else to pick.
+              </span>
             </p>
-            {headerStyle === 'ministry' && (
-              <input
-                type="text"
-                value={formatOptions.ministryLine ?? ''}
-                onChange={(e) => onUpdateFormat('ministryLine', e.target.value)}
-                placeholder="Ministry of Education"
-                aria-label="Ministry line"
-                className="mt-2 w-full rounded-lg border border-[#d9cfbe] bg-white px-2.5 py-1.5 text-[12px] text-[#3d3529] focus:border-blue-400 focus:outline-none focus:ring-1 focus:ring-blue-400"
-              />
-            )}
-          </div>
-
-          {/* 5. Paper Fit (§2.5) — margins and density, the two levers that
-              change how much of the sheet the plan actually uses. */}
-          <div>
-            <SubLabel>Paper Fit</SubLabel>
-            <Segmented
-              ariaLabel="Margins"
-              options={MARGIN_OPTIONS.map((o) => ({ value: String(o.mm), label: o.label }))}
-              value={String(marginMm)}
-              onChange={(v) => onUpdateFormat('marginMm', Number(v))}
-            />
-            <label className="mt-2 flex items-center gap-2 text-[11px] text-[#7a6d5d]">
-              <span className="flex-shrink-0">Margin</span>
-              <input
-                type="range"
-                min={MARGIN_MIN_MM}
-                max={MARGIN_MAX_MM}
-                step={1}
-                value={marginMm}
-                onChange={(e) => onUpdateFormat('marginMm', Number(e.target.value))}
-                aria-label="Margin in millimetres"
-                className="flex-1 accent-blue-600"
-              />
-              <span className="w-10 flex-shrink-0 text-right font-semibold text-[#3d3529]">{marginMm} mm</span>
-            </label>
-            {/* Never a block — teachers know their own printers. */}
-            {margin.level !== 'none' && (
-              <p
-                data-testid="margin-safe-warning"
-                className={[
-                  'mt-1.5 rounded-lg px-2.5 py-1.5 text-[11px] leading-snug',
-                  margin.level === 'red' ? 'bg-red-50 text-red-800' : 'bg-amber-50 text-amber-900',
-                ].join(' ')}
-              >
-                {margin.message}
-              </p>
-            )}
-            <div className="mt-2">
-              <Segmented
-                ariaLabel="Density"
-                options={DENSITY_OPTIONS}
-                value={density}
-                onChange={(v) => onUpdateFormat('density', v)}
-              />
-            </div>
-          </div>
-
-          {/* 6. Lesson Plan Format */}
-          <div>
-            <SubLabel>Lesson Plan Format</SubLabel>
-            <div className="grid grid-cols-3 gap-2">
-              {FORMAT_OPTIONS.map((opt) => (
-                <FormatCard
-                  key={opt.formatId}
-                  formatId={opt.formatId}
-                  label={opt.label}
-                  previewSrc={opt.previewSrc}
-                  selected={layoutForNewPlan(formatOptions.format) === opt.formatId}
-                  onSelect={() => onUpdateFormat('format', opt.formatId)}
-                  onPreview={() => setPreviewFormat(opt.formatId)}
-                />
-              ))}
-            </div>
-          </div>
-
-          {/* 7. Illustrations — temporarily hidden (see SHOW_ILLUSTRATIONS) */}
-          {SHOW_ILLUSTRATIONS && (
+          ) : (
             <div>
-              <SubLabel>Illustrations</SubLabel>
-              <div className="flex gap-2">
-                {ILLUSTRATION_OPTIONS.map((opt) => {
-                  const selected = formatOptions.illustrations === opt.value
+              <p className={FIELD_LABEL_CLS}>Writing style</p>
+              <div className="grid grid-cols-1 gap-2 sm:grid-cols-3" role="group" aria-label="Writing style">
+                {writingStyleOptions.map((value) => {
+                  const selected = writingStyle === value
                   return (
                     <button
-                      key={opt.value}
+                      key={value}
                       type="button"
-                      onClick={() => onUpdateFormat('illustrations', opt.value)}
+                      onClick={() => onUpdateFormat('writingStyle', value)}
                       aria-pressed={selected}
                       className={[
-                        'flex-1 rounded-full border px-2 py-1.5 text-[11px] font-semibold transition-colors',
+                        'flex min-h-[56px] flex-col items-start justify-center rounded-xl border-2 px-3 py-2 text-left transition-all',
                         selected
-                          ? 'border-blue-500 bg-blue-50 text-blue-700'
-                          : 'border-[#d9cfbe] bg-white text-[#3d3529] hover:bg-[#f9f5ef]',
+                          ? 'border-accent bg-accent-tint'
+                          : 'border-line bg-card hover:bg-surface',
                       ].join(' ')}
                     >
-                      {opt.label}
+                      <span className="text-[13.5px] font-bold text-ink">{WRITING_STYLE_LABELS[value]}</span>
+                      <span className="text-[12px] text-ink-muted">{WRITING_STYLE_HINTS[value]}</span>
                     </button>
                   )
                 })}
               </div>
-              {formatOptions.illustrations === 'manual' && (
-                <p className="mt-1.5 text-[11px] text-[#7a6d5d] italic">
-                  Use the Add Diagram button in the preview
-                </p>
-              )}
             </div>
           )}
 
-          {/* Class exercise. Deliberately visible rather than filed under
-              Advanced Options: the optional-sections list lives inside that
+          {/* 3. Class exercise. Deliberately visible rather than filed under
+              Advanced options: the parts-of-the-plan list lives inside that
               collapsed accordion, so a teacher looking for it never found it. */}
           <div>
-            <SubLabel>Class exercise</SubLabel>
             <label
               htmlFor="fof-class-exercise"
-              className="flex cursor-pointer items-center justify-between gap-2 rounded-xl border border-[#e0d7c8] bg-white px-3 py-2.5"
+              className="flex min-h-[48px] cursor-pointer items-center gap-3 rounded-xl border-2 border-line bg-card px-3.5 py-2.5"
             >
-              <span className="text-[12px] font-semibold text-[#3d3529]">Include a class exercise</span>
               <input
                 id="fof-class-exercise"
                 type="checkbox"
                 checked={classExerciseInclude}
                 onChange={() => onUpdateFormat('classExercise', { include: !classExerciseInclude, details: classExerciseDetails })}
-                className="h-4 w-4 rounded border-[#d9cfbe] text-blue-600 focus:ring-blue-400"
+                className="h-5 w-5 flex-shrink-0 rounded border-line accent-[var(--zt-accent)]"
               />
+              <span className="text-[14px] font-semibold text-ink">Add a class exercise to the plan</span>
             </label>
-            <p className="mt-1.5 text-[11px] italic text-[#7a6d5d]">
+            <p className="mt-1.5 text-[12px] text-ink-muted">
               {curriculumMode === 'previous'
                 ? 'Adds a "Class Exercise" stage after Development.'
                 : 'Written into the Exercise / Assessment stage.'}
             </p>
             {classExerciseInclude && (
               <div className="mt-2">
-                <label htmlFor="fof-class-exercise-details" className="mb-1 block text-[11px] font-semibold text-[#7a6d5d]">
+                <label htmlFor="fof-class-exercise-details" className={FIELD_LABEL_CLS}>
                   Your exercise (optional)
                 </label>
                 <textarea
@@ -575,19 +455,27 @@ export function FormatOptionsForm({ formatOptions, onUpdateFormat, onUpdateAdvan
               </div>
             )}
           </div>
+          </div>
 
-          {/* 8. Advanced Options */}
-          <div>
+          {/* 4. Advanced options — everything that is already set sensibly for
+              a new plan. Closed by default so the step asks three things, not
+              ten; nothing here was removed, only moved out of the way. */}
+          <div className={embedded ? `${CARD_CLS} !p-0 overflow-hidden` : ''}>
             <button
               type="button"
               onClick={() => setAdvancedOpen((v) => !v)}
               aria-expanded={advancedOpen}
-              className="flex w-full items-center justify-between rounded-xl border border-[#e0d7c8] bg-white px-3 py-2.5 text-[11px] font-semibold text-[#3d3529] hover:border-[#cfc3ae] hover:bg-[#f9f5ef] transition-colors"
+              className="flex min-h-[56px] w-full items-center gap-3 px-4 py-2.5 text-left"
             >
-              <span>Advanced Options</span>
+              <span className="min-w-0 flex-1">
+                <span className="block text-[14.5px] font-extrabold text-ink">Advanced options</span>
+                <span className="block text-[12.5px] text-ink-muted">
+                  Header, paper, language, parts of the plan. Already set for you.
+                </span>
+              </span>
               <svg
-                width="14"
-                height="14"
+                width="16"
+                height="16"
                 viewBox="0 0 24 24"
                 fill="none"
                 stroke="currentColor"
@@ -595,7 +483,7 @@ export function FormatOptionsForm({ formatOptions, onUpdateFormat, onUpdateAdvan
                 strokeLinecap="round"
                 strokeLinejoin="round"
                 className={[
-                  'text-[#a39d8e] transition-transform',
+                  'flex-shrink-0 text-ink-muted transition-transform',
                   advancedOpen ? 'rotate-180' : '',
                 ].join(' ')}
                 aria-hidden="true"
@@ -605,17 +493,88 @@ export function FormatOptionsForm({ formatOptions, onUpdateFormat, onUpdateAdvan
             </button>
 
             {advancedOpen && (
-              <div className="mt-2 space-y-2">
+              <div className="space-y-5 border-t border-line px-4 py-4">
+                {/* Header style (§4.3) */}
+                <div>
+                  <SubLabel>Header</SubLabel>
+                  <Segmented
+                    ariaLabel="Header style"
+                    options={HEADER_STYLES.map((v) => ({ value: v, label: HEADER_STYLE_OPTIONS[v].label }))}
+                    value={headerStyle}
+                    onChange={(v) => onUpdateFormat('headerStyle', v)}
+                  />
+                  <p className="mt-1.5 text-[11px] italic text-[#7a6d5d]">
+                    {HEADER_STYLE_OPTIONS[headerStyle].hint}
+                  </p>
+                  {headerStyle === 'ministry' && (
+                    <input
+                      type="text"
+                      value={formatOptions.ministryLine ?? ''}
+                      onChange={(e) => onUpdateFormat('ministryLine', e.target.value)}
+                      placeholder="Ministry of Education"
+                      aria-label="Ministry line"
+                      className="mt-2 w-full rounded-lg border border-[#d9cfbe] bg-white px-2.5 py-1.5 text-[12px] text-[#3d3529] focus:border-blue-400 focus:outline-none focus:ring-1 focus:ring-blue-400"
+                    />
+                  )}
+                </div>
+
+                {/* Paper fit (§2.5) — margins and density, the two levers that
+                    change how much of the sheet the plan actually uses. */}
+                <div>
+                  <SubLabel>Paper Fit</SubLabel>
+                  <Segmented
+                    ariaLabel="Margins"
+                    options={MARGIN_OPTIONS.map((o) => ({ value: String(o.mm), label: o.label }))}
+                    value={String(marginMm)}
+                    onChange={(v) => onUpdateFormat('marginMm', Number(v))}
+                  />
+                  <label className="mt-2 flex items-center gap-2 text-[11px] text-[#7a6d5d]">
+                    <span className="flex-shrink-0">Margin</span>
+                    <input
+                      type="range"
+                      min={MARGIN_MIN_MM}
+                      max={MARGIN_MAX_MM}
+                      step={1}
+                      value={marginMm}
+                      onChange={(e) => onUpdateFormat('marginMm', Number(e.target.value))}
+                      aria-label="Margin in millimetres"
+                      className="flex-1 accent-blue-600"
+                    />
+                    <span className="w-10 flex-shrink-0 text-right font-semibold text-[#3d3529]">{marginMm} mm</span>
+                  </label>
+                  {/* Never a block — teachers know their own printers. */}
+                  {margin.level !== 'none' && (
+                    <p
+                      data-testid="margin-safe-warning"
+                      className={[
+                        'mt-1.5 rounded-lg px-2.5 py-1.5 text-[11px] leading-snug',
+                        margin.level === 'red' ? 'bg-red-50 text-red-800' : 'bg-amber-50 text-amber-900',
+                      ].join(' ')}
+                    >
+                      {margin.message}
+                    </p>
+                  )}
+                  <div className="mt-2">
+                    <Segmented
+                      ariaLabel="Density"
+                      options={DENSITY_OPTIONS}
+                      value={density}
+                      onChange={(v) => onUpdateFormat('density', v)}
+                    />
+                  </div>
+                </div>
+
                 {/* Medium of instruction — defaults to English, surfaced here
                     so teachers only change it deliberately. */}
-                <div className="rounded-lg border border-[#e5ddd0] px-3 py-2">
-                  <label htmlFor="fof-medium" className="block text-[11px] font-semibold text-[#7a6d5d] mb-1">
-                    Medium of Instruction
+                <div>
+                  <label htmlFor="fof-medium" className="mb-2 block text-[10px] font-bold uppercase tracking-widest text-[#a39d8e]">
+                    Language of teaching
                   </label>
                   <select
                     id="fof-medium"
                     value={lessonMedium}
                     onChange={(e) => onUpdateMedium(e.target.value)}
+                    aria-label="Medium of Instruction"
                     className="w-full rounded-lg border border-[#d9cfbe] bg-white px-2.5 py-1.5 text-[13px] text-[#3d3529] focus:border-blue-400 focus:outline-none focus:ring-1 focus:ring-blue-400"
                   >
                     {MEDIUM_OPTIONS.map((lang) => (
@@ -626,30 +585,98 @@ export function FormatOptionsForm({ formatOptions, onUpdateFormat, onUpdateAdvan
 
                 {/* §2.4 — one checkbox per optional section, so the teacher
                     composes the plan they actually submit. */}
-                <p className="pt-1 text-[10px] font-bold uppercase tracking-widest text-[#a39d8e]">
-                  Sections to include
-                </p>
-                {OPTIONAL_SECTIONS.map((field) => {
-                  const checked = sections[field] !== false
-                  return (
-                    <label
-                      key={field}
-                      className="flex cursor-pointer items-center justify-between gap-2 rounded-lg border border-[#e5ddd0] px-3 py-2"
-                    >
-                      <span className="text-[12px] text-[#3d3529]">{OPTIONAL_SECTION_LABELS[field]}</span>
-                      <input
-                        type="checkbox"
-                        checked={checked}
-                        onChange={() => onUpdateSection?.(field, !checked)}
-                        className="h-4 w-4 rounded border-[#d9cfbe] text-blue-600 focus:ring-blue-400"
-                      />
-                    </label>
-                  )
-                })}
+                <div className="space-y-2">
+                  <SubLabel>Parts of the plan</SubLabel>
+                  {OPTIONAL_SECTIONS.map((field) => {
+                    const checked = sections[field] !== false
+                    return (
+                      <label
+                        key={field}
+                        className="flex cursor-pointer items-center justify-between gap-2 rounded-lg border border-[#e5ddd0] px-3 py-2"
+                      >
+                        <span className="text-[12px] text-[#3d3529]">{OPTIONAL_SECTION_LABELS[field]}</span>
+                        <input
+                          type="checkbox"
+                          checked={checked}
+                          onChange={() => onUpdateSection?.(field, !checked)}
+                          className="h-4 w-4 rounded border-[#d9cfbe] text-blue-600 focus:ring-blue-400"
+                        />
+                      </label>
+                    )
+                  })}
+                </div>
 
-                <p className="pt-1 text-[10px] font-bold uppercase tracking-widest text-[#a39d8e]">
-                  Layout
-                </p>
+                {/* How the learning environment PRINTS (§2.3) — CBC only; the
+                    OBC plan has no learning-environment section. Where the
+                    lesson happens is asked on the Topic step; this is only
+                    whether the plan prints it as one line or a full block. */}
+                {curriculumMode !== 'previous' && (
+                  <div>
+                    <SubLabel>Learning environment on the plan</SubLabel>
+                    <Segmented
+                      ariaLabel="Learning environment display"
+                      options={ENVIRONMENT_DISPLAYS.map((v) => ({ value: v, label: ENVIRONMENT_OPTIONS[v].label }))}
+                      value={environmentDisplay}
+                      onChange={(v) => onUpdateFormat('environmentDisplay', v)}
+                    />
+                    <p className="mt-1.5 text-[11px] italic text-[#7a6d5d]">
+                      {ENVIRONMENT_OPTIONS[environmentDisplay].hint}
+                    </p>
+                  </div>
+                )}
+
+                {/* Layout — the document format plus its small toggles. */}
+                <div>
+                  <SubLabel>Layout</SubLabel>
+                  <div className="grid grid-cols-3 gap-2">
+                    {FORMAT_OPTIONS.map((opt) => (
+                      <FormatCard
+                        key={opt.formatId}
+                        formatId={opt.formatId}
+                        label={opt.label}
+                        previewSrc={opt.previewSrc}
+                        selected={layoutForNewPlan(formatOptions.format) === opt.formatId}
+                        onSelect={() => onUpdateFormat('format', opt.formatId)}
+                        onPreview={() => setPreviewFormat(opt.formatId)}
+                      />
+                    ))}
+                  </div>
+                </div>
+
+                {/* Illustrations — temporarily hidden (see SHOW_ILLUSTRATIONS) */}
+                {SHOW_ILLUSTRATIONS && (
+                  <div>
+                    <SubLabel>Illustrations</SubLabel>
+                    <div className="flex gap-2">
+                      {ILLUSTRATION_OPTIONS.map((opt) => {
+                        const selected = formatOptions.illustrations === opt.value
+                        return (
+                          <button
+                            key={opt.value}
+                            type="button"
+                            onClick={() => onUpdateFormat('illustrations', opt.value)}
+                            aria-pressed={selected}
+                            className={[
+                              'flex-1 rounded-full border px-2 py-1.5 text-[11px] font-semibold transition-colors',
+                              selected
+                                ? 'border-blue-500 bg-blue-50 text-blue-700'
+                                : 'border-[#d9cfbe] bg-white text-[#3d3529] hover:bg-[#f9f5ef]',
+                            ].join(' ')}
+                          >
+                            {opt.label}
+                          </button>
+                        )
+                      })}
+                    </div>
+                    {formatOptions.illustrations === 'manual' && (
+                      <p className="mt-1.5 text-[11px] text-[#7a6d5d] italic">
+                        Use the Add Diagram button in the preview
+                      </p>
+                    )}
+                  </div>
+                )}
+
+                <div className="space-y-2">
                 {ADVANCED_TOGGLES
                   .filter(({ field }) => SHOW_ILLUSTRATIONS || field !== 'autoIllustrations')
                   .map(({ field, label }) => {
@@ -676,6 +703,7 @@ export function FormatOptionsForm({ formatOptions, onUpdateFormat, onUpdateAdvan
                     </label>
                   )
                 })}
+                </div>
               </div>
             )}
           </div>

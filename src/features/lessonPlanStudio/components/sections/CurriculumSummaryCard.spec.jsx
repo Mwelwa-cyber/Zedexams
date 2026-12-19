@@ -37,11 +37,12 @@ describe('CurriculumSummaryCard — null guard', () => {
 // ── Card chrome ────────────────────────────────────────────────────────────────
 
 describe('CurriculumSummaryCard — card chrome', () => {
-  it('renders the Curriculum Summary header', () => {
+  it('renders the "From the syllabus" header', () => {
     render(
       <CurriculumSummaryCard subtopicRow={CBC_ROW} curriculumMode="cbc" selectedOutcomes={[]} />,
     )
-    expect(screen.getByText(/Curriculum Summary/)).toBeInTheDocument()
+    expect(screen.getByText('From the syllabus')).toBeInTheDocument()
+    expect(screen.getByText('Filled in for you')).toBeInTheDocument()
   })
 })
 

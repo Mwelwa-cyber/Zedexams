@@ -124,9 +124,19 @@ describe('useStudioState — initial state shape', () => {
     expect(result.current.selectedOutcomes).toEqual([])
   })
 
-  it('has empty learningEnvironments', () => {
+  it('starts with the classroom (Artificial) as where the lesson happens', () => {
+    // Stored under the syllabus name; the wizard shows it as "Classroom".
     const { result } = renderHook(() => useStudioState())
-    expect(result.current.learningEnvironments).toEqual([])
+    expect(result.current.learningEnvironments).toEqual(['Artificial'])
+  })
+
+  it('starts on the first wizard step and clamps a step from the old five-step wizard', () => {
+    const { result } = renderHook(() => useStudioState())
+    expect(result.current.wizardStep).toBe(0)
+    act(() => result.current.setWizardStep(4))
+    expect(result.current.wizardStep).toBe(2)
+    act(() => result.current.setWizardStep('junk'))
+    expect(result.current.wizardStep).toBe(0)
   })
 
   it('has correct default lessonSeries', () => {
@@ -302,21 +312,35 @@ describe('useStudioState — updateSubtopic', () => {
 // ── useStudioState — toggleLearningEnvironment ────────────────────────────────
 
 describe('useStudioState — toggleLearningEnvironment', () => {
+  // A new plan starts on ['Artificial'] (the classroom); these exercise the
+  // toggle from an empty selection.
+  function renderEmpty() {
+    const hook = renderHook(() => useStudioState())
+    act(() => hook.result.current.setLearningEnvironments([]))
+    return hook
+  }
+
   it('adds an environment that is not yet selected', () => {
-    const { result } = renderHook(() => useStudioState())
+    const { result } = renderEmpty()
     act(() => result.current.toggleLearningEnvironment('classroom'))
     expect(result.current.learningEnvironments).toEqual(['classroom'])
   })
 
   it('removes an environment that is already selected', () => {
-    const { result } = renderHook(() => useStudioState())
+    const { result } = renderEmpty()
     act(() => result.current.toggleLearningEnvironment('classroom'))
     act(() => result.current.toggleLearningEnvironment('classroom'))
     expect(result.current.learningEnvironments).toEqual([])
   })
 
-  it('can hold multiple environments', () => {
+  it('unticks the starting classroom like any other choice', () => {
     const { result } = renderHook(() => useStudioState())
+    act(() => result.current.toggleLearningEnvironment('Artificial'))
+    expect(result.current.learningEnvironments).toEqual([])
+  })
+
+  it('can hold multiple environments', () => {
+    const { result } = renderEmpty()
     act(() => result.current.toggleLearningEnvironment('classroom'))
     act(() => result.current.toggleLearningEnvironment('outdoor'))
     act(() => result.current.toggleLearningEnvironment('lab'))
@@ -324,7 +348,7 @@ describe('useStudioState — toggleLearningEnvironment', () => {
   })
 
   it('removes only the targeted environment when multiple are selected', () => {
-    const { result } = renderHook(() => useStudioState())
+    const { result } = renderEmpty()
     act(() => result.current.toggleLearningEnvironment('classroom'))
     act(() => result.current.toggleLearningEnvironment('outdoor'))
     act(() => result.current.toggleLearningEnvironment('classroom'))

@@ -265,6 +265,21 @@ export function defaultWritingStyle(pageBudget) {
   return normalizePageBudget(pageBudget) === 'none' ? 'standard' : 'point'
 }
 
+/**
+ * The writing style a NEW plan is generated in. A plan with a page limit is
+ * always written in point form — the page-budget prompt line already demands
+ * it, so sending "Simple" or "Professional" beside it gave the model two
+ * instructions that contradict each other. With no page limit the teacher's
+ * own choice stands.
+ *
+ * `resolveLessonFormat` deliberately does NOT apply this: it also resolves
+ * SAVED plans, which keep the style they were written in.
+ */
+export function writingStyleForBudget(pageBudget, writingStyle) {
+  if (normalizePageBudget(pageBudget) !== 'none') return 'point'
+  return WRITING_STYLES.includes(writingStyle) ? writingStyle : defaultWritingStyle(pageBudget)
+}
+
 // ── Learning environment display (§2.3) ───────────────────────────────────────
 
 export const ENVIRONMENT_DISPLAYS = ['simple', 'detailed']

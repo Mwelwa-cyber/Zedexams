@@ -12,6 +12,7 @@ import {
   resolveLessonExample,
 } from './lessonExample.js'
 import { validateStep } from '../components/wizard/wizardSteps.js'
+import { initialFormatOptions } from '../../../utils/lessonPlanFormat.js'
 
 const MATHS = 'Mathematics Syllabus (Grades 4-6)'
 const SCIENCE = 'Integrated Science Syllabus (Grades 4-6)'
@@ -99,8 +100,12 @@ await check('the example passes the wizard setup step, and the topic step once t
     lessonSeries: { planningMode: 'single' },
   }
   assert.equal(validateStep(0, state).valid, true)
+  // Topic and lesson — which now also asks where the lesson happens, the one
+  // thing the example fills in beyond the topic itself.
   assert.equal(validateStep(1, state).valid, true)
-  assert.equal(validateStep(2, state).valid, true)
+  // Check and generate needs nothing more from the example: the plan's own
+  // format always carries the studio's defaults.
+  assert.equal(validateStep(2, { ...state, formatOptions: initialFormatOptions() }).valid, true)
 })
 
 await check("the teacher's own class, subject, topic and date are kept", async () => {

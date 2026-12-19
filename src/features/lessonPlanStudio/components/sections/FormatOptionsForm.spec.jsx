@@ -47,6 +47,13 @@ function getSectionToggle() {
     .find((btn) => btn.hasAttribute('aria-expanded') && btn.textContent.includes('Format'))
 }
 
+// Everything that is already set for a new plan lives behind this accordion.
+function openAdvanced() {
+  fireEvent.click(screen.getByRole('button', { name: /advanced options/i }))
+}
+
+const PLAN_LENGTH_HEADING = 'How long should the plan be?'
+
 describe('FormatOptionsForm — section header', () => {
   it('renders "Format & Options" heading', () => {
     renderForm()
@@ -64,8 +71,8 @@ describe('FormatOptionsForm — section header', () => {
     const btn = getSectionToggle()
     fireEvent.click(btn)
     expect(btn).toHaveAttribute('aria-expanded', 'false')
-    // body content disappears — check a sub-section label is gone
-    expect(screen.queryByText('Page Budget')).not.toBeInTheDocument()
+    // body content disappears — check the first question is gone
+    expect(screen.queryByText(PLAN_LENGTH_HEADING)).not.toBeInTheDocument()
   })
 
   it('expands body on second header click', () => {
@@ -74,52 +81,66 @@ describe('FormatOptionsForm — section header', () => {
     fireEvent.click(btn)
     fireEvent.click(btn)
     expect(btn).toHaveAttribute('aria-expanded', 'true')
-    expect(screen.getByText('Page Budget')).toBeInTheDocument()
+    expect(screen.getByText(PLAN_LENGTH_HEADING)).toBeInTheDocument()
   })
 })
 
-// ── Sub-section presence ──────────────────────────────────────────────────────
+// ── What is asked up front, and what waits under Advanced options ─────────────
 
-describe('FormatOptionsForm — all 5 sub-sections present', () => {
-  it('renders "Page Budget" sub-section label', () => {
+describe('FormatOptionsForm — three questions up front, the rest under Advanced options', () => {
+  it('asks how long the plan should be', () => {
     renderForm()
-    // §2.1 — Page Budget replaced Detail Level, which changed tone and called
-    // it length. What a teacher cares about is how much paper the plan costs.
-    expect(screen.getByText('Page Budget')).toBeInTheDocument()
+    // §2.1 — the plan's length replaced Detail Level, which changed tone and
+    // called it length. What a teacher cares about is how much paper it costs.
+    expect(screen.getByText(PLAN_LENGTH_HEADING)).toBeInTheDocument()
     expect(screen.queryByText('Lesson Plan Detail')).not.toBeInTheDocument()
   })
 
-  it('renders "Writing Style" sub-section label', () => {
+  it('does not ask for a writing style while the plan has a page limit', () => {
     renderForm()
-    expect(screen.getByText('Writing Style')).toBeInTheDocument()
+    expect(screen.queryByRole('group', { name: 'Writing style' })).not.toBeInTheDocument()
   })
 
-  it('renders "Lesson Plan Format" sub-section label', () => {
+  it('keeps header, paper fit, the printed environment line and layout out of the way until opened', () => {
     renderForm()
-    expect(screen.getByText('Lesson Plan Format')).toBeInTheDocument()
+    for (const label of ['Header', 'Paper Fit', 'Layout', 'Parts of the plan', 'Learning environment on the plan']) {
+      expect(screen.queryByText(label)).not.toBeInTheDocument()
+    }
+    openAdvanced()
+    for (const label of ['Header', 'Paper Fit', 'Layout', 'Parts of the plan', 'Learning environment on the plan']) {
+      expect(screen.getByText(label)).toBeInTheDocument()
+    }
   })
 
   it('does NOT render the "Illustrations" sub-section label (bar is hidden)', () => {
     renderForm()
+    openAdvanced()
     expect(screen.queryByText('Illustrations')).not.toBeInTheDocument()
   })
 
-  it('renders "Advanced Options" toggle button', () => {
+  it('renders "Advanced options" toggle button', () => {
     renderForm()
+    expect(screen.getByRole('button', { name: /advanced options/i })).toBeInTheDocument()
+  })
+
+  it('in the wizard (embedded) draws the same controls without the section header', () => {
+    renderForm({ embedded: true })
+    expect(screen.queryByText('Format & Options')).not.toBeInTheDocument()
+    expect(screen.getByText(PLAN_LENGTH_HEADING)).toBeInTheDocument()
     expect(screen.getByRole('button', { name: /advanced options/i })).toBeInTheDocument()
   })
 })
 
-// ── Page Budget (§2.1) ────────────────────────────────────────────────────────
+// ── Plan length (§2.1) ────────────────────────────────────────────────────────
 
-describe('FormatOptionsForm — Page Budget (§2.1)', () => {
+describe('FormatOptionsForm — plan length (§2.1)', () => {
   const budgetOptions = { ...DEFAULT_FORMAT_OPTIONS, pageBudget: '1' }
 
-  it('renders 1 page, 2 pages and No limit option cards', () => {
+  it('renders 1 page, 2 pages and No page limit option cards', () => {
     renderForm()
     expect(screen.getByText('1 page')).toBeInTheDocument()
     expect(screen.getByText('2 pages')).toBeInTheDocument()
-    expect(screen.getByText('No limit')).toBeInTheDocument()
+    expect(screen.getByText('No page limit')).toBeInTheDocument()
   })
 
   it('calls onUpdateFormat("pageBudget", "1") when 1 page is clicked', () => {
@@ -128,20 +149,24 @@ describe('FormatOptionsForm — Page Budget (§2.1)', () => {
     expect(onUpdateFormat).toHaveBeenCalledWith('pageBudget', '1')
   })
 
-  it('calls onUpdateFormat("pageBudget", "none") when No limit is clicked', () => {
+  it('calls onUpdateFormat("pageBudget", "none") when No page limit is clicked', () => {
     const { onUpdateFormat } = renderForm()
-    fireEvent.click(screen.getByText('No limit').closest('button'))
+    fireEvent.click(screen.getByText('No page limit').closest('button'))
     expect(onUpdateFormat).toHaveBeenCalledWith('pageBudget', 'none')
   })
 
-  it('the selected page-budget card has a blue border', () => {
+  it('marks the selected card as pressed, in the accent colour', () => {
     renderForm({ formatOptions: budgetOptions })
-    expect(screen.getByText('1 page').closest('button').className).toMatch(/border-blue-500/)
+    const card = screen.getByText('1 page').closest('button')
+    expect(card).toHaveAttribute('aria-pressed', 'true')
+    expect(card.className).toMatch(/border-accent/)
   })
 
-  it('an unselected page-budget card does not have a blue border', () => {
+  it('leaves an unselected card unpressed', () => {
     renderForm({ formatOptions: budgetOptions })
-    expect(screen.getByText('No limit').closest('button').className).not.toMatch(/border-blue-500/)
+    const card = screen.getByText('No page limit').closest('button')
+    expect(card).toHaveAttribute('aria-pressed', 'false')
+    expect(card.className).not.toMatch(/border-accent/)
   })
 })
 
@@ -150,6 +175,7 @@ describe('FormatOptionsForm — Page Budget (§2.1)', () => {
 describe('FormatOptionsForm — Paper Fit (§2.5)', () => {
   it('offers the three margin presets and a fine slider', () => {
     renderForm()
+    openAdvanced()
     expect(screen.getByText('Normal')).toBeInTheDocument()
     expect(screen.getByText('Narrow')).toBeInTheDocument()
     expect(screen.getByText('Minimum')).toBeInTheDocument()
@@ -158,12 +184,14 @@ describe('FormatOptionsForm — Paper Fit (§2.5)', () => {
 
   it('a preset sets the margin in millimetres', () => {
     const { onUpdateFormat } = renderForm()
+    openAdvanced()
     fireEvent.click(screen.getByText('Narrow'))
     expect(onUpdateFormat).toHaveBeenCalledWith('marginMm', 10)
   })
 
   it('warns below 8 mm but never blocks', () => {
     renderForm({ formatOptions: { ...DEFAULT_FORMAT_OPTIONS, marginMm: 7 } })
+    openAdvanced()
     const warning = screen.getByTestId('margin-safe-warning')
     expect(warning.textContent).toMatch(/cut off/i)
     expect(warning.textContent).toMatch(/You can still print/i)
@@ -173,16 +201,19 @@ describe('FormatOptionsForm — Paper Fit (§2.5)', () => {
 
   it('turns red at the printer safe area', () => {
     renderForm({ formatOptions: { ...DEFAULT_FORMAT_OPTIONS, marginMm: 5 } })
+    openAdvanced()
     expect(screen.getByTestId('margin-safe-warning').className).toMatch(/red/)
   })
 
   it('says nothing at a normal margin', () => {
     renderForm({ formatOptions: { ...DEFAULT_FORMAT_OPTIONS, marginMm: 15 } })
+    openAdvanced()
     expect(screen.queryByTestId('margin-safe-warning')).not.toBeInTheDocument()
   })
 
   it('offers a density choice', () => {
     const { onUpdateFormat } = renderForm()
+    openAdvanced()
     fireEvent.click(screen.getByText('Comfortable'))
     expect(onUpdateFormat).toHaveBeenCalledWith('density', 'comfortable')
   })
@@ -195,6 +226,7 @@ describe('FormatOptionsForm — Learning Environment display (§2.3)', () => {
 
   it('offers Simple and Detailed, and explains what each prints', () => {
     renderForm()
+    openAdvanced()
     const group = envGroup()
     expect(within(group).getByRole('button', { name: 'Simple' })).toBeInTheDocument()
     expect(within(group).getByRole('button', { name: 'Detailed' })).toBeInTheDocument()
@@ -203,13 +235,16 @@ describe('FormatOptionsForm — Learning Environment display (§2.3)', () => {
 
   it('switches to Detailed', () => {
     const { onUpdateFormat } = renderForm()
+    openAdvanced()
     fireEvent.click(within(envGroup()).getByRole('button', { name: 'Detailed' }))
     expect(onUpdateFormat).toHaveBeenCalledWith('environmentDisplay', 'detailed')
   })
 
   it('is hidden for OBC, which has no learning-environment section', () => {
     renderForm({ curriculumMode: 'previous' })
-    expect(screen.queryByText('Learning Environment')).not.toBeInTheDocument()
+    openAdvanced()
+    expect(screen.queryByText('Learning environment on the plan')).not.toBeInTheDocument()
+    expect(screen.queryByRole('group', { name: 'Learning environment display' })).not.toBeInTheDocument()
   })
 })
 
@@ -218,12 +253,14 @@ describe('FormatOptionsForm — Learning Environment display (§2.3)', () => {
 describe('FormatOptionsForm — Header style (§4.3)', () => {
   it('offers School and Ministry + School', () => {
     renderForm()
+    openAdvanced()
     expect(screen.getByText('School')).toBeInTheDocument()
     expect(screen.getByText('Ministry + School')).toBeInTheDocument()
   })
 
   it('reveals an editable ministry line when Ministry is chosen', () => {
     renderForm({ formatOptions: { ...DEFAULT_FORMAT_OPTIONS, headerStyle: 'ministry' } })
+    openAdvanced()
     // The wording stays editable — older documents say "Ministry of General
     // Education", and a GRZ teacher sets theirs once.
     expect(screen.getByLabelText('Ministry line')).toBeInTheDocument()
@@ -231,63 +268,77 @@ describe('FormatOptionsForm — Header style (§4.3)', () => {
 
   it('hides the ministry line for the School header', () => {
     renderForm()
+    openAdvanced()
     expect(screen.queryByLabelText('Ministry line')).not.toBeInTheDocument()
   })
 })
 
-// ── Writing Style ─────────────────────────────────────────────────────────────
+// ── Writing ───────────────────────────────────────────────────────────────────
 
-describe('FormatOptionsForm — Writing Style', () => {
-  it('renders Point form, Simple, Standard and Professional pills', () => {
-    renderForm()
-    for (const label of ['Point form', 'Simple', 'Standard', 'Professional']) {
-      expect(screen.getAllByRole('button', { name: label }).length).toBeGreaterThan(0)
-    }
-  })
+describe('FormatOptionsForm — writing', () => {
+  const styleGroup = () => screen.getByRole('group', { name: 'Writing style' })
 
-  it('Point form is the default whenever the pages are limited (§2.2)', () => {
+  it('a plan with a page limit is point form, said in words — there is nothing to pick (§2.2)', () => {
     renderForm({ formatOptions: initialFormatOptions('2') })
-    expect(screen.getByRole('button', { name: 'Point form' }).className).toMatch(/border-blue-500/)
-    expect(screen.getByText(/as teachers write in a plan book/i)).toBeInTheDocument()
+    expect(screen.getByTestId('writing-point-form-note').textContent).toMatch(/Writing: point form/)
+    expect(screen.queryByRole('group', { name: 'Writing style' })).not.toBeInTheDocument()
   })
 
-  it('No limit keeps the old Standard prose default', () => {
+  it('says point form even when an older draft carries another style beside a page limit', () => {
+    // "Simple" + "2 pages" is the pair the form used to allow; the prompt's
+    // page-budget line demands point form regardless, so the form says so.
+    renderForm({ formatOptions: { ...initialFormatOptions('2'), writingStyle: 'simple' } })
+    expect(screen.getByTestId('writing-point-form-note')).toBeInTheDocument()
+    expect(screen.queryByRole('group', { name: 'Writing style' })).not.toBeInTheDocument()
+  })
+
+  it('with no page limit offers Simple, Standard and Professional', () => {
     renderForm({ formatOptions: initialFormatOptions('none') })
-    expect(screen.getByRole('button', { name: 'Standard' }).className).toMatch(/border-blue-500/)
+    expect(screen.queryByTestId('writing-point-form-note')).not.toBeInTheDocument()
+    const group = styleGroup()
+    expect(within(group).getAllByRole('button').map((b) => b.textContent)).toEqual([
+      expect.stringMatching(/^Simple/),
+      expect.stringMatching(/^Standard/),
+      expect.stringMatching(/^Professional/),
+    ])
+  })
+
+  it('No page limit keeps the old Standard prose default', () => {
+    renderForm({ formatOptions: initialFormatOptions('none') })
+    expect(within(styleGroup()).getByRole('button', { name: /^Standard/ })).toHaveAttribute('aria-pressed', 'true')
+  })
+
+  it('keeps Point form on offer for a teacher whose no-limit plans already use it', () => {
+    renderForm({ formatOptions: { ...initialFormatOptions('none'), writingStyle: 'point' } })
+    expect(within(styleGroup()).getByRole('button', { name: /^Point form/ })).toHaveAttribute('aria-pressed', 'true')
   })
 
   it('calls onUpdateFormat("writingStyle", "simple") when Simple is clicked', () => {
-    const { onUpdateFormat } = renderForm()
-    // "Simple" is also the Learning Environment display label, so scope the
-    // query to the writing-style pills rather than matching the first hit.
-    fireEvent.click(screen.getAllByRole('button', { name: 'Simple' })[0])
+    const { onUpdateFormat } = renderForm({ formatOptions: initialFormatOptions('none') })
+    fireEvent.click(within(styleGroup()).getByRole('button', { name: /^Simple/ }))
     expect(onUpdateFormat).toHaveBeenCalledWith('writingStyle', 'simple')
   })
 
   it('calls onUpdateFormat("writingStyle", "professional") when Professional is clicked', () => {
-    const { onUpdateFormat } = renderForm()
-    fireEvent.click(screen.getByRole('button', { name: 'Professional' }))
+    const { onUpdateFormat } = renderForm({ formatOptions: initialFormatOptions('none') })
+    fireEvent.click(within(styleGroup()).getByRole('button', { name: /^Professional/ }))
     expect(onUpdateFormat).toHaveBeenCalledWith('writingStyle', 'professional')
   })
 
-  it('selected writing style pill has blue border', () => {
-    renderForm({
-      formatOptions: {
-        ...DEFAULT_FORMAT_OPTIONS,
-        advanced: { ...DEFAULT_FORMAT_OPTIONS.advanced },
-        writingStyle: 'professional',
-      },
-    })
-    const btn = screen.getByRole('button', { name: 'Professional' })
-    expect(btn.className).toMatch(/border-blue-500/)
+  it('marks the selected style as pressed', () => {
+    renderForm({ formatOptions: { ...initialFormatOptions('none'), writingStyle: 'professional' } })
+    const btn = within(styleGroup()).getByRole('button', { name: /^Professional/ })
+    expect(btn).toHaveAttribute('aria-pressed', 'true')
+    expect(btn.className).toMatch(/border-accent/)
   })
 })
 
-// ── Lesson Plan Format (FormatCard) ───────────────────────────────────────────
+// ── Layout (FormatCard) ───────────────────────────────────────────────────────
 
-describe('FormatOptionsForm — Lesson Plan Format cards', () => {
+describe('FormatOptionsForm — layout cards', () => {
   it('offers Classic only — Modern Clean and Official CBC are hidden from the picker', () => {
     renderForm()
+    openAdvanced()
     expect(screen.getByAltText('Classic format preview')).toBeInTheDocument()
     expect(screen.queryByAltText('Modern Clean format preview')).not.toBeInTheDocument()
     expect(screen.queryByAltText('Official CBC format preview')).not.toBeInTheDocument()
@@ -295,6 +346,7 @@ describe('FormatOptionsForm — Lesson Plan Format cards', () => {
 
   it('calls onUpdateFormat("format", "classic") when Classic card is clicked', () => {
     const { onUpdateFormat } = renderForm()
+    openAdvanced()
     const classicCard = screen.getByAltText('Classic format preview').closest('button')
     fireEvent.click(classicCard)
     expect(onUpdateFormat).toHaveBeenCalledWith('format', 'classic')
@@ -308,6 +360,7 @@ describe('FormatOptionsForm — Lesson Plan Format cards', () => {
         format: 'classic',
       },
     })
+    openAdvanced()
     const classicCard = screen.getByAltText('Classic format preview').closest('button')
     expect(classicCard).toHaveAttribute('aria-pressed', 'true')
   })
@@ -323,6 +376,7 @@ describe('FormatOptionsForm — Lesson Plan Format cards', () => {
         format: 'modern',
       },
     })
+    openAdvanced()
     const classicCard = screen.getByAltText('Classic format preview').closest('button')
     expect(classicCard).toHaveAttribute('aria-pressed', 'true')
   })
@@ -582,9 +636,9 @@ describe('FormatOptionsForm — localLanguage toggle', () => {
 // ── Class exercise ────────────────────────────────────────────────────────────
 
 describe('FormatOptionsForm — class exercise', () => {
-  it('is visible without opening Advanced Options and starts unticked', () => {
+  it('is visible without opening Advanced options and starts unticked', () => {
     renderForm()
-    const box = screen.getByRole('checkbox', { name: /include a class exercise/i })
+    const box = screen.getByRole('checkbox', { name: /add a class exercise to the plan/i })
     expect(box).not.toBeChecked()
     expect(screen.queryByLabelText(/your exercise/i)).toBeNull()
   })
@@ -593,14 +647,14 @@ describe('FormatOptionsForm — class exercise', () => {
     const { formatOptions } = { formatOptions: { ...DEFAULT_FORMAT_OPTIONS } }
     delete formatOptions.classExercise
     renderForm({ formatOptions })
-    expect(screen.getByRole('checkbox', { name: /include a class exercise/i })).not.toBeChecked()
+    expect(screen.getByRole('checkbox', { name: /add a class exercise to the plan/i })).not.toBeChecked()
   })
 
   it('ticking it saves { include: true } and keeps any details already typed', () => {
     const { onUpdateFormat } = renderForm({
       formatOptions: { ...DEFAULT_FORMAT_OPTIONS, classExercise: { include: false, details: 'kept' } },
     })
-    fireEvent.click(screen.getByRole('checkbox', { name: /include a class exercise/i }))
+    fireEvent.click(screen.getByRole('checkbox', { name: /add a class exercise to the plan/i }))
     expect(onUpdateFormat).toHaveBeenCalledWith('classExercise', { include: true, details: 'kept' })
   })
 

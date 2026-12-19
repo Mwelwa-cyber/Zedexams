@@ -3,57 +3,48 @@
  * Studio wizard. No React, no I/O: everything here is unit-testable with a
  * plain studioState-shaped object.
  *
- * The five steps mirror the studio's logical stages:
- *   0 Lesson Setup       — curriculum, class, subject, duration, date, …
- *   1 Topic & Curriculum — topic, subtopic, curriculum summary (+ outcomes
- *                          for the Previous curriculum)
- *   2 Lesson Context     — learning environment + planning mode (CBC only)
- *   3 Format & Options   — page budget, writing style, document format
- *   4 Review & Generate  — read-only summary + the Generate action
+ * Three steps:
+ *   0 Lesson setup        — curriculum, class, subject, duration, date, …
+ *   1 Topic and lesson    — topic, subtopic, curriculum summary (+ outcomes
+ *                           for the Previous curriculum), then where the
+ *                           lesson happens and single lesson / series (CBC)
+ *   2 Check and generate  — summary, plan length, advanced options and the
+ *                           Generate action
  *
- * Validation rules are the SAME rules the studio has always enforced via
- * computeIsValid (LessonPlanStudio.jsx), split per step, plus the wizard's
- * date requirement for step 0. computeIsValid remains the final generate
- * gate — these step checks only pace the teacher through the form.
+ * The studio used to pace the same fields over five steps (Context and Format
+ * were steps of their own). Validation rules are the SAME rules the studio has
+ * always enforced via computeIsValid (LessonPlanStudio.jsx), split per step,
+ * plus the wizard's date requirement for step 0. computeIsValid remains the
+ * final generate gate — these step checks only pace the teacher through the
+ * form.
  */
 
 export const WIZARD_STEPS = [
   {
     id: 'setup',
-    title: 'Lesson Setup',
+    title: 'Lesson setup',
     short: 'Setup',
-    description: 'Choose your curriculum, class, subject and lesson details.',
+    description: 'Class, subject and day. Most of it is filled in for you.',
   },
   {
     id: 'topic',
-    title: 'Topic & Curriculum',
+    title: 'Topic and lesson',
     short: 'Topic',
-    description: 'Choose your topic and review curriculum details.',
-  },
-  {
-    id: 'context',
-    title: 'Lesson Context',
-    short: 'Context',
-    description: 'Set the learning environment and planning mode.',
-  },
-  {
-    id: 'format',
-    title: 'Format & Options',
-    short: 'Format',
-    description: 'Pick the page budget, writing style and document format.',
+    description: 'Pick the topic. The syllabus details fill in by themselves.',
   },
   {
     id: 'review',
-    title: 'Review & Generate',
-    short: 'Review',
-    description: 'Check everything, then generate your lesson plan.',
+    title: 'Check and generate',
+    short: 'Check',
+    description: 'Look over your lesson, choose how long the plan is, then generate.',
   },
 ]
 
 export const WIZARD_STEP_COUNT = WIZARD_STEPS.length
+export const TOPIC_STEP = 1
 export const REVIEW_STEP = WIZARD_STEP_COUNT - 1
 
-/** Clamp any value to a valid step index (0 … 4). */
+/** Clamp any value to a valid step index (0 … 2). */
 export function clampStep(value) {
   const n = Number(value)
   if (!Number.isFinite(n)) return 0
@@ -93,7 +84,7 @@ export function validateStep(stepIndex, s) {
     return VALID
   }
 
-  if (step === 1) {
+  if (step === TOPIC_STEP) {
     if (!topic.topic) return invalid('Select a topic to continue.', 'tsf-topic')
     if (!topic.subtopic) return invalid('Select a subtopic to continue.', 'tsf-subtopic')
     if (mode === 'cbc' && !topic.subtopicRow?.specificCompetence) {
@@ -102,13 +93,11 @@ export function validateStep(stepIndex, s) {
     if (mode === 'previous' && !(s.selectedOutcomes?.length > 0)) {
       return invalid('Select at least one specific outcome to continue.', 'sof-outcomes')
     }
-    return VALID
-  }
-
-  if (step === 2) {
-    if (mode !== 'cbc') return VALID // Previous curriculum has no context settings
+    // Where the lesson happens + single lesson / series are CBC-only; the
+    // Previous curriculum has neither.
+    if (mode !== 'cbc') return VALID
     if (!(s.learningEnvironments?.length > 0)) {
-      return invalid('Choose at least one learning environment.', 'lpw-env-natural')
+      return invalid('Choose where the lesson will happen.', 'lpw-env-artificial')
     }
     const planningMode = s.lessonSeries?.planningMode ?? 'single'
     if (planningMode === 'series' && !(s.lessonBreakdown?.length > 0)) {
@@ -117,29 +106,33 @@ export function validateStep(stepIndex, s) {
     return VALID
   }
 
-  if (step === 3) {
-    const fmt = s.formatOptions ?? {}
-    // §2.1 — Page Budget replaced Detail Level. Validating the retired field
-    // would block every teacher on this step forever, so the check moves with
-    // the control it guards.
-    if (!fmt.pageBudget) return invalid('Choose a page budget to continue.')
-    if (!fmt.writingStyle) return invalid('Choose a writing style to continue.')
-    if (!fmt.format) return invalid('Choose a lesson plan format to continue.')
-    return VALID
-  }
-
-  // Review: valid only when every earlier step is valid.
+  // Check and generate: every earlier step must pass, then the plan's own
+  // format choices (which all carry defaults, so this only ever trips on a
+  // corrupt draft).
   const firstBad = firstInvalidStep(s)
-  if (firstBad !== -1 && firstBad < REVIEW_STEP) {
+  if (firstBad !== -1) {
     const bad = validateStep(firstBad, s)
     return invalid(bad.reason, bad.fieldId)
   }
+  return validateFormat(s)
+}
+
+/**
+ * The format checks that used to be a step of their own. §2.1 — Page Budget
+ * replaced Detail Level; validating the retired field would block every
+ * teacher forever, so the check moves with the control it guards.
+ */
+function validateFormat(s) {
+  const fmt = s.formatOptions ?? {}
+  if (!fmt.pageBudget) return invalid('Choose how long the plan should be.')
+  if (!fmt.writingStyle) return invalid('Choose a writing style to continue.')
+  if (!fmt.format) return invalid('Choose a lesson plan format to continue.')
   return VALID
 }
 
 /**
  * Index of the first invalid step BEFORE the review step, or -1 when
- * steps 0–3 are all valid.
+ * Setup and Topic are both valid.
  */
 export function firstInvalidStep(s) {
   for (let i = 0; i < REVIEW_STEP; i++) {
@@ -151,7 +144,7 @@ export function firstInvalidStep(s) {
 /**
  * The furthest step the teacher may navigate to: one past the last
  * consecutive valid step (so the step being worked on is always reachable,
- * and Review unlocks once steps 0–3 all pass).
+ * and Check unlocks once Setup and Topic both pass).
  */
 export function maxReachableStep(s) {
   const firstBad = firstInvalidStep(s)

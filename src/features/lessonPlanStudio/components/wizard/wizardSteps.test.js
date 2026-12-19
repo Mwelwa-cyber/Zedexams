@@ -7,6 +7,7 @@
 import {
   WIZARD_STEPS,
   WIZARD_STEP_COUNT,
+  TOPIC_STEP,
   REVIEW_STEP,
   clampStep,
   validateStep,
@@ -70,22 +71,22 @@ function previousState(overrides = {}) {
 
 // ── Step model shape ──────────────────────────────────────────────────────────
 
-assert(WIZARD_STEP_COUNT === 5, 'exactly five steps')
-assert(REVIEW_STEP === 4, 'review is the last step')
-assert(WIZARD_STEPS[0].title === 'Lesson Setup', 'step 1 title')
-assert(WIZARD_STEPS[1].title === 'Topic & Curriculum', 'step 2 title')
-assert(WIZARD_STEPS[2].title === 'Lesson Context', 'step 3 title')
-assert(WIZARD_STEPS[3].title === 'Format & Options', 'step 4 title')
-assert(WIZARD_STEPS[4].title === 'Review & Generate', 'step 5 title')
+assert(WIZARD_STEP_COUNT === 3, 'exactly three steps')
+assert(TOPIC_STEP === 1, 'topic is the middle step')
+assert(REVIEW_STEP === 2, 'check and generate is the last step')
+assert(WIZARD_STEPS[0].title === 'Lesson setup', 'step 1 title')
+assert(WIZARD_STEPS[1].title === 'Topic and lesson', 'step 2 title')
+assert(WIZARD_STEPS[2].title === 'Check and generate', 'step 3 title')
 assert(WIZARD_STEPS.every((s) => s.description && s.short), 'every step has description + short label')
 
 // ── clampStep ─────────────────────────────────────────────────────────────────
 
 assert(clampStep(-1) === 0, 'clamps below range')
-assert(clampStep(99) === 4, 'clamps above range')
-assert(clampStep('2') === 2, 'coerces numeric strings')
+assert(clampStep(99) === 2, 'clamps above range')
+assert(clampStep(4) === 2, 'a draft saved on the old fifth step lands on the last step')
+assert(clampStep('1') === 1, 'coerces numeric strings')
 assert(clampStep('junk') === 0, 'garbage falls back to 0')
-assert(clampStep(2.9) === 2, 'truncates fractions')
+assert(clampStep(1.9) === 1, 'truncates fractions')
 
 // ── Step 0: Lesson Setup ──────────────────────────────────────────────────────
 
@@ -120,7 +121,7 @@ assert(clampStep(2.9) === 2, 'truncates fractions')
 }
 assert(validateStep(0, cbcState()).valid, 'complete setup passes')
 
-// ── Step 1: Topic & Curriculum ────────────────────────────────────────────────
+// ── Step 1: Topic and lesson ──────────────────────────────────────────────────
 
 {
   const s = cbcState()
@@ -148,19 +149,19 @@ assert(validateStep(1, cbcState()).valid, 'CBC topic step passes with a loaded r
 }
 assert(validateStep(1, previousState()).valid, 'Previous topic step passes with an outcome')
 
-// ── Step 2: Lesson Context ────────────────────────────────────────────────────
-
+// Where the lesson happens + single lesson / series — asked on the same step.
 {
   const s = cbcState({ learningEnvironments: [] })
-  const r = validateStep(2, s)
-  assert(!r.valid && /environment/i.test(r.reason), 'CBC requires an environment')
+  const r = validateStep(1, s)
+  assert(!r.valid && /where the lesson/i.test(r.reason), 'CBC requires where the lesson happens')
+  assert(r.fieldId === 'lpw-env-artificial', 'points at the first (Classroom) card')
 }
 {
   const s = cbcState({
     lessonSeries: { planningMode: 'series' },
     lessonBreakdown: [],
   })
-  const r = validateStep(2, s)
+  const r = validateStep(1, s)
   assert(!r.valid && /series/i.test(r.reason), 'series mode without a breakdown → blocked')
 }
 {
@@ -168,32 +169,46 @@ assert(validateStep(1, previousState()).valid, 'Previous topic step passes with 
     lessonSeries: { planningMode: 'series' },
     lessonBreakdown: [{ lessonNumber: 1, title: 'L1', focus: '', status: 'pending' }],
   })
-  assert(validateStep(2, s).valid, 'series mode with a breakdown passes')
+  assert(validateStep(1, s).valid, 'series mode with a breakdown passes')
 }
-assert(validateStep(2, previousState()).valid, 'Previous curriculum context step is always valid')
-
-// ── Step 3: Format & Options ──────────────────────────────────────────────────
-
-assert(validateStep(3, cbcState()).valid, 'defaults pass the format step')
+assert(
+  validateStep(1, previousState()).valid,
+  'Previous curriculum is never asked where the lesson happens',
+)
 {
-  const s = cbcState({ formatOptions: { pageBudget: '', writingStyle: 'point', format: 'modern', advanced: {} } })
-  assert(!validateStep(3, s).valid, 'missing page budget → blocked')
+  // The topic is checked BEFORE the place: a teacher with no topic is told to
+  // pick one, not to choose a place for a lesson that has no subject yet.
+  const s = cbcState({ learningEnvironments: [] })
+  s.topicData = { topic: '', subtopic: '', subtopicRow: null }
+  assert(/topic/i.test(validateStep(1, s).reason), 'topic is asked for before the place')
 }
 
-// ── Step 4: Review aggregates 0–3 ─────────────────────────────────────────────
+// ── Step 2: Check and generate — earlier steps, then the plan's format ────────
 
-assert(validateStep(4, cbcState()).valid, 'review valid when all steps pass')
+assert(validateStep(2, cbcState()).valid, 'check step valid when everything passes')
 {
   const s = cbcState({ learningEnvironments: [] })
-  const r = validateStep(4, s)
-  assert(!r.valid && /environment/i.test(r.reason), 'review surfaces the first failing step reason')
+  const r = validateStep(2, s)
+  assert(!r.valid && /where the lesson/i.test(r.reason), 'check surfaces the first failing step reason')
+}
+{
+  const s = cbcState({ formatOptions: { pageBudget: '', writingStyle: 'point', format: 'modern', advanced: {} } })
+  const r = validateStep(2, s)
+  assert(!r.valid && /how long/i.test(r.reason), 'missing plan length → blocked on the check step')
+  // The format lives ON the check step, so it must not make an earlier step
+  // look incomplete (that would bounce the teacher back to a finished step).
+  assert(firstInvalidStep(s) === -1, 'a format gap is not an earlier-step gap')
+}
+{
+  const s = cbcState({ formatOptions: { pageBudget: '2', writingStyle: '', format: 'modern', advanced: {} } })
+  assert(!validateStep(2, s).valid, 'missing writing style → blocked')
 }
 
 // ── firstInvalidStep / maxReachableStep / allStepsValid ───────────────────────
 
 assert(firstInvalidStep(cbcState()) === -1, 'all valid → -1')
 assert(allStepsValid(cbcState()) === true, 'allStepsValid true when complete')
-assert(maxReachableStep(cbcState()) === 4, 'review reachable when complete')
+assert(maxReachableStep(cbcState()) === 2, 'check reachable when complete')
 {
   const s = cbcState({ curriculumMode: null })
   assert(firstInvalidStep(s) === 0, 'missing curriculum → first invalid is 0')
@@ -201,8 +216,8 @@ assert(maxReachableStep(cbcState()) === 4, 'review reachable when complete')
 }
 {
   const s = cbcState({ learningEnvironments: [] })
-  assert(firstInvalidStep(s) === 2, 'context incomplete → first invalid is 2')
-  assert(maxReachableStep(s) === 2, 'reachable up to the incomplete step')
+  assert(firstInvalidStep(s) === 1, 'place not picked → first invalid is the topic step')
+  assert(maxReachableStep(s) === 1, 'reachable up to the incomplete step')
   assert(allStepsValid(s) === false, 'allStepsValid false when a step fails')
 }
 

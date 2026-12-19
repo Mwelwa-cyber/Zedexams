@@ -460,7 +460,7 @@ describe('LessonDetailsForm — onChange callbacks', () => {
         disabled={false}
       />,
     )
-    fireEvent.change(screen.getByLabelText('Duration'), { target: { value: '60' } })
+    fireEvent.change(screen.getByLabelText('Lesson length'), { target: { value: '60' } })
     expect(onChange).toHaveBeenCalledWith('duration', '60')
   })
 })
@@ -468,21 +468,21 @@ describe('LessonDetailsForm — onChange callbacks', () => {
 // ── School resources picker ───────────────────────────────────────────────────
 
 describe('LessonDetailsForm — school resources', () => {
-  it('renders the School Resources select with all three levels', () => {
+  it('renders the "What your school has" select with all three levels', () => {
     renderForm()
-    const select = screen.getByRole('combobox', { name: /school resources/i })
+    const select = screen.getByRole('combobox', { name: /what your school has/i })
     const values = [...select.querySelectorAll('option')].map((o) => o.value)
     expect(values).toEqual(['low', 'basic', 'full'])
   })
 
   it('defaults to basic when lessonDetails has no resources value', () => {
     renderForm() // DEFAULT_DETAILS has no `resources` key
-    expect(screen.getByRole('combobox', { name: /school resources/i })).toHaveValue('basic')
+    expect(screen.getByRole('combobox', { name: /what your school has/i })).toHaveValue('basic')
   })
 
   it('calls onChange("resources", "low") when the rural level is picked', () => {
     const { onChange } = renderForm()
-    fireEvent.change(screen.getByRole('combobox', { name: /school resources/i }), {
+    fireEvent.change(screen.getByRole('combobox', { name: /what your school has/i }), {
       target: { value: 'low' },
     })
     expect(onChange).toHaveBeenCalledWith('resources', 'low')
@@ -490,11 +490,11 @@ describe('LessonDetailsForm — school resources', () => {
 
   it('reflects a stored resources value', () => {
     renderForm({ lessonDetails: { ...DEFAULT_DETAILS, resources: 'low' } })
-    expect(screen.getByRole('combobox', { name: /school resources/i })).toHaveValue('low')
+    expect(screen.getByRole('combobox', { name: /what your school has/i })).toHaveValue('low')
   })
 })
 
-// ── Compact layout (B3): two-column + three-column rows ──────────────────────
+// ── Compact layout: one two-column grid ───────────────────────────────────────
 
 describe('LessonDetailsForm — compact grid layout', () => {
   it('lays Class | Subject in a two-column row (≥640px)', () => {
@@ -505,13 +505,15 @@ describe('LessonDetailsForm — compact grid layout', () => {
     expect(row.contains(document.getElementById('ldf-subject'))).toBe(true)
   })
 
-  it('lays Duration | Date | Time in a three-column row (≥640px)', () => {
+  it('lays Lesson length | Date and Time | What your school has in the same two columns', () => {
     const { container } = renderForm()
-    const row = container.querySelector('.sm\\:grid-cols-3')
+    // No three-column row any more: every field pair shares one grid shape.
+    expect(container.querySelector('.sm\\:grid-cols-3')).toBeNull()
+    const row = document.getElementById('ldf-duration').closest('.sm\\:grid-cols-2')
     expect(row).toBeTruthy()
-    expect(row.contains(document.getElementById('ldf-duration'))).toBe(true)
-    expect(row.contains(document.getElementById('ldf-date'))).toBe(true)
-    expect(row.contains(document.getElementById('ldf-time'))).toBe(true)
+    for (const id of ['ldf-date', 'ldf-time', 'ldf-resources']) {
+      expect(row.contains(document.getElementById(id))).toBe(true)
+    }
   })
 
   it('labels Time as optional', () => {
@@ -519,9 +521,9 @@ describe('LessonDetailsForm — compact grid layout', () => {
     expect(screen.getByLabelText(/time \(optional\)/i)).toBe(document.getElementById('ldf-time'))
   })
 
-  it('keeps the School Resources helper line visible', () => {
+  it('keeps the school-resources helper line visible', () => {
     renderForm()
-    expect(screen.getByText(/activities and materials will only use what your school has/i)).toBeInTheDocument()
+    expect(screen.getByText(/activities only use what your school has/i)).toBeInTheDocument()
   })
 })
 
@@ -562,7 +564,7 @@ describe('LessonDetailsForm — the Date control', () => {
 
 // ── Teacher & school collapsed row ────────────────────────────────────────────
 
-describe('LessonDetailsForm — teacher & school details row', () => {
+describe('LessonDetailsForm — teacher and school row', () => {
   it('collapses Teacher Name + School into a <details> row, keeping the field ids', () => {
     const { container } = renderForm()
     const details = container.querySelector('details')
@@ -570,24 +572,22 @@ describe('LessonDetailsForm — teacher & school details row', () => {
     expect(details.contains(document.getElementById('ldf-teacher'))).toBe(true)
     expect(details.contains(document.getElementById('ldf-school'))).toBe(true)
     const summary = details.querySelector('summary')
-    expect(summary.textContent).toContain('Teacher & school details')
-    // No prefilled claim while either field is empty.
-    expect(summary.textContent).not.toContain('✓')
+    expect(summary.textContent).toBe('Teacher and school (optional)')
   })
 
-  it('shows the prefilled ✓ once both teacher and school carry values', () => {
+  it('shows who and where once both teacher and school carry values', () => {
     const { container } = renderForm({
       lessonDetails: { ...DEFAULT_DETAILS, teacherName: 'Mr Banda', school: 'Kabulonga Primary' },
     })
     const summary = container.querySelector('details summary')
-    expect(summary.textContent).toContain('prefilled from last time ✓')
+    expect(summary.textContent).toBe('Teacher and school: Mr Banda · Kabulonga Primary. Tap to change.')
   })
 
-  it('shows no ✓ when only one of the two is prefilled', () => {
+  it('names nobody when only one of the two is filled in', () => {
     const { container } = renderForm({
       lessonDetails: { ...DEFAULT_DETAILS, teacherName: 'Mr Banda', school: '' },
     })
-    expect(container.querySelector('details summary').textContent).not.toContain('✓')
+    expect(container.querySelector('details summary').textContent).toBe('Teacher and school (optional)')
   })
 })
 
