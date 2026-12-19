@@ -24,6 +24,7 @@ import {
   HEADER_DESIGN_CSS, buildHeaderDesignTree, buildLearnerFieldsDesignTree,
   designDrawsLearnerFields, headerTreeToHtml,
 } from './paperHeaderDesign.js'
+import { COVER_DESIGN_CSS, buildCoverTree, coverTreeToHtml } from './paperCoverDesign.js'
 
 const SECTION_LETTERS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('')
 // The letter printed before answer choice `i` — lower case on a paper whose
@@ -140,7 +141,9 @@ export function buildPrintableHtml(assessment, questions, mode, { attribution = 
   // The stylesheet for header designs A, B and D is added only for a paper that
   // chose one, so a paper on the current header gets the same document, byte
   // for byte, that it got before designs existed.
-  const designCss = blocks.some((b) => b && b.design) ? HEADER_DESIGN_CSS : ''
+  // A cover page (paperCoverDesign.js) brings its own stylesheet the same way.
+  const designCss = (blocks.some((b) => b && b.kind !== 'cover' && b.design) ? HEADER_DESIGN_CSS : '')
+    + (blocks.some((b) => b && b.kind === 'cover') ? COVER_DESIGN_CSS : '')
 
   return `<!DOCTYPE html>
 <html>
@@ -875,6 +878,9 @@ const PRINT_CSS = `
 function renderBlock(block) {
   switch (block.kind) {
     case 'header': return renderHeader(block)
+    // A cover page: one sheet in place of the header, the learner fields and
+    // the instructions. Its root carries the page break that follows it.
+    case 'cover': return coverTreeToHtml(buildCoverTree(block))
     case 'learnerFields': return renderLearnerFields(block)
     case 'instructions': return renderInstructionsBlock(block)
     case 'sectionHeader': return renderSectionHeader(block)

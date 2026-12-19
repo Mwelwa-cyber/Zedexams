@@ -30,6 +30,7 @@ import { isEarlyYearsLevel } from '../../../config/earlyYearsPrint.js'
 import { GRADE_NUMBER_STYLES, LEARNER_NAME_LABELS } from '../../../utils/paperMetadata'
 import { paperHeaderSummarySegments } from '../lib/assessmentHeaderSummary'
 import { headerDesignLabel } from '../../../utils/paperHeaderDesign'
+import { coverDesignLabel } from '../../../utils/paperCoverDesign'
 import '../styles/headerDesign.css'
 import { MoreHorizontal } from 'lucide-react'
 import ActionMenu from '../../../shared/components/ActionMenu'
@@ -198,8 +199,9 @@ export function HeaderBlock({
   // 'summary' — the one-line card
   // 'drawer'  — the card, with the full form over it
   mode = 'form', onOpenHeader, onCloseHeader, timingNote,
-  // Opens the header design chooser (HeaderDesignSlide). Optional: a caller
-  // that does not pass it simply shows no row for it.
+  // Opens the first-page chooser — header designs and cover pages
+  // (HeaderDesignSlide). Optional: a caller that does not pass it simply shows
+  // no row for it.
   onOpenHeaderDesign,
 }) {
   const docInputRef = useRef(null)
@@ -604,16 +606,21 @@ export function HeaderBlock({
         Saved in your library as <strong>{(form.title || '').trim() || buildTitleFromForm(form)}</strong>
       </div>
 
-      {/* The look of the header at the top of page 1. The card above shows the
-          WORDS; this picks the design they are printed in. */}
+      {/* What the paper opens with: the header band in one of its designs, or
+          a full cover page. The card above shows the WORDS; this picks how
+          they are printed. */}
       {onOpenHeaderDesign && (
         <div className="sv-hd-entry">
           <div className="sv-hd-entry-text">
-            <span className="sv-hd-entry-label">Header design</span>
-            <strong>{headerDesignLabel(form.headerDesign)}</strong>
+            <span className="sv-hd-entry-label">First page</span>
+            <strong>
+              {form.firstPageKind === 'cover'
+                ? `Cover page: ${coverDesignLabel(form.coverDesign)}`
+                : `Header: ${headerDesignLabel(form.headerDesign)}`}
+            </strong>
           </div>
           <button type="button" className="sv-btn sv-btn-outline sv-btn-sm" onClick={onOpenHeaderDesign}>
-            <Icon name="header" size={13} /> Change header design
+            <Icon name="header" size={13} /> Change first page
           </button>
         </div>
       )}

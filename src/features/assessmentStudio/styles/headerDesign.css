@@ -270,3 +270,31 @@
   flex: 1;
   justify-content: center;
 }
+
+/* ---- First page: "Header only / Cover page", and the cover cards ---- */
+.studio-v2 .sv-hd-first {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--sv-s2) var(--sv-s3);
+  margin-bottom: var(--sv-s3);
+}
+.studio-v2 .sv-hd-first .sv-seg-btn {
+  min-height: 40px;
+  padding: 4px 14px;
+  font-size: 13px;
+}
+/* A cover is a whole page, so its cards sit two to a row — a full sheet at
+   the width of the panel would be a screen and a half tall on a phone. */
+.studio-v2 .sv-hd-cover-list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--sv-s2);
+}
+.studio-v2 .sv-hd-cover-list .sv-hd-card { padding: var(--sv-s2); }
+.studio-v2 .sv-hd-cover-list .sv-hd-card-text { font-size: 13.5px; }
+.studio-v2 .sv-hd-cover-list .sv-hd-card-text small { font-size: 12px; }
+/* The Edit step's cover preview: a whole page is too tall to show in full
+   above the controls, so it is capped and the panel scrolls past it. */
+.studio-v2 .sv-hd-preview .sv-hd-thumb { max-height: 46vh; }

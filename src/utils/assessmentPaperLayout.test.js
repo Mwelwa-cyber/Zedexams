@@ -8,7 +8,9 @@
  * Run: node src/utils/assessmentPaperLayout.test.js
  */
 
-import { computeSmartWarnings, buildPaperLayout, buildPaperHeadBlocks } from './assessmentPaperLayout.js'
+import {
+  computeSmartWarnings, buildPaperLayout, buildPaperHeadBlocks, buildPaperCoverBlock, paperCoverFacts,
+} from './assessmentPaperLayout.js'
 import { latexToReadableText } from './quizRichText.js'
 
 let failures = 0
@@ -478,6 +480,63 @@ console.log('\nbuildPaperLayout — header designs (paperHeaderDesign.js)')
   const [headBlock, learnerBlock] = buildPaperHeadBlocks({ ...paper, headerStyle: { design: 'bold' } }, { totalMarks: 5 })
   assert(JSON.stringify(headBlock) === JSON.stringify(find(bold, 'header')), 'buildPaperHeadBlocks returns the header block the paper gets')
   assert(JSON.stringify(learnerBlock) === JSON.stringify(find(bold, 'learnerFields')), '…and the same learner block')
+}
+
+console.log('\nbuildPaperLayout — cover pages (paperCoverDesign.js)')
+{
+  const paper = {
+    schoolName: 'Kabulonga Primary', schoolLogoUrl: 'https://example.test/badge.png',
+    subject: 'Integrated Science', grade: '4', assessmentType: 'end_of_term', term: '1', year: 2026,
+    duration: 60, showClassField: true,
+    coverInstructions: '1. Answer all the questions.\n2. Use a pen.',
+    parts: [{ id: 'pA', order: 0, title: 'Section A' }, { id: 'pB', order: 1, title: 'Section B' }],
+  }
+  const qs = [
+    { id: 'q1', order: 1, partId: 'pA', type: 'mcq', text: 'Pick one.', options: ['a', 'b'], correctAnswer: 0, marks: 2 },
+    { id: 'q2', order: 2, partId: 'pB', type: 'short_answer', text: 'Name a planet.', marks: 3 },
+  ]
+  const kinds = (blocks) => blocks.map((b) => b.kind)
+
+  // A paper that never asked for a cover is laid out exactly as before.
+  const plain = buildPaperLayout(paper, qs)
+  assert(!kinds(plain).includes('cover'), 'no firstPage → no cover block')
+  assert(kinds(plain).slice(0, 3).join(',') === 'header,learnerFields,instructions', 'no firstPage → header, learner fields, instructions, as always')
+  assert(JSON.stringify(buildPaperLayout({ ...paper, firstPage: { kind: 'header', cover: 'bold' } }, qs)) === JSON.stringify(plain),
+    'first page "header" lays out exactly as no choice does, whichever cover is remembered')
+
+  const covered = buildPaperLayout({ ...paper, firstPage: { kind: 'cover', cover: 'bold' } }, qs)
+  const cover = covered[0]
+  assert(cover.kind === 'cover' && cover.design === 'bold', 'a cover page is the first block')
+  assert(!kinds(covered).includes('header') && !kinds(covered).includes('learnerFields') && !kinds(covered).includes('instructions'),
+    'the cover stands in for the header, the learner fields and the instructions')
+  assert(JSON.stringify(covered.slice(1)) === JSON.stringify(plain.slice(3)), 'the pages behind the cover are untouched')
+  assert(cover.title === 'GRADE 4 END OF TERM 1 TEST - 2026' && cover.levelHeading === 'GRADE 4' && cover.testLine === 'END OF TERM 1 TEST - 2026',
+    'the cover carries the title, cut into its level and its test line')
+  assert(cover.subject === 'INTEGRATED SCIENCE' && cover.subjectLabel === 'Integrated Science' && cover.levelLabel === 'Grade 4', 'subject and level in both cases')
+  assert(cover.totalMarks === 5 && cover.showMarks === true && cover.durationMinutes === 60, 'total marks and duration come from the paper')
+  assert(cover.fields.map((f) => f.key).join(',') === 'name,classField,date', 'only the name lines the paper shows, in order')
+  assert(cover.instructions.join('|') === 'Answer all the questions.|Use a pen.', 'one line of the instructions is one instruction, without the typed numbers')
+  assert(JSON.stringify(cover.sections) === JSON.stringify([{ label: 'Section A', marks: 2 }, { label: 'Section B', marks: 3 }]), 'sections and their marks for the teacher\'s table')
+  assert(cover.questionCount === 2, 'the question count for the foot line')
+  assert(cover.minHeightMm > 200 && cover.minHeightMm < 297, `the cover fills an A4 sheet without overflowing it (${cover.minHeightMm}mm)`)
+  assert(cover.schoolLogoUrl === paper.schoolLogoUrl && cover.accent === '#111111', 'badge and line colour by default')
+
+  const styled = buildPaperLayout({ ...paper, firstPage: { kind: 'cover', cover: 'classic' }, headerStyle: { accent: 'green', showBadge: false, design: 'badge' } }, qs)[0]
+  assert(styled.accent === '#1F5A3A' && styled.schoolLogoUrl === '', 'the header\'s line colour and badge switch apply to the cover too')
+  assert(styled.design === 'classic', 'the cover keeps its own design: the header design does not leak onto it')
+
+  const off = buildPaperLayout({ ...paper, firstPage: { kind: 'cover' }, showNameField: false, showDateField: false, showClassField: false, showMarksField: false, coverInstructions: '' }, qs)[0]
+  assert(off.fields.length === 0 && off.showMarks === false && off.instructions.length === 0, 'switched-off fields and empty instructions stay off the cover')
+
+  // The marking key keeps its ordinary header.
+  const scheme = buildPaperLayout({ ...paper, firstPage: { kind: 'cover', cover: 'bold' } }, qs, { mode: 'scheme' })
+  assert(kinds(scheme)[0] === 'header' && !kinds(scheme).includes('cover'), 'the marking key never gets a cover')
+
+  // The chooser's thumbnails come from the same builder and the same facts.
+  const facts = paperCoverFacts(covered)
+  assert(facts.questionCount === 2 && facts.sections.length === 2, 'paperCoverFacts reads sections and questions off the blocks')
+  const again = buildPaperCoverBlock({ ...paper, firstPage: { kind: 'cover', cover: 'bold' } }, { design: 'bold', totalMarks: 5, ...facts, minHeightMm: cover.minHeightMm })
+  assert(JSON.stringify(again) === JSON.stringify(cover), 'buildPaperCoverBlock returns the cover block the paper gets')
 }
 
 if (failures > 0) {

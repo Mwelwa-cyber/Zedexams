@@ -422,6 +422,41 @@ console.log('\nHeader designs — the current header is untouched; A, B and D pr
     'design B with every field off prints no name line')
 }
 
+// ─── Cover pages (paperCoverDesign.js) ───────────────────────────────────────
+
+console.log('\nCover pages — a full first sheet, then the questions on page 2')
+{
+  const fields = {
+    showNameField: true, showDateField: true, showClassField: true, showMarksField: true, duration: 60,
+    coverInstructions: 'Answer all the questions.\nUse a pen.',
+  }
+  const q = [makeQ({ id: 'q1', order: 0, type: 'short_answer', text: 'Name a planet.', marks: 5 })]
+  const plain = html(fields, q)
+  ok(!plain.includes('pcv'), 'no cover → no cover stylesheet and no cover markup')
+  ok(html({ ...fields, firstPage: { kind: 'header', cover: 'bold' } }, q) === plain,
+    'first page "header" prints byte-for-byte what no choice prints')
+
+  for (const cover of ['classic', 'framed', 'bold', 'banner', 'sidebar']) {
+    const out = html({ ...fields, firstPage: { kind: 'cover', cover } }, q)
+    ok(new RegExp(`<div id="pb-0" data-block-index="0" class="pcv pcv-d-${cover}" style="--pcv-accent:#111111;min-height:\\d+mm">`).test(out),
+      `${cover}: the cover is block 0 and fills its sheet`)
+    ok(out.includes('<div id="pb-1" data-block-index="1" class="question'), `${cover}: the first question is block 1, straight after the cover`)
+  }
+
+  const cover = html({ ...fields, firstPage: { kind: 'cover', cover: 'classic' } }, q)
+  ok(/\.pcv \{[^}]*break-after: page;/.test(cover), 'the cover stylesheet carries the page break after the cover')
+  ok(!cover.includes('.phd {'), 'a cover does not pull in the header-design stylesheet')
+  ok(!cover.includes('class="banner"') && !cover.includes('class="learner-row"') && !cover.includes('class="instructions"'),
+    'the cover replaces the banner, the name lines and the instructions box')
+  ok(cover.includes('<span class="pcv-instr-text">Answer all the questions.</span>') && cover.includes('<span class="pcv-instr-text">Use a pen.</span>'),
+    'the paper\'s own instructions print on the cover, one per line')
+  ok(cover.includes('Total marks: 5') && cover.includes('Time: 60 minutes'), 'the cover prints the paper total and the time')
+
+  // The marking key keeps its ordinary header, whatever the paper opens with.
+  const scheme = html({ ...fields, firstPage: { kind: 'cover', cover: 'classic' } }, q, 'scheme')
+  ok(scheme.includes('class="banner"') && !scheme.includes('pcv'), 'the marking key prints the ordinary header, never a cover')
+}
+
 // ─── Result ───────────────────────────────────────────────────────────────────
 
 if (failures > 0) {

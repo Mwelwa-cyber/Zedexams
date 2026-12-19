@@ -44,6 +44,8 @@ export const PRINT_AFFECTING_PATHS = Object.freeze([
   // The header designs a paper can choose (A, B, D): the trees and the one
   // stylesheet the preview and the print window both draw them from.
   'src/utils/paperHeaderDesign.js',
+  // …and the cover pages a paper can open with instead of a header.
+  'src/utils/paperCoverDesign.js',
   'src/engines/export-engine/sbaTaskToDocx.js',
   'src/engines/export-engine/sbaTaskToPdf.js',
   'src/utils/htmlToPdf.js',

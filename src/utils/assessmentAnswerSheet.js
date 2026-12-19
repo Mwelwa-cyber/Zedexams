@@ -39,8 +39,19 @@ export function answerSheetOptionCount(block) {
  */
 export function buildAnswerSheet(assessment = {}, questions = []) {
   const blocks = buildPaperLayout(assessment, questions, { mode: 'paper' })
-  const header = blocks.find((b) => b.kind === 'header') || {}
-  const learner = blocks.find((b) => b.kind === 'learnerFields') || {}
+  // A paper whose first page is a COVER has no header or learner-fields block —
+  // the cover block carries the same school, title, subject and total, and the
+  // list of name lines the paper shows. Read from it, so the answer sheet of a
+  // paper with a cover is not left without its school name and its total.
+  const cover = blocks.find((b) => b.kind === 'cover')
+  const header = blocks.find((b) => b.kind === 'header') || cover || {}
+  const learner = blocks.find((b) => b.kind === 'learnerFields') || (cover
+    ? {
+      name: (cover.fields || []).some((f) => f.key === 'name'),
+      date: (cover.fields || []).some((f) => f.key === 'date'),
+      totalMarks: cover.totalMarks,
+    }
+    : {})
 
   const items = []
   for (const b of blocks) {

@@ -2,7 +2,9 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import Icon from './studioIcons'
 import { PaperBlock } from '../../../engines/paper-render/PaperBlocks'
-import { buildPaperHeadBlocks } from '../../../utils/assessmentPaperLayout'
+import {
+  buildPaperCoverBlock, buildPaperHeadBlocks, buildPaperLayout, paperCoverFacts,
+} from '../../../utils/assessmentPaperLayout'
 import {
   HEADER_ACCENTS,
   HEADER_DESIGNS,
@@ -11,33 +13,40 @@ import {
   headerStyleFromForm,
   resolveTitleAlign,
 } from '../../../utils/paperHeaderDesign'
+import { COVER_DESIGNS, DEFAULT_COVER_DESIGN, coverDesignLabel } from '../../../utils/paperCoverDesign'
 import '../styles/paperPages.css'
 import '../styles/headerDesign.css'
 
 /* ==================================================================
- * HEADER DESIGN — choose the look of the top of page 1, and edit it
+ * FIRST PAGE — choose what the paper opens with, and edit it
  *
+ * A paper's first page is either its HEADER (a band at the top, then the
+ * questions) or a COVER (a full sheet, with the questions starting on page 2).
  * Two steps in one slide-over:
  *
- *   'design' — the four headers (the current grey band, A, B and D) as radio
- *              cards, each drawn from THIS paper's own details.
+ *   'design' — a "Header only / Cover page" switch, then the designs for the
+ *              chosen kind as radio cards: the four headers (the current grey
+ *              band, A, B and D) or the five covers (A to E), each drawn from
+ *              THIS paper's own details.
  *   'edit'   — the badge, the wording, the title position and the line colour,
  *              with a preview that follows every change.
  *
- * Nothing touches the paper until "Use this design" / "Save header": the slide
- * works on a DRAFT of the seven fields it owns and hands them back in one
- * `onApply`. Closing the slide any other way discards the draft, so a teacher
- * can look through the designs without changing their paper.
+ * Nothing touches the paper until "Use this design" / "Save": the slide works
+ * on a DRAFT of the nine fields it owns and hands them back in one `onApply`.
+ * Closing the slide any other way discards the draft, so a teacher can look
+ * through the designs without changing their paper.
  *
- * The thumbnails are not pictures. Each is the real header — the same blocks
+ * The thumbnails are not pictures. Each is the real thing — the same blocks
  * `buildPaperLayout` puts on the paper, drawn by the same `PaperBlock` the
  * preview uses — on a small scaled sheet. What a card shows is what prints.
  * ================================================================== */
 
-// The seven form fields this slide edits. Everything else on the form is left
+// The nine form fields this slide edits. Everything else on the form is left
 // exactly as it is.
 function draftFromForm(form = {}) {
   return {
+    firstPageKind: form.firstPageKind === 'cover' ? 'cover' : 'header',
+    coverDesign: form.coverDesign || DEFAULT_COVER_DESIGN,
     headerDesign: form.headerDesign || DEFAULT_HEADER_DESIGN,
     headerTitleAlign: form.headerTitleAlign || 'auto',
     headerAccent: form.headerAccent || 'black',
@@ -86,7 +95,6 @@ function useFitScale(fallback) {
  * read four times over.
  */
 function HeaderThumb({ paper, designId, totalMarks, cropMm }) {
-  const [ref, scale] = useFitScale(0.42)
   const blocks = useMemo(
     () => buildPaperHeadBlocks(
       { ...paper, headerStyle: { ...paper.headerStyle, design: designId } },
@@ -94,6 +102,26 @@ function HeaderThumb({ paper, designId, totalMarks, cropMm }) {
     ),
     [paper, designId, totalMarks],
   )
+  return <SheetThumb blocks={blocks} cropMm={cropMm} />
+}
+
+// How tall a cover is drawn in a thumbnail: an A4 sheet's content height, a
+// little short, exactly as buildPaperLayout sizes it on the real page.
+const COVER_THUMB_MIN_HEIGHT_MM = 255
+
+/** A whole cover page, drawn small — the same block the paper would get. */
+function CoverThumb({ paper, coverId, totalMarks, facts }) {
+  const blocks = useMemo(
+    () => [buildPaperCoverBlock(paper, {
+      design: coverId, totalMarks, ...facts, minHeightMm: COVER_THUMB_MIN_HEIGHT_MM,
+    })],
+    [paper, coverId, totalMarks, facts],
+  )
+  return <SheetThumb blocks={blocks} cropMm={COVER_THUMB_MIN_HEIGHT_MM + 24} />
+}
+
+function SheetThumb({ blocks, cropMm }) {
+  const [ref, scale] = useFitScale(0.42)
   return (
     <div
       ref={ref}
@@ -110,7 +138,7 @@ function HeaderThumb({ paper, designId, totalMarks, cropMm }) {
   )
 }
 
-function HeaderDesignPanel({ form, assessment, totalMarks, profileBadgeUrl, onApply, onClose }) {
+function HeaderDesignPanel({ form, assessment, questions, totalMarks, profileBadgeUrl, onApply, onClose }) {
   const [draft, setDraft] = useState(() => draftFromForm(form))
   const [step, setStep] = useState('design')
   const set = (key, value) => setDraft((current) => ({ ...current, [key]: value }))
@@ -141,9 +169,19 @@ function HeaderDesignPanel({ form, assessment, totalMarks, profileBadgeUrl, onAp
     () => buildPaperHeadBlocks(paper, { totalMarks }),
     [paper, totalMarks],
   )
-  const isCurrent = draft.headerDesign === DEFAULT_HEADER_DESIGN
+  // What a cover reads off the rest of the paper (its sections and how many
+  // questions it has). Built once from the paper as it stands — the draft only
+  // changes the first page, never the questions behind it.
+  const coverFacts = useMemo(
+    () => paperCoverFacts(buildPaperLayout(assessment, questions || [], { mode: 'paper' })),
+    [assessment, questions],
+  )
+  const isCover = draft.firstPageKind === 'cover'
+  const isCurrent = !isCover && draft.headerDesign === DEFAULT_HEADER_DESIGN
   const titleAlign = resolveTitleAlign(paper.headerStyle)
   const hasBadge = Boolean(draft.schoolLogoUrl)
+  const designLabel = isCover ? coverDesignLabel(draft.coverDesign) : headerDesignLabel(draft.headerDesign)
+  const editLabel = isCover ? 'Edit cover' : 'Edit header'
 
   if (step === 'edit') {
     return (
@@ -153,15 +191,22 @@ function HeaderDesignPanel({ form, assessment, totalMarks, profileBadgeUrl, onAp
             type="button"
             className="sv-icon-btn sv-icon-btn-sm"
             onClick={() => setStep('design')}
-            aria-label="Back to header designs"
+            aria-label="Back to the designs"
           ><Icon name="back" size={20} /></button>
-          <h3 className="serif">Edit header<small>{headerDesignLabel(draft.headerDesign)}</small></h3>
+          <h3 className="serif">{editLabel}<small>{designLabel}</small></h3>
         </div>
         <div className="sv-slideover-body">
-          <section className="sv-hd-preview" aria-label="Preview of the top of page 1">
-            <div className="sv-hd-preview-label">Preview · top of page 1</div>
-            <HeaderThumb paper={paper} designId={draft.headerDesign} totalMarks={totalMarks} cropMm={96} />
-          </section>
+          {isCover ? (
+            <section className="sv-hd-preview" aria-label="Preview of the cover page">
+              <div className="sv-hd-preview-label">Preview · page 1</div>
+              <CoverThumb paper={paper} coverId={draft.coverDesign} totalMarks={totalMarks} facts={coverFacts} />
+            </section>
+          ) : (
+            <section className="sv-hd-preview" aria-label="Preview of the top of page 1">
+              <div className="sv-hd-preview-label">Preview · top of page 1</div>
+              <HeaderThumb paper={paper} designId={draft.headerDesign} totalMarks={totalMarks} cropMm={96} />
+            </section>
+          )}
 
           <div className="sv-block-cat">School badge</div>
           {hasBadge ? (
@@ -229,7 +274,8 @@ function HeaderDesignPanel({ form, assessment, totalMarks, profileBadgeUrl, onAp
             </dl>
             <p className="sv-hd-note">
               The test line and the subject come from the paper details (level, test type,
-              term, year and subject), so the header always matches how the paper is filed.
+              term, year and subject), so the first page always matches how the paper is filed.
+              {isCover && ' The instructions on a cover are the paper\'s General instructions, one per line.'}
             </p>
           </div>
 
@@ -241,20 +287,23 @@ function HeaderDesignPanel({ form, assessment, totalMarks, profileBadgeUrl, onAp
             </p>
           ) : (
             <div className="sv-hd-fields">
-              <div className="sv-hd-look-row">
-                <span className="sv-hd-look-label" id="sv-hd-align-label">Title position</span>
-                <div className="sv-seg" role="group" aria-labelledby="sv-hd-align-label">
-                  {[['left', 'Left'], ['centre', 'Centre']].map(([value, label]) => (
-                    <button
-                      key={value}
-                      type="button"
-                      className={`sv-seg-btn ${titleAlign === value ? 'on' : ''}`}
-                      aria-pressed={titleAlign === value}
-                      onClick={() => set('headerTitleAlign', value)}
-                    >{label}</button>
-                  ))}
+              {/* A cover sets its own layout; only a header has a title to move. */}
+              {!isCover && (
+                <div className="sv-hd-look-row">
+                  <span className="sv-hd-look-label" id="sv-hd-align-label">Title position</span>
+                  <div className="sv-seg" role="group" aria-labelledby="sv-hd-align-label">
+                    {[['left', 'Left'], ['centre', 'Centre']].map(([value, label]) => (
+                      <button
+                        key={value}
+                        type="button"
+                        className={`sv-seg-btn ${titleAlign === value ? 'on' : ''}`}
+                        aria-pressed={titleAlign === value}
+                        onClick={() => set('headerTitleAlign', value)}
+                      >{label}</button>
+                    ))}
+                  </div>
                 </div>
-              </div>
+              )}
               <div className="sv-hd-look-row">
                 <span className="sv-hd-look-label" id="sv-hd-accent-label">Line colour</span>
                 <div className="sv-hd-swatches" role="group" aria-labelledby="sv-hd-accent-label">
@@ -290,7 +339,7 @@ function HeaderDesignPanel({ form, assessment, totalMarks, profileBadgeUrl, onAp
             Change design
           </button>
           <button type="button" className="sv-btn sv-btn-primary sv-hd-main" onClick={() => onApply(draft)}>
-            <Icon name="check" size={14} /> Save header
+            <Icon name="check" size={14} /> {isCover ? 'Save cover' : 'Save header'}
           </button>
         </div>
       </>
@@ -303,9 +352,57 @@ function HeaderDesignPanel({ form, assessment, totalMarks, profileBadgeUrl, onAp
         <button type="button" className="sv-icon-btn sv-icon-btn-sm" onClick={onClose} aria-label="Close">
           <Icon name="remove" size={20} />
         </button>
-        <h3 className="serif">Header design<small>What prints at the top of page 1</small></h3>
+        <h3 className="serif">First page<small>A band at the top, or a full cover page</small></h3>
       </div>
       <div className="sv-slideover-body">
+        <div className="sv-hd-first">
+          <span className="sv-hd-look-label" id="sv-hd-first-label">First page</span>
+          <div className="sv-seg" role="group" aria-labelledby="sv-hd-first-label">
+            {[['header', 'Header only'], ['cover', 'Cover page']].map(([value, label]) => (
+              <button
+                key={value}
+                type="button"
+                className={`sv-seg-btn ${draft.firstPageKind === value ? 'on' : ''}`}
+                aria-pressed={draft.firstPageKind === value}
+                onClick={() => set('firstPageKind', value)}
+              >{label}</button>
+            ))}
+          </div>
+        </div>
+
+        {isCover ? (
+          <>
+            <div className="sv-hd-list sv-hd-cover-list" role="radiogroup" aria-label="Cover page design">
+              {COVER_DESIGNS.map((cover) => {
+                const on = draft.coverDesign === cover.id
+                return (
+                  <label key={cover.id} className={`sv-hd-card ${on ? 'on' : ''}`}>
+                    <span className="sv-hd-card-head">
+                      <input
+                        type="radio"
+                        name="sv-cover-design"
+                        value={cover.id}
+                        checked={on}
+                        onChange={() => set('coverDesign', cover.id)}
+                      />
+                      <span className="sv-hd-card-text">
+                        <strong>{cover.letter} · {cover.name}</strong>
+                        <small>{cover.hint}</small>
+                      </span>
+                    </span>
+                    <CoverThumb paper={paper} coverId={cover.id} totalMarks={totalMarks} facts={coverFacts} />
+                  </label>
+                )
+              })}
+            </div>
+            <p className="sv-hd-note">
+              A cover page takes the whole first sheet, and the questions start on page 2. Every
+              cover prints in plain black and white, and the school badge is optional. The marking
+              key keeps its ordinary header.
+            </p>
+          </>
+        ) : (
+          <>
         <div className="sv-hd-list" role="radiogroup" aria-label="Header design">
           {HEADER_DESIGNS.map((design) => {
             const on = draft.headerDesign === design.id
@@ -332,10 +429,12 @@ function HeaderDesignPanel({ form, assessment, totalMarks, profileBadgeUrl, onAp
         <p className="sv-hd-note">
           Designs A, B and D print in plain black and white. The school badge is optional.
         </p>
+          </>
+        )}
       </div>
       <div className="sv-slideover-foot">
         <button type="button" className="sv-btn sv-btn-outline" onClick={() => setStep('edit')}>
-          <Icon name="edit" size={14} /> Edit header
+          <Icon name="edit" size={14} /> {editLabel}
         </button>
         <button type="button" className="sv-btn sv-btn-primary sv-hd-main" onClick={() => onApply(draft)}>
           <Icon name="check" size={14} /> Use this design
@@ -350,19 +449,20 @@ function HeaderDesignPanel({ form, assessment, totalMarks, profileBadgeUrl, onAp
  * open, so every opening starts from the paper's current header rather than
  * from whatever was left in the draft the last time.
  */
-export function HeaderDesignSlide({ open, onClose, form, assessment, totalMarks = 0, profileBadgeUrl = '', onApply }) {
+export function HeaderDesignSlide({ open, onClose, form, assessment, questions, totalMarks = 0, profileBadgeUrl = '', onApply }) {
   return (
     <aside
       className={`sv-slideover sv-hd-slide ${open ? 'open' : ''}`}
       role="dialog"
       aria-modal="true"
-      aria-label="Header design"
+      aria-label="First page of the paper"
       aria-hidden={!open}
     >
       {open && (
         <HeaderDesignPanel
           form={form}
           assessment={assessment}
+          questions={questions}
           totalMarks={totalMarks}
           profileBadgeUrl={profileBadgeUrl}
           onApply={onApply}

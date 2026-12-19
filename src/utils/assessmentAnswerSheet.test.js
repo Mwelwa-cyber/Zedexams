@@ -48,6 +48,27 @@ console.log('\nbuildAnswerSheet — empty paper')
   assert(typeof sheet.title === 'string' && sheet.title.length > 0, 'still derives a title')
 }
 
+console.log('\nbuildAnswerSheet — a paper whose first page is a cover')
+// A cover page replaces the header and learner-fields blocks the answer sheet
+// used to read. Its details must still reach the sheet: the same school, title,
+// subject and total as the same paper without a cover.
+{
+  const paper = {
+    schoolName: 'Kabulonga Primary', subject: 'Integrated Science', grade: '4',
+    assessmentType: 'end_of_term', term: '1', year: 2026, showDateField: false,
+  }
+  const qs = [
+    { id: 'q1', order: 1, type: 'mcq', text: 'Pick one.', options: ['a', 'b', 'c', 'd'], correctAnswer: 0, marks: 2 },
+    { id: 'q2', order: 2, type: 'short_answer', text: 'Name a planet.', marks: 3 },
+  ]
+  const plain = buildAnswerSheet(paper, qs)
+  const covered = buildAnswerSheet({ ...paper, firstPage: { kind: 'cover', cover: 'sidebar' } }, qs)
+  assert(covered.schoolName === 'Kabulonga Primary' && covered.subject === 'INTEGRATED SCIENCE', 'cover → the sheet keeps the school name and subject')
+  assert(covered.totalMarks === 5, 'cover → the sheet keeps the paper total')
+  assert(covered.name === true && covered.date === false, 'cover → the sheet follows the paper\'s name and date switches')
+  assert(JSON.stringify(covered) === JSON.stringify(plain), 'cover → the answer sheet is the one the paper has without a cover')
+}
+
 if (failures > 0) {
   console.error(`\n${failures} assertion(s) failed.`)
   process.exit(1)

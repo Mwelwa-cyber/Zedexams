@@ -160,6 +160,7 @@ import {
 } from '../components/AssessmentSlideOvers'
 import { HeaderDesignSlide } from '../components/HeaderDesignSlide'
 import { headerFormFields, headerStyleFromForm } from '../../../utils/paperHeaderDesign'
+import { firstPageFormFields, firstPageFromForm } from '../../../utils/paperCoverDesign'
 import { estimatePaperMinutes } from '../../../utils/assessmentTiming'
 import { normalizeSubject } from '../../../config/curriculum'
 import { shouldBlockHydration } from '../lib/assessmentLoadGuard'
@@ -361,6 +362,8 @@ function mapAssessmentToForm(a = {}) {
   // open on the current header, not inherit the design of whichever paper the
   // studio had open before it.
   Object.assign(out, headerFormFields(a))
+  // …and whether the first page is that header or a cover page, the same way.
+  Object.assign(out, firstPageFormFields(a))
   copy('mode')
   copy('importStatus')
   copy('sourceFileName')
@@ -481,6 +484,10 @@ function makeDefaultForm() {
     headerTitleAlign: 'auto',         // 'auto' | 'left' | 'centre'
     headerAccent: 'black',            // line colour: black | maroon | navy | green
     headerShowBadge: true,
+    // What the paper opens with (utils/paperCoverDesign.js): the header band,
+    // or a full cover page with the questions starting on page 2.
+    firstPageKind: 'header',          // 'header' | 'cover'
+    coverDesign: 'classic',           // classic (A) | framed (B) | bold (C) | banner (D) | sidebar (E)
     // Where the block of loose / ungrouped questions sits relative to the
     // sections: the number of sections that print before it. 0 = the loose
     // questions lead the paper (the historical default); the teacher can push
@@ -787,6 +794,7 @@ export default function AssessmentStudio() {
     },
     optionLetterCase: form.optionLetterCase || 'auto',
     headerStyle: headerStyleFromForm(form),
+    firstPage: firstPageFromForm(form),
     ungroupedOrder: form.ungroupedOrder ?? 0,
     passages: serializedPreview.passages,
     pagebreaks: serializedPreview.pagebreaks,
@@ -2716,6 +2724,8 @@ export default function AssessmentStudio() {
       optionLetterCase: form.optionLetterCase || 'auto',
       // The header design and its settings, as one small map beside `layout`.
       headerStyle: headerStyleFromForm(form),
+      // Header band or cover page, and which cover — beside `headerStyle`.
+      firstPage: firstPageFromForm(form),
       ungroupedOrder: form.ungroupedOrder ?? 0,
       endOfPaperText: form.endOfPaperText,
       footerCode,
@@ -3889,6 +3899,7 @@ export default function AssessmentStudio() {
         onClose={closeSlide}
         form={form}
         assessment={assessmentDoc}
+        questions={serializedPreview.questions}
         totalMarks={totalMarks}
         profileBadgeUrl={schoolProfile?.schoolLogoUrl || ''}
         onApply={(changes) => {
