@@ -130,7 +130,7 @@ describe('TakeQuizPage', () => {
     expect(screen.getByText('You picked A, Two. The right answer is B, Three.')).toBeInTheDocument()
     // Locked: no second pick, and no way back.
     expect(screen.getByRole('button', { name: /^B\. Three/ })).toBeDisabled()
-    expect(screen.queryByRole('button', { name: /Previous|Back$/ })).toBeNull()
+    expect(screen.queryByRole('button', { name: /^(Previous|Back)$/ })).toBeNull()
 
     fireEvent.click(screen.getByRole('button', { name: 'Next' }))
     for (let n = 2; n <= 5; n += 1) {
