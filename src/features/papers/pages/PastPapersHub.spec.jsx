@@ -96,26 +96,30 @@ describe('PastPapersHub list', () => {
     const years = await screen.findAllByRole('heading', { level: 2 })
     expect(years.map((h) => h.textContent)).toEqual(['2025', '2023'])
     expect(screen.getByRole('status')).toHaveTextContent('4 papers · Grade 7 · newest first')
+    // Subjects follow the curriculum's order, so English comes first and
+    // starts open; Mathematics waits for a tap.
+    const english = row('2025', 'English')
+    expect(english).toHaveAttribute('aria-expanded', 'true')
+    expect(within(year('2025')).getByText(/^60 questions/)).toBeInTheDocument()
     const maths = row('2025', 'Mathematics')
-    expect(maths).toHaveAttribute('aria-expanded', 'true')
+    expect(maths).toHaveAttribute('aria-expanded', 'false')
     expect(maths).toHaveTextContent('2 papers · ECZ and PRISCA mock')
-    expect(within(year('2025')).getByText(/^50 questions/)).toBeInTheDocument()
-    expect(screen.getByText('Read only, quiz coming soon')).toBeInTheDocument()
-    const hrefs = within(year('2025')).getAllByRole('link').map((a) => a.getAttribute('href'))
-    expect(hrefs).toEqual(['/papers/m25', '/papers/m25p'])
-    // The 2023 Mathematics row stays shut until tapped.
+    expect(within(year('2025')).getAllByRole('link').map((a) => a.getAttribute('href'))).toEqual(['/papers/e25'])
     expect(row('2023', 'Mathematics')).toHaveAttribute('aria-expanded', 'false')
   })
 
   it('opens a closed subject row when tapped', async () => {
     mount()
     await screen.findByRole('heading', { name: '2025' })
-    const english = row('2025', 'English')
-    expect(english).toHaveAttribute('aria-expanded', 'false')
-    fireEvent.click(english)
-    expect(english).toHaveAttribute('aria-expanded', 'true')
+    const maths = row('2025', 'Mathematics')
+    expect(maths).toHaveAttribute('aria-expanded', 'false')
+    fireEvent.click(maths)
+    expect(maths).toHaveAttribute('aria-expanded', 'true')
+    expect(screen.getByText('Read only, quiz coming soon')).toBeInTheDocument()
+    expect(within(year('2025')).getAllByRole('link').map((a) => a.getAttribute('href')))
+      .toEqual(['/papers/e25', '/papers/m25', '/papers/m25p'])
     // Opening another row keeps the first one open.
-    expect(row('2025', 'Mathematics')).toHaveAttribute('aria-expanded', 'true')
+    expect(row('2025', 'English')).toHaveAttribute('aria-expanded', 'true')
   })
 
   it('narrows to one source with the switch', async () => {
