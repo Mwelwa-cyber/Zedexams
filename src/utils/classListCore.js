@@ -133,6 +133,8 @@ export function learnerMatchesQuery(learner, query) {
  * @property {boolean} [duplicates]   only records in a possible-duplicate pair
  * @property {boolean} [missingInfo]  only records missing an admission number,
  *                                    gender or parent phone
+ * @property {''|'F'|'M'} [gender]    only girls ('F') or only boys ('M');
+ *                                    empty = everyone
  */
 
 export const DEFAULT_CLASS_LIST_FILTERS = {
@@ -141,10 +143,50 @@ export const DEFAULT_CLASS_LIST_FILTERS = {
   needsReview: false,
   duplicates: false,
   missingInfo: false,
+  gender: '',
+}
+
+/**
+ * The details a class list is expected to carry for every learner, in the
+ * order the table shows them. A missing one is printed as "Missing" in amber
+ * rather than a dash, so a gap reads as something to fill, not as a value.
+ */
+export const LEARNER_DETAIL_FIELDS = [
+  { key: 'admissionNumber', label: 'Admission number' },
+  { key: 'gender', label: 'Gender' },
+  { key: 'parentPhone', label: 'Parent phone' },
+]
+
+function isBlank(value) {
+  return value == null || String(value).trim() === ''
+}
+
+/** Which of the expected details this learner has no value for. */
+export function learnerMissingFields(learner) {
+  return LEARNER_DETAIL_FIELDS.filter((f) => isBlank(learner?.[f.key]))
 }
 
 export function learnerIsMissingInfo(learner) {
-  return !learner?.admissionNumber || !learner?.gender
+  return learnerMissingFields(learner).length > 0
+}
+
+/**
+ * The narrower question the Class Register asks before it is finalised: is
+ * anything missing that the printed register itself shows? That is the
+ * admission number and gender. A parent phone is a Class List detail — worth
+ * chasing, but no reason to hold up a register.
+ */
+export function learnerIsMissingRegisterDetails(learner) {
+  return isBlank(learner?.admissionNumber) || isBlank(learner?.gender)
+}
+
+/** "Bwalya Banda" → "BB". First and last word only, so a long name stays two letters. */
+export function learnerInitials(fullName) {
+  const words = String(fullName ?? '').trim().split(/\s+/).filter(Boolean)
+  if (!words.length) return '?'
+  const first = words[0][0]
+  const last = words.length > 1 ? words[words.length - 1][0] : ''
+  return (first + last).toUpperCase()
 }
 
 /**
@@ -164,6 +206,7 @@ export function filterLearners(learners, filters = {}) {
     if (f.needsReview && !learner?.needsReview) return false
     if (f.duplicates && !dupIds.has(learner?.id)) return false
     if (f.missingInfo && !learnerIsMissingInfo(learner)) return false
+    if (f.gender && learner?.gender !== f.gender) return false
     if (!learnerMatchesQuery(learner, f.query)) return false
     return true
   })
@@ -210,12 +253,18 @@ export function buildClassListView(learners, {
     needsReview: 0,
     duplicates: duplicateIds.size,
     missingInfo: 0,
+    girls: 0,
+    boys: 0,
+    missingPhone: 0,
   }
   for (const learner of rows) {
     const status = normalizeLearnerStatus(learner?.status)
     if (status in counts) counts[status] += 1
     if (learner?.needsReview) counts.needsReview += 1
     if (learnerIsMissingInfo(learner)) counts.missingInfo += 1
+    if (learner?.gender === 'F') counts.girls += 1
+    if (learner?.gender === 'M') counts.boys += 1
+    if (isBlank(learner?.parentPhone)) counts.missingPhone += 1
   }
 
   const visible = sortLearners(filterLearners(rows, filters), sort)

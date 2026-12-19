@@ -3611,6 +3611,23 @@ body:has(.tdv2m-dockbar.is-hidden-bottom) .reg-savebar {
   gap: 12px;
 }
 
+/* Class List on a phone: the "Add learner" button stays in reach just above
+   the floating dock, and drops to the screen edge when the dock slides away
+   on scroll. Below the dock's z-index, so the dock never ends up underneath. */
+.cl-addbar {
+  position: sticky;
+  bottom: calc(84px + env(safe-area-inset-bottom, 0px));
+  z-index: 20;
+  padding-top: 8px;
+  transition: bottom 0.28s ease;
+}
+.cl-addbar > button {
+  box-shadow: 0 6px 18px rgba(4, 18, 26, 0.18);
+}
+body:has(.tdv2m-dockbar.is-hidden-bottom) .cl-addbar {
+  bottom: calc(10px + env(safe-area-inset-bottom, 0px));
+}
+
 .tdv2m-dock {
   flex: 1;
   min-width: 0;
