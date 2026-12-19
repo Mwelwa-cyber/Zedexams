@@ -72,6 +72,8 @@ export const LEARNER_ONLY_SEGMENTS = Object.freeze([
   'search',
   'setup',
   'study-plan',
+  // The learner's own study timetable (/study-timetable), Z-Study.
+  'study-timetable',
   'subjects',
   'timetable',
 ])

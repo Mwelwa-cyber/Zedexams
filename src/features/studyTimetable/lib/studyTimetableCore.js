@@ -1,0 +1,201 @@
+/**
+ * The learner's own study timetable (Z-Study, 2026-12) — pure rules.
+ *
+ * A timetable is a WEEKLY plan that repeats: study slots (a subject, an
+ * optional topic from the curriculum list, a start time, a length, the days
+ * it repeats on) and busy times (chores, sport, family time: a kind, a start,
+ * an end, the days). A 15-minute break follows each study slot, as in the
+ * mockup; it is worked out, never stored.
+ *
+ * Times are minutes after midnight (0–1439) and are shown in 24-hour form.
+ * Days are 0 = Monday … 6 = Sunday, the ISO week the rest of Z-Study counts.
+ *
+ * What is stored is exactly what `toStoredTimetable` returns — the rules in
+ * firestore.rules (`validStudyTimetableFields`) hold the same limits.
+ */
+
+export const MAX_SLOTS = 40
+export const MAX_BUSY = 20
+export const BREAK_MINUTES = 15
+export const LENGTHS = Object.freeze([30, 45, 60])
+export const MIN_LENGTH = 15
+export const MAX_LENGTH = 180
+export const DAY_SHORT = Object.freeze(['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'])
+export const DAY_LONG = Object.freeze(['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'])
+export const DAY_TWO = Object.freeze(['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su'])
+
+/** The kinds of busy time a learner can add. A fixed list: no free text is stored. */
+export const BUSY_KINDS = Object.freeze([
+  Object.freeze({ id: 'chores', name: 'Chores' }),
+  Object.freeze({ id: 'sport', name: 'Sport' }),
+  Object.freeze({ id: 'family', name: 'Family time' }),
+  Object.freeze({ id: 'prayer', name: 'Church or prayer' }),
+  Object.freeze({ id: 'lessons', name: 'Extra lessons' }),
+  Object.freeze({ id: 'other', name: 'Busy' }),
+])
+const BUSY_IDS = new Set(BUSY_KINDS.map((k) => k.id))
+
+export function busyName(kind) {
+  return (BUSY_KINDS.find((k) => k.id === kind) || BUSY_KINDS[BUSY_KINDS.length - 1]).name
+}
+
+/** "16:00". */
+export function formatTime(minutes) {
+  const m = ((Math.round(Number(minutes) || 0) % 1440) + 1440) % 1440
+  return `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`
+}
+
+const isInt = (n, lo, hi) => Number.isInteger(n) && n >= lo && n <= hi
+const cleanDays = (days) => [...new Set((Array.isArray(days) ? days : []).filter((d) => isInt(d, 0, 6)))].sort((a, b) => a - b)
+const cleanText = (s, max) => (typeof s === 'string' ? s.trim().slice(0, max) : '')
+
+/** A slot as stored, or null when it cannot be one. */
+export function normalizeSlot(raw) {
+  if (!raw || typeof raw !== 'object') return null
+  const id = cleanText(raw.id, 20)
+  const subject = cleanText(raw.subject, 40)
+  const start = Number(raw.start)
+  const len = Number(raw.len)
+  const days = cleanDays(raw.days)
+  if (!id || !subject || !isInt(start, 0, 1439) || !isInt(len, MIN_LENGTH, MAX_LENGTH) || days.length === 0) return null
+  if (start + len > 1440) return null
+  return { id, subject, topic: cleanText(raw.topic, 80), start, len, days }
+}
+
+/** A busy time as stored, or null. */
+export function normalizeBusy(raw) {
+  if (!raw || typeof raw !== 'object') return null
+  const id = cleanText(raw.id, 20)
+  const kind = BUSY_IDS.has(raw.kind) ? raw.kind : null
+  const start = Number(raw.start)
+  const end = Number(raw.end)
+  const days = cleanDays(raw.days)
+  if (!id || !kind || !isInt(start, 0, 1439) || !isInt(end, 1, 1440) || end <= start || days.length === 0) return null
+  return { id, kind, start, end, days }
+}
+
+/** Whatever was read (or nothing), as a clean timetable. */
+export function normalizeTimetable(raw) {
+  const slots = (Array.isArray(raw?.slots) ? raw.slots : []).map(normalizeSlot).filter(Boolean).slice(0, MAX_SLOTS)
+  const busy = (Array.isArray(raw?.busy) ? raw.busy : []).map(normalizeBusy).filter(Boolean).slice(0, MAX_BUSY)
+  return { slots, busy }
+}
+
+/** The fields written to the learner's document (the server adds `updatedAt`). */
+export function toStoredTimetable(uid, timetable) {
+  const t = normalizeTimetable(timetable)
+  return { uid, slots: t.slots, busy: t.busy }
+}
+
+/** A short id for a new slot or busy time. */
+export function newId(prefix = 's', rand = Math.random) {
+  return `${prefix}${Math.floor(rand() * 36 ** 6).toString(36).padStart(6, '0')}`.slice(0, 20)
+}
+
+const overlaps = (a0, a1, b0, b1) => a0 < b1 && b0 < a1
+
+/**
+ * What the slot being edited runs into on the days it repeats: another study
+ * slot or a busy time. Returns `[{ day, what, start, end }]`, first clash first.
+ */
+export function clashesFor(slot, timetable, { ignoreId = null } = {}) {
+  const s = normalizeSlot(slot)
+  if (!s) return []
+  const t = normalizeTimetable(timetable)
+  const out = []
+  for (const day of s.days) {
+    for (const o of t.slots) {
+      if (o.id === ignoreId || o.id === s.id || !o.days.includes(day)) continue
+      if (overlaps(s.start, s.start + s.len, o.start, o.start + o.len)) out.push({ day, what: 'study', start: o.start, end: o.start + o.len })
+    }
+    for (const b of t.busy) {
+      if (!b.days.includes(day)) continue
+      if (overlaps(s.start, s.start + s.len, b.start, b.end)) out.push({ day, what: busyName(b.kind), start: b.start, end: b.end })
+    }
+  }
+  return out.sort((a, b) => a.day - b.day || a.start - b.start)
+}
+
+/** One line saying what the slot clashes with, or '' when it fits. */
+export function clashText(clashes) {
+  if (!clashes.length) return ''
+  const c = clashes[0]
+  const what = c.what === 'study' ? 'another study slot' : c.what
+  return `This runs into ${what} on ${DAY_LONG[c.day]} (${formatTime(c.start)} to ${formatTime(c.end)}).`
+}
+
+/**
+ * The rows of one day, in time order: each study slot, the break after it
+ * (dropped where the next thing starts before the break would end), and the
+ * busy times.
+ */
+export function dayRows(timetable, day) {
+  const t = normalizeTimetable(timetable)
+  const study = t.slots.filter((s) => s.days.includes(day))
+    .map((s) => ({ type: 'study', id: s.id, slot: s, start: s.start, end: s.start + s.len }))
+  const busy = t.busy.filter((b) => b.days.includes(day))
+    .map((b) => ({ type: 'busy', id: b.id, busy: b, start: b.start, end: b.end }))
+  const items = [...study, ...busy].sort((a, b) => a.start - b.start || a.end - b.end)
+  const rows = []
+  items.forEach((it, i) => {
+    rows.push(it)
+    if (it.type !== 'study') return
+    const bStart = it.end
+    const bEnd = Math.min(1440, bStart + BREAK_MINUTES)
+    const next = items.slice(i + 1).find((n) => n.start >= it.start && n !== it)
+    if (bEnd > bStart && (!next || next.start >= bEnd)) rows.push({ type: 'break', id: `${it.id}-break`, start: bStart, end: bEnd })
+  })
+  return rows
+}
+
+/** Study slots on `day`, in time order — for the Focus room and Home. */
+export function studySlotsOn(timetable, day) {
+  return dayRows(timetable, day).filter((r) => r.type === 'study').map((r) => r.slot)
+}
+
+/** "14 to 20 Dec" for the Monday `mondayKey` (YYYY-MM-DD). */
+export function weekRangeLabel(mondayKey) {
+  const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
+  const [y, m, d] = String(mondayKey).split('-').map(Number)
+  if (!y || !m || !d) return ''
+  const start = new Date(Date.UTC(y, m - 1, d))
+  const end = new Date(Date.UTC(y, m - 1, d + 6))
+  const sm = months[start.getUTCMonth()]
+  const em = months[end.getUTCMonth()]
+  return sm === em
+    ? `${start.getUTCDate()} to ${end.getUTCDate()} ${em}`
+    : `${start.getUTCDate()} ${sm} to ${end.getUTCDate()} ${em}`
+}
+
+/** Add, replace (same id) or remove a slot; returns a new timetable. */
+export function withSlot(timetable, slot) {
+  const t = normalizeTimetable(timetable)
+  const s = normalizeSlot(slot)
+  if (!s) return t
+  const at = t.slots.findIndex((x) => x.id === s.id)
+  const slots = at >= 0 ? t.slots.map((x, i) => (i === at ? s : x)) : [...t.slots, s].slice(0, MAX_SLOTS)
+  return { ...t, slots }
+}
+export function withoutSlot(timetable, id) {
+  const t = normalizeTimetable(timetable)
+  return { ...t, slots: t.slots.filter((x) => x.id !== id) }
+}
+export function withBusy(timetable, busy) {
+  const t = normalizeTimetable(timetable)
+  const b = normalizeBusy(busy)
+  if (!b) return t
+  const at = t.busy.findIndex((x) => x.id === b.id)
+  return { ...t, busy: at >= 0 ? t.busy.map((x, i) => (i === at ? b : x)) : [...t.busy, b].slice(0, MAX_BUSY) }
+}
+export function withoutBusy(timetable, id) {
+  const t = normalizeTimetable(timetable)
+  return { ...t, busy: t.busy.filter((x) => x.id !== id) }
+}
+
+/** "Mon to Fri", "Sat, Sun", "Every day". */
+export function daysLabel(days) {
+  const d = cleanDays(days)
+  if (d.length === 7) return 'Every day'
+  if (d.length === 5 && d.join() === '0,1,2,3,4') return 'Mon to Fri'
+  return d.map((i) => DAY_SHORT[i]).join(', ')
+}

@@ -102,6 +102,7 @@ function renderHome() {
         <Route path="/notifications" element={<div>NOTIFICATIONS ROUTE</div>} />
         <Route path="/timetable" element={<div>TIMETABLE ROUTE</div>} />
         <Route path="/study-plan" element={<div>STUDY PLAN ROUTE</div>} />
+        <Route path="/study-timetable" element={<div>MY TIMETABLE ROUTE</div>} />
         <Route path="/daily" element={<div>DAILY ROUTE</div>} />
         <Route path="/daily/leaderboard" element={<div>LEADERBOARD ROUTE</div>} />
         <Route path="/school-calendar" element={<div>SCHOOL CALENDAR ROUTE</div>} />
@@ -196,7 +197,7 @@ describe('LearnerHomePage', () => {
     renderHome()
     const tools = screen.getByRole('heading', { name: 'Study tools' }).closest('section')
     const labels = [...tools.querySelectorAll('.zs-tool-label')].map((n) => n.textContent)
-    expect(labels).toEqual(['Study a topic', 'Take a quiz', 'My study plan', 'Exam timetable'])
+    expect(labels).toEqual(['Study a topic', 'Take a quiz', 'My timetable', 'Exam timetable'])
     fireEvent.click(within(tools).getByRole('button', { name: 'Exam timetable' }))
     expect(screen.getByText('TIMETABLE ROUTE')).toBeInTheDocument()
   })

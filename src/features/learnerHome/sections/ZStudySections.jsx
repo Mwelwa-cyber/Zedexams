@@ -96,7 +96,9 @@ export function TodayPlanCard({ rows }) {
 const TOOLS = [
   { key: 'topic', label: 'Study a topic', to: '/notes', picture: 'study-topic' },
   { key: 'quiz', label: 'Take a quiz', to: '/quizzes', picture: 'take-quiz' },
-  { key: 'plan', label: 'My study plan', to: '/study-plan', picture: 'timetable' },
+  // The mockup's "My timetable": the learner's own study timetable. The
+  // Study Plan stays one tap away from My progress and Today's plan.
+  { key: 'timetable', label: 'My timetable', to: '/study-timetable', picture: 'timetable' },
   // The stopwatch is the mockup's Focus room picture, lent to the exam
   // timetable until the Focus room ships and takes it back.
   { key: 'exams', label: 'Exam timetable', to: '/timetable', picture: 'focus-room' },

@@ -1351,6 +1351,19 @@ doc when an emailed approval has no parent account (the approval is still
 recorded on the learner; only the link to a parent account is skipped), and
 `createProgressShare` refuses. `test:parent-portal-retired` pins both.
 
+**Z-Study My timetable (2026-12).** `/study-timetable`
+(`features/studyTimetable`) is the learner's own weekly study timetable:
+study slots (subject, an optional topic from the curriculum list, start,
+30/45/60 minutes, the days it repeats) with a 15-minute break drawn after each,
+and busy times (a kind from a FIXED list, start, end, days), so no free text is
+stored. One document per learner, `studyTimetables/{uid}`: `uid`, `slots`
+(at most 40), `busy` (at most 20), `updatedAt` = server time. Owner-only read
+and write, admin read and delete (`validStudyTimetableFields`, emulator +
+text tests); account deletion removes it. Reminders and the ringtone are not
+built: they would send notifications, a separate decision. Rules in
+`lib/studyTimetableCore.js` (`test:study-timetable`). Home's Study tools open
+it as "My timetable"; the Study Plan stays on My progress and Today's plan.
+
 **Z-Study My progress (2026-12).** `/progress` (`MyProgressPage`) is the
 Z-Study mockup's screen: three tiles (Overall, the same done-of-total figure
 Home's subject list states via `overallPercent`; Study streak with Best from
