@@ -29,6 +29,7 @@ import {
   AttendanceInsightsPanel,
   RegisterValidationPanel,
   RegisterPaperPreview,
+  RegisterPrintView,
   TermWeekSummary,
 } from '../../register'
 import {
@@ -47,6 +48,7 @@ const SCREENS = [
   { id: 'grid-desktop', label: '6 · Register Grid — desktop', width: 1366 },
   { id: 'grid-landscape', label: '7 · Register Grid — phone landscape', width: 844 },
   { id: 'term-summary', label: '8 · Term Summary by week + before you finalise + insights', width: 1366 },
+  { id: 'print-export', label: '8b · Print & Export', width: 1366 },
   { id: 'capture', label: '9 · Multi-page capture', width: 390 },
   { id: 'review', label: '10 · Capture review + duplicates', width: 1366 },
   { id: 'paper', label: '11 · Official register paper', width: 1366 },
@@ -222,6 +224,18 @@ export default function ClassListRegisterPreview() {
             <AttendanceInsightsPanel registerHook={hook} policy={POLICY} />
             <AttendanceSummaryPanel registerHook={hook} policy={POLICY} uid="preview" canEdit={false} />
           </div>
+        </Viewport>
+      )}
+
+      {show('print-export') && (
+        <Viewport width={1366} label="8b · Print & Export">
+          <RegisterPrintView
+            registerHook={hook}
+            register={PREVIEW_REGISTER}
+            uid="preview"
+            teacherName="Mahenga Mwelwa"
+            policy={POLICY}
+          />
         </Viewport>
       )}
 
