@@ -132,6 +132,55 @@ assert(cbcXml.includes('B: ______') && cbcXml.includes('G: ______'), 'CBC: pupil
 assert(cbcXml.includes('Jemareen Academy'), 'CBC: school name appears as the masthead title')
 assert(cbcXml.includes('<w:u w:val="single"/>'), 'CBC: header labels are underlined')
 
+assert(cbcXml.includes('ASSESSMENT CRITERIA'), 'CBC: the last progression column is headed ASSESSMENT CRITERIA')
+
+console.log('\na studio plan downloads with the details it shows on screen')
+// The plan JSON the AI returns carries at most a partial header (here subject
+// and topic only). The teacher's own details live in the meta the plan was
+// saved with, which is what the screen draws. A download built from the JSON
+// alone came out with the teacher, date, class, duration and sub-topic blank
+// and the school heading missing.
+const { planWithSavedHeader } = await import('../../utils/lessonPlanHeader.js')
+const { resolveLessonFormat: resolveFormatForHeader } = await import('../../utils/lessonPlanFormat.js')
+const studioJson = {
+  schemaVersion: '3.0',
+  header: { subject: 'Technology Studies', topic: '4.6 PRESENTATION' },
+  topic: '4.6 PRESENTATION',
+  subtopic: '4.6.1 Basics of Presentations',
+  specificCompetence: 'Create a simple presentation.',
+  stages: [{ name: 'INTRODUCTION', durationMinutes: 5, teacherActivities: ['Show a slide'], learnerActivities: ['Observe'], assessmentCriteria: ['Names a slide'] }],
+}
+const studioMeta = {
+  school: 'Jemareen Academy', teacherName: 'Mahenga', date: '2026-09-07', time: '08:00',
+  grade: 'Grade 4', duration: '40', subject: 'Technology Studies', topic: '4.6 PRESENTATION', subtopic: '4.6.1 Basics of Presentations',
+}
+const ministryFormat = resolveFormatForHeader({ pageBudget: '2', headerStyle: 'ministry' })
+const bareXml = strFromU8(unzipSync(new Uint8Array(await Packer.toBuffer(
+  buildLessonPlanDocument(studioJson, { curriculumMode: 'cbc', lessonFormat: ministryFormat }),
+)))['word/document.xml'])
+assert(!bareXml.includes('Mahenga') && !bareXml.includes('Jemareen Academy'), 'the plan JSON alone has no teacher or school (the bug)')
+const withHeader = planWithSavedHeader(studioJson, studioMeta)
+assert(withHeader !== studioJson && studioJson.header.teacherName === undefined, 'the saved plan itself is not modified')
+const savedXml = strFromU8(unzipSync(new Uint8Array(await Packer.toBuffer(
+  buildLessonPlanDocument(withHeader, { curriculumMode: 'cbc', lessonFormat: ministryFormat }),
+)))['word/document.xml'])
+assert(savedXml.includes('Mahenga'), 'download: teacher name from the saved details')
+assert(savedXml.includes('2026-09-07'), 'download: date from the saved details')
+assert(savedXml.includes('Grade 4'), 'download: class from the saved details')
+assert(savedXml.includes('40 min'), 'download: duration from the saved details')
+assert(savedXml.includes('4.6.1 Basics of Presentations'), 'download: the sub-topic line is printed')
+assert(savedXml.includes('Jemareen Academy'), 'download: the school heading is printed')
+assert(savedXml.includes('MINISTRY OF EDUCATION'), 'download: the Ministry line is printed above the school')
+assert(savedXml.includes('Technology Studies') && savedXml.includes('4.6 PRESENTATION'), 'download: subject and topic still print')
+// A field the teacher left blank stays blank, as on screen, rather than
+// showing whatever the AI put in its own header.
+const blankTeacher = planWithSavedHeader({ ...studioJson, header: { ...studioJson.header, teacherName: 'AI Guess' } }, { ...studioMeta, teacherName: '' })
+assert(blankTeacher.header.teacherName === '', 'a blank saved field stays blank')
+// A plan with no saved details (one that carries its own edited header) keeps it.
+const ownHeader = planWithSavedHeader(cbcPlan, {})
+assert(ownHeader.header.teacherName === 'Mr. Phiri' && ownHeader.header.school === 'Jemareen Academy', 'a plan with no saved details keeps its own header')
+assert(planWithSavedHeader(null, null).header && typeof planWithSavedHeader(null, null).header === 'object', 'bad input does not throw')
+
 console.log('\n§4 compactness rules survive the Word export')
 // §4.1 — cells carry dash lines, never a numbered/bulleted list. `numPr` is how
 // docx marks a list paragraph; the progression table must contain none.

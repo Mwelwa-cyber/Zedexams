@@ -8,7 +8,9 @@
  * Run: node src/utils/assessmentPaperLayout.test.js
  */
 
-import { computeSmartWarnings, buildPaperLayout } from './assessmentPaperLayout.js'
+import {
+  computeSmartWarnings, buildPaperLayout, buildPaperHeadBlocks, buildPaperCoverBlock, paperCoverFacts,
+} from './assessmentPaperLayout.js'
 import { latexToReadableText } from './quizRichText.js'
 
 let failures = 0
@@ -426,6 +428,115 @@ console.log('\nbuildPaperLayout — a Tiptap stem is readable, never raw JSON')
     }
     assert(!block.text.includes('[object Object]'), `${label} stem — never stringified to [object Object]`)
   }
+}
+
+console.log('\nbuildPaperLayout — header designs (paperHeaderDesign.js)')
+{
+  const paper = {
+    schoolName: 'Kabulonga Primary', schoolLogoUrl: 'https://example.test/badge.png',
+    subject: 'Integrated Science', grade: '4', assessmentType: 'end_of_term', term: '1', year: 2026,
+    duration: 60,
+  }
+  const qs = [{ id: 'q1', order: 1, type: 'short_answer', text: 'Name a planet.', marks: 5 }]
+  const find = (blocks, kind) => blocks.find((b) => b.kind === kind)
+
+  // The promise the visual gate rests on: a paper that never chose a design
+  // carries NO design on either block, so every renderer takes its old path.
+  const plain = buildPaperLayout(paper, qs)
+  assert(!('design' in find(plain, 'header')), 'no headerStyle → the header block has no design key')
+  assert(!('design' in find(plain, 'learnerFields')), 'no headerStyle → the learner block has no design key')
+  assert(Object.keys(find(plain, 'header')).join(',')
+    === 'kind,schoolName,schoolLogoUrl,motto,address,emisNumber,title,subject,paperName,mode',
+  'the default header block has exactly the fields it has always had')
+  const current = buildPaperLayout({ ...paper, headerStyle: { design: 'current', accent: 'navy', titleAlign: 'left' } }, qs)
+  assert(!('design' in find(current, 'header')), 'design "current" is not a design, whatever else is set')
+  assert(find(plain, 'header').schoolLogoUrl === paper.schoolLogoUrl, 'the badge shows by default')
+
+  const hidden = buildPaperLayout({ ...paper, headerStyle: { showBadge: false } }, qs)
+  assert(find(hidden, 'header').schoolLogoUrl === '', 'showBadge: false leaves the badge off the header')
+
+  const classic = buildPaperLayout({ ...paper, headerStyle: { design: 'classic', accent: 'maroon' } }, qs)
+  assert(find(classic, 'header').design.id === 'classic', 'design A reaches the header block')
+  assert(find(classic, 'header').design.accent === '#7A1F2B', 'the accent arrives as a colour')
+  assert(find(classic, 'header').design.titleAlign === 'centre', 'design A centres the title by default')
+  assert(find(classic, 'header').design.marksBox === null, 'design A has no marks box')
+  assert(!('design' in find(classic, 'learnerFields')), 'design A leaves the standard name line alone')
+
+  const badge = buildPaperLayout({ ...paper, headerStyle: { design: 'badge' } }, qs)
+  assert(find(badge, 'header').design.durationMinutes === 60, 'the duration reaches the header for the time line')
+  assert(find(badge, 'learnerFields').design.id === 'badge', 'design B draws the name line itself')
+  assert(find(badge, 'header').design.marksBox === null, 'design B keeps the marks in the boxed row')
+
+  const bold = buildPaperLayout({ ...paper, headerStyle: { design: 'bold' } }, qs)
+  assert(find(bold, 'header').design.titleAlign === 'left', 'design D is left-aligned by default')
+  assert(find(bold, 'header').design.subjectLabel === 'Integrated Science', 'design D keeps the subject as typed')
+  assert(find(bold, 'header').subject === 'INTEGRATED SCIENCE', 'the header subject itself is unchanged')
+  assert(find(bold, 'header').design.marksBox.total === 5, 'design D takes the paper total into its marks box')
+  assert(find(bold, 'header').design.marksBox.label === 'Total marks', 'with the paper\'s own marks label')
+  const boldNoMarks = buildPaperLayout({ ...paper, showMarksField: false, headerStyle: { design: 'bold' } }, qs)
+  assert(find(boldNoMarks, 'header').design.marksBox === null, 'no marks field → no marks box')
+
+  // The chooser draws its thumbnails from the same two blocks.
+  const [headBlock, learnerBlock] = buildPaperHeadBlocks({ ...paper, headerStyle: { design: 'bold' } }, { totalMarks: 5 })
+  assert(JSON.stringify(headBlock) === JSON.stringify(find(bold, 'header')), 'buildPaperHeadBlocks returns the header block the paper gets')
+  assert(JSON.stringify(learnerBlock) === JSON.stringify(find(bold, 'learnerFields')), '…and the same learner block')
+}
+
+console.log('\nbuildPaperLayout — cover pages (paperCoverDesign.js)')
+{
+  const paper = {
+    schoolName: 'Kabulonga Primary', schoolLogoUrl: 'https://example.test/badge.png',
+    subject: 'Integrated Science', grade: '4', assessmentType: 'end_of_term', term: '1', year: 2026,
+    duration: 60, showClassField: true,
+    coverInstructions: '1. Answer all the questions.\n2. Use a pen.',
+    parts: [{ id: 'pA', order: 0, title: 'Section A' }, { id: 'pB', order: 1, title: 'Section B' }],
+  }
+  const qs = [
+    { id: 'q1', order: 1, partId: 'pA', type: 'mcq', text: 'Pick one.', options: ['a', 'b'], correctAnswer: 0, marks: 2 },
+    { id: 'q2', order: 2, partId: 'pB', type: 'short_answer', text: 'Name a planet.', marks: 3 },
+  ]
+  const kinds = (blocks) => blocks.map((b) => b.kind)
+
+  // A paper that never asked for a cover is laid out exactly as before.
+  const plain = buildPaperLayout(paper, qs)
+  assert(!kinds(plain).includes('cover'), 'no firstPage → no cover block')
+  assert(kinds(plain).slice(0, 3).join(',') === 'header,learnerFields,instructions', 'no firstPage → header, learner fields, instructions, as always')
+  assert(JSON.stringify(buildPaperLayout({ ...paper, firstPage: { kind: 'header', cover: 'bold' } }, qs)) === JSON.stringify(plain),
+    'first page "header" lays out exactly as no choice does, whichever cover is remembered')
+
+  const covered = buildPaperLayout({ ...paper, firstPage: { kind: 'cover', cover: 'bold' } }, qs)
+  const cover = covered[0]
+  assert(cover.kind === 'cover' && cover.design === 'bold', 'a cover page is the first block')
+  assert(!kinds(covered).includes('header') && !kinds(covered).includes('learnerFields') && !kinds(covered).includes('instructions'),
+    'the cover stands in for the header, the learner fields and the instructions')
+  assert(JSON.stringify(covered.slice(1)) === JSON.stringify(plain.slice(3)), 'the pages behind the cover are untouched')
+  assert(cover.title === 'GRADE 4 END OF TERM 1 TEST - 2026' && cover.levelHeading === 'GRADE 4' && cover.testLine === 'END OF TERM 1 TEST - 2026',
+    'the cover carries the title, cut into its level and its test line')
+  assert(cover.subject === 'INTEGRATED SCIENCE' && cover.subjectLabel === 'Integrated Science' && cover.levelLabel === 'Grade 4', 'subject and level in both cases')
+  assert(cover.totalMarks === 5 && cover.showMarks === true && cover.durationMinutes === 60, 'total marks and duration come from the paper')
+  assert(cover.fields.map((f) => f.key).join(',') === 'name,classField,date', 'only the name lines the paper shows, in order')
+  assert(cover.instructions.join('|') === 'Answer all the questions.|Use a pen.', 'one line of the instructions is one instruction, without the typed numbers')
+  assert(JSON.stringify(cover.sections) === JSON.stringify([{ label: 'Section A', marks: 2 }, { label: 'Section B', marks: 3 }]), 'sections and their marks for the teacher\'s table')
+  assert(cover.questionCount === 2, 'the question count for the foot line')
+  assert(cover.minHeightMm > 200 && cover.minHeightMm < 297, `the cover fills an A4 sheet without overflowing it (${cover.minHeightMm}mm)`)
+  assert(cover.schoolLogoUrl === paper.schoolLogoUrl && cover.accent === '#111111', 'badge and line colour by default')
+
+  const styled = buildPaperLayout({ ...paper, firstPage: { kind: 'cover', cover: 'classic' }, headerStyle: { accent: 'green', showBadge: false, design: 'badge' } }, qs)[0]
+  assert(styled.accent === '#1F5A3A' && styled.schoolLogoUrl === '', 'the header\'s line colour and badge switch apply to the cover too')
+  assert(styled.design === 'classic', 'the cover keeps its own design: the header design does not leak onto it')
+
+  const off = buildPaperLayout({ ...paper, firstPage: { kind: 'cover' }, showNameField: false, showDateField: false, showClassField: false, showMarksField: false, coverInstructions: '' }, qs)[0]
+  assert(off.fields.length === 0 && off.showMarks === false && off.instructions.length === 0, 'switched-off fields and empty instructions stay off the cover')
+
+  // The marking key keeps its ordinary header.
+  const scheme = buildPaperLayout({ ...paper, firstPage: { kind: 'cover', cover: 'bold' } }, qs, { mode: 'scheme' })
+  assert(kinds(scheme)[0] === 'header' && !kinds(scheme).includes('cover'), 'the marking key never gets a cover')
+
+  // The chooser's thumbnails come from the same builder and the same facts.
+  const facts = paperCoverFacts(covered)
+  assert(facts.questionCount === 2 && facts.sections.length === 2, 'paperCoverFacts reads sections and questions off the blocks')
+  const again = buildPaperCoverBlock({ ...paper, firstPage: { kind: 'cover', cover: 'bold' } }, { design: 'bold', totalMarks: 5, ...facts, minHeightMm: cover.minHeightMm })
+  assert(JSON.stringify(again) === JSON.stringify(cover), 'buildPaperCoverBlock returns the cover block the paper gets')
 }
 
 if (failures > 0) {

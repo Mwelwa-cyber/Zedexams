@@ -1,12 +1,16 @@
 /**
  * ClassListTable — the desktop and tablet class list.
  *
+ * Laid out like the page of a class list a school already keeps: No., Learner,
+ * Admission no., Gender, Parent phone, Admitted. A detail that has not been
+ * filled in prints the word "Missing" in amber rather than a dash, so a gap
+ * reads as something to fill.
+ *
  * Three things here are load-bearing rather than decorative:
  *
- * FROZEN COLUMNS. Number, admission number and learner name stay put while the
- * rest scrolls sideways. On a 1366px laptop the ten columns of a full class
- * list do not fit, and a teacher scrolling right to reach the status control
- * must not lose track of whose row they are on.
+ * FROZEN COLUMNS. The tick box, number and learner name stay put if the table
+ * has to scroll sideways on a narrow screen, so a teacher reaching for Edit
+ * never loses track of whose row they are on.
  *
  * A STICKY HEADER, so column headings survive scrolling past row 30 of 120.
  *
@@ -25,12 +29,17 @@
 import { memo, useCallback, useRef, useState } from 'react'
 import { windowRange } from '../../../utils/classListCore'
 import { learnerBadge, reviewReasonText } from '../../../utils/learnerStatus'
-import { AlertTriangle, Link2, MoreVertical, Pencil } from '../../../shared/icons/classListIcons'
+import { AlertTriangle, Link2, MoreVertical } from '../../../shared/icons/classListIcons'
 
 const ROW_HEIGHT = 52
 const VIEWPORT = 640
 
-const GENDER_LABEL = { M: 'Male', F: 'Female', other: 'Other' }
+export const GENDER_LABEL = { M: 'Boy', F: 'Girl', other: 'Other' }
+
+/** A detail nobody has filled in yet. The word carries it, not the colour. */
+export function Missing() {
+  return <span className="text-amber-700 font-bold">Missing</span>
+}
 
 const BADGE_TONE = {
   positive: 'bg-emerald-50 text-emerald-800 border-emerald-300',
@@ -43,12 +52,14 @@ const BADGE_TONE = {
  * own word, and the tone is a reinforcement a monochrome printer and a
  * colour-blind reader can both do without.
  */
-export function StatusBadge({ learner }) {
+export function StatusBadge({ learner, compact = false }) {
   const badge = learnerBadge(learner)
   const reasons = learner?.needsReview ? (learner.reviewReasons || []) : []
   return (
     <span
-      className={`inline-flex items-center gap-1 px-2 py-1 rounded-radius-pill border text-[11px] font-black whitespace-nowrap ${BADGE_TONE[badge.tone]}`}
+      className={`inline-flex items-center gap-1 rounded-radius-pill border font-black whitespace-nowrap ${
+        compact ? 'px-1.5 py-0.5 text-[10px]' : 'px-2 py-1 text-[11px]'
+      } ${BADGE_TONE[badge.tone]}`}
       title={reasons.map(reviewReasonText).join(' ') || undefined}
     >
       {badge.key === 'needs_review' && <AlertTriangle size={11} aria-hidden="true" />}
@@ -57,17 +68,18 @@ export function StatusBadge({ learner }) {
   )
 }
 
-function formatDate(iso) {
+export function formatDate(iso) {
   if (!iso) return '—'
   const [y, m, d] = iso.split('-')
   return `${d}/${m}/${y}`
 }
 
-function updatedLabel(learner) {
+/** When a record last changed: "Today, 14:02" or "12 Jan". Null when unknown. */
+export function updatedLabel(learner) {
   const v = learner?.updatedAt ?? learner?.createdAt
-  if (!v) return '—'
+  if (!v) return null
   const date = typeof v?.toDate === 'function' ? v.toDate() : new Date(v)
-  if (Number.isNaN(date.getTime())) return '—'
+  if (Number.isNaN(date.getTime())) return null
   const today = new Date()
   const sameDay = date.toDateString() === today.toDateString()
   const time = date.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })
@@ -77,16 +89,16 @@ function updatedLabel(learner) {
 const LearnerRow = memo(function LearnerRow({
   learner, position, selected, onToggleSelect, onEdit, onOpenMenu, isDuplicate,
 }) {
-  // Left offsets of the three frozen columns, in the order they appear. Kept
-  // as constants rather than measured, because a measured value is one frame
+  // Left offsets of the frozen columns, in the order they appear. Kept as
+  // constants rather than measured, because a measured value is one frame
   // late on first paint and the columns visibly jump.
   const frozen = 'sticky theme-card z-10'
   return (
     <tr
-      className={`border-b theme-border ${selected ? 'theme-bg-subtle' : ''} ${learner.needsReview ? 'bg-amber-50/40' : ''}`}
+      className={`border-t theme-border ${selected ? 'theme-bg-subtle' : ''} ${learner.needsReview ? 'bg-amber-50/40' : ''}`}
       style={{ height: ROW_HEIGHT }}
     >
-      <td className={`${frozen} left-0 px-3 w-10`}>
+      <td className={`${frozen} left-0 pl-4 pr-2 w-10`}>
         <input
           type="checkbox"
           checked={selected}
@@ -95,15 +107,12 @@ const LearnerRow = memo(function LearnerRow({
           className="w-4 h-4 accent-current cursor-pointer"
         />
       </td>
-      <td className={`${frozen} left-10 px-3 w-14 theme-text-muted text-sm tabular-nums`}>
+      <td className={`${frozen} left-10 px-3 w-14 theme-text text-sm tabular-nums`}>
         {learner.learnerNumber || position}
       </td>
-      <td className={`${frozen} left-24 px-3 w-28 theme-text-muted text-sm tabular-nums whitespace-nowrap`}>
-        {learner.admissionNumber || <span className="text-amber-700">—</span>}
-      </td>
-      <th scope="row" className={`${frozen} left-52 px-3 text-left font-bold theme-text text-sm min-w-[200px]`}>
+      <th scope="row" className={`${frozen} left-24 px-3 text-left font-bold theme-text text-sm min-w-[200px]`}>
         <span className="flex items-center gap-1.5">
-          <span className="truncate max-w-[240px]" title={learner.fullName}>{learner.fullName}</span>
+          <span className="truncate max-w-[280px]" title={learner.fullName}>{learner.fullName}</span>
           {learner.linkedUid && (
             <Link2 size={12} className="theme-text-muted shrink-0" aria-label="Linked to a learner account" />
           )}
@@ -112,16 +121,22 @@ const LearnerRow = memo(function LearnerRow({
           )}
         </span>
       </th>
-      <td className="px-3 w-24 theme-text-muted text-sm">{learner.gender ? GENDER_LABEL[learner.gender] : '—'}</td>
-      <td className="px-3 w-36 theme-text-muted text-sm tabular-nums">{learner.parentPhone || '—'}</td>
-      <td className="px-3 w-28 theme-text-muted text-sm tabular-nums">{formatDate(learner.admissionDate)}</td>
+      <td className="px-3 w-32 theme-text text-sm tabular-nums whitespace-nowrap">
+        {learner.admissionNumber || <Missing />}
+      </td>
+      <td className="px-3 w-24 theme-text text-sm">
+        {learner.gender ? GENDER_LABEL[learner.gender] : <Missing />}
+      </td>
+      <td className="px-3 w-36 theme-text text-sm tabular-nums whitespace-nowrap">
+        {learner.parentPhone || <Missing />}
+      </td>
+      <td className="px-3 w-28 theme-text text-sm tabular-nums">{formatDate(learner.admissionDate)}</td>
       <td className="px-3 w-32"><StatusBadge learner={learner} /></td>
-      <td className="px-3 w-28 theme-text-muted text-xs">{updatedLabel(learner)}</td>
-      <td className="px-2 w-24 text-right whitespace-nowrap">
+      <td className="pl-2 pr-3 w-28 text-right whitespace-nowrap">
         <button type="button" onClick={() => onEdit(learner)}
           aria-label={`Edit ${learner.fullName}`}
-          className="inline-grid place-items-center w-11 h-11 rounded-radius-sm theme-text-muted hover:theme-accent-text hover:theme-bg-subtle">
-          <Pencil size={16} aria-hidden="true" />
+          className="inline-flex items-center justify-center min-w-[44px] h-11 px-2 rounded-radius-sm text-sm font-black theme-accent-text hover:theme-bg-subtle">
+          Edit
         </button>
         <button type="button" onClick={(e) => onOpenMenu(learner, e.currentTarget)}
           aria-label={`More actions for ${learner.fullName}`}
@@ -158,7 +173,7 @@ export default function ClassListTable({
   })
   const mounted = rows.slice(win.startIndex, win.endIndex)
 
-  const headCls = 'px-3 py-2.5 text-left text-[11px] font-black uppercase tracking-wider theme-text-muted whitespace-nowrap'
+  const headCls = 'px-3 py-3 text-left text-xs font-bold theme-text-muted whitespace-nowrap'
   const frozenHead = `${headCls} sticky theme-card z-30`
 
   function sortButton(key, label) {
@@ -166,7 +181,7 @@ export default function ClassListTable({
     return (
       <button type="button" onClick={() => onSort(key)}
         aria-sort={active ? 'ascending' : 'none'}
-        className={`uppercase tracking-wider ${active ? 'theme-accent-text' : 'hover:theme-text'}`}>
+        className={`font-bold ${active ? 'theme-accent-text' : 'hover:theme-text'}`}>
         {label}{active ? ' ▾' : ''}
       </button>
     )
@@ -176,38 +191,37 @@ export default function ClassListTable({
     <div
       ref={scrollRef}
       onScroll={onScroll}
-      className="theme-card border theme-border rounded-radius-md overflow-auto relative"
+      className="theme-card border theme-border rounded-radius-lg overflow-auto relative"
       style={{ maxHeight: VIEWPORT }}
     >
-      <table className="w-full text-sm border-collapse" style={{ minWidth: 1080 }}>
+      <table className="w-full text-sm border-collapse" style={{ minWidth: 900 }}>
         <caption className="sr-only">
-          Class list. Number, admission number and learner name stay visible while the table scrolls sideways.
+          Class list. Number and learner name stay visible if the table scrolls sideways.
         </caption>
         <thead className="sticky top-0 z-40 theme-card border-b theme-border">
           <tr>
-            <th scope="col" className={`${frozenHead} left-0 top-0 w-10`}>
+            <th scope="col" className={`${frozenHead} left-0 top-0 w-10 pl-4 pr-2`}>
               <input type="checkbox" checked={allSelected} onChange={onToggleAll}
                 aria-label="Select every learner on this page" className="w-4 h-4 cursor-pointer" />
             </th>
             <th scope="col" className={`${frozenHead} left-10 top-0 w-14`}>No.</th>
-            <th scope="col" className={`${frozenHead} left-24 top-0 w-28`}>
-              {sortButton('admission_asc', 'Adm No.')}
+            <th scope="col" className={`${frozenHead} left-24 top-0 min-w-[200px]`}>
+              {sortButton('name_asc', 'Learner')}
             </th>
-            <th scope="col" className={`${frozenHead} left-52 top-0 min-w-[200px]`}>
-              {sortButton('name_asc', 'Learner name')}
+            <th scope="col" className={headCls}>
+              {sortButton('admission_asc', 'Admission no.')}
             </th>
             <th scope="col" className={headCls}>Gender</th>
             <th scope="col" className={headCls}>Parent phone</th>
-            <th scope="col" className={headCls}>Admission date</th>
+            <th scope="col" className={headCls}>Admitted</th>
             <th scope="col" className={headCls}>Status</th>
-            <th scope="col" className={headCls}>{sortButton('recent', 'Updated')}</th>
-            <th scope="col" className={`${headCls} text-right`}>Actions</th>
+            <th scope="col" className={`${headCls} text-right pr-4`}>Actions</th>
           </tr>
         </thead>
         <tbody>
           {/* Spacer rows hold the full scroll height open so the scrollbar
               tells the truth about how long the list is. */}
-          {win.paddingTop > 0 && <tr aria-hidden="true" style={{ height: win.paddingTop }}><td colSpan={10} /></tr>}
+          {win.paddingTop > 0 && <tr aria-hidden="true" style={{ height: win.paddingTop }}><td colSpan={9} /></tr>}
           {mounted.map((learner, i) => (
             <LearnerRow
               key={learner.id}
@@ -220,7 +234,7 @@ export default function ClassListTable({
               onOpenMenu={onOpenMenu}
             />
           ))}
-          {win.paddingBottom > 0 && <tr aria-hidden="true" style={{ height: win.paddingBottom }}><td colSpan={10} /></tr>}
+          {win.paddingBottom > 0 && <tr aria-hidden="true" style={{ height: win.paddingBottom }}><td colSpan={9} /></tr>}
         </tbody>
       </table>
     </div>

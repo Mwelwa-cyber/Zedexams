@@ -1,23 +1,16 @@
 /**
  * LearnerHeader — the prototype glass topbar: logo on the left; Night
- * toggle, streak pill, the alerts bell and the avatar on the right. On
- * Home it also renders the "Hi, {name}! 👋" greeting with the
- * Grade · Term chip.
+ * toggle, streak pill, the alerts bell and the avatar on the right. A page
+ * may pass its greeting as children, which renders inside the banner — Home
+ * passes the Z-Study greeting card (the greeting, the Grade · Term chip, the
+ * exam chip and the three numbers).
  *
  * The bar is frosted glass that STAYS while the page scrolls under it
  * (see the sticky note on the markup below) — so the blur has moving
  * content to work on, which is the only thing that makes glass glass.
  *
- * The exam countdown is no longer a chip here: prototype v7 puts it
- * back as the coral card directly under this greeting
- * (ExamCountdownCard), which can name the next paper as well as count
- * the days.
- *
- * The Grade · Term chip is a BUTTON: it states where the school year has
- * actually got to (the calendar's answer, holiday included) and opens the
- * School Calendar. It is the "small thing" the calendar hangs off — a term
- * printed with nowhere to check it is exactly how "Term 1" sat on this
- * screen through an August holiday without anyone being able to see why.
+ * The Grade · Term chip and the exam countdown chip moved into the greeting
+ * card with the Z-Study Home (sections/ZStudyGreeting.jsx).
  *
  * Since prototype-v6 (step 10) the bell and the avatar NAVIGATE — to the
  * full-screen /notifications centre and to /profile — instead of opening
@@ -36,7 +29,6 @@ import PlanChip from '../../../shared/components/PlanChip'
 import CharacterAvatar from '../../../shared/components/CharacterAvatar'
 import LearnerIcon from './LearnerIcon'
 import { firstNameOf } from '../lib/learnerHomeCore'
-import { gradeTermChip } from '../../../utils/learnerCalendar'
 import { formatUnreadBadge } from '../../../shared/utils/unreadBadgeCore'
 
 /**
@@ -63,17 +55,25 @@ function NightToggle() {
   return (
     <button
       type="button"
-      className="lhx-pill"
+      className="lhx-pill zs-top-night"
       onClick={toggle}
       aria-pressed={night}
       aria-label={night ? 'Switch to day mode' : 'Switch to night mode'}
     >
-      <span aria-hidden="true">{night ? '☀️' : '🌙'}</span>
+      {night ? (
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="4" /><path d="M12 2.5v2M12 19.5v2M4.6 4.6 6 6M18 18l1.4 1.4M2.5 12h2M19.5 12h2M4.6 19.4 6 18M18 6l1.4-1.4" />
+        </svg>
+      ) : (
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z" />
+        </svg>
+      )}
     </button>
   )
 }
 
-export default function LearnerHeader({ activeTerm, calendar = null, showGreeting = true, streak = null }) {
+export default function LearnerHeader({ streak = null, children = null }) {
   const { userProfile } = useAuth()
   const navigate = useNavigate()
   // The app-wide notification feed — one listener in NotificationProvider,
@@ -87,10 +87,6 @@ export default function LearnerHeader({ activeTerm, calendar = null, showGreetin
 
   const firstName = firstNameOf(userProfile?.displayName)
   const showStreak = Number.isFinite(Number(streak)) && Number(streak) > 0
-  // The calendar answers when it can; `activeTerm` — the term the app is
-  // actually scoped to — is the fallback for the dates the calendar has no
-  // data for, so the chip never empties out to a bare grade.
-  const gradeChip = gradeTermChip(userProfile?.grade, calendar, activeTerm)
 
   return (
     /*
@@ -114,7 +110,6 @@ export default function LearnerHeader({ activeTerm, calendar = null, showGreetin
           <img src="/zedexams-logo.webp" alt="ZedExams" height="30" />
         </Link>
         <div className="lhx-top-right">
-          <NightToggle />
           {showStreak && (
             <span className="lhx-streak-pill" aria-label={`${streak} day streak`}>
               <span aria-hidden="true">🔥</span> {streak}
@@ -128,51 +123,42 @@ export default function LearnerHeader({ activeTerm, calendar = null, showGreetin
               It self-hides for a paid account outside grace, so the
               prototype-v3 right cluster gains nothing for a subscriber. */}
           <PlanChip />
-          <button
-            type="button"
-            className="lhx-pill"
-            onClick={() => navigate('/notifications')}
-            aria-label={unreadCount > 0 ? `Alerts, ${unreadCount} unread` : 'Alerts'}
-          >
-            <LearnerIcon name="notification" size={19} />
-            {/* A small number, capped at 9+ so it stays on the 40px pill;
-                the exact count reaches assistive tech through the label. */}
-            {unreadBadge && <span className="lhx-pill-count" aria-hidden="true">{unreadBadge}</span>}
-          </button>
-          <button
-            type="button"
-            className="lhx-avatar-btn"
-            onClick={() => { capture('profile_opened'); navigate('/profile') }}
-            aria-label={`My profile, ${userProfile?.displayName || 'your account'}`}
-          >
-            {userProfile?.avatarCharacter ? (
-              <CharacterAvatar characterId={userProfile.avatarCharacter} className="w-full h-full" />
-            ) : (
-              <span aria-hidden="true">{(firstName || 'Z').charAt(0).toUpperCase()}</span>
-            )}
-          </button>
+          {/* Night, Alerts and the avatar in one rounded group (Z-Study
+              mockup): three round buttons on one white pill, each in its own
+              soft colour. */}
+          <div className="zs-topgroup">
+            <NightToggle />
+            <button
+              type="button"
+              className="lhx-pill zs-top-bell"
+              onClick={() => navigate('/notifications')}
+              aria-label={unreadCount > 0 ? `Alerts, ${unreadCount} unread` : 'Alerts'}
+            >
+              <LearnerIcon name="notification" size={20} />
+              {/* A small number, capped at 9+ so it stays on the round
+                  button; the exact count reaches assistive tech through the
+                  label. */}
+              {unreadBadge && <span className="lhx-pill-count" aria-hidden="true">{unreadBadge}</span>}
+            </button>
+            <button
+              type="button"
+              className="lhx-avatar-btn zs-top-avatar"
+              onClick={() => { capture('profile_opened'); navigate('/profile') }}
+              aria-label={`My profile, ${userProfile?.displayName || 'your account'}`}
+            >
+              {userProfile?.avatarCharacter ? (
+                <CharacterAvatar characterId={userProfile.avatarCharacter} className="w-full h-full" />
+              ) : (
+                <span aria-hidden="true">{(firstName || 'Z').charAt(0).toUpperCase()}</span>
+              )}
+            </button>
+          </div>
         </div>
       </div>
-      {showGreeting && (
-        <div>
-          <h1 className="lhx-greeting">
-            Hi{firstName ? ', ' : ''}<span>{firstName ? `${firstName}!` : 'there!'}</span> 👋
-          </h1>
-          {gradeChip && (
-            <div className="lhx-header-meta lhx-chip-row">
-              <button
-                type="button"
-                className="lhx-term-chip"
-                onClick={() => { capture('school_calendar_opened', { from: 'home_chip' }); navigate('/school-calendar') }}
-                aria-label={`${gradeChip.replace(/🎓\s*/, '')} — open the school calendar`}
-              >
-                <span className="lhx-term-chip-text">{gradeChip}</span>
-                <span className="lhx-term-chip-caret" aria-hidden="true">›</span>
-              </button>
-            </div>
-          )}
-        </div>
-      )}
+      {/* The page's greeting (Home's Z-Study greeting card) sits inside the
+          banner, so "the greeting is in the header" stays true for a screen
+          reader. The header no longer draws one of its own. */}
+      {children}
     </header>
   )
 }

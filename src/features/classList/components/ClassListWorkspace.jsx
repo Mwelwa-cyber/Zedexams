@@ -15,6 +15,10 @@
  * Desktop and tablet get ClassListTable (frozen columns, sticky header);
  * phones get ClassListMobileList (cards, bottom sheets). Both render from the
  * same view model, built once per change by classListCore.buildClassListView.
+ *
+ * The everyday filters — All, Girls, Boys, Missing details — sit beside the
+ * search box where a teacher can reach them in one tap. The rarer ones
+ * (enrolment status, needs review, possible duplicates) stay behind Filters.
  */
 
 import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react'
@@ -25,10 +29,12 @@ import {
 } from '../../../utils/classRoster'
 import { recordsMissingLearner } from '../../../utils/classRecords'
 import {
-  buildClassListView, pageForLearnerNumber, planBulkStatusChange,
+  buildClassListView, pageForLearnerNumber, planBulkStatusChange, sortLearners,
   CLASS_LIST_SORTS, ROWS_PER_PAGE_OPTIONS, DEFAULT_CLASS_LIST_FILTERS,
 } from '../../../utils/classListCore'
+import { buildRosterCsv } from '../../../utils/rosterImport'
 import { LEARNER_STATUSES, learnerStatusLabel } from '../../../utils/learnerStatus'
+import { resolveTermInfo } from '../../../utils/attendanceCalendarResolver'
 import { classDisplayName } from '../../../shared/schemas/classRegister'
 import { useToast } from '../../../shared/components/Toast'
 import Button from '../../../shared/components/Button'
@@ -36,21 +42,83 @@ import ConfirmDialog from '../../../shared/components/ConfirmDialog'
 import ResponsiveModal from '../../../shared/components/ResponsiveModal'
 import Skeleton from '../../../shared/components/Skeleton'
 import useIsMobile from '../../../shared/hooks/useIsMobile'
-import ClassListTable from './ClassListTable'
+import ClassListTable, { updatedLabel } from './ClassListTable'
 import ClassListMobileList from './ClassListMobileList'
 import LearnerFormDialog from './LearnerFormDialog'
 import { NewLearnerSyncModal } from '../../register'
 import {
   AlertTriangle, Camera, CheckCircle2, ChevronLeft, ChevronRight, ClipboardPaste,
-  Filter, Search, Upload, UserMinus, UserPlus, Users, X,
+  Download, Filter, Plus, Search, Upload, UserMinus, Users, X,
 } from '../../../shared/icons/classListIcons'
 
+/** "20:41" for today, "18 Jan, 20:41" otherwise. Always the 24-hour clock. */
 function relativeTime(date) {
   if (!date) return null
   const now = new Date()
   const sameDay = date.toDateString() === now.toDateString()
   const time = date.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })
-  return sameDay ? `Today, ${time}` : `${date.toLocaleDateString('en-GB', { day: '2-digit', month: 'short' })}, ${time}`
+  return sameDay ? time : `${date.toLocaleDateString('en-GB', { day: '2-digit', month: 'short' })}, ${time}`
+}
+
+/** A file name a teacher can find again: "Grade 3 class list.csv". */
+export function classListFileName(className) {
+  const safe = String(className ?? '').replace(/[\\/:*?"<>|]+/g, ' ').replace(/\s+/g, ' ').trim()
+  return `${safe || 'Class'} class list.csv`
+}
+
+function downloadCsv(fileName, csv) {
+  // The BOM makes Excel read names with accents correctly.
+  const blob = new Blob(['\ufeff', csv], { type: 'text/csv;charset=utf-8' })
+  const url = URL.createObjectURL(blob)
+  const a = document.createElement('a')
+  a.href = url
+  a.download = fileName
+  a.click()
+  URL.revokeObjectURL(url)
+}
+
+const plural = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`
+
+/**
+ * The four everyday views of a class list. One is always on, the way the tabs
+ * of a paper register are: choosing Girls leaves Boys, not adds to it.
+ */
+const QUICK_FILTERS = [
+  { key: 'all', label: 'All' },
+  { key: 'girls', label: 'Girls' },
+  { key: 'boys', label: 'Boys' },
+  { key: 'missing', label: 'Missing details' },
+]
+
+function quickFilterKey(filters) {
+  if (filters.missingInfo) return 'missing'
+  if (filters.gender === 'F') return 'girls'
+  if (filters.gender === 'M') return 'boys'
+  return 'all'
+}
+
+function applyQuickFilter(filters, key) {
+  return {
+    ...filters,
+    gender: key === 'girls' ? 'F' : key === 'boys' ? 'M' : '',
+    missingInfo: key === 'missing',
+  }
+}
+
+function QuickFilter({ active, count, onClick, compact = false, children }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      aria-pressed={active}
+      className={`shrink-0 inline-flex items-center gap-1.5 ${compact ? 'px-3' : 'px-4'} min-h-[44px] rounded-radius-pill border text-sm font-bold whitespace-nowrap ${
+        active ? 'theme-accent-fill theme-on-accent border-transparent' : 'theme-card theme-border theme-text'
+      }`}
+    >
+      {children}
+      {count != null && <span className="tabular-nums opacity-80">{count}</span>}
+    </button>
+  )
 }
 
 /** A filter pill. Reads its own state aloud rather than relying on colour. */
@@ -78,6 +146,10 @@ export default function ClassListWorkspace({
   onCapture,
   onImportFile,
   onPasteNames,
+  // Where the roster comes from. Always Firestore in the app; the mock-data
+  // preview page and the tests pass their own so the real screen can be drawn
+  // without a signed-in teacher.
+  subscribe = subscribeRoster,
 }) {
   const classId = register.id
   const className = classDisplayName(register)
@@ -109,6 +181,15 @@ export default function ClassListWorkspace({
   const [confirmRemove, setConfirmRemove] = useState(null)
   const [bulkConfirm, setBulkConfirm] = useState(null)
   const [syncTarget, setSyncTarget] = useState(null)
+  const [showAddSheet, setShowAddSheet] = useState(false)
+
+  // The official first day of the class's term, offered in the Add learner
+  // form as a one-tap admission date. Null when the term is not on the
+  // published calendar; the form then simply does not offer it.
+  const termStartDate = useMemo(
+    () => resolveTermInfo({ term: register.term, year: register.year })?.startDate || null,
+    [register.term, register.year],
+  )
 
   const onRosterChangeRef = useRef(onRosterChange)
   useEffect(() => { onRosterChangeRef.current = onRosterChange })
@@ -116,7 +197,7 @@ export default function ClassListWorkspace({
   useEffect(() => {
     setLoading(true)
     setLoadError(false)
-    const unsub = subscribeRoster(
+    const unsub = subscribe(
       classId,
       (rows) => {
         setRoster(rows)
@@ -134,7 +215,7 @@ export default function ClassListWorkspace({
       },
     )
     return unsub
-  }, [classId])
+  }, [classId, subscribe])
 
   const view = useMemo(
     () => buildClassListView(roster, { filters: { ...filters, query }, sort, page, pageSize }),
@@ -187,28 +268,38 @@ export default function ClassListWorkspace({
     setJumpTo('')
   }
 
-  async function handleSave(patch) {
+  /**
+   * Save the learner form. Resolves to `{ ok, keepOpen }` so the form knows
+   * whether it is staying open for the next learner ("Save and add another").
+   */
+  async function handleSave(patch, { addAnother = false } = {}) {
     setSaving(true)
     try {
       if (dialog.mode === 'add') {
         const newId = await addRosterEntry(classId, currentUser.uid, patch)
         toast.success(`${patch.fullName} added to ${className}.`)
-        setDialog(null)
         // If this class already has marking records this term, offer to bring
         // the new learner into them — existing marks are never touched.
+        let missing = []
         try {
-          const missing = await recordsMissingLearner(classId, newId, { term: register.term, year: register.year })
-          if (missing.length > 0) setSyncTarget({ learner: { id: newId, ...patch }, records: missing })
+          missing = await recordsMissingLearner(classId, newId, { term: register.term, year: register.year })
         } catch (err) {
           console.warn('[ClassListWorkspace] record sync check failed', err)
         }
-      } else {
-        await updateRosterEntry(classId, dialog.learner.id, patch)
-        toast.success('Learner updated.')
-        setDialog(null)
+        // That offer is a question about THIS learner, so it comes first: the
+        // form closes for it even when the teacher asked to add another.
+        const keepOpen = addAnother && missing.length === 0
+        if (!keepOpen) setDialog(null)
+        if (missing.length > 0) setSyncTarget({ learner: { id: newId, ...patch }, records: missing })
+        return { ok: true, keepOpen }
       }
+      await updateRosterEntry(classId, dialog.learner.id, patch)
+      toast.success('Learner updated.')
+      setDialog(null)
+      return { ok: true, keepOpen: false }
     } catch (err) {
       toast.error(`Could not save: ${err.message || 'unexpected error'}`)
+      return { ok: false, keepOpen: false }
     } finally {
       setSaving(false)
     }
@@ -257,92 +348,120 @@ export default function ClassListWorkspace({
     }
   }
 
+  function handleDownload() {
+    // The whole list in list order, whatever is filtered on screen — a
+    // download that silently left learners out would be a wrong record.
+    downloadCsv(classListFileName(className), buildRosterCsv(sortLearners(roster, 'list_order')))
+    toast.success(`Downloaded ${plural(roster.length, 'learner')}.`)
+  }
+
   const { counts } = view
+  const quickKey = quickFilterKey(filters)
+  // The quick filters have their own row; this counts only what is tucked
+  // away behind the Filters button.
   const activeFilterCount = (filters.statuses.length ? 1 : 0)
-    + (filters.needsReview ? 1 : 0) + (filters.duplicates ? 1 : 0) + (filters.missingInfo ? 1 : 0)
+    + (filters.needsReview ? 1 : 0) + (filters.duplicates ? 1 : 0)
+  const anyFilterOn = activeFilterCount > 0 || quickKey !== 'all'
+  const openAdd = () => setDialog({ mode: 'add', learner: null })
 
   const inputCls = 'rounded-radius-sm border theme-border theme-card theme-text px-3 text-sm min-h-[44px]'
 
-  // ── header ─────────────────────────────────────────────────────
-
-  const actions = [
-    { key: 'capture', label: 'Capture class list', Icon: Camera, primary: true, onClick: onCapture },
-    { key: 'import', label: 'Import file', Icon: Upload, onClick: onImportFile },
-    { key: 'paste', label: 'Paste names', Icon: ClipboardPaste, onClick: onPasteNames },
-    { key: 'add', label: 'Add learner', Icon: UserPlus, onClick: () => setDialog({ mode: 'add', learner: null }) },
+  // ── the ways in ────────────────────────────────────────────────
+  //
+  // Add learner leads because it is what a teacher does on an ordinary day;
+  // the three bulk routes are for the first day of a new class.
+  const otherActions = [
+    { key: 'import', label: 'Import from Excel', Icon: Upload, onClick: onImportFile, hint: 'Excel, CSV, PDF or a photo' },
+    { key: 'paste', label: 'Paste names', Icon: ClipboardPaste, onClick: onPasteNames, hint: 'One learner per line' },
+    { key: 'capture', label: 'Capture class list', Icon: Camera, onClick: onCapture, hint: 'Photograph a written register' },
+    { key: 'download', label: 'Download list', Icon: Download, onClick: handleDownload, hint: 'A file that opens in Excel', needsLearners: true },
   ]
+
+  const syncedPill = (
+    <span className="inline-flex items-center gap-1.5 rounded-radius-pill bg-emerald-50 text-emerald-800 border border-emerald-300 px-3 py-2 text-[13px] font-bold">
+      <CheckCircle2 size={14} aria-hidden="true" />
+      Linked to Class Register{lastSynced && !isMobile ? ` · updated ${relativeTime(lastSynced)}` : ''}
+    </span>
+  )
+
+  const summaryLine = counts.total > 0 && (
+    <p className="flex flex-wrap gap-x-4 gap-y-1 text-sm theme-text-muted" data-testid="class-list-summary">
+      <span className="font-bold theme-text">{plural(counts.total, 'learner')}</span>
+      <span>{plural(counts.girls, 'girl')}</span>
+      <span>{plural(counts.boys, 'boy')}</span>
+      {counts.total !== counts.active && <span>{counts.active} active</span>}
+      {counts.missingPhone > 0 && <span>{counts.missingPhone} missing a parent phone</span>}
+    </p>
+  )
 
   return (
     <div className="space-y-4">
-      {/* ── class identity + the four ways in ── */}
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="min-w-0">
-          <h2 className="theme-text font-display font-black text-xl sm:text-2xl truncate">{className}</h2>
-          <p className="theme-text-muted text-sm mt-0.5">
-            {register.year} Academic Year
-            {' · '}
-            <span className="theme-text font-bold tabular-nums">{counts.active}</span> active learner{counts.active === 1 ? '' : 's'}
-            {counts.total !== counts.active ? ` · ${counts.total} on the list` : ''}
-          </p>
-          {register.classTeacherName && (
-            <p className="theme-text-muted text-sm">Class teacher: {register.classTeacherName}</p>
-          )}
-        </div>
+      {/* ── who this list belongs to ── */}
+      <p className="theme-text-muted text-sm">
+        {register.year} Academic Year
+        {register.school ? ` · ${register.school}` : ''}
+        {register.classTeacherName ? ` · Class teacher: ${register.classTeacherName}` : ''}
+      </p>
 
-        <div className={isMobile
-          ? 'w-full grid grid-cols-2 gap-2'
-          : 'flex flex-wrap items-center gap-2'}>
-          {actions.map(({ key, label, Icon, primary, onClick }) => (
-            <Button
-              key={key}
-              type="button"
-              size={isMobile ? 'md' : 'sm'}
-              variant={primary ? 'primary' : 'secondary'}
-              onClick={onClick}
-              leadingIcon={<Icon size={16} aria-hidden="true" />}
-              className={isMobile ? 'w-full justify-center min-h-[48px]' : ''}
-            >
+      {/* ── the ways in ── */}
+      {isMobile ? (
+        <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+          {syncedPill}
+          <Link to="/teacher/attendance" className="theme-accent-text text-[13px] font-black underline min-h-[44px] inline-flex items-center">
+            Open the register
+          </Link>
+        </div>
+      ) : (
+        <div className="flex flex-wrap items-center gap-2.5">
+          <Button type="button" onClick={openAdd} leadingIcon={<Plus size={16} aria-hidden="true" />}>
+            Add learner
+          </Button>
+          {otherActions.map(({ key, label, Icon, onClick, needsLearners }) => (
+            <Button key={key} type="button" variant="secondary" onClick={onClick}
+              disabled={needsLearners && counts.total === 0}
+              leadingIcon={<Icon size={16} aria-hidden="true" />}>
               {label}
             </Button>
           ))}
+          <span className="flex-1" />
+          {syncedPill}
+          <Link to="/teacher/attendance" className="theme-accent-text text-sm font-black underline">
+            Open the register
+          </Link>
         </div>
-      </div>
+      )}
 
-      {/* ── the promise this screen makes to the register ── */}
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-radius-sm border border-emerald-300 bg-emerald-50 px-3 py-2">
-        <span className="inline-flex items-center gap-1.5 text-emerald-800 text-xs font-black">
-          <CheckCircle2 size={14} aria-hidden="true" />
-          Synced with Class Register
-        </span>
-        {lastSynced && <span className="text-emerald-800/80 text-xs">Last synced: {relativeTime(lastSynced)}</span>}
-        <Link to="/teacher/attendance" className="text-emerald-900 text-xs font-black underline ml-auto">
-          Open the register →
-        </Link>
-      </div>
-
-      {/* ── search, filters, sort ── */}
+      {/* ── search, quick filters, more filters ── */}
       <div className="space-y-2 sticky top-0 z-20 theme-bg-subtle -mx-1 px-1 py-2 rounded-radius-sm">
-        <div className="flex gap-2">
-          <div className="relative flex-1">
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="relative flex-1 min-w-[220px]">
             <Search size={16} aria-hidden="true"
-              className="absolute left-3 top-1/2 -translate-y-1/2 theme-text-muted pointer-events-none" />
+              className="absolute left-3.5 top-1/2 -translate-y-1/2 theme-text-muted pointer-events-none" />
             <input
               type="search"
               value={searchInput}
               onChange={(e) => setSearchInput(e.target.value)}
-              placeholder="Search learner or admission no."
-              aria-label="Search learner or admission number"
-              className={`${inputCls} w-full pl-9`}
+              placeholder={isMobile ? 'Search learners' : 'Search by name, admission number or phone'}
+              aria-label="Search learners"
+              className={`${inputCls} w-full pl-10 ${isMobile ? 'text-base min-h-[46px]' : ''}`}
             />
           </div>
+          {!isMobile && QUICK_FILTERS.map((f) => (
+            <QuickFilter key={f.key} active={quickKey === f.key}
+              count={f.key === 'missing' && counts.missingInfo > 0 ? counts.missingInfo : null}
+              onClick={() => setFilters((cur) => applyQuickFilter(cur, f.key))}>
+              {f.label}
+            </QuickFilter>
+          ))}
           <button
             type="button"
             onClick={() => setShowFilters((v) => !v)}
             aria-expanded={showFilters}
-            className={`${inputCls} inline-flex items-center gap-1.5 font-black shrink-0`}
+            aria-label={isMobile ? 'More filters' : undefined}
+            className={`${inputCls} inline-flex items-center gap-1.5 font-bold shrink-0 ${isMobile ? 'min-h-[46px]' : ''}`}
           >
             <Filter size={16} aria-hidden="true" />
-            {!isMobile && 'Filters'}
+            {!isMobile && 'More filters'}
             {activeFilterCount > 0 && (
               <span className="theme-accent-fill theme-on-accent rounded-radius-pill px-1.5 text-[11px] tabular-nums">
                 {activeFilterCount}
@@ -350,6 +469,18 @@ export default function ClassListWorkspace({
             )}
           </button>
         </div>
+
+        {isMobile && (
+          <div className="flex gap-2 overflow-x-auto pb-1 -mx-1 px-1" role="group" aria-label="Show">
+            {QUICK_FILTERS.map((f) => (
+              <QuickFilter key={f.key} compact active={quickKey === f.key}
+                count={f.key === 'missing' && counts.missingInfo > 0 ? counts.missingInfo : null}
+                onClick={() => setFilters((cur) => applyQuickFilter(cur, f.key))}>
+                {f.label}
+              </QuickFilter>
+            ))}
+          </div>
+        )}
 
         {showFilters && (
           <div className="flex gap-2 overflow-x-auto pb-1 -mx-1 px-1">
@@ -376,11 +507,7 @@ export default function ClassListWorkspace({
               onClick={() => setFilters((f) => ({ ...f, duplicates: !f.duplicates }))}>
               Possible duplicates
             </FilterChip>
-            <FilterChip tone="warning" active={filters.missingInfo} count={counts.missingInfo}
-              onClick={() => setFilters((f) => ({ ...f, missingInfo: !f.missingInfo }))}>
-              Missing information
-            </FilterChip>
-            {activeFilterCount > 0 && (
+            {anyFilterOn && (
               <button type="button" onClick={() => setFilters(DEFAULT_CLASS_LIST_FILTERS)}
                 className="shrink-0 inline-flex items-center gap-1 px-3 min-h-[44px] text-xs font-black theme-text-muted">
                 <X size={14} aria-hidden="true" /> Clear
@@ -452,6 +579,10 @@ export default function ClassListWorkspace({
               leadingIcon={<ClipboardPaste size={16} aria-hidden="true" />}>
               Paste names
             </Button>
+            <Button type="button" variant="secondary" onClick={onImportFile}
+              leadingIcon={<Upload size={16} aria-hidden="true" />}>
+              Import from Excel
+            </Button>
           </div>
         </div>
       ) : view.visible.length === 0 ? (
@@ -467,13 +598,19 @@ export default function ClassListWorkspace({
         </div>
       ) : isMobile ? (
         <>
-          <div className="flex items-center justify-between gap-2">
-            <p className="theme-text-muted text-xs font-bold tabular-nums">
-              {view.rangeStart}–{view.rangeEnd} of {view.visible.length}
+          <div className="flex items-center gap-2">
+            <p className="theme-text-muted text-[13px] tabular-nums flex-1 min-w-0">
+              <span className="font-black theme-text">{plural(counts.total, 'learner')}</span>
+              {` · ${plural(counts.girls, 'girl')} · ${plural(counts.boys, 'boy')}`}
+              {view.visible.length !== counts.total ? ` · showing ${view.visible.length}` : ''}
             </p>
             <button type="button" onClick={() => setSelecting((v) => !v)}
-              className="text-xs font-black theme-accent-text min-h-[44px] px-2">
-              {selecting ? 'Done selecting' : 'Select learners'}
+              className="text-[13px] font-black theme-text-muted min-h-[44px] px-1">
+              {selecting ? 'Done' : 'Select'}
+            </button>
+            <button type="button" onClick={() => setShowAddSheet(true)}
+              className="text-[13px] font-black theme-accent-text min-h-[44px] px-1">
+              Import
             </button>
           </div>
           <ClassListMobileList
@@ -482,8 +619,12 @@ export default function ClassListWorkspace({
             selecting={selecting}
             selectedIds={selectedIds}
             onToggleSelect={toggleSelect}
+            onEdit={(learner) => setDialog({ mode: 'edit', learner })}
             onOpenMenu={setMenuLearner}
           />
+          {counts.missingPhone > 0 && (
+            <p className="theme-text-muted text-xs">{counts.missingPhone} missing a parent phone</p>
+          )}
         </>
       ) : (
         <>
@@ -519,6 +660,7 @@ export default function ClassListWorkspace({
             sort={sort}
             onSort={setSort}
           />
+          {summaryLine}
         </>
       )}
 
@@ -554,7 +696,45 @@ export default function ClassListWorkspace({
         </div>
       )}
 
-      {/* ── dialogs ── */}
+      {/* ── phone: the one button a teacher needs most, always in reach ── */}
+      {isMobile && !loading && !loadError && (
+        <div className="cl-addbar">
+          <Button type="button" onClick={openAdd} className="w-full justify-center min-h-[54px] text-base"
+            leadingIcon={<Plus size={18} aria-hidden="true" />}>
+            Add learner
+          </Button>
+        </div>
+      )}
+
+      {/* ── dialogs ──
+          Inside a `contents` wrapper so the page's vertical spacing rule does
+          not push the full-screen layers down by a row gap. */}
+      <div className="contents">
+      {showAddSheet && (
+        <ResponsiveModal onClose={() => setShowAddSheet(false)} labelledBy="add-learners-title">
+          <div className="px-5 pt-5 pb-5 sm:px-6">
+          <h2 id="add-learners-title" className="theme-text font-black text-base pr-10">Import or download</h2>
+          <p className="theme-text-muted text-xs mt-0.5">You check every name before anything is saved.</p>
+          <div className="mt-3 divide-y divide-current/10">
+            {otherActions.map(({ key, label, Icon, onClick, hint, needsLearners }) => (
+              <button key={key} type="button"
+                disabled={needsLearners && counts.total === 0}
+                onClick={() => { setShowAddSheet(false); onClick?.() }}
+                className="w-full flex items-center gap-3 text-left px-1 py-3 min-h-[56px] disabled:opacity-40">
+                <span className="shrink-0 w-10 h-10 rounded-radius-sm grid place-items-center theme-bg-subtle theme-text">
+                  <Icon size={18} aria-hidden="true" />
+                </span>
+                <span className="flex-1 min-w-0">
+                  <span className="block theme-text text-sm font-bold">{label}</span>
+                  <span className="block theme-text-muted text-xs">{hint}</span>
+                </span>
+              </button>
+            ))}
+          </div>
+          </div>
+        </ResponsiveModal>
+      )}
+
       {dialog && (
         <LearnerFormDialog
           mode={dialog.mode}
@@ -562,6 +742,7 @@ export default function ClassListWorkspace({
           className={className}
           isAdmin={isAdmin}
           saving={saving}
+          termStartDate={termStartDate}
           onSave={handleSave}
           onClose={() => setDialog(null)}
         />
@@ -569,9 +750,11 @@ export default function ClassListWorkspace({
 
       {menuLearner && (
         <ResponsiveModal onClose={() => setMenuLearner(null)} labelledBy="learner-menu-title">
-          <h2 id="learner-menu-title" className="theme-text font-black text-base">{menuLearner.fullName}</h2>
+          <div className="px-5 pt-5 pb-5 sm:px-6">
+          <h2 id="learner-menu-title" className="theme-text font-black text-base pr-10">{menuLearner.fullName}</h2>
           <p className="theme-text-muted text-xs mt-0.5">
             {menuLearner.admissionNumber || 'No admission number'} · {learnerStatusLabel(menuLearner.status)}
+            {updatedLabel(menuLearner) ? ` · Updated ${updatedLabel(menuLearner)}` : ''}
           </p>
           <div className="mt-3 divide-y divide-current/10">
             {[
@@ -587,6 +770,7 @@ export default function ClassListWorkspace({
                 {item.label}
               </button>
             ))}
+          </div>
           </div>
         </ResponsiveModal>
       )}
@@ -624,6 +808,7 @@ export default function ClassListWorkspace({
           onDone={() => setSyncTarget(null)}
         />
       )}
+      </div>
     </div>
   )
 }

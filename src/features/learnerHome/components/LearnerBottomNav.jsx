@@ -1,8 +1,11 @@
 /**
- * LearnerBottomNav — the persistent learner navigation, prototype-v3 IA:
- * Home · Papers · Notes · Games. On phones it is the glass bottom bar
- * with the coral active indicator; from 1000px it renders as the fixed
- * left sidebar (see shared/styles/learnerTheme.css), where the brand row shows.
+ * LearnerBottomNav — the persistent learner navigation: Home · Papers ·
+ * Notes · Games · Progress. Since the Z-Study menus (2026-12) it is, on
+ * phones, a floating rounded bar whose active tab is an orange pill with its
+ * label; from 1000px it is the fixed left sidebar with the brand row and,
+ * under the tabs, the learner's grade and its Terms list
+ * (LearnerSidebarTerms). Styles: shared/styles/learnerTheme.css, then
+ * shared/styles/zStudyChrome.css on top.
  *
  * Learn and Practice are deliberately absent (locked scope) — their
  * routes stay reachable until step 5 retires them, via Home's cards and
@@ -20,7 +23,8 @@
 import { useEffect } from 'react'
 import { NavLink, useLocation, useNavigate } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
-import LearnerIcon from './LearnerIcon'
+import LearnerNavIcon from './LearnerNavIcon'
+import LearnerSidebarTerms from './LearnerSidebarTerms'
 import useHideOnScroll from '../../../hooks/useHideOnScroll'
 import { resolveLearnerTabs } from '../../../shared/constants/learnerTabs.js'
 import {
@@ -41,7 +45,7 @@ function scrollPageToTop() {
   }
 }
 
-export default function LearnerBottomNav({ homePath, learnerRoutesOpen }) {
+export default function LearnerBottomNav({ homePath, learnerRoutesOpen, grade = null }) {
   // LinkedIn-style auto-hide, in step with the topbar: the bar folds down
   // while the learner scrolls into the page and returns on the first
   // scroll up. Desktop's sidebar ignores the hidden class in CSS.
@@ -122,12 +126,16 @@ export default function LearnerBottomNav({ homePath, learnerRoutesOpen }) {
               className={({ isActive }) => `lhx-nav-item ${isActive ? 'is-active' : ''}`}
             >
               {/* react-router sets aria-current="page" on the active link */}
-              <LearnerIcon name={tab.id} size={23} />
+              <LearnerNavIcon id={tab.id} />
               <span>{label}</span>
             </NavLink>
           )
         })}
       </div>
+      {/* Computer sidebar only (CSS): the grade and its three terms. Only for
+          an account the learner routes are open to — the subject pages they
+          link to are learner-only. */}
+      {learnerRoutesOpen && grade && <LearnerSidebarTerms grade={grade} />}
     </nav>
   )
 }

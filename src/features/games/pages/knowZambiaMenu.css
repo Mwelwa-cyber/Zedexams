@@ -1,0 +1,67 @@
+/*
+ * /games/know-zambia — the Know Zambia menu (pages/KnowZambiaMenu.jsx).
+ *
+ * Its own file rather than another block in gamesProto.css: the page is
+ * the only thing that reads these classes, and gamesProto.css is the one
+ * stylesheet every open games change edits.
+ *
+ * Every colour is an --lhx token, so Night follows without a rule of its
+ * own. The icon tile and the status pill are the hub's own classes
+ * (.lhx-game-icon, .lhx-game-pill in gamesProto.css) — a game should wear
+ * the same pill here as on the hub.
+ */
+
+.lhx-kz { display: flex; flex-direction: column; gap: 14px; }
+.lhx-kz .lhx-back-title { margin: 0; line-height: 1.2; }
+
+.lhx-kz-lead h2 {
+  margin: 0;
+  font-size: 17px; font-weight: 900; letter-spacing: -0.01em; color: var(--lhx-ink);
+}
+.lhx-kz-lead p {
+  margin: 2px 0 0;
+  font-size: 13px; font-weight: 700; color: var(--lhx-muted);
+}
+
+/* Two columns on a phone, as the mockup draws it. `minmax(0, 1fr)` and not
+   `1fr`: a long word in a card must wrap inside its column, not widen it. */
+.lhx-kz-grid {
+  list-style: none; margin: 0; padding: 0;
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px;
+}
+.lhx-kz-grid > li { display: flex; min-width: 0; }
+
+/* A card, not the hub's fixed 68px row: the line under the name says what
+   the learner does in that game, and it is allowed to wrap to say it. */
+.lhx-kz-card {
+  flex: 1; min-width: 0; min-height: 132px;
+  display: flex; flex-direction: column; gap: 6px;
+  padding: 12px;
+  background: var(--lhx-card); border: 1px solid var(--lhx-line);
+  border-radius: 18px;
+  box-shadow: var(--lhx-shadow-sm);
+  color: var(--lhx-ink); text-decoration: none;
+  transition: transform 0.1s;
+}
+.lhx-kz-card:active { transform: scale(0.98); }
+.lhx-kz-card:focus-visible { outline: 3px solid var(--lhx-indigo-text); outline-offset: 2px; }
+.lhx-kz-card-top {
+  display: flex; align-items: center; justify-content: space-between; gap: 6px;
+  margin-bottom: 2px;
+}
+.lhx-kz-card b {
+  font-size: 15.5px; font-weight: 900; line-height: 1.2; letter-spacing: -0.01em;
+  overflow-wrap: anywhere;
+}
+.lhx-kz-card-blurb {
+  font-size: 12.5px; font-weight: 700; line-height: 1.3; color: var(--lhx-muted);
+  overflow-wrap: anywhere;
+}
+
+.lhx-kz-empty {
+  display: flex; flex-direction: column; align-items: flex-start; gap: 12px;
+  padding: 16px;
+  background: var(--lhx-card); border: 1px solid var(--lhx-line);
+  border-radius: 18px;
+}
+.lhx-kz-empty p { margin: 0; font-size: 14px; font-weight: 800; color: var(--lhx-ink); }

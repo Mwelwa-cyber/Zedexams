@@ -114,7 +114,7 @@ vi.mock('../components/AssessmentSlideOvers', () => ({
   PaperRenderView: () => null, BlockPickerSlide: () => null, AiSlide: () => null,
   EditorSlide: () => null, PasteImportSlide: () => null,
 }))
-vi.mock('../components/AssessmentBars', () => ({ TopBar: () => null, BottomBar: () => null }))
+vi.mock('../components/AssessmentBars', () => ({ TopBar: () => null }))
 vi.mock('../components/QuestionBankPanel', () => ({ default: () => null }))
 vi.mock('../components/CreatePaperModal', () => ({ default: () => null }))
 vi.mock('../components/DiagramFixupPanel', () => ({ default: () => null, countDiagramsNeeded: () => 0 }))

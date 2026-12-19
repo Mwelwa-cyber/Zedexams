@@ -1,0 +1,178 @@
+/*
+ * Z-Study My progress (2026-12) — the owner's Z-Study mockup ("ProgressPhone"
+ * and "ProgressMain", light and Night). Scoped under `.lhx .zs-prog` and drawn
+ * from the learner tokens in shared/styles/learnerTheme.css; the few colours
+ * the mockup adds are tokens here, with their Night values in the one Night
+ * block at the foot. The older `.lhx-prog-*` / `.lhx-wk-*` rules in
+ * progress.css are left alone: the Study Plan and the Guardian Zone use them.
+ *
+ * Phone: one column (tiles, scores, this week, topics). The subject grid is a
+ * computer card (Home already lists the subjects on a phone). From 1100px the
+ * page is two columns: subjects and scores on the left, the week and topics
+ * on the right.
+ */
+
+.lhx .zs-prog {
+  --zs-orange: #f06122;
+  --zs-orange-ink: #c2410c;
+  --zs-orange-wash: #fff1e8;
+  --zs-blue: #0c62ab;
+  --zs-blue-wash: #e0ecfc;
+  --zs-amber-wash: #fff6db;
+  --zs-amber-ink: #a16207;
+  --zs-green-wash: #e6f7ec;
+  --zs-green-ink: #15803d;
+  --zs-outline: #e2ddf7;
+  --zs-track: #eef0f6;
+  --zs-soft-bar: 38%;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  width: 100%;
+  gap: 16px;
+}
+
+/* ── Title ──────────────────────────────────────────────────────── */
+.lhx .zs-prog-top { padding: 2px 2px 0; }
+.lhx .zs-prog-h1 { margin: 0; font-size: 24px; font-weight: 900; color: var(--lhx-ink); letter-spacing: -0.02em; }
+.lhx .zs-prog-sub { margin-top: 2px; font-size: 13px; font-weight: 700; color: var(--lhx-muted); }
+
+/* ── Summary tiles ──────────────────────────────────────────────── */
+.lhx .zs-prog-tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.lhx .zs-prog-tile {
+  background: var(--lhx-card); border-radius: 18px; box-shadow: var(--lhx-shadow);
+  padding: 12px 12px 11px; min-width: 0; border-top: 4px solid var(--zs-orange);
+}
+.lhx .zs-prog-tile.is-amber { border-top-color: #f5b301; }
+.lhx .zs-prog-tile.is-green { border-top-color: var(--lhx-green); }
+.lhx .zs-prog-tile-k { font-size: 11.5px; font-weight: 800; color: var(--lhx-muted); line-height: 1.25; }
+.lhx .zs-prog-tile-v { margin-top: 3px; font-size: 22px; font-weight: 900; color: var(--lhx-ink); line-height: 1.1; }
+.lhx .zs-prog-tile-s { margin-top: 3px; font-size: 11px; font-weight: 700; color: var(--lhx-muted); line-height: 1.3; }
+
+/* ── Cards ──────────────────────────────────────────────────────── */
+.lhx .zs-prog-cols, .lhx .zs-prog-main, .lhx .zs-prog-side { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+.lhx .zs-prog-card { background: var(--lhx-card); border-radius: 22px; box-shadow: var(--lhx-shadow); padding: 16px; min-width: 0; }
+.lhx .zs-prog-head { display: flex; align-items: center; gap: 8px 10px; flex-wrap: wrap; justify-content: space-between; }
+.lhx .zs-prog-title { margin: 0; font-size: 17px; font-weight: 900; color: var(--lhx-ink); letter-spacing: -0.01em; }
+.lhx .zs-prog-cap { margin: 4px 0 0; font-size: 12.5px; font-weight: 700; color: var(--lhx-muted); line-height: 1.45; }
+.lhx .zs-prog-head .zs-prog-cap { margin: 0; }
+.lhx .zs-prog-empty { margin: 8px 0 0; font-size: 13px; font-weight: 600; color: var(--lhx-muted); line-height: 1.5; }
+.lhx .zs-prog-link { display: inline-block; margin-top: 10px; font-size: 13px; font-weight: 800; color: var(--zs-orange-ink); text-decoration: none; }
+.lhx .zs-prog-link:hover { text-decoration: underline; }
+
+/* ── My subjects (computer) ─────────────────────────────────────── */
+.lhx .zs-prog-subjects { display: none; }
+.lhx .zs-prog-subject-grid { list-style: none; margin: 12px 0 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.lhx .zs-prog-subject {
+  width: 100%; display: flex; align-items: center; gap: 10px; text-align: left;
+  background: var(--lhx-card); border: 1.5px solid var(--zs-outline); border-radius: 16px;
+  padding: 10px 12px; cursor: pointer; font: inherit; color: inherit;
+}
+.lhx .zs-prog-subject:hover { border-color: var(--zs-orange); }
+.lhx .zs-prog-subject:focus-visible { outline: 3px solid var(--zs-orange); outline-offset: 2px; }
+.lhx .zs-prog-subject-ic {
+  width: 36px; height: 36px; border-radius: 12px; flex-shrink: 0;
+  background: var(--zs-orange-wash); color: var(--zs-orange-ink);
+  display: flex; align-items: center; justify-content: center;
+}
+.lhx .zs-prog-subject-txt { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.lhx .zs-prog-subject-name { font-size: 13.5px; font-weight: 800; color: var(--lhx-ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lhx .zs-prog-subject-line { font-size: 11.5px; font-weight: 700; color: var(--lhx-muted); }
+.lhx .zs-prog-bar { display: block; height: 6px; border-radius: 99px; background: var(--zs-track); overflow: hidden; margin-top: 3px; }
+.lhx .zs-prog-bar > i { display: block; height: 100%; border-radius: 99px; background: var(--zs-orange); }
+.lhx .zs-prog-subject-pct { font-size: 13px; font-weight: 900; color: var(--zs-orange-ink); min-width: 34px; text-align: right; }
+
+/* ── My scores ──────────────────────────────────────────────────── */
+.lhx .zs-prog-toggle { display: inline-flex; background: var(--zs-track); border-radius: 99px; padding: 3px; gap: 2px; }
+.lhx .zs-prog-toggle button {
+  border: 0; background: transparent; border-radius: 99px; padding: 6px 12px; cursor: pointer;
+  font: inherit; font-size: 12.5px; font-weight: 800; color: var(--lhx-muted);
+}
+.lhx .zs-prog-toggle button[aria-pressed='true'] { background: var(--lhx-card); color: var(--lhx-ink); box-shadow: var(--lhx-shadow-sm); }
+.lhx .zs-prog-toggle button:focus-visible { outline: 3px solid var(--zs-orange); outline-offset: 1px; }
+.lhx .zs-prog-chart {
+  list-style: none; margin: 14px 0 0; padding: 0;
+  display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; align-items: end;
+}
+.lhx .zs-prog-col { display: flex; flex-direction: column; align-items: center; gap: 5px; min-width: 0; }
+.lhx .zs-prog-col-v { font-size: 11.5px; font-weight: 800; color: var(--lhx-muted); }
+.lhx .zs-prog-col.is-now .zs-prog-col-v { color: var(--lhx-ink); }
+.lhx .zs-prog-col-track { width: 100%; max-width: 46px; height: 110px; display: flex; align-items: flex-end; border-radius: 10px; background: var(--zs-track); overflow: hidden; }
+.lhx .zs-prog-col-track > i { display: block; width: 100%; border-radius: 10px; background: color-mix(in srgb, var(--zs-orange) var(--zs-soft-bar), var(--lhx-card)); }
+.lhx .zs-prog-col.is-now .zs-prog-col-track > i { background: var(--zs-orange); }
+.lhx .zs-prog-chart.is-paper .zs-prog-col-track > i { background: color-mix(in srgb, var(--zs-blue) var(--zs-soft-bar), var(--lhx-card)); }
+.lhx .zs-prog-chart.is-paper .zs-prog-col.is-now .zs-prog-col-track > i { background: var(--zs-blue); }
+.lhx .zs-prog-col-l { font-size: 10.5px; font-weight: 800; color: var(--lhx-muted); white-space: nowrap; }
+.lhx .zs-prog-col.is-now .zs-prog-col-l { color: var(--lhx-ink); }
+
+/* ── This week ──────────────────────────────────────────────────── */
+.lhx .zs-prog-days { list-style: none; margin: 12px 0 0; padding: 0; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; }
+.lhx .zs-prog-day { display: flex; flex-direction: column; align-items: center; gap: 5px; min-width: 0; }
+.lhx .zs-prog-day-l { font-size: 10.5px; font-weight: 800; color: var(--lhx-muted); white-space: nowrap; }
+.lhx .zs-prog-day.is-today .zs-prog-day-l { color: var(--zs-orange-ink); }
+.lhx .zs-prog-day-n {
+  width: 100%; max-width: 40px; aspect-ratio: 1; border-radius: 12px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 14px; font-weight: 900;
+  background: var(--zs-track); color: var(--lhx-muted); border: 1.5px solid transparent;
+}
+.lhx .zs-prog-day.is-done .zs-prog-day-n { background: var(--zs-green-wash); color: var(--zs-green-ink); }
+.lhx .zs-prog-day.is-today .zs-prog-day-n { background: var(--zs-orange); color: #fff; }
+.lhx .zs-prog-day.is-future .zs-prog-day-n { background: transparent; border: 1.5px dashed var(--zs-outline); color: var(--lhx-faint); }
+.lhx .zs-prog-share { display: flex; justify-content: center; margin-top: 12px; }
+
+/* ── Topics ─────────────────────────────────────────────────────── */
+.lhx .zs-prog-topics { list-style: none; margin: 10px 0 0; padding: 0; display: flex; flex-direction: column; }
+.lhx .zs-prog-topic { display: flex; align-items: center; gap: 10px; padding: 10px 0; border-top: 1px solid var(--lhx-line); }
+.lhx .zs-prog-topic:first-child { border-top: 0; }
+.lhx .zs-prog-topic-txt { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.lhx .zs-prog-topic-name { font-size: 13.5px; font-weight: 800; color: var(--lhx-ink); overflow-wrap: anywhere; }
+.lhx .zs-prog-topic-sub { font-size: 11.5px; font-weight: 700; color: var(--lhx-muted); }
+.lhx .zs-prog-topic-pct { font-size: 13px; font-weight: 900; padding: 3px 8px; border-radius: 99px; flex-shrink: 0; }
+.lhx .zs-prog-topic-pct.is-low { background: var(--zs-orange-wash); color: var(--zs-orange-ink); }
+.lhx .zs-prog-topic-pct.is-high { background: var(--zs-green-wash); color: var(--zs-green-ink); }
+.lhx .zs-prog-practise {
+  border: 0; border-radius: 99px; padding: 7px 12px; cursor: pointer; flex-shrink: 0;
+  background: var(--zs-orange); color: #fff; font: inherit; font-size: 12.5px; font-weight: 800;
+}
+.lhx .zs-prog-practise:hover { background: var(--zs-orange-ink); }
+.lhx .zs-prog-practise:focus-visible { outline: 3px solid var(--zs-orange); outline-offset: 2px; }
+
+/* ── Small phones ───────────────────────────────────────────────── */
+@media (max-width: 380px) {
+  .lhx .zs-prog-tiles { gap: 7px; }
+  .lhx .zs-prog-tile { padding: 10px 9px 9px; }
+  .lhx .zs-prog-tile-v { font-size: 19px; }
+  .lhx .zs-prog-col-l { font-size: 9.5px; }
+  .lhx .zs-prog-day-l { font-size: 9.5px; }
+}
+
+/* ── Computer ───────────────────────────────────────────────────── */
+@media (min-width: 1100px) {
+  .lhx .zs-prog { gap: 20px; }
+  .lhx .zs-prog-h1 { font-size: 30px; }
+  .lhx .zs-prog-tiles { gap: 16px; }
+  .lhx .zs-prog-tile { padding: 16px 18px; border-radius: 22px; }
+  .lhx .zs-prog-tile-k { font-size: 13px; }
+  .lhx .zs-prog-tile-v { font-size: 30px; }
+  .lhx .zs-prog-tile-s { font-size: 12.5px; }
+  .lhx .zs-prog-cols { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr); gap: 20px; align-items: start; }
+  .lhx .zs-prog-main, .lhx .zs-prog-side { gap: 20px; }
+  .lhx .zs-prog-card { padding: 20px 22px; border-radius: 24px; }
+  .lhx .zs-prog-title { font-size: 19px; }
+  .lhx .zs-prog-subjects { display: block; }
+  .lhx .zs-prog-col-track { height: 150px; max-width: 58px; }
+}
+
+/* ── Night ──────────────────────────────────────────────────────── */
+:is(body.theme-midnight, html[data-theme='night'] body) .lhx:where(:not(.lhx-day)) .zs-prog {
+  --zs-orange-ink: #ffb38a;
+  --zs-orange-wash: #3a2214;
+  --zs-blue: #6cb2ff;
+  --zs-blue-wash: #16294a;
+  --zs-green-wash: #12331f;
+  --zs-green-ink: #86efac;
+  --zs-outline: rgba(255, 255, 255, 0.16);
+  --zs-track: rgba(255, 255, 255, 0.09);
+  --zs-soft-bar: 55%;
+}

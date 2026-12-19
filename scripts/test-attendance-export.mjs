@@ -9,6 +9,7 @@ import {
   buildTermSummaryHtml,
   buildLearnerReportHtml,
   buildPaperPreview,
+  buildLearnerReportPreview,
   paperGeometry,
   registerMatrixRows,
   termSummaryRows,
@@ -234,6 +235,20 @@ for (const html of [registerHtml, summaryHtml, reportHtml]) {
   // Preview and print read the SAME marks, including a learner's absences.
   const fridayAbsent = buildPaperPreview(model, { monthKey: model.months[0].key });
   assert.ok(fridayAbsent.html.includes('Learner 2'));
+}
+
+// ── learner report preview: the printed report, on a portrait sheet ──
+{
+  const printed = buildLearnerReportHtml(model, 'L1', { comment: 'Keep it up.' });
+  const preview = buildLearnerReportPreview(model, 'L1', { comment: 'Keep it up.' });
+  assert.equal(preview.geometry.orientation, 'portrait');
+  assert.equal(preview.geometry.widthMm, 210);
+  assert.equal(preview.pages, 1);
+  // Same body as the printout: everything from <body> on is identical.
+  assert.equal(preview.html.slice(preview.html.indexOf('<body>')), printed.slice(printed.indexOf('<body>')));
+  assert.ok(preview.html.includes('width: 210mm'), 'sheet is sized to A4 portrait');
+  assert.ok(preview.html.includes('Keep it up.'), 'the comment is on the sheet');
+  assert.equal(buildLearnerReportPreview(model, 'nobody'), null);
 }
 
 console.log('test-attendance-export: all assertions passed');

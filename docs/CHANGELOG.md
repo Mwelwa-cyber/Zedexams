@@ -5,6 +5,38 @@ on every push to `main`. Newest entries at the top.
 
 ## Unreleased
 
+## 2026-12-18
+
+### Changed
+
+- Class Register: stop loading forever before the term starts (#3138)
+- Vigil: retry a Google 503 on the Play billing probe and email it only if it persists (#3137)
+- Lesson plans: Word download matches the screen, Assessment criteria heading, blank reference pages, remedial and extension opt-in (#3134)
+- Lesson Plan Studio: Classic is the default layout, other layouts hidden (#3132)
+- Add a read-only check on /admin/papers for papers and quizzes that will not open (#3131)
+
+## 2026-12-17
+
+### Changed
+
+- Group the learner games page by subject (#3122)
+- Word Power: recorded words and example sentences (#3121)
+- Remove the Spelling Ride game (#3120)
+- Games: Word Power, a Grade 7 vocabulary game (#3119)
+- Stop every deploy renaming ~320 files the service worker re-downloads one by one (#3117)
+- Bundle Mahenga-voice recordings for all 879 Grade 7 spelling words (#3118)
+- Let school labs reset passwords and sign up more than one child (#3115)
+- Add an admin switch that takes Google speech offline for learners (#3116)
+- Stop games-board score padding and hide names from signed-out visitors (#3114)
+- Let the learner reminders find learners again (#3113)
+- Stop learners giving themselves a lifetime plan (#3112)
+- Keep a topic quiz's questions and answers when the learner goes back (#3111)
+- Give the question room when a phone is turned sideways in a quiz (#3110)
+- Keep register headers and quiz titles readable with large text (#3109)
+- Cap name length and let long names wrap instead of breaking layouts (#3108)
+- Stop names acting as spreadsheet formulas or email links (#3107)
+- Stop a late mobile-money prompt turning into a second charge (#3106)
+
 ## 2026-12-16
 
 ### Added

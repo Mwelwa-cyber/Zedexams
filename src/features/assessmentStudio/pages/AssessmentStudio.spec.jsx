@@ -12,7 +12,7 @@
  * paper, and "Access denied" for a non-owner (no data leak).
  */
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { render, screen, fireEvent, waitFor } from '@testing-library/react'
+import { render, screen, fireEvent, waitFor, within } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 
 vi.mock('../../../firebase/config', () => ({ default: {}, auth: {}, db: {}, storage: {}, app: {} }))
@@ -119,7 +119,11 @@ vi.mock('../../../utils/questionBankService', () => ({
   deleteBankQuestion: vi.fn(),
   getBankQuestion: vi.fn().mockResolvedValue(null),
 }))
-vi.mock('../components/AssessmentBars', () => ({ TopBar: () => null, BottomBar: () => null }))
+// The real top bar is covered in AssessmentBars.spec.jsx; here it is a stub
+// that surfaces the one callback the page decides the meaning of: Back.
+vi.mock('../components/AssessmentBars', () => ({
+  TopBar: ({ onBack }) => <button type="button" onClick={onBack}>stub-back</button>,
+}))
 vi.mock('../components/QuestionBankPanel', () => ({ default: () => null }))
 vi.mock('../components/CreatePaperModal', () => ({ default: () => <div data-testid="create-paper-modal">create-paper-modal</div> }))
 vi.mock('../components/DiagramFixupPanel', () => ({ default: () => null, countDiagramsNeeded: () => 0 }))
@@ -184,7 +188,7 @@ describe('AssessmentStudio — edit gate', () => {
 
 /*
  * Interaction coverage. AssessmentStudio delegates almost all of its UI to
- * child views (HomeView / BuilderView / TopBar / BottomBar) and slide-overs, so
+ * child views (HomeView / BuilderView / TopBar) and slide-overs, so
  * the genuinely testable interactions are the ones AssessmentStudio owns
  * itself: the home→builder view switch it wires through `changeView`, the AI
  * slide-over it opens through `openSlide`, and the static Assessment Paper
@@ -220,6 +224,38 @@ describe('AssessmentStudio — interaction', () => {
     // renders and HomeView unmounts.
     await waitFor(() => expect(screen.getByTestId('builder-view')).toBeInTheDocument())
     expect(screen.queryByTestId('home-view')).not.toBeInTheDocument()
+  })
+
+  it('the view tabs appear once a paper is open, and not on Home', async () => {
+    // One tab row for every view, pinned under the document bar. It replaced
+    // the floating bottom dock, which is what lets the website's own bottom
+    // bar stay on a phone. Home has no paper open, so it has no tabs.
+    renderStudioFresh()
+    expect(screen.queryByRole('navigation', { name: 'Paper views' })).not.toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('button', { name: 'stub-new-paper' }))
+    await waitFor(() => expect(screen.getByTestId('builder-view')).toBeInTheDocument())
+
+    const tabs = within(screen.getByRole('navigation', { name: 'Paper views' })).getAllByRole('button')
+    expect(tabs.map(tab => tab.textContent.trim())).toEqual(['Build', 'Preview', 'Marking key', 'Spec table', 'Bank'])
+    expect(tabs[0]).toHaveAttribute('aria-current', 'page')
+  })
+
+  it('Back from a new paper returns to the studio Home; Back from Home leaves for the list', async () => {
+    // The bottom dock carried a Home button. With the dock gone, Back is the
+    // way out of a new paper — one level at a time.
+    mockNavigate.mockClear()
+    renderStudioFresh()
+    fireEvent.click(screen.getByRole('button', { name: 'stub-new-paper' }))
+    await waitFor(() => expect(screen.getByTestId('builder-view')).toBeInTheDocument())
+
+    fireEvent.click(screen.getByRole('button', { name: 'stub-back' }))
+    await waitFor(() => expect(screen.getByTestId('home-view')).toBeInTheDocument())
+    expect(screen.queryByTestId('builder-view')).not.toBeInTheDocument()
+    expect(mockNavigate).not.toHaveBeenCalled()
+
+    fireEvent.click(screen.getByRole('button', { name: 'stub-back' }))
+    expect(mockNavigate).toHaveBeenCalledWith('/teacher/assessment-papers')
   })
 
   it('home → Create with AI: opens the builder on the Create-paper-with-AI modal', async () => {

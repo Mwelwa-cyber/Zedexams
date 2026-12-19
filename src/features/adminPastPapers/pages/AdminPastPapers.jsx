@@ -36,6 +36,7 @@ import { useAuth } from '../../../contexts/AuthContext'
 import { useFirestore } from '../../../hooks/useFirestore'
 import SeoHelmet from '../../../shared/components/SeoHelmet'
 import Skeleton from '../../../shared/components/Skeleton'
+import PaperOpenCheck from '../components/PaperOpenCheck'
 
 const STATUS_LABEL = {
   [PAPER_STATUSES.DRAFT]:     { label: 'Draft',     cls: 'bg-amber-100 text-amber-800' },
@@ -287,6 +288,10 @@ export default function AdminPastPapers() {
           </Link>
         </div>
       </div>
+
+      {/* On-demand, read-only check: which published papers or quizzes would
+          fail to open for a learner, and why. Runs only when pressed. */}
+      <PaperOpenCheck papers={papers} disabled={loading} />
 
       {/* Status filter */}
       <div className="flex flex-wrap items-center gap-2">

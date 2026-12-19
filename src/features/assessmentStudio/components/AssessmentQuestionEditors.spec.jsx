@@ -11,7 +11,7 @@
  * regression. See the describe block for what it pins and why.
  */
 import { describe, it, expect, vi } from 'vitest'
-import { render, screen } from '@testing-library/react'
+import { render, screen, fireEvent } from '@testing-library/react'
 import { McqOptions, CardQuestionText, toEditableText } from './AssessmentQuestionEditors.jsx'
 import { richTextToPaperHtml } from '../../../editor/utils/safeRender.js'
 
@@ -154,6 +154,26 @@ describe('McqOptions — maxOptions / hidden behaviour (M1)', () => {
  * away from replacing the teacher's question with the literal text
  * "[object Object]".
  */
+describe('McqOptions — the "+ img" menu opens into the screen', () => {
+  it('is left-aligned, because its button sits at the left of the option row', () => {
+    // Right-aligned (the shared menu's default) it opened LEFTWARDS from a
+    // button already near the left edge, and on a phone the 200px menu ran off
+    // the screen with its first letters cut.
+    render(
+      <McqOptions
+        question={makeQuestion()}
+        onChangeOption={vi.fn()}
+        onSelectCorrect={vi.fn()}
+        onUploadOptionImage={vi.fn()}
+      />,
+    )
+    fireEvent.click(screen.getByRole('button', { name: 'Add a picture to option A' }))
+    const menu = screen.getByRole('menu')
+    expect(menu.className).toContain('left-0')
+    expect(menu.className).not.toContain('right-0')
+  })
+})
+
 describe('CardQuestionText — a Tiptap stem is readable, never machinery', () => {
   const STEM = 'Which of the following is the BEST way to keep food safe from germs?'
   const DOC = {

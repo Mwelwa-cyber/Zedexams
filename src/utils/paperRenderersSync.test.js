@@ -99,7 +99,15 @@ const questions = [
   { id: 'q3', order: 5, partId: 'pA', type: 'diagram', marks: 1, text: 'Say the colours.', oral: true },
 ]
 const layoutKinds = new Set(buildPaperLayout(assessment, questions, { mode: 'paper' }).map((b) => b.kind))
-const expected = new Set(['header', 'learnerFields', 'instructions', 'sectionHeader', 'passage', 'question', 'passageTotal', 'pagebreak', 'endOfPaper', 'footerCode', 'schoolFooter', 'teacherCheck'])
+// A paper whose first page is a COVER emits one `cover` block in place of the
+// header, the learner fields and the instructions (paperCoverDesign.js) — so no
+// single paper emits every kind, and the same paper is laid out both ways.
+const coverKinds = buildPaperLayout({ ...assessment, firstPage: { kind: 'cover', cover: 'classic' } }, questions, { mode: 'paper' }).map((b) => b.kind)
+assert(coverKinds[0] === 'cover', 'a paper with a cover page starts with the cover block')
+assert(!coverKinds.includes('header') && !coverKinds.includes('learnerFields') && !coverKinds.includes('instructions'),
+  'the cover stands in for the header, the learner fields and the instructions')
+for (const kind of coverKinds) layoutKinds.add(kind)
+const expected = new Set(['header', 'cover', 'learnerFields', 'instructions', 'sectionHeader', 'passage', 'question', 'passageTotal', 'pagebreak', 'endOfPaper', 'footerCode', 'schoolFooter', 'teacherCheck'])
 assert(eqSet(layoutKinds, expected), `buildPaperLayout emits every expected block kind ${showSet(layoutKinds)}`)
 // Both renderer sets are equal (asserted above), so checking the layout against
 // the DOCX set is enough to prove no kind is emitted-but-unrendered.

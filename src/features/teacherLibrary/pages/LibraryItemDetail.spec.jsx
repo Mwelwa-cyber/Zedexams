@@ -528,3 +528,84 @@ describe('LibraryItemDetail — copying a share link says whether it worked', ()
     await waitFor(() => expect(mockToast.error).toHaveBeenCalledWith(expect.stringMatching(/Couldn't copy/)))
   })
 })
+
+// A plan made in the Lesson Plan Studio keeps the teacher's details (name,
+// date, class, time, duration, school, sub-topic) in `meta`, and the plan JSON
+// the AI returned in `data` with at most a partial header. The Word download
+// from this page handed the builder the JSON alone, so the file came out with
+// those header fields blank, the school heading missing and no sub-topic line,
+// while the same plan on screen showed all of them.
+describe('LibraryItemDetail — a studio lesson plan downloads with its saved details', () => {
+  const STUDIO_PLAN = {
+    id: 'gen-1',
+    tool: 'lesson_plan',
+    title: 'Lesson Plan - 4.6 PRESENTATION',
+    html: '<article>saved page</article>',
+    studioFormat: 'classic',
+    meta: {
+      school: 'Jemareen Academy', teacherName: 'Mahenga', date: '2026-09-07', time: '08:00',
+      grade: 'Grade 4', duration: '40', subject: 'Technology Studies',
+      topic: '4.6 PRESENTATION', subtopic: '4.6.1 Basics of Presentations', format: 'classic',
+    },
+    data: {
+      schemaVersion: '3.0',
+      header: { subject: 'Technology Studies', topic: '4.6 PRESENTATION' },
+      topic: '4.6 PRESENTATION',
+      subtopic: '4.6.1 Basics of Presentations',
+      stages: [{ name: 'INTRODUCTION', teacherActivities: ['Show a slide'], learnerActivities: ['Observe'], assessmentCriteria: ['Names a slide'] }],
+    },
+  }
+
+  beforeEach(async () => {
+    const { downloadLessonPlanDocx } = await import('../../../engines/export-engine/lessonPlanToDocx')
+    const { downloadLibraryItemViaServer } = await import('../../../utils/serverLibraryDownload')
+    downloadLessonPlanDocx.mockClear()
+    downloadLibraryItemViaServer.mockClear()
+  })
+
+  it('builds the file in the app from the saved details, not the server copy', async () => {
+    mockItem.current = STUDIO_PLAN
+    const { downloadLessonPlanDocx } = await import('../../../engines/export-engine/lessonPlanToDocx')
+    const { downloadLibraryItemViaServer } = await import('../../../utils/serverLibraryDownload')
+    renderDetail()
+    fireEvent.click(await screen.findByRole('button', { name: /export .docx/i }))
+
+    await waitFor(() => expect(downloadLessonPlanDocx).toHaveBeenCalledTimes(1))
+    // The server rebuild reads neither the saved details nor the format.
+    expect(downloadLibraryItemViaServer).not.toHaveBeenCalled()
+    const [plan, , meta] = downloadLessonPlanDocx.mock.calls[0]
+    expect(plan.header).toMatchObject({
+      school: 'Jemareen Academy',
+      teacherName: 'Mahenga',
+      date: '2026-09-07',
+      time: '08:00',
+      class: 'Grade 4',
+      durationMinutes: 40,
+      subject: 'Technology Studies',
+      topic: '4.6 PRESENTATION',
+      subtopic: '4.6.1 Basics of Presentations',
+    })
+    expect(meta).toMatchObject({ teacherName: 'Mahenga', curriculumMode: 'cbc' })
+    // The saved plan itself is left as it was.
+    expect(STUDIO_PLAN.data.header).toEqual({ subject: 'Technology Studies', topic: '4.6 PRESENTATION' })
+  })
+
+  it('a plan with its own editable header still downloads from the server with that header', async () => {
+    const output = {
+      header: { school: 'Edited School', teacherName: 'Edited Name', subject: 'Science', topic: 'Heart' },
+      stages: [],
+    }
+    mockItem.current = { id: 'gen-1', tool: 'lesson_plan', title: 'Heart', output, meta: { teacherName: 'Old Name' } }
+    const { downloadLessonPlanDocx } = await import('../../../engines/export-engine/lessonPlanToDocx')
+    const { downloadLibraryItemViaServer } = await import('../../../utils/serverLibraryDownload')
+    renderDetail()
+    fireEvent.click(await screen.findByRole('button', { name: /export .docx/i }))
+
+    await waitFor(() => expect(downloadLibraryItemViaServer).toHaveBeenCalledTimes(1))
+    // The mocked server path reports "not served", so the in-app fallback runs:
+    // it must hand over the plan's own header, untouched by the saved meta.
+    await waitFor(() => expect(downloadLessonPlanDocx).toHaveBeenCalledTimes(1))
+    expect(downloadLessonPlanDocx.mock.calls[0][0].header.teacherName).toBe('Edited Name')
+    expect(downloadLessonPlanDocx.mock.calls[0][0].header.school).toBe('Edited School')
+  })
+})

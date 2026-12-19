@@ -16,6 +16,7 @@
  */
 
 import { SUBJECTS, normalizeSubject } from '../../../config/curriculum.js'
+import { lusakaDayString, lusakaParts, shiftDayKey } from '../../../shared/utils/lusakaWeek.js'
 
 const DAY_MS = 24 * 60 * 60 * 1000
 
@@ -198,3 +199,69 @@ export function practiceDestination(item, topicQuiz = null) {
   }
   return { kind: 'none', path: null, action: 'Coming soon', hint: 'Practice for this topic is coming soon' }
 }
+
+// ── Z-Study My progress (2026-12) ──────────────────────────────────────
+//
+// Days are Lusaka days and the week is the ISO week, Monday to Sunday —
+// the same seven days Home's "This week: N of 7 days" counts and every weekly
+// leaderboard resets on, so the two screens cannot disagree about a week.
+
+const WEEKDAY_SHORT = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
+const MONTH_SHORT = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
+
+/**
+ * This week, Monday to Sunday: how many things were FINISHED each day.
+ * `marks` is `[{ at: ms }]` — one per finished quiz, paper or note. A day
+ * after today is drawn but marked `future`, so the strip is a whole week.
+ */
+export function finishedThisWeek(marks, now = Date.now()) {
+  const ref = new Date(Number(now) || Date.now())
+  const today = lusakaDayString(ref)
+  const { weekday } = lusakaParts(ref)
+  const monday = shiftDayKey(today, 1 - weekday)
+  const days = WEEKDAY_SHORT.map((label, i) => {
+    const key = shiftDayKey(monday, i)
+    return { key, label, count: 0, isToday: key === today, future: key > today }
+  })
+  for (const m of Array.isArray(marks) ? marks : []) {
+    const at = Number(m?.at)
+    if (!Number.isFinite(at) || at <= 0 || at > ref.getTime()) continue
+    const hit = days.find((d) => d.key === lusakaDayString(new Date(at)))
+    if (hit) hit.count += 1
+  }
+  return days
+}
+
+/**
+ * Average score per week for the last `weeks` weeks, oldest first, for one
+ * kind of work ('quiz' or 'paper'). `scores` is `[{ kind, at, pct }]`.
+ * A week with nothing in it has `avg: null` — drawn as no bar, never as 0%.
+ * Each week is labelled by its Monday ("17 Nov"); the last is "This week".
+ */
+export function weeklyScoreAverages(scores, kind, now = Date.now(), weeks = 6) {
+  const ref = new Date(Number(now) || Date.now())
+  const today = lusakaDayString(ref)
+  const { weekday } = lusakaParts(ref)
+  const thisMonday = shiftDayKey(today, 1 - weekday)
+  const out = []
+  for (let i = weeks - 1; i >= 0; i -= 1) {
+    const start = shiftDayKey(thisMonday, -7 * i)
+    const end = shiftDayKey(start, 7)
+    const [, m, d] = start.split('-').map(Number)
+    const label = i === 0 ? 'This week' : `${d} ${MONTH_SHORT[m - 1]}`
+    out.push({ start, end, label, sum: 0, n: 0 })
+  }
+  for (const s of Array.isArray(scores) ? scores : []) {
+    if (!s || s.kind !== kind) continue
+    const pct = Number(s.pct)
+    const at = Number(s.at)
+    if (!Number.isFinite(pct) || !Number.isFinite(at) || at <= 0 || at > ref.getTime()) continue
+    const day = lusakaDayString(new Date(at))
+    const wk = out.find((w) => day >= w.start && day < w.end)
+    if (wk) { wk.sum += Math.max(0, Math.min(100, pct)); wk.n += 1 }
+  }
+  return out.map(({ start, label, sum, n }) => ({
+    start, label, count: n, avg: n > 0 ? Math.round(sum / n) : null,
+  }))
+}
+

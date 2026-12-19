@@ -130,8 +130,11 @@ vi.mock('../components/StudioShell', () => ({
 }))
 
 vi.mock('../components/wizard/LessonPlanWizard', () => ({
-  LessonPlanWizard: ({ studioState, isValid, onGenerate, onContinue, onViewCompleted, aiState, seriesState, appliedContext, appliedWeekNumber }) => (
+  LessonPlanWizard: ({ studioState, isValid, onGenerate, onContinue, onViewCompleted, aiState, seriesState, appliedContext, appliedWeekNumber, dateHint, generateLabel, generateState }) => (
     <div data-testid="studio-sidebar">
+      <span data-testid="date-hint">{dateHint ?? ''}</span>
+      <span data-testid="generate-label">{generateLabel ?? ''}</span>
+      <span data-testid="generate-action">{generateState?.action ?? ''}</span>
       <span data-testid="is-valid">{String(isValid)}</span>
       <span data-testid="curriculum-mode">{studioState.curriculumMode ?? 'null'}</span>
       <span data-testid="generation-status">{studioState.generationStatus}</span>
@@ -794,6 +797,38 @@ describe('LessonPlanStudio — CBC user prompt', () => {
   })
 })
 
+// ── Writing style sent with a page limit ──────────────────────────────────────
+// A plan with a page limit is point form. A draft or a remembered preference
+// from before the form stopped offering other styles there can still carry
+// "Simple" beside "2 pages"; the prompt must not send both instructions.
+
+describe('LessonPlanStudio — writing style in user prompt', () => {
+  beforeEach(() => {
+    vi.clearAllMocks()
+    innerCallable.mockResolvedValue({ data: { text: '{"topic":"Test","stages":[]}' } })
+  })
+
+  async function generate(formatOptions) {
+    renderStudioWithGeneration({ curriculumMode: 'cbc', formatOptions })
+    fireEvent.click(screen.getByTestId('trigger-generate'))
+    await waitFor(() => { expect(innerCallable).toHaveBeenCalled() })
+    return innerCallable.mock.calls[0][0].userPrompt
+  }
+
+  it('sends point form for a page-limited plan whatever style an older draft carries', async () => {
+    const userPrompt = await generate({ ...initialFormatOptions('2'), writingStyle: 'simple' })
+    expect(userPrompt).toContain('- Writing style: Point form')
+    expect(userPrompt).not.toContain('- Writing style: Simple')
+    expect(userPrompt).toContain('PAGE BUDGET')
+  })
+
+  it('keeps the teacher\'s own style when there is no page limit', async () => {
+    const userPrompt = await generate({ ...initialFormatOptions('none'), writingStyle: 'professional' })
+    expect(userPrompt).toContain('- Writing style: Professional')
+    expect(userPrompt).not.toContain('PAGE BUDGET')
+  })
+})
+
 // ── Class exercise flows into the user prompt ─────────────────────────────────
 
 describe('LessonPlanStudio — class exercise in user prompt', () => {
@@ -1193,6 +1228,113 @@ describe('LessonPlanStudio — local language wiring', () => {
     await waitFor(() => expect(innerCallable).toHaveBeenCalled())
     const { userPrompt } = innerCallable.mock.calls[0][0]
     expect(userPrompt).not.toMatch(/local language of instruction/)
+  })
+})
+
+// ── Today's date is filled in on a new plan ───────────────────────────────────
+// The date is required, and used to start empty on every plan. It now starts
+// on today, as a stand-in the two suggestions (Teaching Profile, weekly
+// forecast) may still replace — they know the timetable; today is the fallback.
+
+describe('LessonPlanStudio — today\'s date filled in', () => {
+  beforeEach(() => { vi.clearAllMocks() })
+  afterEach(() => {
+    useTeacherPlanContext.mockImplementation(() => ({ loading: false, suggestion: null }))
+  })
+
+  function todayIso() {
+    const d = new Date()
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+  }
+
+  const BLANK_DETAILS = {
+    grade: '', subject: '', duration: '40', medium: 'English',
+    term: '', week: '', date: '', time: '', teacherName: '', school: '',
+  }
+
+  // lessonDetails needs real React state here, so the filled-in date comes
+  // back round to the studio the way it does in the app.
+  function DateStateWrapper({ initialDate = '' }) {
+    const [lessonDetails, setDetails] = useState({ ...BLANK_DETAILS, date: initialDate })
+    mockUseStudioState.mockReturnValue(
+      makeStudioState({
+        lessonDetails,
+        setLessonDetail: (field, value) => setDetails((prev) => ({ ...prev, [field]: value })),
+        setLessonDetails: (next) => setDetails(next),
+      }),
+    )
+    return (
+      <>
+        <span data-testid="state-date">{lessonDetails.date}</span>
+        <LessonPlanStudio />
+      </>
+    )
+  }
+
+  it('fills today in on a blank plan and says so under the field', async () => {
+    render(<DateStateWrapper />)
+    await waitFor(() => expect(screen.getByTestId('state-date')).toHaveTextContent(todayIso()))
+    expect(screen.getByTestId('date-hint')).toHaveTextContent(
+      'Filled in with today. Change it if the lesson is on another day.',
+    )
+  })
+
+  it('leaves a date that is already on the form alone, and claims nothing about it', async () => {
+    const setLessonDetail = vi.fn()
+    renderStudio({ lessonDetails: { ...BLANK_DETAILS, date: '2026-08-03' }, setLessonDetail })
+    await new Promise((r) => setTimeout(r, 0))
+    expect(setLessonDetail).not.toHaveBeenCalled()
+    expect(screen.getByTestId('date-hint')).toHaveTextContent('')
+  })
+
+  it('drops the "filled in with today" line once the teacher picks another day', async () => {
+    let pick
+    function Picker() {
+      const [lessonDetails, setDetails] = useState({ ...BLANK_DETAILS })
+      pick = (date) => setDetails((prev) => ({ ...prev, date }))
+      mockUseStudioState.mockReturnValue(
+        makeStudioState({
+          lessonDetails,
+          setLessonDetail: (field, value) => setDetails((prev) => ({ ...prev, [field]: value })),
+        }),
+      )
+      return <LessonPlanStudio />
+    }
+    render(<Picker />)
+    await waitFor(() => expect(screen.getByTestId('date-hint')).not.toHaveTextContent(/^$/))
+    act(() => pick('2031-03-04'))
+    expect(screen.getByTestId('date-hint')).toHaveTextContent('')
+  })
+
+  it('lets this week\'s forecast date replace the stand-in, but never a date the teacher chose', async () => {
+    useTeacherPlanContext.mockImplementation(() => ({
+      loading: false,
+      suggestion: { grade: 'Grade 4', subject: 'Grade4 Math', topic: '', subtopic: '', date: '2026-08-04', weekNumber: 11 },
+    }))
+    const setLessonDetails = vi.fn()
+    renderStudio({ setLessonDetails })
+    await waitFor(() => expect(setLessonDetails).toHaveBeenCalled())
+    const updater = setLessonDetails.mock.calls
+      .map(([arg]) => arg)
+      .find((arg) => typeof arg === 'function' && arg({ ...BLANK_DETAILS }).grade === 'Grade 4')
+    expect(updater).toBeTruthy()
+    // Still the untouched "today" stand-in → the forecast's teaching day wins.
+    expect(updater({ ...BLANK_DETAILS, date: todayIso() }).date).toBe('2026-08-04')
+    // Blank (e.g. the stand-in never landed) → same.
+    expect(updater({ ...BLANK_DETAILS }).date).toBe('2026-08-04')
+    // A day the teacher picked themselves is theirs.
+    expect(updater({ ...BLANK_DETAILS, date: '2031-03-04' }).date).toBe('2031-03-04')
+  })
+})
+
+// ── The Generate button's label is fixed ──────────────────────────────────────
+
+describe('LessonPlanStudio — Generate label', () => {
+  it('does not hand the wizard a changing label; it hands over what the click will do', () => {
+    renderStudio()
+    // No label prop → the wizard's own fixed "Generate lesson plan".
+    expect(screen.getByTestId('generate-label')).toHaveTextContent('')
+    expect(screen.getByTestId('generate-action')).toHaveTextContent('generate')
   })
 })
 

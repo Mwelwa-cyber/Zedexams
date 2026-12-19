@@ -742,6 +742,152 @@ console.log('\nAn early-years paper reaches Word big, round and lettered a / b')
   assert(ece.doc.includes('Can do'), 'oral item: the teacher tick line reaches Word')
 }
 
+console.log('\nHeader designs (paperHeaderDesign.js) — the current header is untouched; A, B and D reach Word')
+// The preview and the print window draw designs A, B and D from one shared
+// tree; Word builds its own paragraphs and tables from the same block. These
+// check that each design packs into a well-formed .docx, puts the right things
+// in the header part, and that a paper which never chose a design is unchanged.
+{
+  const paper = {
+    schoolName: 'Kabulonga Primary', motto: 'Learn and serve', subject: 'Integrated Science', grade: '4',
+    assessmentType: 'end_of_term', term: '1', year: 2026, duration: 60,
+    showNameField: true, showDateField: true, showClassField: true, showMarksField: true,
+  }
+  const qs = [{ id: 'q1', order: 1, type: 'short_answer', text: 'Name a planet.', marks: 5 }]
+  const pack = async (extra = {}) => {
+    const built = await buildDocxDocument({ ...paper, ...extra }, qs, { mode: 'paper' })
+    const files = unzipSync(new Uint8Array(await Packer.toBuffer(built)))
+    const header = Object.keys(files)
+      .filter((k) => /word\/header\d+\.xml$/.test(k))
+      .map((k) => strFromU8(files[k]))
+      .join('\n')
+    return { header, body: strFromU8(files['word/document.xml']), media: Object.keys(files).filter((k) => k.startsWith('word/media/')) }
+  }
+
+  // Counted, not just looked for: the body may already hold tables of its own.
+  const tables = (xml) => (xml.match(/<w:tbl>/g) || []).length
+
+  const plain = await pack()
+  const current = await pack({ headerStyle: { design: 'current', accent: 'navy', titleAlign: 'left' } })
+  assert(current.header === plain.header && current.body === plain.body,
+    'design "current" packs exactly what a paper with no headerStyle packs')
+  assert(!plain.header.includes('<w:tbl>'), 'the current header is paragraphs only, as before')
+
+  const classic = await pack({ headerStyle: { design: 'classic', accent: 'maroon' } })
+  assert(classic.header.includes('KABULONGA PRIMARY') && classic.header.includes('GRADE 4'), 'A: school name and title are in the header part')
+  assert(classic.header.includes('w:val="double"') && classic.header.includes('w:color="7A1F2B"'), 'A: double rules in the chosen line colour')
+  assert(classic.header.includes('INTEGRATED SCIENCE') && classic.header.includes('Learn and serve'), 'A: subject and motto are printed')
+  assert(classic.body === plain.body, 'A: the name line is the standard one')
+  const classicLeft = await pack({ headerStyle: { design: 'classic', titleAlign: 'left' } })
+  assert(!classicLeft.header.includes('<w:jc w:val="center"/>') && classic.header.includes('<w:jc w:val="center"/>'),
+    'A: title position Left / Centre reaches Word')
+
+  const badge = await pack({ headerStyle: { design: 'badge', accent: 'navy' } })
+  assert(badge.header.includes('KABULONGA PRIMARY') && badge.header.includes('TIME: 60 MINUTES'), 'B: school name and the time line are in the header')
+  assert(badge.header.includes('w:color="1F3A5F"'), 'B: the rule takes the chosen line colour')
+  assert(tables(badge.header) === 1, 'B: the title and the time share one ruled row, the time in its own right-hand cell')
+  const badgeNoTime = await pack({ headerStyle: { design: 'badge' }, duration: '' })
+  assert(tables(badgeNoTime.header) === 0 && !badgeNoTime.header.includes('TIME:'), 'B with no duration: no time, and no table is needed')
+  // Column widths are a real grid, not equal shares: the boxed row gives the
+  // name the widest cell.
+  const grid = [...badge.body.matchAll(/<w:gridCol w:w="(\d+)"\/>/g)].map((m) => Number(m[1]))
+  assert(grid.length === 4 && grid[0] > grid[1] && grid[0] > grid[2] && grid[0] > grid[3], 'B: the name cell is the widest of the four')
+  assert(tables(badge.body) === tables(plain.body) + 1 && badge.body.includes('Name:') && badge.body.includes('Class:') && badge.body.includes('Date:'),
+    'B: the name line is one boxed row')
+  assert(/Total marks:\s+\/ 5/.test(badge.body), 'B: the boxed row carries the paper total')
+  assert(!badge.body.includes('TOTAL MARKS: _________'), 'B: the standard marks line is not printed as well')
+  const badgeBare = await pack({ headerStyle: { design: 'badge' }, showNameField: false, showDateField: false, showClassField: false, showMarksField: false })
+  assert(!badgeBare.body.includes('Name:') && !badgeBare.body.includes('Total marks'), 'B with every field off: no name line at all')
+
+  const bold = await pack({ headerStyle: { design: 'bold' } })
+  assert(bold.header.includes('Integrated Science'), 'D: the subject prints as typed, as the big title')
+  assert(bold.header.includes('<w:tbl>') && bold.header.includes('TOTAL MARKS') && bold.header.includes('/ 5'), 'D: a marks box sits in the header with the paper total')
+  assert(bold.header.includes('60 MINUTES'), 'D: the time is on the details line')
+  assert(bold.body.includes('Name:') && tables(bold.body) === tables(plain.body) && !/TOTAL MARKS/i.test(bold.body),
+    'D: the name line is ruled, with no second marks line')
+  const boldNoMarks = await pack({ headerStyle: { design: 'bold' }, showMarksField: false })
+  assert(!boldNoMarks.header.includes('<w:tbl>') && !/TOTAL MARKS/i.test(boldNoMarks.header), 'D without a marks field: no marks box')
+
+  // The badge: drawn by every design when the paper has one, and left off when
+  // the header setting says so — the stored URL is not what decides.
+  clearImageBytesCache()
+  globalThis.fetch = async () => ({ ok: true, arrayBuffer: async () => PNG_1x1.buffer.slice(0) })
+  try {
+    for (const id of ['classic', 'badge', 'bold']) {
+      const withBadge = await pack({ schoolLogoUrl: 'https://example.com/logo.png', headerStyle: { design: id } })
+      assert(withBadge.media.length > 0 && withBadge.header.includes('blip'), `${id}: the school badge is embedded in the header`)
+    }
+    const off = await pack({ schoolLogoUrl: 'https://example.com/logo.png', headerStyle: { design: 'badge', showBadge: false } })
+    assert(off.media.length === 0 && !off.header.includes('blip'), 'showBadge: false leaves the badge out of Word')
+    const offCurrent = await pack({ schoolLogoUrl: 'https://example.com/logo.png', headerStyle: { showBadge: false } })
+    assert(offCurrent.media.length === 0, 'showBadge: false also applies to the current header')
+  } finally {
+    globalThis.fetch = realFetch
+    clearImageBytesCache()
+  }
+}
+
+console.log('\nCover pages (paperCoverDesign.js) — a full first sheet in Word, then a page break')
+{
+  const paper = {
+    schoolName: 'Kabulonga Primary', motto: 'Learn and serve', subject: 'Integrated Science', grade: '4',
+    assessmentType: 'end_of_term', term: '1', year: 2026, duration: 60,
+    showNameField: true, showDateField: true, showClassField: true, showMarksField: true,
+    coverInstructions: 'Answer all the questions.\nUse a pen.',
+    parts: [{ id: 'pA', order: 0, title: 'Section A' }],
+  }
+  const qs = [{ id: 'q1', order: 1, partId: 'pA', type: 'short_answer', text: 'Name a planet.', marks: 5 }]
+  const pack = async (extra = {}, mode = 'paper') => {
+    const built = await buildDocxDocument({ ...paper, ...extra }, qs, { mode })
+    const files = unzipSync(new Uint8Array(await Packer.toBuffer(built)))
+    const header = Object.keys(files)
+      .filter((k) => /word\/header\d+\.xml$/.test(k))
+      .map((k) => strFromU8(files[k]))
+      .join('\n')
+    return { header, body: strFromU8(files['word/document.xml']), media: Object.keys(files).filter((k) => k.startsWith('word/media/')) }
+  }
+  const PAGE_BREAK = '<w:br w:type="page"/>'
+
+  const plain = await pack()
+  const headerOnly = await pack({ firstPage: { kind: 'header', cover: 'bold' } })
+  assert(headerOnly.header === plain.header && headerOnly.body === plain.body, 'first page "header" packs exactly what no choice packs')
+  assert(!plain.body.includes(PAGE_BREAK), 'a paper with no cover and no page breaks has none in Word')
+
+  for (const cover of ['classic', 'framed', 'bold', 'banner', 'sidebar']) {
+    const out = await pack({ firstPage: { kind: 'cover', cover } })
+    assert(out.body.includes('KABULONGA PRIMARY') && !out.header.includes('KABULONGA PRIMARY'),
+      `${cover}: the school name is on the cover, in the body, not in a Word header`)
+    assert(/INTEGRATED SCIENCE|Integrated Science/.test(out.body) && out.body.includes('END OF TERM 1 TEST'), `${cover}: subject and test line`)
+    assert(out.body.includes('Answer all the questions.') && out.body.includes('Use a pen.'), `${cover}: the paper\'s own instructions`)
+    assert((out.body.match(/<w:br w:type="page"\/>/g) || []).length === 1, `${cover}: one page break, after the cover`)
+    assert(out.body.indexOf(PAGE_BREAK) < out.body.indexOf('Name a planet.'), `${cover}: the questions start after the break`)
+    assert(!out.body.includes('TOTAL MARKS: _________'), `${cover}: the standard marks line is not printed as well`)
+  }
+
+  const bold = await pack({ firstPage: { kind: 'cover', cover: 'bold' } })
+  assert(bold.body.includes('FOR THE TEACHER') && bold.body.includes('Section A') && bold.body.includes('/ 5'), 'C: the teacher\'s marks table has the section and the total')
+  const banner = await pack({ firstPage: { kind: 'cover', cover: 'banner' } })
+  assert(banner.body.includes('SCORE') && banner.body.includes('TOTAL MARKS'), 'D: the three boxes for time, total marks and score')
+  const sidebar = await pack({ firstPage: { kind: 'cover', cover: 'sidebar' }, headerStyle: { accent: 'navy' } })
+  assert(sidebar.body.includes('This paper has 1 question.') && sidebar.body.includes('w:color="1F3A5F"'), 'E: the question count, and lines in the chosen colour')
+
+  // The marking key keeps the ordinary Word header and gets no cover.
+  const scheme = await pack({ firstPage: { kind: 'cover', cover: 'classic' } }, 'scheme')
+  assert(scheme.header.includes('KABULONGA PRIMARY') && !scheme.body.includes(PAGE_BREAK), 'the marking key keeps its header and has no cover page')
+
+  clearImageBytesCache()
+  globalThis.fetch = async () => ({ ok: true, arrayBuffer: async () => PNG_1x1.buffer.slice(0) })
+  try {
+    const withBadge = await pack({ schoolLogoUrl: 'https://example.com/logo.png', firstPage: { kind: 'cover', cover: 'banner' } })
+    assert(withBadge.media.length > 0 && withBadge.body.includes('blip'), 'a cover embeds the school badge in the body')
+    const off = await pack({ schoolLogoUrl: 'https://example.com/logo.png', firstPage: { kind: 'cover', cover: 'banner' }, headerStyle: { showBadge: false } })
+    assert(off.media.length === 0, 'showBadge: false leaves the badge off the cover')
+  } finally {
+    globalThis.fetch = realFetch
+    clearImageBytesCache()
+  }
+}
+
 if (failures > 0) {
   console.error(`\n${failures} assertion(s) failed.`)
   process.exit(1)

@@ -8,6 +8,7 @@
 
 const {
   ROSTER_HEADERS,
+  buildRosterCsv,
   GENDERS,
   ROSTER_STATUSES,
   buildRosterCsvTemplate,
@@ -275,6 +276,34 @@ test('empty / non-array inputs never throw', () => {
   eq(partitionNewRosterEntries([], []).fresh.length, 0)
   eq(partitionNewRosterEntries(undefined, undefined).duplicates, 0)
   eq(partitionNewRosterEntries([{ fullName: 'A' }]).fresh.length, 1)
+})
+
+// ── downloading the list ─────────────────────────────────────────
+
+console.log('\ndownload list')
+
+test('a downloaded list reads back in as the same learners', () => {
+  const csv = buildRosterCsv([
+    { learnerNumber: '1', admissionNumber: 'ADM-001', fullName: 'Bwalya Banda', gender: 'F', parentPhone: '0977410223', admissionDate: '2027-01-11', status: 'active' },
+    { learnerNumber: '2', admissionNumber: '', fullName: 'Tembo, Kondwani', gender: 'M', parentPhone: '', admissionDate: '', status: 'transferred' },
+  ])
+  eq(csv.split('\n')[0], ROSTER_HEADERS.join(','))
+  assert(csv.includes('"Tembo, Kondwani"'), 'a comma in a name is quoted')
+  const parsed = parseRosterText(csv)
+  eq(parsed.headerDetected, true)
+  eq(parsed.rows.length, 2)
+  eq(parsed.rows[0].entry.fullName, 'Bwalya Banda')
+  eq(parsed.rows[0].entry.admissionNumber, 'ADM-001')
+  eq(parsed.rows[0].entry.gender, 'F')
+  eq(parsed.rows[0].entry.admissionDate, '2027-01-11')
+  eq(parsed.rows[1].entry.fullName, 'Tembo, Kondwani')
+  eq(parsed.rows[1].entry.status, 'transferred')
+})
+
+test('a learner with no list number gets their place in the list, and empty input still has headings', () => {
+  const csv = buildRosterCsv([{ fullName: 'A B' }, { fullName: 'C D' }])
+  eq(csv.split('\n')[2].split(',')[0], '2')
+  eq(buildRosterCsv(undefined), ROSTER_HEADERS.join(',') + '\n')
 })
 
 // ── summary ──────────────────────────────────────────────────────

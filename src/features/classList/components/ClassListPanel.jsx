@@ -64,7 +64,8 @@ function PasteNamesDialog({ onClose, onParsed }) {
           <Button type="button" variant="ghost" onClick={onClose}>Cancel</Button>
         </div>
       )}>
-      <h2 id="paste-names-title" className="theme-text font-display font-black text-lg">Paste names</h2>
+      <div className="px-5 pt-5 pb-5 sm:px-6">
+      <h2 id="paste-names-title" className="theme-text font-display font-black text-lg pr-10">Paste names</h2>
       <p className="theme-text-muted text-sm mt-1">
         One learner per line. Numbering is understood and stripped, and columns copied from
         Excel come through as separate fields.
@@ -84,6 +85,7 @@ function PasteNamesDialog({ onClose, onParsed }) {
           {parsed.headerDetected ? ' · column headings recognised' : ''}
         </p>
       )}
+      </div>
     </ResponsiveModal>
   )
 }
@@ -125,7 +127,8 @@ function ImportFileDialog({ onClose, onParsed, onNeedsCapture }) {
 
   return (
     <ResponsiveModal onClose={onClose} labelledBy="import-file-title">
-      <h2 id="import-file-title" className="theme-text font-display font-black text-lg">Import a file</h2>
+      <div className="px-5 pt-5 pb-5 sm:px-6">
+      <h2 id="import-file-title" className="theme-text font-display font-black text-lg pr-10">Import a file</h2>
       <p className="theme-text-muted text-sm mt-1">
         Excel, CSV, or a Word table saved as CSV. A photograph or PDF of a written list
         goes to the scanner instead.
@@ -153,6 +156,7 @@ function ImportFileDialog({ onClose, onParsed, onNeedsCapture }) {
         Columns: No., Admission number, Full name, Gender, Parent phone, Admission date.
         Any order, and extra columns are ignored.
       </p>
+      </div>
     </ResponsiveModal>
   )
 }

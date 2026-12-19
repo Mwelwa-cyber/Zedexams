@@ -1114,7 +1114,7 @@ export function QuestionBlock({ section, sectionIndex, parts, questionNumbers, q
       <ConfirmDialog
         open={confirmDeleteOpen}
         title={`Delete question ${questionNumber}?`}
-        message="The question and everything on it — options, answer, marks and any figure — are removed from this paper. You can undo this with Ctrl+Z."
+        message="The question and everything on it — options, answer, marks and any figure — are removed from this paper. You can bring it back with Undo, at the top of the Build tab."
         confirmLabel="Delete"
         variant="danger"
         onConfirm={() => { setConfirmDeleteOpen(false); onRemoveSection(sectionIndex) }}

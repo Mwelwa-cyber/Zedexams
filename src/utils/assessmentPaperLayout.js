@@ -22,6 +22,10 @@ import { seedBandForLevel } from './assessmentBandService.js'
 import { minFigureMm, mmToPx } from './figureSizing.js'
 import { assessmentTypeLabel, paperGradeLabel } from '../shared/utils/paperTaxonomy.js'
 import { paperLevelHeading, resolveLearnerFields } from './paperMetadata.js'
+import {
+  normalizeHeaderStyle, resolveHeaderDesign, designDrawsLearnerFields, headerAccentHex,
+} from './paperHeaderDesign.js'
+import { resolveCoverDesign, coverInstructionLines, titleWithoutLevel } from './paperCoverDesign.js'
 import { figureMentionWarnings } from './paperFigureMentions.js'
 import { resolveConfiguredChoiceCount, paperChoiceSettings } from './mcqChoices.js'
 import { computeMarksModel, resolveQuestionMarks, showMarksFor } from './paperMarksModel.js'
@@ -412,6 +416,175 @@ export function computeSmartWarnings(assessment, questions = []) {
 }
 
 /**
+ * The two blocks at the top of page 1: the header and the learner-info row.
+ *
+ * Split out of `buildPaperLayout` so the studio's header-design chooser can
+ * draw a design's thumbnail from the paper's real details without building the
+ * whole paper once per design. `buildPaperLayout` calls this too, so the
+ * chooser and the paper cannot disagree about what a design looks like.
+ *
+ * @param {object} assessment the saved-or-in-progress paper
+ * @param {object} opts       {mode, totalMarks} — the total comes from the
+ *                            marks model, which only the caller has
+ * @returns {[object, object]} [header block, learnerFields block]
+ */
+export function buildPaperHeadBlocks(assessment = {}, { mode = 'paper', totalMarks = 0 } = {}) {
+  // 1. Header — school identity from Teacher Settings → My School rides on
+  // the saved paper (applySchoolProfileDefaults seeds it onto fresh papers).
+  // All optional: blank fields simply don't render a line.
+  //
+  // The header DESIGN (paperHeaderDesign.js) rides on the block only when the
+  // paper chose one. A paper that never did carries no `design` key, so all
+  // three renderers draw the header exactly as they did before designs existed.
+  const headerStyle = normalizeHeaderStyle(assessment.headerStyle)
+  const headerDesign = resolveHeaderDesign(headerStyle)
+  const learnerFields = resolveLearnerFields(assessment)
+  const headerBlock = {
+    kind: 'header',
+    schoolName: String(assessment.schoolName || '').trim(),
+    // "Remove the badge from this paper" is a header setting, not a deleted
+    // URL: the school's badge stays on the paper's record and comes back when
+    // the setting is switched on again.
+    schoolLogoUrl: headerStyle.showBadge ? String(assessment.schoolLogoUrl || '').trim() : '',
+    motto: String(assessment.motto || '').trim(),
+    address: String(assessment.address || '').trim(),
+    emisNumber: String(assessment.emisNumber || '').trim(),
+    title: buildPaperTitle(assessment),
+    subject: String(assessment.subject || '').trim().toUpperCase(),
+    paperName: String(assessment.paperName || '').trim().toUpperCase(),
+    mode,
+  }
+  if (headerDesign) {
+    headerBlock.design = {
+      ...headerDesign,
+      // Design D prints the subject as a large title in the case it was typed.
+      subjectLabel: String(assessment.subject || '').trim(),
+      durationMinutes: Number(assessment.duration) > 0 ? Number(assessment.duration) : 0,
+      // Design D moves the marks out of the name line into a box beside the
+      // title — only when the paper shows a marks field at all.
+      marksBox: headerDesign.id === 'bold' && learnerFields.marks.show
+        ? { label: learnerFields.marks.label, total: totalMarks }
+        : null,
+    }
+  }
+
+  // 2. Learner info row + marks line
+  //
+  // The labels are resolved (§9): a paper can say "Candidate's Name" on a mock
+  // examination and "Pupil's Name" on a Grade 3 test, and all three renderers
+  // print the same words because they read them off the block rather than each
+  // hard-coding "Name".
+  const nameFieldsConfig = {
+    name: learnerFields.name.show,
+    date: learnerFields.date.show,
+    classField: learnerFields.classField.show,
+    marks: learnerFields.marks.show,
+    labels: {
+      name: learnerFields.name.label,
+      date: learnerFields.date.label,
+      classField: learnerFields.classField.label,
+      marks: learnerFields.marks.label,
+    },
+    className: assessment.className,
+    assessmentDate: assessment.assessmentDate,
+    duration: assessment.duration,
+    // The paper's total, from the marks model — the same number the section
+    // headings, the marking key and the Save button read (§4).
+    totalMarks,
+  }
+  const learnerBlock = { kind: 'learnerFields', ...nameFieldsConfig }
+  // Designs B and D draw the name line their own way (a boxed row; ruled lines
+  // with the marks in the header's box). Which fields show is still the
+  // paper's own setting above — the design only changes how they are drawn.
+  if (headerDesign && designDrawsLearnerFields(headerDesign.id)) {
+    learnerBlock.design = { id: headerDesign.id, accent: headerDesign.accent }
+  }
+  return [headerBlock, learnerBlock]
+}
+
+/**
+ * What a cover reads off the REST of the paper: its sections with their marks
+ * (cover C's table for the teacher) and how many questions it has (cover E's
+ * foot line). Taken from the blocks the paper already built, so a cover can
+ * never count differently from the pages behind it. Exported for the studio's
+ * first-page chooser, which draws its thumbnails from the same facts.
+ */
+export function paperCoverFacts(blocks = []) {
+  const list = Array.isArray(blocks) ? blocks : []
+  return {
+    sections: list
+      .filter((b) => b && b.kind === 'sectionHeader' && b.letter)
+      .map((b) => ({ label: `Section ${b.letter}`, marks: b.marks })),
+    questionCount: list.filter((b) => b && b.kind === 'question').length,
+  }
+}
+
+/**
+ * The General instructions as text that still has its line breaks.
+ *
+ * The field is a plain textarea, and on a cover one line of it is one numbered
+ * instruction — so the usual `plain()`, which collapses every run of whitespace
+ * to a space, would glue them into one. Anything that is not plain typed text
+ * (rich-text JSON, legacy HTML) still goes through the extractor.
+ */
+function instructionTextWithLines(value) {
+  if (typeof value === 'string' && !/^\s*[{[]/.test(value) && !/<[a-z][^>]*>/i.test(value)) return value
+  return String(richTextToPlainText(value) || '')
+}
+
+/**
+ * The cover page of a paper whose first page is a cover.
+ *
+ * One block that carries everything the cover prints — the school, the title
+ * cut into its level and its test line, the totals, which name lines show and
+ * what they are called, the teacher's instructions as separate lines — so the
+ * preview, the print window and Word draw the same sheet. Exported for the
+ * studio's first-page chooser, which draws each cover's thumbnail from it.
+ *
+ * @param {object} assessment the saved-or-in-progress paper
+ * @param {object} opts {design, mode, totalMarks, sections, questionCount, minHeightMm}
+ */
+export function buildPaperCoverBlock(assessment = {}, {
+  design, mode = 'paper', totalMarks = 0, sections = [], questionCount = 0, minHeightMm = 0,
+} = {}) {
+  const headerStyle = normalizeHeaderStyle(assessment.headerStyle)
+  const learnerFields = resolveLearnerFields(assessment)
+  const title = buildPaperTitle(assessment)
+  const levelHeading = paperLevelHeading(assessment.grade, assessment.gradeNumberStyle)
+  const fields = []
+  if (learnerFields.name.show) fields.push({ key: 'name', label: learnerFields.name.label })
+  if (learnerFields.classField.show) fields.push({ key: 'classField', label: learnerFields.classField.label })
+  if (learnerFields.date.show) fields.push({ key: 'date', label: learnerFields.date.label })
+  return {
+    kind: 'cover',
+    design,
+    // The line colour and the badge switch are the header's settings, shared.
+    accent: headerAccentHex(headerStyle.accent),
+    schoolName: String(assessment.schoolName || '').trim(),
+    schoolLogoUrl: headerStyle.showBadge ? String(assessment.schoolLogoUrl || '').trim() : '',
+    motto: String(assessment.motto || '').trim(),
+    title,
+    levelHeading,
+    levelLabel: String(paperGradeLabel(assessment.grade) || '').trim(),
+    testLine: titleWithoutLevel(title, levelHeading),
+    subject: String(assessment.subject || '').trim().toUpperCase(),
+    subjectLabel: String(assessment.subject || '').trim(),
+    paperName: String(assessment.paperName || '').trim().toUpperCase(),
+    durationMinutes: Number(assessment.duration) > 0 ? Number(assessment.duration) : 0,
+    totalMarks,
+    showMarks: learnerFields.marks.show,
+    fields,
+    // Split BEFORE whitespace is collapsed: one line of the field is one
+    // numbered instruction on the cover.
+    instructions: coverInstructionLines(cleanCoverInstructions(instructionTextWithLines(assessment.coverInstructions))),
+    sections: (Array.isArray(sections) ? sections : []).map((s) => ({ label: String(s.label || ''), marks: s.marks })),
+    questionCount: Number(questionCount) || 0,
+    minHeightMm: Number(minHeightMm) || 0,
+    mode,
+  }
+}
+
+/**
  * Build the rendering blocks. This is the single source of truth used by:
  *  - The studio's Preview view (React JSX renderer)
  *  - The PDF export (HTML / window.print)
@@ -461,57 +634,26 @@ export function buildPaperLayout(assessment = {}, questions = [], { mode = 'pape
 
   const blocks = []
 
-  // 1. Header — school identity from Teacher Settings → My School rides on
-  // the saved paper (applySchoolProfileDefaults seeds it onto fresh papers).
-  // All optional: blank fields simply don't render a line.
-  blocks.push({
-    kind: 'header',
-    schoolName: String(assessment.schoolName || '').trim(),
-    schoolLogoUrl: String(assessment.schoolLogoUrl || '').trim(),
-    motto: String(assessment.motto || '').trim(),
-    address: String(assessment.address || '').trim(),
-    emisNumber: String(assessment.emisNumber || '').trim(),
-    title: buildPaperTitle(assessment),
-    subject: String(assessment.subject || '').trim().toUpperCase(),
-    paperName: String(assessment.paperName || '').trim().toUpperCase(),
-    mode,
-  })
+  // A paper whose first page is a COVER (paperCoverDesign.js) gets one `cover`
+  // block where the header, the learner-info row and the instructions would
+  // have been — the cover prints all three. It is built last, once the sections
+  // and the question count are known, and put at the front (see the end of this
+  // function). Never on the marking key, which keeps its ordinary header.
+  const coverDesign = resolveCoverDesign(assessment.firstPage, mode)
 
-  // 2. Learner info row + marks line
-  //
-  // The labels are resolved (§9): a paper can say "Candidate's Name" on a mock
-  // examination and "Pupil's Name" on a Grade 3 test, and all three renderers
-  // print the same words because they read them off the block rather than each
-  // hard-coding "Name".
-  const learnerFields = resolveLearnerFields(assessment)
-  const nameFieldsConfig = {
-    name: learnerFields.name.show,
-    date: learnerFields.date.show,
-    classField: learnerFields.classField.show,
-    marks: learnerFields.marks.show,
-    labels: {
-      name: learnerFields.name.label,
-      date: learnerFields.date.label,
-      classField: learnerFields.classField.label,
-      marks: learnerFields.marks.label,
-    },
-    className: assessment.className,
-    assessmentDate: assessment.assessmentDate,
-    duration: assessment.duration,
-    // The paper's total, from the marks model — the same number the section
-    // headings, the marking key and the Save button read (§4).
-    totalMarks: ctx.marks.totalMarks,
-  }
-  blocks.push({ kind: 'learnerFields', ...nameFieldsConfig })
+  if (!coverDesign) {
+    // 1 + 2. The header and the learner-info row (buildPaperHeadBlocks, above).
+    blocks.push(...buildPaperHeadBlocks(assessment, { mode, totalMarks: ctx.marks.totalMarks }))
 
-  // 3. Instructions
-  const instructions = cleanCoverInstructions(plain(assessment.coverInstructions))
-  if (instructions || includeAnswers) {
-    blocks.push({
-      kind: 'instructions',
-      text: instructions,
-      isMarkingKey: includeAnswers,
-    })
+    // 3. Instructions
+    const instructions = cleanCoverInstructions(plain(assessment.coverInstructions))
+    if (instructions || includeAnswers) {
+      blocks.push({
+        kind: 'instructions',
+        text: instructions,
+        isMarkingKey: includeAnswers,
+      })
+    }
   }
 
   // 4. Build passage map for inlining
@@ -655,6 +797,17 @@ export function buildPaperLayout(assessment = {}, questions = [], { mode = 'pape
     blocks.push({ kind: 'schoolFooter', text: String(assessment.footerText).trim() })
   }
 
+  if (coverDesign) {
+    blocks.unshift(buildPaperCoverBlock(assessment, {
+      design: coverDesign,
+      mode,
+      totalMarks: ctx.marks.totalMarks,
+      ...paperCoverFacts(blocks),
+      // A little under the page's content height, so the cover fills its
+      // sheet without ever being a hair too tall for it.
+      minHeightMm: Math.max(0, Math.floor((ctx.layout?.content?.heightMm || 0) - 6)),
+    }))
+  }
   return blocks
 }
 

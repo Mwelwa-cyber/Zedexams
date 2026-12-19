@@ -62,6 +62,26 @@ export function buildRosterCsvTemplate() {
   return [ROSTER_HEADERS, ...TEMPLATE_EXAMPLE_ROWS].map(encodeCsvRow).join('\n') + '\n'
 }
 
+/**
+ * The class list as a CSV a teacher can keep, print or open in Excel.
+ *
+ * Same columns, in the same order, as the template above — so a downloaded
+ * list can be edited and imported straight back without re-mapping anything.
+ * Learners are written in the order given; the caller decides the order.
+ */
+export function buildRosterCsv(learners) {
+  const rows = (Array.isArray(learners) ? learners : []).map((l, i) => [
+    l?.learnerNumber || String(i + 1),
+    l?.admissionNumber || '',
+    l?.fullName || '',
+    l?.gender || '',
+    l?.parentPhone || '',
+    l?.admissionDate || '',
+    l?.status || 'active',
+  ])
+  return [ROSTER_HEADERS, ...rows].map(encodeCsvRow).join('\n') + '\n'
+}
+
 // ── Field normalisers ────────────────────────────────────────────
 
 export const GENDERS = ['M', 'F', 'other']

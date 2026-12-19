@@ -53,10 +53,11 @@ import { resolveLearnerCalendar } from '../../../utils/learnerCalendar'
 import { SUBJECTS, SUBJECT_MAP, getGradeSubjects, normalizeSubject } from '../../../config/curriculum'
 import {
   resolveActiveTerm, calendarTermInputs, normalizeTerm, pickLearningResume, noteHasReadableContent, pickStartHere, buildHolidayRevision,
-  buildRecentActivity, extractWeakTopics,
+  buildRecentActivity, extractWeakTopics, extractStrongTopics,
 } from '../lib/learnerHomeCore'
 import { computeSubjectProgress } from '../lib/subjectProgressCore'
 import { weakTopicPractice } from '../lib/weakTopicPractice'
+import { doneToday, studyDaysThisWeek } from '../lib/zStudyHomeCore'
 import {
   preferredTermKey, readJson, writeJson, readQuizSessions,
 } from '../lib/learnerLocal'
@@ -322,8 +323,25 @@ export default function useLearnerDashboard({ extras = false } = {}) {
       })
 
       // ── Guardian Zone extras (opt-in; no extra reads) ──────────
+      // ── Z-Study Home: what was studied today and this week ────
+      // From the two lists already loaded above — no extra reads. A past
+      // paper's quiz result carries the paper's `quizType`, which is the
+      // only thing that tells it apart from any other quiz.
+      const studyMarks = [
+        ...results.map((r) => ({
+          kind: r.quizType === 'past_paper' ? 'paper' : 'quiz',
+          at: tsToMs(r.completedAt || r.createdAt),
+        })),
+        ...noteProgress.map((np) => ({
+          kind: 'note',
+          at: tsToMs(np.completedAt || np.lastOpenedAt || np.updatedAt),
+        })),
+      ]
+      const studyNow = new Date()
+
       let recentActivity = null
       let weakTopics = null
+      let progressExtras = null
       if (extras) {
         const activityItems = []
         for (const r of results) {
@@ -357,6 +375,33 @@ export default function useLearnerDashboard({ extras = false } = {}) {
         }
         recentActivity = buildRecentActivity(activityItems, { limit: 6 })
         weakTopics = weakTopicRows
+        // ── Z-Study My progress (no extra reads) ──────────────────
+        // finishedMarks: what the learner finished (a quiz or paper result,
+        // or a note marked completed). A note only opened is not finished.
+        // scoreMarks: each result's score, for the weekly score chart.
+        progressExtras = {
+          finishedMarks: [
+            ...results.map((r) => ({
+              kind: r.quizType === 'past_paper' ? 'paper' : 'quiz',
+              at: tsToMs(r.completedAt || r.createdAt),
+            })),
+            ...noteProgress
+              .filter((np) => np.status === 'completed')
+              .map((np) => ({ kind: 'note', at: tsToMs(np.completedAt || np.updatedAt) })),
+          ],
+          scoreMarks: results
+            .filter((r) => Number.isFinite(Number(r.percentage)))
+            .map((r) => ({
+              kind: r.quizType === 'past_paper' ? 'paper' : 'quiz',
+              at: tsToMs(r.completedAt || r.createdAt),
+              pct: Number(r.percentage),
+            })),
+          strongTopics: extractStrongTopics(results).map((t) => ({
+            ...t,
+            subjectLabel: normalizeSubject(t.subject),
+          })),
+          bestStreak: Math.max(0, Number(stats?.longestStreak) || 0),
+        }
       }
 
       setState({
@@ -368,8 +413,22 @@ export default function useLearnerDashboard({ extras = false } = {}) {
           learningResume,
           startHere,
           holidayRevision,
+          // Today's plan ticks and the greeting card's numbers (zStudyHomeCore).
+          studyToday: doneToday(studyMarks, studyNow),
+          studyDaysThisWeek: studyDaysThisWeek(studyMarks, studyNow),
+          // The weakest topic, for Today's plan's practise row. Null when the
+          // learner has not answered enough questions on any topic yet.
+          planWeakTopic: weakTopicRows[0]
+            ? {
+              topic: weakTopicRows[0].topic,
+              subjectLabel: weakTopicRows[0].subjectLabel,
+              displayTopic: weakTopicRows[0].practice?.displayTopic ?? null,
+              untagged: Boolean(weakTopicRows[0].practice?.untagged),
+            }
+            : null,
           recentActivity,
           weakTopics,
+          progress: progressExtras,
           todaysExams: { exams: todaysExams, locks },
           subjects,
           // The streak as it stands TODAY: a stored count the learner let

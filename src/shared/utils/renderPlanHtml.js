@@ -639,7 +639,7 @@ function renderClassic(data, meta, fmt) {
     ${renderFieldLines(data, meta, fmt)}${lessonDiagramHtml(data)}
     <div class="progression-title">LESSON PROGRESSION</div>
     <table class="lp-table official-table" border="1" style="border-collapse:collapse;border:1px solid #000;width:100%;table-layout:fixed">
-      <thead><tr><th style="width:${w.stage}%;${OFFICIAL_TH}">STAGES</th><th style="width:${w.teacher}%;${OFFICIAL_TH}">TEACHER'S ACTIVITIES</th><th style="width:${w.learner}%;${OFFICIAL_TH}">LEARNERS' ACTIVITIES</th><th style="width:${w.assessment}%;${OFFICIAL_TH}">ASSESSMENT</th></tr></thead>
+      <thead><tr><th style="width:${w.stage}%;${OFFICIAL_TH}">STAGES</th><th style="width:${w.teacher}%;${OFFICIAL_TH}">TEACHER'S ACTIVITIES</th><th style="width:${w.learner}%;${OFFICIAL_TH}">LEARNERS' ACTIVITIES</th><th style="width:${w.assessment}%;${OFFICIAL_TH}">ASSESSMENT CRITERIA</th></tr></thead>
       <tbody>${stagesHtml}</tbody>
     </table>
     ${renderLessonEvaluation(data, meta, fmt)}</div>`

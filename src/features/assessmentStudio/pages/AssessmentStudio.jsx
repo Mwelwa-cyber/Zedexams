@@ -108,6 +108,8 @@ import { buildAssessmentDocument } from '../../../utils/assessmentDocument'
 import { sanitizePaperStems } from '../lib/inlineOptionStem'
 import { usePaperPagination } from '../hooks/usePaperPagination'
 import { computePaperHealth } from '../lib/paperHealth'
+import { summarisePaperProgress } from '../lib/paperProgress'
+import { nextQuestionSpec } from '../lib/nextQuestion'
 import {
   analyseAnswerKey, answerKeyWarnings, planAnswerSpread, describeSpreadResult,
 } from '../lib/answerKeyBalance.js'
@@ -136,7 +138,8 @@ import { stableFingerprint } from '../../../hooks/aiOperationLockCore'
 import { mapAiQuestion } from '../../../utils/aiPaperToSections'
 import { instantiateTemplate } from '../lib/paperTemplates'
 import Icon from '../components/studioIcons'
-import { TopBar, BottomBar } from '../components/AssessmentBars'
+import { TopBar } from '../components/AssessmentBars'
+import { StudioTabs, StudioTopStack } from '../components/StudioTabs'
 import { PaperDetailsSheet } from '../components/DocTitle'
 import { shouldCollapsePaperHeader } from '../lib/assessmentHeaderSummary'
 import useFocusWithin from '../hooks/useFocusWithin'
@@ -155,6 +158,9 @@ import {
   EditorSlide,
   PasteImportSlide,
 } from '../components/AssessmentSlideOvers'
+import { HeaderDesignSlide } from '../components/HeaderDesignSlide'
+import { headerFormFields, headerStyleFromForm } from '../../../utils/paperHeaderDesign'
+import { firstPageFormFields, firstPageFromForm } from '../../../utils/paperCoverDesign'
 import { estimatePaperMinutes } from '../../../utils/assessmentTiming'
 import { normalizeSubject } from '../../../config/curriculum'
 import { shouldBlockHydration } from '../lib/assessmentLoadGuard'
@@ -351,6 +357,13 @@ function mapAssessmentToForm(a = {}) {
   // A footer the teacher typed comes back; a generated one keeps following
   // the paper's own fields.
   Object.assign(out, footerFormFields(a))
+  // The header design and its settings. Always set, unlike the optional keys
+  // above: a paper saved before designs existed has no `headerStyle` and must
+  // open on the current header, not inherit the design of whichever paper the
+  // studio had open before it.
+  Object.assign(out, headerFormFields(a))
+  // …and whether the first page is that header or a cover page, the same way.
+  Object.assign(out, firstPageFormFields(a))
   copy('mode')
   copy('importStatus')
   copy('sourceFileName')
@@ -465,6 +478,16 @@ function makeDefaultForm() {
     // '' = the automatic footer code (buildFooterCode). Anything typed here is
     // printed instead and saved as the teacher's own (paperFooter.js).
     customFooterCode: '',
+    // The header at the top of page 1 (utils/paperHeaderDesign.js). 'current'
+    // is the header the studio has always drawn, and stays the default.
+    headerDesign: 'current',          // 'current' | 'classic' (A) | 'badge' (B) | 'bold' (D)
+    headerTitleAlign: 'auto',         // 'auto' | 'left' | 'centre'
+    headerAccent: 'black',            // line colour: black | maroon | navy | green
+    headerShowBadge: true,
+    // What the paper opens with (utils/paperCoverDesign.js): the header band,
+    // or a full cover page with the questions starting on page 2.
+    firstPageKind: 'header',          // 'header' | 'cover'
+    coverDesign: 'classic',           // classic (A) | framed (B) | bold (C) | banner (D) | sidebar (E)
     // Where the block of loose / ungrouped questions sits relative to the
     // sections: the number of sections that print before it. 0 = the loose
     // questions lead the paper (the historical default); the teacher can push
@@ -531,7 +554,7 @@ export default function AssessmentStudio() {
       ? (requestedView === 'bank' ? 'bank' : 'builder')
       : (['home', 'builder', 'preview', 'marking-key', 'tos', 'bank'].includes(requestedView) ? requestedView : 'home'),
   )
-  const [slideover, setSlideover] = useState(null) // 'blocks' | 'ai' | 'editor' | null
+  const [slideover, setSlideover] = useState(null) // 'blocks' | 'ai' | 'editor' | 'header-design' | null
   const [editorTargetKey, setEditorTargetKey] = useState(null)
   const [insertAfterIndex, setInsertAfterIndex] = useState(null) // for block picker
   // Question-bank side panel. afterIndex is captured when the block picker
@@ -770,6 +793,8 @@ export default function AssessmentStudio() {
       bodySize: form.bodySize || 'auto',
     },
     optionLetterCase: form.optionLetterCase || 'auto',
+    headerStyle: headerStyleFromForm(form),
+    firstPage: firstPageFromForm(form),
     ungroupedOrder: form.ungroupedOrder ?? 0,
     passages: serializedPreview.passages,
     pagebreaks: serializedPreview.pagebreaks,
@@ -1089,6 +1114,20 @@ export default function AssessmentStudio() {
       },
     }),
     [validationResult, warnings, pagination, validationReport, questionCount, totalMarks, estimatedMinutes, parts.length, form.duration],
+  )
+
+  // What the builder's status chip says is left: questions still to WRITE
+  // (nothing in them yet) apart from things to FIX on questions already
+  // started. Wording only — every gate still reads `paperHealth` above, where a
+  // blank question blocks exactly as before. See lib/paperProgress.js.
+  const paperProgress = useMemo(
+    () => summarisePaperProgress({
+      sections,
+      issues: validationIssues,
+      // Blockers that did not come from collectQuizIssues: the export report's.
+      otherBlockerCount: Math.max(0, paperHealth.blockerCount - errorCount),
+    }),
+    [sections, validationIssues, paperHealth.blockerCount, errorCount],
   )
 
   /* ------------ helpers ------------ */
@@ -1770,6 +1809,21 @@ export default function AssessmentStudio() {
       next.splice(afterIndex + 1, 0, section)
       return next
     })
+  }
+
+  // "Add another question", under the last block of the paper. Repeats the
+  // shape of the question before it, in the same section; where "the same
+  // again" has no obvious meaning the block picker opens at that spot instead.
+  // Appends even on the untouched starter paper — unlike insertSectionAfter,
+  // which REPLACES a lone blank starter, and would make this button look dead
+  // on the very screen it is for.
+  function addAnotherQuestion(afterIndex) {
+    const spec = nextQuestionSpec(sections, afterIndex)
+    if (!spec) {
+      openSlide('blocks', { insertAfter: afterIndex })
+      return
+    }
+    setSections(prev => insertStandaloneSection(prev, spec).sections)
   }
 
   function addPart() {
@@ -2668,6 +2722,10 @@ export default function AssessmentStudio() {
         bodySize: form.bodySize || 'auto',
       },
       optionLetterCase: form.optionLetterCase || 'auto',
+      // The header design and its settings, as one small map beside `layout`.
+      headerStyle: headerStyleFromForm(form),
+      // Header band or cover page, and which cover — beside `headerStyle`.
+      firstPage: firstPageFromForm(form),
       ungroupedOrder: form.ungroupedOrder ?? 0,
       endOfPaperText: form.endOfPaperText,
       footerCode,
@@ -3602,20 +3660,32 @@ export default function AssessmentStudio() {
     <div className="studio-v2">
       <SeoHelmet title={isEditing ? `Edit ${cfg.noun}` : cfg.studioName} noIndex />
 
-      <TopBar
-        paper={form}
-        saving={Boolean(saving)}
-        dirty={dirty}
-        draftSavedAt={draftSavedAt}
-        savedToLibrary={savedToLibrary}
-        autosaveFailed={autosaveFailed}
-        autosaveOff={!autosaveEnabled}
-        onBack={() => navigate(cfg.routeBase)}
-        onSave={view === 'home' ? null : handleSave}
-        canSave={questionCount > 0}
-        onOpenDetails={() => setDetailsOpen(true)}
-        onHelp={guide.openGuide}
-      />
+      {/* The document bar and the view tabs pin together. Home has no tabs: no
+          paper is open there, and its own buttons are the ways in. */}
+      <StudioTopStack>
+        <TopBar
+          paper={form}
+          saving={Boolean(saving)}
+          dirty={dirty}
+          draftSavedAt={draftSavedAt}
+          savedToLibrary={savedToLibrary}
+          autosaveFailed={autosaveFailed}
+          autosaveOff={!autosaveEnabled}
+          // Back steps out one level. From inside a NEW paper that is the
+          // studio's Home (templates, Create with AI, recent papers) — the
+          // bottom dock used to carry a Home button for this, and the dock is
+          // gone. From Home, and from a saved paper being edited, it leaves
+          // for the papers list: dropping an edit into the new-paper Home
+          // would put its "New paper" reset one tap from overwriting the
+          // loaded paper with a blank.
+          onBack={() => (isEditing || view === 'home' ? navigate(cfg.routeBase) : changeView('home'))}
+          onSave={view === 'home' ? null : handleSave}
+          canSave={questionCount > 0}
+          onOpenDetails={() => setDetailsOpen(true)}
+          onHelp={guide.openGuide}
+        />
+        {view !== 'home' && <StudioTabs view={view} onChange={changeView} />}
+      </StudioTopStack>
 
       {/* Tapping the title on a phone. The sheet carries the FULL name — the
           one thing a cut title could not — plus the paper-level fields that
@@ -3639,6 +3709,7 @@ export default function AssessmentStudio() {
           onCreateWithAi={openCreatePaperFromHome}
           onTemplate={() => setTemplateOpen(true)}
           onLibrary={() => navigate(cfg.routeBase)}
+          onBank={() => changeView('bank')}
           onHelp={guide.openGuide}
           questionCount={questionCount}
         />
@@ -3704,8 +3775,8 @@ export default function AssessmentStudio() {
           autoTitle={autoTitle}
           footerCode={footerCode}
           warnings={warnings}
-          changeView={changeView}
           onAddBlock={(afterIndex) => openSlide('blocks', { insertAfter: afterIndex })}
+          onAddQuestion={addAnotherQuestion}
           onOpenBank={() => setBankPicker({ open: true, afterIndex: null })}
           onEditQuestion={(key) => openSlide('editor', { questionKey: key })}
           onMoveSection={moveSection}
@@ -3749,7 +3820,9 @@ export default function AssessmentStudio() {
           headerMode={headerMode}
           onOpenHeader={() => setHeaderEditorOpen(true)}
           onCloseHeader={() => setHeaderEditorOpen(false)}
+          onOpenHeaderDesign={() => openSlide('header-design')}
           health={paperHealth}
+          progress={paperProgress}
           onShowHealth={() => setHealthOpen(true)}
           onShowTemplates={() => setTemplateOpen(true)}
           assessmentTypes={ASSESSMENT_TYPE_VALUES}
@@ -3809,25 +3882,9 @@ export default function AssessmentStudio() {
             blueprint={paperBlueprint}
             questions={serializedPreview.questions}
             meta={tosMeta}
-            changeView={changeView}
           />
         </StudioOutputBoundary>
       )}
-
-      <BottomBar
-        view={view}
-        warnings={warnings}
-        // While editing a saved paper, "Home" leaves the studio rather than
-        // dropping into the new-paper home view (whose "New paper" reset would
-        // otherwise let a save overwrite the loaded assessment with a blank).
-        onHome={() => (isEditing ? navigate(cfg.routeBase) : changeView('home'))}
-        onBuilder={() => changeView('builder')}
-        onAdd={() => openSlide('blocks')}
-        onPreview={() => changeView('preview')}
-        onMarkingKey={() => changeView('marking-key')}
-        onBank={() => changeView('bank')}
-        onAi={() => openSlide('ai')}
-      />
 
       {slideover && <div className="sv-scrim open" onClick={closeSlide} />}
 
@@ -3836,6 +3893,19 @@ export default function AssessmentStudio() {
         onClose={closeSlide}
         onPick={handleBlockPick}
         earlyYears={isEarlyYearsLevel(form.grade)}
+      />
+      <HeaderDesignSlide
+        open={slideover === 'header-design'}
+        onClose={closeSlide}
+        form={form}
+        assessment={assessmentDoc}
+        questions={serializedPreview.questions}
+        totalMarks={totalMarks}
+        profileBadgeUrl={schoolProfile?.schoolLogoUrl || ''}
+        onApply={(changes) => {
+          setForm((current) => ({ ...current, ...changes }))
+          closeSlide()
+        }}
       />
       <AiSlide
         open={slideover === 'ai'}
@@ -4026,7 +4096,7 @@ export default function AssessmentStudio() {
       <ConfirmDialog
         open={clearAllOpen}
         title="Clear all questions?"
-        message="Every question and section is removed and the builder returns to a blank canvas. Your header details (title, grade, subject, school) are kept. You can undo this with Ctrl+Z."
+        message="Every question and section is removed and the builder returns to a blank canvas. Your header details (title, grade, subject, school) are kept. You can bring them back with Undo, at the top of the Build tab."
         confirmLabel="Clear all"
         variant="danger"
         onConfirm={() => {

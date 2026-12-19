@@ -5,20 +5,28 @@
 
 import assert from 'node:assert/strict'
 import {
+  DEFAULT_LESSON_PLAN_LAYOUT,
   DEFAULT_MINISTRY_LINE,
   FIT_MIN_TABLE_PT,
   MARGIN_PRESETS,
   OPTIONAL_SECTIONS,
   defaultSections,
+  newPlanSections,
+  OPT_IN_SECTIONS,
+  SECTIONS_PREFERENCE_VERSION,
   defaultWritingStyle,
   environmentPlace,
   headerLines,
+  initialFormatOptions,
   isBlankEnvironment,
+  layoutForNewPlan,
   marginWarning,
   nextFitStep,
   normalizePageBudget,
   resolveEnvironmentLines,
   resolveLessonFormat,
+  writingStyleForBudget,
+  SELECTABLE_LESSON_PLAN_LAYOUTS,
   selectedEnvironments,
   toStoredPreferences,
 } from './lessonPlanFormat.js'
@@ -54,6 +62,15 @@ check('point form is the default whenever pages are limited', () => {
 })
 check('an explicit style survives resolution', () => {
   assert.equal(resolveLessonFormat({ pageBudget: '1', writingStyle: 'professional' }).writingStyle, 'professional')
+})
+check('a NEW plan with a page limit is point form; with no limit the choice stands', () => {
+  assert.equal(writingStyleForBudget('1', 'professional'), 'point')
+  assert.equal(writingStyleForBudget('2', 'simple'), 'point')
+  assert.equal(writingStyleForBudget('none', 'simple'), 'simple')
+  assert.equal(writingStyleForBudget('none', 'point'), 'point')
+  assert.equal(writingStyleForBudget('none', 'junk'), 'standard')
+  // An unknown budget normalises to 2 pages, which is limited.
+  assert.equal(writingStyleForBudget(undefined, 'professional'), 'point')
 })
 
 console.log('\ntypography and density')
@@ -112,6 +129,38 @@ check('1 page drops rationale, remedial and extension', () => {
   assert.equal(s.extensionActivity, false)
   assert.equal(s.priorKnowledge, true)
   assert.equal(s.lessonEvaluation, true)
+})
+check('a new plan leaves out remedial work and extension activity at every budget', () => {
+  assert.deepEqual(OPT_IN_SECTIONS, ['remedialWork', 'extensionActivity'])
+  for (const budget of ['1', '2', 'none']) {
+    const s = newPlanSections(budget)
+    assert.equal(s.remedialWork, false, `remedial work off at ${budget}`)
+    assert.equal(s.extensionActivity, false, `extension activity off at ${budget}`)
+    // Nothing else moves: every other section keeps its budget default.
+    const base = defaultSections(budget)
+    for (const key of OPTIONAL_SECTIONS) {
+      if (!OPT_IN_SECTIONS.includes(key)) assert.equal(s[key], base[key], `${key} at ${budget}`)
+    }
+  }
+  const fresh = initialFormatOptions().sections
+  assert.equal(fresh.remedialWork, false)
+  assert.equal(fresh.extensionActivity, false)
+  assert.equal(fresh.lessonEvaluation, true, 'lesson evaluation is untouched')
+})
+check('a saved plan with no explicit toggles keeps remedial work and extension activity', () => {
+  // resolveLessonFormat is how an older saved plan is redrawn and exported. It
+  // must keep falling back to the full budget defaults, not the new-plan ones.
+  const f = resolveLessonFormat({ pageBudget: '2' })
+  assert.equal(f.sections.remedialWork, true)
+  assert.equal(f.sections.extensionActivity, true)
+})
+check('a teacher can switch the two sections on for a new plan', () => {
+  const f = resolveLessonFormat({
+    pageBudget: '2',
+    sections: { ...newPlanSections('2'), remedialWork: true, extensionActivity: true },
+  })
+  assert.equal(f.sections.remedialWork, true)
+  assert.equal(f.sections.extensionActivity, true)
 })
 check('an explicit toggle beats the budget default', () => {
   const f = resolveLessonFormat({ pageBudget: '1', sections: { rationale: true } })
@@ -261,8 +310,9 @@ console.log('\npersisted preferences')
 check('only the raw choices are stored', () => {
   const stored = toStoredPreferences(resolveLessonFormat({ pageBudget: '1', marginMm: 7 }))
   assert.deepEqual(Object.keys(stored).sort(), [
-    'density', 'environmentDisplay', 'headerStyle', 'marginMm', 'ministryLine', 'pageBudget', 'sections', 'writingStyle',
+    'density', 'environmentDisplay', 'headerStyle', 'marginMm', 'ministryLine', 'pageBudget', 'sections', 'sectionsVersion', 'writingStyle',
   ])
+  assert.equal(stored.sectionsVersion, SECTIONS_PREFERENCE_VERSION)
   assert.equal(stored.pageBudget, '1')
   assert.equal(stored.marginMm, 7)
   assert.equal(stored.ministryLine, '')
@@ -283,6 +333,21 @@ check('stored preferences round-trip through resolve', () => {
   assert.equal(back.environmentDisplay, original.environmentDisplay)
   assert.equal(back.headerStyle, original.headerStyle)
   assert.deepEqual(back.sections, original.sections)
+})
+
+check('a new plan starts in the Classic layout, the only one on offer', () => {
+  assert.equal(DEFAULT_LESSON_PLAN_LAYOUT, 'classic')
+  assert.equal(initialFormatOptions().format, 'classic')
+  assert.deepEqual(SELECTABLE_LESSON_PLAN_LAYOUTS, ['classic'])
+  assert.ok(SELECTABLE_LESSON_PLAN_LAYOUTS.includes(DEFAULT_LESSON_PLAN_LAYOUT))
+})
+
+check('a draft that still carries a hidden layout generates in Classic', () => {
+  assert.equal(layoutForNewPlan('classic'), 'classic')
+  assert.equal(layoutForNewPlan('modern'), 'classic')
+  assert.equal(layoutForNewPlan('official'), 'classic')
+  assert.equal(layoutForNewPlan(undefined), 'classic')
+  assert.equal(layoutForNewPlan(''), 'classic')
 })
 
 console.log(`\n✅ lessonPlanFormat — ${passed} checks passed\n`)

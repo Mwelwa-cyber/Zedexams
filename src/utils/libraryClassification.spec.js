@@ -4,6 +4,7 @@ import {
   resolveSubject,
   resolveTerm,
   classifyForLibrary,
+  resolveFiledLibrary,
   TOOL_TO_LIBRARY_TYPE,
 } from './libraryClassification.js'
 
@@ -98,6 +99,66 @@ describe('resolveSubject', () => {
 
   it('returns null for a missing subject', () => {
     expect(resolveSubject(null, 'CBC', 'Grade 4')).toBeNull()
+  })
+
+  // The Lesson Plan Studio sends the raw syllabus key. It used to be stored as
+  // it came, and the library drew it as a folder of its own beside the real
+  // one. scripts/test-library-subject-folders.mjs walks every grade; these are
+  // the shapes.
+  it('files a raw syllabus key into the subject folder', () => {
+    expect(resolveSubject('Science Syllabus (Grades 4-6)', 'CBC', 'Grade 4')).toBe('Integrated Science')
+    expect(resolveSubject('Mathematics Syllabus (Grades 1-7, 2013)', 'OBC', 'Grade 6')).toBe('Mathematics')
+    expect(resolveSubject('ICT Syllabus (Forms 1-4)', 'CBC', 'Form 2')).toBe('Computer Studies')
+  })
+
+  it('files a strand key into the subject folder', () => {
+    expect(resolveSubject('Lower Primary Syllabi (Grades 1-3)::Grade 1 - English Language', 'CBC', 'Grade 1'))
+      .toBe('English Language')
+    expect(resolveSubject('Early Childhood Education Syllabi (3-5 Years)::3-4 Years - Pre-Maths & Science', 'CBC', 'Nursery'))
+      .toBe('Pre-Mathematics and Science')
+    expect(resolveSubject('Commerce & Principles of Accounts Syllabus (Forms 1-4)::Principles of Accounts', 'CBC', 'Form 3'))
+      .toBe('Principles of Accounts')
+  })
+
+  it('prefers the grade’s own folder over a fold into another subject', () => {
+    expect(resolveSubject('biology', 'CBC', 'Form 3')).toBe('Biology')
+    expect(resolveSubject('civic_education', 'OBC', 'Grade 11')).toBe('Civic Education')
+  })
+
+  it('names small words and numerals properly when no folder exists', () => {
+    expect(resolveSubject('Art & Design Syllabus (Forms 1-4)', 'CBC', 'Grade 4')).toBe('Art and Design')
+  })
+})
+
+describe('resolveFiledLibrary', () => {
+  const stored = {
+    libraryType: 'lesson_plans', syllabus: 'CBC', gradeForm: 'Grade 4', term: 'Term 1',
+    subject: 'Science Syllabus (Grades 4-6)', assessmentType: null,
+    path: 'Lesson Plans/CBC/Grade 4/Term 1/Science Syllabus (Grades 4-6)',
+  }
+
+  it('reads a document stored under a raw syllabus key into the real folder', () => {
+    const filed = resolveFiledLibrary({ id: 'a', tool: 'lesson_plan', library: stored })
+    expect(filed.subject).toBe('Integrated Science')
+    expect(filed.path).toBe('Lesson Plans/CBC/Grade 4/Term 1/Integrated Science')
+    expect(stored.subject).toBe('Science Syllabus (Grades 4-6)') // never mutated
+  })
+
+  it('returns the stored map itself when it is already filed correctly', () => {
+    const library = { ...stored, subject: 'Integrated Science' }
+    expect(resolveFiledLibrary({ id: 'a', tool: 'lesson_plan', library })).toBe(library)
+  })
+
+  it('fills a missing term from the document, and leaves a teacher’s move alone', () => {
+    const library = { ...stored, subject: 'Integrated Science', term: null }
+    expect(resolveFiledLibrary({ id: 'a', tool: 'lesson_plan', library, inputs: { term: '2' } }).term).toBe('Term 2')
+    expect(resolveFiledLibrary({
+      id: 'a', tool: 'lesson_plan', library: { ...library, movedByTeacher: true }, inputs: { term: '2' },
+    }).term).toBeNull()
+  })
+
+  it('returns null for a row with no library map', () => {
+    expect(resolveFiledLibrary({ id: 'a', tool: 'lesson_plan' })).toBeNull()
   })
 })
 

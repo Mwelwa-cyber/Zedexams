@@ -1,8 +1,12 @@
 /**
  * Guards isImmersiveStudioPath — the predicate TeacherLayout uses to suppress
- * the global dashboard dock on full-screen studio routes that render their own
- * fixed bottom bar (the assessment studio's .sv-dock, the lesson-plan wizard's
- * .lpw-nav), where two stacked bottom bars would otherwise collide.
+ * the global dashboard dock on a full-screen studio route that renders its own
+ * fixed bottom bar, where two stacked bottom bars would otherwise collide.
+ *
+ * No studio does that any more. The assessment studio switches views from a
+ * tab row pinned at the TOP and the lesson-plan wizard's buttons sit in the
+ * page, so the dock stays on both. These assertions hold that: a studio route
+ * creeping back into the pattern would hide the teacher's main navigation.
  *
  * Run: node scripts/test-immersive-studio-routes.mjs   (npm run test:immersive-routes)
  */
@@ -19,22 +23,25 @@ function check(pathname, expected) {
   passed++
 }
 
-// Immersive studio routes (own dock) → global nav hidden.
-check('/teacher/test-papers/new', true)
-check('/teacher/test-papers/abc123/edit', true)
-check('/teacher/assessments/new', true)
-check('/teacher/assessments/paper-42/edit', true)
-check('/teacher/exam-papers/new', true)
-check('/teacher/exam-papers/xY9/edit', true)
-check('/teacher/test-papers/new/', true) // trailing slash tolerated
-check('/teacher/lesson-plans/new', true) // lesson-plan wizard (own .lpw-nav bar)
-check('/teacher/lesson-plans/lp-77/edit', true)
+// The assessment studio's routes keep the global nav: its tabs are pinned at
+// the top, so there is no second bottom bar to collide with.
+check('/teacher/assessment-papers/new', false)
+check('/teacher/assessment-papers/abc123/edit', false)
+check('/teacher/test-papers/new', false)
+check('/teacher/test-papers/abc123/edit', false)
+check('/teacher/assessments/new', false)
+check('/teacher/assessments/paper-42/edit', false)
+check('/teacher/exam-papers/new', false)
+check('/teacher/exam-papers/xY9/edit', false)
+check('/teacher/test-papers/new/', false) // trailing slash changes nothing
 
-// Non-immersive routes → global nav stays.
+// Every other teacher route keeps it too.
 check('/teacher/test-papers', false) // the list route (AssessmentList)
 check('/teacher/assessments', false)
 check('/teacher/exam-papers', false)
 check('/teacher/lesson-plans', false) // redirects to the library, keeps the dock
+check('/teacher/lesson-plans/new', false) // the wizard's buttons are in the page; the dock stays
+check('/teacher/lesson-plans/lp-77/edit', false)
 check('/teacher', false)
 check('/teacher/library', false)
 check('/teacher/register', false)

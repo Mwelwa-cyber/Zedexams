@@ -165,6 +165,15 @@ test('a cleared dimension is written as null, not as the empty string', () => {
   assert.equal(coords.term, null)
 })
 
+test('a move is marked as the teacher’s own choice', () => {
+  // The library infers a missing term when it reads a document
+  // (resolveFiledLibrary). Without this mark, moving a plan to Unsorted would
+  // be undone on the next read — and Unsorted is a real destination here.
+  const coords = coordsFromDraft({ syllabus: 'CBC', gradeForm: 'Grade 4', term: UNSORTED, subject: 'Mathematics' }, lessonPlans)
+  assert.equal(coords.movedByTeacher, true)
+  assert.equal(coords.term, null)
+})
+
 test('a dimension the section lacks is never written', () => {
   const coords = coordsFromDraft({ syllabus: 'CBC', gradeForm: 'Grade 4', term: 'Term 2' }, syllabi)
   assert.equal(coords.term, null)

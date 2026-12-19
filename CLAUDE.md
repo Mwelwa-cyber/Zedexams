@@ -1188,8 +1188,42 @@ opened — one per subject first, with the days until the next term opens and
 "N of M Term X topics done". With every topic done it offers past papers; with
 nothing known it returns null and no card is drawn. It is built in
 `useLearnerDashboard` from what Home already loads (no extra reads) and drawn
-by `sections/HolidayRevisionCard.jsx` above Explore. Weak topics come from all
+by `sections/HolidayRevisionCard.jsx` above My subjects. Weak topics come from all
 of the learner's quiz results, not only the closed term's.
+
+**Home is the Z-Study Home (2026-12), built from the owner's Z-Study mockup.**
+`LearnerHomePage` renders, in order: the greeting card inside the banner
+(`sections/ZStudyGreeting.jsx` — "Good evening, {name}" on the Lusaka clock,
+the Grade · Term chip, the exam countdown, now a chip from
+`ExamCountdownCard.jsx`, and three numbers: Today's plan done, the streak, days
+studied this Monday-to-Sunday week), the slim orange Continue row, Today's plan
+beside the Study tools (`sections/ZStudySections.jsx`), Today's Quiz, Holiday
+revision (between terms) and My subjects as tiles (a swipe row on a phone, with
+"Term N, X% done" and a See my progress link). Explore left Home: Papers, Notes
+and Games are the navigation tabs. Today's plan has three rows (read, practise,
+one past-paper section) that tick ONLY from study recorded today — never by
+hand — through `lib/zStudyHomeCore.js` (`test:zstudy-home`), fed by
+`studyToday`, `studyDaysThisWeek` and `planWeakTopic`, which
+`useLearnerDashboard` derives from the results and noteProgress it already
+loads (no extra reads; a result with `quizType: 'past_paper'` counts as a
+paper). Styles live in `features/learnerHome/zStudyHome.css`, scoped under
+`.lhx .zs-home`; the layout is guarded in CI by `smoke:zstudy-home`
+(`scripts/test-zstudy-home-layout.mjs`). The mockup's own timetable, Focus room,
+backgrounds and sidebar Terms list are separate builds; until they ship the
+Study tools open Notes, the quiz list, the Study Plan and the exam timetable.
+
+**The Z-Study menus (2026-12).** The learner navigation has five tabs:
+Home · Papers · Notes · Games · Progress (`shared/constants/learnerTabs.js`;
+Progress is learner-only, `test:learner-tabs`). On phones `LearnerBottomNav`
+is a floating rounded bar whose active tab is an orange pill with its label,
+drawn with the inline icons in `LearnerNavIcon.jsx` (a soft fill per tab
+colour). On a computer the sidebar adds, under the tabs, the learner's grade
+and a Terms list (`LearnerSidebarTerms.jsx`): Term 1–3, closed until tapped,
+"Now" on the term school is in, each opening to the grade's subjects with
+their pictures (`lib/subjectPictures.js`, shared with Home), linking
+`/subjects/:id?term=N`. The top bar's Night toggle, Alerts and avatar sit in
+one rounded group. Styles: `shared/styles/zStudyChrome.css`, loaded by
+`LearnerShell` after `learnerTheme.css` and scoped one class deeper.
 
 **The streak counts learning days and forgives one missed day a week (2026-12).**
 `learnerStats.currentStreak` was written only by the retired Daily Exam results
@@ -1316,6 +1350,19 @@ producers are closed:** `attachOnApproval` no longer leaves a `guardianLinkClaim
 doc when an emailed approval has no parent account (the approval is still
 recorded on the learner; only the link to a parent account is skipped), and
 `createProgressShare` refuses. `test:parent-portal-retired` pins both.
+
+**Z-Study My progress (2026-12).** `/progress` (`MyProgressPage`) is the
+Z-Study mockup's screen: three tiles (Overall, the same done-of-total figure
+Home's subject list states via `overallPercent`; Study streak with Best from
+`stats.longestStreak`; Finished this week), My subjects (computer only), My
+scores (each ISO week's average quiz or past-paper score for 6 weeks,
+`weeklyScoreAverages`; an empty week is a gap, never 0%), This week (Mon–Sun
+finished counts, `finishedThisWeek`, and Home's "studied N of 7 days"),
+Topics to work on (Practise goes where the Study Plan's would,
+`practiceDestination`) and You're strong in (`extractStrongTopics`, 80%+).
+The hook's `extras` adds `data.progress` from what it already loads, no extra
+reads. The mockup's "My goals" card is left out until goals are stored.
+Styles: `features/learnerProgress/zStudyProgress.css`; `test:progress-core`.
 
 ### A parent hears about results because the learner sends them (2026-10)
 
@@ -1647,9 +1694,11 @@ a saved document, a link carrying its own context).
   `onHelp`) from 640px up, and a "How this works" button on Home at every
   width — on a phone the top-bar button cost the paper title a whole line on
   every view (measured at 320px), so it is hidden there. The guide is rendered
-  OUTSIDE `.studio-v2`, whose `button` reset strips the guide's own button
-  styles; the panel sits at z-index 90, above that studio's bottom dock (70)
-  and below its full-screen overlays (95+).
+  OUTSIDE `.studio-v2` (it was put there when that scope's `button` reset still
+  outranked the guide's own button styles; the reset has had no specificity
+  since 2026-12, see "one tab row on top" below); the panel sits at z-index 90,
+  above the website's phone dock (70), which now shows in this studio too, and
+  below the studio's full-screen overlays (95+).
 
 - **"Try an example" is RESOLVED from the syllabus data, never hard-coded**
   (`lessonPlanStudio/lib/lessonExample.js`). Class lists, subject keys and
@@ -1954,12 +2003,187 @@ rules hold it together:
   seconds before the trigger copies — the copy finds nothing and the URL stays
   broken.
 
+### The Assessment Paper Studio's chrome: one tab row on top, nothing on the bottom (2026-12)
+
+The studio had three view switches that each named the views differently (a
+segmented "Builder / Preview / Key / Spec" row in the builder, a chip row the
+preview and the spec table each drew again, and a floating bottom dock), and it
+hid the website's own phone dock to make room for its own. It now has one.
+
+- **`StudioTabs` (Build · Preview · Marking key · Spec table · Bank) is drawn
+  ONCE, by the page**, above whichever view is showing — never by a view. Home
+  has no tabs (no paper is open); it offers the bank as a button instead. The
+  document bar's Back steps out one level: from a NEW paper to the studio's
+  Home (the dock's old Home button), and from Home or a saved paper to the
+  papers list.
+  `StudioTopStack` wraps the document bar and the tabs in ONE sticky box and
+  publishes its measured height as `--sv-top-stack-h` on the `.studio-v2` root,
+  which the builder's toolbar pins itself under. One box rather than two sticky
+  bars because the document bar's height is not a constant on a phone (a long
+  title wraps). A new view must not draw view chips of its own.
+- **Nothing of the studio's sits on the bottom edge**, so it is no longer an
+  "immersive" route: `immersiveStudioRoutes.js` matches no path and the phone
+  dock (Home · Register · Library · Assessments · Calendar) stays. Add is a
+  button in the builder toolbar; AI stays under Tools. The phone header slides
+  away on scroll-down and returns on scroll-up, so `MobileHeader` publishes
+  `data-teacher-mobile-header` (`shown`/`hidden`) and `--teacher-mobile-header-h`
+  on `<html>`, and the stack pins at `--sv-stack-top`: below the header while it
+  shows, at 0 once it has gone. Do not pin a studio bar at a bare `top: 0`.
+- **"N to write" is not "N to fix"** (`lib/paperProgress.js`). The chip used to
+  count every blocking issue, so a template of fifteen blank questions opened
+  on "95 to fix". A question with nothing in it (`isQuestionBlank`) is one
+  question to WRITE; only issues on started questions, and paper-level ones,
+  are to FIX. **Wording only: it gates nothing.** Save and every export still
+  read `computePaperHealth` and the export-readiness gate, where a blank
+  question blocks exactly as before.
+- **A paper grows by "Add another question"** under the last block
+  (`lib/nextQuestion.js`): the same shape as the question before it, in the
+  same section; after a structured type (diagram, matching, word bank) the
+  block picker opens instead. It appends even on the untouched starter paper,
+  where `insertSectionAfter` would REPLACE the lone blank.
+- **The `<button>` reset is `:where(.studio-v2 button)`, with no specificity.**
+  As `.studio-v2 button` it outranked every single-class rule, so the shared
+  `ActionMenu` and `ConfirmDialog`, the preview's zoom buttons and every
+  utility-classed button (the Question Bank's, the bank nudge's) rendered as
+  bare text inside the studio. A shared component now keeps its own styles
+  there; do not re-add an element-level reset under `.studio-v2`.
+- **A preview sheet is the page; `.sv-paper` inside it is not a second one.**
+  `paperPages.css` hands the `.sv-paper` box (720px cap, 56/64px padding, its
+  own shadow and 13.5px type) back to the mm-sized sheet, which already carries
+  the document's margins and typography. The breaks are measured from the
+  PRINT renderer, so a narrower, smaller-typed body filled each sheet
+  differently from the paper it claimed to show.
+- Smaller: `.sv-row-2` (Page setup) finally has a rule, so its pairs sit side by
+  side; the block picker is small tiles, two per row at every width (the hint is
+  the tooltip and stays in the markup for screen readers); the option "+ img"
+  menu is left-aligned so it opens into the screen; the save badge's time is on
+  a 24-hour clock; delete dialogs point at the Undo button, not Ctrl+Z.
+
+Tests: `test:assessment-studio-chrome` (the CSS, as text — jsdom applies no
+cascade), `test:immersive-routes`, `test:paper-progress`, `test:next-question`,
+`StudioTabs.spec.jsx`, `AssessmentBuilderView.spec.jsx`, and the tabs arm of
+`AssessmentStudio.spec.jsx`.
+
+### Paper header designs: the current header is not one of them (2026-12)
+
+A teacher can choose how the top of page 1 looks: the header the studio has
+always drawn ("Current · Grey band"), or design **A · Classic lines**,
+**B · Badge on the left** or **D · Bold subject** (C was dropped before the
+build; the letters are the ones the designs were agreed under). Everything lives
+in `src/utils/paperHeaderDesign.js`, which is pure and import-free.
+
+- **`current` is not a design.** A paper that never chose one carries NO
+  `design` key on its `header` / `learnerFields` blocks, so `PaperHeaderBlock`,
+  `renderHeader` and `headerParagraphs` take the path they always took and the
+  visual gate's baselines hold. `resolveHeaderDesign` returning `null` is that
+  promise; the print window adds the design stylesheet only for a paper that
+  chose a design, so the default document is byte-identical. Do not "tidy" the
+  current header into the design system — the grey band printing is a separate,
+  owner-held change.
+- **One description, two HTML renderers.** A design is a small tree of
+  `{tag, cls, text, style, attrs, children}` nodes (`buildHeaderDesignTree`,
+  `buildLearnerFieldsDesignTree`). The print window writes it with
+  `headerTreeToHtml`; `PaperBlocks.jsx` walks the same tree into elements; both
+  style it with the ONE string `HEADER_DESIGN_CSS` (in points — a preview sheet
+  is real millimetres, scaled). The preview emits that string in a `<style>`
+  beside the block, so it is NOT in `assessmentStudio.css`. Word cannot read
+  either, so `assessmentToDocx.js` lays the same block fields out itself
+  (`designedHeaderParagraphs`, `designedLearnerFields`). A new design is a tree,
+  its rules in that string, and a Word branch — three places, all tested.
+- **The name line belongs to the design.** B prints Name / Class / Date / Marks
+  as one boxed row; D rules the lines and moves the marks into a box beside the
+  title. So `buildPaperHeadBlocks` (split out of `buildPaperLayout`, which calls
+  it) stamps the design on the `learnerFields` block as well and gives D's
+  header its `marksBox`. WHICH fields show and what they are called is still
+  `resolveLearnerFields` — a design only changes how they are drawn. With every
+  field off a design draws nothing; it must not fall back to the standard rows
+  (`designDrawsLearnerFields`).
+- **Saved as one map, `headerStyle: {design, titleAlign, accent, showBadge}`**,
+  beside `layout` on the assessment document; the studio form keeps the four as
+  flat fields (`headerStyleFromForm` / `headerFormFields`). `firestore.rules`
+  does not list assessment fields, so no rule changed. `mapAssessmentToForm`
+  always sets the four, so a paper saved before designs existed opens on the
+  current header rather than inheriting the last open paper's design.
+  `showBadge: false` leaves the badge off the header in every design, the
+  current one included, without deleting `schoolLogoUrl`.
+- **The accent colours LINES only.** Text is always `#111` and no design fills
+  a background, so a design prints the same on a black-and-white printer;
+  `test:paper-header-design` holds the stylesheet to that and every accent to a
+  7:1 contrast on white.
+- **The test line and the subject are not editable in "Edit header".** They are
+  `buildPaperTitle` and the paper's subject — the same values the library name,
+  the spec table and the answer sheet read (§9, "one value, not four
+  derivations"). The chooser shows them and points at the paper details.
+- **The chooser** is `components/HeaderDesignSlide.jsx`, opened from the paper
+  details form ("Change first page"). It edits a DRAFT of nine form fields
+  and returns them in one `onApply`; closing it any other way changes nothing.
+  Its thumbnails are the real header blocks drawn by `PaperBlock` on a scaled
+  sheet, not pictures. Its own styles are `styles/headerDesign.css`. The badge
+  comes from School details (`schoolLogoUrl`); the slide does not upload one,
+  because that uploader lives in `features/teacherSettings` and a new
+  cross-feature import is debt `test:import-boundaries` counts.
+
+Tests: `test:paper-header-design`, the header-design arms of
+`test:assessment-layout`, `test:assessment-pdf` and `test:assessment-docx`,
+`PaperBlocks.spec.jsx`, `HeaderDesignSlide.spec.jsx` and
+`AssessmentBlocks.spec.jsx`.
+
+### Cover pages: one `cover` block, and the page break is its own (2026-12)
+
+A paper's first page is its header (above) or a **cover page**: the school, the
+test, the name lines and the instructions on a sheet of their own, with the
+questions starting on page 2. Five covers, A to E, in
+`src/utils/paperCoverDesign.js` (pure; imports only `paperHeaderDesign.js`).
+
+- **Opt-in, and never on the marking key.** Saved as
+  `firstPage: {kind: 'header' | 'cover', cover}` beside `headerStyle`; a paper
+  with none is "header" and lays out exactly as before. `resolveCoverDesign`
+  returns `null` in `scheme` mode whatever the paper asked for.
+- **One block replaces three.** A paper with a cover gets ONE `cover` block
+  where `header`, `learnerFields` and `instructions` would have been
+  (`buildPaperCoverBlock`, built last and put first so it can read the sections
+  and the question count off the blocks behind it — `paperCoverFacts`). Anything
+  that looked for the `header` block must now fall back to the cover:
+  `assessmentAnswerSheet.js` does, and `paperRenderersSync.test.js` lays the
+  sync paper out both ways because no single paper emits every kind any more.
+- **The same tree-and-one-stylesheet rule as the header designs**
+  (`buildCoverTree`, `COVER_DESIGN_CSS`, drawn by `PaperCoverBlock` and by the
+  print window's `case 'cover'`). Word has its own layout (`renderCover`), which
+  ends in a `PageBreak` and does not push the instructions to the foot of the
+  sheet.
+- **The page break belongs to the cover.** Its root carries
+  `break-after: page` — which the printer AND the pagination measurement read —
+  so there is no separate `pagebreak` block to forget. It gets a `min-height`
+  from the layout tokens (content height less 6mm) so it fills its sheet; never
+  a `height`, and never `break-inside: avoid`, because a cover with long
+  instructions must spill onto a second sheet rather than jump off the first and
+  leave page 1 blank. `test:paper-cover-design` holds both.
+- **Instructions are the paper's own General instructions, one per line**,
+  numbered by the cover (a number or bullet the teacher typed is dropped). They
+  are split BEFORE whitespace is collapsed (`instructionTextWithLines`). A cover
+  with no instructions prints no instructions box. The only fixed wording is a
+  "do not turn this page" line on covers A and E.
+- **Cover E borrows a layout, nothing else.** It follows the shape of a national
+  examination's front page; it must never print a council's name, crest,
+  copyright line, paper code, serial number or barcode, and the test pins that.
+- The line colour and the badge switch are the header's (`headerStyle.accent`,
+  `showBadge`) and apply to covers too; the title position does not.
+- **The chooser is the same slide** (`HeaderDesignSlide`, now "First page"): a
+  "Header only / Cover page" switch, then the designs for that kind. Switching
+  back to "Header only" keeps the remembered cover.
+
+Tests: `test:paper-cover-design`, the cover arms of `test:assessment-layout`,
+`test:assessment-pdf`, `test:assessment-docx`, `test:assessment-answer-sheet`
+and `test:paper-renderers-sync`, `PaperBlocks.spec.jsx`,
+`HeaderDesignSlide.spec.jsx` and `AssessmentBlocks.spec.jsx`.
+
 ### The Question Bank is a view of the Assessment Paper Studio, not a page
 
 There is no `/teacher/question-bank` page any more (2026-08). A bank you could
 search but not insert from made teachers copy questions out of it by hand, so it
 moved to where papers are built: a **view inside the studio** (`?view=bank`, the
-"Bank" entry on the studio dock) and a **drawer/bottom sheet** over the builder.
+"Bank" tab of the studio's view tabs, and a "Question bank" button on its Home)
+and a **drawer/bottom sheet** over the builder.
 The old route is a redirect that carries its whole query string across, and
 `bankFiltersFromParams`/`bankFiltersToParams` (`questionBankDeepLink.js`,
 `test:question-bank-deep-link`) make "the filters were preserved" checkable

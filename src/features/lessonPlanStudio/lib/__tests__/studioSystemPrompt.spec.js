@@ -3,6 +3,7 @@ import {
   STUDIO_SYSTEM_PROMPT_CBC,
   STUDIO_SYSTEM_PROMPT_PREVIOUS,
   STUDIO_SYSTEM_PROMPT,
+  REFERENCE_PAGE_BLANK,
 } from '../studioSystemPrompt'
 
 // These prompts back the Writing Style toggle (Simple / Standard / Professional)
@@ -117,5 +118,24 @@ describe('studioSystemPrompt — general competences link to the goal and ration
 
   it('Previous-curriculum prompt has no general competences, so no link rule', () => {
     expect(STUDIO_SYSTEM_PROMPT_PREVIOUS).not.toMatch(/LINK THE COMPETENCES/)
+  })
+})
+
+// The model is never given the syllabus or module page numbers, so a page it
+// prints is a guess that reads as fact on a plan a teacher hands in. Both
+// prompts must tell it to leave the page blank for the teacher to fill.
+describe('studioSystemPrompt — references carry no invented page numbers', () => {
+  it('leaves a blank a teacher can fill by hand', () => {
+    expect(REFERENCE_PAGE_BLANK).toBe('Page ____')
+  })
+
+  it.each([
+    ['CBC', STUDIO_SYSTEM_PROMPT_CBC],
+    ['previous curriculum', STUDIO_SYSTEM_PROMPT_PREVIOUS],
+  ])('%s prompt asks for the blank and forbids a guessed page', (_name, prompt) => {
+    expect(prompt).toContain(REFERENCE_PAGE_BLANK)
+    expect(prompt).toMatch(/never write or guess one/)
+    expect(prompt).not.toMatch(/syllabus page \+ teaching module page/i)
+    expect(prompt).not.toMatch(/Syllabus page \+ Teaching Module page/)
   })
 })

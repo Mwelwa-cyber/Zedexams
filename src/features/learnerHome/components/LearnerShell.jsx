@@ -1,7 +1,7 @@
 /**
  * LearnerShell — the shared scaffold for learner surfaces: scoped design
  * system (`.lhx`, prototype-v3 indigo/coral look), page column, offline
- * indicator, the back-online toast and the persistent 4-tab navigation
+ * indicator, the back-online toast and the persistent 5-tab navigation
  * (bottom bar on phones, left sidebar on desktop).
  *
  * Headers are per-page on purpose — the prototype shows the glass topbar
@@ -19,13 +19,14 @@
  * "Teacher accounts stay in the teacher portal", inside this shell. So the
  * shell now reads the profile for exactly one purpose: telling the bar who
  * it is drawing for. Nothing else here branches on the account, and a
- * signed-out visitor still gets the full four tabs (see
+ * signed-out visitor still gets the full five tabs (see
  * `resolveLearnerTabs`), which is what keeps the route crawlable and the
  * sign-in funnel intact.
  */
 import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { useLocation } from 'react-router-dom'
 import '../../../shared/styles/learnerTheme.css'
+import '../../../shared/styles/zStudyChrome.css'
 import LearnerBottomNav from './LearnerBottomNav'
 import { OfflineBadge } from './LearnerPrimitives'
 import PlanReminder from './PlanReminder'
@@ -111,6 +112,7 @@ export default function LearnerShell({ children }) {
       <LearnerBottomNav
         learnerRoutesOpen={learnerRoutesOpen}
         homePath={getRoleLandingPath(userProfile)}
+        grade={currentUser ? userProfile?.grade ?? null : null}
       />
     </div>
   )

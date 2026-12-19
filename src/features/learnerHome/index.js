@@ -27,3 +27,8 @@ export { nextSubjectNote, orderSubjectNotes, subjectIdOf } from './lib/subjectPr
 // Pure. The Notes hub files each note under Term 1/2/3 by the subject
 // screen's own order, and opens a subject on the term that screen would.
 export { resolveActiveTerm, calendarTermInputs } from './lib/learnerHomeCore'
+// Pure. My progress (features/learnerProgress) states the same Overall
+// percentage Home's subject list does, and describes each subject with the
+// same words, so the two screens cannot disagree.
+export { overallPercent } from './lib/zStudyHomeCore'
+export { subjectRowParts, orderSubjectsForHome } from './lib/subjectProgressCore'

@@ -184,7 +184,9 @@ export const PREVIEW_DAYS = isoRange(PREVIEW_TERM.startDate, PREVIEW_TERM.endDat
 
   const day = {
     date,
-    markable,
+    // Same rule as buildTermDays: a day that has not come yet is a register
+    // day but cannot be marked, so it never counts toward "days so far".
+    markable: markable && !isFuture,
     isFuture,
     isWeekend,
     holidayName: holiday || null,

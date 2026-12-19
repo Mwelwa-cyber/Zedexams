@@ -9,13 +9,21 @@
  * on a public holiday says something untrue, and may not (§19).
  *
  * The panel always shows WHAT WAS CHECKED, even when everything passes — an
- * empty panel is indistinguishable from a check that never ran.
+ * empty panel is indistinguishable from a check that never ran. It reads as a
+ * short "Before you finalise" list: the school days, the class list, and
+ * anything still missing, with a link to the place it is fixed.
+ *
+ * Finalise ASKS FIRST. One press used to hand the register in; it now opens a
+ * question that says what finalising does and offers "Not yet".
  */
 
-import { useMemo } from 'react'
+import { useMemo, useState } from 'react'
+import { Link } from 'react-router-dom'
 import { validateTermRegister } from '../../lib/registerValidationCore'
 import { markableDays } from '../../../../utils/attendanceCalendarResolver'
+import { learnerIsMissingRegisterDetails } from '../../../../utils/classListCore'
 import Button from '../../../../shared/components/Button'
+import ConfirmDialog from '../../../../shared/components/ConfirmDialog'
 import {
   AlertTriangle, CheckCircle2, Info,
 } from '../../../../shared/icons/classListIcons'
@@ -62,7 +70,8 @@ function IssueGroup({ severity, issues }) {
 export default function RegisterValidationPanel({
   registerHook, stage, canFinalise: allowedToFinalise, onFinalise, finalising,
 }) {
-  const { roster, daysWithRecords, termInfo, todayIso, pendingCount, syncIssues } = registerHook
+  const { roster, daysWithRecords, termInfo, todayIso, pendingCount, syncIssues, classId } = registerHook
+  const [confirmOpen, setConfirmOpen] = useState(false)
 
   const result = useMemo(() => validateTermRegister({
     learners: roster,
@@ -79,10 +88,35 @@ export default function RegisterValidationPanel({
   const { checks } = result
   const blocked = !result.canFinalise
 
+  // The three lines a teacher reads first. Each is a tick or a "!" — never a
+  // blank, so a clean register still says what was looked at.
+  const unmarkedDays = result.warnings.filter((w) => w.code === 'unmarked_learners').length
+  const daysSoFar = checks.teachingDaysCompleted
+  const missingDetails = roster.filter(learnerIsMissingRegisterDetails)
+  const classListPath = classId ? `/teacher/register/${classId}/class-list` : null
+  const checklist = [
+    daysSoFar === 0
+      ? { ok: true, text: 'No school days to mark yet' }
+      : unmarkedDays === 0
+        ? { ok: true, text: `All ${daysSoFar} school day${daysSoFar === 1 ? '' : 's'} so far marked` }
+        : { ok: false, text: `${unmarkedDays} of ${daysSoFar} school day${daysSoFar === 1 ? '' : 's'} not fully marked yet` },
+    { ok: true, text: `All ${checks.learnersChecked} learner${checks.learnersChecked === 1 ? '' : 's'} match the Class List` },
+    missingDetails.length === 0
+      ? { ok: true, text: 'Every learner has an admission number and gender' }
+      : {
+        ok: false,
+        text: missingDetails.length === 1
+          ? `${missingDetails[0].fullName} has details missing.`
+          : `${missingDetails.length} learners have details missing.`,
+        fix: true,
+      },
+  ]
+  const termName = termInfo?.termLabel || 'term'
+
   return (
-    <section aria-labelledby="validation-title" className="theme-card border theme-border rounded-radius-md p-4 space-y-3">
+    <section aria-labelledby="validation-title" className="theme-card border theme-border rounded-radius-lg p-4 space-y-3">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h3 id="validation-title" className="theme-text font-black text-sm">Register validation</h3>
+        <h3 id="validation-title" className="theme-text font-black text-sm">Before you finalise</h3>
         <p className="theme-text-muted text-xs">
           {result.errors.length === 0 && result.warnings.length === 0
             ? 'Nothing needs attention.'
@@ -91,15 +125,18 @@ export default function RegisterValidationPanel({
       </div>
 
       {/* What was checked — stated whether or not anything was found. */}
-      <ul className="space-y-1">
-        {[
-          `${checks.teachingDaysChecked} teaching day${checks.teachingDaysChecked === 1 ? '' : 's'} checked`,
-          `${checks.learnersChecked} learner${checks.learnersChecked === 1 ? '' : 's'} checked`,
-          'Class List synchronised',
-        ].map((line) => (
-          <li key={line} className="flex items-center gap-1.5 text-sm text-emerald-800">
-            <CheckCircle2 size={14} className="shrink-0" aria-hidden="true" />
-            {line}
+      <ul className="flex flex-col sm:flex-row sm:flex-wrap gap-x-6 gap-y-1.5">
+        {checklist.map((line) => (
+          <li key={line.text} className="flex items-start gap-1.5 text-sm theme-text">
+            {line.ok
+              ? <CheckCircle2 size={15} className="shrink-0 mt-0.5 text-emerald-700" aria-label="Done:" />
+              : <AlertTriangle size={15} className="shrink-0 mt-0.5 text-amber-600" aria-label="To finish:" />}
+            <span>
+              {line.text}
+              {line.fix && classListPath && (
+                <> <Link to={classListPath} className="theme-accent-text font-black underline">Fix in Class List</Link></>
+              )}
+            </span>
           </li>
         ))}
       </ul>
@@ -111,10 +148,10 @@ export default function RegisterValidationPanel({
       <div className="flex flex-wrap items-center gap-2 pt-1">
         <Button
           type="button"
-          onClick={onFinalise}
+          onClick={() => setConfirmOpen(true)}
           loading={finalising}
           disabled={blocked || !allowedToFinalise || finalising}
-          className="min-h-[48px]"
+          className="w-full sm:w-auto min-h-[48px]"
         >
           Finalise term register
         </Button>
@@ -128,6 +165,21 @@ export default function RegisterValidationPanel({
                 : 'Finalising submits the register for review. You can still be sent it back for correction.'}
         </p>
       </div>
+
+      <ConfirmDialog
+        open={confirmOpen}
+        variant="primary"
+        title={`Finalise the ${termName} register?`}
+        message={`${unmarkedDays === 0
+          ? `All ${daysSoFar} school day${daysSoFar === 1 ? '' : 's'} so far are marked.`
+          : `${unmarkedDays} school day${unmarkedDays === 1 ? ' is' : 's are'} not fully marked yet — you can still finalise.`
+        } Finalising hands the register in for review. You can still go back to draft until it is locked.`}
+        confirmLabel="Finalise register"
+        cancelLabel="Not yet"
+        loading={finalising}
+        onConfirm={() => { setConfirmOpen(false); onFinalise?.() }}
+        onCancel={() => setConfirmOpen(false)}
+      />
     </section>
   )
 }

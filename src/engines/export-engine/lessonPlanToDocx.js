@@ -1116,7 +1116,7 @@ function buildV3CbcBody(plan, opts, fmt) {
     spacing: { before: ptToTwips(FMT.sectionGapPt), after: ptToTwips(2) },
   }))
   children.push(progressionTable(plan, opts, fmt, {
-    headings: ['STAGES', "TEACHER'S ACTIVITIES", "LEARNERS' ACTIVITIES", 'ASSESSMENT'],
+    headings: ['STAGES', "TEACHER'S ACTIVITIES", "LEARNERS' ACTIVITIES", 'ASSESSMENT CRITERIA'],
     fourth: (s) => (s.assessmentCriteria ?? s.assessment ?? ''),
   }))
 

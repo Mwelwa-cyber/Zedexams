@@ -1,75 +1,84 @@
-import { Pencil, Eye } from 'lucide-react'
+import { Eye, Info } from 'lucide-react'
 import { cleanSubjectName } from '../../../../../shared/utils/subjectName.js'
-import { resolveClassExercise } from '../../../lib/classExercise.js'
-import { resolveFocusActivities } from '../../../lib/activityFocus.js'
-import { SCHOOL_RESOURCE_LEVELS } from '../../../../../config/schoolResources.js'
-import {
-  OPTIONAL_SECTION_LABELS,
-  PAGE_BUDGET_LABELS,
-  WRITING_STYLE_LABELS,
-} from '../../../../../utils/lessonPlanFormat.js'
+import { formatFriendlyDate } from '../../sections/LessonDetailsForm.jsx'
+import { FormatOptionsStep } from './FormatOptionsStep.jsx'
+import { environmentChoiceLabel } from './LessonContextStep.jsx'
+import { TOPIC_STEP } from '../wizardSteps'
 
-const FORMAT_LABELS = { modern: 'Modern Clean', classic: 'Classic', official: 'Official CBC' }
-const CURRICULUM_LABELS = {
-  cbc: 'CBC — Competency-Based Curriculum',
-  previous: 'Previous Curriculum — Outcomes-Based',
-}
-const ADVANCED_LABELS = {
-  compactMetadata: 'Compact metadata layout',
-  includeEnrolment: 'Enrolment row',
-  includeAttendance: 'Attendance row',
-  autoIllustrations: 'Auto AI illustrations',
-  localLanguage: 'Written in local language',
-}
+const CURRICULUM_SHORT = { cbc: 'CBC', previous: 'Previous curriculum' }
 
-function resourceLabel(value) {
-  return SCHOOL_RESOURCE_LEVELS.find((l) => l.value === value)?.label ?? value ?? '—'
-}
+const CARD_CLS = 'rounded-2xl border-2 border-card-border bg-card p-4 shadow-[0_2px_0_var(--zt-card-border)]'
 
-function Row({ label, value }) {
+function SummaryRow({ label, value, stepIndex, onEditStep }) {
   return (
-    <div className="flex items-baseline justify-between gap-3 py-1">
-      <dt className="flex-shrink-0 text-[11px] font-bold uppercase tracking-wider text-ink-muted">{label}</dt>
-      <dd className="min-w-0 text-right text-[13px] font-semibold leading-snug text-ink">{value || '—'}</dd>
+    <div className="flex min-h-[48px] items-center gap-2.5">
+      <div className="min-w-0 flex-1">
+        <dt className="text-[12px] font-bold text-ink-muted">{label}</dt>
+        <dd className="text-[14px] font-semibold leading-snug text-ink">{value || '—'}</dd>
+      </div>
+      <button
+        type="button"
+        onClick={() => onEditStep(stepIndex)}
+        aria-label={`Edit ${label}`}
+        className="inline-flex min-h-[40px] flex-shrink-0 items-center rounded-lg px-2.5 text-[13px] font-bold text-accent-text hover:bg-accent-tint"
+      >
+        Edit
+      </button>
     </div>
   )
 }
 
-function Section({ title, stepIndex, onEditStep, children }) {
-  return (
-    <section className="rounded-2xl border-2 border-card-border bg-card p-4 shadow-[0_2px_0_var(--zt-card-border)]">
-      <div className="mb-1.5 flex items-center justify-between gap-2">
-        <h3 className="lps-eyebrow">{title}</h3>
-        <button
-          type="button"
-          onClick={() => onEditStep(stepIndex)}
-          aria-label={`Edit ${title}`}
-          className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg px-2.5 py-1 text-[12px] font-bold text-accent-text hover:bg-accent-tint"
-        >
-          <Pencil size={14} aria-hidden="true" />
-          Edit
-        </button>
-      </div>
-      <dl>{children}</dl>
-    </section>
-  )
+/**
+ * What Generate will do when the subtopic already has saved lessons. The
+ * button itself always reads "Generate lesson plan"; this line carries what
+ * used to be folded into a changing button label.
+ *
+ * @returns {{ have: string, will: string, lastNumber: number }|null}
+ */
+function existingLessonNote(lessons, generateState, planningMode) {
+  if (planningMode === 'series' || !Array.isArray(lessons) || lessons.length === 0) return null
+  const last = lessons[lessons.length - 1]
+  const lastNumber = Number(last?.lessonNumber) || lessons.length
+  const have = lessons.length === 1 ? `Lesson ${lastNumber}` : `${lessons.length} lessons`
+  const next = Number(generateState?.nextLessonNumber) || null
+  const will = generateState?.action === 'create-next' && next
+    ? `Generating makes Lesson ${next}.`
+    : 'When you generate, you choose whether to make the next lesson or a copy.'
+  return { have, will, lastNumber }
 }
 
 /**
- * Step 5 — Review & Generate.
+ * Step 3 — Check and generate.
  *
- * A compact, grouped summary of every choice with per-section Edit links that
- * jump back to the owning step (all other values are kept — the draft is the
- * single source of truth). The Generate action itself lives in the sticky
- * wizard navigation, so it appears exactly once, on this step only.
+ * A four-line summary of the lesson with Edit links back to the step that owns
+ * each line (every other value is kept — the draft is the single source of
+ * truth), then how long the plan should be, and the Advanced options. The
+ * Generate action itself lives in the wizard navigation, so it appears exactly
+ * once, on this step only.
  *
  * Props:
- *   studioState : full useStudioState() value (read-only here)
- *   onEditStep  : (stepIndex) => void
- *   hasPlan     : boolean — a plan exists OR a generation is in flight/failed
- *   onViewPlan  : () => void — reopen the document canvas view
+ *   studioState   : full useStudioState() value (read-only here)
+ *   onEditStep    : (stepIndex) => void
+ *   hasPlan       : boolean — a plan exists OR a generation is in flight/failed
+ *   onViewPlan    : () => void — reopen the document canvas view
+ *   lessonMemory  : { lessons, subtopicName, onOpenLesson } — saved lessons for
+ *                   the chosen subtopic
+ *   generateState : generateButtonState() — what Generate will do next
+ *   onUpdateFormat / onUpdateAdvanced / onUpdateSection / onUpdateMedium :
+ *                   the format setters, handed straight to FormatOptionsStep
  */
-export function ReviewGenerateStep({ studioState, onEditStep, hasPlan = false, onViewPlan }) {
+export function ReviewGenerateStep({
+  studioState,
+  onEditStep,
+  hasPlan = false,
+  onViewPlan,
+  lessonMemory = {},
+  generateState = null,
+  onUpdateFormat,
+  onUpdateAdvanced,
+  onUpdateSection,
+  onUpdateMedium,
+}) {
   const generating = studioState.generationStatus === 'loading'
   const {
     curriculumMode,
@@ -83,26 +92,33 @@ export function ReviewGenerateStep({ studioState, onEditStep, hasPlan = false, o
   } = studioState
 
   const planningMode = lessonSeries?.planningMode ?? 'single'
-  const advancedOn = Object.entries(formatOptions.advanced ?? {})
-    .filter(([, v]) => v === true)
-    .map(([k]) => ADVANCED_LABELS[k] ?? k)
-  // §2.4 — name the sections the teacher switched OFF, not the ones left on.
-  // A list of everything included is noise; a list of what is missing is the
-  // thing a teacher wants to check before submitting the plan.
-  const classExercise = resolveClassExercise(formatOptions)
-  const focusActivities = resolveFocusActivities(topicData.subtopicRow, topicData.focusActivities)
-  // One line in the summary; the full text stays in the form.
-  const summarise = (text) => {
-    const oneLine = text.replace(/\s+/g, ' ')
-    return oneLine.length > 90 ? `${oneLine.slice(0, 87)}…` : oneLine
-  }
 
-  const sectionsOff = Object.entries(formatOptions.sections ?? {})
-    .filter(([, v]) => v === false)
-    .map(([k]) => OPTIONAL_SECTION_LABELS[k] ?? k)
+  const classAndSubject = [
+    lessonDetails.grade,
+    cleanSubjectName(lessonDetails.subject),
+    CURRICULUM_SHORT[curriculumMode],
+  ].filter(Boolean).join(' · ')
+
+  const dayAndLength = [
+    formatFriendlyDate(lessonDetails.date) || lessonDetails.date,
+    lessonDetails.time,
+    lessonDetails.duration ? `${lessonDetails.duration} minutes` : '',
+  ].filter(Boolean).join(' · ')
+
+  const lessonCount = planningMode === 'series'
+    ? `Lesson series (${lessonBreakdown?.length ?? 0} lessons)`
+    : 'Single lesson'
+  const whereAndHow = curriculumMode === 'cbc'
+    ? [learningEnvironments.map(environmentChoiceLabel).join(', ') || 'Not picked', lessonCount].join(' · ')
+    : selectedOutcomes.length
+      ? `${selectedOutcomes.length} specific outcome${selectedOutcomes.length === 1 ? '' : 's'}`
+      : ''
+
+  const note = existingLessonNote(lessonMemory.lessons, generateState, planningMode)
+  const lastLesson = note ? lessonMemory.lessons[lessonMemory.lessons.length - 1] : null
 
   return (
-    <div className="space-y-3.5">
+    <div className="space-y-4">
       {hasPlan && (
         <button
           type="button"
@@ -114,66 +130,52 @@ export function ReviewGenerateStep({ studioState, onEditStep, hasPlan = false, o
         </button>
       )}
 
-      <Section title="Lesson Setup" stepIndex={0} onEditStep={onEditStep}>
-        <Row label="Curriculum" value={CURRICULUM_LABELS[curriculumMode] ?? '—'} />
-        <Row label="Class" value={lessonDetails.grade} />
-        <Row label="Subject" value={cleanSubjectName(lessonDetails.subject)} />
-        <Row label="Duration" value={lessonDetails.duration ? `${lessonDetails.duration} minutes` : ''} />
-        <Row label="Date" value={lessonDetails.date} />
-        <Row label="Time" value={lessonDetails.time || 'Not set'} />
-        <Row label="Teacher" value={lessonDetails.teacherName} />
-        <Row label="School" value={lessonDetails.school} />
-        <Row label="School resources" value={resourceLabel(lessonDetails.resources)} />
-      </Section>
-
-      <Section title="Topic & Curriculum" stepIndex={1} onEditStep={onEditStep}>
-        <Row label="Topic" value={topicData.topic} />
-        <Row label="Subtopic" value={topicData.subtopic} />
-        {curriculumMode === 'cbc' && (
-          <Row label="Specific competence" value={topicData.subtopicRow?.specificCompetence} />
-        )}
-        {curriculumMode === 'cbc' && (
-          <Row
-            label="Focus activities"
-            value={focusActivities.length ? summarise(focusActivities.join('; ')) : 'All syllabus activities'}
+      <section className={CARD_CLS} aria-label="Your lesson">
+        <dl className="grid grid-cols-1 gap-x-6 gap-y-1 sm:grid-cols-2">
+          <SummaryRow label="Class and subject" value={classAndSubject} stepIndex={0} onEditStep={onEditStep} />
+          <SummaryRow label="Day and length" value={dayAndLength} stepIndex={0} onEditStep={onEditStep} />
+          <SummaryRow label="Topic" value={topicData.subtopic || topicData.topic} stepIndex={TOPIC_STEP} onEditStep={onEditStep} />
+          <SummaryRow
+            label={curriculumMode === 'cbc' ? 'Where and how' : 'Specific outcomes'}
+            value={whereAndHow}
+            stepIndex={TOPIC_STEP}
+            onEditStep={onEditStep}
           />
-        )}
-        {curriculumMode === 'previous' && (
-          <Row
-            label="Specific outcomes"
-            value={selectedOutcomes.length ? `${selectedOutcomes.length} selected` : ''}
-          />
-        )}
-      </Section>
+        </dl>
+      </section>
 
-      {curriculumMode === 'cbc' && (
-        <Section title="Lesson Context" stepIndex={2} onEditStep={onEditStep}>
-          <Row label="Learning environment" value={learningEnvironments.join(', ')} />
-          <Row label="Planning mode" value={planningMode === 'series' ? 'Lesson Series' : 'Single Lesson'} />
-          {planningMode === 'single' && (
-            <Row label="Lesson focus" value={lessonSeries?.lessonFocus?.trim() || 'Not set'} />
+      <FormatOptionsStep
+        formatOptions={formatOptions}
+        onUpdateFormat={onUpdateFormat}
+        onUpdateAdvanced={onUpdateAdvanced}
+        onUpdateSection={onUpdateSection}
+        onUpdateMedium={onUpdateMedium}
+        lessonMedium={lessonDetails.medium}
+        curriculumMode={curriculumMode ?? 'cbc'}
+      />
+
+      {note && (
+        <div
+          role="note"
+          data-testid="existing-lesson-note"
+          className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-2xl border-2 border-line bg-card px-4 py-3 text-[13.5px] leading-snug text-ink"
+        >
+          <Info size={18} className="flex-shrink-0 text-ink-muted" aria-hidden="true" />
+          <span className="min-w-[220px] flex-1">
+            You already have <strong>{note.have}</strong>
+            {lessonMemory.subtopicName ? ` for ${lessonMemory.subtopicName}` : ''}. {note.will}
+          </span>
+          {typeof lessonMemory.onOpenLesson === 'function' && lastLesson?.generationId && (
+            <button
+              type="button"
+              onClick={() => lessonMemory.onOpenLesson(lastLesson)}
+              className="lps-btn-ghost min-h-[40px] px-3 text-[13px]"
+            >
+              Open Lesson {note.lastNumber}
+            </button>
           )}
-          {planningMode === 'series' && (
-            <Row label="Lessons in series" value={String(lessonBreakdown?.length ?? 0)} />
-          )}
-        </Section>
+        </div>
       )}
-
-      <Section title="Format & Options" stepIndex={3} onEditStep={onEditStep}>
-        <Row label="Page budget" value={PAGE_BUDGET_LABELS[formatOptions.pageBudget] ?? formatOptions.pageBudget} />
-        <Row label="Writing style" value={WRITING_STYLE_LABELS[formatOptions.writingStyle] ?? formatOptions.writingStyle} />
-        <Row label="Format" value={FORMAT_LABELS[formatOptions.format] ?? formatOptions.format} />
-        <Row label="Margins" value={formatOptions.marginMm ? `${formatOptions.marginMm} mm` : ''} />
-        <Row label="Medium" value={lessonDetails.medium || 'English'} />
-        {classExercise.include && (
-          <Row
-            label="Class exercise"
-            value={classExercise.details ? summarise(classExercise.details) : 'Included — we will write it'}
-          />
-        )}
-        {sectionsOff.length > 0 && <Row label="Sections off" value={sectionsOff.join(', ')} />}
-        {advancedOn.length > 0 && <Row label="Advanced" value={advancedOn.join(', ')} />}
-      </Section>
     </div>
   )
 }

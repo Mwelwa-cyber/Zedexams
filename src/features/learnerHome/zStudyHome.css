@@ -1,0 +1,299 @@
+/*
+ * The Z-Study Home (2026-12) — the owner's Z-Study mockup ("Main" on a
+ * computer, "Phone" on a phone, both in light and Night).
+ *
+ * Every rule is scoped under `.lhx .zs-home` and draws from the learner
+ * tokens in shared/styles/learnerTheme.css, so Night is the same token flip
+ * every learner screen uses. The few colours the mockup adds (its orange
+ * Continue row, the tool cards' soft outline, the stat tiles) are tokens
+ * here, with their Night values in the one Night block at the foot.
+ *
+ * Breakpoints are the learner shell's: below 640px is a phone (the swipe row
+ * of subjects, the plan showing its next row only), and the computer layout
+ * starts at 1100px, where `.lhx-page-wide` gives Home its wide column.
+ */
+
+.lhx .zs-home {
+  --zs-orange1: #ff8a3d;
+  --zs-orange2: #f06122;
+  --zs-orange3: #e2531a;
+  --zs-orange-ink: #c2410c;
+  --zs-outline: #e2ddf7;
+  --zs-lift: 0 4px 12px rgba(90, 100, 200, 0.1);
+  --zs-blue-wash: #e0ecfc;
+  --zs-blue-ink: #0c62ab;
+  --zs-blue-bar: #0c62ab;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+/* ── Shared card ────────────────────────────────────────────────── */
+.lhx .zs-home .zs-card {
+  background: var(--lhx-card);
+  border-radius: 22px;
+  box-shadow: var(--lhx-shadow);
+  padding: 16px;
+}
+.lhx .zs-home .zs-card-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.lhx .zs-home .zs-card-title { margin: 0; font-size: 17px; font-weight: 900; color: var(--lhx-ink); letter-spacing: -0.01em; }
+
+/* ── 1. Greeting card ───────────────────────────────────────────── */
+.lhx .zs-home .zs-greet { display: flex; flex-direction: column; gap: 12px; }
+.lhx .zs-home .zs-greet-title { margin: 0; font-size: 21px; font-weight: 900; color: var(--lhx-ink); line-height: 1.2; }
+.lhx .zs-home .zs-greet-line { margin: 4px 0 0; font-size: 14px; font-weight: 600; color: var(--lhx-muted); }
+.lhx .zs-home .zs-greet-chips { margin-top: 8px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.lhx .zs-home .zs-greet-chips .lhx-term-chip { margin: 0; }
+
+.lhx .zs-home .zs-exam-chip {
+  display: inline-flex; align-items: center; gap: 6px;
+  min-height: 32px; max-width: 100%; padding: 0 12px;
+  border: 0; border-radius: 999px;
+  background: var(--lhx-coral-soft); color: var(--lhx-coral-text);
+  font: inherit; font-size: 12.5px; font-weight: 800; text-align: left;
+  cursor: pointer;
+}
+.lhx .zs-home .zs-exam-chip svg { flex-shrink: 0; }
+.lhx .zs-home .zs-exam-lead { white-space: nowrap; }
+.lhx .zs-home .zs-exam-sub { display: none; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 700; }
+
+/* The three numbers: a 3-up strip on a phone (number over label), a row of
+   icon tiles on a computer. */
+.lhx .zs-home .zs-stats {
+  margin: 0;
+  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr));
+  border: 1px solid var(--lhx-line); border-radius: 16px; overflow: hidden;
+}
+.lhx .zs-home .zs-stat { display: flex; align-items: center; justify-content: center; padding: 10px 6px; text-align: center; }
+.lhx .zs-home .zs-stat + .zs-stat { border-left: 1px solid var(--lhx-line); }
+.lhx .zs-home .zs-stat-ic { display: none; }
+.lhx .zs-home .zs-stat-body { display: flex; flex-direction: column-reverse; min-width: 0; }
+.lhx .zs-home .zs-stat dt { font-size: 11.5px; font-weight: 800; color: var(--lhx-muted); }
+.lhx .zs-home .zs-stat dd { margin: 0; font-size: 18px; font-weight: 900; color: var(--lhx-ink); }
+.lhx .zs-home .zs-stat dd.is-coral { color: var(--lhx-coral-text); }
+.lhx .zs-home .zs-stat-long { display: none; }
+.lhx .zs-home .zs-stat-bar { display: none; }
+
+/* ── 2. Continue learning ───────────────────────────────────────── */
+.lhx .zs-home .zs-continue {
+  display: flex; align-items: center; gap: 12px;
+  padding: 12px; border-radius: 20px; color: #fff;
+  background: linear-gradient(120deg, var(--zs-orange1) 0%, var(--zs-orange2) 60%, var(--zs-orange3) 100%);
+  box-shadow: 0 10px 22px rgba(240, 97, 34, 0.35);
+}
+.lhx .zs-home .zs-continue-ic {
+  width: 44px; height: 44px; border-radius: 14px; flex-shrink: 0;
+  display: flex; align-items: center; justify-content: center;
+  background: rgba(255, 255, 255, 0.2);
+}
+.lhx .zs-home .zs-continue-main { flex: 1; min-width: 0; }
+.lhx .zs-home .zs-continue-kicker { margin: 0; font-size: 10.5px; font-weight: 900; letter-spacing: 0.1em; opacity: 0.92; }
+.lhx .zs-home .zs-continue-title { margin: 0; font-size: 14.5px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.lhx .zs-home .zs-continue-subject { font-weight: 900; }
+.lhx .zs-home .zs-continue-topic { font-weight: 700; }
+.lhx .zs-home .zs-continue-sub { margin: 1px 0 0; font-size: 12px; font-weight: 700; opacity: 0.92; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.lhx .zs-home .zs-continue-progress { display: none; align-items: center; gap: 8px; }
+.lhx .zs-home .zs-continue-bar { flex: 1; height: 8px; border-radius: 99px; background: rgba(255, 255, 255, 0.28); overflow: hidden; }
+.lhx .zs-home .zs-continue-bar > i { display: block; height: 100%; border-radius: 99px; background: #fff; }
+.lhx .zs-home .zs-continue-pct { font-size: 13.5px; font-weight: 900; }
+.lhx .zs-home .zs-continue-btn {
+  flex-shrink: 0; width: 46px; height: 46px; border: 0; border-radius: 50%;
+  display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+  background: #fff; color: var(--zs-orange-ink);
+  font: inherit; font-size: 15.5px; font-weight: 900; cursor: pointer;
+}
+.lhx .zs-home .zs-continue-btn-text { display: none; }
+.lhx .zs-home .zs-continue-btn:active { transform: scale(0.96); }
+
+/* ── 3. Today's plan + Study tools ──────────────────────────────── */
+.lhx .zs-home .zs-row { display: flex; flex-direction: column; gap: 18px; }
+
+.lhx .zs-home .zs-plan-count { font-size: 13px; font-weight: 800; color: var(--lhx-muted); }
+.lhx .zs-home .zs-plan-toggle {
+  margin-left: auto; min-height: 44px; padding: 0 4px; border: 0; background: none;
+  font: inherit; font-size: 13.5px; font-weight: 800; color: var(--lhx-link); cursor: pointer;
+}
+.lhx .zs-home .zs-plan-list { list-style: none; margin: 6px 0 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.lhx .zs-home .zs-plan-row {
+  display: flex; align-items: center; gap: 12px;
+  padding: 10px 12px; border-radius: 16px; border: 1px solid var(--lhx-line);
+  background: var(--lhx-card);
+}
+.lhx .zs-home .zs-plan-row.is-done { background: var(--lhx-green-wash); }
+.lhx .zs-home .zs-plan-mark { width: 30px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+.lhx .zs-home .zs-plan-ring { width: 22px; height: 22px; border-radius: 50%; border: 2.5px solid var(--lhx-faint); box-sizing: border-box; }
+.lhx .zs-home .zs-plan-tick {
+  width: 28px; height: 28px; border-radius: 50%; display: flex; align-items: center; justify-content: center;
+  background: var(--lhx-green-btn); color: #fff;
+}
+.lhx .zs-home .zs-plan-text { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.lhx .zs-home .zs-plan-title { font-size: 15px; font-weight: 900; color: var(--lhx-ink); }
+.lhx .zs-home .zs-plan-detail { font-size: 13px; font-weight: 600; color: var(--lhx-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lhx .zs-home .zs-plan-done { padding: 0 8px; font-size: 14px; font-weight: 900; color: var(--lhx-green-dark); }
+.lhx .zs-home .zs-plan-start {
+  flex-shrink: 0; display: inline-flex; align-items: center; gap: 6px;
+  min-height: 44px; padding: 0 14px; border: 0; border-radius: 14px;
+  background: var(--lhx-coral-soft); color: var(--lhx-coral-text);
+  font: inherit; font-size: 14px; font-weight: 900; cursor: pointer;
+}
+.lhx .zs-home .zs-plan-start:active { transform: scale(0.97); }
+.lhx .zs-home .zs-plan-alldone {
+  margin: 8px 0 0; padding: 12px; border-radius: 16px;
+  background: var(--lhx-green-soft); color: var(--lhx-green-dark);
+  font-size: 14.5px; font-weight: 900;
+}
+
+/* Phone, closed: only the next row not yet done; all done, only the line. */
+@media (max-width: 1099px) {
+  .lhx .zs-home .zs-plan:not(.is-open) .zs-plan-row:not(.is-next) { display: none; }
+  .lhx .zs-home .zs-plan.is-all-done:not(.is-open) .zs-plan-list { display: none; }
+}
+
+.lhx .zs-home .zs-tools { padding: 0; background: none; box-shadow: none; }
+.lhx .zs-home .zs-tools .zs-card-title { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.lhx .zs-home .zs-tools-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.lhx .zs-home .zs-tool {
+  display: flex; flex-direction: column; align-items: center; gap: 6px;
+  padding: 10px 4px 8px; border-radius: 18px;
+  background: var(--lhx-card); border: 1.5px solid var(--zs-outline); box-shadow: var(--zs-lift);
+  font: inherit; color: var(--lhx-ink); text-align: center; cursor: pointer;
+}
+.lhx .zs-home .zs-tool img { width: 44px; height: 44px; border-radius: 13px; display: block; box-shadow: 0 4px 10px rgba(30, 40, 90, 0.14); }
+.lhx .zs-home .zs-tool-label {
+  display: block; width: 100%; min-height: 2.5em;
+  font-size: 11.5px; font-weight: 900; line-height: 1.25; text-wrap: balance;
+}
+
+/* ── 5. My subjects ─────────────────────────────────────────────── */
+.lhx .zs-home .zs-subjects-head { display: flex; align-items: baseline; gap: 6px; flex-wrap: wrap; }
+.lhx .zs-home .zs-subjects-sum { font-size: 12.5px; font-weight: 700; color: var(--lhx-muted); }
+.lhx .zs-home .zs-subjects-link { margin-left: auto; font-size: 13.5px; font-weight: 800; color: var(--lhx-link); text-decoration: none; }
+
+/* Phone: one row to swipe, each subject a small upright tile. */
+.lhx .zs-home .zs-subjects {
+  display: flex; gap: 10px; overflow-x: auto;
+  scroll-snap-type: x mandatory; scrollbar-width: none;
+  margin: 0 calc(-1 * var(--lhx-page-pad)); padding: 2px var(--lhx-page-pad) 12px;
+}
+.lhx .zs-home .zs-subjects::-webkit-scrollbar { display: none; }
+.lhx .zs-home .zs-subject-item { flex: 0 0 148px; scroll-snap-align: start; display: flex; }
+.lhx .zs-home .zs-subject.lhx-subject-row {
+  flex-direction: column; align-items: flex-start; gap: 8px;
+  min-height: 0; padding: 12px; border-radius: 18px;
+  border: 2px solid color-mix(in srgb, var(--lhx-sub-tone, var(--lhx-line)) 45%, var(--lhx-card));
+}
+.lhx .zs-home .zs-subject.is-quiet { box-shadow: none; border-color: color-mix(in srgb, var(--lhx-sub-tone, var(--lhx-line)) 25%, var(--lhx-card)); }
+.lhx .zs-home .zs-subject-pic { width: 48px; height: 48px; border-radius: 14px; }
+.lhx .zs-home .zs-subject-pic.has-picture { background: none; overflow: hidden; box-shadow: 0 4px 10px rgba(30, 40, 90, 0.14); }
+.lhx .zs-home .zs-subject-pic.has-picture img { width: 100%; height: 100%; display: block; object-fit: cover; }
+.lhx .zs-home .zs-subject.is-quiet .zs-subject-pic { opacity: 0.8; filter: saturate(0.85); box-shadow: none; }
+.lhx .zs-home .zs-subject-main { width: 100%; display: flex; flex-direction: column; gap: 5px; }
+/* Two lines, the same height on every tile, so a long name ("Integrated
+   Science") does not push its bar below its neighbours'. */
+.lhx .zs-home .zs-subject-name {
+  font-size: 14px; line-height: 1.25; color: var(--lhx-ink);
+  white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
+  min-height: 2.5em; text-wrap: balance;
+}
+.lhx .zs-home .zs-subject-progress { display: flex; align-items: center; gap: 8px; }
+.lhx .zs-home .zs-subject-progress .lhx-track { flex: 1; min-width: 0; height: 7px; }
+.lhx .zs-home .zs-subject-pct { font-size: 12.5px; font-weight: 900; color: var(--lhx-sub-ink, var(--lhx-coral-text)); background: none; padding: 0; }
+.lhx .zs-home .zs-subject-status { margin: 0; padding: 3px 10px; font-size: 12px; align-self: flex-start; }
+.lhx .zs-home .zs-subject-meta { margin: 0; font-size: 11.5px; font-weight: 700; color: var(--lhx-muted); }
+
+/* Text that sits straight on the page, not on a card. */
+.lhx .zs-home .zs-on-page { position: relative; }
+
+/* ── Tablet ─────────────────────────────────────────────────────── */
+@media (min-width: 640px) {
+  .lhx .zs-home .zs-continue-btn { width: auto; height: auto; min-height: 44px; padding: 0 18px; border-radius: 14px; }
+  .lhx .zs-home .zs-continue-btn-text { display: inline; }
+  .lhx .zs-home .zs-exam-sub { display: inline; }
+  .lhx .zs-home .zs-subjects {
+    display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 14px;
+    overflow: visible; margin: 0; padding: 0;
+  }
+  .lhx .zs-home .zs-subject-item { flex: none; }
+  .lhx .zs-home .zs-subject.lhx-subject-row { flex-direction: row; align-items: center; gap: 14px; padding: 14px 16px; border-radius: 20px; }
+  .lhx .zs-home .zs-subject-pic { width: 56px; height: 56px; border-radius: 16px; }
+  .lhx .zs-home .zs-subject-main { flex: 1; width: auto; min-width: 0; }
+  .lhx .zs-home .zs-subject-name { font-size: 15.5px; display: block; min-height: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+}
+
+/* ── Computer (the wide column starts at 1100px) ────────────────── */
+@media (min-width: 1100px) {
+  .lhx .zs-home { gap: 22px; }
+  .lhx .zs-home .zs-card { border-radius: 24px; padding: 22px 24px; }
+  .lhx .zs-home .zs-card-title { font-size: 20px; }
+
+  .lhx .zs-home .zs-greet {
+    flex-direction: row; flex-wrap: wrap; align-items: center; justify-content: space-between;
+    gap: 18px 28px; padding: 22px 26px;
+  }
+  .lhx .zs-home .zs-greet-main { flex: 1 1 300px; min-width: 0; }
+  .lhx .zs-home .zs-greet-title { font-size: 26px; }
+  .lhx .zs-home .zs-greet-line { font-size: 15.5px; margin-top: 6px; }
+  .lhx .zs-home .zs-exam-chip { font-size: 13px; }
+  .lhx .zs-home .zs-stats { flex: 0 1 auto; display: flex; flex-wrap: wrap; border-radius: 18px; }
+  .lhx .zs-home .zs-stat { justify-content: flex-start; gap: 12px; padding: 12px 18px; text-align: left; }
+  .lhx .zs-home .zs-stat:first-child { min-width: 170px; }
+  .lhx .zs-home .zs-stat-ic {
+    display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+    width: 40px; height: 40px; border-radius: 12px;
+  }
+  .lhx .zs-home .zs-stat-ic.is-blue { background: var(--zs-blue-wash); color: var(--zs-blue-ink); }
+  .lhx .zs-home .zs-stat-ic.is-coral { background: var(--lhx-coral-soft); color: var(--lhx-coral-text); }
+  .lhx .zs-home .zs-stat-ic.is-green { background: var(--lhx-green-soft); color: var(--lhx-green-dark); }
+  .lhx .zs-home .zs-stat-body { flex-direction: column; flex: 1; }
+  .lhx .zs-home .zs-stat dt { font-size: 12.5px; }
+  .lhx .zs-home .zs-stat dd { font-size: 16px; }
+  .lhx .zs-home .zs-stat-long { display: inline; }
+  .lhx .zs-home .zs-stat-short { display: none; }
+  .lhx .zs-home .zs-stat-bar { display: block; margin-top: 5px; height: 6px; border-radius: 99px; background: var(--lhx-track); overflow: hidden; }
+  .lhx .zs-home .zs-stat-bar > i { display: block; height: 100%; border-radius: 99px; background: var(--zs-blue-bar); }
+
+  .lhx .zs-home .zs-continue { flex-wrap: wrap; gap: 16px; padding: 14px 16px 14px 14px; border-radius: 22px; }
+  .lhx .zs-home .zs-continue-ic { width: 52px; height: 52px; border-radius: 16px; }
+  .lhx .zs-home .zs-continue-main { flex: 1 1 260px; }
+  .lhx .zs-home .zs-continue-kicker { font-size: 11.5px; }
+  .lhx .zs-home .zs-continue-title { font-size: 18px; }
+  .lhx .zs-home .zs-continue-topic { font-weight: 700; opacity: 0.92; }
+  .lhx .zs-home .zs-continue-progress { display: flex; flex: 0 1 220px; }
+
+  .lhx .zs-home .zs-row { flex-direction: row; flex-wrap: wrap; align-items: flex-start; gap: 22px; }
+  .lhx .zs-home .zs-plan { flex: 2 1 460px; min-width: 0; }
+  .lhx .zs-home .zs-plan-toggle { display: none; }
+  .lhx .zs-home .zs-plan-count { margin-left: auto; font-size: 14px; }
+  .lhx .zs-home .zs-plan-list { margin-top: 14px; gap: 10px; }
+  .lhx .zs-home .zs-plan-row { gap: 14px; padding: 12px 14px; }
+  .lhx .zs-home .zs-plan-title { font-size: 16px; }
+  .lhx .zs-home .zs-plan-detail { font-size: 14px; }
+  .lhx .zs-home .zs-plan-start { padding: 0 18px; font-size: 15px; }
+
+  .lhx .zs-home .zs-tools {
+    flex: 1 1 280px; background: var(--lhx-card); box-shadow: var(--lhx-shadow);
+    border-radius: 24px; padding: 22px 24px;
+  }
+  .lhx .zs-home .zs-tools .zs-card-title { position: static; width: auto; height: auto; overflow: visible; clip: auto; }
+  .lhx .zs-home .zs-tools-grid { margin-top: 14px; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+  .lhx .zs-home .zs-tool { justify-content: center; gap: 8px; padding: 14px 8px 12px; transition: transform 0.15s var(--lhx-ease); }
+  .lhx .zs-home .zs-tool-label { font-size: 15px; line-height: 1.2; min-height: 0; }
+
+  .lhx .zs-home .zs-subjects-head { margin-bottom: 0; }
+  .lhx .zs-home .zs-card-title.zs-on-page { font-size: 20px; }
+  .lhx .zs-home .zs-subjects-sum { font-size: 20px; font-weight: 700; }
+  .lhx .zs-home .zs-subjects-link { font-size: 14.5px; }
+}
+@media (hover: hover) and (min-width: 1100px) {
+  .lhx .zs-home .zs-tool:hover,
+  .lhx .zs-home .zs-subject:hover { transform: translateY(-2px); }
+}
+
+/* ── Night ──────────────────────────────────────────────────────── */
+:is(body.theme-midnight, html[data-theme='night'] body) .lhx:where(:not(.lhx-day)) .zs-home {
+  --zs-outline: rgba(255, 255, 255, 0.16);
+  --zs-lift: 0 4px 12px rgba(0, 0, 0, 0.28);
+  --zs-blue-wash: #16294a;
+  --zs-blue-ink: #93c5fd;
+  --zs-blue-bar: #6cb2ff;
+}

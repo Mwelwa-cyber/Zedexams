@@ -401,7 +401,7 @@
 }
 
 /* ============ LESSON PLAN WIZARD (lpw-*) ============
-   Five-step guided flow chrome: sticky bottom navigation (safe-area aware),
+   Three-step guided flow chrome: sticky bottom navigation (safe-area aware),
    subtle step transitions, and the Progress overlay (bottom sheet on phones,
    side panel at md+). Pure presentation — step logic lives in wizardSteps.js. */
 
@@ -419,10 +419,11 @@
    field ended up underneath it on small screens. Scrolling to the end of the
    form now brings the last field clear of the bar by construction.
 
-   The wizard is an immersive studio route (see immersiveStudioRoutes.js), so
-   TeacherLayout suppresses the dashboard's floating dock while it's open and
-   this stays the sole bottom bar. Safe-area padding keeps the buttons above
-   the phone's home indicator. */
+   That is the bar from 768px up. Below it the site's floating dock (Home,
+   Register, Library, …) owns the bottom of the screen on every teacher page,
+   this one included, so on a phone the buttons are not pinned at all: they sit
+   in the page at the end of the form (see the max-width: 767.98px block
+   further down). */
 .lpw-nav {
   position: sticky;
   bottom: 0;
@@ -456,13 +457,33 @@
   padding-bottom: 18px;
 }
 
-/* TeacherLayout's page well reserves `pb-24` on phones for the floating dock —
-   which this route suppresses. Left in place it becomes ~96px of empty cream
-   BELOW the bar once the teacher reaches the end of the form, because the bar
-   un-sticks that far early. Scoped with :has() so it only applies while the
-   wizard is mounted; a browser without :has() simply keeps the gap. */
-.studio-shell:has(.lpw-body) {
-  padding-bottom: 0;
+/* The page well's bottom padding is clearance for the floating dock, which
+   only exists below 768px. From there up it would be empty cream BELOW the
+   sticky bar once the teacher reaches the end of the form, because the bar
+   un-sticks that far early. On a phone the padding stays: it is what keeps the
+   last button clear of the dock. Scoped with :has() so it only applies while
+   the wizard is mounted; a browser without :has() simply keeps the gap. */
+@media (min-width: 768px) {
+  .studio-shell:has(.lpw-body) {
+    padding-bottom: 0;
+  }
+}
+
+/* The row inside the bar: [ Back / Save and exit ] (progress) [ Next ]. */
+.lpw-nav-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.lpw-nav-back {
+  display: flex;
+  flex: none;
+  gap: 10px;
+}
+/* "Save and exit" beside Back is the phone layout's; a wide screen shows it on
+   the first step only, where there is no Back for it to sit beside. */
+.lpw-nav-save--phone {
+  display: none;
 }
 
 /* Floating-bar shrink-on-scroll. While the teacher scrolls DOWN the bar
@@ -506,8 +527,8 @@
   }
 }
 
-/* Centre progress block inside the sticky bar: a "Step n of 5 — Title"
-   caption above a slim 5px track filled to n/5. Uses the theme accent for
+/* Centre progress block inside the sticky bar: a "Step n of 3: Title"
+   caption above a slim 5px track filled to n/3. Uses the theme accent for
    the fill on a translucent ink track so it reads in every theme. */
 .lpw-nav-track {
   height: 5px;
@@ -525,6 +546,60 @@
 @media (prefers-reduced-motion: reduce) {
   .lpw-nav-fill {
     transition: none;
+  }
+}
+
+/* Phones (below 768px, the same cut-over as the teacher shell's dock). The
+   buttons leave the bottom of the screen to the site's own dock and sit in the
+   page after the last field: the main action full width, then Back and Save
+   and exit side by side. Declared after the shrink-on-scroll rules so a
+   compact class set while scrolling cannot shorten buttons that no longer
+   float over anything. */
+@media (max-width: 767.98px) {
+  .lpw-nav {
+    position: static;
+    margin-inline: 0;
+    padding: 4px 0 0;
+    border-top: 0;
+    background: transparent;
+    backdrop-filter: none;
+  }
+  .lpw-nav-row {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+  }
+  .lpw-nav-next {
+    order: 1;
+    width: 100%;
+  }
+  .lpw-nav-back {
+    order: 2;
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
+  }
+  .lpw-nav-save--phone {
+    display: inline-flex;
+  }
+  .lpw-nav-progress {
+    display: none;
+  }
+  .lpw-nav .lps-btn-primary,
+  .lpw-nav--compact .lps-btn-primary {
+    min-height: 52px;
+    padding-top: 0;
+    padding-bottom: 0;
+    font-size: 15px;
+    gap: 8px;
+  }
+  .lpw-nav .lps-btn-ghost,
+  .lpw-nav--compact .lps-btn-ghost {
+    min-height: 48px;
+    padding-top: 0;
+    padding-bottom: 0;
+    font-size: 14px;
+    gap: 8px;
   }
 }
 
@@ -884,6 +959,10 @@
   border-top-color: #797979;
 }
 [data-theme='night'] .lpw-nav-track { background: rgba(255, 255, 255, 0.16); }
+/* On a phone the buttons sit in the page, not in a bar — no fill to repaint. */
+@media (max-width: 767.98px) {
+  [data-theme='night'] .lpw-nav { background: transparent; }
+}
 [data-theme='night'] .lp-live-label { color: #EDE7DC; }
 [data-theme='night'] .lp-live-stop {
   background: #2C2C2C;

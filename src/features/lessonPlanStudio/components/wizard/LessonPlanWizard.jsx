@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { WIZARD_STEPS, REVIEW_STEP, clampStep, validateStep, firstInvalidStep, maxReachableStep } from './wizardSteps'
+import { WIZARD_STEPS, REVIEW_STEP, TOPIC_STEP, clampStep, validateStep, firstInvalidStep, maxReachableStep } from './wizardSteps'
 import StudioStepper from '../../../../shared/components/StudioStepper.jsx'
 import SetupForYouCard from '../../../../shared/components/SetupForYouCard.jsx'
 import { cleanSubjectName } from '../../../../shared/utils/subjectName.js'
@@ -9,13 +9,12 @@ import { ProgressPanel } from './ProgressPanel.jsx'
 import { LessonSetupStep } from './steps/LessonSetupStep.jsx'
 import { TopicCurriculumStep } from './steps/TopicCurriculumStep.jsx'
 import { LessonContextStep } from './steps/LessonContextStep.jsx'
-import { FormatOptionsStep } from './steps/FormatOptionsStep.jsx'
 import { ReviewGenerateStep } from './steps/ReviewGenerateStep.jsx'
 import { toggleFocusActivity } from '../../lib/activityFocus.js'
 
 /**
- * LessonPlanWizard — the guided five-step creation flow of the Lesson Plan
- * Studio (replaces the old single long-scroll StudioSidebar).
+ * LessonPlanWizard — the guided three-step creation flow of the Lesson Plan
+ * Studio: Setup, Topic and lesson, Check and generate.
  *
  * One step renders at a time on EVERY breakpoint, with ONE horizontal
  * StudioStepper above the step header as the single step indicator (the old
@@ -30,8 +29,13 @@ import { toggleFocusActivity } from '../../lib/activityFocus.js'
  * — and the CONTROLLED "My lessons" overlay: its trigger lives in the studio
  * header's utility row so the page has one navigation cluster, but the panel
  * renders here, where the coverage and lesson-memory data already are.
- * hasPlan/onViewPlan still drive Review's in-flow "view the plan you already
+ * hasPlan/onViewPlan still drive Check's in-flow "view the plan you already
  * generated" button; the header carries the same target on every step).
+ *
+ * The Generate button always reads `generateLabel`. What it will DO when the
+ * subtopic already has saved lessons (make the next one, or ask) is said in
+ * words on the Check step, from `generateState` — it used to be folded into a
+ * label that changed under the teacher's thumb.
  */
 export function LessonPlanWizard({
   studioState,
@@ -41,7 +45,8 @@ export function LessonPlanWizard({
   onContinue,
   onViewCompleted,
   isValid,
-  generateLabel = 'Generate Lesson Plan',
+  generateLabel = 'Generate lesson plan',
+  generateState = null,
   appliedContext = false,
   appliedWeekNumber = null,
   onDismissPlanContext,
@@ -65,7 +70,7 @@ export function LessonPlanWizard({
     learningEnvironments, toggleLearningEnvironment,
     lessonSeries, setLessonSeriesField,
     lessonBreakdown, setLessonBreakdown,
-    formatOptions, setFormatOption, setAdvancedOption, setSectionOption,
+    setFormatOption, setAdvancedOption, setSectionOption,
     generationStatus,
     wizardStep, setWizardStep,
   } = studioState
@@ -89,8 +94,8 @@ export function LessonPlanWizard({
   const currentCheck = validateStep(currentStep, studioState)
   const shownError = !currentCheck.valid ? stepError : null
   // A step only shows as COMPLETED once the teacher has actually been there —
-  // steps that merely default to valid (Format & Options) must not tick green
-  // before they've been seen.
+  // a step that merely defaults to valid must not tick green before it has
+  // been seen.
   const [maxVisited, setMaxVisited] = useState(currentStep)
   useEffect(() => {
     setMaxVisited((prev) => Math.max(prev, currentStep))
@@ -156,6 +161,13 @@ export function LessonPlanWizard({
       setStepError(check.reason)
       return
     }
+    // The plan's own format choices (all defaulted — only a corrupt draft
+    // trips this); the reason shows above the Generate button.
+    const reviewCheck = validateStep(REVIEW_STEP, studioState)
+    if (!reviewCheck.valid) {
+      setStepError(reviewCheck.reason)
+      return
+    }
     if (!isValid) return // final backstop — same rule the studio always enforced
     onGenerate()
   }, [isGenerating, studioState, goToStep, isValid, onGenerate])
@@ -165,8 +177,8 @@ export function LessonPlanWizard({
   }, [goToStep])
 
   // Setup-field changes clear dependent topic state SYNCHRONOUSLY. The
-  // TopicSubtopicForm's own stale-selection guard only runs while step 2 is
-  // mounted — without this, editing the class/subject/curriculum from Review
+  // TopicSubtopicForm's own stale-selection guard only runs while the Topic
+  // step is mounted — without this, editing the class/subject/curriculum from Review
   // and shortcutting back would keep the old (now incompatible) topic and
   // validateStep would happily pass it to generation.
   const handleSelectCurriculum = useCallback((mode) => {
@@ -253,22 +265,22 @@ export function LessonPlanWizard({
 
         {/* ── Active step ── */}
         <div className="min-w-0">
-          {/* ONE sub-heading line. The step NUMBER is deliberately absent: the
+          {/* The step heading. The step NUMBER is deliberately absent: the
               stepper above and the sticky bar below both state it, and a third
               copy beside them was the loudest thing on the screen. The <h2>
               keeps the bare step title as its accessible name (focus lands
-              here on every navigation) with the description as a sibling, so
-              the line reads "Lesson Setup — choose your class, subject …". */}
-          <div className="mb-4 flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
+              here on every navigation) with the description on its own line
+              underneath. */}
+          <div className="mb-4">
             <h2
               ref={headingRef}
               tabIndex={-1}
-              className="font-display text-[17px] font-extrabold leading-tight text-ink outline-none"
+              className="font-display text-[21px] font-extrabold leading-tight text-ink outline-none sm:text-[23px]"
             >
               {step.title}
             </h2>
-            <p className="text-[12.5px] font-semibold leading-snug text-ink-muted">
-              <span aria-hidden="true">— </span>{step.description}
+            <p className="mt-1 text-[13.5px] leading-snug text-ink-muted">
+              {step.description}
             </p>
           </div>
 
@@ -315,46 +327,37 @@ export function LessonPlanWizard({
                   dateWarning={dateWarning}
                 />
               )}
-              {currentStep === 1 && (
-                <TopicCurriculumStep
-                  topicData={topicData}
-                  lessonDetails={lessonDetails}
-                  curriculumMode={curriculumMode}
-                  onTopicChange={(value) => setTopicField('topic', value)}
-                  onSubtopicChange={(value) => setTopicField('subtopic', value)}
-                  onSubtopicRowLoaded={(row) => setTopicField('subtopicRow', row)}
-                  selectedOutcomes={selectedOutcomes}
-                  onToggleOutcome={toggleSelectedOutcome}
-                  onSelectCompetence={(value) => setTopicField('competence', value)}
-                  onToggleActivity={(activity) => setTopicField(
-                    'focusActivities',
-                    toggleFocusActivity(topicData.subtopicRow, topicData.focusActivities, activity),
-                  )}
-                />
-              )}
-              {currentStep === 2 && (
-                <LessonContextStep
-                  curriculumMode={curriculumMode}
-                  learningEnvironments={learningEnvironments}
-                  onToggleEnvironment={toggleLearningEnvironment}
-                  lessonSeries={lessonSeries}
-                  lessonBreakdown={lessonBreakdown}
-                  subtopicRow={topicData.subtopicRow ?? null}
-                  onUpdateSeries={setLessonSeriesField}
-                  onUpdateBreakdown={setLessonBreakdown}
-                  aiState={aiState}
-                />
-              )}
-              {currentStep === 3 && (
-                <FormatOptionsStep
-                  formatOptions={formatOptions}
-                  onUpdateFormat={setFormatOption}
-                  onUpdateAdvanced={setAdvancedOption}
-                  onUpdateSection={setSectionOption}
-                  onUpdateMedium={(value) => setLessonDetail('medium', value)}
-                  lessonMedium={lessonDetails.medium}
-                  curriculumMode={curriculumMode ?? 'cbc'}
-                />
+              {currentStep === TOPIC_STEP && (
+                <div className="space-y-4">
+                  <TopicCurriculumStep
+                    topicData={topicData}
+                    lessonDetails={lessonDetails}
+                    curriculumMode={curriculumMode}
+                    onTopicChange={(value) => setTopicField('topic', value)}
+                    onSubtopicChange={(value) => setTopicField('subtopic', value)}
+                    onSubtopicRowLoaded={(row) => setTopicField('subtopicRow', row)}
+                    selectedOutcomes={selectedOutcomes}
+                    onToggleOutcome={toggleSelectedOutcome}
+                    onSelectCompetence={(value) => setTopicField('competence', value)}
+                    onToggleActivity={(activity) => setTopicField(
+                      'focusActivities',
+                      toggleFocusActivity(topicData.subtopicRow, topicData.focusActivities, activity),
+                    )}
+                  />
+                  {/* Where the lesson happens + single lesson / series (CBC
+                      only — renders nothing for the Previous curriculum). */}
+                  <LessonContextStep
+                    curriculumMode={curriculumMode}
+                    learningEnvironments={learningEnvironments}
+                    onToggleEnvironment={toggleLearningEnvironment}
+                    lessonSeries={lessonSeries}
+                    lessonBreakdown={lessonBreakdown}
+                    subtopicRow={topicData.subtopicRow ?? null}
+                    onUpdateSeries={setLessonSeriesField}
+                    onUpdateBreakdown={setLessonBreakdown}
+                    aiState={aiState}
+                  />
+                </div>
               )}
               {currentStep === REVIEW_STEP && (
                 <ReviewGenerateStep
@@ -362,6 +365,12 @@ export function LessonPlanWizard({
                   onEditStep={handleEditStep}
                   hasPlan={hasPlan}
                   onViewPlan={onViewPlan}
+                  lessonMemory={lessonMemory}
+                  generateState={generateState}
+                  onUpdateFormat={setFormatOption}
+                  onUpdateAdvanced={setAdvancedOption}
+                  onUpdateSection={setSectionOption}
+                  onUpdateMedium={(value) => setLessonDetail('medium', value)}
                 />
               )}
           </div>
@@ -399,7 +408,7 @@ export function LessonPlanWizard({
         onSelectGap={(topic, subtopic) => {
           setTopicField('topic', topic)
           setTopicField('subtopic', subtopic)
-          goToStep(1)
+          goToStep(TOPIC_STEP)
         }}
         seriesProgress={seriesProgress}
       />

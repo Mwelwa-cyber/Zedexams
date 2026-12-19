@@ -137,6 +137,40 @@ describe('HeaderBlock — the header title and the library name are shown separa
   })
 })
 
+/*
+ * The paper details form names what the paper opens with — the header band in
+ * one of its designs, or a cover page — and opens the chooser. The row is
+ * optional: a caller that passes no handler gets no row, so the form still
+ * works wherever it is rendered without the chooser.
+ */
+describe('HeaderBlock — first page row', () => {
+  it('names the current header and opens the chooser', () => {
+    const onOpenHeaderDesign = vi.fn()
+    renderHeader({ onOpenHeaderDesign })
+    expect(screen.getByText('Header: Current · Grey band')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: /Change first page/ }))
+    expect(onOpenHeaderDesign).toHaveBeenCalledTimes(1)
+  })
+
+  it('names the header design the paper chose', () => {
+    renderHeader({ onOpenHeaderDesign: vi.fn(), form: { ...baseForm, headerDesign: 'badge' } })
+    expect(screen.getByText('Header: Design B · Badge on the left')).toBeInTheDocument()
+  })
+
+  it('names the cover page when the paper opens with one', () => {
+    renderHeader({
+      onOpenHeaderDesign: vi.fn(),
+      form: { ...baseForm, headerDesign: 'badge', firstPageKind: 'cover', coverDesign: 'framed' },
+    })
+    expect(screen.getByText('Cover page: Cover B · Framed')).toBeInTheDocument()
+  })
+
+  it('shows no row when no chooser is wired in', () => {
+    renderHeader()
+    expect(screen.queryByRole('button', { name: /Change first page/ })).toBeNull()
+  })
+})
+
 describe('HeaderBlock — import summary banner', () => {
   it('renders no banner when importSummary is null', () => {
     renderHeader({ importSummary: null })

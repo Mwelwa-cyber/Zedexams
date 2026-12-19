@@ -12,6 +12,9 @@ const {
   learnerMatchesQuery,
   filterLearners,
   learnerIsMissingInfo,
+  learnerMissingFields,
+  learnerIsMissingRegisterDetails,
+  learnerInitials,
   buildClassListView,
   pageForLearnerNumber,
   windowRange,
@@ -272,6 +275,48 @@ test('active count matches what the register expects to mark', () => {
 test('repeated names are counted on an exact match a teacher can verify', () => {
   eq(repeatedNameCount(CLASS), 0)
   eq(repeatedNameCount([...CLASS, learner(11, { fullName: 'Alex Lobela' })]), 2)
+})
+
+console.log('\nquick filters and missing details')
+
+test('a missing parent phone counts as a missing detail', () => {
+  assert(learnerIsMissingInfo(learner(1, { parentPhone: '' })))
+  assert(learnerIsMissingInfo(learner(1, { parentPhone: '   ' })), 'spaces only is still missing')
+  eq(learnerMissingFields(learner(1, { parentPhone: null })).map((f) => f.key).join(), 'parentPhone')
+  eq(learnerMissingFields(learner(1, { admissionNumber: null, gender: null })).map((f) => f.label).join(), 'Admission number,Gender')
+  eq(learnerMissingFields(learner(1)).length, 0)
+})
+
+test('the register only asks for what it prints: admission number and gender', () => {
+  assert(!learnerIsMissingRegisterDetails(learner(1, { parentPhone: '' })), 'no phone does not hold up a register')
+  assert(learnerIsMissingRegisterDetails(learner(1, { admissionNumber: '' })))
+  assert(learnerIsMissingRegisterDetails(learner(1, { gender: null })))
+  assert(!learnerIsMissingRegisterDetails(learner(1)))
+})
+
+test('Girls and Boys filters show one gender and combine with the others', () => {
+  eq(filterLearners(CLASS, { gender: 'F' }).map((l) => l.fullName).join(), 'Bright Kapaso,Chanda Mulenga')
+  eq(filterLearners(CLASS, { gender: 'M' }).length, 3, 'Alex, Naomi and Ruth; Kelvin has no gender recorded')
+  eq(filterLearners(CLASS, { gender: 'M', statuses: ['active'] }).length, 2)
+  eq(filterLearners(CLASS, { gender: '' }).length, CLASS.length, 'empty gender means everyone')
+})
+
+test('the view counts girls, boys and missing parent phones over the whole list', () => {
+  const withGap = [...CLASS, learner(7, { fullName: 'Mutale Phiri', parentPhone: '' })]
+  const view = buildClassListView(withGap, { filters: { gender: 'F' } })
+  eq(view.counts.girls, 2)
+  eq(view.counts.boys, 4)
+  eq(view.counts.missingPhone, 1)
+  eq(view.counts.missingInfo, 3, 'Naomi, Kelvin and Mutale')
+  eq(view.visible.length, 2, 'the filter narrows the rows, not the counts')
+})
+
+test('initials come from the first and last name', () => {
+  eq(learnerInitials('Bwalya Banda'), 'BB')
+  eq(learnerInitials('  mary  grace   phiri '), 'MP')
+  eq(learnerInitials('Chanda'), 'C')
+  eq(learnerInitials(''), '?')
+  eq(learnerInitials(null), '?')
 })
 
 // ── summary ──────────────────────────────────────────────────────

@@ -109,3 +109,26 @@ export function buildPlannedTeachingMeta({ assignment = null, context = null, pl
     schoolCalendarId: context?.calendarId || '',
   }
 }
+
+/**
+ * The term a NEW lesson plan files under in the library, as a string ('1'…'3'),
+ * or null when there is honestly none to give.
+ *
+ * The planned term wins — it describes the date the lesson is taught. But
+ * buildPlannedTeachingMeta records nothing at all for a teacher with no
+ * teaching assignment who left the lesson date blank, and such a plan used to
+ * be filed with no term: the library's "Unsorted" folder, beside the three
+ * empty term folders. Filing still needs an answer there, and the calendar has
+ * one — the term running today, or the next one during a holiday.
+ *
+ * This is for the library FOLDER only. It is deliberately not written into the
+ * plan's `inputs.term` or `meta.planned`, which keep meaning "the term this
+ * lesson was planned for" and stay empty when nobody planned one. A context
+ * that did not resolve ('unavailable', 'out_of_range') still yields null.
+ */
+export function filingTermNumber(plannedMeta, context) {
+  if (plannedMeta?.termNumber != null) return String(plannedMeta.termNumber)
+  if (context && context.status === 'ok' && context.termNumber != null) return String(context.termNumber)
+  return null
+}
+

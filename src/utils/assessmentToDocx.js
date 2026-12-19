@@ -65,6 +65,8 @@ import { splitStatementSegments, statementLabel } from './fillBlanks.js'
 import { subPartLabel, splitPartBlanks, countPartBlanks } from './questionParts.js'
 import { sanitizeXmlText } from './xmlText.js'
 import { fetchImageBytes } from './fetchImageBytes.js'
+import { designDrawsLearnerFields, headerDurationText } from './paperHeaderDesign.js'
+import { coverDurationText } from './paperCoverDesign.js'
 
 const ANSWER_SHEET_LETTERS = 'ABCDEFGH'.split('')
 
@@ -1120,6 +1122,9 @@ async function renderBlock(block, stats = null) {
     // sits in the header region and matches the preview's banner instead of
     // being the first lines of body text. Skip it here.
     case 'header': return []
+    // A cover page stands where the header, the learner fields and the
+    // instructions would have been, and ends in a page break (renderCover).
+    case 'cover': return renderCover(block, stats)
     case 'learnerFields': return renderLearnerFields(block)
     case 'instructions': return renderInstructions(block)
     case 'sectionHeader': return renderSectionHeader(block)
@@ -1151,6 +1156,9 @@ async function renderBlock(block, stats = null) {
 // of the preview's `.sv-paper-banner` box.
 function headerParagraphs(b, logoRun = null) {
   if (!b) return []
+  // A paper that chose header design A, B or D (paperHeaderDesign.js). The
+  // current header — every paper that never chose — is everything below.
+  if (b.design) return designedHeaderParagraphs(b, logoRun)
   const out = []
   // School logo image, pre-fetched as an ImageRun by the async caller and passed
   // in here. Rendered above the school name, mirroring the PDF and preview banner.
@@ -1172,6 +1180,217 @@ function headerParagraphs(b, logoRun = null) {
     spacing: { after: 60 },
   }))
   return out
+}
+
+// Column widths for a full-width design table, from relative weights.
+//
+// In twentieths of a point, shared out of the width `docx` itself assumes for
+// an A4 text column. The tables are 100% wide, so on any other paper size Word
+// and LibreOffice scale these in proportion — what matters is the RATIO.
+function designGrid(weights) {
+  const total = weights.reduce((sum, w) => sum + w, 0) || 1
+  return weights.map((w) => Math.max(1, Math.round((w / total) * TabStopPosition.MAX)))
+}
+
+// Word's version of header designs A, B and D.
+//
+// The preview and the print window draw these from one shared tree and one
+// stylesheet (paperHeaderDesign.js); Word can read neither, so the same fields
+// are laid out here as paragraphs and borderless tables. The aim is the same
+// structure and the same ruled lines in the chosen accent — text stays black —
+// not a pixel match: Word decides its own line heights.
+function designedHeaderParagraphs(b, logoRun = null) {
+  const d = b.design || {}
+  const color = String(d.accent || '#111111').replace('#', '').toUpperCase()
+  const align = d.titleAlign === 'left' ? AlignmentType.LEFT : AlignmentType.CENTER
+  const school = (b.schoolName || 'YOUR SCHOOL NAME').toUpperCase()
+  const addressLine = [b.address, b.emisNumber ? `EMIS: ${b.emisNumber}` : '']
+    .filter(Boolean).join(' · ')
+  const time = headerDurationText(d.durationMinutes)
+  const spacer = () => new Paragraph({ children: [runText('')], spacing: { after: 60 } })
+
+  if (d.id === 'classic') {
+    // The body font, like the current header: a centred (or left) stack
+    // between two double rules.
+    const rule = { style: BorderStyle.DOUBLE, size: 6, color, space: 4 }
+    const lines = []
+    if (logoRun) lines.push([logoRun])
+    lines.push([runText(school, { bold: true, size: 32 })])
+    if (addressLine) lines.push([runText(addressLine, { size: 18 })])
+    if (b.motto) lines.push([runText(`“${b.motto}”`, { italics: true, size: 18 })])
+    lines.push([runText(b.title, { bold: true, size: 20 })])
+    if (b.subject) lines.push([runText(b.subject, { bold: true, size: 22 })])
+    if (b.paperName) lines.push([runText(b.paperName, { bold: true, size: 20 })])
+    const out = lines.map((runs, i) => {
+      const border = {}
+      if (i === 0) border.top = rule
+      if (i === lines.length - 1) border.bottom = rule
+      return new Paragraph({
+        children: runs,
+        alignment: align,
+        spacing: { after: 40 },
+        ...(Object.keys(border).length ? { border } : {}),
+      })
+    })
+    out.push(spacer())
+    return out
+  }
+
+  const font = 'Arial'
+  // One full-width row of cells. `cells` is [{weight, children, borders}]; the
+  // weights become the table's column grid (designGrid), which is what makes
+  // the badge cell narrow and the marks box small in Word AND in LibreOffice —
+  // percentage cell widths alone left every column the same width.
+  const row = (cells) => {
+    const grid = designGrid(cells.map((c) => c.weight))
+    return new Table({
+      width: { size: 100, type: WidthType.PERCENTAGE },
+      columnWidths: grid,
+      rows: [new TableRow({
+        children: cells.map((c, i) => new TableCell({
+          width: { size: grid[i], type: WidthType.DXA },
+          borders: c.borders || NO_BORDER,
+          children: c.children,
+        })),
+      })],
+    })
+  }
+  const logoCell = (weight) => ({
+    weight,
+    children: [new Paragraph({ children: [logoRun], spacing: { after: 0 } })],
+  })
+
+  if (d.id === 'badge') {
+    const identity = [
+      new Paragraph({ children: [runText(school, { bold: true, size: 30, font })], spacing: { after: 20 } }),
+    ]
+    if (b.motto) identity.push(new Paragraph({ children: [runText(`“${b.motto}”`, { italics: true, size: 17, font })], spacing: { after: 20 } }))
+    if (addressLine) identity.push(new Paragraph({ children: [runText(addressLine, { size: 17, font })], spacing: { after: 20 } }))
+    const out = []
+    if (logoRun) out.push(row([logoCell(14), { weight: 86, children: identity }]))
+    else out.push(...identity)
+    // The test title on the left and the time on the right, under one rule. Two
+    // cells rather than a tab stop: a cell's right edge is the page's right
+    // edge on every paper size, which a fixed tab position is not.
+    const rule = { style: BorderStyle.SINGLE, size: 12, color }
+    const ruled = { ...NO_BORDER, top: rule }
+    const titlePara = (alignment) => (runs) => new Paragraph({
+      children: [runs], alignment, spacing: { before: 60, after: 40 },
+    })
+    if (time) {
+      // A table may not directly follow another in Word, so a hairline
+      // paragraph separates the badge row from the ruled row.
+      if (logoRun) out.push(new Paragraph({ children: [runText('', { size: 4 })], spacing: { after: 0 } }))
+      out.push(row([
+        { weight: 68, borders: ruled, children: [titlePara(AlignmentType.LEFT)(runText(b.title, { bold: true, size: 18, font }))] },
+        { weight: 32, borders: ruled, children: [titlePara(AlignmentType.RIGHT)(runText(`TIME: ${time}`, { bold: true, size: 18, font }))] },
+      ]))
+    } else {
+      out.push(new Paragraph({
+        children: [runText(b.title, { bold: true, size: 18, font })],
+        border: { top: { ...rule, space: 4 } },
+        spacing: { before: 80, after: 40 },
+      }))
+    }
+    if (b.subject) out.push(new Paragraph({ children: [runText(b.subject, { bold: true, size: 24, font })], alignment: align, spacing: { after: 40 } }))
+    if (b.paperName) out.push(new Paragraph({ children: [runText(b.paperName, { bold: true, size: 20, font })], alignment: align, spacing: { after: 40 } }))
+    out.push(spacer())
+    return out
+  }
+
+  // d.id === 'bold' — the subject as the big title, a marks box at the right,
+  // one thick rule under the lot.
+  const subjectText = d.subjectLabel || b.subject
+  const details = [b.title, time].filter(Boolean).join(' · ')
+  const identity = [
+    new Paragraph({ children: [runText(school, { bold: true, size: 18, font })], alignment: align, spacing: { after: 20 } }),
+  ]
+  if (b.motto) identity.push(new Paragraph({ children: [runText(`“${b.motto}”`, { italics: true, size: 17, font })], alignment: align, spacing: { after: 20 } }))
+  if (subjectText) identity.push(new Paragraph({ children: [runText(subjectText, { bold: true, size: 42, font })], alignment: align, spacing: { after: 20 } }))
+  if (details) identity.push(new Paragraph({ children: [runText(details, { size: 18, font })], alignment: align, spacing: { after: 20 } }))
+  if (b.paperName) identity.push(new Paragraph({ children: [runText(b.paperName, { bold: true, size: 18, font })], alignment: align, spacing: { after: 20 } }))
+  const logoWidth = logoRun ? 12 : 0
+  const marksWidth = d.marksBox ? 16 : 0
+  const cells = []
+  if (logoRun) cells.push(logoCell(logoWidth))
+  cells.push({ weight: 100 - logoWidth - marksWidth, children: identity })
+  if (d.marksBox) {
+    const edge = { style: BorderStyle.SINGLE, size: 12, color }
+    cells.push({
+      weight: marksWidth,
+      borders: { top: edge, bottom: edge, left: edge, right: edge },
+      children: [
+        new Paragraph({
+          children: [runText(String(d.marksBox.label || 'Marks').toUpperCase(), { bold: true, size: 15, font })],
+          alignment: AlignmentType.CENTER,
+          spacing: { before: 40, after: 100 },
+        }),
+        new Paragraph({
+          children: [runText(`/ ${d.marksBox.total || '____'}`, { bold: true, size: 26, font })],
+          alignment: AlignmentType.RIGHT,
+          spacing: { after: 40 },
+        }),
+      ],
+    })
+  }
+  const out = cells.length > 1 ? [row(cells)] : [...identity]
+  out.push(new Paragraph({
+    children: [runText('')],
+    border: { bottom: { style: BorderStyle.SINGLE, size: 24, color, space: 1 } },
+    spacing: { after: 60 },
+  }))
+  return out
+}
+
+// The name line for designs B and D. Which fields show, and their labels, come
+// off the block exactly as they do for the standard rows below.
+function designedLearnerFields(b) {
+  const d = b.design || {}
+  const color = String(d.accent || '#111111').replace('#', '').toUpperCase()
+  const labels = b.labels || {}
+  const font = 'Arial'
+
+  if (d.id === 'badge') {
+    // One boxed row: Name | Class | Date | Marks.
+    const fields = []
+    if (b.name) fields.push({ text: `${labels.name || 'Name'}:`, grow: 3 })
+    if (b.classField) fields.push({ text: `${labels.classField || 'Class'}:`, grow: 1.2 })
+    if (b.date) fields.push({ text: `${labels.date || 'Date'}:`, grow: 1.5 })
+    if (b.marks) fields.push({ text: `${labels.marks || 'Marks'}:        / ${b.totalMarks || '____'}`, grow: 1.8 })
+    if (!fields.length) return []
+    const grid = designGrid(fields.map((f) => f.grow))
+    const edge = { style: BorderStyle.SINGLE, size: 6, color }
+    return [
+      new Table({
+        width: { size: 100, type: WidthType.PERCENTAGE },
+        columnWidths: grid,
+        rows: [new TableRow({
+          children: fields.map((f, i) => new TableCell({
+            width: { size: grid[i], type: WidthType.DXA },
+            borders: { top: edge, bottom: edge, left: edge, right: edge },
+            children: [new Paragraph({
+              children: [runText(f.text, { bold: true, size: 18, font })],
+              spacing: { before: 60, after: 60 },
+            })],
+          })),
+        })],
+      }),
+      new Paragraph({ children: [runText('')], spacing: { after: 160 } }),
+    ]
+  }
+
+  // d.id === 'bold' — ruled lines on one row; the marks are in the header's box.
+  const runs = []
+  const field = (text, blanks) => {
+    if (runs.length) runs.push(runText('   ', { size: 18, font }))
+    runs.push(runText(`${text} `, { bold: true, size: 18, font }))
+    runs.push(runText('_'.repeat(blanks), { size: 18, font }))
+  }
+  if (b.name) field(`${labels.name || 'Name'}:`, 34)
+  if (b.classField) field(`${labels.classField || 'Class'}:`, 10)
+  if (b.date) field(`${labels.date || 'Date'}:`, 14)
+  if (!runs.length) return []
+  return [new Paragraph({ children: runs, spacing: { before: 120, after: 200 } })]
 }
 
 /**
@@ -1245,6 +1464,263 @@ export function paperSectionShell(blocks = [], { attribution = false, logoRun = 
   return shell
 }
 
+// Word's version of a cover page (paperCoverDesign.js).
+//
+// The preview and the print window draw a cover from one shared tree; Word lays
+// the same block out as paragraphs and tables. Each design keeps its own
+// character — centred or left, boxed details, the marks table, the side bar —
+// but Word decides the vertical spacing, so the instructions follow the name
+// lines rather than sitting at the foot of the sheet. The cover always ends in
+// a page break: the questions start on page 2, as they do in print.
+async function renderCover(b, stats = null) {
+  const color = String(b.accent || '#111111').replace('#', '').toUpperCase()
+  const serif = b.design === 'classic' || b.design === 'framed'
+  const font = serif ? undefined : 'Arial'
+  const align = serif ? AlignmentType.CENTER : AlignmentType.LEFT
+  const run = (text, opts = {}) => runText(text, font ? { font, ...opts } : opts)
+  const P = (text, opts = {}, paragraph = {}) => new Paragraph({
+    children: [run(text, opts)], alignment: align, spacing: { after: 80 }, ...paragraph,
+  })
+  const gap = (after = 240) => new Paragraph({ children: [runText('')], spacing: { after } })
+  const edge = (size = 8) => ({ style: BorderStyle.SINGLE, size, color })
+  const boxed = (size = 8) => ({ top: edge(size), bottom: edge(size), left: edge(size), right: edge(size) })
+  const table = (cells, extra = {}) => {
+    const grid = designGrid(cells.map((c) => c.weight))
+    return new Table({
+      width: { size: 100, type: WidthType.PERCENTAGE },
+      columnWidths: grid,
+      rows: [new TableRow({
+        children: cells.map((c, i) => new TableCell({
+          width: { size: grid[i], type: WidthType.DXA },
+          borders: c.borders || NO_BORDER,
+          children: c.children,
+        })),
+      })],
+      ...extra,
+    })
+  }
+
+  let logoRun = null
+  if (b.schoolLogoUrl) {
+    logoRun = await loadImageRun(b.schoolLogoUrl, { width: 72, height: 72, alt: 'School logo' })
+    if (!logoRun) recordImageFailure(stats, 'school logo')
+  }
+  const school = (b.schoolName || 'YOUR SCHOOL NAME').toUpperCase()
+  const time = coverDurationText(b.durationMinutes)
+  const total = b.showMarks ? String(b.totalMarks || '____') : ''
+  const fields = Array.isArray(b.fields) ? b.fields : []
+  const field = (key) => fields.find((f) => f.key === key)
+  const upper = b.design !== 'bold' && b.design !== 'sidebar'
+  const label = (f) => `${upper ? String(f.label).toUpperCase() : f.label}: `
+
+  // Name on its own line, then Class and Date sharing the next.
+  const nameLines = () => {
+    const out = []
+    if (field('name')) {
+      out.push(new Paragraph({
+        children: [run(label(field('name')), { bold: true, size: 22 }), run('_'.repeat(52), { size: 22 })],
+        spacing: { before: 200, after: 200 },
+      }))
+    }
+    const second = [field('classField'), field('date')].filter(Boolean)
+    if (second.length) {
+      const children = []
+      second.forEach((f, i) => {
+        if (i) children.push(run('     ', { size: 22 }))
+        children.push(run(label(f), { bold: true, size: 22 }), run('_'.repeat(second.length > 1 ? 21 : 52), { size: 22 }))
+      })
+      out.push(new Paragraph({ children, spacing: { after: 240 } }))
+    }
+    return out
+  }
+  const instructionLines = (numberBold = false) => (b.instructions || []).map((text, i) => new Paragraph({
+    children: [run(`${i + 1}.  `, { size: 21, bold: numberBold }), run(text, { size: 21 })],
+    spacing: { after: 60 },
+    indent: { left: 360, hanging: 360 },
+  }))
+  // The instructions in a ruled box, under their heading. Nothing at all when
+  // the paper has no instructions — an empty box reads as a mistake.
+  const instructionBox = (heading) => {
+    if (!(b.instructions || []).length) return []
+    return [
+      table([{
+        weight: 1,
+        borders: boxed(),
+        children: [
+          new Paragraph({ children: [run(heading, { bold: true, size: 20 })], spacing: { before: 60, after: 80 } }),
+          ...instructionLines(),
+        ],
+      }]),
+      gap(120),
+    ]
+  }
+  const logoPara = () => new Paragraph({ children: [logoRun], alignment: align, spacing: { after: 80 } })
+  const out = []
+
+  if (b.design === 'classic') {
+    if (logoRun) out.push(logoPara())
+    out.push(P(school, { bold: true, size: 44 }))
+    if (b.motto) out.push(P(`“${b.motto}”`, { italics: true, size: 20 }))
+    out.push(new Paragraph({ children: [runText('')], border: { bottom: { ...edge(12), space: 1 } }, spacing: { after: 480 } }))
+    if (b.testLine) out.push(P(b.testLine, { bold: true, size: 28 }))
+    if (b.subject) out.push(P(b.subject, { bold: true, size: 52 }))
+    if (b.levelHeading) out.push(P(b.levelHeading, { bold: true, size: 30 }))
+    if (b.paperName) out.push(P(b.paperName, { bold: true, size: 24 }))
+    const facts = [time ? `Time: ${time}` : '', total ? `Total marks: ${total}` : ''].filter(Boolean).join('          ')
+    if (facts) out.push(P(facts, { bold: true, size: 22 }, { spacing: { before: 240, after: 360 } }))
+    out.push(...nameLines(), gap(360), ...instructionBox('INSTRUCTIONS'))
+    out.push(P('Do not turn this page until you are told to do so.', { italics: true, size: 19 }))
+  } else if (b.design === 'framed') {
+    if (logoRun) out.push(logoPara())
+    out.push(P(school, { bold: true, size: 42 }))
+    if (b.motto) out.push(P(`“${b.motto}”`, { italics: true, size: 20 }))
+    if (b.testLine) {
+      out.push(P(b.testLine, { bold: true, size: 26 }, {
+        border: { top: { ...edge(6), space: 4 }, bottom: { ...edge(6), space: 4 } },
+        spacing: { before: 360, after: 360 },
+      }))
+    }
+    const rows = [
+      ['Subject', b.subjectLabel || b.subject],
+      ['Level', b.levelLabel || b.levelHeading],
+      ['Paper', b.paperName],
+      ['Duration', time],
+      ['Total marks', total],
+    ].filter(([, value]) => value)
+    for (const [name, value] of rows) {
+      out.push(table([
+        { weight: 42, borders: boxed(6), children: [new Paragraph({ children: [run(name, { bold: true, size: 22 })], spacing: { before: 60, after: 60 } })] },
+        { weight: 58, borders: boxed(6), children: [new Paragraph({ children: [run(String(value), { size: 22 })], spacing: { before: 60, after: 60 } })] },
+      ]))
+    }
+    out.push(gap(240), ...nameLines(), gap(360), ...instructionBox('INSTRUCTIONS TO LEARNERS'))
+  } else if (b.design === 'bold') {
+    out.push(P(school, { bold: true, size: 22 }))
+    if (b.motto) out.push(P(`“${b.motto}”`, { italics: true, size: 20 }))
+    out.push(gap(720))
+    if (b.testLine) out.push(P(b.testLine, { size: 26 }))
+    if (b.subjectLabel || b.subject) out.push(P(b.subjectLabel || b.subject, { bold: true, size: 72 }))
+    if (b.levelLabel || b.levelHeading) out.push(P(b.levelLabel || b.levelHeading, { bold: true, size: 34 }))
+    if (b.paperName) out.push(P(b.paperName, { bold: true, size: 24 }))
+    out.push(new Paragraph({ children: [runText('')], border: { bottom: { ...edge(32), space: 1 } }, spacing: { after: 280 } }))
+    const facts = []
+    if (time) facts.push(new Paragraph({ children: [run('Time allowed: ', { bold: true, size: 22 }), run(time, { size: 22 })], spacing: { after: 80 } }))
+    if (total) facts.push(new Paragraph({ children: [run('Total marks: ', { bold: true, size: 22 }), run(total, { size: 22 })], spacing: { after: 80 } }))
+    if (!facts.length) facts.push(new Paragraph({ children: [runText('')] }))
+    if (b.showMarks) {
+      // The teacher's marks table, beside the facts: a row per section, then the total.
+      const markRows = [
+        ...(b.sections || []).filter((s) => s && s.label).map((s) => [s.label, `/ ${s.marks || '____'}`, false]),
+        ['Total', `/ ${b.totalMarks || '____'}`, true],
+      ]
+      const grid = designGrid([70, 30])
+      const marks = new Table({
+        width: { size: 100, type: WidthType.PERCENTAGE },
+        columnWidths: grid,
+        rows: [
+          new TableRow({
+            children: [new TableCell({
+              columnSpan: 2,
+              borders: boxed(),
+              children: [new Paragraph({ children: [run('FOR THE TEACHER', { bold: true, size: 18 })], spacing: { before: 40, after: 40 } })],
+            })],
+          }),
+          ...markRows.map(([name, value, bold]) => new TableRow({
+            children: [
+              new TableCell({ width: { size: grid[0], type: WidthType.DXA }, borders: boxed(), children: [new Paragraph({ children: [run(name, { bold, size: 20 })], spacing: { before: 40, after: 40 } })] }),
+              new TableCell({ width: { size: grid[1], type: WidthType.DXA }, borders: boxed(), children: [new Paragraph({ children: [run(value, { bold, size: 20 })], alignment: AlignmentType.RIGHT, spacing: { before: 40, after: 40 } })] }),
+            ],
+          })),
+        ],
+      })
+      out.push(table([
+        { weight: 60, children: facts },
+        { weight: 40, children: [marks, new Paragraph({ children: [runText('', { size: 4 })], spacing: { after: 0 } })] },
+      ]))
+    } else {
+      out.push(...facts)
+    }
+    out.push(gap(240), ...nameLines(), gap(360))
+    if ((b.instructions || []).length) {
+      out.push(new Paragraph({
+        children: [run('Instructions', { bold: true, size: 21 })],
+        border: { top: { ...edge(8), space: 6 } },
+        spacing: { after: 80 },
+      }), ...instructionLines())
+    }
+  } else if (b.design === 'banner') {
+    const id = [new Paragraph({ children: [run(school, { bold: true, size: 40 })], spacing: { after: 40 } })]
+    if (b.motto) id.push(new Paragraph({ children: [run(`“${b.motto}”`, { italics: true, size: 20 })], spacing: { after: 40 } }))
+    if (logoRun) {
+      out.push(table([
+        { weight: 16, children: [new Paragraph({ children: [logoRun], spacing: { after: 0 } })] },
+        { weight: 84, children: id },
+      ]))
+    } else {
+      out.push(...id)
+    }
+    out.push(new Paragraph({ children: [runText('')], border: { bottom: { ...edge(12), space: 1 } }, spacing: { after: 600 } }))
+    const heading = [b.levelHeading, b.testLine].filter(Boolean).join(' · ')
+    const centre = { alignment: AlignmentType.CENTER }
+    if (heading) out.push(P(heading, { bold: true, size: 24 }, centre))
+    if (b.subject) out.push(P(b.subject, { bold: true, size: 54 }, centre))
+    if (b.paperName) out.push(P(b.paperName, { bold: true, size: 24 }, centre))
+    const boxes = [
+      time ? ['TIME', time] : null,
+      total ? ['TOTAL MARKS', total] : null,
+      b.showMarks ? ['SCORE', ''] : null,
+    ].filter(Boolean)
+    if (boxes.length) {
+      out.push(gap(240), table(boxes.map(([name, value]) => ({
+        weight: 1,
+        borders: boxed(),
+        children: [
+          new Paragraph({ children: [run(name, { bold: true, size: 17 })], alignment: AlignmentType.CENTER, spacing: { before: 80, after: 40 } }),
+          new Paragraph({ children: [run(value, { bold: true, size: 26 })], alignment: AlignmentType.CENTER, spacing: { after: 80 } }),
+        ],
+      }))))
+    }
+    out.push(gap(240), ...nameLines(), gap(360), ...instructionBox('READ THESE INSTRUCTIONS FIRST'))
+  } else {
+    // 'sidebar' — a thick bar down the left of the title block.
+    const bar = []
+    if (logoRun) bar.push(new Paragraph({ children: [logoRun], spacing: { after: 80 } }))
+    bar.push(new Paragraph({ children: [runText(school, { bold: true, size: 30, font: 'Times New Roman' })], spacing: { after: 80 } }))
+    if (b.title) bar.push(new Paragraph({ children: [run(b.title, { bold: true, size: 21 })], spacing: { after: 160 } }))
+    if (b.subjectLabel || b.subject) bar.push(new Paragraph({ children: [run(b.subjectLabel || b.subject, { bold: true, size: 48 })], spacing: { after: 160 } }))
+    const split = [b.paperName, time ? time.toUpperCase() : ''].filter(Boolean).join('     ·     ')
+    if (split) bar.push(new Paragraph({ children: [run(split, { bold: true, size: 21 })], spacing: { after: 60 } }))
+    if (total) bar.push(new Paragraph({ children: [run(`TOTAL MARKS: ${total}`, { bold: true, size: 21 })], spacing: { after: 60 } }))
+    out.push(table([{ weight: 1, borders: { ...NO_BORDER, left: edge(40) }, children: bar }]))
+    out.push(new Paragraph({ children: [runText('')], border: { bottom: { ...edge(12), space: 1 } }, spacing: { after: 200 } }))
+    if (fields.length) {
+      const blanks = { name: 30, classField: 10, date: 14 }
+      const children = []
+      fields.forEach((f, i) => {
+        if (i) children.push(run('   ', { size: 21 }))
+        children.push(run(`${f.label}: `, { bold: true, size: 21 }), run('_'.repeat(blanks[f.key] || 12), { size: 21 }))
+      })
+      out.push(new Paragraph({ children, spacing: { after: 200 } }))
+    }
+    out.push(...instructionLines(true))
+    out.push(new Paragraph({
+      children: [run('WAIT UNTIL YOU ARE TOLD BEFORE YOU TURN THIS PAGE.', { bold: true, size: 21 })],
+      alignment: AlignmentType.CENTER,
+      spacing: { before: 240, after: 240 },
+    }))
+    if (b.questionCount > 0) {
+      out.push(new Paragraph({
+        children: [run(`This paper has ${b.questionCount} ${b.questionCount === 1 ? 'question' : 'questions'}.`, { bold: true, size: 19 })],
+        alignment: AlignmentType.CENTER,
+        border: { top: { ...edge(12), space: 4 } },
+      }))
+    }
+  }
+
+  out.push(new Paragraph({ children: [new PageBreak()] }))
+  return out
+}
+
 // Pupil's Name / Date / Class render as plain underlined lines — NOT a
 // bordered table. The old version wrapped them in a Word table with grey
 // cell borders, which printed an ugly box around the name/date section.
@@ -1253,6 +1729,8 @@ export function paperSectionShell(blocks = [], { attribution = false, logoRun = 
 // the right margin via a right tab stop (mirrors the preview's
 // space-between row).
 function renderLearnerFields(b) {
+  // Designs B and D draw the name line their own way (designedLearnerFields).
+  if (b.design && designDrawsLearnerFields(b.design.id)) return designedLearnerFields(b)
   if (!b.name && !b.date && !b.classField && !b.marks) return []
   const out = []
   if (b.name || b.date) {

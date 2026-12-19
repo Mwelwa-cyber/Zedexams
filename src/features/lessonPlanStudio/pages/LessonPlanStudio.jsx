@@ -37,15 +37,17 @@ import { getSchoolProfile } from '../../../utils/schoolProfileService'
 import { useAILessonCount } from '../hooks/useAILessonCount'
 import { useTeacherPlanContext } from '../../../shared/hooks/useTeacherPlanContext'
 import { useActiveAssignmentContext } from '../hooks/useActiveAssignmentContext'
-import { buildPlannedTeachingMeta } from '../../../utils/plannedTeachingMeta'
+import { buildPlannedTeachingMeta, filingTermNumber } from '../../../utils/plannedTeachingMeta'
 import { isNonTeachingDay, isWeekend, publicHolidayOn, resolveTeachingContext } from '../../../utils/calendarResolver'
 import { useCoverageAnalysis } from '../hooks/useCoverageAnalysis'
 import { buildAlignmentInstructions } from '../../../shared/utils/teacherPlanContext'
 import { buildGeneratorQueryString } from '../../../utils/useFormDefaultsFromUrl'
 import {
   WRITING_STYLE_DIRECTIVES,
+  layoutForNewPlan,
   resolveLessonFormat,
   toStoredPreferences,
+  writingStyleForBudget,
 } from '../../../utils/lessonPlanFormat'
 import { runLengthGate } from '../lib/lessonPlanCondense'
 import { awaitStudioPlan } from '../lib/awaitStudioPlan'
@@ -85,6 +87,7 @@ import { lessonPlanInputDescriptor } from '../../../hooks/draft/descriptors/inde
 import { useAiOperationLock } from '../../../hooks/useAiOperationLock'
 import { stableFingerprint } from '../../../hooks/aiOperationLockCore'
 import { applyLessonPlanRestore } from '../../../hooks/draft/restoreLessonPlan'
+import { planWithSavedHeader } from '../../../utils/lessonPlanHeader'
 import { usePlatformSettings } from '../../../contexts/PlatformSettingsContext'
 import useStudioAvailability from '../../../hooks/useStudioAvailability'
 import DraftRecoveryPrompt from '../../../shared/components/DraftRecoveryPrompt'
@@ -104,6 +107,15 @@ import { LESSON_PLAN_GUIDE_ID, LESSON_PLAN_GUIDE_STEPS } from '../lib/studioGuid
 function todayLocalISO() {
   const d = new Date()
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+}
+
+/**
+ * True while the lesson date may still be replaced by a suggestion: it is
+ * blank, or it is still the "today" stand-in the studio filled in itself
+ * (`autoDate`) and the teacher has not chosen another.
+ */
+function isOpenDate(value, autoDate) {
+  return !value || (Boolean(autoDate) && value === autoDate)
 }
 
 const functions = getFunctions(app, 'us-central1')
@@ -237,7 +249,7 @@ function computeIsValid(studioState) {
  *   - useStudioState() for all form state
  *   - CurriculumContext.Provider
  *   - handleGenerate() — calls studioGenerateLessonPlan Cloud Function
- *   - StudioShell with LessonPlanWizard (five-step flow) + StudioCanvas
+ *   - StudioShell with LessonPlanWizard (three-step flow) + StudioCanvas
  */
 /**
  * The generation-prompt lines that carry §3.1's word budgets and §2.2's writing
@@ -361,11 +373,16 @@ export default function LessonPlanStudio() {
         // the page-budget cascade (which re-applies that budget's margins,
         // density and section defaults) cannot overwrite the rest of it.
         const saved = normalizeTeacherPreferences(userProfile?.teacherPreferences).lessonPlanFormat
-        setFormatOptions((prev) => ({
-          ...prev,
-          ...saved,
-          sections: { ...prev.sections, ...(saved.sections || {}) },
-        }))
+        setFormatOptions((prev) => {
+          const next = {
+            ...prev,
+            ...saved,
+            sections: { ...prev.sections, ...(saved.sections || {}) },
+          }
+          // A remembered "Simple" beside a remembered page limit is the pair
+          // the form no longer offers: a plan with a page limit is point form.
+          return { ...next, writingStyle: writingStyleForBudget(next.pageBudget, next.writingStyle) }
+        })
         if (seed.includeLessonEvaluation === false) {
           setFormatOptions((prev) => ({
             ...prev,
@@ -523,6 +540,22 @@ export default function LessonPlanStudio() {
   // where a double-charge hurts most.
   const { run: runGenerateLocked } = useAiOperationLock('lesson-plan-studio:generate')
 
+  // ── Today's date, filled in ─────────────────────────────────────────────────
+  // A new plan opens with today's date instead of an empty required field.
+  // `autoDateRef` remembers the value written here, so the two suggestions
+  // below (the Teaching Profile seed and "This week's lesson") still win over
+  // it: they fill "open" dates, and a date is open while it is blank OR still
+  // the untouched stand-in. A restored draft replaces lessonDetails whole, so
+  // it wins too.
+  const autoDateRef = useRef('')
+  useEffect(() => {
+    const s = studioStateRef.current
+    if (s.lessonDetails.date) return
+    const today = todayLocalISO()
+    autoDateRef.current = today
+    s.setLessonDetail('date', today)
+  }, [])
+
   // ── Active Teaching Profile assignment auto-fill ────────────────────────────
   // Prefill a NEW plan from the teacher's ACTIVE assignment (grade / subject /
   // curriculum / a valid planned teaching date). Runs before the weekly-forecast
@@ -545,20 +578,25 @@ export default function LessonPlanStudio() {
     // Did this seed ACTUALLY write anything? The "Set up for you" card only
     // renders when a suggestion really filled fields in.
     const d = s.lessonDetails
+    // Captured now: the updater below runs later, after the ref is cleared.
+    const autoDate = autoDateRef.current
     const wrote = Boolean(
       (!s.curriculumMode && seed.curriculumMode) ||
       (!d.grade && seed.grade) ||
       (!d.subject && seed.subject) ||
-      (!d.date && seed.date),
+      (isOpenDate(d.date, autoDate) && seed.date),
     )
     if (!s.curriculumMode) s.setCurriculumMode(seed.curriculumMode)
     s.setLessonDetails((prev) => {
       const next = { ...prev }
       if (!next.grade && seed.grade) next.grade = seed.grade
       if (!next.subject && seed.subject) next.subject = seed.subject
-      if (!next.date && seed.date) next.date = seed.date
+      if (isOpenDate(next.date, autoDate) && seed.date) next.date = seed.date
       return next
     })
+    // The profile's teaching date is now the date on the form: it is no
+    // longer the "today" stand-in a later suggestion may replace.
+    if (seed.date) autoDateRef.current = ''
     if (wrote) setAppliedContext(true)
   }, [assignmentContext.seed])
 
@@ -586,11 +624,13 @@ export default function LessonPlanStudio() {
     // anything, so the "Set up for you" card only appears when it did (the
     // Teaching-Profile seed may have won every field already).
     const d = s.lessonDetails
+    // Captured now: the updater below runs later, after the ref is cleared.
+    const autoDate = autoDateRef.current
     const wrote = Boolean(
       !s.curriculumMode ||
       (!d.grade && planContext.grade) ||
       (!d.subject && planContext.subject) ||
-      (!d.date && planContext.date) ||
+      (isOpenDate(d.date, autoDate) && planContext.date) ||
       (planContext.topic && !s.topicData.topic),
     )
     if (!s.curriculumMode) s.setCurriculumMode('cbc')
@@ -598,8 +638,9 @@ export default function LessonPlanStudio() {
       ...prev,
       grade: prev.grade || planContext.grade || prev.grade,
       subject: prev.subject || planContext.subject || prev.subject,
-      date: prev.date || planContext.date || prev.date,
+      date: isOpenDate(prev.date, autoDate) ? (planContext.date || prev.date) : prev.date,
     }))
+    if (planContext.date) autoDateRef.current = ''
     if (planContext.topic && !s.topicData.topic) {
       // setTopicField('topic') resets subtopic; set topic first, then subtopic.
       s.setTopicField('topic', planContext.topic)
@@ -1077,7 +1118,12 @@ export default function LessonPlanStudio() {
     // word cells as "Detailed" and the plan still ran to four pages. Explicit
     // per-cell limits are what makes the page budget a request the model can
     // actually satisfy — and §3.2's length gate is what makes it a promise.
-    const lessonFormat = resolveLessonFormat(formatOptions)
+    const lessonFormat = resolveLessonFormat({
+      ...formatOptions,
+      // A page-limited plan is point form whatever an older draft carries, so
+      // the style line and the page-budget line never contradict each other.
+      writingStyle: writingStyleForBudget(formatOptions?.pageBudget, formatOptions?.writingStyle),
+    })
     userPromptLines.push('', ...lessonFormatPromptLines(lessonFormat))
     // The rationale's fourth part is the lesson's position, which the studio
     // knows; say it outright rather than leaving the model to infer it.
@@ -1144,7 +1190,9 @@ export default function LessonPlanStudio() {
       plannedDate,
     })
     const meta = {
-      format: formatOptions.format || 'modern',
+      // New plans only draw a layout the picker still offers (see
+      // layoutForNewPlan) — an older draft may carry a hidden one.
+      format: layoutForNewPlan(formatOptions.format),
       // The resolved paper format travels WITH the plan, so the preview, the
       // print window, the PDF and the Word export all draw the document the
       // teacher chose — and reopening a saved plan reproduces it rather than
@@ -1331,7 +1379,11 @@ export default function LessonPlanStudio() {
               // filed every lesson plan — not just the ones missing a grade —
               // under Unsorted at the term level, because classifyForLibrary
               // reads this object and never looks at `inputs`.
-              term: plannedMeta?.termNumber != null ? String(plannedMeta.termNumber) : null,
+              //
+              // With no planned term (no teaching assignment, no lesson date)
+              // the folder falls back to the calendar's current term — see
+              // filingTermNumber. `inputs.term` above deliberately does not.
+              term: filingTermNumber(plannedMeta, ac.context),
             },
           })
           setSavedPlanId(savedId)
@@ -1566,8 +1618,9 @@ export default function LessonPlanStudio() {
         grade: s.lessonDetails.grade,
         subject: s.lessonDetails.subject,
         // See the auto-save path above: this has to carry the same term
-        // `inputs` does, or the plan files under Unsorted at the term level.
-        term: lastMeta?.planned?.termNumber != null ? String(lastMeta.planned.termNumber) : null,
+        // `inputs` does, or the plan files under Unsorted at the term level —
+        // and the same calendar fallback when no term was planned.
+        term: filingTermNumber(lastMeta?.planned, assignmentContextRef.current?.context),
       },
     })
     setSavedPlanId(id)
@@ -1658,23 +1711,12 @@ export default function LessonPlanStudio() {
     const grade   = m.grade   ?? ''
     const filename = `lesson-plan-${grade}-${subject}.docx`.replace(/\s+/g, '-').toLowerCase()
 
-    // The generated plan JSON has no `header` object — its identity/coordinate
+    // The generated plan JSON has no complete `header` — its identity/coordinate
     // fields live in `meta`. The Word builder reads `plan.header.*`, so without
     // this mapping the .docx came out with no teacher / date / class / subject /
-    // topic (the "Word export not working" report). Build the header the docx
-    // expects from the studio meta, keeping any header the plan already carries.
-    const header = {
-      ...(lastPlanJson.header || {}),
-      school: m.school || '',
-      teacherName: m.teacherName || '',
-      date: m.date || '',
-      time: m.time || '',
-      class: m.grade || '',
-      durationMinutes: Number(m.duration) || undefined,
-      subject: m.subject || '',
-      topic: m.topic || '',
-      subtopic: m.subtopic || '',
-    }
+    // topic (the "Word export not working" report). The library's download
+    // uses the same helper, so the two cannot drift apart.
+    const { header } = planWithSavedHeader(lastPlanJson, m)
 
     // Carry the on-screen illustration into the Word file. The preview attaches
     // figures as plan.diagrams[]; the docx embeds the single plan.lessonDiagram.
@@ -1774,7 +1816,8 @@ export default function LessonPlanStudio() {
     setLessonTeachingStatus(lessonId, status)
   }, [])
 
-  // The sticky Generate button. Its label adapts via genButton; this routes the
+  // The Generate button. Its label is fixed; genButton decides what the click
+  // does (and the Check step says so in words). This routes the
   // click to the matching action (generate / create-next / continue / review)
   // and guards against duplicates. Series planning keeps its dedicated flow.
   const handlePrimaryGenerate = useCallback(() => {
@@ -1849,7 +1892,9 @@ export default function LessonPlanStudio() {
     ? (assignmentContext.calendarUnavailable
         ? 'We could not suggest a teaching date from the School Calendar. Choose a valid date to continue.'
         : 'Select the date you plan to teach this lesson.')
-    : ''
+    : (activeLessonDate && activeLessonDate === autoDateRef.current)
+      ? 'Filled in with today. Change it if the lesson is on another day.'
+      : ''
 
   // ── Render ────────────────────────────────────────────────────────────────
 
@@ -1895,7 +1940,7 @@ export default function LessonPlanStudio() {
           <StudioHeader
             eyebrow="Planning"
             title="Lesson Plan Studio"
-            description="Create smart lesson plans in minutes — one step at a time, preview live."
+            description="Three short steps to a lesson plan you can print."
             icon={Sparkles}
             backTo="/teacher/lesson-plans"
             backLabel="Back to Lesson Plans"
@@ -1948,7 +1993,7 @@ export default function LessonPlanStudio() {
             onContinue={handleContinue}
             onViewCompleted={handleViewCompleted}
             isValid={isValid}
-            generateLabel={genButton.label}
+            generateState={genButton}
             appliedContext={appliedContext && !planContextDismissed}
             appliedWeekNumber={appliedWeekNumber}
             onDismissPlanContext={() => setPlanContextDismissed(true)}
@@ -2106,7 +2151,7 @@ export default function LessonPlanStudio() {
         error={exampleError}
       />
       <FormatPreviewModal
-        format={sampleOpen ? (studioState.formatOptions.format || 'modern') : null}
+        format={sampleOpen ? layoutForNewPlan(studioState.formatOptions.format) : null}
         curriculumMode={studioState.curriculumMode ?? 'cbc'}
         advanced={studioState.formatOptions.advanced}
         formatOptions={studioState.formatOptions}

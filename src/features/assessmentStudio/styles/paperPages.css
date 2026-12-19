@@ -142,6 +142,26 @@
   box-sizing: border-box;
 }
 
+/* The sheet IS the page, so the body inside it must not be a second one.
+   `.sv-paper` is also the class of the old one-column preview, whose rule
+   (`.studio-v2 .sv-paper` in assessmentStudio.css) gives it a 720px cap, 56/64px
+   padding, its own white card with a shadow, and a fixed 13.5px type size. On a
+   sheet that already has the document's margins and typography that drew a
+   page inside the page: double margins, and text smaller and narrower than the
+   printed paper the page breaks were measured from. The class stays (the
+   paper's content rules hang off it); its BOX is handed back to the sheet. */
+.pp-sheet.studio-v2 .pp-sheet-body.sv-paper {
+  max-width: none;
+  margin: 0;
+  padding: 0;
+  background: transparent;
+  border-radius: 0;
+  box-shadow: none;
+  font-family: inherit;
+  font-size: inherit;
+  line-height: inherit;
+}
+
 /* The sheet's inner column. `overflow: hidden` on the sheet is what makes a page
    boundary visible: content that would run past the bottom of the sheet is cut
    exactly where the printer cuts it, instead of stretching the box. */

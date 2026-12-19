@@ -82,7 +82,13 @@
 .studio-v2 .serif { font-family: 'Fraunces', Georgia, serif; font-optical-sizing: auto; letter-spacing: -0.018em; }
 .studio-v2 .mono { font-family: 'Geist Mono', monospace; }
 
-.studio-v2 button {
+/* The reset is wrapped in :where() so it has NO specificity. As `.studio-v2
+   button` it outranked every single-class rule, which silently stripped the
+   padding, fill and border from any button styled another way: the shared
+   ActionMenu's items, ConfirmDialog's Cancel/Delete, the preview's zoom
+   buttons and the Question Bank's utility-classed buttons all rendered as bare
+   text inside the studio. A reset should lose to any deliberate style. */
+:where(.studio-v2 button) {
   border: none;
   background: none;
   cursor: pointer;
@@ -102,6 +108,84 @@
 /* ============================================================
    APP CHROME
    ============================================================ */
+/* The pinned stack: the document bar and the view tabs as ONE sticky box (see
+   StudioTopStack). `--sv-stack-top` is where it pins: the very top, or just
+   under the website's phone header while that header is on screen — the header
+   publishes `data-teacher-mobile-header` on <html> and slides away on
+   scroll-down, and a bar pinned at 0 would be covered each time it returned. */
+.studio-v2 { --sv-stack-top: 0px; }
+html[data-teacher-mobile-header='shown'] .studio-v2 {
+  --sv-stack-top: var(--teacher-mobile-header-h, 65px);
+}
+.studio-v2 .sv-top-stack {
+  position: sticky;
+  top: var(--sv-stack-top);
+  z-index: 50;
+  transition: top 0.34s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.studio-v2 .sv-top-stack .sv-app-bar { position: static; }
+@media (prefers-reduced-motion: reduce) {
+  .studio-v2 .sv-top-stack,
+  .studio-v2 .sv-builder-bar { transition: none; }
+}
+
+/* View tabs — Build · Preview · Marking key · Spec table · Bank. One row for
+   every view, in place of the builder's segmented control, the chip row the
+   preview and spec table each drew, and the floating bottom dock. */
+.studio-v2 .sv-tabs {
+  display: flex;
+  align-items: stretch;
+  gap: 2px;
+  padding: 0 var(--sv-s3);
+  background: color-mix(in srgb, var(--sv-canvas) 95%, transparent);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  border-bottom: 1px solid var(--sv-border);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.studio-v2 .sv-tabs::-webkit-scrollbar { display: none; }
+.studio-v2 .sv-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 12px;
+  font-size: 13.5px;
+  font-weight: 500;
+  color: var(--sv-muted);
+  white-space: nowrap;
+  flex-shrink: 0;
+  border-bottom: 2px solid transparent;
+  margin-bottom: -1px;
+  transition: color 0.15s, border-color 0.15s;
+}
+.studio-v2 .sv-tab:hover { color: var(--sv-text); }
+.studio-v2 .sv-tab.active {
+  color: var(--sv-primary);
+  font-weight: 600;
+  border-bottom-color: var(--sv-primary);
+}
+.studio-v2 .sv-tab:focus-visible {
+  outline: 2px solid var(--sv-primary);
+  outline-offset: -2px;
+  border-radius: 6px;
+}
+.studio-v2 .sv-tab-ic { display: inline-flex; }
+/* On a phone the five names must fit one row: drop the icons, tighten the
+   gutters, and share the width so no tab hides off the right edge. The row
+   still scrolls as a last resort on the narrowest screens. */
+@media (max-width: 639px) {
+  .studio-v2 .sv-tabs { padding: 0 var(--sv-s1); gap: 0; }
+  .studio-v2 .sv-tab {
+    flex: 1 0 auto;
+    justify-content: center;
+    padding: 0 7px;
+    font-size: 12.5px;
+  }
+  .studio-v2 .sv-tab-ic { display: none; }
+}
+
 .studio-v2 .sv-app-bar {
   position: sticky;
   top: 0;
@@ -174,104 +258,6 @@
 .studio-v2 .sv-badge-mini.is-library { color: #2C5A41; background: var(--sv-sage-soft); }
 /* Persistent library-autosave failure — amber warning, louder than is-unsaved. */
 .studio-v2 .sv-badge-mini.is-autosave-failed { color: #8A3D0F; background: #FCE8D5; }
-
-/* ============================================================
-   COMPACT DOCK + FAB (replaces the chunky bottom bar)
-
-   .sv-dock = slim horizontal chip rail (Home/Build/Preview/Key/AI)
-   .sv-fab  = floating "+" button anchored bottom-right for the
-              primary "add block" action. The new design covers
-              less content, mobile-first but professional.
-   ============================================================ */
-.studio-v2 .sv-dock {
-  position: fixed;
-  bottom: calc(env(safe-area-inset-bottom) + 12px);
-  left: 50%;
-  transform: translateX(-50%);
-  z-index: 50;
-  display: inline-flex;
-  align-items: center;
-  background: var(--sv-ink);
-  color: var(--sv-canvas);
-  border-radius: 99px;
-  padding: 4px;
-  box-shadow: 0 12px 28px rgba(14,44,48,0.28), 0 4px 10px rgba(14,44,48,0.18);
-  gap: 2px;
-  max-width: calc(100vw - 32px);
-  overflow-x: auto;
-}
-.studio-v2 .sv-dock::-webkit-scrollbar { display: none; }
-
-.studio-v2 .sv-dock-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  padding: 7px 12px;
-  border-radius: 99px;
-  font-size: 12.5px;
-  font-weight: 500;
-  color: rgba(244,239,229,0.78);
-  background: transparent;
-  white-space: nowrap;
-  transition: all 0.15s;
-  flex-shrink: 0;
-}
-.studio-v2 .sv-dock-btn:hover {
-  background: rgba(244,239,229,0.10);
-  color: var(--sv-canvas);
-}
-.studio-v2 .sv-dock-btn.active {
-  background: var(--sv-canvas);
-  color: var(--sv-ink);
-}
-.studio-v2 .sv-dock-ic { font-size: 14px; line-height: 1; }
-.studio-v2 .sv-dock-lbl { font-weight: 500; }
-
-@media (max-width: 540px) {
-  .studio-v2 .sv-dock-lbl { display: none; }
-  .studio-v2 .sv-dock-btn { padding: 8px 10px; }
-  .studio-v2 .sv-dock-ic { font-size: 16px; }
-}
-
-.studio-v2 .sv-fab {
-  position: fixed;
-  bottom: calc(env(safe-area-inset-bottom) + 76px);
-  right: 20px;
-  z-index: 51;
-  width: 56px;
-  height: 56px;
-  border-radius: 50%;
-  background: var(--sv-primary);
-  color: white;
-  box-shadow: 0 10px 22px rgba(139,38,53,0.40), 0 4px 8px rgba(139,38,53,0.25);
-  display: grid;
-  place-items: center;
-  font-size: 28px;
-  font-weight: 300;
-  line-height: 1;
-  transition: transform 0.15s, background 0.15s;
-  cursor: pointer;
-}
-.studio-v2 .sv-fab:hover {
-  background: var(--sv-primary-dark);
-  transform: scale(1.05);
-}
-.studio-v2 .sv-fab-badge {
-  position: absolute;
-  top: -4px;
-  right: -4px;
-  min-width: 20px;
-  height: 20px;
-  border-radius: 99px;
-  background: #FFC107;
-  color: var(--sv-ink);
-  font-size: 11px;
-  font-weight: 700;
-  display: grid;
-  place-items: center;
-  padding: 0 5px;
-  border: 2px solid white;
-}
 
 /* Hide the older totals bar — we no longer render it. */
 .studio-v2 .sv-totals-bar { display: none !important; }
@@ -359,9 +345,12 @@
 /* ============================================================
    VIEWS
    ============================================================ */
+/* No bottom reserve of the studio's own: it has no bottom bar any more. On a
+   phone the website's dock floats over the page, and the teacher shell already
+   pads the page well for it (`.studio-shell pb-24`). */
 .studio-v2 .sv-view {
   min-height: calc(100vh - var(--sv-topbar-h) - var(--sv-bottombar-h));
-  padding-bottom: calc(var(--sv-bottombar-h) + 32px);
+  padding-bottom: 32px;
 }
 .studio-v2 .sv-canvas-area {
   max-width: var(--sv-canvas-max);
@@ -686,7 +675,10 @@
    ============================================================ */
 .studio-v2 .sv-builder-bar {
   position: sticky;
-  top: var(--sv-topbar-h);
+  /* Under the pinned stack, whatever height it measured (a wrapped title makes
+     the document bar taller on a phone). */
+  top: calc(var(--sv-stack-top) + var(--sv-top-stack-h, var(--sv-topbar-h)));
+  transition: top 0.34s cubic-bezier(0.22, 1, 0.36, 1);
   z-index: 30;
   background: color-mix(in srgb, var(--sv-canvas) 95%, transparent);
   backdrop-filter: blur(8px);
@@ -1790,8 +1782,13 @@
   grid-template-columns: 1fr 1fr;
   gap: 6px;
 }
+/* Small tiles, two per row at every width: icon, then the name. They were
+   tall cards (icon above a title above a hint) and one per row on a phone, so
+   the list of twenty-odd blocks ran to several screens. The hint is the tile's
+   tooltip and stays in the markup for screen readers. */
 .studio-v2 .sv-bp-item {
-  padding: var(--sv-s3);
+  padding: var(--sv-s2) var(--sv-s3);
+  min-height: 52px;
   background: var(--sv-paper);
   border: 1px solid var(--sv-border);
   border-radius: var(--sv-r);
@@ -1799,8 +1796,9 @@
   transition: all 0.15s;
   text-align: left;
   display: flex;
-  flex-direction: column;
-  gap: 4px;
+  flex-direction: row;
+  align-items: center;
+  gap: var(--sv-s2);
 }
 .studio-v2 .sv-bp-item:hover {
   border-color: var(--sv-primary);
@@ -1817,17 +1815,28 @@
   transform: none;
 }
 .studio-v2 .sv-bp-ic {
-  font-size: 22px;
-  width: 40px;
-  height: 40px;
+  font-size: 18px;
+  width: 34px;
+  height: 34px;
+  flex: none;
   background: var(--sv-canvas);
   border-radius: var(--sv-r);
   display: grid;
   place-items: center;
-  margin-bottom: var(--sv-s2);
 }
-.studio-v2 .sv-bp-item strong { font-size: 13.5px; font-weight: 600; }
-.studio-v2 .sv-bp-item small { font-size: 11.5px; color: var(--sv-muted); line-height: 1.3; }
+.studio-v2 .sv-bp-item strong { font-size: 13.5px; font-weight: 600; line-height: 1.25; min-width: 0; }
+/* Kept for screen readers and as the tooltip; not drawn on the tile. */
+.studio-v2 .sv-bp-item small {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
 .studio-v2 .sv-bp-item.gold {
   background: var(--sv-gold-soft);
   border-color: rgba(200,146,61,0.3);
@@ -2598,6 +2607,8 @@
 .studio-v2 .sv-chip.sv-chip-health.ready { background: var(--sv-sage-soft); color: #1F5B3D; border-color: rgba(62,123,90,0.3); }
 .studio-v2 .sv-chip.sv-chip-health.attention { background: var(--sv-gold-soft); color: #7A5A1F; border-color: rgba(200,146,61,0.35); }
 .studio-v2 .sv-chip.sv-chip-health.blocked { background: var(--sv-primary-soft); color: var(--sv-primary-dark); border-color: rgba(139,38,53,0.3); font-weight: 600; }
+/* "N to write": questions not started yet. Not a warning, so no alarm colour. */
+.studio-v2 .sv-chip.sv-chip-health.write { background: var(--sv-canvas-2); color: var(--sv-text); border-color: var(--sv-border-strong); font-weight: 600; }
 
 /* Template picker grid + cards. */
 .studio-v2 .sv-template-grid {
@@ -2918,7 +2929,6 @@
   .studio-v2 .sv-block { padding: var(--sv-s3); }
   .studio-v2 .sv-block.b-part,
   .studio-v2 .sv-block.b-question.nested { margin-left: var(--sv-s3); }
-  .studio-v2 .sv-block-picker-grid { grid-template-columns: 1fr; }
 }
 
 /* ============================================================
@@ -3291,34 +3301,15 @@
 [data-theme='night'] .studio-v2 .sv-block.is-incomplete { background: #26221A; }
 [data-theme='night'] .studio-v2 .sv-chip.sv-chip-warn:hover { background: rgba(200, 146, 61, 0.32); }
 
-/* The floating dock and the auto-diagram toast paint their ground with
-   --sv-ink and write on it in a FIXED light colour. In the day look --sv-ink is
-   a deep teal, so that is light-on-dark; in Night --sv-ink flips to a light
-   ink, which left light labels on a light pill — "Home / Preview / Key / Bank"
-   vanished. Night gets a raised dark surface instead, the active chip inverts
-   (light chip, dark label), and nothing here is a new palette: the greys are
-   the shared dark ladder. */
-[data-theme='night'] .studio-v2 .sv-dock {
-  background: #3A3A3C;
-  color: #F2F2F4;
-  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.5), 0 0 0 1px rgba(255, 255, 255, 0.08);
-}
-[data-theme='night'] .studio-v2 .sv-dock-btn { color: rgba(242, 242, 244, 0.82); }
-[data-theme='night'] .studio-v2 .sv-dock-btn:hover {
-  background: rgba(255, 255, 255, 0.10);
-  color: #FFFFFF;
-}
-[data-theme='night'] .studio-v2 .sv-dock-btn.active {
-  background: #F2F2F4;
-  color: #1C1C1E;
-}
+/* The auto-diagram toast paints its ground with --sv-ink and writes on it in
+   a FIXED light colour. In the day look --sv-ink is a deep teal, so that is
+   light-on-dark; in Night --sv-ink flips to a light ink, which left light text
+   on a light pill. Night gets a raised dark surface instead; the greys are the
+   shared dark ladder. */
 [data-theme='night'] .studio-v2 .sv-autodiagram-toast {
   background: #3A3A3C;
   color: #F2F2F4;
 }
-/* The count on the floating + button: amber ground that does not change, ink
-   that does — so in Night it was light text on yellow. */
-[data-theme='night'] .studio-v2 .sv-fab-badge { color: #1C1C1E; }
 [data-theme='night'] .studio-v2 .sv-cpm-input,
 [data-theme='night'] .studio-v2 .sv-cpm-checklist,
 [data-theme='night'] .studio-v2 .sv-cpm-pill,
@@ -3680,43 +3671,6 @@
   }
 }
 
-/* ── Segmented view control ─────────────────────────────────────────── */
-.studio-v2 .sv-seg-nav {
-  display: inline-flex;
-  align-items: center;
-  gap: 2px;
-  padding: 2px;
-  border-radius: 99px;
-  background: var(--sv-canvas-2);
-  border: 1px solid var(--sv-border);
-  flex-shrink: 0;
-}
-.studio-v2 .sv-seg-nav-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  padding: 5px 12px;
-  border-radius: 99px;
-  font-size: 12.5px;
-  font-weight: 500;
-  color: var(--sv-muted);
-  white-space: nowrap;
-  transition: background 0.15s, color 0.15s;
-}
-.studio-v2 .sv-seg-nav-btn:hover { color: var(--sv-text); }
-.studio-v2 .sv-seg-nav-btn.active {
-  background: var(--sv-paper);
-  color: var(--sv-text);
-  font-weight: 600;
-  box-shadow: var(--sv-shadow-xs);
-}
-
-/* On a phone the bottom dock already owns view navigation. Two controls for
-   one job is how a small screen runs out of room. */
-@media (max-width: 767px) {
-  .studio-v2 .sv-seg-nav { display: none; }
-}
-
 .studio-v2 .sv-chip.sv-chip-icon {
   padding: 6px 8px;
   min-width: 32px;
@@ -3937,12 +3891,7 @@
 }
 .studio-v2 .sv-q-media-route:hover { color: var(--sv-text); border-color: var(--sv-border-strong); }
 
-/* ── The FAB must never sit on top of the last block's controls ─────── */
 @media (max-width: 767px) {
-  .studio-v2 .sv-view {
-    /* dock (64) + FAB reach (76 + 56) + breathing room, plus the safe area. */
-    padding-bottom: calc(env(safe-area-inset-bottom) + 168px);
-  }
   .studio-v2 .sv-sheet-grid { grid-template-columns: 1fr; }
   .studio-v2 .sv-drawer { width: 100vw; }
 }
@@ -4005,3 +3954,63 @@
 .studio-v2 .sv-key-strip li.in-run { background: var(--sv-gold-soft); outline: 1px solid #C8923D; }
 .studio-v2 .sv-key-num { font-size: 9.5px; color: var(--sv-muted); }
 .studio-v2 .sv-key-letter { font-size: 13px; font-weight: 700; color: var(--sv-text); }
+
+/* ── Page setup: two fields per row ───────────────────────────────────── */
+/* `sv-row-2` was written into the header form's Page setup section and never
+   given a rule, so every pair stacked full width and the section ran twice as
+   long as designed. One column on a phone, where two selects do not fit. */
+.studio-v2 .sv-row-2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--sv-s3);
+}
+.studio-v2 .sv-row-2 + .sv-row-2 { margin-top: var(--sv-s3); }
+@media (max-width: 540px) {
+  .studio-v2 .sv-row-2 { grid-template-columns: 1fr; }
+}
+
+/* ── Builder toolbar: Add, and the bar a view uses for its page label ──── */
+.studio-v2 .sv-chip.sv-chip-add {
+  background: var(--sv-primary);
+  color: #fff;
+  border-color: var(--sv-primary);
+  font-weight: 600;
+}
+.studio-v2 .sv-chip.sv-chip-add:hover { background: var(--sv-primary-dark); }
+@media (max-width: 639px) {
+  /* A round + on a phone: the word costs the status chip its room. */
+  .studio-v2 .sv-chip-add-label { display: none; }
+  .studio-v2 .sv-chip.sv-chip-add { padding: 6px 9px; }
+}
+/* The preview and marking key keep one line under the tabs for the page size.
+   It scrolls with the page; only the tabs above it are pinned. */
+.studio-v2 .sv-builder-bar.sv-view-meta {
+  position: static;
+  border-bottom: 0;
+  background: transparent;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+/* ── "Add another question", under the last block ─────────────────────── */
+.studio-v2 .sv-add-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sv-s2) var(--sv-s4);
+  margin: var(--sv-s3) 0 var(--sv-s4);
+}
+.studio-v2 .sv-add-row-main { min-height: 44px; }
+.studio-v2 .sv-add-row-other {
+  min-height: 44px;
+  padding: 0 var(--sv-s2);
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--sv-muted);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.studio-v2 .sv-add-row-other:hover { color: var(--sv-text); }
+@media (max-width: 540px) {
+  .studio-v2 .sv-add-row-main { flex: 1 1 100%; justify-content: center; }
+}

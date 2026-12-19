@@ -18,9 +18,7 @@
 import { useMemo, useState } from 'react'
 import SeoHelmet from '../../../shared/components/SeoHelmet'
 import { resolveAttendancePolicy } from '../../../utils/attendanceConstants'
-import { buildClassListView } from '../../../utils/classListCore'
-import ClassListTable from '../components/ClassListTable'
-import ClassListMobileList from '../components/ClassListMobileList'
+import ClassListWorkspace from '../components/ClassListWorkspace'
 import ImportReviewScreen from '../components/ImportReviewScreen'
 import {
   MarkAttendanceView,
@@ -29,13 +27,46 @@ import {
   AttendanceInsightsPanel,
   RegisterValidationPanel,
   RegisterPaperPreview,
+  RegisterPrintView,
+  TermWeekSummary,
 } from '../../register'
 import {
   PREVIEW_LEARNERS, PREVIEW_REGISTER, PREVIEW_EXTRACTED_ROWS,
   PREVIEW_EXISTING_FOR_REVIEW, buildPreviewRegisterHook,
 } from './previewFixtures'
 
+import LearnerFormDialog from '../components/LearnerFormDialog'
+
 const POLICY = resolveAttendancePolicy()
+
+/**
+ * The real Add a learner pop-up. "Save and add another" answers the way the
+ * Class List does when the save works, so the reset and the "added" line can
+ * be seen; nothing is written anywhere.
+ */
+function AddLearnerPreview() {
+  const [open, setOpen] = useState(true)
+  return (
+    <div className="p-6">
+      <button type="button" onClick={() => setOpen(true)}
+        className="rounded-radius-md theme-accent-fill theme-on-accent px-4 min-h-[44px] text-sm font-black">
+        Open Add a learner
+      </button>
+      {open && (
+        <LearnerFormDialog
+          mode="add"
+          className="Grade 4A"
+          termStartDate="2026-05-11"
+          onSave={(_patch, { addAnother } = {}) => {
+            if (!addAnother) setOpen(false)
+            return Promise.resolve({ ok: true, keepOpen: Boolean(addAnother) })
+          }}
+          onClose={() => setOpen(false)}
+        />
+      )}
+    </div>
+  )
+}
 
 const SCREENS = [
   { id: 'class-list-desktop', label: '1 · Class List — desktop', width: 1366 },
@@ -45,10 +76,12 @@ const SCREENS = [
   { id: 'mark-mobile-one', label: '5 · Mark Attendance — mobile, one by one', width: 390 },
   { id: 'grid-desktop', label: '6 · Register Grid — desktop', width: 1366 },
   { id: 'grid-landscape', label: '7 · Register Grid — phone landscape', width: 844 },
-  { id: 'term-summary', label: '8 · Term Summary + insights + validation', width: 1366 },
+  { id: 'term-summary', label: '8 · Term Summary by week + before you finalise + insights', width: 1366 },
+  { id: 'print-export', label: '8b · Print & Export', width: 1366 },
   { id: 'capture', label: '9 · Multi-page capture', width: 390 },
   { id: 'review', label: '10 · Capture review + duplicates', width: 1366 },
   { id: 'paper', label: '11 · Official register paper', width: 1366 },
+  { id: 'add-learner', label: '12 · Add a learner pop-up', width: 1366 },
 ]
 
 /**
@@ -71,69 +104,26 @@ function Viewport({ width, label, children }) {
   )
 }
 
-function ClassListPreview({ mobile }) {
-  const [selectedIds, setSelectedIds] = useState(() => new Set(['learner-3']))
-  const [sort, setSort] = useState('list_order')
-  const view = useMemo(
-    () => buildClassListView(PREVIEW_LEARNERS, { sort, page: 1, pageSize: mobile ? 12 : 25 }),
-    [sort, mobile],
-  )
-  const toggle = (id) => setSelectedIds((prev) => {
-    const next = new Set(prev)
-    if (next.has(id)) next.delete(id); else next.add(id)
-    return next
-  })
+/** Hands the real Class List its learners from the fixture, not Firestore. */
+function subscribePreviewRoster(_classId, onRows) {
+  onRows(PREVIEW_LEARNERS)
+  return () => {}
+}
 
-  const header = (
-    <header className="mb-3">
-      <h2 className="theme-text font-display font-black text-xl">Grade 4A</h2>
-      <p className="theme-text-muted text-sm">
-        2026 Academic Year · <span className="theme-text font-bold">{view.counts.active}</span> active learners
-      </p>
-      <p className="theme-text-muted text-sm">Class teacher: Mahenga Mwelwa</p>
-      <p className="text-emerald-800 text-xs font-black mt-1">
-        Synced with Class Register · Last synced: Today, 14:26
-      </p>
-      <p className="text-amber-800 text-xs font-bold mt-1">
-        {view.counts.duplicates} possible duplicate{view.counts.duplicates === 1 ? '' : 's'} ·
-        {' '}{view.counts.needsReview} needing review ·
-        {' '}{view.counts.missingInfo} missing information
-      </p>
-    </header>
-  )
-
-  if (mobile) {
-    return (
-      <div>
-        {header}
-        <ClassListMobileList
-          rows={view.rows}
-          rangeStart={view.rangeStart}
-          selecting
-          selectedIds={selectedIds}
-          onToggleSelect={toggle}
-          onOpenMenu={() => {}}
-        />
-      </div>
-    )
-  }
+/**
+ * The real ClassListWorkspace — toolbar, search, quick filters, table or phone
+ * cards — on fixture learners. The phone layout follows the browser's width
+ * (under 768px), the same as in the app, so judge screen 2 in a narrow window.
+ */
+function ClassListPreview() {
   return (
-    <div>
-      {header}
-      <ClassListTable
-        rows={view.rows}
-        rangeStart={view.rangeStart}
-        duplicateIds={view.duplicateIds}
-        selectedIds={selectedIds}
-        onToggleSelect={toggle}
-        onToggleAll={() => {}}
-        allSelected={false}
-        onEdit={() => {}}
-        onOpenMenu={() => {}}
-        sort={sort}
-        onSort={setSort}
-      />
-    </div>
+    <ClassListWorkspace
+      register={PREVIEW_REGISTER}
+      subscribe={subscribePreviewRoster}
+      onCapture={() => {}}
+      onImportFile={() => {}}
+      onPasteNames={() => {}}
+    />
   )
 }
 
@@ -177,7 +167,7 @@ export default function ClassListRegisterPreview() {
 
       {show('class-list-mobile') && (
         <Viewport width={390} label="2 · Class List — mobile">
-          <ClassListPreview mobile />
+          <ClassListPreview />
         </Viewport>
       )}
 
@@ -214,12 +204,25 @@ export default function ClassListRegisterPreview() {
       )}
 
       {show('term-summary') && (
-        <Viewport width={1366} label="8 · Term Summary + insights + validation">
+        <Viewport width={1366} label="8 · Term Summary by week + before you finalise + insights">
           <div className="space-y-4">
-            <AttendanceSummaryPanel registerHook={hook} policy={POLICY} uid="preview" canEdit={false} />
-            <AttendanceInsightsPanel registerHook={hook} policy={POLICY} />
+            <TermWeekSummary registerHook={hook} policy={POLICY} />
             <RegisterValidationPanel registerHook={hook} stage="in_progress" canFinalise onFinalise={() => {}} />
+            <AttendanceInsightsPanel registerHook={hook} policy={POLICY} />
+            <AttendanceSummaryPanel registerHook={hook} policy={POLICY} uid="preview" canEdit={false} />
           </div>
+        </Viewport>
+      )}
+
+      {show('print-export') && (
+        <Viewport width={1366} label="8b · Print & Export">
+          <RegisterPrintView
+            registerHook={hook}
+            register={PREVIEW_REGISTER}
+            uid="preview"
+            teacherName="Mahenga Mwelwa"
+            policy={POLICY}
+          />
         </Viewport>
       )}
 
@@ -261,6 +264,13 @@ export default function ClassListRegisterPreview() {
             policy={POLICY}
             focusDate={hook.selectedDate}
           />
+        </Viewport>
+      )}
+
+      {/* A pop-up covers the page, so it only opens when chosen on its own. */}
+      {only === 'add-learner' && (
+        <Viewport width={1366} label="12 · Add a learner pop-up">
+          <AddLearnerPreview />
         </Viewport>
       )}
     </div>

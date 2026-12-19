@@ -9,6 +9,7 @@ import { CHOICE_COUNT_OPTIONS, normalizeChoiceCount } from '../../../utils/mcqCh
 import { MoreHorizontal } from 'lucide-react'
 import ActionMenu from '../../../shared/components/ActionMenu'
 import Icon from './studioIcons'
+import { describePaperProgress } from '../lib/paperProgress'
 import {
   HeaderBlock,
   InstructionsBlock,
@@ -16,23 +17,14 @@ import {
   FooterBlock,
 } from './AssessmentBlocks'
 
-// One row, four destinations. The chips this replaced were three separate
-// buttons plus a fourth added later, so nothing said they were one choice.
-const VIEW_SEGMENTS = [
-  { view: 'builder', icon: 'builder', label: 'Builder' },
-  { view: 'preview', icon: 'preview', label: 'Preview' },
-  { view: 'marking-key', icon: 'key', label: 'Key' },
-  { view: 'tos', icon: 'target', label: 'Spec', title: 'Table of Specifications — the copy for your teacher’s file' },
-]
-
 /* ==================================================================
  * BUILDER VIEW
  * ================================================================== */
 export function BuilderView(props) {
   const {
     form, setF, sections, parts, questionNumbers, questionIssues, questionCount, totalMarks,
-    pagination, estimatedMinutes, footerCode, changeView, warnings = [],
-    onAddBlock, onOpenBank, onEditQuestion, onMoveSection, onReorderSection, onMoveGroup, onRemoveSection, onDuplicateSection, onSaveToBank,
+    pagination, estimatedMinutes, footerCode, warnings = [],
+    onAddBlock, onAddQuestion, onOpenBank, onEditQuestion, onMoveSection, onReorderSection, onMoveGroup, onRemoveSection, onDuplicateSection, onSaveToBank,
     onToggleLock, onRewriteQuestion, rewritingKey,
     onUpdateStandaloneQuestion, onUploadStandaloneImage, onRemoveStandaloneImage,
     onUploadStandaloneOptionImage, onRemoveStandaloneOptionImage,
@@ -40,15 +32,38 @@ export function BuilderView(props) {
     onUpdatePart, onRemovePart, onAssignSectionToPart,
     onImportDocument, onScan, importing, importSummary, onDismissImportSummary,
     onCreatePaper, onVerifyPaper, onClearAll, onOpenDiagramFix, diagramsNeeded = 0, onOpenAi,
-    health, onShowHealth, onShowTemplates,
+    health, progress, onShowHealth, onShowTemplates,
     canUndo = false, canRedo = false, onUndo, onRedo,
-    headerMode = 'form', onOpenHeader, onCloseHeader,
+    headerMode = 'form', onOpenHeader, onCloseHeader, onOpenHeaderDesign,
     assessmentTypes = ['topic', 'weekly', 'mid_term', 'end_of_term'],
     assessmentTypeLabel = 'Assessment',
   } = props
 
   const emptyPaper = hasOnlyEmptyStarterSection(sections)
   const importInputRef = useRef(null)
+
+  // What the status chip says. Questions nobody has started are "to write";
+  // only problems on started questions (and on the paper itself) are "to fix".
+  // An untouched starter paper says "1 to write" and nothing else: its missing
+  // title and subject are not mistakes before the teacher has typed a word.
+  // Wording only — Save and the downloads still key off `health`.
+  const healthChip = useMemo(() => {
+    if (!health) return null
+    const described = progress ? describePaperProgress(progress) : null
+    if (emptyPaper) {
+      return described && progress.toWrite > 0
+        ? { cls: 'write', icon: 'edit', label: `${progress.toWrite} to write` }
+        : null
+    }
+    if (health.status === 'blocked') {
+      if (described && described.tone !== 'done') {
+        return { cls: described.tone === 'write' ? 'write' : 'blocked', icon: described.tone === 'write' ? 'edit' : 'warn', label: described.label }
+      }
+      return { cls: 'blocked', icon: 'warn', label: `${health.blockerCount} to fix` }
+    }
+    if (health.status === 'attention') return { cls: 'attention', icon: 'warn', label: `${health.advisoryCount} to review` }
+    return { cls: health.status, icon: health.status === 'ready' ? 'checkCircle' : 'warn', label: 'Paper health' }
+  }, [health, progress, emptyPaper])
 
   // The timing note ("Estimated ~1 min — well under the 60 min allowed") is a
   // HEADER fact — it answers "is this paper the right length for the duration I
@@ -85,33 +100,27 @@ export function BuilderView(props) {
         : { part: group.part, members: sectionIndexByPart.get(group.part.id) || [] }))
   }, [sections, parts, form.ungroupedOrder])
 
+  // The block the paper ends on, as the teacher sees it: the last member of
+  // the last section that has any. "Add another question" continues from there.
+  const lastBlockIndex = useMemo(() => {
+    for (let g = grouped.length - 1; g >= 0; g -= 1) {
+      const members = grouped[g].members
+      if (members.length) return members[members.length - 1].index
+    }
+    return null
+  }, [grouped])
+
   return (
     <section className="sv-view">
-      {/* ONE toolbar row. This was two rows of nine chips — four view links and
-          nine tools, all shouting at the same volume, with the destructive
-          "Clear all" sitting immediately beside Save. Navigation is now a
-          segmented control, the tools are one menu, and the one destructive
-          action is behind the overflow AND a confirm.
+      {/* ONE toolbar row: the tools menu, undo/redo, the page count, the
+          status chip and Add. It was two rows of nine chips, with the
+          destructive "Clear all" beside Save; the tools are now one menu and
+          the one destructive action is behind the overflow AND a confirm.
 
-          On a phone the segment row hides entirely: the bottom dock (Home ·
-          Build · Preview · Key · AI) already owns that navigation, and two
-          controls for one job is how a small screen runs out of room. */}
+          View navigation is not here. The page draws ONE tab row (StudioTabs:
+          Build · Preview · Marking key · Spec table · Bank) above every view,
+          so this bar is the builder's tools and nothing else. */}
       <div className="sv-builder-bar sv-builder-tools">
-        <div className="sv-seg-nav" role="group" aria-label="Paper view">
-          {VIEW_SEGMENTS.map(seg => (
-            <button
-              key={seg.view}
-              type="button"
-              className={`sv-seg-nav-btn${seg.view === 'builder' ? ' active' : ''}`}
-              aria-pressed={seg.view === 'builder'}
-              title={seg.title}
-              onClick={() => changeView(seg.view)}
-            >
-              <Icon name={seg.icon} size={14} /> <span>{seg.label}</span>
-            </button>
-          ))}
-        </div>
-
         {/* One menu for the nine tool chips. ActionMenu is the shared studio
             dropdown (the same one the papers list uses for Download ▾ and ⋯),
             so there is one dropdown behaviour in the teacher app, not two. */}
@@ -164,20 +173,28 @@ export function BuilderView(props) {
         <span className="sv-pages mono"><Icon name="pages" size={13} /> {pagination?.label ?? 'Calculating pages…'}</span>
 
         <div className="sv-builder-bar-right">
-          {!emptyPaper && health && (
+          {healthChip && (
             <button
-              className={`sv-chip sv-chip-health ${health.status}`}
+              type="button"
+              className={`sv-chip sv-chip-health ${healthChip.cls}`}
               onClick={onShowHealth}
               title="Open the paper-health checklist"
             >
-              <Icon name={health.status === 'ready' ? 'checkCircle' : 'warn'} size={14} />
-              {health.status === 'blocked'
-                ? `${health.blockerCount} to fix`
-                : health.status === 'attention'
-                  ? `${health.advisoryCount} to review`
-                  : 'Paper health'}
+              <Icon name={healthChip.icon} size={14} />
+              {healthChip.label}
             </button>
           )}
+          {/* Add used to be a round button floating over the last question.
+              It lives with the tools now, where it covers nothing. */}
+          <button
+            type="button"
+            className="sv-chip sv-chip-add"
+            onClick={() => onAddBlock(null)}
+            aria-label="Add a block"
+            title="Add a question, section or other block"
+          >
+            <Icon name="add" size={15} /> <span className="sv-chip-add-label">Add</span>
+          </button>
           {/* Two steps to clear the paper: open the menu, then confirm in the
               studio's own dialog. It used to be a single click, one chip away
               from Save. */}
@@ -231,6 +248,7 @@ export function BuilderView(props) {
           timingNote={timingWarning?.message || ''}
           onOpenHeader={onOpenHeader}
           onCloseHeader={onCloseHeader}
+          onOpenHeaderDesign={onOpenHeaderDesign}
         />
 
         {/* No-content recovery: route the teacher into a template, AI, import,
@@ -302,7 +320,19 @@ export function BuilderView(props) {
           />
         ))}
 
-        <AddHere onAdd={() => onAddBlock(sections.length - 1)} />
+        {/* The paper starts with one blank question; this is how it grows.
+            "Add another question" repeats the shape of the one before it
+            (see lib/nextQuestion.js); anything else goes through the picker. */}
+        <div className="sv-add-row">
+          {onAddQuestion && (
+            <button type="button" className="sv-btn sv-btn-outline sv-add-row-main" onClick={() => onAddQuestion(lastBlockIndex)}>
+              <Icon name="add" size={15} /> Add another question
+            </button>
+          )}
+          <button type="button" className="sv-add-row-other" onClick={() => onAddBlock(sections.length - 1)}>
+            Add a different block
+          </button>
+        </div>
 
         <FooterBlock form={form} setF={setF} footerCode={footerCode} />
       </div>

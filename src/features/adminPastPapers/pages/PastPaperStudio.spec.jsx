@@ -250,6 +250,28 @@ describe('PastPaperStudio — publishing with a quiz', () => {
     expect(fields.quizId).toBe('draft-q')
     expect(fields.quizStatus).toBe('attached')
   })
+
+  it('labels the quiz published in the same write that makes it live', async () => {
+    // Regression: publish flipped isPublished + publicAccess but left the
+    // quiz's `status` at 'draft'. The Quiz Editor read that label, opened the
+    // live quiz as a draft, and its autosave wrote isPublished:false — the
+    // paper stayed up and its quiz said "Quiz not available" (Grade 7 English
+    // 2020, Dec 2026). The label and the flags must leave here together.
+    const user = userEvent.setup()
+    quizQuestionCount = 12
+    mockGetPaper.mockResolvedValue(savedPaper({ quizId: 'q-real', quizStatus: 'attached' }))
+    renderStudio()
+
+    await user.click(await screen.findByRole('button', { name: /Save changes|Publish paper/ }))
+    publishWrite()
+
+    const liveWrites = vi.mocked(setDoc).mock.calls
+      .map(([, fields]) => fields)
+      .filter(fields => fields.isPublished === true)
+    expect(liveWrites).toHaveLength(1)
+    expect(liveWrites[0].publicAccess).toBe(true)
+    expect(liveWrites[0].status).toBe('published')
+  })
 })
 
 describe('PastPaperStudio — unpublishing a live paper', () => {
@@ -291,6 +313,9 @@ describe('PastPaperStudio — unpublishing a live paper', () => {
     const quizWrite = vi.mocked(setDoc).mock.calls.at(-1)[1]
     expect(quizWrite.isPublished).toBe(false)
     expect(quizWrite.publicAccess).toBe(false)
+    // The label follows the flags down as well as up, so the Quiz Editor and
+    // the Content Library never see a "published" quiz learners cannot open.
+    expect(quizWrite.status).toBe('draft')
   })
 
   it('leaves the quiz LINK alone, so publishing again restores the paper as it was', async () => {

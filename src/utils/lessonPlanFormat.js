@@ -139,6 +139,44 @@ export function defaultSections(pageBudget) {
   return out
 }
 
+/**
+ * Sections a NEW plan leaves out until the teacher asks for them.
+ *
+ * Remedial work and Extension activity are not in the Ministry's lesson plan
+ * template, so a new plan starts without them at every page budget. They are
+ * hidden, not removed: a teacher switches either one on under Advanced Options
+ * → Sections to include, and the renderers and exporters still write them.
+ *
+ * This is deliberately NOT folded into `defaultSections`. That function is also
+ * the fallback `resolveLessonFormat` uses for a format that carries no explicit
+ * toggle — which is how an older SAVED plan is redrawn and exported — and a
+ * saved plan that has these two sections must keep them.
+ */
+export const OPT_IN_SECTIONS = ['remedialWork', 'extensionActivity']
+
+/**
+ * The optional sections a plan that is about to be made starts with.
+ * @param {string} pageBudget
+ * @returns {Record<string, boolean>}
+ */
+export function newPlanSections(pageBudget) {
+  const out = defaultSections(pageBudget)
+  for (const key of OPT_IN_SECTIONS) out[key] = false
+  return out
+}
+
+/**
+ * Version of the `sections` a teacher's remembered format holds.
+ *
+ * Until version 2 every generation remembered `remedialWork: true` and
+ * `extensionActivity: true` simply because they were on by default — nobody
+ * chose them. A remembered format without this marker therefore says nothing
+ * about those two, and reading one back must not switch them on (see
+ * normalizeLessonPlanFormat). From version 2 the stored values are the
+ * teacher's own choice and are honoured.
+ */
+export const SECTIONS_PREFERENCE_VERSION = 2
+
 // ── Word budgets (§3.1) ───────────────────────────────────────────────────────
 
 /**
@@ -225,6 +263,21 @@ export const WRITING_STYLE_DIRECTIVES = {
 /** Point form is the default at any budget that actually limits pages. */
 export function defaultWritingStyle(pageBudget) {
   return normalizePageBudget(pageBudget) === 'none' ? 'standard' : 'point'
+}
+
+/**
+ * The writing style a NEW plan is generated in. A plan with a page limit is
+ * always written in point form — the page-budget prompt line already demands
+ * it, so sending "Simple" or "Professional" beside it gave the model two
+ * instructions that contradict each other. With no page limit the teacher's
+ * own choice stands.
+ *
+ * `resolveLessonFormat` deliberately does NOT apply this: it also resolves
+ * SAVED plans, which keep the style they were written in.
+ */
+export function writingStyleForBudget(pageBudget, writingStyle) {
+  if (normalizePageBudget(pageBudget) !== 'none') return 'point'
+  return WRITING_STYLES.includes(writingStyle) ? writingStyle : defaultWritingStyle(pageBudget)
 }
 
 // ── Learning environment display (§2.3) ───────────────────────────────────────
@@ -559,7 +612,39 @@ export function toStoredPreferences(format) {
     headerStyle: f.headerStyle,
     ministryLine: f.ministryLine === DEFAULT_MINISTRY_LINE ? '' : f.ministryLine,
     sections: { ...f.sections },
+    sectionsVersion: SECTIONS_PREFERENCE_VERSION,
   }
+}
+
+// ── Layouts ───────────────────────────────────────────────────────────────────
+
+/**
+ * The layout a NEW lesson plan is drawn in. 'classic' is the single
+ * four-column progression table of the Ministry's lesson plan format.
+ */
+export const DEFAULT_LESSON_PLAN_LAYOUT = 'classic'
+
+/**
+ * The layouts a teacher may pick for a new plan. 'modern' and 'official' are
+ * hidden from the picker, NOT removed: `renderPlanHtml` and the exporters still
+ * draw them, because a saved plan carries its own `meta.format` and must reopen
+ * and print the way it was saved. Add a key back here to offer it again.
+ */
+export const SELECTABLE_LESSON_PLAN_LAYOUTS = ['classic']
+
+/**
+ * The layout to use for a plan that is about to be generated.
+ *
+ * A draft started before the other layouts were hidden can still carry
+ * 'modern' or 'official'; with no picker left to change it, the teacher would
+ * be stuck on a layout they cannot see. Never call this for a SAVED plan —
+ * those keep whatever layout they were saved with.
+ *
+ * @param {string} format
+ * @returns {string}
+ */
+export function layoutForNewPlan(format) {
+  return SELECTABLE_LESSON_PLAN_LAYOUTS.includes(format) ? format : DEFAULT_LESSON_PLAN_LAYOUT
 }
 
 // ── Studio defaults ───────────────────────────────────────────────────────────
@@ -577,7 +662,7 @@ export function initialFormatOptions(pageBudget = '2') {
   return {
     pageBudget: budget,
     writingStyle: defaultWritingStyle(budget),
-    format: 'modern', // 'modern' | 'classic' | 'official'
+    format: DEFAULT_LESSON_PLAN_LAYOUT, // 'classic' for new plans; 'modern' | 'official' still draw saved ones
     illustrations: 'none', // defaults to 'none' while the Illustrations bar is hidden (see SHOW_ILLUSTRATIONS in FormatOptionsForm)
     environmentDisplay: 'simple',
     environmentPlace: '',
@@ -585,7 +670,7 @@ export function initialFormatOptions(pageBudget = '2') {
     ministryLine: '',
     marginMm: preset.marginMm,
     density: preset.density,
-    sections: defaultSections(budget),
+    sections: newPlanSections(budget),
     advanced: {
       compactMetadata: true,
       includeEnrolment: false,

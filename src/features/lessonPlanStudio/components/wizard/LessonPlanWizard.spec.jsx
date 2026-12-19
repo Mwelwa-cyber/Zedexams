@@ -89,7 +89,7 @@ function renderWizard(props = {}) {
   return render(<Harness {...props} />)
 }
 
-// Fill Lesson Setup completely (CBC / Grade 4 / Grade4 Math / date).
+// Fill Lesson setup completely (CBC / Grade 4 / Grade4 Math / date).
 function completeStep1() {
   fireEvent.click(screen.getByRole('radio', { name: /competency-based curriculum/i }))
   fireEvent.change(document.getElementById('ldf-grade'), { target: { value: 'Grade 4' } })
@@ -101,21 +101,20 @@ function next() {
   fireEvent.click(screen.getByRole('button', { name: /^next/i }))
 }
 
+// Topic and lesson: pick the topic. Where the lesson happens already has the
+// classroom ticked, so the topic is all a teacher HAS to do here.
 function completeStep2() {
   fireEvent.change(document.getElementById('tsf-topic'), { target: { value: '4.1 Numbers' } })
   fireEvent.change(document.getElementById('tsf-subtopic'), { target: { value: '4.1.1 Counting' } })
 }
 
-function completeStep3() {
-  fireEvent.click(screen.getByRole('button', { name: /natural environment/i }))
-}
+const placeCard = (name) =>
+  within(screen.getByRole('group', { name: 'Where will the lesson happen' })).getByRole('button', { name })
 
-// Walk the whole wizard to the Review step.
-function walkToReview() {
+// Walk the whole wizard to the Check and generate step.
+function walkToCheck() {
   completeStep1(); next()
   completeStep2(); next()
-  completeStep3(); next()
-  next() // Format & Options is valid by default
 }
 
 beforeEach(() => {
@@ -128,31 +127,38 @@ beforeEach(() => {
 // ── Structure ─────────────────────────────────────────────────────────────────
 
 describe('LessonPlanWizard — one step at a time', () => {
-  it('starts on Step 1 of 5: Lesson Setup', () => {
+  it('starts on Step 1 of 3: Lesson setup', () => {
     renderWizard()
-    expect(screen.getByText('Step 1 of 5 — Lesson Setup')).toBeInTheDocument()
-    expect(screen.getByRole('heading', { name: 'Lesson Setup' })).toBeInTheDocument()
+    expect(screen.getByText('Step 1 of 3: Lesson setup')).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Lesson setup' })).toBeInTheDocument()
   })
 
-  it('renders ONLY the active step content (no topic picker or format cards on step 1)', () => {
+  it('renders ONLY the active step content (no topic picker or plan-length cards on step 1)', () => {
     renderWizard()
     expect(document.getElementById('tsf-topic')).toBeNull()
-    expect(screen.queryByText('Lesson Plan Detail')).not.toBeInTheDocument()
-    expect(screen.queryByText(/learning environment/i)).not.toBeInTheDocument()
+    expect(screen.queryByText('How long should the plan be?')).not.toBeInTheDocument()
+    expect(screen.queryByText(/where will the lesson happen/i)).not.toBeInTheDocument()
   })
 
-  it('never shows a Generate button before the Review step', () => {
+  it('never shows a Generate button before the last step', () => {
     renderWizard()
     expect(screen.queryByRole('button', { name: /generate lesson plan/i })).not.toBeInTheDocument()
     completeStep1(); next()
     expect(screen.queryByRole('button', { name: /generate lesson plan/i })).not.toBeInTheDocument()
   })
 
-  it('shows Save & exit on step 1 and calls onSaveExit', () => {
+  it('shows Save and exit on step 1 and calls onSaveExit', () => {
     const onSaveExit = vi.fn()
     renderWizard({ extra: { onSaveExit } })
-    fireEvent.click(screen.getByRole('button', { name: /save & exit/i }))
+    fireEvent.click(screen.getByRole('button', { name: /save and exit/i }))
     expect(onSaveExit).toHaveBeenCalledTimes(1)
+  })
+
+  it('is three steps from an empty form to Generate', () => {
+    renderWizard()
+    walkToCheck()
+    expect(screen.getByRole('heading', { name: 'Check and generate' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Generate lesson plan' })).toBeInTheDocument()
   })
 })
 
@@ -204,15 +210,15 @@ describe('LessonPlanWizard — per-step validation', () => {
   it('does not advance while the active step is invalid', () => {
     renderWizard()
     next()
-    expect(screen.getByRole('heading', { name: 'Lesson Setup' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Lesson setup' })).toBeInTheDocument()
   })
 
-  it('advances to Topic & Curriculum once step 1 is valid', () => {
+  it('advances to Topic and lesson once step 1 is valid', () => {
     renderWizard()
     completeStep1()
     next()
-    expect(screen.getByText('Step 2 of 5 — Topic & Curriculum')).toBeInTheDocument()
-    expect(screen.getByRole('heading', { name: 'Topic & Curriculum' })).toBeInTheDocument()
+    expect(screen.getByText('Step 2 of 3: Topic and lesson')).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Topic and lesson' })).toBeInTheDocument()
   })
 
   it('subtopic picker stays disabled until a topic is chosen', () => {
@@ -223,40 +229,56 @@ describe('LessonPlanWizard — per-step validation', () => {
     expect(document.getElementById('tsf-subtopic')).not.toBeDisabled()
   })
 
-  it('shows the auto-filled curriculum summary once a subtopic is picked', () => {
+  it('shows what the syllabus says, filled in, once a subtopic is picked', () => {
     renderWizard()
     completeStep1(); next()
     completeStep2()
-    expect(screen.getByText('Curriculum Summary')).toBeInTheDocument()
+    expect(screen.getByText('From the syllabus')).toBeInTheDocument()
     expect(screen.getByText('Count objects up to 1000')).toBeInTheDocument()
     expect(screen.getByText('Counting games')).toBeInTheDocument()
     expect(screen.getByText('Counts accurately to 1000')).toBeInTheDocument()
   })
 
-  it('step 3 requires a learning environment (CBC)', () => {
+  it('asks where the lesson happens on the topic step, in plain words, with Classroom ticked', () => {
     renderWizard()
     completeStep1(); next()
-    completeStep2(); next()
-    expect(screen.getByRole('heading', { name: 'Lesson Context' })).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: /^next/i })).toBeDisabled()
-    expect(screen.getByText('Choose at least one learning environment.')).toBeInTheDocument()
-    completeStep3()
+    completeStep2()
+    expect(screen.getByRole('heading', { name: 'Where will the lesson happen?' })).toBeInTheDocument()
+    expect(placeCard(/^Classroom/)).toHaveAttribute('aria-pressed', 'true')
+    expect(placeCard(/^Outdoors/)).toHaveAttribute('aria-pressed', 'false')
+    expect(placeCard(/^With technology/)).toHaveAttribute('aria-pressed', 'false')
+    // The syllabus names are what is STORED, not what the teacher reads.
+    expect(screen.queryByText(/artificial environment/i)).not.toBeInTheDocument()
+    expect(studioStateRef.learningEnvironments).toEqual(['Artificial'])
     expect(screen.getByRole('button', { name: /^next/i })).not.toBeDisabled()
   })
 
-  it('learning environments stay multi-select', () => {
+  it('needs at least one place before moving on (CBC)', () => {
     renderWizard()
     completeStep1(); next()
-    completeStep2(); next()
-    const natural = screen.getByRole('button', { name: /natural environment/i })
-    const tech = screen.getByRole('button', { name: /technological environment/i })
-    fireEvent.click(natural)
+    completeStep2()
+    fireEvent.click(placeCard(/^Classroom/))
+    expect(screen.getByRole('button', { name: /^next/i })).toBeDisabled()
+    expect(screen.getByText('Choose where the lesson will happen.')).toBeInTheDocument()
+    fireEvent.click(placeCard(/^Outdoors/))
+    expect(studioStateRef.learningEnvironments).toEqual(['Natural'])
+    expect(screen.getByRole('button', { name: /^next/i })).not.toBeDisabled()
+  })
+
+  it('the places stay multi-select', () => {
+    renderWizard()
+    completeStep1(); next()
+    completeStep2()
+    const outdoors = placeCard(/^Outdoors/)
+    const tech = placeCard(/^With technology/)
+    fireEvent.click(outdoors)
     fireEvent.click(tech)
-    expect(natural).toHaveAttribute('aria-pressed', 'true')
+    expect(outdoors).toHaveAttribute('aria-pressed', 'true')
     expect(tech).toHaveAttribute('aria-pressed', 'true')
-    fireEvent.click(natural)
-    expect(natural).toHaveAttribute('aria-pressed', 'false')
+    fireEvent.click(outdoors)
+    expect(outdoors).toHaveAttribute('aria-pressed', 'false')
     expect(tech).toHaveAttribute('aria-pressed', 'true')
+    expect(studioStateRef.learningEnvironments).toEqual(['Artificial', 'Technological'])
   })
 })
 
@@ -281,47 +303,67 @@ describe('LessonPlanWizard — changing class clears incompatible topic', () => 
     expect(document.getElementById('tsf-topic').value).toBe('')
   })
 
-  it('withdraws the Back to Review shortcut after a setup edit invalidates later steps', () => {
+  it('withdraws the Back to Check shortcut after a setup edit invalidates later steps', () => {
     renderWizard()
-    walkToReview()
-    // Review → Edit Lesson Setup, then change the class.
-    fireEvent.click(screen.getByRole('button', { name: /edit lesson setup/i }))
-    expect(screen.getByRole('heading', { name: 'Lesson Setup' })).toBeInTheDocument()
+    walkToCheck()
+    // Check → Edit "Class and subject", then change the class.
+    fireEvent.click(screen.getByRole('button', { name: 'Edit Class and subject' }))
+    expect(screen.getByRole('heading', { name: 'Lesson setup' })).toBeInTheDocument()
     fireEvent.change(document.getElementById('ldf-grade'), { target: { value: 'Grade 3' } })
-    // Topic state was reset, so the fast path back to Review must be gone —
-    // the teacher walks forward through the (now invalid) steps instead.
-    expect(screen.queryByRole('button', { name: /back to review/i })).not.toBeInTheDocument()
+    // Topic state was reset, so the fast path back to Check must be gone —
+    // the teacher walks forward through the (now invalid) step instead.
+    expect(screen.queryByRole('button', { name: /back to check/i })).not.toBeInTheDocument()
     expect(studioStateRef.topicData.topic).toBe('')
   })
 })
 
-// ── Review step ───────────────────────────────────────────────────────────────
+// ── Check and generate ────────────────────────────────────────────────────────
 
-describe('LessonPlanWizard — Review & Generate', () => {
-  it('reaches Review with a grouped summary of every choice', () => {
+describe('LessonPlanWizard — Check and generate', () => {
+  it('sums the lesson up in four lines', () => {
     renderWizard()
-    walkToReview()
-    expect(screen.getByText('Step 5 of 5 — Review & Generate')).toBeInTheDocument()
-    expect(screen.getByRole('heading', { name: 'Review & Generate' })).toBeInTheDocument()
-    expect(screen.getByText('Grade 4')).toBeInTheDocument()
-    expect(screen.getByText('4.1 Numbers')).toBeInTheDocument()
-    expect(screen.getByText('4.1.1 Counting')).toBeInTheDocument()
-    expect(screen.getByText('Natural')).toBeInTheDocument()
-    expect(screen.getByText('Single Lesson')).toBeInTheDocument()
-    expect(screen.getByText('Modern Clean')).toBeInTheDocument()
+    walkToCheck()
+    expect(screen.getByText('Step 3 of 3: Check and generate')).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Check and generate' })).toBeInTheDocument()
+    const summary = within(screen.getByRole('region', { name: 'Your lesson' }))
+    expect(summary.getByText('Grade 4 · Grade4 Math · CBC')).toBeInTheDocument()
+    expect(summary.getByText('Fri, 24 Jul 2026 · 40 minutes')).toBeInTheDocument()
+    expect(summary.getByText('4.1.1 Counting')).toBeInTheDocument()
+    expect(summary.getByText('Classroom · Single lesson')).toBeInTheDocument()
+  })
+
+  it('asks how long the plan should be on the same step, with the rest under Advanced options', () => {
+    renderWizard()
+    walkToCheck()
+    expect(screen.getByText('How long should the plan be?')).toBeInTheDocument()
+    expect(screen.getByText('2 pages').closest('button')).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.getByTestId('writing-point-form-note')).toBeInTheDocument()
+    // No layout picker in the way: it is under Advanced options, closed.
+    expect(screen.getByRole('button', { name: /advanced options/i })).toHaveAttribute('aria-expanded', 'false')
+    expect(screen.queryByAltText('Classic format preview')).not.toBeInTheDocument()
   })
 
   it('Edit jumps back to the owning step and keeps every value', () => {
     renderWizard()
-    walkToReview()
-    fireEvent.click(screen.getByRole('button', { name: /edit topic & curriculum/i }))
-    expect(screen.getByRole('heading', { name: 'Topic & Curriculum' })).toBeInTheDocument()
+    walkToCheck()
+    fireEvent.click(screen.getByRole('button', { name: 'Edit Topic' }))
+    expect(screen.getByRole('heading', { name: 'Topic and lesson' })).toBeInTheDocument()
     // Values kept
     expect(document.getElementById('tsf-topic').value).toBe('4.1 Numbers')
     expect(document.getElementById('tsf-subtopic').value).toBe('4.1.1 Counting')
     // Fast path back to the summary
-    fireEvent.click(screen.getByRole('button', { name: /back to review/i }))
-    expect(screen.getByRole('heading', { name: 'Review & Generate' })).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: /back to check/i }))
+    expect(screen.getByRole('heading', { name: 'Check and generate' })).toBeInTheDocument()
+  })
+
+  it('"Where and how" edits on the topic step, where the place is asked', () => {
+    renderWizard()
+    walkToCheck()
+    fireEvent.click(screen.getByRole('button', { name: 'Edit Where and how' }))
+    expect(screen.getByRole('heading', { name: 'Topic and lesson' })).toBeInTheDocument()
+    fireEvent.click(placeCard(/^Outdoors/))
+    fireEvent.click(screen.getByRole('button', { name: /back to check/i }))
+    expect(screen.getByText('Classroom, Outdoors · Single lesson')).toBeInTheDocument()
   })
 
   it('calls onGenerate exactly once and blocks repeat taps while generating', () => {
@@ -329,7 +371,7 @@ describe('LessonPlanWizard — Review & Generate', () => {
       act(() => studioStateRef.setGenerationStatus('loading'))
     })
     renderWizard({ onGenerate })
-    walkToReview()
+    walkToCheck()
     const btn = screen.getByRole('button', { name: /generate lesson plan/i })
     fireEvent.click(btn)
     expect(onGenerate).toHaveBeenCalledTimes(1)
@@ -343,94 +385,120 @@ describe('LessonPlanWizard — Review & Generate', () => {
   it('navigates to the first invalid step instead of generating when something is missing', () => {
     const onGenerate = vi.fn()
     renderWizard({ onGenerate })
-    walkToReview()
-    // Invalidate step 3 by removing the environment choice.
+    walkToCheck()
+    // Invalidate the topic step by removing where the lesson happens.
     act(() => studioStateRef.setLearningEnvironments([]))
     fireEvent.click(screen.getByRole('button', { name: /generate lesson plan/i }))
     expect(onGenerate).not.toHaveBeenCalled()
-    expect(screen.getByRole('heading', { name: 'Lesson Context' })).toBeInTheDocument()
-    expect(screen.getAllByText('Choose at least one learning environment.').length).toBeGreaterThan(0)
+    expect(screen.getByRole('heading', { name: 'Topic and lesson' })).toBeInTheDocument()
+    expect(screen.getAllByText('Choose where the lesson will happen.').length).toBeGreaterThan(0)
+  })
+
+  it('the button says "Generate lesson plan" even when the subtopic already has a lesson', () => {
+    const onOpenLesson = vi.fn()
+    const lesson = { lessonNumber: 1, generationId: 'gen-1' }
+    renderWizard({
+      extra: {
+        lessonMemory: { subtopicName: 'Counting', lessons: [lesson], onOpenLesson },
+        generateState: { label: 'Continue Lesson Plan', action: 'continue', nextLessonNumber: 1 },
+      },
+    })
+    walkToCheck()
+    expect(screen.getByRole('button', { name: 'Generate lesson plan' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /continue lesson plan/i })).not.toBeInTheDocument()
+    // What the click will do is said in words instead.
+    const note = screen.getByTestId('existing-lesson-note')
+    expect(note.textContent).toMatch(/You already have Lesson 1 for Counting\./)
+    expect(note.textContent).toMatch(/you choose whether to make the next lesson or a copy/)
+    fireEvent.click(within(note).getByRole('button', { name: 'Open Lesson 1' }))
+    expect(onOpenLesson).toHaveBeenCalledWith(lesson)
+  })
+
+  it('says which lesson Generate makes when the next one is simply missing', () => {
+    renderWizard({
+      extra: {
+        lessonMemory: { subtopicName: 'Counting', lessons: [{ lessonNumber: 1, generationId: 'gen-1' }] },
+        generateState: { label: 'Create Next Lesson', action: 'create-next', nextLessonNumber: 2 },
+      },
+    })
+    walkToCheck()
+    expect(screen.getByTestId('existing-lesson-note').textContent).toMatch(/Generating makes Lesson 2\./)
+  })
+
+  it('says nothing about saved lessons when there are none', () => {
+    renderWizard()
+    walkToCheck()
+    expect(screen.queryByTestId('existing-lesson-note')).not.toBeInTheDocument()
   })
 })
 
-// ── Wizard-step persistence / restore ─────────────────────────────────────────
-
-// ── Class exercise (real useStudioState, real Format step, real Review step) ──
+// ── Class exercise (real useStudioState, real Check step) ─────────────────────
 
 describe('LessonPlanWizard — class exercise', () => {
-  // Land on step 4 (Format & Options) without passing through it.
-  function walkToFormat() {
-    completeStep1(); next()
-    completeStep2(); next()
-    completeStep3(); next()
-  }
+  const exerciseBox = () => screen.getByRole('checkbox', { name: /add a class exercise to the plan/i })
 
-  it('is offered on the Format step without opening Advanced Options', () => {
+  it('is offered on the Check step without opening Advanced options', () => {
     renderWizard()
-    walkToFormat()
-    expect(screen.getByRole('heading', { name: 'Format & Options' })).toBeInTheDocument()
-    expect(screen.getByRole('checkbox', { name: /include a class exercise/i })).not.toBeChecked()
+    walkToCheck()
+    expect(screen.getByRole('heading', { name: 'Check and generate' })).toBeInTheDocument()
+    expect(exerciseBox()).not.toBeChecked()
   })
 
-  it('shows the exercise on the Review step and keeps it in state for generation', () => {
+  it('keeps the exercise in state for generation, on the same step as Generate', () => {
     renderWizard()
-    walkToFormat()
-    fireEvent.click(screen.getByRole('checkbox', { name: /include a class exercise/i }))
+    walkToCheck()
+    fireEvent.click(exerciseBox())
     fireEvent.change(screen.getByLabelText(/your exercise/i), {
       target: { value: 'Five short questions on counting to 1000' },
     })
-    next()
-    expect(screen.getByRole('heading', { name: 'Review & Generate' })).toBeInTheDocument()
-    expect(screen.getByText('Class exercise')).toBeInTheDocument()
-    expect(screen.getByText('Five short questions on counting to 1000')).toBeInTheDocument()
+    expect(exerciseBox()).toBeChecked()
+    expect(screen.getByLabelText(/your exercise/i)).toHaveValue('Five short questions on counting to 1000')
+    expect(screen.getByRole('button', { name: 'Generate lesson plan' })).toBeInTheDocument()
     expect(studioStateRef.formatOptions.classExercise).toEqual({
       include: true,
       details: 'Five short questions on counting to 1000',
     })
   })
 
-  it('ticked with no details, Review says we will write it', () => {
+  it('survives Edit → Back to Check, and is not wiped by changing the plan length', () => {
     renderWizard()
-    walkToFormat()
-    fireEvent.click(screen.getByRole('checkbox', { name: /include a class exercise/i }))
-    next()
-    expect(screen.getByText(/included — we will write it/i)).toBeInTheDocument()
-  })
-
-  it('shows no Class exercise row when it was not asked for', () => {
-    renderWizard()
-    walkToReview()
-    expect(screen.queryByText('Class exercise')).toBeNull()
-  })
-
-  it('survives Edit → Back to Review, and is not wiped by changing the page budget', () => {
-    renderWizard()
-    walkToFormat()
-    fireEvent.click(screen.getByRole('checkbox', { name: /include a class exercise/i }))
+    walkToCheck()
+    fireEvent.click(exerciseBox())
     fireEvent.change(screen.getByLabelText(/your exercise/i), { target: { value: 'Define counting.' } })
-    next()
-    fireEvent.click(screen.getByRole('button', { name: /edit format & options/i }))
+    fireEvent.click(screen.getByRole('button', { name: 'Edit Topic' }))
+    fireEvent.click(screen.getByRole('button', { name: /back to check/i }))
     expect(screen.getByLabelText(/your exercise/i)).toHaveValue('Define counting.')
-    // The page budget re-applies its own defaults — it must not take this with it.
-    act(() => { studioStateRef.setFormatOption('pageBudget', '1') })
+    // The plan length re-applies its own defaults — it must not take this with it.
+    fireEvent.click(screen.getByText('1 page').closest('button'))
+    expect(studioStateRef.formatOptions.pageBudget).toBe('1')
     expect(studioStateRef.formatOptions.classExercise).toEqual({ include: true, details: 'Define counting.' })
-    fireEvent.click(screen.getByRole('button', { name: /back to review/i }))
-    expect(screen.getByText('Define counting.')).toBeInTheDocument()
+    expect(screen.getByLabelText(/your exercise/i)).toHaveValue('Define counting.')
   })
 })
+
+// ── Wizard-step persistence / restore ─────────────────────────────────────────
 
 describe('LessonPlanWizard — step restore', () => {
   it('renders the step held in studioState.wizardStep (draft restore path)', () => {
     renderWizard()
-    act(() => studioStateRef.setWizardStep(3))
-    expect(screen.getByRole('heading', { name: 'Format & Options' })).toBeInTheDocument()
-    expect(screen.getByText('Step 4 of 5 — Format & Options')).toBeInTheDocument()
+    act(() => studioStateRef.setWizardStep(1))
+    expect(screen.getByRole('heading', { name: 'Topic and lesson' })).toBeInTheDocument()
+    expect(screen.getByText('Step 2 of 3: Topic and lesson')).toBeInTheDocument()
+  })
+
+  it('opens a draft saved on the old Format or Review step on Check and generate', () => {
+    for (const oldStep of [3, 4]) {
+      const { unmount } = renderWizard()
+      act(() => studioStateRef.setWizardStep(oldStep))
+      expect(screen.getByRole('heading', { name: 'Check and generate' })).toBeInTheDocument()
+      unmount()
+    }
   })
 
   it('clamps a corrupt restored step instead of blanking the wizard', () => {
     renderWizard()
     act(() => studioStateRef.setWizardStep(99))
-    expect(screen.getByRole('heading', { name: 'Review & Generate' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Check and generate' })).toBeInTheDocument()
   })
 })
 
@@ -473,27 +541,26 @@ describe('LessonPlanWizard — My lessons panel', () => {
 describe('LessonPlanWizard — horizontal stepper', () => {
   const stepper = () => screen.getByRole('navigation', { name: /lesson plan steps/i })
 
-  it('renders one StudioStepper with all five short labels', () => {
+  it('renders one StudioStepper with the three short labels', () => {
     renderWizard()
     const nav = stepper()
-    for (const label of ['Setup', 'Topic', 'Context', 'Format', 'Review']) {
-      expect(within(nav).getByRole('button', { name: label })).toBeInTheDocument()
-    }
+    expect(within(nav).getAllByRole('button').map((b) => b.textContent.replace(/^\d/, '')))
+      .toEqual(['Setup', 'Topic', 'Check'])
   })
 
   it('marks the active step and disables unreachable steps', () => {
     renderWizard()
     const nav = stepper()
     expect(within(nav).getByRole('button', { name: 'Setup' })).toHaveAttribute('aria-current', 'step')
-    expect(within(nav).getByRole('button', { name: 'Review' })).toBeDisabled()
+    expect(within(nav).getByRole('button', { name: 'Check' })).toBeDisabled()
   })
 
   it('navigates back to a visited step on click', () => {
     renderWizard()
     completeStep1(); next()
-    expect(screen.getByRole('heading', { name: 'Topic & Curriculum' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Topic and lesson' })).toBeInTheDocument()
     fireEvent.click(within(stepper()).getByRole('button', { name: 'Setup' }))
-    expect(screen.getByRole('heading', { name: 'Lesson Setup' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Lesson setup' })).toBeInTheDocument()
   })
 })
 
@@ -582,7 +649,7 @@ describe('LessonPlanWizard — focus moves to the step heading on navigation', (
     renderWizard()
     completeStep1()
     next()
-    const heading = screen.getByRole('heading', { name: 'Topic & Curriculum' })
+    const heading = screen.getByRole('heading', { name: 'Topic and lesson' })
     expect(document.activeElement).toBe(heading)
   })
 })

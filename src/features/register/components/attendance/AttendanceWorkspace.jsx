@@ -1,8 +1,9 @@
 /**
  * AttendanceWorkspace — the working surface of the Class Register Studio for
- * one class + term: context bar (term dates · register state · lock
- * controls), section switcher (Daily · Term grid · Summary · Roster · Print &
- * Export), and the calendar-not-configured empty state with custom term dates.
+ * one class + term: context bar (class · term · register state · lock
+ * controls), section switcher (Mark Attendance · Register Grid · Term Summary ·
+ * Print & Export), and the calendar-not-configured empty state with custom
+ * term dates.
  *
  * Mounted by both the standalone studio page (/teacher/attendance) and the
  * Attendance tab of a Class Register.
@@ -15,8 +16,9 @@ import useClassRegister from '../../hooks/useClassRegister'
 import { resolveAttendancePolicy, REGISTER_STATES } from '../../../../utils/attendanceConstants'
 import { canMarkDay } from '../../lib/attendanceDayCore'
 import {
-  calendarMetaForTerm, formatDateLong, groupDaysByMonth, isValidIsoDate, markableDays,
+  calendarMetaForTerm, formatDateLong, groupDaysByMonth, isValidIsoDate, registerDays,
 } from '../../../../utils/attendanceCalendarResolver'
+import { buildTermWeeks } from '../../lib/registerWeeksCore'
 import { classDisplayName } from '../../../../shared/schemas/classRegister'
 import { saveAttendanceTermSettings, setAttendanceTermState } from '../../services/attendanceService'
 import { useToast } from '../../../../shared/components/Toast'
@@ -31,6 +33,7 @@ import AttendanceInsightsPanel from './AttendanceInsightsPanel'
 import RegisterValidationPanel from './RegisterValidationPanel'
 import RegisterPrintView from './RegisterPrintView'
 import RegisterPaperPreview from './RegisterPaperPreview'
+import TermWeekSummary from './TermWeekSummary'
 
 /**
  * Four tabs, and there is deliberately no Roster among them (§10).
@@ -41,11 +44,13 @@ import RegisterPaperPreview from './RegisterPaperPreview'
  * Mulenga" while the class list, the results and the reports show "Chanda M.
  * Mulenga". The register READS the class list and links to it.
  */
+// `short` is what a phone shows: four full names do not fit 390px, and a tab
+// strip that scrolls hides the tab a teacher is looking for.
 const SECTIONS = [
-  { key: 'daily', label: 'Mark Attendance' },
-  { key: 'grid', label: 'Register Grid' },
-  { key: 'summary', label: 'Term Summary' },
-  { key: 'export', label: 'Print & Export' },
+  { key: 'daily', label: 'Mark Attendance', short: 'Mark' },
+  { key: 'grid', label: 'Register Grid', short: 'Grid' },
+  { key: 'summary', label: 'Term Summary', short: 'Summary' },
+  { key: 'export', label: 'Print & Export', short: 'Print' },
 ]
 
 // Register lifecycle state → Chip variant (colours carry meaning: amber =
@@ -67,11 +72,13 @@ export default function AttendanceWorkspace({ register, termSelection }) {
   const uid = currentUser?.uid
   const toast = useToast()
   const [section, setSection] = useState(defaultSection)
-  // ONE month selection for the whole grid tab: the month chips drive both
-  // the term grid AND the paper preview underneath it (D3). `null` until the
-  // teacher picks — the default is the month containing today, else the last.
+  // ONE date control for the whole grid tab: the week strip chooses the weeks
+  // in the grid, and the grid reports the month they belong to so the paper
+  // preview underneath shows the same stretch of the term (D3). `null` until
+  // the grid has said — the default is the month containing today, else the last.
   const [pickedMonthKey, setPickedMonthKey] = useState(null)
   const [lockConfirm, setLockConfirm] = useState(false)
+  const [finaliseConfirm, setFinaliseConfirm] = useState(false)
   const [reopenOpen, setReopenOpen] = useState(false)
   const [reopenReason, setReopenReason] = useState('')
   const [stateBusy, setStateBusy] = useState(false)
@@ -123,6 +130,7 @@ export default function AttendanceWorkspace({ register, termSelection }) {
     } finally {
       setStateBusy(false)
       setLockConfirm(false)
+      setFinaliseConfirm(false)
       setReopenOpen(false)
       setReopenReason('')
     }
@@ -192,75 +200,86 @@ export default function AttendanceWorkspace({ register, termSelection }) {
     )
   }
 
+  const teachingDayCount = registerDays(days).length
+  const weekCount = buildTermWeeks(days, termInfo.startDate).length
+  const learnerCount = registerHook.roster?.length || 0
+
   return (
     <div className="space-y-4">
-      {/* context bar: who this register is for, the term window, its state */}
-      <div className="theme-card border theme-border rounded-radius-md p-3 flex flex-wrap items-center gap-2">
-        <div className="min-w-0 mr-auto">
-          <p className="theme-text font-display font-black text-base">
+      {/* context bar: who this register is for, the term, its state */}
+      <div className="theme-card border theme-border rounded-radius-lg p-3 sm:p-4 flex flex-wrap items-start gap-3">
+        <div className="min-w-0 flex-1 space-y-1.5">
+          <p className="theme-text font-display font-black text-lg sm:text-xl">
             {classDisplayName(register)}
-            <Chip variant={STATE_CHIP_VARIANT[termState] || STATE_CHIP_VARIANT.draft} className="ml-2 align-middle">
-              {stateInfo.label}
-            </Chip>
           </p>
           <p className="theme-text-muted text-sm">
-            {termSelection?.year} Academic Year · {termSelection?.term}
-            {' · '}<span className="tabular-nums">{registerHook.roster?.length || 0}</span> learners
+            {termSelection?.term}, {termSelection?.year}
+            {register.school ? ` · ${register.school}` : ''}
             {register.classTeacherName ? ` · Class teacher: ${register.classTeacherName}` : ''}
           </p>
-          {/* Teacher-friendly term dates first; the calendar's dataset version
-              is diagnostic detail and lives in the tooltip (§17). */}
+          <div className="flex flex-wrap items-center gap-1.5">
+            <Chip variant={STATE_CHIP_VARIANT[termState] || STATE_CHIP_VARIANT.draft}>
+              {stateInfo.label}
+            </Chip>
+            {/* Teacher-friendly term dates first; the calendar's dataset version
+                is diagnostic detail and lives in the tooltip (§17). */}
+            <span
+              className="zx-chip zx-chip--neutral"
+              title={`${formatDateLong(termInfo.startDate)} → ${formatDateLong(termInfo.endDate)} · Calendar source: ${calendarMetaForTerm(termInfo).label}`}
+            >
+              <span className="tabular-nums">{teachingDayCount}</span>&nbsp;teaching days
+              {' · '}<span className="tabular-nums">{weekCount}</span>&nbsp;weeks
+            </span>
+            {/* The class list is the source of truth, and the register says so
+                rather than keeping learners of its own (§9). */}
+            <Link
+              to={`/teacher/register/${register.id}/class-list`}
+              className="zx-chip zx-chip--green"
+            >
+              ✓ {learnerCount} learner{learnerCount === 1 ? '' : 's'} from Class List
+            </Link>
+          </div>
           <p className="theme-text-muted text-xs">
             {formatDateLong(termInfo.startDate)} → {formatDateLong(termInfo.endDate)}
-            {' · '}
-            <span className="tabular-nums">{markableDays(days).length}</span> teaching days
-            <span
-              className="ml-1 underline decoration-dotted cursor-help"
-              title={`Calendar source: ${calendarMetaForTerm(termInfo).label}`}
-            >
-              calendar
-            </span>
           </p>
         </div>
-        {/* The class list is the source of truth, and the register says so
-            rather than keeping learners of its own (§9). */}
-        <Link
-          to={`/teacher/register/${register.id}/class-list`}
-          className="zx-chip zx-chip--green"
-        >
-          ✓ {registerHook.roster?.length || 0} learners synced from Class List
-        </Link>
-        {termState === 'draft' && (
-          <Button type="button" size="sm" variant="secondary" loading={stateBusy} onClick={() => moveState('submitted')}>
-            Finalise term register
-          </Button>
-        )}
-        {termState === 'submitted' && (
-          <>
-            <Button type="button" size="sm" variant="ghost" loading={stateBusy} onClick={() => moveState('draft')}>Back to draft</Button>
-            <Button type="button" size="sm" variant="secondary" loading={stateBusy} onClick={() => setLockConfirm(true)}>Lock register</Button>
-          </>
-        )}
-        {termState === 'reopened' && (
-          <Button type="button" size="sm" variant="secondary" loading={stateBusy} onClick={() => setLockConfirm(true)}>Lock register</Button>
-        )}
-        {termState === 'locked' && (
-          isAdmin ? (
-            <Button type="button" size="sm" variant="secondary" loading={stateBusy} onClick={() => setReopenOpen(true)}>Reopen…</Button>
-          ) : (
-            <span className="theme-text-muted text-xs font-bold">Locked — view &amp; print only. An administrator can reopen it.</span>
-          )
-        )}
+        <div className="flex flex-wrap items-center gap-2">
+          {termState === 'draft' && (
+            <Button type="button" size="sm" variant="secondary" loading={stateBusy} onClick={() => setFinaliseConfirm(true)}
+              className="min-h-[44px]">
+              Finalise term register
+            </Button>
+          )}
+          {termState === 'submitted' && (
+            <>
+              <Button type="button" size="sm" variant="ghost" loading={stateBusy} onClick={() => moveState('draft')} className="min-h-[44px]">Back to draft</Button>
+              <Button type="button" size="sm" variant="secondary" loading={stateBusy} onClick={() => setLockConfirm(true)} className="min-h-[44px]">Lock register</Button>
+            </>
+          )}
+          {termState === 'reopened' && (
+            <Button type="button" size="sm" variant="secondary" loading={stateBusy} onClick={() => setLockConfirm(true)} className="min-h-[44px]">Lock register</Button>
+          )}
+          {termState === 'locked' && (
+            isAdmin ? (
+              <Button type="button" size="sm" variant="secondary" loading={stateBusy} onClick={() => setReopenOpen(true)} className="min-h-[44px]">Reopen…</Button>
+            ) : (
+              <span className="theme-text-muted text-xs font-bold">Locked — view &amp; print only. An administrator can reopen it.</span>
+            )
+          )}
+        </div>
       </div>
 
       {/* section switcher */}
-      <nav className="flex gap-1 overflow-x-auto -mx-1 px-1 border-b theme-border" aria-label="Register sections">
+      <nav className="flex gap-1 border-b theme-border" aria-label="Register sections">
         {SECTIONS.map((s) => (
           <button key={s.key} type="button" onClick={() => setSection(s.key)}
-            className={`whitespace-nowrap px-3 py-2.5 text-sm font-black border-b-2 transition-colors ${
+            aria-current={s.key === section ? 'page' : undefined}
+            aria-label={s.label}
+            className={`flex-1 sm:flex-none whitespace-nowrap px-2 sm:px-4 py-3 text-sm sm:text-[15px] font-black border-b-[3px] -mb-px transition-colors ${
               s.key === section ? 'theme-accent-text border-current' : 'theme-text-muted border-transparent hover:theme-text'
             }`}>
-            {s.label}
+            <span className="sm:hidden">{s.short}</span>
+            <span className="hidden sm:inline">{s.label}</span>
           </button>
         ))}
       </nav>
@@ -275,15 +294,14 @@ export default function AttendanceWorkspace({ register, termSelection }) {
           registerHook={registerHook}
           canEdit={canEdit}
           policy={policy}
-          monthKey={monthKey}
           onMonthChange={setPickedMonthKey}
         />
       )}
       {/* The paper preview belongs to the grid, not to daily marking. On a
           phone it was a permanently-visible, unreadably small sheet under the
           attendance rows (§24); the Print & Export tab is where a teacher goes
-          when they want to see the page. It previews the SAME month the grid's
-          chips select — one month control for the whole tab (D3). */}
+          when they want to see the page. It previews the month the weeks in
+          the grid belong to — one date control for the whole tab (D3). */}
       {hydrated && section === 'grid' && (
         <RegisterPaperPreview
           registerHook={registerHook}
@@ -296,8 +314,7 @@ export default function AttendanceWorkspace({ register, termSelection }) {
       )}
       {hydrated && section === 'summary' && (
         <div className="space-y-4">
-          <AttendanceSummaryPanel registerHook={registerHook} policy={policy} uid={uid} canEdit={canEdit} />
-          <AttendanceInsightsPanel registerHook={registerHook} policy={policy} />
+          <TermWeekSummary registerHook={registerHook} policy={policy} />
           <RegisterValidationPanel
             registerHook={registerHook}
             stage={termState}
@@ -305,6 +322,19 @@ export default function AttendanceWorkspace({ register, termSelection }) {
             finalising={stateBusy}
             onFinalise={() => moveState('submitted')}
           />
+          <AttendanceInsightsPanel registerHook={registerHook} policy={policy} />
+          {/* Everything the summary showed before the week table arrived —
+              enrolment, today, the monthly trend, the mid-term break and the
+              warning level — is still here, one press away. */}
+          <details className="theme-card border theme-border rounded-radius-lg">
+            <summary className="cursor-pointer select-none px-4 py-3 theme-text font-black text-sm min-h-[44px]">
+              More figures and register settings
+              <span className="theme-text-muted font-bold"> · enrolment, monthly trend, mid-term break, warning level</span>
+            </summary>
+            <div className="px-3 pb-3 sm:px-4 sm:pb-4">
+              <AttendanceSummaryPanel registerHook={registerHook} policy={policy} uid={uid} canEdit={canEdit} />
+            </div>
+          </details>
         </div>
       )}
       {hydrated && section === 'export' && (
@@ -316,6 +346,18 @@ export default function AttendanceWorkspace({ register, termSelection }) {
           policy={policy}
         />
       )}
+
+      <ConfirmDialog
+        open={finaliseConfirm}
+        variant="primary"
+        title={`Finalise the ${termSelection?.term || 'term'} register?`}
+        message="Finalising hands the register in for review. You can still go back to draft until it is locked. The Term Summary tab lists anything still to finish."
+        confirmLabel="Finalise register"
+        cancelLabel="Not yet"
+        loading={stateBusy}
+        onConfirm={() => moveState('submitted')}
+        onCancel={() => setFinaliseConfirm(false)}
+      />
 
       <ConfirmDialog
         open={lockConfirm}

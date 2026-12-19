@@ -1,41 +1,51 @@
-import { Trees, School, Monitor, Check, Info } from 'lucide-react'
+import { Trees, School, Monitor, Check } from 'lucide-react'
 import { LessonProgressionForm } from '../../sections/LessonProgressionForm.jsx'
 
 /**
- * Environment options — value is the short name stored in state (unchanged
- * from the pre-wizard studio, so saved drafts and the generation prompt keep
- * working); label/description/icon are presentation only.
+ * Where the lesson happens. `value` is the syllabus name stored in state
+ * (unchanged from the pre-wizard studio, so saved drafts, the generation
+ * prompt and the printed "Learning environment" line keep working); the label
+ * and description are the plain words a teacher is asked in. Classroom comes
+ * first because it is where most lessons happen.
  */
 const ENVIRONMENTS = [
   {
-    value: 'Natural',
-    label: 'Natural Environment',
-    description: 'Outdoors, field trips, community',
-    Icon: Trees,
-  },
-  {
     value: 'Artificial',
-    label: 'Artificial Environment',
-    description: 'Classroom, lab, workshop',
+    label: 'Classroom',
+    description: 'Classroom, lab or workshop',
     Icon: School,
   },
   {
+    value: 'Natural',
+    label: 'Outdoors',
+    description: 'School grounds, field trip or community',
+    Icon: Trees,
+  },
+  {
     value: 'Technological',
-    label: 'Technological Environment',
-    description: 'Computer, TV, projector',
+    label: 'With technology',
+    description: 'Computer, TV or projector',
     Icon: Monitor,
   },
 ]
 
+/** The plain label for a stored environment value ('Artificial' → 'Classroom'). */
+export function environmentChoiceLabel(value) {
+  return ENVIRONMENTS.find((e) => e.value === value)?.label ?? value
+}
+
 /**
- * EnvironmentCards — multi-select learning-environment cards (CBC only).
- * Same multi-select toggle semantics as the pre-wizard studio; Lucide icons
- * instead of emoji, selection shown by border + check glyph (never colour
- * alone).
+ * EnvironmentCards — multi-select "where will the lesson happen" cards (CBC
+ * only). Same multi-select toggle semantics as the pre-wizard studio; selection
+ * is shown by border + check glyph (never colour alone).
  */
 export function EnvironmentCards({ learningEnvironments = [], onToggle, disabled = false }) {
   return (
-    <div className="space-y-2.5" role="group" aria-label="Learning environment">
+    <div
+      className="grid grid-cols-1 gap-2.5 sm:grid-cols-3"
+      role="group"
+      aria-label="Where will the lesson happen"
+    >
       {ENVIRONMENTS.map(({ value, label, description, Icon }) => {
         const checked = learningEnvironments.includes(value)
         return (
@@ -47,33 +57,25 @@ export function EnvironmentCards({ learningEnvironments = [], onToggle, disabled
             disabled={disabled}
             onClick={() => onToggle(value)}
             className={[
-              'lps-lift flex w-full min-h-[56px] items-center gap-3 rounded-2xl border px-3.5 py-3 text-left transition-all',
+              'lps-lift flex w-full min-h-[64px] items-center gap-3 rounded-2xl border-2 px-3.5 py-3 text-left transition-all',
               checked
-                ? 'border-blue-500 bg-blue-50 lps-card-glow'
-                : 'border-line bg-card hover:border-line hover:bg-surface',
+                ? 'border-accent bg-accent-tint'
+                : 'border-line bg-card hover:bg-surface',
             ].join(' ')}
           >
             <span
               className={[
                 'grid h-10 w-10 flex-shrink-0 place-items-center rounded-xl',
-                checked ? 'bg-blue-100 text-blue-600' : 'bg-surface text-ink-muted',
+                checked ? 'bg-accent text-on-accent' : 'bg-surface text-ink-muted',
               ].join(' ')}
               aria-hidden="true"
             >
-              <Icon size={20} />
+              {checked ? <Check size={20} strokeWidth={3} /> : <Icon size={20} />}
             </span>
             <span className="min-w-0 flex-1">
-              <span className="block text-[13px] font-bold text-ink">{label}</span>
-              <span className="block text-[11.5px] text-ink-muted">{description}</span>
+              <span className="block text-[14px] font-bold text-ink">{label}</span>
+              <span className="block text-[12px] text-ink-muted">{description}</span>
             </span>
-            {checked && (
-              <span
-                className="grid h-5 w-5 flex-shrink-0 place-items-center rounded-full bg-blue-600 text-white"
-                aria-hidden="true"
-              >
-                <Check size={12} strokeWidth={3} />
-              </span>
-            )}
           </button>
         )
       })}
@@ -82,13 +84,14 @@ export function EnvironmentCards({ learningEnvironments = [], onToggle, disabled
 }
 
 /**
- * Step 3 — Lesson Context (CBC): learning environment(s) + planning mode
- * (Single Lesson / Lesson Series segmented control), lesson focus and the
- * series builder. Series-only fields stay hidden in Single Lesson mode
- * (handled inside LessonProgressionForm, unchanged).
+ * The second half of the "Topic and lesson" step (CBC): where the lesson
+ * happens, then single lesson / lesson series, lesson focus and the series
+ * builder. Series-only fields stay hidden in Single Lesson mode (handled inside
+ * LessonProgressionForm, unchanged).
  *
  * The Previous (Outcomes-Based) curriculum has no learning environments or
- * lesson series — it gets an explanatory card and the step is always valid.
+ * lesson series, so this renders nothing for it — the step is the topic and
+ * the outcomes alone.
  */
 export function LessonContextStep({
   curriculumMode,
@@ -101,27 +104,15 @@ export function LessonContextStep({
   onUpdateBreakdown,
   aiState,
 }) {
-  if (curriculumMode !== 'cbc') {
-    return (
-      <div className="flex items-start gap-3 rounded-2xl border-2 border-card-border bg-card p-4 shadow-[0_2px_0_var(--zt-card-border)]">
-        <span className="grid h-9 w-9 flex-shrink-0 place-items-center rounded-xl bg-accent-tint text-accent-text" aria-hidden="true">
-          <Info size={18} />
-        </span>
-        <p className="text-[13px] leading-relaxed text-ink">
-          The Previous (Outcomes-Based) curriculum doesn&rsquo;t use learning
-          environments or lesson series — there&rsquo;s nothing to set here.
-          Continue to Format &amp; Options.
-        </p>
-      </div>
-    )
-  }
+  if (curriculumMode !== 'cbc') return null
 
   const { recommendation, loading: aiLoading, error: aiError, fetchRecommendation } = aiState ?? {}
 
   return (
     <div className="space-y-4">
       <div className="rounded-2xl border-2 border-card-border bg-card p-4 shadow-[0_2px_0_var(--zt-card-border)]">
-        <p className="lps-eyebrow mb-2.5">Learning Environment</p>
+        <h3 className="text-[15px] font-extrabold text-ink">Where will the lesson happen?</h3>
+        <p className="mb-3 mt-0.5 text-[12.5px] text-ink-muted">You can pick more than one.</p>
         <EnvironmentCards
           learningEnvironments={learningEnvironments}
           onToggle={onToggleEnvironment}
@@ -135,7 +126,6 @@ export function LessonContextStep({
       </div>
 
       <div className="rounded-2xl border-2 border-card-border bg-card p-4 shadow-[0_2px_0_var(--zt-card-border)]">
-        <p className="lps-eyebrow mb-2.5">Lesson Progression</p>
         <LessonProgressionForm
           embedded
           lessonSeries={lessonSeries}

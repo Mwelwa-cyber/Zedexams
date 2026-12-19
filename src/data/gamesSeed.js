@@ -397,6 +397,12 @@ const FRACTION_LADDER_G7 = {
  * inside one pack would put a screen between the learner and the game and
  * hide four of the five from the hub entirely.
  *
+ * 2026-12-18: the hub now shows ONE Know Zambia card that opens a menu of
+ * these packs (/games/know-zambia — `collectMapGames` in gamesHubCore), an
+ * owner decision. That menu is in the hub's listing and not inside a pack,
+ * so the rest of the paragraph above still holds: each mode is still its
+ * own pack, with its own id, score history and place in the daily rotation.
+ *
  * None of them carries questions. Every province outline, capital, border,
  * route and ceremony is read from src/data/zambiaGeography.js, which is
  * generated from the datasets in docs/learner — the ones a Zambian teacher
