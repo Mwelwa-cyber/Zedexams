@@ -74,7 +74,8 @@ function mount(path = '/take-quiz') {
 beforeEach(() => {
   getTopicCatalog.mockReset().mockResolvedValue(catalog)
   getTopicIndex.mockReset().mockResolvedValue({ topics: [{ key: 'fractions', label: 'Fractions', refs }] })
-  loadTopicQuestions.mockReset().mockImplementation(async (picked) => picked.map((r) => question(r.n)))
+  // Numbered by position, so the test knows which question it is on.
+  loadTopicQuestions.mockReset().mockImplementation(async (picked) => picked.map((r, i) => question(i + 1)))
   vi.spyOn(console, 'warn').mockImplementation(() => {})
   mockDash = {
     loading: false,
@@ -93,7 +94,8 @@ describe('TakeQuizPage', () => {
     mount()
     expect(await screen.findByRole('button', { name: 'Mathematics' })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'English' })).toBeInTheDocument()
-    const fractions = screen.getByRole('button', { name: /Fractions/ })
+    // The first subject opens once the topics are read.
+    const fractions = await screen.findByRole('button', { name: /Fractions/ })
     expect(within(fractions).getByText('45%')).toBeInTheDocument()
     expect(within(fractions).getByText('Needs work')).toBeInTheDocument()
     expect(within(screen.getByRole('button', { name: /Decimals/ })).getByText('Not tried yet')).toBeInTheDocument()

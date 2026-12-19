@@ -407,7 +407,7 @@ export default function TakeQuizPage() {
           <div className="pq zs-tq-q" style={{ '--pq-fs': TEXT_SIZES[textSize].scale }}>
             <span className="zs-tq-qbadge" aria-label={`Question ${currentIndex + 1}`}>Q{currentIndex + 1}</span>
             <QuestionCard
-              key={question.id}
+              key={`card:${question.id}`}
               question={question}
               index={currentIndex}
               chosen={answered ? chosen : null}
@@ -420,7 +420,7 @@ export default function TakeQuizPage() {
             {!answered && <p className="zs-tq-hint">Tap an answer. You will see straight away if it is right.</p>}
             {answered && (
               <ZBubble
-                key={question.id}
+                key={`z:${question.id}`}
                 question={question}
                 chosen={chosen}
                 correctIndex={correctIndex}
