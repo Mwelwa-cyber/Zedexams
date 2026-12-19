@@ -27,6 +27,9 @@ import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { useLocation } from 'react-router-dom'
 import '../../../shared/styles/learnerTheme.css'
 import '../../../shared/styles/zStudyChrome.css'
+import '../../../shared/styles/zStudyBackgrounds.css'
+import useLearnerBackground from '../../../shared/hooks/useLearnerBackground.js'
+import { backgroundFor } from '../../../shared/utils/learnerBackground.js'
 import LearnerBottomNav from './LearnerBottomNav'
 import { OfflineBadge } from './LearnerPrimitives'
 import PlanReminder from './PlanReminder'
@@ -61,6 +64,10 @@ export default function LearnerShell({ children }) {
   // learnerPageWidth.
   const { pathname } = useLocation()
   const wide = learnerPageWidth(pathname) === PAGE_WIDTH.WIDE
+  // The learner's Z-Study background (Settings > Background), drawn only on
+  // Home and the Background screen; every other page stays plain.
+  const [backgroundChoice] = useLearnerBackground()
+  const background = backgroundFor(pathname, backgroundChoice)
   // A signed-out visitor is "open": there is no account for the guard to
   // refuse, and tapping a learner tab sends them through sign-in and back to
   // the tab they wanted. `homePath` is read only when the answer is no, so a
@@ -87,7 +94,7 @@ export default function LearnerShell({ children }) {
   }, [offline])
 
   return (
-    <div className="lhx">
+    <div className={background === 'plain' ? 'lhx' : `lhx zs-bg zs-bg-${background}`}>
       <div className={wide ? 'lhx-page lhx-page-wide' : 'lhx-page'}>
         {offline && <OfflineBadge />}
         {/* No Suspense fallback: a banner that flashes a skeleton on every

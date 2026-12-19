@@ -1351,6 +1351,17 @@ doc when an emailed approval has no parent account (the approval is still
 recorded on the learner; only the link to a parent account is skipped), and
 `createProgressShare` refuses. `test:parent-portal-retired` pins both.
 
+**Z-Study backgrounds (2026-12).** Settings > Background
+(`/settings/background`, `learnerSettings/pages/BackgroundPage.jsx`) offers
+Plain, School doodles, Maths and Zambia, the mockup's line drawings as SVG data
+in `shared/styles/zStudyBackgrounds.css` (fainter white lines in Night). The
+learner shell puts `zs-bg zs-bg-<id>` on its `.lhx` root ONLY on Home and the
+Background screen (`backgroundFor` in `shared/utils/learnerBackground.js`,
+`test:learner-background`); questions, quizzes, papers and notes stay plain.
+Text straight on the page (`.zs-on-page`, `.lhx-set-head`, `.zs-bg-safe`) gets
+the page colour behind it so no line runs through a word. The choice is saved
+on the device (`zs:bg`), not on the account.
+
 **Z-Study My progress (2026-12).** `/progress` (`MyProgressPage`) is the
 Z-Study mockup's screen: three tiles (Overall, the same done-of-total figure
 Home's subject list states via `overallPercent`; Study streak with Best from
