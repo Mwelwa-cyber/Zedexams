@@ -555,7 +555,12 @@ export function buildRecommendations({ weakTopics = [], resumeCandidates = [], n
 // getWeaknessAnalysis applies the same one, and a feature-internal copy is how
 // two aggregations of the same data end up disagreeing about what counts.
 
-export function extractWeakTopics(results, { minAttempted = 4, excludeMocks = true } = {}) {
+/**
+ * Per-topic quiz totals across a learner's results — the one aggregation both
+ * the weak and the strong lists read, so they can never disagree about a
+ * topic's score. Mock-paper records are left out by default.
+ */
+function topicTotals(results, { excludeMocks = true } = {}) {
   const agg = new Map()
   for (const r of Array.isArray(results) ? results : []) {
     if (excludeMocks && isMockPaperRecord(r)) continue
@@ -579,15 +584,31 @@ export function extractWeakTopics(results, { minAttempted = 4, excludeMocks = tr
       agg.set(key, cur)
     }
   }
-  return [...agg.values()]
+  return [...agg.values()].map((t) => ({
+    ...t,
+    sources: [...t.sources].sort((a, b) => b.at - a.at),
+    percent: (t.correct / t.total) * 100,
+  }))
+}
+
+export function extractWeakTopics(results, { minAttempted = 4, excludeMocks = true } = {}) {
+  return topicTotals(results, { excludeMocks })
     .filter((t) => t.total >= minAttempted)
-    .map((t) => ({
-      ...t,
-      sources: [...t.sources].sort((a, b) => b.at - a.at),
-      percent: (t.correct / t.total) * 100,
-    }))
     .filter((t) => t.percent < 60)
     .sort((a, b) => a.percent - b.percent)
+}
+
+/**
+ * The topics a learner is strong in: 80% or more over at least
+ * `minAttempted` questions, best first. The untagged-questions bucket
+ * ('General') is not a topic and is left out.
+ */
+export function extractStrongTopics(results, { minAttempted = 4, excludeMocks = true, limit = 3 } = {}) {
+  return topicTotals(results, { excludeMocks })
+    .filter((t) => t.total >= minAttempted && t.percent >= 80)
+    .filter((t) => String(t.topic).trim().toLowerCase() !== 'general')
+    .sort((a, b) => b.percent - a.percent || b.total - a.total)
+    .slice(0, limit)
 }
 
 // ── Official exam countdown (spec §12) ──────────────────────────────

@@ -53,7 +53,7 @@ import { resolveLearnerCalendar } from '../../../utils/learnerCalendar'
 import { SUBJECTS, SUBJECT_MAP, getGradeSubjects, normalizeSubject } from '../../../config/curriculum'
 import {
   resolveActiveTerm, calendarTermInputs, normalizeTerm, pickLearningResume, noteHasReadableContent, pickStartHere, buildHolidayRevision,
-  buildRecentActivity, extractWeakTopics,
+  buildRecentActivity, extractWeakTopics, extractStrongTopics,
 } from '../lib/learnerHomeCore'
 import { computeSubjectProgress } from '../lib/subjectProgressCore'
 import { weakTopicPractice } from '../lib/weakTopicPractice'
@@ -341,6 +341,7 @@ export default function useLearnerDashboard({ extras = false } = {}) {
 
       let recentActivity = null
       let weakTopics = null
+      let progressExtras = null
       if (extras) {
         const activityItems = []
         for (const r of results) {
@@ -374,6 +375,33 @@ export default function useLearnerDashboard({ extras = false } = {}) {
         }
         recentActivity = buildRecentActivity(activityItems, { limit: 6 })
         weakTopics = weakTopicRows
+        // ── Z-Study My progress (no extra reads) ──────────────────
+        // finishedMarks: what the learner finished (a quiz or paper result,
+        // or a note marked completed). A note only opened is not finished.
+        // scoreMarks: each result's score, for the weekly score chart.
+        progressExtras = {
+          finishedMarks: [
+            ...results.map((r) => ({
+              kind: r.quizType === 'past_paper' ? 'paper' : 'quiz',
+              at: tsToMs(r.completedAt || r.createdAt),
+            })),
+            ...noteProgress
+              .filter((np) => np.status === 'completed')
+              .map((np) => ({ kind: 'note', at: tsToMs(np.completedAt || np.updatedAt) })),
+          ],
+          scoreMarks: results
+            .filter((r) => Number.isFinite(Number(r.percentage)))
+            .map((r) => ({
+              kind: r.quizType === 'past_paper' ? 'paper' : 'quiz',
+              at: tsToMs(r.completedAt || r.createdAt),
+              pct: Number(r.percentage),
+            })),
+          strongTopics: extractStrongTopics(results).map((t) => ({
+            ...t,
+            subjectLabel: normalizeSubject(t.subject),
+          })),
+          bestStreak: Math.max(0, Number(stats?.longestStreak) || 0),
+        }
       }
 
       setState({
@@ -400,6 +428,7 @@ export default function useLearnerDashboard({ extras = false } = {}) {
             : null,
           recentActivity,
           weakTopics,
+          progress: progressExtras,
           todaysExams: { exams: todaysExams, locks },
           subjects,
           // The streak as it stands TODAY: a stored count the learner let
