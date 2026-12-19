@@ -25,6 +25,7 @@ import WordBuilderGame from '../components/WordBuilderGame'
 import NumberTargetGame from '../components/NumberTargetGame'
 import KnowZambiaGame from '../components/KnowZambiaGame'
 import FractionLadderGame from '../components/FractionLadderGame'
+import StoryTrailGame from '../components/StoryTrailGame'
 import { RETIRED_GAME_TYPES } from '../../../data/gamesSeed'
 import {
   getGameAccessMeta,
@@ -50,6 +51,7 @@ const PROTO_ENGINES = new Set([
   'label_diagram',
   'map_place',
   'fraction_ladder',
+  'story_trail',
 ])
 
 const SUBJECT_TILE_BG = {
@@ -317,6 +319,7 @@ function GameEngine({ game }) {
   if (game.type === 'number_target') return <NumberTargetGame game={game} />
   if (game.type === 'map_place') return <KnowZambiaGame game={game} />
   if (game.type === 'fraction_ladder') return <FractionLadderGame game={game} />
+  if (game.type === 'story_trail') return <StoryTrailGame game={game} />
 
   // The 2026-08 redesign retired the legacy mechanics (learner redesign
   // step 4). A live Firestore doc of a retired type can still be reached

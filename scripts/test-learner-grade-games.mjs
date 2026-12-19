@@ -36,6 +36,8 @@ import { VOCABULARY_BANK } from '../src/data/vocabularyBank.js'
 import { isValidEntry as isValidVocabEntry } from '../src/features/games/lib/vocabularyCore.js'
 import { LABEL_DIAGRAMS } from '../src/data/labelDiagramBank.js'
 import { diagramProblems } from '../src/features/games/lib/labelItCore.js'
+import { STORY_TRAIL_CHAPTERS, STORY_TRAIL_STAGES } from '../src/data/storyTrailPack.js'
+import { packProblems as storyTrailProblems } from '../src/features/games/lib/storyTrailCore.js'
 
 let failures = 0
 function test(name, fn) {
@@ -163,6 +165,16 @@ for (const grade of LEARNER_GRADES) {
           const problems = diagramProblems(diagram, data)
           assert.equal(problems.length, 0, `${pack.id}: ${problems.join('; ')}`)
         }
+        continue
+      }
+      // Story Trail's content is the bundled reading pack (exam texts and
+      // their questions), checked in full by test:story-trail.
+      if (pack.type === 'story_trail') {
+        assert.equal(
+          storyTrailProblems({ stages: STORY_TRAIL_STAGES, chapters: STORY_TRAIL_CHAPTERS }).length, 0,
+          `${pack.id}: the reading pack has problems; run npm run test:story-trail`,
+        )
+        assert.ok(STORY_TRAIL_STAGES.length >= 9, `${pack.id}: only ${STORY_TRAIL_STAGES.length} texts on the trail`)
         continue
       }
       if (pack.type === 'map_place') {

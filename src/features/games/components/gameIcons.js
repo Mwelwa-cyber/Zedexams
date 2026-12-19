@@ -148,6 +148,7 @@ const GAME_TYPE_META = {
   market_challenge: { icon: BanknotesIcon,  label: 'Market' },
   punctuation:  { icon: CheckBadgeIcon,   label: 'Punctuation' },
   label_diagram: { icon: MapIcon,        label: 'Labelling' },
+  story_trail:  { icon: BookOpenIcon,     label: 'Reading' },
 }
 
 export function gameTypeMeta(type) {

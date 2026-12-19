@@ -353,6 +353,7 @@
     "test:word-power": "node scripts/test-word-power.mjs",
     "test:label-it": "node scripts/test-label-it.mjs",
     "test:punctuation": "node scripts/test-punctuation.mjs",
+    "test:story-trail": "node scripts/test-story-trail.mjs",
     "test:duel": "node scripts/test-duel.mjs",
     "cleanup:odd-notes:dry": "node scripts/cleanup-odd-notes.mjs",
     "cleanup:odd-notes:live": "node scripts/cleanup-odd-notes.mjs --live --unpublish",

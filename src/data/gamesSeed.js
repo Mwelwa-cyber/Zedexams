@@ -532,6 +532,27 @@ const LABEL_IT_G7 = {
   questions: [],
 }
 
+/*
+ * Story Trail: the reading part of the English paper as a game. One stage is
+ * one exam text and its five questions; the texts and questions are the
+ * bundled pack (storyTrailPack.js), copied from the published Grade 7 English
+ * past papers, so `questions` here is empty, as for Word Power and Label It.
+ */
+const STORY_TRAIL_G7 = {
+  id: 'english_story_trail_g7',
+  title: 'Story Trail',
+  subject: 'english',
+  grade: 7,
+  type: 'story_trail',
+  difficulty: 'medium',
+  description: 'Read real exam texts from past English papers, then answer five questions on each, just like the exam.',
+  timer: 0,
+  points: 20,
+  active: true,
+  cbc_topic: 'Reading comprehension',
+  questions: [],
+}
+
 export const GAMES_SEED = [
   // GRADE 7 ONLY. The app is open to Grade 7 alone (LEARNER_GRADES), and on
   // 2026-08-20 the other 44 entries were removed: grades 1-3 and 8-9 were
@@ -546,6 +567,7 @@ export const GAMES_SEED = [
   MEANING_MATCH_G7,
   WORD_POWER_G7,
   LABEL_IT_G7,
+  STORY_TRAIL_G7,
   NUMBER_TARGET_G7,
   WORD_BUILDER_G7,
   RATIO_PERCENT_G7,
@@ -681,4 +703,4 @@ export function mechanicName(game) {
  * that grade exists and is simply absent everywhere else, which is how the
  * timed_quiz packs already behave.
  */
-export const PLAYABLE_GAME_TYPES = new Set([...CATALOGUE_GAME_TYPES, 'timed_quiz', 'map_place', 'fraction_ladder'])
+export const PLAYABLE_GAME_TYPES = new Set([...CATALOGUE_GAME_TYPES, 'timed_quiz', 'map_place', 'fraction_ladder', 'story_trail'])

@@ -48,12 +48,14 @@ const GUARDED = [
   'src/features/games/components/NumberTargetGame.jsx',
   'src/features/games/components/PunctuationProGame.jsx',
   'src/features/games/components/WordBuilderGame.jsx',
+  'src/features/games/components/StoryTrailGame.jsx',
   'src/features/games/components/protoGameChrome.jsx',
   'src/features/games/lib/timedQuizCore.js',
   'src/features/games/lib/meaningMatchCore.js',
   'src/features/games/lib/numberPathCore.js',
   'src/features/games/lib/punctuationCore.js',
   'src/features/games/lib/wordBuilderCore.js',
+  'src/features/games/lib/storyTrailCore.js',
 ]
 
 /**
