@@ -133,7 +133,6 @@ export default function Register() {
     displayName: '',
     email: '',
     password: '',
-    confirm: '',
     grade: '',
     school: '',
     // ?role=teacher (used by the /teachers landing CTAs) preselects the
@@ -162,7 +161,6 @@ export default function Register() {
   const [flow, setFlow] = useState(() => readSignupFlow())
   const [lockedDob, setLockedDob] = useState(() => readLockedAgeAnswer())
   const [showPw, setShowPw]           = useState(false)
-  const [showConfirm, setShowConfirm] = useState(false)
   const [loading, setLoading]         = useState(false)
   const [googleLoading, setGoogleLoading] = useState(false)
   const [error, setError]             = useState('')
@@ -287,7 +285,6 @@ export default function Register() {
       displayName: ['required'],
       email: ['required', 'email'],
       password: ['required', 'passwordPolicy'],
-      confirm: [{ match: 'password', value: form.password, message: 'Passwords do not match.' }],
       school: ['required'],
       ...(isTeacher ? { subject: ['required'], province: ['required'] } : {}),
       // A learner's grade is NOT asked here any more — it is the first step of
@@ -560,6 +557,21 @@ export default function Register() {
               </span>
             </div>
 
+            {/* Said BEFORE the learner starts, not sprung on them after the
+                account exists: the grown-up step is part of signing up for
+                anyone under 18 (GUARDIAN_CONSENT_AGE), and it goes by email
+                only (OFFERED_CONTACT_CHANNELS). Shown to every learner, not
+                only to minors — the age has not been asked yet. */}
+            {isLearner && (
+              <p
+                className="flex items-start gap-2 rounded-[10px] bg-[#FEF3C7] px-3.5 py-2.5 mb-4 text-[12.5px] font-medium leading-[1.45] text-[#854D0E]"
+                data-testid="grown-up-hint"
+              >
+                <span aria-hidden="true">✉️</span>
+                <span>Under 18? After you sign up, we email your grown-up so they can say okay.</span>
+              </p>
+            )}
+
             <Button type="button" variant="primary" size="lg" fullWidth onClick={continueFromRole}>
               Continue
             </Button>
@@ -572,8 +584,9 @@ export default function Register() {
               data-testid="parent-hint"
             >
               <strong className="font-bold text-[#1A1F2E]">Are you a parent?</strong>{' '}
-              You do not need an account. Your child signs up, and you pay for
-              their plan with your own mobile money number.
+              You do not need an account. Your child signs up, we email you to
+              say okay, and you pay for their plan with your own mobile money
+              number.
             </p>
           </>
         )}
@@ -660,6 +673,24 @@ export default function Register() {
             )}
           </div>
         )}
+
+        {/* ABOVE both methods, so it is read before either button is pressed.
+            It sat under the Create button, which a learner who taps Google
+            never scrolls past. One name for the terms everywhere: the page
+            at /terms is titled "Terms & Conditions". */}
+        <p
+          className="flex items-start gap-2 rounded-[10px] bg-[#EEF1FF] px-3.5 py-2.5 mb-4 text-[12.5px] leading-[1.5] text-[#1A1F2E]"
+          data-testid="signup-terms"
+        >
+          <span aria-hidden="true">📄</span>
+          <span>
+            By signing up, you agree to our{' '}
+            <Link to="/terms" className="text-[var(--accent)] font-semibold underline">Terms &amp; Conditions</Link>
+            {' '}and{' '}
+            <Link to="/privacy" className="text-[var(--accent)] font-semibold underline">Privacy Policy</Link>.
+            {isLearner && ' If you are under 18, your grown-up will be asked to agree too.'}
+          </span>
+        </p>
 
         <div className="mb-4">
           <GoogleSignInButton
@@ -754,29 +785,10 @@ export default function Register() {
             <p className={`text-[11px] mt-1 ${score >= 3 ? 'text-[#1E9E6B]' : 'text-[#6E7280]'}`}>
               {strengthHint}
             </p>
-          </div>
-
-          <div>
-            <label htmlFor="confirm" className="block text-[13px] font-medium text-[#1A1F2E] mb-1.5">Confirm Password</label>
-            <div className="relative">
-              <input
-                id="confirm"
-                name="confirm"
-                type={showConfirm ? 'text' : 'password'}
-                value={form.confirm}
-                onChange={set('confirm')}
-                required
-                placeholder="Repeat password"
-                autoComplete="new-password"
-                aria-invalid={fieldErrors.confirm ? 'true' : undefined}
-                aria-describedby={fieldErrors.confirm ? 'confirm-error' : undefined}
-                className={`${INPUT_CLASS} pr-11 ${fieldErrors.confirm ? '!border-red-500' : ''}`}
-              />
-              <EyeBtn shown={showConfirm} onClick={() => setShowConfirm(v => !v)} />
-            </div>
-            {fieldErrors.confirm && (
-              <p id="confirm-error" className="text-red-600 text-[11.5px] mt-1">{fieldErrors.confirm}</p>
-            )}
+            {/* There is no "Confirm password" field any more: retyping a
+                password on a phone keyboard was the slowest field on the form,
+                and the eye button shows what was typed instead. */}
+            <p className="text-[11px] text-[#6E7280] mt-0.5">Tap the eye to check what you typed.</p>
           </div>
 
           <Field
@@ -883,15 +895,6 @@ export default function Register() {
           </Button>
         </form>
         </>
-        )}
-
-        {step === STEP.AUTH && (
-          <p className="text-[11.5px] text-[#6E7280] text-center mt-3 leading-[1.5]">
-            By registering you agree to our{' '}
-            <Link to="/terms" className="text-[var(--accent)] font-medium hover:underline">Terms of Service</Link>
-            {' '}and{' '}
-            <Link to="/privacy" className="text-[var(--accent)] font-medium hover:underline">Privacy Policy</Link>
-          </p>
         )}
 
         {/* Once the account exists there is nothing left to sign in to — and

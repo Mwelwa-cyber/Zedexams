@@ -29,6 +29,7 @@ const APP_NAME = "ZedExams";
 const SUPPORT_EMAIL = "support@zedexams.com";
 const SUPPORT_WHATSAPP = "+260 977 740 465";
 const PRIVACY_URL = "https://zedexams.com/privacy";
+const TERMS_URL = "https://zedexams.com/terms";
 const DELETE_URL = "https://zedexams.com/delete-account";
 
 // What stands in for the tokenised link on the child's confirm screen. The
@@ -43,6 +44,7 @@ const PREVIEW_LINK = "zedexams.com/consent/\u00b7\u00b7\u00b7\u00b7\u00b7";
 const LEARNER_DATA_SUMMARY = Object.freeze([
   "their first name and the grade they are in",
   "their school name",
+  "the email address they sign in with",
   "quiz and exam results, and study progress",
 ]);
 
@@ -78,6 +80,9 @@ function buildConsentEmail({childName, approveUrl, declineUrl, expiryDays}) {
     "TO APPROVE:",
     approveUrl,
     "",
+    "One tap on Approve also confirms this email address is yours. We will not",
+    "send you a second email to check it.",
+    "",
     "IF YOU DID NOT EXPECT THIS, or you do not want the account to exist:",
     declineUrl,
     "",
@@ -92,6 +97,7 @@ function buildConsentEmail({childName, approveUrl, declineUrl, expiryDays}) {
     "As a parent or guardian you can, at any time, ask us to show you, correct, or",
     `delete everything we hold about them: ${DELETE_URL}`,
     "",
+    `Terms & Conditions: ${TERMS_URL}`,
     `Full privacy policy: ${PRIVACY_URL}`,
     "",
     `${APP_NAME} — ${SUPPORT_EMAIL} — WhatsApp ${SUPPORT_WHATSAPP}`,
@@ -165,6 +171,7 @@ module.exports = {
   SUPPORT_EMAIL,
   SUPPORT_WHATSAPP,
   PRIVACY_URL,
+  TERMS_URL,
   DELETE_URL,
   LEARNER_DATA_SUMMARY,
   safeName,

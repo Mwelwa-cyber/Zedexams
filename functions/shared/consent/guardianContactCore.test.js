@@ -18,6 +18,8 @@ import {
   CONTACT_CHANNEL,
   CONTACT_REJECTION,
   DEFAULT_CONTACT_CHANNEL,
+  MESSAGING_CHANNELS,
+  OFFERED_CONTACT_CHANNELS,
   BURST_WINDOW_MS,
   MAX_SENDS_PER_CONTACT,
   MAX_SENDS_TOTAL,
@@ -45,16 +47,25 @@ function test(name, fn) {
 
 console.log('guardianContactCore — channel default')
 
-test('WhatsApp is the default channel', () => {
-  // Not a preference. Email-only was the funnel's worst drop-off point
-  // because plenty of Zambian guardians have no inbox they check.
-  assert.equal(DEFAULT_CONTACT_CHANNEL, CONTACT_CHANNEL.WHATSAPP)
+test('email is the default channel, and the only one offered', () => {
+  // The owner's call (2026-12-19): a WhatsApp request goes out from the
+  // child's phone and is hard to match to a learner; an email comes from us
+  // and the guardian's Approve also proves the address is theirs.
+  assert.equal(DEFAULT_CONTACT_CHANNEL, CONTACT_CHANNEL.EMAIL)
+  assert.deepEqual([...OFFERED_CONTACT_CHANNELS], [CONTACT_CHANNEL.EMAIL])
 })
 
-test('an unknown channel falls back to the deliverable one, not to nothing', () => {
-  const r = normalizeGuardianContact({ contact: '0977123456', channel: 'carrier-pigeon' })
+test('WhatsApp is still accepted, so a request already sent that way keeps working', () => {
+  assert.ok(MESSAGING_CHANNELS.includes(CONTACT_CHANNEL.WHATSAPP))
+  const r = normalizeGuardianContact({ contact: '0977123456', channel: CONTACT_CHANNEL.WHATSAPP })
   assert.equal(r.ok, true)
   assert.equal(r.channel, CONTACT_CHANNEL.WHATSAPP)
+})
+
+test('an unknown channel falls back to email, not to nothing', () => {
+  const r = normalizeGuardianContact({ contact: 'Parent@Example.com', channel: 'carrier-pigeon' })
+  assert.equal(r.ok, true)
+  assert.equal(r.channel, CONTACT_CHANNEL.EMAIL)
 })
 
 console.log('guardianContactCore — phone numbers as people type them')

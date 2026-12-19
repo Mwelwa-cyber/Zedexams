@@ -9,14 +9,21 @@
  *
  * Plain ESM, no React/DOM/Firebase (test:shared-consent-neutral).
  *
- * ── Why WhatsApp comes first ─────────────────────────────────────────────
+ * ── Why email is the only channel offered (2026-12-19) ───────────────────
  *
- * The live flow was email-only. Plenty of Zambian guardians have no email
- * address they check, and nearly all have WhatsApp — the same channel the
- * product already reaches them on for MTN and Airtel payments. An email-only
- * step is therefore not a neutral default, it is the funnel's worst drop-off
- * point dressed as one. DEFAULT_CONTACT_CHANNEL is the deliverable channel,
- * not the tidy one.
+ * WhatsApp was the default for a while, because plenty of Zambian guardians
+ * have no email address they check. The owner moved sign-up back to EMAIL
+ * ONLY: a WhatsApp request opens on the CHILD's phone and goes out from it,
+ * so many requests arriving at once are hard to tell apart and match to one
+ * learner, while an email comes from us, names the learner, and the
+ * guardian's one tap on Approve both gives consent and proves the address
+ * is theirs. OFFERED_CONTACT_CHANNELS is what the screens show.
+ *
+ * WhatsApp is still a MESSAGING_CHANNEL: requests already sent that way keep
+ * working (approve, decline, resend on the same channel), and an older app
+ * build that still sends it is served. Only the offer changed. The cost is
+ * known — the guardian with no inbox — and the existing routes stay for them:
+ * the grown-up deciding on this device, and "Tell us and we'll help".
  *
  * ── Why the learner's own contact is refused ─────────────────────────────
  *
@@ -54,10 +61,17 @@ export const MESSAGING_CHANNELS = Object.freeze([
 ])
 
 /**
- * The channel offered first. See the docblock: this is a delivery decision
- * about Zambian guardians, not a preference.
+ * The channel offered first, and the fallback for a request that names none.
+ * See the docblock: email only since 2026-12-19.
  */
-export const DEFAULT_CONTACT_CHANNEL = CONTACT_CHANNEL.WHATSAPP
+export const DEFAULT_CONTACT_CHANNEL = CONTACT_CHANNEL.EMAIL
+
+/**
+ * The channels the sign-up step and the dashboard banner OFFER. A subset of
+ * MESSAGING_CHANNELS: the server still accepts and resends on every messaging
+ * channel, so a request sent before this changed is not stranded.
+ */
+export const OFFERED_CONTACT_CHANNELS = Object.freeze([CONTACT_CHANNEL.EMAIL])
 
 /**
  * Why a contact was refused. Codes rather than sentences so the server can

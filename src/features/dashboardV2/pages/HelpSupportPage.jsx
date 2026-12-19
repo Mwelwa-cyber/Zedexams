@@ -248,7 +248,7 @@ export default function HelpSupportPage() {
                 </Link>
                 <Link className="tdv2-help-link" to="/terms">
                   <ScrollText size={17} strokeWidth={1.75} aria-hidden="true" />
-                  Terms of Service
+                  Terms &amp; Conditions
                 </Link>
               </div>
             </section>

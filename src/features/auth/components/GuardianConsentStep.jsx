@@ -7,6 +7,7 @@ import {
 import {
   CONTACT_CHANNEL,
   DEFAULT_CONTACT_CHANNEL,
+  OFFERED_CONTACT_CHANNELS,
   normalizeGuardianContact,
 } from '../../../utils/guardianConsent'
 import GuardianContactConfirm from './GuardianContactConfirm'
@@ -31,14 +32,16 @@ import GuardianNoContactHelp from './GuardianNoContactHelp'
  * spending money) are all off, and only browsing published material is on.
  * See guardianConsentCore.
  *
- * ── WhatsApp first, email second ─────────────────────────────────────────
+ * ── Email only (2026-12-19) ─────────────────────────────────────────────
  *
- * This step used to collect an email address and nothing else, and that was
- * the single biggest hole in the funnel: plenty of Zambian guardians have no
- * inbox they check, and nearly all have WhatsApp — the channel this product
- * already reaches them on for MTN and Airtel payments. The default is
- * therefore whichever channel we can actually deliver on
- * (DEFAULT_CONTACT_CHANNEL), not the tidier one.
+ * This step offered WhatsApp first for a while. The owner moved it back to
+ * email only: a WhatsApp request goes out from the child's own phone, and
+ * many arriving at once are hard to match to one learner. One email from us,
+ * and the guardian's one tap on Approve both gives consent and proves the
+ * address is theirs. The channel list is OFFERED_CONTACT_CHANNELS (shared
+ * with the server); the picker shows only when it offers more than one, so a
+ * channel can come back by editing that list alone. The grown-up-is-here and
+ * no-contact routes stay for the guardian with no inbox.
  *
  * ── Four screens, and none of them is a wall ─────────────────────────────
  *
@@ -60,10 +63,12 @@ const FIELD =
 
 const STEP = { ASK: 'ask', CONFIRM: 'confirm', HANDOFF: 'handoff', HELP: 'help' }
 
-const CHANNELS = [
-  { value: CONTACT_CHANNEL.WHATSAPP, label: '💬 WhatsApp' },
-  { value: CONTACT_CHANNEL.EMAIL, label: '✉️ Email' },
-]
+const CHANNEL_LABELS = {
+  [CONTACT_CHANNEL.WHATSAPP]: '💬 WhatsApp',
+  [CONTACT_CHANNEL.EMAIL]: '✉️ Email',
+}
+
+const CHANNELS = OFFERED_CONTACT_CHANNELS.map((value) => ({ value, label: CHANNEL_LABELS[value] }))
 
 /**
  * A callable failure, in words a child can act on.
@@ -230,30 +235,36 @@ export default function GuardianConsentStep({ onSent, onSkip, childName }) {
           How can we reach your grown-up?
         </h2>
         <p className="text-[13px] text-[#6B6560] mt-1 leading-[1.55]">
-          We&apos;ll send them a message asking if it&apos;s okay for you to use
-          ZedExams. You can start learning while you wait.
+          {isWhatsApp
+            ? <>We&apos;ll send them a message asking if it&apos;s okay for you to use
+              ZedExams. You can start learning while you wait.</>
+            : <>We&apos;ll send them one email asking if it&apos;s okay for you to use
+              ZedExams. One tap on Approve says yes and shows us the email is
+              theirs. You can start learning while you wait.</>}
         </p>
       </div>
 
-      <div
-        role="group"
-        aria-label="How to reach them"
-        className="flex gap-1 rounded-[12px] border border-[#E3D9CC] bg-white p-1"
-      >
-        {CHANNELS.map(({ value, label }) => (
-          <button
-            key={value}
-            type="button"
-            onClick={() => pickChannel(value)}
-            aria-pressed={channel === value}
-            className={`flex-1 rounded-[9px] py-2.5 text-[13px] font-black transition-colors ${
-              channel === value ? 'bg-[#C5613F] text-white' : 'bg-transparent text-[#6B6560]'
-            }`}
-          >
-            {label}
-          </button>
-        ))}
-      </div>
+      {CHANNELS.length > 1 && (
+        <div
+          role="group"
+          aria-label="How to reach them"
+          className="flex gap-1 rounded-[12px] border border-[#E3D9CC] bg-white p-1"
+        >
+          {CHANNELS.map(({ value, label }) => (
+            <button
+              key={value}
+              type="button"
+              onClick={() => pickChannel(value)}
+              aria-pressed={channel === value}
+              className={`flex-1 rounded-[9px] py-2.5 text-[13px] font-black transition-colors ${
+                channel === value ? 'bg-[#C5613F] text-white' : 'bg-transparent text-[#6B6560]'
+              }`}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+      )}
 
       <div>
         <label
@@ -294,7 +305,7 @@ export default function GuardianConsentStep({ onSent, onSkip, childName }) {
         disabled={busy}
         className="w-full rounded-[10px] bg-[#C5613F] text-white font-black py-3 text-[14px] disabled:opacity-60"
       >
-        {busy ? 'Checking…' : 'Send the message'}
+        {busy ? 'Checking…' : isWhatsApp ? 'Send the message' : 'Send the email'}
       </button>
 
       {/* The same-device route sits ON this screen rather than behind a

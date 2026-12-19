@@ -200,6 +200,31 @@ async function test(name, fn) {
     assert.ok(!/href="[^"]*decline=1/.test(html), "decline must not be a followable link on this page");
   });
 
+  await test("the email names the Terms and says one tap also confirms the address", () => {
+    // Email only since 2026-12-19: there is no second "confirm your email"
+    // message, so the one the guardian gets has to say that Approve does both.
+    const {text} = buildConsentEmail({childName: "Chanda", ...links, expiryDays: 7});
+    assert.ok(text.includes("zedexams.com/terms"), "email must link the Terms & Conditions");
+    assert.ok(/confirms this email address is yours/i.test(text));
+    assert.ok(/email address they sign in with/i.test(text), "the sign-in email is data we hold");
+  });
+
+  await test("the decision page asks the guardian to agree to the Terms and the Privacy Policy", () => {
+    const html = renderDecisionPage({childName: "Chanda", token: "t", actionUrl: "/consent"});
+    const approve = html.split("<form").slice(1).find((f) => /value="approve"/.test(f));
+    assert.ok(/Terms &amp; Conditions/.test(approve) && /Privacy Policy/.test(approve),
+      "the guardian's tick must name both documents");
+    assert.ok(/href="https:\/\/zedexams\.com\/terms"/.test(html), "and the page must link the Terms");
+  });
+
+  await test("only the emailed link says the tap confirms the email address", () => {
+    // The hand-the-phone-over route messaged nobody, so it proves no inbox.
+    const viaEmail = renderDecisionPage({childName: "C", token: "t", actionUrl: "/c", viaEmail: true});
+    const sameDevice = renderDecisionPage({childName: "C", token: "t", actionUrl: "/c"});
+    assert.ok(/confirms this\s+email address is yours/.test(viaEmail));
+    assert.ok(!/confirms this\s+email address/.test(sameDevice));
+  });
+
   await test("the decision page states what is restricted until approval", () => {
     const html = renderDecisionPage({childName: "Chanda", token: "a".repeat(64), actionUrl: "https://z.test/consent"});
     assert.ok(/leaderboard/i.test(html), "the page must name what approval unlocks");

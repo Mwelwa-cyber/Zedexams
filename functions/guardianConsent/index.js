@@ -638,6 +638,7 @@ async function handleConsent(req, res, deps = {}) {
         childName: safeName(userSnap.data()?.firstName || userSnap.data()?.displayName),
         token,
         actionUrl: CONSENT_URL,
+        viaEmail: (record.channel || record.method) === "email",
       }));
     }
 
