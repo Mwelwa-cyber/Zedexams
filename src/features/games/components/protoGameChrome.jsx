@@ -83,8 +83,12 @@ export function buildSaveNote({ signedIn, saveResult, streakResult }) {
  * needs on this screen — the Fraction Ladder's "Practise this stage again",
  * which has to sit beside Continue rather than replace it, because replaying a
  * stage and moving on are both ordinary things to want.
+ *
+ * `xp` is what the XP card shows and defaults to the score. An engine passes
+ * 0 for a round it does not save (Number Path's practice replays), so the
+ * card never promises XP that was not earned.
  */
-export function WinScreen({ stars, title, sub, score, saveNote = null, continueLabel = 'CONTINUE ▸', onContinue, children = null }) {
+export function WinScreen({ stars, title, sub, score, xp = score, saveNote = null, continueLabel = 'CONTINUE ▸', onContinue, children = null }) {
   const confetti = useMemo(
     () =>
       Array.from({ length: 20 }, (_, i) => ({
@@ -117,7 +121,7 @@ export function WinScreen({ stars, title, sub, score, saveNote = null, continueL
         <div className="lhx-win-cards">
           <div className="lhx-win-stat ws-xp">
             <div className="lhx-win-stat-label">XP EARNED</div>
-            <div className="lhx-win-stat-body">+{score}</div>
+            <div className="lhx-win-stat-body">+{xp}</div>
           </div>
           <div className="lhx-win-stat ws-score">
             <div className="lhx-win-stat-label">SCORE</div>

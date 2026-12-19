@@ -7,6 +7,12 @@
  * plumbing (saveScore via useGameFinish) with the path progress
  * persisted per game id in localStorage.
  *
+ * Stars follow how cleanly the level was played (targets hit without
+ * going over), and a cleared level can be played again from the path.
+ * Both were broken: every finished level showed three stars because the
+ * lowest possible finishing score already cleared the star threshold,
+ * and a cleared node had no click handler at all.
+ *
  * There is no countdown (PROMPT 7b). The level used to end after
  * 55 − 2·level seconds, which is difficulty by stopwatch: the top of
  * the path was harder because a child had less time to think, not
@@ -78,6 +84,42 @@ function solveCurrentTarget() {
   expect(solution).not.toBeNull()
   const tileEls = document.querySelectorAll('.lhx-nt-tile')
   for (const i of solution) fireEvent.click(tileEls[i])
+}
+
+/**
+ * Go over the current target once. Tiles are added in index order, holding
+ * back any tile that would land exactly on the target (that would be a
+ * match, not a slip) and coming back to it once the total has moved.
+ */
+function overshootCurrentTarget() {
+  const target = Number(document.querySelector('.lhx-nt-goal-num').textContent)
+  let waiting = [...document.querySelectorAll('.lhx-nt-tile')]
+  let sum = 0
+  for (let pass = 0; pass < 2; pass += 1) {
+    const heldBack = []
+    for (const el of waiting) {
+      const n = Number(el.textContent)
+      if (sum + n === target) { heldBack.push(el); continue }
+      fireEvent.click(el)
+      sum += n
+      if (sum > target) return
+    }
+    waiting = heldBack
+  }
+  throw new Error('could not go over the target with the tiles on the board')
+}
+
+/** Play the level on screen to its win screen, going over on the first `slips` targets. */
+async function playLevel({ slips = 0 } = {}) {
+  for (let hit = 0; hit < LEVEL_TARGETS; hit += 1) {
+    if (hit < slips) {
+      overshootCurrentTarget()
+      // The busted selection clears 250ms later.
+      await act(async () => { vi.advanceTimersByTime(300) })
+    }
+    solveCurrentTarget()
+    await act(async () => { vi.advanceTimersByTime(350) })
+  }
 }
 
 beforeEach(() => {
@@ -152,6 +194,9 @@ describe('NumberTargetGame', () => {
       const scoreCard = screen.getByText('SCORE').closest('.lhx-win-stat')
       // 20 × combo, combo climbing 1…8 across the set.
       expect(within(scoreCard).getByText('720')).toBeInTheDocument()
+      expect(within(screen.getByText('XP EARNED').closest('.lhx-win-stat')).getByText('+720')).toBeInTheDocument()
+      // A first play is not a practice round, and must not be labelled one.
+      expect(screen.queryByText(/Practice round/)).not.toBeInTheDocument()
       expect(saveScore).toHaveBeenCalledTimes(1)
       expect(saveScore.mock.calls[0][0]).toMatchObject({
         game: GAME, score: 720, correct: LEVEL_TARGETS, wrong: 0,
@@ -166,12 +211,153 @@ describe('NumberTargetGame', () => {
       await act(async () => {
         fireEvent.click(screen.getByRole('button', { name: /CONTINUE/ }))
       })
-      expect(screen.getByRole('button', { name: 'Level 1 done' })).toBeInTheDocument()
+      // A clean run: all 8 targets hit without going over is three stars.
+      expect(screen.getByRole('button', { name: 'Level 1 done, 3 of 3 stars. Play again' })).toBeEnabled()
       expect(screen.getByRole('button', { name: 'Start level 2' })).toBeEnabled()
       // …and the progress survived into localStorage under the game id.
       const stored = JSON.parse(window.localStorage.getItem('zx:number-path:math_number_target_g4'))
       expect(stored.completed).toBe(1)
       expect(stored.best).toBe(720)
+      expect(stored.stars).toEqual({ 1: 3 })
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('a finished level does not always earn three stars — going over costs stars', async () => {
+    vi.useFakeTimers()
+    try {
+      renderGame()
+      fireEvent.click(screen.getByRole('button', { name: 'Start level 1' }))
+      await playLevel({ slips: 3 })
+
+      expect(screen.getByText('Level 1 complete!')).toBeInTheDocument()
+      expect(screen.getByLabelText('1 of 3 stars')).toBeInTheDocument()
+      expect(screen.getByText(/Hit all 8 targets without going over the number to earn 3 stars\./)).toBeInTheDocument()
+      expect(saveScore.mock.calls[0][0]).toMatchObject({ correct: LEVEL_TARGETS, wrong: 3 })
+
+      await act(async () => {
+        fireEvent.click(screen.getByRole('button', { name: /CONTINUE/ }))
+      })
+      expect(screen.getByRole('button', { name: 'Level 1 done, 1 of 3 stars. Play again' })).toBeInTheDocument()
+      expect(screen.getByText('⭐ 1')).toBeInTheDocument()
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('one or two slips still earn two stars', async () => {
+    vi.useFakeTimers()
+    try {
+      renderGame()
+      fireEvent.click(screen.getByRole('button', { name: 'Start level 1' }))
+      await playLevel({ slips: 2 })
+      expect(screen.getByLabelText('2 of 3 stars')).toBeInTheDocument()
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('a cleared level can be played again, and a cleaner replay raises its stars without moving the path', async () => {
+    vi.useFakeTimers()
+    try {
+      renderGame()
+      fireEvent.click(screen.getByRole('button', { name: 'Start level 1' }))
+      await playLevel({ slips: 3 })
+      expect(saveScore).toHaveBeenCalledTimes(1)
+      await act(async () => {
+        fireEvent.click(screen.getByRole('button', { name: /CONTINUE/ }))
+      })
+
+      // The cleared node is a real way back into the level.
+      fireEvent.click(screen.getByRole('button', { name: 'Level 1 done, 1 of 3 stars. Play again' }))
+      expect(screen.getByText('MAKE THIS NUMBER')).toBeInTheDocument()
+      await playLevel()
+
+      expect(screen.getByText('Level 1 complete!')).toBeInTheDocument()
+      expect(screen.getByLabelText('3 of 3 stars')).toBeInTheDocument()
+      // Level 2 was unlocked by the first run; the replay must not claim it.
+      expect(screen.queryByText(/unlocked/)).not.toBeInTheDocument()
+      expect(screen.getByText(/Your best for Level 1 is 3 of 3 stars\./)).toBeInTheDocument()
+
+      await act(async () => {
+        fireEvent.click(screen.getByRole('button', { name: /CONTINUE/ }))
+      })
+      expect(screen.getByRole('button', { name: 'Level 1 done, 3 of 3 stars. Play again' })).toBeInTheDocument()
+      expect(screen.getByRole('button', { name: 'Start level 2' })).toBeEnabled()
+      expect(screen.getByRole('button', { name: /Level 3 locked/ })).toBeDisabled()
+      const stored = JSON.parse(window.localStorage.getItem('zx:number-path:math_number_target_g4'))
+      expect(stored.completed).toBe(1)
+      expect(stored.stars).toEqual({ 1: 3 })
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('the path tells the learner, before any tap, that only a first play counts for the leaderboard', () => {
+    renderGame()
+    expect(screen.getByText(
+      'Your first play of each level counts for the leaderboard. Play a level again to win more stars.',
+    )).toBeInTheDocument()
+  })
+
+  it('a replay is practice: it is not saved, so it adds no leaderboard points, and the win screen says so', async () => {
+    vi.useFakeTimers()
+    try {
+      window.localStorage.setItem(
+        'zx:number-path:math_number_target_g4',
+        JSON.stringify({ completed: 1, best: 720, stars: { 1: 2 } }),
+      )
+      renderGame()
+      fireEvent.click(screen.getByRole('button', { name: 'Level 1 done, 2 of 3 stars. Play again' }))
+      // Every saved round adds its points to the weekly board, so a replay
+      // must reach neither the save nor the start that pairs with it.
+      expect(reportGameStart).not.toHaveBeenCalled()
+      await playLevel()
+
+      expect(screen.getByText('Level 1 complete!')).toBeInTheDocument()
+      expect(saveScore).not.toHaveBeenCalled()
+      expect(screen.getByText(
+        'Practice round: this one is for stars. Leaderboard points come from your first play of a level.',
+      )).toBeInTheDocument()
+      // The round's own score still shows; the XP card promises nothing.
+      expect(within(screen.getByText('SCORE').closest('.lhx-win-stat')).getByText('720')).toBeInTheDocument()
+      expect(within(screen.getByText('XP EARNED').closest('.lhx-win-stat')).getByText('+0')).toBeInTheDocument()
+
+      // The first play of the NEXT level is saved as before.
+      await act(async () => {
+        fireEvent.click(screen.getByRole('button', { name: /CONTINUE/ }))
+      })
+      expect(screen.getByRole('button', { name: 'Level 1 done, 3 of 3 stars. Play again' })).toBeInTheDocument()
+      fireEvent.click(screen.getByRole('button', { name: 'Start level 2' }))
+      expect(reportGameStart).toHaveBeenCalledTimes(1)
+      await playLevel()
+      expect(screen.getByText('Level 2 complete!')).toBeInTheDocument()
+      expect(saveScore).toHaveBeenCalledTimes(1)
+      expect(screen.queryByText(/Practice round/)).not.toBeInTheDocument()
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('a weaker replay keeps the stars already earned', async () => {
+    vi.useFakeTimers()
+    try {
+      window.localStorage.setItem(
+        'zx:number-path:math_number_target_g4',
+        JSON.stringify({ completed: 2, best: 720, stars: { 1: 3, 2: 2 } }),
+      )
+      renderGame()
+      fireEvent.click(screen.getByRole('button', { name: 'Level 1 done, 3 of 3 stars. Play again' }))
+      await playLevel({ slips: 4 })
+      expect(screen.getByLabelText('1 of 3 stars')).toBeInTheDocument()
+      expect(screen.getByText(/Your best for Level 1 is 3 of 3 stars\./)).toBeInTheDocument()
+      await act(async () => {
+        fireEvent.click(screen.getByRole('button', { name: /CONTINUE/ }))
+      })
+      expect(screen.getByRole('button', { name: 'Level 1 done, 3 of 3 stars. Play again' })).toBeInTheDocument()
+      expect(screen.getByRole('button', { name: 'Level 2 done, 2 of 3 stars. Play again' })).toBeInTheDocument()
+      expect(screen.getByRole('button', { name: 'Start level 3' })).toBeEnabled()
     } finally {
       vi.useRealTimers()
     }
