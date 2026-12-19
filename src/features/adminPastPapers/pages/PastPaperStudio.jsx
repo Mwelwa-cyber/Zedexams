@@ -993,7 +993,13 @@ export default function PastPaperStudio() {
 
       if (attachingQuiz) {
         // Flip the linked quiz from authoring mode to public.
+        // `status` travels with the flags. The Quiz Editor used to read the
+        // label first, and a quiz left labelled 'draft' here opened as a draft
+        // there — one autosave later it was un-published while this paper
+        // stayed up ("Quiz not available"). Keep the label and the flags in
+        // step on both the publish and the unpublish write.
         await setDoc(doc(db, 'quizzes', existingQuizId), {
+          status: 'published',
           isPublished: true,
           publicAccess: true,
           title: `${paperTitle} — Quiz`,
@@ -1055,6 +1061,7 @@ export default function PastPaperStudio() {
       const liveQuizId = existingQuizId && quizCount > 0 ? existingQuizId : null
       if (liveQuizId) {
         await setDoc(doc(db, 'quizzes', liveQuizId), {
+          status: 'draft',
           isPublished: false,
           publicAccess: false,
           updatedAt: serverTimestamp(),

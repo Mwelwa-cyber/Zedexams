@@ -28,6 +28,7 @@
     "test:suggest-answers": "node functions/suggestQuizAnswers.test.js",
     "test:review-utils": "node src/features/quizEditor/lib/reviewUtils.test.js",
     "test:question-jump": "node src/features/quizEditor/lib/questionJump.test.js",
+    "test:live-paper-quiz": "node src/features/quizEditor/lib/livePaperQuiz.test.js",
     "test:crop-geometry": "node src/features/quizEditor/lib/cropGeometry.test.js",
     "test:paper-crop-defaults": "node src/features/quizEditor/lib/paperCropDefaults.test.js",
     "test:mcq-options": "node src/features/quizEditor/lib/mcqOptions.test.js",

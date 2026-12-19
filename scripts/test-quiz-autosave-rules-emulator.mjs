@@ -524,6 +524,9 @@ async function main() {
     // PastPaperStudio.publish(): setDoc(..., { merge: true }) flipping the
     // quiz public — the exact fields the studio writes.
     await assertSucceeds(setDoc(doc(adminDb, 'quizzes', 'paper_quiz_admin'), {
+      // The label travels with the flags, so the Quiz Editor never opens a
+      // live paper quiz as a draft (see quizEditor/lib/livePaperQuiz.js).
+      status: 'published',
       isPublished: true,
       publicAccess: true,
       title: 'Grade 5 Mathematics 2024 — Quiz',
