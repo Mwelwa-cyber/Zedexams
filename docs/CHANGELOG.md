@@ -5,6 +5,16 @@ on every push to `main`. Newest entries at the top.
 
 ## Unreleased
 
+## 2026-12-18
+
+### Changed
+
+- Class Register: stop loading forever before the term starts (#3138)
+- Vigil: retry a Google 503 on the Play billing probe and email it only if it persists (#3137)
+- Lesson plans: Word download matches the screen, Assessment criteria heading, blank reference pages, remedial and extension opt-in (#3134)
+- Lesson Plan Studio: Classic is the default layout, other layouts hidden (#3132)
+- Add a read-only check on /admin/papers for papers and quizzes that will not open (#3131)
+
 ## 2026-12-17
 
 ### Changed
