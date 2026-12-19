@@ -42,4 +42,5 @@ export { default as AttendanceSummaryPanel } from './components/attendance/Atten
 export { default as AttendanceInsightsPanel } from './components/attendance/AttendanceInsightsPanel'
 export { default as RegisterValidationPanel } from './components/attendance/RegisterValidationPanel'
 export { default as RegisterPaperPreview } from './components/attendance/RegisterPaperPreview'
+export { default as RegisterPrintView } from './components/attendance/RegisterPrintView'
 export { default as TermWeekSummary } from './components/attendance/TermWeekSummary'

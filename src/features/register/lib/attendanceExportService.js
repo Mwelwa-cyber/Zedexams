@@ -331,19 +331,19 @@ export function paperGeometry(orientation = 'landscape') {
  * spills onto a second physical page shows where the break falls instead of
  * silently hiding the learners past the fold.
  */
-function previewSheetCss(geo, marginMm) {
+function previewSheetCss(geo, marginMm, { insetY = 24, insetX = 28 } = {}) {
   return `
   html { background: transparent; }
   body { width: ${geo.widthMm}mm; }
   .page {
     width: ${geo.widthMm}mm;
     min-height: ${geo.heightMm}mm;
-    padding: calc(${marginMm}mm + 24px) calc(${marginMm}mm + 28px);
+    padding: calc(${marginMm}mm + ${insetY}px) calc(${marginMm}mm + ${insetX}px);
     background-color: #fff;
     background-image: repeating-linear-gradient(to bottom, transparent 0, transparent calc(${geo.heightMm}mm - 2px), #94a3b8 calc(${geo.heightMm}mm - 2px), #94a3b8 ${geo.heightMm}mm);
     page-break-after: auto;
   }
-  .pagefoot { bottom: calc(${marginMm}mm + 10px); left: calc(${marginMm}mm + 28px); right: calc(${marginMm}mm + 28px); }
+  .pagefoot { bottom: calc(${marginMm}mm + 10px); left: calc(${marginMm}mm + ${insetX}px); right: calc(${marginMm}mm + ${insetX}px); }
 `
 }
 
@@ -456,6 +456,29 @@ export function buildLearnerReportHtml(model, learnerId, { comment = '' } = {}) 
     ${signaturesHtml(model)}
     ${pageFootHtml(model, 1, 1)}
   </section></body></html>`
+}
+
+/**
+ * The learner report laid out for the screen: the same document that prints,
+ * on an A4 portrait sheet. The preview sheet rules are appended after the
+ * print rules, so they win on screen and the `@page` box is simply ignored.
+ * Returns null when the learner is not in the model.
+ */
+export function buildLearnerReportPreview(model, learnerId, { comment = '' } = {}) {
+  const html = buildLearnerReportHtml(model, learnerId, { comment })
+  if (!html) return null
+  const geo = paperGeometry('portrait')
+  return {
+    doc: 'learner',
+    // No extra inset: the report's signature row is sized to the printed
+    // content box (A4 less the 14mm margins) and must have exactly that here.
+    html: html.replace('</style>', `${previewSheetCss(geo, 14, { insetY: 0, insetX: 0 })}</style>`),
+    geometry: geo,
+    page: 1,
+    pages: 1,
+    monthKey: null,
+    label: 'Learner attendance report',
+  }
 }
 
 // ── tabular exports (CSV / Excel share these rows) ───────────────
