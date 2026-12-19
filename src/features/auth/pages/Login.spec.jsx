@@ -587,3 +587,14 @@ describe('Login — verification resilience (duplicate submit + retry)', () => {
     await waitFor(() => expect(mockNavigate).toHaveBeenCalled())
   })
 })
+
+describe('Login — the same Terms and Privacy as sign-up', () => {
+  it('links the Terms & Conditions and the Privacy Policy, by the names sign-up uses', () => {
+    setAuth()
+    renderLogin()
+    const links = screen.getByTestId('signin-legal-links')
+    expect(links).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Terms & Conditions' })).toHaveAttribute('href', '/terms')
+    expect(screen.getByRole('link', { name: 'Privacy Policy' })).toHaveAttribute('href', '/privacy')
+  })
+})

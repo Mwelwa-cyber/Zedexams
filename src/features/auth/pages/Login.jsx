@@ -534,6 +534,19 @@ export default function Login() {
         </p>
 
         <SecurityReassurance />
+
+        {/* The same two documents sign-up asks people to agree to, by the
+            same names, so they can be found again from the door they use
+            most. */}
+        <p className="text-center text-[13px] text-[color:var(--text-muted)] mt-4" data-testid="signin-legal-links">
+          <Link to="/terms" className="font-semibold underline text-[var(--accent)] inline-flex min-h-[44px] items-center px-1">
+            Terms &amp; Conditions
+          </Link>
+          <span aria-hidden="true"> · </span>
+          <Link to="/privacy" className="font-semibold underline text-[var(--accent)] inline-flex min-h-[44px] items-center px-1">
+            Privacy Policy
+          </Link>
+        </p>
       </div>
     </div>
   )

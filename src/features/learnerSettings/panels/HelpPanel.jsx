@@ -137,7 +137,7 @@ export default function HelpPanel({ section }) {
           <LinkRow icon={Sparkles} title="About ZedExams" hint="Our mission and team" onClick={() => navigate('/company')} />
           <LinkRow icon={Info} title="Pricing & plans" hint="What Premium costs and covers" onClick={() => navigate('/pricing')} />
           <LinkRow icon={ShieldCheck} title="Privacy Policy" onClick={() => navigate('/privacy')} />
-          <LinkRow icon={DocumentTextIcon} title="Terms of Service" onClick={() => navigate('/terms')} />
+          <LinkRow icon={DocumentTextIcon} title="Terms & Conditions" onClick={() => navigate('/terms')} />
         </div>
       </Section>
 

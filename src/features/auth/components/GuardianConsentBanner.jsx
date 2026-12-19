@@ -5,6 +5,7 @@ import {
   CONSENT_STATUS,
   CONTACT_CHANNEL,
   DEFAULT_CONTACT_CHANNEL,
+  OFFERED_CONTACT_CHANNELS,
   normalizeGuardianContact,
 } from '../../../utils/guardianConsent'
 import { sendGuardianConsentRequest } from '../../../utils/ageGateService'
@@ -38,13 +39,19 @@ import { sendGuardianConsentRequest } from '../../../utils/ageGateService'
 
 const WRAP = 'rounded-radius-md border px-3 py-2.5 text-[13px] leading-relaxed mb-3'
 
+const BANNER_CHANNEL_LABELS = {
+  [CONTACT_CHANNEL.WHATSAPP]: 'WhatsApp',
+  [CONTACT_CHANNEL.EMAIL]: 'Email',
+}
+
 export default function GuardianConsentBanner() {
   const { currentUser, userProfile } = useAuth()
   const [busy, setBusy] = useState(false)
   const [note, setNote] = useState('')
   const [contact, setContact] = useState('')
-  // WhatsApp first here too. The banner and the sign-up step must not offer
-  // different defaults for the same decision — see guardianContactCore.
+  // Same default and same offer as the sign-up step (email only since
+  // 2026-12-19) — the two must not disagree about one decision. See
+  // guardianContactCore.
   const [method, setMethod] = useState(DEFAULT_CONTACT_CHANNEL)
   const [adding, setAdding] = useState(false)
 
@@ -147,7 +154,9 @@ export default function GuardianConsentBanner() {
               : 'Waiting for a parent or guardian to approve your account.'}
         </strong>{' '}
         {needsGuardian
-          ? 'Add their email or WhatsApp number and we will send them a link.'
+          ? (OFFERED_CONTACT_CHANNELS.includes(CONTACT_CHANNEL.WHATSAPP)
+            ? 'Add their email or WhatsApp number and we will send them a link.'
+            : 'Add their email address and we will send them a link.')
           : 'You can keep reading lessons and past papers. The leaderboard unlocks once they approve.'}
       </p>
 
@@ -163,21 +172,23 @@ export default function GuardianConsentBanner() {
 
       {needsGuardian && adding && (
         <form onSubmit={addGuardian} className="mt-2 space-y-2">
-          <div className="flex gap-2">
-            {[[CONTACT_CHANNEL.WHATSAPP, 'WhatsApp'], [CONTACT_CHANNEL.EMAIL, 'Email']].map(([value, label]) => (
-              <button
-                key={value}
-                type="button"
-                onClick={() => { setMethod(value); setContact('') }}
-                aria-pressed={method === value}
-                className={`px-2.5 py-1 rounded-radius-md border text-[12px] font-bold ${
-                  method === value ? 'border-amber-700 bg-amber-100' : 'border-amber-300'
-                }`}
-              >
-                {label}
-              </button>
-            ))}
-          </div>
+          {OFFERED_CONTACT_CHANNELS.length > 1 && (
+            <div className="flex gap-2">
+              {OFFERED_CONTACT_CHANNELS.map((value) => [value, BANNER_CHANNEL_LABELS[value]]).map(([value, label]) => (
+                <button
+                  key={value}
+                  type="button"
+                  onClick={() => { setMethod(value); setContact('') }}
+                  aria-pressed={method === value}
+                  className={`px-2.5 py-1 rounded-radius-md border text-[12px] font-bold ${
+                    method === value ? 'border-amber-700 bg-amber-100' : 'border-amber-300'
+                  }`}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+          )}
           <input
             type={method === 'email' ? 'email' : 'tel'}
             value={contact}

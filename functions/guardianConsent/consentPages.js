@@ -46,6 +46,7 @@ const {
   SUPPORT_EMAIL,
   SUPPORT_WHATSAPP,
   PRIVACY_URL,
+  TERMS_URL,
   DELETE_URL,
   LEARNER_DATA_SUMMARY,
 } = require("./consentMessages");
@@ -107,7 +108,7 @@ function page(title, body) {
 <style>${STYLE}</style></head><body><div class="wrap">
 <div class="brand">${esc(APP_NAME)}</div>
 ${body}
-<footer><a href="${PRIVACY_URL}">Privacy Policy</a> · ${esc(SUPPORT_EMAIL)} · WhatsApp ${esc(SUPPORT_WHATSAPP)}</footer>
+<footer><a href="${TERMS_URL}">Terms &amp; Conditions</a> · <a href="${PRIVACY_URL}">Privacy Policy</a> · ${esc(SUPPORT_EMAIL)} · WhatsApp ${esc(SUPPORT_WHATSAPP)}</footer>
 </div></body></html>`;
 }
 
@@ -116,8 +117,14 @@ ${body}
  * a hidden field so it is not left in a referrer header when the guardian
  * follows a link away from the result page.
  */
-function renderDecisionPage({childName, token, actionUrl}) {
+function renderDecisionPage({childName, token, actionUrl, viaEmail = false}) {
   const name = esc(childName);
+  // Only a guardian who reached this page from the emailed link has shown us
+  // the inbox is theirs; the hand-the-phone-over route messaged nobody.
+  const emailLine = viaEmail ?
+    `<p class="muted">One tap does both: it approves the account and confirms this
+     email address is yours.</p>` :
+    "";
   return page("Approve a learner account", `
 <div class="card">
   <h1>Approve ${name}'s account?</h1>
@@ -133,13 +140,18 @@ function renderDecisionPage({childName, token, actionUrl}) {
      screen, or track their location. You can ask us to show, correct or delete
      any of it at any time — <a href="${DELETE_URL}">zedexams.com/delete-account</a>.</p>
 
+  <p>Please read our <a href="${TERMS_URL}">Terms &amp; Conditions</a> and
+     <a href="${PRIVACY_URL}">Privacy Policy</a> before you agree.</p>
+
   <form method="POST" action="${esc(actionUrl)}">
     <input type="hidden" name="token" value="${esc(token)}">
     <input type="hidden" name="decision" value="approve">
     <label class="confirm" for="confirm-guardian">
       <input type="checkbox" id="confirm-guardian" name="confirm" value="yes" required>
-      <span>I am ${name}'s parent or guardian, and I agree to this account.</span>
+      <span>I am ${name}'s parent or guardian. I agree to this account, the
+        Terms &amp; Conditions and the Privacy Policy.</span>
     </label>
+    ${emailLine}
     <button type="submit" class="approve">Yes, approve this account</button>
   </form>
   <form method="POST" action="${esc(actionUrl)}">

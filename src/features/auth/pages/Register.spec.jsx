@@ -105,7 +105,6 @@ function fillValidLearner() {
   fireEvent.change(screen.getByLabelText(/full name/i), { target: { value: 'Test User' } })
   fireEvent.change(screen.getByLabelText(/email address/i), { target: { value: 'learner@school.com' } })
   fireEvent.change(screen.getByLabelText(/^password$/i), { target: { value: 'pass123' } })
-  fireEvent.change(screen.getByLabelText(/confirm password/i), { target: { value: 'pass123' } })
   fireEvent.change(screen.getByLabelText(/school name/i), { target: { value: 'Lusaka Academy' } })
   // No grade field: it moved to the setup wizard's first step (/setup), and
   // LearnerSetupGate routes any learner without one there. The assertion that
@@ -211,6 +210,27 @@ describe('Register — a parent does not register', () => {
     expect(hint.textContent).toMatch(/mobile money number/i)
   })
 
+  it('tells a learner on step 1 that a grown-up under-18 gets an email', () => {
+    mount()
+    // Learner is the default pick on the role screen.
+    expect(screen.getByTestId('grown-up-hint').textContent).toMatch(/email your grown-up/i)
+    fireEvent.click(screen.getByRole('button', { name: /teacher/i }))
+    expect(screen.queryByTestId('grown-up-hint')).toBeNull()
+  })
+
+  it('shows the Terms & Conditions and Privacy Policy ABOVE both sign-up buttons', async () => {
+    // Below the Create button, a learner who tapped Google never passed it.
+    await renderRegister()
+    const terms = screen.getByTestId('signup-terms')
+    expect(terms.textContent).toMatch(/by signing up, you agree to our terms & conditions and privacy policy/i)
+    expect(terms.textContent).toMatch(/your grown-up will be asked to agree too/i)
+    expect(screen.getByRole('link', { name: 'Terms & Conditions' })).toHaveAttribute('href', '/terms')
+    expect(screen.getByRole('link', { name: 'Privacy Policy' })).toHaveAttribute('href', '/privacy')
+    const google = screen.getByRole('button', { name: /google/i })
+    expect(terms.compareDocumentPosition(google) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(screen.queryByText(/terms of service/i)).toBeNull()
+  })
+
   it('does not let ?role=parent preselect a parent account', () => {
     // An old marketing link must land on the learner default rather than on a
     // flow that would create a parent account.
@@ -270,7 +290,6 @@ describe('Register — teachers (criterion 7)', () => {
     fireEvent.change(screen.getByLabelText(/full name/i), { target: { value: 'T Banda' } })
     fireEvent.change(screen.getByLabelText(/email address/i), { target: { value: 't@school.com' } })
     fireEvent.change(screen.getByLabelText(/^password$/i), { target: { value: 'pass123' } })
-    fireEvent.change(screen.getByLabelText(/confirm password/i), { target: { value: 'pass123' } })
     fireEvent.change(screen.getByLabelText(/school name/i), { target: { value: 'Lusaka Academy' } })
     fireEvent.click(screen.getByLabelText(/^mathematics$/i))
     fireEvent.change(screen.getByLabelText(/^province$/i), { target: { value: 'Lusaka' } })
@@ -292,7 +311,6 @@ describe('Register — teachers (criterion 7)', () => {
     fireEvent.change(screen.getByLabelText(/full name/i), { target: { value: 'T Banda' } })
     fireEvent.change(screen.getByLabelText(/email address/i), { target: { value: 't@school.com' } })
     fireEvent.change(screen.getByLabelText(/^password$/i), { target: { value: 'pass123' } })
-    fireEvent.change(screen.getByLabelText(/confirm password/i), { target: { value: 'pass123' } })
     fireEvent.change(screen.getByLabelText(/school name/i), { target: { value: 'Lusaka Academy' } })
     fireEvent.change(screen.getByLabelText(/^province$/i), { target: { value: 'Lusaka' } })
 
@@ -348,27 +366,27 @@ describe('Register — minors (criterion 3)', () => {
     expect(screen.queryByLabelText(/parent or guardian/i)).toBeNull()
   })
 
-  it('confirms the message before sending it, then says who it went to', async () => {
-    // Nothing goes out until the child has seen the number echoed back and
-    // the message the adult will receive. A mistyped digit is otherwise
+  it('confirms the email before sending it, then says who it went to', async () => {
+    // Nothing goes out until the child has seen the address echoed back and
+    // the message the adult will receive. A mistyped letter is otherwise
     // invisible to everyone: the child waits, the guardian got nothing.
+    // Email only since 2026-12-19 — there is no WhatsApp choice to make.
     mockPreviewGuardianConsent.mockResolvedValue({
-      ok: true, dryRun: true, channel: 'whatsapp', allowed: true,
-      contactDisplay: '+260 977 123 456',
-      preview: { subject: '', body: 'Hello! Please approve this account.' },
+      ok: true, dryRun: true, channel: 'email', allowed: true,
+      contactDisplay: 'parent@family.com',
+      preview: { subject: 'Please approve', body: 'Hello! Please approve this account.' },
     })
     mockSendGuardianConsent.mockResolvedValue({
-      ok: true, sent: 'whatsapp_link', contactDisplay: '+260 977 123 456',
-      waLink: 'https://wa.me/260977123456?text=x',
+      ok: true, sent: 'email', contactDisplay: 'parent@family.com',
     })
-    vi.stubGlobal('open', vi.fn())
 
     await signUpAsMinor()
-    await waitFor(() => expect(screen.getByLabelText(/their phone number/i)).toBeInTheDocument())
-    fireEvent.change(screen.getByLabelText(/their phone number/i), {
-      target: { value: '0977123456' },
+    await waitFor(() => expect(screen.getByLabelText(/their email address/i)).toBeInTheDocument())
+    expect(screen.queryByRole('button', { name: /whatsapp/i })).toBeNull()
+    fireEvent.change(screen.getByLabelText(/their email address/i), {
+      target: { value: 'parent@family.com' },
     })
-    fireEvent.click(screen.getByRole('button', { name: /send the message/i }))
+    fireEvent.click(screen.getByRole('button', { name: /send the email/i }))
 
     await waitFor(() =>
       expect(screen.getByRole('heading', { name: /check this is right/i })).toBeInTheDocument())
@@ -377,13 +395,13 @@ describe('Register — minors (criterion 3)', () => {
     fireEvent.click(screen.getByRole('button', { name: /yes, send it/i }))
     await waitFor(() =>
       expect(mockSendGuardianConsent).toHaveBeenCalledWith({
-        contact: '0977123456', channel: 'whatsapp',
+        contact: 'parent@family.com', channel: 'email',
       }),
     )
     await waitFor(() => expect(screen.getByText(/message sent/i)).toBeInTheDocument())
     // Waiting is not blocking: the child is told what already works.
     expect(screen.getByText(/you can use these now/i)).toBeInTheDocument()
-    expect(screen.getByText('+260 977 123 456')).toBeInTheDocument()
+    expect(screen.getByText('parent@family.com')).toBeInTheDocument()
   })
 
   it('sends only the date of birth with the signup — no guardian contact yet', async () => {
@@ -474,16 +492,10 @@ describe('Register — friendly field validation', () => {
     expect(mockRegister).not.toHaveBeenCalled()
   })
 
-  it('flags a password mismatch on the confirm field', async () => {
+  it('has no Confirm password field — the eye button shows what was typed', async () => {
     await renderRegister()
-    fillValidLearner()
-    fireEvent.change(screen.getByLabelText(/confirm password/i), { target: { value: 'different' } })
-    fireEvent.click(screen.getByRole('button', { name: /create free account/i }))
-
-    await waitFor(() =>
-      expect(screen.getByText('Passwords do not match.')).toBeInTheDocument(),
-    )
-    expect(mockRegister).not.toHaveBeenCalled()
+    expect(screen.queryByLabelText(/confirm password/i)).toBeNull()
+    expect(screen.getByText(/tap the eye to check what you typed/i)).toBeInTheDocument()
   })
 
   it('refuses a password that ends in a space, and never calls register', async () => {
@@ -495,7 +507,6 @@ describe('Register — friendly field validation', () => {
     await renderRegister()
     fillValidLearner()
     fireEvent.change(screen.getByLabelText(/^password$/i), { target: { value: 'pass123 ' } })
-    fireEvent.change(screen.getByLabelText(/confirm password/i), { target: { value: 'pass123 ' } })
     fireEvent.click(screen.getByRole('button', { name: /create free account/i }))
 
     await waitFor(() =>
@@ -510,7 +521,6 @@ describe('Register — friendly field validation', () => {
     await renderRegister()
     fillValidLearner()
     fireEvent.change(screen.getByLabelText(/^password$/i), { target: { value: 'my dog rex' } })
-    fireEvent.change(screen.getByLabelText(/confirm password/i), { target: { value: 'my dog rex' } })
     fireEvent.click(screen.getByRole('button', { name: /create free account/i }))
 
     await waitFor(() => expect(mockRegister).toHaveBeenCalled())

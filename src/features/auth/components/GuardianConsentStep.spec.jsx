@@ -11,11 +11,13 @@ import { render, screen, fireEvent, waitFor } from '@testing-library/react'
  *     limited-mode account behind. The moment that stops being true, the flow
  *     starts deleting children's accounts because a parent's inbox was full.
  *
- *   • WhatsApp is what a Zambian guardian is reached on, so it is what the
- *     screen offers first. This is the change that moves the funnel.
+ *   • Email only (2026-12-19). A WhatsApp request went out from the child's
+ *     own phone and was hard to match to a learner; one email from us, and
+ *     the guardian's Approve both consents and proves the inbox is theirs.
+ *     The hand-over and no-contact routes stay for a guardian with no inbox.
  *
  *   • Nothing is sent before the child has seen it. The confirm screen shows
- *     the REAL outbound message, because a mistyped digit is otherwise
+ *     the REAL outbound message, because a mistyped letter is otherwise
  *     invisible to everyone.
  *
  *   • No exit is a dead end — not "I have no grown-up's number", not a
@@ -41,19 +43,19 @@ const onSkip = vi.fn()
 const PREVIEW = {
   ok: true,
   dryRun: true,
-  channel: 'whatsapp',
-  contactDisplay: '+260 977 123 456',
+  channel: 'email',
+  contactDisplay: 'parent@family.com',
   allowed: true,
   preview: {
-    subject: '',
-    body: 'Hello! Lydia created a learner account on ZedExams.\n\nApprove: zedexams.com/consent/·····',
+    subject: 'ZedExams: please approve Lydia\'s learning account',
+    body: 'Hello,\n\nLydia has created a learner account on ZedExams.\n\nTO APPROVE:\nzedexams.com/consent/·····',
   },
 }
 
 beforeEach(() => {
   vi.clearAllMocks()
   mockPreview.mockResolvedValue(PREVIEW)
-  mockSend.mockResolvedValue({ ok: true, sent: 'whatsapp_link', waLink: 'https://wa.me/260977123456?text=x' })
+  mockSend.mockResolvedValue({ ok: true, sent: 'email', contactDisplay: 'parent@family.com' })
   mockSameDevice.mockResolvedValue({ ok: true, consentUrl: 'https://zedexams.com/consent?token=abc' })
   vi.stubGlobal('open', vi.fn())
 })
@@ -62,24 +64,22 @@ function setup(props = {}) {
   return render(<GuardianConsentStep onSent={onSent} onSkip={onSkip} childName="Lydia" {...props} />)
 }
 
-async function typeContactAndContinue(value = '0977123456') {
-  fireEvent.change(screen.getByLabelText(/their phone number/i), { target: { value } })
-  fireEvent.click(screen.getByRole('button', { name: /send the message/i }))
+async function typeContactAndContinue(value = 'parent@family.com') {
+  fireEvent.change(screen.getByLabelText(/their email address/i), { target: { value } })
+  fireEvent.click(screen.getByRole('button', { name: /send the email/i }))
 }
 
 describe('GuardianConsentStep — asking', () => {
-  it('offers WhatsApp first, because that is what a guardian actually checks', () => {
+  it('asks for an email address only, with no WhatsApp choice', () => {
     setup()
-    expect(screen.getByRole('button', { name: /whatsapp/i })).toHaveAttribute('aria-pressed', 'true')
-    expect(screen.getByRole('button', { name: /email/i })).toHaveAttribute('aria-pressed', 'false')
-    // And the field asks for the thing the default channel needs.
-    expect(screen.getByLabelText(/their phone number/i)).toBeInTheDocument()
+    expect(screen.getByLabelText(/their email address/i)).toHaveAttribute('type', 'email')
+    expect(screen.queryByRole('button', { name: /whatsapp/i })).toBeNull()
+    expect(screen.queryByRole('group', { name: /how to reach them/i })).toBeNull()
   })
 
-  it('switches the field when the child picks email', () => {
+  it('says one tap on Approve both says yes and confirms the email', () => {
     setup()
-    fireEvent.click(screen.getByRole('button', { name: /email/i }))
-    expect(screen.getByLabelText(/their email address/i)).toBeInTheDocument()
+    expect(screen.getByText(/one tap on approve says yes and shows us the email is\s+theirs/i)).toBeInTheDocument()
   })
 
   it('says what the contact is used for, next to the field', () => {
@@ -93,11 +93,11 @@ describe('GuardianConsentStep — asking', () => {
     expect(screen.getByText(/start learning while you wait/i)).toBeInTheDocument()
   })
 
-  it('refuses a number that cannot be one, without a round trip', async () => {
+  it('refuses an address that cannot be one, without a round trip', async () => {
     setup()
-    await typeContactAndContinue('12345')
+    await typeContactAndContinue('not-an-email')
     await waitFor(() =>
-      expect(screen.getByText(/doesn't look like a phone number/i)).toBeInTheDocument())
+      expect(screen.getByText(/doesn't look like an email address/i)).toBeInTheDocument())
     expect(mockPreview).not.toHaveBeenCalled()
     expect(mockSend).not.toHaveBeenCalled()
   })
@@ -115,16 +115,16 @@ describe('GuardianConsentStep — asking', () => {
 })
 
 describe('GuardianConsentStep — confirming before sending', () => {
-  it('shows the number back and the real message, and sends nothing yet', async () => {
+  it('shows the address back and the real message, and sends nothing yet', async () => {
     setup()
     await typeContactAndContinue()
     await waitFor(() => expect(screen.getByText(/check this is right/i)).toBeInTheDocument())
 
-    // Grouped, so a wrong digit in a run of twelve is visible.
-    expect(screen.getByText('+260 977 123 456')).toBeInTheDocument()
+    // Echoed back as it will be used, so a wrong letter is visible.
+    expect(screen.getByText('parent@family.com')).toBeInTheDocument()
     expect(screen.getByTestId('guardian-message-preview')).toHaveTextContent(
-      /Lydia created a learner account/i)
-    expect(mockPreview).toHaveBeenCalledWith({ contact: '0977123456', channel: 'whatsapp' })
+      /Lydia has created a learner account/i)
+    expect(mockPreview).toHaveBeenCalledWith({ contact: 'parent@family.com', channel: 'email' })
     expect(mockSend).not.toHaveBeenCalled()
   })
 
@@ -135,19 +135,18 @@ describe('GuardianConsentStep — confirming before sending', () => {
     fireEvent.click(screen.getByRole('button', { name: /yes, send it/i }))
 
     await waitFor(() =>
-      expect(mockSend).toHaveBeenCalledWith({ contact: '0977123456', channel: 'whatsapp' }))
-    // WhatsApp cannot be sent from our side to someone who never messaged us
-    // (Meta's 24-hour window), so the composer opens on this device.
-    expect(window.open).toHaveBeenCalledWith(expect.stringContaining('wa.me'), '_blank', 'noopener')
-    expect(onSent).toHaveBeenCalledWith({ guardianContact: '+260 977 123 456', channel: 'whatsapp' })
+      expect(mockSend).toHaveBeenCalledWith({ contact: 'parent@family.com', channel: 'email' }))
+    // The email goes from our side: nothing opens on the child's phone.
+    expect(window.open).not.toHaveBeenCalled()
+    expect(onSent).toHaveBeenCalledWith({ guardianContact: 'parent@family.com', channel: 'email' })
   })
 
-  it('lets the child go back and fix the number', async () => {
+  it('lets the child go back and fix the address', async () => {
     setup()
     await typeContactAndContinue()
-    await waitFor(() => screen.getByRole('button', { name: /change the number/i }))
-    fireEvent.click(screen.getByRole('button', { name: /change the number/i }))
-    expect(screen.getByLabelText(/their phone number/i)).toBeInTheDocument()
+    await waitFor(() => screen.getByRole('button', { name: /change the address/i }))
+    fireEvent.click(screen.getByRole('button', { name: /change the address/i }))
+    expect(screen.getByLabelText(/their email address/i)).toBeInTheDocument()
     expect(mockSend).not.toHaveBeenCalled()
   })
 
@@ -214,7 +213,7 @@ describe('GuardianConsentStep — the grown-up in the room', () => {
     fireEvent.click(screen.getByText(/is your grown-up here right now/i))
     await waitFor(() => screen.getByRole('button', { name: /not here — send a message/i }))
     fireEvent.click(screen.getByRole('button', { name: /not here — send a message/i }))
-    expect(screen.getByLabelText(/their phone number/i)).toBeInTheDocument()
+    expect(screen.getByLabelText(/their email address/i)).toBeInTheDocument()
   })
 })
 
