@@ -1,8 +1,10 @@
 /**
  * LEARNER_TABS — the learner information architecture, declared once.
  *
- * Four tabs, prototype-v3: Home · Papers · Notes · Games. Profile is not
- * one of them; it opens from the header avatar.
+ * Five tabs: Home · Papers · Notes · Games · Progress. The first four are
+ * prototype-v3's; Progress joined them with the Z-Study menus (2026-12),
+ * where the owner's mockup puts it in both the phone bar and the computer
+ * sidebar. Profile is not one of them; it opens from the header avatar.
  *
  * ## Why this file exists
  *
@@ -63,6 +65,7 @@ export const LEARNER_TABS = Object.freeze([
   { id: 'papers', to: '/papers', end: false, labelKey: 'nav.papers', label: 'Papers', learnerOnly: false },
   { id: 'notes', to: '/notes', end: false, labelKey: 'nav.notes', label: 'Notes', learnerOnly: true },
   { id: 'games', to: '/games', end: false, labelKey: 'nav.games', label: 'Games', learnerOnly: false },
+  { id: 'progress', to: '/progress', end: false, labelKey: 'nav.progress', label: 'Progress', learnerOnly: true },
 ].map(Object.freeze))
 
 /**

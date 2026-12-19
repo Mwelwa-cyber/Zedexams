@@ -56,10 +56,10 @@ const read = (p) => readFileSync(resolve(root, p), 'utf8')
 
 /* ── 0. The registry is the shape the renderers assume ────────────────── */
 
-assert.equal(LEARNER_TABS.length, 4, 'the learner IA is four tabs (Home · Papers · Notes · Games)')
+assert.equal(LEARNER_TABS.length, 5, 'the learner IA is five tabs (Home · Papers · Notes · Games · Progress)')
 assert.deepEqual(
   LEARNER_TABS.map((t) => t.id),
-  ['home', 'papers', 'notes', 'games'],
+  ['home', 'papers', 'notes', 'games', 'progress'],
   'tab order is the prototype IA and is not a free choice — it is muscle memory on the app’s most-used control',
 )
 for (const tab of LEARNER_TABS) {
@@ -151,8 +151,10 @@ assert.equal(activeLearnerTab('/notes/xyz'), 'notes')
 assert.equal(activeLearnerTab('/games/play/7'), 'games')
 // `/dashboard` is an exact match, so a deeper path under it is NOT Home.
 assert.equal(activeLearnerTab('/dashboard/classic'), null)
+// Progress is a tab since the Z-Study menus (2026-12).
+assert.equal(activeLearnerTab('/progress'), 'progress')
 // A learner route under no tab lights nothing, rather than guessing.
-assert.equal(activeLearnerTab('/progress'), null)
+assert.equal(activeLearnerTab('/study-plan'), null)
 assert.equal(activeLearnerTab('/profile'), null)
 assert.equal(activeLearnerTab('/daily'), null)
 // A path that merely starts with a tab's letters is not that tab.
@@ -226,7 +228,7 @@ for (const profile of [
 // thing `Object.freeze` is there to stop.
 assert.deepEqual(
   LEARNER_TABS.map((t) => t.to),
-  ['/dashboard', '/papers', '/notes', '/games'],
+  ['/dashboard', '/papers', '/notes', '/games', '/progress'],
   'resolveLearnerTabs must not write through to the registry',
 )
 

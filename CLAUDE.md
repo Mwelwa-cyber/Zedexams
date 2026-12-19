@@ -1212,6 +1212,19 @@ paper). Styles live in `features/learnerHome/zStudyHome.css`, scoped under
 backgrounds and sidebar Terms list are separate builds; until they ship the
 Study tools open Notes, the quiz list, the Study Plan and the exam timetable.
 
+**The Z-Study menus (2026-12).** The learner navigation has five tabs:
+Home · Papers · Notes · Games · Progress (`shared/constants/learnerTabs.js`;
+Progress is learner-only, `test:learner-tabs`). On phones `LearnerBottomNav`
+is a floating rounded bar whose active tab is an orange pill with its label,
+drawn with the inline icons in `LearnerNavIcon.jsx` (a soft fill per tab
+colour). On a computer the sidebar adds, under the tabs, the learner's grade
+and a Terms list (`LearnerSidebarTerms.jsx`): Term 1–3, closed until tapped,
+"Now" on the term school is in, each opening to the grade's subjects with
+their pictures (`lib/subjectPictures.js`, shared with Home), linking
+`/subjects/:id?term=N`. The top bar's Night toggle, Alerts and avatar sit in
+one rounded group. Styles: `shared/styles/zStudyChrome.css`, loaded by
+`LearnerShell` after `learnerTheme.css` and scoped one class deeper.
+
 **The streak counts learning days and forgives one missed day a week (2026-12).**
 `learnerStats.currentStreak` was written only by the retired Daily Exam results
 page, so it had been frozen since 2026-08 and never started for a new learner.

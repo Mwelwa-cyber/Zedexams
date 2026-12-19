@@ -206,7 +206,7 @@ describe('LearnerHomePage', () => {
     expect(screen.getByText('CONTINUE LEARNING')).toBeInTheDocument()
     expect(screen.getByText('· The Human Body — Respiratory System')).toBeInTheDocument()
     expect(screen.getByText(/Integrated Science/, { selector: '.zs-continue-subject' })).toBeInTheDocument()
-    expect(screen.getByText('Term 2')).toBeInTheDocument()
+    expect(screen.getByText('Term 2', { selector: '.zs-continue-sub' })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: /Continue learning The Human Body/ })).toBeInTheDocument()
     // Progress is a real bar, not a number the card invented.
     const bar = screen.getByRole('progressbar', { name: /Respiratory System: 57% complete/ })
@@ -493,16 +493,37 @@ describe('LearnerHomePage', () => {
     expect(screen.queryByText('The examination timetable has not been published yet.')).toBeNull()
   })
 
-  it('bottom navigation has the four prototype tabs and no Profile', () => {
+  it('bottom navigation has the five tabs and no Profile', () => {
     renderHome()
     const nav = screen.getByRole('navigation', { name: 'Learner navigation' })
-    const labels = Array.from(nav.querySelectorAll('a')).map((a) => a.textContent)
-    expect(labels).toEqual(['Home', 'Papers', 'Notes', 'Games'])
+    const labels = Array.from(nav.querySelectorAll('a.lhx-nav-item')).map((a) => a.textContent)
+    expect(labels).toEqual(['Home', 'Papers', 'Notes', 'Games', 'Progress'])
     expect(labels).not.toContain('Profile')
     // Learn and Practice tabs are gone (locked scope); their routes stay
     // reachable elsewhere until step 5 retires them.
     expect(labels).not.toContain('Learn')
     expect(labels).not.toContain('Practice')
+  })
+
+  it('the sidebar lists the grade and three closed terms; a term opens to its subjects', () => {
+    renderHome()
+    const nav = screen.getByRole('navigation', { name: 'Learner navigation' })
+    expect(within(nav).getByText('Grade 7')).toBeInTheDocument()
+    const term1 = within(nav).getByRole('button', { name: /Term 1/ })
+    for (const t of [1, 2, 3]) {
+      expect(within(nav).getByRole('button', { name: new RegExp(`Term ${t}`) })).toHaveAttribute('aria-expanded', 'false')
+    }
+    expect(within(nav).queryByRole('list', { name: 'Term 1 subjects' })).toBeNull()
+    fireEvent.click(term1)
+    expect(term1).toHaveAttribute('aria-expanded', 'true')
+    const list = within(nav).getByRole('list', { name: 'Term 1 subjects' })
+    const maths = within(list).getByRole('link', { name: 'Mathematics' })
+    expect(maths).toHaveAttribute('href', '/subjects/mathematics?term=1')
+    expect(maths.querySelector('img').getAttribute('src')).toBe('/assets/learner/subject-tiles/mathematics.webp')
+    // One term open at a time.
+    fireEvent.click(within(nav).getByRole('button', { name: /Term 2/ }))
+    expect(within(nav).queryByRole('list', { name: 'Term 1 subjects' })).toBeNull()
+    expect(within(nav).getByRole('list', { name: 'Term 2 subjects' })).toBeInTheDocument()
   })
 
   it('marks the active bottom-navigation item with aria-current', () => {

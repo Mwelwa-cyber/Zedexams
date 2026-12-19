@@ -55,12 +55,20 @@ function NightToggle() {
   return (
     <button
       type="button"
-      className="lhx-pill"
+      className="lhx-pill zs-top-night"
       onClick={toggle}
       aria-pressed={night}
       aria-label={night ? 'Switch to day mode' : 'Switch to night mode'}
     >
-      <span aria-hidden="true">{night ? '☀️' : '🌙'}</span>
+      {night ? (
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="4" /><path d="M12 2.5v2M12 19.5v2M4.6 4.6 6 6M18 18l1.4 1.4M2.5 12h2M19.5 12h2M4.6 19.4 6 18M18 6l1.4-1.4" />
+        </svg>
+      ) : (
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z" />
+        </svg>
+      )}
     </button>
   )
 }
@@ -102,7 +110,6 @@ export default function LearnerHeader({ streak = null, children = null }) {
           <img src="/zedexams-logo.webp" alt="ZedExams" height="30" />
         </Link>
         <div className="lhx-top-right">
-          <NightToggle />
           {showStreak && (
             <span className="lhx-streak-pill" aria-label={`${streak} day streak`}>
               <span aria-hidden="true">🔥</span> {streak}
@@ -116,29 +123,36 @@ export default function LearnerHeader({ streak = null, children = null }) {
               It self-hides for a paid account outside grace, so the
               prototype-v3 right cluster gains nothing for a subscriber. */}
           <PlanChip />
-          <button
-            type="button"
-            className="lhx-pill"
-            onClick={() => navigate('/notifications')}
-            aria-label={unreadCount > 0 ? `Alerts, ${unreadCount} unread` : 'Alerts'}
-          >
-            <LearnerIcon name="notification" size={19} />
-            {/* A small number, capped at 9+ so it stays on the 40px pill;
-                the exact count reaches assistive tech through the label. */}
-            {unreadBadge && <span className="lhx-pill-count" aria-hidden="true">{unreadBadge}</span>}
-          </button>
-          <button
-            type="button"
-            className="lhx-avatar-btn"
-            onClick={() => { capture('profile_opened'); navigate('/profile') }}
-            aria-label={`My profile, ${userProfile?.displayName || 'your account'}`}
-          >
-            {userProfile?.avatarCharacter ? (
-              <CharacterAvatar characterId={userProfile.avatarCharacter} className="w-full h-full" />
-            ) : (
-              <span aria-hidden="true">{(firstName || 'Z').charAt(0).toUpperCase()}</span>
-            )}
-          </button>
+          {/* Night, Alerts and the avatar in one rounded group (Z-Study
+              mockup): three round buttons on one white pill, each in its own
+              soft colour. */}
+          <div className="zs-topgroup">
+            <NightToggle />
+            <button
+              type="button"
+              className="lhx-pill zs-top-bell"
+              onClick={() => navigate('/notifications')}
+              aria-label={unreadCount > 0 ? `Alerts, ${unreadCount} unread` : 'Alerts'}
+            >
+              <LearnerIcon name="notification" size={20} />
+              {/* A small number, capped at 9+ so it stays on the round
+                  button; the exact count reaches assistive tech through the
+                  label. */}
+              {unreadBadge && <span className="lhx-pill-count" aria-hidden="true">{unreadBadge}</span>}
+            </button>
+            <button
+              type="button"
+              className="lhx-avatar-btn zs-top-avatar"
+              onClick={() => { capture('profile_opened'); navigate('/profile') }}
+              aria-label={`My profile, ${userProfile?.displayName || 'your account'}`}
+            >
+              {userProfile?.avatarCharacter ? (
+                <CharacterAvatar characterId={userProfile.avatarCharacter} className="w-full h-full" />
+              ) : (
+                <span aria-hidden="true">{(firstName || 'Z').charAt(0).toUpperCase()}</span>
+              )}
+            </button>
+          </div>
         </div>
       </div>
       {/* The page's greeting (Home's Z-Study greeting card) sits inside the

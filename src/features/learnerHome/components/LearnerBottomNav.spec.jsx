@@ -58,13 +58,14 @@ beforeEach(() => {
 })
 
 describe('the learner tab bar, by audience', () => {
-  it('gives a learner the four-tab IA unchanged', () => {
+  it('gives a learner the five-tab IA unchanged', () => {
     signedInAs('learner')
     expect(mount('/papers')).toEqual([
       { label: 'Home', to: '/dashboard' },
       { label: 'Papers', to: '/papers' },
       { label: 'Notes', to: '/notes' },
       { label: 'Games', to: '/games' },
+      { label: 'Progress', to: '/progress' },
     ])
   })
 
@@ -97,23 +98,24 @@ describe('the learner tab bar, by audience', () => {
       { label: 'Papers', to: '/papers' },
       { label: 'Notes', to: '/notes' },
       { label: 'Games', to: '/games' },
+      { label: 'Progress', to: '/progress' },
     ])
   })
 
-  it('keeps all four tabs for a signed-out visitor', () => {
+  it('keeps all five tabs for a signed-out visitor', () => {
     // There is no account to refuse: ProtectedRoute sends them to sign in and
     // resolvePostAuthPath returns them to the tab they tapped. Narrowing this
     // bar would break that funnel to prevent a refusal they never meet — and
     // /papers has to stay crawlable.
-    expect(mount('/papers').map((t) => t.to)).toEqual(['/dashboard', '/papers', '/notes', '/games'])
+    expect(mount('/papers').map((t) => t.to)).toEqual(['/dashboard', '/papers', '/notes', '/games', '/progress'])
   })
 
-  it('keeps all four tabs while the profile is still loading', () => {
+  it('keeps all five tabs while the profile is still loading', () => {
     // Signed in, profile not yet read. The guard waits for the profile before
     // deciding anything; the bar must not decide sooner and flick a teacher's
     // Home tab from /dashboard to /teacher a moment after they look at it.
     mockAuth.currentUser = { uid: 'u1' }
     mockAuth.userProfile = null
-    expect(mount('/papers').map((t) => t.to)).toEqual(['/dashboard', '/papers', '/notes', '/games'])
+    expect(mount('/papers').map((t) => t.to)).toEqual(['/dashboard', '/papers', '/notes', '/games', '/progress'])
   })
 })

@@ -16,6 +16,7 @@ import LearnerIcon, { subjectIconName } from '../components/LearnerIcon'
 import { ProgressBar, EmptyState, SectionSkeleton } from '../components/LearnerPrimitives'
 import { subjectRowParts, isQuietSubject, orderSubjectsForHome } from '../lib/subjectProgressCore'
 import { capture } from '../../../utils/analytics'
+import { SUBJECT_PICTURES, SUBJECT_PICTURE_BASE } from '../lib/subjectPictures'
 
 // ── My Subjects ─────────────────────────────────────────────────────
 
@@ -37,22 +38,6 @@ const SUBJECT_TINTS = ['lhx-tint-green', 'lhx-tint-blue', 'lhx-tint-pink', 'lhx-
 const SUBJECT_TONES = ['var(--lhx-green)', 'var(--lhx-blue)', 'var(--lhx-pink)', 'var(--lhx-orange)', 'var(--lhx-purple)']
 const SUBJECT_INKS = ['var(--lhx-green-deep)', 'var(--lhx-blue-deep)', 'var(--lhx-pink-deep)', 'var(--lhx-orange-deep)', 'var(--lhx-purple-deep)']
 
-/**
- * The owner's subject pictures (cut from their own design, Dec 2026): each is
- * an illustration already sitting on its rounded coloured tile, ~5 KB WebP.
- * Keyed by curriculum subject id. A subject without one keeps the line icon
- * on a tinted tile.
- */
-const SUBJECT_PICTURE_BASE = '/assets/learner/subject-tiles'
-const SUBJECT_PICTURES = {
-  english: 'english',
-  mathematics: 'mathematics',
-  science: 'integrated-science',
-  'social-studies': 'social-studies',
-  technology: 'technology',
-  'expressive-arts': 'expressive-arts',
-  'home-economics': 'home-economics',
-}
 /**
  * Each pictured subject's card colour, as an index into the TONES/INKS above,
  * so the border and pills match the colour baked into its picture whatever

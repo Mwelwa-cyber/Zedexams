@@ -1,0 +1,173 @@
+/*
+ * The Z-Study menus (2026-12): the learner navigation and the top bar's
+ * button group, as in the owner's Z-Study mockup. Loaded by LearnerShell
+ * AFTER learnerTheme.css and written one class more specific (`.lhx …`), so
+ * it restyles the existing `.lhx-nav` / `.lhx-topbar` rules without editing
+ * them. Night is the learner shell's own selector; see the foot.
+ *
+ *   Phone (< 1000px)  a floating rounded bar above the bottom edge. The tab
+ *                     you are on is an orange pill with its icon and label;
+ *                     the others are grey icons with a soft fill in their
+ *                     own colour.
+ *   Computer          the sidebar: the brand, the five tabs, then the grade
+ *                     and its Terms list (LearnerSidebarTerms).
+ */
+
+.lhx {
+  --zs-outline: #e2ddf7;
+  --zs-lift: 0 4px 12px rgba(90, 100, 200, 0.1);
+  --zs-orange1: #ff8a3d;
+  --zs-orange2: #f06122;
+  --zs-navfill-home: #f06122;
+  --zs-navfill-papers: #3b82f6;
+  --zs-navfill-notes: #22c55e;
+  --zs-navfill-games: #8b5cf6;
+  --zs-navfill-progress: #f357a4;
+  --zs-night-wash: #eee4fd;
+  --zs-night-ink: #6d28d9;
+  --zs-bell-wash: #fdebd9;
+  --zs-bell-ink: #c2410c;
+}
+
+/* ── Top bar: Night · Alerts · avatar in one rounded group ──────── */
+.lhx .lhx-topbar .lhx-logo img { height: 34px; }
+.lhx .zs-topgroup {
+  display: flex; align-items: center; gap: 4px; padding: 4px;
+  border-radius: 999px; background: var(--lhx-card);
+  border: 1.5px solid var(--zs-outline); box-shadow: var(--zs-lift);
+}
+.lhx .zs-topgroup .lhx-pill,
+.lhx .zs-topgroup .lhx-avatar-btn {
+  width: 38px; height: 38px; min-width: 38px; padding: 0;
+  border-radius: 50%; box-shadow: none;
+}
+.lhx .zs-topgroup .zs-top-night { background: var(--zs-night-wash); color: var(--zs-night-ink); }
+.lhx .zs-topgroup .zs-top-bell { background: var(--zs-bell-wash); color: var(--zs-bell-ink); }
+.lhx .zs-topgroup .zs-top-bell .lhx-pill-count { top: -2px; right: -2px; border-color: var(--lhx-card); }
+.lhx .zs-topgroup .zs-top-avatar {
+  overflow: visible; margin: 0 2px;
+  background: linear-gradient(135deg, #1a7bd0, #0c62ab); font-size: 16px;
+  box-shadow: 0 0 0 2px var(--lhx-card), 0 0 0 4px var(--zs-orange2);
+}
+.lhx .zs-topgroup .zs-top-avatar > * { border-radius: 50%; overflow: hidden; }
+@media (min-width: 1100px) {
+  .lhx .zs-topgroup .lhx-pill,
+  .lhx .zs-topgroup .lhx-avatar-btn { width: 42px; height: 42px; min-width: 42px; }
+  .lhx .zs-topgroup .zs-top-avatar { font-size: 18px; }
+}
+
+/* ── Phone bar ──────────────────────────────────────────────────── */
+@media (max-width: 999px) {
+  .lhx .lhx-nav {
+    left: 10px; right: 10px; bottom: calc(10px + env(safe-area-inset-bottom, 0px));
+    padding-bottom: 0;
+    border: 1.5px solid var(--zs-outline); border-radius: 26px;
+    background: var(--lhx-card);
+    box-shadow: 0 12px 30px rgba(30, 40, 90, 0.2);
+  }
+  @supports ((-webkit-backdrop-filter: blur(1px)) or (backdrop-filter: blur(1px))) {
+    .lhx .lhx-nav {
+      background: var(--lhx-glass-nav);
+      box-shadow: inset 0 1px 0 var(--lhx-glass-edge), 0 12px 30px rgba(30, 40, 90, 0.2);
+    }
+  }
+  .lhx .lhx-nav.lhx-nav-hidden { transform: translateY(calc(100% + 24px)); }
+  .lhx .lhx-nav-inner {
+    height: auto; max-width: 520px; padding: 6px; gap: 2px;
+    justify-content: stretch; align-items: center;
+  }
+  .lhx .lhx-nav-item {
+    flex: 1 1 0; width: auto; min-width: 0; min-height: 52px; gap: 2px;
+    border-radius: 18px; font-size: 11px;
+  }
+  .lhx .lhx-nav-item > span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .lhx .lhx-nav-item.is-active {
+    flex: 1.9 1 0; flex-direction: row; gap: 6px; padding: 0 8px;
+    color: #fff; font-size: 13.5px; font-weight: 900;
+    background: linear-gradient(120deg, var(--zs-orange1) 0%, var(--zs-orange2) 70%);
+    box-shadow: 0 6px 14px rgba(240, 97, 34, 0.35);
+  }
+  .lhx .lhx-nav-item.is-active::before { display: none; }
+  .lhx .lhx-nav-item .zs-nav-fill { fill-opacity: 0.28; }
+  .lhx .lhx-nav-item .zs-nav-ic-home .zs-nav-fill { fill: var(--zs-navfill-home); }
+  .lhx .lhx-nav-item .zs-nav-ic-papers .zs-nav-fill { fill: var(--zs-navfill-papers); }
+  .lhx .lhx-nav-item .zs-nav-ic-notes .zs-nav-fill { fill: var(--zs-navfill-notes); }
+  .lhx .lhx-nav-item .zs-nav-ic-games .zs-nav-fill { fill: var(--zs-navfill-games); }
+  .lhx .lhx-nav-item .zs-nav-ic-progress .zs-nav-fill { fill: var(--zs-navfill-progress); }
+  .lhx .lhx-nav-item.is-active .zs-nav-fill { fill: #fff; fill-opacity: 0.35; }
+}
+@media (max-width: 999px) and (hover: hover) {
+  .lhx .lhx-nav-item.is-active:hover { color: #fff; }
+}
+
+/* ── Computer sidebar ───────────────────────────────────────────── */
+.lhx .zs-terms { display: none; }
+@media (min-width: 1000px) {
+  .lhx .lhx-nav { overflow-y: auto; scrollbar-width: thin; }
+  .lhx .lhx-nav-brand { justify-content: center; padding: 2px 0 14px; }
+  .lhx .lhx-nav-brand img { height: 56px; }
+  .lhx .lhx-nav-item.is-active {
+    color: var(--lhx-nav-ink-active); font-weight: 900;
+    background-color: var(--lhx-nav-active-wash);
+  }
+
+  .lhx .zs-terms { display: flex; flex-direction: column; gap: 2px; }
+  .lhx .zs-terms-rule { height: 1px; background: var(--lhx-line); margin: 10px 8px; }
+  .lhx .zs-terms-grade {
+    display: flex; align-items: center; min-height: 40px; padding: 0 14px;
+    border: 1px solid var(--lhx-line); border-radius: 12px;
+    font-size: 14.5px; font-weight: 900; color: var(--lhx-ink);
+  }
+  .lhx .zs-terms-head {
+    margin: 10px 4px 4px; font-size: 12px; font-weight: 900;
+    letter-spacing: 0.06em; text-transform: uppercase; color: var(--lhx-muted);
+  }
+  .lhx .zs-terms-list { display: flex; flex-direction: column; gap: 2px; }
+  .lhx .zs-term-btn {
+    display: flex; align-items: center; gap: 8px; width: 100%; min-height: 42px;
+    padding: 0 12px; border: 0; border-radius: 12px; background: transparent;
+    font: inherit; font-size: 14.5px; font-weight: 900; text-align: left;
+    color: var(--lhx-nav-ink); cursor: pointer;
+  }
+  .lhx .zs-term-btn.is-now,
+  .lhx .zs-term-btn.is-open { background: var(--lhx-indigo-soft); color: var(--lhx-indigo-text); }
+  .lhx .zs-term-chev { flex-shrink: 0; transition: transform 0.15s ease; }
+  .lhx .zs-term-btn.is-open .zs-term-chev { transform: rotate(90deg); }
+  .lhx .zs-term-name { flex: 1; }
+  .lhx .zs-term-now {
+    padding: 1px 8px; border-radius: 99px; background: #c2410c; color: #fff;
+    font-size: 11px; font-weight: 900;
+  }
+  .lhx .zs-term-subjects {
+    list-style: none; margin: 2px 0 6px 18px; padding: 0 0 0 8px;
+    border-left: 2px solid var(--lhx-line); display: flex; flex-direction: column;
+  }
+  .lhx .zs-term-subject {
+    display: flex; align-items: center; gap: 9px; min-height: 34px; padding: 0 8px;
+    border-radius: 10px; font-size: 13.5px; font-weight: 800; color: var(--lhx-ink); text-decoration: none;
+  }
+  .lhx .zs-term-subject img { width: 24px; height: 24px; border-radius: 7px; flex-shrink: 0; display: block; }
+  .lhx .zs-term-subject-ic { width: 24px; height: 24px; border-radius: 7px; display: flex; align-items: center; justify-content: center; background: var(--lhx-indigo-soft); color: var(--lhx-indigo-text); }
+}
+@media (min-width: 1000px) and (hover: hover) {
+  .lhx .zs-term-btn:hover,
+  .lhx .zs-term-subject:hover { background: var(--lhx-indigo-soft); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .lhx .zs-term-chev { transition: none; }
+}
+
+/* ── Night ──────────────────────────────────────────────────────── */
+:is(body.theme-midnight, html[data-theme='night'] body) .lhx:where(:not(.lhx-day)) {
+  --zs-outline: rgba(255, 255, 255, 0.16);
+  --zs-lift: 0 4px 12px rgba(0, 0, 0, 0.28);
+  --zs-night-wash: #2c2150;
+  --zs-night-ink: #c4b5fd;
+  --zs-bell-wash: #3d2614;
+  --zs-bell-ink: #fdba74;
+}
+@media (max-width: 999px) {
+  :is(body.theme-midnight, html[data-theme='night'] body) .lhx:where(:not(.lhx-day)) .lhx-nav {
+    box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45);
+  }
+}
