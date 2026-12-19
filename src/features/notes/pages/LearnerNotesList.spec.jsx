@@ -28,6 +28,7 @@ import { CONJUNCTIONS_BLOCKS } from '../reader/fixtures/conjunctionsDemo'
 let notes = []
 let progress = {}
 let quizScores = new Map()
+let downloaded = new Set()
 
 vi.mock('../hooks/useLearnerProfile', () => ({
   useLearnerProfile: () => ({ profile: { grade: 7 } }),
@@ -43,7 +44,7 @@ vi.mock('../hooks/useNoteQuizScores', () => ({
 }))
 
 vi.mock('../hooks/useDownloadedNotes', () => ({
-  useDownloadedNotes: () => ({ downloadedIds: new Set(), refresh: vi.fn() }),
+  useDownloadedNotes: () => ({ downloadedIds: downloaded, refresh: vi.fn() }),
 }))
 vi.mock('../hooks/useOfflineNote', () => ({
   fetchNoteForCache: vi.fn(),
@@ -69,6 +70,7 @@ vi.mock('../../learnerHome', () => ({
     .map((n) => ({ id: n.id, term: Number((/^(\d)\./.exec(n.title) || [])[1]) }))
     .filter((o) => o.term >= 1 && o.term <= 3),
   subjectIdOf: (s) => String(s || '').toLowerCase(),
+  subjectPictureUrl: (id) => (id === 'science' ? '/assets/learner/subject-tiles/integrated-science.webp' : null),
   resolveActiveTerm: () => ({ term: 1, source: 'default' }),
   calendarTermInputs: () => ({}),
 }))
@@ -99,6 +101,7 @@ describe('LearnerNotesList — the revision hub', () => {
     notes = []
     progress = {}
     quizScores = new Map()
+    downloaded = new Set()
   })
 
   it('opens on the subjects, not on every note at once', () => {
@@ -196,6 +199,72 @@ describe('LearnerNotesList — the revision hub', () => {
   })
 })
 
+describe('LearnerNotesList — Pick a subject cards (the owner\'s design)', () => {
+  beforeEach(() => {
+    notes = []
+    progress = {}
+    quizScores = new Map()
+    downloaded = new Set()
+  })
+
+  const grade7 = () => [
+    readerNote({ id: 'e1', title: '1.1 Greetings', subject: 'english' }),
+    readerNote({ id: 'e2', title: '1.2 Nouns', subject: 'english' }),
+    readerNote({ id: 'e3', title: '1.3 Pronouns', subject: 'english' }),
+    readerNote({ id: 's1', title: '1.1 The Digestive System', subject: 'science' }),
+    readerNote({ id: 's2', title: '1.2 Blood', subject: 'science' }),
+  ]
+
+  it('says how many subjects there are', () => {
+    notes = grade7()
+    renderHub()
+    expect(screen.getByRole('region', { name: 'Subjects' })).toHaveTextContent('2 subjects available')
+  })
+
+  it('shows each subject\'s real notes and the learner\'s real completed count', () => {
+    notes = grade7()
+    progress = { e1: { status: 'completed' }, e2: { status: 'completed' }, e3: { status: 'in-progress', percent: 80 } }
+    renderHub()
+    const english = screen.getByRole('button', { name: /^English/ })
+    expect(english).toHaveTextContent('3 notes · by term')
+    expect(english).toHaveTextContent('2/3 completed')
+    expect(english).toHaveAttribute('aria-label', 'English, 3 notes, 2 of 3 completed')
+    expect(screen.getByRole('button', { name: /^Integrated Science/ })).toHaveTextContent('0/2 completed')
+  })
+
+  it('gives a subject with only the demo note no completed pill', () => {
+    notes = [readerNote({ id: 's1', title: '1.1 The Digestive System', subject: 'science' })]
+    renderHub()
+    expect(screen.getByRole('button', { name: /^English/ })).not.toHaveTextContent('completed')
+  })
+
+  it('shows Home\'s subject picture once the subject module arrives', async () => {
+    notes = grade7()
+    renderHub()
+    const science = screen.getByRole('button', { name: /^Integrated Science/ })
+    await vi.waitFor(() => {
+      expect(science.querySelector('img')?.getAttribute('src')).toBe('/assets/learner/subject-tiles/integrated-science.webp')
+    })
+  })
+
+  it('the download card counts the notes this device already holds', () => {
+    notes = grade7()
+    downloaded = new Set(['e1', 's1'])
+    renderHub()
+    const card = screen.getByRole('button', { name: /download all notes for offline/i })
+    expect(card).toHaveTextContent('2 of 5 notes saved on this device')
+    expect(card).not.toHaveTextContent(/MB|KB/)
+  })
+
+  it('the download card says when every note is offline', () => {
+    notes = grade7()
+    downloaded = new Set(['e1', 'e2', 'e3', 's1', 's2'])
+    renderHub()
+    expect(screen.getByRole('button', { name: /download all notes for offline/i }))
+      .toHaveTextContent('Available offline · all 5 notes')
+  })
+})
+
 function OpenedNote() {
   const loc = useLocation()
   return <div data-testid="opened">{loc.pathname + loc.search}</div>
@@ -215,6 +284,7 @@ describe('LearnerNotesList — a term\'s topic list (design A)', () => {
     notes = []
     progress = {}
     quizScores = new Map()
+    downloaded = new Set()
   })
 
   const termOne = () => [

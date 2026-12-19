@@ -32,3 +32,6 @@ export { resolveActiveTerm, calendarTermInputs } from './lib/learnerHomeCore'
 // same words, so the two screens cannot disagree.
 export { overallPercent } from './lib/zStudyHomeCore'
 export { subjectRowParts, orderSubjectsForHome } from './lib/subjectProgressCore'
+// Pure. The Notes hub's Pick a subject cards show each subject with the same
+// picture as Home's My subjects tiles.
+export { subjectPictureUrl } from './lib/subjectPictures'

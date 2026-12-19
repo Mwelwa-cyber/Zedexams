@@ -1,0 +1,72 @@
+// Run: npm run test:notes-subject-cards  (also via npm run test:all)
+//
+// The Notes hub's Pick a subject cards: each subject's colour, the real
+// "N/M completed" count, and the download card's line and ring.
+
+import assert from 'node:assert/strict'
+import { offlineSummary, subjectCardTone, subjectCompleted } from './subjectCards.js'
+
+let pass = 0
+function test(name, fn) {
+  try { fn(); pass += 1; console.log(`  ok  ${name}`) }
+  catch (err) { console.error(`  XX  ${name} — ${err.message}`); process.exitCode = 1 }
+}
+
+test('the four subjects in the owner\'s picture take its colours', () => {
+  assert.equal(subjectCardTone('english').name, 'purple')
+  assert.equal(subjectCardTone('mathematics').name, 'blue')
+  assert.equal(subjectCardTone('social-studies').name, 'amber')
+  assert.equal(subjectCardTone('science').name, 'green')
+  assert.match(subjectCardTone('science').tone, /^var\(--lhx-/)
+  assert.match(subjectCardTone('science').ink, /^var\(--lhx-/)
+})
+
+test('a subject with no colour of its own takes one by its place, never undefined', () => {
+  assert.equal(subjectCardTone('cinyanja', 0).name, 'purple')
+  assert.equal(subjectCardTone('cinyanja', 1).name, 'blue')
+  assert.equal(subjectCardTone('cinyanja', 7).name, 'blue')
+  assert.ok(subjectCardTone(undefined, -3).tone)
+})
+
+test('completed counts only real notes the learner finished', () => {
+  const rows = [
+    { id: 'a', downloadable: true },
+    { id: 'b', downloadable: true },
+    { id: 'c', downloadable: true },
+    { id: '__reader-demo__', downloadable: false },
+  ]
+  const progress = { a: { status: 'completed' }, b: { status: 'in-progress', percent: 90 } }
+  assert.deepEqual(subjectCompleted(rows, progress), { done: 1, total: 3, label: '1/3 completed' })
+  assert.deepEqual(subjectCompleted(rows, {}), { done: 0, total: 3, label: '0/3 completed' })
+})
+
+test('a subject with only the demo row has no completed pill', () => {
+  assert.equal(subjectCompleted([{ id: '__reader-demo__', downloadable: false }], {}), null)
+  assert.equal(subjectCompleted([], {}), null)
+  assert.equal(subjectCompleted(undefined), null)
+})
+
+test('the download card counts notes, never a made-up size', () => {
+  assert.deepEqual(offlineSummary({ saved: 0, total: 12 }), {
+    line: '12 notes · read them without data', fill: 0, busy: false, complete: false,
+  })
+  assert.equal(offlineSummary({ saved: 0, total: 1 }).line, '1 note · read them without data')
+  const some = offlineSummary({ saved: 3, total: 12 })
+  assert.equal(some.line, '3 of 12 notes saved on this device')
+  assert.equal(some.fill, 0.25)
+  const all = offlineSummary({ saved: 12, total: 12 })
+  assert.equal(all.line, 'Available offline · all 12 notes')
+  assert.equal(all.complete, true)
+  assert.equal(all.fill, 1)
+  for (const s of [offlineSummary({ saved: 0, total: 12 }), some, all]) assert.doesNotMatch(s.line, /MB|KB/)
+})
+
+test('while saving, the line and the ring follow the download', () => {
+  const s = offlineSummary({ saved: 0, total: 12, saving: { done: 3, total: 12 } })
+  assert.equal(s.line, 'Saving 3 of 12 notes…')
+  assert.equal(s.fill, 0.25)
+  assert.equal(s.busy, true)
+  assert.equal(offlineSummary({ saved: 12, total: 12, saving: 'done' }).complete, true)
+})
+
+console.log(`\nsubjectCards: ${pass} passed${process.exitCode ? ' (with failures)' : ''}`)
