@@ -253,8 +253,9 @@ describe('GamesHub', () => {
     // their menu, so the hub links 12 games directly and the menu once
     // (18 - 6 + 1). The six are still reachable — the Know Zambia test below
     // pins the card, and KnowZambiaMenu.spec.jsx pins all six play links.
-    expect(document.querySelectorAll('a.lhx-game')).toHaveLength(13)
-    expect(document.querySelectorAll('a.lhx-game[href^="/games/play/"]')).toHaveLength(12)
+    // Story Trail, the reading game, makes it 19 packs and 14 rows.
+    expect(document.querySelectorAll('a.lhx-game')).toHaveLength(14)
+    expect(document.querySelectorAll('a.lhx-game[href^="/games/play/"]')).toHaveLength(13)
     expect(document.querySelectorAll('a.lhx-game[href="/games/know-zambia"]')).toHaveLength(1)
 
     // …but a Grade 6 quiz is still not a Grade 7 learner's game. Widening
@@ -329,7 +330,7 @@ describe('GamesHub', () => {
     expect(groups).toEqual([
       {
         title: 'Words and spelling',
-        rows: ['Spelling', 'Word Power', 'Meaning Match', 'Punctuation Pro', 'Grammar & Meaning'],
+        rows: ['Spelling', 'Word Power', 'Meaning Match', 'Punctuation Pro', 'Story Trail', 'Grammar & Meaning'],
       },
       {
         title: 'Maths',
@@ -398,19 +399,19 @@ describe('GamesHub', () => {
 
     const words = screen.getByRole('heading', { name: 'Words and spelling' }).closest('.lhx-gh-group')
     // The header says how many games the group has. Map Quest is not one.
-    expect(within(words).getByText('5 games')).toBeInTheDocument()
+    expect(within(words).getByText('6 games')).toBeInTheDocument()
     const social = screen.getByRole('heading', { name: 'Social Studies' }).closest('.lhx-gh-group')
     expect(within(social).getByText('8 games')).toBeInTheDocument()
 
     const shown = (group) => [...group.querySelectorAll('.lhx-game')].filter((r) => !r.hidden).length
     expect(shown(words)).toBe(3)
     // Hidden rows stay in the page, so every game is still a link.
-    expect(words.querySelectorAll('.lhx-game')).toHaveLength(5)
+    expect(words.querySelectorAll('.lhx-game')).toHaveLength(6)
 
-    const more = within(words).getByRole('button', { name: 'Show all 5' })
+    const more = within(words).getByRole('button', { name: 'Show all 6' })
     expect(more).toHaveAttribute('aria-expanded', 'false')
     fireEvent.click(more)
-    expect(shown(words)).toBe(5)
+    expect(shown(words)).toBe(6)
     const fewer = within(words).getByRole('button', { name: 'Show fewer' })
     expect(fewer).toHaveAttribute('aria-expanded', 'true')
     // Opening one group leaves the others as they were.

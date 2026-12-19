@@ -1,0 +1,69 @@
+/*
+ * Story Trail — the reading screens. The map is the shared stage map
+ * (spelling.css); the question head, options, feedback and win screen are the
+ * shared game pieces (gamesProto.css). What is here is only what reading
+ * adds: the study tip, the text itself, and the text-beside-question layout.
+ *
+ * Every colour is a learner-theme token, so Night follows without overrides.
+ */
+
+.lhx .lhx-st-read { display: flex; flex-direction: column; gap: 16px; padding-bottom: 24px; }
+
+.lhx .lhx-st-tip {
+  padding: 14px 15px; border-radius: 16px;
+  background: var(--lhx-coral-soft); border: 2px solid var(--lhx-line);
+}
+.lhx .lhx-st-tip-lab {
+  display: block; font-size: 12px; font-weight: 900; letter-spacing: 0.4px; text-transform: uppercase;
+  color: var(--lhx-coral-soft-text);
+}
+.lhx .lhx-st-tip-text { margin: 6px 0 0; color: var(--lhx-ink); font-weight: 800; font-size: 15px; line-height: 1.45; }
+
+.lhx .lhx-st-text {
+  padding: 18px 16px; border-radius: 18px;
+  background: var(--lhx-card); color: var(--lhx-ink);
+  border: 2px solid var(--lhx-line); border-bottom-width: 4px;
+}
+.lhx .lhx-st-text-src { margin: 0 0 10px; color: var(--lhx-muted); font-weight: 800; font-size: 13px; }
+/* Reading size: a long exam text at a size a Grade 7 learner reads easily. */
+.lhx .lhx-st-para { margin: 0 0 12px; font-size: 16.5px; line-height: 1.65; font-weight: 600; }
+.lhx .lhx-st-para:last-child { margin-bottom: 0; }
+.lhx .lhx-st-text u,
+.lhx .lhx-st-q-text u,
+.lhx .lhx-st-q u { text-decoration-thickness: 2px; text-underline-offset: 3px; }
+.lhx .lhx-st-text strong { font-weight: 900; }
+
+.lhx .lhx-st-go { min-height: 52px; }
+.lhx .lhx-st-map-note { margin-top: 12px; }
+
+/* ── Questions ─────────────────────────────────────────────────── */
+
+.lhx .lhx-st-cols { display: flex; flex-direction: column; gap: 14px; padding-top: 16px; }
+
+.lhx .lhx-st-again {
+  width: 100%; min-height: 48px; padding: 10px 16px; border-radius: 14px;
+  background: var(--lhx-indigo-soft); color: var(--lhx-indigo-text);
+  font-weight: 900; font-size: 15px; text-align: left;
+}
+/* On a phone the text is behind "Read the text again". */
+.lhx .lhx-st-aside .lhx-st-text { display: none; margin-top: 10px; }
+.lhx .lhx-st-aside.is-open .lhx-st-text { display: block; }
+
+.lhx .lhx-st-q-text { margin: 0; color: var(--lhx-ink); font-weight: 800; font-size: 17px; line-height: 1.45; }
+.lhx .lhx-st-q-n {
+  display: block; margin-bottom: 4px;
+  color: var(--lhx-muted); font-size: 12.5px; font-weight: 900; letter-spacing: 0.4px; text-transform: uppercase;
+}
+.lhx .lhx-st-q-src { margin: 6px 0 0; color: var(--lhx-muted); font-weight: 700; font-size: 13px; }
+.lhx .lhx-st-q .lhx-pn-opts { padding-top: 14px; }
+.lhx .lhx-st-saved { margin: 8px 0 0; color: var(--lhx-muted); font-weight: 800; font-size: 14px; }
+
+/* Wide screens: the text stays beside the questions, as on a paper. */
+@media (min-width: 900px) {
+  .lhx .lhx-page.lhx-st-wide { max-width: 1120px; }
+  .lhx .lhx-st-cols { flex-direction: row; align-items: flex-start; gap: 22px; }
+  .lhx .lhx-st-aside { flex: 1 1 0; min-width: 0; position: sticky; top: 16px; max-height: calc(100vh - 32px); overflow-y: auto; }
+  .lhx .lhx-st-again { display: none; }
+  .lhx .lhx-st-aside .lhx-st-text { display: block; margin-top: 0; }
+  .lhx .lhx-st-q { flex: 1 1 0; min-width: 0; }
+}

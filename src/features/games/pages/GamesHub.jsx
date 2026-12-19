@@ -134,6 +134,7 @@ const TYPE_SKIN = {
   word_power:    { emoji: '📖', cls: 'g-sci' },
   punctuation:   { emoji: '✒️', cls: 'g-gold' },
   label_diagram: { emoji: '🏷️', cls: 'g-map' },
+  story_trail:   { emoji: '📚', cls: 'g-word' },
 }
 
 /** Local Number Path progress — the level it labels its meta line with. */

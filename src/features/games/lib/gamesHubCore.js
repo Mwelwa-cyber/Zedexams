@@ -302,6 +302,7 @@ const TYPE_GROUP = {
   word_power: 'words',
   memory_match: 'words',
   punctuation: 'words',
+  story_trail: 'words',
   number_target: 'maths',
   fraction_ladder: 'maths',
   map_place: 'social',

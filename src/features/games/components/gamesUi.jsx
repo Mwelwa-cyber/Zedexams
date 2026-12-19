@@ -131,6 +131,7 @@ export const GAME_TYPE_THEMES = {
   punctuation: { label: 'Punctuation', icon: CheckBadgeIcon },
   map_place: { label: 'Map', icon: MapIcon },
   fraction_ladder: { label: 'Fractions', icon: CalculatorIcon },
+  story_trail: { label: 'Reading', icon: BookOpenIcon },
 }
 
 const DEFAULT_TYPE_THEME = { label: 'Game', icon: PuzzlePieceIcon }

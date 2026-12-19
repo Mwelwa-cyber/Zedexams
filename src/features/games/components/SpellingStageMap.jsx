@@ -44,6 +44,8 @@ export default function SpellingStageMap({
   onPickTricky,
   onExit,
   synced = true,
+  // Story Trail draws its trail with this map too; Spelling passes neither.
+  title = 'Spelling',
 }) {
   const { chapters, currentStage, currentChapter, totalStars } = map
   const [openChapters, setOpenChapters] = useState(() => new Set(currentChapter ? [currentChapter.id] : []))
@@ -83,7 +85,7 @@ export default function SpellingStageMap({
     <div className="lhx-sp-map">
       <header className="lhx-sp-map-head">
         <LearnerBackButton label="Back to Games" onClick={onExit} />
-        <h1 className="lhx-sp-map-title">Spelling</h1>
+        <h1 className="lhx-sp-map-title">{title}</h1>
         <span className="lhx-sp-starchip" aria-label={`${totalStars} stars earned`}>⭐ {totalStars}</span>
       </header>
 
@@ -136,11 +138,11 @@ export default function SpellingStageMap({
                             type="button"
                             className="lhx-sp-circ is-special"
                             onClick={onPickTricky}
-                            aria-label={`Your tricky words — ${node.words} words you keep missing`}
+                            aria-label={node.ariaLabel || `Your tricky words — ${node.words} words you keep missing`}
                           >
-                            📌
+                            {node.icon || '📌'}
                           </button>
-                          <span className="lhx-sp-node-lab">Tricky words</span>
+                          <span className="lhx-sp-node-lab">{node.label || 'Tricky words'}</span>
                         </li>
                       )
                     }
