@@ -18,9 +18,7 @@
 import { useMemo, useState } from 'react'
 import SeoHelmet from '../../../shared/components/SeoHelmet'
 import { resolveAttendancePolicy } from '../../../utils/attendanceConstants'
-import { buildClassListView } from '../../../utils/classListCore'
-import ClassListTable from '../components/ClassListTable'
-import ClassListMobileList from '../components/ClassListMobileList'
+import ClassListWorkspace from '../components/ClassListWorkspace'
 import ImportReviewScreen from '../components/ImportReviewScreen'
 import {
   MarkAttendanceView,
@@ -72,69 +70,26 @@ function Viewport({ width, label, children }) {
   )
 }
 
-function ClassListPreview({ mobile }) {
-  const [selectedIds, setSelectedIds] = useState(() => new Set(['learner-3']))
-  const [sort, setSort] = useState('list_order')
-  const view = useMemo(
-    () => buildClassListView(PREVIEW_LEARNERS, { sort, page: 1, pageSize: mobile ? 12 : 25 }),
-    [sort, mobile],
-  )
-  const toggle = (id) => setSelectedIds((prev) => {
-    const next = new Set(prev)
-    if (next.has(id)) next.delete(id); else next.add(id)
-    return next
-  })
+/** Hands the real Class List its learners from the fixture, not Firestore. */
+function subscribePreviewRoster(_classId, onRows) {
+  onRows(PREVIEW_LEARNERS)
+  return () => {}
+}
 
-  const header = (
-    <header className="mb-3">
-      <h2 className="theme-text font-display font-black text-xl">Grade 4A</h2>
-      <p className="theme-text-muted text-sm">
-        2026 Academic Year · <span className="theme-text font-bold">{view.counts.active}</span> active learners
-      </p>
-      <p className="theme-text-muted text-sm">Class teacher: Mahenga Mwelwa</p>
-      <p className="text-emerald-800 text-xs font-black mt-1">
-        Synced with Class Register · Last synced: Today, 14:26
-      </p>
-      <p className="text-amber-800 text-xs font-bold mt-1">
-        {view.counts.duplicates} possible duplicate{view.counts.duplicates === 1 ? '' : 's'} ·
-        {' '}{view.counts.needsReview} needing review ·
-        {' '}{view.counts.missingInfo} missing information
-      </p>
-    </header>
-  )
-
-  if (mobile) {
-    return (
-      <div>
-        {header}
-        <ClassListMobileList
-          rows={view.rows}
-          rangeStart={view.rangeStart}
-          selecting
-          selectedIds={selectedIds}
-          onToggleSelect={toggle}
-          onOpenMenu={() => {}}
-        />
-      </div>
-    )
-  }
+/**
+ * The real ClassListWorkspace — toolbar, search, quick filters, table or phone
+ * cards — on fixture learners. The phone layout follows the browser's width
+ * (under 768px), the same as in the app, so judge screen 2 in a narrow window.
+ */
+function ClassListPreview() {
   return (
-    <div>
-      {header}
-      <ClassListTable
-        rows={view.rows}
-        rangeStart={view.rangeStart}
-        duplicateIds={view.duplicateIds}
-        selectedIds={selectedIds}
-        onToggleSelect={toggle}
-        onToggleAll={() => {}}
-        allSelected={false}
-        onEdit={() => {}}
-        onOpenMenu={() => {}}
-        sort={sort}
-        onSort={setSort}
-      />
-    </div>
+    <ClassListWorkspace
+      register={PREVIEW_REGISTER}
+      subscribe={subscribePreviewRoster}
+      onCapture={() => {}}
+      onImportFile={() => {}}
+      onPasteNames={() => {}}
+    />
   )
 }
 
@@ -178,7 +133,7 @@ export default function ClassListRegisterPreview() {
 
       {show('class-list-mobile') && (
         <Viewport width={390} label="2 · Class List — mobile">
-          <ClassListPreview mobile />
+          <ClassListPreview />
         </Viewport>
       )}
 

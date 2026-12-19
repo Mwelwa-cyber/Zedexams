@@ -21,7 +21,7 @@ import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { validateTermRegister } from '../../lib/registerValidationCore'
 import { markableDays } from '../../../../utils/attendanceCalendarResolver'
-import { learnerIsMissingInfo } from '../../../../utils/classListCore'
+import { learnerIsMissingRegisterDetails } from '../../../../utils/classListCore'
 import Button from '../../../../shared/components/Button'
 import ConfirmDialog from '../../../../shared/components/ConfirmDialog'
 import {
@@ -92,7 +92,7 @@ export default function RegisterValidationPanel({
   // blank, so a clean register still says what was looked at.
   const unmarkedDays = result.warnings.filter((w) => w.code === 'unmarked_learners').length
   const daysSoFar = checks.teachingDaysCompleted
-  const missingDetails = roster.filter(learnerIsMissingInfo)
+  const missingDetails = roster.filter(learnerIsMissingRegisterDetails)
   const classListPath = classId ? `/teacher/register/${classId}/class-list` : null
   const checklist = [
     daysSoFar === 0
