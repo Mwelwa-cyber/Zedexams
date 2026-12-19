@@ -86,6 +86,7 @@ import { liveCardCopy } from '../lib/duelLobbyCore'
 import { useDuelLobby } from '../hooks/useDuelLobby'
 import {
   buildCatalogue,
+  collectMapGames,
   dailyHeroCopy,
   gameMetaLine,
   gameStatusPill,
@@ -252,7 +253,12 @@ export default function GamesHub() {
   // bundled games, and whatever an admin has added since. They have an
   // engine (`PlayGame` renders `TimedQuizGame`) and learner search already
   // lists them, so the hub refusing to browse them was the odd one out.
-  const catalogue = useMemo(() => buildCatalogue({
+  //
+  // `collectMapGames` then folds the Know Zambia packs into ONE row that
+  // opens their menu page (/games/know-zambia). It runs on the finished
+  // catalogue, so the grade scope, live-or-seed and the deleted list have
+  // already decided which map games there are.
+  const catalogue = useMemo(() => collectMapGames(buildCatalogue({
     mechanics: CATALOGUE_MECHANICS,
     playableTypes: PLAYABLE_GAME_TYPES,
     games: state.games,
@@ -261,7 +267,7 @@ export default function GamesHub() {
     // back — hence `exclude`.
     seeded: getFallbackGames({ grade, exclude: state.deletedIds }),
     grade,
-  }), [state.games, state.deletedIds, grade])
+  })), [state.games, state.deletedIds, grade])
 
   // The catalogue grouped by subject. Map Quest has no engine yet, so it
   // joins Social Studies as a teaser row at the end of that group.
@@ -546,6 +552,9 @@ function GameGroup({ group, grade, bestByGame, open, onToggle }) {
       <div className="lhx-gh-list" id={listId}>
         {group.rows.map((entry, i) => {
           const hidden = !open && i >= GROUP_PREVIEW_ROWS
+          if (entry.collection) {
+            return <CollectionCard key={entry.key} entry={entry} group={group} hidden={hidden} />
+          }
           if (entry.game) {
             return (
               <GameCard
@@ -596,6 +605,31 @@ function GameGroup({ group, grade, bestByGame, open, onToggle }) {
         </button>
       )}
     </section>
+  )
+}
+
+/**
+ * One row that stands for several games and opens their menu — Know
+ * Zambia's six map games (`collectMapGames`). Built from the same parts as
+ * `GameCard` so the list keeps one row height.
+ *
+ * The meta line says how many games are behind the card, because that is
+ * the one thing this row knows that a game row does not. The pill is
+ * always Play: a best score belongs to one game, and this row is not one.
+ */
+function CollectionCard({ entry, group, hidden = false }) {
+  return (
+    <Link to={entry.collection.to} className="lhx-game" hidden={hidden}>
+      <span className={`lhx-game-icon ${group.cls}`} aria-hidden="true">{group.emoji}</span>
+      <span className="lhx-game-main">
+        <b>{entry.name}</b>
+        <span>{gameMetaLine(group.name, groupCountLabel(entry.collection.games.length))}</span>
+      </span>
+      <span className="lhx-game-end">
+        <span className="lhx-game-pill is-play">Play</span>
+        <span className="lhx-game-chev" aria-hidden="true">›</span>
+      </span>
+    </Link>
   )
 }
 
