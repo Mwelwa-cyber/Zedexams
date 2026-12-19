@@ -3,10 +3,11 @@
  * redesign step 4): the round starts on mount with the game doc's own
  * pairs (words left, meanings shuffled right and never self-solving),
  * tap word → tap meaning locks a match for 20 × combo, a wrong pairing
- * shakes and resets the combo, a cleared board deals the next, and
- * clearing the LAST board of the fixed set lands on the shared win
- * screen with the round saved through the KEPT backend plumbing
- * (saveScore via useGameFinish).
+ * shakes, resets the combo and says in words which pairing was wrong, a
+ * second miss on the same word SHOWS the right pair for no points, a
+ * cleared board deals the next, and clearing the LAST board of the fixed
+ * set lands on the shared win screen with the round saved through the
+ * KEPT backend plumbing (saveScore via useGameFinish).
  *
  * There is no countdown (PROMPT 7b), and the last test here is what
  * pins that: the round is ended by finishing the work, and the saved
@@ -71,6 +72,10 @@ function renderGame() {
 const wordsCol = () => screen.getByLabelText('Words')
 const meaningsCol = () => screen.getByLabelText('Meanings')
 
+// The line under the play area after a miss. Found by class, not by role:
+// the badge pop-up is a second, always-mounted status region on the page.
+const feedback = () => document.querySelector('.lhx-wp-feedback')
+
 function matchPair(word, meaning) {
   fireEvent.click(within(wordsCol()).getByRole('button', { name: word }))
   fireEvent.click(within(meaningsCol()).getByRole('button', { name: meaning }))
@@ -109,7 +114,7 @@ describe('MeaningMatchGame', () => {
     }
   })
 
-  it('a wrong pairing shakes both chips, resets the combo, and clears for a retry', async () => {
+  it('a wrong pairing shakes both chips, says which pairing was wrong, and keeps the word picked', async () => {
     vi.useFakeTimers()
     try {
       renderGame()
@@ -117,11 +122,114 @@ describe('MeaningMatchGame', () => {
       expect(screen.getByText('⭐ 0')).toBeInTheDocument()
       expect(within(wordsCol()).getByText('1/2').className).toContain('is-wrong')
       expect(within(meaningsCol()).getByText('25%').className).toContain('is-wrong')
+      // In words, not only a red shake — and how close the reveal is.
+      expect(feedback()).toHaveAttribute('role', 'status')
+      expect(feedback()).toHaveTextContent('Not this one.')
+      expect(feedback()).toHaveTextContent('1/2 does not go with “25%”. Try another one.')
+      expect(feedback()).toHaveTextContent('One more miss and you will see the right pair.')
       await act(async () => { vi.advanceTimersByTime(550) })
       expect(within(wordsCol()).getByText('1/2').className).not.toContain('is-wrong')
-      // The recovery still scores, at the restarted ×1 combo.
-      matchPair('1/2', '50%')
+      // Nothing is shown yet, and the line does not go away on a timer.
+      expect(document.querySelector('.is-shown')).toBeNull()
+      await act(async () => { vi.advanceTimersByTime(600_000) })
+      expect(feedback()).toHaveTextContent('Not this one.')
+      // The word is still picked, so the recovery is ONE tap — and it still
+      // scores, at the restarted ×1 combo.
+      expect(within(wordsCol()).getByRole('button', { name: '1/2' })).toHaveAttribute('aria-pressed', 'true')
+      fireEvent.click(within(meaningsCol()).getByRole('button', { name: '50%' }))
       expect(screen.getByText('⭐ 20')).toBeInTheDocument()
+      expect(feedback()).toBeNull()
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('the second miss on the same word shows the right pair in green and pays nothing', async () => {
+    vi.useFakeTimers()
+    try {
+      renderGame()
+      matchPair('1/2', '25%')
+      await act(async () => { vi.advanceTimersByTime(550) })
+      // The word is still picked; the same wrong meaning again is miss two.
+      fireEvent.click(within(meaningsCol()).getByRole('button', { name: '25%' }))
+      expect(within(meaningsCol()).getByText('25%').className).toContain('is-wrong')
+      await act(async () => { vi.advanceTimersByTime(550) })
+
+      // It used to shake for ever and never say what the word went with.
+      const word = within(wordsCol()).getByRole('button', { name: '1/2' })
+      const meaning = within(meaningsCol()).getByRole('button', { name: '50%' })
+      expect(word.className).toContain('is-matched')
+      expect(word.className).toContain('is-shown')
+      expect(meaning.className).toContain('is-shown')
+      expect(word).toBeDisabled()
+      expect(meaning).toBeDisabled()
+      expect(feedback()).toHaveTextContent('Here is the right pair.')
+      expect(feedback()).toHaveTextContent('1/2 goes with “50%”.')
+      expect(feedback()).toHaveTextContent('No points for this pair.')
+      // Shown, not earned: no points, combo back at ×1, but the set moves on.
+      expect(screen.getByText('⭐ 0')).toBeInTheDocument()
+      expect(screen.getByText(/Pair 2 of 8 · combo ×1/)).toBeInTheDocument()
+      // The wrongly tapped meaning belongs to the other word and stays in play.
+      expect(within(meaningsCol()).getByRole('button', { name: '25%' })).not.toBeDisabled()
+
+      // The line is there to be read: no timer takes it or the board away.
+      await act(async () => { vi.advanceTimersByTime(600_000) })
+      expect(feedback()).toHaveTextContent('1/2 goes with “50%”.')
+      expect(screen.queryByText('Meaning Match done!')).not.toBeInTheDocument()
+
+      // The other pair is still the learner's to match, and a shown pair
+      // counts towards clearing the board.
+      matchPair('1/4', '25%')
+      expect(screen.getByText('⭐ 20')).toBeInTheDocument()
+      expect(within(meaningsCol()).getByText('25%').className).not.toContain('is-shown')
+      await act(async () => { vi.advanceTimersByTime(550) })
+      expect(within(wordsCol()).getAllByRole('button').every((b) => !b.disabled)).toBe(true)
+      expect(document.querySelector('.is-shown')).toBeNull()
+      expect(feedback()).toBeNull()
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('misses are counted per word: one miss each on two words shows nothing', async () => {
+    vi.useFakeTimers()
+    try {
+      renderGame()
+      matchPair('1/2', '25%')
+      await act(async () => { vi.advanceTimersByTime(550) })
+      matchPair('1/4', '50%')
+      await act(async () => { vi.advanceTimersByTime(550) })
+      expect(document.querySelector('.is-shown')).toBeNull()
+      expect(feedback()).toHaveTextContent('1/4 does not go with “50%”. Try another one.')
+      expect(feedback()).toHaveTextContent('One more miss and you will see the right pair.')
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('a shown pair is saved as two wrong answers, never as a correct one', async () => {
+    vi.useFakeTimers()
+    try {
+      renderGame()
+      matchPair('1/2', '25%')
+      await act(async () => { vi.advanceTimersByTime(550) })
+      fireEvent.click(within(meaningsCol()).getByRole('button', { name: '25%' }))
+      await act(async () => { vi.advanceTimersByTime(550) })
+      matchPair('1/4', '25%')
+      await act(async () => { vi.advanceTimersByTime(550) })
+      for (let board = 1; board < ROUND_BOARDS; board += 1) {
+        matchPair('1/2', '50%')
+        matchPair('1/4', '25%')
+        await act(async () => { vi.advanceTimersByTime(550) })
+      }
+      expect(screen.getByText('Meaning Match done!')).toBeInTheDocument()
+      expect(screen.getByText(/You matched 7 pairs/)).toBeInTheDocument()
+      expect(saveScore).toHaveBeenCalledTimes(1)
+      expect(saveScore.mock.calls[0][0]).toMatchObject({
+        // Seven matched pairs at 20 × combo, combo climbing 1…7 after the
+        // two misses reset it. The shown pair pays nothing.
+        game: GAME, score: 560, correct: 7, wrong: 2, bestStreak: 7,
+      })
     } finally {
       vi.useRealTimers()
     }

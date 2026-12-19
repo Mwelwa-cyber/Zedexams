@@ -6,9 +6,16 @@
  * A fixed set of `ROUND_ITEMS` sentences under the indigo game head:
  * each item deals two or three versions of the same sentence, shuffled,
  * with only one punctuated correctly. Tapping the right one locks it
- * green, pays 20 × combo and deals the next after a beat; a wrong tap
- * shakes red, resets the combo and leaves the item live for another try.
- * The last sentence lands on the shared win screen (140/60 stars).
+ * green, pays 20 × combo and deals the next after a beat. A wrong tap
+ * marks that sentence red, resets the combo, SHOWS the correct sentence
+ * in green and waits for the learner to move on — the item is over and
+ * pays nothing. The last sentence lands on the shared win screen
+ * (140/60 stars).
+ *
+ * A wrong tap used to shake and leave the item live for another try,
+ * which never told the learner which version was right: with two or
+ * three options they could only tap through them. Seeing the correct
+ * sentence, for as long as they want to read it, is the teaching step.
  *
  * There is no countdown (PROMPT 7b). Spotting a missing comma is a
  * reading skill, not a reflex, and the clock used to end the round on
@@ -46,10 +53,13 @@ function PlayScreen({ game, onExit, onEnd }) {
   const queueRef = useRef([])
   const [item, setItem] = useState(null)     // { prompt, options, answer }
   const [options, setOptions] = useState([])
-  const [picked, setPicked] = useState(null) // { text, verdict: 'ok' | 'no' }
+  // { text, verdict: 'ok' | 'no' } — set once per item; either verdict locks it.
+  const [picked, setPicked] = useState(null)
   const [score, setScore] = useState(0)
 
-  const round = useRef({ combo: 1, peakCombo: 1, solved: 0, misses: 0 })
+  // `answered` counts items finished either way and is what ends the round;
+  // `solved` counts only the ones answered correctly.
+  const round = useRef({ combo: 1, peakCombo: 1, answered: 0, solved: 0, misses: 0 })
   const startedAtRef = useRef(Date.now())
   const timeouts = useRef([])
   const later = (fn, ms) => { timeouts.current.push(setTimeout(fn, ms)) }
@@ -88,8 +98,11 @@ function PlayScreen({ game, onExit, onEnd }) {
     })
   }
 
+  const isLast = () => round.current.answered >= ROUND_ITEMS
+
   const pick = (text) => {
-    if (endedRef.current || !item || picked?.verdict === 'ok') return
+    if (endedRef.current || !item || picked) return
+    round.current.answered += 1
     if (text === item.answer) {
       const comboNow = round.current.combo
       const gained = pickGain(comboNow)
@@ -101,44 +114,74 @@ function PlayScreen({ game, onExit, onEnd }) {
       setPicked({ text, verdict: 'ok' })
       // The score is read here, synchronously — `setScore` above is async and
       // the end-of-round callback must not close over a stale value.
-      if (round.current.solved >= ROUND_ITEMS) later(() => endRound(score + gained), 500)
+      if (isLast()) later(() => endRound(score + gained), 500)
       else later(nextItem, 500)
     } else {
       round.current.misses += 1
       round.current.combo = 1
       playWrong()
+      // No timer follows a wrong answer: the correct sentence stays on screen
+      // until the learner chooses to move on.
       setPicked({ text, verdict: 'no' })
-      later(() => setPicked((p) => (p?.verdict === 'no' ? null : p)), 450)
     }
+  }
+
+  const moveOn = () => {
+    if (endedRef.current || picked?.verdict !== 'no') return
+    if (isLast()) endRound(score)
+    else nextItem()
   }
 
   if (!item) return null
 
+  const missed = picked?.verdict === 'no'
+  const optionState = (text) => {
+    if (!picked) return ''
+    if (text === item.answer) return 'is-ok'
+    return text === picked.text ? 'is-no' : ''
+  }
+
   return (
     <>
       <div className="lhx-nt-head">
-        <GameTopBar onExit={onExit} done={round.current.solved} total={ROUND_ITEMS} score={score} />
+        <GameTopBar onExit={onExit} done={round.current.answered} total={ROUND_ITEMS} score={score} />
         <div className="lhx-nt-goal">
           <div className="lhx-nt-goal-lab">TAP THE CORRECTLY PUNCTUATED SENTENCE</div>
           {item.prompt && <div className="lhx-wb-clue">{item.prompt}</div>}
         </div>
         <div className="lhx-nt-best">
-          Sentence {Math.min(ROUND_ITEMS, round.current.solved + 1)} of {ROUND_ITEMS} · combo ×{round.current.combo}
+          Sentence {Math.min(ROUND_ITEMS, round.current.answered + (picked ? 0 : 1))} of {ROUND_ITEMS} · combo ×{round.current.combo}
         </div>
       </div>
 
       <div className="lhx-pn-opts">
-        {options.map((text) => (
-          <button
-            key={text}
-            type="button"
-            className={`lhx-pn-opt ${picked?.text === text ? (picked.verdict === 'ok' ? 'is-ok' : 'is-no') : ''}`}
-            onClick={() => pick(text)}
-          >
-            {text}
-          </button>
-        ))}
+        {options.map((text) => {
+          const state = optionState(text)
+          // Words, not colour alone, say which sentence is which.
+          const tag = !missed ? '' : state === 'is-ok' ? 'Right answer' : state === 'is-no' ? 'Your answer' : ''
+          return (
+            <button
+              key={text}
+              type="button"
+              className={`lhx-pn-opt ${state}`}
+              onClick={() => pick(text)}
+            >
+              {text}
+              {tag && <>{' '}<span className="lhx-pn-tag">{tag}</span></>}
+            </button>
+          )
+        })}
       </div>
+
+      {missed && (
+        <div className="lhx-wp-feedback is-no" role="status">
+          <div className="lhx-wp-verdict">Not quite.</div>
+          <p className="lhx-wp-meaning">The right sentence is: {item.answer}</p>
+          <button type="button" className="lhx-wp-next" onClick={moveOn}>
+            {isLast() ? 'See my score' : 'Next sentence'}
+          </button>
+        </div>
+      )}
     </>
   )
 }

@@ -7,8 +7,11 @@
  * SET of `ROUND_BOARDS` boards of up to four pairs — words down the left,
  * their meanings shuffled down the right. Tap a word, tap a meaning:
  * right pays 20 × combo and locks the pair green, wrong shakes both red
- * and resets the combo. Clearing a board deals the next from a recycling
- * shuffled pool; clearing the last one ends the round.
+ * and resets the combo. After `MISSES_BEFORE_REVEAL` wrong tries on the
+ * same word the game SHOWS its meaning — the pair locks green and pays
+ * nothing — so a learner who does not know a word is told it rather than
+ * left to tap through the column. Clearing a board deals the next from a
+ * recycling shuffled pool; clearing the last one ends the round.
  *
  * The prototype ran this on a 60-second countdown. PROMPT 7b deleted it:
  * matching a word to its meaning is not a speed skill, and the clock
@@ -26,6 +29,23 @@
 /** Boards in one round — the fixed set that replaced the countdown. */
 export const ROUND_BOARDS = 4
 export const BOARD_PAIRS = 4
+
+/**
+ * Wrong tries on one word before the game shows its meaning. One miss is
+ * a slip and the learner gets another go; a second says they do not know
+ * the word, and guessing on teaches nothing.
+ */
+export const MISSES_BEFORE_REVEAL = 2
+
+/** Whether a word with this many wrong tries has its meaning shown. */
+export function shouldReveal(missesOnWord) {
+  return Math.floor(Number(missesOnWord) || 0) >= MISSES_BEFORE_REVEAL
+}
+
+/** Wrong tries a word still has before its meaning is shown (never below 0). */
+export function missesLeft(missesOnWord) {
+  return Math.max(0, MISSES_BEFORE_REVEAL - Math.max(0, Math.floor(Number(missesOnWord) || 0)))
+}
 
 /** Pairs in a full round, for the progress bar's denominator. */
 export function roundPairs(pairCount = BOARD_PAIRS) {
@@ -118,7 +138,8 @@ export function starsForScore(score) {
 
 /**
  * Map a finished round onto the shared `useGameFinish` result shape —
- * matched pairs count as correct answers, wrong taps as wrong ones,
+ * matched pairs count as correct answers, wrong taps as wrong ones (a
+ * pair the game had to show is not a correct answer),
  * and the peak combo is the round's best streak. `timeSpent` is the
  * learner's actual elapsed seconds — a record, never a score.
  */

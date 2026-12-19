@@ -674,6 +674,10 @@
   border-color: #ef6a6f; background: #fdeaea; color: var(--lhx-red);
   animation: lhx-wb-shake 0.3s;
 }
+/* A pair the game had to show: green like a match, with a dashed edge so
+   it does not pass for one the learner found. */
+.lhx-mm-chip.is-shown { border-style: dashed; }
+.lhx-mm-hint { margin: 8px 0 0; color: var(--lhx-muted); font-weight: 700; font-size: 13.5px; line-height: 1.4; }
 
 /* ── Punctuation Pro: tap the correct sentence ─────────────────── */
 
@@ -691,6 +695,10 @@
 .lhx-pn-opt.is-no {
   background: #fdeaea; border-color: #ef6a6f; color: var(--lhx-red);
   animation: lhx-wb-shake 0.3s;
+}
+.lhx-pn-tag {
+  display: block; margin-top: 6px;
+  font-size: 12px; font-weight: 900; letter-spacing: 0.4px; text-transform: uppercase;
 }
 
 /* ── Word Power: one word, three meanings, then the word in a sentence ── */
