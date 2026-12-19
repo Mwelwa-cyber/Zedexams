@@ -25,7 +25,12 @@ let mockDash
 vi.mock('../../learnerHome', async () => {
   const actual = await vi.importActual('../../learnerHome/components/LearnerPrimitives')
   const icon = await vi.importActual('../../learnerHome/components/LearnerIcon')
+  const zs = await vi.importActual('../../learnerHome/lib/zStudyHomeCore')
+  const sp = await vi.importActual('../../learnerHome/lib/subjectProgressCore')
   return {
+    overallPercent: zs.overallPercent,
+    subjectRowParts: sp.subjectRowParts,
+    orderSubjectsForHome: sp.orderSubjectsForHome,
     useLearnerDashboard: () => mockDash,
     LearnerIcon: icon.default,
     subjectIconName: icon.subjectIconName,
@@ -114,26 +119,82 @@ beforeEach(() => {
 })
 
 describe('MyProgressPage', () => {
-  it('shows readiness as the mean of the subject rows beneath it', () => {
+  // The Z-Study My progress page reads `data.progress` (finished things,
+  // scores, strong topics, best streak) on top of the dashboard's own data.
+  const at = (iso) => new Date(iso).getTime()
+  const withProgress = (extra = {}) => ({
+    ...base,
+    subjects: [
+      { id: 'science', label: 'Integrated Science', percent: 60, started: true, done: 6, total: 10, state: 'in-progress' },
+      { id: 'english', label: 'English', percent: 50, started: true, done: 5, total: 10, state: 'in-progress' },
+    ],
+    studyDaysThisWeek: 2,
+    progress: {
+      // 2026-05-14 is a Thursday. Two things on Monday, one today.
+      finishedMarks: [
+        { kind: 'quiz', at: at('2026-05-11T10:00:00') },
+        { kind: 'note', at: at('2026-05-11T11:00:00') },
+        { kind: 'paper', at: Date.now() - HOUR },
+        { kind: 'quiz', at: at('2026-05-04T10:00:00') }, // last week: not counted
+      ],
+      scoreMarks: [
+        { kind: 'quiz', at: at('2026-04-07T10:00:00'), pct: 50 },
+        { kind: 'quiz', at: at('2026-05-12T10:00:00'), pct: 70 },
+        { kind: 'quiz', at: at('2026-05-13T10:00:00'), pct: 80 },
+        { kind: 'paper', at: at('2026-05-13T10:00:00'), pct: 40 },
+      ],
+      strongTopics: [{ subject: 'english', subjectLabel: 'English', topic: 'Spelling and dictation', percent: 90 }],
+      bestStreak: 15,
+    },
+    ...extra,
+  })
+
+  it('states Overall as done of total across subjects, the same number Home shows', () => {
+    mockDash.data = withProgress()
     mount(<MyProgressPage />, '/progress')
-    // (62 + 48) / 2
+    // (6 + 5) / (10 + 10)
     expect(screen.getByText('55%')).toBeInTheDocument()
+    expect(screen.getByText('Grade 7 · Term 2')).toBeInTheDocument()
   })
 
   it('never claims minutes, because the app records no time', () => {
-    // The prototype says "3h 20m this week" and captions the chart
-    // "Minutes learned each day". There is no session timer anywhere in
-    // this app, so both would be invented numbers shown to a child.
+    mockDash.data = withProgress()
     mount(<MyProgressPage />, '/progress')
     expect(screen.queryByText(/\d+\s*h\s*\d+\s*m/i)).toBeNull()
     expect(screen.queryByText(/minutes/i)).toBeNull()
-    expect(screen.getByText(/finished each day/i)).toBeInTheDocument()
   })
 
-  it('reports the streak and what was actually finished this week', () => {
+  it('shows the streak, the best streak and what was finished this week', () => {
+    mockDash.data = withProgress()
     mount(<MyProgressPage />, '/progress')
-    expect(screen.getByText(/12-day streak/)).toBeInTheDocument()
-    expect(screen.getByText(/2 finished this week/)).toBeInTheDocument()
+    expect(screen.getByText('12 days')).toBeInTheDocument()
+    expect(screen.getByText('Best: 15 days')).toBeInTheDocument()
+    const finished = screen.getByText('Finished this week').closest('.zs-prog-tile')
+    expect(within(finished).getByText('3')).toBeInTheDocument()
+    expect(screen.getByText(/Studied 2 of 7 days/)).toBeInTheDocument()
+    expect(screen.getByLabelText('Mon, 2 finished')).toBeInTheDocument()
+    expect(screen.getByLabelText('Today, 1 finished')).toBeInTheDocument()
+    expect(screen.getByLabelText('Fri, still to come')).toBeInTheDocument()
+  })
+
+  it('charts weekly average scores and switches to past papers', () => {
+    mockDash.data = withProgress()
+    mount(<MyProgressPage />, '/progress')
+    expect(screen.getByText(/Up from 50% in the week of 6 Apr/)).toBeInTheDocument()
+    const chart = document.querySelector('.zs-prog-chart')
+    expect(within(chart).getByText('75%')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Past papers' }))
+    expect(screen.getByRole('button', { name: 'Past papers' })).toHaveAttribute('aria-pressed', 'true')
+    expect(within(document.querySelector('.zs-prog-chart')).getByText('40%')).toBeInTheDocument()
+    expect(screen.getByText(/This week's average is 40%/)).toBeInTheDocument()
+  })
+
+  it('draws an empty week as a gap, never 0%', () => {
+    mockDash.data = withProgress()
+    mount(<MyProgressPage />, '/progress')
+    const chart = document.querySelector('.zs-prog-chart')
+    expect(within(chart).queryByText('0%')).toBeNull()
+    expect(within(chart).getAllByText('–').length).toBeGreaterThan(0)
   })
 
   it('says so instead of printing 0% when nothing has been started', () => {
@@ -141,20 +202,44 @@ describe('MyProgressPage', () => {
     mount(<MyProgressPage />, '/progress')
     expect(screen.queryByText('0%')).toBeNull()
     expect(screen.getByText('—')).toBeInTheDocument()
-    expect(screen.getByText(/fills in as you go/i)).toBeInTheDocument()
+    expect(screen.getByText(/Fills in as you finish topics/)).toBeInTheDocument()
+    expect(screen.getByText(/Finish a quiz and your score shows here/)).toBeInTheDocument()
   })
 
-  it('offers the plan button when there is something to practise', () => {
+  it('lists the weakest topics with a Practise button that opens real material', () => {
+    mockDash.data = withProgress()
     mount(<MyProgressPage />, '/progress')
-    expect(screen.getByRole('button', { name: /Practise these/ })).toBeInTheDocument()
+    expect(screen.getByText('20%')).toBeInTheDocument()
+    // Nothing published on Fractions: it opens the subject, never the quiz library.
+    fireEvent.click(screen.getByRole('button', { name: 'Open subject: Fractions' }))
+    expect(screen.queryByText('QUIZZES ROUTE')).toBeNull()
+    expect(screen.getByText('SUBJECT /subjects/mathematics')).toBeInTheDocument()
   })
 
-  it('withholds the plan button when there is not', () => {
-    // A plan button that opens an empty plan is a dead end.
-    mockDash.data = { ...base, weakTopics: [] }
+  it('links to the study plan only when there is something to practise', () => {
+    mockDash.data = withProgress()
+    const { unmount } = mount(<MyProgressPage />, '/progress')
+    expect(screen.getByRole('link', { name: /See my study plan/ })).toBeInTheDocument()
+    unmount()
+    mockDash.data = withProgress({ weakTopics: [] })
     mount(<MyProgressPage />, '/progress')
-    expect(screen.queryByRole('button', { name: /Practise these/ })).toBeNull()
+    expect(screen.queryByRole('link', { name: /See my study plan/ })).toBeNull()
     expect(screen.getByText(/Nothing flagged yet/)).toBeInTheDocument()
+  })
+
+  it('names the topics the learner is strong in', () => {
+    mockDash.data = withProgress()
+    mount(<MyProgressPage />, '/progress')
+    const strong = screen.getByRole('heading', { name: 'You’re strong in' }).closest('section')
+    expect(within(strong).getByText('Spelling and dictation')).toBeInTheDocument()
+    expect(within(strong).getByText('90%')).toBeInTheDocument()
+  })
+
+  it('leaves goals out: the app stores none yet', () => {
+    mockDash.data = withProgress()
+    mount(<MyProgressPage />, '/progress')
+    expect(screen.queryByText(/My goals/)).toBeNull()
+    expect(screen.queryByText(/Add a goal/)).toBeNull()
   })
 })
 

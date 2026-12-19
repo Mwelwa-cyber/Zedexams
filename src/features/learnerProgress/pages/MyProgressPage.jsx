@@ -1,60 +1,301 @@
 /**
- * MyProgressPage — the prototype's My Progress screen, reached from
- * Profile: exam-readiness ring, this week's activity, subject mastery,
- * topics to improve, and the CTA into the Study Plan.
+ * MyProgressPage — the Z-Study "My progress" screen (2026-12), built from the
+ * owner's Z-Study mockup ("ProgressMain" on a computer, "ProgressPhone" on a
+ * phone, both in light and Night). Progress is a learner tab.
  *
- * WHAT THE PROTOTYPE HAS AND THIS DOES NOT, and why: it shows
- * "3h 20m this week" and captions the chart "Minutes learned each day".
- * The app records no time — there is no session timer and no duration on
- * any result or note-progress document — so those would be invented
- * numbers shown to a child as fact. The chart plots what IS recorded,
- * how many things they finished each day, and is captioned as that. If
- * time tracking is added later, the caption is the only thing that has
- * to change.
+ * Every number on it is one the app records:
+ *   • Overall — the same done-of-total percentage Home's subject list states
+ *     (`overallPercent`), so the two screens cannot disagree.
+ *   • Study streak and Best — the learner's stats document.
+ *   • Finished this week and the Mon–Sun strip — finished quizzes, papers and
+ *     notes (a note only opened is not finished), Lusaka days, ISO week.
+ *   • "Studied N of 7 days" — the same count Home's greeting card shows.
+ *   • My scores — each week's average quiz or past-paper score, last 6 weeks.
+ *     An empty week is a gap, never 0%.
+ *   • Topics to work on / You're strong in — topic scores from quiz results.
+ *
+ * WHAT THE MOCKUP HAS AND THIS DOES NOT: "My goals" (a target per topic) —
+ * the app stores no goals yet, so the card is left out rather than shown
+ * empty or with sample goals. No minutes or hours either: the app records no
+ * time, so a time figure would be an invented number shown to a child.
  */
-import { useMemo } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useMemo, useState } from 'react'
+import { Link, useNavigate } from 'react-router-dom'
 import '../../../shared/styles/learnerTheme.css'
 import '../progress.css'
+import '../zStudyProgress.css'
 import {
   useLearnerDashboard, LearnerIcon, subjectIconName,
   EmptyState, ErrorState, SectionSkeleton,
+  overallPercent, subjectRowParts, orderSubjectsForHome,
 } from '../../learnerHome'
 import SeoHelmet from '../../../shared/components/SeoHelmet'
 import ShareWithParent from '../../../shared/components/ShareWithParent'
 import { buildWeekMessage } from '../../../shared/utils/parentShare'
 import { termLabelShort } from '../../../utils/learnerCalendar'
-import { examReadiness, weeklyActivity } from '../lib/progressCore'
-import { useGoUp } from '../../../shared/hooks/useGoBack.js'
-import LearnerBackButton from '../../../shared/components/LearnerBackButton'
+import {
+  finishedThisWeek, weeklyScoreAverages, practiceDestination,
+} from '../lib/progressCore'
+
+/** What a weak topic is called on screen: the untagged bucket is "Mixed questions". */
+function topicName(t) {
+  if (t?.practice?.untagged) return 'Mixed questions'
+  return t?.practice?.displayTopic || t?.topic || ''
+}
+
+const pct = (n) => `${Math.round(Number(n) || 0)}%`
+
+/** One line under the score chart: how this week compares with the first week shown. */
+function scoreNote(bars, quiz) {
+  const withAvg = bars.filter((b) => b.avg != null)
+  const noun = quiz ? 'quiz' : 'past paper'
+  if (withAvg.length === 0) return `Finish a ${noun} and your score shows here.`
+  const last = bars[bars.length - 1]
+  if (last.avg == null) return `No ${noun} finished this week yet.`
+  const first = withAvg[0]
+  if (first === last) return `This week's average is ${last.avg}%.`
+  if (last.avg > first.avg) return `Up from ${first.avg}% in the week of ${first.label}.`
+  if (last.avg < first.avg) return `Down from ${first.avg}% in the week of ${first.label}.`
+  return `The same as the week of ${first.label}.`
+}
+
+function SummaryTiles({ overall, term, streak, best, finished }) {
+  return (
+    <section className="zs-prog-tiles" aria-label="Summary">
+      <div className="zs-prog-tile is-orange">
+        <div className="zs-prog-tile-k">Overall</div>
+        <div className="zs-prog-tile-v">{overall == null ? '—' : `${overall}%`}</div>
+        <div className="zs-prog-tile-s">
+          {overall == null
+            ? 'Fills in as you finish topics'
+            : `of ${term ? `${term} ` : ''}topics, all subjects`}
+        </div>
+      </div>
+      <div className="zs-prog-tile is-amber">
+        <div className="zs-prog-tile-k">Study streak</div>
+        <div className="zs-prog-tile-v">{streak} {streak === 1 ? 'day' : 'days'}</div>
+        {best > 0 && <div className="zs-prog-tile-s">Best: {best} {best === 1 ? 'day' : 'days'}</div>}
+      </div>
+      <div className="zs-prog-tile is-green">
+        <div className="zs-prog-tile-k">Finished this week</div>
+        <div className="zs-prog-tile-v">{finished}</div>
+        <div className="zs-prog-tile-s">quizzes, notes and papers</div>
+      </div>
+    </section>
+  )
+}
+
+function SubjectsCard({ subjects, term }) {
+  const navigate = useNavigate()
+  return (
+    <section className="zs-prog-card zs-prog-subjects" aria-labelledby="zs-prog-subjects-title">
+      <div className="zs-prog-head">
+        <h2 id="zs-prog-subjects-title" className="zs-prog-title">My subjects</h2>
+        <span className="zs-prog-cap">Tap a subject to see its topics</span>
+      </div>
+      {subjects.length === 0 ? (
+        <EmptyState icon="learn">Your subjects will appear here once your grade is set.</EmptyState>
+      ) : (
+        <ul className="zs-prog-subject-grid">
+          {orderSubjectsForHome(subjects).map((s) => {
+            const { line, status } = subjectRowParts({ term, summary: s })
+            const counted = !status && s.percent != null && Number(s.total) > 0
+            return (
+              <li key={s.id}>
+                <button
+                  type="button"
+                  className="zs-prog-subject lhx-press"
+                  onClick={() => navigate(`/subjects/${s.id}`)}
+                >
+                  <span className="zs-prog-subject-ic" aria-hidden="true">
+                    <LearnerIcon name={subjectIconName(s.id)} size={20} />
+                  </span>
+                  <span className="zs-prog-subject-txt">
+                    <span className="zs-prog-subject-name">{s.label}</span>
+                    <span className="zs-prog-subject-line">{status || line}</span>
+                    {counted && (
+                      <span className="zs-prog-bar" aria-hidden="true">
+                        <i style={{ width: `${Math.max(0, Math.min(100, s.percent))}%` }} />
+                      </span>
+                    )}
+                  </span>
+                  <span className="zs-prog-subject-pct">{counted ? `${s.percent}%` : ''}</span>
+                </button>
+              </li>
+            )
+          })}
+        </ul>
+      )}
+    </section>
+  )
+}
+
+function ScoresCard({ scoreMarks }) {
+  const [mode, setMode] = useState('quiz')
+  const quiz = mode === 'quiz'
+  const bars = useMemo(() => weeklyScoreAverages(scoreMarks, mode), [scoreMarks, mode])
+  const note = scoreNote(bars, quiz)
+  const summary = bars
+    .map((b) => `${b.label}: ${b.avg == null ? 'none' : `${b.avg}%`}`)
+    .join(', ')
+  return (
+    <section className="zs-prog-card zs-prog-scores" aria-labelledby="zs-prog-scores-title">
+      <div className="zs-prog-head">
+        <h2 id="zs-prog-scores-title" className="zs-prog-title">My scores</h2>
+        <div className="zs-prog-toggle" role="group" aria-label="Which scores">
+          <button type="button" aria-pressed={quiz} onClick={() => setMode('quiz')}>Quizzes</button>
+          <button type="button" aria-pressed={!quiz} onClick={() => setMode('paper')}>Past papers</button>
+        </div>
+      </div>
+      <p className="zs-prog-cap">Average score each week · {note}</p>
+      <ol
+        className={`zs-prog-chart${quiz ? '' : ' is-paper'}`}
+        aria-label={`${quiz ? 'Quiz' : 'Past paper'} average score each week for the last 6 weeks. ${summary}.`}
+      >
+        {bars.map((b, i) => {
+          const now = i === bars.length - 1
+          return (
+            <li key={b.start} className={`zs-prog-col${now ? ' is-now' : ''}`} aria-hidden="true">
+              <span className="zs-prog-col-v">{b.avg == null ? '–' : `${b.avg}%`}</span>
+              <span className="zs-prog-col-track">
+                {b.avg != null && <i style={{ height: `${Math.max(4, b.avg)}%` }} />}
+              </span>
+              <span className="zs-prog-col-l">{now ? 'This week' : b.label}</span>
+            </li>
+          )
+        })}
+      </ol>
+    </section>
+  )
+}
+
+function WeekCard({ week, studiedDays, parentMessage }) {
+  return (
+    <section className="zs-prog-card zs-prog-week" aria-labelledby="zs-prog-week-title">
+      <div className="zs-prog-head">
+        <h2 id="zs-prog-week-title" className="zs-prog-title">This week</h2>
+      </div>
+      <p className="zs-prog-cap">
+        Studied {studiedDays} of 7 days · number = things finished
+      </p>
+      <ol className="zs-prog-days">
+        {week.map((d) => {
+          const cls = d.future ? ' is-future' : d.isToday ? ' is-today' : d.count > 0 ? ' is-done' : ''
+          const said = d.future
+            ? `${d.label}, still to come`
+            : `${d.isToday ? 'Today' : d.label}, ${d.count} finished`
+          return (
+            <li key={d.key} className={`zs-prog-day${cls}`} aria-label={said}>
+              <span className="zs-prog-day-l" aria-hidden="true">{d.isToday ? 'Today' : d.label}</span>
+              <span className="zs-prog-day-n" aria-hidden="true">{d.future ? '·' : d.count}</span>
+            </li>
+          )
+        })}
+      </ol>
+      <div className="zs-prog-share">
+        <ShareWithParent message={parentMessage} label="Send this week to my parent" />
+      </div>
+    </section>
+  )
+}
+
+function TopicsCard({ weakTopics }) {
+  const navigate = useNavigate()
+  const rows = weakTopics.slice(0, 3)
+  return (
+    <section className="zs-prog-card zs-prog-weak" aria-labelledby="zs-prog-weak-title">
+      <div className="zs-prog-head">
+        <h2 id="zs-prog-weak-title" className="zs-prog-title">Topics to work on</h2>
+      </div>
+      {rows.length === 0 ? (
+        <p className="zs-prog-empty">
+          Nothing flagged yet. Finish a few quizzes and the topics worth revising will show up here.
+        </p>
+      ) : (
+        <>
+          <p className="zs-prog-cap">Your lowest quiz scores. A little practice here helps most.</p>
+          <ul className="zs-prog-topics">
+            {rows.map((t) => {
+              const dest = practiceDestination(t)
+              return (
+                <li key={`${t.subject}|${t.topic}`} className="zs-prog-topic">
+                  <span className="zs-prog-topic-txt">
+                    <span className="zs-prog-topic-name">{topicName(t)}</span>
+                    <span className="zs-prog-topic-sub">{t.subjectLabel}</span>
+                  </span>
+                  <span className="zs-prog-topic-pct is-low">{pct(t.percent)}</span>
+                  {dest.path && (
+                    <button
+                      type="button"
+                      className="zs-prog-practise"
+                      onClick={() => navigate(dest.path)}
+                      aria-label={`${dest.action}: ${topicName(t)}`}
+                    >
+                      {dest.action}
+                    </button>
+                  )}
+                </li>
+              )
+            })}
+          </ul>
+          <Link to="/study-plan" className="zs-prog-link">See my study plan ›</Link>
+        </>
+      )}
+    </section>
+  )
+}
+
+function StrongCard({ strongTopics }) {
+  return (
+    <section className="zs-prog-card zs-prog-strong" aria-labelledby="zs-prog-strong-title">
+      <div className="zs-prog-head">
+        <h2 id="zs-prog-strong-title" className="zs-prog-title">You’re strong in</h2>
+      </div>
+      {strongTopics.length === 0 ? (
+        <p className="zs-prog-empty">Score 80% or more on a topic and it shows here.</p>
+      ) : (
+        <>
+          <p className="zs-prog-cap">Your best quiz scores. Practise now and then to keep them.</p>
+          <ul className="zs-prog-topics">
+            {strongTopics.map((t) => (
+              <li key={`${t.subject}|${t.topic}`} className="zs-prog-topic">
+                <span className="zs-prog-topic-txt">
+                  <span className="zs-prog-topic-name">{t.topic}</span>
+                  <span className="zs-prog-topic-sub">{t.subjectLabel}</span>
+                </span>
+                <span className="zs-prog-topic-pct is-high">{pct(t.percent)}</span>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+    </section>
+  )
+}
 
 export default function MyProgressPage() {
-  const navigate = useNavigate()
-  const goUp = useGoUp('/profile')
-  const { loading, error, data, refresh } = useLearnerDashboard({ extras: true })
+  const { loading, error, data, grade, refresh } = useLearnerDashboard({ extras: true })
 
   const subjects = useMemo(() => data?.subjects || [], [data?.subjects])
-  const readiness = useMemo(() => examReadiness(subjects), [subjects])
-  const week = useMemo(() => weeklyActivity(data?.recentActivity || []), [data?.recentActivity])
+  const progress = data?.progress || null
+  const week = useMemo(() => finishedThisWeek(progress?.finishedMarks || []), [progress?.finishedMarks])
+  const scoreMarks = progress?.scoreMarks || []
   const weakTopics = data?.weakTopics || []
-  const parentMessage = buildWeekMessage({
-    daysPlayed: week.filter((d) => d.count > 0).length,
-    weakTopics,
-  })
-  const streak = data?.streak || 0
-  const doneThisWeek = week.reduce((n, d) => n + d.count, 0)
+  const strongTopics = progress?.strongTopics || []
+  const termNumber = data?.activeTerm?.term || null
+  const termText = termNumber ? termLabelShort(data?.calendar, termNumber) : ''
+  const overall = overallPercent(subjects)
+  const finished = week.reduce((n, d) => n + d.count, 0)
+  const studiedDays = Number(data?.studyDaysThisWeek) || 0
+  const parentMessage = buildWeekMessage({ daysPlayed: studiedDays, weakTopics })
+  const sub = [grade ? `Grade ${grade}` : null, termText || null].filter(Boolean).join(' · ')
 
   return (
-    <div className="lhx-prog">
+    <div className="lhx-prog zs-prog">
       <SeoHelmet title="My Progress" path="/progress" noIndex />
-      <div className="lhx-back-row">
-        <LearnerBackButton label="Back to Profile" onClick={goUp} />
-        <div>
-          <div className="lhx-back-title">My Progress</div>
-          {data?.activeTerm?.term && (
-            <div className="lhx-back-sub">{termLabelShort(data.calendar, data.activeTerm.term)}</div>
-          )}
-        </div>
+      <div className="zs-prog-top">
+        <h1 className="zs-prog-h1">My progress</h1>
+        {sub && <div className="zs-prog-sub">{sub}</div>}
       </div>
 
       {error ? (
@@ -63,119 +304,24 @@ export default function MyProgressPage() {
         <div className="lhx-card"><SectionSkeleton lines={6} height={56} /></div>
       ) : (
         <>
-          <section className="lhx-prog-hero" aria-label="Exam readiness">
-            {/* The ring is decorative; the number beside it is the value,
-                so a screen reader gets it once rather than twice. */}
-            <div
-              className="lhx-prog-ring"
-              aria-hidden="true"
-              style={{
-                background: readiness == null
-                  ? 'rgba(255,255,255,.18)'
-                  : `conic-gradient(var(--lhx-yellow) ${readiness}%, rgba(255,255,255,.22) 0)`,
-              }}
-            >
-              <b>{readiness == null ? '—' : `${readiness}%`}</b>
+          <SummaryTiles
+            overall={overall}
+            term={termText}
+            streak={Number(data?.streak) || 0}
+            best={Math.max(Number(progress?.bestStreak) || 0, Number(data?.streak) || 0)}
+            finished={finished}
+          />
+          <div className="zs-prog-cols">
+            <div className="zs-prog-main">
+              <SubjectsCard subjects={subjects} term={termNumber} />
+              <ScoresCard scoreMarks={scoreMarks} />
             </div>
-            <div className="lhx-prog-hero-txt">
-              <div className="lhx-prog-h1">Exam readiness</div>
-              <div className="lhx-prog-h2">
-                {readiness == null
-                  ? 'Open a subject and finish your first topic — this fills in as you go.'
-                  : [
-                      streak > 0 ? `🔥 ${streak}-day streak` : null,
-                      doneThisWeek > 0
-                        ? `${doneThisWeek} finished this week`
-                        : 'Nothing finished yet this week',
-                    ].filter(Boolean).join(' · ')}
-              </div>
+            <div className="zs-prog-side">
+              <WeekCard week={week} studiedDays={studiedDays} parentMessage={parentMessage} />
+              <TopicsCard weakTopics={weakTopics} />
+              <StrongCard strongTopics={strongTopics} />
             </div>
-          </section>
-
-          <section className="lhx-section lhx-prog-week" aria-labelledby="lhx-week-title">
-            <div className="lhx-section-head">
-              <h2 id="lhx-week-title" className="lhx-section-title">This week</h2>
-            </div>
-            <div className="lhx-card" style={{ padding: '14px 14px 10px' }}>
-              <ol className="lhx-wk-bars">
-                {week.map((d) => (
-                  <li key={d.key} className={`lhx-wk-bar${d.isToday ? ' is-today' : ''}`}>
-                    <span
-                      className="lhx-wk-fill"
-                      style={{ height: `${d.percent}%` }}
-                      /* The count is the fact; the bar is how it looks. */
-                      title={`${d.count} finished`}
-                    />
-                    <span className="lhx-wk-day">{d.letter}</span>
-                  </li>
-                ))}
-              </ol>
-              <p className="lhx-wk-cap">Quizzes, notes and papers finished each day</p>
-              <div style={{ display: 'flex', justifyContent: 'center', margin: '8px 0 4px' }}>
-                <ShareWithParent message={parentMessage} label="Send this week to my parent" />
-              </div>
-            </div>
-          </section>
-
-          <section className="lhx-section lhx-prog-mastery" aria-labelledby="lhx-mastery-title">
-            <div className="lhx-section-head">
-              <h2 id="lhx-mastery-title" className="lhx-section-title">Subject mastery</h2>
-            </div>
-            {subjects.length === 0 ? (
-              <div className="lhx-card"><EmptyState icon="learn">Your subjects will appear here once your grade is set.</EmptyState></div>
-            ) : (
-              <div className="lhx-card" style={{ padding: '6px 15px' }}>
-                {subjects.map((s) => (
-                  <div key={s.id} className="lhx-gz-subj">
-                    <span className="lhx-gz-ic" aria-hidden="true">
-                      <LearnerIcon name={subjectIconName(s.id)} size={18} />
-                    </span>
-                    <span className="lhx-gz-lab">{s.label}</span>
-                    <span className="lhx-gz-bar" aria-hidden="true">
-                      <i style={{ width: `${s.started ? s.percent : 0}%` }} />
-                    </span>
-                    <span className="lhx-gz-pct">{s.started ? `${s.percent}%` : '—'}</span>
-                  </div>
-                ))}
-              </div>
-            )}
-          </section>
-
-          <section className="lhx-section lhx-prog-weak" aria-labelledby="lhx-weak-title">
-            <div className="lhx-section-head">
-              <h2 id="lhx-weak-title" className="lhx-section-title">Topics to improve</h2>
-            </div>
-            <div className="lhx-card" style={{ padding: '14px 16px' }}>
-              {weakTopics.length === 0 ? (
-                <p className="lhx-notif-text" style={{ margin: 0 }}>
-                  Nothing flagged yet. Finish a few quizzes and the topics worth revising will show up here.
-                </p>
-              ) : (
-                <>
-                  <p className="lhx-wk-cap" style={{ textAlign: 'left', margin: '0 0 10px' }}>
-                    From your recent quizzes &amp; papers:
-                  </p>
-                  <ul className="lhx-weak-chips">
-                    {weakTopics.slice(0, 6).map((t) => (
-                      <li key={`${t.subject}|${t.topic}`} className="lhx-weak-chip">{t.topic}</li>
-                    ))}
-                  </ul>
-                </>
-              )}
-            </div>
-          </section>
-
-          {/* Offered only when there is something to practise. A plan
-              button that opens an empty plan is a dead end. */}
-          {weakTopics.length > 0 && (
-            <button
-              type="button"
-              className="lhx-btn lhx-btn-primary lhx-btn-block"
-              onClick={() => navigate('/study-plan')}
-            >
-              🎯&nbsp; Practise these &amp; get exam-ready
-            </button>
-          )}
+          </div>
         </>
       )}
     </div>

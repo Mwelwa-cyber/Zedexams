@@ -19,6 +19,7 @@ import {
   relativeTime,
   buildRecommendations,
   extractWeakTopics,
+  extractStrongTopics,
   getExamCountdownState,
   countdownParts,
   buildTodaysExamsSummary,
@@ -394,6 +395,19 @@ test('extractWeakTopics aggregates topicScores below 60%', () => {
 test('extractWeakTopics ignores thin evidence', () => {
   const weak = extractWeakTopics([{ subject: 's', topicScores: { X: { correct: 0, total: 2 } } }], { minAttempted: 4 })
   assert.equal(weak.length, 0)
+})
+
+test('extractStrongTopics lists topics at 80% or more, best first, without General', () => {
+  const results = [
+    { subject: 'english', topicScores: { Spelling: { correct: 9, total: 10 }, General: { correct: 10, total: 10 } } },
+    { subject: 'english', topicScores: { Reading: { correct: 8, total: 10 }, Grammar: { correct: 7, total: 10 } } },
+    { subject: 'english', topicScores: { Poems: { correct: 3, total: 3 } } }, // thin evidence
+  ]
+  const strong = extractStrongTopics(results)
+  assert.deepEqual(strong.map((t) => t.topic), ['Spelling', 'Reading'])
+  assert.equal(Math.round(strong[0].percent), 90)
+  assert.equal(extractStrongTopics(results, { limit: 1 }).length, 1)
+  assert.deepEqual(extractStrongTopics([]), [])
 })
 
 test('recommendations carry reasons and skip wrong grade / completed / dupes', () => {

@@ -1351,6 +1351,19 @@ doc when an emailed approval has no parent account (the approval is still
 recorded on the learner; only the link to a parent account is skipped), and
 `createProgressShare` refuses. `test:parent-portal-retired` pins both.
 
+**Z-Study My progress (2026-12).** `/progress` (`MyProgressPage`) is the
+Z-Study mockup's screen: three tiles (Overall, the same done-of-total figure
+Home's subject list states via `overallPercent`; Study streak with Best from
+`stats.longestStreak`; Finished this week), My subjects (computer only), My
+scores (each ISO week's average quiz or past-paper score for 6 weeks,
+`weeklyScoreAverages`; an empty week is a gap, never 0%), This week (Mon–Sun
+finished counts, `finishedThisWeek`, and Home's "studied N of 7 days"),
+Topics to work on (Practise goes where the Study Plan's would,
+`practiceDestination`) and You're strong in (`extractStrongTopics`, 80%+).
+The hook's `extras` adds `data.progress` from what it already loads, no extra
+reads. The mockup's "My goals" card is left out until goals are stored.
+Styles: `features/learnerProgress/zStudyProgress.css`; `test:progress-core`.
+
 ### A parent hears about results because the learner sends them (2026-10)
 
 There is no parent account to read results from, so the learner sends them:

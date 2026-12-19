@@ -13,6 +13,7 @@ import assert from 'node:assert/strict'
 import {
   examReadiness, weeklyActivity, buildStudyPlan, focusReason, daysUntil, toMillis,
   practiceDestination,
+  finishedThisWeek, weeklyScoreAverages,
 } from '../src/features/learnerProgress/lib/progressCore.js'
 
 let passed = 0
@@ -171,5 +172,44 @@ test('Practise never falls back to the quiz library', () => {
     assert.notEqual(practiceDestination(item).path, '/quizzes')
   }
 })
+
+
+// ── Z-Study My progress: this week, Monday to Sunday (Lusaka) ──────────
+{
+  const now = Date.parse('2026-12-19T18:00:00+02:00') // Saturday
+  const at = (iso) => ({ at: Date.parse(iso) })
+  const week = finishedThisWeek([
+    at('2026-12-14T08:00:00+02:00'), at('2026-12-14T21:00:00+02:00'), // Mon ×2
+    at('2026-12-19T00:30:00+02:00'), // Sat, still Friday in UTC
+    at('2026-12-13T12:00:00+02:00'), // last Sunday: not this week
+    at('2026-12-20T09:00:00+02:00'), // tomorrow: not counted
+  ], now)
+  assert.deepEqual(week.map((d) => d.label), ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'])
+  assert.deepEqual(week.map((d) => d.count), [2, 0, 0, 0, 0, 1, 0])
+  assert.equal(week[5].isToday, true)
+  assert.equal(week[6].future, true)
+  assert.equal(week[4].future, false)
+}
+
+// ── Z-Study My progress: weekly score averages ───────────────────────
+{
+  const now = Date.parse('2026-12-19T18:00:00+02:00')
+  const s = (kind, iso, pct) => ({ kind, at: Date.parse(iso), pct })
+  const bars = weeklyScoreAverages([
+    s('quiz', '2026-12-15T10:00:00+02:00', 60),
+    s('quiz', '2026-12-18T10:00:00+02:00', 81),
+    s('paper', '2026-12-18T10:00:00+02:00', 40), // other kind
+    s('quiz', '2026-12-02T10:00:00+02:00', 50), // week of 30 Nov
+    s('quiz', '2026-10-01T10:00:00+02:00', 99), // too old
+  ], 'quiz', now, 6)
+  assert.equal(bars.length, 6)
+  assert.equal(bars[5].label, 'This week')
+  assert.equal(bars[5].avg, 71)
+  assert.equal(bars[5].count, 2)
+  assert.equal(bars[3].label, '30 Nov')
+  assert.equal(bars[3].avg, 50)
+  assert.equal(bars[4].avg, null) // an empty week is not 0%
+  assert.equal(weeklyScoreAverages([], 'paper', now).every((b) => b.avg === null), true)
+}
 
 console.log(`\nprogress-core: ${passed} tests passed`)
