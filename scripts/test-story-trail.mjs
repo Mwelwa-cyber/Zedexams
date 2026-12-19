@@ -18,6 +18,7 @@ import {
   buildTrailMap,
   currentStage,
   isReplay,
+  leavingEndsFirstPlay,
   missedKey,
   normalizeProgress,
   numberedStages,
@@ -167,6 +168,31 @@ test('a replay can raise stars but never lower them, and never moves the trail o
   assert.equal(better.stars[2], 3)
   // Answered right first time on the replay: off the Second look list.
   assert.equal(better.missed.filter((k) => k.startsWith(`${stages[1].id}#`)).length, 0)
+})
+
+test('leaving a first play after an answer uses it up; reading only, or practice, does not', () => {
+  assert.equal(leavingEndsFirstPlay({ mode: 'stage', answered: 1 }), true)
+  assert.equal(leavingEndsFirstPlay({ mode: 'stage', answered: 4 }), true)
+  // Only the text read, or the questions opened with nothing answered.
+  assert.equal(leavingEndsFirstPlay({ mode: 'stage', answered: 0 }), false)
+  // A replay and Second look are practice: leaving them costs nothing.
+  assert.equal(leavingEndsFirstPlay({ mode: 'replay', answered: 3 }), false)
+  assert.equal(leavingEndsFirstPlay({ mode: 'review', answered: 1 }), false)
+})
+
+test('a stage left early counts as played: stars out of the whole stage, only answered misses saved', () => {
+  const s1 = stages[0]
+  // Two answered (one right, one miss), then left.
+  const left = applyStageRound(null, { stage: 1, stageId: s1.id, score: 20, answers: answers([true, false]), total: 5 }, stages.length)
+  assert.equal(left.completed, 1)
+  assert.equal(isReplay(left, 1), true, 'opening it again must be a replay, not a fresh first play')
+  // One right of five is one star, not the three that "1 of 1" would give.
+  assert.equal(left.stars[1], 1)
+  assert.equal(left.best, 20)
+  // The question missed is saved; the three never seen are not.
+  assert.deepEqual(left.missed, [missedKey(s1.id, 1)])
+  // Without `total`, stars stay out of the answers given (Second look rounds).
+  assert.equal(applyStageRound(null, { stage: 1, stageId: s1.id, score: 20, answers: answers([true]) }, stages.length).stars[1], 3)
 })
 
 test('Second look lists saved misses with their texts, and a right answer clears one', () => {

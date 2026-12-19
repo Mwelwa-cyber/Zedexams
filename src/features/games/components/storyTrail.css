@@ -56,6 +56,8 @@
 }
 .lhx .lhx-st-q-src { margin: 6px 0 0; color: var(--lhx-muted); font-weight: 700; font-size: 13px; }
 .lhx .lhx-st-q .lhx-pn-opts { padding-top: 14px; }
+.lhx .lhx-st-leave { margin-bottom: 4px; }
+.lhx .lhx-st-leave-go { margin-top: 10px; }
 .lhx .lhx-st-saved { margin: 8px 0 0; color: var(--lhx-muted); font-weight: 800; font-size: 14px; }
 
 /* Wide screens: the text stays beside the questions, as on a paper. */

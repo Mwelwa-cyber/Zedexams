@@ -13,7 +13,10 @@
  *          again"; on a wide screen it stays beside the questions. A right
  *          answer turns green; a wrong one turns red, shows the right answer
  *          in green and is saved for Second look. The learner moves on with
- *          a button either way: there is nothing to hurry.
+ *          a button either way: there is nothing to hurry. On a first play,
+ *          ✕ after an answer asks first, then ends the stage with what was
+ *          answered (saved like a finish), so the stage cannot be opened
+ *          again as a first play with the right answers already seen.
  *   win  — stars, the score, and the questions saved for Second look.
  *
  * The first play of a stage goes through the shared end-of-round plumbing
@@ -46,6 +49,7 @@ import {
   applySecondLook,
   applyStageRound,
   buildTrailMap,
+  leavingEndsFirstPlay,
   normalizeProgress,
   numberedStages,
   optionLetter,
@@ -63,6 +67,8 @@ const progressKey = (gameId) => `zx:story-trail:${gameId || 'default'}`
 // Said on the map, where a replay starts, and again on a practice win screen.
 const LEADERBOARD_NOTE = 'Your first play of each stage counts for the leaderboard. Play a stage again, or take a Second look, to win more stars.'
 const PRACTICE_NOTE = 'Practice round: this one is for stars. Leaderboard points come from your first play of a stage.'
+// Asked when ✕ is tapped on a first play after an answer has been shown.
+const LEAVE_NOTE = 'You keep the points you have so far, and this stage\'s points end here. Playing it again later is for stars only.'
 
 /** A line of pack text, with the paper's underlines and bold kept. */
 function Marked({ text }) {
@@ -115,12 +121,16 @@ function ReadScreen({ stage, replay, onBack, onStart }) {
 /**
  * `items` is [{ key?, stage, index }] — the five questions of one stage, or
  * the saved misses for Second look, each carrying the text it belongs to.
+ * `firstPlay` is true on a stage's first play: once an answer has been shown
+ * there, ✕ asks first and leaving ends the round through `onEnd` with what
+ * was answered, rather than throwing the round away (see leavingEndsFirstPlay).
  */
-function PlayScreen({ items, title, onExit, onEnd }) {
+function PlayScreen({ items, title, firstPlay = false, onExit, onEnd }) {
   const [at, setAt] = useState(0)
   const [picked, setPicked] = useState(null) // { option, right }
   const [score, setScore] = useState(0)
   const [showText, setShowText] = useState(false)
+  const [leaving, setLeaving] = useState(false)
   const round = useRef({ combo: 1, peakCombo: 1, right: 0, misses: 0, answers: [] })
   const startedAtRef = useRef(Date.now())
 
@@ -153,24 +163,41 @@ function PlayScreen({ items, title, onExit, onEnd }) {
     setPicked({ option, right, gained: right ? pickGain(comboNow) : 0 })
   }
 
+  const end = (early) => {
+    endedRef.current = true
+    onEnd({
+      score,
+      rightFirstTime: round.current.right,
+      misses: round.current.misses,
+      peakCombo: round.current.peakCombo,
+      answers: round.current.answers,
+      timeSpent: Math.round((Date.now() - startedAtRef.current) / 1000),
+      early,
+    })
+  }
+
   const moveOn = () => {
     if (endedRef.current || !picked) return
     if (isLast) {
-      endedRef.current = true
-      onEnd({
-        score,
-        rightFirstTime: round.current.right,
-        misses: round.current.misses,
-        peakCombo: round.current.peakCombo,
-        answers: round.current.answers,
-        timeSpent: Math.round((Date.now() - startedAtRef.current) / 1000),
-      })
+      end(false)
       return
     }
     setAt((n) => n + 1)
     setPicked(null)
     // A Second look question can belong to a different text: start it closed.
     setShowText(false)
+  }
+
+  const askToLeave = () => {
+    if (endedRef.current) return
+    const mode = firstPlay ? 'stage' : 'practice'
+    if (leavingEndsFirstPlay({ mode, answered: round.current.answers.length })) setLeaving(true)
+    else onExit()
+  }
+
+  const leaveNow = () => {
+    if (endedRef.current) return
+    end(round.current.answers.length < items.length)
   }
 
   if (!question) return null
@@ -184,7 +211,7 @@ function PlayScreen({ items, title, onExit, onEnd }) {
   return (
     <div className="lhx-st-play">
       <div className="lhx-nt-head">
-        <GameTopBar onExit={onExit} done={at + (picked ? 1 : 0)} total={items.length} score={score} />
+        <GameTopBar onExit={askToLeave} done={at + (picked ? 1 : 0)} total={items.length} score={score} />
         <div className="lhx-nt-goal">
           <div className="lhx-nt-goal-lab">{title}</div>
         </div>
@@ -192,6 +219,15 @@ function PlayScreen({ items, title, onExit, onEnd }) {
           Question {at + 1} of {items.length} · combo ×{round.current.combo}
         </div>
       </div>
+
+      {leaving && (
+        <div className="lhx-wp-feedback is-no lhx-st-leave" role="alertdialog" aria-labelledby="lhx-st-leave-q">
+          <p className="lhx-wp-verdict" id="lhx-st-leave-q">Leave this stage?</p>
+          <p className="lhx-wp-meaning">{LEAVE_NOTE}</p>
+          <button type="button" className="lhx-wp-next" onClick={() => setLeaving(false)}>Keep answering</button>
+          <button type="button" className="lhx-btn lhx-btn-ghost lhx-btn-block lhx-st-leave-go" onClick={leaveNow}>Leave the stage</button>
+        </div>
+      )}
 
       <div className="lhx-st-cols">
         <div className={`lhx-st-aside ${showText ? 'is-open' : ''}`}>
@@ -305,7 +341,7 @@ export default function StoryTrailGame({ game }) {
   }
 
   const endRound = (result) => {
-    playWin()
+    if (!result.early) playWin()
     if (mode === 'review') {
       keep(applySecondLook(progress, result.answers, stages.length))
       setOutcome({ ...result, stars: starsForStage(result.rightFirstTime, result.answers.length), title: 'Second look done!' })
@@ -313,8 +349,14 @@ export default function StoryTrailGame({ game }) {
       return
     }
     const firstPlay = mode === 'stage'
-    keep(applyStageRound(progress, { stage: stage.number, stageId: stage.id, score: result.score, answers: result.answers }, stages.length))
-    setOutcome({ ...result, stars: starsForStage(result.rightFirstTime, result.answers.length), title: `Stage ${stage.number} done!` })
+    const total = stage.questions.length
+    keep(applyStageRound(progress, { stage: stage.number, stageId: stage.id, score: result.score, answers: result.answers, total }, stages.length))
+    setOutcome({
+      ...result,
+      total,
+      stars: starsForStage(result.rightFirstTime, total),
+      title: result.early ? `Stage ${stage.number} ended` : `Stage ${stage.number} done!`,
+    })
     setScreen('win')
     // Saving the round is what puts its points on the weekly leaderboard, so
     // only the first play of a stage is saved.
@@ -327,7 +369,9 @@ export default function StoryTrailGame({ game }) {
   const winSub = () => {
     if (!outcome) return ''
     const n = outcome.answers.length
-    const got = `You got ${outcome.rightFirstTime} of ${n} right first time.`
+    const got = outcome.early
+      ? `You answered ${n} of ${outcome.total} questions and got ${outcome.rightFirstTime} right first time.`
+      : `You got ${outcome.rightFirstTime} of ${n} right first time.`
     if (mode === 'review') {
       const left = secondLookItems(progress, stages).length
       return left ? `${got} ${left} still to try again at your Second look stop.` : `${got} Your Second look list is clear!`
@@ -366,6 +410,7 @@ export default function StoryTrailGame({ game }) {
             key={mode === 'review' ? 'review' : stage?.id}
             items={mode === 'review' ? reviewItems : stage.questions.map((_, index) => ({ stage, index }))}
             title={mode === 'review' ? 'SECOND LOOK' : `STAGE ${stage.number} · ${stage.source.toUpperCase()}`}
+            firstPlay={mode === 'stage'}
             onExit={() => setScreen('map')}
             onEnd={endRound}
           />
