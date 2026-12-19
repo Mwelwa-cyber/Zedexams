@@ -45,6 +45,7 @@
     "test:deferred-cards": "node src/features/quizEditor/lib/deferredCards.test.js",
     "test:paper-panel": "node src/features/quizEditor/lib/paperPanel.test.js",
     "test:paper-quiz-duration": "node src/utils/paperQuizDuration.test.js",
+    "test:quiz-classification": "node src/utils/quizClassification.test.js",
     "test:quiz-library-subjects": "node src/features/quiz/lib/quizLibrarySubjects.test.js",
     "test:quiz-landscape-layout": "node src/features/quiz/pages/quizLandscapeLayout.test.js",
     "test:diagram-clean": "node src/utils/diagramClean.test.js",

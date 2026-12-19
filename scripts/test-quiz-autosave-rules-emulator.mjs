@@ -313,8 +313,8 @@ function buildQuizPatch(serialized, uid) {
 }
 
 // The linked quiz exactly as the Past Paper Studio's ensureLinkedQuiz creates
-// it — including quizType 'past_paper', which is outside the client Zod enum
-// but valid under the rules' string check.
+// it — including quizType 'past_paper', which the client Zod enum and the
+// rules' string check both accept.
 function studioQuizSeed(uid) {
   return {
     title: 'Grade 5 Mathematics 2024 — Quiz',
