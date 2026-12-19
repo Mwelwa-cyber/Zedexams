@@ -38,6 +38,7 @@ function renderSettings() {
         <Route path="/settings" element={<LearnerSettingsPage />} />
         <Route path="/profile" element={<div>PROFILE ROUTE</div>} />
         <Route path="/offline" element={<div>OFFLINE ROUTE</div>} />
+        <Route path="/settings/background" element={<div>BACKGROUND ROUTE</div>} />
       </Routes>
     </MemoryRouter>,
   )
@@ -169,5 +170,15 @@ describe('LearnerSettingsPage (prototype-v6)', () => {
     renderSettings()
     fireEvent.click(screen.getByLabelText('Back to My Profile'))
     expect(screen.getByText('PROFILE ROUTE')).toBeInTheDocument()
+  })
+
+  it('Background names the picked background and opens its screen', () => {
+    window.localStorage.setItem('zs:bg', 'doodle')
+    renderSettings()
+    const row = screen.getByText('Background').closest('button')
+    expect(row).toHaveTextContent('School doodles')
+    fireEvent.click(row)
+    expect(screen.getByText('BACKGROUND ROUTE')).toBeInTheDocument()
+    window.localStorage.removeItem('zs:bg')
   })
 })
