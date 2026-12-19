@@ -1965,7 +1965,10 @@ hid the website's own phone dock to make room for its own. It now has one.
 
 - **`StudioTabs` (Build · Preview · Marking key · Spec table · Bank) is drawn
   ONCE, by the page**, above whichever view is showing — never by a view. Home
-  has no tabs (no paper is open); it offers the bank as a button instead.
+  has no tabs (no paper is open); it offers the bank as a button instead. The
+  document bar's Back steps out one level: from a NEW paper to the studio's
+  Home (the dock's old Home button), and from Home or a saved paper to the
+  papers list.
   `StudioTopStack` wraps the document bar and the tabs in ONE sticky box and
   publishes its measured height as `--sv-top-stack-h` on the `.studio-v2` root,
   which the builder's toolbar pins itself under. One box rather than two sticky
