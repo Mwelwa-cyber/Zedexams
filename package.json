@@ -964,6 +964,7 @@
     "test:profile-subjects": "node src/utils/profileSubjects.test.js",
     "test:learner-contrast": "node src/shared/styles/learnerThemeContrast.test.js",
     "test:learner-tabs": "node scripts/test-learner-tabs.mjs",
+    "test:learner-background": "node src/shared/utils/learnerBackground.test.js",
     "test:navbar-audience": "node scripts/test-navbar-audience.mjs",
     "test:learner-link-audience": "node scripts/test-learner-link-audience.mjs",
     "test:quiz-surface-theme": "node scripts/test-quiz-surface-theme.mjs",

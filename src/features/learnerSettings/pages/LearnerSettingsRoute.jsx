@@ -7,6 +7,7 @@
 //   /settings/security        password, recovery, sign-in
 //   /settings/notifications   channels, categories, quiet hours
 //   /settings/learning        study setup, quizzes, reading & audio
+//   /settings/background      the Z-Study picture behind Home
 //   /settings/guardian        who is linked, requests to answer, "is this my grown-up?"
 //   /settings/data            download a copy, privacy choices
 //   /settings/help            FAQ, contact support, Childline 116
@@ -45,6 +46,7 @@ import LearnerSettingsPage from './LearnerSettingsPage'
 const NameAvatarPage = lazy(() => import('./NameAvatarPage'))
 const DeleteAccountPage = lazy(() => import('./DeleteAccountPage'))
 const YourDataPage = lazy(() => import('./YourDataPage'))
+const BackgroundPage = lazy(() => import('./BackgroundPage'))
 const LearnerSettings = lazy(() => import('../LearnerSettings'))
 
 /** One of the existing detail panels, alone inside the learner shell. */
@@ -78,6 +80,7 @@ export default function LearnerSettingsRoute() {
         <Route path="profile" element={<NameAvatarPage />} />
         <Route path="delete" element={<DeleteAccountPage />} />
         <Route path="data" element={<YourDataPage />} />
+        <Route path="background" element={<BackgroundPage />} />
         <Route path="security" element={<BarePanel section="security" />} />
         <Route path="notifications" element={<BarePanel section="notifications" />} />
         <Route path="learning" element={<BarePanel section="learning" />} />
