@@ -99,9 +99,9 @@ const TOOLS = [
   // The mockup's "My timetable": the learner's own study timetable. The
   // Study Plan stays one tap away from My progress and Today's plan.
   { key: 'timetable', label: 'My timetable', to: '/study-timetable', picture: 'timetable' },
-  // The stopwatch is the mockup's Focus room picture, lent to the exam
-  // timetable until the Focus room ships and takes it back.
-  { key: 'exams', label: 'Exam timetable', to: '/timetable', picture: 'focus-room' },
+  // The exam timetable left the tools for the Focus room, as in the mockup;
+  // it stays one tap away on Home's exam chip and on the Papers hub.
+  { key: 'focus', label: 'Focus room', to: '/focus', picture: 'focus-room' },
 ]
 
 export function StudyTools() {

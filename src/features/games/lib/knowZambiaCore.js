@@ -165,6 +165,236 @@ export function labelSizeFor(shape) {
   return Math.max(1.9, Math.min(3.1, (room * 2 * 0.95) / (chars * 0.55)))
 }
 
+/* ── names a learner can actually read ─────────────────────────────── */
+
+/**
+ * The smallest a name, and the smallest a ✓ / ✗ / number, may be drawn ON
+ * SCREEN, in CSS pixels.
+ *
+ * `labelSizeFor` answers in viewBox units, which is the right question for
+ * "does this fit the province" and the wrong one for "can a child read it".
+ * On a 360px phone the map is about 284px wide, so its 1.9–3.1 units came out
+ * at 5–9px; the neighbours mode pulls the camera back to a 154-unit view and
+ * the same names came out at 3.5–6px. The sizes below are floors in pixels,
+ * turned back into units with the width the map is ACTUALLY rendered at —
+ * the same measurement the 44px halos already use.
+ */
+export const MIN_LABEL_PX = 11
+export const MIN_MARK_PX = 12
+
+/* How wide a name is taken to be, per character, as a share of its font
+   size. Nunito Black averages a little under this across the ten province
+   names; erring wide means a name the estimate calls clear really is. */
+export const LABEL_CHAR_EM = 0.62
+const LABEL_LINE_EM = 1.08
+const LABEL_ASCENT_EM = 0.78
+const LABEL_DESCENT_EM = 0.22
+const MARK_BASE = 4.2
+const ZONE_LABEL_BASE = 3.1
+const PIN_LABEL_BASE = 3.1
+
+/** `base` units, or enough units to be `minPx` on screen — whichever is more. */
+export function onScreenSize(base, minPx, scale) {
+  if (!Number.isFinite(scale) || scale <= 0) return base
+  return Math.max(base, minPx / scale)
+}
+
+/** The size a ✓, a ✗ or a crossing number is drawn at. */
+export function markSizeFor(scale) {
+  return onScreenSize(MARK_BASE, MIN_MARK_PX, scale)
+}
+
+/**
+ * A name as the lines it may be set on. Only a hyphenated name breaks, and
+ * only after its hyphen: "North-Western" is the longest name on the map and
+ * sits beside Copperbelt, the province with the least room, so on one line
+ * it is the name that forces every other one small.
+ */
+export function labelLinesFor(name) {
+  const text = String(name || '')
+  const at = text.indexOf('-')
+  if (at <= 0 || at >= text.length - 1) return [text]
+  return [text.slice(0, at + 1), text.slice(at + 1)]
+}
+
+function labelBox(entry, pad) {
+  const widest = Math.max(...entry.lines.map((line) => line.length))
+  const half = (widest * LABEL_CHAR_EM * entry.size) / 2 + pad
+  const gap = entry.size * LABEL_LINE_EM
+  const first = entry.y - ((entry.lines.length - 1) * gap) / 2
+  const last = first + (entry.lines.length - 1) * gap
+  return {
+    left: entry.x - half,
+    right: entry.x + half,
+    top: first - entry.size * LABEL_ASCENT_EM - pad,
+    bottom: last + entry.size * LABEL_DESCENT_EM + pad,
+    first,
+    gap,
+  }
+}
+
+/* A ✓ or a crossing number rides above the name. It is one glyph wide, so it
+   gets its own small box rather than widening the name's: a mark only ever
+   collides with what is directly above the middle of its own name. */
+function markBox(entry, pad) {
+  if (!entry.marked) return null
+  const baseline = labelBox(entry, 0).first - entry.size - 1.2
+  const half = entry.mark * 0.45 + pad
+  return {
+    left: entry.x - half,
+    right: entry.x + half,
+    top: baseline - entry.mark * LABEL_ASCENT_EM - pad,
+    bottom: baseline + pad,
+  }
+}
+
+const boxesOverlap = (a, b) => !!a && !!b && a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom
+
+function entriesCollide(a, b, pad) {
+  const boxesA = [labelBox(a, pad), markBox(a, pad)]
+  const boxesB = [labelBox(b, pad), markBox(b, pad)]
+  return boxesA.some((one) => boxesB.some((other) => boxesOverlap(one, other)))
+}
+
+/**
+ * Where and how large each name is drawn, for the set of provinces being
+ * named right now.
+ *
+ * Every name starts at whichever is larger: the size its own province has
+ * room for (`labelSizeFor`), or the size that is `MIN_LABEL_PX` on screen.
+ * Then any two names that would touch are stepped down together until they
+ * do not — but never below the room-based size, which is the layout this
+ * replaces and is known not to collide. So a name is never smaller than it
+ * was, and on a crowded map it is as large as its neighbours allow.
+ *
+ * With no measured `scale` (the first render, and every jsdom test) this is
+ * exactly the old layout: one line per name, at `labelSizeFor`.
+ *
+ * `bounds` is the viewBox as [x, y, width, height]; a name is kept inside it
+ * left and right. `marked` lists the codes that carry a ✓ or a number above
+ * the name. `avoid` is boxes ({ left, right, top, bottom }) that are already
+ * spoken for — the town pin's name, the neighbour boxes — which a name gives
+ * way to in the same manner.
+ *
+ * Returns code → { size, lines: [{ text, y }], x, markY, box, markBox, over }.
+ * `over` says the name is now wider than the room its province has for it,
+ * so part of it lies on a neighbour or on the card: the map draws those in
+ * ink with a white outline, because white-on-green stops at the border.
+ */
+export function layoutLabels(shapes, { scale = 0, bounds = null, marked = [], avoid = [] } = {}) {
+  const measured = Number.isFinite(scale) && scale > 0
+  const mark = markSizeFor(scale)
+  const pad = 0.3
+  const entries = (shapes || []).map((shape) => {
+    const base = labelSizeFor(shape)
+    const want = onScreenSize(base, MIN_LABEL_PX, scale)
+    const lines = measured && want > base ? labelLinesFor(shape.name) : [String(shape.name || '')]
+    let size = want
+    if (bounds && measured) {
+      const widest = Math.max(...lines.map((line) => line.length))
+      const room = Math.min(shape.anchor[0] - bounds[0], bounds[0] + bounds[2] - shape.anchor[0]) - pad
+      size = Math.max(base, Math.min(size, (room * 2) / (widest * LABEL_CHAR_EM)))
+    }
+    return {
+      code: shape.code, x: shape.anchor[0], y: shape.anchor[1],
+      base, size, lines, mark, marked: marked.includes(shape.code),
+      room: Number(shape.inscribed) || 0,
+    }
+  })
+  const fixed = (avoid || []).filter(Boolean)
+  const hitsFixed = (entry) => {
+    const boxes = [labelBox(entry, pad), markBox(entry, pad)]
+    return fixed.some((box) => boxes.some((one) => boxesOverlap(one, box)))
+  }
+
+  for (let pass = 0; pass < 80; pass += 1) {
+    let stepped = false
+    for (const entry of entries) {
+      if (entry.size <= entry.base || !hitsFixed(entry)) continue
+      entry.size = Math.max(entry.base, entry.size * 0.96)
+      stepped = true
+    }
+    for (let i = 0; i < entries.length; i += 1) {
+      for (let j = i + 1; j < entries.length; j += 1) {
+        const a = entries[i]
+        const b = entries[j]
+        if (a.size <= a.base && b.size <= b.base) continue
+        if (!entriesCollide(a, b, pad)) continue
+        a.size = Math.max(a.base, a.size * 0.96)
+        b.size = Math.max(b.base, b.size * 0.96)
+        stepped = true
+      }
+    }
+    if (!stepped) break
+  }
+
+  const out = {}
+  for (const entry of entries) {
+    const box = labelBox(entry, 0)
+    out[entry.code] = {
+      size: entry.size,
+      x: entry.x,
+      lines: entry.lines.map((text, index) => ({ text, y: box.first + index * box.gap })),
+      markY: box.first - entry.size - 1.2,
+      box: { left: box.left, right: box.right, top: box.top, bottom: box.bottom },
+      markBox: markBox(entry, 0),
+      over: entry.size > entry.base
+        && Math.max(...entry.lines.map((line) => line.length)) * 0.55 * entry.size > entry.room * 2 * 0.95 + 0.01,
+    }
+  }
+  return out
+}
+
+/**
+ * A neighbour's name inside its box: as large as is readable on screen, but
+ * never wider than the box it has to stay inside, because the name is white
+ * on the box's own green and would vanish past its edge.
+ */
+export function zoneLabelSizeFor(zone, scale) {
+  const chars = Math.max(1, String(zone?.name || '').length)
+  const width = Number(zone?.zone?.[2]) || 0
+  const want = onScreenSize(ZONE_LABEL_BASE, MIN_LABEL_PX, scale)
+  const fits = (width - 2) / (chars * LABEL_CHAR_EM)
+  return Math.max(ZONE_LABEL_BASE, Math.min(want, fits))
+}
+
+/** The "?" an empty neighbour box shows: one glyph, so it takes the mark floor. */
+export function zoneAskSizeFor(zone, scale) {
+  const height = Number(zone?.zone?.[3]) || 0
+  return Math.max(ZONE_LABEL_BASE, Math.min(onScreenSize(ZONE_LABEL_BASE, MIN_MARK_PX, scale), height * 0.4))
+}
+
+/** The ✓ that sits above a neighbour's name, kept inside the box top. */
+export function zoneMarkSizeFor(zone, scale) {
+  const height = Number(zone?.zone?.[3]) || 0
+  return Math.max(MARK_BASE, Math.min(markSizeFor(scale), height * 0.28))
+}
+
+/**
+ * The town name above a pin: readable on screen, and slid sideways rather
+ * than cut off when the town is near the edge of the map (Chipata is).
+ */
+export function pinLabelFor(at, label, { scale = 0, bounds = null } = {}) {
+  const size = onScreenSize(PIN_LABEL_BASE, MIN_LABEL_PX, scale)
+  const half = (String(label || '').length * LABEL_CHAR_EM * size) / 2
+  let x = at[0]
+  if (bounds && half * 2 < bounds[2]) {
+    x = Math.max(bounds[0] + half, Math.min(bounds[0] + bounds[2] - half, x))
+  }
+  const y = at[1] - 2.6
+  return {
+    x, y, size,
+    box: { left: x - half, right: x + half, top: y - size * LABEL_ASCENT_EM, bottom: y + size * LABEL_DESCENT_EM },
+    dot: { left: at[0] - 1.5, right: at[0] + 1.5, top: at[1] - 1.5, bottom: at[1] + 1.5 },
+  }
+}
+
+/** A neighbour's box as something a province name must keep clear of. */
+export function zoneBox(zone) {
+  const [x, y, w, h] = zone?.zone || [0, 0, 0, 0]
+  return { left: x, right: x + w, top: y, bottom: y + h }
+}
+
 /** Geometry per province, computed once: points, bbox, area, label anchor. */
 export function buildGeometry(provinces) {
   const out = {}

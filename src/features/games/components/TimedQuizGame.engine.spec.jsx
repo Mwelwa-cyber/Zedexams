@@ -204,6 +204,27 @@ describe('TimedQuizGame — Assessment Engine cutover', () => {
     expect(scoreValue()).toBe('0')
   })
 
+  it('a wrong answer WAITS on the engine card too, and names the right answer', () => {
+    // The wait lives in the round, not in either card, so the cutover must not
+    // lose it. The line is named from the engine's canonical `correctIndex` —
+    // the same index that painted the row green above.
+    mountGame()
+    startRound()
+    fireEvent.click(within(engineCard()).getAllByRole('button')[0])
+    expect(screen.getByText('Not quite')).toBeTruthy()
+    expect(screen.getByText('Right answer: C. 42')).toBeTruthy()
+    // The move-on button is outside the option grid: the rows stay the only
+    // buttons in it.
+    expect(within(engineCard()).getAllByRole('button')).toHaveLength(5)
+    fireEvent.click(screen.getByRole('button', { name: 'Next question' }))
+    expect(screen.getByRole('heading', { level: 2 }).textContent).toBe('8 x 4')
+    expect(screen.queryByText('Not quite')).toBeNull()
+    // Last question of the set: there is no next question to promise.
+    fireEvent.click(within(engineCard()).getAllByRole('button')[0])
+    expect(screen.getByText('Right answer: C. 32')).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'See my score' })).toBeTruthy()
+  })
+
   it('refuses a game whose stored answer matches no option, and serves the old card', () => {
     // `fromGame` reports this honestly as `correctIndex: null`. The old card is
     // no better at it — but refusing keeps every report about the new card

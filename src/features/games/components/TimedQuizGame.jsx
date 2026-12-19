@@ -34,12 +34,15 @@ import {
   accuracyPct,
   advanceDeck,
   correctIndexFor,
+  moveOnLabel,
   optionDisplayOrder,
   optionLetter,
   questionAt,
   ratingStars,
   resolveGameConfig,
   resolveRoundLength,
+  revealBeatMs,
+  rightAnswerFor,
   roundProgressPct,
   shouldCelebrate,
 } from '../lib/timedQuizCore'
@@ -57,7 +60,13 @@ import { EMPTY_ROUND, applyPick, roundOutcome } from '../lib/timedQuizRound'
  *      nothing ever feels like an immediate repeat.
  *   3. The score is points-per-correct (`game.points`) minus a small
  *      penalty for wrong answers, with a streak bonus.
- *   4. On the last question the player sees their stats, the leaderboard,
+ *   4. A RIGHT answer moves on by itself after a short beat. A WRONG one
+ *      does not: the card names the right answer and waits for the
+ *      learner to tap on. The beat used to follow every answer, which
+ *      gave a learner who got one wrong under a second to find the green
+ *      row and read it. The wait is not a clock — nothing counts down and
+ *      nothing is scored on it (`revealBeatMs`).
+ *   5. On the last question the player sees their stats, the leaderboard,
  *      and a sign-in nudge if their score wasn't saved.
  *
  * There is NO COUNTDOWN (PROMPT 7b). This engine used to run `game.timer`
@@ -285,15 +294,34 @@ export default function TimedQuizGame({ game }) {
   }
 
 
-  // Auto-advance after a brief reveal beat (simulates quiz feel)
+  // Auto-advance after a brief reveal beat (simulates quiz feel) — after a
+  // RIGHT answer only. A wrong one has no beat (`revealBeatMs` is null): the
+  // card stays on the question, names the right answer, and `moveOn` below
+  // is the only way forward. `shakeAt` is set to this question by the same
+  // `pick()` that set `revealedAt`, so both are committed when this runs.
   useEffect(() => {
     if (picked === null) return
+    const beat = revealBeatMs(shakeAt !== questionNo)
+    if (beat === null) return
     const t = setTimeout(() => {
       advanceToNextQuestion()
-    }, 700)
+    }, beat)
     return () => clearTimeout(t)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [revealedAt])
+
+  /**
+   * The learner's own step on from a question they got wrong.
+   *
+   * Guarded by the same ref `pick()` claims: `advanceToNextQuestion` clears
+   * it synchronously, so a second call inside one React batch finds nothing
+   * to move on from and cannot skip a question. On the last question the ref
+   * stays set and `finish()`'s own latch refuses the repeat.
+   */
+  function moveOn() {
+    if (phase !== 'playing' || pickedRef.current === null) return
+    advanceToNextQuestion()
+  }
 
   function advanceToNextQuestion() {
     // The set is what ends the round now, and it is checked HERE — after the
@@ -496,6 +524,15 @@ export default function TimedQuizGame({ game }) {
       correctIndex: displayOrder.indexOf(engineQuestion.correctIndex),
     }
     : null
+  // This question was answered wrong and is waiting for the learner — the
+  // same test the reveal effect uses to decide not to move on by itself.
+  const missed = picked !== null && shakeAt === questionNo
+  // Named from the same index that painted the rows: the engine's canonical
+  // `correctIndex` on its path, `correctIndexFor` on the old one. Both are in
+  // stored-option space, so the option's text is read from the same array.
+  const rightAnswer = missed
+    ? rightAnswerFor(q.options, engineQuestion ? engineQuestion.correctIndex : correctIdx, displayOrder)
+    : null
 
   return (
     <div className="space-y-5">
@@ -544,6 +581,28 @@ export default function TimedQuizGame({ game }) {
                 onClick={() => pick(optIdx)}
               />
             ))}
+          </div>
+        )}
+        {missed && (
+          // Outside both option grids on purpose: the rows above stay the
+          // only buttons in them. The colours are ones the `.lhx-tq` bridge
+          // in gamesProto.css already remaps, so Night follows the tokens.
+          <div className="zx-card mt-5 rounded-[14px] bg-rose-100 p-4 text-slate-900">
+            <div role="status">
+              <p className="font-display text-lg font-bold text-rose-900">Not quite</p>
+              {rightAnswer && (
+                <p className="mt-1 font-bold leading-snug">
+                  Right answer: {rightAnswer.letter ? `${rightAnswer.letter}. ` : ''}{rightAnswer.text}
+                </p>
+              )}
+            </div>
+            <button
+              type="button"
+              onClick={moveOn}
+              className="zx-sticker-btn zx-sticker-btn-primary mt-3 rounded-[14px] px-4 py-2.5 text-sm"
+            >
+              {moveOnLabel(questionNo, roundLength)}
+            </button>
           </div>
         )}
       </div>
