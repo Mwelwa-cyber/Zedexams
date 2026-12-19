@@ -1,0 +1,541 @@
+/**
+ * Label It — Grade 7 labelling game (`type: 'label_diagram'`).
+ *
+ * The learner picks a diagram (a map of Zambia, a flower, the digestive
+ * system), puts each name in its box and presses Check. Wrong boxes turn red;
+ * the learner fixes them and checks again until every box is right. The map
+ * then asks exam-style questions about letters on the map, the way the last
+ * part of the ECZ Grade 7 Social Studies paper does.
+ *
+ * Both ways of placing a name work everywhere: drag the name onto a box, or
+ * tap the name and then tap the box. Tapping a filled box sends its name back
+ * to the bank. Keyboard users get the tap path (Enter on a name, then on a box).
+ *
+ * The diagrams are src/data/labelDiagramBank.js. Placing, marking, scoring and
+ * the map's geometry are lib/labelItCore.js. One diagram is one round, and the
+ * round's score is saved through useGameFinish like every other game.
+ */
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { useNavigate } from 'react-router-dom'
+import '../../../shared/styles/learnerTheme.css'
+import '../gamesProto.css'
+import { useAuth } from '../../../contexts/AuthContext'
+import { useGameFinish } from '../hooks/useGameFinish'
+import { reportGameStart } from '../services/gamesService'
+import { playCorrect, playWrong, playWin, primeSounds } from '../lib/gameSounds'
+import { LABEL_DIAGRAMS, MAP_VIEWBOX } from '../../../data/labelDiagramBank'
+import { ZAMBIA_FACTS, ZAMBIA_PHYSICAL, ZAMBIA_PROVINCES_GEO } from '../../../data/zambiaGeography'
+import {
+  POINTS_PER_ANSWER,
+  allPlaced,
+  boxPercent,
+  clearSlot,
+  featurePoint,
+  mapLayers,
+  markPlacement,
+  placeLabel,
+  roundResult,
+  starsFor,
+  unplacedItems,
+} from '../lib/labelItCore'
+import { BadgePop, GameTopBar, WinScreen, buildSaveNote } from './protoGameChrome'
+
+const DEFAULT_MAP_DATA = { geo: ZAMBIA_PROVINCES_GEO, facts: ZAMBIA_FACTS, physical: ZAMBIA_PHYSICAL }
+const DRAG_START_PX = 6
+
+/* ── The map ───────────────────────────────────────────────────── */
+
+function ZambiaLabelMap({ mapData, items = [], letters = [], ariaLabel }) {
+  const layers = useMemo(() => mapLayers(mapData), [mapData])
+  const vb = MAP_VIEWBOX
+  return (
+    <svg
+      className="lhx-li-map"
+      viewBox={`${vb.x} ${vb.y} ${vb.w} ${vb.h}`}
+      role="img"
+      aria-label={ariaLabel}
+    >
+      {layers.provinces.map((p, i) => (
+        <path key={p.code} d={p.d} className={i % 2 ? 'lhx-li-land lhx-li-land-b' : 'lhx-li-land'} />
+      ))}
+      {layers.rivers.map((r) => (
+        <polyline key={r.id} points={r.points} className={r.id === 'zambezi' ? 'lhx-li-river is-main' : 'lhx-li-river'} />
+      ))}
+      {layers.lakes.map((l) => (
+        <ellipse
+          key={l.id}
+          cx={l.x}
+          cy={l.y}
+          rx={l.rx}
+          ry={l.ry}
+          transform={`rotate(${l.rot} ${l.x} ${l.y})`}
+          className="lhx-li-lake"
+        />
+      ))}
+      {/* North arrow, as on the exam map. */}
+      <g transform="translate(97 71)" className="lhx-li-north" aria-hidden="true">
+        <path d="M0 -6 L2 2 L0 0.6 L-2 2Z" />
+        <text y="-7.5" textAnchor="middle">N</text>
+      </g>
+      {items.map((item) => {
+        const at = featurePoint(item.at, mapData)
+        if (!at) return null
+        return (
+          <g key={item.id} aria-hidden="true">
+            <line x1={at[0]} y1={at[1]} x2={item.box[0]} y2={item.box[1]} className="lhx-li-leader" />
+            <circle cx={at[0]} cy={at[1]} r="1.1" className="lhx-li-dot" />
+          </g>
+        )
+      })}
+      {letters.map((l) => {
+        const at = featurePoint(l.at, mapData)
+        if (!at) return null
+        const lift = l.lift || 0
+        return (
+          <g key={l.letter} aria-hidden="true">
+            {lift > 0 && <line x1={at[0]} y1={at[1]} x2={at[0]} y2={at[1] - lift} className="lhx-li-leader" />}
+            {lift > 0 && <circle cx={at[0]} cy={at[1]} r="0.9" className="lhx-li-dot" />}
+            <circle cx={at[0]} cy={at[1] - lift} r="3" className="lhx-li-letter-bg" />
+            <text x={at[0]} y={at[1] - lift + 1.25} textAnchor="middle" className="lhx-li-letter">{l.letter}</text>
+          </g>
+        )
+      })}
+    </svg>
+  )
+}
+
+function MapKey() {
+  return (
+    <div className="lhx-li-key" aria-hidden="true">
+      <span><i className="lhx-li-key-lake" />Lake</span>
+      <span><i className="lhx-li-key-river" />River</span>
+      <span><i className="lhx-li-key-land" />Province</span>
+    </div>
+  )
+}
+
+/* ── Labelling ─────────────────────────────────────────────────── */
+
+function boxStyle(diagram, item) {
+  if (diagram.kind === 'map') {
+    const { left, top } = boxPercent(item.box, MAP_VIEWBOX)
+    return { left: `${left}%`, top: `${top}%`, width: `${diagram.boxWidth || 22}%` }
+  }
+  return { left: `${item.x * 100}%`, top: `${item.y * 100}%`, width: `${diagram.boxWidth || 22}%` }
+}
+
+function LabelScreen({ diagram, mapData, onExit, onDone }) {
+  const items = diagram.items
+  const byId = useMemo(() => Object.fromEntries(items.map((i) => [i.id, i])), [items])
+  const [placed, setPlaced] = useState({})
+  const [selected, setSelected] = useState(null)
+  const [marks, setMarks] = useState(null)
+  const [firstRight, setFirstRight] = useState(null)
+  const [overSlot, setOverSlot] = useState(null)
+  const drag = useRef(null)
+  // A drag ends in a pointerup that some browsers follow with a click on the
+  // name; that click must not also select it. A time window rather than a
+  // flag, because a phone often sends no click after a drag at all.
+  const suppressClickUntil = useRef(0)
+
+  const bank = unplacedItems(items, placed)
+  const result = marks ? markPlacement(items, placed) : null
+  const ready = allPlaced(items, placed)
+
+  useEffect(() => () => drag.current?.ghost?.remove(), [])
+
+  const put = (slotId, itemId) => {
+    setPlaced((prev) => placeLabel(prev, slotId, itemId))
+    setSelected(null)
+    setMarks(null)
+  }
+
+  const tapSlot = (slotId) => {
+    if (selected) {
+      put(slotId, selected)
+      return
+    }
+    if (placed[slotId]) {
+      setPlaced((prev) => clearSlot(prev, slotId))
+      setMarks(null)
+    }
+  }
+
+  const tapChip = (itemId) => {
+    if (Date.now() < suppressClickUntil.current) return
+    setSelected((s) => (s === itemId ? null : itemId))
+  }
+
+  const onChipPointerDown = (e, itemId) => {
+    if (e.button !== undefined && e.button !== 0) return
+    drag.current = { itemId, el: e.currentTarget, x: e.clientX, y: e.clientY, ghost: null, over: null }
+    e.currentTarget.setPointerCapture?.(e.pointerId)
+  }
+
+  const onChipPointerMove = (e) => {
+    const d = drag.current
+    if (!d) return
+    if (!d.ghost) {
+      if (Math.hypot(e.clientX - d.x, e.clientY - d.y) < DRAG_START_PX) return
+      const ghost = d.el.cloneNode(true)
+      ghost.classList.add('lhx-li-ghost')
+      ghost.removeAttribute('id')
+      ghost.setAttribute('aria-hidden', 'true')
+      document.body.appendChild(ghost)
+      d.ghost = ghost
+    }
+    d.ghost.style.left = `${e.clientX}px`
+    d.ghost.style.top = `${e.clientY}px`
+    const under = document.elementFromPoint?.(e.clientX, e.clientY)?.closest?.('[data-slot]')
+    const slot = under?.getAttribute('data-slot') || null
+    if (slot !== d.over) {
+      d.over = slot
+      setOverSlot(slot)
+    }
+  }
+
+  const onChipPointerUp = (cancelled) => {
+    const d = drag.current
+    drag.current = null
+    if (!d?.ghost) return
+    d.ghost.remove()
+    suppressClickUntil.current = Date.now() + 400
+    setOverSlot(null)
+    if (!cancelled && d.over) put(d.over, d.itemId)
+  }
+
+  const check = () => {
+    const r = markPlacement(items, placed)
+    setMarks(r.marks)
+    if (firstRight === null) setFirstRight(r.correct)
+    if (r.allRight) playCorrect()
+    else playWrong()
+  }
+
+  const score = (firstRight ?? 0) * POINTS_PER_ANSWER
+
+  return (
+    <>
+      <div className="lhx-nt-head">
+        <GameTopBar onExit={onExit} done={Object.keys(placed).length} total={items.length} score={score} />
+        <div className="lhx-nt-goal">
+          <div className="lhx-nt-goal-lab">{diagram.title.toUpperCase()}</div>
+        </div>
+        <div className="lhx-nt-best">{diagram.prompt}</div>
+      </div>
+
+      {diagram.kind === 'map' && <MapKey />}
+      <div className={`lhx-li-fig ${diagram.kind === 'map' ? 'is-map' : ''}`}>
+        {diagram.kind === 'map' ? (
+          <ZambiaLabelMap mapData={mapData} items={items} ariaLabel={diagram.alt} />
+        ) : (
+          <img src={diagram.src} width={diagram.width} height={diagram.height} alt={diagram.alt} draggable={false} />
+        )}
+        {items.map((item) => {
+          const inBox = placed[item.id]
+          const mark = marks?.[item.id]
+          const cls = [
+            'lhx-li-slot',
+            inBox ? 'is-filled' : '',
+            mark === 'ok' ? 'is-ok' : '',
+            mark === 'no' ? 'is-no' : '',
+            overSlot === item.id ? 'is-over' : '',
+            selected ? 'is-armed' : '',
+          ].filter(Boolean).join(' ')
+          const markWord = mark === 'ok' ? ', correct' : mark === 'no' ? ', wrong' : ''
+          return (
+            <button
+              key={item.id}
+              type="button"
+              data-slot={item.id}
+              className={cls}
+              style={boxStyle(diagram, item)}
+              aria-label={inBox ? `Box holding ${byId[inBox].label}${markWord}` : 'Empty box'}
+              onClick={() => tapSlot(item.id)}
+            >
+              {mark === 'ok' && <span aria-hidden="true">✓ </span>}
+              {mark === 'no' && <span aria-hidden="true">✗ </span>}
+              {inBox ? byId[inBox].label : ''}
+            </button>
+          )
+        })}
+      </div>
+
+      <div className="lhx-li-bank" role="group" aria-label="Names to place">
+        {bank.length ? (
+          bank.map((item) => (
+            <button
+              key={item.id}
+              type="button"
+              className={`lhx-li-chip ${selected === item.id ? 'is-selected' : ''}`}
+              aria-pressed={selected === item.id}
+              onClick={() => tapChip(item.id)}
+              onPointerDown={(e) => onChipPointerDown(e, item.id)}
+              onPointerMove={onChipPointerMove}
+              onPointerUp={() => onChipPointerUp(false)}
+              onPointerCancel={() => onChipPointerUp(true)}
+            >
+              {item.label}
+            </button>
+          ))
+        ) : (
+          <p className="lhx-li-bank-done">Every name is in a box.</p>
+        )}
+      </div>
+
+      {result && !result.allRight && (
+        <p className="lhx-li-score is-no" role="status">
+          You got {result.correct} of {result.total}. Tap a red box to take its name back, then check again.
+        </p>
+      )}
+      {result?.allRight && (
+        <p className="lhx-li-score is-ok" role="status">Every box is right. Well done!</p>
+      )}
+
+      {result?.allRight ? (
+        <button type="button" className="lhx-li-go" onClick={() => onDone(firstRight ?? 0)}>
+          {diagram.questions?.length ? 'Answer the map questions' : 'See my score'}
+        </button>
+      ) : (
+        <button type="button" className="lhx-li-go" disabled={!ready} onClick={check}>
+          {ready ? 'Check my answers' : 'Place every name, then check'}
+        </button>
+      )}
+    </>
+  )
+}
+
+/* ── Map questions ─────────────────────────────────────────────── */
+
+function QuestionScreen({ diagram, mapData, onExit, scoreSoFar, onEnd }) {
+  const questions = diagram.questions
+  const [index, setIndex] = useState(0)
+  const [picked, setPicked] = useState(null)
+  const tally = useRef({ right: 0, streak: 0, best: 0 })
+  const [right, setRight] = useState(0)
+
+  const q = questions[index]
+  const answered = picked !== null
+  const gotIt = answered && q.options[picked] === q.answer
+
+  const pick = (i) => {
+    if (answered) return
+    setPicked(i)
+    const t = tally.current
+    if (q.options[i] === q.answer) {
+      t.right += 1
+      t.streak += 1
+      t.best = Math.max(t.best, t.streak)
+      setRight(t.right)
+      playCorrect()
+    } else {
+      t.streak = 0
+      playWrong()
+    }
+  }
+
+  const next = () => {
+    if (index + 1 >= questions.length) {
+      onEnd({ questionsRight: tally.current.right, bestStreak: tally.current.best })
+      return
+    }
+    setIndex((n) => n + 1)
+    setPicked(null)
+  }
+
+  return (
+    <>
+      <div className="lhx-nt-head">
+        <GameTopBar
+          onExit={onExit}
+          done={index + (answered ? 1 : 0)}
+          total={questions.length}
+          score={scoreSoFar + right * POINTS_PER_ANSWER}
+        />
+        <div className="lhx-nt-goal">
+          <div className="lhx-nt-goal-lab">STUDY THE MAP</div>
+        </div>
+        <div className="lhx-nt-best">Question {index + 1} of {questions.length}</div>
+      </div>
+
+      <div className="lhx-li-fig is-map is-small">
+        <ZambiaLabelMap
+          mapData={mapData}
+          letters={diagram.letters}
+          ariaLabel="A map of Zambia with the letters P, C, L and M marking places"
+        />
+      </div>
+
+      <div className="lhx-li-q">
+        {q.exam && <span className="lhx-li-tag">Like the exam</span>}
+        <p className="lhx-li-q-text">{q.question}</p>
+      </div>
+
+      <div className="lhx-pn-opts" role="group" aria-label="Choose your answer">
+        {q.options.map((option, i) => {
+          let state = ''
+          if (answered && option === q.answer) state = 'is-ok'
+          else if (answered && i === picked) state = 'is-no'
+          return (
+            <button
+              key={option}
+              type="button"
+              className={`lhx-pn-opt ${state}`}
+              disabled={answered}
+              aria-pressed={i === picked}
+              onClick={() => pick(i)}
+            >
+              <b className="lhx-li-letter-opt">{'ABCD'[i]}</b> {option}
+            </button>
+          )
+        })}
+      </div>
+
+      {answered && (
+        <div className={`lhx-wp-feedback ${gotIt ? 'is-ok' : 'is-no'}`} role="status">
+          <div className="lhx-wp-verdict">{gotIt ? 'Correct!' : `Not quite. The answer is ${q.answer}.`}</div>
+          <p className="lhx-wp-meaning">{q.why}</p>
+          <button type="button" className="lhx-wp-next" onClick={next}>
+            {index + 1 >= questions.length ? 'See my score' : 'Next question'}
+          </button>
+        </div>
+      )}
+    </>
+  )
+}
+
+/* ── Choosing a diagram ────────────────────────────────────────── */
+
+function ChooseScreen({ diagrams, done, onPick, onExit }) {
+  return (
+    <>
+      <div className="lhx-nt-head">
+        <div className="lhx-nt-top">
+          <button type="button" className="lhx-nt-x" aria-label="Back to games" onClick={onExit}>✕</button>
+        </div>
+        <div className="lhx-nt-goal">
+          <div className="lhx-nt-goal-lab">LABEL IT</div>
+        </div>
+        <div className="lhx-nt-best">Pick a picture to label.</div>
+      </div>
+      <div className="lhx-li-cards">
+        {diagrams.map((d) => {
+          const stars = done[d.id]
+          return (
+            <button key={d.id} type="button" className={`lhx-li-card is-${d.subject}`} onClick={() => onPick(d.id)}>
+              <span className="lhx-li-card-title">{d.title}</span>
+              <span className="lhx-li-card-sub">
+                {d.items.length} labels
+                {d.questions?.length ? ` · ${d.questions.length} exam-style question${d.questions.length === 1 ? '' : 's'}` : ''}
+              </span>
+              {stars ? (
+                <span className="lhx-li-card-done" aria-label={`Done, ${stars} of 3 stars`}>
+                  {'⭐'.repeat(stars)}
+                </span>
+              ) : null}
+            </button>
+          )
+        })}
+      </div>
+    </>
+  )
+}
+
+/* ── The engine ────────────────────────────────────────────────── */
+
+export default function LabelItGame({ game, diagrams = LABEL_DIAGRAMS, mapData = DEFAULT_MAP_DATA }) {
+  const navigate = useNavigate()
+  const { currentUser } = useAuth()
+  const [screen, setScreen] = useState('choose')
+  const [diagramId, setDiagramId] = useState(null)
+  const [labelsRight, setLabelsRight] = useState(0)
+  const [outcome, setOutcome] = useState(null)
+  const [done, setDone] = useState({})
+  const startedAt = useRef(Date.now())
+  const { saveResult, newBadges, streakResult, finish, reset } = useGameFinish()
+
+  const diagram = diagrams.find((d) => d.id === diagramId) || null
+
+  useEffect(() => {
+    primeSounds()
+    reportGameStart(game)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+
+  const pick = (id) => {
+    reset()
+    setDiagramId(id)
+    setLabelsRight(0)
+    setOutcome(null)
+    startedAt.current = Date.now()
+    setScreen('label')
+  }
+
+  const endRound = ({ labels, questionsRight = 0, bestStreak = 0 }) => {
+    const result = roundResult({
+      game,
+      labelsRight: labels,
+      labelsTotal: diagram.items.length,
+      questionsRight,
+      questionsTotal: diagram.questions?.length || 0,
+      bestStreak,
+      timeSpent: Math.round((Date.now() - startedAt.current) / 1000),
+    })
+    const total = result.correct + result.wrong
+    const stars = starsFor(result.correct, total)
+    setOutcome({ ...result, total, stars })
+    setDone((prev) => ({ ...prev, [diagram.id]: Math.max(prev[diagram.id] || 0, stars) }))
+    playWin()
+    setScreen('win')
+    finish(result)
+  }
+
+  const labelled = (right) => {
+    setLabelsRight(right)
+    if (diagram.questions?.length) setScreen('questions')
+    else endRound({ labels: right })
+  }
+
+  const backToChoose = () => {
+    setDiagramId(null)
+    setScreen('choose')
+  }
+
+  return (
+    <div className="lhx lhx-bare">
+      <div className="lhx-page">
+        {screen === 'choose' && (
+          <ChooseScreen diagrams={diagrams} done={done} onPick={pick} onExit={() => navigate('/games')} />
+        )}
+        {screen === 'label' && diagram && (
+          <LabelScreen key={diagram.id} diagram={diagram} mapData={mapData} onExit={backToChoose} onDone={labelled} />
+        )}
+        {screen === 'questions' && diagram && (
+          <QuestionScreen
+            diagram={diagram}
+            mapData={mapData}
+            onExit={backToChoose}
+            scoreSoFar={labelsRight * POINTS_PER_ANSWER}
+            onEnd={({ questionsRight, bestStreak }) => endRound({ labels: labelsRight, questionsRight, bestStreak })}
+          />
+        )}
+        {screen === 'win' && outcome && diagram && (
+          <WinScreen
+            stars={outcome.stars}
+            title={`${diagram.title} done!`}
+            sub={`You got ${outcome.correct} of ${outcome.total} right first time.`}
+            score={outcome.score}
+            saveNote={buildSaveNote({ signedIn: !!currentUser, saveResult, streakResult })}
+            continueLabel="LABEL ANOTHER ▸"
+            onContinue={backToChoose}
+          >
+            <button type="button" className="lhx-li-later" onClick={() => navigate('/games')}>
+              Back to games
+            </button>
+          </WinScreen>
+        )}
+      </div>
+      <BadgePop badges={newBadges} />
+    </div>
+  )
+}

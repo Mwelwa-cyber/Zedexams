@@ -305,6 +305,7 @@ const TYPE_GROUP = {
   number_target: 'maths',
   fraction_ladder: 'maths',
   map_place: 'social',
+  label_diagram: 'social',
 }
 
 /**
