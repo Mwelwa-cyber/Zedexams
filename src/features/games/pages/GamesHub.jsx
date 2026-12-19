@@ -385,6 +385,20 @@ export default function GamesHub() {
         </Link>
       )}
 
+      {/* Spelling Bee challenge — turn based, a friend's code or any
+          learner in the grade. Signed-in learners only (the server refuses
+          anyone else) and behind the same guardian Challenges switch. */}
+      {challengesAllowed && currentUser && userProfile?.role === 'learner' && (
+        <Link to="/games/bee" className="lhx-gh-practice">
+          <span className="lhx-gh-practice-ic" aria-hidden="true">🐝</span>
+          <span className="lhx-gh-practice-body">
+            <b>Spelling Bee</b>
+            <span>Challenge a friend to the same 10 words</span>
+          </span>
+          <span className="lhx-gh-practice-chev" aria-hidden="true">›</span>
+        </Link>
+      )}
+
       {/* Level + Achievements, ABOVE the games — but only for a learner
           who has something in them. See progressBlockMode: for everyone
           else these two blocks say nothing except that the learner has

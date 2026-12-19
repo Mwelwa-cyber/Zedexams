@@ -46,6 +46,9 @@ const UID_DOC_COLLECTIONS = [
   "badges",
   "dailyStreaks",
   "duelQueue", // live-challenge matchmaking entry (grade + queue time), doc id is the uid
+  // Spelling Bee challenge: the learner's friend code, grade and last visit.
+  // Doc id is the uid.
+  "beePlayers",
   "learner_profiles",
   "learnerStats",
   "studyPlanProgress",
@@ -74,6 +77,11 @@ const FIELD_QUERY_COLLECTIONS = [
   // transient race record, not the durable one. `op` widens the query for
   // array fields (defaults to "==" for every older entry).
   {collection: "matches", field: "players", op: "array-contains"},
+  // Spelling Bee: the friend code that points at this learner, and every
+  // challenge they are in. A challenge carries both players' race names, words
+  // and answers; like a live match it goes whole when either player leaves.
+  {collection: "beeCodes", field: "uid"},
+  {collection: "beeChallenges", field: "players", op: "array-contains"},
   {collection: "exam_attempts", field: "userId"},
   {collection: "daily_exam_locks", field: "userId"},
   // The Daily Quiz attempt: the learner's answers, score and the once-a-day
