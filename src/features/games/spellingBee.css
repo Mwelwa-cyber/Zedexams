@@ -1,0 +1,187 @@
+/*
+ * Spelling Bee challenge (pages/SpellingBee.jsx, pages/SpellingBeePlay.jsx).
+ *
+ * Colours come ONLY from the learner theme's --lhx-* tokens, so the Night
+ * look follows by itself (the tokens flip in learnerTheme.css's Night block)
+ * and no rule here needs a Night twin. Phone first; the page column widens
+ * on a computer and the keyboard keys grow with it.
+ */
+
+.bee-page { max-width: 560px; margin: 0 auto; display: flex; flex-direction: column; gap: 12px; padding-bottom: 28px; }
+.bee-play { padding-top: 10px; }
+
+.bee-card {
+  background: var(--lhx-card);
+  border-radius: 18px;
+  box-shadow: var(--lhx-shadow);
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  color: var(--lhx-ink);
+}
+.bee-centre { align-items: center; text-align: center; }
+.bee-centre-text { text-align: center; }
+
+.bee-head { display: flex; align-items: center; gap: 12px; margin-top: 6px; }
+.bee-icon {
+  width: 52px; height: 52px; border-radius: 16px; flex: none;
+  display: grid; place-items: center; font-size: 28px;
+  background: var(--lhx-amber-wash); border: 1px solid var(--lhx-amber-line);
+}
+.bee-icon-big { width: 64px; height: 64px; font-size: 34px; }
+.bee-title { margin: 0; font-size: 22px; line-height: 1.2; font-weight: 800; color: var(--lhx-ink); }
+.bee-h2 { margin: 0; font-size: 16px; font-weight: 800; color: var(--lhx-ink); }
+.bee-sub { margin: 0; color: var(--lhx-muted); font-size: 14px; line-height: 1.45; }
+.bee-note { margin: 0; color: var(--lhx-muted); font-size: 12.5px; line-height: 1.45; }
+.bee-label { font-size: 12px; font-weight: 800; letter-spacing: 0.04em; text-transform: uppercase; color: var(--lhx-indigo-text); }
+.bee-error { color: var(--lhx-red-ink); background: var(--lhx-red-wash); border: 1px solid var(--lhx-red-line); border-radius: 12px; padding: 8px 12px; font-size: 13.5px; }
+
+.bee-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.bee-chips-centre { justify-content: center; }
+.bee-chips span {
+  font-size: 12px; font-weight: 700; padding: 3px 9px; border-radius: 99px;
+  background: var(--lhx-indigo-soft); color: var(--lhx-indigo-text);
+}
+
+.bee-section { display: flex; flex-direction: column; gap: 8px; }
+.bee-row {
+  display: flex; align-items: center; gap: 12px; padding: 12px 14px;
+  background: var(--lhx-card); border-radius: 16px; box-shadow: var(--lhx-shadow);
+  color: var(--lhx-ink); text-decoration: none; min-height: 56px;
+}
+.bee-row-body { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.bee-row-body b { font-size: 15px; }
+.bee-row-body span { font-size: 13px; color: var(--lhx-muted); }
+.bee-row-go { font-weight: 800; font-size: 13.5px; color: var(--lhx-link); }
+
+.bee-av {
+  width: 40px; height: 40px; border-radius: 50%; flex: none;
+  display: inline-grid; place-items: center; font-weight: 800; font-size: 14px;
+  color: var(--lhx-on-brand);
+}
+.bee-av-indigo { background: linear-gradient(135deg, var(--lhx-indigo1), var(--lhx-indigo2)); }
+.bee-av-coral { background: linear-gradient(135deg, var(--lhx-coral1), var(--lhx-coral2)); }
+
+.bee-options { display: grid; gap: 8px; }
+.bee-option {
+  text-align: left; display: flex; flex-direction: column; gap: 2px;
+  padding: 12px 14px; border-radius: 14px; cursor: pointer;
+  background: var(--lhx-card); color: var(--lhx-ink);
+  border: 2px solid var(--lhx-line); min-height: 44px; font: inherit;
+}
+.bee-option b { font-size: 15px; }
+.bee-option span { font-size: 13px; color: var(--lhx-muted); }
+.bee-option.is-on { border-color: var(--lhx-indigo2); background: var(--lhx-indigo-soft); }
+
+.bee-code { display: flex; flex-direction: column; gap: 8px; }
+.bee-code-input {
+  font: inherit; font-size: 22px; font-weight: 800; letter-spacing: 0.3em; text-transform: uppercase;
+  padding: 10px 14px; border-radius: 14px; border: 2px solid var(--lhx-line);
+  background: var(--lhx-card); color: var(--lhx-ink); min-height: 48px; width: 100%; box-sizing: border-box;
+}
+.bee-code-input::placeholder { font-size: 14px; font-weight: 500; letter-spacing: normal; text-transform: none; color: var(--lhx-muted); }
+.bee-code-input:focus { outline: none; border-color: var(--lhx-indigo2); }
+.bee-found {
+  display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 14px;
+  background: var(--lhx-green-wash); border: 1px solid var(--lhx-green-soft);
+}
+.bee-found > span { display: flex; flex-direction: column; }
+.bee-found b { font-size: 15px; color: var(--lhx-ink); }
+.bee-found span span { font-size: 12.5px; color: var(--lhx-muted); }
+.bee-found .bee-found-ok { color: var(--lhx-green-dark); font-weight: 800; }
+.bee-mycode { margin: 0; font-size: 13px; color: var(--lhx-muted); text-align: center; }
+.bee-mycode b { color: var(--lhx-ink); letter-spacing: 0.15em; font-size: 15px; }
+
+.bee-btn-quiet {
+  display: inline-flex; align-items: center; justify-content: center; min-height: 44px;
+  padding: 10px 16px; border-radius: 14px; font: inherit; font-weight: 800; font-size: 14.5px;
+  background: var(--lhx-card); color: var(--lhx-indigo-text); box-shadow: var(--lhx-shadow);
+  border: 0; cursor: pointer; text-decoration: none; text-align: center;
+}
+.bee-btn-quiet:disabled { opacity: 0.55; cursor: default; }
+.bee-btn-inline { box-shadow: none; background: transparent; }
+.bee-two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.bee-link { text-align: center; color: var(--lhx-link); font-weight: 700; font-size: 14px; padding: 8px; }
+
+.bee-steps { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.bee-steps li { display: flex; gap: 10px; align-items: flex-start; font-size: 14px; color: var(--lhx-ink); }
+.bee-step-n {
+  width: 24px; height: 24px; border-radius: 50%; flex: none; display: grid; place-items: center;
+  font-size: 12px; font-weight: 800; background: var(--lhx-indigo-soft); color: var(--lhx-indigo-text);
+}
+
+.bee-vs-one { display: flex; align-items: center; gap: 12px; text-align: left; }
+.bee-vs-one > span { display: flex; flex-direction: column; }
+.bee-vs { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; width: 100%; }
+.bee-vs > div {
+  display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 12px 8px;
+  border-radius: 16px; background: var(--lhx-track); border: 2px solid transparent;
+}
+.bee-vs > div.is-win { border-color: var(--lhx-yellow); background: var(--lhx-amber-wash); }
+.bee-vs b { font-size: 14.5px; color: var(--lhx-ink); }
+.bee-score { font-size: 30px; font-weight: 900; color: var(--lhx-ink); line-height: 1.1; }
+.bee-score small { font-size: 14px; font-weight: 700; color: var(--lhx-muted); }
+.bee-tag { font-size: 11.5px; font-weight: 800; padding: 2px 8px; border-radius: 99px; background: var(--lhx-yellow); color: #3b2a00; }
+.bee-points { display: flex; flex-direction: column; align-items: center; padding: 10px 14px; border-radius: 14px; background: var(--lhx-green-wash); }
+.bee-points b { color: var(--lhx-green-dark); font-size: 18px; }
+.bee-points span { color: var(--lhx-muted); font-size: 12.5px; }
+
+.bee-table { width: 100%; border-collapse: collapse; font-size: 14px; color: var(--lhx-ink); }
+.bee-table th { text-align: left; font-size: 12px; color: var(--lhx-muted); font-weight: 700; padding: 4px 6px; }
+.bee-table td { padding: 7px 6px; border-top: 1px solid var(--lhx-line); }
+.bee-table th:not(:first-child), .bee-table td:not(:first-child) { text-align: center; width: 64px; }
+.bee-yes { color: var(--lhx-green-dark); font-weight: 900; }
+.bee-no { color: var(--lhx-red-ink); font-weight: 900; }
+
+.bee-wordchips { display: flex; flex-wrap: wrap; gap: 6px; }
+.bee-wordchips span { padding: 4px 10px; border-radius: 99px; background: var(--lhx-coral-soft); color: var(--lhx-coral-soft-text); font-weight: 700; font-size: 13.5px; }
+
+/* ── the round ─────────────────────────────────────────────────────── */
+.bee-playhead { display: flex; align-items: center; gap: 10px; }
+.bee-back {
+  width: 44px; height: 44px; border-radius: 14px; flex: none; display: grid; place-items: center;
+  background: var(--lhx-card); box-shadow: var(--lhx-shadow); color: var(--lhx-ink);
+  font-size: 26px; text-decoration: none; line-height: 1;
+}
+.bee-playhead-body { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.bee-playhead-body b { font-size: 16px; color: var(--lhx-ink); }
+.bee-playhead-body span { font-size: 12.5px; color: var(--lhx-muted); }
+.bee-count { font-size: 13px; font-weight: 800; color: var(--lhx-indigo-text); white-space: nowrap; }
+.bee-dots { list-style: none; margin: 0; padding: 0; display: flex; gap: 5px; }
+.bee-dots li { flex: 1; height: 7px; border-radius: 99px; background: var(--lhx-track); }
+.bee-dots li.is-now { background: var(--lhx-indigo2); }
+.bee-dots li.is-right { background: var(--lhx-green); }
+.bee-dots li.is-miss { background: var(--lhx-red); }
+
+.bee-hear { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+.bee-sentence { margin: 0; font-size: 16.5px; line-height: 1.6; color: var(--lhx-ink); }
+.bee-gap { display: inline-block; min-width: 72px; border-bottom: 3px solid var(--lhx-indigo2); margin: 0 3px; }
+
+.bee-slots { display: flex; flex-wrap: wrap; justify-content: center; gap: 5px; }
+.bee-slots span {
+  width: 30px; height: 40px; border-radius: 9px; display: grid; place-items: center;
+  border: 2px solid var(--lhx-line); background: var(--lhx-track);
+  font-size: 20px; font-weight: 800; color: var(--lhx-ink); text-transform: lowercase;
+}
+.bee-slots span.is-filled { border-color: var(--lhx-indigo1); background: var(--lhx-card); }
+.bee-slots.is-right span { border-color: var(--lhx-green); }
+.bee-slots.is-miss span { border-color: var(--lhx-red); }
+.bee-verdict { text-align: center; font-weight: 800; font-size: 15px; padding: 8px; border-radius: 12px; }
+.bee-verdict.is-right { color: var(--lhx-green-dark); background: var(--lhx-green-wash); }
+.bee-verdict.is-miss { color: var(--lhx-red-ink); background: var(--lhx-red-wash); }
+
+.bee-keys { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; }
+.bee-key {
+  min-height: 44px; border-radius: 11px; border: 0; cursor: pointer; font: inherit;
+  font-size: 18px; font-weight: 800; background: var(--lhx-card); color: var(--lhx-ink);
+  box-shadow: var(--lhx-shadow);
+}
+.bee-key:active { background: var(--lhx-indigo-soft); }
+
+@media (min-width: 760px) {
+  .bee-page { max-width: 640px; }
+  .bee-keys { grid-template-columns: repeat(9, 1fr); }
+  .bee-key { min-height: 50px; }
+  .bee-slots span { width: 36px; height: 46px; }
+}

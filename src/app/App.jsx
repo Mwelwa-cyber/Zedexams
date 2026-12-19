@@ -336,6 +336,8 @@ const GamesHub = lazy(() => import('../features/games/pages/GamesHub'))
 const PlayGame = lazy(() => import('../features/games/pages/PlayGame'))
 const DuelRace = lazy(() => import('../features/games/pages/DuelRace'))
 const DuelLive = lazy(() => import('../features/games/pages/DuelLive'))
+const SpellingBee = lazy(() => import('../features/games/pages/SpellingBee'))
+const SpellingBeePlay = lazy(() => import('../features/games/pages/SpellingBeePlay'))
 const GamesLeaderboard = lazy(() => import('../features/games/pages/GamesLeaderboard'))
 const StickerCollection = lazy(() => import('../features/games/pages/StickerCollection'))
 const KnowZambiaMenu = lazy(() => import('../features/games/pages/KnowZambiaMenu'))
@@ -770,6 +772,11 @@ export default function App() {
                 a guard, because a signed-out visitor has no grade and there
                 is no board to show them. */}
             <Route path="/games/leaderboard"           element={<GamesLeaderboard />} />
+            {/* Spelling Bee challenge: choose, invitations, waiting, results.
+                Public like its siblings; the page asks a signed-out
+                visitor to sign in. The round itself mounts bare below. */}
+            <Route path="/games/bee"                   element={<SpellingBee />} />
+            <Route path="/games/bee/:challengeId"      element={<SpellingBee />} />
           </Route>
           {/* Grade/subject browsing retired (step 8) — the hub IS the
               catalogue now, one card per mechanic like the mockup. */}
@@ -780,6 +787,7 @@ export default function App() {
               so it mounts bare like the play surface. */}
           <Route path="/games/duel"                    element={<DuelRace />} />
           <Route path="/games/duel/live"               element={<DuelLive />} />
+          <Route path="/games/bee/:challengeId/play" element={<SpellingBeePlay />} />
 
           {/* ── Learner routes ─────────────────────────────────── */}
           {/* The prototype-v3 learner shell (2026-08 redesign). The chrome

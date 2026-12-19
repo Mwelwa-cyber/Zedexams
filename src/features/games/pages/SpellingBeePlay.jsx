@@ -1,0 +1,241 @@
+/**
+ * Spelling Bee challenge — the round (/games/bee/:id/play).
+ *
+ * Built on Spelling as it is today: the word is said aloud (the same
+ * three-tier ladder — recorded file, cloud voice, device voice — through
+ * spellingSpeech), "Hear it again", and the sentence with the word left out.
+ * The learner types on a 26-letter keyboard (or their own), one slot per
+ * letter, and nothing is judged until "Check my spelling". A missed word
+ * does not put anyone out: all 10 are spelled, then the round is sent and
+ * the SERVER marks it against its own copy of the words.
+ *
+ * `?practise=1` replays just the words the learner missed, with nothing
+ * sent and nothing scored.
+ *
+ * Mounted bare (outside the learner shell) like the other play screens, so
+ * the phone's bottom bar does not sit on top of the keyboard. Progress
+ * through a round is kept on the device (safeStorage), so a reload mid-round
+ * picks up at the same word; it is cleared when the round is sent.
+ */
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
+import '../../../shared/styles/learnerTheme.css'
+import '../gamesProto.css'
+import '../spellingBee.css'
+import { useAuth } from '../../../contexts/AuthContext'
+import SeoHelmet from '../../../shared/components/SeoHelmet'
+import { bundledAudioUrl } from '../../../data/spellingRecordings'
+import { speakWord, speechAvailable, stopSpeech, warmWord } from '../lib/spellingSpeech'
+import { playCorrect, playWrong } from '../lib/gameSounds'
+import { loadBeeChallenge, submitBeeRound } from '../services/spellingBeeService'
+import { isRight, normaliseAnswer, reasonText, splitSentence } from '../lib/spellingBeeCore'
+import { readJson, removeKey, writeJson } from '../../../shared/utils/safeStorage'
+
+const LETTERS = 'abcdefghijklmnopqrstuvwxyz'.split('')
+const progressKey = (id) => `zedexams:spelling-bee:${id}`
+
+function readProgress(id, count) {
+  const saved = readJson(progressKey(id), null)
+  if (!saved || !Array.isArray(saved.answers)) return []
+  return saved.answers.slice(0, count).map((a) => normaliseAnswer(a))
+}
+
+export default function SpellingBeePlay() {
+  const { challengeId } = useParams()
+  const [params] = useSearchParams()
+  const practise = params.get('practise') === '1'
+  const navigate = useNavigate()
+  const { currentUser } = useAuth()
+
+  const [view, setView] = useState(null)
+  const [error, setError] = useState('')
+  const [answers, setAnswers] = useState([])
+  const [typed, setTyped] = useState('')
+  const [checked, setChecked] = useState(null) // null | {right:boolean}
+  const [sending, setSending] = useState(false)
+  const [practiseDone, setPractiseDone] = useState(false)
+  const nextRef = useRef(null)
+
+  useEffect(() => {
+    if (!currentUser) return undefined
+    let live = true
+    loadBeeChallenge(challengeId)
+      .then((res) => { if (live) setView(res.challenge) })
+      .catch((err) => { if (live) setError(reasonText(err.reason)) })
+    return () => { live = false; stopSpeech() }
+  }, [challengeId, currentUser])
+
+  const words = useMemo(() => {
+    if (!view) return []
+    if (practise) return (view.myWords || []).filter((w) => !w.right)
+    return view.words || []
+  }, [view, practise])
+
+  // Resume a round left part-way (a reload, a dropped connection).
+  useEffect(() => {
+    if (!view || practise || !words.length) return
+    setAnswers(readProgress(view.id, words.length))
+  }, [view, practise, words.length])
+
+  const index = Math.min(answers.length, Math.max(words.length - 1, 0))
+  const item = words[index] || null
+  const finished = words.length > 0 && answers.length >= words.length
+  const audioUrl = item ? bundledAudioUrl(item.word) : ''
+  const letters = item ? normaliseAnswer(item.word).length : 0
+
+  const hear = useCallback(() => {
+    if (item) speakWord(item.word, { audioUrl })
+  }, [item, audioUrl])
+
+  // Say each word as it arrives, and warm the next one.
+  useEffect(() => {
+    if (!item || finished) return undefined
+    setTyped('')
+    setChecked(null)
+    const t = setTimeout(() => speakWord(item.word, { audioUrl }), 350)
+    const after = words[index + 1]
+    if (after) warmWord(after.word, { audioUrl: bundledAudioUrl(after.word), cloud: true })
+    return () => clearTimeout(t)
+  }, [item, finished, audioUrl, words, index])
+
+  const send = useCallback(async (all) => {
+    if (practise) { setPractiseDone(true); return }
+    setSending(true)
+    try {
+      await submitBeeRound(challengeId, all)
+      removeKey(progressKey(challengeId))
+      navigate(`/games/bee/${challengeId}`, { replace: true })
+    } catch (err) {
+      setError(reasonText(err.reason))
+      setSending(false)
+    }
+  }, [practise, challengeId, navigate])
+
+  const check = useCallback(() => {
+    if (!item || checked || !typed) return
+    const right = isRight(item.word, typed)
+    setChecked({ right })
+    if (right) playCorrect(); else playWrong()
+  }, [item, checked, typed])
+
+  const next = useCallback(() => {
+    if (!checked) return
+    const all = [...answers, typed]
+    setAnswers(all)
+    if (!practise) writeJson(progressKey(challengeId), { answers: all })
+    if (all.length >= words.length) send(all)
+  }, [checked, answers, typed, practise, challengeId, words.length, send])
+
+  const press = useCallback((ch) => {
+    if (checked) return
+    setTyped((t) => (t.length >= letters ? t : t + ch))
+  }, [checked, letters])
+  const rubOut = useCallback(() => { if (!checked) setTyped((t) => t.slice(0, -1)) }, [checked])
+
+  // A real keyboard works too: letters, Backspace, Enter.
+  useEffect(() => {
+    const onKey = (e) => {
+      if (e.metaKey || e.ctrlKey || e.altKey) return
+      if (e.target && ['INPUT', 'TEXTAREA'].includes(e.target.tagName)) return
+      const key = e.key
+      if (/^[a-zA-Z]$/.test(key)) { press(key.toLowerCase()); e.preventDefault() }
+      else if (key === 'Backspace') { rubOut(); e.preventDefault() }
+      else if (key === 'Enter') { if (checked) next(); else check(); e.preventDefault() }
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [press, rubOut, check, next, checked])
+
+  useEffect(() => { if (checked) nextRef.current?.focus() }, [checked])
+
+  const page = (children) => (
+    <div className="lhx">
+      <SeoHelmet title="Spelling Bee" path="/games/bee" noIndex />
+      <div className="lhx-page bee-page bee-play">{children}</div>
+    </div>
+  )
+
+  if (!currentUser) {
+    return page(<div className="bee-card bee-centre"><p className="bee-sub">Sign in to play.</p><Link to="/login" className="lhx-btn lhx-btn-primary lhx-btn-block">Sign in</Link></div>)
+  }
+  if (error) {
+    return page(<div className="bee-card bee-centre" role="alert"><p className="bee-sub">{error}</p><Link to={`/games/bee/${challengeId}`} className="lhx-btn lhx-btn-primary lhx-btn-block">Back</Link></div>)
+  }
+  if (!view) return page(<div className="bee-card"><div className="lhx-skel" style={{ height: 160 }} /></div>)
+  if (!words.length) {
+    return page(<div className="bee-card bee-centre"><p className="bee-sub">{practise ? 'No missed words to practise.' : 'This round is not open to play.'}</p><Link to={`/games/bee/${challengeId}`} className="lhx-btn lhx-btn-primary lhx-btn-block">Back</Link></div>)
+  }
+  if (practiseDone) {
+    return page(<div className="bee-card bee-centre"><h1 className="bee-title">Practice done</h1><p className="bee-sub">Those words will come round again in Spelling.</p><Link to={`/games/bee/${challengeId}`} className="lhx-btn lhx-btn-primary lhx-btn-block">Back</Link></div>)
+  }
+  if (finished || sending) {
+    return page(<div className="bee-card bee-centre" role="status"><p className="bee-sub">Sending your round…</p><div className="lhx-skel" style={{ height: 10, borderRadius: 99 }} /></div>)
+  }
+
+  const gap = splitSentence(item.sentence)
+  const rightSoFar = answers.filter((a, i) => isRight(words[i]?.word, a)).length
+
+  return page(
+    <>
+      <header className="bee-playhead">
+        <Link to={`/games/bee/${challengeId}`} className="bee-back" aria-label="Leave the round">‹</Link>
+        <div className="bee-playhead-body">
+          <b>{practise ? 'Practise' : 'Spelling Bee'}</b>
+          {!practise && <span>against {view.theirName}</span>}
+        </div>
+        <span className="bee-count">Word {index + 1} of {words.length}</span>
+      </header>
+      <ol className="bee-dots" aria-hidden="true">
+        {words.map((w, i) => (
+          <li key={w.word} className={i < answers.length ? (isRight(w.word, answers[i]) ? 'is-right' : 'is-miss') : (i === index ? 'is-now' : '')} />
+        ))}
+      </ol>
+      {!practise && answers.length > 0 && <div className="bee-sub bee-centre-text">{rightSoFar} right so far</div>}
+
+      <div className="bee-card bee-centre">
+        <div className="bee-hear">
+          <button type="button" className="lhx-btn lhx-btn-primary" onClick={hear} disabled={!speechAvailable()}>🔊 Hear the word</button>
+          <button type="button" className="bee-btn-quiet bee-btn-inline" onClick={hear} disabled={!speechAvailable()}>Hear it again</button>
+        </div>
+        <div className="bee-label">The sentence, with the word left out</div>
+        <p className="bee-sentence">
+          {gap.before}<span className="bee-gap" aria-label="missing word">{'\u00a0'.repeat(8)}</span>{gap.after}
+        </p>
+      </div>
+
+      <div className="bee-card">
+        <div className="bee-label">Your word <span className="bee-sub">· {letters} letters</span></div>
+        <div className={`bee-slots${checked ? (checked.right ? ' is-right' : ' is-miss') : ''}`} aria-live="polite" aria-label={`Your spelling: ${typed || 'empty'}`}>
+          {Array.from({ length: letters }, (_, i) => (
+            <span key={i} className={i < typed.length ? 'is-filled' : ''}>{typed[i] || ''}</span>
+          ))}
+        </div>
+        {checked && (
+          <div className={checked.right ? 'bee-verdict is-right' : 'bee-verdict is-miss'} role="status">
+            {checked.right ? 'Right!' : <>Not quite. It is spelled <b>{item.word}</b>.</>}
+          </div>
+        )}
+      </div>
+
+      {!checked ? (
+        <>
+          <div className="bee-label bee-centre-text">All 26 letters · Use a letter as often as you need</div>
+          <div className="bee-keys">
+            {LETTERS.map((ch) => (
+              <button key={ch} type="button" className="bee-key" onClick={() => press(ch)} aria-label={`Letter ${ch}`}>{ch}</button>
+            ))}
+          </div>
+          <div className="bee-two">
+            <button type="button" className="bee-btn-quiet" onClick={rubOut} disabled={!typed}>Rub out</button>
+            <button type="button" className="lhx-btn lhx-btn-primary" onClick={check} disabled={!typed}>Check my spelling</button>
+          </div>
+        </>
+      ) : (
+        <button ref={nextRef} type="button" className="lhx-btn lhx-btn-primary lhx-btn-block" onClick={next}>
+          {answers.length + 1 >= words.length ? (practise ? 'Finish' : 'Send my round') : 'Next word'}
+        </button>
+      )}
+      {!practise && <p className="bee-note bee-centre-text">A missed word does not put you out. You spell all {words.length}.</p>}
+    </>,
+  )
+}

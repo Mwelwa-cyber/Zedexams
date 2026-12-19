@@ -647,6 +647,45 @@ Chromium — overflow, clipping, hidden tiles and 44px touch targets, none of
 which jsdom can see. It is NOT a `test:*` script (it needs a browser) and it
 caught a 40px back button on its first run.
 
+### Spelling Bee challenge (2026-12-19)
+
+Turn based learner-vs-learner spelling, built from the games mockup's 16
+"Spelling Bee" boards on the owner's word ("You can build it the way it is").
+A learner challenges a friend (the 5-character code on the friend's
+`/games/bee` page) or any learner of their grade the server picks; both
+spell the SAME 10 words in their own time; nobody goes out on a miss, the
+most right wins, a draw is possible; scores stay hidden until both have
+played; a challenge closes 2 days after it is sent.
+
+- **Server-only, all of it.** `functions/spellingBee/` is ONE callable,
+  `spellingBee`, with an `action` (home, findFriend, send, get, submit,
+  decline). `beePlayers/{uid}`, `beeCodes/{code}` and `beeChallenges/{id}`
+  deny every client read and write — a rule cannot hide one field, and the
+  hidden score is the promise. A client only ever gets
+  `spellingBeeCore.buildView`: race nicknames (`duel/duelCore.raceNickname`),
+  never a uid or a real name, no message field anywhere.
+- **The server marks the round** against `functions/spellingBee/beeWords.js`,
+  a GENERATED copy of `src/data/spellingBank.js` (the functions package
+  cannot import `src/`). Change the bank, then run
+  `node scripts/sync-spelling-bee-words.mjs`; `test:spelling-bee-words`
+  fails until you do. The client's `normaliseAnswer` must match the
+  server's (`test:spelling-bee` pins it), or the play screen says "right"
+  to a word the server marks wrong.
+- **Points: 10 for sending a round, +20 to the winner (30), +10 each on a
+  draw (20)**, paid through `gamesLeaderboard/rollup.handleScoreCreated`
+  directly — no `scores` row is written, so nothing reaches My Progress, and
+  the board's consent, staff, privacy and daily-cap rules apply unchanged.
+- **Guardian control**: the same `guardianControls.challenges` switch as
+  live races, checked on the server for BOTH learners. No live-race
+  agreement screen (the mockup has none). Same grade only; the bank is
+  Grade 7, so other grades are told it is Grade 7 for now.
+- **No cron.** An open challenge past `expiresAtMs` is closed lazily on the
+  next read by either player.
+
+Tests: `test:spelling-bee-core`, `test:spelling-bee-words`,
+`test:spelling-bee`, `SpellingBee.spec.jsx`, and the Spelling Bee arm of
+`test-firestore-rules-emulator.mjs`.
+
 ### Deleting a game is a Firestore act, not a catalogue edit (2026-08-19)
 
 `/admin/games-seed` compares the curated SEED (`src/data/gamesSeed.js`, a

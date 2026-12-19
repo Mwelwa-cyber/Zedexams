@@ -1917,6 +1917,14 @@ exports.duelLobbyOnlineRefresh = onSchedule(
   handleDuelLobbyOnlineRefresh,
 );
 
+// Spelling Bee challenge — turn based: two learners of one grade spell the
+// same 10 words in their own time; scores stay hidden until both have played.
+// One callable; every bee collection is server-only. See functions/spellingBee/.
+exports.spellingBee = onCall(
+  {region: "us-central1", timeoutSeconds: 30},
+  require("./spellingBee").handleSpellingBee,
+);
+
 // The GAMES weekly leaderboard (/games/leaderboard). One entry per learner
 // per grade per ISO week, incremented by a trigger on `scores` — the board a
 // client can read but never write. The page it feeds replaced a board that
