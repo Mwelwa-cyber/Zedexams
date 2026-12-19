@@ -34,7 +34,38 @@ import {
   PREVIEW_EXISTING_FOR_REVIEW, buildPreviewRegisterHook,
 } from './previewFixtures'
 
+import LearnerFormDialog from '../components/LearnerFormDialog'
+
 const POLICY = resolveAttendancePolicy()
+
+/**
+ * The real Add a learner pop-up. "Save and add another" answers the way the
+ * Class List does when the save works, so the reset and the "added" line can
+ * be seen; nothing is written anywhere.
+ */
+function AddLearnerPreview() {
+  const [open, setOpen] = useState(true)
+  return (
+    <div className="p-6">
+      <button type="button" onClick={() => setOpen(true)}
+        className="rounded-radius-md theme-accent-fill theme-on-accent px-4 min-h-[44px] text-sm font-black">
+        Open Add a learner
+      </button>
+      {open && (
+        <LearnerFormDialog
+          mode="add"
+          className="Grade 4A"
+          termStartDate="2026-05-11"
+          onSave={(_patch, { addAnother } = {}) => {
+            if (!addAnother) setOpen(false)
+            return Promise.resolve({ ok: true, keepOpen: Boolean(addAnother) })
+          }}
+          onClose={() => setOpen(false)}
+        />
+      )}
+    </div>
+  )
+}
 
 const SCREENS = [
   { id: 'class-list-desktop', label: '1 · Class List — desktop', width: 1366 },
@@ -48,6 +79,7 @@ const SCREENS = [
   { id: 'capture', label: '9 · Multi-page capture', width: 390 },
   { id: 'review', label: '10 · Capture review + duplicates', width: 1366 },
   { id: 'paper', label: '11 · Official register paper', width: 1366 },
+  { id: 'add-learner', label: '12 · Add a learner pop-up', width: 1366 },
 ]
 
 /**
@@ -218,6 +250,13 @@ export default function ClassListRegisterPreview() {
             policy={POLICY}
             focusDate={hook.selectedDate}
           />
+        </Viewport>
+      )}
+
+      {/* A pop-up covers the page, so it only opens when chosen on its own. */}
+      {only === 'add-learner' && (
+        <Viewport width={1366} label="12 · Add a learner pop-up">
+          <AddLearnerPreview />
         </Viewport>
       )}
     </div>

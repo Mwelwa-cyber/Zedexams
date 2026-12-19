@@ -23,6 +23,13 @@ export default function ResponsiveModal({
   footer,
   initialFocusRef,
   showClose = true,
+  // Phone only, opt-in: keep the teacher shell's floating bottom bar in view
+  // and sit the sheet just above it, instead of over it. The rule lives with
+  // the bar's own styles (dashboardV2.css, `.zx-sheet-above-dock`), so on any
+  // page without that bar this does nothing.
+  aboveDock = false,
+  // From 640px up, a 560px card instead of 440px — for forms with two columns.
+  wide = false,
 }) {
   const dialogRef = useRef(null)
   const scrollRef = useRef(null)
@@ -107,8 +114,10 @@ export default function ResponsiveModal({
         aria-modal="true"
         aria-labelledby={labelledBy}
         tabIndex={-1}
-        className="absolute inset-x-0 bottom-0 flex max-h-[85vh] w-full flex-col overflow-hidden rounded-t-3xl theme-card theme-text shadow-2xl outline-none animate-slide-up
-                   sm:inset-x-auto sm:bottom-auto sm:left-1/2 sm:top-1/2 sm:max-h-[80vh] sm:w-[min(440px,calc(100vw-32px))] sm:-translate-x-1/2 sm:-translate-y-1/2 sm:rounded-3xl sm:animate-scale-in"
+        className={`absolute inset-x-0 bottom-0 flex max-h-[85vh] w-full flex-col overflow-hidden rounded-t-3xl theme-card theme-text shadow-2xl outline-none animate-slide-up
+                   sm:inset-x-auto sm:bottom-auto sm:left-1/2 sm:top-1/2 sm:max-h-[80vh] sm:-translate-x-1/2 sm:-translate-y-1/2 sm:rounded-3xl sm:animate-scale-in ${
+                     wide ? 'sm:w-[min(560px,calc(100vw-32px))]' : 'sm:w-[min(440px,calc(100vw-32px))]'
+                   }${aboveDock ? ' zx-sheet-above-dock' : ''}`}
       >
         {/* Bottom-sheet drag-handle affordance (hidden on desktop) */}
         <div className="flex shrink-0 justify-center pt-2.5 sm:hidden" aria-hidden="true">
@@ -135,7 +144,10 @@ export default function ResponsiveModal({
           {showScrollCue && (
             <div
               aria-hidden="true"
-              className="pointer-events-none sticky bottom-0 -mt-10 h-10 bg-gradient-to-t from-white to-transparent"
+              className="pointer-events-none sticky bottom-0 -mt-10 h-10"
+              // The sheet's own surface colour, so the fade is right on the
+              // Night theme too (a white fade there reads as a glare).
+              style={{ background: 'linear-gradient(to top, var(--card, #fff), transparent)' }}
             />
           )}
         </div>

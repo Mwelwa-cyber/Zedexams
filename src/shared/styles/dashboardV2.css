@@ -2786,6 +2786,24 @@ body:has(.fixed.inset-0[aria-modal="true"]) .tdv2m-dockbar {
   opacity: 0;
   pointer-events: none;
 }
+/* A bottom sheet that asked to keep the dock (ResponsiveModal `aboveDock`, e.g.
+   Add a learner): on a phone the sheet stops above the dock instead of sitting
+   on it, so its buttons never share space with the site's own bottom bar, and
+   the dock is lifted over the sheet's dimmed backdrop so it stays readable.
+   If the dock is already slid away (scrolled down), the sheet goes to the
+   screen edge as usual. Without :has, nothing here applies and the sheet
+   behaves as it always did. */
+@media (max-width: 639px) {
+  body:has(.tdv2m-dockbar:not(.is-hidden-bottom)) .zx-sheet-above-dock {
+    bottom: calc(84px + env(safe-area-inset-bottom, 0px));
+    max-height: min(85vh, calc(100% - 100px - env(safe-area-inset-bottom, 0px)));
+    border-bottom-left-radius: 1.5rem;
+    border-bottom-right-radius: 1.5rem;
+  }
+  body:has(.zx-sheet-above-dock) .tdv2m-dockbar {
+    z-index: 80;
+  }
+}
 /* Class Register on a phone: the "Saved · Undo" bar rides just above the dock
    (68px tall, 6px off the edge), so Undo is in reach without scrolling to the
    end of a long class — the dock itself stays where it is. When the dock
