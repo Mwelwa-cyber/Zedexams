@@ -247,14 +247,14 @@ describe('GamesHub', () => {
     expect(screen.getByText('Body Systems & Energy')).toBeInTheDocument()
     // Two live packs replace their seed twins, and every other Grade 7 pack
     // lists behind them. The old ceiling was four rows, whatever the number.
-    // 17 packs: Spelling Ride was removed on 2026-12-16 and Word Power
-    // joined as a sixth mechanic. 12 rows: since 2026-12-18 the six Know
-    // Zambia packs sit behind ONE row that opens their menu, so the hub
-    // links 11 games directly and the menu once (17 - 6 + 1). The six are
-    // still reachable — the Know Zambia test below pins the card, and
-    // KnowZambiaMenu.spec.jsx pins all six play links on the menu.
-    expect(document.querySelectorAll('a.lhx-game')).toHaveLength(12)
-    expect(document.querySelectorAll('a.lhx-game[href^="/games/play/"]')).toHaveLength(11)
+    // 18 packs: Spelling Ride was removed on 2026-12-16, Word Power joined
+    // as a sixth mechanic and Label It as a seventh. 13 rows: since
+    // 2026-12-18 the six Know Zambia packs sit behind ONE row that opens
+    // their menu, so the hub links 12 games directly and the menu once
+    // (18 - 6 + 1). The six are still reachable — the Know Zambia test below
+    // pins the card, and KnowZambiaMenu.spec.jsx pins all six play links.
+    expect(document.querySelectorAll('a.lhx-game')).toHaveLength(13)
+    expect(document.querySelectorAll('a.lhx-game[href^="/games/play/"]')).toHaveLength(12)
     expect(document.querySelectorAll('a.lhx-game[href="/games/know-zambia"]')).toHaveLength(1)
 
     // …but a Grade 6 quiz is still not a Grade 7 learner's game. Widening
@@ -340,7 +340,8 @@ describe('GamesHub', () => {
         // ONE Know Zambia row for the six map games (2026-12-18). They
         // used to be six rows here, three of them behind "Show all".
         title: 'Social Studies',
-        rows: ['Know Zambia', 'Zambia: Land & Government', 'Map Quest'],
+        // Label It is a named mechanic, so it leads the map games.
+        rows: ['Label It', 'Know Zambia', 'Zambia: Land & Government', 'Map Quest'],
       },
     ])
   })
@@ -370,10 +371,12 @@ describe('GamesHub', () => {
     // One card for six games is still six games: the group's count is the
     // number a learner can open, and it did not shrink with the list.
     const social = screen.getByRole('heading', { name: 'Social Studies' }).closest('.lhx-gh-group')
-    expect(within(social).getByText('7 games')).toBeInTheDocument()
-    // Three rows, so nothing is hidden and there is no "Show all".
-    expect(social.querySelectorAll('.lhx-game')).toHaveLength(3)
-    expect(within(social).queryByRole('button')).toBeNull()
+    // Label It makes it eight.
+    expect(within(social).getByText('8 games')).toBeInTheDocument()
+    // Four rows (Label It, the Know Zambia card, Land & Government, Map
+    // Quest), so the fourth waits behind "Show all".
+    expect(social.querySelectorAll('.lhx-game')).toHaveLength(4)
+    expect(within(social).getByRole('button', { name: 'Show all 4' })).toBeInTheDocument()
   })
 
   it('leaves a single map game as its own row — a menu of one is no menu', async () => {
@@ -397,7 +400,7 @@ describe('GamesHub', () => {
     // The header says how many games the group has. Map Quest is not one.
     expect(within(words).getByText('5 games')).toBeInTheDocument()
     const social = screen.getByRole('heading', { name: 'Social Studies' }).closest('.lhx-gh-group')
-    expect(within(social).getByText('7 games')).toBeInTheDocument()
+    expect(within(social).getByText('8 games')).toBeInTheDocument()
 
     const shown = (group) => [...group.querySelectorAll('.lhx-game')].filter((r) => !r.hidden).length
     expect(shown(words)).toBe(3)

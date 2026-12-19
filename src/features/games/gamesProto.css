@@ -1503,3 +1503,121 @@ html[data-theme='night'] .lhx-fp-bar { background: #e9ecf6; }
 @media (prefers-reduced-motion: reduce) {
   .lhx-gh-live-dot { animation: none; }
 }
+
+/* ── Label It (label_diagram): put each name in its box ──────────────
+ *
+ * Right and wrong boxes are told apart by a ✓ / ✗ in the box first; the
+ * green and red only agree with the glyph. Names and boxes are buttons at
+ * least 40px tall so a finger can drag or tap them on a phone. Names carry
+ * touch-action: none so a drag on a phone moves the name, not the page.
+ */
+.lhx-li-fig {
+  position: relative; margin: 14px 0 0;
+  background: #fff; border: 2px solid var(--lhx-line); border-radius: 18px;
+  overflow: hidden;
+}
+.lhx-li-fig > img { display: block; width: 100%; height: auto; user-select: none; -webkit-user-drag: none; }
+.lhx-li-fig.is-map { padding: 0; }
+.lhx-li-fig.is-small { max-width: 420px; margin-left: auto; margin-right: auto; }
+.lhx-li-map { display: block; width: 100%; height: auto; }
+.lhx-li-land { fill: #f3e6c4; stroke: #a8916a; stroke-width: 0.35; stroke-linejoin: round; }
+.lhx-li-land-b { fill: #ead9ae; }
+.lhx-li-river { fill: none; stroke: #4a90d9; stroke-width: 0.55; stroke-linecap: round; stroke-linejoin: round; }
+.lhx-li-river.is-main { stroke-width: 0.9; }
+.lhx-li-lake { fill: #8cc4f0; stroke: #3c7fc4; stroke-width: 0.35; }
+.lhx-li-leader { stroke: #3a3a3d; stroke-width: 0.35; }
+.lhx-li-dot { fill: #3a3a3d; }
+.lhx-li-north path { fill: #3a3a3d; }
+.lhx-li-north text { font-size: 3.4px; font-weight: 900; fill: #3a3a3d; }
+.lhx-li-letter-bg { fill: #fff; stroke: #3a3a3d; stroke-width: 0.45; }
+.lhx-li-letter { font-size: 3.6px; font-weight: 900; fill: #3a3a3d; }
+.lhx-li-key {
+  display: flex; flex-wrap: wrap; gap: 14px; justify-content: center;
+  margin-top: 12px; font-size: 12.5px; font-weight: 800; color: var(--lhx-muted);
+}
+.lhx-li-key span { display: inline-flex; align-items: center; gap: 6px; }
+.lhx-li-key i { display: inline-block; width: 16px; height: 10px; border-radius: 3px; }
+.lhx-li-key-lake { background: #8cc4f0; border: 1px solid #3c7fc4; }
+.lhx-li-key-river { height: 3px !important; background: #4a90d9; }
+.lhx-li-key-land { background: #f3e6c4; border: 1px solid #a8916a; }
+
+.lhx-li-slot {
+  position: absolute; transform: translate(-50%, -50%);
+  min-height: 40px; padding: 4px 6px;
+  border: 2px dashed #7c8bf5; border-radius: 10px;
+  background: rgba(255, 255, 255, 0.94); color: #1c1c1e;
+  font-weight: 800; font-size: 12.5px; line-height: 1.15;
+  display: flex; align-items: center; justify-content: center; text-align: center;
+  overflow-wrap: anywhere;
+  touch-action: manipulation;
+}
+.lhx-li-slot.is-armed:not(.is-filled) { background: #eef0ff; border-color: #4a4fc9; }
+.lhx-li-slot.is-over { background: #e3e7ff; border-style: solid; border-color: #4a4fc9; box-shadow: 0 0 0 3px rgba(74, 79, 201, 0.25); }
+.lhx-li-slot.is-filled { border-style: solid; border-color: #7c8bf5; background: #fff; }
+.lhx-li-slot.is-ok { border-color: #2e9e5b; background: #e9f8ef; color: #17663a; }
+.lhx-li-slot.is-no { border-color: #d64545; background: #fdecec; color: #a42a2a; animation: lhx-wb-shake 0.3s; }
+
+.lhx-li-bank {
+  display: flex; flex-wrap: wrap; gap: 10px; justify-content: center;
+  margin-top: 16px; min-height: 48px;
+}
+.lhx-li-chip {
+  min-height: 44px; padding: 8px 14px;
+  border: 2px solid var(--lhx-line); border-bottom-width: 4px; border-radius: 14px;
+  background: var(--lhx-card); color: var(--lhx-ink);
+  font-weight: 800; font-size: 14px;
+  touch-action: none; user-select: none; -webkit-user-select: none;
+  cursor: grab;
+}
+.lhx-li-chip.is-selected { border-color: #4a4fc9; background: var(--lhx-indigo-soft); color: var(--lhx-indigo-text); }
+.lhx-li-ghost {
+  position: fixed; z-index: 1000; pointer-events: none;
+  transform: translate(-50%, -60%) scale(1.05);
+  box-shadow: 0 10px 22px rgba(0, 0, 0, 0.22);
+  opacity: 0.95;
+}
+.lhx-li-bank-done { margin: 10px 0 0; font-weight: 800; color: var(--lhx-muted); }
+.lhx-li-score { margin: 14px 0 0; padding: 12px 14px; border-radius: 14px; font-weight: 800; font-size: 14.5px; line-height: 1.4; }
+.lhx-li-score.is-ok { background: var(--lhx-green-wash); color: var(--lhx-green-dark); }
+.lhx-li-score.is-no { background: var(--lhx-red-wash); color: var(--lhx-red-ink); }
+.lhx-li-go {
+  display: block; width: 100%; margin: 16px 0 8px; min-height: 50px;
+  background: var(--lhx-green-btn); color: #fff;
+  border-radius: 14px; font-weight: 900; font-size: 15px; padding: 12px 18px;
+}
+.lhx-li-go:disabled { background: var(--lhx-line); color: var(--lhx-muted); }
+.lhx-li-go:not(:disabled):active { transform: scale(0.98); }
+
+.lhx-li-q { margin-top: 16px; }
+.lhx-li-tag {
+  display: inline-block; margin-bottom: 6px; padding: 3px 10px; border-radius: 99px;
+  background: var(--lhx-blue-soft); color: var(--lhx-blue-deep);
+  font-size: 11.5px; font-weight: 900; letter-spacing: 0.4px;
+}
+.lhx-li-q-text { margin: 0; font-weight: 900; font-size: 17px; line-height: 1.4; color: var(--lhx-ink); }
+.lhx-li-letter-opt { display: inline-block; min-width: 1.4em; color: var(--lhx-muted); }
+
+.lhx-li-cards { display: grid; gap: 12px; margin-top: 18px; }
+@media (min-width: 640px) { .lhx-li-cards { grid-template-columns: repeat(3, 1fr); } }
+.lhx-li-card {
+  display: flex; flex-direction: column; align-items: flex-start; gap: 4px;
+  min-height: 92px; padding: 16px; text-align: left;
+  border: 2px solid var(--lhx-line); border-bottom-width: 4px; border-radius: 18px;
+  background: var(--lhx-card); color: var(--lhx-ink);
+}
+.lhx-li-card.is-social { border-left: 6px solid var(--lhx-blue); }
+.lhx-li-card.is-science { border-left: 6px solid var(--lhx-green-btn); }
+.lhx-li-card:active { transform: scale(0.98); }
+.lhx-li-card-title { font-weight: 900; font-size: 17px; }
+.lhx-li-card-sub { font-weight: 700; font-size: 13px; color: var(--lhx-muted); }
+.lhx-li-card-done { font-size: 14px; }
+.lhx-li-later {
+  display: block; margin: 12px auto 0; padding: 10px 16px;
+  background: none; color: var(--lhx-muted); font-weight: 800; font-size: 14px;
+}
+@media (prefers-reduced-motion: reduce) { .lhx-li-slot.is-no { animation: none; } }
+
+/* Night: the map and pictures keep their white paper (they are drawings),
+   so only the bank, cards and feedback follow the theme tokens above. */
+:is(body.theme-midnight, html[data-theme='night'] body) .lhx .lhx-li-fig { border-color: #3d3d40; }
+:is(body.theme-midnight, html[data-theme='night'] body) .lhx .lhx-li-chip.is-selected { border-color: #8b93ff; }

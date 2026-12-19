@@ -133,6 +133,7 @@ const TYPE_SKIN = {
   memory_match:  { emoji: '🧠', cls: 'g-sci' },
   word_power:    { emoji: '📖', cls: 'g-sci' },
   punctuation:   { emoji: '✒️', cls: 'g-gold' },
+  label_diagram: { emoji: '🏷️', cls: 'g-map' },
 }
 
 /** Local Number Path progress — the level it labels its meta line with. */
