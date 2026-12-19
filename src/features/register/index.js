@@ -11,10 +11,10 @@
  *
  *   • `NewLearnerSyncModal` — `features/classList/components/ClassListWorkspace`
  *     opens it when a roster import turns up learners with no account yet.
- *   • the six attendance panels — `features/classList/pages/ClassListRegisterPreview`
+ *   • the seven attendance panels — `features/classList/pages/ClassListRegisterPreview`
  *     (`/teacher/register-preview`) renders the Class List and Class Register
- *     redesign against mock fixtures, and six of the eleven screens it shows are
- *     this feature's.
+ *     redesign against mock fixtures, and most of the screens it shows are
+ *     this feature's (the week-by-week Term Summary included).
  *
  * Both consumers live in `features/classList`, so these names were already
  * evaluated together in that feature's chunk before this migration; the front
@@ -42,3 +42,4 @@ export { default as AttendanceSummaryPanel } from './components/attendance/Atten
 export { default as AttendanceInsightsPanel } from './components/attendance/AttendanceInsightsPanel'
 export { default as RegisterValidationPanel } from './components/attendance/RegisterValidationPanel'
 export { default as RegisterPaperPreview } from './components/attendance/RegisterPaperPreview'
+export { default as TermWeekSummary } from './components/attendance/TermWeekSummary'

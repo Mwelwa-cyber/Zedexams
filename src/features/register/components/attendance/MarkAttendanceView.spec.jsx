@@ -4,13 +4,14 @@
  * Four of these are rules rather than features, and each has burned somebody
  * in a real register somewhere:
  *
- *   Unmarked is counted apart from absent, always.
+ *   Unmarked is counted apart from absent, always — and an unmarked row stays
+ *     flagged until it is dealt with.
  *   Mark-all-present exists and does not have to be undone learner by learner.
  *   Keyboard shortcuts stop while the teacher is typing, or searching for
  *     "Phiri" marks four children present, sick and absent on the way.
  *   A learner outside their enrolment window is not on the day at all.
  */
-import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 
@@ -20,8 +21,10 @@ vi.mock('../../../../shared/components/Toast', () => ({
   useToast: () => ({ success: vi.fn(), error: vi.fn(), info: vi.fn() }),
 }))
 
-// Desktop by default, so the keyboard path is exercised.
-vi.mock('../../../../shared/hooks/useIsMobile', () => ({ default: () => false }))
+// Desktop by default, so the keyboard path is exercised; the phone-layout
+// tests flip this.
+const viewport = vi.hoisted(() => ({ mobile: false }))
+vi.mock('../../../../shared/hooks/useIsMobile', () => ({ default: () => viewport.mobile }))
 
 const TERM = { startDate: '2026-05-11', endDate: '2026-08-07' }
 const TODAY = '2026-05-14'
@@ -72,7 +75,7 @@ const CAN_MARK = { allowed: true, reason: 'ok' }
 function totalFor(label) {
   const list = screen.getByLabelText('Attendance totals for this day')
   const tile = within(list).getByText(label).closest('li')
-  return tile.querySelector('p:last-child').textContent
+  return tile.querySelector('span:last-child').textContent
 }
 
 describe('MarkAttendanceView — unmarked is never absent', () => {
@@ -82,7 +85,27 @@ describe('MarkAttendanceView — unmarked is never absent', () => {
     render(<MarkAttendanceView registerHook={makeHook()} canMark={CAN_MARK} />)
     expect(totalFor('Unmarked')).toBe('3')
     expect(totalFor('Absent')).toBe('0')
-    expect(totalFor('Total')).toBe('3')
+    expect(screen.getByText('0 of 3 marked')).toBeInTheDocument()
+    expect(screen.getByText('3 left')).toBeInTheDocument()
+  })
+
+  it('keeps an unmarked row flagged, and clears the flag once the learner is marked', () => {
+    const hook = makeHook({ displayedRecords: { l1: { status: 'present' } } })
+    render(<MarkAttendanceView registerHook={hook} canMark={CAN_MARK} />)
+    const rows = within(screen.getByRole('list', { name: 'Learners' })).getAllByRole('listitem')
+    expect(rows[0]).not.toHaveAttribute('data-unmarked')
+    expect(rows[1]).toHaveAttribute('data-unmarked', 'true')
+    expect(rows[1].className).toContain('bg-amber-50')
+  })
+
+  it('shows how far through the class the teacher is', () => {
+    const hook = makeHook({ displayedRecords: { l1: { status: 'present' }, l2: { status: 'absent' } } })
+    render(<MarkAttendanceView registerHook={hook} canMark={CAN_MARK} />)
+    const bar = screen.getByRole('progressbar', { name: 'Learners marked' })
+    expect(bar).toHaveAttribute('aria-valuenow', '2')
+    expect(bar).toHaveAttribute('aria-valuemax', '3')
+    expect(screen.getByText('2 of 3 marked')).toBeInTheDocument()
+    expect(screen.getByText('1 left')).toBeInTheDocument()
   })
 
   it('moves a learner out of unmarked when they are marked, into their own status', () => {
@@ -124,12 +147,57 @@ describe('MarkAttendanceView — exception-first marking', () => {
     expect(hook.setStatus).toHaveBeenCalledWith('l2', 'absent', {})
   })
 
-  it('keeps late, excused and not-applicable off the row, behind More', async () => {
+  it('puts all five marks on every row, in words', async () => {
+    const hook = makeHook()
+    render(<MarkAttendanceView registerHook={hook} canMark={CAN_MARK} />)
+    for (const label of ['Present', 'Absent', 'Sick', 'Late', 'Excused']) {
+      const button = screen.getByRole('button', { name: `${label} — Learner 1` })
+      expect(button).toHaveTextContent(label)
+    }
+    await userEvent.click(screen.getByRole('button', { name: 'Late — Learner 3' }))
+    expect(hook.setStatus).toHaveBeenCalledWith('l3', 'late', {})
+  })
+
+  it('takes a mark off when the same button is pressed again', async () => {
+    const hook = makeHook({ displayedRecords: { l1: { status: 'sick' } } })
+    render(<MarkAttendanceView registerHook={hook} canMark={CAN_MARK} />)
+    const sick = screen.getByRole('button', { name: 'Sick — Learner 1' })
+    expect(sick).toHaveAttribute('aria-pressed', 'true')
+    await userEvent.click(sick)
+    expect(hook.setStatus).toHaveBeenCalledWith('l1', null, {})
+  })
+
+  it('keeps not-applicable, the note and clear behind More', async () => {
+    const hook = makeHook({ displayedRecords: { l1: { status: 'present' } } })
+    render(<MarkAttendanceView registerHook={hook} canMark={CAN_MARK} />)
+    expect(screen.queryByRole('button', { name: /Not applicable — Learner 1/ })).not.toBeInTheDocument()
+    const trigger = screen.getAllByRole('button', { name: /More attendance options/ })[0]
+    expect(trigger).toHaveAttribute('aria-haspopup', 'menu')
+    await userEvent.click(trigger)
+    expect(trigger).toHaveAttribute('aria-expanded', 'true')
+    expect(screen.getByRole('menuitem', { name: /Add a note/ })).toBeInTheDocument()
+    expect(screen.getByRole('menuitem', { name: /Clear status/ })).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('menuitem', { name: /Not applicable/ }))
+    expect(hook.setStatus).toHaveBeenCalledWith('l1', 'not_applicable', {})
+  })
+
+  it('closes the More menu on Escape, which is what the Android back button sends', async () => {
     render(<MarkAttendanceView registerHook={makeHook()} canMark={CAN_MARK} />)
-    expect(screen.queryByRole('button', { name: 'Late — Learner 1' })).not.toBeInTheDocument()
-    await userEvent.click(screen.getAllByRole('button', { name: /More attendance options/ })[0])
-    expect(screen.getByRole('button', { name: /^L\s*Late$/ })).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: /Clear status/ })).toBeInTheDocument()
+    const trigger = screen.getAllByRole('button', { name: /More attendance options/ })[0]
+    await userEvent.click(trigger)
+    expect(screen.getByRole('menu')).toBeInTheDocument()
+    await userEvent.keyboard('{Escape}')
+    expect(screen.queryByRole('menu')).not.toBeInTheDocument()
+  })
+
+  it('opens a note field for a marked learner from More', async () => {
+    const hook = makeHook({ displayedRecords: { l2: { status: 'sick' } } })
+    render(<MarkAttendanceView registerHook={hook} canMark={CAN_MARK} />)
+    expect(screen.queryByLabelText('Note for Learner 2')).not.toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'More attendance options for Learner 2' }))
+    await userEvent.click(screen.getByRole('menuitem', { name: /Add a note/ }))
+    await userEvent.type(screen.getByLabelText('Note for Learner 2'), 'x')
+    expect(hook.setNote).toHaveBeenCalledWith('l2', 'x', {})
   })
 })
 
@@ -200,7 +268,7 @@ describe('MarkAttendanceView — days and enrolment', () => {
     render(<MarkAttendanceView registerHook={hook} canMark={CAN_MARK} />)
     expect(screen.getByText('Already Here')).toBeInTheDocument()
     expect(screen.queryByText('Joins Later')).not.toBeInTheDocument()
-    expect(totalFor('Total')).toBe('1')
+    expect(screen.getByText('0 of 1 marked')).toBeInTheDocument()
   })
 
   it('leaves a learner off a day after they left', () => {
@@ -222,8 +290,56 @@ describe('MarkAttendanceView — days and enrolment', () => {
   })
 })
 
+describe('MarkAttendanceView — the day and its week', () => {
+  beforeEach(() => vi.clearAllMocks())
+
+  it('says which week of the term the day is in, and when it is the first day', () => {
+    const hook = makeHook({
+      days: [
+        { date: '2026-05-11', classification: 'teaching_day', markable: true },
+        { date: '2026-05-12', classification: 'teaching_day', markable: true },
+        { date: '2026-05-18', classification: 'teaching_day', markable: true },
+      ],
+      selectedDate: '2026-05-11',
+      todayIso: '2026-05-18',
+    })
+    const { rerender } = render(<MarkAttendanceView registerHook={hook} canMark={CAN_MARK} />)
+    expect(screen.getByText('First day of term · Week 1')).toBeInTheDocument()
+    rerender(<MarkAttendanceView registerHook={{ ...hook, selectedDate: '2026-05-18' }} canMark={CAN_MARK} />)
+    expect(screen.getByText('Week 2 · Today')).toBeInTheDocument()
+  })
+
+  it('steps to the previous and next school day', async () => {
+    const setSelectedDate = vi.fn()
+    const hook = makeHook({
+      days: [
+        { date: '2026-05-13', markable: true },
+        { date: TODAY, markable: true },
+        { date: '2026-05-15', markable: false, isFuture: true },
+      ],
+      setSelectedDate,
+    })
+    render(<MarkAttendanceView registerHook={hook} canMark={CAN_MARK} />)
+    await userEvent.click(screen.getByRole('button', { name: 'Previous school day' }))
+    expect(setSelectedDate).toHaveBeenCalledWith('2026-05-13')
+    expect(screen.getByRole('button', { name: 'Next school day' })).toBeDisabled()
+  })
+})
+
 describe('MarkAttendanceView — offline and sync', () => {
   beforeEach(() => vi.clearAllMocks())
+
+  it('says when the last save finished, on the 24-hour clock', () => {
+    const hook = makeHook({ saveState: 'saving' })
+    const { rerender } = render(<MarkAttendanceView registerHook={hook} canMark={CAN_MARK} />)
+    rerender(<MarkAttendanceView registerHook={{ ...hook, saveState: 'saved' }} canMark={CAN_MARK} />)
+    expect(screen.getByText(/^All changes saved at ([01]\d|2[0-3]):[0-5]\d$/)).toBeInTheDocument()
+  })
+
+  it('does not invent a save time for a register nobody has touched', () => {
+    render(<MarkAttendanceView registerHook={makeHook()} canMark={CAN_MARK} />)
+    expect(screen.getByText('All changes saved')).toBeInTheDocument()
+  })
 
   it('says the work is saved on the device, not that it is lost', () => {
     render(<MarkAttendanceView registerHook={makeHook({ saveState: 'offline' })} canMark={CAN_MARK} />)
@@ -248,10 +364,9 @@ describe('MarkAttendanceView — a class of 100', () => {
   it('renders every learner and counts them all as unmarked', () => {
     const hook = makeHook({ roster: makeRoster(100) })
     render(<MarkAttendanceView registerHook={hook} canMark={CAN_MARK} />)
-    expect(totalFor('Total')).toBe('100')
     expect(totalFor('Unmarked')).toBe('100')
     expect(screen.getByText('Learner 100')).toBeInTheDocument()
-    expect(screen.getByText('0 of 100 learners marked')).toBeInTheDocument()
+    expect(screen.getByText('0 of 100 marked')).toBeInTheDocument()
   })
 
   it('narrows a hundred learners to one with the search box', async () => {
@@ -278,5 +393,35 @@ describe('MarkAttendanceView — before the term starts', () => {
     )
     expect(screen.getByText(/Term 2 starts on/)).toBeInTheDocument()
     expect(screen.queryByText('Mark all present')).not.toBeInTheDocument()
+  })
+})
+
+describe('MarkAttendanceView — on a phone', () => {
+  beforeEach(() => { vi.clearAllMocks(); viewport.mobile = true })
+  afterEach(() => { viewport.mobile = false })
+
+  it('gives each learner a card with five buttons that carry a letter and the word', async () => {
+    const hook = makeHook({ displayedRecords: { l1: { status: 'late' } } })
+    render(<MarkAttendanceView registerHook={hook} canMark={CAN_MARK} />)
+    const cards = within(screen.getByRole('list', { name: 'Learners' })).getAllByRole('listitem')
+    expect(cards).toHaveLength(3)
+    const group = within(cards[1]).getByRole('group', { name: 'Attendance for Learner 2' })
+    const buttons = within(group).getAllByRole('button')
+    expect(buttons.map((b) => b.textContent)).toEqual(['PPresent', 'AAbsent', 'SSick', 'LLate', 'EExcused'])
+    // The word on the card AND on the pressed button.
+    expect(within(cards[0]).getAllByText('Late')).toHaveLength(2)
+    expect(within(cards[1]).getByText('Not marked')).toBeInTheDocument()
+    await userEvent.click(within(group).getByRole('button', { name: 'Excused — Learner 2' }))
+    expect(hook.setStatus).toHaveBeenCalledWith('l2', 'excused', {})
+  })
+
+  it('keeps the Saved and Undo bar above the site’s bottom bar, and leaves keyboard marking off', async () => {
+    const hook = makeHook({ canUndo: true })
+    const { container } = render(<MarkAttendanceView registerHook={hook} canMark={CAN_MARK} />)
+    expect(container.querySelector('.reg-savebar')).not.toBeNull()
+    await userEvent.click(screen.getByRole('button', { name: 'Undo last' }))
+    expect(hook.undoLast).toHaveBeenCalledTimes(1)
+    await userEvent.keyboard('a')
+    expect(hook.setStatus).not.toHaveBeenCalled()
   })
 })

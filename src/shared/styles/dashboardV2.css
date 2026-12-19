@@ -2786,6 +2786,22 @@ body:has(.fixed.inset-0[aria-modal="true"]) .tdv2m-dockbar {
   opacity: 0;
   pointer-events: none;
 }
+/* Class Register on a phone: the "Saved · Undo" bar rides just above the dock
+   (68px tall, 6px off the edge), so Undo is in reach without scrolling to the
+   end of a long class — the dock itself stays where it is. When the dock
+   slides away on scroll-down the bar drops to the screen edge with it. A
+   browser without :has keeps the bar at dock height: a gap, never an overlap.
+   Only the phone layout puts this class on the bar (MarkAttendanceView). */
+.reg-savebar {
+  position: sticky;
+  bottom: calc(84px + env(safe-area-inset-bottom, 0px));
+  z-index: 20;
+  box-shadow: 0 6px 18px rgba(4, 18, 26, 0.14);
+  transition: bottom 0.28s ease;
+}
+body:has(.tdv2m-dockbar.is-hidden-bottom) .reg-savebar {
+  bottom: calc(10px + env(safe-area-inset-bottom, 0px));
+}
 @media (prefers-reduced-motion: reduce) {
   .tdv2m-autohide {
     transition: none;
