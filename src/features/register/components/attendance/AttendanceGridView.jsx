@@ -1,20 +1,46 @@
 /**
- * AttendanceGridView — the desktop/tablet term grid: learners as rows,
- * teaching dates as columns, week/month separators, sticky name column and
- * date headers, row + class totals, keyboard navigation, clickable cells.
+ * AttendanceGridView — the register book on a screen: learners down the side,
+ * the term across the top as Week 1, Week 2 … and inside every week Monday to
+ * Friday with the day's name and date ("Mon 11").
  *
- * Renders ONE MONTH of columns at a time (month tabs) so a 100-day term with
- * 60 learners never mounts thousands of interactive cells at once; rows are
- * memoised so marking one cell re-renders one row. Row totals always cover
- * the WHOLE term, via the same attendanceCalculator engine as every other
- * surface.
+ * WEEKS, NOT MONTHS. The paper register a class teacher fills in is ruled by
+ * week, so this grid is too: a strip of week buttons (Wk 1 … Wk 13) chooses
+ * which weeks are on screen — three side by side on a computer, one on a
+ * phone — and any earlier week can be opened and corrected. The week layout
+ * comes from registerWeeksCore, the same module the Term Summary reads, so
+ * "Week 7" is the same five days on both tabs.
+ *
+ * A DAY NOBODY TEACHES KEEPS ITS BOX. A public holiday shows an H, a closure a
+ * C, and a learner who had not joined yet N/A — never a missing column, which
+ * would make Tuesday look like Monday.
+ *
+ * Only the weeks on screen are mounted, so a 13-week term with 60 learners
+ * never mounts thousands of interactive cells at once; rows are memoised so
+ * marking one box re-renders one row. The "Present" and "Rate" figures always
+ * cover the WHOLE term so far, from the same attendanceCalculator engine as
+ * every other surface.
  */
 
-import { memo, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { ATTENDANCE_STATUSES, ATTENDANCE_STATUS_ORDER, MARKABLE_STATUSES } from '../../../../utils/attendanceConstants'
 import { computeLearnerTotals, formatPercent, isLearnerEligibleOn } from '../../../../utils/attendanceCalculator'
-import { groupDaysByMonth, groupDaysByWeek, markableDays } from '../../../../utils/attendanceCalendarResolver'
-import { stickyOffsetVars } from './stickyOffsetsCore'
+import { markableDays } from '../../../../utils/attendanceCalendarResolver'
+import {
+  buildTermWeeks, defaultWeekIndex, formatDayMonth, weekWindowStart,
+} from '../../lib/registerWeeksCore'
+import useIsMobile from '../../../../shared/hooks/useIsMobile'
+import { ChevronLeft, ChevronRight } from '../../../../shared/icons/classListIcons'
+import { stickyHeadTopVar } from './stickyOffsetsCore'
+
+/** Weeks side by side: three on a computer or tablet, one on a phone. */
+const WEEKS_ON_DESKTOP = 3
+const WEEKS_ON_PHONE = 1
+
+/** The per-mark term totals behind the "Totals by mark" switch. */
+const MARK_TOTALS = [
+  ['present', 'presentDays'], ['absent', 'absentDays'], ['sick', 'sickDays'],
+  ['late', 'lateDays'], ['excused', 'excusedDays'],
+]
 
 // Click cycles through the statuses in marking order; keyboard uses the same.
 function nextStatus(current) {
@@ -22,77 +48,147 @@ function nextStatus(current) {
   return MARKABLE_STATUSES[(i + 1) % MARKABLE_STATUSES.length]
 }
 
+/**
+ * How a marked box is painted. Absent and Sick are the two a teacher scans
+ * the page for, so they are filled solid; the rest are a soft wash.
+ */
+function markClass(status) {
+  const cfg = ATTENDANCE_STATUSES[status]
+  if (!cfg) return ''
+  return status === 'absent' || status === 'sick' ? cfg.activeClass : cfg.chipClass
+}
+
+const BOX = 'inline-grid place-items-center w-9 h-[34px] rounded-lg text-xs font-black leading-none'
+const QUIET_BOX = `${BOX} theme-bg-subtle theme-text-muted`
+
 const GridRow = memo(function GridRow({
-  learner, position, weeks, termWindow, totals, hasMarks, disabled, onCell, registerRef, firstCellKey,
+  learner, position, weeks, termWindow, totals, hasMarks, disabled, onCell, registerRef,
+  firstCellKey, showSummary, showMarkTotals,
 }) {
   return (
-    <tr className="border-b theme-border">
-      <td className="sticky left-0 z-10 theme-card px-2 py-1 text-xs font-black theme-text-muted text-right">{position}</td>
-      <td className="sticky left-[var(--reg-col2-left,2rem)] z-10 theme-card px-2 py-1 text-xs theme-text-muted whitespace-nowrap">{learner.learnerNumber || '—'}</td>
-      <td className="sticky left-[var(--reg-col3-left,7rem)] z-10 theme-card px-2 py-1 text-sm font-bold theme-text whitespace-nowrap max-w-[160px] truncate">{learner.fullName}</td>
-      {weeks.map((week) => week.days.map((day, di) => {
+    <tr className="border-b theme-border last:border-b-0">
+      <th scope="row" title={learner.admissionNumber || learner.learnerNumber || undefined}
+        className="sticky left-0 z-10 theme-card px-2 sm:px-3 py-1 text-left text-sm font-bold theme-text whitespace-nowrap max-w-[7.25rem] sm:max-w-[13rem] truncate">
+        <span className="theme-text-muted tabular-nums font-black text-xs mr-1">{position}.</span>
+        {learner.fullName}
+      </th>
+      {weeks.map((week) => week.slots.map((slot, si) => {
+        const edge = si === 0 ? 'border-l-2 theme-border' : ''
+        const dayLabel = `${slot.label} ${formatDayMonth(slot.date).split(' ')[1] || ''}`.trim()
+        if (slot.kind === 'outside') {
+          return <td key={slot.date} className={`px-0.5 py-1 text-center ${edge}`} />
+        }
+        if (slot.kind !== 'school') {
+          const holiday = slot.kind === 'holiday'
+          return (
+            <td key={slot.date} className={`px-0.5 py-1 text-center ${edge}`}>
+              <span className={QUIET_BOX} title={slot.note}
+                aria-label={`${learner.fullName}, ${dayLabel}: ${holiday ? 'public holiday' : 'no school'}${slot.note ? ` (${slot.note})` : ''}`}>
+                {holiday ? 'H' : 'C'}
+              </span>
+            </td>
+          )
+        }
+        const day = slot.day
         const eligible = isLearnerEligibleOn(learner, day.date, termWindow)
+        if (!eligible) {
+          return (
+            <td key={slot.date} className={`px-0.5 py-1 text-center ${edge}`}>
+              <span className={`${QUIET_BOX} text-[10px]`} aria-label={`${learner.fullName}, ${dayLabel}: not in the class on this day`}>
+                N/A
+              </span>
+            </td>
+          )
+        }
         const record = day.records?.[learner.id]
         const cfg = record?.status ? ATTENDANCE_STATUSES[record.status] : null
-        const editable = !disabled && day.markable && eligible
+        const editable = !disabled && day.markable
         const cellKey = `${learner.id}|${day.date}`
+        const look = cfg
+          ? `border ${markClass(record.status)}`
+          : day.markable
+            // A school day that has passed with no mark: unfinished paperwork.
+            ? 'border border-dashed border-amber-400 bg-amber-50 text-amber-700'
+            : 'border border-dashed theme-border theme-text-muted opacity-60'
         return (
-          <td key={day.date} className={`p-0 text-center ${di === 0 ? 'border-l theme-border' : ''}`}>
+          <td key={slot.date} className={`px-0.5 py-1 text-center ${edge}`}>
             <button
               type="button"
               ref={(el) => registerRef(cellKey, el)}
               data-cell={cellKey}
               disabled={!editable && !cfg}
               tabIndex={cellKey === firstCellKey ? 0 : -1}
-              title={`${learner.fullName} — ${day.date}${record?.note ? ` · ${record.note}` : ''}`}
-              aria-label={`${learner.fullName}, ${day.date}: ${cfg ? cfg.label : eligible ? 'unmarked' : 'not enrolled'}`}
+              title={`${learner.fullName} — ${dayLabel}${record?.note ? ` · ${record.note}` : ''}`}
+              aria-label={`${learner.fullName}, ${dayLabel}: ${cfg ? cfg.label : day.markable ? 'unmarked' : 'not yet'}`}
               onClick={() => { if (editable) onCell(day.date, learner.id, nextStatus(record?.status)) }}
-              className={`w-9 h-8 text-xs font-black focus:outline-none focus:ring-2 focus:ring-blue-400
-                ${cfg ? '' : 'theme-text-muted'} ${editable ? 'hover:bg-black/5' : 'cursor-default'}
-                ${day.isToday ? 'bg-amber-50' : ''}`}
-              style={cfg ? { color: cfg.screenColor } : undefined}
+              className={`${BOX} ${look} focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-400 ${
+                editable ? 'cursor-pointer' : 'cursor-default'
+              } ${day.isToday ? 'ring-1 ring-current' : ''}`}
             >
-              {cfg ? cfg.symbol : eligible ? (day.markable ? '·' : '') : '–'}
+              {cfg ? cfg.symbol : day.markable ? '·' : ''}
             </button>
           </td>
         )
       }))}
-      {/* Status inks via the --att-*-fg tokens (attendanceConstants
-          screenColor) — the fixed *-700 classes measured 2.3–2.5:1 on the
-          Night surface, worst on a lone zero. */}
-      <td className="px-2 py-1 text-xs font-black text-center border-l theme-border" style={{ color: ATTENDANCE_STATUSES.present.screenColor }}>{totals.presentDays}</td>
-      <td className="px-2 py-1 text-xs font-black text-center" style={{ color: ATTENDANCE_STATUSES.absent.screenColor }}>{totals.absentDays}</td>
-      <td className="px-2 py-1 text-xs font-black text-center" style={{ color: ATTENDANCE_STATUSES.sick.screenColor }}>{totals.sickDays}</td>
-      <td className="px-2 py-1 text-xs font-black text-center" style={{ color: ATTENDANCE_STATUSES.late.screenColor }}>{totals.lateDays}</td>
-      <td className="px-2 py-1 text-xs font-black text-center" style={{ color: ATTENDANCE_STATUSES.excused.screenColor }}>{totals.excusedDays}</td>
-      <td className="px-2 py-1 text-xs font-black text-center theme-text-muted">{totals.eligibleDays}</td>
-      {/* No marks yet → the formula has nothing to say. formatPercent already
-          renders '—' for null; this gate is belt-and-braces for a draft term. */}
-      <td
-        className="px-2 py-1 text-xs font-black text-center theme-text whitespace-nowrap"
-        title={hasMarks ? undefined : 'Calculates as you mark'}
-      >
-        {hasMarks ? formatPercent(totals.attendancePercentage) : '—'}
-      </td>
+      {showSummary && (
+        <>
+          {/* No marks yet → the formula has nothing to say, so neither does the row. */}
+          <td className="px-2 py-1 text-xs font-black text-center theme-text whitespace-nowrap border-l-2 theme-border tabular-nums"
+            title={hasMarks ? 'Days present or late, out of the school days so far' : 'Calculates as you mark'}>
+            {hasMarks ? `${totals.attendedDays} of ${totals.eligibleDays}` : '—'}
+          </td>
+          <td className="px-2 py-1 text-xs font-black text-center theme-text whitespace-nowrap tabular-nums"
+            title={hasMarks ? undefined : 'Calculates as you mark'}>
+            {hasMarks ? formatPercent(totals.attendancePercentage) : '—'}
+          </td>
+        </>
+      )}
+      {showMarkTotals && MARK_TOTALS.map(([status, key], i) => (
+        // Status inks via the --att-*-fg tokens (attendanceConstants
+        // screenColor) so a lone zero still reads on the Night surface.
+        <td key={status}
+          className={`px-2 py-1 text-xs font-black text-center tabular-nums ${i === 0 ? 'border-l-2 theme-border' : ''}`}
+          style={{ color: ATTENDANCE_STATUSES[status].screenColor }}>
+          {totals[key]}
+        </td>
+      ))}
     </tr>
   )
 })
 
 export default function AttendanceGridView({
-  registerHook, canEdit, policy, monthKey: monthKeyProp = null, onMonthChange = null,
+  registerHook, canEdit, policy, onMonthChange = null,
 }) {
   const { roster, termInfo, daysWithRecords, todayIso, setStatusOn } = registerHook
-  const months = useMemo(() => groupDaysByMonth(daysWithRecords), [daysWithRecords])
-  const defaultMonth = useMemo(() => {
-    const current = months.find((m) => m.key === todayIso.slice(0, 7))
-    return (current || months[months.length - 1])?.key || null
-  }, [months, todayIso])
-  // Month selection normally lives in AttendanceWorkspace (one control drives
-  // grid + paper preview); the local state is a fallback for standalone use.
-  const [localMonthKey, setLocalMonthKey] = useState(null)
-  const monthKey = monthKeyProp ?? localMonthKey
-  const setMonthKey = onMonthChange ?? setLocalMonthKey
-  const activeMonth = months.find((m) => m.key === (monthKey || defaultMonth)) || months[0]
+  const isMobile = useIsMobile()
+  const span = isMobile ? WEEKS_ON_PHONE : WEEKS_ON_DESKTOP
+
+  const weeks = useMemo(
+    () => buildTermWeeks(daysWithRecords, termInfo?.startDate),
+    [daysWithRecords, termInfo],
+  )
+  const currentWeek = useMemo(() => defaultWeekIndex(weeks, todayIso), [weeks, todayIso])
+
+  // `null` until the teacher picks: the window then ENDS on this week, so the
+  // weeks already taught are the ones beside it — not two empty future weeks.
+  const [pickedStart, setPickedStart] = useState(null)
+  const start = weekWindowStart(
+    pickedStart ?? Math.max(0, currentWeek - (span - 1)), span, weeks.length,
+  )
+  const shownWeeks = useMemo(() => weeks.slice(start, start + span), [weeks, start, span])
+  const [showMarkTotals, setShowMarkTotals] = useState(false)
+
+  // Thirteen week buttons do not fit a phone, so the strip scrolls; keep the
+  // week on screen in view inside it. Only the strip moves, never the page.
+  const stripRef = useRef(null)
+  useEffect(() => {
+    const strip = stripRef.current
+    const chip = strip?.querySelector('[aria-pressed="true"]')
+    if (!strip || !chip) return
+    strip.scrollLeft = chip.offsetLeft - strip.offsetLeft - (strip.clientWidth - chip.offsetWidth) / 2
+  }, [start, span])
+  // A phone has room for the week and nothing else; the totals join it on request.
+  const showSummary = !isMobile || showMarkTotals
 
   // Coarse pointer (touch) → "tap" wording, no keyboard hint. Detected once —
   // the input class of a device doesn't change mid-session.
@@ -109,17 +205,30 @@ export default function AttendanceGridView({
     [termInfo],
   )
 
-  const weeks = useMemo(
-    () => (activeMonth ? groupDaysByWeek(activeMonth.days, termInfo?.startDate) : []),
-    [activeMonth, termInfo],
+  /** The school days on screen, in order — what the arrow keys walk across. */
+  const shownDays = useMemo(
+    () => shownWeeks.flatMap((w) => w.schoolDays),
+    [shownWeeks],
   )
-  const shownDays = useMemo(() => weeks.flatMap((w) => w.days), [weeks])
+
+  // The paper preview under the grid shows one month: the month of the latest
+  // week on screen that has begun, so the sheet follows the weeks being marked.
+  const shownMonthKey = useMemo(() => {
+    const started = [...shownWeeks].reverse().find((w) => w.schoolDays.some((d) => d.markable))
+    const week = started || shownWeeks[0]
+    const anchor = week?.schoolDays[0]?.date || week?.startDate
+    return anchor ? anchor.slice(0, 7) : null
+  }, [shownWeeks])
+  useEffect(() => {
+    if (onMonthChange && shownMonthKey) onMonthChange(shownMonthKey)
+  }, [onMonthChange, shownMonthKey])
 
   // Whole-term totals per learner (the shared engine — matches print/exports).
   // Totals run over MARKABLE days only (teaching days up to today) — the raw
-  // calendar includes weekends/holidays/future dates, which inflates Elig and
-  // makes % meaningless. Every other surface (Term Summary, exports) filters
-  // the same way. `hasMarks` gates the % column: no marks → nothing to say.
+  // calendar includes weekends/holidays/future dates, which would inflate the
+  // "out of" figure and make the rate meaningless. Every other surface (Term
+  // Summary, exports) filters the same way. `hasMarks` gates both columns: no
+  // marks → nothing to say.
   const countableDays = useMemo(() => markableDays(daysWithRecords), [daysWithRecords])
   const totalsByLearner = useMemo(() => {
     const map = new Map()
@@ -132,37 +241,35 @@ export default function AttendanceGridView({
     return map
   }, [learners, countableDays, daysWithRecords, termWindow, policy])
 
-  // Class totals per shown column: how many learners marked present+late that day.
-  const columnTotals = useMemo(() => shownDays.map((day) => {
-    let attended = 0
-    for (const learner of learners) {
-      const s = day.records?.[learner.id]?.status
-      if (s === 'present' || s === 'late') attended += 1
+  // Class row: how many learners came (present + late) on each day on screen.
+  const columnTotals = useMemo(() => {
+    const map = new Map()
+    for (const day of shownDays) {
+      if (!day.markable) continue
+      let attended = 0
+      for (const learner of learners) {
+        const s = day.records?.[learner.id]?.status
+        if (s === 'present' || s === 'late') attended += 1
+      }
+      map.set(day.date, attended)
     }
-    return attended
-  }), [shownDays, learners])
+    return map
+  }, [shownDays, learners])
 
-  // ── sticky offsets follow the real header and column sizes ──
-  // With large text or a long admission number the first header row grows
-  // taller and the first columns wider; fixed offsets let the pinned row and
-  // columns slide over them. See stickyOffsetsCore.js.
+  // ── the day-name row sits under the "Week N" row at its real height ──
+  // With the phone's large-text setting the first header row grows; a fixed
+  // offset let the pinned second row slide over it. See stickyOffsetsCore.js.
   const headRowRef = useRef(null)
-  const noColRef = useRef(null)
-  const admColRef = useRef(null)
   const [stickyVars, setStickyVars] = useState({})
   useLayoutEffect(() => {
     const measure = () => {
-      const next = stickyOffsetVars({
-        headerRowHeight: headRowRef.current?.offsetHeight,
-        noColWidth: noColRef.current?.offsetWidth,
-        admColWidth: admColRef.current?.offsetWidth,
-      })
+      const next = stickyHeadTopVar(headRowRef.current?.offsetHeight)
       setStickyVars((prev) => (JSON.stringify(prev) === JSON.stringify(next) ? prev : next))
     }
     measure()
-    if (typeof ResizeObserver === 'undefined') return undefined
+    if (typeof ResizeObserver === 'undefined' || !headRowRef.current) return undefined
     const ro = new ResizeObserver(measure)
-    for (const el of [headRowRef.current, noColRef.current, admColRef.current]) if (el) ro.observe(el)
+    ro.observe(headRowRef.current)
     return () => ro.disconnect()
   }, [])
 
@@ -195,73 +302,140 @@ export default function AttendanceGridView({
 
   if (!learners.length) {
     return (
-      <div className="theme-card border theme-border rounded-radius-md p-8 text-center">
-        <p className="theme-text font-black">No learners on this roster yet.</p>
-        <p className="theme-text-muted text-sm mt-1">Add learners in the Roster section to start the term grid.</p>
+      <div className="theme-card border theme-border rounded-radius-lg p-8 text-center">
+        <p className="theme-text font-black">No learners on this register yet.</p>
+        <p className="theme-text-muted text-sm mt-1">Add learners on the Class List and they appear here.</p>
       </div>
     )
   }
-  if (!activeMonth) {
+  if (!weeks.length) {
     return (
-      <div className="theme-card border theme-border rounded-radius-md p-8 text-center">
+      <div className="theme-card border theme-border rounded-radius-lg p-8 text-center">
         <p className="theme-text font-black">No register dates in this term yet.</p>
       </div>
     )
   }
 
+  const lastStart = Math.max(0, weeks.length - span)
+  const stepButton = 'grid place-items-center w-10 h-10 shrink-0 rounded-radius-sm border theme-border theme-card theme-text disabled:opacity-30'
+  const hasClosedDay = weeks.some((w) => w.slots.some((s) => s.kind === 'closed'))
+  const hasHoliday = weeks.some((w) => w.slots.some((s) => s.kind === 'holiday'))
+  const firstShown = shownWeeks[0]
+  const lastShown = shownWeeks[shownWeeks.length - 1]
+
   return (
     <div className="space-y-3">
-      {/* month tabs (the date window) */}
-      <div className="flex flex-wrap items-center gap-1">
-        {months.map((m) => (
-          <button key={m.key} type="button" onClick={() => setMonthKey(m.key)}
-            className={`px-3 py-1.5 rounded-radius-md text-xs font-black border
-              ${m.key === activeMonth.key ? 'theme-accent-fill theme-on-accent border-transparent' : 'theme-card theme-border theme-text-muted'}`}>
-            {m.label}
+      {/* ── which weeks are on screen ── */}
+      <div className="space-y-2">
+        <div className="flex items-center gap-2">
+          <button type="button" onClick={() => setPickedStart(Math.max(0, start - 1))} disabled={start === 0}
+            aria-label={span === 1 ? 'Previous week' : 'Earlier weeks'} className={stepButton}>
+            <ChevronLeft size={18} aria-hidden="true" />
           </button>
-        ))}
-        <span className="theme-text-muted text-xs ml-auto">
-          {coarsePointer
-            ? 'Tap a cell to cycle P → A → S → L → E → –'
-            : 'Click a cell to cycle P → A → S → L → E → – · arrow keys to move'}
-        </span>
+          {/* On a phone the week on screen is named between the arrows. */}
+          <div className="flex-1 min-w-0 text-center sm:hidden">
+            <p className="theme-text font-black text-base">{firstShown.label} of {weeks.length}</p>
+            <p className="theme-text-muted text-xs">{firstShown.rangeLabel} {firstShown.startDate.slice(0, 4)}</p>
+          </div>
+          <div ref={isMobile ? undefined : stripRef} role="group" aria-label="Choose a week"
+            className="hidden sm:flex flex-1 min-w-0 gap-1.5 overflow-x-auto py-0.5">
+            {weeks.map((week, i) => {
+              const on = i >= start && i < start + span
+              return (
+                <button key={week.key} type="button" aria-pressed={on}
+                  title={`${week.label} · ${week.rangeLabel}`}
+                  onClick={() => setPickedStart(weekWindowStart(i, span, weeks.length))}
+                  className={`shrink-0 h-10 min-w-[52px] px-2 rounded-radius-sm border text-[13px] font-black ${
+                    on ? 'theme-accent-fill theme-on-accent border-transparent' : 'theme-card theme-border theme-text'
+                  } ${i === currentWeek && !on ? 'underline decoration-2 underline-offset-4' : ''}`}>
+                  {week.shortLabel}
+                </button>
+              )
+            })}
+          </div>
+          <button type="button" onClick={() => setPickedStart(Math.min(lastStart, start + 1))} disabled={start >= lastStart}
+            aria-label={span === 1 ? 'Next week' : 'Later weeks'} className={stepButton}>
+            <ChevronRight size={18} aria-hidden="true" />
+          </button>
+        </div>
+        <div ref={isMobile ? stripRef : undefined} role="group" aria-label="Choose a week" className="flex sm:hidden gap-1.5 overflow-x-auto pb-1">
+          {weeks.map((week, i) => {
+            const on = i >= start && i < start + span
+            return (
+              <button key={week.key} type="button" aria-pressed={on}
+                onClick={() => setPickedStart(weekWindowStart(i, span, weeks.length))}
+                className={`shrink-0 h-9 min-w-[50px] px-2 rounded-full border text-[13px] font-black ${
+                  on ? 'theme-accent-fill theme-on-accent border-transparent' : 'theme-card theme-border theme-text'
+                }`}>
+                {week.shortLabel}
+              </button>
+            )
+          })}
+        </div>
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+          <p className="theme-text-muted text-xs">
+            {coarsePointer
+              ? 'Tap a box to change it: P → A → S → L → E → –'
+              : 'Click a box to change it: P → A → S → L → E → – · arrow keys to move'}
+          </p>
+          <button type="button" onClick={() => setShowMarkTotals((v) => !v)} aria-pressed={showMarkTotals}
+            className="ml-auto theme-accent-text text-xs font-black underline min-h-[36px]">
+            {showMarkTotals ? 'Hide totals by mark' : 'Show totals by mark'}
+          </button>
+        </div>
       </div>
 
       {/* Both scroll axes live INSIDE this container so `position: sticky`
-          pins the date headers vertically AND the learner columns
+          pins the week and day headers vertically AND the learner column
           horizontally. Every sticky cell carries an opaque theme-card
-          background; the header/identity intersection sits on the highest
+          background; the header/learner intersection sits on the highest
           layer so no cell content shows through while scrolling. The print
           documents are separate HTML (attendanceExportService) and never
           inherit any of this positioning. */}
-      <div className="overflow-auto max-h-[75vh] border theme-border rounded-radius-md" onKeyDown={handleKeyDown}>
-        <table className="border-collapse text-left w-max min-w-full" style={stickyVars}>
+      <div className="overflow-auto max-h-[75vh] theme-card border theme-border rounded-radius-lg" onKeyDown={handleKeyDown}>
+        <table className="border-collapse text-left w-max min-w-full" style={stickyVars}
+          aria-label={`Register for ${firstShown.label}${lastShown !== firstShown ? ` to ${lastShown.label}` : ''}`}>
           <thead>
             <tr ref={headRowRef} className="border-b theme-border">
-              <th ref={noColRef} className="sticky top-0 left-0 z-40 theme-card h-8 px-2 py-1.5 text-xs theme-text-muted">No.</th>
-              <th ref={admColRef} className="sticky top-0 left-[var(--reg-col2-left,2rem)] z-40 theme-card h-8 px-2 py-1.5 text-xs theme-text-muted">Adm</th>
-              <th className="sticky top-0 left-[var(--reg-col3-left,7rem)] z-40 theme-card h-8 px-2 py-1.5 text-xs theme-text-muted">Learner</th>
-              {weeks.map((week) => (
-                <th key={week.key} colSpan={week.days.length}
-                  className="sticky top-0 z-30 theme-card h-8 px-1 py-1.5 text-center text-[11px] font-black theme-text-muted border-l theme-border whitespace-nowrap">
-                  {week.label} ({week.monthLabel})
+              <th scope="col" className="sticky top-0 left-0 z-40 theme-card h-9 px-2 sm:px-3 py-1.5 text-xs font-black theme-text-muted align-bottom">Learner</th>
+              {shownWeeks.map((week) => (
+                <th key={week.key} scope="colgroup" colSpan={week.slots.length}
+                  className="sticky top-0 z-30 theme-card h-9 px-2 py-1.5 text-center text-[13px] font-black theme-text border-l-2 theme-border whitespace-nowrap">
+                  {week.label} <span className="theme-text-muted font-bold">· {week.rangeLabel}</span>
                 </th>
               ))}
-              <th colSpan={7} className="sticky top-0 z-30 theme-card h-8 px-2 py-1.5 text-center text-[11px] font-black theme-text-muted border-l theme-border">Term totals</th>
+              {showSummary && (
+                <th scope="colgroup" colSpan={2}
+                  className="sticky top-0 z-30 theme-card h-9 px-2 py-1.5 text-center text-xs font-black theme-text-muted border-l-2 theme-border whitespace-nowrap">
+                  Term so far
+                </th>
+              )}
+              {showMarkTotals && (
+                <th scope="colgroup" colSpan={MARK_TOTALS.length}
+                  className="sticky top-0 z-30 theme-card h-9 px-2 py-1.5 text-center text-xs font-black theme-text-muted border-l-2 theme-border whitespace-nowrap">
+                  Totals by mark
+                </th>
+              )}
             </tr>
             <tr className="border-b theme-border">
-              <th className="sticky top-[var(--reg-head-top,2rem)] left-0 z-40 theme-card" aria-hidden="true" />
-              <th className="sticky top-[var(--reg-head-top,2rem)] left-[var(--reg-col2-left,2rem)] z-40 theme-card" aria-hidden="true" />
-              <th className="sticky top-[var(--reg-head-top,2rem)] left-[var(--reg-col3-left,7rem)] z-40 theme-card" aria-hidden="true" />
-              {weeks.map((week) => week.days.map((day, di) => (
-                <th key={day.date} title={day.holidayName || day.closureLabel || undefined}
-                  className={`sticky top-[var(--reg-head-top,2rem)] z-30 theme-card px-0 py-1 text-center text-[10px] font-black theme-text-muted ${di === 0 ? 'border-l theme-border' : ''} ${day.isToday ? 'theme-accent-text' : ''}`}>
-                  {['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'][day.weekday]}<br />{Number(day.date.slice(8, 10))}
+              <th className="sticky top-[var(--reg-head-top,2.25rem)] left-0 z-40 theme-card" aria-hidden="true" />
+              {shownWeeks.map((week) => week.slots.map((slot, si) => (
+                <th key={slot.date} scope="col" title={slot.note || undefined}
+                  className={`sticky top-[var(--reg-head-top,2.25rem)] z-30 theme-card px-1 pt-0.5 pb-2 text-center text-xs font-black whitespace-nowrap ${
+                    si === 0 ? 'border-l-2 theme-border' : ''
+                  } ${slot.isToday ? 'theme-accent-text' : slot.kind === 'school' ? 'theme-text' : 'theme-text-muted'}`}>
+                  {slot.weekdayLabel}{isMobile ? <br /> : ' '}{slot.kind === 'outside' ? '' : slot.dayOfMonth}
                 </th>
               )))}
-              {['P', 'A', 'S', 'L', 'E', 'Elig', '%'].map((h, i) => (
-                <th key={h} title={h === 'Elig' ? 'Eligible days' : undefined}
-                  className={`sticky top-[var(--reg-head-top,2rem)] z-30 theme-card px-2 py-1 text-center text-[10px] font-black theme-text-muted ${i === 0 ? 'border-l theme-border' : ''}`}>{h}</th>
+              {showSummary && ['Present', 'Rate'].map((h, i) => (
+                <th key={h} scope="col"
+                  className={`sticky top-[var(--reg-head-top,2.25rem)] z-30 theme-card px-2 pt-0.5 pb-2 text-center text-xs font-black theme-text-muted ${i === 0 ? 'border-l-2 theme-border' : ''}`}>{h}</th>
+              ))}
+              {showMarkTotals && MARK_TOTALS.map(([status], i) => (
+                <th key={status} scope="col" title={ATTENDANCE_STATUSES[status].label}
+                  className={`sticky top-[var(--reg-head-top,2.25rem)] z-30 theme-card px-2 pt-0.5 pb-2 text-center text-xs font-black theme-text-muted ${i === 0 ? 'border-l-2 theme-border' : ''}`}>
+                  {ATTENDANCE_STATUSES[status].symbol}
+                </th>
               ))}
             </tr>
           </thead>
@@ -271,7 +445,7 @@ export default function AttendanceGridView({
                 key={learner.id}
                 learner={learner}
                 position={i + 1}
-                weeks={weeks}
+                weeks={shownWeeks}
                 termWindow={termWindow}
                 totals={totalsByLearner.get(learner.id).totals}
                 hasMarks={totalsByLearner.get(learner.id).hasMarks}
@@ -279,25 +453,29 @@ export default function AttendanceGridView({
                 onCell={setStatusOn}
                 registerRef={registerRef}
                 firstCellKey={shownDays.length ? `${learners[0].id}|${shownDays[0].date}` : null}
+                showSummary={showSummary}
+                showMarkTotals={showMarkTotals}
               />
             ))}
           </tbody>
           <tfoot>
-            <tr className="theme-card border-t theme-border">
-              <td className="sticky left-0 z-10 theme-card" />
-              <td className="sticky left-[var(--reg-col2-left,2rem)] z-10 theme-card" />
-              <td className="sticky left-[var(--reg-col3-left,7rem)] z-10 theme-card px-2 py-1.5 text-xs font-black theme-text-muted">Present + late (shown days)</td>
-              {shownDays.map((day, i) => (
-                <td key={day.date} className={`text-center text-xs font-black theme-text ${i === 0 ? 'border-l theme-border' : ''}`}>{columnTotals[i]}</td>
-              ))}
-              <td colSpan={7} className="border-l theme-border" />
+            <tr className="border-t theme-border">
+              <th scope="row" className="sticky left-0 z-10 theme-card px-2 sm:px-3 py-1.5 text-left text-xs font-black theme-text-muted whitespace-nowrap">Class present</th>
+              {shownWeeks.map((week) => week.slots.map((slot, si) => (
+                <td key={slot.date}
+                  className={`text-center text-xs font-black theme-text tabular-nums ${si === 0 ? 'border-l-2 theme-border' : ''}`}>
+                  {columnTotals.get(slot.date) ?? ''}
+                </td>
+              )))}
+              {showSummary && <td colSpan={2} className="border-l-2 theme-border" />}
+              {showMarkTotals && <td colSpan={MARK_TOTALS.length} className="border-l-2 theme-border" />}
             </tr>
           </tfoot>
         </table>
       </div>
 
-      {/* Legend — the same colours the cells mark in (each status's chipClass),
-          so the key under the grid never disagrees with the grid. */}
+      {/* Key — the same colours the boxes are painted in, so the key under the
+          grid never disagrees with the grid. */}
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5" data-testid="attendance-grid-legend">
         {ATTENDANCE_STATUS_ORDER.map((id) => {
           const cfg = ATTENDANCE_STATUSES[id]
@@ -305,7 +483,7 @@ export default function AttendanceGridView({
             <span key={id} className="inline-flex items-center gap-1.5 theme-text-muted text-xs font-bold">
               <span
                 aria-hidden="true"
-                className={`inline-flex h-4 w-4 items-center justify-center rounded border text-[10px] font-black leading-none ${cfg.chipClass}`}
+                className={`inline-flex h-5 w-5 items-center justify-center rounded-md border text-[10px] font-black leading-none ${markClass(id)}`}
               >
                 {cfg.symbol}
               </span>
@@ -313,7 +491,19 @@ export default function AttendanceGridView({
             </span>
           )
         })}
-        <span className="theme-text-muted text-xs ml-auto">% appears once days are marked</span>
+        {hasHoliday && (
+          <span className="inline-flex items-center gap-1.5 theme-text-muted text-xs font-bold">
+            <span aria-hidden="true" className="inline-flex h-5 w-5 items-center justify-center rounded-md theme-bg-subtle text-[10px] font-black leading-none">H</span>
+            Public holiday
+          </span>
+        )}
+        {hasClosedDay && (
+          <span className="inline-flex items-center gap-1.5 theme-text-muted text-xs font-bold">
+            <span aria-hidden="true" className="inline-flex h-5 w-5 items-center justify-center rounded-md theme-bg-subtle text-[10px] font-black leading-none">C</span>
+            No school
+          </span>
+        )}
+        <span className="theme-text-muted text-xs ml-auto">Present and rate fill in as you mark</span>
       </div>
     </div>
   )

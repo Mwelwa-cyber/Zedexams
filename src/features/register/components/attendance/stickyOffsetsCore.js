@@ -25,3 +25,13 @@ export function stickyOffsetVars({ headerRowHeight, noColWidth, admColWidth } = 
     '--reg-col3-left': `${Math.round(a + b)}px`,
   }
 }
+
+/**
+ * The week grid has ONE pinned column (number + name together), so only the
+ * header offset is measured: the day-name row sits under the "Week N" row at
+ * that row's real height. Returns {} until there is a measurement.
+ */
+export function stickyHeadTopVar(headerRowHeight) {
+  const h = Number(headerRowHeight) || 0
+  return h > 0 ? { '--reg-head-top': `${Math.round(h)}px` } : {}
+}

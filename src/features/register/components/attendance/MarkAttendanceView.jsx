@@ -5,16 +5,23 @@
  * nearly every day, so the workflow is: press Mark all present once, then
  * touch only the four children who are not. Tapping eighty-six buttons to
  * record eighty-two present learners is the thing this screen exists to
- * abolish, and every other decision here follows from it — the filters lead
- * with Unmarked and Absent, the counts are live so the teacher can see when
- * the day is done, and Undo is always one press away.
+ * abolish, and every other decision here follows from it — the progress bar
+ * says how much of the class is done, the filters lead with Unmarked and
+ * Absent, and Undo is always one press away.
+ *
+ * FIVE BUTTONS, IN WORDS. Each learner carries Present, Absent, Sick, Late and
+ * Excused on the row itself. Late and Excused used to sit behind a More menu,
+ * which made the two marks a teacher needs on a wet Monday the two that took
+ * three taps. Tap one to mark; tap it again to take the mark off. Only "Not
+ * applicable" and the note stay behind More — they are rare, and a sixth
+ * button does not fit a phone.
  *
  * UNMARKED IS NOT ABSENT, anywhere, ever. A learner nobody has marked is a
  * piece of paperwork that is not finished; a learner marked absent is a
- * statement about a child. They are counted separately, coloured differently,
- * filtered separately, and the summary and the printed register keep them
- * apart. Collapsing the two would silently accuse every child on a day the
- * teacher ran out of time.
+ * statement about a child. They are counted separately, coloured differently
+ * (an unmarked row stays amber until it is dealt with), filtered separately,
+ * and the summary and the printed register keep them apart. Collapsing the
+ * two would silently accuse every child on a day the teacher ran out of time.
  *
  * Three ways to work, and the teacher chooses:
  *   list         — scroll the class (the default everywhere)
@@ -24,19 +31,20 @@
 
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { markableLearnersOn } from '../../lib/attendanceDayCore'
+import { weekNumberOf } from '../../lib/registerWeeksCore'
 import {
   ATTENDANCE_ERROR_MESSAGES, ATTENDANCE_STATUS_ORDER, ATTENDANCE_STATUSES,
 } from '../../../../utils/attendanceConstants'
 import { learnerMatchesQuery } from '../../../../utils/classListCore'
 import {
-  formatDateLong, nearestMarkableDate,
+  formatDateLong, nearestMarkableDate, registerDays,
 } from '../../../../utils/attendanceCalendarResolver'
 import { useToast } from '../../../../shared/components/Toast'
 import Button from '../../../../shared/components/Button'
 import useIsMobile from '../../../../shared/hooks/useIsMobile'
 import {
   AlertTriangle, CalendarDays, CheckCircle2, ChevronLeft, ChevronRight,
-  CloudOff, Keyboard, Search, Undo2,
+  CloudOff, MoreVertical, Search, Undo2,
 } from '../../../../shared/icons/classListIcons'
 
 const BLOCK_REASON_COPY = {
@@ -51,16 +59,15 @@ const SAVE_STATE_COPY = {
   idle: null,
   dirty: { label: 'Saved on this device — waiting to synchronise', tone: 'theme-text-muted' },
   saving: { label: 'Synchronising…', tone: 'theme-text-muted' },
-  saved: { label: 'All changes synchronised', tone: 'text-emerald-700', ok: true },
+  saved: { label: 'All changes saved', tone: 'text-emerald-700', ok: true },
   offline: { label: 'Saved on this device — will synchronise when you are back online', tone: 'text-amber-700', offline: true },
   rejected: { label: 'Some changes were rejected by the server', tone: 'text-red-700' },
   conflict: { label: 'Conflict detected — review below', tone: 'text-amber-700' },
   error: { label: 'Save failed', tone: 'text-red-700' },
 }
 
-/** The three statuses on the row, and everything else behind More (§11). */
-const QUICK_STATUSES = ['present', 'absent', 'sick']
-const MORE_STATUSES = ['late', 'excused', 'not_applicable']
+/** The five marks on every row; "Not applicable" stays behind More (§11). */
+const ROW_STATUSES = ['present', 'absent', 'sick', 'late', 'excused']
 
 /** Desktop keyboard shortcuts. Delete/Backspace clears (§11). */
 const KEY_TO_STATUS = {
@@ -76,7 +83,21 @@ const ROW_FILTERS = [
   { value: 'edited', label: 'Recently edited' },
 ]
 
-function StatusButton({ status, active, onClick, disabled, learnerName }) {
+/** 'Bwalya Banda' → 'BB'. Two letters at most, so the circle never overflows. */
+function initialsOf(name) {
+  const words = String(name || '').trim().split(/\s+/).filter(Boolean)
+  if (!words.length) return '?'
+  const first = words[0][0] || ''
+  const last = words.length > 1 ? words[words.length - 1][0] || '' : ''
+  return `${first}${last}`.toUpperCase()
+}
+
+/** 24-hour clock, the way every time on this platform is written. */
+function clockTime(date) {
+  return `${String(date.getHours()).padStart(2, '0')}:${String(date.getMinutes()).padStart(2, '0')}`
+}
+
+function StatusButton({ status, active, onClick, disabled, learnerName, compact }) {
   const cfg = ATTENDANCE_STATUSES[status]
   return (
     <button
@@ -84,56 +105,80 @@ function StatusButton({ status, active, onClick, disabled, learnerName }) {
       onClick={onClick}
       disabled={disabled}
       aria-pressed={active}
-      // The letter alone is meaningless to a screen reader and to anyone who
-      // has not learnt the register's key, so the accessible name spells it.
+      // The accessible name carries the learner, so a screen reader moving
+      // through eighty-six "Present" buttons can tell them apart.
       aria-label={`${cfg.label} — ${learnerName}`}
-      className={`w-11 h-11 sm:w-10 sm:h-10 rounded-radius-sm border text-sm font-black transition-colors disabled:opacity-40 ${
-        active ? cfg.activeClass : `theme-card ${cfg.chipClass}`
-      }`}
+      className={`rounded-radius-sm border font-black transition-colors disabled:opacity-40 ${
+        compact
+          ? 'h-12 px-0 flex flex-col items-center justify-center gap-px'
+          : 'h-10 min-w-[84px] px-2.5 text-[13px]'
+      } ${active ? cfg.activeClass : 'theme-card theme-border theme-text-muted'}`}
     >
-      {cfg.symbol}
+      {compact ? (
+        <>
+          <span aria-hidden="true" className="text-base leading-none">{cfg.symbol}</span>
+          <span aria-hidden="true" className="text-[10px] leading-tight">{cfg.label}</span>
+        </>
+      ) : cfg.label}
     </button>
   )
 }
 
-function MoreMenu({ learner, status, onStatus, disabled }) {
+/**
+ * The rare things: Not applicable, a note, and taking a mark off. The trigger
+ * carries aria-haspopup + aria-expanded and the menu closes on Escape, which
+ * is what the Android back button looks for before it leaves the page.
+ */
+function MoreMenu({ learner, status, hasNote, onStatus, onToggleNote, disabled }) {
   const [open, setOpen] = useState(false)
   const ref = useRef(null)
 
   useEffect(() => {
     if (!open) return undefined
     const close = (e) => { if (!ref.current?.contains(e.target)) setOpen(false) }
+    const onKey = (e) => { if (e.key === 'Escape') setOpen(false) }
     document.addEventListener('mousedown', close)
-    return () => document.removeEventListener('mousedown', close)
+    document.addEventListener('keydown', onKey)
+    return () => {
+      document.removeEventListener('mousedown', close)
+      document.removeEventListener('keydown', onKey)
+    }
   }, [open])
 
-  const activeExtra = MORE_STATUSES.includes(status) ? ATTENDANCE_STATUSES[status] : null
+  const notApplicable = status === 'not_applicable'
+  const cfg = ATTENDANCE_STATUSES.not_applicable
 
   return (
-    <div className="relative" ref={ref}>
+    <div className="relative shrink-0" ref={ref}>
       <button
         type="button"
         onClick={() => setOpen((v) => !v)}
         disabled={disabled}
+        aria-haspopup="menu"
         aria-expanded={open}
         aria-label={`More attendance options for ${learner.fullName}`}
-        className={`h-11 sm:h-10 px-2.5 rounded-radius-sm border text-xs font-black disabled:opacity-40 ${
-          activeExtra ? activeExtra.activeClass : 'theme-card theme-border theme-text-muted'
+        className={`h-10 min-w-[40px] px-2 grid place-items-center rounded-radius-sm border text-xs font-black disabled:opacity-40 ${
+          notApplicable ? cfg.activeClass : 'theme-card theme-border theme-text-muted'
         }`}
       >
-        {activeExtra ? activeExtra.symbol : 'More'}
+        {notApplicable ? cfg.shortLabel : <MoreVertical size={16} aria-hidden="true" />}
       </button>
       {open && (
-        <div className="absolute right-0 z-30 mt-1 w-52 theme-card border theme-border rounded-radius-sm shadow-lg py-1">
-          {MORE_STATUSES.map((s) => (
-            <button key={s} type="button"
-              onClick={() => { onStatus(learner.id, s); setOpen(false) }}
-              className="w-full text-left px-3 py-2.5 min-h-[44px] text-sm font-bold theme-text hover:theme-bg-subtle">
-              <span className="inline-block w-5 font-black">{ATTENDANCE_STATUSES[s].symbol}</span>
-              {ATTENDANCE_STATUSES[s].label}
-            </button>
-          ))}
-          <button type="button"
+        <div role="menu" className="absolute right-0 z-30 mt-1 w-56 theme-card border theme-border rounded-radius-sm shadow-lg py-1">
+          <button type="button" role="menuitem"
+            onClick={() => { onStatus(learner.id, notApplicable ? null : 'not_applicable'); setOpen(false) }}
+            className="w-full text-left px-3 py-2.5 min-h-[44px] text-sm font-bold theme-text hover:theme-bg-subtle">
+            <span className="inline-block w-5 font-black">{cfg.symbol}</span>
+            {cfg.label}
+          </button>
+          <button type="button" role="menuitem"
+            onClick={() => { onToggleNote(); setOpen(false) }}
+            disabled={!status}
+            className="w-full text-left px-3 py-2.5 min-h-[44px] text-sm font-bold theme-text hover:theme-bg-subtle disabled:opacity-40">
+            <span aria-hidden="true" className="inline-block w-5">✎</span>
+            {hasNote ? 'Edit note' : 'Add a note'}
+          </button>
+          <button type="button" role="menuitem"
             onClick={() => { onStatus(learner.id, null); setOpen(false) }}
             disabled={!status}
             className="w-full text-left px-3 py-2.5 min-h-[44px] text-sm font-bold theme-text-muted hover:theme-bg-subtle disabled:opacity-40 border-t theme-border">
@@ -147,64 +192,99 @@ function MoreMenu({ learner, status, onStatus, disabled }) {
 
 /** One learner, in list mode. Memoised so marking one does not repaint 86. */
 function LearnerRow({
-  learner, position, record, onStatus, onNote, disabled, pending, focused, onFocus,
+  learner, position, record, onStatus, onNote, disabled, pending, focused, onFocus, compact,
 }) {
   const status = record?.status || null
   const [noteOpen, setNoteOpen] = useState(Boolean(record?.note))
+  const cfg = status ? ATTENDANCE_STATUSES[status] : null
+
+  const buttons = ROW_STATUSES.map((s) => (
+    <StatusButton key={s} status={s} active={status === s} disabled={disabled}
+      learnerName={learner.fullName} compact={compact}
+      onClick={() => onStatus(learner.id, status === s ? null : s)} />
+  ))
+  const more = (
+    <MoreMenu learner={learner} status={status} hasNote={Boolean(record?.note)}
+      onStatus={onStatus} onToggleNote={() => setNoteOpen((v) => !v)} disabled={disabled} />
+  )
+  const note = noteOpen && status && (
+    <input
+      type="text"
+      value={record?.note || ''}
+      onChange={(e) => onNote(learner.id, e.target.value)}
+      disabled={disabled}
+      maxLength={200}
+      placeholder="Note — e.g. sick note received"
+      aria-label={`Note for ${learner.fullName}`}
+      className="w-full rounded-radius-sm border theme-border theme-card theme-text px-2.5 py-2 text-sm min-h-[44px]"
+    />
+  )
+  const notSynced = pending && (
+    <span className="text-amber-700 text-[11px] font-black">Not yet synchronised</span>
+  )
+
+  // Phone: one card per learner — name on top, five big buttons underneath.
+  if (compact) {
+    return (
+      <li
+        onFocus={onFocus}
+        onClick={onFocus}
+        data-unmarked={status ? undefined : 'true'}
+        className={`rounded-radius-lg border p-3 space-y-2.5 ${
+          status ? 'theme-card theme-border' : 'bg-amber-50 border-amber-300'
+        }`}
+      >
+        <div className="flex items-center gap-2">
+          <span className="flex-1 min-w-0">
+            <span className="block theme-text font-bold text-[15px] truncate">
+              <span className="tabular-nums">{position}.</span> {learner.fullName}
+            </span>
+            {record?.note && <span className="block theme-accent-text text-xs truncate">{record.note}</span>}
+          </span>
+          <span className={`shrink-0 text-xs font-black ${status ? 'theme-text-muted' : 'text-amber-700'}`}>
+            {cfg ? cfg.label : 'Not marked'}
+          </span>
+          {more}
+        </div>
+        <div role="group" aria-label={`Attendance for ${learner.fullName}`} className="grid grid-cols-5 gap-1.5">
+          {buttons}
+        </div>
+        {notSynced}
+        {note}
+      </li>
+    )
+  }
 
   return (
     <li
       onFocus={onFocus}
       onClick={onFocus}
-      className={`flex flex-wrap items-center gap-2 px-2 sm:px-3 py-2 border-b theme-border ${
-        focused ? 'theme-bg-subtle ring-1 ring-inset ring-current/20' : ''
-      } ${!status ? 'bg-amber-50/40' : ''}`}
+      data-unmarked={status ? undefined : 'true'}
+      className={`flex flex-wrap items-center gap-x-3 gap-y-2 px-3 lg:px-5 py-2 border-b theme-border last:border-b-0 first:rounded-t-[var(--radius-lg)] last:rounded-b-[var(--radius-lg)] ${
+        focused ? 'ring-1 ring-inset ring-current/20' : ''
+      } ${status ? (focused ? 'theme-bg-subtle' : '') : 'bg-amber-50'}`}
     >
-      <span className="w-7 shrink-0 theme-text-muted text-xs font-black tabular-nums text-right">{position}</span>
-      <span className="hidden sm:block w-24 shrink-0 theme-text-muted text-xs tabular-nums truncate">
-        {learner.admissionNumber || '—'}
+      <span className="w-6 shrink-0 theme-text-muted text-xs font-black tabular-nums text-right">{position}</span>
+      <span aria-hidden="true"
+        className="hidden lg:grid w-9 h-9 shrink-0 place-items-center rounded-full theme-bg-subtle theme-text text-xs font-black">
+        {initialsOf(learner.fullName)}
       </span>
-      <span className="flex-1 min-w-0">
-        <span className="block theme-text font-bold text-sm truncate">{learner.fullName}</span>
-        {record?.note && (
-          <span className="block theme-accent-text text-xs truncate">{record.note}</span>
-        )}
-        {!status && <span className="block text-amber-700 text-xs font-bold sm:hidden">Not marked</span>}
-      </span>
-
-      <span className="flex items-center gap-1 shrink-0">
-        {QUICK_STATUSES.map((s) => (
-          <StatusButton key={s} status={s} active={status === s} disabled={disabled}
-            learnerName={learner.fullName}
-            onClick={() => onStatus(learner.id, status === s ? null : s)} />
-        ))}
-        <MoreMenu learner={learner} status={status} onStatus={onStatus} disabled={disabled} />
-        <button type="button" onClick={() => setNoteOpen((v) => !v)} disabled={disabled || !status}
-          aria-expanded={noteOpen}
-          aria-label={`${record?.note ? 'Edit' : 'Add'} a note for ${learner.fullName}`}
-          className={`w-11 h-11 sm:w-10 sm:h-10 grid place-items-center rounded-radius-sm border theme-border disabled:opacity-40 ${
-            record?.note ? 'theme-accent-text' : 'theme-text-muted'
-          }`}>
-          <span aria-hidden="true" className="text-sm">✎</span>
-        </button>
+      <span className="flex-1 min-w-[140px]">
+        <span className="block theme-text font-bold text-[15px] truncate">{learner.fullName}</span>
+        <span className="block theme-text-muted text-xs tabular-nums truncate">
+          {learner.admissionNumber || 'No admission number'}
+        </span>
+        {record?.note && <span className="block theme-accent-text text-xs truncate">{record.note}</span>}
       </span>
 
-      {pending && (
-        <span className="text-amber-700 text-[11px] font-black w-full sm:w-auto">Not yet synchronised</span>
-      )}
+      {notSynced}
 
-      {noteOpen && status && (
-        <input
-          type="text"
-          value={record?.note || ''}
-          onChange={(e) => onNote(learner.id, e.target.value)}
-          disabled={disabled}
-          maxLength={200}
-          placeholder="Note — e.g. sick note received"
-          aria-label={`Note for ${learner.fullName}`}
-          className="w-full mt-1 rounded-radius-sm border theme-border theme-card theme-text px-2.5 py-2 text-sm min-h-[44px]"
-        />
-      )}
+      <span role="group" aria-label={`Attendance for ${learner.fullName}`} className="flex items-center gap-1.5 shrink-0">
+        {buttons}
+        {more}
+      </span>
+
+      {note}
     </li>
   )
 }
@@ -230,8 +310,8 @@ export default function MarkAttendanceView({ registerHook, canMark }) {
   const [oneIndex, setOneIndex] = useState(0)
   const [focusedId, setFocusedId] = useState(null)
   const [correctionReason, setCorrectionReason] = useState('')
-  const [showShortcuts, setShowShortcuts] = useState(false)
   const [recentlyEdited, setRecentlyEdited] = useState(() => new Set())
+  const [oneNoteOpen, setOneNoteOpen] = useState(false)
 
   const nameOf = useCallback(
     (learnerId) => roster.find((l) => l.id === learnerId)?.fullName || learnerId,
@@ -287,6 +367,28 @@ export default function MarkAttendanceView({ registerHook, canMark }) {
     (learnerId, note) => setNote(learnerId, note, markOpts),
     [setNote, markOpts],
   )
+
+  // "All changes saved at 07:42" — the time is taken when a save finishes in
+  // THIS session; a register opened and not touched has nothing to time.
+  const [savedAt, setSavedAt] = useState(null)
+  const lastSaveStateRef = useRef(saveState)
+  useEffect(() => {
+    const previous = lastSaveStateRef.current
+    lastSaveStateRef.current = saveState
+    if (saveState === 'saved' && previous !== 'saved') setSavedAt(clockTime(new Date()))
+  }, [saveState])
+
+  // "First day of term · Week 1" under the date, so a teacher always knows
+  // which block of the paper register this day belongs to.
+  const daySubtitle = useMemo(() => {
+    if (!selectedDate) return ''
+    const parts = []
+    if (registerDays(days)[0]?.date === selectedDate) parts.push('First day of term')
+    const week = weekNumberOf(selectedDate, termInfo?.startDate)
+    if (week) parts.push(`Week ${week}`)
+    if (selectedDate === todayIso) parts.push('Today')
+    return parts.join(' · ')
+  }, [selectedDate, days, termInfo, todayIso])
 
   // ── keyboard ───────────────────────────────────────────────────
   //
@@ -377,63 +479,79 @@ export default function MarkAttendanceView({ registerHook, canMark }) {
     )
   }
 
+  const percentMarked = counts.total ? Math.round((counts.marked / counts.total) * 100) : 0
+  const stepButton = 'grid place-items-center w-11 h-11 shrink-0 rounded-radius-sm border theme-border theme-card theme-text disabled:opacity-30'
+  const filterCount = (value) => (value === 'all' ? counts.total
+    : value === 'unmarked' ? counts.unmarked
+      : value === 'absent' ? counts.absent
+        : value === 'sick' ? counts.sick
+          : value === 'needs_review' ? eligible.filter((l) => l.needsReview).length
+            : recentlyEdited.size)
+
   return (
     <div className="space-y-3">
-      {/* ── the day ── */}
-      <div className="theme-card border theme-border rounded-radius-md p-3 space-y-3">
+      {/* ── the day: date, how far through the class, one big button ── */}
+      <section aria-label="Register day" className="theme-card border theme-border rounded-radius-lg p-3 sm:p-5 space-y-3 sm:space-y-4">
         <div className="flex flex-wrap items-center gap-3">
-          <span className="grid place-items-center w-11 h-11 rounded-radius-sm theme-accent-fill theme-on-accent shrink-0">
-            <CalendarDays size={20} aria-hidden="true" />
-          </span>
-          <div className="min-w-0">
-            <p className="theme-text font-display font-black text-base sm:text-lg">
-              {selectedDate ? formatDateLong(selectedDate) : 'No date selected'}
-            </p>
-            <p className="theme-text-muted text-sm tabular-nums">
-              {counts.marked} of {counts.total} learners marked
-            </p>
+          <div className="flex items-center gap-2 sm:gap-3 w-full sm:w-auto">
+            <button type="button" disabled={!prevDate} onClick={() => prevDate && setSelectedDate(prevDate)}
+              aria-label="Previous school day" className={stepButton}>
+              <ChevronLeft size={20} aria-hidden="true" />
+            </button>
+            <div className="min-w-0 flex-1 sm:flex-none text-center sm:text-left">
+              <p className="theme-text font-display font-black text-base sm:text-xl">
+                {formatDateLong(selectedDate)}
+              </p>
+              {daySubtitle && <p className="theme-text-muted text-xs sm:text-sm">{daySubtitle}</p>}
+            </div>
+            <button type="button" disabled={!nextDate} onClick={() => nextDate && setSelectedDate(nextDate)}
+              aria-label="Next school day" className={stepButton}>
+              <ChevronRight size={20} aria-hidden="true" />
+            </button>
           </div>
+
+          <div className="w-full sm:w-64 sm:ml-auto">
+            <div className="flex justify-between text-sm font-black mb-1.5">
+              <span className="theme-text tabular-nums">{counts.marked} of {counts.total} marked</span>
+              <span className="theme-text-muted tabular-nums">{counts.unmarked} left</span>
+            </div>
+            <div
+              role="progressbar"
+              aria-label="Learners marked"
+              aria-valuemin={0}
+              aria-valuemax={counts.total}
+              aria-valuenow={counts.marked}
+              className="h-2.5 rounded-full theme-bg-subtle border theme-border overflow-hidden"
+            >
+              <div className="h-full rounded-full theme-accent-fill transition-[width]" style={{ width: `${percentMarked}%` }} />
+            </div>
+          </div>
+
           <Button type="button" onClick={handleMarkAll} disabled={disabled}
-            className="ml-auto min-h-[48px]">
+            className="w-full sm:w-auto min-h-[48px]">
             Mark all present
           </Button>
         </div>
 
-        <div className="flex items-center gap-2">
-          <button type="button" disabled={!prevDate} onClick={() => prevDate && setSelectedDate(prevDate)}
-            className="inline-flex items-center gap-1 h-11 px-3 rounded-radius-sm border theme-border theme-card theme-text text-sm font-black disabled:opacity-30">
-            <ChevronLeft size={16} aria-hidden="true" /> Previous day
-          </button>
-          <label className="relative">
-            <span className="sr-only">Choose a date</span>
-            <input type="date" value={selectedDate || ''} min={termInfo?.startDate} max={termInfo?.endDate}
-              onChange={(e) => e.target.value && setSelectedDate(e.target.value)}
-              className="h-11 px-3 rounded-radius-sm border theme-border theme-card theme-text text-sm font-bold" />
-          </label>
-          <button type="button" disabled={!nextDate} onClick={() => nextDate && setSelectedDate(nextDate)}
-            className="inline-flex items-center gap-1 h-11 px-3 rounded-radius-sm border theme-border theme-card theme-text text-sm font-black disabled:opacity-30">
-            Next day <ChevronRight size={16} aria-hidden="true" />
-          </button>
-        </div>
-
-        {/* ── live totals. Unmarked is its own tile, and is never absent. ── */}
-        <ul className="grid grid-cols-3 sm:grid-cols-4 lg:grid-cols-8 gap-1.5" aria-label="Attendance totals for this day">
+        {/* ── live totals. Unmarked is its own pill, and is never absent. ── */}
+        <ul className="flex flex-wrap gap-2" aria-label="Attendance totals for this day">
           {ATTENDANCE_STATUS_ORDER.map((s) => (
-            <li key={s} className={`rounded-radius-sm border px-2 py-1.5 ${ATTENDANCE_STATUSES[s].chipClass}`}>
-              <p className="text-[10px] font-black uppercase tracking-wide truncate">{ATTENDANCE_STATUSES[s].shortLabel}</p>
-              <p className="font-black text-lg tabular-nums">{counts[s]}</p>
-            </li>
+            // Not applicable is rare: it earns a pill only on a day it was used.
+            (s !== 'not_applicable' || counts[s] > 0) && (
+              <li key={s} className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-[13px] font-black ${ATTENDANCE_STATUSES[s].chipClass}`}>
+                <span>{ATTENDANCE_STATUSES[s].shortLabel}</span>
+                <span className="tabular-nums">{counts[s]}</span>
+              </li>
+            )
           ))}
-          <li className={`rounded-radius-sm border px-2 py-1.5 ${counts.unmarked ? 'bg-amber-50 border-amber-300 text-amber-900' : 'theme-card theme-border theme-text-muted'}`}>
-            <p className="text-[10px] font-black uppercase tracking-wide">Unmarked</p>
-            <p className="font-black text-lg tabular-nums">{counts.unmarked}</p>
-          </li>
-          <li className="rounded-radius-sm border theme-border theme-card px-2 py-1.5">
-            <p className="theme-text-muted text-[10px] font-black uppercase tracking-wide">Total</p>
-            <p className="theme-text font-black text-lg tabular-nums">{counts.total}</p>
+          <li className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-[13px] font-black ${
+            counts.unmarked ? 'bg-amber-50 border-amber-300 text-amber-900' : 'theme-card theme-border theme-text-muted'
+          }`}>
+            <span>Unmarked</span>
+            <span className="tabular-nums">{counts.unmarked}</span>
           </li>
         </ul>
-      </div>
+      </section>
 
       {/* ── blockers and notices ── */}
       {!canMark.allowed && (
@@ -489,22 +607,38 @@ export default function MarkAttendanceView({ registerHook, canMark }) {
       )}
 
       {/* ── find and filter ── */}
-      <div className="flex flex-wrap gap-2">
-        <div className="relative flex-1 min-w-[180px]">
+      <div className="flex flex-wrap items-center gap-2">
+        <div className="relative flex-1 min-w-[200px]">
           <Search size={16} aria-hidden="true"
-            className="absolute left-3 top-1/2 -translate-y-1/2 theme-text-muted pointer-events-none" />
+            className="absolute left-3.5 top-1/2 -translate-y-1/2 theme-text-muted pointer-events-none" />
           <input type="search" value={search} onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search learner or number…" aria-label="Search learner"
-            className="w-full h-11 pl-9 pr-3 rounded-radius-sm border theme-border theme-card theme-text text-sm" />
+            placeholder="Find a learner by name or admission number" aria-label="Search learner"
+            className="w-full h-11 pl-10 pr-3 rounded-radius-sm border theme-border theme-card theme-text text-sm" />
         </div>
-        {!isMobile && (
-          <button type="button" onClick={() => setShowShortcuts((v) => !v)}
-            aria-expanded={showShortcuts}
-            className="inline-flex items-center gap-1.5 h-11 px-3 rounded-radius-sm border theme-border theme-card theme-text-muted text-xs font-black">
-            <Keyboard size={15} aria-hidden="true" /> Keys
-          </button>
-        )}
-        <div className="inline-flex rounded-radius-sm border theme-border overflow-hidden">
+        <div className="flex gap-1.5 overflow-x-auto max-w-full -mx-1 px-1 pb-1 sm:pb-0" role="group" aria-label="Show learners">
+          {ROW_FILTERS.map((f) => (
+            <button key={f.value} type="button" onClick={() => setRowFilter(f.value)}
+              aria-pressed={rowFilter === f.value}
+              className={`shrink-0 inline-flex items-center gap-1.5 px-4 min-h-[44px] rounded-full border text-[13px] font-black ${
+                rowFilter === f.value ? 'theme-accent-fill theme-on-accent border-transparent' : 'theme-card theme-border theme-text'
+              }`}>
+              {f.label} <span className="tabular-nums opacity-80">{filterCount(f.value)}</span>
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {/* ── how to work: jump to a date, list or one by one ── */}
+      <div className="flex flex-wrap items-center gap-2">
+        <label className="inline-flex items-center gap-2 theme-text-muted text-xs font-black">
+          <CalendarDays size={15} aria-hidden="true" />
+          <span>Go to date</span>
+          <input type="date" value={selectedDate || ''} min={termInfo?.startDate} max={termInfo?.endDate}
+            onChange={(e) => e.target.value && setSelectedDate(e.target.value)}
+            aria-label="Choose a date"
+            className="h-11 px-3 rounded-radius-sm border theme-border theme-card theme-text text-sm font-bold" />
+        </label>
+        <div className="inline-flex rounded-radius-sm border theme-border overflow-hidden ml-auto">
           {[{ value: 'list', label: 'List' }, { value: 'one', label: 'One by one' }].map((m) => (
             <button key={m.value} type="button" onClick={() => { setMode(m.value); setOneIndex(0) }}
               aria-pressed={mode === m.value}
@@ -515,48 +649,16 @@ export default function MarkAttendanceView({ registerHook, canMark }) {
         </div>
       </div>
 
-      {showShortcuts && !isMobile && (
-        <dl className="flex flex-wrap gap-x-4 gap-y-1 rounded-radius-sm theme-card border theme-border px-3 py-2 text-xs">
-          {[['P', 'Present'], ['A', 'Absent'], ['S', 'Sick'], ['L', 'Late'], ['E', 'Excused'], ['N', 'Not applicable'], ['Delete', 'Clear'], ['↑ ↓', 'Move']].map(([key, label]) => (
-            <span key={key} className="inline-flex items-center gap-1">
-              <dt className="theme-text font-black border theme-border rounded-radius-xs px-1.5">{key}</dt>
-              <dd className="theme-text-muted">{label}</dd>
-            </span>
-          ))}
-          <span className="theme-text-muted w-full">Shortcuts pause while you are typing in a field.</span>
-        </dl>
-      )}
-
-      <div className="flex gap-1.5 overflow-x-auto -mx-1 px-1 pb-1">
-        {ROW_FILTERS.map((f) => {
-          const count = f.value === 'all' ? counts.total
-            : f.value === 'unmarked' ? counts.unmarked
-              : f.value === 'absent' ? counts.absent
-                : f.value === 'sick' ? counts.sick
-                  : f.value === 'needs_review' ? eligible.filter((l) => l.needsReview).length
-                    : recentlyEdited.size
-          return (
-            <button key={f.value} type="button" onClick={() => setRowFilter(f.value)}
-              aria-pressed={rowFilter === f.value}
-              className={`shrink-0 inline-flex items-center gap-1.5 px-3 min-h-[44px] rounded-radius-pill border text-xs font-black ${
-                rowFilter === f.value ? 'theme-accent-fill theme-on-accent border-transparent' : 'theme-card theme-border theme-text-muted'
-              }`}>
-              {f.label} <span className="tabular-nums opacity-80">{count}</span>
-            </button>
-          )
-        })}
-      </div>
-
       {/* ── the learners ── */}
       {eligible.length === 0 ? (
-        <div className="theme-card border theme-border rounded-radius-md p-6 text-center">
+        <div className="theme-card border theme-border rounded-radius-lg p-6 text-center">
           <p className="theme-text font-black text-sm">No learners are enrolled for this date.</p>
           <p className="theme-text-muted text-xs mt-1">
             Add learners on the Class List, or check their admission and leaving dates.
           </p>
         </div>
       ) : visible.length === 0 ? (
-        <div className="theme-card border theme-border rounded-radius-md p-6 text-center">
+        <div className="theme-card border theme-border rounded-radius-lg p-6 text-center">
           <p className="theme-text font-black text-sm">Nothing matches this filter.</p>
           <button type="button" onClick={() => { setRowFilter('all'); setSearch('') }}
             className="theme-accent-text text-xs font-black mt-2 min-h-[44px]">Show everyone</button>
@@ -574,17 +676,18 @@ export default function MarkAttendanceView({ registerHook, canMark }) {
             </p>
           </div>
           <div className="flex flex-wrap justify-center gap-2">
-            {QUICK_STATUSES.map((s) => {
+            {ROW_STATUSES.map((s) => {
               const cfg = ATTENDANCE_STATUSES[s]
               const active = displayedRecords[oneLearner.id]?.status === s
               return (
                 <button key={s} type="button" disabled={disabled}
+                  aria-pressed={active}
                   onClick={() => {
                     handleStatus(oneLearner.id, s)
                     setOneIndex((i) => Math.min(i + 1, visible.length - 1))
                   }}
-                  className={`min-w-[110px] min-h-[56px] px-5 rounded-radius-md border text-base font-black disabled:opacity-40 ${
-                    active ? cfg.activeClass : `theme-card ${cfg.chipClass}`
+                  className={`min-w-[104px] min-h-[56px] px-4 rounded-radius-md border text-base font-black disabled:opacity-40 ${
+                    active ? cfg.activeClass : 'theme-card theme-border theme-text'
                   }`}>
                   {cfg.label}
                 </button>
@@ -592,9 +695,22 @@ export default function MarkAttendanceView({ registerHook, canMark }) {
             })}
             <div className="inline-flex items-center">
               <MoreMenu learner={oneLearner} status={displayedRecords[oneLearner.id]?.status || null}
-                onStatus={handleStatus} disabled={disabled} />
+                hasNote={Boolean(displayedRecords[oneLearner.id]?.note)}
+                onStatus={handleStatus} onToggleNote={() => setOneNoteOpen((v) => !v)} disabled={disabled} />
             </div>
           </div>
+          {(oneNoteOpen || displayedRecords[oneLearner.id]?.note) && displayedRecords[oneLearner.id]?.status && (
+            <input
+              type="text"
+              value={displayedRecords[oneLearner.id]?.note || ''}
+              onChange={(e) => handleNote(oneLearner.id, e.target.value)}
+              disabled={disabled}
+              maxLength={200}
+              placeholder="Note — e.g. sick note received"
+              aria-label={`Note for ${oneLearner.fullName}`}
+              className="w-full rounded-radius-sm border theme-border theme-card theme-text px-2.5 py-2 text-sm min-h-[44px]"
+            />
+          )}
           <div className="flex items-center justify-between gap-2 pt-1">
             <Button type="button" variant="secondary" disabled={oneIndex === 0}
               onClick={() => setOneIndex((i) => Math.max(0, i - 1))}
@@ -609,7 +725,10 @@ export default function MarkAttendanceView({ registerHook, canMark }) {
           </div>
         </div>
       ) : (
-        <ul className="theme-card border theme-border rounded-radius-md overflow-hidden" aria-label="Learners">
+        <ul
+          className={isMobile ? 'space-y-2.5' : 'theme-card border theme-border rounded-radius-lg overflow-visible'}
+          aria-label="Learners"
+        >
           {visible.map((learner) => (
             <MemoLearnerRow
               key={learner.id}
@@ -622,30 +741,41 @@ export default function MarkAttendanceView({ registerHook, canMark }) {
               pending={saveState !== 'saved' && Boolean(pendingLearnerIds?.has(learner.id))}
               focused={!isMobile && focusedId === learner.id}
               onFocus={() => setFocusedId(learner.id)}
+              compact={isMobile}
             />
           ))}
         </ul>
       )}
 
-      {/* ── save state + undo ── */}
-      <div className="flex flex-wrap items-center gap-2">
+      {/* ── save state + undo. On a phone this bar rides just above the
+          site's bottom dock (.reg-savebar in dashboardV2.css), so Undo is in
+          reach without scrolling to the end of a long class. ── */}
+      <div className={`flex flex-wrap items-center gap-x-3 gap-y-2 ${
+        isMobile ? 'reg-savebar theme-card border theme-border rounded-radius-md px-3 py-2' : 'py-1'
+      }`}>
         {saveCopy && (
-          <span role="status" className={`inline-flex items-center gap-1.5 text-xs font-bold ${saveCopy.tone}`}>
+          <span role="status" className={`inline-flex items-center gap-1.5 text-xs sm:text-sm font-bold ${saveCopy.tone}`}>
             {saveCopy.ok ? <CheckCircle2 size={14} aria-hidden="true" />
               : saveCopy.offline ? <CloudOff size={14} aria-hidden="true" /> : null}
-            {saveCopy.label}
+            {saveCopy.ok && savedAt ? `${saveCopy.label} at ${savedAt}` : saveCopy.label}
           </span>
         )}
-        <div className="flex items-center gap-2 ml-auto">
-          <Button type="button" size="sm" variant="ghost" onClick={() => {
+        {!isMobile && !disabled && (
+          <span className="hidden lg:inline theme-text-muted text-xs ml-auto"
+            title="N marks Not applicable, Delete clears a mark, and the arrow keys move between learners. Shortcuts pause while you are typing in a field.">
+            Keys: P present · A absent · S sick · L late · E excused
+          </span>
+        )}
+        <div className={`flex items-center gap-2 ${!isMobile && !disabled ? 'ml-auto lg:ml-0' : 'ml-auto'}`}>
+          <Button type="button" size="sm" variant="secondary" onClick={() => {
             if (undoLast()) toast.info('Last change undone.')
-          }} disabled={!canUndo} leadingIcon={<Undo2 size={15} aria-hidden="true" />}>
-            Undo
+          }} disabled={!canUndo} leadingIcon={<Undo2 size={15} aria-hidden="true" />} className="min-h-[40px]">
+            Undo last
           </Button>
           {(saveState === 'error' || saveState === 'offline' || saveState === 'rejected') ? (
-            <Button type="button" size="sm" onClick={retry}>Retry</Button>
+            <Button type="button" size="sm" onClick={retry} className="min-h-[40px]">Retry</Button>
           ) : (
-            <Button type="button" size="sm" variant="secondary" onClick={() => saveNow()} disabled={pendingCount === 0}>
+            <Button type="button" size="sm" variant="ghost" onClick={() => saveNow()} disabled={pendingCount === 0} className="min-h-[40px]">
               Save now
             </Button>
           )}
