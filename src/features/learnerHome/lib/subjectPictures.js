@@ -1,0 +1,25 @@
+/**
+ * The owner's subject pictures (cut from their own design, Dec 2026): each is
+ * an illustration already sitting on its rounded coloured tile, ~5 KB WebP.
+ * Keyed by curriculum subject id. A subject without one keeps a line icon.
+ *
+ * Read by Home's My subjects tiles and by the sidebar's Terms list, so both
+ * show a subject with the same picture.
+ */
+export const SUBJECT_PICTURE_BASE = '/assets/learner/subject-tiles'
+
+export const SUBJECT_PICTURES = Object.freeze({
+  english: 'english',
+  mathematics: 'mathematics',
+  science: 'integrated-science',
+  'social-studies': 'social-studies',
+  technology: 'technology',
+  'expressive-arts': 'expressive-arts',
+  'home-economics': 'home-economics',
+})
+
+/** The picture's URL for a subject id, or null when it has none. */
+export function subjectPictureUrl(subjectId) {
+  const stem = SUBJECT_PICTURES[subjectId]
+  return stem ? `${SUBJECT_PICTURE_BASE}/${stem}.webp` : null
+}

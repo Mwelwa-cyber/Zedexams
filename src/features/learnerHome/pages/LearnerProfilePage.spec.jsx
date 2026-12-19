@@ -6,7 +6,7 @@
  * tiles, and the settings/sign-out actions.
  */
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
-import { render, screen, fireEvent, waitFor } from '@testing-library/react'
+import { render, screen, fireEvent, waitFor, within } from '@testing-library/react'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 
 vi.mock('../../../firebase/config', () => ({ default: {}, auth: {}, db: {} }))
@@ -100,7 +100,8 @@ describe('LearnerProfilePage (prototype-v6)', () => {
     vi.setSystemTime(HOLIDAY)
     renderProfile()
     expect(screen.getByText('Grade 7 · Term 2 · holiday · Kabulonga Primary')).toBeInTheDocument()
-    expect(screen.queryByText(/Term 1/)).not.toBeInTheDocument()
+    // The page, not the sidebar's Terms list, which names all three terms.
+    expect(within(document.querySelector('.lhx-page')).queryByText(/Term 1/)).not.toBeInTheDocument()
   })
 
   it('never claims guardian verification it does not have', () => {

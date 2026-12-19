@@ -1,6 +1,6 @@
 import { NavLink } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
-import { FileText, Files, Gamepad2, Home } from './icons'
+import { BarChart3, FileText, Files, Gamepad2, Home } from './icons'
 import Icon from './Icon'
 import useHideOnScroll from '../../hooks/useHideOnScroll'
 import { resolveLearnerTabs } from '../constants/learnerTabs.js'
@@ -17,7 +17,7 @@ import { resolveLearnerTabs } from '../constants/learnerTabs.js'
 // holds the profile, so it answers `homePath` / `learnerRoutesOpen` — see
 // `resolveLearnerTabs` for what a "no" changes and why it is not simply
 // hiding the bar.
-const TAB_ICONS = { home: Home, papers: Files, notes: FileText, games: Gamepad2 }
+const TAB_ICONS = { home: Home, papers: Files, notes: FileText, games: Gamepad2, progress: BarChart3 }
 
 export default function MobileBottomNav({
   mode = 'fixed',
