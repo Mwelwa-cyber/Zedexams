@@ -29,6 +29,7 @@ import {
   CLASS_LIST_SORTS, ROWS_PER_PAGE_OPTIONS, DEFAULT_CLASS_LIST_FILTERS,
 } from '../../../utils/classListCore'
 import { LEARNER_STATUSES, learnerStatusLabel } from '../../../utils/learnerStatus'
+import { resolveTermInfo } from '../../../utils/attendanceCalendarResolver'
 import { classDisplayName } from '../../../shared/schemas/classRegister'
 import { useToast } from '../../../shared/components/Toast'
 import Button from '../../../shared/components/Button'
@@ -110,6 +111,14 @@ export default function ClassListWorkspace({
   const [bulkConfirm, setBulkConfirm] = useState(null)
   const [syncTarget, setSyncTarget] = useState(null)
 
+  // The official first day of the class's term, offered in the Add learner
+  // form as a one-tap admission date. Null when the term is not on the
+  // published calendar; the form then simply does not offer it.
+  const termStartDate = useMemo(
+    () => resolveTermInfo({ term: register.term, year: register.year })?.startDate || null,
+    [register.term, register.year],
+  )
+
   const onRosterChangeRef = useRef(onRosterChange)
   useEffect(() => { onRosterChangeRef.current = onRosterChange })
 
@@ -187,28 +196,38 @@ export default function ClassListWorkspace({
     setJumpTo('')
   }
 
-  async function handleSave(patch) {
+  /**
+   * Save the learner form. Resolves to `{ ok, keepOpen }` so the form knows
+   * whether it is staying open for the next learner ("Save and add another").
+   */
+  async function handleSave(patch, { addAnother = false } = {}) {
     setSaving(true)
     try {
       if (dialog.mode === 'add') {
         const newId = await addRosterEntry(classId, currentUser.uid, patch)
         toast.success(`${patch.fullName} added to ${className}.`)
-        setDialog(null)
         // If this class already has marking records this term, offer to bring
         // the new learner into them — existing marks are never touched.
+        let missing = []
         try {
-          const missing = await recordsMissingLearner(classId, newId, { term: register.term, year: register.year })
-          if (missing.length > 0) setSyncTarget({ learner: { id: newId, ...patch }, records: missing })
+          missing = await recordsMissingLearner(classId, newId, { term: register.term, year: register.year })
         } catch (err) {
           console.warn('[ClassListWorkspace] record sync check failed', err)
         }
-      } else {
-        await updateRosterEntry(classId, dialog.learner.id, patch)
-        toast.success('Learner updated.')
-        setDialog(null)
+        // That offer is a question about THIS learner, so it comes first: the
+        // form closes for it even when the teacher asked to add another.
+        const keepOpen = addAnother && missing.length === 0
+        if (!keepOpen) setDialog(null)
+        if (missing.length > 0) setSyncTarget({ learner: { id: newId, ...patch }, records: missing })
+        return { ok: true, keepOpen }
       }
+      await updateRosterEntry(classId, dialog.learner.id, patch)
+      toast.success('Learner updated.')
+      setDialog(null)
+      return { ok: true, keepOpen: false }
     } catch (err) {
       toast.error(`Could not save: ${err.message || 'unexpected error'}`)
+      return { ok: false, keepOpen: false }
     } finally {
       setSaving(false)
     }
@@ -562,6 +581,7 @@ export default function ClassListWorkspace({
           className={className}
           isAdmin={isAdmin}
           saving={saving}
+          termStartDate={termStartDate}
           onSave={handleSave}
           onClose={() => setDialog(null)}
         />
