@@ -540,6 +540,104 @@ describe('stages, stars and the level pass', () => {
   })
 })
 
+/*
+ * The first play of a stage counts for the weekly games leaderboard; a replay
+ * is practice, for stars only (owner decision, 2026-12-19 — the rule Number
+ * Path already follows). Saving the round is what puts its points on the
+ * board, so "does not count" is asserted where it is true: on `saveScore`.
+ */
+describe('a replay is practice, for stars only', () => {
+  const NOTE = 'Your first play of each stage counts for the leaderboard. Play a stage again to win more stars.'
+  const PRACTICE = 'Practice round: this one is for stars. Leaderboard points come from your first play of a stage.'
+  const playStageTwo = () => {
+    type(1, 2)
+    next()
+    type(3, 4)
+    fireEvent.click(screen.getByRole('button', { name: /Finish the stage/ }))
+  }
+  const xpCard = () => screen.getByText('XP EARNED').closest('.lhx-win-stat')
+
+  it('the stage list says, before any tap, that only a first play counts for the leaderboard', () => {
+    draw()
+    fireEvent.click(screen.getByRole('button', { name: /^Level 1/ }))
+    expect(screen.getByText(NOTE)).toBeInTheDocument()
+  })
+
+  it('a stage finished before is not saved again, and the win screen says it was practice', async () => {
+    window.localStorage.setItem(STORE, JSON.stringify({
+      version: 2, stars: { 'basics:2': 1 }, pool: {}, resume: null,
+    }))
+    draw()
+    openStage('Level 1', 'Stage 2')
+    playStageTwo()
+
+    expect(screen.getByText(PRACTICE)).toBeInTheDocument()
+    // The stars are still this round's, and the XP card promises nothing.
+    expect(screen.getByLabelText('3 of 3 stars')).toBeInTheDocument()
+    expect(within(xpCard()).getByText('+0')).toBeInTheDocument()
+    // `finish` is async where it runs at all — give a stray call its turn.
+    await Promise.resolve()
+    await Promise.resolve()
+    expect(saveScore).not.toHaveBeenCalled()
+  })
+
+  it('a stage that ended on no stars is still a replay the next time', async () => {
+    // Zero stars is a played stage. Otherwise failing on purpose would bank
+    // points for as long as a learner cared to repeat it.
+    window.localStorage.setItem(STORE, JSON.stringify({
+      version: 2, stars: { 'basics:2': 0 }, pool: {}, resume: null,
+    }))
+    draw()
+    openStage('Level 1', 'Stage 2')
+    playStageTwo()
+    expect(screen.getByText(PRACTICE)).toBeInTheDocument()
+    await Promise.resolve()
+    await Promise.resolve()
+    expect(saveScore).not.toHaveBeenCalled()
+  })
+
+  it('a first play is saved once, and practising it again straight away saves nothing more', async () => {
+    draw()
+    openStage('Level 1', 'Stage 2')
+    playStageTwo()
+    await vi.waitFor(() => expect(saveScore).toHaveBeenCalledTimes(1))
+    // A first play is not a practice round, and must not be labelled one.
+    expect(screen.queryByText(/Practice round/)).not.toBeInTheDocument()
+    expect(within(xpCard()).queryByText('+0')).not.toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Practise this stage again' }))
+    fireEvent.click(screen.getByRole('button', { name: /^Start/ }))
+    playStageTwo()
+    expect(screen.getByText(PRACTICE)).toBeInTheDocument()
+    expect(within(xpCard()).getByText('+0')).toBeInTheDocument()
+    await Promise.resolve()
+    await Promise.resolve()
+    expect(saveScore).toHaveBeenCalledTimes(1)
+  })
+
+  it('the first play of a SECOND stage in the same sitting is saved too', async () => {
+    // The other half of the rule, and a bug of its own: `finish` latches after
+    // its first call and nothing released it, so in one sitting only the first
+    // finished stage ever reached the leaderboard.
+    draw()
+    openStage('Level 1', 'Stage 1')
+    fireEvent.click(screen.getByRole('button', { name: /One quarter/ }))
+    next()
+    fireEvent.click(screen.getByRole('button', { name: 'Piece 1 of 4' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Piece 2 of 4' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Check my answer' }))
+    fireEvent.click(screen.getByRole('button', { name: /Finish the stage/ }))
+    await vi.waitFor(() => expect(saveScore).toHaveBeenCalledTimes(1))
+
+    fireEvent.click(screen.getByRole('button', { name: /BACK TO THE STAGES/ }))
+    fireEvent.click(screen.getByRole('button', { name: /^Stage 2/ }))
+    fireEvent.click(screen.getByRole('button', { name: /^Start/ }))
+    playStageTwo()
+    await vi.waitFor(() => expect(saveScore).toHaveBeenCalledTimes(2))
+    expect(screen.queryByText(/Practice round/)).not.toBeInTheDocument()
+  })
+})
+
 describe('leaving and coming back', () => {
   it('a stage left part way is offered back, with the answers already given', () => {
     draw()

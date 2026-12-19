@@ -37,6 +37,7 @@ import {
   skillEntry,
   snapshotStage,
   stageDone,
+  stageRound,
   stagesForLevel,
   starsFor,
   starsForStage,
@@ -367,6 +368,48 @@ test('stageDone is false for a stage nobody has played', () => {
   assert.equal(stageDone(emptyProgress(), 'basics', 1), false)
   assert.equal(stageDone(recordStage(emptyProgress(), 'basics', 1, 0), 'basics', 1), true,
     'zero stars still counts as played — the stage happened')
+})
+
+/* ── a replay is practice: stars only, nothing for the leaderboard ──
+ *
+ * Owner decision, 2026-12-19: the first play of a stage counts for the weekly
+ * games leaderboard and a replay earns stars only — the rule Number Path
+ * already follows. Before it, every finished stage saved its score, so a
+ * finished stage could be replayed for points for ever.
+ */
+test('the first finish of a stage counts, and pays its score as XP', () => {
+  const round = stageRound(emptyProgress(), 'basics', 1, 60)
+  assert.deepEqual(round, { isReplay: false, counts: true, xp: 60 })
+})
+
+test('a finished stage played again is a replay: not counted, no XP', () => {
+  const progress = recordStage(emptyProgress(), 'basics', 1, 2)
+  assert.deepEqual(stageRound(progress, 'basics', 1, 80), { isReplay: true, counts: false, xp: 0 })
+  // Only that stage. The next stage's first play still counts.
+  assert.equal(stageRound(progress, 'basics', 2, 80).counts, true)
+  assert.equal(stageRound(progress, 'equal', 1, 80).counts, true)
+})
+
+test('a stage that ended on no stars still makes the next go a replay', () => {
+  // The farm this closes: fail a stage on purpose, bank the points, repeat.
+  const progress = recordStage(emptyProgress(), 'basics', 1, 0)
+  assert.equal(stageRound(progress, 'basics', 1, 40).isReplay, true)
+  assert.equal(stageRound(progress, 'basics', 1, 40).xp, 0)
+})
+
+test('a level carried over from the old stored shape still gets one counted play per stage', () => {
+  // `legacyPassed` marks the LEVEL passed and records no stage, so nothing in
+  // it was ever scored stage by stage.
+  const progress = readProgress(['basics'])
+  assert.equal(levelPassed(progress, game, 'basics'), true, 'the fixture really is a passed level')
+  assert.equal(stageRound(progress, 'basics', 1, 50).counts, true)
+})
+
+test('a junk score never becomes XP', () => {
+  assert.equal(stageRound(emptyProgress(), 'basics', 1, 'x').xp, 0)
+  assert.equal(stageRound(emptyProgress(), 'basics', 1, -5).xp, 0)
+  assert.equal(stageRound(emptyProgress(), 'basics', 1, 12.9).xp, 12)
+  assert.equal(stageRound(null, 'basics', 1, 10).counts, true)
 })
 
 console.log(failures ? `\n${failures} failed` : '\nall passed')

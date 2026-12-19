@@ -35,6 +35,13 @@
  * Path level path): mastery counts sessions and there is no server-side
  * per-skill model to hang it on. Score, XP and badges stay the server-backed
  * truth through `useGameFinish`.
+ *
+ * THE FIRST PLAY OF A STAGE COUNTS; A REPLAY IS PRACTICE. Only the first
+ * finish of a stage is saved, and saving is what puts its points on the
+ * weekly games leaderboard. A stage played again can raise its stars and
+ * pays nothing else (`stageRound`, owner decision 2026-12-19 — the rule
+ * Number Path already follows). The stage list says so before any tap, and a
+ * replay's win screen says it again.
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
@@ -82,6 +89,7 @@ import {
   skillEntry,
   snapshotStage,
   stageDone,
+  stageRound,
   stagesForLevel,
   starsFor,
   starsForStage,
@@ -90,6 +98,12 @@ import {
 import * as machine from '../lib/fractionStageMachine'
 
 const progressKey = (gameId) => `zedexams:fraction-ladder:${gameId || 'default'}`
+
+// Shown on the stage list, where a replay starts, and repeated on a replay's
+// win screen: a learner should know before they tap that a replay is for
+// stars. The same rule, in the same words, as Number Path's level path.
+const LEADERBOARD_NOTE = 'Your first play of each stage counts for the leaderboard. Play a stage again to win more stars.'
+const PRACTICE_NOTE = 'Practice round: this one is for stars. Leaderboard points come from your first play of a stage.'
 
 /* ── the ladder ────────────────────────────────────────────────────── */
 
@@ -217,6 +231,8 @@ function LevelScreen({ game, levelId, progress, onPlay, onBack }) {
         </div>
       </div>
 
+      <p className="lhx-path-note">{LEADERBOARD_NOTE}</p>
+
       <ol className="lhx-fl-stages">
         {stages.map((stage) => {
           const done = stageDone(progress, levelId, stage.number)
@@ -257,7 +273,8 @@ function LevelScreen({ game, levelId, progress, onPlay, onBack }) {
 
       {/* Every stage stays replayable, at every level, for ever. A replay can
           raise a star count and can never add a second reward — `recordStage`
-          keeps the best and is idempotent, which is why the guard is there and
+          keeps the best and is idempotent, and `stageRound` is what keeps a
+          replay's score off the leaderboard. Both guards live in the core,
           not here. */}
       <button type="button" className="lhx-fl-check" onClick={() => onPlay(next)}>
         {doneCount >= stages.length ? 'Play stage 1 again ▸' : `Play stage ${next} ▸`}
@@ -847,6 +864,8 @@ function StageDoneScreen({ outcome, saveNote, onContinue, onReplay }) {
       title={stars >= 3 ? 'Stage cleared!' : stars ? 'Stage done' : 'Have another go'}
       sub={`${summary.firstTry} of ${summary.total} right first time${summary.recovered ? ` · ${summary.recovered} got there after the working` : ''}`}
       score={outcome.score}
+      // A replay is not saved, so its XP card must not promise XP.
+      xp={outcome.xp}
       saveNote={saveNote}
       continueLabel="BACK TO THE STAGES ▸"
       onContinue={onContinue}
@@ -866,7 +885,7 @@ export default function FractionLadderGame({ game }) {
   const [stageNumber, setStageNumber] = useState(1)
   const [outcome, setOutcome] = useState(null)
   const [progress, setProgress] = useState(() => readProgress(readJson(progressKey(game?.id), null)))
-  const { saveResult, newBadges, streakResult, finish } = useGameFinish()
+  const { saveResult, newBadges, streakResult, finish, reset } = useGameFinish()
 
   // One session id per mount. It is what makes "three corrects in three
   // separate sessions" mean anything — a second right answer for the same
@@ -894,13 +913,19 @@ export default function FractionLadderGame({ game }) {
       save({ ...progress, pool, resume: snapshotStage(rest) })
     },
     complete: ({ levelId: lid, stageNumber: sn, stars, summary, score, pool }) => {
+      // Read BEFORE the stage is recorded — afterwards every stage is "done".
+      const round = stageRound(progress, lid, sn, score)
       // The snapshot is cleared in the SAME write that records the stage: a
       // snapshot outliving its stage is how a finished stage reopens itself.
       const recorded = clearResume(recordStage({ ...progress, pool }, lid, sn, stars))
       save(recorded)
-      setOutcome({ levelId: lid, stageNumber: sn, stars, summary, score })
+      setOutcome({ levelId: lid, stageNumber: sn, stars, summary, score, isReplay: round.isReplay, xp: round.xp })
       playWin()
       setScreen('done')
+      // The shared end-of-round plumbing: score save, badges, daily streak.
+      // Skipped for a replay — saving the round is what puts its points on
+      // the weekly leaderboard, and a replay is for stars only.
+      if (!round.counts) return
       finish({
         game,
         score,
@@ -913,6 +938,13 @@ export default function FractionLadderGame({ game }) {
   }), [progress, save, game, finish])
 
   const openStage = (lid, sn) => {
+    // One stage is one round. `finish` latches after its first call so a
+    // double tap cannot write two scores, and only `reset` releases it; with
+    // no reset here the SECOND stage finished in one sitting was never saved,
+    // and its win screen repeated the first stage's save note. It also clears
+    // that note and the badge pop before a practice replay, which saves
+    // nothing of its own to replace them.
+    reset()
     setLevelId(lid)
     setStageNumber(sn)
     stageStartedAt.current = Date.now()
@@ -969,7 +1001,7 @@ export default function FractionLadderGame({ game }) {
         {screen === 'done' && outcome && (
           <StageDoneScreen
             outcome={outcome}
-            saveNote={buildSaveNote({ signedIn: !!currentUser, saveResult, streakResult })}
+            saveNote={outcome.isReplay ? PRACTICE_NOTE : buildSaveNote({ signedIn: !!currentUser, saveResult, streakResult })}
             onContinue={() => setScreen('level')}
             onReplay={() => openStage(outcome.levelId, outcome.stageNumber)}
           />

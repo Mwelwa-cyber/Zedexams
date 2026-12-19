@@ -346,6 +346,27 @@ export function stageDone(progress, levelId, stageNumber) {
 }
 
 /**
+ * What finishing this stage NOW is worth, read BEFORE the stage is recorded.
+ *
+ * The first finish of a stage counts: its score is saved, which is what puts
+ * its points on the weekly games leaderboard, and it pays XP. Every finish
+ * after that is a REPLAY — practice, for stars only (owner decision,
+ * 2026-12-19, the rule Number Path already follows). Without it a finished
+ * stage could be replayed for points and farmed up the board.
+ *
+ * "Finished before" is `stageDone`, so a stage that ended on NO stars still
+ * makes the next go a replay: a learner cannot bank points by failing a stage
+ * over and over. A level carried over from the old stored shape
+ * (`legacyPassed`) has no stage entries, so its stages still get one counted
+ * play each.
+ */
+export function stageRound(progress, levelId, stageNumber, score) {
+  const isReplay = stageDone(progress, levelId, stageNumber)
+  const points = Math.max(0, Math.floor(Number(score) || 0))
+  return { isReplay, counts: !isReplay, xp: isReplay ? 0 : points }
+}
+
+/**
  * Record a finished stage. Best-of, and idempotent: a replay can raise a star
  * count and can never add a second reward for the same stage.
  */
