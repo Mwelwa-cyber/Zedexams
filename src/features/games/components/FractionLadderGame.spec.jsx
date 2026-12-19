@@ -21,8 +21,9 @@ import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { render, screen, fireEvent, within } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 
+const auth = vi.hoisted(() => ({ currentUser: { uid: 'learner-1', displayName: 'Chanda' }, userProfile: { grade: 7 } }))
 vi.mock('../../../contexts/AuthContext', () => ({
-  useAuth: () => ({ currentUser: { uid: 'learner-1', displayName: 'Chanda' }, userProfile: { grade: 7 } }),
+  useAuth: () => auth,
 }))
 vi.mock('../services/gamesService', () => ({
   saveScore: vi.fn(async () => ({ ok: true, id: 'score-1' })),
@@ -45,8 +46,11 @@ vi.mock('../lib/gameSounds', () => ({
 
 import FractionLadderGame from './FractionLadderGame'
 import { saveScore } from '../services/gamesService'
+import { getTodaysChallenge, recordDailyPlay } from '../../../utils/dailyChallengeService'
 
+// The device's original record (signed out), and learner-1's own record.
 const STORE = 'zedexams:fraction-ladder:test_fraction_ladder'
+const MINE = `${STORE}:learner:learner-1`
 
 /**
  * A small pack of the same SHAPE as the shipped one, rather than the shipped
@@ -142,6 +146,7 @@ const next = () => fireEvent.click(screen.getByRole('button', { name: /Next ques
 beforeEach(() => {
   vi.clearAllMocks()
   window.localStorage.clear()
+  auth.currentUser = { uid: 'learner-1', displayName: 'Chanda' }
 })
 
 describe('the ladder', () => {
@@ -477,7 +482,9 @@ describe('stages, stars and the level pass', () => {
     // `finish` is async — the score write is a promise, not a render.
     await vi.waitFor(() => expect(saveScore).toHaveBeenCalledTimes(1))
     expect(saveScore.mock.calls[0][0].correct).toBe(2)
-    expect(window.localStorage.getItem(STORE)).toContain('basics:2')
+    expect(JSON.parse(window.localStorage.getItem(MINE)).stars).toHaveProperty('basics:2')
+    // Paid once the save succeeded, in this learner's own record.
+    await vi.waitFor(() => expect(JSON.parse(window.localStorage.getItem(MINE)).claimed).toEqual(['basics:2']))
   })
 
   it('a stage that went badly earns fewer stars, and still counts as played', () => {
@@ -523,9 +530,9 @@ describe('stages, stars and the level pass', () => {
   })
 
   it('replaying a stage can raise its stars and never pays twice', () => {
-    // A stage played badly, then played perfectly.
-    window.localStorage.setItem(STORE, JSON.stringify({
-      version: 2, stars: { 'basics:2': 1 }, pool: {}, resume: null,
+    // A stage played badly (and saved), then played perfectly.
+    window.localStorage.setItem(MINE, JSON.stringify({
+      version: 2, stars: { 'basics:2': 1 }, pool: {}, resume: null, claimed: ['basics:2'],
     }))
     draw()
     openStage('Level 1', 'Stage 2')
@@ -535,8 +542,9 @@ describe('stages, stars and the level pass', () => {
     fireEvent.click(screen.getByRole('button', { name: /Finish the stage/ }))
     fireEvent.click(screen.getByRole('button', { name: /BACK TO THE STAGES/ }))
     expect(screen.getByRole('button', { name: /^Stage 2: Writing them down.*Done, 3 of 3 stars/ })).toBeInTheDocument()
-    const stored = JSON.parse(window.localStorage.getItem(STORE))
+    const stored = JSON.parse(window.localStorage.getItem(MINE))
     expect(Object.keys(stored.stars)).toEqual(['basics:2'])
+    expect(saveScore).not.toHaveBeenCalled()
   })
 })
 
@@ -563,9 +571,9 @@ describe('a replay is practice, for stars only', () => {
     expect(screen.getByText(NOTE)).toBeInTheDocument()
   })
 
-  it('a stage finished before is not saved again, and the win screen says it was practice', async () => {
-    window.localStorage.setItem(STORE, JSON.stringify({
-      version: 2, stars: { 'basics:2': 1 }, pool: {}, resume: null,
+  it('a stage saved before is not saved again, and the win screen says it was practice', async () => {
+    window.localStorage.setItem(MINE, JSON.stringify({
+      version: 2, stars: { 'basics:2': 1 }, pool: {}, resume: null, claimed: ['basics:2'],
     }))
     draw()
     openStage('Level 1', 'Stage 2')
@@ -584,8 +592,8 @@ describe('a replay is practice, for stars only', () => {
   it('a stage that ended on no stars is still a replay the next time', async () => {
     // Zero stars is a played stage. Otherwise failing on purpose would bank
     // points for as long as a learner cared to repeat it.
-    window.localStorage.setItem(STORE, JSON.stringify({
-      version: 2, stars: { 'basics:2': 0 }, pool: {}, resume: null,
+    window.localStorage.setItem(MINE, JSON.stringify({
+      version: 2, stars: { 'basics:2': 0 }, pool: {}, resume: null, claimed: ['basics:2'],
     }))
     draw()
     openStage('Level 1', 'Stage 2')
@@ -601,6 +609,7 @@ describe('a replay is practice, for stars only', () => {
     openStage('Level 1', 'Stage 2')
     playStageTwo()
     await vi.waitFor(() => expect(saveScore).toHaveBeenCalledTimes(1))
+    await vi.waitFor(() => expect(JSON.parse(window.localStorage.getItem(MINE)).claimed).toContain('basics:2'))
     // A first play is not a practice round, and must not be labelled one.
     expect(screen.queryByText(/Practice round/)).not.toBeInTheDocument()
     expect(within(xpCard()).queryByText('+0')).not.toBeInTheDocument()
@@ -638,6 +647,90 @@ describe('a replay is practice, for stars only', () => {
   })
 })
 
+/*
+ * A stage's points count once they are SAVED, for the learner who saved them.
+ * Stars are kept the moment a stage ends; before, finishing was enough to make
+ * every later play a replay, so a failed save, a stage played signed out, or
+ * another learner's play on the same phone meant those points were lost.
+ */
+describe('a stage counts until its score is saved, per learner', () => {
+  const PRACTICE = /Practice round: this one is for stars\./
+  const playStageTwo = () => {
+    type(1, 2)
+    next()
+    type(3, 4)
+    fireEvent.click(screen.getByRole('button', { name: /Finish the stage/ }))
+  }
+
+  it('(a) a stage whose save failed still counts next time', async () => {
+    saveScore.mockResolvedValueOnce({ ok: false, reason: 'unavailable' })
+    draw()
+    openStage('Level 1', 'Stage 2')
+    playStageTwo()
+    await vi.waitFor(() => expect(screen.getByText('Score not saved — check your connection and play again.')).toBeInTheDocument())
+    expect(JSON.parse(window.localStorage.getItem(MINE)).claimed).toEqual([])
+
+    fireEvent.click(screen.getByRole('button', { name: 'Practise this stage again' }))
+    fireEvent.click(screen.getByRole('button', { name: /^Start/ }))
+    playStageTwo()
+    await vi.waitFor(() => expect(saveScore).toHaveBeenCalledTimes(2))
+    expect(screen.queryByText(PRACTICE)).not.toBeInTheDocument()
+    await vi.waitFor(() => expect(JSON.parse(window.localStorage.getItem(MINE)).claimed).toEqual(['basics:2']))
+  })
+
+  it('(b) a stage played signed out keeps its stars after sign-in and still counts once', async () => {
+    auth.currentUser = null
+    saveScore.mockResolvedValueOnce({ ok: false, skipped: true, reason: 'not_signed_in' })
+    const { rerender } = draw()
+    openStage('Level 1', 'Stage 2')
+    playStageTwo()
+    expect(screen.getByText(/Sign in to save your score/)).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: /BACK TO THE STAGES/ }))
+    expect(JSON.parse(window.localStorage.getItem(STORE)).stars).toHaveProperty('basics:2')
+
+    auth.currentUser = { uid: 'learner-1', displayName: 'Chanda' }
+    rerender(<MemoryRouter><FractionLadderGame game={GAME} /></MemoryRouter>)
+    // The stars came with the learner…
+    expect(screen.getByRole('button', { name: /^Stage 2: Writing them down.*Done, 3 of 3 stars/ })).toBeInTheDocument()
+    // …and the stage was never saved, so this play counts.
+    fireEvent.click(screen.getByRole('button', { name: /^Stage 2/ }))
+    fireEvent.click(screen.getByRole('button', { name: /^Start/ }))
+    playStageTwo()
+    await vi.waitFor(() => expect(saveScore).toHaveBeenCalledTimes(2))
+    expect(screen.queryByText(PRACTICE)).not.toBeInTheDocument()
+  })
+
+  it('(c) on a shared phone, another learner\'s stages are not this learner\'s replays', async () => {
+    // Learner 2 took over the device's old record and saved the stage.
+    window.localStorage.setItem(STORE, JSON.stringify({ version: 2, stars: { 'basics:2': 3 }, pool: {}, resume: null }))
+    window.localStorage.setItem(`${STORE}:moved-to`, JSON.stringify('learner-2'))
+    window.localStorage.setItem(`${STORE}:learner:learner-2`, JSON.stringify({
+      version: 2, stars: { 'basics:2': 3 }, pool: {}, resume: null, claimed: ['basics:2'],
+    }))
+    draw()
+    openStage('Level 1', 'Stage 2')
+    playStageTwo()
+    await vi.waitFor(() => expect(saveScore).toHaveBeenCalledTimes(1))
+    expect(screen.queryByText(PRACTICE)).not.toBeInTheDocument()
+    expect(JSON.parse(window.localStorage.getItem(`${STORE}:learner:learner-2`)).claimed).toEqual(['basics:2'])
+  })
+
+  it('(d) a practice replay still completes today\'s daily challenge, without saving a score', async () => {
+    getTodaysChallenge.mockResolvedValueOnce({ game: GAME })
+    recordDailyPlay.mockResolvedValueOnce({ isDaily: true, bumped: true, streak: 4, longestStreak: 4 })
+    window.localStorage.setItem(MINE, JSON.stringify({
+      version: 2, stars: { 'basics:2': 2 }, pool: {}, resume: null, claimed: ['basics:2'],
+    }))
+    draw()
+    openStage('Level 1', 'Stage 2')
+    playStageTwo()
+    await vi.waitFor(() => expect(recordDailyPlay).toHaveBeenCalledWith({ gameId: GAME.id, dailyGameId: GAME.id }))
+    await vi.waitFor(() => expect(screen.getByText(/Daily challenge done — 4-day streak!/)).toBeInTheDocument())
+    expect(screen.getByText(PRACTICE)).toBeInTheDocument()
+    expect(saveScore).not.toHaveBeenCalled()
+  })
+})
+
 describe('leaving and coming back', () => {
   it('a stage left part way is offered back, with the answers already given', () => {
     draw()
@@ -646,7 +739,7 @@ describe('leaving and coming back', () => {
     next()
     // The learner walks away here. A reload re-mounts the engine from storage.
     screen.unmount?.()
-    const stored = JSON.parse(window.localStorage.getItem(STORE))
+    const stored = JSON.parse(window.localStorage.getItem(MINE))
     expect(stored.resume.answered).toHaveLength(1)
     expect(stored.resume.stageNumber).toBe(2)
   })

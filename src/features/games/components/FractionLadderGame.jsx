@@ -31,17 +31,18 @@
  * states that must not exist — submitting twice, retrying with the answer on
  * screen, advancing before the stage is saved — are simply not in its table.
  *
- * Progress is per DEVICE (localStorage, like the spelling pool and the Number
- * Path level path): mastery counts sessions and there is no server-side
- * per-skill model to hang it on. Score, XP and badges stay the server-backed
- * truth through `useGameFinish`.
+ * Progress lives on the device (localStorage, like the spelling pool and the
+ * Number Path level path), one record per LEARNER (learnerProgressStore.js):
+ * mastery counts sessions and there is no server-side per-skill model to hang
+ * it on. Score, XP and badges stay the server-backed truth through
+ * `useGameFinish`.
  *
- * THE FIRST PLAY OF A STAGE COUNTS; A REPLAY IS PRACTICE. Only the first
- * finish of a stage is saved, and saving is what puts its points on the
- * weekly games leaderboard. A stage played again can raise its stars and
- * pays nothing else (`stageRound`, owner decision 2026-12-19 — the rule
- * Number Path already follows). The stage list says so before any tap, and a
- * replay's win screen says it again.
+ * THE FIRST PLAY OF A STAGE COUNTS; A REPLAY IS PRACTICE. A stage counts
+ * until a play of it has been SAVED for this learner, and saving is what puts
+ * its points on the weekly games leaderboard. After that, a stage played
+ * again can raise its stars and pays nothing else (`stageRound`, owner
+ * decision 2026-12-19 — the rule Number Path already follows). The stage list
+ * says so before any tap, and a replay's win screen says it again.
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
@@ -53,6 +54,7 @@ import { reportGameStart } from '../services/gamesService'
 import { playCorrect, playWrong, playWin, primeSounds } from '../lib/gameSounds'
 import { BadgePop, GameTopBar, WinScreen, buildSaveNote } from './protoGameChrome'
 import { readJson, writeJson } from '../../../shared/utils/safeStorage'
+import { learnerProgressKey, readLearnerProgress } from '../lib/learnerProgressStore'
 import { Frac } from '../../../shared/components/Fraction'
 import FractionVisual from './FractionVisual'
 import FractionAnswerPad, { emptyEntry, firstField, padShape } from './FractionAnswerPad'
@@ -71,6 +73,7 @@ import {
   workingSteps,
 } from '../lib/fractionQuestionCore'
 import {
+  claimStage,
   clearResume,
   composeStage,
   globalStageOrdinal,
@@ -98,12 +101,25 @@ import {
 import * as machine from '../lib/fractionStageMachine'
 
 const progressKey = (gameId) => `zedexams:fraction-ladder:${gameId || 'default'}`
+const STORE = { read: (key) => readJson(key, null), write: writeJson }
+// Render-time reads never write; the effect that follows does any moving.
+const PEEK = { read: STORE.read }
+
+function loadProgress(gameId, uid, store = STORE) {
+  return readProgress(readLearnerProgress(store, progressKey(gameId), uid))
+}
 
 // Shown on the stage list, where a replay starts, and repeated on a replay's
 // win screen: a learner should know before they tap that a replay is for
 // stars. The same rule, in the same words, as Number Path's level path.
 const LEADERBOARD_NOTE = 'Your first play of each stage counts for the leaderboard. Play a stage again to win more stars.'
 const PRACTICE_NOTE = 'Practice round: this one is for stars. Leaderboard points come from your first play of a stage.'
+
+// A practice round can still be today's daily challenge.
+function practiceNote(streakResult) {
+  const daily = buildSaveNote({ signedIn: true, saveResult: null, streakResult })
+  return daily ? `${PRACTICE_NOTE} ${daily}` : PRACTICE_NOTE
+}
 
 /* ── the ladder ────────────────────────────────────────────────────── */
 
@@ -880,12 +896,16 @@ function StageDoneScreen({ outcome, saveNote, onContinue, onReplay }) {
 export default function FractionLadderGame({ game }) {
   const navigate = useNavigate()
   const { currentUser } = useAuth()
+  const uid = currentUser?.uid || null
   const [screen, setScreen] = useState('ladder')
   const [levelId, setLevelId] = useState(null)
   const [stageNumber, setStageNumber] = useState(1)
   const [outcome, setOutcome] = useState(null)
-  const [progress, setProgress] = useState(() => readProgress(readJson(progressKey(game?.id), null)))
-  const { saveResult, newBadges, streakResult, finish, reset } = useGameFinish()
+  const [progress, setProgress] = useState(() => loadProgress(game?.id, uid, PEEK))
+  // Auth can settle after the game mounts, and a learner can sign in or out
+  // on a shared device: the ladder on screen is always the signed-in learner's.
+  useEffect(() => { setProgress(loadProgress(game?.id, uid)) }, [game?.id, uid])
+  const { saveResult, newBadges, streakResult, finish, finishPractice, reset } = useGameFinish()
 
   // One session id per mount. It is what makes "three corrects in three
   // separate sessions" mean anything — a second right answer for the same
@@ -901,8 +921,8 @@ export default function FractionLadderGame({ game }) {
 
   const save = useCallback((next) => {
     setProgress(next)
-    writeJson(progressKey(game?.id), next)
-  }, [game?.id])
+    writeJson(learnerProgressKey(progressKey(game?.id), uid), next)
+  }, [game?.id, uid])
 
   // A stage abandoned mid-way is resumable. Offered on the ladder rather than
   // forced, because a learner who left is allowed to have meant it.
@@ -922,10 +942,17 @@ export default function FractionLadderGame({ game }) {
       setOutcome({ levelId: lid, stageNumber: sn, stars, summary, score, isReplay: round.isReplay, xp: round.xp })
       playWin()
       setScreen('done')
+      // A replay saves nothing — saving the round is what puts its points on
+      // the weekly leaderboard, and a replay is for stars only — but still
+      // counts for the daily challenge.
+      if (!round.counts) {
+        finishPractice(game)
+        return
+      }
       // The shared end-of-round plumbing: score save, badges, daily streak.
-      // Skipped for a replay — saving the round is what puts its points on
-      // the weekly leaderboard, and a replay is for stars only.
-      if (!round.counts) return
+      // The stage is marked as paid only once its score is saved, for the
+      // learner who saved it — read back from storage, because the save
+      // resolves after the stage ended, possibly after the learner left.
       finish({
         game,
         score,
@@ -933,9 +960,16 @@ export default function FractionLadderGame({ game }) {
         total: summary.total,
         peakCombo: 1,
         timeSpent: Math.round((Date.now() - stageStartedAt.current) / 1000),
+      }, {
+        onSaved: () => {
+          if (!uid) return
+          const key = learnerProgressKey(progressKey(game?.id), uid)
+          writeJson(key, claimStage(readProgress(readJson(key, null)), lid, sn))
+          setProgress((p) => claimStage(p, lid, sn))
+        },
       })
     },
-  }), [progress, save, game, finish])
+  }), [progress, save, game, finish, finishPractice, uid])
 
   const openStage = (lid, sn) => {
     // One stage is one round. `finish` latches after its first call so a
@@ -1001,7 +1035,7 @@ export default function FractionLadderGame({ game }) {
         {screen === 'done' && outcome && (
           <StageDoneScreen
             outcome={outcome}
-            saveNote={outcome.isReplay ? PRACTICE_NOTE : buildSaveNote({ signedIn: !!currentUser, saveResult, streakResult })}
+            saveNote={outcome.isReplay ? practiceNote(streakResult) : buildSaveNote({ signedIn: !!currentUser, saveResult, streakResult })}
             onContinue={() => setScreen('level')}
             onReplay={() => openStage(outcome.levelId, outcome.stageNumber)}
           />

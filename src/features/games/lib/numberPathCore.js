@@ -21,7 +21,8 @@
  * that draws numbers takes an `rng` (defaulting to Math.random) so the
  * node test (scripts/test-number-path.mjs) can drive it deterministically.
  * The React engine in NumberTargetGame.jsx consumes these helpers; level
- * progress persists per game id via the (de)serialisers at the bottom.
+ * progress persists per game id and per learner (learnerProgressStore.js)
+ * via the (de)serialisers at the bottom.
  */
 
 export const TOTAL_LEVELS = 8
@@ -127,7 +128,13 @@ export function starsForRound({ cleanTargets, targets = LEVEL_TARGETS } = {}) {
 
 /**
  * Coerce anything (bad JSON, older shapes, missing doc) into a valid
- * progress object: { completed, best, stars: { [level]: 1..3 } }.
+ * progress object: { completed, best, stars: { [level]: 1..3 }, claimed }.
+ *
+ * `claimed` lists the levels whose first play was SAVED for this learner —
+ * the record the leaderboard rule reads (`levelCounts`). It is separate from
+ * `completed` on purpose: a level is cleared the moment the round ends, but
+ * its points only exist once the save succeeds, and a round played signed out
+ * or on a dropped connection was never saved at all.
  */
 export function normalizeProgress(raw) {
   const src = raw && typeof raw === 'object' ? raw : {}
@@ -141,7 +148,27 @@ export function normalizeProgress(raw) {
       if (level >= 1 && level <= TOTAL_LEVELS && s >= 1) stars[level] = Math.min(3, s)
     }
   }
-  return { completed, best, stars }
+  const claimed = Array.isArray(src.claimed)
+    ? [...new Set(src.claimed.map((l) => Math.floor(Number(l))).filter((l) => l >= 1 && l <= TOTAL_LEVELS))].sort((a, b) => a - b)
+    : []
+  return { completed, best, stars, claimed }
+}
+
+/**
+ * Does playing this level now count for the leaderboard? Yes until a play of
+ * it has been saved for this learner — after that it is practice, for stars
+ * only (owner decision, 2026-12-19).
+ */
+export function levelCounts(progress, level) {
+  return !normalizeProgress(progress).claimed.includes(clampLevel(level))
+}
+
+/** Record that this level's points were saved. Call only once the save succeeded. */
+export function claimLevel(progress, level) {
+  const p = normalizeProgress(progress)
+  const lvl = clampLevel(level)
+  if (p.claimed.includes(lvl)) return p
+  return { ...p, claimed: [...p.claimed, lvl].sort((a, b) => a - b) }
 }
 
 /** The level the player would enter from the path — the first uncleared one. */
@@ -162,6 +189,8 @@ export function applyRound(progress, { level, score, cleanTargets }) {
     completed: lvl === p.completed + 1 ? lvl : p.completed,
     best: Math.max(p.best, Math.max(0, Math.floor(Number(score) || 0))),
     stars,
+    // Finishing a round claims nothing: only a saved score does (`claimLevel`).
+    claimed: p.claimed,
   }
 }
 
