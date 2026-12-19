@@ -290,6 +290,8 @@ const COVERED = [
   // purpose, and each has its own arms rather than inheriting the other's:
   // "the rules look identical" is exactly the claim a behavioural test is for.
   'spellingProgress', 'spellingWords', 'spellingSentences',
+  // The learner's own study timetable (Z-Study): owner-only, bounded lists.
+  'studyTimetables',
 ]
 
 /**

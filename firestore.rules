@@ -2531,6 +2531,22 @@ service cloud.firestore {
         && (!('lastSession' in incoming()) || (incoming().lastSession is map && incoming().lastSession.keys().size() <= 50))
         && (!('dailyGoal' in incoming()) || incoming().dailyGoal == null || (incoming().dailyGoal is map && incoming().dailyGoal.keys().size() <= 50));
     }
+    // studyTimetables: the learner's own weekly study timetable (Z-Study,
+    // 2026-12). Only what the timetable screen needs: study slots (subject id,
+    // a topic picked from the curriculum list, start minute, length, days)
+    // and busy times (a kind from a fixed list, start, end, days). No free
+    // text, no names of other people, no reminders. Lists are bounded here
+    // as well as in the client (studyTimetableCore MAX_SLOTS / MAX_BUSY).
+    function validStudyTimetableFields(userId) {
+      return incoming().keys().hasOnly(['uid', 'slots', 'busy', 'updatedAt'])
+        && incoming().keys().hasAll(['uid', 'slots', 'busy', 'updatedAt'])
+        && incoming().uid == request.auth.uid
+        && incoming().uid == userId
+        && incoming().slots is list && incoming().slots.size() <= 40
+        && incoming().busy is list && incoming().busy.size() <= 20
+        && incoming().updatedAt == request.time;
+    }
+
     function validStudyPlanProgressFields(userId) {
       return incoming().keys().hasOnly([
           'userId', 'dateKey', 'weekKey', 'completedTaskKeys',
@@ -2623,6 +2639,17 @@ service cloud.firestore {
       allow read:          if isVerified() && (isOwner(userId) || isAdmin());
       allow create, update: if isVerified() && isOwner(userId) && validLearnerProfileFields();
       allow delete:        if isAdmin();
+    }
+
+    // ── studyTimetables (the learner's own weekly study timetable) ──
+    // One doc per learner, doc id = uid. Owner-only: the learner reads and
+    // writes their own; nobody else may read it (not another learner, not a
+    // teacher, not a parent account). Admin may read for support and is the
+    // only one who may delete (account deletion also removes it).
+    match /studyTimetables/{userId} {
+      allow read:           if isVerified() && (isOwner(userId) || isAdmin());
+      allow create, update: if isVerified() && isOwner(userId) && validStudyTimetableFields(userId);
+      allow delete:         if isAdmin();
     }
 
     // ── studyPlanProgress (per-user checklist + study-plan streak) ──

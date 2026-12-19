@@ -96,9 +96,9 @@ export function TodayPlanCard({ rows }) {
 const TOOLS = [
   { key: 'topic', label: 'Study a topic', to: '/notes', picture: 'study-topic' },
   { key: 'quiz', label: 'Take a quiz', to: '/quizzes', picture: 'take-quiz' },
-  // The mockup's "My timetable" tile; until the learner's own study
-  // timetable ships it opens the Study Plan.
-  { key: 'plan', label: 'My study plan', to: '/study-plan', picture: 'timetable' },
+  // The mockup's "My timetable": the learner's own study timetable. The
+  // Study Plan stays one tap away from My progress and Today's plan.
+  { key: 'timetable', label: 'My timetable', to: '/study-timetable', picture: 'timetable' },
   // The exam timetable left the tools for the Focus room, as in the mockup;
   // it stays one tap away on Home's exam chip and on the Papers hub.
   { key: 'focus', label: 'Focus room', to: '/focus', picture: 'focus-room' },

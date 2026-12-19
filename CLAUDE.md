@@ -1208,10 +1208,9 @@ hand — through `lib/zStudyHomeCore.js` (`test:zstudy-home`), fed by
 loads (no extra reads; a result with `quizType: 'past_paper'` counts as a
 paper). Styles live in `features/learnerHome/zStudyHome.css`, scoped under
 `.lhx .zs-home`; the layout is guarded in CI by `smoke:zstudy-home`
-(`scripts/test-zstudy-home-layout.mjs`). The mockup's own timetable and
-backgrounds are separate builds; until the timetable ships the Study tools
-open Notes, the quiz list, the Study Plan and the Focus room (`/focus`). The
-exam timetable left the tools for the Focus room, as in the mockup; it stays
+(`scripts/test-zstudy-home-layout.mjs`). The Study tools open Notes, the
+quiz list, the learner's own timetable (`/study-timetable`) and the Focus room
+(`/focus`). The exam timetable left the tools for the Focus room, as in the mockup; it stays
 on Home's exam chip and the Papers hub.
 
 **The Z-Study menus (2026-12).** The learner navigation has five tabs:
@@ -1352,6 +1351,19 @@ producers are closed:** `attachOnApproval` no longer leaves a `guardianLinkClaim
 doc when an emailed approval has no parent account (the approval is still
 recorded on the learner; only the link to a parent account is skipped), and
 `createProgressShare` refuses. `test:parent-portal-retired` pins both.
+
+**Z-Study My timetable (2026-12).** `/study-timetable`
+(`features/studyTimetable`) is the learner's own weekly study timetable:
+study slots (subject, an optional topic from the curriculum list, start,
+30/45/60 minutes, the days it repeats) with a 15-minute break drawn after each,
+and busy times (a kind from a FIXED list, start, end, days), so no free text is
+stored. One document per learner, `studyTimetables/{uid}`: `uid`, `slots`
+(at most 40), `busy` (at most 20), `updatedAt` = server time. Owner-only read
+and write, admin read and delete (`validStudyTimetableFields`, emulator +
+text tests); account deletion removes it. Reminders and the ringtone are not
+built: they would send notifications, a separate decision. Rules in
+`lib/studyTimetableCore.js` (`test:study-timetable`). Home's Study tools open
+it as "My timetable"; the Study Plan stays on My progress and Today's plan.
 
 **Z-Study backgrounds (2026-12).** Settings > Background
 (`/settings/background`, `learnerSettings/pages/BackgroundPage.jsx`) offers

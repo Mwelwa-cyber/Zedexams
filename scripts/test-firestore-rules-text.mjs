@@ -351,6 +351,17 @@ test('gamification collections enforce field validators', () => {
   )
 })
 
+test('studyTimetables is owner-only, bounded and server-stamped', () => {
+  const block = rules.match(/match \/studyTimetables\/\{[^}]+\}\s*\{([\s\S]*?)\n {4}\}/)
+  assert(block, 'studyTimetables match block not found')
+  assert(block[1].includes('validStudyTimetableFields(userId)'), 'studyTimetables writes no longer validated')
+  assert(block[1].includes('isOwner(userId) || isAdmin()'), 'studyTimetables read is no longer owner or admin only')
+  assert(block[1].includes('allow delete:         if isAdmin();'), 'only an admin may delete a study timetable')
+  assertContains("incoming().keys().hasOnly(['uid', 'slots', 'busy', 'updatedAt'])", 'study timetable fields must stay the four declared')
+  assertContains('incoming().slots is list && incoming().slots.size() <= 40', 'study slots must stay bounded')
+  assertContains('incoming().busy is list && incoming().busy.size() <= 20', 'busy times must stay bounded')
+})
+
 test('studyPlanProgress is owner-only and bounded', () => {
   const block = rules.match(/match \/studyPlanProgress\/\{[^}]+\}\s*\{([\s\S]*?)\n {4}\}/)
   assert(block, 'studyPlanProgress match block not found')

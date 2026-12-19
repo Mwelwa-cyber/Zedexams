@@ -4514,6 +4514,47 @@ async function main() {
       spellingRecord(LEARNER_A, { rideBests: bloated })))
   })
 
+  // ── studyTimetables: the learner's own weekly study timetable (Z-Study) ──
+  //
+  // Owner-only. A child's week (when they study, when they are at sport or
+  // church) is nobody else's to read: not another learner, not a teacher.
+
+  const timetableRecord = (uid, extra = {}) => ({
+    uid,
+    slots: [{ id: 's1', subject: 'mathematics', topic: 'Unit 1: Fractions', start: 960, len: 45, days: [0, 1, 2] }],
+    busy: [{ id: 'b1', kind: 'chores', start: 1140, end: 1200, days: [0, 1] }],
+    updatedAt: serverTimestamp(),
+    ...extra,
+  })
+
+  await test('a learner owns their study timetable, and nobody else may read it', async () => {
+    await assertSucceeds(setDoc(doc(learnerA, 'studyTimetables', LEARNER_A), timetableRecord(LEARNER_A)))
+    await assertSucceeds(getDoc(doc(learnerA, 'studyTimetables', LEARNER_A)))
+    await assertFails(getDoc(doc(learnerB, 'studyTimetables', LEARNER_A)))
+    await assertFails(getDoc(doc(teacherA, 'studyTimetables', LEARNER_A)))
+    await assertFails(getDoc(doc(guest, 'studyTimetables', LEARNER_A)))
+    await assertSucceeds(getDoc(doc(admin, 'studyTimetables', LEARNER_A)))
+    await assertFails(deleteDoc(doc(learnerA, 'studyTimetables', LEARNER_A)))
+    await assertSucceeds(deleteDoc(doc(admin, 'studyTimetables', LEARNER_A)))
+  })
+
+  await test('a learner cannot write another learner\'s study timetable', async () => {
+    await assertFails(setDoc(doc(learnerB, 'studyTimetables', LEARNER_A), timetableRecord(LEARNER_A)))
+    await assertFails(setDoc(doc(learnerB, 'studyTimetables', LEARNER_A), timetableRecord(LEARNER_B)))
+    await assertFails(setDoc(doc(learnerB, 'studyTimetables', LEARNER_B), timetableRecord(LEARNER_A)))
+  })
+
+  await test('the study timetable is bounded, server-stamped and carries nothing else', async () => {
+    const many = Array.from({ length: 41 }, (_, i) => ({ id: `s${i}`, subject: 'english', topic: '', start: 600, len: 30, days: [0] }))
+    await assertFails(setDoc(doc(learnerA, 'studyTimetables', LEARNER_A), timetableRecord(LEARNER_A, { slots: many })))
+    await assertFails(setDoc(doc(learnerA, 'studyTimetables', LEARNER_A),
+      timetableRecord(LEARNER_A, { updatedAt: new Date('2020-01-01') })))
+    await assertFails(setDoc(doc(learnerA, 'studyTimetables', LEARNER_A),
+      timetableRecord(LEARNER_A, { note: 'free text' })))
+    await assertFails(setDoc(doc(unverified, 'studyTimetables', UNVERIFIED_LEARNER),
+      timetableRecord(UNVERIFIED_LEARNER)))
+  })
+
   // ── spellingWords: reviewed spelling content ──────────────────────
   //
   // The rule is what makes "unreviewed content never reaches a child" true.
