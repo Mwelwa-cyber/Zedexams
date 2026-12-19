@@ -301,7 +301,7 @@ export function LessonProgressionForm({
         <div className={embedded ? 'space-y-3' : 'px-4 pb-4 space-y-3'}>
           {/* Planning mode toggle */}
           <div>
-            <span className={LABEL_CLS}>Planning Mode</span>
+            <span className={LABEL_CLS}>How many lessons?</span>
             <div className="flex rounded-lg border border-[#d9cfbe] overflow-hidden text-[12px] font-semibold">
               <button
                 type="button"

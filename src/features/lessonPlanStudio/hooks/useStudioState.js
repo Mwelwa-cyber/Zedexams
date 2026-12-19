@@ -1,6 +1,7 @@
 import { useState, useCallback } from 'react'
 import { useCurriculumMode } from './useCurriculumMode.js'
 import { DEFAULT_SCHOOL_RESOURCES } from '../../../config/schoolResources.js'
+import { clampStep } from '../components/wizard/wizardSteps.js'
 import {
   TYPOGRAPHY_PRESETS,
   newPlanSections,
@@ -9,6 +10,7 @@ import {
   normalizePageBudget,
 } from '../../../utils/lessonPlanFormat.js'
 
+const DEFAULT_LEARNING_ENVIRONMENTS = ['Artificial']
 
 export function useStudioState() {
   const curriculumModeState = useCurriculumMode()
@@ -38,8 +40,12 @@ export function useStudioState() {
   // Selected specific outcomes (Previous Curriculum only)
   const [selectedOutcomes, setSelectedOutcomes] = useState([])
 
-  // Learning environments selected by teacher
-  const [learningEnvironments, setLearningEnvironments] = useState([])
+  // Learning environments selected by teacher. A new plan starts on
+  // 'Artificial' — the classroom, where most lessons happen — so the question
+  // is answered until the teacher says otherwise. Stored values keep the
+  // syllabus names (Natural / Artificial / Technological); the wizard shows
+  // them as Outdoors / Classroom / With technology.
+  const [learningEnvironments, setLearningEnvironments] = useState(DEFAULT_LEARNING_ENVIRONMENTS)
 
   // Lesson series (multi-lesson planning, CBC only).
   // User-typed keys: planningMode, totalLessons, lessonNumber, lessonFocus.
@@ -66,14 +72,14 @@ export function useStudioState() {
   const [generationStatus, setGenerationStatus] = useState('idle') // 'idle' | 'loading' | 'done' | 'error'
   const [generatedPlan, setGeneratedPlan] = useState(null)
 
-  // Wizard position (0 = Lesson Setup … 4 = Review & Generate). Lives here —
+  // Wizard position (0 = Lesson setup … 2 = Check and generate). Lives here —
   // not in the wizard component — so the Universal Draft Manager persists it
   // with the rest of the inputs and a refresh restores the teacher to the
-  // step they were on. Clamped so a corrupt draft can never strand the UI.
+  // step they were on. Clamped so a corrupt draft — or one saved when the
+  // wizard still had five steps — can never strand the UI past the last step.
   const [wizardStep, setWizardStepRaw] = useState(0)
   const setWizardStep = useCallback((step) => {
-    const n = Number(step)
-    setWizardStepRaw(Number.isFinite(n) ? Math.min(Math.max(Math.trunc(n), 0), 4) : 0)
+    setWizardStepRaw(clampStep(step))
   }, [])
 
   // Helpers: update a nested field in lessonDetails

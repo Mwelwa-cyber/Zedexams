@@ -1,13 +1,13 @@
 import { FormatOptionsForm } from '../../sections/FormatOptionsForm.jsx'
 
 /**
- * Step 4 — Format & Options.
+ * The plan-length and options half of the "Check and generate" step.
  *
- * Detail level (premium cards with icon, title, explanation + check on
- * selection), writing style (segmented pills), lesson-plan format cards with
- * thumbnail + preview, and the Advanced Options accordion (medium of
- * instruction, metadata toggles, local language). Entirely the reused
- * FormatOptionsForm — including the format preview modal — in embedded mode.
+ * How long the plan is, how it is written (a picker only when there is no page
+ * limit), the class exercise, and the Advanced options accordion (header,
+ * paper fit, language of teaching, parts of the plan, layout). Entirely the
+ * reused FormatOptionsForm — including the format preview modal — in embedded
+ * mode, where it draws its own two cards.
  */
 export function FormatOptionsStep({
   formatOptions,
@@ -19,17 +19,15 @@ export function FormatOptionsStep({
   curriculumMode,
 }) {
   return (
-    <div className="rounded-2xl border-2 border-card-border bg-card p-4 shadow-[0_2px_0_var(--zt-card-border)]">
-      <FormatOptionsForm
-        embedded
-        formatOptions={formatOptions}
-        onUpdateFormat={onUpdateFormat}
-        onUpdateAdvanced={onUpdateAdvanced}
-        onUpdateSection={onUpdateSection}
-        onUpdateMedium={onUpdateMedium}
-        lessonMedium={lessonMedium}
-        curriculumMode={curriculumMode}
-      />
-    </div>
+    <FormatOptionsForm
+      embedded
+      formatOptions={formatOptions}
+      onUpdateFormat={onUpdateFormat}
+      onUpdateAdvanced={onUpdateAdvanced}
+      onUpdateSection={onUpdateSection}
+      onUpdateMedium={onUpdateMedium}
+      lessonMedium={lessonMedium}
+      curriculumMode={curriculumMode}
+    />
   )
 }

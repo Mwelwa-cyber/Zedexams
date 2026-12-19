@@ -43,9 +43,9 @@ export function CurriculumSummaryCard({
         <span className="grid h-6 w-6 flex-shrink-0 place-items-center rounded-lg border border-[#0F1B2D] bg-[#D97757] text-white" aria-hidden="true">
           <Sparkles size={13} />
         </span>
-        <p className="text-[12px] font-semibold text-[#3d3529]">Curriculum Summary</p>
+        <p className="text-[12px] font-semibold text-[#3d3529]">From the syllabus</p>
         <span className="ml-auto rounded-md bg-white/70 px-2 py-0.5 text-[9px] font-bold uppercase tracking-wide text-indigo-600">
-          Auto-filled
+          Filled in for you
         </span>
       </div>
 

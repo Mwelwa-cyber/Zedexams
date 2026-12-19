@@ -259,11 +259,12 @@ export function LessonDetailsForm({ lessonDetails, curriculumMode, onChange, dis
             </div>
           </div>
 
-          {/* Duration | Date | Time — one compact row from 640px up.
-              Medium now lives in Format & Options → Advanced. */}
-          <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
+          {/* Lesson length | Date, then Time | What your school has — the
+              same two columns as Class | Subject, so the whole step reads as
+              one grid. Medium lives under Advanced options on the last step. */}
+          <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
             <div>
-              <label htmlFor="ldf-duration" className={LABEL_CLS}>Duration</label>
+              <label htmlFor="ldf-duration" className={LABEL_CLS}>Lesson length</label>
               <div className="relative">
                 <FieldIcon><Clock size={15} /></FieldIcon>
                 <select
@@ -339,6 +340,29 @@ export function LessonDetailsForm({ lessonDetails, curriculumMode, onChange, dis
                 />
               </div>
             </div>
+
+            {/* What the school has — constrains generated activities/materials
+                to what is actually there (rural-teacher feedback). */}
+            <div>
+              <label htmlFor="ldf-resources" className={LABEL_CLS}>What your school has</label>
+              <div className="relative">
+                <FieldIcon><BookOpen size={15} /></FieldIcon>
+                <select
+                  id="ldf-resources"
+                  value={lessonDetails.resources || DEFAULT_SCHOOL_RESOURCES}
+                  onChange={(e) => onChange('resources', e.target.value)}
+                  className={INPUT_CLS}
+                  disabled={disabled}
+                >
+                  {SCHOOL_RESOURCE_LEVELS.map((l) => (
+                    <option key={l.value} value={l.value}>{l.label}</option>
+                  ))}
+                </select>
+              </div>
+              <p className="mt-1 text-[11px] text-[#a39d8e]">
+                Activities only use what your school has.
+              </p>
+            </div>
           </div>
 
           {/* Teacher Name + School — collapsed by default: both are usually
@@ -348,8 +372,8 @@ export function LessonDetailsForm({ lessonDetails, curriculumMode, onChange, dis
           <details className="rounded-xl border border-dashed border-[#e0d7c8] bg-white/50 px-3 py-2">
             <summary className="cursor-pointer select-none text-[12px] font-semibold text-[#7a6d5d]">
               {teacherSchoolPrefilled
-                ? 'Teacher & school details — prefilled from last time ✓'
-                : 'Teacher & school details (optional)'}
+                ? `Teacher and school: ${lessonDetails.teacherName} · ${lessonDetails.school}. Tap to change.`
+                : 'Teacher and school (optional)'}
             </summary>
             <div className="mt-3 grid grid-cols-1 gap-2.5 sm:grid-cols-2">
               <div>
@@ -384,28 +408,6 @@ export function LessonDetailsForm({ lessonDetails, curriculumMode, onChange, dis
             </div>
           </details>
 
-          {/* School resources — constrains generated activities/materials to
-              what the school actually has (rural-teacher feedback). */}
-          <div>
-            <label htmlFor="ldf-resources" className={LABEL_CLS}>School Resources</label>
-            <div className="relative">
-              <FieldIcon><BookOpen size={15} /></FieldIcon>
-              <select
-                id="ldf-resources"
-                value={lessonDetails.resources || DEFAULT_SCHOOL_RESOURCES}
-                onChange={(e) => onChange('resources', e.target.value)}
-                className={INPUT_CLS}
-                disabled={disabled}
-              >
-                {SCHOOL_RESOURCE_LEVELS.map((l) => (
-                  <option key={l.value} value={l.value}>{l.label}</option>
-                ))}
-              </select>
-            </div>
-            <p className="mt-1 text-[11px] text-[#a39d8e]">
-              Activities and materials will only use what your school has.
-            </p>
-          </div>
           </div>
         </div>
       )}

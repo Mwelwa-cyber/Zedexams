@@ -25,6 +25,7 @@ import {
   normalizePageBudget,
   resolveEnvironmentLines,
   resolveLessonFormat,
+  writingStyleForBudget,
   SELECTABLE_LESSON_PLAN_LAYOUTS,
   selectedEnvironments,
   toStoredPreferences,
@@ -61,6 +62,15 @@ check('point form is the default whenever pages are limited', () => {
 })
 check('an explicit style survives resolution', () => {
   assert.equal(resolveLessonFormat({ pageBudget: '1', writingStyle: 'professional' }).writingStyle, 'professional')
+})
+check('a NEW plan with a page limit is point form; with no limit the choice stands', () => {
+  assert.equal(writingStyleForBudget('1', 'professional'), 'point')
+  assert.equal(writingStyleForBudget('2', 'simple'), 'point')
+  assert.equal(writingStyleForBudget('none', 'simple'), 'simple')
+  assert.equal(writingStyleForBudget('none', 'point'), 'point')
+  assert.equal(writingStyleForBudget('none', 'junk'), 'standard')
+  // An unknown budget normalises to 2 pages, which is limited.
+  assert.equal(writingStyleForBudget(undefined, 'professional'), 'point')
 })
 
 console.log('\ntypography and density')
