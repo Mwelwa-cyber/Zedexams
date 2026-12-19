@@ -10,14 +10,17 @@
 import {
   BOARD_PAIRS,
   FALLBACK_PAIRS,
+  MISSES_BEFORE_REVEAL,
   ROUND_BOARDS,
   dealBoard,
   matchGain,
   meaningOrder,
+  missesLeft,
   pairPool,
   playablePairs,
   roundPairs,
   roundResult,
+  shouldReveal,
   starsForScore,
 } from '../src/features/games/lib/meaningMatchCore.js'
 
@@ -117,6 +120,33 @@ assert(roundPairs(99) === ROUND_BOARDS * BOARD_PAIRS, 'a board is never bigger t
     'an unmeasured round records 0 seconds rather than inventing a round length')
   const idle = roundResult({ game, score: 0, solved: 0, misses: 0, peakCombo: 1 })
   assert(idle.accuracy === 0, 'an idle round is 0% accuracy, not NaN')
+}
+
+/* ── Showing the right pair after repeated misses ──────────────── */
+// The bug this pins: a wrong pairing used to shake and nothing else, for as
+// many tries as the learner made, so the game never told them what a word
+// meant. The rule is now a number, and these are its edges.
+{
+  assert(MISSES_BEFORE_REVEAL === 2, 'the right pair is shown on the second miss on a word')
+  assert(shouldReveal(0) === false, 'no misses: nothing is shown')
+  assert(shouldReveal(1) === false, 'one miss is a slip: the learner tries again')
+  assert(shouldReveal(2) === true, 'the second miss on a word shows its meaning')
+  assert(shouldReveal(7) === true, 'and so does any miss after it')
+  assert(shouldReveal(undefined) === false && shouldReveal('x') === false, 'a nonsense count never shows a pair')
+  assert(missesLeft(0) === 2 && missesLeft(1) === 1, 'the learner is told how many tries are left')
+  assert(missesLeft(2) === 0 && missesLeft(9) === 0, 'tries left never go below zero')
+  assert(missesLeft(-3) === 2 && missesLeft(undefined) === 2, 'a nonsense count reads as no misses yet')
+  for (let n = 0; n <= 5; n += 1) {
+    assert(shouldReveal(n) === (missesLeft(n) === 0), `${n} misses: shown exactly when no tries are left`)
+  }
+}
+{
+  // A pair the game showed is not a correct answer: the two misses that led
+  // to it are wrong answers and nothing is added to correct.
+  const game = { id: 'g', type: 'memory_match' }
+  const result = roundResult({ game, score: 40, solved: 7, misses: 2, peakCombo: 3, timeSpent: 30 })
+  assert(result.correct === 7 && result.wrong === 2, 'a shown pair adds to wrong answers only')
+  assert(result.accuracy === 78, 'and accuracy is worked out from matched pairs and misses')
 }
 
 console.log(`test-meaning-match: ${passed} assertions passed`)

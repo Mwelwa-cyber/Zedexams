@@ -2,7 +2,7 @@
  * Word Power — Grade 7 vocabulary practice (`type: 'word_power'`).
  *
  * One word at a time: the learner hears it, picks what it means from three
- * choices, and is then shown the meaning and the word used in a sentence
+ * choices lettered A, B and C, and is then shown the meaning and the word used in a sentence
  * whether they were right or not. Ten words make a round. A missed word
  * comes back tomorrow; a word answered right on three separate days counts
  * as known.
@@ -36,6 +36,7 @@ import { VOCABULARY_BANK } from '../../../data/vocabularyBank'
 import {
   ROUND_SIZE,
   buildDailySet,
+  choiceLetter,
   choicesFor,
   countMastered,
   dayKey,
@@ -166,12 +167,15 @@ function PlayScreen({ words, onExit, onAnswer, onEnd }) {
             <button
               key={choice.text}
               type="button"
-              className={`lhx-pn-opt ${state}`}
+              className={`lhx-pn-opt lhx-wp-opt ${state}`}
               disabled={answered}
               aria-pressed={i === picked}
               onClick={() => pick(i)}
             >
-              {choice.text}
+              {/* A, B, C by place, as on the exam paper and in the duel quiz.
+                  Hidden from screen readers, which read the meaning itself. */}
+              <span className="lhx-opt-letter" aria-hidden="true">{choiceLetter(i)}</span>
+              <span className="lhx-opt-text">{choice.text}</span>
             </button>
           )
         })}

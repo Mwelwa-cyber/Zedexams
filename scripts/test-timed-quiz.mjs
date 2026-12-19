@@ -13,12 +13,16 @@ import {
   correctGain,
   correctIndexFor,
   DEFAULT_ROUND_QUESTIONS,
+  moveOnLabel,
   optionDisplayOrder,
   optionLetter,
   questionAt,
   ratingStars,
   resolveGameConfig,
   resolveRoundLength,
+  REVEAL_BEAT_MS,
+  revealBeatMs,
+  rightAnswerFor,
   roundProgressPct,
   shouldCelebrate,
   streakBonus,
@@ -287,6 +291,37 @@ assert(optionLetter(3) === 'D', 'index 3 → D')
   assert(optionDisplayOrder(1, 9).join(',') === '0', 'one option → [0]')
   assert(optionDisplayOrder(-3, 9).length === 0, 'negative count → empty order')
   passed += 1
+}
+
+/* ── after an answer: a right one moves on, a wrong one waits ──── */
+{
+  // The regression: the round used to move on 700ms after EVERY answer, so
+  // a learner who got one wrong had under a second to find the green row.
+  // A right answer keeps that beat; a wrong one has no beat at all.
+  assert(REVEAL_BEAT_MS === 700, 'the right-answer beat is the 700ms it always was')
+  assert(revealBeatMs(true) === 700, 'a right answer still moves on after the beat')
+  assert(revealBeatMs(false) === null, 'a wrong answer does not move on by itself')
+
+  assert(moveOnLabel(0, 10) === 'Next question', 'first question → Next question')
+  assert(moveOnLabel(8, 10) === 'Next question', 'second-to-last question → Next question')
+  assert(moveOnLabel(9, 10) === 'See my score', 'last question → See my score')
+  assert(moveOnLabel(0, 1) === 'See my score', 'a one-question set ends on its only question')
+
+  // The line names the answer by the letter the learner SAW, not the
+  // stored position: with the options dealt [2,0,1], stored option 0 is
+  // drawn second, so it is "B".
+  const opts = ['Carbon dioxide', 'Oxygen', 'Nitrogen']
+  const dealt = rightAnswerFor(opts, 0, [2, 0, 1])
+  assert(dealt.letter === 'B' && dealt.text === 'Carbon dioxide', 'the letter follows the deal')
+  const plain = rightAnswerFor(opts, 2, [0, 1, 2])
+  assert(plain.letter === 'C' && plain.text === 'Nitrogen', 'identity deal → stored letter')
+  assert(rightAnswerFor(opts, 1).letter === 'B', 'no deal given → stored letter')
+  assert(rightAnswerFor([7, 8, 9], 1, [0, 1, 2]).text === '8', 'a numeric option is named as text')
+  // Nothing is named when nothing resolves — never a wrong row.
+  assert(rightAnswerFor(opts, -1, [0, 1, 2]) === null, 'no resolvable answer → null')
+  assert(rightAnswerFor(opts, 3, [0, 1, 2]) === null, 'out-of-range answer → null')
+  assert(rightAnswerFor(undefined, 0, [0]) === null, 'no options → null')
+  assert(rightAnswerFor(opts, 1.5, [0, 1, 2]) === null, 'a non-integer index → null')
 }
 
 console.log(`timed-quiz core: ${passed} assertions passed ✓`)

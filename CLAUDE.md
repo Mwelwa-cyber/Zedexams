@@ -1208,9 +1208,11 @@ hand — through `lib/zStudyHomeCore.js` (`test:zstudy-home`), fed by
 loads (no extra reads; a result with `quizType: 'past_paper'` counts as a
 paper). Styles live in `features/learnerHome/zStudyHome.css`, scoped under
 `.lhx .zs-home`; the layout is guarded in CI by `smoke:zstudy-home`
-(`scripts/test-zstudy-home-layout.mjs`). The mockup's own timetable, Focus room,
-backgrounds and sidebar Terms list are separate builds; until they ship the
-Study tools open Notes, the quiz list, the Study Plan and the exam timetable.
+(`scripts/test-zstudy-home-layout.mjs`). The mockup's own timetable and
+backgrounds are separate builds; until the timetable ships the Study tools
+open Notes, the quiz list, the Study Plan and the Focus room (`/focus`). The
+exam timetable left the tools for the Focus room, as in the mockup; it stays
+on Home's exam chip and the Papers hub.
 
 **The Z-Study menus (2026-12).** The learner navigation has five tabs:
 Home · Papers · Notes · Games · Progress (`shared/constants/learnerTabs.js`;
@@ -1374,6 +1376,19 @@ Topics to work on (Practise goes where the Study Plan's would,
 The hook's `extras` adds `data.progress` from what it already loads, no extra
 reads. The mockup's "My goals" card is left out until goals are stored.
 Styles: `features/learnerProgress/zStudyProgress.css`; `test:progress-core`.
+
+**Z-Study Focus room (2026-12).** `/focus` (`features/focusRoom`) is a
+45-minute study / 15-minute break timer with the learner's pick of what they
+are studying (what they were last reading, their weakest topic, their
+subjects) and a sound cue at each change: one chime when study starts, two
+when the break starts, three when it is time to study again (Bell, Soft chime
+or Drum, made with Web Audio, `lib/focusSounds.js`). Each phase ends paused
+and waits for Start. Time is kept as an end timestamp, not a counter, so a
+background tab does not fall behind. Nothing is saved to the server: the sound
+choice (`zs:focus:sound`) and today's count of finished study sessions
+(`zs:focus:sessions`, Lusaka day) live in the device's storage. Rules in
+`lib/focusRoomCore.js` (`test:focus-room`); the mockup's "from today's
+timetable" choices wait for the learner's own timetable.
 
 ### A parent hears about results because the learner sends them (2026-10)
 

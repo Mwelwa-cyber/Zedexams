@@ -674,6 +674,10 @@
   border-color: #ef6a6f; background: #fdeaea; color: var(--lhx-red);
   animation: lhx-wb-shake 0.3s;
 }
+/* A pair the game had to show: green like a match, with a dashed edge so
+   it does not pass for one the learner found. */
+.lhx-mm-chip.is-shown { border-style: dashed; }
+.lhx-mm-hint { margin: 8px 0 0; color: var(--lhx-muted); font-weight: 700; font-size: 13.5px; line-height: 1.4; }
 
 /* ── Punctuation Pro: tap the correct sentence ─────────────────── */
 
@@ -691,6 +695,10 @@
 .lhx-pn-opt.is-no {
   background: #fdeaea; border-color: #ef6a6f; color: var(--lhx-red);
   animation: lhx-wb-shake 0.3s;
+}
+.lhx-pn-tag {
+  display: block; margin-top: 6px;
+  font-size: 12px; font-weight: 900; letter-spacing: 0.4px; text-transform: uppercase;
 }
 
 /* ── Word Power: one word, three meanings, then the word in a sentence ── */
@@ -711,6 +719,10 @@
   border-radius: 14px; font-weight: 900; font-size: 14px; padding: 10px 18px;
 }
 .lhx-wp-hear:active { transform: scale(0.96); }
+/* The three meanings carry the quiz's A/B/C badge (.lhx-opt-letter). */
+.lhx-wp-opt { display: flex; align-items: center; gap: 12px; }
+.lhx-wp-opt.is-ok .lhx-opt-letter { background: var(--lhx-green-btn); color: #fff; }
+.lhx-wp-opt.is-no .lhx-opt-letter { background: var(--lhx-red); color: #fff; }
 .lhx-wp-feedback {
   margin-top: 16px; padding: 16px 15px; border-radius: 16px;
   border: 2px solid var(--lhx-line); background: var(--lhx-card); color: var(--lhx-ink);
@@ -987,6 +999,11 @@
   paint-order: stroke; stroke: rgba(0, 0, 0, .18); stroke-width: .35;
 }
 .lhx-kz-label.is-anchor { fill: #333a58; stroke: rgba(255, 255, 255, .7); }
+/* A name lifted to a readable size can be wider than its province. Part of it
+   then lies on a neighbour or on the white card, where white letters vanish,
+   so it is drawn the way the town pin's name is: ink, with a white outline
+   that reads on green, on blue, on the pale provinces and on white alike. */
+.lhx-kz-label.is-over { fill: #1b2140; stroke: #fff; stroke-width: 1; stroke-linejoin: round; }
 .lhx-kz-mark {
   font-size: 4.2px; font-weight: 900; text-anchor: middle; pointer-events: none;
   fill: #fff; paint-order: stroke; stroke: rgba(0, 0, 0, .25); stroke-width: .9;

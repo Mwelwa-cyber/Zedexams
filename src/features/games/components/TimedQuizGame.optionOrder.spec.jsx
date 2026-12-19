@@ -106,6 +106,17 @@ describe('TimedQuizGame — the option deal', () => {
     expect(screen.getByText('Wrong').parentElement.querySelector('.font-display').textContent).toBe('1')
   })
 
+  it('legacy path: after a miss the right answer is named by the letter its row SHOWS', () => {
+    // The deal moves the answer off slot A, so the line under a missed
+    // question must read the letter from display order. Naming the stored
+    // position would send the learner to the wrong row.
+    mountGame()
+    startRound()
+    const shownLetter = optionButtonByText('necessary').textContent.charAt(0)
+    fireEvent.click(optionButtonByText('neccessary'))
+    expect(screen.getByText(`Right answer: ${shownLetter}. necessary`)).toBeTruthy()
+  })
+
   it('engine path: the permuted view translates taps back to canonical indices', () => {
     engineOn = true
     mountGame()
