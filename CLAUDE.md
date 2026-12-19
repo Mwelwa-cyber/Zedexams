@@ -1247,8 +1247,8 @@ hand — through `lib/zStudyHomeCore.js` (`test:zstudy-home`), fed by
 loads (no extra reads; a result with `quizType: 'past_paper'` counts as a
 paper). Styles live in `features/learnerHome/zStudyHome.css`, scoped under
 `.lhx .zs-home`; the layout is guarded in CI by `smoke:zstudy-home`
-(`scripts/test-zstudy-home-layout.mjs`). The Study tools open Notes, Take a
-quiz (`/take-quiz`), the learner's own timetable (`/study-timetable`) and the Focus room
+(`scripts/test-zstudy-home-layout.mjs`). The Study tools open Study a topic
+(`/study-topic`), Take a quiz (`/take-quiz`), the learner's own timetable (`/study-timetable`) and the Focus room
 (`/focus`). The exam timetable left the tools for the Focus room, as in the mockup; it stays
 on Home's exam chip and the Papers hub.
 
@@ -1425,7 +1425,8 @@ finished counts, `finishedThisWeek`, and Home's "studied N of 7 days"),
 Topics to work on (Practise goes where the Study Plan's would,
 `practiceDestination`) and You're strong in (`extractStrongTopics`, 80%+).
 The hook's `extras` adds `data.progress` from what it already loads, no extra
-reads. The mockup's "My goals" card is left out until goals are stored.
+reads. My goals (`components/MyGoalsCard.jsx`) leads the main column: see
+Z-Study study goals below.
 Styles: `features/learnerProgress/zStudyProgress.css`; `test:progress-core`.
 
 **Z-Study Focus room (2026-12).** `/focus` (`features/focusRoom`) is a
@@ -1460,6 +1461,24 @@ browser by `markPaper`; nothing is written to the server, as with /topics, so
 the mockup's "topic went up from X% to Y%" is left out. The quiz library
 (`/quizzes`) is a link at the foot of step 1. Rules: `takeQuizCore.js`
 (`test:take-quiz`); styles `takeQuiz.css` under `.lhx .zs-tq`.
+
+**Z-Study study goals (2026-12).** `/study-topic`
+(`features/learnerProgress/pages/StudyTopicPage.jsx`) is Home's "Study a
+topic" tool. Without `?subject=&topic=` it is a picker (the grade's subjects
+and the topic-quiz catalog's topics, each with the learner's quiz score); with
+them it shows the topic, its subject and term, the learner's score, Read notes
+(the subject page) and Take a quiz (on that topic), and Set as goal: a target
+of 70, 80 or 90% and a date (in two weeks, the term's mid-term break
+`eceMidStart`, its close; past dates left out), then Save goal, Change goal,
+Remove goal. Goals live in `studyGoals/{uid}`: `uid`, `goals` (at most 10,
+each `{subject, topic, target, by}` with the catalog's slug and key, never a
+typed name) and `updatedAt` = server time. Owner-only read and write, admin
+read and delete (`validStudyGoalsFields`, emulator + text tests); account
+deletion removes it. My progress's My goals card draws each goal as a bar
+filling from the topic's quiz score (`topicScore` in
+`shared/utils/topicQuizLinks.js`) with a dark line at the target. Rules:
+`lib/studyGoalsCore.js` (`test:study-goals`); styles `studyTopic.css` and
+`zStudyProgress.css`.
 
 ### A parent hears about results because the learner sends them (2026-10)
 

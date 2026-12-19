@@ -21,6 +21,14 @@ vi.mock('../../../utils/topicQuizCatalog.js', () => ({
   getTopicCatalog: () => mockCatalog(),
 }))
 
+// Study goals: none unless a test sets them.
+let mockGoals
+vi.mock('../../../contexts/AuthContext', () => ({ useAuth: () => ({ currentUser: { uid: 'u1' }, userProfile: { grade: 7 } }) }))
+vi.mock('../lib/studyGoalsService', () => ({
+  loadStudyGoals: () => Promise.resolve(mockGoals),
+  saveStudyGoals: vi.fn(),
+}))
+
 let mockDash
 vi.mock('../../learnerHome', async () => {
   const actual = await vi.importActual('../../learnerHome/components/LearnerPrimitives')
@@ -114,6 +122,7 @@ const base = {
 }
 
 beforeEach(() => {
+  mockGoals = []
   mockCatalog = () => Promise.resolve({ grades: [] })
   mockDash = { loading: false, error: null, data: base, grade: '7', timetables: { active: null }, refresh: vi.fn() }
 })
@@ -235,11 +244,33 @@ describe('MyProgressPage', () => {
     expect(within(strong).getByText('90%')).toBeInTheDocument()
   })
 
-  it('leaves goals out: the app stores none yet', () => {
+  it('with no goals yet, says where to set one', async () => {
     mockDash.data = withProgress()
     mount(<MyProgressPage />, '/progress')
-    expect(screen.queryByText(/My goals/)).toBeNull()
-    expect(screen.queryByText(/Add a goal/)).toBeNull()
+    const card = screen.getByRole('heading', { name: 'My goals' }).closest('section')
+    expect(await within(card).findByText(/No goals yet/)).toBeInTheDocument()
+    expect(within(card).getByRole('link', { name: 'Add a goal' })).toHaveAttribute('href', '/study-topic')
+  })
+
+  it('draws each goal from the quiz score on its topic, with the target', async () => {
+    mockGoals = [{ subject: 'mathematics', topic: 'fractions', target: 80, by: '2026-06-01' }]
+    mockCatalog = () => Promise.resolve({
+      grades: [{ grade: '7', subjects: [{ slug: 'mathematics', subject: 'Mathematics', topics: [{ key: 'fractions', label: 'Fractions: dividing' }] }] }],
+    })
+    mockDash.data = {
+      ...withProgress(),
+      progress: {
+        ...withProgress().progress,
+        topicScores: [{ subject: 'mathematics', subjectLabel: 'Mathematics', topic: 'Fractions', correct: 9, total: 20 }],
+      },
+    }
+    mount(<MyProgressPage />, '/progress')
+    const card = screen.getByRole('heading', { name: 'My goals' }).closest('section')
+    expect(await within(card).findByText('Fractions: dividing')).toBeInTheDocument()
+    expect(within(card).getByText('45% → 80%')).toBeInTheDocument()
+    expect(within(card).getByText('Mathematics · by 1 Jun')).toBeInTheDocument()
+    expect(within(card).getByRole('link', { name: /Fractions: dividing/ }))
+      .toHaveAttribute('href', '/study-topic?subject=mathematics&topic=fractions')
   })
 })
 

@@ -94,7 +94,9 @@ export function TodayPlanCard({ rows }) {
 }
 
 const TOOLS = [
-  { key: 'topic', label: 'Study a topic', to: '/notes', picture: 'study-topic' },
+  // Z-Study's own Study a topic: a topic's score, Read notes, Take a quiz and
+  // Set as goal. Its Read notes opens the subject's notes.
+  { key: 'topic', label: 'Study a topic', to: '/study-topic', picture: 'study-topic' },
   // Z-Study's own Take a quiz. The quiz library stays a link at its foot.
   { key: 'quiz', label: 'Take a quiz', to: '/take-quiz', picture: 'take-quiz' },
   // The mockup's "My timetable": the learner's own study timetable. The

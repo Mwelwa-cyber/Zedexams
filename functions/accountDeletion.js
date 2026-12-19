@@ -54,6 +54,8 @@ const UID_DOC_COLLECTIONS = [
   "studyPlanProgress",
   // The learner's own weekly study timetable (Z-Study). Doc id is the uid.
   "studyTimetables",
+  // The learner's own study goals (Z-Study). Doc id is the uid.
+  "studyGoals",
   // The learner's spelling ladder: stars per stage and the per-word pool that
   // records which words they keep getting wrong. Doc id is the uid.
   "spellingProgress",

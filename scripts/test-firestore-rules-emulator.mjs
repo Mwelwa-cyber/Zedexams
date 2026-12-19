@@ -4586,6 +4586,45 @@ async function main() {
       timetableRecord(UNVERIFIED_LEARNER)))
   })
 
+  // ── studyGoals: the learner's own study goals (Z-Study) ──
+  //
+  // Owner-only, like the timetable: a child's targets are nobody else's.
+
+  const goalsRecord = (uid, extra = {}) => ({
+    uid,
+    goals: [{ subject: 'mathematics', topic: 'fractions', target: 80, by: '2027-04-09' }],
+    updatedAt: serverTimestamp(),
+    ...extra,
+  })
+
+  await test('a learner owns their study goals, and nobody else may read them', async () => {
+    await assertSucceeds(setDoc(doc(learnerA, 'studyGoals', LEARNER_A), goalsRecord(LEARNER_A)))
+    await assertSucceeds(getDoc(doc(learnerA, 'studyGoals', LEARNER_A)))
+    await assertFails(getDoc(doc(learnerB, 'studyGoals', LEARNER_A)))
+    await assertFails(getDoc(doc(teacherA, 'studyGoals', LEARNER_A)))
+    await assertFails(getDoc(doc(guest, 'studyGoals', LEARNER_A)))
+    await assertSucceeds(getDoc(doc(admin, 'studyGoals', LEARNER_A)))
+    await assertFails(deleteDoc(doc(learnerA, 'studyGoals', LEARNER_A)))
+    await assertSucceeds(deleteDoc(doc(admin, 'studyGoals', LEARNER_A)))
+  })
+
+  await test('a learner cannot write another learner\'s study goals', async () => {
+    await assertFails(setDoc(doc(learnerB, 'studyGoals', LEARNER_A), goalsRecord(LEARNER_A)))
+    await assertFails(setDoc(doc(learnerB, 'studyGoals', LEARNER_A), goalsRecord(LEARNER_B)))
+    await assertFails(setDoc(doc(learnerB, 'studyGoals', LEARNER_B), goalsRecord(LEARNER_A)))
+  })
+
+  await test('study goals are bounded, server-stamped and carry nothing else', async () => {
+    const many = Array.from({ length: 11 }, (_, i) => ({ subject: 'english', topic: `t${i}`, target: 70, by: '2027-01-02' }))
+    await assertFails(setDoc(doc(learnerA, 'studyGoals', LEARNER_A), goalsRecord(LEARNER_A, { goals: many })))
+    await assertFails(setDoc(doc(learnerA, 'studyGoals', LEARNER_A),
+      goalsRecord(LEARNER_A, { updatedAt: new Date('2020-01-01') })))
+    await assertFails(setDoc(doc(learnerA, 'studyGoals', LEARNER_A),
+      goalsRecord(LEARNER_A, { note: 'free text' })))
+    await assertFails(setDoc(doc(unverified, 'studyGoals', UNVERIFIED_LEARNER),
+      goalsRecord(UNVERIFIED_LEARNER)))
+  })
+
   // ── spellingWords: reviewed spelling content ──────────────────────
   //
   // The rule is what makes "unreviewed content never reaches a child" true.

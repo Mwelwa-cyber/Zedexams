@@ -362,6 +362,16 @@ test('studyTimetables is owner-only, bounded and server-stamped', () => {
   assertContains('incoming().busy is list && incoming().busy.size() <= 20', 'busy times must stay bounded')
 })
 
+test('studyGoals is owner-only, bounded and server-stamped', () => {
+  const block = rules.match(/match \/studyGoals\/\{[^}]+\}\s*\{([\s\S]*?)\n {4}\}/)
+  assert(block, 'studyGoals match block not found')
+  assert(block[1].includes('validStudyGoalsFields(userId)'), 'studyGoals writes no longer validated')
+  assert(block[1].includes('isOwner(userId) || isAdmin()'), 'studyGoals read is no longer owner or admin only')
+  assert(block[1].includes('allow delete:         if isAdmin();'), 'only an admin may delete study goals')
+  assertContains("incoming().keys().hasOnly(['uid', 'goals', 'updatedAt'])", 'study goal fields must stay the three declared')
+  assertContains('incoming().goals is list && incoming().goals.size() <= 10', 'study goals must stay bounded')
+})
+
 test('studyPlanProgress is owner-only and bounded', () => {
   const block = rules.match(/match \/studyPlanProgress\/\{[^}]+\}\s*\{([\s\S]*?)\n {4}\}/)
   assert(block, 'studyPlanProgress match block not found')
