@@ -57,6 +57,8 @@ export const LEARNER_ONLY_SEGMENTS = Object.freeze([
   'dashboard',
   'dashboard-preview',
   'exam-results',
+  // The Z-Study Focus room (/focus).
+  'focus',
   'guardian',
   'lessons',
   'notes',

@@ -102,6 +102,7 @@ function renderHome() {
         <Route path="/notifications" element={<div>NOTIFICATIONS ROUTE</div>} />
         <Route path="/timetable" element={<div>TIMETABLE ROUTE</div>} />
         <Route path="/study-plan" element={<div>STUDY PLAN ROUTE</div>} />
+        <Route path="/focus" element={<div>FOCUS ROUTE</div>} />
         <Route path="/daily" element={<div>DAILY ROUTE</div>} />
         <Route path="/daily/leaderboard" element={<div>LEADERBOARD ROUTE</div>} />
         <Route path="/school-calendar" element={<div>SCHOOL CALENDAR ROUTE</div>} />
@@ -196,9 +197,9 @@ describe('LearnerHomePage', () => {
     renderHome()
     const tools = screen.getByRole('heading', { name: 'Study tools' }).closest('section')
     const labels = [...tools.querySelectorAll('.zs-tool-label')].map((n) => n.textContent)
-    expect(labels).toEqual(['Study a topic', 'Take a quiz', 'My study plan', 'Exam timetable'])
-    fireEvent.click(within(tools).getByRole('button', { name: 'Exam timetable' }))
-    expect(screen.getByText('TIMETABLE ROUTE')).toBeInTheDocument()
+    expect(labels).toEqual(['Study a topic', 'Take a quiz', 'My study plan', 'Focus room'])
+    fireEvent.click(within(tools).getByRole('button', { name: 'Focus room' }))
+    expect(screen.getByText('FOCUS ROUTE')).toBeInTheDocument()
   })
 
   it('shows the Continue row with subject, topic, term and progress', () => {
