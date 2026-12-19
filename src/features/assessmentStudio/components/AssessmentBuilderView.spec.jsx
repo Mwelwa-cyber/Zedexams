@@ -31,7 +31,7 @@ const form = { grade: '4', subject: 'Mathematics', ungroupedOrder: 0 }
 
 function renderBar(props = {}) {
   const handlers = {
-    changeView: vi.fn(),
+    onAddBlock: vi.fn(),
     onClearAll: vi.fn(),
     onShowTemplates: vi.fn(),
     onCreatePaper: vi.fn(),
@@ -72,14 +72,22 @@ const openOverflow = () => {
 }
 
 describe('BuilderView — one toolbar row', () => {
-  it('navigation is one segmented control, not four loose chips', () => {
-    const { changeView } = renderBar()
-    const nav = screen.getByRole('group', { name: 'Paper view' })
-    const buttons = within(nav).getAllByRole('button')
-    expect(buttons.map(b => b.textContent.trim())).toEqual(['Builder', 'Preview', 'Key', 'Spec'])
-    expect(buttons[0]).toHaveAttribute('aria-pressed', 'true')
-    fireEvent.click(buttons[1])
-    expect(changeView).toHaveBeenCalledWith('preview')
+  it('carries no view navigation of its own — the page draws one tab row', () => {
+    // It used to hold a segmented "Builder / Preview / Key / Spec" control, a
+    // second copy of what the bottom dock did, under different names.
+    renderBar()
+    expect(screen.queryByRole('group', { name: 'Paper view' })).toBeNull()
+    for (const name of ['Builder', 'Preview', 'Key', 'Spec']) {
+      expect(screen.queryByRole('button', { name })).toBeNull()
+    }
+  })
+
+  it('Add is in the toolbar and opens the block picker at the end of the paper', () => {
+    // It was a round button floating over the last question.
+    const onAddBlock = vi.fn()
+    renderBar({ onAddBlock })
+    fireEvent.click(screen.getByRole('button', { name: 'Add a block' }))
+    expect(onAddBlock).toHaveBeenCalledWith(null)
   })
 
   it('the nine tool chips are one menu', () => {
@@ -145,3 +153,70 @@ describe('BuilderView — one toolbar row', () => {
     expect(screen.queryByText(/Estimated ~1 min/)).toBeNull()
   })
 })
+
+describe('BuilderView — the status chip says what is left to do', () => {
+  const blocked = { status: 'blocked', blockerCount: 45, advisoryCount: 0 }
+  const blankSections = (n) => Array.from({ length: n }, (_, i) => ({
+    id: `s${i}`, kind: 'standalone', question: { localId: `q${i}`, text: '', options: ['', '', '', ''], correctAnswer: 0 },
+  }))
+
+  it('questions nobody has started are "to write", not dozens of things "to fix"', () => {
+    // A template of fifteen blank questions used to open on "45 to fix".
+    renderBar({ sections: blankSections(15), health: blocked, progress: { questionCount: 15, toWrite: 15, toFix: 0 } })
+    const chip = screen.getByRole('button', { name: '15 to write' })
+    expect(chip.className).toContain('write')
+    expect(chip.className).not.toContain('blocked')
+    expect(screen.queryByText(/to fix/)).toBeNull()
+  })
+
+  it('a problem on a started question is "to fix", shown before what is left to write', () => {
+    renderBar({ health: { ...blocked, blockerCount: 4 }, progress: { questionCount: 2, toWrite: 1, toFix: 1 } })
+    const chip = screen.getByRole('button', { name: '1 to fix · 1 to write' })
+    expect(chip.className).toContain('blocked')
+  })
+
+  it('the untouched starter paper says "1 to write" and nothing about fixing', () => {
+    renderBar({
+      sections: blankSections(1),
+      health: { ...blocked, blockerCount: 6 },
+      progress: { questionCount: 1, toWrite: 1, toFix: 3 },
+    })
+    expect(screen.getByRole('button', { name: '1 to write' })).toBeInTheDocument()
+    expect(screen.queryByText(/to fix/)).toBeNull()
+  })
+
+  it('the chip still opens the full checklist', () => {
+    const onShowHealth = vi.fn()
+    renderBar({ health: blocked, progress: { questionCount: 1, toWrite: 0, toFix: 2 }, onShowHealth })
+    fireEvent.click(screen.getByRole('button', { name: '2 to fix' }))
+    expect(onShowHealth).toHaveBeenCalled()
+  })
+
+  it('without a progress summary it falls back to the blocker count', () => {
+    renderBar({ health: { ...blocked, blockerCount: 3 } })
+    expect(screen.getByRole('button', { name: '3 to fix' })).toBeInTheDocument()
+  })
+})
+
+describe('BuilderView — "Add another question"', () => {
+  it('sits under the last block and hands back where the paper ends', () => {
+    const onAddQuestion = vi.fn()
+    renderBar({
+      onAddQuestion,
+      sections: [
+        { id: 's1', kind: 'standalone', question: { localId: 'q1', text: 'One', marks: 1 } },
+        { id: 's2', kind: 'standalone', question: { localId: 'q2', text: 'Two', marks: 1 } },
+      ],
+    })
+    fireEvent.click(screen.getByRole('button', { name: /Add another question/ }))
+    expect(onAddQuestion).toHaveBeenCalledWith(1)
+  })
+
+  it('"Add a different block" opens the picker after the last block', () => {
+    const onAddBlock = vi.fn()
+    renderBar({ onAddBlock, onAddQuestion: vi.fn() })
+    fireEvent.click(screen.getByRole('button', { name: 'Add a different block' }))
+    expect(onAddBlock).toHaveBeenCalledWith(0)
+  })
+})
+

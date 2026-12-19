@@ -47,7 +47,9 @@ export function describeSaveStatus({ saving, dirty, draftSavedAt, savedToLibrary
     }
   }
   if (draftSavedAt) {
-    const t = new Date(draftSavedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+    // 24-hour clock, whatever the device's locale would pick: "21:05", never
+    // "9:05 PM". The rest of the teacher app writes times this way.
+    const t = new Date(draftSavedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })
     return {
       text: `✓ Saved locally · ${t}`,
       short: 'Saved on device',
@@ -112,55 +114,5 @@ export function TopBar({
         </button>
       )}
     </header>
-  )
-}
-
-/* ==================================================================
- * BOTTOM BAR — compact dock + FAB (replaces the big 4-tab bar).
- *
- * Slim chip rail at the bottom for view navigation (Home / Builder /
- * Preview / Key / AI), plus a floating "+" button anchored bottom-right
- * for the primary "Add block" action. Doesn't cover content the way the
- * old chunky tab bar did.
- * ================================================================== */
-export function BottomBar({ view, warnings = [], onHome, onBuilder, onAdd, onPreview, onMarkingKey, onBank, onAi }) {
-  const errorCount = warnings.filter(w => w.severity === 'error').length
-  return (
-    <>
-      <nav className="sv-dock">
-        <DockBtn icon="home" label="Home" onClick={onHome} active={view === 'home'} />
-        <DockBtn icon="builder" label="Build" onClick={onBuilder} active={view === 'builder'} />
-        <DockBtn icon="preview" label="Preview" onClick={onPreview} active={view === 'preview'} />
-        <DockBtn icon="key" label="Key" onClick={onMarkingKey} active={view === 'marking-key'} />
-        {/* The Question Bank is a view of this studio, not a page elsewhere —
-            the standalone /teacher/question-bank route redirects into it. */}
-        {onBank && <DockBtn icon="bank" label="Bank" onClick={onBank} active={view === 'bank'} />}
-        <DockBtn icon="ai" label="AI" onClick={onAi} />
-      </nav>
-      {view !== 'home' && (
-        <button
-          className="sv-fab"
-          onClick={onAdd}
-          aria-label="Add block"
-          title="Add block"
-        >
-          <Icon name="add" size={22} />
-          {errorCount > 0 && <span className="sv-fab-badge">{errorCount}</span>}
-        </button>
-      )}
-    </>
-  )
-}
-
-export function DockBtn({ icon, label, onClick, active }) {
-  return (
-    <button
-      className={`sv-dock-btn ${active ? 'active' : ''}`}
-      onClick={onClick}
-      aria-current={active ? 'page' : undefined}
-    >
-      <span className="sv-dock-ic"><Icon name={icon} size={20} /></span>
-      <span className="sv-dock-lbl">{label}</span>
-    </button>
   )
 }

@@ -1207,7 +1207,7 @@ export function PassageBlock({ section, sectionIndex, parts, questionNumbers, qu
       <ConfirmDialog
         open={confirmDeleteOpen}
         title="Delete this passage?"
-        message={`The passage and its ${(passage.questions || []).length} question${(passage.questions || []).length === 1 ? '' : 's'} are removed from this paper. You can undo this with Ctrl+Z.`}
+        message={`The passage and its ${(passage.questions || []).length} question${(passage.questions || []).length === 1 ? '' : 's'} are removed from this paper. You can bring them back with Undo, at the top of the Build tab.`}
         confirmLabel="Delete"
         variant="danger"
         onConfirm={() => { setConfirmDeleteOpen(false); onRemoveSection(sectionIndex) }}

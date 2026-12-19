@@ -265,9 +265,27 @@ export function MobileHeader({ drawerOpen, onOpenMenu }) {
   // Auto-hide on scroll, like the learner/runner chrome: slides up on
   // scroll-down, reveals on scroll-up. Stays pinned while the drawer is open.
   const hidden = useHideOnScroll()
+  const headerRef = useRef(null)
+  const offscreen = hidden && !drawerOpen
+  // Publish whether the header is on screen, and how tall it is, on <html> —
+  // the same channel TeacherLayout uses for the sidebar's state. A page that
+  // pins its own bar to the top (the Assessment Studio's tabs) reads it in CSS
+  // to sit BELOW this header while it shows and at the very top once it has
+  // slid away. Without it the returning header covers the pinned bar. Removed
+  // on unmount, so a desktop never inherits a phone offset.
+  useEffect(() => {
+    const root = document.documentElement
+    root.dataset.teacherMobileHeader = offscreen ? 'hidden' : 'shown'
+    const height = headerRef.current?.offsetHeight
+    if (height) root.style.setProperty('--teacher-mobile-header-h', `${height}px`)
+    return () => {
+      delete root.dataset.teacherMobileHeader
+      root.style.removeProperty('--teacher-mobile-header-h')
+    }
+  }, [offscreen])
   return (
     <>
-      <header className={`tdv2m-header tdv2m-autohide ${hidden && !drawerOpen ? 'is-hidden-top' : ''}`}>
+      <header ref={headerRef} className={`tdv2m-header tdv2m-autohide ${offscreen ? 'is-hidden-top' : ''}`}>
         <button
           type="button"
           className="tdv2m-iconbtn"

@@ -1,0 +1,104 @@
+/**
+ * Text-level guards for the Assessment Studio's chrome CSS.
+ *
+ * Each of these is a defect that shipped because a stylesheet rule was missing,
+ * or outranked a rule it was never meant to beat. jsdom applies no cascade, so
+ * a component test cannot see any of them; they are pinned on the text.
+ *
+ *   1. The studio's <button> reset has NO specificity. As `.studio-v2 button`
+ *      it beat every single-class rule, so the shared ActionMenu's items,
+ *      ConfirmDialog's buttons, the preview's zoom buttons and every
+ *      utility-classed button rendered inside the studio as bare text.
+ *   2. `sv-row-2` (the header form's Page setup rows) has a rule. It was in the
+ *      markup with no CSS, so each pair of fields stacked full width.
+ *   3. A preview SHEET does not contain a second page. `.sv-paper`'s box
+ *      (720px cap, 56/64px padding, its own shadow and type size) is handed
+ *      back to the sheet, which already has the document's margins.
+ *   4. The floating dock and add button are gone, and the view tabs pin at the
+ *      top — which is what lets the website's bottom bar stay on a phone.
+ *
+ * Run: node scripts/test-assessment-studio-chrome.mjs   (npm run test:assessment-studio-chrome)
+ */
+import assert from 'node:assert/strict'
+import fs from 'node:fs'
+import path from 'node:path'
+import { fileURLToPath } from 'node:url'
+
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
+const read = (rel) => fs.readFileSync(path.join(root, rel), 'utf8')
+// Comments describe the old selectors; the assertions are about live rules.
+const stripComments = (css) => css.replace(/\/\*[\s\S]*?\*\//g, '')
+
+const studioCss = stripComments(read('src/shared/styles/assessmentStudio.css'))
+const pagesCss = stripComments(read('src/features/assessmentStudio/styles/paperPages.css'))
+
+let passed = 0
+const ok = (cond, msg) => { assert.ok(cond, msg); passed += 1 }
+
+/**
+ * The declaration block of a rule whose selector ends with `selectorPattern`.
+ * A selector can head several rules (a base rule, a media-query override), so
+ * `wants` picks the one being asserted on; without it, the first is returned.
+ */
+function ruleBody(css, selectorPattern, wants = () => true) {
+  const re = new RegExp(`${selectorPattern}\\s*\\{([^}]*)\\}`, 'g')
+  for (const match of css.matchAll(re)) {
+    if (wants(match[1])) return match[1]
+  }
+  return null
+}
+
+// 1 ── the button reset ───────────────────────────────────────────────────
+ok(/:where\(\.studio-v2 button\)\s*\{/.test(studioCss),
+  'the studio button reset is wrapped in :where(), so it has no specificity')
+ok(!/(^|[\s,}])\.studio-v2 button\s*\{/.test(studioCss),
+  'no `.studio-v2 button { … }` rule: at (0,1,1) it strips every single-class button style')
+{
+  const body = ruleBody(studioCss, ':where\\(\\.studio-v2 button\\)')
+  ok(body && /padding:\s*0/.test(body) && /background:\s*none/.test(body),
+    'the reset still resets padding and background for the studio’s own bare buttons')
+}
+
+// 2 ── page setup rows ────────────────────────────────────────────────────
+{
+  const body = ruleBody(studioCss, '\\.studio-v2 \\.sv-row-2')
+  ok(body, '`.sv-row-2` has a rule')
+  ok(body && /display:\s*grid/.test(body) && /grid-template-columns:\s*repeat\(2/.test(body),
+    'and it lays the two fields side by side')
+  ok(read('src/features/assessmentStudio/components/AssessmentBlocks.jsx').includes('className="sv-row-2"'),
+    'the header form still uses the class the rule is for')
+}
+
+// 3 ── the sheet is the page ──────────────────────────────────────────────
+{
+  const body = ruleBody(pagesCss, '\\.pp-sheet\\.studio-v2 \\.pp-sheet-body\\.sv-paper')
+  ok(body, 'the sheet body resets the `.sv-paper` box')
+  for (const decl of ['max-width: none', 'padding: 0', 'box-shadow: none', 'font-size: inherit', 'line-height: inherit']) {
+    ok(body && body.includes(decl), `the sheet body sets \`${decl}\``)
+  }
+  const preview = read('src/features/assessmentStudio/components/views/PaperPagesPreview.jsx')
+  ok(preview.includes('className="pp-sheet studio-v2"') && preview.includes('className="pp-sheet-body sv-paper"'),
+    'the preview still renders the two class pairs that selector is written for')
+}
+
+// 4 ── no bottom chrome; tabs pinned on top ───────────────────────────────
+ok(!/\.sv-dock\b/.test(studioCss) && !/\.sv-fab\b/.test(studioCss),
+  'the floating dock and round add button have no rules left')
+{
+  const stack = ruleBody(studioCss, '\\.studio-v2 \\.sv-top-stack')
+  ok(stack && /position:\s*sticky/.test(stack) && /top:\s*var\(--sv-stack-top\)/.test(stack),
+    'the document bar and tabs pin together, at --sv-stack-top')
+  ok(/html\[data-teacher-mobile-header='shown'\] \.studio-v2\s*\{[^}]*--sv-stack-top:/.test(studioCss),
+    'and sit below the website’s phone header while that header is on screen')
+  const bar = ruleBody(studioCss, '\\.studio-v2 \\.sv-builder-bar', (body) => /position:\s*sticky/.test(body))
+  ok(bar && /top:\s*calc\(var\(--sv-stack-top\) \+ var\(--sv-top-stack-h/.test(bar),
+    'the builder toolbar pins under the stack’s measured height')
+}
+{
+  const bars = read('src/features/assessmentStudio/components/AssessmentBars.jsx')
+  ok(!/export function BottomBar\b/.test(bars), 'AssessmentBars no longer exports a bottom bar')
+  const header = read('src/features/teacherShell/components/MobileChrome.jsx')
+  ok(header.includes('dataset.teacherMobileHeader'), 'the phone header publishes whether it is on screen')
+}
+
+console.log(`✓ assessment-studio-chrome: ${passed} assertions passed`)

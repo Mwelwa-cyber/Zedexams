@@ -83,17 +83,11 @@ export function PaperRenderView({
   const printTitle = printBlocked ? (printGate?.message || blockTitle) : undefined
   return (
     <section className="sv-view">
-      <div className="sv-builder-bar">
-        <button className="sv-chip" onClick={() => changeView('builder')}><Icon name="builder" size={14} /> Builder</button>
-        <button className={`sv-chip ${!isKey ? 'active' : ''}`} onClick={() => changeView('preview')}><Icon name="preview" size={14} /> Preview</button>
-        <button className={`sv-chip ${isKey ? 'active' : ''}`} onClick={() => changeView('marking-key')}><Icon name="key" size={14} /> Marking key</button>
-        {/* The teacher's filing copy — a document in its own right, not an
-            export of this one, so it gets a place in the rail rather than a
-            button buried in the export row. */}
-        <button className="sv-chip" onClick={() => changeView('tos')} title="Table of Specifications — the copy for your teacher's file"><Icon name="target" size={14} /> Spec table</button>
-        {/* The page size and orientation come from the document rather than a
-            hard-coded "A4 · Portrait" — a landscape or A5 paper used to be
-            labelled as A4 portrait while printing as neither. */}
+      {/* No view chips here: the page's StudioTabs row sits above every view.
+          The page size and orientation come from the document rather than a
+          hard-coded "A4 · Portrait" — a landscape or A5 paper used to be
+          labelled as A4 portrait while printing as neither. */}
+      <div className="sv-builder-bar sv-view-meta">
         <span className="sv-pages mono">
           <Icon name="pages" size={13} /> {layout.page.label} · {layout.orientation === 'landscape' ? 'Landscape' : 'Portrait'}
         </span>
@@ -101,7 +95,7 @@ export function PaperRenderView({
 
       {isKey && (
         <div className="sv-key-note">
-          <Icon name="key" size={14} /> <strong>Marking key</strong> — the answer and any explanation for every question. It&apos;s for you to mark from and is never shown to learners. Set or check answers back in the Builder.
+          <Icon name="key" size={14} /> <strong>Marking key</strong> — the answer and any explanation for every question. It&apos;s for you to mark from and is never shown to learners. Set or check answers back in the Build tab.
         </div>
       )}
 
@@ -292,6 +286,9 @@ function BlockPickerItem({ icon, title, hint, onClick, disabled, gold }) {
       onClick={disabled ? undefined : onClick}
       disabled={disabled}
       type="button"
+      // The tile shows the name only; the hint is its tooltip, and stays in
+      // the markup below (visually hidden) for screen readers.
+      title={hint}
     >
       <div className="sv-bp-ic"><Icon name={icon} size={20} /></div>
       <strong>{title}</strong>

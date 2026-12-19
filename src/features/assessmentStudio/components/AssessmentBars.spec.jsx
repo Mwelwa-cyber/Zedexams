@@ -59,3 +59,27 @@ describe('HomeView — "How this works"', () => {
     expect(onHelp).toHaveBeenCalledTimes(1)
   })
 })
+
+describe('HomeView — the Question bank', () => {
+  it('is offered on Home, which has no tab row to reach it from', async () => {
+    // It was a button on the bottom dock. The dock is gone, and the view tabs
+    // only show once a paper is open.
+    const { HomeView } = await import('./AssessmentHomeView.jsx')
+    const onBank = vi.fn()
+    render(<HomeView recentPapers={[]} onBank={onBank} />)
+    fireEvent.click(screen.getByRole('button', { name: /Question bank/i }))
+    expect(onBank).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('describeSaveStatus — the saved time is on a 24-hour clock', () => {
+  it('writes an evening save as 21:05, never 9:05 PM', () => {
+    // Built in local time so the assertion does not depend on the zone the
+    // test runs in; the locale is whatever the machine has.
+    const evening = new Date(2024, 0, 15, 21, 5, 0).getTime()
+    const { text } = describeSaveStatus({ draftSavedAt: evening })
+    expect(text).toContain('21:05')
+    expect(text).not.toMatch(/[AP]\.?M/i)
+  })
+})
+

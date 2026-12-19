@@ -209,8 +209,10 @@ export default function TeacherLayout({ children, variant = 'studio' }) {
             onToggleTheme={toggleTheme}
             onLogout={requestLogout}
           />
-          {/* Suppressed inside the full-screen assessment studio, which renders
-              its own fixed bottom dock (.sv-dock) — two stacked bars collide. */}
+          {/* Suppressed on a full-screen studio that pins a bar of its own to
+              the bottom — two stacked bars collide. No route is one today (the
+              assessment studio's tabs are pinned at the top); see
+              immersiveStudioRoutes.js before adding one back. */}
           {!isImmersiveStudioPath(pathname) && <MobileBottomNav />}
         </div>
       )}

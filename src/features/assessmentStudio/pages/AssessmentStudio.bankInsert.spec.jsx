@@ -127,9 +127,11 @@ vi.mock('../components/AssessmentSlideOvers', () => ({
   PasteImportSlide: () => null,
 }))
 
-// The builder, reduced to a readable dump of the paper's questions IN ORDER.
+// The builder, reduced to a readable dump of the paper's questions IN ORDER,
+// plus the toolbar's "Add" — which opens the block picker at the end of the
+// paper (the floating "+" this replaced did the same).
 vi.mock('../components/AssessmentBuilderView', () => ({
-  BuilderView: ({ sections = [], parts = [] }) => (
+  BuilderView: ({ sections = [], parts = [], onAddBlock }) => (
     <div
       data-testid="builder-view"
       data-part-count={parts.length}
@@ -147,16 +149,14 @@ vi.mock('../components/AssessmentBuilderView', () => ({
         optionCount: (s.question?.options ?? []).filter(Boolean).length,
         partId: s.question?.partId ?? null,
       })))}
-    />
+    >
+      <button type="button" onClick={() => onAddBlock(null)}>stub-add-block</button>
+    </div>
   ),
 }))
 
 vi.mock('../components/AssessmentHomeView', () => ({ HomeView: () => <div data-testid="home-view" /> }))
-// The dock exposes the "+" that opens the block picker.
-vi.mock('../components/AssessmentBars', () => ({
-  TopBar: () => null,
-  BottomBar: ({ onAdd }) => <button type="button" onClick={onAdd}>stub-add-block</button>,
-}))
+vi.mock('../components/AssessmentBars', () => ({ TopBar: () => null }))
 vi.mock('../components/CreatePaperModal', () => ({ default: () => null }))
 vi.mock('../components/DiagramFixupPanel', () => ({ default: () => null, countDiagramsNeeded: () => 0 }))
 vi.mock('../components/DiagramScanner', () => ({ default: () => null }))
