@@ -1,62 +1,21 @@
 /**
- * The two list sections the mockup's Home carries below the cards:
- * Explore (the four gradient tiles) and My Subjects.
+ * My Subjects — the last block of the Z-Study Home (2026-12): one tile per
+ * subject the grade takes, with its picture, its name and, once started, a
+ * bar and a percentage. A grid on a computer, a row to swipe on a phone.
  *
- * The mockup's Home is exactly five blocks — countdown, Continue,
- * Today's Quiz, Explore, My subjects — so Recommended, the Daily Game
- * Challenge, Recent Activity and the Achievements summary left with
- * this step. Nothing they surfaced is lost: recent results live on
- * /my-results, achievements on /profile (the badge shelf and the XP
- * bar), and the daily game on the games hub's own challenge card.
+ * Explore (Papers · Notes · Games tiles) left Home with Z-Study: the same
+ * three are the tabs of the learner navigation on every screen, so the tiles
+ * were a second door to each, one scroll apart from the first.
  *
  * Data still arrives pre-shaped from useLearnerDashboard — these
  * render only (spec §18: no per-card queries).
  */
-import { useNavigate } from 'react-router-dom'
-import { ChevronRight, Clock3 } from 'lucide-react'
+import { Link, useNavigate } from 'react-router-dom'
+import { Clock3 } from 'lucide-react'
 import LearnerIcon, { subjectIconName } from '../components/LearnerIcon'
 import { ProgressBar, EmptyState, SectionSkeleton } from '../components/LearnerPrimitives'
 import { subjectRowParts, isQuietSubject, orderSubjectsForHome } from '../lib/subjectProgressCore'
 import { capture } from '../../../utils/analytics'
-
-// ── Explore (prototype .big-grid / .big-tile) ───────────────────────
-
-// THREE tiles, not four. Timetable was added as a fourth in prototype v7
-// and taken out again in v13, and the reason is on the same screen: the
-// exam-countdown card sits directly above Explore and already opens the
-// timetable. Two doors to one room, one of them a scroll apart from the
-// other, is clutter rather than convenience — so the countdown keeps it.
-const EXPLORE_TILES = [
-  { key: 'papers', icon: '📄', title: 'Past Papers', sub: 'ECZ papers', to: '/papers', tone: 'lhx-bt-papers' },
-  { key: 'notes', icon: '📚', title: 'Notes', sub: 'Read & revise', to: '/notes', tone: 'lhx-bt-notes' },
-  { key: 'games', icon: '🎮', title: 'Games', sub: 'Play & learn', to: '/games', tone: 'lhx-bt-games' },
-]
-
-export function ExploreGrid() {
-  const navigate = useNavigate()
-  return (
-    <section className="lhx-section" aria-labelledby="lhx-explore-title">
-      <div className="lhx-section-head">
-        <h2 id="lhx-explore-title" className="lhx-section-title">Explore</h2>
-      </div>
-      <div className="lhx-explore">
-        {EXPLORE_TILES.map((tile) => (
-          <button
-            key={tile.key}
-            type="button"
-            className={`lhx-tile ${tile.tone} lhx-press`}
-            aria-label={`${tile.title} — ${tile.sub}`}
-            onClick={() => { capture('explore_opened', { tile: tile.key }); navigate(tile.to) }}
-          >
-            <span className="lhx-tile-icon" aria-hidden="true">{tile.icon}</span>
-            <span className="lhx-tile-name">{tile.title}</span>
-            <span className="lhx-tile-sub">{tile.sub}</span>
-          </button>
-        ))}
-      </div>
-    </section>
-  )
-}
 
 // ── My Subjects ─────────────────────────────────────────────────────
 
@@ -119,32 +78,36 @@ const SUBJECT_TONE_SLOT = {
  */
 const showPercent = (s) => Boolean(s && s.started) && s.percent != null
 
-export function MySubjectsSection({ subjects, activeTerm, loading }) {
+export function MySubjectsSection({ subjects, activeTerm, loading, overall = null }) {
   const navigate = useNavigate()
   // Every subject the grade is taught, always. This used to render only
   // the subjects that already had material — so a learner whose school had
   // one published note saw ONE subject card where the mockup shows seven,
   // and the list silently changed shape as content landed. A subject with
   // nothing published yet is still a subject the child takes; it says so on
-  // the row rather than being hidden or given a number.
+  // the tile rather than being hidden or given a number.
+  const summary = [
+    activeTerm ? `Term ${activeTerm}` : null,
+    overall != null ? `${overall}% done` : null,
+  ].filter(Boolean).join(', ')
 
   return (
-    <section className="lhx-section" aria-labelledby="lhx-subjects-title">
-      <div className="lhx-section-head">
-        <h2 id="lhx-subjects-title" className="lhx-section-title">My subjects</h2>
-        {/* The mockup's "Term 2" see-all slot. It states the term the
-            percentages are measured over, which is the one thing that
-            makes them readable — it is a label, not a link. */}
-        {activeTerm && <span className="lhx-term-pill">Term {activeTerm}</span>}
+    <section className="lhx-section zs-subjects-section" aria-labelledby="lhx-subjects-title">
+      <div className="zs-subjects-head">
+        <h2 id="lhx-subjects-title" className="zs-card-title zs-on-page">My subjects</h2>
+        {/* States the term the percentages are measured over, which is the
+            one thing that makes them readable. */}
+        {summary && <span className="zs-subjects-sum zs-on-page">· {summary}</span>}
+        <Link to="/progress" className="zs-subjects-link zs-on-page">See my progress ›</Link>
       </div>
       {loading ? (
         <SectionSkeleton lines={4} height={56} />
       ) : (subjects || []).length === 0 ? (
         <div className="lhx-card"><EmptyState icon="learn">Your subjects will appear here once your grade is set.</EmptyState></div>
       ) : (
-        <div className="lhx-subjects">
+        <div className="zs-subjects" role="list">
           {/* Subjects with something to open come first; the ones whose
-              material is still coming sit below, quieter. `slot` is the
+              material is still coming sit after, quieter. `slot` is the
               subject's place in the grade's list, so its colour stays its
               own however the order changes. */}
           {orderSubjectsForHome(subjects).map((s) => {
@@ -153,61 +116,56 @@ export function MySubjectsSection({ subjects, activeTerm, loading }) {
             const quiet = isQuietSubject(s)
             const { line, status } = subjectRowParts({ term: activeTerm, summary: s })
             return (
-              <button
-                key={s.id}
-                type="button"
-                className={`lhx-subject-row lhx-press${quiet ? ' is-quiet' : ''}`}
-                /* The subject's own colour, handed to the card once: its
-                   border, its % pill, its bar's track and its status pill
-                   all draw from these two, so they stay one hue. */
-                style={{
-                  '--lhx-sub-tone': SUBJECT_TONES[i % SUBJECT_TONES.length],
-                  '--lhx-sub-ink': SUBJECT_INKS[i % SUBJECT_INKS.length],
-                }}
-                onClick={() => {
-                  capture('subject_opened', { subject: s.id, from: 'dashboard' })
-                  navigate(`/subjects/${s.id}`)
-                }}
-              >
-                {picture ? (
-                  <span className="lhx-subject-icon has-picture" aria-hidden="true">
-                    <img src={`${SUBJECT_PICTURE_BASE}/${picture}.webp`} alt="" width="60" height="60" decoding="async" />
-                  </span>
-                ) : (
-                  <span className={`lhx-subject-icon ${SUBJECT_TINTS[i % SUBJECT_TINTS.length]}`} aria-hidden="true">
-                    <LearnerIcon name={subjectIconName(s.id)} size={24} />
-                  </span>
-                )}
-                <span className="lhx-subject-main">
-                  <span className="lhx-subject-name">{s.label}</span>
-                  {/* The term and the count, then — on its own line, on every
-                      card alike — what is true of it: nothing published yet,
-                      or not started. A started subject's line already says how
-                      far through it is, and its bar sits where the status
-                      would. Both come from `subjectRowParts`, the same verdict
-                      the bar is drawn from, so the words and the number cannot
-                      disagree. */}
-                  <span className="lhx-subject-meta" style={{ display: 'block' }}>{line}</span>
-                  {status && (
-                    <span className={`lhx-subject-status${quiet ? ' is-soon' : ' is-todo'}`}>
-                      {quiet && <Clock3 size={14} strokeWidth={2.4} aria-hidden="true" />}
-                      {status}
+              <div role="listitem" key={s.id} className="zs-subject-item">
+                <button
+                  type="button"
+                  className={`lhx-subject-row zs-subject lhx-press${quiet ? ' is-quiet' : ''}`}
+                  /* The subject's own colour, handed to the tile once: its
+                     border, its bar and its percentage all draw from these
+                     two, so they stay one hue. */
+                  style={{
+                    '--lhx-sub-tone': SUBJECT_TONES[i % SUBJECT_TONES.length],
+                    '--lhx-sub-ink': SUBJECT_INKS[i % SUBJECT_INKS.length],
+                  }}
+                  onClick={() => {
+                    capture('subject_opened', { subject: s.id, from: 'dashboard' })
+                    navigate(`/subjects/${s.id}`)
+                  }}
+                >
+                  {picture ? (
+                    <span className="lhx-subject-icon has-picture zs-subject-pic" aria-hidden="true">
+                      <img src={`${SUBJECT_PICTURE_BASE}/${picture}.webp`} alt="" width="56" height="56" decoding="async" />
+                    </span>
+                  ) : (
+                    <span className={`lhx-subject-icon zs-subject-pic ${SUBJECT_TINTS[i % SUBJECT_TINTS.length]}`} aria-hidden="true">
+                      <LearnerIcon name={subjectIconName(s.id)} size={24} />
                     </span>
                   )}
-                  {/* A bar is drawn only where there is a measurement behind it.
-                      "0%" beside an empty bar is not a measurement — it is five
-                      subjects' worth of zeroes the learner has to read past to
-                      find the one they started — and a bar over material that
-                      does not exist is worse: it is a claim. */}
-                  {showPercent(s) && (
-                    <span className="lhx-subject-progress">
-                      <ProgressBar percent={s.percent} tone={SUBJECT_TONES[i % SUBJECT_TONES.length]} label={`${s.label}: ${s.percent}% complete`} />
-                      <span className="lhx-subject-pct">{s.percent}%</span>
-                    </span>
-                  )}
-                </span>
-                <ChevronRight size={20} className="lhx-chevron" aria-hidden="true" />
-              </button>
+                  <span className="lhx-subject-main zs-subject-main">
+                    <span className="lhx-subject-name zs-subject-name">{s.label}</span>
+                    {/* A bar only where there is a measurement behind it.
+                        "0%" beside an empty bar is not a measurement, and a
+                        bar over material that does not exist is a claim. */}
+                    {showPercent(s) && (
+                      <span className="lhx-subject-progress zs-subject-progress">
+                        <ProgressBar percent={s.percent} tone={SUBJECT_TONES[i % SUBJECT_TONES.length]} label={`${s.label}: ${s.percent}% complete`} />
+                        <span className="lhx-subject-pct zs-subject-pct">{s.percent}%</span>
+                      </span>
+                    )}
+                    {status && (
+                      <span className={`lhx-subject-status zs-subject-status${quiet ? ' is-soon' : ' is-todo'}`}>
+                        {quiet && <Clock3 size={13} strokeWidth={2.4} aria-hidden="true" />}
+                        {status}
+                      </span>
+                    )}
+                    {/* The term and the count: the fraction the percentage is
+                        made of. From `subjectRowParts`, the same verdict the
+                        bar is drawn from, so the words and the number cannot
+                        disagree. */}
+                    <span className="lhx-subject-meta zs-subject-meta">{line}</span>
+                  </span>
+                </button>
+              </div>
             )
           })}
         </div>

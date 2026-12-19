@@ -57,6 +57,7 @@ import {
 } from '../lib/learnerHomeCore'
 import { computeSubjectProgress } from '../lib/subjectProgressCore'
 import { weakTopicPractice } from '../lib/weakTopicPractice'
+import { doneToday, studyDaysThisWeek } from '../lib/zStudyHomeCore'
 import {
   preferredTermKey, readJson, writeJson, readQuizSessions,
 } from '../lib/learnerLocal'
@@ -322,6 +323,22 @@ export default function useLearnerDashboard({ extras = false } = {}) {
       })
 
       // ── Guardian Zone extras (opt-in; no extra reads) ──────────
+      // ── Z-Study Home: what was studied today and this week ────
+      // From the two lists already loaded above — no extra reads. A past
+      // paper's quiz result carries the paper's `quizType`, which is the
+      // only thing that tells it apart from any other quiz.
+      const studyMarks = [
+        ...results.map((r) => ({
+          kind: r.quizType === 'past_paper' ? 'paper' : 'quiz',
+          at: tsToMs(r.completedAt || r.createdAt),
+        })),
+        ...noteProgress.map((np) => ({
+          kind: 'note',
+          at: tsToMs(np.completedAt || np.lastOpenedAt || np.updatedAt),
+        })),
+      ]
+      const studyNow = new Date()
+
       let recentActivity = null
       let weakTopics = null
       if (extras) {
@@ -368,6 +385,19 @@ export default function useLearnerDashboard({ extras = false } = {}) {
           learningResume,
           startHere,
           holidayRevision,
+          // Today's plan ticks and the greeting card's numbers (zStudyHomeCore).
+          studyToday: doneToday(studyMarks, studyNow),
+          studyDaysThisWeek: studyDaysThisWeek(studyMarks, studyNow),
+          // The weakest topic, for Today's plan's practise row. Null when the
+          // learner has not answered enough questions on any topic yet.
+          planWeakTopic: weakTopicRows[0]
+            ? {
+              topic: weakTopicRows[0].topic,
+              subjectLabel: weakTopicRows[0].subjectLabel,
+              displayTopic: weakTopicRows[0].practice?.displayTopic ?? null,
+              untagged: Boolean(weakTopicRows[0].practice?.untagged),
+            }
+            : null,
           recentActivity,
           weakTopics,
           todaysExams: { exams: todaysExams, locks },
