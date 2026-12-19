@@ -216,7 +216,7 @@ function PlayScreen({ items, title, firstPlay = false, onExit, onEnd }) {
           <div className="lhx-nt-goal-lab">{title}</div>
         </div>
         <div className="lhx-nt-best">
-          Question {at + 1} of {items.length} · combo ×{round.current.combo}
+          Question {at + 1} of {items.length}
         </div>
       </div>
 
