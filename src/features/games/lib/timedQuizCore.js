@@ -148,6 +148,50 @@ export function optionLetter(i) {
 }
 
 /**
+ * How long a RIGHT answer's verdict stays up before the round moves on by
+ * itself. This is the beat the round always had.
+ */
+export const REVEAL_BEAT_MS = 700
+
+/**
+ * The reveal beat for an answer, in ms — or `null` for "do not move on".
+ *
+ * A right answer keeps the old beat: the learner has nothing to read, and
+ * the quick step is the quiz feel. A WRONG answer returns null, because
+ * that same 700ms was also all the time a learner got to find the green
+ * row and read what the right answer was, and a Grade 4 reader cannot. The
+ * card now waits there until the learner taps on (`moveOnLabel`). This is
+ * a wait, not a clock: nothing counts down and nothing is scored on it.
+ */
+export function revealBeatMs(correct) {
+  return correct ? REVEAL_BEAT_MS : null
+}
+
+/**
+ * The words on the button that ends the wait after a wrong answer. On the
+ * last question of the set there is no next question to promise.
+ */
+export function moveOnLabel(questionNo, roundLength) {
+  return questionNo + 1 >= roundLength ? 'See my score' : 'Next question'
+}
+
+/**
+ * The right answer, as the line under a missed question names it:
+ * `{ letter, text }`, where `letter` is the badge the learner SAW on that
+ * row (display order, not stored order) and `text` is the option itself.
+ *
+ * Null when the question has no answer that resolves to an option
+ * (`correctIndexFor` gave -1): the card then says the pick was wrong and
+ * names nothing, rather than naming a row that is not the answer.
+ */
+export function rightAnswerFor(options, answerIndex, displayOrder) {
+  const list = Array.isArray(options) ? options : []
+  if (!Number.isInteger(answerIndex) || answerIndex < 0 || answerIndex >= list.length) return null
+  const slot = Array.isArray(displayOrder) ? displayOrder.indexOf(answerIndex) : answerIndex
+  return { letter: slot >= 0 ? optionLetter(slot) : '', text: String(list[answerIndex]) }
+}
+
+/**
  * Seeded display order for a question's options: a permutation of
  * [0..count-1], deterministic per seed.
  *
