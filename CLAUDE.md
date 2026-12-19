@@ -1365,6 +1365,20 @@ built: they would send notifications, a separate decision. Rules in
 `lib/studyTimetableCore.js` (`test:study-timetable`). Home's Study tools open
 it as "My timetable"; the Study Plan stays on My progress and Today's plan.
 
+**Z-Study Past papers (2026-12).** `/papers` (`PastPapersHub`) is the
+Z-Study mockup's "Past papers, shorter path": the papers show on the first
+screen, grouped by year (newest first), one row per subject ("3 papers · ECZ
+and PRISCA mock") that opens to its papers, each with its source tag and
+"50 questions · 90 min" or "Read only, quiz coming soon". Above the list:
+Carry on (the paper last opened on this device), one search box, a Year
+picker, a "Papers from" switch (All, ECZ, then each mock publisher) and the
+subject chips, with a "Saved" chip for papers bookmarked in the viewer. My
+attempts, the ECZ exam timetable (only for an account that can open
+`/timetable`) and Quiz by topic are quiet links at the foot. The list's rules
+are in `features/papers/lib/papersListCore.js` (`test:papers-list`). The
+mockup's leaderboard card and the per-paper "Best 68%" / "Question 12" pills
+are not built: the list reads no attempts.
+
 **Z-Study backgrounds (2026-12).** Settings > Background
 (`/settings/background`, `learnerSettings/pages/BackgroundPage.jsx`) offers
 Plain, School doodles, Maths and Zambia, the mockup's line drawings as SVG data
