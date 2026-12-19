@@ -1647,9 +1647,11 @@ a saved document, a link carrying its own context).
   `onHelp`) from 640px up, and a "How this works" button on Home at every
   width — on a phone the top-bar button cost the paper title a whole line on
   every view (measured at 320px), so it is hidden there. The guide is rendered
-  OUTSIDE `.studio-v2`, whose `button` reset strips the guide's own button
-  styles; the panel sits at z-index 90, above that studio's bottom dock (70)
-  and below its full-screen overlays (95+).
+  OUTSIDE `.studio-v2` (it was put there when that scope's `button` reset still
+  outranked the guide's own button styles; the reset has had no specificity
+  since 2026-12, see "one tab row on top" below); the panel sits at z-index 90,
+  above the website's phone dock (70), which now shows in this studio too, and
+  below the studio's full-screen overlays (95+).
 
 - **"Try an example" is RESOLVED from the syllabus data, never hard-coded**
   (`lessonPlanStudio/lib/lessonExample.js`). Class lists, subject keys and
@@ -1954,12 +1956,71 @@ rules hold it together:
   seconds before the trigger copies — the copy finds nothing and the URL stays
   broken.
 
+### The Assessment Paper Studio's chrome: one tab row on top, nothing on the bottom (2026-12)
+
+The studio had three view switches that each named the views differently (a
+segmented "Builder / Preview / Key / Spec" row in the builder, a chip row the
+preview and the spec table each drew again, and a floating bottom dock), and it
+hid the website's own phone dock to make room for its own. It now has one.
+
+- **`StudioTabs` (Build · Preview · Marking key · Spec table · Bank) is drawn
+  ONCE, by the page**, above whichever view is showing — never by a view. Home
+  has no tabs (no paper is open); it offers the bank as a button instead.
+  `StudioTopStack` wraps the document bar and the tabs in ONE sticky box and
+  publishes its measured height as `--sv-top-stack-h` on the `.studio-v2` root,
+  which the builder's toolbar pins itself under. One box rather than two sticky
+  bars because the document bar's height is not a constant on a phone (a long
+  title wraps). A new view must not draw view chips of its own.
+- **Nothing of the studio's sits on the bottom edge**, so it is no longer an
+  "immersive" route: `immersiveStudioRoutes.js` matches no path and the phone
+  dock (Home · Register · Library · Assessments · Calendar) stays. Add is a
+  button in the builder toolbar; AI stays under Tools. The phone header slides
+  away on scroll-down and returns on scroll-up, so `MobileHeader` publishes
+  `data-teacher-mobile-header` (`shown`/`hidden`) and `--teacher-mobile-header-h`
+  on `<html>`, and the stack pins at `--sv-stack-top`: below the header while it
+  shows, at 0 once it has gone. Do not pin a studio bar at a bare `top: 0`.
+- **"N to write" is not "N to fix"** (`lib/paperProgress.js`). The chip used to
+  count every blocking issue, so a template of fifteen blank questions opened
+  on "95 to fix". A question with nothing in it (`isQuestionBlank`) is one
+  question to WRITE; only issues on started questions, and paper-level ones,
+  are to FIX. **Wording only: it gates nothing.** Save and every export still
+  read `computePaperHealth` and the export-readiness gate, where a blank
+  question blocks exactly as before.
+- **A paper grows by "Add another question"** under the last block
+  (`lib/nextQuestion.js`): the same shape as the question before it, in the
+  same section; after a structured type (diagram, matching, word bank) the
+  block picker opens instead. It appends even on the untouched starter paper,
+  where `insertSectionAfter` would REPLACE the lone blank.
+- **The `<button>` reset is `:where(.studio-v2 button)`, with no specificity.**
+  As `.studio-v2 button` it outranked every single-class rule, so the shared
+  `ActionMenu` and `ConfirmDialog`, the preview's zoom buttons and every
+  utility-classed button (the Question Bank's, the bank nudge's) rendered as
+  bare text inside the studio. A shared component now keeps its own styles
+  there; do not re-add an element-level reset under `.studio-v2`.
+- **A preview sheet is the page; `.sv-paper` inside it is not a second one.**
+  `paperPages.css` hands the `.sv-paper` box (720px cap, 56/64px padding, its
+  own shadow and 13.5px type) back to the mm-sized sheet, which already carries
+  the document's margins and typography. The breaks are measured from the
+  PRINT renderer, so a narrower, smaller-typed body filled each sheet
+  differently from the paper it claimed to show.
+- Smaller: `.sv-row-2` (Page setup) finally has a rule, so its pairs sit side by
+  side; the block picker is small tiles, two per row at every width (the hint is
+  the tooltip and stays in the markup for screen readers); the option "+ img"
+  menu is left-aligned so it opens into the screen; the save badge's time is on
+  a 24-hour clock; delete dialogs point at the Undo button, not Ctrl+Z.
+
+Tests: `test:assessment-studio-chrome` (the CSS, as text — jsdom applies no
+cascade), `test:immersive-routes`, `test:paper-progress`, `test:next-question`,
+`StudioTabs.spec.jsx`, `AssessmentBuilderView.spec.jsx`, and the tabs arm of
+`AssessmentStudio.spec.jsx`.
+
 ### The Question Bank is a view of the Assessment Paper Studio, not a page
 
 There is no `/teacher/question-bank` page any more (2026-08). A bank you could
 search but not insert from made teachers copy questions out of it by hand, so it
 moved to where papers are built: a **view inside the studio** (`?view=bank`, the
-"Bank" entry on the studio dock) and a **drawer/bottom sheet** over the builder.
+"Bank" tab of the studio's view tabs, and a "Question bank" button on its Home)
+and a **drawer/bottom sheet** over the builder.
 The old route is a redirect that carries its whole query string across, and
 `bankFiltersFromParams`/`bankFiltersToParams` (`questionBankDeepLink.js`,
 `test:question-bank-deep-link`) make "the filters were preserved" checkable

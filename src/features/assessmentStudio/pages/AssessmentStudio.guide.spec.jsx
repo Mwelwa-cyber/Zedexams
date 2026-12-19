@@ -87,7 +87,6 @@ vi.mock('../components/AssessmentSlideOvers', () => ({
 // it is a stub that surfaces the same prop.
 vi.mock('../components/AssessmentBars', () => ({
   TopBar: ({ onHelp }) => <button type="button" onClick={onHelp}>stub-help</button>,
-  BottomBar: () => null,
 }))
 vi.mock('../components/QuestionBankPanel', () => ({ default: () => null }))
 vi.mock('../components/CreatePaperModal', () => ({

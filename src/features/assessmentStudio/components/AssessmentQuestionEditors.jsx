@@ -147,6 +147,10 @@ function McqOptionRow({ optIndex, option, media, isCorrect, onChangeOption, onSe
             label="+ img"
             ariaLabel={`Add a picture to option ${SECTION_LETTERS[optIndex]}`}
             buttonClassName="sv-opt-img-btn"
+            // This button sits at the LEFT of the option row. The menu's
+            // default (right-aligned) opens leftwards from it, which on a
+            // phone ran the 200px menu off the left edge of the screen.
+            align="left"
             items={[
               { label: 'Upload a picture', onSelect: () => fileRef.current?.click() },
               onPickFromBank ? { label: 'Picture bank / AI picture', onSelect: () => onPickFromBank(optIndex) } : null,
