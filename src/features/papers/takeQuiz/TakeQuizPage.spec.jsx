@@ -29,8 +29,7 @@ vi.mock('../../questionReports', () => ({ ReportMistakeButton: () => null }))
 let mockDash
 vi.mock('../../learnerHome', () => ({
   useLearnerDashboard: () => mockDash,
-  subjectPictureUrl: () => null,
-  SUBJECT_PICTURES: {},
+  subjectPictureForSlug: () => null,
 }))
 
 import TakeQuizPage from './TakeQuizPage'

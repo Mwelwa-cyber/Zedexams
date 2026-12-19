@@ -16,7 +16,7 @@
  *
  * Pure: no React, no Firebase, no DOM. `test:take-quiz` runs it under node.
  */
-import { MIN_FREE_FOR_TOPIC_QUIZ, subjectSlug, topicKey, usableQuestionCount, gradeKey } from '../../../shared/utils/topicQuizLinks.js'
+import { MIN_FREE_FOR_TOPIC_QUIZ, subjectSlug, topicKey, topicScore, subjectsForGrade, usableQuestionCount } from '../../../shared/utils/topicQuizLinks.js'
 
 /** The mockup's three lengths. */
 export const QUESTION_COUNTS = Object.freeze([5, 10, 20])
@@ -30,37 +30,10 @@ export function minutesFor(count) {
   return Math.max(1, Math.round(n * 1.2))
 }
 
-/** The subjects a grade has topic quizzes for, as the catalog lists them. */
-export function subjectsForGrade(catalog, grade) {
-  const g = gradeKey(grade)
-  const row = (catalog?.grades || []).find((r) => gradeKey(r?.grade) === g)
-  return (row?.subjects || []).filter((s) => s && s.slug && Array.isArray(s.topics) && s.topics.length)
-}
-
-/**
- * The learner's quiz score on one catalog topic, or null when they have not
- * answered a question on it.
- *
- * `scores` are per-topic totals from their quiz results
- * ({ subject, subjectLabel, topic, correct, total }). A result names its
- * subject by id ("science") or by name ("Integrated Science"); either may
- * match the catalog's slug. The topic must match the catalog's key exactly,
- * the same rule `findTopicQuiz` uses, so a near-miss name never borrows
- * another topic's score.
- */
-export function topicScore(scores, { slug, key } = {}) {
-  if (!slug || !key) return null
-  let correct = 0
-  let total = 0
-  for (const s of Array.isArray(scores) ? scores : []) {
-    if (!s || topicKey(s.topic) !== key) continue
-    const slugs = [subjectSlug(s.subject), subjectSlug(s.subjectLabel)]
-    if (!slugs.includes(slug)) continue
-    correct += Number(s.correct) || 0
-    total += Number(s.total) || 0
-  }
-  return total > 0 ? Math.round((correct / total) * 100) : null
-}
+// A grade's subjects and the learner's score on one catalog topic live
+// beside the other topic-key rules, because study goals
+// (features/learnerProgress) read them too.
+export { topicScore, subjectsForGrade }
 
 /**
  * The topic rows for step 2.

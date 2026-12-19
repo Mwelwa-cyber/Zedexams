@@ -40,7 +40,7 @@ import LearnerBackButton from '../../../shared/components/LearnerBackButton'
 import QuizReaction from '../../../shared/components/quizReaction/QuizReaction'
 import { useGoUp } from '../../../shared/hooks/useGoBack.js'
 import { capture } from '../../../utils/analytics'
-import { useLearnerDashboard, subjectPictureUrl, SUBJECT_PICTURES } from '../../learnerHome'
+import { useLearnerDashboard, subjectPictureForSlug } from '../../learnerHome'
 import { ReportMistakeButton } from '../../questionReports'
 import QuestionCard from '../quiz/components/QuestionCard'
 import { correctIndexOf, optionLetter, optionText, questionText } from '../quiz/lib/answerKey'
@@ -62,24 +62,13 @@ const TEXT_SIZES = [
   { label: 'Largest', scale: 1.4 },
 ]
 
-/** The subject's picture: the catalog's slug is the picture's name, or its curriculum id. */
-function pictureFor(slug) {
-  if (!slug) return null
-  if (SUBJECT_PICTURES[slug]) return subjectPictureUrl(slug)
-  const id = Object.keys(SUBJECT_PICTURES).find((k) => {
-    const stem = SUBJECT_PICTURES[k]
-    return stem === slug || slug.startsWith(`${stem}-`)
-  })
-  return id ? subjectPictureUrl(id) : null
-}
-
 function firstName(profile) {
   const name = typeof profile?.displayName === 'string' ? profile.displayName.trim() : ''
   return name ? name.split(/\s+/)[0] : ''
 }
 
 function SubjectTile({ subject, on, onPick }) {
-  const pic = pictureFor(subject.slug)
+  const pic = subjectPictureForSlug(subject.slug)
   return (
     <button type="button" className={`zs-tq-subject ${on ? 'is-on' : ''}`} aria-pressed={on} onClick={onPick}>
       {pic
