@@ -386,3 +386,66 @@ describe('PaperBlocks — header designs', () => {
     expect(off.container.querySelector('img')).toBeNull()
   })
 })
+
+// Cover pages (utils/paperCoverDesign.js): a full first sheet in place of the
+// header, the learner fields and the instructions, drawn from the same tree the
+// print window writes.
+describe('PaperBlocks — cover pages', () => {
+  afterEach(cleanup)
+
+  const paper = {
+    schoolName: 'Kabulonga Primary', motto: 'Learn and serve', subject: 'Integrated Science', grade: '4',
+    assessmentType: 'end_of_term', term: '1', year: 2026, duration: 60, showClassField: true,
+    coverInstructions: 'Answer all the questions.\nUse a pen.',
+    firstPage: { kind: 'cover', cover: 'classic' },
+  }
+  const questions = [{ id: 'q1', order: 1, type: 'short_answer', marks: 5, text: 'Name a planet.' }]
+  const renderPaper = (extra = {}, mode = 'paper') => {
+    const blocks = buildAssessmentDocument({ ...paper, ...extra }, questions, { mode }).blocks
+    return { blocks, ...render(<>{blocks.map((block, i) => <PaperBlock key={i} block={block} />)}</>) }
+  }
+
+  it('draws the cover first, in place of the header, the name lines and the instructions box', () => {
+    const { blocks, container } = renderPaper()
+    expect(blocks[0].kind).toBe('cover')
+    const cover = container.querySelector('.pcv.pcv-d-classic')
+    expect(cover).toBeTruthy()
+    expect(cover.querySelector('.pcv-school')).toHaveTextContent('KABULONGA PRIMARY')
+    expect(cover.querySelector('.pcv-level')).toHaveTextContent('GRADE 4')
+    expect(cover.querySelectorAll('.pcv-instr-item')).toHaveLength(2)
+    expect(container.querySelector('.sv-paper-banner')).toBeNull()
+    expect(container.querySelector('.sv-paper-name-row')).toBeNull()
+    expect(container.querySelector('.sv-paper-instr-box')).toBeNull()
+    // The cover fills its sheet: the layout gives it a height just under the page's.
+    expect(cover.style.minHeight).toMatch(/^\d+mm$/)
+    // …and the stylesheet that puts the page break after it travels with it.
+    expect(container.querySelector('style').textContent).toContain('break-after: page')
+  })
+
+  it('draws the same facts, name lines and instructions the print window writes', () => {
+    const { container } = renderPaper()
+    const printed = buildPrintableHtml(paper, questions, 'paper')
+    expect(printed).toContain(container.querySelector('.pcv-instr').outerHTML)
+    expect(printed).toContain(container.querySelector('.pcv-facts').outerHTML)
+    // Name on its own row, then Class and Date sharing the next.
+    const labels = [...container.querySelectorAll('.pcv-names .pcv-f-label')]
+    expect(labels.map((el) => el.textContent)).toEqual(['Name:', 'Class:', 'Date:'])
+    expect(container.querySelectorAll('.pcv-names .pcv-name-row')).toHaveLength(2)
+    for (const label of labels) expect(printed).toContain(label.outerHTML)
+  })
+
+  it('draws each of the five covers', () => {
+    for (const cover of ['classic', 'framed', 'bold', 'banner', 'sidebar']) {
+      const { container } = renderPaper({ firstPage: { kind: 'cover', cover } })
+      expect(container.querySelector(`.pcv.pcv-d-${cover} .pcv-school`)).toHaveTextContent('KABULONGA PRIMARY')
+      cleanup()
+    }
+  })
+
+  it('keeps the ordinary header on the marking key', () => {
+    const { blocks, container } = renderPaper({}, 'scheme')
+    expect(blocks[0].kind).toBe('header')
+    expect(container.querySelector('.pcv')).toBeNull()
+    expect(container.querySelector('.sv-paper-banner')).toBeTruthy()
+  })
+})

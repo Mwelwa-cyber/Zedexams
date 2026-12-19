@@ -2089,7 +2089,7 @@ in `src/utils/paperHeaderDesign.js`, which is pure and import-free.
   the spec table and the answer sheet read (§9, "one value, not four
   derivations"). The chooser shows them and points at the paper details.
 - **The chooser** is `components/HeaderDesignSlide.jsx`, opened from the paper
-  details form ("Change header design"). It edits a DRAFT of seven form fields
+  details form ("Change first page"). It edits a DRAFT of nine form fields
   and returns them in one `onApply`; closing it any other way changes nothing.
   Its thumbnails are the real header blocks drawn by `PaperBlock` on a scaled
   sheet, not pictures. Its own styles are `styles/headerDesign.css`. The badge
@@ -2101,6 +2101,55 @@ Tests: `test:paper-header-design`, the header-design arms of
 `test:assessment-layout`, `test:assessment-pdf` and `test:assessment-docx`,
 `PaperBlocks.spec.jsx`, `HeaderDesignSlide.spec.jsx` and
 `AssessmentBlocks.spec.jsx`.
+
+### Cover pages: one `cover` block, and the page break is its own (2026-12)
+
+A paper's first page is its header (above) or a **cover page**: the school, the
+test, the name lines and the instructions on a sheet of their own, with the
+questions starting on page 2. Five covers, A to E, in
+`src/utils/paperCoverDesign.js` (pure; imports only `paperHeaderDesign.js`).
+
+- **Opt-in, and never on the marking key.** Saved as
+  `firstPage: {kind: 'header' | 'cover', cover}` beside `headerStyle`; a paper
+  with none is "header" and lays out exactly as before. `resolveCoverDesign`
+  returns `null` in `scheme` mode whatever the paper asked for.
+- **One block replaces three.** A paper with a cover gets ONE `cover` block
+  where `header`, `learnerFields` and `instructions` would have been
+  (`buildPaperCoverBlock`, built last and put first so it can read the sections
+  and the question count off the blocks behind it — `paperCoverFacts`). Anything
+  that looked for the `header` block must now fall back to the cover:
+  `assessmentAnswerSheet.js` does, and `paperRenderersSync.test.js` lays the
+  sync paper out both ways because no single paper emits every kind any more.
+- **The same tree-and-one-stylesheet rule as the header designs**
+  (`buildCoverTree`, `COVER_DESIGN_CSS`, drawn by `PaperCoverBlock` and by the
+  print window's `case 'cover'`). Word has its own layout (`renderCover`), which
+  ends in a `PageBreak` and does not push the instructions to the foot of the
+  sheet.
+- **The page break belongs to the cover.** Its root carries
+  `break-after: page` — which the printer AND the pagination measurement read —
+  so there is no separate `pagebreak` block to forget. It gets a `min-height`
+  from the layout tokens (content height less 6mm) so it fills its sheet; never
+  a `height`, and never `break-inside: avoid`, because a cover with long
+  instructions must spill onto a second sheet rather than jump off the first and
+  leave page 1 blank. `test:paper-cover-design` holds both.
+- **Instructions are the paper's own General instructions, one per line**,
+  numbered by the cover (a number or bullet the teacher typed is dropped). They
+  are split BEFORE whitespace is collapsed (`instructionTextWithLines`). A cover
+  with no instructions prints no instructions box. The only fixed wording is a
+  "do not turn this page" line on covers A and E.
+- **Cover E borrows a layout, nothing else.** It follows the shape of a national
+  examination's front page; it must never print a council's name, crest,
+  copyright line, paper code, serial number or barcode, and the test pins that.
+- The line colour and the badge switch are the header's (`headerStyle.accent`,
+  `showBadge`) and apply to covers too; the title position does not.
+- **The chooser is the same slide** (`HeaderDesignSlide`, now "First page"): a
+  "Header only / Cover page" switch, then the designs for that kind. Switching
+  back to "Header only" keeps the remembered cover.
+
+Tests: `test:paper-cover-design`, the cover arms of `test:assessment-layout`,
+`test:assessment-pdf`, `test:assessment-docx`, `test:assessment-answer-sheet`
+and `test:paper-renderers-sync`, `PaperBlocks.spec.jsx`,
+`HeaderDesignSlide.spec.jsx` and `AssessmentBlocks.spec.jsx`.
 
 ### The Question Bank is a view of the Assessment Paper Studio, not a page
 

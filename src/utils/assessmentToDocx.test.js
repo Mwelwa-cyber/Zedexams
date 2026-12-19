@@ -827,6 +827,67 @@ console.log('\nHeader designs (paperHeaderDesign.js) — the current header is u
   }
 }
 
+console.log('\nCover pages (paperCoverDesign.js) — a full first sheet in Word, then a page break')
+{
+  const paper = {
+    schoolName: 'Kabulonga Primary', motto: 'Learn and serve', subject: 'Integrated Science', grade: '4',
+    assessmentType: 'end_of_term', term: '1', year: 2026, duration: 60,
+    showNameField: true, showDateField: true, showClassField: true, showMarksField: true,
+    coverInstructions: 'Answer all the questions.\nUse a pen.',
+    parts: [{ id: 'pA', order: 0, title: 'Section A' }],
+  }
+  const qs = [{ id: 'q1', order: 1, partId: 'pA', type: 'short_answer', text: 'Name a planet.', marks: 5 }]
+  const pack = async (extra = {}, mode = 'paper') => {
+    const built = await buildDocxDocument({ ...paper, ...extra }, qs, { mode })
+    const files = unzipSync(new Uint8Array(await Packer.toBuffer(built)))
+    const header = Object.keys(files)
+      .filter((k) => /word\/header\d+\.xml$/.test(k))
+      .map((k) => strFromU8(files[k]))
+      .join('\n')
+    return { header, body: strFromU8(files['word/document.xml']), media: Object.keys(files).filter((k) => k.startsWith('word/media/')) }
+  }
+  const PAGE_BREAK = '<w:br w:type="page"/>'
+
+  const plain = await pack()
+  const headerOnly = await pack({ firstPage: { kind: 'header', cover: 'bold' } })
+  assert(headerOnly.header === plain.header && headerOnly.body === plain.body, 'first page "header" packs exactly what no choice packs')
+  assert(!plain.body.includes(PAGE_BREAK), 'a paper with no cover and no page breaks has none in Word')
+
+  for (const cover of ['classic', 'framed', 'bold', 'banner', 'sidebar']) {
+    const out = await pack({ firstPage: { kind: 'cover', cover } })
+    assert(out.body.includes('KABULONGA PRIMARY') && !out.header.includes('KABULONGA PRIMARY'),
+      `${cover}: the school name is on the cover, in the body, not in a Word header`)
+    assert(/INTEGRATED SCIENCE|Integrated Science/.test(out.body) && out.body.includes('END OF TERM 1 TEST'), `${cover}: subject and test line`)
+    assert(out.body.includes('Answer all the questions.') && out.body.includes('Use a pen.'), `${cover}: the paper\'s own instructions`)
+    assert((out.body.match(/<w:br w:type="page"\/>/g) || []).length === 1, `${cover}: one page break, after the cover`)
+    assert(out.body.indexOf(PAGE_BREAK) < out.body.indexOf('Name a planet.'), `${cover}: the questions start after the break`)
+    assert(!out.body.includes('TOTAL MARKS: _________'), `${cover}: the standard marks line is not printed as well`)
+  }
+
+  const bold = await pack({ firstPage: { kind: 'cover', cover: 'bold' } })
+  assert(bold.body.includes('FOR THE TEACHER') && bold.body.includes('Section A') && bold.body.includes('/ 5'), 'C: the teacher\'s marks table has the section and the total')
+  const banner = await pack({ firstPage: { kind: 'cover', cover: 'banner' } })
+  assert(banner.body.includes('SCORE') && banner.body.includes('TOTAL MARKS'), 'D: the three boxes for time, total marks and score')
+  const sidebar = await pack({ firstPage: { kind: 'cover', cover: 'sidebar' }, headerStyle: { accent: 'navy' } })
+  assert(sidebar.body.includes('This paper has 1 question.') && sidebar.body.includes('w:color="1F3A5F"'), 'E: the question count, and lines in the chosen colour')
+
+  // The marking key keeps the ordinary Word header and gets no cover.
+  const scheme = await pack({ firstPage: { kind: 'cover', cover: 'classic' } }, 'scheme')
+  assert(scheme.header.includes('KABULONGA PRIMARY') && !scheme.body.includes(PAGE_BREAK), 'the marking key keeps its header and has no cover page')
+
+  clearImageBytesCache()
+  globalThis.fetch = async () => ({ ok: true, arrayBuffer: async () => PNG_1x1.buffer.slice(0) })
+  try {
+    const withBadge = await pack({ schoolLogoUrl: 'https://example.com/logo.png', firstPage: { kind: 'cover', cover: 'banner' } })
+    assert(withBadge.media.length > 0 && withBadge.body.includes('blip'), 'a cover embeds the school badge in the body')
+    const off = await pack({ schoolLogoUrl: 'https://example.com/logo.png', firstPage: { kind: 'cover', cover: 'banner' }, headerStyle: { showBadge: false } })
+    assert(off.media.length === 0, 'showBadge: false leaves the badge off the cover')
+  } finally {
+    globalThis.fetch = realFetch
+    clearImageBytesCache()
+  }
+}
+
 if (failures > 0) {
   console.error(`\n${failures} assertion(s) failed.`)
   process.exit(1)

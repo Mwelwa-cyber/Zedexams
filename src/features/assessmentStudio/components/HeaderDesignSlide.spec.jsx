@@ -1,5 +1,5 @@
 /**
- * The header design chooser and its Edit header step.
+ * The first-page chooser — header designs and cover pages — and its Edit step.
  *
  * What matters here is the contract with the page: the slide works on a draft,
  * hands back exactly the fields it owns in ONE onApply, and changes nothing
@@ -21,9 +21,15 @@ const form = {
   headerTitleAlign: 'auto',
   headerAccent: 'black',
   headerShowBadge: true,
+  firstPageKind: 'header',
+  coverDesign: 'classic',
   // A field the slide does not own — it must never come back in onApply.
   subject: 'Integrated Science',
 }
+const questions = [
+  { id: 'q1', order: 1, type: 'mcq', text: 'Pick one.', options: ['a', 'b', 'c', 'd'], correctAnswer: 0, marks: 1 },
+  { id: 'q2', order: 2, type: 'short_answer', text: 'Name a planet.', marks: 4 },
+]
 const assessment = {
   schoolName: 'Kabulonga Primary', subject: 'Integrated Science', grade: '4',
   assessmentType: 'end_of_term', term: '1', year: 2026, duration: 60,
@@ -38,6 +44,7 @@ function renderSlide(props = {}) {
         open
         form={form}
         assessment={assessment}
+        questions={questions}
         totalMarks={20}
         onApply={onApply}
         onClose={onClose}
@@ -89,6 +96,8 @@ describe('HeaderDesignSlide — choosing a design', () => {
     fireEvent.click(screen.getByRole('button', { name: /Use this design/ }))
     expect(onApply).toHaveBeenCalledTimes(1)
     expect(onApply).toHaveBeenCalledWith({
+      firstPageKind: 'header',
+      coverDesign: 'classic',
       headerDesign: 'badge',
       headerTitleAlign: 'auto',
       headerAccent: 'black',
@@ -155,6 +164,8 @@ describe('HeaderDesignSlide — Edit header', () => {
 
     fireEvent.click(screen.getByRole('button', { name: /Save header/ }))
     expect(onApply).toHaveBeenCalledWith({
+      firstPageKind: 'header',
+      coverDesign: 'classic',
       headerDesign: 'classic',
       headerTitleAlign: 'left',
       headerAccent: 'navy',
@@ -205,5 +216,82 @@ describe('HeaderDesignSlide — Edit header', () => {
     expect(radio(/B · Badge on the left/)).toBeChecked()
     openEdit()
     expect(screen.getByLabelText('School name')).toHaveValue('Chelstone School')
+  })
+})
+
+describe('HeaderDesignSlide — cover pages', () => {
+  afterEach(cleanup)
+
+  const chooseCoverPage = () => fireEvent.click(screen.getByRole('button', { name: 'Cover page' }))
+
+  it('opens on "Header only" for a paper that has never had a cover', () => {
+    renderSlide()
+    expect(screen.getByRole('button', { name: 'Header only' })).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.getByRole('button', { name: 'Cover page' })).toHaveAttribute('aria-pressed', 'false')
+    expect(screen.getByRole('radiogroup', { name: 'Header design' })).toBeInTheDocument()
+    expect(screen.queryByRole('radiogroup', { name: 'Cover page design' })).toBeNull()
+  })
+
+  it('offers covers A to E, each drawn from the real cover with this paper\'s details', () => {
+    const { container } = renderSlide()
+    chooseCoverPage()
+    expect(screen.queryByRole('radiogroup', { name: 'Header design' })).toBeNull()
+    expect(screen.getAllByRole('radio')).toHaveLength(5)
+    expect(radio(/Cover A · Classic centred/)).toBeChecked()
+    for (const name of [/Cover B · Framed/, /Cover C · Bold subject/, /Cover D · Badge banner/, /Cover E · Side bar/]) {
+      expect(radio(name)).not.toBeChecked()
+    }
+    const thumbs = container.querySelectorAll('.sv-hd-thumb')
+    expect(thumbs).toHaveLength(5)
+    expect(thumbs[0].querySelector('.pcv-d-classic .pcv-school')).toHaveTextContent('KABULONGA PRIMARY')
+    expect(thumbs[2].querySelector('.pcv-d-bold .pcv-mark-total')).toHaveTextContent('/ 20')
+    // Cover E counts the paper's own questions.
+    expect(thumbs[4].querySelector('.pcv-d-sidebar .pcv-foot')).toHaveTextContent('This paper has 2 questions.')
+  })
+
+  it('hands back the cover, and leaves the header design as it was', () => {
+    const { onApply } = renderSlide()
+    chooseCoverPage()
+    fireEvent.click(radio(/Cover C · Bold subject/))
+    fireEvent.click(screen.getByRole('button', { name: /Use this design/ }))
+    expect(onApply).toHaveBeenCalledWith(expect.objectContaining({
+      firstPageKind: 'cover',
+      coverDesign: 'bold',
+      headerDesign: 'current',
+    }))
+  })
+
+  it('opens on the cover a paper already has', () => {
+    renderSlide({ form: { ...form, firstPageKind: 'cover', coverDesign: 'banner' } })
+    expect(screen.getByRole('button', { name: 'Cover page' })).toHaveAttribute('aria-pressed', 'true')
+    expect(radio(/Cover D · Badge banner/)).toBeChecked()
+  })
+
+  it('edits a cover: the line colour and the wording, but no title position', () => {
+    const { onApply, container } = renderSlide()
+    chooseCoverPage()
+    fireEvent.click(radio(/Cover B · Framed/))
+    fireEvent.click(screen.getByRole('button', { name: /Edit cover/ }))
+    expect(screen.getByRole('heading', { name: /Edit cover/ })).toHaveTextContent('Cover B · Framed')
+    expect(screen.queryByRole('group', { name: 'Title position' })).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Line colour: Maroon' }))
+    fireEvent.change(screen.getByLabelText('School name'), { target: { value: 'Chelstone School' } })
+    expect(container.querySelector('.sv-hd-preview .pcv-d-framed .pcv-school')).toHaveTextContent('CHELSTONE SCHOOL')
+    fireEvent.click(screen.getByRole('button', { name: /Save cover/ }))
+    expect(onApply).toHaveBeenCalledWith(expect.objectContaining({
+      firstPageKind: 'cover',
+      coverDesign: 'framed',
+      headerAccent: 'maroon',
+      schoolName: 'Chelstone School',
+    }))
+  })
+
+  it('switching back to "Header only" keeps the cover choice for next time', () => {
+    const { onApply } = renderSlide()
+    chooseCoverPage()
+    fireEvent.click(radio(/Cover E · Side bar/))
+    fireEvent.click(screen.getByRole('button', { name: 'Header only' }))
+    fireEvent.click(screen.getByRole('button', { name: /Use this design/ }))
+    expect(onApply).toHaveBeenCalledWith(expect.objectContaining({ firstPageKind: 'header', coverDesign: 'sidebar' }))
   })
 })

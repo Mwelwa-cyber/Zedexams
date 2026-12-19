@@ -23,6 +23,7 @@ import { DEFAULT_ANSWER_LINES } from '../../utils/assessmentPaperLayout'
 import {
   HEADER_DESIGN_CSS, buildHeaderDesignTree, buildLearnerFieldsDesignTree, designDrawsLearnerFields,
 } from '../../utils/paperHeaderDesign'
+import { COVER_DESIGN_CSS, buildCoverTree } from '../../utils/paperCoverDesign'
 import '../../shared/styles/assessmentStudio.css'
 
 const SECTION_LETTERS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('')
@@ -98,6 +99,7 @@ export function PaperDocument({ blocks = [], className = '' }) {
 export function PaperBlock({ block }) {
   switch (block.kind) {
     case 'header': return <PaperHeaderBlock block={block} />
+    case 'cover': return <PaperCoverBlock block={block} />
     case 'learnerFields': return <PaperLearnerFieldsBlock block={block} />
     case 'instructions': return <PaperInstructionsBlock block={block} />
     case 'sectionHeader': return <PaperSectionHead block={block} />
@@ -142,6 +144,18 @@ export function PaperBlock({ block }) {
  * stylesheet, so the preview and the printed page cannot drift apart. The
  * stylesheet travels with the block that needs it rather than living in
  * assessmentStudio.css, which keeps it one string for both renderers. */
+// A tree's style keys are written as CSS writes them ("min-height"), because
+// the print window puts them straight into a style attribute. React wants
+// camelCase for everything except custom properties, which keep their dashes.
+function designNodeStyle(style) {
+  if (!style) return undefined
+  const out = {}
+  for (const [key, value] of Object.entries(style)) {
+    out[key.startsWith('--') ? key : key.replace(/-([a-z])/g, (_, c) => c.toUpperCase())] = value
+  }
+  return out
+}
+
 function renderDesignNode(node, key) {
   if (!node) return null
   if (node.tag === 'img') {
@@ -157,7 +171,7 @@ function renderDesignNode(node, key) {
   }
   const Tag = node.tag === 'span' ? 'span' : 'div'
   return (
-    <Tag key={key} className={node.cls} style={node.style}>
+    <Tag key={key} className={node.cls} style={designNodeStyle(node.style)}>
       {node.text != null
         ? node.text
         : (node.children || []).map((child, i) => renderDesignNode(child, i))}
@@ -165,13 +179,20 @@ function renderDesignNode(node, key) {
   )
 }
 
-function PaperDesignTree({ tree }) {
+function PaperDesignTree({ tree, css = HEADER_DESIGN_CSS }) {
   return (
     <>
-      <style>{HEADER_DESIGN_CSS}</style>
+      <style>{css}</style>
       {renderDesignNode(tree)}
     </>
   )
+}
+
+/* A cover page (utils/paperCoverDesign.js): the whole first sheet, drawn from
+ * the same tree and stylesheet the print window uses. */
+function PaperCoverBlock({ block }) {
+  const tree = buildCoverTree(block)
+  return tree ? <PaperDesignTree tree={tree} css={COVER_DESIGN_CSS} /> : null
 }
 
 function PaperHeaderBlock({ block }) {
