@@ -94,19 +94,52 @@ async function mayRank(db, uid) {
   }
 }
 
+/**
+ * The account check and the profile read, side by side.
+ *
+ * Both callables are reached from Zambia, run in us-central1 and read
+ * Firestore in africa-south1, so every read the handler waits on is a trip
+ * across the ocean and back (a quarter of a second or more). Done one after
+ * the other they were most of what a learner sat through. The profile read
+ * STARTS alongside the account check, but nothing is used until that check
+ * has passed — a suspended or unverified caller still gets the guard's
+ * refusal, and the read it started is simply thrown away.
+ */
+async function verifiedLearner(request, db) {
+  const uid = request.auth?.uid ? String(request.auth.uid) : "";
+  const profile = uid ? resolveLearnerGrade(db, uid) : null;
+  // The guard's refusal must be what the caller sees, so a failed profile
+  // read is held until after it rather than surfacing as unhandled.
+  if (profile) profile.catch(() => {});
+  const verifiedUid = await assertVerifiedAuth(request);
+  const {grade, user} = await profile;
+  return {uid: verifiedUid, grade, user};
+}
+
 // ── §1  getTodaysQuiz — the one read path ────────────────────────────
 
 exports.getTodaysQuizHandler = async (request) => {
-  const uid = await assertVerifiedAuth(request);
   const db = getFirestore();
   const date = svc.today();
-  const {grade} = await resolveLearnerGrade(db, uid);
+  const callerUid = request.auth?.uid ? String(request.auth.uid) : "";
 
   // `alreadyPlayed` rides along so the client can render the "already
   // played" card without a second round trip — the card is on Home, which
   // is the most latency-sensitive screen in the product.
-  const attemptSnap = await db.collection(svc.ATTEMPTS)
-      .doc(svc.attemptDocId(uid, date)).get();
+  //
+  // The attempt and the leaderboard consent depend only on WHO is asking,
+  // not on the grade, so they are read at the same time as the profile
+  // rather than after it. Nothing from them is used until the account check
+  // inside verifiedLearner has passed.
+  const attemptRead = callerUid
+    ? db.collection(svc.ATTEMPTS).doc(svc.attemptDocId(callerUid, date)).get()
+    : null;
+  if (attemptRead) attemptRead.catch(() => {});
+  // mayRank never throws (it fails closed to false), so it needs no catch.
+  const rankRead = callerUid ? mayRank(db, callerUid) : Promise.resolve(false);
+
+  const {uid, grade} = await verifiedLearner(request, db);
+  const attemptSnap = await attemptRead;
   const attempt = attemptSnap.exists ? attemptSnap.data() : null;
 
   // LAZY SELF-HEAL. If the cron died, the first learner to open the app
@@ -159,7 +192,9 @@ exports.getTodaysQuizHandler = async (request) => {
     voidedQuestionIds: doc.voidedQuestionIds || [],
     alreadyPlayed: Boolean(attempt),
     result: attempt ? publicResult(attempt) : null,
-    canRank: await mayRank(db, uid),
+    // Read at the top beside the profile (see above) — same gate, same
+    // fail-closed answer, one fewer trip.
+    canRank: await rankRead,
   };
 };
 
@@ -213,10 +248,9 @@ function publicResult(attempt) {
  * absence is what a later refactor quietly reintroduces.
  */
 exports.answerDailyQuizQuestionHandler = async (request) => {
-  const uid = await assertVerifiedAuth(request);
   const db = getFirestore();
   const date = svc.today();
-  const {grade, user} = await resolveLearnerGrade(db, uid);
+  const {uid, grade, user} = await verifiedLearner(request, db);
 
   const questionId = String(request.data?.questionId || "");
   if (!questionId) throw new HttpsError("invalid-argument", "questionId is required.");
@@ -239,15 +273,13 @@ exports.answerDailyQuizQuestionHandler = async (request) => {
     throw new HttpsError("invalid-argument", "That question is not in today's quiz.");
   }
 
-  // The key and the learner-safe pool together: the key marks the answer,
-  // the pool supplies the subject stored on the row (the weakest-subject
-  // lookup behind the practice fallback reads it back).
-  const [key, pool] = await Promise.all([
-    svc.loadAnswerKey(db, questionIds),
-    svc.loadLearnerQuestions(db, questionIds),
-  ]);
+  // The key marks the answer and also carries the subject stored on the row
+  // (the weakest-subject lookup behind the practice fallback reads it back).
+  // It used to be read twice — once as the key, once as the learner-safe
+  // set just for the subject — which doubled the reads behind every tap.
+  const key = await svc.loadAnswerKey(db, questionIds);
   const entry = key.get(questionId);
-  const subject = pool.find((q) => q.id === questionId)?.subject || "";
+  const subject = entry?.subject || "";
 
   const attemptRef = db.collection(svc.ATTEMPTS).doc(svc.attemptDocId(uid, date));
   const outcome = await db.runTransaction(async (tx) => {
@@ -256,7 +288,10 @@ exports.answerDailyQuizQuestionHandler = async (request) => {
     // and committed after the void's re-credit sweep had already passed this
     // attempt — the learner then kept a wrong mark on a removed question.
     // Reading the quiz doc here serialises the two.
-    const liveQuiz = await tx.get(quizRef);
+    //
+    // The quiz and the attempt are read together: still both inside the
+    // transaction, but in one trip rather than two.
+    const [liveQuiz, snap] = await Promise.all([tx.get(quizRef), tx.get(attemptRef)]);
     const voided = new Set(((liveQuiz.exists ? liveQuiz.data() : quiz).voidedQuestionIds || []).map(String));
     const isVoid = voided.has(questionId);
     // A question whose bank row has gone missing is credited rather than marked
@@ -264,7 +299,6 @@ exports.answerDailyQuizQuestionHandler = async (request) => {
     // prove what the right answer was.
     const correct = isVoid || !entry ? true : choiceEquals(chosen, entry.correctAnswer);
 
-    const snap = await tx.get(attemptRef);
     const existing = snap.exists ? snap.data() : null;
     const rows = existing?.perQuestion ? [...existing.perQuestion] : [];
 
@@ -336,7 +370,12 @@ exports.answerDailyQuizQuestionHandler = async (request) => {
   if (outcome.finalised) {
     ranked = await mayRank(db, uid);
     const boardHidden = hiddenFromBoards(user);
-    await attemptRef.update({ranked, boardHidden});
+    // The attempt's flags and the board row do not depend on each other, so
+    // they are written at the same time rather than one after the other.
+    const flagsWrite = attemptRef.update({ranked, boardHidden});
+    // Awaited below; the handler stops a failure here going unhandled while
+    // the board write is still in flight.
+    flagsWrite.catch(() => {});
     if (ranked && !boardHidden && outcome.score.points > 0) {
       try {
         weekId = await svc.bumpLeaderboard(db, {
@@ -355,6 +394,7 @@ exports.answerDailyQuizQuestionHandler = async (request) => {
         console.error("[dailyQuiz] leaderboard write failed:", err?.message || err);
       }
     }
+    await flagsWrite;
   }
 
   return {

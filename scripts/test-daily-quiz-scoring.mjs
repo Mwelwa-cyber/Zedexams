@@ -131,7 +131,12 @@ test('the once-a-day lock is a transactional create, not a read-then-write', () 
     fns.indexOf('// ── §3  the nightly cron'),
   )
   assert.match(body, /db\.runTransaction/)
-  assert.match(body, /await tx\.get\(attemptRef\)/)
+  // The attempt is read INSIDE the transaction — on its own, or in the same
+  // trip as the quiz document (Promise.all of two tx.get calls).
+  assert.match(
+    body,
+    /await tx\.get\(attemptRef\)|await Promise\.all\(\[tx\.get\(quizRef\), tx\.get\(attemptRef\)\]\)/,
+  )
   // An answer already recorded is returned, never re-marked.
   assert.match(body, /if \(already\) return/)
 })

@@ -468,6 +468,9 @@ async function loadAnswerKey(db, questionIds) {
     key.set(row.id, {
       type: row.question.type || "mcq",
       correctAnswer: row.question.correctAnswer,
+      // The subject stored on the attempt row — the same normalised value the
+      // learner-safe payload carries, so the answer path needs one read, not two.
+      subject: normalizeSubject(row.raw.subject),
       explanation: optionForClient(row.question.explanation || ""),
       options: Array.isArray(row.question.options)
         ? row.question.options.map(optionForClient)

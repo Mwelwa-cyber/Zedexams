@@ -30,7 +30,7 @@
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { getTodaysQuiz, answerDailyQuizQuestion } from '../services/dailyQuizService'
+import { getTodaysQuiz, answerDailyQuizQuestion, warmDailyQuizMarker } from '../services/dailyQuizService'
 import { buildPips, buildResultSummary, canPlay, resumePoint } from '../lib/dailyQuizCore'
 import { optionLabel } from '../../../utils/mcqChoices'
 // The bank stores a question's stem, its options and its explanation in
@@ -56,6 +56,10 @@ import { buildResultMessage } from '../../../shared/utils/parentShare'
 import { useAuth } from '../../../contexts/AuthContext'
 import { ReportMistakeButton } from '../../questionReports'
 import '../dailyQuiz.css'
+
+// How old a copy of today's quiz (from Home's card) may be and still open
+// this page without asking the server again. Any answer clears the copy.
+const TODAYS_QUIZ_REUSE_MS = 2 * 60 * 1000
 
 export default function DailyQuizPage() {
   const { currentUser } = useAuth()
@@ -91,8 +95,14 @@ export default function DailyQuizPage() {
     setLoading(true)
     setError(null)
     try {
-      const data = await getTodaysQuiz()
+      // Home's card has usually just loaded these same five questions; the
+      // page opens on that copy rather than waiting for the server again.
+      const data = await getTodaysQuiz({ maxAgeMs: TODAYS_QUIZ_REUSE_MS })
       setPayload(data)
+      // A ranked quiz still to play is marked on the server one tap at a
+      // time. Wake the marker now, while the intro is being read, so the
+      // first "Marking…" is not also a cold start.
+      if (data?.ranked && (!data.alreadyPlayed || resumePoint(data))) warmDailyQuizMarker()
       // A learner who already played lands straight on their result rather
       // than on an intro offering a run that would be refused.
       // A half-finished attempt is not a result: it resumes instead.
