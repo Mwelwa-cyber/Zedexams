@@ -186,6 +186,19 @@ test('partial still rejects bad enum', () => {
   assert(!parsed.success, 'partial should still validate types of present fields')
 })
 
+test('a past paper\'s quiz can be saved with its type', () => {
+  // The Quiz Editor writes quizType back on every save of a Studio quiz.
+  for (const quizType of ['past_paper', 'practice', 'daily_exam', null]) {
+    const parsed = quizUpdateSchema.safeParse({ quizType })
+    assert(parsed.success, `${quizType}: ${parsed.error?.issues?.[0]?.message}`)
+  }
+})
+
+test('partial still rejects an unknown quizType', () => {
+  const parsed = quizUpdateSchema.safeParse({ quizType: 'whatever' })
+  assert(!parsed.success, 'quizType should still be validated')
+})
+
 // ── coerceQuiz ───────────────────────────────────────────────────
 
 console.log('\ncoerceQuiz')

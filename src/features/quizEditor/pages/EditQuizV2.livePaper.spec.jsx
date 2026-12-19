@@ -13,7 +13,8 @@
  *   - a live quiz labelled draft is treated as live (the question appears),
  *   - nothing is written until the admin answers, and nothing on "Keep it live",
  *   - confirming still lets the admin take it offline on purpose,
- *   - quizzes this is not about (not live, or not a paper's) save as before.
+ *   - quizzes this is not about (not live, or not a paper's) save as before,
+ *   - every save of a paper's quiz keeps `quizType: 'past_paper'`.
  *
  * The pure rules have their own node test: ../lib/livePaperQuiz.test.js.
  * Mock header mirrors EditQuizV2.spec.jsx, except ConfirmDialog, which
@@ -74,7 +75,10 @@ vi.mock('../components/StructuralValidationPanel', () => ({ default: () => null 
 vi.mock('../components/ImageCropModal', () => ({ default: () => null }))
 vi.mock('../components/ImportReviewBanner', () => ({ default: () => null }))
 vi.mock('../components/PastPaperReferenceBanner', () => ({ default: () => null }))
-vi.mock('../components/QuizEditorActionBar', () => ({ default: () => null }))
+// Only its Update button, so a test can save a live quiz the way an admin does.
+vi.mock('../components/QuizEditorActionBar', () => ({
+  default: ({ onPublish }) => <button type="button" onClick={onPublish}>Update quiz</button>,
+}))
 vi.mock('../components/QuizEditorFloatingNav', () => ({ default: () => null }))
 vi.mock('../components/QuizValidationChecklist', () => ({ default: () => null }))
 vi.mock('../components/ReimportDiffModal', () => ({ default: () => null }))
@@ -213,5 +217,47 @@ describe('EditQuizV2 — saves the question is not about', () => {
     await waitFor(() => expect(mockUpdateQuizWithQuestions).toHaveBeenCalledTimes(1))
     expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
     expect(mockUpdateQuizWithQuestions.mock.calls[0][1].status).toBe('draft')
+  })
+})
+
+describe('EditQuizV2 — a past paper\'s quiz keeps its type', () => {
+  // Learner results copy quizType; without 'past_paper' a paper attempt counts
+  // as an ordinary quiz, and a short paper lands in the practice library.
+  const livePaperQuiz = {
+    isPublished: true, publicAccess: true, status: 'published',
+    linkedPaperId: 'paper-1', quizType: 'past_paper',
+  }
+
+  it('"Update" on the live quiz writes it back as a past paper\'s quiz', async () => {
+    loadQuiz(livePaperQuiz)
+    renderEditor()
+    await screen.findByText('Edit quiz')
+    fireEvent.click(screen.getByRole('button', { name: 'Update quiz' }))
+
+    await waitFor(() => expect(mockUpdateQuizWithQuestions).toHaveBeenCalledTimes(1))
+    const payload = mockUpdateQuizWithQuestions.mock.calls[0][1]
+    expect(payload.isPublished).toBe(true)
+    expect(payload.quizType).toBe('past_paper')
+  })
+
+  it('taking it offline on purpose keeps the type', async () => {
+    loadQuiz(livePaperQuiz)
+    await openEditorAndSaveDraft()
+
+    const dialog = await screen.findByRole('alertdialog')
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Take the quiz offline' }))
+
+    await waitFor(() => expect(mockUpdateQuizWithQuestions).toHaveBeenCalledTimes(1))
+    const payload = mockUpdateQuizWithQuestions.mock.calls[0][1]
+    expect(payload.isPublished).toBe(false)
+    expect(payload.quizType).toBe('past_paper')
+  })
+
+  it('a practice quiz saved as draft still loses its practice assignment', async () => {
+    loadQuiz({ isPublished: true, status: 'published', quizType: 'practice' })
+    await openEditorAndSaveDraft()
+
+    await waitFor(() => expect(mockUpdateQuizWithQuestions).toHaveBeenCalledTimes(1))
+    expect(mockUpdateQuizWithQuestions.mock.calls[0][1].quizType).toBeNull()
   })
 })

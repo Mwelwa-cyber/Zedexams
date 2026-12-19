@@ -135,7 +135,9 @@ export const partSchema = z
 // ── Quiz shape ────────────────────────────────────────────────────
 
 const STATUSES = ['draft', 'pending', 'published']
-const QUIZ_TYPES = ['practice', 'daily_exam']
+// 'past_paper' is set by the Past Paper Studio on a paper's quiz; the Quiz
+// Editor writes it back on every save of that quiz (see classifyOnPublish).
+const QUIZ_TYPES = ['practice', 'daily_exam', 'past_paper']
 
 /**
  * The Quiz doc shape as written to Firestore. Required fields throw on a
@@ -188,7 +190,8 @@ export const quizWriteSchema = z
 
     // ── Optional type/classification ──
     // Daily exam quizzes are flagged with both `quizType: 'daily_exam'` and
-    // `isDailyExam: true`. Practice quizzes use `quizType: 'practice'` (or
+    // `isDailyExam: true`. A past paper's quiz is `quizType: 'past_paper'`.
+    // Practice quizzes use `quizType: 'practice'` (or
     // omit `quizType` entirely on legacy docs — getQuizzes() filters
     // explicitly so omitting it means the quiz never lists for learners).
     //

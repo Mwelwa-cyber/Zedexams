@@ -42,7 +42,7 @@ import {
 } from '../../../utils/quizImageUpload.js'
 import { clampInt } from '../../../utils/inputs.js'
 import { getErrorMessage } from '../../../utils/errors.js'
-import { classifyOnPublish } from '../../../utils/quizClassification.js'
+import { classifyOnPublish, classifyOnUnpublish } from '../../../utils/quizClassification.js'
 import { captureQuestionsToBank } from '../../../utils/questionBankService'
 import {
   validateStandaloneQuestion as sharedValidateStandaloneQuestion,
@@ -2252,16 +2252,17 @@ export default function EditQuizV2() {
       // Publishing must classify the quiz the same way the admin
       // ManageContent flow does, otherwise it lands as isPublished:true with
       // no quizType — an orphan that getQuizzes filters out, so no learner
-      // ever sees it. Saving as draft/pending clears the assignment so the
-      // quiz can't sit in the (quizType:'practice', isPublished:false) orphan
-      // state that trips firestore rules-as-filters in getQuizzes.
+      // ever sees it. Saving as draft/pending clears a practice or Daily Exam
+      // assignment (a past paper's quiz keeps its type) so the quiz can't sit
+      // in the (quizType:'practice', isPublished:false) orphan state that
+      // trips firestore rules-as-filters in getQuizzes.
       const assignmentPatch = isPublished
         ? classifyOnPublish({
             currentQuizType: origClassification.quizType,
             examOnly: origClassification.examOnly,
             questionCount: serializedSections.questions.length,
           })
-        : { quizType: null, isDailyExam: false, dailyExamDate: null }
+        : classifyOnUnpublish({ currentQuizType: origClassification.quizType })
       const saveIdMap = await updateQuizWithQuestions(
         quizId,
         {
@@ -2367,7 +2368,7 @@ export default function EditQuizV2() {
             examOnly: origClassification.examOnly,
             questionCount: serializedSections.questions.length,
           })
-        : { quizType: null, isDailyExam: false, dailyExamDate: null }
+        : classifyOnUnpublish({ currentQuizType: origClassification.quizType })
       const toggleIdMap = await updateQuizWithQuestions(
         quizId,
         {
