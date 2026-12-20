@@ -116,6 +116,7 @@ import { currentLevel, normalizeProgress } from '../lib/numberPathCore'
 import SeoHelmet from '../../../shared/components/SeoHelmet'
 import { readJson } from '../../../shared/utils/safeStorage'
 import { readLearnerProgress } from '../lib/learnerProgressStore'
+import { beeOpenForGrade } from '../lib/spellingBeeCore'
 import { GamesHubTour } from '../../../shared/components/learnerTours'
 import Skeleton from '../../../shared/components/Skeleton'
 
@@ -391,9 +392,10 @@ export default function GamesHub() {
       )}
 
       {/* Spelling Bee challenge — turn based, a friend's code or any
-          learner in the grade. Signed-in learners only (the server refuses
-          anyone else) and behind the same guardian Challenges switch. */}
-      {challengesAllowed && currentUser && userProfile?.role === 'learner' && (
+          learner in the grade. Signed-in learners in the grade the spelling
+          bank serves (Grade 7) only — the server refuses anyone else — and
+          behind the same guardian Challenges switch. */}
+      {challengesAllowed && currentUser && userProfile?.role === 'learner' && beeOpenForGrade(grade) && (
         <Link to="/games/bee" className="lhx-gh-practice">
           <span className="lhx-gh-practice-ic" aria-hidden="true">🐝</span>
           <span className="lhx-gh-practice-body">
