@@ -15,10 +15,13 @@ import { SUBJECTS } from '../../../config/curriculum'
 // so the homepage can never drift from the real numbers.
 import { PLAN_PRICES } from '../../../config/teacherPlanPricing'
 import { PLANS } from '../../../engines/payment-engine/subscriptionConfig'
+// Trial lengths and the Free daily cap come from the same configs the trial
+// cards and the paywall read, so the homepage cannot promise a different trial.
+import { DAILY_LIMITS, TEACHER_TRIAL_DAYS } from '../../../engines/payment-engine/teacherPlans'
+import { LEARNER_TRIAL_DAYS } from '../../../services/entitlements/learnerTrial'
 import {
   AcademicCapIcon,
   Sparkles,
-  TrophyIcon,
   ShieldCheck,
   Download,
   BookOpen,
@@ -55,6 +58,10 @@ const MAX_MONTHLY = PLAN_PRICES.max.monthly           // 149
 // Binding yearly Pro price = 10x monthly ("two months free"), same framing
 // as the /pricing plan cards.
 const PRO_YEARLY = PRO_MONTHLY * 10                   // 590
+const TEACHER_FREE_DAILY = DAILY_LIMITS.free          // 2
+const LEARNER_TRIAL = LEARNER_TRIAL_DAYS === 1 ? '1 free day' : `${LEARNER_TRIAL_DAYS} free days`
+const LEARNER_TRIAL_WORDS = LEARNER_TRIAL_DAYS === 1 ? 'one free day' : LEARNER_TRIAL
+const TEACHER_TRIAL = `${TEACHER_TRIAL_DAYS}-day Pro trial`
 
 // Small inline brand-mark SVG for WhatsApp — heroicons doesn't ship one.
 function WhatsAppIcon({ size = 16, className = '' }) {
@@ -87,32 +94,29 @@ const HERO_CHIPS = [
   { icon: ShieldCheck, label: 'Secure & private', sub: 'learner data never sold' },
 ]
 
-// Teacher generation studios, grouped for the "what you can make" grid.
-// Counts are the real AI-studio totals per bucket (5 / 4 / 6 / 1 = 16),
-// verified against the teacher routes in App.jsx + TeacherDashboard groups.
+// Teacher studios and class tools, grouped for the "what you can make" grid.
+// No studio counts: the list changes (Notes, Homework, Flashcards and
+// Worksheets were removed from the teacher tools in 2026-12, see
+// src/config/studioAvailability.js), and a number here goes wrong silently.
 const STUDIO_BUCKETS = [
   {
     icon: BookOpen,
     title: 'Planning',
-    count: '5 studios',
     body: 'Lesson plans, schemes of work, weekly forecast, class timetables and record of work.',
-  },
-  {
-    icon: FileText,
-    title: 'Teaching resources',
-    count: '4 studios',
-    body: 'Notes, flashcards, homework and the visual studio for diagrams.',
   },
   {
     icon: ClipboardCheckList,
     title: 'Assessment',
-    count: '6 studios',
-    body: 'Tests and examinations in one Assessment Paper Studio, mark schedules, and SBA task, tracker and planner.',
+    body: 'Tests and examinations in the Assessment Paper Studio, with cover and header designs, mark schedules and SBA.',
+  },
+  {
+    icon: FileText,
+    title: 'Class tools',
+    body: 'Class register with a weekly grid and a term summary you can print or export, plus your class list.',
   },
   {
     icon: BookMarked,
     title: 'Curriculum',
-    count: '1 studio',
     body: 'Syllabus studio and coverage tools across CBC (2023) and OBC (2013).',
   },
 ]
@@ -123,10 +127,11 @@ const AUDIENCES = [
     title: 'Learners',
     tag: 'Grade 7',
     bullets: [
-      'Daily CBC exams and curriculum-mapped quizzes',
-      'Lessons, games, and study notes',
-      'Badges, streaks, and friendly leaderboards',
-      'Personalise it — themes, language and data-saver, right on your dashboard',
+      'Z-Study: a home with your study timetable and a Focus room',
+      'Take a quiz or study a topic from the Grade 7 notes',
+      'Educational games: Story Trail, Spelling Bee challenge, Label It and more',
+      'My progress shows how each subject is going',
+      'A parent or guardian okays the account by email',
     ],
     cta: { label: 'Start learning free', to: '/register' },
   },
@@ -135,9 +140,10 @@ const AUDIENCES = [
     title: 'Teachers',
     tag: 'AI co-pilot',
     bullets: [
-      'Generate lesson plans, homework, flashcards, and schemes of work',
-      'Build assessments and exam papers aligned to CBC or OBC',
-      'Export everything to DOCX or PDF — print and go',
+      'Generate lesson plans, schemes of work, weekly forecasts and records of work',
+      'Build tests and exam papers with ready-made covers, aligned to CBC or OBC',
+      'Keep a class register and print the term summary',
+      'Export to Word or PDF, then print and go',
     ],
     cta: { label: 'Start free', to: '/register' },
   },
@@ -146,10 +152,10 @@ const AUDIENCES = [
 const PRICING = [
   {
     title: 'Learners',
-    price: `Free demo, then K${LEARNER_WEEKLY}/wk`,
-    priceNative: 'Free demo',
-    note: `or K${LEARNER_MONTHLY}/month for full access`,
-    noteNative: 'Upgrade anytime — priced in Google Play',
+    price: `${LEARNER_TRIAL}, then K${LEARNER_WEEKLY}/wk`,
+    priceNative: `${LEARNER_TRIAL} to try`,
+    note: `Tap to start your free day when you're ready. Or K${LEARNER_MONTHLY}/month for full access.`,
+    noteNative: "Tap to start your free day when you're ready. Upgrade anytime in Google Play.",
     bullets: ['The Daily Quiz & the full quiz library', 'All games & leaderboards', 'Every lesson and study note'],
     upgradeIncludes: `Full access unlocks the whole quiz & lesson library and all games. The Grade 7 ECZ exam pack is also available at K${GRADE7_MONTHLY}/month or K${GRADE7_TERMLY} a term.`,
     cta: { label: 'Create account', to: '/register' },
@@ -157,11 +163,11 @@ const PRICING = [
   },
   {
     title: 'Teachers',
-    price: `Free, then K${PRO_MONTHLY}/mo`,
-    priceNative: 'Free to start',
-    note: `Pro · 10 generations a day · or K${PRO_YEARLY}/yr`,
-    noteNative: 'Pro · 10 generations a day',
-    bullets: ['AI lesson plans, homework & notes', 'Assessments & exam papers', 'DOCX / PDF export'],
+    price: `${TEACHER_TRIAL}, then K${PRO_MONTHLY}/mo`,
+    priceNative: TEACHER_TRIAL,
+    note: `One trial per school. The Free plan stays at ${TEACHER_FREE_DAILY} generations a day. Pro is also K${PRO_YEARLY}/yr.`,
+    noteNative: `One trial per school. The Free plan stays at ${TEACHER_FREE_DAILY} generations a day.`,
+    bullets: ['AI lesson plans & schemes of work', 'Assessments & exam papers', 'Class register & DOCX / PDF export'],
     cta: { label: 'See teacher plans', to: '/pricing' },
     primary: false,
   },
@@ -169,8 +175,8 @@ const PRICING = [
 
 const FAQ = [
   {
-    q: 'What is included in the free demo?',
-    a: "The Daily Quiz every day, plus a taste of the quiz library, lessons and curriculum games. Sign up and you'll see exactly what's available for your grade.",
+    q: 'What do I get for free?',
+    a: `The Daily Quiz every day, plus a taste of the quiz library, lessons and games. Learners can also tap to start ${LEARNER_TRIAL_WORDS} of full access when they're ready. Teachers get a ${TEACHER_TRIAL}, one per school, and keep the Free plan after it.`,
   },
   {
     q: 'What does upgrading unlock?',
@@ -178,11 +184,11 @@ const FAQ = [
   },
   {
     q: 'How much does it cost?',
-    a: `Learners start with a free demo, then K${LEARNER_WEEKLY}/week or K${LEARNER_MONTHLY}/month for full access to every quiz, lesson and game (the Grade 7 ECZ exam pack is K${GRADE7_MONTHLY}/month or K${GRADE7_TERMLY} a term). Teachers get the AI toolset free — 2 generations a day — with Pro at K${PRO_MONTHLY}/month for 10 a day and Max at K${MAX_MONTHLY}/month for heavy users. Pay with Airtel Money, MTN MoMo or card on the ZedExams website and your account unlocks instantly. In the Android app, payment goes through Google Play.`,
+    a: `Learners can try ${LEARNER_TRIAL_WORDS} of full access, then K${LEARNER_WEEKLY}/week or K${LEARNER_MONTHLY}/month for every quiz, lesson and game (the Grade 7 ECZ exam pack is K${GRADE7_MONTHLY}/month or K${GRADE7_TERMLY} a term). Teachers get a ${TEACHER_TRIAL}, then the AI toolset free at ${TEACHER_FREE_DAILY} generations a day, with Pro at K${PRO_MONTHLY}/month for 10 a day and Max at K${MAX_MONTHLY}/month for heavy users. Pay with Airtel Money, MTN MoMo or card on the ZedExams website and your account unlocks instantly. In the Android app, payment goes through Google Play.`,
   },
   {
     q: 'Is ZedExams safe for children?',
-    a: 'Yes. Learners under 18 need a parent or guardian\'s approval before they appear on a leaderboard, we never sell or share learner data, and Childline Zambia (116) is linked from every learner\'s settings. See our Privacy Policy for the full detail.',
+    a: 'Yes. When a learner under 18 signs up, we email their parent or guardian to ask for their okay, and the learner appears on a leaderboard only once they have said yes. We never sell or share learner data, and Childline Zambia (116) is linked from every learner\'s settings. See our Privacy Policy for the full detail.',
   },
   {
     q: 'Do teachers get verified?',
@@ -209,7 +215,7 @@ const FAQ_NATIVE = FAQ.map((item) =>
   item.q === 'How much does it cost?'
     ? {
         ...item,
-        a: 'Learners start with a free demo, and teachers get the AI toolset free with daily limits. Upgrade anytime from inside the app — subscriptions are billed securely through Google Play, with prices shown before you confirm, and your account unlocks instantly.',
+        a: 'Learners can try a free day of full access, and teachers get a Pro trial and then the AI toolset free with daily limits. Upgrade anytime from inside the app — subscriptions are billed securely through Google Play, with prices shown before you confirm, and your account unlocks instantly.',
       }
     : item
 )
@@ -303,53 +309,62 @@ function PastPaperPreviewSection() {
   )
 }
 
-// Mock learner week preview - grounded product proof under the hero. Mirrors
-// what the learner app really shows: Grade 7 (the only open learner grade),
-// days played out of seven (never a streak that resets), and the per-grade
-// weekly games board.
-function DailyExamPreview() {
+// Mock Z-Study Home preview - grounded product proof under the hero. Mirrors
+// what the learner app's Home really offers (src/features/learnerHome): the
+// learner's own study timetable and the Study tools. The subjects and times
+// are sample content, not a real learner's day.
+const PREVIEW_TIMETABLE = [
+  { subject: 'Mathematics',        time: '16:00', tone: 'blue' },
+  { subject: 'English',            time: '16:40', tone: 'orange' },
+  { subject: 'Integrated Science', time: '17:20', tone: 'green' },
+]
+const PREVIEW_TOOLS = [
+  { icon: ClipboardCheckList, label: 'Take a quiz',   sub: 'Questions from your Grade 7 topics' },
+  { icon: BookOpen,           label: 'Study a topic', sub: 'Short notes, then a check' },
+  { icon: Clock,              label: 'Focus room',    sub: 'A quiet timer for study time' },
+]
+
+function ZStudyPreview() {
   return (
     <Card variant="elevated" size="lg" className="marketing-exam-preview">
       <div className="marketing-exam-preview-header">
         <div>
-          <p className="text-eyebrow">Learner dashboard preview</p>
+          <p className="text-eyebrow">Z-Study preview</p>
           <h2 className="font-display font-black text-2xl sm:text-3xl mt-1">
-            Your Grade 7 week
+            Your Grade 7 study day
           </h2>
         </div>
         <span className="marketing-exam-pill">
           <Icon as={Sparkles} size="xs" />
-          5 of 7 days played
+          Today&apos;s timetable
         </span>
       </div>
 
       <div className="marketing-proof-grid">
         <div className="space-y-3">
-          {[
-            { subject: 'English',             score: '9 / 10',  tone: 'green' },
-            { subject: 'Integrated Science',  score: '7 / 10',  tone: 'orange' },
-            { subject: 'Mathematics',         score: '8 / 10',  tone: 'blue' },
-            { subject: 'Social Studies',      score: '10 / 10', tone: 'green' },
-          ].map((row) => (
+          {PREVIEW_TIMETABLE.map((row) => (
             <div key={row.subject} className={`marketing-score-row tone-${row.tone}`}>
               <span>{row.subject}</span>
-              <strong>{row.score}</strong>
+              <strong>{row.time}</strong>
             </div>
           ))}
         </div>
 
         <div className="marketing-rank-panel">
-          <div className="marketing-rank-icon" aria-hidden="true">
-            <Icon as={TrophyIcon} size="lg" />
-          </div>
-          <p className="text-eyebrow">Weekly position</p>
-          <strong>#4</strong>
-          <span>in Grade 7 this week</span>
-          <div className="marketing-rank-bars" aria-hidden="true">
-            <i />
-            <i />
-            <i />
-          </div>
+          <p className="text-eyebrow">Study tools</p>
+          <ul className="mt-3 space-y-3">
+            {PREVIEW_TOOLS.map(({ icon, label, sub }) => (
+              <li key={label} className="flex items-start gap-3">
+                <div className="marketing-rank-icon !mb-0 !h-10 !w-10 shrink-0" aria-hidden="true">
+                  <Icon as={icon} size="sm" />
+                </div>
+                <div className="min-w-0">
+                  <p className="font-black text-white leading-tight">{label}</p>
+                  <p className="text-sm text-white/70 leading-snug">{sub}</p>
+                </div>
+              </li>
+            ))}
+          </ul>
         </div>
       </div>
     </Card>
@@ -374,7 +389,7 @@ function LessonPlanPreview() {
               Generated in 7 seconds
             </p>
             <h3 className="font-display font-black text-lg leading-tight">
-              Grade 6 Science · The Water Cycle lesson plan
+              Grade 6 Integrated Science · The Water Cycle lesson plan
             </h3>
           </div>
         </div>
@@ -413,7 +428,7 @@ function LessonPlanPreview() {
             </div>
             <div className="flex gap-1.5">
               <dt className="font-semibold text-slate-500">Subject:</dt>
-              <dd className="text-slate-800">Science</dd>
+              <dd className="text-slate-800">Integrated Science</dd>
             </div>
             <div className="flex gap-1.5">
               <dt className="font-semibold text-slate-500">Topic:</dt>
@@ -489,7 +504,7 @@ export default function Marketing() {
     <div className="marketing-page min-h-screen theme-bg theme-text font-body">
       <SeoHelmet
         title="Zambian CBC exam prep that fits the classroom"
-        description="A daily CBC quiz, past papers, lessons and games for Grade 7 learners. Printable lesson tools for Zambian teachers, all in one place."
+        description="Z-Study, a daily CBC quiz, past papers and educational games for Grade 7 learners. Lesson plans, tests and a class register for Zambian teachers, all in one place."
         path="/"
       />
       {/* Top nav */}
@@ -547,9 +562,9 @@ export default function Marketing() {
               <span style={{ color: '#F9A825' }}>Learners</span>
             </h1>
             <p className="marketing-hero-copy">
-              AI lesson plans, homework, quizzes, exams and notes for teachers — plus a daily CBC
-              quiz, past papers and games for Grade 7 learners, with Grades 4–6 coming next.
-              All aligned to the CBC (2023) and OBC (2013) curricula.
+              AI lesson plans, schemes of work, tests and exams, and a class register for
+              teachers, plus Z-Study, past papers and educational games for Grade 7 learners.
+              Grades 4–6 are coming next. All aligned to the CBC (2023) and OBC (2013) curricula.
             </p>
             <div className="flex flex-wrap gap-3">
               <Button as={Link} to="/register" variant="primary" size="lg">
@@ -559,7 +574,9 @@ export default function Marketing() {
                 See how it works
               </Button>
             </div>
-            <p className="mt-3 text-sm text-white/60">No card needed to start.</p>
+            <p className="mt-3 text-sm text-white/60">
+              No card needed. Learners can try a free day; teachers get a {TEACHER_TRIAL}.
+            </p>
             <div className="mt-8 flex flex-wrap gap-2.5" aria-label="ZedExams highlights">
               {HERO_CHIPS.map(({ icon, label, sub }) => (
                 <div
@@ -591,14 +608,14 @@ export default function Marketing() {
       </section>
 
       <Section className="relative z-10 -mt-8 pb-8 sm:-mt-10 sm:pb-10">
-        <DailyExamPreview />
+        <ZStudyPreview />
       </Section>
 
       {/* What you can make — the teacher studio grid */}
       <Section id="what-you-can-make" className="pt-8 pb-16 sm:py-20">
         <div className="text-center mb-12">
           <p className="text-sm font-black uppercase tracking-wider theme-accent-text mb-2">
-            For teachers · 18 AI studios
+            For teachers · AI studios and class tools
           </p>
           <h2 className="font-display font-black text-3xl sm:text-4xl mb-3">
             Every studio you need, in one login.
@@ -609,7 +626,7 @@ export default function Marketing() {
           </p>
         </div>
         <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
-          {STUDIO_BUCKETS.map(({ icon, title, count, body }) => (
+          {STUDIO_BUCKETS.map(({ icon, title, body }) => (
             <Card key={title} variant="elevated" size="lg" className="flex flex-col">
               <div className="flex items-center justify-between mb-4">
                 <div
@@ -618,9 +635,6 @@ export default function Marketing() {
                 >
                   <Icon as={icon} size="lg" />
                 </div>
-                <span className="text-xs font-black uppercase tracking-wider theme-accent-text">
-                  {count}
-                </span>
               </div>
               <h3 className="font-display font-black text-xl mb-2">{title}</h3>
               <p className="theme-text-muted text-sm leading-relaxed">{body}</p>
@@ -641,7 +655,7 @@ export default function Marketing() {
               <div>
                 <p className="font-display font-black text-lg leading-tight">AI creates. You edit.</p>
                 <p className="theme-text-muted text-sm">
-                  Download to Word or PDF, print, assign to a class and track progress.
+                  Download to Word or PDF, print, and keep every document in your library.
                 </p>
               </div>
             </div>
@@ -786,11 +800,11 @@ export default function Marketing() {
             Pricing
           </p>
           <h2 className="font-display font-black text-3xl sm:text-4xl mb-3">
-            Free demo. Clear from day one.
+            Try it free first.
           </h2>
           <p className="theme-text-muted text-lg max-w-2xl mx-auto">
-            Learners can start with a free demo and selected practice. Teachers get the AI tools
-            free to start, then Pro or Max when they need more.
+            Learners can try a free day of full access when they&apos;re ready. Teachers get a{' '}
+            {TEACHER_TRIAL}, then the Free plan, or Pro or Max when they need more.
           </p>
         </div>
 
@@ -940,7 +954,7 @@ export default function Marketing() {
                 <li><Link to="/register" className="hover:theme-text">Create a free account</Link></li>
                 <li><Link to="/login" className="hover:theme-text">Sign in</Link></li>
                 <li><Link to="/papers" className="hover:theme-text">ECZ past papers</Link></li>
-                <li><Link to="/games" className="hover:theme-text">CBC games</Link></li>
+                <li><Link to="/games" className="hover:theme-text">Educational games</Link></li>
                 <li><Link to="/blog" className="hover:theme-text">Blog</Link></li>
                 <li><Link to="/company" className="hover:theme-text">Meet our AI team</Link></li>
               </ul>

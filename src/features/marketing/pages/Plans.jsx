@@ -212,8 +212,6 @@ const PLANS = [
     note: 'Or K590 / year — two months free.', cta: 'Go Pro', popular: true,
     feats: [
       <><strong>40</strong> lesson plans / month</>,
-      <><strong>30</strong> homework activities</>,
-      <><strong>25</strong> teacher notes</>,
       <><strong>6</strong> schemes of work / month</>,
       <><strong>3</strong> assessment papers / month</>,
       <>Daily cap of <strong>10</strong> generations</>,
@@ -227,7 +225,7 @@ const PLANS = [
     note: 'Or K1,490 / year — two months free.', cta: 'Go Max',
     feats: [
       <><strong>Unlimited</strong> assessment papers — tests &amp; examinations*</>,
-      <><strong>Unlimited</strong> plans, notes &amp; homework*</>,
+      <><strong>Unlimited</strong> lesson plans &amp; schemes of work*</>,
       <>Daily cap of <strong>30</strong> generations</>,
       'Bulk export (whole term in one click)',
       'Priority queue + early access to new studios',
@@ -554,8 +552,6 @@ export default function Plans() {
                 <tbody>
                   <tr><td colSpan={4} className="px-5 py-2.5 bg-[color:var(--bg-subtle)] text-xs font-black uppercase tracking-wider theme-accent-text">Generations / month</td></tr>
                   <Row label="Lesson plans" cells={[String(PLAN_LIMITS.free.lesson_plan), '40', 'Unlimited']} />
-                  <Row label="Homework" cells={['4', '30', 'Unlimited']} />
-                  <Row label="Teacher notes" cells={['Sample', '25', 'Unlimited']} />
                   <Row label="Schemes of work" cells={['Sample', '6', 'Unlimited']} />
 
                   <tr><td colSpan={4} className="px-5 py-2.5 bg-[color:var(--bg-subtle)] text-xs font-black uppercase tracking-wider theme-accent-text">Max studios</td></tr>
