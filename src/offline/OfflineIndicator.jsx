@@ -47,7 +47,7 @@ export default function OfflineIndicator() {
 
   return (
     <div
-      className="pointer-events-none fixed left-3 bottom-[calc(var(--lhx-nav-h,0px)+12px+env(safe-area-inset-bottom,0px))] z-[60] lg:left-auto lg:right-3 lg:bottom-3"
+      className="zx-hide-on-keyboard pointer-events-none fixed left-3 bottom-[calc(var(--lhx-nav-h,0px)+12px+env(safe-area-inset-bottom,0px))] z-[60] lg:left-auto lg:right-3 lg:bottom-3"
       role="status"
       aria-live="polite"
     >
