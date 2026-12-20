@@ -3,7 +3,6 @@ import { Link } from 'react-router-dom'
 import {
   BoltIcon,
   ArrowPathIcon,
-  TrophyIcon,
 } from '@heroicons/react/24/solid'
 import { useAuth } from '../../../contexts/AuthContext'
 import { useAssessmentEngineFlag } from '../../../hooks/useAssessmentEngineFlag'
@@ -29,7 +28,8 @@ import ScorePops, { useScorePops } from './ScorePops'
 import { LevelUpBanner, XpProgressBar, PersonalBestBanner } from './Progress'
 import { comboHeat } from '../lib/gameFeel'
 import { DoneStat, SaveBanner, StreakBanner } from './DoneBanners'
-import { RatingStars } from './gamesUi'
+import { GameTopBar, ZED_POSES, ZSays } from './protoGameChrome'
+import GameTools from './GameTools'
 import {
   accuracyPct,
   advanceDeck,
@@ -38,12 +38,12 @@ import {
   optionDisplayOrder,
   optionLetter,
   questionAt,
-  ratingStars,
+  quizStarRule,
+  quizStars,
   resolveGameConfig,
   resolveRoundLength,
   revealBeatMs,
   rightAnswerFor,
-  roundProgressPct,
   shouldCelebrate,
 } from '../lib/timedQuizCore'
 import { EMPTY_ROUND, applyPick, roundOutcome } from '../lib/timedQuizRound'
@@ -77,7 +77,7 @@ import { EMPTY_ROUND, applyPick, roundOutcome } from '../lib/timedQuizRound'
  * `resolveGameConfig`). Elapsed time is still recorded on the `scores`
  * document; nothing ranks on it.
  */
-export default function TimedQuizGame({ game }) {
+export default function TimedQuizGame({ game, onPlayingChange }) {
   // The learner's grade, for the daily-challenge lookup at the end of a
   // round. `useAuth` is already mounted around every game surface (the
   // ReadyCard sub-component below reads it too).
@@ -90,6 +90,15 @@ export default function TimedQuizGame({ game }) {
   const roundLength = useMemo(() => resolveRoundLength(game, pool), [game, pool])
 
   const [phase, setPhase] = useState('ready') // ready | playing | done
+  // The page around the game hides its own back row while a round is on the
+  // screen: the round's top bar has the way out. Told through a ref'd
+  // callback so a new function identity from the page never re-fires it.
+  const onPlayingChangeRef = useRef(onPlayingChange)
+  useEffect(() => { onPlayingChangeRef.current = onPlayingChange }, [onPlayingChange])
+  useEffect(() => {
+    onPlayingChangeRef.current?.(phase === 'playing')
+    return () => { onPlayingChangeRef.current?.(false) }
+  }, [phase])
   const [seed, setSeed] = useState(0)
   // Salts the per-question option display order (optionDisplayOrder), so the
   // same question shows its options in a different order each round while a
@@ -323,6 +332,24 @@ export default function TimedQuizGame({ game }) {
     advanceToNextQuestion()
   }
 
+  /**
+   * The top bar's way out: back to the start card, and NOTHING is saved.
+   * "End round early" below the card is the way to keep a part round's
+   * score. The reveal beat is cancelled with it (`revealedAt` is the reveal
+   * effect's only dependency, so resetting it clears the pending timeout):
+   * a beat that fired after leaving would move a round nobody is playing,
+   * and on the last question it would save one.
+   */
+  function leaveRound() {
+    if (phase !== 'playing' || finishingRef.current) return
+    pickedRef.current = null
+    setPicked(null)
+    setRevealedAt(0)
+    setShakeAt(-1)
+    setRound(EMPTY_ROUND)
+    setPhase('ready')
+  }
+
   function advanceToNextQuestion() {
     // The set is what ends the round now, and it is checked HERE — after the
     // reveal beat — so the learner always sees the verdict on their last
@@ -498,6 +525,7 @@ export default function TimedQuizGame({ game }) {
           streakResult={streakResult}
           levelChange={levelChange}
           personalBest={personalBest}
+          roundLength={roundLength}
           onRestart={start}
         />
       </>
@@ -508,7 +536,6 @@ export default function TimedQuizGame({ game }) {
   const poolIndex = poolIndexOf(q)
   const engineQuestion = engineActive ? roundAssessment.questions[poolIndex] : null
   const correctIdx = correctIndexFor(q)
-  const pct = roundProgressPct(questionNo, roundLength)
   // The order the card DRAWS the options in — deterministic within a question
   // (salt + questionNo), fresh across rounds. Every index that leaves the card
   // (pick, verdict paint) is translated back to the stored option index, so
@@ -536,13 +563,21 @@ export default function TimedQuizGame({ game }) {
 
   return (
     <div className="space-y-5" ref={showRoundTop}>
-      <RoundBar at={questionNo + 1} total={roundLength} pct={pct} />
+      {/* The same top bar as every other game: leave, where the round is,
+          sound, score, and the game's tags. The score pops rise from it. */}
+      <div className="lhx-tq-top relative">
+        <GameTopBar
+          onExit={leaveRound}
+          done={questionNo}
+          total={roundLength}
+          score={score}
+          label={`Question ${Math.min(questionNo + 1, roundLength)} of ${roundLength}`}
+          tags={[game.title, subjectLabel(game.subject)]}
+        />
+        <ScorePops pops={pops} />
+      </div>
 
-      <div className="grid grid-cols-3 gap-2 sm:gap-3">
-        <div className="relative">
-          <Pill label="Score" value={score} tone="amber" />
-          <ScorePops pops={pops} />
-        </div>
+      <div className="grid grid-cols-2 gap-2 sm:gap-3">
         <ComboPill streak={streak} />
         <Pill label="Wrong"  value={wrong}   tone="rose" />
       </div>
@@ -552,10 +587,23 @@ export default function TimedQuizGame({ game }) {
         className={`zx-card rounded-[22px] bg-white p-6 sm:p-8 ${shakeAt === questionNo ? 'zx-shake' : ''}`}
         style={shakeAt === questionNo ? undefined : { animation: 'zx-question-in 0.3s ease-out both' }}
       >
-        <p className="zx-eyebrow mb-3">Question #{questionNo + 1}</p>
-        <h2 className="font-display text-2xl sm:text-3xl font-bold leading-tight mb-6 text-slate-900">
-          {q.question}
-        </h2>
+        <GameTools
+          gameId={game.id}
+          questionKey={q.question}
+          questionText={q.question}
+          options={displayOrder.map((oi) => (q.options || [])[oi])}
+          questionNumber={questionNo + 1}
+          chosenIndex={picked === null ? null : displayOrder.indexOf(picked)}
+          context={game.title}
+        />
+        {/* The badge sits BESIDE the heading, not in it: the heading's text
+            stays the question alone. */}
+        <div className="lhx-tq-qrow mb-6">
+          <span className="lhx-qbadge" aria-hidden="true">Q{questionNo + 1}</span>
+          <h2 className="font-display text-2xl sm:text-3xl font-bold leading-tight text-slate-900">
+            {q.question}
+          </h2>
+        </div>
         {engineQuestion ? (
           // §4's layout contract: one vertical column of full-width rows with
           // A/B/C/D badges. The game's own two-column grid below is D3, and
@@ -587,22 +635,27 @@ export default function TimedQuizGame({ game }) {
           // Outside both option grids on purpose: the rows above stay the
           // only buttons in them. The colours are ones the `.lhx-tq` bridge
           // in gamesProto.css already remaps, so Night follows the tokens.
-          <div ref={showMissNote} className="zx-card mt-5 rounded-[14px] bg-rose-100 p-4 text-slate-900">
-            <div role="status">
-              <p className="font-display text-lg font-bold text-rose-900">Not quite</p>
-              {rightAnswer && (
-                <p className="mt-1 font-bold leading-snug">
-                  Right answer: {rightAnswer.letter ? `${rightAnswer.letter}. ` : ''}{rightAnswer.text}
-                </p>
-              )}
-            </div>
-            <button
-              type="button"
-              onClick={moveOn}
-              className="zx-sticker-btn zx-sticker-btn-primary mt-3 rounded-[14px] px-4 py-2.5 text-sm"
-            >
-              {moveOnLabel(questionNo, roundLength)}
-            </button>
+          // Z says it, as in every other game.
+          <div className="mt-5">
+            <ZSays tone="no">
+              <div ref={showMissNote} className="zx-card rounded-[14px] bg-rose-100 p-4 text-slate-900">
+                <div role="status">
+                  <p className="font-display text-lg font-bold text-rose-900">Not quite</p>
+                  {rightAnswer && (
+                    <p className="mt-1 font-bold leading-snug">
+                      Right answer: {rightAnswer.letter ? `${rightAnswer.letter}. ` : ''}{rightAnswer.text}
+                    </p>
+                  )}
+                </div>
+                <button
+                  type="button"
+                  onClick={moveOn}
+                  className="zx-sticker-btn zx-sticker-btn-primary mt-3 rounded-[14px] px-4 py-2.5 text-sm"
+                >
+                  {moveOnLabel(questionNo, roundLength)}
+                </button>
+              </div>
+            </ZSays>
           </div>
         )}
       </div>
@@ -635,6 +688,12 @@ export default function TimedQuizGame({ game }) {
   function poolIndexOf(question) {
     return pool.indexOf(question)
   }
+}
+
+/** "social-studies" → "Social studies", for the top bar's tag. */
+function subjectLabel(subject) {
+  const text = String(subject || '').replace(/[-_]+/g, ' ').trim()
+  return text ? text.charAt(0).toUpperCase() + text.slice(1) : ''
 }
 
 /* ── Keeping the next tap on the screen ─────────────────────────────
@@ -709,7 +768,10 @@ function ReadyCard({ game, roundLength, onStart }) {
   )
 }
 
-function DoneCard({ game, score, correct, wrong, accuracy, bestStreak, saveResult, newBadges, streakResult, levelChange, personalBest, onRestart }) {
+function DoneCard({ game, score, correct, wrong, accuracy, bestStreak, saveResult, newBadges, streakResult, levelChange, personalBest, roundLength, onRestart }) {
+  // Stars out of 3, as on every other game's end screen.
+  const stars = quizStars(correct, roundLength)
+  const rule = quizStarRule(roundLength)
   return (
     <div className="space-y-5">
       {levelChange?.leveledUp && <LevelUpBanner change={levelChange} />}
@@ -719,18 +781,30 @@ function DoneCard({ game, score, correct, wrong, accuracy, bestStreak, saveResul
 
       <div className="zx-card rounded-[22px] bg-white p-8 text-center">
         <MascotCelebration game={game} accuracy={accuracy} score={score} />
-        <span className="mx-auto grid h-16 w-16 place-items-center rounded-[18px] border-2 border-slate-900 bg-slate-900 text-white">
-          <TrophyIcon className="h-8 w-8 text-amber-300" />
-        </span>
-        <h2 className="font-display text-3xl font-bold mb-1 mt-4 text-slate-900">{score} pts</h2>
-        <p className="text-slate-600 mb-6">Final score</p>
+        <img
+          className="lhx-win-z mx-auto"
+          src={stars >= 2 ? ZED_POSES.ok : ZED_POSES.go}
+          alt=""
+          aria-hidden="true"
+          width="92"
+          height="120"
+        />
+        <div className="lhx-win-stars" role="img" aria-label={`${stars} of 3 stars`}>
+          {'⭐'.repeat(stars)}{'☆'.repeat(3 - stars)}
+        </div>
+        <h2 className="font-display text-3xl font-bold mb-1 text-slate-900">Round done!</h2>
+        <p className="text-slate-600 mb-4">{correct} of {roundLength} right</p>
+        <div className="lhx-win-points max-w-md mx-auto">
+          <div className="lhx-win-points-n"><b>{score >= 0 ? `+${score}` : score}</b> points</div>
+          {score > 0 && saveResult?.ok && (
+            <div className="lhx-win-points-lab">Added to this week&apos;s leaderboard</div>
+          )}
+        </div>
+        {rule && stars < 3 && <p className="lhx-win-rule">{rule}</p>}
         <div className="grid grid-cols-3 gap-3 max-w-md mx-auto mb-6">
           <DoneStat label="Correct" value={correct} tone="emerald" />
           <DoneStat label="Accuracy" value={`${accuracy}%`} tone="amber" />
           <DoneStat label="Best streak" value={bestStreak} tone="rose" />
-        </div>
-        <div className="mb-4 flex justify-center">
-          <RatingStars filled={ratingStars(accuracy)} />
         </div>
         <SaveBanner saveResult={saveResult} />
         {levelChange?.after && (
@@ -758,37 +832,12 @@ function DoneCard({ game, score, correct, wrong, accuracy, bestStreak, saveResul
             More {game.subject} games
           </Link>
         </div>
+        <Link className="lhx-btn lhx-btn-ghost lhx-btn-block lhx-win-board" to="/games/leaderboard">
+          See the leaderboard
+        </Link>
       </div>
 
       <Leaderboard gameId={game.id} />
-    </div>
-  )
-}
-
-/**
- * Where the countdown bar was. It FILLS rather than drains, it counts
- * questions rather than seconds, and it has no danger state — there is
- * nothing to be in danger of. `animate-timer-urgent` went with the clock.
- */
-function RoundBar({ at, total, pct }) {
-  return (
-    <div className="zx-card-dark flex items-center gap-3 rounded-[22px] px-4 py-3">
-      <div
-        className="flex-1 h-3 rounded-full bg-white/15 overflow-hidden border border-white/10"
-        role="progressbar"
-        aria-valuemin={0}
-        aria-valuemax={total}
-        aria-valuenow={Math.min(at, total)}
-        aria-label={`Question ${Math.min(at, total)} of ${total}`}
-      >
-        <div
-          className="h-full bg-gradient-to-r from-amber-400 to-orange-500 transition-all motion-reduce:transition-none"
-          style={{ width: `${pct}%` }}
-        />
-      </div>
-      <div className="w-16 text-center font-display font-bold text-lg tabular-nums text-white">
-        {Math.min(at, total)}/{total}
-      </div>
     </div>
   )
 }
@@ -822,12 +871,16 @@ function Choice({ label, letter, picked, isPicked, isAnswer, onClick }) {
       type="button"
       onClick={onClick}
       disabled={picked !== null}
-      className={`zx-card w-full flex items-center gap-3 text-left p-4 rounded-[14px] font-bold text-lg transition active:translate-y-[2px] active:shadow-none ${cls} ${pop}`}
+      className={`zx-card lhx-tq-opt w-full flex items-center gap-3 text-left p-4 rounded-[14px] font-bold text-lg transition active:translate-y-[2px] active:shadow-none ${cls} ${pop}`}
     >
       <span className="shrink-0 w-9 h-9 rounded-[10px] border-2 border-slate-900 bg-white flex items-center justify-center font-black text-slate-900">
         {letter}
       </span>
       <span className="flex-1 leading-tight">{label}</span>
+      {/* After the answer, in words as well as colour: which row was the
+          learner's, and which was right. */}
+      {picked !== null && isAnswer && <span className="lhx-tq-tag is-right">Right answer ✓</span>}
+      {picked !== null && isPicked && !isAnswer && <span className="lhx-tq-tag is-yours">Your answer ✗</span>}
     </button>
   )
 }

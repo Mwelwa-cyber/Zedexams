@@ -104,6 +104,8 @@ const place = (name, slotId) => {
 
 beforeEach(() => {
   vi.clearAllMocks()
+  // The picture list keeps each learner's best stars on the device.
+  window.localStorage.clear()
 })
 
 describe('LabelItGame', () => {
@@ -268,6 +270,110 @@ describe('LabelItGame bigger picture', () => {
     expect(outside).not.toMatch(/\.lhx-li-zoom\.is-in/)
     // The boxes grow because they are sized from the picture's own width.
     expect(css).toMatch(/\.lhx-li-fig \{[^}]*container-type: inline-size;/)
+  })
+})
+
+describe('Label It: the picture list', () => {
+  it('says how far the learner is, how to play, and which picture is up next', () => {
+    renderGame()
+    expect(screen.getByText('0 of 2 pictures done')).toBeInTheDocument()
+    expect(screen.getByLabelText('0 of 6 stars')).toBeInTheDocument()
+    expect(screen.getByRole('progressbar', { name: 'Pictures done' }).getAttribute('aria-valuenow')).toBe('0')
+    expect(screen.getByText('Tap a name, then tap its box. You can also drag a name to its box.')).toBeInTheDocument()
+    const plant = screen.getByText('A plant').closest('button')
+    expect(within(plant).getByText('Science')).toBeInTheDocument()
+    expect(within(plant).getByText('Up next')).toBeInTheDocument()
+    expect(within(plant).getByText('4 names to place')).toBeInTheDocument()
+    expect(within(plant).getByText('Not played yet')).toBeInTheDocument()
+    expect(plant.querySelector('.lhx-li-card-play').textContent).toBe('Play ▸')
+    // Only one picture is "up next"; the other is simply open.
+    expect(screen.getAllByText('Up next')).toHaveLength(1)
+    expect(screen.getAllByText('Open')).toHaveLength(1)
+  })
+
+  it('keeps a finished picture\'s stars for the next visit, for this learner', async () => {
+    const first = renderGame()
+    fireEvent.click(screen.getByText('A plant').closest('button'))
+    place('Leaf', 'leaf')
+    place('Root', 'root')
+    place('Stem', 'stem')
+    place('Flower', 'flower')
+    fireEvent.click(screen.getByRole('button', { name: 'Check my answers' }))
+    fireEvent.click(screen.getByRole('button', { name: 'See my score' }))
+    await waitFor(() => expect(saveScore).toHaveBeenCalledTimes(1))
+    first.unmount()
+
+    // A new visit: nothing in memory, only what the device kept.
+    renderGame()
+    expect(screen.getByText('1 of 2 pictures done')).toBeInTheDocument()
+    expect(screen.getByLabelText('3 of 6 stars')).toBeInTheDocument()
+    const plant = screen.getByText('A plant').closest('button')
+    expect(within(plant).getByText('Done')).toBeInTheDocument()
+    expect(within(plant).getByLabelText('Done, 3 of 3 stars')).toBeInTheDocument()
+    expect(plant.querySelector('.lhx-li-card-play').textContent).toBe('Play again ▸')
+    // The other picture is the one up next now.
+    expect(screen.getAllByText('Up next')).toHaveLength(1)
+    expect(within(plant).queryByText('Up next')).toBeNull()
+    // Kept under this learner's own record, not the device's.
+    expect(window.localStorage.getItem('zedexams:labelit:done:label_it_g7:learner:learner-1')).toBe('{"plant":3}')
+    expect(window.localStorage.getItem('zedexams:labelit:done:label_it_g7')).toBeNull()
+  })
+
+  it('a broken saved record reads as nothing done', () => {
+    window.localStorage.setItem('zedexams:labelit:done:label_it_g7:learner:learner-1', 'not json')
+    renderGame()
+    expect(screen.getByText('0 of 2 pictures done')).toBeInTheDocument()
+  })
+})
+
+describe('Label It: your labels after a check', () => {
+  const checkTwoWrong = () => {
+    renderGame()
+    fireEvent.click(screen.getByText('A plant').closest('button'))
+    place('Leaf', 'leaf')
+    place('Root', 'root')
+    place('Stem', 'flower')
+    place('Flower', 'stem')
+    fireEvent.click(screen.getByRole('button', { name: 'Check my answers' }))
+  }
+  const yours = () => screen.getByRole('region', { name: 'Your labels' })
+
+  it('lists every name with its verdict, and only the wrong ones can be tapped', () => {
+    checkTwoWrong()
+    expect(within(yours()).getByText('2 right, 2 to fix')).toBeInTheDocument()
+    expect(within(yours()).getAllByRole('listitem')).toHaveLength(4)
+    const taps = within(yours()).getAllByRole('button').map((b) => b.getAttribute('aria-label'))
+    expect(taps.sort()).toEqual([
+      'Flower, wrong. Tap to take this name back',
+      'Stem, wrong. Tap to take this name back',
+    ])
+  })
+
+  it('tapping a red name takes it back, exactly as tapping its box does', () => {
+    checkTwoWrong()
+    // "Flower" was put in the stem's box.
+    fireEvent.click(within(yours()).getByRole('button', { name: 'Flower, wrong. Tap to take this name back' }))
+    expect(boxFor('stem')).toHaveAttribute('aria-label', 'Empty box')
+    expect(boxFor('stem').className).not.toContain('is-no')
+    expect(chip('Flower')).toBeInTheDocument()
+    // The other red name is still listed, and the right ones kept their mark.
+    expect(within(yours()).getByRole('button', { name: 'Stem, wrong. Tap to take this name back' })).toBeInTheDocument()
+    expect(boxFor('leaf').className).toContain('is-ok')
+    // Taking a name back is not a check: nothing was saved, and Check waits.
+    expect(saveScore).not.toHaveBeenCalled()
+    expect(screen.getByRole('button', { name: 'Place every name, then check' })).toBeDisabled()
+  })
+
+  it('goes away once every box is right', () => {
+    renderGame()
+    fireEvent.click(screen.getByText('A plant').closest('button'))
+    place('Leaf', 'leaf')
+    place('Root', 'root')
+    place('Stem', 'stem')
+    place('Flower', 'flower')
+    fireEvent.click(screen.getByRole('button', { name: 'Check my answers' }))
+    expect(screen.queryByRole('region', { name: 'Your labels' })).toBeNull()
+    expect(screen.getByText('Every box is right. Well done!')).toBeInTheDocument()
   })
 })
 

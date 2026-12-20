@@ -51,6 +51,15 @@ describe('GameTopBar', () => {
     expect(document.querySelector('.lhx-nt-tags')).toBeNull()
   })
 
+  it('draws no score when a round has no points of its own', () => {
+    render(<GameTopBar onExit={() => {}} done={3} total={10} label="Word 4 of 10" />)
+    expect(document.querySelector('.lhx-nt-score')).toBeNull()
+    expect(screen.getByText('Word 4 of 10')).toBeInTheDocument()
+    // A score of 0 is still a score.
+    render(<GameTopBar onExit={() => {}} done={0} total={10} score={0} />)
+    expect(screen.getByText('⭐ 0')).toHaveClass('lhx-nt-score')
+  })
+
   it('still leaves the round and still mutes', () => {
     const onExit = vi.fn()
     render(<GameTopBar onExit={onExit} done={0} total={5} score={0} label="Word 1 of 5" />)

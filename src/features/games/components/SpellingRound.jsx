@@ -37,12 +37,16 @@ import { coachFor, coachOutcome } from '../lib/spellingCoachCore'
 import { recordCorrect, recordMiss } from '../lib/spellingStagesCore'
 import { guessFrom, tilesWithDecoys } from '../lib/wordBuilderCore'
 import { fillGap } from '../lib/spellingContentCore'
-import { isMuted, playCorrect, playWrong, toggleMute } from '../lib/gameSounds'
+import { playCorrect, playWrong } from '../lib/gameSounds'
 import BreakItUpCoach from './BreakItUpCoach'
+import { GameTopBar } from './protoGameChrome'
 import { speakWord, speechAvailable, warmWord } from '../lib/spellingSpeech'
 
 /** How many words later a missed word comes back inside the same stage. */
 export const REQUEUE_GAP = 2
+
+/** Points for a word spelled right first time. The stage's score is this × those. */
+export const POINTS_PER_WORD = 20
 
 /** Where the learner's own attempt first differs from the answer. */
 export function firstDifference(guess, answer) {
@@ -88,16 +92,6 @@ export default function SpellingRound({
   const [streak, setStreak] = useState(0)
   const [bestStreak, setBestStreak] = useState(0)
   const [heard, setHeard] = useState(false)
-  /**
-   * The mute toggle lives in THIS header for the same reason it lives in
-   * `GameTopBar` (#2556): this engine mounts bare, without GamesShell, so the
-   * shell's nav — which holds the only other mute control — is not on the
-   * page. Without it a learner could not silence a round mid-way, and the one
-   * preference governs haptics too. This round draws its own header rather
-   * than GameTopBar's, so it has to carry the control itself.
-   */
-  const [muted, setMuted] = useState(() => isMuted())
-
   const firstTryRef = useRef(initialFirstTry)
   const missedRef = useRef([...initialMissed])
   const attemptedRef = useRef(new Set())
@@ -323,43 +317,44 @@ export default function SpellingRound({
 
   const diffAt = verdict === 'no' ? firstDifference(guess, answer) : -1
   const doneCount = Math.min(stageSize, firstTryRef.current + missedRef.current.length)
+  const stageLabel = `${stage === 'tricky' ? 'Your tricky words' : `Stage ${stage}`}${chapterTitle ? ` · ${chapterTitle}` : ''}`
 
   return (
     <div className="lhx-sp-round">
-      <header className="lhx-sp-round-head">
-        <button type="button" className="lhx-sp-back" onClick={onExit} aria-label="Leave this stage">‹</button>
-        <div className="lhx-sp-dots" role="progressbar" aria-valuemin={0} aria-valuemax={stageSize}
-          aria-valuenow={doneCount} aria-label={`Word ${Math.min(stageSize, doneCount + 1)} of ${stageSize}`}>
-          {Array.from({ length: stageSize }, (_, i) => (
-            <span key={i} className={`lhx-sp-dot ${i < doneCount ? 'is-done' : i === doneCount ? 'is-now' : ''}`} />
-          ))}
-        </div>
-        <button
-          type="button"
-          className="lhx-sp-mute"
-          aria-label={muted ? 'Unmute game sounds' : 'Mute game sounds'}
-          onClick={() => setMuted(toggleMute())}
-        >
-          <span aria-hidden="true">{muted ? '🔇' : '🔊'}</span>
-        </button>
-        <span className="lhx-sp-streak" aria-label={`Streak ${streak}`}>🔥 {streak}</span>
-      </header>
-
-      <p className="lhx-sp-stagelab">
-        {stage === 'tricky' ? 'Your tricky words' : `Stage ${stage}`}
-        {chapterTitle ? ` · ${chapterTitle}` : ''}
-      </p>
+      {/* The same top bar as every other game: leave, "Word 5 of 8", the
+          sound switch, the points so far and the stage's tags. It carries
+          the mute control this round used to draw for itself. */}
+      <div className="lhx-sp-top">
+        <GameTopBar
+          onExit={onExit}
+          done={doneCount}
+          total={stageSize}
+          score={firstTryRef.current * POINTS_PER_WORD}
+          label={`Word ${Math.min(stageSize, doneCount + 1)} of ${stageSize}`}
+          tags={['Spelling', stageLabel]}
+        />
+      </div>
 
       <section className="lhx-sp-hero">
-        <p className="lhx-sp-kicker">
-          Word {Math.min(stageSize, doneCount + 1)} of {stageSize}
-          {item.retry && <span className="lhx-sp-again"> · one you missed</span>}
-        </p>
+        {(item.retry || streak > 1) && (
+          <p className="lhx-sp-kicker">
+            {item.retry && <span className="lhx-sp-again">This is one you missed</span>}
+            {item.retry && streak > 1 ? ' · ' : ''}
+            {streak > 1 && <span className="lhx-sp-streak" aria-label={`Streak ${streak}`}>🔥 {streak} in a row</span>}
+          </p>
+        )}
 
         {canSpeak ? (
-          <button type="button" className="lhx-sp-hear" onClick={() => { speakWord(answer, { audioUrl: item.audio }); setHeard(true) }}>
-            🔊 {heard ? 'Hear it again' : 'Hear it'}
-          </button>
+          <div className="lhx-sp-hear-row">
+            <button type="button" className="lhx-sp-hear" onClick={() => { speakWord(answer, { audioUrl: item.audio }); setHeard(true) }}>
+              🔊 {heard ? 'Hear it again' : 'Hear the word'}
+            </button>
+            {/* The same word, said slowly. It is a listen like any other:
+                nothing is scored on it. */}
+            <button type="button" className="lhx-sp-slower" onClick={() => { speakWord(answer, { audioUrl: item.audio, slow: true }); setHeard(true) }}>
+              🐢 Slower
+            </button>
+          </div>
         ) : (
           // No speech on this device. The sentence is then the only clue, so
           // it is promoted rather than the learner being left with nothing —
@@ -368,17 +363,23 @@ export default function SpellingRound({
         )}
 
         {item.clue && (
-          <p className="lhx-sp-sentence">
-            {item.clue.split('___').map((part, i, all) => (
-              <span key={i}>
-                {part}
-                {i < all.length - 1 && <b className="lhx-sp-gap" aria-label="the missing word">· · ·</b>}
-              </span>
-            ))}
-          </p>
+          <>
+            <p className="lhx-sp-lab">Fill the gap</p>
+            <p className="lhx-sp-sentence">
+              {item.clue.split('___').map((part, i, all) => (
+                <span key={i}>
+                  {part}
+                  {i < all.length - 1 && <b className="lhx-sp-gap" aria-label="the missing word">· · ·</b>}
+                </span>
+              ))}
+            </p>
+          </>
         )}
       </section>
 
+      <p className="lhx-sp-lab lhx-sp-yourword">
+        Your word <span className="lhx-sp-lab-n">{answer.length} letters</span>
+      </p>
       <div className="lhx-sp-slots" aria-label={`${answer.length} letters`}>
         {Array.from({ length: answer.length }, (_, i) => {
           const letter = placed[i] !== undefined ? tiles[placed[i]].letter : ''

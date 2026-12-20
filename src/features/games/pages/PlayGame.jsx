@@ -72,6 +72,8 @@ export default function PlayGame() {
   const [loading, setLoading] = useState(true)
   const [notFound, setNotFound] = useState(false)
   const [showUpgrade, setShowUpgrade] = useState(false)
+  // A quiz round is on the screen (TimedQuizGame says so): see the back row below.
+  const [quizPlaying, setQuizPlaying] = useState(false)
 
   useEffect(() => {
     let cancelled = false
@@ -184,18 +186,22 @@ export default function PlayGame() {
           path={`/games/play/${game.id || gameId}`}
         />
         <div className="lhx-page">
-          <div className="lhx-back-row">
-            <LearnerBackButton label="Back to Games" to="/games" />
-            <div>
-              <div className="lhx-back-title">⚡ {game.title}</div>
-              <div className="lhx-back-sub">
-                {[subjectMeta?.label, gradeMeta?.label].filter(Boolean).join(' · ')}
+          {/* While a round is on the screen its own top bar has the way out
+              and the game's name, so this row steps aside. */}
+          {!quizPlaying && (
+            <div className="lhx-back-row">
+              <LearnerBackButton label="Back to Games" to="/games" />
+              <div>
+                <div className="lhx-back-title">⚡ {game.title}</div>
+                <div className="lhx-back-sub">
+                  {[subjectMeta?.label, gradeMeta?.label].filter(Boolean).join(' · ')}
+                </div>
               </div>
             </div>
-          </div>
+          )}
           <div className="lhx-tq">
             <GameStickerStyles />
-            <GameEngine game={game} />
+            <GameEngine game={game} onPlayingChange={setQuizPlaying} />
           </div>
         </div>
       </div>
@@ -309,8 +315,8 @@ function PremiumLockedState({ currentUser, onUpgrade }) {
   )
 }
 
-function GameEngine({ game }) {
-  if (game.type === 'timed_quiz') return <TimedQuizGame game={game} />
+function GameEngine({ game, onPlayingChange }) {
+  if (game.type === 'timed_quiz') return <TimedQuizGame game={game} onPlayingChange={onPlayingChange} />
   if (game.type === 'memory_match') return <MeaningMatchGame game={game} />
   if (game.type === 'word_power') return <WordPowerGame game={game} />
   if (game.type === 'punctuation') return <PunctuationProGame game={game} />

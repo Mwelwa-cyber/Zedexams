@@ -173,18 +173,31 @@ function roundMarkup(word) {
   const letters = [...word, 'K', 'M', 'Z']
   return `
   <div class="lhx-sp-round">
-    <header class="lhx-sp-round-head">
-      <button type="button" class="lhx-sp-back">‹</button>
-      <div class="lhx-sp-dots">${'<span class="lhx-sp-dot is-done"></span>'.repeat(8)}</div>
-      <button type="button" class="lhx-sp-mute"><span>🔊</span></button>
-      <span class="lhx-sp-streak">🔥 4</span>
-    </header>
-    <p class="lhx-sp-stagelab">Stage 24 · Double trouble</p>
+    <div class="lhx-sp-top">
+      <div class="lhx-nt-top">
+        <button type="button" class="lhx-nt-x" aria-label="Leave the round">✕</button>
+        <div class="lhx-nt-mid">
+          <div class="lhx-nt-label">Word 5 of 8</div>
+          <div class="lhx-nt-progressbar"><i style="width: 50%"></i></div>
+        </div>
+        <button type="button" class="lhx-nt-x lhx-nt-mute" aria-label="Mute game sounds">🔊</button>
+        <div class="lhx-nt-score">⭐ 80</div>
+      </div>
+      <div class="lhx-nt-tags">
+        <span class="lhx-nt-tag">Spelling</span>
+        <span class="lhx-nt-tag">Stage 24 · Double trouble</span>
+      </div>
+    </div>
     <section class="lhx-sp-hero">
-      <p class="lhx-sp-kicker">Word 5 of 8 · one you missed</p>
-      <button type="button" class="lhx-sp-hear">🔊 Hear it again</button>
+      <p class="lhx-sp-kicker"><span class="lhx-sp-again">This is one you missed</span> · <span class="lhx-sp-streak">🔥 4 in a row</span></p>
+      <div class="lhx-sp-hear-row">
+        <button type="button" class="lhx-sp-hear">🔊 Hear it again</button>
+        <button type="button" class="lhx-sp-slower">🐢 Slower</button>
+      </div>
+      <p class="lhx-sp-lab">Fill the gap</p>
       <p class="lhx-sp-sentence">Taking care of the goats is her <b class="lhx-sp-gap">· · ·</b> every morning before school.</p>
     </section>
+    <p class="lhx-sp-lab lhx-sp-yourword">Your word <span class="lhx-sp-lab-n">${word.length} letters</span></p>
     <div class="lhx-sp-slots">${[...word].map((l) => `<span class="lhx-sp-slot is-filled">${l}</span>`).join('')}</div>
     <div class="lhx-sp-tiles">${letters.map((l) => `<button type="button" class="lhx-sp-tile">${l}</button>`).join('')}</div>
     <div class="lhx-sp-controls">

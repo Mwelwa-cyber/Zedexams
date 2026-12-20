@@ -47,6 +47,8 @@ vi.mock('../../../utils/dailyChallengeService', () => ({
 vi.mock('../lib/gameSounds', () => ({
   playCorrect: vi.fn(), playWrong: vi.fn(), playWin: vi.fn(),
   playStreak: vi.fn(), primeSounds: vi.fn(),
+  // The round's top bar (GameTopBar) has the sound switch.
+  isMuted: vi.fn(() => false), toggleMute: vi.fn(() => true),
 }))
 vi.mock('../../../utils/analytics', () => ({ capture: vi.fn() }))
 vi.mock('../../../utils/clientErrorReporting', () => ({ reportClientError: vi.fn() }))
@@ -152,7 +154,7 @@ describe('TimedQuizGame keeps the next tap on the screen', () => {
     fireEvent.click(startButton())
     expect(scrolls).toHaveLength(1)
     expect(scrolls[0].how).toEqual({ block: 'start' })
-    expect(within(scrolls[0].node).getByText('Score')).toBeTruthy()
+    expect(scrolls[0].node.querySelector('.lhx-nt-score')).toBeTruthy()
   })
 
   it('leaves a round that already fits exactly where it is', () => {

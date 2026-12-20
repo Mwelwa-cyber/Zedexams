@@ -402,6 +402,25 @@
   font: inherit; font-size: 16px; font-weight: 800; cursor: pointer;
 }
 .lhx .lhx-sp-hear:active { transform: scale(.97); }
+/* Hear the word, and the same word said slowly, side by side. */
+.lhx .lhx-sp-hear-row { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
+.lhx .lhx-sp-slower {
+  min-height: 52px; padding: 15px 18px; border-radius: 16px;
+  border: 2px solid var(--lhx-line); background: var(--lhx-card); color: var(--lhx-ink);
+  font: inherit; font-size: 15px; font-weight: 800; cursor: pointer;
+}
+.lhx .lhx-sp-slower:active { transform: scale(.97); }
+/* The round's top bar is the shared one (GameTopBar); this gives it the
+   round's own side margins. */
+.lhx .lhx-sp-top { margin: 12px 16px 4px; }
+/* Small labels: "Fill the gap" over the sentence, "Your word" over the slots. */
+.lhx .lhx-sp-lab {
+  margin: 14px 0 0; font-size: 11px; font-weight: 800;
+  letter-spacing: .09em; text-transform: uppercase; color: var(--lhx-muted);
+}
+.lhx .lhx-sp-lab + .lhx-sp-sentence { margin-top: 4px; }
+.lhx .lhx-sp-yourword { margin: 0 16px 8px; display: flex; justify-content: space-between; gap: 10px; }
+.lhx .lhx-sp-lab-n { letter-spacing: 0; text-transform: none; font-size: 12px; }
 .lhx .lhx-sp-nospeech { margin: 0; font-size: 14px; font-weight: 800; color: var(--lhx-ink); }
 
 .lhx .lhx-sp-sentence {

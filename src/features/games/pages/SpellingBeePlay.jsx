@@ -30,6 +30,7 @@ import { playCorrect, playWrong } from '../lib/gameSounds'
 import { loadBeeChallenge, submitBeeRound } from '../services/spellingBeeService'
 import { isRight, normaliseAnswer, reasonText, splitSentence } from '../lib/spellingBeeCore'
 import { readJson, removeKey, writeJson } from '../../../shared/utils/safeStorage'
+import { GameTopBar, ZSays } from '../components/protoGameChrome'
 
 const LETTERS = 'abcdefghijklmnopqrstuvwxyz'.split('')
 const progressKey = (id) => `zedexams:spelling-bee:${id}`
@@ -188,14 +189,17 @@ export default function SpellingBeePlay() {
 
   return page(
     <>
-      <header className="bee-playhead">
-        <Link to={`/games/bee/${challengeId}`} className="bee-back" aria-label="Leave the round">‹</Link>
-        <div className="bee-playhead-body">
-          <b>{practise ? 'Practise' : 'Spelling Bee'}</b>
-          {!practise && <span>against {view.theirName}</span>}
-        </div>
-        <span className="bee-count">Word {index + 1} of {words.length}</span>
-      </header>
+      {/* The same top bar as every other game. No score in it: a bee's
+          points are for the result (win, draw, taking part), not per word. */}
+      <div className="bee-top">
+        <GameTopBar
+          onExit={() => navigate(`/games/bee/${challengeId}`)}
+          done={answers.length}
+          total={words.length}
+          label={`Word ${index + 1} of ${words.length}`}
+          tags={[practise ? 'Practise' : 'Spelling Bee', practise ? '' : `against ${view.theirName}`]}
+        />
+      </div>
       <ol className="bee-dots" aria-hidden="true">
         {words.map((w, i) => (
           <li key={w.word} className={i < answers.length ? (isRight(w.word, answers[i]) ? 'is-right' : 'is-miss') : (i === index ? 'is-now' : '')} />
@@ -222,9 +226,12 @@ export default function SpellingBeePlay() {
           ))}
         </div>
         {checked && (
-          <div className={checked.right ? 'bee-verdict is-right' : 'bee-verdict is-miss'} role="status">
-            {checked.right ? 'Right!' : <>Not quite. It is spelled <b>{item.word}</b>.</>}
-          </div>
+          // Z says it, as in every other game.
+          <ZSays tone={checked.right ? 'ok' : 'no'}>
+            <div className={checked.right ? 'bee-verdict is-right' : 'bee-verdict is-miss'} role="status">
+              {checked.right ? 'Right!' : <>Not quite. It is spelled <b>{item.word}</b>.</>}
+            </div>
+          </ZSays>
         )}
       </div>
 

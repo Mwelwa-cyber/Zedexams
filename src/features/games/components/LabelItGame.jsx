@@ -29,18 +29,22 @@ import {
   POINTS_PER_ANSWER,
   SLOT,
   allPlaced,
+  chooserProgress,
   clearSlot,
   featurePoint,
   mapLayers,
   markPlacement,
   placeLabel,
+  readDone,
   roundResult,
   slotLayout,
   starsFor,
+  subjectTag,
   unplacedItems,
 } from '../lib/labelItCore'
 import { BadgePop, GameTopBar, WinScreen, buildSaveNote, ZSays, QLine } from './protoGameChrome'
 import GameTools from './GameTools'
+import { learnerProgressKey } from '../lib/learnerProgressStore'
 
 const DEFAULT_MAP_DATA = { geo: ZAMBIA_PROVINCES_GEO, facts: ZAMBIA_FACTS, physical: ZAMBIA_PHYSICAL }
 const DRAG_START_PX = 6
@@ -174,6 +178,15 @@ function LabelScreen({ diagram, mapData, onExit, onDone }) {
       setPlaced((prev) => clearSlot(prev, slotId))
       setMarks(null)
     }
+  }
+
+  // From the "Your labels" list: the same as tapping a filled box with no
+  // name picked. The other marks stay, so the learner can clear every red
+  // name one after another and still see which are which.
+  const takeBack = (slotId) => {
+    setSelected(null)
+    setPlaced((prev) => clearSlot(prev, slotId))
+    setMarks((prev) => (prev ? { ...prev, [slotId]: 'empty' } : prev))
   }
 
   const tapChip = (itemId) => {
@@ -330,9 +343,41 @@ function LabelScreen({ diagram, mapData, onExit, onDone }) {
         )}
       </div>
 
+      {/* After a check, the same verdict as the boxes, as a list. On a phone
+          the boxes are small: a red name here is a big thing to tap, and
+          tapping it takes that name back exactly as tapping its box does. */}
+      {result && !result.allRight && (
+        <section className="lhx-li-yours" aria-label="Your labels">
+          <p className="lhx-li-yours-h">
+            Your labels
+            <span className="lhx-li-yours-n">{result.correct} right, {result.total - result.correct} to fix</span>
+          </p>
+          <ul className="lhx-li-yours-list">
+            {items.filter((item) => placed[item.id]).map((item) => {
+              const name = byId[placed[item.id]].label
+              return marks?.[item.id] === 'ok' ? (
+                <li key={item.id} className="lhx-li-yours-item is-ok">
+                  <span aria-hidden="true">✓ </span>{name}<span className="lhx-sr-only">, right</span>
+                </li>
+              ) : (
+                <li key={item.id}>
+                  <button
+                    type="button"
+                    className="lhx-li-yours-item is-no"
+                    aria-label={`${name}, wrong. Tap to take this name back`}
+                    onClick={() => takeBack(item.id)}
+                  >
+                    <span aria-hidden="true">✗ </span>{name}
+                  </button>
+                </li>
+              )
+            })}
+          </ul>
+        </section>
+      )}
       {result && !result.allRight && (
         <p className="lhx-li-score is-no" role="status">
-          You got {result.correct} of {result.total}. Tap a red box to take its name back, then check again.
+          You got {result.correct} of {result.total}. Tap a red name or its box to take it back, then check again.
         </p>
       )}
       {result?.allRight && (
@@ -470,6 +515,7 @@ function QuestionScreen({ gameId, diagram, mapData, onExit, scoreSoFar, onEnd })
 /* ── Choosing a diagram ────────────────────────────────────────── */
 
 function ChooseScreen({ diagrams, done, onPick, onExit }) {
+  const progress = chooserProgress(diagrams, done)
   return (
     <>
       <div className="lhx-nt-head">
@@ -481,27 +527,77 @@ function ChooseScreen({ diagrams, done, onPick, onExit }) {
         </div>
         <div className="lhx-nt-best">Pick a picture to label.</div>
       </div>
+
+      {/* How far the learner is through the pictures, and how to play. */}
+      <div className="lhx-li-prog">
+        <div className="lhx-li-prog-row">
+          <span>{progress.finished} of {progress.total} pictures done</span>
+          <span aria-label={`${progress.stars} of ${progress.starsTotal} stars`}>⭐ {progress.stars} of {progress.starsTotal}</span>
+        </div>
+        <div
+          className="lhx-li-prog-bar"
+          role="progressbar"
+          aria-label="Pictures done"
+          aria-valuemin={0}
+          aria-valuemax={progress.total}
+          aria-valuenow={progress.finished}
+        >
+          <i style={{ width: `${progress.total ? (progress.finished / progress.total) * 100 : 0}%` }} />
+        </div>
+        <p className="lhx-li-how">Tap a name, then tap its box. You can also drag a name to its box.</p>
+      </div>
+
       <div className="lhx-li-cards">
         {diagrams.map((d) => {
           const stars = done[d.id]
+          const status = stars ? 'Done' : d.id === progress.nextId ? 'Up next' : 'Open'
+          const tag = subjectTag(d.subject)
           return (
             <button key={d.id} type="button" className={`lhx-li-card is-${d.subject}`} onClick={() => onPick(d.id)}>
+              <span className="lhx-li-card-top">
+                {tag && <span className="lhx-li-card-subject">{tag}</span>}
+                <span className={`lhx-li-card-status ${stars ? 'is-done' : status === 'Up next' ? 'is-next' : ''}`}>{status}</span>
+              </span>
               <span className="lhx-li-card-title">{d.title}</span>
               <span className="lhx-li-card-sub">
-                {d.items.length} labels
-                {d.questions?.length ? ` · ${d.questions.length} exam-style question${d.questions.length === 1 ? '' : 's'}` : ''}
+                {d.items.length} names to place
+                {d.questions?.length ? `, then ${d.questions.length} exam-style question${d.questions.length === 1 ? '' : 's'}` : ''}
               </span>
-              {stars ? (
-                <span className="lhx-li-card-done" aria-label={`Done, ${stars} of 3 stars`}>
-                  {'⭐'.repeat(stars)}
-                </span>
-              ) : null}
+              <span className="lhx-li-card-foot">
+                {stars ? (
+                  <span className="lhx-li-card-done" aria-label={`Done, ${stars} of 3 stars`}>
+                    {'⭐'.repeat(stars)}{'☆'.repeat(3 - stars)}
+                  </span>
+                ) : (
+                  <span className="lhx-li-card-new">Not played yet</span>
+                )}
+                <span className="lhx-li-card-play" aria-hidden="true">{stars ? 'Play again' : 'Play'} ▸</span>
+              </span>
             </button>
           )
         })}
       </div>
     </>
   )
+}
+
+/** Where this learner's best stars per picture are kept on the device. */
+const DONE_KEY = 'zedexams:labelit:done'
+
+function loadDone(gameId, uid) {
+  try {
+    return readDone(window.localStorage.getItem(learnerProgressKey(`${DONE_KEY}:${gameId || 'game'}`, uid)))
+  } catch {
+    return {}
+  }
+}
+
+function saveDone(gameId, uid, done) {
+  try {
+    window.localStorage.setItem(learnerProgressKey(`${DONE_KEY}:${gameId || 'game'}`, uid), JSON.stringify(done))
+  } catch {
+    /* A full or blocked store: the stars still show until the page closes. */
+  }
 }
 
 /* ── The engine ────────────────────────────────────────────────── */
@@ -513,7 +609,12 @@ export default function LabelItGame({ game, diagrams = LABEL_DIAGRAMS, mapData =
   const [diagramId, setDiagramId] = useState(null)
   const [labelsRight, setLabelsRight] = useState(0)
   const [outcome, setOutcome] = useState(null)
-  const [done, setDone] = useState({})
+  // Best stars per picture, kept on the device for this learner, so "1 of 3
+  // pictures done" is still true the next time the game is opened.
+  const uid = currentUser?.uid || null
+  const [done, setDone] = useState(() => loadDone(game?.id, uid))
+  // Auth can settle after the game mounts, and a shared phone changes hands.
+  useEffect(() => { setDone(loadDone(game?.id, uid)) }, [game?.id, uid])
   const startedAt = useRef(Date.now())
   const { saveResult, newBadges, streakResult, finish, reset } = useGameFinish()
 
@@ -547,7 +648,9 @@ export default function LabelItGame({ game, diagrams = LABEL_DIAGRAMS, mapData =
     const total = result.correct + result.wrong
     const stars = starsFor(result.correct, total)
     setOutcome({ ...result, total, stars })
-    setDone((prev) => ({ ...prev, [diagram.id]: Math.max(prev[diagram.id] || 0, stars) }))
+    const kept = { ...done, [diagram.id]: Math.max(done[diagram.id] || 0, stars) }
+    setDone(kept)
+    saveDone(game?.id, uid, kept)
     playWin()
     setScreen('win')
     finish(result)

@@ -165,6 +165,88 @@ describe('NumberTargetGame', () => {
     expect(saveScore).not.toHaveBeenCalled()
   })
 
+  it('the path has a key and one big button that starts the next level', () => {
+    renderGame()
+    const key = screen.getByRole('list', { name: 'Key' })
+    expect(within(key).getByText('Done')).toBeInTheDocument()
+    expect(within(key).getByText('Next')).toBeInTheDocument()
+    expect(within(key).getByText('Locked')).toBeInTheDocument()
+    expect(screen.getByText('0 of 8')).toBeInTheDocument()
+    expect(screen.getByText('⭐ 0 of 24')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: /^Play level 1/ }))
+    expect(reportGameStart).toHaveBeenCalledWith(GAME)
+    expect(screen.getByText('Target 1 of 8')).toBeInTheDocument()
+  })
+
+  it('shows the sum as it is built with what is still missing, and Clear puts the tiles back without a slip', async () => {
+    vi.useFakeTimers()
+    try {
+      renderGame()
+      fireEvent.click(screen.getByRole('button', { name: 'Start level 1' }))
+      const target = Number(document.querySelector('.lhx-nt-goal-num').textContent)
+      const sumLine = () => document.querySelector('.lhx-nt-sum')
+      expect(sumLine().textContent).toBe(`Tap tiles to make ${target}`)
+      expect(screen.getByText('Hit targets in a row to score more.')).toBeInTheDocument()
+      const clear = screen.getByRole('button', { name: 'Clear' })
+      expect(clear).toBeDisabled()
+
+      // The target is a sum of at least three tiles, so some pair of tiles
+      // stays under it.
+      const tileEls = [...document.querySelectorAll('.lhx-nt-tile')]
+      const nums = tileEls.map((el) => Number(el.textContent))
+      let pair = null
+      for (let i = 0; i < nums.length && !pair; i += 1) {
+        for (let j = i + 1; j < nums.length && !pair; j += 1) {
+          if (nums[i] + nums[j] < target) pair = [i, j]
+        }
+      }
+      expect(pair).not.toBeNull()
+      const [a, b] = pair
+
+      fireEvent.click(tileEls[a])
+      expect(sumLine().querySelector('.lhx-nt-sum-eq').textContent).toBe(`Your total: ${nums[a]}`)
+      expect(sumLine().querySelector('.lhx-nt-sum-left').textContent).toBe(`${target - nums[a]} to go`)
+      fireEvent.click(tileEls[b])
+      expect(sumLine().querySelector('.lhx-nt-sum-eq').textContent).toBe(`${nums[a]} + ${nums[b]} = ${nums[a] + nums[b]}`)
+      expect(sumLine().querySelector('.lhx-nt-sum-left').textContent).toBe(`${target - nums[a] - nums[b]} to go`)
+
+      expect(clear).toBeEnabled()
+      fireEvent.click(clear)
+      expect(sumLine().textContent).toBe(`Tap tiles to make ${target}`)
+      expect(document.querySelectorAll('.lhx-nt-tile.is-sel')).toHaveLength(0)
+      expect(clear).toBeDisabled()
+
+      // Clearing is not going over: the level can still be a clean run.
+      solveCurrentTarget()
+      await act(async () => { vi.advanceTimersByTime(350) })
+      expect(screen.getByText('1 in a row. Your next match scores 40 points.')).toBeInTheDocument()
+      for (let hit = 1; hit < LEVEL_TARGETS; hit += 1) {
+        solveCurrentTarget()
+        await act(async () => { vi.advanceTimersByTime(350) })
+      }
+      await act(async () => {
+        fireEvent.click(screen.getByRole('button', { name: /CONTINUE/ }))
+      })
+      expect(screen.getByRole('button', { name: 'Level 1 done, 3 of 3 stars. Play again' })).toBeEnabled()
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('going over says by how much before the tiles go back', async () => {
+    vi.useFakeTimers()
+    try {
+      renderGame()
+      fireEvent.click(screen.getByRole('button', { name: 'Start level 1' }))
+      overshootCurrentTarget()
+      expect(document.querySelector('.lhx-nt-sum-left.is-over').textContent).toMatch(/^\d+ too many$/)
+      await act(async () => { vi.advanceTimersByTime(300) })
+      expect(document.querySelector('.lhx-nt-sum-left')).toBeNull()
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
   it('no clock ever ends the level — a learner can stare at one board indefinitely', async () => {
     vi.useFakeTimers()
     try {
@@ -253,7 +335,7 @@ describe('NumberTargetGame', () => {
         fireEvent.click(screen.getByRole('button', { name: /CONTINUE/ }))
       })
       expect(screen.getByRole('button', { name: 'Level 1 done, 1 of 3 stars. Play again' })).toBeInTheDocument()
-      expect(screen.getByText('⭐ 1')).toBeInTheDocument()
+      expect(screen.getByText('⭐ 1 of 24')).toBeInTheDocument()
     } finally {
       vi.useRealTimers()
     }
@@ -521,8 +603,14 @@ describe('Number Path sizes', () => {
     const desktop = /@media \(min-width: 1000px\) \{\s*\.lhx-nt-grid \{([^}]*)\}/.exec(css)?.[1] || ''
     expect(desktop).toMatch(/width: 100%;/)
     expect(desktop).toMatch(/margin: 0 auto;/)
-    // Square board, so the cap follows the screen's height too.
-    expect(desktop).toMatch(/max-width: clamp\(280px, calc\(100vh - 290px\), 560px\);/)
+    // Square board, so the cap follows the screen's height too. 350px is the
+    // header, the line above the board and the Clear row under it (the row
+    // added 60px to the 290 this was before): all four rows of tiles AND the
+    // Clear button stay on a laptop screen.
+    expect(desktop).toMatch(/max-width: clamp\(280px, calc\(100vh - 350px\), 560px\);/)
+    // The Clear row is as wide as the board it sits under.
+    const foot = /\.lhx-nt-foot \{\s*width: 100%; max-width: clamp\(280px, calc\(100vh - 350px\), 560px\); margin: 0 auto;/
+    expect(foot.test(css)).toBe(true)
     const page = readFileSync('src/shared/styles/learnerTheme.css', 'utf8')
     expect(/\n\.lhx-page \{[^}]*display: flex;[^}]*flex-direction: column;/.test(page)).toBe(true)
   })

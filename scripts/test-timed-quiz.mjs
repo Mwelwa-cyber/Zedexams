@@ -14,6 +14,8 @@ import {
   correctIndexFor,
   DEFAULT_ROUND_QUESTIONS,
   moveOnLabel,
+  quizStarRule,
+  quizStars,
   optionDisplayOrder,
   optionLetter,
   questionAt,
@@ -305,6 +307,16 @@ assert(optionLetter(3) === 'D', 'index 3 → D')
   assert(moveOnLabel(0, 10) === 'Next question', 'first question → Next question')
   assert(moveOnLabel(8, 10) === 'Next question', 'second-to-last question → Next question')
   assert(moveOnLabel(9, 10) === 'See my score', 'last question → See my score')
+
+  // Stars out of 3 (the games mock-up's end screen), measured against the set.
+  assert(quizStars(10, 10) === 3, 'every question right → 3 stars')
+  assert(quizStars(9, 10) === 2 && quizStars(7, 10) === 2, '70% or more → 2 stars')
+  assert(quizStars(6, 10) === 1 && quizStars(1, 10) === 1, 'at least one right → 1 star')
+  assert(quizStars(0, 10) === 0, 'none right → no stars')
+  assert(quizStars(3, 10) === 1, 'a round ended early is measured against the whole set')
+  assert(quizStars(12, 10) === 3 && quizStars(-2, 10) === 0 && quizStars(5, 0) === 0, 'bad counts are clamped')
+  assert(quizStarRule(10) === 'All 10 right gets 3 stars.', 'the rule names the set')
+  assert(quizStarRule(0) === '', 'no set, no rule')
   assert(moveOnLabel(0, 1) === 'See my score', 'a one-question set ends on its only question')
 
   // The line names the answer by the letter the learner SAW, not the

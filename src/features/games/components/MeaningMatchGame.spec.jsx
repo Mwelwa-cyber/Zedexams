@@ -94,6 +94,21 @@ describe('MeaningMatchGame', () => {
     expect(within(meaningsCol()).getAllByRole('button').map((b) => b.textContent).sort()).toEqual(['25%', '50%'])
   })
 
+  it('numbers a locked pair the same on its word and its meaning, in the order pairs lock', () => {
+    renderGame()
+    const badge = (col, name) => within(col).getByRole('button', { name }).querySelector('.lhx-mm-no')
+    expect(document.querySelector('.lhx-mm-no')).toBeNull()
+    matchPair('1/4', '25%')
+    expect(badge(wordsCol(), '1/4')).toHaveTextContent('1')
+    expect(badge(meaningsCol(), '25%')).toHaveTextContent('1')
+    // The number is for the eye: the chip's name is still only its word.
+    expect(badge(wordsCol(), '1/4')).toHaveAttribute('aria-hidden', 'true')
+    expect(badge(wordsCol(), '1/2')).toBeNull()
+    matchPair('1/2', '50%')
+    expect(badge(wordsCol(), '1/2')).toHaveTextContent('2')
+    expect(badge(meaningsCol(), '50%')).toHaveTextContent('2')
+  })
+
   it('a correct pairing pays 20, locks both chips, and a cleared board deals the next', async () => {
     vi.useFakeTimers()
     try {

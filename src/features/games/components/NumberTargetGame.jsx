@@ -71,6 +71,8 @@ import {
   starsForRound,
   sumOf,
   toggleTile,
+  leftText,
+  streakText,
   totalStars,
 } from '../lib/numberPathCore'
 import LearnerBackButton from '../../../shared/components/LearnerBackButton'
@@ -116,6 +118,7 @@ function PathScreen({ game, progress, onBack, onStart }) {
   const p = normalizeProgress(progress)
   const states = nodeStates(p)
   const current = currentLevel(p)
+  const allDone = p.completed >= TOTAL_LEVELS
   const pathD = NODE_POS.map((pos, i) => `${i === 0 ? 'M' : 'L'} ${pos[0]} ${pos[1]}`).join(' ')
   // Zed cheers from beside the last cleared node once the path has begun.
   const mascotAt = p.completed > 0 && p.completed < TOTAL_LEVELS ? NODE_POS[p.completed - 1] : null
@@ -131,9 +134,9 @@ function PathScreen({ game, progress, onBack, onStart }) {
           </div>
         </div>
         <div className="lhx-path-stats">
-          <div className="lhx-stat-box"><div className="lhx-stat-num">{p.completed}</div><div className="lhx-stat-lab">LEVELS DONE</div></div>
+          <div className="lhx-stat-box"><div className="lhx-stat-num">{p.completed} of {TOTAL_LEVELS}</div><div className="lhx-stat-lab">LEVELS DONE</div></div>
           <div className="lhx-stat-box"><div className="lhx-stat-num">{p.best}</div><div className="lhx-stat-lab">BEST SCORE</div></div>
-          <div className="lhx-stat-box"><div className="lhx-stat-num">⭐ {totalStars(p)}</div><div className="lhx-stat-lab">STARS</div></div>
+          <div className="lhx-stat-box"><div className="lhx-stat-num">⭐ {totalStars(p)} of {TOTAL_LEVELS * 3}</div><div className="lhx-stat-lab">STARS</div></div>
         </div>
       </div>
 
@@ -208,6 +211,18 @@ function PathScreen({ game, progress, onBack, onStart }) {
             <img src={ZED_ART} alt="" style={{ width: 48, height: 64, objectFit: 'contain' }} />
           </div>
         )}
+      </div>
+
+      <ul className="lhx-path-key" aria-label="Key">
+        <li><span className="lhx-path-dot is-done" aria-hidden="true" />Done</li>
+        <li><span className="lhx-path-dot is-current" aria-hidden="true" />Next</li>
+        <li><span className="lhx-path-dot is-locked" aria-hidden="true" />Locked</li>
+      </ul>
+
+      <div className="lhx-path-next">
+        <button type="button" className="lhx-path-play" onClick={() => onStart(current)}>
+          {allDone ? `Play level ${current} again` : `Play level ${current}`} ▸
+        </button>
       </div>
     </>
   )
@@ -295,6 +310,13 @@ function PlayScreen({ level, best, onExit, onEnd }) {
   }
 
   const total = sumOf(tiles, sel)
+  // The tiles in the order they were tapped, so the sum reads as it was built.
+  const picked = sel.map((i) => tiles[i])
+  // Clear only puts the tiles back. It is not a slip and scores nothing.
+  const clear = () => {
+    if (endedRef.current || popped.length) return
+    setSel([])
+  }
 
   return (
     <>
@@ -314,7 +336,14 @@ function PlayScreen({ level, best, onExit, onEnd }) {
         <div className="lhx-nt-best">your best: {best}</div>
       </div>
       <div className="lhx-nt-sum" aria-live="polite">
-        {sel.length ? <>Your total: <b>{total}</b> / {target}</> : <>Combine tiles to make <b>{target}</b></>}
+        {sel.length ? (
+          <>
+            <span className="lhx-nt-sum-eq">
+              {picked.length > 1 ? `${picked.join(' + ')} = ` : 'Your total: '}<b>{total}</b>
+            </span>
+            <span className={`lhx-nt-sum-left ${total > target ? 'is-over' : ''}`}>{leftText(total, target)}</span>
+          </>
+        ) : <>Tap tiles to make <b>{target}</b></>}
       </div>
       <div className="lhx-nt-grid">
         {tiles.map((n, i) => (
@@ -327,6 +356,12 @@ function PlayScreen({ level, best, onExit, onEnd }) {
             {n}
           </button>
         ))}
+      </div>
+      <div className="lhx-nt-foot">
+        <button type="button" className="lhx-nt-clear" onClick={clear} disabled={!sel.length || popped.length > 0}>
+          Clear
+        </button>
+        <p className="lhx-nt-streak">{streakText(round.current.combo)}</p>
       </div>
       <div className={`lhx-nt-combo ${combo.show ? 'is-show' : ''}`} aria-hidden="true">{combo.text}</div>
     </>

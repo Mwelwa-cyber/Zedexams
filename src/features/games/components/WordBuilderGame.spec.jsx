@@ -249,7 +249,7 @@ describe('Spelling — the round', () => {
     // <audio> element. It used to be gated on `speechSynthesis`, so a device
     // without a speech engine was shown no button at all despite both of
     // those working perfectly.
-    expect(screen.getByRole('button', { name: /Hear it/ })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /Hear (the word|it again)/ })).toBeInTheDocument()
   })
 
   it('asks for the PRE-GENERATED file when the word has one', async () => {
@@ -278,7 +278,7 @@ describe('Spelling — the round', () => {
     await startFirstStage()
     const word = askedWord()
     speakWord.mockClear()
-    fireEvent.click(screen.getByRole('button', { name: /Hear it/ }))
+    fireEvent.click(screen.getByRole('button', { name: /Hear (the word|it again)/ }))
     expect(speakWord).toHaveBeenCalledWith(word, { audioUrl: '' })
   })
 
@@ -317,14 +317,65 @@ describe('Spelling — the round', () => {
 
   it('carries its own mute control — this engine mounts bare', async () => {
     await startFirstStage()
-    // The shell's nav is not on the page for a bare-mounted engine, and this
-    // round draws its own header instead of GameTopBar's — so without a
-    // control here a learner could not silence a round mid-way (#2556).
+    // The shell's nav is not on the page for a bare-mounted engine, so
+    // without a control here a learner could not silence a round mid-way
+    // (#2556). The round draws the shared GameTopBar now, which carries it.
     const mute = screen.getByRole('button', { name: /Mute game sounds/ })
     expect(mute).toBeInTheDocument()
     fireEvent.click(mute)
     const { toggleMute } = await import('../lib/gameSounds')
     expect(toggleMute).toHaveBeenCalled()
+  })
+
+  it('draws the shared top bar: where the stage is, the points so far and the stage\'s tags', async () => {
+    await startFirstStage()
+    expect(screen.getByText('Word 1 of 8')).toHaveClass('lhx-nt-label')
+    expect(screen.getByRole('button', { name: 'Leave the round' })).toBeInTheDocument()
+    expect(document.querySelector('.lhx-nt-score').textContent).toBe('⭐ 0')
+    const tags = [...document.querySelectorAll('.lhx-nt-tag')].map((el) => el.textContent)
+    expect(tags[0]).toBe('Spelling')
+    expect(tags[1]).toMatch(/^Stage 1( · .+)?$/)
+    // A word right first time is 20 points, and the bar moves on.
+    spell(askedWord())
+    fireEvent.click(screen.getByRole('button', { name: 'Check' }))
+    await act(async () => { await new Promise((r) => setTimeout(r, 950)) })
+    expect(document.querySelector('.lhx-nt-score').textContent).toBe('⭐ 20')
+    expect(screen.getByText('Word 2 of 8')).toBeInTheDocument()
+    expect(screen.getByRole('progressbar').getAttribute('aria-valuenow')).toBe('1')
+  })
+
+  it('a missed word earns no points in the bar', async () => {
+    await startFirstStage()
+    spellSomethingWrong()
+    fireEvent.click(screen.getByRole('button', { name: 'Check' }))
+    expect(document.querySelector('.lhx-nt-score').textContent).toBe('⭐ 0')
+  })
+
+  it('"Slower" says the same word slowly, from the same source, and scores nothing', async () => {
+    const voiced = {
+      ...GAME,
+      questions: GAME.questions.map((q) => ({ ...q, audio: `https://cdn.test/${q.answer}.mp3` })),
+    }
+    await startFirstStage(voiced)
+    const word = askedWord()
+    // Let the word's own first reading (350ms after it appears) happen first.
+    await act(async () => { await new Promise((r) => setTimeout(r, 400)) })
+    speakWord.mockClear()
+    fireEvent.click(screen.getByRole('button', { name: /Slower/ }))
+    expect(speakWord).toHaveBeenCalledTimes(1)
+    expect(speakWord).toHaveBeenCalledWith(word, { audioUrl: `https://cdn.test/${word}.mp3`, slow: true })
+    // A listen is not an answer: nothing was judged.
+    expect(document.querySelector('.lhx-sp-fb')).toBeNull()
+    expect(document.querySelector('.lhx-nt-score').textContent).toBe('⭐ 0')
+    expect(askedWord()).toBe(word)
+  })
+
+  it('labels the sentence and the learner\'s own word', async () => {
+    await startFirstStage()
+    const word = askedWord()
+    expect(screen.getByText('Fill the gap')).toBeInTheDocument()
+    const label = document.querySelector('.lhx-sp-yourword')
+    expect(label.textContent).toBe(`Your word ${word.length} letters`)
   })
 
   it('Check is disabled until every slot is filled', async () => {

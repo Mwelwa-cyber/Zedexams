@@ -47,6 +47,8 @@ vi.mock('../../../utils/dailyChallengeService', () => ({
 vi.mock('../lib/gameSounds', () => ({
   playCorrect: vi.fn(), playWrong: vi.fn(), playWin: vi.fn(),
   playStreak: vi.fn(), primeSounds: vi.fn(),
+  // The round's top bar (GameTopBar) has the sound switch.
+  isMuted: vi.fn(() => false), toggleMute: vi.fn(() => true),
 }))
 vi.mock('../../../utils/analytics', () => ({ capture: vi.fn() }))
 vi.mock('../../../utils/clientErrorReporting', () => ({ reportClientError: vi.fn() }))
@@ -76,7 +78,8 @@ function mountGame() {
   return render(<MemoryRouter><TimedQuizGame game={GAME} /></MemoryRouter>)
 }
 const startRound = () => fireEvent.click(screen.getByRole('button', { name: /start round/i }))
-const scoreValue = () => screen.getByText('Score').parentElement.querySelector('.font-display').textContent
+// The score is in the round's top bar now ("⭐ 15"), where every game shows it.
+const scoreValue = () => document.querySelector('.lhx-nt-score').textContent.replace('⭐ ', '')
 const optionButtonByText = (text) =>
   screen.getAllByRole('button').find((b) => b.textContent.includes(text))
 

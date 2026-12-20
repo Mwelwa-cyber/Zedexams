@@ -72,6 +72,55 @@ export function markPlacement(items, placed) {
   return { marks, correct, total, allRight: total > 0 && correct === total }
 }
 
+/**
+ * The picture list's progress: how many pictures are done, the stars earned
+ * out of three each, and which picture is up next (the first not done yet).
+ * `done` maps a diagram id to its best stars; anything else in it is ignored.
+ */
+export function chooserProgress(diagrams, done) {
+  const list = Array.isArray(diagrams) ? diagrams : []
+  let finished = 0
+  let stars = 0
+  let nextId = null
+  for (const d of list) {
+    const got = cleanStars(done?.[d.id])
+    if (got > 0) {
+      finished += 1
+      stars += got
+    } else if (nextId === null) nextId = d.id
+  }
+  return { finished, total: list.length, stars, starsTotal: list.length * 3, nextId }
+}
+
+/** A saved star count as a whole number from 0 to 3; anything else is 0. */
+export function cleanStars(value) {
+  const n = Math.floor(Number(value))
+  return n >= 1 && n <= 3 ? n : 0
+}
+
+/** Best stars per picture, read back from what the device kept. Never throws. */
+export function readDone(raw) {
+  let parsed = raw
+  if (typeof raw === 'string') {
+    try { parsed = JSON.parse(raw) } catch { return {} }
+  }
+  if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return {}
+  const out = {}
+  for (const [id, value] of Object.entries(parsed)) {
+    const stars = cleanStars(value)
+    if (stars > 0) out[id] = stars
+  }
+  return out
+}
+
+/** "Social Studies" / "Science" for a picture's subject tag. */
+export function subjectTag(subject) {
+  const key = String(subject || '').toLowerCase()
+  if (key === 'social' || key === 'social-studies' || key === 'social_studies') return 'Social Studies'
+  if (!key) return ''
+  return key.charAt(0).toUpperCase() + key.slice(1).replace(/[-_]+/g, ' ')
+}
+
 /** True once every box holds a name, which is when Check makes sense. */
 export function allPlaced(items, placed) {
   return (items || []).every((item) => Boolean(placed?.[item.id]))

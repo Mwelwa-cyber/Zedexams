@@ -142,6 +142,26 @@ export function ratingStars(accuracy) {
   return accuracy >= 90 ? 5 : accuracy >= 70 ? 4 : accuracy >= 50 ? 3 : 2
 }
 
+/**
+ * The round's stars out of 3, counted the way every other game counts them:
+ * all three for every question right, two for most of them (70% or more),
+ * one for at least one right. `total` is the round's fixed set, so a round
+ * ended early is still measured against the whole set.
+ */
+export function quizStars(correct, total) {
+  const set = Math.max(0, Math.floor(Number(total) || 0))
+  const right = Math.max(0, Math.min(set, Math.floor(Number(correct) || 0)))
+  if (set === 0 || right === 0) return 0
+  if (right === set) return 3
+  return right / set >= 0.7 ? 2 : 1
+}
+
+/** The star rule in the words the end screen shows. */
+export function quizStarRule(total) {
+  const set = Math.max(0, Math.floor(Number(total) || 0))
+  return set > 0 ? `All ${set} right gets 3 stars.` : ''
+}
+
 /** Option letter for index i: 0 → "A", 1 → "B", … */
 export function optionLetter(i) {
   return String.fromCharCode(65 + i)

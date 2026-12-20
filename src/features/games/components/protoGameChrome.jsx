@@ -91,7 +91,10 @@ export function GameTopBar({ onExit, done, total, score, label = '', tags = [] }
               : <path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11" />}
           </svg>
         </button>
-        <div className="lhx-nt-score">⭐ {score}</div>
+        {/* A round with no points of its own (the Spelling Bee: its points
+            are for the result, not per word) passes no score, and the bar
+            shows none rather than a figure that means nothing. */}
+        {score != null && <div className="lhx-nt-score">⭐ {score}</div>}
       </div>
       {chips.length > 0 && (
         <div className="lhx-nt-tags">
