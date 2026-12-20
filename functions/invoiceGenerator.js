@@ -23,6 +23,7 @@ const {getStorage} = require("firebase-admin/storage");
 const PDFDocument = require("pdfkit");
 // nodemailer is required lazily in getTransporter() — see the note there.
 const crypto = require("node:crypto");
+const {supportMailHeaders} = require("./mailIdentity");
 
 const {
   COMPANY_NAME,
@@ -292,10 +293,10 @@ async function emitInvoice({payment, plan, senderEmail, senderPassword}) {
         const senderDomain = senderDomainOf(senderEmail);
         const content = buildReceiptEmailContent({user, plan, payment, number});
         await transporter.sendMail({
-          from: `${COMPANY_NAME} <${senderEmail}>`,
-          sender: senderEmail,
+          // From and Reply-To are support@zedexams.com (mailIdentity.js);
+          // the SMTP login stays only as the hidden envelope sender.
+          ...supportMailHeaders(senderEmail, {to: user.email}),
           to: user.email,
-          replyTo: senderEmail,
           subject: content.subject,
           text: content.text,
           html: content.html,
@@ -397,10 +398,8 @@ async function resendInvoiceEmail({invoiceId, senderEmail, senderPassword, reque
   const senderDomain = senderDomainOf(senderEmail);
   const content = buildResendReceiptEmailContent({user, invoice});
   await transporter.sendMail({
-    from: `${COMPANY_NAME} <${senderEmail}>`,
-    sender: senderEmail,
+    ...supportMailHeaders(senderEmail, {to: user.email}),
     to: user.email,
-    replyTo: senderEmail,
     subject: content.subject,
     text: content.text,
     html: content.html,

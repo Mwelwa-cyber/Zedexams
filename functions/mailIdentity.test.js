@@ -36,4 +36,14 @@ const msg = {to: "x@example.com", subject: "s"};
 const merged = {...supportMailHeaders("login@zedexams.com", msg), ...msg};
 ok("spreading keeps from, replyTo and envelope", merged.from.includes(SUPPORT_ADDRESS) && merged.envelope.from === "login@zedexams.com");
 
+// Receipts (invoiceGenerator.js) used their own From: the SMTP login, with a
+// `sender` header that showed it again. Both sends must use the helper.
+const fs = require("node:fs");
+const path = require("node:path");
+const invoiceSrc = fs.readFileSync(path.join(__dirname, "invoiceGenerator.js"), "utf8");
+ok("both receipt emails use supportMailHeaders",
+    (invoiceSrc.match(/\.\.\.supportMailHeaders\(/g) || []).length === 2);
+ok("receipt emails set no From, Sender or Reply-To of their own",
+    !/\b(from|sender|replyTo):\s*[`'"$a-zA-Z]/.test(invoiceSrc.replace(/envelope[^\n]*/g, "")));
+
 console.log(`mailIdentity: ${passed} checks passed`);
