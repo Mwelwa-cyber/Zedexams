@@ -1,0 +1,151 @@
+/*
+ * Z-Study "Past papers, shorter path" (2026-12) — the owner's Z-Study mockup
+ * ("Papers" and "PapersPhone", light and Night). Scoped under `.lhx .zs-pp`
+ * and drawn from the learner tokens in shared/styles/learnerTheme.css; the
+ * few colours the mockup adds are tokens here, with their Night values in the
+ * one Night block at the foot. papersTheme.css still dresses the brand row a
+ * signed-out visitor sees, the sample notice and the loading cards.
+ */
+
+.lhx .zs-pp {
+  --zs-orange: #f06122;
+  --zs-orange-ink: #c2410c;
+  --zs-orange-wash: #ffe4d1;
+  --zs-link: #0c62ab;
+  --zs-soft: #eef1ff;
+  --zs-soft-ink: #4f56bd;
+  --zs-outline: #e2ddf7;
+  --zs-row-shadow: 0 4px 12px rgba(90, 100, 200, 0.10);
+  --zs-ecz-bg: #e6f0fb;
+  --zs-ecz-ink: #0c62ab;
+  --zs-mock-bg: #f1ecff;
+  --zs-mock-ink: #6d28d9;
+  background: transparent;
+}
+
+.lhx .zs-pp-main {
+  /* The shell cancels its own side padding for .papers-proto (papersTheme.css),
+     so the list brings its own. */
+  max-width: 760px; margin: 0 auto; padding: 4px 16px 24px; box-sizing: border-box;
+  display: flex; flex-direction: column; gap: 12px;
+}
+
+/* ── Title ──────────────────────────────────────────────────────── */
+.lhx .zs-pp-top { padding: 6px 2px 0; }
+.lhx .zs-pp-h1 { margin: 0; font-size: 24px; font-weight: 900; color: var(--lhx-ink); letter-spacing: -0.02em; }
+.lhx .zs-pp-lead { margin: 2px 0 0; font-size: 13px; font-weight: 700; color: var(--lhx-muted); }
+
+/* ── Segmented switches (grade, papers from) ────────────────────── */
+.lhx .zs-pp-seg { display: inline-flex; align-self: flex-start; padding: 4px; border-radius: 14px; background: var(--zs-soft); flex-wrap: wrap; }
+.lhx .zs-pp-seg button {
+  min-height: 40px; padding: 0 12px; border: 0; border-radius: 10px; background: transparent;
+  color: var(--lhx-ink); font: inherit; font-size: 13.5px; font-weight: 900; cursor: pointer;
+}
+.lhx .zs-pp-seg button[aria-pressed='true'] { background: var(--lhx-card); box-shadow: var(--zs-row-shadow); }
+.lhx .zs-pp-from { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.lhx .zs-pp-from-k { font-size: 13.5px; font-weight: 900; color: var(--lhx-muted); }
+
+/* ── Carry on ───────────────────────────────────────────────────── */
+.lhx .zs-pp-carry {
+  display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 20px;
+  background: var(--zs-orange-wash); border: 2px solid var(--zs-orange); color: var(--lhx-ink); text-decoration: none;
+}
+.lhx .zs-pp-carry-txt { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.lhx .zs-pp-carry-k { font-size: 12.5px; font-weight: 900; color: var(--zs-orange-ink); }
+.lhx .zs-pp-carry-v { font-size: 15.5px; font-weight: 900; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lhx .zs-pp-carry-go {
+  flex: 0 0 auto; min-height: 44px; display: inline-flex; align-items: center; padding: 0 16px; border-radius: 16px;
+  background: linear-gradient(120deg, #ff8a3d 0%, var(--zs-orange) 70%); color: #fff; font-size: 14.5px; font-weight: 900;
+  box-shadow: 0 8px 18px rgba(240, 97, 34, 0.30);
+}
+.lhx .zs-pp-carry:focus-visible { outline: 3px solid var(--zs-orange); outline-offset: 2px; }
+
+/* ── Search, year, chips ────────────────────────────────────────── */
+.lhx .zs-pp-filters { display: flex; flex-direction: column; gap: 10px; }
+.lhx .zs-pp-searchrow { display: flex; gap: 8px; align-items: center; }
+.lhx .zs-pp-search { position: relative; flex: 1 1 220px; min-width: 0; display: flex; align-items: center; }
+.lhx .zs-pp-search svg { position: absolute; left: 14px; color: var(--lhx-muted); pointer-events: none; }
+.lhx .zs-pp-search input, .lhx .zs-pp-year select {
+  width: 100%; box-sizing: border-box; min-height: 48px; border-radius: 16px; border: 1.5px solid var(--zs-outline);
+  background: var(--lhx-card); color: var(--lhx-ink); font: inherit; font-size: 15px; font-weight: 700;
+}
+.lhx .zs-pp-search input { padding: 0 14px 0 44px; }
+.lhx .zs-pp-year { flex: 0 0 auto; }
+.lhx .zs-pp-year select { width: auto; padding: 0 12px; font-weight: 900; font-size: 14.5px; cursor: pointer; }
+.lhx .zs-pp-search input:focus-visible, .lhx .zs-pp-year select:focus-visible { outline: 3px solid var(--zs-orange); outline-offset: 1px; }
+.lhx .zs-pp-chips {
+  display: flex; gap: 8px; overflow-x: auto; margin: 0 -16px; padding: 0 16px 2px; scrollbar-width: none;
+}
+.lhx .zs-pp-chips::-webkit-scrollbar { display: none; }
+.lhx .zs-pp-chips button {
+  flex: 0 0 auto; min-height: 44px; padding: 0 16px; border-radius: 999px; border: 2px solid var(--zs-outline);
+  background: var(--lhx-card); color: var(--lhx-ink); font: inherit; font-size: 14px; font-weight: 900; white-space: nowrap; cursor: pointer;
+}
+.lhx .zs-pp-chips button[aria-pressed='true'] { border-color: var(--zs-orange); background: var(--zs-orange-wash); }
+
+/* ── List ───────────────────────────────────────────────────────── */
+.lhx .zs-pp-loading { display: flex; flex-direction: column; gap: 8px; }
+.lhx .zs-pp-count { margin: 0; font-size: 13.5px; font-weight: 800; color: var(--lhx-muted); }
+.lhx .zs-pp-yeargroup { display: flex; flex-direction: column; gap: 8px; }
+.lhx .zs-pp-yearhead { display: flex; align-items: baseline; gap: 8px; margin-top: 10px; }
+.lhx .zs-pp-yearhead h2 { margin: 0; font-size: 17px; font-weight: 900; color: var(--lhx-ink); }
+.lhx .zs-pp-yearhead span { font-size: 13.5px; font-weight: 800; color: var(--lhx-muted); }
+.lhx .zs-pp-subjects { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.lhx .zs-pp-subject-btn {
+  display: flex; align-items: center; gap: 12px; width: 100%; padding: 10px 12px; border-radius: 18px;
+  background: var(--lhx-card); border: 1.5px solid var(--zs-outline); box-shadow: var(--zs-row-shadow);
+  color: var(--lhx-ink); text-align: left; font: inherit; cursor: pointer;
+}
+.lhx .zs-pp-subject.is-open .zs-pp-subject-btn { border-color: var(--zs-orange); }
+.lhx .zs-pp-subject-btn:focus-visible, .lhx .zs-pp-paper:focus-visible { outline: 3px solid var(--zs-orange); outline-offset: 2px; }
+.lhx .zs-pp-ic { width: 42px; height: 42px; border-radius: 14px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; }
+.lhx .zs-pp-subject-txt, .lhx .zs-pp-paper-txt { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.lhx .zs-pp-subject-name { font-size: 15.5px; font-weight: 900; line-height: 1.25; }
+.lhx .zs-pp-subject-meta { font-size: 13px; font-weight: 700; color: var(--lhx-muted); }
+.lhx .zs-pp-subject-chev { color: var(--lhx-muted); flex-shrink: 0; transition: transform 0.15s ease; }
+.lhx .zs-pp-subject.is-open .zs-pp-subject-chev { transform: rotate(90deg); }
+.lhx .zs-pp-papers { display: flex; flex-direction: column; gap: 6px; margin-top: 6px; }
+.lhx .zs-pp-paper {
+  display: flex; align-items: center; gap: 10px; margin-left: 16px; padding: 10px 12px; border-radius: 16px;
+  background: var(--lhx-card); border: 1.5px solid var(--zs-outline); color: var(--lhx-ink); text-decoration: none;
+}
+.lhx .zs-pp-paper:hover, .lhx .zs-pp-subject-btn:hover { border-color: var(--zs-orange); }
+.lhx .zs-pp-src {
+  flex: 0 0 auto; min-width: 52px; text-align: center; padding: 4px 8px; border-radius: 9px;
+  font-size: 12px; font-weight: 900; white-space: nowrap;
+}
+.lhx .zs-pp-src.is-ecz { background: var(--zs-ecz-bg); color: var(--zs-ecz-ink); }
+.lhx .zs-pp-src.is-mock { background: var(--zs-mock-bg); color: var(--zs-mock-ink); }
+.lhx .zs-pp-paper-name { font-size: 14.5px; font-weight: 900; }
+.lhx .zs-pp-paper-meta { font-size: 12.5px; font-weight: 700; color: var(--lhx-muted); }
+.lhx .zs-pp-chev { color: var(--lhx-muted); flex-shrink: 0; }
+.lhx .zs-pp-empty {
+  padding: 24px; text-align: center; border-radius: 18px; border: 1.5px dashed var(--zs-outline);
+  font-size: 14.5px; font-weight: 800; color: var(--lhx-muted);
+}
+.lhx .zs-pp-empty p { margin: 0; }
+.lhx .zs-pp-empty button { min-height: 44px; border: 0; background: transparent; color: var(--zs-link); font: inherit; font-size: 14.5px; font-weight: 900; cursor: pointer; }
+
+/* ── Quiet links ────────────────────────────────────────────────── */
+.lhx .zs-pp-quiet { display: flex; gap: 16px; flex-wrap: wrap; }
+.lhx .zs-pp-quiet a { display: inline-flex; align-items: center; min-height: 44px; font-size: 14px; font-weight: 900; color: var(--zs-link); text-decoration: none; }
+.lhx .zs-pp-quiet a:hover { text-decoration: underline; }
+
+@media (prefers-reduced-motion: reduce) {
+  .lhx .zs-pp-subject-chev { transition: none; }
+}
+
+/* ── Night ──────────────────────────────────────────────────────── */
+:is(body.theme-midnight, html[data-theme='night'] body) .lhx:where(:not(.lhx-day)) .zs-pp {
+  --zs-orange-ink: #ff9a6b;
+  --zs-orange-wash: rgba(255, 122, 47, 0.2);
+  --zs-link: #6cb2ff;
+  --zs-soft: #333336;
+  --zs-soft-ink: #b9c2ff;
+  --zs-outline: rgba(255, 255, 255, 0.16);
+  --zs-row-shadow: 0 4px 12px rgba(0, 0, 0, 0.28);
+  --zs-ecz-bg: rgba(96, 165, 250, 0.18);
+  --zs-ecz-ink: #93c5fd;
+  --zs-mock-bg: rgba(167, 139, 250, 0.18);
+  --zs-mock-ink: #c4b5fd;
+}

@@ -107,7 +107,7 @@ const GATED = new Map([
   ['src/app/guards/LearnerSetupGate.jsx', { needs: null, why: 'runs INSIDE LearnerOnlyRoute; /setup is the wizard it redirects to' }],
   ['src/shared/components/ComingSoon.jsx', { needs: null, why: 'rendered only by LessonLibrary and QuizList, both LearnerOnlyRoute pages' }],
   ['src/components/layout/Navbar.jsx', { needs: 'canOpenLearnerRoutes', why: 'the /search link is gated (!isAdmin && !isTeacher); the menu and tab bar are covered by test:navbar-audience' }],
-  ['src/features/papers/pages/PastPapersHub.jsx', { needs: 'canOpenLearnerRoutes', why: 'public hub: the exam-timetable card renders only for an account that can open /timetable' }],
+  ['src/features/papers/pages/PastPapersHub.jsx', { needs: 'canOpenLearnerRoutes', why: 'public hub: the exam-timetable link renders only for an account that can open /timetable' }],
 ])
 
 // `GamesShell` is deliberately NOT here. Its header home button was the second
@@ -172,7 +172,7 @@ assert.deepEqual(
   'These link to a page LearnerOnlyRoute refuses. If the surface is reachable by a teacher, a '
   + 'guardian or a signed-out visitor, that link is one tap from "Teacher accounts stay in the '
   + 'teacher portal" — retarget it with getRoleLandingPath, or drop it for accounts that cannot '
-  + 'open it (see PastPapersHub\'s TimetableRow and GamesShell for one of each). Only if the file '
+  + 'open it (see PastPapersHub\'s timetable link and GamesShell for one of each). Only if the file '
   + 'genuinely renders behind the guard does it belong in ALLOWED, with the reason written out.',
 )
 

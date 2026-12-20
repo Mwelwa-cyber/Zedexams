@@ -1,0 +1,94 @@
+/**
+ * src/features/papers/lib/papersListCore.test.js → test:papers-list
+ *
+ * Plain node. The Z-Study past papers list: grouped by year, one row per
+ * subject, the source switch, and the line under each paper.
+ */
+import assert from 'node:assert/strict'
+import {
+  ALL, sourceKey, sourceOptions, paperMeta, subjectLine, countLine,
+  narrowPapers, groupPapers, subjectChips, carryOnPaper,
+} from './papersListCore.js'
+
+let failures = 0
+function test(name, fn) {
+  try {
+    fn()
+    console.log(`  ✓ ${name}`)
+  } catch (err) {
+    failures += 1
+    console.error(`  ✗ ${name}\n    ${err.message}`)
+  }
+}
+
+const P = [
+  { id: 'm25', subject: 'mathematics', year: 2025, source: 'ecz', paperNumber: 1, quizId: 'q1', quizStatus: 'attached', questionCount: 50 },
+  { id: 'm25p', subject: 'mathematics', year: 2025, source: 'prisca', paperNumber: 'mock', quizId: 'q2', quizStatus: 'attached', questionCount: 50 },
+  { id: 'e25', subject: 'english', year: 2025, source: 'prisca', paperNumber: 'mock' },
+  { id: 'm24', subject: 'mathematics', year: 2024, source: 'ecz', paperNumber: 1, quizId: 'q3', quizStatus: 'attached' },
+  { id: 's23', subject: 'science', year: 2023, source: 'school_mock' },
+]
+const order = ['english', 'mathematics', 'science']
+const labelOf = (s) => ({ english: 'English', mathematics: 'Mathematics', science: 'Integrated Science' }[s] || s)
+
+test('a paper is filed as ECZ or under its own mock publisher', () => {
+  assert.equal(sourceKey(P[0]), 'ecz')
+  assert.equal(sourceKey(P[1]), 'prisca')
+  assert.equal(sourceKey(P[4]), 'school_mock')
+})
+
+test('the switch: All, ECZ, then each mock publisher by name', () => {
+  assert.deepEqual(sourceOptions(P).map((o) => o.label), ['All', 'ECZ', 'PRISCA mock', 'School mock'])
+  assert.deepEqual(sourceOptions([]).map((o) => o.id), [ALL])
+})
+
+test('under a paper: its quiz, or that it is read only', () => {
+  assert.equal(paperMeta(P[0], 90), '50 questions · 90 min')
+  assert.equal(paperMeta(P[3], null), 'Quiz ready')
+  assert.equal(paperMeta(P[2], 90), 'Read only, quiz coming soon')
+})
+
+test('a subject row counts its papers and names their sources', () => {
+  assert.equal(subjectLine([P[0], P[1]]), '2 papers · ECZ and PRISCA mock')
+  assert.equal(subjectLine([P[3]]), '1 paper · ECZ')
+  assert.equal(countLine(1), '1 paper')
+  assert.equal(countLine(18), '18 papers · newest first')
+  assert.equal(countLine(18, '7'), '18 papers · Grade 7 · newest first')
+  assert.equal(countLine(0, '7'), '0 papers · Grade 7')
+})
+
+test('the switch, the year and the subject chip narrow the list', () => {
+  assert.deepEqual(narrowPapers(P, { source: 'ecz' }).map((p) => p.id), ['m25', 'm24'])
+  assert.deepEqual(narrowPapers(P, { year: 2025, subject: 'mathematics' }).map((p) => p.id), ['m25', 'm25p'])
+  assert.equal(narrowPapers(P).length, 5)
+})
+
+test('grouped by year, newest first, subjects in order, ECZ before mocks', () => {
+  const groups = groupPapers(P, { subjectOrder: order, labelOf })
+  assert.deepEqual(groups.map((g) => [g.year, g.note]), [[2025, '3 papers'], [2024, '1 paper'], [2023, '1 paper']])
+  assert.deepEqual(groups[0].subjects.map((s) => [s.label, s.line]), [
+    ['English', '1 paper · PRISCA mock'],
+    ['Mathematics', '2 papers · ECZ and PRISCA mock'],
+  ])
+  assert.deepEqual(groups[0].subjects[1].papers.map((p) => p.id), ['m25', 'm25p'])
+})
+
+test('a paper with no year goes last', () => {
+  const groups = groupPapers([{ id: 'x', subject: 'english' }, P[3]], { subjectOrder: order, labelOf })
+  assert.deepEqual(groups.map((g) => g.year), [2024, null])
+})
+
+test('the subject chips are the subjects in the archive, in order', () => {
+  assert.deepEqual(subjectChips(P, { subjectOrder: order, labelOf }).map((c) => c.label), ['English', 'Mathematics', 'Integrated Science'])
+})
+
+test('carry on: the most recently opened paper still in the archive', () => {
+  assert.equal(carryOnPaper(['gone', 'm24', 'm25'], P).id, 'm24')
+  assert.equal(carryOnPaper([], P), null)
+})
+
+if (failures) {
+  console.error(`papers list — ${failures} failed`)
+  process.exit(1)
+}
+console.log('papers list — all passed')
