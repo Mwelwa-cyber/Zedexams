@@ -2,7 +2,7 @@
  * Settings > Background (Z-Study). The rules are node-tested in
  * shared/utils/learnerBackground.test.js; what needs a DOM is that a pick is
  * shown as picked, remembered on the device, and drawn by the learner shell on
- * Home and this screen only, never on a quiz or a paper.
+ * every page: full on Home and this screen, soft on a quiz or a paper.
  */
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { render, screen, fireEvent } from '@testing-library/react'
@@ -12,13 +12,13 @@ vi.mock('../../../shared/components/SeoHelmet', () => ({ default: () => null }))
 
 import BackgroundPage from './BackgroundPage'
 import useLearnerBackground from '../../../shared/hooks/useLearnerBackground.js'
-import { backgroundFor } from '../../../shared/utils/learnerBackground.js'
+import { backgroundClass } from '../../../shared/utils/learnerBackground.js'
 
 function Shell({ path, children }) {
   // The learner shell's two lines, so the class it draws can be checked here.
   const [choice] = useLearnerBackground()
-  const bg = backgroundFor(path, choice)
-  return <div data-testid="root" className={bg === 'plain' ? 'lhx' : `lhx zs-bg zs-bg-${bg}`}>{children}</div>
+  const bg = backgroundClass(path, choice)
+  return <div data-testid="root" className={bg ? `lhx ${bg}` : 'lhx'}>{children}</div>
 }
 
 function mount(path = '/settings/background') {
@@ -56,10 +56,10 @@ describe('BackgroundPage', () => {
     expect(screen.getByRole('radio', { name: /Zambia/ })).toHaveAttribute('aria-checked', 'true')
   })
 
-  it('keeps quizzes and papers plain whatever is picked', () => {
+  it('shows the picked background softer on quizzes and papers', () => {
     window.localStorage.setItem('zs:bg', 'maths')
     const { unmount } = mount('/quiz/q1')
-    expect(screen.getByTestId('root').className).toBe('lhx')
+    expect(screen.getByTestId('root').className).toBe('lhx zs-bg zs-bg-maths zs-bg-soft')
     unmount()
     mount('/dashboard')
     expect(screen.getByTestId('root').className).toBe('lhx zs-bg zs-bg-maths')

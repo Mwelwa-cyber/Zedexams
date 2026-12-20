@@ -3,8 +3,8 @@
 // /settings/background — the Z-Study backgrounds (2026-12), from the owner's
 // mockup ("BgPicker" on a computer, "BgPickerPhone" on a phone, light and
 // Night). Four choices: Plain, School doodles, Maths, Zambia. The one picked
-// shows behind Home and behind this screen, so the learner sees it at once;
-// questions, quizzes, papers and notes stay plain.
+// shows behind every learner page: full on Home and this screen, softer on
+// the others so questions, notes and games stay easy to read.
 //
 // The choice is saved on this device (shared/utils/learnerBackground.js);
 // nothing is sent to the server.
@@ -32,7 +32,7 @@ export default function BackgroundPage() {
 
       <div className="lhx-av-card zs-bgp">
         <p className="lhx-del-intro" style={{ marginTop: 0 }}>
-          Pick a picture for behind your Home. Questions and exams stay plain, so they are easy to read.
+          Pick a picture for behind your pages. It is softer behind questions, notes and games, so they stay easy to read.
         </p>
         <div className="zs-bgp-grid" role="radiogroup" aria-label="Background">
           {BACKGROUNDS.map((b) => {
@@ -56,7 +56,7 @@ export default function BackgroundPage() {
         </div>
         <p className="zs-bgp-note" role="status">
           {background === 'plain'
-            ? 'Plain is on. Your Home has no picture behind it.'
+            ? 'Plain is on. Your pages have no picture behind them.'
             : `${backgroundName(background)} is on. You can see it behind this page.`}
         </p>
         <p className="zs-bgp-note">In Night mode the lines are fainter, so they don’t glare.</p>
