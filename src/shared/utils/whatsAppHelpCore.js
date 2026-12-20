@@ -71,6 +71,26 @@ export function isButtonHiddenOn(pathname = '') {
 }
 
 /**
+ * Which corner the button sits in. The right, except on a phone on the two
+ * games LIST pages: every row there ends in its own "Play" button on the
+ * right edge, and the floating button sat on top of whichever one was
+ * behind it (seen on the live site, 2026-12-20). It still shows on those
+ * pages, a visitor's way to ask a question, just in the other corner.
+ *
+ * Only the lists. A game being PLAYED keeps the right corner: the quiz
+ * games put "Next question" bottom-left, which is the worse thing to cover.
+ * And only on a phone: on a wide screen the right corner is empty margin
+ * and the left one holds the side menu.
+ */
+const LEFT_ON_PHONE_PATHS = ['/games', '/games/know-zambia']
+
+export function buttonSideOn(pathname = '', { small = false } = {}) {
+  if (small !== true) return 'right'
+  const path = String(pathname || '').replace(/\/+$/, '') || '/'
+  return LEFT_ON_PHONE_PATHS.includes(path) ? 'left' : 'right'
+}
+
+/**
  * Who gets the floating button: signed-out visitors only (2026-12-13).
  *
  * Learners do not get it, and teachers reach WhatsApp from Help & Support

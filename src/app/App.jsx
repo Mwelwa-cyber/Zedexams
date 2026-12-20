@@ -205,6 +205,7 @@ const GraceRibbon = lazy(() => import('../features/subscription/components/Grace
 const FocusTimerHost = lazy(() => import('../features/focusRoom/components/FocusTimerHost'))
 const SurveyPrompt = lazy(() => import('../components/ui/SurveyPrompt'))
 const NotesSeedAutoSync = lazy(() => import('../features/notes/components/NotesSeedAutoSync'))
+const SlotReminders = lazy(() => import('../features/studyTimetable/components/SlotReminders'))
 const StudioFeedbackPrompt = lazy(() => import('../features/studioFeedback/components/StudioFeedbackPrompt'))
 const NotFound = lazy(() => import('../components/ui/NotFound'))
 const Marketing = lazy(() => import('../features/marketing/pages/Marketing'))
@@ -635,6 +636,10 @@ export default function App() {
           deployed notes bundle, the same import as Admin › Notes › "Import
           Grade-7 set", whenever the bundle changed (headless; admins only). */}
       <Suspense fallback={null}><NotesSeedAutoSync /></Suspense>
+      {/* Announces a My timetable study slot when it starts: a short sound
+          and a card, plus a browser notification if the learner turned that
+          on. Only while ZedExams is open; learners only. */}
+      <Suspense fallback={null}><SlotReminders /></Suspense>
       {/* In-app survey pop-up for learners/teachers: after 3+ minutes of use,
           at most twice per survey, never over a quiz/exam/game (no-op for
           admins and signed-out visitors). Surveys are written in Admin ›
@@ -855,6 +860,9 @@ export default function App() {
             <Route path="/quizzes"         element={<ProtectedRoute><LearnerOnlyRoute><TakeQuizPage /></LearnerOnlyRoute></ProtectedRoute>} />
             <Route path="/take-quiz"       element={<ProtectedRoute><LearnerOnlyRoute><TakeQuizPage /></LearnerOnlyRoute></ProtectedRoute>} />
             <Route path="/study-topic"     element={<ProtectedRoute><LearnerOnlyRoute><StudyTopicPage /></LearnerOnlyRoute></ProtectedRoute>} />
+            {/* The authored quiz library, one tap from Take a quiz. In the shell
+                since 2026-12 (it mounted the legacy Navbar before). */}
+            <Route path="/quizzes/all"     element={<ProtectedRoute><LearnerOnlyRoute><QuizList /></LearnerOnlyRoute></ProtectedRoute>} />
             {/* The weekly daily-quiz board. Inside the shell because the
                 mockup keeps the four tabs visible here — it is a place a
                 learner browses to, not an immersive run. */}
@@ -911,7 +919,6 @@ export default function App() {
           {/* Kept live, NOT redirected: a past attempt is a learner's own
               record and the link is the only way back to it. */}
           <Route path="/exam-results/:attemptId"     element={<ProtectedRoute><LearnerOnlyRoute><ExamResultsPage /></LearnerOnlyRoute></ProtectedRoute>} />
-          <Route path="/quizzes/all"       element={<ProtectedRoute><LearnerOnlyRoute><Navbar /><QuizList /></LearnerOnlyRoute></ProtectedRoute>} />
           {/* /practise/:grade/:subjectId (the SubjectDrillDown course map)
               was retired — the quiz library at /quizzes is the one place a
               learner browses quizzes by subject. No redirect: the route was

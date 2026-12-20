@@ -22,6 +22,12 @@ import {
   takeQuizPath,
   readPreselect,
   weakTopicLinks,
+  MIXED_POOL,
+  mixedLine,
+  mixedEligible,
+  mixedPapers,
+  paperSourceLabel,
+  resultPayload,
 } from './takeQuizCore.js'
 
 let failures = 0
@@ -177,6 +183,100 @@ test('Practise weak topics: only topics with a quiz, not the one just taken', ()
   ])
   const premium = weakTopicLinks(weak, subjects, { unlocked: true, limit: 5 })
   assert.deepEqual(premium.map((l) => l.key), ['fractions', 'plants', 'decimals'])
+})
+
+// ── Topics from the notes (2026-12) ────────────────────────────────────
+
+test('a notes topic with no tagged questions is a mixed run, never locked', () => {
+  const subject = {
+    slug: 'mathematics',
+    subject: 'Mathematics',
+    topics: [
+      { key: 'fractions', label: 'Fractions', count: 0, freeCount: 0, noteId: 'n1', fromNotes: true },
+      { key: 'decimals', label: 'Decimals', count: 12, freeCount: 2, noteId: 'n2', fromNotes: true },
+      { key: 'angles', label: 'Angles', count: 12, freeCount: 8, noteId: 'n3', fromNotes: true },
+    ],
+  }
+  const rows = topicRows(subject, { unlocked: false, scores: [] })
+  const by = Object.fromEntries(rows.map((r) => [r.key, r]))
+  assert.equal(by.fractions.mixed, true)
+  assert.equal(by.fractions.locked, false)
+  assert.equal(by.fractions.usable, MIXED_POOL)
+  // Too few free tagged questions: mixed for a free learner rather than locked.
+  assert.equal(by.decimals.mixed, true)
+  assert.equal(by.decimals.locked, false)
+  // Enough tagged questions: the tagged ones, as before.
+  assert.equal(by.angles.mixed, false)
+  assert.equal(by.angles.usable, 8)
+  // With premium the tagged decimals questions are used.
+  const premium = topicRows(subject, { unlocked: true, scores: [] })
+  assert.equal(premium.find((r) => r.key === 'decimals').mixed, false)
+})
+
+test('the mixed line names the subject', () => {
+  assert.match(mixedLine('Integrated Science'), /Mixed questions from Integrated Science past papers\./)
+  assert.match(mixedLine(''), /this subject/)
+})
+
+test('a mixed run asks only questions that stand on their own', () => {
+  const ok = { type: 'mcq', text: 'What is 2 + 2?', options: ['3', '4', '5', '6'], correctAnswer: 1 }
+  assert.equal(mixedEligible(ok), true)
+  assert.equal(mixedEligible({ ...ok, type: 'short_answer' }), false)
+  assert.equal(mixedEligible({ ...ok, requiresReview: true }), false)
+  assert.equal(mixedEligible({ ...ok, text: '' }), false)
+  assert.equal(mixedEligible({ ...ok, options: ['only one'] }), false)
+  assert.equal(mixedEligible({ ...ok, correctAnswer: 9 }), false)
+  assert.equal(mixedEligible({ ...ok, correctAnswer: null }), false)
+  assert.equal(mixedEligible({ ...ok, passageId: 'p1' }), false)
+  assert.equal(mixedEligible({ ...ok, tickPage: { imageUrl: 'x' } }), false)
+  assert.equal(mixedEligible({ ...ok, subParts: [{ text: 'a' }] }), false)
+  assert.equal(mixedEligible({ ...ok, sharedInstruction: '<p>Use the passage</p>' }), false)
+  assert.equal(mixedEligible({ ...ok, sharedInstruction: '<p></p>' }), true)
+})
+
+test('mixed papers: the grade and subject, with a quiz attached', () => {
+  const slugOf = (s) => ({ science: 'integrated-science', mathematics: 'mathematics' })[s] || s
+  const index = [
+    { id: 'a', quizId: 'qa', grade: '7', subject: 'science' },
+    { id: 'b', quizId: 'qb', grade: 'Grade 7', subject: 'science', quizStatus: 'attached' },
+    { id: 'c', quizId: 'qc', grade: '7', subject: 'science', quizStatus: 'pending' },
+    { id: 'd', grade: '7', subject: 'science' },
+    { id: 'e', quizId: 'qe', grade: '12', subject: 'science' },
+    { id: 'f', quizId: 'qf', grade: '7', subject: 'mathematics' },
+  ]
+  assert.deepEqual(mixedPapers(index, { grade: '7', slug: 'integrated-science', slugOf }).map((p) => p.id), ['a', 'b'])
+  assert.deepEqual(mixedPapers(index, { grade: '', slug: 'mathematics', slugOf }), [])
+})
+
+test('a paper names itself by year', () => {
+  assert.equal(paperSourceLabel({ year: 2019 }), '2019 past paper')
+  assert.equal(paperSourceLabel({ year: 2020, specimen: true }), '2020 specimen past paper')
+  assert.equal(paperSourceLabel({}), 'past paper')
+})
+
+test('a finished run saves a result; only a topic run files a topic score', () => {
+  const marked = { right: 7, total: 10 }
+  const topic = resultPayload({ uid: 'u1', grade: '7', subjectName: 'Mathematics', topicLabel: 'Fractions', mixed: false, marked })
+  assert.deepEqual(topic, {
+    userId: 'u1',
+    quizType: 'topic_quiz',
+    quizTitle: 'Take a quiz: Fractions',
+    subject: 'Mathematics',
+    grade: '7',
+    score: 7,
+    totalMarks: 10,
+    percentage: 70,
+    topicScores: { Fractions: { correct: 7, total: 10 } },
+  })
+  assert.equal('quizId' in topic, false)
+  const mixed = resultPayload({ uid: 'u1', grade: '7', subjectName: 'Mathematics', topicLabel: 'Fractions', mixed: true, marked })
+  assert.deepEqual(mixed.topicScores, {})
+  assert.equal(mixed.quizTitle, 'Mixed Mathematics questions')
+  // Nothing to save without a learner or a score.
+  assert.equal(resultPayload({ uid: '', marked }), null)
+  assert.equal(resultPayload({ uid: 'u1', marked: { right: 0, total: 0 } }), null)
+  // A grade the rules would refuse is left off rather than sent.
+  assert.equal('grade' in resultPayload({ uid: 'u1', grade: 'Form 1', subjectName: 'English', topicLabel: 'Verbs', marked }), false)
 })
 
 if (failures) {

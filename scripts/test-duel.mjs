@@ -16,6 +16,7 @@ import {
   maxScoreAfter,
   pickDuelSource,
   playableQuestions,
+  raceLine,
   roundResult,
   zedFinalScore,
   zedPlan,
@@ -144,7 +145,16 @@ assert(maxScoreAfter(5) === 300, 'a perfect five-answer run holds 300')
 assert(maxScoreAfter(0) === 0, 'nothing answered, nothing held')
 assert(duelVerdict(80, 60) === 'win' && duelVerdict(40, 60) === 'lose' && duelVerdict(60, 60) === 'tie', 'verdict compares final scores')
 
-/* ── Saved-round mapping ───────────────────────────────────────── */
+/* ── The line under the question agrees with the score bars ──────
+ * It was one fixed sentence, "Keep your lead over Zed!", shown at 0–0 and
+ * shown while Zed was ahead (seen on the live site, 2026-12-20). */
+assert(raceLine(0, 0) === 'You and Zed are level. Take the lead!', 'at 0–0 nobody has a lead to keep')
+assert(!/lead over Zed/.test(raceLine(0, 0)) && !/lead over Zed/.test(raceLine(0, 20)), 'no "keep your lead" unless the learner leads')
+assert(raceLine(0, 20) === 'Zed is ahead. Catch up!', 'behind Zed, the line says so')
+assert(raceLine(40, 20) === 'Keep your lead over Zed!', 'ahead of Zed, the old line still shows')
+assert(raceLine(60, 60) === raceLine(0, 0), 'level later in the race reads the same as level at the start')
+assert(raceLine(undefined, null) === raceLine(0, 0), 'missing scores count as 0–0')
+
 {
   const game = { id: 'quiz-g4' }
   const result = roundResult({ game, score: 120, correct: 4, wrong: 1, peakCombo: 3, timeSpentMs: 42500 })

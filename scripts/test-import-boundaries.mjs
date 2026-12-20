@@ -348,13 +348,15 @@ function walk(dir) {
  * exact is a pattern that can silently skip a real import.
  */
 function importSpecifiers(source) {
-  // Specifiers appearing in a `lazy(() => import('…'))` route mount. Matched
+  // Specifiers appearing in a `lazy(() => import('…'))` route mount — or the
+  // `lazyWithPreload(() => import('…'))` form the teacher route table uses
+  // (src/app/routes/lazyWithPreload.js), which is the same mount. Matched
   // separately so the route-table exemption below can require the mount
   // pattern itself rather than trusting any dynamic import in those files:
   // a bare `import('../../features/notes/lib/firestore')` prefetch is not a
   // route mount and does not inherit its licence.
   const routeMounts = new Set(
-    [...source.matchAll(/\blazy\s*\(\s*\(\s*\)\s*=>\s*import\s*\(\s*['"]([^'"]+)['"]/g)].map((m) => m[1])
+    [...source.matchAll(/\blazy(?:WithPreload)?\s*\(\s*\(\s*\)\s*=>\s*import\s*\(\s*['"]([^'"]+)['"]/g)].map((m) => m[1])
   );
 
   // Comments are scanned too — a JSDoc `@example` block writes imports that

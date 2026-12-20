@@ -16,6 +16,7 @@
  *   the suite renders this map at width 0. That path must stay the layout
  *   those specs were written against.
  */
+import { readFileSync } from 'node:fs'
 import { describe, it, expect, vi, afterEach } from 'vitest'
 import { render } from '@testing-library/react'
 
@@ -135,5 +136,42 @@ describe('ZambiaMap names', () => {
     expect(name.textContent).toBe('Chipata')
     expect(fontSizeOf(name) * 2.44).toBeCloseTo(11, 0)
     expect(Number(name.getAttribute('x'))).toBeLessThan(Number(dot.getAttribute('cx')))
+  })
+})
+
+/*
+ * THE WHOLE MAP ON ONE SCREEN (the 2026-12-20 size check). At full column
+ * width the drawing was ~600px tall: on a laptop the names to place, the
+ * question and the journey strip all sat below the screen. The cap has two
+ * halves, and either one alone is the bug again: the component has to hand
+ * the stylesheet its view box ratio, and the stylesheet has to cap the WIDTH
+ * by the screen's height through that ratio. jsdom has no layout, so the
+ * rule itself is what is asserted.
+ */
+describe('ZambiaMap fits the screen it is on', () => {
+  const css = readFileSync('src/features/games/gamesProto.css', 'utf8')
+  const ratioOf = () => Number(
+    /--kz-ratio:\s*([\d.]+)/.exec(document.querySelector('svg.lhx-kz-svg').getAttribute('style') || '')?.[1],
+  )
+
+  it('hands the stylesheet the ratio of the view box it is drawing', () => {
+    const { unmount } = render(
+      <ZambiaMap geo={GEO} provinces={ZAMBIA_PROVINCES_GEO.provinces} viewBox={MAIN} />,
+    )
+    expect(ratioOf()).toBeCloseTo(100 / 81.5, 3)
+    unmount()
+    // Neighbours pulls the camera back, and its box is a different shape.
+    render(<ZambiaMap geo={GEO} provinces={ZAMBIA_PROVINCES_GEO.provinces} viewBox={WORLD} />)
+    expect(ratioOf()).toBeCloseTo(154 / 130, 3)
+  })
+
+  it('caps the drawing by the height of the screen, through that ratio', () => {
+    const rule = /\.lhx-kz-svg \{([^}]*)\}/.exec(css)?.[1] || ''
+    expect(rule).toContain('width: 100%')
+    expect(rule).toMatch(/max-width: calc\(max\(240px, 100vh - 300px\) \* var\(--kz-ratio, 1\.227\)\)/)
+    expect(rule).toContain('margin-inline: auto')
+    // A max-height would letterbox the drawing, and the names are sized from
+    // the measured WIDTH: they would be printed too small.
+    expect(rule).not.toMatch(/max-height/)
   })
 })

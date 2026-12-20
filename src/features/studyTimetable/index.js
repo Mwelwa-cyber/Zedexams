@@ -1,0 +1,14 @@
+/**
+ * studyTimetable — the learner's own weekly study timetable ("My timetable").
+ *
+ * The PAGE is deliberately not exported: it is route-mounted with
+ * `lazy(() => import('…/pages/StudyTimetablePage'))`, and so is the app-level
+ * reminder watcher (components/SlotReminders).
+ *
+ * What IS exported is what Home's Today's plan needs to list today's slots:
+ * one read of the learner's own timetable, the pure "today's slots" helper,
+ * the 24-hour time format and the event a save fires.
+ */
+export { loadStudyTimetable } from './lib/studyTimetableService'
+export { slotsForToday, formatTime } from './lib/studyTimetableCore'
+export { TIMETABLE_CHANGE_EVENT } from './lib/reminderPrefs'

@@ -12,7 +12,19 @@ import { useCallback, useEffect, useRef, useState } from 'react'
  *   - user + profile both present .... 'loading-dashboard' (about to reveal the app)
  *   - a profile read failed .......... 'error'
  *   - browser offline ................ 'offline'  (wins over the above)
- *   - still working past timeoutMs ... 'timeout'
+ *   - still working past the window .. 'timeout'
+ *
+ * The window depends on the stage. Restoring the session ('restoring-auth') is
+ * Firebase re-verifying the stored session over the network, App Check token
+ * first, and that legitimately runs past ten seconds on a slow link — the auth
+ * watchdog itself gives a device that holds a session 30 s, and a sign-in waits
+ * up to 12 s for its device-check token. Showing "This is taking longer than
+ * expected" with a Return-to-sign-in button at 10 s there told teachers
+ * something was wrong while it was simply working, and invited them to sign
+ * out of a session that was about to open. So that stage gets `authTimeoutMs`
+ * (20 s); every other stage keeps `timeoutMs` (10 s). Before either, `slow`
+ * turns on after `slowAfterMs` so the screen can say, calmly, that it is still
+ * working.
  *
  * We never advance to 'loading-profile' before a valid user exists, nor to
  * 'loading-dashboard' before the profile has resolved.
@@ -22,7 +34,9 @@ import { useCallback, useEffect, useRef, useState } from 'react'
  * @param {object?}  p.userProfile   Firestore profile, or null while pending.
  * @param {string?}  p.profileIssue  'missing' | 'unreadable' | null.
  * @param {Function} p.retry         async () => void — re-runs restoration. In-flight-guarded here.
- * @param {number}  [p.timeoutMs=10000]
+ * @param {number}  [p.timeoutMs=10000]     Recovery-card window for the profile/dashboard stages.
+ * @param {number}  [p.authTimeoutMs=20000] Recovery-card window while the session itself is restoring.
+ * @param {number}  [p.slowAfterMs=6000]    When `slow` turns on (a still-working note, no buttons).
  * @param {string?} [p.forcedStage]  Override the derived working-stage (e.g. 'loading-dashboard').
  */
 export function useSessionRestoration({
@@ -31,11 +45,14 @@ export function useSessionRestoration({
   profileIssue = null,
   retry,
   timeoutMs = 10_000,
+  authTimeoutMs = 20_000,
+  slowAfterMs = 6_000,
   forcedStage = null,
 }) {
   const initialOnline = typeof navigator === 'undefined' ? true : navigator.onLine !== false
   const [isOffline, setIsOffline] = useState(!initialOnline)
   const [timedOut, setTimedOut] = useState(false)
+  const [slow, setSlow] = useState(false)
   const [retrying, setRetrying] = useState(false)
   const [error, setError] = useState(null)
 
@@ -54,6 +71,7 @@ export function useSessionRestoration({
   else if (currentUser) workingStage = 'loading-profile'
   else workingStage = 'restoring-auth'
   if (forcedStage) workingStage = forcedStage
+  const windowMs = workingStage === 'restoring-auth' ? authTimeoutMs : timeoutMs
 
   // Terminal precedence: offline > profile error > timeout > working stage.
   let stage
@@ -68,11 +86,15 @@ export function useSessionRestoration({
   useEffect(() => {
     if (isOffline || profileIssue) return undefined
     setTimedOut(false)
+    setSlow(false)
+    const slowTimer = setTimeout(() => {
+      if (mountedRef.current) setSlow(true)
+    }, Math.min(slowAfterMs, windowMs))
     const t = setTimeout(() => {
       if (mountedRef.current) setTimedOut(true)
-    }, timeoutMs)
-    return () => clearTimeout(t)
-  }, [workingStage, isOffline, profileIssue, timeoutMs])
+    }, windowMs)
+    return () => { clearTimeout(slowTimer); clearTimeout(t) }
+  }, [workingStage, isOffline, profileIssue, windowMs, slowAfterMs])
 
   // ── Retry ─────────────────────────────────────────────────────────────
   const runRetry = useCallback(async ({ auto = false } = {}) => {
@@ -127,5 +149,5 @@ export function useSessionRestoration({
     }
   }, [runRetry])
 
-  return { stage, error, retrying, isOffline, timedOut, onRetry }
+  return { stage, error, retrying, isOffline, timedOut, slow: slow && stage === workingStage, onRetry }
 }

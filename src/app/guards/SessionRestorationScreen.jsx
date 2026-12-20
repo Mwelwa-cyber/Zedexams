@@ -37,6 +37,11 @@ const TERMINAL_STAGES = new Set(['offline', 'timeout', 'error'])
 // carries the specific issue + actions (mirrors the design mockup).
 const NEUTRAL_COPY = { title: 'Restoring your session…', subtitle: 'Your dashboard will be ready shortly.' }
 
+// Replaces a working stage's subtitle once it has run longer than usual
+// (useSessionRestoration's `slow`). A plain reassurance, with no buttons: the
+// recovery card still arrives if the wait really is stuck.
+export const SLOW_SUBTITLE = 'Still working — this can take a little longer on a slow connection.'
+
 function LoaderRing() {
   // Decorative — hidden from assistive tech (the status text carries meaning).
   // A soft orange glow, a faint track ring, two counter-offset arcs (brand blue
@@ -110,6 +115,7 @@ export default function SessionRestorationScreen({
   error = null,
   retrying = false,
   leaving = false,
+  slow = false,
   onRetry,
   onReturnToSignIn,
   showDashboardSkeleton = false,
@@ -118,7 +124,9 @@ export default function SessionRestorationScreen({
   const isTerminal = TERMINAL_STAGES.has(stage)
   // In terminal states the loader keeps a calm, branded message; the recovery
   // card owns the specific problem + actions (no duplicated headline).
-  const loaderCopy = isTerminal ? NEUTRAL_COPY : copy
+  const loaderCopy = isTerminal
+    ? NEUTRAL_COPY
+    : (slow && stage !== 'complete' ? { ...copy, subtitle: SLOW_SUBTITLE } : copy)
 
   // Only expose the desktop-sidebar skeleton once we're genuinely past the
   // unknown-auth stage — never during 'restoring-auth', so a signed-out

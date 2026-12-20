@@ -1,3 +1,14 @@
+/**
+ * QuizList — the authored quiz library at /quizzes/all ("All quizzes", one
+ * tap from Take a quiz).
+ *
+ * Z-Study look (2026-12): it renders inside the learner shell (LearnerLayout)
+ * and paints itself from the .lhx tokens in ../quizList.css, so it follows the
+ * learner's light or Night theme like Take a quiz does. It used to mount the
+ * legacy Navbar and a pinned light palette (`.force-light-theme`). What it
+ * does is unchanged: grade and term filters, search, a card per subject that
+ * opens to its quizzes, demo locks and the upgrade sheet.
+ */
 import { useEffect, useMemo, useState } from 'react'
 import { useNavigate, useLocation } from 'react-router-dom'
 import {
@@ -19,18 +30,20 @@ import { useSubscription } from '../../../hooks/useSubscription'
 import { useAuth } from '../../../contexts/AuthContext'
 import UpgradeModal from '../../../components/subscription/UpgradeModal'
 import ComingSoon from '../../../shared/components/ComingSoon'
-import Button from '../../../shared/components/Button'
 import Icon from '../../../shared/components/Icon'
 import Skeleton from '../../../shared/components/Skeleton'
 import ContentLoadError from '../../../shared/components/ContentLoadError'
 import SeoHelmet from '../../../shared/components/SeoHelmet'
-import GameStickerStyles from '../../../shared/components/GameStickerStyles'
+import LearnerBackButton from '../../../shared/components/LearnerBackButton'
+import { useGoUp } from '../../../shared/hooks/useGoBack.js'
 import { QuizzesHubTour } from '../../../shared/components/learnerTours'
 import { gradesForFeature, gradeNumberOf } from '../../../config/canonicalEducation'
 import { PAPER_SUBJECTS } from '../../../config/curriculum'
 import { buildLibrarySubjects } from '../lib/quizLibrarySubjects.js'
 import { resolveLearnerCalendar } from '../../../utils/learnerCalendar'
 import useDayKey, { dayKeyDate } from '../../../hooks/useDayKey'
+import '../../../shared/styles/learnerTheme.css'
+import '../quizList.css'
 
 // ── Config ────────────────────────────────────────────────────────────────
 // A filter on the canonical ladder — see FEATURE_GRADE_RESTRICTIONS.
@@ -50,10 +63,10 @@ const SUBJECTS = buildLibrarySubjects(PAPER_SUBJECTS)
 // metadata and naturally bounded by the grade/term filter combinations.
 const quizListCache = new Map()
 
-function difficultyColor(count = 0) {
-  if (count > 30) return 'text-red-500'
-  if (count > 15) return 'text-amber-500'
-  return 'text-emerald-600'
+function difficultyClass(count = 0) {
+  if (count > 30) return 'is-long'
+  if (count > 15) return 'is-mid'
+  return 'is-short'
 }
 
 function resolveDefaultGrade(profileGrade) {
@@ -78,52 +91,36 @@ function QuizRow({ quiz, locked, onStart }) {
       type="button"
       onClick={() => onStart(quiz.id, locked)}
       aria-label={locked ? 'Locked — upgrade to access' : `Start ${quiz.title}`}
-      className="zx-card group flex w-full items-center justify-between gap-3 rounded-[18px] bg-white px-3.5 py-3 text-left transition active:translate-y-[2px] active:shadow-none sm:px-4 sm:py-3.5"
+      className={`zs-ql-quiz${locked ? ' is-locked' : ''}`}
     >
-      <div className="flex min-w-0 items-start gap-3">
-        <div className="grid h-9 w-9 shrink-0 place-items-center rounded-[10px] border-2 border-slate-900 bg-amber-100 text-slate-900 sm:h-10 sm:w-10">
-          <Icon as={locked ? Lock : Play} size="sm" />
-        </div>
-        <div className="min-w-0">
-          <div className="flex items-center gap-1.5">
-            <h4 className="font-display truncate text-[14px] font-bold leading-snug text-slate-900 sm:text-[15px]">
-              {quiz.title}
-            </h4>
-            {quiz.isDemo && (
-              <span className="shrink-0 rounded-full border-[1.5px] border-slate-900 bg-emerald-400 px-1.5 py-0.5 text-[9px] font-extrabold uppercase tracking-[0.08em] text-slate-900">
-                Demo
-              </span>
-            )}
-            {locked && !quiz.isDemo && (
-              <span className="inline-flex shrink-0 items-center gap-1 rounded-full border-[1.5px] border-slate-900 bg-slate-900 px-1.5 py-0.5 text-[9px] font-extrabold uppercase tracking-[0.08em] text-white">
-                <Icon as={Lock} size="xs" /> Locked
-              </span>
-            )}
-          </div>
-          {quiz.topic && (
-            <p className="mt-0.5 truncate text-[11.5px] font-semibold text-slate-500">{quiz.topic}</p>
+      <span className="zs-ql-quiz-icon" aria-hidden="true">
+        <Icon as={locked ? Lock : Play} size="sm" />
+      </span>
+      <span className="zs-ql-quiz-main">
+        <span className="zs-ql-quiz-title">
+          <span className="zs-ql-quiz-name">{quiz.title}</span>
+          {quiz.isDemo && <span className="zs-ql-tag is-demo">Demo</span>}
+          {locked && !quiz.isDemo && (
+            <span className="zs-ql-tag is-locked"><Icon as={Lock} size="xs" /> Locked</span>
           )}
-          <div className="mt-1.5 flex flex-wrap items-center gap-2 text-[11px] font-semibold text-slate-600">
-            <span className={`inline-flex items-center gap-1 ${difficultyColor(quiz.questionCount)}`}>
-              <Icon as={ClipboardList} size="xs" /> {quiz.questionCount ?? '?'} qs
+        </span>
+        {quiz.topic && <span className="zs-ql-quiz-topic">{quiz.topic}</span>}
+        <span className="zs-ql-quiz-meta">
+          <span className={`zs-ql-meta ${difficultyClass(quiz.questionCount)}`}>
+            <Icon as={ClipboardList} size="xs" /> {quiz.questionCount ?? '?'} qs
+          </span>
+          <span className="zs-ql-meta">
+            <Icon as={Clock} size="xs" /> {quiz.duration} min
+          </span>
+          {quiz.term && <span className="zs-ql-tag">Term {quiz.term}</span>}
+          {quiz.totalMarks && (
+            <span className="zs-ql-meta">
+              <Icon as={StarIcon} size="xs" /> {quiz.totalMarks}
             </span>
-            <span className="inline-flex items-center gap-1">
-              <Icon as={Clock} size="xs" /> {quiz.duration} min
-            </span>
-            {quiz.term && (
-              <span className="rounded-full border-[1.5px] border-slate-900 bg-white px-2 py-0.5 text-[9.5px] font-extrabold uppercase tracking-[0.08em] text-slate-900">
-                Term {quiz.term}
-              </span>
-            )}
-            {quiz.totalMarks && (
-              <span className="inline-flex items-center gap-1">
-                <Icon as={StarIcon} size="xs" /> {quiz.totalMarks}
-              </span>
-            )}
-          </div>
-        </div>
-      </div>
-      <span className="inline-flex shrink-0 items-center gap-1 rounded-full border-2 border-slate-900 bg-[#D97757] px-3 py-1.5 text-[11px] font-extrabold uppercase tracking-[0.08em] text-white shadow-[0_2px_0_#0F1B2D] transition group-hover:translate-y-[1px] group-hover:shadow-[0_1px_0_#0F1B2D]">
+          )}
+        </span>
+      </span>
+      <span className="zs-ql-go">
         {locked ? 'Unlock' : 'Start'}
         <Icon as={locked ? Lock : ChevronRight} size="xs" />
       </span>
@@ -131,62 +128,44 @@ function QuizRow({ quiz, locked, onStart }) {
   )
 }
 
-// ── Subject tile (mascot card that expands inline to reveal its quizzes) ───
+// ── Subject card (mascot tile that expands inline to reveal its quizzes) ───
 function SubjectCard({ subject, quizzes, expanded, onToggle, onStart, isLocked }) {
   const total = quizzes.length
   const empty = total === 0
   const demoCount = quizzes.filter(q => q.isDemo).length
 
   return (
-    <div className="zx-card overflow-hidden rounded-[22px] bg-white">
+    <div className={`zs-ql-subject${expanded ? ' is-open' : ''}${empty ? ' is-empty' : ''}`}>
       <button
         type="button"
         disabled={empty}
         onClick={() => !empty && onToggle(subject.id)}
         aria-expanded={expanded}
         aria-controls={`quizzes-${subject.slug}`}
-        className={`flex w-full items-center gap-4 p-4 text-left transition sm:p-5 ${empty ? 'cursor-not-allowed opacity-65' : 'active:translate-y-[1px]'}`}
+        className="zs-ql-subject-head"
       >
-        <div
-          className={`zx-mascot-tile grid h-16 w-16 shrink-0 place-items-center rounded-[18px] border-2 border-slate-900 text-[34px] leading-none sm:h-20 sm:w-20 sm:text-[42px] ${subject.tile}`}
-        >
-          <span aria-hidden="true">{subject.mascot}</span>
-        </div>
-
-        <div className="min-w-0 flex-1">
-          <h3 className="font-display text-[19px] font-bold leading-none text-slate-900 sm:text-xl lg:text-[22px]">
-            {subject.id}
-          </h3>
-          <p className="mt-1 text-[11.5px] font-semibold text-slate-500 sm:text-xs">
-            {subject.mascotName}
-          </p>
-          <div className="mt-2 flex flex-wrap items-center gap-2">
-            <span className="inline-flex items-center gap-1 rounded-full border-[1.5px] border-slate-900 bg-slate-900 px-2 py-1 text-[9.5px] font-extrabold uppercase tracking-[0.08em] text-white">
+        <span className={`zs-ql-mascot ${subject.tile}`} aria-hidden="true">{subject.mascot}</span>
+        <span className="zs-ql-subject-main">
+          <span className="zs-ql-subject-name">{subject.id}</span>
+          <span className="zs-ql-subject-sub">{subject.mascotName}</span>
+          <span className="zs-ql-subject-tags">
+            <span className="zs-ql-count">
               {empty ? 'Coming soon' : `${total} ${total === 1 ? 'quiz' : 'quizzes'}`}
             </span>
             {demoCount > 0 && (
-              <span className="inline-flex items-center gap-1 rounded-full border-[1.5px] border-slate-900 bg-emerald-400 px-2 py-1 text-[9.5px] font-extrabold uppercase tracking-[0.08em] text-slate-900">
-                <Icon as={Sparkles} size="xs" /> {demoCount} demo
-              </span>
+              <span className="zs-ql-tag is-demo"><Icon as={Sparkles} size="xs" /> {demoCount} demo</span>
             )}
-          </div>
-        </div>
-
+          </span>
+        </span>
         {!empty && (
-          <span
-            aria-hidden="true"
-            className={`grid h-9 w-9 shrink-0 place-items-center rounded-full border-2 border-slate-900 bg-white text-slate-900 transition-transform sm:h-10 sm:w-10 ${expanded ? 'rotate-180' : ''}`}
-          >
+          <span className={`zs-ql-chev${expanded ? ' is-open' : ''}`} aria-hidden="true">
             <Icon as={ChevronDown} size="sm" />
           </span>
         )}
       </button>
 
       {expanded && !empty && (
-        <div
-          id={`quizzes-${subject.slug}`}
-          className="space-y-2.5 border-t-2 border-dashed border-slate-300 bg-[#FCF7F3]/60 p-3.5 sm:p-5"
-        >
+        <div id={`quizzes-${subject.slug}`} className="zs-ql-quizzes">
           {quizzes.map(quiz => (
             <QuizRow
               key={quiz.id}
@@ -204,10 +183,10 @@ function SubjectCard({ subject, quizzes, expanded, onToggle, onStart, isLocked }
 // ── Skeletons ──────────────────────────────────────────────────────────────
 function SubjectSkeleton() {
   return (
-    <div className="zx-card rounded-[22px] bg-white p-4 sm:p-5">
-      <div className="flex items-center gap-4">
-        <Skeleton shape="circle" size={64} />
-        <div className="flex-1 space-y-2">
+    <div className="zs-ql-subject">
+      <div className="zs-ql-subject-head">
+        <Skeleton shape="circle" size={56} />
+        <div className="zs-ql-skel">
           <Skeleton height={16} width="55%" />
           <Skeleton height={12} width="35%" />
           <Skeleton height={20} width={80} className="rounded-full" />
@@ -220,28 +199,18 @@ function SubjectSkeleton() {
 // ── Locked banner (premium nudge) ──────────────────────────────────────────
 function LockedBanner({ onUpgrade, hasDemos }) {
   return (
-    <div className="zx-card mb-4 rounded-[22px] bg-white p-5 text-center">
-      <div className="mx-auto mb-3 grid h-12 w-12 place-items-center rounded-[14px] border-2 border-slate-900 bg-amber-100">
-        <Icon as={Lock} size="lg" />
-      </div>
-      <p className="font-display text-[18px] font-bold text-slate-900">Full library locked</p>
-      <p className="mx-auto mt-1 max-w-md text-sm font-medium text-slate-500">
+    <section className="zs-ql-card zs-ql-locked">
+      <span className="zs-ql-locked-icon" aria-hidden="true"><Icon as={Lock} size="lg" /></span>
+      <p className="zs-ql-locked-title">Full library locked</p>
+      <p className="zs-ql-locked-text">
         {hasDemos
           ? "You're viewing demo quizzes only. Upgrade to unlock every quiz across all subjects and grades."
           : 'Upgrade to unlock every quiz across all subjects and grades — CBC aligned and ready to practise.'}
       </p>
-      <div className="mt-4 inline-flex">
-        <Button
-          variant="primary"
-          size="md"
-          onClick={onUpgrade}
-          leadingIcon={<Icon as={Sparkles} size="sm" />}
-          trailingIcon={<Icon as={ChevronRight} size="sm" />}
-        >
-          Upgrade now
-        </Button>
-      </div>
-    </div>
+      <button type="button" className="zs-ql-upgrade" onClick={onUpgrade}>
+        <Icon as={Sparkles} size="sm" /> Upgrade now <Icon as={ChevronRight} size="sm" />
+      </button>
+    </section>
   )
 }
 
@@ -252,6 +221,7 @@ export default function QuizList() {
   const { userProfile, isAdmin, isTeacher } = useAuth()
   const navigate = useNavigate()
   const location = useLocation()
+  const goUp = useGoUp('/take-quiz')
 
   const profileGrade = userProfile?.grade
   // Admins and teachers manage/preview content across the whole curriculum,
@@ -406,120 +376,80 @@ export default function QuizList() {
   const demoForGrade  = filteredQuizzes.filter(q => q.isDemo).length
 
   return (
-    <div className="force-light-theme min-h-screen overflow-x-hidden bg-[linear-gradient(180deg,#fcf7f3_0%,#f8fafc_38%,#ffffff_100%)] text-slate-900">
-      <GameStickerStyles />
+    <div className="zs-ql">
       <SeoHelmet title="Quizzes" path="/quizzes/all" noIndex />
       {/* Audit A8 PR 3 — first-session tour. Self-suppresses via
           localStorage; safe to render unconditionally. */}
       <QuizzesHubTour />
       {showUpgrade && <UpgradeModal onClose={() => setShowUpgrade(false)} />}
 
-      <div className="pointer-events-none absolute inset-x-0 top-0 h-[28rem] bg-[radial-gradient(circle_at_top_left,_rgba(251,191,36,0.18),_transparent_36%),radial-gradient(circle_at_top_right,_rgba(14,165,233,0.14),_transparent_32%),radial-gradient(circle_at_center,_rgba(16,185,129,0.12),_transparent_42%)]" />
-
       {blockedToast && (
-        <div className="fixed left-1/2 top-4 z-50 flex -translate-x-1/2 items-center gap-2 rounded-2xl bg-[#D97757] px-5 py-3 text-sm font-black text-white shadow-lg">
+        <div className="zs-ql-toast" role="status">
           <Icon as={Lock} size="sm" /> Upgrade required to access that quiz
-          <button
-            onClick={() => setBlockedToast(false)}
-            className="ml-1 rounded-full p-0 text-lg leading-none text-white/80 hover:text-white"
-            aria-label="Dismiss"
-          >
-            ×
-          </button>
+          <button type="button" onClick={() => setBlockedToast(false)} aria-label="Dismiss">×</button>
         </div>
       )}
 
-      <div className="relative mx-auto w-full max-w-md space-y-7 px-4 pb-12 pt-6 sm:max-w-3xl sm:space-y-9 sm:px-6 sm:pt-8 lg:max-w-5xl lg:space-y-10">
-        {/* Hero */}
-        <section className="zx-card flex flex-col gap-4 rounded-[22px] bg-slate-900 p-5 text-white sm:p-7">
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="zx-chip border-white/30 bg-white/15 text-white">Quiz Library</span>
-            <span className={`inline-flex items-center gap-1 rounded-full border-2 border-white/30 px-2 py-1 text-[9.5px] font-extrabold uppercase tracking-[0.08em] ${
-              accessBadge.color === 'green'  ? 'bg-emerald-500/30 text-emerald-100' :
-              accessBadge.color === 'blue'   ? 'bg-sky-500/30 text-sky-100' :
-              accessBadge.color === 'yellow' ? 'bg-amber-500/30 text-amber-100' :
-              'bg-white/15 text-white/80'
-            }`}>
+      <div className="lhx-back-row">
+        <LearnerBackButton label="Back to Take a quiz" onClick={goUp} />
+        <h1 className="zs-ql-h1">All quizzes</h1>
+      </div>
+
+      {/* Hero: the count and the search */}
+      <section className="zs-ql-card zs-ql-hero">
+        <div className="zs-ql-hero-top">
+          <div>
+            <p className="zs-ql-hero-title">Test your knowledge</p>
+            <p className="zs-ql-hero-line">
+              {isDemoOnly
+                ? demoForGrade > 0
+                  ? `${demoForGrade} demo quiz${demoForGrade === 1 ? '' : 'zes'} for Grade ${gradeF} · Upgrade for full access`
+                  : `Unlock every Grade ${gradeF} quiz · Upgrade for full access`
+                : `${totalForGrade} quiz${totalForGrade === 1 ? '' : 'zes'} for Grade ${gradeF} · CBC aligned`}
+            </p>
+            <span className={`zs-ql-access is-${accessBadge.color || 'gray'}`}>
               <Icon as={Sparkles} size="xs" /> {accessBadge.label}
             </span>
           </div>
-          <div className="flex flex-wrap items-end justify-between gap-3">
-            <div>
-              <h1 className="font-display text-[28px] font-bold leading-none tracking-tight sm:text-4xl">
-                Test your knowledge
-              </h1>
-              <p className="mt-2 text-[12.5px] font-semibold text-white/75 sm:text-sm">
-                {isDemoOnly
-                  ? demoForGrade > 0
-                    ? `${demoForGrade} demo quiz${demoForGrade === 1 ? '' : 'zes'} for Grade ${gradeF} · Upgrade for full access`
-                    : `Unlock every Grade ${gradeF} quiz · Upgrade for full access`
-                  : `${totalForGrade} quiz${totalForGrade === 1 ? '' : 'zes'} for Grade ${gradeF} · CBC aligned`}
-              </p>
-            </div>
-            <div className="rounded-[18px] border-2 border-white/20 bg-white/10 px-4 py-3 text-center">
-              {isDemoOnly && demoForGrade === 0 ? (
-                <>
-                  <span className="mx-auto grid h-7 w-7 place-items-center text-white/90">
-                    <Icon as={Lock} size="md" />
-                  </span>
-                  <p className="mt-1 text-[10px] font-extrabold uppercase tracking-[0.16em] text-white/70">
-                    Locked
-                  </p>
-                </>
-              ) : (
-                <>
-                  <p className="font-display text-2xl font-bold leading-none">
-                    {isDemoOnly ? demoForGrade : totalForGrade}
-                  </p>
-                  <p className="mt-1 text-[10px] font-extrabold uppercase tracking-[0.16em] text-white/70">
-                    {isDemoOnly ? 'Demo' : 'Quizzes'}
-                  </p>
-                </>
-              )}
-            </div>
-          </div>
-          <label className="relative block">
-            <span className="sr-only">Search quizzes</span>
-            <span className="pointer-events-none absolute left-4 top-1/2 inline-flex -translate-y-1/2 items-center text-white/70">
-              <Icon as={Search} size="sm" />
-            </span>
-            <input
-              type="search"
-              value={search}
-              onChange={e => setSearch(e.target.value)}
-              placeholder="Search by title or topic…"
-              className="w-full rounded-[14px] border-2 border-white/20 bg-white/15 px-10 py-3 text-sm font-semibold text-white placeholder-white/65 outline-none transition focus:border-white/60 focus:bg-white/25"
-            />
-            {search && (
-              <button
-                type="button"
-                onClick={() => setSearch('')}
-                className="absolute right-3 top-1/2 inline-flex -translate-y-1/2 items-center justify-center rounded-full bg-white/15 p-1 text-white/80 transition hover:bg-white/25 hover:text-white"
-                aria-label="Clear search"
-              >
-                <Icon as={X} size="xs" />
-              </button>
+          <div className="zs-ql-total">
+            {isDemoOnly && demoForGrade === 0 ? (
+              <>
+                <span className="zs-ql-total-n" aria-hidden="true"><Icon as={Lock} size="md" /></span>
+                <span className="zs-ql-total-k">Locked</span>
+              </>
+            ) : (
+              <>
+                <span className="zs-ql-total-n">{isDemoOnly ? demoForGrade : totalForGrade}</span>
+                <span className="zs-ql-total-k">{isDemoOnly ? 'Demo' : 'Quizzes'}</span>
+              </>
             )}
-          </label>
-        </section>
-
-        {/* Locked banner for demo-only learners */}
-        {isDemoOnly && <LockedBanner onUpgrade={() => setShowUpgrade(true)} hasDemos={demoForGrade > 0} />}
-
-        {/* Grade picker (single-select — only one grade is visible at a time) */}
-        <section>
-          <div className="mb-2 flex items-end justify-between">
-            <div>
-              <span className="zx-eyebrow">Pick your grade</span>
-              <h2 className="font-display mt-1 text-[22px] font-bold leading-none tracking-tight text-slate-900 sm:text-2xl">
-                Grade {gradeF}
-              </h2>
-            </div>
-            <p className="hidden text-[11px] font-bold uppercase tracking-[0.12em] text-slate-500 sm:block">
-              Switch grade to see its quizzes
-            </p>
           </div>
-          <div className="flex flex-wrap gap-2">
+        </div>
+        <label className="zs-ql-search">
+          <span className="sr-only">Search quizzes</span>
+          <span className="zs-ql-search-icon" aria-hidden="true"><Icon as={Search} size="sm" /></span>
+          <input
+            type="search"
+            value={search}
+            onChange={e => setSearch(e.target.value)}
+            placeholder="Search by title or topic…"
+          />
+          {search && (
+            <button type="button" className="zs-ql-search-clear" onClick={() => setSearch('')} aria-label="Clear search">
+              <Icon as={X} size="xs" />
+            </button>
+          )}
+        </label>
+      </section>
+
+      {/* Locked banner for demo-only learners */}
+      {isDemoOnly && <LockedBanner onUpgrade={() => setShowUpgrade(true)} hasDemos={demoForGrade > 0} />}
+
+      {/* Grade and term */}
+      <section className="zs-ql-card zs-ql-filters">
+        <div>
+          <h2 className="zs-ql-step">Grade {gradeF}</h2>
+          <div className="zs-ql-chips" role="group" aria-label="Pick your grade">
             {allowedGrades.map(g => {
               const active = gradeF === g
               return (
@@ -528,25 +458,17 @@ export default function QuizList() {
                   type="button"
                   onClick={() => { setGradeF(g); setExpanded(null) }}
                   aria-pressed={active}
-                  className={`zx-card rounded-full px-4 py-2 text-[12px] font-extrabold uppercase tracking-[0.08em] transition ${
-                    active
-                      ? 'bg-slate-900 text-white'
-                      : 'bg-white text-slate-900 hover:bg-amber-50'
-                  }`}
+                  className={`zs-ql-chip${active ? ' is-on' : ''}`}
                 >
                   Grade {g}
                 </button>
               )
             })}
           </div>
-        </section>
-
-        {/* Term filter */}
-        <section>
-          <div className="mb-2">
-            <span className="zx-eyebrow">Filter by term</span>
-          </div>
-          <div className="flex flex-wrap gap-2">
+        </div>
+        <div>
+          <h2 className="zs-ql-step">Filter by term</h2>
+          <div className="zs-ql-chips" role="group" aria-label="Filter by term">
             {[{ id: '', label: 'All terms' }, ...TERMS.map(t => ({
               id: t,
               // The calendar says which term the school year is actually in;
@@ -563,91 +485,74 @@ export default function QuizList() {
                   type="button"
                   onClick={() => setTermF(opt.id)}
                   aria-pressed={active}
-                  className={`zx-card rounded-full px-3.5 py-1.5 text-[11px] font-extrabold uppercase tracking-[0.08em] transition ${
-                    active
-                      ? 'bg-[#D97757] text-white'
-                      : 'bg-white text-slate-900 hover:bg-amber-50'
-                  }`}
+                  className={`zs-ql-chip${active ? ' is-on' : ''}`}
                 >
                   {opt.label}
                 </button>
               )
             })}
             {(termF || search) && (
-              <button
-                type="button"
-                onClick={handleClearSearch}
-                className="inline-flex items-center gap-1 rounded-full px-2 py-1.5 text-[11px] font-extrabold uppercase tracking-[0.08em] text-rose-600 hover:text-rose-700"
-              >
+              <button type="button" onClick={handleClearSearch} className="zs-ql-clear">
                 <Icon as={X} size="xs" /> Clear
               </button>
             )}
           </div>
-        </section>
+        </div>
+      </section>
 
-        {/* Subjects (mascot tiles, tap to expand inline) */}
-        <section>
-          <div className="mb-3 flex items-end justify-between sm:mb-4">
-            <div>
-              <span className="zx-eyebrow">Subjects</span>
-              <h2 className="font-display mt-1 text-[26px] font-bold leading-none tracking-tight text-slate-900 sm:text-3xl lg:text-4xl">
-                Pick a subject
-              </h2>
-            </div>
-            <p className="text-xs font-bold text-slate-500 sm:text-sm">
-              {loading ? 'Loading…' : `${filteredQuizzes.length} match${filteredQuizzes.length === 1 ? '' : 'es'}`}
-            </p>
+      {/* Subjects (tap to expand inline) */}
+      <section className="zs-ql-subjects-wrap" aria-labelledby="zs-ql-subjects">
+        <div className="zs-ql-subjects-head">
+          <h2 id="zs-ql-subjects" className="zs-ql-step">Pick a subject</h2>
+          <p className="zs-ql-matches">
+            {loading ? 'Loading…' : `${filteredQuizzes.length} match${filteredQuizzes.length === 1 ? '' : 'es'}`}
+          </p>
+        </div>
+
+        {loadError && quizzes.length === 0 ? (
+          <ContentLoadError
+            title="Couldn’t load quizzes"
+            message="We couldn’t load the quizzes just now. Please check your connection and try again."
+            onRetry={() => { setLoadError(false); setReloadNonce(n => n + 1) }}
+          />
+        ) : loading ? (
+          <div className="zs-ql-subjects">
+            {Array.from({ length: 4 }).map((_, i) => <SubjectSkeleton key={i} />)}
           </div>
+        ) : quizzes.length === 0 ? (
+          <ComingSoon
+            title="Quizzes Coming Soon"
+            message={`No quizzes have been published for Grade ${gradeF} yet. Try a different grade or check back soon.`}
+            icon={PencilLine}
+            showQuizBtn={false}
+          />
+        ) : (
+          <div className="zs-ql-subjects">
+            {grouped.map(({ subject, items }) => (
+              <SubjectCard
+                key={subject.id}
+                subject={subject}
+                quizzes={items}
+                expanded={expandedSubject === subject.id}
+                onToggle={handleToggle}
+                onStart={handleStart}
+                isLocked={isLocked}
+              />
+            ))}
+          </div>
+        )}
 
-          {loadError && quizzes.length === 0 ? (
-            <ContentLoadError
-              title="Couldn’t load quizzes"
-              message="We couldn’t load the quizzes just now. Please check your connection and try again."
-              onRetry={() => { setLoadError(false); setReloadNonce(n => n + 1) }}
-            />
-          ) : loading ? (
-            <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 sm:gap-4 lg:grid-cols-3 lg:gap-5">
-              {Array.from({ length: 4 }).map((_, i) => <SubjectSkeleton key={i} />)}
-            </div>
-          ) : quizzes.length === 0 ? (
-            <ComingSoon
-              title="Quizzes Coming Soon"
-              message={`No quizzes have been published for Grade ${gradeF} yet. Try a different grade or check back soon.`}
-              icon={PencilLine}
-              showQuizBtn={false}
-            />
-          ) : (
-            <div className="grid grid-cols-1 gap-3.5 sm:gap-4 lg:gap-5">
-              {grouped.map(({ subject, items }) => (
-                <SubjectCard
-                  key={subject.id}
-                  subject={subject}
-                  quizzes={items}
-                  expanded={expandedSubject === subject.id}
-                  onToggle={handleToggle}
-                  onStart={handleStart}
-                  isLocked={isLocked}
-                />
-              ))}
-            </div>
-          )}
-
-          {!loading && quizzes.length > 0 && filteredQuizzes.length === 0 && (
-            <div className="zx-card mt-4 rounded-[22px] bg-white p-6 text-center">
-              <Icon as={Search} size="xl" className="mx-auto mb-2 text-slate-400" />
-              <p className="font-display text-[16px] font-bold text-slate-900">No quizzes match your search</p>
-              <p className="mt-1 text-sm text-slate-500">Try clearing the term filter or your search query.</p>
-              <button
-                type="button"
-                onClick={handleClearSearch}
-                className="mt-3 text-sm font-extrabold text-[#0E5E70] hover:text-[#053541]"
-              >
-                Clear filters →
-              </button>
-            </div>
-          )}
-        </section>
-      </div>
+        {!loading && quizzes.length > 0 && filteredQuizzes.length === 0 && (
+          <div className="zs-ql-card zs-ql-nomatch">
+            <Icon as={Search} size="xl" className="zs-ql-nomatch-icon" />
+            <p className="zs-ql-nomatch-title">No quizzes match your search</p>
+            <p className="zs-ql-nomatch-text">Try clearing the term filter or your search query.</p>
+            <button type="button" onClick={handleClearSearch} className="zs-ql-clear-all">
+              Clear filters →
+            </button>
+          </div>
+        )}
+      </section>
     </div>
   )
 }

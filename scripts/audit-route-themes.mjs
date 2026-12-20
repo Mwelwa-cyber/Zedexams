@@ -64,7 +64,7 @@ for (const [src, text] of [['App.jsx', app], ['teacherRoutes.jsx', teacherSrc]])
   const rebase = (spec) => spec.startsWith('./')
     ? './' + REBASE[src] + spec.slice(2)
     : spec.startsWith('../') ? './' + join(REBASE[src], spec).replace(/^\.\//, '') : spec
-  for (const m of text.matchAll(/const\s+(\w+)\s*=\s*lazy\(\s*\(\)\s*=>\s*import\(\s*['"]([^'"]+)['"]/g)) {
+  for (const m of text.matchAll(/const\s+(\w+)\s*=\s*lazy(?:WithPreload)?\(\s*\(\)\s*=>\s*import\(\s*['"]([^'"]+)['"]/g)) {
     if (!lazyMap.has(m[1])) lazyMap.set(m[1], rebase(m[2]))
   }
   for (const m of text.matchAll(/^import\s+(\w+)\s+from\s+['"](\.[^'"]+)['"]/gm)) {

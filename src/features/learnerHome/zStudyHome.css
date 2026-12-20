@@ -143,10 +143,32 @@
   font-size: 14.5px; font-weight: 900;
 }
 
-/* Phone, closed: only the next row not yet done; all done, only the line. */
+/* "From your timetable": today's slots from My timetable. No tick, not
+   counted in the plan's progress: a plain list with the time first. */
+.lhx .zs-home .zs-plan-tt { margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--lhx-line); }
+.lhx .zs-home .zs-plan-tt-title { margin: 0 0 6px; font-size: 13px; font-weight: 900; color: var(--lhx-muted); }
+.lhx .zs-home .zs-plan-tt-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+.lhx .zs-home .zs-plan-tt-row {
+  display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap;
+  padding: 6px 10px; border-radius: 12px; font-size: 14px; color: var(--lhx-ink);
+}
+.lhx .zs-home .zs-plan-tt-row.is-now { background: var(--lhx-coral-soft); }
+.lhx .zs-home .zs-plan-tt-row.is-earlier { color: var(--lhx-muted); }
+.lhx .zs-home .zs-plan-tt-time { font-weight: 900; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.lhx .zs-home .zs-plan-tt-subject { flex: 1; min-width: 0; font-weight: 700; }
+.lhx .zs-home .zs-plan-tt-topic { font-weight: 600; color: var(--lhx-muted); }
+.lhx .zs-home .zs-plan-tt-when { font-size: 12.5px; font-weight: 900; color: var(--lhx-coral-text); }
+.lhx .zs-home .zs-plan-tt-link {
+  display: inline-flex; align-items: center; min-height: 44px;
+  font-size: 13.5px; font-weight: 800; color: var(--lhx-link); text-decoration: none;
+}
+
+/* Phone, closed: only the next row not yet done; all done, only the line.
+   Of today's timetable slots, only the one on now or next. */
 @media (max-width: 1099px) {
   .lhx .zs-home .zs-plan:not(.is-open) .zs-plan-row:not(.is-next) { display: none; }
   .lhx .zs-home .zs-plan.is-all-done:not(.is-open) .zs-plan-list { display: none; }
+  .lhx .zs-home .zs-plan:not(.is-open) .zs-plan-tt-row:not(.is-now):not(.is-next) { display: none; }
 }
 
 .lhx .zs-home .zs-tools { padding: 0; background: none; box-shadow: none; }

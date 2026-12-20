@@ -13,6 +13,7 @@
 /**
  * Where "now" sits relative to a record's term, as a comparable week number:
  *   - the live week number when the record IS the current term + year
+ *     (0 when that term hasn't opened yet — forecastWeek.inTerm === false)
  *   - Infinity for a past term/year (every week is due)
  *   - 0 for a future term/year (no week is due yet)
  *   - null when the calendar can't place today (no date-derived states at all)
@@ -32,7 +33,11 @@ export function currentWeekForRecord(header, forecastWeek) {
   if (!Number.isFinite(recYear) || !Number.isFinite(recTerm)) return null
   const nowYear = Number(forecastWeek.year)
   const nowTerm = Number(forecastWeek.termNumber)
-  if (recYear === nowYear && recTerm === nowTerm) return forecastWeek.weekNumber
+  if (recYear === nowYear && recTerm === nowTerm) {
+    // In the holidays the calendar points at week 1 of the coming term, but
+    // that term hasn't opened — nothing in it is due yet.
+    return forecastWeek.inTerm === false ? 0 : forecastWeek.weekNumber
+  }
   if (recYear < nowYear || (recYear === nowYear && recTerm < nowTerm)) return Infinity
   return 0
 }

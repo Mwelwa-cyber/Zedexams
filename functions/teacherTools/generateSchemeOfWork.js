@@ -44,6 +44,9 @@ const {
   summarizeTimetableForSubject,
 } = require("./schemeTimetable");
 const {buildSchemeAdvisories} = require("./schemeAdvisories");
+const {SCHOOL_RESOURCE_VALUES} = require("./schoolResources");
+
+const RESOURCE_VALUES = new Set(SCHOOL_RESOURCE_VALUES);
 
 /** "integrated_science" → "Integrated Science" for human-facing messages. */
 function humanizeSubject(slug) {
@@ -107,6 +110,7 @@ function sanitizeInputs(raw = {}) {
   const grade = str(raw.grade, 10).toUpperCase().replace(/\s+/g, "");
   const subject = str(raw.subject, 40).toLowerCase().replace(/[^a-z0-9_]/g, "_");
   const language = str(raw.language || "english", 20).toLowerCase();
+  const resourceLevel = str(raw.resourceLevel, 10).toLowerCase();
 
   return {
     grade,
@@ -121,6 +125,10 @@ function sanitizeInputs(raw = {}) {
     teacherName: str(raw.teacherName, 80),
     school: str(raw.school, 120),
     instructions: str(raw.instructions, 500),
+    // "What your school has" — the Lesson Plan Studio's school resource level
+    // ('low' | 'basic' | 'full'), so activities and T/L aids fit the school.
+    // "" when an older client sends none (the prompt then adds no lines).
+    resourceLevel: RESOURCE_VALUES.has(resourceLevel) ? resourceLevel : "",
     // Optional: a trimmed copy of one of the teacher's saved Class Timetables
     // so the scheme can pace around the real week. null when not attached.
     timetable: sanitizeTimetableInput(raw.timetable),
@@ -586,4 +594,4 @@ function createGenerateSchemeOfWork(anthropicApiKeySecret) {
   );
 }
 
-module.exports = {createGenerateSchemeOfWork, runSchemeOfWork};
+module.exports = {createGenerateSchemeOfWork, runSchemeOfWork, sanitizeInputs};
