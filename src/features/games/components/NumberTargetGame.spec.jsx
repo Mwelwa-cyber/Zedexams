@@ -68,6 +68,16 @@ function renderGame() {
 }
 
 /**
+ * Tap a level on the path, then Start on its sheet. The node and the sheet's
+ * button can share a name ("Start level 1"), so the second tap is found
+ * inside the sheet.
+ */
+function startLevel(nodeName, level = 1) {
+  fireEvent.click(screen.getByRole('button', { name: nodeName }))
+  fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: `Start level ${level}` }))
+}
+
+/**
  * Solve whatever target is currently on the board.
  *
  * The target is by construction a sum of board tiles, but ANY subset that
@@ -148,7 +158,7 @@ describe('NumberTargetGame', () => {
 
   it('starting the current level opens the tap-to-sum board and reports the start', () => {
     renderGame()
-    fireEvent.click(screen.getByRole('button', { name: 'Start level 1' }))
+    startLevel('Start level 1')
     expect(reportGameStart).toHaveBeenCalledWith(GAME)
     expect(screen.getByText('MAKE THIS NUMBER')).toBeInTheDocument()
     // 16 tiles + the ✕ control.
@@ -159,10 +169,44 @@ describe('NumberTargetGame', () => {
 
   it('✕ leaves the round back to the path without saving anything', () => {
     renderGame()
-    fireEvent.click(screen.getByRole('button', { name: 'Start level 1' }))
+    startLevel('Start level 1')
     fireEvent.click(screen.getByRole('button', { name: 'Leave the round' }))
     expect(screen.getByText('LEVELS DONE')).toBeInTheDocument()
     expect(saveScore).not.toHaveBeenCalled()
+  })
+
+  it('a tap on a level opens its start sheet, and nothing starts until Start', () => {
+    renderGame()
+    fireEvent.click(screen.getByRole('button', { name: 'Start level 1' }))
+    const sheet = screen.getByRole('dialog', { name: 'Level 1' })
+    // What the level is, how to play it, how the stars work and a tip from Z.
+    expect(within(sheet).getByRole('heading', { level: 2 }).textContent).toBe('Level 1')
+    expect(within(sheet).getByText('8 numbers to make · About 3 min')).toBeInTheDocument()
+    expect(within(sheet).getByText('How to play')).toBeInTheDocument()
+    expect(within(sheet).getAllByRole('listitem').slice(0, 3).map((li) => li.textContent)).toEqual([
+      'Look at the number to make.',
+      'Tap tiles that add up to it.',
+      'Do not go over. Tap Clear to put your tiles back.',
+    ])
+    const rules = within(sheet).getByRole('list', { name: 'How the stars work' })
+    expect(within(rules).getByText('All 8 numbers without going over')).toBeInTheDocument()
+    expect(within(rules).getByText('6 or 7 without going over')).toBeInTheDocument()
+    expect(within(rules).getByText('Finish the level')).toBeInTheDocument()
+    expect(within(sheet).getByText('Tip from Z')).toBeInTheDocument()
+    // A first play: the sheet says it counts.
+    expect(within(sheet).getByText(/Your first play of each level counts for the leaderboard/)).toBeInTheDocument()
+    // Opening the sheet is not starting: no board, and no start reported.
+    expect(document.querySelectorAll('.lhx-nt-tile')).toHaveLength(0)
+    expect(reportGameStart).not.toHaveBeenCalled()
+    // "Back to the map" closes it and still starts nothing.
+    fireEvent.click(within(sheet).getByRole('button', { name: 'Back to the map' }))
+    expect(screen.queryByRole('dialog')).toBeNull()
+    expect(reportGameStart).not.toHaveBeenCalled()
+    // Start is what begins the level.
+    startLevel('Start level 1')
+    expect(screen.queryByRole('dialog')).toBeNull()
+    expect(document.querySelectorAll('.lhx-nt-tile')).toHaveLength(16)
+    expect(reportGameStart).toHaveBeenCalledTimes(1)
   })
 
   it('the path has a key and one big button that starts the next level', () => {
@@ -173,7 +217,9 @@ describe('NumberTargetGame', () => {
     expect(within(key).getByText('Locked')).toBeInTheDocument()
     expect(screen.getByText('0 of 8')).toBeInTheDocument()
     expect(screen.getByText('⭐ 0 of 24')).toBeInTheDocument()
+    // The big button opens the same start sheet a tap on the level does.
     fireEvent.click(screen.getByRole('button', { name: /^Play level 1/ }))
+    fireEvent.click(within(screen.getByRole('dialog', { name: 'Level 1' })).getByRole('button', { name: 'Start level 1' }))
     expect(reportGameStart).toHaveBeenCalledWith(GAME)
     expect(screen.getByText('Target 1 of 8')).toBeInTheDocument()
   })
@@ -182,7 +228,7 @@ describe('NumberTargetGame', () => {
     vi.useFakeTimers()
     try {
       renderGame()
-      fireEvent.click(screen.getByRole('button', { name: 'Start level 1' }))
+      startLevel('Start level 1')
       const target = Number(document.querySelector('.lhx-nt-goal-num').textContent)
       const sumLine = () => document.querySelector('.lhx-nt-sum')
       expect(sumLine().textContent).toBe(`Tap tiles to make ${target}`)
@@ -237,7 +283,7 @@ describe('NumberTargetGame', () => {
     vi.useFakeTimers()
     try {
       renderGame()
-      fireEvent.click(screen.getByRole('button', { name: 'Start level 1' }))
+      startLevel('Start level 1')
       overshootCurrentTarget()
       expect(document.querySelector('.lhx-nt-sum-left.is-over').textContent).toMatch(/^\d+ too many$/)
       await act(async () => { vi.advanceTimersByTime(300) })
@@ -251,7 +297,7 @@ describe('NumberTargetGame', () => {
     vi.useFakeTimers()
     try {
       renderGame()
-      fireEvent.click(screen.getByRole('button', { name: 'Start level 1' }))
+      startLevel('Start level 1')
       // Ten minutes of arithmetic. Level 1 used to run 53 seconds, so this
       // round ended nine minutes ago; now nothing at all has happened.
       await act(async () => { vi.advanceTimersByTime(600_000) })
@@ -269,7 +315,7 @@ describe('NumberTargetGame', () => {
     vi.useFakeTimers()
     try {
       renderGame()
-      fireEvent.click(screen.getByRole('button', { name: 'Start level 1' }))
+      startLevel('Start level 1')
 
       solveCurrentTarget()
       expect(screen.getByText('⭐ 20')).toBeInTheDocument()
@@ -323,7 +369,7 @@ describe('NumberTargetGame', () => {
     vi.useFakeTimers()
     try {
       renderGame()
-      fireEvent.click(screen.getByRole('button', { name: 'Start level 1' }))
+      startLevel('Start level 1')
       await playLevel({ slips: 3 })
 
       expect(screen.getByText('Level 1 complete!')).toBeInTheDocument()
@@ -345,7 +391,7 @@ describe('NumberTargetGame', () => {
     vi.useFakeTimers()
     try {
       renderGame()
-      fireEvent.click(screen.getByRole('button', { name: 'Start level 1' }))
+      startLevel('Start level 1')
       await playLevel({ slips: 2 })
       expect(screen.getByLabelText('2 of 3 stars')).toBeInTheDocument()
     } finally {
@@ -357,7 +403,7 @@ describe('NumberTargetGame', () => {
     vi.useFakeTimers()
     try {
       renderGame()
-      fireEvent.click(screen.getByRole('button', { name: 'Start level 1' }))
+      startLevel('Start level 1')
       await playLevel({ slips: 3 })
       expect(saveScore).toHaveBeenCalledTimes(1)
       await act(async () => {
@@ -365,7 +411,7 @@ describe('NumberTargetGame', () => {
       })
 
       // The cleared node is a real way back into the level.
-      fireEvent.click(screen.getByRole('button', { name: 'Level 1 done, 1 of 3 stars. Play again' }))
+      startLevel('Level 1 done, 1 of 3 stars. Play again')
       expect(screen.getByText('MAKE THIS NUMBER')).toBeInTheDocument()
       await playLevel()
 
@@ -404,7 +450,7 @@ describe('NumberTargetGame', () => {
         JSON.stringify({ completed: 1, best: 720, stars: { 1: 2 }, claimed: [1] }),
       )
       renderGame()
-      fireEvent.click(screen.getByRole('button', { name: 'Level 1 done, 2 of 3 stars. Play again' }))
+      startLevel('Level 1 done, 2 of 3 stars. Play again')
       // Every saved round adds its points to the weekly board, so a replay
       // must reach neither the save nor the start that pairs with it.
       expect(reportGameStart).not.toHaveBeenCalled()
@@ -424,7 +470,7 @@ describe('NumberTargetGame', () => {
         fireEvent.click(screen.getByRole('button', { name: /CONTINUE/ }))
       })
       expect(screen.getByRole('button', { name: 'Level 1 done, 3 of 3 stars. Play again' })).toBeInTheDocument()
-      fireEvent.click(screen.getByRole('button', { name: 'Start level 2' }))
+      startLevel('Start level 2', 2)
       expect(reportGameStart).toHaveBeenCalledTimes(1)
       await playLevel()
       expect(screen.getByText('Level 2 complete!')).toBeInTheDocument()
@@ -443,7 +489,7 @@ describe('NumberTargetGame', () => {
         JSON.stringify({ completed: 2, best: 720, stars: { 1: 3, 2: 2 }, claimed: [1, 2] }),
       )
       renderGame()
-      fireEvent.click(screen.getByRole('button', { name: 'Level 1 done, 3 of 3 stars. Play again' }))
+      startLevel('Level 1 done, 3 of 3 stars. Play again')
       await playLevel({ slips: 4 })
       expect(screen.getByLabelText('1 of 3 stars')).toBeInTheDocument()
       expect(screen.getByText(/Your best for Level 1 is 3 of 3 stars\./)).toBeInTheDocument()
@@ -464,7 +510,7 @@ describe('NumberTargetGame', () => {
     try {
       saveScore.mockResolvedValueOnce({ ok: false, reason: 'unavailable' })
       renderGame()
-      fireEvent.click(screen.getByRole('button', { name: 'Start level 1' }))
+      startLevel('Start level 1')
       await playLevel()
       await vi.waitFor(() => expect(screen.getByText('Score not saved — check your connection and play again.')).toBeInTheDocument())
       await act(async () => {
@@ -474,7 +520,7 @@ describe('NumberTargetGame', () => {
       expect(screen.getByRole('button', { name: 'Start level 2' })).toBeEnabled()
       expect(JSON.parse(window.localStorage.getItem(MY_KEY)).claimed).toEqual([])
 
-      fireEvent.click(screen.getByRole('button', { name: 'Level 1 done, 3 of 3 stars. Play again' }))
+      startLevel('Level 1 done, 3 of 3 stars. Play again')
       expect(reportGameStart).toHaveBeenCalledTimes(2)
       await playLevel()
       expect(saveScore).toHaveBeenCalledTimes(2)
@@ -492,7 +538,7 @@ describe('NumberTargetGame', () => {
       auth.currentUser = null
       saveScore.mockResolvedValueOnce({ ok: false, skipped: true, reason: 'not_signed_in' })
       const { rerender } = renderGame()
-      fireEvent.click(screen.getByRole('button', { name: 'Start level 1' }))
+      startLevel('Start level 1')
       await playLevel()
       await act(async () => {})
       expect(screen.getByText(/Sign in to save your score/)).toBeInTheDocument()
@@ -507,7 +553,7 @@ describe('NumberTargetGame', () => {
         rerender(<MemoryRouter><NumberTargetGame game={GAME} /></MemoryRouter>)
       })
       // Their stars came with them…
-      fireEvent.click(screen.getByRole('button', { name: 'Level 1 done, 3 of 3 stars. Play again' }))
+      startLevel('Level 1 done, 3 of 3 stars. Play again')
       // …and the level was never saved, so this play counts.
       await playLevel()
       expect(saveScore).toHaveBeenCalledTimes(2)
@@ -528,7 +574,7 @@ describe('NumberTargetGame', () => {
       renderGame()
       expect(screen.getByRole('button', { name: 'Start level 1' })).toBeEnabled()
       expect(screen.getByRole('button', { name: /Level 2 locked/ })).toBeDisabled()
-      fireEvent.click(screen.getByRole('button', { name: 'Start level 1' }))
+      startLevel('Start level 1')
       await playLevel()
       expect(saveScore).toHaveBeenCalledTimes(1)
       expect(screen.queryByText(/Practice round/)).not.toBeInTheDocument()
@@ -546,7 +592,7 @@ describe('NumberTargetGame', () => {
       recordDailyPlay.mockResolvedValueOnce({ isDaily: true, bumped: true, streak: 4, longestStreak: 4 })
       window.localStorage.setItem(MY_KEY, JSON.stringify({ completed: 8, best: 900, stars: { 1: 3 }, claimed: [1, 2, 3, 4, 5, 6, 7, 8] }))
       renderGame()
-      fireEvent.click(screen.getByRole('button', { name: 'Level 1 done, 3 of 3 stars. Play again' }))
+      startLevel('Level 1 done, 3 of 3 stars. Play again')
       await playLevel()
       await vi.waitFor(() => expect(recordDailyPlay).toHaveBeenCalledWith({ gameId: GAME.id, dailyGameId: GAME.id }))
       expect(saveScore).not.toHaveBeenCalled()
