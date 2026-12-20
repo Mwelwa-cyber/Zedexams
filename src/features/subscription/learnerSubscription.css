@@ -1,0 +1,44 @@
+/*
+ * My subscription (/my-subscription) for a learner, inside the learner shell,
+ * on the Z-Study look (2026-12-20, owner's pick from the "old look" mockup).
+ * Scoped under `.zs-sub`; colours are `--lhx-*` tokens so Night follows the
+ * shell. Imported only by LearnerSubscriptionPage.
+ *
+ * White words sit only on the plan card's indigo (--lhx-indigo2 / -deep),
+ * which clears 4.5:1; never on the coral.
+ */
+
+.lhx .zs-sub { display: flex; flex-direction: column; gap: 14px; }
+.lhx .zs-sub-h1 { margin: 0; font-size: 24px; font-weight: 900; color: var(--lhx-ink); }
+.lhx .zs-sub-lead { margin: -6px 0 0; font-size: 14px; font-weight: 700; color: var(--lhx-muted); }
+
+.lhx .zs-sub-plan {
+  border-radius: var(--lhx-radius-lg); padding: 18px;
+  background: linear-gradient(135deg, var(--lhx-indigo2), var(--lhx-indigo-deep));
+  color: var(--lhx-on-brand);
+  display: flex; flex-direction: column; gap: 6px;
+  box-shadow: var(--lhx-shadow);
+}
+.lhx .zs-sub-kicker { margin: 0; font-size: 12.5px; font-weight: 800; opacity: 0.9; }
+.lhx .zs-sub-name { margin: 0; font-size: 26px; font-weight: 900; line-height: 1.15; }
+.lhx .zs-sub-when { margin: 0; font-size: 14px; font-weight: 700; opacity: 0.95; }
+
+.lhx .zs-sub-facts { margin: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
+@media (min-width: 520px) { .lhx .zs-sub-facts { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.lhx .zs-sub-fact { background: var(--lhx-indigo-soft); border-radius: 14px; padding: 8px 12px; }
+.lhx .zs-sub-fact dt { font-size: 12px; font-weight: 800; color: var(--lhx-muted); }
+.lhx .zs-sub-fact dd { margin: 2px 0 0; font-size: 14px; font-weight: 900; color: var(--lhx-ink); }
+
+.lhx .zs-sub-list-h { margin: 0 0 6px; font-size: 15px; font-weight: 900; color: var(--lhx-ink); }
+.lhx .zs-sub-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }
+.lhx .zs-sub-li { display: flex; align-items: flex-start; gap: 10px; padding: 6px 0; font-size: 14px; font-weight: 700; color: var(--lhx-ink); }
+.lhx .zs-sub-li.is-locked { color: var(--lhx-muted); }
+.lhx .zs-sub-tick {
+  width: 26px; height: 26px; flex-shrink: 0; border-radius: 50%;
+  display: grid; place-items: center;
+  background: var(--lhx-green-soft); color: var(--lhx-green-dark);
+}
+.lhx .zs-sub-li.is-locked .zs-sub-tick { background: var(--lhx-track); color: var(--lhx-muted); }
+
+.lhx .zs-sub-actions { display: flex; flex-direction: column; gap: 10px; }
+.lhx .zs-sub-actions .lhx-btn-white { color: var(--lhx-indigo-text); }
