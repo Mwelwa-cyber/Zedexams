@@ -157,6 +157,70 @@
   .lhx .zs-term-chev { transition: none; }
 }
 
+/* ── Menu colour (Settings > Menu colour) ───────────────────────────
+ * The owner's picks from the side menu mockup: Light navy (default) and Soft
+ * orange. The learner shell adds `zs-menu-<id>` to its root; White adds
+ * nothing and keeps the menu above. Computer only: on a phone the menu is the
+ * bottom bar and keeps its look. The menu's words, lines and term rows read
+ * the same tokens as before, re-pointed inside the menu, so every child of
+ * the menu follows without a rule of its own. The page you are on is a solid
+ * orange pill with white words (5.2:1). */
+.lhx.zs-menu-navy {
+  --zs-menu-bg: #e6ecf7; --zs-menu-ink: #13235b; --zs-menu-muted: #3d4f7a;
+  --zs-menu-line: #cdd6ea; --zs-menu-soft: #d3dcef;
+}
+.lhx.zs-menu-orange {
+  --zs-menu-bg: #fff0e4; --zs-menu-ink: #5a2a0c; --zs-menu-muted: #8a4b22;
+  --zs-menu-line: #f3d3bc; --zs-menu-soft: #ffdcc2;
+}
+@media (min-width: 1000px) {
+  .lhx:is(.zs-menu-navy, .zs-menu-orange) .lhx-nav {
+    background: var(--zs-menu-bg);
+    -webkit-backdrop-filter: none; backdrop-filter: none;
+    border-right-color: var(--zs-menu-line);
+    --lhx-nav-ink: var(--zs-menu-ink);
+    --lhx-ink: var(--zs-menu-ink);
+    --lhx-muted: var(--zs-menu-muted);
+    --lhx-line: var(--zs-menu-line);
+    --lhx-indigo-soft: var(--zs-menu-soft);
+    --lhx-indigo-text: var(--zs-menu-ink);
+  }
+  .lhx:is(.zs-menu-navy, .zs-menu-orange) .lhx-nav-item.is-active,
+  .lhx:is(.zs-menu-navy, .zs-menu-orange) .lhx-nav-item.is-active:hover {
+    background-color: #c2410c; color: #fff;
+  }
+  .lhx:is(.zs-menu-navy, .zs-menu-orange) .lhx-nav-item.is-active .zs-nav-fill { fill: #fff; fill-opacity: 0.3; }
+}
+
+/* ── The Menu colour picker (/settings/menu-colour) ───────────────── */
+.lhx .zs-menup-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-top: 14px; }
+.lhx .zs-menup-opt {
+  position: relative; display: flex; flex-direction: column; align-items: flex-start; gap: 2px; text-align: left;
+  border: 2px solid var(--lhx-line); border-radius: 16px; padding: 8px 8px 10px; background: var(--lhx-card);
+  font: inherit; cursor: pointer;
+}
+.lhx .zs-menup-opt.is-on { border-color: #f06122; box-shadow: 0 0 0 3px rgba(240, 97, 34, 0.22); }
+.lhx .zs-menup-opt:focus-visible { outline: 3px solid #f06122; outline-offset: 2px; }
+.lhx .zs-menup-swatch {
+  display: flex; flex-direction: column; gap: 6px; width: 100%; box-sizing: border-box; height: 84px;
+  padding: 10px; margin-bottom: 6px; border-radius: 10px; border: 1px solid var(--lhx-line);
+  background: var(--zs-sw-bg); --zs-sw-ink: #5f6796;
+}
+.lhx .zs-menup-swatch.is-navy { --zs-sw-bg: #e6ecf7; --zs-sw-ink: #13235b; }
+.lhx .zs-menup-swatch.is-orange { --zs-sw-bg: #fff0e4; --zs-sw-ink: #5a2a0c; }
+.lhx .zs-menup-swatch.is-white { --zs-sw-bg: #ffffff; --zs-sw-ink: #5f6796; }
+.lhx .zs-menup-bar { display: block; width: 70%; height: 8px; border-radius: 4px; background: var(--zs-sw-ink); opacity: 0.55; }
+.lhx .zs-menup-pill { display: block; width: 80%; height: 12px; border-radius: 6px; background: #c2410c; }
+.lhx .zs-menup-swatch.is-white .zs-menup-pill { background: rgba(255, 92, 57, 0.25); }
+.lhx .zs-menup-name { font-size: 14px; font-weight: 900; color: var(--lhx-ink); }
+.lhx .zs-menup-desc { font-size: 11.5px; font-weight: 700; color: var(--lhx-muted); line-height: 1.35; }
+.lhx .zs-menup-tick {
+  position: absolute; top: 12px; right: 12px; width: 24px; height: 24px; border-radius: 50%;
+  background: #f06122; color: #fff; font-size: 13px; font-weight: 900;
+  display: flex; align-items: center; justify-content: center;
+}
+.lhx .zs-menup-note { margin: 12px 0 0; font-size: 12.5px; font-weight: 700; color: var(--lhx-muted); line-height: 1.5; }
+
 /* ── Night ──────────────────────────────────────────────────────── */
 :is(body.theme-midnight, html[data-theme='night'] body) .lhx:where(:not(.lhx-day)) {
   --zs-outline: rgba(255, 255, 255, 0.16);
@@ -171,3 +235,15 @@
     box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45);
   }
 }
+:is(body.theme-midnight, html[data-theme='night'] body) .lhx.zs-menu-navy:where(:not(.lhx-day)) {
+  --zs-menu-bg: #222a3b; --zs-menu-ink: #dfe6f7; --zs-menu-muted: #aab6d3;
+  --zs-menu-line: rgba(255, 255, 255, 0.14); --zs-menu-soft: rgba(255, 255, 255, 0.10);
+}
+:is(body.theme-midnight, html[data-theme='night'] body) .lhx.zs-menu-orange:where(:not(.lhx-day)) {
+  --zs-menu-bg: #2b1a10; --zs-menu-ink: #fbe3d2; --zs-menu-muted: #e0b597;
+  --zs-menu-line: rgba(255, 214, 186, 0.18); --zs-menu-soft: rgba(255, 170, 110, 0.16);
+}
+
+:is(body.theme-midnight, html[data-theme='night'] body) .lhx:where(:not(.lhx-day)) .zs-menup-swatch.is-navy { --zs-sw-bg: #222a3b; --zs-sw-ink: #dfe6f7; }
+:is(body.theme-midnight, html[data-theme='night'] body) .lhx:where(:not(.lhx-day)) .zs-menup-swatch.is-orange { --zs-sw-bg: #2b1a10; --zs-sw-ink: #fbe3d2; }
+:is(body.theme-midnight, html[data-theme='night'] body) .lhx:where(:not(.lhx-day)) .zs-menup-swatch.is-white { --zs-sw-bg: #2a2a2c; --zs-sw-ink: #b4b4ba; }
