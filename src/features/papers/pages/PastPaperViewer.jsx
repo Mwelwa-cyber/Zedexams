@@ -523,19 +523,24 @@ export default function PastPaperViewer() {
   const openReader = useCallback(() => setImmersive(true), [])
   const closeReader = useCallback(() => setImmersive(false), [])
 
+  // The loading, error and not-found screens sit on the same papers palette
+  // as the paper itself (`papers-proto zs-paper`), so their `theme-*`
+  // utilities draw in the learner look instead of the old cream palette.
   if (loading) {
     return (
-      <div className="min-h-screen theme-bg p-6 max-w-4xl mx-auto space-y-4">
-        <Skeleton className="h-10 w-2/3 rounded-md" />
-        <Skeleton className="h-6 w-1/3 rounded-md" />
-        <Skeleton className="h-96 rounded-radius-md" />
+      <div className="papers-proto zs-paper min-h-screen theme-bg">
+        <div className="p-6 max-w-4xl mx-auto space-y-4">
+          <Skeleton className="h-10 w-2/3 rounded-md" />
+          <Skeleton className="h-6 w-1/3 rounded-md" />
+          <Skeleton className="h-96 rounded-radius-md" />
+        </div>
       </div>
     )
   }
 
   if (loadError) {
     return (
-      <div className="min-h-screen theme-bg flex flex-col items-center justify-center px-4 text-center">
+      <div className="papers-proto zs-paper min-h-screen theme-bg flex flex-col items-center justify-center px-4 text-center">
         <div className="text-5xl mb-3">⚠️</div>
         <h1 className="theme-text font-black text-xl">Couldn't load this paper</h1>
         <p className="theme-text-muted text-sm mt-2 max-w-sm">
@@ -563,7 +568,7 @@ export default function PastPaperViewer() {
 
   if (notFound || !paper) {
     return (
-      <div className="min-h-screen theme-bg flex flex-col items-center justify-center px-4 text-center">
+      <div className="papers-proto zs-paper min-h-screen theme-bg flex flex-col items-center justify-center px-4 text-center">
         <div className="text-5xl mb-3">📄</div>
         <h1 className="theme-text font-black text-xl">Paper not found</h1>
         <p className="theme-text-muted text-sm mt-2 max-w-sm">
