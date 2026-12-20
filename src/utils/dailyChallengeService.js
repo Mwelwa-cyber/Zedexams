@@ -55,6 +55,46 @@ function matchesGrade(game, grade) {
   return Number(game?.grade) === Number(grade)
 }
 
+/* ── The rotation's list, remembered on the device ────────────────────
+ *
+ * The pick below is `day number % how many games`, over the games sorted by
+ * id. So it is only "the same game for everyone" while everyone is counting
+ * over the SAME list — and there were two lists. The live `games` collection
+ * is the real one. The bundled seed stands in when a read fails or runs past
+ * the 2.5 second read timeout, and the seed is not the same length (on
+ * 2026-12-20: 16 live Grade 7 games, 19 in the seed). A learner on a slow
+ * connection was therefore handed a different "today's challenge" from
+ * everyone else — and from their own hub a moment earlier, and from the
+ * check at the end of the round that decides whether the streak counts.
+ *
+ * So the live list is remembered each time it is read, and a slow load
+ * counts over the remembered list instead of the seed. Ids and the few
+ * fields a card prints, nothing about the learner. The seed is still the
+ * answer on a device that has never once loaded the live list.
+ */
+const ROTATION_KEY_PREFIX = 'zx:daily-rotation:v1:'
+const rotationKey = (grade) => `${ROTATION_KEY_PREFIX}${grade == null ? 'all' : Number(grade)}`
+
+function rememberRotation(grade, games) {
+  try {
+    const lite = games.map((g) => ({ id: g.id, title: g.title, type: g.type, subject: g.subject, grade: g.grade }))
+    globalThis.localStorage?.setItem(rotationKey(grade), JSON.stringify({ games: lite }))
+  } catch {
+    // Private mode or a full disk. Nothing is lost but the memory: the next
+    // slow load counts over the seed, as every slow load used to.
+  }
+}
+
+function recallRotation(grade) {
+  try {
+    const games = JSON.parse(globalThis.localStorage?.getItem(rotationKey(grade)) || 'null')?.games
+    if (!Array.isArray(games)) return []
+    return games.filter((g) => g && typeof g.id === 'string' && g.id)
+  } catch {
+    return []
+  }
+}
+
 /**
  * Load today's challenge game.
  *
@@ -136,6 +176,8 @@ export async function getTodaysChallenge({ grade = null } = {}) {
         "today's challenge games list",
       )
       available = snap.docs.map((d) => ({ id: d.id, ...d.data() }))
+      // The list everyone else is counting over. Kept for the slow load.
+      if (available.length) rememberRotation(grade, available)
     } catch (err) {
       console.warn('getTodaysChallenge: games list failed — using seed', describeFirestoreReadError(err))
     }
@@ -152,9 +194,18 @@ export async function getTodaysChallenge({ grade = null } = {}) {
     // an unreadable tombstone list is an empty set, because this fallback
     // exists for the outage that would make that read fail.
     const deletedIds = await loadDeletedGameIds()
-    available = GAMES_SEED.filter((g) => (
-      g.active !== false && matchesGrade(g, grade) && !deletedIds.has(g.id)
-    ))
+    // The live list as this device last saw it, when it has seen one: the
+    // same games everyone online is counting over, so the same pick. Each
+    // is swapped for its bundled twin where there is one, which carries the
+    // whole game rather than the few fields that were remembered.
+    const remembered = recallRotation(grade)
+      .filter((g) => matchesGrade(g, grade) && !deletedIds.has(g.id))
+      .map((g) => GAMES_SEED.find((seed) => seed.id === g.id && seed.active !== false) || g)
+    available = remembered.length
+      ? remembered
+      : GAMES_SEED.filter((g) => (
+        g.active !== false && matchesGrade(g, grade) && !deletedIds.has(g.id)
+      ))
   }
 
   // A retired mechanic must never be the daily pick — a live doc can still

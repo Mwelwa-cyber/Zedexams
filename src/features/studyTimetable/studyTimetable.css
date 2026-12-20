@@ -73,7 +73,11 @@
 .lhx .zs-tt-add:disabled { opacity: 0.5; cursor: default; }
 
 /* ── Editor and forms ───────────────────────────────────────────── */
-.lhx .zs-tt-editor { box-shadow: 0 0 0 2px var(--zs-orange), var(--lhx-shadow); }
+.lhx .zs-tt-editor {
+  /* Opens inside the card of the day that was tapped. */
+  margin-top: 12px; padding: 14px; border-radius: 18px; background: var(--lhx-card);
+  box-shadow: 0 0 0 2px var(--zs-orange); scroll-margin: 90px 0 120px;
+}
 .lhx .zs-tt-field { display: flex; flex-direction: column; gap: 6px; margin-top: 14px; }
 .lhx .zs-tt-label { font-size: 12.5px; font-weight: 800; color: var(--lhx-muted); }
 .lhx .zs-tt-chips { display: flex; flex-wrap: wrap; gap: 6px; }
@@ -92,8 +96,23 @@
   font: inherit; font-size: 20px; font-weight: 900; color: var(--lhx-ink); cursor: pointer;
 }
 .lhx .zs-tt-step button:disabled { opacity: 0.4; cursor: default; }
-.lhx .zs-tt-step-v { min-width: 64px; text-align: center; font-size: 20px; font-weight: 900; color: var(--lhx-ink); font-variant-numeric: tabular-nums; }
-.lhx .zs-tt-two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.lhx .zs-tt-step { flex-wrap: wrap; }
+.lhx .zs-tt-step-pick { display: inline-flex; align-items: center; gap: 4px; }
+.lhx .zs-tt-step-sel {
+  min-width: 64px; min-height: 44px; border: 1.5px solid var(--zs-outline); border-radius: 12px; padding: 6px 8px;
+  font: inherit; font-size: 20px; font-weight: 900; color: var(--lhx-ink); background: var(--lhx-card);
+  font-variant-numeric: tabular-nums; text-align: center; cursor: pointer;
+}
+.lhx .zs-tt-step-colon { font-size: 20px; font-weight: 900; color: var(--lhx-ink); }
+/* Read out when the time changes; the two boxes already show it. */
+.lhx .zs-tt-step-v {
+  position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden;
+  clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+}
+.lhx .zs-tt-two { display: grid; grid-template-columns: 1fr; gap: 0 10px; }
+@media (min-width: 640px) {
+  .lhx .zs-tt-two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
 .lhx .zs-tt-days-pick { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 5px; }
 .lhx .zs-tt-days-pick button {
   border: 1.5px solid var(--zs-outline); background: var(--lhx-card); border-radius: 10px; padding: 8px 0;
@@ -109,6 +128,20 @@
 .lhx .zs-tt-primary:disabled { opacity: 0.5; cursor: default; }
 .lhx .zs-tt-plain { border: 1.5px solid var(--zs-outline); background: var(--lhx-card); color: var(--lhx-ink); }
 .lhx .zs-tt-danger { border: 1.5px solid var(--lhx-red-line, #f3b4b4); background: transparent; color: var(--lhx-red-ink, #b91c1c); margin-left: auto; }
+
+/* ── Reminders ──────────────────────────────────────────────────── */
+.lhx .zs-tt-rem-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.lhx .zs-tt-rem-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 12px; padding: 10px 12px; border-radius: 14px; background: var(--zs-grey-wash); }
+.lhx .zs-tt-rem-label { font-size: 13px; font-weight: 800; color: var(--lhx-ink); }
+.lhx .zs-tt-switch {
+  display: inline-flex; align-items: center; gap: 8px; flex-shrink: 0; min-height: 44px;
+  border: 0; background: transparent; padding: 0; font: inherit; cursor: pointer;
+}
+.lhx .zs-tt-switch-word { font-size: 13px; font-weight: 800; color: var(--lhx-muted); }
+.lhx .zs-tt-switch-track { position: relative; width: 44px; height: 26px; border-radius: 99px; background: var(--zs-outline); transition: background 0.15s; }
+.lhx .zs-tt-switch-track i { position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: 50%; background: #fff; transition: transform 0.15s; }
+.lhx .zs-tt-switch[aria-checked='true'] .zs-tt-switch-track { background: #16a34a; }
+.lhx .zs-tt-switch[aria-checked='true'] .zs-tt-switch-track i { transform: translateX(18px); }
 
 /* ── Busy times ─────────────────────────────────────────────────── */
 .lhx .zs-tt-busy-list { list-style: none; margin: 10px 0 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }

@@ -3,6 +3,7 @@ import {
   formatTime, normalizeSlot, normalizeBusy, normalizeTimetable, toStoredTimetable, newId,
   clashesFor, clashText, dayRows, studySlotsOn, weekRangeLabel, withSlot, withoutSlot,
   withBusy, withoutBusy, daysLabel, busyName, MAX_SLOTS,
+  hourChoices, minuteChoices, withHour, dueReminders, reminderKey, reminderText, slotsForToday, REMINDER_WINDOW,
 } from './studyTimetableCore.js'
 
 let passed = 0
@@ -99,6 +100,51 @@ test('labels', () => {
   assert.equal(daysLabel([0, 1, 2, 3, 4]), 'Mon to Fri')
   assert.equal(daysLabel([0, 1, 2, 3, 4, 5, 6]), 'Every day')
   assert.equal(daysLabel([5, 6]), 'Sat, Sun')
+})
+
+test('the time picker jumps by hour and quarter, inside the day it allows', () => {
+  const EARLIEST = 5 * 60
+  const LATEST = 22 * 60 + 45
+  assert.deepEqual(hourChoices(EARLIEST, LATEST)[0], 5)
+  assert.equal(hourChoices(EARLIEST, LATEST).at(-1), 22)
+  assert.deepEqual(minuteChoices(22, EARLIEST, LATEST), [0, 15, 30, 45])
+  assert.deepEqual(minuteChoices(5, 5 * 60 + 15, LATEST), [15, 30, 45])
+  // 16:30 -> 19 keeps the half hour.
+  assert.equal(withHour(16 * 60 + 30, 19, EARLIEST, LATEST), 19 * 60 + 30)
+  // 16:00 -> 5 when 05:00 is not allowed moves to the nearest allowed quarter.
+  assert.equal(withHour(16 * 60, 5, 5 * 60 + 15, LATEST), 5 * 60 + 15)
+  // A busy end that may reach 23:45.
+  assert.equal(withHour(19 * 60 + 45, 23, EARLIEST + 15, 23 * 60 + 45), 23 * 60 + 45)
+})
+
+test('a reminder is due from the slot start for a few minutes, once', () => {
+  const t = { slots: [maths, english], busy: [] }
+  const at = (minutes, fired = []) => dueReminders(t, { day: 3, minutes, dayKey: '2026-12-17' }, fired).map((s) => s.id)
+  assert.deepEqual(at(959), [])
+  assert.deepEqual(at(960), ['s1'])
+  assert.deepEqual(at(960 + REMINDER_WINDOW - 1), ['s1'])
+  assert.deepEqual(at(960 + REMINDER_WINDOW), [])
+  assert.deepEqual(at(961, [reminderKey('2026-12-17', maths)]), [])
+  assert.deepEqual(at(1020), ['s2'])
+  // English is not on Tuesday.
+  assert.deepEqual(dueReminders(t, { day: 1, minutes: 1020, dayKey: '2026-12-15' }, []), [])
+  assert.equal(reminderKey('2026-12-17', maths), '2026-12-17:s1:960')
+})
+
+test('the reminder words name the subject, the topic and 24-hour times', () => {
+  assert.equal(reminderText(maths, 'Mathematics'), 'Time to study Mathematics: Unit 1: Fractions, 16:00 to 16:45')
+  assert.equal(reminderText(english, 'English'), 'Time to study English, 17:00 to 17:45')
+})
+
+test("today's slots say now, next, later or earlier, and never done", () => {
+  const t = { slots: [maths, english], busy: [] }
+  const at = (minutes) => slotsForToday(t, { day: 3, minutes }).map((s) => `${s.id}:${s.when}`)
+  assert.deepEqual(at(900), ['s1:next', 's2:later'])
+  assert.deepEqual(at(970), ['s1:now', 's2:next'])
+  assert.deepEqual(at(1010), ['s1:earlier', 's2:next'])
+  assert.deepEqual(at(1200), ['s1:earlier', 's2:earlier'])
+  assert.equal(slotsForToday(t, { day: 3, minutes: 900 })[0].end, 1005)
+  assert.deepEqual(slotsForToday(t, { day: 6, minutes: 900 }), [])
 })
 
 console.log(`study-timetable-core: ${passed} tests passed`)

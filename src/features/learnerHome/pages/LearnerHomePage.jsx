@@ -34,6 +34,9 @@ import ZStudyGreeting from '../sections/ZStudyGreeting'
 import { TodayPlanCard, StudyTools } from '../sections/ZStudySections'
 import { buildTodayPlan, planProgress, overallPercent } from '../lib/zStudyHomeCore'
 import { capture } from '../../../utils/analytics'
+import { useAuth } from '../../../contexts/AuthContext'
+import { getGradeSubjects } from '../../../config/curriculum'
+import useTimetableToday from '../hooks/useTimetableToday'
 import '../zStudyHome.css'
 
 export default function LearnerHomePage() {
@@ -50,6 +53,14 @@ export default function LearnerHomePage() {
     done: data?.studyToday ?? {},
   }), [data?.learningResume, data?.startHere, data?.planWeakTopic, data?.studyToday])
   const overall = useMemo(() => overallPercent(data?.subjects), [data?.subjects])
+  // Today's slots from My timetable: one read of the learner's own document.
+  const { currentUser, userProfile } = useAuth()
+  const timetableSlots = useTimetableToday(currentUser?.uid || null)
+  const grade = userProfile?.grade ? Number(userProfile.grade) : null
+  const subjectLabel = useMemo(() => {
+    const subjects = grade ? getGradeSubjects(grade) : []
+    return (id) => subjects.find((s) => s.id === id)?.label || id
+  }, [grade])
 
   return (
     <div className="zs-home">
@@ -80,7 +91,7 @@ export default function LearnerHomePage() {
             loading={loading}
           />
           <div className="zs-row">
-            <TodayPlanCard rows={plan} />
+            <TodayPlanCard rows={plan} slots={timetableSlots} subjectLabel={subjectLabel} />
             <StudyTools />
           </div>
           {/* Fetches its own state from the one daily-quiz read path — it is
