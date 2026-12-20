@@ -58,7 +58,7 @@ import { useNoteQuizScores } from '../hooks/useNoteQuizScores'
 import {
   quizIdsOfBlocks, quizScoreLabel, sortTopicRows, splitTopicTitle, termProgress, topicHref, topicState,
 } from '../lib/topicList'
-import { offlineSummary, subjectCardTone, subjectCompleted } from '../lib/subjectCards'
+import { comingSoonSubjects, offlineSummary, subjectCardTone, subjectCompleted } from '../lib/subjectCards'
 import { fetchNoteForCache } from '../hooks/useOfflineNote'
 import { downloadForOffline } from '../../../offline/contentCache.js'
 import { buildNoteSearchText, isReaderNote, matchesNoteSearch, reviseMinutes } from '../reader/readerCore'
@@ -213,6 +213,14 @@ export function LearnerNotesList() {
     for (const [key, rows] of bySubject) out.push({ key, label: subjectLabel(key), rows })
     return out
   }, [readerNotes, grade])
+
+  // The grade's subjects with no notes yet (Grade 7: Technology Studies,
+  // Expressive Arts, Home Economics). Listed under the others as cards that
+  // say so, rather than left off the page as if the grade did not take them.
+  const soonSubjects = useMemo(
+    () => comingSoonSubjects(getGradeSubjects(grade) || [], sections.map((s) => s.key)),
+    [grade, sections],
+  )
 
   // The term a subject opens on: the subject screen's own default (the
   // school calendar; in the holidays, the term that just closed).
@@ -448,6 +456,37 @@ export function LearnerNotesList() {
                       </span>
                       <span className="lhx-pick-chev" aria-hidden="true"><ChevronIcon /></span>
                     </button>
+                  )
+                })}
+                {/* Not buttons: there is nothing inside to open yet, and a tap
+                    into an empty list reads as a broken page. */}
+                {soonSubjects.map((subject, j) => {
+                  const subjectId = order?.subjectIdOf?.(subject.key) || subject.key
+                  const picture = order?.subjectPictureUrl?.(subjectId) || null
+                  const { tone, ink } = subjectCardTone(subjectId, sections.length + j)
+                  return (
+                    <div
+                      key={subject.key}
+                      className="lhx-pick-card is-soon"
+                      role="group"
+                      style={{ '--lhx-pick-tone': tone, '--lhx-pick-ink': ink }}
+                      aria-label={`${subject.label}, notes coming soon`}
+                    >
+                      <span className="lhx-pick-pic" aria-hidden="true">
+                        {picture ? (
+                          <img src={picture} alt="" width="64" height="64" decoding="async" />
+                        ) : orderSettled ? (
+                          <span className="lhx-pick-emoji">{subjectIcon(subject.key)}</span>
+                        ) : null}
+                      </span>
+                      <span className="lhx-pick-body">
+                        <span className="lhx-pick-text">
+                          <span className="lhx-pick-name">{subject.label}</span>
+                          <span className="lhx-pick-meta">No notes yet</span>
+                        </span>
+                        <span className="lhx-pick-pill">Notes coming soon</span>
+                      </span>
+                    </div>
                   )
                 })}
               </div>

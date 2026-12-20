@@ -221,6 +221,20 @@ describe('LearnerNotesList — Pick a subject cards (the owner\'s design)', () =
     expect(screen.getByRole('region', { name: 'Subjects' })).toHaveTextContent('2 subjects available')
   })
 
+  it('lists the grade\'s subjects with no notes as "Notes coming soon" cards that open nothing', () => {
+    notes = grade7()
+    renderHub()
+    const region = screen.getByRole('region', { name: 'Subjects' })
+    for (const label of ['Technology Studies', 'Expressive Art', 'Home Economics']) {
+      const card = within(region).getByRole('group', { name: `${label}, notes coming soon` })
+      expect(card).toHaveTextContent('Notes coming soon')
+      expect(card.tagName).not.toBe('BUTTON')
+      expect(within(region).queryByRole('button', { name: new RegExp(`^${label}`) })).toBeNull()
+    }
+    // The count still says how many subjects have notes to open.
+    expect(region).toHaveTextContent('2 subjects available')
+  })
+
   it('shows each subject\'s real notes and the learner\'s real completed count', () => {
     notes = grade7()
     progress = { e1: { status: 'completed' }, e2: { status: 'completed' }, e3: { status: 'in-progress', percent: 80 } }
