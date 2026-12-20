@@ -3,14 +3,14 @@
   "family": "browser-print",
   "copy": "scheme",
   "identity": "browser-print/chromium-157.0.8103.78",
-  "sourceCommit": "c2ce15d566b96e4324eeb1b53bfb094a32352112",
-  "source": "#2826",
-  "reason": "puppeteer 25.18.1 rolls its pinned Chrome from 151.0.7922.47 to 157.0.8103.78. Every fixture is re-rendered by a different browser build: the browser-print targets change baseline identity to chromium-157.0.8103.78, and the docx targets move because the docx stage rasterises library SVG figures through Chromium. No paper content, layout code or export rule changed in this PR - the renderer did.",
+  "sourceCommit": "a127ac969ce16db2b8daec1d91b8a9cf54aa17db",
+  "source": "3236",
+  "reason": "PR 3236 made the current header's light grey band print in browser print and Word, at the owner's request. Every fixture's page 1 header moved; nothing else did.",
   "environment": {
     "chromium": "157.0.8103.78",
     "chromiumPath": "/home/runner/.cache/puppeteer/chrome/linux-157.0.8103.78/chrome-linux64/chrome",
     "libreoffice": "24.2.7.2",
-    "os": "Linux 7.0.0-1014-aws",
+    "os": "Linux 7.0.0-1020-azure",
     "osFamily": "Linux",
     "platform": "linux-x64",
     "node": "v22.23.5",
@@ -60,7 +60,7 @@
     "diagram_1": 1
   },
   "inkByPage": {
-    "1": 0.039961697142378586
+    "1": 0.04036754914168284
   },
   "figures": {
     "unresolvedFigureCount": 0,
@@ -82,8 +82,8 @@
     }
   },
   "hashes": {
-    "environment.json": "d6753e700e135f88557110fb7f5907b6f945b2d8f8816a3b18a52bbeacbfe8d2",
-    "layout.json": "ecfb72fec819f5d2ddf693d923dae84f534eeea62f891e84d95d4041232e8a16",
-    "page-01.png": "4838a9ebb3887ba177930cfb82299b66059c9caa0fd714c3dfaeae3d8448e16c"
+    "environment.json": "9f61185d7dd7e6891240fe452e00064c665b590b80494fc744cf52c76c04c2c4",
+    "layout.json": "910d602b161c6c5a892c2ddd4269a90d368bc1c380ffe1443936a05f54b4caa4",
+    "page-01.png": "ac0f01a1e0cfa410364f0f09cd00c303a9d720881f54a2288d6da5c503627d2a"
   }
 }
