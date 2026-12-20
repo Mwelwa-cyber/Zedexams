@@ -1,25 +1,35 @@
 /**
  * /papers — the public ECZ past-paper archive, and the learner's Papers tab.
  *
- * Z-Study "Past papers, shorter path" (2026-12), from the owner's Z-Study
- * mockup ("Papers" and "PapersPhone", light and Night): the papers show on
- * the first screen, grouped by year (newest first). There are no Grade, then
- * Year, then Subject steps any more.
+ * Two looks, one per screen (2026-12-20). The owner looked at the mockup
+ * "Past papers screen: three new looks" and chose:
  *
- *   - Inside each year, one row per subject ("Mathematics, 3 papers · ECZ and
- *     PRISCA mock"). Tap it to open its papers; each paper is named by its
- *     source and year ("ECZ 2018 · Paper 2"), with "60 min" (or "about 75
- *     min" when the paper does not state its own time) or "Read only, quiz
- *     coming soon", and opens the paper. A subject with ONE paper opens that
- *     paper straight from its row, with no expand step (2026-12-20).
- *   - A paper whose quiz is switched off lists as read only: the index the
- *     list reads publishes it as pending (functions/pastPapersIndexHelpers.js).
- *   - Above the list: Carry on (an exam or practice run the learner can
- *     actually continue, opening the quiz in that mode — `../lib/carryOnCore`),
- *     a source switch (All, ECZ, then each mock publisher in the archive), one
- *     search box, one Year picker and one row of subject chips.
- *   - Papers saved with the bookmark in the viewer stay one tap away: a
- *     "Saved" chip leads the subject chips when any are saved.
+ *   - On a phone, Look A, "clear list": papers grouped by year (newest
+ *     first), one row per paper — "Mathematics 2025", its source badge
+ *     ("ECZ", "PRISCA mock"), "50 questions · 60 min" (or "about 75 min"
+ *     when the paper does not state its own time), the learner's record
+ *     ("Best 68%", "Question 12 of 50", "Not started") and one button:
+ *     Start, Carry on or Try again. Tapping the row opens the paper.
+ *   - On a computer, Look B, "paper covers": the same papers as covers, the
+ *     subject's colour on top with the year written large, the record as a
+ *     bar and the same button across the foot.
+ *
+ *   The switch is the learner shell's phone/computer line, 1000px
+ *   (`COMPUTER_QUERY`), and only one look is mounted at a time. What each
+ *   card says is built once, in `../lib/papersLooksCore.js`
+ *   (`test:papers-looks`), so the two looks cannot disagree.
+ *
+ *   - Start and Try again open the paper's quiz. Carry on shows only on a
+ *     paper with a run the learner can actually continue
+ *     (`../lib/carryOnCore`'s `carryOnRuns`) and opens the quiz in that
+ *     run's mode. A paper whose quiz is not ready (or is switched off: the
+ *     index publishes it as pending, functions/pastPapersIndexHelpers.js)
+ *     says "Read only, quiz coming soon" and offers the paper, never a Start.
+ *   - Above the list: Carry on (the newest such run), the leaderboard card,
+ *     a source switch (All, ECZ, then each mock publisher in the archive),
+ *     one search box, the year (a picker on a phone, chips on a computer)
+ *     and one row of subject chips. Papers saved with the bookmark in the
+ *     viewer stay one tap away: a "Saved" chip leads the subject chips.
  *   - My attempts, the ECZ exam timetable and Quiz by topic are quiet links
  *     at the bottom. The timetable link shows only to an account that can
  *     open /timetable (a teacher browses this page too).
@@ -34,7 +44,8 @@
  * from a per-tab cache for an instant paint. If the archive is empty or the
  * read fails we fall back to a small curated sample set so the surface is
  * never blank. The list's rules are in `../lib/papersListCore.js`
- * (`test:papers-list`) and `../lib/papersRowCore.js` (`test:papers-rows`).
+ * (`test:papers-list`), `../lib/papersRowCore.js` (`test:papers-rows`) and
+ * `../lib/papersLooksCore.js` (`test:papers-looks`).
  */
 
 import { useEffect, useMemo, useState } from 'react'
@@ -49,16 +60,13 @@ import {
   loadPublishedPapers,
 } from '../../../utils/pastPapers'
 import { listMyPaperRecord } from '../quiz/services/paperQuizHistory'
-import { deriveYears, filterPapers, resolveArchiveGrade, viewPath } from '../lib/paperNav'
+import { deriveYears, filterPapers, resolveArchiveGrade } from '../lib/paperNav'
 import {
-  ALL, countLine, groupPapers, narrowPapers, paperStatus, sourceOptions, subjectChips,
-  summarizeMyPapers,
+  ALL, countLine, groupPapers, narrowPapers, sourceOptions, subjectChips, summarizeMyPapers,
 } from '../lib/papersListCore'
-import {
-  firstOpenKey, opensDirectly, paperLine, paperRowName, paperRowParts, rowIsOpen, showsPill,
-} from '../lib/papersRowCore'
-import { carryOnLine, carryOnRun } from '../lib/carryOnCore'
-import { isOfficialSource } from '../../../config/paperSources'
+import { paperRowName } from '../lib/papersRowCore'
+import { carryOnLine, carryOnRun, carryOnRuns } from '../lib/carryOnCore'
+import { COMPUTER_QUERY, carryOnSubline, paperCard, yearHeading, yearPapers } from '../lib/papersLooksCore'
 import { PAPER_SUBJECTS } from '../../../config/curriculum'
 import { subjectMeta } from '../lib/paperVisuals'
 import '../papersTheme.css'
@@ -113,81 +121,114 @@ function SubjectIcon({ subject }) {
   )
 }
 
+/**
+ * Phone or computer, by the learner shell's own line (sidebar from 1000px).
+ * One look is mounted at a time. Where the browser cannot answer (an old
+ * WebView, a test), the phone list, which fits every width.
+ */
+function useComputerLayout() {
+  const read = () => (typeof window !== 'undefined' && typeof window.matchMedia === 'function'
+    ? window.matchMedia(COMPUTER_QUERY).matches
+    : false)
+  const [computer, setComputer] = useState(read)
+  useEffect(() => {
+    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return undefined
+    const mql = window.matchMedia(COMPUTER_QUERY)
+    setComputer(mql.matches)
+    const onChange = (e) => setComputer(e.matches)
+    if (typeof mql.addEventListener === 'function') {
+      mql.addEventListener('change', onChange)
+      return () => mql.removeEventListener('change', onChange)
+    }
+    if (typeof mql.addListener === 'function') {
+      mql.addListener(onChange)
+      return () => mql.removeListener(onChange)
+    }
+    return undefined
+  }, [])
+  return computer
+}
+
 // The source badge ("ECZ", "PRISCA mock"). The colour says "official" only as
 // a second signal; the title says it to a screen reader, which sees no colour.
-function SourceBadge({ paper }) {
-  const official = isOfficialSource(paper.source)
+function SourceBadge({ source }) {
   return (
     <span
-      className={`zs-pp-src ${official ? 'is-ecz' : 'is-mock'}`}
-      title={official ? 'Official exam paper' : 'Practice paper, not an ECZ exam'}
+      className={`zs-pp-src ${source.official ? 'is-ecz' : 'is-mock'}`}
+      title={source.official ? 'Official exam paper' : 'Practice paper, not an ECZ exam'}
     >
-      {paperRowParts(paper).source}
+      {source.text}
     </span>
   )
 }
 
-// The learner's record on a paper ("Best 68%", "Question 12", "New"). A read
-// only paper has no pill: its line already says so, once.
-function StatusPill({ paper, mine }) {
-  const status = paperStatus(paper, mine)
-  return showsPill(status) ? <span className={`zs-pp-st is-${status.kind}`}>{status.text}</span> : null
-}
-
-function PaperLink({ paper, onOpen, mine }) {
-  const { tail } = paperRowParts(paper)
+// The card's one button: Start, Carry on, Try again, or Read paper.
+function CardAction({ card, onOpen }) {
+  const { label, href, primary } = card.action
   return (
-    <Link to={viewPath(paper)} onClick={() => onOpen(paper.id)} className="zs-pp-paper">
-      <span className="zs-pp-paper-txt">
-        <span className="zs-pp-paper-name">
-          <SourceBadge paper={paper} />
-          {tail ? <span>{tail}</span> : null}
-        </span>
-        <span className="zs-pp-paper-meta">{paperLine(paper)}</span>
-      </span>
-      <StatusPill paper={paper} mine={mine} />
-      <ChevronRight size={16} strokeWidth={2.6} className="zs-pp-chev" aria-hidden="true" />
+    <Link
+      to={href}
+      onClick={() => onOpen(card.id)}
+      className={`zs-pp-act${primary ? ' is-primary' : ''}`}
+      aria-label={`${label}: ${card.name}`}
+    >
+      {label}
     </Link>
   )
 }
 
-function SubjectRow({ group, open, onToggle, onOpen, mine }) {
-  // One paper: the row IS the paper, so it opens it with no expand step.
-  if (opensDirectly(group)) {
-    const paper = group.papers[0]
-    const { tail } = paperRowParts(paper)
-    return (
-      <li className="zs-pp-subject is-single">
-        <Link to={viewPath(paper)} onClick={() => onOpen(paper.id)} className="zs-pp-subject-btn">
-          <SubjectIcon subject={group.subject} />
-          <span className="zs-pp-subject-txt">
-            <span className="zs-pp-subject-name">{group.label}</span>
-            <span className="zs-pp-subject-meta">
-              <SourceBadge paper={paper} />
-              <span>{[tail, paperLine(paper)].filter(Boolean).join(' · ')}</span>
-            </span>
-          </span>
-          <StatusPill paper={paper} mine={mine} />
-          <ChevronRight size={18} strokeWidth={2.6} className="zs-pp-subject-chev" aria-hidden="true" />
-        </Link>
-      </li>
-    )
-  }
+// Look A, a phone: one row per paper. The name opens the paper (and, through
+// its stretched hit area, so does the rest of the row); the button acts.
+function PaperRow({ card, onOpen }) {
   return (
-    <li className={`zs-pp-subject${open ? ' is-open' : ''}`}>
-      <button type="button" className="zs-pp-subject-btn" aria-expanded={open} onClick={onToggle}>
-        <SubjectIcon subject={group.subject} />
-        <span className="zs-pp-subject-txt">
-          <span className="zs-pp-subject-name">{group.label}</span>
-          <span className="zs-pp-subject-meta">{group.line}</span>
+    <li className="zs-pp-row">
+      <SubjectIcon subject={card.subject} />
+      <span className="zs-pp-row-txt">
+        <Link to={card.readHref} onClick={() => onOpen(card.id)} className="zs-pp-row-name">
+          {card.title}
+        </Link>
+        <span className="zs-pp-row-meta">
+          <SourceBadge source={card.source} />
+          <span>{card.detail}</span>
         </span>
-        <ChevronRight size={18} strokeWidth={2.6} className="zs-pp-subject-chev" aria-hidden="true" />
-      </button>
-      {open && (
-        <div className="zs-pp-papers">
-          {group.papers.map((p) => <PaperLink key={p.id} paper={p} onOpen={onOpen} mine={mine} />)}
-        </div>
-      )}
+        {card.text ? <span className={`zs-pp-st is-${card.kind}`}>{card.text}</span> : null}
+      </span>
+      <CardAction card={card} onOpen={onOpen} />
+    </li>
+  )
+}
+
+// Look B, a computer: the paper as a cover, the year large on the subject's
+// colour, the record as a bar and the button across the foot.
+function PaperCover({ card, onOpen }) {
+  const { Icon, tile } = subjectMeta(card.subject)
+  return (
+    <li className="zs-pp-cover">
+      <span className={`zs-pp-cover-top ${tile}`}>
+        <span className="zs-pp-cover-row">
+          <Icon size={22} strokeWidth={2.2} aria-hidden="true" />
+          <SourceBadge source={card.source} />
+        </span>
+        <span className="zs-pp-cover-year" aria-hidden="true">{card.year ?? ''}</span>
+      </span>
+      <span className="zs-pp-cover-body">
+        <Link to={card.readHref} onClick={() => onOpen(card.id)} className="zs-pp-cover-name">
+          {card.subjectName}
+          {card.year != null ? <span className="sr-only"> {card.year}</span> : null}
+        </Link>
+        <span className="zs-pp-cover-meta">{card.detail}</span>
+        {card.text ? (
+          <>
+            <span className={`zs-pp-bar is-${card.kind}`} aria-hidden="true">
+              <span style={{ width: `${card.percent}%` }} />
+            </span>
+            <span className={`zs-pp-cover-st is-${card.kind}`}>{card.text}</span>
+          </>
+        ) : null}
+        <span className="zs-pp-cover-foot">
+          <CardAction card={card} onOpen={onOpen} />
+        </span>
+      </span>
     </li>
   )
 }
@@ -197,6 +238,7 @@ function SubjectRow({ group, open, onToggle, onOpen, mine }) {
 export default function PastPapersHub() {
   const { currentUser, userProfile, isLearner } = useAuth()
   const [searchParams, setSearchParams] = useSearchParams()
+  const computer = useComputerLayout()
   // A signed-in learner reaches /papers as a TAB of the learner shell and
   // already has its header above; the brand row is for everyone else.
   const reachedAsTab = isLearner
@@ -222,7 +264,6 @@ export default function PastPapersHub() {
   const [source, setSource] = useState(ALL)
   const [subject, setSubject] = useState(ALL)
   const [query, setQuery] = useState('')
-  const [open, setOpen] = useState({})
   const [savedOnly, setSavedOnly] = useState(false)
   const savedIds = useMemo(() => new Set(readArray(PAPER_BOOKMARKS_KEY)), [])
 
@@ -236,7 +277,6 @@ export default function PastPapersHub() {
     setGrade(g)
     setYear(ALL)
     setSubject(ALL)
-    setOpen({})
     syncParams(g, ALL)
   }
   const chooseYear = (value) => {
@@ -275,10 +315,11 @@ export default function PastPapersHub() {
     return () => { cancelled = true }
   }, [])
 
-  // The learner's own record on each paper, for the pills at the end of each
-  // row ("Best 68%", "Question 12"). Signed-out visitors see "New" on every
-  // quiz paper and make no read.
-  // The same record feeds Carry on (`carryOnRun`).
+  // The learner's own record on each paper, for each card ("Best 68%",
+  // "Question 12 of 50"): three reads of the learner's own lists, made once
+  // for the whole page, never one per paper. Signed-out visitors see "Not
+  // started" on every quiz paper and make no read. The same record feeds the
+  // Carry on card and each card's Carry on button (`carryOnRuns`).
   const uid = currentUser?.uid || null
   const [record, setRecord] = useState(null)
   useEffect(() => {
@@ -336,22 +377,10 @@ export default function PastPapersHub() {
   }, [gradePapers, source, year, subject, savedOnly, savedIds, searching, debouncedQuery])
   const groups = useMemo(() => groupPapers(shown, { subjectOrder: SUBJECT_ORDER, labelOf: subjectLabel }), [shown])
 
-  // A search or a single subject opens every row it leaves, so the papers
-  // show without another tap.
-  const openAll = searching || subject !== ALL || savedOnly
-  // Like the mockup, the newest year's first subject with more than one paper
-  // starts open so a paper shows without a tap; once any row is tapped the
-  // learner's choice rules — and a tapped row closes again even while a
-  // filter is on (`rowIsOpen`).
-  const rowKey = (y, s) => `${y}|${s}`
-  const firstKey = firstOpenKey(groups, rowKey)
   const savedCount = gradePapers.filter((p) => savedIds.has(p.id)).length
-  const toggleRow = (key, isOpen) => setOpen((prev) => {
-    const base = Object.keys(prev).length || !firstKey || openAll ? prev : { [firstKey]: true }
-    return { ...base, [key]: !isOpen }
-  })
-
   const carryOn = useMemo(() => carryOnRun(record, gradePapers), [record, gradePapers])
+  const runs = useMemo(() => carryOnRuns(record, gradePapers), [record, gradePapers])
+  const cardsFor = (g) => yearPapers(g).map((e) => paperCard(e, { best: mine?.best, runs }))
   const timetableOpenable = !userProfile || canOpenLearnerRoutes(userProfile)
   const filtered = source !== ALL || year !== ALL || subject !== ALL || savedOnly || searching
   const showAll = () => {
@@ -362,8 +391,21 @@ export default function PastPapersHub() {
     chooseYear(ALL)
   }
 
+  const searchBox = (
+    <label className="zs-pp-search">
+      <Search size={18} strokeWidth={2.2} aria-hidden="true" />
+      <input
+        type="search"
+        value={query}
+        onChange={(e) => setQuery(e.target.value)}
+        placeholder="Search, for example Maths 2023"
+        aria-label="Search papers"
+      />
+    </label>
+  )
+
   return (
-    <div className={`papers-proto zs-pp ${reachedAsTab ? '' : 'pb-28'}`}>
+    <div className={`papers-proto zs-pp${computer ? ' is-computer' : ''} ${reachedAsTab ? '' : 'pb-28'}`}>
       <SeoHelmet
         title="ECZ Past Papers — Grade 7 & Grade 12 archive"
         description="Browse the official ECZ past-paper archive — Grade 7 and Grade 12 papers across every CBC subject, grouped by year. Read the paper and take the linked quiz."
@@ -388,8 +430,15 @@ export default function PastPapersHub() {
 
       <main className="zs-pp-main">
         <div className="zs-pp-top">
-          <h1 className="zs-pp-h1">Past papers</h1>
-          <p className="zs-pp-lead">Grade {grade} ECZ papers. Pick a paper and start.</p>
+          <div className="zs-pp-top-txt">
+            <h1 className="zs-pp-h1">Past papers</h1>
+            <p className="zs-pp-lead">
+              {computer
+                ? `Grade ${grade} · every paper shows its subject and year on the front`
+                : `Grade ${grade} ECZ papers. Pick a paper and start.`}
+            </p>
+          </div>
+          {computer && searchBox}
         </div>
 
         {showGradeToggle && (
@@ -402,51 +451,59 @@ export default function PastPapersHub() {
           </div>
         )}
 
-        {carryOn && (
-          <Link to={carryOn.href} className="zs-pp-carry">
-            <SubjectIcon subject={carryOn.paper.subject} />
-            <span className="zs-pp-carry-txt">
-              <span className="zs-pp-carry-k">Carry on</span>
-              <span className="zs-pp-carry-v">
-                {subjectLabel(carryOn.paper.subject)} · {paperRowName(carryOn.paper)}
-              </span>
-              <span className="zs-pp-carry-sub">{carryOnLine(carryOn)}</span>
-            </span>
-            <span className="zs-pp-carry-go">Continue</span>
-          </Link>
-        )}
+        {(carryOn || boardGrade) && (
+          <div className="zs-pp-cards">
+            {carryOn && (
+              <Link to={carryOn.href} className="zs-pp-carry">
+                <SubjectIcon subject={carryOn.paper.subject} />
+                <span className="zs-pp-carry-txt">
+                  <span className="zs-pp-carry-k">Carry on where you left off</span>
+                  <span className="zs-pp-carry-v">
+                    {subjectLabel(carryOn.paper.subject)} · {paperRowName(carryOn.paper)}
+                  </span>
+                  <span className="zs-pp-carry-sub">{carryOnSubline(carryOnLine(carryOn), carryOn.at)}</span>
+                </span>
+                <span className="zs-pp-carry-go">Carry on</span>
+              </Link>
+            )}
 
-        {boardGrade && (
-          <Link to="/papers/leaderboard" className="zs-pp-board">
-            <span className="zs-pp-board-ic" aria-hidden="true"><Trophy size={24} strokeWidth={2} /></span>
-            <span className="zs-pp-board-txt">
-              <span className="zs-pp-board-name">Past papers leaderboard</span>
-              <span className="zs-pp-board-line">{cardLine({ grade: boardGrade, entry: board.entry, rank: board.rank })}</span>
-            </span>
-            <ChevronRight size={18} strokeWidth={2.6} className="zs-pp-chev" aria-hidden="true" />
-          </Link>
+            {boardGrade && (
+              <Link to="/papers/leaderboard" className="zs-pp-board">
+                <span className="zs-pp-board-ic" aria-hidden="true"><Trophy size={24} strokeWidth={2} /></span>
+                <span className="zs-pp-board-txt">
+                  <span className="zs-pp-board-name">Past papers leaderboard</span>
+                  <span className="zs-pp-board-line">{cardLine({ grade: boardGrade, entry: board.entry, rank: board.rank })}</span>
+                </span>
+                <ChevronRight size={18} strokeWidth={2.6} className="zs-pp-chev" aria-hidden="true" />
+              </Link>
+            )}
+          </div>
         )}
 
         <div className="zs-pp-filters">
-          <div className="zs-pp-searchrow">
-            <label className="zs-pp-search">
-              <Search size={18} strokeWidth={2.2} aria-hidden="true" />
-              <input
-                type="search"
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
-                placeholder="Search, for example Maths 2023"
-                aria-label="Search papers"
-              />
-            </label>
-            <label className="zs-pp-year">
-              <span className="sr-only">Year</span>
-              <select value={year === ALL ? ALL : String(year)} onChange={(e) => chooseYear(e.target.value)} aria-label="Year">
-                <option value={ALL}>All years</option>
-                {years.map((y) => <option key={y} value={String(y)}>{y}</option>)}
-              </select>
-            </label>
-          </div>
+          {computer ? (
+            years.length > 0 && (
+              <div className="zs-pp-chips zs-pp-years" role="group" aria-label="Year">
+                <button type="button" aria-pressed={year === ALL} onClick={() => chooseYear(ALL)}>All years</button>
+                {years.map((y) => (
+                  <button key={y} type="button" aria-pressed={year === y} onClick={() => chooseYear(String(y))}>
+                    {y}
+                  </button>
+                ))}
+              </div>
+            )
+          ) : (
+            <div className="zs-pp-searchrow">
+              {searchBox}
+              <label className="zs-pp-year">
+                <span className="sr-only">Year</span>
+                <select value={year === ALL ? ALL : String(year)} onChange={(e) => chooseYear(e.target.value)} aria-label="Year">
+                  <option value={ALL}>All years</option>
+                  {years.map((y) => <option key={y} value={String(y)}>{y}</option>)}
+                </select>
+              </label>
+            </div>
+          )}
           {sources.length > 2 && (
             <div className="zs-pp-from">
               <span className="zs-pp-from-k">Papers from</span>
@@ -502,30 +559,27 @@ export default function PastPapersHub() {
                 {filtered && <button type="button" onClick={showAll}>Show all papers</button>}
               </div>
             ) : (
-              groups.map((g) => (
-                <section key={g.year ?? 'none'} className="zs-pp-yeargroup" aria-label={g.year ? String(g.year) : 'Other papers'}>
-                  <div className="zs-pp-yearhead">
-                    <h2>{g.year ?? 'Other papers'}</h2>
-                    <span>{g.note}</span>
-                  </div>
-                  <ul className="zs-pp-subjects">
-                    {g.subjects.map((s) => {
-                      const key = rowKey(g.year, s.subject)
-                      const isOpen = rowIsOpen({ key, open, openAll, firstKey })
-                      return (
-                        <SubjectRow
-                          key={key}
-                          group={s}
-                          open={isOpen}
-                          onToggle={() => toggleRow(key, isOpen)}
-                          onOpen={recordOpen}
-                          mine={mine}
-                        />
-                      )
-                    })}
-                  </ul>
-                </section>
-              ))
+              groups.map((g) => {
+                const head = yearHeading(g)
+                const cards = cardsFor(g)
+                return (
+                  <section key={g.year ?? 'none'} className="zs-pp-yeargroup" aria-label={head.title}>
+                    <div className="zs-pp-yearhead">
+                      <h2>{computer && g.year != null ? `${head.title} papers` : head.title}</h2>
+                      <span>{computer ? head.count : head.note}</span>
+                    </div>
+                    {computer ? (
+                      <ul className="zs-pp-covers">
+                        {cards.map((c) => <PaperCover key={c.id} card={c} onOpen={recordOpen} />)}
+                      </ul>
+                    ) : (
+                      <ul className="zs-pp-rows">
+                        {cards.map((c) => <PaperRow key={c.id} card={c} onOpen={recordOpen} />)}
+                      </ul>
+                    )}
+                  </section>
+                )
+              })
             )}
           </>
         )}
