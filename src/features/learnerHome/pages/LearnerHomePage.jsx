@@ -45,6 +45,9 @@ export default function LearnerHomePage() {
   useEffect(() => { capture('learner_dashboard_viewed') }, [])
 
   const activeTerm = data?.activeTerm?.term ?? null
+  // My subjects counts the term about to open during the holiday; every
+  // other card keeps the closed term (useLearnerDashboard).
+  const subjectsTerm = data?.subjectsTerm ?? activeTerm
 
   const plan = useMemo(() => buildTodayPlan({
     resume: data?.learningResume ?? null,
@@ -100,7 +103,7 @@ export default function LearnerHomePage() {
           <TodaysQuizCard />
           {/* Between terms only: what to go back over from the term just closed. */}
           <HolidayRevisionCard plan={data?.holidayRevision ?? null} />
-          <MySubjectsSection subjects={data?.subjects} activeTerm={activeTerm} loading={loading} overall={overall} />
+          <MySubjectsSection subjects={data?.subjects} activeTerm={subjectsTerm} openTerm={subjectsTerm !== activeTerm ? subjectsTerm : null} loading={loading} overall={overall} />
           {/* Once, for a new account: one button to Today's Quiz. */}
           <WelcomeFirstWin />
         </>
