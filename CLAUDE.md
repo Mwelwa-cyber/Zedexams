@@ -2436,6 +2436,39 @@ Tests: `test:paper-cover-design`, the cover arms of `test:assessment-layout`,
 and `test:paper-renderers-sync`, `PaperBlocks.spec.jsx`,
 `HeaderDesignSlide.spec.jsx` and `AssessmentBlocks.spec.jsx`.
 
+### A picked picture is cropped before it is added (2026-12)
+
+A picture a teacher picks from their phone gallery or computer for a
+question, an answer option or a passage/map opens in
+`components/PictureCropModal.jsx` first, and only "Use picture" sends it on to
+the upload handler that took the raw file before (`onUploadImage`,
+`onUploadOptionImage`, `onUploadPassageImage`). Cancel uploads nothing.
+
+- **The three file inputs are the only entry.** QuestionBlock holds one
+  `cropTarget` (`{file, option}`; `option` null for the question's picture) and
+  wraps the `onUploadOptionImage` it hands McqOptions, so the answer editors
+  stay stateless; PassageBlock holds its own. The camera, the picture bank,
+  shapes and "Crop / resize / rotate" on a picture already in
+  (`shared/components/ImageEditorModal`) are separate routes and unchanged.
+- **The whole picture passes through untouched.** The box opens on the whole
+  picture; using it as it is hands on the ORIGINAL File (no second JPEG pass).
+  A real crop is a white-backed JPEG (0.9) no larger than 1600px on its long
+  side — the upload path then shrinks it again as it does every picture.
+- **Free or Square.** A square is square in the picture's pixels, so the
+  geometry takes the picture's aspect; it is pure in `lib/pictureCrop.js`
+  (`test:picture-crop`). The quiz editor's `cropGeometry.js` is a different
+  feature's free-only crop and is not imported here.
+- **Portalled into `<body>` inside its own `.studio-v2` wrapper**
+  (`.sv-crop-root`, `styles/pictureCrop.css`) so the studio tokens and Night
+  apply and no transformed ancestor can trap the fixed overlay. React still
+  bubbles a portal's events up the component tree, so the overlay stops clicks:
+  an option row marks itself correct on click.
+- A picture the browser cannot draw (a HEIC on a desktop browser) offers
+  "Add as it is".
+
+Tests: `test:picture-crop`, `PictureCropModal.spec.jsx`,
+`AssessmentQuestionBlock.crop.spec.jsx`.
+
 ### The Question Bank is a view of the Assessment Paper Studio, not a page
 
 There is no `/teacher/question-bank` page any more (2026-08). A bank you could

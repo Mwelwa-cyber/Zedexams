@@ -25,6 +25,7 @@ import DiagramSvg from '../../../curriculum/diagrams/DiagramSvg'
 import DiagramPicker from '../../../curriculum/diagrams/DiagramPicker'
 import PictureBankPicker from './PictureBankPicker'
 import CameraCaptureModal from './CameraCaptureModal'
+import PictureCropModal from './PictureCropModal'
 import ImageEditorModal from '../../../shared/components/ImageEditorModal'
 import { DifficultySelect } from './AssessmentAnalysisActions'
 import {
@@ -42,6 +43,7 @@ import {
   DiagramLabelEditor,
 } from './AssessmentQuestionEditors'
 import { STUDIO_QUESTION_TYPE_OPTIONS, typeSelectValue, patchForTypeChange } from '../lib/assessmentQuestionTypes'
+import { SECTION_LETTERS } from '../lib/assessmentStudioMeta'
 import { isMathsSubject } from '../../../shared/utils/mathsSubjects.js'
 import { normalizeMathsInQuestion } from '../lib/mathsTextNormalizer.js'
 
@@ -314,6 +316,10 @@ export function QuestionBlock({ section, sectionIndex, parts, questionNumbers, q
   const [diagramTarget, setDiagramTarget] = useState(null)
   // Camera-capture + post-insert image-editor modals for the question stem.
   const [cameraOpen, setCameraOpen] = useState(false)
+  // A picture picked from the gallery / computer waits here for its crop step
+  // before it reaches the upload path: { file, option } where option is the
+  // answer option's index, or null for the question's own picture.
+  const [cropTarget, setCropTarget] = useState(null)
   const [editorOpen, setEditorOpen] = useState(false)
   const [enhancingImage, setEnhancingImage] = useState(false)
   const [suggesting, setSuggesting] = useState(false)
@@ -794,7 +800,7 @@ export function QuestionBlock({ section, sectionIndex, parts, questionNumbers, q
                 style={{ display: 'none' }}
                 onChange={e => {
                   const file = e.target.files?.[0]
-                  if (file) onUploadImage(file)
+                  if (file) setCropTarget({ file, option: null })
                   e.target.value = ''
                 }}
               />
@@ -822,7 +828,7 @@ export function QuestionBlock({ section, sectionIndex, parts, questionNumbers, q
                 style={{ display: 'none' }}
                 onChange={e => {
                   const file = e.target.files?.[0]
-                  if (file) onUploadImage(file)
+                  if (file) setCropTarget({ file, option: null })
                   e.target.value = ''
                 }}
               />
@@ -871,6 +877,20 @@ export function QuestionBlock({ section, sectionIndex, parts, questionNumbers, q
         <CameraCaptureModal
           onConfirm={onCameraConfirm}
           onClose={() => setCameraOpen(false)}
+        />
+      )}
+
+      {cropTarget && (
+        <PictureCropModal
+          file={cropTarget.file}
+          subject={cropTarget.option === null ? 'this question' : `option ${SECTION_LETTERS[cropTarget.option] || cropTarget.option + 1}`}
+          onUse={file => {
+            const { option } = cropTarget
+            setCropTarget(null)
+            if (option === null) onUploadImage(file)
+            else onUploadOptionImage?.(option, file)
+          }}
+          onCancel={() => setCropTarget(null)}
         />
       )}
 
@@ -941,7 +961,7 @@ export function QuestionBlock({ section, sectionIndex, parts, questionNumbers, q
             updateQuestion('options', next)
           }}
           onSelectCorrect={(optIndex) => updateQuestion('correctAnswer', optIndex)}
-          onUploadOptionImage={onUploadOptionImage}
+          onUploadOptionImage={onUploadOptionImage ? (optIndex, file) => setCropTarget({ file, option: optIndex }) : undefined}
           onRemoveOptionImage={onRemoveOptionImage}
           onPickFromBank={(optIndex) => setBankTarget(optIndex)}
           onPickDiagram={(optIndex) => setDiagramTarget(optIndex)}
