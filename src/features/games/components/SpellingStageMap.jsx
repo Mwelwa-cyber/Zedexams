@@ -195,6 +195,19 @@ export default function SpellingStageMap({
  * practice; the six new ones are not, and neither is any spelling on this
  * screen shown next to what it will be tested as.
  */
+/** "6 or 7", "6 to 9", or just "7": the first-time scores that earn two stars. */
+export function twoStarRange(size) {
+  const top = size - 1
+  const low = Math.min(top, Math.ceil(size * 0.75))
+  if (low >= top) return String(top)
+  return top - low === 1 ? `${low} or ${top}` : `${low} to ${top}`
+}
+
+/** About a third of a minute a word, never less than a minute. */
+export function stageMinutes(wordCount) {
+  return Math.max(1, Math.round((Number(wordCount) || 0) * 0.35))
+}
+
 export function StageIntroSheet({
   stage,
   chapter,
@@ -202,6 +215,7 @@ export function StageIntroSheet({
   fromPool = [],
   resume = null,
   sounds = null,
+  best = 0,
   onStart,
   onResume,
   onReplayPrevious,
@@ -235,6 +249,51 @@ export function StageIntroSheet({
           <div><b>{fresh}</b><span>new</span></div>
           <div><b>{returning}</b><span>from before</span></div>
         </div>
+
+        <p className="lhx-sp-sheet-meta">
+          About {stageMinutes(words.length)} min
+          {best > 0 && (
+            <>
+              {' · '}Best so far: {best} {best === 1 ? 'star' : 'stars'}{' '}
+              <span className="lhx-sp-sheet-meta-stars" aria-hidden="true">{'★'.repeat(best)}{'☆'.repeat(3 - best)}</span>
+            </>
+          )}
+        </p>
+
+        {/* What the round asks for, before it starts. It says what the game
+            really does: a missed word comes back later in the same stage. */}
+        <div className="lhx-sp-sheet-how">
+          <h3>How to play</h3>
+          <ol>
+            <li>Listen to the word.</li>
+            <li>Build it with the letter tiles.</li>
+            <li>Tap Check. A missed word comes back later in the stage.</li>
+          </ol>
+        </div>
+
+        {stage !== TRICKY_STAGE && words.length > 0 && (
+          <ul className="lhx-sp-sheet-rules" aria-label="How the stars work">
+            <li>
+              <span className="lhx-sp-sheet-rule-stars" role="img" aria-label="3 stars">★★★</span>
+              All {words.length} right first time
+            </li>
+            <li>
+              <span className="lhx-sp-sheet-rule-stars" role="img" aria-label="2 stars">★★<i>★</i></span>
+              {twoStarRange(words.length)} right first time
+            </li>
+            <li>
+              <span className="lhx-sp-sheet-rule-stars" role="img" aria-label="1 star">★<i>★★</i></span>
+              Finish the stage
+            </li>
+          </ul>
+        )}
+
+        {chapter?.blurb && (
+          <div className="lhx-sp-sheet-tip">
+            <img src="/images/characters/poses/zed-thinking.webp" alt="" aria-hidden="true" width="40" height="52" />
+            <p><b>Tip from Z</b>{chapter.blurb}</p>
+          </div>
+        )}
 
         {sounds?.total > 0 && (
           // The stage's saved word sounds coming onto the phone. Shown only
@@ -271,6 +330,10 @@ export function StageIntroSheet({
             Practise stage {Number(stage) - 1} again
           </button>
         )}
+
+        <button type="button" className="lhx-sp-ghost lhx-sp-wide" onClick={onClose}>
+          Back to the map
+        </button>
       </div>
     </div>
   )

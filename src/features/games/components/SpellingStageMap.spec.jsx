@@ -19,10 +19,10 @@
  */
 import { readFileSync } from 'node:fs'
 import { describe, it, expect } from 'vitest'
-import { render, screen } from '@testing-library/react'
+import { render, screen, fireEvent } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 
-import SpellingStageMap from './SpellingStageMap'
+import SpellingStageMap, { StageIntroSheet, stageMinutes, twoStarRange } from './SpellingStageMap'
 
 const CHAPTER = {
   id: 'ch1', index: 1, total: 1, title: 'Sound it out', blurb: 'Words that behave.',
@@ -98,5 +98,76 @@ describe('SpellingStageMap on a wide screen', () => {
     expect(/\n\.lhx-page \{[^}]*display: flex;[^}]*flex-direction: column;/.test(page)).toBe(true)
     const storyTrail = readFileSync('src/features/games/components/StoryTrailGame.jsx', 'utf8')
     expect(storyTrail).toMatch(/className=\{`lhx-page [^`]*`\}>\s*\{screen === 'map' && \(\s*<>\s*<SpellingStageMap/)
+  })
+})
+
+describe('StageIntroSheet, the start sheet before a stage', () => {
+  const WORDS8 = Array.from({ length: 8 }, (_, i) => ({ word: `w${i}` }))
+  const sheet = (props = {}) => render(
+    <StageIntroSheet
+      stage={21}
+      chapter={{ title: 'Double trouble', index: 3, blurb: 'Some short words double their last letter.' }}
+      words={WORDS8}
+      onStart={() => {}}
+      onClose={() => {}}
+      {...props}
+    />,
+  )
+
+  it('says how long, how to play and what each star takes', () => {
+    sheet()
+    const dialog = screen.getByRole('dialog', { name: 'Stage 21' })
+    expect(dialog).toHaveTextContent('About 3 min')
+    expect(dialog).toHaveTextContent('How to play')
+    expect(dialog).toHaveTextContent('Listen to the word.')
+    expect(dialog).toHaveTextContent('Tap Check. A missed word comes back later in the stage.')
+    const rules = screen.getByRole('list', { name: 'How the stars work' })
+    expect(rules).toHaveTextContent('All 8 right first time')
+    expect(rules).toHaveTextContent('6 or 7 right first time')
+    expect(rules).toHaveTextContent('Finish the stage')
+    expect(screen.getByRole('img', { name: '3 stars' })).toBeInTheDocument()
+  })
+
+  it("gives Z's tip from the chapter, and no tip when the chapter has none", () => {
+    const { unmount } = sheet()
+    expect(screen.getByText('Tip from Z')).toBeInTheDocument()
+    expect(screen.getByRole('dialog')).toHaveTextContent('Some short words double their last letter.')
+    unmount()
+    sheet({ chapter: { title: 'Sight words', index: 2, blurb: '' } })
+    expect(screen.queryByText('Tip from Z')).toBeNull()
+  })
+
+  it('shows the best so far only once the stage has stars', () => {
+    const { unmount } = sheet()
+    expect(screen.getByRole('dialog')).not.toHaveTextContent('Best so far')
+    unmount()
+    sheet({ best: 2 })
+    expect(screen.getByRole('dialog')).toHaveTextContent('Best so far: 2 stars')
+  })
+
+  it('has a Back to the map button that closes it, and Start still starts', () => {
+    let closed = 0
+    let started = 0
+    sheet({ onClose: () => { closed += 1 }, onStart: () => { started += 1 } })
+    fireEvent.click(screen.getByRole('button', { name: 'Back to the map' }))
+    expect(closed).toBe(1)
+    fireEvent.click(screen.getByRole('button', { name: 'Start stage 21' }))
+    expect(started).toBe(1)
+  })
+
+  it('the tricky words stop keeps its how to play and drops the star rules', () => {
+    sheet({ stage: 'tricky', chapter: null })
+    expect(screen.getByRole('dialog')).toHaveTextContent('How to play')
+    expect(screen.queryByRole('list', { name: 'How the stars work' })).toBeNull()
+  })
+
+  it('works out the two-star range and the minutes from the number of words', () => {
+    expect(twoStarRange(8)).toBe('6 or 7')
+    expect(twoStarRange(10)).toBe('8 or 9')
+    expect(twoStarRange(12)).toBe('9 to 11')
+    expect(twoStarRange(4)).toBe('3')
+    expect(stageMinutes(8)).toBe(3)
+    expect(stageMinutes(1)).toBe(1)
+    expect(stageMinutes(0)).toBe(1)
   })
 })
