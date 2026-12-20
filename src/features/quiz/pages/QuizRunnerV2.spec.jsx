@@ -231,6 +231,22 @@ describe('QuizRunnerV2 — pre-quiz start card', () => {
     fireEvent.click(startBtn)
     expect(await screen.findByText('What is 2 + 2?')).toBeInTheDocument()
   })
+
+  // The quiz question look (2026-12-20): the top bar says where the learner
+  // is, Zed says how far they have got, and there is a visible way out.
+  it('shows the question count, Zed\'s line and a Leave quiz button', async () => {
+    mockGetQuizById.mockResolvedValue(quizDoc())
+    mockGetQuestions.mockResolvedValue([mcq()])
+    renderRunner()
+    fireEvent.click(await screen.findByRole('button', { name: /Start Practice/i }))
+    await screen.findByText('What is 2 + 2?')
+
+    expect(screen.getByText('Question 1 of 1')).toBeInTheDocument()
+    expect(screen.getByText('Take your time. Read every choice before you pick.')).toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Leave quiz' }))
+    expect(await screen.findByText('Leave this quiz?')).toBeInTheDocument()
+  })
 })
 
 describe('QuizRunnerV2 — answering', () => {
