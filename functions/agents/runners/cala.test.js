@@ -17,6 +17,7 @@ const {
   extractKbOutcomes,
   draftCoversOutcome,
   buildOutcomeId,
+  cleanTopicLabel,
   normalise,
   stem,
 } = _internals;
@@ -244,6 +245,47 @@ async function run() {
     const tokens = new Set("pupils add up numbers".split(" ").map(stem));
     assert.strictEqual(draftCoversOutcome("pupils add up numbers", tokens, "Add up"), true);
     assert.strictEqual(draftCoversOutcome("pupils sum values", new Set(["pupil", "sum", "valu"]), "Add up"), false);
+  });
+
+  // ── garbled syllabus text + duplicates (2026-12-20 audit report) ─────
+  await test("extractKbOutcomes repairs PDF glyph substitutions and drops duplicates", () => {
+    const outcomes = extractKbOutcomes({outcomes: [
+      "language to discuss diÛerent places (School Î pupils, priestÈ)",
+      "asking directions: police station?Ó ÒWhere can I Ünd a hospital?",
+      "asking directions: police station?Ó ÒWhere can I Ünd a hospital?",
+    ]});
+    assert.deepStrictEqual(outcomes, [
+      "language to discuss different places (School – pupils, priest…)",
+      "asking directions: police station?” “Where can I find a hospital?",
+    ]);
+  });
+
+  await test("a gap carries the repaired outcome text", async () => {
+    const res = await runCala({
+      job: job("nothing relevant here at all"),
+      resolveContext: kbReturning({kbMatch: kbEntry({specificOutcomes: ["Give Ûrst and second instructions"]})}),
+    });
+    assert.strictEqual(res.gaps[0].text, "Give first and second instructions");
+  });
+
+  await test("cleanTopicLabel strips a leading syllabus number", () => {
+    assert.strictEqual(cleanTopicLabel("3.2.COOKERY"), "COOKERY");
+    assert.strictEqual(cleanTopicLabel("4.1 Fractions"), "Fractions");
+    assert.strictEqual(cleanTopicLabel("5.1.1 The Heart"), "The Heart");
+    assert.strictEqual(cleanTopicLabel("Matter"), "Matter");
+    // A label that is only a number is left as it was.
+    assert.strictEqual(cleanTopicLabel("2026"), "2026");
+    assert.strictEqual(cleanTopicLabel(undefined), undefined);
+  });
+
+  await test("the KB is asked for the topic without its number", async () => {
+    const sink = [];
+    await runCala({
+      job: job("draft", {grade: "G7", subject: "home_economics", topic: "3.2.COOKERY", term: "2"}),
+      resolveContext: kbReturning({}, sink),
+    });
+    assert.strictEqual(sink[0].topic, "COOKERY");
+    assert.strictEqual(sink[0].term, "2");
   });
 
   console.log(`\n${passed} passed`);

@@ -15,6 +15,7 @@
 const {
   resolveCbcContext,
 } = require("../../teacherTools/cbcKnowledge");
+const {repairExtractedText} = require("../../teacherTools/extractedTextRepair");
 
 // Dotted ZEC-style codes like M.6.2.1 or ENG.5.1.3. Used only for drift
 // detection (a draft that mentions a code never present in the KB
@@ -101,9 +102,32 @@ function extractKbOutcomes(kbMatch) {
   const raw = Array.isArray(kbMatch.outcomes) ? kbMatch.outcomes :
     Array.isArray(kbMatch.specificOutcomes) ? kbMatch.specificOutcomes :
       [];
-  return raw
-      .map((o) => (typeof o === "string" ? o : (o && o.text) || ""))
-      .filter((s) => typeof s === "string" && s.trim().length > 0);
+  // Outcomes parsed from a syllabus PDF can carry glyph substitutions
+  // ("diÛerent", "workÈ") and the same outcome twice; repair the text and
+  // keep the first copy of each, so a report never lists one outcome twice
+  // or prints the garbled form.
+  const seen = new Set();
+  const out = [];
+  for (const o of raw) {
+    const text = repairExtractedText(
+        typeof o === "string" ? o : (o && o.text) || "",
+    );
+    if (typeof text !== "string" || !text.trim()) continue;
+    const key = normalise(text);
+    if (seen.has(key)) continue;
+    seen.add(key);
+    out.push(text.trim());
+  }
+  return out;
+}
+
+// A topic saved with its syllabus number ("3.2.COOKERY", "4.1 Fractions")
+// never matched the KB, which stores the name alone. Strip the leading
+// number so the lookup sees "COOKERY" / "Fractions".
+function cleanTopicLabel(topic) {
+  if (typeof topic !== "string") return topic;
+  const stripped = topic.replace(/^\s*\d+(?:\s*\.\s*\d+)*\s*\.?\s*[-–:]?\s*/, "");
+  return stripped.trim() ? stripped.trim() : topic.trim();
 }
 
 // Stable, cite-able id for a KB outcome: `<kbEntryId>:o<n>` (1-indexed).
@@ -179,8 +203,8 @@ async function runCala({job, resolveContext = resolveCbcContext}) {
   const {kbMatch, kbWarning, kbVersion} = await resolveContext({
     grade: input.grade,
     subject: input.subject,
-    topic: input.topic,
-    subtopic: input.subtopic,
+    topic: cleanTopicLabel(input.topic),
+    subtopic: cleanTopicLabel(input.subtopic),
     term: input.term,
   });
 
@@ -250,6 +274,7 @@ module.exports = {
     extractKbOutcomes,
     draftCoversOutcome,
     buildOutcomeId,
+    cleanTopicLabel,
     normalise,
     stem,
   },

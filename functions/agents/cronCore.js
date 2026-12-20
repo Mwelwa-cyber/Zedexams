@@ -83,6 +83,8 @@ async function auditGenerations({docs, runCala}) {
         subject: inputs.subject,
         topic: inputs.topic,
         subtopic: inputs.subtopic,
+        // Without the term the stored sub-topic module is never looked up.
+        term: inputs.term,
       },
       output: {aria: {draft}},
     };
