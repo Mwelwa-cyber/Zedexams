@@ -32,7 +32,7 @@ console.log('deriveStatus — priority order')
 
 console.log('\nstatusLabel')
 {
-  assert(statusLabel(STATUS.OFFLINE) === 'Offline', 'offline label')
+  assert(statusLabel(STATUS.OFFLINE) === 'Offline · your work will sync later', 'offline label carries the sync reassurance')
   assert(statusLabel(STATUS.SYNCING) === 'Syncing…', 'syncing label')
   assert(statusLabel(STATUS.WAITING, 1) === 'Waiting to sync', 'single waiting')
   assert(statusLabel(STATUS.WAITING, 4) === 'Waiting to sync (4)', 'plural waiting shows count')

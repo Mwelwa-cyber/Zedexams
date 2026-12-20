@@ -16,6 +16,7 @@ import { hasPremiumAccess } from '../../../engines/payment-engine/subscriptionCo
 import SeoHelmet from '../../../shared/components/SeoHelmet'
 import { getTopicCatalog } from './topicQuizService'
 import { topicQuizPath } from './topicQuizCore'
+import PaperOutline from '../components/viewer/PaperOutline'
 import { MIN_FREE_FOR_TOPIC_QUIZ } from '../../../shared/utils/topicQuizLinks.js'
 import '../quiz/paperQuiz.css'
 import './topicQuiz.css'
@@ -63,7 +64,7 @@ export default function TopicQuizHubPage() {
         </header>
 
         {error && <p className="tq-note" role="status">We could not load the topics just now. Please try again.</p>}
-        {!error && !catalog && <p className="tq-note" role="status">Loading…</p>}
+        {!error && !catalog && <PaperOutline kind="list" label="Loading…" />}
         {catalog && !grades.length && (
           <p className="tq-note" role="status">Topic quizzes are coming soon.</p>
         )}
