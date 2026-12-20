@@ -122,10 +122,13 @@ test('stars: 5 of 5 = 3, 3 or 4 = 2, fewer = 1', () => {
   assert.equal(starsForStage(2, 2), 3)
 })
 
-test('points are 20 × combo', () => {
+test('points are a flat 20 per right answer, whatever the streak', () => {
   assert.equal(pickGain(1), 20)
-  assert.equal(pickGain(3), 60)
+  assert.equal(pickGain(3), 20)
+  assert.equal(pickGain(5), 20)
   assert.equal(pickGain(0), 20)
+  // A perfect stage of five is 100 points, not 300.
+  assert.equal([1, 2, 3, 4, 5].reduce((sum, c) => sum + pickGain(c), 0), 100)
 })
 
 test('roundResult maps right-first-time and misses onto the shared shape', () => {
