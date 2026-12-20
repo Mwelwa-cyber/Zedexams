@@ -55,6 +55,7 @@ import {
   optionLetter,
   pickGain,
   plainText,
+  proofLines,
   roundResult,
   secondLookItems,
   starsForStage,
@@ -88,6 +89,30 @@ function Passage({ stage, id }) {
         <p key={i} className="lhx-st-para"><Marked text={p} /></p>
       ))}
     </article>
+  )
+}
+
+/**
+ * "The text says": the words from the text that show the right answer, shown
+ * after every answer, right or wrong — finding that line is the exam skill.
+ * A question the text does not answer says that instead of quoting nothing.
+ */
+function ProofLine({ question }) {
+  const lines = proofLines(question)
+  if (!lines.length) {
+    return (
+      <p className="lhx-st-proof is-know">
+        This answer comes from what you already know, not from a line in the text.
+      </p>
+    )
+  }
+  return (
+    <div className="lhx-st-proof">
+      <span className="lhx-st-proof-lab">The text says</span>
+      {lines.map((line, i) => (
+        <q key={i} className="lhx-st-proof-line">{line}</q>
+      ))}
+    </div>
   )
 }
 
@@ -279,6 +304,7 @@ function PlayScreen({ items, title, firstPlay = false, onExit, onEnd }) {
                   The right answer is {optionLetter(question.answer)}. {plainText(question.options[question.answer])}
                 </p>
               )}
+              <ProofLine question={question} />
               {!picked.right && !item.key && (
                 <p className="lhx-st-saved">This question is saved for your Second look.</p>
               )}
