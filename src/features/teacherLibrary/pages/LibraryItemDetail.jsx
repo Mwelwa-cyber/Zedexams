@@ -33,6 +33,7 @@ import { NotesView } from '../../teacherNotes'
 import { SbaTaskView, SbaTrackerView, SbaPlanView } from '../../sba'
 import LessonActivitiesView from '../../../shared/components/LessonActivitiesView'
 import { HomeworkView } from '../../homework'
+import { formatSavedStamp } from '../lib/libraryCardLabels'
 import AssessmentPaperView from '../components/AssessmentPaperView'
 import { aiPaperToStudioDoc } from '../../../utils/aiPaperToSections'
 import { buildAssessmentExportReadiness } from '../../../utils/assessmentExportReadiness'
@@ -862,7 +863,7 @@ export default function LibraryItemDetail() {
               <span>·</span>
               <span>{formatSubject(item.inputs?.subject || item.meta?.subject)}</span>
               <span>·</span>
-              <span>{formatDate(item.createdAt)}</span>
+              <span>{formatSavedStamp(item.createdAt)}</span>
               {editedAt && (
                 <>
                   <span>·</span>
@@ -1458,7 +1459,7 @@ function formatSubject(s) {
 function formatIsoDate(iso) {
   try {
     return new Date(iso).toLocaleString('en-ZM', {
-      day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit',
+      day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
     })
   } catch {
     return ''
