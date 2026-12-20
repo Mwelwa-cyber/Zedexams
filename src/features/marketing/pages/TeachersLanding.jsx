@@ -381,8 +381,8 @@ export default function TeachersLanding() {
   return (
     <>
       <SeoHelmet
-        title="AI lesson plans, homework & schemes for Zambian teachers"
-        description="Generate CBC-aligned lesson plans, homework, term tests, schemes of work, weekly forecasts, records of work and flashcards in about a minute. See real samples, start free — no card required."
+        title="AI lesson plans, schemes of work and exam papers for Zambian teachers"
+        description="Generate CBC-aligned lesson plans, schemes of work, weekly forecasts, records of work and term tests in about a minute, and keep a class register. See real samples, start free — no card required."
         path="/teachers"
       />
       <div className="marketing-page min-h-screen theme-bg theme-text font-body">
@@ -422,8 +422,9 @@ export default function TeachersLanding() {
               Sunday-night planning, done in about a minute.
             </h1>
             <p className="text-lg text-white/80 max-w-xl">
-              CBC-aligned lesson plans, homework, term tests, schemes of work, weekly forecasts,
-              records of work and flashcards — generated from the official syllabus, edited by you, exported to DOCX or PDF.
+              CBC-aligned lesson plans, schemes of work, weekly forecasts, records of work and term
+              tests — generated from the official syllabus, edited by you, exported to DOCX or PDF.
+              Plus a class register for your attendance.
             </p>
             <div className="mt-7 flex flex-wrap items-center gap-3">
               <Button as={Link} to="/register?role=teacher" variant="primary" size="lg"
