@@ -933,6 +933,27 @@ editable; only ticked rows go through `onStandaloneChange(idx, 'topic', …)`,
 and the quiz saves as usual. Never pre-tick a suggestion or write a topic
 from the callable: an AI topic counts only once a person has confirmed it.
 
+**A whole subject is tagged at once on `/admin/topic-tagging` (2026-12)**
+(Library › Topic tagging, `features/adminContent/pages/TopicTaggingPage.jsx`,
+rules in `lib/topicTaggingCore.js`). Pick a grade and subject; the page lists
+that subject's papers from `pastPapersIndex/published` with how many questions
+already have a topic, sends the untagged ones (or all, with "Replace existing
+topics") to `suggestQuestionTopics` in batches of 30, at most one call every
+10.5 seconds (the callable allows six a minute; staff get 150 AI calls a day),
+and groups the answers by topic. **Here the topic list is the NOTES**: with
+`notesOnly: true` the callable reads the published `lessons` of that subject
+for the paper's grade AND every lower primary grade down to 4 (a Grade 7 paper
+tests Grade 4 to 6 work), takes each title without its section number and
+without study-skills notes (`topicsFromNotes` in `topicSuggestCore.js`), and
+`parseSuggestions(…, {onlyKnown: true})` drops any answer that is not one of
+those labels, so the model can only pick a note topic or none. A subject with
+no published notes is refused before the daily limit is touched. A question
+no note fits is listed under "No matching note yet" with no tick and stays
+untagged. Every suggestion starts unticked; Save writes `topic` (the note's
+label, nothing else) on the ticked questions only, and "Rebuild topic quizzes"
+appears after a save and calls `adminRebuildTopicQuizIndex` only when pressed.
+The Quiz Editor's Suggest topics is unchanged (it never sends `notesOnly`).
+
 **The index holds references, never questions.** `topicQuizIndex/catalog`
 and `topicQuizIndex/{grade}_{subject}` are rebuilt nightly at 01:15 Lusaka by
 `rebuildTopicQuizIndexCron` and on demand by `adminRebuildTopicQuizIndex`
@@ -983,9 +1004,9 @@ the next note opens as a fresh Learn pass, and a locked preview shows the lock
 and no card. It costs two reads, made only when the end is reached.
 
 Tests: `test:topic-quiz-index`, `test:topic-quiz-pick`, `test:topic-suggest`,
-`test:topic-suggest-review`, `test:rules-emulator`,
+`test:topic-suggest-review`, `test:topic-suggest-notes`, `test:topic-tagging`, `test:rules-emulator`,
 `test:rules-collection-coverage`, `test:account-deletion-drift`, plus
-`TopicQuizPage.spec.jsx`, `AiTopicSuggestModal.spec.jsx` and the topic test in
+`TopicQuizPage.spec.jsx`, `TopicTaggingPage.spec.jsx`, `AiTopicSuggestModal.spec.jsx` and the topic test in
 `QuizSectionsEditor.spec.jsx`.
 
 ### The games leaderboard is weekly, per grade, and server-written (2026-08-20)
