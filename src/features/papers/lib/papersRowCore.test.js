@@ -9,7 +9,9 @@ import {
   READ_ONLY_LINE, firstOpenKey, minutesText, opensDirectly, paperLine, paperMinutes,
   paperRowName, rowIsOpen, showsPill,
 } from './papersRowCore.js'
-import { carryOnHref, carryOnLine, carryOnRun, modeFromSearch, toMillis } from './carryOnCore.js'
+import {
+  carryOnHref, carryOnLine, carryOnModeFromSearch, carryOnPaperHref, carryOnRun, modeFromSearch, toMillis,
+} from './carryOnCore.js'
 import { resolveExamSpec } from '../../../utils/paperExamSpec.js'
 
 let failures = 0
@@ -108,7 +110,9 @@ test('an exam under way is carried on at the next question, in exam mode', () =>
   assert.equal(run.paper.id, 'ss18')
   assert.equal(run.mode, 'exam')
   assert.equal(run.question, 3)
-  assert.equal(run.href, '/papers/ss18/quiz?mode=exam')
+  // Carry on opens the paper first (owner, 2026-12-20); the quiz link is kept for its quiz card.
+  assert.equal(run.href, '/papers/ss18?carryOn=exam')
+  assert.equal(run.quizHref, '/papers/ss18/quiz?mode=exam')
   assert.equal(carryOnLine(run), 'Exam · question 3 of 50')
 })
 
@@ -120,7 +124,8 @@ test('an exam whose clock ran out is not offered', () => {
 test('a practice run with answers and questions to go opens in practice mode', () => {
   const run = carryOnRun({ live: [{ paperId: 'm23', mode: 'practice', expiresAtMs: null, answers: { a: 0 }, score: { total: 60 } }] }, papers, NOW)
   assert.equal(run.mode, 'practice')
-  assert.equal(run.href, '/papers/m23/quiz?mode=practice')
+  assert.equal(run.href, '/papers/m23?carryOn=practice')
+  assert.equal(run.quizHref, '/papers/m23/quiz?mode=practice')
   assert.equal(carryOnLine(run), 'Practice · question 2 of 60')
 })
 
@@ -159,6 +164,18 @@ test('the quiz cover reads its mode from the link', () => {
   assert.equal(modeFromSearch(''), 'exam')
   assert.equal(modeFromSearch('?mode=nonsense'), 'exam')
   assert.equal(carryOnHref('p', 'weird'), '/papers/p/quiz?mode=exam')
+})
+
+test('Carry on opens the paper page, never the quiz, and the page reads the run back', () => {
+  assert.equal(carryOnPaperHref({ id: 'p' }, 'practice'), '/papers/p?carryOn=practice')
+  assert.equal(carryOnPaperHref({ id: 'p', slug: 'grade-7-maths-2016' }, 'exam'), '/papers/p/grade-7-maths-2016?carryOn=exam')
+  assert.equal(carryOnPaperHref({ id: 'p' }, 'weird'), '/papers/p?carryOn=exam')
+  assert.ok(!carryOnPaperHref({ id: 'p' }, 'exam').includes('/quiz'))
+  assert.equal(carryOnModeFromSearch('?carryOn=practice'), 'practice')
+  assert.equal(carryOnModeFromSearch(new URLSearchParams('carryOn=exam')), 'exam')
+  // Opened any other way: no run, so the paper page says Start quiz.
+  assert.equal(carryOnModeFromSearch(''), null)
+  assert.equal(carryOnModeFromSearch('?carryOn=nonsense'), null)
 })
 
 test('toMillis reads Timestamps, Dates, numbers and {seconds}', () => {

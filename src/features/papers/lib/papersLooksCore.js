@@ -19,7 +19,8 @@
  *
  * What a card says is the real record only:
  *   - Carry on, only for a run `carryOnRuns` (./carryOnCore.js) finds the
- *     learner can actually continue, opening the quiz in that run's mode;
+ *     learner can actually continue, opening the paper first, where its quiz
+ *     card leads back into the run (owner, 2026-12-20);
  *   - else their best finished score, with Try again;
  *   - else Not started, with Open, which opens the paper itself (not its
  *     quiz: the quiz starts from the paper's own quiz card, so a learner
