@@ -745,6 +745,10 @@ export default function App() {
             {/* Topic quizzes' list sits in the shell like the hub; the quiz
                 itself is a runner, so it stays outside with the others. */}
             <Route path="/topics"          element={<TopicQuizHubPage />} />
+            {/* My attempts (Z-Study, 2026-12-20): quiz results and timed
+                practice for the signed-in account, in the shell beside the
+                Papers tab it is reached from. */}
+            <Route path="/my-papers"       element={<ProtectedRoute><MyPapersHistory /></ProtectedRoute>} />
           </Route>
           <Route path="/papers/:paperId"   element={<PastPaperViewer />} />
           {/* SEO-friendly slug URL (/papers/:id/grade-7-mathematics-2023).
@@ -767,8 +771,6 @@ export default function App() {
           {/* Topic quiz — public like the paper quiz, practice only, the free
               set respected for learners without premium. */}
           <Route path="/topics/:grade/:subject/:topic" element={<TopicQuizPage />} />
-          {/* Audit A2 PR 4 — learner's history of past-paper runs. */}
-          <Route path="/my-papers"          element={<ProtectedRoute><MyPapersHistory /></ProtectedRoute>} />
           {/* Audit C5 — SEO blog. Public, indexable. */}
           <Route path="/blog"              element={<BlogIndex />} />
           <Route path="/blog/:slug"        element={<BlogPost />} />
