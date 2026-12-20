@@ -45,7 +45,7 @@ const DOCUMENTS = [
   { id: 'learner', label: 'One learner', hint: 'A report to send home to a parent' },
 ]
 
-export default function RegisterPrintView({ registerHook, register, uid, teacherName, policy }) {
+export default function RegisterPrintView({ registerHook, register, uid, teacherName, policy, fallbackSchoolName = '' }) {
   const { roster, daysWithRecords, termInfo, todayIso } = registerHook
   const toast = useToast()
 
@@ -95,7 +95,7 @@ export default function RegisterPrintView({ registerHook, register, uid, teacher
   }, [rangeMode, customFrom, customTo, months])
 
   const { model } = useRegisterExportModel({
-    registerHook, register, uid, teacherName, policy, range,
+    registerHook, register, uid, teacherName, policy, range, fallbackSchoolName,
   })
 
   const noData = model.days.length === 0

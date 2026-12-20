@@ -42,7 +42,7 @@ function persist(uid, selection) {
 }
 
 export default function ClassRegisterStudio() {
-  const { currentUser } = useAuth()
+  const { currentUser, userProfile } = useAuth()
   const uid = currentUser?.uid
   const [registers, setRegisters] = useState(null)
   const [school, setSchool] = useState(null)
@@ -101,7 +101,10 @@ export default function ClassRegisterStudio() {
     return [...years].sort((a, b) => a - b)
   }, [registers, selection])
 
-  const schoolName = school?.schoolName || register?.school || ''
+  // School profile first, then the class's own label, then the school on the
+  // teacher's account (users/{uid}.school, from sign-up) — the same field the
+  // Lesson Plan Studio prints. Shown only; nothing is written back.
+  const schoolName = school?.schoolName || register?.school || userProfile?.school || ''
   const selectCls = 'w-full rounded-radius-md border theme-border theme-card theme-text px-2.5 py-2 text-sm font-bold'
 
   return (
