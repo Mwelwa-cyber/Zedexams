@@ -180,7 +180,9 @@ describe('PastPapersHub list', () => {
     mockRecord.value = {
       submitted: [{ paperId: 'm25', score: { percent: 68 } }, { paperId: 'm25', score: { percent: 51 } }],
       live: [],
-      practice: [{ paperId: 'm23', lastQuestionN: 12, answered: { a: 0 } }],
+      // Eleven answered: carry on from question 12 (the list reads practice
+      // and exam the same way, as the question after those answered).
+      practice: [{ paperId: 'm23', lastQuestionN: 11, answered: Object.fromEntries(Array.from({ length: 11 }, (_, i) => [`q${i + 1}`, 0])) }],
     }
     mount()
     await screen.findByRole('heading', { name: '2025' })
