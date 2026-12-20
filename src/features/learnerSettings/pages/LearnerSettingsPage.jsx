@@ -46,6 +46,8 @@ import { useGoUp } from '../../../shared/hooks/useGoBack.js'
 import LearnerBackButton from '../../../shared/components/LearnerBackButton'
 import useLearnerBackground from '../../../shared/hooks/useLearnerBackground.js'
 import { backgroundName } from '../../../shared/utils/learnerBackground.js'
+import useLearnerMenuColour from '../../../shared/hooks/useLearnerMenuColour.js'
+import { menuColourName } from '../../../shared/utils/learnerMenuColour.js'
 
 const CHILDLINE = 'Childline Zambia · 116'
 
@@ -127,6 +129,7 @@ const SECTION_ANCHORS = {
 export default function LearnerSettingsPage() {
   const navigate = useNavigate()
   const [background] = useLearnerBackground()
+  const [menuColour] = useLearnerMenuColour()
   const goUp = useGoUp('/profile')
   const { userProfile, currentUser, updateProfileFields } = useAuth()
   const { theme, setThemeMode } = useTheme()
@@ -211,6 +214,10 @@ export default function LearnerSettingsPage() {
         <LinkRow
           icon="🖼️" title="Background" value={backgroundName(background)}
           onClick={() => navigate('/settings/background')}
+        />
+        <LinkRow
+          icon="🎨" title="Menu colour" value={menuColourName(menuColour)}
+          onClick={() => navigate('/settings/menu-colour')}
         />
       </div>
 

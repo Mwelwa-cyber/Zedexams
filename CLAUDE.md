@@ -1429,6 +1429,18 @@ Text straight on the page (`.zs-on-page`, `.lhx-set-head`, `.zs-bg-safe`) gets
 the page colour behind it so no line runs through a word. The choice is saved
 on the device (`zs:bg`), not on the account.
 
+**Z-Study menu colour (2026-12).** Settings > Menu colour
+(`/settings/menu-colour`, `learnerSettings/pages/MenuColourPage.jsx`) colours
+the learner's side menu on a computer: Light navy (the default, also for every
+learner who never picks), Soft orange, or White (the plain menu as it was).
+The owner picked the first two from the side menu mockup. The learner shell
+adds `zs-menu-<id>` to its `.lhx` root (`menuColourClass` in
+`shared/utils/learnerMenuColour.js`, `test:learner-menu-colour`); the rules in
+`shared/styles/zStudyChrome.css` apply from 1000px only, re-point the menu's
+`--lhx-*` tokens inside `.lhx-nav` and draw the current page as a solid orange
+pill with white words. The phone bottom bar is unchanged. Saved on the device
+(`zs:menu`), not on the account.
+
 **Z-Study My progress (2026-12).** `/progress` (`MyProgressPage`) is the
 Z-Study mockup's screen: three tiles (Overall, the same done-of-total figure
 Home's subject list states via `overallPercent`; Study streak with Best from
