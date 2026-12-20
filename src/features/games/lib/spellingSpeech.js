@@ -263,11 +263,18 @@ export function stopSpeech() {
 
 /**
  * A pre-generated file is keyed by its URL and NOT by rate, because the rate
- * does nothing to it: a static object plays at the speed it was voiced at,
- * and `playClip` never touches `playbackRate`. Keying it by rate is how the
- * ride ended up fetching the same file twice — once at 0.85 to present the
- * word and again at 0.75 to correct it.
+ * does nothing to it: a static object plays at the speed it was voiced at.
+ * Keying it by rate is how the ride ended up fetching the same file twice —
+ * once at 0.85 to present the word and again at 0.75 to correct it.
+ *
+ * The one thing that DOES slow a held clip is the learner's own "Slower"
+ * button (`speakWord(…, { slow: true })`): `playClip` then plays the SAME
+ * element at `SLOW_PLAYBACK`, so a slow listen costs no second download and
+ * no second cloud call. Every other play puts the speed back to 1.
  */
+export const SLOW_PLAYBACK = 0.7
+/** The device voice's rate for a slow listen (tier 3 has no element to slow). */
+export const SLOW_DEVICE_RATE = 0.55
 function fileKey(url) { return `file:${url}` }
 
 /** A synthesised clip IS rate-specific: Google honours the rate server-side. */
@@ -406,12 +413,15 @@ function whenBuffered(clip, maxMs = WARM_TIMEOUT_MS) {
 }
 
 /** Play a prepared clip. Resolves false when it could not, never throws. */
-async function playClip(clip) {
+async function playClip(clip, { slow = false } = {}) {
   if (!clip?.audio) return false
   try {
     silence()
     const audio = clip.audio
     try { audio.currentTime = 0 } catch { /* not seekable until metadata lands */ }
+    // Set on EVERY play: the element is held and reused, so a slow listen
+    // must not leave the next ordinary one slow.
+    try { audio.playbackRate = slow ? SLOW_PLAYBACK : 1 } catch { /* an element that cannot be slowed plays as voiced */ }
     currentAudio = audio
     await audio.play()
     return true
@@ -553,7 +563,7 @@ export async function preloadWords(items = [], { onProgress, concurrency = 3, li
  * or `stopSpeech` took over before the climb finished. Dictation uses the
  * false to show the word instead of leaving the learner with silence.
  */
-export async function speakWord(word, { audioUrl = '', rate = 0.85 } = {}) {
+export async function speakWord(word, { audioUrl = '', rate = 0.85, slow = false } = {}) {
   const text = String(word || '').trim()
   if (!text) return false
   const token = ++playToken
@@ -563,16 +573,18 @@ export async function speakWord(word, { audioUrl = '', rate = 0.85 } = {}) {
   const ready = await clipFor(text, { audioUrl, rate, cloud: false })
   if (token !== playToken) return undefined
   if (ready) {
-    if (await playClip(ready)) return true
+    if (await playClip(ready, { slow })) return true
     if (token !== playToken) return undefined
     drop(ready)
   }
 
-  // Tier 2 — the cloud voice, fetched ONCE and held for the session.
+  // Tier 2 — the cloud voice, fetched ONCE and held for the session. A slow
+  // listen asks for the SAME clip (same rate key) and slows the element, so
+  // "Slower" never spends a second of the learner's daily calls.
   const fetched = await clipFor(text, { rate, cloud: true })
   if (token !== playToken) return undefined
   if (fetched) {
-    if (await playClip(fetched)) return true
+    if (await playClip(fetched, { slow })) return true
     if (token !== playToken) return undefined
     drop(fetched)
   }
@@ -585,7 +597,7 @@ export async function speakWord(word, { audioUrl = '', rate = 0.85 } = {}) {
   // — signed out, quota spent, a refused origin — stops the repeat too.
   // A device with no speech engine (Android's WebView ships none) is silent
   // here either way; on the app the cloud voice is what must work.
-  return speakWithDevice(text, { rate })
+  return speakWithDevice(text, { rate: slow ? SLOW_DEVICE_RATE : rate })
 }
 
 /**

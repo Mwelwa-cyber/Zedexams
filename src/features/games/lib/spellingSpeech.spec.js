@@ -200,6 +200,31 @@ describe('spellingSpeech — warming the ladder before the word is asked for', (
     expect(tts.fetchSpeechUrl).not.toHaveBeenCalled()
   })
 
+  it('"Slower" slows the element it already holds, and the next ordinary play is back to normal', async () => {
+    const speech = await loadSpeech()
+    await speech.speakWord('NECESSARY', { audioUrl: FILE })
+    expect(audios).toHaveLength(1)
+    expect(audios[0].playbackRate).toBe(1)
+    await speech.speakWord('NECESSARY', { audioUrl: FILE, slow: true })
+    // The same element: a slow listen is not a second download.
+    expect(audios).toHaveLength(1)
+    expect(audios[0].plays).toBe(2)
+    expect(audios[0].playbackRate).toBe(speech.SLOW_PLAYBACK)
+    expect(speech.SLOW_PLAYBACK).toBeLessThan(1)
+    await speech.speakWord('NECESSARY', { audioUrl: FILE })
+    expect(audios[0].playbackRate).toBe(1)
+    // And none of the three spent a cloud call.
+    expect(tts.fetchSpeechUrl).not.toHaveBeenCalled()
+  })
+
+  it('a slow listen to a cloud word reuses the clip the first listen fetched', async () => {
+    const speech = await loadSpeech()
+    await speech.speakWord('rhythm')
+    const asked = tts.fetchSpeechUrl.mock.calls.length
+    await speech.speakWord('rhythm', { slow: true })
+    expect(tts.fetchSpeechUrl.mock.calls.length).toBe(asked)
+  })
+
   it('plays a warmed word from the element already holding it', async () => {
     const speech = await loadSpeech()
     await speech.warmWord('NECESSARY', { audioUrl: FILE })

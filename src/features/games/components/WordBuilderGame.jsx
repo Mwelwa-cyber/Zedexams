@@ -61,7 +61,7 @@ import { stageSummary, STAGE_WORDS } from '../lib/spellingStagesCore'
 import { playableWords, roundResult, wordQueue } from '../lib/wordBuilderCore'
 import { preloadWords, stopSpeech, warmWord } from '../lib/spellingSpeech'
 import SpellingStageMap, { StageIntroSheet, stageMinutes } from './SpellingStageMap'
-import SpellingRound from './SpellingRound'
+import SpellingRound, { POINTS_PER_WORD } from './SpellingRound'
 import SpellingResults from './SpellingResults'
 import TrickyWordsPanel from './TrickyWordsPanel'
 
@@ -378,7 +378,7 @@ export default function WordBuilderGame({ game }) {
     // stage is one round, exactly as every other game reports one.
     finish(roundResult({
       game,
-      score: summary.firstTryCorrect * 20,
+      score: summary.firstTryCorrect * POINTS_PER_WORD,
       solved: outcome.solved,
       misses: outcome.missedWords.length,
       peakCombo: outcome.bestStreak,
