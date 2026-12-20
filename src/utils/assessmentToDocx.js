@@ -1170,15 +1170,21 @@ function headerParagraphs(b, logoRun = null) {
   if (logoRun) {
     out.push(centeredPara([logoRun], { spacing: { after: 40 } }))
   }
-  out.push(centeredPara(runText((b.schoolName || 'YOUR SCHOOL NAME').toUpperCase(), { bold: true, size: 32 }), { spacing: { after: 40 } }))
+  // The band must not make the header taller than it was before it had a fill,
+  // or the body reflows and a question can move to the next page (vr-006 did).
+  // Its 3pt top margin is paid for by 1pt less under the school name and no
+  // spacing after the last line (2pt), so the header is exactly as tall.
+  const last = b.paperName ? 'paper' : b.subject ? 'subject' : 'title'
+  const after = (key) => (key === last ? 0 : 40)
+  out.push(centeredPara(runText((b.schoolName || 'YOUR SCHOOL NAME').toUpperCase(), { bold: true, size: 32 }), { spacing: { after: 20 } }))
   // School identity lines from Teacher Settings → My School (all optional).
   const addressLine = [b.address, b.emisNumber ? `EMIS: ${b.emisNumber}` : '']
     .filter(Boolean).join(' · ')
   if (addressLine) out.push(centeredPara(runText(addressLine, { size: 18 }), { spacing: { after: 30 } }))
   if (b.motto) out.push(centeredPara(runText(`“${b.motto}”`, { italics: true, size: 18 }), { spacing: { after: 40 } }))
-  out.push(centeredPara(runText(b.title, { bold: true, size: 22 }), { spacing: { after: 40 } }))
-  if (b.subject) out.push(centeredPara(runText(b.subject, { bold: true, size: 24 }), { spacing: { after: 40 } }))
-  if (b.paperName) out.push(centeredPara(runText(b.paperName, { bold: true, size: 22 }), { spacing: { after: 40 } }))
+  out.push(centeredPara(runText(b.title, { bold: true, size: 22 }), { spacing: { after: after('title') } }))
+  if (b.subject) out.push(centeredPara(runText(b.subject, { bold: true, size: 24 }), { spacing: { after: after('subject') } }))
+  if (b.paperName) out.push(centeredPara(runText(b.paperName, { bold: true, size: 22 }), { spacing: { after: after('paper') } }))
   const band = new Table({
     width: { size: 100, type: WidthType.PERCENTAGE },
     columnWidths: [TabStopPosition.MAX],
@@ -1187,9 +1193,9 @@ function headerParagraphs(b, logoRun = null) {
         width: { size: TabStopPosition.MAX, type: WidthType.DXA },
         borders: NO_BORDER,
         shading: { fill: HEADER_BAND_FILL, color: 'auto' },
-        // Twentieths of a point: 5pt above, 2pt below (the last line already
-        // carries 2pt after it), 8pt either side.
-        margins: { top: 100, bottom: 40, left: 160, right: 160 },
+        // Twentieths of a point: 3pt above the school name, 8pt either side,
+        // nothing below (see the height note above).
+        margins: { top: 60, bottom: 0, left: 160, right: 160 },
         children: out,
       })],
     })],
