@@ -8,7 +8,6 @@ import {
   TEACHER_LANGUAGES,
   SCHEME_TERMS,
 } from '../../../utils/teacherTools'
-import { downloadSchemeOfWorkDocx } from '../../../engines/export-engine/schemeOfWorkToDocx'
 import { downloadSchemeOfWorkPdf } from '../../../engines/export-engine/schemeOfWorkToPdf'
 import { buildDownloadName } from '../../../utils/downloadFilename'
 import SchemeOfWorkView from '../components/SchemeOfWorkView'
@@ -560,6 +559,12 @@ export default function SchemeOfWorkGenerator() {
       term: form.term,
     })
     try {
+      // Loaded on the click, not with the page: the Word runtime (docx-vendor,
+      // ~240 kB and not in the offline precache) used to be downloaded before
+      // the studio could paint at all. The PDF exporter stays a static import
+      // on purpose — its print fallback opens a window, which a browser only
+      // allows straight from the click, before any await.
+      const { downloadSchemeOfWorkDocx } = await import('../../../engines/export-engine/schemeOfWorkToDocx')
       await downloadSchemeOfWorkDocx(scheme, name, { attribution: isFreePlanTeacher({ userProfile, isAdmin }) })
     } catch (err) {
       console.error('[SchemeOfWorkGenerator] docx export failed', err)

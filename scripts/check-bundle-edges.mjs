@@ -66,6 +66,14 @@ const LIGHT_PAGES = {
   LockedStudio: 'the free-plan paywall sample: renders a specimen document behind a locked studio',
   index: 'the entry chunk: every visitor downloads it, including on the marketing page',
   TeachersLanding: 'the /teachers marketing page: top-of-funnel, signed-out, and it renders a flashcards specimen',
+  // The three below were measured on the slow-studio report (2026-12-20): the
+  // Word runtime came along with both studios statically, ahead of their first
+  // paint, though it is only needed when Download Word is pressed — and it is
+  // kept out of the offline precache, so the first open after each release
+  // fetched it from the network before anything appeared.
+  TeacherLayout: 'the teacher shell: every teacher page waits on it before showing the sidebar',
+  RecordOfWorkStudio: 'the Record of Work studio: opens empty and only exports to Word on request',
+  SchemeOfWorkGenerator: 'the Scheme of Work studio: opens on its form and only exports to Word on request',
 };
 
 /**

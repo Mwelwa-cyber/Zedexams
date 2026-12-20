@@ -106,6 +106,63 @@ describe('useSessionRestoration', () => {
     vi.useRealTimers()
   })
 
+  it('gives the session-restoring stage the longer window before the recovery card', () => {
+    vi.useFakeTimers()
+    const { result } = renderHook(() =>
+      useSessionRestoration({ currentUser: null, userProfile: null, retry: vi.fn() }),
+    )
+    expect(result.current.stage).toBe('restoring-auth')
+    // Ten seconds of Firebase re-verifying a stored session is normal on a
+    // slow link: no "taking longer than expected" card yet.
+    act(() => { vi.advanceTimersByTime(10_000) })
+    expect(result.current.stage).toBe('restoring-auth')
+    act(() => { vi.advanceTimersByTime(10_000) })
+    expect(result.current.stage).toBe('timeout')
+    vi.useRealTimers()
+  })
+
+  it('keeps the 10-second window for the profile and dashboard stages', () => {
+    vi.useFakeTimers()
+    const { result } = renderHook(() =>
+      useSessionRestoration({ currentUser: USER, userProfile: null, retry: vi.fn() }),
+    )
+    act(() => { vi.advanceTimersByTime(9_999) })
+    expect(result.current.stage).toBe('loading-profile')
+    act(() => { vi.advanceTimersByTime(1) })
+    expect(result.current.stage).toBe('timeout')
+    vi.useRealTimers()
+  })
+
+  it('turns on the calm still-working note before any recovery card, and resets it on progress', () => {
+    vi.useFakeTimers()
+    const { result, rerender } = renderHook(
+      ({ user }) => useSessionRestoration({ currentUser: user, userProfile: null, retry: vi.fn() }),
+      { initialProps: { user: null } },
+    )
+    expect(result.current.slow).toBe(false)
+    act(() => { vi.advanceTimersByTime(6_000) })
+    expect(result.current.slow).toBe(true)
+    expect(result.current.stage).toBe('restoring-auth')
+    // The session resolved: a new stage starts with a fresh clock.
+    rerender({ user: USER })
+    expect(result.current.stage).toBe('loading-profile')
+    expect(result.current.slow).toBe(false)
+    act(() => { vi.advanceTimersByTime(6_000) })
+    expect(result.current.slow).toBe(true)
+    vi.useRealTimers()
+  })
+
+  it('does not report slow once the stage is terminal', () => {
+    vi.useFakeTimers()
+    const { result } = renderHook(() =>
+      useSessionRestoration({ currentUser: USER, userProfile: null, retry: vi.fn() }),
+    )
+    act(() => { vi.advanceTimersByTime(10_000) })
+    expect(result.current.stage).toBe('timeout')
+    expect(result.current.slow).toBe(false)
+    vi.useRealTimers()
+  })
+
   it('runs the retry callback and toggles the retrying flag', async () => {
     let resolveRetry
     const retry = vi.fn(() => new Promise((r) => { resolveRetry = r }))

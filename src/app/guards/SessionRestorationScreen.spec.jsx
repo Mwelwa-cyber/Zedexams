@@ -1,6 +1,6 @@
 import { describe, it, expect, vi } from 'vitest'
 import { render, screen, fireEvent } from '@testing-library/react'
-import SessionRestorationScreen, { STAGE_COPY } from './SessionRestorationScreen.jsx'
+import SessionRestorationScreen, { STAGE_COPY, SLOW_SUBTITLE } from './SessionRestorationScreen.jsx'
 
 describe('SessionRestorationScreen', () => {
   it('shows the restoring-auth copy on the initial auth-restoration state', () => {
@@ -52,6 +52,21 @@ describe('SessionRestorationScreen', () => {
     const loader = container.querySelector('.zsr__loader')
     expect(loader).toHaveAttribute('aria-hidden', 'true')
     expect(container.querySelector('.zsr__badge')).toHaveAttribute('alt', '')
+  })
+
+  it('says calmly that it is still working when a working stage runs long, with no buttons', () => {
+    render(<SessionRestorationScreen stage="restoring-auth" slow onRetry={() => {}} onReturnToSignIn={() => {}} />)
+    expect(screen.getByText(STAGE_COPY['restoring-auth'].title)).toBeInTheDocument()
+    expect(screen.getByText(SLOW_SUBTITLE)).toBeInTheDocument()
+    expect(screen.queryByText(STAGE_COPY['restoring-auth'].subtitle)).toBeNull()
+    expect(screen.queryByRole('button')).toBeNull()
+    expect(screen.queryByRole('alert')).toBeNull()
+  })
+
+  it('ignores slow on a terminal stage — the recovery card speaks there', () => {
+    render(<SessionRestorationScreen stage="timeout" slow onRetry={() => {}} onReturnToSignIn={() => {}} />)
+    expect(screen.queryByText(SLOW_SUBTITLE)).toBeNull()
+    expect(screen.getByRole('button', { name: /try again/i })).toBeInTheDocument()
   })
 
   it('surfaces the offline recovery card and uses an alert region', () => {
