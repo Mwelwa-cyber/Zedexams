@@ -408,7 +408,7 @@ export default function QuizList() {
   return (
     <div className="force-light-theme min-h-screen overflow-x-hidden bg-[linear-gradient(180deg,#fcf7f3_0%,#f8fafc_38%,#ffffff_100%)] text-slate-900">
       <GameStickerStyles />
-      <SeoHelmet title="Quizzes" path="/quizzes" noIndex />
+      <SeoHelmet title="Quizzes" path="/quizzes/all" noIndex />
       {/* Audit A8 PR 3 — first-session tour. Self-suppresses via
           localStorage; safe to render unconditionally. */}
       <QuizzesHubTour />

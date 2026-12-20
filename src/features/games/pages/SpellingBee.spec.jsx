@@ -36,7 +36,9 @@ vi.mock('../services/spellingBeeService', () => ({
   loadBeeHome: () => Promise.resolve(svc.home),
   findBeeFriend: (code) => Promise.resolve(svc.friend ?? { found: false, reason: 'not_found', code }),
   sendBeeChallenge: (target) => { svc.sent.push(target); return Promise.resolve({ challenge: { id: 'new1' } }) },
-  loadBeeChallenge: () => Promise.resolve({ challenge: svc.challenge }),
+  loadBeeChallenge: () => (svc.getError
+    ? Promise.reject(Object.assign(new Error('refused'), { reason: svc.getError }))
+    : Promise.resolve({ challenge: svc.challenge })),
   submitBeeRound: (id, answers) => { svc.submitted = { id, answers }; return Promise.resolve({ challenge: svc.challenge }) },
   declineBeeChallenge: (id) => { svc.declined = id; return Promise.resolve({ challenge: { ...svc.challenge, state: 'closed' } }) },
 }))
@@ -75,6 +77,7 @@ beforeEach(() => {
   svc.sent = []
   svc.submitted = null
   svc.declined = null
+  svc.getError = null
   localStorage.clear()
 })
 
@@ -160,6 +163,20 @@ describe('Spelling Bee round', () => {
     expect(screen.getByText(/Not quite/)).toBeTruthy()
     await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Send my round' })) })
     await waitFor(() => expect(svc.submitted).toEqual({ id: 'c1', answers: ['library', 'seperate'] }))
+  })
+
+  it('a reload after the last word sends the saved round instead of waiting for ever', async () => {
+    svc.challenge = { ...BASE, words: WORDS }
+    localStorage.setItem('zedexams:spelling-bee:c1', JSON.stringify({ answers: ['library', 'seperate'] }))
+    mount('/games/bee/c1/play')
+    await waitFor(() => expect(svc.submitted).toEqual({ id: 'c1', answers: ['library', 'seperate'] }))
+  })
+
+  it('a guardian switch turned off after the challenge arrived stops the round', async () => {
+    svc.getError = 'guardian_off'
+    mount('/games/bee/c1/play')
+    expect(await screen.findByText(/A parent or guardian can switch them on/)).toBeTruthy()
+    expect(svc.submitted).toBe(null)
   })
 
   it('caps typing at the word length and Rub out takes a letter back', async () => {

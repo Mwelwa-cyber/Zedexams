@@ -18,6 +18,13 @@
  * The chapter, the stage order (shortest first) and each `tip` were written
  * for the game; they are not from the papers.
  *
+ * `says` is the proof line the game shows after an answer: the words from the
+ * text that show the right answer, copied exactly (one line, or two when the
+ * answer needs both). They were chosen for the game, not set by the paper.
+ * `null` marks a question the text does not answer, one that asks what the
+ * learner already knows (which disease smoking causes, what fruit gives us);
+ * the game says so instead of pointing at a line that is not there.
+ *
  * Validated by scripts/test-story-trail.mjs.
  */
 
@@ -39,11 +46,11 @@ export const STORY_TRAIL_STAGES = [
       "In a colony, there are three types of bees: the workers are female bees who do not lay eggs; the males who are called “__drones__”, and one egg-laying female, the mother of the colony, who is called the “queen”. The queen lays the eggs but she cannot care for them.",
     ],
     questions: [
-      { n: 56, question: "Bees live in a …", options: ["tree.", "colony.", "hole.", "branch."], answer: 1 },
-      { n: 57, question: "When the colony becomes crowded, the queen leaves …", options: ["alone.", "with some worker bees.", "with one worker bee.", "with all worker bees."], answer: 1 },
-      { n: 58, question: "Who finds the new hive?", options: ["A swarm of bees", "A group of bees", "Scout workers", "The queen bee"], answer: 2 },
-      { n: 59, question: "How many types of bees are there in a colony?", options: ["One", "Two", "Three", "Four"], answer: 2 },
-      { n: 60, question: "What is the synonym of the word __collects__ in the passage?", options: ["Keep", "Save", "Gather", "Scatter"], answer: 2 },
+      { n: 56, question: "Bees live in a …", options: ["tree.", "colony.", "hole.", "branch."], answer: 1, says: "Bees live in colonies, usually in a hole in a tree or a box." },
+      { n: 57, question: "When the colony becomes crowded, the queen leaves …", options: ["alone.", "with some worker bees.", "with one worker bee.", "with all worker bees."], answer: 1, says: "the queen bee and some worker bees leave together to form a new colony." },
+      { n: 58, question: "Who finds the new hive?", options: ["A swarm of bees", "A group of bees", "Scout workers", "The queen bee"], answer: 2, says: "‘Scout’ workers then set out to find a new hive." },
+      { n: 59, question: "How many types of bees are there in a colony?", options: ["One", "Two", "Three", "Four"], answer: 2, says: "In a colony, there are three types of bees" },
+      { n: 60, question: "What is the synonym of the word __collects__ in the passage?", options: ["Keep", "Save", "Gather", "Scatter"], answer: 2, says: "The swarm of bees flies around, then collects in a group on a branch of a tree." },
     ],
   },
   {
@@ -58,11 +65,11 @@ export const STORY_TRAIL_STAGES = [
       "Kasanka is also known for its huge colony of migratory straw-coloured fruit bats which can be seen most spectacularly in November and December. At dusk, an estimated one million bats fly off in search of food. They are so many that, for about 20 minutes, the sky is literally darkened by bats.",
     ],
     questions: [
-      { n: 46, question: "Which national Park is on the south-eastern fringe of the Lake Bangweulu?", options: ["Serenje", "Bangweulu", "Kasanka", "Sitatunga"], answer: 2 },
-      { n: 47, question: "The bats seen in the park …", options: ["live there permanently.", "are migratory birds.", "visit the park every night.", "can only be seen during day time."], answer: 1 },
-      { n: 48, question: "According to the story, Sitatunga is …", options: ["a national park.", "a bat.", "an antelope.", "a viewing site."], answer: 2 },
-      { n: 49, question: "The word __constructed__ in Paragraph 1 of the story means …", options: ["painted.", "mended.", "removed.", "built."], answer: 3 },
-      { n: 50, question: "What is the distance of Kansaka National Park from Serenje?", options: ["1km", "39km", "390km", "10km"], answer: 1 },
+      { n: 46, question: "Which national Park is on the south-eastern fringe of the Lake Bangweulu?", options: ["Serenje", "Bangweulu", "Kasanka", "Sitatunga"], answer: 2, says: "This park is situated on the south-eastern fringe of the Lake Bangweulu basin." },
+      { n: 47, question: "The bats seen in the park …", options: ["live there permanently.", "are migratory birds.", "visit the park every night.", "can only be seen during day time."], answer: 1, says: "Kasanka is also known for its huge colony of migratory straw-coloured fruit bats which can be seen most spectacularly in November and December." },
+      { n: 48, question: "According to the story, Sitatunga is …", options: ["a national park.", "a bat.", "an antelope.", "a viewing site."], answer: 2, says: "The Sitatunga is a reddish brown, unusual antelope with special hooves" },
+      { n: 49, question: "The word __constructed__ in Paragraph 1 of the story means …", options: ["painted.", "mended.", "removed.", "built."], answer: 3, says: "Within the park a special Sitatunga viewing site has been constructed high up in the branches of a tree." },
+      { n: 50, question: "What is the distance of Kansaka National Park from Serenje?", options: ["1km", "39km", "390km", "10km"], answer: 1, says: "Kansaka National Park is situated about 39km fro Serenje." },
     ],
   },
   {
@@ -76,11 +83,11 @@ export const STORY_TRAIL_STAGES = [
       "The teacher came in and asked him what was wrong. He could not tell him because he was feeling dizzy and was panting. The teacher took Sipho to the clinic. At the clinic the nurse __examined__ him and told the teacher that he had smoked dagga. The following day, he felt better. He told himself never to smoke tobacco nor dagga because it made him feel sick.",
     ],
     questions: [
-      { n: 56, question: "Which of the following diseases can one get by smoking cigarettes?", options: ["Asthma", "Bronchitis", "Lung cancer", "Tuberculosis"], answer: 2 },
-      { n: 57, question: "Sipho was taken to the clinic by his ...", options: ["father.", "friend.", "sister.", "teacher."], answer: 3 },
-      { n: 58, question: "The nurse examined Sipho. According to this passage, what does the word **examined** mean?", options: ["Checking a person's body to find out what is wrong.", "Giving a person a test to find out if he or she has learnt something.", "Giving a person bed rest so that he or she can recover.", "Giving a person some drugs so that he or she is treated."], answer: 0 },
-      { n: 59, question: "After smoking, Sipho ...", options: ["went to the clinic to get examined.", "started writing the work the teacher gave them.", "started running around and shouting at other learners.", "went home to sleep because he felt dizzy."], answer: 2 },
-      { n: 60, question: "What lesson can we learn from Sipho's behaviour after smoking dagga?", options: ["Smoking makes you know more about yourself.", "Smoking has negative effects on an individual.", "Smoking dagga makes you feel great about yourself.", "Avoid peer pressure as it leads to bad behaviour"], answer: 1 },
+      { n: 56, question: "Which of the following diseases can one get by smoking cigarettes?", options: ["Asthma", "Bronchitis", "Lung cancer", "Tuberculosis"], answer: 2, says: null },
+      { n: 57, question: "Sipho was taken to the clinic by his ...", options: ["father.", "friend.", "sister.", "teacher."], answer: 3, says: "The teacher took Sipho to the clinic." },
+      { n: 58, question: "The nurse examined Sipho. According to this passage, what does the word **examined** mean?", options: ["Checking a person's body to find out what is wrong.", "Giving a person a test to find out if he or she has learnt something.", "Giving a person bed rest so that he or she can recover.", "Giving a person some drugs so that he or she is treated."], answer: 0, says: "At the clinic the nurse examined him and told the teacher that he had smoked dagga." },
+      { n: 59, question: "After smoking, Sipho ...", options: ["went to the clinic to get examined.", "started writing the work the teacher gave them.", "started running around and shouting at other learners.", "went home to sleep because he felt dizzy."], answer: 2, says: "After a few minutes, Sipho started running around the school shouting and chasing other learners." },
+      { n: 60, question: "What lesson can we learn from Sipho's behaviour after smoking dagga?", options: ["Smoking makes you know more about yourself.", "Smoking has negative effects on an individual.", "Smoking dagga makes you feel great about yourself.", "Avoid peer pressure as it leads to bad behaviour"], answer: 1, says: "He told himself never to smoke tobacco nor dagga because it made him feel sick." },
     ],
   },
   {
@@ -94,11 +101,11 @@ export const STORY_TRAIL_STAGES = [
       "The crocodile's jaw is covered with thousands of sense orgens. Each of the nerve endings comes out of a hole in the skull. This arrangement protects the nerve fibres in the jaw while providing sensitivity that in some spots is greater than instruments could measure. As a result, the crocodile can distinguish between food and debris in its mouth. That is also how a mother crocodile can carry her __hatchlings__ in her mouth without accidentally crushing them. The crocodile's jaw is a surprising combination of power and sensitivity.",
     ],
     questions: [
-      { n: 51, question: "According to the passage, the word **hatchlings** means young animals that have recently emerged from the …", options: ["womb.", "water.", "leaves.", "eggs."], answer: 3 },
-      { n: 52, question: "The crocodile's jaw has a high sense of …", options: ["touch.", "taste.", "smell.", "sight."], answer: 0 },
-      { n: 53, question: "To which group of animals does the crocodile belong?", options: ["Amphibians", "Fish", "Mammals", "Reptiles"], answer: 3 },
-      { n: 54, question: "The text is about the crocodile's …", options: ["jaw.", "mouth.", "power.", "teeth."], answer: 0 },
-      { n: 55, question: "The prefix **semi** in the word ‘semiaquatic’ means …", options: ["whole.", "two.", "one.", "half."], answer: 3 },
+      { n: 51, question: "According to the passage, the word **hatchlings** means young animals that have recently emerged from the …", options: ["womb.", "water.", "leaves.", "eggs."], answer: 3, says: "That is also how a mother crocodile can carry her hatchlings in her mouth without accidentally crushing them." },
+      { n: 52, question: "The crocodile's jaw has a high sense of …", options: ["touch.", "taste.", "smell.", "sight."], answer: 0, says: "Yet, the crocodile's jaw is also incredibly sensitive to touch even more sensitive than the human fingertip." },
+      { n: 53, question: "To which group of animals does the crocodile belong?", options: ["Amphibians", "Fish", "Mammals", "Reptiles"], answer: 3, says: "Crocodiles are large semiaquatic reptiles" },
+      { n: 54, question: "The text is about the crocodile's …", options: ["jaw.", "mouth.", "power.", "teeth."], answer: 0, says: "The crocodile's jaw is a surprising combination of power and sensitivity." },
+      { n: 55, question: "The prefix **semi** in the word ‘semiaquatic’ means …", options: ["whole.", "two.", "one.", "half."], answer: 3, says: null },
     ],
   },
   {
@@ -113,11 +120,11 @@ export const STORY_TRAIL_STAGES = [
       "Before the invention of paper, ancient people used many different surfaces for writing. They wrote on clay, wood, stone and metal. More than 4,500 years ago, the ancient Egyptians made a paper like material from a plant called papyrus. This material is used to make soft reed mats in Zambia today. Papyrus reeds were cut into flat slices, layered, soaked in water and later pressed into sheets. The English word ‘paper’, comes from the word ‘papyrus’.",
     ],
     questions: [
-      { n: 51, question: "This passage is mainly about ...", options: ["sheets of fibre.", "printing press.", "papyrus reeds.", "invention of paper."], answer: 3 },
-      { n: 52, question: "Paper was invented by the ...", options: ["Chinese.", "Egyptians.", "English.", "French."], answer: 0 },
-      { n: 53, question: "The machine that could make paper in a roll was discovered by ...", options: ["a Chinese scientist named Nicholas Robert.", "a French man named Nicholas Robert.", "ancient people of Egyptian origin.", "an Egyptian man named Nicholas Robert."], answer: 1 },
-      { n: 54, question: "The word **ancient** in the passage means ...", options: ["civilisation.", "latest.", "new.", "old."], answer: 3 },
-      { n: 55, question: "Find the word in Paragraph 2 which has the __same meaning__ as the word **need**.", options: ["demand", "increased", "invented", "made"], answer: 0 },
+      { n: 51, question: "This passage is mainly about ...", options: ["sheets of fibre.", "printing press.", "papyrus reeds.", "invention of paper."], answer: 3, says: "The ancient Chinese invented paper about 2,000 years ago." },
+      { n: 52, question: "Paper was invented by the ...", options: ["Chinese.", "Egyptians.", "English.", "French."], answer: 0, says: "The ancient Chinese invented paper about 2,000 years ago." },
+      { n: 53, question: "The machine that could make paper in a roll was discovered by ...", options: ["a Chinese scientist named Nicholas Robert.", "a French man named Nicholas Robert.", "ancient people of Egyptian origin.", "an Egyptian man named Nicholas Robert."], answer: 1, says: "That is when a Frenchman named Nicholas Robert invented a paper-making machine that could make paper in continuous rolls." },
+      { n: 54, question: "The word **ancient** in the passage means ...", options: ["civilisation.", "latest.", "new.", "old."], answer: 3, says: "The ancient Chinese invented paper about 2,000 years ago." },
+      { n: 55, question: "Find the word in Paragraph 2 which has the __same meaning__ as the word **need**.", options: ["demand", "increased", "invented", "made"], answer: 0, says: "The invention of the printing press in the 1400s made books popular, and the demand for paper increased." },
     ],
   },
   {
@@ -134,11 +141,11 @@ export const STORY_TRAIL_STAGES = [
       "Caterpillars are of different types. People should therefore learn to like and preserve moths as they are a source of food.",
     ],
     questions: [
-      { n: 56, question: "When people light their rooms at night, moths ...", options: ["are killed by the cold.", "become a nuisance.", "knock off their roofs.", "light candles and lamps."], answer: 1 },
-      { n: 57, question: "Why are moths not liked by most people? They look ...", options: ["beautiful.", "colourful.", "powderly.", "ugly."], answer: 3 },
-      { n: 58, question: "From the passage, we can tell that caterpillars are a source of ... food.", options: ["body building", "energy giving", "mineral rich", "vitamin"], answer: 0 },
-      { n: 59, question: "The word '**nuisance**' in the passage has the same meaning as ...", options: ["annoying.", "colourful.", "dangerous.", "joyful."], answer: 0 },
-      { n: 60, question: "“People who keep chickens invite __them__ in to feed on the moths”. In this sentence, the word '**them**' refers to ...", options: ["caterpillars.", "chickens.", "moths.", "people."], answer: 1 },
+      { n: 56, question: "When people light their rooms at night, moths ...", options: ["are killed by the cold.", "become a nuisance.", "knock off their roofs.", "light candles and lamps."], answer: 1, says: "When people light their rooms up at night, moths become a great nuisance as they happily swarm around the roof." },
+      { n: 57, question: "Why are moths not liked by most people? They look ...", options: ["beautiful.", "colourful.", "powderly.", "ugly."], answer: 3, says: "Moths are not liked by many people because they look ugly." },
+      { n: 58, question: "From the passage, we can tell that caterpillars are a source of ... food.", options: ["body building", "energy giving", "mineral rich", "vitamin"], answer: 0, says: "Caterpillars are a protein-giving food and are widely eaten in many parts of Zambia." },
+      { n: 59, question: "The word '**nuisance**' in the passage has the same meaning as ...", options: ["annoying.", "colourful.", "dangerous.", "joyful."], answer: 0, says: "When people light their rooms up at night, moths become a great nuisance as they happily swarm around the roof." },
+      { n: 60, question: "“People who keep chickens invite __them__ in to feed on the moths”. In this sentence, the word '**them**' refers to ...", options: ["caterpillars.", "chickens.", "moths.", "people."], answer: 1, says: "People who keep chickens invite them in to feed on the moths." },
     ],
   },
   {
@@ -155,11 +162,11 @@ export const STORY_TRAIL_STAGES = [
       "Finally, when the larva has done all of its forming the adult butterfly emerges.",
     ],
     questions: [
-      { n: 56, question: "What food does the larva eat?", options: ["Flower", "Leaves", "Roots", "Stem"], answer: 1 },
-      { n: 57, question: "The word **emerge** in the passage means ...", options: ["go in.", "come together.", "come out.", "change colour."], answer: 2 },
-      { n: 58, question: "What is the first stage in the life cycle of a butterfly?", options: ["Adult", "Egg", "Larva", "Pupa"], answer: 1 },
-      { n: 59, question: "A butterfly is an insect because it ...", options: ["has wings.", "has six legs.", "grows in four stages.", "feeds on leaves"], answer: 1 },
-      { n: 60, question: "According to the passage, the stubby caterpillar is the ... stage of a butterfly.", options: ["first", "fourth", "second", "third"], answer: 2 },
+      { n: 56, question: "What food does the larva eat?", options: ["Flower", "Leaves", "Roots", "Stem"], answer: 1, says: "When the larva emerges, it starts its life by eating the leaf it was born onto." },
+      { n: 57, question: "The word **emerge** in the passage means ...", options: ["go in.", "come together.", "come out.", "change colour."], answer: 2, says: "When one of these eggs hatches, a larva emerges." },
+      { n: 58, question: "What is the first stage in the life cycle of a butterfly?", options: ["Adult", "Egg", "Larva", "Pupa"], answer: 1, says: "The cycle begins when an adult butterfly lays a handful of tiny round eggs onto a leaf." },
+      { n: 59, question: "A butterfly is an insect because it ...", options: ["has wings.", "has six legs.", "grows in four stages.", "feeds on leaves"], answer: 1, says: null },
+      { n: 60, question: "According to the passage, the stubby caterpillar is the ... stage of a butterfly.", options: ["first", "fourth", "second", "third"], answer: 2, says: "When one of these eggs hatches, a larva emerges." },
     ],
   },
   {
@@ -174,11 +181,11 @@ export const STORY_TRAIL_STAGES = [
       "Physical changes in boys are different from those in girls. In general, girls experience rapid physical growth and often grow taller than boys of the same age. Their hips widen, pubic hair appears, their breasts begin to develop and their menstrual periods start. In boys, sex organs, pubic hair and beards grow. They also begin to have big appetites and their voices deepen. With all these developments, it is therefore important to be prepared mentally for such changes.",
     ],
     questions: [
-      { n: 51, question: "Who are the best people to teach children about changes that occur at puberty?", options: ["Teachers", "Parents", "Nurses", "Friends"], answer: 1 },
-      { n: 52, question: "What would be the best title for this passage?", options: ["Girls and Boys", "Physical changes", "Puberty", "Risky behaviour"], answer: 2 },
-      { n: 53, question: "According to the passage, physical changes at puberty occur at ... in boys and girls.", options: ["different ages", "the same ages", "the age of 9 years", "the age of 14 years"], answer: 0 },
-      { n: 54, question: "According to the passage, which of the following physical changes is common in both girls and boys?", options: ["Breasts begin to develop.", "Menstrual periods start.", "Pubic hair appears.", "The voice deepens."], answer: 2 },
-      { n: 55, question: "The word '**peers**' in the passage means ...", options: ["children.", "friends.", "parents.", "people."], answer: 1 },
+      { n: 51, question: "Who are the best people to teach children about changes that occur at puberty?", options: ["Teachers", "Parents", "Nurses", "Friends"], answer: 1, says: null },
+      { n: 52, question: "What would be the best title for this passage?", options: ["Girls and Boys", "Physical changes", "Puberty", "Risky behaviour"], answer: 2, says: "There are several physical changes that take place in boys and girls during puberty." },
+      { n: 53, question: "According to the passage, physical changes at puberty occur at ... in boys and girls.", options: ["different ages", "the same ages", "the age of 9 years", "the age of 14 years"], answer: 0, says: "These changes differ from child to child. Some experience these changes as early as 9 years old, while in others, these may delay up to the age of 14." },
+      { n: 54, question: "According to the passage, which of the following physical changes is common in both girls and boys?", options: ["Breasts begin to develop.", "Menstrual periods start.", "Pubic hair appears.", "The voice deepens."], answer: 2, says: ["Their hips widen, pubic hair appears, their breasts begin to develop and their menstrual periods start.", "In boys, sex organs, pubic hair and beards grow."] },
+      { n: 55, question: "The word '**peers**' in the passage means ...", options: ["children.", "friends.", "parents.", "people."], answer: 1, says: "Children often learn about the changes at puberty and sex from their peers." },
     ],
   },
   {
@@ -193,11 +200,11 @@ export const STORY_TRAIL_STAGES = [
       "Three days later, one of Chipo's brothers, who loved her so much reported the case to the local chief. The chief was furious and ordered the arrest of Mr Chaipa and Chipo's husband. This is how Chipo's marriage ended and she went back to school. Today, she is a doctor and a living example of survivors of early marriages.",
     ],
     questions: [
-      { n: 51, question: "Why did Chipo refuse to be married off? Because she ...", options: ["hated marriage.", "liked school.", "was a doctor.", "was intelligent."], answer: 1 },
-      { n: 52, question: "How long did Chipo stay in the forced marriage?", options: ["Eight days", "Fifteen years", "Four years", "Three days"], answer: 3 },
-      { n: 53, question: "Mr Chaipa's type of marriage is ...", options: ["polygamy.", "polyandry.", "monogamy.", "homosexual."], answer: 0 },
-      { n: 54, question: "According to the text, early marriages are ... in Zambia.", options: ["allowed", "dangerous", "normal", "prohibited"], answer: 3 },
-      { n: 55, question: "As used in the passage, the word **furious** means that the chief was ...", options: ["annoyed.", "anxious.", "happy.", "surprised."], answer: 0 },
+      { n: 51, question: "Why did Chipo refuse to be married off? Because she ...", options: ["hated marriage.", "liked school.", "was a doctor.", "was intelligent."], answer: 1, says: "Chipo refused to be married off because she liked school very much" },
+      { n: 52, question: "How long did Chipo stay in the forced marriage?", options: ["Eight days", "Fifteen years", "Four years", "Three days"], answer: 3, says: "Three days later, one of Chipo's brothers, who loved her so much reported the case to the local chief." },
+      { n: 53, question: "Mr Chaipa's type of marriage is ...", options: ["polygamy.", "polyandry.", "monogamy.", "homosexual."], answer: 0, says: "Mr Chaipa had two wives and twelve children." },
+      { n: 54, question: "According to the text, early marriages are ... in Zambia.", options: ["allowed", "dangerous", "normal", "prohibited"], answer: 3, says: "The chief was furious and ordered the arrest of Mr Chaipa and Chipo's husband." },
+      { n: 55, question: "As used in the passage, the word **furious** means that the chief was ...", options: ["annoyed.", "anxious.", "happy.", "surprised."], answer: 0, says: "The chief was furious and ordered the arrest of Mr Chaipa and Chipo's husband." },
     ],
   },
   {
@@ -214,11 +221,11 @@ export const STORY_TRAIL_STAGES = [
       "Suddenly, the voice stopped counting and said, “What about the two at the gate?” The two men at the gate ran away shouting, “We are not dead yet! Please spare us!”",
     ],
     questions: [
-      { n: 51, question: "Why didn't the boys pick up the oranges that dropped?", options: ["The bag was heavy.", "The priest had seen them.", "They had enough in the bag.", "They were scared of the cemetery."], answer: 2 },
-      { n: 52, question: "Why did the drunkard run to a nearby church? To ...", options: ["guard the orchard against thieves.", "inform the priest about his mystery.", "pray to God for forgiveness.", "steal some oranges from the orchard."], answer: 1 },
-      { n: 53, question: "The priest and the drunkard ran away from the cemetery because they ...", options: ["needed to change their lives.", "still wanted to live good lives.", "thought the ghosts would share them.", "wanted to tell others what they heard."], answer: 2 },
-      { n: 54, question: "What nutrients do we get from the fruit mentioned in the passage.", options: ["Carbohydrates", "Fats", "Proteins", "Vitamins"], answer: 3 },
-      { n: 55, question: "The word **mystery** in the passage means ...", options: ["graveyard.", "stealing.", "strange.", "witness."], answer: 2 },
+      { n: 51, question: "Why didn't the boys pick up the oranges that dropped?", options: ["The bag was heavy.", "The priest had seen them.", "They had enough in the bag.", "They were scared of the cemetery."], answer: 2, says: "they did not bother to pick them up since they had enough in the bag." },
+      { n: 52, question: "Why did the drunkard run to a nearby church? To ...", options: ["guard the orchard against thieves.", "inform the priest about his mystery.", "pray to God for forgiveness.", "steal some oranges from the orchard."], answer: 1, says: "ran as fast as he could to a nearby church to report his mystery to the priest." },
+      { n: 53, question: "The priest and the drunkard ran away from the cemetery because they ...", options: ["needed to change their lives.", "still wanted to live good lives.", "thought the ghosts would share them.", "wanted to tell others what they heard."], answer: 2, says: "Suddenly, the voice stopped counting and said, “What about the two at the gate?”" },
+      { n: 54, question: "What nutrients do we get from the fruit mentioned in the passage.", options: ["Carbohydrates", "Fats", "Proteins", "Vitamins"], answer: 3, says: null },
+      { n: 55, question: "The word **mystery** in the passage means ...", options: ["graveyard.", "stealing.", "strange.", "witness."], answer: 2, says: "ran as fast as he could to a nearby church to report his mystery to the priest." },
     ],
   },
   {
@@ -232,11 +239,11 @@ export const STORY_TRAIL_STAGES = [
       "Upon seeing this, the other animals felt pity for the lion and tried everything possible to help the lion but to no avail. The surviving old Kalulu heard the sad news. He made a plan and came to the lion’s __rescue__. He used a rat to make the snake come out in order to catch the rat. In this way, the lion was saved. The King of the Forest thanked the old Kalulu and realised that old animals are important. He announced that no old animal should be killed any more. From that time, all animals lived happily.",
     ],
     questions: [
-      { n: 56, question: "According to the passage, what is the other name for the lion?", options: ["Father of the Lions", "Father of the Animals", "King of the Forest", "King of the Lion"], answer: 2 },
-      { n: 57, question: "What would be the best title of this text?", options: ["Clever Kalulu", "Clever Lion", "Clever Rat", "Clever Snake"], answer: 0 },
-      { n: 58, question: "How did Kalulu survive the merciless killing of old animals? By ...", options: ["entering the lion's mouth.", "hiding in a cave.", "hiding in the forest.", "hiding in the old house."], answer: 1 },
-      { n: 59, question: "What lesson can be learnt from this passage?", options: ["Everyone is important in one way or the other.", "Everyone should live happily.", "It is bad to sleep with your mouth open.", "It is good to save others."], answer: 0 },
-      { n: 60, question: "The phrase **to no avail** in the story means ...", options: ["befitted something.", "gained less pain.", "still with pain.", "without success."], answer: 3 },
+      { n: 56, question: "According to the passage, what is the other name for the lion?", options: ["Father of the Lions", "Father of the Animals", "King of the Forest", "King of the Lion"], answer: 2, says: "Once upon a time, a big lion, the King of the Forest decided that all old and powerless animals must be put to death" },
+      { n: 57, question: "What would be the best title of this text?", options: ["Clever Kalulu", "Clever Lion", "Clever Rat", "Clever Snake"], answer: 0, says: "He made a plan and came to the lion’s rescue." },
+      { n: 58, question: "How did Kalulu survive the merciless killing of old animals? By ...", options: ["entering the lion's mouth.", "hiding in a cave.", "hiding in the forest.", "hiding in the old house."], answer: 1, says: "one clever old hare, called Kalulu, hid himself in a cave and survived this killing." },
+      { n: 59, question: "What lesson can be learnt from this passage?", options: ["Everyone is important in one way or the other.", "Everyone should live happily.", "It is bad to sleep with your mouth open.", "It is good to save others."], answer: 0, says: "The King of the Forest thanked the old Kalulu and realised that old animals are important." },
+      { n: 60, question: "The phrase **to no avail** in the story means ...", options: ["befitted something.", "gained less pain.", "still with pain.", "without success."], answer: 3, says: "the other animals felt pity for the lion and tried everything possible to help the lion but to no avail." },
     ],
   },
   {
@@ -254,11 +261,11 @@ export const STORY_TRAIL_STAGES = [
       "Mr Pangani was in hospital for three months but eventually recovered.",
     ],
     questions: [
-      { n: 51, question: "Why did Mr Pangani fight the tigress? He …", options: ["did not want Mr Susu to feel ashamed of him.", "knew that it was wounded and not very dangerous.", "wanted to give chance to his wife and daughter to run away.", "was too old to run to the road."], answer: 2 },
-      { n: 52, question: "According to the passage, what does the word investigate mean?", options: ["Give assistance", "Find out", "Fight against", "Check on someone"], answer: 1 },
-      { n: 53, question: "A … is a person who takes care of wildlife.", options: ["driver", "farmer", "hunter", "ranger"], answer: 3 },
-      { n: 54, question: "What made Mr Pangani to look at the edge of the bushes? He …", options: ["happened to see what the tigress was going to do.", "heard an unusual noise.", "wanted to protect his family.", "wanted to see what the tigress was going to do."], answer: 0 },
-      { n: 55, question: "What can you say about Mr Pangani according to the passage? He was a … man.", options: ["brave", "hardworking", "kind", "strong"], answer: 0 },
+      { n: 51, question: "Why did Mr Pangani fight the tigress? He …", options: ["did not want Mr Susu to feel ashamed of him.", "knew that it was wounded and not very dangerous.", "wanted to give chance to his wife and daughter to run away.", "was too old to run to the road."], answer: 2, says: "He hoped to delay the animal long enough to allow his wife and daughter to escape but he expected to be killed himself." },
+      { n: 52, question: "According to the passage, what does the word investigate mean?", options: ["Give assistance", "Find out", "Fight against", "Check on someone"], answer: 1, says: "Mr Susu heard the noise and went to investigate." },
+      { n: 53, question: "A … is a person who takes care of wildlife.", options: ["driver", "farmer", "hunter", "ranger"], answer: 3, says: "The tigress disappeared but was later hunted down and shot by a game ranger." },
+      { n: 54, question: "What made Mr Pangani to look at the edge of the bushes? He …", options: ["happened to see what the tigress was going to do.", "heard an unusual noise.", "wanted to protect his family.", "wanted to see what the tigress was going to do."], answer: 0, says: "While Mr Pangani was working, he noticed a movement on the edge of the bushes near the vegetable garden." },
+      { n: 55, question: "What can you say about Mr Pangani according to the passage? He was a … man.", options: ["brave", "hardworking", "kind", "strong"], answer: 0, says: "Mr Pangani picked up his large knife and turned to face the tigress." },
     ],
   },
   {
@@ -274,11 +281,11 @@ export const STORY_TRAIL_STAGES = [
       "The other direction the world has taken in order to fight COVID 19 is through vaccination. A good number of vaccines have been made and countries around the world, Zambia inclusive, have vaccinated their citizens. It is said that those that are vaccinated will not experience severe attacks in case the disease infects them. However, whether vaccinated or not, the above mentioned preventive measures should continue to be followed until such a time when the world is going to win the battle with no single case of the disease anywhere.",
     ],
     questions: [
-      { n: 56, question: "The first country to record COVID 19 in the world was ...", options: ["Spain.", "Italy.", "Germany.", "China."], answer: 3 },
-      { n: 57, question: "Which one of the following measures can prevent further spread of coronavirus?", options: ["Washing hands frequently with soap.", "Putting patients on oxygen machines.", "Noting a reduction in cases.", "Being in places that are overcrowded."], answer: 0 },
-      { n: 58, question: "Why are patients that are severely attacked put on oxygen machines? In order to ...", options: ["make them wake up early.", "make them sleep well.", "make them feel comfortable.", "help them breathe."], answer: 3 },
-      { n: 59, question: "According to the passage, __working round the clock__ means that health workers work ...", options: ["all the time.", "once in a week.", "when they are free.", "with clocks on their wrists."], answer: 0 },
-      { n: 60, question: "The best title for the passage is ...", options: ["Causes of Coronavirus.", "Coronavirus.", "Coronavirus in China.", "Prevention of Coronavirus."], answer: 1 },
+      { n: 56, question: "The first country to record COVID 19 in the world was ...", options: ["Spain.", "Italy.", "Germany.", "China."], answer: 3, says: "In 2019, in Wuhan City of China, a disease called coronavirus, also known as COVID 19 started." },
+      { n: 57, question: "Which one of the following measures can prevent further spread of coronavirus?", options: ["Washing hands frequently with soap.", "Putting patients on oxygen machines.", "Noting a reduction in cases.", "Being in places that are overcrowded."], answer: 0, says: "advise people to mask up, wash hands frequently with soap, avoid crowded places" },
+      { n: 58, question: "Why are patients that are severely attacked put on oxygen machines? In order to ...", options: ["make them wake up early.", "make them sleep well.", "make them feel comfortable.", "help them breathe."], answer: 3, says: "Patients who are severely hit are put on oxygen machines to aid their breathing." },
+      { n: 59, question: "According to the passage, __working round the clock__ means that health workers work ...", options: ["all the time.", "once in a week.", "when they are free.", "with clocks on their wrists."], answer: 0, says: "the Ministry of Health is working round the clock to make sure that the Zambian citizens are protected from this ravaging disease." },
+      { n: 60, question: "The best title for the passage is ...", options: ["Causes of Coronavirus.", "Coronavirus.", "Coronavirus in China.", "Prevention of Coronavirus."], answer: 1, says: "In 2019, in Wuhan City of China, a disease called coronavirus, also known as COVID 19 started." },
     ],
   },
   {
@@ -294,11 +301,11 @@ export const STORY_TRAIL_STAGES = [
       "The people believed this, quickly produced the necessary beer and offered it on the grave of Kaulu. Almost immediately, the boy recovered and the people thought that this was because of their offering.",
     ],
     questions: [
-      { n: 46, question: "According to the text, why was ancestor Kaulu angry with the villagers? They …", options: ["bewitched the boy.", "did not give him some beer.", "did not understand what the calabash said.", "offered him some beer."], answer: 1 },
-      { n: 47, question: "Which of the following was not done by the witchdoctor in the process of helping the boy?", options: ["Carrying him outside.", "Dancing around him.", "Giving him medicine.", "Spitting on his face."], answer: 2 },
-      { n: 48, question: "According to the text, it can be concluded that the boy was sick because …", options: ["he was bewitched.", "the ancestor was angry.", "the witchdoctor danced around him.", "they did not give him beer."], answer: 1 },
-      { n: 49, question: "Rephrase the following based on the text: the word **quivering** means …", options: ["jumping fast.", "jumping slowly.", "shaking slightly.", "shaking very fast."], answer: 2 },
-      { n: 50, question: "The primary traditional use of calabashes, as mentioned in the text, is as …", options: ["containers.", "drums.", "plates.", "pots."], answer: 0 },
+      { n: 46, question: "According to the text, why was ancestor Kaulu angry with the villagers? They …", options: ["bewitched the boy.", "did not give him some beer.", "did not understand what the calabash said.", "offered him some beer."], answer: 1, says: "I am angry with you because you did not give me some beer." },
+      { n: 47, question: "Which of the following was not done by the witchdoctor in the process of helping the boy?", options: ["Carrying him outside.", "Dancing around him.", "Giving him medicine.", "Spitting on his face."], answer: 2, says: "After laying the boy down on the ground, the witchdoctor chewed some roots and then began to dance round the child, spitting on his face and chest." },
+      { n: 48, question: "According to the text, it can be concluded that the boy was sick because …", options: ["he was bewitched.", "the ancestor was angry.", "the witchdoctor danced around him.", "they did not give him beer."], answer: 1, says: "I am angry with you because you did not give me some beer. Give me some or I shall kill the boy." },
+      { n: 49, question: "Rephrase the following based on the text: the word **quivering** means …", options: ["jumping fast.", "jumping slowly.", "shaking slightly.", "shaking very fast."], answer: 2, says: "As he sang, the people who watched him could see his left hand quivering." },
+      { n: 50, question: "The primary traditional use of calabashes, as mentioned in the text, is as …", options: ["containers.", "drums.", "plates.", "pots."], answer: 0, says: null },
     ],
   },
   {
@@ -315,11 +322,11 @@ export const STORY_TRAIL_STAGES = [
       "Eventually, the head teacher came around and asked what had happened. She then took Sipho to her office and spoke to him, trying to find out why he was so troublesome. In the end, Sipho had to apologise to me before he was allowed back into my class. I was so grateful that the head teacher was so supportive, but deep inside I felt like a failure.",
     ],
     questions: [
-      { n: 51, question: "The person who narrated this story was ...", options: ["the class teacher.", "the headteacher.", "a learner in Sipho's class.", "Sipho himself."], answer: 0 },
-      { n: 52, question: "Before he was allowed back into class, Sipho was made to ...", options: ["apologise to the headteacher.", "apologise to the teacher.", "apologise to the whole class.", "do a punishment."], answer: 1 },
-      { n: 53, question: "'To grab someone' is to ...", options: ["punish him or her.", "push him or her.", "get hold of him or her.", "beat him or her."], answer: 2 },
-      { n: 54, question: "According to the passage, Sipho was ...", options: ["afraid of the teacher.", "a lazy boy.", "chasing the teacher.", "not afraid of the teacher."], answer: 3 },
-      { n: 55, question: "When the class was sitting on the carpet ...", options: ["no one was allowed to talk.", "some children were asked to talk.", "only Sipho was allowed to talk.", "everyone was allowed to talk except Sipho."], answer: 1 },
+      { n: 51, question: "The person who narrated this story was ...", options: ["the class teacher.", "the headteacher.", "a learner in Sipho's class.", "Sipho himself."], answer: 0, says: "When Sipho came to my class, he was nearly seven years old." },
+      { n: 52, question: "Before he was allowed back into class, Sipho was made to ...", options: ["apologise to the headteacher.", "apologise to the teacher.", "apologise to the whole class.", "do a punishment."], answer: 1, says: "In the end, Sipho had to apologise to me before he was allowed back into my class." },
+      { n: 53, question: "'To grab someone' is to ...", options: ["punish him or her.", "push him or her.", "get hold of him or her.", "beat him or her."], answer: 2, says: "The next time Sipho came close to me, I grabbed him and pushed him out of the classroom." },
+      { n: 54, question: "According to the passage, Sipho was ...", options: ["afraid of the teacher.", "a lazy boy.", "chasing the teacher.", "not afraid of the teacher."], answer: 3, says: "When I went over to him to lead him back to his seat, he ran away, racing through the class laughing at me." },
+      { n: 55, question: "When the class was sitting on the carpet ...", options: ["no one was allowed to talk.", "some children were asked to talk.", "only Sipho was allowed to talk.", "everyone was allowed to talk except Sipho."], answer: 1, says: "I asked some children in the class to tell me their news." },
     ],
   },
   {
@@ -334,11 +341,11 @@ export const STORY_TRAIL_STAGES = [
       "Ospreys are designed to fly fast and dive at amazing speeds. Soaring one hundred feet above the water, their sharp eyes watch the surface carefully for any tell-tale signs of fish. Ospreys hover over the water and wait for some indication of activity. Once prey is spotted, the birds fold their wings to their sides and begin a steep dive, plunging nearly straight down at blazing speeds. Usually, ospreys hit the water feet first, plunging completely underwater to catch their food. Water sprays in all directions as the birds reach under water to grab fish. They have been seen diving as much as three feet underwater to capture their prey! Once a fish has been snagged in its sharp claws, an osprey soars back up into the sky, pausing in flight just long enough to shake the water from its feathers before flying away to enjoy its meal. To help ospreys hold on to their catch, each of their feet has a __unique__ front toe.",
     ],
     questions: [
-      { n: 46, question: "According to the passage, what is the other name for ospreys?", options: ["Enormous predators", "Fishing eagles", "Majestic birds", "Swimming bird"], answer: 1 },
-      { n: 47, question: "The word snagged in the text means …", options: ["caught.", "hanged.", "hugged.", "picked."], answer: 0 },
-      { n: 48, question: "Why are ospreys equipped with long sharp talons? For …", options: ["swimming.", "spotting preys.", "snagging a meal.", "flying overhead."], answer: 2 },
-      { n: 49, question: "The word unique in the text means …", options: ["same.", "similar.", "special.", "usual."], answer: 2 },
-      { n: 50, question: "What is the main purpose of Paragraph 2? To …", options: ["compare ospreys to other birds.", "describe the appearance of ospreys.", "discuss the life span of ospreys.", "explain how ospreys protect their young."], answer: 1 },
+      { n: 46, question: "According to the passage, what is the other name for ospreys?", options: ["Enormous predators", "Fishing eagles", "Majestic birds", "Swimming bird"], answer: 1, says: "Ospreys, also known as fish hawks or fishing eagles, have short, hooked beaks" },
+      { n: 47, question: "The word snagged in the text means …", options: ["caught.", "hanged.", "hugged.", "picked."], answer: 0, says: "Once a fish has been snagged in its sharp claws, an osprey soars back up into the sky" },
+      { n: 48, question: "Why are ospreys equipped with long sharp talons? For …", options: ["swimming.", "spotting preys.", "snagging a meal.", "flying overhead."], answer: 2, says: "These enormous predators are also equipped with long, sharp talons for snagging a meal swimming in the water below." },
+      { n: 49, question: "The word unique in the text means …", options: ["same.", "similar.", "special.", "usual."], answer: 2, says: "To help ospreys hold on to their catch, each of their feet has a unique front toe." },
+      { n: 50, question: "What is the main purpose of Paragraph 2? To …", options: ["compare ospreys to other birds.", "describe the appearance of ospreys.", "discuss the life span of ospreys.", "explain how ospreys protect their young."], answer: 1, says: "Their colouring ranges from white to dark brown." },
     ],
   },
 ]

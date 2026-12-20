@@ -837,6 +837,11 @@ export default function App() {
             <Route path="/study-plan"      element={<ProtectedRoute><LearnerOnlyRoute><StudyPlanPage /></LearnerOnlyRoute></ProtectedRoute>} />
             <Route path="/study-timetable" element={<ProtectedRoute><LearnerOnlyRoute><StudyTimetablePage /></LearnerOnlyRoute></ProtectedRoute>} />
             <Route path="/focus"           element={<ProtectedRoute><LearnerOnlyRoute><FocusRoomPage /></LearnerOnlyRoute></ProtectedRoute>} />
+            {/* Quizzes opens the Z-Study Take a quiz screen (2026-12): the old
+                Navbar's Quizzes tab, Home's plan row and every "more quizzes"
+                link land here, in the learner shell. The authored quiz library
+                moved to /quizzes/all, one tap away from it. */}
+            <Route path="/quizzes"         element={<ProtectedRoute><LearnerOnlyRoute><TakeQuizPage /></LearnerOnlyRoute></ProtectedRoute>} />
             <Route path="/take-quiz"       element={<ProtectedRoute><LearnerOnlyRoute><TakeQuizPage /></LearnerOnlyRoute></ProtectedRoute>} />
             <Route path="/study-topic"     element={<ProtectedRoute><LearnerOnlyRoute><StudyTopicPage /></LearnerOnlyRoute></ProtectedRoute>} />
             {/* The weekly daily-quiz board. Inside the shell because the
@@ -895,7 +900,7 @@ export default function App() {
           {/* Kept live, NOT redirected: a past attempt is a learner's own
               record and the link is the only way back to it. */}
           <Route path="/exam-results/:attemptId"     element={<ProtectedRoute><LearnerOnlyRoute><ExamResultsPage /></LearnerOnlyRoute></ProtectedRoute>} />
-          <Route path="/quizzes"           element={<ProtectedRoute><LearnerOnlyRoute><Navbar /><QuizList /></LearnerOnlyRoute></ProtectedRoute>} />
+          <Route path="/quizzes/all"       element={<ProtectedRoute><LearnerOnlyRoute><Navbar /><QuizList /></LearnerOnlyRoute></ProtectedRoute>} />
           {/* /practise/:grade/:subjectId (the SubjectDrillDown course map)
               was retired — the quiz library at /quizzes is the one place a
               learner browses quizzes by subject. No redirect: the route was

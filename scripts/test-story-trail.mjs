@@ -26,6 +26,7 @@ import {
   packProblems,
   pickGain,
   plainText,
+  proofLines,
   roundResult,
   secondLookItems,
   starsForStage,
@@ -89,6 +90,42 @@ test('packProblems can fail: it catches a short text, a missing answer and a bad
 })
 
 /* ── Text marks ────────────────────────────────────────────────── */
+
+test('every question has a proof line from its own text, or null when the text does not answer it', () => {
+  let lines = 0
+  let none = 0
+  for (const stage of STORY_TRAIL_STAGES) {
+    for (const q of stage.questions) {
+      assert.notEqual(q.says, undefined, `${stage.id} question ${q.n} has no says`)
+      if (proofLines(q).length) lines += 1
+      else none += 1
+    }
+  }
+  // Most questions point at a line; only the know-it-already ones do not.
+  assert.ok(lines >= 70, `only ${lines} questions have a proof line`)
+  assert.ok(none <= 10, `${none} questions have no proof line`)
+})
+
+test('proofLines reads one line, two lines or none', () => {
+  assert.deepEqual(proofLines({ says: 'A line.' }), ['A line.'])
+  assert.deepEqual(proofLines({ says: ['One.', ' Two. '] }), ['One.', 'Two.'])
+  assert.deepEqual(proofLines({ says: null }), [])
+  assert.deepEqual(proofLines({}), [])
+})
+
+test('packProblems catches a proof line that is not in the text, and a question with none', () => {
+  const stage = {
+    id: 'x', chapter: 'c', tip: 't', source: 's',
+    paragraphs: [Array.from({ length: 130 }, () => 'word').join(' ') + ' The __dog__ ran home.'],
+    questions: [0, 1, 2, 3, 4].map((i) => ({ n: 46 + i, question: 'Q?', options: ['a', 'b', 'c', 'd'], answer: 0, says: 'The dog ran home.' })),
+  }
+  assert.deepEqual(packProblems({ chapters: [{ id: 'c' }], stages: [stage] }), [])
+  stage.questions[0] = { ...stage.questions[0], says: 'The cat ran home.' }
+  delete stage.questions[1].says
+  const problems = packProblems({ chapters: [{ id: 'c' }], stages: [stage] }).join('\n')
+  assert.match(problems, /proof line "The cat ran home\." is not in the text/)
+  assert.match(problems, /no proof line \(says\), not even null/)
+})
 
 test('underline and bold marks become runs; plain text drops the marks', () => {
   assert.deepEqual(textRuns('the __ancient__ Chinese'), [

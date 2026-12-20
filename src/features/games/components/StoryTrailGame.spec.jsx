@@ -39,7 +39,7 @@ vi.mock('../lib/gameSounds', () => ({
 import StoryTrailGame from './StoryTrailGame'
 import { saveScore, reportGameStart } from '../services/gamesService'
 import { STORY_TRAIL_CHAPTERS, STORY_TRAIL_STAGES } from '../../../data/storyTrailPack'
-import { numberedStages, optionLetter, plainText } from '../lib/storyTrailCore'
+import { numberedStages, optionLetter, plainText, proofLines } from '../lib/storyTrailCore'
 
 const GAME = { id: 'english_story_trail_g7', title: 'Story Trail', type: 'story_trail', grade: 7, subject: 'english' }
 const STAGES = numberedStages(STORY_TRAIL_STAGES, STORY_TRAIL_CHAPTERS)
@@ -124,6 +124,43 @@ describe('StoryTrailGame', () => {
     expect(screen.getByText(/Question 1 of 5/)).toBeInTheDocument()
     next()
     expect(screen.getByText(/Question 2 of 5/)).toBeInTheDocument()
+  })
+
+  it('after an answer, right or wrong, it shows the line from the text that proves it', () => {
+    renderGame()
+    fireEvent.click(screen.getByRole('button', { name: 'Stage 1, play now' }))
+    fireEvent.click(screen.getByRole('button', { name: /I have read it/ }))
+    const first = FIRST.questions[0]
+    answer(first, true)
+    const proof = proofLines(first)
+    if (proof.length) {
+      expect(screen.getByText('The text says')).toBeInTheDocument()
+      for (const line of proof) expect(screen.getByText(line)).toBeInTheDocument()
+    } else {
+      expect(screen.getByText(/comes from what you already know/)).toBeInTheDocument()
+    }
+    next()
+    const second = FIRST.questions[1]
+    answer(second, false)
+    const proof2 = proofLines(second)
+    if (proof2.length) expect(screen.getByText(proof2[0])).toBeInTheDocument()
+    else expect(screen.getByText(/comes from what you already know/)).toBeInTheDocument()
+  })
+
+  it('a question the text does not answer says so instead of quoting a line', () => {
+    // The first stage on the trail with a know-it-already question (no proof
+    // line), opened by marking the stages before it cleared.
+    const stage = STAGES.find((st) => st.questions.some((q) => !proofLines(q).length))
+    expect(stage).toBeTruthy()
+    window.localStorage.setItem(`zx:story-trail:${GAME.id}`, JSON.stringify({ completed: stage.number - 1 }))
+    renderGame()
+    fireEvent.click(screen.getByRole('button', { name: `Stage ${stage.number}, play now` }))
+    fireEvent.click(screen.getByRole('button', { name: /I have read it/ }))
+    const at = stage.questions.findIndex((q) => !proofLines(q).length)
+    for (let i = 0; i < at; i += 1) { answer(stage.questions[i], true); next() }
+    answer(stage.questions[at], true)
+    expect(screen.getByText(/comes from what you already know/)).toBeInTheDocument()
+    expect(screen.queryByText('The text says')).toBeNull()
   })
 
   it('the text can be opened again while answering', () => {
