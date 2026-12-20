@@ -35,6 +35,7 @@ exports.buildMessagingHandlers = (deps) => {
     passwordResetRateLimited,
     refundPasswordResetAttempt,
     resolvePasswordResetContinueUrl,
+    supportMailHeaders,
   } = deps;
 
   return {
@@ -125,17 +126,12 @@ exports.buildMessagingHandlers = (deps) => {
         });
 
         await transporter.sendMail({
-          from: `ZedExams <${senderEmail}>`,
-          sender: senderEmail,
+          // From and Reply-To are support@zedexams.com (mailIdentity.js).
+          ...supportMailHeaders(senderEmail, {to: email}),
           to: email,
-          replyTo: senderEmail,
           subject: "ZedExams password reset request",
           text: buildPasswordResetEmailText({resetLink}),
           html: buildPasswordResetEmailHtml({resetLink, recipientEmail: email}),
-          envelope: {
-            from: senderEmail,
-            to: [email],
-          },
           messageId: `<password-reset-${crypto.randomUUID()}@${senderDomain}>`,
           headers: {
             "X-Auto-Response-Suppress": "All",

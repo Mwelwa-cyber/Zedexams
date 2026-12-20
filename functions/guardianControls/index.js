@@ -27,6 +27,7 @@
  * "cannot be changed". The email says so in as many words, so no parent
  * is left with a stronger belief than the mechanism supports.
  */
+const {supportMailHeaders} = require("../mailIdentity");
 const {onCall, HttpsError} = require("firebase-functions/v2/https");
 const {defineSecret} = require("firebase-functions/params");
 const {FieldValue, getFirestore} = require("firebase-admin/firestore");
@@ -68,13 +69,11 @@ async function sendGuardianNotice({to, subject, text}) {
     tls: {minVersion: "TLSv1.2", servername: "mail.privateemail.com"},
   });
   await transporter.sendMail({
-    from: `ZedExams <${senderEmail}>`,
-    sender: senderEmail,
+    // From and Reply-To are support@zedexams.com (mailIdentity.js).
+    ...supportMailHeaders(senderEmail, {to}),
     to,
-    replyTo: senderEmail,
     subject,
     text,
-    envelope: {from: senderEmail, to: [to]},
     messageId: `<guardian-control-${crypto.randomUUID()}@${senderDomain}>`,
     headers: {"X-Auto-Response-Suppress": "All"},
   });

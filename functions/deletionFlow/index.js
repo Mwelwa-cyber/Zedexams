@@ -45,6 +45,7 @@
  * exists to prevent.
  */
 
+const {supportMailHeaders} = require("../mailIdentity");
 const {FieldValue, getFirestore} = require("firebase-admin/firestore");
 const {getAuth} = require("firebase-admin/auth");
 const crypto = require("crypto");
@@ -79,13 +80,11 @@ async function sendEmailMessage({to, subject, text}) {
     tls: {minVersion: "TLSv1.2", servername: "mail.privateemail.com"},
   });
   await transporter.sendMail({
-    from: `ZedExams <${senderEmail}>`,
-    sender: senderEmail,
+    // From and Reply-To are support@zedexams.com (mailIdentity.js).
+    ...supportMailHeaders(senderEmail, {to}),
     to,
-    replyTo: senderEmail,
     subject,
     text,
-    envelope: {from: senderEmail, to: [to]},
     messageId: `<account-deletion-${crypto.randomUUID()}@${senderDomain}>`,
     headers: {"X-Auto-Response-Suppress": "All"},
   });
