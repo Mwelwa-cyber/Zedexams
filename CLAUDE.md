@@ -1234,13 +1234,16 @@ of the learner's quiz results, not only the closed term's.
 `LearnerHomePage` renders, in order: the greeting card inside the banner
 (`sections/ZStudyGreeting.jsx` — "Good evening, {name}" on the Lusaka clock,
 the Grade · Term chip, the exam countdown, now a chip from
-`ExamCountdownCard.jsx`, and three numbers: Today's plan done, the streak, days
+`ExamCountdownCard.jsx`, which after the exams and before the next timetable
+shows next year's date as an estimate, "Grade 7 exams in about 313 days ·
+estimate, 26 Oct 2027" (`estimateNextExam`: the same day next year), and three numbers: Today's plan done, the streak, days
 studied this Monday-to-Sunday week), the slim orange Continue row, Today's plan
 beside the Study tools (`sections/ZStudySections.jsx`), Today's Quiz, Holiday
 revision (between terms) and My subjects as tiles (a swipe row on a phone, with
 "Term N, X% done" and a See my progress link). Explore left Home: Papers, Notes
 and Games are the navigation tabs. Today's plan has three rows (read, practise,
-one past-paper section) that tick ONLY from study recorded today — never by
+one past-paper section), each with a SUGGESTED length (20, 20 and 25 minutes,
+`PLAN_MINUTES`; the card adds "65 min"; nothing measures study time), that tick ONLY from study recorded today — never by
 hand — through `lib/zStudyHomeCore.js` (`test:zstudy-home`), fed by
 `studyToday`, `studyDaysThisWeek` and `planWeakTopic`, which
 `useLearnerDashboard` derives from the results and noteProgress it already

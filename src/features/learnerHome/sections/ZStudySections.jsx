@@ -32,7 +32,7 @@ function PlanRow({ row, isNext, onStart }) {
       </span>
       <span className="zs-plan-text">
         <span className="zs-plan-title">{row.title}</span>
-        <span className="zs-plan-detail">{row.detail}</span>
+        <span className="zs-plan-detail">{row.mins ? `${row.detail} · ${row.mins} min` : row.detail}</span>
       </span>
       {row.done ? (
         <span className="zs-plan-done">Done</span>
@@ -57,6 +57,7 @@ export function TodayPlanCard({ rows }) {
   const done = list.filter((r) => r.done).length
   const allDone = list.length > 0 && done === list.length
   const nextKey = list.find((r) => !r.done)?.key ?? null
+  const mins = list.reduce((sum, r) => sum + (Number(r?.mins) || 0), 0)
 
   const start = (row) => {
     capture('today_plan_started', { row: row.key })
@@ -70,7 +71,7 @@ export function TodayPlanCard({ rows }) {
     >
       <div className="zs-card-head">
         <h2 id="zs-plan-title" className="zs-card-title">Today’s plan</h2>
-        <span className="zs-plan-count">{done} of {list.length} done</span>
+        <span className="zs-plan-count">{done} of {list.length} done{mins ? ` · ${mins} min` : ''}</span>
         {/* Phone only (CSS): the closed card shows the next row that is not
             done yet; this opens the rest. */}
         <button

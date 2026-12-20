@@ -21,11 +21,17 @@
  * session list /timetable reads), so the two can never disagree.
  * Renders nothing when no timetable is published or the season is over
  * — an absent timetable is never drawn as "0 days".
+ *
+ * Once the season is over and the next timetable is not out, a grade with a
+ * known exam date shows an ESTIMATE instead (Z-Study mockup, 2026-12):
+ * "Grade 7 exams in about 310 days · estimate, 26 Oct 2027" — the same day
+ * next year, always worded as an estimate (estimateNextExam).
  */
 import { useNavigate } from 'react-router-dom'
 import useCountdown from '../hooks/useCountdown'
 import { listSessions } from '../../../utils/examTimetableLogic'
-import { getExamCountdownState, countdownParts } from '../lib/learnerHomeCore'
+import { getExamCountdownState, countdownParts, estimateNextExam } from '../lib/learnerHomeCore'
+import { examStartForGrade } from '../../../config/examDates'
 import { capture } from '../../../utils/analytics'
 
 const DAY_FMT = { weekday: 'short', day: 'numeric', month: 'short' }
@@ -48,7 +54,7 @@ export function nextPaperLine(session) {
     .filter(Boolean).join(' · ') || null
 }
 
-export default function ExamCountdownCard({ timetables }) {
+export default function ExamCountdownCard({ timetables, grade = null }) {
   const navigate = useNavigate()
   const active = timetables?.active || null
 
@@ -60,7 +66,27 @@ export default function ExamCountdownCard({ timetables }) {
   const now = useCountdown(sessions.length > 0)
   const state = getExamCountdownState(sessions, now)
 
-  if (state.phase !== 'upcoming' && state.phase !== 'in_progress') return null
+  if (state.phase !== 'upcoming' && state.phase !== 'in_progress') {
+    const gradeNo = String(grade ?? '').match(/\d+/)?.[0] || null
+    const estimate = gradeNo ? estimateNextExam(examStartForGrade(gradeNo), now) : null
+    if (!estimate) return null
+    const when = estimate.date.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })
+    const dayWord = estimate.days === 1 ? 'day' : 'days'
+    return (
+      <button
+        type="button"
+        className="zs-exam-chip lhx-press"
+        onClick={() => { capture('timetable_opened', { from: 'home_countdown_estimate' }); navigate('/timetable') }}
+        aria-label={`Grade ${gradeNo} exams in about ${estimate.days} ${dayWord}, an estimate: ${when}. The new timetable is not out yet. Open the exam timetable.`}
+      >
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <rect x="3.5" y="5" width="17" height="15.5" rx="2.5" /><path d="M3.5 10h17M8 3v4M16 3v4" />
+        </svg>
+        <span className="zs-exam-lead">Grade {gradeNo} exams in about {estimate.days} {dayWord}</span>
+        <span className="zs-exam-sub">· estimate, {when}</span>
+      </button>
+    )
+  }
 
   const days = state.phase === 'upcoming' ? countdownParts(state.msRemaining).days : 0
   const title = active?.shortName || active?.examName || 'Exams'

@@ -74,6 +74,13 @@ const cleanTitle = (value) => (typeof value === 'string' && value.trim() ? value
  * Each row carries where its Start button goes. A row never names a topic it
  * has no link for: without a weak topic the practise row is a plain quiz.
  */
+/**
+ * Suggested minutes for each row (the Z-Study mockup's "20 min" and the
+ * card's "65 min" total). A suggestion for planning the day, not a timer
+ * and not a record: nothing measures how long a learner studied.
+ */
+export const PLAN_MINUTES = Object.freeze({ note: 20, quiz: 20, paper: 25 })
+
 export function buildTodayPlan({ resume = null, startHere = null, weakTopic = null, done = {} } = {}) {
   const readTarget = resume && resume.kind !== 'quiz' && resume.id
     ? { title: cleanTitle(resume.title), subject: cleanTitle(resume.subjectLabel), to: resume.kind === 'lesson' ? `/lessons/${resume.id}` : `/notes/${resume.id}` }
@@ -88,6 +95,7 @@ export function buildTodayPlan({ resume = null, startHere = null, weakTopic = nu
   return [
     {
       key: 'note',
+      mins: PLAN_MINUTES.note,
       title: readTarget?.subject || 'Read a note',
       detail: readTarget?.title ? `Read: ${readTarget.title}` : 'Any topic you are learning',
       done: Boolean(done.note),
@@ -95,6 +103,7 @@ export function buildTodayPlan({ resume = null, startHere = null, weakTopic = nu
     },
     {
       key: 'quiz',
+      mins: PLAN_MINUTES.quiz,
       title: weakTitle ? (cleanTitle(weakTopic.subjectLabel) || 'Practise') : 'Take a quiz',
       detail: weakTitle ? `Practise: ${weakTitle}` : 'Any subject, a few questions',
       done: Boolean(done.quiz),
@@ -102,12 +111,18 @@ export function buildTodayPlan({ resume = null, startHere = null, weakTopic = nu
     },
     {
       key: 'paper',
+      mins: PLAN_MINUTES.paper,
       title: 'Past papers',
       detail: 'One past-paper section',
       done: Boolean(done.paper),
       to: '/papers',
     },
   ]
+}
+
+/** The plan's total suggested minutes ("65 min"). */
+export function planMinutes(rows) {
+  return (Array.isArray(rows) ? rows : []).reduce((sum, r) => sum + (Number(r?.mins) || 0), 0)
 }
 
 /** `{ done, total }` for a plan. */
