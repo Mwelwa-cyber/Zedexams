@@ -11,11 +11,10 @@ import { loadDeletedGameIds } from '../../../utils/gameTombstones'
 import { useAuth } from '../../../contexts/AuthContext'
 import { useSubscription } from '../../../hooks/useSubscription'
 import UpgradeModal from '../../../components/subscription/UpgradeModal'
-import Button from '../../../shared/components/Button'
-import GamesShell from '../components/GamesShell'
 import GameStickerStyles from '../../../shared/components/GameStickerStyles'
 import '../../../shared/styles/learnerTheme.css'
 import '../gamesProto.css'
+import '../playGame.css'
 import TimedQuizGame from '../components/TimedQuizGame'
 import MeaningMatchGame from '../components/MeaningMatchGame'
 import WordPowerGame from '../components/WordPowerGame'
@@ -53,13 +52,6 @@ const PROTO_ENGINES = new Set([
   'fraction_ladder',
   'story_trail',
 ])
-
-const SUBJECT_TILE_BG = {
-  mathematics: 'bg-orange-100',
-  english:     'bg-blue-100',
-  science:     'bg-green-100',
-  social:      'bg-yellow-100',
-}
 
 /**
  * /games/play/:gameId — play surface.
@@ -118,46 +110,24 @@ export default function PlayGame() {
   if (notFound) return <Navigate to="/games" replace />
   if (loading || !game) {
     return (
-      <GamesShell crumbs={[{ label: 'Loading…' }]} maxW="max-w-4xl">
-        <div className="zx-card zx-loading-card mx-auto max-w-md rounded-[22px] bg-white p-10 text-center">
-          <span
-            role="img"
-            aria-label="Game Pal"
-            className="zx-loading-mascot mx-auto inline-flex h-20 w-20 items-center justify-center rounded-[18px] border-2 border-slate-900 bg-orange-100 text-[3rem] leading-none"
-          >
-            🎮
-          </span>
-          <p className="font-display mt-5 text-xl font-bold text-slate-900">Setting up your game…</p>
-          <p className="mt-2 text-sm leading-6 text-slate-600">Pulling the latest game data. This will only take a moment!</p>
-          <style>{`
-            .zx-loading-card .zx-loading-mascot {
-              animation: zx-loading-bob 1.6s ease-in-out infinite;
-              transform-origin: center;
-            }
-            @keyframes zx-loading-bob {
-              0%, 100% { transform: translateY(0)   rotate(-4deg); }
-              50%      { transform: translateY(-6px) rotate(4deg); }
-            }
-            @media (prefers-reduced-motion: reduce) {
-              .zx-loading-card .zx-loading-mascot { animation: none !important; }
-            }
-          `}</style>
-        </div>
-      </GamesShell>
+      <PlayPage title="Games" sub="Getting your game ready">
+        <section className="lhx-card lhx-gp-note" role="status">
+          <div className="lhx-gp-note-icon" aria-hidden="true"><span className="lhx-gp-bob">🎮</span></div>
+          <h2>Setting up your game…</h2>
+          <p>Pulling the latest game data. This will only take a moment!</p>
+        </section>
+      </PlayPage>
     )
   }
 
   const gradeMeta = gradeByValue(game.grade)
   const subjectMeta = subjectBySlug(game.subject)
-  // Grade/subject browsing retired (step 8) — the crumb trail is just
-  // the hub and the game.
-  const crumbs = [{ label: 'Games', to: '/games' }, { label: game.title }]
   const locked = !isDemoGame(game) && !canAccessFullContent
 
   // The rebuilt prototype-v3 engines bring their own full-screen `.lhx`
   // chrome (path head, ✕ control, win screen) — mount them bare, without
-  // the legacy GamesShell/GameHeader wrapper. The premium lock keeps the
-  // legacy chrome until the games paywall surface is redesigned.
+  // the legacy GamesShell/GameHeader wrapper. The Premium lock and the
+  // retired-game note use the same `.lhx` page (PlayPage below).
   if (!locked && PROTO_ENGINES.has(game.type)) {
     return (
       <>
@@ -208,8 +178,9 @@ export default function PlayGame() {
     )
   }
 
+  const sub = [subjectMeta?.label, gradeMeta?.label].filter(Boolean).join(' · ')
   return (
-    <GamesShell crumbs={crumbs} maxW="max-w-4xl">
+    <PlayPage title={game.title} sub={sub}>
       <SeoHelmet
         title={game.title}
         description={game.description || `Play ${game.title} on ZedExams. CBC-aligned learning game for ${gradeMeta?.label || 'Zambian learners'}.`}
@@ -225,7 +196,30 @@ export default function PlayGame() {
       ) : (
         <GameEngine game={game} />
       )}
-    </GamesShell>
+    </PlayPage>
+  )
+}
+
+/**
+ * The learner-look page the game's own screens sit on: the same back row as
+ * the playable quiz games (one "Back to Games" control, the game's name and
+ * its subject), in place of the old GamesShell header and its breadcrumb,
+ * which printed "Games" twice.
+ */
+function PlayPage({ title, sub, children }) {
+  return (
+    <div className="lhx">
+      <div className="lhx-page">
+        <div className="lhx-back-row">
+          <LearnerBackButton label="Back to Games" to="/games" />
+          <div>
+            <div className="lhx-back-title">{title}</div>
+            {sub && <div className="lhx-back-sub">{sub}</div>}
+          </div>
+        </div>
+        <div className="lhx-gp">{children}</div>
+      </div>
+    </div>
   )
 }
 
@@ -233,85 +227,60 @@ function GameHeader({ game, subjectMeta, gradeMeta }) {
   const typeTheme = getGameTypeTheme(game.type)
   const mascot = getSubjectMascot(subjectMeta?.slug || game.subject)
   const subjectKey = String(subjectMeta?.slug || game.subject || '').toLowerCase()
-  const tileBg = SUBJECT_TILE_BG[subjectKey] || 'bg-orange-100'
   const TypeIcon = typeTheme.icon
   const accessMeta = getGameAccessMeta(game)
   const AccessIcon = accessMeta.icon
+  const accessTone = /premium/i.test(accessMeta.label) ? 'is-premium' : /free/i.test(accessMeta.label) ? 'is-free' : ''
 
   return (
-    <header className="zx-card zx-game-header relative mb-6 rounded-[22px] bg-white p-5 sm:p-6">
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:gap-5">
-        <span
-          role="img"
-          aria-label={mascot.name}
-          className={`zx-game-header-mascot grid h-20 w-20 shrink-0 place-items-center rounded-[18px] border-2 border-slate-900 text-[3rem] leading-none sm:h-24 sm:w-24 sm:text-[3.4rem] ${tileBg}`}
-        >
-          {mascot.emoji}
-        </span>
-        <div className="min-w-0 flex-1">
-          <div className="flex flex-wrap gap-2">
-            {gradeMeta && <span className="zx-chip">{gradeMeta.label}</span>}
-            {subjectMeta && <span className="zx-chip">{subjectMeta.label}</span>}
-            <span className="zx-chip">
-              <TypeIcon className="h-3.5 w-3.5" />
-              {typeTheme.label}
+    <header className="lhx-card lhx-gp-head">
+      <span role="img" aria-label={mascot.name} className={`lhx-gp-mascot is-${subjectKey}`}>
+        {mascot.emoji}
+      </span>
+      <div className="min-w-0 flex-1">
+        <div className="lhx-gp-chips">
+          {gradeMeta && <span className="lhx-gp-chip">{gradeMeta.label}</span>}
+          {subjectMeta && <span className="lhx-gp-chip">{subjectMeta.label}</span>}
+          <span className="lhx-gp-chip">
+            <TypeIcon aria-hidden="true" />
+            {typeTheme.label}
+          </span>
+          <span className={`lhx-gp-chip ${accessTone}`}>
+            <AccessIcon aria-hidden="true" />
+            {accessMeta.label}
+          </span>
+          {game.cbc_topic && (
+            <span className="lhx-gp-chip">
+              <SparklesIcon aria-hidden="true" />
+              {game.cbc_topic}
             </span>
-            <span className={`zx-chip ${accessMeta.className}`}>
-              <AccessIcon className="h-3.5 w-3.5" />
-              {accessMeta.label}
-            </span>
-            {game.cbc_topic && (
-              <span className="zx-chip">
-                <SparklesIcon className="h-3.5 w-3.5" />
-                {game.cbc_topic}
-              </span>
-            )}
-          </div>
-          <p className="zx-eyebrow mt-3">With {mascot.name}</p>
-          <h1 className="font-display mt-1 text-2xl font-bold leading-tight tracking-tight text-slate-900 sm:text-3xl">
-            {game.title}
-          </h1>
-          <p className="mt-2 max-w-2xl text-sm leading-7 text-slate-700 sm:text-base">
-            {game.description}
-          </p>
+          )}
         </div>
+        <p className="lhx-gp-with">With {mascot.name}</p>
+        <h1 className="lhx-gp-title">{game.title}</h1>
+        {game.description && <p className="lhx-gp-desc">{game.description}</p>}
       </div>
-      <style>{`
-        .zx-game-header .zx-game-header-mascot {
-          animation: zx-game-header-bob 5s ease-in-out infinite;
-          transform-origin: center;
-        }
-        @keyframes zx-game-header-bob {
-          0%, 100% { transform: translateY(0)   rotate(-3deg); }
-          50%      { transform: translateY(-4px) rotate(3deg); }
-        }
-        @media (prefers-reduced-motion: reduce) {
-          .zx-game-header .zx-game-header-mascot { animation: none !important; }
-        }
-      `}</style>
     </header>
   )
 }
 
 function PremiumLockedState({ currentUser, onUpgrade }) {
   return (
-    <div className="zx-card rounded-[22px] bg-white p-8 text-center sm:p-10">
-      <span className="mx-auto grid h-16 w-16 place-items-center rounded-[18px] border-2 border-slate-900 bg-slate-900 text-white">
-        <LockClosedIcon className="h-8 w-8 text-amber-300" />
-      </span>
-      <h2 className="font-display mt-5 text-2xl font-bold text-slate-900">This game is part of Premium</h2>
-      <p className="mx-auto mt-3 max-w-2xl text-sm leading-7 text-slate-600 sm:text-base">
-        Foundational demo games stay free, while deeper revision packs unlock with a premium plan.
-      </p>
-      <div className="mt-6 flex flex-col justify-center gap-3 sm:flex-row">
-        {currentUser ? (
-          <Button size="lg" onClick={onUpgrade}>Upgrade to play</Button>
-        ) : (
-          <Button as={Link} to="/login" size="lg">Log in to unlock</Button>
-        )}
-        <Button as={Link} to="/games" variant="secondary" size="lg">Back to games</Button>
+    <section className="lhx-card lhx-gp-note">
+      <div className="lhx-gp-note-icon is-lock" aria-hidden="true">
+        <LockClosedIcon />
       </div>
-    </div>
+      <h2>This game is part of Premium</h2>
+      <p>Foundational demo games stay free, while deeper revision packs unlock with a premium plan.</p>
+      <div className="lhx-gp-actions">
+        {currentUser ? (
+          <button type="button" className="lhx-btn lhx-btn-primary" onClick={onUpgrade}>Upgrade to play</button>
+        ) : (
+          <Link to="/login" className="lhx-btn lhx-btn-primary">Log in to unlock</Link>
+        )}
+        <Link to="/games" className="lhx-btn lhx-btn-soft">Back to games</Link>
+      </div>
+    </section>
   )
 }
 
@@ -333,39 +302,31 @@ function GameEngine({ game, onPlayingChange }) {
   // rendering the "not wired" developer card.
   if (RETIRED_GAME_TYPES.has(game.type)) {
     return (
-      <div className="zx-card rounded-[22px] bg-white p-10 text-center">
-        <span className="mx-auto grid h-16 w-16 place-items-center rounded-[18px] border-2 border-slate-900 bg-amber-100 text-[2rem]" aria-hidden="true">
-          🏝️
-        </span>
-        <h2 className="font-display mt-5 text-2xl font-bold text-slate-900">This game has retired</h2>
-        <p className="mt-3 text-base leading-7 text-slate-600">
+      <section className="lhx-card lhx-gp-note">
+        <div className="lhx-gp-note-icon" aria-hidden="true">🏝️</div>
+        <h2>This game has retired</h2>
+        <p>
           {game.title} took a bow when the new games arrived. Try Number Path, Spelling, Meaning Match or Punctuation Pro — same points, badges and leaderboard.
         </p>
-        <Link
-          to="/games"
-          className="zx-sticker-btn zx-sticker-btn-dark mt-6 rounded-[14px] px-4 py-2.5 text-sm"
-        >
-          See the new games
-        </Link>
-      </div>
+        <div className="lhx-gp-actions">
+          <Link to="/games" className="lhx-btn lhx-btn-primary">See the new games</Link>
+        </div>
+      </section>
     )
   }
 
   return (
-    <div className="zx-card rounded-[22px] bg-white p-10 text-center">
-      <span className="mx-auto grid h-16 w-16 place-items-center rounded-[18px] border-2 border-slate-900 bg-slate-900 text-white">
-        <PuzzlePieceIcon className="h-8 w-8 text-amber-300" />
-      </span>
-      <h2 className="font-display mt-5 text-2xl font-bold text-slate-900">This game type is not wired yet</h2>
-      <p className="mt-3 text-base leading-7 text-slate-600">
+    <section className="lhx-card lhx-gp-note">
+      <div className="lhx-gp-note-icon" aria-hidden="true">
+        <PuzzlePieceIcon />
+      </div>
+      <h2>This game type is not wired yet</h2>
+      <p>
         The saved document uses <span className="font-mono">type=&quot;{game.type}&quot;</span>, but no matching play engine is registered.
       </p>
-      <Link
-        to="/games"
-        className="zx-sticker-btn zx-sticker-btn-dark mt-6 rounded-[14px] px-4 py-2.5 text-sm"
-      >
-        Back to games
-      </Link>
-    </div>
+      <div className="lhx-gp-actions">
+        <Link to="/games" className="lhx-btn lhx-btn-soft">Back to games</Link>
+      </div>
+    </section>
   )
 }
