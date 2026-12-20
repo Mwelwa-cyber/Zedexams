@@ -12,6 +12,7 @@ import ZoomableImage from '../../../shared/components/ZoomableImage'
 import ExtraQuestionImages from '../../../shared/components/ExtraQuestionImages'
 import DiagramSvg from '../../../curriculum/diagrams/DiagramSvg'
 import { getPakoTip } from '../../../config/curriculum'
+import { questionPositionLabel, zedNudgeText } from '../lib/quizRunnerLook'
 import { checkAnswerWithAI } from '../../../utils/geminiChecker'
 import { numericMatches, hotspotMatches } from '../../../utils/examService'
 // RichContent renders legacy HTML strings AND Tiptap JSON; getRichPlainText
@@ -178,6 +179,19 @@ function OptionButton({ label, selected, revealed, correct, wrong, onClick, imag
         <span className="zx-opt-state text-lg" role="img" aria-label="Incorrect">✗</span>
       )}
     </button>
+  )
+}
+
+/**
+ * Zed under the question: one short line on how far the learner has got.
+ * Zed is decoration (`alt=""`); the words carry the meaning.
+ */
+function ZedNudge({ children }) {
+  return (
+    <div className="quiz-zed">
+      <img className="quiz-zed-face" src="/images/characters/poses/zed-thinking.webp" alt="" aria-hidden="true" width="44" height="58" />
+      <p className="quiz-zed-bubble">{children}</p>
+    </div>
   )
 }
 
@@ -1091,6 +1105,18 @@ export default function QuizRunnerV2() {
   const answered = Object.keys(answers).length
   const progress = questions.length ? Math.round((answered / questions.length) * 100) : 0
   const warn = mode === 'exam' && timeLeft <= 60
+  // The top bar's "Question 3 of 10" and Zed's line under the question.
+  const pageQuestions = activeSection.kind === 'passage' ? activeSection.questions : [activeSection.question]
+  const positionLabel = questionPositionLabel(
+    pageQuestions.filter(Boolean).map(q => q.id),
+    questions.map(q => q.id),
+    activeSectionIndex,
+    sections.length,
+  )
+  // Zed stays quiet once practice has shown a verdict on this page: the
+  // verdict panel and its tip are speaking then.
+  const showZed = !(mode === 'practice' && pageQuestions.some(q => q && revealed[q.id]))
+  const zedLine = zedNudgeText(answered, questions.length)
 
   function renderQuestion(question) {
     const isRevealed = mode === 'practice' && revealed[question.id]
@@ -1105,7 +1131,7 @@ export default function QuizRunnerV2() {
     const typed = shortText[question.id] ?? ''
 
     return (
-      <div key={question.id} className="zx-card-shared space-y-4 p-4 theme-text sm:p-5">
+      <div key={question.id} className="zx-card-shared quiz-qcard space-y-4 p-4 theme-text sm:p-5">
         <div className="flex items-center justify-between gap-3">
           <div className="flex flex-wrap items-center gap-2">
             <span className="zx-pill-dark">Q{question.questionNumber}</span>
@@ -2067,7 +2093,7 @@ export default function QuizRunnerV2() {
             ⚠️ This question can’t be displayed right now. Skip it for now, and tell us in Settings → Help → Report a problem so we can fix it.
           </div>
         ) : (
-          <div className="space-y-4">
+          <div className="quiz-answers space-y-4">
             {readAloud.enabled && (
               <div className="flex items-center gap-2 text-xs font-bold theme-text-muted">
                 <span>Answer options</span>
@@ -2263,24 +2289,31 @@ export default function QuizRunnerV2() {
         aiResults={aiResults}
       />
 
-      <div className="zx-hero-strip zx-quiz-top sticky top-0 z-30">
+      <div className="zx-hero-strip zx-quiz-top quiz-topbar sticky top-0 z-30">
         <div className="mx-auto max-w-5xl px-3 py-3 sm:px-4">
-          <div className="mb-3 flex items-center justify-between gap-3">
-            <span aria-hidden="true" className="grid h-10 w-10 flex-shrink-0 place-items-center rounded-[14px] border-2 theme-border theme-accent-bg text-xl">
-              {mascot.emoji}
-            </span>
+          <div className="flex items-center gap-3">
+            {/* A way out you can see. Before, leaving was the phone's back
+                button only; it opens the same "Leave this quiz?" check. */}
+            <button type="button" onClick={() => setShowLeave(true)} className="quiz-leave" aria-label="Leave quiz">
+              <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round">
+                <path d="M6 6l12 12M18 6L6 18" />
+              </svg>
+              <span className="quiz-leave-label">Leave quiz</span>
+            </button>
             <div className="min-w-0 flex-1">
-              <span className="zx-eyebrow-shared">{mascot.name}</span>
-              <p className="truncate text-[11px] font-semibold theme-text-muted">{quiz.subject} · Grade {quiz.grade}</p>
-              <p className="line-clamp-2 break-words text-sm font-black leading-tight theme-text" title={quiz.title}>{quiz.title}</p>
+              <p className="quiz-top-count">{positionLabel}</p>
+              <div
+                className="quiz-top-track"
+                role="progressbar"
+                aria-label={`${answered} of ${questions.length} answered`}
+                aria-valuemin={0}
+                aria-valuemax={100}
+                aria-valuenow={progress}
+              >
+                <div className="quiz-top-fill" style={{ width: `${progress}%` }} />
+              </div>
             </div>
-            <div className="flex items-center gap-2">
-              {difficultyState === 'active' && (
-                <span className="zx-pill-dark zx-pill-orange">🔥 Hard only</span>
-              )}
-              {difficultyState === 'fallback' && (
-                <span className="zx-pill-dark zx-pill-light" title="No hard questions in this quiz — running the full quiz instead.">🔥 Full quiz</span>
-              )}
+            <div className="flex flex-shrink-0 items-center gap-2">
               {/* Exam mode is OPT-IN — practice is the default and has no clock
                   at all — so this one keeps its countdown. Where a clock stays
                   it is shown calmly (`zx-timer-warn` is amber, not a pulsing
@@ -2307,18 +2340,21 @@ export default function QuizRunnerV2() {
                     Show timer
                   </button>
                 ))}
-              {mode === 'practice' && <span className="zx-pill-dark zx-pill-green">🌱 Practice</span>}
               <ReadingThemePicker surface="quiz" />
               <SoundToggle className="inline-flex h-9 min-w-[44px] items-center justify-center rounded-full border-2 theme-border theme-card theme-text px-3 transition-transform active:translate-y-0.5" />
               <ReadingSettingsButton onClick={() => setShowReadingSettings(true)} />
             </div>
           </div>
-          <div className="h-3 overflow-hidden rounded-full border-2 theme-border theme-card">
-            <div className="h-full rounded-full theme-accent-fill transition-all duration-500" style={{ width: `${progress}%` }} />
-          </div>
-          <div className="mt-1 flex justify-between text-[11px] font-bold theme-text-muted">
-            <span>{answered} answered</span>
-            <span>{questions.length - answered} left</span>
+          <div className="quiz-top-meta mt-2 flex flex-wrap items-center gap-2">
+            <span className="quiz-subject-chip">{quiz.subject} · Grade {quiz.grade}</span>
+            {mode === 'practice' && <span className="quiz-mode-chip">Practice</span>}
+            {difficultyState === 'active' && (
+              <span className="quiz-mode-chip">🔥 Hard only</span>
+            )}
+            {difficultyState === 'fallback' && (
+              <span className="quiz-mode-chip" title="No hard questions in this quiz — running the full quiz instead.">🔥 Full quiz</span>
+            )}
+            <span className="quiz-top-title min-w-0 flex-1 truncate" title={quiz.title}>{quiz.title}</span>
           </div>
         </div>
       </div>
@@ -2354,11 +2390,13 @@ export default function QuizRunnerV2() {
                 ↑ Back to passage
               </button>
               {activeSection.questions.map(renderQuestion)}
+              {showZed && <ZedNudge>{zedLine}</ZedNudge>}
             </div>
           </div>
         ) : (
-          <div className="mx-auto w-full max-w-3xl">
+          <div className="quiz-single mx-auto w-full max-w-3xl">
             {renderQuestion(activeSection.question)}
+            {showZed && <ZedNudge>{zedLine}</ZedNudge>}
           </div>
         )}
       </div>

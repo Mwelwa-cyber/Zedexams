@@ -194,3 +194,169 @@
   border: 1px solid var(--border); box-shadow: var(--shadow-sm);
   font-size: 14px; font-weight: 800;
 }
+
+/* ── Quiz question look (2026-12-20) ──────────────────────────────
+ * The learner pages mockup's quiz runner: a calm top bar with a way out,
+ * "Question 3 of 10" over a thin orange line, lettered answer tiles that
+ * turn indigo when picked, Zed under the question, and soft buttons in the
+ * bottom bar. The runner still carried the retired neo-brutalist pieces
+ * from index.css here (near-black 2px edges and hard offset shadows on the
+ * top strip, the answer tiles, the pills and the Prev / Submit / Next
+ * buttons). Every rule is scoped to the runner's own class names, so the
+ * other screens that share those classes keep their look. */
+
+/* Top bar */
+.quiz-proto .quiz-topbar {
+  background: var(--card);
+  color: var(--text);
+  border-bottom: 1px solid var(--border);
+  box-shadow: var(--shadow-sm);
+}
+.quiz-proto .quiz-leave {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  flex-shrink: 0; min-width: 40px; height: 40px; padding: 0 11px;
+  border-radius: 999px; border: 1.5px solid var(--border);
+  background: var(--card); color: var(--text);
+  font-size: 14px; font-weight: 800; box-shadow: none;
+}
+.quiz-proto .quiz-leave-label { display: none; }
+@media (min-width: 640px) {
+  .quiz-proto .quiz-leave { padding: 0 16px 0 12px; }
+  .quiz-proto .quiz-leave-label { display: inline; }
+}
+.quiz-proto .quiz-top-count {
+  margin: 0 0 6px; font-size: 13px; font-weight: 800; color: var(--text-muted);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.quiz-proto .quiz-top-track {
+  height: 8px; border-radius: 999px; overflow: hidden; background: var(--bg-subtle);
+}
+.quiz-proto .quiz-top-fill {
+  height: 100%; border-radius: 999px;
+  background: linear-gradient(90deg, #ff9057, #ff5c39);
+  transition: width 400ms ease;
+}
+.quiz-proto .quiz-top-meta { font-size: 12px; }
+.quiz-proto .quiz-subject-chip,
+.quiz-proto .quiz-mode-chip {
+  display: inline-flex; align-items: center; height: 26px; padding: 0 10px;
+  border-radius: 999px; font-size: 12px; font-weight: 800; white-space: nowrap;
+}
+.quiz-proto .quiz-subject-chip { background: var(--info-bg); color: var(--info-fg); }
+.quiz-proto .quiz-mode-chip { background: var(--success-bg); color: var(--success-fg); }
+.quiz-proto .quiz-top-title { font-weight: 700; color: var(--text-muted); }
+/* A phone turned sideways keeps every pixel for the question. */
+@media (orientation: landscape) and (max-height: 500px) {
+  .quiz-proto .quiz-top-meta { display: none; }
+}
+
+/* The timer chip in the top bar, without the hard edge. */
+.quiz-proto .quiz-topbar .zx-timer {
+  background: var(--card); color: var(--text);
+  border: 1.5px solid var(--border); box-shadow: none;
+}
+.quiz-proto .quiz-topbar .zx-timer.zx-timer-warn {
+  background: var(--warning-bg); color: var(--warning-fg); border-color: var(--warning);
+}
+
+/* Pills on the question card (Q number, topic, marks). */
+.quiz-proto .quiz-qcard .zx-pill-dark {
+  background: var(--accent-bg); color: var(--accent-fg);
+  border: 0; box-shadow: none;
+}
+.quiz-proto .quiz-qcard .zx-pill-dark.zx-pill-light {
+  background: var(--bg-subtle); color: var(--text-muted);
+}
+
+/* Answer tiles. The learner look applies to the default ("light") reading
+ * theme; the dark, sepia and high-contrast reading themes are a learner's
+ * own choice for reading comfort and keep their colours. The tile shape
+ * (rounded square letters) is the same in all of them. */
+.quiz-proto .zx-opt-letter { border-radius: 10px; }
+.quiz-proto:is([data-quiz-theme="light"], :not([data-quiz-theme])) .zx-opt {
+  background: var(--card);
+  color: var(--text);
+  border: 2px solid var(--border);
+  border-radius: 16px;
+  box-shadow: none;
+}
+.quiz-proto:is([data-quiz-theme="light"], :not([data-quiz-theme])) .zx-opt:hover:not(:disabled) {
+  transform: none; border-color: var(--info);
+}
+.quiz-proto:is([data-quiz-theme="light"], :not([data-quiz-theme])) .zx-opt:active:not(:disabled) {
+  transform: translateY(1px); box-shadow: none;
+}
+.quiz-proto:is([data-quiz-theme="light"], :not([data-quiz-theme])) .zx-opt .zx-opt-letter {
+  background: var(--bg-subtle); color: var(--text-muted); border: 0; font-size: 14px; font-weight: 900;
+}
+.quiz-proto:is([data-quiz-theme="light"], :not([data-quiz-theme])) .zx-opt[data-selected="true"] {
+  background: var(--info-bg); color: var(--text); border-color: var(--info);
+}
+.quiz-proto:is([data-quiz-theme="light"], :not([data-quiz-theme])) .zx-opt[data-selected="true"] .zx-opt-letter {
+  background: #5158d0; color: #fff;
+}
+/* After a practice answer the tile's edge and letter carry the verdict,
+ * next to the ✓ / ✗ mark, so it is never colour alone. */
+.quiz-proto:is([data-quiz-theme="light"], :not([data-quiz-theme])) .zx-opt[data-correct="true"] {
+  background: var(--success-bg); color: var(--text); border-color: var(--success-fg);
+}
+.quiz-proto:is([data-quiz-theme="light"], :not([data-quiz-theme])) .zx-opt[data-correct="true"] .zx-opt-letter {
+  background: #0e7a3e; color: #fff;
+}
+.quiz-proto:is([data-quiz-theme="light"], :not([data-quiz-theme])) .zx-opt[data-wrong="true"] {
+  background: var(--danger-bg); color: var(--text); border-color: var(--danger-fg);
+}
+.quiz-proto:is([data-quiz-theme="light"], :not([data-quiz-theme])) .zx-opt[data-wrong="true"] .zx-opt-letter {
+  background: #b8353b; color: #fff;
+}
+.quiz-proto:is([data-quiz-theme="light"], :not([data-quiz-theme])) .zx-opt[data-correct="true"] .zx-opt-state { color: var(--success-fg); }
+.quiz-proto:is([data-quiz-theme="light"], :not([data-quiz-theme])) .zx-opt[data-wrong="true"] .zx-opt-state { color: var(--danger-fg); }
+.quiz-proto:is([data-quiz-theme="light"], :not([data-quiz-theme])) .zx-opt:disabled { opacity: 1; }
+.quiz-proto:is([data-quiz-theme="light"], :not([data-quiz-theme])) .zx-opt:disabled:not([data-correct="true"]):not([data-wrong="true"]) { opacity: 0.75; }
+
+/* Zed under the question */
+.quiz-proto .quiz-zed {
+  display: flex; align-items: flex-end; gap: 10px; margin-top: 16px;
+}
+.quiz-proto .quiz-zed-face { width: 44px; height: auto; flex-shrink: 0; }
+.quiz-proto .quiz-zed-bubble {
+  margin: 0 0 6px; padding: 10px 14px; border-radius: 16px 16px 16px 4px;
+  background: var(--info-bg); color: var(--text);
+  font-size: 14px; font-weight: 700; line-height: 1.4;
+}
+
+/* Bottom bar: soft buttons in place of the hard-edged ones. */
+.quiz-proto .zx-quiz-bottom .zx-sb {
+  border: 1.5px solid var(--border); box-shadow: none; border-radius: 16px;
+  min-height: 46px; background: var(--card); color: var(--text);
+}
+.quiz-proto .zx-quiz-bottom .zx-sb:hover:not(:disabled) { transform: none; box-shadow: var(--shadow-sm); }
+.quiz-proto .zx-quiz-bottom .zx-sb:active:not(:disabled) { transform: translateY(1px); box-shadow: none; }
+.quiz-proto .zx-quiz-bottom .zx-sb:disabled { box-shadow: none; }
+.quiz-proto .zx-quiz-bottom .zx-sb.zx-sb-primary {
+  background: linear-gradient(135deg, #ff9057, #ff5c39); color: #fff; border-color: transparent;
+}
+.quiz-proto .zx-quiz-bottom .zx-sb.zx-sb-amber {
+  background: #5158d0; color: #fff; border-color: transparent;
+}
+.quiz-proto .zx-quiz-bottom .zx-pill-dark {
+  background: var(--bg-subtle); color: var(--text-muted); border: 0; box-shadow: none;
+}
+
+/* On a computer, a question on its own page sits beside its answers:
+ * the question (and Zed) on the left, the answer tiles on the right. */
+@media (min-width: 1024px) {
+  .quiz-proto .quiz-single:has(> .quiz-qcard > .quiz-answers) { max-width: 64rem; }
+  .quiz-proto .quiz-single > .quiz-qcard:has(> .quiz-answers) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    column-gap: 28px;
+    align-items: start;
+    padding: 24px;
+  }
+  .quiz-proto .quiz-single > .quiz-qcard:has(> .quiz-answers) > * { grid-column: 1; }
+  .quiz-proto .quiz-single > .quiz-qcard:has(> .quiz-answers) > .quiz-answers {
+    grid-column: 2; grid-row: 1 / span 12; margin-top: 0;
+  }
+  .quiz-proto .quiz-single:has(> .quiz-qcard > .quiz-answers) > .quiz-zed { max-width: calc(50% - 14px); }
+}
