@@ -199,7 +199,7 @@ exports.startAttemptHandler = async (request) => {
   // holds. Never deleted (that loses real answers) and never left running
   // (that blocks the paper for good).
   if (decision.action === "expire" || decision.action === "finalize_other") {
-    await finalizeStale(decision.finalize, nowMs, decision.action);
+    await finalizeStale(decision.finalize, nowMs, decision.action, {questions, marking, paper});
   }
 
   let attempt;
@@ -259,23 +259,41 @@ exports.startAttemptHandler = async (request) => {
   };
 };
 
-/** Finalise an attempt the learner never came back to. */
-async function finalizeStale(attempt, nowMs, action) {
+/**
+ * Finalise an attempt the learner never came back to.
+ *
+ * An exam whose clock ran out is marked on the answers it holds
+ * (`core.staleFinalizeUpdate`), so a learner who was shown "Time is up!" keeps
+ * that result in their history and best score. The attempt is on the same
+ * paper as this start (the lookup is by paper), so the questions already
+ * loaded are the right ones to mark against.
+ */
+async function finalizeStale(attempt, nowMs, action, {questions, marking, paper} = {}) {
   if (!attempt?.attemptId) return;
-  const status = action === "expire"
-    ? core.ATTEMPT_STATUS.EXPIRED
-    : core.ATTEMPT_STATUS.ABANDONED;
+  let marked = null;
+  if (action === "expire" && attempt.mode === "exam" && marking && Array.isArray(questions)) {
+    const answers = marking.pruneAnswers(attempt.answers || {}, questions);
+    marked = marking.markSubmission({questions, answers});
+  }
   try {
     await db().collection(ATTEMPTS).doc(attempt.attemptId).update({
-      status,
-      submittedAtMs: nowMs,
+      ...core.staleFinalizeUpdate({attempt, action, nowMs, marked}),
       submittedAt: FieldValue.serverTimestamp(),
-      timeUsedSec: core.timeUsedSeconds(attempt, nowMs),
     });
   } catch (err) {
     // A failure here must not stop the learner starting. The stale attempt
     // stays `in_progress` and the next start finalises it again.
     console.warn("[paperQuiz] could not finalise stale attempt", attempt.attemptId, err?.message || err);
+    return;
+  }
+  // Topic mastery counts a timed-out exam like a late hand-in (§4.3). Never
+  // the leaderboard: an expired attempt is not a full go.
+  if (marked) {
+    await applyTopicStats(attempt.learnerId, marked.rows, {
+      subject: paper?.subject || "",
+      grade: paper?.grade ?? null,
+      marking,
+    });
   }
 }
 
@@ -406,22 +424,29 @@ exports.submitAttemptHandler = async (request) => {
   // effort, like the topic stats above — the paper is already submitted, and
   // the board is a view of it. Required lazily so the plain-node tests of
   // this file need nothing new.
+  let boardNote = null;
   try {
     const {boardPaperAttempt} = require("../papersLeaderboard/rollup");
-    await boardPaperAttempt({db: store, attempt: {...attempt, ...update}, attemptId});
+    const board = await boardPaperAttempt({db: store, attempt: {...attempt, ...update}, attemptId});
+    boardNote = core.boardNoteFor(board);
   } catch (err) {
     console.error("[paperQuiz] papers board update failed:", err?.message || err);
   }
 
-  return buildResult({
-    attempt: {...attempt, ...update},
-    questions,
-    gate,
-    marking,
-    attemptId,
-    stimulus,
-    passages,
-  });
+  return {
+    ...buildResult({
+      attempt: {...attempt, ...update},
+      questions,
+      gate,
+      marking,
+      attemptId,
+      stimulus,
+      passages,
+    }),
+    // Why this hand-in earned no board points, when the learner could not
+    // otherwise tell (only an earlier full try of the paper). Null otherwise.
+    boardNote,
+  };
 };
 
 /** The marked paper a client renders, with the gate applied to every question. */
@@ -507,8 +532,14 @@ exports.abandonAttemptHandler = async (request) => {
     return {status: attempt.status};
   }
   const nowMs = Date.now();
+  // A PRACTICE run the learner finished is closed here too, so the next
+  // Practice starts a fresh run rather than resuming a finished one. Practice
+  // is never recorded, so it is closed exactly like a walk-out (no score) and
+  // only labelled so the two can be told apart.
+  const completedPractice = request.data?.completed === true && attempt.mode === "practice";
   await ref.update({
     ...core.buildAbandon(attempt, nowMs),
+    ...(completedPractice ? {practiceCompleted: true} : {}),
     submittedAt: FieldValue.serverTimestamp(),
   });
   return {status: core.ATTEMPT_STATUS.ABANDONED};
@@ -527,17 +558,16 @@ exports.savePracticeProgressHandler = async (request) => {
   const paperId = String(request.data?.paperId || "");
   if (!paperId) throw new HttpsError("invalid-argument", "Which paper?");
   const {questions} = await loadQuestions(await loadPaper(paperId));
-  const answered = core.sanitizeAnswerPatch(request.data?.answered, {
+  const {doc, merge} = core.practiceProgressWrite({
+    uid,
+    paperId,
+    data: request.data,
     questionIds: questions.map((q) => q.id),
   });
-  const n = Number(request.data?.lastQuestionN);
-  await db().collection(PROGRESS).doc(core.practiceProgressId(uid, paperId)).set({
-    learnerId: uid,
-    paperId,
-    lastQuestionN: Number.isFinite(n) && n > 0 ? Math.min(Math.floor(n), questions.length) : 0,
-    answered,
-    updatedAt: FieldValue.serverTimestamp(),
-  }, {merge: true});
+  const ref = db().collection(PROGRESS).doc(core.practiceProgressId(uid, paperId));
+  const write = {...doc, updatedAt: FieldValue.serverTimestamp()};
+  if (merge) await ref.set(write, {merge: true});
+  else await ref.set(write);
   return {saved: true};
 };
 

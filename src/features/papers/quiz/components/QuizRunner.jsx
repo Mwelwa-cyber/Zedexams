@@ -39,7 +39,7 @@ import { Confetti, StreakPop } from './Celebration'
 import { ExitSheet, ReviewGridSheet, SubmitSheet } from './QuizSheets'
 import { preloadImages } from '../lib/preloadImages'
 import { upcomingTickPageUrls } from '../../../../utils/tickPageCore'
-import { IconAa, IconBack, IconClock, IconFlag, IconGrid, IconNext, IconPrev } from './QuizIcons'
+import { IconAa, IconBack, IconClock, IconFlag, IconGrid, IconNext, IconPrev, IconRefresh } from './QuizIcons'
 import { ReportMistakeButton } from '../../../questionReports'
 
 const FONT_STEPS = [1, 1.15, 1.3, 0.9]
@@ -113,6 +113,8 @@ export default function QuizRunner({
   resumed,
   readAloud,
   submitting,
+  // The words to show when an exam hand-in could not be marked; '' otherwise.
+  submitError = '',
   freeSet,
   unlocked = false,
   onChoose,
@@ -134,6 +136,13 @@ export default function QuizRunner({
   const [showResumed, setShowResumed] = useState(resumed)
   const scrollRef = useRef(null)
   const { playRight, playWrong, playCue } = useSoundEffects()
+  // Which hand-in a "Try again" repeats: the clock running out fires only
+  // once, so a failed time-up hand-in is retried from here, not by the clock.
+  const lastSubmitReason = useRef('submitted')
+  const submitFor = useCallback((reason) => {
+    lastSubmitReason.current = reason
+    onSubmit({ reason })
+  }, [onSubmit])
 
   const exam = isExam(mode)
   const total = questions.length
@@ -277,7 +286,7 @@ export default function QuizRunner({
               <ExamClock
                 expiresAtMs={attempt.expiresAtMs}
                 offsetMs={clockOffsetMs}
-                onExpire={() => onSubmit({ reason: 'timeup' })}
+                onExpire={() => submitFor('timeup')}
               />
             ) : (
               <div className="pq-mode-pill is-practice">Practice</div>
@@ -307,6 +316,26 @@ export default function QuizRunner({
           </div>
           {!exam && (
             <FreeSetMeter questionNumber={currentIndex + 1} freeSet={freeSet} unlocked={unlocked} />
+          )}
+
+          {exam && submitError && (
+            <div
+              className="pq-warn is-danger"
+              role="alert"
+              style={{ margin: '10px 14px 0', alignItems: 'center', flexWrap: 'wrap' }}
+            >
+              <IconRefresh size={19} />
+              <p style={{ flex: '1 1 180px' }}>{submitError}</p>
+              <button
+                type="button"
+                className="pq-nav-btn is-primary"
+                style={{ flex: '0 0 auto', minHeight: 44 }}
+                onClick={() => submitFor(lastSubmitReason.current)}
+                disabled={submitting}
+              >
+                {submitting ? 'Marking…' : 'Try again'}
+              </button>
+            </div>
           )}
 
           {showResumed && (
@@ -431,7 +460,7 @@ export default function QuizRunner({
           showClock={exam && Boolean(attempt?.expiresAtMs)}
           submitting={submitting}
           onGoToBlank={(i) => { setSheet(null); goTo(i) }}
-          onSubmit={() => { setSheet(null); onSubmit({ reason: 'submitted' }) }}
+          onSubmit={() => { setSheet(null); submitFor('submitted') }}
           onClose={() => setSheet(null)}
         />
       )}

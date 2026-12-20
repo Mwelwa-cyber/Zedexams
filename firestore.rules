@@ -3736,8 +3736,12 @@ service cloud.firestore {
     //     startedAtMs, expiresAtMs, submittedAtMs, durationMinutes,
     //     answers {questionId: optionIndex}, flags [questionId],
     //     timeUsedSec, score {right,total,percent}, bySection[], weakTopics[],
-    //     strictForward, unverifiedTiming, clientVersion
+    //     strictForward, unverifiedTiming, clientVersion, practiceCompleted
     //   }
+    //
+    // An `expired` exam (the clock ran out with no hand-in) is marked on the
+    // answers it held, so it carries a real score and bySection; the learner's
+    // own history counts it, the papers weekly board does not.
     //
     // EVERY client write is denied, in both directions and for admins too.
     // Not a simplification — it is the whole integrity model: §5 puts the
@@ -3764,8 +3768,9 @@ service cloud.firestore {
     // ── practiceProgress (the past-paper quiz — spec §4.2) ───────────
     //
     // Practice's resume cursor: `{learnerId, paperId, lastQuestionN,
-    // answered:{questionId: optionIndex}, updatedAt}`, one document per
-    // learner per paper (`{uid}_{paperId}`).
+    // answered:{questionId: optionIndex}, finished, updatedAt}`, one document
+    // per learner per paper (`{uid}_{paperId}`). `finished` marks a run the
+    // learner completed, so the Papers list stops offering to carry it on.
     //
     // It records WHICH questions were answered and never WHETHER they were
     // right — §1 says practice is not recorded, and the way that promise
