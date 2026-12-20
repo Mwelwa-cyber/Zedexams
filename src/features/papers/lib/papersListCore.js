@@ -168,14 +168,18 @@ export function carryOnPaper(recentIds, papers) {
  * The learner's own record on each paper, from three reads the Papers list
  * makes once (2026-12, the Z-Study mockup's pills):
  *
- *   submitted  their finished exam attempts (`paperQuizAttempts`, submitted)
- *   practice   their practice resume cursors (`practiceProgress`)
+ *   submitted  their finished exam attempts (`paperQuizAttempts`)
+ *   practice   their practice resume cursors (`practiceProgress`); one marked
+ *              `finished` is a run they completed, not one to carry on
  *   live       their exam attempts still under way (`paperQuizAttempts`,
- *              in_progress); one past its `expiresAtMs` is over, not live
+ *              in_progress); one past its `expiresAtMs` is over, not live,
+ *              and a practice attempt is counted through its cursor instead
  *
  * Returns plain maps keyed by paper id: `best` (highest percent) and `progress`
- * (the question to carry on from). Bad rows are skipped rather than thrown on,
- * because a pill is a hint, never a reason to break the list.
+ * (the question to carry on from). Both paths read "carry on from" the same
+ * way: the question after the ones already answered. Bad rows are skipped
+ * rather than thrown on, because a pill is a hint, never a reason to break the
+ * list.
  */
 export function summarizeMyPapers({ submitted = [], practice = [], live = [] } = {}, nowMs = Date.now()) {
   const best = {}
@@ -192,13 +196,15 @@ export function summarizeMyPapers({ submitted = [], practice = [], live = [] } =
     if (progress[id] === undefined || n > progress[id]) progress[id] = Math.floor(n)
   }
   for (const p of Array.isArray(practice) ? practice : []) {
+    if (p?.finished === true) continue
     const answered = p?.answered && typeof p.answered === 'object' ? Object.keys(p.answered).length : 0
     if (answered === 0) continue
-    const cursor = Number(p?.lastQuestionN)
-    note(p?.paperId, Number.isFinite(cursor) && cursor > 0 ? cursor : answered + 1)
+    note(p?.paperId, answered + 1)
   }
   for (const a of Array.isArray(live) ? live : []) {
-    const expires = Number(a?.expiresAtMs)
+    if (a?.mode === 'practice') continue
+    // `expiresAtMs: null` has no clock; Number(null) would read it as long gone.
+    const expires = a?.expiresAtMs == null ? NaN : Number(a.expiresAtMs)
     if (Number.isFinite(expires) && expires <= nowMs) continue
     const answered = a?.answers && typeof a.answers === 'object' ? Object.keys(a.answers).length : 0
     note(a?.paperId, answered + 1)
@@ -218,6 +224,11 @@ export function paperStatus(paper, mine = {}) {
   const best = mine?.best?.[id]
   if (Number.isFinite(best)) return { kind: 'best', text: `Best ${best}%` }
   const at = mine?.progress?.[id]
-  if (Number.isFinite(at)) return { kind: 'progress', text: `Question ${at}` }
+  // Past the paper's last question means every question was answered: a run
+  // that is finished (saved before runs were marked `finished`), not one to
+  // carry on.
+  const count = Number(paper?.questionCount)
+  const pastTheEnd = Number.isFinite(count) && count > 0 && at > count
+  if (Number.isFinite(at) && !pastTheEnd) return { kind: 'progress', text: `Question ${at}` }
   return { kind: 'new', text: 'New' }
 }

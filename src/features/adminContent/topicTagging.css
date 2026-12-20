@@ -1,0 +1,46 @@
+/* Topic tagging page (/admin/topic-tagging). Theme tokens only, so every
+   workspace theme, Night included, paints it without a bridge rule. */
+.ttg { max-width: 960px; margin: 0 auto; padding: 8px 4px 48px; color: var(--zt-text); }
+.ttg-h1 { font-size: 1.5rem; font-weight: 800; margin: 0 0 4px; }
+.ttg-h2 { font-size: 1.1rem; font-weight: 700; margin: 0 0 8px; }
+.ttg-sub, .ttg-muted { color: var(--zt-text-muted); font-size: 0.9rem; margin: 0 0 8px; }
+.ttg-card {
+  background: var(--adm-glass-bg, var(--zt-card));
+  border: 1px solid var(--adm-glass-border, var(--zt-line));
+  border-radius: 14px;
+  padding: 14px 16px;
+  margin: 12px 0;
+}
+.ttg-pick { display: flex; flex-wrap: wrap; gap: 12px; }
+.ttg-field { display: flex; flex-direction: column; gap: 4px; font-size: 0.85rem; font-weight: 600; min-width: 200px; }
+.ttg-field select {
+  min-height: 44px; border-radius: 10px; padding: 0 10px;
+  border: 1px solid var(--zt-line); background: var(--zt-card); color: var(--zt-text);
+}
+.ttg-papers { list-style: none; padding: 0; margin: 0 0 8px; display: grid; gap: 4px; }
+.ttg-papers li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; padding: 6px 0; border-bottom: 1px solid var(--zt-line); }
+.ttg-paper { font-weight: 600; }
+.ttg-check { display: flex; align-items: center; gap: 8px; min-height: 44px; font-size: 0.9rem; }
+.ttg-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 8px 0; }
+.ttg-btn {
+  min-height: 44px; padding: 0 16px; border-radius: 10px; font-weight: 700; cursor: pointer;
+  border: 1px solid var(--zt-line); background: var(--zt-card); color: var(--zt-text);
+}
+.ttg-btn-primary { background: var(--zt-accent); color: var(--zt-on-accent); border-color: var(--zt-accent); }
+.ttg-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+.ttg-error, .ttg-error-text { color: var(--danger-fg, var(--danger)); font-weight: 600; }
+.ttg-done { font-weight: 600; margin: 8px 0; }
+.ttg-group-head { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-bottom: 6px; }
+.ttg-topic { font-weight: 800; }
+.ttg-pill {
+  font-size: 0.75rem; font-weight: 700; padding: 2px 8px; border-radius: 999px;
+  border: 1px solid var(--zt-line); color: var(--zt-text-muted);
+}
+.ttg-tick, .ttg-row input { width: 20px; height: 20px; flex: none; accent-color: var(--zt-accent); }
+.ttg-rows { list-style: none; padding: 0; margin: 0; }
+.ttg-row { display: flex; align-items: flex-start; gap: 10px; padding: 8px 0; border-top: 1px solid var(--zt-line); cursor: pointer; }
+.ttg-row-plain { cursor: default; }
+.ttg-row-text { font-size: 0.9rem; line-height: 1.4; min-width: 0; overflow-wrap: anywhere; }
+.ttg-row-where { display: block; font-size: 0.75rem; font-weight: 700; color: var(--zt-text-muted); }
+.ttg-row-now { color: var(--zt-text-muted); font-style: italic; }
+.ttg-save { position: sticky; bottom: 8px; }

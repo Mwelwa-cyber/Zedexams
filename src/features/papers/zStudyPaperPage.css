@@ -1,0 +1,120 @@
+/*
+ * The single past paper page (/papers/:id) on the Z-Study look (2026-12-20).
+ *
+ * The Papers list is drawn by zStudyPapers.css under `.lhx .zs-pp`. This page
+ * renders OUTSIDE the learner shell (it is an immersive reading surface), so
+ * there is no `.lhx` ancestor to read `--lhx-*` from. It keeps the
+ * `papers-proto` variables papersTheme.css already declares (canvas, card,
+ * ink, Night) and changes only what made it look like a different product:
+ * the brown accent becomes the Z-Study orange, and the cards and pills take
+ * the list's rounded, outlined shape.
+ *
+ * Contrast (WCAG AA, measured):
+ *   white on --accent #c2410c ............ 5.2:1  (Start quiz, Sign in)
+ *   --accent-fg #b23a0b on white ......... 6.0:1, on the orange wash 4.9:1
+ *   Night --accent-fg #ff9a6b on #2A2A2C . 6.9:1
+ * The bright Z-Study orange (#f06122) only ever draws lines and fills behind
+ * dark text, never under white words: white on it is 3.3:1.
+ *
+ * Scoped by class and imported only by PastPaperViewer. No color-mix().
+ */
+
+.papers-proto.zs-paper {
+  --accent: #c2410c;
+  --accent-bg: #ffe4d1;
+  --accent-fg: #b23a0b;
+  --accent-text: #ffffff;
+  --zs-orange: #f06122;
+  --zs-outline: #e2ddf7;
+  --zs-row-shadow: 0 4px 12px rgba(90, 100, 200, 0.10);
+  --zs-start-shadow: 0 8px 18px rgba(240, 97, 34, 0.30);
+  --zs-ok-bg: #dcfce7;
+  --zs-ok-ink: #15803d;
+
+  /* Room under the last card for the WhatsApp help button a signed-out
+     visitor sees in the bottom-right corner (52px, 16px from the edge, see
+     shared/components/WhatsAppHelpButton.jsx), so it never sits on the
+     subject navigation or the last panel when the page is scrolled to its
+     end. A page with the PDF page dock sets a larger padding inline. */
+  padding-bottom: calc(88px + env(safe-area-inset-bottom, 0px));
+}
+
+:is(body.theme-midnight, html[data-theme='night'] body) .papers-proto.zs-paper {
+  --accent: #c2410c;
+  --accent-bg: rgba(255, 122, 47, 0.2);
+  --accent-fg: #ff9a6b;
+  --zs-outline: rgba(255, 255, 255, 0.16);
+  --zs-row-shadow: 0 4px 12px rgba(0, 0, 0, 0.28);
+  --zs-start-shadow: 0 8px 18px rgba(0, 0, 0, 0.35);
+  --zs-ok-bg: #173327;
+  --zs-ok-ink: #7bd9a3;
+}
+
+/* ── Sticky top: breadcrumb + action pills ───────────────────────── */
+.zs-paper .zs-paper-bar {
+  background: var(--card);
+  border-bottom: 1.5px solid var(--zs-outline);
+}
+
+.zs-paper .zs-paper-chip {
+  flex: 0 0 auto; display: inline-flex; align-items: center; gap: 6px;
+  min-height: 44px; padding: 0 16px; border-radius: 999px;
+  border: 2px solid var(--zs-outline); background: var(--card); color: var(--text);
+  font: inherit; font-size: 14px; font-weight: 900; white-space: nowrap; cursor: pointer;
+}
+.zs-paper .zs-paper-chip:hover { border-color: var(--zs-orange); }
+.zs-paper .zs-paper-chip[aria-pressed='true'] { border-color: var(--zs-orange); background: var(--accent-bg); }
+.zs-paper .zs-paper-chip:disabled { opacity: 0.6; cursor: default; }
+.zs-paper .zs-paper-chip:focus-visible { outline: 3px solid var(--zs-orange); outline-offset: 2px; }
+
+/* ── Cards (quiz, paper information, progress) ───────────────────── */
+.zs-paper .zs-paper-card {
+  background: var(--card); color: var(--text);
+  border: 1.5px solid var(--zs-outline); border-radius: 20px;
+  box-shadow: var(--zs-row-shadow); padding: 16px;
+}
+.zs-paper .zs-paper-card.is-quiet { box-shadow: none; }
+.zs-paper .zs-paper-card-head { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
+.zs-paper .zs-paper-card-h { margin: 0; font-size: 17px; font-weight: 900; color: var(--text); letter-spacing: -0.01em; }
+.zs-paper .zs-paper-card-p { margin: 0; font-size: 14.5px; font-weight: 700; line-height: 1.45; color: var(--text-muted); }
+
+.zs-paper .zs-paper-badge {
+  width: 34px; height: 34px; border-radius: 12px; flex: none;
+  display: grid; place-items: center;
+  background: var(--bg-subtle); color: var(--text-muted);
+}
+.zs-paper .zs-paper-badge.is-ok { background: var(--zs-ok-bg); color: var(--zs-ok-ink); }
+
+.zs-paper .zs-paper-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 8px; margin: 0; }
+.zs-paper .zs-paper-stats.is-three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.zs-paper .zs-paper-stat {
+  border-radius: 14px; background: var(--bg-subtle); padding: 8px 10px; text-align: center;
+}
+.zs-paper .zs-paper-stat dt { font-size: 13px; font-weight: 800; color: var(--text-muted); }
+.zs-paper .zs-paper-stat dd { margin: 2px 0 0; font-size: 18px; font-weight: 900; color: var(--text); white-space: nowrap; }
+
+/* The one start button on the page. A flat fill rather than the list's
+   orange gradient: white words on the gradient's light end measure 3.3:1. */
+.zs-paper .zs-paper-start {
+  margin-top: 14px; width: 100%; min-height: 48px; box-sizing: border-box;
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  border-radius: 16px; background: var(--accent); color: var(--accent-text);
+  font-size: 15.5px; font-weight: 900; text-decoration: none;
+  box-shadow: var(--zs-start-shadow);
+}
+.zs-paper .zs-paper-start:active { transform: scale(0.98); }
+.zs-paper .zs-paper-start:focus-visible { outline: 3px solid var(--zs-orange); outline-offset: 2px; }
+
+.zs-paper .zs-paper-ghost {
+  margin-top: 12px; width: 100%; min-height: 44px; box-sizing: border-box;
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  border-radius: 16px; border: 2px solid var(--zs-outline); background: var(--card);
+  color: var(--text); font: inherit; font-size: 14.5px; font-weight: 900;
+  text-decoration: none; cursor: pointer;
+}
+.zs-paper .zs-paper-ghost:hover { border-color: var(--zs-orange); }
+.zs-paper .zs-paper-ghost:focus-visible { outline: 3px solid var(--zs-orange); outline-offset: 2px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .zs-paper .zs-paper-start:active { transform: none; }
+}

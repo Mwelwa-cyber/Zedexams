@@ -243,3 +243,19 @@ describe('reviewing a question shows it as it was asked', () => {
     expect(srcs).toEqual(expect.arrayContaining(['https://example.com/knife.png', 'https://example.com/hoe.png']))
   })
 })
+
+describe('the weekly board note', () => {
+  it('says why a repeat exam earned no board points, and only then', () => {
+    const { unmount } = renderResults({ mode: QUIZ_MODE.EXAM, reason: 'submitted', boardNote: 'not-first-try', freeSet: FREE_SET, unlocked: true })
+    expect(screen.getByText(/Leaderboard points count only on your first full try of a paper/)).toBeTruthy()
+    expect(screen.getByText(/still counts for your best score/)).toBeTruthy()
+    unmount()
+    renderResults({ mode: QUIZ_MODE.EXAM, reason: 'submitted', boardNote: null, freeSet: FREE_SET, unlocked: true })
+    expect(screen.queryByText(/first full try/)).toBeNull()
+  })
+
+  it('never shows on practice', () => {
+    renderResults({ boardNote: 'not-first-try', freeSet: FREE_SET, unlocked: true })
+    expect(screen.queryByText(/first full try/)).toBeNull()
+  })
+})
