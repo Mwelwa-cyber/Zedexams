@@ -2337,8 +2337,16 @@ in `src/utils/paperHeaderDesign.js`, which is pure and import-free.
   visual gate's baselines hold. `resolveHeaderDesign` returning `null` is that
   promise; the print window adds the design stylesheet only for a paper that
   chose a design, so the default document is byte-identical. Do not "tidy" the
-  current header into the design system — the grey band printing is a separate,
-  owner-held change.
+  current header into the design system.
+- **The current header's grey band prints (2026-12-20, owner's ask).** Print /
+  Save as PDF fills `.banner-top` in `assessmentToPdf.js` with a flat `#ececec`,
+  and the studio's own `@media print` keeps `.sv-paper-banner` the same grey
+  instead of swapping it for a white masthead (#1283's June look choice). Flat,
+  not the preview's textured marble, so it is light on ink; the body's
+  `print-color-adjust: exact` makes the browser print it with "Background
+  graphics" off. `#ececec` is declared as a fill in `monochrome.test.js`. Word
+  is unchanged (no shading), and designs A, B, D and the covers still have no
+  fills.
 - **One description, two HTML renderers.** A design is a small tree of
   `{tag, cls, text, style, attrs, children}` nodes (`buildHeaderDesignTree`,
   `buildLearnerFieldsDesignTree`). The print window writes it with

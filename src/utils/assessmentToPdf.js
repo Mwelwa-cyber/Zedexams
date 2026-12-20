@@ -245,6 +245,14 @@ const PRINT_CSS = `
   grid-template-columns: 74pt 1fr;
   gap: 12pt;
   align-items: center;
+  /* The light grey band the studio preview shows behind the school name, title
+     and subject, so the printed paper looks like the preview. A flat light grey
+     (not the preview's textured "marble"), the way a shaded box prints from
+     Word: cheap on ink, and black text stays easy to read on it after a
+     photocopy (monochrome.test.js). The body's print-color-adjust: exact is
+     what makes the browser print it even with "Background graphics" off. */
+  background: #ececec;
+  padding: 10pt 12pt;
 }
 .banner-text {
   text-align: center;
