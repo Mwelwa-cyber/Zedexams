@@ -8,6 +8,7 @@ import assert from 'node:assert/strict'
 import {
   ALL, sourceKey, sourceOptions, paperMeta, subjectLine, countLine,
   narrowPapers, groupPapers, subjectChips, carryOnPaper,
+  summarizeMyPapers, paperStatus,
 } from './papersListCore.js'
 
 let failures = 0
@@ -85,6 +86,44 @@ test('the subject chips are the subjects in the archive, in order', () => {
 test('carry on: the most recently opened paper still in the archive', () => {
   assert.equal(carryOnPaper(['gone', 'm24', 'm25'], P).id, 'm24')
   assert.equal(carryOnPaper([], P), null)
+})
+
+test('my record: the best finished score on each paper, rounded', () => {
+  const { best } = summarizeMyPapers({
+    submitted: [
+      { paperId: 'm25', score: { percent: 61.4 } },
+      { paperId: 'm25', score: { percent: 67.6 } },
+      { paperId: 'm24', score: { percent: 40 } },
+      { paperId: 'bad' },
+      { score: { percent: 90 } },
+    ],
+  })
+  assert.deepEqual(best, { m25: 68, m24: 40 })
+})
+
+test('my record: where to carry on, from practice or a live exam', () => {
+  const now = 1_000_000
+  const { progress } = summarizeMyPapers({
+    practice: [
+      { paperId: 'm25', lastQuestionN: 12, answered: { a: 0, b: 1 } },
+      { paperId: 'e25', answered: { a: 0, b: 1, c: 2 } },
+      { paperId: 'empty', lastQuestionN: 4, answered: {} },
+    ],
+    live: [
+      { paperId: 'm24', answers: { a: 1 }, expiresAtMs: now + 60_000 },
+      { paperId: 'old', answers: { a: 1 }, expiresAtMs: now - 1 },
+    ],
+  }, now)
+  assert.deepEqual(progress, { m25: 12, e25: 4, m24: 2 })
+})
+
+test('the pill: best wins, then a run in progress, then new; no quiz is read only', () => {
+  const mine = { best: { m25: 68 }, progress: { m25: 3, m24: 12, e25: 5 } }
+  assert.deepEqual(paperStatus(P[0], mine), { kind: 'best', text: 'Best 68%' })
+  assert.deepEqual(paperStatus(P[3], mine), { kind: 'progress', text: 'Question 12' })
+  assert.deepEqual(paperStatus(P[1], mine), { kind: 'new', text: 'New' })
+  assert.deepEqual(paperStatus(P[2], mine), { kind: 'read', text: 'Read only' })
+  assert.deepEqual(paperStatus(P[1]), { kind: 'new', text: 'New' })
 })
 
 if (failures) {
