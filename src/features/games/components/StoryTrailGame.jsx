@@ -80,19 +80,6 @@ const MAP_EXTRAS = Object.freeze({
   ]),
 })
 
-// What the stage map says around the trail (the games mockup's header line,
-// "Next up" chips and "How to play" card).
-const MAP_EXTRAS = Object.freeze({
-  subject: 'English',
-  description: 'Read a story or a text, then answer 5 questions about it.',
-  nextMeta: Object.freeze(['1 text', '5 questions']),
-  howTo: Object.freeze([
-    'Read the text. Take your time.',
-    'Answer 5 questions. You can read the text again at any time.',
-    'Each right answer counts for stars and points.',
-  ]),
-})
-
 const progressKey = (gameId) => `zx:story-trail:${gameId || 'default'}`
 
 // Said on the map, where a replay starts, and again on a practice win screen.
