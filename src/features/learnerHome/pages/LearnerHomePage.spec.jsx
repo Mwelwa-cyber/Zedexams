@@ -451,6 +451,23 @@ describe('LearnerHomePage', () => {
     expect(row.querySelector('[role="progressbar"]')).toBeNull()
   })
 
+  it('in the holiday, My subjects counts the term about to open, not the closed one', () => {
+    // Owner's choice, 2026-12-20: after Term 3 closes, the cards count Term 1.
+    mockDashboard.data = {
+      ...baseData,
+      activeTerm: { term: 3, source: 'holiday' },
+      subjectsTerm: 1,
+      subjects: [
+        { id: 'social-studies', label: 'Social Studies', topicCount: 5, total: 5, done: 0, percent: 0, state: 'not-started', started: false, measurable: true },
+      ],
+    }
+    renderHome()
+    const section = screen.getByRole('heading', { name: 'My subjects' }).closest('section')
+    expect(section.querySelector('.zs-subjects-sum').textContent).toBe('· Term 1')
+    const row = section.querySelector('.lhx-subject-row')
+    expect(within(row).getByText('Term 1 · 5 topics')).toBeInTheDocument()
+  })
+
   it('lists subjects with notes first and quietens the ones still coming', () => {
     mockDashboard.data = {
       ...baseData,
