@@ -184,6 +184,7 @@ const LearnerNoteRead   = lazy(() => import('../features/notes/pages/LearnerNote
 const NoteReaderPreview = lazy(() => import('../features/notes/pages/ReaderPreview'))
 const LearnerGate       = lazy(() => import('../features/notes/components/LearnerGate').then(m => ({ default: m.LearnerGate })))
 const OfflineLibraryPage = lazy(() => import('../offline/OfflineLibraryPage.jsx'))
+const LearnerDownloadsPage = lazy(() => import('../offline/LearnerDownloadsPage.jsx'))
 const ZedExamsSettings = lazy(() => import('../features/accountSettings/pages/zedexams-settings'))
 const TeacherSettings = lazy(() => import('../features/teacherSettings/TeacherSettings'))
 const LearnerSettingsRoute = lazy(() => import('../features/learnerSettings/pages/LearnerSettingsRoute'))
@@ -197,6 +198,7 @@ const NativePlayBillingSync = lazy(() => import('../features/subscription/compon
 const LockedFeatureModal = lazy(() => import('../features/subscription/components/LockedFeatureModal'))
 const QuizLimitPopup = lazy(() => import('../features/subscription/components/QuizLimitPopup'))
 const MySubscriptionRoute = lazy(() => import('../features/subscription/pages/MySubscriptionRoute'))
+const LearnerSubscriptionPage = lazy(() => import('../features/subscription/pages/LearnerSubscriptionPage'))
 const UnlockSheetHost = lazy(() => import('../features/subscription/components/UnlockSheetHost'))
 const PlanEndingPopup = lazy(() => import('../features/subscription/components/PlanEndingPopup'))
 const GraceRibbon = lazy(() => import('../features/subscription/components/GraceRibbon'))
@@ -497,7 +499,7 @@ function SettingsPage() {
 // the same treatment /settings already had.
 //
 // isAdmin is checked FIRST for the reason SettingsPage states: isTeacher
-// includes super-admins (AuthContext), and admins stay on the admin chrome.
+// includes super-admins (AuthContext), so an admin takes the learner arm below.
 function OfflineRoute() {
   const { isAdmin, isTeacher } = useAuth()
   if (!isAdmin && isTeacher) {
@@ -507,7 +509,31 @@ function OfflineRoute() {
       </TeacherLayout>
     )
   }
-  return <><Navbar /><OfflineLibraryPage /></>
+  // Everyone else gets the learner view in the learner shell (2026-12-20):
+  // the legacy Navbar this route used to render was the old menu of retired
+  // screens. Admins land here from "Learner view" → Settings, exactly as
+  // SettingsPage hands them the learner settings.
+  return (
+    <LearnerShell>
+      <LearnerDownloadsPage />
+    </LearnerShell>
+  )
+}
+
+// /my-subscription. A learner gets the Z-Study page inside the learner shell
+// (2026-12-20); every other account keeps MySubscriptionRoute, which redirects
+// teachers and parents and renders the standalone page for admins, unchanged.
+function SubscriptionRoute() {
+  const { isAdmin, isTeacher, userProfile } = useAuth()
+  const role = userProfile?.role || 'learner'
+  if (!isAdmin && !isTeacher && role === 'learner') {
+    return (
+      <LearnerShell>
+        <LearnerSubscriptionPage />
+      </LearnerShell>
+    )
+  }
+  return <MySubscriptionRoute />
 }
 
 // Every /admin/* route is admin-only AND now MFA-mandatory: ProtectedRoute
@@ -995,7 +1021,7 @@ export default function App() {
               status, and upgrade/renew. Audience-aware copy inside.
               Teachers are redirected into the teacher area (see
               MySubscriptionRoute); learners and admins render here. */}
-          <Route path="/my-subscription"   element={<ProtectedRoute><MySubscriptionRoute /></ProtectedRoute>} />
+          <Route path="/my-subscription"   element={<ProtectedRoute><SubscriptionRoute /></ProtectedRoute>} />
           {/* Payment notifications written before 2026-07-25 carry an action
               url of /subscription, which never existed — the bell 404'd on
               "Renew now" / "View account". The senders are fixed, but those
