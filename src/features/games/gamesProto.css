@@ -500,6 +500,28 @@
   margin: 14px 4px 0; text-align: center;
   font-size: 13.5px; font-weight: 800; line-height: 1.4; color: var(--lhx-muted);
 }
+/* The key under the path, and the one big button that starts the next level. */
+.lhx-path-key {
+  list-style: none; margin: 6px 0 0; padding: 0;
+  display: flex; justify-content: center; flex-wrap: wrap; gap: 6px 16px;
+  font-size: 12.5px; font-weight: 800; color: var(--lhx-muted);
+}
+.lhx-path-key li { display: flex; align-items: center; gap: 6px; }
+.lhx-path-dot { width: 12px; height: 12px; border-radius: 50%; flex: none; }
+.lhx-path-dot.is-done { background: #ffb43a; }
+.lhx-path-dot.is-current { background: #5b63dd; }
+.lhx-path-dot.is-locked { background: #c9cee6; }
+.lhx-path-next { position: sticky; bottom: 12px; z-index: 5; margin-top: 14px; }
+.lhx-path-play {
+  display: block; width: 100%; min-height: 50px; border-radius: 16px;
+  background: linear-gradient(135deg, var(--lhx-coral1), var(--lhx-coral2)); color: #fff;
+  font-weight: 900; font-size: 16px;
+  box-shadow: 0 8px 22px rgba(40, 44, 90, 0.22);
+}
+@media (min-width: 1000px) {
+  .lhx-path-next { position: static; padding-bottom: 8px; }
+  .lhx-path-play { max-width: 360px; margin: 0 auto; }
+}
 /* 22px, not 8: the START bubble now stands wholly above the first node (see
  * `.lhx-start-bubble`), and bobs 6px higher than that. */
 .lhx-path-wrap { position: relative; height: 760px; margin-top: 22px; }
@@ -605,7 +627,25 @@
 .lhx-nt-best { position: relative; z-index: 2; text-align: center; margin-top: 6px; font-size: 12.5px; font-weight: 800; color: var(--lhx-muted); }
 .lhx-nt-sum { text-align: center; font-weight: 900; font-size: 15px; color: var(--lhx-muted); margin: 14px 0 10px; min-height: 22px; }
 .lhx-nt-sum b { color: var(--lhx-indigo2); }
-.lhx-nt-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 11px; padding-bottom: 24px; }
+/* The running sum: "9 + 8 = 17" with what is still missing in a chip beside
+ * it. The chip turns coral for the moment the learner has gone over. */
+.lhx-nt-sum-eq { display: inline-block; }
+.lhx-nt-sum-left {
+  display: inline-block; margin-left: 8px; padding: 2px 10px; border-radius: 99px;
+  background: var(--lhx-indigo-soft); color: var(--lhx-indigo2);
+  font-size: 13px; font-weight: 900; white-space: nowrap;
+}
+.lhx-nt-sum-left.is-over { background: var(--lhx-coral-soft); color: #b3261e; }
+.lhx-nt-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 11px; padding-bottom: 12px; }
+/* Under the board: Clear on the left, the streak in words beside it. */
+.lhx-nt-foot { display: flex; align-items: center; gap: 12px; padding-bottom: 24px; }
+.lhx-nt-clear {
+  flex: none; min-height: 44px; padding: 0 20px; border-radius: 14px;
+  background: var(--lhx-card); border: 2px solid var(--lhx-line);
+  font-weight: 900; font-size: 15px; color: var(--lhx-ink);
+}
+.lhx-nt-clear:disabled { opacity: 0.5; }
+.lhx-nt-streak { flex: 1; margin: 0; font-size: 13px; font-weight: 800; line-height: 1.35; color: var(--lhx-muted); }
 .lhx-nt-tile {
   aspect-ratio: 1; border-radius: 18px;
   background: var(--lhx-card); box-shadow: 0 5px 0 #d5daf5;
@@ -1091,7 +1131,12 @@ html[data-lhx-text='2'] .lhx .lhx-st-para { font-size: 21.5px; }
  * all four rows stay on a laptop screen. */
 @media (min-width: 1000px) {
   .lhx-nt-grid {
-    width: 100%; max-width: clamp(280px, calc(100vh - 290px), 560px); margin: 0 auto;
+    width: 100%; max-width: clamp(280px, calc(100vh - 350px), 560px); margin: 0 auto;
+  }
+  /* The Clear row sits under the board and is as wide as the board: 350px is
+   * the header, the line above the board and this row. */
+  .lhx-nt-foot {
+    width: 100%; max-width: clamp(280px, calc(100vh - 350px), 560px); margin: 0 auto;
   }
 }
 

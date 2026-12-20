@@ -99,6 +99,23 @@ export function matchGain(combo) {
   return 20 * Math.max(1, Math.floor(Number(combo) || 1))
 }
 
+/** What is still missing from the number, shown beside the running sum. */
+export function leftText(total, target) {
+  if (total > target) return `${total - target} too many`
+  if (total === target) return 'Got it!'
+  return `${target - total} to go`
+}
+
+/**
+ * The combo in plain words. `combo` is the multiplier the NEXT match earns,
+ * so a combo of 3 means two targets were hit in a row.
+ */
+export function streakText(combo) {
+  const run = Math.max(1, Math.floor(Number(combo) || 1)) - 1
+  if (run < 1) return 'Hit targets in a row to score more.'
+  return `${run} in a row. Your next match scores ${matchGain(run + 1)} points.`
+}
+
 /** Replace the matched tiles with small fresh numbers (prototype: 1–9). */
 export function replaceMatched(tiles, sel, rng = Math.random) {
   const next = tiles.slice()

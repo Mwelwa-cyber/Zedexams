@@ -16,6 +16,7 @@ import {
   currentLevel,
   fillTiles,
   judgeSelection,
+  leftText,
   LEVEL_TARGETS,
   levelCounts,
   matchGain,
@@ -25,6 +26,7 @@ import {
   replaceMatched,
   roundResult,
   starsForRound,
+  streakText,
   sumOf,
   targetTileCount,
   tileMax,
@@ -121,6 +123,15 @@ for (const level of [1, 4, 8]) {
 /* ── Scoring ───────────────────────────────────────────────────── */
 assert(matchGain(1) === 20 && matchGain(3) === 60, 'a match pays 20 × combo')
 assert(matchGain(0) === 20, 'combo floors at ×1')
+
+// The running sum's chip and the streak line (mockup: "13 to go",
+// "2 in a row").
+assert(leftText(17, 30) === '13 to go', 'under the number: what is still missing')
+assert(leftText(36, 30) === '6 too many', 'over the number: by how much')
+assert(leftText(30, 30) === 'Got it!', 'on the number')
+assert(streakText(1) === 'Hit targets in a row to score more.', 'no streak yet: say how to get one')
+assert(streakText(3) === '2 in a row. Your next match scores 60 points.', 'a combo of 3 is two in a row, and the next match pays 20 × 3')
+assert(streakText(0) === streakText(1) && streakText(undefined) === streakText(1), 'a bad combo reads as no streak')
 {
   const rng = mulberry32(7)
   const tiles = [15, 15, 15, 15]
