@@ -22,8 +22,9 @@ import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { render, screen, fireEvent, act, within } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 
+const auth = vi.hoisted(() => ({ currentUser: { uid: 'learner-1', displayName: 'Chanda' } }))
 vi.mock('../../../contexts/AuthContext', () => ({
-  useAuth: () => ({ currentUser: { uid: 'learner-1', displayName: 'Chanda' } }),
+  useAuth: () => auth,
 }))
 vi.mock('../services/gamesService', () => ({
   saveScore: vi.fn(async () => ({ ok: true, id: 'score-1' })),
@@ -49,9 +50,13 @@ vi.mock('../lib/gameSounds', () => ({
 
 import NumberTargetGame from './NumberTargetGame'
 import { saveScore, reportGameStart } from '../services/gamesService'
+import { getTodaysChallenge, recordDailyPlay } from '../../../utils/dailyChallengeService'
 import { LEVEL_TARGETS } from '../lib/numberPathCore'
 
 const GAME = { id: 'math_number_target_g4', title: 'Number Path', type: 'number_target', grade: 4, subject: 'mathematics' }
+// The device's original record (signed out), and learner-1's own record.
+const DEVICE_KEY = 'zx:number-path:math_number_target_g4'
+const MY_KEY = `${DEVICE_KEY}:learner:learner-1`
 
 function renderGame() {
   return render(
@@ -125,6 +130,7 @@ async function playLevel({ slips = 0 } = {}) {
 beforeEach(() => {
   window.localStorage.clear()
   vi.clearAllMocks()
+  auth.currentUser = { uid: 'learner-1', displayName: 'Chanda' }
 })
 
 describe('NumberTargetGame', () => {
@@ -214,11 +220,13 @@ describe('NumberTargetGame', () => {
       // A clean run: all 8 targets hit without going over is three stars.
       expect(screen.getByRole('button', { name: 'Level 1 done, 3 of 3 stars. Play again' })).toBeEnabled()
       expect(screen.getByRole('button', { name: 'Start level 2' })).toBeEnabled()
-      // …and the progress survived into localStorage under the game id.
-      const stored = JSON.parse(window.localStorage.getItem('zx:number-path:math_number_target_g4'))
+      // …and the progress survived into localStorage under the game id, in
+      // this learner's own record, with level 1 marked as saved.
+      const stored = JSON.parse(window.localStorage.getItem(MY_KEY))
       expect(stored.completed).toBe(1)
       expect(stored.best).toBe(720)
       expect(stored.stars).toEqual({ 1: 3 })
+      await vi.waitFor(() => expect(JSON.parse(window.localStorage.getItem(MY_KEY)).claimed).toEqual([1]))
     } finally {
       vi.useRealTimers()
     }
@@ -286,7 +294,7 @@ describe('NumberTargetGame', () => {
       expect(screen.getByRole('button', { name: 'Level 1 done, 3 of 3 stars. Play again' })).toBeInTheDocument()
       expect(screen.getByRole('button', { name: 'Start level 2' })).toBeEnabled()
       expect(screen.getByRole('button', { name: /Level 3 locked/ })).toBeDisabled()
-      const stored = JSON.parse(window.localStorage.getItem('zx:number-path:math_number_target_g4'))
+      const stored = JSON.parse(window.localStorage.getItem(MY_KEY))
       expect(stored.completed).toBe(1)
       expect(stored.stars).toEqual({ 1: 3 })
     } finally {
@@ -305,8 +313,8 @@ describe('NumberTargetGame', () => {
     vi.useFakeTimers()
     try {
       window.localStorage.setItem(
-        'zx:number-path:math_number_target_g4',
-        JSON.stringify({ completed: 1, best: 720, stars: { 1: 2 } }),
+        MY_KEY,
+        JSON.stringify({ completed: 1, best: 720, stars: { 1: 2 }, claimed: [1] }),
       )
       renderGame()
       fireEvent.click(screen.getByRole('button', { name: 'Level 1 done, 2 of 3 stars. Play again' }))
@@ -344,8 +352,8 @@ describe('NumberTargetGame', () => {
     vi.useFakeTimers()
     try {
       window.localStorage.setItem(
-        'zx:number-path:math_number_target_g4',
-        JSON.stringify({ completed: 2, best: 720, stars: { 1: 3, 2: 2 } }),
+        MY_KEY,
+        JSON.stringify({ completed: 2, best: 720, stars: { 1: 3, 2: 2 }, claimed: [1, 2] }),
       )
       renderGame()
       fireEvent.click(screen.getByRole('button', { name: 'Level 1 done, 3 of 3 stars. Play again' }))
@@ -358,6 +366,104 @@ describe('NumberTargetGame', () => {
       expect(screen.getByRole('button', { name: 'Level 1 done, 3 of 3 stars. Play again' })).toBeInTheDocument()
       expect(screen.getByRole('button', { name: 'Level 2 done, 2 of 3 stars. Play again' })).toBeInTheDocument()
       expect(screen.getByRole('button', { name: 'Start level 3' })).toBeEnabled()
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+  /* ── A level's points count once they are SAVED, for this learner ── */
+
+  it('(a) a first play whose save failed still counts next time', async () => {
+    vi.useFakeTimers()
+    try {
+      saveScore.mockResolvedValueOnce({ ok: false, reason: 'unavailable' })
+      renderGame()
+      fireEvent.click(screen.getByRole('button', { name: 'Start level 1' }))
+      await playLevel()
+      await vi.waitFor(() => expect(screen.getByText('Score not saved — check your connection and play again.')).toBeInTheDocument())
+      await act(async () => {
+        fireEvent.click(screen.getByRole('button', { name: /CONTINUE/ }))
+      })
+      // Cleared — level 2 is open — but not paid.
+      expect(screen.getByRole('button', { name: 'Start level 2' })).toBeEnabled()
+      expect(JSON.parse(window.localStorage.getItem(MY_KEY)).claimed).toEqual([])
+
+      fireEvent.click(screen.getByRole('button', { name: 'Level 1 done, 3 of 3 stars. Play again' }))
+      expect(reportGameStart).toHaveBeenCalledTimes(2)
+      await playLevel()
+      expect(saveScore).toHaveBeenCalledTimes(2)
+      expect(screen.queryByText(/Practice round/)).not.toBeInTheDocument()
+      expect(within(screen.getByText('XP EARNED').closest('.lhx-win-stat')).getByText('+720')).toBeInTheDocument()
+      await vi.waitFor(() => expect(JSON.parse(window.localStorage.getItem(MY_KEY)).claimed).toEqual([1]))
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('(b) levels played signed out keep their stars after sign-in and still count once', async () => {
+    vi.useFakeTimers()
+    try {
+      auth.currentUser = null
+      saveScore.mockResolvedValueOnce({ ok: false, skipped: true, reason: 'not_signed_in' })
+      const { rerender } = renderGame()
+      fireEvent.click(screen.getByRole('button', { name: 'Start level 1' }))
+      await playLevel()
+      await act(async () => {})
+      expect(screen.getByText(/Sign in to save your score/)).toBeInTheDocument()
+      await act(async () => {
+        fireEvent.click(screen.getByRole('button', { name: /CONTINUE/ }))
+      })
+      expect(JSON.parse(window.localStorage.getItem(DEVICE_KEY)).completed).toBe(1)
+
+      // The learner signs in without leaving the game.
+      auth.currentUser = { uid: 'learner-1', displayName: 'Chanda' }
+      await act(async () => {
+        rerender(<MemoryRouter><NumberTargetGame game={GAME} /></MemoryRouter>)
+      })
+      // Their stars came with them…
+      fireEvent.click(screen.getByRole('button', { name: 'Level 1 done, 3 of 3 stars. Play again' }))
+      // …and the level was never saved, so this play counts.
+      await playLevel()
+      expect(saveScore).toHaveBeenCalledTimes(2)
+      expect(screen.queryByText(/Practice round/)).not.toBeInTheDocument()
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('(c) on a shared phone, another learner\'s levels are not this learner\'s replays', async () => {
+    vi.useFakeTimers()
+    try {
+      // Learner 2 took over the device's old record and saved three levels.
+      window.localStorage.setItem(DEVICE_KEY, JSON.stringify({ completed: 3, best: 900, stars: { 1: 3, 2: 3, 3: 3 } }))
+      window.localStorage.setItem(`${DEVICE_KEY}:moved-to`, JSON.stringify('learner-2'))
+      window.localStorage.setItem(`${DEVICE_KEY}:learner:learner-2`, JSON.stringify({ completed: 3, best: 900, stars: { 1: 3, 2: 3, 3: 3 }, claimed: [1, 2, 3] }))
+
+      renderGame()
+      expect(screen.getByRole('button', { name: 'Start level 1' })).toBeEnabled()
+      expect(screen.getByRole('button', { name: /Level 2 locked/ })).toBeDisabled()
+      fireEvent.click(screen.getByRole('button', { name: 'Start level 1' }))
+      await playLevel()
+      expect(saveScore).toHaveBeenCalledTimes(1)
+      expect(screen.queryByText(/Practice round/)).not.toBeInTheDocument()
+      // Learner 2's record is untouched.
+      expect(JSON.parse(window.localStorage.getItem(`${DEVICE_KEY}:learner:learner-2`)).claimed).toEqual([1, 2, 3])
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('(d) a practice replay still completes today\'s daily challenge, without saving a score', async () => {
+    vi.useFakeTimers()
+    try {
+      getTodaysChallenge.mockResolvedValueOnce({ game: GAME })
+      recordDailyPlay.mockResolvedValueOnce({ isDaily: true, bumped: true, streak: 4, longestStreak: 4 })
+      window.localStorage.setItem(MY_KEY, JSON.stringify({ completed: 8, best: 900, stars: { 1: 3 }, claimed: [1, 2, 3, 4, 5, 6, 7, 8] }))
+      renderGame()
+      fireEvent.click(screen.getByRole('button', { name: 'Level 1 done, 3 of 3 stars. Play again' }))
+      await playLevel()
+      await vi.waitFor(() => expect(recordDailyPlay).toHaveBeenCalledWith({ gameId: GAME.id, dailyGameId: GAME.id }))
+      expect(saveScore).not.toHaveBeenCalled()
+      await vi.waitFor(() => expect(screen.getByText(/Practice round: this one is for stars\..*Daily challenge done — 4-day streak!/)).toBeInTheDocument())
     } finally {
       vi.useRealTimers()
     }

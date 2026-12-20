@@ -115,6 +115,7 @@ import { levelInfo } from '../../../utils/gameProgress'
 import { currentLevel, normalizeProgress } from '../lib/numberPathCore'
 import SeoHelmet from '../../../shared/components/SeoHelmet'
 import { readJson } from '../../../shared/utils/safeStorage'
+import { readLearnerProgress } from '../lib/learnerProgressStore'
 import { GamesHubTour } from '../../../shared/components/learnerTours'
 import Skeleton from '../../../shared/components/Skeleton'
 
@@ -137,9 +138,13 @@ const TYPE_SKIN = {
   story_trail:   { emoji: '📚', cls: 'g-word' },
 }
 
-/** Local Number Path progress — the level it labels its meta line with. */
-function readPathProgress(gameId) {
-  return normalizeProgress(readJson(`zx:number-path:${gameId}`))
+/**
+ * Local Number Path progress — the level it labels its meta line with. The
+ * signed-in learner's own record (see learnerProgressStore); a read-only look
+ * that never moves anything.
+ */
+function readPathProgress(gameId, uid) {
+  return normalizeProgress(readLearnerProgress({ read: (key) => readJson(key, null) }, `zx:number-path:${gameId}`, uid))
 }
 
 export default function GamesHub() {
@@ -380,6 +385,20 @@ export default function GamesHub() {
           <span className="lhx-gh-practice-body">
             <b>{zedRace.title}</b>
             <span>{zedRace.sub}</span>
+          </span>
+          <span className="lhx-gh-practice-chev" aria-hidden="true">›</span>
+        </Link>
+      )}
+
+      {/* Spelling Bee challenge — turn based, a friend's code or any
+          learner in the grade. Signed-in learners only (the server refuses
+          anyone else) and behind the same guardian Challenges switch. */}
+      {challengesAllowed && currentUser && userProfile?.role === 'learner' && (
+        <Link to="/games/bee" className="lhx-gh-practice">
+          <span className="lhx-gh-practice-ic" aria-hidden="true">🐝</span>
+          <span className="lhx-gh-practice-body">
+            <b>Spelling Bee</b>
+            <span>Challenge a friend to the same 10 words</span>
           </span>
           <span className="lhx-gh-practice-chev" aria-hidden="true">›</span>
         </Link>
@@ -676,13 +695,14 @@ function UnavailableRow({ name, grade, icon, skin, meta, hidden = false }) {
  * mechanic's name and the pack's own title.
  */
 function GameCard({ name, game, best, hidden = false }) {
+  const { currentUser } = useAuth()
   const subjectKey = String(game.subject || '').toLowerCase()
   const skin = TYPE_SKIN[game.type] || SUBJECT_SKIN[subjectKey] || { emoji: '🎮', cls: 'g-math' }
   const subjectLabel = SUBJECTS.find((s) => s.slug === subjectKey)?.label || 'Game'
   // Number Path has a level path, so its own progress is the honest second
   // half of the meta line; every other mechanic names its CBC topic.
   const topic = game.type === 'number_target'
-    ? `Level ${currentLevel(readPathProgress(game.id))}`
+    ? `Level ${currentLevel(readPathProgress(game.id, currentUser?.uid || null))}`
     : game.cbc_topic || ''
   const status = gameStatusPill({ best, isNew: isRecentlyAdded(game.createdAt, Date.now()) })
 

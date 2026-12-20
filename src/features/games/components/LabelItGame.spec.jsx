@@ -38,7 +38,7 @@ vi.mock('../lib/gameSounds', () => ({
 import LabelItGame from './LabelItGame'
 import { saveScore, reportGameStart } from '../services/gamesService'
 
-const GAME = { id: 'label_it_g7', title: 'Label It', type: 'label_diagram', grade: 7, subject: 'social' }
+const GAME = { id: 'label_it_g7', title: 'Label It', type: 'label_diagram', grade: 7, subject: 'social studies' }
 
 const PLANT = {
   id: 'plant',

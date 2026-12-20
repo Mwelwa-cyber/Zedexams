@@ -235,6 +235,16 @@ test('no seed pack is of a mechanic whose engine was retired', () => {
   assert.deepEqual(retired, [], `retired mechanics still in the seed: ${retired.join(', ')}`)
 })
 
+test('every Social Studies pack spells its subject the same way', () => {
+  // The "games in different subjects" badges count distinct subject strings,
+  // so one pack saved as 'social' beside the others' 'social studies' counts
+  // Social Studies twice and hands the badge out a subject early.
+  const spellings = new Set(
+    GAMES_SEED.map((g) => String(g.subject || '').toLowerCase().trim()).filter((s) => s.includes('social')),
+  )
+  assert.deepEqual([...spellings], ['social studies'], `Social Studies packs use ${[...spellings].join(' and ')}`)
+})
+
 if (failures > 0) {
   console.error(`\nlearner-grade-games — ${failures} failed`)
   process.exit(1)

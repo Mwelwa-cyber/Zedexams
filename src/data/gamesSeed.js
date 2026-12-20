@@ -520,7 +520,7 @@ const WORD_POWER_G7 = {
 const LABEL_IT_G7 = {
   id: 'label_it_g7',
   title: 'Label It',
-  subject: 'social',
+  subject: 'social studies',
   grade: 7,
   type: 'label_diagram',
   difficulty: 'medium',

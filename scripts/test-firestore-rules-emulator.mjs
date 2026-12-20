@@ -4157,6 +4157,37 @@ async function main() {
     await assertFails(updateDoc(doc(admin, 'duelLobby', '7'), { waitingSince: [1, 2, 3] }))
   })
 
+  section('Spelling Bee — beePlayers, beeCodes, beeChallenges are server-only: no client reads or writes')
+
+  await testEnv.withSecurityRulesDisabled(async (ctx) => {
+    await setDoc(doc(ctx.firestore(), 'beePlayers', LEARNER_A), { code: 'BH7K5', grade: 7, lastSeenMs: 1 })
+    await setDoc(doc(ctx.firestore(), 'beeCodes', 'BH7K5'), { uid: LEARNER_A, createdAtMs: 1 })
+    await setDoc(doc(ctx.firestore(), 'beeChallenges', 'b1'), {
+      players: [LEARNER_A, LEARNER_B], fromUid: LEARNER_A, toUid: LEARNER_B,
+      state: 'open', rounds: { [LEARNER_A]: { correct: 8 } }, createdAtMs: 1, expiresAtMs: 2,
+    })
+  })
+
+  await test("a player cannot read a bee challenge — the other player's score stays hidden", async () => {
+    await assertFails(getDoc(doc(learnerA, 'beeChallenges', 'b1')))
+    await assertFails(getDoc(doc(learnerB, 'beeChallenges', 'b1')))
+    await assertFails(getDocs(collection(learnerB, 'beeChallenges')))
+  })
+
+  await test('no learner can read a friend code, or their own bee record', async () => {
+    await assertFails(getDoc(doc(learnerB, 'beeCodes', 'BH7K5')))
+    await assertFails(getDocs(collection(learnerB, 'beeCodes')))
+    await assertFails(getDoc(doc(learnerA, 'beePlayers', LEARNER_A)))
+  })
+
+  await test('no client can write a round, a code or a bee record — the callable does', async () => {
+    await assertFails(updateDoc(doc(learnerB, 'beeChallenges', 'b1'), { rounds: { [LEARNER_B]: { correct: 10 } } }))
+    await assertFails(setDoc(doc(learnerA, 'beeChallenges', 'forged'), { players: [LEARNER_A, LEARNER_B], state: 'done' }))
+    await assertFails(setDoc(doc(learnerB, 'beeCodes', 'ZZZZZ'), { uid: LEARNER_B }))
+    await assertFails(setDoc(doc(learnerA, 'beePlayers', LEARNER_A), { code: 'AAAAA', grade: 7 }))
+    await assertFails(updateDoc(doc(admin, 'beeChallenges', 'b1'), { state: 'done' }))
+  })
+
   section('learner_profiles/{uid} — a private derived record, not leaderboard data')
 
   await testEnv.withSecurityRulesDisabled(async (ctx) => {

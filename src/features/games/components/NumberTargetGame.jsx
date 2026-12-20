@@ -7,13 +7,15 @@
  *   path — the 8-node level path under the indigo stats head. The
  *          current level and every cleared level start a round; a
  *          cleared node shows the stars it earned.
- *          Replaying a cleared level is PRACTICE: it can raise that
- *          level's stars, and nothing else. The round is not saved, so
- *          it adds no points to the weekly leaderboard — every saved
- *          round does, and a level that could be replayed for points
- *          would let one easy level be farmed up the board. The path
- *          says so before the learner taps, and the win screen says so
- *          again.
+ *          Replaying a level whose points were already SAVED for this
+ *          learner is PRACTICE: it can raise that level's stars, and
+ *          nothing else. The round is not saved, so it adds no points to
+ *          the weekly leaderboard — every saved round does, and a level
+ *          that could be replayed for points would let one easy level be
+ *          farmed up the board. The path says so before the learner taps,
+ *          and the win screen says so again. A level cleared but never
+ *          saved (signed out, a dropped connection) still counts next
+ *          time: `levelCounts` reads the saved record, not `completed`.
  *   play — the tap-to-sum board: a 4×4 tile grid, a target that is by
  *          construction the sum of tiles on the board, 20 × combo per
  *          match, the yellow bar filling with the learner's progress
@@ -22,16 +24,17 @@
  *          target's tile span, never by giving a child less time).
  *   win  — stars, "Level N complete!", the XP + SCORE cards, confetti.
  *
- * The backend contract is UNCHANGED (locked scope): the first finished
- * round of a level flows through useGameFinish → saveScore / badges /
- * daily streak, the same plumbing every engine shares, and
- * reportGameStart keeps the start/completion funnel intact. A practice
- * replay calls neither, so the funnel never counts a start that has no
- * completion to match. What is new and local is the level
- * path itself — per-game progress lives in localStorage (there is no
- * server-side per-game level model, and building one is out of scope),
- * so the path survives reloads on this device while score/XP/badges
- * remain the server-backed truth.
+ * The backend contract is UNCHANGED (locked scope): a round that counts
+ * flows through useGameFinish → saveScore / badges / daily streak, the
+ * same plumbing every engine shares, and reportGameStart keeps the
+ * start/completion funnel intact. A practice replay calls neither — only
+ * the daily-challenge check, through `finishPractice` — so the funnel
+ * never counts a start that has no completion to match. What is new and
+ * local is the level path itself — per-game progress lives in
+ * localStorage, one record per learner on the device
+ * (learnerProgressStore.js; there is no server-side per-game level model,
+ * and building one is out of scope), so the path survives reloads while
+ * score/XP/badges remain the server-backed truth.
  *
  * Renders full-screen in the learner design system: PlayGame mounts it
  * bare (no GamesShell chrome), and the ✕ / back controls navigate
@@ -47,15 +50,18 @@ import { reportGameStart } from '../services/gamesService'
 import { playCorrect, playWrong, playWin, primeSounds } from '../lib/gameSounds'
 import { BadgePop, GameTopBar, WinScreen, buildSaveNote } from './protoGameChrome'
 import { readJson, writeJson } from '../../../shared/utils/safeStorage'
+import { learnerProgressKey, readLearnerProgress } from '../lib/learnerProgressStore'
 import {
   NODE_POS,
   PATH_VIEW_HEIGHT,
   TOTAL_LEVELS,
   applyRound,
+  claimLevel,
   currentLevel,
   fillTiles,
   judgeSelection,
   LEVEL_TARGETS,
+  levelCounts,
   matchGain,
   newTarget,
   nodeStates,
@@ -74,19 +80,35 @@ import LearnerBackButton from '../../../shared/components/LearnerBackButton'
 const ZED_ART = '/images/characters/poses/zed-lets-go.webp'
 
 const progressKey = (gameId) => `zx:number-path:${gameId || 'default'}`
+const STORE = { read: (key) => readJson(key, null), write: writeJson }
+// Render-time reads never write; the effect that follows does any moving.
+const PEEK = { read: STORE.read }
 
-function loadProgress(gameId) {
-  return normalizeProgress(readJson(progressKey(gameId)))
+function loadProgress(gameId, uid, store = STORE) {
+  return normalizeProgress(readLearnerProgress(store, progressKey(gameId), uid))
 }
 
-function saveProgress(gameId, progress) {
-  writeJson(progressKey(gameId), progress)
+function saveProgress(gameId, uid, progress) {
+  writeJson(learnerProgressKey(progressKey(gameId), uid), progress)
+}
+
+// Read back from storage, not React state: the save resolves after the round
+// ended, possibly after the learner has left the game.
+function saveClaim(gameId, uid, level) {
+  const key = learnerProgressKey(progressKey(gameId), uid)
+  writeJson(key, claimLevel(normalizeProgress(readJson(key, null)), level))
 }
 
 // Shown on the path, where a replay starts, and repeated on a replay's win
 // screen: a learner should know before they tap that a replay is for stars.
 const LEADERBOARD_NOTE = 'Your first play of each level counts for the leaderboard. Play a level again to win more stars.'
 const PRACTICE_NOTE = 'Practice round: this one is for stars. Leaderboard points come from your first play of a level.'
+
+// A practice round can still be today's daily challenge.
+function practiceNote(streakResult) {
+  const daily = buildSaveNote({ signedIn: true, saveResult: null, streakResult })
+  return daily ? `${PRACTICE_NOTE} ${daily}` : PRACTICE_NOTE
+}
 
 /* ── Level path screen ─────────────────────────────────────────── */
 
@@ -325,23 +347,31 @@ function winMessage({ level, isReplay, stars, bestStars }) {
 export default function NumberTargetGame({ game }) {
   const navigate = useNavigate()
   const { currentUser } = useAuth()
+  const uid = currentUser?.uid || null
   const [screen, setScreen] = useState('path')
-  const [progress, setProgress] = useState(() => loadProgress(game?.id))
+  const [progress, setProgress] = useState(() => loadProgress(game?.id, uid, PEEK))
+  // Auth can settle after the game mounts, and a learner can sign in or out
+  // on a shared device: the path on screen is always the signed-in learner's.
+  useEffect(() => { setProgress(loadProgress(game?.id, uid)) }, [game?.id, uid])
   const [playingLevel, setPlayingLevel] = useState(1)
   const [finalScore, setFinalScore] = useState(0)
   const [finalStars, setFinalStars] = useState(1)
-  // Whether the round on screen replays a level that was already cleared.
-  // Such a round is practice: no unlock to announce, and nothing is saved.
+  // Whether the round on screen replays a level that was already cleared:
+  // no unlock to announce.
   const [isReplay, setIsReplay] = useState(false)
-  const { saveResult, newBadges, streakResult, finish, reset } = useGameFinish()
+  // Whether it is practice: this level's points were already saved for this
+  // learner, so nothing is saved again.
+  const [isPractice, setIsPractice] = useState(false)
+  const { saveResult, newBadges, streakResult, finish, finishPractice, reset } = useGameFinish()
 
   const start = (level) => {
-    const replay = level <= progress.completed
+    const practice = !levelCounts(progress, level)
     reset()
     primeSounds()
-    if (!replay) reportGameStart(game)
+    if (!practice) reportGameStart(game)
     setPlayingLevel(level)
-    setIsReplay(replay)
+    setIsReplay(level <= progress.completed)
+    setIsPractice(practice)
     setScreen('play')
   }
 
@@ -354,13 +384,27 @@ export default function NumberTargetGame({ game }) {
       cleanTargets: outcome.cleanTargets,
     })
     setProgress(next)
-    saveProgress(game?.id, next)
+    saveProgress(game?.id, uid, next)
     playWin()
     setScreen('win')
+    // A practice replay saves nothing — saving the round is what puts its
+    // points on the weekly leaderboard — but still counts for the daily
+    // challenge.
+    if (isPractice) {
+      finishPractice(game)
+      return
+    }
     // The shared end-of-round plumbing: score save, badges, daily streak.
-    // Skipped for a practice replay — saving the round is what puts its
-    // points on the weekly leaderboard.
-    if (playingLevel > progress.completed) finish(roundResult({ game, ...outcome }))
+    // The level is marked as paid only once its score is saved, for the
+    // learner who saved it.
+    const level = playingLevel
+    finish(roundResult({ game, ...outcome }), {
+      onSaved: () => {
+        if (!uid) return
+        saveClaim(game?.id, uid, level)
+        setProgress((p) => claimLevel(p, level))
+      },
+    })
   }
 
   return (
@@ -394,8 +438,8 @@ export default function NumberTargetGame({ game }) {
               bestStars: progress.stars[playingLevel] || finalStars,
             })}
             score={finalScore}
-            xp={isReplay ? 0 : finalScore}
-            saveNote={isReplay ? PRACTICE_NOTE : buildSaveNote({ signedIn: !!currentUser, saveResult, streakResult })}
+            xp={isPractice ? 0 : finalScore}
+            saveNote={isPractice ? practiceNote(streakResult) : buildSaveNote({ signedIn: !!currentUser, saveResult, streakResult })}
             onContinue={() => setScreen('path')}
           />
         )}

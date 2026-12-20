@@ -1,0 +1,174 @@
+/**
+ * Spelling Bee challenge — the screens' promises: a friend is found by code
+ * and shown by race name only; the invitation can be accepted or turned
+ * down; the waiting screen shows the learner's OWN score and never the
+ * other player's; the result compares both word by word; and the round
+ * sends the TYPED words (the server marks them), all 10 even after a miss.
+ */
+import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { render, screen, fireEvent, waitFor, act } from '@testing-library/react'
+import { MemoryRouter, Route, Routes } from 'react-router-dom'
+
+vi.mock('../../../firebase/config', () => ({ default: {}, auth: {}, db: {} }))
+vi.mock('../../../shared/components/SeoHelmet', () => ({ default: () => null }))
+vi.mock('../lib/gameSounds', () => ({ playCorrect: vi.fn(), playWrong: vi.fn() }))
+vi.mock('../lib/spellingSpeech', () => ({
+  speakWord: vi.fn(() => Promise.resolve()),
+  warmWord: vi.fn(() => Promise.resolve()),
+  stopSpeech: vi.fn(),
+  speechAvailable: () => true,
+}))
+
+let mockUser = { uid: 'me' }
+vi.mock('../../../contexts/AuthContext', () => ({
+  useAuth: () => ({ currentUser: mockUser, userProfile: { role: 'learner', grade: 7 } }),
+}))
+
+const svc = {
+  home: null,
+  challenge: null,
+  friend: null,
+  sent: [],
+  submitted: null,
+  declined: null,
+}
+vi.mock('../services/spellingBeeService', () => ({
+  loadBeeHome: () => Promise.resolve(svc.home),
+  findBeeFriend: (code) => Promise.resolve(svc.friend ?? { found: false, reason: 'not_found', code }),
+  sendBeeChallenge: (target) => { svc.sent.push(target); return Promise.resolve({ challenge: { id: 'new1' } }) },
+  loadBeeChallenge: () => Promise.resolve({ challenge: svc.challenge }),
+  submitBeeRound: (id, answers) => { svc.submitted = { id, answers }; return Promise.resolve({ challenge: svc.challenge }) },
+  declineBeeChallenge: (id) => { svc.declined = id; return Promise.resolve({ challenge: { ...svc.challenge, state: 'closed' } }) },
+}))
+
+import SpellingBee from './SpellingBee'
+import SpellingBeePlay from './SpellingBeePlay'
+
+const WORDS = [
+  { word: 'library', sentence: 'We borrowed books from the ___.' },
+  { word: 'separate', sentence: 'Keep the two groups ___.' },
+]
+const BASE = {
+  id: 'c1', sentByMe: false, myName: 'Brave Heron', theirName: 'Swift Kudu', grade: 7,
+  wordCount: 2, createdAtMs: Date.UTC(2026, 11, 17, 16), expiresAtMs: Date.UTC(2026, 11, 19, 16),
+  state: 'open', iPlayed: false, theyPlayed: false, myCorrect: null,
+}
+
+function mount(path) {
+  return render(
+    <MemoryRouter initialEntries={[path]}>
+      <Routes>
+        <Route path="/games/bee" element={<SpellingBee />} />
+        <Route path="/games/bee/:challengeId" element={<SpellingBee />} />
+        <Route path="/games/bee/:challengeId/play" element={<SpellingBeePlay />} />
+        <Route path="/games" element={<div>games hub</div>} />
+      </Routes>
+    </MemoryRouter>,
+  )
+}
+
+beforeEach(() => {
+  mockUser = { uid: 'me' }
+  svc.home = { allowed: true, grade: 7, myName: 'Brave Heron', myCode: 'BH7K5', challenges: [] }
+  svc.challenge = null
+  svc.friend = null
+  svc.sent = []
+  svc.submitted = null
+  svc.declined = null
+  localStorage.clear()
+})
+
+describe('Spelling Bee hub', () => {
+  it('finds a friend by code and sends the challenge by code', async () => {
+    svc.friend = { found: true, name: 'Swift Kudu', grade: 7 }
+    mount('/games/bee')
+    expect(await screen.findByText('Who do you want to challenge?')).toBeTruthy()
+    expect(screen.getByText('BH7K5')).toBeTruthy()
+    fireEvent.change(screen.getByLabelText('Your friend’s code'), { target: { value: 'sk-48a' } })
+    expect(await screen.findByText('Code found')).toBeTruthy()
+    expect(screen.getByText('Swift Kudu')).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Send the challenge' }))
+    await waitFor(() => expect(svc.sent).toEqual([{ mode: 'friend', code: 'SK48A' }]))
+  })
+
+  it('"Any learner" sends without a code', async () => {
+    mount('/games/bee')
+    fireEvent.click(await screen.findByRole('radio', { name: /Any Grade 7 learner/ }))
+    fireEvent.click(screen.getByRole('button', { name: 'Send the challenge' }))
+    await waitFor(() => expect(svc.sent).toEqual([{ mode: 'any' }]))
+  })
+
+  it('a refusal from the server is shown in words', async () => {
+    svc.home = { allowed: false, reason: 'guardian_off' }
+    mount('/games/bee')
+    expect(await screen.findByText(/A parent or guardian can switch them on/)).toBeTruthy()
+  })
+})
+
+describe('Spelling Bee challenge screens', () => {
+  it('the invitation can be turned down', async () => {
+    svc.challenge = { ...BASE, words: WORDS }
+    mount('/games/bee/c1')
+    expect(await screen.findByText('Swift Kudu has challenged you to a Spelling Bee')).toBeTruthy()
+    expect(screen.getByText(/Sat 19 Dec, 18:00/)).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Not now' }))
+    await waitFor(() => expect(svc.declined).toBe('c1'))
+  })
+
+  it('waiting shows my score and never theirs', async () => {
+    svc.challenge = {
+      ...BASE, iPlayed: true, theyPlayed: false, myCorrect: 1,
+      myWords: [{ ...WORDS[0], right: true, answer: 'library' }, { ...WORDS[1], right: false, answer: 'seperate' }],
+    }
+    mount('/games/bee/c1')
+    expect(await screen.findByText('Your round is done')).toBeTruthy()
+    expect(screen.getByText('You spelled 1 of 2 words right.')).toBeTruthy()
+    expect(screen.getByText('Not played yet')).toBeTruthy()
+    expect(screen.getByText('separate')).toBeTruthy()
+  })
+
+  it('the result compares both players word by word', async () => {
+    svc.challenge = {
+      ...BASE, state: 'done', iPlayed: true, theyPlayed: true, myCorrect: 2,
+      result: {
+        outcome: 'won', myCorrect: 2, theirCorrect: 1, points: 30,
+        perWord: [{ word: 'library', me: true, them: true }, { word: 'separate', me: true, them: false }],
+      },
+    }
+    mount('/games/bee/c1')
+    expect(await screen.findByText('You won the bee!')).toBeTruthy()
+    expect(screen.getByText('+30 points')).toBeTruthy()
+    expect(screen.getByText('2. separate')).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Challenge Swift Kudu again' }))
+    await waitFor(() => expect(svc.sent).toEqual([{ mode: 'rematch', id: 'c1' }]))
+  })
+})
+
+describe('Spelling Bee round', () => {
+  it('spells every word, a miss included, and sends what was typed', async () => {
+    svc.challenge = { ...BASE, words: WORDS }
+    mount('/games/bee/c1/play')
+    expect(await screen.findByText('Word 1 of 2')).toBeTruthy()
+    const type = (word) => { for (const ch of word) fireEvent.click(screen.getByRole('button', { name: `Letter ${ch}` })) }
+    type('library')
+    fireEvent.click(screen.getByRole('button', { name: 'Check my spelling' }))
+    expect(screen.getByText('Right!')).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Next word' }))
+    expect(await screen.findByText('Word 2 of 2')).toBeTruthy()
+    type('seperate')
+    fireEvent.click(screen.getByRole('button', { name: 'Check my spelling' }))
+    expect(screen.getByText(/Not quite/)).toBeTruthy()
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Send my round' })) })
+    await waitFor(() => expect(svc.submitted).toEqual({ id: 'c1', answers: ['library', 'seperate'] }))
+  })
+
+  it('caps typing at the word length and Rub out takes a letter back', async () => {
+    svc.challenge = { ...BASE, words: WORDS }
+    mount('/games/bee/c1/play')
+    await screen.findByText('Word 1 of 2')
+    for (const ch of 'librarysss') fireEvent.click(screen.getByRole('button', { name: `Letter ${ch}` }))
+    expect(screen.getByLabelText('Your spelling: library')).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Rub out' }))
+    expect(screen.getByLabelText('Your spelling: librar')).toBeTruthy()
+  })
+})

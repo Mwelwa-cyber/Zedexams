@@ -14,7 +14,7 @@ import { PAGE_WIDTH, learnerPageWidth } from '../src/features/learnerHome/lib/le
 const wide = (p) => assert.equal(learnerPageWidth(p), PAGE_WIDTH.WIDE, `${p} should be wide`)
 const reading = (p) => assert.equal(learnerPageWidth(p), PAGE_WIDTH.READING, `${p} should be reading`)
 
-for (const p of ['/dashboard', '/dashboard-preview', '/games', '/papers', '/notes', '/progress', '/study-plan', '/focus', '/profile']) wide(p)
+for (const p of ['/dashboard', '/dashboard-preview', '/games', '/papers', '/notes', '/progress', '/study-plan', '/focus', '/take-quiz', '/profile']) wide(p)
 wide('/games/') // a trailing slash is the same page
 
 // Children of a wide hub are not the hub.

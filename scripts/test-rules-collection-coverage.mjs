@@ -260,6 +260,8 @@ const COVERED = [
   // Payment problems (2026-12): admin-read, server-written, with /affected rows.
   'opsIncidents',
   'aiOperations', 'aiUsage', 'aiUsageDaily', 'announcements', 'assessmentDrafts', 'assessmentExports', 'assessments',
+  // Spelling Bee challenge (2026-12): server-only, every client read and write refused.
+  'beeChallenges', 'beeCodes', 'beePlayers',
   'classRegisters', 'curriculum', 'downloadTickets', 'duelLobby', 'duelQueue', 'exam_attempts',
   'familyInviteCodes', 'flashcardProgress', 'generatedContent', 'invoices',
   'lessonPlanTemplates', 'matches', 'newsletterSignupRateLimit', 'noteProgress', 'parentDigestEvents', 'parentLinks',

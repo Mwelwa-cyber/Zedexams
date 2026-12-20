@@ -88,6 +88,7 @@ const LEARNER_ONLY_AREAS = [
   ['src/features/learnerProgress/', '/progress and /study-plan'],
   ['src/features/studyTimetable/', '/study-timetable, the learner\'s own study timetable'],
   ['src/features/focusRoom/', '/focus, the Z-Study Focus room'],
+  ['src/features/papers/takeQuiz/', '/take-quiz, the Z-Study Take a quiz screen'],
   ['src/features/learnerSettings/', 'learner settings, mounted from the learner shell'],
   ['src/features/learnerOnboarding/', 'the setup wizard behind LearnerSetupGate'],
   ['src/features/learnerDashboard/', 'the learner profile and the timetable PDF viewer'],

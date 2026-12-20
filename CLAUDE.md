@@ -647,6 +647,45 @@ Chromium — overflow, clipping, hidden tiles and 44px touch targets, none of
 which jsdom can see. It is NOT a `test:*` script (it needs a browser) and it
 caught a 40px back button on its first run.
 
+### Spelling Bee challenge (2026-12-19)
+
+Turn based learner-vs-learner spelling, built from the games mockup's 16
+"Spelling Bee" boards on the owner's word ("You can build it the way it is").
+A learner challenges a friend (the 5-character code on the friend's
+`/games/bee` page) or any learner of their grade the server picks; both
+spell the SAME 10 words in their own time; nobody goes out on a miss, the
+most right wins, a draw is possible; scores stay hidden until both have
+played; a challenge closes 2 days after it is sent.
+
+- **Server-only, all of it.** `functions/spellingBee/` is ONE callable,
+  `spellingBee`, with an `action` (home, findFriend, send, get, submit,
+  decline). `beePlayers/{uid}`, `beeCodes/{code}` and `beeChallenges/{id}`
+  deny every client read and write — a rule cannot hide one field, and the
+  hidden score is the promise. A client only ever gets
+  `spellingBeeCore.buildView`: race nicknames (`duel/duelCore.raceNickname`),
+  never a uid or a real name, no message field anywhere.
+- **The server marks the round** against `functions/spellingBee/beeWords.js`,
+  a GENERATED copy of `src/data/spellingBank.js` (the functions package
+  cannot import `src/`). Change the bank, then run
+  `node scripts/sync-spelling-bee-words.mjs`; `test:spelling-bee-words`
+  fails until you do. The client's `normaliseAnswer` must match the
+  server's (`test:spelling-bee` pins it), or the play screen says "right"
+  to a word the server marks wrong.
+- **Points: 10 for sending a round, +20 to the winner (30), +10 each on a
+  draw (20)**, paid through `gamesLeaderboard/rollup.handleScoreCreated`
+  directly — no `scores` row is written, so nothing reaches My Progress, and
+  the board's consent, staff, privacy and daily-cap rules apply unchanged.
+- **Guardian control**: the same `guardianControls.challenges` switch as
+  live races, checked on the server for BOTH learners. No live-race
+  agreement screen (the mockup has none). Same grade only; the bank is
+  Grade 7, so other grades are told it is Grade 7 for now.
+- **No cron.** An open challenge past `expiresAtMs` is closed lazily on the
+  next read by either player.
+
+Tests: `test:spelling-bee-core`, `test:spelling-bee-words`,
+`test:spelling-bee`, `SpellingBee.spec.jsx`, and the Spelling Bee arm of
+`test-firestore-rules-emulator.mjs`.
+
 ### Deleting a game is a Firestore act, not a catalogue edit (2026-08-19)
 
 `/admin/games-seed` compares the curated SEED (`src/data/gamesSeed.js`, a
@@ -1208,8 +1247,8 @@ hand — through `lib/zStudyHomeCore.js` (`test:zstudy-home`), fed by
 loads (no extra reads; a result with `quizType: 'past_paper'` counts as a
 paper). Styles live in `features/learnerHome/zStudyHome.css`, scoped under
 `.lhx .zs-home`; the layout is guarded in CI by `smoke:zstudy-home`
-(`scripts/test-zstudy-home-layout.mjs`). The Study tools open Notes, the
-quiz list, the learner's own timetable (`/study-timetable`) and the Focus room
+(`scripts/test-zstudy-home-layout.mjs`). The Study tools open Notes, Take a
+quiz (`/take-quiz`), the learner's own timetable (`/study-timetable`) and the Focus room
 (`/focus`). The exam timetable left the tools for the Focus room, as in the mockup; it stays
 on Home's exam chip and the Papers hub.
 
@@ -1401,6 +1440,26 @@ choice (`zs:focus:sound`) and today's count of finished study sessions
 (`zs:focus:sessions`, Lusaka day) live in the device's storage. Rules in
 `lib/focusRoomCore.js` (`test:focus-room`); the mockup's "from today's
 timetable" choices wait for the learner's own timetable.
+
+**Z-Study Take a quiz (2026-12).** `/take-quiz`
+(`features/papers/takeQuiz/TakeQuizPage.jsx`, inside the learner shell) is
+Home's "Take a quiz" tool: pick a subject (its picture), a topic (the
+learner's own quiz score beside it from `data.progress.topicScores`, under 60%
+marked "Needs work", a premium-only topic shown locked) and 5, 10 or 20
+questions (only lengths the topic can fill), then one question at a time.
+The questions are the topic quizzes' own (`topicQuizIndex`, the free set
+holds), drawn by `pickTopicQuestions` and shown by the paper quiz's
+`QuestionCard` with raised answers and round A–D badges. An answer locks at
+once: Z pops up with what was picked, the right answer (always green) and the
+approved explanation only (`resolveCoaching`), then Next; only forward. Aa
+(Normal, Large, Largest) and Report this question (`surface: 'topic_quiz'`)
+sit above the question. Results: the score, "N to look at again" with each
+missed question's right answer, and up to two weak topics that have a quiz
+here (`weakTopicLinks`, linking `/take-quiz?subject=&topic=`). Marked in the
+browser by `markPaper`; nothing is written to the server, as with /topics, so
+the mockup's "topic went up from X% to Y%" is left out. The quiz library
+(`/quizzes`) is a link at the foot of step 1. Rules: `takeQuizCore.js`
+(`test:take-quiz`); styles `takeQuiz.css` under `.lhx .zs-tq`.
 
 ### A parent hears about results because the learner sends them (2026-10)
 

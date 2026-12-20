@@ -136,14 +136,14 @@ describe('StoryTrailGame', () => {
     expect(screen.getByRole('button', { name: /Hide the text/ })).toHaveAttribute('aria-expanded', 'true')
   })
 
-  it('a first play is saved once, scores 20 × combo and opens the next stage', async () => {
+  it('a first play is saved once, scores 20 per right answer and opens the next stage', async () => {
     renderGame()
     playFirstStage()
     expect(screen.getByText('Stage 1 done!')).toBeInTheDocument()
     expect(screen.getByLabelText('3 of 3 stars')).toBeInTheDocument()
     await waitFor(() => expect(saveScore).toHaveBeenCalledTimes(1))
-    // 20 + 40 + 60 + 80 + 100
-    expect(saveScore.mock.calls[0][0]).toMatchObject({ score: 300, correct: 5, wrong: 0 })
+    // 20 points for each of the five right answers, no streak multiplier.
+    expect(saveScore.mock.calls[0][0]).toMatchObject({ score: 100, correct: 5, wrong: 0 })
     const saved = JSON.parse(window.localStorage.getItem(`zx:story-trail:${GAME.id}`))
     expect(saved.completed).toBe(1)
     expect(saved.stars['1']).toBe(3)

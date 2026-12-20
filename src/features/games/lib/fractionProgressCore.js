@@ -311,7 +311,7 @@ export function starsForStage(firstTryCorrect, total) {
 /* ── the whole progress record ─────────────────────────────────────── */
 
 export function emptyProgress() {
-  return { version: PROGRESS_VERSION, stars: {}, pool: {}, sessions: 0, resume: null }
+  return { version: PROGRESS_VERSION, stars: {}, pool: {}, sessions: 0, resume: null, claimed: [] }
 }
 
 /**
@@ -333,6 +333,7 @@ export function readProgress(raw) {
     stars: raw.stars && typeof raw.stars === 'object' ? raw.stars : {},
     pool: raw.pool && typeof raw.pool === 'object' ? raw.pool : {},
     legacyPassed: Array.isArray(raw.legacyPassed) ? raw.legacyPassed : [],
+    claimed: Array.isArray(raw.claimed) ? raw.claimed.filter((key) => typeof key === 'string') : [],
   }
 }
 
@@ -346,22 +347,41 @@ export function stageDone(progress, levelId, stageNumber) {
 }
 
 /**
+ * Has a play of this stage been SAVED for this learner? Set by `claimStage`
+ * once the score save succeeds — never when the stage merely ends, because a
+ * stage finished signed out or on a dropped connection earned nothing.
+ */
+export function stageClaimed(progress, levelId, stageNumber) {
+  return (Array.isArray(progress?.claimed) ? progress.claimed : []).includes(stageKey(levelId, stageNumber))
+}
+
+/** Record that this stage's points were saved. Call only once the save succeeded. */
+export function claimStage(progress, levelId, stageNumber) {
+  const base = progress || emptyProgress()
+  if (stageClaimed(base, levelId, stageNumber)) return base
+  const claimed = Array.isArray(base.claimed) ? base.claimed : []
+  return { ...base, claimed: [...claimed, stageKey(levelId, stageNumber)] }
+}
+
+/**
  * What finishing this stage NOW is worth, read BEFORE the stage is recorded.
  *
- * The first finish of a stage counts: its score is saved, which is what puts
- * its points on the weekly games leaderboard, and it pays XP. Every finish
- * after that is a REPLAY — practice, for stars only (owner decision,
+ * The first SAVED finish of a stage counts: its score is saved, which is
+ * what puts its points on the weekly games leaderboard, and it pays XP. Every
+ * finish after that is a REPLAY — practice, for stars only (owner decision,
  * 2026-12-19, the rule Number Path already follows). Without it a finished
  * stage could be replayed for points and farmed up the board.
  *
- * "Finished before" is `stageDone`, so a stage that ended on NO stars still
- * makes the next go a replay: a learner cannot bank points by failing a stage
- * over and over. A level carried over from the old stored shape
- * (`legacyPassed`) has no stage entries, so its stages still get one counted
- * play each.
+ * "Counted before" is `stageClaimed`, not `stageDone`: stars are kept the
+ * moment a stage ends, points only once the save succeeds, so a stage whose
+ * save failed — or that was played signed out — still counts next time. A
+ * saved stage that ended on NO stars is claimed like any other, so a learner
+ * still cannot bank points by failing a stage over and over. A level carried
+ * over from the old stored shape (`legacyPassed`) has no claims, so its
+ * stages still get one counted play each.
  */
 export function stageRound(progress, levelId, stageNumber, score) {
-  const isReplay = stageDone(progress, levelId, stageNumber)
+  const isReplay = stageClaimed(progress, levelId, stageNumber)
   const points = Math.max(0, Math.floor(Number(score) || 0))
   return { isReplay, counts: !isReplay, xp: isReplay ? 0 : points }
 }

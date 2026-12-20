@@ -8,8 +8,9 @@
  * length and open one after another, like the Number Path levels.
  *
  * Scoring and the leaderboard follow the rule Number Path already uses:
- *   - a question answered right first time pays 20 × combo (Punctuation
- *     Pro's rule), a miss resets the combo and pays nothing;
+ *   - a question answered right first time pays 20 points, a miss pays
+ *     nothing (the owner's rule: 20 points per right answer, so a perfect
+ *     stage is 100 — no streak multiplier);
  *   - stars come from right-first-time answers: 5 of 5 = 3, 3 or 4 = 2,
  *     fewer = 1;
  *   - only the FIRST play of a stage is saved, so only it adds points to the
@@ -26,9 +27,16 @@
  * level model. No React, no DOM.
  */
 
-/** Points for a right-first-time answer — 20 × the current combo multiplier. */
-export function pickGain(combo) {
-  return 20 * Math.max(1, Math.floor(Number(combo) || 1))
+/** Points for each right-first-time answer: a flat 20, whatever the streak. */
+export const POINTS_PER_RIGHT = 20
+
+/**
+ * Points for a right-first-time answer. Always POINTS_PER_RIGHT: the streak
+ * is still counted for the result's best streak, but it does not multiply
+ * the points (20 per right answer, 100 for a perfect stage).
+ */
+export function pickGain() {
+  return POINTS_PER_RIGHT
 }
 
 /** Stars for one stage: 5 of 5 right first time = 3, 3 or 4 = 2, else 1. */

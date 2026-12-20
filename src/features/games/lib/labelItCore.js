@@ -141,6 +141,142 @@ export function boxPercent(box, viewBox) {
   }
 }
 
+/* ── Where the boxes go ────────────────────────────────────────── */
+
+/**
+ * The box sizes the layout works to. Pixel values are the CSS ones in
+ * gamesProto.css (.lhx-li-slot, .lhx-li-mark) and must move with them.
+ * `refWidth` is the narrowest picture laid out for: a 320px phone less the
+ * page's 18px sides and the frame's 2px border. A layout that fits there fits
+ * every wider picture, because the box and its text grow with the picture
+ * while the border and padding do not.
+ */
+export const SLOT = Object.freeze({
+  border: 2, // px, each side
+  padX: 2, // px, left and right
+  air: 0, // px kept above and below the text, beyond the line's own leading
+  lineHeight: 1.15,
+  maxFont: 13, // px, the font stops growing here on a wide screen
+  maxHeight: 44, // px, nor does a box grow taller than this
+  mark: 15, // px, the ✓ / ✗ disc beside a checked box
+  markGap: 2, // px between the box and its disc
+  refWidth: 280,
+  gapShare: 0.9, // a box takes at most this share of the gap to its nearest neighbour
+  edge: 0.005, // keep this share of the picture clear at its edges
+  textSafety: 1.08, // headroom over Nunito's widths for a fallback font
+})
+
+// Advance widths of Nunito ExtraBold (the box's font), in em, read from the
+// font file. Anything else counts as a wide glyph.
+const GLYPH_EM = {
+  a: 0.557, b: 0.61, c: 0.478, d: 0.61, e: 0.549, f: 0.382, g: 0.615, h: 0.595, i: 0.268, j: 0.273,
+  k: 0.558, l: 0.333, m: 0.889, n: 0.595, o: 0.589, p: 0.61, q: 0.61, r: 0.412, s: 0.492, t: 0.404,
+  u: 0.59, v: 0.534, w: 0.861, x: 0.559, y: 0.533, z: 0.48,
+  A: 0.753, B: 0.695, C: 0.684, D: 0.774, E: 0.605, F: 0.57, G: 0.742, H: 0.78, I: 0.297, J: 0.372,
+  K: 0.688, L: 0.573, M: 0.876, N: 0.753, O: 0.796, P: 0.664, Q: 0.796, R: 0.696, S: 0.641, T: 0.632,
+  U: 0.743, V: 0.727, W: 1.12, X: 0.685, Y: 0.631, Z: 0.615, ' ': 0.279, '-': 0.44, "'": 0.256,
+}
+const OTHER_GLYPH_EM = 0.9
+
+/** How wide `text` is in the box's font, in em, before `textSafety`. */
+export function textEm(text) {
+  let em = 0
+  for (const ch of String(text || '')) em += GLYPH_EM[ch] ?? OTHER_GLYPH_EM
+  return em
+}
+
+/**
+ * The widest line, in em, when `label` is set on `lines` lines (1 or 2) and
+ * breaks only at a space. A browser wraps greedily, which never needs more
+ * lines than the best split, so a box as wide as this holds the label in
+ * `lines` lines or fewer.
+ */
+export function labelLinesEm(label, lines) {
+  const text = String(label || '')
+  if (lines < 2) return textEm(text)
+  let best = textEm(text)
+  for (let i = text.indexOf(' '); i !== -1; i = text.indexOf(' ', i + 1)) {
+    best = Math.min(best, Math.max(textEm(text.slice(0, i)), textEm(text.slice(i + 1))))
+  }
+  return best
+}
+
+/**
+ * Where every box sits and how big it is, so that no two boxes overlap and
+ * none leaves the picture, from a 320px phone to a desktop.
+ *
+ * The boxes grow with the picture, the way the notes' own label exercise
+ * sizes them: a box is `boxWidth`% of the picture wide, and as tall as the gap
+ * to its closest neighbour in the same column allows. The text size is the
+ * largest at which every name in the diagram fits every box (a learner can
+ * put any name in any box), on one line or, where the box has the height,
+ * two. On a wide screen the text stops at SLOT.maxFont.
+ *
+ * Returns, as percentages of the picture: `width`, `height`, and per item id
+ * the box's left edge (`left`) and the height of its middle (`middle`), with
+ * `markSide`, the side its ✓ / ✗ goes, which faces the middle of the picture
+ * so it stays on the picture. A box stays put while it shakes, so it is
+ * placed by its corner rather than centred with a transform.
+ * `font` is in cqi, 1% of the picture's width; `lines` is how many lines the
+ * longest name may take.
+ */
+export function slotLayout(diagram, viewBox) {
+  const d = diagram || {}
+  const items = Array.isArray(d.items) ? d.items : []
+  const isMap = d.kind === 'map'
+  const aspect = isMap ? viewBox.h / viewBox.w : d.height / d.width // picture height in picture widths
+  const width = (d.boxWidth || 22) / 100
+  const px = 1 / SLOT.refWidth
+  const clamp = (n, lo, hi) => Math.min(Math.max(n, lo), hi)
+
+  const centres = items.map((item) => {
+    const [cx, cy] = isMap
+      ? (({ left, top }) => [left / 100, top / 100])(boxPercent(item.box, viewBox))
+      : [item.x, item.y]
+    return [clamp(cx, width / 2 + SLOT.edge, 1 - width / 2 - SLOT.edge), cy]
+  })
+
+  // The closest two boxes that share a column, in picture widths.
+  let gap = Infinity
+  for (let i = 0; i < centres.length; i++) {
+    for (let j = i + 1; j < centres.length; j++) {
+      if (Math.abs(centres[i][0] - centres[j][0]) < width) {
+        gap = Math.min(gap, Math.abs(centres[i][1] - centres[j][1]) * aspect)
+      }
+    }
+  }
+  // A box takes all the height it has, for the biggest target a finger can hit.
+  const room = Math.min(gap * SLOT.gapShare, aspect * 0.25)
+  const inner = width - 2 * (SLOT.border + SLOT.padX) * px
+  const frame = 2 * (SLOT.border + SLOT.air) * px
+
+  let best = { font: 0, lines: 1 }
+  for (const lines of [1, 2]) {
+    const em = Math.max(0, ...items.map((item) => labelLinesEm(item.label, lines))) * SLOT.textSafety
+    const font = Math.min(em ? inner / em : Infinity, (room - frame) / (lines * SLOT.lineHeight))
+    if (font > best.font) best = { font, lines }
+  }
+  const height = room
+
+  const halfH = height / aspect / 2
+  const boxes = {}
+  items.forEach((item, i) => {
+    const [cx, cy] = centres[i]
+    boxes[item.id] = {
+      left: round2((cx - width / 2) * 100),
+      middle: round2(clamp(cy, halfH + SLOT.edge, 1 - halfH - SLOT.edge) * 100),
+      markSide: cx < 0.5 ? 'right' : 'left',
+    }
+  })
+  return {
+    width: round2(width * 100),
+    height: round2((height / aspect) * 100),
+    font: Math.floor(best.font * 1000) / 10,
+    lines: best.lines,
+    boxes,
+  }
+}
+
 /**
  * The compass direction from one point to another on the map, as an exam
  * would name it. Up the map is north. Used by the tests to check that the

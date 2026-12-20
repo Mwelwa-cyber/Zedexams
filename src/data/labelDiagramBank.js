@@ -10,6 +10,9 @@
  *   subject    'social' | 'science' (colours the card, nothing else)
  *   kind       'map'     — drawn from src/data/zambiaGeography.js
  *              'picture' — a picture file under public/
+ *   boxWidth   a box's width, in % of the picture; its height and text size
+ *              follow from where the boxes sit (labelItCore.slotLayout), and
+ *              test:label-it checks no two overlap on a 320px phone
  *   items      one per box:
  *     id       stable key
  *     label    the name the learner places

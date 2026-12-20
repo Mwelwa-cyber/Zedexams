@@ -2629,6 +2629,23 @@ service cloud.firestore {
       allow list:  if false;
       allow write: if false;
     }
+    // ── Spelling Bee challenge (functions/spellingBee/) ──
+    // SERVER-ONLY, all three. A learner reaches them through the spellingBee
+    // callable alone, which hands back a view that hides the other player's
+    // score until both have played and carries race nicknames only. A rule
+    // cannot hide one field of a document, so no client read is allowed.
+    //   beePlayers/{uid}     the learner's friend code + grade + last visit
+    //   beeCodes/{code}      friend code → uid
+    //   beeChallenges/{id}   the two players, their words and their rounds
+    match /beePlayers/{userId} {
+      allow read, write: if false;
+    }
+    match /beeCodes/{code} {
+      allow read, write: if false;
+    }
+    match /beeChallenges/{challengeId} {
+      allow read, write: if false;
+    }
 
     // ── learner_profiles (per-user learning intelligence snapshot) ──
     // Single doc per user holding totals, per-subject stats, per-topic
