@@ -16,11 +16,21 @@
  * It does nothing for a signed-out visitor or an account that is not a
  * learner with a grade (teachers, admins previewing a grade). In the Android app it runs only while the app is on screen: the
  * system pauses the page in the background, and a reminder that comes due
- * then is not announced late. Nothing is sent from the server, so nothing
- * reminds the learner while ZedExams is closed.
+ * then is not announced late. Nothing is sent from the server.
+ *
+ * Android app, phone ringing (2026-12): when the learner turns on "Ring on
+ * this phone" in My timetable, this also hands the timetable to the phone
+ * (lib/phoneReminders → lib/phoneRing), which sets each reminder itself and
+ * rings even while ZedExams is closed or offline. The list is handed over
+ * again whenever the timetable is read (app start, back on screen, a save),
+ * and taken off the phone when ringing or reminders are switched off or the
+ * learner signs out. While the phone rings, the card still shows here but the
+ * page's own chime stays quiet, so the learner never hears two sounds. A tap
+ * on the ringing reminder opens that subject. None of this runs on the
+ * website: there is no phone plugin there.
  */
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { useAuth } from '../../../contexts/AuthContext'
 import { getGradeSubjects } from '../../../config/curriculum'
 import { lusakaDayString, lusakaParts } from '../../../shared/utils/lusakaWeek.js'
@@ -28,6 +38,8 @@ import { isNativePlatform } from '../../../utils/runtime.js'
 import { dueReminders, reminderKey, reminderText } from '../lib/studyTimetableCore'
 import { loadStudyTimetable } from '../lib/studyTimetableService'
 import { TIMETABLE_CHANGE_EVENT, markFired, readFired, readReminderPrefs } from '../lib/reminderPrefs'
+import { phoneReminderList } from '../lib/phoneReminders'
+import { clearPhoneReminders, onPhoneReminderTap, phoneRingAvailable, syncPhoneReminders } from '../lib/phoneRing'
 import '../slotReminders.css'
 
 const CHECK_MS = 20 * 1000
@@ -94,6 +106,26 @@ export default function SlotReminders() {
 
   useEffect(() => () => clearTimeout(cardTimer.current), [])
 
+  // Android app: keep the phone's own ringing reminders in step with the
+  // timetable and the learner's choice. A no-op on the website.
+  useEffect(() => {
+    if (!phoneRingAvailable()) return
+    if (!active) { clearPhoneReminders(); return }
+    if (!timetable) return
+    const prefs = readReminderPrefs()
+    if (!prefs.on || !prefs.ring) { clearPhoneReminders(); return }
+    const subjects = getGradeSubjects(grade)
+    const labelOf = (id) => subjects.find((s) => s.id === id)?.label || id
+    syncPhoneReminders(phoneReminderList(timetable, labelOf))
+  }, [active, timetable, grade])
+
+  // Android app: a tap on a ringing reminder opens that subject.
+  const navigate = useNavigate()
+  useEffect(() => {
+    if (!active) return undefined
+    return onPhoneReminderTap((path) => navigate(path))
+  }, [active, navigate])
+
   useEffect(() => {
     if (!active || !timetable || timetable.slots.length === 0) return undefined
     const subjects = getGradeSubjects(grade)
@@ -112,7 +144,8 @@ export default function SlotReminders() {
       const slot = due[0]
       for (const s of due) markFired(dayKey, reminderKey(dayKey, s))
       const text = reminderText(slot, labelOf(slot.subject))
-      playChime()
+      // The phone is ringing for this slot itself; one sound is enough.
+      if (!(prefs.ring && phoneRingAvailable())) playChime()
       if (hidden && prefs.notify) notify(text, reminderKey(dayKey, slot))
       clearTimeout(cardTimer.current)
       setCard({ text, to: `/subjects/${slot.subject}`, key: reminderKey(dayKey, slot) })

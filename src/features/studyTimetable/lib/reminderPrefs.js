@@ -6,7 +6,10 @@
  *   zs:tt:reminders  { on, notify }  on: the in-app sound and card (default
  *                    on); notify: also a browser notification when the page
  *                    is in the background (default off, and turned on only
- *                    after the browser grants permission)
+ *                    after the browser grants permission); ring: in the
+ *                    Android app, the phone itself rings at each slot, even
+ *                    with ZedExams closed (default off, and turned on only
+ *                    after notifications are allowed; lib/phoneRing)
  *   zs:tt:fired      { day, keys }   today's announced reminders, so each
  *                    slot is announced once per day
  */
@@ -18,7 +21,7 @@ export const FIRED_KEY = 'zs:tt:fired'
 export const TIMETABLE_CHANGE_EVENT = 'zs:timetable-change'
 
 export function normalizePrefs(raw) {
-  return { on: raw?.on !== false, notify: raw?.notify === true }
+  return { on: raw?.on !== false, notify: raw?.notify === true, ring: raw?.ring === true }
 }
 
 export function readReminderPrefs() {

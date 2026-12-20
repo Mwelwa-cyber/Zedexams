@@ -35,10 +35,12 @@ public class MainActivity extends BridgeActivity {
         // Enterprise token minter to the WebView (see RecaptchaPlugin) and the
         // public-Downloads writer that makes "Download" save a file instead of
         // opening a share sheet (see DownloadsPlugin), and the crash-report page
-        // log (see CrashLogPlugin).
+        // log (see CrashLogPlugin), and the phone's own ringing study
+        // reminders for My timetable (see StudyRemindersPlugin).
         registerPlugin(RecaptchaPlugin.class);
         registerPlugin(DownloadsPlugin.class);
         registerPlugin(CrashLogPlugin.class);
+        registerPlugin(StudyRemindersPlugin.class);
 
         SplashScreen splashScreen = SplashScreen.installSplashScreen(this);
         splashScreen.setKeepOnScreenCondition(() -> keepSplashOnScreen);
