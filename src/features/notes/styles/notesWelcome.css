@@ -1,0 +1,54 @@
+/*
+ * Notes: the learner bits that were still on the old look (2026-12-20).
+ *
+ * The "pick your grade" welcome (shown on /notes to a learner with no grade
+ * yet) was the cream notes-studio canvas with near-black 2px edges, hard
+ * offset shadows and a serif heading; the reader's "Save for offline" chip
+ * had the same hard edge. Both now use the learner (`.lhx`) look.
+ */
+.lhx .notes-welcome { max-width: 460px; margin: 0 auto; padding-top: 28px; padding-bottom: 40px; text-align: center; }
+.lhx .notes-welcome-icon {
+  width: 56px; height: 56px; margin: 0 auto 14px; border-radius: 18px;
+  display: grid; place-items: center; color: #fff;
+  background: linear-gradient(135deg, var(--lhx-coral1), var(--lhx-coral2));
+  box-shadow: 0 6px 16px rgba(255, 92, 57, 0.3);
+}
+.lhx .notes-welcome-kicker { margin: 0 0 6px; font-size: 13px; font-weight: 800; color: var(--lhx-indigo-text); }
+.lhx .notes-welcome .lhx-page-sub { max-width: 360px; margin: 6px auto 0; }
+.lhx .notes-welcome-card { margin-top: 20px; text-align: left; padding: 18px; }
+.lhx .notes-welcome-label {
+  display: inline-flex; align-items: center; gap: 6px; margin: 0 0 10px;
+  font-size: 12.5px; font-weight: 800; color: var(--lhx-muted);
+}
+.lhx .notes-welcome-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-bottom: 18px; }
+.lhx .notes-welcome-grid.is-soon { grid-template-columns: repeat(3, minmax(0, 1fr)); margin-bottom: 0; }
+.lhx .notes-grade {
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  min-height: 64px; padding: 8px; border-radius: 16px;
+  background: var(--lhx-card); color: var(--lhx-ink);
+  border: 2px solid var(--lhx-line);
+  font-family: inherit; cursor: pointer;
+  transition: border-color 0.15s, background 0.15s, transform 0.1s;
+}
+.lhx .notes-grade:active { transform: scale(0.97); }
+.lhx .notes-grade-word { font-size: 11.5px; font-weight: 800; color: var(--lhx-muted); }
+.lhx .notes-grade-num { font-size: 24px; font-weight: 900; line-height: 1.1; }
+.lhx .notes-grade[aria-pressed="true"] { border-color: var(--lhx-indigo2); background: var(--lhx-indigo-soft); }
+.lhx .notes-grade[aria-pressed="true"] .notes-grade-word { color: var(--lhx-indigo-text); }
+.lhx .notes-grade:disabled { cursor: not-allowed; border-style: dashed; opacity: 0.6; }
+.lhx .notes-welcome-error {
+  margin-top: 14px; padding: 10px 12px; border-radius: 14px; text-align: left;
+  background: #fdeaea; color: var(--lhx-red-ink); font-size: 13.5px; font-weight: 700;
+}
+.lhx .notes-welcome .lhx-btn { margin-top: 18px; }
+.lhx .notes-welcome-who { margin: 14px 0 0; font-size: 12.5px; font-weight: 700; color: var(--lhx-muted); }
+
+/* The reader footer's save-offline chip. */
+.lhx .notes-offline-chip {
+  display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 0 14px;
+  border-radius: 999px; border: 0; cursor: pointer; font-family: inherit;
+  background: var(--lhx-card); color: var(--lhx-indigo-text);
+  font-size: 13.5px; font-weight: 800; box-shadow: var(--lhx-shadow-sm);
+}
+.lhx .notes-offline-chip:disabled { opacity: 0.6; cursor: default; }
+.lhx .notes-offline-chip .is-saved { color: #0e7a3e; }

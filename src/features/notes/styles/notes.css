@@ -58,8 +58,12 @@
 }
 .notes-chip-shadow { box-shadow: 0 2px 0 #0F1B2D; }
 
-.font-display        { font-family: 'Instrument Serif', Georgia, serif; font-weight: 400; }
-.font-display-italic { font-family: 'Instrument Serif', Georgia, serif; font-style: italic; font-weight: 400; }
+/* Scoped to the notes studio (2026-12-20). Unscoped, these beat index.css's
+   layered `.font-display` for the whole session once any notes page had
+   loaded this file, so headings elsewhere (game quiz rounds, leaderboards)
+   turned serif after a learner had opened their notes. */
+.notes-studio .font-display        { font-family: 'Instrument Serif', Georgia, serif; font-weight: 400; }
+.notes-studio .font-display-italic { font-family: 'Instrument Serif', Georgia, serif; font-style: italic; font-weight: 400; }
 
 /* prose-note: the article body styling for both editor surface and learner reader */
 .prose-note p          { margin-bottom: 1.1em; line-height: 1.75; color: #262626; }

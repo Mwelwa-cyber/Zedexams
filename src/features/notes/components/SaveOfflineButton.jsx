@@ -13,6 +13,7 @@ import { getContent } from '../../../offline/offlineStore.js'
 import { fetchNoteForCache } from '../hooks/useOfflineNote'
 import { isPinnableNote } from '../lib/noteCache'
 import { reportClientError } from '../../../utils/clientErrorReporting'
+import '../styles/notesWelcome.css'
 
 export function SaveOfflineButton({ note }) {
   const id = note?.id
@@ -67,10 +68,10 @@ export function SaveOfflineButton({ note }) {
         type="button"
         onClick={remove}
         disabled={busy}
-        className="notes-chip notes-chip-shadow inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white text-[#0F1B2D] text-sm font-semibold hover:-translate-y-px transition disabled:opacity-60"
+        className="notes-offline-chip"
         title="Saved on this device for offline reading — tap to remove"
       >
-        {busy ? <span className="zx-spin" aria-hidden="true" /> : <Check size={14} className="text-emerald-600" />}
+        {busy ? <span className="zx-spin" aria-hidden="true" /> : <Check size={14} className="is-saved" />}
         Saved offline
         <Trash2 size={13} className="opacity-60" />
       </button>
@@ -82,7 +83,7 @@ export function SaveOfflineButton({ note }) {
       type="button"
       onClick={save}
       disabled={busy}
-      className="notes-chip notes-chip-shadow inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-white text-[#0F1B2D] text-sm font-semibold hover:-translate-y-px transition disabled:opacity-60"
+      className="notes-offline-chip"
       title="Keep this note on your device to read without internet"
     >
       {busy ? <span className="zx-spin" aria-hidden="true" /> : <Download size={14} />}
