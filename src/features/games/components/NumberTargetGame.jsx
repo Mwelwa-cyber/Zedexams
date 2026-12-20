@@ -49,6 +49,7 @@ import { useGameFinish } from '../hooks/useGameFinish'
 import { reportGameStart } from '../services/gamesService'
 import { playCorrect, playWrong, playWin, primeSounds } from '../lib/gameSounds'
 import { BadgePop, GameTopBar, WinScreen, buildSaveNote } from './protoGameChrome'
+import GameStartSheet from './GameStartSheet'
 import { readJson, writeJson } from '../../../shared/utils/safeStorage'
 import { learnerProgressKey, readLearnerProgress } from '../lib/learnerProgressStore'
 import {
@@ -111,6 +112,20 @@ function practiceNote(streakResult) {
   const daily = buildSaveNote({ signedIn: true, saveResult: null, streakResult })
   return daily ? `${PRACTICE_NOTE} ${daily}` : PRACTICE_NOTE
 }
+
+/* ── The start sheet before a level ────────────────────────────── */
+
+const HOW_TO_PLAY = [
+  'Look at the number to make.',
+  'Tap tiles that add up to it.',
+  'Do not go over. Tap Clear to put your tiles back.',
+]
+const STAR_RULES = {
+  3: `All ${LEVEL_TARGETS} numbers without going over`,
+  2: `${LEVEL_TARGETS - 2} or ${LEVEL_TARGETS - 1} without going over`,
+  1: 'Finish the level',
+}
+const Z_TIP = 'Start with the biggest tile that fits, then look for what is left.'
 
 /* ── Level path screen ─────────────────────────────────────────── */
 
@@ -394,6 +409,9 @@ export default function NumberTargetGame({ game }) {
   // on a shared device: the path on screen is always the signed-in learner's.
   useEffect(() => { setProgress(loadProgress(game?.id, uid)) }, [game?.id, uid])
   const [playingLevel, setPlayingLevel] = useState(1)
+  // The level whose start sheet is open on the path, if any. Opening the
+  // sheet starts nothing: `start` below is what begins (and reports) a round.
+  const [pendingLevel, setPendingLevel] = useState(null)
   const [finalScore, setFinalScore] = useState(0)
   const [finalStars, setFinalStars] = useState(1)
   // Whether the round on screen replays a level that was already cleared:
@@ -409,6 +427,7 @@ export default function NumberTargetGame({ game }) {
     reset()
     primeSounds()
     if (!practice) reportGameStart(game)
+    setPendingLevel(null)
     setPlayingLevel(level)
     setIsReplay(level <= progress.completed)
     setIsPractice(practice)
@@ -455,7 +474,23 @@ export default function NumberTargetGame({ game }) {
             game={game}
             progress={progress}
             onBack={() => navigate('/games')}
-            onStart={start}
+            onStart={setPendingLevel}
+          />
+        )}
+        {screen === 'path' && pendingLevel !== null && (
+          <GameStartSheet
+            label={`Level ${pendingLevel}`}
+            title={`Level ${pendingLevel}`}
+            sub="Number Path · Mathematics"
+            facts={[`${LEVEL_TARGETS} numbers to make`, 'About 3 min']}
+            best={progress.stars[pendingLevel] || 0}
+            steps={HOW_TO_PLAY}
+            rules={STAR_RULES}
+            tip={Z_TIP}
+            note={levelCounts(progress, pendingLevel) ? LEADERBOARD_NOTE : PRACTICE_NOTE}
+            startLabel={`Start level ${pendingLevel}`}
+            onStart={() => start(pendingLevel)}
+            onClose={() => setPendingLevel(null)}
           />
         )}
         {screen === 'play' && (
