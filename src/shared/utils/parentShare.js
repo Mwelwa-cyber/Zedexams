@@ -86,3 +86,33 @@ export function buildWeekMessage({ daysPlayed, weakTopics } = {}) {
   lines.push(SITE)
   return lines.join('\n')
 }
+
+/**
+ * The Focus room's study history: how long this week, and the topics. The
+ * topics are the ones the learner PICKED from a list, never words they typed.
+ */
+export function buildStudyMessage({ weekMinutes, sessions, topics } = {}) {
+  const mins = Math.max(0, Math.round(Number(weekMinutes) || 0))
+  const count = Math.max(0, Math.round(Number(sessions) || 0))
+  const h = Math.floor(mins / 60)
+  const r = mins % 60
+  const time = mins < 60 ? `${mins} minutes` : (r ? `${h} h ${r} min` : `${h} ${h === 1 ? 'hour' : 'hours'}`)
+  const lines = [
+    mins > 0
+      ? `Hello 👋 This week I studied for ${time} in the ZedExams Focus room${count ? ` (${count} ${count === 1 ? 'session' : 'sessions'})` : ''}.${mins >= 120 ? ' 🎉' : ''}`
+      : 'Hello 👋 I am getting ready to study in the ZedExams Focus room this week.',
+  ]
+  const seen = new Set()
+  const list = []
+  for (const t of Array.isArray(topics) ? topics : []) {
+    const topic = cleanTopic(typeof t === 'string' ? t : t?.topic)
+    const key = topic.toLowerCase()
+    if (!topic || seen.has(key)) continue
+    seen.add(key)
+    list.push(topic)
+    if (list.length >= 3) break
+  }
+  if (list.length) lines.push(`I studied: ${list.join(', ')}.`)
+  lines.push(SITE)
+  return lines.join('\n')
+}

@@ -90,6 +90,9 @@ export default function LearnerBottomNav({ homePath, learnerRoutesOpen, grade = 
       <div className="lhx-nav-inner">
         {tabs.map((tab) => {
           const label = t(tab.labelKey, tab.label)
+          // Phone bar only (CSS): the short word where the full name will
+          // not fit a five-tab bar. The sidebar and aria-label say `label`.
+          const shortLabel = tab.shortLabelKey ? t(tab.shortLabelKey, tab.shortLabel) : null
           // Decided at render for the link's own replace/state, and again at
           // click for the pop — the history index is only current at click.
           const planned = actionFor(tab.to)
@@ -127,7 +130,12 @@ export default function LearnerBottomNav({ homePath, learnerRoutesOpen, grade = 
             >
               {/* react-router sets aria-current="page" on the active link */}
               <LearnerNavIcon id={tab.id} />
-              <span>{label}</span>
+              {shortLabel ? (
+                <>
+                  <span className="lhx-nav-label-long">{label}</span>
+                  <span className="lhx-nav-label-short" aria-hidden="true">{shortLabel}</span>
+                </>
+              ) : <span>{label}</span>}
             </NavLink>
           )
         })}

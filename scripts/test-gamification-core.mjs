@@ -22,6 +22,7 @@ import {
   learningMoment,
   XP_DAILY_CAP,
   XP_KEYS_KEPT,
+  LEARNING_KINDS,
 } from '../src/utils/gamificationCore.js'
 
 let passed = 0
@@ -167,6 +168,14 @@ ok('xp: a quiz pays for the score', xpForLearning({ kind: 'quiz', percentage: 50
   && xpForLearning({ kind: 'quiz', percentage: 60 }) === 21
   && xpForLearning({ kind: 'quiz', percentage: 80 }) === 27
   && xpForLearning({ kind: 'quiz', percentage: 95 }) === 35)
+ok('xp: a Focus room study session is 15, with no score bonus', xpForLearning({ kind: 'focus' }) === 15
+  && xpForLearning({ kind: 'focus', percentage: 100 }) === 15)
+ok('learning: focus is a learning kind', LEARNING_KINDS.includes('focus'))
+ok('learning: the same focus session is paid once', (() => {
+  const a = computeLearning(null, { kind: 'focus', key: 'focus:fabc123:2026-12-13', todayKey: '2026-12-13' })
+  const b = computeLearning(a.next, { kind: 'focus', key: 'focus:fabc123:2026-12-13', todayKey: '2026-12-13' })
+  return a.envelope.xpEarned === 25 && b.envelope.xpEarned === 0 && b.envelope.repeat === true
+})())
 ok('xp: a note ignores a percentage', xpForLearning({ kind: 'note', percentage: 100 }) === 20)
 ok('xp: the first thing of the day adds 10, 15 from a 7-day streak',
   xpForLearning({ kind: 'note', firstOfDay: true, streak: 2 }) === 30

@@ -92,12 +92,20 @@ export function submitAttempt({ attemptId, answers }) {
   return call('submitAttempt', { attemptId, answers })
 }
 
-/** The exit sheet's "Leave — don't count this". The one thing that voids. */
-export function abandonAttempt({ attemptId }) {
-  return call('abandonAttempt', { attemptId })
+/**
+ * The exit sheet's "Leave — don't count this". The one thing that voids an
+ * exam. Also closes a PRACTICE run the learner finished (`completed: true`),
+ * so the next Practice starts fresh; practice is never scored either way.
+ */
+export function abandonAttempt({ attemptId, completed = false }) {
+  return call('abandonAttempt', completed ? { attemptId, completed: true } : { attemptId })
 }
 
-/** Practice's resume cursor. A cursor and nothing about correctness (§4.2). */
-export function savePracticeProgress({ paperId, lastQuestionN, answered }) {
-  return call('savePracticeProgress', { paperId, lastQuestionN, answered })
+/**
+ * Practice's resume cursor. A cursor and nothing about correctness (§4.2).
+ * `replace` sends the whole run's answered map; `finished` marks a run the
+ * learner completed, so the Papers list stops offering to carry it on.
+ */
+export function savePracticeProgress({ paperId, lastQuestionN, answered, replace = false, finished = false }) {
+  return call('savePracticeProgress', { paperId, lastQuestionN, answered, replace, finished })
 }

@@ -47,7 +47,7 @@ describe('LearnerSearch', () => {
     fireEvent.change(screen.getByLabelText('Search all content'), { target: { value: 'fractions' } })
 
     expect(screen.getByText('Quizzes')).toBeInTheDocument()
-    expect(screen.getByText('Notes')).toBeInTheDocument()
+    expect(screen.getByText('Study notes')).toBeInTheDocument()
     expect(screen.getByRole('link', { name: /Fractions Quiz/ })).toHaveAttribute('href', '/quiz/q1')
     expect(screen.getByRole('link', { name: /Cells Note/ })).toHaveAttribute('href', '/notes/n1')
     expect(screen.getByText(/2 results for/i)).toBeInTheDocument()

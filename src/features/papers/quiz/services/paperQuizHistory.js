@@ -11,32 +11,37 @@
 
 import { collection, getDocs, limit, orderBy, query, where } from 'firebase/firestore'
 import { db } from '../../../../firebase/config'
+import { HISTORY_STATUSES, countsForHistory, newestFirst, summarizeAttempts } from '../lib/attemptHistory'
 
 const ATTEMPTS = 'paperQuizAttempts'
 
 /**
- * Submitted exam attempts for one learner on one paper, newest first.
+ * Finished exam attempts for one learner on one paper, newest first: those
+ * handed in, and those the clock ended that the server marked
+ * (`countsForHistory` in ../lib/attemptHistory.js says which).
  *
  * Bounded at 20. The card shows a personal best and a count; a learner with
  * more than twenty attempts at one paper has a best inside the last twenty
  * with near-certainty, and reading a hundred documents to render one number on
  * a cover screen is not a trade worth making on a Zambian connection.
  *
- * Ordered by `startedAtMs` so it rides the same composite index the server's
- * live-attempt lookup needs — one index rather than two.
+ * One equality read per status, each ordered by `startedAtMs` so it rides the
+ * same composite index the server's live-attempt lookup needs (learnerId,
+ * paperId, status, startedAtMs) — no new index.
  */
 export async function listPaperAttempts(uid, paperId, { max = 20 } = {}) {
   if (!uid || !paperId) return []
   try {
-    const snap = await getDocs(query(
+    const reads = await Promise.all(HISTORY_STATUSES.map((status) => getDocs(query(
       collection(db, ATTEMPTS),
       where('learnerId', '==', uid),
       where('paperId', '==', paperId),
-      where('status', '==', 'submitted'),
+      where('status', '==', status),
       orderBy('startedAtMs', 'desc'),
       limit(max),
-    ))
-    return snap.docs.map((d) => ({ id: d.id, ...d.data() }))
+    ))))
+    const rows = reads.flatMap((snap) => snap.docs.map((d) => ({ id: d.id, ...d.data() })))
+    return newestFirst(rows.filter(countsForHistory), max)
   } catch (err) {
     // A failed read hides the card. It must never block the cover: the whole
     // screen exists to get a learner into a paper, and "we could not load your
@@ -46,48 +51,16 @@ export async function listPaperAttempts(uid, paperId, { max = 20 } = {}) {
   }
 }
 
-/**
- * The card's three facts (§1b.4): personal best, how many times they have sat
- * it, and their weakest part.
- *
- * Returns null on a FIRST attempt — "hidden entirely on a first attempt — do
- * not show an empty ring". A ring at 0/60 above the words "best score" is a
- * discouraging thing to put in front of a child who has not started.
- */
-export function summarizeAttempts(attempts = []) {
-  const list = (Array.isArray(attempts) ? attempts : []).filter((a) => a?.score)
-  if (list.length === 0) return null
-  let best = list[0]
-  list.forEach((a) => {
-    if ((a.score?.percent ?? -1) > (best.score?.percent ?? -1)) best = a
-  })
-  // The weakest PART, not the weakest topic: the card says "spelling is your
-  // weakest part", and a section is the unit a learner recognises from the
-  // printed paper. Read from the best attempt rather than pooled across all of
-  // them, so the number beside it and the weakness describe one sitting.
-  const sections = Array.isArray(best.bySection) ? best.bySection : []
-  let weakest = null
-  sections.forEach((s) => {
-    if (!s?.total) return
-    const pct = s.right / s.total
-    if (weakest === null || pct < weakest.pct) weakest = { name: s.name, pct }
-  })
-  return {
-    attempts: list.length,
-    best: { right: best.score.right ?? 0, total: best.score.total ?? 0, percent: best.score.percent ?? 0 },
-    // Only worth naming when it is actually a weakness. A learner who scored
-    // 19/20 on their worst section does not have a weakest part, and telling
-    // them they do is inventing a problem.
-    weakestPart: weakest && weakest.pct < 0.75 ? weakest.name : '',
-    lastAttemptId: list[0]?.id || null,
-  }
-}
+// The card's three facts are worked out in ../lib/attemptHistory.js (pure,
+// node-tested) and re-exported here, where the page has always imported them.
+export { summarizeAttempts }
 
 /**
  * Everything the Papers list needs for its per-paper pills ("Best 68%",
- * "Question 12"), in three owner-only reads made once per visit: finished exam
- * attempts, exam attempts under way, and practice resume cursors. All three
- * are equality-only queries, so they need no composite index.
+ * "Question 12"), in four owner-only reads made once per visit: finished exam
+ * attempts (handed in, and marked ones the clock ended), attempts under way,
+ * and practice resume cursors. All four are equality-only queries, so they
+ * need no composite index.
  *
  * Bounded: a learner with more than 300 finished attempts still gets a best on
  * the papers inside the 300 read. Any read that fails comes back empty, and the
@@ -105,10 +78,13 @@ export async function listMyPaperRecord(uid) {
       return []
     }
   }
-  const [submitted, live, practice] = await Promise.all([
+  const [submitted, expired, live, practice] = await Promise.all([
     read(query(collection(db, ATTEMPTS), where('learnerId', '==', uid), where('status', '==', 'submitted'), limit(300)), 'finished attempts'),
+    read(query(collection(db, ATTEMPTS), where('learnerId', '==', uid), where('status', '==', 'expired'), limit(300)), 'timed-out attempts'),
     read(query(collection(db, ATTEMPTS), where('learnerId', '==', uid), where('status', '==', 'in_progress'), limit(50)), 'live attempts'),
     read(query(collection(db, 'practiceProgress'), where('learnerId', '==', uid), limit(300)), 'practice progress'),
   ])
-  return { submitted, live, practice }
+  // `submitted` keeps its name for the list's sake: it is every finished exam
+  // that counts as a result, including a marked one the clock ended.
+  return { submitted: [...submitted, ...expired].filter(countsForHistory), live, practice }
 }
