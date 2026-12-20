@@ -58,7 +58,7 @@ import { useNoteQuizScores } from '../hooks/useNoteQuizScores'
 import {
   quizIdsOfBlocks, quizScoreLabel, sortTopicRows, splitTopicTitle, termProgress, topicHref, topicState,
 } from '../lib/topicList'
-import { offlineSummary, subjectCardTone, subjectCompleted } from '../lib/subjectCards'
+import { comingSoonSubjects, offlineSummary, subjectCardTone, subjectCompleted } from '../lib/subjectCards'
 import { fetchNoteForCache } from '../hooks/useOfflineNote'
 import { downloadForOffline } from '../../../offline/contentCache.js'
 import { buildNoteSearchText, isReaderNote, matchesNoteSearch, reviseMinutes } from '../reader/readerCore'
@@ -213,6 +213,14 @@ export function LearnerNotesList() {
     for (const [key, rows] of bySubject) out.push({ key, label: subjectLabel(key), rows })
     return out
   }, [readerNotes, grade])
+
+  // The grade's subjects with no notes yet (three of Grade 7's seven at the
+  // time of writing). Listed under the others as cards that
+  // say so, rather than left off the page as if the grade did not take them.
+  const soonSubjects = useMemo(
+    () => comingSoonSubjects(getGradeSubjects(grade) || [], sections.map((s) => s.key)),
+    [grade, sections],
+  )
 
   // The term a subject opens on: the subject screen's own default (the
   // school calendar; in the holidays, the term that just closed).
@@ -450,6 +458,37 @@ export function LearnerNotesList() {
                     </button>
                   )
                 })}
+                {/* Not buttons: there is nothing inside to open yet, and a tap
+                    into an empty list reads as a broken page. */}
+                {soonSubjects.map((subject, j) => {
+                  const subjectId = order?.subjectIdOf?.(subject.key) || subject.key
+                  const picture = order?.subjectPictureUrl?.(subjectId) || null
+                  const { tone, ink } = subjectCardTone(subjectId, sections.length + j)
+                  return (
+                    <div
+                      key={subject.key}
+                      className="lhx-pick-card is-soon"
+                      role="group"
+                      style={{ '--lhx-pick-tone': tone, '--lhx-pick-ink': ink }}
+                      aria-label={`${subject.label}, notes coming soon`}
+                    >
+                      <span className="lhx-pick-pic" aria-hidden="true">
+                        {picture ? (
+                          <img src={picture} alt="" width="64" height="64" decoding="async" />
+                        ) : orderSettled ? (
+                          <span className="lhx-pick-emoji">{subjectIcon(subject.key)}</span>
+                        ) : null}
+                      </span>
+                      <span className="lhx-pick-body">
+                        <span className="lhx-pick-text">
+                          <span className="lhx-pick-name">{subject.label}</span>
+                          <span className="lhx-pick-meta">No notes yet</span>
+                        </span>
+                        <span className="lhx-pick-pill">Notes coming soon</span>
+                      </span>
+                    </div>
+                  )
+                })}
               </div>
             </section>
           )}
@@ -502,11 +541,11 @@ function SubjectListShell({ grade, children }) {
   const goUp = useGoUp('/dashboard')
   return (
     <>
-      <SeoHelmet title="Notes" path="/notes" noIndex />
+      <SeoHelmet title="Study notes" path="/notes" noIndex />
       <div className="lhx-back-row">
         <LearnerBackButton label="Back to Home" onClick={goUp} />
         <div>
-          <div className="lhx-back-title">Notes</div>
+          <div className="lhx-back-title">Study notes</div>
           <div className="lhx-back-sub">Quick revision{grade ? ` · Grade ${grade}` : ''}</div>
         </div>
       </div>
@@ -527,8 +566,8 @@ function SubjectTerms({ section, grade, term, onTerm, renderRow, progressById, l
     <>
       <SeoHelmet title={`${section.label} notes`} path="/notes" noIndex />
       <div className="lhx-back-row">
-        <LearnerBackButton label="Back to Notes" onClick={goUp} />
-        <div className="lhx-back-sub">Notes</div>
+        <LearnerBackButton label="Back to Study notes" onClick={goUp} />
+        <div className="lhx-back-sub">Study notes</div>
       </div>
 
       {/* The subject's card: where this term stands at a glance. */}

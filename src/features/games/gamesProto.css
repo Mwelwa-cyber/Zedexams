@@ -67,6 +67,11 @@
   font-size: 22px; font-weight: 900; letter-spacing: -0.01em; color: var(--lhx-ink);
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
+/* "Educational games" (renamed 2026-12) fits beside the streak and the
+   trophy on a 360px phone at 22px; smaller phones step down a little. */
+@media (max-width: 379px) {
+  .lhx-gh-title { font-size: 19px; }
+}
 .lhx-gh-streak {
   flex: none;
   display: inline-flex; align-items: center; gap: 4px;
@@ -561,33 +566,48 @@
 
 /* ── Number Target: play screen ────────────────────────────────── */
 
-.lhx-nt-head {
-  background: linear-gradient(150deg, #7c8bf5, #4a4fc9); color: #fff;
-  margin: -12px -18px 0; padding: 16px 16px 20px;
-  border-radius: 0 0 28px 28px;
-  box-shadow: 0 10px 24px rgba(81, 88, 208, 0.3);
-}
-.lhx-nt-top { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; }
+/* The round's top bar, as the games mock-up draws it: a thin orange bar on
+   the page's own background. This used to be a tall indigo band with white
+   text; it took a third of a phone screen to say three things, and it is why
+   every colour below is now the page's ink, not white. */
+.lhx-nt-head { color: var(--lhx-ink); margin: 0; padding: 2px 0 12px; }
+.lhx-nt-top { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
 .lhx-nt-x {
-  width: 38px; height: 38px; border-radius: 12px; flex-shrink: 0;
-  background: rgba(255, 255, 255, 0.18); color: #fff;
-  font-size: 18px; font-weight: 900;
+  width: 44px; height: 44px; border-radius: 50%; flex-shrink: 0;
+  background: var(--lhx-card); color: var(--lhx-ink);
+  border: 1.5px solid var(--lhx-line);
+  font-size: 18px; font-weight: 900; line-height: 1;
   display: inline-flex; align-items: center; justify-content: center;
 }
-/* The mute control shares the ✕'s square; the glyph is an emoji, so it
-   sizes a step down to sit level with the ✕. */
-.lhx-nt-mute { font-size: 15px; }
-/* Round progress, not a countdown — it FILLS as the fixed set is worked
-   through (PROMPT 7b removed every solo-game clock). Starts empty, so the
-   0%-width rule replaces the countdown bar's 100%. */
-.lhx-nt-progressbar { flex: 1; height: 11px; background: rgba(255, 255, 255, 0.22); border-radius: 99px; overflow: hidden; }
-.lhx-nt-progressbar i { display: block; height: 100%; width: 0; background: #ffd25f; border-radius: 99px; transition: width 0.35s ease-out; }
+.lhx-nt-mid { flex: 1; min-width: 0; }
+/* "Question 3 of 10", over the bar. One line: a long label is cut with an
+   ellipsis before it can push the points badge off a small phone. */
+.lhx-nt-label {
+  font-size: 13.5px; font-weight: 900; margin-bottom: 7px; text-align: left;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+/* Round progress, not a countdown: it FILLS as the fixed set is worked
+   through (PROMPT 7b removed every solo-game clock). Starts empty. */
+.lhx-nt-progressbar { height: 10px; background: var(--lhx-track); border-radius: 99px; overflow: hidden; }
+.lhx-nt-progressbar i { display: block; height: 100%; width: 0; background: linear-gradient(90deg, #ff8a3d, #f06122); border-radius: 99px; transition: width 0.35s ease-out; }
 @media (prefers-reduced-motion: reduce) { .lhx-nt-progressbar i { transition: none; } }
-.lhx-nt-score { font-weight: 900; font-size: 15px; min-width: 56px; text-align: right; }
+.lhx-nt-score {
+  flex-shrink: 0; display: inline-flex; align-items: center; justify-content: center; gap: 5px;
+  min-width: 56px; height: 44px; padding: 0 12px; border-radius: 99px;
+  background: var(--lhx-amber-wash); color: var(--lhx-amber-ink);
+  font-weight: 900; font-size: 15px; white-space: nowrap;
+}
+/* Which game, which stage: the chips under the bar. */
+.lhx-nt-tags { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
+.lhx-nt-tag {
+  display: inline-flex; align-items: center; min-height: 26px; padding: 0 10px;
+  border-radius: 99px; background: var(--lhx-indigo-soft); color: var(--lhx-indigo-text);
+  font-size: 12.5px; font-weight: 900; white-space: nowrap;
+}
 .lhx-nt-goal { text-align: center; }
-.lhx-nt-goal-lab { font-size: 11px; font-weight: 900; letter-spacing: 1.4px; opacity: 0.85; }
+.lhx-nt-goal-lab { font-size: 11px; font-weight: 900; letter-spacing: 1.4px; color: var(--lhx-muted); }
 .lhx-nt-goal-num { font-size: 44px; font-weight: 900; line-height: 1.1; }
-.lhx-nt-best { position: relative; z-index: 2; text-align: center; margin-top: 6px; font-size: 12.5px; font-weight: 800; opacity: 0.9; }
+.lhx-nt-best { position: relative; z-index: 2; text-align: center; margin-top: 6px; font-size: 12.5px; font-weight: 800; color: var(--lhx-muted); }
 .lhx-nt-sum { text-align: center; font-weight: 900; font-size: 15px; color: var(--lhx-muted); margin: 14px 0 10px; min-height: 22px; }
 .lhx-nt-sum b { color: var(--lhx-indigo2); }
 .lhx-nt-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 11px; padding-bottom: 24px; }
@@ -747,11 +767,32 @@
 .lhx-wp-feedback.is-no .lhx-wp-verdict { color: var(--lhx-red-ink); }
 .lhx-wp-meaning { margin: 8px 0 0; font-weight: 700; font-size: 15px; line-height: 1.4; }
 .lhx-wp-sentence { margin: 8px 0 0; color: var(--lhx-muted); font-style: italic; font-size: 15px; line-height: 1.45; }
+/* Next is the one orange button on the screen, as in the games mock-up. It
+   was green, which made it look like part of a "right answer" even under a
+   wrong one. */
 .lhx-wp-next {
   display: block; width: 100%; margin-top: 14px; min-height: 48px;
-  background: var(--lhx-green-btn); color: #fff;
+  background: linear-gradient(135deg, var(--lhx-coral1), var(--lhx-coral2)); color: #fff;
+  box-shadow: 0 4px 0 var(--lhx-coral-shadow);
   border-radius: 14px; font-weight: 900; font-size: 15px; padding: 12px 18px;
 }
+
+/* Z says it (ZSays): Z stands at the left and the game's own feedback block
+   is his speech bubble. The block keeps its colours; this only stands Z
+   beside it and draws the bubble's tail. */
+.lhx-zs { display: flex; align-items: flex-end; gap: 8px; margin-top: 16px; }
+.lhx-zs-z { flex: 0 0 auto; width: 46px; height: 60px; object-fit: contain; }
+.lhx-zs-bubble { flex: 1; min-width: 0; position: relative; }
+.lhx-zs-bubble > .lhx-wp-feedback,
+.lhx-zs-bubble > .lhx-kz-fb,
+.lhx-zs-bubble > .lhx-fl-fb { margin-top: 0; position: relative; }
+.lhx-zs-bubble::before {
+  content: ""; position: absolute; left: -6px; bottom: 18px; z-index: 1;
+  width: 12px; height: 12px; transform: rotate(45deg);
+  background: var(--lhx-card); border-left: 2px solid var(--lhx-line); border-bottom: 2px solid var(--lhx-line);
+}
+.lhx-zs.is-ok .lhx-zs-bubble::before { background: var(--lhx-green-wash); border-color: #7bd9a3; }
+.lhx-zs.is-no .lhx-zs-bubble::before { background: var(--lhx-red-wash); border-color: var(--lhx-red-line); }
 .lhx-wp-next:active { transform: scale(0.98); }
 .lhx-wp-review {
   margin: 18px auto 0; max-width: 420px; padding: 14px 15px;
@@ -884,6 +925,23 @@
   display: flex; align-items: center; justify-content: center;
 }
 .lhx-opt-text { flex: 1; line-height: 1.4; }
+
+/* The mockup's question line: an orange Q badge, then the question. Every
+   game that asks a question draws it the same way (QLine in protoGameChrome). */
+.lhx-qline {
+  display: flex; align-items: flex-start; gap: 10px;
+  margin: 18px 0 0; color: var(--lhx-ink);
+  font-weight: 900; font-size: 17px; line-height: 1.4;
+}
+.lhx-qbadge {
+  flex: 0 0 auto; display: inline-flex; align-items: center; justify-content: center;
+  min-width: 36px; height: 28px; padding: 0 8px; border-radius: 10px;
+  background: linear-gradient(135deg, var(--lhx-coral1), var(--lhx-coral2)); color: #fff;
+  font-weight: 900; font-size: 13.5px; letter-spacing: 0.2px;
+}
+.lhx-qtext { flex: 1; min-width: 0; }
+.lhx-fl-q .lhx-qbadge { margin-right: 10px; vertical-align: middle; }
+.lhx-pn-opts.is-after-q { padding-top: 14px; }
 .lhx-opt.is-correct { background: var(--lhx-green-soft); border-color: #7bd9a3; color: var(--lhx-green-dark); }
 .lhx-opt.is-correct .lhx-opt-letter { background: var(--lhx-green-btn); color: #fff; }
 .lhx-opt.is-wrong { background: #fdeaea; border-color: #f4a5a8; color: var(--lhx-red); animation: lhx-wb-shake 0.3s; }
@@ -970,6 +1028,8 @@
 :is(body.theme-midnight, html[data-theme='night'] body) .lhx .lhx-pn-opt.is-no { background: #3a2024; border-color: #8a4046; color: #f4a5a8; }
 :is(body.theme-midnight, html[data-theme='night'] body) .lhx .lhx-wp-feedback.is-ok { background: #1f3428; border-color: #3f8a5f; }
 :is(body.theme-midnight, html[data-theme='night'] body) .lhx .lhx-wp-feedback.is-no { background: #3a2024; border-color: #8a4046; }
+:is(body.theme-midnight, html[data-theme='night'] body) .lhx .lhx-zs.is-ok .lhx-zs-bubble::before { background: #1f3428; border-color: #3f8a5f; }
+:is(body.theme-midnight, html[data-theme='night'] body) .lhx .lhx-zs.is-no .lhx-zs-bubble::before { background: #3a2024; border-color: #8a4046; }
 :is(body.theme-midnight, html[data-theme='night'] body) .lhx .lhx-wp-feedback.is-ok .lhx-wp-verdict { color: #7fe0a6; }
 :is(body.theme-midnight, html[data-theme='night'] body) .lhx .lhx-wp-feedback.is-no .lhx-wp-verdict { color: #f4a5a8; }
 :is(body.theme-midnight, html[data-theme='night'] body) .lhx .lhx-quiz-bar { background: #3a3a3d; }
@@ -1151,7 +1211,7 @@
  * component in `src/shared/styles/fraction.css`, because notes and quizzes
  * are meant to read it too and a games stylesheet is not reachable from there.
  */
-.lhx-nt-title { font-weight: 900; font-size: 16px; color: #fff; }
+.lhx-nt-title { font-weight: 900; font-size: 16px; color: var(--lhx-ink); }
 
 .lhx-sr-only {
   position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;

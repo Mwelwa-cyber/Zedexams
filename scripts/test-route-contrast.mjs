@@ -196,9 +196,8 @@ const LEARNER_SETTINGS = `
 // the only check that ever looked at this surface. `night` is the mode that
 // makes --zt-* dark, which is the failing condition.
 const AUTH_LOADER = `
-  <div style="background:var(--zt-surface);padding:20px;display:flex;flex-direction:column;align-items:center;gap:20px" data-s>
-    <div style="font-size:1.6rem;font-weight:800;letter-spacing:-0.02em;color:var(--zt-text, #1A1F2E)">Zed<span style="color:#C5613F">Exams</span></div>
-    <div style="font-size:0.9rem;color:var(--info-fg);font-weight:600">Welcome back…</div>
+  <div style="background:var(--zt-surface);padding:20px;display:flex;flex-direction:column;align-items:center;gap:28px" data-s>
+    <div style="font-size:0.9rem;color:var(--zt-text, #1A1F2E);font-weight:600">Welcome back…</div>
   </div>`
 
 const FIXTURES = [

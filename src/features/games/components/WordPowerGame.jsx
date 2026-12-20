@@ -46,7 +46,7 @@ import {
   starsForScore,
   storageKey,
 } from '../lib/vocabularyCore'
-import { BadgePop, GameTopBar, WinScreen, buildSaveNote } from './protoGameChrome'
+import { BadgePop, GameTopBar, WinScreen, buildSaveNote, QLine, ZSays } from './protoGameChrome'
 
 function loadProgress(uid) {
   try {
@@ -142,11 +142,13 @@ function PlayScreen({ words, onExit, onAnswer, onEnd }) {
   return (
     <>
       <div className="lhx-nt-head">
-        <GameTopBar onExit={onExit} done={index + (answered ? 1 : 0)} total={words.length} score={score} />
-        <div className="lhx-nt-goal">
-          <div className="lhx-nt-goal-lab">WHAT DOES IT MEAN?</div>
-        </div>
-        <div className="lhx-nt-best">Word {index + 1} of {words.length}</div>
+        <GameTopBar
+          onExit={onExit}
+          done={index + (answered ? 1 : 0)}
+          total={words.length}
+          score={score}
+          label={`Word ${index + 1} of ${words.length}`}
+        />
       </div>
 
       <div className="lhx-wp-card">
@@ -158,7 +160,9 @@ function PlayScreen({ words, onExit, onAnswer, onEnd }) {
         )}
       </div>
 
-      <div className="lhx-pn-opts" role="group" aria-label="Choose the meaning">
+      <QLine n={index + 1}>What does this word mean?</QLine>
+
+      <div className="lhx-pn-opts is-after-q" role="group" aria-label="Choose the meaning">
         {choices.map((choice, i) => {
           let state = ''
           if (answered && choice.correct) state = 'is-ok'
@@ -182,21 +186,23 @@ function PlayScreen({ words, onExit, onAnswer, onEnd }) {
       </div>
 
       {answered && (
-        <div className={`lhx-wp-feedback ${gotIt ? 'is-ok' : 'is-no'}`} role="status">
-          <div className="lhx-wp-verdict">{gotIt ? 'Correct!' : 'Not quite. Remember this one.'}</div>
-          <p className="lhx-wp-meaning">
-            <strong>{entry.word}</strong> means {entry.meaning}.
-          </p>
-          <p className="lhx-wp-sentence">“{entry.sentence}”</p>
-          {canHear(vocabularySentenceAudioUrl(entry.word)) && (
-            <button type="button" className="lhx-wp-hear" onClick={() => hearSentence(entry)}>
-              ▶ Hear the sentence
+        <ZSays tone={gotIt ? 'ok' : 'no'}>
+          <div className={`lhx-wp-feedback ${gotIt ? 'is-ok' : 'is-no'}`} role="status">
+            <div className="lhx-wp-verdict">{gotIt ? 'Correct!' : 'Not quite. Remember this one.'}</div>
+            <p className="lhx-wp-meaning">
+              <strong>{entry.word}</strong> means {entry.meaning}.
+            </p>
+            <p className="lhx-wp-sentence">“{entry.sentence}”</p>
+            {canHear(vocabularySentenceAudioUrl(entry.word)) && (
+              <button type="button" className="lhx-wp-hear" onClick={() => hearSentence(entry)}>
+                ▶ Hear the sentence
+              </button>
+            )}
+            <button type="button" className="lhx-wp-next" onClick={next}>
+              {index + 1 >= words.length ? 'See my score' : 'Next word'}
             </button>
-          )}
-          <button type="button" className="lhx-wp-next" onClick={next}>
-            {index + 1 >= words.length ? 'See my score' : 'Next word'}
-          </button>
-        </div>
+          </div>
+        </ZSays>
       )}
     </>
   )

@@ -40,7 +40,7 @@ import { useAuth } from '../../../contexts/AuthContext'
 import { useGameFinish } from '../hooks/useGameFinish'
 import { reportGameStart } from '../services/gamesService'
 import { playCorrect, playWrong, playWin, primeSounds } from '../lib/gameSounds'
-import { BadgePop, GameTopBar, WinScreen, buildSaveNote } from './protoGameChrome'
+import { BadgePop, GameTopBar, WinScreen, buildSaveNote, ZSays } from './protoGameChrome'
 import {
   BOARD_PAIRS,
   ROUND_BOARDS,
@@ -201,13 +201,17 @@ function PlayScreen({ game, onExit, onEnd }) {
   return (
     <>
       <div className="lhx-nt-head">
-        <GameTopBar onExit={onExit} done={done} total={totalPairs} score={score} />
+        <GameTopBar
+          onExit={onExit}
+          done={done}
+          total={totalPairs}
+          score={score}
+          label={`Pair ${Math.min(totalPairs, done + 1)} of ${totalPairs}`}
+        />
         <div className="lhx-nt-goal">
           <div className="lhx-nt-goal-lab">MATCH THE WORD TO ITS MEANING</div>
         </div>
-        <div className="lhx-nt-best">
-          Pair {Math.min(totalPairs, done + 1)} of {totalPairs} · combo ×{round.current.combo}
-        </div>
+        <div className="lhx-nt-best">combo ×{round.current.combo}</div>
       </div>
 
       <div className="lhx-mm-board">
@@ -241,26 +245,30 @@ function PlayScreen({ game, onExit, onEnd }) {
       </div>
 
       {note?.kind === 'miss' && board[note.word] && board[note.meaning] && (
-        <div className="lhx-wp-feedback is-no" role="status">
-          <div className="lhx-wp-verdict">Not this one.</div>
-          <p className="lhx-wp-meaning">
-            {sentenceStart(board[note.word].word)} does not go with “{board[note.meaning].meaning}”. Try another one.
-          </p>
-          <p className="lhx-mm-hint">
-            {note.left === 1
-              ? 'One more miss and you will see the right pair.'
-              : `${note.left} more misses and you will see the right pair.`}
-          </p>
-        </div>
+        <ZSays tone="no">
+          <div className="lhx-wp-feedback is-no" role="status">
+            <div className="lhx-wp-verdict">Not this one.</div>
+            <p className="lhx-wp-meaning">
+              {sentenceStart(board[note.word].word)} does not go with “{board[note.meaning].meaning}”. Try another one.
+            </p>
+            <p className="lhx-mm-hint">
+              {note.left === 1
+                ? 'One more miss and you will see the right pair.'
+                : `${note.left} more misses and you will see the right pair.`}
+            </p>
+          </div>
+        </ZSays>
       )}
       {note?.kind === 'shown' && board[note.word] && (
-        <div className="lhx-wp-feedback is-ok" role="status">
-          <div className="lhx-wp-verdict">Here is the right pair.</div>
-          <p className="lhx-wp-meaning">
-            {sentenceStart(board[note.word].word)} goes with “{board[note.word].meaning}”.
-          </p>
-          <p className="lhx-mm-hint">No points for this pair. Keep going with the others.</p>
-        </div>
+        <ZSays tone="ok">
+          <div className="lhx-wp-feedback is-ok" role="status">
+            <div className="lhx-wp-verdict">Here is the right pair.</div>
+            <p className="lhx-wp-meaning">
+              {sentenceStart(board[note.word].word)} goes with “{board[note.word].meaning}”.
+            </p>
+            <p className="lhx-mm-hint">No points for this pair. Keep going with the others.</p>
+          </div>
+        </ZSays>
       )}
     </>
   )

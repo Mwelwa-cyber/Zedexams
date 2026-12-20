@@ -79,8 +79,11 @@ describe('PunctuationProGame', () => {
   it('starts on mount: the item deals all its sentence versions, the funnel reported', () => {
     renderGame()
     expect(reportGameStart).toHaveBeenCalledWith(GAME)
-    expect(screen.getByText('TAP THE CORRECTLY PUNCTUATED SENTENCE')).toBeInTheDocument()
-    expect(opts().map((o) => o.textContent).sort()).toEqual(['Watch out!', 'Watch out.', 'watch out!'])
+    expect(screen.getByText('Which sentence is written correctly?')).toBeInTheDocument()
+    expect(opts().map((o) => o.querySelector('.lhx-opt-text').textContent).sort())
+      .toEqual(['Watch out!', 'Watch out.', 'watch out!'])
+    // Each sentence carries its exam-paper letter, by place.
+    expect(opts().map((o) => o.querySelector('.lhx-opt-letter').textContent)).toEqual(['A', 'B', 'C'])
   })
 
   it('the correct pick pays 20, locks green, and deals the next item', async () => {
@@ -96,7 +99,8 @@ describe('PunctuationProGame', () => {
       // 500ms later the (recycled) next item deals, unlocked.
       await act(async () => { vi.advanceTimersByTime(550) })
       expect(opts().every((o) => !o.className.includes('is-ok'))).toBe(true)
-      expect(screen.getByText(/Sentence 2 of 10 · combo ×2/)).toBeInTheDocument()
+      expect(screen.getByText('Sentence 2 of 10')).toBeInTheDocument()
+      expect(screen.getByText('combo ×2')).toBeInTheDocument()
     } finally {
       vi.useRealTimers()
     }
@@ -127,7 +131,8 @@ describe('PunctuationProGame', () => {
       fireEvent.click(screen.getByRole('button', { name: 'Next sentence' }))
       expect(feedback()).toBeNull()
       expect(opts().every((o) => !/is-(ok|no)/.test(o.className))).toBe(true)
-      expect(screen.getByText(/Sentence 2 of 10 · combo ×1/)).toBeInTheDocument()
+      expect(screen.getByText('Sentence 2 of 10')).toBeInTheDocument()
+      expect(screen.getByText('combo ×1')).toBeInTheDocument()
       // The next sentence scores as usual, at the restarted ×1 combo.
       fireEvent.click(screen.getByRole('button', { name: 'Watch out!' }))
       expect(screen.getByText('⭐ 20')).toBeInTheDocument()

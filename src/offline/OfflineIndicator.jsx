@@ -1,8 +1,15 @@
 /**
- * OfflineIndicator — the unobtrusive status pill (Objective 8). Shows nothing at
- * all in the calm "online" state; surfaces a small, theme-aware badge for
- * offline / syncing / updating / waiting / saved-offline. Fixed to a corner so
- * it never shifts layout.
+ * OfflineIndicator — the unobtrusive status pill (Objective 8), and since
+ * 2026-12-20 the ONLY offline notice: the bar across the top of every page and
+ * the learner's second "showing saved data" line were removed so a page shows
+ * one notice, not three (operator's pick). Shows nothing at all in the calm
+ * "online" state; surfaces a small, theme-aware badge for offline / syncing /
+ * updating / waiting / saved-offline. Fixed to a corner so it never shifts
+ * layout. On a phone it is bottom-LEFT, above the learner tab bar
+ * (`--lhx-nav-h`, 0 where there is none), because bottom-right is where the
+ * Focus room timer pill sits above that bar. From `lg` (side menu on the left,
+ * no tab bar) it moves to bottom-right, clear of the menu. It is
+ * pointer-events-none, so it never blocks a tap on anything beneath it.
  *
  * Mounted once inside <App />. Reads everything from useOffline().
  */
@@ -40,12 +47,12 @@ export default function OfflineIndicator() {
 
   return (
     <div
-      className="zx-hide-on-keyboard pointer-events-none fixed bottom-3 left-1/2 z-[60] -translate-x-1/2 sm:left-auto sm:right-3 sm:translate-x-0"
+      className="zx-hide-on-keyboard pointer-events-none fixed left-3 bottom-[calc(var(--lhx-nav-h,0px)+12px+env(safe-area-inset-bottom,0px))] z-[60] lg:left-auto lg:right-3 lg:bottom-3"
       role="status"
       aria-live="polite"
     >
       <span
-        className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium shadow-sm backdrop-blur ${TONE_CLASSES[tone] || TONE_CLASSES.neutral}`}
+        className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-semibold shadow-sm backdrop-blur ${TONE_CLASSES[tone] || TONE_CLASSES.neutral}`}
       >
         <ToneIcon status={status} STATUS={STATUS} />
         {label}

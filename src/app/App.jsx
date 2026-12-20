@@ -25,7 +25,6 @@ import { isWithinVerificationGrace } from '../utils/verification'
 import { isNativePlatform } from '../utils/runtime'
 import PageLoader from '../shared/components/PageLoader'
 import FullScreenLoader from '../shared/components/FullScreenLoader'
-import OfflineBanner from '../shared/components/OfflineBanner'
 import { OfflineIndicator } from '../offline'
 import UpdatePrompt from '../shared/components/UpdatePrompt'
 import LearningMomentToasts from '../shared/components/LearningMomentToasts'
@@ -202,6 +201,7 @@ const MySubscriptionRoute = lazy(() => import('../features/subscription/pages/My
 const UnlockSheetHost = lazy(() => import('../features/subscription/components/UnlockSheetHost'))
 const PlanEndingPopup = lazy(() => import('../features/subscription/components/PlanEndingPopup'))
 const GraceRibbon = lazy(() => import('../features/subscription/components/GraceRibbon'))
+const FocusTimerHost = lazy(() => import('../features/focusRoom/components/FocusTimerHost'))
 const SurveyPrompt = lazy(() => import('../components/ui/SurveyPrompt'))
 const NotesSeedAutoSync = lazy(() => import('../features/notes/components/NotesSeedAutoSync'))
 const SlotReminders = lazy(() => import('../features/studyTimetable/components/SlotReminders'))
@@ -564,14 +564,12 @@ export default function App() {
           stays unlocked during grace; this is the fade that replaced the wall.
           Self-hides outside the grace window and on immersive routes. */}
       <Suspense fallback={null}><GraceRibbon /></Suspense>
-      {/* Offline banner — slides in at the top when navigator.onLine flips
-          false. Firestore queues writes locally so the user's progress
-          survives the network drop; this is the visible reassurance. */}
-      <OfflineBanner />
-      {/* Offline-first status pill — compact, bottom-anchored badge for the
-          richer sync states (syncing / updating / waiting to sync / saved
-          offline) the top OfflineBanner doesn't cover. Hidden when fully
-          online + synced so it stays unobtrusive. */}
+      {/* The ONE offline notice: a small pill in the bottom corner for offline
+          and the sync states (syncing / updating / waiting to sync / saved
+          offline). Hidden when fully online + synced. It replaced a bar across
+          the top of every page plus a second learner line under it, three
+          notices at once (operator's pick, 2026-12-20). Firestore queues
+          writes locally, so the pill's "your work will sync later" is true. */}
       <OfflineIndicator />
       {/* PWA update prompt (audit A1.2) — toast appears bottom-right
           when a new SW version is waiting to take over. Self-hides on
@@ -580,6 +578,9 @@ export default function App() {
       {/* The one line a finished activity earned: a forgiven streak day, a new
           level, the XP. Renders nothing; speaks through the toast host. */}
       <LearningMomentToasts />
+      {/* The Focus room timer keeps running on every page: plays its cue,
+          counts a finished session, shows a small pill. Signed-in only. */}
+      <Suspense fallback={null}><FocusTimerHost /></Suspense>
       {/* Cookie consent (audit D2) — first-visit banner, decline-by-
           default. Self-hides once a decision is recorded. */}
       <CookieConsentBanner />

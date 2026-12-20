@@ -41,7 +41,7 @@ import { useGameFinish } from '../hooks/useGameFinish'
 import { reportGameStart } from '../services/gamesService'
 import { playCorrect, playWrong, playWin, primeSounds } from '../lib/gameSounds'
 import { readJson, writeJson } from '../../../shared/utils/safeStorage'
-import { BadgePop, GameTopBar, WinScreen, buildSaveNote } from './protoGameChrome'
+import { BadgePop, GameTopBar, WinScreen, buildSaveNote, ZSays, QLine } from './protoGameChrome'
 import SpellingStageMap from './SpellingStageMap'
 import LearnerBackButton from '../../../shared/components/LearnerBackButton'
 import { STORY_TRAIL_CHAPTERS, STORY_TRAIL_STAGES } from '../../../data/storyTrailPack'
@@ -236,12 +236,15 @@ function PlayScreen({ items, title, firstPlay = false, onExit, onEnd }) {
   return (
     <div className="lhx-st-play">
       <div className="lhx-nt-head">
-        <GameTopBar onExit={askToLeave} done={at + (picked ? 1 : 0)} total={items.length} score={score} />
+        <GameTopBar
+          onExit={askToLeave}
+          done={at + (picked ? 1 : 0)}
+          total={items.length}
+          score={score}
+          label={`Question ${at + 1} of ${items.length}`}
+        />
         <div className="lhx-nt-goal">
           <div className="lhx-nt-goal-lab">{title}</div>
-        </div>
-        <div className="lhx-nt-best">
-          Question {at + 1} of {items.length}
         </div>
       </div>
 
@@ -269,10 +272,9 @@ function PlayScreen({ items, title, firstPlay = false, onExit, onEnd }) {
         </div>
 
         <div className="lhx-st-q">
-          <h2 className="lhx-st-q-text">
-            <span className="lhx-st-q-n">Question {question.n ?? at + 1}</span>
+          <QLine as="h2" n={at + 1} className="lhx-st-q-text">
             <Marked text={question.question} />
-          </h2>
+          </QLine>
           {item.key && <p className="lhx-st-q-src">From {item.stage.source}</p>}
           <div className="lhx-pn-opts">
             {question.options.map((text, i) => {
@@ -297,21 +299,23 @@ function PlayScreen({ items, title, firstPlay = false, onExit, onEnd }) {
           </div>
 
           {picked && (
-            <div className={`lhx-wp-feedback ${picked.right ? 'is-ok' : 'is-no'}`} role="status">
-              <div className="lhx-wp-verdict">{picked.right ? `Right! +${picked.gained}` : 'Not quite.'}</div>
-              {!picked.right && (
-                <p className="lhx-wp-meaning">
-                  The right answer is {optionLetter(question.answer)}. {plainText(question.options[question.answer])}
-                </p>
-              )}
-              <ProofLine question={question} />
-              {!picked.right && !item.key && (
-                <p className="lhx-st-saved">This question is saved for your Second look.</p>
-              )}
-              <button type="button" className="lhx-wp-next" onClick={moveOn}>
-                {isLast ? 'See my stars' : 'Next question'}
-              </button>
-            </div>
+            <ZSays tone={picked.right ? 'ok' : 'no'}>
+              <div className={`lhx-wp-feedback ${picked.right ? 'is-ok' : 'is-no'}`} role="status">
+                <div className="lhx-wp-verdict">{picked.right ? `Right! +${picked.gained}` : 'Not quite.'}</div>
+                {!picked.right && (
+                  <p className="lhx-wp-meaning">
+                    The right answer is {optionLetter(question.answer)}. {plainText(question.options[question.answer])}
+                  </p>
+                )}
+                <ProofLine question={question} />
+                {!picked.right && !item.key && (
+                  <p className="lhx-st-saved">This question is saved for your Second look.</p>
+                )}
+                <button type="button" className="lhx-wp-next" onClick={moveOn}>
+                  {isLast ? 'See my stars' : 'Next question'}
+                </button>
+              </div>
+            </ZSays>
           )}
         </div>
       </div>

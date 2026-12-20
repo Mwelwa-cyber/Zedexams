@@ -72,7 +72,8 @@ describe('ProtectedRoute', () => {
 
     renderGuard(<ProtectedRoute><div data-testid="page" /></ProtectedRoute>)
 
-    expect(screen.getByText(/restoring your session/i)).toBeInTheDocument()
+    // The welcome back card (operator's pick, 2026-12-20).
+    expect(screen.getByText(/welcome back/i)).toBeInTheDocument()
     expect(screen.queryByTestId('login-page')).not.toBeInTheDocument()
     expect(screen.queryByTestId('page')).not.toBeInTheDocument()
   })
@@ -97,7 +98,7 @@ describe('ProtectedRoute', () => {
 
     expect(screen.queryByTestId('login-page')).not.toBeInTheDocument()
     expect(screen.queryByTestId('page')).not.toBeInTheDocument()
-    expect(screen.getByText(/restoring your session/i)).toBeInTheDocument()
+    expect(screen.getByText(/welcome back/i)).toBeInTheDocument()
   })
 
   it('holds the loader while auth is unresolved even with a role required', () => {
@@ -170,7 +171,7 @@ describe('ProtectedRoute', () => {
       <ProtectedRoute requiredRole="teacher"><div data-testid="page" /></ProtectedRoute>,
     )
 
-    expect(screen.getByText(/preparing your dashboard/i)).toBeInTheDocument()
+    expect(screen.getByText(/welcome back/i)).toBeInTheDocument()
     expect(screen.queryByTestId('login-page')).not.toBeInTheDocument()
   })
 

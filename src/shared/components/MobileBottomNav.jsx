@@ -45,6 +45,9 @@ export default function MobileBottomNav({
             key={tab.to}
             to={tab.to}
             end={tab.end}
+            // A phone bar: the short word shows (see `shortLabel` in
+            // learnerTabs.js), the full name is what a screen reader hears.
+            aria-label={t(tab.labelKey, tab.label)}
             className={({ isActive }) =>
               `flex-1 flex flex-col items-center gap-1 py-2 transition-all duration-base ease-out active:scale-95 ${
                 isActive ? 'text-slate-900' : 'text-slate-700 hover:text-slate-900'
@@ -56,7 +59,7 @@ export default function MobileBottomNav({
                 <span className={isActive ? 'zx-nav-pill-active' : 'zx-nav-pill-idle'}>
                   <Icon as={TAB_ICONS[tab.id]} size="md" strokeWidth={2.2} />
                 </span>
-                <span className={`text-xs font-bold ${isActive ? 'font-black' : ''}`}>{t(tab.labelKey, tab.label)}</span>
+                <span className={`text-xs font-bold ${isActive ? 'font-black' : ''}`}>{tab.shortLabelKey ? t(tab.shortLabelKey, tab.shortLabel) : t(tab.labelKey, tab.label)}</span>
               </>
             )}
           </NavLink>

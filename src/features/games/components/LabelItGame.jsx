@@ -39,7 +39,7 @@ import {
   starsFor,
   unplacedItems,
 } from '../lib/labelItCore'
-import { BadgePop, GameTopBar, WinScreen, buildSaveNote } from './protoGameChrome'
+import { BadgePop, GameTopBar, WinScreen, buildSaveNote, ZSays, QLine } from './protoGameChrome'
 
 const DEFAULT_MAP_DATA = { geo: ZAMBIA_PROVINCES_GEO, facts: ZAMBIA_FACTS, physical: ZAMBIA_PHYSICAL }
 const DRAG_START_PX = 6
@@ -237,10 +237,14 @@ function LabelScreen({ diagram, mapData, onExit, onDone }) {
   return (
     <>
       <div className="lhx-nt-head">
-        <GameTopBar onExit={onExit} done={Object.keys(placed).length} total={items.length} score={score} />
-        <div className="lhx-nt-goal">
-          <div className="lhx-nt-goal-lab">{diagram.title.toUpperCase()}</div>
-        </div>
+        <GameTopBar
+          onExit={onExit}
+          done={Object.keys(placed).length}
+          total={items.length}
+          score={score}
+          label={`${Object.keys(placed).length} of ${items.length} names placed`}
+          tags={['Label It', diagram.title]}
+        />
         <div className="lhx-nt-best">{diagram.prompt}</div>
       </div>
 
@@ -393,11 +397,9 @@ function QuestionScreen({ diagram, mapData, onExit, scoreSoFar, onEnd }) {
           done={index + (answered ? 1 : 0)}
           total={questions.length}
           score={scoreSoFar + right * POINTS_PER_ANSWER}
+          label={`Question ${index + 1} of ${questions.length}`}
+          tags={['Label It', 'Study the map']}
         />
-        <div className="lhx-nt-goal">
-          <div className="lhx-nt-goal-lab">STUDY THE MAP</div>
-        </div>
-        <div className="lhx-nt-best">Question {index + 1} of {questions.length}</div>
       </div>
 
       <div className="lhx-li-fig is-map is-small">
@@ -410,37 +412,45 @@ function QuestionScreen({ diagram, mapData, onExit, scoreSoFar, onEnd }) {
 
       <div className="lhx-li-q">
         {q.exam && <span className="lhx-li-tag">Like the exam</span>}
-        <p className="lhx-li-q-text">{q.question}</p>
+        <QLine n={index + 1} className="lhx-li-q-text">{q.question}</QLine>
       </div>
 
-      <div className="lhx-pn-opts" role="group" aria-label="Choose your answer">
+      <div className="lhx-pn-opts is-after-q" role="group" aria-label="Choose your answer">
         {q.options.map((option, i) => {
           let state = ''
           if (answered && option === q.answer) state = 'is-ok'
           else if (answered && i === picked) state = 'is-no'
+          // Words, not colour alone, say which answer is which after a miss.
+          const tag = !answered || gotIt ? '' : state === 'is-ok' ? 'Right answer' : state === 'is-no' ? 'Your answer' : ''
           return (
             <button
               key={option}
               type="button"
-              className={`lhx-pn-opt ${state}`}
+              className={`lhx-pn-opt lhx-wp-opt ${state}`}
               disabled={answered}
               aria-pressed={i === picked}
               onClick={() => pick(i)}
             >
-              <b className="lhx-li-letter-opt">{'ABCD'[i]}</b> {option}
+              <span className="lhx-opt-letter" aria-hidden="true">{'ABCD'[i] || '•'}</span>
+              <span className="lhx-opt-text">
+                {option}
+                {tag && <>{' '}<span className="lhx-pn-tag">{tag}</span></>}
+              </span>
             </button>
           )
         })}
       </div>
 
       {answered && (
-        <div className={`lhx-wp-feedback ${gotIt ? 'is-ok' : 'is-no'}`} role="status">
-          <div className="lhx-wp-verdict">{gotIt ? 'Correct!' : `Not quite. The answer is ${q.answer}.`}</div>
-          <p className="lhx-wp-meaning">{q.why}</p>
-          <button type="button" className="lhx-wp-next" onClick={next}>
-            {index + 1 >= questions.length ? 'See my score' : 'Next question'}
-          </button>
-        </div>
+        <ZSays tone={gotIt ? 'ok' : 'no'}>
+          <div className={`lhx-wp-feedback ${gotIt ? 'is-ok' : 'is-no'}`} role="status">
+            <div className="lhx-wp-verdict">{gotIt ? 'Correct!' : `Not quite. The answer is ${q.answer}.`}</div>
+            <p className="lhx-wp-meaning">{q.why}</p>
+            <button type="button" className="lhx-wp-next" onClick={next}>
+              {index + 1 >= questions.length ? 'See my score' : 'Next question'}
+            </button>
+          </div>
+        </ZSays>
       )}
     </>
   )

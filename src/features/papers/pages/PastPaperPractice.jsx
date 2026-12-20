@@ -47,6 +47,7 @@ import { resolveExamSpec } from '../../../utils/paperExamSpec'
 import SeoHelmet from '../../../shared/components/SeoHelmet'
 import Logo from '../../../shared/components/Logo'
 import Skeleton from '../../../shared/components/Skeleton'
+import PaperOutline from '../components/viewer/PaperOutline'
 import ConfirmDialog from '../../../shared/components/ConfirmDialog'
 import useBackHandler from '../../../shared/hooks/useBackHandler'
 import { useGoBack } from '../../../shared/hooks/useGoBack'
@@ -474,16 +475,12 @@ function PaperBody({ previewSource, paperUrl, imageAssetUrls, paperTitle }) {
   if (previewSource.kind === 'pdf') {
     if (!paperUrl) {
       return (
-        <div className="theme-card border theme-border rounded-radius-md h-[70vh] flex items-center justify-center theme-text-muted text-sm">
-          Loading paper…
-        </div>
+        <PaperOutline />
       )
     }
     return (
       <Suspense fallback={
-        <div className="theme-card border theme-border rounded-radius-md h-[70vh] flex items-center justify-center theme-text-muted text-sm">
-          Loading paper…
-        </div>
+        <PaperOutline />
       }>
         {/* No dock: the timed runner owns the bottom edge (timer + submit). */}
         <PdfPageStream url={paperUrl} title={paperTitle} showDock={false} />
@@ -504,9 +501,7 @@ function PaperBody({ previewSource, paperUrl, imageAssetUrls, paperTitle }) {
 
   if (!imageAssetUrls.length) {
     return (
-      <div className="theme-card border theme-border rounded-radius-md h-[70vh] flex items-center justify-center theme-text-muted text-sm">
-        Loading paper…
-      </div>
+      <PaperOutline />
     )
   }
 

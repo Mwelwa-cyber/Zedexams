@@ -146,7 +146,7 @@ export default function StudyPlanPage() {
     <div className="lhx-sp">
       <SeoHelmet title="Study Plan" path="/study-plan" noIndex />
       <div className="lhx-back-row">
-        <LearnerBackButton label="Back to My Progress" onClick={goUp} />
+        <LearnerBackButton label="Back to My progress" onClick={goUp} />
         <div>
           <div className="lhx-back-title">Study Plan</div>
           {data?.activeTerm?.term && <div className="lhx-back-sub">{termLabelShort(data.calendar, data.activeTerm.term)}</div>}
