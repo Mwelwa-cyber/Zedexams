@@ -5,103 +5,148 @@
  *
  * `InfoRow` is imported rather than co-located: the details panel is not its
  * only plausible consumer, and it is nine lines of pure markup.
+ *
+ * The quiz card is also exported on its own (`PaperQuizPanel`): on a phone it
+ * sits under the paper's title, so the one start button is on screen when the
+ * page opens instead of below twenty pages of paper.
  */
 import { Link } from 'react-router-dom'
 import { Check, Clock, Info, PencilLine, TrophyIcon } from '../../../../shared/components/icons'
 import { QUIZ_PENDING_COPY } from '../../../../utils/pastPaperQuizStatus'
 import { resolveExamSpec } from '../../../../utils/paperExamSpec'
+import {
+  PAPER_QUIZ_STATE, PAPER_QUIZ_STATE_COPY, paperTimeLabel,
+} from '../../lib/paperQuizReady'
 import InfoRow from './InfoRow'
 import { formatDuration, formatUpdated } from './paperFormat'
 
 /**
- * Right-rail panels (also stacked below the viewer on mobile): the quiz
- * launcher, the paper-information card, and the learner's practice
- * progress. All data comes from existing reads — no new writes.
+ * The paper's length and question count, from the ONE resolver the quiz cover
+ * and the exam clock use (functions/shared/paperQuiz/examSpec.js). This panel
+ * used to guess a minute a question on its own, so a paper could advertise
+ * "50m" here, offer a 90-minute exam one tap away, and print "60 MINUTES" on
+ * its own first page.
  */
+export function paperExamSpec(paper, quizCheck) {
+  const questionCount = quizCheck?.questionCount || null
+  return resolveExamSpec({ paper, questionCount })
+}
+
+/**
+ * The quiz card. A start button is drawn ONLY when the quiz is READY — the
+ * quiz document was read as this visitor and is published with questions in
+ * it. Every other state says what is true and offers no way in, because a
+ * button that leads to "Quiz not available" is worse than no button.
+ */
+export function PaperQuizPanel({ paper, paperId, quizState, quizCheck, onRetryCheck }) {
+  const examSpec = paperExamSpec(paper, quizCheck)
+  const questionCount = quizCheck?.questionCount || examSpec.declaredQuestionCount || null
+  const time = paperTimeLabel(examSpec)
+
+  if (quizState === PAPER_QUIZ_STATE.READY) {
+    return (
+      <section className="zs-paper-card" aria-label="Quiz">
+        <div className="zs-paper-card-head">
+          <span className="zs-paper-badge is-ok" aria-hidden="true">
+            <Check size={16} strokeWidth={3} />
+          </span>
+          <h2 className="zs-paper-card-h">Quiz available</h2>
+        </div>
+        <dl className="zs-paper-stats">
+          {questionCount ? (
+            <div className="zs-paper-stat">
+              <dt>Questions</dt>
+              <dd>{questionCount}</dd>
+            </div>
+          ) : null}
+          {time ? (
+            <div className="zs-paper-stat">
+              <dt>{examSpec.exact ? 'Time allowed' : 'Time'}</dt>
+              <dd>{time}</dd>
+            </div>
+          ) : null}
+        </dl>
+        <Link to={`/papers/${paperId}/quiz`} className="zs-paper-start">
+          <PencilLine size={18} strokeWidth={2.4} /> Start quiz
+        </Link>
+      </section>
+    )
+  }
+
+  const copy = quizState === PAPER_QUIZ_STATE.PENDING
+    ? {
+      heading: QUIZ_PENDING_COPY.learnerHeading,
+      body: `${QUIZ_PENDING_COPY.learnerBody.charAt(0).toUpperCase()}${QUIZ_PENDING_COPY.learnerBody.slice(1)}`,
+    }
+    : (PAPER_QUIZ_STATE_COPY[quizState] || PAPER_QUIZ_STATE_COPY[PAPER_QUIZ_STATE.OFF])
+
+  /* Informational only — nothing here starts a quiz. The paper itself stays
+     fully readable and downloadable; only the quiz launcher is withheld. */
+  return (
+    <section
+      className="zs-paper-card is-quiet"
+      aria-label="Quiz"
+      aria-busy={quizState === PAPER_QUIZ_STATE.CHECKING ? true : undefined}
+    >
+      <div className="zs-paper-card-head">
+        <span className="zs-paper-badge" aria-hidden="true">
+          <Clock size={18} strokeWidth={2.2} />
+        </span>
+        <h2 className="zs-paper-card-h">{copy.heading}</h2>
+      </div>
+      <p className="zs-paper-card-p">{copy.body}</p>
+      {quizState === PAPER_QUIZ_STATE.UNKNOWN && onRetryCheck ? (
+        <button type="button" className="zs-paper-ghost" onClick={onRetryCheck}>
+          Try again
+        </button>
+      ) : null}
+    </section>
+  )
+}
+
 function PaperPanels({
-  paper, paperId, quizAvailable, quizMeta, subjectLabel, totalPages,
-  timedExamAvailable, attemptCount, bestTime, avgTime, quizTaken,
+  paper, paperId, quizState, quizCheck, onRetryCheck, showQuiz = true,
+  subjectLabel, totalPages, timedExamAvailable, attemptCount, bestTime, avgTime, quizTaken,
 }) {
-  const questionCount = quizMeta?.questionCount || null
-  // The same resolution the quiz cover and the exam clock run. This panel used
-  // to guess a minute a question on its own, so a paper could advertise "50m"
-  // here, offer a 90-minute exam one tap away, and print "60 MINUTES" on its
-  // own first page.
-  const examSpec = resolveExamSpec({ paper, questionCount })
-  const estMinutes = (questionCount || examSpec.exact) ? examSpec.durationMinutes : null
+  const examSpec = paperExamSpec(paper, quizCheck)
+  const time = paperTimeLabel(examSpec)
   return (
     <>
-      {/* Quiz panel */}
-      <div className="theme-card rounded-radius-lg shadow-elev-md ring-1 ring-black/5 p-4">
-        {quizAvailable ? (
-          <>
-            <div className="flex items-center gap-2">
-              <span className="grid place-items-center w-8 h-8 rounded-full bg-[var(--success-bg)] text-[var(--success-fg)]">
-                <Check size={16} strokeWidth={3} />
-              </span>
-              <h2 className="theme-text font-black text-base">Quiz Available</h2>
-            </div>
-            <dl className="mt-3 grid grid-cols-2 gap-2 text-center">
-              <div className="rounded-xl theme-bg-subtle py-2">
-                <dt className="text-[10px] font-bold theme-text-muted uppercase tracking-wide">Questions</dt>
-                <dd className="theme-text font-black text-lg">{questionCount ?? '—'}</dd>
-              </div>
-              <div className="rounded-xl theme-bg-subtle py-2">
-                <dt className="text-[10px] font-bold theme-text-muted uppercase tracking-wide">
-                  {examSpec.exact ? 'Time allowed' : 'Est. time'}
-                </dt>
-                <dd className="theme-text font-black text-lg">{estMinutes ? `${estMinutes}m` : '—'}</dd>
-              </div>
-            </dl>
-            <Link
-              to={`/papers/${paperId}/quiz`}
-              className="mt-3 w-full inline-flex items-center justify-center gap-1.5 rounded-full theme-accent-fill theme-on-accent text-sm font-black py-3 active:scale-[0.98] transition"
-            >
-              <PencilLine size={16} strokeWidth={2.4} /> Start Quiz
-            </Link>
-          </>
-        ) : (
-          /* Informational only — nothing here is clickable, because there is
-             no quiz to click into. The paper itself stays fully readable and
-             downloadable; only the quiz launcher is withheld. */
-          <div className="text-center py-2">
-            <span className="mx-auto grid place-items-center w-10 h-10 rounded-full theme-bg-subtle theme-text-muted mb-2">
-              <Clock size={20} strokeWidth={2.2} />
-            </span>
-            <h2 className="theme-text font-black text-base">📝 {QUIZ_PENDING_COPY.learnerHeading}</h2>
-            <p className="theme-text-muted text-sm mt-1">
-              {QUIZ_PENDING_COPY.learnerBody.charAt(0).toUpperCase()}
-              {QUIZ_PENDING_COPY.learnerBody.slice(1)}
-            </p>
-          </div>
-        )}
-      </div>
+      {showQuiz && (
+        <PaperQuizPanel
+          paper={paper}
+          paperId={paperId}
+          quizState={quizState}
+          quizCheck={quizCheck}
+          onRetryCheck={onRetryCheck}
+        />
+      )}
 
       {/* Paper information */}
-      <div className="theme-card rounded-radius-lg shadow-elev-md ring-1 ring-black/5 p-4">
-        <div className="flex items-center gap-2 mb-3">
-          <Info size={16} strokeWidth={2.4} className="theme-accent-text" />
-          <h2 className="theme-text font-black text-sm uppercase tracking-wide">Paper Information</h2>
+      <section className="zs-paper-card">
+        <div className="zs-paper-card-head">
+          <Info size={18} strokeWidth={2.4} className="theme-accent-text" />
+          <h2 className="zs-paper-card-h">Paper information</h2>
         </div>
         <dl className="space-y-2 text-sm">
           <InfoRow label="Year" value={paper.year} />
           <InfoRow label="Subject" value={subjectLabel} />
           <InfoRow label="Grade" value={paper.grade} />
-          <InfoRow label="Paper Type" value={paper.paperNumber ? `Paper ${paper.paperNumber}` : 'National Examination'} />
+          <InfoRow label="Paper type" value={paper.paperNumber ? `Paper ${paper.paperNumber}` : 'National Examination'} />
           <InfoRow label="Language" value="English" />
-          {totalPages ? <InfoRow label="Total Pages" value={totalPages} /> : null}
-          {examSpec.exact ? <InfoRow label="Time Allowed" value={`${examSpec.durationMinutes} minutes`} /> : null}
+          {totalPages ? <InfoRow label="Total pages" value={totalPages} /> : null}
+          {time ? <InfoRow label="Time allowed" value={time} /> : null}
           {examSpec.declaredQuestionCount ? <InfoRow label="Questions" value={examSpec.declaredQuestionCount} /> : null}
-          <InfoRow label="Exam Board" value={paper.examBoard || 'ECZ'} />
-          <InfoRow label="Last Updated" value={formatUpdated(paper.updatedAt)} />
+          <InfoRow label="Exam board" value={paper.examBoard || 'ECZ'} />
+          <InfoRow label="Last updated" value={formatUpdated(paper.updatedAt)} />
         </dl>
-      </div>
+      </section>
 
       {/* Progress (from timed-practice attempts) */}
-      <div className="theme-card rounded-radius-lg shadow-elev-md ring-1 ring-black/5 p-4">
-        <div className="flex items-center gap-2 mb-3">
-          <TrophyIcon size={16} strokeWidth={2.4} className="theme-accent-text" />
-          <h2 className="theme-text font-black text-sm uppercase tracking-wide">Your Progress</h2>
+      <section className="zs-paper-card">
+        <div className="zs-paper-card-head">
+          <TrophyIcon size={18} strokeWidth={2.4} className="theme-accent-text" />
+          <h2 className="zs-paper-card-h">Your progress</h2>
         </div>
         {attemptCount > 0 || quizTaken ? (
           <>
@@ -110,42 +155,36 @@ function PaperPanels({
                 <Check size={15} strokeWidth={3} /> Quiz completed
               </p>
             )}
-            <dl className="grid grid-cols-3 gap-2 text-center">
-              <div className="rounded-xl theme-bg-subtle py-2">
-                <dt className="text-[10px] font-bold theme-text-muted uppercase">Attempts</dt>
-                <dd className="theme-text font-black text-lg">{attemptCount}</dd>
+            <dl className="zs-paper-stats is-three">
+              <div className="zs-paper-stat">
+                <dt>Attempts</dt>
+                <dd>{attemptCount}</dd>
               </div>
-              <div className="rounded-xl theme-bg-subtle py-2">
-                <dt className="text-[10px] font-bold theme-text-muted uppercase">Best</dt>
-                <dd className="theme-text font-black text-lg">{formatDuration(bestTime)}</dd>
+              <div className="zs-paper-stat">
+                <dt>Best</dt>
+                <dd>{formatDuration(bestTime)}</dd>
               </div>
-              <div className="rounded-xl theme-bg-subtle py-2">
-                <dt className="text-[10px] font-bold theme-text-muted uppercase">Avg</dt>
-                <dd className="theme-text font-black text-lg">{formatDuration(avgTime)}</dd>
+              <div className="zs-paper-stat">
+                <dt>Average</dt>
+                <dd>{formatDuration(avgTime)}</dd>
               </div>
             </dl>
           </>
         ) : (
-          <p className="theme-text-muted text-sm">
+          <p className="zs-paper-card-p">
             Practise this paper as a timed exam to start tracking your progress.
           </p>
         )}
         {timedExamAvailable ? (
-          <Link
-            to={`/papers/${paperId}/practice`}
-            className="mt-3 w-full inline-flex items-center justify-center gap-1.5 rounded-full theme-card border theme-border text-sm font-black py-2.5 hover:theme-bg-subtle transition"
-          >
-            {attemptCount > 0 ? 'Continue Practice' : 'Start timed practice'}
+          <Link to={`/papers/${paperId}/practice`} className="zs-paper-ghost">
+            {attemptCount > 0 ? 'Continue practice' : 'Start timed practice'}
           </Link>
         ) : (
-          <Link
-            to={`/login?next=/papers/${paperId}`}
-            className="mt-3 w-full inline-flex items-center justify-center gap-1.5 rounded-full theme-card border theme-border text-sm font-black py-2.5 hover:theme-bg-subtle transition"
-          >
+          <Link to={`/login?next=/papers/${paperId}`} className="zs-paper-ghost">
             Sign in to practise
           </Link>
         )}
-      </div>
+      </section>
     </>
   )
 }
