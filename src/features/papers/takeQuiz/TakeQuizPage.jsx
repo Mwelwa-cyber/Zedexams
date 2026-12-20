@@ -16,15 +16,19 @@
  *   3. The score, how many to look at again, weak topics to practise, and the
  *      questions that were missed with their right answers.
  *
- * The questions are the topic quizzes' own: past-paper questions an admin
- * tagged with a topic (topicQuizIndex), read from each paper's quiz as
- * printed, marked in the browser by the paper quiz's `markPaper`. A learner
- * without premium draws only on each paper's free questions, as on /topics.
+ * The topic list is the grade's published NOTES (one topic per note, the
+ * section number dropped) merged with the topic catalog. A topic with
+ * past-paper questions an admin tagged (topicQuizIndex) draws those, read
+ * from each paper's quiz as printed. A notes topic nobody has tagged yet
+ * draws MIXED questions from that subject's past papers, and the screen says
+ * so (`mixedLine`). Either way a learner without premium draws only on each
+ * paper's free questions, and `markPaper` marks in the browser.
+ *
+ * A finished run is saved through `saveResult`, so it counts for the streak,
+ * XP and week. A topic run files its marks under the topic, which is how My
+ * progress reads a topic's score; a mixed run files none.
  *
  * WHAT THE MOCKUP HAS AND THIS DOES NOT: "{topic} went up from 45% to 70%".
- * A topic quiz writes nothing to the server, so its score does not join the
- * learner's topic scores and nothing moved to report. The score shown beside
- * each topic is from their quiz results, as My progress shows it.
  *
  * It is also the Quizzes destination (/quizzes, the old Navbar's Quizzes
  * tab and every "more quizzes" link). The authored quiz library moved to
@@ -50,9 +54,14 @@ import { resolveCoaching } from '../quiz/lib/coaching'
 import { markPaper } from '../quiz/lib/attemptMarking'
 import { getTopicCatalog, getTopicIndex, loadTopicQuestions } from '../topics/topicQuizService'
 import { pickTopicQuestions } from '../topics/topicQuizCore'
+import { fetchLearnerNotes } from '../../notes'
+import { useLearnerFirestore } from '../../../hooks/useLearnerFirestore'
+import { mergeTopicSubjects, subjectsFromNotes } from '../../../shared/utils/notesTopics.js'
+import { loadMixedQuestions } from './mixedQuestionsService'
 import {
   subjectsForGrade, topicRows, countChoices, pickCount, startLine, scoreLabel,
   zSays, resultHeading, resultCounts, readPreselect, weakTopicLinks,
+  mixedLine, resultPayload,
 } from './takeQuizCore'
 
 const STEP = { SETUP: 'setup', LOADING: 'loading', QUESTION: 'question', RESULTS: 'results' }
@@ -129,9 +138,12 @@ export default function TakeQuizPage() {
   const scores = dashboard.data?.progress?.topicScores || []
   const weakTopics = dashboard.data?.weakTopics || []
   const grade = userProfile?.grade ? String(userProfile.grade) : ''
+  const { saveResult } = useLearnerFirestore()
 
   const [catalog, setCatalog] = useState(null)
   const [catalogFailed, setCatalogFailed] = useState(false)
+  const [notes, setNotes] = useState(null)
+  const [runMixed, setRunMixed] = useState(false)
   const [step, setStep] = useState(STEP.SETUP)
   const [slug, setSlug] = useState('')
   const [topicKey, setTopicKey] = useState('')
@@ -156,7 +168,22 @@ export default function TakeQuizPage() {
     return () => { cancelled = true }
   }, [])
 
-  const subjects = useMemo(() => subjectsForGrade(catalog, grade), [catalog, grade])
+  // The grade's published notes name the topics. Never throws: [] on failure.
+  useEffect(() => {
+    let cancelled = false
+    if (!grade) { setNotes([]); return undefined }
+    fetchLearnerNotes({ grade })
+      .then((list) => { if (!cancelled) setNotes(Array.isArray(list) ? list : []) })
+      .catch(() => { if (!cancelled) setNotes([]) })
+    return () => { cancelled = true }
+  }, [grade])
+
+  const subjects = useMemo(
+    () => mergeTopicSubjects(subjectsForGrade(catalog, grade), subjectsFromNotes(notes || [])),
+    [catalog, grade, notes],
+  )
+  // Ready once both lists have answered; a failed catalog still leaves the notes.
+  const listsReady = (Boolean(catalog) || catalogFailed) && notes !== null
 
   // A link from elsewhere (a weak topic's Practise) opens on its subject and topic.
   const preselect = useMemo(() => readPreselect(location.search), [location.search])
@@ -183,17 +210,23 @@ export default function TakeQuizPage() {
     setStep(STEP.LOADING)
     setLoadFailed(false)
     try {
-      const index = await getTopicIndex(grade, subject.slug)
-      const entry = index?.topics?.find((t) => t.key === topic.key)
-      const picked = pickTopicQuestions(entry?.refs || [], { count: chosenCount, unlocked })
-      const loaded = await loadTopicQuestions(picked)
+      let loaded
+      if (topic.mixed) {
+        loaded = await loadMixedQuestions({ grade, slug: subject.slug, count: chosenCount, unlocked })
+      } else {
+        const index = await getTopicIndex(grade, subject.slug)
+        const entry = index?.topics?.find((t) => t.key === topic.key)
+        const picked = pickTopicQuestions(entry?.refs || [], { count: chosenCount, unlocked })
+        loaded = await loadTopicQuestions(picked)
+      }
       if (!loaded.length) throw new Error('no questions')
       setQuestions(loaded)
       setAnswers({})
       setCurrentIndex(0)
       setMarked(null)
+      setRunMixed(Boolean(topic.mixed))
       setStep(STEP.QUESTION)
-      capture('take_quiz_started', { grade, subject: subject.slug, topic: topic.key, count: loaded.length, unlocked })
+      capture('take_quiz_started', { grade, subject: subject.slug, topic: topic.key, count: loaded.length, unlocked, mixed: Boolean(topic.mixed) })
     } catch (err) {
       console.warn('take a quiz: questions unreadable', err)
       setLoadFailed(true)
@@ -222,8 +255,23 @@ export default function TakeQuizPage() {
     setMarked(out)
     setStep(STEP.RESULTS)
     topRef.current?.scrollIntoView?.({ block: 'start' })
-    capture('take_quiz_finished', { grade, subject: slug, topic: topicKey, right: out.right, total: out.total })
-  }, [last, questions, answers, grade, slug, topicKey])
+    capture('take_quiz_finished', { grade, subject: slug, topic: topicKey, right: out.right, total: out.total, mixed: runMixed })
+    // Saved like every quiz, so it counts for the streak, XP and My progress.
+    // Never blocks the score: a failed save is logged and the outbox retries.
+    const payload = resultPayload({
+      uid: currentUser?.uid,
+      grade,
+      subjectName: subject?.subject,
+      topicLabel: topic?.label,
+      mixed: runMixed,
+      marked: out,
+    })
+    if (payload) {
+      Promise.resolve()
+        .then(() => saveResult(payload))
+        .catch((err) => console.warn('take a quiz: result not saved', err?.code || err))
+    }
+  }, [last, questions, answers, grade, slug, topicKey, runMixed, currentUser, subject, topic, saveResult])
 
   const stop = useCallback(() => {
     setStep(STEP.SETUP)
@@ -257,9 +305,9 @@ export default function TakeQuizPage() {
 
       {(step === STEP.SETUP || step === STEP.LOADING) && (
         <div className="zs-tq-setup">
-          {catalogFailed && <p className="zs-tq-note" role="status">We could not load the quizzes just now. Please try again.</p>}
-          {!catalogFailed && !catalog && <p className="zs-tq-note" role="status">Loading…</p>}
-          {catalog && !subjects.length && (
+          {catalogFailed && !subjects.length && listsReady && <p className="zs-tq-note" role="status">We could not load the quizzes just now. Please try again.</p>}
+          {!listsReady && !subjects.length && <p className="zs-tq-note" role="status">Loading…</p>}
+          {listsReady && !catalogFailed && !subjects.length && (
             <p className="zs-tq-note" role="status">Quizzes by topic for your grade are coming soon.</p>
           )}
 
@@ -340,6 +388,7 @@ export default function TakeQuizPage() {
                 <p className="zs-tq-start-line">
                   {topic ? startLine({ count: chosenCount, topicLabel: topic.label }) : 'Pick a topic to start.'}
                 </p>
+                {topic?.mixed && <p className="zs-tq-mixed" role="note">{mixedLine(subject?.subject)}</p>}
               </section>
             </>
           )}
@@ -359,6 +408,7 @@ export default function TakeQuizPage() {
             </div>
             <button type="button" className="zs-tq-stop" onClick={stop}>Stop quiz</button>
           </div>
+          {runMixed && <p className="zs-tq-mixed" role="note">{mixedLine(subject?.subject)}</p>}
           <div className="zs-tq-progress">
             <span>Question {currentIndex + 1} of {questions.length}</span>
             <div className="zs-tq-track" aria-hidden="true"><i style={{ width: `${pct}%` }} /></div>

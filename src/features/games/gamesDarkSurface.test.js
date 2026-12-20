@@ -3,7 +3,7 @@
  *
  * WHAT THIS GUARDS
  * ----------------
- * GamesShell and QuizList paint themselves in hard-coded Tailwind literals —
+ * GamesShell paints itself in hard-coded Tailwind literals —
  * `bg-white`, `text-slate-900`, `border-slate-900` — rather than palette
  * tokens. Midnight support for those two surfaces is therefore a REMAP: one
  * block in index.css that names each literal and states its dark twin.
@@ -59,15 +59,16 @@ function jsxFilesUnder(dir) {
   return out
 }
 
-// Three files render inside the pinned container but live outside the feature,
-// so they are named by path. They are the reason this list is not just a walk:
+// These files render inside the pinned container but live outside the feature,
+// so they are named by path. (QuizList left this list in 2026-12: it moved into
+// the learner shell and paints itself from the .lhx tokens in quiz/quizList.css,
+// so it has no pinned container and no literals to remap.) They are the reason this list is not just a walk:
 // the same migration that moved the walk also moved two components DOWN into
 // src/shared/components/, and a file that leaves the walked directory stops
 // being checked without anything going red. Neither carries a neutral literal
 // today — which is exactly the state in which the loss would go unnoticed.
 const OUTSIDE_THE_FEATURE = [
-  'src/features/quiz/pages/QuizList.jsx',        // the quizzes hub
-  'src/shared/components/GameStickerStyles.jsx', // mounted by GamesShell + QuizList
+  'src/shared/components/GameStickerStyles.jsx', // mounted by GamesShell
   'src/shared/components/Confetti.jsx',          // drawn by seven game engines
 ]
 
@@ -88,9 +89,9 @@ assert.ok(
   'If they moved, update this guard rather than deleting it.',
 )
 
-// Both shells must still carry the container this remap is scoped to — the
+// The shell must still carry the container this remap is scoped to — the
 // remap applies to nothing at all if the class is renamed away.
-for (const shell of ['components/GamesShell.jsx', '../../features/quiz/pages/QuizList.jsx']) {
+for (const shell of ['components/GamesShell.jsx']) {
   const src = readFileSync(resolve(here, shell), 'utf8')
   assert.match(
     src,

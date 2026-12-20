@@ -1,0 +1,200 @@
+/*
+ * All quizzes (/quizzes/all) in the Z-Study look (2026-12), to match Take a
+ * quiz. Scoped under `.lhx .zs-ql`, drawn from the learner tokens in
+ * shared/styles/learnerTheme.css, with the few colours of its own as tokens
+ * and their Night values at the foot. No inline colours: every colour is in
+ * this file, where the color-mix() fallback plugin can reach it.
+ */
+
+.lhx .zs-ql {
+  --zs-orange: #f06122;
+  --zs-orange-ink: #c2410c;
+  --zs-orange-wash: #fff1e8;
+  --zs-green-ink: #15803d;
+  --zs-green-wash: #e8f7ee;
+  --zs-amber-ink: #b45309;
+  --zs-red-ink: #b91c1c;
+  --zs-outline: #e2ddf7;
+  --zs-chip: #eceef3;
+  --zs-chip-ink: #3f4354;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  width: 100%;
+  min-width: 0;
+}
+
+.lhx .zs-ql-h1 { margin: 0; font-size: 22px; font-weight: 900; color: var(--lhx-ink); letter-spacing: -0.02em; }
+.lhx .zs-ql-card { background: var(--lhx-card); border-radius: 22px; box-shadow: var(--lhx-shadow); padding: 18px; min-width: 0; }
+.lhx .zs-ql-step { margin: 0; font-size: 16.5px; font-weight: 900; color: var(--lhx-ink); }
+
+/* ── The "blocked" note the upgrade flow forwards in ───────────── */
+.lhx .zs-ql-toast {
+  position: fixed; left: 50%; top: 16px; transform: translateX(-50%); z-index: 50;
+  display: flex; align-items: center; gap: 8px;
+  background: var(--zs-orange); color: #fff; border-radius: 16px; padding: 12px 16px;
+  font-size: 14px; font-weight: 900; box-shadow: var(--lhx-shadow);
+}
+.lhx .zs-ql-toast button { border: 0; background: none; color: #fff; font: inherit; font-size: 18px; line-height: 1; cursor: pointer; padding: 0 2px; }
+
+/* ── Hero: count, access and search ────────────────────────────── */
+.lhx .zs-ql-hero-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.lhx .zs-ql-hero-title { margin: 0; font-size: 20px; font-weight: 900; color: var(--lhx-ink); }
+.lhx .zs-ql-hero-line { margin: 4px 0 0; font-size: 13.5px; font-weight: 700; color: var(--lhx-muted); }
+.lhx .zs-ql-access {
+  display: inline-flex; align-items: center; gap: 4px; margin-top: 8px;
+  font-size: 11.5px; font-weight: 900; border-radius: 99px; padding: 3px 10px;
+  background: var(--zs-chip); color: var(--zs-chip-ink);
+}
+.lhx .zs-ql-access.is-green { background: var(--zs-green-wash); color: var(--zs-green-ink); }
+.lhx .zs-ql-access.is-yellow { background: var(--zs-orange-wash); color: var(--zs-orange-ink); }
+.lhx .zs-ql-access.is-blue { background: var(--zs-chip); color: var(--lhx-link); }
+.lhx .zs-ql-total {
+  display: flex; flex-direction: column; align-items: center; min-width: 76px;
+  border: 2px solid var(--zs-outline); border-radius: 16px; padding: 8px 12px;
+}
+.lhx .zs-ql-total-n { font-size: 24px; font-weight: 900; line-height: 1.1; color: var(--lhx-ink); }
+.lhx .zs-ql-total-k { font-size: 11px; font-weight: 800; color: var(--lhx-muted); }
+
+.lhx .zs-ql-search { position: relative; display: block; margin-top: 14px; }
+.lhx .zs-ql-search-icon {
+  position: absolute; left: 14px; top: 50%; transform: translateY(-50%);
+  display: inline-flex; color: var(--lhx-muted); pointer-events: none;
+}
+.lhx .zs-ql-search input {
+  width: 100%; box-sizing: border-box; padding: 12px 40px; border-radius: 14px;
+  border: 2px solid var(--zs-outline); background: var(--lhx-card); color: var(--lhx-ink);
+  font: inherit; font-size: 14px; font-weight: 700; outline: none;
+}
+.lhx .zs-ql-search input::placeholder { color: var(--lhx-muted); }
+.lhx .zs-ql-search input:focus { border-color: var(--zs-orange); }
+.lhx .zs-ql-search-clear {
+  position: absolute; right: 10px; top: 50%; transform: translateY(-50%);
+  display: inline-grid; place-items: center; width: 28px; height: 28px; border-radius: 99px;
+  border: 0; background: var(--zs-chip); color: var(--zs-chip-ink); cursor: pointer;
+}
+
+/* ── Locked (demo-only) note ───────────────────────────────────── */
+.lhx .zs-ql-locked { text-align: center; }
+.lhx .zs-ql-locked-icon {
+  display: inline-grid; place-items: center; width: 48px; height: 48px; border-radius: 14px;
+  background: var(--zs-orange-wash); color: var(--zs-orange-ink);
+}
+.lhx .zs-ql-locked-title { margin: 10px 0 0; font-size: 18px; font-weight: 900; color: var(--lhx-ink); }
+.lhx .zs-ql-locked-text { margin: 4px auto 0; max-width: 28rem; font-size: 14px; font-weight: 600; color: var(--lhx-muted); }
+.lhx .zs-ql-upgrade {
+  display: inline-flex; align-items: center; gap: 6px; margin-top: 14px; cursor: pointer;
+  border: 0; border-radius: 99px; padding: 12px 20px; background: var(--zs-orange); color: #fff;
+  font: inherit; font-size: 15px; font-weight: 900; box-shadow: 0 6px 16px rgba(240, 97, 34, 0.28);
+}
+.lhx .zs-ql-upgrade:hover { background: #e2531a; }
+
+/* ── Grade and term chips ──────────────────────────────────────── */
+.lhx .zs-ql-filters { display: flex; flex-direction: column; gap: 14px; }
+.lhx .zs-ql-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.lhx .zs-ql-chip {
+  min-height: 40px; padding: 8px 14px; border-radius: 99px; cursor: pointer;
+  border: 2px solid var(--zs-outline); background: var(--lhx-card); color: var(--lhx-ink);
+  font: inherit; font-size: 13px; font-weight: 800;
+}
+.lhx .zs-ql-chip.is-on { border-color: var(--zs-orange); background: var(--zs-orange-wash); color: var(--zs-orange-ink); }
+.lhx .zs-ql-clear, .lhx .zs-ql-clear-all {
+  display: inline-flex; align-items: center; gap: 4px; min-height: 40px; padding: 8px 10px; cursor: pointer;
+  border: 0; background: none; color: var(--zs-red-ink); font: inherit; font-size: 13px; font-weight: 800;
+}
+.lhx .zs-ql-clear-all { color: var(--lhx-link); }
+
+/* ── Subjects ──────────────────────────────────────────────────── */
+.lhx .zs-ql-subjects-wrap { display: flex; flex-direction: column; gap: 12px; }
+.lhx .zs-ql-subjects-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+.lhx .zs-ql-matches { margin: 0; font-size: 13px; font-weight: 800; color: var(--lhx-muted); }
+.lhx .zs-ql-subjects { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
+.lhx .zs-ql-subject { background: var(--lhx-card); border-radius: 20px; box-shadow: var(--lhx-shadow); overflow: hidden; min-width: 0; }
+.lhx .zs-ql-subject.is-open { outline: 2px solid var(--zs-orange); outline-offset: -2px; }
+.lhx .zs-ql-subject-head {
+  display: flex; align-items: center; gap: 14px; width: 100%; padding: 14px 16px; cursor: pointer;
+  border: 0; background: none; color: var(--lhx-ink); font: inherit; text-align: left;
+}
+.lhx .zs-ql-subject.is-empty .zs-ql-subject-head { cursor: default; opacity: 0.65; }
+.lhx .zs-ql-mascot {
+  display: grid; place-items: center; flex: none; width: 56px; height: 56px; border-radius: 16px;
+  font-size: 30px; line-height: 1;
+}
+.lhx .zs-ql-subject-main { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1; }
+.lhx .zs-ql-subject-name { font-size: 17px; font-weight: 900; overflow-wrap: anywhere; }
+.lhx .zs-ql-subject-sub { font-size: 12px; font-weight: 700; color: var(--lhx-muted); }
+.lhx .zs-ql-subject-tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
+.lhx .zs-ql-count {
+  font-size: 11.5px; font-weight: 900; border-radius: 99px; padding: 3px 10px;
+  background: var(--zs-orange-wash); color: var(--zs-orange-ink);
+}
+.lhx .zs-ql-chev {
+  display: inline-grid; place-items: center; flex: none; width: 36px; height: 36px; border-radius: 99px;
+  background: var(--zs-chip); color: var(--zs-chip-ink); transition: transform 0.15s ease;
+}
+.lhx .zs-ql-chev.is-open { transform: rotate(180deg); }
+.lhx .zs-ql-skel { display: flex; flex-direction: column; gap: 8px; flex: 1; }
+
+/* ── One quiz, inside an open subject ──────────────────────────── */
+.lhx .zs-ql-quizzes { display: flex; flex-direction: column; gap: 8px; padding: 0 12px 14px; }
+.lhx .zs-ql-quiz {
+  display: flex; align-items: center; gap: 12px; width: 100%; padding: 12px 14px; cursor: pointer;
+  border: 2px solid var(--zs-outline); border-radius: 16px; background: var(--lhx-card);
+  color: var(--lhx-ink); font: inherit; text-align: left;
+}
+.lhx .zs-ql-quiz:hover { border-color: var(--zs-orange); }
+.lhx .zs-ql-quiz-icon {
+  display: grid; place-items: center; flex: none; width: 38px; height: 38px; border-radius: 12px;
+  background: var(--zs-orange-wash); color: var(--zs-orange-ink);
+}
+.lhx .zs-ql-quiz-main { display: flex; flex-direction: column; gap: 3px; min-width: 0; flex: 1; }
+.lhx .zs-ql-quiz-title { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.lhx .zs-ql-quiz-name { font-size: 14.5px; font-weight: 900; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.lhx .zs-ql-quiz-topic { font-size: 12px; font-weight: 700; color: var(--lhx-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lhx .zs-ql-quiz-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 11.5px; font-weight: 700; color: var(--lhx-muted); }
+.lhx .zs-ql-meta { display: inline-flex; align-items: center; gap: 4px; }
+.lhx .zs-ql-meta.is-short { color: var(--zs-green-ink); }
+.lhx .zs-ql-meta.is-mid { color: var(--zs-amber-ink); }
+.lhx .zs-ql-meta.is-long { color: var(--zs-red-ink); }
+.lhx .zs-ql-tag {
+  display: inline-flex; align-items: center; gap: 3px; flex: none;
+  font-size: 10.5px; font-weight: 900; border-radius: 99px; padding: 2px 8px;
+  background: var(--zs-chip); color: var(--zs-chip-ink);
+}
+.lhx .zs-ql-tag.is-demo { background: var(--zs-green-wash); color: var(--zs-green-ink); }
+.lhx .zs-ql-tag.is-locked { background: var(--lhx-ink); color: var(--lhx-card); }
+.lhx .zs-ql-go {
+  display: inline-flex; align-items: center; gap: 4px; flex: none;
+  border-radius: 99px; padding: 8px 14px; background: var(--zs-orange); color: #fff;
+  font-size: 12.5px; font-weight: 900;
+}
+
+/* ── Nothing matched the search ────────────────────────────────── */
+.lhx .zs-ql-nomatch { text-align: center; }
+.lhx .zs-ql-nomatch-icon { color: var(--lhx-muted); margin: 0 auto 6px; }
+.lhx .zs-ql-nomatch-title { margin: 0; font-size: 16px; font-weight: 900; color: var(--lhx-ink); }
+.lhx .zs-ql-nomatch-text { margin: 4px 0 0; font-size: 14px; font-weight: 600; color: var(--lhx-muted); }
+
+/* ── Computer ──────────────────────────────────────────────────── */
+@media (min-width: 900px) {
+  .lhx .zs-ql-subjects { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
+  .lhx .zs-ql-filters { flex-direction: row; gap: 28px; }
+}
+@media (min-width: 1100px) {
+  .lhx .zs-ql { gap: 20px; }
+  .lhx .zs-ql-h1 { font-size: 28px; }
+  .lhx .zs-ql-card { padding: 22px 24px; border-radius: 24px; }
+}
+
+/* ── Night ─────────────────────────────────────────────────────── */
+:is(body.theme-midnight, html[data-theme='night'] body) .lhx:where(:not(.lhx-day)) .zs-ql {
+  --zs-orange-ink: #ffb38a;
+  --zs-orange-wash: #3a2214;
+  --zs-green-ink: #86efac;
+  --zs-green-wash: rgba(34, 197, 94, 0.16);
+  --zs-amber-ink: #fcd34d;
+  --zs-red-ink: #fca5a5;
+  --zs-outline: rgba(255, 255, 255, 0.16);
+  --zs-chip: rgba(255, 255, 255, 0.12);
+  --zs-chip-ink: #e5e7eb;
+}
