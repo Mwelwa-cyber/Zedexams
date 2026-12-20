@@ -40,6 +40,12 @@
 // real state per topic (Learned / Started · N% / Not started) with the
 // learner's best score on the topic's quiz, and a labelled Save button
 // for offline in place of a bare ⬇ glyph (lib/topicList.js).
+//
+// The first step, Pick a subject, is the owner's design of 2026-12-19: a
+// soft-coloured card per subject with Home's subject picture, its note
+// count, the learner's real "N/M completed", and a Download all notes for
+// offline card that shows how many notes this device already holds
+// (lib/subjectCards.js).
 import { useEffect, useMemo, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import '../../../shared/styles/learnerTheme.css'
@@ -52,6 +58,7 @@ import { useNoteQuizScores } from '../hooks/useNoteQuizScores'
 import {
   quizIdsOfBlocks, quizScoreLabel, sortTopicRows, splitTopicTitle, termProgress, topicHref, topicState,
 } from '../lib/topicList'
+import { offlineSummary, subjectCardTone, subjectCompleted } from '../lib/subjectCards'
 import { fetchNoteForCache } from '../hooks/useOfflineNote'
 import { downloadForOffline } from '../../../offline/contentCache.js'
 import { buildNoteSearchText, isReaderNote, matchesNoteSearch, reviseMinutes } from '../reader/readerCore'
@@ -221,6 +228,11 @@ export function LearnerNotesList() {
   const openSection = !q && subjectKey ? sections.find((s) => s.key === subjectKey) : null
 
   const downloadableIds = readerNotes.map((r) => r.id)
+  const offline = offlineSummary({
+    saved: downloadableIds.filter((id) => downloadedIds.has(id)).length,
+    total: downloadableIds.length,
+    saving,
+  })
 
   // Per-note download. The hub is where revision is planned, so a
   // learner picks the topics they will study without data — downloading
@@ -396,25 +408,48 @@ export function LearnerNotesList() {
             <section className="lhx-section" aria-label="Subjects">
               <div className="lhx-section-head">
                 <h2 className="lhx-section-title">Pick a subject</h2>
+                <span className="lhx-pick-count">
+                  {sections.length} {sections.length === 1 ? 'subject' : 'subjects'} available
+                </span>
               </div>
-              <div className="lhx-note-grid" style={{ display: 'grid', gap: 10 }}>
-                {sections.map((section) => (
-                  <button
-                    key={section.key}
-                    type="button"
-                    className="lhx-topic-row"
-                    onClick={() => openSubject(section.key)}
-                  >
-                    <span className="lhx-topic-ic" aria-hidden="true">{subjectIcon(section.key)}</span>
-                    <span style={{ flex: 1, minWidth: 0 }}>
-                      <span className="lhx-topic-name" style={{ display: 'block' }}>{section.label}</span>
-                      <span className="lhx-topic-sub" style={{ display: 'block' }}>
-                        {section.rows.length} {section.rows.length === 1 ? 'note' : 'notes'} · by term
+              <div className="lhx-note-grid lhx-pick-grid" style={{ display: 'grid', gap: 12 }}>
+                {sections.map((section, i) => {
+                  const subjectId = order?.subjectIdOf?.(section.key) || section.key
+                  const picture = order?.subjectPictureUrl?.(subjectId) || null
+                  const { tone, ink } = subjectCardTone(subjectId, i)
+                  const completed = subjectCompleted(section.rows, progressById)
+                  const count = `${section.rows.length} ${section.rows.length === 1 ? 'note' : 'notes'}`
+                  return (
+                    <button
+                      key={section.key}
+                      type="button"
+                      className="lhx-pick-card"
+                      style={{ '--lhx-pick-tone': tone, '--lhx-pick-ink': ink }}
+                      aria-label={[section.label, count, completed ? `${completed.done} of ${completed.total} completed` : null]
+                        .filter(Boolean).join(', ')}
+                      onClick={() => openSubject(section.key)}
+                    >
+                      {/* The picture waits for the subject screen's module, which
+                          carries the picture list; an empty tile holds its place
+                          so the card does not jump from an emoji to a picture. */}
+                      <span className="lhx-pick-pic" aria-hidden="true">
+                        {picture ? (
+                          <img src={picture} alt="" width="64" height="64" decoding="async" />
+                        ) : orderSettled ? (
+                          <span className="lhx-pick-emoji">{subjectIcon(section.key)}</span>
+                        ) : null}
                       </span>
-                    </span>
-                    <span className="lhx-gc-chev" aria-hidden="true">›</span>
-                  </button>
-                ))}
+                      <span className="lhx-pick-body">
+                        <span className="lhx-pick-text">
+                          <span className="lhx-pick-name">{section.label}</span>
+                          <span className="lhx-pick-meta">{count} · by term</span>
+                        </span>
+                        {completed && <span className="lhx-pick-pill">{completed.label}</span>}
+                      </span>
+                      <span className="lhx-pick-chev" aria-hidden="true"><ChevronIcon /></span>
+                    </button>
+                  )
+                })}
               </div>
             </section>
           )}
@@ -422,16 +457,30 @@ export function LearnerNotesList() {
           {downloadableIds.length > 0 && (
             <button
               type="button"
-              className="lhx-btn lhx-btn-block"
-              style={{ background: 'var(--lhx-card)', color: 'var(--lhx-indigo-text)', boxShadow: 'var(--lhx-shadow)' }}
+              className={`lhx-pick-dl${offline.complete ? ' is-complete' : ''}`}
               onClick={downloadAll}
-              disabled={!!saving && saving !== 'done'}
+              disabled={offline.busy}
             >
-              {saving === 'done'
-                ? '✓ Notes saved for offline'
-                : saving
-                  ? `Saving ${saving.done} / ${saving.total}…`
-                  : '💾 Download all notes for offline'}
+              <span className="lhx-pick-dl-ic" aria-hidden="true"><DownloadIcon /></span>
+              <span className="lhx-pick-text">
+                <span className="lhx-pick-dl-title">Download all notes for offline</span>
+                <span className="lhx-pick-meta" aria-live="polite">{offline.line}</span>
+              </span>
+              <span className="lhx-pick-ring" aria-hidden="true">
+                <svg width="44" height="44" viewBox="0 0 44 44">
+                  <circle cx="22" cy="22" r="19" className="lhx-pick-ring-track" />
+                  {offline.fill > 0 && (
+                    <circle
+                      cx="22" cy="22" r="19"
+                      className="lhx-pick-ring-fill"
+                      pathLength="100"
+                      strokeDasharray={`${Math.round(offline.fill * 100)} 100`}
+                      transform="rotate(-90 22 22)"
+                    />
+                  )}
+                </svg>
+                <span className="lhx-pick-ring-ic">{offline.complete ? <CheckIcon /> : <DownloadIcon />}</span>
+              </span>
             </button>
           )}
         </>
@@ -576,6 +625,13 @@ function CheckIcon() {
   return (
     <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">
       <path d="M5 12.5l4.5 4.5L19 7.5" />
+    </svg>
+  )
+}
+function ChevronIcon() {
+  return (
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">
+      <path d="M9 5.5l6.5 6.5L9 18.5" />
     </svg>
   )
 }
