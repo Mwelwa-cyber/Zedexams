@@ -52,8 +52,11 @@ function renderCover(overrides = {}) {
     onBack: vi.fn(),
     ...overrides,
   }
-  render(<MemoryRouter><PaperQuizCover {...props} /></MemoryRouter>)
-  return props
+  const view = render(<MemoryRouter><PaperQuizCover {...props} /></MemoryRouter>)
+  const rerender = (next) => view.rerender(
+    <MemoryRouter><PaperQuizCover {...props} {...next} /></MemoryRouter>,
+  )
+  return Object.assign(props, { rerender })
 }
 
 beforeEach(() => {
@@ -89,7 +92,7 @@ describe('PaperQuizCover', () => {
 
   it('hides the best-score card entirely on a first attempt', () => {
     renderCover({ history: null })
-    expect(screen.queryByText(/BEST SCORE/)).not.toBeInTheDocument()
+    expect(screen.queryByText('BEST')).not.toBeInTheDocument()
     expect(screen.queryByText(/practised this paper/)).not.toBeInTheDocument()
   })
 
@@ -97,7 +100,8 @@ describe('PaperQuizCover', () => {
     renderCover({
       history: { attempts: 2, best: { right: 38, total: 60, percent: 63 }, weakestPart: 'Spelling' },
     })
-    expect(screen.getByText('BEST SCORE')).toBeInTheDocument()
+    // "BEST" at 13px; the sentence beside the ring says "your best so far".
+    expect(screen.getByText('BEST')).toBeInTheDocument()
     expect(screen.getByText('38')).toBeInTheDocument()
     expect(screen.getByText(/twice/)).toBeInTheDocument()
     expect(screen.getByText(/Spelling is your weakest part/)).toBeInTheDocument()
@@ -224,5 +228,55 @@ describe('PaperQuizCover', () => {
     expect(screen.getByRole('button', { name: /Start practising/ })).toBeInTheDocument()
     // The expanded Practice card already says it; a note would repeat it.
     expect(screen.queryByText(/Leaving early/)).not.toBeInTheDocument()
+  })
+
+  describe('opens on a mode the learner can start (2026-12-20)', () => {
+    // Signed out, the cover used to open with the locked Exam card selected
+    // and Start greyed out until the visitor found the Practice card.
+    it('moves a signed-out visitor to Practice', () => {
+      const props = renderCover({
+        mode: QUIZ_MODE.EXAM,
+        examAccess: { allowed: false, reason: EXAM_ACCESS.SIGNED_OUT },
+      })
+      expect(props.onModeChange).toHaveBeenCalledWith(QUIZ_MODE.PRACTICE)
+    })
+
+    it('moves a learner without the whole paper to Practice', () => {
+      const props = renderCover({
+        mode: QUIZ_MODE.EXAM,
+        examAccess: { allowed: false, reason: EXAM_ACCESS.NEEDS_FULL_PAPER },
+      })
+      expect(props.onModeChange).toHaveBeenCalledWith(QUIZ_MODE.PRACTICE)
+    })
+
+    it('keeps Exam for a learner who may sit it', () => {
+      const props = renderCover({ mode: QUIZ_MODE.EXAM })
+      expect(props.onModeChange).not.toHaveBeenCalled()
+    })
+
+    it('goes back to Exam when access arrives a beat later, if the move was its own', () => {
+      const props = renderCover({
+        mode: QUIZ_MODE.EXAM,
+        examAccess: { allowed: false, reason: EXAM_ACCESS.NEEDS_FULL_PAPER },
+      })
+      expect(props.onModeChange).toHaveBeenLastCalledWith(QUIZ_MODE.PRACTICE)
+      // The page applies the change, then the profile loads and unlocks it.
+      props.rerender({ mode: QUIZ_MODE.PRACTICE })
+      props.rerender({ mode: QUIZ_MODE.PRACTICE, examAccess: { allowed: true, reason: EXAM_ACCESS.OK } })
+      expect(props.onModeChange).toHaveBeenLastCalledWith(QUIZ_MODE.EXAM)
+    })
+
+    it('never changes a mode the learner chose', async () => {
+      const props = renderCover({ mode: QUIZ_MODE.EXAM })
+      await userEvent.click(screen.getByRole('button', { name: /Practice/ }))
+      expect(props.onModeChange).toHaveBeenCalledTimes(1)
+      props.rerender({ mode: QUIZ_MODE.PRACTICE })
+      expect(props.onModeChange).toHaveBeenCalledTimes(1)
+    })
+
+    it('leaves a practising learner on Practice when they come back to the cover', () => {
+      const props = renderCover({ mode: QUIZ_MODE.PRACTICE })
+      expect(props.onModeChange).not.toHaveBeenCalled()
+    })
   })
 })

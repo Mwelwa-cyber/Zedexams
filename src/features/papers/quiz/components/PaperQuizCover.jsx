@@ -15,13 +15,16 @@
  * default — a child who practised yesterday may want the real thing today."
  * So nothing here reads a stored preference for `mode`, and nothing writes
  * one. The initial selection is Exam because the tip bar argues for trying it
- * first, not because anybody's last choice was recalled.
+ * first, not because anybody's last choice was recalled — but only for a
+ * learner who MAY sit the exam. Anyone else (signed out, or without the whole
+ * paper) opens on Practice, so the screen never starts on a locked card with
+ * a greyed-out Start button (2026-12-20). See `useStartOnAnOpenMode`.
  *
  * `strictForward` IS remembered within the session but not across sessions,
  * for the same reason: it is a setting on THIS sitting.
  */
 
-import { useMemo, useState } from 'react'
+import { useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 
 import { paperSourceLabel } from '../../../../config/paperSources'
@@ -63,6 +66,36 @@ function ThemeToggle() {
       {night ? <IconSun size={19} /> : <IconMoon size={19} />}
     </button>
   )
+}
+
+/**
+ * Open on a mode the learner can actually start.
+ *
+ * The page owns `mode` and starts it at Exam. When Exam is locked for this
+ * learner the cover moves the selection to Practice before the first paint
+ * (a layout effect, so the locked card is never drawn selected). If access
+ * then arrives — the profile loads a beat after the page, or the learner
+ * unlocks the paper — and the move was ours, the selection goes back to Exam.
+ * A mode the learner tapped themselves is never changed, and nothing is
+ * remembered across visits (§1).
+ */
+function useStartOnAnOpenMode({ examAllowed, mode, onModeChange }) {
+  const movedByUs = useRef(false)
+  const pickedByLearner = useRef(false)
+  useLayoutEffect(() => {
+    if (pickedByLearner.current || typeof onModeChange !== 'function') return
+    if (!examAllowed && mode === QUIZ_MODE.EXAM) {
+      movedByUs.current = true
+      onModeChange(QUIZ_MODE.PRACTICE)
+    } else if (examAllowed && mode === QUIZ_MODE.PRACTICE && movedByUs.current) {
+      movedByUs.current = false
+      onModeChange(QUIZ_MODE.EXAM)
+    }
+  }, [examAllowed, mode, onModeChange])
+  return (next) => {
+    pickedByLearner.current = true
+    onModeChange(next)
+  }
 }
 
 function ModeCard({
@@ -165,6 +198,7 @@ export default function PaperQuizCover({
 
   const examLocked = !examAccess.allowed
   const lockCopy = examLocked ? EXAM_ACCESS_COPY[examAccess.reason] : null
+  const chooseMode = useStartOnAnOpenMode({ examAllowed: !examLocked, mode, onModeChange })
 
   // The paper's own facts. Grade and subject are the title, and the source is
   // the pill, so what is left for the line under the title is the size of the
@@ -233,12 +267,15 @@ export default function PaperQuizCover({
               front of a child who has not started. */}
           {history && (
             <button type="button" className="pq-best" onClick={onOpenHistory}>
+              {/* "BEST", not "BEST SCORE": the label is 13px now, and the
+                  sentence beside the ring already says "your best so far". */}
               <ProgressRing
                 value={history.best.right}
                 max={history.best.total}
-                size={84}
-                label="BEST SCORE"
+                size={96}
+                label="BEST"
                 idKey="cover"
+                tone="orange"
               />
               <span className="pq-best-text">
                 <p>
@@ -272,7 +309,7 @@ export default function PaperQuizCover({
                   lockCopy={m === QUIZ_MODE.EXAM ? lockCopy : null}
                   durationMin={durationMin}
                   durationExact={durationExact}
-                  onSelect={onModeChange}
+                  onSelect={chooseMode}
                   onLockedTap={m === QUIZ_MODE.EXAM ? onLockedExamTap : undefined}
                 />
               ))}
