@@ -214,8 +214,8 @@ export function LearnerNotesList() {
     return out
   }, [readerNotes, grade])
 
-  // The grade's subjects with no notes yet (Grade 7: Technology Studies,
-  // Expressive Arts, Home Economics). Listed under the others as cards that
+  // The grade's subjects with no notes yet (three of Grade 7's seven at the
+  // time of writing). Listed under the others as cards that
   // say so, rather than left off the page as if the grade did not take them.
   const soonSubjects = useMemo(
     () => comingSoonSubjects(getGradeSubjects(grade) || [], sections.map((s) => s.key)),
