@@ -1862,6 +1862,19 @@ Tests: `test:paper-exam-spec`, `test:paper-exam-spec-mirror`,
 `test:paper-quiz-zero-write`, plus the `durationExact` arms in
 `PaperQuizCover.spec.jsx`.
 
+### The past paper quiz question screen uses the game look (2026-12-20)
+
+From the "Past paper quiz new look" mockup Mahenga approved: inside
+`.pq-runner` the question sits in a white card (`.pq-qcard`) on the page
+colour, with an orange "Q46" badge beside it (numbered like the "Question N
+of M" line) and A to D stacked underneath in rounded tiles with square
+letters. A reading passage sits in a warm box at the top of the card that
+scrolls on its own once long (`min(34vh, 320px)`), so the question stays in
+view for all of the passage's questions; maps and pictures are never capped.
+`QuestionCard` takes the look only when the runner passes `numberBadge`, so
+the results review and Take a quiz keep theirs. Exam and practice behave as
+before. `test:paper-quiz-game-look` holds it, as text.
+
 ### Picture papers are answered ON the page — tick-on-the-paper (2026-12)
 
 ECZ Special Papers ("which one comes next?") are all pictures, and re-drawing

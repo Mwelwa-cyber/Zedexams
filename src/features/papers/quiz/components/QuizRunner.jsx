@@ -383,6 +383,7 @@ export default function QuizRunner({
               onChoose={handleChoose}
               shakingIndex={shakingIndex}
               readAloud={readAloud}
+              numberBadge={currentIndex + 1}
             />
             {coaching && (
               <div className="pq-qwrap">

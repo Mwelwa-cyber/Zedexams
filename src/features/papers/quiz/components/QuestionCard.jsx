@@ -244,6 +244,10 @@ export default function QuestionCard({
   onChoose,
   shakingIndex,
   readAloud,
+  // The quiz runner passes the question's number to draw the game quizzes'
+  // look: the question in a card, with an orange "Q46" badge beside it.
+  // Without it (results review, Take a quiz) the card looks as it always did.
+  numberBadge = null,
 }) {
   if (!question) return null
   const options = Array.isArray(question.options) ? question.options : []
@@ -251,7 +255,7 @@ export default function QuestionCard({
   // as rings over the scan instead of an option list. See tickPageCore.js.
   const tickPage = hasTickPage(question)
   return (
-    <div className="pq-qwrap">
+    <div className={numberBadge ? 'pq-qwrap pq-qcard' : 'pq-qwrap'}>
       {/* First, as on the printed page: "Study the diagrams below." has to
           come before the diagrams, not after them. */}
       <QuestionInstruction question={question} />
@@ -268,7 +272,8 @@ export default function QuestionCard({
       {/* A tick-page question draws its own page (with the rings on it); its
           `imageUrl` is only a fallback for apps that cannot. */}
       <QuestionFigureAndStem question={question} showFigure={!tickPage}>
-        <div className="pq-stem">
+        <div className={numberBadge ? 'pq-stem has-badge' : 'pq-stem'}>
+          {numberBadge ? <span className="pq-qbadge">Q{numberBadge}</span> : null}
           <RichContent
             value={question.textJSON ?? question.text ?? ''}
             fallback={<p>{questionText(question)}</p>}
