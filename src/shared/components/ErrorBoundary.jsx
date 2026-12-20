@@ -1,6 +1,6 @@
 import { Component, createRef } from 'react'
 import { reportClientError } from '../../utils/clientErrorReporting'
-import { isChunkLoadError, recoverFromChunkError, handleChunkLoadFailure } from '../../utils/swRecovery'
+import { isChunkLoadError, recoverFromChunkError, handleChunkLoadFailure, CHUNK_GIVE_UP } from '../../utils/swRecovery'
 
 // After a Firebase Hosting release, the previous build's hashed JS chunks stop
 // resolving on zedexams.com. Any user mid-session who triggers a lazy import
@@ -42,14 +42,22 @@ import { isChunkLoadError, recoverFromChunkError, handleChunkLoadFailure } from 
 export default class ErrorBoundary extends Component {
   constructor(props) {
     super(props)
-    this.state = { hasError: false, error: null, reported: false }
+    // `updating` — the error is a stale chunk from a new release and a reload
+    // is on its way, so show a calm "Updating" screen instead of the error
+    // card (which used to flash for a moment before the reload).
+    this.state = { hasError: false, error: null, reported: false, updating: false }
     // Moves keyboard/screen-reader focus onto the recovery card's primary
     // action the moment it appears (see componentDidUpdate).
     this.primaryActionRef = createRef()
   }
 
   static getDerivedStateFromError(error) {
-    return { hasError: true, error }
+    // Decided HERE, not in componentDidCatch: this runs before the first
+    // render of the fallback, so a stale-chunk failure never paints the
+    // error card at all. componentDidCatch clears it again if the recovery
+    // ladder has given up, so the card (and its escape hatches) still shows
+    // when reloading can't help.
+    return { hasError: true, error, updating: isChunkLoadError(error) }
   }
 
   componentDidCatch(error, info) {
@@ -62,25 +70,34 @@ export default class ErrorBoundary extends Component {
     reportClientError(error, 'error_boundary')
 
     if (isChunkLoadError(error)) {
-      handleChunkLoadFailure()
+      const action = handleChunkLoadFailure()
+      if (action === CHUNK_GIVE_UP) this.setState({ updating: false })
     }
   }
 
   componentDidUpdate(prevProps, prevState) {
     if (this.state.hasError && prevProps.resetKey !== this.props.resetKey) {
-      this.setState({ hasError: false, error: null })
+      this.setState({ hasError: false, error: null, updating: false })
       return
     }
     // When the recovery card first appears, move focus to its primary action
     // so keyboard + screen-reader users land on the way out (the role="alert"
     // wrapper announces the message; focus gives them somewhere to go).
-    if (this.state.hasError && !prevState.hasError && this.props.fallback === undefined) {
+    if (this.state.hasError && !this.state.updating && this.props.fallback === undefined
+      && (!prevState.hasError || prevState.updating)) {
       this.primaryActionRef.current?.focus?.()
     }
   }
 
   handleRetry = () => {
-    this.setState({ hasError: false, error: null })
+    // A stale chunk can't be retried in place: React keeps the failed import,
+    // so clearing the state would only throw the same error again. Reload
+    // (with the service-worker eviction) instead.
+    if (isChunkLoadError(this.state.error)) {
+      this.handleReload()
+      return
+    }
+    this.setState({ hasError: false, error: null, updating: false })
   }
 
   handleReload = () => {
@@ -127,6 +144,27 @@ export default class ErrorBoundary extends Component {
 
     const message = this.state.error?.message || 'An unexpected error occurred.'
     const inline = !!this.props.inline
+
+    // A new release replaced the files this open page was loading, and the
+    // reload that fixes it is already under way. Say so calmly rather than
+    // flashing "Something went wrong" at a teacher whose studio will open
+    // a second later. Neutral theme classes only, so it reads in every theme.
+    if (this.state.updating) {
+      return (
+        <div
+          role="status"
+          aria-live="polite"
+          aria-busy="true"
+          className={inline
+            ? 'w-full flex items-center justify-center py-16 px-4'
+            : 'min-h-screen theme-bg flex items-center justify-center p-4'}
+        >
+          <p className="theme-text-muted font-bold text-sm text-center">
+            Loading the latest version of ZedExams…
+          </p>
+        </div>
+      )
+    }
 
     // Audit A1.2 — when the browser reports it's offline, the failure was
     // almost certainly a network drop (Firestore call timed out, lazy

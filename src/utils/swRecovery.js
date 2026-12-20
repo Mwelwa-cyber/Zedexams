@@ -48,7 +48,11 @@ export function isChunkLoadError(err) {
     /error loading dynamically imported module/i.test(msg) ||
     /Importing a module script failed/i.test(msg) ||
     /Loading chunk .* failed/i.test(msg) ||
-    /Loading CSS chunk .* failed/i.test(msg)
+    /Loading CSS chunk .* failed/i.test(msg) ||
+    // Vite's own error when a lazy page's STYLESHEET is gone after a deploy
+    // (the studios import lessonStudio.css etc.). Unrecognised, it left the
+    // "Try again" card up until a manual reload, and Try again cannot help.
+    /Unable to preload CSS/i.test(msg)
   )
 }
 
