@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Home screen widgets in dark mode (light set in values/colors.xml). -->
+    <color name="zed_widget_card">#24263F</color>
+    <color name="zed_widget_ink">#F2F2F4</color>
+    <color name="zed_widget_sub">#B9BBD0</color>
+    <color name="zed_widget_coral">#F0A585</color>
+    <color name="zed_widget_blue">#8CC4F5</color>
+    <color name="zed_widget_track">#3A3C58</color>
+</resources>

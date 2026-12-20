@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- reminder home screen widget (StudyWidgetReminderProvider). Redraws every 30
+     minutes, the shortest updatePeriodMillis the system allows, and whenever
+     the app hands it a new snapshot. -->
+<appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
+    android:description="@string/zed_widget_reminder_desc"
+    android:initialLayout="@layout/zed_widget_reminder"
+    android:minWidth="250dp"
+    android:minHeight="40dp"
+    android:minResizeWidth="180dp"
+    android:minResizeHeight="40dp"
+    android:previewLayout="@layout/zed_widget_reminder"
+    android:resizeMode="horizontal|vertical"
+    android:targetCellWidth="4"
+    android:targetCellHeight="1"
+    android:updatePeriodMillis="1800000"
+    android:widgetCategory="home_screen" />

@@ -43,6 +43,43 @@
                 android:resource="@xml/file_paths"></meta-data>
         </provider>
 
+        <!-- Home screen widgets (StudyWidgets.java): large, small and next
+             study time. exported="false": the system's own widget host still
+             delivers APPWIDGET_UPDATE to them, and no other app can. -->
+        <receiver
+            android:name=".StudyWidgetLargeProvider"
+            android:exported="false"
+            android:label="@string/zed_widget_large_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/zed_widget_large_info" />
+        </receiver>
+        <receiver
+            android:name=".StudyWidgetSmallProvider"
+            android:exported="false"
+            android:label="@string/zed_widget_small_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/zed_widget_small_info" />
+        </receiver>
+        <receiver
+            android:name=".StudyWidgetReminderProvider"
+            android:exported="false"
+            android:label="@string/zed_widget_reminder_label">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/zed_widget_reminder_info" />
+        </receiver>
+
         <!-- FCM push notifications. The small icon Firebase uses when it renders
              a `notification` message in the system tray while the app is
              backgrounded/killed. Points at the launcher icon so the build never

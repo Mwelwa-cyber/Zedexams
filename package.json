@@ -1037,6 +1037,7 @@
     "test:learner-safety": "node functions/learnerSafety/learnerSafetyCore.test.js",
     "test:android-manifest": "node scripts/test-android-manifest.mjs",
     "test:android-downloads": "node scripts/test-android-downloads.mjs",
+    "test:android-study-widget": "node scripts/test-android-study-widget.mjs",
     "test:crash-page-log": "node scripts/test-crash-page-log.mjs",
     "audit:colors": "node scripts/audit-hardcoded-colors.mjs",
     "audit:dark": "node scripts/audit-dark-surfaces.mjs",
