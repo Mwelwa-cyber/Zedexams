@@ -336,6 +336,33 @@ export async function aiSuggestQuestionTopics(payload) {
   }
 }
 
+/**
+ * The subject tagging page's suggestions: topics taken ONLY from the
+ * published notes of the paper's grade and the grades below it, which the
+ * server reads itself. A question no note topic fits comes back with no
+ * suggestion and stays untagged. Suggest only: nothing is written.
+ * Returns { suggestions: [{ id, topic }], noteTopics: [{ label, grade }] }.
+ */
+export async function aiSuggestTopicsFromNotes({ subject, grade, questions }) {
+  try {
+    const response = await withTimeout(
+      suggestQuestionTopicsCallable({ subject, grade, questions, notesOnly: true }),
+      AI_TOPIC_SUGGEST_TIMEOUT_MS,
+      'The topic suggestions are taking too long. Please try again.',
+    )
+    const data = response.data || {}
+    const suggestions = (Array.isArray(data.suggestions) ? data.suggestions : [])
+      .filter(s => s && typeof s.id === 'string' && typeof s.topic === 'string' && s.topic.trim())
+      .map(s => ({ id: s.id, topic: s.topic.trim() }))
+    const noteTopics = (Array.isArray(data.noteTopics) ? data.noteTopics : [])
+      .filter(t => t && typeof t.label === 'string' && t.label.trim())
+      .map(t => ({ label: t.label.trim(), grade: String(t.grade || '') }))
+    return { suggestions, noteTopics }
+  } catch (error) {
+    throw new Error(messageFromError(error))
+  }
+}
+
 export async function structureImportedQuiz(payload) {
   try {
     const response = await withTimeout(
