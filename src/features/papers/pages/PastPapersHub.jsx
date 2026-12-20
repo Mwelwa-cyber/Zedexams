@@ -7,11 +7,16 @@
  * Year, then Subject steps any more.
  *
  *   - Inside each year, one row per subject ("Mathematics, 3 papers · ECZ and
- *     PRISCA mock"). Tap it to open its papers; each paper has its source
- *     badge, its name and "50 questions · 90 min" or "Read only, quiz coming
- *     soon", and opens the paper.
- *   - Above the list: Carry on (the paper last opened on this device), a
- *     source switch (All, ECZ, then each mock publisher in the archive), one
+ *     PRISCA mock"). Tap it to open its papers; each paper is named by its
+ *     source and year ("ECZ 2018 · Paper 2"), with "60 min" (or "about 75
+ *     min" when the paper does not state its own time) or "Read only, quiz
+ *     coming soon", and opens the paper. A subject with ONE paper opens that
+ *     paper straight from its row, with no expand step (2026-12-20).
+ *   - A paper whose quiz is switched off lists as read only: the index the
+ *     list reads publishes it as pending (functions/pastPapersIndexHelpers.js).
+ *   - Above the list: Carry on (an exam or practice run the learner can
+ *     actually continue, opening the quiz in that mode — `../lib/carryOnCore`),
+ *     a source switch (All, ECZ, then each mock publisher in the archive), one
  *     search box, one Year picker and one row of subject chips.
  *   - Papers saved with the bookmark in the viewer stay one tap away: a
  *     "Saved" chip leads the subject chips when any are saved.
@@ -29,7 +34,7 @@
  * from a per-tab cache for an instant paint. If the archive is empty or the
  * read fails we fall back to a small curated sample set so the surface is
  * never blank. The list's rules are in `../lib/papersListCore.js`
- * (`test:papers-list`).
+ * (`test:papers-list`) and `../lib/papersRowCore.js` (`test:papers-rows`).
  */
 
 import { useEffect, useMemo, useState } from 'react'
@@ -43,16 +48,18 @@ import {
   getCachedPublishedPapers,
   loadPublishedPapers,
 } from '../../../utils/pastPapers'
-import { paperQuizDuration } from '../../../utils/paperQuizDuration'
 import { listMyPaperRecord } from '../quiz/services/paperQuizHistory'
 import { deriveYears, filterPapers, resolveArchiveGrade, viewPath } from '../lib/paperNav'
 import {
-  ALL, carryOnPaper, countLine, groupPapers, narrowPapers, paperMeta, paperStatus, sourceOptions, subjectChips,
+  ALL, countLine, groupPapers, narrowPapers, paperStatus, sourceOptions, subjectChips,
   summarizeMyPapers,
 } from '../lib/papersListCore'
-import { isOfficialSource, paperSourceLabel } from '../../../config/paperSources'
+import {
+  firstOpenKey, opensDirectly, paperLine, paperRowName, paperRowParts, rowIsOpen, showsPill,
+} from '../lib/papersRowCore'
+import { carryOnLine, carryOnRun } from '../lib/carryOnCore'
+import { isOfficialSource } from '../../../config/paperSources'
 import { PAPER_SUBJECTS } from '../../../config/curriculum'
-import { paperTitleFacts } from '../../../utils/paperTitleCore'
 import { subjectMeta } from '../lib/paperVisuals'
 import '../papersTheme.css'
 import '../zStudyPapers.css'
@@ -106,32 +113,66 @@ function SubjectIcon({ subject }) {
   )
 }
 
-function PaperLink({ paper, onOpen, mine }) {
-  const facts = paperTitleFacts(paper)
-  const status = paperStatus(paper, mine)
-  const label = facts.number || 'Paper'
+// The source badge ("ECZ", "PRISCA mock"). The colour says "official" only as
+// a second signal; the title says it to a screen reader, which sees no colour.
+function SourceBadge({ paper }) {
   const official = isOfficialSource(paper.source)
   return (
+    <span
+      className={`zs-pp-src ${official ? 'is-ecz' : 'is-mock'}`}
+      title={official ? 'Official exam paper' : 'Practice paper, not an ECZ exam'}
+    >
+      {paperRowParts(paper).source}
+    </span>
+  )
+}
+
+// The learner's record on a paper ("Best 68%", "Question 12", "New"). A read
+// only paper has no pill: its line already says so, once.
+function StatusPill({ paper, mine }) {
+  const status = paperStatus(paper, mine)
+  return showsPill(status) ? <span className={`zs-pp-st is-${status.kind}`}>{status.text}</span> : null
+}
+
+function PaperLink({ paper, onOpen, mine }) {
+  const { tail } = paperRowParts(paper)
+  return (
     <Link to={viewPath(paper)} onClick={() => onOpen(paper.id)} className="zs-pp-paper">
-      <span
-        className={`zs-pp-src ${official ? 'is-ecz' : 'is-mock'}`}
-        // The colour says "official" only as a second signal; this says it to
-        // a screen reader, which sees no colour.
-        title={official ? 'Official exam paper' : 'Practice paper, not an ECZ exam'}
-      >
-        {paperSourceLabel(paper.source) || 'Paper'}
-      </span>
       <span className="zs-pp-paper-txt">
-        <span className="zs-pp-paper-name">{label}</span>
-        <span className="zs-pp-paper-meta">{paperMeta(paper, paperQuizDuration(paper))}</span>
+        <span className="zs-pp-paper-name">
+          <SourceBadge paper={paper} />
+          {tail ? <span>{tail}</span> : null}
+        </span>
+        <span className="zs-pp-paper-meta">{paperLine(paper)}</span>
       </span>
-      <span className={`zs-pp-st is-${status.kind}`}>{status.text}</span>
+      <StatusPill paper={paper} mine={mine} />
       <ChevronRight size={16} strokeWidth={2.6} className="zs-pp-chev" aria-hidden="true" />
     </Link>
   )
 }
 
 function SubjectRow({ group, open, onToggle, onOpen, mine }) {
+  // One paper: the row IS the paper, so it opens it with no expand step.
+  if (opensDirectly(group)) {
+    const paper = group.papers[0]
+    const { tail } = paperRowParts(paper)
+    return (
+      <li className="zs-pp-subject is-single">
+        <Link to={viewPath(paper)} onClick={() => onOpen(paper.id)} className="zs-pp-subject-btn">
+          <SubjectIcon subject={group.subject} />
+          <span className="zs-pp-subject-txt">
+            <span className="zs-pp-subject-name">{group.label}</span>
+            <span className="zs-pp-subject-meta">
+              <SourceBadge paper={paper} />
+              <span>{[tail, paperLine(paper)].filter(Boolean).join(' · ')}</span>
+            </span>
+          </span>
+          <StatusPill paper={paper} mine={mine} />
+          <ChevronRight size={18} strokeWidth={2.6} className="zs-pp-subject-chev" aria-hidden="true" />
+        </Link>
+      </li>
+    )
+  }
   return (
     <li className={`zs-pp-subject${open ? ' is-open' : ''}`}>
       <button type="button" className="zs-pp-subject-btn" aria-expanded={open} onClick={onToggle}>
@@ -182,7 +223,6 @@ export default function PastPapersHub() {
   const [subject, setSubject] = useState(ALL)
   const [query, setQuery] = useState('')
   const [open, setOpen] = useState({})
-  const [recentIds, setRecentIds] = useState(() => readArray(RECENT_KEY))
   const [savedOnly, setSavedOnly] = useState(false)
   const savedIds = useMemo(() => new Set(readArray(PAPER_BOOKMARKS_KEY)), [])
 
@@ -238,17 +278,19 @@ export default function PastPapersHub() {
   // The learner's own record on each paper, for the pills at the end of each
   // row ("Best 68%", "Question 12"). Signed-out visitors see "New" on every
   // quiz paper and make no read.
+  // The same record feeds Carry on (`carryOnRun`).
   const uid = currentUser?.uid || null
-  const [mine, setMine] = useState(null)
+  const [record, setRecord] = useState(null)
   useEffect(() => {
-    if (!uid) { setMine(null); return undefined }
+    if (!uid) { setRecord(null); return undefined }
     let cancelled = false
     whenAppCheckReady()
       .then(() => listMyPaperRecord(uid))
-      .then((record) => { if (!cancelled) setMine(summarizeMyPapers(record)) })
-      .catch(() => { if (!cancelled) setMine(null) })
+      .then((r) => { if (!cancelled) setRecord(r) })
+      .catch(() => { if (!cancelled) setRecord(null) })
     return () => { cancelled = true }
   }, [uid])
+  const mine = useMemo(() => (record ? summarizeMyPapers(record) : null), [record])
 
   // The weekly board card (Z-Study): for a signed-in learner with a grade.
   // Two cheap reads, the learner's own row and a count for their place.
@@ -272,12 +314,10 @@ export default function PastPapersHub() {
     return () => { cancelled = true }
   }, [boardUid, boardGrade])
 
+  // The device's "recently opened" list: the viewer and learner Home read it.
   const recordOpen = (id) => {
-    setRecentIds((prev) => {
-      const next = [id, ...prev.filter((x) => x !== id)].slice(0, 8)
-      writeJson(RECENT_KEY, next)
-      return next
-    })
+    const next = [id, ...readArray(RECENT_KEY).filter((x) => x !== id)].slice(0, 8)
+    writeJson(RECENT_KEY, next)
   }
 
   const gradePapers = useMemo(() => loaded.filter((p) => String(p.grade) === grade), [loaded, grade])
@@ -299,18 +339,19 @@ export default function PastPapersHub() {
   // A search or a single subject opens every row it leaves, so the papers
   // show without another tap.
   const openAll = searching || subject !== ALL || savedOnly
-  // Like the mockup, the newest year's first subject starts open so a paper
-  // shows without a tap; once any row is tapped the learner's choice rules.
-  const touched = Object.keys(open).length > 0
-  const firstKey = groups[0]?.subjects[0] ? `${groups[0].year}|${groups[0].subjects[0].subject}` : null
-  const savedCount = gradePapers.filter((p) => savedIds.has(p.id)).length
+  // Like the mockup, the newest year's first subject with more than one paper
+  // starts open so a paper shows without a tap; once any row is tapped the
+  // learner's choice rules — and a tapped row closes again even while a
+  // filter is on (`rowIsOpen`).
   const rowKey = (y, s) => `${y}|${s}`
+  const firstKey = firstOpenKey(groups, rowKey)
+  const savedCount = gradePapers.filter((p) => savedIds.has(p.id)).length
   const toggleRow = (key, isOpen) => setOpen((prev) => {
-    const base = Object.keys(prev).length || !firstKey ? prev : { [firstKey]: true }
+    const base = Object.keys(prev).length || !firstKey || openAll ? prev : { [firstKey]: true }
     return { ...base, [key]: !isOpen }
   })
 
-  const carryOn = carryOnPaper(recentIds, gradePapers)
+  const carryOn = useMemo(() => carryOnRun(record, gradePapers), [record, gradePapers])
   const timetableOpenable = !userProfile || canOpenLearnerRoutes(userProfile)
   const filtered = source !== ALL || year !== ALL || subject !== ALL || savedOnly || searching
   const showAll = () => {
@@ -329,12 +370,15 @@ export default function PastPapersHub() {
         path="/papers"
       />
 
+      {/* Phones only for a visitor (zStudyPapers.css): from 1000px the shell's
+          sidebar carries the ZedExams logo, and two logos side by side is one
+          too many. */}
       {!reachedAsTab && (
-        <header className="sticky top-0 z-30 theme-bg">
+        <header className="zs-pp-brandrow sticky top-0 z-30 theme-bg">
           <div className="max-w-5xl mx-auto px-4 h-14 flex items-center justify-between gap-2">
             <Link to="/" className="flex items-center gap-2 min-w-0">
               <Logo variant="icon" size="sm" className="!h-8 !w-8" />
-              <span className="rounded-full bg-[var(--accent-bg)] theme-accent-text text-[10px] font-black px-2 py-0.5 uppercase tracking-wide whitespace-nowrap">
+              <span className="rounded-full bg-[var(--accent-bg)] theme-accent-text text-[13px] font-black px-2 py-0.5 uppercase tracking-wide whitespace-nowrap">
                 ECZ Archive
               </span>
             </Link>
@@ -359,13 +403,14 @@ export default function PastPapersHub() {
         )}
 
         {carryOn && (
-          <Link to={viewPath(carryOn)} onClick={() => recordOpen(carryOn.id)} className="zs-pp-carry">
-            <SubjectIcon subject={carryOn.subject} />
+          <Link to={carryOn.href} className="zs-pp-carry">
+            <SubjectIcon subject={carryOn.paper.subject} />
             <span className="zs-pp-carry-txt">
               <span className="zs-pp-carry-k">Carry on</span>
               <span className="zs-pp-carry-v">
-                {[subjectLabel(carryOn.subject), carryOn.year, paperTitleFacts(carryOn).number].filter(Boolean).join(' · ')}
+                {subjectLabel(carryOn.paper.subject)} · {paperRowName(carryOn.paper)}
               </span>
+              <span className="zs-pp-carry-sub">{carryOnLine(carryOn)}</span>
             </span>
             <span className="zs-pp-carry-go">Continue</span>
           </Link>
@@ -466,7 +511,7 @@ export default function PastPapersHub() {
                   <ul className="zs-pp-subjects">
                     {g.subjects.map((s) => {
                       const key = rowKey(g.year, s.subject)
-                      const isOpen = openAll || Boolean(open[key]) || (!touched && key === firstKey)
+                      const isOpen = rowIsOpen({ key, open, openAll, firstKey })
                       return (
                         <SubjectRow
                           key={key}

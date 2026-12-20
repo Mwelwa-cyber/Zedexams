@@ -202,6 +202,7 @@ const MySubscriptionRoute = lazy(() => import('../features/subscription/pages/My
 const UnlockSheetHost = lazy(() => import('../features/subscription/components/UnlockSheetHost'))
 const PlanEndingPopup = lazy(() => import('../features/subscription/components/PlanEndingPopup'))
 const GraceRibbon = lazy(() => import('../features/subscription/components/GraceRibbon'))
+const FocusTimerHost = lazy(() => import('../features/focusRoom/components/FocusTimerHost'))
 const SurveyPrompt = lazy(() => import('../components/ui/SurveyPrompt'))
 const NotesSeedAutoSync = lazy(() => import('../features/notes/components/NotesSeedAutoSync'))
 const SlotReminders = lazy(() => import('../features/studyTimetable/components/SlotReminders'))
@@ -247,6 +248,7 @@ const AdminDashboard = lazy(() => import('../features/adminHome/pages/AdminDashb
 const MfaSetupPage = lazy(() => import('../features/adminMfa/pages/MfaSetupPage'))
 const CreateQuiz = lazy(() => import('../features/quizEditor/pages/CreateQuizV2'))
 const AdminCsvImport = lazy(() => import('../features/adminContent/pages/AdminCsvImport'))
+const TopicTaggingPage = lazy(() => import('../features/adminContent/pages/TopicTaggingPage'))
 const ManageContent = lazy(() => import('../features/adminContent/pages/ManageContent'))
 const AdminResults = lazy(() => import('../features/adminLearners/pages/AdminResults'))
 const ContentApprovals = lazy(() => import('../features/adminContent/pages/ContentApprovals'))
@@ -579,6 +581,9 @@ export default function App() {
       {/* The one line a finished activity earned: a forgiven streak day, a new
           level, the XP. Renders nothing; speaks through the toast host. */}
       <LearningMomentToasts />
+      {/* The Focus room timer keeps running on every page: plays its cue,
+          counts a finished session, shows a small pill. Signed-in only. */}
+      <Suspense fallback={null}><FocusTimerHost /></Suspense>
       {/* Cookie consent (audit D2) — first-visit banner, decline-by-
           default. Self-hides once a decision is recorded. */}
       <CookieConsentBanner />
@@ -1020,6 +1025,7 @@ export default function App() {
           <Route path="/admin/quizzes/new"              element={<AdminRoute><CreateQuiz /></AdminRoute>} />
           <Route path="/admin/quizzes/:quizId/edit"     element={<AdminRoute><EditQuiz /></AdminRoute>} />
           <Route path="/admin/import/csv"               element={<AdminRoute><AdminCsvImport /></AdminRoute>} />
+          <Route path="/admin/topic-tagging"           element={<AdminRoute><TopicTaggingPage /></AdminRoute>} />
           <Route path="/admin/content"                  element={<AdminRoute><ManageContent /></AdminRoute>} />
           <Route path="/admin/approvals"                element={<AdminRoute><ContentApprovals /></AdminRoute>} />
           <Route path="/admin/question-review"          element={<AdminRoute><QuestionReviewQueue /></AdminRoute>} />

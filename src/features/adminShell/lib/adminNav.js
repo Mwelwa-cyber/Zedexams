@@ -120,6 +120,7 @@ export const ADMIN_NAV_SECTIONS = [
           { to: '/admin/content', label: 'Manage content', keywords: 'library edit delete publish quizzes', match: ['/admin/quizzes/:quizId/edit'] },
           { to: '/admin/quizzes/new', label: 'Create quiz', keywords: 'new test questions author' },
           { to: '/admin/import/csv', label: 'CSV import', keywords: 'bulk upload spreadsheet' },
+          { to: '/admin/topic-tagging', label: 'Topic tagging', keywords: 'topics tag past papers questions notes suggest' },
         ],
       },
       {
