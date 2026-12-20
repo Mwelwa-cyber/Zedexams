@@ -3900,6 +3900,9 @@ service cloud.firestore {
         // and `functions/shared/paperQuiz/examSpec.js` clamps whatever it
         // finds here before any attempt is minted.
         && (!('printedSpec' in incoming()) || incoming().printedSpec == null || (incoming().printedSpec is map && incoming().printedSpec.size() <= 10))
+        // The cover picture the Papers list shows on a computer, cut from page 1
+        // on /admin/papers: {url, path, page, madeAtMs}. Shape only.
+        && (!('coverTop' in incoming()) || incoming().coverTop == null || (incoming().coverTop is map && incoming().coverTop.size() <= 6))
         && (!('totalMarks' in incoming()) || incoming().totalMarks == null || (incoming().totalMarks is int && incoming().totalMarks >= 0 && incoming().totalMarks <= 1000))
         && (!('status' in incoming()) || _validPaperStatus(incoming().status))
         // Scanned papers come in as a series of images instead of a

@@ -311,6 +311,7 @@
     "test:picture-crop": "node src/features/assessmentStudio/lib/pictureCrop.test.js",
     "test:paper-header-design": "node src/utils/paperHeaderDesign.test.js",
     "test:paper-cover-design": "node src/utils/paperCoverDesign.test.js",
+    "test:paper-cover-pictures": "node src/features/adminPastPapers/lib/paperCoverCore.test.js",
     "test:answer-key-balance": "node src/features/assessmentStudio/lib/answerKeyBalance.test.js",
     "test:topic-spread": "node src/features/assessmentStudio/lib/topicSpread.test.js",
     "test:paper-footer": "node src/features/assessmentStudio/lib/paperFooter.test.js",

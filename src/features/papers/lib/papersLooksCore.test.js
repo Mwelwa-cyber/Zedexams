@@ -8,7 +8,7 @@
  */
 import assert from 'node:assert/strict'
 import {
-  CARD_KIND, COMPUTER_QUERY, cardDetail, cardState, cardTitle, carryOnSubline, lastOpenedText,
+  CARD_KIND, COMPUTER_QUERY, cardCoverUrl, cardDetail, cardState, cardTitle, carryOnSubline, lastOpenedText,
   paperCard, yearHeading, yearPapers,
 } from './papersLooksCore.js'
 import { groupPapers } from './papersListCore.js'
@@ -114,6 +114,17 @@ test('a run to carry on wins, with where they stopped and how far along it is', 
   assert.equal(cardState(M25, { run: { href: '/p', question: 12, total: null } }).text, 'Question 12 of 50')
   // And with no count anywhere, just the question.
   assert.equal(cardState({ ...M25, questionCount: null }, { run: { href: '/p', question: 4 } }).text, 'Question 4')
+})
+
+test('a card carries the cover picture only when it is a Storage URL', () => {
+  const url = 'https://firebasestorage.googleapis.com/v0/b/x/o/c.jpg?alt=media'
+  assert.equal(cardCoverUrl({ coverUrl: url }), url)
+  assert.equal(cardCoverUrl({ coverTop: { url } }), url)
+  assert.equal(cardCoverUrl({ coverUrl: 'https://evil.example/c.jpg' }), '')
+  assert.equal(cardCoverUrl({}), '')
+  const card = paperCard({ paper: { ...M25, coverUrl: url }, label: 'Mathematics' })
+  assert.equal(card.coverUrl, url)
+  assert.equal(paperCard({ paper: M25, label: 'Mathematics' }).coverUrl, '')
 })
 
 test('paperCard joins the record: best from the summary, Carry on only from a real run', () => {

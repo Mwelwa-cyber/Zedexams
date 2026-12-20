@@ -183,6 +183,12 @@
 .lhx .zs-pp-cover-top { display: flex; flex-direction: column; gap: 6px; padding: 12px 12px 10px; }
 .lhx .zs-pp-cover-row { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
 .lhx .zs-pp-cover-year { min-height: 34px; font-size: 34px; font-weight: 900; line-height: 1; letter-spacing: -0.02em; }
+/* A cover picture in place of the band (computer only, signed in): the top of
+   the paper's own front page. The subject's colour stays as a stripe under it,
+   from the band's own text colour. No year on it; the heading above says it. */
+.lhx .zs-pp-cover-top.has-pic { position: relative; display: block; padding: 0; height: 118px; overflow: hidden; background: #fff; border-bottom: 5px solid currentColor; }
+.lhx .zs-pp-cover-pic { display: block; width: 100%; height: 100%; object-fit: cover; object-position: top center; }
+.lhx .zs-pp-cover-badge { position: absolute; top: 8px; right: 8px; border-radius: 9px; background: #fff; box-shadow: 0 1px 4px rgba(0, 0, 0, 0.18); }
 .lhx .zs-pp-cover-body { flex: 1; display: flex; flex-direction: column; gap: 6px; padding: 10px 12px 12px; }
 .lhx .zs-pp-cover-name { font-size: 15.5px; font-weight: 900; line-height: 1.2; color: var(--lhx-ink); text-decoration: none; }
 .lhx .zs-pp-cover-meta { font-size: 13px; font-weight: 700; color: var(--lhx-muted); }
