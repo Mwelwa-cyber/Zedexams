@@ -11,8 +11,18 @@ import { useCallback, useEffect, useRef, useState } from 'react'
  *   - user resolved, profile pending . 'loading-profile' (auth done; fetching profile)
  *   - user + profile both present .... 'loading-dashboard' (about to reveal the app)
  *   - a profile read failed .......... 'error'
- *   - browser offline ................ 'offline'  (wins over the above)
- *   - still working past the window .. 'timeout'
+ *   - still working past the window .. 'timeout', or 'offline' if the browser
+ *                                      reports itself offline by then
+ *
+ * Offline is NOT terminal on its own (2026-12-20). A signed-in device that
+ * reloads without a connection usually still has everything it needs saved:
+ * Firebase restores the session from IndexedDB and Firestore answers the
+ * profile from its local cache, so the page can open from saved work. Showing
+ * the "You are offline" card the instant `navigator.onLine` was false blocked
+ * that page for no reason (the operator's report: the card sat over a page
+ * that opened fine a moment later). Offline now only shortens the window, to
+ * `offlineTimeoutMs`, and the card appears when that runs out with nothing
+ * loaded, which means nothing is saved on this device to open.
  *
  * The window depends on the stage. Restoring the session ('restoring-auth') is
  * Firebase re-verifying the stored session over the network, App Check token
@@ -36,6 +46,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
  * @param {Function} p.retry         async () => void — re-runs restoration. In-flight-guarded here.
  * @param {number}  [p.timeoutMs=10000]     Recovery-card window for the profile/dashboard stages.
  * @param {number}  [p.authTimeoutMs=20000] Recovery-card window while the session itself is restoring.
+ * @param {number}  [p.offlineTimeoutMs=5000] Recovery-card window while the browser reports offline.
  * @param {number}  [p.slowAfterMs=6000]    When `slow` turns on (a still-working note, no buttons).
  * @param {string?} [p.forcedStage]  Override the derived working-stage (e.g. 'loading-dashboard').
  */
@@ -46,6 +57,7 @@ export function useSessionRestoration({
   retry,
   timeoutMs = 10_000,
   authTimeoutMs = 20_000,
+  offlineTimeoutMs = 5_000,
   slowAfterMs = 6_000,
   forcedStage = null,
 }) {
@@ -71,20 +83,24 @@ export function useSessionRestoration({
   else if (currentUser) workingStage = 'loading-profile'
   else workingStage = 'restoring-auth'
   if (forcedStage) workingStage = forcedStage
-  const windowMs = workingStage === 'restoring-auth' ? authTimeoutMs : timeoutMs
+  const onlineWindowMs = workingStage === 'restoring-auth' ? authTimeoutMs : timeoutMs
+  // Offline: nothing over the network will arrive, so only saved data can
+  // open the page, and that answers quickly. Wait a short while for it.
+  const windowMs = isOffline ? Math.min(offlineTimeoutMs, onlineWindowMs) : onlineWindowMs
 
-  // Terminal precedence: offline > profile error > timeout > working stage.
+  // Terminal precedence: profile error > ran out of time (offline or timeout)
+  // > working stage. Offline alone keeps working, so saved data can open.
   let stage
-  if (isOffline) stage = 'offline'
-  else if (profileIssue) stage = 'error'
-  else if (timedOut) stage = 'timeout'
+  if (profileIssue) stage = 'error'
+  else if (timedOut) stage = isOffline ? 'offline' : 'timeout'
   else stage = workingStage
 
   // ── Timeout watchdog ──────────────────────────────────────────────────
   // Arm only while genuinely still working (not once we're already terminal),
   // and re-arm whenever the working stage advances so real progress resets it.
+  // Going offline re-arms it with the shorter offline window.
   useEffect(() => {
-    if (isOffline || profileIssue) return undefined
+    if (profileIssue) return undefined
     setTimedOut(false)
     setSlow(false)
     const slowTimer = setTimeout(() => {

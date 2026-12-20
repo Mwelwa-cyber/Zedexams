@@ -12,46 +12,45 @@ describe('SessionRestorationScreen', () => {
     expect(region).toHaveAttribute('aria-busy', 'true')
   })
 
-  it('shows the loading-profile copy once auth has resolved', () => {
-    render(<SessionRestorationScreen stage="loading-profile" />)
-    expect(screen.getByText('Loading your teaching profile…')).toBeInTheDocument()
-    expect(screen.getByText('Fetching your teaching information.')).toBeInTheDocument()
+  // The operator's pick (2026-12-20): one calm "Welcome back" for every
+  // working stage, replacing step-by-step messages that changed under the
+  // reader. Which internal step is running means nothing to them.
+  it('says the same calm "Welcome back" through every working stage', () => {
+    for (const stage of ['restoring-auth', 'loading-profile', 'loading-dashboard']) {
+      const { unmount } = render(<SessionRestorationScreen stage={stage} />)
+      expect(screen.getByText('Welcome back')).toBeInTheDocument()
+      expect(screen.getByText('Getting your work ready.')).toBeInTheDocument()
+      unmount()
+    }
   })
 
-  it('shows the dashboard-preparation copy', () => {
-    render(<SessionRestorationScreen stage="loading-dashboard" />)
-    expect(screen.getByText('Preparing your dashboard…')).toBeInTheDocument()
-    expect(screen.getByText('Preparing your teacher workspace.')).toBeInTheDocument()
-  })
-
-  it('shows the completion copy and applies the leaving fade class', () => {
+  it('applies the leaving fade class on completion', () => {
     const { container } = render(<SessionRestorationScreen stage="complete" leaving />)
-    expect(screen.getByText('Your dashboard is ready.')).toBeInTheDocument()
+    expect(screen.getByText('Welcome back')).toBeInTheDocument()
     expect(container.querySelector('.zsr--leaving')).toBeInTheDocument()
   })
 
-  it('renders the trust row with a shield icon', () => {
-    const { container } = render(<SessionRestorationScreen stage="restoring-auth" />)
-    expect(screen.getByText(/Secure/)).toBeInTheDocument()
-    // Shield icon is the first svg inside the trust row.
-    expect(container.querySelector('.zsr__trust svg')).toBeInTheDocument()
+  it('has nothing that spins: no ring, no glow, no trust row, no dashboard behind it', () => {
+    const { container } = render(<SessionRestorationScreen stage="loading-profile" />)
+    for (const gone of ['.zsr__loader', '.zsr__ring', '.zsr__glow', '.zsr__badge', '.zsr__trust', '.zsr__skeleton', '.zsr__btn-spinner']) {
+      expect(container.querySelector(gone)).toBeNull()
+    }
+    expect(screen.queryByText(/Secure/)).toBeNull()
   })
 
-  it('never displays a fake percentage — the progress bar is indeterminate', () => {
+  it('shows the real logo with an accessible name', () => {
+    render(<SessionRestorationScreen stage="restoring-auth" />)
+    expect(screen.getByRole('img', { name: 'ZedExams' })).toBeInTheDocument()
+  })
+
+  it('never displays a fake percentage — the filling line is decorative', () => {
     const { container } = render(<SessionRestorationScreen stage="loading-profile" />)
     expect(container.textContent).not.toMatch(/\d+\s*%/)
     // No determinate progressbar semantics leak through.
     expect(container.querySelector('[aria-valuenow]')).toBeNull()
-    expect(container.querySelector('.zsr__bar')).toBeInTheDocument()
-  })
-
-  it('keeps the loader ring decorative (aria-hidden) so only the status text is announced', () => {
-    const { container } = render(<SessionRestorationScreen stage="restoring-auth" />)
-    // aria-hidden on the ring wrapper hides all its decorative descendants
-    // (glow, arcs, badge) from assistive tech — the status text carries meaning.
-    const loader = container.querySelector('.zsr__loader')
-    expect(loader).toHaveAttribute('aria-hidden', 'true')
-    expect(container.querySelector('.zsr__badge')).toHaveAttribute('alt', '')
+    const line = container.querySelector('.zsr__line')
+    expect(line).toBeInTheDocument()
+    expect(line).toHaveAttribute('aria-hidden', 'true')
   })
 
   it('says calmly that it is still working when a working stage runs long, with no buttons', () => {
@@ -63,7 +62,7 @@ describe('SessionRestorationScreen', () => {
     expect(screen.queryByRole('alert')).toBeNull()
   })
 
-  it('ignores slow on a terminal stage — the recovery card speaks there', () => {
+  it('ignores slow on a terminal stage — the recovery message speaks there', () => {
     render(<SessionRestorationScreen stage="timeout" slow onRetry={() => {}} onReturnToSignIn={() => {}} />)
     expect(screen.queryByText(SLOW_SUBTITLE)).toBeNull()
     expect(screen.getByRole('button', { name: /try again/i })).toBeInTheDocument()
@@ -72,7 +71,9 @@ describe('SessionRestorationScreen', () => {
   it('surfaces the offline recovery card and uses an alert region', () => {
     render(<SessionRestorationScreen stage="offline" onRetry={() => {}} onReturnToSignIn={() => {}} />)
     expect(screen.getByRole('alert')).toBeInTheDocument()
-    expect(screen.getAllByText('You appear to be offline').length).toBeGreaterThan(0)
+    expect(screen.getByText('You are offline')).toBeInTheDocument()
+    // It only shows once nothing saved could open the page, so it says that.
+    expect(screen.getByText(/Nothing is saved on this device yet/)).toBeInTheDocument()
     expect(screen.getByRole('button', { name: /try again/i })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: /return to sign in/i })).toBeInTheDocument()
   })
@@ -112,13 +113,9 @@ describe('SessionRestorationScreen', () => {
     expect(screen.getByRole('button', { name: /return to sign in/i })).toBeDisabled()
   })
 
-  it('does not render the dashboard skeleton during the unknown-auth stage', () => {
-    const { container, rerender } = render(
-      <SessionRestorationScreen stage="restoring-auth" showDashboardSkeleton />,
-    )
-    // Guard: never expose an authenticated layout to a still-unknown visitor.
-    expect(container.querySelector('.zsr__skeleton')).toBeNull()
-    rerender(<SessionRestorationScreen stage="loading-profile" showDashboardSkeleton />)
-    expect(container.querySelector('.zsr__skeleton')).toBeInTheDocument()
+  it('swaps the filling line for the recovery actions on a terminal stage', () => {
+    const { container } = render(<SessionRestorationScreen stage="timeout" onRetry={() => {}} onReturnToSignIn={() => {}} />)
+    expect(container.querySelector('.zsr__line')).toBeNull()
+    expect(screen.getByRole('group', { name: /session recovery options/i })).toBeInTheDocument()
   })
 })

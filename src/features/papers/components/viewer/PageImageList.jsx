@@ -11,6 +11,7 @@ import usePinchZoom from '../../../../shared/hooks/usePinchZoom'
 import { stepZoom, FIT_ZOOM, MAX_ZOOM, MIN_ZOOM } from '../../../../shared/utils/pinchZoomCore'
 import ZoomControl from '../../../../shared/components/ZoomControl'
 import { ImageZoomOverlay } from './lazyOverlays'
+import PaperOutline from './PaperOutline'
 
 /**
  * Vertical stack of past-paper page images. Each image uses onLoad /
@@ -156,9 +157,7 @@ function PageImageList({ pages, totalPages, loading, loadedPages, failedPages, r
 
   if (loading) {
     return (
-      <div className="theme-card border theme-border rounded-radius-md h-[60vh] flex items-center justify-center theme-text-muted text-sm">
-        Loading paper…
-      </div>
+      <PaperOutline height="60vh" />
     )
   }
 

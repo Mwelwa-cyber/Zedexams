@@ -1,7 +1,8 @@
 /**
  * PROMPT 10b system states — the shell's connectivity chrome and the
  * layout's error boundary. What needs a DOM here is the promises:
- * the offline badge appears only when the browser is actually offline,
+ * the shell adds no offline line of its own (the app's one offline pill
+ * speaks for every page, operator's pick 2026-12-20),
  * the "Back online" toast fires only on a real offline→online
  * transition (being online is not news), and a page that crashes shows
  * the prototype's error card INSIDE the chrome — navigation still
@@ -55,13 +56,14 @@ function mountShell() {
 }
 
 describe('LearnerShell connectivity states', () => {
-  it('shows the offline badge only while actually offline', () => {
+  // There used to be a second "You’re offline — showing saved data" line here,
+  // on top of the app-wide bar and the corner pill: three notices at once. The
+  // app's corner pill (OfflineIndicator) is now the only one.
+  it('adds no offline line of its own while offline', () => {
     mountShell()
-    expect(screen.queryByText(/You’re offline/)).toBeNull()
     act(() => goOffline())
-    expect(screen.getByText(/You’re offline/)).toBeInTheDocument()
+    expect(screen.queryByText(/offline/i)).toBeNull()
     act(() => goOnline())
-    expect(screen.queryByText(/You’re offline/)).toBeNull()
   })
 
   it('toasts "Back online" only after a real offline→online transition', () => {
