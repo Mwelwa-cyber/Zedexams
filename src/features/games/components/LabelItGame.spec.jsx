@@ -6,6 +6,7 @@
  * The diagrams here are small fixtures so the names on screen are known; the
  * real diagrams are checked by scripts/test-label-it.mjs.
  */
+import { readFileSync } from 'node:fs'
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { render, screen, fireEvent, waitFor, within } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
@@ -202,6 +203,71 @@ describe('LabelItGame', () => {
     expect(screen.getByText('Map of Zambia done!')).toBeInTheDocument()
     await waitFor(() => expect(saveScore).toHaveBeenCalledTimes(1))
     expect(saveScore.mock.calls[0][0]).toMatchObject({ score: 40, correct: 4, wrong: 1 })
+  })
+})
+
+/*
+ * A BIGGER PICTURE ON A PHONE (the 2026-12-20 size check). On a 360px phone
+ * the flower's boxes are about 17px tall with 9px names: readable, and hard
+ * for a finger. Where a box sits is fixed by the lines drawn on the picture,
+ * so the picture is what grows: a button draws it at 170% and it slides
+ * sideways. Off until asked for, and phones only.
+ */
+describe('LabelItGame bigger picture', () => {
+  const openPlant = () => {
+    renderGame()
+    fireEvent.click(screen.getByText('A plant').closest('button'))
+  }
+  const frame = () => document.querySelector('.lhx-li-zoom')
+
+  it('starts on the whole picture, with a button to make it bigger', () => {
+    openPlant()
+    expect(frame().classList.contains('is-in')).toBe(false)
+    // The picture and every box are inside the frame that will slide.
+    expect(frame().querySelector('.lhx-li-fig')).toBeTruthy()
+    expect(frame().querySelectorAll('[data-slot]')).toHaveLength(PLANT.items.length)
+    const button = screen.getByRole('button', { name: 'Make the picture bigger' })
+    expect(button).toHaveAttribute('aria-pressed', 'false')
+    expect(screen.queryByText(/Slide the picture sideways/)).toBeNull()
+  })
+
+  it('makes it bigger, says how to see the rest, and goes back', () => {
+    openPlant()
+    fireEvent.click(screen.getByRole('button', { name: 'Make the picture bigger' }))
+    expect(frame().classList.contains('is-in')).toBe(true)
+    expect(screen.getByText('Slide the picture sideways to see the rest of it.')).toBeInTheDocument()
+    const back = screen.getByRole('button', { name: 'See the whole picture' })
+    expect(back).toHaveAttribute('aria-pressed', 'true')
+    fireEvent.click(back)
+    expect(frame().classList.contains('is-in')).toBe(false)
+    expect(screen.getByRole('button', { name: 'Make the picture bigger' })).toBeInTheDocument()
+  })
+
+  it('keeps every name where it was placed, and still places, while bigger', () => {
+    openPlant()
+    place('Leaf', 'leaf')
+    fireEvent.click(screen.getByRole('button', { name: 'Make the picture bigger' }))
+    expect(boxFor('leaf')).toHaveTextContent('Leaf')
+    place('Root', 'root')
+    expect(boxFor('root')).toHaveTextContent('Root')
+    fireEvent.click(screen.getByRole('button', { name: 'See the whole picture' }))
+    expect(boxFor('leaf')).toHaveTextContent('Leaf')
+    expect(boxFor('root')).toHaveTextContent('Root')
+  })
+
+  it('is a phone-only control: hidden, and the zoom with it, on a wide screen', () => {
+    const css = readFileSync('src/features/games/gamesProto.css', 'utf8')
+    expect(css).toContain('.lhx-li-zoom-btn, .lhx-li-zoom-hint { display: none; }')
+    const phone = /@media \(max-width: 599px\) \{\n {2}\.lhx-li-zoom\.is-in \{[\s\S]*?\n\}\n/.exec(css)?.[0] || ''
+    expect(phone).toMatch(/\.lhx-li-zoom\.is-in \{[^}]*overflow-x: auto;/)
+    expect(phone).toMatch(/\.lhx-li-zoom\.is-in > \.lhx-li-fig \{ width: 170%; max-width: none; margin-top: 0; \}/)
+    expect(phone).toMatch(/\.lhx-li-zoom-btn \{[^}]*display: flex;[^}]*min-height: 44px;/)
+    // Nothing about the zoom applies outside that query: a phone turned on
+    // its side past 600px loses the button, so it must lose the zoom too.
+    const outside = css.replace(phone, '')
+    expect(outside).not.toMatch(/\.lhx-li-zoom\.is-in/)
+    // The boxes grow because they are sized from the picture's own width.
+    expect(css).toMatch(/\.lhx-li-fig \{[^}]*container-type: inline-size;/)
   })
 })
 

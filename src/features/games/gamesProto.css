@@ -1673,6 +1673,38 @@
 .lhx-li-fig > img { display: block; width: 100%; height: auto; user-select: none; -webkit-user-drag: none; }
 .lhx-li-fig.is-map { padding: 0; }
 .lhx-li-fig.is-small { max-width: 420px; margin-left: auto; margin-right: auto; }
+
+/* A BIGGER PICTURE ON A PHONE. On a 360px phone a busy picture's boxes are
+ * about 17px tall with 9px names. slotLayout already gives each box all the
+ * room it has: where a box sits is fixed by the lines drawn on the picture,
+ * so the only way to a bigger box is a bigger picture. "Make the picture
+ * bigger" draws it at 170% and lets it slide sideways inside this frame.
+ * The boxes and their names are sized from the picture's own width (the
+ * box in % and the text in cqi), so they grow with it and nothing in
+ * slotLayout changes.
+ *
+ * Everything is inside the media query on purpose: a phone turned on its
+ * side past 600px loses the button, so it must lose the zoom with it. */
+.lhx-li-zoom-btn, .lhx-li-zoom-hint { display: none; }
+@media (max-width: 599px) {
+  .lhx-li-zoom.is-in {
+    overflow-x: auto; -webkit-overflow-scrolling: touch; overscroll-behavior-x: contain;
+    margin-top: 14px; border-radius: 18px;
+  }
+  .lhx-li-zoom.is-in > .lhx-li-fig { width: 170%; max-width: none; margin-top: 0; }
+  .lhx-li-zoom-btn {
+    display: flex; align-items: center; justify-content: center;
+    min-height: 44px; margin: 10px auto 0; padding: 8px 18px;
+    border: 2px solid var(--lhx-line); border-radius: 999px;
+    background: var(--lhx-card); color: var(--lhx-indigo-text);
+    font-weight: 900; font-size: 14px;
+  }
+  .lhx-li-zoom-btn:active { transform: scale(0.97); }
+  .lhx-li-zoom-hint {
+    display: block; margin: 8px 0 0; text-align: center;
+    font-weight: 800; font-size: 13px; color: var(--lhx-muted);
+  }
+}
 .lhx-li-map { display: block; width: 100%; height: auto; }
 .lhx-li-land { fill: #f3e6c4; stroke: #a8916a; stroke-width: 0.35; stroke-linejoin: round; }
 .lhx-li-land-b { fill: #ead9ae; }

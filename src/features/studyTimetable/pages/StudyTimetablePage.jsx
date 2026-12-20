@@ -11,10 +11,18 @@
  *
  * Saved to `studyTimetables/{uid}` (owner-only; lib/studyTimetableService.js).
  *
- * WHAT THE MOCKUP HAS AND THIS DOES NOT: reminders and the ringtone, and the
- * break-length setting. Reminders would need notifications sent to the
- * learner's phone, which is a separate decision; the break is the mockup's
- * default 15 minutes.
+ * Reminders (2026-12): while a ZedExams page is open, a slot is announced at
+ * its start time with a short sound and a card (components/SlotReminders,
+ * mounted once in App.jsx), and, if the learner turns it on and the browser
+ * allows it, a browser notification. The switches live on this page and are
+ * saved on the device (lib/reminderPrefs). Nothing reminds the learner while
+ * ZedExams is closed: that would need phone notifications sent by the server.
+ *
+ * The add/edit form opens inside the card of the day that was tapped, the
+ * time picker jumps by hour and quarter, and the page opens on today's card.
+ *
+ * WHAT THE MOCKUP HAS AND THIS DOES NOT: the ringtone choice and the
+ * break-length setting; the break is the mockup's default 15 minutes.
  */
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
@@ -30,18 +38,46 @@ import {
   BUSY_KINDS, DAY_LONG, DAY_SHORT, DAY_TWO, LENGTHS, MAX_BUSY, MAX_SLOTS,
   busyName, clashesFor, clashText, dayRows, daysLabel, formatTime, newId,
   weekRangeLabel, withBusy, withSlot, withoutBusy, withoutSlot,
+  hourChoices, minuteChoices, withHour,
 } from '../lib/studyTimetableCore'
 import { loadStudyTimetable, saveStudyTimetable } from '../lib/studyTimetableService'
+import { readReminderPrefs, writeReminderPrefs } from '../lib/reminderPrefs'
+import { isNativePlatform } from '../../../utils/runtime.js'
 
 const STEP = 15
 const EARLIEST = 5 * 60
 const LATEST = 22 * 60 + 45
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
 
+/**
+ * A 24-hour time picker: an hour and a quarter chosen directly, with − and +
+ * for one 15-minute step either way.
+ */
 function TimeStepper({ label, value, onChange, min = EARLIEST, max = LATEST }) {
+  const hour = Math.floor(value / 60)
+  const minute = value % 60
   return (
     <div className="zs-tt-step" role="group" aria-label={label}>
       <button type="button" aria-label={`${label} earlier`} disabled={value <= min} onClick={() => onChange(Math.max(min, value - STEP))}>−</button>
+      <span className="zs-tt-step-pick">
+        <select
+          className="zs-tt-step-sel"
+          aria-label={`${label} hour`}
+          value={hour}
+          onChange={(e) => onChange(withHour(value, Number(e.target.value), min, max))}
+        >
+          {hourChoices(min, max).map((h) => <option key={h} value={h}>{String(h).padStart(2, '0')}</option>)}
+        </select>
+        <span className="zs-tt-step-colon" aria-hidden="true">:</span>
+        <select
+          className="zs-tt-step-sel"
+          aria-label={`${label} minutes`}
+          value={minute}
+          onChange={(e) => onChange(hour * 60 + Number(e.target.value))}
+        >
+          {minuteChoices(hour, min, max).map((m) => <option key={m} value={m}>{String(m).padStart(2, '0')}</option>)}
+        </select>
+      </span>
       <span className="zs-tt-step-v" aria-live="polite">{formatTime(value)}</span>
       <button type="button" aria-label={`${label} later`} disabled={value >= max} onClick={() => onChange(Math.min(max, value + STEP))}>+</button>
     </div>
@@ -76,10 +112,15 @@ function SlotEditor({ draft, isNew, subjects, grade, timetable, onSave, onDelete
   const clash = clashText(clashesFor(slot, timetable, { ignoreId: slot.id }))
   const ready = slot.subject && slot.days.length > 0
   const ref = useRef(null)
-  useEffect(() => { ref.current?.focus() }, [])
+  useEffect(() => {
+    // The form opens inside the day that was tapped: move focus into it and
+    // bring it into view there.
+    ref.current?.focus({ preventScroll: true })
+    ref.current?.closest('.zs-tt-editor')?.scrollIntoView?.({ block: 'nearest', behavior: 'smooth' })
+  }, [])
 
   return (
-    <section className="zs-tt-card zs-tt-editor" aria-labelledby="zs-tt-edit-title">
+    <section className="zs-tt-editor" aria-labelledby="zs-tt-edit-title">
       <h2 id="zs-tt-edit-title" className="zs-tt-title" tabIndex={-1} ref={ref}>
         {isNew ? 'Add study slot' : 'Edit study slot'}
       </h2>
@@ -204,6 +245,66 @@ function BusyCard({ timetable, onAdd, onRemove }) {
   )
 }
 
+function RemindersCard() {
+  const [prefs, setPrefs] = useState(() => readReminderPrefs())
+  const [note, setNote] = useState('')
+  const native = isNativePlatform()
+  const canNotify = !native && typeof window !== 'undefined' && 'Notification' in window
+
+  const save = (next) => setPrefs(writeReminderPrefs(next))
+
+  const toggleNotify = async () => {
+    setNote('')
+    if (prefs.notify) { save({ ...prefs, notify: false }); return }
+    if (!canNotify) { setNote('This browser can’t show notifications.'); return }
+    let permission = window.Notification.permission
+    if (permission === 'default') {
+      try { permission = await window.Notification.requestPermission() } catch { permission = 'denied' }
+    }
+    if (permission === 'granted') save({ ...prefs, on: true, notify: true })
+    else setNote('Notifications are blocked for ZedExams in this browser’s settings.')
+  }
+
+  return (
+    <section className="zs-tt-card" aria-labelledby="zs-tt-rem-title">
+      <div className="zs-tt-rem-head">
+        <h2 id="zs-tt-rem-title" className="zs-tt-title">Reminders</h2>
+        <button
+          type="button"
+          role="switch"
+          aria-checked={prefs.on}
+          aria-label="Reminders"
+          className="zs-tt-switch"
+          onClick={() => save({ ...prefs, on: !prefs.on })}
+        >
+          <span className="zs-tt-switch-word">{prefs.on ? 'On' : 'Off'}</span>
+          <span className="zs-tt-switch-track" aria-hidden="true"><i /></span>
+        </button>
+      </div>
+      <p className="zs-tt-cap">
+        When a study slot starts, ZedExams plays a short sound and shows a reminder, while it is open on this device. It can’t remind you when it is closed.
+      </p>
+      {prefs.on && canNotify && (
+        <div className="zs-tt-rem-row">
+          <span className="zs-tt-rem-label">Also as a browser notification, when ZedExams is in the background</span>
+          <button
+            type="button"
+            role="switch"
+            aria-checked={prefs.notify}
+            aria-label="Browser notifications"
+            className="zs-tt-switch"
+            onClick={toggleNotify}
+          >
+            <span className="zs-tt-switch-word">{prefs.notify ? 'On' : 'Off'}</span>
+            <span className="zs-tt-switch-track" aria-hidden="true"><i /></span>
+          </button>
+        </div>
+      )}
+      {note && <p className="zs-tt-clash" role="status">{note}</p>}
+    </section>
+  )
+}
+
 export default function StudyTimetablePage() {
   const goUp = useGoUp('/dashboard')
   const { currentUser, userProfile } = useAuth()
@@ -216,7 +317,7 @@ export default function StudyTimetablePage() {
   const [loading, setLoading] = useState(true)
   const [loadError, setLoadError] = useState(null)
   const [saveState, setSaveState] = useState(null) // null | 'saving' | 'saved' | 'error'
-  const [editing, setEditing] = useState(null) // { draft, isNew }
+  const [editing, setEditing] = useState(null) // { draft, isNew, day }
 
   useEffect(() => {
     let live = true
@@ -246,8 +347,32 @@ export default function StudyTimetablePage() {
 
   const addSlot = (day) => setEditing({
     isNew: true,
+    day,
     draft: { id: newId('s'), subject: subjects[0]?.id || '', topic: '', start: 16 * 60, len: 45, days: [day] },
   })
+
+  // Open on today's card, once, after the timetable has loaded. Scrolling
+  // only: focus stays where it was, so a screen reader is not moved.
+  const openedOnToday = useRef(false)
+  useEffect(() => {
+    if (loading || loadError || openedOnToday.current) return
+    openedOnToday.current = true
+    if (todayIndex > 0) dayRefs.current[todayIndex]?.scrollIntoView?.({ block: 'start' })
+  }, [loading, loadError, todayIndex])
+
+  const renderEditor = () => (
+    <SlotEditor
+      key={editing.draft.id}
+      draft={editing.draft}
+      isNew={editing.isNew}
+      subjects={subjects}
+      grade={grade}
+      timetable={timetable}
+      onCancel={() => setEditing(null)}
+      onSave={(slot) => { persist(withSlot(timetable, slot)); setEditing(null) }}
+      onDelete={(id) => { persist(withoutSlot(timetable, id)); setEditing(null) }}
+    />
+  )
 
   return (
     <div className="zs-tt">
@@ -272,20 +397,6 @@ export default function StudyTimetablePage() {
         <div className="zs-tt-card"><p className="zs-tt-cap">Loading your timetable…</p></div>
       ) : (
         <>
-          {editing && (
-            <SlotEditor
-              key={editing.draft.id}
-              draft={editing.draft}
-              isNew={editing.isNew}
-              subjects={subjects}
-              grade={grade}
-              timetable={timetable}
-              onCancel={() => setEditing(null)}
-              onSave={(slot) => { persist(withSlot(timetable, slot)); setEditing(null) }}
-              onDelete={(id) => { persist(withoutSlot(timetable, id)); setEditing(null) }}
-            />
-          )}
-
           <nav className="zs-tt-strip" aria-label="Days this week">
             {dayKeys.map((key, i) => (
               <button
@@ -356,7 +467,7 @@ export default function StudyTimetablePage() {
                             type="button"
                             className="zs-tt-edit"
                             aria-label={`Edit ${r.slot.topic || subjectLabel(r.slot.subject)}, ${DAY_LONG[i]} ${formatTime(r.start)}`}
-                            onClick={() => setEditing({ isNew: false, draft: r.slot })}
+                            onClick={() => setEditing({ isNew: false, day: i, draft: r.slot })}
                           >
                             Edit
                           </button>
@@ -365,14 +476,16 @@ export default function StudyTimetablePage() {
                     ))}
                   </ul>
                 )}
-                <button
-                  type="button"
-                  className="zs-tt-add"
-                  disabled={timetable.slots.length >= MAX_SLOTS || subjects.length === 0}
-                  onClick={() => addSlot(i)}
-                >
-                  + Add slot
-                </button>
+                {editing && editing.day === i ? renderEditor() : (
+                  <button
+                    type="button"
+                    className="zs-tt-add"
+                    disabled={timetable.slots.length >= MAX_SLOTS || subjects.length === 0}
+                    onClick={() => addSlot(i)}
+                  >
+                    + Add slot
+                  </button>
+                )}
               </section>
             )
           })}
@@ -382,6 +495,8 @@ export default function StudyTimetablePage() {
             onAdd={(b) => persist(withBusy(timetable, b))}
             onRemove={(id) => persist(withoutBusy(timetable, id))}
           />
+
+          <RemindersCard />
         </>
       )}
     </div>

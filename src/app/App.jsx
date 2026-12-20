@@ -204,6 +204,7 @@ const PlanEndingPopup = lazy(() => import('../features/subscription/components/P
 const GraceRibbon = lazy(() => import('../features/subscription/components/GraceRibbon'))
 const SurveyPrompt = lazy(() => import('../components/ui/SurveyPrompt'))
 const NotesSeedAutoSync = lazy(() => import('../features/notes/components/NotesSeedAutoSync'))
+const SlotReminders = lazy(() => import('../features/studyTimetable/components/SlotReminders'))
 const StudioFeedbackPrompt = lazy(() => import('../features/studioFeedback/components/StudioFeedbackPrompt'))
 const NotFound = lazy(() => import('../components/ui/NotFound'))
 const Marketing = lazy(() => import('../features/marketing/pages/Marketing'))
@@ -631,6 +632,10 @@ export default function App() {
           deployed notes bundle, the same import as Admin › Notes › "Import
           Grade-7 set", whenever the bundle changed (headless; admins only). */}
       <Suspense fallback={null}><NotesSeedAutoSync /></Suspense>
+      {/* Announces a My timetable study slot when it starts: a short sound
+          and a card, plus a browser notification if the learner turned that
+          on. Only while ZedExams is open; learners only. */}
+      <Suspense fallback={null}><SlotReminders /></Suspense>
       {/* In-app survey pop-up for learners/teachers: after 3+ minutes of use,
           at most twice per survey, never over a quiz/exam/game (no-op for
           admins and signed-out visitors). Surveys are written in Admin ›
