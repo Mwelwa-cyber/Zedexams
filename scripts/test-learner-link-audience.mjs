@@ -106,7 +106,6 @@ const GATED = new Map([
   ['src/app/App.jsx', { needs: null, why: 'the route table itself — <Route>/<Navigate> declarations, not navigation' }],
   ['src/app/guards/LearnerSetupGate.jsx', { needs: null, why: 'runs INSIDE LearnerOnlyRoute; /setup is the wizard it redirects to' }],
   ['src/shared/components/ComingSoon.jsx', { needs: null, why: 'rendered only by LessonLibrary and QuizList, both LearnerOnlyRoute pages' }],
-  ['src/components/layout/Navbar.jsx', { needs: 'canOpenLearnerRoutes', why: 'the /search link is gated (!isAdmin && !isTeacher); the menu and tab bar are covered by test:navbar-audience' }],
   ['src/features/papers/pages/PastPapersHub.jsx', { needs: 'canOpenLearnerRoutes', why: 'public hub: the exam-timetable link renders only for an account that can open /timetable' }],
 ])
 

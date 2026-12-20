@@ -7,6 +7,7 @@ import {
   listAllGamesForAdmin,
   listGameTombstonesForAdmin,
   setGameActive,
+  updateGameFromSeed,
 } from '../services/gamesService'
 import {
   STATUS,
@@ -14,14 +15,17 @@ import {
   STATUS_LABEL,
   buildRows,
   deleteConfirmCopy,
+  describeChanges,
   describeSummary,
   filterRows,
   isRestorableRow,
+  isUpdatableRow,
   needsTypedConfirmation,
   partitionSelection,
   selectMissingIds,
   summariseResults,
   typedConfirmationAccepted,
+  updateConfirmCopy,
   TYPE_TO_CONFIRM_WORD,
 } from '../lib/gamesSeedAdminCore'
 import SeoHelmet from '../../../shared/components/SeoHelmet'
@@ -36,6 +40,12 @@ import ConfirmDialog from '../../../shared/components/ConfirmDialog'
  * offers the four actions that move a game between those states:
  *
  *     [ Select missing ] [ Clear selection ] [ Import selected ] [ Delete selected ]
+ *
+ * A live game also has **Update from the app's copy** in its row menu, shown
+ * only when its record is behind the bundled copy (the row reads "Update
+ * ready"). It writes just the fields that differ, never the on/off switch,
+ * and deletes nothing: the way to deliver a wording fix made in the seed
+ * without deleting the game and restoring it.
  *
  * ── The two actions that must never be confused ─────────────────────────
  *
@@ -95,6 +105,7 @@ export default function GamesSeedAdmin() {
   const [busy, setBusy] = useState(null)           // 'import' | 'delete' | `row:${id}` | null
   const [result, setResult] = useState(null)       // { kind, rows, summary }
   const [confirm, setConfirm] = useState(null)     // { rows } for a pending deletion
+  const [updating, setUpdating] = useState(null)   // the row of a pending update from the app's copy
   const [typed, setTyped] = useState('')
 
   const [statusFilter, setStatusFilter] = useState('all')
@@ -316,6 +327,32 @@ export default function GamesSeedAdmin() {
     }
   }
 
+  /* ── update from the app's copy ────────────────────────────────── */
+
+  /**
+   * Bring ONE live game up to date with the copy built into the app. Asked
+   * first, because it rewrites what learners see; the service then writes
+   * only the fields that differ and never the on/off switch.
+   */
+  function askUpdate(row) {
+    if (running || !isUpdatableRow(row)) return
+    setUpdating(row)
+  }
+
+  async function runUpdate() {
+    const row = updating
+    if (!row) return
+    setBusy('update')
+    setResult(null)
+    const r = await updateGameFromSeed(row.seed)
+    await refresh()
+    setUpdating(null)
+    setBusy(null)
+    setResult({ kind: 'update', rows: [{ ...r, title: row.title }], summary: summariseResults([r]) })
+  }
+
+  const updateCopy = updating ? updateConfirmCopy(updating) : null
+
   const copy = confirm ? deleteConfirmCopy(confirm.rows) : null
   const mustType = !!confirm && needsTypedConfirmation(confirm.rows.length)
   const canConfirm = !mustType || typedConfirmationAccepted(typed)
@@ -521,6 +558,17 @@ export default function GamesSeedAdmin() {
                   G{row.grade} · {row.subject} · {row.type}
                   {!row.inSeed && <span className="ml-2 text-slate-500">· not in seed</span>}
                 </span>
+                {isUpdatableRow(row) && (
+                  // The live record is behind the copy built into the app.
+                  // Said on the row so an admin can see which games it is
+                  // without opening every menu.
+                  <span
+                    title={`The app's copy has a newer ${describeChanges(row.changes)}`}
+                    className="rounded-full px-2 py-0.5 text-[11px] font-bold bg-indigo-100 text-indigo-800 whitespace-nowrap"
+                  >
+                    Update ready
+                  </span>
+                )}
                 <span
                   title={STATUS_HINT[row.status]}
                   className={`ml-auto rounded-full px-2 py-0.5 text-[11px] font-bold ${STATUS_PILL[row.status]}`}
@@ -546,6 +594,11 @@ export default function GamesSeedAdmin() {
                       label: 'Activate',
                       hint: 'Show it to learners again',
                       onSelect: () => toggleActive(row),
+                    },
+                    isUpdatableRow(row) && {
+                      label: 'Update from the app’s copy',
+                      hint: `Replaces the ${describeChanges(row.changes)}. Nothing is deleted`,
+                      onSelect: () => askUpdate(row),
                     },
                     row.status === STATUS.NOT_IMPORTED && row.inSeed && {
                       label: 'Import this game',
@@ -578,7 +631,7 @@ export default function GamesSeedAdmin() {
         <div className="theme-card border theme-border rounded-2xl overflow-hidden" data-testid="bulk-result">
           <div className="px-5 py-3 border-b theme-border flex items-center justify-between flex-wrap gap-2">
             <p className="font-black">
-              {result.kind === 'delete' ? 'Deletion complete' : 'Import complete'}
+              {result.kind === 'delete' ? 'Deletion complete' : result.kind === 'update' ? 'Update complete' : 'Import complete'}
             </p>
             <p className="text-sm theme-text-muted flex gap-4">
               {describeSummary(result.kind, result.summary).map((line, i) => (
@@ -614,6 +667,23 @@ export default function GamesSeedAdmin() {
           )}
         </div>
       )}
+
+      <ConfirmDialog
+        open={!!updating}
+        title={updateCopy?.title || ''}
+        confirmLabel={busy === 'update' ? 'Updating…' : 'Update the game'}
+        cancelLabel="Cancel"
+        variant="primary"
+        loading={busy === 'update'}
+        onCancel={() => { if (busy !== 'update') setUpdating(null) }}
+        onConfirm={() => runUpdate()}
+        message={updateCopy && (
+          <div className="space-y-2">
+            <p>{updateCopy.body}</p>
+            <p className="text-xs">{updateCopy.note}</p>
+          </div>
+        )}
+      />
 
       <ConfirmDialog
         open={!!confirm}
