@@ -4,6 +4,7 @@ import {
   batchPayload, suggestionsByKey, groupResults, toggleGroup, groupTickState, savePlan, progressLine,
   CALL_GAP_MS, waitBeforeNext,
 } from './topicTaggingCore.js'
+import { toPlainText } from '../../../editor/richPlainText.js'
 
 let passed = 0
 const test = (name, fn) => { fn(); passed += 1 }
@@ -24,7 +25,8 @@ test('subjects, grades and papers count only papers with a quiz', () => {
   assert.equal(paperLabel({}), 'Undated')
 })
 
-const strip = (v) => String(v ?? '').replace(/<[^>]+>/g, '')
+// The page's own projection, so the test reads questions the way the page does.
+const strip = toPlainText
 
 test('question rows carry a stable key, a callable id and the current topic', () => {
   const rows = questionRows({ id: 'p1', quizId: 'qz1', year: 2019 }, [

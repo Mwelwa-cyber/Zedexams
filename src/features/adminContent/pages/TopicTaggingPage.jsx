@@ -17,7 +17,7 @@
  * Rules: lib/topicTaggingCore.js. Firebase: services/topicTaggingService.js.
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { getRichPlainText } from '../../../editor/richPlainText.js'
+import { toPlainText } from '../../../editor/richPlainText.js'
 import { SUBJECTS } from '../../../config/curriculum'
 import {
   subjectsFor, gradesFor, papersFor, paperLabel, questionRows, taggedCount, buildBatches,
@@ -100,7 +100,7 @@ export default function TopicTaggingPage({ services, callGapMs = CALL_GAP_MS } =
     if (!papers.length) return undefined
     let live = true
     setLoadingPapers(true)
-    Promise.all(papers.map(async (p) => [p.id, questionRows(p, await api.loadPaperQuestions(p.quizId), getRichPlainText)]))
+    Promise.all(papers.map(async (p) => [p.id, questionRows(p, await api.loadPaperQuestions(p.quizId), toPlainText)]))
       .then((pairs) => { if (live) setRowsByPaper(Object.fromEntries(pairs)) })
       .catch(() => { if (live) setError('The papers’ questions could not be read. Try choosing the subject again.') })
       .finally(() => { if (live) setLoadingPapers(false) })
