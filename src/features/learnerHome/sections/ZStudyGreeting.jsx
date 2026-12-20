@@ -67,7 +67,7 @@ export default function ZStudyGreeting({
               <span className="lhx-term-chip-caret" aria-hidden="true">›</span>
             </button>
           )}
-          <ExamCountdownCard timetables={timetables} />
+          <ExamCountdownCard timetables={timetables} grade={userProfile?.grade} />
         </div>
       </div>
 

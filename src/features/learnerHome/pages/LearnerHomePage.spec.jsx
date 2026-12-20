@@ -178,10 +178,12 @@ describe('LearnerHomePage', () => {
     const rows = [...plan.querySelectorAll('.zs-plan-row')]
     expect(rows).toHaveLength(3)
     expect(within(rows[0]).getByText('Done')).toBeInTheDocument()
-    expect(within(rows[0]).getByText('Read: The Human Body — Respiratory System')).toBeInTheDocument()
+    // Each row carries its suggested minutes; the card adds them up.
+    expect(within(rows[0]).getByText('Read: The Human Body — Respiratory System · 20 min')).toBeInTheDocument()
+    expect(within(rows[2]).getByText('One past-paper section · 25 min')).toBeInTheDocument()
     // The next row not done is the one a closed phone card shows.
     expect(rows[1].classList.contains('is-next')).toBe(true)
-    expect(within(plan).getByText('1 of 3 done')).toBeInTheDocument()
+    expect(within(plan).getByText('1 of 3 done · 65 min')).toBeInTheDocument()
     fireEvent.click(within(rows[1]).getByRole('button', { name: 'Start: Practise: Tenses' }))
     expect(screen.getByText('STUDY PLAN ROUTE')).toBeInTheDocument()
   })
@@ -496,10 +498,28 @@ describe('LearnerHomePage', () => {
     vi.useRealTimers()
   })
 
-  it('renders no countdown card without a published timetable', () => {
+  it('after the exams, with no new timetable, shows next year\'s date as an estimate', () => {
+    vi.useFakeTimers()
+    vi.setSystemTime(new Date(Date.parse('2026-12-17T08:00:00+02:00')))
     renderHome()
-    expect(document.querySelector('.zs-exam-chip')).toBeNull()
+    const chip = document.querySelector('.zs-exam-chip')
+    expect(chip).not.toBeNull()
+    expect(within(chip).getByText('Grade 7 exams in about 313 days')).toBeInTheDocument()
+    expect(within(chip).getByText('· estimate, 26 Oct 2027')).toBeInTheDocument()
+    expect(chip.getAttribute('aria-label')).toMatch(/an estimate/)
     expect(screen.queryByText('The examination timetable has not been published yet.')).toBeNull()
+    vi.useRealTimers()
+  })
+
+  it('renders no countdown chip for a grade with no known exam date', () => {
+    const saved = mockAuth.userProfile
+    mockAuth.userProfile = { ...saved, grade: '5' }
+    try {
+      renderHome()
+      expect(document.querySelector('.zs-exam-chip')).toBeNull()
+    } finally {
+      mockAuth.userProfile = saved
+    }
   })
 
   it('bottom navigation has the five tabs and no Profile', () => {

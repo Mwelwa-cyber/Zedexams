@@ -454,6 +454,20 @@ test('countdown: upcoming → in_progress → next → completed', () => {
   assert.equal(getExamCountdownState(sessions, 9000).phase, 'completed')
 })
 
+test('exam estimate: same day next year once the published exams are over', () => {
+  const start = '2026-10-26T08:00:00+02:00'
+  const mid = Date.parse('2026-12-17T08:00:00+02:00')
+  const est = core.estimateNextExam(start, mid)
+  assert.equal(est.date.toISOString(), '2027-10-26T06:00:00.000Z')
+  assert.equal(est.days, 313) // the mockup's own number, from 17 December
+  // Before the published start there is a real date: no estimate.
+  assert.equal(core.estimateNextExam(start, Date.parse('2026-09-01T00:00:00Z')), null)
+  // Two years on, it rolls forward again; nonsense gives nothing.
+  assert.equal(core.estimateNextExam(start, Date.parse('2027-11-01T00:00:00Z')).date.getUTCFullYear(), 2028)
+  assert.equal(core.estimateNextExam(null, mid), null)
+  assert.equal(core.estimateNextExam('not a date', mid), null)
+})
+
 test('countdown handles missing data gracefully', () => {
   assert.equal(getExamCountdownState([], 100).phase, 'none')
   assert.equal(getExamCountdownState(null, 100).phase, 'none')

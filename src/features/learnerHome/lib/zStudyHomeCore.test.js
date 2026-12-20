@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict'
 import {
   greetingFor, doneToday, studyDaysThisWeek, buildTodayPlan, planProgress, overallPercent,
+  planMinutes,
 } from './zStudyHomeCore.js'
 
 const at = (iso) => Date.parse(iso)
@@ -64,6 +65,10 @@ assert.equal(greetingFor(new Date('2026-12-18T23:30:00Z')), 'Good morning') // 0
   assert.equal(rich[1].detail, 'Practise: Tenses')
   assert.equal(rich[1].to, '/study-plan')
   assert.deepEqual(planProgress(rich), { done: 2, total: 3 })
+  // Suggested minutes: 20 to read, 20 to practise, 25 for a paper section.
+  assert.deepEqual(rich.map((r) => r.mins), [20, 20, 25])
+  assert.equal(planMinutes(rich), 65)
+  assert.equal(planMinutes([]), 0)
 
   // A lesson opens the lesson player; a quiz resume is not something to read.
   assert.equal(buildTodayPlan({ resume: { kind: 'lesson', id: 'l1', title: 'Cells' } })[0].to, '/lessons/l1')
