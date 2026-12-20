@@ -950,7 +950,7 @@ export default function App() {
               never linked from outside the app and carries no shareable
               content, so a 404 through the SPA fallback is honest. */}
           <Route path="/quiz/:quizId"      element={<ProtectedRoute><LearnerOnlyRoute><QuizRunner /></LearnerOnlyRoute></ProtectedRoute>} />
-          <Route path="/results/:resultId" element={<ProtectedRoute><LearnerOnlyRoute><Navbar /><QuizResults /></LearnerOnlyRoute></ProtectedRoute>} />
+          <Route path="/results/:resultId" element={<ProtectedRoute><LearnerOnlyRoute><QuizResults /></LearnerOnlyRoute></ProtectedRoute>} />
           {/* Learner search, hidden 2026-12-20 (owner's pick). Only the legacy
               Navbar linked here, and that bar is coming off the learner side,
               so the page was an old-look screen nothing new pointed at. The

@@ -75,7 +75,8 @@ const app = readFileSync(resolve(root, 'src/app/App.jsx'), 'utf8')
  * `LearnerLayout`, or brings its own chrome the way the note reader does.
  */
 const STILL_ON_LEGACY_CHROME = new Set([
-  '/results/:resultId',  // ditto, same quiz surface
+  // Empty since 2026-12-20: every learner route is off the legacy Navbar.
+  // Keep it empty — rule 1 below fails on any route that mounts it again.
 ])
 
 /* ── Resolve one hop: local route wrappers ───────────────────────────── */
@@ -220,5 +221,5 @@ assert.ok(
 console.log(
   `learner-chrome: ok — ${mountsNavbar.size} learner route(s) still on the legacy chrome`
   + ` (10 → 9 when /notes/:id came off, 9 → 5 when the four superseded`
-  + ` pages were retired, 5 → 4 when /quizzes/all moved into the shell, 4 → 3 when /search was hidden, 3 → 2 when /offline moved into the shell, 2 → 1 when the lesson player brought its own chrome), /notes/:id is clean.`,
+  + ` pages were retired, 5 → 4 when /quizzes/all moved into the shell, 4 → 3 when /search was hidden, 3 → 2 when /offline moved into the shell, 2 → 1 when the lesson player brought its own chrome, 1 → 0 when quiz results brought their own back row), /notes/:id is clean.`,
 )

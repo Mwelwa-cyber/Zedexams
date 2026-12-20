@@ -2384,8 +2384,10 @@ export default function QuizRunnerV2() {
                     className="min-h-0 flex-1 rounded-full border-2 theme-border transition-all"
                     style={{
                       height: 10,
-                      background: current ? '#D97757' : flaggedSection ? '#FBBF24' : complete ? '#10B981' : '#fff',
-                      boxShadow: current ? '0 2px 0 #0F1B2D' : 'none',
+                      // Learner palette tokens (quizTheme.css), not the
+                      // retired cream/orange literals with a hard navy shadow.
+                      background: current ? 'var(--accent)' : flaggedSection ? 'var(--warning)' : complete ? 'var(--success)' : 'var(--card)',
+                      boxShadow: current ? 'var(--shadow-sm)' : 'none',
                     }}
                   />
                 )

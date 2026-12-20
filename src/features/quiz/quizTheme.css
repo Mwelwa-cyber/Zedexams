@@ -182,3 +182,15 @@
    "flagged" is neither the accent nor a verdict — it is a bookmark, and
    it was `bg-amber-300`, which inverts in no look. */
 .quiz-proto .quiz-flagged { background: var(--warning-bg); color: var(--warning-fg); }
+
+/* ── Results page back row (2026-12-20) ───────────────────────────
+ * The results page left the legacy Navbar, so it carries its own way back,
+ * drawn like the learner shell's back pill: a white rounded chip. */
+.quiz-proto .quiz-results-back-row { display: flex; }
+.quiz-proto .quiz-results-back {
+  display: inline-flex; align-items: center; gap: 4px;
+  min-height: 44px; padding: 0 14px 0 10px; border-radius: 999px;
+  background: var(--card); color: var(--accent-fg);
+  border: 1px solid var(--border); box-shadow: var(--shadow-sm);
+  font-size: 14px; font-weight: 800;
+}

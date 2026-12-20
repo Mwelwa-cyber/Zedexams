@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
-import { ChevronDown, ChevronUp, RotateCcw, ListChecks, Sparkles, Check, Volume2, VolumeX, BookOpen, Target } from '../../../shared/components/icons'
+import { ChevronDown, ChevronLeft, ChevronUp, RotateCcw, ListChecks, Sparkles, Check, Volume2, VolumeX, BookOpen, Target } from '../../../shared/components/icons'
 import { useFirestore } from '../../../hooks/useFirestore'
 import { optionLabel } from '../../../utils/mcqChoices'
 import { useAuth } from '../../../contexts/AuthContext'
@@ -30,6 +30,7 @@ import { buildUpNext, pickWeakTopic } from '../lib/upNextCore.js'
 import { peekResultHandoff } from '../lib/resultHandoff.js'
 import { resultSyncState, whenResultSynced } from '../../../hooks/firestore/resultOutbox.js'
 import '../quizTheme.css'
+import { useGoBack } from '../../../shared/hooks/useGoBack'
 
 // A learner "passes" at 50% — the same threshold that plays the success
 // chime — so the visual celebration and the audio stay in sync.
@@ -116,6 +117,7 @@ export default function QuizResultsV2() {
   const { userProfile } = useAuth()
   const { getResultById, getQuestions, getQuizById } = useFirestore()
   const homePath = getRoleLandingPath(userProfile)
+  const goBack = useGoBack('/quizzes')
 
   // A quiz finished a moment ago in this tab left its result, quiz and
   // questions here, so the score shows at once with no network reads. A
@@ -440,12 +442,22 @@ export default function QuizResultsV2() {
   }
 
   return (
+    // `quiz-proto` paints the page in the learner palette (quizTheme.css).
+    // The page used to sit under the legacy Navbar and outside that scope,
+    // so the score card took the old cream reading theme; since 2026-12-20
+    // it is a full page of its own with a back row, like the runner.
+    <div className="quiz-proto theme-bg min-h-screen">
     <div className="theme-text mx-auto max-w-4xl px-4 py-6 pb-28 lg:pb-8 animate-slide-up">
       <SeoHelmet
         title={`${result.percentage ?? 0}% on ${result.subject || 'a quiz'}`}
         path={`/results/${resultId}`}
         noIndex
       />
+      <div className="quiz-results-back-row mb-3">
+        <button type="button" onClick={goBack} className="quiz-results-back">
+          <Icon as={ChevronLeft} size="sm" /> Quizzes
+        </button>
+      </div>
       <div className="theme-card theme-border relative mb-4 rounded-3xl border p-6 text-center shadow-elev-lg">
         {percentage >= PASS_THRESHOLD && <Celebration />}
         <button
@@ -648,6 +660,7 @@ export default function QuizResultsV2() {
           />
         )}
       </div>
+    </div>
     </div>
   )
 }
