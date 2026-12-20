@@ -158,6 +158,8 @@ describe('ManageContent — unassigning a quiz a past paper links to', () => {
 
     await waitFor(() => expect(mockUpdateQuiz).toHaveBeenCalledTimes(1))
     expect(mockUpdateQuiz).toHaveBeenCalledWith('q-linked', expect.objectContaining({ isPublished: false }))
+    // ...and the quiz stays the paper's quiz, so publishing it again restores it as one.
+    expect(mockUpdateQuiz).toHaveBeenCalledWith('q-linked', expect.objectContaining({ quizType: 'past_paper' }))
   })
 })
 
@@ -173,7 +175,7 @@ describe('ManageContent — unassigning an ordinary practice quiz', () => {
     await user.click(await screen.findByText('Unassign'))
 
     await waitFor(() => expect(mockUpdateQuiz).toHaveBeenCalledTimes(1))
-    expect(mockUpdateQuiz).toHaveBeenCalledWith('q-plain', expect.objectContaining({ isPublished: false }))
+    expect(mockUpdateQuiz).toHaveBeenCalledWith('q-plain', expect.objectContaining({ isPublished: false, quizType: null }))
     expect(screen.queryByText(/attached to a past paper/i)).not.toBeInTheDocument()
   })
 })

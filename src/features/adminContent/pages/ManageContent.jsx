@@ -19,6 +19,11 @@ import ConfirmDialog from '../../../shared/components/ConfirmDialog'
 import { EXAM_ONLY_QUESTION_THRESHOLD, isExamOnly } from '../../../utils/quizClassification.js'
 import { summarizeImportReview } from '../../../utils/importReviewSummary.js'
 import { describeQuizPaperLink, unassignWarning } from '../lib/quizPaperLink.js'
+import {
+  classifyPatch, classifyToast, contentPublishPatch, contentUnpublishPatch,
+  isListedExamOnly, isPastPaperQuiz, legacyClassificationPatch, matchesQuizTypeFilter,
+  needsClassification, publishToast, splitForClassify,
+} from '../lib/contentQuizClassification.js'
 import { SUBJECTS as CURRICULUM_SUBJECTS } from '../../../config/curriculum'
 import {
   PAPER_STATUSES, listAllPapersForAdmin, updatePaper, deletePaper, splitAssetsByRole,
@@ -289,12 +294,13 @@ function Row({ tab, item, selected, onSelect, menuOpen, onMenu, actions, busy })
           </Pill>
         )}
         {quizType === 'daily_exam' && <Pill color="bg-amber-100 text-amber-700">🏆 Daily · {item.dailyExamDate}</Pill>}
-        {quizType !== 'daily_exam' && examOnly && item.isPublished && <Pill color="bg-amber-100 text-amber-700">Exam-only</Pill>}
+        {isPastPaperQuiz(item) && <Pill color="bg-violet-100 text-violet-700" title="The Past Paper Studio made this quiz for a paper. Publishing or unassigning it here keeps it the paper's quiz.">Past paper</Pill>}
+        {isListedExamOnly(item) && <Pill color="bg-amber-100 text-amber-700">Exam-only</Pill>}
         {quizType === 'practice' && !examOnly && <Pill color="bg-green-100 text-green-700">Practice</Pill>}
         {!quizType && !examOnly && <Pill color="bg-gray-100 text-gray-500">Unclassified</Pill>}
         {!quizType && examOnly && !item.isPublished && <Pill color="bg-gray-100 text-gray-500">Unpublished</Pill>}
         {item.isDemo && <Pill color="bg-sky-100 text-sky-700">Demo</Pill>}
-        {item.sourcePastPaperId && <Pill color="bg-violet-100 text-violet-700">From paper</Pill>}
+        {item.sourcePastPaperId && !isPastPaperQuiz(item) && <Pill color="bg-violet-100 text-violet-700">From paper</Pill>}
         <ImportReviewBadge record={item} />
       </>
     )
@@ -411,10 +417,13 @@ function Row({ tab, item, selected, onSelect, menuOpen, onMenu, actions, busy })
                   {!item.isPublished && (
                     <MenuItem icon={CheckCircle} onClick={() => { onMenu(null); actions.publish(item) }}>Publish</MenuItem>
                   )}
-                  {(item.quizType || item.isPublished) && (
+                  {(item.isPublished || (item.quizType && !isPastPaperQuiz(item))) && (
                     <MenuItem icon={EyeOff} onClick={() => { onMenu(null); actions.unassign(item) }}>Unassign</MenuItem>
                   )}
-                  <MenuItem icon={Layers} onClick={() => { onMenu(null); actions.classify(item) }}>Classify</MenuItem>
+                  {/* A past paper's quiz is the paper's quiz, not Practice or Exam-only. */}
+                  {!isPastPaperQuiz(item) && (
+                    <MenuItem icon={Layers} onClick={() => { onMenu(null); actions.classify(item) }}>Classify</MenuItem>
+                  )}
                   <div className="my-1 h-px bg-gray-100" />
                   <MenuItem icon={Trash2} danger onClick={() => { onMenu(null); actions.remove(item) }}>Delete</MenuItem>
                 </>
@@ -532,25 +541,17 @@ export default function ManageContent() {
   }, [getAllLessons, getAllQuizzes])
 
   // ── Legacy migration (the "needs classification" banner) ────────────────
-  const legacyQuizzes = quizzes.filter(q => q.isPublished && (!q.quizType || typeof q.examOnly !== 'boolean'))
+  // A past paper's quiz is already classified (as the paper's quiz) and is left out.
+  const legacyQuizzes = quizzes.filter(needsClassification)
 
   async function migrateLegacyQuizzes() {
     if (!legacyQuizzes.length) return
     setMigrating(true)
     try {
       await Promise.all(
-        legacyQuizzes.map(q => {
-          const long = isExamOnly(q)
-          const patch = { examOnly: long }
-          if (!q.quizType) patch.quizType = long ? null : 'practice'
-          return updateQuiz(q.id, patch)
-        })
+        legacyQuizzes.map(q => updateQuiz(q.id, legacyClassificationPatch(q)))
       )
-      setQuizzes(qs => qs.map(q => {
-        if (!q.isPublished || (q.quizType && typeof q.examOnly === 'boolean')) return q
-        const long = isExamOnly(q)
-        return { ...q, examOnly: long, quizType: q.quizType || (long ? null : 'practice') }
-      }))
+      setQuizzes(qs => qs.map(q => (needsClassification(q) ? { ...q, ...legacyClassificationPatch(q) } : q)))
       show(`✅ Classified ${legacyQuizzes.length} quiz${legacyQuizzes.length === 1 ? '' : 'zes'}`)
     } catch (e) {
       show('❌ Classification failed: ' + e.message, true)
@@ -560,24 +561,16 @@ export default function ManageContent() {
   }
 
   // ── Quiz actions ────────────────────────────────────────────────────────
-  // Publishing classifies automatically: short quizzes join the practice
-  // library, long ones (≥ 50 Q) become exam-only and wait for a manual Daily
-  // Exam pin (the auto-picker skips them).
-  function quizPublishPatch(quiz) {
-    const long = isExamOnly(quiz)
-    return {
-      isPublished: true, status: 'published', examOnly: long,
-      quizType: long ? null : 'practice', isDailyExam: false, dailyExamDate: null,
-    }
-  }
+  // Publishing classifies automatically, by the one rule the Quiz Editor uses
+  // too (utils/quizClassification.js): short quizzes join the practice
+  // library, long ones (≥ 50 Q) become exam-only, and a past paper's quiz
+  // stays the paper's quiz.
 
   async function publishQuiz(quiz) {
-    const patch = quizPublishPatch(quiz)
+    const patch = contentPublishPatch(quiz)
     await updateQuiz(quiz.id, patch)
     setQuizzes(qs => qs.map(q => q.id === quiz.id ? { ...q, ...patch } : q))
-    show(patch.examOnly
-      ? '🏆 Published as Exam-only — pin it as Daily Exam when you want to use it.'
-      : '📝 Published — students can practice it now.')
+    show(publishToast(patch))
   }
 
   // Unassigning writes `isPublished: false`, and BOTH read clauses on
@@ -593,7 +586,9 @@ export default function ManageContent() {
 
   async function unassignQuiz(quiz) {
     setPendingUnassign(null)
-    const patch = { quizType: null, isPublished: false, status: 'draft', isDailyExam: false, dailyExamDate: null }
+    // A past paper's quiz keeps its type, so publishing it again brings it back
+    // as the paper's quiz (shared rule, utils/quizClassification.js).
+    const patch = contentUnpublishPatch(quiz)
     await updateQuiz(quiz.id, patch)
     setQuizzes(qs => qs.map(q => q.id === quiz.id ? { ...q, ...patch } : q))
     show('⚠ Quiz unassigned — students can no longer access it.')
@@ -672,17 +667,18 @@ export default function ManageContent() {
     setClassifyMode(true)
   }
 
+  // A past paper's quiz in the selection is skipped, never turned into
+  // Practice or Exam-only, and the toast says how many were kept.
   async function bulkClassify(type) {
-    const ids = [...selected]
-    if (!ids.length) return
-    const patch = type === 'practice'
-      ? { quizType: 'practice', examOnly: false }
-      : { quizType: null, examOnly: true }
+    if (!selected.size) return
+    const { targets, skipped } = splitForClassify(quizzes, selected)
+    const patch = classifyPatch(type)
+    const done = new Set(targets.map(q => q.id))
     setBulkBusy(true)
     try {
-      await Promise.all(ids.map(id => updateQuiz(id, patch)))
-      setQuizzes(qs => qs.map(q => selected.has(q.id) ? { ...q, ...patch } : q))
-      show(`✅ Classified ${ids.length} as ${type === 'practice' ? 'Practice' : 'Exam-only'}`)
+      await Promise.all(targets.map(q => updateQuiz(q.id, patch)))
+      setQuizzes(qs => qs.map(q => done.has(q.id) ? { ...q, ...patch } : q))
+      show(classifyToast({ classified: targets.length, skipped: skipped.length, type }), targets.length === 0)
       clearSelection()
     } catch (e) {
       show('❌ ' + (e?.message || 'Classify failed'), true)
@@ -695,8 +691,8 @@ export default function ManageContent() {
     try {
       if (tab === 'quizzes') {
         const targets = quizzes.filter(q => selected.has(q.id) && !q.isPublished)
-        await Promise.all(targets.map(q => updateQuiz(q.id, quizPublishPatch(q))))
-        setQuizzes(qs => qs.map(q => selected.has(q.id) && !q.isPublished ? { ...q, ...quizPublishPatch(q) } : q))
+        await Promise.all(targets.map(q => updateQuiz(q.id, contentPublishPatch(q))))
+        setQuizzes(qs => qs.map(q => selected.has(q.id) && !q.isPublished ? { ...q, ...contentPublishPatch(q) } : q))
       } else if (tab === 'lessons') {
         const targets = lessons.filter(l => selected.has(l.id) && !l.isPublished)
         await Promise.all(targets.map(l => updateLesson(l.id, { isPublished: true, status: 'published' })))
@@ -739,16 +735,7 @@ export default function ManageContent() {
   const needle = debouncedSearch.toLowerCase().trim()
 
   const filteredQuizzes = useMemo(() => quizzes.filter(q => {
-    const qt = q.quizType ?? ''
-    const matchesType = (() => {
-      if (!quizTypeF) return true
-      if (quizTypeF === 'unpublished')   return !q.isPublished
-      if (quizTypeF === 'unclassified')  return q.isPublished && (!q.quizType || typeof q.examOnly !== 'boolean')
-      if (quizTypeF === 'exam_only')     return isExamOnly(q) && q.isPublished && qt !== 'daily_exam'
-      if (quizTypeF === 'practice')      return qt === 'practice' && !isExamOnly(q)
-      if (quizTypeF === 'from_past_paper') return Boolean(q.sourcePastPaperId)
-      return qt === quizTypeF
-    })()
+    const matchesType = matchesQuizTypeFilter(q, quizTypeF)
     const matchesNeedsReview = !needsReviewOnly || summarizeImportReview(q).needsReview
     return (
       (!gradeF   || q.grade === gradeF) &&
@@ -843,7 +830,7 @@ export default function ManageContent() {
     if (tab === 'quizzes') return [
       { label: 'Total',       value: quizzes.length, icon: Layers,        tone: 'slate' },
       { label: 'Practice',    value: quizzes.filter(q => q.quizType === 'practice' && !isExamOnly(q)).length, icon: PencilLine, tone: 'green' },
-      { label: 'Exam-only',   value: quizzes.filter(q => isExamOnly(q) && q.isPublished && q.quizType !== 'daily_exam').length, icon: Trophy, tone: 'amber' },
+      { label: 'Exam-only',   value: quizzes.filter(isListedExamOnly).length, icon: Trophy, tone: 'amber' },
       { label: 'Daily',       value: quizzes.filter(q => q.quizType === 'daily_exam').length, icon: Calendar, tone: 'blue' },
       { label: 'Needs Review', value: totalNeedsReview, icon: AlertTriangle, tone: 'warning' },
     ]
