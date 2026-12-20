@@ -2,7 +2,14 @@
 <html lang="en-ZM">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <!--
+      interactive-widget=resizes-content: on Android Chrome the keyboard
+      shrinks the page itself (as the Android app's WebView already does)
+      instead of sliding over it, so fixed bars and full-height layouts end at
+      the keyboard's edge and a typing box can be scrolled clear of it. See
+      src/utils/keyboardAvoidance.js. Browsers that don't know it ignore it.
+    -->
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content" />
 
     <!-- Primary SEO -->
     <!--

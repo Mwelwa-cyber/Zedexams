@@ -40,7 +40,7 @@ export default function OfflineIndicator() {
 
   return (
     <div
-      className="pointer-events-none fixed bottom-3 left-1/2 z-[60] -translate-x-1/2 sm:left-auto sm:right-3 sm:translate-x-0"
+      className="zx-hide-on-keyboard pointer-events-none fixed bottom-3 left-1/2 z-[60] -translate-x-1/2 sm:left-auto sm:right-3 sm:translate-x-0"
       role="status"
       aria-live="polite"
     >
