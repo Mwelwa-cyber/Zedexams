@@ -21,7 +21,7 @@
  */
 
 export { FEATURE_GATES, GATE_IDS, TIER, MOMENT_OF_WIN_EVENTS, FREE_PAPERS_PER_WEEK, getGate, gateQuota, interpolate, resolveGateCopy } from './gates'
-export { AGE_BAND, GRACE_DAYS, PLAN_STATUS, formatResetDate, graceDaysLeft, isGateLocked, isGuardianPayer, mayShowPrice, nextMonthlyReset, nextWeeklyReset, planChipHint, planChipLabel, planChipTone, quotaLeft, resolveAgeBand, resolvePlanState } from './planState'
+export { AGE_BAND, GRACE_DAYS, PLAN_STATUS, activeLearnerTrialEndsAt, formatResetDate, graceDaysLeft, isGateLocked, isGuardianPayer, mayShowPrice, nextMonthlyReset, nextWeeklyReset, planChipHint, planChipLabel, planChipTone, quotaLeft, resolveAgeBand, resolvePlanState } from './planState'
 export { platformMayShowPrice } from './platformPrice'
 export { LIMITS, SUPPRESSION, BLOCKED_CONTEXTS, applyDismissal, decideCanRequestGuardian, decideCanShow, interruptionBudget, isBlockedContext, onSuppressed } from './interruptionBudget'
 export { activeContexts, useActivity } from './activity'
@@ -31,3 +31,5 @@ export { unlockSheet } from './unlockSheet'
 export { UNLOCK_ROUTE, resolveUnlockRoute, useUnlockFlow } from './useUnlockFlow'
 export { useEntitlements } from './useEntitlements'
 export { buildGuardianMessage, priceComesLast, MESSAGE_BLOCK_ORDER } from '../../../functions/shared/guardian/guardianMessageCore.js'
+export { ENDED_CARD_DAYS, LEARNER_TRIAL_DAYS, formatTrialTime, isLearnerTrialOffered, learnerTrialState, trialEndIfStartedNow, trialTimeLeftLabel } from './learnerTrial'
+export { activateLearnerTrial } from './learnerTrialService'

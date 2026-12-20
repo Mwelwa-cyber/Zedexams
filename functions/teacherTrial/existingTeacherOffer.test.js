@@ -54,7 +54,17 @@ function applyUpdate(col, id, data) {
 
 const db = {
   collection: (col) => ({
-    doc: (id) => ({__col: col, __id: id}),
+    doc: (id) => ({__col: col, __id: id, get: async () => snapFor(col, id)}),
+    // The one-trial-per-school lookup (onUserCreated.schoolAlreadyTrialled).
+    where: (field, _op, value) => ({
+      limit: () => ({
+        get: async () => ({
+          docs: Object.entries(store)
+              .filter(([key, d]) => key.startsWith(`${col}/`) && d && d[field] === value)
+              .map(([key, d]) => ({id: key.slice(col.length + 1), data: () => d})),
+        }),
+      }),
+    }),
     add: async (data) => {
       auditWrites.push(data);
       return {id: `audit_${auditWrites.length}`};
@@ -218,6 +228,22 @@ async function main() {
       () => activateExistingTeacherTrialOffer({auth: {uid: "l1"}, data: {}}),
       (e) => e.code === "failed-precondition" && e.details.reason === "not-a-teacher",
   );
+
+  // ── one trial per school name, checked when the trial starts ────────
+  store = {
+    "users/t4": {role: "teacher", school: "Sanga Secondary School", teacherTrialSchoolKey: "sanga secondary"},
+    "users/t5": {role: "teacher", school: "SANGA SECONDARY", teacherTrialOffer: {status: "available"}},
+  };
+  await rejects(
+      "a second teacher at a school that already had a trial is refused",
+      () => activateExistingTeacherTrialOffer({auth: {uid: "t5"}, data: {}}),
+      (e) => e.code === "failed-precondition" && e.details.reason === "school-already-trialled",
+  );
+  ok("the refused teacher's plan is untouched", store["users/t5"].teacherPlan === undefined);
+
+  store = {"users/t6": {role: "teacher", school: "Kabulonga Primary School"}};
+  await activateExistingTeacherTrialOffer({auth: {uid: "t6"}, data: {}});
+  ok("the school key is stamped on the trial a teacher starts", store["users/t6"].teacherTrialSchoolKey === "kabulonga primary");
 
   console.log(`\nexistingTeacherOffer: ${passed} tests passed`);
 }

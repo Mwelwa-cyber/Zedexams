@@ -25,6 +25,7 @@ const {
   EXISTING_TEACHER_OFFER_SOURCE,
   TEACHER_TRIAL_OFFER_STATUS,
   resolveExistingTeacherTrialActivation,
+  schoolTrialKey,
 } = require("./teacherTrialCore");
 
 // Human copy for each refusal reason — never leaks internal field names to
@@ -36,6 +37,7 @@ const INELIGIBLE_MESSAGES = {
   "trial-already-used": "You've already used a Teacher Pro trial on this account.",
   "previously-paid": "This offer is for teachers who haven't subscribed to Teacher Pro before.",
   "active-paid-plan": "You already have an active Teacher Pro subscription.",
+  "school-already-trialled": "A teacher at your school has already used the free trial. You can still choose a plan.",
 };
 
 function ineligibleError(reason) {
@@ -54,6 +56,21 @@ exports.activateExistingTeacherTrialOffer = onCall(
 
       const db = getFirestore();
       const userRef = db.collection("users").doc(uid);
+
+      // One free trial per school name (operator decision, 2026-12-14). Since
+      // 2026-12-20 the trial starts on the teacher's tap rather than at
+      // signup, so the school is checked here, at the moment it starts, and
+      // stamped on the grant below. Read outside the transaction: a query
+      // across other users' documents is not something this one-document
+      // transaction should hold locks on, and the worst race is two teachers
+      // at one school starting within the same second.
+      const before = await userRef.get();
+      const schoolKey = schoolTrialKey(before.exists ? before.data().school : null);
+      const {schoolAlreadyTrialled} = require("./onUserCreated");
+      const alreadyActiveHere = before.exists && before.data().teacherPlan === "trial";
+      if (!alreadyActiveHere && await schoolAlreadyTrialled(schoolKey, uid)) {
+        throw ineligibleError("school-already-trialled");
+      }
 
       const decision = await db.runTransaction(async (tx) => {
         const snap = await tx.get(userRef);
@@ -74,6 +91,7 @@ exports.activateExistingTeacherTrialOffer = onCall(
           teacherPlan: "trial",
           teacherTrialEndsAt: endsAt,
           teacherTrialStartedAt: FieldValue.serverTimestamp(),
+          ...(schoolKey ? {teacherTrialSchoolKey: schoolKey} : {}),
           teacherTrialOffer: {
             status: TEACHER_TRIAL_OFFER_STATUS.ACTIVE,
             offeredAt,

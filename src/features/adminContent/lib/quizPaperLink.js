@@ -5,7 +5,8 @@
  * published past paper sends learners to?
  *
  * Why it exists. `/admin/content`'s Unassign action writes
- * `{ isPublished: false, quizType: null, status: 'draft' }` — and leaves
+ * `{ isPublished: false, status: 'draft' }` (clearing a practice or Daily
+ * Exam type; a past paper's quiz keeps `quizType: 'past_paper'`) — and leaves
  * `publicAccess` alone. For an ordinary practice quiz that is exactly right.
  * For a quiz attached to a past paper it is a silent outage: the paper keeps
  * `quizId`, keeps advertising a Start Quiz button, and every learner who

@@ -1414,8 +1414,14 @@ picker, a "Papers from" switch (All, ECZ, then each mock publisher) and the
 subject chips, with a "Saved" chip for papers bookmarked in the viewer. My
 attempts, the ECZ exam timetable (only for an account that can open
 `/timetable`) and Quiz by topic are quiet links at the foot. The list's rules
-are in `features/papers/lib/papersListCore.js` (`test:papers-list`). The
-per-paper "Best 68%" / "Question 12" pills are PR 3179.
+are in `features/papers/lib/papersListCore.js` (`test:papers-list`). Each
+paper row ends in a pill: "Best 68%" (best finished exam attempt), "Question
+12" (a practice run or live exam to carry on), "Read only" (no quiz) or "New".
+For a signed-in account the page makes three owner-only, equality-only reads
+once (`listMyPaperRecord` in `quiz/services/paperQuizHistory.js`: submitted and
+in-progress `paperQuizAttempts`, `practiceProgress`), folded by
+`summarizeMyPapers` and labelled by `paperStatus`; a failed read shows "New".
+A signed-out visitor makes no read.
 
 **Past papers leaderboard (2026-12).** `/papers/leaderboard`
 (`PapersLeaderboard`, inside LearnerLayout, public with a sign-in panel) is the
@@ -1446,6 +1452,18 @@ Background screen (`backgroundFor` in `shared/utils/learnerBackground.js`,
 Text straight on the page (`.zs-on-page`, `.lhx-set-head`, `.zs-bg-safe`) gets
 the page colour behind it so no line runs through a word. The choice is saved
 on the device (`zs:bg`), not on the account.
+
+**Z-Study menu colour (2026-12).** Settings > Menu colour
+(`/settings/menu-colour`, `learnerSettings/pages/MenuColourPage.jsx`) colours
+the learner's side menu on a computer: Light navy (the default, also for every
+learner who never picks), Soft orange, or White (the plain menu as it was).
+The owner picked the first two from the side menu mockup. The learner shell
+adds `zs-menu-<id>` to its `.lhx` root (`menuColourClass` in
+`shared/utils/learnerMenuColour.js`, `test:learner-menu-colour`); the rules in
+`shared/styles/zStudyChrome.css` apply from 1000px only, re-point the menu's
+`--lhx-*` tokens inside `.lhx-nav` and draw the current page as a solid orange
+pill with white words. The phone bottom bar is unchanged. Saved on the device
+(`zs:menu`), not on the account.
 
 **Z-Study My progress (2026-12).** `/progress` (`MyProgressPage`) is the
 Z-Study mockup's screen: three tiles (Overall, the same done-of-total figure

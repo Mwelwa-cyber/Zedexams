@@ -13,7 +13,7 @@ import { readFileSync } from 'node:fs'
 import assert from 'node:assert/strict'
 import {
   SETUP_STEP, SETUP_STEPS, normalizeGrade, needsSetup, resolveSetupStep,
-  stepIndex, nextStep, prevStep, canAdvance, buildSetupPatch, resolveSetupSubjects,
+  stepIndex, nextStep, prevStep, canAdvance, buildSetupPatch, resolveSetupSubjects, cleanSchoolName, SCHOOL_NAME_MAX_LENGTH,
 } from '../src/features/learnerOnboarding/lib/setupWizardCore.js'
 import { normalizeNotificationPrefs } from '../src/engines/notification-engine/notificationPrefs.js'
 
@@ -102,6 +102,15 @@ test('the patch writes the grade as a string, matching every existing reader', (
   const patch = buildSetupPatch({ grade: 7, subjects: ['english'], wantsReminders: true })
   assert.equal(patch.grade, '7')
   assert.deepEqual(patch.learnerSubjects, ['english'])
+})
+
+test('the school moved here from sign-up: saved when given, never wiped when blank', () => {
+  assert.equal(buildSetupPatch({ grade: 7, school: '  Lusaka   Academy ' }).school, 'Lusaka Academy')
+  // A blank answer writes nothing, so a school saved elsewhere survives.
+  assert.equal('school' in buildSetupPatch({ grade: 7, school: '   ' }), false)
+  assert.equal('school' in buildSetupPatch({ grade: 7 }), false)
+  assert.equal(cleanSchoolName('x'.repeat(500)).length, SCHOOL_NAME_MAX_LENGTH)
+  assert.equal(cleanSchoolName(42), '')
 })
 
 test('the reminder answer lands on the EXISTING preference shape', () => {

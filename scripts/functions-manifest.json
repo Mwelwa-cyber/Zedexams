@@ -72,6 +72,21 @@
       "classification": "mechanical",
       "batch": null
     },
+    "activateLearnerTrial": {
+      "kind": "onCall",
+      "inline": false,
+      "options": {
+        "region": "\"us-central1\"",
+        "timeoutSeconds": "30"
+      },
+      "optionsFrom": "index.js",
+      "optionsUnresolved": null,
+      "target": null,
+      "rewritePath": null,
+      "rewriteRegion": null,
+      "classification": "mechanical",
+      "batch": null
+    },
     "activateSyllabusVersion": {
       "kind": "delegated",
       "inline": false,

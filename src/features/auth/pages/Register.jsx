@@ -11,11 +11,10 @@ import { NAME_MAX_LENGTH } from '../../../config/nameLimits'
 import { MIN_PASSWORD_LENGTH } from '../../../utils/passwordPolicy'
 import { requiresGuardianConsent } from '../../../utils/guardianConsent'
 import { DOB_SOURCE, isKnownDobSource } from '../../../utils/ageAnswerCore'
-import Logo from '../../../shared/components/Logo'
+import AuthShell, { AUTH_INPUT_CLASS, AUTH_LABEL_CLASS } from '../components/AuthShell'
 import Button from '../../../shared/components/Button'
 import GoogleSignInButton from '../components/GoogleSignInButton'
 import SeoHelmet from '../../../shared/components/SeoHelmet'
-import { ZAMBIAN_PROVINCES } from '../../../config/zambia'
 import AgeGateStep from '../components/AgeGateStep'
 import GuardianConsentStep from '../components/GuardianConsentStep'
 import GuardianConsentSent from '../components/GuardianConsentSent'
@@ -35,7 +34,6 @@ import {
   readSignupFlow,
   writeSignupFlow,
 } from '../../../utils/signupOnboarding'
-import { CANONICAL_SUBJECTS, subjectName } from '../../../config/canonicalEducation'
 import { releaseAgeGateDevice } from '../../../utils/ageGateService'
 
 // Auth-error copy is centralised in src/utils/friendlyErrors.js
@@ -43,10 +41,11 @@ import { releaseAgeGateDevice } from '../../../utils/ageGateService'
 // source of truth. The sign-up phrasing of the native Google failures lives
 // there too.
 
-// Every canonical subject a teacher could teach, plus an escape hatch.
-// This used to be the learner catalogue's eight upper-primary subjects,
-// so a secondary teacher signing up had to pick 'Other'.
-const TEACHER_SUBJECTS = [...CANONICAL_SUBJECTS.map((s) => subjectName(s.id)), 'Other']
+// School, subjects and province are no longer asked here (2026-12-20). A
+// learner adds their school beside their grade in the setup wizard (/setup);
+// a teacher sets school and province in Settings > School and their subjects
+// in the Teaching Profile — the same place the Google route already sent
+// them, so the two sign-up methods now ask for exactly the same things.
 
 const STRENGTH_COLORS = ['#E05C4E', '#E8872A', '#F0C040', '#1E9E6B']
 const STRENGTH_MSGS   = ['Too short', 'Weak — add numbers', 'Almost there…', 'Strong ✓']
@@ -64,13 +63,8 @@ function passwordScore(value) {
   return sc
 }
 
-const INPUT_CLASS =
-  'w-full h-[46px] rounded-[10px] border-[1.5px] border-[#2A2A3C] bg-white ' +
-  'text-[#1A1F2E] text-sm font-body px-3.5 outline-none transition-colors ' +
-  'placeholder:text-[#B0AEBB] focus:border-[var(--accent)] ' +
-  'focus:ring-[3px] focus:ring-black/5'
-
-const SELECT_CLASS = INPUT_CLASS + ' appearance-none pr-8 cursor-pointer'
+// Shared with sign in (AuthShell), so the two doors keep one look.
+const INPUT_CLASS = AUTH_INPUT_CLASS
 
 /**
  * Sign-up, as a sequence of screens rather than one page.
@@ -134,14 +128,9 @@ export default function Register() {
     email: '',
     password: '',
     grade: '',
-    school: '',
     // ?role=teacher (used by the /teachers landing CTAs) preselects the
     // teacher account type; anything else falls back to learner.
     role: searchParams.get('role') === 'teacher' ? 'teacher' : 'learner',
-    province: '',
-    // Teachers tick every subject they teach, in the order picked. The first
-    // is saved as `subject` too, for readers of the old single field.
-    subjects: [],
     // Teacher only. Stored as the boolean attestation it is —
     // `ageConfirmed18Plus: true` — never as a date, because a checkbox is not
     // a birthday and recording it as one would put us back where we started.
@@ -226,21 +215,11 @@ export default function Register() {
     }
   }
 
-  function toggleSubject(name) {
-    setForm(f => ({
-      ...f,
-      subjects: f.subjects.includes(name)
-        ? f.subjects.filter(s => s !== name)
-        : [...f.subjects, name],
-    }))
-    setFieldErrors(prev => (prev.subject ? { ...prev, subject: '' } : prev))
-  }
-
   function pickRole(role) {
     setForm(f => ({ ...f, role }))
     setError('')
-    // Role switch changes which fields are required (grade vs subject +
-    // province) — drop stale field errors so they don't linger.
+    // Role switch changes which fields are required (the adult box) — drop
+    // stale field errors so they don't linger.
     setFieldErrors({})
   }
 
@@ -278,15 +257,13 @@ export default function Register() {
 
   // Friendlier field nouns than the humanised defaults ("full name", not
   // "display name"). See src/utils/formValidation.js.
-  const VALIDATION_LABELS = { displayName: 'full name', school: 'school name' }
+  const VALIDATION_LABELS = { displayName: 'full name' }
 
   function buildSchema() {
     return {
       displayName: ['required'],
       email: ['required', 'email'],
       password: ['required', 'passwordPolicy'],
-      school: ['required'],
-      ...(isTeacher ? { subject: ['required'], province: ['required'] } : {}),
       // A learner's grade is NOT asked here any more — it is the first step of
       // the setup wizard (`/setup`), which is where the prototype puts it and
       // where it belongs: it is a choice with consequences the learner can see
@@ -369,9 +346,8 @@ export default function Register() {
     if (blockedByAdultConfirmation()) return
     // Client-side validation: name the exact field, show its message inline,
     // and scroll to + focus the first offending field (spec requirement).
-    // `subject` is validated as "at least one ticked": the first pick.
     const errors = validateFields(
-      { ...form, subject: form.subjects[0] || '' },
+      form,
       buildSchema(),
       VALIDATION_LABELS,
     )
@@ -400,12 +376,11 @@ export default function Register() {
         form.password,
         form.displayName.trim(),
         form.grade,
-        form.school.trim(),
+        // School is no longer asked here: the setup wizard (learners) and
+        // Settings (teachers) write it. register() stores '' until then.
+        '',
         form.role,
         {
-          ...(isTeacher
-            ? { province: form.province, subject: form.subjects[0] || '', subjects: form.subjects }
-            : {}),
           // Learners only. The age screen ran before this form and
           // resolveStep refuses to render it without an answer, so this is
           // always present on the learner path — and always absent on the
@@ -472,14 +447,9 @@ export default function Register() {
   }, [flow.provider, navigate])
 
   return (
-    <div
-      className="min-h-screen flex items-center justify-center p-4 sm:p-6 relative overflow-y-auto"
-      style={{
-        backgroundColor: 'var(--zt-surface)',
-        '--accent': '#B44F2D',
-        '--accent-bg': '#F8EADF',
-        '--accent-fg': '#83372C',
-      }}
+    <AuthShell
+      title="Create your account"
+      subtitle={step === STEP.ROLE ? 'First, who is joining?' : null}
     >
       <SeoHelmet
         title="Create account"
@@ -487,27 +457,6 @@ export default function Register() {
         path="/register"
         noIndex
       />
-      {/* Subtle background decoration */}
-      <div className="absolute inset-0 overflow-hidden pointer-events-none">
-        <div className="absolute -top-24 -right-24 w-72 h-72 rounded-full opacity-10"
-          style={{ background: 'radial-gradient(circle, var(--accent) 0%, transparent 70%)' }} />
-        <div className="absolute -bottom-16 -left-16 w-56 h-56 rounded-full opacity-10"
-          style={{ background: 'radial-gradient(circle, var(--accent) 0%, transparent 70%)' }} />
-      </div>
-
-      <div className="bg-white rounded-[18px] shadow-xl w-full max-w-[calc(100vw-2rem)] sm:max-w-[520px] px-5 sm:px-8 pt-9 pb-8 animate-scale-in relative z-10">
-        {/* Logo */}
-        <div className="flex flex-col items-center mb-2.5 gap-1">
-          <Logo variant="full" size="md" />
-          <p className="text-[12px] text-[#6E7280] font-body">Practise smart.</p>
-        </div>
-
-        <div className="text-center mb-4">
-          <h2 className="text-[20px] font-bold text-[#1A1F2E]">Create account</h2>
-          {step === STEP.ROLE && (
-            <p className="text-[13px] text-[#6E7280] mt-1">First — who's joining us today?</p>
-          )}
-        </div>
 
         <SignupProgress index={stepIndex} total={flowSteps.length} />
 
@@ -517,7 +466,7 @@ export default function Register() {
             front of them. */}
         {step === STEP.ROLE && (
           <>
-            <div className="text-[10.5px] font-bold uppercase tracking-[1px] text-[#6E7280] text-center mb-2.5">
+            <div className="text-[10.5px] font-bold uppercase tracking-[1px] text-[color:var(--text-muted)] text-center mb-2.5">
               I am a
             </div>
             <div className="grid grid-cols-2 gap-2.5 mb-4">
@@ -635,7 +584,7 @@ export default function Register() {
             difference from the brief: that asked for the checkbox on the email
             form and for the Google path to carry the same confirmation in a
             post-Google completion step. No such step exists in this codebase
-            — the teacher's subject/province is collected later, from inside
+            — the teacher's school/subjects/province are set later, from inside
             the app, not in a signup completion screen — so building one to
             hold a checkbox would be inventing a screen. Gating both methods
             here is simpler and strictly stronger: no teacher account is
@@ -662,7 +611,7 @@ export default function Register() {
                 aria-describedby={fieldErrors.ageConfirmed18Plus ? 'ageConfirmed18Plus-error' : undefined}
                 className="mt-0.5 h-[18px] w-[18px] flex-shrink-0 accent-[var(--accent)]"
               />
-              <span className="text-[13px] text-[#1A1F2E] leading-[1.45]">
+              <span className="text-[13px] text-[color:var(--text)] leading-[1.45]">
                 I confirm that I am 18 years or older
               </span>
             </label>
@@ -699,14 +648,14 @@ export default function Register() {
             disabled={loading}
             label={isTeacher ? 'Sign up with Google as a teacher' : 'Sign up with Google'}
           />
-          {isTeacher && (
-            <p className="text-[11.5px] text-[#6E7280] mt-2 leading-[1.45]">
-              You'll set your subject and province after signing in.
-            </p>
-          )}
+          <p className="text-[13px] text-[color:var(--text-muted)] mt-2 leading-[1.45]">
+            {isTeacher
+              ? "You'll add your school, subjects and province in Settings after you sign up."
+              : "You'll add your grade and school on the next screens."}
+          </p>
           <div className="flex items-center gap-3 mt-4" aria-hidden="true">
             <span className="h-px flex-1 bg-[#E4E9F0]" />
-            <span className="text-[11px] uppercase tracking-[1px] text-[#6E7280] font-medium">or use your email</span>
+            <span className="text-[11px] uppercase tracking-[1px] text-[color:var(--text-muted)] font-medium">or use your email</span>
             <span className="h-px flex-1 bg-[#E4E9F0]" />
           </div>
         </div>
@@ -752,7 +701,7 @@ export default function Register() {
           />
 
           <div>
-            <label htmlFor="password" className="block text-[13px] font-medium text-[#1A1F2E] mb-1.5">Password</label>
+            <label htmlFor="password" className={AUTH_LABEL_CLASS}>Password</label>
             <div className="relative">
               <input
                 id="password"
@@ -782,99 +731,14 @@ export default function Register() {
                 />
               ))}
             </div>
-            <p className={`text-[11px] mt-1 ${score >= 3 ? 'text-[#1E9E6B]' : 'text-[#6E7280]'}`}>
+            <p className={`text-[11px] mt-1 ${score >= 3 ? 'text-[#1E9E6B]' : 'text-[color:var(--text-muted)]'}`}>
               {strengthHint}
             </p>
             {/* There is no "Confirm password" field any more: retyping a
                 password on a phone keyboard was the slowest field on the form,
                 and the eye button shows what was typed instead. */}
-            <p className="text-[11px] text-[#6E7280] mt-0.5">Tap the eye to check what you typed.</p>
+            <p className="text-[11px] text-[color:var(--text-muted)] mt-0.5">Tap the eye to check what you typed.</p>
           </div>
-
-          <Field
-            label="School Name"
-            id="school"
-            value={form.school}
-            onChange={set('school')}
-            placeholder="e.g. Lusaka Academy"
-            autoComplete="organization"
-            icon="🏫"
-            error={fieldErrors.school}
-          />
-
-          {/* The learner's Grade dropdown used to sit here. It moved to the
-              setup wizard's first step — see buildSchema above. */}
-
-          {isTeacher && (
-            <div className="space-y-3">
-              <fieldset
-                aria-invalid={fieldErrors.subject ? 'true' : undefined}
-                aria-describedby={`subject-hint${fieldErrors.subject ? ' subject-error' : ''}`}
-              >
-                <legend className="block text-[13px] font-medium text-[#1A1F2E] mb-1">Subjects you teach</legend>
-                <p id="subject-hint" className="text-[11.5px] text-[#6E7280] mb-1.5 leading-[1.4]">
-                  Tick every subject you teach. The first one you tick is your main subject.
-                </p>
-                {form.subjects.length > 0 && (
-                  <p className="text-[12px] text-[#1A1F2E] mb-1.5 leading-[1.4]" aria-live="polite">
-                    <span className="font-semibold">Picked:</span>{' '}
-                    {form.subjects.map((s, i) => (i === 0 ? `${s} (main)` : s)).join(', ')}
-                  </p>
-                )}
-                <div
-                  className={
-                    'max-h-[200px] overflow-y-auto rounded-[10px] border-[1.5px] bg-white px-2 py-1.5 grid grid-cols-1 sm:grid-cols-2 gap-x-2 ' +
-                    (fieldErrors.subject ? 'border-red-500' : 'border-[#E4E9F0]')
-                  }
-                >
-                  {TEACHER_SUBJECTS.map((s, i) => {
-                    const id = `subject-opt-${i}`
-                    return (
-                      <label key={s} htmlFor={id} className="flex items-center gap-2 py-1.5 px-1 rounded-md cursor-pointer hover:bg-[#F6F8FB]">
-                        <input
-                          id={id}
-                          // name="subject" lets the form's "jump to the first
-                          // error" find the first box when none is ticked.
-                          name="subject"
-                          type="checkbox"
-                          value={s}
-                          checked={form.subjects.includes(s)}
-                          onChange={() => toggleSubject(s)}
-                          className="h-[17px] w-[17px] flex-shrink-0 accent-[var(--accent)]"
-                        />
-                        <span className="text-[13px] text-[#1A1F2E] leading-[1.3]">{s}</span>
-                      </label>
-                    )
-                  })}
-                </div>
-                {fieldErrors.subject && (
-                  <p id="subject-error" className="text-red-600 text-[11.5px] mt-1">{fieldErrors.subject}</p>
-                )}
-              </fieldset>
-              <div>
-                <label htmlFor="province" className="block text-[13px] font-medium text-[#1A1F2E] mb-1.5">Province</label>
-                <div className="relative">
-                  <select
-                    id="province"
-                    name="province"
-                    value={form.province}
-                    onChange={set('province')}
-                    required
-                    aria-invalid={fieldErrors.province ? 'true' : undefined}
-                    aria-describedby={fieldErrors.province ? 'province-error' : undefined}
-                    className={`${SELECT_CLASS} ${fieldErrors.province ? '!border-red-500' : ''}`}
-                  >
-                    <option value="">Province</option>
-                    {ZAMBIAN_PROVINCES.map(p => <option key={p} value={p}>{p}</option>)}
-                  </select>
-                  <span className="absolute right-3 top-1/2 -translate-y-1/2 text-[#6E7280] text-[13px] pointer-events-none" aria-hidden="true">▾</span>
-                </div>
-                {fieldErrors.province && (
-                  <p id="province-error" className="text-red-600 text-[11.5px] mt-1">{fieldErrors.province}</p>
-                )}
-              </div>
-            </div>
-          )}
 
           {error && (
             <p aria-live="polite" className="text-danger bg-danger-subtle border rounded-xl px-4 py-3 text-body-sm" style={{ borderColor: 'var(--danger-fg)' }}>
@@ -901,15 +765,14 @@ export default function Register() {
             offering "Already registered?" on the neutral age screen would put
             an escape hatch next to the one question we need answered. */}
         {(step === STEP.ROLE || step === STEP.AUTH) && (
-          <p className="text-center text-[13px] text-[#6E7280] mt-4">
+          <p className="text-center text-[13px] text-[color:var(--text-muted)] mt-4">
             Already registered?{' '}
             <Link to="/login" className="text-[var(--accent)] font-semibold hover:underline">
               Sign In
             </Link>
           </p>
         )}
-      </div>
-    </div>
+    </AuthShell>
   )
 }
 
@@ -925,7 +788,7 @@ function RoleCard({ active, onClick, emoji, name, hint }) {
         'relative flex flex-col items-center gap-1 px-2.5 pt-4 pb-3 rounded-[14px] border-[1.5px] ' +
         'bg-white text-center select-none cursor-pointer transition-all hover:-translate-y-px hover:shadow-md ' +
         (active
-          ? 'border-[var(--accent)] shadow-[0_0_0_3px_rgba(198,123,79,0.10)] bg-[#FFF5EC]'
+          ? 'border-[var(--accent)] shadow-[0_0_0_3px_rgba(198,123,79,0.10)] bg-[color:var(--accent-bg)]'
           : 'border-[#E4E9F0]')
       }
     >
@@ -943,8 +806,8 @@ function RoleCard({ active, onClick, emoji, name, hint }) {
         {active ? '✓' : null}
       </span>
       <span className="text-[28px]" aria-hidden="true">{emoji}</span>
-      <span className="text-[13.5px] font-semibold text-[#1A1F2E]">{name}</span>
-      <span className="text-[11px] text-[#6E7280] leading-[1.35]">{hint}</span>
+      <span className="text-[13.5px] font-semibold text-[color:var(--text)]">{name}</span>
+      <span className="text-[11px] text-[color:var(--text-muted)] leading-[1.35]">{hint}</span>
     </button>
   )
 }
@@ -952,7 +815,7 @@ function RoleCard({ active, onClick, emoji, name, hint }) {
 function Field({ label, id, icon, type = 'text', error, ...rest }) {
   return (
     <div>
-      <label htmlFor={id} className="block text-[13px] font-medium text-[#1A1F2E] mb-1.5">{label}</label>
+      <label htmlFor={id} className={AUTH_LABEL_CLASS}>{label}</label>
       <div className="relative">
         <input
           id={id}
@@ -965,7 +828,7 @@ function Field({ label, id, icon, type = 'text', error, ...rest }) {
           {...rest}
         />
         {icon && (
-          <span className="absolute right-3 top-1/2 -translate-y-1/2 text-[#6E7280] text-[15px] leading-none pointer-events-none" aria-hidden="true">
+          <span className="absolute right-3 top-1/2 -translate-y-1/2 text-[color:var(--text-muted)] text-[15px] leading-none pointer-events-none" aria-hidden="true">
             {icon}
           </span>
         )}
@@ -983,7 +846,7 @@ function EyeBtn({ shown, onClick }) {
       type="button"
       onClick={onClick}
       onMouseDown={e => e.preventDefault()}
-      className="absolute right-2.5 top-1/2 -translate-y-1/2 z-[2] flex items-center justify-center w-9 h-9 rounded-lg text-[15px] leading-none select-none text-[#6E7280] hover:text-[#1A1F2E] transition-transform active:scale-90 bg-transparent shadow-none p-0 min-h-0"
+      className="absolute right-2.5 top-1/2 -translate-y-1/2 z-[2] flex items-center justify-center w-9 h-9 rounded-lg text-[15px] leading-none select-none text-[color:var(--text-muted)] hover:text-[color:var(--text)] transition-transform active:scale-90 bg-transparent shadow-none p-0 min-h-0"
       aria-label={shown ? 'Hide password' : 'Show password'}
       aria-pressed={shown}
       tabIndex={-1}

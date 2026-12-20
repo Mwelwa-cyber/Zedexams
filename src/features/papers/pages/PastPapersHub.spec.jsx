@@ -40,6 +40,13 @@ vi.mock('../../../utils/pastPapers', () => ({
   loadPublishedPapers: () => Promise.resolve(mockPapers.rows),
 }))
 
+const mockRecord = { value: { submitted: [], live: [], practice: [] }, calls: [] }
+vi.mock('../quiz/services/paperQuizHistory', () => ({
+  listMyPaperRecord: (uid) => {
+    mockRecord.calls.push(uid)
+    return Promise.resolve(mockRecord.value)
+  },
+}))
 vi.mock('../services/papersBoardService', () => ({
   getMyPapersEntry: () => Promise.resolve(null),
   getMyPapersRank: () => Promise.resolve(null),
@@ -65,6 +72,8 @@ beforeEach(() => {
   mockAuth.userProfile = null
   mockAuth.isLearner = false
   mockPapers.rows = PAPERS
+  mockRecord.value = { submitted: [], live: [], practice: [] }
+  mockRecord.calls = []
   window.localStorage.clear()
 })
 
@@ -162,5 +171,34 @@ describe('PastPapersHub list', () => {
     const carry = await screen.findByRole('link', { name: /Carry on/ })
     expect(carry).toHaveAttribute('href', '/papers/e25')
     expect(carry).toHaveTextContent('English · 2025 · Paper 1')
+  })
+
+  it('labels each paper with the learner\'s best score, where they are, read only or new', async () => {
+    mockAuth.currentUser = { uid: 'u1' }
+    mockAuth.userProfile = { role: 'learner', grade: '7' }
+    mockAuth.isLearner = true
+    mockRecord.value = {
+      submitted: [{ paperId: 'm25', score: { percent: 68 } }, { paperId: 'm25', score: { percent: 51 } }],
+      live: [],
+      practice: [{ paperId: 'm23', lastQuestionN: 12, answered: { a: 0 } }],
+    }
+    mount()
+    await screen.findByRole('heading', { name: '2025' })
+    fireEvent.click(row('2025', 'Mathematics'))
+    const links = within(year('2025')).getAllByRole('link')
+    expect(await within(year('2025')).findByText('Best 68%')).toBeInTheDocument()
+    expect(links.find((a) => a.getAttribute('href') === '/papers/m25p')).toHaveTextContent('Read only')
+    fireEvent.click(row('2023', 'Mathematics'))
+    expect(within(year('2023')).getByText('Question 12')).toBeInTheDocument()
+    // English, the newest year's first subject, stays open from the start.
+    expect(within(year('2025')).getAllByRole('link').find((a) => a.getAttribute('href') === '/papers/e25')).toHaveTextContent('New')
+    expect(mockRecord.calls).toEqual(['u1'])
+  })
+
+  it('makes no record read for a signed-out visitor', async () => {
+    mount()
+    await screen.findByRole('heading', { name: '2025' })
+    expect(within(year('2025')).getAllByText('New').length).toBeGreaterThan(0)
+    expect(mockRecord.calls).toEqual([])
   })
 })

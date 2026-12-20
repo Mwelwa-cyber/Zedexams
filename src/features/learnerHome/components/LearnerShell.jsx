@@ -30,9 +30,12 @@ import '../../../shared/styles/zStudyChrome.css'
 import '../../../shared/styles/zStudyBackgrounds.css'
 import useLearnerBackground from '../../../shared/hooks/useLearnerBackground.js'
 import { backgroundFor } from '../../../shared/utils/learnerBackground.js'
+import useLearnerMenuColour from '../../../shared/hooks/useLearnerMenuColour.js'
+import { menuColourClass } from '../../../shared/utils/learnerMenuColour.js'
 import LearnerBottomNav from './LearnerBottomNav'
 import { OfflineBadge } from './LearnerPrimitives'
 import PlanReminder from './PlanReminder'
+import LearnerTrialCard from './LearnerTrialCard'
 import { useNetworkStatus } from '../../../hooks/useNetworkStatus'
 import { useAuth } from '../../../contexts/AuthContext'
 import { canOpenLearnerRoutes, getRoleLandingPath } from '../../../utils/navigation'
@@ -68,6 +71,10 @@ export default function LearnerShell({ children }) {
   // Home and the Background screen; every other page stays plain.
   const [backgroundChoice] = useLearnerBackground()
   const background = backgroundFor(pathname, backgroundChoice)
+  // The side menu's colour on a computer (Settings > Menu colour).
+  const [menuColour] = useLearnerMenuColour()
+  const rootClass = ['lhx', background === 'plain' ? '' : `zs-bg zs-bg-${background}`, menuColourClass(menuColour)]
+    .filter(Boolean).join(' ')
   // A signed-out visitor is "open": there is no account for the guard to
   // refuse, and tapping a learner tab sends them through sign-in and back to
   // the tab they wanted. `homePath` is read only when the answer is no, so a
@@ -94,7 +101,7 @@ export default function LearnerShell({ children }) {
   }, [offline])
 
   return (
-    <div className={background === 'plain' ? 'lhx' : `lhx zs-bg zs-bg-${background}`}>
+    <div className={rootClass}>
       <div className={wide ? 'lhx-page lhx-page-wide' : 'lhx-page'}>
         {offline && <OfflineBadge />}
         {/* No Suspense fallback: a banner that flashes a skeleton on every
@@ -105,6 +112,8 @@ export default function LearnerShell({ children }) {
             the root strip was painted over by this shell's sidebar. It also
             claims the slot so the root strips stand down. */}
         <PlanReminder />
+        {/* The opt-in free trial: offered, running or just ended. */}
+        <LearnerTrialCard className="mb-3" />
         {backOnline && (
           <div className="lhx-online-toast" role="status">
             ✅ Back online — your progress is syncing.

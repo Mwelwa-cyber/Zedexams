@@ -110,8 +110,10 @@ describe('TeacherTrialOfferCard — activation', () => {
     activateExistingTeacherTrialOffer.mockReturnValue(new Promise((resolve) => { resolveCall = resolve }))
 
     render(<TeacherTrialOfferCard />)
-    const btn = screen.getByRole('button', { name: /Start Free Trial/ })
-    await user.click(btn)
+    // The offer opens a confirm step; nothing is called until it is confirmed.
+    await user.click(screen.getByRole('button', { name: /Start Free Trial/ }))
+    expect(activateExistingTeacherTrialOffer).not.toHaveBeenCalled()
+    await user.click(screen.getByRole('button', { name: /Start my free trial/ }))
 
     expect(screen.getByRole('button', { name: /Starting trial/ })).toBeDisabled()
     expect(activateExistingTeacherTrialOffer).toHaveBeenCalledTimes(1)
@@ -135,11 +137,12 @@ describe('TeacherTrialOfferCard — activation', () => {
 
     render(<TeacherTrialOfferCard />)
     await user.click(screen.getByRole('button', { name: /Start Free Trial/ }))
+    await user.click(screen.getByRole('button', { name: /Start my free trial/ }))
 
     await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent(/already used a Teacher Pro trial/))
     expect(screen.queryByText('Teacher Pro Trial')).not.toBeInTheDocument()
     // The button is re-enabled for a retry, never stuck disabled.
-    expect(screen.getByRole('button', { name: /Start Free Trial/ })).toBeEnabled()
+    expect(screen.getByRole('button', { name: /Start my free trial/ })).toBeEnabled()
   })
 
   it('repeated/concurrent taps only call the backend once (button disables synchronously)', async () => {
@@ -148,7 +151,8 @@ describe('TeacherTrialOfferCard — activation', () => {
     activateExistingTeacherTrialOffer.mockReturnValue(new Promise(() => {})) // never resolves within the test
 
     render(<TeacherTrialOfferCard />)
-    const btn = screen.getByRole('button', { name: /Start Free Trial/ })
+    await user.click(screen.getByRole('button', { name: /Start Free Trial/ }))
+    const btn = screen.getByRole('button', { name: /Start my free trial/ })
     await user.click(btn)
     // Button is now disabled — a second click cannot fire a second call.
     expect(btn).toBeDisabled()

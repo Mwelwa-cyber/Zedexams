@@ -126,6 +126,32 @@ describe('LearnerSetupPage', () => {
     await waitFor(() => expect(screen.getByText('HOME')).toBeInTheDocument())
   })
 
+  it('asks for the school beside the grade, and saves it with the rest', async () => {
+    // Moved here from the sign-up form (2026-12-20). Optional.
+    mount()
+    fireEvent.click(screen.getByRole('button', { name: 'Grade 7' }))
+    fireEvent.change(screen.getByLabelText(/your school/i), { target: { value: ' Lusaka Academy ' } })
+    fireEvent.click(cont())
+    fireEvent.click(cont())
+    fireEvent.click(screen.getByRole('button', { name: /nice to meet you/i }))
+    fireEvent.click(screen.getByRole('button', { name: /not now/i }))
+
+    await waitFor(() => expect(mockUpdate).toHaveBeenCalledTimes(1))
+    expect(mockUpdate.mock.calls[0][0].school).toBe('Lusaka Academy')
+  })
+
+  it('writes no school when the learner skips it', async () => {
+    mount()
+    fireEvent.click(screen.getByRole('button', { name: 'Grade 7' }))
+    fireEvent.click(cont())
+    fireEvent.click(cont())
+    fireEvent.click(screen.getByRole('button', { name: /nice to meet you/i }))
+    fireEvent.click(screen.getByRole('button', { name: /not now/i }))
+
+    await waitFor(() => expect(mockUpdate).toHaveBeenCalledTimes(1))
+    expect('school' in mockUpdate.mock.calls[0][0]).toBe(false)
+  })
+
   it('"Not now" still completes setup — it answers the question, it does not skip it', async () => {
     mount()
     fireEvent.click(screen.getByRole('button', { name: 'Grade 7' }))

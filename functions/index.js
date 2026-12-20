@@ -3029,6 +3029,15 @@ exports.planEndingReminderEmails = onSchedule({
 exports.activateExistingTeacherTrialOffer =
   require('./teacherTrial/existingTeacherOffer').activateExistingTeacherTrialOffer;
 
+// The OPT-IN learner free trial — "Start my free trial" on the learner trial
+// card and the unlock sheet (functions/learnerTrial/activateLearnerTrial.js).
+// Nothing grants it on signup. Only the handler body lives in the module; the
+// builder and its options stay here (Phase 5 / test:functions-manifest).
+exports.activateLearnerTrial = onCall(
+  {region: "us-central1", timeoutSeconds: 30},
+  require('./learnerTrial/activateLearnerTrial').activateLearnerTrialHandler,
+);
+
 // Server-generated library downloads: regenerate a saved document on the server
 // and stream it from zedexams.com with the correct filename — no upload, no
 // Firebase Storage, works on every browser. See functions/libraryDownload.js.

@@ -325,6 +325,14 @@ service cloud.firestore {
     }
     function hasValidEntitlement() {
       return isAdmin()
+        // The opt-in learner free trial (functions/learnerTrial/): full
+        // access while learnerTrialEndsAt is in the future. Server-written
+        // only (blocklisted on create and self-update below); no paid flags.
+        || (
+          exists(/databases/$(database)/documents/users/$(request.auth.uid))
+          && callerUserData().get('learnerTrialEndsAt', null) is timestamp
+          && callerUserData().learnerTrialEndsAt > request.time
+        )
         || (
           exists(/databases/$(database)/documents/users/$(request.auth.uid))
           && (
@@ -658,6 +666,8 @@ service cloud.firestore {
         && incoming().get('planType', 'free') == 'free'
         && incoming().get('trialEndsAt', null) == null
         && incoming().get('trialExpiry', null) == null
+        && incoming().get('learnerTrialStartedAt', null) == null
+        && incoming().get('learnerTrialEndsAt', null) == null
         // Google Play billing linkage + teacher studio tier — server-only
         // (Cloud Functions admin SDK / admin grant flows). The teacherPlan*
         // pins close a gap where a crafted signup setDoc could mint pro/max
@@ -838,6 +848,10 @@ service cloud.firestore {
           // isAdmin() branch below. A self-set subscriptionLifetime on an
           // account whose paid flags were never cleared was premium forever.
           'subscriptionLifetime', 'planType', 'trialEndsAt', 'trialExpiry',
+          // The opt-in learner free trial — written only by the
+          // activateLearnerTrial callable (admin SDK). Self-writable, a learner
+          // could start, extend or restart their own trial.
+          'learnerTrialStartedAt', 'learnerTrialEndsAt',
           // Google Play billing linkage — written only by the
           // verifyGooglePlayPurchase Cloud Function (admin SDK).
           'googlePlayPurchaseToken', 'googlePlayProductId', 'googlePlayAutoRenewing',

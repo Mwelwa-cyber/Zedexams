@@ -89,7 +89,8 @@ function resolveLearnerState(profile, now) {
     : 'free'
 
   // Trial: only fires if a trial mechanism actually stamped the profile.
-  const trialExpiry = toDateValue(profile?.trialEndsAt ?? profile?.trialExpiry)
+  // learnerTrialEndsAt is the opt-in learner free trial (functions/learnerTrial/).
+  const trialExpiry = toDateValue(profile?.learnerTrialEndsAt ?? profile?.trialEndsAt ?? profile?.trialExpiry)
   const onTrial =
     profile?.subscriptionStatus === 'trial' ||
     profile?.subscriptionStatus === 'trialing' ||

@@ -44,9 +44,11 @@ import {
   loadPublishedPapers,
 } from '../../../utils/pastPapers'
 import { paperQuizDuration } from '../../../utils/paperQuizDuration'
+import { listMyPaperRecord } from '../quiz/services/paperQuizHistory'
 import { deriveYears, filterPapers, resolveArchiveGrade, viewPath } from '../lib/paperNav'
 import {
-  ALL, carryOnPaper, countLine, groupPapers, narrowPapers, paperMeta, sourceOptions, subjectChips,
+  ALL, carryOnPaper, countLine, groupPapers, narrowPapers, paperMeta, paperStatus, sourceOptions, subjectChips,
+  summarizeMyPapers,
 } from '../lib/papersListCore'
 import { isOfficialSource, paperSourceLabel } from '../../../config/paperSources'
 import { PAPER_SUBJECTS } from '../../../config/curriculum'
@@ -104,8 +106,9 @@ function SubjectIcon({ subject }) {
   )
 }
 
-function PaperLink({ paper, onOpen }) {
+function PaperLink({ paper, onOpen, mine }) {
   const facts = paperTitleFacts(paper)
+  const status = paperStatus(paper, mine)
   const label = facts.number || 'Paper'
   const official = isOfficialSource(paper.source)
   return (
@@ -122,12 +125,13 @@ function PaperLink({ paper, onOpen }) {
         <span className="zs-pp-paper-name">{label}</span>
         <span className="zs-pp-paper-meta">{paperMeta(paper, paperQuizDuration(paper))}</span>
       </span>
+      <span className={`zs-pp-st is-${status.kind}`}>{status.text}</span>
       <ChevronRight size={16} strokeWidth={2.6} className="zs-pp-chev" aria-hidden="true" />
     </Link>
   )
 }
 
-function SubjectRow({ group, open, onToggle, onOpen }) {
+function SubjectRow({ group, open, onToggle, onOpen, mine }) {
   return (
     <li className={`zs-pp-subject${open ? ' is-open' : ''}`}>
       <button type="button" className="zs-pp-subject-btn" aria-expanded={open} onClick={onToggle}>
@@ -140,7 +144,7 @@ function SubjectRow({ group, open, onToggle, onOpen }) {
       </button>
       {open && (
         <div className="zs-pp-papers">
-          {group.papers.map((p) => <PaperLink key={p.id} paper={p} onOpen={onOpen} />)}
+          {group.papers.map((p) => <PaperLink key={p.id} paper={p} onOpen={onOpen} mine={mine} />)}
         </div>
       )}
     </li>
@@ -230,6 +234,21 @@ export default function PastPapersHub() {
       })
     return () => { cancelled = true }
   }, [])
+
+  // The learner's own record on each paper, for the pills at the end of each
+  // row ("Best 68%", "Question 12"). Signed-out visitors see "New" on every
+  // quiz paper and make no read.
+  const uid = currentUser?.uid || null
+  const [mine, setMine] = useState(null)
+  useEffect(() => {
+    if (!uid) { setMine(null); return undefined }
+    let cancelled = false
+    whenAppCheckReady()
+      .then(() => listMyPaperRecord(uid))
+      .then((record) => { if (!cancelled) setMine(summarizeMyPapers(record)) })
+      .catch(() => { if (!cancelled) setMine(null) })
+    return () => { cancelled = true }
+  }, [uid])
 
   // The weekly board card (Z-Study): for a signed-in learner with a grade.
   // Two cheap reads, the learner's own row and a count for their place.
@@ -455,6 +474,7 @@ export default function PastPapersHub() {
                           open={isOpen}
                           onToggle={() => toggleRow(key, isOpen)}
                           onOpen={recordOpen}
+                          mine={mine}
                         />
                       )
                     })}

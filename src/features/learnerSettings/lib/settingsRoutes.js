@@ -40,6 +40,7 @@ export const SETTINGS_ROUTES = Object.freeze([
   Object.freeze({ path: 'notifications', id: 'notifications', label: 'Notifications' }),
   Object.freeze({ path: 'learning', id: 'learning', label: 'Learning' }),
   Object.freeze({ path: 'background', id: 'background', label: 'Background' }),
+  Object.freeze({ path: 'menu-colour', id: 'menu-colour', label: 'Menu colour' }),
   Object.freeze({ path: 'guardian', id: 'guardian', label: 'Your grown-up' }),
   Object.freeze({ path: 'data', id: 'data', label: 'Your data' }),
   Object.freeze({ path: 'help', id: 'help', label: 'Help & support' }),

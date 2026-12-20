@@ -272,6 +272,9 @@ function hasEntitlement(profile, nowMs = Date.now()) {
   // kept because it was accepted here before and costs nothing.
   if (profile.role === "admin" || profile.role === "superAdmin" ||
       profile.role === "super_admin") return true;
+  // The opt-in learner free trial (functions/learnerTrial/) is full access
+  // while learnerTrialEndsAt is in the future, with no paid flags written.
+  if (require("../learnerTrial/learnerTrialCore").hasActiveLearnerTrial(profile, nowMs)) return true;
   const paidFlag =
     profile.premium === true ||
     profile.isPremium === true ||

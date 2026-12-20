@@ -82,3 +82,33 @@ export function summarizeAttempts(attempts = []) {
     lastAttemptId: list[0]?.id || null,
   }
 }
+
+/**
+ * Everything the Papers list needs for its per-paper pills ("Best 68%",
+ * "Question 12"), in three owner-only reads made once per visit: finished exam
+ * attempts, exam attempts under way, and practice resume cursors. All three
+ * are equality-only queries, so they need no composite index.
+ *
+ * Bounded: a learner with more than 300 finished attempts still gets a best on
+ * the papers inside the 300 read. Any read that fails comes back empty, and the
+ * list shows "New" rather than an error: the pills are a hint, the list is the
+ * point.
+ */
+export async function listMyPaperRecord(uid) {
+  if (!uid) return { submitted: [], live: [], practice: [] }
+  const read = async (q, label) => {
+    try {
+      const snap = await getDocs(q)
+      return snap.docs.map((d) => d.data())
+    } catch (err) {
+      console.warn(`[paperQuiz] ${label} unavailable`, err?.message || err)
+      return []
+    }
+  }
+  const [submitted, live, practice] = await Promise.all([
+    read(query(collection(db, ATTEMPTS), where('learnerId', '==', uid), where('status', '==', 'submitted'), limit(300)), 'finished attempts'),
+    read(query(collection(db, ATTEMPTS), where('learnerId', '==', uid), where('status', '==', 'in_progress'), limit(50)), 'live attempts'),
+    read(query(collection(db, 'practiceProgress'), where('learnerId', '==', uid), limit(300)), 'practice progress'),
+  ])
+  return { submitted, live, practice }
+}

@@ -441,12 +441,19 @@ function RootRedirect() {
 
 // Role-branched settings. Teachers get the redesigned Teacher Settings inside
 // the studio chrome (TeacherLayout — sidebar's Settings item lights up);
-// learners and admins keep the shared settings page under the global Navbar.
-// isAdmin is checked FIRST: isTeacher includes superAdmins (AuthContext), and
-// admins must stay on the admin tab set.
+// learners get the Z-Study learner settings in the learner shell.
+// isAdmin is checked FIRST: isTeacher includes superAdmins (AuthContext).
+//
+// Admins get the LEARNER settings here. The only way an admin reaches
+// /settings is from the learner side ("Learner view" in the admin menu opens
+// /dashboard, and the learner Profile page's Settings buttons open /settings),
+// so showing them the old all-roles settings page under the legacy Navbar
+// meant "Learner view" stopped looking like the learner's app the moment they
+// opened Settings. An admin's own account settings (password, notifications,
+// appearance) now live inside the admin area at /admin/account.
 function SettingsPage() {
   const { userProfile, isAdmin, isTeacher } = useAuth()
-  const role = isAdmin ? 'admin' : (isTeacher ? 'teacher' : (userProfile?.role || 'learner'))
+  const role = isAdmin ? 'learner' : (isTeacher ? 'teacher' : (userProfile?.role || 'learner'))
   if (role === 'teacher') {
     return (
       <TeacherLayout>
@@ -1050,6 +1057,10 @@ export default function App() {
           <Route path="/admin/teachers"                 element={<AdminRoute><AdminUsersList defaultRole="teacher" /></AdminRoute>} />
           <Route path="/admin/admins"                   element={<AdminRoute><AdminUsersList defaultRole="admin" /></AdminRoute>} />
           <Route path="/admin/settings"                 element={<AdminRoute><AdminSettings /></AdminRoute>} />
+          {/* The admin's OWN account settings (password & security,
+              notifications, appearance). /settings shows admins the learner
+              settings, because they only reach it from "Learner view". */}
+          <Route path="/admin/account"                  element={<AdminRoute><ZedExamsSettings role="admin" /></AdminRoute>} />
           <Route path="/admin/announcements"            element={<AdminRoute><AnnouncementsAdmin /></AdminRoute>} />
           <Route path="/admin/activity"                 element={<AdminRoute><AdminActivityLog /></AdminRoute>} />
           <Route path="/admin/analytics"                element={<AdminRoute><AdminAnalytics /></AdminRoute>} />
