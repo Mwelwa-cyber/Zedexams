@@ -68,6 +68,9 @@ function PlayScreen({ game, onExit, onEnd }) {
   const [order, setOrder] = useState([])
   const [matched, setMatched] = useState([])   // board indices the learner matched
   const [shown, setShown] = useState([])       // board indices the game had to show
+  // Locked pairs in the order they locked: the number a word and its meaning
+  // both carry, so a learner can see which meaning went with which word.
+  const [lockOrder, setLockOrder] = useState([])
   const [selWord, setSelWord] = useState(null) // selected word's board index
   const [wrong, setWrong] = useState(null)     // { word, meaning } shaking red
   // The line under the board after a miss: { kind: 'miss', word, meaning, left }
@@ -98,6 +101,7 @@ function PlayScreen({ game, onExit, onEnd }) {
     setOrder(meaningOrder(dealt.board.length))
     setMatched([])
     setShown([])
+    setLockOrder([])
     setSelWord(null)
     setWrong(null)
     setNote(null)
@@ -161,6 +165,7 @@ function PlayScreen({ game, onExit, onEnd }) {
       setScore((s) => s + gained)
       const nowMatched = [...matched, index]
       setMatched(nowMatched)
+      setLockOrder((prev) => [...prev, index])
       setSelWord(null)
       setNote(null)
       afterLock(nowMatched.length + shown.length, score + gained)
@@ -183,6 +188,7 @@ function PlayScreen({ game, onExit, onEnd }) {
           setWrong(null)
           setSelWord(null)
           setShown(nowShown)
+          setLockOrder((prev) => [...prev, word])
           setNote({ kind: 'shown', word })
           afterLock(matched.length + nowShown.length, score)
         }, 500)
@@ -197,6 +203,12 @@ function PlayScreen({ game, onExit, onEnd }) {
 
   const done = round.current.solved + round.current.shownPairs
   const chipLock = (index) => (matched.includes(index) ? 'is-matched' : shown.includes(index) ? 'is-matched is-shown' : '')
+  // 1 for the first pair locked on this board, 2 for the second, and so on.
+  // For the eye only: a screen reader hears the word or meaning itself.
+  const pairNo = (index) => {
+    const at = lockOrder.indexOf(index)
+    return at < 0 ? null : <span className="lhx-mm-no" aria-hidden="true">{at + 1}</span>
+  }
 
   return (
     <>
@@ -225,6 +237,7 @@ function PlayScreen({ game, onExit, onEnd }) {
               disabled={isLocked(i)}
               onClick={() => tapWord(i)}
             >
+              {pairNo(i)}
               {pair.word}
             </button>
           ))}
@@ -238,6 +251,7 @@ function PlayScreen({ game, onExit, onEnd }) {
               disabled={isLocked(boardIndex)}
               onClick={() => tapMeaning(boardIndex)}
             >
+              {pairNo(boardIndex)}
               {board[boardIndex]?.meaning}
             </button>
           ))}

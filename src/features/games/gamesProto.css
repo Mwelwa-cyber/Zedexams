@@ -705,6 +705,12 @@
 /* A pair the game had to show: green like a match, with a dashed edge so
    it does not pass for one the learner found. */
 .lhx-mm-chip.is-shown { border-style: dashed; }
+/* The pair's number, the same on the word and on its meaning once they lock. */
+.lhx-mm-no {
+  display: inline-grid; place-items: center; width: 22px; height: 22px; margin-right: 7px;
+  border-radius: 50%; background: var(--lhx-green-btn); color: #fff;
+  font-size: 12px; font-weight: 900; line-height: 1; vertical-align: middle; text-transform: none;
+}
 .lhx-mm-hint { margin: 8px 0 0; color: var(--lhx-muted); font-weight: 700; font-size: 13.5px; line-height: 1.4; }
 
 /* ── Punctuation Pro: tap the correct sentence ─────────────────── */
