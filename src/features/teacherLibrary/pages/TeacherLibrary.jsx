@@ -5,6 +5,7 @@ import { useFirestore } from '../../../hooks/useFirestore'
 import { useDebouncedValue } from '../../../hooks/useDebouncedValue'
 import {
   listMyGenerations,
+  listMyGenerationsFromDevice,
   titleForGeneration,
   formatDate,
   bucketIntoTree,
@@ -221,7 +222,7 @@ export function resetLibraryCache() { libraryCache.clear() }
 
 export default function TeacherLibrary() {
   const { currentUser } = useAuth()
-  const { getMyAssessments } = useFirestore()
+  const { getMyAssessments, getMyAssessmentsFromDevice } = useFirestore()
   const [searchParams, setSearchParams] = useSearchParams()
 
   const sel = useMemo(() => ({
@@ -241,6 +242,11 @@ export default function TeacherLibrary() {
   const [assessments, setAssessments] = useState(() => seeded?.assessments || [])
   const [status, setStatus] = useState(() => (seeded ? 'ready' : 'loading'))
   const [errorMessage, setErrorMessage] = useState('')
+  // What the page is showing while it is not the live answer yet:
+  //   ''        — the live answer (or nothing shown yet);
+  //   'device'  — the copy saved on this device, live read still running;
+  //   'offline' — that copy, and the live read failed.
+  const [interimSource, setInterimSource] = useState('')
   // Bumped by the Retry button — re-triggers the data-load effect.
   const [reloadKey, setReloadKey] = useState(0)
 
@@ -284,12 +290,39 @@ export default function TeacherLibrary() {
     if (!currentUser) return
     let cancelled = false
     const cached = libraryCache.get(currentUser.uid)
+    // Set when the copy saved on THIS DEVICE (Firestore's own offline cache)
+    // has been painted while the live read is still on its way.
+    let paintedFromDevice = false
+    let liveSettled = false
+    setInterimSource('')
     if (cached) {
       setGenerations(cached.generations)
       setAssessments(cached.assessments)
       setStatus('ready')
     } else {
       setStatus('loading')
+      // First visit this session: the two live reads below can take many
+      // seconds on a slow connection (the assessments read returns whole
+      // papers), and the teacher used to stare at a near-blank page for all
+      // of it. Firestore already keeps a copy of these documents on the
+      // device, so paint that at once — milliseconds, no network — and let
+      // the live answer replace it. Skipped when the device has nothing, and
+      // never treated as complete: it can lack a plan saved a minute ago, so
+      // the "Checking for new items" line stays up until the live read lands.
+      const fromDevice = typeof getMyAssessmentsFromDevice === 'function'
+        ? getMyAssessmentsFromDevice(currentUser.uid)
+        : Promise.resolve([])
+      Promise.all([listMyGenerationsFromDevice(currentUser.uid), fromDevice])
+        .then(([gens, asmts]) => {
+          if (cancelled || liveSettled) return
+          if (!gens.length && !asmts.length) return
+          paintedFromDevice = true
+          setGenerations(gens)
+          setAssessments(asmts)
+          setInterimSource('device')
+          setStatus('ready')
+        })
+        .catch(() => { /* no device copy — keep the loading state */ })
     }
     // Both reads must succeed — if either throws (network blip, permission
     // failure) the entire library cannot be trusted to be complete, so we
@@ -299,16 +332,27 @@ export default function TeacherLibrary() {
       getMyAssessments(currentUser.uid),
     ])
       .then(([gens, asmts]) => {
+        liveSettled = true
         libraryCache.set(currentUser.uid, { generations: gens, assessments: asmts })
         if (cancelled) return
         setGenerations(gens)
         setAssessments(asmts)
+        setInterimSource('')
         setStatus('ready')
       })
       .catch((err) => {
+        liveSettled = true
         if (cancelled) return
         // A failed background refresh must not wipe a library we already show.
         if (libraryCache.has(currentUser.uid)) return
+        // Only the device copy is on screen: keep it, but say plainly that it
+        // may be missing newer items, with a way to try again — the library
+        // "cannot be trusted to be complete" rule above, without taking away
+        // what the teacher can already open.
+        if (paintedFromDevice) {
+          setInterimSource('offline')
+          return
+        }
         setErrorMessage(err?.message || 'Could not load your library.')
         setStatus('error')
       })
@@ -538,6 +582,12 @@ export default function TeacherLibrary() {
         onCrumb={backTo}
         section={showChrome ? section : null}
       />
+      {status === 'ready' && interimSource && (
+        <InterimNotice
+          source={interimSource}
+          onRetry={() => setReloadKey((k) => k + 1)}
+        />
+      )}
       {body}
       {moving && (
         <MoveToFolderDialog
@@ -1177,14 +1227,72 @@ function EmptyHint({ text }) {
   )
 }
 
+// After this long, the loading state says why it is still loading, so a slow
+// connection doesn't read as a broken page.
+const LIBRARY_SLOW_MS = 4000
+
 function LoadingState() {
+  const [slow, setSlow] = useState(false)
+  useEffect(() => {
+    const t = setTimeout(() => setSlow(true), LIBRARY_SLOW_MS)
+    return () => clearTimeout(t)
+  }, [])
   return (
-    <div className="rounded-2xl border border-dashed p-12 text-center" style={{ background: COLORS.card, borderColor: COLORS.border }}>
-      <div className="mx-auto mb-3 grid h-12 w-12 place-items-center rounded-full" style={{ background: '#fff1e7', color: COLORS.orange }}>
-        <Icon as={Loader2} size="lg" className="animate-spin" />
+    <div role="status" aria-live="polite" aria-busy="true">
+      <div className="mb-5 flex items-center gap-2.5" style={{ color: COLORS.ink }}>
+        <span style={{ color: COLORS.orange, display: 'inline-flex' }}>
+          <Icon as={Loader2} size="md" className="animate-spin" />
+        </span>
+        <span style={{ fontSize: 15, fontWeight: 700 }}>Loading your library…</span>
       </div>
-      <p style={{ fontSize: 13, color: COLORS.faint }}>Loading your library…</p>
+      {slow && (
+        <p style={{ fontSize: 13, color: COLORS.inkSoft, margin: '-8px 0 16px' }}>
+          This is taking longer than usual, probably a slow connection. Your documents are safe.
+        </p>
+      )}
+      {/* Placeholder folders in the shape of the real grid, so the page
+          has a clear outline instead of reading as empty. */}
+      <div className={FOLDER_GRID_CLASS} aria-hidden="true">
+        {[0, 1, 2, 3, 4, 5].map((i) => (
+          <div
+            key={i}
+            className="rounded-2xl animate-pulse"
+            style={{ height: 112, background: COLORS.card, border: `1px solid ${COLORS.border}` }}
+          />
+        ))}
+      </div>
     </div>
+  )
+}
+
+/** One line above the grid while the page shows the copy saved on this device. */
+function InterimNotice({ source, onRetry }) {
+  if (source === 'offline') {
+    return (
+      <div
+        role="status"
+        className="mb-4 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-xl px-4 py-2.5"
+        style={{ background: COLORS.card, border: `1px solid ${COLORS.border}`, fontSize: 13, color: COLORS.inkSoft }}
+      >
+        <span>Showing the copy saved on this device. Newer items may be missing because we couldn't reach ZedExams.</span>
+        <button
+          type="button"
+          onClick={onRetry}
+          className="font-bold underline-offset-2 hover:underline"
+          style={{ color: COLORS.ink }}
+        >
+          Try again
+        </button>
+      </div>
+    )
+  }
+  return (
+    <p role="status" aria-live="polite" className="mb-4 flex items-center gap-2" style={{ fontSize: 13, color: COLORS.inkSoft, margin: '0 0 16px' }}>
+      <span style={{ color: COLORS.orange, display: 'inline-flex' }}>
+        <Icon as={Loader2} size="sm" className="animate-spin" />
+      </span>
+      Checking for new items…
+    </p>
   )
 }
 

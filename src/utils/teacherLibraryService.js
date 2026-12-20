@@ -9,7 +9,7 @@
  */
 
 import {
-  addDoc, collection, doc, getDoc, getDocs, deleteDoc, updateDoc,
+  addDoc, collection, doc, getDoc, getDocs, getDocsFromCache, deleteDoc, updateDoc,
   query, where, orderBy, limit, serverTimestamp,
 } from 'firebase/firestore'
 import { db } from '../firebase/config'
@@ -42,17 +42,43 @@ export async function listMyGenerations(opts = {}) {
   return deduplicatedRequest(key, () => fetchMyGenerations(uid, {tool, grade, subject}))
 }
 
-async function fetchMyGenerations(uid, {tool, grade, subject}) {
-  // Base query: own generations, newest first. We do tool/grade/subject
-  // filtering client-side for simplicity; server-side indexing would need
-  // a composite index for each combination. With ≤60 recent items this is
-  // cheap and avoids index deploys for every filter combination.
-  const q = query(
+function myGenerationsQuery(uid) {
+  return query(
     collection(db, 'aiGenerations'),
     where('ownerUid', '==', uid),
     orderBy('createdAt', 'desc'),
     limit(GENERATIONS_PAGE_SIZE),
   )
+}
+
+/**
+ * The same list as listMyGenerations({ uid }), read ONLY from the copy
+ * Firestore keeps on this device (persistentLocalCache). No network, so it
+ * answers in milliseconds even on a weak connection — the Library paints it
+ * at once and then replaces it with the live read. It can be missing newer
+ * items (a plan the server saved a minute ago), which is why it is only ever
+ * a first paint, never the final answer. Never throws: [] when there is no
+ * cached copy or the cache can't be read.
+ *
+ * @param {string} uid
+ * @returns {Promise<object[]>}
+ */
+export async function listMyGenerationsFromDevice(uid) {
+  if (!uid) return []
+  try {
+    const snap = await getDocsFromCache(myGenerationsQuery(uid))
+    return snap.docs.map((d) => normaliseGeneration({id: d.id, ...d.data()}))
+  } catch {
+    return []
+  }
+}
+
+async function fetchMyGenerations(uid, {tool, grade, subject}) {
+  // Base query: own generations, newest first. We do tool/grade/subject
+  // filtering client-side for simplicity; server-side indexing would need
+  // a composite index for each combination. With ≤60 recent items this is
+  // cheap and avoids index deploys for every filter combination.
+  const q = myGenerationsQuery(uid)
 
   let snap
   try {

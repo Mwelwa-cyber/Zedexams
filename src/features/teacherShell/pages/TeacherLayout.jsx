@@ -27,7 +27,35 @@ import '../../../shared/styles/dashboardV2.css'
  * source and still flicker like two shells on screen.
  */
 function PageContent({ children }) {
-  return <Suspense fallback={<PageLoader />}>{children}</Suspense>
+  return <Suspense fallback={<PageWellLoader />}>{children}</Suspense>
+}
+
+// How long a page's code may take to arrive before the well says so.
+const PAGE_WELL_SLOW_MS = 1200
+
+/**
+ * The thin top line on its own, then — if the page's code is still on its way
+ * after PAGE_WELL_SLOW_MS (a slow phone connection, or the first visit after a
+ * new release) — a plain "Loading…" in the page well. Without it the well sat
+ * completely empty for as long as the download took, which read as a broken
+ * page (seen on My Library). Quick loads still show nothing extra.
+ */
+function PageWellLoader() {
+  const [slow, setSlow] = useState(false)
+  useEffect(() => {
+    const t = setTimeout(() => setSlow(true), PAGE_WELL_SLOW_MS)
+    return () => clearTimeout(t)
+  }, [])
+  return (
+    <>
+      <PageLoader />
+      {slow && (
+        <div role="status" aria-live="polite" className="w-full flex items-center justify-center py-16 px-4">
+          <p className="font-bold text-sm" style={{ color: 'var(--zt-text-muted)' }}>Loading…</p>
+        </div>
+      )}
+    </>
+  )
 }
 
 /**
