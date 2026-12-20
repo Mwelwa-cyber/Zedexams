@@ -23,7 +23,8 @@ import { TEACHER_GRADES, TEACHER_SUBJECTS } from '../../../utils/teacherTools'
 import { useCurriculumOptions } from '../../../hooks/useCurriculumOptions'
 import { COVERAGE_OPTIONS, blankRecordWeek, buildRecordWeeks, coverageSummary } from '../../../shared/utils/recordOfWork'
 import { getTermWeeks, getCurrentForecastWeek } from '../../../utils/moeCalendar'
-import { buildRecordOfWorkFromPlan, restoreRecordFromGeneration } from '../lib/recordOfWorkPlanning'
+import { buildRecordOfWorkFromPlan, restoreRecordFromGeneration, fillWeekEndingsFromCalendar, weekEndingPlaceholder } from '../lib/recordOfWorkPlanning'
+import { buildSchemePickerOptions } from '../../../shared/utils/schemePicker'
 import { currentWeekForRecord, weekComparisonStatus, WEEK_STATUS_META, recordAttentionSummary } from '../../../utils/recordOfWorkStatus'
 import { weekWithVarianceField, weekHasVariance } from '../lib/recordOfWorkVariance'
 import { readActiveAssignmentSeed } from '../../../utils/activeAssignmentSeed'
@@ -77,6 +78,9 @@ export default function RecordOfWorkStudio() {
   const [schemes, setSchemes] = useState([])
   const [schemesStatus, setSchemesStatus] = useState('loading')
   const [schemeId, setSchemeId] = useState('')
+  // The picker shows only this record's grade/subject unless the teacher asks
+  // to see every scheme.
+  const [showAllSchemes, setShowAllSchemes] = useState(false)
   // Lesson plans — used to pre-fill each week's planned topic when building the
   // term from the School Calendar.
   const [plans, setPlans] = useState([])
@@ -234,20 +238,41 @@ export default function RecordOfWorkStudio() {
   }, [subjectOptions])
 
   const selectedScheme = useMemo(() => schemes.find((s) => s.id === schemeId) || null, [schemes, schemeId])
+  const schemePicker = useMemo(() => buildSchemePickerOptions(schemes, {
+    grade: header.grade,
+    subject: header.subject,
+    showAll: showAllSchemes,
+    selectedId: schemeId,
+    titleFor: titleForGeneration,
+  }), [schemes, header.grade, header.subject, showAllSchemes, schemeId])
+
+  // The School Calendar weeks for this record's term + year — week-ending
+  // placeholders read from it.
+  const headerTermWeeks = useMemo(
+    () => getTermWeeks(Number(header.year), Number(header.term)),
+    [header.year, header.term],
+  )
 
   function buildFromScheme() {
     if (!selectedScheme) { toast.error('Pick a saved scheme first.'); return }
     const built = buildRecordWeeks(selectedScheme.output)
     if (!built.length) { toast.error('That scheme has no weeks to log.'); return }
-    setWeeks(built)
     const out = selectedScheme.output || {}
+    const term = Number(out.header?.term || selectedScheme.inputs?.term || header.term) || header.term
+    // The scheme's own academic year when it carries one, else this record's.
+    const schemeYear = Number(selectedScheme.inputs?.year || out.header?.year)
+    const year = Number.isInteger(schemeYear) && schemeYear > 2000 ? String(schemeYear) : header.year
+    // Week-ending dates from the School Calendar for that term + year.
+    const termWeeks = getTermWeeks(Number(year), Number(term))
+    setWeeks(fillWeekEndingsFromCalendar(built, termWeeks))
     setHeader((h) => ({
       ...h,
       grade: selectedScheme.inputs?.grade || h.grade,
       subject: out.header?.subject || SUBJECT_LABEL[selectedScheme.inputs?.subject] || h.subject,
-      term: Number(out.header?.term || selectedScheme.inputs?.term || h.term) || h.term,
+      term,
+      year,
     }))
-    toast.success(`${built.length} weeks loaded — log coverage and remarks as you teach.`)
+    toast.success(`${built.length} weeks loaded${termWeeks.length ? ' with week-ending dates from the School Calendar' : ''} — log coverage and remarks as you teach.`)
   }
 
   // Build the term from the School Calendar (real week-ending dates) with each
@@ -329,6 +354,13 @@ export default function RecordOfWorkStudio() {
 
   const summary = useMemo(() => coverageSummary(weeks), [weeks])
 
+  // The name the saved copy carries in the library (same title the library
+  // shows), with a plain fallback while the header is still blank.
+  const savedTitle = useMemo(() => {
+    const t = titleForGeneration({ tool: 'record_of_work', output: { header } })
+    return /record of work/i.test(t) && (header.subject || header.grade) ? t : 'Record of Work'
+  }, [header])
+
   function clearAll() {
     setHeader({
       school: userProfile?.school || userProfile?.schoolName || '',
@@ -338,6 +370,7 @@ export default function RecordOfWorkStudio() {
     })
     setWeeks([blankRecordWeek(1)])
     setSchemeId('')
+    setShowAllSchemes(false)
     setGenerationId(null)
     draft.clear().catch(() => {})
     setConfirmClear(false)
@@ -432,10 +465,24 @@ export default function RecordOfWorkStudio() {
                 <label className="studio-label">Saved scheme</label>
                 <select value={schemeId} onChange={(e) => setSchemeId(e.target.value)} className="studio-input" disabled={schemesStatus !== 'ready' || !schemes.length}>
                   <option value="">{schemesStatus === 'loading' ? 'Loading your schemes…' : schemesStatus === 'error' ? 'Could not load schemes' : schemes.length ? 'Choose a scheme…' : 'No saved schemes'}</option>
-                  {schemes.map((s) => (
-                    <option key={s.id} value={s.id}>{titleForGeneration(s)}</option>
+                  {schemePicker.options.map((o) => (
+                    <option key={o.id} value={o.id}>{o.label}</option>
                   ))}
                 </select>
+                {schemesStatus === 'ready' && (schemePicker.filtering || showAllSchemes || schemePicker.noMatches) && (
+                  <p className="text-xs mt-1" style={{ color: 'var(--zt-text-muted)' }}>
+                    {schemePicker.noMatches
+                      ? 'No saved scheme matches this grade and subject — showing all your schemes.'
+                      : showAllSchemes
+                        ? 'Showing all your schemes. '
+                        : `Showing ${schemePicker.matchCount} of ${schemePicker.totalCount} schemes for this class. `}
+                    {!schemePicker.noMatches && (
+                      <button type="button" className="font-bold underline" onClick={() => setShowAllSchemes((v) => !v)}>
+                        {showAllSchemes ? 'Show only this class' : 'Show all'}
+                      </button>
+                    )}
+                  </p>
+                )}
               </div>
               <button type="button" onClick={buildFromScheme} disabled={!schemeId} className="studio-btn-primary disabled:opacity-50">
                 ▶ Build the term
@@ -560,7 +607,7 @@ export default function RecordOfWorkStudio() {
                     </div>
                     <div>
                       <label className="studio-label">Week ending</label>
-                      <input type="text" value={w.weekEnding} maxLength={20} onChange={(e) => updateWeek(i, 'weekEnding', e.target.value)} placeholder="e.g. 16 Jan 2026" className="studio-input !py-1.5 text-sm" />
+                      <input type="text" value={w.weekEnding} maxLength={20} onChange={(e) => updateWeek(i, 'weekEnding', e.target.value)} placeholder={weekEndingPlaceholder(headerTermWeeks, w.week)} className="studio-input !py-1.5 text-sm" />
                     </div>
                   </div>
                   <div>
@@ -658,7 +705,7 @@ export default function RecordOfWorkStudio() {
             </div>
             {generationId && (
               <p className="text-xs mb-3 -mt-2" style={{ color: 'var(--zt-text-muted)' }}>
-                In your library — <Link to={`/teacher/library/${generationId}`} className="font-bold underline">open the saved copy</Link>.
+                In your library as <strong>{savedTitle}</strong> — <Link to={`/teacher/library/${generationId}`} className="font-bold underline">open the saved copy</Link>.
               </p>
             )}
             {artifact ? (

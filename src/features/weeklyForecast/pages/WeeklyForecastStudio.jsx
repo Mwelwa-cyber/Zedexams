@@ -46,7 +46,8 @@ import { kbGradeToStudioLabel, studioLabelToKbGrade } from '../../../shared/util
 import {
   getCalendarYears, getTermWeeks, getCurrentForecastWeek,
 } from '../../../utils/moeCalendar'
-import { schemeWeeks, weekNumberOf, normalizeSchemeWeek, buildForecastDays } from '../../../shared/utils/weeklyForecast'
+import { schemeWeeks, weekNumberOf, normalizeSchemeWeek, buildForecastDays, weekdaysForPeriods } from '../../../shared/utils/weeklyForecast'
+import { buildSchemePickerOptions, schemePeriodsPerWeek } from '../../../shared/utils/schemePicker'
 import { buildGeneratorQueryString } from '../../../utils/useFormDefaultsFromUrl'
 import { StudioNextSteps } from '../../teacherPaywall'
 import { weekTeachingAvailability, excludeHolidayWeekdays, holidaySummary, openMoveTargets } from '../../../utils/weeklyFocusHolidays'
@@ -232,6 +233,13 @@ export default function WeeklyForecastStudio() {
     if (schemes.some((s) => s.id === handoffSchemeId)) setSchemeId(handoffSchemeId)
   }, [handoffSchemeId, schemes, schemesStatus])
   const [weekPick, setWeekPick] = useState('')
+  // True once the teacher picks a scheme week by hand — the picker then stops
+  // following the header's Week number until the scheme or the Week number
+  // itself is changed.
+  const weekPickTouchedRef = useRef(false)
+  // Saved-scheme picker: filtered to the chosen class unless the teacher asks
+  // to see every scheme.
+  const [showAllSchemes, setShowAllSchemes] = useState(false)
   // Curriculum-module fallback: when there's no saved scheme, the teacher can
   // load the term's uploaded modules and build the forecast from those.
   const [moduleWeeks, setModuleWeeks] = useState([])
@@ -253,6 +261,14 @@ export default function WeeklyForecastStudio() {
   // freshly-loaded saved forecast isn't flagged "Update in library".
   const dirtySkipRef = useRef(1)
   const autoTimetableRef = useRef('')
+  // True once the teaching days were set by the teacher (toggles, timetable
+  // apply, a restored draft) — a scheme's periods-per-week default then never
+  // overrides them.
+  const daysTouchedRef = useRef(false)
+  // How the current day spread was chosen, for the hint under the toggles.
+  const [daysFromSchemePeriods, setDaysFromSchemePeriods] = useState(0)
+  const daysRef = useRef(days)
+  daysRef.current = days
 
   // ── Grade + subject: the curriculum selector, falling back to restore ──
   // `curr` (the live selector pick) always wins; `restoredMeta` fills in for
@@ -309,7 +325,7 @@ export default function WeeklyForecastStudio() {
     onRestore: (p) => {
       if (p.header) setHeader((h) => ({ ...h, ...p.header }))
       // Upgrade any pre-weekday (numeric) day shape on restore.
-      if (Array.isArray(p.days) && p.days.length) setDays(migrateDayWeekdays(p.days))
+      if (Array.isArray(p.days) && p.days.length) { setDays(migrateDayWeekdays(p.days)); daysTouchedRef.current = true }
       if (p.timetableId !== undefined) setTimetableId(p.timetableId)
       if (p.generationId !== undefined) setGenerationId(p.generationId)
       const meta = { grade: String(p.grade || ''), subjectLabel: String(p.subjectLabel || '') }
@@ -408,12 +424,16 @@ export default function WeeklyForecastStudio() {
     if (!timetableId || autoTimetableRef.current === key) return
     if (schedule.days.length) {
       autoTimetableRef.current = key
+      daysTouchedRef.current = true
+      setDaysFromSchemePeriods(0)
       setDays((prev) => reconcileDays(prev, excludeHolidayWeekdays(schedule.days, availabilityRef.current.holidays)))
     }
   }, [timetableId, subjectLabel, schedule.days])
 
   // ── Week dates ──
   function pickCalendarWeek(weekNumber) {
+    // The teacher chose the week — the scheme's Week picker follows it again.
+    weekPickTouchedRef.current = false
     const wk = termWeeks.find((w) => w.weekNumber === Number(weekNumber))
     setHeader((h) => ({
       ...h,
@@ -422,6 +442,7 @@ export default function WeeklyForecastStudio() {
     }))
   }
   function setTermOrYear(field, value) {
+    weekPickTouchedRef.current = false
     setHeader((h) => {
       const next = { ...h, [field]: value }
       const weeks = getTermWeeks(Number(next.year), next.term)
@@ -446,6 +467,40 @@ export default function WeeklyForecastStudio() {
       return { value: String(n), label, week: w }
     })
   }, [selectedScheme, moduleWeeks])
+
+  // Keep the scheme's Week picker on the header's Week number (section 1) —
+  // when a scheme is chosen or the week number changes — unless the teacher
+  // has picked a scheme week by hand. Module sub-topics aren't weeks, so they
+  // are never preselected.
+  useEffect(() => {
+    if (!selectedScheme || weekPickTouchedRef.current) return
+    const want = String(Number(header.weekNumber) || '')
+    const next = weekOptions.some((o) => o.value === want) ? want : ''
+    setWeekPick((p) => (p === next ? p : next))
+  }, [selectedScheme, weekOptions, header.weekNumber])
+
+  // A scheme that says how many periods the subject gets a week sets the
+  // default teaching days — only while the teacher hasn't set the days
+  // themselves, no class timetable is chosen (the timetable always wins) and
+  // no day holds content yet.
+  useEffect(() => {
+    if (!selectedScheme || timetableId || daysTouchedRef.current) return
+    const periods = schemePeriodsPerWeek(selectedScheme)
+    const want = weekdaysForPeriods(periods)
+    if (!want.length) return
+    if (daysRef.current.some(dayHasContent)) return
+    const open = excludeHolidayWeekdays(want, availabilityRef.current.holidays)
+    setDays((prev) => reconcileDays(prev, open.length ? open : want))
+    setDaysFromSchemePeriods(periods)
+  }, [selectedScheme, timetableId])
+
+  const schemePicker = useMemo(() => buildSchemePickerOptions(schemes, {
+    grade,
+    subject: kbSubjectSlug || subjectLabel,
+    showAll: showAllSchemes,
+    selectedId: schemeId,
+    titleFor: titleForGeneration,
+  }), [schemes, grade, kbSubjectSlug, subjectLabel, showAllSchemes, schemeId])
 
   // Load the term's uploaded curriculum modules for the current grade/subject/
   // term. Used as the third source when there's no saved scheme to start from.
@@ -514,11 +569,15 @@ export default function WeeklyForecastStudio() {
     const have = days.some((d) => d.day === day)
     if (have && days.length <= 1) { toast.info('Keep at least one teaching day.'); return }
     const next = have ? days.filter((d) => d.day !== day).map((d) => d.day) : [...days.map((d) => d.day), day]
+    daysTouchedRef.current = true
+    setDaysFromSchemePeriods(0)
     setDays((prev) => reconcileDays(prev, next))
   }
   function applyTimetableDays() {
     if (!schedule.days.length) { toast.error('This subject isn’t on the selected timetable.'); return }
     const openDays = excludeHolidayWeekdays(schedule.days, availabilityRef.current.holidays)
+    daysTouchedRef.current = true
+    setDaysFromSchemePeriods(0)
     setDays((prev) => reconcileDays(prev, openDays.length ? openDays : schedule.days))
     toast.success(`Days set from the timetable: ${(openDays.length ? openDays : schedule.days).join(', ')}.`)
   }
@@ -624,6 +683,10 @@ export default function WeeklyForecastStudio() {
       setDays((wd.length ? wd : DEFAULT_WEEKDAYS).map(blankDay))
     }
     setSchemeId(''); setWeekPick(''); setTimetableId('')
+    weekPickTouchedRef.current = false
+    daysTouchedRef.current = false
+    setDaysFromSchemePeriods(0)
+    setShowAllSchemes(false)
     setModuleWeeks([]); setModuleStatus('idle')
     setUsedModuleFallback(false)
     // Drop any restore/scheme fallback — a live selector pick (curr) survives.
@@ -775,12 +838,26 @@ export default function WeeklyForecastStudio() {
                 <p className="text-xs font-black uppercase tracking-wide" style={{ color: 'var(--zt-text)' }}>📋 Scheme of work or modules</p>
                 <div>
                   <label className="studio-label">Saved scheme</label>
-                  <select value={schemeId} onChange={(e) => { setSchemeId(e.target.value); setWeekPick('') }} className="studio-input" disabled={schemesStatus !== 'ready' || !schemes.length}>
+                  <select value={schemeId} onChange={(e) => { weekPickTouchedRef.current = false; setSchemeId(e.target.value); setWeekPick('') }} className="studio-input" disabled={schemesStatus !== 'ready' || !schemes.length}>
                     <option value="">{schemesStatus === 'loading' ? 'Loading your schemes…' : schemesStatus === 'error' ? 'Could not load schemes' : schemes.length ? 'Choose a scheme…' : 'No saved schemes yet'}</option>
-                    {schemes.map((s) => (
-                      <option key={s.id} value={s.id}>{titleForGeneration(s)}</option>
+                    {schemePicker.options.map((o) => (
+                      <option key={o.id} value={o.id}>{o.label}</option>
                     ))}
                   </select>
+                  {schemesStatus === 'ready' && (schemePicker.filtering || showAllSchemes || schemePicker.noMatches) && (
+                    <p className="text-xs mt-1" style={{ color: 'var(--zt-text-muted)' }}>
+                      {schemePicker.noMatches
+                        ? 'No saved scheme matches this grade and subject — showing all your schemes.'
+                        : showAllSchemes
+                          ? 'Showing all your schemes. '
+                          : `Showing ${schemePicker.matchCount} of ${schemePicker.totalCount} schemes for this class. `}
+                      {!schemePicker.noMatches && (
+                        <button type="button" className="font-bold underline" onClick={() => setShowAllSchemes((v) => !v)}>
+                          {showAllSchemes ? 'Show only this class' : 'Show all'}
+                        </button>
+                      )}
+                    </p>
+                  )}
                 </div>
                 <div className="flex flex-wrap items-center gap-2">
                   <button
@@ -801,7 +878,7 @@ export default function WeeklyForecastStudio() {
                 <div className="flex gap-2 items-end">
                   <div className="flex-1">
                     <label className="studio-label">Week</label>
-                    <select value={weekPick} onChange={(e) => setWeekPick(e.target.value)} className="studio-input" disabled={!weekOptions.length}>
+                    <select value={weekPick} onChange={(e) => { weekPickTouchedRef.current = true; setWeekPick(e.target.value) }} className="studio-input" disabled={!weekOptions.length}>
                       <option value="">{weekOptions.length ? 'Choose a week…' : '—'}</option>
                       {weekOptions.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
                     </select>
@@ -867,6 +944,11 @@ export default function WeeklyForecastStudio() {
               {availability.holidays.length > 0 && (
                 <p className="text-xs mt-1.5" style={{ color: '#b45309' }} role="status">
                   {holidaySummary(availability.holidays)} this week — {availability.count} teaching day{availability.count === 1 ? '' : 's'} available. Holiday days are left out of the plan unless you add them.
+                </p>
+              )}
+              {daysFromSchemePeriods > 0 && !timetableId && (
+                <p className="text-xs mt-1" style={{ color: 'var(--zt-text-muted)' }} role="status">
+                  Days set from the scheme’s {daysFromSchemePeriods} period{daysFromSchemePeriods === 1 ? '' : 's'} per week.
                 </p>
               )}
               <p className="text-xs mt-1" style={{ color: 'var(--zt-text-muted)' }}>

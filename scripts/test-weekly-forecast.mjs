@@ -16,6 +16,7 @@ import {
   isOfficialScheme,
   normalizeSchemeWeek,
   buildForecastDays,
+  weekdaysForPeriods,
 } from '../src/shared/utils/weeklyForecast.js'
 
 let pass = 0
@@ -129,6 +130,16 @@ test('day count clamps to 1..5', () => {
   assert(buildForecastDays(NEW_WEEK, 0).length === 1, 'minimum one day')
   assert(buildForecastDays(NEW_WEEK, 9).length === 5, 'maximum five days')
   assert(buildForecastDays(NEW_WEEK, 'x').length === 3, 'garbage defaults to 3')
+})
+
+test('weekdaysForPeriods spreads days from periods per week', () => {
+  assert(weekdaysForPeriods(6).join(',') === 'Monday,Tuesday,Wednesday,Thursday,Friday', '6 periods → Mon–Fri')
+  assert(weekdaysForPeriods(5).length === 5, '5 periods → 5 days')
+  assert(weekdaysForPeriods(4).join(',') === 'Monday,Tuesday,Thursday,Friday', '4 periods → 4 days')
+  assert(weekdaysForPeriods(3).join(',') === 'Monday,Wednesday,Friday', '3 periods → Mon/Wed/Fri')
+  assert(weekdaysForPeriods(2).join(',') === 'Tuesday,Thursday', '2 periods → Tue/Thu')
+  assert(weekdaysForPeriods(1).join(',') === 'Wednesday', '1 period → one day')
+  assert(weekdaysForPeriods(0).length === 0 && weekdaysForPeriods('x').length === 0, 'unknown → none')
 })
 
 console.log('')
