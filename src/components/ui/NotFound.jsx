@@ -13,6 +13,7 @@ import { capture } from '../../utils/analytics'
 import { reportClientError } from '../../utils/clientErrorReporting'
 import { resolveRouteNotFoundSeverity, SEVERITY } from '../../utils/routeNotFoundSeverity'
 import SeoHelmet from '../../shared/components/SeoHelmet'
+import '../../shared/styles/learnerPalette.css'
 
 export default function NotFound() {
   const { userProfile } = useAuth()
@@ -68,7 +69,9 @@ export default function NotFound() {
         : 'Go to Sign In'
 
   return (
-    <div className="min-h-screen theme-bg flex items-center justify-center p-4">
+    // Learners and visitors get the learner palette (2026-12-20); teachers and
+    // admins keep their own theme.
+    <div className={`${userProfile?.role === 'teacher' || userProfile?.role === 'admin' ? '' : 'learner-palette '}min-h-screen theme-bg flex items-center justify-center p-4`}>
       {/*
         `path` matters here even though the page is noindex: SeoHelmet falls
         back to the bare origin when it isn't given one, so every unknown URL

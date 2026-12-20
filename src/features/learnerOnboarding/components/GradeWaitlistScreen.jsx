@@ -25,6 +25,7 @@ import Button from '../../../shared/components/Button'
 import Icon from '../../../shared/components/Icon'
 import { Clock, ArrowRight, LogOut } from '../../../shared/components/icons'
 import { LEARNER_GRADES } from '../../../config/curriculum'
+import '../../../shared/styles/learnerPalette.css'
 
 /** "Grade 7" / "Grade 4 and Grade 5" / "Grades 4, 5 and 7" — for the copy. */
 function liveGradeList() {
@@ -39,8 +40,8 @@ export default function GradeWaitlistScreen() {
   const grade = userProfile?.grade
 
   return (
-    <div className="min-h-screen theme-bg flex items-center justify-center p-6">
-      <div className="theme-card border theme-border rounded-3xl shadow-xl w-full max-w-md p-8 text-center">
+    <div className="learner-palette min-h-screen theme-bg flex items-center justify-center p-6">
+      <div className="theme-card border theme-border rounded-3xl shadow-md w-full max-w-md p-8 text-center">
         <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-indigo-100 text-indigo-700">
           <Icon as={Clock} size="lg" strokeWidth={2.1} />
         </div>
