@@ -11,11 +11,16 @@
  *   src/app/guards/sessionRestorationScreen.css  the session-restoration screen
  *
  * The first two are documented as needing to stay keyframes-identical so the
- * ring KEEPS TURNING across the skeleton → React hand-off. Nothing enforced
- * that, and the failure is quiet in the worst way: the ring visibly jumps speed
+ * thin line KEEPS MOVING across the skeleton → React hand-off. Nothing enforced
+ * that, and the failure is quiet in the worst way: the line visibly jumps speed
  * for one frame during the swap, which reads as a stutter on a slow connection
  * — exactly where it is least likely to be noticed in development and most
  * likely to be seen by a user.
+ *
+ * 2026-12-20: the boot surfaces lost their spinning ring (two counter-rotating
+ * arcs and a glow) for the operator's pick, the logo over one thin line, and
+ * the session-restoration screen became a card whose line fills ONCE. So the
+ * guard now pins the line's tempo, and fails if a spin or glow comes back.
  *
  * This checks the numbers agree. It deliberately does NOT check colours: the
  * boot surfaces are hard-coded brand values by design (no theme is on <body>
@@ -34,18 +39,13 @@ assert.ok(tempoMatch, '--load-tempo must be declared in src/shared/styles/zxLoad
 const TEMPO = Number(tempoMatch[1])
 assert.ok(TEMPO > 0 && TEMPO < 10, `--load-tempo looks wrong: ${TEMPO}s`)
 
-// Derived durations, in the ratios the design uses: the ring on the tempo, the
-// counter-arc at a clean 3:2 of it, the glow at 2× so it lands on the beat
-// every second cycle, the indeterminate bar on the tempo.
-const RING = TEMPO
-const COUNTER_ARC = TEMPO * 1.5
-const GLOW = TEMPO * 2
+// Derived durations: the indeterminate line on the tempo.
 const BAR = TEMPO
 const EASE = 'cubic-bezier(0.4, 0, 0.2, 1)'
 
 const s = (n) => `${Number(n.toFixed(3))}s`
 
-/* ── The two boot-ring mirrors ─────────────────────────────────────────── */
+/* ── The two boot-line mirrors ─────────────────────────────────────────── */
 
 const BOOT_SURFACES = [
   ['index.html', read('index.html')],
@@ -54,42 +54,37 @@ const BOOT_SURFACES = [
 
 for (const [name, src] of BOOT_SURFACES) {
   assert.ok(
-    src.includes(`animation: zed-boot-spin ${s(RING)} linear infinite;`),
-    `${name}: the boot ring must spin at ${s(RING)} (--load-tempo)`,
-  )
-  assert.ok(
-    src.includes(`.zed-boot-arc--orange { animation-duration: ${s(COUNTER_ARC)};`),
-    `${name}: the counter-arc must run at ${s(COUNTER_ARC)} (1.5x --load-tempo)`,
-  )
-  assert.ok(
-    src.includes(`animation: zed-boot-glow ${s(GLOW)} ease-in-out infinite;`),
-    `${name}: the glow must run at ${s(GLOW)} (2x --load-tempo)`,
-  )
-  assert.ok(
     src.includes(`animation: zed-boot-bar ${s(BAR)} ${EASE} infinite;`),
-    `${name}: the indeterminate bar must run at ${s(BAR)} on the shared easing`,
+    `${name}: the thin line must run at ${s(BAR)} on the shared easing`,
   )
+  for (const gone of ['zed-boot-spin', 'zed-boot-glow', 'zed-boot-arc']) {
+    assert.ok(
+      !src.includes(gone),
+      `${name}: ${gone} is back. The boot loader is the logo over one thin line, with nothing spinning (operator's pick, 2026-12-20).`,
+    )
+  }
 }
 
 /* ── The session-restoration screen ────────────────────────────────────── */
 // This one CAN read the token (it loads with the bundle), so the guard is that
 // it derives rather than hard-codes — a literal duration here is the drift.
+// Its line fills ONCE, so it must not loop, and nothing on it may spin.
 
 const ZSR = read('src/app/guards/sessionRestorationScreen.css')
 
-for (const [label, rule] of [
-  ['ring', /animation:\s*zsr-spin\s+var\(--load-tempo/],
-  ['counter-arc', /animation-duration:\s*calc\(var\(--load-tempo/],
-  ['glow', /animation:\s*zsr-glow\s+calc\(var\(--load-tempo/],
-  ['indeterminate bar', /animation:\s*zsr-indeterminate\s+var\(--load-tempo/],
-  ['skeleton shimmer', /animation:\s*zsr-shimmer\s+var\(--load-tempo/],
-]) {
-  assert.match(
-    ZSR,
-    rule,
-    `sessionRestorationScreen.css: the ${label} must derive from --load-tempo, not hard-code a duration`,
-  )
-}
+assert.match(
+  ZSR,
+  /animation:\s*zsr-fill\s+calc\(var\(--load-tempo/,
+  'sessionRestorationScreen.css: the filling line must derive from --load-tempo, not hard-code a duration',
+)
+assert.ok(
+  !/animation:[^;]*infinite/.test(ZSR),
+  'sessionRestorationScreen.css: an infinite animation is back. The welcome back card fills its line once and nothing loops (operator\'s pick, 2026-12-20).',
+)
+assert.ok(
+  !/zsr-spin|zsr-glow|zsr__ring/.test(ZSR),
+  'sessionRestorationScreen.css: the spinning ring is back. The welcome back card has nothing that spins.',
+)
 
 /* ── Skeleton tints must resolve against the LIVE theme ────────────────── */
 // A custom property is substituted where it is DECLARED. The reading themes are
