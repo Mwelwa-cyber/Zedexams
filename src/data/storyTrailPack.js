@@ -60,7 +60,7 @@ export const STORY_TRAIL_STAGES = [
     quizId: "Vru6blU8ln0KpHrm7zl3",
     tip: "A question that ends in … is an unfinished sentence. Pick the ending the text agrees with.",
     paragraphs: [
-      "Kansaka National Park is situated about 39km fro Serenje. This park is situated on the south-eastern fringe of the Lake Bangweulu basin. It is regarded as one of the best places on the continent to observe the sky, swamp dwelling Sitatunga. Within the park a special Sitatunga viewing site has been constructed high up in the branches of a tree.",
+      "Kasanka National Park is situated about 39km from Serenje. This park is situated on the south-eastern fringe of the Lake Bangweulu basin. It is regarded as one of the best places on the continent to observe the sky, swamp dwelling Sitatunga. Within the park a special Sitatunga viewing site has been constructed high up in the branches of a tree.",
       "The Sitatunga is a reddish brown, unusual antelope with special hooves, which give it the ability to walk on marshy ground without sinking. It is a good swimmer too.",
       "Kasanka is also known for its huge colony of migratory straw-coloured fruit bats which can be seen most spectacularly in November and December. At dusk, an estimated one million bats fly off in search of food. They are so many that, for about 20 minutes, the sky is literally darkened by bats.",
     ],
@@ -69,7 +69,7 @@ export const STORY_TRAIL_STAGES = [
       { n: 47, question: "The bats seen in the park …", options: ["live there permanently.", "are migratory birds.", "visit the park every night.", "can only be seen during day time."], answer: 1, says: "Kasanka is also known for its huge colony of migratory straw-coloured fruit bats which can be seen most spectacularly in November and December." },
       { n: 48, question: "According to the story, Sitatunga is …", options: ["a national park.", "a bat.", "an antelope.", "a viewing site."], answer: 2, says: "The Sitatunga is a reddish brown, unusual antelope with special hooves" },
       { n: 49, question: "The word __constructed__ in Paragraph 1 of the story means …", options: ["painted.", "mended.", "removed.", "built."], answer: 3, says: "Within the park a special Sitatunga viewing site has been constructed high up in the branches of a tree." },
-      { n: 50, question: "What is the distance of Kansaka National Park from Serenje?", options: ["1km", "39km", "390km", "10km"], answer: 1, says: "Kansaka National Park is situated about 39km fro Serenje." },
+      { n: 50, question: "What is the distance of Kasanka National Park from Serenje?", options: ["1km", "39km", "390km", "10km"], answer: 1, says: "Kasanka National Park is situated about 39km from Serenje." },
     ],
   },
   {
