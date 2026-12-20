@@ -1972,6 +1972,49 @@ html[data-lhx-text='2'] .lhx .lhx-tq-opt { font-size: 22px; }
 .lhx-li-card-title { font-weight: 900; font-size: 17px; }
 .lhx-li-card-sub { font-weight: 700; font-size: 13px; color: var(--lhx-muted); }
 .lhx-li-card-done { font-size: 14px; }
+/* The picture list (games mock-up): progress across the pictures, then one
+   card each with its subject, whether it is done, its stars and "Play". */
+.lhx-li-prog { margin-top: 14px; }
+.lhx-li-prog-row {
+  display: flex; justify-content: space-between; gap: 10px;
+  font-weight: 900; font-size: 14px; color: var(--lhx-ink);
+}
+.lhx-li-prog-bar { height: 10px; margin-top: 8px; border-radius: 99px; background: var(--lhx-line); overflow: hidden; }
+.lhx-li-prog-bar i { display: block; height: 100%; border-radius: 99px; background: linear-gradient(90deg, #ff8a3d, #f06122); }
+.lhx-li-how { margin: 10px 0 0; font-size: 13.5px; font-weight: 700; line-height: 1.4; color: var(--lhx-muted); }
+.lhx-li-card-top, .lhx-li-card-foot {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%;
+}
+.lhx-li-card-foot { margin-top: 6px; }
+.lhx-li-card-subject { font-size: 11.5px; font-weight: 900; letter-spacing: 0.4px; text-transform: uppercase; color: var(--lhx-muted); }
+.lhx-li-card-status {
+  margin-left: auto; padding: 2px 9px; border-radius: 99px;
+  background: var(--lhx-indigo-soft); color: var(--lhx-indigo-text);
+  font-size: 12px; font-weight: 900; white-space: nowrap;
+}
+.lhx-li-card-status.is-done { background: var(--lhx-green-wash); color: var(--lhx-green-dark); }
+.lhx-li-card-status.is-next { background: var(--lhx-coral-soft); color: var(--lhx-coral-soft-text); }
+.lhx-li-card-new { font-size: 13px; font-weight: 800; color: var(--lhx-muted); }
+.lhx-li-card-play {
+  margin-left: auto; padding: 7px 14px; border-radius: 12px;
+  background: linear-gradient(135deg, var(--lhx-coral1), var(--lhx-coral2)); color: #fff;
+  font-size: 13.5px; font-weight: 900; white-space: nowrap;
+}
+/* After a check: every placed name with its verdict. A red one is a button
+   that takes the name back, big enough for a finger where its box is not. */
+.lhx-li-yours { margin-top: 14px; }
+.lhx-li-yours-h {
+  display: flex; justify-content: space-between; gap: 10px; margin: 0 0 8px;
+  font-weight: 900; font-size: 14px; color: var(--lhx-ink);
+}
+.lhx-li-yours-n { font-weight: 800; color: var(--lhx-muted); }
+.lhx-li-yours-list { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
+.lhx-li-yours-item {
+  display: inline-flex; align-items: center; min-height: 44px; padding: 0 14px; border-radius: 12px;
+  font-weight: 800; font-size: 14.5px; line-height: 1.2;
+}
+.lhx-li-yours-item.is-ok { background: var(--lhx-green-wash); color: var(--lhx-green-dark); }
+.lhx-li-yours-item.is-no { background: var(--lhx-red-wash); color: var(--lhx-red-ink); border: 2px solid currentColor; }
 .lhx-li-later {
   display: block; margin: 12px auto 0; padding: 10px 16px;
   background: none; color: var(--lhx-muted); font-weight: 800; font-size: 14px;

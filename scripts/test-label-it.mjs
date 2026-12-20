@@ -28,7 +28,11 @@ import {
   diagramProblems,
   featurePoint,
   mapLayers,
+  chooserProgress,
+  cleanStars,
   markPlacement,
+  readDone,
+  subjectTag,
   placeLabel,
   roundResult,
   slotLayout,
@@ -239,5 +243,26 @@ const result = roundResult({ game: { id: 'g' }, labelsRight: 4, labelsTotal: 6, 
 assert(result.correct === 9 && result.wrong === 3, 'labels and questions add up')
 assert(result.score === 9 * POINTS_PER_ANSWER, 'ten points per right answer')
 assert(result.accuracy === 75 && result.bestStreak === 3 && result.timeSpent === 80, 'accuracy, streak and time pass through')
+
+// The picture list's progress (the games mock-up: "1 of 3 pictures done").
+{
+  const three = [{ id: 'map' }, { id: 'flower' }, { id: 'gut' }]
+  const none = chooserProgress(three, {})
+  assert(none.finished === 0 && none.total === 3 && none.stars === 0 && none.starsTotal === 9, 'nothing done yet')
+  assert(none.nextId === 'map', 'the first picture is up next')
+  const one = chooserProgress(three, { map: 2 })
+  assert(one.finished === 1 && one.stars === 2 && one.nextId === 'flower', 'one done: its stars count and the next one is up')
+  const mid = chooserProgress(three, { flower: 3 })
+  assert(mid.nextId === 'map', 'up next is the FIRST picture not done, not the one after the last done')
+  const all = chooserProgress(three, { map: 3, flower: 1, gut: 2 })
+  assert(all.finished === 3 && all.stars === 6 && all.nextId === null, 'all done: nothing is up next')
+  assert(chooserProgress(three, { map: 9, flower: 'x', gone: 3 }).finished === 0, 'bad or stray saved values count for nothing')
+  assert(chooserProgress(null, null).total === 0, 'no list is an empty list')
+
+  assert(cleanStars(3) === 3 && cleanStars('2') === 2 && cleanStars(0) === 0 && cleanStars(4) === 0 && cleanStars(-1) === 0, 'stars are 1 to 3 or nothing')
+  assert(JSON.stringify(readDone('{"map":2,"x":7,"y":"1"}')) === '{"map":2,"y":1}', 'saved stars are read back clean')
+  assert(JSON.stringify(readDone('not json')) === '{}' && JSON.stringify(readDone(null)) === '{}' && JSON.stringify(readDone('[1]')) === '{}', 'a broken record reads as nothing done')
+  assert(subjectTag('social') === 'Social Studies' && subjectTag('science') === 'Science' && subjectTag('') === '', 'subject tags')
+}
 
 console.log(`test-label-it: ${passed} checks passed`)
