@@ -10,6 +10,7 @@ import {
   NUDGE_QUIET_AFTER_DISMISS_MS,
   SUPPORT_GREETING,
   SUPPORT_WHATSAPP_NUMBER,
+  buttonSideOn,
   isButtonHiddenOn,
   isFocusPath,
   liftAbove,
@@ -41,6 +42,21 @@ for (const p of ['/login', '/login/', '/register', '/auth/action', '/verify-emai
 }
 assert.equal(isButtonHiddenOn('/loginhelp'), false)
 assert.equal(isButtonHiddenOn('/pricing'), false)
+
+// ── which corner ──────────────────────────────────────────────────────
+// On a phone the games lists end every row in a Play button on the right
+// edge, and the button sat on top of one of them. It moves; it is not hidden.
+for (const p of ['/games', '/games/', '/games/know-zambia']) {
+  assert.equal(buttonSideOn(p, { small: true }), 'left', `left on a phone on ${p}`)
+  assert.equal(buttonSideOn(p, { small: false }), 'right', `right on a wide screen on ${p}`)
+  assert.equal(buttonSideOn(p), 'right', `right until the width is known on ${p}`)
+  assert.equal(isButtonHiddenOn(p), false, `still shown on ${p}`)
+}
+// A game being played keeps the right corner: quizzes put Next bottom-left.
+for (const p of ['/', '/pricing', '/games/play/g1', '/games/duel', '/games/daily', '/games/leaderboard', '/gamesroom', '/quiz/abc']) {
+  assert.equal(buttonSideOn(p, { small: true }), 'right', `right on a phone on ${p}`)
+}
+assert.equal(buttonSideOn(undefined, { small: true }), 'right')
 
 // ── focus pages (nudge waits) ─────────────────────────────────────────
 for (const p of ['/quiz/abc', '/daily', '/daily/', '/exam/x', '/papers/p1/quiz', '/papers/p1/practice', '/games/play/g1', '/games/duel', '/games/duel/live', '/games/daily']) {
