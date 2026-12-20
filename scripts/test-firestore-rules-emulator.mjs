@@ -839,6 +839,14 @@ async function main() {
       await assertFails(send(guest, 'nobody', P, { day: today, count: 1 }))
       await assertSucceeds(send(learnerB, LEARNER_B, P, { day: today, count: 1 }))
     })
+    await test('a game question can be reported, under a tidy key in its game', async () => {
+      const G = 'games/english_story_trail_g7/questions/stage-3-q2'
+      const game = { surface: 'game' }
+      await assertFails(send(learnerB, LEARNER_B, 'games/g1/questions/Bad Key', { day: today, count: 2 }, game))
+      await assertFails(send(learnerB, LEARNER_B, 'games/g1', { day: today, count: 2 }, game))
+      await assertFails(send(learnerB, LEARNER_B, G, { day: today, count: 2 }, { surface: 'arcade' }))
+      await assertSucceeds(send(learnerB, LEARNER_B, G, { day: today, count: 2 }, game))
+    })
     await test('the daily quota stops at 20 and cannot be reset or edited by anyone else', async () => {
       await testEnv.withSecurityRulesDisabled(async (ctx) => {
         await setDoc(doc(ctx.firestore(), 'questionReportQuota', TEACHER_A), { day: today, count: 20 })

@@ -38,6 +38,7 @@ import { useGameFinish } from '../hooks/useGameFinish'
 import { reportGameStart } from '../services/gamesService'
 import { playCorrect, playWrong, playWin, primeSounds } from '../lib/gameSounds'
 import { BadgePop, GameTopBar, WinScreen, buildSaveNote, ZSays, QLine } from './protoGameChrome'
+import GameTools from './GameTools'
 import {
   ROUND_ITEMS,
   dealOptions,
@@ -159,6 +160,14 @@ function PlayScreen({ game, onExit, onEnd }) {
         <div className="lhx-nt-best">combo ×{round.current.combo}</div>
       </div>
 
+      <GameTools
+        gameId={game?.id}
+        questionKey={item.answer}
+        questionText="Which sentence is written correctly?"
+        options={options}
+        questionNumber={Math.min(ROUND_ITEMS, round.current.answered + (picked ? 0 : 1))}
+        context="Punctuation Pro"
+      />
       <QLine n={Math.min(ROUND_ITEMS, round.current.answered + (picked ? 0 : 1))}>
         Which sentence is written correctly?
       </QLine>

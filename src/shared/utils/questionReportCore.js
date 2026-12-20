@@ -38,6 +38,7 @@ export const REPORT_SURFACES = Object.freeze([
   'topic_quiz',
   'quiz',
   'daily_quiz',
+  'game',
 ])
 
 export const REPORT_SURFACE_LABELS = Object.freeze({
@@ -45,6 +46,7 @@ export const REPORT_SURFACE_LABELS = Object.freeze({
   topic_quiz: 'Topic quiz',
   quiz: 'Quiz',
   daily_quiz: 'Daily quiz',
+  game: 'Game',
 })
 
 export const REPORT_STATUSES = Object.freeze(['open', 'fixed', 'dismissed'])
@@ -102,6 +104,37 @@ export function questionPathFor({ quizId, question, bank = false } = {}) {
   return quiz ? `quizzes/${quiz}/questions/${id}` : ''
 }
 
+export const GAME_QUESTION_KEY_MAX = 80
+
+/**
+ * A game question's key, as a path part: lower case, a to z, 0 to 9, dashes.
+ * A game's questions live in its pack, not each in a Firestore document, so
+ * the key is whatever names the question inside that game (a word, a stage
+ * and question number, a sentence). '' when nothing is left to name it.
+ */
+export function gameQuestionKey(value) {
+  return String(value ?? '')
+    .normalize('NFKD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, GAME_QUESTION_KEY_MAX)
+    .replace(/-+$/, '')
+}
+
+/**
+ * Where a GAME question is filed: `games/{gameId}/questions/{key}`. No such
+ * document exists; the path only groups reports of one question together and
+ * tells the admin page which game it came from. '' when either half is
+ * missing, and then no report button is shown.
+ */
+export function gameQuestionPathFor({ gameId, key } = {}) {
+  const game = cleanId(gameId)
+  const question = gameQuestionKey(key)
+  return game && question ? `games/${game}/questions/${question}` : ''
+}
+
 /** Read a path written by questionPathFor back into its parts. */
 export function parseQuestionPath(path) {
   const s = String(path || '')
@@ -109,6 +142,8 @@ export function parseQuestionPath(path) {
   if (m) return { kind: 'quiz', quizId: m[1], questionId: m[2] }
   m = /^questionBank\/([^/]+)$/.exec(s)
   if (m) return { kind: 'bank', quizId: '', questionId: m[1] }
+  m = /^games\/([^/]+)\/questions\/([^/]+)$/.exec(s)
+  if (m) return { kind: 'game', quizId: '', gameId: m[1], questionId: m[2] }
   return null
 }
 

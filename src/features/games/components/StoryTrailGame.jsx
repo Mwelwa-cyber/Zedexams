@@ -42,6 +42,7 @@ import { reportGameStart } from '../services/gamesService'
 import { playCorrect, playWrong, playWin, primeSounds } from '../lib/gameSounds'
 import { readJson, writeJson } from '../../../shared/utils/safeStorage'
 import { BadgePop, GameTopBar, WinScreen, buildSaveNote, ZSays, QLine } from './protoGameChrome'
+import GameTools from './GameTools'
 import SpellingStageMap from './SpellingStageMap'
 import LearnerBackButton from '../../../shared/components/LearnerBackButton'
 import { STORY_TRAIL_CHAPTERS, STORY_TRAIL_STAGES } from '../../../data/storyTrailPack'
@@ -150,7 +151,7 @@ function ReadScreen({ stage, replay, onBack, onStart }) {
  * there, ✕ asks first and leaving ends the round through `onEnd` with what
  * was answered, rather than throwing the round away (see leavingEndsFirstPlay).
  */
-function PlayScreen({ items, title, firstPlay = false, onExit, onEnd }) {
+function PlayScreen({ gameId, items, title, firstPlay = false, onExit, onEnd }) {
   const [at, setAt] = useState(0)
   const [picked, setPicked] = useState(null) // { option, right }
   const [score, setScore] = useState(0)
@@ -272,6 +273,15 @@ function PlayScreen({ items, title, firstPlay = false, onExit, onEnd }) {
         </div>
 
         <div className="lhx-st-q">
+          <GameTools
+            gameId={gameId}
+            questionKey={`${item.stage.id}-q${question.n ?? at + 1}`}
+            questionText={plainText(question.question)}
+            options={question.options.map((text) => plainText(text))}
+            questionNumber={at + 1}
+            chosenIndex={picked ? picked.option : null}
+            context={`Story Trail · ${item.stage.source || ''}`}
+          />
           <QLine as="h2" n={at + 1} className="lhx-st-q-text">
             <Marked text={question.question} />
           </QLine>
@@ -437,6 +447,7 @@ export default function StoryTrailGame({ game }) {
         )}
         {screen === 'play' && (
           <PlayScreen
+            gameId={game?.id}
             key={mode === 'review' ? 'review' : stage?.id}
             items={mode === 'review' ? reviewItems : stage.questions.map((_, index) => ({ stage, index }))}
             title={mode === 'review' ? 'SECOND LOOK' : `STAGE ${stage.number} · ${stage.source.toUpperCase()}`}

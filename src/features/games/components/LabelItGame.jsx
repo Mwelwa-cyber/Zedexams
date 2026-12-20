@@ -40,6 +40,7 @@ import {
   unplacedItems,
 } from '../lib/labelItCore'
 import { BadgePop, GameTopBar, WinScreen, buildSaveNote, ZSays, QLine } from './protoGameChrome'
+import GameTools from './GameTools'
 
 const DEFAULT_MAP_DATA = { geo: ZAMBIA_PROVINCES_GEO, facts: ZAMBIA_FACTS, physical: ZAMBIA_PHYSICAL }
 const DRAG_START_PX = 6
@@ -353,7 +354,7 @@ function LabelScreen({ diagram, mapData, onExit, onDone }) {
 
 /* ── Map questions ─────────────────────────────────────────────── */
 
-function QuestionScreen({ diagram, mapData, onExit, scoreSoFar, onEnd }) {
+function QuestionScreen({ gameId, diagram, mapData, onExit, scoreSoFar, onEnd }) {
   const questions = diagram.questions
   const [index, setIndex] = useState(0)
   const [picked, setPicked] = useState(null)
@@ -409,6 +410,16 @@ function QuestionScreen({ diagram, mapData, onExit, scoreSoFar, onEnd }) {
           ariaLabel="A map of Zambia with the letters P, C, L and M marking places"
         />
       </div>
+
+      <GameTools
+        gameId={gameId}
+        questionKey={`${diagram.id}-q${index + 1}`}
+        questionText={q.question}
+        options={q.options}
+        questionNumber={index + 1}
+        chosenIndex={answered ? picked : null}
+        context={`Label It · ${diagram.title || ''}`}
+      />
 
       <div className="lhx-li-q">
         {q.exam && <span className="lhx-li-tag">Like the exam</span>}
@@ -564,6 +575,7 @@ export default function LabelItGame({ game, diagrams = LABEL_DIAGRAMS, mapData =
         )}
         {screen === 'questions' && diagram && (
           <QuestionScreen
+            gameId={game?.id}
             diagram={diagram}
             mapData={mapData}
             onExit={backToChoose}

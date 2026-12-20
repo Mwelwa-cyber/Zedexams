@@ -10,6 +10,7 @@ import {
   countByStatus,
   editHrefFor,
   groupReports,
+  parseQuestionPath,
   reportStatus,
 } from '../../../shared/utils/questionReportCore'
 import {
@@ -86,6 +87,7 @@ function QuestionGroupCard({ group, busy, onSetStatus }) {
   const [showLive, setShowLive] = useState(false)
   const status = reportStatus(group.reports[0])
   const editHref = editHrefFor(group.questionPath)
+  const inGame = parseQuestionPath(group.questionPath)?.kind === 'game'
   const options = group.optionsText ? group.optionsText.split('\n') : []
   const ids = group.reports.map((r) => r.id)
 
@@ -140,16 +142,25 @@ function QuestionGroupCard({ group, busy, onSetStatus }) {
         </div>
       </div>
 
-      <div>
-        <button type="button" className="text-xs font-bold theme-accent-text underline" onClick={() => setShowLive((v) => !v)}>
-          {showLive ? 'Hide the question as it is now' : 'Show the question as it is now, with the answer key'}
-        </button>
-        {showLive && (
-          <div className="mt-2 rounded-xl border theme-border p-3">
-            <LiveQuestion questionPath={group.questionPath} />
-          </div>
-        )}
-      </div>
+      {inGame ? (
+        /* A game's questions live in the game's own content, not each in a
+           document this page could read back, so there is no live copy to
+           show: the copy above is what the learner saw. */
+        <p className="text-xs text-gray-500">
+          This question is inside a game. Fix it in the game&apos;s content, then mark the report fixed.
+        </p>
+      ) : (
+        <div>
+          <button type="button" className="text-xs font-bold theme-accent-text underline" onClick={() => setShowLive((v) => !v)}>
+            {showLive ? 'Hide the question as it is now' : 'Show the question as it is now, with the answer key'}
+          </button>
+          {showLive && (
+            <div className="mt-2 rounded-xl border theme-border p-3">
+              <LiveQuestion questionPath={group.questionPath} />
+            </div>
+          )}
+        </div>
+      )}
 
       <div className="flex flex-wrap gap-2 pt-1">
         {editHref ? (

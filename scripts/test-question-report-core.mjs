@@ -11,6 +11,7 @@ import { readFileSync } from 'node:fs'
 import {
   DAILY_REPORT_LIMIT,
   DAY_MS,
+  GAME_QUESTION_KEY_MAX,
   REPORT_CONTEXT_MAX,
   REPORT_NOTE_MAX,
   REPORT_OPTIONS_MAX,
@@ -20,6 +21,8 @@ import {
   buildReport,
   countByStatus,
   editHrefFor,
+  gameQuestionKey,
+  gameQuestionPathFor,
   groupReports,
   nextQuota,
   parseQuestionPath,
@@ -68,6 +71,30 @@ test('paths read back, and only quiz questions get an Edit link', () => {
   assert.equal(editHrefFor('quizzes/a/questions/b'), '/admin/quizzes/a/edit')
   assert.equal(editHrefFor('questionBank/z'), '')
 })
+
+test('a game question is filed under its game, by a tidy key', () => {
+  assert.equal(gameQuestionKey('Stage 3 · Q2'), 'stage-3-q2')
+  assert.equal(gameQuestionKey('  Where is the bus going?  '), 'where-is-the-bus-going')
+  assert.equal(gameQuestionKey('généreux'), 'genereux')
+  assert.equal(gameQuestionKey('···'), '')
+  assert.equal(gameQuestionKey('a'.repeat(200)).length, 80)
+  assert.ok(!gameQuestionKey(`${'a'.repeat(79)} b`).endsWith('-'))
+  assert.equal(
+    gameQuestionPathFor({ gameId: 'english_story_trail_g7', key: 'stage-3-q2' }),
+    'games/english_story_trail_g7/questions/stage-3-q2',
+  )
+  assert.equal(gameQuestionPathFor({ gameId: '', key: 'x' }), '')
+  assert.equal(gameQuestionPathFor({ gameId: 'g', key: '' }), '')
+  assert.equal(gameQuestionPathFor({ gameId: 'a/b', key: 'x' }), '')
+  assert.deepEqual(
+    parseQuestionPath('games/g1/questions/stage-3-q2'),
+    { kind: 'game', quizId: '', gameId: 'g1', questionId: 'stage-3-q2' },
+  )
+  assert.equal(editHrefFor('games/g1/questions/stage-3-q2'), '')
+  assert.equal(reportIdFor('u1', 'games/g1/questions/k'), 'u1__games|g1|questions|k')
+  assert.equal(buildReport({ uid: 'u', surface: 'game', questionPath: 'games/g1/questions/k', reason: 'unclear' }).surface, 'game')
+})
+
 
 test('one report per learner per question: the id is derived from both', () => {
   assert.equal(reportIdFor('u1', 'quizzes/a/questions/b'), 'u1__quizzes|a|questions|b')
@@ -164,6 +191,12 @@ const listIn = (field) => {
 test('rules: the reason and surface allowlists match', () => {
   assert.deepEqual(listIn('reason'), [...REPORT_REASONS])
   assert.deepEqual(listIn('surface'), [...REPORT_SURFACES])
+})
+
+test('rules: a game path is allowed, with the same key shape the app writes', () => {
+  assert.ok(block.includes("|games/[^/|]{1,200}/questions/[a-z0-9-]{1,80}')"), 'game path in the rules')
+  assert.equal(GAME_QUESTION_KEY_MAX, 80)
+  assert.match(gameQuestionKey('Any Key at ALL, 123!'), /^[a-z0-9-]{1,80}$/)
 })
 
 test('rules: the size limits and daily cap match', () => {

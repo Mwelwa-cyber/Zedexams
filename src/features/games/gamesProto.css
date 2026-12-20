@@ -937,6 +937,72 @@
 .lhx-qtext { flex: 1; min-width: 0; }
 .lhx-fl-q .lhx-qbadge { margin-right: 10px; vertical-align: middle; }
 .lhx-pn-opts.is-after-q { padding-top: 14px; }
+
+/* ── The tools above a question: Report this question, and Aa text size ── */
+
+.lhx-tools {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  margin-top: 12px; min-height: 44px;
+}
+.lhx .lhx-st-q > .lhx-tools:first-child { margin-top: 0; }
+.lhx-tools + .lhx-qline,
+.lhx .lhx-tools + .lhx-st-q-text { margin-top: 10px; }
+.lhx-tools-report .qr-trigger {
+  min-height: 36px; padding: 6px 12px;
+  border-color: var(--lhx-line); color: var(--lhx-muted); background: var(--lhx-card);
+}
+.lhx-tools-size { position: relative; margin-left: auto; }
+.lhx-tools-aa {
+  min-width: 44px; min-height: 44px; padding: 0 10px; border-radius: 12px;
+  border: 1.5px solid var(--lhx-line); background: var(--lhx-card); color: var(--lhx-ink);
+  font-weight: 900; font-size: 17px; line-height: 1;
+}
+.lhx-tools-aa small { font-size: 12px; font-weight: 900; }
+.lhx-tools-aa.is-on { border-color: var(--lhx-indigo-text); color: var(--lhx-indigo-text); }
+.lhx-tools-size-menu {
+  position: absolute; right: 0; top: 50px; z-index: 5;
+  display: flex; flex-direction: column; min-width: 132px; padding: 6px;
+  border-radius: 14px; background: var(--lhx-card); border: 1.5px solid var(--lhx-line);
+  box-shadow: 0 10px 24px rgba(20, 24, 60, 0.16);
+}
+.lhx-tools-size-menu button {
+  min-height: 44px; padding: 8px 12px; border-radius: 10px; text-align: left;
+  background: none; color: var(--lhx-ink); font-weight: 800; font-size: 14.5px;
+}
+.lhx-tools-size-menu button.is-on { background: var(--lhx-indigo-soft); color: var(--lhx-indigo-text); }
+
+/* The learner's text size (lib/gameTextSize puts data-lhx-text on <html>
+   while a round is on screen). Only the reading text grows: the question, the
+   answers, what Z says and a story. Buttons, tags and the top bar stay put so
+   nothing is pushed off a small phone. Normal sets no attribute. */
+html[data-lhx-text='1'] .lhx .lhx-qline,
+html[data-lhx-text='1'] .lhx .lhx-fl-q,
+html[data-lhx-text='1'] .lhx .lhx-wb-clue { font-size: 19.5px; }
+html[data-lhx-text='2'] .lhx .lhx-qline,
+html[data-lhx-text='2'] .lhx .lhx-fl-q,
+html[data-lhx-text='2'] .lhx .lhx-wb-clue { font-size: 22px; }
+html[data-lhx-text='1'] .lhx .lhx-pn-opt,
+html[data-lhx-text='1'] .lhx .lhx-kz-opt,
+html[data-lhx-text='1'] .lhx .lhx-kz-ask,
+html[data-lhx-text='1'] .lhx .lhx-fl-opt,
+html[data-lhx-text='1'] .lhx .lhx-wp-meaning,
+html[data-lhx-text='1'] .lhx .lhx-wp-sentence,
+html[data-lhx-text='1'] .lhx .lhx-st-proof-line { font-size: 17.5px; }
+html[data-lhx-text='2'] .lhx .lhx-pn-opt,
+html[data-lhx-text='2'] .lhx .lhx-kz-opt,
+html[data-lhx-text='2'] .lhx .lhx-kz-ask,
+html[data-lhx-text='2'] .lhx .lhx-fl-opt,
+html[data-lhx-text='2'] .lhx .lhx-wp-meaning,
+html[data-lhx-text='2'] .lhx .lhx-wp-sentence,
+html[data-lhx-text='2'] .lhx .lhx-st-proof-line { font-size: 20px; }
+html[data-lhx-text='1'] .lhx .lhx-wp-verdict { font-size: 18px; }
+html[data-lhx-text='2'] .lhx .lhx-wp-verdict { font-size: 20.5px; }
+html[data-lhx-text='1'] .lhx .lhx-kz-fb,
+html[data-lhx-text='1'] .lhx .lhx-fl-fb { font-size: 15.5px; }
+html[data-lhx-text='2'] .lhx .lhx-kz-fb,
+html[data-lhx-text='2'] .lhx .lhx-fl-fb { font-size: 17.5px; }
+html[data-lhx-text='1'] .lhx .lhx-st-para { font-size: 19px; }
+html[data-lhx-text='2'] .lhx .lhx-st-para { font-size: 21.5px; }
 .lhx-opt.is-correct { background: var(--lhx-green-soft); border-color: #7bd9a3; color: var(--lhx-green-dark); }
 .lhx-opt.is-correct .lhx-opt-letter { background: var(--lhx-green-btn); color: #fff; }
 .lhx-opt.is-wrong { background: #fdeaea; border-color: #f4a5a8; color: var(--lhx-red); animation: lhx-wb-shake 0.3s; }

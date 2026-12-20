@@ -21,6 +21,7 @@
  */
 import { useEffect, useMemo, useState } from 'react'
 import { isMuted, toggleMute } from '../lib/gameSounds'
+import { useGameTextSizeOnPage } from '../lib/gameTextSize'
 
 const CONFETTI_BITS = ['🎉', '⭐', '✨', '🎊', '🧡', '💜']
 
@@ -52,6 +53,9 @@ export function GameTopBar({ onExit, done, total, score, label = '', tags = [] }
   const at = Math.min(steps, Math.max(0, Math.floor(Number(done) || 0)))
   const [muted, setMuted] = useState(() => isMuted())
   const chips = gameTags(tags)
+  // Every round screen draws this bar, so this is where the learner's text
+  // size (the Aa button, GameTools) reaches the page.
+  useGameTextSizeOnPage()
   return (
     <>
       <div className="lhx-nt-top">

@@ -4186,9 +4186,9 @@ service cloud.firestore {
             ])
         && incoming().reporterUid == request.auth.uid
         && incoming().questionPath is string
-        && incoming().questionPath.matches('quizzes/[^/|]{1,200}/questions/[^/|]{1,200}|questionBank/[^/|]{1,200}')
+        && incoming().questionPath.matches('quizzes/[^/|]{1,200}/questions/[^/|]{1,200}|questionBank/[^/|]{1,200}|games/[^/|]{1,200}/questions/[a-z0-9-]{1,80}')
         && reportId == request.auth.uid + '__' + incoming().questionPath.replace('/', '|')
-        && incoming().surface in ['past_paper', 'topic_quiz', 'quiz', 'daily_quiz']
+        && incoming().surface in ['past_paper', 'topic_quiz', 'quiz', 'daily_quiz', 'game']
         && incoming().reason in ['wrong_answer', 'spelling', 'unclear', 'picture', 'other']
         && incoming().status == 'open'
         && incoming().createdAt == request.time

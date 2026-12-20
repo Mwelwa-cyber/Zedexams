@@ -52,10 +52,14 @@ export default function ReportMistakeButton({
   context = '',
   bank = false,
   className = '',
+  // A caller whose question is not a quiz or bank document (a game) passes
+  // the path it is filed under, and may name the button in its own words.
+  path = '',
+  label = 'Report',
 }) {
   const questionPath = useMemo(
-    () => questionPathFor({ quizId, question, bank }),
-    [quizId, question, bank],
+    () => path || questionPathFor({ quizId, question, bank }),
+    [path, quizId, question, bank],
   )
   const [open, setOpen] = useState(false)
   const [reason, setReason] = useState('')
@@ -166,7 +170,7 @@ export default function ReportMistakeButton({
         title={reported ? 'Reported' : 'Report a mistake'}
       >
         <ReportIcon />
-        <span>{reported ? 'Reported' : 'Report'}</span>
+        <span>{reported ? 'Reported' : label}</span>
       </button>
       <span className="qr-sr" aria-live="polite">
         {thanks ? 'Thanks! We will check this question.' : ''}
