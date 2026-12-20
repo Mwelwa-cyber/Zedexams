@@ -686,6 +686,18 @@ Tests: `test:spelling-bee-core`, `test:spelling-bee-words`,
 `test:spelling-bee`, `SpellingBee.spec.jsx`, and the Spelling Bee arm of
 `test-firestore-rules-emulator.mjs`.
 
+**Spelling Bee renders inside the learner shell, so it draws no `.lhx` of its
+own (2026-12-20).** `LearnerLayout` already supplies the `.lhx` root and the
+`.lhx-page` column; a second `.lhx` added the sidebar's width as padding again
+and pushed the page right on a computer. The bare round (`SpellingBeePlay`)
+uses `lhx lhx-bare`. From 1000px the column is 780px and the type is larger.
+
+**The notes/practice quiz uses the game quizzes' look (2026-12-20).**
+`QuizRunnerV2` draws an orange Q badge beside a large question, with A to D
+stacked underneath on a computer as on a phone (the side-by-side computer
+grid is gone). The soft answer edge applies in every quiz reading theme; High
+contrast keeps a thin black edge. `test:quiz-game-look` holds both, as text.
+
 ### Deleting a game is a Firestore act, not a catalogue edit (2026-08-19)
 
 `/admin/games-seed` compares the curated SEED (`src/data/gamesSeed.js`, a

@@ -38,9 +38,13 @@ function Avatar({ name, tone = 'indigo' }) {
 
 function Shell({ title, children }) {
   return (
-    <div className="lhx">
+    // Rendered INSIDE the learner shell (LearnerLayout already draws the
+    // `.lhx` root and the `.lhx-page` column). A second `.lhx` here added
+    // the sidebar's width as padding a second time, which pushed the page
+    // off to the right on a computer.
+    <div className="bee-page">
       <SeoHelmet title={title} path="/games/bee" noIndex />
-      <div className="lhx-page bee-page">{children}</div>
+      {children}
     </div>
   )
 }
