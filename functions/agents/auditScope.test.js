@@ -66,6 +66,13 @@ test("audits a topic-scoped task with an unrecognised topic", () => {
   );
 });
 
+test("skips weekly forecasts — a week's plan, not one CBC topic", () => {
+  assert.strictEqual(
+      shouldAuditGeneration({tool: "weekly_forecast", inputs: {grade: "G6", topic: "Week 1 forecast"}}),
+      false,
+  );
+});
+
 // Defensive: missing/garbage shapes don't throw and don't get audited.
 test("handles missing tool/inputs without throwing", () => {
   assert.strictEqual(shouldAuditGeneration({}), false);

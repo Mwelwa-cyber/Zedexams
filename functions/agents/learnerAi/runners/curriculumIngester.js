@@ -204,7 +204,9 @@ async function parsePdf(buffer) {
   if (parsed.error) {
     return {text: "", headings: [], error: parsed.error};
   }
-  const text = String(parsed.text || "")
+  // Same glyph repair as the syllabus upload (extractTopicsFromPdf).
+  const {repairExtractedText} = require("../../../teacherTools/extractedTextRepair");
+  const text = repairExtractedText(String(parsed.text || ""))
       .replace(/^@/g, "")
       .replace(/\r\n/g, "\n")
       .trim();

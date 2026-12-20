@@ -23,7 +23,13 @@
  */
 
 // Tools whose output is never topic-scoped CBC content.
-const NON_CURRICULAR_TOOLS = new Set(["class_timetable", "record_of_work"]);
+// A weekly forecast plans a whole week across several topics; its
+// `inputs.topic` is a label like "Week 1 forecast", which no KB entry has.
+const NON_CURRICULAR_TOOLS = new Set([
+  "class_timetable",
+  "record_of_work",
+  "weekly_forecast",
+]);
 
 /**
  * @param {object} gen - A sampled aiGenerations doc's data.
