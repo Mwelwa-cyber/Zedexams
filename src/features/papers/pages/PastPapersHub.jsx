@@ -9,7 +9,7 @@
  *     ("ECZ", "PRISCA mock"), "50 questions · 60 min" (or "about 75 min"
  *     when the paper does not state its own time), the learner's record
  *     ("Best 68%", "Question 12 of 50", "Not started") and one button:
- *     Start, Carry on or Try again. Tapping the row opens the paper.
+ *     Open, Carry on or Try again. Tapping the row opens the paper.
  *   - On a computer, Look B, "paper covers": the same papers as covers, the
  *     subject's colour on top with the year written large, the record as a
  *     bar and the same button across the foot.
@@ -19,12 +19,14 @@
  *   card says is built once, in `../lib/papersLooksCore.js`
  *   (`test:papers-looks`), so the two looks cannot disagree.
  *
- *   - Start and Try again open the paper's quiz. Carry on shows only on a
+ *   - Open opens the paper itself, never its quiz: the quiz starts from the
+ *     paper's own quiz card (owner, 2026-12-20, after Start went straight
+ *     into the quiz). Try again opens the quiz. Carry on shows only on a
  *     paper with a run the learner can actually continue
  *     (`../lib/carryOnCore`'s `carryOnRuns`) and opens the quiz in that
  *     run's mode. A paper whose quiz is not ready (or is switched off: the
  *     index publishes it as pending, functions/pastPapersIndexHelpers.js)
- *     says "Read only, quiz coming soon" and offers the paper, never a Start.
+ *     says "Read only, quiz coming soon" and offers the paper to read.
  *   - Above the list: Carry on (the newest such run), the leaderboard card,
  *     a source switch (All, ECZ, then each mock publisher in the archive),
  *     one search box, the year (a picker on a phone, chips on a computer)
@@ -162,7 +164,7 @@ function SourceBadge({ source }) {
   )
 }
 
-// The card's one button: Start, Carry on, Try again, or Read paper.
+// The card's one button: Open, Carry on, Try again, or Read paper.
 function CardAction({ card, onOpen }) {
   const { label, href, primary } = card.action
   return (
