@@ -434,6 +434,7 @@ export default function NumberTargetGame({ game }) {
         )}
         {screen === 'win' && (
           <WinScreen
+            saved={!!saveResult?.ok}
             stars={finalStars}
             title={`Level ${playingLevel} complete!`}
             sub={winMessage({

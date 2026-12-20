@@ -11,7 +11,8 @@ import { readFileSync } from 'node:fs'
 import { describe, it, expect, vi } from 'vitest'
 import { render, screen, fireEvent } from '@testing-library/react'
 
-import { GameTopBar, QLine, ZED_POSES, ZSays, gameTags } from './protoGameChrome'
+import { MemoryRouter } from 'react-router-dom'
+import { GameTopBar, QLine, WinScreen, ZED_POSES, ZSays, gameTags } from './protoGameChrome'
 
 const css = readFileSync('src/features/games/gamesProto.css', 'utf8')
 const rule = (selector) => {
@@ -190,5 +191,55 @@ describe('every question game letters its answers and shows the Q badge', () => 
   }
   it('FractionLadderGame.jsx', () => {
     expect(read('FractionLadderGame.jsx')).toMatch(/className="lhx-qbadge" aria-hidden="true"/)
+  })
+})
+
+describe('WinScreen', () => {
+  const win = (props = {}) => render(
+    <MemoryRouter>
+      <WinScreen stars={2} title="Stage 6 done!" sub="4 of 5 questions right first time" score={40} onContinue={() => {}} {...props} />
+    </MemoryRouter>,
+  )
+  const points = () => document.querySelector('.lhx-win-points')
+
+  it('shows Z, the stars, the points and a way to the leaderboard', () => {
+    win({ saved: true })
+    expect(document.querySelector('.lhx-win-z')).toHaveAttribute('src', ZED_POSES.ok)
+    expect(screen.getByLabelText('2 of 3 stars')).toBeInTheDocument()
+    expect(points()).toHaveTextContent('+40 points')
+    expect(points()).toHaveTextContent("Added to this week's leaderboard")
+    expect(screen.getByRole('link', { name: 'See the leaderboard' })).toHaveAttribute('href', '/games/leaderboard')
+    expect(screen.getByRole('button', { name: 'CONTINUE ▸' })).toBeInTheDocument()
+  })
+
+  it('does not say the points were added until the score is saved', () => {
+    win()
+    expect(points()).toHaveTextContent('+40 points')
+    expect(points()).not.toHaveTextContent('leaderboard')
+  })
+
+  it('a practice round promises no points and still shows its score', () => {
+    win({ xp: 0, saved: true, score: 40 })
+    expect(points()).toHaveTextContent('+0 points')
+    expect(points()).not.toHaveTextContent('Added')
+    expect(points()).toHaveTextContent("This round's score: 40")
+  })
+
+  it('Z cheers for two stars or more and urges on for fewer', () => {
+    win({ stars: 1 })
+    expect(document.querySelector('.lhx-win-z')).toHaveAttribute('src', ZED_POSES.go)
+  })
+
+  it('keeps an engine button under Continue, and can leave the leaderboard link out', () => {
+    win({ leaderboard: false, children: <button type="button">Practise this stage again</button> })
+    expect(screen.getByRole('button', { name: 'Practise this stage again' })).toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: 'See the leaderboard' })).toBeNull()
+  })
+
+  it('every engine tells the end screen whether the score was saved', () => {
+    for (const file of ['FractionLadderGame', 'KnowZambiaGame', 'LabelItGame', 'MeaningMatchGame', 'NumberTargetGame', 'PunctuationProGame', 'StoryTrailGame', 'WordPowerGame']) {
+      const source = readFileSync(`src/features/games/components/${file}.jsx`, 'utf8')
+      expect(source, file).toMatch(/<WinScreen\n\s+saved=\{/)
+    }
   })
 })
