@@ -152,6 +152,10 @@
   color: var(--lhx-pick-ink);
   background: color-mix(in srgb, var(--lhx-pick-tone) 22%, var(--lhx-card));
 }
+/* A subject with no notes yet: the same card, quieter, and not tappable. */
+.lhx-pick-card.is-soon { cursor: default; box-shadow: none; }
+.lhx-pick-card.is-soon:active { transform: none; }
+.lhx-pick-card.is-soon .lhx-pick-pic { opacity: 0.8; }
 .lhx-pick-chev { flex-shrink: 0; display: flex; color: var(--lhx-pick-ink); opacity: 0.85; }
 
 /* Download all notes for offline: a card, not a bare button. */
