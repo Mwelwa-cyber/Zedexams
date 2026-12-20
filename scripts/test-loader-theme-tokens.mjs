@@ -43,8 +43,7 @@ function assert(cond, message) {
 // them would make the logo change colour with the theme. Adding an entry here
 // is a decision — state what the colour is for.
 const ALLOWED_LITERALS = {
-  '#C5613F': 'brand orange — the "Exams" half of the wordmark, the orange arc/dot, and the progress gradient',
-  '#2563EB': 'brand blue — the blue arc/dot and the progress gradient',
+  '#C5613F': 'brand orange — the thin loading line (reads on both the light and the dark canvas)',
 };
 
 // 1. The canvas follows the theme. If this stops being a token the rest of
@@ -54,17 +53,28 @@ assert(
   `${FILE}: the loader canvas must stay var(--zt-surface) — the ink tokens below are chosen to sit on it`,
 );
 
-// 2. The wordmark ink follows that canvas. This is the exact regression.
+// 2. The words follow that canvas. This is the exact regression (the old
+//    wordmark text; since 2026-12-20 the words are the delayed label).
 assert(
   /color:\s*'var\(--zt-text[,)]/.test(code),
-  `${FILE}: the wordmark ink must resolve from var(--zt-text, …), not a literal — a hard-coded ink beside a themed canvas is only correct for the theme it was picked in`,
+  `${FILE}: the label ink must resolve from var(--zt-text, …), not a literal — a hard-coded ink beside a themed canvas is only correct for the theme it was picked in`,
 );
 
-// 3. The ring track and the progress-bar track sit on the same canvas.
+// 3. The line's track sits on the same canvas. (There were two tracks, the
+//    ring's and the bar's, until the ring was removed on 2026-12-20.)
 const trackTokens = code.match(/var\(--zt-line[,)]/g) || [];
 assert(
-  trackTokens.length >= 2,
-  `${FILE}: the ring track and progress-bar track must both resolve from var(--zt-line, …) — found ${trackTokens.length} of 2`,
+  trackTokens.length >= 1,
+  `${FILE}: the loading line's track must resolve from var(--zt-line, …) — found ${trackTokens.length}`,
+);
+
+// 3b. The logo is the only other ink, and it is a picture: under the Night
+//     workspace theme (where --zt-surface turns dark) it must swap to the
+//     white-ink variant, or the navy "ZedExams" in the logo vanishes the same
+//     way the old wordmark did.
+assert(
+  /html\[data-theme='night'\]\s*\.zed-boot-logo\s*\{\s*background-image:\s*url\(\/zedexams-logo-light\./.test(src),
+  `${FILE}: the logo must swap to /zedexams-logo-light.* under html[data-theme='night'], the theme that makes the canvas dark`,
 );
 
 // 4. Every remaining literal hex is either a var() fallback or declared above.

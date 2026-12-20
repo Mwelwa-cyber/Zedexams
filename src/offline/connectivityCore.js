@@ -47,7 +47,9 @@ export function deriveStatus({ online, syncing = false, updating = false, pendin
 /** Short, friendly label for a status. */
 export function statusLabel(status, pending = 0) {
   switch (status) {
-    case STATUS.OFFLINE: return 'Offline'
+    // The one offline notice on screen (2026-12-20), so it carries the
+    // reassurance the old top bar used to: nothing is lost, it syncs later.
+    case STATUS.OFFLINE: return 'Offline · your work will sync later'
     case STATUS.SYNCING: return 'Syncing…'
     case STATUS.UPDATING: return 'Updating…'
     case STATUS.SAVED_OFFLINE: return 'Saved offline'
