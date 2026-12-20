@@ -77,6 +77,7 @@ import {
   totalStars,
 } from '../lib/numberPathCore'
 import LearnerBackButton from '../../../shared/components/LearnerBackButton'
+import GameMapFrame from './GameMapFrame'
 
 // The path mascot is the prototype's ZED_GO — the "let's go" pose from
 // the uploaded pose pack (step 8).
@@ -467,7 +468,7 @@ export default function NumberTargetGame({ game }) {
   }
 
   return (
-    <div className="lhx lhx-bare">
+    <GameMapFrame menu={screen === 'path'}>
       <div className="lhx-page">
         {screen === 'path' && (
           <PathScreen
@@ -521,6 +522,6 @@ export default function NumberTargetGame({ game }) {
         )}
       </div>
       <BadgePop badges={newBadges} />
-    </div>
+    </GameMapFrame>
   )
 }

@@ -60,6 +60,7 @@ import { Frac } from '../../../shared/components/Fraction'
 import FractionVisual from './FractionVisual'
 import FractionAnswerPad, { emptyEntry, firstField, padShape } from './FractionAnswerPad'
 import FractionWorking, { MathLine } from './FractionWorking'
+import GameMapFrame from './GameMapFrame'
 import {
   FRACTION_LEVELS,
   answerGain,
@@ -1019,7 +1020,7 @@ export default function FractionLadderGame({ game }) {
   }
 
   return (
-    <div className="lhx lhx-bare">
+    <GameMapFrame menu={screen === 'ladder' || screen === 'level'}>
       <div className="lhx-page">
         {screen === 'ladder' && (
           <>
@@ -1079,7 +1080,7 @@ export default function FractionLadderGame({ game }) {
         )}
       </div>
       <BadgePop badges={newBadges} />
-    </div>
+    </GameMapFrame>
   )
 }
 

@@ -44,6 +44,7 @@ import { readJson, writeJson } from '../../../shared/utils/safeStorage'
 import { BadgePop, GameTopBar, WinScreen, buildSaveNote, ZSays, QLine } from './protoGameChrome'
 import GameTools from './GameTools'
 import SpellingStageMap from './SpellingStageMap'
+import GameMapFrame from './GameMapFrame'
 import LearnerBackButton from '../../../shared/components/LearnerBackButton'
 import { STORY_TRAIL_CHAPTERS, STORY_TRAIL_STAGES } from '../../../data/storyTrailPack'
 import {
@@ -461,7 +462,7 @@ export default function StoryTrailGame({ game }) {
   }
 
   return (
-    <div className="lhx lhx-bare">
+    <GameMapFrame menu={screen === 'map'}>
       <div className={`lhx-page ${screen === 'play' ? 'lhx-st-wide' : screen === 'map' ? 'lhx-sp-wide-page' : ''}`}>
         {screen === 'map' && (
           <>
@@ -535,6 +536,6 @@ export default function StoryTrailGame({ game }) {
         )}
       </div>
       <BadgePop badges={newBadges} />
-    </div>
+    </GameMapFrame>
   )
 }

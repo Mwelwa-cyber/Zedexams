@@ -13,6 +13,10 @@
  * and loading states are the ones the learner already knows.
  */
 export { default as useLearnerDashboard } from './hooks/useLearnerDashboard'
+// The learner's menu (the bottom bar on a phone, the sidebar on a computer).
+// The games' map screens mount outside the shell and draw it beside the map
+// on a computer (features/games GameMapFrame, loaded lazily there).
+export { default as LearnerBottomNav } from './components/LearnerBottomNav'
 export { default as LearnerIcon, subjectIconName } from './components/LearnerIcon'
 export {
   EmptyState,

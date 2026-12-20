@@ -64,6 +64,7 @@ import SpellingStageMap, { StageIntroSheet, stageMinutes } from './SpellingStage
 import SpellingRound, { POINTS_PER_WORD } from './SpellingRound'
 import SpellingResults from './SpellingResults'
 import TrickyWordsPanel from './TrickyWordsPanel'
+import GameMapFrame from './GameMapFrame'
 
 /** A run id for one attempt at one stage. The duplicate-award key. */
 function mintRunId() {
@@ -416,7 +417,7 @@ export default function WordBuilderGame({ game }) {
   }
 
   return (
-    <div className="lhx lhx-bare">
+    <GameMapFrame menu={screen === 'map' || screen === 'intro'}>
       <div className={`lhx-page ${screen === 'map' || screen === 'intro' ? 'lhx-sp-wide-page' : ''}`}>
         {screen === 'map' && (
           <SpellingStageMap
@@ -509,6 +510,6 @@ export default function WordBuilderGame({ game }) {
         )}
       </div>
       <BadgePop badges={newBadges} />
-    </div>
+    </GameMapFrame>
   )
 }
