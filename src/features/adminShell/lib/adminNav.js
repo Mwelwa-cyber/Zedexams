@@ -224,6 +224,7 @@ export const ADMIN_NAV_SECTIONS = [
         label: 'Settings',
         tabs: [
           { to: '/admin/settings', label: 'Settings', keywords: 'config flags feature toggles' },
+          { to: '/admin/account', label: 'My account', keywords: 'my password security two factor notifications appearance accessibility own profile' },
           { to: '/admin/voice', label: 'Voice & speech', keywords: 'tts text to speech elevenlabs google credits audio read aloud pronunciation cache' },
           { to: '/admin/app-check', label: 'App Check', keywords: 'recaptcha play integrity security' },
         ],
