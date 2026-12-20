@@ -77,6 +77,28 @@ export function calendarTermInputs(recent) {
 }
 
 /**
+ * The term Home's "My subjects" cards count.
+ *
+ * In term time it is the running term. In the holiday it is the term about
+ * to OPEN, the owner's choice of 2026-12-20 ("Yes, count Term 1"): counting
+ * the term that just closed made Home read Integrated Science "Not started"
+ * and Social Studies 0% beside Notes' 3/10 and 1/5, and called Mathematics
+ * "coming soon" because all its notes are Term 1 notes.
+ *
+ * Only the cards move. `activeTerm` itself still names the closed term,
+ * because the Holiday revision card is about what was just taught.
+ *
+ * @param {{term:number, source:string}} activeTerm  resolveActiveTerm()
+ * @param {{nextTerm?: {termNumber?: number}}|null} calendar  resolveLearnerCalendar()
+ */
+export function subjectsTermFor(activeTerm, calendar) {
+  const term = activeTerm?.term
+  if (activeTerm?.source !== 'holiday') return term
+  const next = calendar?.nextTerm?.termNumber
+  return Number.isInteger(next) && next >= 1 && next <= 3 ? next : term
+}
+
+/**
  * The one-line note under the subject page's term tabs.
  *
  * The holiday case is why this is a function rather than a ternary at the
