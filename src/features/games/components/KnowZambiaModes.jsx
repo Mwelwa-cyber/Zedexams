@@ -142,16 +142,23 @@ function useRound({ steps, onEnd }) {
 }
 
 /** The head every mode shares: exit, progress, score, and the ask. */
-function ModeHead({ onExit, round, goal, note }) {
+function ModeHead({ onExit, round, goal, note, mode }) {
   return (
     <div className="lhx-nt-head">
-      <GameTopBar onExit={onExit} done={round.index} total={round.total} score={round.score} />
+      <GameTopBar
+        onExit={onExit}
+        done={round.index}
+        total={round.total}
+        score={round.score}
+        label={`Question ${round.index + 1} of ${round.total}`}
+        tags={['Know Zambia', mode]}
+      />
       <div className="lhx-nt-goal">
         <div className="lhx-nt-goal-lab">{goal}</div>
       </div>
       <div className="lhx-nt-best">
         {round.pass === 2 ? 'The ones that caught you · ' : ''}
-        {round.index + 1} of {round.total} · combo ×{round.stats.current.combo}
+        combo ×{round.stats.current.combo}
         {note ? ` · ${note}` : ''}
       </div>
     </div>
@@ -193,7 +200,7 @@ export function CapitalScreen({ game, geo, onExit, onEnd }) {
 
   return (
     <>
-      <ModeHead onExit={onExit} round={round} goal={`WHICH PROVINCE IS ${String(step.town).toUpperCase()} THE CAPITAL OF?`} />
+      <ModeHead onExit={onExit} round={round} mode="Capitals" goal={`WHICH PROVINCE IS ${String(step.town).toUpperCase()} THE CAPITAL OF?`} />
       {/* The pin is the ANSWER, not the question: plotted from the town's real
           coordinates it sits inside the province being asked for, so drawing
           it up front turned every step into "tap the dot". It drops only once
@@ -300,12 +307,19 @@ export function JourneyScreen({ game, geo, onExit, onEnd }) {
   return (
     <>
       <div className="lhx-nt-head">
-        <GameTopBar onExit={onExit} done={at} total={total} score={score} />
+        <GameTopBar
+          onExit={onExit}
+          done={at}
+          total={total}
+          score={score}
+          label={`Route ${routeIndex + 1} of ${routes.length}`}
+          tags={['Know Zambia', 'Journey']}
+        />
         <div className="lhx-nt-goal">
           <div className="lhx-nt-goal-lab">{`${route.from.toUpperCase()} → ${route.to.toUpperCase()}`}</div>
         </div>
         <div className="lhx-nt-best">
-          {route.road} · about {route.approxKm.toLocaleString()} km · route {routeIndex + 1} of {routes.length}
+          {route.road} · about {route.approxKm.toLocaleString()} km
         </div>
       </div>
 
@@ -377,7 +391,7 @@ export function OddOneOutScreen({ game, geo, onExit, onEnd }) {
 
   return (
     <>
-      <ModeHead onExit={onExit} round={round} goal="ONE OF THE FOUR DOES NOT BELONG" />
+      <ModeHead onExit={onExit} round={round} mode="Odd one out" goal="ONE OF THE FOUR DOES NOT BELONG" />
       <ZambiaMap
         geo={geo}
         provinces={PROVINCES}
@@ -450,13 +464,20 @@ export function NeighboursScreen({ game, geo, onExit, onEnd }) {
   return (
     <>
       <div className="lhx-nt-head">
-        <GameTopBar onExit={onExit} done={done} total={steps.length} score={round.score} />
+        <GameTopBar
+          onExit={onExit}
+          done={done}
+          total={steps.length}
+          score={round.score}
+          label={`${done} of ${steps.length} placed`}
+          tags={['Know Zambia', 'Neighbours']}
+        />
         <div className="lhx-nt-goal">
           <div className="lhx-nt-goal-lab">
             {selected ? `NOW TAP WHERE ${byCode[selected].name.toUpperCase()} GOES` : 'EIGHT COUNTRIES TOUCH ZAMBIA'}
           </div>
         </div>
-        <div className="lhx-nt-best">{done} of {steps.length} placed · combo ×{round.stats.current.combo}</div>
+        <div className="lhx-nt-best">combo ×{round.stats.current.combo}</div>
       </div>
 
       <ZambiaMap
@@ -546,7 +567,7 @@ export function CeremonyScreen({ game, geo, onExit, onEnd }) {
 
   return (
     <>
-      <ModeHead onExit={onExit} round={round} goal={goal} note={step.name} />
+      <ModeHead onExit={onExit} round={round} mode="Ceremonies" goal={goal} note={step.name} />
       <ZambiaMap
         geo={geo}
         provinces={PROVINCES}

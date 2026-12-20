@@ -235,10 +235,14 @@ function LabelScreen({ diagram, mapData, onExit, onDone }) {
   return (
     <>
       <div className="lhx-nt-head">
-        <GameTopBar onExit={onExit} done={Object.keys(placed).length} total={items.length} score={score} />
-        <div className="lhx-nt-goal">
-          <div className="lhx-nt-goal-lab">{diagram.title.toUpperCase()}</div>
-        </div>
+        <GameTopBar
+          onExit={onExit}
+          done={Object.keys(placed).length}
+          total={items.length}
+          score={score}
+          label={`${Object.keys(placed).length} of ${items.length} names placed`}
+          tags={['Label It', diagram.title]}
+        />
         <div className="lhx-nt-best">{diagram.prompt}</div>
       </div>
 
@@ -370,11 +374,9 @@ function QuestionScreen({ diagram, mapData, onExit, scoreSoFar, onEnd }) {
           done={index + (answered ? 1 : 0)}
           total={questions.length}
           score={scoreSoFar + right * POINTS_PER_ANSWER}
+          label={`Question ${index + 1} of ${questions.length}`}
+          tags={['Label It', 'Study the map']}
         />
-        <div className="lhx-nt-goal">
-          <div className="lhx-nt-goal-lab">STUDY THE MAP</div>
-        </div>
-        <div className="lhx-nt-best">Question {index + 1} of {questions.length}</div>
       </div>
 
       <div className="lhx-li-fig is-map is-small">

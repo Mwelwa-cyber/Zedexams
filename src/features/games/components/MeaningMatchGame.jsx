@@ -201,13 +201,17 @@ function PlayScreen({ game, onExit, onEnd }) {
   return (
     <>
       <div className="lhx-nt-head">
-        <GameTopBar onExit={onExit} done={done} total={totalPairs} score={score} />
+        <GameTopBar
+          onExit={onExit}
+          done={done}
+          total={totalPairs}
+          score={score}
+          label={`Pair ${Math.min(totalPairs, done + 1)} of ${totalPairs}`}
+        />
         <div className="lhx-nt-goal">
           <div className="lhx-nt-goal-lab">MATCH THE WORD TO ITS MEANING</div>
         </div>
-        <div className="lhx-nt-best">
-          Pair {Math.min(totalPairs, done + 1)} of {totalPairs} · combo ×{round.current.combo}
-        </div>
+        <div className="lhx-nt-best">combo ×{round.current.combo}</div>
       </div>
 
       <div className="lhx-mm-board">

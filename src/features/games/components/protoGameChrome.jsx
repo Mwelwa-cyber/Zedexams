@@ -1,7 +1,7 @@
 /**
  * protoGameChrome — the pieces every rebuilt prototype-v3 game engine
- * shares (learner redesign step 4): the indigo head's top row (✕ /
- * progress bar / score), the stars-and-cards win screen with confetti,
+ * shares (learner redesign step 4): the top bar (leave / progress bar /
+ * sound / points), the stars-and-cards win screen with confetti,
  * the one-at-a-time badge celebration pop, and the save-note line that
  * reports the kept backend's outcome (signed-out, failed save, daily
  * streak). Extracted from NumberTargetGame when Word Builder became the
@@ -25,44 +25,89 @@ import { isMuted, toggleMute } from '../lib/gameSounds'
 const CONFETTI_BITS = ['🎉', '⭐', '✨', '🎊', '🧡', '💜']
 
 /**
- * The nt-top row: exit control, round-progress bar, mute, live score.
+ * The top bar every game round shares: leave, where the learner is, the
+ * round-progress bar, sound, and the points so far. Under it, the tags that
+ * say which game and which stage this is.
  *
- * `done` / `total` are ITEMS of the round's fixed set — pairs matched,
- * words spelt, sentences picked, targets hit. Never seconds.
+ * It is the bar from the games mock-up: a thin orange bar on the page's own
+ * background, in place of the tall indigo band the engines used to open
+ * with. The band took a third of a phone screen to say three things.
+ *
+ * `done` / `total` are ITEMS of the round's fixed set: pairs matched,
+ * words spelt, sentences picked, targets hit. Never seconds. There is no
+ * clock here on purpose (see the note at the top of this file); the mock-up
+ * drew one, and the app's own rule keeps clocks out of the solo games.
+ *
+ * `label` is the line over the bar ("Question 3 of 10"). `tags` are the
+ * chips under it ("Story Trail", "Stage 6"); blanks are dropped, so an
+ * engine can pass a stage name that may be missing.
  *
  * The mute control lives HERE because the engines that render this row
- * mount bare, without GamesShell — and the shell's nav used to hold the
+ * mount bare, without GamesShell, and the shell's nav used to hold the
  * only mute toggle, so a full-screen game could not be silenced (or its
  * haptics stopped; the one preference governs both) mid-round.
  */
-export function GameTopBar({ onExit, done, total, score }) {
+export function GameTopBar({ onExit, done, total, score, label = '', tags = [] }) {
   const steps = Math.max(1, Math.floor(Number(total) || 0))
   const at = Math.min(steps, Math.max(0, Math.floor(Number(done) || 0)))
   const [muted, setMuted] = useState(() => isMuted())
+  const chips = gameTags(tags)
   return (
-    <div className="lhx-nt-top">
-      <button type="button" className="lhx-nt-x" aria-label="Leave the round" onClick={onExit}>✕</button>
-      <div
-        className="lhx-nt-progressbar"
-        role="progressbar"
-        aria-valuemin={0}
-        aria-valuemax={steps}
-        aria-valuenow={at}
-        aria-label={`${at} of ${steps} done`}
-      >
-        <i style={{ width: `${(at / steps) * 100}%` }} />
+    <>
+      <div className="lhx-nt-top">
+        <button type="button" className="lhx-nt-x" aria-label="Leave the round" onClick={onExit}>
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" aria-hidden="true">
+            <path d="M6 6l12 12M18 6 6 18" />
+          </svg>
+        </button>
+        <div className="lhx-nt-mid">
+          {label ? <div className="lhx-nt-label">{label}</div> : null}
+          <div
+            className="lhx-nt-progressbar"
+            role="progressbar"
+            aria-valuemin={0}
+            aria-valuemax={steps}
+            aria-valuenow={at}
+            aria-label={`${at} of ${steps} done`}
+          >
+            <i style={{ width: `${(at / steps) * 100}%` }} />
+          </div>
+        </div>
+        <button
+          type="button"
+          className="lhx-nt-x lhx-nt-mute"
+          aria-label={muted ? 'Unmute game sounds' : 'Mute game sounds'}
+          onClick={() => setMuted(toggleMute())}
+        >
+          <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z" fill="currentColor" fillOpacity="0.2" />
+            {muted
+              ? <path d="M16 9.5l5 5M21 9.5l-5 5" />
+              : <path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11" />}
+          </svg>
+        </button>
+        <div className="lhx-nt-score">⭐ {score}</div>
       </div>
-      <button
-        type="button"
-        className="lhx-nt-x lhx-nt-mute"
-        aria-label={muted ? 'Unmute game sounds' : 'Mute game sounds'}
-        onClick={() => setMuted(toggleMute())}
-      >
-        <span aria-hidden="true">{muted ? '🔇' : '🔊'}</span>
-      </button>
-      <div className="lhx-nt-score">⭐ {score}</div>
-    </div>
+      {chips.length > 0 && (
+        <div className="lhx-nt-tags">
+          {chips.map((chip) => <span key={chip} className="lhx-nt-tag">{chip}</span>)}
+        </div>
+      )}
+    </>
   )
+}
+
+/** The tags worth showing: trimmed, blanks and repeats dropped, in order. */
+export function gameTags(tags) {
+  const seen = new Set()
+  const out = []
+  for (const raw of Array.isArray(tags) ? tags : []) {
+    const text = String(raw ?? '').trim()
+    if (!text || seen.has(text.toLowerCase())) continue
+    seen.add(text.toLowerCase())
+    out.push(text)
+  }
+  return out
 }
 
 /**

@@ -160,14 +160,21 @@ function PlayScreen({ game, onExit, onEnd }) {
   return (
     <>
       <div className="lhx-nt-head">
-        <GameTopBar onExit={onExit} done={round.current.solved} total={total} score={score} />
+        <GameTopBar
+          onExit={onExit}
+          done={round.current.solved}
+          total={total}
+          score={score}
+          label={`Round ${waveIndex + 1} of ${waves.length}`}
+          tags={['Know Zambia', 'Provinces']}
+        />
         <div className="lhx-nt-goal">
           <div className="lhx-nt-goal-lab">
             {selected ? `NOW TAP WHERE ${GEO[selected].name.toUpperCase()} GOES` : 'TAP A NAME, THEN TAP WHERE IT GOES'}
           </div>
         </div>
         <div className="lhx-nt-best">
-          Round {waveIndex + 1} of {waves.length} · {round.current.solved} of {total} placed · combo ×{round.current.combo}
+          {round.current.solved} of {total} placed · combo ×{round.current.combo}
         </div>
       </div>
 

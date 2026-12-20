@@ -105,7 +105,8 @@ describe('MeaningMatchGame', () => {
       matchPair('1/4', '25%')
       expect(screen.getByText('⭐ 60')).toBeInTheDocument()
       // Progress through the set, where the countdown used to be.
-      expect(screen.getByText(/Pair 3 of 8 · combo ×3/)).toBeInTheDocument()
+      expect(screen.getByText('Pair 3 of 8')).toBeInTheDocument()
+      expect(screen.getByText('combo ×3')).toBeInTheDocument()
       // 500ms later a fresh board is dealt, chips unlocked.
       await act(async () => { vi.advanceTimersByTime(550) })
       expect(within(wordsCol()).getAllByRole('button').every((b) => !b.disabled)).toBe(true)
@@ -168,7 +169,8 @@ describe('MeaningMatchGame', () => {
       expect(feedback()).toHaveTextContent('No points for this pair.')
       // Shown, not earned: no points, combo back at ×1, but the set moves on.
       expect(screen.getByText('⭐ 0')).toBeInTheDocument()
-      expect(screen.getByText(/Pair 2 of 8 · combo ×1/)).toBeInTheDocument()
+      expect(screen.getByText('Pair 2 of 8')).toBeInTheDocument()
+      expect(screen.getByText('combo ×1')).toBeInTheDocument()
       // The wrongly tapped meaning belongs to the other word and stays in play.
       expect(within(meaningsCol()).getByRole('button', { name: '25%' })).not.toBeDisabled()
 
