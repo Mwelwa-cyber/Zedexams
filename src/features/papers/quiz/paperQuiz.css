@@ -915,6 +915,84 @@
   }
 }
 
+/* ── Game look for the question screen (2026-12-20) ────────────────────────
+ *
+ * Mahenga's go-ahead on the "Past paper quiz new look" mockup: the question
+ * screen looks like the game quizzes ("Zambia: Land & Government"). The
+ * question sits in a white card on the page colour, with an orange "Q46"
+ * badge beside it and the A to D answers stacked underneath in rounded tiles
+ * with square letters. A reading passage sits at the top of the card in a
+ * warm box that scrolls on its own once it is long, so the question and its
+ * answers stay in view for all of the passage's questions.
+ *
+ * Only inside `.pq-runner`, and only on the card QuestionCard draws with a
+ * number (`.pq-qcard`): the results review and Take a quiz keep their look.
+ * Exam and practice behave as before: practice shows right and wrong after
+ * each answer, the exam shows nothing until the end. */
+.pq-runner {
+  --pq-passage-bg: #fffaf3;
+  --pq-passage-line: #f1dfc6;
+}
+:is(body.theme-midnight, html[data-theme='night'] body) .pq-runner {
+  --pq-passage-bg: #2b2419;
+  --pq-passage-line: #4a3d28;
+}
+.pq-runner .pq-runner-sheet { background: var(--pq-bg); }
+.pq-runner .pq-qscroll { padding-top: 12px; }
+.pq-runner .pq-qcard {
+  background: var(--pq-surface);
+  border: 1px solid var(--pq-line);
+  border-radius: var(--pq-r-lg);
+  box-shadow: var(--pq-shadow-md);
+  padding: 18px 16px 20px;
+}
+.pq-runner .pq-qscroll > .pq-qwrap + .pq-qwrap { margin-top: 14px; }
+
+.pq-qbadge {
+  flex: none; display: inline-flex; align-items: center; justify-content: center;
+  min-width: 44px; height: 30px; padding: 0 9px; margin-top: 1px; border-radius: 10px;
+  background: linear-gradient(135deg, #ff9057, #ff5c39); color: #fff;
+  font-size: 14px; font-weight: 900; line-height: 1; letter-spacing: .02em;
+}
+.pq-stem.has-badge { display: flex; align-items: flex-start; gap: 12px; }
+.pq-stem.has-badge > * { min-width: 0; }
+.pq-stem.has-badge > :nth-child(2) { flex: 1; }
+
+/* The passage box: warm, and on its own scroll once it is long. Maps,
+   diagrams and pictures are never capped. */
+.pq-runner .pq-qcard .pq-passage {
+  background: var(--pq-passage-bg);
+  border: 1px solid var(--pq-passage-line);
+  color: var(--pq-ink);
+  max-height: min(34vh, 320px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  font-family: Georgia, 'Times New Roman', serif;
+  font-size: calc(16px * var(--pq-fs));
+  line-height: 1.7;
+}
+.pq-runner .pq-qcard .pq-stimulus-title { font-size: 15px; font-weight: 900; color: var(--pq-ink); }
+
+.pq-runner .pq-qcard .pq-opts { gap: 12px; }
+.pq-runner .pq-qcard .pq-opt { border-radius: 14px; padding: 14px 15px; gap: 12px; }
+.pq-runner .pq-qcard .pq-opt .pq-k { width: 36px; height: 36px; border-radius: 10px; font-size: 15px; }
+
+@media (min-width: 640px) {
+  .pq-runner .pq-qcard { padding: 26px 28px 28px; }
+}
+@media (min-width: 1000px) {
+  .pq-runner .pq-qcard { max-width: 760px; padding: 32px; }
+  .pq-runner .pq-qscroll > .pq-qwrap { max-width: 760px; }
+  .pq-runner .pq-qscroll { padding-top: 20px; }
+  .pq-runner .pq-qcard .pq-stem { font-size: calc(27px * var(--pq-fs)); line-height: 1.3; }
+  .pq-runner .pq-qcard .pq-opt { padding: 16px 18px; }
+  .pq-runner .pq-qcard .pq-opt .pq-t { font-size: calc(18px * var(--pq-fs)); }
+  .pq-runner .pq-qcard .pq-passage { font-size: calc(17px * var(--pq-fs)); }
+  /* The "Question 46 of 60" row lines up with the card under it. */
+  .pq-runner .pq-qmeta { width: 100%; max-width: 808px; margin: 0 auto; padding-left: 24px; padding-right: 24px; }
+  .pq-qbadge { min-width: 50px; height: 34px; font-size: 15px; margin-top: 3px; }
+  .pq-runner .pq-foot-inner { max-width: 760px; }
+}
 /* A map / diagram / passage shared by a group of questions. */
 .pq-stimulus { margin-bottom: 14px; }
 .pq-stimulus-title { margin: 0 0 8px; font-weight: 800; font-size: 1rem; }

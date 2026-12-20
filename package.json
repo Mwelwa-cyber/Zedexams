@@ -1064,6 +1064,7 @@
     "test:render-environment": "node scripts/visual/renderEnvironment.test.js",
     "test:pr-sweep": "node scripts/test-pr-review-sweep.mjs",
     "test:paper-quiz-zero-write": "node scripts/test-paper-quiz-zero-write.mjs",
+    "test:paper-quiz-game-look": "node scripts/test-paper-quiz-game-look.mjs",
     "test:notes-options": "node functions/shared/notes/notesOptionsCore.test.js",
     "test:learner-voice": "node functions/shared/notes/learnerVoiceCore.test.js",
     "test:syllabus-scope": "node functions/shared/notes/syllabusScopeCore.test.js",
