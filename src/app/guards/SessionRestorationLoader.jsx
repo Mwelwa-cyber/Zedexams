@@ -15,13 +15,12 @@ import SessionRestorationScreen from './SessionRestorationScreen'
  * @param {string?}  forcedStage           Override the derived working stage
  *                                          (ProtectedRoute passes 'loading-dashboard'
  *                                          for the post-auth workspace wait).
- * @param {boolean} [showDashboardSkeleton] Show the faint teacher-dashboard skeleton.
  */
-export default function SessionRestorationLoader({ forcedStage = null, showDashboardSkeleton = false }) {
+export default function SessionRestorationLoader({ forcedStage = null }) {
   const { currentUser, userProfile, profileIssue, retrySession, logout } = useAuth()
   const navigate = useNavigate()
 
-  const { stage, error, retrying, slow, onRetry } = useSessionRestoration({
+  const { stage, retrying, slow, onRetry } = useSessionRestoration({
     currentUser,
     userProfile,
     profileIssue,
@@ -41,12 +40,10 @@ export default function SessionRestorationLoader({ forcedStage = null, showDashb
   return (
     <SessionRestorationScreen
       stage={stage}
-      error={error}
       retrying={retrying}
       slow={slow}
       onRetry={onRetry}
       onReturnToSignIn={onReturnToSignIn}
-      showDashboardSkeleton={showDashboardSkeleton}
     />
   )
 }
