@@ -245,8 +245,8 @@ jobs:
             echo "only=${only}" >> "$GITHUB_OUTPUT"
           elif [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
             case "${{ github.event.inputs.target }}" in
-              all)        echo "only=firestore,storage,functions" >> "$GITHUB_OUTPUT" ;;
-              firestore)  echo "only=firestore"                    >> "$GITHUB_OUTPUT" ;;
+              all)        echo "only=firestore:rules,storage,functions" >> "$GITHUB_OUTPUT" ;;
+              firestore)  echo "only=firestore:rules"              >> "$GITHUB_OUTPUT" ;;
               functions)  echo "only=functions"                    >> "$GITHUB_OUTPUT" ;;
               storage)    echo "only=storage"                      >> "$GITHUB_OUTPUT" ;;
             esac
@@ -264,7 +264,7 @@ jobs:
             # failure inside it — or of the command itself — is a full deploy.
             fn_only=$(node scripts/deploy/resolveAffectedFunctions.mjs "${base}") || fn_only="functions"
             echo "Last successful push deploy: ${base:-unknown}"
-            echo "only=firestore,storage${fn_only:+,${fn_only}}" >> "$GITHUB_OUTPUT"
+            echo "only=firestore:rules,storage${fn_only:+,${fn_only}}" >> "$GITHUB_OUTPUT"
           fi
 
       # Firebase refuses a ruleset over 262,144 bytes, and firestore.rules is
@@ -490,6 +490,41 @@ jobs:
           fi
 
           echo "Firebase deploy clean — all targets deployed."
+
+      # ---- Firestore indexes: add and update, NEVER delete -----------------
+      # The deploy above runs with --force, which firebase-tools also reads as
+      # "delete every index in the project that firestore.indexes.json does
+      # not list". An index made from a console "create it here" link (the
+      # admin Spelling content page, 20 Dec 2026) is exactly that kind of
+      # index, so each merge silently deleted it and broke the page again.
+      #
+      # So the deploy above only sends firestore:rules, and the indexes go
+      # here WITHOUT --force. firebase-tools then creates and updates what the
+      # file lists, and for anything extra it only logs "there are N indexes
+      # defined in your project that are not present in your firestore indexes
+      # file" and leaves them alone (firebase-tools lib/firestore/api.js:
+      # non-interactive + no force = no deletion, no prompt, no hang).
+      #
+      # The cost: an index removed from the file stays in the project until
+      # someone deletes it by hand in the Firebase console. Keep
+      # firestore.indexes.json the source of truth anyway — add any index made
+      # in the console to the file too. test:deploy-timeouts holds this step's
+      # shape (no --force, rules-only above).
+      - name: Deploy Firestore indexes (adds, never deletes)
+        if: contains(steps.target.outputs.only, 'firestore')
+        timeout-minutes: 3
+        env:
+          FIREBASE_TOKEN: ${{ secrets.FIREBASE_TOKEN }}
+          NO_COLOR: "1"
+        run: |
+          set -uo pipefail
+          if [ -n "${GOOGLE_APPLICATION_CREDENTIALS:-}" ]; then
+            unset FIREBASE_TOKEN
+          fi
+          npx firebase-tools@latest deploy \
+            --only firestore:indexes \
+            --non-interactive \
+            --project examsprepzambia
 
       # ---- Read back what production is actually enforcing (#2276) --------
       # Deploying storage.rules proves we sent it. It does not prove the live

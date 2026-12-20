@@ -30,6 +30,12 @@ Runs only when a push to `main` touches `firestore.rules`,
 **only the pieces that changed** (Firestore rules/indexes, Storage rules, Cloud
 Functions). Authenticates with the `FIREBASE_DEPLOY_SERVICE_ACCOUNT_JSON`
 secret (preferred) or the legacy `FIREBASE_TOKEN` — see "One-time setup" below.
+Firestore indexes deploy in their own step **without `--force`**: indexes in
+`firestore.indexes.json` are created or updated, and an index that exists only
+in the Firebase console is left alone (never deleted). Removing an index from
+the file therefore does not remove it from Firebase — delete it by hand in the
+console. Add any index you create from a console "create it here" link to
+`firestore.indexes.json` as well, so the file stays the record.
 
 Both pipelines are the belt-and-braces layer. The pre-merge gate is
 [`ci.yml`](.github/workflows/ci.yml), which runs the same lint + tests + build +
