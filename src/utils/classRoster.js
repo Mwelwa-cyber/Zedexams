@@ -20,15 +20,22 @@ import {
   collection,
   deleteDoc,
   doc,
+  getCountFromServer,
   getDocs,
   onSnapshot,
   orderBy,
   query,
   serverTimestamp,
   updateDoc,
+  where,
   writeBatch,
 } from 'firebase/firestore'
 import { db } from '../firebase/config'
+import {
+  LEARNER_STATUS_VALUES,
+  LEGACY_LEARNER_STATUSES,
+  normalizeLearnerStatus,
+} from './learnerStatus'
 import {
   rosterEntryWriteSchema,
   rosterEntryUpdateSchema,
@@ -62,10 +69,45 @@ export function subscribeRoster(classId, onData, onError) {
 
 // ── learnerCount upkeep ──────────────────────────────────────────
 
+/**
+ * Every STORED status value that does not read back as Active — the current
+ * leaving statuses plus the retired spellings that map onto one (`inactive`).
+ * Anything else (including a missing status) reads as Active through
+ * normalizeLearnerStatus, which is what the class page counts.
+ */
+export const NON_ACTIVE_STORED_STATUSES = [
+  ...LEARNER_STATUS_VALUES.filter((v) => v !== 'active'),
+  ...Object.keys(LEGACY_LEARNER_STATUSES)
+    .filter((legacy) => normalizeLearnerStatus(legacy) !== 'active'),
+]
+
+/**
+ * How many learners on a class are Active right now, counted on the server
+ * from the roster itself rather than read from the register's stored
+ * `learnerCount`. Read-only: two count aggregations (all entries, and entries
+ * stored under a leaving status), never a write.
+ *
+ * The stored `learnerCount` is only refreshed by the client after a roster
+ * change (recountRegister below). When that second write never lands — the
+ * tab closes, the connection drops, or the learner went in on another path —
+ * the class list card goes on showing the old number while the class page,
+ * which counts the live roster, shows the real one. Counting here keeps the
+ * two the same.
+ */
+export async function countActiveRoster(classId) {
+  const [all, leaving] = await Promise.all([
+    getCountFromServer(rosterCol(classId)),
+    getCountFromServer(query(rosterCol(classId), where('status', 'in', NON_ACTIVE_STORED_STATUSES))),
+  ])
+  return Math.max(0, all.data().count - leaving.data().count)
+}
+
 /** Recompute the parent register's learnerCount = active roster entries. */
 export async function recountRegister(classId) {
   const snap = await getDocs(rosterCol(classId))
-  const active = snap.docs.filter((d) => (d.data()?.status ?? 'active') === 'active').length
+  // Same reading of a status as the class page (coerceRosterEntry): a retired
+  // or oddly-cased value is normalised before it is counted.
+  const active = snap.docs.filter((d) => normalizeLearnerStatus(d.data()?.status) === 'active').length
   await updateDoc(doc(db, 'classRegisters', classId), {
     learnerCount: active,
     updatedAt: serverTimestamp(),

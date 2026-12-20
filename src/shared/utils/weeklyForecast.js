@@ -100,3 +100,25 @@ export function buildForecastDays(week, dayCount = 3) {
     remarks: '',
   }))
 }
+
+/**
+ * A sensible teaching-day spread for a subject taught `periods` times a week,
+ * used when a scheme says how many periods the subject gets and no class
+ * timetable has been picked: 5 or more periods → every school day (doubles
+ * share a day); fewer → that many days, spread out (never back-to-back where
+ * it can be avoided). Returns [] for 0 / unknown so the caller keeps its own
+ * default.
+ */
+export const SCHOOL_WEEKDAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday']
+const PERIOD_SPREADS = {
+  1: ['Wednesday'],
+  2: ['Tuesday', 'Thursday'],
+  3: ['Monday', 'Wednesday', 'Friday'],
+  4: ['Monday', 'Tuesday', 'Thursday', 'Friday'],
+}
+export function weekdaysForPeriods(periods) {
+  const n = Math.floor(Number(periods))
+  if (!Number.isFinite(n) || n < 1) return []
+  if (n >= 5) return [...SCHOOL_WEEKDAYS]
+  return [...PERIOD_SPREADS[n]]
+}

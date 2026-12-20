@@ -3,9 +3,12 @@
  * behind their pages, and on which pages it shows.
  *
  * The choice lives on this device (`zs:bg`), like the reading theme's palette
- * memory. It shows ONLY on Home and on the Background settings screen (where
- * the learner sees the one they picked); questions, quizzes, papers and notes
- * stay plain so they are easy to read. Styles: shared/styles/zStudyBackgrounds.css.
+ * memory. It shows behind every page of the learner app (Mahenga, 2026-12-20:
+ * the other pages "are not having the background once it's changed"). On Home
+ * and on the Background screen it shows at full strength; on every other page
+ * it is SOFT, washed with the page colour, so it never gets in the way of a
+ * question, a note or a game. Cards stay solid on top of it.
+ * Styles: shared/styles/zStudyBackgrounds.css.
  */
 import { readString, writeString } from './safeStorage.js'
 
@@ -21,8 +24,12 @@ export const BACKGROUNDS = Object.freeze([
 
 const IDS = new Set(BACKGROUNDS.map((b) => b.id))
 
-/** The pages a background shows on. Everything else is plain. */
-export const BACKGROUND_PATHS = Object.freeze(['/dashboard', '/settings/background'])
+/** The pages a background shows on at full strength. Everywhere else it is soft. */
+export const FULL_BACKGROUND_PATHS = Object.freeze(['/dashboard', '/settings/background'])
+
+function cleanPath(pathname) {
+  return String(pathname || '').replace(/\/+$/, '') || '/'
+}
 
 /** A stored value that is not a known background reads as Plain. */
 export function normalizeBackground(id) {
@@ -33,10 +40,21 @@ export function backgroundName(id) {
   return BACKGROUNDS.find((b) => b.id === normalizeBackground(id)).name
 }
 
-/** The background to draw on `pathname`: the choice on the pages above, else plain. */
+/** The background to draw on a learner page: the learner's choice, on every page. */
 export function backgroundFor(pathname, choice) {
-  const path = String(pathname || '').replace(/\/+$/, '') || '/'
-  return BACKGROUND_PATHS.includes(path) ? normalizeBackground(choice) : 'plain'
+  return normalizeBackground(choice)
+}
+
+/** 'full' on Home and the Background screen, 'soft' on every other page. */
+export function backgroundStrength(pathname) {
+  return FULL_BACKGROUND_PATHS.includes(cleanPath(pathname)) ? 'full' : 'soft'
+}
+
+/** The learner shell's classes for a background: '' for Plain. */
+export function backgroundClass(pathname, choice) {
+  const bg = backgroundFor(pathname, choice)
+  if (bg === 'plain') return ''
+  return backgroundStrength(pathname) === 'soft' ? `zs-bg zs-bg-${bg} zs-bg-soft` : `zs-bg zs-bg-${bg}`
 }
 
 export function readBackground() {

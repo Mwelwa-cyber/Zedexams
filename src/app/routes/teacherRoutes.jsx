@@ -14,9 +14,14 @@
  * exempt route really has no shell, and everything else really has one.
  *
  * App.jsx maps this into <Route> elements. Page components stay React.lazy so
- * the router remains fully code-split.
+ * the router remains fully code-split — through lazyWithPreload, so a cold load
+ * can start downloading the shell and the page while the session is still
+ * being restored (see TeacherRoute).
  */
-import { lazy } from 'react'
+import { Suspense, useEffect } from 'react'
+import lazyWithPreload, { preloadOf } from './lazyWithPreload'
+import TeacherShellFallback from './TeacherShellFallback'
+import { hasAuthSessionHint } from '../../firebase/authSessionHint'
 import { Navigate, useLocation, useParams } from 'react-router-dom'
 import { useAuth } from '../../contexts/AuthContext'
 import ProtectedRoute from '../guards/ProtectedRoute'
@@ -28,84 +33,104 @@ import useStudioAvailability from '../../hooks/useStudioAvailability'
 // the route table), so a static import here would pull the shell — and the
 // whole dashboard design system behind it — into the entry chunk for every
 // learner who never sees a teacher page.
-const TeacherLayout = lazy(() => import('../../features/teacherShell/pages/TeacherLayout'))
+const TeacherLayout = lazyWithPreload(() => import('../../features/teacherShell/pages/TeacherLayout'))
 // Route-level gate: Free teachers can only open the Lesson Plan studio; every
 // other studio renders a read-only sample behind a paywall. Imported eagerly
 // (it must decide synchronously from the already-loaded plan).
 import StudioGate from '../guards/StudioGate'
 import { questionBankRedirectPath } from '../../shared/utils/questionBankDeepLink'
 
-const TeacherDashboard = lazy(() => import('../../features/teacherHome/pages/TeacherDashboard'))
-const TeacherDashboardLive = lazy(() => import('../../features/dashboardV2/pages/TeacherDashboardLive'))
-const TeacherDashboardV2 = lazy(() => import('../../features/dashboardV2/pages/TeacherDashboardV2'))
-const TeacherHelpSupport = lazy(() => import('../../features/dashboardV2/pages/HelpSupportPage'))
-const WelcomeToPro = lazy(() => import('../../features/teacherHome/pages/WelcomeToPro'))
-const MySubscriptionPage = lazy(() => import('../../features/subscription/pages/MySubscriptionPage'))
+const TeacherDashboard = lazyWithPreload(() => import('../../features/teacherHome/pages/TeacherDashboard'))
+const TeacherDashboardLive = lazyWithPreload(() => import('../../features/dashboardV2/pages/TeacherDashboardLive'))
+const TeacherDashboardV2 = lazyWithPreload(() => import('../../features/dashboardV2/pages/TeacherDashboardV2'))
+const TeacherHelpSupport = lazyWithPreload(() => import('../../features/dashboardV2/pages/HelpSupportPage'))
+const WelcomeToPro = lazyWithPreload(() => import('../../features/teacherHome/pages/WelcomeToPro'))
+const MySubscriptionPage = lazyWithPreload(() => import('../../features/subscription/pages/MySubscriptionPage'))
 
-const ClassListRegisterPreview = lazy(() => import('../../features/classList/pages/ClassListRegisterPreview'))
-const ImportReviewPreview = lazy(() =>
+const ClassListRegisterPreview = lazyWithPreload(() => import('../../features/classList/pages/ClassListRegisterPreview'))
+const ImportReviewPreview = lazyWithPreload(() =>
   import('../../features/classList/pages/ClassListRegisterPreview')
     .then((m) => ({ default: m.ImportReviewPreview })))
-const CapturePreview = lazy(() => import('../../features/classList/pages/CapturePreview'))
+const CapturePreview = lazyWithPreload(() => import('../../features/classList/pages/CapturePreview'))
 
-const AssessmentStudio = lazy(() => import('../../features/assessmentStudio/pages/AssessmentStudio'))
-const AssessmentList = lazy(() => import('../../features/assessmentStudio/pages/AssessmentList'))
+const AssessmentStudio = lazyWithPreload(() => import('../../features/assessmentStudio/pages/AssessmentStudio'))
+const AssessmentList = lazyWithPreload(() => import('../../features/assessmentStudio/pages/AssessmentList'))
 
-const LessonDashboard = lazy(() => import('../../features/lessons/pages/LessonDashboard'))
-const LessonEditor = lazy(() => import('../../features/lessons/pages/LessonEditor'))
+const LessonDashboard = lazyWithPreload(() => import('../../features/lessons/pages/LessonDashboard'))
+const LessonEditor = lazyWithPreload(() => import('../../features/lessons/pages/LessonEditor'))
 
-const LessonPlanStudio = lazy(() => import('../../features/lessonPlanStudio/pages/LessonPlanStudio'))
-const HomeworkStudio = lazy(() => import('../../features/homework/pages/HomeworkStudio'))
-const WorksheetGenerator = lazy(() => import('../../features/worksheet/pages/WorksheetGenerator'))
-const FlashcardGenerator = lazy(() => import('../../features/flashcards/pages/FlashcardGenerator'))
-const SchemeOfWorkGenerator = lazy(() => import('../../features/schemeOfWork/pages/SchemeOfWorkGenerator'))
-const MarkScheduleStudio = lazy(() => import('../../features/markSchedule/pages/MarkScheduleStudio'))
-const WeeklyForecastStudio = lazy(() => import('../../features/weeklyForecast/pages/WeeklyForecastStudio'))
-const RecordOfWorkStudio = lazy(() => import('../../features/recordOfWork/pages/RecordOfWorkStudio'))
-const ClassTimetableStudio = lazy(() => import('../../features/classTimetable/pages/ClassTimetableStudio'))
+const LessonPlanStudio = lazyWithPreload(() => import('../../features/lessonPlanStudio/pages/LessonPlanStudio'))
+const HomeworkStudio = lazyWithPreload(() => import('../../features/homework/pages/HomeworkStudio'))
+const WorksheetGenerator = lazyWithPreload(() => import('../../features/worksheet/pages/WorksheetGenerator'))
+const FlashcardGenerator = lazyWithPreload(() => import('../../features/flashcards/pages/FlashcardGenerator'))
+const SchemeOfWorkGenerator = lazyWithPreload(() => import('../../features/schemeOfWork/pages/SchemeOfWorkGenerator'))
+const MarkScheduleStudio = lazyWithPreload(() => import('../../features/markSchedule/pages/MarkScheduleStudio'))
+const WeeklyForecastStudio = lazyWithPreload(() => import('../../features/weeklyForecast/pages/WeeklyForecastStudio'))
+const RecordOfWorkStudio = lazyWithPreload(() => import('../../features/recordOfWork/pages/RecordOfWorkStudio'))
+const ClassTimetableStudio = lazyWithPreload(() => import('../../features/classTimetable/pages/ClassTimetableStudio'))
 // Rubric Studio is retired (2026-08) — no page is mounted for it any more.
 // `src/features/rubric` stays for `RubricView`, which My Library still needs
 // to render the rubrics teachers already saved.
-const NotesStudio = lazy(() => import('../../features/teacherNotes/pages/NotesStudio'))
-const SbaTaskStudio = lazy(() => import('../../features/sba/pages/SbaTaskStudio'))
-const SbaSecondaryStudio = lazy(() => import('../../features/sba/pages/SbaSecondaryStudio'))
-const SbaMarkTracker = lazy(() => import('../../features/sba/pages/SbaMarkTracker'))
-const SbaYearPlanner = lazy(() => import('../../features/sba/pages/SbaYearPlanner'))
-const SbaHub = lazy(() => import('../../features/sba/pages/SbaHub'))
-const VisualStudioPage = lazy(() =>
+const NotesStudio = lazyWithPreload(() => import('../../features/teacherNotes/pages/NotesStudio'))
+const SbaTaskStudio = lazyWithPreload(() => import('../../features/sba/pages/SbaTaskStudio'))
+const SbaSecondaryStudio = lazyWithPreload(() => import('../../features/sba/pages/SbaSecondaryStudio'))
+const SbaMarkTracker = lazyWithPreload(() => import('../../features/sba/pages/SbaMarkTracker'))
+const SbaYearPlanner = lazyWithPreload(() => import('../../features/sba/pages/SbaYearPlanner'))
+const SbaHub = lazyWithPreload(() => import('../../features/sba/pages/SbaHub'))
+const VisualStudioPage = lazyWithPreload(() =>
   import('../../features/visualStudio').then((m) => ({ default: m.VisualStudioPage })))
 
-const TeacherLibrary = lazy(() => import('../../features/teacherLibrary/pages/TeacherLibrary'))
-const LibraryItemDetail = lazy(() => import('../../features/teacherLibrary/pages/LibraryItemDetail'))
-const RecoveryCentre = lazy(() => import('../../features/drafts/RecoveryCentre'))
-const TemplateBank = lazy(() => import('../../features/templateBank/pages/TemplateBank'))
-const TemplateBankDetail = lazy(() => import('../../features/templateBank/pages/TemplateBankDetail'))
+const TeacherLibrary = lazyWithPreload(() => import('../../features/teacherLibrary/pages/TeacherLibrary'))
+const LibraryItemDetail = lazyWithPreload(() => import('../../features/teacherLibrary/pages/LibraryItemDetail'))
+const RecoveryCentre = lazyWithPreload(() => import('../../features/drafts/RecoveryCentre'))
+const TemplateBank = lazyWithPreload(() => import('../../features/templateBank/pages/TemplateBank'))
+const TemplateBankDetail = lazyWithPreload(() => import('../../features/templateBank/pages/TemplateBankDetail'))
 
-const SchoolCalendar = lazy(() => import('../../features/teacherHome/pages/SchoolCalendar'))
-const SyllabiLibrary = lazy(() => import('../../features/teacherHome/pages/SyllabiLibrary'))
-const TeacherNotesGuides = lazy(() => import('../../features/notes/pages/TeacherNotesGuides'))
-const CurriculumHome = lazy(() => import('../../features/curriculumBrowsers/pages/CurriculumHome'))
-const ECECurriculum = lazy(() => import('../../features/curriculumBrowsers/pages/ECECurriculum'))
-const PrimaryCurriculum = lazy(() => import('../../features/curriculumBrowsers/pages/PrimaryCurriculum'))
-const SecondaryCurriculum = lazy(() => import('../../features/curriculumBrowsers/pages/SecondaryCurriculum'))
-const Curriculum2013Home = lazy(() => import('../../features/curriculumBrowsers/pages/Curriculum2013Home'))
-const ECE2013Curriculum = lazy(() => import('../../features/curriculumBrowsers/pages/ECE2013Curriculum'))
-const Primary2013Curriculum = lazy(() => import('../../features/curriculumBrowsers/pages/Primary2013Curriculum'))
-const Secondary2013Curriculum = lazy(() => import('../../features/curriculumBrowsers/pages/Secondary2013Curriculum'))
+const SchoolCalendar = lazyWithPreload(() => import('../../features/teacherHome/pages/SchoolCalendar'))
+const SyllabiLibrary = lazyWithPreload(() => import('../../features/teacherHome/pages/SyllabiLibrary'))
+const TeacherNotesGuides = lazyWithPreload(() => import('../../features/notes/pages/TeacherNotesGuides'))
+const CurriculumHome = lazyWithPreload(() => import('../../features/curriculumBrowsers/pages/CurriculumHome'))
+const ECECurriculum = lazyWithPreload(() => import('../../features/curriculumBrowsers/pages/ECECurriculum'))
+const PrimaryCurriculum = lazyWithPreload(() => import('../../features/curriculumBrowsers/pages/PrimaryCurriculum'))
+const SecondaryCurriculum = lazyWithPreload(() => import('../../features/curriculumBrowsers/pages/SecondaryCurriculum'))
+const Curriculum2013Home = lazyWithPreload(() => import('../../features/curriculumBrowsers/pages/Curriculum2013Home'))
+const ECE2013Curriculum = lazyWithPreload(() => import('../../features/curriculumBrowsers/pages/ECE2013Curriculum'))
+const Primary2013Curriculum = lazyWithPreload(() => import('../../features/curriculumBrowsers/pages/Primary2013Curriculum'))
+const Secondary2013Curriculum = lazyWithPreload(() => import('../../features/curriculumBrowsers/pages/Secondary2013Curriculum'))
 
-const ClassRegisterList = lazy(() => import('../../features/register/pages/ClassRegisterList'))
-const ClassRegisterStudio = lazy(() => import('../../features/register/pages/ClassRegisterStudio'))
-const ClassRegisterEditor = lazy(() => import('../../features/register/pages/ClassRegisterEditor'))
-const ClassRegisterDetail = lazy(() => import('../../features/register/pages/ClassRegisterDetail'))
+const ClassRegisterList = lazyWithPreload(() => import('../../features/register/pages/ClassRegisterList'))
+const ClassRegisterStudio = lazyWithPreload(() => import('../../features/register/pages/ClassRegisterStudio'))
+const ClassRegisterEditor = lazyWithPreload(() => import('../../features/register/pages/ClassRegisterEditor'))
+const ClassRegisterDetail = lazyWithPreload(() => import('../../features/register/pages/ClassRegisterDetail'))
 
 /**
  * Auth + shell for a teacher page. `variant` selects the content container
  * (see TeacherLayout); it never changes the navigation.
+ *
+ * Two things here are about speed, not about access:
+ *
+ *   • While ProtectedRoute is still restoring the session, a device that
+ *     holds one (the auth hint) starts downloading the shell's chunk and the
+ *     page's chunk (`preload`, from the route table). They used to be asked
+ *     for only after the session and profile had resolved, one after the
+ *     other. Nothing renders early — ProtectedRoute still decides — and a
+ *     signed-out visitor, who has no hint, downloads nothing extra.
+ *   • The shell's own download shows TeacherShellFallback (the outline of the
+ *     sidebar and page) instead of falling through to App.jsx's fallback, a
+ *     2px line on an empty page.
  */
-export function TeacherRoute({ children, variant }) {
+export function TeacherRoute({ children, variant, preload = null }) {
+  useEffect(() => {
+    if (!hasAuthSessionHint()) return
+    TeacherLayout.preload()
+    preload?.()
+  }, [preload])
+
   return (
     <ProtectedRoute requiredRole="teacher">
-      <TeacherLayout variant={variant}>{children}</TeacherLayout>
+      <Suspense fallback={<TeacherShellFallback />}>
+        <TeacherLayout variant={variant}>{children}</TeacherLayout>
+      </Suspense>
     </ProtectedRoute>
   )
 }
@@ -178,7 +203,7 @@ export function FlaggedStudioRoute({ tool, children }) {
 const page = (path, element, variant) => ({
   path,
   shell: true,
-  element: <TeacherRoute variant={variant}>{element}</TeacherRoute>,
+  element: <TeacherRoute variant={variant} preload={preloadOf(element)}>{element}</TeacherRoute>,
 })
 
 /** A studio behind the Free-plan gate. */

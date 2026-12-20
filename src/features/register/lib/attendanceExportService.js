@@ -60,6 +60,7 @@ export function buildRegisterExportModel({
   policy,
   range,
   printedOn,
+  fallbackSchoolName = '',
 }) {
   const termWindow = { startDate: termInfo?.startDate, endDate: termInfo?.endDate }
   let days = registerDays(daysWithRecords || []).filter((d) => !d.isFuture)
@@ -89,7 +90,10 @@ export function buildRegisterExportModel({
 
   return {
     school: {
-      name: school?.schoolName || register?.school || 'School',
+      // fallbackSchoolName is the school on the teacher's account — used
+      // only when there is no school profile and the class names none, so
+      // the header prints the school instead of the word "School".
+      name: school?.schoolName || register?.school || fallbackSchoolName || 'School',
       address: school?.address || '',
       logoUrl: school?.schoolLogoUrl || '',
       motto: school?.motto || '',

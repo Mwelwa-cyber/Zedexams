@@ -133,6 +133,7 @@ export function useFirestore() {
 
     // Assessments (teacher-private)
     getMyAssessments: authoring.getMyAssessments,
+    getMyAssessmentsFromDevice: authoring.getMyAssessmentsFromDevice,
     getAssessmentById: authoring.getAssessmentById,
     createAssessment: authoring.createAssessment,
     updateAssessment: authoring.updateAssessment,

@@ -14,7 +14,7 @@
  * Every function body is unchanged from `useFirestore`.
  */
 import {
-  collection, doc, getDoc, getDocs, addDoc, updateDoc, deleteDoc,
+  collection, doc, getDoc, getDocs, getDocsFromCache, addDoc, updateDoc, deleteDoc,
   query, where, orderBy, limit, serverTimestamp, writeBatch,
 } from 'firebase/firestore'
 import { db } from '../../firebase/config'
@@ -198,6 +198,28 @@ export async function getMyAssessments(uid, limitCount = TEACHER_QUERY_LIMIT) {
     // a retryable error state rather than a false "no papers yet" empty.
     reportRead('getMyAssessments', e)
     throw e
+  }
+}
+
+/**
+ * getMyAssessments(), read ONLY from the copy Firestore keeps on this device.
+ * For a first paint on read-only list screens (the teacher Library) while the
+ * live read is still on its way; it may lack papers saved on another device,
+ * so callers must replace it with getMyAssessments()' answer. Never throws:
+ * [] when nothing is cached or the cache can't be read.
+ */
+export async function getMyAssessmentsFromDevice(uid, limitCount = TEACHER_QUERY_LIMIT) {
+  if (!uid) return []
+  try {
+    const snap = await getDocsFromCache(query(
+      collection(db, 'assessments'),
+      where('createdBy', '==', uid),
+      orderBy('createdAt', 'desc'),
+      limit(limitCount),
+    ))
+    return snap.docs.map(d => ({ id: d.id, ...d.data() })).filter(a => !isAssessmentDeleted(a.id))
+  } catch {
+    return []
   }
 }
 

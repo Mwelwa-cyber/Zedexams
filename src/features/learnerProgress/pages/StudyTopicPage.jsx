@@ -5,10 +5,13 @@
  * Home's Study tools and from My progress's My goals card.
  *
  * Without a topic in the link it is a picker: the learner's subjects, then
- * the topics that have a quiz (the topic-quiz catalog), each with their own
- * quiz score. With a topic (`?subject=…&topic=…`):
+ * their topics, each with their own quiz score. The topics are the grade's
+ * published notes (one per note, section number dropped) merged with the
+ * topic-quiz catalog, so the list works before any paper is tagged.
+ * With a topic (`?subject=…&topic=…`):
  *   • the topic, its subject and term, and the learner's quiz score on it;
- *   • Read notes (the subject's notes) and Take a quiz (on this topic);
+ *   • Read notes (that topic's own note when it has one, otherwise the
+ *     subject's notes) and Take a quiz (on this topic);
  *   • Set as goal: a score to aim for (70, 80 or 90%) and a date (in two
  *     weeks, the mid-term break, the end of term), then Save goal. Once
  *     saved it says so, with Change goal and Remove goal.
@@ -31,6 +34,8 @@ import { getActiveTerm, getNextTerm } from '../../../utils/moeCalendar'
 import { termLabelShort } from '../../../utils/learnerCalendar'
 import { SUBJECTS } from '../../../config/curriculum'
 import { subjectSlug, subjectsForGrade, topicScore } from '../../../shared/utils/topicQuizLinks.js'
+import { mergeTopicSubjects, subjectsFromNotes } from '../../../shared/utils/notesTopics.js'
+import { fetchLearnerNotes } from '../../notes'
 import { useLearnerDashboard, subjectPictureForSlug } from '../../learnerHome'
 import {
   GOAL_TARGETS, dateChoices, goalSummary, goalFor, setGoal, removeGoal, studyTopicPath, shortDay,
@@ -41,6 +46,12 @@ import { loadStudyGoals, saveStudyGoals } from '../lib/studyGoalsService'
 function subjectIdFor(slug) {
   const hit = SUBJECTS.find((s) => s.id === slug || subjectSlug(s.label) === slug)
   return hit ? hit.id : null
+}
+
+/** Read notes: the topic's own note, else the subject's notes, else all notes. */
+function readNotesPath(topic, subjectId) {
+  if (topic?.noteId) return `/notes/${encodeURIComponent(topic.noteId)}`
+  return subjectId ? `/subjects/${subjectId}` : '/notes'
 }
 
 function takeQuizLink(slug, key) {
@@ -171,6 +182,7 @@ export default function StudyTopicPage() {
 
   const [catalog, setCatalog] = useState(null)
   const [catalogFailed, setCatalogFailed] = useState(false)
+  const [notes, setNotes] = useState(null)
   const [goals, setGoals] = useState([])
   const [saving, setSaving] = useState(false)
   const [saveFailed, setSaveFailed] = useState(false)
@@ -187,6 +199,16 @@ export default function StudyTopicPage() {
     return () => { cancelled = true }
   }, [])
 
+  // The grade's published notes name the topics. Never throws: [] on failure.
+  useEffect(() => {
+    let cancelled = false
+    if (!grade) { setNotes([]); return undefined }
+    fetchLearnerNotes({ grade })
+      .then((list) => { if (!cancelled) setNotes(Array.isArray(list) ? list : []) })
+      .catch(() => { if (!cancelled) setNotes([]) })
+    return () => { cancelled = true }
+  }, [grade])
+
   useEffect(() => {
     if (!uid) return undefined
     let cancelled = false
@@ -199,7 +221,11 @@ export default function StudyTopicPage() {
   const params = useMemo(() => new URLSearchParams(location.search), [location.search])
   const slug = params.get('subject') || ''
   const key = params.get('topic') || ''
-  const subjects = useMemo(() => subjectsForGrade(catalog, grade), [catalog, grade])
+  const subjects = useMemo(
+    () => mergeTopicSubjects(subjectsForGrade(catalog, grade), subjectsFromNotes(notes || [])),
+    [catalog, grade, notes],
+  )
+  const listsReady = (Boolean(catalog) || catalogFailed) && notes !== null
   const subject = subjects.find((s) => s.slug === slug) || null
   const topic = subject?.topics.find((t) => t.key === key) || null
   const now = topic ? topicScore(scores, { slug, key }) : null
@@ -253,9 +279,9 @@ export default function StudyTopicPage() {
         <h1 className="zs-st-h1">Study a topic</h1>
       </div>
 
-      {catalogFailed && <p className="zs-st-note" role="status">We could not load the topics just now. Please try again.</p>}
-      {!catalogFailed && !catalog && <p className="zs-st-note" role="status">Loading…</p>}
-      {catalog && !subjects.length && <p className="zs-st-note" role="status">Topics for your grade are coming soon.</p>}
+      {listsReady && catalogFailed && !subjects.length && <p className="zs-st-note" role="status">We could not load the topics just now. Please try again.</p>}
+      {!listsReady && !subjects.length && <p className="zs-st-note" role="status">Loading…</p>}
+      {listsReady && !catalogFailed && !subjects.length && <p className="zs-st-note" role="status">Topics for your grade are coming soon.</p>}
 
       {subjects.length > 0 && !topic && (
         <Picker
@@ -283,7 +309,7 @@ export default function StudyTopicPage() {
               {goal && <span className="zs-st-score-goal">Goal: {goal.target}% by {shortDay(goal.by)}</span>}
             </div>
             <div className="zs-st-row">
-              <button type="button" className="zs-st-ghost" onClick={() => navigate(subjectId ? `/subjects/${subjectId}` : '/notes')}>
+              <button type="button" className="zs-st-ghost" onClick={() => navigate(readNotesPath(topic, subjectId))}>
                 Read notes
               </button>
               <Link className="zs-st-go" to={takeQuizLink(slug, key)}>Take a quiz</Link>

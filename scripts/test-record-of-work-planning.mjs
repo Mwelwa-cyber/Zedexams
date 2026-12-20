@@ -9,6 +9,8 @@ import {
   buildRecordOfWorkFromPlan,
   recordWeekHasContent,
   restoreRecordFromGeneration,
+  fillWeekEndingsFromCalendar,
+  weekEndingPlaceholder,
 } from '../src/features/recordOfWork/lib/recordOfWorkPlanning.js'
 
 let pass = 0
@@ -228,6 +230,25 @@ test('rejects anything that is not a loadable record', () => {
   eq(restoreRecordFromGeneration({ tool: 'lesson_plan', output: { weeks: [{}] } }), null)
   eq(restoreRecordFromGeneration({ tool: 'record_of_work' }), null)                       // no output
   eq(restoreRecordFromGeneration({ tool: 'record_of_work', output: { weeks: [] } }), null) // empty weeks
+})
+
+console.log('\nfillWeekEndingsFromCalendar / weekEndingPlaceholder')
+test('fills blank week-endings from the calendar by week number', () => {
+  const rows = [{ week: '1', weekEnding: '' }, { week: '2', weekEnding: '' }, { week: '9', weekEnding: '' }]
+  const out = fillWeekEndingsFromCalendar(rows, TERM_WEEKS)
+  eq(out[0].weekEnding, '22 May 2026')
+  eq(out[1].weekEnding, '29 May 2026')
+  eq(out[2].weekEnding, '') // outside the term stays blank
+  eq(rows[0].weekEnding, '') // input not mutated
+})
+test('a week-ending the teacher typed is kept', () => {
+  const out = fillWeekEndingsFromCalendar([{ week: '1', weekEnding: '23 May' }], TERM_WEEKS)
+  eq(out[0].weekEnding, '23 May')
+})
+test('placeholder uses the week\'s own calendar Friday, then the first, then a neutral example', () => {
+  eq(weekEndingPlaceholder(TERM_WEEKS, 2), 'e.g. 29 May 2026')
+  eq(weekEndingPlaceholder(TERM_WEEKS, 20), 'e.g. 22 May 2026')
+  eq(weekEndingPlaceholder([], 1), 'e.g. Friday’s date')
 })
 
 console.log('')

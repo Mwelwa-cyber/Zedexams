@@ -37,7 +37,7 @@ function loadOpen() {
 }
 
 export default function RegisterPaperPreview({
-  registerHook, register, uid, teacherName, policy, monthKey = null,
+  registerHook, register, uid, teacherName, policy, monthKey = null, fallbackSchoolName = '',
 }) {
   const toast = useToast()
   const [open, setOpen] = useState(loadOpen)
@@ -45,7 +45,7 @@ export default function RegisterPaperPreview({
   const [zoom, setZoom] = useState('fit') // 'fit' | 'actual'
 
   const { model } = useRegisterExportModel({
-    registerHook, register, uid, teacherName, policy, enabled: open,
+    registerHook, register, uid, teacherName, policy, enabled: open, fallbackSchoolName,
   })
 
   useEffect(() => {

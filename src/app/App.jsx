@@ -856,6 +856,9 @@ export default function App() {
             <Route path="/quizzes"         element={<ProtectedRoute><LearnerOnlyRoute><TakeQuizPage /></LearnerOnlyRoute></ProtectedRoute>} />
             <Route path="/take-quiz"       element={<ProtectedRoute><LearnerOnlyRoute><TakeQuizPage /></LearnerOnlyRoute></ProtectedRoute>} />
             <Route path="/study-topic"     element={<ProtectedRoute><LearnerOnlyRoute><StudyTopicPage /></LearnerOnlyRoute></ProtectedRoute>} />
+            {/* The authored quiz library, one tap from Take a quiz. In the shell
+                since 2026-12 (it mounted the legacy Navbar before). */}
+            <Route path="/quizzes/all"     element={<ProtectedRoute><LearnerOnlyRoute><QuizList /></LearnerOnlyRoute></ProtectedRoute>} />
             {/* The weekly daily-quiz board. Inside the shell because the
                 mockup keeps the four tabs visible here — it is a place a
                 learner browses to, not an immersive run. */}
@@ -912,7 +915,6 @@ export default function App() {
           {/* Kept live, NOT redirected: a past attempt is a learner's own
               record and the link is the only way back to it. */}
           <Route path="/exam-results/:attemptId"     element={<ProtectedRoute><LearnerOnlyRoute><ExamResultsPage /></LearnerOnlyRoute></ProtectedRoute>} />
-          <Route path="/quizzes/all"       element={<ProtectedRoute><LearnerOnlyRoute><Navbar /><QuizList /></LearnerOnlyRoute></ProtectedRoute>} />
           {/* /practise/:grade/:subjectId (the SubjectDrillDown course map)
               was retired — the quiz library at /quizzes is the one place a
               learner browses quizzes by subject. No redirect: the route was
